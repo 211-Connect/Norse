@@ -96,6 +96,7 @@ import * as migration_20261119_111137_brand_email from './20261119_111137_brand_
 import * as migration_20261127_131212_v2_api_flag from './20261127_131212_v2_api_flag';
 import * as migration_20261130_100837_custom_menu_shared_links from './20261130_100837_custom_menu_shared_links';
 import * as migration_20261123_135715_landing_pages from './20261123_135715_landing_pages';
+import * as migration_20261123_140113_tenant_seo_settings from './20261123_140113_tenant_seo_settings';
 
 export const migrations = [
   {
@@ -587,5 +588,10 @@ export const migrations = [
     up: migration_20261123_135715_landing_pages.up,
     down: migration_20261123_135715_landing_pages.down,
     name: '20261123_135715_landing_pages',
+  },
+  {
+    up: migration_20261123_140113_tenant_seo_settings.up,
+    down: migration_20261123_140113_tenant_seo_settings.down,
+    name: '20261123_140113_tenant_seo_settings',
   },
 ];
