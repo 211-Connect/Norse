@@ -97,6 +97,7 @@ import * as migration_20261127_131212_v2_api_flag from './20261127_131212_v2_api
 import * as migration_20261130_100837_custom_menu_shared_links from './20261130_100837_custom_menu_shared_links';
 import * as migration_20261123_135715_landing_pages from './20261123_135715_landing_pages';
 import * as migration_20261123_140113_tenant_seo_settings from './20261123_140113_tenant_seo_settings';
+import * as migration_20261123_140939_landing_pages_selection from './20261123_140939_landing_pages_selection';
 
 export const migrations = [
   {
@@ -593,5 +594,10 @@ export const migrations = [
     up: migration_20261123_140113_tenant_seo_settings.up,
     down: migration_20261123_140113_tenant_seo_settings.down,
     name: '20261123_140113_tenant_seo_settings',
+  },
+  {
+    up: migration_20261123_140939_landing_pages_selection.up,
+    down: migration_20261123_140939_landing_pages_selection.down,
+    name: '20261123_140939_landing_pages_selection',
   },
 ];
