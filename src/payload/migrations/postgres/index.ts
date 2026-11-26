@@ -94,7 +94,7 @@ import * as migration_20261117_105248_area_search_settings from './20261117_1052
 import * as migration_20261118_092914_area_search_unlocated from './20261118_092914_area_search_unlocated';
 import * as migration_20261119_111137_brand_email from './20261119_111137_brand_email';
 import * as migration_20261127_131212_v2_api_flag from './20261127_131212_v2_api_flag';
-import * as migration_20261126_130612_custom_menu_shared_links from './20261126_130612_custom_menu_shared_links';
+import * as migration_20261130_100837_custom_menu_shared_links from './20261130_100837_custom_menu_shared_links';
 
 export const migrations = [
   {
@@ -578,8 +578,8 @@ export const migrations = [
     name: '20261127_131212_v2_api_flag',
   },
   {
-    up: migration_20261126_130612_custom_menu_shared_links.up,
-    down: migration_20261126_130612_custom_menu_shared_links.down,
-    name: '20261126_130612_custom_menu_shared_links',
+    up: migration_20261130_100837_custom_menu_shared_links.up,
+    down: migration_20261130_100837_custom_menu_shared_links.down,
+    name: '20261130_100837_custom_menu_shared_links',
   },
 ];
