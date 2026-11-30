@@ -8,6 +8,7 @@ import {
   UNSTATED,
 } from '../intent';
 import type { V2Changes } from './v2-contract';
+import { taxonomyLinkCode } from './v2-request';
 
 export const LANDING_PATH = '/find';
 
@@ -20,7 +21,7 @@ export function isDirectResultsLink(
   return Boolean(
     params.get('taxonomy')?.trim() ||
     params.get('organization_id')?.trim() ||
-    (params.get('query_type') === 'taxonomy' && hasQuery) ||
+    taxonomyLinkCode(params) !== null ||
     (!hasQuery && params.get('needs')?.trim()),
   );
 }

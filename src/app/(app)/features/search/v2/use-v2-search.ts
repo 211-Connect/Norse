@@ -186,6 +186,12 @@ export function useV2Facets() {
   );
 }
 
+export function v2PrefetchOptions(
+  input: Omit<Parameters<typeof v2SearchQueryOptions>[0], 'enabled'>,
+) {
+  return { ...v2SearchQueryOptions({ ...input, enabled: true }), retry: false };
+}
+
 export function useV2Prefetch() {
   const { params } = useV2Url();
   const { tenantId, search } = useAppConfig();
@@ -199,12 +205,11 @@ export function useV2Prefetch() {
       );
       await queryClient
         .fetchQuery(
-          v2SearchQueryOptions({
+          v2PrefetchOptions({
             tenantId,
             locale,
             callString,
             limit: search.resultsLimit,
-            enabled: true,
           }),
         )
         .catch(() => undefined);

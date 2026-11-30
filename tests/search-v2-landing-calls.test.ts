@@ -68,11 +68,11 @@ test('F6: every /find path builds the same query options for one URL, and one lo
   });
 });
 
-test('F6: the landing prefetch builds its options through v2SearchQueryOptions', () => {
+test('F6: the landing prefetch builds its options through v2PrefetchOptions', () => {
   const source = read('features/search/v2/use-v2-search.ts');
   assert.match(
     source,
-    /export function useV2Prefetch\(\)[\s\S]*v2SearchQueryOptions\(/,
+    /export function useV2Prefetch\(\)[\s\S]*v2PrefetchOptions\(/,
   );
 });
 
@@ -134,4 +134,51 @@ test('F15a (landing): a required missing location blocks results from the landin
     /blocksResultsWithoutLocation\(\{ requireLocation, hasLocation \}\)/,
   );
   assert.match(landing, /return write\(\{ \.\.\.changes, refine: '1' \}\)/);
+});
+
+test('landing prefetch: one try only, same cache key as the results query', async () => {
+  const { v2PrefetchOptions, v2SearchQueryOptions } = await import(
+    '../src/app/(app)/features/search/v2/use-v2-search'
+  );
+  const input = {
+    tenantId: 't1',
+    locale: 'en',
+    callString: 'query=food',
+    limit: 25,
+  };
+  const prefetch = v2PrefetchOptions(input);
+  assert.equal(prefetch.retry, false);
+  assert.deepEqual(
+    prefetch.queryKey,
+    v2SearchQueryOptions({ ...input, enabled: true }).queryKey,
+  );
+});
+
+test('landing prefetch: a failing v2 answer makes exactly 1 fetch', async () => {
+  const { QueryClient } = await import('@tanstack/react-query');
+  const { v2PrefetchOptions } = await import(
+    '../src/app/(app)/features/search/v2/use-v2-search'
+  );
+  const original = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = (async () => {
+    calls += 1;
+    return new Response('{}', { status: 502 });
+  }) as typeof fetch;
+  try {
+    const client = new QueryClient();
+    await client
+      .fetchQuery(
+        v2PrefetchOptions({
+          tenantId: 't1',
+          locale: 'en',
+          callString: 'query=food',
+          limit: 25,
+        }),
+      )
+      .catch(() => undefined);
+    assert.equal(calls, 1);
+  } finally {
+    globalThis.fetch = original;
+  }
 });
