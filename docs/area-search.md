@@ -87,6 +87,14 @@ search map                useRegionArea(region) → /api/region-area → GET /re
   for every tenant) and in the browser for a day. On failure the map frames
   the results as before.
 
+## Search widget
+
+Norse-Search-Widget calls the same `GET /geocoding/forward` and, for a hit with
+a `region_id`, adds `region` to the `/search` link it opens and leaves out
+`distance` (its radius select hides). "Use my location" and hits without a
+`region_id` still send `coords` + `distance`. Widget builds before this change
+send no `region`, so their area picks stay radius searches.
+
 ## Analytics
 
 `buildSearchLocationPayload` (`shared/lib/search-location-meta.ts`) builds the
