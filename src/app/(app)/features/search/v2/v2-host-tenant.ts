@@ -14,7 +14,13 @@ export type V2HostConfig = {
   featureFlags: { enableV2Api?: boolean };
   i18n: { locales: readonly string[] };
   /** The tenant's Payload area settings, sent with an area search (`utils/area-settings`). */
-  search?: { areaMatch?: unknown; unlocatedInAreaSearch?: unknown };
+  search?: {
+    areaMatch?: unknown;
+    unlocatedInAreaSearch?: unknown;
+    /** Read by the v2 search metric (`v2-telemetry.ts`). */
+    searchEngine?: 'classic' | 'hybrid' | 'ai_classification';
+    resultsLimit?: number;
+  };
 };
 
 export type V2HostTenant =

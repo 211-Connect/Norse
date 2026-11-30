@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { API_URL } from '@/app/(app)/shared/lib/constants';
 import { getAppConfigWithoutHost } from '@/app/(app)/shared/utils/appConfig';
 import { resolveV2HostTenant } from '@/app/(app)/features/search/v2/v2-host-tenant';
+import { recordV2Search } from '@/app/(app)/features/search/v2/v2-telemetry';
 import {
   buildV2Headers,
   buildV2Url,
@@ -44,5 +45,6 @@ export async function GET(request: NextRequest) {
     },
   ).catch(() => null);
   const { status, body } = await relayV2Response(upstream);
+  recordV2Search(body, incoming, host.search);
   return NextResponse.json(body, { status });
 }

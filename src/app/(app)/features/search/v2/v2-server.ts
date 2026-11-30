@@ -6,6 +6,7 @@ import { createLogger } from '@/lib/logger';
 import type { AreaSettingsSource } from '../utils/area-settings';
 import type { V2Response } from './v2-contract';
 import { buildV2Headers, buildV2Url } from './v2-request';
+import { recordV2Search, type V2SearchSettings } from './v2-telemetry';
 
 const log = createLogger('v2-server');
 
@@ -22,7 +23,7 @@ export async function fetchV2Server(
   /** The route's locale (`/es/search` is `es`), sent as it is. */
   locale?: string,
   /** The tenant's Payload area settings (`appConfig.search`). */
-  areaSettings?: AreaSettingsSource | null,
+  areaSettings?: (AreaSettingsSource & V2SearchSettings) | null,
 ): Promise<V2Response | null> {
   if (!API_URL) return null;
   try {
@@ -44,12 +45,16 @@ export async function fetchV2Server(
     );
     if (!res.ok) {
       log.warn({ status: res.status }, 'v2 search failed on the server');
+      recordV2Search(null, incoming, areaSettings);
       return null;
     }
     const body = (await res.json()) as V2Response;
-    return body?.search?.hits ? body : null;
+    const usable = body?.search?.hits ? body : null;
+    recordV2Search(usable, incoming, areaSettings);
+    return usable;
   } catch (err) {
     log.warn({ err }, 'v2 search failed on the server');
+    recordV2Search(null, incoming, areaSettings);
     return null;
   }
 }
