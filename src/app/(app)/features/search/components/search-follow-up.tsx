@@ -65,7 +65,11 @@ import { emergencyPopupOpenAtom } from '@/app/(app)/shared/store/dialogs';
 import { queryLabelAtom } from '@/app/(app)/shared/store/search';
 import { cn } from '@/app/(app)/shared/lib/utils';
 
-import { trackEmergencyShown } from '../v2/v2-analytics';
+import {
+  trackEmergencyShown,
+  trackQuestionAnswered,
+  trackQuestionShown,
+} from '../v2/v2-analytics';
 import { DialButton } from './dial-button';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import { emergencyLineHotlines, popupHotlines } from './emergency-line';
@@ -1448,7 +1452,16 @@ export function SearchRefineQuestion() {
   // The count key lives in `common`; the search page's default namespace is `page-search`.
   const { data, isFetching, isPlaceholderData, query: label } = useV2Search();
   const { refine, params, asked, needs, passedNeeds } = useV2Url();
-  const { answer: writeAnswer, write, isPending: isWriting } = useV2Navigate();
+  const {
+    answer: answerWrite,
+    write,
+    isPending: isWriting,
+  } = useV2Navigate();
+  // Every answer or skip is one `v2_question_answered` event (ids and codes only).
+  const writeAnswer: typeof answerWrite = (q, picked, extra) => {
+    trackQuestionAnswered(q, picked);
+    answerWrite(q, picked, extra);
+  };
   const [collapsed, setCollapsed] = useAtom(refineCollapsedAtom);
   const setFlagged = useSetAtom(flaggedAtom);
   // The emergency comes only from the emergency question (Decision 54).
@@ -1487,6 +1500,14 @@ export function SearchRefineQuestion() {
         why: 'Every question that changes the results is answered.',
         answers: [],
       };
+  // One `v2_question_shown` per question id (not the red popup, not a kept previous answer).
+  const shownIds = useRef(new Set<string>());
+  useEffect(() => {
+    if (!v2 || popupMode || isPlaceholderData || shownIds.current.has(v2.id))
+      return;
+    shownIds.current.add(v2.id);
+    trackQuestionShown(v2);
+  }, [v2?.id, popupMode, isPlaceholderData]);
   const { picks, toggle } = useAnswerPicks(question.id);
   const [showAll, setShowAll] = useState(false);
   useEffect(() => setShowAll(false), [question.id]);
@@ -1558,6 +1579,7 @@ export function SearchRefineQuestion() {
   const skipEmergency = () => {
     if (!emergencyQ) return;
     moveFocus.current = true;
+    trackQuestionAnswered(emergencyQ, []);
     write({ asked: [...new Set([...asked, emergencyQ.id])] });
   };
   // Each answer of the red popup writes urgency= and searches again (Lucas 2026-11-18).
