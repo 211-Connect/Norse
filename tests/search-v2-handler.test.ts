@@ -50,6 +50,7 @@ const makeDeps = (
     getApiKey: async () => 'key',
     apiUrl: 'http://api',
     timeoutMs: 20,
+    isDenied: async () => false,
   };
   return { calls, deps };
 };
@@ -69,6 +70,35 @@ const neverResolves = (init: RequestInit | undefined) =>
 
 test('the route timeout is 6 seconds', () => {
   assert.equal(V2_ROUTE_TIMEOUT_MS, 6000);
+});
+
+test('denied by the bot check: 403, no config read and no upstream call', async () => {
+  const { calls, deps } = makeDeps(true, async () => Response.json(v2Body));
+  let configCalls = 0;
+  let keyCalls = 0;
+  deps.getConfig = async () => {
+    configCalls += 1;
+    return config(true)();
+  };
+  deps.getApiKey = async () => {
+    keyCalls += 1;
+    return 'key';
+  };
+  deps.isDenied = async () => true;
+  const res = await handleV2SearchRequest(request('query=food'), deps);
+  assert.equal(res.status, 403);
+  assert.deepEqual(await res.json(), { error: 'Forbidden' });
+  assert.equal(calls.length, 0);
+  assert.equal(configCalls, 0);
+  assert.equal(keyCalls, 0);
+});
+
+test('allowed by the bot check: the request goes upstream', async () => {
+  const { calls, deps } = makeDeps(true, async () => Response.json(v2Body));
+  deps.isDenied = async () => false;
+  const res = await handleV2SearchRequest(request('query=food'), deps);
+  assert.equal(res.status, 200);
+  assert.equal(calls.length, 1);
 });
 
 test('flag off: 404 and no upstream call', async () => {
