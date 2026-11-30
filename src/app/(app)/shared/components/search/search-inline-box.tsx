@@ -9,6 +9,7 @@ import { searchClearedAtom } from '@/app/(app)/features/search/components/search
 import { useNavigateAiSearch } from '@/app/(app)/features/search/hooks';
 import {
   blocksResultsWithoutLocation,
+  canSubmitSearch,
   hasSavedLocation,
 } from '@/app/(app)/features/search/v2/guide-rules';
 import { buildSearchLocationPayload } from '@/app/(app)/shared/lib/search-location-meta';
@@ -108,10 +109,18 @@ export function SearchInlineBox({
     }));
   };
 
+  const submitted = useRef(false);
+  const urlQuery = params?.get('query') ?? null;
+  useEffect(() => {
+    submitted.current = false;
+  }, [urlQuery]);
+
   const submit = async () => {
     const query = searchTerm.trim();
     if (!query) return setEmptyError(true);
-    if (isBusy) return;
+    if (!canSubmitSearch({ alreadySubmitted: submitted.current, isBusy })) {
+      return;
+    }
     const hasLocation = hasSavedLocation({
       urlLocation: params?.get('location') ?? null,
       urlCoords: params?.get('coords') ?? null,
@@ -124,6 +133,7 @@ export function SearchInlineBox({
       return openLocation();
     }
     setLocationError(false);
+    submitted.current = true;
     setIsBusy(true);
     setCleared(false);
     navigate({

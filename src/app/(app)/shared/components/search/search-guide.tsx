@@ -65,6 +65,7 @@ import {
   asksLocationStep,
   blocksResultsWithoutLocation,
   MIN_PLACE_LOADING_MS,
+  placeWriteStillValid,
   showBottomBar,
 } from '@/app/(app)/features/search/v2/guide-rules';
 import {
@@ -351,6 +352,13 @@ export function SearchGuideFromUrl({
   const [placeSaving, setPlaceSaving] = useState(false);
   const placeTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(placeTimer.current), []);
+  const paramsKey = params.toString();
+  const currentParams = useRef(paramsKey);
+  currentParams.current = paramsKey;
+  useEffect(() => {
+    clearTimeout(placeTimer.current);
+    setPlaceSaving(false);
+  }, [paramsKey]);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   const emergencyQ = emergencyQuestionOf(data);
@@ -474,10 +482,22 @@ export function SearchGuideFromUrl({
         };
     setPlaceSaving(true);
     clearTimeout(placeTimer.current);
+    const scheduledParams = currentParams.current;
     placeTimer.current = setTimeout(() => {
-      write(changes);
+      if (
+        placeWriteStillValid({
+          scheduledParams,
+          currentParams: currentParams.current,
+        })
+      ) {
+        write(changes);
+      }
       setPlaceSaving(false);
     }, MIN_PLACE_LOADING_MS);
+    return () => {
+      clearTimeout(placeTimer.current);
+      setPlaceSaving(false);
+    };
   }, [searchLocation]);
   useEffect(() => {
     wasShowingLocation.current = showLocation;

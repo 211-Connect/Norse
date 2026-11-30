@@ -6,7 +6,10 @@ import { fileURLToPath } from 'node:url';
 
 import { QueryClient } from '@tanstack/react-query';
 
-import { blocksResultsWithoutLocation } from '../src/app/(app)/features/search/v2/guide-rules';
+import {
+  blocksResultsWithoutLocation,
+  hasSavedLocation,
+} from '../src/app/(app)/features/search/v2/guide-rules';
 import {
   V2_QUERY_RETRIES,
   v2SearchQueryOptions,
@@ -112,4 +115,29 @@ test('F15a: the guide and the inline box both apply the location rule', () => {
     const source = readFileSync(path.join(SHARED_SEARCH, file), 'utf8');
     assert.match(source, /blocksResultsWithoutLocation\(/, file);
   }
+});
+
+test('F15a: the inline box blocks results when a required location is missing', () => {
+  const hasLocation = (urlLocation: string | null) =>
+    hasSavedLocation({
+      urlLocation,
+      urlCoords: null,
+      searchLocation: null,
+      searchCoordinates: null,
+      searchRegion: null,
+    });
+  assert.equal(
+    blocksResultsWithoutLocation({
+      requireLocation: true,
+      hasLocation: hasLocation(null),
+    }),
+    true,
+  );
+  assert.equal(
+    blocksResultsWithoutLocation({
+      requireLocation: true,
+      hasLocation: hasLocation('Syracuse'),
+    }),
+    false,
+  );
 });

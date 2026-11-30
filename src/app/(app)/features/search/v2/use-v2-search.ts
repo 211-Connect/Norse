@@ -102,6 +102,7 @@ export function v2SearchQueryOptions(input: {
     enabled,
     retry: V2_QUERY_RETRIES,
     staleTime: 60_000,
+    refetchOnWindowFocus: false,
     queryFn: ({ signal }: { signal?: AbortSignal }) =>
       fetchV2(tenantId, callString, limit, locale, signal),
   };

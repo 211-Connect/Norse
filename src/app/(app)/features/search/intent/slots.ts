@@ -185,7 +185,7 @@ const codeList = (key: string, valid: RegExp): SlotDeclaration<string[]> => ({
       .flatMap((v) => v.split(','))
       .map((v) => v.trim())
       .filter((v) => valid.test(v));
-    return [...new Set(parts)];
+    return parts.length ? [...new Set(parts)] : undefined;
   },
   encode: (value) => [[key, value.join(',')]],
 });

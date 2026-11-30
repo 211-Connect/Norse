@@ -87,6 +87,26 @@ export function asksLocationStep({
   return used < GUIDE_LIMIT && (!onPage || hasQuestions || used > 0);
 }
 
+export function placeWriteStillValid({
+  scheduledParams,
+  currentParams,
+}: {
+  scheduledParams: string;
+  currentParams: string;
+}): boolean {
+  return scheduledParams === currentParams;
+}
+
+export function canSubmitSearch({
+  alreadySubmitted,
+  isBusy,
+}: {
+  alreadySubmitted: boolean;
+  isBusy: boolean;
+}): boolean {
+  return !alreadySubmitted && !isBusy;
+}
+
 export function blocksResultsWithoutLocation({
   requireLocation,
   hasLocation,
