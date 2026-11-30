@@ -59,6 +59,10 @@ const URL_EDIT =
 
 /** Where the current URL may be edited or navigated to, how many times, and why. */
 const ALLOWED_EDITS: Record<string, { count: number; why: string }> = {
+  'app/(app)/features/search/components/radius-select.tsx': {
+    count: 1,
+    why: 'v2 radius dropdown writes distance and page 1 into the current URL (Payload radiusSelectValues)',
+  },
   'app/(app)/features/search/components/sort-select.tsx': {
     count: 1,
     why: 'sort edits the current URL (BUILDERS 8, parity harness "sort")',
