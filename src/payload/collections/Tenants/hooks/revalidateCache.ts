@@ -26,8 +26,6 @@ export async function revalidateCache({
       await Promise.all(
         trustedDomains.map(async (domain) => {
           const host = parseHost(domain);
-          // The key `getTenantBasicConfig` writes, and the one before `v2`.
-          await cacheService.del(`tenant_basic_config:v2:${host}`);
           await cacheService.del(`tenant_basic_config:${host}`);
           await cacheService.del(`tenant:${host}`);
           await cacheService.delPattern(`resource_directory:${host}:*`);
