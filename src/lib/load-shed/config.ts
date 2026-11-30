@@ -57,7 +57,6 @@ const LIMITED_PAGE = new RegExp(
   `^(?:/${LOCALE})?/(?:search(?:/[^/]+)?|details/original/[^/]+)/?$`,
 );
 
-/** Map pins and v2 search: limited by concurrency only (the proxy skips `/api`). */
 export const LOAD_SHED_API_PATHS = ['/api/search-pins', '/api/v2-search'];
 
 function stripBasePath(pathname: string, basePath: string): string {
