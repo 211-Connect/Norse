@@ -1,5 +1,6 @@
 import { API_URL } from '@/app/(app)/shared/lib/constants';
 import { getTenantApiKey } from '@/lib/api/getTenantApiKey';
+import { instrumentedApiFetch } from '@/lib/telemetry/api-fetch';
 import { createLogger } from '@/lib/logger';
 
 import type { AreaSettingsSource } from '../utils/area-settings';
@@ -25,7 +26,7 @@ export async function fetchV2Server(
 ): Promise<V2Response | null> {
   if (!API_URL) return null;
   try {
-    const res = await fetch(
+    const res = await instrumentedApiFetch('v2-search')(
       buildV2Url(
         API_URL,
         {

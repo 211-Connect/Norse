@@ -25,6 +25,8 @@ interface ApiRoute {
 const API_ROUTES: readonly ApiRoute[] = [
   { method: 'GET', template: '/search', operation: 'search_v1' },
   { method: 'POST', template: '/search', operation: 'search_v2' },
+  { method: 'GET', template: '/v2/search', operation: 'search_v2' },
+  { method: 'GET', template: '/v2/search/pins', operation: 'search_v2' },
   { method: 'GET', template: '/search/predict', operation: 'search_predict' },
   { method: 'GET', template: '/search/re-rank', operation: 'search_rerank' },
   {

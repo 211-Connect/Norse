@@ -10,6 +10,7 @@ import {
 } from '@/app/(app)/features/search/v2/v2-pins';
 import { API_URL } from '@/app/(app)/shared/lib/constants';
 import { getTenantApiKey } from '@/lib/api/getTenantApiKey';
+import { instrumentedApiFetch } from '@/lib/telemetry/api-fetch';
 import { parsePinsQuery } from '@/app/(app)/shared/lib/search-params';
 import { findResourcePins } from '@/app/(app)/shared/services/search-pins-service';
 import { getAppConfigWithoutHost } from '@/app/(app)/shared/utils/appConfig';
@@ -85,7 +86,7 @@ async function findV2Pins(
   appConfig: { tenantId: string; search: AreaSettingsSource },
 ) {
   if (!API_URL) return null;
-  const upstream = await fetch(
+  const upstream = await instrumentedApiFetch('v2-search')(
     buildPinsUrl(API_URL, incoming, appConfig.tenantId, appConfig.search),
     {
       headers: buildV2Headers(await getTenantApiKey(appConfig.tenantId)),

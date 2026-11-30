@@ -142,6 +142,23 @@ describe('classifyStatus', () => {
 });
 
 describe('operation mapping', () => {
+  it('maps the v2 search and pins calls to search_v2, behind any gateway prefix', () => {
+    for (const prefix of ['', '/norse-api', '/norse-api/v1']) {
+      assert.equal(
+        resolveApiRequest('GET', `${prefix}/v2/search`).operation,
+        'search_v2',
+      );
+      assert.equal(
+        resolveApiRequest('GET', `${prefix}/v2/search/pins`).operation,
+        'search_v2',
+      );
+    }
+    assert.equal(
+      resolveApiRequest('GET', '/norse-api/v1/search').operation,
+      'search_v1',
+    );
+  });
+
   it('resolves the search operations by method', () => {
     assert.equal(resolveApiRequest('GET', '/search').operation, 'search_v1');
     assert.equal(resolveApiRequest('POST', '/search').operation, 'search_v2');

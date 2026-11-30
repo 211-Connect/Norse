@@ -9,6 +9,7 @@ import {
   relayV2Response,
 } from '@/app/(app)/features/search/v2/v2-request';
 import { getTenantApiKey } from '@/lib/api/getTenantApiKey';
+import { instrumentedApiFetch } from '@/lib/telemetry/api-fetch';
 import { isValidLocale } from '@/payload/i18n/locales';
 
 /**
@@ -35,7 +36,7 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const upstream = await fetch(
+  const upstream = await instrumentedApiFetch('v2-search')(
     buildV2Url(API_URL, incoming, host.tenantId, host.search),
     {
       headers: buildV2Headers(await getTenantApiKey(host.tenantId)),
