@@ -5,8 +5,8 @@ whether the client is a bot we do not want. On an **enforced** host a denied
 request gets a `403` and the branded page in
 `src/app/(app)/[locale]/(rest)/forbidden.tsx`; on any other host the denial
 is only logged and the page is served. Search engines, link previews,
-monitors, and AI assistants fetching a page for a person are allowed
-(ISS-1728, ISS-2305).
+monitors, Google Ads landing-page checks (AdsBot, ISS-2888), and AI
+assistants fetching a page for a person are allowed (ISS-1728, ISS-2305).
 
 ## Where it is configured
 
@@ -314,7 +314,10 @@ use it. Values are never inspected.
 **Paid ads are unaffected.** Watt Advertising's landing URLs
 (`/search?query=…&query_label=…&query_type=taxonomy&entry=topic_card&location=…&coords=…`,
 plus `gclid`/`gad_*`) carry no `amp;` key, and AdsBot ignores `User-agent: *`
-rules anyway. A test pins that shape as allowed at every layer.
+rules anyway. A test pins that shape as allowed at every layer. Arcjet
+allows AdsBot by name (`GOOGLE_ADSBOT`, `GOOGLE_ADSBOT_MOBILE`,
+`GOOGLE_ADWORDS` in `ARCJET_ALLOWED_BOTS`, ISS-2888); before that it was
+denied as `CATEGORY:ADVERTISING`.
 
 **Only this shape is refused.** Every other odd URL shape in ISS-2379 was
 decided "preserve" (2026-10-18) and is read by the search-intent lift. Removed

@@ -23,6 +23,14 @@ export const ARCJET_ALLOWED_BOTS = [
   // PageSpeed Insights / Lighthouse. Only in CATEGORY:GOOGLE and
   // CATEGORY:OPTIMIZER, so it must be named. Needed for SEO baselines.
   'GOOGLE_LIGHTHOUSE',
+  // Google Ads landing-page checks (ISS-2888). Only in CATEGORY:ADVERTISING
+  // and CATEGORY:GOOGLE, so they must be named; the whole ADVERTISING
+  // category would also let in AHREFS_SITE_AUDIT and third-party ad bots.
+  // Denying them gets a tenant's ads disapproved (PA211: 9,312 blocked in 11
+  // days). AdsBot ignores `User-agent: *` in robots.txt.
+  'GOOGLE_ADSBOT',
+  'GOOGLE_ADSBOT_MOBILE',
+  'GOOGLE_ADWORDS',
   // AI assistants fetching a page for a person who asked them (e.g. "find a
   // food bank near me"), not crawling for training: ChatGPT-User,
   // OAI-SearchBot, Perplexity-User, Claude-User. All are CATEGORY:AI, which
