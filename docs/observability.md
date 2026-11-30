@@ -341,7 +341,7 @@ hosts, which is fine:
 - `dependency`: `norse_api`, `arcjet`, `redis`, `payload_api`, `keycloak`,
   `umami`, `ems`, `webhook`, `translation`, `other`
 - `operation`: per dependency, from the fixed list in
-  `src/lib/telemetry/dependency.ts` (e.g. `search_v1`, `search_v2`,
+  `src/lib/telemetry/dependency.ts` (e.g. `search_v1`, `search_v2`, `search_v2_pins`,
   `resource_get`, `decide`, `get`/`set`/`incr`/`del`, `tenant_basic_config`,
   `auth_session`, `token`, `share`, `alert`, `azure`); anything unknown maps to
   `other`

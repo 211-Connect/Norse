@@ -1,13 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
 
+import { handlePinsRequest } from '@/app/(app)/features/search/v2/v2-pins-handler';
+import { API_URL } from '@/app/(app)/shared/lib/constants';
 import { parsePinsQuery } from '@/app/(app)/shared/lib/search-params';
 import { findResourcePins } from '@/app/(app)/shared/services/search-pins-service';
 import { getAppConfigWithoutHost } from '@/app/(app)/shared/utils/appConfig';
+import { getTenantApiKey } from '@/lib/api/getTenantApiKey';
 import { isRouteDenied } from '@/lib/arcjet-page';
-import { isValidLocale } from '@/payload/i18n/locales';
+import { createLogger } from '@/lib/logger';
+import { instrumentedApiFetch } from '@/lib/telemetry/api-fetch';
 
 /** As long as the Redis entry behind it: pins only change on a reindex. */
 const BROWSER_CACHE_SECONDS = 60 * 60;
+
+const log = createLogger('search-pins');
 
 /**
  * Every result's map pin for a search, fetched by the search map once the
@@ -20,35 +26,22 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
 
-  const params = parsePinsQuery(request.nextUrl.search);
-  const locale = params.locale;
+  const { status, body } = await handlePinsRequest(request, {
+    fetch: instrumentedApiFetch('v2-search'),
+    apiUrl: API_URL,
+    getApiKey: getTenantApiKey,
+    log,
+    getConfig: getAppConfigWithoutHost,
+    findV1Pins: findResourcePins,
+    parseQuery: parsePinsQuery,
+  });
 
-  if (typeof locale !== 'string' || !isValidLocale(locale)) {
-    return NextResponse.json({ error: 'Invalid locale' }, { status: 400 });
-  }
+  if (status !== 200) return NextResponse.json(body, { status });
 
-  const appConfig = await getAppConfigWithoutHost(locale);
-
-  if (
-    !appConfig.search.showAllResultsOnMap ||
-    !appConfig.i18n.locales.includes(locale)
-  ) {
-    return NextResponse.json({ error: 'Not found' }, { status: 404 });
-  }
-
-  const pins = await findResourcePins(params, locale, appConfig.tenantId);
-
-  if (!pins) {
-    return NextResponse.json({ error: 'Pins unavailable' }, { status: 502 });
-  }
-
-  return NextResponse.json(
-    { pins },
-    {
-      headers: {
-        // Private: the response depends on the host, and pins are per tenant.
-        'Cache-Control': `private, max-age=${BROWSER_CACHE_SECONDS}`,
-      },
+  return NextResponse.json(body, {
+    headers: {
+      // Private: the response depends on the host, and pins are per tenant.
+      'Cache-Control': `private, max-age=${BROWSER_CACHE_SECONDS}`,
     },
-  );
+  });
 }
