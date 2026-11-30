@@ -116,3 +116,15 @@ export function blocksResultsWithoutLocation({
 }): boolean {
   return requireLocation && !hasLocation;
 }
+
+export function resultsBlockedWithoutPlace({
+  requireLocation,
+  ...place
+}: { requireLocation: boolean } & Parameters<
+  typeof hasSavedLocation
+>[0]): boolean {
+  return blocksResultsWithoutLocation({
+    requireLocation,
+    hasLocation: hasSavedLocation(place),
+  });
+}

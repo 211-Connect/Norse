@@ -25,6 +25,17 @@ export function areaSettingsOf(search: AreaSettingsSource | null | undefined): {
   return settings;
 }
 
+export function areaSettingsForQuery(
+  search: AreaSettingsSource | null | undefined,
+  v2: boolean,
+): { areaMatch?: AreaMatch; unlocated?: Unlocated } {
+  if (v2) return areaSettingsOf(search);
+  return {
+    areaMatch: search?.areaMatch as AreaMatch | undefined,
+    unlocated: search?.unlocatedInAreaSearch as Unlocated | undefined,
+  };
+}
+
 export function addAreaSettings(
   outgoing: URLSearchParams,
   search: AreaSettingsSource | null | undefined,

@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
-import { addAreaSettings } from '../src/app/(app)/features/search/utils/area-settings';
+import {
+  addAreaSettings,
+  areaSettingsOf,
+} from '../src/app/(app)/features/search/utils/area-settings';
 import { resolveV2HostTenant } from '../src/app/(app)/features/search/v2/v2-host-tenant';
 import { buildV2Url } from '../src/app/(app)/features/search/v2/v2-request';
 
@@ -64,4 +68,17 @@ test('the host-tenant check hands the tenant settings to the route; a config wit
   assert.ok(withSearch.ok && withSearch.search?.areaMatch === 'serving');
   const without = await resolveV2HostTenant('en', deps());
   assert.ok(without.ok && without.search === undefined);
+});
+
+test('v1 and v2 read the same setting through one function', () => {
+  assert.deepEqual(areaSettingsOf(settings), {
+    areaMatch: 'serving',
+    unlocated: 'all',
+  });
+  const page = readFileSync(
+    'src/app/(app)/[locale]/(rest)/search/page.tsx',
+    'utf8',
+  );
+  assert.match(page, /\.\.\.areaSettingsForQuery\(\s*appConfig\.search,/);
+  assert.doesNotMatch(page, /areaMatch: appConfig\.search\.areaMatch/);
 });
