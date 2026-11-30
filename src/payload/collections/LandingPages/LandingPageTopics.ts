@@ -175,6 +175,8 @@ const refuseDeleteWithPages: CollectionBeforeDeleteHook = async ({
 export const LandingPageTopics: CollectionConfig = {
   slug: 'landing-page-topics',
   dbName: 'lp_topics',
+  // `getLandingPagesVersion`: the tenant's latest `updatedAt` without a scan.
+  indexes: [{ fields: ['tenant', 'updatedAt'] }],
   labels: { singular: 'Landing page topic', plural: 'Landing page topics' },
   access: {
     read: superAdminOrSupportOrTenantAccess,

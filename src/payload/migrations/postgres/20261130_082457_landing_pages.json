@@ -11949,6 +11949,27 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "tenant_updatedAt_idx": {
+          "name": "tenant_updatedAt_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -12289,6 +12310,27 @@
           "columns": [
             {
               "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "version_tenant_version_updatedAt_idx": {
+          "name": "version_tenant_version_updatedAt_idx",
+          "columns": [
+            {
+              "expression": "version_tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "version_updated_at",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -12751,6 +12793,27 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "tenant_updatedAt_1_idx": {
+          "name": "tenant_updatedAt_1_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -13140,6 +13203,27 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "version_tenant_version_updatedAt_1_idx": {
+          "name": "version_tenant_version_updatedAt_1_idx",
+          "columns": [
+            {
+              "expression": "version_tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "version_updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -13371,6 +13455,27 @@
             }
           ],
           "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "tenant_updatedAt_2_idx": {
+          "name": "tenant_updatedAt_2_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -15291,6 +15396,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "c2e22473-43a3-47ad-ade8-c8e3426cd020",
+  "id": "e62b083f-f7ac-4694-a6c7-17cb242fd8db",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

@@ -49,7 +49,11 @@ export const LandingPages: CollectionConfig = {
   },
   versions: { drafts: false, maxPerDoc: 50 },
   endpoints: landingPagesEndpoints,
-  indexes: [{ fields: ['tenant', 'topic', 'regionId'], unique: true }],
+  indexes: [
+    { fields: ['tenant', 'topic', 'regionId'], unique: true },
+    // `getLandingPagesVersion`: the tenant's latest `updatedAt` without a scan.
+    { fields: ['tenant', 'updatedAt'] },
+  ],
   admin: {
     pagination: { defaultLimit: 100, limits: [25, 50, 100, 200] },
     useAsTitle: 'label',

@@ -238,6 +238,8 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
 
     CREATE INDEX "lp_topics_deleted_at_idx" ON "lp_topics" USING btree ("deleted_at");
 
+    CREATE INDEX "tenant_updatedAt_idx" ON "lp_topics" USING btree ("tenant_id", "updated_at");
+
     CREATE INDEX "lp_topics_slug_idx" ON "lp_topics_locales" USING btree ("slug", "_locale");
 
     CREATE UNIQUE INDEX "lp_topics_locales_locale_parent_id_unique" ON "lp_topics_locales" USING btree ("_locale", "_parent_id");
@@ -257,6 +259,8 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
     CREATE INDEX "_lp_topics_v_created_at_idx" ON "_lp_topics_v" USING btree ("created_at");
 
     CREATE INDEX "_lp_topics_v_updated_at_idx" ON "_lp_topics_v" USING btree ("updated_at");
+
+    CREATE INDEX "version_tenant_version_updatedAt_idx" ON "_lp_topics_v" USING btree ("version_tenant_id", "version_updated_at");
 
     CREATE INDEX "_lp_topics_v_version_version_slug_idx" ON "_lp_topics_v_locales" USING btree ("version_slug", "_locale");
 
@@ -285,6 +289,8 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
     CREATE INDEX "lp_pages_created_at_idx" ON "lp_pages" USING btree ("created_at");
 
     CREATE UNIQUE INDEX "tenant_topic_regionId_idx" ON "lp_pages" USING btree ("tenant_id", "topic_id", "region_id");
+
+    CREATE INDEX "tenant_updatedAt_1_idx" ON "lp_pages" USING btree ("tenant_id", "updated_at");
 
     CREATE INDEX "_lp_pages_v_parent_idx" ON "_lp_pages_v" USING btree ("parent_id");
 
@@ -318,6 +324,8 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
       "version_region_id"
     );
 
+    CREATE INDEX "version_tenant_version_updatedAt_1_idx" ON "_lp_pages_v" USING btree ("version_tenant_id", "version_updated_at");
+
     CREATE INDEX "lp_slugs_tenant_idx" ON "lp_slugs" USING btree ("tenant_id");
 
     CREATE INDEX "lp_slugs_locale_idx" ON "lp_slugs" USING btree ("locale");
@@ -333,6 +341,8 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
     CREATE INDEX "lp_slugs_created_at_idx" ON "lp_slugs" USING btree ("created_at");
 
     CREATE UNIQUE INDEX "tenant_locale_path_idx" ON "lp_slugs" USING btree ("tenant_id", "locale", "path");
+
+    CREATE INDEX "tenant_updatedAt_2_idx" ON "lp_slugs" USING btree ("tenant_id", "updated_at");
 
     ALTER TABLE "payload_locked_documents_rels"
     ADD CONSTRAINT "payload_locked_documents_rels_landing_page_topics_fk" FOREIGN KEY ("lp_topics_id") REFERENCES "public"."lp_topics" ("id") ON DELETE CASCADE ON UPDATE NO ACTION;

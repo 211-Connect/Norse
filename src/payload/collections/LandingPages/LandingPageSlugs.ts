@@ -23,7 +23,11 @@ export const LandingPageSlugs: CollectionConfig = {
     update: superAdminAccess,
     delete: superAdminAccess,
   },
-  indexes: [{ fields: ['tenant', 'locale', 'path'], unique: true }],
+  indexes: [
+    { fields: ['tenant', 'locale', 'path'], unique: true },
+    // `getLandingPagesVersion`: the tenant's latest `updatedAt` without a scan.
+    { fields: ['tenant', 'updatedAt'] },
+  ],
   admin: {
     // Internal: the page editor lists a page's URLs and old URLs.
     hidden: true,
