@@ -56,7 +56,7 @@ export function EmergencyLine({ hotlines }: { hotlines?: V2Hotline[] }) {
         <DialButton
           key={line.number}
           number={line.number}
-          ariaLabel={`Call ${line.number}, ${line.label}`}
+          ariaLabel={`Call ${line.label}: ${line.number}`}
           track="line"
           className={`${CHIP} ${
             i === 0

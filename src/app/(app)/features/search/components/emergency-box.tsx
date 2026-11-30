@@ -23,7 +23,7 @@ export function emergencyAnswerClass(
   soft: boolean,
 ): string {
   if (tone === 'safe') {
-    return 'border-gray-300 bg-gray-100 text-gray-900 hover:bg-gray-200';
+    return 'border-gray-500 bg-gray-100 text-gray-900 hover:bg-gray-200';
   }
   return soft
     ? 'border-orange-400 text-orange-900'

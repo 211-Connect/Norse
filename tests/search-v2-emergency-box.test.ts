@@ -59,7 +59,7 @@ test('safe classes are grey in both variants, with no red or orange', () => {
     const cls = emergencyAnswerClass('safe', soft);
     assert.equal(
       cls,
-      'border-gray-300 bg-gray-100 text-gray-900 hover:bg-gray-200',
+      'border-gray-500 bg-gray-100 text-gray-900 hover:bg-gray-200',
     );
     assert.doesNotMatch(cls, /red|orange/);
   }

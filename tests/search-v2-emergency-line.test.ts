@@ -242,3 +242,15 @@ test('F-1 the /find guide card: tenant, API, 911 and 988 merge like the results 
     ['911', '988'],
   );
 });
+
+test('the always-on chip name starts with "Call" and contains its visible text (WCAG 2.5.3)', () => {
+  const source = readFileSync(
+    'src/app/(app)/features/search/components/emergency-line.tsx',
+    'utf8',
+  );
+  assert.match(
+    source,
+    /ariaLabel=\{`Call \$\{line\.label\}: \$\{line\.number\}`\}/,
+  );
+  assert.match(source, /\{line\.label\}: \{line\.number\}/);
+});
