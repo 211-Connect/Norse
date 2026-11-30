@@ -1,0 +1,49 @@
+import { isValidLocale } from '@/payload/i18n/locales';
+
+import { resolveV2HostTenant, type V2HostConfig } from './v2-host-tenant';
+import {
+  buildV2Headers,
+  buildV2Url,
+  relayV2Response,
+  V2_ROUTE_TIMEOUT_MS,
+} from './v2-request';
+import { recordV2Search } from './v2-telemetry';
+
+export type V2SearchDeps = {
+  fetch: typeof fetch;
+  getConfig: (locale: string) => Promise<V2HostConfig>;
+  getApiKey: (tenantId: string) => Promise<string | null | undefined>;
+  apiUrl: string | undefined;
+  timeoutMs?: number;
+};
+
+export async function handleV2SearchRequest(
+  request: { nextUrl: { searchParams: URLSearchParams } },
+  deps: V2SearchDeps,
+): Promise<Response> {
+  const incoming = request.nextUrl.searchParams;
+  const host = await resolveV2HostTenant(incoming.get('locale'), {
+    getConfig: deps.getConfig,
+    isValidLocale,
+  });
+  if (!host.ok) {
+    return Response.json({ error: host.error }, { status: host.status });
+  }
+  if (!deps.apiUrl) {
+    return Response.json(
+      { error: 'API_URL is not configured' },
+      { status: 500 },
+    );
+  }
+
+  const upstream = await deps
+    .fetch(buildV2Url(deps.apiUrl, incoming, host.tenantId, host.search), {
+      headers: buildV2Headers(await deps.getApiKey(host.tenantId)),
+      cache: 'no-store',
+      signal: AbortSignal.timeout(deps.timeoutMs ?? V2_ROUTE_TIMEOUT_MS),
+    })
+    .catch(() => null);
+  const { status, body } = await relayV2Response(upstream);
+  recordV2Search(body, incoming, host.search);
+  return Response.json(body, { status });
+}
