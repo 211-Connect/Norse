@@ -4,6 +4,9 @@ import type {
 } from '@/payload/payload-types';
 import { DEFAULT_UNLOCATED } from '@/types/areaSearch';
 import type { HybridSearchConfigCache } from '@/types/hybridSearchConfig';
+import { toCacheHotlines } from '@/utils/hotlines';
+
+export { toCacheHotlines };
 
 /**
  * Merges the tenant's HybridSearchConfig weight overrides with the
@@ -33,6 +36,9 @@ export function buildHybridSearchConfigCache(
   // Norse-API opens /v2/search for the tenant only when this is true.
   const enableV2Api = resourceDirectory.featureFlags?.enableV2Api ?? false;
 
+  const aiClassification =
+    resourceDirectory.featureFlags?.enableV2Ai === false ? 'off' : 'on';
+
   return {
     tenant_id: tenantId,
     vector_score_weight: hybridSearchConfig?.vectorScoreWeight ?? null,
@@ -55,5 +61,7 @@ export function buildHybridSearchConfigCache(
     unlocated_in_area_search:
       searchSettings?.unlocatedInAreaSearch ?? DEFAULT_UNLOCATED,
     enable_v2_api: enableV2Api,
+    ai_classification: aiClassification,
+    hotlines: toCacheHotlines(searchSettings?.hotlines),
   };
 }

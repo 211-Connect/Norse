@@ -146,5 +146,18 @@ export const featureFlags: Tab = {
         update: superAdminAccess,
       },
     },
+    {
+      name: 'enableV2Ai',
+      type: 'checkbox',
+      label: 'v2 AI (classifier, questions, need boost)',
+      defaultValue: true,
+      admin: {
+        condition: (_, siblingData) => siblingData?.enableV2Api === true,
+      },
+      access: {
+        create: superAdminAccess,
+        update: superAdminAccess,
+      },
+    },
   ],
 };

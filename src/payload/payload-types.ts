@@ -947,6 +947,16 @@ export interface ResourceDirectory {
        * They cannot be placed in any area, so each one is listed in every area search or in none. A virtual service with no service area usually serves everyone. "All" also lists physical services that are missing their address.
        */
       unlocatedInAreaSearch?: ('none' | 'virtual' | 'all') | null;
+      /**
+       * Shown, in this order, only when a search looks like an emergency. Leave empty to use 988 (Crisis line) and 911 (Emergency). On the emergency question a list replaces both (the always-on line keeps 911 and 988): add 988 or 911 yourself if you want them shown.
+       */
+      hotlines?:
+        | {
+            label: string;
+            number: string;
+            id?: string | null;
+          }[]
+        | null;
     };
     facets?:
       | {
@@ -1085,6 +1095,7 @@ export interface ResourceDirectory {
     showAgeFilter?: boolean | null;
     enablePrintableDirectories?: boolean | null;
     enableV2Api?: boolean | null;
+    enableV2Ai?: boolean | null;
   };
   printableDirectories?: {
     /**
@@ -1917,6 +1928,13 @@ export interface ResourceDirectoriesSelect<T extends boolean = true> {
               defaultRadius?: T;
               areaMatchMode?: T;
               unlocatedInAreaSearch?: T;
+              hotlines?:
+                | T
+                | {
+                    label?: T;
+                    number?: T;
+                    id?: T;
+                  };
             };
         facets?:
           | T
@@ -2030,6 +2048,7 @@ export interface ResourceDirectoriesSelect<T extends boolean = true> {
         showAgeFilter?: T;
         enablePrintableDirectories?: T;
         enableV2Api?: T;
+        enableV2Ai?: T;
       };
   printableDirectories?:
     | T
