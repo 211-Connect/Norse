@@ -60,12 +60,12 @@ test('buildV2Headers: no tenant or language header, only the api key', () => {
   assert.deepEqual(buildV2Headers(null), {});
 });
 
-test('relayV2Response: a 4xx passes through with its status and body; 5xx and network failure stay 502', async () => {
+test('relayV2Response: a 4xx passes through with its status and body; a non-v2 200 body, 5xx and network failure are 502', async () => {
   const json = (body: unknown, status: number) =>
     new Response(JSON.stringify(body), { status });
   assert.deepStrictEqual(await relayV2Response(json({ a: 1 }, 200)), {
-    status: 200,
-    body: { a: 1 },
+    status: 502,
+    body: { error: 'v2 search failed', status: 0 },
   });
   assert.deepStrictEqual(
     await relayV2Response(json({ error: 'needs=N-X is not allowed' }, 400)),
