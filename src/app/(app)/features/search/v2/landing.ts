@@ -20,6 +20,7 @@ export function isDirectResultsLink(
   return Boolean(
     params.get('taxonomy')?.trim() ||
     params.get('organization_id')?.trim() ||
+    (params.get('query_type') === 'taxonomy' && hasQuery) ||
     (!hasQuery && params.get('needs')?.trim()),
   );
 }

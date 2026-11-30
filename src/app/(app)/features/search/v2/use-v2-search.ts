@@ -1,6 +1,10 @@
 'use client';
 
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useMemo, useTransition } from 'react';
 
@@ -9,7 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 
 import { resultsUrlFor } from './landing';
-import { v2ApiPath } from './v2-request';
+import { v2ApiPath, v2ParamValue } from './v2-request';
 
 import {
   isV2Body,
@@ -79,7 +83,7 @@ export function v2CallString(
 ): string {
   const call = new URLSearchParams();
   for (const key of CALL_KEYS) {
-    const raw = params.get(key);
+    const raw = v2ParamValue(params, key);
     const value = key === 'needs' ? withoutNX(raw) : raw;
     if (value) call.set(key, value);
   }
@@ -132,6 +136,30 @@ export function useV2Search() {
     placeholderData: keepPreviousData,
   });
   return { ...result, query };
+}
+
+export function useV2Prefetch() {
+  const { params } = useV2Url();
+  const { tenantId, search } = useAppConfig();
+  const locale = useV2Locale();
+  const queryClient = useQueryClient();
+  return useCallback(
+    async (changes: V2Changes) => {
+      const callString = v2CallString(nextV2Params(params, changes));
+      await queryClient
+        .fetchQuery(
+          v2SearchQueryOptions({
+            tenantId,
+            locale,
+            callString,
+            limit: search.resultsLimit,
+            enabled: true,
+          }),
+        )
+        .catch(() => undefined);
+    },
+    [params, queryClient, tenantId, search.resultsLimit, locale],
+  );
 }
 
 export function useV2Navigate() {

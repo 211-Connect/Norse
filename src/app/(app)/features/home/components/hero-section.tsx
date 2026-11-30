@@ -10,10 +10,14 @@ import { Button } from '@/app/(app)/shared/components/ui/button';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import { useFlag } from '@/app/(app)/shared/hooks/use-flag';
 
+import { heroImageSrc } from '../utils/hero-image';
+
 type TourPositionPreference = 'above' | 'below';
 
 export function HeroSection() {
   const appConfig = useAppConfig();
+  const v2 = appConfig.featureFlags.enableV2Api;
+  const heroSrc = heroImageSrc(appConfig.heroUrl);
   const { setCurrentStep, setIsOpen, setSteps } = useTour();
   const { t } = useTranslation('page-home');
   const showHomePageTour = useFlag('showHomePageTour');
@@ -164,20 +168,40 @@ export function HeroSection() {
   };
 
   return (
-    <div className="relative flex h-screen max-h-64 flex-col items-center justify-center gap-2 p-2 md:max-h-96">
-      <Image
-        fill
-        src={appConfig.heroUrl ?? ''}
-        priority
-        alt=""
-        style={{ objectFit: 'cover', zIndex: -1, objectPosition: 'center' }}
-      />
+    <div
+      className={
+        v2
+          ? 'relative flex h-screen max-h-80 flex-col items-center justify-center gap-2 p-2 md:max-h-[28rem]'
+          : 'relative flex h-screen max-h-64 flex-col items-center justify-center gap-2 p-2 md:max-h-96'
+      }
+    >
+      {v2 && !heroSrc ? (
+        <div className="absolute inset-0 -z-10 bg-gradient-to-b from-[#a9d3dc] via-[#8fb3bd] to-[#20433f]" />
+      ) : (
+        <Image
+          fill
+          src={v2 ? (heroSrc ?? '') : (appConfig.heroUrl ?? '')}
+          priority
+          alt=""
+          style={{ objectFit: 'cover', zIndex: -1, objectPosition: 'center' }}
+        />
+      )}
 
       <div
-        className="bg-primary animate-in fade-in slide-in-from-bottom-2 flex w-full max-w-[31rem] flex-col gap-2 rounded-lg p-3 shadow-xl ring-1 shadow-black/20 ring-white/10 duration-500 ease-out sm:p-4"
+        className={
+          v2
+            ? 'bg-primary flex w-full max-w-[38rem] flex-col gap-3 rounded-lg p-5 shadow-xl ring-1 shadow-black/20 ring-white/10'
+            : 'bg-primary animate-in fade-in slide-in-from-bottom-2 flex w-full max-w-[31rem] flex-col gap-2 rounded-lg p-3 shadow-xl ring-1 shadow-black/20 ring-white/10 duration-500 ease-out sm:p-4'
+        }
         role="search"
       >
-        <h2 className="text-2xl font-semibold tracking-tight text-white">
+        <h2
+          className={
+            v2
+              ? 'text-3xl font-semibold text-white md:text-4xl'
+              : 'text-2xl font-semibold tracking-tight text-white'
+          }
+        >
           {appConfig.search.texts?.title ||
             t('search.hero_title', { ns: 'common' })}
         </h2>

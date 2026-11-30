@@ -22,6 +22,20 @@ export const V2_FORWARD = [
 
 export const V2_ROUTE_TIMEOUT_MS = 6000;
 
+export function v2ParamValue(
+  incoming: Pick<URLSearchParams, 'get'>,
+  key: string,
+): string | null {
+  const taxonomyLink =
+    incoming.get('query_type') === 'taxonomy' &&
+    Boolean(incoming.get('query')?.trim()) &&
+    !incoming.get('taxonomy')?.trim();
+  if (!taxonomyLink) return incoming.get(key);
+  if (key === 'query') return null;
+  if (key === 'taxonomy') return incoming.get('query');
+  return incoming.get(key);
+}
+
 export function v2ApiPath(
   tenantId: string | undefined,
   callString: string,
@@ -47,7 +61,7 @@ export function buildV2Url(
 ): string {
   const outgoing = new URLSearchParams();
   for (const key of V2_FORWARD) {
-    const value = incoming.get(key);
+    const value = v2ParamValue(incoming, key);
     if (value) outgoing.set(key, value);
   }
 
