@@ -59,6 +59,8 @@ describe('load-shed config', () => {
       assert.equal(loadShedRouteOf(path, ''), 'page', path);
     }
     assert.equal(loadShedRouteOf('/api/search-pins', ''), 'api');
+    assert.equal(loadShedRouteOf('/api/v2-search', ''), 'api');
+    assert.equal(loadShedRouteOf('/api/v2-search/', ''), 'api');
     for (const path of [
       '/',
       '/en',
@@ -78,6 +80,7 @@ describe('load-shed config', () => {
     assert.equal(normalizedBasePath(undefined), '');
     assert.equal(loadShedRouteOf('/mboa/en/search', '/mboa'), 'page');
     assert.equal(loadShedRouteOf('/mboa/api/search-pins', '/mboa'), 'api');
+    assert.equal(loadShedRouteOf('/mboa/api/v2-search', '/mboa'), 'api');
     assert.equal(loadShedRouteOf('/mboa', '/mboa'), null);
   });
 
@@ -302,6 +305,11 @@ describe('HTTP load-shed handler', () => {
     handle(request('/api/search-pins'), pins as unknown as ServerResponse);
     assert.equal(pins.status, 429);
     assert.equal(pins.headers?.['content-type'], 'text/plain; charset=utf-8');
+
+    const v2 = new FakeResponse();
+    handle(request('/api/v2-search'), v2 as unknown as ServerResponse);
+    assert.equal(v2.status, 429);
+    assert.equal(v2.headers?.['content-type'], 'text/plain; charset=utf-8');
   });
 
   test('ignores other routes and non-GET methods', () => {
