@@ -398,7 +398,7 @@ export function Header() {
                 aria-hidden="true"
               />
             </SheetTrigger>
-            <SheetContent side="left">
+            <SheetContent side={v2 ? 'right' : 'left'}>
               <SheetHeader>
                 <SheetTitle>
                   <Link
