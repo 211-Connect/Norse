@@ -7,6 +7,7 @@ import {
   weakMatchText,
   v2Results,
   v2CallFailed,
+  v2ResultsPending,
   needLabelsOf,
 } from '../src/app/(app)/features/search/v2/v2-results';
 import type { V2Response } from '../src/app/(app)/features/search/v2/v2-contract';
@@ -183,4 +184,38 @@ test('needLabelsOf: a need code reads the label the response offers; unknown cod
   assert.equal(labels.get('N-HOU-01'), 'Housing');
   assert.equal(labels.get('U-1'), undefined);
   assert.equal(needLabelsOf(undefined).size, 0);
+});
+
+test('v2ResultsPending: no answer yet for a v2 query is pending, not zero results', () => {
+  const base = {
+    v2On: true,
+    query: 'food',
+    data: undefined,
+    failed: false,
+    placeBlocked: false,
+  };
+  assert.equal(v2ResultsPending(base), true);
+  assert.equal(v2ResultsPending({ ...base, failed: true }), false);
+  assert.equal(v2ResultsPending({ ...base, placeBlocked: true }), false);
+  assert.equal(v2ResultsPending({ ...base, query: '' }), false);
+  assert.equal(v2ResultsPending({ ...base, v2On: false }), false);
+  const empty = {
+    search: { hits: { total: { value: 0 }, hits: [] } },
+  } as unknown as V2Response;
+  assert.equal(v2ResultsPending({ ...base, data: empty }), false);
+});
+
+test('v2Results: English facet name survives when the locale is en', () => {
+  const data = {
+    search: {
+      hits: {
+        total: { value: 1 },
+        hits: [{ _id: 'a', _source: { name: 'A', facets: { k: ['v'] } } }],
+      },
+    },
+    facets: [{ key: 'k', name: { en: 'Kind' } }],
+  } as unknown as V2Response;
+  const out = v2Results(data, [], 'en');
+  assert.ok(out);
+  assert.match(JSON.stringify(out.results[0].facets), /"Kind"/);
 });

@@ -64,7 +64,7 @@ export function v2Results(
   const facetDefinitions = Object.fromEntries(
     (Array.isArray(data.facets) ? data.facets : []).map((f) => [
       f.key,
-      { en: f.name?.en, [locale]: f.name?.locale },
+      { [locale]: f.name?.locale, en: f.name?.en },
     ]),
   );
   return {
@@ -117,4 +117,21 @@ export function v2CallFailed({
   if (!v2On || !query) return false;
   if (v2Results(data, []) !== null) return false;
   return isError || failureCount > 0 || Boolean(data);
+}
+
+export function v2ResultsPending({
+  v2On,
+  query,
+  data,
+  failed,
+  placeBlocked,
+}: {
+  v2On: boolean;
+  query: string;
+  data: V2Response | null | undefined;
+  failed: boolean;
+  placeBlocked: boolean;
+}): boolean {
+  if (!v2On || !query || failed || placeBlocked) return false;
+  return v2Results(data, []) === null;
 }

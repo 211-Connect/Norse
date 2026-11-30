@@ -21,7 +21,11 @@ import { NoResultsCard } from './no-results-card';
 import { ResultsPlaceStep } from './results-place-step';
 import { V2ErrorCard } from './v2-error-card';
 import { useV2Failure } from './v2-failure-context';
-import { needLabelsOf, weakMatchText } from '../v2/v2-results';
+import {
+  needLabelsOf,
+  v2ResultsPending,
+  weakMatchText,
+} from '../v2/v2-results';
 
 type RenderResultsV2Props = {
   cardLayout: SearchCardLayoutConfig;
@@ -35,7 +39,7 @@ const DIVIDER: Record<NeedsGroup, string | null> = {
 
 export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
   const { results, currentPage } = useSearchResults();
-  const { data, placeBlocked } = useV2Search();
+  const { data, placeBlocked, query } = useV2Search();
   const needLabels = useMemo(() => needLabelsOf(data), [data]);
   const needLabel = (code: string) => needLabels.get(code) ?? code;
   const { needs } = useV2Url();
@@ -45,6 +49,13 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
   const noResultsText = appConfig?.search?.texts?.noResultsFallbackText;
 
   const v2 = appConfig?.featureFlags?.enableV2Api === true;
+  const pending = v2ResultsPending({
+    v2On: v2,
+    query,
+    data,
+    failed,
+    placeBlocked,
+  });
 
   const matchedById = useMemo(
     () =>
@@ -89,6 +100,14 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
       )}
       {failed ? (
         <V2ErrorCard onRetry={retry} busy={retrying} />
+      ) : pending ? (
+        <p
+          role="status"
+          className="text-muted-foreground text-sm"
+          data-testid="v2-results-loading"
+        >
+          Loading results…
+        </p>
       ) : (
         results.length === 0 && (
           <NoResultsCard
