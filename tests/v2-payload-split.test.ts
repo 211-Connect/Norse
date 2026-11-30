@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { buildHybridSearchConfigCache } from '../src/payload/collections/HybridSearchConfig/utilities/buildHybridSearchConfigCache';
 import { featureFlags } from '../src/payload/collections/ResourceDirectories/tabs/featureFlags';
 import { migrations } from '../src/payload/migrations/postgres';
+import { MAX_HOTLINES, toCacheHotlines } from '../src/utils/hotlines';
 
 const MIGRATIONS_DIR = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -100,4 +101,18 @@ test('the new snapshot has the hotlines tables, both v2 AI columns and chains to
     snapshot.tables['public._rds_v'].columns.version_feature_flags_enable_v2_ai,
   );
   assert.ok(snapshot.tables['public.rds'].columns.feature_flags_enable_v2_api);
+});
+
+test('toCacheHotlines keeps at most MAX_HOTLINES rows, as the admin form does', () => {
+  const rows = Array.from({ length: 6 }, (_, i) => ({
+    label: `Line ${i}`,
+    number: `98${i}`,
+  }));
+  const cached = toCacheHotlines(rows);
+  assert.equal(MAX_HOTLINES, 4);
+  assert.equal(cached.length, MAX_HOTLINES);
+  assert.deepEqual(
+    cached.map((h) => h.label),
+    ['Line 0', 'Line 1', 'Line 2', 'Line 3'],
+  );
 });

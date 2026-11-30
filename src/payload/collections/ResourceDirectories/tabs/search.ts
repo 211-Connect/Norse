@@ -11,6 +11,8 @@ import {
   validateHotlineLabel,
   validateHotlineNumber,
 } from '../fields/hotlineNumber';
+import { MAX_HOTLINES } from '@/utils/hotlines';
+
 import { getCustomLayoutComponentLabel } from './resource';
 
 const CARD_COMPONENT_ID_OPTIONS = Object.values(SearchCardComponentId).map(
@@ -430,7 +432,7 @@ export const search: Tab = {
           name: 'hotlines',
           type: 'array',
           label: 'Emergency hotlines',
-          maxRows: 4,
+          maxRows: MAX_HOTLINES,
           labels: { singular: 'Hotline', plural: 'Hotlines' },
           admin: {
             description:

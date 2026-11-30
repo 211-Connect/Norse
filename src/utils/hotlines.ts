@@ -5,6 +5,8 @@ type SearchSettingsHotlines = NonNullable<
   NonNullable<ResourceDirectory['search']>['searchSettings']
 >['hotlines'];
 
+export const MAX_HOTLINES = 4;
+
 export function toCacheHotlines(
   hotlines: SearchSettingsHotlines | null | undefined,
 ): HybridSearchConfigCache['hotlines'] {
@@ -13,7 +15,8 @@ export function toCacheHotlines(
       label: (h.label ?? '').trim(),
       number: (h.number ?? '').trim(),
     }))
-    .filter((h) => h.label !== '' && h.number !== '');
+    .filter((h) => h.label !== '' && h.number !== '')
+    .slice(0, MAX_HOTLINES);
 }
 
 export function searchHotlinesFor(
