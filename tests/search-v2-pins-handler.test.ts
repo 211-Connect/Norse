@@ -208,3 +208,112 @@ test('fetchV2Pins: no API_URL logs once and makes no call', async () => {
   assert.equal(logs.length, 1);
   assert.equal(calls.length, 0);
 });
+
+const badPin = { ...goodBody.pins[0], id: 'bad', coordinates: ['x', 1] };
+
+test('fetchV2Pins: some pins dropped logs one unusable_pins warning and keeps the rest', async () => {
+  const { logs, deps } = makeDeps(true, async () =>
+    Response.json({ ...goodBody, pins: [...goodBody.pins, badPin] }),
+  );
+  const result = await fetchV2Pins(
+    new URLSearchParams('query=x'),
+    { tenantId: HOST_TENANT },
+    deps,
+  );
+  assert.equal(result?.length, 1);
+  assert.equal(logs.length, 1);
+  assert.deepEqual(logs[0].fields, {
+    reason: 'unusable_pins',
+    status: 200,
+    dropped: 1,
+  });
+});
+
+test('fetchV2Pins: pins sent but none usable is a failure: null and one unusable_pins warning', async () => {
+  const { calls, logs, deps } = makeDeps(true, async () =>
+    Response.json({ ...goodBody, pins: [badPin, badPin] }),
+  );
+  const result = await fetchV2Pins(
+    new URLSearchParams('query=x'),
+    { tenantId: HOST_TENANT },
+    deps,
+  );
+  assert.equal(result, null);
+  assert.equal(logs.length, 1);
+  assert.deepEqual(logs[0].fields, {
+    reason: 'unusable_pins',
+    status: 200,
+    dropped: 2,
+  });
+  assert.equal(calls.length, 1);
+});
+
+test('fetchV2Pins: upstream pins [] is a valid empty result with no warning', async () => {
+  const { logs, deps } = makeDeps(true, async () =>
+    Response.json({ ...goodBody, total: 0, pins: [] }),
+  );
+  const result = await fetchV2Pins(
+    new URLSearchParams('query=x'),
+    { tenantId: HOST_TENANT },
+    deps,
+  );
+  assert.deepEqual(result, []);
+  assert.equal(logs.length, 0);
+});
+
+test('route: v2 with no usable pins gives 502 and no cache header', async () => {
+  const { deps } = makeDeps(true, async () =>
+    Response.json({ ...goodBody, pins: [badPin] }),
+  );
+  const res = await handlePinsRequest(request('v2=1&locale=en&query=x'), deps);
+  assert.equal(res.status, 502);
+  assert.equal(res.headers, undefined);
+});
+
+const CACHE = { 'Cache-Control': 'private, max-age=3600' };
+
+test('response headers: v1 200 and v2 200 carry the private cache header', async () => {
+  const { deps } = makeDeps(true, ok);
+  const v1 = await handlePinsRequest(request('locale=en&query=x'), deps);
+  assert.equal(v1.status, 200);
+  assert.deepEqual(v1.headers, CACHE);
+  const v2 = await handlePinsRequest(request('v2=1&locale=en&query=x'), deps);
+  assert.equal(v2.status, 200);
+  assert.deepEqual(v2.headers, CACHE);
+});
+
+test('response headers: 400, 404 and 502 carry none', async () => {
+  const { deps } = makeDeps(true, ok);
+  const bad = await handlePinsRequest(request('locale=zz&query=x'), deps);
+  assert.equal(bad.status, 400);
+  assert.equal(bad.headers, undefined);
+
+  const hidden = makeDeps(true, ok);
+  hidden.deps.getConfig = async () => ({
+    ...(await config(true)()),
+    search: { showAllResultsOnMap: false },
+  });
+  const notFound = await handlePinsRequest(
+    request('locale=en&query=x'),
+    hidden.deps,
+  );
+  assert.equal(notFound.status, 404);
+  assert.equal(notFound.headers, undefined);
+
+  const v1Fail = makeDeps(true, ok);
+  v1Fail.deps.findV1Pins = async () => null;
+  const v1 = await handlePinsRequest(request('locale=en&query=x'), v1Fail.deps);
+  assert.equal(v1.status, 502);
+  assert.equal(v1.headers, undefined);
+
+  const v2Fail = makeDeps(
+    true,
+    async () => new Response('boom', { status: 500 }),
+  );
+  const v2 = await handlePinsRequest(
+    request('v2=1&locale=en&query=x'),
+    v2Fail.deps,
+  );
+  assert.equal(v2.status, 502);
+  assert.equal(v2.headers, undefined);
+});

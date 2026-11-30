@@ -10,9 +10,6 @@ import { isRouteDenied } from '@/lib/arcjet-page';
 import { createLogger } from '@/lib/logger';
 import { instrumentedApiFetch } from '@/lib/telemetry/api-fetch';
 
-/** As long as the Redis entry behind it: pins only change on a reindex. */
-const BROWSER_CACHE_SECONDS = 60 * 60;
-
 const log = createLogger('search-pins');
 
 /**
@@ -26,8 +23,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
 
-  const { status, body } = await handlePinsRequest(request, {
-    fetch: instrumentedApiFetch('v2-search'),
+  const { status, body, headers } = await handlePinsRequest(request, {
+    fetch: instrumentedApiFetch('v2-pins'),
     apiUrl: API_URL,
     getApiKey: getTenantApiKey,
     log,
@@ -36,12 +33,5 @@ export async function GET(request: NextRequest) {
     parseQuery: parsePinsQuery,
   });
 
-  if (status !== 200) return NextResponse.json(body, { status });
-
-  return NextResponse.json(body, {
-    headers: {
-      // Private: the response depends on the host, and pins are per tenant.
-      'Cache-Control': `private, max-age=${BROWSER_CACHE_SECONDS}`,
-    },
-  });
+  return NextResponse.json(body, { status, headers });
 }

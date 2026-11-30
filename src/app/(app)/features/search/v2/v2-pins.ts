@@ -5,6 +5,8 @@ import {
   type AreaSettingsSource,
 } from '../utils/area-settings';
 
+import { DEFAULT_V2_LOCALE } from './v2-host-tenant';
+
 import type { SearchPin } from '../utils/map-pins';
 
 export const PINS_FORWARD = [
@@ -43,8 +45,6 @@ export function pinsCallString(
   return new URLSearchParams(picked).toString();
 }
 
-export const DEFAULT_LOCALE = 'en';
-
 export function buildPinsUrl(
   apiUrl: string,
   incoming: Pick<URLSearchParams, 'entries' | 'get'>,
@@ -54,7 +54,7 @@ export function buildPinsUrl(
   const outgoing = new URLSearchParams(pinsCallString(incoming));
   addAreaSettings(outgoing, areaSettings);
   outgoing.set('tenant_id', tenantId);
-  outgoing.set('locale', incoming.get('locale') || DEFAULT_LOCALE);
+  outgoing.set('locale', incoming.get('locale') || DEFAULT_V2_LOCALE);
   return `${apiUrl}/v2/search/pins?${outgoing}`;
 }
 

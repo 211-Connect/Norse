@@ -6,8 +6,13 @@ import { resolveV2HostTenant, type V2HostConfig } from './v2-host-tenant';
 import { buildPinsUrl, isPinsBody, toSearchPins } from './v2-pins';
 import { buildV2Headers, V2_ROUTE_TIMEOUT_MS } from './v2-request';
 
+const BROWSER_CACHE_SECONDS = 60 * 60;
+
 export type V2PinsLog = {
-  warn: (fields: { reason: string; status: number }, message: string) => void;
+  warn: (
+    fields: { reason: string; status: number; dropped?: number },
+    message: string,
+  ) => void;
 };
 
 export type V2PinsUpstreamDeps = {
@@ -50,7 +55,16 @@ export async function fetchV2Pins(
 
   const body = await upstream.json().catch(() => null);
   if (!isPinsBody(body)) return fail('invalid_body', upstream.status);
-  return toSearchPins(body);
+  const sent = (body as { pins: unknown[] }).pins.length;
+  const pins = toSearchPins(body);
+  const dropped = sent - pins.length;
+  if (dropped > 0) {
+    deps.log.warn(
+      { reason: 'unusable_pins', status: upstream.status, dropped },
+      'v2 pins dropped unusable pins',
+    );
+  }
+  return sent > 0 && pins.length === 0 ? null : pins;
 }
 
 type PinsAppConfig = V2HostConfig & {
@@ -72,7 +86,11 @@ export type PinsHandlerDeps = V2PinsUpstreamDeps & {
 export async function handlePinsRequest(
   request: { nextUrl: { search: string; searchParams: URLSearchParams } },
   deps: PinsHandlerDeps,
-): Promise<{ status: number; body: unknown }> {
+): Promise<{
+  status: number;
+  body: unknown;
+  headers?: Record<string, string>;
+}> {
   const isV2 = request.nextUrl.searchParams.get('v2') === '1';
   const params = deps.parseQuery(request.nextUrl.search);
   const locale = params.locale;
@@ -107,5 +125,11 @@ export async function handlePinsRequest(
   if (!pins) {
     return { status: 502, body: { error: 'Pins unavailable' } };
   }
-  return { status: 200, body: { pins } };
+  return {
+    status: 200,
+    body: { pins },
+    headers: {
+      'Cache-Control': `private, max-age=${BROWSER_CACHE_SECONDS}`,
+    },
+  };
 }
