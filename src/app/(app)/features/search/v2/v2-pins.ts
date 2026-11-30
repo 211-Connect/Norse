@@ -21,6 +21,8 @@ export const PINS_FORWARD = [
   'area_match',
   'unlocated',
   'age',
+  'organization_id',
+  'geo_type',
   'relevance_cutoff',
 ] as const;
 
