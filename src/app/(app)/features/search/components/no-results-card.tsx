@@ -19,12 +19,13 @@ import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import { cn } from '@/app/(app)/shared/lib/utils';
 import { getImageUrl } from '@/app/(app)/shared/utils/getImageUrl';
 
-export function NoResultsCard() {
+export function NoResultsCard({ text: textOverride }: { text?: string } = {}) {
   const { t } = useTranslation('page-search');
   const appConfig = useAppConfig();
   const searchParams = useSearchParams();
 
   const text =
+    textOverride ||
     appConfig.search.texts?.noResultsFallbackText ||
     (appConfig?.contact?.number
       ? t('no_results.need_help')

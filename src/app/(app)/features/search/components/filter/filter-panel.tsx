@@ -2,6 +2,7 @@
 
 import { useAtom, useAtomValue } from 'jotai';
 import { Filter } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -29,6 +30,13 @@ import { useFacetUiConfig } from './use-facet-ui-config';
 import { useScrollOffset } from './use-scroll-offset';
 import { useSearchResultsNavigation } from './use-search-results-navigation';
 
+const FilterPanelV2Emergency = dynamic(() =>
+  import('./filter-panel-v2').then((m) => m.FilterPanelV2Emergency),
+);
+const FilterPanelV2Refine = dynamic(() =>
+  import('./filter-panel-v2').then((m) => m.FilterPanelV2Refine),
+);
+
 type FilterPanelProps = {
   legacyAiClarifyState?: LegacyAiClarifyState;
   onLegacyAiClarifyAction: () => void;
@@ -42,6 +50,7 @@ export function FilterPanel({
 }: FilterPanelProps) {
   const { t } = useTranslation();
   const appConfig = useAppConfig();
+  const v2 = appConfig.featureFlags.enableV2Api;
   const showAgeFilter = appConfig.featureFlags.showAgeFilter;
   const { filters } = useSearchResults();
   const searchCoordinates = useAtomValue(searchCoordinatesAtom);
@@ -90,9 +99,11 @@ export function FilterPanel({
       )}
       id="filter-panel"
     >
+      {v2 && <FilterPanelV2Emergency />}
       <div className="flex items-center print:hidden">
         <MainSearchLayout
           className="flex-1"
+          inlineSearch={v2}
           legacyAiClarifyState={legacyAiClarifyState}
           onLegacyAiClarifyAction={onLegacyAiClarifyAction}
           searchIntent={searchIntent}
@@ -110,6 +121,7 @@ export function FilterPanel({
           {t('search.filter', 'Filter')}
         </Button>
       </div>
+      {v2 && <FilterPanelV2Refine />}
       {hasSearchCoordinates && (
         <SearchLocationActions
           className="mt-3 print:hidden"
