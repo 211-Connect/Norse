@@ -302,3 +302,20 @@ test('direct link: a taxonomy query_type with a query goes straight to the resul
   assert.equal(isDirectResultsLink(asParams('query_type=taxonomy')), false);
   assert.equal(isDirectResultsLink(asParams('query=food')), false);
 });
+
+test('taxonomy link: one rule for the landing redirect and the v2 call, searchTerm included', async () => {
+  const { taxonomyLinkCode, v2ParamValue } = await import(
+    '../src/app/(app)/features/search/v2/v2-request'
+  );
+  const legacy = new URLSearchParams('searchTerm=BD-1800&query_type=taxonomy');
+  assert.equal(isDirectResultsLink(legacy), true);
+  assert.equal(taxonomyLinkCode(legacy), 'BD-1800');
+  assert.equal(v2ParamValue(legacy, 'taxonomy'), 'BD-1800');
+  assert.equal(v2ParamValue(legacy, 'query'), null);
+  const text = new URLSearchParams('query=food');
+  assert.equal(taxonomyLinkCode(text), null);
+  assert.equal(v2ParamValue(text, 'query'), 'food');
+  const explicit = new URLSearchParams('query=x&query_type=taxonomy&taxonomy=BD');
+  assert.equal(taxonomyLinkCode(explicit), null);
+  assert.equal(v2ParamValue(explicit, 'taxonomy'), 'BD');
+});
