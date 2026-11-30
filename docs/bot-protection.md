@@ -79,7 +79,8 @@ arcjet.protect span               src/lib/arcjet-page.ts
   observe-only page view and held renders open under load.
 - **Covered routes:** `/[locale]/search`, `/[locale]/search/[id]`,
   `/[locale]/details/original/[original_id]`, and the route handler
-  `/api/search-pins` (through `isRouteDenied`, which answers a JSON `403`),
+  `/api/search-pins` and `/api/v2-search` (both through `isRouteDenied`,
+  which answers a JSON `403`; `/api/v2-search` is guarded like `/api/search-pins`),
   and the print server action `getPrintableDirectoryData` (through
   `protectAction`, see "Print action" below). Other server actions and
   `/api/resource-titles` are not covered yet (follow-up ticket).

@@ -45,6 +45,7 @@ without a locale prefix, and the custom base path stripped:
 - the same paths as RSC navigations and prefetches (`?_rsc=`, `rsc: 1`)
 - `/api/search-pins`: **concurrency limit only** (the proxy matcher skips
   `/api`, so the per-minute limit never sees it)
+- `/api/v2-search`: guarded like `/api/search-pins` (concurrency limit only)
 
 Everything else (home, topics, static assets, other API routes, server
 actions) is not limited. Matching: `loadShedRouteOf` in
