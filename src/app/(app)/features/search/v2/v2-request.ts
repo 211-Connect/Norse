@@ -2,7 +2,8 @@ import {
   addAreaSettings,
   type AreaSettingsSource,
 } from '../utils/area-settings';
-import { v2FilterPairs } from './v2-contract';
+import { isV2Body, v2FilterPairs } from './v2-contract';
+import { DEFAULT_V2_LOCALE } from './v2-host-tenant';
 
 export const V2_FORWARD = [
   'query',
@@ -18,8 +19,6 @@ export const V2_FORWARD = [
   'sort',
   'limit',
 ] as const;
-
-export const DEFAULT_LOCALE = 'en';
 
 export const V2_ROUTE_TIMEOUT_MS = 6000;
 
@@ -61,7 +60,7 @@ export function buildV2Url(
   }
   addAreaSettings(outgoing, areaSettings);
   outgoing.set('tenant_id', tenantId);
-  outgoing.set('locale', incoming.get('locale') || DEFAULT_LOCALE);
+  outgoing.set('locale', incoming.get('locale') || DEFAULT_V2_LOCALE);
   return `${apiUrl}/v2/search?${outgoing}`;
 }
 
@@ -74,7 +73,15 @@ export function buildV2Headers(
 export async function relayV2Response(
   upstream: Response | null,
 ): Promise<{ status: number; body: unknown }> {
-  if (upstream?.ok) return { status: 200, body: await upstream.json() };
+  if (upstream?.ok) {
+    try {
+      const body: unknown = await upstream.json();
+      if (isV2Body(body)) return { status: 200, body };
+    } catch {
+      return relayV2Response(null);
+    }
+    return relayV2Response(null);
+  }
   if (upstream && upstream.status >= 400 && upstream.status < 500) {
     const text = await upstream.text().catch(() => '');
     let body: unknown;

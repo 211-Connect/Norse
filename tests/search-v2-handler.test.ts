@@ -1,11 +1,23 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { V2_ROUTE_TIMEOUT_MS } from '../src/app/(app)/features/search/v2/v2-request';
-import {
-  handleV2SearchRequest,
-  type V2SearchDeps,
-} from '../src/app/(app)/features/search/v2/v2-search-handler';
+import type { DestinationStream } from 'pino';
+
+import { setLogDestination } from '../src/lib/logger';
+
+const logLines: string[] = [];
+setLogDestination({
+  write(chunk: string) {
+    logLines.push(chunk);
+    return true;
+  },
+} as unknown as DestinationStream);
+
+const { V2_ROUTE_TIMEOUT_MS } =
+  await import('../src/app/(app)/features/search/v2/v2-request');
+const { handleV2SearchRequest } =
+  await import('../src/app/(app)/features/search/v2/v2-search-handler');
+import type { V2SearchDeps } from '../src/app/(app)/features/search/v2/v2-search-handler';
 
 const HOST_TENANT = 'host-tenant';
 const OTHER_TENANT = 'other-tenant';
@@ -102,3 +114,67 @@ test('upstream 500: relayed 502 error, one call', async () => {
   });
   assert.equal(calls.length, 1);
 });
+
+const FAILED = { error: 'v2 search failed', status: 0 };
+
+test('200 with a body that is not JSON: 502 error shape, one call', async () => {
+  const { calls, deps } = makeDeps(
+    true,
+    async () => new Response('<html>', { status: 200 }),
+  );
+  const res = await handleV2SearchRequest(request('query=food'), deps);
+  assert.equal(res.status, 502);
+  assert.deepEqual(await res.json(), FAILED);
+  assert.equal(calls.length, 1);
+});
+
+test('200 with JSON that fails the v2 contract: 502 error shape, one call', async () => {
+  const { calls, deps } = makeDeps(true, async () =>
+    Response.json({ hits: [] }),
+  );
+  const res = await handleV2SearchRequest(request('query=food'), deps);
+  assert.equal(res.status, 502);
+  assert.deepEqual(await res.json(), FAILED);
+  assert.equal(calls.length, 1);
+});
+
+test('200 whose body read throws: 502 error shape, one call', async () => {
+  const { calls, deps } = makeDeps(true, async () => {
+    const stream = new ReadableStream({
+      pull(controller) {
+        controller.error(new Error('aborted'));
+      },
+    });
+    return new Response(stream, { status: 200 });
+  });
+  const res = await handleV2SearchRequest(request('query=food'), deps);
+  assert.equal(res.status, 502);
+  assert.deepEqual(await res.json(), FAILED);
+  assert.equal(calls.length, 1);
+});
+
+for (const [name, getApiKey] of [
+  ['null', async () => null],
+  ['empty', async () => ''],
+  [
+    'throws',
+    async () => {
+      throw new Error('lookup failed');
+    },
+  ],
+] as const) {
+  test(`api key ${name}: 502 error shape, one warning, no upstream call`, async () => {
+    const { calls, deps } = makeDeps(true, async () => Response.json(v2Body));
+    deps.getApiKey = getApiKey;
+    logLines.length = 0;
+    const res = await handleV2SearchRequest(request('query=food'), deps);
+    assert.equal(res.status, 502);
+    assert.deepEqual(await res.json(), FAILED);
+    assert.equal(calls.length, 0);
+    const warnings = logLines
+      .map((line) => JSON.parse(line))
+      .filter((line) => line.reason === 'no_api_key');
+    assert.equal(warnings.length, 1);
+    assert.equal(warnings[0].level, 'warn');
+  });
+}

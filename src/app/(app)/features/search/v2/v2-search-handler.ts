@@ -1,3 +1,4 @@
+import { createLogger } from '@/lib/logger';
 import { isValidLocale } from '@/payload/i18n/locales';
 
 import { resolveV2HostTenant, type V2HostConfig } from './v2-host-tenant';
@@ -8,6 +9,8 @@ import {
   V2_ROUTE_TIMEOUT_MS,
 } from './v2-request';
 import { recordV2Search } from './v2-telemetry';
+
+const log = createLogger('v2-search');
 
 export type V2SearchDeps = {
   fetch: typeof fetch;
@@ -36,9 +39,16 @@ export async function handleV2SearchRequest(
     );
   }
 
+  const apiKey = await deps.getApiKey(host.tenantId).catch(() => null);
+  if (!apiKey) {
+    log.warn({ reason: 'no_api_key' }, 'v2 search has no tenant API key');
+    const failed = await relayV2Response(null);
+    return Response.json(failed.body, { status: failed.status });
+  }
+
   const upstream = await deps
     .fetch(buildV2Url(deps.apiUrl, incoming, host.tenantId, host.search), {
-      headers: buildV2Headers(await deps.getApiKey(host.tenantId)),
+      headers: buildV2Headers(apiKey),
       cache: 'no-store',
       signal: AbortSignal.timeout(deps.timeoutMs ?? V2_ROUTE_TIMEOUT_MS),
     })
