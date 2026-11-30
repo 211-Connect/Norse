@@ -58,6 +58,7 @@ import type { ArcjetLog, ArcjetRequestLike } from './types';
 export * from './client-ip';
 export * from './decision-record';
 export * from './decision-sampling';
+export * from './e2e-bypass';
 export * from './enforcement';
 export * from './features';
 export * from './redact';

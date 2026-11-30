@@ -15,8 +15,9 @@ on:
       environment:
         description: >-
           Which deployed environment to test against: 'dev' (default) or
-          'prod'. Production hosts are enforced by Arcjet bot protection,
-          which may deny headless Chromium (see docs/bot-protection.md).
+          'prod'. Most production hosts enforce Arcjet bot protection; the
+          suite gets through with the ARCJET_E2E_BYPASS_TOKEN secret (see
+          docs/bot-protection.md, "E2E bypass").
         required: false
         type: string
       tenant:
@@ -28,9 +29,10 @@ on:
     inputs:
       environment:
         description: >-
-          Which deployed environment to test against. 'prod' is ad hoc only:
-          production hosts are enforced by Arcjet bot protection, which may
-          deny headless Chromium (see docs/bot-protection.md).
+          Which deployed environment to test against. 'prod' is ad hoc
+          only. Most production hosts enforce Arcjet bot protection; the
+          suite gets through with the ARCJET_E2E_BYPASS_TOKEN secret (see
+          docs/bot-protection.md, "E2E bypass").
         required: true
         type: choice
         options:
@@ -76,11 +78,10 @@ jobs:
           TARGET_ENV: ${{ inputs.environment || 'dev' }}
           TARGET_TENANT: ${{ inputs.tenant || 'all' }}
         run: |
-          # push runs dev only. 'prod' is ad hoc (workflow_dispatch/call):
-          # production hosts are enforced by Arcjet bot protection, which may
-          # deny headless Chromium; the dev hosts stay unenforced
-          # (ARCJET_ENFORCED_HOSTS unset on the dev apps). See
-          # docs/bot-protection.md.
+          # push runs dev only. 'prod' is ad hoc (workflow_dispatch/call).
+          # Which hosts enforce Arcjet is `arcjetEnforced` in
+          # e2e/fixtures/tenants.ts; there the suite sends the
+          # ARCJET_E2E_BYPASS_TOKEN header. See docs/bot-protection.md.
           FULL_MATRIX='[
             {"tenant":"MBOA","env":"dev"},
             {"tenant":"DUPAGE","env":"dev"},
@@ -128,6 +129,10 @@ jobs:
       # Payload CMS test accounts (dev CMS only; the `cms` project skips on
       # prod because tenants have no prod `cmsBaseUrl`; see e2e/AGENTS.md).
       TEST_CMS_PASSWORD: ${{ secrets.TEST_CMS_PASSWORD }}
+      # Same name and value as on the production DO apps: lets
+      # the suite through Arcjet where the tenant enforces it
+      # (docs/bot-protection.md, "E2E bypass"). Unused on dev.
+      ARCJET_E2E_BYPASS_TOKEN: ${{ secrets.ARCJET_E2E_BYPASS_TOKEN }}
 
     steps:
       - name: Checkout code
@@ -162,6 +167,17 @@ jobs:
             --project=mboa-qa-checklist \
             --project=cms
 
+      # Last, and even when the suite failed: its rate-limit test leaves this
+      # runner's IP denied for a while (the suite itself bypasses Arcjet, so
+      # the order only matters for a run without the token). Skips where the
+      # tenant does not enforce Arcjet. Own report folder, so it does not
+      # replace the suite's.
+      - name: Run Arcjet protection tests
+        if: success() || failure()
+        env:
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report-arcjet
+        run: npx playwright test --project=arcjet-protection
+
       - name: Upload Playwright report
         if: always()
         uses: actions/upload-artifact@v6
@@ -169,5 +185,6 @@ jobs:
           name: playwright-report-${{ matrix.tenant }}-${{ matrix.env }}
           path: |
             playwright-report/
+            playwright-report-arcjet/
           if-no-files-found: ignore
           retention-days: 30

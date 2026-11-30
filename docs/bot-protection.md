@@ -22,6 +22,7 @@ per-tenant setting, so the rollout does not depend on CMS changes.
 | `ARCJET_TIMEOUT_MS` | `500` | Decide API timeout. On timeout the request is served (fail open). |
 | `ARCJET_RATE_LIMIT_PER_MINUTE` | `60` | Requests one client IP may make to covered pages per sliding minute. `0` removes the rate-limit rule. |
 | `ARCJET_LOG_LEVEL` | `info` | SDK log level. `debug` only for a short diagnostic window. |
+| `ARCJET_E2E_BYPASS_TOKEN` | unset | Shared secret for our e2e suite (see "E2E bypass"). Unset or shorter than 32 characters: no bypass. Production apps only. |
 
 Host matching uses the `host` header only, case-insensitive, without port or
 trailing dot. `x-forwarded-host` is ignored.
@@ -30,7 +31,7 @@ trailing dot. `x-forwarded-host` is ignored.
 | --- | --- |
 | `norse2-prod-search` | Shared production app (all tenants except MBOA) |
 | `norse2-prod-search-mboa` | MBOA production app |
-| `norse-dev-search`, `norse-dev-search-mboa` | Development apps. Keep `ARCJET_ENFORCED_HOSTS` unset here: e2e runs against these hosts with headless Chromium (see "Tests"). |
+| `norse-dev-search`, `norse-dev-search-mboa` | Development apps. Keep `ARCJET_ENFORCED_HOSTS` unset here: e2e runs against these hosts on every push without the bypass (see "Tests"). |
 
 To change a variable: DigitalOcean console → the app → **Settings** →
 `norse-app` → **Environment Variables**, scope **Run time** → Save. App Platform
@@ -265,6 +266,32 @@ its README) or open the Grafana dashboard "Bot traffic / Arcjet":
 - **Still never logged or sent:** the full IP in our logs, the referer path or
   query, query values, cookies, `authorization`, API keys.
 
+### E2E bypass
+
+Our Playwright suite runs ad hoc against production, where most hosts are
+enforced and would deny headless Chromium or rate-limit the runner's IP. A
+request whose `x-norse-e2e-bypass` header equals `ARCJET_E2E_BYPASS_TOKEN`
+skips Arcjet entirely (`src/lib/arcjet/e2e-bypass.ts`, checked first in
+`isDenied` and `protectAction` in `src/lib/arcjet-page.ts`): no Decide call,
+no `arcjet_decision` record, no crawler-traffic count, so e2e runs cost no
+decisions and stay out of the Blocked Bots and Crawler traffic widgets. The
+request's span gets `arcjet.bypass=e2e`.
+
+- **Comparison**: SHA-256 digests compared in constant time; a token under 32
+  characters turns the bypass off.
+- **Never forwarded**: it is an `x-norse-*` name, which `clientHeaderNamesOf`
+  and `isInternalHeaderName` drop, so it is never sent to Arcjet nor listed
+  in a decision record.
+- **Who sends it**: the e2e `test` (`e2e/helpers/arcjet.ts`) adds it only to
+  requests to the tenant's own origin, never to map tiles or analytics, and
+  only where the tenant's `arcjetEnforced` fixture is true.
+- **Secret**: one name, `ARCJET_E2E_BYPASS_TOKEN`, with the same random
+  value (e.g. `openssl rand -hex 32`) everywhere: Run time env on
+  `norse2-prod-search` and `norse2-prod-search-mboa`, the repository Actions
+  secret, and your shell for a local prod run. Anyone holding it skips bot protection on every
+  tenant: keep it in those two places only, and rotate both if it leaks.
+  Unsetting it on the apps switches the bypass off.
+
 ## Crawl trap: `amp;` keys (ISS-2307)
 
 An outside crawler reads React's correctly escaped `href="…&amp;page=2"`
@@ -336,10 +363,14 @@ label caused it.
   sampling and burst mode, the `arcjet_decision` record, the SDK log adapter);
   `tests/arcjet-timing.test.ts`; `tests/telemetry-arcjet-search.test.ts`
   (metric labels);
-  `tests/crawl-trap.test.ts` (edge 410, writers, robots patterns).
+  `tests/crawl-trap.test.ts` (edge 410, writers, robots patterns);
+  `tests/arcjet-e2e-bypass.test.ts` (token check, header never sent).
 - E2E runs automatically against the dev hosts only, which stay unenforced.
   A production run is ad hoc (workflow dispatch with `environment: prod`, see
-  `e2e/AGENTS.md`); headless Chromium may be denied there, so failures on the
-  first page load across the board point at Arcjet, not the app.
-- No automated check covers the real `403` from `forbidden()`. Check it on
-  staging (ISS-2423): a browser user agent gets `200`, `curl` gets `403`.
+  `e2e/AGENTS.md`) and gets through enforced hosts with the e2e bypass.
+  Which hosts are enforced is `arcjetEnforced` in `e2e/fixtures/tenants.ts`.
+- The real `403` is covered by `e2e/arcjet-protection.spec.ts`, on enforced
+  hosts only: a `curl` user agent gets the `forbidden()` page and a JSON 403
+  from `/api/search-pins`; a browser user agent is let through and then
+  denied past the per-IP rate limit. CI runs it after the suite, since it
+  leaves the runner's IP denied for the TTL.
