@@ -3,6 +3,7 @@ import { cache } from 'react';
 import {
   getLandingPagesVersion,
   listLandingSitemap,
+  listLandingTopicSlugs,
   resolveLandingPage,
 } from '@/lib/cms/landing-pages';
 import {
@@ -12,6 +13,7 @@ import {
   withCache,
 } from '@/utilities/withCache';
 
+import { SLUG_PATTERN } from '../lib/slugs';
 import type { LandingResolution, LandingSitemap } from '../lib/types';
 
 /**
@@ -29,6 +31,37 @@ export const getLandingVersion = cache(
       { redis: false, memory: true, ttl: ONE_MINUTE },
     )) ?? 'unknown',
 );
+
+/** Locale → the topic slugs the tenant's addresses ever had. */
+const getLandingTopicSlugs = cache(
+  async (tenantId: string): Promise<Record<string, string[]>> => {
+    const version = await getLandingVersion(tenantId);
+    return (
+      (await withCache(
+        `landing_topics:${tenantId}:${stableHash({ version })}`,
+        () => listLandingTopicSlugs(tenantId),
+        { redis: true, memory: true, ttl: ONE_DAY },
+      )) ?? {}
+    );
+  },
+);
+
+/**
+ * Whether `topic/place` could be a landing page of the tenant: both segments
+ * slugs, and the topic one an address of the tenant ever had in the locale.
+ * A path that fails is not found without a lookup or a cache entry of its
+ * own, so made-up paths (bots, typos) cost one shared, cached list.
+ */
+export async function couldBeLandingPath(
+  tenantId: string,
+  locale: string,
+  topic: string,
+  place: string,
+): Promise<boolean> {
+  if (!SLUG_PATTERN.test(topic) || !SLUG_PATTERN.test(place)) return false;
+  const slugs = await getLandingTopicSlugs(tenantId);
+  return slugs[locale]?.includes(topic) ?? false;
+}
 
 /** What `topic/place` answers for the tenant in the locale. */
 export const getLandingResolution = cache(

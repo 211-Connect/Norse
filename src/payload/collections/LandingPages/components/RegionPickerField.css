@@ -178,3 +178,10 @@
 .region-picker__add .btn {
   margin: 0;
 }
+
+.region-picker__missing {
+  margin-top: 12px;
+  padding: 8px 12px;
+  border-left: 3px solid var(--theme-warning-500);
+  background: var(--theme-warning-50);
+}

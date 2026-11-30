@@ -95,6 +95,21 @@ export function newPlaces(
 }
 
 /**
+ * The state's selected counties and places that `items` (the index) no
+ * longer has. They stay selected, and their pages live, until unticked.
+ */
+export function missingRegions(
+  selection: readonly StoredRegion[],
+  state: string,
+  items: readonly CatalogRegion[],
+): StoredRegion[] {
+  const known = new Set(items.map((r) => r.id));
+  return selection.filter(
+    (r) => r.state === state && r.type !== 'state' && !known.has(r.id),
+  );
+}
+
+/**
  * The selection with `state`'s counties and places replaced by `ids`, each
  * with its name, type and county copied in, and the state marked as having
  * seen every region of `items`.
@@ -118,12 +133,8 @@ export function withStateSelection(
     }));
   // A selected region the index no longer has stays selected: its pages
   // only retire when someone unticks it.
-  const missing = selection.filter(
-    (r) =>
-      r.state === state &&
-      r.type !== 'state' &&
-      ids.has(r.id) &&
-      !items.some((i) => i.id === r.id),
+  const missing = missingRegions(selection, state, items).filter((r) =>
+    ids.has(r.id),
   );
   return [
     ...others,

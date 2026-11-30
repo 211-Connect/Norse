@@ -45,6 +45,21 @@ export async function listLandingSitemap(
   });
 }
 
+/** Locale → every topic slug the tenant's addresses ever had. */
+export async function listLandingTopicSlugs(
+  tenantId: string,
+): Promise<Record<string, string[]>> {
+  if (process.env.NORSE_BUILD !== 'app') {
+    if (!isCmsRemote()) {
+      const service = await import('@/payload/services/landingPages');
+      return service.listLandingTopicSlugs(tenantId);
+    }
+  }
+  return cmsRequest<Record<string, string[]>>('landing-pages/topic-slugs', {
+    query: { tenantId },
+  });
+}
+
 /** Changes whenever the tenant's landing pages change; part of cache keys. */
 export async function getLandingPagesVersion(
   tenantId: string,

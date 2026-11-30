@@ -37,8 +37,10 @@ type Db = SqlExecutor & {
   transaction: <T>(run: (tx: SqlExecutor) => Promise<T>) => Promise<T>;
 };
 
-const db = (payload: Payload) =>
+/** The Postgres connection, for the bulk reads and writes Payload has no API for. */
+export const landingDb = (payload: Payload) =>
   (payload.db as unknown as { drizzle: Db }).drizzle;
+const db = landingDb;
 
 const CHUNK = 500;
 

@@ -25,7 +25,11 @@ import { redirectHref } from '../lib/seo';
 import { localizedLandingHref, stateName } from '../lib/slugs';
 import { type LandingPageStrings, loadLandingStrings } from '../lib/strings';
 import type { LandingLink, LandingPageView, LandingRegion } from '../lib/types';
-import { getLandingResolution, getLandingSitemap } from './landing-data';
+import {
+  couldBeLandingPath,
+  getLandingResolution,
+  getLandingSitemap,
+} from './landing-data';
 import {
   LANDING_SEARCH_TTL,
   type LandingSearchPage,
@@ -70,6 +74,9 @@ const resolveLandingPage = cache(
   ): Promise<{ appConfig: AppConfig; page: LandingPageView }> => {
     const appConfig = await getAppConfigWithoutHost(locale);
     if (!servesLandingPages(appConfig)) notFound();
+    if (!(await couldBeLandingPath(appConfig.tenantId, locale, topic, place))) {
+      notFound();
+    }
 
     const resolution = await getLandingResolution(
       appConfig.tenantId,
@@ -279,7 +286,7 @@ export const getLandingHub = cache(async (locale: string, topic: string) => {
 /**
  * The page's results: the topic's search on the page's region (the whole
  * tenant for a hub), refined by the query string, through the same pipeline
- * as `/search`.
+ * as `/search`. A `?page=` past the last page is not found.
  */
 export async function getLandingResults(
   appConfig: AppConfig,
@@ -325,6 +332,11 @@ export async function getLandingResults(
   const listTotal = showAllResultsOnMap
     ? Math.min(totalResults, MAP_PINS_LIMIT)
     : totalResults;
+  // A page past the last one has no results to index or show: 404, so a
+  // crawler does not keep `?page=9999` as an empty page of the site.
+  if (result && wanted > Math.max(1, Math.ceil(listTotal / limit))) {
+    notFound();
+  }
 
   return {
     base,

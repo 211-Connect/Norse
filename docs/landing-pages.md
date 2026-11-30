@@ -102,7 +102,9 @@ until it does.
   the picker shows none. Any edit of the state rewrites `seen`, but the badges
   stay as they were when the panel opened until the next visit. The list logic is `lib/regionSelection.ts`, tested in
   `tests/landing-pages-region-selection.test.ts`. A ticked region the index
-  later drops stays selected.
+  later drops stays selected, and its pages stay live: the picker lists it
+  apart, under "No longer in the regions index", ticked, so it can be
+  unticked (`missingRegions`).
 
 The tab's admin calls are custom endpoints on the `landing-pages` collection
 (`src/payload/endpoints/landingPages.ts`). Each takes `tenantId` and allows
@@ -250,7 +252,7 @@ The public app (`NORSE_ROLE=app`) has no Postgres. It reads through
 
 The CMS side is `src/payload/services/landingPages.ts`, the bridge
 `src/lib/cms/landing-pages.ts`, the routes
-`/api/internal/landing-pages/{resolve,sitemap,version}`. Path resolution
+`/api/internal/landing-pages/{resolve,sitemap,topic-slugs,version}`. Path resolution
 itself (`features/landing-pages/lib/resolve.ts`) is pure and tested against
 a fake store in `tests/landing-pages-resolve.test.ts`.
 
@@ -427,6 +429,12 @@ URL in each locale (`GET /api/landing-pages/admin/export`).
 request. It runs no AI classification or prediction, and it never redirects
 to add coordinates (an area search needs none).
 
+- **Unknown paths:** before any lookup, `couldBeLandingPath`
+  (`server/landing-data.ts`) checks that both segments are slugs and that
+  the first is a topic slug some address of the tenant ever had in the
+  locale (`listLandingTopicSlugs`: current and old, one cached list per
+  tenant). Anything else is a 404 with no lookup and no cache entry of its
+  own, so made-up two-segment paths (bots, typos) cost nothing per path.
 - **Lookup:** `getLandingPage`
   (`features/landing-pages/server/landing-page-data.ts`) resolves the path
   through `getLandingResolution` (cached, see Caching). A redirect is a 308
@@ -458,7 +466,10 @@ to add coordinates (an area search needs none).
   `liftSearchRequest` → `toFindResourcesQuery` → `withAreaSettings` →
   `findResources`, then `SearchResultsProvider` and `SearchPageShell`, with
   map pins as on `/search`. The warm-up job builds the search the same way.
-  `?page=n` paginates, and each page has its own canonical (`?page=n`).
+  `?page=n` paginates, and each page has its own canonical (`?page=n`). A
+  page past the last one (`?page=9999`) is a 404, so an empty page is never
+  indexed; when the search itself fails, the page renders with no results
+  instead.
 - **Other regions** (`LandingPlaces`, below the results, with or without
   results): "Search for services in other regions", grouped by
   `landingAreas` (`lib/areas.ts`) from the topic's live pages:
@@ -587,6 +598,7 @@ sitemap lists all that topic's pages: about 12,000 links in the test.
 | Version (any change to the tenant's topics, pages or URLs) | memory | `landing_version:<tenant>` | 1 min |
 | Resolved page | Redis + memory | `landing_page:<tenant>:<locale>:<hash of version and path>` | 1 day; a new version is a new key |
 | Live pages per locale (hub, sitemaps) | Redis + memory | `landing_sitemap:<tenant>:<hash of version>` | 1 day; a new version is a new key |
+| Topic slugs ever used, per locale (unknown-path check) | Redis + memory | `landing_topics:<tenant>:<hash of version>` | 1 day; a new version is a new key |
 | Landing-page search results | Redis | `search_results:…` (shared builder) | 24 h, refreshed by the warm-up job |
 | Landing-page map pins | Redis | `search_pins:…` | 24 h, refreshed by the warm-up job |
 | XML and HTML sitemaps | built per request from the page list above | | XML: HTTP `max-age` 10 min |

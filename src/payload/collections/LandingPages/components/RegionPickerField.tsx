@@ -7,6 +7,7 @@ import {
   type CatalogRegion,
   type StoredRegion,
   buildRegionTree,
+  missingRegions,
   newPlaces,
   selectedIds,
   selectedStates,
@@ -25,7 +26,7 @@ import './RegionPickerField.css';
 
 type Props = { path: string };
 
-const matches = (region: CatalogRegion, search: string) =>
+const matches = (region: { name: string }, search: string) =>
   region.name.toLowerCase().includes(search);
 
 function StatePanel({
@@ -66,6 +67,10 @@ function StatePanel({
   }, [state, tenantId]);
 
   const ids = useMemo(() => selectedIds(selection, state), [selection, state]);
+  const missing = useMemo(
+    () => (items ? missingRegions(selection, state, items) : []),
+    [selection, state, items],
+  );
   const tree = useMemo(() => buildRegionTree(items ?? []), [items]);
   // New since the selection was last saved, from the selection as the panel
   // opened: ticking one marks every region seen, but the badges stay until
@@ -175,6 +180,35 @@ function StatePanel({
           Clear
         </Button>
       </div>
+
+      {missing.length > 0 && !onlyNew && (
+        <div className="region-picker__missing">
+          <p className="region-picker__muted">
+            No longer in the regions index. Their pages stay live until you
+            untick them; unticked, they retire on Apply changes.
+          </p>
+          <ul className="region-picker__cities">
+            {missing
+              .filter((region) => !query || matches(region, query))
+              .map((region) => (
+                <li key={region.id}>
+                  <label className="region-picker__label">
+                    <input
+                      type="checkbox"
+                      checked
+                      onChange={() => toggle(region.id)}
+                    />
+                    {region.name}
+                    <span className="region-picker__sub">
+                      {' '}
+                      {region.type === 'county' ? 'county' : 'city'}
+                    </span>
+                  </label>
+                </li>
+              ))}
+          </ul>
+        </div>
+      )}
 
       <ul className="region-picker__tree">
         {groups.map(({ county, cities: all, countyHit, shownCities }) => {

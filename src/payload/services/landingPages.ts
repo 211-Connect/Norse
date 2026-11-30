@@ -1,3 +1,4 @@
+import { sql } from '@payloadcms/db-postgres';
 import type { Payload, Where } from 'payload';
 
 import { landingAreas } from '@/app/(app)/features/landing-pages/lib/areas';
@@ -18,6 +19,8 @@ import { getPayloadSingleton } from '@/payload/getPayloadSingleton';
 import { defaultLocale } from '@/payload/i18n/locales';
 import type { LandingPage, LandingPageTopic } from '@/payload/payload-types';
 import { relationId } from '@/payload/utilities/relationId';
+
+import { landingDb } from './landingPagesGeneration';
 
 /**
  * The CMS side of landing pages (docs/landing-pages.md): reads the
@@ -350,6 +353,32 @@ export async function listLandingSitemap(
       ];
     }),
   };
+}
+
+/**
+ * Locale → every topic slug any of the tenant's addresses ever had (current
+ * and old). The public app answers 404 for any other first segment without
+ * looking the path up, so made-up paths cost no lookup and no cache entry.
+ */
+export async function listLandingTopicSlugs(
+  tenantId: string,
+): Promise<Record<string, string[]>> {
+  const payload = await getPayloadSingleton();
+  const { rows } = await landingDb(payload).execute(sql`
+    SELECT DISTINCT
+      locale,
+      split_part(path, '/', 1) AS topic
+    FROM
+      lp_slugs
+    WHERE
+      tenant_id = ${tenantId}
+  `);
+  const slugs: Record<string, string[]> = {};
+  for (const row of rows) {
+    const locale = String(row.locale);
+    (slugs[locale] ??= []).push(String(row.topic));
+  }
+  return slugs;
 }
 
 /**

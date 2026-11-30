@@ -4,6 +4,7 @@ import { describe, test } from 'node:test';
 import {
   type CatalogRegion,
   buildRegionTree,
+  missingRegions,
   newPlaces,
   selectedIds,
   stateEntry,
@@ -124,6 +125,22 @@ describe('selection', () => {
       TACOMA,
     ]);
     assert.ok(next.some((r) => r.id === FIFE.id));
+  });
+
+  test('a dropped region is listed as missing and goes when unticked', () => {
+    const old = withStateSelection(
+      [stateEntry('WA')],
+      'WA',
+      new Set([FIFE.id, TACOMA.id]),
+      ITEMS,
+    );
+    const now = [PIERCE, TACOMA];
+    assert.deepEqual(
+      missingRegions(old, 'WA', now).map((r) => r.id),
+      [FIFE.id],
+    );
+    const next = withStateSelection(old, 'WA', new Set([TACOMA.id]), now);
+    assert.deepEqual(missingRegions(next, 'WA', now), []);
   });
 });
 
