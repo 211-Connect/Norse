@@ -147,7 +147,8 @@ function useResultsBlockedWithoutPlace(): boolean {
   const searchLocation = useAtomValue(searchLocationAtom);
   const searchCoordinates = useAtomValue(searchCoordinatesAtom);
   const searchRegion = useAtomValue(searchRegionAtom);
-  if (!RESULTS_PATH.test(pathname ?? '') || params.get('refine')) return false;
+  if (!RESULTS_PATH.test(pathname ?? '') || params.get('refine') === '1')
+    return false;
   return resultsBlockedWithoutPlace({
     requireLocation: featureFlags.requireUserLocation === true,
     urlLocation: params.get('location'),
