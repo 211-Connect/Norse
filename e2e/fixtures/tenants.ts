@@ -212,7 +212,7 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
     organizationSearchEnabled: { dev: false, prod: false },
     mapPins: {
       dev: { resultTotal: '1-25 of 10,000+' },
-      prod: { resultTotal: '1-25 of 10,000+' },
+      prod: { resultTotal: '1-100 of 10,000' },
     },
     areaSearch: {
       state: {
