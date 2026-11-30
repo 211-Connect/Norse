@@ -26,7 +26,9 @@ test('/find leaves for the v1 home page when the flag is off', () => {
 test('/search wraps the page in the v2 bridge only when the flag is on', () => {
   const page = read('src/app/(app)/[locale]/(rest)/search/page.tsx');
   assert.match(page, /isV2Enabled\(appConfig\)/);
-  assert.match(page, /v2 \? <V2ResultsBridge>/);
+  assert.match(page, /if \(!v2\) return page;/);
+  assert.match(page, /<V2ResultsBridge widgetId=\{widgetId\}>/);
+  assert.match(page, /serverSearchPlan\(appConfig, rawParams\) === 'v2'/);
 });
 
 test('the v2 hooks make no call and report no query while the flag is off', () => {
