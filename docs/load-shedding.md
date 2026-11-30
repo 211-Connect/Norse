@@ -47,6 +47,10 @@ without a locale prefix, and the custom base path stripped:
   `/api`, so the per-minute limit never sees it)
 - `/api/v2-search`: guarded like `/api/search-pins` (concurrency limit only)
 
+All limited paths share one concurrency bucket per tenant: a slow v2 search
+holds a slot that map pins and `/search` renders also draw from. A shed v2
+search shows the error card with its retry button and hotline.
+
 Everything else (home, topics, static assets, other API routes, server
 actions) is not limited. Matching: `loadShedRouteOf` in
 `src/lib/load-shed/config.ts`.
