@@ -46,10 +46,13 @@ The full suite (`search-taxonomy`, `translations`, `search-geocode`, `area-searc
 `favorites`, `accessibility`, `ai-classification`, `resource-direct-link`,
 `organization`, `mboa-qa-checklist`, `map-pins`, `cms`) runs against the 7 tenants' dev hosts in CI — see
 `.github/workflows/e2e-tests.yaml` for the matrix (tenant + environment only).
-CI does not run against production: production hosts are enforced by Arcjet
-bot protection, which is expected to deny headless Chromium, while the dev hosts stay
-unenforced ([docs/bot-protection.md](/docs/bot-protection.md)). The prod
-fixtures remain for local runs with `E2E_TENANT_ENV=prod`. See
+Pushes to `main` run dev only. Production runs are ad hoc: start the workflow
+by hand (Actions → Run E2E Test → `environment: prod`, optionally one
+`tenant`) or locally with `E2E_TENANT_ENV=prod`. Production hosts are enforced
+by Arcjet bot protection, which may deny headless Chromium, while the dev
+hosts stay unenforced ([docs/bot-protection.md](/docs/bot-protection.md)); if
+every test fails on the first page load, that is the likely cause, not the
+app. The `cms` project skips on prod (no prod `cmsBaseUrl`). See
 `e2e/fixtures/tenants.ts` for the per-tenant data (base URLs, taxonomy
 codes/labels, broad queries, test-account emails, `aiSearchEnabled`,
 `organizationSearchEnabled`).

@@ -14,21 +14,43 @@ on:
     inputs:
       environment:
         description: >-
-          Which deployed environment to test against. Only 'dev': production
-          hosts are enforced by Arcjet bot protection, which is expected to
-          deny headless Chromium (see docs/bot-protection.md).
+          Which deployed environment to test against: 'dev' (default) or
+          'prod'. Production hosts are enforced by Arcjet bot protection,
+          which may deny headless Chromium (see docs/bot-protection.md).
+        required: false
+        type: string
+      tenant:
+        description: "One tenant key (MBOA, DUPAGE, WA, VA, PA, AZ, SCC) or 'all' (default)."
         required: false
         type: string
 
   workflow_dispatch:
     inputs:
       environment:
-        description: 'Which deployed environment to test against.'
+        description: >-
+          Which deployed environment to test against. 'prod' is ad hoc only:
+          production hosts are enforced by Arcjet bot protection, which may
+          deny headless Chromium (see docs/bot-protection.md).
         required: true
         type: choice
         options:
           - dev
+          - prod
         default: dev
+      tenant:
+        description: 'Which tenant to test, or all of them.'
+        required: true
+        type: choice
+        options:
+          - all
+          - MBOA
+          - DUPAGE
+          - WA
+          - VA
+          - PA
+          - AZ
+          - SCC
+        default: all
 
 jobs:
   # `jobs.<job_id>.if` does not have access to the `matrix` context (only
@@ -52,9 +74,11 @@ jobs:
           # push/pull_request have no `inputs` context, so this falls back
           # to the `dev` cells for those triggers.
           TARGET_ENV: ${{ inputs.environment || 'dev' }}
+          TARGET_TENANT: ${{ inputs.tenant || 'all' }}
         run: |
-          # Dev only. Production hosts are enforced by Arcjet bot protection,
-          # which is expected to deny headless Chromium; the dev hosts stay unenforced
+          # push runs dev only. 'prod' is ad hoc (workflow_dispatch/call):
+          # production hosts are enforced by Arcjet bot protection, which may
+          # deny headless Chromium; the dev hosts stay unenforced
           # (ARCJET_ENFORCED_HOSTS unset on the dev apps). See
           # docs/bot-protection.md.
           FULL_MATRIX='[
@@ -64,9 +88,21 @@ jobs:
             {"tenant":"VA","env":"dev"},
             {"tenant":"PA","env":"dev"},
             {"tenant":"AZ","env":"dev"},
-            {"tenant":"SCC","env":"dev"}
+            {"tenant":"SCC","env":"dev"},
+            {"tenant":"MBOA","env":"prod"},
+            {"tenant":"DUPAGE","env":"prod"},
+            {"tenant":"WA","env":"prod"},
+            {"tenant":"VA","env":"prod"},
+            {"tenant":"PA","env":"prod"},
+            {"tenant":"AZ","env":"prod"},
+            {"tenant":"SCC","env":"prod"}
           ]'
-          FILTERED=$(echo "$FULL_MATRIX" | jq -c --arg env "$TARGET_ENV" '[.[] | select(.env == $env)]')
+          FILTERED=$(echo "$FULL_MATRIX" | jq -c --arg env "$TARGET_ENV" --arg tenant "$TARGET_TENANT" \
+            '[.[] | select(.env == $env and ($tenant == "all" or .tenant == $tenant))]')
+          if [ "$FILTERED" = "[]" ]; then
+            echo "::error::No matrix cells for environment '$TARGET_ENV' and tenant '$TARGET_TENANT'."
+            exit 1
+          fi
           echo "matrix={\"include\":$FILTERED}" >> "$GITHUB_OUTPUT"
 
   e2e-tests:
@@ -87,9 +123,10 @@ jobs:
       E2E_DEFAULT_ACTION_TIMEOUT_MS: 20000
       E2E_TEST_TIMEOUT_MS: 600000
       E2E_TENANT_KEY: ${{ matrix.tenant }}
-      E2E_TENANT_ENV: ${{ matrix.env == 'production' && 'prod' || 'dev' }}
+      E2E_TENANT_ENV: ${{ matrix.env }}
       TEST_USER_PASSWORD: ${{ secrets.TEST_USER_PASSWORD }}
-      # Payload CMS test accounts (dev CMS only; see e2e/AGENTS.md).
+      # Payload CMS test accounts (dev CMS only; the `cms` project skips on
+      # prod because tenants have no prod `cmsBaseUrl`; see e2e/AGENTS.md).
       TEST_CMS_PASSWORD: ${{ secrets.TEST_CMS_PASSWORD }}
 
     steps:

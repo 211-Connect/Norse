@@ -337,8 +337,9 @@ label caused it.
   `tests/arcjet-timing.test.ts`; `tests/telemetry-arcjet-search.test.ts`
   (metric labels);
   `tests/crawl-trap.test.ts` (edge 410, writers, robots patterns).
-- E2E runs in CI against the dev hosts only, which stay unenforced. It does
-  not run against production, where headless Chromium is expected to be
-  denied.
+- E2E runs automatically against the dev hosts only, which stay unenforced.
+  A production run is ad hoc (workflow dispatch with `environment: prod`, see
+  `e2e/AGENTS.md`); headless Chromium may be denied there, so failures on the
+  first page load across the board point at Arcjet, not the app.
 - No automated check covers the real `403` from `forbidden()`. Check it on
   staging (ISS-2423): a browser user agent gets `200`, `curl` gets `403`.
