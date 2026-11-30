@@ -27,6 +27,7 @@ import {
   searchRegionAtom,
 } from '@/app/(app)/shared/store/search';
 
+import { v2QueryText } from '../utils/v2-query-text';
 import { resultsBlockedWithoutPlace } from './guide-rules';
 import { resultsUrlFor } from './landing';
 import { v2ApiPath } from './v2-request';
@@ -57,7 +58,7 @@ const list = (value: string | null) =>
 
 export function useV2Url() {
   const params = useSearchParams()!;
-  const query = (params.get('query_label') ?? params.get('query') ?? '').trim();
+  const query = v2QueryText(params);
   return {
     params,
     query,

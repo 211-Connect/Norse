@@ -1,13 +1,12 @@
 'use client';
 
-import { useAtom, useAtomValue } from 'jotai';
+import { useAtom } from 'jotai';
 import { Filter } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { MainSearchLayout } from '@/app/(app)/shared/components/search/main-search-layout/main-search-layout';
-import { SearchLocationActions } from '@/app/(app)/shared/components/search/search-location-actions';
 import { Button } from '@/app/(app)/shared/components/ui/button';
 import { ScrollArea } from '@/app/(app)/shared/components/ui/scroll-area';
 import {
@@ -19,12 +18,12 @@ import {
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import { cn } from '@/app/(app)/shared/lib/utils';
 import { filtersOpenAtom } from '@/app/(app)/shared/store/results';
-import { searchCoordinatesAtom } from '@/app/(app)/shared/store/search';
 import type { SearchIntent } from '@/app/(app)/features/search/intent';
 import type { LegacyAiClarifyState } from '@/app/(app)/features/search/intent';
 
 import { useSearchResults } from '../../context/search-results-context';
 import { AgeFilter } from './age-filter';
+import { FilterPanelDistance } from './filter-panel-distance';
 import { Filters } from './filters';
 import { useFacetUiConfig } from './use-facet-ui-config';
 import { useScrollOffset } from './use-scroll-offset';
@@ -53,14 +52,12 @@ export function FilterPanel({
   const v2 = appConfig.featureFlags.enableV2Api;
   const showAgeFilter = appConfig.featureFlags.showAgeFilter;
   const { filters } = useSearchResults();
-  const searchCoordinates = useAtomValue(searchCoordinatesAtom);
   const [filtersOpen, setFiltersOpen] = useAtom(filtersOpenAtom);
 
   const filterKeys = useMemo(() => Object.keys(filters), [filters]);
   const hasFilterControls = filterKeys.length > 0 || showAgeFilter;
 
   const facetUiConfig = useFacetUiConfig(appConfig.search.facets);
-  const hasSearchCoordinates = searchCoordinates.length === 2;
 
   useScrollOffset();
   const { isPending, updateSearch } = useSearchResultsNavigation();
@@ -122,17 +119,10 @@ export function FilterPanel({
         </Button>
       </div>
       {v2 && <FilterPanelV2Refine />}
-      {hasSearchCoordinates && (
-        <SearchLocationActions
-          className="mt-3 print:hidden"
-          showUseMyLocationButton={false}
-          distanceSelectProps={{
-            className: '',
-            disabled: isPending,
-            onValueChange: handleDistanceChange,
-          }}
-        />
-      )}
+      <FilterPanelDistance
+        disabled={isPending}
+        onValueChange={handleDistanceChange}
+      />
       {showAgeFilter && (
         <div className="mt-3 print:hidden">
           <AgeFilter />
