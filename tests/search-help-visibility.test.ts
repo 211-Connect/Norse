@@ -1,4 +1,3 @@
-// Prototype: when the floating "Not getting the results you expected?" control hides (D1).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
