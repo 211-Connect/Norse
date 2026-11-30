@@ -164,6 +164,15 @@ export default defineConfig({
       },
     },
     {
+      // Arcjet's real 403 (bot user agent, per-IP rate limit). Skips where
+      // the tenant's `arcjetEnforced` is false (e2e/fixtures/tenants.ts).
+      // One worker: the rate-limit test counts this IP's requests.
+      name: 'arcjet-protection',
+      testMatch: ['**/arcjet-protection.spec.ts'],
+      workers: 1,
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       name: 'organization',
       testMatch: [
         '**/search-organization.spec.ts',

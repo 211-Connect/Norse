@@ -9,6 +9,7 @@ import { SESSION_ID } from '@/app/(app)/shared/lib/constants';
 import { getAppConfigWithoutHost } from '@/app/(app)/shared/utils/appConfig';
 import {
   ARCJET_SIGNALS_COOKIE,
+  E2E_BYPASS_HEADER,
   type ArcjetLog,
   type ArcjetProtectResult,
   type ArcjetRoute,
@@ -22,6 +23,7 @@ import {
   decisionSpanAttributes,
   dryRunKeysOf,
   isArcjetDeniedResult,
+  isE2eBypassValue,
   isEnforcedHost,
   localeOfPath,
   requestFeatures,
@@ -113,6 +115,18 @@ const prepare = cache(
     };
   },
 );
+
+/**
+ * Our e2e suite on an enforced host (`ARCJET_E2E_BYPASS_TOKEN`, see
+ * `e2e-bypass.ts`): Arcjet is skipped entirely, so the run neither costs
+ * decisions nor shows up in the crawler analytics. Marked on the request's
+ * span so a bypassed render can still be found in traces.
+ */
+const isE2eBypassed = cache(async (): Promise<boolean> => {
+  const bypassed = isE2eBypassValue((await headers()).get(E2E_BYPASS_HEADER));
+  if (bypassed) trace.getActiveSpan()?.setAttribute('arcjet.bypass', 'e2e');
+  return bypassed;
+});
 
 const tracer = trace.getTracer('norse-app');
 
@@ -328,6 +342,7 @@ export async function isRouteDenied(pathName: string): Promise<boolean> {
 }
 
 async function isDenied(pathName: string): Promise<boolean> {
+  if (await isE2eBypassed()) return false;
   const { built } = await prepare(pathName, routeOfPath(pathName), 'GET');
   if (!isEnforcedHost(built.request)) {
     await observe(pathName);
@@ -376,6 +391,9 @@ export async function protectAction(
     ...(prepared.tenantId && { 'arcjet.tenant_id': prepared.tenantId }),
   });
 
+  if (await isE2eBypassed()) {
+    return { denied: false, tenantId: prepared.tenantId };
+  }
   if (!isEnforcedHost(prepared.built.request)) {
     after(() => decideAndCount(prepared, true, extras));
     return { denied: false, tenantId: prepared.tenantId };
