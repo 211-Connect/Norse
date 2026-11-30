@@ -8,6 +8,7 @@ import {
   toSearchPins,
   usablePins,
 } from '../src/app/(app)/features/search/v2/v2-pins';
+import { V2_PASSTHROUGH_KEYS } from '../src/app/(app)/features/search/v2/v2-contract';
 
 const page = new URLSearchParams(
   'query=food&needs=N-FOD&passed_needs=N-HOU&urgency=U-2&clarify=never&page=3&region=r1&area_match=within&unlocated=include&coords=-76.1,43.0&distance=10&filters[language][0]=es&asked=a&refine=1',
@@ -32,6 +33,16 @@ test('pinsCallString: keeps result-changing params, drops paging and answer-only
     'refine',
   ]) {
     assert.equal(call.has(k), false, k);
+  }
+});
+
+test('pinsCallString: forwards every pass-through filter the v2 list sends', () => {
+  const params = new URLSearchParams(
+    V2_PASSTHROUGH_KEYS.map((key) => [key, `v-${key}`]),
+  );
+  const call = new URLSearchParams(pinsCallString(params));
+  for (const key of V2_PASSTHROUGH_KEYS) {
+    assert.equal(call.get(key), `v-${key}`, key);
   }
 });
 
