@@ -6,6 +6,14 @@ import { cache } from 'react';
 import { SearchPageShell } from '@/app/(app)/features/search/components/search-page-shell';
 import { SearchResultsProvider } from '@/app/(app)/features/search/context/search-results-context';
 import { isV2Enabled } from '@/app/(app)/features/search/v2/enabled';
+import { V2SeedProvider } from '@/app/(app)/features/search/v2/use-v2-search';
+import { v2Results } from '@/app/(app)/features/search/v2/v2-results';
+import type { V2Seed } from '@/app/(app)/features/search/v2/v2-seed';
+import { fetchV2Server } from '@/app/(app)/features/search/v2/v2-server';
+import {
+  serverSearchPlan,
+  v2ServerCall,
+} from '@/app/(app)/features/search/v2/v2-server-plan';
 import { V2ResultsBridge } from '@/app/(app)/features/search/components/v2-results-bridge';
 import { ResultsEvents } from '@/app/(app)/features/search/components/results-events';
 import { DEFAULT_SEARCH_CARD_LAYOUT } from '@/app/(app)/features/search/types/card-layout-config';
@@ -112,16 +120,44 @@ const getPageData = cache(async function (
   let totalResults = 0;
   let filters: FiltersMap = {};
 
-  const searchResult = await findResources(
-    searchQuery,
-    locale,
-    page,
-    limit,
-    appConfig.tenantId,
-    appConfig.search.searchEngine,
-  );
+  // A v2 tenant with a query: the server runs the v2 search the browser would run, so the first
+  // paint is the v2 answer and the page makes no v1 call. Null (failed, or no API_URL) falls back to v1.
+  let v2Seed: V2Seed | undefined;
+  if (serverSearchPlan(appConfig, rawParams) === 'v2') {
+    const { callString, incoming } = v2ServerCall(rawParams, limit);
+    const data = await fetchV2Server(
+      incoming,
+      appConfig.tenantId,
+      locale,
+      appConfig.search,
+    );
+    const v2 = v2Results(data, [], locale);
+    if (data && v2) {
+      results = v2.results;
+      totalResults = v2.totalResults;
+      v2Seed = {
+        tenantId: appConfig.tenantId,
+        callString,
+        data,
+        fetchedAt: Date.now(),
+      };
+    }
+  }
 
-  if (!searchResult) {
+  const searchResult = v2Seed
+    ? null
+    : await findResources(
+        searchQuery,
+        locale,
+        page,
+        limit,
+        appConfig.tenantId,
+        appConfig.search.searchEngine,
+      );
+
+  if (v2Seed) {
+    // The filter panel reads the facets of the v2 answer (`useV2Facets`), so `filters` stays empty.
+  } else if (!searchResult) {
     log.warn(
       { locale, page, limit, tenantId: appConfig.tenantId },
       'Search returned no result object; defaulting to empty results',
@@ -156,6 +192,7 @@ const getPageData = cache(async function (
     clarify,
     intent,
     cardLayout,
+    v2Seed,
   };
 });
 
@@ -241,6 +278,7 @@ export default async function SearchPage({
     pinsQuery,
     page: currentPage,
     appConfig,
+    v2Seed,
   } = await getPageData(locale, searchParamsResult);
   const aiSearchAlert = envelope.a;
   const shell = (v2: boolean) => {
@@ -252,7 +290,13 @@ export default async function SearchPage({
         aiSearchAlert={aiSearchAlert}
       />
     );
-    return v2 ? <V2ResultsBridge>{page}</V2ResultsBridge> : page;
+    if (!v2) return page;
+    const bridge = <V2ResultsBridge>{page}</V2ResultsBridge>;
+    return v2Seed ? (
+      <V2SeedProvider seed={v2Seed}>{bridge}</V2SeedProvider>
+    ) : (
+      bridge
+    );
   };
   const listTotal = appConfig.search.showAllResultsOnMap
     ? Math.min(totalResults, MAP_PINS_LIMIT)
