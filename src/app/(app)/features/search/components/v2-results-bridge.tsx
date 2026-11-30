@@ -1,5 +1,6 @@
 'use client';
 
+import { useSearchParams } from 'next/navigation';
 import {
   createContext,
   useContext,
@@ -15,6 +16,7 @@ import {
   useSearchResults,
 } from '../context/search-results-context';
 import { useV2Facets, useV2Search } from '../v2/use-v2-search';
+import { v2PinsPageQuery } from '../v2/v2-pins';
 import { cappedListTotal } from '../v2/v2-server-plan';
 import { v2CallFailed, v2Results } from '../v2/v2-results';
 import { ResultsEvents } from './results-events';
@@ -36,9 +38,11 @@ export function V2ResultsBridge({
     failureCount,
     isFetching,
     isPlaceholderData,
+    placeBlocked,
     refetch,
   } = useV2Search();
-  const { featureFlags, search } = useAppConfig();
+  const { featureFlags, search, tenantId } = useAppConfig();
+  const params = useSearchParams()!;
   const facets = useV2Facets();
   const { i18n } = useTranslation();
   const v2 = useMemo(
@@ -63,6 +67,14 @@ export function V2ResultsBridge({
       : query
         ? null
         : base;
+  const v2PinsQuery = placeBlocked
+    ? null
+    : v2PinsPageQuery(params, {
+        query,
+        tenantId,
+        locale: i18n.language,
+        showAllResultsOnMap: search.showAllResultsOnMap,
+      });
   const failure = {
     failed,
     retry: () => void refetch(),
@@ -101,6 +113,7 @@ export function V2ResultsBridge({
                         isTotalCapped: base.isTotalCapped,
                       }),
                   filters: facets ?? base.filters,
+                  pinsQuery: query ? v2PinsQuery : base.pinsQuery,
                 }
           }
         >
