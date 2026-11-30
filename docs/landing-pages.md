@@ -99,7 +99,8 @@ until it does.
   just because the region index changed. To tell which cities are new, the
   state's entry stores `seen`: every region id the index held when the state
   was last edited. A city missing from `seen` is new; a state never edited in
-  the picker shows none. The list logic is `lib/regionSelection.ts`, tested in
+  the picker shows none. Any edit of the state rewrites `seen`, but the badges
+  stay as they were when the panel opened until the next visit. The list logic is `lib/regionSelection.ts`, tested in
   `tests/landing-pages-region-selection.test.ts`. A ticked region the index
   later drops stays selected.
 
@@ -159,7 +160,9 @@ create, an empty slug is filled from the name. Whenever the English name or
 copy changes, the `translateLandingTopic` job (queue `translation`) translates
 them into the tenant's other locales with `{…}` tags masked
 (`lib/templateTags.ts`), and sets each locale's slug from its translated name
-unless someone edited that slug. When a slug changed, it then moves that
+unless someone edited that slug or another topic already has it in that
+locale (two names can translate alike); then the locale keeps no slug and
+uses the default locale's, as a non-Latin name does. When a slug changed, it then moves that
 topic's pages to the new slugs (`applyTopicAddresses`), so pages generated
 before the translation finished don't keep the English slug in those
 locales (`/es/home-delivered-meals/…` → 308 `/es/comidas-a-domicilio/…`).
@@ -221,11 +224,12 @@ Every collection is scoped to one Resource Directory.
   `retired`); `redirect` (a target page, or a site path such as a `/search`
   URL); `resultCount`, `countedAt`. Unique on
   Resource Directory + topic + region. Pages are never created or deleted
-  by hand (`create` is closed): the generation job writes them.
+  by hand (`create` and `delete` are closed): the generation job writes
+  them.
 - **`landing-page-slugs`** (table `lp_slugs`): Resource Directory, locale,
   path (`topic-slug/region-slug`), page, `current`. Unique on Resource
   Directory + locale + path. Exactly one row per page and locale is current;
-  rows are never deleted.
+  rows are never deleted (`delete` is closed).
 
 Topics and pages keep Payload versions (no drafts), which gives a dated change
 history to compare with analytics. Tenant admins edit topics and
@@ -275,17 +279,23 @@ an admin can turn any page `off`.
 the tenant's enabled locales and the existing rows. `previewLandingPages`
 returns the plan for the confirmation; the `generateLandingPages` job (queue
 `landingPages`, input `{ tenantId }`, no retries) writes it in one transaction
-with bulk SQL (`src/payload/services/landingPagesGeneration.ts`), so generated
-rows get a Payload version only once someone edits them. With `topicId` in
+with bulk SQL (`src/payload/services/landingPagesGeneration.ts`): inserts
+and updates of 500 rows per statement, so generated rows get a Payload
+version only once someone edits them. Written rows get `clock_timestamp()`
+as `updated_at`, not `now()` (the transaction's start, before the lock wait
+and the write): a Payload edit committed meanwhile could otherwise carry a
+later time and hide the run from the cache version. With `topicId` in
 its input it writes only that topic's moved URLs and redirects (no new or
 retired pages, no warm-up); a slug save and the translation job use that, and
 `getLandingGenerationStatus` ignores those runs. Every writer first takes a
 transaction-scoped advisory lock on the tenant
 (`pg_advisory_xact_lock(hashtext('landing_pages:<tenant>'))`) and reads the
 rows after it, so two runs never plan from the same stale rows.
-`getLandingGenerationStatus` reads the tenant's latest run from the jobs
-collection (queued, running, done with its counts, failed). Finished jobs are
-deleted, so "last generated" falls back to the newest page update. The
+`getLandingGenerationStatus` reads the tenant's latest Apply changes job
+(filtered on `input.tenantId` in the query): queued, running or failed.
+Payload deletes a job once it succeeds, so a finished run leaves none
+(`never`), and "last generated" is the newest page update. A successful run
+deletes the tenant's earlier failed runs, so a stale failure is not shown. The
 plan's `addressChanges` counts moved URLs only; a new page's or new
 language's first URL is not a change. The job refuses to
 run while `featureFlags.enableLandingPages` is off.
@@ -337,7 +347,8 @@ first layer that has it:
 2. the Resource Directory template (`landingPages.templates`, the "Page copy"
    group on the Landing Pages tab),
 3. the built-in default for the locale (`defaults` in
-   `public/locales/<locale>/landing-pages.json`).
+   `public/locales/<locale>/landing-pages.json`). The default intro asks to
+   call `{phone}`, the tenant's number.
 
 | Variable | Value |
 | --- | --- |
@@ -393,7 +404,7 @@ keeps moving the ranking.
 **List** (`/admin/collections/landing-pages`, scoped by the tenant selector):
 columns label, topic, level (state, county, city), status, result count and
 URL (the current URL in the default locale with a link, and how many
-languages have one). Search matches the label and the region name; the
+languages have one; the cells of one render share one query). Search matches the label and the region name; the
 standard filters cover topic, level, status and result count (equals 0).
 **Export CSV** downloads every page of the selected tenant with its current
 URL in each locale (`GET /api/landing-pages/admin/export`).
@@ -416,10 +427,12 @@ URL in each locale (`GET /api/landing-pages/admin/export`).
 request. It runs no AI classification or prediction, and it never redirects
 to add coordinates (an area search needs none).
 
-- **Lookup:** `resolveLandingRequest`
+- **Lookup:** `getLandingPage`
   (`features/landing-pages/server/landing-page-data.ts`) resolves the path
   through `getLandingResolution` (cached, see Caching). A redirect is a 308
-  that keeps the visitor's refinements; `gone` and `not-found` are 404s.
+  that keeps the visitor's refinements, merged into the target's query
+  string when the target is a `/search` URL (`redirectHref`); `gone` and
+  `not-found` are 404s.
   The page and its metadata share the lookup (React `cache`).
 - **Resolution cost** (`resolveLandingPath` over `PayloadLandingStore`,
   `src/payload/services/landingPages.ts`), uncached: the slug by its unique

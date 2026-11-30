@@ -1,5 +1,5 @@
 import { TaskConfig } from 'payload';
-import { get, retry, set } from 'radash';
+import { get, retry } from 'radash';
 
 import {
   maskTemplateTags,
@@ -997,22 +997,22 @@ export const translate: TaskConfig<'translate'> = {
           clearedTemplates.length > 0 ||
           LANDING_TEMPLATE_PATHS.some((path) => translationsByPath[path])
         ) {
-          let landingPages = (targetDoc.landingPages ?? {}) as Record<
-            string,
-            unknown
-          >;
+          // Only the templates: the rest of the group (the region selection)
+          // is not localized, and this copy of it may be stale by now.
+          const templates: Record<string, string | null> = {
+            ...targetDoc.landingPages?.templates,
+          };
           LANDING_TEMPLATE_PATHS.forEach((path) => {
             const cleared = clearedTemplates.includes(path);
             if (translationsByPath[path] || cleared) {
-              landingPages = set(
-                { landingPages },
-                path,
-                cleared ? null : translationsByPath[path],
-              ).landingPages;
+              templates[path.split('.').at(-1)!] = cleared
+                ? null
+                : translationsByPath[path];
             }
           });
-          updateData.landingPages =
-            landingPages as ResourceDirectory['landingPages'];
+          updateData.landingPages = {
+            templates,
+          } as ResourceDirectory['landingPages'];
         }
 
         // Search Texts

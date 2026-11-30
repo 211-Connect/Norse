@@ -169,6 +169,9 @@ export const STATE_NAMES: Readonly<Record<string, string>> = {
   WY: 'Wyoming',
 };
 
+/** A state code's name ("WA" → "Washington"), or the code. */
+export const stateName = (code: string): string => STATE_NAMES[code] ?? code;
+
 /** `Pierce County, WA` → `Pierce County`; other names unchanged. */
 export function bareRegionName(name: string): string {
   return name.replace(/,\s*[A-Z]{2}$/, '').trim();

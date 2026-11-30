@@ -5,6 +5,7 @@ import { localizedLandingHref } from '@/app/(app)/features/landing-pages/lib/slu
 import { getPayloadSingleton } from '@/payload/getPayloadSingleton';
 import type { LandingPage, LandingPageTopic } from '@/payload/payload-types';
 import { tenantCanonicalHost } from '@/utils/canonicalHost';
+import { relationId } from '@/payload/utilities/relationId';
 
 /**
  * Admin helpers for the landing page list and editor (docs/landing-pages.md,
@@ -18,11 +19,6 @@ export type PageAddress = {
   /** Absolute URL on the canonical host, or a site path without one. */
   href: string;
 };
-
-const idOf = (value: unknown) =>
-  value && typeof value === 'object' && 'id' in value
-    ? (value as { id: number | string }).id
-    : (value as number | string);
 
 // Once per server render: the list's URL cell asks for every row.
 const tenantHosting = cache(async (payload: Payload, tenantId: string) => {
@@ -38,31 +34,35 @@ const tenantHosting = cache(async (payload: Payload, tenantId: string) => {
   };
 });
 
-/** Page id → its addresses, current ones first, in tenant locale order. */
+/**
+ * Page id → its addresses, current ones first, in tenant locale order.
+ *
+ * @param pageIds The pages, or `'all'` for every page of the tenant (the
+ *   export: a list of every id could pass Postgres's parameter limit).
+ */
 export async function listPageAddresses(
   payload: Payload,
   tenantId: string,
-  pageIds: readonly (number | string)[],
+  pageIds: readonly (number | string)[] | 'all',
 ): Promise<Map<string, PageAddress[]>> {
   const result = new Map<string, PageAddress[]>();
-  if (pageIds.length === 0) return result;
+  if (pageIds !== 'all' && pageIds.length === 0) return result;
   const [{ docs }, hosting] = await Promise.all([
     payload.find({
       collection: 'landing-page-slugs',
       where: {
         and: [
           { tenant: { equals: tenantId } },
-          { page: { in: pageIds.map(Number) } },
+          ...(pageIds === 'all' ? [] : [{ page: { in: pageIds.map(Number) } }]),
         ],
       },
-      sort: '-current',
       depth: 0,
       pagination: false,
     }),
     tenantHosting(payload, tenantId),
   ]);
   for (const row of docs) {
-    const pageId = String(idOf(row.page));
+    const pageId = relationId(row.page)!;
     const list = result.get(pageId) ?? [];
     list.push({
       locale: row.locale,
@@ -85,6 +85,31 @@ export async function listPageAddresses(
   }
   return result;
 }
+
+/**
+ * One page's addresses, for a list cell: the cells of one render rendered
+ * together share one query instead of one each.
+ */
+const addressBatch = cache((payload: Payload, tenantId: string) => {
+  let ids: string[] = [];
+  let pending: Promise<Map<string, PageAddress[]>> | null = null;
+  return (pageId: number | string): Promise<PageAddress[]> => {
+    ids.push(String(pageId));
+    pending ??= new Promise((resolve) => setTimeout(resolve, 0)).then(() => {
+      const batch = ids;
+      ids = [];
+      pending = null;
+      return listPageAddresses(payload, tenantId, batch);
+    });
+    return pending.then((map) => map.get(String(pageId)) ?? []);
+  };
+});
+
+export const pageAddresses = (
+  payload: Payload,
+  tenantId: string,
+  pageId: number | string,
+): Promise<PageAddress[]> => addressBatch(payload, tenantId)(pageId);
 
 const csvCell = (value: unknown) => {
   const text = value === null || value === undefined ? '' : String(value);
@@ -113,11 +138,7 @@ export async function exportLandingPagesCsv(tenantId: string): Promise<string> {
   const topicName = new Map(
     topics.map((topic: LandingPageTopic) => [String(topic.id), topic.name]),
   );
-  const addresses = await listPageAddresses(
-    payload,
-    tenantId,
-    pages.map((page) => page.id),
-  );
+  const addresses = await listPageAddresses(payload, tenantId, 'all');
   const locales = [
     ...new Set(
       [...addresses.values()].flatMap((list) => list.map((a) => a.locale)),
@@ -143,7 +164,7 @@ export async function exportLandingPagesCsv(tenantId: string): Promise<string> {
     );
     return [
       page.id,
-      topicName.get(String(idOf(page.topic))) ?? '',
+      topicName.get(relationId(page.topic)!) ?? '',
       page.regionName,
       page.regionType,
       page.regionState,

@@ -20,13 +20,9 @@ import { type FiltersMap } from '@/types/search';
 import { landingAreas } from '../lib/areas';
 import { type CopyField, fillCopy, regionDisplayName } from '../lib/copy';
 import { hubPages } from '../lib/hub';
-import {
-  isRefinedRequest,
-  landingRefinements,
-  requestedPage,
-} from '../lib/search';
+import { refinementQuery, requestedPage } from '../lib/search';
 import { redirectHref } from '../lib/seo';
-import { STATE_NAMES, localizedLandingHref } from '../lib/slugs';
+import { localizedLandingHref, stateName } from '../lib/slugs';
 import { type LandingPageStrings, loadLandingStrings } from '../lib/strings';
 import type { LandingLink, LandingPageView, LandingRegion } from '../lib/types';
 import { getLandingResolution, getLandingSitemap } from './landing-data';
@@ -59,27 +55,18 @@ export async function landingOrigin(appConfig: AppConfig): Promise<string> {
   ).replace(/\/$/, '');
 }
 
-const queryOf = (params: RawSearchParams): string => {
-  const pairs = Object.entries(params).flatMap(([key, value]) =>
-    value === undefined
-      ? []
-      : (Array.isArray(value) ? value : [value]).map((v) => [key, v]),
-  );
-  const query = new URLSearchParams(pairs).toString();
-  return query ? `?${query}` : '';
-};
-
 /**
  * The resolved page, or the redirect / 404 it answers with. Cached per
- * request, so the metadata and the page share one lookup.
+ * request (on the query string, not the params object), so the metadata and
+ * the page share one lookup.
  */
-export const getLandingPage = cache(
+const resolveLandingPage = cache(
   async (
     locale: string,
     topic: string,
     place: string,
-    // The query string, so a redirect keeps the visitor's refinements.
-    refinementQuery: string,
+    // `refinementQuery`, so a redirect keeps the visitor's refinements.
+    refinements: string,
   ): Promise<{ appConfig: AppConfig; page: LandingPageView }> => {
     const appConfig = await getAppConfigWithoutHost(locale);
     if (!servesLandingPages(appConfig)) notFound();
@@ -91,8 +78,12 @@ export const getLandingPage = cache(
     );
     if (resolution.kind === 'redirect') {
       permanentRedirect(
-        redirectHref(resolution.path, locale, appConfig.i18n.defaultLocale) +
-          refinementQuery,
+        redirectHref(
+          resolution.path,
+          locale,
+          appConfig.i18n.defaultLocale,
+          refinements,
+        ),
       );
     }
     // A gone page answers 404: the App Router has no 410 (see the doc).
@@ -101,32 +92,43 @@ export const getLandingPage = cache(
   },
 );
 
-/** The page's request, as the route receives it. */
-export type LandingRequest = {
-  locale: string;
-  topic: string;
-  place: string;
-  searchParams: RawSearchParams;
-};
-
-export async function resolveLandingRequest({
-  locale,
-  topic,
-  place,
-  searchParams,
-}: LandingRequest) {
-  return getLandingPage(
-    locale,
-    topic,
-    place,
-    queryOf(landingRefinements(searchParams)),
-  );
-}
+/** `/{topic}/{place}`'s page, or its redirect / 404. */
+export const getLandingPage = (
+  locale: string,
+  topic: string,
+  place: string,
+  searchParams: RawSearchParams,
+) => resolveLandingPage(locale, topic, place, refinementQuery(searchParams));
 
 export type LandingCrumb = { label: string; href?: string };
 export type LandingChildLink = { label: string; href: string };
 /** One list of links under "Search for services in other regions". */
 export type LandingAreaGroup = { heading: string; links: LandingChildLink[] };
+
+/** "{{location}}" in a locale string, filled. */
+const fillLocation = (text: string, place: string) =>
+  text.replace(/\{\{\s*location\s*\}\}/g, place);
+
+const homeCrumb = (
+  label: string,
+  locale: string,
+  defaultLocale: string,
+): LandingCrumb => ({
+  label,
+  href: locale === defaultLocale ? '/' : `/${locale}`,
+});
+
+/** Landing pages as links named after their regions, in `locale`. */
+const regionLinks = (
+  list: LandingLink[],
+  strings: Awaited<ReturnType<typeof loadLandingStrings>>,
+  locale: string,
+  defaultLocale: string,
+): LandingChildLink[] =>
+  list.map((link) => ({
+    label: regionDisplayName(link.region, strings.region),
+    href: localizedLandingHref(link.path, locale, defaultLocale),
+  }));
 
 /** The page's texts and links, in its locale. */
 export async function getLandingContent(
@@ -137,16 +139,14 @@ export async function getLandingContent(
   const strings = await loadLandingStrings(locale);
   const { defaultLocale } = appConfig.i18n;
   const nameOf = (region: LandingRegion) =>
-    regionDisplayName(
-      region,
-      strings.region,
-      STATE_NAMES[region.state] ?? region.state,
-    );
+    regionDisplayName(region, strings.region);
   const href = (path: string) =>
     localizedLandingHref(path, locale, defaultLocale);
+  const links = (list: LandingLink[]) =>
+    regionLinks(list, strings, locale, defaultLocale);
 
   const location = nameOf(page.region);
-  const stateName = STATE_NAMES[page.region.state] ?? page.region.state;
+  const state = stateName(page.region.state);
   const copy: Record<CopyField, string> = fillCopy(
     {
       topic: page.topic.copy,
@@ -156,7 +156,7 @@ export async function getLandingContent(
     {
       topic: page.topic.name,
       location,
-      state: stateName,
+      state,
       name: appConfig.brand.name,
       phone: appConfig.contact.number,
       email: appConfig.contact.email,
@@ -165,10 +165,7 @@ export async function getLandingContent(
 
   const topicSlug = page.path.split('/')[0];
   const crumbs: LandingCrumb[] = [
-    {
-      label: strings.page.home,
-      href: locale === defaultLocale ? '/' : `/${locale}`,
-    },
+    homeCrumb(strings.page.home, locale, defaultLocale),
     { label: page.topic.name, href: href(topicSlug) },
     ...page.parents.map((parent) => ({
       label: nameOf(parent.region),
@@ -177,16 +174,12 @@ export async function getLandingContent(
     { label: location },
   ];
 
-  const links = (list: LandingLink[]): LandingChildLink[] =>
-    list.map((link) => ({ label: nameOf(link.region), href: href(link.path) }));
-  const fill = (text: string, place: string) =>
-    text.replace(/\{\{\s*location\s*\}\}/g, place);
   const { page: labels } = strings;
   const county = page.parents.find((p) => p.region.type === 'county');
   const childLevel = page.children[0]?.region.type;
   const areas: LandingAreaGroup[] = [
     {
-      heading: fill(
+      heading: fillLocation(
         childLevel === 'county' ? labels.counties : labels.cities,
         location,
       ),
@@ -197,10 +190,10 @@ export async function getLandingContent(
         page.region.type === 'state'
           ? labels.otherStates
           : page.region.type === 'county'
-            ? fill(labels.otherCounties, stateName)
-            : fill(
+            ? fillLocation(labels.otherCounties, state)
+            : fillLocation(
                 labels.otherCities,
-                county ? nameOf(county.region) : stateName,
+                county ? nameOf(county.region) : state,
               ),
       links: links(page.siblings ?? []),
     },
@@ -208,7 +201,6 @@ export async function getLandingContent(
 
   return {
     copy,
-    location,
     crumbs,
     areas,
     labels: strings.page satisfies LandingPageStrings,
@@ -239,21 +231,10 @@ export const getLandingHub = cache(async (locale: string, topic: string) => {
   const strings = await loadLandingStrings(locale);
   const { defaultLocale } = appConfig.i18n;
   const { page: labels } = strings;
-  const stateOf = (region: LandingRegion) =>
-    STATE_NAMES[region.state] ?? region.state;
-  const links = (list: LandingLink[]): LandingChildLink[] =>
-    list
-      .map((link) => ({
-        label: regionDisplayName(
-          link.region,
-          strings.region,
-          stateOf(link.region),
-        ),
-        href: localizedLandingHref(link.path, locale, defaultLocale),
-      }))
-      .sort((a, b) => a.label.localeCompare(b.label, locale));
-  const fill = (text: string, place: string) =>
-    text.replace(/\{\{\s*location\s*\}\}/g, place);
+  const links = (list: LandingLink[]) =>
+    regionLinks(list, strings, locale, defaultLocale).sort((a, b) =>
+      a.label.localeCompare(b.label, locale),
+    );
 
   const top = hub.pages[0].region;
   const areas: LandingAreaGroup[] = [
@@ -261,9 +242,9 @@ export const getLandingHub = cache(async (locale: string, topic: string) => {
       heading:
         top.type === 'state'
           ? labels.states
-          : fill(
+          : fillLocation(
               top.type === 'county' ? labels.counties : labels.cities,
-              stateOf(top),
+              stateName(top.state),
             ),
       links: links(hub.pages),
     },
@@ -273,9 +254,9 @@ export const getLandingHub = cache(async (locale: string, topic: string) => {
     const { children } = landingAreas(top, hub.all);
     const level = children[0]?.region.type;
     areas.push({
-      heading: fill(
+      heading: fillLocation(
         level === 'county' ? labels.counties : labels.cities,
-        stateOf(top),
+        stateName(top.state),
       ),
       links: links(children),
     });
@@ -287,10 +268,7 @@ export const getLandingHub = cache(async (locale: string, topic: string) => {
     alternates: hub.alternates,
     path: localizedLandingHref(topic, locale, defaultLocale),
     crumbs: [
-      {
-        label: labels.home,
-        href: locale === defaultLocale ? '/' : `/${locale}`,
-      },
+      homeCrumb(labels.home, locale, defaultLocale),
       { label: topicView.name },
     ] satisfies LandingCrumb[],
     areas: areas.filter((group) => group.links.length > 0),
@@ -360,7 +338,6 @@ export async function getLandingResults(
     pinsQuery: showAllResultsOnMap
       ? toPinsQuery(searchQuery, locale, searchEngine)
       : null,
-    refined: isRefinedRequest(searchParams),
     cardLayout: appConfig.search.cardLayout ?? DEFAULT_SEARCH_CARD_LAYOUT,
   };
 }

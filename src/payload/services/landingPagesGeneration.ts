@@ -1,5 +1,5 @@
 import { sql } from '@payloadcms/db-postgres';
-import type { Payload } from 'payload';
+import type { Payload, Where } from 'payload';
 
 import {
   type ExistingPage,
@@ -41,6 +41,14 @@ const db = (payload: Payload) =>
   (payload.db as unknown as { drizzle: Db }).drizzle;
 
 const CHUNK = 500;
+
+/**
+ * Written rows' `updated_at`. Not `now()`, the transaction's start: that is
+ * before the lock wait and the write, so a Payload edit committed meanwhile
+ * could carry a later time and hide this run from the cache version
+ * (`getLandingPagesVersion`).
+ */
+const WRITE_TIME = sql`clock_timestamp()`;
 const chunks = <T>(items: readonly T[]) =>
   Array.from({ length: Math.ceil(items.length / CHUNK) }, (_, i) =>
     items.slice(i * CHUNK, (i + 1) * CHUNK),
@@ -53,18 +61,62 @@ const asLocalized = (value: unknown): Localized =>
   value && typeof value === 'object' ? (value as Localized) : {};
 
 async function loadInput(payload: Payload, tenantId: string) {
-  const tenant = await payload.findByID({
-    collection: 'tenants',
-    id: tenantId,
-    depth: 0,
-  });
-  const { docs: directories } = await payload.find({
-    collection: 'resource-directories',
-    where: { tenant: { equals: tenantId } },
-    limit: 1,
-    depth: 0,
-    pagination: false,
-  });
+  // Independent reads, in parallel.
+  const [
+    tenant,
+    { docs: directories },
+    { docs: topicDocs },
+    pageRows,
+    slugRows,
+  ] = await Promise.all([
+    payload.findByID({ collection: 'tenants', id: tenantId, depth: 0 }),
+    payload.find({
+      collection: 'resource-directories',
+      where: { tenant: { equals: tenantId } },
+      limit: 1,
+      depth: 0,
+      pagination: false,
+    }),
+    payload.find({
+      collection: 'landing-page-topics',
+      where: { tenant: { equals: tenantId } },
+      locale: 'all',
+      depth: 0,
+      pagination: false,
+      // Trashed topics retire their pages and still give the redirect search.
+      trash: true,
+    }),
+    db(payload).execute(sql`
+      SELECT
+        id,
+        topic_id,
+        region_id,
+        region_type,
+        region_name,
+        region_state,
+        county_id,
+        place_slug,
+        status,
+        redirect_page_id,
+        redirect_path
+      FROM
+        lp_pages
+      WHERE
+        tenant_id = ${tenantId}
+    `),
+    db(payload).execute(sql`
+      SELECT
+        id,
+        page_id,
+        locale,
+        path,
+        current
+      FROM
+        lp_slugs
+      WHERE
+        tenant_id = ${tenantId}
+    `),
+  ]);
   const directory = directories[0];
   if (!directory?.featureFlags?.enableLandingPages) {
     throw new LandingGenerationError(
@@ -72,15 +124,6 @@ async function loadInput(payload: Payload, tenantId: string) {
     );
   }
 
-  const { docs: topicDocs } = await payload.find({
-    collection: 'landing-page-topics',
-    where: { tenant: { equals: tenantId } },
-    locale: 'all',
-    depth: 0,
-    pagination: false,
-    // Trashed topics retire their pages and still give the redirect search.
-    trash: true,
-  });
   const topics: PlanTopic[] = topicDocs.map((topic) => ({
     id: topic.id,
     trashed: Boolean(topic.deletedAt),
@@ -89,25 +132,7 @@ async function loadInput(payload: Payload, tenantId: string) {
     search: { queryType: topic.search.queryType, query: topic.search.query },
   }));
 
-  const { rows: pageRows } = await db(payload).execute(sql`
-    SELECT
-      id,
-      topic_id,
-      region_id,
-      region_type,
-      region_name,
-      region_state,
-      county_id,
-      place_slug,
-      status,
-      redirect_page_id,
-      redirect_path
-    FROM
-      lp_pages
-    WHERE
-      tenant_id = ${tenantId}
-  `);
-  const pages: ExistingPage[] = pageRows.map((row) => ({
+  const pages: ExistingPage[] = pageRows.rows.map((row) => ({
     id: Number(row.id),
     topicId: Number(row.topic_id),
     regionId: String(row.region_id),
@@ -121,19 +146,7 @@ async function loadInput(payload: Payload, tenantId: string) {
     redirectPath: (row.redirect_path as string | null) ?? null,
   }));
 
-  const { rows: slugRows } = await db(payload).execute(sql`
-    SELECT
-      id,
-      page_id,
-      locale,
-      path,
-      current
-    FROM
-      lp_slugs
-    WHERE
-      tenant_id = ${tenantId}
-  `);
-  const slugs: ExistingSlug[] = slugRows.map((row) => ({
+  const slugs: ExistingSlug[] = slugRows.rows.map((row) => ({
     id: Number(row.id),
     pageId: Number(row.page_id),
     locale: String(row.locale),
@@ -190,7 +203,9 @@ async function writePlan(
           region_name,
           region_state,
           county_id,
-          place_slug
+          place_slug,
+          updated_at,
+          created_at
         )
       VALUES
         ${sql.join(
@@ -206,7 +221,9 @@ async function writePlan(
                 ${page.region.name},
                 ${page.region.state},
                 ${page.region.countyId ?? null},
-                ${page.placeSlug}
+                ${page.placeSlug},
+                ${WRITE_TIME},
+                ${WRITE_TIME}
               )
             `,
           ),
@@ -227,39 +244,82 @@ async function writePlan(
     return id;
   };
 
-  for (const change of plan.pageUpdates) {
+  // One statement per chunk, not per row: retiring a state can change
+  // thousands of rows while the tenant's lock is held.
+  for (const batch of chunks(plan.pageUpdates)) {
     await tx.execute(sql`
-      UPDATE lp_pages
+      UPDATE lp_pages AS p
       SET
-        status = ${change.status},
-        redirect_page_id = ${change.redirectPage
-          ? idOf(change.redirectPage)
-          : null},
-        redirect_path = ${change.redirectPath},
-        updated_at = now()
+        status = v.status::enum_lp_pages_status,
+        redirect_page_id = v.redirect_page_id,
+        redirect_path = v.redirect_path,
+        updated_at = ${WRITE_TIME}
+      FROM
+        (
+          VALUES
+            ${sql.join(
+              batch.map(
+                (change) => sql`
+                  (
+                    ${change.id}::INTEGER,
+                    ${change.status}::TEXT,
+                    ${change.redirectPage
+                      ? idOf(change.redirectPage)
+                      : null}::INTEGER,
+                    ${change.redirectPath}::TEXT
+                  )
+                `,
+              ),
+              sql`, `,
+            )}
+        ) AS v (id, status, redirect_page_id, redirect_path)
       WHERE
-        id = ${change.id}
-        AND tenant_id = ${tenantId}
+        p.id = v.id
+        AND p.tenant_id = ${tenantId}
     `);
   }
 
-  for (const update of plan.slugUpdates) {
+  for (const batch of chunks(plan.slugUpdates)) {
     await tx.execute(sql`
-      UPDATE lp_slugs
+      UPDATE lp_slugs AS s
       SET
-        current = ${update.current},
-        page_id = ${update.page ? idOf(update.page) : sql`page_id`},
-        updated_at = now()
+        current = v.current,
+        page_id = COALESCE(v.page_id, s.page_id),
+        updated_at = ${WRITE_TIME}
+      FROM
+        (
+          VALUES
+            ${sql.join(
+              batch.map(
+                (update) => sql`
+                  (
+                    ${update.id}::INTEGER,
+                    ${update.current}::BOOLEAN,
+                    ${update.page ? idOf(update.page) : null}::INTEGER
+                  )
+                `,
+              ),
+              sql`, `,
+            )}
+        ) AS v (id, current, page_id)
       WHERE
-        id = ${update.id}
-        AND tenant_id = ${tenantId}
+        s.id = v.id
+        AND s.tenant_id = ${tenantId}
     `);
   }
 
   for (const batch of chunks(plan.slugInserts)) {
     await tx.execute(sql`
       INSERT INTO
-        lp_slugs (tenant_id, locale, path, current, page_id)
+        lp_slugs (
+          tenant_id,
+          locale,
+          path,
+          current,
+          page_id,
+          updated_at,
+          created_at
+        )
       VALUES
         ${sql.join(
           batch.map(
@@ -269,7 +329,9 @@ async function writePlan(
                 ${slug.locale},
                 ${slug.path},
                 TRUE,
-                ${idOf(slug.page)}
+                ${idOf(slug.page)},
+                ${WRITE_TIME},
+                ${WRITE_TIME}
               )
             `,
           ),
@@ -352,44 +414,52 @@ export async function applyTopicAddresses(
 }
 
 export type LandingGenerationStatus = {
-  state: 'never' | 'queued' | 'running' | 'done' | 'failed';
-  queuedAt?: string;
-  completedAt?: string | null;
-  summary?: PlanSummary | null;
+  /**
+   * Payload deletes a job once it succeeds, so a finished run leaves no job:
+   * `never` then. The card dates the last run by the newest page write.
+   */
+  state: 'never' | 'queued' | 'running' | 'failed';
   error?: string | null;
 };
 
-/** The tenant's latest generation run, for the Landing Pages tab. */
+/** Apply changes runs of the tenant; a topic's address update is not one. */
+const applyJobs = (tenantId: string): Where => ({
+  and: [
+    { taskSlug: { equals: GENERATE_LANDING_PAGES_TASK } },
+    { 'input.tenantId': { equals: tenantId } },
+    { 'input.topicId': { exists: false } },
+  ],
+});
+
+/** The tenant's pending or failed Apply changes run, for the Landing Pages tab. */
 export async function getLandingGenerationStatus(
   tenantId: string,
 ): Promise<LandingGenerationStatus> {
   const payload = await getPayloadSingleton();
   const { docs } = await payload.find({
     collection: 'payload-jobs',
-    where: { taskSlug: { equals: GENERATE_LANDING_PAGES_TASK } },
+    where: applyJobs(tenantId),
     sort: '-createdAt',
-    limit: 50,
+    limit: 1,
     depth: 0,
+    pagination: false,
   });
-  // Apply changes runs only: a topic's address update (`topicId`) is not one.
-  const job = docs.find((doc) => {
-    const input = doc.input as { tenantId?: string; topicId?: number } | null;
-    return input?.tenantId === tenantId && !input.topicId;
-  });
+  const job = docs[0];
   if (!job) return { state: 'never' };
-  const output = job.log?.findLast((entry) => entry.state === 'succeeded')
-    ?.output as PlanSummary | undefined;
-  return {
-    state: job.hasError
-      ? 'failed'
-      : job.completedAt
-        ? 'done'
-        : job.processing
-          ? 'running'
-          : 'queued',
-    queuedAt: job.createdAt,
-    completedAt: job.completedAt ?? null,
-    summary: output ?? null,
-    error: job.hasError ? JSON.stringify(job.error ?? null) : null,
-  };
+  if (job.hasError) {
+    return { state: 'failed', error: JSON.stringify(job.error ?? null) };
+  }
+  return { state: job.processing ? 'running' : 'queued' };
+}
+
+/**
+ * After a run succeeds: its earlier failures are stale, and only failed jobs
+ * stay in the jobs collection.
+ */
+export async function clearFailedGenerations(tenantId: string): Promise<void> {
+  const payload = await getPayloadSingleton();
+  await payload.delete({
+    collection: 'payload-jobs',
+    where: { and: [applyJobs(tenantId), { hasError: { equals: true } }] },
+  });
 }

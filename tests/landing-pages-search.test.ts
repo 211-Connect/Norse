@@ -5,7 +5,7 @@ import { hubPages } from '../src/app/(app)/features/landing-pages/lib/hub';
 import {
   isRefinedRequest,
   landingBaseParams,
-  landingRefinements,
+  refinementQuery,
   landingSearchParams,
   requestedPage,
   toLandingHref,
@@ -42,11 +42,10 @@ describe('landing page search', () => {
       query: 'something else',
       location: 'Seattle, WA',
     };
-    assert.deepEqual(landingRefinements(request), {
-      page: '2',
-      sort: 'distance',
-      'filters[languages]': ['es', 'fr'],
-    });
+    assert.equal(
+      refinementQuery(request),
+      'page=2&sort=distance&filters%5Blanguages%5D=es&filters%5Blanguages%5D=fr',
+    );
     const full = landingSearchParams(base, request);
     assert.equal(full.query, 'BD-1800.2000');
     assert.equal(full.location, 'Tacoma, WA');
@@ -103,6 +102,22 @@ describe('landing page SEO', () => {
     assert.equal(
       redirectHref('/search?query=x', 'en', 'en'),
       '/search?query=x',
+    );
+  });
+
+  test('redirects keep the refinements, merged into a search target', () => {
+    assert.equal(
+      redirectHref('food/tacoma-wa', 'en', 'en', 'page=2'),
+      '/food/tacoma-wa?page=2',
+    );
+    assert.equal(
+      redirectHref(
+        '/search?query=x&sort=relevance',
+        'es',
+        'en',
+        'sort=distance&page=2',
+      ),
+      '/es/search?query=x&sort=distance&page=2',
     );
   });
 

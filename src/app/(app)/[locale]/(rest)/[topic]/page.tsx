@@ -4,27 +4,15 @@ import { Metadata } from 'next/types';
 
 import { LandingHeader } from '@/app/(app)/features/landing-pages/components/landing-header';
 import { LandingPlaces } from '@/app/(app)/features/landing-pages/components/landing-places';
-import { LandingSearchProvider } from '@/app/(app)/features/landing-pages/components/landing-search-provider';
-import {
-  isRefinedRequest,
-  requestedPage,
-} from '@/app/(app)/features/landing-pages/lib/search';
-import {
-  breadcrumbJsonLd,
-  landingAlternates,
-} from '@/app/(app)/features/landing-pages/lib/seo';
+import { LandingResultsPage } from '@/app/(app)/features/landing-pages/components/landing-results-page';
+import { landingMetadata } from '@/app/(app)/features/landing-pages/server/landing-metadata';
 import {
   getLandingHub,
   getLandingResults,
   landingOrigin,
 } from '@/app/(app)/features/landing-pages/server/landing-page-data';
-import { ResultsEvents } from '@/app/(app)/features/search/components/results-events';
-import { SearchPageShell } from '@/app/(app)/features/search/components/search-page-shell';
-import { SearchResultsProvider } from '@/app/(app)/features/search/context/search-results-context';
 import { type RawSearchParams } from '@/app/(app)/features/search/intent';
-import { PageWrapper } from '@/app/(app)/shared/components/page-wrapper';
 import initTranslations from '@/app/(app)/shared/i18n/i18n';
-import { shouldBlockCrawlers } from '@/app/(app)/shared/utils/shouldBlockCrawlers';
 import { protectPage } from '@/lib/arcjet-page';
 
 const i18nNamespaces = ['page-search', 'page-resource', 'page-list', 'common'];
@@ -47,38 +35,15 @@ export const generateMetadata = async ({
     searchParams,
   ]);
   await protectPage(`/${locale}/${topic}`);
-  const {
-    appConfig,
-    topic: topicView,
-    alternates,
-  } = await getLandingHub(locale, topic);
-  const origin = await landingOrigin(appConfig);
-  const refined = isRefinedRequest(rawParams);
-  const title = `${topicView.name} | ${appConfig.brand.name}`;
-  const { canonical, languages } = landingAlternates({
-    origin,
+  const hub = await getLandingHub(locale, topic);
+  return landingMetadata({
+    appConfig: hub.appConfig,
+    origin: await landingOrigin(hub.appConfig),
     locale,
-    defaultLocale: appConfig.i18n.defaultLocale,
-    alternates,
-    page: refined ? 1 : requestedPage(rawParams),
+    alternates: hub.alternates,
+    searchParams: rawParams,
+    title: `${hub.topic.name} | ${hub.appConfig.brand.name}`,
   });
-  return {
-    title,
-    alternates: { canonical, languages },
-    // Only ever adds `noindex`, as on the landing pages.
-    ...(refined &&
-      !shouldBlockCrawlers(false) && {
-        robots: { index: false, follow: true },
-      }),
-    openGraph: {
-      title,
-      url: canonical,
-      type: 'website',
-      images: appConfig.brand.openGraphUrl
-        ? [{ url: appConfig.brand.openGraphUrl }]
-        : undefined,
-    },
-  };
 };
 
 export default async function LandingHubPage({ params, searchParams }: Props) {
@@ -109,63 +74,27 @@ export default async function LandingHubPage({ params, searchParams }: Props) {
     landingOrigin(appConfig),
     headers(),
   ]);
-  const nonce = headersList.get('x-nonce') ?? '';
-  const { searchQuery } = results;
 
   return (
-    <PageWrapper
+    <LandingResultsPage
       cookies={cookieList}
       translationData={{ i18nNamespaces, locale, resources }}
-      search={{
-        query: searchQuery.query,
-        queryLabel: searchQuery.queryLabel,
-        queryType: searchQuery.queryType,
-        fixedLocation: true,
-      }}
-      nonce={nonce}
-    >
-      <script
-        type="application/ld+json"
-        nonce={nonce}
-        dangerouslySetInnerHTML={{
-          __html: breadcrumbJsonLd(hub.crumbs, origin, hub.path),
-        }}
-      />
-      <ResultsEvents
-        results={results.results}
-        totalResults={results.totalResults}
-      />
-      <LandingSearchProvider params={results.base} path={hub.path}>
-        <SearchResultsProvider
-          value={{
-            results: results.results,
-            totalResults: results.listTotal,
-            isTotalCapped: results.listTotal < results.totalResults,
-            pinsQuery: results.pinsQuery,
-            currentPage: results.currentPage,
-            filters: results.filters,
-            sort: searchQuery.sort ?? 'relevance',
-            coordinates: searchQuery.coordinates ?? null,
-            region: searchQuery.region ?? null,
-          }}
-        >
-          <SearchPageShell
-            searchIntent={results.intent}
-            cardLayout={results.cardLayout}
-            resultsHeader={
-              <LandingHeader
-                crumbs={hub.crumbs}
-                crumbsLabel={hub.labels.breadcrumbs}
-                h1={hub.topic.name}
-                intro=""
-              />
-            }
-            resultsFooter={
-              <LandingPlaces heading={hub.labels.byRegion} groups={hub.areas} />
-            }
-          />
-        </SearchResultsProvider>
-      </LandingSearchProvider>
-    </PageWrapper>
+      nonce={headersList.get('x-nonce') ?? ''}
+      origin={origin}
+      path={hub.path}
+      crumbs={hub.crumbs}
+      results={results}
+      header={
+        <LandingHeader
+          crumbs={hub.crumbs}
+          crumbsLabel={hub.labels.breadcrumbs}
+          h1={hub.topic.name}
+          intro=""
+        />
+      }
+      footer={
+        <LandingPlaces heading={hub.labels.byRegion} groups={hub.areas} />
+      }
+    />
   );
 }

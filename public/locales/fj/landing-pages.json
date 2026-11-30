@@ -7,7 +7,7 @@
     "title": "{{topic}} ena {{location}}",
     "description": "Vaqara na {{topic}} ena {{location}}: itikotiko, auwa kei na sala mo rawata kina na veivuke, mai na {{name}}.",
     "h1": "{{topic}} ena {{location}}",
-    "intro": "Porokaramu kei na veiqaravi me baleta na {{topic}} ena {{location}}. Kaciva na 211 kevaka o gadreva na veivuke mo kunea na kena dodonu."
+    "intro": "Porokaramu kei na veiqaravi me baleta na {{topic}} ena {{location}}. Kaciva na {{phone}} kevaka o gadreva na veivuke mo kunea na kena dodonu."
   },
   "page": {
     "home": "Tabana ni vale",

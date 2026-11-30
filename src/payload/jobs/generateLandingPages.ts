@@ -3,6 +3,7 @@ import type { TaskConfig } from 'payload';
 import {
   GENERATE_LANDING_PAGES_TASK,
   applyTopicAddresses,
+  clearFailedGenerations,
   generateLandingPages as run,
 } from '../services/landingPagesGeneration';
 import { WARM_LANDING_PAGES_TASK } from '../services/landingPagesWarmup';
@@ -52,6 +53,7 @@ export const generateLandingPages: TaskConfig<'generateLandingPages'> = {
       };
     }
     const output = await run(input.tenantId);
+    await clearFailedGenerations(input.tenantId);
     // New pages get their results cached and counted right away.
     await req.payload.jobs.queue({
       task: WARM_LANDING_PAGES_TASK as 'warmLandingPages',

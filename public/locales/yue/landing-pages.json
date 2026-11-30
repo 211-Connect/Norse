@@ -7,7 +7,7 @@
     "title": "{{location}}嘅{{topic}}",
     "description": "搵{{location}}嘅{{topic}}：地址、開放時間同點樣搵人幫手，由{{name}}提供。",
     "h1": "{{location}}嘅{{topic}}",
-    "intro": "{{location}}嘅{{topic}}服務同計劃。如果你需要幫手搵啱嘅服務，請打211。"
+    "intro": "{{location}}嘅{{topic}}服務同計劃。如果你需要幫手搵啱嘅服務，請打{{phone}}。"
   },
   "page": {
     "home": "首頁",

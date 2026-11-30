@@ -5,7 +5,7 @@
  */
 
 import type { SelectedRegion } from './plan';
-import { STATE_NAMES } from './slugs';
+import { stateName } from './slugs';
 
 /** A county or place as Norse-API `GET /regions` lists it. */
 export type CatalogRegion = {
@@ -57,7 +57,7 @@ export function buildRegionTree(items: readonly CatalogRegion[]): RegionTree {
 export const stateEntry = (state: string, seen?: string[]): StoredRegion => ({
   id: `state:${state}`,
   type: 'state',
-  name: STATE_NAMES[state] ?? state,
+  name: stateName(state),
   state,
   ...(seen ? { seen } : {}),
 });

@@ -81,9 +81,12 @@ const toRaw = (pairs: [string, string][]): RawParams => {
   return out;
 };
 
-/** The request's refinements only, as raw parameters. */
-export function landingRefinements(requestParams: RawParams): RawParams {
-  return toRaw(pairsOf(requestParams).filter(([key]) => isRefinementKey(key)));
+const refinementPairs = (requestParams: RawParams) =>
+  pairsOf(requestParams).filter(([key]) => isRefinementKey(key));
+
+/** The request's refinements as a query string (no `?`), or ''. */
+export function refinementQuery(requestParams: RawParams): string {
+  return new URLSearchParams(refinementPairs(requestParams)).toString();
 }
 
 /** The full search: the fixed base plus the request's refinements. */
@@ -91,10 +94,7 @@ export function landingSearchParams(
   base: [string, string][],
   requestParams: RawParams,
 ): RawParams {
-  const refinements = pairsOf(requestParams).filter(([key]) =>
-    isRefinementKey(key),
-  );
-  return toRaw([...base, ...refinements]);
+  return toRaw([...base, ...refinementPairs(requestParams)]);
 }
 
 /** Whether the request refines the search beyond a page number. */

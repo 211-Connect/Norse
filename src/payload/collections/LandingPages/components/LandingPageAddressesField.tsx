@@ -1,15 +1,9 @@
 import type { UIFieldServerProps } from 'payload';
 
-import { listPageAddresses } from '@/payload/services/landingPagesAdmin';
+import { pageAddresses } from '@/payload/services/landingPagesAdmin';
 
 import './LandingCopyFields.css';
-
-const idOf = (value: unknown) =>
-  value && typeof value === 'object' && 'id' in value
-    ? String((value as { id: unknown }).id)
-    : value
-      ? String(value)
-      : null;
+import { relationId } from '@/payload/utilities/relationId';
 
 /**
  * Page editor: the current URL in every locale with an Open link, and the
@@ -19,12 +13,9 @@ export default async function LandingPageAddressesField({
   data,
   payload,
 }: UIFieldServerProps) {
-  const tenantId = idOf(data?.tenant);
+  const tenantId = relationId(data?.tenant);
   if (!data?.id || !tenantId) return null;
-  const addresses =
-    (await listPageAddresses(payload, tenantId, [data.id])).get(
-      String(data.id),
-    ) ?? [];
+  const addresses = await pageAddresses(payload, tenantId, data.id);
   const current = addresses.filter((a) => a.current);
   const old = addresses.filter((a) => !a.current);
 

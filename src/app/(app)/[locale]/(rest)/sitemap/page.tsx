@@ -15,8 +15,8 @@ import { localizedLandingHref } from '@/app/(app)/features/landing-pages/lib/slu
 import { getHtmlSitemap } from '@/app/(app)/features/landing-pages/server/html-sitemap';
 import { PageWrapper } from '@/app/(app)/shared/components/page-wrapper';
 import initTranslations from '@/app/(app)/shared/i18n/i18n';
-import { shouldBlockCrawlers } from '@/app/(app)/shared/utils/shouldBlockCrawlers';
 import { protectPage } from '@/lib/arcjet-page';
+import { noindexWhen } from '@/app/(app)/features/landing-pages/server/landing-metadata';
 
 const i18nNamespaces = ['common'];
 
@@ -41,10 +41,7 @@ export const generateMetadata = async ({
     title,
     // Another locale's pages: not this locale's sitemap. Never loosens the
     // layout's `noindex, nofollow` on a deployment that blocks crawlers.
-    ...(linkLocale !== locale &&
-      !shouldBlockCrawlers(false) && {
-        robots: { index: false, follow: true },
-      }),
+    ...noindexWhen(linkLocale !== locale),
     alternates: landingAlternates({
       origin,
       locale,

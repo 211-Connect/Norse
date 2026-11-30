@@ -1,24 +1,18 @@
 import type { DefaultServerCellComponentProps } from 'payload';
 
-import { listPageAddresses } from '@/payload/services/landingPagesAdmin';
-
-const idOf = (value: unknown) =>
-  value && typeof value === 'object' && 'id' in value
-    ? String((value as { id: unknown }).id)
-    : String(value);
+import { pageAddresses } from '@/payload/services/landingPagesAdmin';
+import { relationId } from '@/payload/utilities/relationId';
 
 /** Page list column: the page's current URL in the default locale. */
 export default async function LandingPageAddressesCell({
   rowData,
   payload,
 }: DefaultServerCellComponentProps) {
-  if (!rowData?.id || !rowData.tenant) return null;
-  const addresses = await listPageAddresses(payload, idOf(rowData.tenant), [
-    rowData.id as number,
-  ]);
-  const current = (addresses.get(String(rowData.id)) ?? []).filter(
-    (a) => a.current,
-  );
+  const tenantId = relationId(rowData?.tenant);
+  if (!rowData?.id || !tenantId) return null;
+  const current = (
+    await pageAddresses(payload, tenantId, rowData.id as number)
+  ).filter((a) => a.current);
   const first = current[0];
   if (!first) return <span>—</span>;
   return (

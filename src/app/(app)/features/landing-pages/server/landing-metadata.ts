@@ -1,0 +1,65 @@
+import { type Metadata } from 'next/types';
+
+import { shouldBlockCrawlers } from '@/app/(app)/shared/utils/shouldBlockCrawlers';
+import { type AppConfig } from '@/types/appConfig';
+
+import { type RawParams, isRefinedRequest, requestedPage } from '../lib/search';
+import { landingAlternates } from '../lib/seo';
+
+/**
+ * `noindex, follow` when `when`. Only ever adds `noindex`: a deployment that
+ * blocks crawlers keeps the layout's `noindex, nofollow`, which an explicit
+ * `robots` would replace.
+ */
+export const noindexWhen = (when: boolean): Pick<Metadata, 'robots'> =>
+  when && !shouldBlockCrawlers(false)
+    ? { robots: { index: false, follow: true } }
+    : {};
+
+/**
+ * Metadata of a landing page or topic hub: canonical and hreflang on the
+ * canonical host, `noindex` for a refined variant (which points to the plain
+ * page), Open Graph.
+ */
+export function landingMetadata({
+  appConfig,
+  origin,
+  locale,
+  alternates,
+  searchParams,
+  title,
+  description,
+}: {
+  appConfig: AppConfig;
+  origin: string;
+  locale: string;
+  /** Locale → current path without prefix. */
+  alternates: Record<string, string>;
+  searchParams: RawParams;
+  title: string;
+  description?: string;
+}): Metadata {
+  const refined = isRefinedRequest(searchParams);
+  const { canonical, languages } = landingAlternates({
+    origin,
+    locale,
+    defaultLocale: appConfig.i18n.defaultLocale,
+    alternates,
+    page: refined ? 1 : requestedPage(searchParams),
+  });
+  return {
+    title,
+    description,
+    alternates: { canonical, languages },
+    ...noindexWhen(refined),
+    openGraph: {
+      title,
+      description,
+      url: canonical,
+      type: 'website',
+      images: appConfig.brand.openGraphUrl
+        ? [{ url: appConfig.brand.openGraphUrl }]
+        : undefined,
+    },
+  };
+}

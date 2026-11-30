@@ -10,7 +10,6 @@ import { ONE_DAY } from '@/utilities/withCache';
 
 import { regionDisplayName } from '../lib/copy';
 import { landingBaseParams, landingSearchParams } from '../lib/search';
-import { STATE_NAMES } from '../lib/slugs';
 import { loadLandingStrings } from '../lib/strings';
 import type { LandingRegion, LandingSearch } from '../lib/types';
 
@@ -48,13 +47,7 @@ export async function landingSearch(
 }> {
   const strings = await loadLandingStrings(locale);
   const { region } = page;
-  const location = region
-    ? regionDisplayName(
-        region,
-        strings.region,
-        STATE_NAMES[region.state] ?? region.state,
-      )
-    : '';
+  const location = region ? regionDisplayName(region, strings.region) : '';
   const base = landingBaseParams({
     search: page.topic.search,
     topicName: page.topic.name,

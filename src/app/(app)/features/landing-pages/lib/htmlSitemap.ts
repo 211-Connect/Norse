@@ -4,7 +4,7 @@
  * A–Z and each county's cities under it. Pure.
  */
 import { type RegionStrings, regionDisplayName } from './copy';
-import { STATE_NAMES } from './slugs';
+import { stateName } from './slugs';
 import type { LandingRegion, LandingSitemap } from './types';
 
 /** Past this many links in a locale, `/sitemap` lists topics and each topic gets `/sitemap/{topic-slug}`. */
@@ -51,9 +51,8 @@ export function htmlSitemapTopics(
     regionStrings,
   }: { locale: string; defaultLocale: string; regionStrings: RegionStrings },
 ): SitemapTopic[] {
-  const stateName = (code: string) => STATE_NAMES[code] ?? code;
   const label = (region: LandingRegion) =>
-    regionDisplayName(region, regionStrings, stateName(region.state));
+    regionDisplayName(region, regionStrings);
   const sort = byLabel(locale);
 
   const byTopic = new Map<string, typeof sitemap.entries>();

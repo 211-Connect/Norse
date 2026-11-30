@@ -1,4 +1,4 @@
-import type { TaskConfig } from 'payload';
+import type { Payload, TaskConfig } from 'payload';
 import { retry } from 'radash';
 
 import {
@@ -45,11 +45,35 @@ export const autoTopicSlug = (name: string | null | undefined) => {
   return slug && !topicSlugProblem(slug) ? slug : null;
 };
 
+/** Whether another topic of the tenant has `slug` in `locale` (trash too). */
+async function slugTaken(
+  payload: Payload,
+  tenantId: string,
+  topicId: number,
+  locale: string,
+  slug: string,
+): Promise<boolean> {
+  const { totalDocs } = await payload.count({
+    collection: 'landing-page-topics',
+    where: {
+      and: [
+        { tenant: { equals: tenantId } },
+        { slug: { equals: slug } },
+        { id: { not_equals: topicId } },
+      ],
+    },
+    locale: locale as never,
+    trash: true,
+  });
+  return totalDocs > 0;
+}
+
 /**
  * Translates a landing-page topic's name and copy from English into every
  * other locale the tenant has, and sets each locale's slug from the
  * translated name unless someone edited it (docs/landing-pages.md, Topics).
- * A locale whose name has no Latin slug keeps it empty, so its pages use the
+ * A locale whose name has no Latin slug, or one another topic already has
+ * (two names can translate alike), keeps it empty, so its pages use the
  * default locale's slug.
  */
 export const translateLandingTopic: TaskConfig<'translateLandingTopic'> = {
@@ -130,8 +154,19 @@ export const translateLandingTopic: TaskConfig<'translateLandingTopic'> = {
         // Replace the slug only while it is still the one the old name gave.
         const current = slugs[locale] ?? null;
         if (!current || current === autoTopicSlug(names[locale])) {
-          data.slug = autoTopicSlug(data.name);
-          if (data.slug !== current) slugChanged = true;
+          let slug = autoTopicSlug(data.name);
+          if (
+            slug &&
+            (await slugTaken(payload, tenantId, input.topicId, locale, slug))
+          ) {
+            log.warn(
+              { topicId: input.topicId, locale, slug },
+              'Translated topic slug already used; keeping none',
+            );
+            slug = null;
+          }
+          data.slug = slug;
+          if (slug !== current) slugChanged = true;
         }
       }
       if (Object.keys(data).length === 0) continue;

@@ -7,7 +7,7 @@
     "title": "{{topic}} {{location}} keessatti.",
     "description": "{{topic}} {{location}}: teessoo, sa'aatii fi akkaataa gargaarsa itti argatan, {{name}} irraa barbaadi.",
     "h1": "{{topic}} {{location}} keessatti.",
-    "intro": "Sagantaa fi tajaajiloota {{topic}} {{location}} keessatti. Yoo gargaarsa sirrii ta’e argachuuf barbaadde 211 bilbili."
+    "intro": "Sagantaa fi tajaajiloota {{topic}} {{location}} keessatti. Yoo gargaarsa sirrii ta’e argachuuf barbaadde {{phone}} bilbili."
   },
   "page": {
     "home": "Fuula jalqabaa",

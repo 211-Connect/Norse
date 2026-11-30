@@ -8,16 +8,28 @@ import { localizedLandingHref } from './slugs';
  * A redirect target as a site path in the page's locale: a landing path
  * (`topic/place`) or a stored site path (`/search?…`), with the locale prefix
  * the tenant uses for that locale.
+ *
+ * @param refinements The request's refinements (`refinementQuery`): kept, and
+ *   they replace the target's own values of the same keys.
  */
 export function redirectHref(
   target: string,
   locale: string,
   defaultLocale: string,
+  refinements = '',
 ): string {
-  if (!target.startsWith('/')) {
-    return localizedLandingHref(target, locale, defaultLocale);
-  }
-  return locale === defaultLocale ? target : `/${locale}${target}`;
+  const href = !target.startsWith('/')
+    ? localizedLandingHref(target, locale, defaultLocale)
+    : locale === defaultLocale
+      ? target
+      : `/${locale}${target}`;
+  if (!refinements) return href;
+  const at = href.indexOf('?');
+  const params = new URLSearchParams(at < 0 ? '' : href.slice(at + 1));
+  const added = new URLSearchParams(refinements);
+  for (const key of new Set(added.keys())) params.delete(key);
+  for (const [key, value] of added) params.append(key, value);
+  return `${at < 0 ? href : href.slice(0, at)}?${params}`;
 }
 
 /**

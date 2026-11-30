@@ -8,6 +8,7 @@
 
 import {
   STATE_NAMES,
+  stateName,
   bareRegionName,
   landingPath,
   placeSlug,
@@ -136,7 +137,7 @@ function withStates(regions: readonly SelectedRegion[]): SelectedRegion[] {
       byId.set(id, {
         id,
         type: 'state',
-        name: STATE_NAMES[region.state] ?? region.state,
+        name: stateName(region.state),
         state: region.state,
       });
     }

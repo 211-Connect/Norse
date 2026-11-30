@@ -5,6 +5,7 @@
  * `{tags}` filled. Pure, so the page, the sitemap and the admin previews
  * share it.
  */
+import { stateName } from './slugs';
 
 export const COPY_FIELDS = ['title', 'description', 'h1', 'intro'] as const;
 export type CopyField = (typeof COPY_FIELDS)[number];
@@ -112,9 +113,8 @@ const interpolate = (pattern: string, values: Record<string, string>) =>
 export function regionDisplayName(
   region: { type: 'state' | 'county' | 'place'; name: string; state: string },
   strings: RegionStrings,
-  stateName: string,
 ): string {
-  if (region.type === 'state') return stateName;
+  if (region.type === 'state') return stateName(region.state);
   const name = region.name.replace(/,\s*[A-Z]{2}$/, '').trim();
   if (region.type === 'place') {
     return interpolate(strings.place, { name, state: region.state });

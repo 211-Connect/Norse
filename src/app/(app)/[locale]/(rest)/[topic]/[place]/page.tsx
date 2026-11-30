@@ -2,32 +2,19 @@ import { getCookies } from 'cookies-next/server';
 import { cookies, headers } from 'next/headers';
 import { Metadata } from 'next/types';
 
-import { LandingAnalytics } from '@/app/(app)/features/landing-pages/components/landing-analytics';
 import { LandingHeader } from '@/app/(app)/features/landing-pages/components/landing-header';
 import { LandingPlaces } from '@/app/(app)/features/landing-pages/components/landing-places';
-import { LandingSearchProvider } from '@/app/(app)/features/landing-pages/components/landing-search-provider';
-import {
-  isRefinedRequest,
-  requestedPage,
-} from '@/app/(app)/features/landing-pages/lib/search';
-import {
-  breadcrumbJsonLd,
-  landingAlternates,
-} from '@/app/(app)/features/landing-pages/lib/seo';
+import { LandingResultsPage } from '@/app/(app)/features/landing-pages/components/landing-results-page';
 import { localizedLandingHref } from '@/app/(app)/features/landing-pages/lib/slugs';
+import { landingMetadata } from '@/app/(app)/features/landing-pages/server/landing-metadata';
 import {
   getLandingContent,
+  getLandingPage,
   getLandingResults,
   landingOrigin,
-  resolveLandingRequest,
 } from '@/app/(app)/features/landing-pages/server/landing-page-data';
-import { ResultsEvents } from '@/app/(app)/features/search/components/results-events';
-import { SearchPageShell } from '@/app/(app)/features/search/components/search-page-shell';
-import { SearchResultsProvider } from '@/app/(app)/features/search/context/search-results-context';
 import { type RawSearchParams } from '@/app/(app)/features/search/intent';
-import { PageWrapper } from '@/app/(app)/shared/components/page-wrapper';
 import initTranslations from '@/app/(app)/shared/i18n/i18n';
-import { shouldBlockCrawlers } from '@/app/(app)/shared/utils/shouldBlockCrawlers';
 import { protectPage } from '@/lib/arcjet-page';
 
 const i18nNamespaces = ['page-search', 'page-resource', 'page-list', 'common'];
@@ -46,46 +33,25 @@ export const generateMetadata = async ({
     searchParams,
   ]);
   await protectPage(`/${locale}/${topic}/${place}`);
-  const { appConfig, page } = await resolveLandingRequest({
+  const { appConfig, page } = await getLandingPage(
     locale,
     topic,
     place,
-    searchParams: rawParams,
-  });
+    rawParams,
+  );
   const [{ copy }, origin] = await Promise.all([
     getLandingContent(appConfig, page, locale),
     landingOrigin(appConfig),
   ]);
-  const refined = isRefinedRequest(rawParams);
-  const { canonical, languages } = landingAlternates({
+  return landingMetadata({
+    appConfig,
     origin,
     locale,
-    defaultLocale: appConfig.i18n.defaultLocale,
     alternates: page.alternates,
-    // A refined variant points to the plain page.
-    page: refined ? 1 : requestedPage(rawParams),
-  });
-
-  return {
+    searchParams: rawParams,
     title: copy.title,
     description: copy.description,
-    alternates: { canonical, languages },
-    // Only ever adds `noindex`: a deployment that blocks crawlers keeps the
-    // layout's `noindex, nofollow` (an explicit `robots` would replace it).
-    ...(refined &&
-      !shouldBlockCrawlers(false) && {
-        robots: { index: false, follow: true },
-      }),
-    openGraph: {
-      title: copy.title,
-      description: copy.description,
-      url: canonical,
-      type: 'website',
-      images: appConfig.brand.openGraphUrl
-        ? [{ url: appConfig.brand.openGraphUrl }]
-        : undefined,
-    },
-  };
+  });
 };
 
 export default async function LandingPage({ params, searchParams }: Props) {
@@ -98,93 +64,54 @@ export default async function LandingPage({ params, searchParams }: Props) {
   // Before any data fetch or streaming, so a denial is a real 403.
   await protectPage(`/${locale}/${topic}/${place}`);
 
-  const { appConfig, page } = await resolveLandingRequest({
+  const { appConfig, page } = await getLandingPage(
     locale,
     topic,
     place,
-    searchParams: rawParams,
-  });
-  const content = await getLandingContent(appConfig, page, locale);
-  const [results, { resources }, origin, headersList] = await Promise.all([
-    getLandingResults(appConfig, page, locale, rawParams),
-    initTranslations(
-      locale,
-      i18nNamespaces,
-      appConfig.i18n.locales,
-      appConfig.i18n.defaultLocale,
-    ),
-    landingOrigin(appConfig),
-    headers(),
-  ]);
-  const nonce = headersList.get('x-nonce') ?? '';
-  const { searchQuery } = results;
-  const path = localizedLandingHref(
-    page.path,
-    locale,
-    appConfig.i18n.defaultLocale,
+    rawParams,
   );
+  const [content, results, { resources }, origin, headersList] =
+    await Promise.all([
+      getLandingContent(appConfig, page, locale),
+      getLandingResults(appConfig, page, locale, rawParams),
+      initTranslations(
+        locale,
+        i18nNamespaces,
+        appConfig.i18n.locales,
+        appConfig.i18n.defaultLocale,
+      ),
+      landingOrigin(appConfig),
+      headers(),
+    ]);
 
   return (
-    <PageWrapper
+    <LandingResultsPage
       cookies={cookieList}
       translationData={{ i18nNamespaces, locale, resources }}
-      search={{
-        region: searchQuery.region,
-        location: searchQuery.location,
-        query: searchQuery.query,
-        queryLabel: searchQuery.queryLabel,
-        queryType: searchQuery.queryType,
-        fixedLocation: true,
-      }}
-      nonce={nonce}
-    >
-      <script
-        type="application/ld+json"
-        nonce={nonce}
-        dangerouslySetInnerHTML={{
-          __html: breadcrumbJsonLd(content.crumbs, origin, path),
-        }}
-      />
-      <LandingAnalytics pageId={String(page.id)} />
-      <ResultsEvents
-        results={results.results}
-        totalResults={results.totalResults}
-        landingPageId={String(page.id)}
-      />
-      <LandingSearchProvider params={results.base} path={path}>
-        <SearchResultsProvider
-          value={{
-            results: results.results,
-            totalResults: results.listTotal,
-            isTotalCapped: results.listTotal < results.totalResults,
-            pinsQuery: results.pinsQuery,
-            currentPage: results.currentPage,
-            filters: results.filters,
-            sort: searchQuery.sort ?? 'relevance',
-            coordinates: searchQuery.coordinates ?? null,
-            region: searchQuery.region ?? null,
-          }}
-        >
-          <SearchPageShell
-            searchIntent={results.intent}
-            cardLayout={results.cardLayout}
-            resultsHeader={
-              <LandingHeader
-                crumbs={content.crumbs}
-                crumbsLabel={content.labels.breadcrumbs}
-                h1={content.copy.h1}
-                intro={content.copy.intro}
-              />
-            }
-            resultsFooter={
-              <LandingPlaces
-                heading={content.labels.otherAreas}
-                groups={content.areas}
-              />
-            }
-          />
-        </SearchResultsProvider>
-      </LandingSearchProvider>
-    </PageWrapper>
+      nonce={headersList.get('x-nonce') ?? ''}
+      origin={origin}
+      path={localizedLandingHref(
+        page.path,
+        locale,
+        appConfig.i18n.defaultLocale,
+      )}
+      crumbs={content.crumbs}
+      results={results}
+      landingPageId={page.id}
+      header={
+        <LandingHeader
+          crumbs={content.crumbs}
+          crumbsLabel={content.labels.breadcrumbs}
+          h1={content.copy.h1}
+          intro={content.copy.intro}
+        />
+      }
+      footer={
+        <LandingPlaces
+          heading={content.labels.otherAreas}
+          groups={content.areas}
+        />
+      }
+    />
   );
 }

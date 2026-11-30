@@ -1,38 +1,23 @@
 'use client';
 
-import {
-  Button,
-  useFormFields,
-  useFormModified,
-  useTranslation,
-} from '@payloadcms/ui';
+import { Button, useFormModified, useTranslation } from '@payloadcms/ui';
 import { formatDate } from '@payloadcms/ui/shared';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 
-import './LandingSummaryCard.css';
+import type { PlanSummary as Summary } from '@/app/(app)/features/landing-pages/lib/plan';
+import type { LandingGenerationStatus } from '@/payload/services/landingPagesGeneration';
 
-type Summary = {
-  creates: number;
-  retires: number;
-  revives: number;
-  unchanged: number;
-  addressChanges: number;
-  redirectsUpdated: number;
-  conflicts: number;
-};
+import { useTenantId } from './useTenantId';
+
+import './LandingSummaryCard.css';
 
 type Status = {
   livePages: number;
   locales: number;
   lastGeneratedAt: string | null;
   lastCountedAt: string | null;
-  generation: {
-    state: 'never' | 'queued' | 'running' | 'done' | 'failed';
-    completedAt?: string | null;
-    summary?: Summary | null;
-    error?: string | null;
-  };
+  generation: LandingGenerationStatus;
 };
 
 type Preview = { summary: Summary; conflicts: string[] };
@@ -41,14 +26,6 @@ const CARD_DATE = 'MMM d, yyyy, h:mm a';
 
 const plural = (n: number, one: string, many = `${one}s`) =>
   `${n.toLocaleString()} ${n === 1 ? one : many}`;
-
-const useTenantId = () => {
-  const value = useFormFields(([fields]) => fields.tenant?.value);
-  if (value && typeof value === 'object' && 'id' in value) {
-    return String((value as { id: unknown }).id);
-  }
-  return value ? String(value) : null;
-};
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`/api/landing-pages/admin/${path}`, {

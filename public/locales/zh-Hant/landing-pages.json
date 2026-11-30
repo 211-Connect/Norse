@@ -7,7 +7,7 @@
     "title": "{{location}}的{{topic}}",
     "description": "尋找{{location}}的{{topic}}：地址、營業時間以及取得協助的方式，由{{name}}提供。",
     "h1": "{{location}}的{{topic}}",
-    "intro": "{{location}}的{{topic}}項目和服務。如需協助尋找合適的服務，請致電211。"
+    "intro": "{{location}}的{{topic}}項目和服務。如需協助尋找合適的服務，請致電{{phone}}。"
   },
   "page": {
     "home": "首頁",

@@ -17,6 +17,7 @@ import type {
 import { getPayloadSingleton } from '@/payload/getPayloadSingleton';
 import { defaultLocale } from '@/payload/i18n/locales';
 import type { LandingPage, LandingPageTopic } from '@/payload/payload-types';
+import { relationId } from '@/payload/utilities/relationId';
 
 /**
  * The CMS side of landing pages (docs/landing-pages.md): reads the
@@ -71,9 +72,6 @@ const REGION_SELECT = {
   countyId: true,
 } as const;
 
-const idOf = (value: number | { id: number } | null | undefined) =>
-  typeof value === 'object' && value !== null ? value.id : value;
-
 class PayloadLandingStore implements LandingStore {
   constructor(
     private readonly payload: Payload,
@@ -98,7 +96,7 @@ class PayloadLandingStore implements LandingStore {
     const row = docs[0];
     if (!row) return null;
     return {
-      pageId: String(idOf(row.page)),
+      pageId: relationId(row.page)!,
       locale: row.locale,
       path: row.path,
       current: Boolean(row.current),
@@ -132,11 +130,11 @@ class PayloadLandingStore implements LandingStore {
   async findPage(id: string): Promise<PageRow | null> {
     const page = await this.page(id);
     if (!page) return null;
-    const redirectPage = idOf(page.redirect?.page);
+    const redirectPage = relationId(page.redirect?.page);
     return {
       id: String(page.id),
       status: page.status,
-      redirectPageId: redirectPage ? String(redirectPage) : null,
+      redirectPageId: redirectPage,
       redirectPath: page.redirect?.path ?? null,
     };
   }
@@ -163,7 +161,7 @@ class PayloadLandingStore implements LandingStore {
       pagination: false,
       select: { page: true, path: true },
     });
-    return new Map(docs.map((row) => [String(idOf(row.page)), row.path]));
+    return new Map(docs.map((row) => [relationId(row.page)!, row.path]));
   }
 
   /**
@@ -206,7 +204,7 @@ class PayloadLandingStore implements LandingStore {
   async view(pageId: string, locale: string): Promise<LandingPageView | null> {
     const page = await this.page(pageId);
     if (!page || page.status !== 'live') return null;
-    const topicId = idOf(page.topic);
+    const topicId = Number(relationId(page.topic));
     if (!topicId) return null;
 
     const region = regionOf(page);
@@ -317,7 +315,7 @@ export async function listLandingSitemap(
   const pathsByPage = new Map<string, Record<string, string>>();
   const slugUpdated = new Map<string, string>();
   for (const row of slugs) {
-    const pageId = String(idOf(row.page));
+    const pageId = relationId(row.page)!;
     const paths = pathsByPage.get(pageId) ?? {};
     paths[row.locale] = row.path;
     pathsByPage.set(pageId, paths);
@@ -344,7 +342,7 @@ export async function listLandingSitemap(
       return [
         {
           id,
-          topicId: String(idOf(page.topic)),
+          topicId: relationId(page.topic)!,
           region: regionOf(page),
           paths,
           lastModified: slugDate > page.updatedAt ? slugDate : page.updatedAt,

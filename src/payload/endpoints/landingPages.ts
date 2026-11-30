@@ -148,8 +148,7 @@ const summary: Endpoint = {
       lastCountedAt: counted.docs[0]?.countedAt ?? null,
       // Jobs are deleted when they finish, so the newest page write stands
       // in for the last completed run.
-      lastGeneratedAt:
-        generation.completedAt ?? latest.docs[0]?.updatedAt ?? null,
+      lastGeneratedAt: latest.docs[0]?.updatedAt ?? null,
       generation,
     });
   },

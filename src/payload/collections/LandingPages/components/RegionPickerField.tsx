@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, useField, useFormFields } from '@payloadcms/ui';
+import { Button, useField } from '@payloadcms/ui';
 import { useEffect, useMemo, useState } from 'react';
 
 import {
@@ -14,19 +14,16 @@ import {
   withStateSelection,
   withoutState,
 } from '@/app/(app)/features/landing-pages/lib/regionSelection';
-import { STATE_NAMES } from '@/app/(app)/features/landing-pages/lib/slugs';
+import {
+  STATE_NAMES,
+  stateName,
+} from '@/app/(app)/features/landing-pages/lib/slugs';
+
+import { useTenantId } from './useTenantId';
 
 import './RegionPickerField.css';
 
 type Props = { path: string };
-
-const useTenantId = () => {
-  const value = useFormFields(([fields]) => fields.tenant?.value);
-  if (value && typeof value === 'object' && 'id' in value) {
-    return String((value as { id: unknown }).id);
-  }
-  return value ? String(value) : null;
-};
 
 const matches = (region: CatalogRegion, search: string) =>
   region.name.toLowerCase().includes(search);
@@ -70,9 +67,13 @@ function StatePanel({
 
   const ids = useMemo(() => selectedIds(selection, state), [selection, state]);
   const tree = useMemo(() => buildRegionTree(items ?? []), [items]);
+  // New since the selection was last saved, from the selection as the panel
+  // opened: ticking one marks every region seen, but the badges stay until
+  // the next visit.
+  const [opened] = useState(selection);
   const fresh = useMemo(
-    () => new Set(newPlaces(selection, state, items ?? []).map((r) => r.id)),
-    [selection, state, items],
+    () => new Set(newPlaces(opened, state, items ?? []).map((r) => r.id)),
+    [opened, state, items],
   );
 
   if (error) {
@@ -134,7 +135,7 @@ function StatePanel({
           placeholder="Search counties and cities"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          aria-label={`Search ${STATE_NAMES[state] ?? state} counties and cities`}
+          aria-label={`Search ${stateName(state)} counties and cities`}
         />
         <span className="region-picker__counts">
           {countOf(counties)}/{counties.length} counties · {countOf(cities)}/
@@ -299,7 +300,7 @@ const RegionPickerField = ({ path }: Props) => {
         <details key={state} className="region-picker__state" open>
           <summary>
             <span className="region-picker__state-name">
-              {STATE_NAMES[state] ?? state}
+              {stateName(state)}
             </span>
             <span className="region-picker__muted">
               {' '}
@@ -313,7 +314,7 @@ const RegionPickerField = ({ path }: Props) => {
                 e.preventDefault();
                 if (
                   window.confirm(
-                    `Remove ${STATE_NAMES[state] ?? state} and all its counties and cities? Their pages retire and redirect on Apply changes.`,
+                    `Remove ${stateName(state)} and all its counties and cities? Their pages retire and redirect on Apply changes.`,
                   )
                 ) {
                   setValue(withoutState(selection, state));

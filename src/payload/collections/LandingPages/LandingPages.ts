@@ -1,7 +1,6 @@
 import type { CollectionConfig } from 'payload';
 
 import {
-  superAdminAccess,
   superAdminOrSupportAccess,
   superAdminOrSupportOrTenantAccess,
 } from '../Users/access/roles';
@@ -45,7 +44,9 @@ export const LandingPages: CollectionConfig = {
     // Pages come from the generation job only (SQL, no access check).
     create: () => false,
     update: superAdminOrSupportAccess,
-    delete: superAdminAccess,
+    // Never deleted: a retired page keeps redirecting, and its URLs point
+    // at it. Apply changes retires pages instead.
+    delete: () => false,
   },
   versions: { drafts: false, maxPerDoc: 50 },
   endpoints: landingPagesEndpoints,

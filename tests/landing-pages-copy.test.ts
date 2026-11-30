@@ -59,33 +59,21 @@ describe('landing page copy', () => {
       name: 'Pierce County, WA',
       state: 'WA',
     } as const;
-    assert.equal(regionDisplayName(pierce, en, 'Washington'), 'Pierce County');
-    assert.equal(
-      regionDisplayName(pierce, es, 'Washington'),
-      'Condado de Pierce',
-    );
+    assert.equal(regionDisplayName(pierce, en), 'Pierce County');
+    assert.equal(regionDisplayName(pierce, es), 'Condado de Pierce');
     assert.equal(
       regionDisplayName(
         { type: 'county', name: 'Orleans Parish, LA', state: 'LA' },
         es,
-        'Louisiana',
       ),
       'Orleans Parish',
     );
     assert.equal(
-      regionDisplayName(
-        { type: 'place', name: 'Tacoma', state: 'WA' },
-        es,
-        'Washington',
-      ),
+      regionDisplayName({ type: 'place', name: 'Tacoma', state: 'WA' }, es),
       'Tacoma, WA',
     );
     assert.equal(
-      regionDisplayName(
-        { type: 'state', name: 'Washington', state: 'WA' },
-        es,
-        'Washington',
-      ),
+      regionDisplayName({ type: 'state', name: 'Washington', state: 'WA' }, es),
       'Washington',
     );
   });

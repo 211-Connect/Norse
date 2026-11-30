@@ -7,7 +7,7 @@
     "title": "{{topic}} kohdassa {{location}}",
     "description": "Etsi {{topic}} kohdasta {{location}}: osoitteet, aukioloajat ja miten saat apua {{name}}:lta.",
     "h1": "{{topic}} kohdassa {{location}}",
-    "intro": "Ohjelmat ja palvelut käyttäjälle {{topic}} {{location}} -alueella. Soita numeroon 211, jos tarvitset apua oikean löytämisessä."
+    "intro": "Ohjelmat ja palvelut käyttäjälle {{topic}} {{location}} -alueella. Soita numeroon {{phone}}, jos tarvitset apua oikean löytämisessä."
   },
   "page": {
     "home": "Etusivu",

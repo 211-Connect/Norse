@@ -7,7 +7,7 @@
     "title": "{{topic}} muri {{location}}",
     "description": "Shaka {{topic}} muri {{location}}: aderesi, amasaha n'uburyo bwo kubona ubufasha, kuri {{name}}.",
     "h1": "{{topic}} muri {{location}}",
-    "intro": "Porogaramu na serivisi za {{topic}} muri {{location}}. Hamagara 211 niba ukeneye ubufasha bwo kubona ikwiye."
+    "intro": "Porogaramu na serivisi za {{topic}} muri {{location}}. Hamagara {{phone}} niba ukeneye ubufasha bwo kubona ikwiye."
   },
   "page": {
     "home": "Urupapuro rw'ibanze",

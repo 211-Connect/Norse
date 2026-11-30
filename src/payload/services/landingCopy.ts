@@ -7,7 +7,7 @@ import {
   regionDisplayName,
 } from '@/app/(app)/features/landing-pages/lib/copy';
 import {
-  STATE_NAMES,
+  stateName,
   localizedLandingHref,
 } from '@/app/(app)/features/landing-pages/lib/slugs';
 import { loadLandingStrings } from '@/app/(app)/features/landing-pages/lib/strings';
@@ -15,6 +15,7 @@ import { getPayloadSingleton } from '@/payload/getPayloadSingleton';
 import { defaultLocale } from '@/payload/i18n/locales';
 import type { LandingPage, LandingPageTopic } from '@/payload/payload-types';
 import { tenantCanonicalHost } from '@/utils/canonicalHost';
+import { relationId } from '@/payload/utilities/relationId';
 
 /**
  * What landing-page copy is built from, for one tenant and locale
@@ -31,11 +32,6 @@ export type LandingCopyContext = {
   /** The sample page's current URL in the locale, as a site path. */
   path: string | null;
 };
-
-const idOf = (value: unknown) =>
-  value && typeof value === 'object' && 'id' in value
-    ? (value as { id: number | string }).id
-    : (value as number | string | null | undefined);
 
 const copyOf = (doc: { copy?: unknown } | null | undefined): CopyTexts => {
   const copy = (doc?.copy ?? {}) as CopyTexts;
@@ -103,7 +99,7 @@ export async function getLandingCopyContext(input: {
       and: [...live, { regionType: { equals: 'county' } }],
     })) ?? (await first<LandingPage>('landing-pages', { and: live }));
 
-  const topicId = input.topicId ?? idOf(page?.topic);
+  const topicId = input.topicId ?? relationId(page?.topic);
   const topic = await first<LandingPageTopic>(
     'landing-page-topics',
     topicId ? { id: { equals: Number(topicId) } } : {},
@@ -114,7 +110,7 @@ export async function getLandingCopyContext(input: {
     ? { type: page.regionType, name: page.regionName, state: page.regionState }
     : (selected.find((r) => r.type === 'county') ??
       selected[0] ?? { type: 'county', name: 'Pierce County', state: 'WA' });
-  const stateName = STATE_NAMES[region.state] ?? region.state;
+  const state = stateName(region.state);
 
   let path: string | null = null;
   if (page) {
@@ -147,8 +143,8 @@ export async function getLandingCopyContext(input: {
     },
     values: {
       topic: topic?.name ?? 'Food',
-      location: regionDisplayName(region, strings.region, stateName),
-      state: stateName,
+      location: regionDisplayName(region, strings.region),
+      state,
       name: directory?.name ?? undefined,
       phone: directory?.brand?.phoneNumber ?? undefined,
       email: directory?.brand?.email ?? undefined,

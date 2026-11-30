@@ -21,7 +21,8 @@ export const LandingPageSlugs: CollectionConfig = {
     read: superAdminOrSupportAccess,
     create: superAdminAccess,
     update: superAdminAccess,
-    delete: superAdminAccess,
+    // Never deleted: an old URL keeps redirecting to its page.
+    delete: () => false,
   },
   indexes: [
     { fields: ['tenant', 'locale', 'path'], unique: true },

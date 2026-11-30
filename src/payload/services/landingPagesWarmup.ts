@@ -17,6 +17,7 @@ import { mapWithLimit } from '@/utilities/mapWithLimit';
 import type { LandingPageTopic } from '@/payload/payload-types';
 import { getPayloadSingleton } from '@/payload/getPayloadSingleton';
 import { tenantCanonicalHost } from '@/utils/canonicalHost';
+import { relationId } from '@/payload/utilities/relationId';
 
 const log = createLogger('landing-pages-warmup');
 
@@ -38,9 +39,6 @@ export type WarmupSummary = {
   zeroResults: number;
   failed: number;
 };
-
-const idOf = (value: number | { id: number } | null | undefined) =>
-  typeof value === 'object' && value !== null ? value.id : value;
 
 /**
  * Warms and counts one tenant's live landing pages (docs/landing-pages.md,
@@ -104,7 +102,7 @@ export async function warmTenantLandingPages(
   const cache = { ttl: LANDING_SEARCH_TTL, refresh: true };
 
   await mapWithLimit(pages, WARMUP_CONCURRENCY, async (page) => {
-    const topic = topicsById.get(Number(idOf(page.topic)));
+    const topic = topicsById.get(Number(relationId(page.topic)));
     if (!topic) return;
     try {
       const { query } = await landingSearch(
