@@ -1,10 +1,11 @@
 'use client';
 
 import { useAtomValue } from 'jotai';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import { useClientSearchParams } from '@/app/(app)/shared/hooks/use-client-search-params';
+import { firstValue } from '@/app/(app)/features/search/intent/slot';
 import {
   createResultsEvent,
   SearchLocationContext,
@@ -17,22 +18,29 @@ import {
 } from '@/app/(app)/shared/lib/analytics';
 import {
   searchCoordinatesAtom,
+  searchLocationGeocodeAtom,
   userCoordinatesAtom,
 } from '@/app/(app)/shared/store/search';
 
 interface ResultsEventsProps {
   results: any;
   totalResults: any;
+  widgetId?: string;
 }
 
 export const ResultsEvents = ({
   results,
   totalResults,
+  widgetId,
 }: ResultsEventsProps) => {
   const { searchParamsObject } = useClientSearchParams();
   const appConfig = useAppConfig();
   const searchCoordinates = useAtomValue(searchCoordinatesAtom);
   const userCoordinates = useAtomValue(userCoordinatesAtom);
+  const searchLocationGeocode = useAtomValue(searchLocationGeocodeAtom);
+  const widgetSearchTracked = useRef(false);
+  const query = firstValue(searchParamsObject.query) ?? '';
+  const queryLabel = firstValue(searchParamsObject.query_label) ?? '';
 
   useEffect(() => {
     let isCancelled = false;
@@ -46,6 +54,7 @@ export const ResultsEvents = ({
         typeof searchParamsObject.region === 'string'
           ? searchParamsObject.region
           : null,
+        searchLocationGeocode,
       );
 
       if (isCancelled) {
@@ -65,6 +74,22 @@ export const ResultsEvents = ({
         locationContext,
       );
 
+      if (widgetId !== undefined && !widgetSearchTracked.current) {
+        widgetSearchTracked.current = true;
+        const {
+          userZipCode: _userZipCode,
+          userCounty: _userCounty,
+          userCity: _userCity,
+          ...widgetLocationPayload
+        } = locationPayload;
+        trackEvent(AnalyticsEvent.WidgetSearch, AnalyticsTools.Umami, {
+          widgetId,
+          query,
+          queryLabel,
+          ...widgetLocationPayload,
+        });
+      }
+
       if (totalResults === 0) {
         trackEvent(AnalyticsEvent.SearchZeroResults, AnalyticsTools.Umami, {
           query: String(searchParamsObject.query ?? ''),
@@ -82,11 +107,15 @@ export const ResultsEvents = ({
   }, [
     appConfig.sessionId,
     appConfig.tenantId,
+    query,
+    queryLabel,
     results,
     searchCoordinates,
     searchParamsObject,
     totalResults,
     userCoordinates,
+    searchLocationGeocode,
+    widgetId,
   ]);
 
   return null;

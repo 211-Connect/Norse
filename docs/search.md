@@ -34,6 +34,28 @@ for every engine, so the field shows in the CMS whatever the engine:
 "Pinned first" keeps pinned resources at the top even under `sort=distance`,
 so a pinned virtual service (no map point) does not drop to the bottom.
 
+### Default sort
+
+`getSortOption` (`src/app/(app)/shared/utils/getSortOption.ts`), called from
+`toFindResourcesQuery`, picks the sort sent to Norse-API, and the "Sort by"
+control shows that same value:
+
+| URL                                                     | Sort                 |
+| ------------------------------------------------------- | -------------------- |
+| `sort` stated                                           | that sort            |
+| `sort=distance` without valid `coords`                  | `relevance`          |
+| no `sort`, valid `coords`, `query_type` text or taxonomy | `distance`           |
+| no `sort`, anything else (no coords, hybrid, no type)   | `relevance`          |
+
+Hybrid stays `relevance` even with a location: its query has no relevance
+gate (`minimum_should_match: 0`), so nearest first would list every resource
+in the radius regardless of the query, and `ResultsSection` hides the sort
+control for hybrid, so it could not be undone. A URL without `query_type`
+may be hybrid on the tenant's engine (`deriveQueryType`), so it stays
+`relevance` too. For taxonomy, Norse-API already orders `relevance` by
+distance when there are coords (`buildSort`, `relevanceMeans: 'proximity'`).
+"Nearest First" is offered in the control only when the search has coords.
+
 ## The four autocomplete groups
 
 The search dialog's query input (`search-bar.tsx`) shows up to four grouped
@@ -103,6 +125,27 @@ Search submissions use the resolved `query_type` for their Umami custom event:
 searches emit `search_text`. This includes free-text searches on `hybrid` and
 `ai_classification` tenants, even though the search input's own `queryType` is
 `text` (or unset for AI-classification navigation).
+
+Widget landings emit the Umami `widget_search` event with `widgetId`, `query`,
+and `queryLabel`. Location is sent as separate properties: `searchCoordinates`
+(comma-separated longitude/latitude), `searchCity`, `searchZipCode`,
+`searchCounty`, `searchRegionId`, `searchRegionType`, and `searchMode`. User
+location is separate as `userCoordinates`, `userCity`, `userZipCode`, and
+`userCounty`. The selected location label (`searchLocation`) is not sent;
+geocoded fields are scoped to the selected area and are empty when unavailable.
+The Widget Searches metric counts this event; an Event Card can break it down
+by these properties. Widget landings do not emit separate `search_text`,
+`search_taxonomy`, or `search_hybrid` events.
+
+Widget embeds can set a distinct `wid` to identify the instance. Searches from
+embeds without an ID are recorded with an empty `widgetId` and cannot be
+attributed to a specific instance. Older links carrying `widgetId` are
+recognized; the value survives geocoding and AI-classification redirects. A
+new search submitted in Norse does not inherit it. Old widget links without a
+`widgetId` cannot be identified as widget searches.
+
+The event represents a results-page landing, not a deduplicated button click:
+reloading or reopening a widget URL can emit it again.
 
 ## The AI-classification precedent
 
