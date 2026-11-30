@@ -45,6 +45,8 @@ import {
   SheetTrigger,
 } from './ui/sheet';
 
+const SAFE_EXIT_KEY = 'item-safe-exit-8';
+
 export function Header() {
   const appConfig = useAppConfig();
   const v2 = appConfig.featureFlags.enableV2Api;
@@ -298,7 +300,7 @@ export function Header() {
           </li>
         ) : null,
         appConfig.header.safeExit?.enabled ? (
-          <li key="item-safe-exit-8">
+          <li key={SAFE_EXIT_KEY}>
             <SafeExitLink
               className={cn(
                 buttonVariants({ variant: 'outline' }),
@@ -326,6 +328,12 @@ export function Header() {
       start,
     ],
   );
+
+  const mobileSitemap = v2
+    ? sitemap.filter(
+        (item) => (item as { key?: string } | null)?.key !== SAFE_EXIT_KEY,
+      )
+    : sitemap;
 
   return (
     <header
@@ -418,7 +426,7 @@ export function Header() {
                   Skip to content
                 </a>
                 <ul className="flex flex-col items-stretch gap-2 pt-4 [&>li>a]:h-11 [&>li>a]:w-full [&>li>a]:justify-start [&>li>a]:px-4 [&>li>a]:text-sm [&>li>a[aria-current=page]]:border-primary [&>li>a[aria-current=page]]:bg-primary/5 [&>li>button]:h-11 [&>li>button]:w-full [&>li>button]:justify-start [&>li>button]:px-4 [&>li>button]:text-sm">
-                  {sitemap}
+                  {mobileSitemap}
                 </ul>
               </nav>
             </SheetContent>
