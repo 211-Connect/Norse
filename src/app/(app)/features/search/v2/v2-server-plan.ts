@@ -4,7 +4,6 @@
  * string must equal what the browser hook computes from the same URL (`useV2Search`), or the
  * browser would fetch the same answer twice.
  */
-import { isV2Enabled } from './enabled';
 import { v2CallString } from './v2-seed';
 
 type RawParams = Record<string, string | string[] | undefined>;
@@ -27,10 +26,11 @@ const queryOf = (params: Pick<URLSearchParams, 'get'>) =>
 
 /** `'v2'` when the tenant's switch is on and the URL has a query, else the v1 search as before. */
 export function serverSearchPlan(
-  appConfig: Parameters<typeof isV2Enabled>[0],
+  appConfig: { featureFlags?: { enableV2Api?: boolean } } | null | undefined,
   raw: RawParams,
 ): 'v1' | 'v2' {
-  return isV2Enabled(appConfig) && queryOf(rawToSearchParams(raw)) !== ''
+  return appConfig?.featureFlags?.enableV2Api === true &&
+    queryOf(rawToSearchParams(raw)) !== ''
     ? 'v2'
     : 'v1';
 }

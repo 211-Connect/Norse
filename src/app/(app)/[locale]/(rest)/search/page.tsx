@@ -291,7 +291,7 @@ export default async function SearchPage({
       />
     );
     if (!v2) return page;
-    const bridge = <V2ResultsBridge>{page}</V2ResultsBridge>;
+    const bridge = <V2ResultsBridge widgetId={widgetId}>{page}</V2ResultsBridge>;
     return v2Seed ? (
       <V2SeedProvider seed={v2Seed}>{bridge}</V2SeedProvider>
     ) : (
@@ -319,11 +319,14 @@ export default async function SearchPage({
       nonce={nonce}
     >
       <h1 className="sr-only">View Search Results</h1>
-      <ResultsEvents
-        results={results}
-        totalResults={totalResults}
-        widgetId={widgetId}
-      />
+      {/* v2 tenants: the bridge fires these from the v2 answer (`V2ResultsBridge`). */}
+      {!isV2Enabled(appConfig) && (
+        <ResultsEvents
+          results={results}
+          totalResults={totalResults}
+          widgetId={widgetId}
+        />
+      )}
       <SearchResultsProvider
         value={{
           results,

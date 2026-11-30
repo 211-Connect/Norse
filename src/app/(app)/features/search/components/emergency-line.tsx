@@ -3,6 +3,7 @@ import { Phone } from 'lucide-react';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 
 import { DialButton } from './dial-button';
+import { dialDigits as digitsOf } from '../v2/v2-analytics';
 import { hotlinesOf, type V2Hotline } from '../v2/v2-contract';
 import type { V2Question } from '../v2/v2-contract';
 
@@ -21,14 +22,6 @@ export const DEFAULT_HOTLINES: V2Hotline[] = [
   { label: 'Emergency: call 911', number: '911' },
   { label: 'Crisis line', number: '988' },
 ];
-
-/** The dialed digits of a number: "9-8-8" and "(988)" are 988; "1-800-..." is the same as "800-...". */
-function digitsOf(number: string): string {
-  const digits = number.replace(/\D/g, '');
-  return digits.length === 11 && digits.startsWith('1')
-    ? digits.slice(1)
-    : digits;
-}
 
 /**
  * The numbers of the emergency line: every list in the order given (tenant first, then the API's),
@@ -89,6 +82,7 @@ export function EmergencyLine({ hotlines }: { hotlines?: V2Hotline[] }) {
           key={line.number}
           number={line.number}
           ariaLabel={`Call ${line.number}, ${line.label}`}
+          track="line"
           className={`${CHIP} ${
             i === 0
               ? 'border-red-700 bg-red-50 font-semibold text-red-700 hover:bg-red-100 focus-visible:ring-red-700'

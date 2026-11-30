@@ -65,6 +65,7 @@ import { emergencyPopupOpenAtom } from '@/app/(app)/shared/store/dialogs';
 import { queryLabelAtom } from '@/app/(app)/shared/store/search';
 import { cn } from '@/app/(app)/shared/lib/utils';
 
+import { trackEmergencyShown } from '../v2/v2-analytics';
 import { DialButton } from './dial-button';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import { emergencyLineHotlines, popupHotlines } from './emergency-line';
@@ -1186,6 +1187,7 @@ export function EmergencyPopup({
 }) {
   useLockPageScroll(true);
   const tenantHotlines = useAppConfig()?.search?.hotlines;
+  useEffect(() => trackEmergencyShown('popup', false), [question.id]);
   const setPopupOpen = useSetAtom(emergencyPopupOpenAtom);
   useEffect(() => {
     setPopupOpen(true);
@@ -1259,6 +1261,7 @@ export function EmergencyPopup({
                   number={line.number}
                   ariaLabel={`Call ${line.number}, ${line.label}`}
                   testId={`emergency-call-${line.number}`}
+                  track="popup"
                   className={cn(
                     POPUP_BUTTON,
                     'text-2xl',

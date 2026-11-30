@@ -13,6 +13,10 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import {
+  trackQuestionAnswered,
+  trackQuestionShown,
+} from '@/app/(app)/features/search/v2/v2-analytics';
 import { EmergencyBox } from '@/app/(app)/features/search/components/emergency-box';
 import { guideHotlines } from '@/app/(app)/features/search/components/emergency-line';
 import {
@@ -359,15 +363,25 @@ export function SearchGuideFromUrl({
   // The count key lives in `common`; the search page's default namespace is `page-search`.
   const { t } = useTranslation('common');
   const skipToResults = t('v2_skip_to_results', 'Skip to results');
+  const tenantHotlines = useAppConfig()?.search?.hotlines;
   const { data, isFetching, isPlaceholderData, error, query } = useV2Search();
   const { params, asked, needs, passedNeeds } = useV2Url();
   const {
-    answer: writeAnswer,
-    answerToResults,
+    answer: answerWrite,
+    answerToResults: answerToResultsWrite,
     toResults,
     write,
     isPending: isWriting,
   } = useV2Navigate();
+  // Every answer or skip of a guide question is one `v2_question_answered` event (ids and codes only).
+  const writeAnswer: typeof answerWrite = (q, picked, extra) => {
+    trackQuestionAnswered(q, picked);
+    answerWrite(q, picked, extra);
+  };
+  const answerToResults: typeof answerToResultsWrite = (q, picked) => {
+    trackQuestionAnswered(q, picked);
+    answerToResultsWrite(q, picked);
+  };
   const dismissedFor = useAtomValue(emergencyPopupDismissedAtom);
   const setDismissed = useSetAtom(emergencyPopupDismissedAtom);
   // Answers given since this page opened: Back undoes one of them (each is a history entry).
@@ -458,7 +472,7 @@ export function SearchGuideFromUrl({
     Boolean(emergencyQ) &&
     !popupMode &&
     !isUrgencyAnswered(params.get('urgency'));
-  const hotlines = guideHotlines(appConfig?.search?.hotlines, emergencyQ);
+  const hotlines = guideHotlines(tenantHotlines, emergencyQ);
   const soft = isSoftEmergency(emergencyQ);
   const isPending = isFetching || isWriting;
   // `placeSaving` (a picked place is being saved) looks like loading, so the card does not jump.
@@ -490,6 +504,14 @@ export function SearchGuideFromUrl({
     if (onPage) toResults({}, 'replace');
     else write({ refine: null }, 'replace');
   }, [finished]);
+
+  // One `v2_question_shown` per question id shown (not the place step, not behind the red popup).
+  const shownIds = useRef(new Set<string>());
+  useEffect(() => {
+    if (!question || popupMode || shownIds.current.has(question.id)) return;
+    shownIds.current.add(question.id);
+    trackQuestionShown(question);
+  }, [question?.id, popupMode]);
 
   // A new step is an action the person took, so moving focus to it is expected.
   const stepKey = showLocation ? LOCATION_STEP : (question?.id ?? 'none');
@@ -566,6 +588,7 @@ export function SearchGuideFromUrl({
   };
   // Skip on the emergency question writes no urgency (U-X counts as no answer, Decision 51).
   const skipEmergency = () => {
+    if (emergencyQ) trackQuestionAnswered(emergencyQ, []);
     if (emergencyQ) write({ asked: [...new Set([...asked, emergencyQ.id])] });
   };
   // Picks made on this step count: leaving for the results must not drop them.

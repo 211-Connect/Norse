@@ -1,12 +1,14 @@
 'use client';
 
 import { Phone } from 'lucide-react';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/app/(app)/shared/components/ui/button';
 import { cn } from '@/app/(app)/shared/lib/utils';
 
 import type { V2Hotline } from '../v2/use-v2-search';
+import { trackEmergencyShown } from '../v2/v2-analytics';
 import { DialButton } from './dial-button';
 import type { Answer, Question } from './search-follow-up';
 
@@ -33,6 +35,7 @@ export function HotlineNumbers({
             key={line.number}
             number={line.number}
             ariaLabel={`Call ${line.number}, ${line.label}`}
+            track="box"
             className={cn(
               'flex min-h-11 items-center gap-2 rounded-lg px-4 font-semibold no-underline',
               i === 0
@@ -82,6 +85,10 @@ export function EmergencyBox({
 }) {
   // The default text is English: the fallback locale may lack the key.
   const { t } = useTranslation('common');
+  // One event per question shown; the box behind the popup is not a second sighting.
+  useEffect(() => {
+    if (announce) trackEmergencyShown('box', soft);
+  }, [question?.id]);
   return (
     <section
       aria-label="Emergency help"
@@ -160,6 +167,7 @@ export function PinnedNumbers({ hotlines = [] }: { hotlines?: V2Hotline[] }) {
           key={line.number}
           number={line.number}
           ariaLabel={`Call ${line.number}, ${line.label}`}
+          track="card"
           className={cn(
             'flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg px-3 text-sm font-semibold no-underline',
             i === 0
