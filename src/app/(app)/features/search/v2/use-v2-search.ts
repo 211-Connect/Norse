@@ -22,6 +22,7 @@ import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 
 import { resultsUrlFor } from './landing';
 import { v2ApiPath } from './v2-request';
+import { seededResult } from './v2-seed-result';
 import { seedMatches, v2CallString, type V2Seed } from './v2-seed';
 
 import {
@@ -126,9 +127,10 @@ export function useV2Search() {
   });
   // The query client outlives requests on the server, so a server render uses the seed, never an
   // older cache entry. On the client the two are the same until the first refetch.
-  const data =
-    typeof window === 'undefined' && seeded ? seeded.data : result.data;
-  return { ...result, data, query };
+  return {
+    ...seededResult(result, seeded, typeof window === 'undefined'),
+    query,
+  };
 }
 
 /**

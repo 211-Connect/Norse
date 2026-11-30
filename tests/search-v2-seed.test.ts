@@ -114,3 +114,38 @@ test('v2CallString keeps clarify, so a clarify=never URL refetches the same answ
   assert.match(s, /clarify=never/);
   assert.notEqual(s, v2CallString(new URLSearchParams('query=rent')));
 });
+
+test('seededResult: a server render with a seed is idle and successful, whatever the stale entry says', async () => {
+  const { seededResult } =
+    await import('../src/app/(app)/features/search/v2/v2-seed-result');
+  const data = response([]);
+  const stale = {
+    data: undefined,
+    isFetching: true,
+    isPending: true,
+    isLoading: true,
+    isPlaceholderData: true,
+    isError: true,
+    isSuccess: false,
+    failureCount: 2,
+    status: 'pending',
+    fetchStatus: 'fetching',
+    other: 'kept',
+  };
+  const seed = { data };
+  const out = seededResult(stale, seed, true);
+  assert.equal(out.data, data);
+  assert.equal(out.isFetching, false);
+  assert.equal(out.isPending, false);
+  assert.equal(out.isLoading, false);
+  assert.equal(out.isPlaceholderData, false);
+  assert.equal(out.isError, false);
+  assert.equal(out.isSuccess, true);
+  assert.equal(out.failureCount, 0);
+  assert.equal(out.status, 'success');
+  assert.equal(out.fetchStatus, 'idle');
+  assert.equal(out.other, 'kept');
+  // the browser, and no seed: unchanged
+  assert.equal(seededResult(stale, seed, false), stale);
+  assert.equal(seededResult(stale, null, true), stale);
+});
