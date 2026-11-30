@@ -29,18 +29,19 @@ import { ALL_FIXTURES } from './search-intent-fixtures';
 const AI: SearchPolicy = { needs: 'gate', location: 'refine' };
 const CLASSIC: SearchPolicy = { needs: 'refine', location: 'refine' };
 
-function input(query: string, policy: SearchPolicy): ResolverInput {
+function input(query: string, policy: SearchPolicy, v2 = false): ResolverInput {
   const { intent, envelope } = liftQueryString(query);
   return {
     intent,
     loopGuard: envelope.sllc === '1',
     policy,
     searchEngine: policy.needs === 'gate' ? 'ai_classification' : 'classic',
+    v2,
   };
 }
 
-const resolve = (query: string, policy: SearchPolicy) =>
-  initialTransition(searchResolverMachine, input(query, policy))[0];
+const resolve = (query: string, policy: SearchPolicy, v2 = false) =>
+  initialTransition(searchResolverMachine, input(query, policy, v2))[0];
 
 const predicted = (
   query: string,
@@ -190,6 +191,20 @@ test('the loop guard and an empty query are never classified', () => {
   );
   assert.equal(resolve('location=Seattle', AI).value, 'ready');
   assert.equal(resolve('query=&query_type=text', AI).value, 'ready');
+});
+
+test('F1: a v2 tenant never classifies a text query; a v1 tenant still does', () => {
+  for (const query of [
+    'query=food',
+    'query=food&query_type=hybrid',
+    'query=food&query_type=text&location=Seattle',
+  ]) {
+    const v2Snapshot = resolve(query, AI, true);
+    assert.equal(v2Snapshot.value, 'ready', query);
+    assert.equal(v2Snapshot.hasTag('page:redirect'), false, query);
+    assert.equal(v2Snapshot.context.searchQuery.query, 'food', query);
+    assert.equal(resolve(query, AI, false).value, 'needs_prediction', query);
+  }
 });
 
 test('a direct prediction redirects to the canonical AI URL', () => {
