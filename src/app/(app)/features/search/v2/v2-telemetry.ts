@@ -1,4 +1,8 @@
-import { recordSearch, type SearchObservation } from '@/lib/telemetry/search';
+import {
+  recordSearch,
+  recordSearchRequest,
+  type SearchObservation,
+} from '@/lib/telemetry/search';
 import type { SearchEngine } from '@/types/appConfig';
 
 import { isV2Body, totalOf } from './v2-contract';
@@ -41,6 +45,14 @@ export function recordV2Search(
   body: unknown,
   params: Pick<URLSearchParams, 'get'>,
   settings?: V2SearchSettings | null,
+  sinks: {
+    full: (o: SearchObservation) => void;
+    requestOnly: (o: SearchObservation) => void;
+  } = { full: recordSearch, requestOnly: recordSearchRequest },
 ): void {
-  recordSearch(v2SearchObservation(body, params, settings));
+  const observation = v2SearchObservation(body, params, settings);
+  // A failed call is counted as a request, but never as a search that found 0: no result counts on
+  // the span. The failure itself shows in `norse.downstream.requests` (outcome error/timeout).
+  if (isV2Body(body)) sinks.full(observation);
+  else sinks.requestOnly(observation);
 }

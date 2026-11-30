@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { v2SearchObservation } from '../src/app/(app)/features/search/v2/v2-telemetry';
+import {
+  recordV2Search,
+  v2SearchObservation,
+} from '../src/app/(app)/features/search/v2/v2-telemetry';
 
 const body = {
   search: { hits: { total: { value: 87 }, hits: [{}, {}, {}] } },
@@ -74,4 +77,15 @@ test('v2SearchObservation: carries no query, location or filter field', () => {
     'results',
     'totalResults',
   ]);
+});
+
+test('recordV2Search: a failed call is a request only, never a zero-result search', () => {
+  const seen: string[] = [];
+  const sinks = {
+    full: () => seen.push('full'),
+    requestOnly: () => seen.push('request'),
+  };
+  recordV2Search(null, new URLSearchParams(), null, sinks);
+  recordV2Search({ unusable: true }, new URLSearchParams(), null, sinks);
+  assert.deepEqual(seen, ['request', 'request']);
 });
