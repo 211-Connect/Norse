@@ -3,7 +3,8 @@ import { Phone } from 'lucide-react';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 
 import { DialButton } from './dial-button';
-import type { V2Hotline } from '../v2/v2-contract';
+import { hotlinesOf, type V2Hotline } from '../v2/v2-contract';
+import type { V2Question } from '../v2/v2-contract';
 
 /**
  * Small chip. The after: box grows the tap area to 44 px high without making the chip bigger.
@@ -60,6 +61,12 @@ export function emergencyLineHotlines(
  */
 export const popupHotlines = (hotlines: V2Hotline[], tenant?: V2Hotline[]) =>
   emergencyLineHotlines(tenant, hotlines);
+
+/** The /find guide card's numbers: the same merge as the results page (tenant, API, 911, 988; F-1 = A). */
+export const guideHotlines = (
+  tenant: readonly unknown[] | null | undefined,
+  emergencyQ?: Pick<V2Question, 'hotlines'>,
+): V2Hotline[] => emergencyLineHotlines(tenant, hotlinesOf(emergencyQ));
 
 /**
  * The always-on emergency line (ADR 0039 Decision 45): small chips directly above a search box.

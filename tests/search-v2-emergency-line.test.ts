@@ -241,3 +241,22 @@ test('S-13 a tenant without the v2 flag: no tenant hotlines reach the list, the 
   assert.match(html, /tel:555/);
   assert.doesNotMatch(html, /tel:911/);
 });
+
+test('F-1 the /find guide card: tenant, API, 911 and 988 merge like the results page', async () => {
+  const { guideHotlines } =
+    await import('../src/app/(app)/features/search/components/emergency-line');
+  const tenant = [{ label: 'County Crisis', number: '5551234567' }];
+  const emergencyQ = {
+    id: 'emergency',
+    type: 'emergency',
+    hotlines: tenant,
+  } as never;
+  assert.deepEqual(
+    guideHotlines(tenant, emergencyQ).map((h) => h.number),
+    ['5551234567', '911', '988'],
+  );
+  assert.deepEqual(
+    guideHotlines(undefined, undefined).map((h) => h.number),
+    ['911', '988'],
+  );
+});

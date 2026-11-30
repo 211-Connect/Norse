@@ -14,6 +14,7 @@ import {
 import { useTranslation } from 'react-i18next';
 
 import { EmergencyBox } from '@/app/(app)/features/search/components/emergency-box';
+import { guideHotlines } from '@/app/(app)/features/search/components/emergency-line';
 import {
   EmergencyPopup,
   emergencyPopupDismissedAtom,
@@ -32,7 +33,6 @@ import {
 import { useNavigateAiSearch } from '@/app/(app)/features/search/hooks';
 import {
   emergencyQuestionOf,
-  hotlinesOf,
   isSoftEmergency,
   canonicalType,
   guideQuestionOf,
@@ -458,7 +458,7 @@ export function SearchGuideFromUrl({
     Boolean(emergencyQ) &&
     !popupMode &&
     !isUrgencyAnswered(params.get('urgency'));
-  const hotlines = hotlinesOf(emergencyQ);
+  const hotlines = guideHotlines(appConfig?.search?.hotlines, emergencyQ);
   const soft = isSoftEmergency(emergencyQ);
   const isPending = isFetching || isWriting;
   // `placeSaving` (a picked place is being saved) looks like loading, so the card does not jump.
