@@ -89,6 +89,18 @@ search map                useRegionArea(region) → /api/region-area → GET /re
 
 ## Analytics
 
+The v2 UI (tenants with `enableV2Api`) sends four more Umami events
+(`features/search/v2/v2-analytics.ts`); payloads hold ids, codes and flags only:
+
+- `v2_question_shown`: `question_id`, `type`.
+- `v2_question_answered`: `question_id`, `type`, `answers` (codes joined by
+  `,`), `skipped` (`true`/`false`).
+- `v2_emergency_shown`: `mode` (`popup`/`box`), `soft` (`true`/`false`).
+- `v2_hotline_click`: `source` (`tenant`/`911`/`988`/`other`), `place`
+  (`popup`/`box`/`line`/`card`).
+
+On these tenants `search_zero_results` fires from the v2 answer (`V2ResultsBridge`).
+
 `buildSearchLocationPayload` (`shared/lib/search-location-meta.ts`) builds the
 location part of the Umami `search_text` / `search_taxonomy` /
 `search_hybrid` and `search_zero_results` events. On location commit, the

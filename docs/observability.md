@@ -333,6 +333,12 @@ name** is what you query.
 | `norse.jobs.last_success` | `norse_jobs_last_success_seconds` | observable gauge (s, unix time) | `task` | `src/lib/telemetry/jobs.ts` |
 | `norse.process.active_resources` | `norse_process_active_resources` | observable gauge | `type` | `src/instrumentation.node.ts` |
 
+On a tenant with the v2 switch on (`featureFlags.enableV2Api`), the v2 server
+calls (`api/v2-search`, `api/search-pins`, `v2-server.ts`) use
+`instrumentedApiFetch` (operation `search_v2`), and each v2 search adds one
+`norse.search.requests{api="v2"}` sample (`v2-telemetry.ts`). The server render
+of `/search` on such a tenant calls v2, not v1, when the URL has a query.
+
 Label values are fixed enums; nothing derived from a request (IDs, search
 text, user agent, IP, client signature, tenant ID) is a label. The one
 exception is `host` on the Arcjet, print and page metrics: about 60 tenant
