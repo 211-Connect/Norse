@@ -4,9 +4,10 @@ import {
   trackSearchEvent,
 } from '@/app/(app)/shared/lib/analytics';
 import { persistSearchDistancePreference } from '@/app/(app)/shared/lib/search-distance-preference';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback } from 'react';
 import { withPrintableDirectoryContext } from '@/app/(app)/shared/utils/printableDirectorySearchContext';
+import { isResultsPath, toLandingUrl } from '../v2/landing';
 import { buildSearchUrl } from '../utils/buildSearchUrl';
 import {
   searchAtom,
@@ -29,6 +30,7 @@ export const useNavigateAiSearch = ({
   const appConfig = useAppConfig();
   const router = useRouter();
   const searchParams = useSearchParams();
+  const pathname = usePathname();
   const search = useAtomValue(searchAtom);
   const distance = useAtomValue(searchDistanceAtom);
   const setSearchEntry = useSetAtom(searchEntryAtom);
@@ -37,10 +39,14 @@ export const useNavigateAiSearch = ({
     ({
       scenario,
       taxonomies,
+      extraParams,
+      landing,
       locationPayload,
     }: {
       scenario?: AiClassificationScenario;
       taxonomies?: string[];
+      extraParams?: Record<string, string>;
+      landing?: boolean;
       locationPayload: Promise<SearchLocationPayload>;
     }) => {
       const query = (search.query || search.searchTerm || '').trim();
@@ -48,7 +54,7 @@ export const useNavigateAiSearch = ({
         return false;
       }
 
-      const url = withPrintableDirectoryContext(
+      const built = withPrintableDirectoryContext(
         buildSearchUrl({
           aiScenario: scenario,
           query,
@@ -63,6 +69,14 @@ export const useNavigateAiSearch = ({
         }),
         searchParams,
       );
+      const extra = new URLSearchParams(extraParams ?? {}).toString();
+      const withExtra = extra
+        ? `${built}${built.includes('?') ? '&' : '?'}${extra}`
+        : built;
+      const url =
+        landing && !isResultsPath(pathname)
+          ? toLandingUrl(withExtra)
+          : withExtra;
 
       persistSearchDistancePreference(distance);
       startTransition(() => {
@@ -104,6 +118,7 @@ export const useNavigateAiSearch = ({
       search.searchRegion,
       search.searchDistance,
       searchParams,
+      pathname,
       appConfig.search.searchEngine,
       appConfig.sessionId,
       appConfig.tenantId,
