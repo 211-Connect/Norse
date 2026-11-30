@@ -1191,7 +1191,13 @@ export function EmergencyPopup({
 }) {
   useLockPageScroll(true);
   const tenantHotlines = useAppConfig()?.search?.hotlines;
-  useEffect(() => trackEmergencyShown('popup', false), [question.id]);
+  // Once per question id: React strict mode runs the effect twice in dev.
+  const shownIds = useRef(new Set<string>());
+  useEffect(() => {
+    if (shownIds.current.has(question.id)) return;
+    shownIds.current.add(question.id);
+    trackEmergencyShown('popup', false);
+  }, [question.id]);
   const setPopupOpen = useSetAtom(emergencyPopupOpenAtom);
   useEffect(() => {
     setPopupOpen(true);

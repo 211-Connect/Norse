@@ -1,7 +1,7 @@
 'use client';
 
 import { Phone } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/app/(app)/shared/components/ui/button';
@@ -86,8 +86,11 @@ export function EmergencyBox({
   // The default text is English: the fallback locale may lack the key.
   const { t } = useTranslation('common');
   // One event per question shown; the box behind the popup is not a second sighting.
+  const tracked = useRef(false);
   useEffect(() => {
-    if (announce) trackEmergencyShown('box', soft);
+    if (!announce || tracked.current) return;
+    tracked.current = true;
+    trackEmergencyShown('box', soft);
   }, [question?.id]);
   return (
     <section
