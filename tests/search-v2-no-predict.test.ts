@@ -41,7 +41,10 @@ async function runWith(enableV2Api: boolean) {
   } finally {
     globalThis.fetch = realFetch;
   }
-  return { predictCalls: urls.filter((u) => u.includes('predict')), redirected };
+  return {
+    predictCalls: urls.filter((u) => u.includes('predict')),
+    redirected,
+  };
 }
 
 test('F1: /search?query=food on a v2 tenant makes 0 predict calls and no redirect', async () => {
