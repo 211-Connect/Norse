@@ -77,7 +77,7 @@ export class V2StatusError extends Error {
 
 const NOT_RETRIED = new Set([403, 429]);
 
-export function shouldRetryV2(failures: number, error: unknown): boolean {
+export function shouldRetryV2(failures: number, error: Error): boolean {
   if (error instanceof V2StatusError && NOT_RETRIED.has(error.status)) {
     return false;
   }
