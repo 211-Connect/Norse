@@ -6,6 +6,7 @@ import {
 } from '../utils/area-settings';
 
 import { DEFAULT_V2_LOCALE } from './v2-host-tenant';
+import { v2CallString } from './v2-seed';
 
 import type { SearchPin } from '../utils/map-pins';
 
@@ -21,6 +22,8 @@ export const PINS_FORWARD = [
   'area_match',
   'unlocated',
   'age',
+  'organization_id',
+  'geo_type',
   'relevance_cutoff',
 ] as const;
 
@@ -108,6 +111,25 @@ export function pinsCallEnabled({
   showAllResultsOnMap: boolean;
 }): boolean {
   return Boolean(query && tenantId && showAllResultsOnMap);
+}
+
+export function v2PinsPageQuery(
+  params: Pick<URLSearchParams, 'get' | 'entries'>,
+  {
+    query,
+    tenantId,
+    locale,
+    showAllResultsOnMap,
+  }: {
+    query: string;
+    tenantId: string | undefined;
+    locale: string;
+    showAllResultsOnMap: boolean;
+  },
+): string | null {
+  if (!pinsCallEnabled({ query, tenantId, showAllResultsOnMap })) return null;
+  const call = pinsCallString(new URLSearchParams(v2CallString(params)));
+  return `v2=1&${call}&locale=${encodeURIComponent(locale)}`;
 }
 
 export const isPinsBody = (body: unknown): boolean =>
