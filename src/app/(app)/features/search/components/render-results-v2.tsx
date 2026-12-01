@@ -26,6 +26,7 @@ import {
   v2ResultsPending,
   weakMatchText,
 } from '../v2/v2-results';
+import { isV2QueryTooLong } from '../v2/query-length';
 
 type RenderResultsV2Props = {
   cardLayout: SearchCardLayoutConfig;
@@ -42,7 +43,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
   const { data, placeBlocked, query } = useV2Search();
   const needLabels = useMemo(() => needLabelsOf(data), [data]);
   const needLabel = (code: string) => needLabels.get(code) ?? code;
-  const { needs } = useV2Url();
+  const { needs, params } = useV2Url();
   const { failed, retry, retrying } = useV2Failure();
   const appConfig = useAppConfig();
   const contactNumber = appConfig?.contact?.number;
@@ -99,7 +100,11 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
         </p>
       )}
       {failed ? (
-        <V2ErrorCard onRetry={retry} busy={retrying} />
+        <V2ErrorCard
+          onRetry={retry}
+          busy={retrying}
+          tooLong={isV2QueryTooLong(params)}
+        />
       ) : pending ? (
         <p
           role="status"
