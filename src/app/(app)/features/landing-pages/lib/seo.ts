@@ -81,11 +81,16 @@ export function breadcrumbJsonLd(
   return JSON.stringify({
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
-    itemListElement: crumbs.map((crumb, index) => ({
-      '@type': 'ListItem',
-      position: index + 1,
-      name: crumb.label,
-      item: `${origin}${crumb.href ?? pagePath}`,
-    })),
+    itemListElement: crumbs.map((crumb, index) => {
+      const last = index === crumbs.length - 1;
+      // A parent coverage hides has no link: a name without an item.
+      const path = crumb.href ?? (last ? pagePath : null);
+      return {
+        '@type': 'ListItem',
+        position: index + 1,
+        name: crumb.label,
+        ...(path ? { item: `${origin}${path}` } : {}),
+      };
+    }),
   }).replace(/</g, '\\u003c');
 }

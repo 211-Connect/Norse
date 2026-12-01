@@ -66,7 +66,8 @@ export const LandingPages: CollectionConfig = {
       'regionType',
       'status',
       'resultCount',
-      'countedAt',
+      'visibility',
+      'coverageTarget',
       'addresses',
     ],
     components: {
@@ -227,7 +228,7 @@ export const LandingPages: CollectionConfig = {
           admin: {
             readOnly: true,
             description:
-              'Results found by the last count (nightly, and after Apply changes). Never changes the page.',
+              'Results found by the last count (nightly, and after Apply changes).',
           },
         },
         {
@@ -238,6 +239,44 @@ export const LandingPages: CollectionConfig = {
             readOnly: true,
             date: { pickerAppearance: 'dayAndTime' },
           },
+        },
+      ],
+    },
+    {
+      type: 'row',
+      fields: [
+        {
+          name: 'visibility',
+          type: 'select',
+          required: true,
+          defaultValue: 'listed',
+          index: true,
+          options: [
+            { label: 'Indexed', value: 'listed' },
+            { label: 'Not indexed', value: 'noindex' },
+            { label: 'Redirects', value: 'redirect' },
+          ],
+          admin: {
+            readOnly: true,
+            description:
+              'From the result count and the Coverage minimums on the Landing Pages tab. Not indexed: noindex, and left out of sitemaps and links. Redirects: visitors go to a bigger area.',
+          },
+        },
+        {
+          name: 'coverageTarget',
+          label: 'Redirects to',
+          type: 'relationship',
+          relationTo: 'landing-pages',
+          admin: {
+            readOnly: true,
+            condition: (data) => data?.visibility === 'redirect',
+          },
+        },
+        {
+          // Pages climbed to reach the target (1 or 2), for analytics.
+          name: 'coverageHops',
+          type: 'number',
+          admin: { hidden: true },
         },
       ],
     },

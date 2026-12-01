@@ -19,6 +19,8 @@
     "otherCounties": "{{location}} のその他の郡",
     "otherCities": "{{location}} の他の都市",
     "byRegion": "地域別にサービスを検索",
-    "states": "州"
+    "states": "州",
+    "lowResults": "{{topic}} は {{place}} 内に見つからなかったため、{{area}} の結果を表示します。",
+    "dismiss": "閉じる"
   }
 }

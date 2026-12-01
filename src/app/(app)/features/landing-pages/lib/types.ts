@@ -35,6 +35,11 @@ export type LandingLink = {
   /** Path without locale prefix: `food-pantries/tacoma-wa`. */
   path: string;
   region: LandingRegion;
+  /**
+   * False for a page coverage hides (`noindex` or redirected): not linked
+   * from other pages. Missing means listed.
+   */
+  listed?: boolean;
 };
 
 export type LandingPageView = {
@@ -47,11 +52,13 @@ export type LandingPageView = {
     copy: LandingCopy;
   };
   region: LandingRegion;
+  /** `noindex` pages are shown but not indexed (docs/landing-pages.md, "Coverage"). */
+  visibility: 'listed' | 'noindex';
   /** The page's current path in this locale. */
   path: string;
   /** Current path per locale, for hreflang. */
   alternates: Record<string, string>;
-  /** State page, then county page, when they exist and are live. */
+  /** State page, then county page, when they exist and are live (listed or not). */
   parents: LandingLink[];
   /** State page → its counties (or cities); county page → its cities. Live only. */
   children: LandingLink[];
@@ -69,6 +76,11 @@ export type LandingResolution =
        * page (a 307, not a 308).
        */
       temporary?: boolean;
+      /**
+       * The page has too few results: the path is its bigger-area page
+       * (docs/landing-pages.md, "Coverage"). Always temporary.
+       */
+      lowResults?: LowResultsRedirect;
     }
   | { kind: 'gone' }
   | { kind: 'not-found' };
@@ -88,4 +100,16 @@ export type LandingSitemap = {
   /** Topic id → localized name, for grouping the HTML sitemap. */
   topics: Record<string, Record<string, string>>;
   entries: LandingSitemapEntry[];
+};
+
+/** A redirect from a page with too few results to a bigger area. */
+export type LowResultsRedirect = {
+  fromPageId: string;
+  toPageId: string;
+  /** The page's place slug, for the target's `from` parameter. */
+  fromPlace: string;
+  fromRegion: LandingRegion;
+  fromCount: number | null;
+  /** Pages climbed: 1 (city → county, county → state) or 2 (city → state). */
+  hops: number;
 };

@@ -56,6 +56,7 @@ import { translateTopics } from './jobs/translateTopics';
 import { tracedTask } from './jobs/tracedTask';
 import { warmCache } from './jobs/warmCache';
 import { generateLandingPages } from './jobs/generateLandingPages';
+import { sendLandingCoverageEmails } from './jobs/sendLandingCoverageEmails';
 import { warmLandingPages } from './jobs/warmLandingPages';
 import { translateLandingTopic } from './jobs/translateLandingTopic';
 import { addLocalAdminEndpoint, seedEndpoint } from './migrations';
@@ -110,6 +111,7 @@ const config = buildConfig({
       generateLandingPages,
       warmLandingPages,
       translateLandingTopic,
+      sendLandingCoverageEmails,
     ].map(tracedTask),
     // Jobs run on the CMS only, never in the public app (NORSE_ROLE=app).
     shouldAutoRun: () => runsPayload(),

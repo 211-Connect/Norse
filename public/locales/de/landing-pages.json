@@ -19,6 +19,8 @@
     "otherCounties": "Andere Landkreise in {{location}}",
     "otherCities": "Andere Städte in {{location}}",
     "byRegion": "Suche nach Diensten nach Region",
-    "states": "Staaten"
+    "states": "Staaten",
+    "lowResults": "Wir konnten {{topic}} in {{place}} nicht finden, daher zeigen wir Ergebnisse für {{area}} an.",
+    "dismiss": "Schließen"
   }
 }

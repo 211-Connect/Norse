@@ -22,6 +22,7 @@ sitemaps so search engines find it.
 | XML sitemap | ISS-2299 |
 | HTML sitemap and footer link | ISS-2300 |
 | Analytics | ISS-2301 |
+| Coverage: indexing and redirect minimums, bigger-area alert, coverage email, preview counts | ISS-2892 (ISS-2893…2897) |
 | E2e tests (later) | ISS-2866 |
 
 Out of scope: organization pages (ISS-2675), results chosen by SUNE need code
@@ -58,6 +59,9 @@ Each tenant has its own Resource Directory.
 - Regions (`RegionPickerField` on the `landingPages.regions` JSON field): a
   state › county › city tree.
 - Topics: the `landing-page-topics` records.
+- Coverage (a collapsible section): the two coverage minimums (super-admins
+  and support edit them; tenant admins see them read-only) with a live
+  impact line, and the coverage email (tenant admins edit it). See Coverage.
 - Landing Page SEO template (`landingPages.templates`): the copy templates,
   per locale. Super-admins only edit it (see Page copy, Admin).
 
@@ -225,7 +229,9 @@ Every collection is scoped to one Resource Directory.
   region's name, type, state and `countyId` copied in; the untranslated
   `placeSlug` (the region slug, read-only); `status` (`live`, `off`,
   `retired`); `redirect` (a target page, or a site path such as a `/search`
-  URL); `resultCount`, `countedAt`. Unique on
+  URL); `resultCount`, `countedAt`; the coverage decision `visibility`
+  (`listed`, `noindex`, `redirect`), `coverageTarget` (the bigger-area page)
+  and `coverageHops` (see Coverage). Unique on
   Resource Directory + topic + region. Pages are never created or deleted
   by hand (`create` and `delete` are closed): the generation job writes
   them.
@@ -272,7 +278,12 @@ until the run ends:
 - its writes move the version, so cached pages and sitemaps refresh.
 
 Every generated page is live. A page's result count never changes its status;
-an admin can turn any page `off`.
+an admin can turn any page `off`. The count can change how a live page is
+shown (indexed, `noindex` or redirected to a bigger area) when the tenant
+sets coverage minimums; see Coverage.
+
+The preview also lists the first 500 new pages with their result counts and
+marks (see Coverage, "Apply changes preview").
 
 **How it is built.** The diff is `planGeneration` in
 `features/landing-pages/lib/plan.ts`, a pure function tested in
@@ -416,8 +427,8 @@ keeps moving the ranking.
 ## Page list and editor
 
 **List** (`/admin/collections/landing-pages`, scoped by the tenant selector):
-columns label, topic, level (state, county, city), status, result count and
-URL (the current URL in the default locale with a link, and how many
+columns label, topic, level (state, county, city), status, result count,
+visibility (Indexed, Not indexed, Redirects), redirect target and URL (the current URL in the default locale with a link, and how many
 languages have one; the cells of one render share one query). Search matches the label and the region name; the
 standard filters cover topic, level, status and result count (equals 0).
 **Export CSV** downloads every page of the selected tenant with its current
@@ -559,7 +570,8 @@ Home page topic cards are unchanged; they still open `/search`.
 (`src/app/sitemap.xml/route.ts`, `src/app/sitemaps/[file]/route.ts`,
 builders in `features/landing-pages/lib/xmlSitemap.ts`).
 
-- One URL per page and locale. Each lists every locale version of its page
+- One URL per listed page and locale (pages coverage hides are left out).
+  Each lists every locale version of its page
   as an `xhtml:link rel="alternate" hreflang` entry, plus `x-default` (the
   default locale's version).
 - `lastmod` is the later of the page's and its current slugs' `updatedAt`:
@@ -652,7 +664,11 @@ entry ([caching.md](caching.md)).
 - **Count:** `resultCount` and `countedAt` are written straight to `lp_pages`,
   not through Payload. A Payload update would bump `updatedAt`, which would
   move the sitemap `lastmod` and the cache version every night. Counts never
-  change a page's status or copy.
+  change a page's status or copy. After counting, the job stores the pages'
+  coverage decisions (`updateLandingCoverage`, see Coverage).
+- **After Apply changes** it runs with `cached: true`: it reads the searches
+  the preview already ran instead of refreshing them, so new pages get those
+  counts at once.
 - **Failures:** a failing page is logged (`Landing page warm-up failed`) and
   skipped; the run goes on. The output has `tenants`, `pages`, `warmed`,
   `zeroResults` and `failed`.
@@ -662,6 +678,113 @@ The page list shows **Results** and **Counted** as sortable columns. **0
 results** above the list filters it to `resultCount = 0` (it shows in
 Filters), and **Export CSV** includes `result_count` and `counted_at`. The
 summary card shows when pages were last counted.
+
+## Coverage
+
+Pages with few results can be kept out of search engines, and visitors of
+city and county pages with too few results can be sent to a bigger area.
+Both follow the stored result count (`resultCount`, see Warm-up and count
+job), never a count taken on the request.
+
+**Settings** (Landing Pages tab → Coverage; super-admins and support edit
+them, tenant admins see them read-only):
+
+| Field | Default | Meaning |
+| --- | --- | --- |
+| `landingPages.indexMinResults` | -1 | A page with fewer results is `noindex` |
+| `landingPages.redirectMinResults` | -1 | A city or county page with fewer results redirects to a bigger area |
+
+-1 or 0 is off. A page not counted yet behaves normally.
+
+**Rules** (`planCoverage`, `features/landing-pages/lib/coverage.ts`, pure,
+tested in `tests/landing-pages-coverage.test.ts`), per live page:
+
+1. **Redirect:** a city or county page under the redirect minimum goes to
+   the nearest live page of the same topic that is not under it: its county,
+   then its state. A county without a page, or one that is not live, is
+   skipped. With no such page the page stays (a thin city page beats a thin
+   state page). State pages never redirect. A target is never itself
+   redirected, so redirects never chain.
+2. **Not indexed:** a page that does not redirect and is under the indexing
+   minimum.
+3. **Listed:** every other page.
+
+| Visibility | Visitors | Search engines | XML sitemap, hub, links between pages |
+| --- | --- | --- | --- |
+| `listed` | the page | indexed | listed |
+| `noindex` | the page | `noindex, follow` | left out |
+| `redirect` | 307 to the bigger-area page, `?from=<place slug>` | 307 (temporary, so the city address is checked again later) | left out |
+
+- A hidden page is still a breadcrumb of its children, as text without a
+  link (and a `BreadcrumbList` item without `item`).
+- The HTML sitemap only lists listed pages; a topic with none drops out,
+  and its `/sitemap/<topic>` and topic hub are 404s.
+- The redirect drops `page` and keeps the filters. It is resolved after an
+  old address's 308 to the current one, so it never replaces it.
+- A retired page whose target is a redirecting page answers its 308, then
+  the target's 307.
+
+**Stored decisions.** `updateLandingCoverage`
+(`src/payload/services/landingPagesCoverage.ts`) computes every live page's
+decision and writes the changed ones (`visibility`, `coverage_target_id`,
+`coverage_hops`) with a new `updated_at`, which moves the version, so pages,
+sitemaps and the hub follow within a minute. It takes the tenant's
+generation lock. It runs:
+
+- after each warm-up run (new counts);
+- after each generation run (revived pages may carry an old decision; new
+  pages start listed);
+- when a minimum is saved (`updateLandingCoverageAfterChange` on Resource
+  Directories, with the saved values).
+
+**Bigger-area alert.** The page a visitor is redirected to reads `from`
+(`getLowResultsNotice`, `server/landing-page-data.ts`). It shows the note
+only when `topic/from` really redirects to this page, so a made-up `from`
+shows nothing: "We couldn't find {topic} in {place}, so we're showing
+results for {area}." (`page.lowResults` in `landing-pages.json`, every
+locale; machine-translated, the placeholder order fixed by hand where it
+came out wrong). It is dismissible, and `from` is not a refinement, so the
+canonical leaves it out. See Analytics for the event.
+
+**Impact line.** Under the minimums, `LandingCoverageImpact` shows how many
+live pages the typed values would leave unindexed or redirect, from the
+stored counts (`GET /api/landing-pages/admin/coverage-impact?tenantId=&index=&redirect=`).
+
+**Apply changes preview.** The preview returns the first 500 new pages
+(`PREVIEW_COUNT_LIMIT`), the existing live pages that are their bigger areas
+with counts, and the minimums (`previewCoverage`). The browser counts the new
+pages 25 at a time (`POST /api/landing-pages/admin/preview-counts`; the server
+runs 4 searches at once, `countLandingSearch`, on the key the page and the
+warm-up read, cached for a day) and marks each as it is counted: no
+results, redirects to the county or state page, not indexed, or few results
+with no bigger area. Apply does not wait for the counts; the warm-up after
+Apply reuses them.
+
+### Coverage email
+
+Landing Pages tab → Coverage → Coverage email (`landingPages.coverageEmail`;
+tenant admins edit it):
+
+- **Recipients:** up to 20 addresses (table `rds_lp_email_recipients`). No
+  recipients, no email.
+- **List pages with fewer results than** (`minResults`, default 1).
+- **Frequency:** daily, weekly (Mondays) or monthly (the 1st).
+
+`sendLandingCoverageEmails` (`src/payload/jobs/sendLandingCoverageEmails.ts`,
+service `landingPagesCoverageEmail.ts`) runs hourly on the `landingPages`
+queue and does work only in the 04:00 America/New_York hour, after the 03:30
+count (Payload's scheduler has no time zone). Queue it with `{ force: true }`
+to send today's due emails now. `lastSentAt` (hidden, written with SQL so
+the directory's hooks do not run) stops a second send on the same New York
+date. Without `SENDGRID_API_KEY` in production it sends nothing.
+
+The email is in English. It lists the live, counted pages under the minimum,
+grouped by topic and sorted by place, each with its count, a link to the
+page in the default locale and, when the page redirects, where visitors go.
+Past 200 rows (`COVERAGE_EMAIL_ROWS`) the body lists the first 200 and a CSV
+of all of them is attached. When no page is under the minimum it still
+sends: "all pages have at least N results". It ends with a link to the
+Resource Directory in the admin.
 
 ## Analytics
 
@@ -681,6 +804,23 @@ the visitor leaves), so a search started from its search bar or dialog
 reports `surface: landing`. `ResultsEvents` takes the page id as a prop. The
 payload is built by `searchSurfacePayload` in
 `src/app/(app)/shared/lib/analytics.ts`.
+
+**Low-results redirect.** `landing_low_results_redirect` is sent once by the
+bigger-area page a visitor was redirected to (`LandingLowResultsNotice`),
+then `from` is removed from the address so a reload does not count again:
+
+| Field | Value |
+| --- | --- |
+| `surface`, `landingPageId`, `locale` | as above, for the page shown (the bigger area) |
+| `topic` | the topic slug in the locale |
+| `fromPlace`, `fromLevel` | the place slug and level (`place`, `county`) of the page with too few results |
+| `toPlace`, `toLevel` | the same for the page shown |
+| `hops` | 1 (city → county, county → state, city without a county page → state) or 2 (city → state) |
+| `fromCount` | the stored result count of the page with too few results |
+| `minimum` | the redirect minimum in force |
+
+No tenant field (each tenant has its own Umami site) and nothing about the
+visitor.
 
 Google Search numbers (impressions, clicks, position) are not imported; read
 them in Google Search Console.

@@ -19,6 +19,8 @@
     "otherCounties": "Inne hrabstwa w {{location}}",
     "otherCities": "Inne miasta w {{location}}",
     "byRegion": "Wyszukaj usługi według regionu",
-    "states": "Stany"
+    "states": "Stany",
+    "lowResults": "Nie znaleźliśmy {{topic}} w {{place}}, dlatego wyświetlamy wyniki dla {{area}}.",
+    "dismiss": "Zamknij"
   }
 }

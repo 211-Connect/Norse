@@ -1,9 +1,16 @@
 import type { Endpoint, PayloadRequest } from 'payload';
 
+import { coverageTotals } from '@/app/(app)/features/landing-pages/lib/coverage';
 import { createLogger } from '@/lib/logger';
 import { locales } from '@/payload/i18n/locales';
 import { getLandingCopyContext } from '@/payload/services/landingCopy';
 import { exportLandingPagesCsv } from '@/payload/services/landingPagesAdmin';
+import {
+  countPreviewPairs,
+  coverageOf,
+  previewCoverage,
+  readCoverageRows,
+} from '@/payload/services/landingPagesCoverage';
 import {
   GENERATE_LANDING_PAGES_TASK,
   LandingGenerationError,
@@ -167,9 +174,100 @@ const preview: Endpoint = {
       return Response.json({
         summary: plan.summary,
         conflicts: plan.conflicts.slice(0, 20),
+        coverage: await previewCoverage(checked.tenantId, plan.creates),
       });
     } catch (error) {
       return failed(error, checked.tenantId, 'Preview');
+    }
+  },
+};
+
+const REGION_ID = /^(state:[A-Z]{2}|county:\d{5}|place:\d{7})$/;
+const REGION_TYPES = new Set(['state', 'county', 'place']);
+/** Pairs per request: the browser sends a few requests at a time. */
+const COUNT_BATCH = 25;
+
+type CountPair = Parameters<typeof countPreviewPairs>[1][number];
+
+const isCountPair = (value: unknown): value is CountPair => {
+  const pair = value as CountPair | null;
+  return (
+    typeof pair?.key === 'string' &&
+    Number.isInteger(pair.topicId) &&
+    typeof pair.region?.id === 'string' &&
+    REGION_ID.test(pair.region.id) &&
+    REGION_TYPES.has(pair.region.type) &&
+    typeof pair.region.name === 'string' &&
+    typeof pair.region.state === 'string'
+  );
+};
+
+/**
+ * POST { tenantId, pairs } → result counts of new pages the preview lists
+ * (at most 25 pairs per request).
+ */
+const previewCounts: Endpoint = {
+  path: '/admin/preview-counts',
+  method: 'post',
+  handler: async (req) => {
+    const body = (await req.json?.()) as
+      { tenantId?: string; pairs?: unknown[] } | undefined;
+    const checked = guard(req, body?.tenantId);
+    if (checked instanceof Response) return checked;
+    const pairs = body?.pairs;
+    if (
+      !Array.isArray(pairs) ||
+      pairs.length > COUNT_BATCH ||
+      !pairs.every(isCountPair)
+    ) {
+      return Response.json(
+        { message: `pairs: up to ${COUNT_BATCH} topic and region pairs` },
+        { status: 400 },
+      );
+    }
+    try {
+      return Response.json({
+        counts: await countPreviewPairs(checked.tenantId, pairs),
+      });
+    } catch (error) {
+      return failed(error, checked.tenantId, 'Counting');
+    }
+  },
+};
+
+const minimum = (value: string | null) => {
+  const n = Number(value);
+  return value !== null && Number.isInteger(n) && n >= -1 ? n : null;
+};
+
+/**
+ * GET ?tenantId=&index=&redirect= → how many live pages each visibility
+ * would have with these minimums, from the stored counts.
+ */
+const coverageImpact: Endpoint = {
+  path: '/admin/coverage-impact',
+  method: 'get',
+  handler: async (req) => {
+    const checked = guard(req, query(req, 'tenantId'));
+    if (checked instanceof Response) return checked;
+    const indexMinResults = minimum(query(req, 'index'));
+    const redirectMinResults = minimum(query(req, 'redirect'));
+    if (indexMinResults === null || redirectMinResults === null) {
+      return Response.json(
+        { message: 'index and redirect are whole numbers from -1' },
+        { status: 400 },
+      );
+    }
+    try {
+      const rows = await readCoverageRows(checked.tenantId);
+      return Response.json({
+        ...coverageTotals(
+          coverageOf(rows, { indexMinResults, redirectMinResults }).values(),
+        ),
+        uncounted: rows.filter((row) => row.resultCount === null).length,
+      });
+    } catch (error) {
+      return failed(error, checked.tenantId, 'Coverage');
     }
   },
 };
@@ -263,5 +361,7 @@ export const landingPagesEndpoints: Endpoint[] = [
   regions,
   summary,
   preview,
+  previewCounts,
+  coverageImpact,
   apply,
 ];

@@ -91,6 +91,9 @@ export type AppConfig = {
   };
   /** Landing-page copy templates in this locale (docs/landing-pages.md). */
   landingPages: {
+    /** Coverage minimums (docs/landing-pages.md, "Coverage"); -1 or 0 is off. */
+    indexMinResults: number;
+    redirectMinResults: number;
     templates: {
       title?: string | null;
       description?: string | null;

@@ -19,6 +19,8 @@
     "otherCounties": "Інші округи в {{location}}",
     "otherCities": "Інші міста в {{location}}",
     "byRegion": "Пошук послуг за регіоном",
-    "states": "Штати"
+    "states": "Штати",
+    "lowResults": "Нам не вдалося знайти {{topic}} у {{place}}, тому ми показуємо результати для {{area}}.",
+    "dismiss": "Закрити"
   }
 }

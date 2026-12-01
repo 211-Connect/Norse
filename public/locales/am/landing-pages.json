@@ -19,6 +19,8 @@
     "otherCounties": "በ{{location}} ውስጥ ያሉ ሌሎች አውራጃዎች",
     "otherCities": "በ{{location}} ውስጥ ያሉ ሌሎች ከተሞች",
     "byRegion": "በክልል ደረጃ አገልግሎቶችን ይፈልጉ",
-    "states": "ግዛቶች"
+    "states": "ግዛቶች",
+    "lowResults": "በ{{place}} ውስጥ {{topic}} ማግኘት አልቻልንም፣ ስለዚህ ለ{{area}} ውጤቶችን እያሳየን ነው።",
+    "dismiss": "ዝጋ"
   }
 }

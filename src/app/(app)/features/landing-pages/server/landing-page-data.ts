@@ -20,9 +20,14 @@ import { type FiltersMap } from '@/types/search';
 import { landingAreas } from '../lib/areas';
 import { type CopyField, fillCopy, regionDisplayName } from '../lib/copy';
 import { hubPages, topicSlugIn } from '../lib/hub';
-import { refinementQuery, requestedPage } from '../lib/search';
+import {
+  LOW_RESULTS_PARAM,
+  lowResultsQuery,
+  refinementQuery,
+  requestedPage,
+} from '../lib/search';
 import { redirectHref } from '../lib/seo';
-import { localizedLandingHref, stateName } from '../lib/slugs';
+import { SLUG_PATTERN, localizedLandingHref, stateName } from '../lib/slugs';
 import { type LandingPageStrings, loadLandingStrings } from '../lib/strings';
 import type { LandingLink, LandingPageView, LandingRegion } from '../lib/types';
 import {
@@ -83,6 +88,17 @@ const resolveLandingPage = cache(
       locale,
       `${topic}/${place}`,
     );
+    if (resolution.kind === 'redirect' && resolution.lowResults) {
+      // Too few results here: the bigger area, which says why.
+      redirect(
+        redirectHref(
+          resolution.path,
+          locale,
+          appConfig.i18n.defaultLocale,
+          lowResultsQuery(refinements, resolution.lowResults.fromPlace),
+        ),
+      );
+    }
     if (resolution.kind === 'redirect') {
       const href = redirectHref(
         resolution.path,
@@ -176,7 +192,8 @@ export async function getLandingContent(
     { label: page.topic.name, href: href(topicSlug) },
     ...page.parents.map((parent) => ({
       label: nameOf(parent.region),
-      href: href(parent.path),
+      // A page coverage hides is not linked.
+      href: parent.listed === false ? undefined : href(parent.path),
     })),
     { label: location },
   ];
@@ -211,6 +228,65 @@ export async function getLandingContent(
     crumbs,
     areas,
     labels: strings.page satisfies LandingPageStrings,
+  };
+}
+
+export type LowResultsNotice = {
+  message: string;
+  dismissLabel: string;
+  /** `landing_low_results_redirect`'s properties. */
+  event: Record<string, string>;
+};
+
+/**
+ * The note for a visitor sent here from a page with too few results
+ * (`?from=<place slug>`, docs/landing-pages.md, "Coverage"), or null. Only
+ * when that page really redirects here, so a made-up `from` shows nothing.
+ */
+export async function getLowResultsNotice(
+  appConfig: AppConfig,
+  page: LandingPageView,
+  locale: string,
+  searchParams: RawSearchParams,
+): Promise<LowResultsNotice | null> {
+  const raw = searchParams[LOW_RESULTS_PARAM];
+  const from = Array.isArray(raw) ? raw[0] : raw;
+  if (!from || !SLUG_PATTERN.test(from)) return null;
+  const [topicSlug, placeSlug] = page.path.split('/');
+  if (from === placeSlug) return null;
+
+  const resolution = await getLandingResolution(
+    appConfig.tenantId,
+    locale,
+    `${topicSlug}/${from}`,
+  );
+  if (resolution.kind !== 'redirect' || !resolution.lowResults) return null;
+  const low = resolution.lowResults;
+  if (low.toPageId !== page.id) return null;
+
+  const strings = await loadLandingStrings(locale);
+  const nameOf = (region: LandingRegion) =>
+    regionDisplayName(region, strings.region);
+  const message = strings.page.lowResults
+    .replace(/\{\{\s*topic\s*\}\}/g, page.topic.name)
+    .replace(/\{\{\s*place\s*\}\}/g, nameOf(low.fromRegion))
+    .replace(/\{\{\s*area\s*\}\}/g, nameOf(page.region));
+  return {
+    message,
+    dismissLabel: strings.page.dismiss,
+    event: {
+      surface: 'landing',
+      landingPageId: page.id,
+      locale,
+      topic: topicSlug,
+      fromPlace: from,
+      fromLevel: low.fromRegion.type,
+      toPlace: placeSlug,
+      toLevel: page.region.type,
+      hops: String(low.hops),
+      fromCount: low.fromCount === null ? '' : String(low.fromCount),
+      minimum: String(appConfig.landingPages.redirectMinResults),
+    },
   };
 }
 

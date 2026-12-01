@@ -283,6 +283,7 @@ export interface Config {
       generateLandingPages: TaskGenerateLandingPages;
       warmLandingPages: TaskWarmLandingPages;
       translateLandingTopic: TaskTranslateLandingTopic;
+      sendLandingCoverageEmails: TaskSendLandingCoverageEmails;
       inline: {
         input: unknown;
         output: unknown;
@@ -1165,6 +1166,28 @@ export interface ResourceDirectory {
       | number
       | boolean
       | null;
+    /**
+     * Pages with fewer results get noindex and are left out of sitemaps and links. 1: only pages with at least one result are indexed.
+     */
+    indexMinResults?: number | null;
+    /**
+     * City and county pages with fewer results send visitors to the county, else the state page, with a note. 1: only pages with no results redirect.
+     */
+    redirectMinResults?: number | null;
+    /**
+     * A list of pages with few results, so you can see where resources are missing. Sent at about 4am Eastern time; nothing is sent without recipients.
+     */
+    coverageEmail?: {
+      recipients?:
+        | {
+            email: string;
+            id?: string | null;
+          }[]
+        | null;
+      minResults?: number | null;
+      frequency?: ('daily' | 'weekly' | 'monthly') | null;
+      lastSentAt?: string | null;
+    };
     templates?: {
       /**
        * SEO title: the blue link in Google results. About 60 characters.
@@ -1428,10 +1451,16 @@ export interface LandingPage {
     path?: string | null;
   };
   /**
-   * Results found by the last count (nightly, and after Apply changes). Never changes the page.
+   * Results found by the last count (nightly, and after Apply changes).
    */
   resultCount?: number | null;
   countedAt?: string | null;
+  /**
+   * From the result count and the Coverage minimums on the Landing Pages tab. Not indexed: noindex, and left out of sitemaps and links. Redirects: visitors go to a bigger area.
+   */
+  visibility: 'listed' | 'noindex' | 'redirect';
+  coverageTarget?: (number | null) | LandingPage;
+  coverageHops?: number | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1529,7 +1558,8 @@ export interface PayloadJob {
           | 'deliverScheduledPdfs'
           | 'generateLandingPages'
           | 'warmLandingPages'
-          | 'translateLandingTopic';
+          | 'translateLandingTopic'
+          | 'sendLandingCoverageEmails';
         taskID: string;
         input?:
           | {
@@ -1572,6 +1602,7 @@ export interface PayloadJob {
         | 'generateLandingPages'
         | 'warmLandingPages'
         | 'translateLandingTopic'
+        | 'sendLandingCoverageEmails'
       )
     | null;
   queue?: string | null;
@@ -2270,6 +2301,21 @@ export interface ResourceDirectoriesSelect<T extends boolean = true> {
     | T
     | {
         regions?: T;
+        indexMinResults?: T;
+        redirectMinResults?: T;
+        coverageEmail?:
+          | T
+          | {
+              recipients?:
+                | T
+                | {
+                    email?: T;
+                    id?: T;
+                  };
+              minResults?: T;
+              frequency?: T;
+              lastSentAt?: T;
+            };
         templates?:
           | T
           | {
@@ -2418,6 +2464,9 @@ export interface LandingPagesSelect<T extends boolean = true> {
       };
   resultCount?: T;
   countedAt?: T;
+  visibility?: T;
+  coverageTarget?: T;
+  coverageHops?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -2977,6 +3026,7 @@ export interface TaskGenerateLandingPages {
 export interface TaskWarmLandingPages {
   input: {
     tenantId?: string | null;
+    cached?: boolean | null;
   };
   output: {
     tenants: number;
@@ -2997,6 +3047,21 @@ export interface TaskTranslateLandingTopic {
   };
   output: {
     translated: number;
+  };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskSendLandingCoverageEmails".
+ */
+export interface TaskSendLandingCoverageEmails {
+  input: {
+    force?: boolean | null;
+  };
+  output: {
+    ran: boolean;
+    due: number;
+    sent: number;
+    failed: number;
   };
 }
 /**

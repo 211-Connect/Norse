@@ -19,6 +19,8 @@
     "otherCounties": "Other counties in {{location}}",
     "otherCities": "Other cities in {{location}}",
     "byRegion": "Search for services by region",
-    "states": "States"
+    "states": "States",
+    "lowResults": "We couldn't find {{topic}} in {{place}}, so we're showing results for {{area}}.",
+    "dismiss": "Close"
   }
 }

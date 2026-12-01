@@ -19,6 +19,8 @@
     "otherCounties": "سایر شهرستان‌ها در {{location}}",
     "otherCities": "شهرهای دیگر در {{location}}",
     "byRegion": "جستجوی خدمات بر اساس منطقه",
-    "states": "ایالت‌ها"
+    "states": "ایالت‌ها",
+    "lowResults": "ما نتوانستیم {{topic}} را در {{place}} پیدا کنیم، بنابراین نتایج {{area}} را نمایش می‌دهیم.",
+    "dismiss": "بستن"
   }
 }

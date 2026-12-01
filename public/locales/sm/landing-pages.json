@@ -19,6 +19,8 @@
     "otherCounties": "Isi itumalo i le {{location}}",
     "otherCities": "Isi aai i le {{location}}",
     "byRegion": "Saili mo auaunaga e ala i le itulagi",
-    "states": "Setete"
+    "states": "Setete",
+    "lowResults": "Matou te le'i maua le {{topic}} i le {{place}}, o lea ua matou fa'aali atu ai ni taunuuga mo le {{area}}.",
+    "dismiss": "Tapuni"
   }
 }

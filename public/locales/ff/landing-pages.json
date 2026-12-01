@@ -19,6 +19,8 @@
     "otherCounties": "Diiwanuuji goɗɗi e nder {{location}}",
     "otherCities": "Wurooji goɗɗi e nder {{location}}",
     "byRegion": "Yiylo sarwisaaji e diiwaan",
-    "states": "Dowlaaji"
+    "states": "Dowlaaji",
+    "lowResults": "En mbaawaano yiyde {{topic}} e nder {{place}}, ko ɗuum waɗi eɗen kolla njeñtudi {{area}}.",
+    "dismiss": "Uddu"
   }
 }

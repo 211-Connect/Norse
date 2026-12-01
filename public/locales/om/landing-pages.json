@@ -19,6 +19,8 @@
     "otherCounties": "Kaawuntii biroo {{location}}",
     "otherCities": "Magaalota biroo {{location}}",
     "byRegion": "Tajaajila naannoodhaan barbaaduu",
-    "states": "Naannoolee"
+    "states": "Naannoolee",
+    "lowResults": "{{topic}} {{place}} keessatti argachuu hin dandeenye, kanaaf bu'aa {{area}} agarsiisaa jirra.",
+    "dismiss": "Cufii"
   }
 }

@@ -19,6 +19,8 @@
     "otherCounties": "Otros condados en {{location}}",
     "otherCities": "Otras ciudades en {{location}}",
     "byRegion": "Buscar servicios por región",
-    "states": "Estados"
+    "states": "Estados",
+    "lowResults": "No pudimos encontrar {{topic}} en {{place}}, por lo que estamos mostrando resultados para {{area}}.",
+    "dismiss": "Cerrar"
   }
 }

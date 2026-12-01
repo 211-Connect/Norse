@@ -19,6 +19,8 @@
     "otherCounties": "Izindi ntara muri {{location}}",
     "otherCities": "Indi mijyi iri muri {{location}}",
     "byRegion": "Shakisha serivisi ukurikije akarere",
-    "states": "Ibihugu"
+    "states": "Ibihugu",
+    "lowResults": "Ntitwashoboye kubona {{topic}} muri {{place}}, bityo turimo kwerekana ibisubizo bya {{area}}.",
+    "dismiss": "Funga"
   }
 }

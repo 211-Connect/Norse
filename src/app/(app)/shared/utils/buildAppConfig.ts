@@ -253,7 +253,11 @@ export async function buildAppConfig(
         turnResourceCardTaxonomiesIntoLinks: true,
         enableLandingPages: false,
       },
-      landingPages: { templates: {} },
+      landingPages: {
+        indexMinResults: -1,
+        redirectMinResults: -1,
+        templates: {},
+      },
       printableDirectories: {
         accessMode: 'allowlist',
         allowedEmails: [],
@@ -433,6 +437,9 @@ export async function buildAppConfig(
         resourceDirectory.featureFlags?.enableLandingPages ?? false,
     },
     landingPages: {
+      indexMinResults: resourceDirectory.landingPages?.indexMinResults ?? -1,
+      redirectMinResults:
+        resourceDirectory.landingPages?.redirectMinResults ?? -1,
       templates: resourceDirectory.landingPages?.templates ?? {},
     },
     printableDirectories: {

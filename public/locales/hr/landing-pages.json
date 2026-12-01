@@ -19,6 +19,8 @@
     "otherCounties": "Drugi okruzi u {{location}}",
     "otherCities": "Drugi gradovi u {{location}}",
     "byRegion": "Pretražite usluge po regiji",
-    "states": "Države"
+    "states": "Države",
+    "lowResults": "Nismo mogli pronaći {{topic}} u {{place}}, pa prikazujemo rezultate za {{area}}.",
+    "dismiss": "Zatvori"
   }
 }

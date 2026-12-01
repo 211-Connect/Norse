@@ -19,6 +19,8 @@
     "otherCounties": "{{location}} 內其他縣市",
     "otherCities": "{{location}} 入面嘅其他城市",
     "byRegion": "按地區搜尋服務",
-    "states": "州"
+    "states": "州",
+    "lowResults": "我哋喺{{place}}搵唔到{{topic}}，所以顯示緊{{area}}嘅結果。",
+    "dismiss": "關閉"
   }
 }

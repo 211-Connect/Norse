@@ -19,6 +19,8 @@
     "otherCounties": "Iba pang mga county sa {{location}}",
     "otherCities": "Iba pang mga lungsod sa {{location}}",
     "byRegion": "Maghanap ng mga serbisyo ayon sa rehiyon",
-    "states": "Mga Estado"
+    "states": "Mga Estado",
+    "lowResults": "Wala kaming nahanap na {{topic}} sa {{place}}, kaya ipinapakita namin ang mga resulta para sa {{area}}.",
+    "dismiss": "Isara"
   }
 }

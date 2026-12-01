@@ -67,3 +67,69 @@
 .landing-summary__actions .btn {
   margin: 0;
 }
+
+.landing-coverage {
+  margin-top: 12px;
+}
+
+.landing-coverage summary {
+  cursor: pointer;
+}
+
+.landing-coverage__error {
+  margin: 8px 0 0;
+  color: var(--theme-error-500);
+}
+
+.landing-coverage__scroll {
+  max-height: 320px;
+  margin-top: 8px;
+  overflow: auto;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: var(--style-radius-s);
+  background: var(--theme-elevation-0);
+}
+
+.landing-coverage__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.landing-coverage__table th,
+.landing-coverage__table td {
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--theme-elevation-100);
+  text-align: left;
+  vertical-align: top;
+}
+
+.landing-coverage__table th {
+  position: sticky;
+  top: 0;
+  background: var(--theme-elevation-50);
+  font-weight: 600;
+}
+
+.landing-coverage__count {
+  font-variant-numeric: tabular-nums;
+  text-align: right !important;
+}
+
+.landing-coverage__marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  color: var(--theme-elevation-700);
+}
+
+.landing-coverage__marks > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.landing-coverage-impact {
+  margin: -8px 0 24px;
+  color: var(--theme-elevation-600);
+}

@@ -19,6 +19,8 @@
     "otherCounties": "Nā kalana ʻē aʻe ma {{location}}",
     "otherCities": "Nā kūlanakauhale ʻē aʻe ma {{location}}",
     "byRegion": "E huli i nā lawelawe ma ka ʻāina",
-    "states": "Nā Moku'āina"
+    "states": "Nā Moku'āina",
+    "lowResults": "ʻAʻole hiki iā mākou ke loaʻa iā {{topic}} ma {{place}}, no laila ke hōʻike nei mākou i nā hualoaʻa no {{area}}.",
+    "dismiss": "Pani"
   }
 }

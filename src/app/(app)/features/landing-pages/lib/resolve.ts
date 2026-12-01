@@ -1,4 +1,8 @@
-import type { LandingPageView, LandingResolution } from './types';
+import type {
+  LandingPageView,
+  LandingRegion,
+  LandingResolution,
+} from './types';
 
 /** A row of `landing-page-slugs`. */
 export type SlugRow = {
@@ -18,6 +22,16 @@ export type PageRow = {
   redirectPageId?: string | null;
   /** A site path (e.g. a `/search?…` URL) to send visitors to, when not live. */
   redirectPath?: string | null;
+  /**
+   * A live page with too few results: its bigger-area page
+   * (docs/landing-pages.md, "Coverage").
+   */
+  coverage?: {
+    targetId: string;
+    hops: number;
+    resultCount: number | null;
+    region: LandingRegion;
+  } | null;
 };
 
 /** Reads resolution needs; the CMS implements it over Payload. */
@@ -41,7 +55,8 @@ const MAX_HOPS = 5;
 /**
  * What a landing-page path answers in a locale:
  *
- * - current slug of a live page → the page;
+ * - current slug of a live page → the page, or, when it has too few
+ *   results, a temporary redirect to its bigger-area page (`lowResults`);
  * - an old slug of a live page → redirect to its current slug;
  * - a page that is `off` or `retired` → redirect to its target page (in the
  *   same locale) or target path; `retired` with no target → gone (410);
@@ -79,6 +94,24 @@ export async function resolveLandingPath(
       if (!current) return { kind: 'not-found' };
       if (viaRedirect || current !== path) {
         return { kind: 'redirect', path: current, ...temporary };
+      }
+      if (page.coverage) {
+        const target = await store.currentPath(page.coverage.targetId, locale);
+        if (target) {
+          return {
+            kind: 'redirect',
+            path: target,
+            temporary: true,
+            lowResults: {
+              fromPageId: page.id,
+              toPageId: page.coverage.targetId,
+              fromPlace: path.split('/')[1] ?? '',
+              fromRegion: page.coverage.region,
+              fromCount: page.coverage.resultCount,
+              hops: page.coverage.hops,
+            },
+          };
+        }
       }
       const view = await store.view(page.id, locale);
       return view ? { kind: 'page', page: view } : { kind: 'not-found' };

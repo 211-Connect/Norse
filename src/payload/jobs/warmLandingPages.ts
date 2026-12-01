@@ -18,7 +18,11 @@ export const warmLandingPages: TaskConfig<'warmLandingPages'> = {
     // After the nightly cache warm-up (midnight), outside visitor peaks.
     { cron: '30 3 * * *', queue: 'landingPages' },
   ],
-  inputSchema: [{ name: 'tenantId', type: 'text' }],
+  inputSchema: [
+    { name: 'tenantId', type: 'text' },
+    // After Apply changes: reuse the searches the preview counted.
+    { name: 'cached', type: 'checkbox' },
+  ],
   outputSchema: [
     { name: 'tenants', type: 'number', required: true },
     { name: 'pages', type: 'number', required: true },
@@ -26,5 +30,7 @@ export const warmLandingPages: TaskConfig<'warmLandingPages'> = {
     { name: 'zeroResults', type: 'number', required: true },
     { name: 'failed', type: 'number', required: true },
   ],
-  handler: async ({ input }) => ({ output: await run(input?.tenantId) }),
+  handler: async ({ input }) => ({
+    output: await run(input?.tenantId, Boolean(input?.cached)),
+  }),
 };

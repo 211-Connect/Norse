@@ -11,6 +11,21 @@ import type { LandingSearch } from './types';
 
 export type RawParams = Record<string, string | string[] | undefined>;
 
+/**
+ * The parameter a low-results redirect adds: the place slug of the page the
+ * visitor came from (docs/landing-pages.md, "Coverage"). Not a refinement:
+ * the canonical URL leaves it out.
+ */
+export const LOW_RESULTS_PARAM = 'from';
+
+/** The redirect's query: the refinements without the page number, plus `from`. */
+export function lowResultsQuery(refinements: string, fromPlace: string) {
+  const params = new URLSearchParams(refinements);
+  params.delete('page');
+  params.set(LOW_RESULTS_PARAM, fromPlace);
+  return params.toString();
+}
+
 /** URL keys that refine a landing page's search without leaving it. */
 export function isRefinementKey(key: string): boolean {
   return (

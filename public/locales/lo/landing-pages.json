@@ -19,6 +19,8 @@
     "otherCounties": "ເຂດອື່ນໆໃນ {{location}}",
     "otherCities": "ເມືອງອື່ນໆໃນ {{location}}",
     "byRegion": "ຄົ້ນຫາບໍລິການຕາມພາກພື້ນ",
-    "states": "ລັດຕ່າງໆ"
+    "states": "ລັດຕ່າງໆ",
+    "lowResults": "ພວກເຮົາບໍ່ສາມາດຊອກຫາ {{topic}} ໃນ {{place}} ໄດ້, ສະນັ້ນພວກເຮົາກຳລັງສະແດງຜົນໄດ້ຮັບສຳລັບ {{area}}.",
+    "dismiss": "ປິດ"
   }
 }

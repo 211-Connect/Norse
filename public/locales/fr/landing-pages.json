@@ -19,6 +19,8 @@
     "otherCounties": "Autres comtés à {{location}}",
     "otherCities": "Autres villes à {{location}}",
     "byRegion": "Recherche de services par région",
-    "states": "États"
+    "states": "États",
+    "lowResults": "Nous n'avons pas pu trouver {{topic}} dans {{place}}, nous affichons donc les résultats pour {{area}}.",
+    "dismiss": "Fermer"
   }
 }

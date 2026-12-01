@@ -19,6 +19,8 @@
     "otherCounties": "Lwm lub nroog hauv {{location}}",
     "otherCities": "Lwm lub nroog hauv {{location}}",
     "byRegion": "Tshawb nrhiav cov kev pabcuam los ntawm thaj chaw",
-    "states": "Cov Xeev"
+    "states": "Cov Xeev",
+    "lowResults": "Peb nrhiav tsis tau {{topic}} hauv {{place}}, yog li peb tab tom qhia cov txiaj ntsig rau {{area}}.",
+    "dismiss": "Kaw"
   }
 }

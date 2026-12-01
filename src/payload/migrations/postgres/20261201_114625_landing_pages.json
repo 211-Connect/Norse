@@ -4844,6 +4844,84 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.rds_lp_email_recipients": {
+      "name": "rds_lp_email_recipients",
+      "schema": "",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "varchar",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "email": {
+          "name": "email",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "rds_lp_email_recipients_order_idx": {
+          "name": "rds_lp_email_recipients_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "rds_lp_email_recipients_parent_id_idx": {
+          "name": "rds_lp_email_recipients_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "rds_lp_email_recipients_parent_id_fk": {
+          "name": "rds_lp_email_recipients_parent_id_fk",
+          "tableFrom": "rds_lp_email_recipients",
+          "tableTo": "rds",
+          "columnsFrom": ["_parent_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.rds": {
       "name": "rds",
       "schema": "",
@@ -5319,6 +5397,41 @@
         "landing_pages_regions": {
           "name": "landing_pages_regions",
           "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "landing_pages_index_min_results": {
+          "name": "landing_pages_index_min_results",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false,
+          "default": -1
+        },
+        "landing_pages_redirect_min_results": {
+          "name": "landing_pages_redirect_min_results",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false,
+          "default": -1
+        },
+        "landing_pages_coverage_email_min_results": {
+          "name": "landing_pages_coverage_email_min_results",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false,
+          "default": 1
+        },
+        "landing_pages_coverage_email_frequency": {
+          "name": "landing_pages_coverage_email_frequency",
+          "type": "enum_rds_landing_pages_coverage_email_frequency",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'weekly'"
+        },
+        "landing_pages_coverage_email_last_sent_at": {
+          "name": "landing_pages_coverage_email_last_sent_at",
+          "type": "timestamp(3) with time zone",
           "primaryKey": false,
           "notNull": false
         },
@@ -9489,6 +9602,90 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public._rds_lp_email_recipients_v": {
+      "name": "_rds_lp_email_recipients_v",
+      "schema": "",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "email": {
+          "name": "email",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "_uuid": {
+          "name": "_uuid",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "_rds_lp_email_recipients_v_order_idx": {
+          "name": "_rds_lp_email_recipients_v_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_rds_lp_email_recipients_v_parent_id_idx": {
+          "name": "_rds_lp_email_recipients_v_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "_rds_lp_email_recipients_v_parent_id_fk": {
+          "name": "_rds_lp_email_recipients_v_parent_id_fk",
+          "tableFrom": "_rds_lp_email_recipients_v",
+          "tableTo": "_rds_v",
+          "columnsFrom": ["_parent_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public._rds_v": {
       "name": "_rds_v",
       "schema": "",
@@ -9970,6 +10167,41 @@
         "version_landing_pages_regions": {
           "name": "version_landing_pages_regions",
           "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_landing_pages_index_min_results": {
+          "name": "version_landing_pages_index_min_results",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false,
+          "default": -1
+        },
+        "version_landing_pages_redirect_min_results": {
+          "name": "version_landing_pages_redirect_min_results",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false,
+          "default": -1
+        },
+        "version_landing_pages_coverage_email_min_results": {
+          "name": "version_landing_pages_coverage_email_min_results",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false,
+          "default": 1
+        },
+        "version_landing_pages_coverage_email_frequency": {
+          "name": "version_landing_pages_coverage_email_frequency",
+          "type": "enum__rds_v_version_landing_pages_coverage_email_frequency",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'weekly'"
+        },
+        "version_landing_pages_coverage_email_last_sent_at": {
+          "name": "version_landing_pages_coverage_email_last_sent_at",
+          "type": "timestamp(3) with time zone",
           "primaryKey": false,
           "notNull": false
         },
@@ -12843,6 +13075,26 @@
           "primaryKey": false,
           "notNull": false
         },
+        "visibility": {
+          "name": "visibility",
+          "type": "enum_lp_pages_visibility",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'listed'"
+        },
+        "coverage_target_id": {
+          "name": "coverage_target_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "coverage_hops": {
+          "name": "coverage_hops",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
         "updated_at": {
           "name": "updated_at",
           "type": "timestamp(3) with time zone",
@@ -12979,6 +13231,36 @@
           "method": "btree",
           "with": {}
         },
+        "lp_pages_visibility_idx": {
+          "name": "lp_pages_visibility_idx",
+          "columns": [
+            {
+              "expression": "visibility",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "lp_pages_coverage_target_idx": {
+          "name": "lp_pages_coverage_target_idx",
+          "columns": [
+            {
+              "expression": "coverage_target_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "lp_pages_updated_at_idx": {
           "name": "lp_pages_updated_at_idx",
           "columns": [
@@ -13082,6 +13364,15 @@
           "tableFrom": "lp_pages",
           "tableTo": "lp_pages",
           "columnsFrom": ["redirect_page_id"],
+          "columnsTo": ["id"],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "lp_pages_coverage_target_id_lp_pages_id_fk": {
+          "name": "lp_pages_coverage_target_id_lp_pages_id_fk",
+          "tableFrom": "lp_pages",
+          "tableTo": "lp_pages",
+          "columnsFrom": ["coverage_target_id"],
           "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
@@ -13193,6 +13484,26 @@
         "version_counted_at": {
           "name": "version_counted_at",
           "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_visibility": {
+          "name": "version_visibility",
+          "type": "enum__lp_pages_v_version_visibility",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'listed'"
+        },
+        "version_coverage_target_id": {
+          "name": "version_coverage_target_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_coverage_hops": {
+          "name": "version_coverage_hops",
+          "type": "numeric",
           "primaryKey": false,
           "notNull": false
         },
@@ -13359,6 +13670,36 @@
           "method": "btree",
           "with": {}
         },
+        "_lp_pages_v_version_version_visibility_idx": {
+          "name": "_lp_pages_v_version_version_visibility_idx",
+          "columns": [
+            {
+              "expression": "version_visibility",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_lp_pages_v_version_version_coverage_target_idx": {
+          "name": "_lp_pages_v_version_version_coverage_target_idx",
+          "columns": [
+            {
+              "expression": "version_coverage_target_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "_lp_pages_v_version_version_updated_at_idx": {
           "name": "_lp_pages_v_version_version_updated_at_idx",
           "columns": [
@@ -13501,6 +13842,15 @@
           "tableFrom": "_lp_pages_v",
           "tableTo": "lp_pages",
           "columnsFrom": ["version_redirect_page_id"],
+          "columnsTo": ["id"],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "_lp_pages_v_version_coverage_target_id_lp_pages_id_fk": {
+          "name": "_lp_pages_v_version_coverage_target_id_lp_pages_id_fk",
+          "tableFrom": "_lp_pages_v",
+          "tableTo": "lp_pages",
+          "columnsFrom": ["version_coverage_target_id"],
           "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
@@ -15359,6 +15709,11 @@
       "schema": "public",
       "values": ["everyone", "allowlist"]
     },
+    "public.enum_rds_landing_pages_coverage_email_frequency": {
+      "name": "enum_rds_landing_pages_coverage_email_frequency",
+      "schema": "public",
+      "values": ["daily", "weekly", "monthly"]
+    },
     "public.enum__rds_v_version_common_alert_variant": {
       "name": "enum__rds_v_version_common_alert_variant",
       "schema": "public",
@@ -15544,6 +15899,11 @@
       "schema": "public",
       "values": ["classic", "hybrid", "ai_classification"]
     },
+    "public.enum__rds_v_version_landing_pages_coverage_email_frequency": {
+      "name": "enum__rds_v_version_landing_pages_coverage_email_frequency",
+      "schema": "public",
+      "values": ["daily", "weekly", "monthly"]
+    },
     "public.enum_oc_schemas_custom_attributes_link_entity": {
       "name": "enum_oc_schemas_custom_attributes_link_entity",
       "schema": "public",
@@ -15584,6 +15944,11 @@
       "schema": "public",
       "values": ["state", "county", "place"]
     },
+    "public.enum_lp_pages_visibility": {
+      "name": "enum_lp_pages_visibility",
+      "schema": "public",
+      "values": ["listed", "noindex", "redirect"]
+    },
     "public.enum__lp_pages_v_version_status": {
       "name": "enum__lp_pages_v_version_status",
       "schema": "public",
@@ -15593,6 +15958,11 @@
       "name": "enum__lp_pages_v_version_region_type",
       "schema": "public",
       "values": ["state", "county", "place"]
+    },
+    "public.enum__lp_pages_v_version_visibility": {
+      "name": "enum__lp_pages_v_version_visibility",
+      "schema": "public",
+      "values": ["listed", "noindex", "redirect"]
     },
     "public.enum_payload_jobs_log_task_slug": {
       "name": "enum_payload_jobs_log_task_slug",
@@ -15605,7 +15975,8 @@
         "deliverScheduledPdfs",
         "generateLandingPages",
         "warmLandingPages",
-        "translateLandingTopic"
+        "translateLandingTopic",
+        "sendLandingCoverageEmails"
       ]
     },
     "public.enum_payload_jobs_log_state": {
@@ -15624,7 +15995,8 @@
         "deliverScheduledPdfs",
         "generateLandingPages",
         "warmLandingPages",
-        "translateLandingTopic"
+        "translateLandingTopic",
+        "sendLandingCoverageEmails"
       ]
     }
   },
@@ -15638,6 +16010,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "50d178bd-827e-43ad-b1e4-9ff93d11ec4f",
+  "id": "fb3f2cb5-bad3-4961-af2d-f57b75adb189",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

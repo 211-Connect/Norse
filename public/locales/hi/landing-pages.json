@@ -19,6 +19,8 @@
     "otherCounties": "{{location}} में अन्य काउंटी",
     "otherCities": "{{location}} में अन्य शहर",
     "byRegion": "क्षेत्र के अनुसार सेवाओं की खोज करें",
-    "states": "राज्य"
+    "states": "राज्य",
+    "lowResults": "हमें {{place}} में {{topic}} नहीं मिला, इसलिए हम {{area}} के परिणाम दिखा रहे हैं।",
+    "dismiss": "बंद"
   }
 }

@@ -17,6 +17,11 @@ import { buildSearchUrl } from '@/app/(app)/features/search/utils/buildSearchUrl
 import { createLogger } from '@/lib/logger';
 import { getPayloadSingleton } from '@/payload/getPayloadSingleton';
 
+import { updateLandingCoverage } from './landingPagesCoverage';
+import { type SqlExecutor, landingDb, lockTenant } from './landingPagesDb';
+
+export { landingDb } from './landingPagesDb';
+
 const log = createLogger('landing-pages-generation');
 
 /**
@@ -29,17 +34,6 @@ const log = createLogger('landing-pages-generation');
 
 export const GENERATE_LANDING_PAGES_TASK = 'generateLandingPages';
 
-type Row = Record<string, unknown>;
-type SqlExecutor = {
-  execute: (query: ReturnType<typeof sql>) => Promise<{ rows: Row[] }>;
-};
-type Db = SqlExecutor & {
-  transaction: <T>(run: (tx: SqlExecutor) => Promise<T>) => Promise<T>;
-};
-
-/** The Postgres connection, for the bulk reads and writes Payload has no API for. */
-export const landingDb = (payload: Payload) =>
-  (payload.db as unknown as { drizzle: Db }).drizzle;
 const db = landingDb;
 
 const CHUNK = 500;
@@ -343,18 +337,6 @@ async function writePlan(
   }
 }
 
-/**
- * One writer of a tenant's pages and addresses at a time (Apply changes, a
- * topic's address update), until the transaction ends. The plan is read
- * after the lock, so it sees what the previous writer committed.
- */
-async function lockTenant(tx: SqlExecutor, tenantId: string): Promise<void> {
-  await tx.execute(sql`
-    SELECT
-      pg_advisory_xact_lock(hashtext (${`landing_pages:${tenantId}`}))
-  `);
-}
-
 /** Plans and writes the tenant's landing pages; returns what changed. */
 export async function generateLandingPages(
   tenantId: string,
@@ -366,6 +348,8 @@ export async function generateLandingPages(
     await writePlan(tx, tenantId, planned);
     return planned;
   });
+  // Revived pages may carry an old decision; new ones start listed.
+  await updateLandingCoverage(tenantId);
   log.info(
     { event: 'landing_pages_generated', tenantId, ...plan.summary },
     'Landing pages generated',

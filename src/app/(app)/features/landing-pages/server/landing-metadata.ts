@@ -29,8 +29,11 @@ export function landingMetadata({
   searchParams,
   title,
   description,
+  noindex = false,
 }: {
   appConfig: AppConfig;
+  /** A page coverage keeps out of search engines. */
+  noindex?: boolean;
   origin: string;
   locale: string;
   /** Locale → current path without prefix. */
@@ -51,7 +54,7 @@ export function landingMetadata({
     title,
     description,
     alternates: { canonical, languages },
-    ...noindexWhen(refined),
+    ...noindexWhen(refined || noindex),
     openGraph: {
       title,
       description,

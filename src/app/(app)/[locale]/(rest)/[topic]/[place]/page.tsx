@@ -11,6 +11,7 @@ import {
   getLandingContent,
   getLandingPage,
   getLandingResults,
+  getLowResultsNotice,
   landingOrigin,
 } from '@/app/(app)/features/landing-pages/server/landing-page-data';
 import { type RawSearchParams } from '@/app/(app)/features/search/intent';
@@ -51,6 +52,7 @@ export const generateMetadata = async ({
     searchParams: rawParams,
     title: copy.title,
     description: copy.description,
+    noindex: page.visibility === 'noindex',
   });
 };
 
@@ -70,7 +72,7 @@ export default async function LandingPage({ params, searchParams }: Props) {
     place,
     rawParams,
   );
-  const [content, results, { resources }, origin, headersList] =
+  const [content, results, { resources }, origin, headersList, notice] =
     await Promise.all([
       getLandingContent(appConfig, page, locale),
       getLandingResults(appConfig, page, locale, rawParams),
@@ -82,6 +84,7 @@ export default async function LandingPage({ params, searchParams }: Props) {
       ),
       landingOrigin(appConfig),
       headers(),
+      getLowResultsNotice(appConfig, page, locale, rawParams),
     ]);
 
   return (
@@ -100,6 +103,7 @@ export default async function LandingPage({ params, searchParams }: Props) {
       landingPageId={page.id}
       header={
         <LandingHeader
+          notice={notice}
           crumbs={content.crumbs}
           crumbsLabel={content.labels.breadcrumbs}
           h1={content.copy.h1}

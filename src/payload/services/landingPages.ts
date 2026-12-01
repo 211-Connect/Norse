@@ -20,7 +20,7 @@ import { defaultLocale } from '@/payload/i18n/locales';
 import type { LandingPage, LandingPageTopic } from '@/payload/payload-types';
 import { relationId } from '@/payload/utilities/relationId';
 
-import { landingDb } from './landingPagesGeneration';
+import { landingDb } from './landingPagesDb';
 
 /**
  * The CMS side of landing pages (docs/landing-pages.md): reads the
@@ -157,11 +157,21 @@ class PayloadLandingStore implements LandingStore {
     const page = await this.page(id);
     if (!page) return null;
     const redirectPage = relationId(page.redirect?.page);
+    const target = relationId(page.coverageTarget);
     return {
       id: String(page.id),
       status: page.status,
       redirectPageId: redirectPage,
       redirectPath: page.redirect?.path ?? null,
+      coverage:
+        page.visibility === 'redirect' && target
+          ? {
+              targetId: target,
+              hops: page.coverageHops ?? 1,
+              resultCount: page.resultCount ?? null,
+              region: regionOf(page),
+            }
+          : null,
     };
   }
 
@@ -215,7 +225,7 @@ class PayloadLandingStore implements LandingStore {
       }),
       depth: 0,
       pagination: false,
-      select: REGION_SELECT,
+      select: { ...REGION_SELECT, visibility: true },
     });
     const paths = await this.currentPaths(
       docs.map((doc) => String(doc.id)),
@@ -223,7 +233,15 @@ class PayloadLandingStore implements LandingStore {
     );
     return docs.flatMap((doc) => {
       const path = paths.get(String(doc.id));
-      return path ? [{ path, region: regionOf(doc) }] : [];
+      return path
+        ? [
+            {
+              path,
+              region: regionOf(doc),
+              listed: (doc.visibility ?? 'listed') === 'listed',
+            },
+          ]
+        : [];
     });
   }
 
@@ -280,6 +298,8 @@ class PayloadLandingStore implements LandingStore {
         copy: pickCopy(topic.copy as Record<string, Localized<string>>, locale),
       },
       region,
+      // A redirected page is never viewed: resolution redirects it.
+      visibility: page.visibility === 'noindex' ? 'noindex' : 'listed',
       path,
       alternates,
       parents,
@@ -303,7 +323,10 @@ export async function resolveLandingPage(
   );
 }
 
-/** Every live page with its current path per locale, for the sitemaps. */
+/**
+ * Every listed live page with its current path per locale, for the
+ * sitemaps and the hub: pages coverage hides are left out.
+ */
 export async function listLandingSitemap(
   tenantId: string,
 ): Promise<LandingSitemap> {
@@ -314,7 +337,13 @@ export async function listLandingSitemap(
     await Promise.all([
       payload.find({
         collection: 'landing-pages',
-        where: { and: [tenant, { status: { equals: 'live' } }] },
+        where: {
+          and: [
+            tenant,
+            { status: { equals: 'live' } },
+            { visibility: { equals: 'listed' } },
+          ],
+        },
         depth: 0,
         pagination: false,
         sort: 'regionName',

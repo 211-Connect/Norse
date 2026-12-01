@@ -24,6 +24,9 @@ export type LandingPageStrings = {
   otherStates: string;
   otherCounties: string;
   otherCities: string;
+  /** The note on a bigger-area page a visitor was redirected to. */
+  lowResults: string;
+  dismiss: string;
 };
 
 const PAGE_FALLBACK: LandingPageStrings = {
@@ -37,6 +40,9 @@ const PAGE_FALLBACK: LandingPageStrings = {
   otherStates: 'Other states',
   otherCounties: 'Other counties in {{location}}',
   otherCities: 'Other cities in {{location}}',
+  lowResults:
+    "We couldn't find {{topic}} in {{place}}, so we're showing results for {{area}}.",
+  dismiss: 'Close',
 };
 
 type LandingStrings = {

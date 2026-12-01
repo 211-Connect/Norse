@@ -19,6 +19,8 @@
     "otherCounties": "ខេត្ត​ផ្សេងៗ​ទៀត​នៅ {{location}}",
     "otherCities": "ទីក្រុងផ្សេងទៀតនៅក្នុង {{location}}",
     "byRegion": "ស្វែងរកសេវាកម្មតាមតំបន់",
-    "states": "រដ្ឋ"
+    "states": "រដ្ឋ",
+    "lowResults": "យើងរកមិនឃើញ {{topic}} នៅក្នុង {{place}} ទេ ដូច្នេះយើងកំពុងបង្ហាញលទ្ធផលសម្រាប់ {{area}}។",
+    "dismiss": "បិទ"
   }
 }

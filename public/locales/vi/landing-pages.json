@@ -19,6 +19,8 @@
     "otherCounties": "Các quận khác ở {{location}}",
     "otherCities": "Các thành phố khác ở {{location}}",
     "byRegion": "Tìm kiếm dịch vụ theo khu vực",
-    "states": "Các tiểu bang"
+    "states": "Các tiểu bang",
+    "lowResults": "Chúng tôi không tìm thấy {{topic}} trong {{place}}, vì vậy chúng tôi hiển thị kết quả cho {{area}}.",
+    "dismiss": "Đóng"
   }
 }

@@ -1,17 +1,24 @@
 import Link from 'next/link';
 
-import type { LandingCrumb } from '../server/landing-page-data';
+import type {
+  LandingCrumb,
+  LowResultsNotice,
+} from '../server/landing-page-data';
+import { LandingLowResultsNotice } from './landing-low-results-notice';
 
 /**
  * Breadcrumbs (Home › Topic › State › County › City), the H1 and the intro,
  * above a landing page's results (docs/landing-pages.md, "The page").
  */
 export function LandingHeader({
+  notice,
   crumbs,
   crumbsLabel,
   h1,
   intro,
 }: {
+  /** After a low-results redirect: why the visitor is here. */
+  notice?: LowResultsNotice | null;
   crumbs: LandingCrumb[];
   crumbsLabel: string;
   h1: string;
@@ -19,6 +26,7 @@ export function LandingHeader({
 }) {
   return (
     <header className="flex flex-col gap-2 px-1 pt-1 print:hidden">
+      {notice && <LandingLowResultsNotice {...notice} />}
       <nav aria-label={crumbsLabel}>
         <ol className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs">
           {crumbs.map((crumb, index) => (
@@ -32,7 +40,14 @@ export function LandingHeader({
                   {crumb.label}
                 </Link>
               ) : (
-                <span aria-current="page" className="text-foreground">
+                <span
+                  aria-current={
+                    index === crumbs.length - 1 ? 'page' : undefined
+                  }
+                  className={
+                    index === crumbs.length - 1 ? 'text-foreground' : undefined
+                  }
+                >
                   {crumb.label}
                 </span>
               )}

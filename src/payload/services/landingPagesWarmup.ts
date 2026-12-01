@@ -12,12 +12,16 @@ import {
 import { findResourcePins } from '@/app/(app)/shared/services/search-pins-service';
 import { findResources } from '@/app/(app)/shared/services/search-service';
 import { getAppConfigForHost } from '@/app/(app)/shared/utils/appConfig';
+import type { LandingRegion } from '@/app/(app)/features/landing-pages/lib/types';
 import { createLogger } from '@/lib/logger';
+import type { CachedAppConfig as AppConfig } from '@/app/(app)/shared/utils/buildAppConfig';
 import { mapWithLimit } from '@/utilities/mapWithLimit';
 import type { LandingPageTopic } from '@/payload/payload-types';
 import { getPayloadSingleton } from '@/payload/getPayloadSingleton';
 import { tenantCanonicalHost } from '@/utils/canonicalHost';
 import { relationId } from '@/payload/utilities/relationId';
+
+import { updateLandingCoverage } from './landingPagesCoverage';
 
 const log = createLogger('landing-pages-warmup');
 
@@ -41,19 +45,13 @@ export type WarmupSummary = {
 };
 
 /**
- * Warms and counts one tenant's live landing pages (docs/landing-pages.md,
- * "Warm-up and count job"): runs each page's search and map-pins search in
- * the tenant's default locale through the same builder as the page, writing
- * the keys it reads with a fresh 24 h TTL, and saves `resultCount` and
- * `countedAt`. A failing page is logged and skipped. Counts never change a
- * page's status or copy.
+ * The app config and locale a tenant's landing searches run with (its
+ * default locale, on its canonical host), or null when it serves none.
  */
-export async function warmTenantLandingPages(
+export async function landingSearchContext(
   tenantId: string,
-): Promise<Omit<WarmupSummary, 'tenants'>> {
+): Promise<{ appConfig: AppConfig; locale: string } | null> {
   const payload = await getPayloadSingleton();
-  const summary = { pages: 0, warmed: 0, zeroResults: 0, failed: 0 };
-
   const tenant = await payload.findByID({
     collection: 'tenants',
     id: tenantId,
@@ -62,11 +60,67 @@ export async function warmTenantLandingPages(
   const host = tenantCanonicalHost(tenant);
   const locale = tenant.defaultLocale ?? 'en';
   if (!host) {
-    log.warn({ tenantId }, 'Tenant has no trusted domain; nothing warmed');
-    return summary;
+    log.warn({ tenantId }, 'Tenant has no trusted domain; no landing search');
+    return null;
   }
   const appConfig = await getAppConfigForHost(host, locale);
-  if (!appConfig.featureFlags.enableLandingPages) return summary;
+  if (!appConfig.featureFlags.enableLandingPages) return null;
+  return { appConfig, locale };
+}
+
+/**
+ * A topic's result count in a region, as a page's would be: the page's
+ * search, on the key the page reads (cached for a day; `refresh` runs it
+ * again). Throws when the search returns nothing.
+ */
+export async function countLandingSearch(
+  { appConfig, locale }: { appConfig: AppConfig; locale: string },
+  topic: Pick<LandingPageTopic, 'name' | 'search'>,
+  region: LandingRegion,
+  refresh = false,
+): Promise<number> {
+  const { query } = await landingSearch(
+    appConfig,
+    { topic: { name: topic.name ?? '', search: topic.search }, region },
+    locale,
+  );
+  const { searchEngine, resultsLimit } = appConfig.search;
+  const result = await findResources(
+    query,
+    locale,
+    1,
+    resultsLimit,
+    appConfig.tenantId,
+    searchEngine,
+    { ttl: LANDING_SEARCH_TTL, refresh, record: false },
+  );
+  if (!result) throw new Error('Search returned no result');
+  return result.totalResults;
+}
+
+/**
+ * Warms and counts one tenant's live landing pages (docs/landing-pages.md,
+ * "Warm-up and count job"): runs each page's search and map-pins search in
+ * the tenant's default locale through the same builder as the page, writing
+ * the keys it reads with a fresh 24 h TTL, and saves `resultCount` and
+ * `countedAt`. A failing page is logged and skipped. Then stores the
+ * pages' coverage decisions from the new counts (`updateLandingCoverage`);
+ * counts never change a page's status or copy.
+ */
+export async function warmTenantLandingPages(
+  tenantId: string,
+  /**
+   * Read cached searches instead of refreshing them: after Apply changes,
+   * so new pages get the counts the preview already fetched.
+   */
+  cached = false,
+): Promise<Omit<WarmupSummary, 'tenants'>> {
+  const payload = await getPayloadSingleton();
+  const summary = { pages: 0, warmed: 0, zeroResults: 0, failed: 0 };
+
+  const context = await landingSearchContext(tenantId);
+  if (!context) return summary;
+  const { appConfig, locale } = context;
 
   const [{ docs: pages }, { docs: topics }] = await Promise.all([
     payload.find({
@@ -99,7 +153,7 @@ export async function warmTenantLandingPages(
   summary.pages = pages.length;
 
   const { searchEngine, resultsLimit, showAllResultsOnMap } = appConfig.search;
-  const cache = { ttl: LANDING_SEARCH_TTL, refresh: true };
+  const cache = { ttl: LANDING_SEARCH_TTL, refresh: !cached };
 
   await mapWithLimit(pages, WARMUP_CONCURRENCY, async (page) => {
     const topic = topicsById.get(Number(relationId(page.topic)));
@@ -155,12 +209,14 @@ export async function warmTenantLandingPages(
   });
 
   log.info({ tenantId, locale, ...summary }, 'Landing pages warmed');
+  await updateLandingCoverage(tenantId);
   return summary;
 }
 
 /** Every tenant with landing pages on, or the one given. */
 export async function warmLandingPages(
   tenantId?: string | null,
+  cached = false,
 ): Promise<WarmupSummary> {
   const payload = await getPayloadSingleton();
   let tenantIds: string[];
@@ -195,7 +251,7 @@ export async function warmLandingPages(
   };
   for (const id of tenantIds) {
     try {
-      const summary = await warmTenantLandingPages(id);
+      const summary = await warmTenantLandingPages(id, cached);
       total.tenants++;
       total.pages += summary.pages;
       total.warmed += summary.warmed;

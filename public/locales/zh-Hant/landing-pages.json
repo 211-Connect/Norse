@@ -19,6 +19,8 @@
     "otherCounties": "{{location}}的其他縣",
     "otherCities": "{{location}}的其他城市",
     "byRegion": "按地區搜尋服務",
-    "states": "各州"
+    "states": "各州",
+    "lowResults": "我們在{{place}}找不到{{topic}}，因此為您顯示{{area}}的結果。",
+    "dismiss": "關閉"
   }
 }

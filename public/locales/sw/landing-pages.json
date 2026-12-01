@@ -19,6 +19,8 @@
     "otherCounties": "Kaunti zingine katika {{location}}",
     "otherCities": "Miji mingine katika {{location}}",
     "byRegion": "Tafuta huduma kwa eneo",
-    "states": "Majimbo"
+    "states": "Majimbo",
+    "lowResults": "Hatukuweza kupata {{topic}} katika {{place}}, kwa hivyo tunaonyesha matokeo ya {{area}}.",
+    "dismiss": "Funga"
   }
 }

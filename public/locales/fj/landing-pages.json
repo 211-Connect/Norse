@@ -19,6 +19,8 @@
     "otherCounties": "Na veivanua tale eso ena {{location}}",
     "otherCities": "Otros ciudades en {{location}}",
     "byRegion": "Vakasaqara na veiqaravi ena veivanua",
-    "states": "Matanitu"
+    "states": "Matanitu",
+    "lowResults": "Keitou sega ni kunea rawa na {{topic}} ena {{place}}, o koya gona keitou sa vakaraitaka tiko na kena isau me baleta na {{area}}.",
+    "dismiss": "Sogo"
   }
 }

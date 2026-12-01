@@ -54,10 +54,11 @@ export const generateLandingPages: TaskConfig<'generateLandingPages'> = {
     }
     const output = await run(input.tenantId);
     await clearFailedGenerations(input.tenantId);
-    // New pages get their results cached and counted right away.
+    // New pages get counted right away, from the searches the preview
+    // already ran when it did.
     await req.payload.jobs.queue({
       task: WARM_LANDING_PAGES_TASK as 'warmLandingPages',
-      input: { tenantId: input.tenantId },
+      input: { tenantId: input.tenantId, cached: true },
       queue: 'landingPages',
     });
     return { output };

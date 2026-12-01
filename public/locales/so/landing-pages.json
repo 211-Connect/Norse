@@ -19,6 +19,8 @@
     "otherCounties": "Degmooyinka kale ee ku yaal {{location}}",
     "otherCities": "Magaalooyinka kale ee ku yaal {{location}}",
     "byRegion": "Ka raadi adeegyada gobol ahaan",
-    "states": "Gobollada"
+    "states": "Gobollada",
+    "lowResults": "Kuma aanan helin {{topic}} gudaha {{place}}, sidaa darteed waxaan muujinaynaa natiijooyinka {{area}}.",
+    "dismiss": "Xidh"
   }
 }

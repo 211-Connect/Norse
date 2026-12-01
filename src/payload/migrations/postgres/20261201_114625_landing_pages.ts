@@ -2,6 +2,10 @@ import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres';
 
 export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
+    CREATE TYPE "public"."enum_rds_landing_pages_coverage_email_frequency" AS ENUM('daily', 'weekly', 'monthly');
+
+    CREATE TYPE "public"."enum__rds_v_version_landing_pages_coverage_email_frequency" AS ENUM('daily', 'weekly', 'monthly');
+
     CREATE TYPE "public"."enum_lp_topics_search_query_type" AS ENUM('taxonomy', 'text');
 
     CREATE TYPE "public"."enum_lp_topics_source_kind" AS ENUM('subtopic', 'suggestion', 'custom');
@@ -14,10 +18,14 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
 
     CREATE TYPE "public"."enum_lp_pages_region_type" AS ENUM('state', 'county', 'place');
 
+    CREATE TYPE "public"."enum_lp_pages_visibility" AS ENUM('listed', 'noindex', 'redirect');
+
     CREATE TYPE "public"."enum__lp_pages_v_version_status" AS ENUM('live', 'off', 'retired');
 
     CREATE TYPE "public"."enum__lp_pages_v_version_region_type" AS ENUM('state', 'county', 'place');
 
+    CREATE TYPE "public"."enum__lp_pages_v_version_visibility" AS ENUM('listed', 'noindex', 'redirect');
+
     ALTER TYPE "public"."enum_payload_jobs_log_task_slug"
     ADD VALUE 'generateLandingPages';
 
@@ -27,6 +35,9 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
     ALTER TYPE "public"."enum_payload_jobs_log_task_slug"
     ADD VALUE 'translateLandingTopic';
 
+    ALTER TYPE "public"."enum_payload_jobs_log_task_slug"
+    ADD VALUE 'sendLandingCoverageEmails';
+
     ALTER TYPE "public"."enum_payload_jobs_task_slug"
     ADD VALUE 'generateLandingPages';
 
@@ -35,6 +46,24 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
 
     ALTER TYPE "public"."enum_payload_jobs_task_slug"
     ADD VALUE 'translateLandingTopic';
+
+    ALTER TYPE "public"."enum_payload_jobs_task_slug"
+    ADD VALUE 'sendLandingCoverageEmails';
+
+    CREATE TABLE "rds_lp_email_recipients" (
+      "_order" integer NOT NULL,
+      "_parent_id" varchar NOT NULL,
+      "id" varchar PRIMARY KEY NOT NULL,
+      "email" varchar
+    );
+
+    CREATE TABLE "_rds_lp_email_recipients_v" (
+      "_order" integer NOT NULL,
+      "_parent_id" integer NOT NULL,
+      "id" serial PRIMARY KEY NOT NULL,
+      "email" varchar,
+      "_uuid" varchar
+    );
 
     CREATE TABLE "lp_topics" (
       "id" serial PRIMARY KEY NOT NULL,
@@ -105,6 +134,9 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
       "redirect_path" varchar,
       "result_count" numeric,
       "counted_at" timestamp(3) with time zone,
+      "visibility" "enum_lp_pages_visibility" DEFAULT 'listed' NOT NULL,
+      "coverage_target_id" integer,
+      "coverage_hops" numeric,
       "updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
       "created_at" timestamp(3) with time zone DEFAULT now() NOT NULL
     );
@@ -126,6 +158,9 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
       "version_redirect_path" varchar,
       "version_result_count" numeric,
       "version_counted_at" timestamp(3) with time zone,
+      "version_visibility" "enum__lp_pages_v_version_visibility" DEFAULT 'listed' NOT NULL,
+      "version_coverage_target_id" integer,
+      "version_coverage_hops" numeric,
       "version_updated_at" timestamp(3) with time zone,
       "version_created_at" timestamp(3) with time zone,
       "created_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
@@ -149,6 +184,21 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
     ALTER TABLE "rds"
     ADD COLUMN "landing_pages_regions" jsonb;
 
+    ALTER TABLE "rds"
+    ADD COLUMN "landing_pages_index_min_results" numeric DEFAULT -1;
+
+    ALTER TABLE "rds"
+    ADD COLUMN "landing_pages_redirect_min_results" numeric DEFAULT -1;
+
+    ALTER TABLE "rds"
+    ADD COLUMN "landing_pages_coverage_email_min_results" numeric DEFAULT 1;
+
+    ALTER TABLE "rds"
+    ADD COLUMN "landing_pages_coverage_email_frequency" "enum_rds_landing_pages_coverage_email_frequency" DEFAULT 'weekly';
+
+    ALTER TABLE "rds"
+    ADD COLUMN "landing_pages_coverage_email_last_sent_at" timestamp(3) with time zone;
+
     ALTER TABLE "rds_locales"
     ADD COLUMN "landing_pages_templates_title" varchar;
 
@@ -166,6 +216,21 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
 
     ALTER TABLE "_rds_v"
     ADD COLUMN "version_landing_pages_regions" jsonb;
+
+    ALTER TABLE "_rds_v"
+    ADD COLUMN "version_landing_pages_index_min_results" numeric DEFAULT -1;
+
+    ALTER TABLE "_rds_v"
+    ADD COLUMN "version_landing_pages_redirect_min_results" numeric DEFAULT -1;
+
+    ALTER TABLE "_rds_v"
+    ADD COLUMN "version_landing_pages_coverage_email_min_results" numeric DEFAULT 1;
+
+    ALTER TABLE "_rds_v"
+    ADD COLUMN "version_landing_pages_coverage_email_frequency" "enum__rds_v_version_landing_pages_coverage_email_frequency" DEFAULT 'weekly';
+
+    ALTER TABLE "_rds_v"
+    ADD COLUMN "version_landing_pages_coverage_email_last_sent_at" timestamp(3) with time zone;
 
     ALTER TABLE "_rds_v_locales"
     ADD COLUMN "version_landing_pages_templates_title" varchar;
@@ -187,6 +252,12 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
 
     ALTER TABLE "payload_locked_documents_rels"
     ADD COLUMN "lp_slugs_id" integer;
+
+    ALTER TABLE "rds_lp_email_recipients"
+    ADD CONSTRAINT "rds_lp_email_recipients_parent_id_fk" FOREIGN KEY ("_parent_id") REFERENCES "public"."rds" ("id") ON DELETE CASCADE ON UPDATE NO ACTION;
+
+    ALTER TABLE "_rds_lp_email_recipients_v"
+    ADD CONSTRAINT "_rds_lp_email_recipients_v_parent_id_fk" FOREIGN KEY ("_parent_id") REFERENCES "public"."_rds_v" ("id") ON DELETE CASCADE ON UPDATE NO ACTION;
 
     ALTER TABLE "lp_topics"
     ADD CONSTRAINT "lp_topics_tenant_id_tenants_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."tenants" ("id") ON DELETE SET NULL ON UPDATE NO ACTION;
@@ -212,6 +283,9 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
     ALTER TABLE "lp_pages"
     ADD CONSTRAINT "lp_pages_redirect_page_id_lp_pages_id_fk" FOREIGN KEY ("redirect_page_id") REFERENCES "public"."lp_pages" ("id") ON DELETE SET NULL ON UPDATE NO ACTION;
 
+    ALTER TABLE "lp_pages"
+    ADD CONSTRAINT "lp_pages_coverage_target_id_lp_pages_id_fk" FOREIGN KEY ("coverage_target_id") REFERENCES "public"."lp_pages" ("id") ON DELETE SET NULL ON UPDATE NO ACTION;
+
     ALTER TABLE "_lp_pages_v"
     ADD CONSTRAINT "_lp_pages_v_parent_id_lp_pages_id_fk" FOREIGN KEY ("parent_id") REFERENCES "public"."lp_pages" ("id") ON DELETE SET NULL ON UPDATE NO ACTION;
 
@@ -224,11 +298,22 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
     ALTER TABLE "_lp_pages_v"
     ADD CONSTRAINT "_lp_pages_v_version_redirect_page_id_lp_pages_id_fk" FOREIGN KEY ("version_redirect_page_id") REFERENCES "public"."lp_pages" ("id") ON DELETE SET NULL ON UPDATE NO ACTION;
 
+    ALTER TABLE "_lp_pages_v"
+    ADD CONSTRAINT "_lp_pages_v_version_coverage_target_id_lp_pages_id_fk" FOREIGN KEY ("version_coverage_target_id") REFERENCES "public"."lp_pages" ("id") ON DELETE SET NULL ON UPDATE NO ACTION;
+
     ALTER TABLE "lp_slugs"
     ADD CONSTRAINT "lp_slugs_tenant_id_tenants_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."tenants" ("id") ON DELETE SET NULL ON UPDATE NO ACTION;
 
     ALTER TABLE "lp_slugs"
     ADD CONSTRAINT "lp_slugs_page_id_lp_pages_id_fk" FOREIGN KEY ("page_id") REFERENCES "public"."lp_pages" ("id") ON DELETE SET NULL ON UPDATE NO ACTION;
+
+    CREATE INDEX "rds_lp_email_recipients_order_idx" ON "rds_lp_email_recipients" USING btree ("_order");
+
+    CREATE INDEX "rds_lp_email_recipients_parent_id_idx" ON "rds_lp_email_recipients" USING btree ("_parent_id");
+
+    CREATE INDEX "_rds_lp_email_recipients_v_order_idx" ON "_rds_lp_email_recipients_v" USING btree ("_order");
+
+    CREATE INDEX "_rds_lp_email_recipients_v_parent_id_idx" ON "_rds_lp_email_recipients_v" USING btree ("_parent_id");
 
     CREATE INDEX "lp_topics_tenant_idx" ON "lp_topics" USING btree ("tenant_id");
 
@@ -284,6 +369,10 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
 
     CREATE INDEX "lp_pages_redirect_redirect_page_idx" ON "lp_pages" USING btree ("redirect_page_id");
 
+    CREATE INDEX "lp_pages_visibility_idx" ON "lp_pages" USING btree ("visibility");
+
+    CREATE INDEX "lp_pages_coverage_target_idx" ON "lp_pages" USING btree ("coverage_target_id");
+
     CREATE INDEX "lp_pages_updated_at_idx" ON "lp_pages" USING btree ("updated_at");
 
     CREATE INDEX "lp_pages_created_at_idx" ON "lp_pages" USING btree ("created_at");
@@ -309,6 +398,10 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
     CREATE INDEX "_lp_pages_v_version_version_county_id_idx" ON "_lp_pages_v" USING btree ("version_county_id");
 
     CREATE INDEX "_lp_pages_v_version_redirect_version_redirect_page_idx" ON "_lp_pages_v" USING btree ("version_redirect_page_id");
+
+    CREATE INDEX "_lp_pages_v_version_version_visibility_idx" ON "_lp_pages_v" USING btree ("version_visibility");
+
+    CREATE INDEX "_lp_pages_v_version_version_coverage_target_idx" ON "_lp_pages_v" USING btree ("version_coverage_target_id");
 
     CREATE INDEX "_lp_pages_v_version_version_updated_at_idx" ON "_lp_pages_v" USING btree ("version_updated_at");
 
@@ -367,6 +460,10 @@ export async function down({
   req,
 }: MigrateDownArgs): Promise<void> {
   await db.execute(sql`
+    ALTER TABLE "rds_lp_email_recipients" DISABLE ROW LEVEL SECURITY;
+
+    ALTER TABLE "_rds_lp_email_recipients_v" DISABLE ROW LEVEL SECURITY;
+
     ALTER TABLE "lp_topics" DISABLE ROW LEVEL SECURITY;
 
     ALTER TABLE "lp_topics_locales" DISABLE ROW LEVEL SECURITY;
@@ -380,6 +477,10 @@ export async function down({
     ALTER TABLE "_lp_pages_v" DISABLE ROW LEVEL SECURITY;
 
     ALTER TABLE "lp_slugs" DISABLE ROW LEVEL SECURITY;
+
+    DROP TABLE "rds_lp_email_recipients" CASCADE;
+
+    DROP TABLE "_rds_lp_email_recipients_v" CASCADE;
 
     DROP TABLE "lp_topics" CASCADE;
 
@@ -452,6 +553,21 @@ export async function down({
     ALTER TABLE "rds"
     DROP COLUMN "landing_pages_regions";
 
+    ALTER TABLE "rds"
+    DROP COLUMN "landing_pages_index_min_results";
+
+    ALTER TABLE "rds"
+    DROP COLUMN "landing_pages_redirect_min_results";
+
+    ALTER TABLE "rds"
+    DROP COLUMN "landing_pages_coverage_email_min_results";
+
+    ALTER TABLE "rds"
+    DROP COLUMN "landing_pages_coverage_email_frequency";
+
+    ALTER TABLE "rds"
+    DROP COLUMN "landing_pages_coverage_email_last_sent_at";
+
     ALTER TABLE "rds_locales"
     DROP COLUMN "landing_pages_templates_title";
 
@@ -469,6 +585,21 @@ export async function down({
 
     ALTER TABLE "_rds_v"
     DROP COLUMN "version_landing_pages_regions";
+
+    ALTER TABLE "_rds_v"
+    DROP COLUMN "version_landing_pages_index_min_results";
+
+    ALTER TABLE "_rds_v"
+    DROP COLUMN "version_landing_pages_redirect_min_results";
+
+    ALTER TABLE "_rds_v"
+    DROP COLUMN "version_landing_pages_coverage_email_min_results";
+
+    ALTER TABLE "_rds_v"
+    DROP COLUMN "version_landing_pages_coverage_email_frequency";
+
+    ALTER TABLE "_rds_v"
+    DROP COLUMN "version_landing_pages_coverage_email_last_sent_at";
 
     ALTER TABLE "_rds_v_locales"
     DROP COLUMN "version_landing_pages_templates_title";
@@ -491,6 +622,10 @@ export async function down({
     ALTER TABLE "payload_locked_documents_rels"
     DROP COLUMN "lp_slugs_id";
 
+    DROP TYPE "public"."enum_rds_landing_pages_coverage_email_frequency";
+
+    DROP TYPE "public"."enum__rds_v_version_landing_pages_coverage_email_frequency";
+
     DROP TYPE "public"."enum_lp_topics_search_query_type";
 
     DROP TYPE "public"."enum_lp_topics_source_kind";
@@ -503,8 +638,12 @@ export async function down({
 
     DROP TYPE "public"."enum_lp_pages_region_type";
 
+    DROP TYPE "public"."enum_lp_pages_visibility";
+
     DROP TYPE "public"."enum__lp_pages_v_version_status";
 
     DROP TYPE "public"."enum__lp_pages_v_version_region_type";
+
+    DROP TYPE "public"."enum__lp_pages_v_version_visibility";
   `);
 }

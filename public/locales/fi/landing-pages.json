@@ -19,6 +19,8 @@
     "otherCounties": "Muut piirikunnat {{location}} -alueella",
     "otherCities": "Muita kaupunkeja {{location}} -alueella",
     "byRegion": "Hae palveluita alueen mukaan",
-    "states": "Osavaltiot"
+    "states": "Osavaltiot",
+    "lowResults": "Emme löytäneet kohdetta {{topic}} alueelta {{place}}, joten näytämme tulokset alueelta {{area}}.",
+    "dismiss": "Sulje"
   }
 }

@@ -19,6 +19,8 @@
     "otherCounties": "مقاطعات أخرى في {{location}}",
     "otherCities": "مدن أخرى في {{location}}",
     "byRegion": "ابحث عن الخدمات حسب المنطقة",
-    "states": "الولايات"
+    "states": "الولايات",
+    "lowResults": "لم نتمكن من العثور على {{topic}} في {{place}}، لذلك نعرض نتائج لـ {{area}}.",
+    "dismiss": "إغلاق"
   }
 }

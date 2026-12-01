@@ -1,7 +1,10 @@
 import type { JSONFieldValidation, Tab } from 'payload';
 
 import { landingCopyFields } from '../../LandingPages/copyFields';
-import { superAdminOrSupportOrTenantAccess } from '../../Users/access/roles';
+import {
+  superAdminOrSupportAccess,
+  superAdminOrSupportOrTenantAccess,
+} from '../../Users/access/roles';
 
 const REGION_ID = /^(state:[A-Z]{2}|county:\d{5}|place:\d{7})$/;
 
@@ -21,6 +24,15 @@ const validateRegions: JSONFieldValidation = (value) => {
     }
   }
   return true;
+};
+
+/**
+ * The coverage minimums change what search engines see: Connect211 sets
+ * them; tenant admins see them read-only.
+ */
+const minimumAccess = {
+  create: superAdminOrSupportAccess,
+  update: superAdminOrSupportAccess,
 };
 
 /**
@@ -72,6 +84,114 @@ export const landingPages: Tab = {
             '@/payload/collections/LandingPages/components/LandingTopicsField',
         },
       },
+    },
+    {
+      type: 'collapsible',
+      label: 'Coverage',
+      admin: {
+        initCollapsed: false,
+        condition: (data) => Boolean(data?.featureFlags?.enableLandingPages),
+        description:
+          'What happens to pages with few results, from the counts taken nightly and after Apply changes. -1 or 0 turns a minimum off.',
+      },
+      fields: [
+        {
+          type: 'row',
+          fields: [
+            {
+              name: 'indexMinResults',
+              label: 'Minimum results to be indexed',
+              type: 'number',
+              min: -1,
+              defaultValue: -1,
+              access: minimumAccess,
+              admin: {
+                step: 1,
+                width: '50%',
+                description:
+                  'Pages with fewer results get noindex and are left out of sitemaps and links. 1: only pages with at least one result are indexed.',
+              },
+            },
+            {
+              name: 'redirectMinResults',
+              label: 'Minimum results before redirecting to a bigger area',
+              type: 'number',
+              min: -1,
+              defaultValue: -1,
+              access: minimumAccess,
+              admin: {
+                step: 1,
+                width: '50%',
+                description:
+                  'City and county pages with fewer results send visitors to the county, else the state page, with a note. 1: only pages with no results redirect.',
+              },
+            },
+          ],
+        },
+        {
+          name: 'coverageImpact',
+          type: 'ui',
+          admin: {
+            components: {
+              Field:
+                '@/payload/collections/LandingPages/components/LandingCoverageImpact',
+            },
+          },
+        },
+        {
+          name: 'coverageEmail',
+          label: 'Coverage email',
+          type: 'group',
+          admin: {
+            description:
+              'A list of pages with few results, so you can see where resources are missing. Sent at about 4am Eastern time; nothing is sent without recipients.',
+          },
+          access: {
+            create: superAdminOrSupportOrTenantAccess,
+            update: superAdminOrSupportOrTenantAccess,
+          },
+          fields: [
+            {
+              name: 'recipients',
+              type: 'array',
+              // The default table name passes Postgres's 63-character limit.
+              dbName: 'rds_lp_email_recipients',
+              maxRows: 20,
+              labels: { singular: 'Recipient', plural: 'Recipients' },
+              fields: [{ name: 'email', type: 'email', required: true }],
+            },
+            {
+              type: 'row',
+              fields: [
+                {
+                  name: 'minResults',
+                  label: 'List pages with fewer results than',
+                  type: 'number',
+                  min: 0,
+                  defaultValue: 1,
+                  admin: { step: 1, width: '50%' },
+                },
+                {
+                  name: 'frequency',
+                  type: 'select',
+                  defaultValue: 'weekly',
+                  options: [
+                    { label: 'Daily', value: 'daily' },
+                    { label: 'Weekly (Mondays)', value: 'weekly' },
+                    { label: 'Monthly (the 1st)', value: 'monthly' },
+                  ],
+                  admin: { width: '50%' },
+                },
+              ],
+            },
+            {
+              name: 'lastSentAt',
+              type: 'date',
+              admin: { hidden: true },
+            },
+          ],
+        },
+      ],
     },
     {
       name: 'templates',

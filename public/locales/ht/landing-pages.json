@@ -19,6 +19,8 @@
     "otherCounties": "Lòt konte nan {{location}}",
     "otherCities": "Lòt vil nan {{location}}",
     "byRegion": "Chèche sèvis pa rejyon",
-    "states": "Eta yo"
+    "states": "Eta yo",
+    "lowResults": "Nou pa t ka jwenn {{topic}} nan {{place}}, kidonk n ap montre rezilta pou {{area}}.",
+    "dismiss": "Fèmen"
   }
 }
