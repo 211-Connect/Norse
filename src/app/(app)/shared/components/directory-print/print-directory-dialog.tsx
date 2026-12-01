@@ -37,6 +37,11 @@ export type PrintDocumentRenderContext = {
 
 export type PdfDocumentElement = ReactElement<ComponentProps<typeof Document>>;
 
+export type RenderPdfDocument<TData> = (
+  data: TData,
+  context: PrintDocumentRenderContext,
+) => PdfDocumentElement | Promise<PdfDocumentElement>;
+
 type PrintDirectoryDialogProps<TData> = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -45,10 +50,7 @@ type PrintDirectoryDialogProps<TData> = {
   initialVariant?: PrintVariant;
   availableLocales?: string[];
   initialLocale?: string;
-  renderDocument: (
-    data: TData,
-    context: PrintDocumentRenderContext,
-  ) => PdfDocumentElement;
+  renderDocument: RenderPdfDocument<TData>;
   postProcessBlob?: (
     blob: Blob,
     data: TData,
@@ -107,7 +109,7 @@ export function PrintDirectoryDialog<TData>({
         year: 'numeric',
       });
 
-      const documentElement = renderDocument(resolvedData, {
+      const documentElement = await renderDocument(resolvedData, {
         variant: selectedVariant,
         fontSizeMode,
         currentDomain,

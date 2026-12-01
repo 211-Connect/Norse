@@ -1,12 +1,11 @@
 'use client';
 
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
-import { type PrintableDirectoryData } from '@/app/(app)/shared/utils/printable-directory-transformers';
+import type { PrintableDirectoryData } from '@/app/(app)/shared/utils/printable-directory-transformers';
 
-import { PDFDirectory } from './pdf-directory';
-import {
-  type PdfDocumentElement,
-  type PrintDocumentRenderContext,
+import type {
+  PdfDocumentElement,
+  PrintDocumentRenderContext,
 } from './print-directory-dialog';
 
 /**
@@ -17,16 +16,19 @@ import {
 export function useDefaultDirectoryPdfDocument() {
   const appConfig = useAppConfig();
 
-  return (
+  return async (
     data: PrintableDirectoryData,
     context: PrintDocumentRenderContext,
-  ): PdfDocumentElement => (
-    <PDFDirectory
-      {...context}
-      data={data}
-      brandLogoUrl={appConfig.brand.logoUrl}
-      brandName={appConfig.brand.name}
-      ctaText={appConfig.brand.ctaText}
-    />
-  );
+  ): Promise<PdfDocumentElement> => {
+    const { PDFDirectory } = await import('./pdf-directory');
+    return (
+      <PDFDirectory
+        {...context}
+        data={data}
+        brandLogoUrl={appConfig.brand.logoUrl}
+        brandName={appConfig.brand.name}
+        ctaText={appConfig.brand.ctaText}
+      />
+    );
+  };
 }
