@@ -6,7 +6,10 @@ import { useSearchParams } from 'next/navigation';
 import { useCallback } from 'react';
 
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
-import { buildSearchLocationPayload } from '@/app/(app)/shared/lib/search-location-meta';
+import {
+  buildSearchLocationPayload,
+  type SearchLocationPayload,
+} from '@/app/(app)/shared/lib/search-location-meta';
 import {
   searchCoordinatesAtom,
   searchRegionAtom,
@@ -25,11 +28,18 @@ export function useTrackV2Search() {
   const userCoordinates = useAtomValue(userCoordinatesAtom);
   const utmSource = params?.get('utm_source');
   return useCallback(
-    (search: { query: string; queryLabel?: string; queryType?: string }) =>
+    (search: {
+      query: string;
+      queryLabel?: string;
+      queryType?: string;
+      eventType?: string;
+      locationPayload?: Promise<Partial<SearchLocationPayload>>;
+    }) =>
       trackV2Search({
         query: search.query,
         queryLabel: search.queryLabel ?? search.query,
         originQueryType: search.queryType,
+        eventType: search.eventType,
         searchEngine: appConfig.search.searchEngine,
         tenantId: appConfig.tenantId,
         sessionId: appConfig.sessionId,
@@ -39,12 +49,14 @@ export function useTrackV2Search() {
           appConfig.tenantId,
           search.query,
         ),
-        locationPayload: buildSearchLocationPayload(
-          Array.isArray(searchCoordinates) ? searchCoordinates : [],
-          userCoordinates,
-          appConfig.tenantId ?? '',
-          searchRegion,
-        ),
+        locationPayload:
+          search.locationPayload ??
+          buildSearchLocationPayload(
+            Array.isArray(searchCoordinates) ? searchCoordinates : [],
+            userCoordinates,
+            appConfig.tenantId ?? '',
+            searchRegion,
+          ),
       }),
     [
       appConfig.search.searchEngine,

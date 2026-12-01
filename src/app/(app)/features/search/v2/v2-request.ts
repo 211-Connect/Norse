@@ -1,3 +1,4 @@
+import { isSortOption } from '../../../shared/utils/getSortOption';
 import {
   addAreaSettings,
   type AreaSettingsSource,
@@ -60,7 +61,6 @@ export function v2ApiPath(
 
 const URGENCY = ['U-0', 'U-1', 'U-2', 'U-3', 'U-4', 'U-X'];
 const CLARIFY = ['auto', 'never'];
-const SORT = ['relevance', 'distance', 'name', 'organization'];
 const DEFAULT_LIMIT = 25;
 const MAX_LIMIT = 300;
 const RESULT_WINDOW = 10000;
@@ -92,7 +92,7 @@ function validV2Value(
     case 'clarify':
       return oneOf(CLARIFY, raw);
     case 'sort':
-      return oneOf(SORT, raw);
+      return isSortOption(raw) ? raw : null;
     case 'distance':
       return WHOLE_NUMBER.test(raw) ? raw : null;
     case 'coords':

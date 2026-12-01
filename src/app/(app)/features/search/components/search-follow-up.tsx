@@ -347,7 +347,7 @@ export function EmergencyPopup({
         data-testid="emergency-popup"
         data-mode={mode}
         aria-busy={busy}
-        className="fixed inset-0 z-[70] flex flex-col items-center justify-center gap-6 overflow-y-auto bg-red-800 p-6 pt-20 text-white outline-none"
+        className="fixed inset-0 z-[70] flex flex-col items-center [justify-content:safe_center] gap-6 overflow-y-auto bg-red-800 p-6 pt-20 text-white outline-none"
         onEscapeKeyDown={(event) => event.preventDefault()}
         onInteractOutside={(event) => event.preventDefault()}
         onOpenAutoFocus={(event) => {

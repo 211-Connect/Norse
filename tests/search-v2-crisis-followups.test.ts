@@ -305,3 +305,35 @@ test('F15: the results events of a crisis search carry no session id or location
     /crisis=\{/,
   );
 });
+
+test('F15: dialog, guide and inline-box submits use the crisis-aware tracker on v2', () => {
+  for (const hook of ['useNavigateAiSearch', 'useNavigateClassicSearch']) {
+    assert.match(
+      read(`features/search/hooks/${hook}.ts`),
+      /if \(appConfig\.featureFlags\.enableV2Api\) \{\s+void trackV2\(\{[\s\S]{0,240}\} else \{\s+void locationPayload\.then\(/,
+    );
+  }
+});
+
+test('F15: the submit event keeps its v1 name and drops location on a crisis', async () => {
+  const names: Array<string | undefined> = [];
+  await trackV2Search(
+    {
+      query: 'i want to die',
+      queryLabel: '',
+      eventType: 'hybrid',
+      searchEngine: 'classic',
+      locationPayload: Promise.resolve({ searchCity: 'Syracuse' }),
+      emergency: Promise.resolve({ fired: true, popup: true }),
+    },
+    (type, data) => names.push(type, data.searchCity),
+  );
+  assert.deepEqual(names, ['hybrid', undefined]);
+});
+
+test('popup content taller than the screen stays reachable', () => {
+  assert.match(
+    read('features/search/components/search-follow-up.tsx'),
+    /\[justify-content:safe_center\]/,
+  );
+});

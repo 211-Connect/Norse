@@ -9,6 +9,7 @@ export type TrackV2SearchInput = {
   query: string;
   queryLabel: string;
   originQueryType?: string;
+  eventType?: string;
   searchEngine: SearchEngine;
   tenantId?: string;
   sessionId?: string;
@@ -29,11 +30,13 @@ export function trackV2Search(
 ): Promise<boolean> {
   const query = input.query.trim();
   if (!query) return Promise.resolve(false);
-  const queryType = deriveQueryType({
-    searchEngine: input.searchEngine,
-    originQueryType: input.originQueryType,
-    query,
-  });
+  const queryType =
+    input.eventType ??
+    deriveQueryType({
+      searchEngine: input.searchEngine,
+      originQueryType: input.originQueryType,
+      query,
+    });
   const base = {
     query,
     queryLabel: input.queryLabel,

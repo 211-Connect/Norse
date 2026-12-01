@@ -287,8 +287,29 @@ export const createResultsEvent = (
   }
 };
 
-export const createCrisisResultsEvent = (query: string, total: number) =>
-  createEvent({ event: 'search', query, results: total, emergency: 'true' });
+const crisisEventsSent = new Set<string>();
+
+export const createCrisisResultsEvent = (query: string, total: number) => {
+  if (crisisEventsSent.has(query)) return;
+  crisisEventsSent.add(query);
+  createEvent({
+    event: 'search',
+    query,
+    results: total,
+    emergency: 'true',
+    session_id: null,
+    country: null,
+    district: null,
+    place: null,
+    postcode: null,
+    region: null,
+    region_id: null,
+    zip: null,
+    city: null,
+    location: null,
+    coords: null,
+  });
+};
 
 export function createEvent<T>(event: T) {
   if (typeof window !== 'undefined' && window.dataLayer) {
