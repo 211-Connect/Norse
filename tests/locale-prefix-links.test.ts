@@ -114,6 +114,7 @@ for (const href of [
   '/es/search/0b3c2c55-5f5d-4c1e-9d41-6c1f0f1d6a11', // a resource page
   '/es', // the Spanish home page
   '/en/search?query=food', // an explicit link to another enabled locale
+  '/fr/search?query=food', // a locale Norse knows but this tenant has not enabled
 ]) {
   test(`LocalizedLink leaves an href that already carries the locale alone: ${href}`, async () => {
     const html = await renderAs(

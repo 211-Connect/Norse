@@ -400,7 +400,7 @@ export async function proxy(request: NextRequest) {
   // Permanent (301) redirect from `/{locale}/{locale}/…` to `/{locale}/…`, for stale `/es/es/search` URLs that
   // Google still crawls. Deliberately before the tenant lookup and Arcjet: it needs no tenant data, costs no CMS
   // call, and a crawler must get the 301 rather than a 403. What it matches, why it is safe, and when to remove
-  // it: the comment at the top of middlewares/repeatedLocaleMiddleware.ts.
+  // it: docs/locale-routing.md, "Repeated locale prefix".
   const repeatedLocale = repeatedLocaleMiddleware(request);
   if (repeatedLocale) return repeatedLocale;
 
