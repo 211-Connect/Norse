@@ -25,6 +25,7 @@ import {
   needLabelsOf,
   v2ResultsPending,
   weakMatchText,
+  weakNoteWithHits,
 } from '../v2/v2-results';
 import { isV2QueryTooLong } from '../v2/query-length';
 
@@ -78,6 +79,14 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
   );
 
   const weak = isWeakMatch(data) && needs.length === 0;
+  const weakNote = pending
+    ? undefined
+    : weakNoteWithHits({
+        weak,
+        resultCount: results.length,
+        fallbackText: noResultsText,
+        contactNumber,
+      });
   const noMatch =
     needsChecked &&
     currentPage === 1 &&
@@ -121,6 +130,15 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
             }
           />
         )
+      )}
+      {weakNote && (
+        <p
+          role="status"
+          className="bg-muted rounded-lg border p-3 text-sm"
+          data-testid="weak-match-note"
+        >
+          {weakNote}
+        </p>
       )}
       {noMatch && (
         <p

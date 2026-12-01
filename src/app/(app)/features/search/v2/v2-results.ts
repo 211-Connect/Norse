@@ -101,6 +101,22 @@ export function weakMatchText(
   );
 }
 
+export function weakNoteWithHits({
+  weak,
+  resultCount,
+  fallbackText,
+  contactNumber,
+}: {
+  weak: boolean;
+  resultCount: number;
+  fallbackText: string | undefined;
+  contactNumber: string | undefined;
+}): string | undefined {
+  return weak && resultCount > 0
+    ? weakMatchText(fallbackText, contactNumber)
+    : undefined;
+}
+
 export function v2CallFailed({
   v2On,
   query,
