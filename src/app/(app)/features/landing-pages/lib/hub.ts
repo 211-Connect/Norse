@@ -9,6 +9,24 @@ const LEVELS: LandingRegionType[] = ['state', 'county', 'place'];
 export type HubPage = LandingLink;
 
 /**
+ * The slug in `locale` of the topic whose slug is `topicSlug` in any locale,
+ * or null: where the language switcher, which keeps the path, should land.
+ */
+export function topicSlugIn(
+  sitemap: LandingSitemap,
+  topicSlug: string,
+  locale: string,
+): string | null {
+  const prefix = `${topicSlug}/`;
+  const entry = sitemap.entries.find(
+    (e) =>
+      e.paths[locale] &&
+      Object.values(e.paths).some((path) => path.startsWith(prefix)),
+  );
+  return entry ? entry.paths[locale].split('/')[0] : null;
+}
+
+/**
  * The live pages under `topicSlug` in `locale` at the highest level the
  * tenant has (states, else counties, else cities), the topic's id, and the
  * topic's slug in every locale it has (for hreflang).

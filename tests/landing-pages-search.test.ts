@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { hubPages } from '../src/app/(app)/features/landing-pages/lib/hub';
+import {
+  hubPages,
+  topicSlugIn,
+} from '../src/app/(app)/features/landing-pages/lib/hub';
 import {
   isRefinedRequest,
   landingBaseParams,
@@ -228,5 +231,11 @@ describe('topic hub', () => {
   test('is null for an unknown topic or locale', () => {
     assert.equal(hubPages(sitemap, 'fo', 'en'), null);
     assert.equal(hubPages(sitemap, 'food', 'es'), null);
+  });
+
+  test("finds the locale's slug from another locale's", () => {
+    assert.equal(topicSlugIn(sitemap, 'comida', 'en'), 'food');
+    assert.equal(topicSlugIn(sitemap, 'food', 'es'), 'comida');
+    assert.equal(topicSlugIn(sitemap, 'fo', 'en'), null);
   });
 });

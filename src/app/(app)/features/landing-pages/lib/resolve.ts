@@ -23,6 +23,11 @@ export type PageRow = {
 /** Reads resolution needs; the CMS implements it over Payload. */
 export interface LandingStore {
   findSlug(locale: string, path: string): Promise<SlugRow | null>;
+  /**
+   * The path as another locale's address, current ones first; null when no
+   * other locale has it.
+   */
+  findSlugElsewhere(locale: string, path: string): Promise<SlugRow | null>;
   findPage(id: string): Promise<PageRow | null>;
   /** The page's current path in a locale, or null. */
   currentPath(pageId: string, locale: string): Promise<string | null>;
@@ -41,6 +46,9 @@ const MAX_HOPS = 5;
  * - a page that is `off` or `retired` → redirect to its target page (in the
  *   same locale) or target path; `retired` with no target → gone (410);
  *   `off` with no target → not found;
+ * - a path the locale never had but another locale has (the language
+ *   switcher keeps the path and swaps the prefix) → temporary redirect to
+ *   that page's path in the locale;
  * - a path no page ever had → not found.
  *
  * Returned redirect paths have no locale prefix when they are landing paths;
@@ -51,11 +59,13 @@ export async function resolveLandingPath(
   locale: string,
   path: string,
 ): Promise<LandingResolution> {
-  const slug = await store.findSlug(locale, path);
+  const own = await store.findSlug(locale, path);
+  const slug = own ?? (await store.findSlugElsewhere(locale, path));
   if (!slug) return { kind: 'not-found' };
+  const temporary = own ? {} : { temporary: true };
 
   let pageId = slug.pageId;
-  let viaRedirect = false;
+  let viaRedirect = !own;
   for (let hop = 0; hop < MAX_HOPS; hop++) {
     const page = await store.findPage(pageId);
     if (!page) return { kind: 'not-found' };
@@ -68,7 +78,7 @@ export async function resolveLandingPath(
           : await store.currentPath(page.id, locale);
       if (!current) return { kind: 'not-found' };
       if (viaRedirect || current !== path) {
-        return { kind: 'redirect', path: current };
+        return { kind: 'redirect', path: current, ...temporary };
       }
       const view = await store.view(page.id, locale);
       return view ? { kind: 'page', page: view } : { kind: 'not-found' };
@@ -79,7 +89,9 @@ export async function resolveLandingPath(
       viaRedirect = true;
       continue;
     }
-    if (page.redirectPath) return { kind: 'redirect', path: page.redirectPath };
+    if (page.redirectPath) {
+      return { kind: 'redirect', path: page.redirectPath, ...temporary };
+    }
     return page.status === 'retired' ? { kind: 'gone' } : { kind: 'not-found' };
   }
   return { kind: 'not-found' };

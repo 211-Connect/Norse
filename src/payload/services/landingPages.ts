@@ -106,6 +106,29 @@ class PayloadLandingStore implements LandingStore {
     };
   }
 
+  async findSlugElsewhere(locale: string, path: string) {
+    const { docs } = await this.payload.find({
+      collection: 'landing-page-slugs',
+      where: this.where({
+        locale: { not_equals: locale },
+        path: { equals: path },
+      }),
+      sort: '-current',
+      limit: 1,
+      depth: 0,
+      pagination: false,
+      select: { page: true, locale: true, path: true, current: true },
+    });
+    const row = docs[0];
+    if (!row) return null;
+    return {
+      pageId: relationId(row.page)!,
+      locale: row.locale,
+      path: row.path,
+      current: Boolean(row.current),
+    };
+  }
+
   /** One read per page and resolution: `findPage` and `view` share it. */
   private readonly pages = new Map<string, Promise<LandingPage | null>>();
 

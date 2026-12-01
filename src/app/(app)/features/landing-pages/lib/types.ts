@@ -61,7 +61,15 @@ export type LandingPageView = {
 
 export type LandingResolution =
   | { kind: 'page'; page: LandingPageView }
-  | { kind: 'redirect'; path: string }
+  | {
+      kind: 'redirect';
+      path: string;
+      /**
+       * A guess, not a move: the path is another locale's address of the
+       * page (a 307, not a 308).
+       */
+      temporary?: boolean;
+    }
   | { kind: 'gone' }
   | { kind: 'not-found' };
 

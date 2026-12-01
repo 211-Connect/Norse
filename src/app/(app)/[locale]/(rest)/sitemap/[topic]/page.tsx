@@ -1,11 +1,12 @@
 import { getCookies } from 'cookies-next/server';
 import { cookies, headers } from 'next/headers';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { Metadata } from 'next/types';
 import { cache } from 'react';
 
 import { SitemapTopicTree } from '@/app/(app)/features/landing-pages/components/html-sitemap';
+import { topicSlugIn } from '@/app/(app)/features/landing-pages/lib/hub';
 import { topicSlugsByLocale } from '@/app/(app)/features/landing-pages/lib/htmlSitemap';
 import { landingAlternates } from '@/app/(app)/features/landing-pages/lib/seo';
 import { localizedLandingHref } from '@/app/(app)/features/landing-pages/lib/slugs';
@@ -23,7 +24,20 @@ type Props = { params: Promise<{ locale: string; topic: string }> };
 const getTopicSitemap = cache(async (locale: string, slug: string) => {
   const data = await getHtmlSitemap(locale);
   const topic = data.topics.find((t) => t.slug === slug);
-  if (!topic) notFound();
+  if (!topic) {
+    // Another locale's slug (the language switcher keeps the path).
+    const own = topicSlugIn(data.sitemap, slug, data.linkLocale);
+    if (own && own !== slug) {
+      redirect(
+        localizedLandingHref(
+          `sitemap/${own}`,
+          locale,
+          data.appConfig.i18n.defaultLocale,
+        ),
+      );
+    }
+    notFound();
+  }
   return { ...data, topic };
 });
 

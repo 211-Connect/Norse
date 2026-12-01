@@ -431,10 +431,18 @@ to add coordinates (an area search needs none).
 
 - **Unknown paths:** before any lookup, `couldBeLandingPath`
   (`server/landing-data.ts`) checks that both segments are slugs and that
-  the first is a topic slug some address of the tenant ever had in the
+  the first is a topic slug some address of the tenant ever had in any
   locale (`listLandingTopicSlugs`: current and old, one cached list per
   tenant). Anything else is a 404 with no lookup and no cache entry of its
   own, so made-up two-segment paths (bots, typos) cost nothing per path.
+- **Another locale's address:** the language switcher keeps the path and
+  swaps the locale prefix, so switching from `/es/bancos-de-alimentos/…`
+  asks English for `/bancos-de-alimentos/…`. A path the locale never had
+  but another locale has (current or old) resolves through that page
+  (`findSlugElsewhere`, current addresses first) to the page's own path in
+  the locale, as a 307 (`temporary`): a guess, not a move, so browsers do
+  not keep it. The hub and the HTML sitemap's topic pages do the same with
+  the topic slug (`topicSlugIn`, `lib/hub.ts`).
 - **Lookup:** `getLandingPage`
   (`features/landing-pages/server/landing-page-data.ts`) resolves the path
   through `getLandingResolution` (cached, see Caching). A redirect is a 308
@@ -502,13 +510,15 @@ to add coordinates (an area search needs none).
 ### Topic hub
 
 `[locale]/(rest)/[topic]/page.tsx`: `/{topic-slug}` (the topic crumb's
-link) shows the topic's services across the whole tenant, never a redirect.
+link) shows the topic's services across the whole tenant. It redirects only
+another locale's slug to the locale's own (307).
 
 - **Data:** `getLandingHub` (`server/landing-page-data.ts`) finds the
   topic's live pages in the locale in the cached page list (`hubPages`,
   `lib/hub.ts`) and takes the topic's search and name from one of them
-  (`getLandingResolution`, cached). An unknown slug, or one with no live
-  page in the locale, is a 404.
+  (`getLandingResolution`, cached). Another locale's slug redirects to this
+  locale's; an unknown slug, or one with no live page in the locale, is a
+  404.
 - **Results:** the same pipeline as a page (`getLandingResults`), with the
   topic's search and no region. The location field is empty
   (`fixedLocation` with no location, so a saved location is not shown);

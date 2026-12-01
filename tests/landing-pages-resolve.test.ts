@@ -14,6 +14,10 @@ function fakeStore(pages: PageRow[], slugs: SlugRow[]): LandingStore {
     async findSlug(locale, path) {
       return slugs.find((s) => s.locale === locale && s.path === path) ?? null;
     },
+    async findSlugElsewhere(locale, path) {
+      const rows = slugs.filter((s) => s.locale !== locale && s.path === path);
+      return rows.find((s) => s.current) ?? rows[0] ?? null;
+    },
     async findPage(id) {
       return pages.find((p) => p.id === id) ?? null;
     },
@@ -76,7 +80,30 @@ describe('resolveLandingPath', () => {
       (await resolveLandingPath(store, 'es', 'alimentos/tacoma-wa')).kind,
       'page',
     );
+    assert.deepEqual(
+      await resolveLandingPath(store, 'en', 'alimentos/tacoma-wa'),
+      { kind: 'redirect', path: 'food/tacoma-wa', temporary: true },
+    );
+  });
+
+  test("another locale's path redirects, for now, to the locale's own", async () => {
     assert.deepEqual(await resolveLandingPath(store, 'es', 'food/tacoma-wa'), {
+      kind: 'redirect',
+      path: 'alimentos/tacoma-wa',
+      temporary: true,
+    });
+    // An old path of another locale too.
+    assert.deepEqual(
+      await resolveLandingPath(store, 'es', 'food-banks/tacoma-wa'),
+      { kind: 'redirect', path: 'alimentos/tacoma-wa', temporary: true },
+    );
+  });
+
+  test("another locale's path answers as its page does, and a locale with no address is not found", async () => {
+    assert.deepEqual(await resolveLandingPath(store, 'es', 'food/ruston-wa'), {
+      kind: 'gone',
+    });
+    assert.deepEqual(await resolveLandingPath(store, 'fr', 'food/tacoma-wa'), {
       kind: 'not-found',
     });
   });

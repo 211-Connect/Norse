@@ -48,19 +48,19 @@ const getLandingTopicSlugs = cache(
 
 /**
  * Whether `topic/place` could be a landing page of the tenant: both segments
- * slugs, and the topic one an address of the tenant ever had in the locale.
+ * slugs, and the topic one an address of the tenant ever had in any locale
+ * (another locale's address redirects to the locale's own).
  * A path that fails is not found without a lookup or a cache entry of its
  * own, so made-up paths (bots, typos) cost one shared, cached list.
  */
 export async function couldBeLandingPath(
   tenantId: string,
-  locale: string,
   topic: string,
   place: string,
 ): Promise<boolean> {
   if (!SLUG_PATTERN.test(topic) || !SLUG_PATTERN.test(place)) return false;
   const slugs = await getLandingTopicSlugs(tenantId);
-  return slugs[locale]?.includes(topic) ?? false;
+  return Object.values(slugs).some((list) => list.includes(topic));
 }
 
 /** What `topic/place` answers for the tenant in the locale. */

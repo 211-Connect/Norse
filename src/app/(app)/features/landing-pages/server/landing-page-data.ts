@@ -1,4 +1,4 @@
-import { notFound, permanentRedirect } from 'next/navigation';
+import { notFound, permanentRedirect, redirect } from 'next/navigation';
 import { cache } from 'react';
 
 import { type RawSearchParams } from '@/app/(app)/features/search/intent';
@@ -19,7 +19,7 @@ import { type FiltersMap } from '@/types/search';
 
 import { landingAreas } from '../lib/areas';
 import { type CopyField, fillCopy, regionDisplayName } from '../lib/copy';
-import { hubPages } from '../lib/hub';
+import { hubPages, topicSlugIn } from '../lib/hub';
 import { refinementQuery, requestedPage } from '../lib/search';
 import { redirectHref } from '../lib/seo';
 import { localizedLandingHref, stateName } from '../lib/slugs';
@@ -74,7 +74,7 @@ const resolveLandingPage = cache(
   ): Promise<{ appConfig: AppConfig; page: LandingPageView }> => {
     const appConfig = await getAppConfigWithoutHost(locale);
     if (!servesLandingPages(appConfig)) notFound();
-    if (!(await couldBeLandingPath(appConfig.tenantId, locale, topic, place))) {
+    if (!(await couldBeLandingPath(appConfig.tenantId, topic, place))) {
       notFound();
     }
 
@@ -84,14 +84,14 @@ const resolveLandingPage = cache(
       `${topic}/${place}`,
     );
     if (resolution.kind === 'redirect') {
-      permanentRedirect(
-        redirectHref(
-          resolution.path,
-          locale,
-          appConfig.i18n.defaultLocale,
-          refinements,
-        ),
+      const href = redirectHref(
+        resolution.path,
+        locale,
+        appConfig.i18n.defaultLocale,
+        refinements,
       );
+      if (resolution.temporary) redirect(href);
+      permanentRedirect(href);
     }
     // A gone page answers 404: the App Router has no 410 (see the doc).
     if (resolution.kind !== 'page') notFound();
@@ -224,7 +224,14 @@ export const getLandingHub = cache(async (locale: string, topic: string) => {
   if (!servesLandingPages(appConfig)) notFound();
   const sitemap = await getLandingSitemap(appConfig.tenantId);
   const hub = hubPages(sitemap, topic, locale);
-  if (!hub) notFound();
+  if (!hub) {
+    // Another locale's slug (the language switcher keeps the path).
+    const own = topicSlugIn(sitemap, topic, locale);
+    if (own && own !== topic) {
+      redirect(localizedLandingHref(own, locale, appConfig.i18n.defaultLocale));
+    }
+    notFound();
+  }
 
   // The topic's search and name, from one of its pages: already cached.
   const resolution = await getLandingResolution(
