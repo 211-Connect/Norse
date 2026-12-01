@@ -330,8 +330,20 @@ export function Header() {
   );
 
   const mobileSitemap = v2
-    ? sitemap.filter(
-        (item) => (item as { key?: string } | null)?.key !== SAFE_EXIT_KEY,
+    ? sitemap.map((item) =>
+        (item as { key?: string } | null)?.key === SAFE_EXIT_KEY ? (
+          <li key={SAFE_EXIT_KEY} className="sr-only focus-within:not-sr-only">
+            <SafeExitLink
+              className={cn(
+                buttonVariants({ variant: 'outline' }),
+                'flex items-center gap-1',
+                QUICK_EXIT_CLASSNAME,
+              )}
+            />
+          </li>
+        ) : (
+          item
+        ),
       )
     : sitemap;
 
