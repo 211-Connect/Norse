@@ -40,7 +40,9 @@ export const omitPagePins = (
 };
 
 /** The list card of each service on the page, for pins of the service's other locations. */
-export const cardIdsByService = (pagePins: SearchPin[]): Map<string, string> => {
+export const cardIdsByService = (
+  pagePins: SearchPin[],
+): Map<string, string> => {
   const cards = new Map<string, string>();
   for (const pin of pagePins) {
     if (pin.serviceId && !cards.has(pin.serviceId)) {
@@ -64,6 +66,14 @@ export const cardIdOfSite = (
   }
   return null;
 };
+
+/** A grouped list shows one location per service, so the map still has other locations to draw. */
+export const pageHoldsEveryPin = (
+  totalResults: number,
+  results: readonly { alsoAtCount?: number }[],
+): boolean =>
+  totalResults <= results.length &&
+  !results.some((result) => (result.alsoAtCount ?? 0) > 0);
 
 export const groupPinsBySite = (pins: SearchPin[]): PinSite[] => {
   const sites = new Map<string, PinSite>();

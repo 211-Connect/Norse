@@ -141,3 +141,11 @@ test('the +N locations text has en and es plural keys', async () => {
     assert.match(file.also_at_count_other, /\{\{count\}\}/, locale);
   }
 });
+
+test('a grouped page with +N locations still fetches the other pins', async () => {
+  const { pageHoldsEveryPin } =
+    await import('../src/app/(app)/features/search/utils/map-pins');
+  assert.equal(pageHoldsEveryPin(2, [{}, {}]), true);
+  assert.equal(pageHoldsEveryPin(2, [{}, { alsoAtCount: 3 }]), false);
+  assert.equal(pageHoldsEveryPin(5, [{}, {}]), false);
+});

@@ -27,6 +27,7 @@ import {
   cardIdsByService,
   groupPinsBySite,
   omitPagePins,
+  pageHoldsEveryPin,
 } from '../utils/map-pins';
 import { useRegionArea } from '../hooks/useRegionArea';
 import { useSearchPins } from '../hooks/useSearchPins';
@@ -109,7 +110,7 @@ export function MapContainer({ phoneView = false }: { phoneView?: boolean }) {
   const regionArea = useRegionArea(region, i18n.language);
   const searchArea = regionArea?.geometry;
   // When the page holds every result, the pins could add nothing to it.
-  const isWholeSearchOnPage = totalResults <= results.length;
+  const isWholeSearchOnPage = pageHoldsEveryPin(totalResults, results);
   const { pins, isLoading: isLoadingPins } = useSearchPins(
     isWholeSearchOnPage ? null : pinsQuery,
   );
