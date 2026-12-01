@@ -4,6 +4,7 @@ import { describe, it } from 'node:test';
 import {
   LEGACY_NEED_VOCABULARY,
   SUNE_NEED_VOCABULARY,
+  isSeedScorecard,
   selectNeedVocabulary,
 } from '../src/payload/components/scorecards/needVocabulary';
 import { validateScorecardWeights } from '../src/payload/components/scorecards/scorecardEditorHelpers';
@@ -79,6 +80,15 @@ describe('scorecard editor need vocabulary', () => {
     assert.equal(
       selectNeedVocabulary({ 'ZZ-999': 1 }, true),
       SUNE_NEED_VOCABULARY,
+    );
+  });
+
+  it('treats both seed scorecards as default and a tenant row as an override', () => {
+    assert.equal(isSeedScorecard('default'), true);
+    assert.equal(isSeedScorecard('sune-v1'), true);
+    assert.equal(
+      isSeedScorecard('11111111-1111-4111-8111-111111111111'),
+      false,
     );
   });
 
