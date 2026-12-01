@@ -80,3 +80,13 @@ test('the radius is in one place at a time: the filter panel needs a URL point a
     true,
   );
 });
+
+test('v2 call with no radius uses the tenant default radius when it has one', () => {
+  const url = buildV2Url(
+    'http://api',
+    new URLSearchParams('query=food&coords=-122.3,47.6'),
+    't1',
+    { defaultRadius: 10 },
+  );
+  assert.equal(new URL(url).searchParams.get('distance'), '10');
+});
