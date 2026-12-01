@@ -30,6 +30,11 @@ ISS-2514/ISS-2517, and the canonical always follows the page it is on.
 
 Tests: `tests/resource-seo.test.ts`.
 
+## Stale `/es/es/…` URLs
+
+Old pagination links with a doubled locale prefix get a `301` to the single-prefix URL, so Search Console moves
+them from 404 to "Page with redirect". See [locale-routing.md](locale-routing.md#repeated-locale-prefix-eses).
+
 ## Not built yet (sub-issues of ISS-2672)
 
 | Piece | Ticket | Blocked on |
