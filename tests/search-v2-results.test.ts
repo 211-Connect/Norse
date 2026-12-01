@@ -5,6 +5,7 @@ import type { ResultType } from '../src/app/(app)/shared/store/results';
 import {
   hitToResult,
   weakMatchText,
+  weakNoteWithHits,
   v2Results,
   v2CallFailed,
   v2ResultsPending,
@@ -218,4 +219,32 @@ test('v2Results: English facet name survives when the locale is en', () => {
   const out = v2Results(data, [], 'en');
   assert.ok(out);
   assert.match(JSON.stringify(out.results[0].facets), /"Kind"/);
+});
+
+test('weakNoteWithHits: weak match with hits shows its own note', () => {
+  assert.equal(
+    weakNoteWithHits({ weak: true, resultCount: 3, contactNumber: '555' }),
+    'These results may not closely match your search. Need help? Call 555.',
+  );
+});
+
+test('weakNoteWithHits: no number falls back to 211', () => {
+  assert.equal(
+    weakNoteWithHits({ weak: true, resultCount: 1, contactNumber: undefined }),
+    'These results may not closely match your search. Need help? Call 211.',
+  );
+});
+
+test('weakNoteWithHits: no hits leaves the note to the no-results card', () => {
+  assert.equal(
+    weakNoteWithHits({ weak: true, resultCount: 0, contactNumber: '555' }),
+    undefined,
+  );
+});
+
+test('weakNoteWithHits: hits without weak_match show no note', () => {
+  assert.equal(
+    weakNoteWithHits({ weak: false, resultCount: 5, contactNumber: '555' }),
+    undefined,
+  );
 });
