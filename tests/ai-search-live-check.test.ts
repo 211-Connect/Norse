@@ -12,7 +12,10 @@ const WA = 'bad518d2-c4f3-4e41-9692-17b48f2f384e';
 
 test('readPageConfig reads escaped JSON', () => {
   const html = `x \\"searchEngine\\":\\"classic\\" y \\"tenantId\\":\\"${WA}\\" z`;
-  assert.deepEqual(readPageConfig(html), { engines: ['classic'], tenantIds: [WA] });
+  assert.deepEqual(readPageConfig(html), {
+    engines: ['classic'],
+    tenantIds: [WA],
+  });
 });
 
 test('readPageConfig reads unescaped JSON', () => {
@@ -24,10 +27,17 @@ test('readPageConfig reads unescaped JSON', () => {
 });
 
 test('readPageConfig returns empty arrays when none', () => {
-  assert.deepEqual(readPageConfig('<html></html>'), { engines: [], tenantIds: [] });
+  assert.deepEqual(readPageConfig('<html></html>'), {
+    engines: [],
+    tenantIds: [],
+  });
 });
 
-const entry = { domain: 'search.wa211.org', tenantId: WA, engine: 'ai_classification' };
+const entry = {
+  domain: 'search.wa211.org',
+  tenantId: WA,
+  engine: 'ai_classification',
+};
 
 test('checkEngine ok', () => {
   assert.equal(
@@ -51,21 +61,29 @@ test('checkEngine fails when no engine', () => {
 
 test('checkEngine fails on more than one engine', () => {
   assert.notEqual(
-    checkEngine(entry, { engines: ['ai_classification', 'classic'], tenantIds: [WA] }),
+    checkEngine(entry, {
+      engines: ['ai_classification', 'classic'],
+      tenantIds: [WA],
+    }),
     null,
   );
 });
 
 test('checkEngine fails on tenant mismatch', () => {
   assert.match(
-    String(checkEngine(entry, { engines: ['ai_classification'], tenantIds: ['x'] })),
+    String(
+      checkEngine(entry, { engines: ['ai_classification'], tenantIds: ['x'] }),
+    ),
     /tenant .* not in page/,
   );
 });
 
 test('checkPredictResponse', () => {
   assert.equal(checkPredictResponse('d', 200, { scenario: 'rent' }), null);
-  assert.match(String(checkPredictResponse('d', 502, { scenario: 'rent' })), /502/);
+  assert.match(
+    String(checkPredictResponse('d', 502, { scenario: 'rent' })),
+    /502/,
+  );
   assert.match(String(checkPredictResponse('d', 200, null)), /no scenario/);
   assert.match(String(checkPredictResponse('d', 200, {})), /no scenario/);
 });
@@ -93,12 +111,18 @@ test('buildPredictRequest', () => {
 
 test('tenants.json is well formed', () => {
   const list = JSON.parse(
-    readFileSync(new URL('../scripts/ai-search-live-check/tenants.json', import.meta.url), 'utf8'),
+    readFileSync(
+      new URL('../scripts/ai-search-live-check/tenants.json', import.meta.url),
+      'utf8',
+    ),
   );
   assert.ok(list.length > 0);
   for (const t of list) {
     assert.equal(t.tenantId.length, 36);
     assert.equal(t.engine, 'ai_classification');
   }
-  assert.equal(new Set(list.map((t: { domain: string }) => t.domain)).size, list.length);
+  assert.equal(
+    new Set(list.map((t: { domain: string }) => t.domain)).size,
+    list.length,
+  );
 });

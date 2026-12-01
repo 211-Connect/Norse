@@ -21,7 +21,8 @@ export function checkEngine(entry, pageConfig) {
   if (engines[0] !== engine) {
     return `${domain}: searchEngine is ${engines[0]}, expected ${engine}`;
   }
-  if (!tenantIds.includes(tenantId)) return `${domain}: tenant ${tenantId} not in page`;
+  if (!tenantIds.includes(tenantId))
+    return `${domain}: tenant ${tenantId} not in page`;
   return null;
 }
 
@@ -35,7 +36,13 @@ export function checkPredictResponse(domain, status, body) {
   return ok ? null : `${domain}: predict 200 but no scenario`;
 }
 
-export function buildPredictRequest({ baseUrl, tenantId, apiKey, query, locale }) {
+export function buildPredictRequest({
+  baseUrl,
+  tenantId,
+  apiKey,
+  query,
+  locale,
+}) {
   const base = baseUrl.replace(/\/+$/, '');
   const url =
     `${base}/search/predict?query=${encodeURIComponent(query)}` +
