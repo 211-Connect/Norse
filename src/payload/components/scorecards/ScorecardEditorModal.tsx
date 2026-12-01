@@ -37,15 +37,18 @@ const formatDateTime = (value: string | null | undefined): string => {
 
 type ScorecardEditorModalProps = {
   selectedTaxonomy: ScorecardTaxonomyItemDto;
+  v2ApiEnabled: boolean;
   onClose: () => void;
 };
 
 export function ScorecardEditorModal({
   selectedTaxonomy,
+  v2ApiEnabled,
   onClose,
 }: ScorecardEditorModalProps) {
   const {
     scorecardState,
+    vocabulary,
     weightInputs,
     validationErrors,
     applyToChildren,
@@ -63,6 +66,7 @@ export function ScorecardEditorModal({
     handleEnable,
   } = useScorecardEditor({
     selectedTaxonomy,
+    v2ApiEnabled,
   });
 
   const taxonomyCode = selectedTaxonomy.code;
@@ -164,6 +168,7 @@ export function ScorecardEditorModal({
             )}
 
             <ScorecardWeightsTable
+              vocabulary={vocabulary}
               weightInputs={weightInputs}
               validationErrors={validationErrors}
               onWeightChange={(needCode, value) =>
@@ -201,6 +206,7 @@ export function ScorecardEditorModal({
 
             {previewVersion && (
               <ScorecardVersionPreview
+                vocabulary={vocabulary}
                 previewVersion={previewVersion}
                 onClosePreview={() => setPreviewVersion(null)}
               />
