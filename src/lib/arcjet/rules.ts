@@ -1,37 +1,65 @@
-import { detectBot, filter, slidingWindow } from '@arcjet/next';
+import { detectBot, filter, shield, slidingWindow } from '@arcjet/next';
 
 /**
- * Bots allowed through `detectBot`. Evidence measured 2026-10-16 from prod
- * logs over ~4h. Arcjet denies a request when ANY of its labels is
- * unallowed, so a bot carrying two labels needs both named.
+ * Bots allowed through `detectBot`, by name. The only category is MONITOR:
+ * a new bot Arcjet files under any other category (e.g. Exa, Azure AI
+ * Searchbot under SEARCH_ENGINE) is denied until it is named here. Arcjet denies a request
+ * when ANY of its labels is unallowed, so a bot carrying two labels needs
+ * both named. A client that only copies a bot's user agent is caught by the
+ * `spoofed_bot` rule (`rule-results.ts`), not by this list.
  */
 export const ARCJET_ALLOWED_BOTS = [
-  'CATEGORY:SEARCH_ENGINE',
-  'CATEGORY:PREVIEW',
-  'CATEGORY:MONITOR',
-  // Verified Meta requests carry two labels: META_WEBINDEXER (allowed via
-  // SEARCH_ENGINE) and FACEBOOK_CRAWLER. 2,389 denials in 2.5h.
-  'FACEBOOK_CRAWLER',
-  // State of Minnesota's accessibility scanner reaching MBOA via the mn.gov
-  // proxy. 10,747 denials in 4h20m. CATEGORY:UNKNOWN, so it must be named.
-  // Pending confirmation with MBOA (ISS-1737).
-  'SITEIMPROVE_CRAWLER',
-  // Non-US search engines, CATEGORY:UNKNOWN in Arcjet's taxonomy. MBOA
-  // serves Hmong and Somali communities.
+  // Search engines.
+  'GOOGLE_CRAWLER',
+  'GOOGLE_CRAWLER_MOBILE',
+  'GOOGLE_CRAWLER_IMAGE',
+  // Search Console URL inspection.
+  'GOOGLE_INSPECTION_TOOL',
+  'BING_CRAWLER',
+  'APPLE_CRAWLER',
+  'DUCKDUCKGO_CRAWLER',
+  'YANDEX_CRAWLER',
+  'QWANT_CRAWLER',
   'NAVER_CRAWLER',
   'BAIDU_CRAWLER',
-  // PageSpeed Insights / Lighthouse. Only in CATEGORY:GOOGLE and
-  // CATEGORY:OPTIMIZER, so it must be named. Needed for SEO baselines.
-  'GOOGLE_LIGHTHOUSE',
-  // AI assistants fetching a page for a person who asked them (e.g. "find a
-  // food bank near me"), not crawling for training: ChatGPT-User,
-  // OAI-SearchBot, Perplexity-User, Claude-User. All are CATEGORY:AI, which
-  // is otherwise denied. Training crawlers stay denied and are disallowed in
-  // robots.txt (`DISALLOWED_CRAWLERS` in src/app/robotsRules.ts).
+  'AMAZON_SEARCHBOT',
+  // Ads.
+  'GOOGLE_ADSBOT',
+  'GOOGLE_ADSBOT_MOBILE',
+  // Link previews. Verified Meta requests carry META_WEBINDEXER and
+  // FACEBOOK_CRAWLER together.
+  'FACEBOOK_CRAWLER',
+  'FACEBOOK_SHARE_CRAWLER',
+  'META_WEBINDEXER',
+  'IMESSAGE_PREVIEW',
+  // Android Messages previews of links sent by SMS; carries
+  // IMESSAGE_PREVIEW too.
+  'GOOGLE_MESSAGES',
+  'WHATSAPP_CRAWLER',
+  'SLACK_CRAWLER',
+  'LINKEDIN_CRAWLER',
+  'SKYPE_PREVIEW',
+  'TWITTER_CRAWLER',
+  // AI assistants fetching a page for a person who asked them.
   'OPENAI_CRAWLER_USER',
-  'OPENAI_CRAWLER_SEARCH',
-  'PERPLEXITY_USER',
   'ANTHROPIC_CRAWLER_USER',
+  'PERPLEXITY_USER',
+  'DUCKASSIST_BOT',
+  // AI search indexers.
+  'OPENAI_CRAWLER_SEARCH',
+  'ANTHROPIC_CRAWLER_SEARCH',
+  'PERPLEXITY_CRAWLER',
+  // AI training crawlers.
+  'OPENAI_CRAWLER',
+  'ANTHROPIC_CRAWLER',
+  'AMAZON_CRAWLER',
+  // Uptime monitors (MBOA requirement).
+  'CATEGORY:MONITOR',
+  // State of Minnesota's accessibility scanner reaching MBOA via the mn.gov
+  // proxy (MBOA requirement, ISS-1737).
+  'SITEIMPROVE_CRAWLER',
+  // PageSpeed Insights / Lighthouse, for SEO baselines.
+  'GOOGLE_LIGHTHOUSE',
   // Advanced Signals (the browser script's `aj_signals` cookie). Allowed at
   // first so signal-based denials show up as `allowed_bots` in our records
   // without blocking anyone; remove once the data shows few false positives.
@@ -40,32 +68,12 @@ export const ARCJET_ALLOWED_BOTS = [
 
 /**
  * ISS-1744: a request with no User-Agent cannot be evaluated by the bot rule
- * and today ends as CONCLUSION_ERROR (fail-open). Arcjet support recommends
- * denying it outright. The filter rule runs in DRY_RUN until the dry-run
- * impact has been read after deploy; then switch its mode to LIVE.
+ * and otherwise ends as CONCLUSION_ERROR (fail-open). No real browser sends
+ * an empty User-Agent, so the rule is LIVE: Arcjet denies it locally,
+ * without a Decide API call.
  */
 export const NO_USER_AGENT_FILTER =
   'len(http.request.headers["user-agent"]) eq 0' as const;
-
-/**
- * A "browser" on a hosting network: a hosting/cloud IP that is not a known
- * crawler and not a relay (iCloud Private Relay), sending `sec-fetch-mode`,
- * which only real browsers (and tools imitating them) send. Rule recommended
- * by Arcjet support (2026-11-18): about a third of our traffic came from
- * hosting networks (AWS, Tencent, Google Cloud, Zillion AS54801, Huawei,
- * BytePlus, Zenlayer), ~123k requests a day claiming to be a browser; the
- * Zillion traffic carries complete, consistent browser headers, so only the
- * network gives it away.
- *
- * Would also block real people on VPNs or cloud desktops (a small share per
- * Arcjet) and any allowed bot that runs a real browser from a cloud IP
- * without being flagged a crawler (check `allowed_bots` on the dry-run
- * matches, e.g. GOOGLE_LIGHTHOUSE, OPENAI_CRAWLER_USER). DRY_RUN on every
- * route: read the `dry_run_matches` in `arcjet_decision` records before
- * promoting to LIVE.
- */
-export const HOSTING_IP_FILTER =
-  'ip.src.hosting and not ip.src.crawler and not ip.src.relay and len(http.request.headers["sec-fetch-mode"]) gt 0' as const;
 
 /** Requests one client IP may make per minute (`ARCJET_RATE_LIMIT_PER_MINUTE`). */
 export const ARCJET_DEFAULT_RATE_LIMIT_PER_MINUTE = 60;
@@ -111,13 +119,13 @@ export function buildArcjetRules(
       allow: [...ARCJET_ALLOWED_BOTS],
     }),
     filter({
-      mode: 'DRY_RUN',
+      mode: 'LIVE',
       deny: [NO_USER_AGENT_FILTER],
     }),
-    filter({
-      mode: 'DRY_RUN',
-      deny: [HOSTING_IP_FILTER],
-    }),
+    // Attack-pattern detection (injection-style payloads), recommended by
+    // Arcjet support for the 25 Nov 2026 requests. DRY_RUN until the
+    // `shield` rule results show no real visitors.
+    shield({ mode: 'DRY_RUN' }),
   ];
 }
 

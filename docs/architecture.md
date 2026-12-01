@@ -260,13 +260,12 @@ handling or Arcjet rules should be checked against this deployment.
 The rule set (`buildArcjetRules` in `src/lib/arcjet/rules.ts`) also carries a
 `filter` rule denying requests with no `User-Agent`
 (`NO_USER_AGENT_FILTER`, ISS-1744): such requests cannot be evaluated by the
-bot rule and otherwise end as `CONCLUSION_ERROR` (fail-open). It runs in
-`DRY_RUN`, so the decision stays ALLOW and matches appear in the
-`dry_run_matches` field of `arcjet_decision` records (capped per route and
-rule). The promotion step is to read the dry-run impact
-after deploy (Arcjet dashboard and those log lines) and then flip the mode to
-`LIVE`. On 2026-10-16 the only traffic observed in this class was Outlook
-link-scanning from Microsoft's `2a01:111:f400::/48` range.
+bot rule and otherwise end as `CONCLUSION_ERROR` (fail-open). It is `LIVE`
+(645 matches in the 7 days to 2026-12-01). On 2026-10-16 the only traffic
+observed in this class was Outlook link-scanning from Microsoft's
+`2a01:111:f400::/48` range. The full rule list, the code rules and how a
+`DRY_RUN` rule is promoted are in [bot-protection.md](/docs/bot-protection.md)
+("Rules").
 
 #### Blocked traffic analytics (ISS-2366)
 

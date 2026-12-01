@@ -35,6 +35,10 @@ const instruments = lazy((meter) => ({
   pageRequests: meter.createCounter('norse.page.requests', {
     description: 'Page requests through the proxy, by returning client',
   }),
+  ruleResults: meter.createCounter('norse.arcjet.rule_results', {
+    description:
+      'Arcjet and code rules that matched, were undetermined or failed, per decision',
+  }),
 }));
 
 export interface ArcjetDecisionLabels {
@@ -63,6 +67,41 @@ export function recordArcjetDecision(
     });
     if (conclusion === 'DENIED_NOT_ENFORCED') {
       instruments().servedDenied.add(1, { host, route });
+    }
+  } catch {
+    // Telemetry must never break a request (plan rule 7).
+  }
+}
+
+export interface ArcjetRuleResultLabels {
+  conclusion: ArcjetConclusion;
+  enforced: boolean;
+  host: string;
+  /** `humanHintOf` in src/lib/arcjet/rule-results.ts. */
+  humanHint: string;
+}
+
+/**
+ * One sample per rule result of a decision (`match`, `undetermined`,
+ * `error`; `no_match` is not counted). `conclusion` is the decision's, so a
+ * match on an already denied request can be told from one that would add a
+ * denial. Never throws.
+ */
+export function recordArcjetRuleResults(
+  results: readonly { rule: string; mode: string; outcome: string }[],
+  labels: ArcjetRuleResultLabels,
+): void {
+  try {
+    for (const { rule, mode, outcome } of results) {
+      instruments().ruleResults.add(1, {
+        rule,
+        mode,
+        outcome,
+        conclusion: labels.conclusion,
+        enforced: labels.enforced ? 'true' : 'false',
+        host: labels.host || 'unknown',
+        human_hint: labels.humanHint,
+      });
     }
   } catch {
     // Telemetry must never break a request (plan rule 7).
