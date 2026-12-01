@@ -9,6 +9,7 @@ export type NeedDefinition = {
 
 export type NeedVocabulary = {
   codeLabel: string;
+  seedOwner: string;
   needs: NeedDefinition[];
 };
 
@@ -34,11 +35,13 @@ const legacyNeeds: NeedDefinition[] = Object.entries(
 
 export const LEGACY_NEED_VOCABULARY: NeedVocabulary = {
   codeLabel: 'UWWW',
+  seedOwner: 'default',
   needs: legacyNeeds,
 };
 
 export const SUNE_NEED_VOCABULARY: NeedVocabulary = {
   codeLabel: 'SUNE',
+  seedOwner: 'sune-v1',
   needs: suneNeeds,
 };
 
@@ -63,4 +66,10 @@ export function selectNeedVocabulary(
   }
 
   return v2ApiEnabled ? SUNE_NEED_VOCABULARY : LEGACY_NEED_VOCABULARY;
+}
+
+export function isSeedScorecard(owner: string | undefined): boolean {
+  return [LEGACY_NEED_VOCABULARY, SUNE_NEED_VOCABULARY].some(
+    (vocabulary) => vocabulary.seedOwner === owner,
+  );
 }
