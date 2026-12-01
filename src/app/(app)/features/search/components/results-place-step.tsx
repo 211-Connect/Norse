@@ -8,6 +8,7 @@ import { LOCATION_INPUT_ID } from '@/app/(app)/shared/lib/constants';
 import { isEverywhereLocation } from '@/app/(app)/shared/lib/search-utils';
 import {
   searchCoordinatesAtom,
+  searchDistanceAtom,
   searchLocationAtom,
   searchRegionAtom,
 } from '@/app/(app)/shared/store/search';
@@ -23,6 +24,7 @@ export function ResultsPlaceStep() {
   const searchLocation = useAtomValue(searchLocationAtom);
   const searchCoordinates = useAtomValue(searchCoordinatesAtom);
   const searchRegion = useAtomValue(searchRegionAtom);
+  const searchDistance = useAtomValue(searchDistanceAtom);
   const { write } = useV2Navigate();
 
   useEffect(() => {
@@ -30,7 +32,12 @@ export function ResultsPlaceStep() {
       write(CLEAR_LOCATION_CHANGES, 'replace');
     } else if (isPickedPlace(searchCoordinates, searchRegion)) {
       write(
-        locationChanges(searchLocation, searchCoordinates, searchRegion),
+        locationChanges(
+          searchLocation,
+          searchCoordinates,
+          searchRegion,
+          searchDistance,
+        ),
         'replace',
       );
     }

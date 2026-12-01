@@ -62,6 +62,7 @@ export function v2ApiPath(
 const URGENCY = ['U-0', 'U-1', 'U-2', 'U-3', 'U-4', 'U-X'];
 const CLARIFY = ['auto', 'never'];
 const DEFAULT_LIMIT = 25;
+const DEFAULT_DISTANCE = '0';
 const MAX_LIMIT = 300;
 const RESULT_WINDOW = 10000;
 const WHOLE_NUMBER = /^\d+$/;
@@ -131,6 +132,13 @@ export function buildV2Url(
     })) {
       outgoing.append(key, value);
     }
+  }
+  if (
+    outgoing.has('coords') &&
+    !outgoing.get('region') &&
+    !outgoing.has('distance')
+  ) {
+    outgoing.set('distance', DEFAULT_DISTANCE);
   }
   addAreaSettings(outgoing, areaSettings);
   outgoing.set('tenant_id', tenantId);

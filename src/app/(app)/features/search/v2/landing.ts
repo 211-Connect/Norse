@@ -80,9 +80,21 @@ export function locationChanges(
   location: string,
   coords: number[] | string | null | undefined,
   region: string | null | undefined,
+  distance?: string | null,
 ): V2Changes {
   const text = Array.isArray(coords) ? coords.join(',') : (coords ?? '');
-  return { location, coords: text || null, region: region || null };
+  const radius = distance?.trim();
+  const base = { location, coords: text || null, region: region || null };
+  if (region) return { ...base, distance: null };
+  return radius && text ? { ...base, distance: radius } : base;
+}
+
+export function commitsLocation(
+  location: string | null | undefined,
+  coords: number[] | string | null | undefined,
+  region: string | null | undefined,
+): boolean {
+  return isEverywhereLocation(location) || isPickedPlace(coords, region);
 }
 
 export function toLandingUrl(resultsUrl: string): string {
