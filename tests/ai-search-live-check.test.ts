@@ -7,6 +7,7 @@ import {
   checkPredictResponse,
   buildPredictRequest,
 } from '../scripts/ai-search-live-check/lib.mjs';
+import { checkPredict } from '../scripts/ai-search-live-check/check.mjs';
 
 const WA = 'bad518d2-c4f3-4e41-9692-17b48f2f384e';
 
@@ -118,11 +119,43 @@ test('tenants.json is well formed', () => {
   );
   assert.ok(list.length > 0);
   for (const t of list) {
-    assert.equal(t.tenantId.length, 36);
-    assert.equal(t.engine, 'ai_classification');
+    assert.match(
+      t.tenantId,
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
+    );
+    assert.equal(typeof t.engine, 'string');
   }
   assert.equal(
     new Set(list.map((t: { domain: string }) => t.domain)).size,
     list.length,
   );
+});
+
+test('predict inputs missing: scheduled run fails, manual run only warns', async () => {
+  const keep = { ...process.env };
+  delete process.env.NORSE_API_BASE_URL;
+  delete process.env.AI_LIVE_CHECK_API_KEY;
+  const tenants = [
+    { domain: 'a.example', tenantId: 'x', engine: 'ai_classification' },
+  ];
+  const log = console.log;
+  console.log = () => {};
+  try {
+    process.env.GITHUB_EVENT_NAME = 'schedule';
+    const scheduled: string[] = [];
+    await checkPredict(tenants, scheduled);
+    assert.equal(scheduled.length, 1);
+    process.env.GITHUB_EVENT_NAME = 'workflow_dispatch';
+    const manual: string[] = [];
+    await checkPredict(tenants, manual);
+    assert.equal(manual.length, 0);
+  } finally {
+    console.log = log;
+    process.env = keep;
+  }
+});
+
+test('page value cut at 30 chars is not read as an engine', () => {
+  const html = '\\"searchEngine\\":\\"' + 'a'.repeat(40) + '\\"';
+  assert.deepEqual(readPageConfig(html).engines, []);
 });

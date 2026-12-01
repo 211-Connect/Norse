@@ -38,13 +38,18 @@ async function checkPages(tenants, failures) {
   }
 }
 
-async function checkPredict(tenants, failures) {
+export async function checkPredict(tenants, failures) {
   const baseUrl = process.env.NORSE_API_BASE_URL;
   const apiKey = process.env.AI_LIVE_CHECK_API_KEY;
-  if (!baseUrl || !apiKey) {
-    console.log(
-      '::warning::predict check skipped: NORSE_API_BASE_URL or AI_LIVE_CHECK_API_KEY not set',
-    );
+  if (!baseUrl || !apiKey || !baseUrl.startsWith('https://')) {
+    const message =
+      'predict check not run: NORSE_API_BASE_URL (https) or AI_LIVE_CHECK_API_KEY missing';
+    if (process.env.GITHUB_EVENT_NAME === 'schedule') {
+      console.log(`FAIL predict ${message}`);
+      failures.push(message);
+    } else {
+      console.log(`::warning::${message}`);
+    }
     return;
   }
   const seen = new Set();

@@ -1,4 +1,4 @@
-const ENGINE = /searchEngine\\*"\s*:\s*\\*"([a-z_]{1,30})/g;
+const ENGINE = /searchEngine\\*"\s*:\s*\\*"([a-z_]{1,30})(?=\\*")/g;
 const TENANT = /tenantId\\*"\s*:\s*\\*"([0-9a-fA-F-]{36})/g;
 
 function unique(html, re) {
