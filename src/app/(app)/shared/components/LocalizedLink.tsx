@@ -21,9 +21,15 @@ export const LocalizedLink = (props: LinkProps) => {
 
   let href = props.href?.toString() || '';
 
+  // An href that already names a locale (built from usePathname(), or a CMS link copied from a Spanish page)
+  // is left as it is: prefixing it again gives /es/es/…, which 404s.
+  const firstSegment = href.split(/[/?#]/)[1];
+  const alreadyLocalized = appConfig.i18n.locales.includes(firstSegment);
+
   if (
     currentLanguage !== appConfig.i18n.defaultLocale &&
-    href.startsWith('/')
+    href.startsWith('/') &&
+    !alreadyLocalized
   ) {
     href = `/${currentLanguage}${href}`;
   }
