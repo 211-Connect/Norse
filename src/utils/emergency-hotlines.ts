@@ -41,6 +41,7 @@ export const hotlineText = (line: Hotline): string =>
 const DEFAULT_LABEL_KEYS: Record<string, string> = {
   'Emergency: call 911': 'v2_hotline_emergency',
   'Crisis line': 'v2_hotline_crisis',
+  Emergency: 'v2_emergency_region',
 };
 
 export function translatedHotline(
