@@ -20,6 +20,19 @@ test('action-buttons: v1 keeps the ReferralButton + tel: Call link; only v2 drop
   assert.match(s, /referralType="call_referral"/);
 });
 
+test('no-results-card: query label shows for everyone; the number goes through the one DialButton path', () => {
+  const s = read('no-results-card.tsx');
+  assert.match(s, /<CardDescription>/);
+  assert.match(
+    s,
+    /searchParams\?\.get\('query_label'\) \|\| searchParams\?\.get\('query'\)/,
+  );
+  assert.match(s, /<NoResultsCall/);
+  assert.match(s, /v2=\{appConfig\.featureFlags\?\.enableV2Api === true\}/);
+  assert.doesNotMatch(s, /useIsV2|LocalizedLink/);
+  assert.match(s, /text: textOverride/);
+});
+
 test('the info-block phone dials in v1 and v2', () => {
   const s = read('search-card-components/phone.tsx');
   assert.match(s, /getPhoneHref\(result\.phone\)/);
