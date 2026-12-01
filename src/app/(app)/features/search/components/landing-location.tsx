@@ -15,6 +15,7 @@ import { isEverywhereLocation } from '@/app/(app)/shared/lib/search-utils';
 import { cn } from '@/app/(app)/shared/lib/utils';
 import {
   searchCoordinatesAtom,
+  searchDistanceAtom,
   searchLocationAtom,
   searchRegionAtom,
 } from '@/app/(app)/shared/store/search';
@@ -37,6 +38,7 @@ export function LandingLocation() {
   const searchLocation = useAtomValue(searchLocationAtom);
   const searchCoordinates = useAtomValue(searchCoordinatesAtom);
   const searchRegion = useAtomValue(searchRegionAtom);
+  const searchDistance = useAtomValue(searchDistanceAtom);
   const { write } = useV2Navigate();
   const [changing, setChanging] = useState(false);
   const label = landingLocationLabel(searchLocation);
@@ -71,7 +73,14 @@ export function LandingLocation() {
       write(CLEAR_LOCATION_CHANGES);
       setChanging(false);
     } else if (isPickedPlace(searchCoordinates, searchRegion)) {
-      write(locationChanges(searchLocation, searchCoordinates, searchRegion));
+      write(
+        locationChanges(
+          searchLocation,
+          searchCoordinates,
+          searchRegion,
+          searchDistance,
+        ),
+      );
       setChanging(false);
     }
   }, [searchLocation]);

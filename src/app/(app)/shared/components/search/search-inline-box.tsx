@@ -7,6 +7,7 @@ import { ReactNode, useEffect, useRef, useState, useTransition } from 'react';
 
 import { searchClearedAtom } from '@/app/(app)/features/search/components/search-follow-up';
 import { useNavigateAiSearch } from '@/app/(app)/features/search/hooks';
+import { commitsLocation } from '@/app/(app)/features/search/v2/landing';
 import {
   blocksResultsWithoutLocation,
   canSubmitSearch,
@@ -152,7 +153,10 @@ export function SearchInlineBox({
   useEffect(() => {
     if (lastLocation.current === searchLocation) return;
     lastLocation.current = searchLocation;
-    if (editingLocation) {
+    if (
+      editingLocation &&
+      commitsLocation(searchLocation, searchCoordinates, searchRegion)
+    ) {
       closeLocation();
       void submit();
     }
