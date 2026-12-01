@@ -79,14 +79,14 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
   );
 
   const weak = isWeakMatch(data) && needs.length === 0;
-  const weakNote = pending
-    ? undefined
-    : weakNoteWithHits({
-        weak,
-        resultCount: results.length,
-        fallbackText: noResultsText,
-        contactNumber,
-      });
+  const weakNote =
+    pending || failed || currentPage !== 1
+      ? undefined
+      : weakNoteWithHits({
+          weak,
+          resultCount: results.length,
+          contactNumber,
+        });
   const noMatch =
     needsChecked &&
     currentPage === 1 &&

@@ -104,16 +104,14 @@ export function weakMatchText(
 export function weakNoteWithHits({
   weak,
   resultCount,
-  fallbackText,
   contactNumber,
 }: {
   weak: boolean;
   resultCount: number;
-  fallbackText: string | undefined;
   contactNumber: string | undefined;
 }): string | undefined {
   return weak && resultCount > 0
-    ? weakMatchText(fallbackText, contactNumber)
+    ? `These results may not closely match your search. Need help? Call ${contactNumber ?? '211'}.`
     : undefined;
 }
 
