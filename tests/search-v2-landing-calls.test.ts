@@ -137,9 +137,8 @@ test('F15a (landing): a required missing location blocks results from the landin
 });
 
 test('landing prefetch: one try only, same cache key as the results query', async () => {
-  const { v2PrefetchOptions, v2SearchQueryOptions } = await import(
-    '../src/app/(app)/features/search/v2/use-v2-search'
-  );
+  const { v2PrefetchOptions, v2SearchQueryOptions } =
+    await import('../src/app/(app)/features/search/v2/use-v2-search');
   const input = {
     tenantId: 't1',
     locale: 'en',
@@ -156,9 +155,8 @@ test('landing prefetch: one try only, same cache key as the results query', asyn
 
 test('landing prefetch: a failing v2 answer makes exactly 1 fetch', async () => {
   const { QueryClient } = await import('@tanstack/react-query');
-  const { v2PrefetchOptions } = await import(
-    '../src/app/(app)/features/search/v2/use-v2-search'
-  );
+  const { v2PrefetchOptions } =
+    await import('../src/app/(app)/features/search/v2/use-v2-search');
   const original = globalThis.fetch;
   let calls = 0;
   globalThis.fetch = (async () => {
