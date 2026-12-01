@@ -394,7 +394,8 @@ and on each topic. Only super-admins see and edit the four fields: field
 `access` (`create`, `update`: `superAdminAccess`, `copyFields.ts`) drops a
 write from anyone else, and `LandingCopyField` renders nothing for them.
 Everyone else sees the Google preview and a note (`LandingCopyNote`) that
-Connect211 sets the text and to email support@connect211.com to change it.
+Connect211 sets the text, that changing it can hurt rankings, and to email
+support@connect211.com to request a change.
 Super-admins see the variables help in the same place.
 
 Every copy field (templates and topic) shows what it inherits

@@ -34,8 +34,10 @@ const LandingCopyNote = ({ scope }: { scope: CopyScope }) => {
   return (
     <p className="landing-copy-note">
       {MANAGED[scope]} are set by Connect211 to help people find your services
-      in search engines. The preview below shows how a page looks. To change the
-      text, email <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.
+      in search engines. The preview below shows how a page looks. Changing this
+      text can hurt how well your pages rank, so changes go through our team: to
+      request one, email <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
+      .
     </p>
   );
 };
