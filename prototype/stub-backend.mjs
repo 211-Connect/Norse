@@ -1,5 +1,6 @@
 // Prototype only. Fake CMS + fake Norse-API on :4100, so the public app runs with no database and no real data.
 import http from 'node:http';
+import fs from 'node:fs';
 import { classifySune, labelOf } from '../src/app/(app)/features/search/sune-demo/sune.mjs';
 // Round 17: run with `npx tsx prototype/stub-backend.mjs`. `/v2/search` and `/search` share one real classify + rules pass.
 import { readParams, v2Search } from './v2-search.ts';
@@ -33,6 +34,17 @@ if (process.env.V2_UPSTREAM) {
   appConfig.footer.copyright = 'Live results from a real tenant index (prototype)';
   if (process.env.V2_COORDS) appConfig.search.map.center = process.env.V2_COORDS.split(',').map(Number);
 }
+const deepMerge = (a, b) => (b && typeof b === 'object' && !Array.isArray(b) ? Object.fromEntries([...new Set([...Object.keys(a ?? {}), ...Object.keys(b)])].map((k) => [k, k in b ? deepMerge(a?.[k], b[k]) : a[k]])) : b);
+const configFor = (locale) => {
+  const dir = process.env.STUB_PAYLOAD_DIR;
+  let cfg = appConfig;
+  if (dir) {
+    const file = `${dir}/${process.env.STUB_PAYLOAD_TENANT ?? 'WA_211'}.${locale || 'en'}.json`;
+    try { cfg = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (err) { console.error('payload snapshot missing, using stub config:', file); }
+    if (process.env.STUB_REQUIRE_LOCATION === '1') cfg = deepMerge(cfg, { featureFlags: { requireUserLocation: true } });
+  }
+  return process.env.STUB_CONFIG_OVERRIDE ? deepMerge(cfg, JSON.parse(process.env.STUB_CONFIG_OVERRIDE)) : cfg;
+};
 const basic = { enabledLocales: ['en'], defaultLocale: 'en', auth: { requiresLogin: false, allowedEmailDomains: [], publicPages: [] }, seo: { noindex: true } };
 const style = { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#dfeaf2' } }] };
 http.createServer((req, res) => {
@@ -41,7 +53,7 @@ http.createServer((req, res) => {
     const send = (o) => { res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' }); res.end(JSON.stringify(o)); };
     console.log(req.method, p, q.slice(0, 40));
     if (p === '/style.json') return send(style);
-    if (p === '/api/internal/app-config') return send(appConfig);
+    if (p === '/api/internal/app-config') return send(configFor(u.searchParams.get('locale')));
     if (p === '/api/getTenantBasicConfig') return send(basic);
     // Live mode: the v1 predict gate must not add need codes from the fake classifier to the URL;
     // the real /v2/search classifies (known gap (a), ISS-2348).
