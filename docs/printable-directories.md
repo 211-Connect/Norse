@@ -108,7 +108,7 @@ choices (ADR 0002).
   creates at most one section with one query source, which has no location
   of its own. The location becomes the directory's `defaultQueryConfig`
   (clearing it to "Everywhere" means none; an area also stores its
-  `regionId` and an optional `areaMatch`, see
+  `regionId` and lists what the tenant's CMS area match says, see
   [area-search.md](/docs/area-search.md#printable-directories)), used by every query source
   without a location — in the PDF (Norse API) and in the source's "Go to
   search results" link (`withDefaultQueryParams()`). No filters and no
