@@ -23,9 +23,14 @@ export const ARCJET_ALLOWED_BOTS = [
   'NAVER_CRAWLER',
   'BAIDU_CRAWLER',
   'AMAZON_SEARCHBOT',
-  // Ads.
+  // Google Ads landing-page checks (ISS-2888). Only in CATEGORY:ADVERTISING
+  // and CATEGORY:GOOGLE, so they must be named; the whole ADVERTISING
+  // category would also let in AHREFS_SITE_AUDIT and third-party ad bots.
+  // Denying them gets a tenant's ads disapproved (PA211: 9,312 blocked in 11
+  // days). AdsBot ignores `User-agent: *` in robots.txt.
   'GOOGLE_ADSBOT',
   'GOOGLE_ADSBOT_MOBILE',
+  'GOOGLE_ADWORDS',
   // Link previews. Verified Meta requests carry META_WEBINDEXER and
   // FACEBOOK_CRAWLER together.
   'FACEBOOK_CRAWLER',
@@ -40,7 +45,8 @@ export const ARCJET_ALLOWED_BOTS = [
   'LINKEDIN_CRAWLER',
   'SKYPE_PREVIEW',
   'TWITTER_CRAWLER',
-  // AI assistants fetching a page for a person who asked them.
+  // AI assistants fetching a page for a person who asked them (ISS-1728,
+  // ISS-2305).
   'OPENAI_CRAWLER_USER',
   'ANTHROPIC_CRAWLER_USER',
   'PERPLEXITY_USER',

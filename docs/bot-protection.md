@@ -105,7 +105,9 @@ arcjet.protect span               src/lib/arcjet-page.ts
   **Allow list** (`ARCJET_ALLOWED_BOTS`): named bots only, plus
   `CATEGORY:MONITOR` (uptime monitors, an MBOA requirement). A bot Arcjet
   files under a category (for example Exa and Azure AI Searchbot under
-  `CATEGORY:SEARCH_ENGINE`) is denied until it is named. Arcjet denies a
+  `CATEGORY:SEARCH_ENGINE`) is denied until it is named. Google Ads
+  landing-page checks (AdsBot, ISS-2888), and AI assistants fetching a page
+  for a person are allowed (ISS-1728, ISS-2305). Arcjet denies a
   request when any of its labels is not allowed, so a bot with two labels
   needs both named (Meta: `META_WEBINDEXER` and `FACEBOOK_CRAWLER`; Google
   Messages: `GOOGLE_MESSAGES` and `IMESSAGE_PREVIEW`). The allow list matches
