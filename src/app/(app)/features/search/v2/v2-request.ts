@@ -63,6 +63,11 @@ const URGENCY = ['U-0', 'U-1', 'U-2', 'U-3', 'U-4', 'U-X'];
 const CLARIFY = ['auto', 'never'];
 const DEFAULT_LIMIT = 25;
 const DEFAULT_DISTANCE = '0';
+
+function defaultDistance(source: AreaSettingsSource | null | undefined) {
+  const radius = String(source?.defaultRadius ?? '').trim();
+  return WHOLE_NUMBER.test(radius) ? radius : DEFAULT_DISTANCE;
+}
 const MAX_LIMIT = 300;
 const RESULT_WINDOW = 10000;
 const WHOLE_NUMBER = /^\d+$/;
@@ -138,7 +143,7 @@ export function buildV2Url(
     !outgoing.get('region') &&
     !outgoing.has('distance')
   ) {
-    outgoing.set('distance', DEFAULT_DISTANCE);
+    outgoing.set('distance', defaultDistance(areaSettings));
   }
   addAreaSettings(outgoing, areaSettings);
   outgoing.set('tenant_id', tenantId);
