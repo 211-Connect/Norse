@@ -24,7 +24,6 @@ import {
   isArcjetDeniedResult,
   requestFeatures,
   routeRules,
-  HOSTING_IP_FILTER,
   NO_CLIENT_IP_BYPASS_HOST,
   NO_USER_AGENT_FILTER,
   buildArcjetRules,
@@ -179,25 +178,40 @@ const SENSITIVE_HEADERS = {
 };
 
 describe('allow list (ISS-2305)', () => {
-  test('is exactly the measured list, in order', () => {
-    assert.deepEqual(
-      [...ARCJET_ALLOWED_BOTS],
-      [
-        'CATEGORY:SEARCH_ENGINE',
-        'CATEGORY:PREVIEW',
-        'CATEGORY:MONITOR',
-        'FACEBOOK_CRAWLER',
-        'SITEIMPROVE_CRAWLER',
-        'NAVER_CRAWLER',
-        'BAIDU_CRAWLER',
-        'GOOGLE_LIGHTHOUSE',
-        'OPENAI_CRAWLER_USER',
-        'OPENAI_CRAWLER_SEARCH',
-        'PERPLEXITY_USER',
-        'ANTHROPIC_CRAWLER_USER',
-        'ARCJET_SIGNALS',
-      ],
+  test('names bots: the only category is MONITOR', () => {
+    const categories = ARCJET_ALLOWED_BOTS.filter((b) =>
+      b.startsWith('CATEGORY:'),
     );
+    assert.deepEqual(categories, ['CATEGORY:MONITOR']);
+  });
+
+  test('contains the agreed crawlers and the MBOA requirements', () => {
+    for (const bot of [
+      'GOOGLE_CRAWLER',
+      'BING_CRAWLER',
+      'GOOGLE_ADSBOT_MOBILE',
+      'META_WEBINDEXER',
+      'FACEBOOK_CRAWLER',
+      'IMESSAGE_PREVIEW',
+      'OPENAI_CRAWLER',
+      'ANTHROPIC_CRAWLER_SEARCH',
+      'PERPLEXITY_CRAWLER',
+      'AMAZON_CRAWLER',
+      'SITEIMPROVE_CRAWLER',
+      'ARCJET_SIGNALS',
+    ]) {
+      assert.ok((ARCJET_ALLOWED_BOTS as readonly string[]).includes(bot), bot);
+    }
+  });
+
+  test('does not name the bots the category list let in', () => {
+    for (const bot of ['EXA_SEARCHBOT', 'AZURE_AI_SEARCHBOT', 'LINKUP_BOT']) {
+      assert.equal(
+        (ARCJET_ALLOWED_BOTS as readonly string[]).includes(bot),
+        false,
+        bot,
+      );
+    }
   });
 });
 
@@ -294,7 +308,7 @@ describe('no-User-Agent filter rule (ISS-1744)', () => {
       reason: filterReason(),
     });
 
-  test('DRY_RUN match: decision stays allowed and carries the match', async () => {
+  test('DRY_RUN match: decision stays allowed and reports the rule', async () => {
     const decision = new ArcjetAllowDecision({
       ttl: 0,
       results: [filterRuleResult('DRY_RUN')],
@@ -315,15 +329,13 @@ describe('no-User-Agent filter rule (ISS-1744)', () => {
       conclusion: 'ALLOW',
     });
     assert.equal(entries.length, 0);
-    assert.equal(result.dryRunMatches?.length, 1);
-    assert.equal(result.dryRunMatches?.[0].ruleType, 'filter');
-    assert.deepEqual(result.dryRunMatches?.[0].matchedExpressions, [
-      NO_USER_AGENT_FILTER,
-    ]);
-    assert.match(
-      String(recordFor(result).dry_run_matches),
-      /len\(http\.request\.headers/,
+    // The test decision has no IP details, so hosting_browser is also
+    // reported (undetermined); see tests/arcjet-rule-results.test.ts.
+    assert.deepEqual(
+      result.ruleResults?.filter((r) => r.rule === 'no_ua'),
+      [{ rule: 'no_ua', mode: 'DRY_RUN', outcome: 'match' }],
     );
+    assert.match(String(recordFor(result).rule_results), /no_ua:DRY_RUN:match/);
   });
 
   test('LIVE filter denial: denied with reasonType FILTER and no bots', async () => {
@@ -345,6 +357,7 @@ describe('no-User-Agent filter rule (ISS-1744)', () => {
     });
     assert.equal(entries.length, 0);
     assert.equal(recordFor(result).reason_type, 'FILTER');
+    assert.equal(recordFor(result).rule_results, 'no_ua:LIVE:match');
   });
 
   test('bot denial carries reasonType BOT', async () => {
@@ -355,22 +368,13 @@ describe('no-User-Agent filter rule (ISS-1744)', () => {
     assert.deepEqual(recordFor(result).denied_bots, ['CURL']);
   });
 
-  test('rules contain the filter in DRY_RUN with exactly the expression', () => {
+  test('rules: no-User-Agent filter LIVE, bot LIVE, shield DRY_RUN', () => {
     // Each rule factory returns a one-element tuple; flatten to inspect.
     const rules = buildArcjetRules().flat();
     const filters = rules.filter((r) => r.type === 'FILTER');
-    assert.equal(filters.length, 2);
-    assert.ok(filters.every((f) => f.mode === 'DRY_RUN'));
-    assert.deepEqual(
-      filters.map((f) => [...f.deny]),
-      [[NO_USER_AGENT_FILTER], [HOSTING_IP_FILTER]],
-    );
-    // Arcjet's recommended rule (2026-11-18): browsers on hosting IPs,
-    // crawlers and relays excluded.
-    assert.equal(
-      HOSTING_IP_FILTER,
-      'ip.src.hosting and not ip.src.crawler and not ip.src.relay and len(http.request.headers["sec-fetch-mode"]) gt 0',
-    );
+    assert.equal(filters.length, 1);
+    assert.equal(filters[0].mode, 'LIVE');
+    assert.deepEqual([...filters[0].deny], [NO_USER_AGENT_FILTER]);
     assert.equal(
       NO_USER_AGENT_FILTER,
       'len(http.request.headers["user-agent"]) eq 0',
@@ -378,6 +382,9 @@ describe('no-User-Agent filter rule (ISS-1744)', () => {
     const bots = rules.filter((r) => r.type === 'BOT');
     assert.equal(bots.length, 1);
     assert.equal(bots[0].mode, 'LIVE');
+    const shields = rules.filter((r) => r.type === 'SHIELD');
+    assert.equal(shields.length, 1);
+    assert.equal(shields[0].mode, 'DRY_RUN');
   });
 
   test('rules contain the per-IP rate limit: LIVE sliding window, 60 a minute', () => {

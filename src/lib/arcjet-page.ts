@@ -21,7 +21,8 @@ import {
   buildDecisionRecord,
   decisionLogState,
   decisionSpanAttributes,
-  dryRunKeysOf,
+  humanHintOf,
+  ruleKeysOf,
   isArcjetDeniedResult,
   isE2eBypassValue,
   isEnforcedHost,
@@ -36,6 +37,7 @@ import {
   arcjetSpanAttributes,
   isArcjetErrorConclusion,
   recordArcjetDecision,
+  recordArcjetRuleResults,
   recordPrintRequest,
 } from '@/lib/telemetry/arcjet';
 import { emitArcjetDecision } from '@/lib/telemetry/arcjet-decision-log';
@@ -163,6 +165,7 @@ function tracedProtect(
 
       const result = await arcjetProtect(built.request, context.path, log, {
         route,
+        context,
         correlationId: trace.isSpanContextValid(spanContext)
           ? spanContext.traceId
           : undefined,
@@ -209,6 +212,16 @@ function tracedProtect(
         host: context.host,
         ajSignalsPresent: context.ajSignalsPresent,
       });
+      recordArcjetRuleResults(result.ruleResults ?? [], {
+        conclusion: result.conclusion,
+        enforced,
+        host: context.host,
+        humanHint: humanHintOf({
+          ajSignalsPresent: context.ajSignalsPresent,
+          clientReturning: context.clientReturning,
+          secFetchSite: built.request.headers.get('sec-fetch-site'),
+        }),
+      });
       if (route === 'print') {
         recordPrintRequest(context.host, result.conclusion, enforced);
       }
@@ -244,7 +257,7 @@ function logDecision(
       burst,
       reasonType: result.reasonType,
       deniedBots: isArcjetDeniedResult(result) ? result.deniedBots : undefined,
-      dryRunKeys: dryRunKeysOf(result, route),
+      ruleKeys: ruleKeysOf(result, route),
     });
     if (!sampling.log) return;
     emitArcjetDecision(

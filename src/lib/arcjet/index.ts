@@ -30,6 +30,16 @@ import {
   maskIpList,
   redactHeaders,
 } from './redact';
+import type { ArcjetRequestContext } from './request';
+import {
+  CODE_RULE_MODES,
+  type CodeRuleName,
+  type RuleMode,
+  type RuleResult,
+  arcjetRuleResults,
+  codeRuleResults,
+  isCodeRuleDenial,
+} from './rule-results';
 import { buildArcjetRules, routeRules } from './rules';
 import { createArcjetSdkLogger } from './sdk-log';
 import type { ArcjetLog, ArcjetRequestLike } from './types';
@@ -63,6 +73,7 @@ export * from './enforcement';
 export * from './features';
 export * from './redact';
 export * from './request';
+export * from './rule-results';
 export * from './rules';
 export * from './sdk-log';
 export type * from './types';
@@ -96,18 +107,24 @@ export interface ArcjetDecisionDetails {
   botSpoofed?: boolean;
   /** Seconds Arcjet may cache this decision. */
   ttl?: number;
-  /** DRY_RUN rules that would have denied. */
-  dryRunMatches?: ArcjetDryRunMatch[];
+  /** Rules that matched, were undetermined or failed (`rule-results.ts`). */
+  ruleResults?: RuleResult[];
+  /** The client IP's details from the Decide API; absent without them. */
+  ip?: ArcjetIpSummary;
   /** Error type/message when the decision failed (ERROR/THREW). */
   errorType?: string;
   errorMessage?: string;
 }
 
-export interface ArcjetDryRunMatch {
-  ruleType: string;
-  ruleId: string;
-  matchedExpressions?: string[];
-  deniedBots?: string[];
+/** IP reputation from the Decide API. Never the IP itself. */
+export interface ArcjetIpSummary {
+  hosting: boolean;
+  vpn: boolean;
+  proxy: boolean;
+  relay: boolean;
+  tor: boolean;
+  asnName?: string;
+  country?: string;
 }
 
 export type ArcjetProtectResult =
@@ -159,6 +176,11 @@ export function isArcjetDeniedResult(
 export interface ArcjetCallOptions {
   /** Picks the per-route rules (`routeRules`). */
   route?: string;
+  /** What the code rules read beside the decision (`codeRuleResults`). */
+  context?: Pick<
+    ArcjetRequestContext,
+    'method' | 'queryKeys' | 'clientReturning'
+  >;
   correlationId?: string;
   metadata?: Record<string, string>;
   characteristics?: Record<string, string>;
@@ -213,9 +235,24 @@ function botFlagsOf(decision: ArcjetDecision) {
   return { botVerified: verified, botSpoofed: spoofed };
 }
 
+function ipSummaryOf(decision: ArcjetDecision): ArcjetIpSummary | undefined {
+  const { ip } = decision;
+  if (!ip.hasCountry() && !ip.hasASN()) return undefined;
+  return {
+    hosting: ip.isHosting(),
+    vpn: ip.isVpn(),
+    proxy: ip.isProxy(),
+    relay: ip.isRelay(),
+    tor: ip.isTor(),
+    ...(ip.asnName && { asnName: ip.asnName }),
+    ...(ip.country && { country: ip.country }),
+  };
+}
+
 /** Details common to every conclusion with a decision. */
 function detailsOf(decision: ArcjetDecision): ArcjetDecisionDetails {
   const allowedBots = allowedBotsOf(decision);
+  const ip = ipSummaryOf(decision);
   return {
     decisionId: decision.id,
     reasonType: decision.reason.type ?? 'unknown',
@@ -224,7 +261,8 @@ function detailsOf(decision: ArcjetDecision): ArcjetDecisionDetails {
     ...(allowedBots.length > 0 && { allowedBots }),
     ...botFlagsOf(decision),
     ttl: decision.ttl,
-    dryRunMatches: dryRunMatchesOf(decision),
+    ruleResults: arcjetRuleResults(decision),
+    ...(ip && { ip }),
   };
 }
 
@@ -241,25 +279,6 @@ function deniedBotsOf(decision: ArcjetDecision): string[] {
   return [...bots];
 }
 
-/**
- * Rule results that matched in DRY_RUN: the overall decision stays ALLOW,
- * but the rule reports what it would have done. Logged so the dry-run
- * impact of a rule (e.g. the ISS-1744 no-User-Agent filter) can be read
- * from our own logs before it is promoted to LIVE.
- */
-function dryRunMatchesOf(decision: ArcjetDecision): ArcjetDryRunMatch[] {
-  return decision.results
-    .filter((r) => r.state === 'DRY_RUN' && r.conclusion === 'DENY')
-    .map((r) => ({
-      ruleType: (r.reason.type ?? 'unknown').toLowerCase(),
-      ruleId: r.ruleId,
-      matchedExpressions: r.reason.isFilter()
-        ? r.reason.matchedExpressions
-        : undefined,
-      deniedBots: r.reason.isBot() ? r.reason.denied : undefined,
-    }));
-}
-
 function errorMessageOf(decision: ArcjetDecision): string {
   if (decision.reason.isError()) return decision.reason.message;
   const errored = decision.results.find((r) => r.reason.isError());
@@ -273,6 +292,8 @@ export interface ArcjetProtectOptions {
   enforcement?: ArcjetEnforcement;
   /** Test seam: returns a stop() that yields timing for the wrapped call. */
   startTimer?: () => () => ArcjetTiming;
+  /** Test seam: modes of the code rules (`CODE_RULE_MODES`). */
+  codeRuleModes?: Record<CodeRuleName, RuleMode>;
 }
 
 function defaultStartTimer() {
@@ -297,6 +318,7 @@ export function createArcjetProtect(
     createMinuteSampler(FINGERPRINT_HEADER_LOG_MAX_PER_MINUTE);
   const enforcement = options.enforcement ?? ARCJET_ENFORCEMENT;
   const startTimer = options.startTimer ?? defaultStartTimer;
+  const codeRuleModes = options.codeRuleModes ?? CODE_RULE_MODES;
 
   /**
    * One downstream sample per Arcjet decision. `SKIPPED`/`NO_CLIENT_IP`
@@ -413,12 +435,39 @@ export function createArcjetProtect(
       };
     }
     const timing = stopTimer();
-    const details = { ...detailsOf(decision), timing };
+    const base = detailsOf(decision);
+    // An ERROR decision carries no Decide API answer to evaluate.
+    const codeResults = decision.isErrored()
+      ? []
+      : codeRuleResults(
+          {
+            decision,
+            request,
+            context: call.context ?? {
+              method: 'GET',
+              queryKeys: [],
+              clientReturning: undefined,
+            },
+            route: call.route,
+            internal: ipSrc !== undefined,
+          },
+          codeRuleModes,
+        );
+    const details = {
+      ...base,
+      ruleResults: [...(base.ruleResults ?? []), ...codeResults],
+      timing,
+    };
+    const codeDenied = !decision.isDenied() && isCodeRuleDenial(codeResults);
 
-    if (decision.isDenied()) {
+    if (decision.isDenied() || codeDenied) {
       const deniedBots = deniedBotsOf(decision);
       const enforced = isEnforcedHost(request, enforcement);
-      const reasonType = decision.reason.type ?? 'unknown';
+      // A LIVE code rule counts as a filter denial (classification:
+      // nefarious, `arcjet-classification.ts`).
+      const reasonType = codeDenied
+        ? 'FILTER'
+        : (decision.reason.type ?? 'unknown');
       recordDecision(timing, false);
       return enforced
         ? {
