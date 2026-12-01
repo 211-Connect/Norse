@@ -130,3 +130,14 @@ test('without service ids (flag off or location grouping) no pin links to a card
     null,
   );
 });
+
+test('the +N locations text has en and es plural keys', async () => {
+  const { readFileSync } = await import('node:fs');
+  for (const locale of ['en', 'es']) {
+    const file = JSON.parse(
+      readFileSync(`public/locales/${locale}/page-search.json`, 'utf8'),
+    );
+    assert.match(file.also_at_count_one, /\{\{count\}\}/, locale);
+    assert.match(file.also_at_count_other, /\{\{count\}\}/, locale);
+  }
+});
