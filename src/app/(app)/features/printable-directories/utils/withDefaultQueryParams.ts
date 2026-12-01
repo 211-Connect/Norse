@@ -17,16 +17,12 @@ export function withDefaultQueryParams(
     return merged;
   }
 
-  const { coords, locationName, radius, regionId, areaMatch } =
-    defaultQueryConfig;
+  const { coords, locationName, radius, regionId } = defaultQueryConfig;
 
   // An area default applies only to sources with no location of their own.
   if (regionId && merged.region == null && merged.coords == null) {
+    // `area_match` is left to the search page: the tenant's CMS setting.
     merged.region = regionId;
-
-    if (areaMatch && merged.area_match == null) {
-      merged.area_match = areaMatch;
-    }
   }
 
   if (merged.coords == null && coords) {

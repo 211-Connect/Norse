@@ -12,14 +12,15 @@ const king = {
   coords: { latitude: 47.49, longitude: -121.84 },
   radius: 25,
   regionId: 'county:53033',
+  // Saved before the per-directory option was removed; ignored now.
   areaMatch: 'serving' as const,
 };
 
-test('a source with no location takes the area and its match, with no radius', () => {
+test('a source with no location takes the area, with no radius or area match', () => {
+  // No `area_match`: the search page uses the tenant's CMS setting.
   assert.deepEqual(withDefaultQueryParams({ query: 'food' }, king), {
     query: 'food',
     region: 'county:53033',
-    area_match: 'serving',
     coords: '-121.84,47.49',
     location: 'King County, Washington',
   });
