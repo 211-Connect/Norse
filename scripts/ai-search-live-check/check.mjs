@@ -61,7 +61,10 @@ async function checkPredict(tenants, failures) {
     let failure;
     let scenario = '';
     try {
-      const res = await fetch(url, { headers, signal: AbortSignal.timeout(15_000) });
+      const res = await fetch(url, {
+        headers,
+        signal: AbortSignal.timeout(15_000),
+      });
       let body = null;
       try {
         body = await res.json();
@@ -83,7 +86,9 @@ async function checkPredict(tenants, failures) {
 }
 
 async function main() {
-  const tenants = JSON.parse(readFileSync(new URL('./tenants.json', import.meta.url), 'utf8'));
+  const tenants = JSON.parse(
+    readFileSync(new URL('./tenants.json', import.meta.url), 'utf8'),
+  );
   const failures = [];
   await checkPages(tenants, failures);
   await checkPredict(tenants, failures);
