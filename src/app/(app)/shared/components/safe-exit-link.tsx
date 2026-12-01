@@ -31,6 +31,7 @@ export function SafeExitLink({
       aria-label={newTab ? `${safeExit.text}${NEW_TAB_WARNING}` : safeExit.text}
       className={className}
       data-testid={testId}
+      {...{ 'data-quick-exit': '' }}
     >
       {safeExit.text}
       <LogOut className="size-4" aria-hidden="true" />

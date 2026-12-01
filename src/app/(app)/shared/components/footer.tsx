@@ -16,7 +16,14 @@ export function Footer() {
   const brand = appConfig.footer.copyright || appConfig.brand.name;
 
   return (
-    <footer className="mt-12 border-t px-3 py-5 print:mt-6">
+    <footer
+      className={cn(
+        'mt-12 border-t px-3 py-5 print:mt-6',
+        appConfig.featureFlags.enableV2Api &&
+          appConfig.header.safeExit?.enabled &&
+          'max-xl:pb-20',
+      )}
+    >
       {appConfig.footer?.disclaimer && (
         <p className="text-muted-foreground mb-4 max-w-prose text-sm">
           {parseHtml(appConfig.footer.disclaimer)}
