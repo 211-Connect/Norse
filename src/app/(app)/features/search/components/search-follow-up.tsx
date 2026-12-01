@@ -25,7 +25,8 @@ import {
 import { DialButton } from './dial-button';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import { emergencyLineHotlines, popupHotlines } from './emergency-line';
-import { EmergencyBox, PinnedNumbers } from './emergency-box';
+import { callLabel, EmergencyBox, PinnedNumbers } from './emergency-box';
+import { dialDigits } from '@/utils/emergency-hotlines';
 
 import {
   emergencyQuestionOf,
@@ -244,7 +245,7 @@ export const SHOW_QUICK_EXIT_ON_EMERGENCY = true;
 export const emergencyPopupDismissedAtom = atom<string | null>(null);
 
 const POPUP_BUTTON =
-  'flex h-auto min-h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-3 text-center text-lg font-semibold no-underline focus-visible:ring-4 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-red-800 focus-visible:outline-none disabled:opacity-60';
+  'flex h-auto min-h-14 w-full min-w-0 cursor-pointer whitespace-normal items-center justify-center gap-2 rounded-xl px-4 py-3 text-center text-lg font-semibold no-underline focus-visible:ring-4 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-red-800 focus-visible:outline-none disabled:opacity-60';
 
 function PopupQuickExit() {
   if (!SHOW_QUICK_EXIT_ON_EMERGENCY) return null;
@@ -257,6 +258,49 @@ function PopupQuickExit() {
 }
 
 const POPUP_TITLE_FALLBACK = 'Are you in danger right now?';
+
+const ALWAYS_OFFERED = ['911', '988'];
+
+function PopupCalls({
+  hotlines,
+  compact,
+}: {
+  hotlines: V2Hotline[];
+  compact: boolean;
+}) {
+  const { t } = useTranslation('common');
+  const lines = compact
+    ? ALWAYS_OFFERED.flatMap((number) =>
+        hotlines.filter((line) => dialDigits(line.number) === number),
+      )
+    : hotlines;
+  return (
+    <div
+      className={compact ? 'mt-3 grid grid-cols-2 gap-3' : 'contents'}
+      data-testid="emergency-popup-calls"
+    >
+      {lines.map((line, i) => (
+        <DialButton
+          key={line.number}
+          number={line.number}
+          ariaLabel={callLabel(t, line)}
+          testId={`emergency-call-${line.number}`}
+          track="popup"
+          className={cn(
+            POPUP_BUTTON,
+            compact ? 'px-2 text-lg' : 'text-2xl',
+            i === 0
+              ? 'bg-white text-red-800'
+              : 'border-2 border-white bg-transparent text-white',
+          )}
+        >
+          <Phone className="size-6 shrink-0" aria-hidden="true" />
+          {t('v2_call_number', 'Call {{number}}', { number: line.number })}
+        </DialButton>
+      ))}
+    </div>
+  );
+}
 
 export function EmergencyPopup({
   mode,
@@ -274,6 +318,7 @@ export function EmergencyPopup({
   onContinue: () => void;
 }) {
   useLockPageScroll(true);
+  const { t } = useTranslation('common');
   const tenantHotlines = useAppConfig()?.search?.hotlines;
   const shownIds = useRef(new Set<string>());
   useEffect(() => {
@@ -314,13 +359,20 @@ export function EmergencyPopup({
       >
         <DialogTitle className="max-w-md text-center text-3xl leading-tight font-bold tracking-normal">
           {mode === 'ask'
-            ? question.stem.trim() || POPUP_TITLE_FALLBACK
-            : 'Call for help now'}
+            ? question.stem.trim() ||
+              t('v2_popup_title_fallback', POPUP_TITLE_FALLBACK)
+            : t('v2_popup_call_now', 'Call for help now')}
         </DialogTitle>
         <DialogDescription className="sr-only">
           {mode === 'ask'
-            ? 'Choose the answer that fits. Your answer changes the search.'
-            : 'Call 911 or 988, or continue to the results.'}
+            ? t(
+                'v2_popup_choose',
+                'Choose the answer that fits. Your answer changes the search.',
+              )
+            : t(
+                'v2_popup_call_description',
+                'Call 911 or 988, or continue to the results.',
+              )}
         </DialogDescription>
         <div
           className="flex w-full max-w-md flex-col gap-3"
@@ -345,27 +397,18 @@ export function EmergencyPopup({
                 {option.label}
               </Button>
             ))}
+          {mode === 'ask' && (
+            <PopupCalls
+              hotlines={popupHotlines(hotlines, tenantHotlines)}
+              compact
+            />
+          )}
           {mode === 'danger' && (
             <>
-              {popupHotlines(hotlines, tenantHotlines).map((line, i) => (
-                <DialButton
-                  key={line.number}
-                  number={line.number}
-                  ariaLabel={`Call ${line.number}, ${line.label}`}
-                  testId={`emergency-call-${line.number}`}
-                  track="popup"
-                  className={cn(
-                    POPUP_BUTTON,
-                    'text-2xl',
-                    i === 0
-                      ? 'bg-white text-red-800'
-                      : 'border-2 border-white bg-transparent text-white',
-                  )}
-                >
-                  <Phone className="size-6" aria-hidden="true" />
-                  Call {line.number}
-                </DialButton>
-              ))}
+              <PopupCalls
+                hotlines={popupHotlines(hotlines, tenantHotlines)}
+                compact={false}
+              />
               <Button
                 type="button"
                 className={cn(
@@ -375,7 +418,7 @@ export function EmergencyPopup({
                 data-testid="emergency-popup-continue"
                 onClick={onContinue}
               >
-                Continue to results
+                {t('v2_popup_continue', 'Continue to results')}
               </Button>
             </>
           )}
@@ -471,6 +514,7 @@ function AddMoreLine({
   onSubmit: (text: string) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const { t } = useTranslation('common');
   return (
     <div
       className="border-primary/30 bg-primary/10 flex flex-col gap-2 rounded-lg border px-3"
@@ -485,7 +529,7 @@ function AddMoreLine({
         className="h-auto min-h-11 w-full justify-between gap-2 text-left text-sm font-semibold no-underline"
         onClick={() => setOpen((v) => !v)}
       >
-        Add more about your situation
+        {t('v2_add_more', 'Add more about your situation')}
         <ChevronDown
           className={cn('size-4 shrink-0', open && 'rotate-180')}
           aria-hidden="true"
@@ -495,7 +539,7 @@ function AddMoreLine({
         {open && (
           <OtherBox
             autoFocus
-            placeholder="Tell us in your own words"
+            placeholder={t('v2_tell_us', 'Tell us in your own words')}
             onSubmit={onSubmit}
           />
         )}
@@ -572,7 +616,8 @@ function usePhonePin(
 export function SearchRefineQuestion() {
   const tenantHotlines = useAppConfig()?.search?.hotlines;
   const { data, isFetching, isPlaceholderData, query: label } = useV2Search();
-  const { refine, params, asked, needs, passedNeeds } = useV2Url();
+  const { refine, params, asked, needs, passedNeeds, foreignUrgency } =
+    useV2Url();
   const { answer: answerWrite, write, isPending: isWriting } = useV2Navigate();
   const writeAnswer: typeof answerWrite = (q, picked, extra) => {
     trackQuestionAnswered(q, picked);
@@ -592,7 +637,7 @@ export function SearchRefineQuestion() {
     : emergencyPopupMode(
         emergencyQ,
         params.get('urgency'),
-        asked,
+        foreignUrgency ? asked.filter((id) => id !== emergencyQ?.id) : asked,
         isPlaceholderData,
       );
   const askedForNext = !emergencyQ
@@ -706,18 +751,18 @@ export function SearchRefineQuestion() {
         {popup}
         {!popup && (
           <EmergencyBox
-            question={soft ? question : undefined}
+            question={soft && !isPlaceholderData ? question : undefined}
             hotlines={hotlines}
             soft={soft}
             busy={isPending}
             onAnswer={(option) => answer([option.label])}
-            onSkip={soft ? skipEmergency : undefined}
+            onSkip={soft && !isPlaceholderData ? skipEmergency : undefined}
           />
         )}
         {pin.pinned && !popup && (
           <div className={PINNED}>
             <PinnedNumbers hotlines={hotlines} />
-            {soft && (
+            {soft && !isPlaceholderData && (
               <Button
                 variant="link"
                 type="button"

@@ -345,5 +345,24 @@
     "controls_label": "Map zoom",
     "zoom_in": "Zoom in",
     "zoom_out": "Zoom out"
-  }
+  },
+  "v2_popup_title_fallback": "Are you in danger right now?",
+  "v2_popup_choose": "Choose the answer that fits. Your answer changes the search.",
+  "v2_popup_call_now": "Call for help now",
+  "v2_popup_call_description": "Call 911 or 988, or continue to the results.",
+  "v2_popup_continue": "Continue to results",
+  "v2_call_number": "Call {{number}}",
+  "v2_call_label": "Call {{number}}, {{label}}",
+  "v2_call_line_label": "Call {{label}}: {{number}}",
+  "v2_call_line_label_only": "Call {{label}}",
+  "v2_talk_now": "You can talk to someone right now.",
+  "v2_emergency_region": "Emergency",
+  "v2_emergency_help": "Emergency help",
+  "v2_hotline_emergency": "Emergency: call 911",
+  "v2_hotline_crisis": "Crisis line",
+  "v2_show_results_now": "Show results now",
+  "v2_guide_error": "We could not load the next question.",
+  "v2_guide_retry": "Try again",
+  "v2_add_more": "Add more about your situation",
+  "v2_tell_us": "Tell us in your own words"
 }

@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/app/(app)/shared/components/ui/button';
 import { cn } from '@/app/(app)/shared/lib/utils';
+import { translatedHotline } from '@/utils/emergency-hotlines';
 
 import type { Answer, Question } from '../v2/question-types';
 import { trackEmergencyShown } from '../v2/v2-analytics';
@@ -30,6 +31,16 @@ export function emergencyAnswerClass(
     : 'border-red-700 text-red-700';
 }
 
+export const callLabel = (
+  t: (key: string, fallback: string, values: Record<string, string>) => string,
+  line: V2Hotline,
+) =>
+  t('v2_call_label', 'Call {{number}}, {{label}}', {
+    number: line.number,
+    label: translatedHotline(line, (key, fallback) => t(key, fallback, {}))
+      .label,
+  });
+
 export function HotlineNumbers({
   hotlines = [],
   soft = false,
@@ -37,18 +48,19 @@ export function HotlineNumbers({
   hotlines?: V2Hotline[];
   soft?: boolean;
 }) {
+  const { t } = useTranslation('common');
   if (hotlines.length === 0) return null;
   return (
     <div className="flex flex-col gap-3" data-testid="search-hotline">
       <p className={cn('font-semibold', soft ? 'text-base' : 'text-lg')}>
-        You can talk to someone right now.
+        {t('v2_talk_now', 'You can talk to someone right now.')}
       </p>
       <div className="flex flex-wrap gap-2">
         {hotlines.map((line, i) => (
           <DialButton
             key={line.number}
             number={line.number}
-            ariaLabel={`Call ${line.number}, ${line.label}`}
+            ariaLabel={callLabel(t, line)}
             track="box"
             className={cn(
               'flex min-h-11 items-center gap-2 rounded-lg px-4 font-semibold no-underline',
@@ -62,7 +74,7 @@ export function HotlineNumbers({
             )}
           >
             {i === 0 && <Phone className="size-4" aria-hidden="true" />}
-            Call {line.number}
+            {t('v2_call_number', 'Call {{number}}', { number: line.number })}
           </DialButton>
         ))}
       </div>
@@ -98,7 +110,7 @@ export function EmergencyBox({
   }, [question?.id]);
   return (
     <section
-      aria-label="Emergency help"
+      aria-label={t('v2_emergency_help', 'Emergency help')}
       className={cn(
         'flex flex-col gap-2 rounded-lg border p-3 md:gap-3 md:p-4',
         soft ? 'border-orange-400 bg-orange-50' : 'border-red-700 bg-red-50',
@@ -132,7 +144,7 @@ export function EmergencyBox({
               key={option.label}
               type="button"
               className={cn(
-                'h-auto min-h-11 justify-start rounded-lg bg-white px-3 py-2 text-left text-sm',
+                'h-auto min-h-11 min-w-0 justify-start rounded-lg bg-white px-3 py-2 text-left text-sm whitespace-normal',
                 emergencyAnswerClass(emergencyAnswerTone(option), soft),
               )}
               disabled={busy}
@@ -146,7 +158,7 @@ export function EmergencyBox({
               variant="link"
               type="button"
               className={cn(
-                'col-span-2 h-auto min-h-11 justify-self-start px-1 text-left text-sm underline',
+                'col-span-2 h-auto min-h-11 justify-self-start px-1 text-left text-sm whitespace-normal underline',
                 soft ? 'text-orange-900' : 'text-red-700',
               )}
               data-testid="emergency-skip"
@@ -163,6 +175,7 @@ export function EmergencyBox({
 }
 
 export function PinnedNumbers({ hotlines = [] }: { hotlines?: V2Hotline[] }) {
+  const { t } = useTranslation('common');
   if (hotlines.length === 0) return null;
   return (
     <div className="flex gap-2" data-testid="search-hotline-pinned">
@@ -170,7 +183,7 @@ export function PinnedNumbers({ hotlines = [] }: { hotlines?: V2Hotline[] }) {
         <DialButton
           key={line.number}
           number={line.number}
-          ariaLabel={`Call ${line.number}, ${line.label}`}
+          ariaLabel={callLabel(t, line)}
           track="card"
           className={cn(
             'flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg px-3 text-sm font-semibold no-underline',
@@ -180,7 +193,7 @@ export function PinnedNumbers({ hotlines = [] }: { hotlines?: V2Hotline[] }) {
           )}
         >
           {i === 0 && <Phone className="size-4" aria-hidden="true" />}
-          Call {line.number}
+          {t('v2_call_number', 'Call {{number}}', { number: line.number })}
         </DialButton>
       ))}
     </div>

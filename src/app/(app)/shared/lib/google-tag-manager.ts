@@ -287,6 +287,9 @@ export const createResultsEvent = (
   }
 };
 
+export const createCrisisResultsEvent = (query: string, total: number) =>
+  createEvent({ event: 'search', query, results: total, emergency: 'true' });
+
 export function createEvent<T>(event: T) {
   if (typeof window !== 'undefined' && window.dataLayer) {
     window.dataLayer.push(event);
