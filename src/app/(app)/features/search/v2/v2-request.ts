@@ -5,6 +5,7 @@ import {
 } from '../utils/area-settings';
 import { isV2Body, v2FilterPairs } from './v2-contract';
 import { DEFAULT_V2_LOCALE } from './v2-host-tenant';
+import { addGrouping, type GroupingSource } from './v2-grouping';
 
 export const V2_FORWARD = [
   'query',
@@ -115,7 +116,7 @@ export function buildV2Url(
     Partial<Pick<URLSearchParams, 'entries'>>,
   tenantId: string,
 
-  areaSettings?: AreaSettingsSource | null,
+  areaSettings?: (AreaSettingsSource & GroupingSource) | null,
 ): string {
   const outgoing = new URLSearchParams();
   const limit = validLimit(v2ParamValue(incoming, 'limit'));
@@ -133,6 +134,7 @@ export function buildV2Url(
     }
   }
   addAreaSettings(outgoing, areaSettings);
+  addGrouping(outgoing, areaSettings);
   outgoing.set('tenant_id', tenantId);
   outgoing.set('locale', incoming.get('locale') || DEFAULT_V2_LOCALE);
   return `${apiUrl}/v2/search?${outgoing}`;

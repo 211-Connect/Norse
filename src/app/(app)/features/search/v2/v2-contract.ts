@@ -47,6 +47,7 @@ export type V2Hit = {
   _source?: Record<string, unknown>;
 
   matched_needs?: string[];
+  also_at_count?: number;
 };
 
 export type V2Facet = {
@@ -77,6 +78,7 @@ export type V2Response = {
   };
 
   weak_match?: boolean;
+  grouped_by?: 'service' | 'location';
   intent: {
     query: string | null;
     needs: {

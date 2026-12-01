@@ -25,6 +25,9 @@ export type ResultType = {
   eligibility: string | null;
   applicationProcess: string | null;
   hours: string | null;
+  /** v2 grouped results only: the service and its other locations. */
+  serviceId?: string;
+  alsoAtCount?: number;
   currentListId?: string;
   onRemoveFromList?: (listId: string, favoriteId: string) => void;
 };

@@ -947,6 +947,10 @@ export interface ResourceDirectory {
        * They cannot be placed in any area, so each one is listed in every area search or in none. A virtual service with no service area usually serves everyone. "All" also lists physical services that are missing their address.
        */
       unlocatedInAreaSearch?: ('none' | 'virtual' | 'all') | null;
+      /**
+       * v2 search only. Shows each service once, at its nearest location, with a "+N locations" count for its other locations. Off: one card per location.
+       */
+      groupV2ByService?: boolean | null;
       hotlines?:
         | {
             label: string;
@@ -1925,6 +1929,7 @@ export interface ResourceDirectoriesSelect<T extends boolean = true> {
               defaultRadius?: T;
               areaMatchMode?: T;
               unlocatedInAreaSearch?: T;
+              groupV2ByService?: T;
               hotlines?:
                 | T
                 | {
