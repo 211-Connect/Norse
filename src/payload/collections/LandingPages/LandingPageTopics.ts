@@ -87,9 +87,13 @@ const queueTranslation: CollectionAfterChangeHook = async ({
   if (context?.skipLandingTopicTranslation) return doc;
   if ((req.locale ?? defaultLocale) !== defaultLocale) return doc;
   const fields = LANDING_TOPIC_TRANSLATED_FIELDS.filter((field) => {
-    const value = valueAt(doc, field);
-    if (!value) return false;
-    return operation === 'create' || value !== valueAt(previousDoc, field);
+    const value = valueAt(doc, field) || null;
+    // A copy field emptied in the default locale is emptied everywhere (the
+    // job clears it); the name is never emptied.
+    if (!value && (field === 'name' || operation === 'create')) return false;
+    return (
+      operation === 'create' || value !== (valueAt(previousDoc, field) || null)
+    );
   }) as LandingTopicField[];
   if (fields.length === 0) return doc;
   try {
@@ -325,10 +329,7 @@ export const LandingPageTopics: CollectionConfig = {
     {
       name: 'copy',
       type: 'group',
-      admin: {
-        description:
-          'Overrides the Resource Directory templates for every page of this topic. Leave empty to use the templates.',
-      },
+      label: 'Landing Page SEO template',
       fields: landingCopyFields('topic'),
     },
   ],

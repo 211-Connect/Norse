@@ -122,18 +122,29 @@ export const translateLandingTopic: TaskConfig<'translateLandingTopic'> = {
         return [{ id: `${locale}|${field}`, locale, field, masked }];
       }),
     );
-    if (requests.length === 0) return { output: { translated: 0 } };
+    // Copy fields the save emptied in the default locale (named in the input
+    // only): emptied in every locale, so the pages there inherit again
+    // instead of keeping the old override.
+    const cleared = ((input.fields ?? []) as LandingTopicField[])
+      .filter((field) => field !== 'name')
+      .filter((field) => !read(topic, field)[defaultLocale]?.trim())
+      .map((field) => field.slice('copy.'.length));
+    if (requests.length === 0 && cleared.length === 0) {
+      return { output: { translated: 0 } };
+    }
 
-    const results = await retry({ times: 3, delay: 1000 }, () =>
-      batchTranslate(
-        'google',
-        requests.map((r) => ({
-          id: r.id,
-          text: r.masked.text,
-          targetLocale: r.locale,
-        })),
-      ),
-    );
+    const results = requests.length
+      ? await retry({ times: 3, delay: 1000 }, () =>
+          batchTranslate(
+            'google',
+            requests.map((r) => ({
+              id: r.id,
+              text: r.masked.text,
+              targetLocale: r.locale,
+            })),
+          ),
+        )
+      : [];
     const byId = new Map(results.map((r) => [r.id, r.translatedText]));
 
     const names = read(topic, 'name');
@@ -141,7 +152,9 @@ export const translateLandingTopic: TaskConfig<'translateLandingTopic'> = {
     let slugChanged = false;
     for (const locale of targets) {
       const data: Record<string, unknown> = {};
-      const copy: Record<string, string> = {};
+      const copy: Record<string, string | null> = Object.fromEntries(
+        cleared.map((name) => [name, null]),
+      );
       for (const r of requests.filter((r) => r.locale === locale)) {
         const translated = byId.get(r.id);
         if (!translated) continue;

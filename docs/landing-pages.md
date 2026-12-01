@@ -58,7 +58,8 @@ Each tenant has its own Resource Directory.
 - Regions (`RegionPickerField` on the `landingPages.regions` JSON field): a
   state › county › city tree.
 - Topics: the `landing-page-topics` records.
-- Page copy (`landingPages.templates`): the copy templates, per locale.
+- Landing Page SEO template (`landingPages.templates`): the copy templates,
+  per locale. Super-admins only edit it (see Page copy, Admin).
 
 A host serves landing pages when its Resource Directory has the flag on and
 the Tenant is not `noindex`; otherwise every landing URL is a 404. A
@@ -346,8 +347,8 @@ Four fields: SEO title, meta description, H1, intro. Each is filled from the
 first layer that has it:
 
 1. the topic override (`copy` on the topic),
-2. the Resource Directory template (`landingPages.templates`, the "Page copy"
-   group on the Landing Pages tab),
+2. the Resource Directory template (`landingPages.templates`, the "Landing
+   Page SEO template" group on the Landing Pages tab),
 3. the built-in default for the locale (`defaults` in
    `public/locales/<locale>/landing-pages.json`). The default intro asks to
    call `{phone}`, the tenant's number.
@@ -383,10 +384,20 @@ sending text to the engine and restores it afterwards (`lib/templateTags.ts`,
 lenient about sentinels the engine mangles); a tag the translation dropped is
 appended. Clearing an English template clears it in every locale, so all
 locales fall back to their built-in text together. Topic copy is translated
-by `translateLandingTopic` the same way. Pages have no copy of their own:
+by `translateLandingTopic` the same way, and emptying an English topic field
+empties it in every locale too (the save queues the job with the emptied
+fields; a run without fields never clears). Pages have no copy of their own:
 across hundreds of pages, per-page text would rarely be kept up.
 
-**Admin.** Every copy field (templates and topic) shows what it inherits
+**Admin.** The group is "Landing Page SEO template" on the Landing Pages tab
+and on each topic. Only super-admins see and edit the four fields: field
+`access` (`create`, `update`: `superAdminAccess`, `copyFields.ts`) drops a
+write from anyone else, and `LandingCopyField` renders nothing for them.
+Everyone else sees the Google preview and a note (`LandingCopyNote`) that
+Connect211 sets the text and to email support@connect211.com to change it.
+Super-admins see the variables help in the same place.
+
+Every copy field (templates and topic) shows what it inherits
 as a greyed placeholder and where it comes from; a filled field says what it
 overrides, with **Use inherited** to clear it. A row of variable chips under
 each field inserts a tag at the cursor (at the end when the field is not

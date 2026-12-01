@@ -141,3 +141,8 @@ html[data-theme='dark'] .landing-copy-preview__title {
 .landing-pages-export .btn {
   margin: 0;
 }
+
+.landing-copy-note {
+  margin: 0 0 16px;
+  color: var(--theme-elevation-600);
+}

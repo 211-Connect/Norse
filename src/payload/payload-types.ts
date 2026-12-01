@@ -1165,9 +1165,6 @@ export interface ResourceDirectory {
       | number
       | boolean
       | null;
-    /**
-     * Used by every page unless its topic sets its own. Variables: {topic}, {location}, {state}, {name}, {phone}, {email}. Empty fields use the built-in text for the language. Other languages are translated automatically from English.
-     */
     templates?: {
       /**
        * SEO title: the blue link in Google results. About 60 characters.
@@ -1373,9 +1370,6 @@ export interface LandingPageTopic {
      */
     label?: string | null;
   };
-  /**
-   * Overrides the Resource Directory templates for every page of this topic. Leave empty to use the templates.
-   */
   copy?: {
     /**
      * SEO title: the blue link in Google results. About 60 characters.

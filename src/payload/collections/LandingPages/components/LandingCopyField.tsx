@@ -1,6 +1,6 @@
 'use client';
 
-import { TextField, TextareaField, useField } from '@payloadcms/ui';
+import { TextField, TextareaField, useAuth, useField } from '@payloadcms/ui';
 import type { TextFieldClientProps, TextareaFieldClientProps } from 'payload';
 
 import { useLayoutEffect, useRef } from 'react';
@@ -15,6 +15,9 @@ import {
   pickCopy,
 } from '@/app/(app)/features/landing-pages/lib/copy';
 
+import type { User } from '@/payload/payload-types';
+
+import { isSuperAdmin } from '../../Users/access/roles';
 import type { CopyScope } from '../copyFields';
 import './LandingCopyFields.css';
 import { useLandingCopyContext } from './useLandingCopyContext';
@@ -39,6 +42,7 @@ const LandingCopyField = (props: Props) => {
   const name = field.name as CopyField;
   const { value, setValue } = useField<string>({ path });
   const context = useLandingCopyContext(scope);
+  const { user } = useAuth<User>();
 
   const inherited = context ? pickCopy(context.layers, scope)[name] : undefined;
   const own = typeof value === 'string' && value.trim() !== '';
@@ -95,6 +99,9 @@ const LandingCopyField = (props: Props) => {
         field={withPlaceholder as TextFieldClientProps['field']}
       />
     );
+
+  // Only super-admins edit the copy; others see the preview (LandingCopyNote).
+  if (!isSuperAdmin(user ?? null)) return null;
 
   return (
     <div className="landing-copy-field" ref={wrapper}>
