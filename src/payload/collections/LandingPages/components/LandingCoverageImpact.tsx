@@ -1,8 +1,11 @@
 'use client';
 
-import { useFormFields } from '@payloadcms/ui';
+import { useAuth, useFormFields } from '@payloadcms/ui';
 import { useEffect, useState } from 'react';
 
+import type { User } from '@/payload/payload-types';
+
+import { isSuperAdmin, isSupport } from '../../Users/access/roles';
 import { useTenantId } from './useTenantId';
 
 import './LandingSummaryCard.css';
@@ -26,6 +29,8 @@ const asMinimum = (value: unknown) =>
  */
 const LandingCoverageImpact = () => {
   const tenantId = useTenantId();
+  const { user } = useAuth<User>();
+  const editable = isSuperAdmin(user ?? null) || isSupport(user ?? null);
   const index = asMinimum(
     useFormFields(([fields]) => fields['landingPages.indexMinResults']?.value),
   );
@@ -59,16 +64,26 @@ const LandingCoverageImpact = () => {
     };
   }, [tenantId, index, redirect]);
 
-  if (!impact) return null;
+  const note = editable ? null : (
+    <p className="landing-coverage-impact">
+      The minimums change what search engines see, so Connect211 sets them. To
+      change them, email{' '}
+      <a href="mailto:support@connect211.com">support@connect211.com</a>.
+    </p>
+  );
+  if (!impact) return note;
   const total = impact.listed + impact.noindex + impact.redirect;
   return (
-    <p className="landing-coverage-impact" role="status">
-      With these minimums: {impact.noindex.toLocaleString()} of{' '}
-      {total.toLocaleString()} live pages not indexed,{' '}
-      {impact.redirect.toLocaleString()} redirect to a bigger area.
-      {impact.uncounted > 0 &&
-        ` ${impact.uncounted.toLocaleString()} not counted yet count as indexed.`}
-    </p>
+    <>
+      {note}
+      <p className="landing-coverage-impact" role="status">
+        With these minimums: {impact.noindex.toLocaleString()} of{' '}
+        {total.toLocaleString()} live pages not indexed,{' '}
+        {impact.redirect.toLocaleString()} redirect to a bigger area.
+        {impact.uncounted > 0 &&
+          ` ${impact.uncounted.toLocaleString()} not counted yet count as indexed.`}
+      </p>
+    </>
   );
 };
 

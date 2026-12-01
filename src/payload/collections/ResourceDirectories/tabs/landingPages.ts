@@ -92,7 +92,7 @@ export const landingPages: Tab = {
         initCollapsed: false,
         condition: (data) => Boolean(data?.featureFlags?.enableLandingPages),
         description:
-          'What happens to pages with few results, from the counts taken nightly and after Apply changes. -1 or 0 turns a minimum off. The two minimums change what search engines see, so Connect211 sets them: to change them, email support@connect211.com.',
+          'What happens to pages with few results, from the counts taken nightly and after Apply changes. -1 or 0 turns a minimum off.',
       },
       fields: [
         {
