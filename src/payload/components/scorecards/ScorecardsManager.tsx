@@ -111,6 +111,7 @@ export default function ScorecardsManager() {
       {selectedTaxonomy && (
         <ScorecardEditorModal
           selectedTaxonomy={selectedTaxonomy}
+          v2ApiEnabled={statusState.data?.v2ApiEnabled ?? false}
           onClose={closeEditor}
         />
       )}

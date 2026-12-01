@@ -115,6 +115,7 @@ export const taxonomyScorecardsStatus: Endpoint = {
       return Response.json({
         tenantId,
         aiClassificationEnabled,
+        v2ApiEnabled: Boolean(resourceDirectory?.featureFlags?.enableV2Api),
       });
     } catch (error) {
       return toNorseErrorResponse(error);

@@ -12,6 +12,16 @@ Scorecards configure how a tenant's AI-classification search engine maps taxonom
 - Payload admin: `ResourceDirectory → Search → Search Engine` selects `classic`, `hybrid`, or `ai_classification`. This controls the public directory behavior only.
 - Payload admin: **Scorecards** lets internal users search HSIS taxonomies, edit need-category weights, save drafts, and enable a published version for the tenant.
 
+## Need codes
+
+The editor shows one row per need code.
+
+- Tenants with `featureFlags.enableV2Api` off use the old need codes from `public/locales/en/common.json`.
+- Tenants with the flag on use the SUNE v1 codes from `src/payload/components/scorecards/sune-v1-needs.json`. Norse API rejects other codes for these tenants.
+- When the loaded scorecard already holds codes of one set, the editor shows that set. Norse API decides which store it reads.
+
+`sune-v1-needs.json` is a copy of `src/v2/rules/sune-v1-needs.ts` in Norse API (v1.7.0). Update both together.
+
 ## Authorization
 
 All scorecard mutations and reads are gated to internal users (`super-admin` or `support`):

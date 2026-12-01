@@ -17,13 +17,16 @@ import {
   parseVersionId,
   validateScorecardWeights,
 } from './scorecardEditorHelpers';
+import { selectNeedVocabulary } from './needVocabulary';
 
 type UseScorecardEditorArgs = {
   selectedTaxonomy: ScorecardTaxonomyItemDto;
+  v2ApiEnabled: boolean;
 };
 
 export function useScorecardEditor({
   selectedTaxonomy,
+  v2ApiEnabled,
 }: UseScorecardEditorArgs) {
   const { selectedTenantID } = useTenantSelection();
   const tenantId = String(selectedTenantID);
@@ -69,7 +72,13 @@ export function useScorecardEditor({
       const result = await fetchScorecard(tenantId, selectedTaxonomy.code);
 
       setScorecardState({ response: result, loading: false, error: null });
-      setWeightInputs(buildInitialWeights(result.scorecard?.need?.weights));
+      const weights = result.scorecard?.need?.weights;
+      setWeightInputs(
+        buildInitialWeights(
+          weights,
+          selectNeedVocabulary(weights, v2ApiEnabled).needs,
+        ),
+      );
     } catch (error) {
       setScorecardState({
         response: null,
@@ -78,7 +87,12 @@ export function useScorecardEditor({
       });
       setWeightInputs({});
     }
-  }, [selectedTaxonomy.code, tenantId]);
+  }, [selectedTaxonomy.code, tenantId, v2ApiEnabled]);
+
+  const vocabulary = selectNeedVocabulary(
+    scorecardState.response?.scorecard?.need?.weights,
+    v2ApiEnabled,
+  );
 
   useEffect(() => {
     setSaveResult(null);
@@ -93,7 +107,10 @@ export function useScorecardEditor({
       return;
     }
 
-    const { parsedWeights, errors } = validateScorecardWeights(weightInputs);
+    const { parsedWeights, errors } = validateScorecardWeights(
+      weightInputs,
+      vocabulary.needs,
+    );
     setValidationErrors(errors);
 
     if (!parsedWeights) {
@@ -174,6 +191,7 @@ export function useScorecardEditor({
 
   return {
     scorecardState,
+    vocabulary,
     weightInputs,
     validationErrors,
     applyToChildren,

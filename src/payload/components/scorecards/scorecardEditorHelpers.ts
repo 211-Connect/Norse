@@ -1,11 +1,12 @@
 import { UpdateTaxonomyScorecardDto } from '@/lib/api/generated/data-contracts';
 
-import { NEED_DEFINITIONS } from './constants';
+import { NeedDefinition } from './needVocabulary';
 
 type NeedWeights = UpdateTaxonomyScorecardDto['weights'];
 
 export function validateScorecardWeights(
   weightInputs: Record<string, string>,
+  needs: NeedDefinition[],
 ): {
   parsedWeights: NeedWeights | null;
   errors: Record<string, string>;
@@ -13,7 +14,7 @@ export function validateScorecardWeights(
   const parsed: NeedWeights = {};
   const errors: Record<string, string> = {};
 
-  for (const need of NEED_DEFINITIONS) {
+  for (const need of needs) {
     const raw = weightInputs[need.code] ?? '';
     const value = Number(raw);
 
