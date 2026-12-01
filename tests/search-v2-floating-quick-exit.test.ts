@@ -11,6 +11,7 @@ import {
   emergencyPopupOpenAtom,
   searchGuideOpenAtom,
 } from '../src/app/(app)/shared/store/dialogs';
+import { KEEPS_GUIDE_OPEN_SELECTOR } from '../src/app/(app)/features/search/v2/guide-rules';
 
 const SHARED = 'src/app/(app)/shared/components/';
 const read = (name: string) => readFileSync(`${SHARED}${name}`, 'utf8');
@@ -74,6 +75,21 @@ test('wiring: only a v2 tenant gets the floating button, and its menu lists Quic
   const header = read('header.tsx');
   assert.match(header, /<li key=\{SAFE_EXIT_KEY\}>/);
   assert.match(header, /const mobileSitemap = v2\s*\?/);
-  assert.match(header, /key !== SAFE_EXIT_KEY/);
+  assert.match(header, /key === SAFE_EXIT_KEY/);
+  assert.match(header, /sr-only focus-within:not-sr-only/);
   assert.match(header, /\{mobileSitemap\}/);
+});
+
+test('floating Quick exit: focus or a press on it keeps the guide open, so it can leave', () => {
+  assert.match(render(), /<a [^>]*data-quick-exit/);
+  assert.ok(
+    KEEPS_GUIDE_OPEN_SELECTOR.split(', ').includes('[data-quick-exit]'),
+  );
+});
+
+test('wiring: a v2 footer leaves room under the floating button', () => {
+  assert.match(
+    read('footer.tsx'),
+    /enableV2Api &&\s+appConfig\.header\.safeExit\?\.enabled &&\s+'max-xl:pb-20'/,
+  );
 });
