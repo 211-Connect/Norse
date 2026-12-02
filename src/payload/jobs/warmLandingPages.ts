@@ -29,6 +29,7 @@ export const warmLandingPages: TaskConfig<'warmLandingPages'> = {
     { name: 'warmed', type: 'number', required: true },
     { name: 'zeroResults', type: 'number', required: true },
     { name: 'failed', type: 'number', required: true },
+    { name: 'hubs', type: 'number', required: true },
   ],
   handler: async ({ input }) => ({
     output: await run(input?.tenantId, Boolean(input?.cached)),

@@ -3,6 +3,7 @@ import type { Payload } from 'payload';
 
 import {
   LANDING_SEARCH_TTL,
+  type LandingSearchPage,
   landingSearch,
 } from '@/app/(app)/features/landing-pages/server/landing-search';
 import {
@@ -46,6 +47,8 @@ export type WarmupSummary = {
   warmed: number;
   zeroResults: number;
   failed: number;
+  /** Topic hubs warmed (`/{topic}`); they have no count. */
+  hubs: number;
 };
 
 /**
@@ -77,7 +80,8 @@ export async function landingSearchContext(
  * "Warm-up and count job"): runs each page's search and map-pins search in
  * the tenant's default locale through the same builder as the page, writing
  * the keys it reads with a fresh 24 h TTL, and saves `resultCount` and
- * `countedAt`. A failing page is logged and skipped. Then stores the
+ * `countedAt`. Then warms each topic's hub, whose search (no region) is the
+ * slowest. A failing page or hub is logged and skipped. Then stores the
  * pages' coverage decisions from the new counts (`updateLandingCoverage`);
  * counts never change a page's status or copy.
  */
@@ -90,7 +94,7 @@ export async function warmTenantLandingPages(
   cached = false,
 ): Promise<Omit<WarmupSummary, 'tenants'>> {
   const payload = await getPayloadSingleton();
-  const summary = { pages: 0, warmed: 0, zeroResults: 0, failed: 0 };
+  const summary = { pages: 0, warmed: 0, zeroResults: 0, failed: 0, hubs: 0 };
 
   const context = await landingSearchContext(tenantId);
   if (!context) return summary;
@@ -128,42 +132,48 @@ export async function warmTenantLandingPages(
 
   const { searchEngine, resultsLimit, showAllResultsOnMap } = appConfig.search;
   const cache = { ttl: LANDING_SEARCH_TTL, refresh: !cached };
+  const topicOf = (topic: LandingPageTopic): LandingSearchPage['topic'] => ({
+    name: topic.name ?? '',
+    search: topic.search,
+  });
+
+  /** The page's first page of results and, when shown, its map pins. */
+  const warm = async (page: LandingSearchPage) => {
+    const { query } = await landingSearch(appConfig, page, locale);
+    const result = await findResources(
+      query,
+      locale,
+      1,
+      resultsLimit,
+      tenantId,
+      searchEngine,
+      { ...cache, record: false },
+    );
+    if (!result) throw new Error('Search returned no result');
+    if (showAllResultsOnMap) {
+      await findResourcePins(
+        parsePinsQuery(toPinsQuery(query, locale, searchEngine)),
+        locale,
+        tenantId,
+        cache,
+      );
+    }
+    return result;
+  };
 
   await mapWithLimit(pages, WARMUP_CONCURRENCY, async (page) => {
     const topic = topicsById.get(Number(relationId(page.topic)));
     if (!topic) return;
     try {
-      const { query } = await landingSearch(
-        appConfig,
-        {
-          topic: { name: topic.name ?? '', search: topic.search },
-          region: {
-            id: page.regionId,
-            type: page.regionType,
-            name: page.regionName,
-            state: page.regionState,
-          },
+      const result = await warm({
+        topic: topicOf(topic),
+        region: {
+          id: page.regionId,
+          type: page.regionType,
+          name: page.regionName,
+          state: page.regionState,
         },
-        locale,
-      );
-      const result = await findResources(
-        query,
-        locale,
-        1,
-        resultsLimit,
-        tenantId,
-        searchEngine,
-        { ...cache, record: false },
-      );
-      if (!result) throw new Error('Search returned no result');
-      if (showAllResultsOnMap) {
-        await findResourcePins(
-          parsePinsQuery(toPinsQuery(query, locale, searchEngine)),
-          locale,
-          tenantId,
-          cache,
-        );
-      }
+      });
       // Straight to the table: a Payload update would bump `updatedAt`,
       // which moves the sitemap's `lastmod` and the cache version.
       await db(payload).execute(sql`
@@ -181,6 +191,25 @@ export async function warmTenantLandingPages(
       log.warn(
         { err, tenantId, pageId: page.id },
         'Landing page warm-up failed; skipped',
+      );
+    }
+  });
+
+  // Hubs: the topics that have a live page.
+  const hubTopics = [
+    ...new Set(pages.map((page) => Number(relationId(page.topic)))),
+  ]
+    .map((id) => topicsById.get(id))
+    .filter((topic): topic is LandingPageTopic => !!topic);
+  await mapWithLimit(hubTopics, WARMUP_CONCURRENCY, async (topic) => {
+    try {
+      await warm({ topic: topicOf(topic), region: null });
+      summary.hubs++;
+    } catch (err) {
+      summary.failed++;
+      log.warn(
+        { err, tenantId, topicId: topic.id },
+        'Landing hub warm-up failed; skipped',
       );
     }
   });
@@ -225,6 +254,7 @@ export async function warmLandingPages(
     warmed: 0,
     zeroResults: 0,
     failed: 0,
+    hubs: 0,
   };
   for (const id of tenantIds) {
     try {
@@ -234,6 +264,7 @@ export async function warmLandingPages(
       total.warmed += summary.warmed;
       total.zeroResults += summary.zeroResults;
       total.failed += summary.failed;
+      total.hubs += summary.hubs;
     } catch (err) {
       log.error(
         { err, tenantId: id },
