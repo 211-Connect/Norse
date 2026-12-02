@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './helpers';
 
 const VIEWPORTS = [
   { name: 'desktop 1280', width: 1280, height: 800 },
