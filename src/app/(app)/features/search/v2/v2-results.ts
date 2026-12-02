@@ -52,6 +52,21 @@ export function hitToResult(
   ) as unknown as ResultType;
 }
 
+export function withGrouping(
+  result: ResultType,
+  hit: V2Hit,
+  grouped: boolean,
+): ResultType {
+  if (!grouped) return result;
+  const serviceId = obj(hit._source).service_id;
+  const count = hit.also_at_count;
+  return {
+    ...result,
+    ...(typeof serviceId === 'string' && serviceId && { serviceId }),
+    ...(typeof count === 'number' && count > 0 && { alsoAtCount: count }),
+  };
+}
+
 export function v2Results(
   data: V2Response | null | undefined,
   v1: readonly ResultType[],
@@ -68,9 +83,12 @@ export function v2Results(
     ]),
   );
   return {
-    results: hits.map(
-      (hit) =>
+    results: hits.map((hit) =>
+      withGrouping(
         v1ById.get(hit._id) ?? hitToResult(hit, facetDefinitions, locale),
+        hit,
+        data.grouped_by === 'service',
+      ),
     ),
     totalResults: totalOf(data),
   };

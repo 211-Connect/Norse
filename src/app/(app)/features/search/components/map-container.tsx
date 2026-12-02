@@ -23,8 +23,11 @@ import { useSearchResults } from '../context/search-results-context';
 import {
   type PinSite,
   type SearchPin,
+  cardIdOfSite,
+  cardIdsByService,
   groupPinsBySite,
   omitPagePins,
+  pageHoldsEveryPin,
 } from '../utils/map-pins';
 import { useRegionArea } from '../hooks/useRegionArea';
 import { useSearchPins } from '../hooks/useSearchPins';
@@ -36,6 +39,7 @@ const NO_PINS: SearchPin[] = [];
 const toPin = (result: ResultType): SearchPin => ({
   id: result._id,
   resourceId: result.id,
+  serviceId: result.serviceId,
   name: result.name,
   address: result.address,
   coordinates: result?.location?.coordinates as Coords | undefined,
@@ -106,7 +110,7 @@ export function MapContainer({ phoneView = false }: { phoneView?: boolean }) {
   const regionArea = useRegionArea(region, i18n.language);
   const searchArea = regionArea?.geometry;
   // When the page holds every result, the pins could add nothing to it.
-  const isWholeSearchOnPage = totalResults <= results.length;
+  const isWholeSearchOnPage = pageHoldsEveryPin(totalResults, results);
   const { pins, isLoading: isLoadingPins } = useSearchPins(
     isWholeSearchOnPage ? null : pinsQuery,
   );
@@ -141,13 +145,19 @@ export function MapContainer({ phoneView = false }: { phoneView?: boolean }) {
     const onPage = new Set(pagePins.map((pin) => pin.id));
 
     // The page comes first, so a shared address is known by a result in the list.
+    const cardsByService = cardIdsByService(pagePins);
+
     return groupPinsBySite([
       ...pagePins,
       ...omitPagePins(pins ?? NO_PINS, pagePins),
-    ]).map((site) => ({
-      ...toMarker(site, coords, t, { listIds: onPage, isLazy: true }),
-      inList: onPage.has(site[0].id),
-    }));
+    ]).map((site) => {
+      const cardId = cardIdOfSite(site, onPage, cardsByService);
+      return {
+        ...toMarker(site, coords, t, { listIds: onPage, isLazy: true }),
+        inList: cardId !== null,
+        ...(cardId !== null && cardId !== site[0].id && { cardId }),
+      };
+    });
   }, [coords, pagePins, pins, pinsQuery, t]);
 
   // The legend explains only what the map shows.

@@ -126,7 +126,7 @@ export function Map({
         markerElement.style.cursor = 'pointer';
         markerElement.addEventListener('click', () => {
           setTimeout(() => {
-            const listElement = document.getElementById(m.id);
+            const listElement = document.getElementById(m.cardId ?? m.id);
             listElement?.scrollIntoView();
           });
         });

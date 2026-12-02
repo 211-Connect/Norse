@@ -6,6 +6,7 @@ import {
 } from '../utils/area-settings';
 
 import { DEFAULT_V2_LOCALE } from './v2-host-tenant';
+import { addGrouping, type GroupingSource } from './v2-grouping';
 import { v2CallString } from './v2-seed';
 
 import type { SearchPin } from '../utils/map-pins';
@@ -52,10 +53,11 @@ export function buildPinsUrl(
   apiUrl: string,
   incoming: Pick<URLSearchParams, 'entries' | 'get'>,
   tenantId: string,
-  areaSettings?: AreaSettingsSource | null,
+  areaSettings?: (AreaSettingsSource & GroupingSource) | null,
 ): string {
   const outgoing = new URLSearchParams(pinsCallString(incoming));
   addAreaSettings(outgoing, areaSettings);
+  addGrouping(outgoing, areaSettings);
   outgoing.set('tenant_id', tenantId);
   outgoing.set('locale', incoming.get('locale') || DEFAULT_V2_LOCALE);
   return `${apiUrl}/v2/search/pins?${outgoing}`;
@@ -64,6 +66,7 @@ export function buildPinsUrl(
 export type V2Pin = {
   id: string;
   service_at_location_id: string | null;
+  service_id?: string | null;
   name: string | null;
   physical_address: Record<string, string | null | undefined> | null;
   coordinates: [number, number];
@@ -95,6 +98,7 @@ export function toSearchPins(
   return usablePins(response).map((pin) => ({
     id: pin.id,
     resourceId: pin.service_at_location_id ?? pin.id,
+    ...(typeof pin.service_id === 'string' && { serviceId: pin.service_id }),
     name: pin.name,
     address: formatAddressForDisplay(pin.physical_address),
     coordinates: pin.coordinates,

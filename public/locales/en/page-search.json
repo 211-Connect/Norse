@@ -16,6 +16,8 @@
   "map_legend_user": "Your location",
   "map_legend_other": "On another page",
   "map_legend_site": "Resources at one address (zoom in)",
+  "also_at_count_one": "+{{count}} location",
+  "also_at_count_other": "+{{count}} locations",
   "map_pins_loading": "Loading all locations…",
   "no_results": {
     "title": "No results found matching your query",

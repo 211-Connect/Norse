@@ -216,6 +216,25 @@ test('F5: Spanish has every English search key and the default hotline labels', 
   assert.deepEqual(labels, ['Emergencia: llame al 911', 'Línea de crisis']);
 });
 
+test('crisis chips: the API default hotline labels are Spanish on es and unchanged on en', () => {
+  const fromApi = [
+    { label: 'Crisis line', number: '988' },
+    { label: 'Emergency', number: '911' },
+  ];
+  const chips = (lang: string) =>
+    emergencyLineHotlines(fromApi).map((line) =>
+      hotlineText(
+        translatedHotline(
+          line,
+          (key, fallback) => locale(lang, 'common')[key] ?? fallback,
+        ),
+      ),
+    );
+  assert.deepEqual(chips('es'), ['Línea de crisis: 988', 'Emergencia: 911']);
+  assert.deepEqual(chips('en'), ['Crisis line: 988', 'Emergency: 911']);
+  assert.deepEqual(chips('fr'), ['Crisis line: 988', 'Emergency: 911']);
+});
+
 test('guide: a failed call offers Try again; a loading search shows no old danger question', () => {
   const guide = read('shared/components/search/search-guide.tsx');
   assert.match(guide, /data-testid="guide-retry"[\s\S]{0,120}refetch\(\)/);

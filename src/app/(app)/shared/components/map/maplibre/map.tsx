@@ -421,7 +421,7 @@ export function Map({
             );
           }
 
-          scrollToResult(m.id);
+          scrollToResult(m.cardId ?? m.id);
           restoreFocusOnCloseRef.current = false;
           pointPopupRef.current?.remove();
           _markers.current?.forEach((otherMarker) => {
@@ -571,7 +571,7 @@ export function Map({
       const point = pointsByPlaceRef.current.get(placeKey);
       if (!point || !hasPopup(point)) return;
 
-      scrollToResult(point.id);
+      scrollToResult(point.cardId ?? point.id);
       restoreFocusOnCloseRef.current = false;
       pointPopupRef.current?.remove();
       _markers.current.forEach((marker) => marker.getPopup()?.remove());
