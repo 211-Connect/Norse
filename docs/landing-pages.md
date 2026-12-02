@@ -663,8 +663,7 @@ entry ([caching.md](caching.md)).
   (`search_results:…`, `search_pins:…`) with `refresh` (no read first) and a
   24 h TTL (`LANDING_SEARCH_TTL`); the page itself also caches its searches
   for 24 h. Other locales and later pages of results are not warmed.
-- **Load:** 10 pages at a time (`WARMUP_CONCURRENCY`, env
-  `LANDING_WARMUP_CONCURRENCY`). Each page runs its search and then its
+- **Load:** 10 pages at a time (`WARMUP_CONCURRENCY`). Each page runs its search and then its
   pins search, so a run keeps at most 10 requests on Norse-API and
   Elasticsearch, which serve visitors too. Tenants run one after another.
   At about 300 ms a search, 30,000 pages take about half an hour.

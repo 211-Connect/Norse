@@ -17,7 +17,6 @@ import type { CachedAppConfig as AppConfig } from '@/app/(app)/shared/utils/buil
 import type { LandingPageTopic } from '@/payload/payload-types';
 import { getPayloadSingleton } from '@/payload/getPayloadSingleton';
 import { tenantCanonicalHost } from '@/utils/canonicalHost';
-import { getNumberFromString } from '@/utils/getNumberFromString';
 import { mapWithLimit } from '@/utilities/mapWithLimit';
 import { relationId } from '@/payload/utilities/relationId';
 
@@ -33,10 +32,7 @@ export const WARM_LANDING_PAGES_TASK = 'warmLandingPages';
  * Elasticsearch, which serve visitors too. At about 300 ms a search, 10
  * warms 30,000 pages in about half an hour.
  */
-export const WARMUP_CONCURRENCY = Math.max(
-  1,
-  Math.floor(getNumberFromString(process.env.LANDING_WARMUP_CONCURRENCY, 10)),
-);
+export const WARMUP_CONCURRENCY = 10;
 
 type Db = {
   execute: (query: ReturnType<typeof sql>) => Promise<unknown>;
