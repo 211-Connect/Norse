@@ -21,6 +21,11 @@ import {
   AddMyLocationButton,
   AddMyLocationButtonProps,
 } from '../add-my-location-button';
+import {
+  PRELOAD_CLICK_PENDING_CLASSES,
+  preloadClickButtonProps,
+} from '../preload-click/preload-click';
+import { usePreloadClick } from '../preload-click/use-preload-click';
 import { SearchDialog, SearchDialogProps } from '../search-dialog';
 import { MainSearchLayoutContextProvider } from './main-search-layout-context';
 import type { SearchIntent } from '@/app/(app)/features/search/intent';
@@ -86,6 +91,10 @@ export function MainSearchLayout({
     [],
   );
 
+  // A click on either trigger before hydration opens the dialog once mounted.
+  usePreloadClick(searchTriggerRef, () => openSearchDialog('search'));
+  usePreloadClick(addMyLocationButtonRef, () => openSearchDialog('location'));
+
   const searchTriggerText = useMemo(() => {
     if (searchTerm.trim().length > 0) {
       return searchTerm;
@@ -109,9 +118,11 @@ export function MainSearchLayout({
             aria-haspopup="dialog"
             aria-label={t('search.open_search_dialog', { ns: 'common' })}
             data-testid="search-trigger"
+            {...preloadClickButtonProps}
             onClick={() => openSearchDialog('search')}
             className={cn(
               'search-box flex h-auto min-h-10 w-full justify-start rounded-lg border-[#00000080] bg-white py-2 pr-3 pl-[2.7rem] text-left text-xs font-normal shadow-sm hover:bg-white',
+              PRELOAD_CLICK_PENDING_CLASSES,
             )}
           >
             <span
@@ -134,6 +145,7 @@ export function MainSearchLayout({
           buttonRef={addMyLocationButtonRef}
           variant={addMyLocationButtonVariant}
           location={searchLocation}
+          preloadClick
           onClick={() => openSearchDialog('location')}
         />
       </div>

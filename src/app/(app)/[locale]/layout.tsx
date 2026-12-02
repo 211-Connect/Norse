@@ -13,6 +13,7 @@ import { getContrastColor } from '@/utils';
 import { GoogleTagManagerNoscript } from '../shared/components/google-tag-manager-noscript';
 import { GoogleTagManagerScript } from '../shared/components/google-tag-manager-script';
 import { Providers } from '../shared/components/providers';
+import { PreloadClickScript } from '../shared/components/search/preload-click/preload-click-script';
 import { USER_PREF_FONT_SIZE } from '../shared/lib/constants';
 import { getServerDevice } from '../shared/lib/get-server-device';
 import { cn } from '../shared/lib/utils';
@@ -152,6 +153,8 @@ export default async function RootLayout({
           containerId={appConfig.gtmContainerId}
           nonce={nonce}
         />
+        {/* Records search-trigger clicks made before hydration (slow networks). */}
+        <PreloadClickScript nonce={nonce} />
       </head>
       <body
         className={cn('font-sans antialiased', fontSans.variable)}

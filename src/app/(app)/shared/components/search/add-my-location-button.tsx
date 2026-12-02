@@ -9,6 +9,10 @@ import { cn } from '@/app/(app)/shared/lib/utils';
 
 import { SEARCH_DIALOG_ID } from '../../lib/constants';
 import { Button } from '../ui/button';
+import {
+  PRELOAD_CLICK_PENDING_CLASSES,
+  preloadClickButtonProps,
+} from './preload-click/preload-click';
 
 export interface AddMyLocationButtonProps {
   className?: string;
@@ -17,6 +21,11 @@ export interface AddMyLocationButtonProps {
   onClick?: () => void;
   /** Optional ref for focus return when a parent dialog closes (e.g. main search layout). */
   buttonRef?: Ref<HTMLButtonElement>;
+  /**
+   * Record a click made before hydration (see `usePreloadClick`). The parent
+   * must call `usePreloadClick` on `buttonRef`, or the click is never replayed.
+   */
+  preloadClick?: boolean;
 }
 
 export function AddMyLocationButton({
@@ -25,6 +34,7 @@ export function AddMyLocationButton({
   variant = 'ghost',
   onClick = () => {},
   buttonRef,
+  preloadClick = false,
 }: AddMyLocationButtonProps) {
   const { t } = useTranslation('common');
   const location = isEverywhereLocation(rawLocation)
@@ -40,8 +50,10 @@ export function AddMyLocationButton({
     <Button
       ref={buttonRef}
       onClick={onClick}
+      {...(preloadClick ? preloadClickButtonProps : {})}
       className={cn(
         'flex h-auto gap-1 text-left whitespace-normal',
+        preloadClick && PRELOAD_CLICK_PENDING_CLASSES,
         variant === 'ghost' ? '!text-primary' : '!text-white',
         // When the button sits on a primary-colored surface (link variant), the
         // default near-black ring may be invisible against dark brand colours.

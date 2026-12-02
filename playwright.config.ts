@@ -99,7 +99,10 @@ export default defineConfig({
     },
     {
       name: 'search-dialog-location',
-      testMatch: ['**/search-dialog-location.spec.ts'],
+      testMatch: [
+        '**/search-dialog-location.spec.ts',
+        '**/search-dialog-preload-click.spec.ts',
+      ],
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
