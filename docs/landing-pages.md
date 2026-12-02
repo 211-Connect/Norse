@@ -168,16 +168,17 @@ pages keep their old URL and the topic editor says so
 create, an empty slug is filled from the name. Whenever the English name or
 copy changes, the `translateLandingTopic` job (queue `translation`) translates
 them into the tenant's other locales with `{…}` tags masked
-(`lib/templateTags.ts`), and sets each locale's slug from its translated name
-unless someone edited that slug or another topic already has it in that
-locale (two names can translate alike); then the locale keeps no slug and
-uses the default locale's, as a non-Latin name does. When a slug changed, it then moves that
-topic's pages to the new slugs (`applyTopicAddresses`), so pages generated
-before the translation finished don't keep the English slug in those
-locales (`/es/home-delivered-meals/…` → 308 `/es/comidas-a-domicilio/…`).
-Its writes take no `req`: the jobs of one
-run share it, and a Local API call with a `locale` writes that locale onto
-it, so concurrent topics saved into each other's locales. Slugs are lower-case ASCII: accents are
+(`lib/templateTags.ts`), and sets each locale's slug from its translated name.
+It leaves a slug alone when someone edited it, and keeps none when another
+topic already has it in that locale (two names can translate alike); a
+locale with no slug uses the default locale's, as a non-Latin name does.
+When a slug changed, the job moves the topic's pages to the new slugs
+(`applyTopicAddresses`), so pages generated before the translation finished
+don't keep the English slug in those locales (`/es/home-delivered-meals/…`
+→ 308 `/es/comidas-a-domicilio/…`). The job's writes take no `req`: the
+jobs of one run share it, and a Local API call with a `locale` writes that
+locale onto it, so concurrent topics were saved into each other's locales.
+Slugs are lower-case ASCII: accents are
 dropped (`alimentación` → `alimentacion`). A name in a non-Latin script
 (Chinese, Arabic, Russian…) has no ASCII slug, so that locale's slug stays
 empty and its pages use the default locale's slug; the page is still in that
@@ -466,8 +467,8 @@ to add coordinates (an area search needs none).
 - **Unknown paths:** before any lookup, `couldBeLandingPath`
   (`server/landing-data.ts`) checks that both segments are slugs and that
   the first is a topic slug some address of the tenant ever had in any
-  locale (`listLandingTopicSlugs`: current and old, one cached list per
-  tenant). Anything else is a 404 with no lookup and no cache entry of its
+  locale (`listLandingTopicSlugs`: current and old, each with its topic,
+  one cached list per tenant). Anything else is a 404 with no lookup and no cache entry of its
   own, so made-up two-segment paths (bots, typos) cost nothing per path.
 - **Another locale's address:** the language switcher keeps the path and
   swaps the locale prefix, so switching from `/es/bancos-de-alimentos/…`
@@ -476,7 +477,7 @@ to add coordinates (an area search needs none).
   (`findSlugElsewhere`, current addresses first) to the page's own path in
   the locale, as a 307 (`temporary`): a guess, not a move, so browsers do
   not keep it. The hub and the HTML sitemap's topic pages do the same with
-  the topic slug (`topicSlugIn`, `lib/hub.ts`).
+  the topic slug (`topicSlugTarget`, `lib/hub.ts`).
 - **Lookup:** `getLandingPage`
   (`features/landing-pages/server/landing-page-data.ts`) resolves the path
   through `getLandingResolution` (cached, see Caching). A redirect is a 308
@@ -545,14 +546,17 @@ to add coordinates (an area search needs none).
 
 `[locale]/(rest)/[topic]/page.tsx`: `/{topic-slug}` (the topic crumb's
 link) shows the topic's services across the whole tenant. It redirects only
-another locale's slug to the locale's own (307).
+an old slug of the locale to the current one (308) and another locale's slug
+to the locale's own (307).
 
 - **Data:** `getLandingHub` (`server/landing-page-data.ts`) finds the
   topic's live pages in the locale in the cached page list (`hubPages`,
   `lib/hub.ts`) and takes the topic's search and name from one of them
-  (`getLandingResolution`, cached). Another locale's slug redirects to this
-  locale's; an unknown slug, or one with no live page in the locale, is a
-  404.
+  (`getLandingResolution`, cached). A slug that is not current in the
+  locale goes through the topic-slug list (`topicSlugTarget`): an old slug
+  of the locale is a 308 to the current one (the HTML sitemap's topic pages
+  too), another locale's a 307. An unknown slug, or a topic with no live
+  page in the locale, is a 404.
 - **Results:** the same pipeline as a page (`getLandingResults`), with the
   topic's search and no region. The location field is empty
   (`fixedLocation` with no location, so a saved location is not shown);
@@ -643,7 +647,7 @@ sitemap lists all that topic's pages: about 12,000 links in the test.
 | Version (any change to the tenant's topics, pages or URLs) | memory | `landing_version:<tenant>` | 1 min |
 | Resolved page | Redis + memory | `landing_page:<tenant>:<locale>:<hash of version and path>` | 1 day; a new version is a new key |
 | Live pages per locale (hub, sitemaps) | Redis + memory | `landing_sitemap:<tenant>:<hash of version>` | 1 day; a new version is a new key |
-| Topic slugs ever used, per locale (unknown-path check) | Redis + memory | `landing_topics:<tenant>:<hash of version>` | 1 day; a new version is a new key |
+| Topic slugs ever used, per locale, with their topic (unknown-path check, old hub slugs) | Redis + memory | `landing_topic_slugs:<tenant>:<hash of version>` | 1 day; a new version is a new key |
 | Landing-page search results | Redis | `search_results:…` (shared builder) | 24 h, refreshed by the warm-up job |
 | Landing-page map pins | Redis | `search_pins:…` | 24 h, refreshed by the warm-up job |
 | XML and HTML sitemaps | built per request from the page list above | | XML: HTTP `max-age` 10 min |
@@ -670,7 +674,11 @@ entry ([caching.md](caching.md)).
   map, the pins search. Both are written to the keys the page reads
   (`search_results:…`, `search_pins:…`) with `refresh` (no read first) and a
   24 h TTL (`LANDING_SEARCH_TTL`); the page itself also caches its searches
-  for 24 h. Other locales and later pages of results are not warmed.
+  for 24 h. Then it warms each topic's hub (the topic with no region), the
+  slowest search: tens of seconds uncached for WA211, against well under a
+  second for a city. Other locales and later pages of results are not
+  warmed, so a page's first visit in another locale waits for the search
+  (locally, about 4 s for a city and 25 s for a state).
 - **Load:** 10 pages at a time (`WARMUP_CONCURRENCY`). Each page runs its search and then its
   pins search, so a run keeps at most 10 requests on Norse-API and
   Elasticsearch, which serve visitors too. Tenants run one after another.
@@ -684,8 +692,9 @@ entry ([caching.md](caching.md)).
   searches instead of refreshing them, so only new pages and pages whose
   cache expired reach the search; the others are counted from Redis.
 - **Failures:** a failing page is logged (`Landing page warm-up failed`) and
-  skipped; the run goes on. The output has `tenants`, `pages`, `warmed`,
-  `zeroResults` and `failed`.
+  skipped (`Landing hub warm-up failed` for a hub); the run goes on. The
+  output has `tenants`, `pages`, `warmed`, `zeroResults`, `failed` and
+  `hubs`.
 - Warm-up searches are not counted in the search metrics.
 
 The page list shows **Results** and **Counted** as sortable columns. **0
@@ -833,3 +842,31 @@ visitor.
 
 Google Search numbers (impressions, clicks, position) are not imported; read
 them in Google Search Console.
+
+## End-to-end tests
+
+Two Playwright specs, for tenants with a `landingPages` fixture
+(`e2e/fixtures/tenants.ts`: today WA211 dev, with
+`food-pantries-banks`). The data they need is the WA211 set: every
+topic-card subtopic, the 39 counties and about 30 cities.
+
+- `e2e/landing-pages.spec.ts` (project `landing-pages`): finds the topic's
+  state, county and city pages in its HTML sitemap (`/sitemap/<topic>`), so
+  it follows the live pages. Each level renders with its H1, title, topic
+  crumb, self canonical and hreflang (the state page with results and
+  links to other regions); the topic crumb opens the hub; English asked for
+  the Spanish slug is a 307 to the English page; a refined variant is
+  `noindex` with its canonical on the plain URL; `?page=9999` and an
+  unknown topic are 404s.
+- `e2e/cms/landing-pages.spec.ts` (project `cms`, dev CMS only): finds pages
+  through the admin REST API as the super-admin, then requests them on the
+  public host: a retired city page is a 308 to a live page, an old address
+  a 308 to the current one, and a city and a county page under the redirect
+  minimum a 307 to their bigger area with `from`, where the notice shows and
+  the canonical leaves `from` out. A test skips when the tenant has no page
+  in that state (no retired city page, or no redirect minimum set).
+
+Run locally against a production build:
+`E2E_TENANT_KEY=WA E2E_BASE_URL=http://localhost:3000 npm run test:e2e:landing-pages`;
+the CMS spec also needs `E2E_CMS_BASE_URL` and a local
+`test-cms-admin-dev@c211.io` super-admin with `TEST_CMS_PASSWORD`.
