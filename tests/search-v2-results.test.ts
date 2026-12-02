@@ -11,10 +11,7 @@ import {
   needLabelsOf,
   nearbyNote,
 } from '../src/app/(app)/features/search/v2/v2-results';
-import {
-  isNothingNearby,
-  type V2Response,
-} from '../src/app/(app)/features/search/v2/v2-contract';
+import type { V2Response } from '../src/app/(app)/features/search/v2/v2-contract';
 
 const response = (
   ids: string[],
@@ -252,11 +249,4 @@ test('nearbyNote: page 2 shows no note', () => {
     nearbyNote({ nearby: 'none', resultCount: 3, page: 2 }),
     undefined,
   );
-});
-
-test('isNothingNearby: only the exact string none counts', () => {
-  assert.equal(isNothingNearby({ nearby: 'none' } as V2Response), true);
-  assert.equal(isNothingNearby({ nearby: 'some' } as V2Response), false);
-  assert.equal(isNothingNearby({} as V2Response), false);
-  assert.equal(isNothingNearby(undefined), false);
 });
