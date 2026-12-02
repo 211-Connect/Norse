@@ -390,8 +390,22 @@ export function refineQuestionOf(
   ) {
     return withEmergencyAnswers(emergency);
   }
-  return nextQuestionOf(response, asked, REFINE_PLACEMENTS);
+  return (
+    unansweredHighNeedOf(response, asked) ??
+    nextQuestionOf(response, asked, REFINE_PLACEMENTS)
+  );
 }
+
+const unansweredHighNeedOf = (
+  response: V2Response | undefined,
+  asked: readonly string[],
+) =>
+  response?.clarification.questions.find(
+    (q) =>
+      canonicalType(q.type) === 'need' &&
+      placementOf(q) === 'before_results' &&
+      !asked.includes(q.id),
+  );
 
 export const GUIDE_PLACEMENTS: readonly V2Placement[] = [
   'popup',

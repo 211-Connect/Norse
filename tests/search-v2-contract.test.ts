@@ -784,6 +784,47 @@ test('refineQuestionOf: skipped, answered or popup gives the with_results questi
   assert.equal(refineQuestionOf(undefined, [], null), undefined);
 });
 
+test('refineQuestionOf: an unanswered before_results need (follow-up text) shows in the results card first', () => {
+  const trn = mkQ({
+    id: 'area_trn',
+    type: 'need',
+    placement: 'before_results',
+    options: [{ label: 'Rides', parameter: 'needs', value: 'N-TRN' }],
+  });
+  const popup = mkQ({ placement: 'popup' });
+  assert.equal(
+    refineQuestionOf(respOf(popup, refineNeed, trn), [], 'U-0')?.id,
+    'area_trn',
+  );
+  assert.equal(
+    refineQuestionOf(respOf(popup, refineNeed, trn), ['area_trn'], 'U-0')?.id,
+    'area_hou',
+  );
+  const legacyHigh = {
+    ...trn,
+    placement: undefined,
+    importance: 'high' as const,
+  };
+  assert.equal(refineQuestionOf(respOf(legacyHigh), [], null)?.id, 'area_trn');
+});
+
+test('refineQuestionOf: a before_results urgency or emergency never shows as the results-card need', () => {
+  const confirm = mkQ({
+    id: 'urg',
+    type: 'confirm_urgency',
+    placement: 'before_results',
+  });
+  assert.equal(
+    refineQuestionOf(respOf(confirm, refineNeed), [], null)?.id,
+    'area_hou',
+  );
+  const soft = mkQ({ placement: 'before_results' });
+  assert.equal(
+    refineQuestionOf(respOf(soft, refineNeed), [], 'U-1')?.id,
+    'area_hou',
+  );
+});
+
 test('refineQuestionOf: each of its answers writes U-0, U-1 or U-2', () => {
   const q = refineQuestionOf(
     respOf(mkQ({ placement: 'before_results' })),
