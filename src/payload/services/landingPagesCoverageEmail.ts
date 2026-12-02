@@ -275,16 +275,17 @@ export async function sendCoverageEmail(
     to: (settings.recipients ?? []).map((r) => r.email),
     subject,
     html,
-    attachments:
-      pages.length > COVERAGE_EMAIL_ROWS
-        ? [
-            {
-              filename: `landing-page-coverage-${new Date().toISOString().slice(0, 10)}.csv`,
-              content: coverageCsv(pages),
-              contentType: 'text/csv',
-            },
-          ]
-        : undefined,
+    // Only with a CSV: an `attachments` key without a list breaks the
+    // SendGrid transport.
+    ...(pages.length > COVERAGE_EMAIL_ROWS && {
+      attachments: [
+        {
+          filename: `landing-page-coverage-${new Date().toISOString().slice(0, 10)}.csv`,
+          content: coverageCsv(pages),
+          contentType: 'text/csv',
+        },
+      ],
+    }),
   });
   return pages.length;
 }
