@@ -276,7 +276,10 @@ include the query string.
 ### Bot report and alert
 
 The PrometheusRule `NorseTenantSearchBurst` (charts) fires on a per-tenant
-burst on norse-api. Then run `charts/tools/bot-report` (port-forward only; see
+burst on norse-api. A slow crawl stays under it; the request-signal metrics
+(`client_class`, `signal_count`, `norse_arcjet_request_signals_total`, see
+[observability.md](/docs/observability.md#request-signals)) show one by the
+bot signals of the clients Arcjet allows. Then run `charts/tools/bot-report` (port-forward only; see
 its README) or open the Grafana dashboard "Bot traffic / Arcjet":
 
 1. **Missed** (mostly ALLOW): send the Slack report with the `req_` IDs to

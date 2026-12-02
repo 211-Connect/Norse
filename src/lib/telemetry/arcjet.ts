@@ -6,9 +6,10 @@ import { isTelemetryReady, lazy, norseMeter } from './meter';
  * Arcjet decision telemetry (plan N5, spec v2 section 7).
  *
  * One `norse.arcjet.decisions` sample per decision, labelled with a fixed
- * `conclusion` enum, the enforcement flag, `reason_type`, `route`, `host`
- * and `aj_signals_present`. Host is a fine label (about 60 tenants); the user
- * agent, IP, client signature, decision ID and tenant ID never are.
+ * `conclusion` enum, the enforcement flag, `reason_type`, `route`, `host`,
+ * `aj_signals_present`, `client_class` and `signal_count`. Host is a fine
+ * label (about 60 tenants); the user agent, IP, client signature, decision
+ * ID and tenant ID never are.
  */
 
 export type ArcjetConclusion =
@@ -39,6 +40,9 @@ const instruments = lazy((meter) => ({
     description:
       'Arcjet and code rules that matched, were undetermined or failed, per decision',
   }),
+  requestSignals: meter.createCounter('norse.arcjet.request_signals', {
+    description: 'Request signals (header patterns) per decision',
+  }),
 }));
 
 export interface ArcjetDecisionLabels {
@@ -46,6 +50,10 @@ export interface ArcjetDecisionLabels {
   route?: string;
   host?: string;
   ajSignalsPresent?: boolean;
+  /** `clientClassOf` in src/lib/arcjet/signals.ts. */
+  clientClass?: string;
+  /** `signalCountOf` in src/lib/arcjet/signals.ts. */
+  signalCount?: string;
 }
 
 /** Records one decision. Never throws. */
@@ -64,6 +72,8 @@ export function recordArcjetDecision(
       route,
       host,
       aj_signals_present: labels.ajSignalsPresent ? 'true' : 'false',
+      client_class: labels.clientClass || 'unknown',
+      signal_count: labels.signalCount || '0',
     });
     if (conclusion === 'DENIED_NOT_ENFORCED') {
       instruments().servedDenied.add(1, { host, route });
@@ -101,6 +111,32 @@ export function recordArcjetRuleResults(
         enforced: labels.enforced ? 'true' : 'false',
         host: labels.host || 'unknown',
         human_hint: labels.humanHint,
+      });
+    }
+  } catch {
+    // Telemetry must never break a request (plan rule 7).
+  }
+}
+
+export interface ArcjetRequestSignalLabels {
+  host: string;
+  route: string;
+  /** False only when the request got a 403. */
+  served: boolean;
+}
+
+/** One sample per signal of a decision's request. Never throws. */
+export function recordArcjetRequestSignals(
+  signals: readonly string[],
+  labels: ArcjetRequestSignalLabels,
+): void {
+  try {
+    for (const signal of signals) {
+      instruments().requestSignals.add(1, {
+        signal,
+        host: labels.host || 'unknown',
+        route: labels.route || 'unknown',
+        served: labels.served ? 'true' : 'false',
       });
     }
   } catch {

@@ -19,6 +19,7 @@ import {
   arcjetProtect,
   buildArcjetRequest,
   buildDecisionRecord,
+  clientClassOf,
   decisionLogState,
   decisionSpanAttributes,
   humanHintOf,
@@ -30,6 +31,7 @@ import {
   requestFeatures,
   resolveArcjetClientIp,
   routeOfPath,
+  signalCountOf,
 } from '@/lib/arcjet';
 import { recordArcjetTraffic } from '@/lib/crawler-traffic';
 import { createLogger } from '@/lib/logger';
@@ -37,6 +39,7 @@ import {
   arcjetSpanAttributes,
   isArcjetErrorConclusion,
   recordArcjetDecision,
+  recordArcjetRequestSignals,
   recordArcjetRuleResults,
   recordPrintRequest,
 } from '@/lib/telemetry/arcjet';
@@ -211,6 +214,13 @@ function tracedProtect(
         route,
         host: context.host,
         ajSignalsPresent: context.ajSignalsPresent,
+        clientClass: clientClassOf(result),
+        signalCount: signalCountOf(features.signals),
+      });
+      recordArcjetRequestSignals(features.signals, {
+        host: context.host,
+        route,
+        served: !result.denied,
       });
       recordArcjetRuleResults(result.ruleResults ?? [], {
         conclusion: result.conclusion,
