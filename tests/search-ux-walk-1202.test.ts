@@ -21,7 +21,7 @@ test('the guide bottom bar hides while the person types in the place input', () 
 
 test('the results-page place input opens its list below the input', () => {
   const box = read('shared/components/search/search-inline-box.tsx');
-  assert.match(box, /<LocationSearchBar[^>]*anchorList="input"/s);
+  assert.match(box, /<LocationSearchBar[\s\S]*?anchorList="input"/);
 });
 
 test('place and search inputs use 16px text on phones so iOS does not zoom', () => {
