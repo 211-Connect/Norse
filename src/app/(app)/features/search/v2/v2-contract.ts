@@ -331,6 +331,8 @@ export function otherChanges(
   return { ...keep, ...answerChanges(question, [], state), ...cleared };
 }
 
+const EMERGENCY_QUESTION_ID = 'emergency';
+
 export function followUpSafety(
   seen: {
     emergencyId: string | undefined;
@@ -339,11 +341,11 @@ export function followUpSafety(
   },
   newTextIsCrisis: boolean,
 ): Pick<V2Changes, 'asked' | 'urgency'> {
-  const { emergencyId, asked, urgency } = seen;
-  const sawPopup =
-    Boolean(emergencyId) && (asked.includes(emergencyId!) || Boolean(urgency));
+  const { asked, urgency } = seen;
+  const emergencyId = seen.emergencyId ?? EMERGENCY_QUESTION_ID;
+  const sawPopup = Boolean(urgency) || asked.includes(emergencyId);
   if (newTextIsCrisis || !sawPopup) return { asked: null, urgency: null };
-  return { asked: [emergencyId!], urgency };
+  return { asked: [emergencyId], urgency };
 }
 
 export async function newTextIsCrisis(

@@ -514,7 +514,14 @@ test('follow-up text after a seen popup keeps the popup answer unless the new te
   );
   assert.deepStrictEqual(
     followUpSafety(
-      { emergencyId: undefined, asked: ['x'], urgency: 'U-2' },
+      { emergencyId: undefined, asked: ['area:N-MHS'], urgency: 'U-2' },
+      false,
+    ),
+    { asked: ['emergency'], urgency: 'U-2' },
+  );
+  assert.deepStrictEqual(
+    followUpSafety(
+      { emergencyId: undefined, asked: ['area:N-MHS'], urgency: null },
       false,
     ),
     { asked: null, urgency: null },
