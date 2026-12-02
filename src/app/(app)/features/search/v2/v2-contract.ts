@@ -77,6 +77,7 @@ export type V2Response = {
   };
 
   weak_match?: boolean;
+  nearby?: 'some' | 'none';
   intent: {
     query: string | null;
     needs: {

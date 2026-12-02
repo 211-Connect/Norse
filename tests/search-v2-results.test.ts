@@ -9,6 +9,7 @@ import {
   v2CallFailed,
   v2ResultsPending,
   needLabelsOf,
+  nearbyNote,
 } from '../src/app/(app)/features/search/v2/v2-results';
 import type { V2Response } from '../src/app/(app)/features/search/v2/v2-contract';
 
@@ -218,4 +219,34 @@ test('v2Results: English facet name survives when the locale is en', () => {
   const out = v2Results(data, [], 'en');
   assert.ok(out);
   assert.match(JSON.stringify(out.results[0].facets), /"Kind"/);
+});
+
+test('nearbyNote: none with hits on page 1 shows the note', () => {
+  assert.equal(
+    nearbyNote({ nearby: 'none', resultCount: 3, page: 1 }),
+    "We didn't find good matches nearby. These are the best matches for you.",
+  );
+});
+
+test('nearbyNote: some, absent or unknown values show no note', () => {
+  for (const nearby of ['some', undefined, 'None', '', 'other']) {
+    assert.equal(
+      nearbyNote({ nearby: nearby as 'some', resultCount: 3, page: 1 }),
+      undefined,
+    );
+  }
+});
+
+test('nearbyNote: no hits shows no note', () => {
+  assert.equal(
+    nearbyNote({ nearby: 'none', resultCount: 0, page: 1 }),
+    undefined,
+  );
+});
+
+test('nearbyNote: page 2 shows no note', () => {
+  assert.equal(
+    nearbyNote({ nearby: 'none', resultCount: 3, page: 2 }),
+    undefined,
+  );
 });

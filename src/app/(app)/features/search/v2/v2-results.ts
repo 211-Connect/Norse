@@ -135,3 +135,17 @@ export function v2ResultsPending({
   if (!v2On || !query || failed || placeBlocked) return false;
   return v2Results(data, []) === null;
 }
+
+export function nearbyNote({
+  nearby,
+  resultCount,
+  page,
+}: {
+  nearby: string | undefined;
+  resultCount: number;
+  page: number;
+}): string | undefined {
+  return nearby === 'none' && resultCount > 0 && page === 1
+    ? "We didn't find good matches nearby. These are the best matches for you."
+    : undefined;
+}
