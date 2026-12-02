@@ -34,7 +34,7 @@ export function ActionButtonsComponent({ result }: SearchCardComponentProps) {
 
   return (
     <div className="flex flex-col gap-2 print:hidden">
-      <div className="grid w-full grid-cols-1 gap-2 lg:grid-cols-3">
+      <div className="grid w-full grid-cols-3 gap-2">
         {result.phone ? (
           <ReferralButton
             asChild

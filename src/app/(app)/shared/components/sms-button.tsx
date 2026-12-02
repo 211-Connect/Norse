@@ -115,7 +115,7 @@ export function SmsButton({ shareMessage, className }: SmsButtonProps) {
             <span className={className} tabIndex={isDisabled ? 0 : undefined}>
               <Button
                 ref={triggerRef}
-                className="flex w-full gap-1"
+                className="flex h-9 w-full gap-1 px-2"
                 onClick={handleClick}
                 variant="outline"
                 aria-controls={

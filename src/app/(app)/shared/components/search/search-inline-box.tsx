@@ -23,7 +23,11 @@ import {
   POINTER_OR_SCROLL_EVENTS,
   useOnPointerDownOutside,
 } from '../../hooks/use-on-pointer-down-outside';
-import { LOCATION_INPUT_ID, SEARCH_INPUT_ID } from '../../lib/constants';
+import {
+  HEADER_ID,
+  LOCATION_INPUT_ID,
+  SEARCH_INPUT_ID,
+} from '../../lib/constants';
 import { cn } from '../../lib/utils';
 import {
   searchCoordinatesAtom,
@@ -36,6 +40,8 @@ import { LocationSearchBar } from './location-search-bar';
 import { needBoxTexts } from './need-texts';
 import { QueryLengthNote } from './query-length-note';
 import { useMainSearchLayoutContext } from './main-search-layout/main-search-layout-context';
+
+const STICKY_BAR_HEIGHT_PX = 48;
 
 export function SearchInlineBox({
   belowSearch,
@@ -71,6 +77,31 @@ export function SearchInlineBox({
     observer.observe(formRef.current);
     return () => observer.disconnect();
   }, []);
+  const [headerOverlap, setHeaderOverlap] = useState(0);
+  useEffect(() => {
+    const header = document.getElementById(HEADER_ID);
+    if (!header) return;
+    const measure = () =>
+      setHeaderOverlap(
+        getComputedStyle(header).position === 'static'
+          ? 0
+          : header.getBoundingClientRect().height,
+      );
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(header);
+    return () => observer.disconnect();
+  }, [scrolledPast]);
+  useEffect(() => {
+    const { style } = document.documentElement;
+    style.setProperty(
+      '--results-sticky-top',
+      `${headerOverlap + (scrolledPast ? STICKY_BAR_HEIGHT_PX : 0)}px`,
+    );
+    return () => {
+      style.removeProperty('--results-sticky-top');
+    };
+  }, [headerOverlap, scrolledPast]);
   useEffect(() => {
     const { style } = document.documentElement;
     style.scrollPaddingTop = scrolledPast ? '7rem' : '';
@@ -171,7 +202,8 @@ export function SearchInlineBox({
           aria-label={
             searchTerm ? `Edit your search: ${searchTerm}` : 'Search again'
           }
-          className="border-control-border fixed inset-x-0 top-0 z-30 flex h-12 cursor-pointer items-center gap-2 border-b bg-white px-4 text-left text-sm shadow-sm print:hidden"
+          style={{ top: headerOverlap }}
+          className="border-control-border fixed inset-x-0 z-30 flex h-12 cursor-pointer items-center gap-2 border-b bg-white px-4 text-left text-sm shadow-sm print:hidden"
           data-testid="search-sticky-bar"
           onClick={() => {
             primeKeyboard();

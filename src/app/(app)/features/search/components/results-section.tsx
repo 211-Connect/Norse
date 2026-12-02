@@ -221,7 +221,7 @@ export function ResultsSection({
       <div
         className="bg-muted sticky z-10 -mx-2.5 -mt-2.5 flex flex-col gap-3 px-2.5 pt-2.5 pb-2 print:hidden"
         data-testid="results-header"
-        style={{ top: stickyTop }}
+        style={{ top: `var(--results-sticky-top, ${stickyTop}px)` }}
       >
         {directoryContext && (
           <PrintableDirectoryContextBanner

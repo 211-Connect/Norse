@@ -12,6 +12,14 @@ import {
   trackEvent,
 } from '@/app/(app)/shared/lib/analytics';
 import { withOptionalTrailingSlash } from '@/app/(app)/shared/lib/utils';
+import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
+
+import {
+  cardDistanceLabel,
+  pointFromCoordsParam,
+  pointFromLocation,
+} from '../../v2/card-distance';
+import { useV2Url } from '../../v2/use-v2-search';
 
 import { SearchCardComponentProps } from './types';
 import { useResourceCardEntry } from './use-resource-card-entry';
@@ -20,6 +28,15 @@ export function ResourceNameComponent({ result }: SearchCardComponentProps) {
   const { t } = useTranslation();
   const name = result.name || t('name_unavailable', { ns: 'page-search' });
   const entry = useResourceCardEntry();
+  const v2On = useAppConfig().featureFlags.enableV2Api === true;
+  const { params } = useV2Url();
+  const distance = v2On
+    ? cardDistanceLabel(
+        pointFromCoordsParam(params.get('coords')),
+        pointFromLocation(result.location),
+        t('search.miles_short', { ns: 'common' }),
+      )
+    : null;
 
   const url = withOptionalTrailingSlash(`/search/${result.id}`);
 
@@ -51,6 +68,14 @@ export function ResourceNameComponent({ result }: SearchCardComponentProps) {
       >
         {name}
       </Typography>
+      {distance && (
+        <span
+          className="text-muted-foreground flex-shrink-0 self-center text-sm whitespace-nowrap"
+          data-testid="card-distance"
+        >
+          {distance}
+        </span>
+      )}
       <div className="flex flex-shrink-0 items-center print:hidden">
         {isInFavoriteListContext ? (
           <RemoveFromFavoriteListButton
