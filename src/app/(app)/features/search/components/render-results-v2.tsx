@@ -22,6 +22,7 @@ import { ResultsPlaceStep } from './results-place-step';
 import { V2ErrorCard } from './v2-error-card';
 import { useV2Failure } from './v2-failure-context';
 import {
+  nearbyNote,
   needLabelsOf,
   v2ResultsPending,
   weakMatchText,
@@ -78,6 +79,14 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
   );
 
   const weak = isWeakMatch(data) && needs.length === 0;
+  const nearNote =
+    pending || failed
+      ? undefined
+      : nearbyNote({
+          nearby: data?.nearby,
+          resultCount: results.length,
+          page: currentPage,
+        });
   const noMatch =
     needsChecked &&
     currentPage === 1 &&
@@ -121,6 +130,15 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
             }
           />
         )
+      )}
+      {nearNote && (
+        <p
+          role="status"
+          className="bg-muted rounded-lg border p-3 text-sm"
+          data-testid="nearby-note"
+        >
+          {nearNote}
+        </p>
       )}
       {noMatch && (
         <p

@@ -77,6 +77,7 @@ export type V2Response = {
   };
 
   weak_match?: boolean;
+  nearby?: 'some' | 'none';
   intent: {
     query: string | null;
     needs: {
@@ -537,3 +538,6 @@ export const countTone = (
 export const optionDescription = (
   option: Pick<V2Option, 'description'>,
 ): string | undefined => option.description?.trim() || undefined;
+
+export const isNothingNearby = (response?: V2Response) =>
+  response?.nearby === 'none';
