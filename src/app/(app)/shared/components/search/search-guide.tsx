@@ -352,6 +352,22 @@ export function SearchGuideFromUrl({
   const requireLocation = useFlag('requireUserLocation');
   const [locationError, setLocationError] = useState(false);
   const [placeSaving, setPlaceSaving] = useState(false);
+  const [typingPlace, setTypingPlace] = useState(false);
+  useEffect(() => {
+    const sync = () => {
+      const active = document.activeElement;
+      setTypingPlace(
+        active?.getAttribute('role') === 'combobox' &&
+          Boolean(active.closest(`#${SEARCH_DIALOG_ID}`)),
+      );
+    };
+    document.addEventListener('focusin', sync);
+    document.addEventListener('focusout', sync);
+    return () => {
+      document.removeEventListener('focusin', sync);
+      document.removeEventListener('focusout', sync);
+    };
+  }, []);
   const placeTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(placeTimer.current), []);
   const paramsKey = params.toString();
@@ -843,7 +859,13 @@ export function SearchGuideFromUrl({
         )}
       </GuideRegion>
 
-      {showBottomBar({ waiting, showBar, isPending, placeSaving }) && (
+      {showBottomBar({
+        waiting,
+        showBar,
+        isPending,
+        placeSaving,
+        typingPlace,
+      }) && (
         <div
           className={cn(
             'flex min-h-11 flex-wrap items-center justify-between gap-3',

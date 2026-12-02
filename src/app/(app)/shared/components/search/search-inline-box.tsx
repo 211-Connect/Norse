@@ -1,5 +1,6 @@
 'use client';
 
+import { primeKeyboard } from '@/app/(app)/shared/lib/prime-keyboard';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { ArrowUp, MapPin, Search } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
@@ -173,6 +174,7 @@ export function SearchInlineBox({
           className="border-control-border fixed inset-x-0 top-0 z-30 flex h-12 cursor-pointer items-center gap-2 border-b bg-white px-4 text-left text-sm shadow-sm print:hidden"
           data-testid="search-sticky-bar"
           onClick={() => {
+            primeKeyboard();
             window.scrollTo({ top: 0 });
             document
               .getElementById(SEARCH_INPUT_ID)
@@ -242,7 +244,11 @@ export function SearchInlineBox({
             closeLocation();
           }}
         >
-          <LocationSearchBar inputId={LOCATION_INPUT_ID} className="w-full" />
+          <LocationSearchBar
+            inputId={LOCATION_INPUT_ID}
+            className="w-full"
+            anchorList="input"
+          />
         </div>
       ) : (
         <button

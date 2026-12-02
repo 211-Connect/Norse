@@ -4,12 +4,13 @@ import { useAtomValue } from 'jotai';
 import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
 import qs from 'qs';
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { DirectoryPrintControl } from '@/app/(app)/shared/components/directory-print/directory-print-control';
 import { useDefaultDirectoryPdfDocument } from '@/app/(app)/shared/components/directory-print/use-default-directory-pdf-document';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
+import { HEADER_ID } from '@/app/(app)/shared/lib/constants';
 import { cn } from '@/app/(app)/shared/lib/utils';
 import { usePrintableDirectorySearchContext } from '@/app/(app)/shared/hooks/use-printable-directory-search-context';
 import { getPrintableDirectoryData } from '@/app/(app)/shared/serverActions/search/getPrintableDirectoryData';
@@ -90,6 +91,20 @@ const parseDistanceParam = (value?: string): number | undefined => {
 
   return parsed;
 };
+
+function useStickyHeaderOffset() {
+  const [offset, setOffset] = useState(0);
+  useEffect(() => {
+    const header = document.getElementById(HEADER_ID);
+    if (!header) return;
+    const measure = () => setOffset(header.getBoundingClientRect().height);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(header);
+    return () => observer.disconnect();
+  }, []);
+  return offset;
+}
 
 export function ResultsSection({
   cardLayout,
@@ -183,13 +198,15 @@ export function ResultsSection({
     window.scrollTo(0, 0);
   }, [currentPage, resultsCount, totalResults]);
 
+  const stickyTop = useStickyHeaderOffset();
+
   return (
     <section
       id="search-container"
       aria-labelledby={SEARCH_RESULTS_HEADING_ID}
       className={cn(
         'bg-muted/40 flex w-full flex-col gap-3 overflow-y-auto p-2.5 lg:max-w-100 xl:max-w-137.5 print:bg-transparent',
-        v2 && 'max-md:pb-24',
+        v2 && 'overflow-y-visible max-md:pb-24',
         className,
       )}
     >
@@ -201,7 +218,11 @@ export function ResultsSection({
       >
         Search Results
       </h2>
-      <div className="flex flex-col gap-3 print:hidden">
+      <div
+        className="bg-muted sticky z-10 -mx-2.5 -mt-2.5 flex flex-col gap-3 px-2.5 pt-2.5 pb-2 print:hidden"
+        data-testid="results-header"
+        style={{ top: stickyTop }}
+      >
         {directoryContext && (
           <PrintableDirectoryContextBanner
             context={directoryContext}

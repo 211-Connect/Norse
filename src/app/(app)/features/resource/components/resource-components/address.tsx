@@ -62,7 +62,6 @@ export function AddressComponent({
       description={address ? addressDisplay : t('search.address_unavailable')}
       size="sm"
       iconColor="text-primary"
-      singleLine
       withPadding={false}
       onClick={() =>
         trackEvent(AnalyticsEvent.DirectionClick, AnalyticsTools.Umami, {

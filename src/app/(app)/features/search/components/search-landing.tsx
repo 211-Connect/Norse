@@ -1,5 +1,6 @@
 'use client';
 
+import { primeKeyboard } from '@/app/(app)/shared/lib/prime-keyboard';
 import { useAtomValue } from 'jotai';
 import { Pencil } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -126,7 +127,10 @@ export function SearchLanding() {
                 type="button"
                 id="landing-edit"
                 aria-label={`Edit your search: ${query}`}
-                onClick={() => setEditing(true)}
+                onClick={() => {
+                  primeKeyboard();
+                  setEditing(true);
+                }}
                 className="border-control-border flex min-h-12 w-full cursor-pointer items-center gap-2 rounded-lg border bg-white pl-4 text-left shadow-sm"
                 data-testid="landing-compact"
               >
