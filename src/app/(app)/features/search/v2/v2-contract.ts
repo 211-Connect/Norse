@@ -182,11 +182,18 @@ export function emergencyPopupMode(
 export const isUrgencyAnswered = (urgency?: string | null) =>
   Boolean(urgency) && urgency !== 'U-0' && urgency !== 'U-X';
 
+const FOLLOW_UP_JOIN = '. ';
+
 export const isDangerDismissed = (
   dismissedQuery: string | null,
   query: string,
   urgency: string | null | undefined,
-) => Boolean(query) && dismissedQuery === query && urgency === 'U-0';
+) =>
+  Boolean(query) &&
+  Boolean(dismissedQuery) &&
+  (dismissedQuery === query ||
+    query.startsWith(`${dismissedQuery}${FOLLOW_UP_JOIN}`)) &&
+  urgency === 'U-0';
 
 export const isV2Body = (body: unknown): body is V2Response => {
   const b = body as Partial<V2Response> | null | undefined;
@@ -312,7 +319,9 @@ export function otherChanges(
   state: { needs: string[]; passedNeeds: string[] },
 ): V2Changes {
   const keep: V2Changes = {
-    query: [currentQuery?.trim(), text.trim()].filter(Boolean).join('. '),
+    query: [currentQuery?.trim(), text.trim()]
+      .filter(Boolean)
+      .join(FOLLOW_UP_JOIN),
     query_label: null,
     needs: [...state.needs],
     passed_needs: [...state.passedNeeds],
@@ -320,6 +329,35 @@ export function otherChanges(
   const cleared: V2Changes = { asked: null, urgency: null };
   if (!question || question.id === NO_MATCH_ID) return { ...keep, ...cleared };
   return { ...keep, ...answerChanges(question, [], state), ...cleared };
+}
+
+export function followUpSafety(
+  seen: {
+    emergencyId: string | undefined;
+    asked: readonly string[];
+    urgency: string | null;
+  },
+  newTextIsCrisis: boolean,
+): Pick<V2Changes, 'asked' | 'urgency'> {
+  const { emergencyId, asked, urgency } = seen;
+  const sawPopup =
+    Boolean(emergencyId) && (asked.includes(emergencyId!) || Boolean(urgency));
+  if (newTextIsCrisis || !sawPopup) return { asked: null, urgency: null };
+  return { asked: [emergencyId!], urgency };
+}
+
+export async function newTextIsCrisis(
+  text: string,
+  search: (callString: string) => Promise<V2Response>,
+): Promise<boolean> {
+  try {
+    const q = emergencyQuestionOf(
+      await search(new URLSearchParams({ query: text }).toString()),
+    );
+    return Boolean(q) && !isSoftEmergency(q);
+  } catch {
+    return true;
+  }
 }
 
 export const nextQuestionOf = (

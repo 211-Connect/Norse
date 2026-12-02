@@ -35,6 +35,7 @@ import {
   isSoftEmergency,
   refineQuestionOf,
   styleOf,
+  useCrisisTextCheck,
   useV2Navigate,
   useV2Search,
   useV2Url,
@@ -45,9 +46,11 @@ import {
   cardWording,
   countTone,
   emergencyPopupMode,
+  followUpSafety,
   isUrgencyAnswered,
   optionDescription,
   otherChanges,
+  type V2Changes,
   visibleOptions,
   withEmergencyAnswers,
 } from '../v2/v2-contract';
@@ -613,12 +616,24 @@ function usePhonePin(
   return { holderRef, pinned, height, toggle };
 }
 
+export function useFollowUpSafety() {
+  const checkCrisis = useCrisisTextCheck();
+  return async (
+    text: string,
+    seen: Parameters<typeof followUpSafety>[0],
+  ): Promise<Pick<V2Changes, 'asked' | 'urgency'>> => {
+    const mayKeep = followUpSafety(seen, false).asked !== null;
+    return followUpSafety(seen, mayKeep ? await checkCrisis(text) : true);
+  };
+}
+
 export function SearchRefineQuestion() {
   const tenantHotlines = useAppConfig()?.search?.hotlines;
   const { data, isFetching, isPlaceholderData, query: label } = useV2Search();
   const { refine, params, asked, needs, passedNeeds, foreignUrgency } =
     useV2Url();
   const { answer: answerWrite, write, isPending: isWriting } = useV2Navigate();
+  const followUp = useFollowUpSafety();
   const writeAnswer: typeof answerWrite = (q, picked, extra) => {
     trackQuestionAnswered(q, picked);
     answerWrite(q, picked, extra);
@@ -703,14 +718,17 @@ export function SearchRefineQuestion() {
     setNoted('Thank you. We added that to your search.');
     setFlagged((prev) => [...prev, text]);
     moveFocus.current = true;
-    write({
-      ...otherChanges(
-        isPlaceholderData ? undefined : v2,
-        params.get('query'),
-        text,
-        { needs, passedNeeds },
-      ),
-    });
+    const changes = otherChanges(
+      isPlaceholderData ? undefined : v2,
+      params.get('query'),
+      text,
+      { needs, passedNeeds },
+    );
+    void followUp(text, {
+      emergencyId: emergencyQ?.id,
+      asked,
+      urgency: params.get('urgency'),
+    }).then((safety) => write({ ...changes, ...safety }));
   };
   const answer = (labels: string[] = []) => {
     if (!v2) return;

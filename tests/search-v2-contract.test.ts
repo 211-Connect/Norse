@@ -16,6 +16,8 @@ import {
   OPTION_LIMIT,
   visibleOptions,
   otherChanges,
+  followUpSafety,
+  newTextIsCrisis,
   optionDescription,
   nextV2Params,
   styleOf,
@@ -482,6 +484,109 @@ test('Other text keeps the needs; asked and urgency go (safety)', () => {
   assert.equal(next.has('query_label'), false);
 });
 
+test('follow-up text after a seen popup keeps the popup answer unless the new text is a crisis', () => {
+  const seen = {
+    emergencyId: 'emergency',
+    asked: ['emergency', 'area:N-MHS'],
+    urgency: 'U-X',
+  };
+  assert.deepStrictEqual(followUpSafety(seen, false), {
+    asked: ['emergency'],
+    urgency: 'U-X',
+  });
+  assert.deepStrictEqual(followUpSafety(seen, true), {
+    asked: null,
+    urgency: null,
+  });
+  assert.deepStrictEqual(
+    followUpSafety(
+      { emergencyId: 'emergency', asked: [], urgency: 'U-2' },
+      false,
+    ),
+    { asked: ['emergency'], urgency: 'U-2' },
+  );
+  assert.deepStrictEqual(
+    followUpSafety(
+      { emergencyId: 'emergency', asked: [], urgency: null },
+      false,
+    ),
+    { asked: null, urgency: null },
+  );
+  assert.deepStrictEqual(
+    followUpSafety(
+      { emergencyId: undefined, asked: ['x'], urgency: 'U-2' },
+      false,
+    ),
+    { asked: null, urgency: null },
+  );
+});
+
+test('newTextIsCrisis: only a popup-level emergency on the new text alone counts; a failed check counts as crisis', async () => {
+  const body = (questions: unknown[]) =>
+    ({
+      search: { hits: { hits: [] } },
+      clarification: { questions },
+    }) as unknown as V2Response;
+  const calls: string[] = [];
+  const answer = (b: V2Response) => async (call: string) => {
+    calls.push(call);
+    return b;
+  };
+  const popup = {
+    id: 'emergency',
+    type: 'emergency',
+    placement: 'popup',
+    options: [],
+  };
+  const soft = { ...popup, placement: 'with_results' };
+  assert.equal(
+    await newTextIsCrisis('he has a gun', answer(body([popup]))),
+    true,
+  );
+  assert.equal(calls[0], 'query=he+has+a+gun');
+  assert.equal(
+    await newTextIsCrisis('I also dont have a car', answer(body([]))),
+    false,
+  );
+  assert.equal(await newTextIsCrisis('help', answer(body([soft]))), false);
+  assert.equal(
+    await newTextIsCrisis('x', async () => {
+      throw new Error('503');
+    }),
+    true,
+  );
+});
+
+test('a kept popup answer survives the query change in the URL', () => {
+  const changes = {
+    ...otherChanges(
+      undefined,
+      'I dont want to be here anymore',
+      'I also dont have a car',
+      {
+        needs: [],
+        passedNeeds: [],
+      },
+    ),
+    ...followUpSafety(
+      { emergencyId: 'emergency', asked: ['emergency'], urgency: 'U-0' },
+      false,
+    ),
+  };
+  const next = nextV2Params(
+    new URLSearchParams(
+      'query=I+dont+want+to+be+here+anymore&urgency=U-0&asked=emergency',
+    ),
+    changes,
+  );
+  assert.equal(
+    next.get('query'),
+    'I dont want to be here anymore. I also dont have a car',
+  );
+  assert.equal(next.get('urgency'), 'U-0');
+  assert.equal(next.get('asked'), 'emergency');
+});
+
 const emergencyQ: V2Question = {
   id: 'emergency',
   type: 'emergency',
@@ -795,6 +900,12 @@ test('isDangerDismissed: closes the U-0 popup of that text only; the question as
   assert.equal(isDangerDismissed('help', 'help', null), false);
   assert.equal(isDangerDismissed('help', 'he hits me', 'U-0'), false);
   assert.equal(isDangerDismissed(null, '', 'U-0'), false);
+});
+
+test('isDangerDismissed: a closed U-0 popup stays closed when follow-up text is added', () => {
+  assert.equal(isDangerDismissed('help', 'help. no car', 'U-0'), true);
+  assert.equal(isDangerDismissed('help', 'help. no car', null), false);
+  assert.equal(isDangerDismissed('help', 'helping hands', 'U-0'), false);
 });
 
 test('isV2Body: a 200 with no hits or no question list is a failed call', () => {

@@ -33,6 +33,7 @@ import {
   resultCount,
   toCardQuestion,
   useAnswerPicks,
+  useFollowUpSafety,
   valueOfLabel,
 } from '@/app/(app)/features/search/components/search-follow-up';
 import { useNavigateAiSearch } from '@/app/(app)/features/search/hooks';
@@ -334,6 +335,7 @@ export function SearchGuideFromUrl({
     write,
     isPending: isWriting,
   } = useV2Navigate();
+  const followUp = useFollowUpSafety();
   const writeAnswer: typeof answerWrite = (q, picked, extra) => {
     trackQuestionAnswered(q, picked);
     answerWrite(q, picked, extra);
@@ -569,10 +571,17 @@ export function SearchGuideFromUrl({
   const submitOther = (text: string) => {
     if (!question) return;
     setFlagged((prev) => [...prev, text]);
-    writeAnswer(
-      question,
-      picks.map((l) => valueOfLabel(question, l)),
-      otherChanges(question, params.get('query'), text, { needs, passedNeeds }),
+    const picked = picks.map((l) => valueOfLabel(question, l));
+    const changes = otherChanges(question, params.get('query'), text, {
+      needs,
+      passedNeeds,
+    });
+    void followUp(text, {
+      emergencyId: emergencyQ?.id,
+      asked,
+      urgency: params.get('urgency'),
+    }).then((safety) =>
+      writeAnswer(question, picked, { ...changes, ...safety }),
     );
   };
 
