@@ -580,8 +580,10 @@ export function SearchGuideFromUrl({
       emergencyId: emergencyQ?.id,
       asked,
       urgency: params.get('urgency'),
-    }).then((safety) =>
-      writeAnswer(question, picked, { ...changes, ...safety }),
+      foreignUrgency,
+    }).then(
+      (safety) =>
+        safety && writeAnswer(question, picked, { ...changes, ...safety }),
     );
   };
 

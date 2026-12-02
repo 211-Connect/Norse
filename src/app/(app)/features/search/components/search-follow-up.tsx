@@ -4,6 +4,7 @@ import { useLockPageScroll } from '@/app/(app)/shared/hooks/use-lock-page-scroll
 import { atom, useAtom, useAtomValue, useSetAtom } from 'jotai';
 import { ArrowUp, Check, ChevronDown, Info, Phone } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 
 import { SafeExitLink } from '@/app/(app)/shared/components/safe-exit-link';
@@ -618,12 +619,18 @@ function usePhonePin(
 
 export function useFollowUpSafety() {
   const checkCrisis = useCrisisTextCheck();
+  const urlQuery = useRef<string | null>(null);
+  urlQuery.current = useSearchParams()?.get('query') ?? null;
   return async (
     text: string,
     seen: Parameters<typeof followUpSafety>[0],
-  ): Promise<Pick<V2Changes, 'asked' | 'urgency'>> => {
+  ): Promise<Pick<V2Changes, 'asked' | 'urgency'> | null> => {
     const mayKeep = followUpSafety(seen, false).asked !== null;
-    return followUpSafety(seen, mayKeep ? await checkCrisis(text) : true);
+    if (!mayKeep) return followUpSafety(seen, true);
+    const queryAtSubmit = urlQuery.current;
+    const isCrisis = await checkCrisis(text);
+    if (urlQuery.current !== queryAtSubmit) return null;
+    return followUpSafety(seen, isCrisis);
   };
 }
 
@@ -728,7 +735,8 @@ export function SearchRefineQuestion() {
       emergencyId: emergencyQ?.id,
       asked,
       urgency: params.get('urgency'),
-    }).then((safety) => write({ ...changes, ...safety }));
+      foreignUrgency,
+    }).then((safety) => safety && write({ ...changes, ...safety }));
   };
   const answer = (labels: string[] = []) => {
     if (!v2) return;

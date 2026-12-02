@@ -484,6 +484,21 @@ test('Other text keeps the needs; asked and urgency go (safety)', () => {
   assert.equal(next.has('query_label'), false);
 });
 
+test('follow-up text on a shared link (foreign urgency) clears the popup answer so the popup asks again', () => {
+  assert.deepStrictEqual(
+    followUpSafety(
+      {
+        emergencyId: 'emergency',
+        asked: ['emergency'],
+        urgency: null,
+        foreignUrgency: true,
+      },
+      false,
+    ),
+    { asked: null, urgency: null },
+  );
+});
+
 test('follow-up text after a seen popup keeps the popup answer unless the new text is a crisis', () => {
   const seen = {
     emergencyId: 'emergency',

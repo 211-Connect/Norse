@@ -338,12 +338,14 @@ export function followUpSafety(
     emergencyId: string | undefined;
     asked: readonly string[];
     urgency: string | null;
+    foreignUrgency?: boolean;
   },
   newTextIsCrisis: boolean,
 ): Pick<V2Changes, 'asked' | 'urgency'> {
   const { asked, urgency } = seen;
   const emergencyId = seen.emergencyId ?? EMERGENCY_QUESTION_ID;
-  const sawPopup = Boolean(urgency) || asked.includes(emergencyId);
+  const sawPopup =
+    !seen.foreignUrgency && (Boolean(urgency) || asked.includes(emergencyId));
   if (newTextIsCrisis || !sawPopup) return { asked: null, urgency: null };
   return { asked: [emergencyId], urgency };
 }
