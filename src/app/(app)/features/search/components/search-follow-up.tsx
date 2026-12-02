@@ -674,12 +674,7 @@ export function SearchRefineQuestion() {
   );
   const [noted, setNoted] = useState('');
   const pin = usePhonePin(collapsed, setCollapsed);
-  const quiet = !v2 || QUESTION_STYLES[styleOf(v2)] === QUIET;
   useEffect(() => {
-    if (quiet && window.matchMedia(PHONE_QUERY).matches) {
-      setCollapsed(true);
-      return;
-    }
     if (!pin.pinned) setCollapsed(false);
   }, [question.id]);
   const questionRef = useRef<HTMLHeadingElement>(null);
