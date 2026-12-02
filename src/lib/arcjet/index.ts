@@ -75,6 +75,7 @@ export * from './redact';
 export * from './request';
 export * from './rule-results';
 export * from './rules';
+export * from './signals';
 export * from './sdk-log';
 export type * from './types';
 
