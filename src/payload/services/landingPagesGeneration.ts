@@ -18,7 +18,7 @@ import { createLogger } from '@/lib/logger';
 import { getPayloadSingleton } from '@/payload/getPayloadSingleton';
 
 import { updateLandingCoverage } from './landingPagesCoverage';
-import { type SqlExecutor, landingDb, lockTenant } from './landingPagesDb';
+import { type SqlExecutor, landingDb, withTenantLock } from './landingPagesDb';
 
 export { landingDb } from './landingPagesDb';
 
@@ -56,70 +56,85 @@ type Localized = Partial<Record<string, string | null>>;
 const asLocalized = (value: unknown): Localized =>
   value && typeof value === 'object' ? (value as Localized) : {};
 
-async function loadInput(payload: Payload, tenantId: string) {
+/**
+ * The tenant, its Resource Directory and its topics: read before the tenant
+ * lock, on the pool, because only the lock's own connection may be used
+ * while it is held (see `withTenantLock`).
+ */
+async function loadDocs(payload: Payload, tenantId: string) {
   // Independent reads, in parallel.
-  const [
-    tenant,
-    { docs: directories },
-    { docs: topicDocs },
-    pageRows,
-    slugRows,
-  ] = await Promise.all([
-    payload.findByID({ collection: 'tenants', id: tenantId, depth: 0 }),
-    payload.find({
-      collection: 'resource-directories',
-      where: { tenant: { equals: tenantId } },
-      limit: 1,
-      depth: 0,
-      pagination: false,
-    }),
-    payload.find({
-      collection: 'landing-page-topics',
-      where: { tenant: { equals: tenantId } },
-      locale: 'all',
-      depth: 0,
-      pagination: false,
-      // Trashed topics retire their pages and still give the redirect search.
-      trash: true,
-    }),
-    db(payload).execute(sql`
-      SELECT
-        id,
-        topic_id,
-        region_id,
-        region_type,
-        region_name,
-        region_state,
-        county_id,
-        place_slug,
-        status,
-        redirect_page_id,
-        redirect_path
-      FROM
-        lp_pages
-      WHERE
-        tenant_id = ${tenantId}
-    `),
-    db(payload).execute(sql`
-      SELECT
-        id,
-        page_id,
-        locale,
-        path,
-        current
-      FROM
-        lp_slugs
-      WHERE
-        tenant_id = ${tenantId}
-    `),
-  ]);
+  const [tenant, { docs: directories }, { docs: topicDocs }] =
+    await Promise.all([
+      payload.findByID({ collection: 'tenants', id: tenantId, depth: 0 }),
+      payload.find({
+        collection: 'resource-directories',
+        where: { tenant: { equals: tenantId } },
+        limit: 1,
+        depth: 0,
+        pagination: false,
+      }),
+      payload.find({
+        collection: 'landing-page-topics',
+        where: { tenant: { equals: tenantId } },
+        locale: 'all',
+        depth: 0,
+        pagination: false,
+        // Trashed topics retire their pages and still give the redirect search.
+        trash: true,
+      }),
+    ]);
   const directory = directories[0];
   if (!directory?.featureFlags?.enableLandingPages) {
     throw new LandingGenerationError(
       'Landing pages are not enabled for this Resource Directory.',
     );
   }
+  return { tenant, directory, topicDocs };
+}
 
+/**
+ * The tenant's page and address rows, on `exec`: the lock's transaction
+ * when writing, so the plan sees what the previous writer committed.
+ */
+async function loadRows(exec: SqlExecutor, tenantId: string) {
+  // One after the other: a transaction is one connection.
+  const pageRows = await exec.execute(sql`
+    SELECT
+      id,
+      topic_id,
+      region_id,
+      region_type,
+      region_name,
+      region_state,
+      county_id,
+      place_slug,
+      status,
+      redirect_page_id,
+      redirect_path
+    FROM
+      lp_pages
+    WHERE
+      tenant_id = ${tenantId}
+  `);
+  const slugRows = await exec.execute(sql`
+    SELECT
+      id,
+      page_id,
+      locale,
+      path,
+      current
+    FROM
+      lp_slugs
+    WHERE
+      tenant_id = ${tenantId}
+  `);
+  return { pageRows, slugRows };
+}
+
+function planInput(
+  { tenant, directory, topicDocs }: Awaited<ReturnType<typeof loadDocs>>,
+  { pageRows, slugRows }: Awaited<ReturnType<typeof loadRows>>,
+) {
   const topics: PlanTopic[] = topicDocs.map((topic) => ({
     id: topic.id,
     trashed: Boolean(topic.deletedAt),
@@ -177,7 +192,8 @@ export async function previewLandingPages(
   tenantId: string,
 ): Promise<GenerationPlan> {
   const payload = await getPayloadSingleton();
-  return planGeneration(await loadInput(payload, tenantId));
+  const docs = await loadDocs(payload, tenantId);
+  return planGeneration(planInput(docs, await loadRows(db(payload), tenantId)));
 }
 
 async function writePlan(
@@ -342,9 +358,11 @@ export async function generateLandingPages(
   tenantId: string,
 ): Promise<PlanSummary & { conflictList: string[] }> {
   const payload = await getPayloadSingleton();
-  const plan = await db(payload).transaction(async (tx) => {
-    await lockTenant(tx, tenantId);
-    const planned = planGeneration(await loadInput(payload, tenantId));
+  const docs = await loadDocs(payload, tenantId);
+  const plan = await withTenantLock(payload, tenantId, async (tx) => {
+    const planned = planGeneration(
+      planInput(docs, await loadRows(tx, tenantId)),
+    );
     await writePlan(tx, tenantId, planned);
     return planned;
   });
@@ -378,9 +396,9 @@ export async function applyTopicAddresses(
   topicId: number,
 ): Promise<number> {
   const payload = await getPayloadSingleton();
-  const plan = await db(payload).transaction(async (tx) => {
-    await lockTenant(tx, tenantId);
-    const input = await loadInput(payload, tenantId);
+  const docs = await loadDocs(payload, tenantId);
+  const plan = await withTenantLock(payload, tenantId, async (tx) => {
+    const input = planInput(docs, await loadRows(tx, tenantId));
     const planned = topicAddressPlan(planGeneration(input), input, topicId);
     await writePlan(tx, tenantId, planned);
     return planned;

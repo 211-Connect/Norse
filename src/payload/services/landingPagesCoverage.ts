@@ -10,7 +10,7 @@ import type { LandingRegionType } from '@/app/(app)/features/landing-pages/lib/t
 import { createLogger } from '@/lib/logger';
 import { getPayloadSingleton } from '@/payload/getPayloadSingleton';
 
-import { landingDb, lockTenant } from './landingPagesDb';
+import { type SqlExecutor, landingDb, withTenantLock } from './landingPagesDb';
 
 const log = createLogger('landing-pages-coverage');
 
@@ -50,15 +50,19 @@ export type CoverageRow = {
 };
 
 /** The tenant's live pages, as coverage reads them. */
-export async function readCoverageRows(tenantId: string): Promise<
+export async function readCoverageRows(
+  tenantId: string,
+  /** The lock's transaction, when called under it. */
+  exec?: SqlExecutor,
+): Promise<
   (CoverageRow & {
     visibility: CoverageVisibility;
     targetId: number | null;
     hops: number | null;
   })[]
 > {
-  const payload = await getPayloadSingleton();
-  const { rows } = await landingDb(payload).execute(sql`
+  const db = exec ?? landingDb(await getPayloadSingleton());
+  const { rows } = await db.execute(sql`
     SELECT
       id,
       topic_id,
@@ -111,10 +115,9 @@ export async function updateLandingCoverage(
 ): Promise<number> {
   const payload = await getPayloadSingleton();
   const minimums = settings ?? (await readCoverageSettings(tenantId));
-  const changed = await landingDb(payload).transaction(async (tx) => {
-    // Not while Apply changes writes the tenant's pages.
-    await lockTenant(tx, tenantId);
-    const rows = await readCoverageRows(tenantId);
+  // Not while Apply changes writes the tenant's pages.
+  const changed = await withTenantLock(payload, tenantId, async (tx) => {
+    const rows = await readCoverageRows(tenantId, tx);
     const decisions = coverageOf(rows, minimums);
     const changes = rows.flatMap((row) => {
       const decision = decisions.get(row.id)!;

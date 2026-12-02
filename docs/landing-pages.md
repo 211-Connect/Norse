@@ -304,10 +304,18 @@ and the write): a Payload edit committed meanwhile could otherwise carry a
 later time and hide the run from the cache version. With `topicId` in
 its input it writes only that topic's moved URLs and redirects (no new or
 retired pages, no warm-up); a slug save and the translation job use that, and
-`getLandingGenerationStatus` ignores those runs. Every writer first takes a
-transaction-scoped advisory lock on the tenant
+`getLandingGenerationStatus` ignores those runs. Every writer (Apply changes, a topic's address update,
+coverage) runs through `withTenantLock` (`services/landingPagesDb.ts`): a
+transaction that takes an advisory lock on the tenant
 (`pg_advisory_xact_lock(hashtext('landing_pages:<tenant>'))`) and reads the
-rows after it, so two runs never plan from the same stale rows.
+page and address rows after it, so two runs never plan from the same stale
+rows. While the lock is held, every query goes through that transaction:
+the tenant, directory and topics are read before it. A transaction waiting
+for the lock keeps its pool connection (the pool has 4), so a holder that
+needed a second connection could wait forever behind its own waiters; this
+hung the whole CMS when 46 new topics were translated at once. Writes also
+queue per tenant in the process, so at most one connection per tenant
+waits for the lock.
 `getLandingGenerationStatus` reads the tenant's latest Apply changes job
 (filtered on `input.tenantId` in the query): queued, running or failed.
 Payload deletes a job once it succeeds, so a finished run leaves none
