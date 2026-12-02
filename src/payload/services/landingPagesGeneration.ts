@@ -449,7 +449,9 @@ export async function getLandingGenerationStatus(
     pagination: false,
   });
   const job = docs[0];
-  if (!job) return { state: 'never' };
+  // A finished run is normally deleted, but one whose delete did not happen
+  // (the process stopped right after it) must not block Apply changes.
+  if (!job || (job.completedAt && !job.hasError)) return { state: 'never' };
   if (job.hasError) {
     return { state: 'failed', error: JSON.stringify(job.error ?? null) };
   }
@@ -457,13 +459,23 @@ export async function getLandingGenerationStatus(
 }
 
 /**
- * After a run succeeds: its earlier failures are stale, and only failed jobs
- * stay in the jobs collection.
+ * After a run succeeds: its earlier failures are stale, and so are finished
+ * runs that were not deleted.
  */
 export async function clearFailedGenerations(tenantId: string): Promise<void> {
   const payload = await getPayloadSingleton();
   await payload.delete({
     collection: 'payload-jobs',
-    where: { and: [applyJobs(tenantId), { hasError: { equals: true } }] },
+    where: {
+      and: [
+        applyJobs(tenantId),
+        {
+          or: [
+            { hasError: { equals: true } },
+            { completedAt: { exists: true } },
+          ],
+        },
+      ],
+    },
   });
 }
