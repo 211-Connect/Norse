@@ -22,7 +22,7 @@ sitemaps so search engines find it.
 | XML sitemap | ISS-2299 |
 | HTML sitemap and footer link | ISS-2300 |
 | Analytics | ISS-2301 |
-| Coverage: indexing and redirect minimums, bigger-area alert, coverage email, preview counts | ISS-2892 (ISS-2893…2897) |
+| Coverage: indexing and redirect minimums, bigger-area alert, coverage email | ISS-2892 (ISS-2893…2897) |
 | E2e tests (later) | ISS-2866 |
 
 Out of scope: organization pages (ISS-2675), results chosen by SUNE need code
@@ -121,6 +121,8 @@ super-admins, support and admins of that tenant:
 | `GET /api/landing-pages/admin/summary?tenantId=` | Live pages, locale count, last generated, last counted, the latest run. |
 | `POST /api/landing-pages/admin/preview` `{ tenantId }` | The plan's counts and the first conflicts, without writing. |
 | `POST /api/landing-pages/admin/apply` `{ tenantId }` | Queues the generation job; 409 while a run is queued or running. |
+| `GET /api/landing-pages/admin/coverage-impact?tenantId=&index=&redirect=` | How many live pages these minimums leave listed, not indexed or redirected. |
+| `POST /api/landing-pages/admin/coverage-email` `{ tenantId }` | Sends the coverage email now; 400 without saved recipients. |
 
 Cities are loaded for Washington first and will cover every US state, so
 nothing here assumes Washington.
@@ -282,8 +284,9 @@ an admin can turn any page `off`. The count can change how a live page is
 shown (indexed, `noindex` or redirected to a bigger area) when the tenant
 sets coverage minimums; see Coverage.
 
-The preview also lists the first 500 new pages with their result counts and
-marks (see Coverage, "Apply changes preview").
+The preview does not count results: new pages are counted by the warm-up
+that follows the run. To find thin pages, sort the page list by **Results**
+or read the coverage email.
 
 **How it is built.** The diff is `planGeneration` in
 `features/landing-pages/lib/plan.ts`, a pure function tested in
@@ -660,15 +663,18 @@ entry ([caching.md](caching.md)).
   (`search_results:…`, `search_pins:…`) with `refresh` (no read first) and a
   24 h TTL (`LANDING_SEARCH_TTL`); the page itself also caches its searches
   for 24 h. Other locales and later pages of results are not warmed.
-- **Concurrency:** 4 pages at a time (`WARMUP_CONCURRENCY`).
+- **Load:** one page at a time, its search and then its pins search, with
+  a 200 ms pause between pages (`WARMUP_PAUSE_MS`), so a run keeps at most
+  one request on Norse-API and Elasticsearch, which serve visitors too.
+  Tenants run one after another. A run of 700 pages takes a few minutes.
 - **Count:** `resultCount` and `countedAt` are written straight to `lp_pages`,
   not through Payload. A Payload update would bump `updatedAt`, which would
   move the sitemap `lastmod` and the cache version every night. Counts never
   change a page's status or copy. After counting, the job stores the pages'
   coverage decisions (`updateLandingCoverage`, see Coverage).
-- **After Apply changes** it runs with `cached: true`: it reads the searches
-  the preview already ran instead of refreshing them, so new pages get those
-  counts at once.
+- **After Apply changes** it runs with `cached: true`: it reads the cached
+  searches instead of refreshing them, so only new pages and pages whose
+  cache expired reach the search; the others are counted from Redis.
 - **Failures:** a failing page is logged (`Landing page warm-up failed`) and
   skipped; the run goes on. The output has `tenants`, `pages`, `warmed`,
   `zeroResults` and `failed`.
@@ -691,8 +697,8 @@ them, tenant admins see them read-only):
 
 | Field | Default | Meaning |
 | --- | --- | --- |
-| `landingPages.indexMinResults` | -1 | A page with fewer results is `noindex` |
-| `landingPages.redirectMinResults` | -1 | A city or county page with fewer results redirects to a bigger area |
+| `landingPages.indexMinResults` | 0 | A page with fewer results is `noindex` |
+| `landingPages.redirectMinResults` | 0 | A city or county page with fewer results redirects to a bigger area |
 
 -1 or 0 is off. A page not counted yet behaves normally.
 
@@ -750,16 +756,6 @@ canonical leaves it out. See Analytics for the event.
 live pages the typed values would leave unindexed or redirect, from the
 stored counts (`GET /api/landing-pages/admin/coverage-impact?tenantId=&index=&redirect=`).
 
-**Apply changes preview.** The preview returns the first 500 new pages
-(`PREVIEW_COUNT_LIMIT`), the existing live pages that are their bigger areas
-with counts, and the minimums (`previewCoverage`). The browser counts the new
-pages 25 at a time (`POST /api/landing-pages/admin/preview-counts`; the server
-runs 4 searches at once, `countLandingSearch`, on the key the page and the
-warm-up read, cached for a day) and marks each as it is counted: no
-results, redirects to the county or state page, not indexed, or few results
-with no bigger area. Apply does not wait for the counts; the warm-up after
-Apply reuses them.
-
 ### Coverage email
 
 Landing Pages tab → Coverage → Coverage email (`landingPages.coverageEmail`;
@@ -769,6 +765,11 @@ tenant admins edit it):
   recipients, no email.
 - **List pages with fewer results than** (`minResults`, default 1).
 - **Frequency:** daily, weekly (Mondays) or monthly (the 1st).
+- **Send report now** (`LandingCoverageEmailSend`,
+  `POST /api/landing-pages/admin/coverage-email` `{ tenantId }`): sends the
+  email to the saved recipients at once, whatever the frequency. It is
+  disabled while the form has unsaved edits or no recipients, and leaves
+  `lastSentAt` alone, so the scheduled email still goes out.
 
 `sendLandingCoverageEmails` (`src/payload/jobs/sendLandingCoverageEmails.ts`,
 service `landingPagesCoverageEmail.ts`) runs hourly on the `landingPages`

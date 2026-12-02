@@ -437,9 +437,9 @@ export async function buildAppConfig(
         resourceDirectory.featureFlags?.enableLandingPages ?? false,
     },
     landingPages: {
-      indexMinResults: resourceDirectory.landingPages?.indexMinResults ?? -1,
+      indexMinResults: resourceDirectory.landingPages?.indexMinResults ?? 0,
       redirectMinResults:
-        resourceDirectory.landingPages?.redirectMinResults ?? -1,
+        resourceDirectory.landingPages?.redirectMinResults ?? 0,
       templates: resourceDirectory.landingPages?.templates ?? {},
     },
     printableDirectories: {

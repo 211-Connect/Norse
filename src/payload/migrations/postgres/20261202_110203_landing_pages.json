@@ -5405,14 +5405,14 @@
           "type": "numeric",
           "primaryKey": false,
           "notNull": false,
-          "default": -1
+          "default": 0
         },
         "landing_pages_redirect_min_results": {
           "name": "landing_pages_redirect_min_results",
           "type": "numeric",
           "primaryKey": false,
           "notNull": false,
-          "default": -1
+          "default": 0
         },
         "landing_pages_coverage_email_min_results": {
           "name": "landing_pages_coverage_email_min_results",
@@ -10175,14 +10175,14 @@
           "type": "numeric",
           "primaryKey": false,
           "notNull": false,
-          "default": -1
+          "default": 0
         },
         "version_landing_pages_redirect_min_results": {
           "name": "version_landing_pages_redirect_min_results",
           "type": "numeric",
           "primaryKey": false,
           "notNull": false,
-          "default": -1
+          "default": 0
         },
         "version_landing_pages_coverage_email_min_results": {
           "name": "version_landing_pages_coverage_email_min_results",
@@ -16010,6 +16010,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "fb3f2cb5-bad3-4961-af2d-f57b75adb189",
+  "id": "6f583dbd-1278-4350-8296-94e583c48fd4",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

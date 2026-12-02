@@ -12,10 +12,8 @@ import {
 import { findResourcePins } from '@/app/(app)/shared/services/search-pins-service';
 import { findResources } from '@/app/(app)/shared/services/search-service';
 import { getAppConfigForHost } from '@/app/(app)/shared/utils/appConfig';
-import type { LandingRegion } from '@/app/(app)/features/landing-pages/lib/types';
 import { createLogger } from '@/lib/logger';
 import type { CachedAppConfig as AppConfig } from '@/app/(app)/shared/utils/buildAppConfig';
-import { mapWithLimit } from '@/utilities/mapWithLimit';
 import type { LandingPageTopic } from '@/payload/payload-types';
 import { getPayloadSingleton } from '@/payload/getPayloadSingleton';
 import { tenantCanonicalHost } from '@/utils/canonicalHost';
@@ -27,8 +25,14 @@ const log = createLogger('landing-pages-warmup');
 
 export const WARM_LANDING_PAGES_TASK = 'warmLandingPages';
 
-/** Searches in flight at once, per run: the Norse API serves visitors too. */
-export const WARMUP_CONCURRENCY = 4;
+/**
+ * Pause between pages. Pages are warmed one at a time, each page's search
+ * before its map pins, so a run keeps at most one request on Elasticsearch,
+ * which serves visitors too.
+ */
+export const WARMUP_PAUSE_MS = 200;
+
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 type Db = {
   execute: (query: ReturnType<typeof sql>) => Promise<unknown>;
@@ -69,36 +73,6 @@ export async function landingSearchContext(
 }
 
 /**
- * A topic's result count in a region, as a page's would be: the page's
- * search, on the key the page reads (cached for a day; `refresh` runs it
- * again). Throws when the search returns nothing.
- */
-export async function countLandingSearch(
-  { appConfig, locale }: { appConfig: AppConfig; locale: string },
-  topic: Pick<LandingPageTopic, 'name' | 'search'>,
-  region: LandingRegion,
-  refresh = false,
-): Promise<number> {
-  const { query } = await landingSearch(
-    appConfig,
-    { topic: { name: topic.name ?? '', search: topic.search }, region },
-    locale,
-  );
-  const { searchEngine, resultsLimit } = appConfig.search;
-  const result = await findResources(
-    query,
-    locale,
-    1,
-    resultsLimit,
-    appConfig.tenantId,
-    searchEngine,
-    { ttl: LANDING_SEARCH_TTL, refresh, record: false },
-  );
-  if (!result) throw new Error('Search returned no result');
-  return result.totalResults;
-}
-
-/**
  * Warms and counts one tenant's live landing pages (docs/landing-pages.md,
  * "Warm-up and count job"): runs each page's search and map-pins search in
  * the tenant's default locale through the same builder as the page, writing
@@ -111,7 +85,7 @@ export async function warmTenantLandingPages(
   tenantId: string,
   /**
    * Read cached searches instead of refreshing them: after Apply changes,
-   * so new pages get the counts the preview already fetched.
+   * so only new pages, and pages whose cache expired, reach the search.
    */
   cached = false,
 ): Promise<Omit<WarmupSummary, 'tenants'>> {
@@ -155,9 +129,10 @@ export async function warmTenantLandingPages(
   const { searchEngine, resultsLimit, showAllResultsOnMap } = appConfig.search;
   const cache = { ttl: LANDING_SEARCH_TTL, refresh: !cached };
 
-  await mapWithLimit(pages, WARMUP_CONCURRENCY, async (page) => {
+  for (const [i, page] of pages.entries()) {
     const topic = topicsById.get(Number(relationId(page.topic)));
-    if (!topic) return;
+    if (!topic) continue;
+    if (i > 0) await pause(WARMUP_PAUSE_MS);
     try {
       const { query } = await landingSearch(
         appConfig,
@@ -172,21 +147,24 @@ export async function warmTenantLandingPages(
         },
         locale,
       );
-      const [result] = await Promise.all([
-        findResources(query, locale, 1, resultsLimit, tenantId, searchEngine, {
-          ...cache,
-          record: false,
-        }),
-        showAllResultsOnMap
-          ? findResourcePins(
-              parsePinsQuery(toPinsQuery(query, locale, searchEngine)),
-              locale,
-              tenantId,
-              cache,
-            )
-          : null,
-      ]);
+      const result = await findResources(
+        query,
+        locale,
+        1,
+        resultsLimit,
+        tenantId,
+        searchEngine,
+        { ...cache, record: false },
+      );
       if (!result) throw new Error('Search returned no result');
+      if (showAllResultsOnMap) {
+        await findResourcePins(
+          parsePinsQuery(toPinsQuery(query, locale, searchEngine)),
+          locale,
+          tenantId,
+          cache,
+        );
+      }
       // Straight to the table: a Payload update would bump `updatedAt`,
       // which moves the sitemap's `lastmod` and the cache version.
       await db(payload).execute(sql`
@@ -206,7 +184,7 @@ export async function warmTenantLandingPages(
         'Landing page warm-up failed; skipped',
       );
     }
-  });
+  }
 
   log.info({ tenantId, locale, ...summary }, 'Landing pages warmed');
   await updateLandingCoverage(tenantId);

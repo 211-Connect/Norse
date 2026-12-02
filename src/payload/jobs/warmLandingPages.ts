@@ -20,7 +20,7 @@ export const warmLandingPages: TaskConfig<'warmLandingPages'> = {
   ],
   inputSchema: [
     { name: 'tenantId', type: 'text' },
-    // After Apply changes: reuse the searches the preview counted.
+    // After Apply changes: reuse cached searches, search only new pages.
     { name: 'cached', type: 'checkbox' },
   ],
   outputSchema: [

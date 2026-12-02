@@ -185,10 +185,10 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
     ADD COLUMN "landing_pages_regions" jsonb;
 
     ALTER TABLE "rds"
-    ADD COLUMN "landing_pages_index_min_results" numeric DEFAULT -1;
+    ADD COLUMN "landing_pages_index_min_results" numeric DEFAULT 0;
 
     ALTER TABLE "rds"
-    ADD COLUMN "landing_pages_redirect_min_results" numeric DEFAULT -1;
+    ADD COLUMN "landing_pages_redirect_min_results" numeric DEFAULT 0;
 
     ALTER TABLE "rds"
     ADD COLUMN "landing_pages_coverage_email_min_results" numeric DEFAULT 1;
@@ -218,10 +218,10 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
     ADD COLUMN "version_landing_pages_regions" jsonb;
 
     ALTER TABLE "_rds_v"
-    ADD COLUMN "version_landing_pages_index_min_results" numeric DEFAULT -1;
+    ADD COLUMN "version_landing_pages_index_min_results" numeric DEFAULT 0;
 
     ALTER TABLE "_rds_v"
-    ADD COLUMN "version_landing_pages_redirect_min_results" numeric DEFAULT -1;
+    ADD COLUMN "version_landing_pages_redirect_min_results" numeric DEFAULT 0;
 
     ALTER TABLE "_rds_v"
     ADD COLUMN "version_landing_pages_coverage_email_min_results" numeric DEFAULT 1;

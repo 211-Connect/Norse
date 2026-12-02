@@ -16,8 +16,8 @@ export type CoverageSettings = {
 };
 
 export const COVERAGE_OFF: CoverageSettings = {
-  indexMinResults: -1,
-  redirectMinResults: -1,
+  indexMinResults: 0,
+  redirectMinResults: 0,
 };
 
 /** The settings as stored (missing values are off). */
@@ -31,8 +31,8 @@ export function coverageSettings(
     | undefined,
 ): CoverageSettings {
   return {
-    indexMinResults: value?.indexMinResults ?? -1,
-    redirectMinResults: value?.redirectMinResults ?? -1,
+    indexMinResults: value?.indexMinResults ?? 0,
+    redirectMinResults: value?.redirectMinResults ?? 0,
   };
 }
 

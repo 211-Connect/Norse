@@ -6,11 +6,10 @@ import { locales } from '@/payload/i18n/locales';
 import { getLandingCopyContext } from '@/payload/services/landingCopy';
 import { exportLandingPagesCsv } from '@/payload/services/landingPagesAdmin';
 import {
-  countPreviewPairs,
   coverageOf,
-  previewCoverage,
   readCoverageRows,
 } from '@/payload/services/landingPagesCoverage';
+import { sendCoverageEmail } from '@/payload/services/landingPagesCoverageEmail';
 import {
   GENERATE_LANDING_PAGES_TASK,
   LandingGenerationError,
@@ -174,63 +173,9 @@ const preview: Endpoint = {
       return Response.json({
         summary: plan.summary,
         conflicts: plan.conflicts.slice(0, 20),
-        coverage: await previewCoverage(checked.tenantId, plan.creates),
       });
     } catch (error) {
       return failed(error, checked.tenantId, 'Preview');
-    }
-  },
-};
-
-const REGION_ID = /^(state:[A-Z]{2}|county:\d{5}|place:\d{7})$/;
-const REGION_TYPES = new Set(['state', 'county', 'place']);
-/** Pairs per request: the browser sends a few requests at a time. */
-const COUNT_BATCH = 25;
-
-type CountPair = Parameters<typeof countPreviewPairs>[1][number];
-
-const isCountPair = (value: unknown): value is CountPair => {
-  const pair = value as CountPair | null;
-  return (
-    typeof pair?.key === 'string' &&
-    Number.isInteger(pair.topicId) &&
-    typeof pair.region?.id === 'string' &&
-    REGION_ID.test(pair.region.id) &&
-    REGION_TYPES.has(pair.region.type) &&
-    typeof pair.region.name === 'string' &&
-    typeof pair.region.state === 'string'
-  );
-};
-
-/**
- * POST { tenantId, pairs } → result counts of new pages the preview lists
- * (at most 25 pairs per request).
- */
-const previewCounts: Endpoint = {
-  path: '/admin/preview-counts',
-  method: 'post',
-  handler: async (req) => {
-    const body = (await req.json?.()) as
-      { tenantId?: string; pairs?: unknown[] } | undefined;
-    const checked = guard(req, body?.tenantId);
-    if (checked instanceof Response) return checked;
-    const pairs = body?.pairs;
-    if (
-      !Array.isArray(pairs) ||
-      pairs.length > COUNT_BATCH ||
-      !pairs.every(isCountPair)
-    ) {
-      return Response.json(
-        { message: `pairs: up to ${COUNT_BATCH} topic and region pairs` },
-        { status: 400 },
-      );
-    }
-    try {
-      return Response.json({
-        counts: await countPreviewPairs(checked.tenantId, pairs),
-      });
-    } catch (error) {
-      return failed(error, checked.tenantId, 'Counting');
     }
   },
 };
@@ -268,6 +213,59 @@ const coverageImpact: Endpoint = {
       });
     } catch (error) {
       return failed(error, checked.tenantId, 'Coverage');
+    }
+  },
+};
+
+/**
+ * POST { tenantId } → sends the coverage email to the saved recipients now,
+ * whatever the frequency. Leaves `lastSentAt` alone, so the scheduled email
+ * still goes out.
+ */
+const coverageEmailNow: Endpoint = {
+  path: '/admin/coverage-email',
+  method: 'post',
+  handler: async (req) => {
+    const body = (await req.json?.()) as { tenantId?: string } | undefined;
+    const checked = guard(req, body?.tenantId);
+    if (checked instanceof Response) return checked;
+    try {
+      const { docs } = await req.payload.find({
+        collection: 'resource-directories',
+        where: { tenant: { equals: checked.tenantId } },
+        depth: 0,
+        limit: 1,
+        locale: 'en',
+      });
+      const directory = docs[0];
+      const settings = directory?.landingPages?.coverageEmail;
+      const recipients = settings?.recipients?.length ?? 0;
+      if (!directory?.featureFlags?.enableLandingPages || !settings) {
+        return Response.json(
+          { message: 'Landing pages are off for this directory.' },
+          { status: 409 },
+        );
+      }
+      if (recipients === 0) {
+        return Response.json(
+          { message: 'Add recipients and save first.' },
+          { status: 400 },
+        );
+      }
+      const listed = await sendCoverageEmail(req.payload, directory, settings);
+      log.info(
+        {
+          event: 'landing_coverage_email',
+          directoryId: directory.id,
+          listed,
+          manual: true,
+          userId: req.user?.id,
+        },
+        'Landing page coverage email sent on request',
+      );
+      return Response.json({ listed, recipients });
+    } catch (error) {
+      return failed(error, checked.tenantId, 'Coverage email');
     }
   },
 };
@@ -361,7 +359,7 @@ export const landingPagesEndpoints: Endpoint[] = [
   regions,
   summary,
   preview,
-  previewCounts,
   coverageImpact,
+  coverageEmailNow,
   apply,
 ];

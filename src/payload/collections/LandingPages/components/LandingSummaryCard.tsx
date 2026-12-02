@@ -8,10 +8,6 @@ import { useCallback, useEffect, useState } from 'react';
 import type { PlanSummary as Summary } from '@/app/(app)/features/landing-pages/lib/plan';
 import type { LandingGenerationStatus } from '@/payload/services/landingPagesGeneration';
 
-import {
-  LandingPreviewCoverage,
-  type PreviewCoverageData,
-} from './LandingPreviewCoverage';
 import { useTenantId } from './useTenantId';
 
 import './LandingSummaryCard.css';
@@ -27,7 +23,6 @@ type Status = {
 type Preview = {
   summary: Summary;
   conflicts: string[];
-  coverage: PreviewCoverageData;
 };
 
 const CARD_DATE = 'MMM d, yyyy, h:mm a';
@@ -209,11 +204,6 @@ const LandingSummaryCard = () => {
               )}
             </ul>
           )}
-          <LandingPreviewCoverage
-            tenantId={tenantId}
-            totalCreates={preview.summary.creates}
-            coverage={preview.coverage}
-          />
           {preview.summary.conflicts > 0 && (
             <details className="landing-summary__conflicts">
               <summary>

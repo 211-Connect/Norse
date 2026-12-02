@@ -103,7 +103,7 @@ export const landingPages: Tab = {
               label: 'Minimum results to be indexed',
               type: 'number',
               min: -1,
-              defaultValue: -1,
+              defaultValue: 0,
               access: minimumAccess,
               admin: {
                 step: 1,
@@ -117,7 +117,7 @@ export const landingPages: Tab = {
               label: 'Minimum results before redirecting to a bigger area',
               type: 'number',
               min: -1,
-              defaultValue: -1,
+              defaultValue: 0,
               access: minimumAccess,
               admin: {
                 step: 1,
@@ -183,6 +183,16 @@ export const landingPages: Tab = {
                   admin: { width: '50%' },
                 },
               ],
+            },
+            {
+              name: 'sendCoverageEmail',
+              type: 'ui',
+              admin: {
+                components: {
+                  Field:
+                    '@/payload/collections/LandingPages/components/LandingCoverageEmailSend',
+                },
+              },
             },
             {
               name: 'lastSentAt',

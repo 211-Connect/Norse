@@ -20,7 +20,7 @@ type Impact = {
 const asMinimum = (value: unknown) =>
   typeof value === 'number' && Number.isInteger(value) && value >= -1
     ? value
-    : -1;
+    : 0;
 
 /**
  * Under the coverage minimums: how many live pages these values would leave
