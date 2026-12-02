@@ -10,6 +10,7 @@ import { cleanSeparators } from '@/app/(app)/shared/utils/layout-utils';
 
 import { SearchCardComponentId } from '../types/card-component-ids';
 import { SearchCardLayoutConfig } from '../types/card-layout-config';
+import type { MatchedNeed } from './search-card-components/types';
 import {
   getSearchCardComponentById,
   shouldSearchCardComponentRender,
@@ -19,12 +20,14 @@ interface CardLayoutRendererProps {
   layout: SearchCardLayoutConfig;
   result: ResultType;
   footer?: ReactNode;
+  matchedNeeds?: MatchedNeed[];
 }
 
 export function CardLayoutRenderer({
   layout,
   result,
   footer,
+  matchedNeeds,
 }: CardLayoutRendererProps) {
   const appConfig = useAppConfig();
 
@@ -33,7 +36,12 @@ export function CardLayoutRenderer({
   }
 
   const itemsToRender = layout.filter((item) =>
-    shouldSearchCardComponentRender(item.componentId, result, appConfig),
+    shouldSearchCardComponentRender(
+      item.componentId,
+      result,
+      appConfig,
+      matchedNeeds,
+    ),
   );
 
   const allRenderedComponents = itemsToRender.map((item, itemIndex) => {
@@ -54,7 +62,11 @@ export function CardLayoutRenderer({
           }
           data-component-id={item.componentId}
         >
-          <Component result={result} customAttribute={item.customAttribute} />
+          <Component
+            result={result}
+            customAttribute={item.customAttribute}
+            matchedNeeds={matchedNeeds}
+          />
         </div>
       ),
       isSeparator,

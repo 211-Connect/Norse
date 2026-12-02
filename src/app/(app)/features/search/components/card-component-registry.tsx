@@ -5,6 +5,7 @@ import { AppConfig } from '@/types/appConfig';
 import { getBadgesForResource } from '@/utils/getBadgesForResource';
 
 import { SeparatorComponent } from '../../resource/components/resource-components';
+import type { MatchedNeed } from './search-card-components/types';
 import { SearchCardComponentId } from '../types/card-component-ids';
 import { ApplicationProcessComponent } from './search-card-components/application-process';
 import { AlertComponent } from './search-card-components/alert';
@@ -74,6 +75,7 @@ export function shouldSearchCardComponentRender(
   componentId: SearchCardComponentId | string,
   result: ResultType,
   appConfig: AppConfig,
+  matchedNeeds?: MatchedNeed[],
 ): boolean {
   switch (componentId) {
     case SearchCardComponentId.SEPARATOR:
@@ -122,7 +124,10 @@ export function shouldSearchCardComponentRender(
     case SearchCardComponentId.DESCRIPTION:
       return Boolean(result.summary || result.description);
     case SearchCardComponentId.CATEGORIES:
-      return Boolean(result.taxonomies && result.taxonomies.length > 0);
+      return Boolean(
+        (result.taxonomies && result.taxonomies.length > 0) ||
+          matchedNeeds?.length,
+      );
     case SearchCardComponentId.ACTION_BUTTONS:
       return true;
     case SearchCardComponentId.CUSTOM_ATTRIBUTE:
