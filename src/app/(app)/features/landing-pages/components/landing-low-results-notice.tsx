@@ -53,6 +53,7 @@ export function LandingLowResultsNotice({
   return (
     <Alert
       role="status"
+      data-testid="landing-low-results-notice"
       className="border-primary/40 flex items-start gap-3 print:hidden"
     >
       {/* Wrapped: Alert absolutely positions a direct svg child. */}

@@ -18,6 +18,7 @@ export function LandingPlaces({
   return (
     <nav
       aria-label={heading}
+      data-testid="landing-places"
       className="bg-background flex flex-col gap-4 rounded-md border p-4 print:hidden"
     >
       <h2 className="text-base font-semibold">{heading}</h2>

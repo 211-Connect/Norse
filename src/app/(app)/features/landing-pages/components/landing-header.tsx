@@ -27,7 +27,7 @@ export function LandingHeader({
   return (
     <header className="flex flex-col gap-2 px-1 pt-1 print:hidden">
       {notice && <LandingLowResultsNotice {...notice} />}
-      <nav aria-label={crumbsLabel}>
+      <nav aria-label={crumbsLabel} data-testid="landing-breadcrumbs">
         <ol className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs">
           {crumbs.map((crumb, index) => (
             <li key={index} className="flex items-center gap-1.5">
