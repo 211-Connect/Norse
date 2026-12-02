@@ -19,7 +19,7 @@ import { type FiltersMap } from '@/types/search';
 
 import { landingAreas } from '../lib/areas';
 import { type CopyField, fillCopy, regionDisplayName } from '../lib/copy';
-import { hubPages, topicSlugIn } from '../lib/hub';
+import { hubPages, topicSlugTarget } from '../lib/hub';
 import {
   LOW_RESULTS_PARAM,
   lowResultsQuery,
@@ -34,6 +34,7 @@ import {
   couldBeLandingPath,
   getLandingResolution,
   getLandingSitemap,
+  getLandingTopicSlugs,
 } from './landing-data';
 import {
   LANDING_SEARCH_TTL,
@@ -301,10 +302,22 @@ export const getLandingHub = cache(async (locale: string, topic: string) => {
   const sitemap = await getLandingSitemap(appConfig.tenantId);
   const hub = hubPages(sitemap, topic, locale);
   if (!hub) {
-    // Another locale's slug (the language switcher keeps the path).
-    const own = topicSlugIn(sitemap, topic, locale);
-    if (own && own !== topic) {
-      redirect(localizedLandingHref(own, locale, appConfig.i18n.defaultLocale));
+    // An old slug (308) or another locale's (307, the language switcher
+    // keeps the path).
+    const target = topicSlugTarget(
+      sitemap,
+      await getLandingTopicSlugs(appConfig.tenantId),
+      topic,
+      locale,
+    );
+    if (target) {
+      const href = localizedLandingHref(
+        target.slug,
+        locale,
+        appConfig.i18n.defaultLocale,
+      );
+      if (target.permanent) permanentRedirect(href);
+      redirect(href);
     }
     notFound();
   }

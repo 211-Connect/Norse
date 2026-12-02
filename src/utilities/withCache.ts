@@ -37,7 +37,7 @@ export type CacheKey =
   | `landing_version:${TenantId}`
   | `landing_page:${TenantId}:${Locale}:${Hash}`
   | `landing_sitemap:${TenantId}:${Hash}`
-  | `landing_topics:${TenantId}:${Hash}`;
+  | `landing_topic_slugs:${TenantId}:${Hash}`;
 
 export type CacheConfig = {
   redis?: boolean;
@@ -100,7 +100,7 @@ export const MEMORY_CACHE_LIMITS: Partial<Record<CacheFeature, MemoryLimit>> = {
   landing_version: { maxEntries: 256, maxBytes: 1 * MB },
   landing_page: { maxEntries: 4096, maxBytes: 32 * MB },
   landing_sitemap: { maxEntries: 64, maxBytes: 64 * MB },
-  landing_topics: { maxEntries: 256, maxBytes: 4 * MB },
+  landing_topic_slugs: { maxEntries: 256, maxBytes: 4 * MB },
 };
 
 const DEFAULT_MEMORY_LIMIT: MemoryLimit = { maxEntries: 500, maxBytes: 4 * MB };

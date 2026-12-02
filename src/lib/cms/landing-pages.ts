@@ -1,6 +1,7 @@
 import type {
   LandingResolution,
   LandingSitemap,
+  LandingTopicSlugs,
 } from '@/app/(app)/features/landing-pages/lib/types';
 
 import { cmsRequest } from './client';
@@ -45,17 +46,17 @@ export async function listLandingSitemap(
   });
 }
 
-/** Locale → every topic slug the tenant's addresses ever had. */
+/** Locale → every topic slug the tenant's addresses ever had → its topic. */
 export async function listLandingTopicSlugs(
   tenantId: string,
-): Promise<Record<string, string[]>> {
+): Promise<LandingTopicSlugs> {
   if (process.env.NORSE_BUILD !== 'app') {
     if (!isCmsRemote()) {
       const service = await import('@/payload/services/landingPages');
       return service.listLandingTopicSlugs(tenantId);
     }
   }
-  return cmsRequest<Record<string, string[]>>('landing-pages/topic-slugs', {
+  return cmsRequest<LandingTopicSlugs>('landing-pages/topic-slugs', {
     query: { tenantId },
   });
 }

@@ -14,6 +14,7 @@ import type {
   LandingRegion,
   LandingResolution,
   LandingSitemap,
+  LandingTopicSlugs,
 } from '@/app/(app)/features/landing-pages/lib/types';
 import { getPayloadSingleton } from '@/payload/getPayloadSingleton';
 import { defaultLocale } from '@/payload/i18n/locales';
@@ -409,26 +410,30 @@ export async function listLandingSitemap(
 
 /**
  * Locale → every topic slug any of the tenant's addresses ever had (current
- * and old). The public app answers 404 for any other first segment without
- * looking the path up, so made-up paths cost no lookup and no cache entry.
+ * and old) → its topic. The public app answers 404 for any other first
+ * segment without looking the path up, so made-up paths cost no lookup and
+ * no cache entry; the hub sends an old slug to the topic's current one.
  */
 export async function listLandingTopicSlugs(
   tenantId: string,
-): Promise<Record<string, string[]>> {
+): Promise<LandingTopicSlugs> {
   const payload = await getPayloadSingleton();
   const { rows } = await landingDb(payload).execute(sql`
     SELECT DISTINCT
-      locale,
-      split_part(path, '/', 1) AS topic
+      s.locale,
+      split_part(s.path, '/', 1) AS topic,
+      p.topic_id
     FROM
-      lp_slugs
+      lp_slugs s
+      JOIN lp_pages p ON p.id = s.page_id
     WHERE
-      tenant_id = ${tenantId}
+      s.tenant_id = ${tenantId}
   `);
-  const slugs: Record<string, string[]> = {};
+  const slugs: LandingTopicSlugs = {};
   for (const row of rows) {
-    const locale = String(row.locale);
-    (slugs[locale] ??= []).push(String(row.topic));
+    (slugs[String(row.locale)] ??= {})[String(row.topic)] = String(
+      row.topic_id,
+    );
   }
   return slugs;
 }

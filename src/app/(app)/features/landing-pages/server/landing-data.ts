@@ -14,7 +14,11 @@ import {
 } from '@/utilities/withCache';
 
 import { SLUG_PATTERN } from '../lib/slugs';
-import type { LandingResolution, LandingSitemap } from '../lib/types';
+import type {
+  LandingResolution,
+  LandingSitemap,
+  LandingTopicSlugs,
+} from '../lib/types';
 
 /**
  * Landing-page data for the public app, cached (docs/landing-pages.md,
@@ -32,13 +36,13 @@ export const getLandingVersion = cache(
     )) ?? 'unknown',
 );
 
-/** Locale → the topic slugs the tenant's addresses ever had. */
-const getLandingTopicSlugs = cache(
-  async (tenantId: string): Promise<Record<string, string[]>> => {
+/** Locale → the topic slugs the tenant's addresses ever had → topic id. */
+export const getLandingTopicSlugs = cache(
+  async (tenantId: string): Promise<LandingTopicSlugs> => {
     const version = await getLandingVersion(tenantId);
     return (
       (await withCache(
-        `landing_topics:${tenantId}:${stableHash({ version })}`,
+        `landing_topic_slugs:${tenantId}:${stableHash({ version })}`,
         () => listLandingTopicSlugs(tenantId),
         { redis: true, memory: true, ttl: ONE_DAY },
       )) ?? {}
@@ -60,7 +64,7 @@ export async function couldBeLandingPath(
 ): Promise<boolean> {
   if (!SLUG_PATTERN.test(topic) || !SLUG_PATTERN.test(place)) return false;
   const slugs = await getLandingTopicSlugs(tenantId);
-  return Object.values(slugs).some((list) => list.includes(topic));
+  return Object.values(slugs).some((bySlug) => topic in bySlug);
 }
 
 /** What `topic/place` answers for the tenant in the locale. */

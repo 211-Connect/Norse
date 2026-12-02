@@ -102,6 +102,12 @@ export type LandingSitemap = {
   entries: LandingSitemapEntry[];
 };
 
+/**
+ * Locale → topic slug → topic id, for every topic slug the tenant's
+ * addresses ever had (current and old).
+ */
+export type LandingTopicSlugs = Record<string, Record<string, string>>;
+
 /** A redirect from a page with too few results to a bigger area. */
 export type LowResultsRedirect = {
   fromPageId: string;

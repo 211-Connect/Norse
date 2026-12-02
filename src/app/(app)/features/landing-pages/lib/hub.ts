@@ -2,28 +2,41 @@
  * A topic's hub (`/food-pantries`, docs/landing-pages.md, "Topic hub"): the
  * topic's pages in a locale, top level first. Pure.
  */
-import type { LandingLink, LandingRegionType, LandingSitemap } from './types';
+import type {
+  LandingLink,
+  LandingRegionType,
+  LandingSitemap,
+  LandingTopicSlugs,
+} from './types';
 
 const LEVELS: LandingRegionType[] = ['state', 'county', 'place'];
 
 export type HubPage = LandingLink;
 
 /**
- * The slug in `locale` of the topic whose slug is `topicSlug` in any locale,
- * or null: where the language switcher, which keeps the path, should land.
+ * Where `topicSlug`, a slug that is not the topic's current one in `locale`,
+ * should land: the topic's current slug in `locale`, `permanent` when it is
+ * an old slug of `locale` (it moved: 308), not when it is another locale's
+ * (the language switcher keeps the path: 307). Null for a slug no topic
+ * ever had, or a topic with no live page in `locale`.
  */
-export function topicSlugIn(
+export function topicSlugTarget(
   sitemap: LandingSitemap,
+  slugs: LandingTopicSlugs,
   topicSlug: string,
   locale: string,
-): string | null {
-  const prefix = `${topicSlug}/`;
-  const entry = sitemap.entries.find(
-    (e) =>
-      e.paths[locale] &&
-      Object.values(e.paths).some((path) => path.startsWith(prefix)),
-  );
-  return entry ? entry.paths[locale].split('/')[0] : null;
+): { slug: string; permanent: boolean } | null {
+  const own = slugs[locale]?.[topicSlug];
+  const topicId =
+    own ??
+    Object.values(slugs).find((bySlug) => topicSlug in bySlug)?.[topicSlug];
+  if (!topicId) return null;
+  const path = sitemap.entries.find(
+    (entry) => entry.topicId === topicId && entry.paths[locale],
+  )?.paths[locale];
+  const slug = path?.split('/')[0];
+  if (!slug || slug === topicSlug) return null;
+  return { slug, permanent: own !== undefined };
 }
 
 /**

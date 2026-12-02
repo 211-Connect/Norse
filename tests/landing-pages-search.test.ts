@@ -3,7 +3,7 @@ import { describe, test } from 'node:test';
 
 import {
   hubPages,
-  topicSlugIn,
+  topicSlugTarget,
 } from '../src/app/(app)/features/landing-pages/lib/hub';
 import {
   isRefinedRequest,
@@ -233,9 +233,33 @@ describe('topic hub', () => {
     assert.equal(hubPages(sitemap, 'food', 'es'), null);
   });
 
-  test("finds the locale's slug from another locale's", () => {
-    assert.equal(topicSlugIn(sitemap, 'comida', 'en'), 'food');
-    assert.equal(topicSlugIn(sitemap, 'food', 'es'), 'comida');
-    assert.equal(topicSlugIn(sitemap, 'fo', 'en'), null);
+  // `groceries` was topic 1's English slug before `food`.
+  const slugs = {
+    en: { food: '1', groceries: '1', housing: '2' },
+    es: { comida: '1' },
+  };
+
+  test("sends another locale's slug to the locale's, temporarily", () => {
+    assert.deepEqual(topicSlugTarget(sitemap, slugs, 'comida', 'en'), {
+      slug: 'food',
+      permanent: false,
+    });
+    assert.deepEqual(topicSlugTarget(sitemap, slugs, 'food', 'es'), {
+      slug: 'comida',
+      permanent: false,
+    });
+  });
+
+  test("sends the locale's old slug to the current one, permanently", () => {
+    assert.deepEqual(topicSlugTarget(sitemap, slugs, 'groceries', 'en'), {
+      slug: 'food',
+      permanent: true,
+    });
+  });
+
+  test('is null for an unknown slug, the current one, or no page in the locale', () => {
+    assert.equal(topicSlugTarget(sitemap, slugs, 'fo', 'en'), null);
+    assert.equal(topicSlugTarget(sitemap, slugs, 'food', 'en'), null);
+    assert.equal(topicSlugTarget(sitemap, slugs, 'housing', 'es'), null);
   });
 });

@@ -1,16 +1,17 @@
 import { getCookies } from 'cookies-next/server';
 import { cookies, headers } from 'next/headers';
 import Link from 'next/link';
-import { notFound, redirect } from 'next/navigation';
+import { notFound, permanentRedirect, redirect } from 'next/navigation';
 import { Metadata } from 'next/types';
 import { cache } from 'react';
 
 import { SitemapTopicTree } from '@/app/(app)/features/landing-pages/components/html-sitemap';
-import { topicSlugIn } from '@/app/(app)/features/landing-pages/lib/hub';
+import { topicSlugTarget } from '@/app/(app)/features/landing-pages/lib/hub';
 import { topicSlugsByLocale } from '@/app/(app)/features/landing-pages/lib/htmlSitemap';
 import { landingAlternates } from '@/app/(app)/features/landing-pages/lib/seo';
 import { localizedLandingHref } from '@/app/(app)/features/landing-pages/lib/slugs';
 import { getHtmlSitemap } from '@/app/(app)/features/landing-pages/server/html-sitemap';
+import { getLandingTopicSlugs } from '@/app/(app)/features/landing-pages/server/landing-data';
 import { PageWrapper } from '@/app/(app)/shared/components/page-wrapper';
 import initTranslations from '@/app/(app)/shared/i18n/i18n';
 import { protectPage } from '@/lib/arcjet-page';
@@ -25,16 +26,22 @@ const getTopicSitemap = cache(async (locale: string, slug: string) => {
   const data = await getHtmlSitemap(locale);
   const topic = data.topics.find((t) => t.slug === slug);
   if (!topic) {
-    // Another locale's slug (the language switcher keeps the path).
-    const own = topicSlugIn(data.sitemap, slug, data.linkLocale);
-    if (own && own !== slug) {
-      redirect(
-        localizedLandingHref(
-          `sitemap/${own}`,
-          locale,
-          data.appConfig.i18n.defaultLocale,
-        ),
+    // An old slug (308) or another locale's (307, the language switcher
+    // keeps the path).
+    const target = topicSlugTarget(
+      data.sitemap,
+      await getLandingTopicSlugs(data.appConfig.tenantId),
+      slug,
+      data.linkLocale,
+    );
+    if (target) {
+      const href = localizedLandingHref(
+        `sitemap/${target.slug}`,
+        locale,
+        data.appConfig.i18n.defaultLocale,
       );
+      if (target.permanent) permanentRedirect(href);
+      redirect(href);
     }
     notFound();
   }
