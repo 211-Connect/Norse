@@ -17,6 +17,8 @@ import type { CachedAppConfig as AppConfig } from '@/app/(app)/shared/utils/buil
 import type { LandingPageTopic } from '@/payload/payload-types';
 import { getPayloadSingleton } from '@/payload/getPayloadSingleton';
 import { tenantCanonicalHost } from '@/utils/canonicalHost';
+import { getNumberFromString } from '@/utils/getNumberFromString';
+import { mapWithLimit } from '@/utilities/mapWithLimit';
 import { relationId } from '@/payload/utilities/relationId';
 
 import { updateLandingCoverage } from './landingPagesCoverage';
@@ -26,13 +28,15 @@ const log = createLogger('landing-pages-warmup');
 export const WARM_LANDING_PAGES_TASK = 'warmLandingPages';
 
 /**
- * Pause between pages. Pages are warmed one at a time, each page's search
- * before its map pins, so a run keeps at most one request on Elasticsearch,
- * which serves visitors too.
+ * Pages warmed at once. Each page runs its search before its map pins, so
+ * this is also the most requests a run keeps on Norse-API and
+ * Elasticsearch, which serve visitors too. At about 300 ms a search, 10
+ * warms 30,000 pages in about half an hour.
  */
-export const WARMUP_PAUSE_MS = 200;
-
-const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+export const WARMUP_CONCURRENCY = Math.max(
+  1,
+  Math.floor(getNumberFromString(process.env.LANDING_WARMUP_CONCURRENCY, 10)),
+);
 
 type Db = {
   execute: (query: ReturnType<typeof sql>) => Promise<unknown>;
@@ -129,10 +133,9 @@ export async function warmTenantLandingPages(
   const { searchEngine, resultsLimit, showAllResultsOnMap } = appConfig.search;
   const cache = { ttl: LANDING_SEARCH_TTL, refresh: !cached };
 
-  for (const [i, page] of pages.entries()) {
+  await mapWithLimit(pages, WARMUP_CONCURRENCY, async (page) => {
     const topic = topicsById.get(Number(relationId(page.topic)));
-    if (!topic) continue;
-    if (i > 0) await pause(WARMUP_PAUSE_MS);
+    if (!topic) return;
     try {
       const { query } = await landingSearch(
         appConfig,
@@ -184,7 +187,7 @@ export async function warmTenantLandingPages(
         'Landing page warm-up failed; skipped',
       );
     }
-  }
+  });
 
   log.info({ tenantId, locale, ...summary }, 'Landing pages warmed');
   await updateLandingCoverage(tenantId);

@@ -663,10 +663,11 @@ entry ([caching.md](caching.md)).
   (`search_results:…`, `search_pins:…`) with `refresh` (no read first) and a
   24 h TTL (`LANDING_SEARCH_TTL`); the page itself also caches its searches
   for 24 h. Other locales and later pages of results are not warmed.
-- **Load:** one page at a time, its search and then its pins search, with
-  a 200 ms pause between pages (`WARMUP_PAUSE_MS`), so a run keeps at most
-  one request on Norse-API and Elasticsearch, which serve visitors too.
-  Tenants run one after another. A run of 700 pages takes a few minutes.
+- **Load:** 10 pages at a time (`WARMUP_CONCURRENCY`, env
+  `LANDING_WARMUP_CONCURRENCY`). Each page runs its search and then its
+  pins search, so a run keeps at most 10 requests on Norse-API and
+  Elasticsearch, which serve visitors too. Tenants run one after another.
+  At about 300 ms a search, 30,000 pages take about half an hour.
 - **Count:** `resultCount` and `countedAt` are written straight to `lp_pages`,
   not through Payload. A Payload update would bump `updatedAt`, which would
   move the sitemap `lastmod` and the cache version every night. Counts never
