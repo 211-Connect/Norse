@@ -32,6 +32,7 @@ export function NeedBox({
   testId,
   submitTestId,
   onPick,
+  belowInput,
 }: {
   inputId: string;
   value: string;
@@ -47,6 +48,7 @@ export function NeedBox({
   testId?: string;
   submitTestId?: string;
   onPick?: (option: AutocompleteOption) => void;
+  belowInput?: ReactNode;
 }): ReactNode {
   const { t } = useTranslation('common');
   const grouped = useBreakpoint(GROUPS_FROM_PX);
@@ -139,6 +141,7 @@ export function NeedBox({
         </button>
       </div>
       <QueryLengthNote value={value} />
+      {belowInput}
       <p className="sr-only" role="status">
         {flatOptions.length > 0
           ? `${flatOptions.length} suggestions below the search box.`

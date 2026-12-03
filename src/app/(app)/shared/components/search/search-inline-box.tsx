@@ -1,7 +1,8 @@
 'use client';
 
+import { primeKeyboard } from '@/app/(app)/shared/lib/prime-keyboard';
 import { useAtomValue, useSetAtom } from 'jotai';
-import { ArrowUp, MapPin, Search } from 'lucide-react';
+import { ArrowUp, Loader2, MapPin, Search } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { ReactNode, useEffect, useRef, useState, useTransition } from 'react';
 
@@ -13,6 +14,7 @@ import {
   canSubmitSearch,
   hasSavedLocation,
 } from '@/app/(app)/features/search/v2/guide-rules';
+import { useMirrorNavigating } from '@/app/(app)/features/search/v2/use-v2-search';
 import { V2_MAX_QUERY_LENGTH } from '@/app/(app)/features/search/v2/query-length';
 import { buildSearchLocationPayload } from '@/app/(app)/shared/lib/search-location-meta';
 
@@ -22,7 +24,11 @@ import {
   POINTER_OR_SCROLL_EVENTS,
   useOnPointerDownOutside,
 } from '../../hooks/use-on-pointer-down-outside';
-import { LOCATION_INPUT_ID, SEARCH_INPUT_ID } from '../../lib/constants';
+import {
+  HEADER_ID,
+  LOCATION_INPUT_ID,
+  SEARCH_INPUT_ID,
+} from '../../lib/constants';
 import { cn } from '../../lib/utils';
 import {
   searchCoordinatesAtom,
@@ -35,6 +41,8 @@ import { LocationSearchBar } from './location-search-bar';
 import { needBoxTexts } from './need-texts';
 import { QueryLengthNote } from './query-length-note';
 import { useMainSearchLayoutContext } from './main-search-layout/main-search-layout-context';
+
+const STICKY_BAR_HEIGHT_PX = 48;
 
 export function SearchInlineBox({
   belowSearch,
@@ -54,6 +62,7 @@ export function SearchInlineBox({
   const [locationError, setLocationError] = useState(false);
   const userCoordinates = useAtomValue(userCoordinatesAtom);
   const [isPending, startTransition] = useTransition();
+  useMirrorNavigating(isPending);
   const [isBusy, setIsBusy] = useState(false);
   const [editingLocation, setEditingLocation] = useState(false);
   const [emptyError, setEmptyError] = useState(false);
@@ -70,6 +79,31 @@ export function SearchInlineBox({
     observer.observe(formRef.current);
     return () => observer.disconnect();
   }, []);
+  const [headerOverlap, setHeaderOverlap] = useState(0);
+  useEffect(() => {
+    const header = document.getElementById(HEADER_ID);
+    if (!header) return;
+    const measure = () =>
+      setHeaderOverlap(
+        getComputedStyle(header).position === 'static'
+          ? 0
+          : header.getBoundingClientRect().height,
+      );
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(header);
+    return () => observer.disconnect();
+  }, [scrolledPast]);
+  useEffect(() => {
+    const { style } = document.documentElement;
+    style.setProperty(
+      '--results-sticky-top',
+      `${headerOverlap + (scrolledPast ? STICKY_BAR_HEIGHT_PX : 0)}px`,
+    );
+    return () => {
+      style.removeProperty('--results-sticky-top');
+    };
+  }, [headerOverlap, scrolledPast]);
   useEffect(() => {
     const { style } = document.documentElement;
     style.scrollPaddingTop = scrolledPast ? '7rem' : '';
@@ -170,9 +204,11 @@ export function SearchInlineBox({
           aria-label={
             searchTerm ? `Edit your search: ${searchTerm}` : 'Search again'
           }
-          className="border-control-border fixed inset-x-0 top-0 z-30 flex h-12 cursor-pointer items-center gap-2 border-b bg-white px-4 text-left text-sm shadow-sm print:hidden"
+          style={{ top: headerOverlap }}
+          className="border-control-border fixed inset-x-0 z-30 flex h-12 cursor-pointer items-center gap-2 border-b bg-white px-4 text-left text-sm shadow-sm print:hidden"
           data-testid="search-sticky-bar"
           onClick={() => {
+            primeKeyboard();
             window.scrollTo({ top: 0 });
             document
               .getElementById(SEARCH_INPUT_ID)
@@ -213,10 +249,19 @@ export function SearchInlineBox({
         <button
           type="submit"
           aria-label="Search"
+          aria-busy={isBusy || isPending}
           disabled={isBusy || isPending}
           className="bg-primary text-primary-foreground absolute right-2.5 bottom-2.5 flex size-9 cursor-pointer items-center justify-center rounded-lg after:absolute after:-inset-1 after:content-[''] disabled:opacity-60 md:right-3 md:bottom-3"
         >
-          <ArrowUp className="size-5" aria-hidden="true" />
+          {isBusy || isPending ? (
+            <Loader2
+              className="size-5 motion-safe:animate-spin"
+              aria-hidden="true"
+              data-testid="search-inline-spinner"
+            />
+          ) : (
+            <ArrowUp className="size-5" aria-hidden="true" />
+          )}
         </button>
       </form>
       <QueryLengthNote value={searchTerm} />
@@ -242,7 +287,11 @@ export function SearchInlineBox({
             closeLocation();
           }}
         >
-          <LocationSearchBar inputId={LOCATION_INPUT_ID} className="w-full" />
+          <LocationSearchBar
+            inputId={LOCATION_INPUT_ID}
+            className="w-full"
+            anchorList="input"
+          />
         </div>
       ) : (
         <button

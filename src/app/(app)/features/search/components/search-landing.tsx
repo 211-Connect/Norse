@@ -1,9 +1,10 @@
 'use client';
 
+import { primeKeyboard } from '@/app/(app)/shared/lib/prime-keyboard';
 import { useAtomValue } from 'jotai';
 import { Pencil } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 
 import { MainSearchLayoutContextProvider } from '@/app/(app)/shared/components/search/main-search-layout/main-search-layout-context';
 import { NeedBox } from '@/app/(app)/shared/components/search/need-box';
@@ -27,6 +28,7 @@ import {
   hasSavedLocation,
 } from '../v2/guide-rules';
 import { suggestionPickChanges } from '../v2/landing';
+import { createPickGuard } from '../v2/single-pick';
 import { useTrackV2Search } from '../v2/use-track-v2-search';
 import { useV2Navigate, useV2Prefetch, useV2Url } from '../v2/use-v2-search';
 import { EmergencyLine } from './emergency-line';
@@ -80,7 +82,17 @@ export function SearchLanding() {
     write(changes);
   };
 
+  const pickGuard = useRef(createPickGuard()).current;
+  const paramsKey = params.toString();
+  useEffect(() => {
+    pickGuard.release();
+  }, [paramsKey, pickGuard]);
+  useEffect(() => {
+    if (!isWriting) pickGuard.release();
+  }, [isWriting, pickGuard]);
+
   const pick = (option: AutocompleteOption) => {
+    if (!pickGuard.tryAcquire()) return;
     void track({ query: option.value, queryType: option.queryType });
     const changes = suggestionPickChanges(option);
     const hasLocation = hasSavedLocation({
@@ -126,7 +138,10 @@ export function SearchLanding() {
                 type="button"
                 id="landing-edit"
                 aria-label={`Edit your search: ${query}`}
-                onClick={() => setEditing(true)}
+                onClick={() => {
+                  primeKeyboard();
+                  setEditing(true);
+                }}
                 className="border-control-border flex min-h-12 w-full cursor-pointer items-center gap-2 rounded-lg border bg-white pl-4 text-left shadow-sm"
                 data-testid="landing-compact"
               >
@@ -170,6 +185,7 @@ export function SearchLanding() {
                   setEmptyError(false);
                 }}
                 onPick={pick}
+                belowInput={<LandingLocation />}
                 testId="landing-input"
                 submitTestId="landing-submit"
               />
@@ -183,7 +199,7 @@ export function SearchLanding() {
                 </p>
               )}
             </form>
-            <LandingLocation />
+            {compact && <LandingLocation />}
           </div>
           {query && !editing ? (
             <SearchGuideFromUrl placement="page" />

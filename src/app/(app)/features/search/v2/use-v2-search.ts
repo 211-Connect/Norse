@@ -5,13 +5,14 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
-import { useAtomValue } from 'jotai';
+import { atom, useAtomValue, useSetAtom } from 'jotai';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
   createContext,
   createElement,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useSyncExternalStore,
   useTransition,
@@ -259,12 +260,25 @@ function rememberAnswer(changes: V2Changes, next: URLSearchParams) {
   }
 }
 
+export const v2NavigatingCountAtom = atom(0);
+export const v2NavigatingAtom = atom((get) => get(v2NavigatingCountAtom) > 0);
+
+export function useMirrorNavigating(isPending: boolean) {
+  const setCount = useSetAtom(v2NavigatingCountAtom);
+  useEffect(() => {
+    if (!isPending) return;
+    setCount((count) => count + 1);
+    return () => setCount((count) => count - 1);
+  }, [isPending, setCount]);
+}
+
 export function useV2Navigate() {
   const { params, needs, passedNeeds, asked } = useV2Url();
   const appConfig = useAppConfig();
   const pathname = usePathname();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  useMirrorNavigating(isPending);
 
   const write = useCallback(
     (changes: V2Changes, history: 'push' | 'replace' = 'push') => {

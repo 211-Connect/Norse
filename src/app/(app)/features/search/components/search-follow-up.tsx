@@ -37,6 +37,7 @@ import {
   styleOf,
   useV2Navigate,
   useV2Search,
+  v2NavigatingAtom,
   useV2Url,
   type V2Hotline,
   type V2Question,
@@ -53,6 +54,7 @@ import {
 } from '../v2/v2-contract';
 
 import type { Answer } from '../v2/question-types';
+import { v2Searching } from '../v2/v2-results';
 
 export type Question = {
   id: string;
@@ -648,7 +650,8 @@ export function SearchRefineQuestion() {
         ? asked.filter((id) => id !== emergencyQ.id)
         : asked;
   const v2 = refineQuestionOf(data, askedForNext, params.get('urgency'));
-  const isPending = isFetching || isWriting;
+  const navigating = useAtomValue(v2NavigatingAtom);
+  const isPending = v2Searching({ isFetching, isWriting, navigating });
   const question: Question = v2
     ? toCardQuestion(v2)
     : {
@@ -674,12 +677,7 @@ export function SearchRefineQuestion() {
   );
   const [noted, setNoted] = useState('');
   const pin = usePhonePin(collapsed, setCollapsed);
-  const quiet = !v2 || QUESTION_STYLES[styleOf(v2)] === QUIET;
   useEffect(() => {
-    if (quiet && window.matchMedia(PHONE_QUERY).matches) {
-      setCollapsed(true);
-      return;
-    }
     if (!pin.pinned) setCollapsed(false);
   }, [question.id]);
   const questionRef = useRef<HTMLHeadingElement>(null);

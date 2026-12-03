@@ -8,6 +8,7 @@ import {
   v2Results,
   v2CallFailed,
   v2ResultsPending,
+  v2ResultsRefreshing,
   needLabelsOf,
 } from '../src/app/(app)/features/search/v2/v2-results';
 import type { V2Response } from '../src/app/(app)/features/search/v2/v2-contract';
@@ -218,4 +219,39 @@ test('v2Results: English facet name survives when the locale is en', () => {
   const out = v2Results(data, [], 'en');
   assert.ok(out);
   assert.match(JSON.stringify(out.results[0].facets), /"Kind"/);
+});
+
+test('v2ResultsRefreshing: skeleton while an answer is being sent or new results load', () => {
+  const idle = {
+    v2On: true,
+    query: 'food',
+    failed: false,
+    placeBlocked: false,
+    navigating: false,
+    isFetching: false,
+    isPlaceholderData: false,
+  };
+  assert.equal(v2ResultsRefreshing(idle), false);
+  assert.equal(v2ResultsRefreshing({ ...idle, navigating: true }), true);
+  assert.equal(
+    v2ResultsRefreshing({ ...idle, isFetching: true, isPlaceholderData: true }),
+    true,
+  );
+  assert.equal(v2ResultsRefreshing({ ...idle, isFetching: true }), false);
+  assert.equal(
+    v2ResultsRefreshing({ ...idle, navigating: true, v2On: false }),
+    false,
+  );
+  assert.equal(
+    v2ResultsRefreshing({ ...idle, navigating: true, query: '' }),
+    false,
+  );
+  assert.equal(
+    v2ResultsRefreshing({ ...idle, navigating: true, failed: true }),
+    false,
+  );
+  assert.equal(
+    v2ResultsRefreshing({ ...idle, navigating: true, placeBlocked: true }),
+    false,
+  );
 });

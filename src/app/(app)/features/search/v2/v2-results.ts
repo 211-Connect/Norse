@@ -135,3 +135,36 @@ export function v2ResultsPending({
   if (!v2On || !query || failed || placeBlocked) return false;
   return v2Results(data, []) === null;
 }
+
+export function v2ResultsRefreshing({
+  v2On,
+  query,
+  failed,
+  placeBlocked,
+  navigating,
+  isFetching,
+  isPlaceholderData,
+}: {
+  v2On: boolean;
+  query: string;
+  failed: boolean;
+  placeBlocked: boolean;
+  navigating: boolean;
+  isFetching: boolean;
+  isPlaceholderData: boolean;
+}): boolean {
+  if (!v2On || !query || failed || placeBlocked) return false;
+  return navigating || (isFetching && isPlaceholderData);
+}
+
+export function v2Searching({
+  isFetching,
+  isWriting,
+  navigating,
+}: {
+  isFetching: boolean;
+  isWriting: boolean;
+  navigating: boolean;
+}): boolean {
+  return isFetching || isWriting || navigating;
+}

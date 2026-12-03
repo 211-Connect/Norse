@@ -278,7 +278,7 @@ export function Autocomplete({
           id={inputId}
           ref={setInputElement}
           className={cn(
-            'border-control-border focus:border-primary h-auto w-full rounded-lg border p-0 px-[1.8rem] py-2 text-xs shadow-none focus-visible:ring-0',
+            'border-control-border focus:border-primary h-auto w-full rounded-lg border p-0 px-[1.8rem] py-2 text-xs max-md:text-base shadow-none focus-visible:ring-0',
             inputProps?.className,
             // Room for the spinner next to the clear button.
             loading && hasText && 'pr-16',

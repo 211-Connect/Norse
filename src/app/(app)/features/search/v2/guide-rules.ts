@@ -10,13 +10,15 @@ export function showBottomBar({
   showBar,
   isPending,
   placeSaving,
+  typingPlace = false,
 }: {
   waiting: boolean;
   showBar: boolean;
   isPending: boolean;
   placeSaving: boolean;
+  typingPlace?: boolean;
 }): boolean {
-  return !waiting && showBar && !isPending && !placeSaving;
+  return !waiting && showBar && !isPending && !placeSaving && !typingPlace;
 }
 
 export function hasSavedLocation({

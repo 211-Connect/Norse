@@ -25,7 +25,10 @@ export async function openShareDialogAndGetShortUrl(
   const copyShortUrlBtn = dialog.getByTestId('copy-short-url-btn');
   await expect(copyShortUrlBtn).toBeEnabled({ timeout: ASYNC_UI_TIMEOUT_MS });
 
-  const shortUrl = ((await copyShortUrlBtn.textContent()) ?? '').trim();
+  const shortUrl = (
+    (await copyShortUrlBtn.getByTestId('copy-short-url-text').textContent()) ??
+    ''
+  ).trim();
   if (!/^https?:\/\//.test(shortUrl)) {
     throw new Error(`Expected a generated short URL, got: "${shortUrl}"`);
   }

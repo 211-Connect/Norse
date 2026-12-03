@@ -369,8 +369,8 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
           className: cn(
             isStandalone &&
               (showIcon
-                ? 'h-9 rounded-md px-3 pl-9 py-1 text-sm shadow-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'
-                : 'h-9 rounded-md px-3 py-1 text-sm shadow-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'),
+                ? 'h-9 rounded-md px-3 pl-9 py-1 text-sm max-md:text-base shadow-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'
+                : 'h-9 rounded-md px-3 py-1 text-sm max-md:text-base shadow-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'),
             validationError ? '!border-red-500' : undefined,
           ),
           placeholder:

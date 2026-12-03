@@ -29,7 +29,7 @@ type ShareButtonProps = {
 };
 
 const SHARE_ACTION_BUTTON_CLASSNAME =
-  'flex min-w-0 justify-center gap-2 focus-visible:ring-inset focus-visible:ring-offset-0';
+  'flex h-9 min-w-0 justify-center gap-2 px-2 focus-visible:ring-inset focus-visible:ring-offset-0';
 
 export function ShareButton({
   title,
@@ -140,14 +140,11 @@ export function ShareButton({
             </DialogDescription>
           </DialogHeader>
 
-          <div
-            ref={optionsRef}
-            className="grid min-w-0 grid-cols-1 gap-2 md:grid-cols-6"
-          >
+          <div ref={optionsRef} className="grid min-w-0 grid-cols-6 gap-2">
             <Button
               asChild
               variant="outline"
-              className={cn(SHARE_ACTION_BUTTON_CLASSNAME, 'md:col-span-2')}
+              className={cn(SHARE_ACTION_BUTTON_CLASSNAME, 'col-span-2')}
               aria-label={`${t('modal.share.facebook')} ${t('modal.share.opens_in_new_tab')}`}
             >
               <a
@@ -168,7 +165,7 @@ export function ShareButton({
             <Button
               asChild
               variant="outline"
-              className={cn(SHARE_ACTION_BUTTON_CLASSNAME, 'md:col-span-2')}
+              className={cn(SHARE_ACTION_BUTTON_CLASSNAME, 'col-span-2')}
               aria-label={`${t('modal.share.linkedin')} ${t('modal.share.opens_in_new_tab')}`}
             >
               <a
@@ -187,7 +184,7 @@ export function ShareButton({
             <Button
               asChild
               variant="outline"
-              className={cn(SHARE_ACTION_BUTTON_CLASSNAME, 'md:col-span-2')}
+              className={cn(SHARE_ACTION_BUTTON_CLASSNAME, 'col-span-2')}
               aria-label={`X ${t('modal.share.opens_in_new_tab')}`}
             >
               <a
@@ -204,12 +201,12 @@ export function ShareButton({
               </a>
             </Button>
 
-            <SmsButton shareMessage={smsMessage} className="md:col-span-3" />
+            <SmsButton shareMessage={smsMessage} className="col-span-3" />
 
             <Button
               asChild
               variant="outline"
-              className={cn(SHARE_ACTION_BUTTON_CLASSNAME, 'md:col-span-3')}
+              className={cn(SHARE_ACTION_BUTTON_CLASSNAME, 'col-span-3')}
               aria-label={`${t('modal.share.email')} ${t('modal.share.opens_in_new_tab')}`}
             >
               <a
@@ -226,26 +223,38 @@ export function ShareButton({
               </a>
             </Button>
 
-            <div className="relative flex md:col-span-6">
+            <div className="relative flex col-span-6">
               <Button
                 onClick={() => shortUrl && clipboard.copy(shortUrl)}
                 variant="outline"
-                className="flex w-full min-w-0 items-center justify-between gap-1 focus-visible:ring-offset-0 focus-visible:ring-inset"
+                className="flex h-9 w-full min-w-0 items-center justify-between gap-2 px-2 focus-visible:ring-offset-0 focus-visible:ring-inset"
                 aria-label={t('modal.share.copy_link')}
                 aria-describedby={copyStatusId}
                 aria-busy={isShortUrlLoading}
                 disabled={!shortUrl}
                 data-testid="copy-short-url-btn"
               >
-                <span className="min-w-0 truncate text-left">
+                <span className="flex min-w-0 items-center gap-2">
+                  {clipboard.copied ? (
+                    <CheckIcon className="size-4 shrink-0" aria-hidden="true" />
+                  ) : (
+                    <ClipboardIcon
+                      className="size-4 shrink-0"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span className="shrink-0">
+                    {clipboard.copied
+                      ? t('modal.share.copied')
+                      : t('modal.share.copy_link')}
+                  </span>
+                </span>
+                <span
+                  className="text-muted-foreground min-w-0 truncate text-xs"
+                  data-testid="copy-short-url-text"
+                >
                   {shortUrl || '...'}
                 </span>
-
-                {clipboard.copied ? (
-                  <CheckIcon className="size-4" aria-hidden="true" />
-                ) : (
-                  <ClipboardIcon className="size-4" aria-hidden="true" />
-                )}
               </Button>
               <span
                 id={copyStatusId}
