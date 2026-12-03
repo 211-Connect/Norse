@@ -1,53 +1,43 @@
 'use client';
 
-import { useLockPageScroll } from '@/app/(app)/shared/hooks/use-lock-page-scroll';
 import { atom, useAtom, useAtomValue, useSetAtom } from 'jotai';
-import { ArrowUp, Check, ChevronDown, Info, Phone } from 'lucide-react';
+import { ArrowUp, Check, ChevronDown, Info } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 
-import { SafeExitLink } from '@/app/(app)/shared/components/safe-exit-link';
+import { useBreakpoint } from '@/app/(app)/shared/hooks/use-breakpoint';
+
 import { Button } from '@/app/(app)/shared/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from '@/app/(app)/shared/components/ui/dialog';
-import { emergencyPopupOpenAtom } from '@/app/(app)/shared/store/dialogs';
 import { cn } from '@/app/(app)/shared/lib/utils';
 
+import { trackQuestionAnswered, trackQuestionShown } from '../v2/v2-analytics';
+import { CRISIS_OUTLINE, EmergencyBox } from './emergency-box';
+import { ResultsPlaceStep } from './results-place-step';
+import { hasSavedLocation } from '../v2/guide-rules';
+import { useCrisis } from '../v2/use-crisis';
 import {
-  trackEmergencyShown,
-  trackQuestionAnswered,
-  trackQuestionShown,
-} from '../v2/v2-analytics';
-import { DialButton } from './dial-button';
-import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
-import { emergencyLineHotlines, popupHotlines } from './emergency-line';
-import { callLabel, EmergencyBox, PinnedNumbers } from './emergency-box';
-import { dialDigits } from '@/utils/emergency-hotlines';
+  searchCoordinatesAtom,
+  searchLocationAtom,
+  searchRegionAtom,
+} from '@/app/(app)/shared/store/search';
 
 import {
-  emergencyQuestionOf,
-  hotlinesOf,
-  isDangerDismissed,
-  isSoftEmergency,
   refineQuestionOf,
   styleOf,
+  useCrisisTextCheck,
   useV2Navigate,
   useV2Search,
   useV2Url,
-  type V2Hotline,
   type V2Question,
 } from '../v2/use-v2-search';
 import {
   cardWording,
   countTone,
-  emergencyPopupMode,
-  isUrgencyAnswered,
+  followUpSafety,
   optionDescription,
   otherChanges,
+  type V2Changes,
   visibleOptions,
   withEmergencyAnswers,
 } from '../v2/v2-contract';
@@ -240,195 +230,6 @@ export const QUESTION_STYLES = {
   none: QUIET,
 };
 
-export const SHOW_QUICK_EXIT_ON_EMERGENCY = true;
-
-export const emergencyPopupDismissedAtom = atom<string | null>(null);
-
-const POPUP_BUTTON =
-  'flex h-auto min-h-14 w-full min-w-0 cursor-pointer whitespace-normal items-center justify-center gap-2 rounded-xl px-4 py-3 text-center text-lg font-semibold no-underline focus-visible:ring-4 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-red-800 focus-visible:outline-none disabled:opacity-60';
-
-function PopupQuickExit() {
-  if (!SHOW_QUICK_EXIT_ON_EMERGENCY) return null;
-  return (
-    <SafeExitLink
-      className="fixed top-4 right-4 flex min-h-11 items-center gap-1 rounded-lg bg-white px-4 text-sm font-semibold text-red-800 no-underline shadow-lg focus-visible:ring-4 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-red-800 focus-visible:outline-none"
-      testId="emergency-popup-quick-exit"
-    />
-  );
-}
-
-const POPUP_TITLE_FALLBACK = 'Are you in danger right now?';
-
-const ALWAYS_OFFERED = ['911', '988'];
-
-function PopupCalls({
-  hotlines,
-  compact,
-}: {
-  hotlines: V2Hotline[];
-  compact: boolean;
-}) {
-  const { t } = useTranslation('common');
-  const lines = compact
-    ? ALWAYS_OFFERED.flatMap((number) =>
-        hotlines.filter((line) => dialDigits(line.number) === number),
-      )
-    : hotlines;
-  return (
-    <div
-      className={compact ? 'mt-3 grid grid-cols-2 gap-3' : 'contents'}
-      data-testid="emergency-popup-calls"
-    >
-      {lines.map((line, i) => (
-        <DialButton
-          key={line.number}
-          number={line.number}
-          ariaLabel={callLabel(t, line)}
-          testId={`emergency-call-${line.number}`}
-          track="popup"
-          className={cn(
-            POPUP_BUTTON,
-            compact ? 'px-2 text-lg' : 'text-2xl',
-            i === 0
-              ? 'bg-white text-red-800'
-              : 'border-2 border-white bg-transparent text-white',
-          )}
-        >
-          <Phone className="size-6 shrink-0" aria-hidden="true" />
-          {t('v2_call_number', 'Call {{number}}', { number: line.number })}
-        </DialButton>
-      ))}
-    </div>
-  );
-}
-
-export function EmergencyPopup({
-  mode,
-  question,
-  hotlines,
-  busy = false,
-  onAnswer,
-  onContinue,
-}: {
-  mode: 'ask' | 'danger';
-  question: V2Question;
-  hotlines: V2Hotline[];
-  busy?: boolean;
-  onAnswer: (value: string) => void;
-  onContinue: () => void;
-}) {
-  useLockPageScroll(true);
-  const { t } = useTranslation('common');
-  const tenantHotlines = useAppConfig()?.search?.hotlines;
-  const shownIds = useRef(new Set<string>());
-  useEffect(() => {
-    if (shownIds.current.has(question.id)) return;
-    shownIds.current.add(question.id);
-    trackEmergencyShown('popup', false);
-  }, [question.id]);
-  const setPopupOpen = useSetAtom(emergencyPopupOpenAtom);
-  useEffect(() => {
-    setPopupOpen(true);
-    return () => setPopupOpen(false);
-  }, [setPopupOpen]);
-  const contentRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    contentRef.current
-      ?.querySelector<HTMLElement>('[data-popup-first], button, a[href]')
-      ?.focus();
-  }, [mode]);
-  return (
-    <Dialog open modal>
-      <DialogContent
-        bare
-        overlay={false}
-        withClose={false}
-        ref={contentRef}
-        data-testid="emergency-popup"
-        data-mode={mode}
-        aria-busy={busy}
-        className="fixed inset-0 z-[70] flex flex-col items-center [justify-content:safe_center] gap-6 overflow-y-auto bg-red-800 p-6 pt-20 text-white outline-none"
-        onEscapeKeyDown={(event) => event.preventDefault()}
-        onInteractOutside={(event) => event.preventDefault()}
-        onOpenAutoFocus={(event) => {
-          event.preventDefault();
-          contentRef.current
-            ?.querySelector<HTMLElement>('[data-popup-first]')
-            ?.focus();
-        }}
-      >
-        <DialogTitle className="max-w-md text-center text-3xl leading-tight font-bold tracking-normal">
-          {mode === 'ask'
-            ? question.stem.trim() ||
-              t('v2_popup_title_fallback', POPUP_TITLE_FALLBACK)
-            : t('v2_popup_call_now', 'Call for help now')}
-        </DialogTitle>
-        <DialogDescription className="sr-only">
-          {mode === 'ask'
-            ? t(
-                'v2_popup_choose',
-                'Choose the answer that fits. Your answer changes the search.',
-              )
-            : t(
-                'v2_popup_call_description',
-                'Call 911 or 988, or continue to the results.',
-              )}
-        </DialogDescription>
-        <div
-          className="flex w-full max-w-md flex-col gap-3"
-          data-testid="emergency-popup-actions"
-        >
-          {mode === 'ask' &&
-            question.options.map((option, i) => (
-              <Button
-                key={option.value}
-                type="button"
-                disabled={busy}
-                data-popup-first={i === 0 ? '' : undefined}
-                data-testid={`emergency-answer-${option.value}`}
-                className={cn(
-                  POPUP_BUTTON,
-                  i === 0
-                    ? 'bg-white text-red-800 hover:bg-white/90'
-                    : 'border-2 border-white bg-transparent text-white hover:bg-white/10',
-                )}
-                onClick={() => onAnswer(option.value)}
-              >
-                {option.label}
-              </Button>
-            ))}
-          {mode === 'ask' && (
-            <PopupCalls
-              hotlines={popupHotlines(hotlines, tenantHotlines)}
-              compact
-            />
-          )}
-          {mode === 'danger' && (
-            <>
-              <PopupCalls
-                hotlines={popupHotlines(hotlines, tenantHotlines)}
-                compact={false}
-              />
-              <Button
-                type="button"
-                className={cn(
-                  POPUP_BUTTON,
-                  'mt-4 border border-white bg-transparent text-base text-white underline hover:bg-white/10',
-                )}
-                data-testid="emergency-popup-continue"
-                onClick={onContinue}
-              >
-                {t('v2_popup_continue', 'Continue to results')}
-              </Button>
-            </>
-          )}
-        </div>
-        <PopupQuickExit />
-      </DialogContent>
-    </Dialog>
-  );
-}
-
 export function useAnswerPicks(questionId?: string) {
   const [state, setState] = useState<{ id?: string; labels: string[] }>({
     labels: [],
@@ -613,40 +414,82 @@ function usePhonePin(
   return { holderRef, pinned, height, toggle };
 }
 
+export function useFollowUpSafety() {
+  const checkCrisis = useCrisisTextCheck();
+  const urlQuery = useRef<string | null>(null);
+  urlQuery.current = useSearchParams()?.get('query') ?? null;
+  return async (
+    text: string,
+    seen: Parameters<typeof followUpSafety>[0],
+  ): Promise<Pick<V2Changes, 'asked' | 'urgency'> | null> => {
+    const mayKeep = followUpSafety(seen, false).asked !== null;
+    if (!mayKeep) return followUpSafety(seen, true);
+    const queryAtSubmit = urlQuery.current;
+    const isCrisis = await checkCrisis(text);
+    if (urlQuery.current !== queryAtSubmit) return null;
+    return followUpSafety(seen, isCrisis);
+  };
+}
+
+function CrisisSide({ onNotCrisis }: { onNotCrisis: () => void }) {
+  const { t } = useTranslation('common');
+  const wide = useBreakpoint(768);
+  const { placeBlocked } = useV2Search();
+  const { params } = useV2Url();
+  const searchLocation = useAtomValue(searchLocationAtom);
+  const searchCoordinates = useAtomValue(searchCoordinatesAtom);
+  const searchRegion = useAtomValue(searchRegionAtom);
+  const located = hasSavedLocation({
+    urlLocation: params.get('location'),
+    urlCoords: params.get('coords'),
+    searchLocation,
+    searchCoordinates,
+    searchRegion,
+  });
+  if (!wide) return null;
+  return (
+    <div
+      className="mt-3 hidden flex-col gap-3 md:flex"
+      data-testid="crisis-side"
+    >
+      {!located && !placeBlocked && (
+        <ResultsPlaceStep
+          heading={t(
+            'v2_crisis_add_location',
+            'Add your location for help near you',
+          )}
+          description={null}
+        />
+      )}
+      <Button
+        variant="outline"
+        type="button"
+        className={CRISIS_OUTLINE}
+        data-testid="crisis-not-crisis-side"
+        onClick={onNotCrisis}
+      >
+        {t('v2_crisis_not_crisis', 'Not in a crisis? See regular results')}
+      </Button>
+    </div>
+  );
+}
+
 export function SearchRefineQuestion() {
-  const tenantHotlines = useAppConfig()?.search?.hotlines;
   const { data, isFetching, isPlaceholderData, query: label } = useV2Search();
   const { refine, params, asked, needs, passedNeeds, foreignUrgency } =
     useV2Url();
+  const { t } = useTranslation('common');
   const { answer: answerWrite, write, isPending: isWriting } = useV2Navigate();
+  const followUp = useFollowUpSafety();
   const writeAnswer: typeof answerWrite = (q, picked, extra) => {
     trackQuestionAnswered(q, picked);
     answerWrite(q, picked, extra);
   };
   const [collapsed, setCollapsed] = useAtom(refineCollapsedAtom);
   const setFlagged = useSetAtom(flaggedAtom);
-  const emergencyQ = emergencyQuestionOf(data);
-  const dismissed = isDangerDismissed(
-    useAtomValue(emergencyPopupDismissedAtom),
-    label,
-    params.get('urgency'),
-  );
-  const setDismissed = useSetAtom(emergencyPopupDismissedAtom);
-  const popupMode = dismissed
-    ? null
-    : emergencyPopupMode(
-        emergencyQ,
-        params.get('urgency'),
-        foreignUrgency ? asked.filter((id) => id !== emergencyQ?.id) : asked,
-        isPlaceholderData,
-      );
-  const askedForNext = !emergencyQ
-    ? asked
-    : dismissed
-      ? [...asked, emergencyQ.id]
-      : popupMode === 'danger'
-        ? asked.filter((id) => id !== emergencyQ.id)
-        : asked;
+  const { view, emergencyQ, leave } = useCrisis();
+  const askedForNext =
+    view === 'none' && emergencyQ ? [...asked, emergencyQ.id] : asked;
   const v2 = refineQuestionOf(data, askedForNext, params.get('urgency'));
   const isPending = isFetching || isWriting;
   const question: Question = v2
@@ -659,11 +502,16 @@ export function SearchRefineQuestion() {
       };
   const shownIds = useRef(new Set<string>());
   useEffect(() => {
-    if (!v2 || popupMode || isPlaceholderData || shownIds.current.has(v2.id))
+    if (
+      !v2 ||
+      view !== 'none' ||
+      isPlaceholderData ||
+      shownIds.current.has(v2.id)
+    )
       return;
     shownIds.current.add(v2.id);
     trackQuestionShown(v2);
-  }, [v2?.id, popupMode, isPlaceholderData]);
+  }, [v2?.id, view, isPlaceholderData]);
   const { picks, toggle } = useAnswerPicks(question.id);
   const [showAll, setShowAll] = useState(false);
   useEffect(() => setShowAll(false), [question.id]);
@@ -693,23 +541,28 @@ export function SearchRefineQuestion() {
   if (!label || refine || !data) return null;
   const type: keyof typeof QUESTION_STYLES = v2 ? styleOf(v2) : 'none';
   const style = QUESTION_STYLES[type];
-  const hotlines = emergencyLineHotlines(
-    tenantHotlines,
-    hotlinesOf(emergencyQ),
-  );
-  const soft = isSoftEmergency(emergencyQ);
 
   const submitOther = (text: string) => {
     setNoted('Thank you. We added that to your search.');
     setFlagged((prev) => [...prev, text]);
     moveFocus.current = true;
-    write({
-      ...otherChanges(
-        isPlaceholderData ? undefined : v2,
-        params.get('query'),
-        text,
-        { needs, passedNeeds },
-      ),
+    const changes = otherChanges(
+      isPlaceholderData ? undefined : v2,
+      params.get('query'),
+      text,
+      { needs, passedNeeds },
+    );
+    void followUp(text, {
+      emergencyId: emergencyQ?.id,
+      asked,
+      urgency: params.get('urgency'),
+      foreignUrgency,
+    }).then((safety) => {
+      if (!safety) {
+        setNoted('');
+        return;
+      }
+      write({ ...changes, ...safety });
     });
   };
   const answer = (labels: string[] = []) => {
@@ -727,64 +580,49 @@ export function SearchRefineQuestion() {
     trackQuestionAnswered(emergencyQ, []);
     write({ asked: [...new Set([...asked, emergencyQ.id])] });
   };
-  const onPopupAnswer = (value: string) => {
+  const yesNow = () => {
     if (!emergencyQ) return;
     moveFocus.current = true;
-    writeAnswer(withEmergencyAnswers(emergencyQ), [value]);
+    const emergency = withEmergencyAnswers(emergencyQ);
+    writeAnswer(emergency, ['U-0'], {
+      asked: asked.filter((id) => id !== emergency.id),
+    });
   };
-  const popup = emergencyQ && popupMode && (
-    <EmergencyPopup
-      key={label}
-      mode={popupMode}
-      question={withEmergencyAnswers(emergencyQ)}
-      hotlines={hotlines}
-      busy={isPending}
-      onAnswer={onPopupAnswer}
-      onContinue={() => setDismissed(label)}
-    />
-  );
   const cardTitle = style.title;
 
-  if (popup || (v2 && type === 'emergency')) {
+  if (view === 'high') return <CrisisSide onNotCrisis={leave} />;
+
+  if (view === 'medium') {
     return (
-      <div ref={pin.holderRef} className="mt-3">
-        {popup}
-        {!popup && (
-          <EmergencyBox
-            question={soft && !isPlaceholderData ? question : undefined}
-            hotlines={hotlines}
-            soft={soft}
-            busy={isPending}
-            onAnswer={(option) => answer([option.label])}
-            onSkip={soft && !isPlaceholderData ? skipEmergency : undefined}
-          />
-        )}
-        {pin.pinned && !popup && (
-          <div className={PINNED}>
-            <PinnedNumbers hotlines={hotlines} />
-            {soft && !isPlaceholderData && (
-              <Button
-                variant="link"
-                type="button"
-                className="h-auto min-h-11 justify-start text-left text-sm font-semibold whitespace-normal text-red-700 underline"
-                data-testid="pinned-emergency-question"
-                onClick={() => window.scrollTo({ top: 0 })}
-              >
-                {question.text}
-              </Button>
-            )}
-          </div>
-        )}
+      <div className="mt-3">
+        <EmergencyBox
+          soft
+          prompt={{
+            title: t(
+              'v2_crisis_prompt',
+              'Going through a lot? Do you need help right now?',
+            ),
+            actions: [
+              {
+                label: t('v2_crisis_yes_now', 'Yes, now'),
+                testId: 'crisis-yes-now',
+                onClick: yesNow,
+              },
+              {
+                label: t('v2_crisis_okay', "I'm okay"),
+                testId: 'crisis-okay',
+                onClick: skipEmergency,
+              },
+            ],
+          }}
+        />
       </div>
     );
   }
-  const hotline =
-    Boolean(emergencyQ) && !isUrgencyAnswered(params.get('urgency'));
 
   if (!v2) {
     return (
       <div className="mt-3 flex flex-col gap-3">
-        {hotline && <EmergencyBox hotlines={hotlines} soft={soft} />}
         <AddMoreLine noted={noted} onSubmit={submitOther} />
       </div>
     );
@@ -796,9 +634,7 @@ export function SearchRefineQuestion() {
       className="mt-3 flex flex-col gap-3"
       style={{ height: pin.height }}
     >
-      {hotline && <EmergencyBox hotlines={hotlines} soft={soft} />}
       <div className={cn(pin.pinned && PINNED)}>
-        {pin.pinned && hotline && <PinnedNumbers hotlines={hotlines} />}
         <section
           aria-label="Refine your search"
           aria-busy={isPending}
