@@ -948,7 +948,7 @@ export interface ResourceDirectory {
        */
       unlocatedInAreaSearch?: ('none' | 'virtual' | 'all') | null;
       /**
-       * v2 search only. Shows each service once, at its nearest location, with a "+N locations" count for its other locations. Off: one card per location.
+       * v2 search only. Shows each service once, at its nearest location, with its other locations behind a "show more" button. Off: one card per location.
        */
       groupV2ByService?: boolean | null;
       hotlines?:
