@@ -221,6 +221,9 @@ export function EmergencyBox({
 const CRISIS_BUTTON =
   'flex min-h-14 w-full items-center justify-center gap-2 rounded-lg px-4 text-lg font-semibold no-underline md:flex-1';
 
+export const CRISIS_OUTLINE =
+  'h-auto min-h-11 w-full whitespace-normal border-red-700 bg-white px-4 text-sm font-semibold text-red-700 hover:border-red-700 hover:bg-red-100 hover:text-red-800 focus-visible:ring-red-700';
+
 const CRISIS_LINK =
   'h-auto min-h-11 justify-start px-1 text-left text-sm font-semibold whitespace-normal text-red-700 underline';
 
@@ -304,9 +307,9 @@ export function CrisisCard({
         )}
         {placeOpen && locationStep}
         <Button
-          variant="link"
+          variant="outline"
           type="button"
-          className={CRISIS_LINK}
+          className={CRISIS_OUTLINE}
           data-testid="crisis-not-crisis"
           onClick={onNotCrisis}
         >

@@ -12,7 +12,7 @@ import { Button } from '@/app/(app)/shared/components/ui/button';
 import { cn } from '@/app/(app)/shared/lib/utils';
 
 import { trackQuestionAnswered, trackQuestionShown } from '../v2/v2-analytics';
-import { EmergencyBox } from './emergency-box';
+import { CRISIS_OUTLINE, EmergencyBox } from './emergency-box';
 import { ResultsPlaceStep } from './results-place-step';
 import { hasSavedLocation } from '../v2/guide-rules';
 import { useCrisis } from '../v2/use-crisis';
@@ -464,7 +464,7 @@ function CrisisSide({ onNotCrisis }: { onNotCrisis: () => void }) {
       <Button
         variant="outline"
         type="button"
-        className="h-auto min-h-11 whitespace-normal"
+        className={CRISIS_OUTLINE}
         data-testid="crisis-not-crisis-side"
         onClick={onNotCrisis}
       >
