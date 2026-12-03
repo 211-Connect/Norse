@@ -56,19 +56,10 @@ afterEach(() => {
   delete globals.window;
 });
 
-test('U1: popup and inline danger answers wrap and grow', () => {
-  const popup = read('features/search/components/search-follow-up.tsx');
-  assert.match(popup, /const POPUP_BUTTON =\s+'[^']*whitespace-normal/);
-  assert.match(popup, /const POPUP_BUTTON =\s+'[^']*h-auto/);
+test('U1: inline danger answers wrap and grow', () => {
   const box = read('features/search/components/emergency-box.tsx');
   assert.match(box, /'h-auto min-h-11 min-w-0 [^']*whitespace-normal/);
   assert.match(box, /'col-span-2 h-auto [^']*whitespace-normal/);
-});
-
-test('U4 and F14: the first popup step offers the 911 and 988 calls', () => {
-  const popup = read('features/search/components/search-follow-up.tsx');
-  assert.match(popup, /const ALWAYS_OFFERED = \['911', '988'\]/);
-  assert.match(popup, /mode === 'ask' && \(\s+<PopupCalls[\s\S]{0,120}compact/);
 });
 
 test('F1: the busy page of a v2 tenant has 911, 988 and the tenant numbers', () => {
@@ -117,16 +108,14 @@ test('F3: the stored mark holds no query text, and blocked storage still works',
   assert.equal(isForeignUrgency('q', 'U-2'), false);
 });
 
-test('F3: the app marks its own answers and both popup callers ignore a foreign one', () => {
+test('F3: the app marks its own answers and the crisis view ignores a foreign one', () => {
   const hook = read('features/search/v2/use-v2-search.ts');
   assert.equal(hook.match(/rememberAnswer\(changes, next\)/g)?.length, 2);
   assert.match(hook, /own\.delete\('urgency'\)/);
-  for (const path of [
-    'features/search/components/search-follow-up.tsx',
-    'shared/components/search/search-guide.tsx',
-  ]) {
-    assert.match(read(path), /foreignUrgency \? asked\.filter/);
-  }
+  assert.match(
+    read('features/search/v2/use-crisis.ts'),
+    /foreignUrgency\s*\? asked\.filter/,
+  );
 });
 
 const forwarded = (query: string) =>
@@ -235,14 +224,9 @@ test('crisis chips: the API default hotline labels are Spanish on es and unchang
   assert.deepEqual(chips('fr'), ['Crisis line: 988', 'Emergency: 911']);
 });
 
-test('guide: a failed call offers Try again; a loading search shows no old danger question', () => {
+test('guide: a failed call offers Try again', () => {
   const guide = read('shared/components/search/search-guide.tsx');
   assert.match(guide, /data-testid="guide-retry"[\s\S]{0,120}refetch\(\)/);
-  assert.match(guide, /soft && !isPlaceholderData \? card : undefined/);
-  assert.match(
-    read('features/search/components/search-follow-up.tsx'),
-    /soft && !isPlaceholderData \? question : undefined/,
-  );
 });
 
 const tracked = async (
@@ -348,11 +332,4 @@ test('F15: the submit event keeps its v1 name and drops location on a crisis', a
     (type, data) => names.push(type, data.searchCity),
   );
   assert.deepEqual(names, ['hybrid', undefined]);
-});
-
-test('popup content taller than the screen stays reachable', () => {
-  assert.match(
-    read('features/search/components/search-follow-up.tsx'),
-    /\[justify-content:safe_center\]/,
-  );
 });

@@ -13,16 +13,13 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useCrisis } from '@/app/(app)/features/search/v2/use-crisis';
 import {
   trackQuestionAnswered,
   trackQuestionShown,
 } from '@/app/(app)/features/search/v2/v2-analytics';
-import { EmergencyBox } from '@/app/(app)/features/search/components/emergency-box';
 import { isV2QueryTooLong } from '@/app/(app)/features/search/v2/query-length';
-import { guideHotlines } from '@/app/(app)/features/search/components/emergency-line';
 import {
-  EmergencyPopup,
-  emergencyPopupDismissedAtom,
   flaggedAtom,
   OptionCard,
   OptionCount,
@@ -38,11 +35,7 @@ import {
 } from '@/app/(app)/features/search/components/search-follow-up';
 import { useNavigateAiSearch } from '@/app/(app)/features/search/hooks';
 import {
-  emergencyQuestionOf,
-  isSoftEmergency,
-  canonicalType,
   guideQuestionOf,
-  isDangerDismissed,
   totalOf,
   useV2Navigate,
   useV2Search,
@@ -76,12 +69,9 @@ import {
 } from '@/app/(app)/features/search/v2/landing';
 import { isEverywhereLocation } from '@/app/(app)/shared/lib/search-utils';
 import {
-  emergencyPopupMode,
-  isUrgencyAnswered,
   otherChanges,
   type V2Changes,
   visibleOptions,
-  withEmergencyAnswers,
 } from '@/app/(app)/features/search/v2/v2-contract';
 
 import { useAppConfig } from '../../hooks/use-app-config';
@@ -324,9 +314,7 @@ export function SearchGuideFromUrl({
   const onPage = placement === 'page';
   const { t } = useTranslation('common');
   const skipToResults = t('v2_skip_to_results', 'Skip to results');
-  const tenantHotlines = useAppConfig()?.search?.hotlines;
-  const { data, isFetching, isPlaceholderData, error, query, refetch } =
-    useV2Search();
+  const { data, isFetching, error, query, refetch } = useV2Search();
   const { params, asked, needs, passedNeeds, foreignUrgency } = useV2Url();
   const {
     answer: answerWrite,
@@ -344,8 +332,6 @@ export function SearchGuideFromUrl({
     trackQuestionAnswered(q, picked);
     answerToResultsWrite(q, picked);
   };
-  const dismissedFor = useAtomValue(emergencyPopupDismissedAtom);
-  const setDismissed = useSetAtom(emergencyPopupDismissedAtom);
   const askedAtStart = useRef(asked.length);
   const searchLocation = useAtomValue(searchLocationAtom);
   const searchCoordinates = useAtomValue(searchCoordinatesAtom);
@@ -365,34 +351,9 @@ export function SearchGuideFromUrl({
   }, [paramsKey]);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
-  const emergencyQ = emergencyQuestionOf(data);
-  const dismissed = isDangerDismissed(
-    dismissedFor,
-    query,
-    params.get('urgency'),
-  );
-  const popupMode = dismissed
-    ? null
-    : emergencyPopupMode(
-        emergencyQ,
-        params.get('urgency'),
-        foreignUrgency ? asked.filter((id) => id !== emergencyQ?.id) : asked,
-        isPlaceholderData,
-      );
-  const askedForNext = !emergencyQ
-    ? asked
-    : dismissed
-      ? [...asked, emergencyQ.id]
-      : popupMode === 'danger'
-        ? asked.filter((id) => id !== emergencyQ.id)
-        : asked;
-  const guideNext = guideQuestionOf(data, asked, askedForNext);
-  const v2 =
-    guideNext &&
-    canonicalType(guideNext.type) === 'emergency' &&
-    isSoftEmergency(guideNext)
-      ? withEmergencyAnswers(guideNext)
-      : guideNext;
+  const { view, emergencyQ } = useCrisis();
+  const askedForNext = emergencyQ ? [...asked, emergencyQ.id] : asked;
+  const v2 = guideQuestionOf(data, asked, askedForNext);
   const hasLocation = hasSavedLocation({
     urlLocation: params.get('location'),
     urlCoords: params.get('coords'),
@@ -405,29 +366,18 @@ export function SearchGuideFromUrl({
   const hasQuestions = (data?.clarification.questions.length ?? 0) > 0;
   const showLocation =
     placeSaving ||
-    asksLocationStep({
-      locationDone,
-      isEmergency: v2 ? canonicalType(v2.type) === 'emergency' : false,
-      used,
-      onPage,
-      hasQuestions,
-      requireLocation,
-    });
-  const question =
-    v2 && (canonicalType(v2.type) === 'emergency' || !showLocation)
-      ? v2
-      : undefined;
+    (!emergencyQ &&
+      asksLocationStep({
+        locationDone,
+        isEmergency: false,
+        used,
+        onPage,
+        hasQuestions,
+        requireLocation,
+      }));
+  const question = v2 && !showLocation ? v2 : undefined;
   const card = question ? toCardQuestion(question) : undefined;
   const style = card ? QUESTION_STYLES[card.type ?? 'subtle'] : undefined;
-  const isEmergency = question
-    ? canonicalType(question.type) === 'emergency'
-    : false;
-  const hotline =
-    Boolean(emergencyQ) &&
-    !popupMode &&
-    !isUrgencyAnswered(params.get('urgency'));
-  const hotlines = guideHotlines(tenantHotlines, emergencyQ);
-  const soft = isSoftEmergency(emergencyQ);
   const isPending = isFetching || isWriting;
   const busy = isPending || placeSaving;
   const { picks, toggle, clear } = useAnswerPicks(question?.id);
@@ -440,10 +390,12 @@ export function SearchGuideFromUrl({
   );
   const canDeferLocation = showLocation && !requireLocation;
   const canSkip = !showLocation || !requireLocation;
-  const canSkipQuestion =
-    onPage && Boolean(question) && !isEmergency && picks.length === 0;
+  const canSkipQuestion = onPage && Boolean(question) && picks.length === 0;
   const showBar = canSkip || canDeferLocation || onPage || picks.length > 0;
-  const finished = Boolean(data) && !isPending && !showLocation && !question;
+  const finished =
+    Boolean(data) &&
+    !isPending &&
+    (view !== 'none' || (!showLocation && !question));
   const waiting = (!data && !error) || finished;
 
   useEffect(() => {
@@ -454,10 +406,10 @@ export function SearchGuideFromUrl({
 
   const shownIds = useRef(new Set<string>());
   useEffect(() => {
-    if (!question || popupMode || shownIds.current.has(question.id)) return;
+    if (!question || shownIds.current.has(question.id)) return;
     shownIds.current.add(question.id);
     trackQuestionShown(question);
-  }, [question?.id, popupMode]);
+  }, [question?.id]);
 
   const stepKey = showLocation ? LOCATION_STEP : (question?.id ?? 'none');
   useEffect(() => {
@@ -531,10 +483,6 @@ export function SearchGuideFromUrl({
       question,
       labels.map((l) => valueOfLabel(question, l)),
     );
-  };
-  const skipEmergency = () => {
-    if (emergencyQ) trackQuestionAnswered(emergencyQ, []);
-    if (emergencyQ) write({ asked: [...new Set([...asked, emergencyQ.id])] });
   };
   const seeResults = () => {
     if (blocksResultsWithoutLocation({ requireLocation, hasLocation })) {
@@ -656,50 +604,7 @@ export function SearchGuideFromUrl({
           )}
         </p>
 
-        {hotline && !isEmergency && (
-          <EmergencyBox hotlines={hotlines} soft={soft} />
-        )}
-
-        {emergencyQ && popupMode && (
-          <EmergencyPopup
-            key={query}
-            mode={popupMode}
-            question={withEmergencyAnswers(emergencyQ)}
-            hotlines={hotlines}
-            busy={isPending}
-            onAnswer={(value) => {
-              const q = withEmergencyAnswers(emergencyQ);
-              writeAnswer(q, [value]);
-            }}
-            onContinue={() => {
-              setDismissed(query);
-              if (
-                onPage &&
-                !blocksResultsWithoutLocation({ requireLocation, hasLocation })
-              ) {
-                toResults();
-              }
-            }}
-          />
-        )}
-
-        {card && isEmergency && question && !popupMode && (
-          <>
-            <h2 ref={headingRef} tabIndex={-1} className="sr-only">
-              {isPlaceholderData ? '' : card.text}
-            </h2>
-            <EmergencyBox
-              question={soft && !isPlaceholderData ? card : undefined}
-              hotlines={hotlines}
-              soft={soft}
-              busy={isPending}
-              onAnswer={(option) => answerQuestion([option.label])}
-              onSkip={soft && !isPlaceholderData ? skipEmergency : undefined}
-            />
-          </>
-        )}
-
-        {data && (showLocation || (card && !isEmergency)) && (
+        {data && (showLocation || card) && (
           <div className="relative" data-testid="guide-step-body">
             {data && busy && (
               <div className="absolute inset-0 z-10 bg-white">
@@ -743,7 +648,7 @@ export function SearchGuideFromUrl({
                 </div>
               )}
 
-              {card && !isEmergency && style && question && (
+              {card && style && question && (
                 <div className="flex flex-col gap-3" aria-busy={isPending}>
                   <div className="flex items-start gap-2">
                     {canGoBack && (
