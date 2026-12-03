@@ -92,7 +92,7 @@ export const landingPages: Tab = {
         initCollapsed: false,
         condition: (data) => Boolean(data?.featureFlags?.enableLandingPages),
         description:
-          'What happens to pages with few results, from the counts taken nightly and after Apply changes. -1 or 0 turns a minimum off.',
+          'What happens to pages with few results, from the counts taken nightly and after Apply changes. 0 turns a minimum off.',
       },
       fields: [
         {
@@ -102,7 +102,7 @@ export const landingPages: Tab = {
               name: 'indexMinResults',
               label: 'Minimum results to be indexed',
               type: 'number',
-              min: -1,
+              min: 0,
               defaultValue: 0,
               access: minimumAccess,
               admin: {
@@ -116,7 +116,7 @@ export const landingPages: Tab = {
               name: 'redirectMinResults',
               label: 'Minimum results before redirecting to a bigger area',
               type: 'number',
-              min: -1,
+              min: 0,
               defaultValue: 0,
               access: minimumAccess,
               admin: {

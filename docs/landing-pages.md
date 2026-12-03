@@ -53,9 +53,12 @@ Every field is hidden until a super-admin turns on
 Each tenant has its own Resource Directory.
 
 - Summary card (`LandingSummaryCard`): live pages, locales, when pages were
-  last generated and last counted, a link to the page list, and **Apply
-  changes**. Apply changes is disabled while the form has unsaved edits,
-  because it works from the saved settings.
+  last generated and last counted, a link to the page list, **Apply
+  changes** and **Recount results**. Apply changes is disabled while the
+  form has unsaved edits, because it works from the saved settings.
+  Recount results queues a fresh count of the tenant's live pages (see
+  Warm-up and count job); it is disabled while a run or a count is waiting
+  or running, and the card shows "Counting results…" until it ends.
 - Regions (`RegionPickerField` on the `landingPages.regions` JSON field): a
   state › county › city tree.
 - Topics: the `landing-page-topics` records.
@@ -118,9 +121,10 @@ super-admins, support and admins of that tenant:
 | Endpoint | Returns |
 | --- | --- |
 | `GET /api/landing-pages/admin/regions?tenantId=&state=` | The state's counties and cities; 502 when Norse-API fails. |
-| `GET /api/landing-pages/admin/summary?tenantId=` | Live pages, locale count, last generated, last counted, the latest run. |
+| `GET /api/landing-pages/admin/summary?tenantId=` | Live pages, locale count, last generated, last counted, the latest run, and `counting` (`idle`, `queued` or `running`) for the tenant's own count runs. |
 | `POST /api/landing-pages/admin/preview` `{ tenantId }` | The plan's counts and the first conflicts, without writing. |
 | `POST /api/landing-pages/admin/apply` `{ tenantId }` | Queues the generation job; 409 while a run is queued or running. |
+| `POST /api/landing-pages/admin/recount` `{ tenantId }` | Queues a fresh count (`warmLandingPages` with `cached: false`) unless one is already queued or running; returns `counting`. |
 | `GET /api/landing-pages/admin/coverage-impact?tenantId=&index=&redirect=` | How many live pages these minimums leave listed, not indexed or redirected. |
 | `POST /api/landing-pages/admin/coverage-email` `{ tenantId }` | Sends the coverage email now; 400 without saved recipients. |
 
@@ -664,9 +668,10 @@ entry ([caching.md](caching.md)).
 `landingPages` queue:
 
 - **When:** nightly at 03:30 for every tenant with the flag on, and for one
-  tenant after each generation run (Apply changes queues it). Norse-API has no
-  import-finished signal (the data is published by Dagster), so there is no
-  run after an import.
+  tenant after each generation run (Apply changes queues it) or when an
+  admin presses **Recount results**. Norse-API has no import-finished signal
+  (the data is published by Dagster), so there is no automatic run after an
+  import: Recount results is how to pick up new resources before the night.
 - **What:** for every live page it builds the page's search with
   `landingSearch` (`features/landing-pages/server/landing-search.ts`), the one
   builder the route uses too, in the tenant's default locale. Then it runs
@@ -691,6 +696,10 @@ entry ([caching.md](caching.md)).
 - **After Apply changes** it runs with `cached: true`: it reads the cached
   searches instead of refreshing them, so only new pages and pages whose
   cache expired reach the search; the others are counted from Redis.
+  **Recount results** runs with `cached: false`, like the nightly run: every
+  page's search runs again. It is queued only when none of the tenant's
+  count runs is waiting or running (`queueLandingRecount`), so pressing it
+  twice runs one count.
 - **Failures:** a failing page is logged (`Landing page warm-up failed`) and
   skipped (`Landing hub warm-up failed` for a hub); the run goes on. The
   output has `tenants`, `pages`, `warmed`, `zeroResults`, `failed` and
@@ -717,7 +726,8 @@ them, tenant admins see them read-only):
 | `landingPages.indexMinResults` | 0 | A page with fewer results is `noindex` |
 | `landingPages.redirectMinResults` | 0 | A city or county page with fewer results redirects to a bigger area |
 
--1 or 0 is off. A page not counted yet behaves normally.
+0 is off (the fields take no negative numbers). A page not counted yet
+behaves normally.
 
 **Rules** (`planCoverage`, `features/landing-pages/lib/coverage.ts`, pure,
 tested in `tests/landing-pages-coverage.test.ts`), per live page:

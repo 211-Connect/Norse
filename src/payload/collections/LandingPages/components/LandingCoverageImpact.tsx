@@ -18,7 +18,7 @@ type Impact = {
 };
 
 const asMinimum = (value: unknown) =>
-  typeof value === 'number' && Number.isInteger(value) && value >= -1
+  typeof value === 'number' && Number.isInteger(value) && value >= 0
     ? value
     : 0;
 
