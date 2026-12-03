@@ -1,5 +1,5 @@
 import { sql } from '@payloadcms/db-postgres';
-import type { Payload } from 'payload';
+import type { Payload, Where } from 'payload';
 
 import {
   LANDING_SEARCH_TTL,
@@ -273,4 +273,54 @@ export async function warmLandingPages(
     }
   }
   return total;
+}
+
+/** A tenant's own count runs: Apply changes and Recount results queue them. */
+const tenantCountJobs = (tenantId: string): Where => ({
+  and: [
+    { taskSlug: { equals: WARM_LANDING_PAGES_TASK } },
+    { 'input.tenantId': { equals: tenantId } },
+    { completedAt: { exists: false } },
+    { hasError: { not_equals: true } },
+  ],
+});
+
+/**
+ * Whether a count of the tenant's pages is waiting or running, for the
+ * summary card. The nightly run, for every tenant, is not included.
+ */
+export async function getLandingCountStatus(
+  tenantId: string,
+): Promise<'idle' | 'queued' | 'running'> {
+  const payload = await getPayloadSingleton();
+  const { docs } = await payload.find({
+    collection: 'payload-jobs',
+    where: tenantCountJobs(tenantId),
+    sort: '-createdAt',
+    limit: 1,
+    depth: 0,
+    pagination: false,
+  });
+  const job = docs[0];
+  if (!job) return 'idle';
+  return job.processing ? 'running' : 'queued';
+}
+
+/**
+ * Recount results: queues a fresh count of the tenant's live pages (new
+ * searches, as at night), unless one is already waiting or running.
+ */
+export async function queueLandingRecount(
+  tenantId: string,
+): Promise<'queued' | 'running'> {
+  const current = await getLandingCountStatus(tenantId);
+  if (current !== 'idle') return current;
+  const payload = await getPayloadSingleton();
+  await payload.jobs.queue({
+    task: WARM_LANDING_PAGES_TASK as 'warmLandingPages',
+    input: { tenantId, cached: false },
+    queue: 'landingPages',
+  });
+  log.info({ event: 'landing_recount_queued', tenantId }, 'Recount queued');
+  return 'queued';
 }

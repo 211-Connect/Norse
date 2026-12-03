@@ -58,7 +58,6 @@ const pages = [
 
 describe('isBelow', () => {
   test('off minimums and uncounted pages are never below', () => {
-    assert.equal(isBelow(0, -1), false);
     assert.equal(isBelow(0, 0), false);
     assert.equal(isBelow(null, 5), false);
     assert.equal(isBelow(0, 1), true);
@@ -78,7 +77,7 @@ describe('planCoverage', () => {
 
   test('a city climbs to its county, else its state; a missing county is skipped', () => {
     const decisions = planCoverage(pages, {
-      indexMinResults: -1,
+      indexMinResults: 0,
       redirectMinResults: 1,
     });
     assert.deepEqual(decisions.get('tacoma'), {
@@ -104,7 +103,7 @@ describe('planCoverage', () => {
 
   test('no parent with enough results: the page stays', () => {
     const decisions = planCoverage(pages, {
-      indexMinResults: -1,
+      indexMinResults: 0,
       redirectMinResults: 100,
     });
     assert.equal(decisions.get('fife')?.visibility, 'listed');
@@ -125,7 +124,7 @@ describe('planCoverage', () => {
   test('topics are separate', () => {
     const decisions = planCoverage(
       [page('a', 'state:WA', 0, null, 2), page('b', 'county:53053', 0)],
-      { indexMinResults: -1, redirectMinResults: 1 },
+      { indexMinResults: 0, redirectMinResults: 1 },
     );
     assert.equal(decisions.get('b')?.visibility, 'listed');
   });

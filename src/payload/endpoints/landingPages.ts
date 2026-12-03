@@ -17,6 +17,10 @@ import {
   previewLandingPages,
 } from '@/payload/services/landingPagesGeneration';
 import {
+  getLandingCountStatus,
+  queueLandingRecount,
+} from '@/payload/services/landingPagesWarmup';
+import {
   getStateRegions,
   normalizeStateCode,
 } from '@/payload/services/stateRegions';
@@ -113,41 +117,48 @@ const summary: Endpoint = {
     const checked = guard(req, query(req, 'tenantId'));
     if (checked instanceof Response) return checked;
     const { tenantId } = checked;
-    const [{ totalDocs: livePages }, tenant, counted, latest, generation] =
-      await Promise.all([
-        req.payload.count({
-          collection: 'landing-pages',
-          where: {
-            and: [
-              { tenant: { equals: tenantId } },
-              { status: { equals: 'live' } },
-            ],
-          },
-        }),
-        req.payload.findByID({ collection: 'tenants', id: tenantId, depth: 0 }),
-        req.payload.find({
-          collection: 'landing-pages',
-          where: {
-            and: [
-              { tenant: { equals: tenantId } },
-              { countedAt: { exists: true } },
-            ],
-          },
-          sort: '-countedAt',
-          limit: 1,
-          depth: 0,
-          select: { countedAt: true },
-        }),
-        req.payload.find({
-          collection: 'landing-pages',
-          where: { tenant: { equals: tenantId } },
-          sort: '-updatedAt',
-          limit: 1,
-          depth: 0,
-          select: { updatedAt: true },
-        }),
-        getLandingGenerationStatus(tenantId),
-      ]);
+    const [
+      { totalDocs: livePages },
+      tenant,
+      counted,
+      latest,
+      generation,
+      counting,
+    ] = await Promise.all([
+      req.payload.count({
+        collection: 'landing-pages',
+        where: {
+          and: [
+            { tenant: { equals: tenantId } },
+            { status: { equals: 'live' } },
+          ],
+        },
+      }),
+      req.payload.findByID({ collection: 'tenants', id: tenantId, depth: 0 }),
+      req.payload.find({
+        collection: 'landing-pages',
+        where: {
+          and: [
+            { tenant: { equals: tenantId } },
+            { countedAt: { exists: true } },
+          ],
+        },
+        sort: '-countedAt',
+        limit: 1,
+        depth: 0,
+        select: { countedAt: true },
+      }),
+      req.payload.find({
+        collection: 'landing-pages',
+        where: { tenant: { equals: tenantId } },
+        sort: '-updatedAt',
+        limit: 1,
+        depth: 0,
+        select: { updatedAt: true },
+      }),
+      getLandingGenerationStatus(tenantId),
+      getLandingCountStatus(tenantId),
+    ]);
     return Response.json({
       livePages,
       locales: (tenant.enabledLocales ?? []).length,
@@ -156,7 +167,29 @@ const summary: Endpoint = {
       // in for the last completed run.
       lastGeneratedAt: latest.docs[0]?.updatedAt ?? null,
       generation,
+      counting,
     });
+  },
+};
+
+/**
+ * POST { tenantId } → Recount results: a fresh count of every live page,
+ * then new coverage decisions. One at a time per tenant.
+ */
+const recount: Endpoint = {
+  path: '/admin/recount',
+  method: 'post',
+  handler: async (req) => {
+    const body = (await req.json?.()) as { tenantId?: string } | undefined;
+    const checked = guard(req, body?.tenantId);
+    if (checked instanceof Response) return checked;
+    try {
+      return Response.json({
+        counting: await queueLandingRecount(checked.tenantId),
+      });
+    } catch (error) {
+      return failed(error, checked.tenantId, 'Recount');
+    }
   },
 };
 
@@ -182,7 +215,7 @@ const preview: Endpoint = {
 
 const minimum = (value: string | null) => {
   const n = Number(value);
-  return value !== null && Number.isInteger(n) && n >= -1 ? n : null;
+  return value !== null && Number.isInteger(n) && n >= 0 ? n : null;
 };
 
 /**
@@ -199,7 +232,7 @@ const coverageImpact: Endpoint = {
     const redirectMinResults = minimum(query(req, 'redirect'));
     if (indexMinResults === null || redirectMinResults === null) {
       return Response.json(
-        { message: 'index and redirect are whole numbers from -1' },
+        { message: 'index and redirect are whole numbers from 0' },
         { status: 400 },
       );
     }
@@ -362,4 +395,5 @@ export const landingPagesEndpoints: Endpoint[] = [
   coverageImpact,
   coverageEmailNow,
   apply,
+  recount,
 ];

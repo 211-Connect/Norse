@@ -9,7 +9,7 @@ import type { LandingRegionType } from './types';
 
 export type CoverageVisibility = 'listed' | 'noindex' | 'redirect';
 
-/** A minimum of results; -1 or 0 is off. */
+/** A minimum of results; 0 is off. */
 export type CoverageSettings = {
   indexMinResults: number;
   redirectMinResults: number;
@@ -37,7 +37,7 @@ export function coverageSettings(
 }
 
 /**
- * Whether a count is under a minimum. Off minimums (-1, 0) and pages not
+ * Whether a count is under a minimum. An off minimum (0) and pages not
  * counted yet are never under.
  */
 export const isBelow = (

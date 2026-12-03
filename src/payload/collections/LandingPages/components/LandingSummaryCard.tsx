@@ -18,6 +18,8 @@ type Status = {
   lastGeneratedAt: string | null;
   lastCountedAt: string | null;
   generation: LandingGenerationStatus;
+  /** A count of this tenant's pages (Apply changes, Recount results). */
+  counting: 'idle' | 'queued' | 'running';
 };
 
 type Preview = {
@@ -42,9 +44,10 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 /**
- * Top of the Landing Pages tab: what is live, and Apply changes, which
- * previews the diff of the saved settings and then queues the generation
- * job (docs/landing-pages.md, "Generating pages").
+ * Top of the Landing Pages tab: what is live; Apply changes, which previews
+ * the diff of the saved settings and then queues the generation job; and
+ * Recount results (docs/landing-pages.md, "Generating pages", "Warm-up and
+ * count job").
  */
 const LandingSummaryCard = () => {
   const tenantId = useTenantId();
@@ -78,8 +81,9 @@ const LandingSummaryCard = () => {
   const working =
     status?.generation.state === 'queued' ||
     status?.generation.state === 'running';
+  const counting = !!status && status.counting !== 'idle';
   // A failed refresh (signed out, server down) stops polling; the error shows.
-  const polling = working && !error;
+  const polling = (working || counting) && !error;
   useEffect(() => {
     if (!polling) return;
     const timer = setInterval(() => void refresh(), 3000);
@@ -117,6 +121,15 @@ const LandingSummaryCard = () => {
         body: JSON.stringify({ tenantId }),
       });
       setPreview(null);
+      await refresh();
+    });
+
+  const recount = () =>
+    run(async () => {
+      await call('recount', {
+        method: 'POST',
+        body: JSON.stringify({ tenantId }),
+      });
       await refresh();
     });
 
@@ -160,6 +173,12 @@ const LandingSummaryCard = () => {
       {working && (
         <p className="landing-summary__note">
           Generating pages… this can take a few minutes for a whole state.
+        </p>
+      )}
+      {counting && !working && (
+        <p className="landing-summary__note">
+          Counting results… this can take a few minutes. Result counts, the
+          coverage decisions and the impact line update when it ends.
         </p>
       )}
       {last?.state === 'failed' && (
@@ -241,6 +260,15 @@ const LandingSummaryCard = () => {
             onClick={showPreview}
           >
             Apply changes
+          </Button>
+          <Button
+            size="small"
+            buttonStyle="secondary"
+            disabled={busy || working || counting || !status?.livePages}
+            onClick={recount}
+            tooltip="Runs every live page's search again now, instead of waiting for the nightly count."
+          >
+            Recount results
           </Button>
           <span className="landing-summary__hint">
             {modified
