@@ -164,23 +164,23 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
                     searchPoint={searchPoint}
                   />
                   {matched.length > 0 && (
-                  <ul
-                    aria-label="Matches your needs"
-                    className="flex flex-wrap gap-1.5"
-                    data-testid="matched-needs"
-                  >
-                    {matched.map((code) => (
-                      <li key={code}>
-                        <Badge
-                          variant="default"
-                          className="text-primary gap-1 rounded-full text-xs font-medium"
-                        >
-                          <Check className="size-3" aria-hidden="true" />
-                          {needLabel(code)}
-                        </Badge>
-                      </li>
-                    ))}
-                  </ul>
+                    <ul
+                      aria-label="Matches your needs"
+                      className="flex flex-wrap gap-1.5"
+                      data-testid="matched-needs"
+                    >
+                      {matched.map((code) => (
+                        <li key={code}>
+                          <Badge
+                            variant="default"
+                            className="text-primary gap-1 rounded-full text-xs font-medium"
+                          >
+                            <Check className="size-3" aria-hidden="true" />
+                            {needLabel(code)}
+                          </Badge>
+                        </li>
+                      ))}
+                    </ul>
                   )}
                 </>
               }

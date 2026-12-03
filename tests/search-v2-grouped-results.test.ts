@@ -3,7 +3,10 @@ import test from 'node:test';
 
 import { buildV2Url } from '../src/app/(app)/features/search/v2/v2-request';
 import { v2Results } from '../src/app/(app)/features/search/v2/v2-results';
-import { milesFrom, searchPointOf } from '../src/app/(app)/features/search/utils/fold-miles';
+import {
+  milesFrom,
+  searchPointOf,
+} from '../src/app/(app)/features/search/utils/fold-miles';
 
 const page = new URLSearchParams('query=food&group_by=location');
 const get = (url: string, key: string) => new URL(url).searchParams.get(key);

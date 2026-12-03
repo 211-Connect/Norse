@@ -20,8 +20,7 @@ export async function fetchV2Server(
   locale?: string,
 
   areaSettings?:
-    | (AreaSettingsSource & V2SearchSettings & GroupingSource)
-    | null,
+    (AreaSettingsSource & V2SearchSettings & GroupingSource) | null,
 ): Promise<V2Response | null> {
   if (!API_URL) return null;
   try {
