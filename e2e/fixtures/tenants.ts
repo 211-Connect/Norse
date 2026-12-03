@@ -136,6 +136,16 @@ export type TenantFixture = {
   /** Area search picks; see `AreaSearchFixture`. */
   areaSearch: AreaSearchFixture;
   /**
+   * Whether Arcjet bot protection is enforced (403) on this tenant's host,
+   * per environment: the host is in `ARCJET_ENFORCED_HOSTS` on its
+   * DigitalOcean app (docs/bot-protection.md). Where `true`, the suite needs
+   * `ARCJET_E2E_BYPASS_TOKEN` to get through, and `arcjet-protection.spec.ts`
+   * checks the 403; where `false` that spec skips. Keep in step with the DO
+   * env: a quick check is `curl -sL -o /dev/null -w '%{http_code}' -A curl/8
+   * <baseUrl>/en/search` (403 = enforced).
+   */
+  arcjetEnforced: Record<TenantEnv, boolean>;
+  /**
    * The Payload CMS that serves this tenant, for the `cms` project
    * (`e2e/cms/`). Set on one tenant per CMS deployment: the super-admin tests
    * run in that tenant's cell. Dev only, on purpose: the CMS tests never run
@@ -157,6 +167,9 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
       prod: 'https://mn.gov/adresources',
     },
     aiSearchEnabled: { dev: false, prod: false },
+    // Prod is unenforced on the MBOA app, but mn.gov puts its own bot wall
+    // (ShieldSquare) in front, which the e2e bypass does not get through.
+    arcjetEnforced: { dev: false, prod: false },
     hasFacets: true,
     directResourceId: '98e5490a-8468-5673-afe3-8baffef6a236',
     organizationSearchEnabled: { dev: false, prod: false },
@@ -202,6 +215,7 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
     },
     cmsBaseUrl: { dev: 'https://dev-cms.c211.io' },
     aiSearchEnabled: { dev: true, prod: false },
+    arcjetEnforced: { dev: false, prod: false },
     aiScenarioQueries: {
       direct: "I'm hungry",
       lowInfoWithResults: 'computer',
@@ -212,7 +226,7 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
     organizationSearchEnabled: { dev: false, prod: false },
     mapPins: {
       dev: { resultTotal: '1-25 of 10,000+' },
-      prod: { resultTotal: '1-25 of 10,000+' },
+      prod: { resultTotal: '1-100 of 10,000' },
     },
     areaSearch: {
       state: {
@@ -259,6 +273,7 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
       prod: 'https://search.211virginia.org',
     },
     aiSearchEnabled: { dev: true, prod: false },
+    arcjetEnforced: { dev: false, prod: true },
     aiScenarioQueries: {
       direct: "I'm hungry",
       lowInfoWithResults: 'computer',
@@ -304,6 +319,7 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
       prod: 'https://search.pa211.org',
     },
     aiSearchEnabled: { dev: false, prod: false },
+    arcjetEnforced: { dev: false, prod: true },
     hasFacets: true,
     directResourceId: 'aa3e3bb5-b065-5996-9019-e52b75b9a8e8',
     organizationSearchEnabled: { dev: false, prod: false },
@@ -344,6 +360,7 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
       prod: 'https://search.211arizona.org',
     },
     aiSearchEnabled: { dev: false, prod: false },
+    arcjetEnforced: { dev: false, prod: true },
     hasFacets: false,
     directResourceId: '0470d494-2311-5dd5-b3d7-584371f872af',
     organizationSearchEnabled: { dev: false, prod: false },
@@ -384,6 +401,7 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
       prod: 'https://search.211santacruzcounty.org',
     },
     aiSearchEnabled: { dev: true, prod: true },
+    arcjetEnforced: { dev: false, prod: true },
     aiScenarioQueries: {
       direct: "I'm hungry",
       lowInfoWithResults: 'computer',
@@ -434,6 +452,7 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
       prod: 'https://search.211dupage.gov',
     },
     aiSearchEnabled: { dev: false, prod: false },
+    arcjetEnforced: { dev: false, prod: true },
     hasFacets: false,
     directResourceId: '041a0d9f-d907-5f9d-a7bf-76854c7afbbf',
     organizationSearchEnabled: { dev: true, prod: true },
@@ -571,6 +590,11 @@ export function getRequiredOrganizationFixture(): {
 export function getMapPinsFixtureForCurrentTenant():
   { resultTotal: string } | undefined {
   return getCurrentTenant().mapPins?.[getCurrentTenantEnv()];
+}
+
+/** Whether Arcjet enforces (403) on the current tenant's host; see `arcjetEnforced`. */
+export function isArcjetEnforcedForCurrentTenant(): boolean {
+  return getCurrentTenant().arcjetEnforced[getCurrentTenantEnv()];
 }
 
 export function isOrganizationSearchEnabledForCurrentTenant(): boolean {

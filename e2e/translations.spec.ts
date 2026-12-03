@@ -21,6 +21,7 @@ import {
   hasFacetsForCurrentTenant,
 } from './fixtures/tenants';
 import { UI_SHELL_TIMEOUT_MS } from './timeouts';
+import { baseURL } from '../playwright.config';
 
 test.describe('Language Persistence And Results Button', () => {
   test.beforeEach(async ({ page }) => {
@@ -292,5 +293,28 @@ test.describe('Localized Search Pagination', () => {
     await waitForSearchResultsSettled(page);
 
     expect(await getResultTotalNumber(page)).toBe(total);
+  });
+});
+
+// Google still crawls `/es/es/search?…` URLs left by the pagination bug above.
+// The proxy answers them with a 301 to the single-prefix URL
+// (docs/locale-routing.md). The unit test calls `proxy()` directly; this one
+// goes through the deployed app, so it also covers the proxy matcher, the
+// custom base path (MBOA) and the CDN in front of it.
+test.describe('Repeated Locale Redirect', () => {
+  test('a doubled locale prefix gets a 301 to the single-prefix URL', async ({
+    page,
+  }) => {
+    const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
+    const search = '?query=food&query_label=food&query_type=text&page=2';
+    const from = new URL(`es/es/search${search}`, base);
+    const to = new URL(`es/search${search}`, base);
+
+    const response = await page.request.get(from.href, { maxRedirects: 0 });
+
+    expect(response.status()).toBe(301);
+    const location = response.headers()['location'];
+    expect(location, 'Location header').toBeTruthy();
+    expect(new URL(location, from).href).toBe(to.href);
   });
 });

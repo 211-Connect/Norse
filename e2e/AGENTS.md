@@ -44,15 +44,41 @@ Scope: `e2e/**`. Read this before adding or editing Playwright specs or helpers.
 
 The full suite (`search-taxonomy`, `translations`, `search-geocode`, `area-search`,
 `favorites`, `accessibility`, `ai-classification`, `resource-direct-link`,
-`organization`, `mboa-qa-checklist`, `map-pins`, `cms`) runs against the 7 tenants' dev hosts in CI — see
+`organization`, `mboa-qa-checklist`, `map-pins`, `cms`, then `arcjet-protection`) runs against the 7 tenants' dev hosts in CI — see
 `.github/workflows/e2e-tests.yaml` for the matrix (tenant + environment only).
-CI does not run against production: production hosts are enforced by Arcjet
-bot protection, which is expected to deny headless Chromium, while the dev hosts stay
-unenforced ([docs/bot-protection.md](/docs/bot-protection.md)). The prod
-fixtures remain for local runs with `E2E_TENANT_ENV=prod`. See
-`e2e/fixtures/tenants.ts` for the per-tenant data (base URLs, taxonomy
-codes/labels, broad queries, test-account emails, `aiSearchEnabled`,
-`organizationSearchEnabled`).
+Pushes to `main` run dev only. Production runs are ad hoc: start the workflow
+by hand (Actions → Run E2E Test → `environment: prod`, optionally one
+`tenant`) or locally with `E2E_TENANT_ENV=prod`. The `cms` project skips on
+prod (no prod `cmsBaseUrl`). See `e2e/fixtures/tenants.ts` for the per-tenant
+data (base URLs, taxonomy codes/labels, broad queries, test-account emails,
+`aiSearchEnabled`, `organizationSearchEnabled`, `arcjetEnforced`).
+
+### Arcjet bot protection
+
+Some hosts enforce Arcjet (a 403 for headless Chromium and for a client over
+the per-IP rate limit; [docs/bot-protection.md](/docs/bot-protection.md)).
+Which ones is `arcjetEnforced` per tenant and environment in
+`e2e/fixtures/tenants.ts`: today every prod host except WA and MBOA, no dev
+host. Keep it in step with `ARCJET_ENFORCED_HOSTS` on the DO apps.
+
+- **Getting through.** Where `arcjetEnforced` is true, the `test` from
+  `e2e/helpers` adds `x-norse-e2e-bypass: $ARCJET_E2E_BYPASS_TOKEN` to every
+  request its browser context sends to the base URL's origin (never to third
+  parties), and the app skips Arcjet for it. Without the variable each test
+  fails at once naming it. In CI it is the `ARCJET_E2E_BYPASS_TOKEN` secret.
+  Always import `test` from `./helpers`; a `browser.newContext()` you open
+  yourself has no bypass.
+- **Testing the 403.** `arcjet-protection.spec.ts` (project
+  `arcjet-protection`) sends plain API requests without the header: a `curl`
+  user agent must get the branded 403 page and a 403 from `/api/search-pins`,
+  and a browser user agent must be let through, then denied once it goes
+  over `E2E_ARCJET_RATE_LIMIT_PER_MINUTE` (default 60, the app's
+  `ARCJET_RATE_LIMIT_PER_MINUTE`). It skips where `arcjetEnforced` is false.
+  The rate-limit test leaves your IP denied on that host for a while, so
+  CI runs it in its own step after the suite; locally, run only the bot test
+  (`--grep "bot user agent"`) unless you mean to.
+- **MBOA prod** is not enforced by Arcjet, but mn.gov puts its own bot wall
+  (ShieldSquare) in front, which the bypass does not get through.
 
 - Test accounts: one account per matrix cell, email deterministic
   (`test-<tenant>-<env>@c211.io`, e.g. `test-wa-dev@c211.io`), derived from

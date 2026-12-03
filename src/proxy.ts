@@ -19,6 +19,7 @@ import { getNorseRole, servesPath } from './lib/norse-role';
 import { maskSecret, redactUrl } from './lib/redact';
 import type { TenantBasicConfigResponse } from './types/tenantBasicConfig';
 import { crawlTrapMiddleware } from './middlewares/crawlTrapMiddleware';
+import { repeatedLocaleMiddleware } from './middlewares/repeatedLocaleMiddleware';
 import { LOCALE_COOKIE, localeCookieOptions } from './lib/locale-cookie';
 import { keepLocaleCookieForDocumentNavigations } from './middlewares/localeCookieMiddleware';
 import { searchLinkCorrectionMiddleware } from './middlewares/searchLinkCorrectionMiddleware';
@@ -395,6 +396,13 @@ export async function proxy(request: NextRequest) {
 
   const trapped = crawlTrapMiddleware(request);
   if (trapped) return trapped;
+
+  // Permanent (301) redirect from `/{locale}/{locale}/…` to `/{locale}/…`, for stale `/es/es/search` URLs that
+  // Google still crawls. Deliberately before the tenant lookup and Arcjet: it needs no tenant data, costs no CMS
+  // call, and a crawler must get the 301 rather than a 403. What it matches, why it is safe, and when to remove
+  // it: docs/locale-routing.md, "Repeated locale prefix".
+  const repeatedLocale = repeatedLocaleMiddleware(request);
+  if (repeatedLocale) return repeatedLocale;
 
   if (request.method === 'POST' && request.url.includes('/[locale]')) {
     edgeLog('warn', 'potentially_malicious_request_blocked', {

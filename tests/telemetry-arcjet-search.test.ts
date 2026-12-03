@@ -25,6 +25,7 @@ import {
   arcjetSpanAttributes,
   isArcjetErrorConclusion,
   recordArcjetDecision,
+  recordArcjetRequestSignals,
 } from '../src/lib/telemetry/arcjet';
 import { markTelemetryReady } from '../src/lib/telemetry/meter';
 import {
@@ -146,6 +147,8 @@ describe('arcjet decision counter', () => {
       route: 'unknown',
       host: 'unknown',
       aj_signals_present: 'false',
+      client_class: 'unknown',
+      signal_count: '0',
     };
     assert.deepEqual(points, [
       {
@@ -169,6 +172,8 @@ describe('arcjet decision counter', () => {
       route: 'search',
       host: 'search.example.org',
       ajSignalsPresent: true,
+      clientClass: 'denied_bot',
+      signalCount: '2',
     });
 
     await meterProvider.forceFlush();
@@ -188,6 +193,8 @@ describe('arcjet decision counter', () => {
       route: 'search',
       host: 'search.example.org',
       aj_signals_present: 'true',
+      client_class: 'denied_bot',
+      signal_count: '2',
     });
     const served = pointsOf('norse.arcjet.served_denied');
     assert.deepEqual(served.at(-1)?.attributes, {
@@ -195,6 +202,30 @@ describe('arcjet decision counter', () => {
       route: 'search',
     });
     assert.equal(served.at(-1)?.value, 1);
+  });
+
+  it('counts one request_signals sample per signal', async () => {
+    recordArcjetRequestSignals(['headless', 'direct_navigation'], {
+      host: 'search.example.org',
+      route: 'resource',
+      served: false,
+    });
+
+    await meterProvider.forceFlush();
+
+    const points = exportedMetrics()
+      .filter((m) => m.descriptor.name === 'norse.arcjet.request_signals')
+      .flatMap((m) => m.dataPoints);
+    for (const signal of ['headless', 'direct_navigation']) {
+      const point = points.find((p) => p.attributes.signal === signal);
+      assert.deepEqual(point?.attributes, {
+        signal,
+        host: 'search.example.org',
+        route: 'resource',
+        served: 'false',
+      });
+      assert.equal(point?.value, 1);
+    }
   });
 
   it('marks only ERROR and THREW as failed decisions', () => {

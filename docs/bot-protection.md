@@ -22,6 +22,7 @@ per-tenant setting, so the rollout does not depend on CMS changes.
 | `ARCJET_TIMEOUT_MS` | `500` | Decide API timeout. On timeout the request is served (fail open). |
 | `ARCJET_RATE_LIMIT_PER_MINUTE` | `60` | Requests one client IP may make to covered pages per sliding minute. `0` removes the rate-limit rule. |
 | `ARCJET_LOG_LEVEL` | `info` | SDK log level. `debug` only for a short diagnostic window. |
+| `ARCJET_E2E_BYPASS_TOKEN` | unset | Shared secret for our e2e suite (see "E2E bypass"). Unset or shorter than 32 characters: no bypass. Production apps only. |
 
 Host matching uses the `host` header only, case-insensitive, without port or
 trailing dot. `x-forwarded-host` is ignored.
@@ -30,7 +31,7 @@ trailing dot. `x-forwarded-host` is ignored.
 | --- | --- |
 | `norse2-prod-search` | Shared production app (all tenants except MBOA) |
 | `norse2-prod-search-mboa` | MBOA production app |
-| `norse-dev-search`, `norse-dev-search-mboa` | Development apps. Keep `ARCJET_ENFORCED_HOSTS` unset here: e2e runs against these hosts with headless Chromium (see "Tests"). |
+| `norse-dev-search`, `norse-dev-search-mboa` | Development apps. Keep `ARCJET_ENFORCED_HOSTS` unset here: e2e runs against these hosts on every push without the bypass (see "Tests"). |
 
 To change a variable: DigitalOcean console → the app → **Settings** →
 `norse-app` → **Environment Variables**, scope **Run time** → Save. App Platform
@@ -86,21 +87,60 @@ arcjet.protect span               src/lib/arcjet-page.ts
   `<Suspense>` boundary or into a segment with `loading.tsx`: the status
   becomes `200`. `forbidden()` needs `experimental.authInterrupts` in
   `next.config.js`.
-- **Rules** (`src/lib/arcjet/rules.ts`). Base rules, on every route: the
-  per-IP `slidingWindow` in `LIVE` (below); `detectBot` in `LIVE` with the allow list `ARCJET_ALLOWED_BOTS`; a `filter`
-  in `DRY_RUN` that denies requests with no `User-Agent` (ISS-1744); a
-  `filter` in `DRY_RUN` on browsers from hosting networks
-  (`HOSTING_IP_FILTER`: `ip.src.hosting and not ip.src.crawler and not
-  ip.src.relay and len(http.request.headers["sec-fetch-mode"]) gt 0`,
-  recommended by Arcjet on 2026-11-18: about a third of production traffic
-  came from cloud and hosting networks, ~123k requests a day claiming to be a
-  browser, e.g. Zillion AS54801 with fully consistent browser headers). Before
-  promoting it to `LIVE`, read its dry-run matches: it would also block real
-  people on VPNs or cloud desktops, and any allowed bot that runs a real
-  browser from a cloud IP without being flagged a crawler (look for
-  `allowed_bots` on the matches). AI training crawlers are denied
-  and also disallowed in `src/app/robotsRules.ts`; keep the two lists in
-  agreement.
+- **Rules.** One global rule set for every host; per-host enforcement
+  (`ARCJET_ENFORCED_HOSTS`) decides only whether a denial is a 403 or only
+  logged. A LIVE rule therefore stays log-only on an observe-only host.
+
+  | Name (`rule` label) | Where | Mode | What it denies |
+  | --- | --- | --- | --- |
+  | `rate_limit` | Arcjet `slidingWindow` (`rules.ts`) | `LIVE` | more than `ARCJET_RATE_LIMIT_PER_MINUTE` (60) requests per client IP per 60 s (below) |
+  | `bot` | Arcjet `detectBot` (`rules.ts`) | `LIVE` | every bot not named in `ARCJET_ALLOWED_BOTS` |
+  | `no_ua` | Arcjet `filter` (`rules.ts`) | `LIVE` | requests with no `User-Agent` (`NO_USER_AGENT_FILTER`, ISS-1744). Denied locally, without a Decide API call |
+  | `shield` | Arcjet `shield` (`rules.ts`) | `DRY_RUN` | attack patterns (injection-style payloads) |
+  | `spoofed_bot` | code (`rule-results.ts`) | `DRY_RUN` | a bot whose IP does not match the bot it claims to be (`reason.spoofed`) |
+  | `direct_search` | code (`rule-results.ts`) | `DRY_RUN` | `GET` on the `search` route with a query, `sec-fetch-site: none`, no referer, no session cookie, no allowed bot |
+  | `hosting_browser` | code (`rule-results.ts`) | `DRY_RUN` | a hosting-network IP that is not a relay, sends `sec-fetch-mode`, no allowed bot (Arcjet's recommended rule) |
+  | `print_rate_limit` | Arcjet `slidingWindow`, print only | `DRY_RUN` | see "Print action" |
+
+  **Allow list** (`ARCJET_ALLOWED_BOTS`): named bots only, plus
+  `CATEGORY:MONITOR` (uptime monitors, an MBOA requirement). A bot Arcjet
+  files under a category (for example Exa and Azure AI Searchbot under
+  `CATEGORY:SEARCH_ENGINE`) is denied until it is named. Google Ads
+  landing-page checks (AdsBot, ISS-2888), and AI assistants fetching a page
+  for a person are allowed (ISS-1728, ISS-2305). Arcjet denies a
+  request when any of its labels is not allowed, so a bot with two labels
+  needs both named (Meta: `META_WEBINDEXER` and `FACEBOOK_CRAWLER`; Google
+  Messages: `GOOGLE_MESSAGES` and `IMESSAGE_PREVIEW`). The allow list matches
+  the user agent; `spoofed_bot` is what checks that the IP belongs to that
+  bot. The robots.txt disallow list (`src/app/robotsRules.ts`) still
+  disallows the AI training crawlers this list now allows.
+
+  **Code rules.** `rule-results.ts` evaluates them after the decision. They
+  exist because an Arcjet SDK `filter` cannot use `ip.src.*`: the SDK
+  evaluates filters locally, before the Decide API call, so the expression
+  is `undeterminedExpressions` and the rule allows (seen on every request in
+  production, 2026-12-01). Arcjet also never receives the query string or
+  the session cookie. A code rule in `LIVE` denies like an Arcjet rule, with
+  `reasonType` `FILTER`. Modes: `CODE_RULE_MODES`. They do not run on an
+  `ERROR` decision. `hosting_browser` does not run for MBOA internal traffic
+  (`ipSrc`), and is `undetermined` when an allowed decision has no IP
+  details. The mn.gov proxy (Azure) is never the IP evaluated: it is in
+  `ARCJET_PROXIES`, so Arcjet evaluates the visitor's IP behind it.
+
+  **Known false positives.** `hosting_browser`: people on VPNs or cloud
+  desktops. `direct_search`: a search link opened from an email or SMS app
+  (no referer, `sec-fetch-site: none`, often no cookie); its human-hint
+  check (below) cannot see these, by construction.
+
+  **Promoting a rule to `LIVE`.** Change its mode (`rules.ts` or
+  `CODE_RULE_MODES`) only when, over at least 72 hours of
+  `norse_arcjet_rule_results_total`:
+  - `undetermined` + `error` are under 1% of the rule's evaluations (alert
+    `NorseArcjetRuleUndetermined`);
+  - matches with `human_hint` other than `none` are under 1% of its matches
+    (Grafana "Bot rules / Arcjet");
+  - the example records (`rule_results` in `arcjet_decision`) show no real
+    visitors.
 - **Per-IP rate limit** (`slidingWindow`, `LIVE`): at most
   `ARCJET_RATE_LIMIT_PER_MINUTE` (60) requests per client IP in any 60
   seconds, keyed by Arcjet's default fingerprint (`ip.src`, resolved through
@@ -126,9 +166,19 @@ arcjet.protect span               src/lib/arcjet-page.ts
   | `search`, `resource`, `details`, `pins` | none |
   | `print` | `detectBot` `LIVE` allowing only `CATEGORY:SEARCH_ENGINE`, `CATEGORY:PREVIEW` (and `ARCJET_SIGNALS` while observed); `slidingWindow` `DRY_RUN`, 20 per 10 minutes per `norse_visitor` |
 
-  Arcjet rules carry no custom ID, so a dry-run match is read per route from
-  the record's `route` plus `dry_run_matches` (`ruleType`, `ruleId`). Promote
-  a `DRY_RUN` rule to `LIVE` only after reading those matches.
+- **Rule results** (`rule-results.ts`). Arcjet rules carry no custom ID, so
+  their results are named by reason type (a filter by its expression). A
+  failed rule's error reason does not say which rule failed: it is reported
+  as `unknown`. Only `match`, `undetermined` and `error` are reported:
+  - `norse_arcjet_rule_results_total{rule, mode, outcome, conclusion,
+    enforced, host, human_hint}`: one sample per result. `conclusion` is the
+    decision's, so a match on an already denied request can be told from one
+    that would add a denial. `human_hint` is the evidence that the client is
+    a person: `signals` (`aj_signals` cookie), `returning` (session cookie),
+    `same_origin` (navigation inside the site), else `none`.
+  - `rule_results` on the `arcjet_decision` record, `rule:mode:outcome`
+    comma-joined; DRY_RUN matches and undetermined or failed rules also get
+    example records (20 per minute per route, rule and outcome).
 - **Advanced Signals.** Set the repository Actions variable
   `NEXT_PUBLIC_ARCJET_SCRIPT_URL` (the URL from the Arcjet dashboard, e.g.
   `https://signals-cdn.arcjet.com/aj-sig.js`) for the **build** of both
@@ -226,7 +276,10 @@ include the query string.
 ### Bot report and alert
 
 The PrometheusRule `NorseTenantSearchBurst` (charts) fires on a per-tenant
-burst on norse-api. Then run `charts/tools/bot-report` (port-forward only; see
+burst on norse-api. A slow crawl stays under it; the request-signal metrics
+(`client_class`, `signal_count`, `norse_arcjet_request_signals_total`, see
+[observability.md](/docs/observability.md#request-signals)) show one by the
+bot signals of the clients Arcjet allows. Then run `charts/tools/bot-report` (port-forward only; see
 its README) or open the Grafana dashboard "Bot traffic / Arcjet":
 
 1. **Missed** (mostly ALLOW): send the Slack report with the `req_` IDs to
@@ -248,8 +301,11 @@ its README) or open the Grafana dashboard "Bot traffic / Arcjet":
 3. How do custom rate-limit characteristics work from `protect()` props (the
    per-visitor print limit)?
 4. ~~Exact field names for hosting / VPN in filter expressions.~~ Answered
-   2026-11-18: `ip.src.hosting`, `ip.src.crawler`, `ip.src.relay` (see
-   `HOSTING_IP_FILTER`).
+   2026-11-18: `ip.src.hosting`, `ip.src.crawler`, `ip.src.relay`. In an SDK
+   filter they are undetermined (see "Code rules"); `hosting_browser` reads
+   `decision.ip` instead.
+7. Do remote-rule results appear in `decision.results`, with state and
+   conclusion? Does `ip.src.hosting` work in a remote rule in DRY_RUN?
 5. Data-retention and data-sent options for Advanced Signals.
 6. Do `lreq_` decisions (timeouts or local cache) reach Arcjet at all?
 
@@ -257,13 +313,41 @@ its README) or open the Grafana dashboard "Bot traffic / Arcjet":
 
 - **Newly logged:** allowlisted header values and all header names; referer
   and origin host and shape flags; query key names; the /16 (/48) network;
-  optionally `client_ip_hash` (only with `ARCJET_LOG_IP_HASH_KEY`).
+  optionally `client_ip_hash` (only with `ARCJET_LOG_IP_HASH_KEY`); the IP
+  reputation from the Decide API (`ip_hosting`, `ip_vpn`, `ip_proxy`,
+  `ip_relay`, `ip_tor`, `ip_asn_name`, `ip_country`), never the IP.
 - **Newly sent to Arcjet:** path (no query) and method, `correlationId` (trace
   ID), `metadata` (`tenant_id`, `route`, `deployment`, `client_signature`).
 - **No longer sent to Arcjet:** our response headers, every cookie except
   `aj_signals`.
 - **Still never logged or sent:** the full IP in our logs, the referer path or
   query, query values, cookies, `authorization`, API keys.
+
+### E2E bypass
+
+Our Playwright suite runs ad hoc against production, where most hosts are
+enforced and would deny headless Chromium or rate-limit the runner's IP. A
+request whose `x-norse-e2e-bypass` header equals `ARCJET_E2E_BYPASS_TOKEN`
+skips Arcjet entirely (`src/lib/arcjet/e2e-bypass.ts`, checked first in
+`isDenied` and `protectAction` in `src/lib/arcjet-page.ts`): no Decide call,
+no `arcjet_decision` record, no crawler-traffic count, so e2e runs cost no
+decisions and stay out of the Blocked Bots and Crawler traffic widgets. The
+request's span gets `arcjet.bypass=e2e`.
+
+- **Comparison**: SHA-256 digests compared in constant time; a token under 32
+  characters turns the bypass off.
+- **Never forwarded**: it is an `x-norse-*` name, which `clientHeaderNamesOf`
+  and `isInternalHeaderName` drop, so it is never sent to Arcjet nor listed
+  in a decision record.
+- **Who sends it**: the e2e `test` (`e2e/helpers/arcjet.ts`) adds it only to
+  requests to the tenant's own origin, never to map tiles or analytics, and
+  only where the tenant's `arcjetEnforced` fixture is true.
+- **Secret**: one name, `ARCJET_E2E_BYPASS_TOKEN`, with the same random
+  value (e.g. `openssl rand -hex 32`) everywhere: Run time env on
+  `norse2-prod-search` and `norse2-prod-search-mboa`, the repository Actions
+  secret, and your shell for a local prod run. Anyone holding it skips bot protection on every
+  tenant: keep it in those two places only, and rotate both if it leaks.
+  Unsetting it on the apps switches the bypass off.
 
 ## Crawl trap: `amp;` keys (ISS-2307)
 
@@ -336,9 +420,14 @@ label caused it.
   sampling and burst mode, the `arcjet_decision` record, the SDK log adapter);
   `tests/arcjet-timing.test.ts`; `tests/telemetry-arcjet-search.test.ts`
   (metric labels);
-  `tests/crawl-trap.test.ts` (edge 410, writers, robots patterns).
-- E2E runs in CI against the dev hosts only, which stay unenforced. It does
-  not run against production, where headless Chromium is expected to be
-  denied.
-- No automated check covers the real `403` from `forbidden()`. Check it on
-  staging (ISS-2423): a browser user agent gets `200`, `curl` gets `403`.
+  `tests/crawl-trap.test.ts` (edge 410, writers, robots patterns);
+  `tests/arcjet-e2e-bypass.test.ts` (token check, header never sent).
+- E2E runs automatically against the dev hosts only, which stay unenforced.
+  A production run is ad hoc (workflow dispatch with `environment: prod`, see
+  `e2e/AGENTS.md`) and gets through enforced hosts with the e2e bypass.
+  Which hosts are enforced is `arcjetEnforced` in `e2e/fixtures/tenants.ts`.
+- The real `403` is covered by `e2e/arcjet-protection.spec.ts`, on enforced
+  hosts only: a `curl` user agent gets the `forbidden()` page and a JSON 403
+  from `/api/search-pins`; a browser user agent is let through and then
+  denied past the per-IP rate limit. CI runs it after the suite, since it
+  leaves the runner's IP denied for the TTL.
