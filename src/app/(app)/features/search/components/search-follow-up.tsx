@@ -6,6 +6,8 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 
+import { useBreakpoint } from '@/app/(app)/shared/hooks/use-breakpoint';
+
 import { Button } from '@/app/(app)/shared/components/ui/button';
 import { cn } from '@/app/(app)/shared/lib/utils';
 
@@ -431,6 +433,7 @@ export function useFollowUpSafety() {
 
 function CrisisSide({ onNotCrisis }: { onNotCrisis: () => void }) {
   const { t } = useTranslation('common');
+  const wide = useBreakpoint(768);
   const { params } = useV2Url();
   const searchLocation = useAtomValue(searchLocationAtom);
   const searchCoordinates = useAtomValue(searchCoordinatesAtom);
@@ -442,6 +445,7 @@ function CrisisSide({ onNotCrisis }: { onNotCrisis: () => void }) {
     searchCoordinates,
     searchRegion,
   });
+  if (!wide) return null;
   return (
     <div
       className="mt-3 hidden flex-col gap-3 md:flex"
