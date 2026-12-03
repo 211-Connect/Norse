@@ -257,7 +257,7 @@ export function CrisisCard({
           number={emergency.number}
           ariaLabel={callLabel(t, emergency)}
           testId="crisis-call-911"
-          track="box"
+          track="card"
           className={cn(CRISIS_BUTTON, 'bg-red-700 text-white')}
         >
           <Phone className="size-5" aria-hidden="true" />
@@ -267,7 +267,7 @@ export function CrisisCard({
           number={crisis.number}
           ariaLabel={callLabel(t, crisis)}
           testId="crisis-call-988"
-          track="box"
+          track="card"
           className={cn(CRISIS_BUTTON, 'bg-gray-900 text-white')}
         >
           {t('v2_call_number', 'Call {{number}}', { number: crisis.number })}
@@ -290,16 +290,18 @@ export function CrisisCard({
         )}
       </p>
       <div className="flex flex-col gap-1 md:hidden">
-        <Button
-          variant="link"
-          type="button"
-          aria-expanded={placeOpen}
-          className={CRISIS_LINK}
-          data-testid="crisis-add-location"
-          onClick={() => setPlaceOpen((open) => !open)}
-        >
-          {t('v2_crisis_add_location', 'Add your location for help near you')}
-        </Button>
+        {locationStep && (
+          <Button
+            variant="link"
+            type="button"
+            aria-expanded={placeOpen}
+            className={CRISIS_LINK}
+            data-testid="crisis-add-location"
+            onClick={() => setPlaceOpen((open) => !open)}
+          >
+            {t('v2_crisis_add_location', 'Add your location for help near you')}
+          </Button>
+        )}
         {placeOpen && locationStep}
         <Button
           variant="link"

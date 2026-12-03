@@ -434,6 +434,7 @@ export function useFollowUpSafety() {
 function CrisisSide({ onNotCrisis }: { onNotCrisis: () => void }) {
   const { t } = useTranslation('common');
   const wide = useBreakpoint(768);
+  const { placeBlocked } = useV2Search();
   const { params } = useV2Url();
   const searchLocation = useAtomValue(searchLocationAtom);
   const searchCoordinates = useAtomValue(searchCoordinatesAtom);
@@ -451,7 +452,7 @@ function CrisisSide({ onNotCrisis }: { onNotCrisis: () => void }) {
       className="mt-3 hidden flex-col gap-3 md:flex"
       data-testid="crisis-side"
     >
-      {!located && (
+      {!located && !placeBlocked && (
         <ResultsPlaceStep
           heading={t(
             'v2_crisis_add_location',
@@ -556,7 +557,13 @@ export function SearchRefineQuestion() {
       asked,
       urgency: params.get('urgency'),
       foreignUrgency,
-    }).then((safety) => safety && write({ ...changes, ...safety }));
+    }).then((safety) => {
+      if (!safety) {
+        setNoted('');
+        return;
+      }
+      write({ ...changes, ...safety });
+    });
   };
   const answer = (labels: string[] = []) => {
     if (!v2) return;
