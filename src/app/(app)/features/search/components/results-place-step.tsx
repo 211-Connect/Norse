@@ -19,7 +19,17 @@ import {
 } from '../v2/landing';
 import { useV2Navigate } from '../v2/use-v2-search';
 
-export function ResultsPlaceStep() {
+const DEFAULT_HEADING = 'Where should we look?';
+const DEFAULT_DESCRIPTION =
+  'We need your location to show services you can use.';
+
+export function ResultsPlaceStep({
+  heading = DEFAULT_HEADING,
+  description = DEFAULT_DESCRIPTION,
+}: {
+  heading?: string;
+  description?: string | null;
+}) {
   const searchLocation = useAtomValue(searchLocationAtom);
   const searchCoordinates = useAtomValue(searchCoordinatesAtom);
   const searchRegion = useAtomValue(searchRegionAtom);
@@ -39,9 +49,9 @@ export function ResultsPlaceStep() {
   return (
     <div className="flex flex-col gap-3" data-testid="results-place-step">
       <h2 tabIndex={-1} className="text-2xl font-semibold outline-none">
-        Where should we look?
+        {heading}
       </h2>
-      <p>We need your location to show services you can use.</p>
+      {description && <p>{description}</p>}
       <LocationSearchBar
         inputId={LOCATION_INPUT_ID}
         listClassName="z-30 rounded-md border border-gray-300 shadow-lg"
