@@ -8,6 +8,7 @@ import {
 export type AreaSettingsSource = {
   areaMatch?: unknown;
   unlocatedInAreaSearch?: unknown;
+  defaultRadius?: unknown;
 };
 
 const isUnlocated = (value: unknown): value is Unlocated =>

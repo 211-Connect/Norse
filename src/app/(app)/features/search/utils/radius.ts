@@ -27,3 +27,13 @@ export function radiusHref(
   params.delete('page');
   return `${pathname ?? ''}?${params.toString()}`;
 }
+
+export function showsRadiusInFilterPanel({
+  hasCoordinates,
+  besideSort,
+}: {
+  hasCoordinates: boolean;
+  besideSort: boolean;
+}): boolean {
+  return hasCoordinates && !besideSort;
+}
