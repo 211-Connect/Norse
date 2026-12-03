@@ -168,6 +168,8 @@ export type AppConfig = {
     areaMatch: AreaMatch;
     /** Sent as `unlocated` with every area search (`region`). */
     unlocatedInAreaSearch: Unlocated;
+    /** v2 only: `group_by=service` (default) or `location` on the v2 search call. */
+    groupV2ByService: boolean;
     texts?: {
       title?: string;
       queryInputPlaceholder?: string;

@@ -16,7 +16,9 @@ import {
   useV2Search,
   useV2Url,
 } from '../v2/use-v2-search';
+import { searchPointOf } from '../utils/fold-miles';
 import { CardLayoutRenderer } from './card-layout-renderer';
+import { FoldLocations } from './fold-locations';
 import { NoResultsCard } from './no-results-card';
 import { ResultsPlaceStep } from './results-place-step';
 import { V2ErrorCard } from './v2-error-card';
@@ -39,7 +41,7 @@ const DIVIDER: Record<NeedsGroup, string | null> = {
 };
 
 export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
-  const { results, currentPage } = useSearchResults();
+  const { results, currentPage, region } = useSearchResults();
   const { data, placeBlocked, query } = useV2Search();
   const needLabels = useMemo(() => needLabelsOf(data), [data]);
   const needLabel = (code: string) => needLabels.get(code) ?? code;
@@ -85,6 +87,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     groups.every((g) => g === 'none');
 
   const area = locationNote(data?.resolved_location);
+  const searchPoint = region ? null : searchPointOf(params.get('coords'));
 
   if (placeBlocked) return <ResultsPlaceStep />;
 
@@ -155,25 +158,31 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
               result={result}
               layout={cardLayout}
               footer={
-                matched.length > 0 && (
-                  <ul
-                    aria-label="Matches your needs"
-                    className="flex flex-wrap gap-1.5"
-                    data-testid="matched-needs"
-                  >
-                    {matched.map((code) => (
-                      <li key={code}>
-                        <Badge
-                          variant="default"
-                          className="text-primary gap-1 rounded-full text-xs font-medium"
-                        >
-                          <Check className="size-3" aria-hidden="true" />
-                          {needLabel(code)}
-                        </Badge>
-                      </li>
-                    ))}
-                  </ul>
-                )
+                <>
+                  <FoldLocations
+                    followers={result.followers}
+                    searchPoint={searchPoint}
+                  />
+                  {matched.length > 0 && (
+                    <ul
+                      aria-label="Matches your needs"
+                      className="flex flex-wrap gap-1.5"
+                      data-testid="matched-needs"
+                    >
+                      {matched.map((code) => (
+                        <li key={code}>
+                          <Badge
+                            variant="default"
+                            className="text-primary gap-1 rounded-full text-xs font-medium"
+                          >
+                            <Check className="size-3" aria-hidden="true" />
+                            {needLabel(code)}
+                          </Badge>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </>
               }
             />
           </>

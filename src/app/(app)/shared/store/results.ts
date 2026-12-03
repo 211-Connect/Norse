@@ -25,6 +25,8 @@ export type ResultType = {
   eligibility: string | null;
   applicationProcess: string | null;
   hours: string | null;
+  /** v2 folded results only: the other locations of this service on this page. */
+  followers?: ResultType[];
   currentListId?: string;
   onRemoveFromList?: (listId: string, favoriteId: string) => void;
 };
