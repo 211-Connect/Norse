@@ -260,15 +260,16 @@ function rememberAnswer(changes: V2Changes, next: URLSearchParams) {
   }
 }
 
-export const v2NavigatingAtom = atom(false);
+export const v2NavigatingCountAtom = atom(0);
+export const v2NavigatingAtom = atom((get) => get(v2NavigatingCountAtom) > 0);
 
 export function useMirrorNavigating(isPending: boolean) {
-  const setNavigating = useSetAtom(v2NavigatingAtom);
+  const setCount = useSetAtom(v2NavigatingCountAtom);
   useEffect(() => {
     if (!isPending) return;
-    setNavigating(true);
-    return () => setNavigating(false);
-  }, [isPending, setNavigating]);
+    setCount((count) => count + 1);
+    return () => setCount((count) => count - 1);
+  }, [isPending, setCount]);
 }
 
 export function useV2Navigate() {

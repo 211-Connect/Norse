@@ -219,9 +219,15 @@ export function ResultsSection({
         Search Results
       </h2>
       <div
-        className="bg-muted sticky z-10 -mx-2.5 -mt-2.5 flex flex-col gap-3 px-2.5 pt-2.5 pb-2 print:hidden"
+        className={
+          v2
+            ? 'bg-muted sticky z-10 -mx-2.5 -mt-2.5 flex flex-col gap-3 px-2.5 pt-2.5 pb-2 print:hidden'
+            : 'flex flex-col gap-3 print:hidden'
+        }
         data-testid="results-header"
-        style={{ top: `var(--results-sticky-top, ${stickyTop}px)` }}
+        style={
+          v2 ? { top: `var(--results-sticky-top, ${stickyTop}px)` } : undefined
+        }
       >
         {directoryContext && (
           <PrintableDirectoryContextBanner
