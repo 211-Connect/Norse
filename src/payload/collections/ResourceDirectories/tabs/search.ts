@@ -432,10 +432,10 @@ export const search: Tab = {
           name: 'groupV2ByService',
           type: 'checkbox',
           label: 'v2 results: one card per service',
-          defaultValue: false,
+          defaultValue: true,
           admin: {
             description:
-              'v2 search only. Shows each service once, at its nearest location, with a "+N locations" count for its other locations. Off: one card per location.',
+              'v2 search only. Shows each service once, at its nearest location, with its other locations behind a "show more" button. Off: one card per location.',
           },
           access: {
             create: superAdminOrSupportOrTenantAccess,

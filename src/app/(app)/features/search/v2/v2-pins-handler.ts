@@ -2,7 +2,6 @@ import { isValidLocale } from '@/payload/i18n/locales';
 
 import type { AreaSettingsSource } from '../utils/area-settings';
 
-import type { GroupingSource } from './v2-grouping';
 import { resolveV2HostTenant, type V2HostConfig } from './v2-host-tenant';
 import { buildPinsUrl, isPinsBody, toSearchPins } from './v2-pins';
 import { buildV2Headers, V2_ROUTE_TIMEOUT_MS } from './v2-request';
@@ -26,10 +25,7 @@ export type V2PinsUpstreamDeps = {
 
 export async function fetchV2Pins(
   incoming: URLSearchParams,
-  tenant: {
-    tenantId: string;
-    search?: (AreaSettingsSource & GroupingSource) | null;
-  },
+  tenant: { tenantId: string; search?: AreaSettingsSource | null },
   deps: V2PinsUpstreamDeps,
 ) {
   const fail = (reason: string, status: number) => {

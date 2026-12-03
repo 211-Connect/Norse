@@ -45,9 +45,11 @@
   "map_legend_user": "Su ubicación",
   "map_legend_other": "En otra página",
   "map_legend_site": "Recursos en una misma dirección (acerque el mapa)",
-  "also_at_count_one": "+{{count}} ubicación",
-  "also_at_count_other": "+{{count}} ubicaciones",
-  "also_at_count_many": "+{{count}} ubicaciones",
+  "fold_show_more_one": "Mostrar {{count}} ubicación más",
+  "fold_show_more_other": "Mostrar {{count}} ubicaciones más",
+  "fold_show_more_many": "Mostrar {{count}} ubicaciones más",
+  "fold_hide": "Ocultar otras ubicaciones",
+  "fold_miles": "{{miles}} mi",
   "map_pins_loading": "Cargando todas las ubicaciones…",
   "v2_results_heading": "Ver resultados de búsqueda"
 }

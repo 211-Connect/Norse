@@ -23,11 +23,8 @@ import { useSearchResults } from '../context/search-results-context';
 import {
   type PinSite,
   type SearchPin,
-  cardIdOfSite,
-  cardIdsByService,
   groupPinsBySite,
   omitPagePins,
-  pageHoldsEveryPin,
 } from '../utils/map-pins';
 import { useRegionArea } from '../hooks/useRegionArea';
 import { useSearchPins } from '../hooks/useSearchPins';
@@ -39,7 +36,6 @@ const NO_PINS: SearchPin[] = [];
 const toPin = (result: ResultType): SearchPin => ({
   id: result._id,
   resourceId: result.id,
-  serviceId: result.serviceId,
   name: result.name,
   address: result.address,
   coordinates: result?.location?.coordinates as Coords | undefined,
@@ -109,8 +105,20 @@ export function MapContainer({ phoneView = false }: { phoneView?: boolean }) {
   const { results, totalResults, pinsQuery, region } = useSearchResults();
   const regionArea = useRegionArea(region, i18n.language);
   const searchArea = regionArea?.geometry;
+  const { pagePins, cardOfPin } = useMemo(() => {
+    const pagePins: SearchPin[] = [];
+    const cardOfPin = new Map<string, string>();
+    for (const result of results) {
+      pagePins.push(toPin(result));
+      for (const follower of result.followers ?? []) {
+        pagePins.push(toPin(follower));
+        cardOfPin.set(follower._id, result._id);
+      }
+    }
+    return { pagePins, cardOfPin };
+  }, [results]);
   // When the page holds every result, the pins could add nothing to it.
-  const isWholeSearchOnPage = pageHoldsEveryPin(totalResults, results);
+  const isWholeSearchOnPage = totalResults <= pagePins.length;
   const { pins, isLoading: isLoadingPins } = useSearchPins(
     isWholeSearchOnPage ? null : pinsQuery,
   );
@@ -129,12 +137,14 @@ export function MapContainer({ phoneView = false }: { phoneView?: boolean }) {
     window.scrollTo(0, Math.max(top + window.scrollY - PHONE_PINNED_HEIGHT, 0));
   }, [phoneView, headerHeight]);
 
-  const pagePins = useMemo(() => results.map(toPin), [results]);
-
   // Memoize to prevent unecessary map re-renders
   const pageMarkers = useMemo(
-    () => pagePins.map((pin) => toMarker([pin], coords, t)),
-    [coords, pagePins, t],
+    () =>
+      pagePins.map((pin) => ({
+        ...toMarker([pin], coords, t),
+        ...(cardOfPin.has(pin.id) && { cardId: cardOfPin.get(pin.id) }),
+      })),
+    [cardOfPin, coords, pagePins, t],
   );
 
   // With the flag on, the page's results are circles from the first render;
@@ -145,20 +155,18 @@ export function MapContainer({ phoneView = false }: { phoneView?: boolean }) {
     const onPage = new Set(pagePins.map((pin) => pin.id));
 
     // The page comes first, so a shared address is known by a result in the list.
-    const cardsByService = cardIdsByService(pagePins);
-
     return groupPinsBySite([
       ...pagePins,
       ...omitPagePins(pins ?? NO_PINS, pagePins),
     ]).map((site) => {
-      const cardId = cardIdOfSite(site, onPage, cardsByService);
+      const cardId = cardOfPin.get(site[0].id);
       return {
         ...toMarker(site, coords, t, { listIds: onPage, isLazy: true }),
-        inList: cardId !== null,
-        ...(cardId !== null && cardId !== site[0].id && { cardId }),
+        inList: onPage.has(site[0].id),
+        ...(cardId && { cardId }),
       };
     });
-  }, [coords, pagePins, pins, pinsQuery, t]);
+  }, [cardOfPin, coords, pagePins, pins, pinsQuery, t]);
 
   // The legend explains only what the map shows.
   const legendRows = useMemo(

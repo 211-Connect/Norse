@@ -6,8 +6,6 @@ export type SearchPin = {
   id: string;
   /** Resource page id. */
   resourceId: string | null;
-  /** The service the location belongs to; pins of one service share it. */
-  serviceId?: string | null;
   name: string | null;
   address: string;
   coordinates?: [number, number];
@@ -38,42 +36,6 @@ export const omitPagePins = (
       !(pin.resourceId && resourcesOnPage.has(pin.resourceId)),
   );
 };
-
-/** The list card of each service on the page, for pins of the service's other locations. */
-export const cardIdsByService = (
-  pagePins: SearchPin[],
-): Map<string, string> => {
-  const cards = new Map<string, string>();
-  for (const pin of pagePins) {
-    if (pin.serviceId && !cards.has(pin.serviceId)) {
-      cards.set(pin.serviceId, pin.id);
-    }
-  }
-  return cards;
-};
-
-/** The card a site's circle belongs to: its own, or its service's, or none. */
-export const cardIdOfSite = (
-  site: PinSite,
-  onPage: ReadonlySet<string>,
-  cardsByService: ReadonlyMap<string, string>,
-): string | null => {
-  const [first] = site;
-  if (onPage.has(first.id)) return first.id;
-  for (const pin of site) {
-    const card = pin.serviceId ? cardsByService.get(pin.serviceId) : undefined;
-    if (card) return card;
-  }
-  return null;
-};
-
-/** A grouped list shows one location per service, so the map still has other locations to draw. */
-export const pageHoldsEveryPin = (
-  totalResults: number,
-  results: readonly { alsoAtCount?: number }[],
-): boolean =>
-  totalResults <= results.length &&
-  !results.some((result) => (result.alsoAtCount ?? 0) > 0);
 
 export const groupPinsBySite = (pins: SearchPin[]): PinSite[] => {
   const sites = new Map<string, PinSite>();

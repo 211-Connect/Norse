@@ -47,7 +47,10 @@ export type V2Hit = {
   _source?: Record<string, unknown>;
 
   matched_needs?: string[];
-  also_at_count?: number;
+  group_key?: string;
+  folded?: true;
+  group_size?: number;
+  group_total?: number;
 };
 
 export type V2Facet = {

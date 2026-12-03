@@ -52,19 +52,23 @@ export function hitToResult(
   ) as unknown as ResultType;
 }
 
-export function withGrouping(
-  result: ResultType,
-  hit: V2Hit,
-  grouped: boolean,
-): ResultType {
-  if (!grouped) return result;
-  const serviceId = obj(hit._source).service_id;
-  const count = hit.also_at_count;
-  return {
-    ...result,
-    ...(typeof serviceId === 'string' && serviceId && { serviceId }),
-    ...(typeof count === 'number' && count > 0 && { alsoAtCount: count }),
-  };
+export function foldFollowers(
+  entries: readonly { hit: V2Hit; result: ResultType }[],
+): ResultType[] {
+  const leaders = new Map<string, ResultType>();
+  const out: ResultType[] = [];
+  for (const { hit, result } of entries) {
+    const key = hit.group_key;
+    const leader = hit.folded && key ? leaders.get(key) : undefined;
+    if (leader) {
+      leader.followers = [...(leader.followers ?? []), result];
+      continue;
+    }
+    const card = { ...result };
+    if (key && !hit.folded) leaders.set(key, card);
+    out.push(card);
+  }
+  return out;
 }
 
 export function v2Results(
@@ -83,12 +87,12 @@ export function v2Results(
     ]),
   );
   return {
-    results: hits.map((hit) =>
-      withGrouping(
-        v1ById.get(hit._id) ?? hitToResult(hit, facetDefinitions, locale),
+    results: foldFollowers(
+      hits.map((hit) => ({
         hit,
-        data.grouped_by === 'service',
-      ),
+        result:
+          v1ById.get(hit._id) ?? hitToResult(hit, facetDefinitions, locale),
+      })),
     ),
     totalResults: totalOf(data),
   };
