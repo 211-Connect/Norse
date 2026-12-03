@@ -64,7 +64,7 @@ export function foldFollowers(
       leader.followers = [...(leader.followers ?? []), result];
       continue;
     }
-    const card = { ...result };
+    const { followers: _kept, ...card } = result;
     if (key && !hit.folded) leaders.set(key, card);
     out.push(card);
   }

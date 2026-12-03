@@ -84,6 +84,24 @@ test('a server-rendered v1 card keeps its followers', () => {
   assert.equal(out.results[0].followers?.length, 1);
 });
 
+test('a v1 card that already carries followers does not collect them twice', () => {
+  const v1 = [
+    { _id: 'a', name: 'v1', followers: [{ _id: 'a2' }] },
+    { _id: 'a2', name: 'f' },
+  ] as never;
+  const out = v2Results(
+    body('service', [
+      hit('a', { group_key: 'g' }),
+      hit('a2', { group_key: 'g', folded: true }),
+    ]),
+    v1,
+  )!;
+  assert.deepEqual(
+    out.results[0].followers?.map((r) => r._id),
+    ['a2'],
+  );
+});
+
 test('miles: from a search point to the follower; none without a point or a location', () => {
   const near = { location: { type: 'Point', coordinates: [-122.3, 47.6] } };
   assert.ok((milesFrom([-122.4, 47.6], near as never) ?? -1) > 0);
