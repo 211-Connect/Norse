@@ -1,12 +1,10 @@
 'use client';
 
 import { Check } from 'lucide-react';
-import { useAtomValue } from 'jotai';
 import { Fragment, useMemo } from 'react';
 
 import { Badge } from '@/app/(app)/shared/components/ui/badge';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
-import { userCoordinatesAtom } from '@/app/(app)/shared/store/search';
 
 import { useSearchResults } from '../context/search-results-context';
 import { SearchCardLayoutConfig } from '../types/card-layout-config';
@@ -18,6 +16,7 @@ import {
   useV2Search,
   useV2Url,
 } from '../v2/use-v2-search';
+import { searchPointOf } from '../utils/fold-miles';
 import { CardLayoutRenderer } from './card-layout-renderer';
 import { FoldLocations } from './fold-locations';
 import { NoResultsCard } from './no-results-card';
@@ -43,8 +42,6 @@ const DIVIDER: Record<NeedsGroup, string | null> = {
 
 export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
   const { results, currentPage, region } = useSearchResults();
-  const userCoords = useAtomValue(userCoordinatesAtom);
-  const searchPoint = region ? null : userCoords;
   const { data, placeBlocked, query } = useV2Search();
   const needLabels = useMemo(() => needLabelsOf(data), [data]);
   const needLabel = (code: string) => needLabels.get(code) ?? code;
@@ -90,6 +87,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     groups.every((g) => g === 'none');
 
   const area = locationNote(data?.resolved_location);
+  const searchPoint = region ? null : searchPointOf(params.get('coords'));
 
   if (placeBlocked) return <ResultsPlaceStep />;
 

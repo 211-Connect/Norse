@@ -3,7 +3,7 @@ import test from 'node:test';
 
 import { buildV2Url } from '../src/app/(app)/features/search/v2/v2-request';
 import { v2Results } from '../src/app/(app)/features/search/v2/v2-results';
-import { milesFrom } from '../src/app/(app)/features/search/utils/fold-miles';
+import { milesFrom, searchPointOf } from '../src/app/(app)/features/search/utils/fold-miles';
 
 const page = new URLSearchParams('query=food&group_by=location');
 const get = (url: string, key: string) => new URL(url).searchParams.get(key);
@@ -107,6 +107,13 @@ test('miles: from a search point to the follower; none without a point or a loca
   assert.ok((milesFrom([-122.4, 47.6], near as never) ?? -1) > 0);
   assert.equal(milesFrom(null, near as never), undefined);
   assert.equal(milesFrom([-122.4, 47.6], {} as never), undefined);
+});
+
+test('search point: the coords param, or none when missing or malformed', () => {
+  assert.deepEqual(searchPointOf('-122.3,47.6'), [-122.3, 47.6]);
+  for (const bad of [null, undefined, '', '1', 'a,b', '1,', '1,2,3']) {
+    assert.equal(searchPointOf(bad), null, String(bad));
+  }
 });
 
 test('fold text has en and es keys', async () => {

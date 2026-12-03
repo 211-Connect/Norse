@@ -12,3 +12,14 @@ export const milesFrom = (
   if (!from || from.length !== 2 || !point) return undefined;
   return distanceBetweenCoordsInMiles(from as Coords, point);
 };
+
+export const searchPointOf = (
+  coords: string | null | undefined,
+): [number, number] | null => {
+  const parts = (coords ?? '').split(',');
+  if (parts.length !== 2 || parts.some((part) => part.trim() === '')) {
+    return null;
+  }
+  const [lng, lat] = parts.map(Number);
+  return Number.isFinite(lng) && Number.isFinite(lat) ? [lng, lat] : null;
+};
