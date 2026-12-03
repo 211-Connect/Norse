@@ -42,7 +42,9 @@ redirect that might need to change.
 
 **Where it runs.** In `src/proxy.ts` after the role gate and the crawl trap (docs/bot-protection.md), before the
 tenant lookup and Arcjet: a stale URL costs no CMS call, and a crawler gets the 301 instead of a bot-protection
-403. Every tenant.
+403. Every tenant. On tenants with trailing slashes (`NEXT_PUBLIC_WITH_TRAILING_SLASHES`, e.g. MBOA) Next's own
+308 that adds the slash runs before the proxy, so the chain is `/es/es/search?…` → 308 `/es/es/search/?…` → 301
+`/es/search/?…`.
 
 **Why in code, not Cloudflare.** It has tests, goes through review, and covers every tenant, locale and base path
 with one rule, like the crawl trap.
@@ -103,4 +105,5 @@ panel (`use-search-results-navigation.ts`), sort and pagination do this; `Locali
 - `tests/locale-prefix-links.test.ts`: `LocalizedLink` and pagination render one locale prefix.
 - `tests/repeated-locale-redirect.test.ts`: what the proxy redirects and what it leaves alone.
 - `e2e/translations.spec.ts` › "Localized Search Pagination" and "Repeated Locale Redirect": single-prefix
-  pagination links, and the 301 through the deployed app (matcher, base path, CDN).
+  pagination links, and the 301 through the deployed app (matcher, base path, CDN), following a trailing-slash
+  308 before it.
