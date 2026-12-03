@@ -13,12 +13,14 @@ import {
   isWeakMatch,
   locationNote,
   type NeedsGroup,
+  useV2Navigate,
   useV2Search,
   useV2Url,
 } from '../v2/use-v2-search';
 import { CardLayoutRenderer } from './card-layout-renderer';
 import { NoResultsCard } from './no-results-card';
 import { ResultsPlaceStep } from './results-place-step';
+import { TypedTownLineView } from './typed-town-line';
 import { V2ErrorCard } from './v2-error-card';
 import { useV2Failure } from './v2-failure-context';
 import {
@@ -27,6 +29,7 @@ import {
   weakMatchText,
 } from '../v2/v2-results';
 import { isV2QueryTooLong } from '../v2/query-length';
+import { typedTownLine } from '../v2/v2-typed-town';
 
 type RenderResultsV2Props = {
   cardLayout: SearchCardLayoutConfig;
@@ -85,11 +88,21 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     groups.every((g) => g === 'none');
 
   const area = locationNote(data?.resolved_location);
+  const townLine = typedTownLine(data);
+  const savedPlace = params.get('location');
+  const { write } = useV2Navigate();
 
   if (placeBlocked) return <ResultsPlaceStep />;
 
   return (
     <>
+      {townLine && (
+        <TypedTownLineView
+          line={townLine}
+          savedPlace={savedPlace}
+          onChange={write}
+        />
+      )}
       {area && (
         <p
           role="status"

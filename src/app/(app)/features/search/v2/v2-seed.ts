@@ -93,6 +93,7 @@ const CALL_KEYS = [
   'location',
   'coords',
   'distance',
+  'town',
   'page',
   'sort',
 ] as const;
