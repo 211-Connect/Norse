@@ -2,7 +2,7 @@
 
 import { primeKeyboard } from '@/app/(app)/shared/lib/prime-keyboard';
 import { useAtomValue, useSetAtom } from 'jotai';
-import { ArrowUp, MapPin, Search } from 'lucide-react';
+import { ArrowUp, Loader2, MapPin, Search } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { ReactNode, useEffect, useRef, useState, useTransition } from 'react';
 
@@ -14,6 +14,7 @@ import {
   canSubmitSearch,
   hasSavedLocation,
 } from '@/app/(app)/features/search/v2/guide-rules';
+import { useMirrorNavigating } from '@/app/(app)/features/search/v2/use-v2-search';
 import { V2_MAX_QUERY_LENGTH } from '@/app/(app)/features/search/v2/query-length';
 import { buildSearchLocationPayload } from '@/app/(app)/shared/lib/search-location-meta';
 
@@ -61,6 +62,7 @@ export function SearchInlineBox({
   const [locationError, setLocationError] = useState(false);
   const userCoordinates = useAtomValue(userCoordinatesAtom);
   const [isPending, startTransition] = useTransition();
+  useMirrorNavigating(isPending);
   const [isBusy, setIsBusy] = useState(false);
   const [editingLocation, setEditingLocation] = useState(false);
   const [emptyError, setEmptyError] = useState(false);
@@ -247,10 +249,19 @@ export function SearchInlineBox({
         <button
           type="submit"
           aria-label="Search"
+          aria-busy={isBusy || isPending}
           disabled={isBusy || isPending}
           className="bg-primary text-primary-foreground absolute right-2.5 bottom-2.5 flex size-9 cursor-pointer items-center justify-center rounded-lg after:absolute after:-inset-1 after:content-[''] disabled:opacity-60 md:right-3 md:bottom-3"
         >
-          <ArrowUp className="size-5" aria-hidden="true" />
+          {isBusy || isPending ? (
+            <Loader2
+              className="size-5 motion-safe:animate-spin"
+              aria-hidden="true"
+              data-testid="search-inline-spinner"
+            />
+          ) : (
+            <ArrowUp className="size-5" aria-hidden="true" />
+          )}
         </button>
       </form>
       <QueryLengthNote value={searchTerm} />

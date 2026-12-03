@@ -156,3 +156,15 @@ export function v2ResultsRefreshing({
   if (!v2On || !query || failed || placeBlocked) return false;
   return navigating || (isFetching && isPlaceholderData);
 }
+
+export function v2Searching({
+  isFetching,
+  isWriting,
+  navigating,
+}: {
+  isFetching: boolean;
+  isWriting: boolean;
+  navigating: boolean;
+}): boolean {
+  return isFetching || isWriting || navigating;
+}

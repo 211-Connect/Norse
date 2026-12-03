@@ -262,18 +262,22 @@ function rememberAnswer(changes: V2Changes, next: URLSearchParams) {
 
 export const v2NavigatingAtom = atom(false);
 
-export function useV2Navigate() {
-  const { params, needs, passedNeeds, asked } = useV2Url();
-  const appConfig = useAppConfig();
-  const pathname = usePathname();
-  const router = useRouter();
-  const [isPending, startTransition] = useTransition();
+export function useMirrorNavigating(isPending: boolean) {
   const setNavigating = useSetAtom(v2NavigatingAtom);
   useEffect(() => {
     if (!isPending) return;
     setNavigating(true);
     return () => setNavigating(false);
   }, [isPending, setNavigating]);
+}
+
+export function useV2Navigate() {
+  const { params, needs, passedNeeds, asked } = useV2Url();
+  const appConfig = useAppConfig();
+  const pathname = usePathname();
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+  useMirrorNavigating(isPending);
 
   const write = useCallback(
     (changes: V2Changes, history: 'push' | 'replace' = 'push') => {
