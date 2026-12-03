@@ -166,34 +166,60 @@ export function withEmergencyAnswers(q: V2Question): V2Question {
   return { ...q, options };
 }
 
-export function emergencyPopupMode(
+export type CrisisView = 'high' | 'medium' | 'none';
+
+export function crisisViewOf(
   q: (Pick<V2Question, 'id'> & PlacementInput) | undefined,
   urgency: string | null | undefined,
   asked: readonly string[],
-
   stale = false,
-): 'ask' | 'danger' | null {
-  if (!q || isSoftEmergency(q)) return null;
-  if (urgency === 'U-0') return 'danger';
-  if (urgency && urgency !== 'U-X') return null;
-  return stale || asked.includes(q.id) ? null : 'ask';
+): CrisisView {
+  if (urgency === 'U-0') return q && asked.includes(q.id) ? 'none' : 'high';
+  if (!q) return 'none';
+  if (urgency && urgency !== 'U-X') return 'none';
+  if (asked.includes(q.id)) return 'none';
+  if (!isSoftEmergency(q)) return 'high';
+  return stale ? 'none' : 'medium';
+}
+
+export const MAX_CRISIS_PINS = 3;
+
+export function crisisPinsOf(
+  hits: readonly Pick<V2Hit, '_id' | '_source'>[],
+): string[] {
+  const ids: string[] = [];
+  for (const hit of hits) {
+    if (hit._source?.pinned !== true || ids.length >= MAX_CRISIS_PINS) break;
+    ids.push(hit._id);
+  }
+  return ids;
+}
+
+export const crisisWasLeft = (
+  q: (Pick<V2Question, 'id'> & PlacementInput) | undefined,
+  urgency: string | null | undefined,
+  asked: readonly string[],
+) =>
+  Boolean(q) &&
+  !isSoftEmergency(q) &&
+  asked.includes(q!.id) &&
+  crisisViewOf(q, urgency, asked) === 'none';
+
+export function orderCrisisResults<T extends { _id: string }>(
+  results: readonly T[],
+  crisisIds: readonly string[],
+  mode: 'high' | 'left' | 'none',
+): T[] {
+  if (mode === 'none' || crisisIds.length === 0) return [...results];
+  const crisis = results.filter((r) => crisisIds.includes(r._id));
+  const rest = results.filter((r) => !crisisIds.includes(r._id));
+  return mode === 'high' ? [...crisis, ...rest] : [...rest, ...crisis];
 }
 
 export const isUrgencyAnswered = (urgency?: string | null) =>
   Boolean(urgency) && urgency !== 'U-0' && urgency !== 'U-X';
 
 const FOLLOW_UP_JOIN = '. ';
-
-export const isDangerDismissed = (
-  dismissedQuery: string | null,
-  query: string,
-  urgency: string | null | undefined,
-) =>
-  Boolean(query) &&
-  Boolean(dismissedQuery) &&
-  (dismissedQuery === query ||
-    query.startsWith(`${dismissedQuery}${FOLLOW_UP_JOIN}`)) &&
-  urgency === 'U-0';
 
 export const isV2Body = (body: unknown): body is V2Response => {
   const b = body as Partial<V2Response> | null | undefined;
@@ -331,7 +357,7 @@ export function otherChanges(
   return { ...keep, ...answerChanges(question, [], state), ...cleared };
 }
 
-const EMERGENCY_QUESTION_ID = 'emergency';
+export const EMERGENCY_QUESTION_ID = 'emergency';
 
 export function followUpSafety(
   seen: {
