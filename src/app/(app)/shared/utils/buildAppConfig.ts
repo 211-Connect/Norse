@@ -578,8 +578,7 @@ export async function buildAppConfig(
       unlocatedInAreaSearch:
         resourceDirectory.search.searchSettings.unlocatedInAreaSearch ??
         DEFAULT_UNLOCATED,
-      typedTownV2:
-        resourceDirectory.search.searchSettings.typedTownV2 ?? false,
+      typedTownV2: resourceDirectory.search.searchSettings.typedTownV2 ?? false,
       texts: {
         locationInputPlaceholder:
           resourceDirectory.search.texts?.locationInputPlaceholder ?? undefined,

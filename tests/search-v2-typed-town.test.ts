@@ -17,7 +17,10 @@ const spokane = { id: 'place:1', name: 'Spokane', state: 'WA' };
 test('setting off or unset: every search call sends town=off, even if the URL asks for nothing', () => {
   for (const search of [undefined, null, {}, { typedTownV2: false }]) {
     const page = new URLSearchParams('query=food+bank+spokane');
-    assert.equal(get(buildV2Url('http://api', page, 't', search), 'town'), 'off');
+    assert.equal(
+      get(buildV2Url('http://api', page, 't', search), 'town'),
+      'off',
+    );
     assert.equal(
       get(buildPinsUrl('http://api', page, 't', search), 'town'),
       'off',
@@ -38,7 +41,10 @@ test('setting on: no town param, except the undo town=off from the URL; junk val
 });
 
 test('the call string (cache key) carries town', () => {
-  assert.match(v2CallString(new URLSearchParams('query=a&town=off') as never), /town=off/);
+  assert.match(
+    v2CallString(new URLSearchParams('query=a&town=off') as never),
+    /town=off/,
+  );
 });
 
 test('line: applied from location_used, offer from location_note, none otherwise', () => {
@@ -61,7 +67,11 @@ test('line: applied from location_used, offer from location_note, none otherwise
   assert.equal(typedTownLine({ location_used: { source: 'request' } }), null);
   assert.equal(
     typedTownLine({
-      location_used: { source: 'query', region: spokane, town_lookup_failed: true },
+      location_used: {
+        source: 'query',
+        region: spokane,
+        town_lookup_failed: true,
+      },
     }),
     null,
   );
@@ -70,7 +80,9 @@ test('line: applied from location_used, offer from location_note, none otherwise
 });
 
 test('undo adds town=off and keeps the saved place; a new query drops it', () => {
-  const url = new URLSearchParams('query=food+bank+spokane&location=Seattle&coords=-122.3,47.6');
+  const url = new URLSearchParams(
+    'query=food+bank+spokane&location=Seattle&coords=-122.3,47.6',
+  );
   const undone = nextV2Params(url, undoTownChanges());
   assert.equal(undone.get('town'), 'off');
   assert.equal(undone.get('location'), 'Seattle');
@@ -80,7 +92,9 @@ test('undo adds town=off and keeps the saved place; a new query drops it', () =>
 });
 
 test('pick writes the place for this search and town=off', () => {
-  const url = new URLSearchParams('query=port+angeles&location=Seattle&coords=-122.3,47.6');
+  const url = new URLSearchParams(
+    'query=port+angeles&location=Seattle&coords=-122.3,47.6',
+  );
   const next = nextV2Params(
     url,
     pickTownChanges({ ...spokane, centroid: { lat: 48.1, lng: -123.4 } }),

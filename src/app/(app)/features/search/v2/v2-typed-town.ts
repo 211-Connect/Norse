@@ -1,8 +1,4 @@
-import type {
-  V2Changes,
-  V2LocationRegion,
-  V2Response,
-} from './v2-contract';
+import type { V2Changes, V2LocationRegion, V2Response } from './v2-contract';
 
 export type TownSource = { typedTownV2?: unknown };
 
@@ -28,7 +24,11 @@ export function typedTownLine(
     return { kind: 'offer', places: places.slice(0, MAX_OFFERS) };
   }
   const used = data?.location_used;
-  if (used?.source === 'query' && !used.town_lookup_failed && used.region?.name) {
+  if (
+    used?.source === 'query' &&
+    !used.town_lookup_failed &&
+    used.region?.name
+  ) {
     return { kind: 'applied', place: used.region.name };
   }
   return null;

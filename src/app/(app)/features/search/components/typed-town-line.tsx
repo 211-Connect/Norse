@@ -38,6 +38,7 @@ export function TypedTownLineView({
             <span role="status">
               {t('typed_town_applied', {
                 place: line.place,
+                interpolation: { escapeValue: false },
                 defaultValue: 'Showing results in {{place}} from your search.',
               })}
             </span>
@@ -51,6 +52,7 @@ export function TypedTownLineView({
               {savedPlace
                 ? t('typed_town_undo_saved', {
                     place: savedPlace,
+                    interpolation: { escapeValue: false },
                     defaultValue: 'Search near {{place}} instead',
                   })
                 : t('typed_town_undo', {
