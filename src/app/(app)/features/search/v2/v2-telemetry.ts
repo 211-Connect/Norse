@@ -1,0 +1,50 @@
+import {
+  recordSearch,
+  recordSearchRequest,
+  type SearchObservation,
+} from '@/lib/telemetry/search';
+import type { SearchEngine } from '@/types/appConfig';
+
+import { isV2Body, totalOf } from './v2-contract';
+
+export type V2SearchSettings = {
+  searchEngine?: SearchEngine;
+  resultsLimit?: number;
+};
+
+const positiveInt = (value: string | null | undefined): number | undefined => {
+  const n = parseInt(value ?? '', 10);
+  return Number.isInteger(n) && n > 0 ? n : undefined;
+};
+
+export function v2SearchObservation(
+  body: unknown,
+  params: Pick<URLSearchParams, 'get'>,
+  settings?: V2SearchSettings | null,
+): SearchObservation {
+  const ok = isV2Body(body);
+  return {
+    api: 'v2',
+    engine: settings?.searchEngine ?? 'classic',
+    page: positiveInt(params.get('page')) ?? 1,
+    limit: positiveInt(params.get('limit')) ?? settings?.resultsLimit ?? 25,
+    results: ok ? body.search.hits.hits.length : 0,
+    totalResults: ok ? totalOf(body) : 0,
+    cacheHit: false,
+  };
+}
+
+export function recordV2Search(
+  body: unknown,
+  params: Pick<URLSearchParams, 'get'>,
+  settings?: V2SearchSettings | null,
+  sinks: {
+    full: (o: SearchObservation) => void;
+    requestOnly: (o: SearchObservation) => void;
+  } = { full: recordSearch, requestOnly: recordSearchRequest },
+): void {
+  const observation = v2SearchObservation(body, params, settings);
+
+  if (isV2Body(body)) sinks.full(observation);
+  else sinks.requestOnly(observation);
+}
