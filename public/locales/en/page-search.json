@@ -1,4 +1,8 @@
 {
+  "typed_town_applied": "Showing results in {{place}} from your search.",
+  "typed_town_undo_saved": "Search near {{place}} instead",
+  "typed_town_undo": "Do not use this place",
+  "typed_town_offer": "Did you mean",
   "learn_more": "Learn More",
   "filter_results": "Filter results",
   "filters": "Filters",

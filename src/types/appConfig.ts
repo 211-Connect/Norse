@@ -168,6 +168,8 @@ export type AppConfig = {
     areaMatch: AreaMatch;
     /** Sent as `unlocated` with every area search (`region`). */
     unlocatedInAreaSearch: Unlocated;
+    /** v2 only: off sends `town=off`, so a place typed in the query is ignored. */
+    typedTownV2: boolean;
     texts?: {
       title?: string;
       queryInputPlaceholder?: string;

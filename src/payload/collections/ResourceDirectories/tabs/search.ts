@@ -400,6 +400,20 @@ export const search: Tab = {
           },
         },
         {
+          name: 'typedTownV2',
+          type: 'checkbox',
+          label: 'v2 search: a town typed in the query sets the search area',
+          defaultValue: false,
+          admin: {
+            description:
+              'v2 search only. "food bank spokane" searches Spokane, whatever the saved location is. A line above the results says so and offers the saved location back. Off: the query place is ignored.',
+          },
+          access: {
+            create: superAdminOrSupportOrTenantAccess,
+            update: superAdminOrSupportOrTenantAccess,
+          },
+        },
+        {
           name: 'unlocatedInAreaSearch',
           type: 'select',
           dbName: 'unlocated',

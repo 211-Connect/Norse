@@ -8,6 +8,7 @@ export type V2HostConfig = {
   search?: {
     areaMatch?: unknown;
     unlocatedInAreaSearch?: unknown;
+    typedTownV2?: unknown;
 
     searchEngine?: 'classic' | 'hybrid' | 'ai_classification';
     resultsLimit?: number;
