@@ -29,6 +29,10 @@ export enum AnalyticsEvent {
   ResourceViewed = 'resource_viewed',
   HighlightClick = 'highlight_click',
   AlertClick = 'alert_click',
+  V2QuestionShown = 'v2_question_shown',
+  V2QuestionAnswered = 'v2_question_answered',
+  V2EmergencyShown = 'v2_emergency_shown',
+  V2HotlineClick = 'v2_hotline_click',
 }
 
 type PendingUmamiEvent = {

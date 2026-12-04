@@ -59,6 +59,10 @@ const URL_EDIT =
 
 /** Where the current URL may be edited or navigated to, how many times, and why. */
 const ALLOWED_EDITS: Record<string, { count: number; why: string }> = {
+  'app/(app)/features/search/components/radius-select.tsx': {
+    count: 1,
+    why: 'v2 radius dropdown writes distance and page 1 into the current URL (Payload radiusSelectValues)',
+  },
   'app/(app)/features/search/components/sort-select.tsx': {
     count: 1,
     why: 'sort edits the current URL (BUILDERS 8, parity harness "sort")',
@@ -76,6 +80,10 @@ const ALLOWED_EDITS: Record<string, { count: number; why: string }> = {
     count: 1,
     why: 'pushes what buildSearchUrl wrote (BUILDERS 2)',
   },
+  'app/(app)/features/search/v2/use-v2-search.ts': {
+    count: 1,
+    why: 'v2 guide: writes its answers into the current URL, and opens results through resultsUrlFor (the serializer)',
+  },
   'app/(app)/features/search/hooks/useOnSearchSubmit.ts': {
     count: 2,
     why: 'a typeahead topic of type link opens its CMS href verbatim (BUILDERS 3)',
@@ -92,6 +100,10 @@ const ALLOWED_EDITS: Record<string, { count: number; why: string }> = {
   'app/(app)/shared/hooks/use-printable-directory-search-context.ts': {
     count: 1,
     why: 'dismissing the directory context removes pdid, pdsid and pdsrcid from the current URL (BUILDERS 11) and keeps the rest as received',
+  },
+  'app/(app)/features/search/components/search-landing.tsx': {
+    count: 1,
+    why: 'the landing popup closes to the home page with a fixed path, no search URL built',
   },
   'app/(app)/shared/components/header.tsx': {
     count: 3,

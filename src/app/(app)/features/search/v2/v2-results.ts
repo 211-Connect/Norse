@@ -1,0 +1,137 @@
+import { formatAddressForDisplay } from '@/app/(app)/shared/lib/utils';
+import type { ResultType } from '@/app/(app)/shared/store/results';
+import { transformFacetsToArray } from '@/app/(app)/shared/utils/toFacetsWithTranslation';
+import { ensureUrlProtocol } from '@/utils';
+
+import { totalOf, type V2Hit, type V2Response } from './v2-contract';
+
+const obj = (value: unknown): Record<string, any> =>
+  value && typeof value === 'object' ? (value as Record<string, any>) : {};
+
+export function hitToResult(
+  hit: V2Hit,
+  facetDefinitions: Record<string, Record<string, string>> = {},
+  locale = 'en',
+): ResultType {
+  const source = obj(hit._source);
+  const service = obj(source.service);
+  const location = obj(source.location);
+  const organization = obj(source.organization);
+  const facets = transformFacetsToArray(
+    source.facets,
+    facetDefinitions,
+    locale,
+  );
+  const result = {
+    _id: hit._id,
+    id: source.service_at_location_id ?? null,
+    alert: service.alert ?? null,
+    alertDate: service.alertDate ?? null,
+    priority: source.priority,
+    serviceName: service.name ?? null,
+    attribution: source.attribution ?? null,
+    name: source.name ?? null,
+    locationName: location.name ?? null,
+    organizationAlternateName: organization.alternate_name ?? null,
+    summary: service.summary ?? null,
+    description: service.description ?? null,
+    phone: source.phone ?? null,
+    website: ensureUrlProtocol(source.url as string | undefined),
+    address: formatAddressForDisplay(location.physical_address),
+    location: location.point ?? null,
+    taxonomies: source.taxonomies ?? null,
+    eligibility: service.eligibility ?? null,
+    applicationProcess: service.application_process ?? null,
+    hours: source.schedule ?? null,
+    attributeValues: source.attribute_values ?? null,
+
+    facets: facets.length > 0 ? facets : null,
+  };
+  return Object.fromEntries(
+    Object.entries(result).filter(([, value]) => value != null),
+  ) as unknown as ResultType;
+}
+
+export function v2Results(
+  data: V2Response | null | undefined,
+  v1: readonly ResultType[],
+  locale = 'en',
+): { results: ResultType[]; totalResults: number } | null {
+  const hits = data?.search?.hits?.hits;
+  if (!data || !Array.isArray(hits)) return null;
+  const v1ById = new Map(v1.map((result) => [result._id, result]));
+
+  const facetDefinitions = Object.fromEntries(
+    (Array.isArray(data.facets) ? data.facets : []).map((f) => [
+      f.key,
+      { [locale]: f.name?.locale, en: f.name?.en },
+    ]),
+  );
+  return {
+    results: hits.map(
+      (hit) =>
+        v1ById.get(hit._id) ?? hitToResult(hit, facetDefinitions, locale),
+    ),
+    totalResults: totalOf(data),
+  };
+}
+
+export function needLabelsOf(
+  data: V2Response | null | undefined,
+): Map<string, string> {
+  const labels = new Map<string, string>();
+  for (const question of data?.clarification?.questions ?? []) {
+    for (const option of question.options ?? []) {
+      if (option.parameter !== 'urgency' && option.label) {
+        labels.set(option.value, option.label);
+      }
+    }
+  }
+  return labels;
+}
+
+export function weakMatchText(
+  fallbackText: string | undefined,
+  contactNumber: string | undefined,
+): string {
+  const text = fallbackText?.trim();
+  return (
+    text ||
+    `No results found for your search. Need help? Call ${contactNumber ?? '211'}.`
+  );
+}
+
+export function v2CallFailed({
+  v2On,
+  query,
+  data,
+  isError,
+  failureCount,
+}: {
+  v2On: boolean;
+  query: string;
+  data: V2Response | null | undefined;
+  isError: boolean;
+  failureCount: number;
+}): boolean {
+  if (!v2On || !query) return false;
+  if (v2Results(data, []) !== null) return false;
+  return isError || failureCount > 0 || Boolean(data);
+}
+
+export function v2ResultsPending({
+  v2On,
+  query,
+  data,
+  failed,
+  placeBlocked,
+}: {
+  v2On: boolean;
+  query: string;
+  data: V2Response | null | undefined;
+  failed: boolean;
+  placeBlocked: boolean;
+}): boolean {
+  if (!v2On || !query || failed || placeBlocked) return false;
+  return v2Results(data, []) === null;
+}

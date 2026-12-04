@@ -62,6 +62,7 @@ const APP_API_PREFIXES = [
   '/api/resource-titles',
   '/api/search-config',
   '/api/search-pins',
+  '/api/v2-search',
   '/api/webhook',
 ];
 

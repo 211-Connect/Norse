@@ -23,6 +23,7 @@ export const getSortOption = (
   currentSort: string | null,
   coords: number[] | null | undefined,
   rankableByDistance = false,
+  isV2 = false,
 ): SortOption => {
   const located = isValidCoordinate(coords);
 
@@ -30,5 +31,5 @@ export const getSortOption = (
     return currentSort === 'distance' && !located ? 'relevance' : currentSort;
   }
 
-  return located && rankableByDistance ? 'distance' : 'relevance';
+  return located && rankableByDistance && !isV2 ? 'distance' : 'relevance';
 };
