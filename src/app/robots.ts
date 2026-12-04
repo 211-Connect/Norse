@@ -30,11 +30,13 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
   const host = parseHost(headersList.get('host') ?? '');
 
   let tenantNoindex = false;
+  let botPolicy: unknown;
   try {
     const tenant = await getTenantByHost(host);
     tenantNoindex = tenant?.seo?.noindex ?? false;
+    botPolicy = tenant?.seo?.botPolicy;
   } catch {
-    // On lookup failure, fall back to the global env gate only.
+    // On lookup failure: the global env gate and the Default bot policy.
   }
 
   // Block all search engines when the global gate blocks indexing (non-prod /
@@ -51,5 +53,5 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
   }
 
   const sitemap = await sitemapUrl();
-  return { ...indexableRobotsRules(), ...(sitemap && { sitemap }) };
+  return { ...indexableRobotsRules(botPolicy), ...(sitemap && { sitemap }) };
 }

@@ -30,6 +30,13 @@ import {
   maskIpList,
   redactHeaders,
 } from './redact';
+import type { BotVerdict } from '@/lib/bot-policy';
+
+import {
+  applyBotPolicy,
+  type BotPolicyOutcome,
+  isPolicyDenied,
+} from './bot-policy';
 import type { ArcjetRequestContext } from './request';
 import {
   CODE_RULE_MODES,
@@ -65,6 +72,7 @@ import type { ArcjetLog, ArcjetRequestLike } from './types';
  * (MBOA) still logs masked headers through pino, at debug.
  */
 
+export * from './bot-policy';
 export * from './client-ip';
 export * from './decision-record';
 export * from './decision-sampling';
@@ -185,6 +193,11 @@ export interface ArcjetCallOptions {
   correlationId?: string;
   metadata?: Record<string, string>;
   characteristics?: Record<string, string>;
+  /**
+   * The tenant's bot policy (`botVerdictFor`); the Default policy when
+   * absent. Decides which identified bots are denied (docs/bot-policy.md).
+   */
+  botVerdict?: (bot: string) => BotVerdict;
 }
 
 export interface ArcjetClientLike {
@@ -209,19 +222,6 @@ function requestContext(request: ArcjetRequestLike, pathName: string) {
     host: request.headers.get('host') ?? 'unknown',
     pathName,
   };
-}
-
-function allowedBotsOf(decision: ArcjetDecision): string[] {
-  const bots = new Set<string>();
-  if (decision.reason.isBot()) {
-    for (const bot of decision.reason.allowed) bots.add(bot);
-  }
-  for (const result of decision.results) {
-    if (result.reason.isBot()) {
-      for (const bot of result.reason.allowed) bots.add(bot);
-    }
-  }
-  return [...bots];
 }
 
 function botFlagsOf(decision: ArcjetDecision) {
@@ -250,9 +250,15 @@ function ipSummaryOf(decision: ArcjetDecision): ArcjetIpSummary | undefined {
   };
 }
 
-/** Details common to every conclusion with a decision. */
-function detailsOf(decision: ArcjetDecision): ArcjetDecisionDetails {
-  const allowedBots = allowedBotsOf(decision);
+/**
+ * Details common to every conclusion with a decision. `allowedBots` are the
+ * identified bots the tenant's policy allows.
+ */
+function detailsOf(
+  decision: ArcjetDecision,
+  policy: BotPolicyOutcome | undefined,
+): ArcjetDecisionDetails {
+  const allowedBots = policy?.allowed ?? [];
   const ip = ipSummaryOf(decision);
   return {
     decisionId: decision.id,
@@ -265,19 +271,6 @@ function detailsOf(decision: ArcjetDecision): ArcjetDecisionDetails {
     ruleResults: arcjetRuleResults(decision),
     ...(ip && { ip }),
   };
-}
-
-function deniedBotsOf(decision: ArcjetDecision): string[] {
-  const bots = new Set<string>();
-  if (decision.reason.isBot()) {
-    for (const bot of decision.reason.denied) bots.add(bot);
-  }
-  for (const result of decision.results) {
-    if (result.conclusion === 'DENY' && result.reason.isBot()) {
-      for (const bot of result.reason.denied) bots.add(bot);
-    }
-  }
-  return [...bots];
 }
 
 function errorMessageOf(decision: ArcjetDecision): string {
@@ -436,9 +429,14 @@ export function createArcjetProtect(
       };
     }
     const timing = stopTimer();
-    const base = detailsOf(decision);
-    // An ERROR decision carries no Decide API answer to evaluate.
-    const codeResults = decision.isErrored()
+    // An ERROR decision carries no Decide API answer: no bot policy and no
+    // code rules to apply to it.
+    const errored = decision.isErrored();
+    const policy = errored
+      ? undefined
+      : applyBotPolicy(decision, call.botVerdict, call.route);
+    const base = detailsOf(decision, policy);
+    const codeResults = errored
       ? []
       : codeRuleResults(
           {
@@ -459,16 +457,20 @@ export function createArcjetProtect(
       ruleResults: [...(base.ruleResults ?? []), ...codeResults],
       timing,
     };
-    const codeDenied = !decision.isDenied() && isCodeRuleDenial(codeResults);
+    const policyDenied = policy ? isPolicyDenied(policy) : false;
+    const codeDenied = !policyDenied && isCodeRuleDenial(codeResults);
 
-    if (decision.isDenied() || codeDenied) {
-      const deniedBots = deniedBotsOf(decision);
+    if (policyDenied || codeDenied) {
+      const deniedBots = policy?.denied ?? [];
       const enforced = isEnforcedHost(request, enforcement);
       // A LIVE code rule counts as a filter denial (classification:
-      // nefarious, `arcjet-classification.ts`).
-      const reasonType = codeDenied
-        ? 'FILTER'
-        : (decision.reason.type ?? 'unknown');
+      // nefarious, `arcjet-classification.ts`); a bot the policy denies is a
+      // BOT denial even when Arcjet itself allowed it.
+      let reasonType = 'BOT';
+      if (codeDenied) reasonType = 'FILTER';
+      else if (policy?.otherRuleDenied) {
+        reasonType = decision.reason.type ?? 'unknown';
+      }
       recordDecision(timing, false);
       return enforced
         ? {

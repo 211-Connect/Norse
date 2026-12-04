@@ -12,9 +12,10 @@ import { NextRequest } from 'next/server';
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
+import { ARCJET_DETECT_BOT_ALLOW } from '../src/lib/bot-policy';
+
 import {
   arcjetClientFor,
-  ARCJET_ALLOWED_BOTS,
   ARCJET_DEFAULT_TIMEOUT_MS,
   ARCJET_ENFORCEMENT,
   type ArcjetEnforcement,
@@ -177,41 +178,17 @@ const SENSITIVE_HEADERS = {
   'x-custom-header': 'not-on-the-allowlist',
 };
 
-describe('allow list (ISS-2305)', () => {
-  test('names bots: the only category is MONITOR', () => {
-    const categories = ARCJET_ALLOWED_BOTS.filter((b) =>
-      b.startsWith('CATEGORY:'),
+describe('detectBot allows every category (docs/bot-policy.md)', () => {
+  test('Arcjet only identifies: the allow list is every Arcjet category', () => {
+    assert.ok(ARCJET_DETECT_BOT_ALLOW.length > 20);
+    for (const entry of ARCJET_DETECT_BOT_ALLOW) {
+      assert.ok(entry.startsWith('CATEGORY:'), entry);
+    }
+    assert.ok(
+      (ARCJET_DETECT_BOT_ALLOW as readonly string[]).includes(
+        'CATEGORY:BOTNET',
+      ),
     );
-    assert.deepEqual(categories, ['CATEGORY:MONITOR']);
-  });
-
-  test('contains the agreed crawlers and the MBOA requirements', () => {
-    for (const bot of [
-      'GOOGLE_CRAWLER',
-      'BING_CRAWLER',
-      'GOOGLE_ADSBOT_MOBILE',
-      'META_WEBINDEXER',
-      'FACEBOOK_CRAWLER',
-      'IMESSAGE_PREVIEW',
-      'OPENAI_CRAWLER',
-      'ANTHROPIC_CRAWLER_SEARCH',
-      'PERPLEXITY_CRAWLER',
-      'AMAZON_CRAWLER',
-      'SITEIMPROVE_CRAWLER',
-      'ARCJET_SIGNALS',
-    ]) {
-      assert.ok((ARCJET_ALLOWED_BOTS as readonly string[]).includes(bot), bot);
-    }
-  });
-
-  test('does not name the bots the category list let in', () => {
-    for (const bot of ['EXA_SEARCHBOT', 'AZURE_AI_SEARCHBOT', 'LINKUP_BOT']) {
-      assert.equal(
-        (ARCJET_ALLOWED_BOTS as readonly string[]).includes(bot),
-        false,
-        bot,
-      );
-    }
   });
 });
 
@@ -421,15 +398,12 @@ describe('no-User-Agent filter rule (ISS-1744)', () => {
     assert.equal(parseRateLimitPerMinute('abc'), 60);
   });
 
-  test('route rules: only print adds rules (bots LIVE, rate limit DRY_RUN)', () => {
+  test('route rules: only print adds a rule (rate limit DRY_RUN); its bots are decided in code', () => {
     assert.deepEqual(routeRules('search'), []);
     const print = routeRules('print');
     assert.deepEqual(
       print.map((r) => [r.type, r.mode]),
-      [
-        ['BOT', 'LIVE'],
-        ['RATE_LIMIT', 'DRY_RUN'],
-      ],
+      [['RATE_LIMIT', 'DRY_RUN']],
     );
   });
 });

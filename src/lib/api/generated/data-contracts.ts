@@ -177,6 +177,8 @@ export interface SearchHit {
   _routing: string | null;
   _source?: SearchSource;
   sort: number[] | null;
+  /** v2 only. Sent need codes this service matches, in sent order. Present only when the call sent needs. */
+  matched_needs?: string[];
 }
 
 export interface SearchHitsContainer {
@@ -242,6 +244,8 @@ export interface SearchResponseDto {
 export interface SearchPinDto {
   /** Document id, the same `_id` as a list hit. */
   id: string;
+  /** Present on v2 pins only. The service this location belongs to. Pins that share it are copies of one service. */
+  service_id?: string | null;
   service_at_location_id: string | null;
   name: string | null;
   physical_address: PhysicalAddressDto | null;
@@ -252,6 +256,8 @@ export interface SearchPinDto {
    * @example [-77.43,37.54]
    */
   coordinates: number[];
+  /** Present on a folded search. Pins and hits with the same `group_key` are locations of one service. */
+  group_key?: string;
 }
 
 export interface SearchPinsResponseDto {
@@ -784,6 +790,36 @@ export interface ReverseGeocodeResponseDto {
    * @example [-74.007,40.712,-74.005,40.714]
    */
   bbox?: number[];
+}
+
+export interface StateRegionDto {
+  /** @example "place:5370000" */
+  id: string;
+  type: "county" | "place";
+  /** @example "Tacoma" */
+  name: string;
+  /** @example "WA" */
+  state: string;
+  /**
+   * Places only: the globally unique canonical slug.
+   * @example "tacoma-wa"
+   */
+  slug?: string;
+  /**
+   * Places only: Census classification; known values include city, town, cdp and unknown.
+   * @example "city"
+   */
+  place_type?: string;
+  /**
+   * Places only: the county that contains the place's centroid; null when none does.
+   * @example "county:53053"
+   */
+  county_id?: string | null;
+}
+
+export interface StateRegionsResponseDto {
+  /** Every listed Region of the state, sorted by name. */
+  items: StateRegionDto[];
 }
 
 export interface RegionAttributionDto {
@@ -1348,6 +1384,157 @@ export interface BlockedTrafficResponse {
   hourly?: BlockedTrafficHourlyBucketDto[];
 }
 
+export interface CrawlerTrafficCountsDto {
+  /**
+   * 403 from bot protection.
+   * @example 120
+   */
+  blocked: number;
+  /**
+   * Denied on an observe-only host; the page was served.
+   * @example 40
+   */
+  logged: number;
+  /**
+   * 403 from Arcjet's per-IP rate limit.
+   * @example 5
+   */
+  ipRateLimited: number;
+  /**
+   * 429 from the per-minute limit, the tenant's or a named bot's (Redis, across instances).
+   * @example 3
+   */
+  rateLimited: number;
+  /**
+   * 429 from the per-instance concurrency limit (in memory).
+   * @example 2
+   */
+  busy: number;
+  /**
+   * Allowed crawlers, served.
+   * @example 900
+   */
+  allowed: number;
+  /**
+   * 429 from either load limit, recorded before busy and rate_limited were split.
+   * @example 0
+   */
+  shed: number;
+  /**
+   * Sum of all outcomes.
+   * @example 1065
+   */
+  total: number;
+}
+
+export interface CrawlerTrafficByCrawlerDto {
+  /**
+   * 403 from bot protection.
+   * @example 120
+   */
+  blocked: number;
+  /**
+   * Denied on an observe-only host; the page was served.
+   * @example 40
+   */
+  logged: number;
+  /**
+   * 403 from Arcjet's per-IP rate limit.
+   * @example 5
+   */
+  ipRateLimited: number;
+  /**
+   * 429 from the per-minute limit, the tenant's or a named bot's (Redis, across instances).
+   * @example 3
+   */
+  rateLimited: number;
+  /**
+   * 429 from the per-instance concurrency limit (in memory).
+   * @example 2
+   */
+  busy: number;
+  /**
+   * Allowed crawlers, served.
+   * @example 900
+   */
+  allowed: number;
+  /**
+   * 429 from either load limit, recorded before busy and rate_limited were split.
+   * @example 0
+   */
+  shed: number;
+  /**
+   * Sum of all outcomes.
+   * @example 1065
+   */
+  total: number;
+  /**
+   * Arcjet bot name; empty for requests with no identified crawler. For busy and rate_limited it is the bot the User-Agent names.
+   * @example "AHREFS_CRAWLER"
+   */
+  crawler: string;
+  /** @example "seo" */
+  classification: "seo" | "nefarious" | "unknown";
+}
+
+export interface CrawlerTrafficSeriesPointDto {
+  /**
+   * 403 from bot protection.
+   * @example 120
+   */
+  blocked: number;
+  /**
+   * Denied on an observe-only host; the page was served.
+   * @example 40
+   */
+  logged: number;
+  /**
+   * 403 from Arcjet's per-IP rate limit.
+   * @example 5
+   */
+  ipRateLimited: number;
+  /**
+   * 429 from the per-minute limit, the tenant's or a named bot's (Redis, across instances).
+   * @example 3
+   */
+  rateLimited: number;
+  /**
+   * 429 from the per-instance concurrency limit (in memory).
+   * @example 2
+   */
+  busy: number;
+  /**
+   * Allowed crawlers, served.
+   * @example 900
+   */
+  allowed: number;
+  /**
+   * 429 from either load limit, recorded before busy and rate_limited were split.
+   * @example 0
+   */
+  shed: number;
+  /**
+   * Sum of all outcomes.
+   * @example 1065
+   */
+  total: number;
+  /**
+   * Start of the UTC hour or day.
+   * @example "2026-11-17T14:00:00.000Z"
+   */
+  bucket: string;
+}
+
+export interface CrawlerTrafficResponse {
+  /** @example "day" */
+  granularity: "hour" | "day";
+  totals: CrawlerTrafficCountsDto;
+  /** Per crawler and classification, largest total first (top 100). */
+  byCrawler: CrawlerTrafficByCrawlerDto[];
+  /** Non-empty hour or day buckets in the range, oldest first. */
+  series: CrawlerTrafficSeriesPointDto[];
+}
+
 export interface EventPayloadDto {
   /**
    * Event name (1-255 characters)
@@ -1448,6 +1635,57 @@ export interface RecordBlockedTrafficDto {
 export interface RecordBlockedTrafficResponseDto {
   /**
    * Denials added across all buckets.
+   * @example 42
+   */
+  recorded: number;
+}
+
+export interface CrawlerTrafficBucketDto {
+  /**
+   * Start of the UTC hour the requests fall in (minutes, seconds and milliseconds must be zero). At most 7 days old and not in the future.
+   * @example "2026-11-17T14:00:00.000Z"
+   */
+  hour: string;
+  /**
+   * Arcjet bot name, e.g. `AHREFS_CRAWLER`. Empty when no crawler was identified. For a load-limit 429 (busy, rate_limited) it is the bot the User-Agent names, unverified.
+   * @maxLength 64
+   * @example "AHREFS_CRAWLER"
+   */
+  crawler: string;
+  /**
+   * blocked: 403 from bot protection. logged: denied on an observe-only host, served. ip_rate_limited: 403 from the per-IP rate limit. rate_limited: 429 from the per-minute limit (tenant or bot, Redis). busy: 429 from the per-instance concurrency limit. allowed: an allowed crawler, served. shed: 429 from either load limit (before the split; no longer written).
+   * @example "blocked"
+   */
+  outcome:
+    | "blocked"
+    | "logged"
+    | "ip_rate_limited"
+    | "rate_limited"
+    | "busy"
+    | "allowed"
+    | "shed";
+  /**
+   * Classification from Norse `classifyBlockedTraffic`.
+   * @example "seo"
+   */
+  classification: "seo" | "nefarious" | "unknown";
+  /**
+   * Requests to add to the bucket.
+   * @min 1
+   * @max 10000000
+   * @example 42
+   */
+  count: number;
+}
+
+export interface RecordCrawlerTrafficDto {
+  /** Per-bucket deltas for the tenant in x-tenant-id (max 1000). */
+  buckets: CrawlerTrafficBucketDto[];
+}
+
+export interface RecordCrawlerTrafficResponseDto {
+  /**
+   * Requests added across all buckets.
    * @example 42
    */
   recorded: number;
@@ -2220,171 +2458,6 @@ export interface ServiceDetailResponseDto {
   taxonomyPath: string[];
 }
 
-export interface CrawlerTrafficCountsDto {
-  /**
-   * 403 from bot protection.
-   * @example 120
-   */
-  blocked: number;
-  /**
-   * Denied on an observe-only host; the page was served.
-   * @example 40
-   */
-  logged: number;
-  /**
-   * 403 from the per-IP rate limit.
-   * @example 5
-   */
-  rateLimited: number;
-  /**
-   * Allowed crawlers, served.
-   * @example 900
-   */
-  allowed: number;
-  /**
-   * 429 from the per-tenant load limit.
-   * @example 0
-   */
-  shed: number;
-  /**
-   * Sum of all outcomes.
-   * @example 1065
-   */
-  total: number;
-}
-
-export interface CrawlerTrafficByCrawlerDto {
-  /**
-   * 403 from bot protection.
-   * @example 120
-   */
-  blocked: number;
-  /**
-   * Denied on an observe-only host; the page was served.
-   * @example 40
-   */
-  logged: number;
-  /**
-   * 403 from the per-IP rate limit.
-   * @example 5
-   */
-  rateLimited: number;
-  /**
-   * Allowed crawlers, served.
-   * @example 900
-   */
-  allowed: number;
-  /**
-   * 429 from the per-tenant load limit.
-   * @example 0
-   */
-  shed: number;
-  /**
-   * Sum of all outcomes.
-   * @example 1065
-   */
-  total: number;
-  /**
-   * Arcjet bot name; empty for requests with no identified crawler (unidentified clients, load-limit 429s).
-   * @example "AHREFS_CRAWLER"
-   */
-  crawler: string;
-  /** @example "seo" */
-  classification: "seo" | "nefarious" | "unknown";
-}
-
-export interface CrawlerTrafficSeriesPointDto {
-  /**
-   * 403 from bot protection.
-   * @example 120
-   */
-  blocked: number;
-  /**
-   * Denied on an observe-only host; the page was served.
-   * @example 40
-   */
-  logged: number;
-  /**
-   * 403 from the per-IP rate limit.
-   * @example 5
-   */
-  rateLimited: number;
-  /**
-   * Allowed crawlers, served.
-   * @example 900
-   */
-  allowed: number;
-  /**
-   * 429 from the per-tenant load limit.
-   * @example 0
-   */
-  shed: number;
-  /**
-   * Sum of all outcomes.
-   * @example 1065
-   */
-  total: number;
-  /**
-   * Start of the UTC hour or day.
-   * @example "2026-11-17T14:00:00.000Z"
-   */
-  bucket: string;
-}
-
-export interface CrawlerTrafficResponse {
-  /** @example "day" */
-  granularity: "hour" | "day";
-  totals: CrawlerTrafficCountsDto;
-  /** Per crawler and classification, largest total first (top 100). */
-  byCrawler: CrawlerTrafficByCrawlerDto[];
-  /** Non-empty hour or day buckets in the range, oldest first. */
-  series: CrawlerTrafficSeriesPointDto[];
-}
-
-export interface CrawlerTrafficBucketDto {
-  /**
-   * Start of the UTC hour the requests fall in (minutes, seconds and milliseconds must be zero). At most 7 days old and not in the future.
-   * @example "2026-11-17T14:00:00.000Z"
-   */
-  hour: string;
-  /**
-   * Arcjet bot name, e.g. `AHREFS_CRAWLER`. Empty when no crawler was identified (unidentified client, or a load-limit 429).
-   * @maxLength 64
-   * @example "AHREFS_CRAWLER"
-   */
-  crawler: string;
-  /**
-   * blocked: 403 from bot protection. logged: denied on an observe-only host, served. rate_limited: 403 from the per-IP rate limit. allowed: an allowed crawler, served. shed: 429 from the per-tenant load limit.
-   * @example "blocked"
-   */
-  outcome: "blocked" | "logged" | "rate_limited" | "allowed" | "shed";
-  /**
-   * Classification from Norse `classifyBlockedTraffic`.
-   * @example "seo"
-   */
-  classification: "seo" | "nefarious" | "unknown";
-  /**
-   * Requests to add to the bucket.
-   * @min 1
-   * @max 10000000
-   * @example 42
-   */
-  count: number;
-}
-
-export interface RecordCrawlerTrafficDto {
-  /** Per-bucket deltas for the tenant in x-tenant-id (max 1000). */
-  buckets: CrawlerTrafficBucketDto[];
-}
-
-export interface RecordCrawlerTrafficResponseDto {
-  /**
-   * Requests added across all buckets.
-   * @example 42
-   */
-  recorded: number;
-}
-
 export interface OrchestrationConfigControllerGetCustomAttributesParams {
   /**
    * Optional schema name to filter custom attributes
@@ -3067,6 +3140,24 @@ export interface GeocodingControllerReverseGeocodeParams {
 
 export type GeocodingControllerReverseGeocodeData = ReverseGeocodeResponseDto[];
 
+export interface RegionPublicControllerListByStateParams {
+  /**
+   * Uppercase state or territory postal code.
+   * @pattern ^[A-Z]{2}$
+   * @example "WA"
+   */
+  state: string;
+  /**
+   * Comma-separated Region types to list: `county`, `place`. Absent means both.
+   * @example "county,place"
+   */
+  types?: string;
+  /** Optional mirror of the x-tenant-id header, used as a CDN cache-key workaround for edges that ignore Vary headers. If provided, must exactly match x-tenant-id or the request is rejected with 400. */
+  tenant_id?: string;
+}
+
+export type RegionPublicControllerListByStateData = StateRegionsResponseDto;
+
 export interface RegionPublicControllerGetParams {
   /** Optional mirror of the x-tenant-id header, used as a CDN cache-key workaround for edges that ignore Vary headers. If provided, must exactly match x-tenant-id or the request is rejected with 400. */
   tenant_id?: string;
@@ -3403,12 +3494,35 @@ export interface AnalyticsControllerGetBlockedTrafficParams {
 
 export type AnalyticsControllerGetBlockedTrafficData = BlockedTrafficResponse;
 
+export interface AnalyticsControllerGetCrawlerTrafficParams {
+  /**
+   * ISO-8601 start. Rounded down to the UTC hour: the counts have 1-hour resolution.
+   * @example "2026-11-10T00:00:00Z"
+   */
+  start: string;
+  /**
+   * ISO-8601 end (inclusive: the hour containing it is included). Must be ≥ start, not in the future, and within 365 days of start.
+   * @example "2026-11-17T23:59:59Z"
+   */
+  end: string;
+  /**
+   * Series bucket size. `hour` is allowed for ranges up to 31 days.
+   * @default "day"
+   */
+  granularity?: "hour" | "day";
+}
+
+export type AnalyticsControllerGetCrawlerTrafficData = CrawlerTrafficResponse;
+
 export type AnalyticsControllerSendEventData = SendEventResponseDto;
 
 export type AnalyticsControllerSendBatchData = SendBatchResponseDto;
 
 export type BlockedTrafficInternalControllerRecordData =
   RecordBlockedTrafficResponseDto;
+
+export type CrawlerTrafficInternalControllerRecordData =
+  RecordCrawlerTrafficResponseDto;
 
 export interface TaxonomyScorecardControllerSearchTaxonomiesParams {
   /**
@@ -3770,74 +3884,3 @@ export interface ServiceControllerGetServiceByIdParams {
 }
 
 export type ServiceControllerGetServiceByIdData = ServiceDetailResponseDto;
-
-export interface AnalyticsControllerGetCrawlerTrafficParams {
-  /**
-   * ISO-8601 start. Rounded down to the UTC hour: the counts have 1-hour resolution.
-   * @example "2026-11-10T00:00:00Z"
-   */
-  start: string;
-  /**
-   * ISO-8601 end (inclusive: the hour containing it is included). Must be ≥ start, not in the future, and within 365 days of start.
-   * @example "2026-11-17T23:59:59Z"
-   */
-  end: string;
-  /**
-   * Series bucket size. `hour` is allowed for ranges up to 31 days.
-   * @default "day"
-   */
-  granularity?: "hour" | "day";
-}
-
-export type AnalyticsControllerGetCrawlerTrafficData = CrawlerTrafficResponse;
-
-export type CrawlerTrafficInternalControllerRecordData =
-  RecordCrawlerTrafficResponseDto;
-
-export interface StateRegionDto {
-  /** @example "place:5370000" */
-  id: string;
-  type: "county" | "place";
-  /** @example "Tacoma" */
-  name: string;
-  /** @example "WA" */
-  state: string;
-  /**
-   * Places only: the globally unique canonical slug.
-   * @example "tacoma-wa"
-   */
-  slug?: string;
-  /**
-   * Places only: Census classification; known values include city, town, cdp and unknown.
-   * @example "city"
-   */
-  place_type?: string;
-  /**
-   * Places only: the county that contains the place's centroid; null when none does.
-   * @example "county:53053"
-   */
-  county_id?: string | null;
-}
-
-export interface StateRegionsResponseDto {
-  /** Every listed Region of the state, sorted by name. */
-  items: StateRegionDto[];
-}
-
-export interface RegionPublicControllerListByStateParams {
-  /**
-   * Uppercase state or territory postal code.
-   * @pattern ^[A-Z]{2}$
-   * @example "WA"
-   */
-  state: string;
-  /**
-   * Comma-separated Region types to list: `county`, `place`. Absent means both.
-   * @example "county,place"
-   */
-  types?: string;
-  /** Optional mirror of the x-tenant-id header, used as a CDN cache-key workaround for edges that ignore Vary headers. If provided, must exactly match x-tenant-id or the request is rejected with 400. */
-  tenant_id?: string;
-}
-
-export type RegionPublicControllerListByStateData = StateRegionsResponseDto;

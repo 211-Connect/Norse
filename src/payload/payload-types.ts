@@ -446,6 +446,15 @@ export interface Tenant {
      * Keeps this site out of Google and other search results — useful while it's still being built, not yet ready to launch, or kept behind a login, so it isn't found before you intend it to be. Applies to your live site; staging and preview are always kept private. This asks reputable search engines not to list your pages; separately, and always on, our built-in protections keep your directory from being harvested by automated scrapers — so your information reaches real people using it fairly, not outside businesses repackaging it in their own products.
      */
     noindex?: boolean | null;
+    botPolicy?:
+      | {
+          [k: string]: unknown;
+        }
+      | unknown[]
+      | string
+      | number
+      | boolean
+      | null;
   };
   auth: {
     realmId: string;
@@ -1768,6 +1777,7 @@ export interface TenantsSelect<T extends boolean = true> {
     | T
     | {
         noindex?: T;
+        botPolicy?: T;
       };
   auth?:
     | T

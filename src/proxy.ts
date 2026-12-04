@@ -561,6 +561,7 @@ export async function proxy(request: NextRequest) {
       rsc:
         request.headers.get('rsc') === '1' ||
         request.nextUrl.searchParams.has('_rsc'),
+      userAgent: request.headers.get('user-agent'),
     },
     tenantId,
   );
