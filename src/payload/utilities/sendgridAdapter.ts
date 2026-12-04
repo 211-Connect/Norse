@@ -18,101 +18,117 @@ export function sendGridTransport(options: SendGridTransportOptions) {
         }
 
         let msg: any = {};
-        Object.keys(source || {}).forEach((key) => {
-          switch (key) {
-            case 'subject':
-            case 'text':
-            case 'html':
-              msg[key] = source[key];
-              break;
-            case 'from':
-            case 'replyTo':
-              msg[key] = []
-                .concat(source[key] || [])
-                .map((entry: any) => ({
+        // A throw here is inside nodemailer's callback: it would crash the
+        // process and leave sendEmail pending, so it becomes the send error.
+        try {
+          Object.keys(source || {}).forEach((key) => {
+            switch (key) {
+              case 'subject':
+              case 'text':
+              case 'html':
+                msg[key] = source[key];
+                break;
+              case 'from':
+              case 'replyTo':
+                msg[key] = []
+                  .concat(source[key] || [])
+                  .map((entry: any) => ({
+                    name: entry.name,
+                    email: entry.address,
+                  }))
+                  .shift();
+                break;
+              case 'to':
+              case 'cc':
+              case 'bcc':
+                msg[key] = [].concat(source[key] || []).map((entry: any) => ({
                   name: entry.name,
                   email: entry.address,
-                }))
-                .shift();
-              break;
-            case 'to':
-            case 'cc':
-            case 'bcc':
-              msg[key] = [].concat(source[key] || []).map((entry: any) => ({
-                name: entry.name,
-                email: entry.address,
-              }));
-              break;
-            case 'attachments':
-              {
-                let attachments = source.attachments.map((entry: any) => {
+                }));
+                break;
+              case 'attachments':
+                {
+                  let attachments: any = ([] as any[])
+                    .concat(source.attachments || [])
+                    .map((entry: any) => {
+                      let attachment: any = {
+                        content: entry.content,
+                        filename: entry.filename,
+                        type: entry.contentType,
+                        disposition: 'attachment',
+                      };
+                      if (entry.cid) {
+                        attachment.content_id = entry.cid;
+                        attachment.disposition = 'inline';
+                      }
+                      return attachment;
+                    });
+
+                  msg.attachments = []
+                    .concat(msg.attachments || [])
+                    .concat(attachments);
+                }
+                break;
+              case 'alternatives':
+                {
+                  let alternatives: any = ([] as any[])
+                    .concat(source.alternatives || [])
+                    .map((entry: any) => {
+                      let alternative = {
+                        content: entry.content,
+                        type: entry.contentType,
+                      };
+                      return alternative;
+                    });
+
+                  msg.content = []
+                    .concat(msg.content || [])
+                    .concat(alternatives);
+                }
+                break;
+              case 'icalEvent':
+                {
                   let attachment: any = {
-                    content: entry.content,
-                    filename: entry.filename,
-                    type: entry.contentType,
+                    content: source.icalEvent.content,
+                    filename: source.icalEvent.filename || 'invite.ics',
+                    type: 'application/ics',
                     disposition: 'attachment',
                   };
-                  if (entry.cid) {
-                    attachment.content_id = entry.cid;
-                    attachment.disposition = 'inline';
-                  }
-                  return attachment;
-                });
-
-                msg.attachments = []
-                  .concat(msg.attachments || [])
-                  .concat(attachments);
-              }
-              break;
-            case 'alternatives':
-              {
-                let alternatives = source.alternatives.map((entry) => {
-                  let alternative = {
-                    content: entry.content,
-                    type: entry.contentType,
+                  msg.attachments = []
+                    .concat(msg.attachments || [])
+                    .concat(attachment);
+                }
+                break;
+              case 'watchHtml':
+                {
+                  let alternative: any = {
+                    content: source.watchHtml,
+                    type: 'text/watch-html',
                   };
-                  return alternative;
-                });
-
-                msg.content = [].concat(msg.content || []).concat(alternatives);
-              }
-              break;
-            case 'icalEvent':
-              {
-                let attachment: any = {
-                  content: source.icalEvent.content,
-                  filename: source.icalEvent.filename || 'invite.ics',
-                  type: 'application/ics',
-                  disposition: 'attachment',
-                };
-                msg.attachments = []
-                  .concat(msg.attachments || [])
-                  .concat(attachment);
-              }
-              break;
-            case 'watchHtml':
-              {
-                let alternative: any = {
-                  content: source.watchHtml,
-                  type: 'text/watch-html',
-                };
-                msg.content = [].concat(msg.content || []).concat(alternative);
-              }
-              break;
-            case 'normalizedHeaders':
-              msg.headers = msg.headers || {};
-              Object.keys(source.normalizedHeaders || {}).forEach((header) => {
-                msg.headers[header] = source.normalizedHeaders[header];
-              });
-              break;
-            case 'messageId':
-              msg.headers = msg.headers || {};
-              msg.headers['message-id'] = source.messageId;
-              break;
-            default:
-              msg[key] = source[key];
-          }
-        });
+                  msg.content = []
+                    .concat(msg.content || [])
+                    .concat(alternative);
+                }
+                break;
+              case 'normalizedHeaders':
+                msg.headers = msg.headers || {};
+                Object.keys(source.normalizedHeaders || {}).forEach(
+                  (header) => {
+                    msg.headers[header] = source.normalizedHeaders[header];
+                  },
+                );
+                break;
+              case 'messageId':
+                msg.headers = msg.headers || {};
+                msg.headers['message-id'] = source.messageId;
+                break;
+              default:
+                msg[key] = source[key];
+            }
+          });
+        } catch (error) {
+          return callback(error as Error);
+        }
 
         if (msg.content && msg.content.length) {
           if (msg.text) {

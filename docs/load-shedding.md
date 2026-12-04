@@ -8,7 +8,7 @@ protection can't recognise these clients, and a per-IP limit can't stop
 them, but a limit **per tenant** stops a burst whoever sends it, and other
 tenants keep working normally.
 
-Two limits, both enforced from the moment they are deployed (no observe
+Three limits, all enforced from the moment they are deployed (no observe
 mode). Above either one, the request gets a **429** and a small branded
 "busy" page instead of a render.
 
@@ -16,6 +16,17 @@ mode). Above either one, the request gets a **429** and a small branded
 | --- | --- | --- | --- |
 | Requests in flight per tenant | 20 per instance | HTTP-level hook (`src/lib/load-shed/http-hook.ts`) | in memory, per instance |
 | Requests per tenant per minute | 600 across all instances | proxy (`src/lib/load-shed/minute-limit.ts`) | Redis, fixed calendar minute |
+| Requests per bot per tenant per minute | 600 per bot, 1,200 for all bots together | proxy (same file) | Redis, fixed calendar minute |
+
+A request whose User-Agent names a bot in the bot catalog
+([bot-policy.md](/docs/bot-policy.md), `botOfUserAgent`) is counted in that
+bot's own bucket for the tenant and in the tenant's all-bots bucket (twice
+the per-bot limit, `LOAD_SHED_BOTS_TOTAL_FACTOR`), **not** in the tenant
+bucket people use. A busy crawler then gets its own 429s without using up
+the minute budget of the people on that site. Bursts that look like Chrome
+are not named and still count in the tenant bucket. The concurrency limit
+is shared by everyone; there the User-Agent only names the bot in the Busy
+counts.
 
 During the November bursts the concurrency limit absorbs the typical burst
 (150–420 a minute); the per-minute limit only triggers for the largest
@@ -31,6 +42,7 @@ tenant's content):
 | --- | --- | --- |
 | `LOAD_SHED_MAX_CONCURRENT_PER_TENANT` | `20` | turns the concurrency limit off |
 | `LOAD_SHED_MAX_PER_MINUTE_PER_TENANT` | `600` | turns the per-minute limit off |
+| `LOAD_SHED_MAX_PER_MINUTE_PER_BOT` | `600` | named bots count in the tenant bucket again |
 
 Setting a variable to `0` in the DigitalOcean dashboard is the emergency
 off switch; it takes effect on the next deploy/restart. An invalid value
@@ -62,8 +74,10 @@ request ──▶ http.Server 'request' event
           Next.js ──▶ proxy.ts
             │  tenant basic config (CMS) → tenantId, name
             │  rememberTenant(host, …)
-            │  limited page? INCR+EXPIRE loadshed:<tenantId>:<minute> (one MULTI)
-            │  count > 600 ──yes──▶ 429 busy page
+            │  limited page? named bot (User-Agent)?
+            │    no:  INCR loadshed:<tenantId>:<minute>            > 600   ──▶ 429
+            │    yes: INCR loadshed:<tenantId>:bot:<label>:<minute> > 600  ──▶ 429
+            │         INCR loadshed:<tenantId>:bots:<minute>        > 1200 ──▶ 429
             ▼
           page render (Arcjet, data, …)
 ```
@@ -92,8 +106,13 @@ after a restart, the hook keys it by host and the busy page is generic.
 
 ### Redis counter
 
-- Key `loadshed:<tenantId>:<epochMinute>`, `INCR` and `EXPIRE 70` in one
-  `MULTI` (`cacheService.incrementInWindow`).
+- Keys `loadshed:<tenantId>:<epochMinute>` (people and unnamed clients),
+  `loadshed:<tenantId>:bot:<label>:<epochMinute>` and
+  `loadshed:<tenantId>:bots:<epochMinute>`; `INCR` and `EXPIRE 70` in one
+  `MULTI` each (`cacheService.incrementInWindow`). A named bot costs two
+  Redis calls, one after the other (`createMinuteLimitDecider`): its own
+  bucket first, and the all-bots bucket only while it is under its own
+  limit, so one bot over its limit can't use up the others' share.
 - **Fails open**: no Redis, an error or an answer slower than 50 ms
   (`LOAD_SHED_REDIS_TIMEOUT_MS`) lets the request through.
 - Once a tenant is over its limit, the instance remembers it until the
@@ -114,13 +133,16 @@ after a restart, the hook keys it by host and the busy page is generic.
 ## Visibility
 
 - Metrics (see [observability.md](/docs/observability.md)):
-  `norse_load_shed_total{limit, tenant}` and the gauge
+  `norse_load_shed_total{limit, tenant}` (`limit` is `concurrency`,
+  `minute` or `bot_minute`) and the gauge
   `norse_load_shed_in_flight{tenant}`.
 - Logs: one `load_shed` warn per tenant per limit per minute, with
-  `shedSinceLastLog` (not one line per request).
-- Analytics: every 429 is counted as outcome `shed` in the per-crawler
-  stats ([blocked-traffic-analytics.md](/docs/blocked-traffic-analytics.md)),
-  with no crawler name (it happens before bot protection runs).
+  `shedSinceLastLog` and the last `crawler` (not one line per request).
+- Analytics ([blocked-traffic-analytics.md](/docs/blocked-traffic-analytics.md)):
+  a concurrency 429 is outcome `busy`, a per-minute 429 (tenant or bot) is
+  `rate_limited`. The crawler is the bot named by the User-Agent (not
+  verified: this runs before bot protection), or none. Rows written before
+  this split say `shed`.
 
 ## Limits and known gaps
 
@@ -128,7 +150,8 @@ after a restart, the hook keys it by host and the busy page is generic.
   the busy page too, for the minute or seconds the burst lasts. Planned as a
   follow-up (signed visitor cookie with reserved slots).
 - No exemption for search engines: neither the hook nor the proxy can verify
-  Googlebot without Arcjet. A verified crawler hitting a busy page sees a
+  Googlebot without Arcjet, and a client can claim a bot's User-Agent to
+  move into that bot's bucket (it is then limited at 600 a minute there). A verified crawler hitting a busy page sees a
   429 with `Retry-After`, which search engines treat as temporary.
 - The busy page is in English only.
 
@@ -137,4 +160,6 @@ after a restart, the hook keys it by host and the busy page is generic.
 `tests/load-shed.test.ts`: route matching and env parsing, both limiters
 (including fail-open on a slow or failing Redis), the registry, the busy
 page (escaping, unsafe logo URLs and colours) and the HTTP handler
-(slot release on `close`, plain-text 429 for RSC and the pins API).
+(slot release on `close`, plain-text 429 for RSC and the pins API, the bot
+named for Busy counts). `tests/bot-policy.test.ts`: the per-bot and all-bots
+buckets (`createMinuteLimitDecider`).

@@ -131,6 +131,7 @@ function getContentContainer(
     if (!(child instanceof HTMLElement)) return false;
     if (child === controlsDiv) return false;
     if (child.classList.contains('reactour__close-button')) return false;
+    if (child.id === TOUR_TITLE_ID) return false;
     if (child.tagName === 'SPAN') return false;
     return true;
   }) as HTMLElement | null;
@@ -142,7 +143,8 @@ function patchPopoverLayout(
 ): void {
   popover.style.display = 'grid';
   popover.style.gridTemplateColumns = 'minmax(0, 1fr) auto';
-  popover.style.gridTemplateRows = 'auto auto';
+  // Row 1: step badge + close button, row 2: step content, row 3: controls.
+  popover.style.gridTemplateRows = 'auto auto auto';
   popover.style.alignItems = 'start';
   popover.style.gap = '1rem';
   popover.style.overflow = 'auto';
@@ -155,8 +157,8 @@ function patchPopoverLayout(
   const contentContainer = getContentContainer(popover, controlsDiv);
   if (contentContainer) {
     contentContainer.classList.add(TOUR_CONTENT_SCROLLABLE_CLASS);
-    contentContainer.style.gridColumn = '1';
-    contentContainer.style.gridRow = '1';
+    contentContainer.style.gridColumn = '1 / -1';
+    contentContainer.style.gridRow = '2';
     contentContainer.style.width = '100%';
     contentContainer.style.minWidth = '0';
     contentContainer.style.maxHeight = 'calc(100dvh - 10rem)';
@@ -170,13 +172,29 @@ function patchPopoverLayout(
 
   if (controlsDiv) {
     controlsDiv.style.gridColumn = '1 / -1';
-    controlsDiv.style.gridRow = '2';
+    controlsDiv.style.gridRow = '3';
     controlsDiv.style.flexShrink = '0';
     controlsDiv.style.marginTop = '0';
     controlsDiv.style.paddingTop = '0.75rem';
     controlsDiv.style.borderTop = '1px solid rgba(15, 23, 42, 0.12)';
     controlsDiv.style.background = 'inherit';
   }
+}
+
+// The library positions the badge absolutely at a negative offset, which the
+// popover's overflow (needed so it scrolls at high zoom) clips. Place it in
+// the header row beside the close button instead.
+function patchBadge(popover: HTMLElement): void {
+  const badge = Array.from(popover.children).find(
+    (child): child is HTMLElement =>
+      child instanceof HTMLElement && child.tagName === 'SPAN',
+  );
+  if (!badge) return;
+
+  badge.style.gridColumn = '1';
+  badge.style.gridRow = '1';
+  badge.style.alignSelf = 'center';
+  badge.style.justifySelf = 'start';
 }
 
 function patchDialogRole(popover: HTMLElement, tourLabel: string): void {
@@ -300,6 +318,7 @@ function patchTourPopover(
 
   patchDialogRole(popover, tourLabel);
   patchCloseButton(popover);
+  patchBadge(popover);
 
   const controlsDiv = getControlsDiv(popover);
   patchPopoverLayout(popover, controlsDiv);
@@ -488,8 +507,12 @@ export const TourProvider = ({ children }: PropsWithChildren) => {
       styles={{
         badge: (baseStyles) => ({
           ...baseStyles,
-          top: '-0.625rem',
-          left: '-0.625rem',
+          position: 'static',
+          top: 'auto',
+          left: 'auto',
+          minWidth: '1.875em',
+          boxSizing: 'border-box',
+          boxShadow: 'none',
           backgroundColor: ACCESSIBLE_TOUR_ACCENT,
           color: '#ffffff',
         }),
