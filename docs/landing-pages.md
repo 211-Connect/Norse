@@ -6,7 +6,7 @@ regions and topics in Payload. Norse generates a page for every region × topic
 pair, in every locale the tenant has enabled, and lists each page in the
 sitemaps so search engines find it.
 
-**Status: built; Playwright e2e tests come later.**
+**Status: built; Playwright e2e tests run in CI (see End-to-end tests).**
 
 | Piece | Ticket |
 | --- | --- |
@@ -23,7 +23,7 @@ sitemaps so search engines find it.
 | HTML sitemap and footer link | ISS-2300 |
 | Analytics | ISS-2301 |
 | Coverage: indexing and redirect minimums, bigger-area alert, coverage email | ISS-2892 (ISS-2893…2897) |
-| E2e tests (later) | ISS-2866 |
+| Feature doc and e2e tests | ISS-2866 |
 
 Out of scope: organization pages (ISS-2675), results chosen by SUNE need code
 (ISS-2668), pages made from any search intent (ISS-2686), the canonical tag on
