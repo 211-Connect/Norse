@@ -20,7 +20,7 @@ describe('crawlerTrafficOf', () => {
     );
   });
 
-  test('a rate-limit denial is rate_limited, with no crawler', () => {
+  test('an Arcjet per-IP rate-limit denial is ip_rate_limited, with no crawler', () => {
     assert.deepEqual(
       crawlerTrafficOf({
         denied: true,
@@ -28,7 +28,7 @@ describe('crawlerTrafficOf', () => {
         deniedBots: [],
         reasonType: 'RATE_LIMIT',
       }),
-      { crawler: '', outcome: 'rate_limited', classification: 'unknown' },
+      { crawler: '', outcome: 'ip_rate_limited', classification: 'unknown' },
     );
   });
 

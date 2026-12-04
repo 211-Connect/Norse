@@ -11,6 +11,7 @@ import {
   type ArcjetRoute,
   localeOfPath,
 } from './request';
+import { formatRuleResults } from './rule-results';
 import type { ArcjetRequestLike } from './types';
 
 /**
@@ -83,9 +84,16 @@ export function buildDecisionRecord(
     bot_verified: result.botVerified,
     bot_spoofed: result.botSpoofed,
     ttl: result.ttl,
-    dry_run_matches: result.dryRunMatches?.length
-      ? JSON.stringify(result.dryRunMatches)
+    rule_results: result.ruleResults?.length
+      ? formatRuleResults(result.ruleResults)
       : undefined,
+    ip_hosting: result.ip?.hosting,
+    ip_vpn: result.ip?.vpn,
+    ip_proxy: result.ip?.proxy,
+    ip_relay: result.ip?.relay,
+    ip_tor: result.ip?.tor,
+    ip_asn_name: result.ip?.asnName,
+    ip_country: result.ip?.country,
     error_type: result.errorType,
     error_message: result.errorMessage,
     duration_ms: result.timing?.durationMs,
@@ -116,14 +124,18 @@ export function buildDecisionRecord(
   };
 }
 
-/** The keys used by the dry-run log cap: one per (route, rule). */
-export function dryRunKeysOf(
+/**
+ * The keys used by the rule log cap, one per (route, rule, outcome): DRY_RUN
+ * matches (what a rule would deny) and undetermined or failed rules (a
+ * broken rule), so each has example records with decision IDs.
+ */
+export function ruleKeysOf(
   result: ArcjetProtectResult,
   route: string,
 ): string[] {
-  return (result.dryRunMatches ?? []).map(
-    (m) => `${route}:${m.ruleType}:${m.ruleId}`,
-  );
+  return (result.ruleResults ?? [])
+    .filter((r) => r.mode === 'DRY_RUN' || r.outcome !== 'match')
+    .map((r) => `${route}:${r.rule}:${r.outcome}`);
 }
 
 /** Attributes added to the `arcjet.protect` span (low-cardinality, no PII). */
