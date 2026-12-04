@@ -21,25 +21,28 @@ interface SearchBarProps {
   onQueryInputChange?: () => void;
 }
 
-export function SearchBar({
-  focusByDefault = false,
-  inputId,
-  hideOptions = false,
-  onQueryInputChange,
-}: SearchBarProps) {
+export function useSearchBarOptions(
+  searchTerm: string,
+  { maxWords }: { maxWords?: number } = {},
+): { options: AutocompleteOption[]; isLoading: boolean } {
   const appConfig = useAppConfig();
   const { t } = useTranslation('common');
-  const searchTerm = useAtomValue(searchTermAtom);
   const debouncedSearchTerm = useDebounce(searchTerm, SEARCH_DEBOUNCE_DELAY);
-  const { setSearch } = useMainSearchLayoutContext();
+  const isSentence =
+    maxWords !== undefined && searchTerm.trim().split(/\s+/).length > maxWords;
+  const askedTerm =
+    maxWords !== undefined &&
+    debouncedSearchTerm.trim().split(/\s+/).length > maxWords
+      ? ''
+      : debouncedSearchTerm;
   const {
     taxonomies: taxonomiesDisplay,
     organizations: organizationsDisplay,
     isFetching: isFetchingSuggestions,
-  } = useSearchSuggestions(debouncedSearchTerm);
+  } = useSearchSuggestions(askedTerm);
   // Covers the debounce window too, not just the request itself.
   const isLoadingSuggestions =
-    !hideOptions &&
+    !isSentence &&
     searchTerm.trim().length > 0 &&
     (searchTerm !== debouncedSearchTerm || isFetchingSuggestions);
 
@@ -52,6 +55,7 @@ export function SearchBar({
   const topics = appConfig.topics;
 
   const options = useMemo((): AutocompleteOption[] => {
+    if (isSentence) return [];
     const suggestionHeaders = appConfig.search.texts?.suggestionHeaders;
     const suggestionsGroup =
       suggestionHeaders?.suggestions || t('search.suggestions');
@@ -149,7 +153,24 @@ export function SearchBar({
     t,
     searchTerm,
     showTaxonomyBadge,
+    isSentence,
   ]);
+
+  return { options, isLoading: isLoadingSuggestions };
+}
+
+export function SearchBar({
+  focusByDefault = false,
+  inputId,
+  hideOptions = false,
+  onQueryInputChange,
+}: SearchBarProps) {
+  const appConfig = useAppConfig();
+  const { t } = useTranslation('common');
+  const searchTerm = useAtomValue(searchTermAtom);
+  const { setSearch } = useMainSearchLayoutContext();
+  const { options, isLoading } = useSearchBarOptions(searchTerm);
+  const isLoadingSuggestions = !hideOptions && isLoading;
 
   const setSearchTerm = useCallback(
     (value: string, option?: AutocompleteOption) => {

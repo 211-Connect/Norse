@@ -45,8 +45,10 @@ export type AutocompleteProps = {
   /** Option committed when the field loses focus while its value doesn't
    *  match any option. */
   autoSelectOnBlurIndex?: number;
+  skipBlurPickWhenEmpty?: boolean;
   defaultOpen?: boolean;
   clearButtonLabel?: string;
+  clearButtonTooltip?: boolean;
   /** Anchor the list's position (and width) to a different element than the
    *  input, by DOM id — e.g. a wrapper spanning several combined inputs, so
    *  the list opens below the whole group. */
@@ -69,4 +71,6 @@ export type AutocompleteProps = {
   /** Extra classes for the list, e.g. a shadow where it floats over other
    *  content such as a dialog. */
   listboxClassName?: string;
+  placement?: 'auto' | 'below';
+  waitForOptions?: boolean;
 };
