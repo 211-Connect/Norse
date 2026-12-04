@@ -44,7 +44,7 @@ Scope: `e2e/**`. Read this before adding or editing Playwright specs or helpers.
 
 The full suite (`search-taxonomy`, `translations`, `search-geocode`, `area-search`,
 `favorites`, `accessibility`, `ai-classification`, `resource-direct-link`,
-`organization`, `mboa-qa-checklist`, `map-pins`, `cms`, then `arcjet-protection`) runs against the 7 tenants' dev hosts in CI — see
+`organization`, `mboa-qa-checklist`, `map-pins`, `landing-pages`, `cms`, then `arcjet-protection`) runs against the 7 tenants' dev hosts in CI — see
 `.github/workflows/e2e-tests.yaml` for the matrix (tenant + environment only).
 Pushes to `main` run dev only. Production runs are ad hoc: start the workflow
 by hand (Actions → Run E2E Test → `environment: prod`, optionally one

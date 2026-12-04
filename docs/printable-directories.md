@@ -26,7 +26,8 @@ Printable Directories let authorized users create curated, branded, printable br
 
 - Payload CMS (tenant config only)
   - `featureFlags.enablePrintableDirectories` (super-admin/support only)
-  - `printableDirectories` tab: access mode, allow-lists, user groups (see
+  - `printableDirectories` tab, hidden until the flag is on: access mode,
+    allow-lists, user groups (see
     "Access control" below); automatic translation limits and the usage
     table (super-admins and support only; see
     [translation-usage.md](./translation-usage.md))
@@ -108,7 +109,7 @@ choices (ADR 0002).
   creates at most one section with one query source, which has no location
   of its own. The location becomes the directory's `defaultQueryConfig`
   (clearing it to "Everywhere" means none; an area also stores its
-  `regionId` and an optional `areaMatch`, see
+  `regionId` and lists what the tenant's CMS area match says, see
   [area-search.md](/docs/area-search.md#printable-directories)), used by every query source
   without a location — in the PDF (Norse API) and in the source's "Go to
   search results" link (`withDefaultQueryParams()`). No filters and no

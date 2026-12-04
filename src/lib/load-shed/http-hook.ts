@@ -2,6 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import http from 'node:http';
 
 import { parseHost } from '@/app/(app)/shared/utils/parseHost';
+import { botOfUserAgent } from '@/lib/bot-policy/user-agent';
 import { isTelemetryReady, norseMeter } from '@/lib/telemetry/meter';
 
 import { BUSY_TEXT, busyHeaders, renderBusyPage } from './busy-page';
@@ -30,6 +31,7 @@ export interface LoadShedHandlerOptions {
     limit: LoadShedLimit,
     tenantId: string | undefined,
     host: string,
+    crawler?: string,
   ) => void;
   basePath: string;
 }
@@ -79,7 +81,15 @@ export function createLoadShedHandler({
 
       const release = limiter.tryAcquire(key);
       if (!release) {
-        onShed('concurrency', tenant?.tenantId, host);
+        // The bot is only named for the "Busy" counts: the concurrency
+        // limit itself is shared by everyone on the tenant.
+        const userAgent = req.headers['user-agent'];
+        onShed(
+          'concurrency',
+          tenant?.tenantId,
+          host,
+          botOfUserAgent(typeof userAgent === 'string' ? userAgent : undefined),
+        );
         writeBusyResponse(
           req,
           res,

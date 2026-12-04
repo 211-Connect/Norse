@@ -320,9 +320,11 @@ name** is what you query.
 | `norse.downstream.requests` | `norse_downstream_requests_total` | counter | `dependency`, `operation`, `outcome` | `src/lib/telemetry/dependency.ts` |
 | `norse.downstream.duration` | `norse_downstream_duration_seconds` (`_bucket`/`_sum`/`_count`) | histogram (s) | `dependency`, `operation`, `outcome` | `src/lib/telemetry/dependency.ts` |
 | `norse.response.parse.size` | `norse_response_parse_size_bytes` | histogram (By) | `dependency`, `operation` | `src/lib/telemetry/dependency.ts` |
-| `norse.arcjet.decisions` | `norse_arcjet_decisions_total` | counter | `conclusion`, `enforced`, `reason_type`, `route`, `host`, `aj_signals_present` | `src/lib/telemetry/arcjet.ts` |
+| `norse.arcjet.decisions` | `norse_arcjet_decisions_total` | counter | `conclusion`, `enforced`, `reason_type`, `route`, `host`, `aj_signals_present`, `client_class`, `signal_count` | `src/lib/telemetry/arcjet.ts` |
+| `norse.arcjet.request_signals` | `norse_arcjet_request_signals_total` | counter | `signal`, `host`, `route`, `served` | `src/lib/telemetry/arcjet.ts`; signals in `src/lib/arcjet/signals.ts`, see "Request signals" below |
 | `norse.arcjet.served_denied` | `norse_arcjet_served_denied_total` | counter | `host`, `route` | `src/lib/telemetry/arcjet.ts` (DENIED_NOT_ENFORCED that was still served) |
 | `norse.arcjet.burst_active` | `norse_arcjet_burst_active` | observable gauge | `host` | `src/lib/telemetry/arcjet.ts` (1 while this instance has the host in burst mode) |
+| `norse.arcjet.rule_results` | `norse_arcjet_rule_results_total` | counter | `rule`, `mode` (`LIVE`\|`DRY_RUN`), `outcome` (`match`\|`undetermined`\|`error`), `conclusion` (of the decision), `enforced`, `host`, `human_hint` (`signals`\|`returning`\|`same_origin`\|`none`) | `src/lib/telemetry/arcjet.ts`; rule names and outcomes in `src/lib/arcjet/rule-results.ts`, see [bot-protection.md](/docs/bot-protection.md) ("Rules") |
 | `norse.print.requests` | `norse_print_requests_total` | counter | `host`, `conclusion`, `enforced` | `src/lib/telemetry/arcjet.ts` |
 | `norse.page.requests` | `norse_page_requests_total` | counter | `host`, `route_group`, `returning` | `src/proxy.ts` |
 | `norse.load_shed` | `norse_load_shed_total` | counter | `limit` (`concurrency`\|`minute`), `tenant` (id or `unknown`) | `src/lib/load-shed/report.ts` |
@@ -348,7 +350,10 @@ hosts, which is fine:
 - `outcome`: `ok` \| `timeout` \| `error`
 - `conclusion`: `ALLOW`, `CHALLENGE`, `DENY`, `DENIED_NOT_ENFORCED`, `ERROR`,
   `THREW`, `SKIPPED`, `NO_CLIENT_IP`
-- `enforced`, `cache_hit`, `returning`, `aj_signals_present`: `"true"` \| `"false"`
+- `enforced`, `cache_hit`, `returning`, `aj_signals_present`, `served`: `"true"` \| `"false"`
+- `client_class`: `allowed_bot` \| `denied_bot` \| `unidentified` \| `unknown`
+- `signal_count`: `0` \| `1` \| `2` \| `3+`
+- `signal`: the 12 names in `REQUEST_SIGNALS` (`src/lib/arcjet/signals.ts`)
 - `route` / `route_group`: `search`, `resource`, `details`, `print`, `pins`,
   `other`
 - `reason_type`: Arcjet's reason (`BOT`, `FILTER`, `RATE_LIMIT`, `ERROR`, ...)
@@ -381,6 +386,41 @@ Notes on semantics:
 - `norse_process_active_resources` reads `process.getActiveResourcesInfo()` at
   collection time; it keeps the ten most common `type` values and sums the rest
   into `type="other"`.
+
+### Request signals
+
+`src/lib/arcjet/signals.ts`. Exact counts of header patterns that the
+`arcjet_decision` records only sample: a new bot pattern is a PromQL query
+over these metrics, not a code change. Computed once per decision from the
+client headers (`requestFeatures`), also for failed decisions.
+
+| Signal | Means |
+| --- | --- |
+| `ua_ch_version_mismatch`, `ua_ch_platform_mismatch`, `chromium_brand_with_chrome_ua`, `headless`, `browser_ua_without_sec_fetch`, `browser_ua_without_accept_language`, `referer_path_empty`, `referer_with_fetch_site_none` | the header checks (`computeHeaderChecks`, see `checks` under "arcjet_decision") |
+| `echoed_cache_control` | a request `cache-control` with a directive only a response carries (`public`, `private`, `s-maxage`, `must-revalidate`, `proxy-revalidate`, `stale-while-revalidate`): the client copies response headers into its requests |
+| `direct_navigation` | `sec-fetch-site: none` and no referer: typed, bookmarked, or opened from another app |
+| `returning` | our session cookie (`client_returning`) |
+| `aj_signals` | the Arcjet Signals cookie |
+
+- `norse_arcjet_request_signals_total`: one sample per signal of a request.
+  `served` is `false` only for a 403.
+- `signal_count` on `norse_arcjet_decisions_total`: the request's signals
+  without `returning` and `aj_signals` (evidence of a person, not of a
+  bot), bucketed. A real browser has 0; bots usually show 2 or more.
+- `client_class` on `norse_arcjet_decisions_total` (`clientClassOf`):
+  `denied_bot` (a denied bot name), `allowed_bot` (an allowed bot other
+  than `ARCJET_SIGNALS`), `unidentified` (no bot named, including
+  rate-limited requests), `unknown` (no decision: `ERROR`, `THREW`,
+  `SKIPPED`, `NO_CLIENT_IP`).
+
+```promql
+# unidentified clients with 2+ bot signals, served, per host
+sum by (host) (rate(norse_arcjet_decisions_total{client_class="unidentified", signal_count=~"2|3\\+", conclusion=~"ALLOW|DENIED_NOT_ENFORCED|ERROR|THREW"}[15m])) * 60
+
+# share of a host's served requests with a signal
+sum by (signal) (rate(norse_arcjet_request_signals_total{host="search.example.org", served="true"}[1h]))
+  / scalar(sum(rate(norse_arcjet_decisions_total{host="search.example.org", conclusion!="DENY"}[1h])))
+```
 
 ### Runtime metrics
 
@@ -497,13 +537,14 @@ the print action; don't change how its context is propagated.
 
 | Group | Fields |
 | --- | --- |
-| Decision | `decision_id`, `conclusion`, `enforced`, `reason_type`, `denied_bots`, `allowed_bots`, `bot_verified`, `bot_spoofed`, `ttl`, `dry_run_matches` (JSON), `error_type`, `error_message`, `duration_ms`, `event_loop_utilization`, `burst`, `sampled_out_since_last` |
+| Decision | `decision_id`, `conclusion`, `enforced`, `reason_type`, `denied_bots`, `allowed_bots`, `bot_verified`, `bot_spoofed`, `ttl`, `rule_results` (`rule:mode:outcome`, comma-joined; matched, undetermined or failed rules only), `error_type`, `error_message`, `duration_ms`, `event_loop_utilization`, `burst`, `sampled_out_since_last` |
 | Request | `host`, `tenant_id`, `route` (`search`, `resource`, `details`, `print`, `pins`), `method`, `url_path` (never the query), `locale`, `query_keys` (sorted key names only), `is_rsc`, `is_prefetch`, `is_server_action` |
 | Print only | `ids_requested`, `ids_unique` |
 | Client headers (values, ≤256 chars; `accept-language` ≤64) | `h_user_agent`, `h_accept`, `h_accept_language`, `h_accept_encoding`, `h_sec_ch_ua`, `h_sec_ch_ua_mobile`, `h_sec_ch_ua_platform`, `h_sec_fetch_site`, `h_sec_fetch_mode`, `h_sec_fetch_dest`, `h_sec_fetch_user`, `h_upgrade_insecure_requests`, `h_priority`, `h_dnt`, `h_sec_gpc`, `h_cache_control`, `h_pragma`, `h_via`, `h_x_requested_with`. Quality weights are written `q:0.9` (not `q=0.9`), because the collector's backstop redacts any `q=` value. The `h_` prefix keeps them clear of the collector's deleted keys |
 | Client headers (shape) | `h_names` (sorted names of every client header), `h_count`, `h_unknown` (names not in the value list and not known/transport headers) |
 | Referer shape (from the **raw** string) | `ref_present`, `ref_host`, `ref_same_host`, `ref_scheme`, `ref_path_empty` (`^https?://[^/?#]+$`: Arcjet's tell for the rotating-IP bot), `ref_path_root`, `ref_has_query`, `origin_present`, `origin_same_host` |
 | Client state | `client_returning` (from the proxy; on `/api/*` routes, which skip the proxy, from the request's own `session-id` cookie), `aj_signals_present` |
+| IP reputation (Decide API; absent without it) | `ip_hosting`, `ip_vpn`, `ip_proxy`, `ip_relay`, `ip_tor`, `ip_asn_name`, `ip_country` |
 | Network | `client_net` (/16 IPv4, /48 IPv6). Optional `client_ip_hash`: HMAC-SHA256 with `ARCJET_LOG_IP_HASH_KEY` + UTC date (rotates daily), 12 hex chars, only when that key is set (needs privacy sign-off) |
 | Fingerprint | `client_signature`: 12 hex chars of SHA-256 over UA family + major, `sec-ch-ua` brands, platform, `accept-language`, `accept`, `accept-encoding`, the `sec-fetch-*` tuple, the referer-shape flags and `h_names`. Stable across IPs and minor versions |
 | Helper checks | `checks` (comma-joined, `computeHeaderChecks`): `ua_ch_version_mismatch`, `ua_ch_platform_mismatch`, `chromium_brand_with_chrome_ua`, `headless`, `browser_ua_without_sec_fetch`, `browser_ua_without_accept_language`, `referer_path_empty`, `referer_with_fetch_site_none`. Helpers only; the bot report finds patterns from the raw features |
@@ -520,7 +561,7 @@ order and TLS fingerprints (JA3/JA4) are not available in Next.
 | ALLOW / CHALLENGE | when its trace is sampled, plus every ALLOW for a host in burst mode (≤ `ARCJET_BURST_LOG_PER_MIN`, default 300/min) |
 | DENY / DENIED_NOT_ENFORCED | ≤ `ARCJET_LOG_DENY_PER_MIN` (default 5) per minute per (`reason_type`, `denied_bots`), with `sampled_out_since_last` |
 | ERROR / THREW / NO_CLIENT_IP | ≤ 20 per minute |
-| a DRY_RUN rule matched (on an otherwise unlogged ALLOW) | ≤ 20 per minute per (route, rule) |
+| a DRY_RUN rule matched, or a rule was undetermined or failed (on an otherwise unlogged ALLOW) | ≤ 20 per minute per (route, rule, outcome) |
 | overall | hard cap `ARCJET_LOG_MAX_PER_MIN` (default 600) |
 
 Exact counts always come from `norse_arcjet_decisions_total`. Expected
