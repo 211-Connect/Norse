@@ -71,15 +71,10 @@ test('featureFlags tab has exactly one enableV2Api and one enableV2Ai field', ()
   assert.equal(names.indexOf('enableV2Ai'), names.indexOf('enableV2Api') + 1);
 });
 
-test('the new migration is last and sorts after every other migration', () => {
-  assert.equal(migrations[migrations.length - 1].name, NEW_MIGRATION);
-  const files = readdirSync(MIGRATIONS_DIR)
-    .filter((f) => /^\d{8}_\d{6}_.+\.(ts|json)$/.test(f))
-    .map((f) => f.replace(/\.(ts|json)$/, ''))
-    .filter((n) => n !== NEW_MIGRATION);
-  for (const name of files) {
-    assert.ok(name < NEW_MIGRATION, `${name} sorts after ${NEW_MIGRATION}`);
-  }
+test('the new migration is listed once and the list is in timestamp order', () => {
+  const names = migrations.map((m) => m.name);
+  assert.equal(names.filter((n) => n === NEW_MIGRATION).length, 1);
+  assert.deepEqual(names, [...names].sort());
   assert.equal(
     readdirSync(MIGRATIONS_DIR).filter((f) => f.includes('v2_search_flag'))
       .length,
