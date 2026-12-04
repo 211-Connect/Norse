@@ -174,6 +174,11 @@ const ALLOWED_EDITS: Record<string, { count: number; why: string }> = {
     count: 1,
     why: 'opens the PDF',
   },
+  'app/(app)/features/landing-pages/components/landing-low-results-notice.tsx':
+    {
+      count: 2,
+      why: 'drops `from` from a landing page address after the low-results note; never a /search URL',
+    },
 };
 
 /** The source without comment lines, so prose mentioning `/search` is not counted. */
