@@ -87,21 +87,57 @@ arcjet.protect span               src/lib/arcjet-page.ts
   `<Suspense>` boundary or into a segment with `loading.tsx`: the status
   becomes `200`. `forbidden()` needs `experimental.authInterrupts` in
   `next.config.js`.
-- **Rules** (`src/lib/arcjet/rules.ts`). Base rules, on every route: the
-  per-IP `slidingWindow` in `LIVE` (below); `detectBot` in `LIVE` with the allow list `ARCJET_ALLOWED_BOTS`; a `filter`
-  in `DRY_RUN` that denies requests with no `User-Agent` (ISS-1744); a
-  `filter` in `DRY_RUN` on browsers from hosting networks
-  (`HOSTING_IP_FILTER`: `ip.src.hosting and not ip.src.crawler and not
-  ip.src.relay and len(http.request.headers["sec-fetch-mode"]) gt 0`,
-  recommended by Arcjet on 2026-11-18: about a third of production traffic
-  came from cloud and hosting networks, ~123k requests a day claiming to be a
-  browser, e.g. Zillion AS54801 with fully consistent browser headers). Before
-  promoting it to `LIVE`, read its dry-run matches: it would also block real
-  people on VPNs or cloud desktops, and any allowed bot that runs a real
-  browser from a cloud IP without being flagged a crawler (look for
-  `allowed_bots` on the matches). AI training crawlers are denied
-  and also disallowed in `src/app/robotsRules.ts`; keep the two lists in
-  agreement.
+- **Rules.** One global rule set for every host; per-host enforcement
+  (`ARCJET_ENFORCED_HOSTS`) decides only whether a denial is a 403 or only
+  logged. A LIVE rule therefore stays log-only on an observe-only host.
+
+  | Name (`rule` label) | Where | Mode | What it denies |
+  | --- | --- | --- | --- |
+  | `rate_limit` | Arcjet `slidingWindow` (`rules.ts`) | `LIVE` | more than `ARCJET_RATE_LIMIT_PER_MINUTE` (60) requests per client IP per 60 s (below) |
+  | `bot` | Arcjet `detectBot` (`rules.ts`) names the bot; the tenant's bot policy (`src/lib/arcjet/bot-policy.ts`) decides | `LIVE` | every bot the tenant's bot policy denies ([bot-policy.md](/docs/bot-policy.md)) |
+  | `no_ua` | Arcjet `filter` (`rules.ts`) | `LIVE` | requests with no `User-Agent` (`NO_USER_AGENT_FILTER`, ISS-1744). Denied locally, without a Decide API call |
+  | `shield` | Arcjet `shield` (`rules.ts`) | `DRY_RUN` | attack patterns (injection-style payloads) |
+  | `spoofed_bot` | code (`rule-results.ts`) | `DRY_RUN` | a bot whose IP does not match the bot it claims to be (`reason.spoofed`) |
+  | `direct_search` | code (`rule-results.ts`) | `DRY_RUN` | `GET` on the `search` route with a query, `sec-fetch-site: none`, no referer, no session cookie, no allowed bot |
+  | `hosting_browser` | code (`rule-results.ts`) | `DRY_RUN` | a hosting-network IP that is not a relay, sends `sec-fetch-mode`, no allowed bot (Arcjet's recommended rule) |
+  | `print_rate_limit` | Arcjet `slidingWindow`, print only | `DRY_RUN` | see "Print action" |
+
+  **Bot policy** ([bot-policy.md](/docs/bot-policy.md)). `detectBot`
+  allows every Arcjet category (`ARCJET_DETECT_BOT_ALLOW`), so it only names
+  the bots. `applyBotPolicy` then checks each named label against the
+  tenant's policy (Site → SEO Settings → Bots and crawlers, or the default)
+  and denies the request when any label is denied. Arcjet's own denials
+  (`UNKNOWN_BOT`, labels in no category) are decided the same way, so a
+  tenant may allow them. The policy matches the user agent; `spoofed_bot` is
+  what checks that the IP belongs to that bot. robots.txt is built from the
+  same policy, so the two agree.
+
+  **Code rules.** `rule-results.ts` evaluates them after the decision. They
+  exist because an Arcjet SDK `filter` cannot use `ip.src.*`: the SDK
+  evaluates filters locally, before the Decide API call, so the expression
+  is `undeterminedExpressions` and the rule allows (seen on every request in
+  production, 2026-12-01). Arcjet also never receives the query string or
+  the session cookie. A code rule in `LIVE` denies like an Arcjet rule, with
+  `reasonType` `FILTER`. Modes: `CODE_RULE_MODES`. They do not run on an
+  `ERROR` decision. `hosting_browser` does not run for MBOA internal traffic
+  (`ipSrc`), and is `undetermined` when an allowed decision has no IP
+  details. The mn.gov proxy (Azure) is never the IP evaluated: it is in
+  `ARCJET_PROXIES`, so Arcjet evaluates the visitor's IP behind it.
+
+  **Known false positives.** `hosting_browser`: people on VPNs or cloud
+  desktops. `direct_search`: a search link opened from an email or SMS app
+  (no referer, `sec-fetch-site: none`, often no cookie); its human-hint
+  check (below) cannot see these, by construction.
+
+  **Promoting a rule to `LIVE`.** Change its mode (`rules.ts` or
+  `CODE_RULE_MODES`) only when, over at least 72 hours of
+  `norse_arcjet_rule_results_total`:
+  - `undetermined` + `error` are under 1% of the rule's evaluations (alert
+    `NorseArcjetRuleUndetermined`);
+  - matches with `human_hint` other than `none` are under 1% of its matches
+    (Grafana "Bot rules / Arcjet");
+  - the example records (`rule_results` in `arcjet_decision`) show no real
+    visitors.
 - **Per-IP rate limit** (`slidingWindow`, `LIVE`): at most
   `ARCJET_RATE_LIMIT_PER_MINUTE` (60) requests per client IP in any 60
   seconds, keyed by Arcjet's default fingerprint (`ip.src`, resolved through
@@ -125,11 +161,21 @@ arcjet.protect span               src/lib/arcjet-page.ts
   | Route | Extra rules |
   | --- | --- |
   | `search`, `resource`, `details`, `pins` | none |
-  | `print` | `detectBot` `LIVE` allowing only `CATEGORY:SEARCH_ENGINE`, `CATEGORY:PREVIEW` (and `ARCJET_SIGNALS` while observed); `slidingWindow` `DRY_RUN`, 20 per 10 minutes per `norse_visitor` |
+  | `print` | no extra bot rule: `applyBotPolicy` allows only bots the tenant allows that are also in `CATEGORY:SEARCH_ENGINE` or `CATEGORY:PREVIEW` (plus `ARCJET_SIGNALS` while observed; `PRINT_ARCJET_CATEGORIES`); `slidingWindow` `DRY_RUN`, 20 per 10 minutes per `norse_visitor` |
 
-  Arcjet rules carry no custom ID, so a dry-run match is read per route from
-  the record's `route` plus `dry_run_matches` (`ruleType`, `ruleId`). Promote
-  a `DRY_RUN` rule to `LIVE` only after reading those matches.
+- **Rule results** (`rule-results.ts`). Arcjet rules carry no custom ID, so
+  their results are named by reason type (a filter by its expression). A
+  failed rule's error reason does not say which rule failed: it is reported
+  as `unknown`. Only `match`, `undetermined` and `error` are reported:
+  - `norse_arcjet_rule_results_total{rule, mode, outcome, conclusion,
+    enforced, host, human_hint}`: one sample per result. `conclusion` is the
+    decision's, so a match on an already denied request can be told from one
+    that would add a denial. `human_hint` is the evidence that the client is
+    a person: `signals` (`aj_signals` cookie), `returning` (session cookie),
+    `same_origin` (navigation inside the site), else `none`.
+  - `rule_results` on the `arcjet_decision` record, `rule:mode:outcome`
+    comma-joined; DRY_RUN matches and undetermined or failed rules also get
+    example records (20 per minute per route, rule and outcome).
 - **Advanced Signals.** Set the repository Actions variable
   `NEXT_PUBLIC_ARCJET_SCRIPT_URL` (the URL from the Arcjet dashboard, e.g.
   `https://signals-cdn.arcjet.com/aj-sig.js`) for the **build** of both
@@ -144,9 +190,10 @@ arcjet.protect span               src/lib/arcjet-page.ts
   `connect-src`, and `https://signals-cdn.arcjet.com` in `frame-src`.
   `detectBot` reads the `aj_signals` cookie and denies with `ARCJET_SIGNALS`
   when the signals look automated (a missing cookie alone is not a denial).
-  `ARCJET_SIGNALS` is in `ARCJET_ALLOWED_BOTS` for now, so such requests show
-  in `allowed_bots` without being blocked; remove it once the data shows few
-  false positives. Coverage per host: `aj_signals_present` on
+  `ARCJET_SIGNALS` is allowed by every preset for now (`OBSERVED_BOTS`
+  in `src/lib/bot-policy/catalog-data.ts`), so such requests show in
+  `allowed_bots` without being blocked; change that once the data shows few
+  false positives. A tenant can still deny it in its bot policy. Coverage per host: `aj_signals_present` on
   `norse_arcjet_decisions_total` and on the record. Ask Arcjet about the
   data-retention and data-sent options before turning it on everywhere.
 - **Client IP** (`src/lib/arcjet/client-ip.ts`): the SDK resolves it through
@@ -227,7 +274,10 @@ include the query string.
 ### Bot report and alert
 
 The PrometheusRule `NorseTenantSearchBurst` (charts) fires on a per-tenant
-burst on norse-api. Then run `charts/tools/bot-report` (port-forward only; see
+burst on norse-api. A slow crawl stays under it; the request-signal metrics
+(`client_class`, `signal_count`, `norse_arcjet_request_signals_total`, see
+[observability.md](/docs/observability.md#request-signals)) show one by the
+bot signals of the clients Arcjet allows. Then run `charts/tools/bot-report` (port-forward only; see
 its README) or open the Grafana dashboard "Bot traffic / Arcjet":
 
 1. **Missed** (mostly ALLOW): send the Slack report with the `req_` IDs to
@@ -249,8 +299,11 @@ its README) or open the Grafana dashboard "Bot traffic / Arcjet":
 3. How do custom rate-limit characteristics work from `protect()` props (the
    per-visitor print limit)?
 4. ~~Exact field names for hosting / VPN in filter expressions.~~ Answered
-   2026-11-18: `ip.src.hosting`, `ip.src.crawler`, `ip.src.relay` (see
-   `HOSTING_IP_FILTER`).
+   2026-11-18: `ip.src.hosting`, `ip.src.crawler`, `ip.src.relay`. In an SDK
+   filter they are undetermined (see "Code rules"); `hosting_browser` reads
+   `decision.ip` instead.
+7. Do remote-rule results appear in `decision.results`, with state and
+   conclusion? Does `ip.src.hosting` work in a remote rule in DRY_RUN?
 5. Data-retention and data-sent options for Advanced Signals.
 6. Do `lreq_` decisions (timeouts or local cache) reach Arcjet at all?
 
@@ -258,7 +311,9 @@ its README) or open the Grafana dashboard "Bot traffic / Arcjet":
 
 - **Newly logged:** allowlisted header values and all header names; referer
   and origin host and shape flags; query key names; the /16 (/48) network;
-  optionally `client_ip_hash` (only with `ARCJET_LOG_IP_HASH_KEY`).
+  optionally `client_ip_hash` (only with `ARCJET_LOG_IP_HASH_KEY`); the IP
+  reputation from the Decide API (`ip_hosting`, `ip_vpn`, `ip_proxy`,
+  `ip_relay`, `ip_tor`, `ip_asn_name`, `ip_country`), never the IP.
 - **Newly sent to Arcjet:** path (no query) and method, `correlationId` (trace
   ID), `metadata` (`tenant_id`, `route`, `deployment`, `client_signature`).
 - **No longer sent to Arcjet:** our response headers, every cookie except
@@ -304,7 +359,7 @@ reader recognises one.
 
 | Layer | Where | What |
 | --- | --- | --- |
-| Edge | `src/middlewares/crawlTrapMiddleware.ts`, first in `src/proxy.ts` after the role gate | `410 Gone` (`X-Robots-Tag: noindex`) for any page route the proxy matches (not `/api`, `/admin`, static files, `robots.txt` or `sitemap.xml`) whose query has a key starting with `amp;` (any case, also percent-encoded), on every tenant, before the tenant lookup: no CMS call, no search, no Arcjet decision. The body is a tiny HTML page with a `nofollow` link to the same URL without the broken keys, so a person who followed a mangled link can continue. |
+| Edge | `src/middlewares/crawlTrapMiddleware.ts`, first in `src/proxy.ts` after the role gate | `410 Gone` (`X-Robots-Tag: noindex`) for any page route the proxy matches (not `/api`, `/admin`, static files, `robots.txt`, `sitemap.xml` or `/sitemaps/`) whose query has a key starting with `amp;` (any case, also percent-encoded), on every tenant, before the tenant lookup: no CMS call, no search, no Arcjet decision. The body is a tiny HTML page with a `nofollow` link to the same URL without the broken keys, so a person who followed a mangled link can continue. |
 | Writers | `currentSearchString` (pagination, language switch, and `stringifySearchParams` from `useClientSearchParams`), `sortHref` (sort), `rewriteSearchUrl` (filter navigation, coords redirect) | Drop `amp;` keys when copying the current URL, so a copied URL is never deeper than its source. |
 | robots.txt | `src/app/robotsRules.ts`, `User-agent: *` | `Disallow: /*?amp;`, `/*&amp;` (and upper case). Matches a key only: a real `&` or `;` inside a value is percent-encoded. Mixed-case or percent-encoded keys are not covered here; the edge 410 catches them. |
 
@@ -320,10 +375,10 @@ rules anyway. A test pins that shape as allowed at every layer.
 decided "preserve" (2026-10-18) and is read by the search-intent lift. Removed
 resources keep their 404; the id re-key redirects are ISS-2514 and ISS-2517.
 
-The robots disallow list and Arcjet's bot rules are separate concerns: the
-crawler list in `robotsRules.ts` (`DISALLOWED_CRAWLERS`) must still agree with
-`ARCJET_ALLOWED_BOTS`; the trap patterns apply to every crawler and need no
-Arcjet counterpart, since the edge 410 comes first.
+The robots.txt crawler groups and Arcjet's bot denials both come from the
+tenant's bot policy ([bot-policy.md](/docs/bot-policy.md)), so they agree by
+construction. The trap patterns apply to every crawler and need no Arcjet
+counterpart, since the edge 410 comes first.
 
 ## Rollout procedure
 
@@ -348,7 +403,7 @@ takes effect after the redeploy, a few minutes.
 | Real people are blocked on one host | Add that host to `ARCJET_UNENFORCED_HOSTS`. |
 | Real people are blocked everywhere | Set `ARCJET_ENFORCED_HOSTS` to empty. Arcjet keeps logging. |
 | Arcjet is slow or down | Nothing on observe-only hosts (the decision runs after the response). Enforced hosts fail open after `ARCJET_TIMEOUT_MS`, so each page view can wait that long. To stop calling it at all, unset `ARCJET_KEY`. |
-| A bot we need is denied | Add its Arcjet label to `ARCJET_ALLOWED_BOTS` (code change and deploy). Meanwhile, unenforce the affected host. |
+| A bot we need is denied | On one site: allow it in Site → SEO Settings → Bots and crawlers (no deploy; takes effect when the tenant cache refreshes). For every site: change its category in `src/lib/bot-policy/catalog-data.ts` (code change and deploy). |
 
 Until the redeploy finishes, blocked people see the 403 page. Read the
 `arcjet_decision` records (`denied_bots`, `reason_type`, `decision_id`) to find which rule or bot

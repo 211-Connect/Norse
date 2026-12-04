@@ -133,6 +133,17 @@ export type TenantFixture = {
    * `map-pins` spec skips where it is missing.
    */
   mapPins?: Partial<Record<TenantEnv, { resultTotal: string }>>;
+  /**
+   * Set only where SEO landing pages are on (docs/landing-pages.md), per
+   * environment. `topicSlug` is the English slug of a topic whose state,
+   * county and city pages are listed in the HTML sitemap (`/sitemap/<slug>`)
+   * and whose state page has results. `state` is the tenant's state code;
+   * the CMS spec finds the tenant's pages by it on a shared CMS. The
+   * `landing-pages` project skips where it is missing.
+   */
+  landingPages?: Partial<
+    Record<TenantEnv, { topicSlug: string; state: string }>
+  >;
   /** Area search picks; see `AreaSearchFixture`. */
   areaSearch: AreaSearchFixture;
   /**
@@ -228,6 +239,8 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
       dev: { resultTotal: '1-25 of 10,000+' },
       prod: { resultTotal: '1-100 of 10,000' },
     },
+    // Every topic-card subtopic, the 39 counties and about 30 cities.
+    landingPages: { dev: { topicSlug: 'food-pantries-banks', state: 'WA' } },
     areaSearch: {
       state: {
         typed: 'Washington',
@@ -590,6 +603,12 @@ export function getRequiredOrganizationFixture(): {
 export function getMapPinsFixtureForCurrentTenant():
   { resultTotal: string } | undefined {
   return getCurrentTenant().mapPins?.[getCurrentTenantEnv()];
+}
+
+/** The landing-pages fixture for the current tenant and environment, if they are on there. */
+export function getLandingPagesFixtureForCurrentTenant():
+  { topicSlug: string; state: string } | undefined {
+  return getCurrentTenant().landingPages?.[getCurrentTenantEnv()];
 }
 
 /** Whether Arcjet enforces (403) on the current tenant's host; see `arcjetEnforced`. */

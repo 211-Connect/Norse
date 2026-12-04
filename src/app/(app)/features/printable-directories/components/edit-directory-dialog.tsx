@@ -25,12 +25,10 @@ import {
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import { usePrintableDirectoryCapability } from '@/app/(app)/shared/hooks/use-printable-directory-capability';
 import { PrintableDirectoryDefaultQueryConfigDto } from '@/lib/api/generated/data-contracts';
-import { type AreaMatch } from '@/types/areaSearch';
 import { AccessPolicy } from '@/types/printableDirectories';
 
 import { Checkbox } from '@/app/(app)/shared/components/ui/checkbox';
 
-import { AreaMatchSelect } from './area-match-select';
 import { getLanguageName } from '@/app/(app)/shared/lib/language-names';
 
 import { useShareUrlBase } from '../hooks/use-share-url-base';
@@ -116,7 +114,6 @@ export function EditDirectoryDialog({
   > | null>(null);
   const [defaultRadius, setDefaultRadius] = useState('');
   const [regionId, setRegionId] = useState<string | null>(null);
-  const [areaMatch, setAreaMatch] = useState<AreaMatch | null>(null);
 
   useEffect(() => {
     if (!open) {
@@ -133,7 +130,6 @@ export function EditDirectoryDialog({
     );
     setDefaultCoords(initialValues.defaultQueryConfig?.coords ?? null);
     setRegionId(initialValues.defaultQueryConfig?.regionId ?? null);
-    setAreaMatch(initialValues.defaultQueryConfig?.areaMatch ?? null);
     setDefaultRadius(
       initialValues.defaultQueryConfig?.radius != null
         ? String(initialValues.defaultQueryConfig.radius)
@@ -169,7 +165,9 @@ export function EditDirectoryDialog({
             coords: defaultCoords ?? undefined,
             radius: parsedRadius,
             regionId,
-            areaMatch: regionId ? areaMatch : null,
+            // Always the tenant's area match from the CMS; null also clears
+            // a value stored before the editor option was removed.
+            areaMatch: null,
           }
         : null;
 
@@ -371,13 +369,7 @@ export function EditDirectoryDialog({
           />
         </div>
 
-        {regionId ? (
-          <AreaMatchSelect
-            id="edit-directory-area-match"
-            value={areaMatch}
-            onChange={setAreaMatch}
-          />
-        ) : (
+        {!regionId && (
           <div className="space-y-2">
             <Label htmlFor="edit-directory-default-radius">
               {t('default_query_config.radius_label', {
