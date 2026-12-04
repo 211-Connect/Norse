@@ -112,11 +112,13 @@ export const BOT_FACTS: Readonly<Record<string, BotFacts>> = {
     // Not `Sogou` alone: that also matches the Sogou browser.
     userAgents: ['Sogou web spider', 'Sogou inst spider', 'Sogou Pic Spider'],
     defaultVerdict: 'deny',
+    note: 'Sogou (China); brings no visitors to a US directory',
   },
   PETALSEARCH_CRAWLER: {
     category: 'search_engines',
     robots: ['PetalBot'],
     defaultVerdict: 'deny',
+    note: 'Huawei Petal Search; brings no visitors to a US directory',
   },
 
   // ── AI search indexing ────────────────────────────────────────────────
