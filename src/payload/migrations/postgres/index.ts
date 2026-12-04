@@ -93,6 +93,10 @@ import * as migration_20261109_103137 from './20261109_103137';
 import * as migration_20261117_105248_area_search_settings from './20261117_105248_area_search_settings';
 import * as migration_20261118_092914_area_search_unlocated from './20261118_092914_area_search_unlocated';
 import * as migration_20261119_111137_brand_email from './20261119_111137_brand_email';
+import * as migration_20261127_131212_v2_api_flag from './20261127_131212_v2_api_flag';
+import * as migration_20261130_100837_custom_menu_shared_links from './20261130_100837_custom_menu_shared_links';
+import * as migration_20261202_110203_landing_pages from './20261202_110203_landing_pages';
+import * as migration_20261204_075539_tenant_bot_policy from './20261204_075539_tenant_bot_policy';
 
 export const migrations = [
   {
@@ -569,5 +573,25 @@ export const migrations = [
     up: migration_20261119_111137_brand_email.up,
     down: migration_20261119_111137_brand_email.down,
     name: '20261119_111137_brand_email',
+  },
+  {
+    up: migration_20261127_131212_v2_api_flag.up,
+    down: migration_20261127_131212_v2_api_flag.down,
+    name: '20261127_131212_v2_api_flag',
+  },
+  {
+    up: migration_20261130_100837_custom_menu_shared_links.up,
+    down: migration_20261130_100837_custom_menu_shared_links.down,
+    name: '20261130_100837_custom_menu_shared_links',
+  },
+  {
+    up: migration_20261202_110203_landing_pages.up,
+    down: migration_20261202_110203_landing_pages.down,
+    name: '20261202_110203_landing_pages',
+  },
+  {
+    up: migration_20261204_075539_tenant_bot_policy.up,
+    down: migration_20261204_075539_tenant_bot_policy.down,
+    name: '20261204_075539_tenant_bot_policy',
   },
 ];

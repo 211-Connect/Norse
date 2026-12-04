@@ -5,6 +5,13 @@
 
 export const LOAD_SHED_DEFAULT_MAX_CONCURRENT_PER_TENANT = 20;
 export const LOAD_SHED_DEFAULT_MAX_PER_MINUTE_PER_TENANT = 600;
+export const LOAD_SHED_DEFAULT_MAX_PER_MINUTE_PER_BOT = 600;
+/**
+ * All bot buckets of one tenant together may take this many times the
+ * per-bot limit: the bot is read from the User-Agent, which can be faked,
+ * so a scraper rotating bot names can't multiply its budget.
+ */
+export const LOAD_SHED_BOTS_TOTAL_FACTOR = 2;
 /** Sent as `Retry-After` with every 429. */
 export const LOAD_SHED_RETRY_AFTER_SECONDS = 30;
 /** A Redis answer slower than this is treated as no answer (fail open). */
@@ -28,6 +35,12 @@ export interface LoadShedLimits {
   maxConcurrentPerTenant: number;
   /** Requests per tenant per calendar minute, across instances; 0 = off. */
   maxPerMinutePerTenant: number;
+  /**
+   * Requests per named bot per tenant per minute, across instances. A bot's
+   * requests count here instead of in the tenant's bucket. 0 = no bot
+   * buckets: bots count in the tenant's bucket like everyone else.
+   */
+  maxPerMinutePerBot: number;
 }
 
 export function readLoadShedLimits(
@@ -41,6 +54,10 @@ export function readLoadShedLimits(
     maxPerMinutePerTenant: parseLimit(
       env.LOAD_SHED_MAX_PER_MINUTE_PER_TENANT,
       LOAD_SHED_DEFAULT_MAX_PER_MINUTE_PER_TENANT,
+    ),
+    maxPerMinutePerBot: parseLimit(
+      env.LOAD_SHED_MAX_PER_MINUTE_PER_BOT,
+      LOAD_SHED_DEFAULT_MAX_PER_MINUTE_PER_BOT,
     ),
   };
 }

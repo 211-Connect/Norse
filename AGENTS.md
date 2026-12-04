@@ -28,15 +28,18 @@ Other docs, load only when the task touches that area:
 - [docs/scheduled-pdf-delivery.md](/docs/scheduled-pdf-delivery.md) — emailing printable directory PDFs on a weekly/monthly schedule: daily Payload job, server-side rendering via an internal Pages API route.
 - [docs/search-deep-link-geocoding.md](/docs/search-deep-link-geocoding.md) — forward-geocoding a deep link's `location` when `coords` is missing (all tenants).
 - [docs/tenant-api-key.md](/docs/tenant-api-key.md) — per-tenant Norse API authentication key (`x-api-key`), caching, and bulk backfill endpoint.
+- [docs/bot-policy.md](/docs/bot-policy.md) — which bots may use a site: per-tenant Site → SEO → Bots and crawlers (presets, category → bot tree), the bot catalog over Arcjet labels, one verdict driving both robots.txt and Arcjet's bot denial, print intersection, per-bot Redis minute limit.
 - [docs/bot-protection.md](/docs/bot-protection.md) — Arcjet bot protection on directory pages: covered routes, env-only enforcement (no Payload setting), rollout and recovery runbook; robots.txt rules and the `amp;` crawl-trap 410.
-- [docs/blocked-traffic-analytics.md](/docs/blocked-traffic-analytics.md) — counting requests per tenant, crawler and outcome (blocked, logged, rate-limited, allowed, load-limited; in-memory, pushed to Norse-API each minute, stored hourly) for the Blocked Bots and Crawler traffic analytics widgets; classification rules.
+- [docs/blocked-traffic-analytics.md](/docs/blocked-traffic-analytics.md) — counting requests per tenant, crawler and outcome (blocked, logged, allowed; Arcjet `ip_rate_limited`; load limits `busy` and `rate_limited` with the User-Agent-named bot; older `shed`; in-memory, pushed to Norse-API each minute, stored hourly) for the Blocked Bots and Crawler traffic analytics widgets; classification rules.
 - [docs/load-shedding.md](/docs/load-shedding.md) — per-tenant load limits: concurrency per instance (HTTP-level hook) and requests per minute (proxy, Redis), the branded 429 busy page, env vars and metrics.
 - [docs/cms-app-separation-plan.md](/docs/cms-app-separation-plan.md) — `NORSE_ROLE` (`app`/`cms`/`all`): running the public app without a database and the Payload CMS as a separate app; the `@/lib/cms` bridge, the CMS internal API, the lint rule, env per app and rollout.
 - [docs/cms-app-release-plan.md](/docs/cms-app-release-plan.md) — rollout of the CMS/app split for multi-tenant and MBOA: images, hostnames, environment per app, dashboard settings, step-by-step release with checks and rollback.
 - [docs/locale-routing.md](/docs/locale-routing.md) — how a request's language is chosen: prefixed vs unprefixed paths, the `NEXT_LOCALE` cookie and the only two places allowed to write it (document navigations in the proxy, the language switcher via `POST /api/locale`), `useLocalePrefix`.
 - [docs/seo.md](/docs/seo.md) — technical SEO on existing pages: self-referencing canonical on resource detail pages; status of the sitemap, `/search` canonical and HTML caching.
+- [docs/custom-menu.md](/docs/custom-menu.md) — header and footer custom menus: links shared by every locale, only the name translated, English-name fallback in `buildAppConfig`, auto-translation of names.
 - [docs/template-tags.md](/docs/template-tags.md) — `{name}`, `{phone}`, `{email}` in any CMS-configured text (legal pages, footer, …): where the values come from, how `buildAppConfig` replaces them, adding a tag.
 - [docs/cms-app-release-plan.md](/docs/cms-app-release-plan.md) — running the split CMS/app deployment for multi-tenant and MBOA: images, hostnames, environment per app, dashboard settings, how releases deploy, checks and rollback.
+- [docs/landing-pages.md](/docs/landing-pages.md) — SEO landing pages (topic × place × locale): Tenant → SEO and Resource Directory → Landing Pages settings, region picker, topics, URL shape and reserved slugs, collections and bridge, generation job, old-URL redirects, page copy (layers, `{location}` per locale, translation, previews), page list and editor, XML and HTML sitemaps, caching, warm-up job, coverage (indexing and redirect minimums by result count, bigger-area alert, coverage email and Send report now), analytics (Umami `surface` fields, `landing_low_results_redirect`), e2e specs.
 - [docs/observability.md](/docs/observability.md) — traces, metrics and logs: OTLP pipeline, service names (`norse-app`/`norse-cms`), sampling and trace boundaries (app → CMS link), Postgres/Redis spans, env vars, Prometheus metric names, log fields, Arcjet failure reading guide, and the local stack.
 
 ## Feature documentation
@@ -73,6 +76,7 @@ and the `mboa` tenant's special deployment).
 - `tsconfig.json` has `strict: false` but `strictNullChecks: true` — null/undefined handling is checked, other strict rules are not.
 - ESLint ignores generated/vendored code: `src/payload/migrations`, `src/payload/payload-types.ts`, `src/lib/api/generated`, `.agents/`, `.claude/`, `widget/`. Don't hand-edit files under these paths — regenerate instead.
 - Before adding or upgrading a package, run `npm view <pkg> deprecated` and check peer ranges.
+- Adding, renaming or changing the default of an environment variable: update `.env.examples` in the same change, with a one-line comment (what it does, its default, what empty or `0` means).
 
 ## Available Skills
 

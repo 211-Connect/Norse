@@ -9,7 +9,8 @@
  * | ALLOW / CHALLENGE                 | trace sampled, or host in burst mode        |
  * | DENY / DENIED_NOT_ENFORCED        | N/min per (reason_type, denied_bots) key    |
  * | ERROR / THREW / NO_CLIENT_IP      | 20/min                                      |
- * | a dry-run rule matched            | 20/min per (route, rule)                    |
+ * | a DRY_RUN match, or a rule        | 20/min per (route, rule, outcome)           |
+ * | undetermined or failed            |                                             |
  * | overall                           | hard cap, ARCJET_LOG_MAX_PER_MIN            |
  */
 
@@ -22,7 +23,7 @@ export interface DecisionSamplingConfig {
   denyPerMinute: number;
   maxPerMinute: number;
   errorPerMinute: number;
-  dryRunPerMinute: number;
+  rulePerMinute: number;
   burstMinPerInstance: number;
   burstLogPerMinute: number;
   /** Multiple of the host's baseline a minute must exceed. */
@@ -37,7 +38,7 @@ export function samplingConfigFromEnv(
     denyPerMinute: positiveInt(env.ARCJET_LOG_DENY_PER_MIN, 5),
     maxPerMinute: positiveInt(env.ARCJET_LOG_MAX_PER_MIN, 600),
     errorPerMinute: 20,
-    dryRunPerMinute: 20,
+    rulePerMinute: 20,
     burstMinPerInstance: positiveInt(env.ARCJET_BURST_MIN_PER_INSTANCE, 40),
     burstLogPerMinute: positiveInt(env.ARCJET_BURST_LOG_PER_MIN, 300),
     burstFactor: 5,
@@ -240,8 +241,8 @@ export interface SamplingInput {
   burst: boolean;
   reasonType?: string;
   deniedBots?: string[];
-  /** `route:ruleType:ruleId` of each DRY_RUN rule that matched. */
-  dryRunKeys?: string[];
+  /** `route:rule:outcome` keys from `ruleKeysOf` (`decision-record.ts`). */
+  ruleKeys?: string[];
 }
 
 export interface SamplingResult {
@@ -255,14 +256,14 @@ export class DecisionSampler {
   private readonly hardCap: KeyedMinuteCap;
   private readonly denyCap: KeyedMinuteCap;
   private readonly errorCap: KeyedMinuteCap;
-  private readonly dryRunCap: KeyedMinuteCap;
+  private readonly ruleCap: KeyedMinuteCap;
   private readonly burstCap: KeyedMinuteCap;
 
   constructor(config: DecisionSamplingConfig, now: () => number = Date.now) {
     this.hardCap = new KeyedMinuteCap(config.maxPerMinute, now);
     this.denyCap = new KeyedMinuteCap(config.denyPerMinute, now);
     this.errorCap = new KeyedMinuteCap(config.errorPerMinute, now);
-    this.dryRunCap = new KeyedMinuteCap(config.dryRunPerMinute, now);
+    this.ruleCap = new KeyedMinuteCap(config.rulePerMinute, now);
     this.burstCap = new KeyedMinuteCap(config.burstLogPerMinute, now);
   }
 
@@ -305,8 +306,8 @@ export class DecisionSampler {
         return { log: true, sampledOutSinceLast: dropped };
       }
     }
-    for (const key of input.dryRunKeys ?? []) {
-      if (this.dryRunCap.take(key) !== undefined) return { log: true };
+    for (const key of input.ruleKeys ?? []) {
+      if (this.ruleCap.take(key) !== undefined) return { log: true };
     }
     return { log: false };
   }

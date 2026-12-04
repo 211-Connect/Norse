@@ -1,5 +1,10 @@
 import { TaskConfig } from 'payload';
-import { retry } from 'radash';
+import { get, retry } from 'radash';
+
+import {
+  maskTemplateTags,
+  unmaskTemplateTags,
+} from '@/app/(app)/features/landing-pages/lib/templateTags';
 
 import { createLogger } from '@/lib/logger';
 
@@ -9,6 +14,7 @@ import {
   TranslationEngine,
   batchTranslate,
 } from '../services/translationService';
+import { CUSTOM_MENU_PATHS } from '../utilities/getChangedLocalizedPaths';
 import { isEmpty } from '../utilities/isEmpty';
 
 interface FieldToTranslate {
@@ -55,6 +61,17 @@ const HIGHLIGHT_TEXT_FIELDS = ['title', 'description', 'buttonText'] as const;
  * (see customAttributeFields.ts). icon/iconColor/size/titleBelow/url/urlTarget
  * are configuration, not user-facing copy, and must not be translated.
  */
+/**
+ * Landing-page copy templates (docs/landing-pages.md). Their `{topic}`-style
+ * variables are protected like every other single-brace tag.
+ */
+const LANDING_TEMPLATE_PATHS = [
+  'landingPages.templates.title',
+  'landingPages.templates.description',
+  'landingPages.templates.h1',
+  'landingPages.templates.intro',
+] as const;
+
 const CUSTOM_ATTRIBUTE_TEXT_FIELDS = [
   'title',
   'subtitle',
@@ -72,22 +89,47 @@ async function executeBatchTranslation(
 
   for (let i = 0; i < fields.length; i += batchSize) {
     const batch = fields.slice(i, i + batchSize);
+    // Single-brace tags ({name}, {topic}, …) must come back untranslated.
+    const masked = new Map(
+      batch.map((f) => [f.path, maskTemplateTags(f.value)]),
+    );
     const translations = await retry({ times: 3, delay: 1000 }, () =>
       batchTranslate(
         engine,
         batch.map((f) => ({
           id: f.path,
-          text: f.value,
+          text: masked.get(f.path)!.text,
           targetLocale: f.locale,
         })),
       ),
     );
     translations.forEach((t) => {
-      if (t?.id) translationsByPath[t.id] = t.translatedText;
+      if (!t?.id) return;
+      const tags = masked.get(t.id)?.tags ?? [];
+      translationsByPath[t.id] = tags.length
+        ? unmaskTemplateTags(t.translatedText, tags)
+        : t.translatedText;
     });
   }
 
   return translationsByPath;
+}
+
+type CustomMenuItem = NonNullable<
+  NonNullable<ResourceDirectory['header']>['customMenu']
+>[number];
+
+function withTranslatedMenuNames(
+  menuPath: (typeof CUSTOM_MENU_PATHS)[number],
+  targetMenu: CustomMenuItem[] | null | undefined,
+  translationsByPath: Record<string, string>,
+): CustomMenuItem[] | undefined {
+  if (!targetMenu) return undefined;
+
+  return targetMenu.map((item, index) => ({
+    ...item,
+    name: translationsByPath[`${menuPath}.${index}.name`] ?? item.name,
+  }));
 }
 
 function makeShouldTranslate(
@@ -383,6 +425,27 @@ export const translate: TaskConfig<'translate'> = {
           }
         });
 
+        // Landing-page copy templates. One cleared in English is cleared here
+        // too, so every language falls back to its built-in text together.
+        const clearedTemplates = LANDING_TEMPLATE_PATHS.filter(
+          (path) =>
+            isEmpty(get<string | null>(englishResourceDirectory, path)) &&
+            !isEmpty(get<string | null>(targetDoc, path)),
+        );
+        LANDING_TEMPLATE_PATHS.forEach((path) => {
+          const sourceValue = get<string | null>(
+            englishResourceDirectory,
+            path,
+          );
+          if (shouldTranslate(sourceValue, get(targetDoc, path), path)) {
+            fieldsToTranslate.push({
+              path,
+              value: sourceValue!,
+              locale: targetLocale,
+            });
+          }
+        });
+
         // Search Texts
         SEARCH_TEXT_FIELDS.forEach((field) => {
           const path = `search.texts.${field}`;
@@ -534,6 +597,32 @@ export const translate: TaskConfig<'translate'> = {
             }
           },
         );
+
+        // Header and footer menu item names
+        CUSTOM_MENU_PATHS.forEach((menuPath) => {
+          const targetMenu: CustomMenuItem[] = get(targetDoc, menuPath, []);
+          const sourceMenu: CustomMenuItem[] = get(
+            englishResourceDirectory,
+            menuPath,
+            [],
+          );
+
+          sourceMenu.forEach((sourceItem, index) => {
+            const targetItem = targetMenu.find(
+              (item) => item.id === sourceItem.id,
+            );
+
+            if (
+              shouldTranslate(sourceItem.name, targetItem?.name, sourceItem.id)
+            ) {
+              fieldsToTranslate.push({
+                path: `${menuPath}.${index}.name`,
+                value: sourceItem.name!,
+                locale: targetLocale,
+              });
+            }
+          });
+        });
 
         // Header Texts
         HEADER_TEXT_FIELDS.forEach((field) => {
@@ -696,7 +785,7 @@ export const translate: TaskConfig<'translate'> = {
           },
         );
 
-        if (fieldsToTranslate.length === 0) {
+        if (fieldsToTranslate.length === 0 && clearedTemplates.length === 0) {
           log.debug(
             { targetLocale, tenantId },
             'No fields to translate for locale; skipping',
@@ -902,6 +991,30 @@ export const translate: TaskConfig<'translate'> = {
           );
         }
 
+        // Landing-page copy templates: an untranslated one stays empty and
+        // falls back to the built-in text for the locale.
+        if (
+          clearedTemplates.length > 0 ||
+          LANDING_TEMPLATE_PATHS.some((path) => translationsByPath[path])
+        ) {
+          // Only the templates: the rest of the group (the region selection)
+          // is not localized, and this copy of it may be stale by now.
+          const templates: Record<string, string | null> = {
+            ...targetDoc.landingPages?.templates,
+          };
+          LANDING_TEMPLATE_PATHS.forEach((path) => {
+            const cleared = clearedTemplates.includes(path);
+            if (translationsByPath[path] || cleared) {
+              templates[path.split('.').at(-1)!] = cleared
+                ? null
+                : translationsByPath[path];
+            }
+          });
+          updateData.landingPages = {
+            templates,
+          } as ResourceDirectory['landingPages'];
+        }
+
         // Search Texts
         updateData.search = {
           ...(updateData.search ?? targetDoc.search),
@@ -1098,6 +1211,23 @@ export const translate: TaskConfig<'translate'> = {
               englishResourceDirectory.header?.[field];
           }
         });
+
+        // Header and footer menu item names. The rows are shared by every
+        // locale, so only the names change; an untranslated name stays blank
+        // and the app shows the English one.
+        updateData.header.customMenu = withTranslatedMenuNames(
+          'header.customMenu',
+          targetDoc.header?.customMenu,
+          translationsByPath,
+        );
+        updateData.footer = {
+          ...targetDoc.footer,
+          customMenu: withTranslatedMenuNames(
+            'footer.customMenu',
+            targetDoc.footer?.customMenu,
+            translationsByPath,
+          ),
+        };
 
         // Callouts (from newLayout tab)
         if (englishResourceDirectory.newLayout?.callouts) {

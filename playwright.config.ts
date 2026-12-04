@@ -145,6 +145,15 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      // SEO landing pages, found through the HTML sitemap. Skips for tenants
+      // without a `landingPages` fixture. Their redirects are in the `cms`
+      // project (`e2e/cms/landing-pages.spec.ts`).
+      name: 'landing-pages',
+      testMatch: ['**/landing-pages.spec.ts'],
+      testIgnore: ['**/cms/**'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       // Payload CMS admin, per role. Dev CMS only, never production: the
       // tenant's `cmsBaseUrl` (e2e/fixtures/tenants.ts) has no prod key, and
       // the spec skips without it or without TEST_CMS_PASSWORD.
@@ -162,6 +171,15 @@ export default defineConfig({
           getCmsBaseUrlForCurrentTenant() ||
           'http://localhost:3000',
       },
+    },
+    {
+      // Arcjet's real 403 (bot user agent, per-IP rate limit). Skips where
+      // the tenant's `arcjetEnforced` is false (e2e/fixtures/tenants.ts).
+      // One worker: the rate-limit test counts this IP's requests.
+      name: 'arcjet-protection',
+      testMatch: ['**/arcjet-protection.spec.ts'],
+      workers: 1,
+      use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
       name: 'organization',

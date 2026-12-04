@@ -9,6 +9,7 @@ import { SESSION_ID } from '@/app/(app)/shared/lib/constants';
 import { getAppConfigWithoutHost } from '@/app/(app)/shared/utils/appConfig';
 import {
   ARCJET_SIGNALS_COOKIE,
+  E2E_BYPASS_HEADER,
   type ArcjetLog,
   type ArcjetProtectResult,
   type ArcjetRoute,
@@ -18,22 +19,34 @@ import {
   arcjetProtect,
   buildArcjetRequest,
   buildDecisionRecord,
+  clientClassOf,
   decisionLogState,
   decisionSpanAttributes,
-  dryRunKeysOf,
+  humanHintOf,
+  ruleKeysOf,
   isArcjetDeniedResult,
+  isE2eBypassValue,
   isEnforcedHost,
   localeOfPath,
   requestFeatures,
   resolveArcjetClientIp,
   routeOfPath,
+  signalCountOf,
 } from '@/lib/arcjet';
+import {
+  type BotVerdict,
+  DEFAULT_BOT_VERDICT,
+  botVerdictFor,
+} from '@/lib/bot-policy';
+import { getTenantById } from '@/lib/cms/tenants';
 import { recordArcjetTraffic } from '@/lib/crawler-traffic';
 import { createLogger } from '@/lib/logger';
 import {
   arcjetSpanAttributes,
   isArcjetErrorConclusion,
   recordArcjetDecision,
+  recordArcjetRequestSignals,
+  recordArcjetRuleResults,
   recordPrintRequest,
 } from '@/lib/telemetry/arcjet';
 import { emitArcjetDecision } from '@/lib/telemetry/arcjet-decision-log';
@@ -61,6 +74,8 @@ interface PreparedRequest {
   tenantId: string;
   /** Hashed session id (or client IP): the per-visitor rate-limit key. */
   visitor: string;
+  /** The tenant's bot policy (docs/bot-policy.md). */
+  botVerdict: (bot: string) => BotVerdict;
 }
 
 const sha12 = (value: string) =>
@@ -79,6 +94,22 @@ export const requestTenantId = cache(async (locale: string) => {
     return '';
   }
 });
+
+/**
+ * The tenant's bot policy (`tenants.seo.botPolicy`), from the cached tenant
+ * document. Unknown tenant or a failed lookup: the Default policy.
+ */
+const tenantBotVerdict = cache(
+  async (tenantId: string): Promise<(bot: string) => BotVerdict> => {
+    if (!tenantId) return DEFAULT_BOT_VERDICT;
+    try {
+      const tenant = await getTenantById(tenantId);
+      return botVerdictFor(tenant?.seo?.botPolicy);
+    } catch {
+      return DEFAULT_BOT_VERDICT;
+    }
+  },
+);
 
 /**
  * The request as Arcjet should see it, once per request, path and route:
@@ -101,6 +132,7 @@ const prepare = cache(
       hasSessionCookie: Boolean(session),
     });
     const tenantId = await requestTenantId(localeOfPath(built.context.path));
+    const botVerdict = await tenantBotVerdict(tenantId);
     const visitor = session
       ? `s:${sha12(session)}`
       : `i:${sha12(resolveArcjetClientIp(built.request) || 'none')}`;
@@ -110,9 +142,22 @@ const prepare = cache(
       route,
       tenantId,
       visitor,
+      botVerdict,
     };
   },
 );
+
+/**
+ * Our e2e suite on an enforced host (`ARCJET_E2E_BYPASS_TOKEN`, see
+ * `e2e-bypass.ts`): Arcjet is skipped entirely, so the run neither costs
+ * decisions nor shows up in the crawler analytics. Marked on the request's
+ * span so a bypassed render can still be found in traces.
+ */
+const isE2eBypassed = cache(async (): Promise<boolean> => {
+  const bypassed = isE2eBypassValue((await headers()).get(E2E_BYPASS_HEADER));
+  if (bypassed) trace.getActiveSpan()?.setAttribute('arcjet.bypass', 'e2e');
+  return bypassed;
+});
 
 const tracer = trace.getTracer('norse-app');
 
@@ -149,6 +194,7 @@ function tracedProtect(
 
       const result = await arcjetProtect(built.request, context.path, log, {
         route,
+        context,
         correlationId: trace.isSpanContextValid(spanContext)
           ? spanContext.traceId
           : undefined,
@@ -159,6 +205,7 @@ function tracedProtect(
           deployment: norseDeployment(),
           client_signature: features.signature,
         },
+        botVerdict: prepared.botVerdict,
         characteristics:
           route === 'print'
             ? { [VISITOR_CHARACTERISTIC]: prepared.visitor }
@@ -194,6 +241,23 @@ function tracedProtect(
         route,
         host: context.host,
         ajSignalsPresent: context.ajSignalsPresent,
+        clientClass: clientClassOf(result),
+        signalCount: signalCountOf(features.signals),
+      });
+      recordArcjetRequestSignals(features.signals, {
+        host: context.host,
+        route,
+        served: !result.denied,
+      });
+      recordArcjetRuleResults(result.ruleResults ?? [], {
+        conclusion: result.conclusion,
+        enforced,
+        host: context.host,
+        humanHint: humanHintOf({
+          ajSignalsPresent: context.ajSignalsPresent,
+          clientReturning: context.clientReturning,
+          secFetchSite: built.request.headers.get('sec-fetch-site'),
+        }),
       });
       if (route === 'print') {
         recordPrintRequest(context.host, result.conclusion, enforced);
@@ -230,7 +294,7 @@ function logDecision(
       burst,
       reasonType: result.reasonType,
       deniedBots: isArcjetDeniedResult(result) ? result.deniedBots : undefined,
-      dryRunKeys: dryRunKeysOf(result, route),
+      ruleKeys: ruleKeysOf(result, route),
     });
     if (!sampling.log) return;
     emitArcjetDecision(
@@ -328,6 +392,7 @@ export async function isRouteDenied(pathName: string): Promise<boolean> {
 }
 
 async function isDenied(pathName: string): Promise<boolean> {
+  if (await isE2eBypassed()) return false;
   const { built } = await prepare(pathName, routeOfPath(pathName), 'GET');
   if (!isEnforcedHost(built.request)) {
     await observe(pathName);
@@ -376,6 +441,9 @@ export async function protectAction(
     ...(prepared.tenantId && { 'arcjet.tenant_id': prepared.tenantId }),
   });
 
+  if (await isE2eBypassed()) {
+    return { denied: false, tenantId: prepared.tenantId };
+  }
   if (!isEnforcedHost(prepared.built.request)) {
     after(() => decideAndCount(prepared, true, extras));
     return { denied: false, tenantId: prepared.tenantId };

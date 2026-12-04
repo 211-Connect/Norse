@@ -1,4 +1,5 @@
 import { DEFAULT_AREA_MATCH, DEFAULT_UNLOCATED } from '@/types/areaSearch';
+import { tenantCanonicalHost } from '@/utils/canonicalHost';
 import { TypedLocale } from 'payload';
 
 import { findResourceDirectoryByHost } from '@/payload/collections/ResourceDirectories/actions';
@@ -14,6 +15,7 @@ import { DEFAULT_RESOURCE_LAYOUT } from '../../features/resource/types/layout-co
 import { DEFAULT_SEARCH_CARD_LAYOUT } from '../../features/search/types/card-layout-config';
 import { DEFAULT_BADGE_COLOR } from '../theme/theme-config';
 import { applyTemplateTags } from './applyTemplateTags';
+import { withMenuNameFallback } from './customMenu';
 
 /**
  * Builds a tenant's app config from its Payload documents. Reads the
@@ -249,6 +251,12 @@ export async function buildAppConfig(
         showOrganizationLocationBadge: false,
         showUseMyLocationButtonOnDesktop: false,
         turnResourceCardTaxonomiesIntoLinks: true,
+        enableLandingPages: false,
+      },
+      landingPages: {
+        indexMinResults: -1,
+        redirectMinResults: -1,
+        templates: {},
       },
       printableDirectories: {
         accessMode: 'allowlist',
@@ -425,6 +433,14 @@ export async function buildAppConfig(
         resourceDirectory.featureFlags?.turnResourceCardTaxonomiesIntoLinks ??
         true,
       showAgeFilter: resourceDirectory.featureFlags?.showAgeFilter ?? false,
+      enableLandingPages:
+        resourceDirectory.featureFlags?.enableLandingPages ?? false,
+    },
+    landingPages: {
+      indexMinResults: resourceDirectory.landingPages?.indexMinResults ?? 0,
+      redirectMinResults:
+        resourceDirectory.landingPages?.redirectMinResults ?? 0,
+      templates: resourceDirectory.landingPages?.templates ?? {},
     },
     printableDirectories: {
       accessMode:
@@ -448,12 +464,18 @@ export async function buildAppConfig(
     gtmContainerId:
       getTenant(resourceDirectory)?.common?.gtmContainerId ?? undefined,
     footer: {
-      customMenu: resourceDirectory.footer?.customMenu ?? [],
+      customMenu: withMenuNameFallback(
+        resourceDirectory.footer?.customMenu,
+        englishResourceDirectory?.footer?.customMenu,
+      ),
       copyright: resourceDirectory.footer?.copyright ?? undefined,
       disclaimer: resourceDirectory.footer?.disclaimer ?? undefined,
     },
     header: {
-      customMenu: resourceDirectory.header?.customMenu ?? [],
+      customMenu: withMenuNameFallback(
+        resourceDirectory.header?.customMenu,
+        englishResourceDirectory?.header?.customMenu,
+      ),
       customHomeUrl: resourceDirectory.header?.customHomeUrl ?? undefined,
       favoritesButtonLabel:
         resourceDirectory.header?.favoritesButtonLabel ?? undefined,
@@ -600,6 +622,7 @@ export async function buildAppConfig(
           : DEFAULT_SEARCH_CARD_LAYOUT,
     },
     noindex: getTenant(resourceDirectory)?.seo?.noindex ?? false,
+    canonicalHost: tenantCanonicalHost(getTenant(resourceDirectory)),
     badges:
       resourceDirectory.badges?.list
         ?.filter((badge) => badge.filter)

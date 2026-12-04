@@ -8,7 +8,7 @@ the server instead, **per crawler and per outcome**, and shows them in two
 Payload analytics dashboard widgets:
 
 - **Blocked Bots**: a stat card, "M requests were blocked
-  bots". Counts blocked and rate-limited requests (both got a 403).
+  bots". Counts `blocked` and `ip_rate_limited` requests (both got a 403).
 - **Crawler traffic**: a chart of the selected tenant's counted requests per
   hour or per day, stacked by outcome, and a table of the top crawlers.
 
@@ -27,11 +27,17 @@ e.g. `AHREFS_CRAWLER`) and one outcome:
 
 | Outcome | When | Crawler name |
 | --- | --- | --- |
-| `blocked` | Arcjet denied it on an enforced host (403) | first denied bot |
-| `rate_limited` | Arcjet's per-IP rate limit denied it on an enforced host (403) | usually none |
-| `logged` | Arcjet denied it on an observe-only host (not in `ARCJET_ENFORCED_HOSTS`, or in `ARCJET_UNENFORCED_HOSTS`, e.g. MBOA); the page was served | first denied bot |
-| `allowed` | Arcjet allowed it and identified it as an allowed crawler (Googlebot, Bingbot, link previews, monitors, AI assistants) | first allowed bot |
-| `shed` | a per-tenant load limit answered 429 ([load-shedding.md](/docs/load-shedding.md)) | none (counted before Arcjet runs) |
+| `blocked` | bot protection denied it on an enforced host (403): the tenant's bot policy ([bot-policy.md](/docs/bot-policy.md)) or another live rule | first denied bot |
+| `ip_rate_limited` | Arcjet's per-IP rate limit denied it on an enforced host (403) | usually none |
+| `logged` | bot protection denied it on an observe-only host (not in `ARCJET_ENFORCED_HOSTS`, or in `ARCJET_UNENFORCED_HOSTS`, e.g. MBOA); the page was served | first denied bot |
+| `allowed` | bot protection allowed it and identified it as a crawler the tenant allows (Googlebot, Bingbot, link previews, monitors, AI assistants) | first allowed bot |
+| `rate_limited` | a per-minute load limit (tenant or bot bucket, Redis, all instances) answered 429 ([load-shedding.md](/docs/load-shedding.md)) | bot named by the User-Agent, or none |
+| `busy` | the in-flight limit of one instance (memory) answered 429 | bot named by the User-Agent, or none |
+| `shed` | before the busy/rate-limited split: any load-limit 429 | none |
+
+Old `shed` rows stay as they are. The load-limit crawler name is not verified
+(it runs before bot protection), so a client claiming to be Googlebot is
+counted as Googlebot there.
 
 Not counted:
 
@@ -48,23 +54,13 @@ Code: `crawlerTrafficOf` in `src/lib/crawler-traffic.ts`.
 
 ## Why counters, not one event per request
 
-<<<<<<< HEAD
-About 30 requests/s reach Norse and more than half are bots. One analytics
-event per denial would be ~15 writes/s (about 10 Umami rows each, with event
-data) into the database that serves the tenants' real analytics. Instead,
-each server instance increments an in-memory counter and pushes the deltas
-once a minute: about `instances × active tenants` small requests per
-minute, whatever the bot volume. Per-request detail (bot name, path) is
-already in the `arcjet_decision` records and the Arcjet console (`decision_id`).
-=======
 About 30 requests/s reach Norse, and more than half are bots. One analytics
 event per request would be about 15 writes/s into the database that serves
 the tenants' real analytics. Instead, each server instance increments an
 in-memory counter and pushes the deltas once a minute. That is about
 `instances × active tenants` small requests per minute, whatever the bot
-volume. Per-request detail (path, decision) is already in the
-`arcjet_denied` logs and the Arcjet console (`decisionId`).
->>>>>>> origin/development
+volume. Per-request detail (bot name, path) is already in the
+`arcjet_decision` records and the Arcjet console (`decision_id`).
 
 ## Where it is configured
 
@@ -84,13 +80,13 @@ volume. Per-request detail (path, decision) is already in the
 ```
 protectPage (page, Node)                         Norse-API                       MongoDB
 ───────────────────────────────────────────      ───────────────────────────     ─────────────────────────
-arcjetProtect → DENY / DENIED_NOT_ENFORCED / ALLOW with allowedBots
+arcjetProtect + applyBotPolicy → DENY / DENIED_NOT_ENFORCED / ALLOW with allowedBots
   └ after(recordArcjetTraffic)
       ├ crawlerTrafficOf → crawler, outcome, classification
       ├ getTenantByHost(host)   ← cached per host
       └ counter.record(...)     Map increment, current UTC hour
 load-limit 429 (HTTP hook / proxy)
-  └ reportLoadShed → counter.record(outcome: shed)
+  └ reportLoadShed → counter.record(outcome: busy | rate_limited, crawler from User-Agent)
 
 every 60 s per instance (and best effort on SIGTERM):
   counter.flush → POST per tenant (≤ 1000 buckets) ─▶ POST /internal/crawler-traffic
@@ -107,14 +103,14 @@ Files:
 | File | Role |
 | --- | --- |
 | `src/lib/arcjet-page.ts` | Schedules `recordArcjetTraffic` with `after()` inside the cached `decide`. A page and its `generateMetadata` record one count per request, and the count never delays the response. |
-| `src/lib/arcjet/index.ts` | Adds `allowedBots` to an `ALLOW` result: the identified crawlers Arcjet let through. |
+| `src/lib/arcjet/index.ts` | Adds `allowedBots` to an `ALLOW` result: the identified crawlers the tenant's bot policy let through (`applyBotPolicy`). |
 | `src/lib/crawler-traffic.ts` | `crawlerTrafficOf` (decision → crawler, outcome, classification), `recordArcjetTraffic` (tenant by host) and `recordCrawlerTraffic`. Owns the per-process counter (on `globalThis`) and its push through the generated `crawlerTrafficInternalApiClient` (10 s timeout). Never throws. |
 | `src/lib/crawler-traffic-counter.ts` | `createCrawlerTrafficCounter`: the in-memory buckets and the 60 s flush timer (started on the first count, `unref`'d). Requeues on failure, splits pushes at 1,000 buckets, and keeps at most 20,000 pending buckets. Pure; unit-tested in `tests/crawler-traffic-counter.test.ts`. |
 | `src/lib/arcjet-classification.ts` | `classifyBlockedTraffic` / `classifyBot`: the classification rules, as a table in [architecture.md](/docs/architecture.md#blocked-traffic-analytics-iss-2366). |
-| `src/lib/load-shed/report.ts` | Counts every load-limit 429 as `shed`. |
+| `src/lib/load-shed/report.ts` | Counts a concurrency 429 as `busy` and a per-minute 429 as `rate_limited`, with the bot named by the User-Agent. |
 | `src/payload/endpoints/analyticsProxy.ts` | Proxies `/analytics/blocked-traffic` and `/analytics/crawler-traffic` with the tenant analytics key, like every widget (website selection does not apply). |
-| `src/payload/components/analytics/widgets/BlockedBotsWidget.tsx` | Stat card: blocked plus rate-limited requests. Observe-only denials are left out, because those requests were served. No trend: the endpoint has no previous-period comparison. |
-| `src/payload/components/analytics/widgets/CrawlerTrafficWidget.tsx` | Chart by outcome, hourly or daily (hourly only for ranges up to 31 days), and the top 15 crawlers. |
+| `src/payload/components/analytics/widgets/BlockedBotsWidget.tsx` | Stat card: `blocked` plus `ip_rate_limited` requests (Norse-API's `CRAWLER_TRAFFIC_ENFORCED_OUTCOMES`). Observe-only denials are left out, because those requests were served. No trend: the endpoint has no previous-period comparison. |
+| `src/payload/components/analytics/widgets/CrawlerTrafficWidget.tsx` | Chart by outcome, hourly or daily (hourly only for ranges up to 31 days), and the top 15 crawlers with their bot-policy category. Columns: Blocked · IP rate limited · Rate limited · Busy · Logged · Allowed · Total, each with a tooltip, and a legend under the table. A "Busy or rate limited (before the split)" column shows only when the range has old `shed` rows. |
 
 Norse-API side (storage, endpoints, validation): `docs/crawler-traffic.md`
 in the Norse-API repo.
@@ -142,5 +138,5 @@ in the Norse-API repo.
   - They still feed the Blocked Bots card.
   - The Crawler traffic widget starts empty at the switch.
 - Only routes that call `protectPage` are counted (list in
-  [bot-protection.md](/docs/bot-protection.md)). For `shed`, only the
+  [bot-protection.md](/docs/bot-protection.md)). For `busy` and `rate_limited`, only the
   routes in [load-shedding.md](/docs/load-shedding.md) are counted.

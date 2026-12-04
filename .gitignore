@@ -69,6 +69,7 @@ norse-context/
 # Playwright
 e2e/.auth/
 playwright-report/
+playwright-report-arcjet/
 test-results/
 
 
