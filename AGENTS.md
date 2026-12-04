@@ -76,6 +76,7 @@ and the `mboa` tenant's special deployment).
 - `tsconfig.json` has `strict: false` but `strictNullChecks: true` — null/undefined handling is checked, other strict rules are not.
 - ESLint ignores generated/vendored code: `src/payload/migrations`, `src/payload/payload-types.ts`, `src/lib/api/generated`, `.agents/`, `.claude/`, `widget/`. Don't hand-edit files under these paths — regenerate instead.
 - Before adding or upgrading a package, run `npm view <pkg> deprecated` and check peer ranges.
+- Adding, renaming or changing the default of an environment variable: update `.env.examples` in the same change, with a one-line comment (what it does, its default, what empty or `0` means).
 
 ## Available Skills
 
