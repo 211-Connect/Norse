@@ -163,6 +163,7 @@ jobs:
             --project=resource-direct-link \
             --project=organization \
             --project=map-pins \
+            --project=landing-pages \
             --project=ai-classification \
             --project=mboa-qa-checklist \
             --project=cms
