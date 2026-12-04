@@ -2,12 +2,18 @@ import { lazy } from '@/lib/telemetry/meter';
 
 /**
  * What happens when a load limit answers 429: a metric sample, one warn
- * log per tenant per limit per minute (not one per request), and a `shed`
- * count in the per-crawler stats. Never throws, never awaits on the
- * request path.
+ * log per tenant per limit per minute (not one per request), and a `busy`
+ * or `rate_limited` count in the per-crawler stats, under the bot the
+ * User-Agent names (if any). Never throws, never awaits on the request
+ * path.
  */
 
-export type LoadShedLimit = 'concurrency' | 'minute';
+/**
+ * `concurrency`: in flight per tenant per instance (in memory) → `busy`.
+ * `minute`: the tenant's per-minute bucket (Redis) → `rate_limited`.
+ * `bot_minute`: a named bot's per-minute bucket (Redis) → `rate_limited`.
+ */
+export type LoadShedLimit = 'concurrency' | 'minute' | 'bot_minute';
 
 const instruments = lazy((meter) => ({
   shed: meter.createCounter('norse.load_shed', {
@@ -34,6 +40,7 @@ export function reportLoadShed(
   limit: LoadShedLimit,
   tenantId: string | undefined,
   host: string,
+  crawler?: string,
 ): void {
   try {
     const tenant = tenantId ?? 'unknown';
@@ -46,27 +53,34 @@ export function reportLoadShed(
     if (logNow) lastLogged.set(key, minute);
 
     void loadCrawlerTraffic()
-      .then(({ recordCrawlerTraffic, UNKNOWN_TENANT_ID }) => {
-        recordCrawlerTraffic({
-          tenantId: tenantId ?? UNKNOWN_TENANT_ID,
-          crawler: '',
-          outcome: 'shed',
-          classification: 'unknown',
-        });
-        if (logNow) {
-          const count = shedSinceLog.get(key) ?? 1;
-          shedSinceLog.delete(key);
-          return import('@/lib/logger').then(({ createLogger }) => {
-            createLogger('load-shed').warn({
-              event: 'load_shed',
-              limit,
-              tenantId: tenant,
-              host,
-              shedSinceLastLog: count,
-            });
+      .then(
+        ({
+          recordCrawlerTraffic,
+          classificationOfCrawler,
+          UNKNOWN_TENANT_ID,
+        }) => {
+          recordCrawlerTraffic({
+            tenantId: tenantId ?? UNKNOWN_TENANT_ID,
+            crawler: crawler ?? '',
+            outcome: limit === 'concurrency' ? 'busy' : 'rate_limited',
+            classification: classificationOfCrawler(crawler),
           });
-        }
-      })
+          if (logNow) {
+            const count = shedSinceLog.get(key) ?? 1;
+            shedSinceLog.delete(key);
+            return import('@/lib/logger').then(({ createLogger }) => {
+              createLogger('load-shed').warn({
+                event: 'load_shed',
+                limit,
+                tenantId: tenant,
+                host,
+                ...(crawler && { crawler }),
+                shedSinceLastLog: count,
+              });
+            });
+          }
+        },
+      )
       .catch(() => {});
 
     if (shedSinceLog.size > 1000) shedSinceLog = new Map();

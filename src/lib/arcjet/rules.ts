@@ -1,76 +1,15 @@
 import { detectBot, filter, shield, slidingWindow } from '@arcjet/next';
 
+import { ARCJET_DETECT_BOT_ALLOW } from '@/lib/bot-policy/catalog';
+
 /**
- * Bots allowed through `detectBot`, by name. The only category is MONITOR:
- * a new bot Arcjet files under any other category (e.g. Exa, Azure AI
- * Searchbot under SEARCH_ENGINE) is denied until it is named here. Arcjet denies a request
- * when ANY of its labels is unallowed, so a bot carrying two labels needs
- * both named. A client that only copies a bot's user agent is caught by the
- * `spoofed_bot` rule (`rule-results.ts`), not by this list.
+ * `detectBot` allows every Arcjet category: Arcjet identifies and verifies
+ * bots, and Norse applies the tenant's bot policy to the labels it returns
+ * (`applyBotPolicy` in `bot-policy.ts`, docs/bot-policy.md). Arcjet still
+ * denies labels in no category (UNKNOWN_BOT, labels newer than the SDK); the
+ * policy decides those too. A client that only copies a bot's user agent is
+ * caught by the `spoofed_bot` rule (`rule-results.ts`).
  */
-export const ARCJET_ALLOWED_BOTS = [
-  // Search engines.
-  'GOOGLE_CRAWLER',
-  'GOOGLE_CRAWLER_MOBILE',
-  'GOOGLE_CRAWLER_IMAGE',
-  // Search Console URL inspection.
-  'GOOGLE_INSPECTION_TOOL',
-  'BING_CRAWLER',
-  'APPLE_CRAWLER',
-  'DUCKDUCKGO_CRAWLER',
-  'YANDEX_CRAWLER',
-  'QWANT_CRAWLER',
-  'NAVER_CRAWLER',
-  'BAIDU_CRAWLER',
-  'AMAZON_SEARCHBOT',
-  // Google Ads landing-page checks (ISS-2888). Only in CATEGORY:ADVERTISING
-  // and CATEGORY:GOOGLE, so they must be named; the whole ADVERTISING
-  // category would also let in AHREFS_SITE_AUDIT and third-party ad bots.
-  // Denying them gets a tenant's ads disapproved (PA211: 9,312 blocked in 11
-  // days). AdsBot ignores `User-agent: *` in robots.txt.
-  'GOOGLE_ADSBOT',
-  'GOOGLE_ADSBOT_MOBILE',
-  'GOOGLE_ADWORDS',
-  // Link previews. Verified Meta requests carry META_WEBINDEXER and
-  // FACEBOOK_CRAWLER together.
-  'FACEBOOK_CRAWLER',
-  'FACEBOOK_SHARE_CRAWLER',
-  'META_WEBINDEXER',
-  'IMESSAGE_PREVIEW',
-  // Android Messages previews of links sent by SMS; carries
-  // IMESSAGE_PREVIEW too.
-  'GOOGLE_MESSAGES',
-  'WHATSAPP_CRAWLER',
-  'SLACK_CRAWLER',
-  'LINKEDIN_CRAWLER',
-  'SKYPE_PREVIEW',
-  'TWITTER_CRAWLER',
-  // AI assistants fetching a page for a person who asked them (ISS-1728,
-  // ISS-2305).
-  'OPENAI_CRAWLER_USER',
-  'ANTHROPIC_CRAWLER_USER',
-  'PERPLEXITY_USER',
-  'DUCKASSIST_BOT',
-  // AI search indexers.
-  'OPENAI_CRAWLER_SEARCH',
-  'ANTHROPIC_CRAWLER_SEARCH',
-  'PERPLEXITY_CRAWLER',
-  // AI training crawlers.
-  'OPENAI_CRAWLER',
-  'ANTHROPIC_CRAWLER',
-  'AMAZON_CRAWLER',
-  // Uptime monitors (MBOA requirement).
-  'CATEGORY:MONITOR',
-  // State of Minnesota's accessibility scanner reaching MBOA via the mn.gov
-  // proxy (MBOA requirement, ISS-1737).
-  'SITEIMPROVE_CRAWLER',
-  // PageSpeed Insights / Lighthouse, for SEO baselines.
-  'GOOGLE_LIGHTHOUSE',
-  // Advanced Signals (the browser script's `aj_signals` cookie). Allowed at
-  // first so signal-based denials show up as `allowed_bots` in our records
-  // without blocking anyone; remove once the data shows few false positives.
-  'ARCJET_SIGNALS',
-] as const;
 
 /**
  * ISS-1744: a request with no User-Agent cannot be evaluated by the bot rule
@@ -122,7 +61,7 @@ export function buildArcjetRules(
     ...rateLimitRules(maxPerMinute),
     detectBot({
       mode: 'LIVE',
-      allow: [...ARCJET_ALLOWED_BOTS],
+      allow: [...ARCJET_DETECT_BOT_ALLOW],
     }),
     filter({
       mode: 'LIVE',
@@ -135,17 +74,6 @@ export function buildArcjetRules(
   ];
 }
 
-/**
- * Bots allowed on the print action: search engines and link previews only.
- * AI assistants and unknown bots are denied (a printable directory is a bulk
- * export). `ARCJET_SIGNALS` stays allowed while Advanced Signals is observed.
- */
-export const PRINT_ALLOWED_BOTS = [
-  'CATEGORY:SEARCH_ENGINE',
-  'CATEGORY:PREVIEW',
-  'ARCJET_SIGNALS',
-] as const;
-
 /** Custom characteristic for per-visitor limits: a hashed session id. */
 export const VISITOR_CHARACTERISTIC = 'norse_visitor' as const;
 
@@ -156,14 +84,14 @@ export const VISITOR_CHARACTERISTIC = 'norse_visitor' as const;
  */
 export const PRINT_RATE_LIMIT = { interval: '10m', max: 20 } as const;
 
-/** Rules added on top of the base rules for one route (`aj.withRule`). */
+/**
+ * Rules added on top of the base rules for one route (`aj.withRule`). Which
+ * bots may print is decided in code (`isPrintAllowedBot`): the tenant policy
+ * intersected with search engines and previews.
+ */
 export function routeRules(route: string) {
   if (route !== 'print') return [];
   return [
-    ...detectBot({
-      mode: 'LIVE',
-      allow: [...PRINT_ALLOWED_BOTS],
-    }),
     ...slidingWindow({
       mode: 'DRY_RUN',
       interval: PRINT_RATE_LIMIT.interval,

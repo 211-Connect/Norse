@@ -8,6 +8,7 @@ export * from './cms';
 export * from './favorites';
 export * from './filters';
 export * from './i18n';
+export * from './landing';
 export * from './map';
 export * from './navigation';
 export * from './search';
