@@ -1,3 +1,4 @@
+import { isSortOption } from '../../../shared/utils/getSortOption';
 import {
   addAreaSettings,
   type AreaSettingsSource,
@@ -58,6 +59,56 @@ export function v2ApiPath(
   return path;
 }
 
+const URGENCY = ['U-0', 'U-1', 'U-2', 'U-3', 'U-4', 'U-X'];
+const CLARIFY = ['auto', 'never'];
+const DEFAULT_LIMIT = 25;
+const MAX_LIMIT = 300;
+const RESULT_WINDOW = 10000;
+const WHOLE_NUMBER = /^\d+$/;
+
+const oneOf = (allowed: string[], value: string) =>
+  allowed.includes(value) ? value : null;
+
+function validLimit(raw: string | null): number | null {
+  if (!raw || !WHOLE_NUMBER.test(raw) || Number(raw) < 1) return null;
+  return Math.min(Number(raw), MAX_LIMIT);
+}
+
+function validCoords(raw: string): string | null {
+  const parts = raw.split(',');
+  if (parts.length !== 2 || parts.some((p) => p.trim() === '')) return null;
+  const [lon, lat] = parts.map(Number);
+  return Math.abs(lon) <= 180 && Math.abs(lat) <= 90 ? raw : null;
+}
+
+function validV2Value(
+  key: (typeof V2_FORWARD)[number],
+  raw: string,
+  limit: number | null,
+): string | null {
+  switch (key) {
+    case 'urgency':
+      return oneOf(URGENCY, raw);
+    case 'clarify':
+      return oneOf(CLARIFY, raw);
+    case 'sort':
+      return isSortOption(raw) ? raw : null;
+    case 'distance':
+      return WHOLE_NUMBER.test(raw) ? raw : null;
+    case 'coords':
+      return validCoords(raw);
+    case 'limit':
+      return limit === null ? null : String(limit);
+    case 'page': {
+      if (!WHOLE_NUMBER.test(raw) || Number(raw) < 1) return null;
+      const last = Math.floor(RESULT_WINDOW / (limit ?? DEFAULT_LIMIT));
+      return String(Math.min(Number(raw), last));
+    }
+    default:
+      return raw;
+  }
+}
+
 export function buildV2Url(
   apiUrl: string,
   incoming: Pick<URLSearchParams, 'get'> &
@@ -67,8 +118,10 @@ export function buildV2Url(
   areaSettings?: AreaSettingsSource | null,
 ): string {
   const outgoing = new URLSearchParams();
+  const limit = validLimit(v2ParamValue(incoming, 'limit'));
   for (const key of V2_FORWARD) {
-    const value = v2ParamValue(incoming, key);
+    const raw = v2ParamValue(incoming, key);
+    const value = raw ? validV2Value(key, raw, limit) : null;
     if (value) outgoing.set(key, value);
   }
 

@@ -93,6 +93,7 @@ const track = (query: string) => {
           tenantId: 'tenant-a',
           sessionId: 's1',
           locationPayload: Promise.resolve({}),
+          emergency: Promise.resolve({ fired: false, popup: false }),
         },
         (type, data) => events.push({ type, data }),
       ),

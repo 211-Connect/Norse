@@ -10,6 +10,7 @@ import { V2SeedProvider } from '@/app/(app)/features/search/v2/use-v2-search';
 import { v2Results } from '@/app/(app)/features/search/v2/v2-results';
 import type { V2Seed } from '@/app/(app)/features/search/v2/v2-seed';
 import { fetchV2Server } from '@/app/(app)/features/search/v2/v2-server';
+import { withAppLabel } from '@/app/(app)/features/search/utils/v2-query-text';
 import {
   serverPlaceMissing,
   serverSearch,
@@ -72,9 +73,12 @@ const getPageData = cache(async function (
   const appConfig = await getAppConfigWithoutHost(locale);
 
   const { intent, envelope } = liftSearchRequest(rawParams);
-  const searchQuery = withAreaSettings(
-    toFindResourcesQuery(intent, { v2: appConfig.featureFlags.enableV2Api }),
-    appConfig,
+  const searchQuery = withAppLabel(
+    withAreaSettings(
+      toFindResourcesQuery(intent, { v2: appConfig.featureFlags.enableV2Api }),
+      appConfig,
+    ),
+    appConfig.featureFlags.enableV2Api === true,
   );
   const widgetId = (
     Array.isArray(rawParams.widgetId)
@@ -207,9 +211,11 @@ export const generateMetadata = async ({
 }): Promise<Metadata> => {
   const [{ locale }, rawParams] = await Promise.all([params, searchParams]);
   const appConfig = await getAppConfigWithoutHost(locale);
-  const searchQuery = toFindResourcesQuery(
-    liftSearchRequest(rawParams).intent,
-    { v2: appConfig.featureFlags.enableV2Api },
+  const searchQuery = withAppLabel(
+    toFindResourcesQuery(liftSearchRequest(rawParams).intent, {
+      v2: appConfig.featureFlags.enableV2Api,
+    }),
+    appConfig.featureFlags.enableV2Api === true,
   );
 
   const baseTitle = appConfig.meta.title || appConfig.brand.name || '';
@@ -279,6 +285,7 @@ export default async function SearchPage({
     page: currentPage,
     appConfig,
     v2Seed,
+    t,
   } = await getPageData(locale, searchParamsResult);
   const aiSearchAlert = envelope.a;
   const shell = (v2: boolean) => {
@@ -319,7 +326,11 @@ export default async function SearchPage({
       }}
       nonce={nonce}
     >
-      <h1 className="sr-only">View Search Results</h1>
+      <h1 className="sr-only">
+        {isV2Enabled(appConfig)
+          ? t('page-search:v2_results_heading', 'View Search Results')
+          : 'View Search Results'}
+      </h1>
       {!isV2Enabled(appConfig) && (
         <ResultsEvents
           results={results}

@@ -8,6 +8,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback } from 'react';
 import { withPrintableDirectoryContext } from '@/app/(app)/shared/utils/printableDirectorySearchContext';
 import { isResultsPath, toLandingUrl } from '../v2/landing';
+import { useTrackV2Search } from '../v2/use-track-v2-search';
 import { buildSearchUrl } from '../utils/buildSearchUrl';
 import {
   searchAtom,
@@ -34,6 +35,7 @@ export const useNavigateAiSearch = ({
   const search = useAtomValue(searchAtom);
   const distance = useAtomValue(searchDistanceAtom);
   const setSearchEntry = useSetAtom(searchEntryAtom);
+  const trackV2 = useTrackV2Search();
 
   return useCallback(
     ({
@@ -82,26 +84,35 @@ export const useNavigateAiSearch = ({
       startTransition(() => {
         setDialogOpen?.(false);
         setSearchEntry(ResourceEntry.SearchCard);
-        void locationPayload.then(
-          (resolvedLocationPayload) => {
-            trackSearchEvent(
-              'hybrid',
-              {
-                query,
-                queryLabel: String(search.queryLabel ?? ''),
-                tenantId: appConfig.tenantId ?? '',
-                ...resolvedLocationPayload,
-              },
-              appConfig.sessionId,
-            );
-          },
-          (error) => {
-            console.error(
-              'Failed to resolve search location for analytics',
-              error,
-            );
-          },
-        );
+        if (appConfig.featureFlags.enableV2Api) {
+          void trackV2({
+            query,
+            queryLabel: String(search.queryLabel ?? ''),
+            eventType: 'hybrid',
+            locationPayload,
+          });
+        } else {
+          void locationPayload.then(
+            (resolvedLocationPayload) => {
+              trackSearchEvent(
+                'hybrid',
+                {
+                  query,
+                  queryLabel: String(search.queryLabel ?? ''),
+                  tenantId: appConfig.tenantId ?? '',
+                  ...resolvedLocationPayload,
+                },
+                appConfig.sessionId,
+              );
+            },
+            (error) => {
+              console.error(
+                'Failed to resolve search location for analytics',
+                error,
+              );
+            },
+          );
+        }
         router.push(url);
       });
 
@@ -122,6 +133,8 @@ export const useNavigateAiSearch = ({
       appConfig.search.searchEngine,
       appConfig.sessionId,
       appConfig.tenantId,
+      appConfig.featureFlags.enableV2Api,
+      trackV2,
       setDialogOpen,
       setSearchEntry,
       startTransition,

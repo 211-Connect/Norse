@@ -18,6 +18,7 @@ import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import { cn } from '@/app/(app)/shared/lib/utils';
 import { getImageUrl } from '@/app/(app)/shared/utils/getImageUrl';
 
+import { v2QueryText } from '../utils/v2-query-text';
 import { NoResultsCall } from './no-results-call';
 
 export function NoResultsCard({ text: textOverride }: { text?: string } = {}) {
@@ -37,7 +38,9 @@ export function NoResultsCard({ text: textOverride }: { text?: string } = {}) {
       <CardHeader className="text-center">
         <CardTitle>{t('no_results.title')}</CardTitle>
         <CardDescription>
-          {searchParams?.get('query_label') || searchParams?.get('query')}
+          {appConfig.featureFlags?.enableV2Api === true && searchParams
+            ? v2QueryText(searchParams)
+            : searchParams?.get('query_label') || searchParams?.get('query')}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex items-center justify-center p-2">

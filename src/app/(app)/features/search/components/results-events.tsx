@@ -7,10 +7,14 @@ import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import { useClientSearchParams } from '@/app/(app)/shared/hooks/use-client-search-params';
 import { firstValue } from '@/app/(app)/features/search/intent/slot';
 import {
+  createCrisisResultsEvent,
   createResultsEvent,
   SearchLocationContext,
 } from '@/app/(app)/shared/lib/google-tag-manager';
-import { buildSearchLocationPayload } from '@/app/(app)/shared/lib/search-location-meta';
+import {
+  buildSearchLocationPayload,
+  type SearchLocationPayload,
+} from '@/app/(app)/shared/lib/search-location-meta';
 import {
   AnalyticsEvent,
   AnalyticsTools,
@@ -26,12 +30,14 @@ interface ResultsEventsProps {
   results: any;
   totalResults: any;
   widgetId?: string;
+  crisis?: boolean;
 }
 
 export const ResultsEvents = ({
   results,
   totalResults,
   widgetId,
+  crisis = false,
 }: ResultsEventsProps) => {
   const { searchParamsObject } = useClientSearchParams();
   const appConfig = useAppConfig();
@@ -46,16 +52,18 @@ export const ResultsEvents = ({
     let isCancelled = false;
 
     const trackSearchEvents = async () => {
-      const locationPayload = await buildSearchLocationPayload(
-        searchCoordinates,
-        userCoordinates,
-        appConfig.tenantId,
-        // The region the server searched, not the one being typed.
-        typeof searchParamsObject.region === 'string'
-          ? searchParamsObject.region
-          : null,
-        searchLocationGeocode,
-      );
+      const locationPayload: Partial<SearchLocationPayload> = crisis
+        ? {}
+        : await buildSearchLocationPayload(
+            searchCoordinates,
+            userCoordinates,
+            appConfig.tenantId,
+            // The region the server searched, not the one being typed.
+            typeof searchParamsObject.region === 'string'
+              ? searchParamsObject.region
+              : null,
+            searchLocationGeocode,
+          );
 
       if (isCancelled) {
         return;
@@ -67,12 +75,16 @@ export const ResultsEvents = ({
         regionId: locationPayload?.searchRegionId || null,
       };
 
-      createResultsEvent(
-        { results, total: totalResults },
-        searchParamsObject,
-        appConfig.sessionId,
-        locationContext,
-      );
+      if (crisis) {
+        createCrisisResultsEvent(query, totalResults);
+      } else {
+        createResultsEvent(
+          { results, total: totalResults },
+          searchParamsObject,
+          appConfig.sessionId,
+          locationContext,
+        );
+      }
 
       if (widgetId !== undefined && !widgetSearchTracked.current) {
         widgetSearchTracked.current = true;
@@ -87,6 +99,7 @@ export const ResultsEvents = ({
           query,
           queryLabel,
           ...widgetLocationPayload,
+          ...(crisis && { emergency: 'true' }),
         });
       }
 
@@ -95,6 +108,7 @@ export const ResultsEvents = ({
           query: String(searchParamsObject.query ?? ''),
           query_label: String(searchParamsObject.query_label ?? ''),
           ...locationPayload,
+          ...(crisis && { emergency: 'true' }),
         });
       }
     };
@@ -107,6 +121,7 @@ export const ResultsEvents = ({
   }, [
     appConfig.sessionId,
     appConfig.tenantId,
+    crisis,
     query,
     queryLabel,
     results,

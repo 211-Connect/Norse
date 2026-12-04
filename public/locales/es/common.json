@@ -67,7 +67,9 @@
     "ai_validation_select_or_skip": "Seleccione al menos una opción o sáltese esta.",
     "ai_option_results_count_one": "{{count}} recurso relacionado",
     "ai_option_results_count_other": "Recursos relacionados con {{count}}",
-    "organizations": "Organizaciones"
+    "organizations": "Organizaciones",
+    "v2_option_services_count_one": "{{count}} servicio ofrece esto",
+    "v2_option_services_count_other": "{{count}} servicios ofrecen esto"
   },
   "call_to_action": {
     "call": "Llamar",
@@ -327,5 +329,24 @@
       "error": "No se pudo guardar la consulta en el directorio."
     }
   },
-  "alert_date": "Fecha de alerta"
+  "alert_date": "Fecha de alerta",
+  "v2_popup_title_fallback": "¿Está en peligro ahora mismo?",
+  "v2_popup_choose": "Elija la respuesta que corresponda. Su respuesta cambia la búsqueda.",
+  "v2_popup_call_now": "Llame para pedir ayuda ahora",
+  "v2_popup_call_description": "Llame al 911 o al 988, o continúe a los resultados.",
+  "v2_popup_continue": "Continuar a los resultados",
+  "v2_call_number": "Llamar al {{number}}",
+  "v2_call_label": "Llamar al {{number}}, {{label}}",
+  "v2_call_line_label": "Llamar a {{label}}: {{number}}",
+  "v2_call_line_label_only": "Llamar: {{label}}",
+  "v2_talk_now": "Puede hablar con alguien ahora mismo.",
+  "v2_emergency_region": "Emergencia",
+  "v2_emergency_help": "Ayuda de emergencia",
+  "v2_hotline_emergency": "Emergencia: llame al 911",
+  "v2_hotline_crisis": "Línea de crisis",
+  "v2_show_results_now": "Ver resultados ahora",
+  "v2_guide_error": "No pudimos cargar la siguiente pregunta.",
+  "v2_guide_retry": "Intentar de nuevo",
+  "v2_add_more": "Agregue más sobre su situación",
+  "v2_tell_us": "Cuéntenos con sus propias palabras"
 }

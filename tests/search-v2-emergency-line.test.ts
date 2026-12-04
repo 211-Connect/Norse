@@ -248,9 +248,7 @@ test('the always-on chip name starts with "Call" and contains its visible text (
     'src/app/(app)/features/search/components/emergency-line.tsx',
     'utf8',
   );
-  assert.match(
-    source,
-    /ariaLabel=\{`Call \$\{line\.label\}: \$\{line\.number\}`\}/,
-  );
-  assert.match(source, /\{line\.label\}: \{line\.number\}/);
+  assert.match(source, /'Call \{\{label\}\}: \{\{number\}\}'/);
+  assert.match(source, /'Call \{\{label\}\}'/);
+  assert.match(source, /\{hotlineText\(line\)\}/);
 });
