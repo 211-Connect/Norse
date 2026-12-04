@@ -15,6 +15,7 @@ import { pushTopicsToCacheAfterChangeHook } from './hooks/pushTopicsToCache';
 import { revalidateCache } from './hooks/revalidateCache';
 import { setTenantIdAsId } from './hooks/setTenantIdAsId';
 import { syncKeycloakRealmBrandingAfterChange } from './hooks/syncKeycloakBrandingAfterChange';
+import { updateLandingCoverageAfterChange } from './hooks/updateLandingCoverage';
 import { accessibility } from './tabs/accessibility';
 import { accessibilityPage } from './tabs/accessibilityPage';
 import { badges } from './tabs/badges';
@@ -24,6 +25,7 @@ import { featureFlags } from './tabs/featureFlags';
 import { footer } from './tabs/footer';
 import { header } from './tabs/header';
 import { highlights } from './tabs/highlights';
+import { landingPages } from './tabs/landingPages';
 import { newLayout } from './tabs/newLayout';
 import { printableDirectories } from './tabs/printableDirectories';
 import { privacyPolicyPage } from './tabs/privacyPolicyPage';
@@ -73,6 +75,7 @@ export const ResourceDirectories: CollectionConfig = {
       pushSuggestionsToCacheAfterChangeHook,
       syncKeycloakRealmBrandingAfterChange,
       invalidateApiCache,
+      updateLandingCoverageAfterChange,
     ],
     afterDelete: [revalidateCache, disableService],
   },
@@ -163,6 +166,7 @@ export const ResourceDirectories: CollectionConfig = {
         termsOfUsePage,
         featureFlags,
         printableDirectories,
+        landingPages,
       ],
     },
   ],

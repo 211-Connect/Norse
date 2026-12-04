@@ -134,13 +134,17 @@ do not group by `searchRegionId`.
 ## Printable directories
 
 The default location stores `defaultQueryConfig.regionId` when the picked
-place has one, and an optional `areaMatch` (null: the site default). With a
-region the radius field is replaced by a "Which resources to list" select,
-and no radius is saved. Query sources saved from an area search store
-`region` with their `coords` and no `distance`.
+place has one. Which resources an area lists always comes from the tenant's
+`areaMatchMode` in the CMS: the create wizard, edit dialog and general info
+card offer no per-directory choice. The app never sends `areaMatch` (the edit
+dialog saves it as null, clearing values stored before the option was
+removed). With a region the radius field is hidden and no radius is saved.
+Query sources saved from an area search store `region` with their `coords`
+and no `distance`.
 
 `withDefaultQueryParams` mirrors the API: the directory's region applies to
-sources with neither `region` nor `coords`, and no radius is added then.
+sources with neither `region` nor `coords`, no radius is added then, and no
+`area_match` is set, so the search page uses the tenant default.
 `getLocationConflict` / `matchesDefaultLocation` compare region ids when both
 sides have one.
 

@@ -1,4 +1,5 @@
 import { DEFAULT_AREA_MATCH, DEFAULT_UNLOCATED } from '@/types/areaSearch';
+import { tenantCanonicalHost } from '@/utils/canonicalHost';
 import { TypedLocale } from 'payload';
 
 import { findResourceDirectoryByHost } from '@/payload/collections/ResourceDirectories/actions';
@@ -252,6 +253,12 @@ export async function buildAppConfig(
         showOrganizationLocationBadge: false,
         showUseMyLocationButtonOnDesktop: false,
         turnResourceCardTaxonomiesIntoLinks: true,
+        enableLandingPages: false,
+      },
+      landingPages: {
+        indexMinResults: -1,
+        redirectMinResults: -1,
+        templates: {},
       },
       printableDirectories: {
         accessMode: 'allowlist',
@@ -429,6 +436,14 @@ export async function buildAppConfig(
         resourceDirectory.featureFlags?.turnResourceCardTaxonomiesIntoLinks ??
         true,
       showAgeFilter: resourceDirectory.featureFlags?.showAgeFilter ?? false,
+      enableLandingPages:
+        resourceDirectory.featureFlags?.enableLandingPages ?? false,
+    },
+    landingPages: {
+      indexMinResults: resourceDirectory.landingPages?.indexMinResults ?? 0,
+      redirectMinResults:
+        resourceDirectory.landingPages?.redirectMinResults ?? 0,
+      templates: resourceDirectory.landingPages?.templates ?? {},
     },
     printableDirectories: {
       accessMode:
@@ -614,6 +629,7 @@ export async function buildAppConfig(
           : DEFAULT_SEARCH_CARD_LAYOUT,
     },
     noindex: getTenant(resourceDirectory)?.seo?.noindex ?? false,
+    canonicalHost: tenantCanonicalHost(getTenant(resourceDirectory)),
     badges:
       resourceDirectory.badges?.list
         ?.filter((badge) => badge.filter)

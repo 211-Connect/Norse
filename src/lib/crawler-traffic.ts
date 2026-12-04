@@ -96,10 +96,19 @@ export function recordCrawlerTraffic(
   }
 }
 
+/** The stored classification of a crawler name; `unknown` for none. */
+export function classificationOfCrawler(
+  crawler: string | undefined,
+): CrawlerTrafficEvent['classification'] {
+  return crawler ? classifyBot(crawler).classification : 'unknown';
+}
+
 /**
  * What an Arcjet decision counts as, or null when it is not counted (a
  * person, or an unidentified client Arcjet let through):
- * - DENY by the rate limit → `rate_limited`; any other DENY → `blocked`;
+ * - DENY by Arcjet's per-IP rate limit → `ip_rate_limited`; any other DENY
+ *   → `blocked` (the load limits count `busy` and `rate_limited`,
+ *   `load-shed/report.ts`);
  * - denied on an observe-only host → `logged`;
  * - allowed with an identified crawler (e.g. Googlebot) → `allowed`.
  *
@@ -116,7 +125,8 @@ export function crawlerTrafficOf(
     const { classification, bot } = classifyBlockedTraffic(result);
     let outcome: CrawlerTrafficEvent['outcome'] = 'logged';
     if (result.conclusion === 'DENY') {
-      outcome = result.reasonType === 'RATE_LIMIT' ? 'rate_limited' : 'blocked';
+      outcome =
+        result.reasonType === 'RATE_LIMIT' ? 'ip_rate_limited' : 'blocked';
     }
     return { crawler: bot, outcome, classification };
   }

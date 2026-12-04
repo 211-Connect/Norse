@@ -2,7 +2,6 @@
 
 import { Phone } from 'lucide-react';
 import Image from 'next/image';
-import { useSearchParams } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 
 import { buttonVariants } from '@/app/(app)/shared/components/ui/button';
@@ -18,12 +17,14 @@ import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import { cn } from '@/app/(app)/shared/lib/utils';
 import { getImageUrl } from '@/app/(app)/shared/utils/getImageUrl';
 
+import { useEffectiveSearchParams } from '../context/fixed-search-context';
+
 import { NoResultsCall } from './no-results-call';
 
 export function NoResultsCard({ text: textOverride }: { text?: string } = {}) {
   const { t } = useTranslation('page-search');
   const appConfig = useAppConfig();
-  const searchParams = useSearchParams();
+  const searchParams = useEffectiveSearchParams();
 
   const text =
     textOverride ||
