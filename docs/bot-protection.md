@@ -190,7 +190,7 @@ arcjet.protect span               src/lib/arcjet-page.ts
   `connect-src`, and `https://signals-cdn.arcjet.com` in `frame-src`.
   `detectBot` reads the `aj_signals` cookie and denies with `ARCJET_SIGNALS`
   when the signals look automated (a missing cookie alone is not a denial).
-  `ARCJET_SIGNALS` is allowed by every preset for now (`ALWAYS_DEFAULT_EXCEPTIONS`
+  `ARCJET_SIGNALS` is allowed by every preset for now (`OBSERVED_BOTS`
   in `src/lib/bot-policy/catalog-data.ts`), so such requests show in
   `allowed_bots` without being blocked; change that once the data shows few
   false positives. A tenant can still deny it in its bot policy. Coverage per host: `aj_signals_present` on
@@ -403,7 +403,7 @@ takes effect after the redeploy, a few minutes.
 | Real people are blocked on one host | Add that host to `ARCJET_UNENFORCED_HOSTS`. |
 | Real people are blocked everywhere | Set `ARCJET_ENFORCED_HOSTS` to empty. Arcjet keeps logging. |
 | Arcjet is slow or down | Nothing on observe-only hosts (the decision runs after the response). Enforced hosts fail open after `ARCJET_TIMEOUT_MS`, so each page view can wait that long. To stop calling it at all, unset `ARCJET_KEY`. |
-| A bot we need is denied | On one site: allow it in Site → SEO Settings → Bots and crawlers (no deploy; takes effect when the tenant cache refreshes). For every site: change its category or `defaultVerdict` in `src/lib/bot-policy/catalog-data.ts` (code change and deploy). |
+| A bot we need is denied | On one site: allow it in Site → SEO Settings → Bots and crawlers (no deploy; takes effect when the tenant cache refreshes). For every site: change its category in `src/lib/bot-policy/catalog-data.ts` (code change and deploy). |
 
 Until the redeploy finishes, blocked people see the 403 page. Read the
 `arcjet_decision` records (`denied_bots`, `reason_type`, `decision_id`) to find which rule or bot

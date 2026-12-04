@@ -22,8 +22,8 @@ The editor has:
 - **Starting point**: a preset (below).
 - **A tree** of categories → bots, sorted by name, collapsed with counts,
   with a search box. Each category and bot is Inherit / Allow / Deny. Every
-  row shows its effective verdict and why ("Default preset: exception to
-  Search engines", "Set to allow for this site").
+  row shows its effective verdict and why ("Default preset: Search engines
+  allowed", "Set to allow for this site").
 - **Effective policy**: how many bots are allowed and denied, and a
   robots.txt preview.
 
@@ -46,8 +46,14 @@ For one bot label, the first that applies:
 
 1. the tenant's choice for that **bot**;
 2. the tenant's choice for its **category**;
-3. the preset's **per-bot exception** (only presets that keep them);
-4. the preset's verdict for the **category**.
+3. the preset's verdict for the **category**.
+
+There are no per-bot defaults: every bot follows its category until a
+tenant chooses otherwise (e.g. every search engine is allowed; a site that
+does not want Yisou, Sogou or Petal denies them in the CMS). The one
+exception is `ARCJET_SIGNALS`, allowed by every preset while its
+false-positive rate is observed (`OBSERVED_BOTS`); a tenant's bot or
+category choice still wins.
 
 `resolveBotVerdict` in `src/lib/bot-policy/policy.ts` returns the verdict
 and the reason shown in the editor. `botVerdictFor(stored)` builds a
@@ -84,20 +90,15 @@ Our own, one per bot, seeded from Arcjet's categories
 | Botnets | deny |
 | Unidentified automation (`UNKNOWN_BOT`, `ARCJET_SIGNALS`) | deny |
 
-Per-bot exceptions in the Default: Yisou, Sogou and Petal search are
-denied (search engines otherwise allowed); `ARCJET_SIGNALS` is allowed while
-its false-positive rate is observed (kept by every preset,
-`ALWAYS_DEFAULT_EXCEPTIONS`).
-
 ### Presets
 
-| Preset | Categories | Per-bot exceptions |
-| --- | --- | --- |
-| Default | as above | kept |
-| Allow all identified bots | all allowed except Botnets and Unidentified | dropped |
-| Search engines only | only Search engines allowed | kept |
-| No AI training | all allowed except Botnets, Unidentified, AI training, AI data APIs | dropped |
-| No AI | Default with every AI category denied | kept |
+| Preset | Categories |
+| --- | --- |
+| Default | as above |
+| Allow all identified bots | all allowed except Botnets and Unidentified |
+| Search engines only | only Search engines allowed |
+| No AI training | all allowed except Botnets, Unidentified, AI training, AI data APIs |
+| No AI | Default with every AI category denied |
 
 Launch defaults are static and category-based. A "spiky bot" rule (deny
 bots with ≥1% rate-limited or ≥5% busy requests; search engines and
@@ -113,8 +114,7 @@ well-known bots (`@arcjet/protocol/well-known-bots`) plus `BOT_FACTS` in
 - **id**: the Arcjet label (`GOOGLE_CRAWLER`). Labels seen in production
   traffic but missing from the installed SDK are added by hand
   (`notInSdk`).
-- **category**, and optionally **defaultVerdict** (a Default exception) and
-  a **note** shown in the editor.
+- **category**, and optionally a **note** shown in the editor.
 - **robots**: the robots.txt user-agent tokens (`Googlebot`). Bots with no
   token cannot be addressed in robots.txt; only bot protection denies them.
 - **userAgents**: substrings that name the bot in a User-Agent (defaults to
@@ -122,8 +122,8 @@ well-known bots (`@arcjet/protocol/well-known-bots`) plus `BOT_FACTS` in
 - **robotsOnly**: tokens that only exist in robots.txt (`Google-Extended`,
   `Applebot-Extended`); Arcjet never reports them.
 
-To change the default for every site, edit `catalog-data.ts` (code change
-and deploy). Arcjet SDK upgrades add labels; new labels land in their
+To change the default for every site, move the bot to another category in
+`catalog-data.ts` (code change and deploy). Arcjet SDK upgrades add labels; new labels land in their
 seeded category, or in Other.
 
 ## Arcjet
@@ -140,7 +140,7 @@ read per request in `protectPage` (`tenantBotVerdict` in
 
 **Print action**: a bot must be allowed by the tenant **and** be in Arcjet's
 `CATEGORY:SEARCH_ENGINE` or `CATEGORY:PREVIEW` (`PRINT_ARCJET_CATEGORIES`,
-`isPrintAllowedBot`), plus `ARCJET_SIGNALS` while it is observed.
+`isPrintAllowedBot`), plus `OBSERVED_BOTS` (`ARCJET_SIGNALS`).
 
 The policy matches the User-Agent. Whether the IP really belongs to that
 bot is the `spoofed_bot` code rule's job.

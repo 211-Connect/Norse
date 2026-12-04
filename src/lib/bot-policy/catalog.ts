@@ -1,7 +1,7 @@
 import { categories as ARCJET_CATEGORIES } from '@arcjet/protocol/well-known-bots';
 
-import { type BotCategoryId, type BotVerdict } from './categories';
-import { ARCJET_CATEGORY_SEED, BOT_FACTS } from './catalog-data';
+import { type BotCategoryId } from './categories';
+import { ARCJET_CATEGORY_SEED, BOT_FACTS, OBSERVED_BOTS } from './catalog-data';
 
 /**
  * The bot catalog: every Arcjet label (the SDK's `well-known-bots` list plus
@@ -20,8 +20,6 @@ export interface BotEntry {
   robots: readonly string[];
   /** User-Agent substrings for the load limits: the robots tokens unless the catalog names others. */
   userAgents: readonly string[];
-  /** Exception to the category default, kept by some presets. */
-  defaultVerdict?: BotVerdict;
   robotsOnly: boolean;
   note?: string;
 }
@@ -59,7 +57,6 @@ function buildCatalog(): BotEntry[] {
       arcjetCategories,
       robots,
       userAgents: facts.userAgents ?? robots,
-      ...(facts.defaultVerdict && { defaultVerdict: facts.defaultVerdict }),
       robotsOnly: facts.robotsOnly ?? false,
       ...(facts.note && { note: facts.note }),
     });
@@ -110,11 +107,8 @@ const PRINT_ARCJET_CATEGORIES: readonly string[] = [
   'CATEGORY:PREVIEW',
 ];
 
-/** Labels allowed on print whatever their category. */
-const PRINT_ALWAYS_ALLOWED: readonly string[] = ['ARCJET_SIGNALS'];
-
 export function isPrintAllowedBot(id: string): boolean {
-  if (PRINT_ALWAYS_ALLOWED.includes(id)) return true;
+  if (OBSERVED_BOTS.includes(id)) return true;
   return botEntry(id).arcjetCategories.some((c) =>
     PRINT_ARCJET_CATEGORIES.includes(c),
   );

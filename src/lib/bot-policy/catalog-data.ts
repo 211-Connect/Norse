@@ -1,4 +1,4 @@
-import type { BotCategoryId, BotVerdict } from './categories';
+import type { BotCategoryId } from './categories';
 
 /**
  * Hand-kept facts per bot (docs/bot-policy.md). Everything not listed here
@@ -11,8 +11,6 @@ import type { BotCategoryId, BotVerdict } from './categories';
  * - `userAgents`: the User-Agent substrings that name the bot for the load
  *   limits, in place of the robots tokens (the default) when those are not
  *   in the header or would also match people's browsers.
- * - `defaultVerdict`: an exception to the category's default, applied by
- *   the presets that keep the default exceptions.
  * - `robotsOnly`: a robots.txt token with no Arcjet label (e.g.
  *   Google-Extended): never seen by Arcjet, only written to robots.txt.
  * - `notInSdk`: a label Arcjet returns that the installed SDK's list does not
@@ -22,7 +20,6 @@ export interface BotFacts {
   category?: BotCategoryId;
   robots?: readonly string[];
   userAgents?: readonly string[];
-  defaultVerdict?: BotVerdict;
   robotsOnly?: boolean;
   notInSdk?: boolean;
   /** Shown in the admin tree. */
@@ -100,26 +97,14 @@ export const BOT_FACTS: Readonly<Record<string, BotFacts>> = {
   IBOU_BOT: { category: 'search_engines' },
   IBOU_SEARCH: { category: 'search_engines', notInSdk: true },
   ISONSEARCH_CRAWLER: { category: 'search_engines', notInSdk: true },
-  YISOU_CRAWLER: {
-    category: 'search_engines',
-    robots: ['YisouSpider'],
-    defaultVerdict: 'deny',
-    note: 'Shenma (China); brings no visitors to a US directory',
-  },
+  YISOU_CRAWLER: { category: 'search_engines', robots: ['YisouSpider'] },
   SOGOU_CRAWLER: {
     category: 'search_engines',
     robots: ['Sogou web spider'],
     // Not `Sogou` alone: that also matches the Sogou browser.
     userAgents: ['Sogou web spider', 'Sogou inst spider', 'Sogou Pic Spider'],
-    defaultVerdict: 'deny',
-    note: 'Sogou (China); brings no visitors to a US directory',
   },
-  PETALSEARCH_CRAWLER: {
-    category: 'search_engines',
-    robots: ['PetalBot'],
-    defaultVerdict: 'deny',
-    note: 'Huawei Petal Search; brings no visitors to a US directory',
-  },
+  PETALSEARCH_CRAWLER: { category: 'search_engines', robots: ['PetalBot'] },
 
   // ── AI search indexing ────────────────────────────────────────────────
   OPENAI_CRAWLER_SEARCH: { category: 'ai_search', robots: ['OAI-SearchBot'] },
@@ -350,13 +335,12 @@ export const BOT_FACTS: Readonly<Record<string, BotFacts>> = {
   },
   ARCJET_SIGNALS: {
     category: 'unidentified',
-    defaultVerdict: 'allow',
     note: 'Arcjet browser signals: observed, not enforced yet',
   },
 };
 
 /**
- * Bots allowed in every preset unless a tenant overrides them: not a bot
- * policy choice, but a signal still being observed.
+ * Labels allowed by every preset (and on print) unless a tenant overrides
+ * them: not a bot policy choice, but a signal still being observed.
  */
-export const ALWAYS_DEFAULT_EXCEPTIONS: readonly string[] = ['ARCJET_SIGNALS'];
+export const OBSERVED_BOTS: readonly string[] = ['ARCJET_SIGNALS'];

@@ -6,7 +6,7 @@ import {
   botCategory,
   isBotCategoryId,
 } from './categories';
-import { ALWAYS_DEFAULT_EXCEPTIONS } from './catalog-data';
+import { OBSERVED_BOTS } from './catalog-data';
 import { type BotEntry, botEntry } from './catalog';
 
 /**
@@ -53,7 +53,7 @@ export interface BotPolicyOverrides {
   bots?: Record<string, BotOverride>;
 }
 
-export type VerdictSource = 'preset' | 'preset_exception' | 'category' | 'bot';
+export type VerdictSource = 'preset' | 'category' | 'bot';
 
 export interface ResolvedVerdict {
   verdict: BotVerdict;
@@ -62,12 +62,8 @@ export interface ResolvedVerdict {
   reason: string;
 }
 
-interface PresetRules {
-  /** Category verdicts; a missing category uses its default. */
-  categories: Partial<Record<BotCategoryId, BotVerdict>>;
-  /** Keep the per-bot default exceptions (`defaultVerdict` in the catalog). */
-  botExceptions: boolean;
-}
+/** A preset's category verdicts; a missing category uses its default. */
+type PresetRules = Partial<Record<BotCategoryId, BotVerdict>>;
 
 function allCategories(
   verdict: BotVerdict,
@@ -83,28 +79,19 @@ const AI_DENIED = Object.fromEntries(
 );
 
 const PRESETS: Record<BotPolicyPreset, PresetRules> = {
-  default: { categories: {}, botExceptions: true },
-  allow_all_identified: {
-    categories: allCategories('allow', {
-      unidentified: 'deny',
-      botnets: 'deny',
-    }),
-    botExceptions: false,
-  },
-  search_engines_only: {
-    categories: allCategories('deny', { search_engines: 'allow' }),
-    botExceptions: true,
-  },
-  no_ai_training: {
-    categories: allCategories('allow', {
-      unidentified: 'deny',
-      botnets: 'deny',
-      ai_training: 'deny',
-      ai_data: 'deny',
-    }),
-    botExceptions: false,
-  },
-  no_ai: { categories: AI_DENIED, botExceptions: true },
+  default: {},
+  allow_all_identified: allCategories('allow', {
+    unidentified: 'deny',
+    botnets: 'deny',
+  }),
+  search_engines_only: allCategories('deny', { search_engines: 'allow' }),
+  no_ai_training: allCategories('allow', {
+    unidentified: 'deny',
+    botnets: 'deny',
+    ai_training: 'deny',
+    ai_data: 'deny',
+  }),
+  no_ai: AI_DENIED,
 };
 
 export function isBotPolicyPreset(value: unknown): value is BotPolicyPreset {
@@ -192,9 +179,7 @@ export function presetCategoryVerdict(
   preset: BotPolicyPreset,
   category: BotCategoryId,
 ): BotVerdict {
-  return (
-    PRESETS[preset].categories[category] ?? botCategory(category).defaultVerdict
-  );
+  return PRESETS[preset][category] ?? botCategory(category).defaultVerdict;
 }
 
 export function categoryVerdict(
@@ -233,21 +218,11 @@ export function resolveBotVerdict(
     };
   }
   const category = categoryVerdict(policy, entry.category);
-  if (category.source === 'category') return category;
-
-  const preset = policy.preset ?? 'default';
-  const keepsException =
-    PRESETS[preset].botExceptions ||
-    ALWAYS_DEFAULT_EXCEPTIONS.includes(entry.id);
-  if (
-    keepsException &&
-    entry.defaultVerdict &&
-    entry.defaultVerdict !== category.verdict
-  ) {
+  if (category.source === 'preset' && OBSERVED_BOTS.includes(entry.id)) {
     return {
-      verdict: entry.defaultVerdict,
-      source: 'preset_exception',
-      reason: `${BOT_POLICY_PRESET_LABELS[preset]} preset: exception to ${botCategory(entry.category).label}${entry.note ? ` (${entry.note})` : ''}`,
+      verdict: 'allow',
+      source: 'preset',
+      reason: 'Allowed by every preset while it is observed',
     };
   }
   return category;

@@ -26,15 +26,15 @@ import {
 import { createMinuteLimitDecider } from '../src/lib/load-shed/minute-limit';
 
 describe('bot policy: layers and presets', () => {
-  test('default: categories plus the per-bot exceptions', () => {
+  test('default: category verdicts; every search engine allowed', () => {
     const v = DEFAULT_BOT_VERDICT;
     assert.equal(v('GOOGLE_CRAWLER'), 'allow');
     assert.equal(v('OPENAI_CRAWLER_USER'), 'allow');
     assert.equal(v('OPENAI_CRAWLER'), 'deny');
     assert.equal(v('BYTEDANCE_CRAWLER'), 'deny');
-    // Exceptions to their category's default.
-    assert.equal(v('YISOU_CRAWLER'), 'deny');
-    assert.equal(v('SOGOU_CRAWLER'), 'deny');
+    assert.equal(v('YISOU_CRAWLER'), 'allow');
+    assert.equal(v('SOGOU_CRAWLER'), 'allow');
+    assert.equal(v('PETALSEARCH_CRAWLER'), 'allow');
     assert.equal(v('FACEBOOK_CRAWLER'), 'allow');
     assert.equal(v('AMAZON_CRAWLER'), 'deny');
     assert.equal(v('AMAZON_SEARCHBOT'), 'allow');
@@ -48,9 +48,8 @@ describe('bot policy: layers and presets', () => {
     assert.equal(DEFAULT_BOT_VERDICT('SOME_NEW_BOT'), 'deny');
   });
 
-  test('allow_all_identified drops the exceptions but keeps ARCJET_SIGNALS', () => {
+  test('allow_all_identified denies only botnets and unidentified, not ARCJET_SIGNALS', () => {
     const v = createBotVerdict({ preset: 'allow_all_identified' });
-    assert.equal(v('YISOU_CRAWLER'), 'allow');
     assert.equal(v('OPENAI_CRAWLER'), 'allow');
     assert.equal(v('CURL'), 'allow');
     assert.equal(v('UNKNOWN_BOT'), 'deny');
@@ -64,6 +63,7 @@ describe('bot policy: layers and presets', () => {
     assert.equal(search('GOOGLE_CRAWLER'), 'allow');
     assert.equal(search('FACEBOOK_SHARE_CRAWLER'), 'deny');
     assert.equal(search('OPENAI_CRAWLER_USER'), 'deny');
+    assert.equal(search('ARCJET_SIGNALS'), 'allow');
 
     const noTraining = createBotVerdict({ preset: 'no_ai_training' });
     assert.equal(noTraining('OPENAI_CRAWLER'), 'deny');
@@ -77,7 +77,7 @@ describe('bot policy: layers and presets', () => {
     assert.equal(noAi('GOOGLE_CRAWLER'), 'allow');
   });
 
-  test('bot override > category override > preset exception > preset', () => {
+  test('bot override > category override > preset', () => {
     const policy: BotPolicyOverrides = {
       categories: { search_engines: 'deny', botnets: 'allow' },
       bots: { GOOGLE_CRAWLER: 'allow', UNKNOWN_BOT: 'allow' },
@@ -86,14 +86,14 @@ describe('bot policy: layers and presets', () => {
     assert.equal(resolveBotVerdict(policy, 'GOOGLE_CRAWLER').verdict, 'allow');
     const bing = resolveBotVerdict(policy, 'BING_CRAWLER');
     assert.deepEqual([bing.verdict, bing.source], ['deny', 'category']);
-    // A category override beats the bot's default exception.
-    const yisou = resolveBotVerdict(
-      { categories: { search_engines: 'allow' } },
-      'YISOU_CRAWLER',
+    const yisou = resolveBotVerdict({}, 'YISOU_CRAWLER');
+    assert.deepEqual([yisou.verdict, yisou.source], ['allow', 'preset']);
+    // ARCJET_SIGNALS: allowed by every preset, but a category override wins.
+    const signals = resolveBotVerdict(
+      { categories: { unidentified: 'deny' } },
+      'ARCJET_SIGNALS',
     );
-    assert.deepEqual([yisou.verdict, yisou.source], ['allow', 'category']);
-    const yisouDefault = resolveBotVerdict({}, 'YISOU_CRAWLER');
-    assert.equal(yisouDefault.source, 'preset_exception');
+    assert.deepEqual([signals.verdict, signals.source], ['deny', 'category']);
     // Botnets and UNKNOWN_BOT can be allowed.
     const v = createBotVerdict(policy);
     assert.equal(v('AMADEY_BOTNET'), 'allow');
