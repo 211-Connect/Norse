@@ -249,8 +249,11 @@ callable by anyone with the action ID from the JS bundle, so:
   print and favorites `/resource/batch` calls can be told apart per tenant.
 - **No ID cap yet** (next release): choose it from `ids_requested`.
 - **Per-visitor rate limit** (`DRY_RUN`): keyed on `norse_visitor`, a hash of
-  the session cookie (or of the client IP without one), never the IP itself,
-  since IPs rotate.
+  the session cookie the client sent (or of the client IP without one), never
+  the IP itself, since IPs rotate. On a first request the proxy has already
+  put a new `session-id` into the request's cookies (docs/session-id.md);
+  `x-norse-client-returning: 0` tells `arcjet-page.ts` to key on the IP
+  instead, so a client that drops cookies can't get a fresh key per request.
 
 ### Logs
 
