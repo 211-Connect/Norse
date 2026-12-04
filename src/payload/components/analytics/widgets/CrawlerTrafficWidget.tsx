@@ -15,6 +15,7 @@ import {
 } from 'recharts';
 
 import type { CrawlerTrafficCountsDto } from '../../../../lib/api/generated/data-contracts';
+import { botCategory, botEntry } from '@/lib/bot-policy';
 import { analyticsDateRangeAtom } from '../DateRange';
 import type { CrawlerTrafficGranularity } from '../analyticsCache';
 import type { DateRange } from '../types';
@@ -30,19 +31,76 @@ const TOP_ROWS = 15;
 
 type OutcomeKey = keyof Omit<CrawlerTrafficCountsDto, 'total'>;
 
-const OUTCOMES: { key: OutcomeKey; label: string; color: string }[] = [
-  { key: 'blocked', label: 'Blocked', color: '#b91c1c' },
-  { key: 'rateLimited', label: 'Rate limited', color: '#ea580c' },
-  { key: 'logged', label: 'Logged', color: '#ca8a04' },
-  { key: 'shed', label: 'Busy', color: '#7c3aed' },
-  { key: 'allowed', label: 'Allowed', color: '#15803d' },
+interface OutcomeColumn {
+  key: OutcomeKey;
+  label: string;
+  color: string;
+  /** Tooltip and legend text (docs/blocked-traffic-analytics.md). */
+  description: string;
+  /** Shown only when the range has counts (recorded before the split). */
+  legacy?: boolean;
+}
+
+const OUTCOMES: OutcomeColumn[] = [
+  {
+    key: 'blocked',
+    label: 'Blocked',
+    color: '#b91c1c',
+    description: 'Bot protection denied it (403).',
+  },
+  {
+    key: 'ipRateLimited',
+    label: 'IP rate limited',
+    color: '#be185d',
+    description: 'Too many requests from one IP address (403, bot protection).',
+  },
+  {
+    key: 'rateLimited',
+    label: 'Rate limited',
+    color: '#ea580c',
+    description:
+      "Over the site's, or this bot's, requests per minute across all servers (429).",
+  },
+  {
+    key: 'busy',
+    label: 'Busy',
+    color: '#7c3aed',
+    description: 'Too many requests at once on one server (429).',
+  },
+  {
+    key: 'logged',
+    label: 'Logged',
+    color: '#ca8a04',
+    description:
+      'Would have been denied, but bot protection is not enforced on this site yet; served.',
+  },
+  {
+    key: 'allowed',
+    label: 'Allowed',
+    color: '#15803d',
+    description: 'An identified bot this site allows; served.',
+  },
+  {
+    key: 'shed',
+    label: 'Busy or rate limited (before the split)',
+    color: '#a78bfa',
+    description:
+      'Either load limit (429), counted before Busy and Rate limited were told apart.',
+    legacy: true,
+  },
 ];
 
-const TYPE_LABELS: Record<string, string> = {
-  seo: 'SEO',
-  nefarious: 'Scraper / AI / tool',
-  unknown: 'Other',
-};
+function visibleOutcomes(
+  totals: CrawlerTrafficCountsDto | undefined,
+): OutcomeColumn[] {
+  return OUTCOMES.filter((o) => !o.legacy || (totals?.[o.key] ?? 0) > 0);
+}
+
+/** Our catalog category of a crawler (docs/bot-policy.md). */
+function categoryLabel(crawler: string): string {
+  if (crawler === '') return 'No bot named';
+  return botCategory(botEntry(crawler).category).label;
+}
 
 function rangeDays(range: DateRange): number {
   if (typeof range === 'number') return range;
@@ -77,8 +135,10 @@ const firstCellStyle: CSSProperties = { ...cellStyle, textAlign: 'left' };
 function CountsTable({
   firstHeading,
   rows,
+  outcomes,
 }: {
   firstHeading: string;
+  outcomes: OutcomeColumn[];
   rows: {
     key: string;
     label: string;
@@ -105,8 +165,12 @@ function CountsTable({
         <thead>
           <tr>
             <th style={firstCellStyle}>{firstHeading}</th>
-            {OUTCOMES.map((outcome) => (
-              <th key={outcome.key} style={cellStyle}>
+            {outcomes.map((outcome) => (
+              <th
+                key={outcome.key}
+                style={{ ...cellStyle, cursor: 'help' }}
+                title={outcome.description}
+              >
                 {outcome.label}
               </th>
             ))}
@@ -130,7 +194,7 @@ function CountsTable({
                   </span>
                 )}
               </td>
-              {OUTCOMES.map((outcome) => (
+              {outcomes.map((outcome) => (
                 <td key={outcome.key} style={cellStyle}>
                   {row.counts[outcome.key].toLocaleString()}
                 </td>
@@ -144,6 +208,39 @@ function CountsTable({
       </table>
     </div>
   );
+}
+
+function OutcomeLegend({ outcomes }: { outcomes: OutcomeColumn[] }) {
+  return (
+    <dl
+      style={{
+        display: 'grid',
+        gridTemplateColumns: 'max-content 1fr',
+        gap: '0.25rem 0.75rem',
+        margin: 0,
+        fontSize: '0.8125rem',
+        color: 'var(--theme-elevation-600)',
+      }}
+    >
+      {outcomes.map((outcome) => (
+        <div key={outcome.key} style={{ display: 'contents' }}>
+          <dt style={{ fontWeight: 600 }}>{outcome.label}</dt>
+          <dd style={{ margin: 0 }}>{outcome.description}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function sumCounts(
+  a: CrawlerTrafficCountsDto,
+  b: CrawlerTrafficCountsDto,
+): CrawlerTrafficCountsDto {
+  const out = { ...a };
+  for (const key of Object.keys(b) as (keyof CrawlerTrafficCountsDto)[]) {
+    if (typeof b[key] === 'number') out[key] = (a[key] ?? 0) + b[key];
+  }
+  return out;
 }
 
 /**
@@ -161,6 +258,8 @@ export default function CrawlerTrafficWidget() {
   const { loading, error, data, refetch } =
     useAnalyticsCrawlerTraffic(granularity);
 
+  const outcomes = useMemo(() => visibleOutcomes(data?.totals), [data]);
+
   const series = useMemo(
     () =>
       (data?.series ?? []).map((point) => ({
@@ -168,22 +267,31 @@ export default function CrawlerTrafficWidget() {
           .utc(point.bucket)
           .format(granularity === 'hour' ? 'MMM DD HH:00' : 'MMM DD'),
         ...Object.fromEntries(
-          OUTCOMES.map((outcome) => [outcome.label, point[outcome.key]]),
+          outcomes.map((outcome) => [outcome.label, point[outcome.key]]),
         ),
       })),
-    [data, granularity],
+    [data, granularity, outcomes],
   );
 
-  const crawlerRows = useMemo(
-    () =>
-      (data?.byCrawler ?? []).slice(0, TOP_ROWS).map((row) => ({
-        key: `${row.crawler}|${row.classification}`,
-        label: crawlerLabel(row.crawler),
-        detail: TYPE_LABELS[row.classification] ?? row.classification,
-        counts: row,
-      })),
-    [data],
-  );
+  // One row per crawler: the API groups by the stored classification too,
+  // which the catalog category replaces.
+  const crawlerRows = useMemo(() => {
+    const byCrawler = new Map<string, CrawlerTrafficCountsDto>();
+    for (const row of data?.byCrawler ?? []) {
+      const { crawler, classification: _classification, ...counts } = row;
+      const prev = byCrawler.get(crawler);
+      byCrawler.set(crawler, prev ? sumCounts(prev, counts) : counts);
+    }
+    return [...byCrawler]
+      .sort((a, b) => b[1].total - a[1].total)
+      .slice(0, TOP_ROWS)
+      .map(([crawler, counts]) => ({
+        key: crawler,
+        label: crawlerLabel(crawler),
+        detail: categoryLabel(crawler),
+        counts,
+      }));
+  }, [data]);
 
   if (loading && !data) {
     return <WidgetSkeleton height="640px" count={1} shimmerHeight={560} />;
@@ -263,7 +371,7 @@ export default function CrawlerTrafficWidget() {
             <YAxis tick={{ fontSize: 12 }} allowDecimals={false} />
             <Tooltip />
             <Legend />
-            {OUTCOMES.map((outcome) => (
+            {outcomes.map((outcome) => (
               <Bar
                 key={outcome.key}
                 dataKey={outcome.label}
@@ -278,7 +386,12 @@ export default function CrawlerTrafficWidget() {
       <h4 style={{ margin: '0.5rem 0 0', fontSize: '0.9375rem' }}>
         Top crawlers
       </h4>
-      <CountsTable firstHeading="Crawler" rows={crawlerRows} />
+      <CountsTable
+        firstHeading="Crawler"
+        rows={crawlerRows}
+        outcomes={outcomes}
+      />
+      <OutcomeLegend outcomes={outcomes} />
     </WidgetCard>
   );
 }

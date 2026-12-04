@@ -146,5 +146,15 @@ export const featureFlags: Tab = {
         update: superAdminAccess,
       },
     },
+    {
+      name: 'enableLandingPages',
+      type: 'checkbox',
+      label: 'Enable Landing Pages',
+      defaultValue: false,
+      access: {
+        create: superAdminOrSupportAccess,
+        update: superAdminOrSupportAccess,
+      },
+    },
   ],
 };

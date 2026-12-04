@@ -29,6 +29,8 @@ export enum AnalyticsEvent {
   ResourceViewed = 'resource_viewed',
   HighlightClick = 'highlight_click',
   AlertClick = 'alert_click',
+  /** A landing page with too few results sent the visitor to a bigger area. */
+  LandingLowResultsRedirect = 'landing_low_results_redirect',
 }
 
 type PendingUmamiEvent = {
@@ -150,4 +152,20 @@ export function consumePendingResourceEntry(
   } catch {
     return undefined;
   }
+}
+
+/** Where a search or its results happened (docs/landing-pages.md, "Analytics"). */
+export type SearchSurface = 'landing' | 'search';
+
+/**
+ * The `surface`, `landingPageId` and `locale` fields search and result
+ * events carry: `landing` with the page's id on an SEO landing page.
+ */
+export function searchSurfacePayload(
+  landingPageId: string | null | undefined,
+  locale: string,
+): Record<string, string> {
+  return landingPageId
+    ? { surface: 'landing', landingPageId, locale }
+    : { surface: 'search', locale };
 }

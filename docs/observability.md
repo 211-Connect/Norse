@@ -320,7 +320,8 @@ name** is what you query.
 | `norse.downstream.requests` | `norse_downstream_requests_total` | counter | `dependency`, `operation`, `outcome` | `src/lib/telemetry/dependency.ts` |
 | `norse.downstream.duration` | `norse_downstream_duration_seconds` (`_bucket`/`_sum`/`_count`) | histogram (s) | `dependency`, `operation`, `outcome` | `src/lib/telemetry/dependency.ts` |
 | `norse.response.parse.size` | `norse_response_parse_size_bytes` | histogram (By) | `dependency`, `operation` | `src/lib/telemetry/dependency.ts` |
-| `norse.arcjet.decisions` | `norse_arcjet_decisions_total` | counter | `conclusion`, `enforced`, `reason_type`, `route`, `host`, `aj_signals_present` | `src/lib/telemetry/arcjet.ts` |
+| `norse.arcjet.decisions` | `norse_arcjet_decisions_total` | counter | `conclusion`, `enforced`, `reason_type`, `route`, `host`, `aj_signals_present`, `client_class`, `signal_count` | `src/lib/telemetry/arcjet.ts` |
+| `norse.arcjet.request_signals` | `norse_arcjet_request_signals_total` | counter | `signal`, `host`, `route`, `served` | `src/lib/telemetry/arcjet.ts`; signals in `src/lib/arcjet/signals.ts`, see "Request signals" below |
 | `norse.arcjet.served_denied` | `norse_arcjet_served_denied_total` | counter | `host`, `route` | `src/lib/telemetry/arcjet.ts` (DENIED_NOT_ENFORCED that was still served) |
 | `norse.arcjet.burst_active` | `norse_arcjet_burst_active` | observable gauge | `host` | `src/lib/telemetry/arcjet.ts` (1 while this instance has the host in burst mode) |
 | `norse.arcjet.rule_results` | `norse_arcjet_rule_results_total` | counter | `rule`, `mode` (`LIVE`\|`DRY_RUN`), `outcome` (`match`\|`undetermined`\|`error`), `conclusion` (of the decision), `enforced`, `host`, `human_hint` (`signals`\|`returning`\|`same_origin`\|`none`) | `src/lib/telemetry/arcjet.ts`; rule names and outcomes in `src/lib/arcjet/rule-results.ts`, see [bot-protection.md](/docs/bot-protection.md) ("Rules") |
@@ -349,7 +350,10 @@ hosts, which is fine:
 - `outcome`: `ok` \| `timeout` \| `error`
 - `conclusion`: `ALLOW`, `CHALLENGE`, `DENY`, `DENIED_NOT_ENFORCED`, `ERROR`,
   `THREW`, `SKIPPED`, `NO_CLIENT_IP`
-- `enforced`, `cache_hit`, `returning`, `aj_signals_present`: `"true"` \| `"false"`
+- `enforced`, `cache_hit`, `returning`, `aj_signals_present`, `served`: `"true"` \| `"false"`
+- `client_class`: `allowed_bot` \| `denied_bot` \| `unidentified` \| `unknown`
+- `signal_count`: `0` \| `1` \| `2` \| `3+`
+- `signal`: the 12 names in `REQUEST_SIGNALS` (`src/lib/arcjet/signals.ts`)
 - `route` / `route_group`: `search`, `resource`, `details`, `print`, `pins`,
   `other`
 - `reason_type`: Arcjet's reason (`BOT`, `FILTER`, `RATE_LIMIT`, `ERROR`, ...)
@@ -382,6 +386,41 @@ Notes on semantics:
 - `norse_process_active_resources` reads `process.getActiveResourcesInfo()` at
   collection time; it keeps the ten most common `type` values and sums the rest
   into `type="other"`.
+
+### Request signals
+
+`src/lib/arcjet/signals.ts`. Exact counts of header patterns that the
+`arcjet_decision` records only sample: a new bot pattern is a PromQL query
+over these metrics, not a code change. Computed once per decision from the
+client headers (`requestFeatures`), also for failed decisions.
+
+| Signal | Means |
+| --- | --- |
+| `ua_ch_version_mismatch`, `ua_ch_platform_mismatch`, `chromium_brand_with_chrome_ua`, `headless`, `browser_ua_without_sec_fetch`, `browser_ua_without_accept_language`, `referer_path_empty`, `referer_with_fetch_site_none` | the header checks (`computeHeaderChecks`, see `checks` under "arcjet_decision") |
+| `echoed_cache_control` | a request `cache-control` with a directive only a response carries (`public`, `private`, `s-maxage`, `must-revalidate`, `proxy-revalidate`, `stale-while-revalidate`): the client copies response headers into its requests |
+| `direct_navigation` | `sec-fetch-site: none` and no referer: typed, bookmarked, or opened from another app |
+| `returning` | our session cookie (`client_returning`) |
+| `aj_signals` | the Arcjet Signals cookie |
+
+- `norse_arcjet_request_signals_total`: one sample per signal of a request.
+  `served` is `false` only for a 403.
+- `signal_count` on `norse_arcjet_decisions_total`: the request's signals
+  without `returning` and `aj_signals` (evidence of a person, not of a
+  bot), bucketed. A real browser has 0; bots usually show 2 or more.
+- `client_class` on `norse_arcjet_decisions_total` (`clientClassOf`):
+  `denied_bot` (a denied bot name), `allowed_bot` (an allowed bot other
+  than `ARCJET_SIGNALS`), `unidentified` (no bot named, including
+  rate-limited requests), `unknown` (no decision: `ERROR`, `THREW`,
+  `SKIPPED`, `NO_CLIENT_IP`).
+
+```promql
+# unidentified clients with 2+ bot signals, served, per host
+sum by (host) (rate(norse_arcjet_decisions_total{client_class="unidentified", signal_count=~"2|3\\+", conclusion=~"ALLOW|DENIED_NOT_ENFORCED|ERROR|THREW"}[15m])) * 60
+
+# share of a host's served requests with a signal
+sum by (signal) (rate(norse_arcjet_request_signals_total{host="search.example.org", served="true"}[1h]))
+  / scalar(sum(rate(norse_arcjet_decisions_total{host="search.example.org", conclusion!="DENY"}[1h])))
+```
 
 ### Runtime metrics
 

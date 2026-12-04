@@ -199,7 +199,7 @@ export const config = {
      * - _next/image (image optimization files)
      * - favicon.ico (favicon file)
      */
-    '/((?!admin|api/auth|chrome.devtools|api|_next/static|_next/image|images|fonts|favicon.ico|robots.txt|sitemap.xml).*)',
+    '/((?!admin|api/auth|chrome.devtools|api|_next/static|_next/image|images|fonts|favicon.ico|robots.txt|sitemap.xml|sitemaps/).*)',
     { source: '/' },
   ],
 };
@@ -561,6 +561,7 @@ export async function proxy(request: NextRequest) {
       rsc:
         request.headers.get('rsc') === '1' ||
         request.nextUrl.searchParams.has('_rsc'),
+      userAgent: request.headers.get('user-agent'),
     },
     tenantId,
   );
