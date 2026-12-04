@@ -74,8 +74,7 @@ const LIMITED_PAGE = new RegExp(
   `^(?:/${LOCALE})?/(?:search(?:/[^/]+)?|details/original/[^/]+)/?$`,
 );
 
-/** Map pins: limited by concurrency only (the proxy skips `/api`). */
-export const LOAD_SHED_API_PATH = '/api/search-pins';
+export const LOAD_SHED_API_PATHS = ['/api/search-pins', '/api/v2-search'];
 
 function stripBasePath(pathname: string, basePath: string): string {
   if (!basePath) return pathname;
@@ -100,7 +99,7 @@ export function loadShedRouteOf(
   basePath: string = normalizedBasePath(),
 ): LoadShedRoute | null {
   const path = stripBasePath(pathname, basePath);
-  if (path === LOAD_SHED_API_PATH || path === `${LOAD_SHED_API_PATH}/`) {
+  if (LOAD_SHED_API_PATHS.some((api) => path === api || path === `${api}/`)) {
     return 'api';
   }
   // `/api/search` would otherwise read as locale `api` + `/search`.

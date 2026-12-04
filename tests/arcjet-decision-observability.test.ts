@@ -221,6 +221,8 @@ describe('proxy headers', () => {
     assert.equal(routeOfPath('/en/search/abc'), 'resource');
     assert.equal(routeOfPath('/en/details/original/1'), 'details');
     assert.equal(routeOfPath('/api/search-pins'), 'pins');
+    assert.equal(routeOfPath('/api/v2-search'), 'v2search');
+    assert.equal(routeOfPath('/api/v2-search/'), 'v2search');
     assert.equal(routeOfPath('/en'), 'other');
   });
 });
@@ -239,6 +241,7 @@ describe('dev findings (2026-11-18)', () => {
 
   test('an /api path has no locale', () => {
     assert.equal(localeOfPath('/api/search-pins'), '');
+    assert.equal(localeOfPath('/api/v2-search'), '');
     assert.equal(localeOfPath('/en/search'), 'en');
   });
 
