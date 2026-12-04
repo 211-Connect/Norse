@@ -243,9 +243,9 @@ tenant: its images (`norse-app-mboa`, `norse-cms-mboa`) are built with
 (`MBOA_PROXY_IP` in `src/lib/arcjet/client-ip.ts`). That IP is in Arcjet's trusted
 `proxies` list, so Arcjet resolves the real client from `x-forwarded-for`
 instead of treating every MBOA visitor as one address. The proxy IP is not
-allow-listed as a bot; bots behind it are still detected (the allow list in
-`ARCJET_ALLOWED_BOTS` names the ones MBOA depends on, e.g.
-`SITEIMPROVE_CRAWLER`). `mboa.c211.io` stays in `ARCJET_UNENFORCED_HOSTS`
+allow-listed as a bot; bots behind it are still detected (the default bot
+policy allows the ones MBOA depends on, e.g. `SITEIMPROVE_CRAWLER`; see
+[bot-policy.md](/docs/bot-policy.md)). `mboa.c211.io` stays in `ARCJET_UNENFORCED_HOSTS`
 (and out of `ARCJET_ENFORCED_HOSTS` on the MBOA app) until MNIT confirms
 which automated traffic is theirs
 (ISS-1737): Arcjet still runs and writes `arcjet_decision` records with `enforced=false`,
