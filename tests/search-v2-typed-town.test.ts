@@ -91,15 +91,21 @@ test('undo adds town=off and keeps the saved place; a new query drops it', () =>
   assert.equal(next.get('town'), null);
 });
 
-test('pick writes the place for this search and town=off', () => {
+test('pick sends the place id as region, drops the old point, and sets town=off', () => {
   const url = new URLSearchParams(
     'query=port+angeles&location=Seattle&coords=-122.3,47.6',
   );
+  const county = { id: 'place:9', name: 'Spokane County', state: 'WA' };
   const next = nextV2Params(
     url,
-    pickTownChanges({ ...spokane, centroid: { lat: 48.1, lng: -123.4 } }),
+    pickTownChanges({ ...county, centroid: { lat: 48.1, lng: -123.4 } }),
   );
-  assert.equal(next.get('location'), 'Spokane');
-  assert.equal(next.get('coords'), '-123.4,48.1');
+  assert.equal(next.get('location'), 'Spokane County');
+  assert.equal(next.get('region'), 'place:9');
+  assert.equal(next.get('coords'), null);
   assert.equal(next.get('town'), 'off');
+  assert.equal(
+    get(buildV2Url('http://api', next, 't', { typedTownV2: true }), 'region'),
+    'place:9',
+  );
 });

@@ -36,12 +36,9 @@ export function typedTownLine(
 
 export const undoTownChanges = (): V2Changes => ({ town: 'off' });
 
-export function pickTownChanges(place: V2LocationRegion): V2Changes {
-  const { centroid } = place;
-  return {
-    location: place.name,
-    coords: centroid ? `${centroid.lng},${centroid.lat}` : null,
-    region: null,
-    town: 'off',
-  };
-}
+export const pickTownChanges = (place: V2LocationRegion): V2Changes => ({
+  location: place.name,
+  coords: null,
+  region: place.id,
+  town: 'off',
+});
