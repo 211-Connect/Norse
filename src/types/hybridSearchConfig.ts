@@ -19,4 +19,6 @@ export type HybridSearchConfigCache = {
   area_match: AreaMatch;
   unlocated_in_area_search: Unlocated;
   enable_v2_api: boolean;
+  ai_classification: 'on' | 'off';
+  hotlines: { label: string; number: string }[];
 };
