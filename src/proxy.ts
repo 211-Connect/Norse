@@ -23,6 +23,10 @@ import { repeatedLocaleMiddleware } from './middlewares/repeatedLocaleMiddleware
 import { LOCALE_COOKIE, localeCookieOptions } from './lib/locale-cookie';
 import { keepLocaleCookieForDocumentNavigations } from './middlewares/localeCookieMiddleware';
 import { searchLinkCorrectionMiddleware } from './middlewares/searchLinkCorrectionMiddleware';
+import {
+  ensureSessionId,
+  setSessionIdCookie,
+} from './middlewares/sessionIdMiddleware';
 import { ONE_MINUTE } from './utilities/withCache';
 import { trackDependency } from './lib/telemetry/dependency';
 import { minuteLimitResponse } from './lib/load-shed/minute-limit';
@@ -583,7 +587,8 @@ export async function proxy(request: NextRequest) {
   const { pathname } = url;
 
   // Always overwritten, so a client can't forge them (lib/arcjet/request.ts).
-  const returning = request.cookies.has(SESSION_ID);
+  // Read before `ensureSessionId` writes a new ID into the request's cookies.
+  const returning = Boolean(request.cookies.get(SESSION_ID)?.value);
   setClientRequestHeaders(request.headers, {
     method: request.method,
     clientHeaderNames,
@@ -630,15 +635,9 @@ export async function proxy(request: NextRequest) {
     return searchCorrectionResponse;
   }
 
-  // Session ID handling
-  let sessionId: string | undefined;
-  if (request.cookies.has(SESSION_ID)) {
-    sessionId = request.cookies.get(SESSION_ID)?.value;
-  }
-
-  if (!sessionId) {
-    sessionId = crypto.randomUUID().replaceAll('-', '');
-  }
+  // Session ID (docs/session-id.md): a new ID goes into the request too, so
+  // the first render and the Norse-API calls use the one the cookie gets.
+  const { sessionId, minted: sessionIdMinted } = ensureSessionId(request);
 
   const i18nConfig = {
     defaultLocale,
@@ -650,15 +649,8 @@ export async function proxy(request: NextRequest) {
     localeCookie: LOCALE_COOKIE,
     cookieOptions: localeCookieOptions(),
   });
-  if (!request.cookies.has(SESSION_ID)) {
-    response.cookies.set({
-      name: SESSION_ID,
-      value: sessionId,
-      path: '/',
-      secure: process.env.NODE_ENV === 'production',
-      httpOnly: true,
-      sameSite: 'strict',
-    });
+  if (sessionIdMinted) {
+    setSessionIdCookie(response, sessionId);
   }
 
   const isProduction = process.env.NODE_ENV === 'production';
