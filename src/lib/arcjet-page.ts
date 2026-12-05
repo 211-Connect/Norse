@@ -47,6 +47,7 @@ import {
   recordArcjetDecision,
   recordArcjetRequestSignals,
   recordArcjetRuleResults,
+  recordArcjetBotIdentity,
   recordPrintRequest,
 } from '@/lib/telemetry/arcjet';
 import { emitArcjetDecision } from '@/lib/telemetry/arcjet-decision-log';
@@ -259,6 +260,17 @@ function tracedProtect(
           secFetchSite: built.request.headers.get('sec-fetch-site'),
         }),
       });
+      if (result.botIdentity) {
+        recordArcjetBotIdentity({
+          kind: result.botIdentity.kind,
+          evidence: result.botIdentity.evidence,
+          conclusion: result.conclusion,
+          enforced,
+          host: context.host,
+          route,
+          ajSignalsPresent: context.ajSignalsPresent,
+        });
+      }
       if (route === 'print') {
         recordPrintRequest(context.host, result.conclusion, enforced);
       }
