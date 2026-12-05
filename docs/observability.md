@@ -358,9 +358,9 @@ hosts, which is fine:
 - `route` / `route_group`: `search`, `resource`, `details`, `print`, `pins`,
   `other`
 - `reason_type`: Arcjet's reason (`BOT`, `FILTER`, `RATE_LIMIT`, `ERROR`, ...)
+  or `THREW`, `NO_CLIENT_IP`, `none`
 - `kind` (bot identities): `AI_AGENT` \| `AI_CRAWLER` \| `AUTOMATION` \| `OTHER`
 - `evidence` (bot identities): `UNVERIFIED` \| `FINGERPRINT` (Advanced Signals browser checks failed) \| `IP` \| `SIGNATURE`
-  or `THREW`, `NO_CLIENT_IP`, `none`
 - `limit`: `le25` \| `le50` \| `gt50` (page size; 25 is the default) on
   `norse_search_requests_total`; `concurrency` \| `minute` on
   `norse_load_shed_total`
