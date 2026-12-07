@@ -23,6 +23,7 @@ import { repeatedLocaleMiddleware } from './middlewares/repeatedLocaleMiddleware
 import { LOCALE_COOKIE, localeCookieOptions } from './lib/locale-cookie';
 import { keepLocaleCookieForDocumentNavigations } from './middlewares/localeCookieMiddleware';
 import { searchLinkCorrectionMiddleware } from './middlewares/searchLinkCorrectionMiddleware';
+import { finishNavFrom, takeNavFrom } from './middlewares/navFromMiddleware';
 import { ONE_MINUTE } from './utilities/withCache';
 import { trackDependency } from './lib/telemetry/dependency';
 import { minuteLimitResponse } from './lib/load-shed/minute-limit';
@@ -640,6 +641,9 @@ export async function proxy(request: NextRequest) {
     sessionId = crypto.randomUUID().replaceAll('-', '');
   }
 
+  // Before i18nRouter, which copies the request headers for the page (docs/nav-from.md).
+  const navFrom = takeNavFrom(request);
+
   const i18nConfig = {
     defaultLocale,
     locales,
@@ -699,6 +703,8 @@ export async function proxy(request: NextRequest) {
   response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
 
   cacheControlMiddleware(response, pathname);
+  // After the cache policy: a response that consumed `nav-from` is never stored.
+  finishNavFrom(response, navFrom);
   robotsMiddleware(response, pathname, tenantConfig);
   keepLocaleCookieForDocumentNavigations(request, response);
 
