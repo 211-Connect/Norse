@@ -82,7 +82,12 @@ export function locationChanges(
   region: string | null | undefined,
 ): V2Changes {
   const text = Array.isArray(coords) ? coords.join(',') : (coords ?? '');
-  return { location, coords: text || null, region: region || null };
+  return {
+    location,
+    coords: text || null,
+    region: region || null,
+    ...(region ? { distance: null } : {}),
+  };
 }
 
 export function toLandingUrl(resultsUrl: string): string {

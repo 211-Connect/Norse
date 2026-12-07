@@ -273,6 +273,7 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
                 region,
                 appConfig?.search?.defaultRadius,
               ),
+              searchRegionDistance: '',
             }),
           };
         });

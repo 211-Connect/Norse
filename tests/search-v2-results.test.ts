@@ -282,16 +282,15 @@ const noteState = {
   loading: false,
 };
 
-test('resultsNoteOf: one note, weak before nearby before area', () => {
+test('resultsNoteOf: one note, weak before nearby, and no area note', () => {
   assert.equal(resultsNoteOf(noteData(), noteState)?.kind, 'weak');
   assert.equal(
     resultsNoteOf(noteData(), { ...noteState, weak: false })?.kind,
     'nearby',
   );
   assert.equal(
-    resultsNoteOf(noteData({ nearby: 'some' }), { ...noteState, weak: false })
-      ?.kind,
-    'area',
+    resultsNoteOf(noteData({ nearby: 'some' }), { ...noteState, weak: false }),
+    undefined,
   );
   assert.equal(resultsNoteOf(null, { ...noteState, weak: false }), undefined);
 });
@@ -308,15 +307,13 @@ test('resultsNoteOf: the weak note carries the number to call', () => {
   );
 });
 
-test('resultsNoteOf: page 2 and loading keep only the area note', () => {
-  assert.equal(
-    resultsNoteOf(noteData(), { ...noteState, page: 2 })?.kind,
-    'area',
-  );
-  assert.equal(
-    resultsNoteOf(noteData(), { ...noteState, loading: true })?.kind,
-    'area',
-  );
+test('resultsNoteOf: page 2 and loading show no note without a typed town', () => {
+  for (const state of [
+    { ...noteState, page: 2 },
+    { ...noteState, loading: true },
+  ]) {
+    assert.equal(resultsNoteOf(noteData(), state), undefined);
+  }
 });
 
 test('resultsNoteOf: an applied typed town leaves the slot to the other notes', () => {

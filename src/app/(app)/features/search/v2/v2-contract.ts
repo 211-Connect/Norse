@@ -610,18 +610,6 @@ export function activeFiltersOf(
   return out;
 }
 
-export function locationNote(resolved?: V2ResolvedLocation): string | null {
-  const names = (resolved?.regions ?? [])
-    .map((r) => r?.name?.trim())
-    .filter((n): n is string => Boolean(n));
-  if (names.length === 0) return null;
-  const list =
-    names.length <= 2
-      ? names.join(' and ')
-      : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
-  return `Showing results near ${list}`;
-}
-
 export const V2_PASSTHROUGH_KEYS = [
   'age',
   'organization_id',

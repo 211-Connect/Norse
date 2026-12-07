@@ -67,7 +67,9 @@ export const useNavigateAiSearch = ({
           location: search.searchLocation,
           coordinates: search.searchCoordinates,
           region: search.searchRegion,
-          distance: search.searchDistance,
+          distance: search.searchRegion
+            ? search.searchRegionDistance
+            : search.searchDistance,
           searchEngine: appConfig.search.searchEngine,
           skipLegacyLinkCheck: true,
         }),
@@ -131,6 +133,7 @@ export const useNavigateAiSearch = ({
       search.searchCoordinates,
       search.searchRegion,
       search.searchDistance,
+      search.searchRegionDistance,
       searchParams,
       pathname,
       appConfig.search.searchEngine,

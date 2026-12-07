@@ -4,7 +4,6 @@ import { test } from 'node:test';
 import {
   activeFiltersOf,
   facetsToFilters,
-  locationNote,
   v2FilterPairs,
 } from '../src/app/(app)/features/search/v2/v2-contract';
 import { buildV2Url } from '../src/app/(app)/features/search/v2/v2-request';
@@ -14,13 +13,13 @@ const url = (qs: string) => new URLSearchParams(qs);
 test('v2FilterPairs: filters and area params only, filters sorted, repeated values kept', () => {
   const pairs = v2FilterPairs(
     url(
-      'query=food&needs=N-FOD&filters[languages]=Spanish&filters[age_group][1]=b&filters[age_group][0]=a&region=county:53073&region=county:53077&radius_match=serving&unlocated=all&age=30&foo=bar&evil[x]=1&filters[a b]=x&filters[]=x',
+      'query=food&needs=N-FOD&filters[languages]=Spanish&filters[age_group][1]=b&filters[age_group][0]=a&region=county:53073&region=county:53077&area_match=serving&unlocated=all&age=30&foo=bar&evil[x]=1&filters[a b]=x&filters[]=x',
     ),
   );
   assert.deepEqual(pairs, [
     ['region', 'county:53073'],
     ['region', 'county:53077'],
-    ['radius_match', 'serving'],
+    ['area_match', 'serving'],
     ['unlocated', 'all'],
     ['age', '30'],
     ['filters[age_group][0]', 'a'],
@@ -37,13 +36,13 @@ test('v2FilterPairs: the same filters in another order are the same call', () =>
 
 test('buildV2Url forwards filters, age and the area params, and still never needs filters', () => {
   const incoming = url(
-    'query=food&filters[languages][0]=Spanish&region=county:53073&radius_match=located&unlocated=none&age=7&organization_id=org-1&geo_type=proximity&junk=1',
+    'query=food&filters[languages][0]=Spanish&region=county:53073&area_match=located&unlocated=none&age=7&organization_id=org-1&geo_type=proximity&junk=1',
   );
   const out = new URL(buildV2Url('http://api', incoming, 't1'));
   assert.equal(out.pathname, '/v2/search');
   assert.equal(out.searchParams.get('filters[languages][0]'), 'Spanish');
   assert.equal(out.searchParams.get('region'), 'county:53073');
-  assert.equal(out.searchParams.get('radius_match'), 'located');
+  assert.equal(out.searchParams.get('area_match'), 'located');
   assert.equal(out.searchParams.get('unlocated'), 'none');
   assert.equal(out.searchParams.get('age'), '7');
   assert.equal(out.searchParams.get('organization_id'), 'org-1');
@@ -105,29 +104,5 @@ test('activeFiltersOf reads the three bracket forms', () => {
       ),
     ),
     { languages: ['Spanish'], age_group: ['a', 'b'] },
-  );
-});
-
-test('locationNote: names the Regions, nothing without them', () => {
-  const base = { radius_match: 'located' as const, unlocated: 'none' as const };
-  assert.equal(locationNote(undefined), null);
-  assert.equal(locationNote({ ...base, regions: [] }), null);
-  assert.equal(
-    locationNote({
-      ...base,
-      regions: [{ id: 'county:1', name: 'Jackson County, MO' }],
-    }),
-    'Showing results near Jackson County, MO',
-  );
-  assert.equal(
-    locationNote({
-      ...base,
-      regions: [
-        { id: 'a', name: 'A' },
-        { id: 'b', name: 'B' },
-        { id: 'c', name: 'C' },
-      ],
-    }),
-    'Showing results near A, B and C',
   );
 });

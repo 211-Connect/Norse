@@ -4,6 +4,7 @@ import {
   addAreaSettings,
   type AreaSettingsSource,
 } from '../utils/area-settings';
+import { keepOneArea } from '../utils/radius';
 
 import { DEFAULT_V2_LOCALE } from './v2-host-tenant';
 import { v2CallString } from './v2-seed';
@@ -57,6 +58,7 @@ export function buildPinsUrl(
   areaSettings?: (AreaSettingsSource & TownSource) | null,
 ): string {
   const outgoing = new URLSearchParams(pinsCallString(incoming));
+  keepOneArea(outgoing);
   addAreaSettings(outgoing, areaSettings);
   addTown(outgoing, areaSettings);
   outgoing.set('tenant_id', tenantId);

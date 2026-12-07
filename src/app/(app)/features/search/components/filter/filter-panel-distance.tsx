@@ -9,7 +9,6 @@ import {
   searchRegionAtom,
 } from '@/app/(app)/shared/store/search';
 
-import { useShowsRadiusBesideSort } from '../../hooks/use-shows-radius-beside-sort';
 import { RadiusExplainer } from './radius-explainer';
 
 export function FilterPanelDistance({
@@ -18,10 +17,9 @@ export function FilterPanelDistance({
 }: Pick<DistanceSelectProps, 'disabled' | 'onValueChange'>) {
   const searchCoordinates = useAtomValue(searchCoordinatesAtom);
   const searchRegion = useAtomValue(searchRegionAtom);
-  const shownBesideSort = useShowsRadiusBesideSort();
-
-  const hasPlace = searchCoordinates.length === 2 || Boolean(searchRegion);
-  if (!hasPlace || shownBesideSort) return null;
+  // An area search shows the radius too (miles past its outline), even
+  // without coordinates, as on a landing page.
+  if (searchCoordinates.length !== 2 && !searchRegion) return null;
   return (
     <>
       <SearchLocationActions
