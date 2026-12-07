@@ -253,6 +253,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
                   <FoldLocations
                     followers={result.followers}
                     searchPoint={searchPoint}
+                    moreLocations={result.moreLocations}
                   />
                   {matched.length > 0 && (
                     <ul

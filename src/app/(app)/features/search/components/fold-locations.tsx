@@ -3,20 +3,22 @@
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Button } from '@/app/(app)/shared/components/ui/button';
 import type { ResultType } from '@/app/(app)/shared/store/results';
 
 import { milesFrom } from '../utils/fold-miles';
 
+import { FoldToggle } from './fold-toggle';
 import { AddressComponent } from './search-card-components/address';
 import { HoursComponent } from './search-card-components/hours';
 
 export function FoldLocations({
   followers,
   searchPoint,
+  moreLocations,
 }: {
   followers?: readonly ResultType[];
   searchPoint?: readonly number[] | null;
+  moreLocations?: boolean;
 }) {
   const { t } = useTranslation('page-search');
   const [open, setOpen] = useState(false);
@@ -25,21 +27,13 @@ export function FoldLocations({
 
   return (
     <div data-testid="fold-locations">
-      <Button
-        type="button"
-        variant="link"
-        className="h-auto p-0 text-sm font-medium"
-        aria-expanded={open}
-        aria-controls={listId}
-        onClick={() => setOpen((value) => !value)}
-      >
-        {open
-          ? t('fold_hide', { defaultValue: 'Hide other locations' })
-          : t('fold_show_more', {
-              count: followers.length,
-              defaultValue: 'Show {{count}} more locations',
-            })}
-      </Button>
+      <FoldToggle
+        count={followers.length}
+        open={open}
+        listId={listId}
+        onToggle={() => setOpen((value) => !value)}
+        moreLocations={moreLocations}
+      />
       <ul
         id={listId}
         hidden={!open}

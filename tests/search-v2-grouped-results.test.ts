@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+
+import { FoldToggle } from '../src/app/(app)/features/search/components/fold-toggle';
 import { buildV2Url } from '../src/app/(app)/features/search/v2/v2-request';
 import { v2Results } from '../src/app/(app)/features/search/v2/v2-results';
 import {
@@ -128,5 +132,45 @@ test('fold text has en and es keys', async () => {
     ).default;
     assert.match(file.fold_show_more_other, /\{\{count\}\}/, locale);
     assert.ok(file.fold_hide, locale);
+  }
+});
+
+test('a cut group: group_total over group_size marks the leader card', () => {
+  const out = v2Results(
+    body('service', [
+      hit('a', { group_key: 'g1', group_size: 4, group_total: 12 }),
+      hit('a2', { group_key: 'g1', folded: true }),
+      hit('b', { group_key: 'g2', group_size: 2 }),
+      hit('b2', { group_key: 'g2', folded: true }),
+    ]),
+    [],
+  )!;
+  assert.equal(out.results[0].moreLocations, true);
+  assert.equal(out.results[1].moreLocations, undefined);
+});
+
+test('fold control says "and other locations" only for a cut group', () => {
+  const render = (more?: boolean) =>
+    renderToStaticMarkup(
+      createElement(FoldToggle, {
+        count: 3,
+        open: false,
+        listId: 'rows',
+        onToggle: () => {},
+        moreLocations: more,
+      }),
+    );
+  assert.match(render(true), /and other locations/);
+  assert.doesNotMatch(render(false), /and other locations/);
+});
+
+test('the cut-group text has en and es keys', async () => {
+  for (const locale of ['en', 'es']) {
+    const file = (
+      await import(`../public/locales/${locale}/page-search.json`, {
+        with: { type: 'json' },
+      })
+    ).default;
+    assert.ok(file.fold_and_others, locale);
   }
 });
