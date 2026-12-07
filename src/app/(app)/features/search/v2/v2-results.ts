@@ -123,6 +123,20 @@ export function weakMatchText(
   );
 }
 
+export function weakNoteWithHits({
+  weak,
+  resultCount,
+  contactNumber,
+}: {
+  weak: boolean;
+  resultCount: number;
+  contactNumber: string | undefined;
+}): string | undefined {
+  return weak && resultCount > 0
+    ? `These results may not closely match your search. Need help? Call ${contactNumber ?? '211'}.`
+    : undefined;
+}
+
 export function v2CallFailed({
   v2On,
   query,

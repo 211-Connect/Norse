@@ -45,6 +45,7 @@ import {
   activeFiltersOf,
   facetsToFilters,
   isV2Body,
+  newTextIsCrisis,
   answerChanges,
   nextV2Params,
   withoutNX,
@@ -117,6 +118,15 @@ export async function fetchV2(
   const body: unknown = await res.json();
   if (!isV2Body(body)) throw new Error('v2 search: unusable body');
   return body;
+}
+
+export function useCrisisTextCheck() {
+  const { tenantId } = useAppConfig();
+  const locale = useV2Locale();
+  return (text: string) =>
+    newTextIsCrisis(text, (callString) =>
+      fetchV2(tenantId, callString, 1, locale),
+    );
 }
 
 export const V2_QUERY_RETRIES = 1;

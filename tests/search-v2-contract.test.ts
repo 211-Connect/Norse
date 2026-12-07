@@ -8,7 +8,11 @@ import {
   groupByMatchedNeeds,
   isSoftEmergency,
   isWeakMatch,
-  isDangerDismissed,
+  crisisPinsOf,
+  crisisViewOf,
+  crisisWasLeft,
+  orderCrisisResults,
+  EMERGENCY_QUESTION_ID,
   isV2Body,
   noMatchQuestionOf,
   countTone,
@@ -16,6 +20,8 @@ import {
   OPTION_LIMIT,
   visibleOptions,
   otherChanges,
+  followUpSafety,
+  newTextIsCrisis,
   optionDescription,
   nextV2Params,
   styleOf,
@@ -29,7 +35,6 @@ import {
   GUIDE_LIMIT,
   GUIDE_PLACEMENTS,
   REFINE_PLACEMENTS,
-  emergencyPopupMode,
   withEmergencyAnswers,
   type V2Placement,
   type V2Question,
@@ -221,35 +226,6 @@ test('withEmergencyAnswers: exactly three options; the engine values win when al
     options: [engine('x', 'U-1'), engine('y', 'U-2')],
   });
   assert.equal(old.options[0].label, 'Yes, I am in danger');
-});
-
-test('emergencyPopupMode: by placement; ask, danger, or none', () => {
-  const popup = {
-    id: 'emergency',
-    type: 'emergency' as const,
-    placement: 'popup' as const,
-  };
-  assert.equal(emergencyPopupMode(popup, null, []), 'ask');
-  assert.equal(emergencyPopupMode(popup, 'U-0', ['emergency']), 'danger');
-  for (const u of ['U-1', 'U-2', 'U-3', 'U-4'])
-    assert.equal(emergencyPopupMode(popup, u, ['emergency']), null);
-  assert.equal(emergencyPopupMode(popup, null, ['emergency']), null);
-
-  assert.equal(
-    emergencyPopupMode({ ...popup, placement: 'before_results' }, null, []),
-    null,
-  );
-
-  const legacy = { id: 'emergency', type: 'emergency' as const };
-  assert.equal(
-    emergencyPopupMode({ ...legacy, importance: 'critical' }, null, []),
-    'ask',
-  );
-  assert.equal(
-    emergencyPopupMode({ ...legacy, importance: 'high' }, null, []),
-    null,
-  );
-  assert.equal(emergencyPopupMode(undefined, null, []), null);
 });
 
 test('emergencyQuestionOf reads the emergency only from the questions (Decision 54)', () => {
@@ -482,6 +458,131 @@ test('Other text keeps the needs; asked and urgency go (safety)', () => {
   assert.equal(next.has('query_label'), false);
 });
 
+test('follow-up text on a shared link (foreign urgency) clears the popup answer so the popup asks again', () => {
+  assert.deepStrictEqual(
+    followUpSafety(
+      {
+        emergencyId: 'emergency',
+        asked: ['emergency'],
+        urgency: null,
+        foreignUrgency: true,
+      },
+      false,
+    ),
+    { asked: null, urgency: null },
+  );
+});
+
+test('follow-up text after a seen popup keeps the popup answer unless the new text is a crisis', () => {
+  const seen = {
+    emergencyId: 'emergency',
+    asked: ['emergency', 'area:N-MHS'],
+    urgency: 'U-X',
+  };
+  assert.deepStrictEqual(followUpSafety(seen, false), {
+    asked: ['emergency'],
+    urgency: 'U-X',
+  });
+  assert.deepStrictEqual(followUpSafety(seen, true), {
+    asked: null,
+    urgency: null,
+  });
+  assert.deepStrictEqual(
+    followUpSafety(
+      { emergencyId: 'emergency', asked: [], urgency: 'U-2' },
+      false,
+    ),
+    { asked: ['emergency'], urgency: 'U-2' },
+  );
+  assert.deepStrictEqual(
+    followUpSafety(
+      { emergencyId: 'emergency', asked: [], urgency: null },
+      false,
+    ),
+    { asked: null, urgency: null },
+  );
+  assert.deepStrictEqual(
+    followUpSafety(
+      { emergencyId: undefined, asked: ['area:N-MHS'], urgency: 'U-2' },
+      false,
+    ),
+    { asked: ['emergency'], urgency: 'U-2' },
+  );
+  assert.deepStrictEqual(
+    followUpSafety(
+      { emergencyId: undefined, asked: ['area:N-MHS'], urgency: null },
+      false,
+    ),
+    { asked: null, urgency: null },
+  );
+});
+
+test('newTextIsCrisis: only a popup-level emergency on the new text alone counts; a failed check counts as crisis', async () => {
+  const body = (questions: unknown[]) =>
+    ({
+      search: { hits: { hits: [] } },
+      clarification: { questions },
+    }) as unknown as V2Response;
+  const calls: string[] = [];
+  const answer = (b: V2Response) => async (call: string) => {
+    calls.push(call);
+    return b;
+  };
+  const popup = {
+    id: 'emergency',
+    type: 'emergency',
+    placement: 'popup',
+    options: [],
+  };
+  const soft = { ...popup, placement: 'with_results' };
+  assert.equal(
+    await newTextIsCrisis('he has a gun', answer(body([popup]))),
+    true,
+  );
+  assert.equal(calls[0], 'query=he+has+a+gun');
+  assert.equal(
+    await newTextIsCrisis('I also dont have a car', answer(body([]))),
+    false,
+  );
+  assert.equal(await newTextIsCrisis('help', answer(body([soft]))), false);
+  assert.equal(
+    await newTextIsCrisis('x', async () => {
+      throw new Error('503');
+    }),
+    true,
+  );
+});
+
+test('a kept popup answer survives the query change in the URL', () => {
+  const changes = {
+    ...otherChanges(
+      undefined,
+      'I dont want to be here anymore',
+      'I also dont have a car',
+      {
+        needs: [],
+        passedNeeds: [],
+      },
+    ),
+    ...followUpSafety(
+      { emergencyId: 'emergency', asked: ['emergency'], urgency: 'U-0' },
+      false,
+    ),
+  };
+  const next = nextV2Params(
+    new URLSearchParams(
+      'query=I+dont+want+to+be+here+anymore&urgency=U-0&asked=emergency',
+    ),
+    changes,
+  );
+  assert.equal(
+    next.get('query'),
+    'I dont want to be here anymore. I also dont have a car',
+  );
+  assert.equal(next.get('urgency'), 'U-0');
+  assert.equal(next.get('asked'), 'emergency');
+});
+
 const emergencyQ: V2Question = {
   id: 'emergency',
   type: 'emergency',
@@ -518,12 +619,12 @@ test('Other text "he is hitting me" after a skipped emergency: the popup asks ag
     assert.equal(next.has('asked'), false, `asked dropped for ${q?.id}`);
     assert.equal(next.has('urgency'), false, `urgency dropped for ${q?.id}`);
     assert.equal(
-      emergencyPopupMode(
+      crisisViewOf(
         emergencyQ,
         next.get('urgency'),
         (next.get('asked') ?? '').split(',').filter(Boolean),
       ),
-      'ask',
+      'high',
     );
   }
 });
@@ -542,7 +643,7 @@ test('Other text in the guide order: the extra comes last and wins', () => {
     );
     assert.equal(next.has('urgency'), false, q.id);
     assert.equal(next.has('asked'), false, q.id);
-    assert.equal(emergencyPopupMode(emergencyQ, null, []), 'ask');
+    assert.equal(crisisViewOf(emergencyQ, null, []), 'high');
   }
 });
 
@@ -672,6 +773,47 @@ test('refineQuestionOf: skipped, answered or popup gives the with_results questi
   assert.equal(refineQuestionOf(undefined, [], null), undefined);
 });
 
+test('refineQuestionOf: an unanswered before_results need (follow-up text) shows in the results card first', () => {
+  const trn = mkQ({
+    id: 'area_trn',
+    type: 'need',
+    placement: 'before_results',
+    options: [{ label: 'Rides', parameter: 'needs', value: 'N-TRN' }],
+  });
+  const popup = mkQ({ placement: 'popup' });
+  assert.equal(
+    refineQuestionOf(respOf(popup, refineNeed, trn), [], 'U-0')?.id,
+    'area_trn',
+  );
+  assert.equal(
+    refineQuestionOf(respOf(popup, refineNeed, trn), ['area_trn'], 'U-0')?.id,
+    'area_hou',
+  );
+  const legacyHigh = {
+    ...trn,
+    placement: undefined,
+    importance: 'high' as const,
+  };
+  assert.equal(refineQuestionOf(respOf(legacyHigh), [], null)?.id, 'area_trn');
+});
+
+test('refineQuestionOf: a before_results urgency or emergency never shows as the results-card need', () => {
+  const confirm = mkQ({
+    id: 'urg',
+    type: 'confirm_urgency',
+    placement: 'before_results',
+  });
+  assert.equal(
+    refineQuestionOf(respOf(confirm, refineNeed), [], null)?.id,
+    'area_hou',
+  );
+  const soft = mkQ({ placement: 'before_results' });
+  assert.equal(
+    refineQuestionOf(respOf(soft, refineNeed), [], 'U-1')?.id,
+    'area_hou',
+  );
+});
+
 test('refineQuestionOf: each of its answers writes U-0, U-1 or U-2', () => {
   const q = refineQuestionOf(
     respOf(mkQ({ placement: 'before_results' })),
@@ -779,24 +921,6 @@ test('nextQuestionOf does not skip asked ids for the refine card (legacy narrow:
   );
 });
 
-test('emergencyPopupMode: the old answer, kept while a new text loads, never asks; U-0 stays', () => {
-  const popup = {
-    id: 'emergency',
-    type: 'emergency' as const,
-    placement: 'popup' as const,
-  };
-  assert.equal(emergencyPopupMode(popup, null, [], true), null);
-  assert.equal(emergencyPopupMode(popup, null, [], false), 'ask');
-  assert.equal(emergencyPopupMode(popup, 'U-0', [], true), 'danger');
-});
-
-test('isDangerDismissed: closes the U-0 popup of that text only; the question asks again without U-0', () => {
-  assert.equal(isDangerDismissed('help', 'help', 'U-0'), true);
-  assert.equal(isDangerDismissed('help', 'help', null), false);
-  assert.equal(isDangerDismissed('help', 'he hits me', 'U-0'), false);
-  assert.equal(isDangerDismissed(null, '', 'U-0'), false);
-});
-
 test('isV2Body: a 200 with no hits or no question list is a failed call', () => {
   const search = { hits: { hits: [] } };
   assert.equal(isV2Body({ search, clarification: { questions: [] } }), true);
@@ -808,4 +932,151 @@ test('isV2Body: a 200 with no hits or no question list is a failed call', () => 
     { clarification: { questions: [] } },
   ])
     assert.equal(isV2Body(bad), false);
+});
+
+const crisisQ = (placement: 'popup' | 'before_results') => ({
+  id: 'emergency',
+  type: 'emergency' as const,
+  placement,
+});
+
+test('crisisViewOf: every question, urgency and asked combination', () => {
+  const cases: [string, 'popup' | 'before_results' | undefined][] = [
+    ['none', undefined],
+    ['popup', 'popup'],
+    ['before_results', 'before_results'],
+  ];
+  const expected: Record<string, Record<string, string>> = {
+    none: {
+      fresh: 'none',
+      'U-0': 'high',
+      'U-1': 'none',
+      'U-2': 'none',
+      'U-X': 'none',
+    },
+    popup: {
+      fresh: 'high',
+      'U-0': 'high',
+      'U-1': 'none',
+      'U-2': 'none',
+      'U-X': 'high',
+    },
+    before_results: {
+      fresh: 'medium',
+      'U-0': 'high',
+      'U-1': 'none',
+      'U-2': 'none',
+      'U-X': 'medium',
+    },
+  };
+  for (const [name, placement] of cases) {
+    const q = placement ? crisisQ(placement) : undefined;
+    for (const [label, urgency] of [
+      ['fresh', null],
+      ['U-0', 'U-0'],
+      ['U-1', 'U-1'],
+      ['U-2', 'U-2'],
+      ['U-X', 'U-X'],
+    ] as const) {
+      assert.equal(
+        crisisViewOf(q, urgency, []),
+        expected[name][label],
+        `${name} ${label} not asked`,
+      );
+      assert.equal(
+        crisisViewOf(q, urgency, ['emergency']),
+        q ? 'none' : expected[name][label],
+        `${name} ${label} asked`,
+      );
+    }
+  }
+});
+
+test('crisisViewOf: stale data only delays the medium prompt, never the high view', () => {
+  assert.equal(crisisViewOf(crisisQ('before_results'), null, [], true), 'none');
+  assert.equal(
+    crisisViewOf(crisisQ('before_results'), null, [], false),
+    'medium',
+  );
+  assert.equal(crisisViewOf(crisisQ('popup'), null, [], true), 'high');
+  assert.equal(crisisViewOf(crisisQ('popup'), 'U-0', [], true), 'high');
+  assert.equal(crisisViewOf(undefined, 'U-0', [], true), 'high');
+});
+
+test('crisisViewOf: a legacy critical question is high', () => {
+  const legacy = { id: 'emergency', type: 'emergency' as const };
+  assert.equal(
+    crisisViewOf({ ...legacy, importance: 'critical' }, null, []),
+    'high',
+  );
+  assert.equal(
+    crisisViewOf({ ...legacy, importance: 'high' }, null, []),
+    'medium',
+  );
+});
+
+test('crisisPinsOf: reads crisis_pin from the Norse-API #408 hits', () => {
+  const hits = [
+    { _id: 'p1', crisis_pin: true as const, _source: { name: 'Lifeline' } },
+    { _id: 'n1', _source: { name: 'Pantry' } },
+  ];
+  assert.deepEqual(crisisPinsOf(hits), ['p1']);
+});
+
+test('crisisPinsOf: a tenant-pinned service is not a crisis pin', () => {
+  assert.deepEqual(
+    crisisPinsOf([{ _id: 't1', _source: { pinned: true } }]),
+    [],
+  );
+});
+
+test('crisisPinsOf: the leading crisis_pin run, at most 3', () => {
+  const hit = (id: string, pin?: boolean) =>
+    pin ? { _id: id, crisis_pin: true as const } : { _id: id };
+  assert.deepEqual(crisisPinsOf([hit('a', true), hit('b', true), hit('c')]), [
+    'a',
+    'b',
+  ]);
+  assert.deepEqual(
+    crisisPinsOf([
+      hit('a', true),
+      hit('b', true),
+      hit('c', true),
+      hit('d', true),
+    ]),
+    ['a', 'b', 'c'],
+  );
+  assert.deepEqual(crisisPinsOf([hit('a'), hit('b', true)]), []);
+  assert.deepEqual(crisisPinsOf([hit('a', true), hit('b'), hit('c', true)]), [
+    'a',
+  ]);
+  assert.deepEqual(crisisPinsOf([]), []);
+});
+
+test('crisisWasLeft: only after "Not in a crisis" on a popup question', () => {
+  assert.equal(crisisWasLeft(crisisQ('popup'), null, ['emergency']), true);
+  assert.equal(crisisWasLeft(crisisQ('popup'), 'U-0', ['emergency']), true);
+  assert.equal(crisisWasLeft(crisisQ('popup'), null, []), false);
+  assert.equal(
+    crisisWasLeft(crisisQ('before_results'), null, ['emergency']),
+    false,
+  );
+  assert.equal(crisisWasLeft(undefined, null, ['emergency']), false);
+});
+
+test('orderCrisisResults: high keeps them first, left moves them last, none is unchanged', () => {
+  const rows = ['a', 'x', 'b', 'y'].map((_id) => ({ _id }));
+  const ids = (mode: 'high' | 'left' | 'none') =>
+    orderCrisisResults(rows, ['a', 'b'], mode).map((r) => r._id);
+  assert.deepEqual(ids('high'), ['a', 'b', 'x', 'y']);
+  assert.deepEqual(ids('left'), ['x', 'y', 'a', 'b']);
+  assert.deepEqual(ids('none'), ['a', 'x', 'b', 'y']);
+  assert.deepEqual(
+    orderCrisisResults(rows, [], 'left').map((r) => r._id),
+    ['a', 'x', 'b', 'y'],
+  );
+});
+
+test('the not-in-a-crisis id is the emergency question id', () => {
+  assert.equal(EMERGENCY_QUESTION_ID, 'emergency');
 });

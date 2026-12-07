@@ -171,10 +171,7 @@ test('landing wait: one status line, no skeleton and no buttons before the first
   assert.match(guide, /const waiting = \(!data && !error\) \|\| finished;/);
   assert.doesNotMatch(guide, /\{!data && !error && <GuideSkeleton \/>\}/);
   assert.match(guide, /showBottomBar\(\{\s*waiting,\s*showBar,/);
-  assert.match(
-    guide,
-    /\{data && \(showLocation \|\| \(card && !isEmergency\)\) && \(/,
-  );
+  assert.match(guide, /\{data && \(showLocation \|\| card\) && \(/);
 });
 
 test('guide actions: the row sticks to the bottom of the dialog and stays one row on a phone', () => {
@@ -208,27 +205,18 @@ test('refine card: quiet questions start collapsed on a phone only', () => {
   );
 });
 
-test('emergency popup: popup only, three urgency answers, Quick exit inside the dialog', () => {
+test('the emergency popup is gone: the guide and refine card use the crisis view', () => {
   const guide = read(`${APP}shared/components/search/search-guide.tsx`);
   const card = read(`${APP}features/search/components/search-follow-up.tsx`);
   assert.doesNotMatch(
     guide + card,
-    /isSafeAnswer|emergencySafeThisVisitAtom|safeAnsweredInUrl/,
+    /EmergencyPopup|emergencyPopupDismissedAtom|emergencyPopupMode|isDangerDismissed|emergencyPopupOpenAtom/,
   );
-  assert.match(card, /export const SHOW_QUICK_EXIT_ON_EMERGENCY = true;/);
-  assert.match(card, /fixed inset-0 z-\[70\][^"]*bg-red-800/);
-  assert.match(card, /<Dialog open modal>/);
-  assert.doesNotMatch(card, /DialogPrimitive/);
-  assert.match(card, /<PopupQuickExit \/>/);
-  assert.match(guide, /<EmergencyPopup/);
-  assert.match(
-    guide,
-    /question=\{soft && !isPlaceholderData \? card : undefined\}/,
-  );
-  assert.match(
-    card,
-    /question=\{soft && !isPlaceholderData \? question : undefined\}/,
-  );
+  assert.match(guide, /useCrisis\(\)/);
+  assert.match(card, /useCrisis\(\)/);
+  assert.match(card, /data-testid="crisis-side"/);
+  assert.match(card, /crisis-yes-now/);
+  assert.match(card, /crisis-okay/);
 });
 
 test('guide back: small arrow beside the title, never back to the emergency question', () => {
@@ -241,11 +229,11 @@ test('guide back: small arrow beside the title, never back to the emergency ques
     /window\.history\.go\(-\(asked\.length - lastBackIdx\)\)/,
   );
   const arrow = guide.indexOf('data-testid="guide-back"');
-  assert.ok(arrow > guide.indexOf('card && !isEmergency && style && question'));
+  assert.ok(arrow > guide.indexOf('card && style && question'));
   assert.ok(arrow < guide.indexOf('id="guide-question"'));
 });
 
-test('safe answer: no hotline box while the old emergency question is still in the data', async () => {
+test('isUrgencyAnswered: only U-1 to U-4 count as answered', async () => {
   const { isUrgencyAnswered } =
     await import('../src/app/(app)/features/search/v2/v2-contract');
   assert.equal(isUrgencyAnswered('U-1'), true);
@@ -253,8 +241,6 @@ test('safe answer: no hotline box while the old emergency question is still in t
   assert.equal(isUrgencyAnswered('U-0'), false);
   assert.equal(isUrgencyAnswered('U-X'), false);
   assert.equal(isUrgencyAnswered(null), false);
-  const guide = read(`${APP}shared/components/search/search-guide.tsx`);
-  assert.match(guide, /!isUrgencyAnswered\(params\.get\('urgency'\)\)/);
 });
 
 test('bottom bar: Continue replaces Skip and Show results now while options are picked; no Continue below the list', () => {
@@ -425,18 +411,10 @@ test('skip text: v2_skip_to_results is in the en and es common.json', () => {
   }
 });
 
-test('popup title is the question stem, the skip text a t() key, with no strings left', () => {
-  const popup = read(`${APP}features/search/components/search-follow-up.tsx`);
+test('the skip text is a t() key, with no strings left', () => {
   const box = read(`${APP}features/search/components/emergency-box.tsx`);
-  const guide = read(`${APP}shared/components/search/search-guide.tsx`);
-  assert.match(
-    popup,
-    /question\.stem\.trim\(\) \|\|\s+t\('v2_popup_title_fallback', POPUP_TITLE_FALLBACK\)/,
-  );
-  assert.doesNotMatch(popup, /popupTitle|skipLabel|stringsOf|alsoFitOne/);
   assert.match(box, /t\('v2_skip_to_results', 'Skip to results'\)/);
-  assert.match(guide, /t\('v2_skip_to_results', 'Skip to results'\)/);
-  assert.doesNotMatch(box + guide, /skipLabel|stringsOf|strings\./);
+  assert.doesNotMatch(box, /skipLabel|stringsOf|strings\./);
 });
 
 test('EmergencyBox busy: the answers and Skip are disabled, the numbers are not', () => {
