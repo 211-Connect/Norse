@@ -8,7 +8,5 @@ import { SearchCardComponentProps } from './types';
 export function CategoriesComponent({ result }: SearchCardComponentProps) {
   const resource = { categories: result?.taxonomies };
   const grouped = useAppConfig().featureFlags.enableV2Api === true;
-  return (
-    <ResourceCategoriesComponent resource={resource} grouped={grouped} />
-  );
+  return <ResourceCategoriesComponent resource={resource} grouped={grouped} />;
 }
