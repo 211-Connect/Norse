@@ -69,7 +69,7 @@ test('an area search sends region and the tenant settings, coords only as the so
       region: 'place:5363000',
       areaMatch: 'located',
       unlocated: 'none',
-      distance: '25',
+      distance: '0',
     },
     locale: 'en',
     searchEngine: 'classic',

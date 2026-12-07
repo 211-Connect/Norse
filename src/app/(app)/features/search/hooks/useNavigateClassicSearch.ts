@@ -69,7 +69,9 @@ export const useNavigateClassicSearch = ({
             location: search.searchLocation,
             coordinates: search.searchCoordinates,
             region: search.searchRegion,
-            distance: search.searchDistance,
+            distance: search.searchRegion
+              ? search.searchRegionDistance
+              : search.searchDistance,
             searchEngine: appConfig.search.searchEngine,
           }),
           searchParams,

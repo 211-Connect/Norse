@@ -1,5 +1,6 @@
 import qs from 'qs';
 
+import { searchedRegion } from '@/app/(app)/features/search/utils/radius';
 import { SearchEngine } from '@/types/appConfig';
 import { DEFAULT_AREA_MATCH, DEFAULT_UNLOCATED } from '@/types/areaSearch';
 
@@ -23,7 +24,7 @@ export function toSearchParams({
 }) {
   const hasCoords = query.coordinates?.length === 2;
   // An area is searched as its shape: no radius, and coords only order by distance.
-  const region = query.region;
+  const region = searchedRegion(query.region, query.distance, hasCoords);
 
   return {
     ...(query.query?.trim() && { query: query.query.trim() }),

@@ -58,7 +58,7 @@ slightly shrunken copy of each Region shape in the `regions` index.
 location field commit (location-search-bar.tsx)
   geocode hit.region_id ── e.g. county:53033, from GET /geocoding/forward
     → searchRegion atom, user-pref-region-id cookie
-/search URL               location, coords, region     (no distance with region)
+/search URL               location, coords, region     (distance: radius mode only)
 search page               toFindResourcesQuery → withAreaSettings
   GET /search             region, area_match, unlocated, coords
   GET /search/pins        same params (PINS_PARAMS)
@@ -71,10 +71,16 @@ search map                useRegionArea(region) → /api/region-area → GET /re
   Everything else (addresses, POIs, cities not seeded yet, OpenCage) has no
   `region_id` and stays a point search.
 - **URL.** `region` is a slot of the search intent (`intent/slots.ts`).
-  `applyWriterRules` writes it only with a location and a valid id, and drops
-  `distance` when it is set. `coords` stay: they are the distance-sort origin.
-- **Radius.** The distance select hides while `searchRegion` is set; the API
-  ignores `distance` with `region` anyway.
+  `applyWriterRules` writes it only with a location and a valid id. `coords`
+  stay: they are the distance-sort origin and the centre of a radius.
+  `distance` stays beside a `region` only for a town or ZIP radius search.
+- **In or radius (v2).** The control on the location line offers "In <place>"
+  (default) and the tenant's radius values for a town or ZIP; county and state
+  show "In <place>" only. `region` stays in the URL, and the request drops it
+  when `distance` is above 0 (`searchedRegion`), so the API searches a circle
+  and the map draws no outline. A newly picked place starts at "In".
+- **Radius (v1).** The filter panel's distance select hides while
+  `searchRegion` is set.
 - **Deep links.** `?location=…` with no coords is geocoded on the server
   (`navigateToSearchWithCoords`); a hit with `region_id` also gets `region`. A
   URL with `region` and no coords is searched as is.

@@ -28,6 +28,7 @@ import {
 } from '@/app/(app)/shared/services/search-service';
 import { type ResultType } from '@/app/(app)/shared/store/results';
 import { getAppConfigWithoutHost } from '@/app/(app)/shared/utils/appConfig';
+import { searchedRegion } from '@/app/(app)/features/search/utils/radius';
 import { toPinsQuery } from '@/app/(app)/shared/lib/search-params';
 import { protectPage } from '@/lib/arcjet-page';
 import {
@@ -348,7 +349,12 @@ export default async function SearchPage({
           filters,
           sort: searchQuery.sort ?? 'relevance',
           coordinates: searchQuery.coordinates ?? null,
-          region: searchQuery.region ?? null,
+          region:
+            searchedRegion(
+              searchQuery.region,
+              searchQuery.distance,
+              searchQuery.coordinates?.length === 2,
+            ) ?? null,
         }}
       >
         {shell(isV2Enabled(appConfig))}

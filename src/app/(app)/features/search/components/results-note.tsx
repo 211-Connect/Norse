@@ -7,7 +7,6 @@ export const RESULTS_NOTE_BOX = 'bg-muted rounded-lg border p-3 text-sm';
 const TEST_ID: Record<Exclude<ResultsNote['kind'], 'town'>, string> = {
   weak: 'weak-match-note',
   nearby: 'nearby-note',
-  area: 'resolved-location',
 };
 
 export function ResultsNoteView({

@@ -3,12 +3,7 @@ import type { ResultType } from '@/app/(app)/shared/store/results';
 import { transformFacetsToArray } from '@/app/(app)/shared/utils/toFacetsWithTranslation';
 import { ensureUrlProtocol } from '@/utils';
 
-import {
-  locationNote,
-  totalOf,
-  type V2Hit,
-  type V2Response,
-} from './v2-contract';
+import { totalOf, type V2Hit, type V2Response } from './v2-contract';
 import { typedTownLine, type TypedTownLine } from './v2-typed-town';
 
 const obj = (value: unknown): Record<string, any> =>
@@ -198,7 +193,7 @@ export function nearbyNote({
 
 export type ResultsNote =
   | { kind: 'town'; line: TypedTownLine }
-  | { kind: 'weak' | 'nearby' | 'area'; text: string };
+  | { kind: 'weak' | 'nearby'; text: string };
 
 export type ResultsNoteState = {
   weak: boolean;
@@ -210,10 +205,7 @@ export type ResultsNoteState = {
 
 export function resultsNoteOf(
   data:
-    | Pick<
-        V2Response,
-        'nearby' | 'resolved_location' | 'location_used' | 'location_note'
-      >
+    | Pick<V2Response, 'nearby' | 'location_used' | 'location_note'>
     | null
     | undefined,
   { weak, resultCount, page, contactNumber, loading }: ResultsNoteState,
@@ -229,6 +221,5 @@ export function resultsNoteOf(
     const nearText = nearbyNote({ nearby: data?.nearby, resultCount, page });
     if (nearText) return { kind: 'nearby', text: nearText };
   }
-  const area = locationNote(data?.resolved_location);
-  return area ? { kind: 'area', text: area } : undefined;
+  return undefined;
 }

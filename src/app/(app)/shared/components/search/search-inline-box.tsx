@@ -2,9 +2,10 @@
 
 import { useAtomValue, useSetAtom } from 'jotai';
 import { ArrowUp, MapPin, Search } from 'lucide-react';
-import { useSearchParams } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { ReactNode, useEffect, useRef, useState, useTransition } from 'react';
 
+import { AreaSelect } from '@/app/(app)/features/search/components/area-select';
 import { searchClearedAtom } from '@/app/(app)/features/search/components/search-follow-up';
 import { useNavigateAiSearch } from '@/app/(app)/features/search/hooks';
 import {
@@ -12,6 +13,7 @@ import {
   canSubmitSearch,
   hasSavedLocation,
 } from '@/app/(app)/features/search/v2/guide-rules';
+import { isResultsPath } from '@/app/(app)/features/search/v2/landing';
 import { V2_MAX_QUERY_LENGTH } from '@/app/(app)/features/search/v2/query-length';
 import { buildSearchLocationPayload } from '@/app/(app)/shared/lib/search-location-meta';
 
@@ -49,6 +51,7 @@ export function SearchInlineBox({
   const searchCoordinates = useAtomValue(searchCoordinatesAtom);
   const searchRegion = useAtomValue(searchRegionAtom);
   const params = useSearchParams();
+  const pathname = usePathname();
   const requireLocation = useFlag('requireUserLocation');
   const [locationError, setLocationError] = useState(false);
   const userCoordinates = useAtomValue(userCoordinatesAtom);
@@ -228,34 +231,37 @@ export function SearchInlineBox({
         </p>
       )}
       {belowSearch}
-      {editingLocation ? (
-        <div
-          className="w-full"
-          ref={locationRef}
-          onKeyDownCapture={(event) => {
-            if (event.key !== 'Escape') return;
-            event.stopPropagation();
-            closeLocation();
-          }}
-        >
-          <LocationSearchBar inputId={LOCATION_INPUT_ID} className="w-full" />
-        </div>
-      ) : (
-        <button
-          ref={locationButtonRef}
-          type="button"
-          aria-label={
-            searchLocation
-              ? `Change location, now ${searchLocation}`
-              : 'Add your location'
-          }
-          className="text-primary relative flex cursor-pointer items-center gap-1.5 text-sm font-medium after:absolute after:inset-x-0 after:-inset-y-3 after:content-['']"
-          onClick={openLocation}
-        >
-          <MapPin className="size-4" aria-hidden="true" />
-          {searchLocation || 'Add your location'}
-        </button>
-      )}
+      <div className="flex w-full flex-col items-start gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3">
+        {editingLocation ? (
+          <div
+            className="w-full"
+            ref={locationRef}
+            onKeyDownCapture={(event) => {
+              if (event.key !== 'Escape') return;
+              event.stopPropagation();
+              closeLocation();
+            }}
+          >
+            <LocationSearchBar inputId={LOCATION_INPUT_ID} className="w-full" />
+          </div>
+        ) : (
+          <button
+            ref={locationButtonRef}
+            type="button"
+            aria-label={
+              searchLocation
+                ? `Change location, now ${searchLocation}`
+                : 'Add your location'
+            }
+            className="text-primary relative flex cursor-pointer items-center gap-1.5 text-sm font-medium after:absolute after:inset-x-0 after:-inset-y-3 after:content-['']"
+            onClick={openLocation}
+          >
+            <MapPin className="size-4" aria-hidden="true" />
+            {searchLocation || 'Add your location'}
+          </button>
+        )}
+        {!editingLocation && isResultsPath(pathname) && <AreaSelect />}
+      </div>
     </div>
   );
 }

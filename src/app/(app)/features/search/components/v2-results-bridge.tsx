@@ -16,12 +16,17 @@ import {
   useSearchResults,
 } from '../context/search-results-context';
 import { useV2Facets, useV2Search } from '../v2/use-v2-search';
-import { emergencyQuestionOf } from '../v2/v2-contract';
+import { emergencyQuestionOf, type V2Response } from '../v2/v2-contract';
 import { v2PinsPageQuery } from '../v2/v2-pins';
 import { cappedListTotal } from '../v2/v2-server-plan';
 import { v2CallFailed, v2Results } from '../v2/v2-results';
 import { ResultsEvents } from './results-events';
 import { V2FailureProvider } from './v2-failure-context';
+
+const areaFromWords = (data: V2Response | null | undefined) =>
+  data?.location_used?.source === 'query'
+    ? data.location_used.region?.id
+    : undefined;
 
 const IsV2Context = createContext(false);
 
@@ -106,6 +111,7 @@ export function V2ResultsBridge({
                 }
               : {
                   ...base,
+                  region: areaFromWords(data) ?? base.region,
                   results: v2?.results ?? base.results,
                   ...(v2
                     ? cappedListTotal(

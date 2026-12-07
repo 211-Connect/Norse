@@ -3,6 +3,7 @@ import {
   addAreaSettings,
   type AreaSettingsSource,
 } from '../utils/area-settings';
+import { keepOneArea } from '../utils/radius';
 import { isV2Body, v2FilterPairs } from './v2-contract';
 import { DEFAULT_V2_LOCALE } from './v2-host-tenant';
 import { addGrouping, type GroupingSource } from './v2-grouping';
@@ -137,6 +138,7 @@ export function buildV2Url(
       outgoing.append(key, value);
     }
   }
+  keepOneArea(outgoing);
   addAreaSettings(outgoing, areaSettings);
   addGrouping(outgoing, areaSettings);
   addTown(outgoing, areaSettings);

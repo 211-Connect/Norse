@@ -6,6 +6,7 @@ import { parseCommaSeparatedValues } from '@/app/(app)/shared/utils/parseCommaSe
 import type { SearchEngine } from '@/types/appConfig';
 import { isRegionId } from '@/types/areaSearch';
 
+import { searchedRegion } from '../utils/radius';
 import { ENVELOPE_KEYS, type SearchEnvelope } from './envelope';
 import {
   UNSTATED,
@@ -112,8 +113,8 @@ function writerFilters(
  * - Taxonomy codes are split on commas, trimmed and de-duplicated.
  * - "Everywhere" is no location; coords are written only as a pair; distance only with a location or
  *   coords.
- * - A region is written only with a location and only as a valid Region id; with a region there is no
- *   distance (an area is searched as its shape, never as a radius).
+ * - A region is written only with a location and only as a valid Region id; with a region a distance is
+ *   written only when it makes the search a radius around the town or ZIP (`searchedRegion`).
  * - A new search starts on the first page.
  *
  * Writers apply them before serializing. Re-serializing a lifted URL does not, so a URL is never
@@ -160,7 +161,11 @@ export function applyWriterRules(
       coords: hasCoords ? intent.coords : UNSTATED,
       region: hasRegion ? stated(region!) : UNSTATED,
       distance:
-        (hasLocation || hasCoords) && !hasRegion
+        (hasLocation || hasCoords) &&
+        !(
+          hasRegion &&
+          searchedRegion(region, valueOf(intent.distance), hasCoords)
+        )
           ? trimmed(intent.distance)
           : UNSTATED,
       filters: filters ? stated(filters) : UNSTATED,

@@ -4,18 +4,19 @@ import { useAtomValue } from 'jotai';
 
 import { SearchLocationActions } from '@/app/(app)/shared/components/search/search-location-actions';
 import type { DistanceSelectProps } from '@/app/(app)/shared/components/search/distance-select';
+import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import { searchCoordinatesAtom } from '@/app/(app)/shared/store/search';
 
-import { useShowsRadiusBesideSort } from '../../hooks/use-shows-radius-beside-sort';
+import { usesV2Results } from '../../utils/uses-v2-results';
 
 export function FilterPanelDistance({
   disabled,
   onValueChange,
 }: Pick<DistanceSelectProps, 'disabled' | 'onValueChange'>) {
   const searchCoordinates = useAtomValue(searchCoordinatesAtom);
-  const shownBesideSort = useShowsRadiusBesideSort();
+  const hasAreaControl = usesV2Results(useAppConfig());
 
-  if (searchCoordinates.length !== 2 || shownBesideSort) return null;
+  if (searchCoordinates.length !== 2 || hasAreaControl) return null;
   return (
     <SearchLocationActions
       className="mt-3 print:hidden"

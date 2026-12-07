@@ -161,6 +161,7 @@ export function SearchStateSync({ cookies, search }: SearchStateSyncProps) {
             searchCoordinates: coords ? parseCoords(coords) : [],
             searchLocationGeocode,
             searchRegion: region,
+            searchRegionDistance: urlRegion ? (search?.distance ?? '') : '',
           } satisfies SearchState,
         ],
       ] as const,
@@ -173,6 +174,8 @@ export function SearchStateSync({ cookies, search }: SearchStateSyncProps) {
       queryLabel,
       queryType,
       region,
+      urlRegion,
+      search?.distance,
       searchLocationGeocode,
     ],
   );

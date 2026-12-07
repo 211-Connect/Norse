@@ -264,6 +264,10 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
             // an address or a place with no Region yet as a point and radius.
             searchRegion:
               coords.type === 'coordinates' ? (coords.region_id ?? '') : '',
+            ...(coords.type === 'coordinates' &&
+            coords.region_id === prev.searchRegion
+              ? {}
+              : { searchRegionDistance: '' }),
           };
         });
       }

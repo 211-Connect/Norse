@@ -1,5 +1,6 @@
 'use client';
 
+import { searchedRegion } from '../utils/radius';
 import { useAtomValue } from 'jotai';
 import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
@@ -139,7 +140,14 @@ export function ResultsSection({
       region: toSingleString(parsedParams.region),
     };
 
-    if (parsedDistance !== undefined && !nextParams.region) {
+    if (
+      parsedDistance !== undefined &&
+      !searchedRegion(
+        nextParams.region as string | undefined,
+        String(parsedDistance),
+        Boolean(nextParams.coords),
+      )
+    ) {
       nextParams.distance = parsedDistance;
     }
 

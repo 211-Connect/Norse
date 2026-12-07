@@ -4,6 +4,8 @@ import { useAtomValue, useSetAtom } from 'jotai';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { radiusValues } from '@/app/(app)/features/search/utils/radius';
+
 import { useAppConfig } from '../../hooks/use-app-config';
 import {
   DISTANCE_SELECT_CONTENT_ID,
@@ -45,28 +47,10 @@ export function DistanceSelect({
   const coords = useAtomValue(searchCoordinatesAtom);
   const distance = useAtomValue(searchDistanceAtom);
   const region = useAtomValue(searchRegionAtom);
-  const radiusOptions = useMemo(() => {
-    const configuredRadiusOptions =
-      appConfig?.search?.radiusOptions
-        ?.map((option) => option.value)
-        .filter((value): value is number => typeof value === 'number') ?? [];
-
-    const baseOptions =
-      configuredRadiusOptions.length > 0
-        ? configuredRadiusOptions
-        : [15, 30, 45];
-
-    const numericDistance = Number(distance);
-    const shouldAddCurrentDistance =
-      Number.isFinite(numericDistance) &&
-      numericDistance > 0 &&
-      numericDistance < 1000 &&
-      !baseOptions.includes(numericDistance);
-
-    return shouldAddCurrentDistance
-      ? [...baseOptions, numericDistance].sort((a, b) => a - b)
-      : baseOptions;
-  }, [appConfig?.search?.radiusOptions, distance]);
+  const radiusOptions = useMemo(
+    () => radiusValues(appConfig?.search?.radiusOptions, distance),
+    [appConfig?.search?.radiusOptions, distance],
+  );
 
   const hasLocation = coords?.length == 2;
 
