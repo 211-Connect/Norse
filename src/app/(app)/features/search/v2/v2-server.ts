@@ -4,6 +4,7 @@ import { instrumentedApiFetch } from '@/lib/telemetry/api-fetch';
 import { createLogger } from '@/lib/logger';
 
 import type { AreaSettingsSource } from '../utils/area-settings';
+import type { GroupingSource } from './v2-grouping';
 import type { TownSource } from './v2-typed-town';
 import { isV2Body, type V2Response } from './v2-contract';
 import { buildV2Headers, buildV2Url } from './v2-request';
@@ -19,7 +20,9 @@ export async function fetchV2Server(
 
   locale?: string,
 
-  areaSettings?: (AreaSettingsSource & V2SearchSettings & TownSource) | null,
+  areaSettings?:
+    | (AreaSettingsSource & V2SearchSettings & GroupingSource & TownSource)
+    | null,
 ): Promise<V2Response | null> {
   if (!API_URL) return null;
   try {

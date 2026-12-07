@@ -443,6 +443,20 @@ export const search: Tab = {
           },
         },
         {
+          name: 'groupV2ByService',
+          type: 'checkbox',
+          label: 'v2 results: one card per service',
+          defaultValue: true,
+          admin: {
+            description:
+              'v2 search only. Shows each service once, at its nearest location, with its other locations behind a "show more" button. Off: one card per location.',
+          },
+          access: {
+            create: superAdminOrSupportOrTenantAccess,
+            update: superAdminOrSupportOrTenantAccess,
+          },
+        },
+        {
           name: 'hotlines',
           type: 'array',
           label: 'Emergency hotlines',

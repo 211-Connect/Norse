@@ -948,6 +948,10 @@ export interface ResourceDirectory {
        */
       unlocatedInAreaSearch?: ('none' | 'virtual' | 'all') | null;
       /**
+       * v2 search only. Shows each service once, at its nearest location, with its other locations behind a "show more" button. Off: one card per location.
+       */
+      groupV2ByService?: boolean | null;
+      /**
        * v2 search only. "food bank spokane" searches Spokane, whatever the saved location is. A line above the results says so and offers the saved location back. Off: the query place is ignored.
        */
       typedTownV2?: boolean | null;
@@ -1929,6 +1933,7 @@ export interface ResourceDirectoriesSelect<T extends boolean = true> {
               defaultRadius?: T;
               areaMatchMode?: T;
               unlocatedInAreaSearch?: T;
+              groupV2ByService?: T;
               typedTownV2?: T;
               hotlines?:
                 | T

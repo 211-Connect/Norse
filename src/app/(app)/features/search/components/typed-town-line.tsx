@@ -2,10 +2,6 @@
 
 import { useTranslation } from 'react-i18next';
 
-import {
-  Alert,
-  AlertDescription,
-} from '@/app/(app)/shared/components/ui/alert';
 import { Button } from '@/app/(app)/shared/components/ui/button';
 
 import type { V2Changes, V2LocationRegion } from '../v2/v2-contract';
@@ -19,10 +15,12 @@ export function TypedTownLineView({
   line,
   savedPlace,
   onChange,
+  className,
 }: {
   line: TypedTownLine;
   savedPlace?: string | null;
   onChange: (changes: V2Changes) => void;
+  className?: string;
 }) {
   const { t } = useTranslation('page-search');
   const name = (place: V2LocationRegion) =>
@@ -31,8 +29,8 @@ export function TypedTownLineView({
       : place.name;
 
   return (
-    <Alert data-testid="typed-town-line">
-      <AlertDescription className="flex flex-wrap items-center gap-x-2 gap-y-1">
+    <div className={className} data-testid="typed-town-line">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         {line.kind === 'applied' ? (
           <>
             <span role="status">
@@ -79,7 +77,7 @@ export function TypedTownLineView({
             ))}
           </>
         )}
-      </AlertDescription>
-    </Alert>
+      </div>
+    </div>
   );
 }
