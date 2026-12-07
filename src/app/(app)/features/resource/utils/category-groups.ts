@@ -24,3 +24,7 @@ export function limitList<T>(
   const shown = expanded ? [...list] : list.slice(0, CATEGORY_LIMIT);
   return { shown, hidden: list.length - shown.length };
 }
+
+export function isLongList(list: readonly unknown[]): boolean {
+  return list.length > CATEGORY_LIMIT;
+}

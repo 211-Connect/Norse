@@ -229,3 +229,14 @@ export function resultsNoteOf(
   const area = line ? undefined : locationNote(data?.resolved_location);
   return area ? { kind: 'area', text: area } : undefined;
 }
+
+export function helpsWithItems(
+  matched: readonly string[] | undefined,
+  picked: readonly string[],
+  labels: ReadonlyMap<string, string>,
+) {
+  return (matched ?? []).flatMap((code) => {
+    const name = labels.get(code);
+    return name ? [{ key: code, name, highlight: picked.includes(code) }] : [];
+  });
+}

@@ -3,6 +3,7 @@ import test from 'node:test';
 
 import {
   CATEGORY_LIMIT,
+  isLongList,
   limitList,
   splitAudienceTerms,
 } from '../src/app/(app)/features/resource/utils/category-groups';
@@ -32,4 +33,9 @@ test('a long list shows the first six and counts the rest', () => {
     shown: [0, 1, 2, 3, 4, 5],
     hidden: 0,
   });
+});
+
+test('only a list longer than the limit can be cut', () => {
+  assert.equal(isLongList(Array.from({ length: CATEGORY_LIMIT })), false);
+  assert.equal(isLongList(Array.from({ length: CATEGORY_LIMIT + 1 })), true);
 });

@@ -1,10 +1,9 @@
 'use client';
 
-import { Check } from 'lucide-react';
 import { Fragment, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Badge } from '@/app/(app)/shared/components/ui/badge';
+import { LabeledLine } from '@/app/(app)/features/resource/components/resource-components/labeled-line';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 
 import { useSearchResults } from '../context/search-results-context';
@@ -12,7 +11,6 @@ import { SearchCardLayoutConfig } from '../types/card-layout-config';
 import {
   groupByMatchedNeeds,
   isWeakMatch,
-  type NeedsGroup,
   useNeedLabels,
   useV2Navigate,
   useV2Search,
@@ -29,6 +27,7 @@ import { ResultsPlaceStep } from './results-place-step';
 import { V2ErrorCard } from './v2-error-card';
 import { useV2Failure } from './v2-failure-context';
 import {
+  helpsWithItems,
   v2ResultsPending,
   weakMatchText,
   resultsNoteOf,
@@ -43,12 +42,6 @@ import {
 
 type RenderResultsV2Props = {
   cardLayout: SearchCardLayoutConfig;
-};
-
-const DIVIDER: Record<NeedsGroup, string | null> = {
-  all: null,
-  some: 'Services that match some of your needs',
-  none: 'Other services that may help',
 };
 
 export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
@@ -189,16 +182,10 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
       {results.map((result, i) => {
         const group = groups[i];
         const isCrisis = highlighted && i < crisisIds.length;
-        const divider =
-          i !== firstOther &&
-          group &&
-          i > 0 &&
-          groups[i - 1] &&
-          group !== groups[i - 1]
-            ? DIVIDER[group]
-            : null;
-        const matched = (matchedById.get(result._id) ?? []).filter((code) =>
-          needs.includes(code),
+        const helpsWith = helpsWithItems(
+          matchedById.get(result._id),
+          needs,
+          needLabels,
         );
         const card = (
           <>
@@ -216,14 +203,6 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
                 data-testid="crisis-more-results"
               >
                 {t('v2_crisis_more_results', 'More results')}
-              </h3>
-            )}
-            {divider && (
-              <h3
-                className="text-muted-foreground border-t pt-3 text-sm font-semibold"
-                data-testid="needs-divider"
-              >
-                {divider}
               </h3>
             )}
             <FoldLocations
@@ -245,24 +224,12 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
                   footer={
                     <>
                       {foldToggle}
-                      {matched.length > 0 && (
-                        <ul
-                          aria-label="Matches your needs"
-                          className="flex flex-wrap gap-1.5"
-                          data-testid="matched-needs"
-                        >
-                          {matched.map((code) => (
-                            <li key={code}>
-                              <Badge
-                                variant="default"
-                                className="text-primary gap-1 rounded-full text-xs font-medium"
-                              >
-                                <Check className="size-3" aria-hidden="true" />
-                                {needLabel(code)}
-                              </Badge>
-                            </li>
-                          ))}
-                        </ul>
+                      {helpsWith.length > 0 && (
+                        <LabeledLine
+                          label={t('v2_helps_with', 'Helps with:')}
+                          items={helpsWith}
+                          testId="matched-needs"
+                        />
                       )}
                     </>
                   }
