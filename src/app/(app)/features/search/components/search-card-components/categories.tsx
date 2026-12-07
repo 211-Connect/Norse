@@ -1,9 +1,14 @@
 'use client';
 
+import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
+
 import { CategoriesComponent as ResourceCategoriesComponent } from '../../../resource/components/resource-components';
 import { SearchCardComponentProps } from './types';
 
 export function CategoriesComponent({ result }: SearchCardComponentProps) {
   const resource = { categories: result?.taxonomies };
-  return <ResourceCategoriesComponent resource={resource} />;
+  const grouped = useAppConfig().featureFlags.enableV2Api === true;
+  return (
+    <ResourceCategoriesComponent resource={resource} grouped={grouped} />
+  );
 }
