@@ -52,6 +52,29 @@ export function hitToResult(
   ) as unknown as ResultType;
 }
 
+export function foldFollowers(
+  entries: readonly { hit: V2Hit; result: ResultType }[],
+): ResultType[] {
+  const leaders = new Map<string, ResultType>();
+  const out: ResultType[] = [];
+  for (const { hit, result } of entries) {
+    const key = hit.group_key;
+    const leader = hit.folded && key ? leaders.get(key) : undefined;
+    if (leader) {
+      leader.followers = [...(leader.followers ?? []), result];
+      continue;
+    }
+    const { followers: _kept, moreLocations: _stale, ...rest } = result;
+    const card: ResultType =
+      (hit.group_total ?? 0) > (hit.group_size ?? Infinity)
+        ? { ...rest, moreLocations: true }
+        : rest;
+    if (key && !hit.folded) leaders.set(key, card);
+    out.push(card);
+  }
+  return out;
+}
+
 export function v2Results(
   data: V2Response | null | undefined,
   v1: readonly ResultType[],
@@ -68,9 +91,12 @@ export function v2Results(
     ]),
   );
   return {
-    results: hits.map(
-      (hit) =>
-        v1ById.get(hit._id) ?? hitToResult(hit, facetDefinitions, locale),
+    results: foldFollowers(
+      hits.map((hit) => ({
+        hit,
+        result:
+          v1ById.get(hit._id) ?? hitToResult(hit, facetDefinitions, locale),
+      })),
     ),
     totalResults: totalOf(data),
   };
@@ -99,6 +125,20 @@ export function weakMatchText(
     text ||
     `No results found for your search. Need help? Call ${contactNumber ?? '211'}.`
   );
+}
+
+export function weakNoteWithHits({
+  weak,
+  resultCount,
+  contactNumber,
+}: {
+  weak: boolean;
+  resultCount: number;
+  contactNumber: string | undefined;
+}): string | undefined {
+  return weak && resultCount > 0
+    ? `These results may not closely match your search. Need help? Call ${contactNumber ?? '211'}.`
+    : undefined;
 }
 
 export function v2CallFailed({

@@ -1,12 +1,15 @@
 'use client';
 
 import { Phone } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/app/(app)/shared/components/ui/button';
 import { cn } from '@/app/(app)/shared/lib/utils';
-import { translatedHotline } from '@/utils/emergency-hotlines';
+import {
+  DEFAULT_HOTLINES,
+  translatedHotline,
+} from '@/utils/emergency-hotlines';
 
 import type { Answer, Question } from '../v2/question-types';
 import { trackEmergencyShown } from '../v2/v2-analytics';
@@ -82,6 +85,11 @@ export function HotlineNumbers({
   );
 }
 
+export type EmergencyPrompt = {
+  title: string;
+  actions: { label: string; testId: string; onClick: () => void }[];
+};
+
 export function EmergencyBox({
   question,
   hotlines,
@@ -90,7 +98,7 @@ export function EmergencyBox({
   onAnswer,
   onSkip,
   headingId = 'emergency-question',
-  announce = true,
+  prompt,
 }: {
   question?: Question;
   hotlines?: V2Hotline[];
@@ -99,15 +107,51 @@ export function EmergencyBox({
   onAnswer?: (answer: Answer) => void;
   onSkip?: () => void;
   headingId?: string;
-  announce?: boolean;
+  prompt?: EmergencyPrompt;
 }) {
   const { t } = useTranslation('common');
   const tracked = useRef(false);
   useEffect(() => {
-    if (!announce || tracked.current) return;
+    if (tracked.current) return;
     tracked.current = true;
-    trackEmergencyShown('box', soft);
+    trackEmergencyShown(prompt ? 'prompt' : 'box', soft);
   }, [question?.id]);
+  if (prompt) {
+    return (
+      <section
+        aria-label={t('v2_emergency_help', 'Emergency help')}
+        className="flex flex-col gap-2 rounded-lg border border-orange-400 bg-orange-50 p-3 md:gap-3 md:p-4"
+        data-testid="crisis-prompt"
+        role="status"
+      >
+        <h2
+          id={headingId}
+          tabIndex={-1}
+          className="text-base font-semibold text-orange-900 outline-none md:text-xl"
+        >
+          {prompt.title}
+        </h2>
+        <div
+          role="group"
+          aria-labelledby={headingId}
+          className="grid grid-cols-2 gap-2 md:flex md:flex-wrap"
+        >
+          {prompt.actions.map((action) => (
+            <Button
+              variant="outline"
+              key={action.testId}
+              type="button"
+              className="h-auto min-h-11 min-w-0 justify-start rounded-lg border-orange-400 bg-white px-3 py-2 text-left text-sm whitespace-normal text-orange-900"
+              data-testid={action.testId}
+              onClick={action.onClick}
+            >
+              {action.label}
+            </Button>
+          ))}
+        </div>
+      </section>
+    );
+  }
   return (
     <section
       aria-label={t('v2_emergency_help', 'Emergency help')}
@@ -117,7 +161,7 @@ export function EmergencyBox({
       )}
       data-testid="search-emergency"
       data-soft={soft}
-      role={announce ? (soft ? 'status' : 'alert') : undefined}
+      role={soft ? 'status' : 'alert'}
     >
       {question && (
         <h2
@@ -174,28 +218,104 @@ export function EmergencyBox({
   );
 }
 
-export function PinnedNumbers({ hotlines = [] }: { hotlines?: V2Hotline[] }) {
+const CRISIS_BUTTON =
+  'flex min-h-14 w-full items-center justify-center gap-2 rounded-lg px-4 text-lg font-semibold no-underline md:flex-1';
+
+export const CRISIS_OUTLINE =
+  'h-auto min-h-11 w-full whitespace-normal border-red-700 bg-white px-4 text-sm font-semibold text-red-700 hover:border-red-700 hover:bg-red-100 hover:text-red-800 focus-visible:ring-red-700';
+
+const CRISIS_LINK =
+  'h-auto min-h-11 justify-start px-1 text-left text-sm font-semibold whitespace-normal text-red-700 underline';
+
+export function CrisisCard({
+  questionId,
+  onNotCrisis,
+  locationStep,
+}: {
+  questionId: string;
+  onNotCrisis: () => void;
+  locationStep?: ReactNode;
+}) {
   const { t } = useTranslation('common');
-  if (hotlines.length === 0) return null;
+  const [placeOpen, setPlaceOpen] = useState(false);
+  const shownIds = useRef(new Set<string>());
+  useEffect(() => {
+    if (shownIds.current.has(questionId)) return;
+    shownIds.current.add(questionId);
+    trackEmergencyShown('card', false);
+  }, [questionId]);
+  const [emergency, crisis] = DEFAULT_HOTLINES;
   return (
-    <div className="flex gap-2" data-testid="search-hotline-pinned">
-      {hotlines.map((line, i) => (
+    <section
+      aria-label={t('v2_emergency_help', 'Emergency help')}
+      className="flex flex-col gap-3 rounded-lg border-2 border-red-700 bg-red-50 p-4"
+      data-testid="crisis-card"
+      role="alert"
+    >
+      <h2 className="text-xl font-semibold text-red-700">
+        {t('v2_crisis_card_title', 'Help is available right now')}
+      </h2>
+      <div className="flex flex-col gap-3 md:flex-row">
         <DialButton
-          key={line.number}
-          number={line.number}
-          ariaLabel={callLabel(t, line)}
+          number={emergency.number}
+          ariaLabel={callLabel(t, emergency)}
+          testId="crisis-call-911"
           track="card"
+          className={cn(CRISIS_BUTTON, 'bg-red-700 text-white')}
+        >
+          <Phone className="size-5" aria-hidden="true" />
+          {t('v2_call_number', 'Call {{number}}', { number: emergency.number })}
+        </DialButton>
+        <DialButton
+          number={crisis.number}
+          ariaLabel={callLabel(t, crisis)}
+          testId="crisis-call-988"
+          track="card"
+          className={cn(CRISIS_BUTTON, 'bg-gray-900 text-white')}
+        >
+          {t('v2_call_number', 'Call {{number}}', { number: crisis.number })}
+        </DialButton>
+        <a
+          href="sms:988"
+          data-testid="crisis-text-988"
           className={cn(
-            'flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg px-3 text-sm font-semibold no-underline',
-            i === 0
-              ? 'bg-red-700 text-white'
-              : 'border border-red-700 bg-white text-red-700',
+            CRISIS_BUTTON,
+            'border border-gray-900 bg-white text-gray-900 md:hidden',
           )}
         >
-          {i === 0 && <Phone className="size-4" aria-hidden="true" />}
-          {t('v2_call_number', 'Call {{number}}', { number: line.number })}
-        </DialButton>
-      ))}
-    </div>
+          {t('v2_text_988', 'Text 988')}
+        </a>
+      </div>
+      <p className="text-sm">
+        {t(
+          'v2_crisis_someone_else',
+          'Calling for someone else? 988 helps you help them.',
+        )}
+      </p>
+      <div className="flex flex-col gap-1 md:hidden">
+        {locationStep && (
+          <Button
+            variant="link"
+            type="button"
+            aria-expanded={placeOpen}
+            className={CRISIS_LINK}
+            data-testid="crisis-add-location"
+            onClick={() => setPlaceOpen((open) => !open)}
+          >
+            {t('v2_crisis_add_location', 'Add your location for help near you')}
+          </Button>
+        )}
+        {placeOpen && locationStep}
+        <Button
+          variant="outline"
+          type="button"
+          className={CRISIS_OUTLINE}
+          data-testid="crisis-not-crisis"
+          onClick={onNotCrisis}
+        >
+          {t('v2_crisis_not_crisis', 'Not in a crisis? See regular results')}
+        </Button>
+      </div>
+    </section>
   );
 }

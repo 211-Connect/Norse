@@ -6,9 +6,9 @@ import { createRoot } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import {
+  CrisisCard,
   EmergencyBox,
   HotlineNumbers,
-  PinnedNumbers,
   emergencyAnswerClass,
   emergencyAnswerTone,
 } from '../src/app/(app)/features/search/components/emergency-box';
@@ -81,11 +81,6 @@ test('hotline Call buttons keep their strong color', () => {
   );
   assert.match(soft, /bg-orange-700 text-white/);
   assert.match(soft, /border border-orange-700 bg-white text-orange-900/);
-  const pinned = renderToStaticMarkup(
-    createElement(PinnedNumbers, { hotlines }),
-  );
-  assert.match(pinned, /bg-red-700 text-white/);
-  assert.match(pinned, /border border-red-700 bg-white text-red-700/);
 });
 
 const question: Question = {
@@ -97,6 +92,14 @@ const question: Question = {
     value: a.value,
   })),
 };
+
+const clickTestId = (
+  host: { querySelector: (s: string) => unknown },
+  id: string,
+) =>
+  (
+    host.querySelector(`[data-testid="${id}"]`) as { click: () => void }
+  ).click();
 
 const mount = async (element: ReactElement) => {
   const win = new Window();
@@ -147,13 +150,6 @@ test('trackEmergencyShown fires once per shown box, not on a re-render', async (
   assert.equal(shown().length, 1);
 });
 
-test('no emergency_shown event while the popup holds the announcement', async () => {
-  const { calls } = await mount(
-    createElement(EmergencyBox, { question, hotlines, announce: false }),
-  );
-  assert.equal(calls.filter(([e]) => e === 'v2_emergency_shown').length, 0);
-});
-
 test('a hotline click fires trackHotlineClick exactly once per click', async () => {
   const { host, calls } = await mount(
     createElement(HotlineNumbers, { hotlines }),
@@ -169,4 +165,92 @@ test('a hotline click fires trackHotlineClick exactly once per click', async () 
   await act(async () => links[1].click());
   assert.equal(clicks().length, 3);
   assert.deepEqual(clicks()[2][1], { source: 'other', place: 'box' });
+});
+
+test('CrisisCard: 911 and 988 call links, Text 988 on phones, no dialog', async () => {
+  const { host, calls } = await mount(
+    createElement(CrisisCard, {
+      questionId: 'emergency',
+      onNotCrisis: () => {},
+    }),
+  );
+  const card = host.querySelector('[data-testid="crisis-card"]')!;
+  assert.equal(card.getAttribute('role'), 'alert');
+  assert.equal(card.getAttribute('aria-label'), 'Emergency help');
+  assert.match(card.className, /border-2 border-red-700 bg-red-50/);
+  assert.equal(
+    host.querySelector('h2')?.textContent,
+    'Help is available right now',
+  );
+  const c911 = host.querySelector('[data-testid="crisis-call-911"]')!;
+  const c988 = host.querySelector('[data-testid="crisis-call-988"]')!;
+  assert.match(c911.getAttribute('href') ?? '', /^tel:/);
+  assert.match(c988.getAttribute('href') ?? '', /^tel:/);
+  assert.match(c911.className, /min-h-14/);
+  assert.match(c911.className, /bg-red-700 text-white/);
+  assert.match(c988.className, /bg-gray-900 text-white/);
+  const text = host.querySelector('[data-testid="crisis-text-988"]')!;
+  assert.equal(text.getAttribute('href'), 'sms:988');
+  assert.match(text.className, /md:hidden/);
+  assert.match(
+    host.textContent ?? '',
+    /Calling for someone else\? 988 helps you help them\./,
+  );
+  assert.equal(host.querySelector('[role="dialog"]'), null);
+  const shown = calls.filter(([e]) => e === 'v2_emergency_shown');
+  assert.equal(shown.length, 1);
+  assert.deepEqual(shown[0][1], { mode: 'card', soft: 'false' });
+});
+
+test('CrisisCard: the phone links call the handler and toggle the location step', async () => {
+  let left = 0;
+  const { host } = await mount(
+    createElement(CrisisCard, {
+      questionId: 'emergency',
+      onNotCrisis: () => (left += 1),
+      locationStep: createElement('div', { 'data-testid': 'place' }),
+    }),
+  );
+  const wrapper = host.querySelector(
+    '[data-testid="crisis-not-crisis"]',
+  )!.parentElement!;
+  assert.match(wrapper.className, /md:hidden/);
+  assert.equal(host.querySelector('[data-testid="place"]'), null);
+  await act(async () => clickTestId(host, 'crisis-add-location'));
+  assert.ok(host.querySelector('[data-testid="place"]'));
+  await act(async () => clickTestId(host, 'crisis-not-crisis'));
+  assert.equal(left, 1);
+});
+
+test('EmergencyBox prompt: two buttons, no hotlines, status role, tracked as prompt', async () => {
+  const picked: string[] = [];
+  const { host, calls } = await mount(
+    createElement(EmergencyBox, {
+      soft: true,
+      hotlines,
+      prompt: {
+        title: 'Going through a lot?',
+        actions: [
+          {
+            label: 'Yes, now',
+            testId: 'crisis-yes-now',
+            onClick: () => picked.push('yes'),
+          },
+          {
+            label: "I'm okay",
+            testId: 'crisis-okay',
+            onClick: () => picked.push('okay'),
+          },
+        ],
+      },
+    }),
+  );
+  const box = host.querySelector('[data-testid="crisis-prompt"]')!;
+  assert.equal(box.getAttribute('role'), 'status');
+  assert.equal(host.querySelector('[data-testid="search-hotline"]'), null);
+  await act(async () => clickTestId(host, 'crisis-yes-now'));
+  await act(async () => clickTestId(host, 'crisis-okay'));
+  assert.deepEqual(picked, ['yes', 'okay']);
+  const shown = calls.filter(([e]) => e === 'v2_emergency_shown');
+  assert.deepEqual(shown[0][1], { mode: 'prompt', soft: 'true' });
 });
