@@ -436,3 +436,30 @@ test('EmergencyBox busy: the answers and Skip are disabled, the numbers are not'
   assert.equal(html.match(/<button[^>]*disabled=""/g)?.length, 2);
   assert.match(html, /href="tel:911"/);
 });
+
+test('possible-crisis question: copy in the card fallbacks, en and es', () => {
+  const card = read(`${APP}features/search/components/search-follow-up.tsx`);
+  const COPY = {
+    v2_crisis_prompt: [
+      'Is anyone in danger right now?',
+      '¿Hay alguien en peligro en este momento?',
+    ],
+    v2_crisis_yes_now: [
+      'Yes, someone is in danger',
+      'Sí, alguien está en peligro',
+    ],
+    v2_crisis_okay: [
+      'No, show me normal results',
+      'No, mostrar los resultados normales',
+    ],
+  };
+  for (const [i, locale] of ['en', 'es'].entries()) {
+    const strings = JSON.parse(read(`public/locales/${locale}/common.json`));
+    for (const [key, text] of Object.entries(COPY)) {
+      assert.equal(strings[key], text[i]);
+    }
+  }
+  for (const [key, [en]] of Object.entries(COPY)) {
+    assert.ok(card.includes(`t('${key}', '${en}')`), key);
+  }
+});
