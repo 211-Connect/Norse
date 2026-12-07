@@ -47,6 +47,7 @@ export type V2Hit = {
   _source?: Record<string, unknown>;
 
   matched_needs?: string[];
+  crisis_pin?: true;
 };
 
 export type V2Facet = {
@@ -185,11 +186,11 @@ export function crisisViewOf(
 export const MAX_CRISIS_PINS = 3;
 
 export function crisisPinsOf(
-  hits: readonly Pick<V2Hit, '_id' | '_source'>[],
+  hits: readonly Pick<V2Hit, '_id' | '_source' | 'crisis_pin'>[],
 ): string[] {
   const ids: string[] = [];
   for (const hit of hits) {
-    if (hit._source?.pinned !== true || ids.length >= MAX_CRISIS_PINS) break;
+    if (hit.crisis_pin !== true || ids.length >= MAX_CRISIS_PINS) break;
     ids.push(hit._id);
   }
   return ids;

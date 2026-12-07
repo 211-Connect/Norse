@@ -1015,11 +1015,24 @@ test('crisisViewOf: a legacy critical question is high', () => {
   );
 });
 
-test('crisisPinsOf: the leading pinned run, at most 3', () => {
-  const hit = (id: string, pinned?: boolean) => ({
-    _id: id,
-    _source: pinned === undefined ? {} : { pinned },
-  });
+test('crisisPinsOf: reads crisis_pin from the Norse-API #408 hits', () => {
+  const hits = [
+    { _id: 'p1', crisis_pin: true as const, _source: { name: 'Lifeline' } },
+    { _id: 'n1', _source: { name: 'Pantry' } },
+  ];
+  assert.deepEqual(crisisPinsOf(hits), ['p1']);
+});
+
+test('crisisPinsOf: a tenant-pinned service is not a crisis pin', () => {
+  assert.deepEqual(
+    crisisPinsOf([{ _id: 't1', _source: { pinned: true } }]),
+    [],
+  );
+});
+
+test('crisisPinsOf: the leading crisis_pin run, at most 3', () => {
+  const hit = (id: string, pin?: boolean) =>
+    pin ? { _id: id, crisis_pin: true as const } : { _id: id };
   assert.deepEqual(crisisPinsOf([hit('a', true), hit('b', true), hit('c')]), [
     'a',
     'b',
@@ -1037,7 +1050,6 @@ test('crisisPinsOf: the leading pinned run, at most 3', () => {
   assert.deepEqual(crisisPinsOf([hit('a', true), hit('b'), hit('c', true)]), [
     'a',
   ]);
-  assert.deepEqual(crisisPinsOf([{ _id: 'a' }]), []);
   assert.deepEqual(crisisPinsOf([]), []);
 });
 
