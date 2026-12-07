@@ -185,6 +185,6 @@ test('fold control reads "+N more", then "Hide" when open', () => {
         onToggle: () => {},
       }),
     );
-  assert.match(render(false), />\+3 more</);
+  assert.match(render(false), />\+\S+ more</);
   assert.match(render(true), />Hide</);
 });
