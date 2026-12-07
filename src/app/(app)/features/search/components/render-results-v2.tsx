@@ -16,7 +16,7 @@ import {
   useV2Search,
   useV2Url,
 } from '../v2/use-v2-search';
-import { searchPointOf } from '../utils/fold-miles';
+import { milesFrom, searchPointOf } from '../utils/fold-miles';
 import { CardLayoutRenderer } from './card-layout-renderer';
 import { CrisisCard } from './emergency-box';
 import { FoldLocations } from './fold-locations';
@@ -46,6 +46,7 @@ type RenderResultsV2Props = {
 
 export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
   const { t } = useTranslation('common');
+  const { t: tSearch } = useTranslation('page-search');
   const { results: fetched, currentPage, region } = useSearchResults();
   const { data, placeBlocked, query } = useV2Search();
   const { view, left, emergencyQ, leave } = useCrisis();
@@ -138,6 +139,17 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
   }
 
   const firstOther = highlighted ? crisisIds.length : -1;
+  const distanceLine = (result: (typeof results)[number]) => {
+    const miles = milesFrom(searchPoint, result);
+    return miles === undefined ? null : (
+      <p className="text-muted-foreground text-sm" data-testid="card-distance">
+        {tSearch('fold_miles', {
+          miles: miles.toFixed(1),
+          defaultValue: '{{miles}} mi',
+        })}
+      </p>
+    );
+  };
 
   return (
     <>
@@ -165,7 +177,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
           />
         )
       )}
-      <PickedNeedsRow />
+      <PickedNeedsRow className="md:hidden" />
       {note && (
         <ResultsNoteView note={note} savedPlace={savedPlace} onChange={write} />
       )}
@@ -207,6 +219,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
             )}
             <FoldLocations
               followers={result.followers}
+              address={result.address}
               searchPoint={searchPoint}
               moreLocations={result.moreLocations}
             >
@@ -214,6 +227,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
                 <CardLayoutRenderer
                   result={result}
                   layout={cardLayout}
+                  distance={distanceLine(result)}
                   highlight={
                     isCrisis
                       ? {

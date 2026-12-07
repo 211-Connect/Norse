@@ -99,6 +99,15 @@ const scrollToResult = (id: string) => {
     const result = document.getElementById(id);
     if (!result) return;
 
+    const list = result.closest('#search-container');
+    if (list && list.scrollHeight > list.clientHeight) {
+      list.scrollTop +=
+        result.getBoundingClientRect().top -
+        list.getBoundingClientRect().top -
+        RESULT_SCROLL_GAP_PX;
+      return;
+    }
+
     // Read when scrolling: the header can change height with the window.
     document.documentElement.style.setProperty(
       '--result-scroll-margin',

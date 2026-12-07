@@ -684,3 +684,14 @@ export const countTone = (
 export const optionDescription = (
   option: Pick<V2Option, 'description'>,
 ): string | undefined => option.description?.trim() || undefined;
+
+const URGENCY_TAGS: Record<string, string> = {
+  'U-1': 'Needed today',
+  'U-2': 'Deadline coming',
+  'U-3': 'Not urgent',
+  'U-4': 'Planning ahead',
+};
+
+export const urgencyTagOf = (
+  urgency: string | null | undefined,
+): string | undefined => URGENCY_TAGS[urgency ?? ''];

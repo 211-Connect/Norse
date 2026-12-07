@@ -7,7 +7,7 @@ import type { ResultType } from '@/app/(app)/shared/store/results';
 
 import { cn } from '@/app/(app)/shared/lib/utils';
 
-import { milesFrom } from '../utils/fold-miles';
+import { isSamePlace, milesFrom } from '../utils/fold-miles';
 
 import { FoldToggle } from './fold-toggle';
 import { AddressComponent } from './search-card-components/address';
@@ -15,11 +15,13 @@ import { HoursComponent } from './search-card-components/hours';
 
 export function FoldLocations({
   followers,
+  address,
   searchPoint,
   moreLocations,
   children,
 }: {
   followers?: readonly ResultType[];
+  address?: ResultType['address'];
   searchPoint?: readonly number[] | null;
   moreLocations?: boolean;
   children: (toggle: ReactNode) => ReactNode;
@@ -39,6 +41,7 @@ export function FoldLocations({
             listId={listId}
             onToggle={() => setOpen((value) => !value)}
             moreLocations={moreLocations}
+            samePlace={isSamePlace(address, followers)}
           />
         </div>,
       )}

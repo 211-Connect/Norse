@@ -107,13 +107,11 @@ export function OtherBox({
 const ORANGE = {
   card: 'border-orange-400 bg-orange-50',
   label: 'text-orange-800',
-  title: '',
   button: 'border-orange-400 text-orange-900 bg-white',
 };
 const QUIET = {
   card: 'border-primary/30 bg-primary/10',
   label: 'text-primary',
-  title: 'Tell us more to get better results',
   button: 'border-control-border bg-white',
 };
 
@@ -604,7 +602,6 @@ export function SearchRefineQuestion() {
       asked: asked.filter((id) => id !== emergency.id),
     });
   };
-  const cardTitle = style.title;
 
   if (view === 'high') return <CrisisSide onNotCrisis={leave} />;
 
@@ -665,52 +662,50 @@ export function SearchRefineQuestion() {
           data-question={question.id}
           data-testid="search-refine-question"
         >
-          <Button
-            variant="ghost"
-            type="button"
-            aria-expanded={!collapsed}
-            className="h-auto min-h-11 justify-between gap-2 px-0 text-left font-normal whitespace-normal hover:bg-transparent"
-            onClick={pin.toggle}
-          >
-            <span className={cn('text-sm font-semibold', style.label)}>
-              {cardTitle || 'Refine your search'}
-            </span>
-            <span className="text-muted-foreground flex shrink-0 items-center gap-1 text-sm font-medium">
-              {collapsed ? 'Show' : 'Hide'}
-              <ChevronDown
-                className={cn('size-4', !collapsed && 'rotate-180')}
-                aria-hidden="true"
-              />
-            </span>
-          </Button>
+          <div className="lg:sticky lg:top-0 lg:z-20 lg:-mx-4 lg:-mt-4 lg:rounded-t-lg lg:border-b lg:bg-white lg:px-4 lg:py-1">
+            <h2
+              ref={questionRef}
+              id="refine-question"
+              aria-describedby={question.multi ? 'refine-hint' : undefined}
+              tabIndex={-1}
+              className="outline-none"
+            >
+              <Button
+                variant="ghost"
+                type="button"
+                aria-expanded={!collapsed}
+                className="h-auto min-h-11 w-full justify-between gap-2 px-0 text-left whitespace-normal hover:bg-transparent"
+                data-testid="refine-toggle"
+                onClick={pin.toggle}
+              >
+                <span className="min-w-0 text-base font-semibold md:text-lg">
+                  {question.text}
+                </span>
+                <span className="text-muted-foreground flex shrink-0 items-center gap-1 self-start pt-1 text-sm font-medium">
+                  {collapsed ? 'Show' : 'Hide'}
+                  <ChevronDown
+                    className={cn('size-4', !collapsed && 'rotate-180')}
+                    aria-hidden="true"
+                  />
+                </span>
+              </Button>
+            </h2>
+          </div>
           <div
             className={cn(
-              'flex flex-col gap-2 md:max-h-[60vh] md:overflow-y-auto md:overscroll-contain md:gap-3',
+              'flex flex-col gap-2 md:gap-3',
               collapsed && 'hidden',
             )}
           >
-            <div className="flex flex-wrap items-start justify-between gap-x-2">
-              <div className="min-w-0 flex-1">
-                <h2
-                  ref={questionRef}
-                  id="refine-question"
-                  aria-describedby={question.multi ? 'refine-hint' : undefined}
-                  tabIndex={-1}
-                  className="text-base font-semibold outline-none md:text-xl"
-                >
-                  {question.text}
-                </h2>
-                {question.multi && (
-                  <p id="refine-hint" className="text-muted-foreground text-sm">
-                    Pick all that fit.
-                  </p>
-                )}
-              </div>
-            </div>
+            {question.multi && (
+              <p id="refine-hint" className="text-muted-foreground text-sm">
+                Pick all that fit.
+              </p>
+            )}
             <div
               role="group"
               aria-labelledby="refine-question"
-              className="grid grid-cols-2 gap-2"
+              className="flex flex-col gap-2"
             >
               {shownAnswers.map((option) => {
                 const on = picks.includes(option.label);
@@ -749,7 +744,7 @@ export function SearchRefineQuestion() {
                 <Button
                   variant="link"
                   type="button"
-                  className="col-span-2 h-auto min-h-11 justify-self-start px-1 text-sm font-semibold underline"
+                  className="h-auto min-h-11 self-start px-1 text-sm font-semibold underline"
                   data-testid="show-more-options"
                   onClick={() => setShowAll(true)}
                 >
@@ -760,7 +755,7 @@ export function SearchRefineQuestion() {
                 <Button
                   type="button"
                   disabled={isPending}
-                  className="sticky bottom-0 z-10 col-span-2 h-auto shadow-md min-h-11 rounded-lg px-5 text-sm font-semibold"
+                  className="sticky bottom-0 z-10 h-auto shadow-md min-h-11 rounded-lg px-5 text-sm font-semibold"
                   data-testid="refine-continue"
                   onClick={() => answer(picks)}
                 >
@@ -769,7 +764,6 @@ export function SearchRefineQuestion() {
               )}
               {(!v2 || v2.allow_other) && (
                 <OtherBox
-                  className="col-span-2"
                   placeholder={
                     v2 ? 'Other: type your own' : 'Tell us in your own words'
                   }
@@ -783,7 +777,7 @@ export function SearchRefineQuestion() {
                 <Button
                   variant="link"
                   type="button"
-                  className="text-muted-foreground h-auto min-h-11 justify-self-start px-1 text-sm underline"
+                  className="text-muted-foreground h-auto min-h-11 self-start px-1 text-sm underline"
                   onClick={() => answer()}
                 >
                   Skip

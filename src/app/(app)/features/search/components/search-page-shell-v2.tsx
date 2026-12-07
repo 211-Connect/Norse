@@ -1,6 +1,7 @@
 'use client';
 
 import { useAtomValue } from 'jotai';
+import { type RefObject, useEffect, useRef } from 'react';
 
 import type { SearchIntent } from '@/app/(app)/features/search/intent';
 import type { LegacyAiClarifyState } from '@/app/(app)/features/search/intent';
@@ -13,6 +14,21 @@ import { FilterPanel } from './filter/filter-panel';
 import { MapContainer } from './map-container';
 import { ResultsSection } from './results-section';
 import { ResultsViewToggle } from './results-view-toggle';
+
+function useShellTop(ref: RefObject<HTMLDivElement | null>) {
+  useEffect(() => {
+    const measure = () => {
+      const shell = ref.current;
+      if (!shell) return;
+      const top = shell.getBoundingClientRect().top + window.scrollY;
+      shell.style.setProperty('--shell-top', `${top}px`);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(document.body);
+    return () => observer.disconnect();
+  }, [ref]);
+}
 
 type SearchPageShellV2Props = {
   aiSearchAlert?: string;
@@ -36,8 +52,15 @@ export function SearchPageShellV2({
   const mapChosen =
     useAtomValue(resultsViewAtom) === 'map' && results.length > 0;
 
+  const shellRef = useRef<HTMLDivElement>(null);
+  useShellTop(shellRef);
+
   return (
-    <div className="flex h-full w-full flex-col md:flex-row">
+    <div
+      ref={shellRef}
+      className="flex h-full w-full flex-col md:flex-row lg:h-[calc(100dvh-var(--shell-top,6.5rem))] lg:overflow-hidden"
+      data-testid="search-shell"
+    >
       <FilterPanel
         legacyAiClarifyState={legacyAiClarifyState}
         onLegacyAiClarifyAction={onLegacyAiClarifyAction}

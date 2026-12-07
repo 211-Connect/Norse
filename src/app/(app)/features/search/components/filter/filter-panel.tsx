@@ -36,6 +36,10 @@ const FilterPanelV2Refine = dynamic(() =>
   import('./filter-panel-v2').then((m) => m.FilterPanelV2Refine),
 );
 
+const FilterPanelV2Tags = dynamic(() =>
+  import('./filter-panel-v2').then((m) => m.FilterPanelV2Tags),
+);
+
 type FilterPanelProps = {
   legacyAiClarifyState?: LegacyAiClarifyState;
   onLegacyAiClarifyAction: () => void;
@@ -93,6 +97,8 @@ export function FilterPanel({
         appConfig.header?.position === 'sticky' &&
           appConfig.newLayout?.enabled &&
           'md:top-38',
+        v2 &&
+          'lg:static lg:flex lg:h-full lg:min-h-0 lg:flex-col lg:self-stretch lg:overflow-hidden',
       )}
       id="filter-panel"
     >
@@ -118,36 +124,46 @@ export function FilterPanel({
           {t('search.filter', 'Filter')}
         </Button>
       </div>
-      {v2 && <FilterPanelV2Refine />}
-      <FilterPanelDistance
-        disabled={isPending}
-        onValueChange={handleDistanceChange}
-      />
-      {showAgeFilter && (
-        <div className="mt-3 print:hidden">
-          <AgeFilter />
-        </div>
-      )}
-      {hasFilterControls && (
-        <>
-          <div className="hidden w-full md:block print:hidden">
-            {renderFilters('desktop')}
+      {v2 && <FilterPanelV2Tags />}
+      <div
+        className={
+          v2
+            ? 'contents lg:block lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain lg:pr-1'
+            : 'contents'
+        }
+        data-testid="filter-scroll"
+      >
+        {v2 && <FilterPanelV2Refine />}
+        <FilterPanelDistance
+          disabled={isPending}
+          onValueChange={handleDistanceChange}
+        />
+        {showAgeFilter && (
+          <div className="mt-3 print:hidden">
+            <AgeFilter />
           </div>
-          <Sheet onOpenChange={setFiltersOpen} open={filtersOpen}>
-            <SheetContent
-              side="left"
-              className="max-h-screen overflow-y-scroll"
-            >
-              <SheetHeader>
-                <SheetTitle className="sr-only">
-                  {t('filters', 'Filters')}
-                </SheetTitle>
-              </SheetHeader>
-              <ScrollArea>{renderFilters('sheet')}</ScrollArea>
-            </SheetContent>
-          </Sheet>
-        </>
-      )}
+        )}
+        {hasFilterControls && (
+          <>
+            <div className="hidden w-full md:block print:hidden">
+              {renderFilters('desktop')}
+            </div>
+            <Sheet onOpenChange={setFiltersOpen} open={filtersOpen}>
+              <SheetContent
+                side="left"
+                className="max-h-screen overflow-y-scroll"
+              >
+                <SheetHeader>
+                  <SheetTitle className="sr-only">
+                    {t('filters', 'Filters')}
+                  </SheetTitle>
+                </SheetHeader>
+                <ScrollArea>{renderFilters('sheet')}</ScrollArea>
+              </SheetContent>
+            </Sheet>
+          </>
+        )}
+      </div>
     </div>
   );
 }

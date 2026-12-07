@@ -1,3 +1,5 @@
+import { urgencyTagOf } from '../src/app/(app)/features/search/v2/v2-contract';
+import { isSamePlace } from '../src/app/(app)/features/search/utils/fold-miles';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
@@ -130,7 +132,8 @@ test('fold text has en and es keys', async () => {
         with: { type: 'json' },
       })
     ).default;
-    assert.match(file.fold_show_more_other, /\{\{count\}\}/, locale);
+    assert.match(file.fold_more_locations_other, /\{\{count\}\}/, locale);
+    assert.match(file.fold_more_here_other, /\{\{count\}\}/, locale);
     assert.ok(file.fold_hide, locale);
   }
 });
@@ -149,7 +152,7 @@ test('a cut group: group_total over group_size marks the leader card', () => {
   assert.equal(out.results[1].moreLocations, undefined);
 });
 
-test('fold control says "and other locations" only for a cut group', () => {
+test('fold control says "and others" only for a cut group', () => {
   const render = (more?: boolean) =>
     renderToStaticMarkup(
       createElement(FoldToggle, {
@@ -160,8 +163,8 @@ test('fold control says "and other locations" only for a cut group', () => {
         moreLocations: more,
       }),
     );
-  assert.match(render(true), /and other locations/);
-  assert.doesNotMatch(render(false), /and other locations/);
+  assert.match(render(true), /and others/);
+  assert.doesNotMatch(render(false), /and others/);
 });
 
 test('the cut-group text has en and es keys', async () => {
@@ -175,16 +178,34 @@ test('the cut-group text has en and es keys', async () => {
   }
 });
 
-test('fold control reads "+N more", then "Hide" when open', () => {
-  const render = (open: boolean) =>
+test('fold control says what is folded, then "Hide" when open', () => {
+  const render = (open: boolean, samePlace?: boolean) =>
     renderToStaticMarkup(
       createElement(FoldToggle, {
         count: 3,
         open,
         listId: 'rows',
         onToggle: () => {},
+        samePlace,
       }),
     );
-  assert.match(render(false), />\+\S+ more</);
+  assert.match(render(false), />\+\S+ more locations</);
+  assert.match(render(false, true), />\+\S+ more at this place</);
   assert.match(render(true), />Hide</);
+});
+
+test('folded rows are at the same place only when every address matches', () => {
+  assert.equal(isSamePlace('1 Main St', [{ address: '1 Main St' }]), true);
+  assert.equal(
+    isSamePlace('1 Main St', [{ address: '1 Main St' }, { address: '2 Oak' }]),
+    false,
+  );
+  assert.equal(isSamePlace(undefined, [{ address: undefined }]), false);
+});
+
+test('only an answered urgency level gets a tag', () => {
+  assert.equal(urgencyTagOf('U-1'), 'Needed today');
+  for (const none of ['U-0', 'U-X', null, undefined, 'junk']) {
+    assert.equal(urgencyTagOf(none), undefined, String(none));
+  }
 });

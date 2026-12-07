@@ -8,6 +8,7 @@ import {
   useV2Search,
 } from '../../v2/use-v2-search';
 import { EmergencyLine } from '../emergency-line';
+import { PickedNeedsRow } from '../picked-needs-row';
 import { SearchRefineQuestion } from '../search-follow-up';
 
 export function FilterPanelV2Emergency() {
@@ -22,4 +23,8 @@ export function FilterPanelV2Refine() {
       <SearchRefineQuestion />
     </>
   );
+}
+
+export function FilterPanelV2Tags() {
+  return <PickedNeedsRow className="mt-2 hidden md:flex" />;
 }

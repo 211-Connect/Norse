@@ -2,6 +2,7 @@
 
 import { type TFunction } from 'i18next';
 import { useAtomValue } from 'jotai';
+import { useSearchParams } from 'next/navigation';
 import { CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -28,6 +29,7 @@ import {
 } from '../utils/map-pins';
 import { useRegionArea } from '../hooks/useRegionArea';
 import { useSearchPins } from '../hooks/useSearchPins';
+import { searchPointOf } from '../utils/fold-miles';
 import { MapLegend } from './map-legend';
 import { MapPopup, MapSitePopup } from './map-popup';
 
@@ -122,7 +124,14 @@ export function MapContainer({ phoneView = false }: { phoneView?: boolean }) {
   const { pins, isLoading: isLoadingPins } = useSearchPins(
     isWholeSearchOnPage ? null : pinsQuery,
   );
-  const coords = useAtomValue(userCoordinatesAtom);
+  const userCoords = useAtomValue(userCoordinatesAtom);
+  const v2 = appConfig.featureFlags.enableV2Api;
+  const urlCoords = useSearchParams()?.get('coords');
+  const typedPoint = useMemo(
+    () => (v2 && !region ? searchPointOf(urlCoords) : null),
+    [v2, region, urlCoords],
+  );
+  const coords = typedPoint ?? userCoords;
 
   useEffect(() => {
     const header = document.getElementById(HEADER_ID);
@@ -193,6 +202,7 @@ export function MapContainer({ phoneView = false }: { phoneView?: boolean }) {
         'order-last h-[320px] w-full p-[10px] lg:sticky lg:top-[105px] lg:h-[var(--search-map-height)] lg:flex-1',
         appConfig.newLayout?.enabled && 'xl:top-[144px]',
         phoneView && 'max-md:h-[calc(100dvh-6.5rem)]',
+        v2 && 'lg:static lg:h-full',
       )}
       style={
         {
@@ -216,6 +226,7 @@ export function MapContainer({ phoneView = false }: { phoneView?: boolean }) {
                 markers={pageMarkers}
                 searchArea={searchArea}
                 hideUserLocation={Boolean(region)}
+                userPoint={typedPoint}
               />
             </ErrorBoundary>
           }
@@ -225,6 +236,7 @@ export function MapContainer({ phoneView = false }: { phoneView?: boolean }) {
             points={mapPoints ?? undefined}
             searchArea={searchArea}
             hideUserLocation={Boolean(region)}
+            userPoint={typedPoint}
           />
           {((mapPoints && mapPoints.length > 0) || regionArea) && (
             <MapLegend
