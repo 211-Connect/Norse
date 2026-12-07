@@ -319,15 +319,16 @@ test('resultsNoteOf: page 2 and loading keep only the area note', () => {
   );
 });
 
-test('resultsNoteOf: an applied typed town is the one location line', () => {
+test('resultsNoteOf: an applied typed town leaves the slot to the other notes', () => {
   const data = noteData({
     location_used: { source: 'query', region: { id: 'p', name: 'Tacoma' } },
   });
-  for (const state of [noteState, { ...noteState, weak: false }]) {
-    assert.deepEqual(resultsNoteOf(data, state), {
-      kind: 'town',
-      line: { kind: 'applied', place: 'Tacoma' },
-    });
+  assert.equal(resultsNoteOf(data, noteState)?.kind, 'weak');
+  for (const state of [
+    { ...noteState, page: 2 },
+    { ...noteState, loading: true },
+  ]) {
+    assert.equal(resultsNoteOf(data, state), undefined);
   }
 });
 

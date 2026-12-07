@@ -216,7 +216,7 @@ export function resultsNoteOf(
   { weak, resultCount, page, contactNumber, loading }: ResultsNoteState,
 ): ResultsNote | undefined {
   const line = typedTownLine(data);
-  if (line) return { kind: 'town', line };
+  if (line?.kind === 'offer') return { kind: 'town', line };
   if (!loading) {
     const weakText =
       page === 1 ? weakNoteWithHits({ weak, resultCount }) : undefined;
@@ -226,6 +226,6 @@ export function resultsNoteOf(
     const nearText = nearbyNote({ nearby: data?.nearby, resultCount, page });
     if (nearText) return { kind: 'nearby', text: nearText };
   }
-  const area = locationNote(data?.resolved_location);
+  const area = line ? undefined : locationNote(data?.resolved_location);
   return area ? { kind: 'area', text: area } : undefined;
 }
