@@ -88,7 +88,7 @@ export function FilterPanel({
   return (
     <div
       className={cn(
-        'w-full self-start overflow-auto p-2.5 lg:max-w-75 lg:pl-5 xl:max-w-85',
+        'w-full self-start p-2.5 md:overflow-auto lg:max-w-75 lg:pl-5 xl:max-w-85',
         appConfig.header?.position === 'sticky' && 'md:sticky md:top-26',
         appConfig.header?.position === 'sticky' &&
           appConfig.newLayout?.enabled &&

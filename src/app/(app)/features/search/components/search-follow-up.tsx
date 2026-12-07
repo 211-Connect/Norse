@@ -352,7 +352,7 @@ function AddMoreLine({
         <Button
           variant="link"
           type="button"
-          className="h-auto min-h-11 justify-self-start px-1 text-sm"
+          className="h-auto min-h-11 self-start px-1 text-sm"
           data-testid="refine-back"
           onClick={onBack}
         >
@@ -779,18 +779,6 @@ export function SearchRefineQuestion() {
               <p className="sr-only" role="status">
                 {picks.length > 0 ? `${picks.length} picked.` : ''}
               </p>
-              {canGoBack && (
-                <Button
-                  variant="link"
-                  type="button"
-                  className="h-auto min-h-11 justify-self-start px-1 text-sm"
-                  data-testid="refine-back"
-                  onClick={back}
-                >
-                  <ArrowLeft className="size-4" aria-hidden="true" />
-                  Back
-                </Button>
-              )}
               {v2 && picks.length === 0 && (
                 <Button
                   variant="link"
@@ -806,6 +794,18 @@ export function SearchRefineQuestion() {
               {noted}
             </p>
           </div>
+          {canGoBack && (
+            <Button
+              variant="link"
+              type="button"
+              className="h-auto min-h-11 self-start px-1 text-sm"
+              data-testid="refine-back"
+              onClick={back}
+            >
+              <ArrowLeft className="size-4" aria-hidden="true" />
+              Back
+            </Button>
+          )}
         </section>
       </div>
     </div>
