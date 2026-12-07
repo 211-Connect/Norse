@@ -1,6 +1,7 @@
 export const CATEGORY_LIMIT = 6;
 
 const HSIS_TARGET_POPULATION_PREFIX = 'Y';
+const HSIS_ISSUE_PREFIX = 'YZ';
 
 export function splitAudienceTerms<T extends { code?: string | null }>(
   terms: readonly T[],
@@ -8,7 +9,9 @@ export function splitAudienceTerms<T extends { code?: string | null }>(
   const services: T[] = [];
   const audiences: T[] = [];
   for (const term of terms) {
-    const forPeople = term.code?.startsWith(HSIS_TARGET_POPULATION_PREFIX);
+    const forPeople =
+      term.code?.startsWith(HSIS_TARGET_POPULATION_PREFIX) &&
+      !term.code.startsWith(HSIS_ISSUE_PREFIX);
     (forPeople ? audiences : services).push(term);
   }
   return { services, audiences };

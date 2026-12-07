@@ -13,8 +13,9 @@ test('target population terms (HSIS Y codes) leave the service list', () => {
   const pantry = term('BD-1800.2000', 'Food Pantries');
   const older = term('YB-8000', 'Older Adults');
   const youth = term('YV-3000.8000', 'Homeless Youth');
-  assert.deepEqual(splitAudienceTerms([older, pantry, youth]), {
-    services: [pantry],
+  const issue = term('YZ-3000', 'Hunger/Food Issues');
+  assert.deepEqual(splitAudienceTerms([older, pantry, youth, issue]), {
+    services: [pantry, issue],
     audiences: [older, youth],
   });
 });
