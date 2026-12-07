@@ -652,16 +652,17 @@ export function v2FilterPairs(
 }
 
 export const OPTION_LIMIT = 4;
+export const NO_MATCH_OPTION_LIMIT = 3;
 
 export const isNoneOption = (o: Pick<V2Option, 'label' | 'value'>) =>
   /^none( of (these|the above))?$/i.test(o.label.trim()) ||
   /^(none|none_of_these|no_match)$/i.test(o.value);
 
 export function visibleOptions<T extends Pick<V2Option, 'label' | 'value'>>(
-  q: Pick<V2Question, 'placement'>,
+  q: Partial<Pick<V2Question, 'id' | 'placement'>>,
   options: T[],
   showAll: boolean,
-  limit: number = OPTION_LIMIT,
+  limit: number = q.id === NO_MATCH_ID ? NO_MATCH_OPTION_LIMIT : OPTION_LIMIT,
 ): { shown: T[]; hidden: number } {
   const real = isLegacyQuestion(q)
     ? options.filter((o) => !isNoneOption(o))

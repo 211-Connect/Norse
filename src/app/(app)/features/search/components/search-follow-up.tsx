@@ -529,7 +529,7 @@ export function SearchRefineQuestion() {
   const [showAll, setShowAll] = useState(false);
   useEffect(() => setShowAll(false), [question.id]);
   const { shown: shownAnswers, hidden: hiddenCount } = visibleOptions(
-    { placement: v2?.placement },
+    { id: v2?.id, placement: v2?.placement },
     question.answers.map((a) => ({ ...a, value: a.value ?? a.label })),
     showAll,
   );

@@ -23,6 +23,7 @@ import {
   isNoneOption,
   OPTION_LIMIT,
   visibleOptions,
+  NO_MATCH_ID,
   otherChanges,
   followUpSafety,
   newTextIsCrisis,
@@ -708,6 +709,18 @@ test('visibleOptions: None of these comes only from the flag; a legacy question 
   );
   assert.equal(OPTION_LIMIT, 4);
   assert.ok(!isNoneOption({ label: 'Housing', value: 'N-HOU' }));
+});
+
+test('visibleOptions: the no-match question shows 3 need areas, the rest behind Show more', () => {
+  const areas = Array.from({ length: 11 }, (_, i) => ({
+    label: `Need ${i}`,
+    value: `N-${i}`,
+  }));
+  const q = { id: NO_MATCH_ID, placement: 'before_results' as const };
+  const first = visibleOptions(q, areas, false);
+  assert.deepEqual(first.shown, areas.slice(0, 3));
+  assert.equal(first.hidden, 8);
+  assert.equal(visibleOptions(q, areas, true).shown.length, 11);
 });
 
 test('optionDescription gives the server text, and nothing for a missing or blank one', () => {
