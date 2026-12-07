@@ -12,7 +12,6 @@ import { SearchCardLayoutConfig } from '../types/card-layout-config';
 import {
   groupByMatchedNeeds,
   isWeakMatch,
-  locationNote,
   type NeedsGroup,
   useV2Search,
   useV2Url,
@@ -22,15 +21,15 @@ import { CardLayoutRenderer } from './card-layout-renderer';
 import { CrisisCard } from './emergency-box';
 import { FoldLocations } from './fold-locations';
 import { NoResultsCard } from './no-results-card';
+import { ResultsNoteView } from './results-note';
 import { ResultsPlaceStep } from './results-place-step';
 import { V2ErrorCard } from './v2-error-card';
 import { useV2Failure } from './v2-failure-context';
 import {
-  nearbyNote,
   needLabelsOf,
   v2ResultsPending,
   weakMatchText,
-  weakNoteWithHits,
+  resultsNoteOf,
 } from '../v2/v2-results';
 import { isV2QueryTooLong } from '../v2/query-length';
 import { useCrisis } from '../v2/use-crisis';
@@ -109,29 +108,19 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
   );
 
   const weak = isWeakMatch(data) && needs.length === 0;
-  const nearNote =
-    pending || failed
-      ? undefined
-      : nearbyNote({
-          nearby: data?.nearby,
-          resultCount: results.length,
-          page: currentPage,
-        });
-  const weakNote =
-    pending || failed || currentPage !== 1
-      ? undefined
-      : weakNoteWithHits({
-          weak,
-          resultCount: results.length,
-          contactNumber,
-        });
   const noMatch =
     needsChecked &&
     currentPage === 1 &&
     groups.length > 0 &&
     groups.every((g) => g === 'none');
 
-  const area = locationNote(data?.resolved_location);
+  const note = resultsNoteOf(data, {
+    weak,
+    resultCount: results.length,
+    page: currentPage,
+    contactNumber,
+    loading: pending || failed,
+  });
   const searchPoint = region ? null : searchPointOf(params.get('coords'));
 
   const crisisCard = view === 'high' && (
@@ -155,15 +144,6 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
 
   return (
     <>
-      {area && (
-        <p
-          role="status"
-          className="text-muted-foreground text-sm"
-          data-testid="resolved-location"
-        >
-          {area}
-        </p>
-      )}
       {crisisCard}
       {failed ? (
         <V2ErrorCard
@@ -188,24 +168,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
           />
         )
       )}
-      {nearNote && (
-        <p
-          role="status"
-          className="bg-muted rounded-lg border p-3 text-sm"
-          data-testid="nearby-note"
-        >
-          {nearNote}
-        </p>
-      )}
-      {weakNote && (
-        <p
-          role="status"
-          className="bg-muted rounded-lg border p-3 text-sm"
-          data-testid="weak-match-note"
-        >
-          {weakNote}
-        </p>
-      )}
+      {note && <ResultsNoteView note={note} />}
       {noMatch && (
         <p
           role="status"

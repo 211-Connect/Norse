@@ -6,6 +6,7 @@ import {
   hitToResult,
   weakMatchText,
   nearbyNote,
+  resultsNoteOf,
   weakNoteWithHits,
   v2Results,
   v2CallFailed,
@@ -277,5 +278,44 @@ test('nearbyNote: page 2 shows no note', () => {
   assert.equal(
     nearbyNote({ nearby: 'none', resultCount: 3, page: 2 }),
     undefined,
+  );
+});
+
+const noteData = (extra: Record<string, unknown> = {}) =>
+  ({
+    nearby: 'none',
+    resolved_location: { regions: [{ name: 'Tacoma' }], unlocated: 'none' },
+    ...extra,
+  }) as never;
+const noteState = {
+  weak: true,
+  resultCount: 3,
+  page: 1,
+  contactNumber: '555',
+  loading: false,
+};
+
+test('resultsNoteOf: one note, weak before nearby before area', () => {
+  assert.equal(resultsNoteOf(noteData(), noteState)?.kind, 'weak');
+  assert.equal(
+    resultsNoteOf(noteData(), { ...noteState, weak: false })?.kind,
+    'nearby',
+  );
+  assert.equal(
+    resultsNoteOf(noteData({ nearby: 'some' }), { ...noteState, weak: false })
+      ?.kind,
+    'area',
+  );
+  assert.equal(resultsNoteOf(null, { ...noteState, weak: false }), undefined);
+});
+
+test('resultsNoteOf: page 2 and loading keep only the area note', () => {
+  assert.equal(
+    resultsNoteOf(noteData(), { ...noteState, page: 2 })?.kind,
+    'area',
+  );
+  assert.equal(
+    resultsNoteOf(noteData(), { ...noteState, loading: true })?.kind,
+    'area',
   );
 });

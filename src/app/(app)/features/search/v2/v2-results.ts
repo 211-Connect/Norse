@@ -3,7 +3,12 @@ import type { ResultType } from '@/app/(app)/shared/store/results';
 import { transformFacetsToArray } from '@/app/(app)/shared/utils/toFacetsWithTranslation';
 import { ensureUrlProtocol } from '@/utils';
 
-import { totalOf, type V2Hit, type V2Response } from './v2-contract';
+import {
+  locationNote,
+  totalOf,
+  type V2Hit,
+  type V2Response,
+} from './v2-contract';
 
 const obj = (value: unknown): Record<string, any> =>
   value && typeof value === 'object' ? (value as Record<string, any>) : {};
@@ -188,4 +193,31 @@ export function nearbyNote({
   return nearby === 'none' && resultCount > 0 && page === 1
     ? "We didn't find good matches nearby. These are the best matches for you."
     : undefined;
+}
+
+export type ResultsNote = { kind: 'weak' | 'nearby' | 'area'; text: string };
+
+export type ResultsNoteState = {
+  weak: boolean;
+  resultCount: number;
+  page: number;
+  contactNumber: string | undefined;
+  loading: boolean;
+};
+
+export function resultsNoteOf(
+  data: Pick<V2Response, 'nearby' | 'resolved_location'> | null | undefined,
+  { weak, resultCount, page, contactNumber, loading }: ResultsNoteState,
+): ResultsNote | undefined {
+  if (!loading) {
+    const weakText =
+      page === 1
+        ? weakNoteWithHits({ weak, resultCount, contactNumber })
+        : undefined;
+    if (weakText) return { kind: 'weak', text: weakText };
+    const nearText = nearbyNote({ nearby: data?.nearby, resultCount, page });
+    if (nearText) return { kind: 'nearby', text: nearText };
+  }
+  const area = locationNote(data?.resolved_location);
+  return area ? { kind: 'area', text: area } : undefined;
 }
