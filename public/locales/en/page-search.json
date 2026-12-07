@@ -20,10 +20,10 @@
   "map_legend_user": "Your location",
   "map_legend_other": "On another page",
   "map_legend_site": "Resources at one address (zoom in)",
-  "fold_show_more_one": "Show {{count}} more location",
-  "fold_show_more_other": "Show {{count}} more locations",
+  "fold_show_more_one": "+{{count}} more",
+  "fold_show_more_other": "+{{count}} more",
   "fold_and_others": "and other locations",
-  "fold_hide": "Hide other locations",
+  "fold_hide": "Hide",
   "fold_miles": "{{miles}} mi",
   "map_pins_loading": "Loading all locations…",
   "no_results": {

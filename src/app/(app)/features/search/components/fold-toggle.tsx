@@ -30,10 +30,10 @@ export function FoldToggle({
         onClick={onToggle}
       >
         {open
-          ? t('fold_hide', { defaultValue: 'Hide other locations' })
+          ? t('fold_hide', { defaultValue: 'Hide' })
           : t('fold_show_more', {
               count,
-              defaultValue: 'Show {{count}} more locations',
+              defaultValue: '+{{count}} more',
             })}
       </Button>
       {moreLocations && (

@@ -1,9 +1,11 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { type ReactNode, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { ResultType } from '@/app/(app)/shared/store/results';
+
+import { cn } from '@/app/(app)/shared/lib/utils';
 
 import { milesFrom } from '../utils/fold-miles';
 
@@ -15,29 +17,38 @@ export function FoldLocations({
   followers,
   searchPoint,
   moreLocations,
+  children,
 }: {
   followers?: readonly ResultType[];
   searchPoint?: readonly number[] | null;
   moreLocations?: boolean;
+  children: (toggle: ReactNode) => ReactNode;
 }) {
   const { t } = useTranslation('page-search');
   const [open, setOpen] = useState(false);
   const listId = useId();
-  if (!followers || followers.length === 0) return null;
+  if (!followers || followers.length === 0) return children(null);
 
   return (
-    <div data-testid="fold-locations">
-      <FoldToggle
-        count={followers.length}
-        open={open}
-        listId={listId}
-        onToggle={() => setOpen((value) => !value)}
-        moreLocations={moreLocations}
-      />
+    <>
+      {children(
+        <div data-testid="fold-locations">
+          <FoldToggle
+            count={followers.length}
+            open={open}
+            listId={listId}
+            onToggle={() => setOpen((value) => !value)}
+            moreLocations={moreLocations}
+          />
+        </div>,
+      )}
       <ul
         id={listId}
         hidden={!open}
-        className="mt-2 flex flex-col gap-3"
+        className={cn(
+          'ml-4 flex flex-col gap-2 border-l-2 pl-3 md:ml-6',
+          !open && 'hidden',
+        )}
         data-testid="fold-rows"
       >
         {followers.map((follower) => {
@@ -46,7 +57,7 @@ export function FoldLocations({
             <li
               key={follower._id}
               id={follower._id}
-              className="flex flex-col gap-1 border-t pt-2"
+              className="bg-card flex flex-col gap-1 rounded-lg border p-3"
               data-testid="fold-row"
             >
               <AddressComponent result={follower} />
@@ -63,6 +74,6 @@ export function FoldLocations({
           );
         })}
       </ul>
-    </div>
+    </>
   );
 }

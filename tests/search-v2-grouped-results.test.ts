@@ -174,3 +174,17 @@ test('the cut-group text has en and es keys', async () => {
     assert.ok(file.fold_and_others, locale);
   }
 });
+
+test('fold control reads "+N more", then "Hide" when open', () => {
+  const render = (open: boolean) =>
+    renderToStaticMarkup(
+      createElement(FoldToggle, {
+        count: 3,
+        open,
+        listId: 'rows',
+        onToggle: () => {},
+      }),
+    );
+  assert.match(render(false), />\+3 more</);
+  assert.match(render(true), />Hide</);
+});

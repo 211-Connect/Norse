@@ -226,45 +226,49 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
                 {divider}
               </h3>
             )}
-            <CardLayoutRenderer
-              result={result}
-              layout={cardLayout}
-              highlight={
-                isCrisis
-                  ? {
-                      label: t('v2_crisis_support_label', 'Crisis support'),
-                    }
-                  : undefined
-              }
-              footer={
-                <>
-                  <FoldLocations
-                    followers={result.followers}
-                    searchPoint={searchPoint}
-                    moreLocations={result.moreLocations}
-                  />
-                  {matched.length > 0 && (
-                    <ul
-                      aria-label="Matches your needs"
-                      className="flex flex-wrap gap-1.5"
-                      data-testid="matched-needs"
-                    >
-                      {matched.map((code) => (
-                        <li key={code}>
-                          <Badge
-                            variant="default"
-                            className="text-primary gap-1 rounded-full text-xs font-medium"
-                          >
-                            <Check className="size-3" aria-hidden="true" />
-                            {needLabel(code)}
-                          </Badge>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </>
-              }
-            />
+            <FoldLocations
+              followers={result.followers}
+              searchPoint={searchPoint}
+              moreLocations={result.moreLocations}
+            >
+              {(foldToggle) => (
+                <CardLayoutRenderer
+                  result={result}
+                  layout={cardLayout}
+                  highlight={
+                    isCrisis
+                      ? {
+                          label: t('v2_crisis_support_label', 'Crisis support'),
+                        }
+                      : undefined
+                  }
+                  footer={
+                    <>
+                      {foldToggle}
+                      {matched.length > 0 && (
+                        <ul
+                          aria-label="Matches your needs"
+                          className="flex flex-wrap gap-1.5"
+                          data-testid="matched-needs"
+                        >
+                          {matched.map((code) => (
+                            <li key={code}>
+                              <Badge
+                                variant="default"
+                                className="text-primary gap-1 rounded-full text-xs font-medium"
+                              >
+                                <Check className="size-3" aria-hidden="true" />
+                                {needLabel(code)}
+                              </Badge>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </>
+                  }
+                />
+              )}
+            </FoldLocations>
           </>
         );
 
