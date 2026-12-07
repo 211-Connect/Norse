@@ -230,13 +230,21 @@ export function resultsNoteOf(
   return area ? { kind: 'area', text: area } : undefined;
 }
 
+const topNeedOf = (code: string) => code.split('-').slice(0, 2).join('-');
+
 export function helpsWithItems(
   matched: readonly string[] | undefined,
   picked: readonly string[],
   labels: ReadonlyMap<string, string>,
 ) {
-  return (matched ?? []).flatMap((code) => {
-    const name = labels.get(code);
-    return name ? [{ key: code, name, highlight: picked.includes(code) }] : [];
+  const byTopNeed = new Map<string, string[]>();
+  for (const code of matched ?? []) {
+    const top = topNeedOf(code);
+    byTopNeed.set(top, [...(byTopNeed.get(top) ?? []), code]);
+  }
+  return [...byTopNeed].flatMap(([top, codes]) => {
+    const name = [top, ...codes].map((c) => labels.get(c)).find(Boolean);
+    const highlight = codes.some((c) => picked.includes(c));
+    return name ? [{ key: top, name, highlight }] : [];
   });
 }

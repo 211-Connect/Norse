@@ -23,3 +23,20 @@ test('no matched need gives no items', () => {
 test('a code with no name is left out, never shown raw', () => {
   assert.deepEqual(helpsWithItems(['N-XYZ'], ['N-XYZ'], labels), []);
 });
+
+test('child codes show once, under the top-level need', () => {
+  const named = new Map([...labels, ['N-FOD-06', 'Healthy food']]);
+  assert.deepEqual(helpsWithItems(['N-FOD', 'N-FOD-06'], ['N-FOD-06'], named), [
+    { key: 'N-FOD', name: 'Food', highlight: true },
+  ]);
+  assert.deepEqual(helpsWithItems(['N-FOD-06'], ['N-FOD-06'], named), [
+    { key: 'N-FOD', name: 'Food', highlight: true },
+  ]);
+});
+
+test('with no top-level name, the child name stands for the need', () => {
+  const child = new Map([['N-FOD-06', 'Healthy food']]);
+  assert.deepEqual(helpsWithItems(['N-FOD', 'N-FOD-06'], ['N-FOD'], child), [
+    { key: 'N-FOD', name: 'Healthy food', highlight: true },
+  ]);
+});
