@@ -47,6 +47,7 @@ export type V2Hit = {
   _source?: Record<string, unknown>;
 
   matched_needs?: string[];
+  crisis_pin?: true;
 };
 
 export type V2Facet = {
@@ -166,27 +167,60 @@ export function withEmergencyAnswers(q: V2Question): V2Question {
   return { ...q, options };
 }
 
-export function emergencyPopupMode(
+export type CrisisView = 'high' | 'medium' | 'none';
+
+export function crisisViewOf(
   q: (Pick<V2Question, 'id'> & PlacementInput) | undefined,
   urgency: string | null | undefined,
   asked: readonly string[],
-
   stale = false,
-): 'ask' | 'danger' | null {
-  if (!q || isSoftEmergency(q)) return null;
-  if (urgency === 'U-0') return 'danger';
-  if (urgency && urgency !== 'U-X') return null;
-  return stale || asked.includes(q.id) ? null : 'ask';
+): CrisisView {
+  if (urgency === 'U-0') return q && asked.includes(q.id) ? 'none' : 'high';
+  if (!q) return 'none';
+  if (urgency && urgency !== 'U-X') return 'none';
+  if (asked.includes(q.id)) return 'none';
+  if (!isSoftEmergency(q)) return 'high';
+  return stale ? 'none' : 'medium';
+}
+
+export const MAX_CRISIS_PINS = 3;
+
+export function crisisPinsOf(
+  hits: readonly Pick<V2Hit, '_id' | '_source' | 'crisis_pin'>[],
+): string[] {
+  const ids: string[] = [];
+  for (const hit of hits) {
+    if (hit.crisis_pin !== true || ids.length >= MAX_CRISIS_PINS) break;
+    ids.push(hit._id);
+  }
+  return ids;
+}
+
+export const crisisWasLeft = (
+  q: (Pick<V2Question, 'id'> & PlacementInput) | undefined,
+  urgency: string | null | undefined,
+  asked: readonly string[],
+) =>
+  Boolean(q) &&
+  !isSoftEmergency(q) &&
+  asked.includes(q!.id) &&
+  crisisViewOf(q, urgency, asked) === 'none';
+
+export function orderCrisisResults<T extends { _id: string }>(
+  results: readonly T[],
+  crisisIds: readonly string[],
+  mode: 'high' | 'left' | 'none',
+): T[] {
+  if (mode === 'none' || crisisIds.length === 0) return [...results];
+  const crisis = results.filter((r) => crisisIds.includes(r._id));
+  const rest = results.filter((r) => !crisisIds.includes(r._id));
+  return mode === 'high' ? [...crisis, ...rest] : [...rest, ...crisis];
 }
 
 export const isUrgencyAnswered = (urgency?: string | null) =>
   Boolean(urgency) && urgency !== 'U-0' && urgency !== 'U-X';
 
-export const isDangerDismissed = (
-  dismissedQuery: string | null,
-  query: string,
-  urgency: string | null | undefined,
-) => Boolean(query) && dismissedQuery === query && urgency === 'U-0';
+const FOLLOW_UP_JOIN = '. ';
 
 export const isV2Body = (body: unknown): body is V2Response => {
   const b = body as Partial<V2Response> | null | undefined;
@@ -312,7 +346,9 @@ export function otherChanges(
   state: { needs: string[]; passedNeeds: string[] },
 ): V2Changes {
   const keep: V2Changes = {
-    query: [currentQuery?.trim(), text.trim()].filter(Boolean).join('. '),
+    query: [currentQuery?.trim(), text.trim()]
+      .filter(Boolean)
+      .join(FOLLOW_UP_JOIN),
     query_label: null,
     needs: [...state.needs],
     passed_needs: [...state.passedNeeds],
@@ -320,6 +356,39 @@ export function otherChanges(
   const cleared: V2Changes = { asked: null, urgency: null };
   if (!question || question.id === NO_MATCH_ID) return { ...keep, ...cleared };
   return { ...keep, ...answerChanges(question, [], state), ...cleared };
+}
+
+export const EMERGENCY_QUESTION_ID = 'emergency';
+
+export function followUpSafety(
+  seen: {
+    emergencyId: string | undefined;
+    asked: readonly string[];
+    urgency: string | null;
+    foreignUrgency?: boolean;
+  },
+  newTextIsCrisis: boolean,
+): Pick<V2Changes, 'asked' | 'urgency'> {
+  const { asked, urgency } = seen;
+  const emergencyId = seen.emergencyId ?? EMERGENCY_QUESTION_ID;
+  const sawPopup =
+    !seen.foreignUrgency && (Boolean(urgency) || asked.includes(emergencyId));
+  if (newTextIsCrisis || !sawPopup) return { asked: null, urgency: null };
+  return { asked: [emergencyId], urgency };
+}
+
+export async function newTextIsCrisis(
+  text: string,
+  search: (callString: string) => Promise<V2Response>,
+): Promise<boolean> {
+  try {
+    const q = emergencyQuestionOf(
+      await search(new URLSearchParams({ query: text }).toString()),
+    );
+    return Boolean(q) && !isSoftEmergency(q);
+  } catch {
+    return true;
+  }
 }
 
 export const nextQuestionOf = (
@@ -350,8 +419,22 @@ export function refineQuestionOf(
   ) {
     return withEmergencyAnswers(emergency);
   }
-  return nextQuestionOf(response, asked, REFINE_PLACEMENTS);
+  return (
+    unansweredHighNeedOf(response, asked) ??
+    nextQuestionOf(response, asked, REFINE_PLACEMENTS)
+  );
 }
+
+const unansweredHighNeedOf = (
+  response: V2Response | undefined,
+  asked: readonly string[],
+) =>
+  response?.clarification.questions.find(
+    (q) =>
+      canonicalType(q.type) === 'need' &&
+      placementOf(q) === 'before_results' &&
+      !asked.includes(q.id),
+  );
 
 export const GUIDE_PLACEMENTS: readonly V2Placement[] = [
   'popup',

@@ -2,8 +2,10 @@
 
 import type { ReactNode } from 'react';
 
+import { Badge } from '@/app/(app)/shared/components/ui/badge';
 import { Card, CardContent } from '@/app/(app)/shared/components/ui/card';
 import { Separator } from '@/app/(app)/shared/components/ui/separator';
+import { cn } from '@/app/(app)/shared/lib/utils';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import { ResultType } from '@/app/(app)/shared/store/results';
 import { cleanSeparators } from '@/app/(app)/shared/utils/layout-utils';
@@ -19,12 +21,14 @@ interface CardLayoutRendererProps {
   layout: SearchCardLayoutConfig;
   result: ResultType;
   footer?: ReactNode;
+  highlight?: { label: string };
 }
 
 export function CardLayoutRenderer({
   layout,
   result,
   footer,
+  highlight,
 }: CardLayoutRendererProps) {
   const appConfig = useAppConfig();
 
@@ -78,9 +82,21 @@ export function CardLayoutRenderer({
       <Card
         id={result._id}
         // The map scrolls a result here below a sticky header (see scrollToResult).
-        className="flex scroll-mt-[var(--result-scroll-margin,0px)] flex-col overflow-hidden transition-[box-shadow,border-color] duration-200 ease-out hover:border-primary/30 hover:shadow-md sm:p-4 print:border-none print:shadow-none"
+        className={cn(
+          'flex scroll-mt-[var(--result-scroll-margin,0px)] flex-col overflow-hidden transition-[box-shadow,border-color] duration-200 ease-out hover:border-primary/30 hover:shadow-md sm:p-4 print:border-none print:shadow-none',
+          highlight && 'border-2 border-red-700 hover:border-red-700',
+        )}
       >
         <CardContent className="flex min-w-0 flex-col gap-2">
+          {highlight && (
+            <Badge
+              variant="outline"
+              className="w-fit border-red-700 bg-red-50 text-xs font-semibold text-red-700"
+              data-testid="crisis-service-label"
+            >
+              {highlight.label}
+            </Badge>
+          )}
           {renderedComponents}
           {footer}
         </CardContent>
