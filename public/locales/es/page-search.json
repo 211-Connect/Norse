@@ -55,9 +55,10 @@
   "fold_more_here_one": "+{{count}} más en este lugar",
   "fold_more_here_other": "+{{count}} más en este lugar",
   "fold_more_here_many": "+{{count}} más en este lugar",
-  "fold_and_others": "y otras",
   "fold_hide": "Ocultar",
   "fold_miles": "{{miles}} mi",
   "map_pins_loading": "Cargando todas las ubicaciones…",
-  "v2_results_heading": "Ver resultados de búsqueda"
+  "v2_results_heading": "Ver resultados de búsqueda",
+  "page_of": "Página {{page}} de {{total}}",
+  "pages_top": "Páginas"
 }

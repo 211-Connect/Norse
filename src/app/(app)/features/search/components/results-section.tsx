@@ -220,8 +220,11 @@ export function ResultsSection({
           </Alert>
         )}
         {!failed && (
-          <div className="flex items-center justify-between">
-            <ResultTotal />
+          <div className="flex flex-wrap items-center justify-between gap-x-2">
+            <div className="flex flex-wrap items-center gap-x-2">
+              <ResultTotal />
+              {v2 && <ResultsPagination compact />}
+            </div>
             <div className="flex flex-wrap justify-end gap-2.5">
               {resultsCount > 0 && (
                 <DirectoryPrintControl

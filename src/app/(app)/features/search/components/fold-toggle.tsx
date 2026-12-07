@@ -9,20 +9,18 @@ export function FoldToggle({
   open,
   listId,
   onToggle,
-  moreLocations,
   samePlace,
 }: {
   count: number;
   open: boolean;
   listId: string;
   onToggle: () => void;
-  moreLocations?: boolean;
   samePlace?: boolean;
 }) {
   const { t } = useTranslation('page-search');
 
   return (
-    <div className="flex flex-wrap items-center gap-x-2">
+    <div>
       <Button
         type="button"
         variant="outline"
@@ -43,11 +41,6 @@ export function FoldToggle({
                 defaultValue: '+{{count}} more locations',
               })}
       </Button>
-      {moreLocations && (
-        <span className="text-muted-foreground text-sm">
-          {t('fold_and_others', { defaultValue: 'and others' })}
-        </span>
-      )}
     </div>
   );
 }

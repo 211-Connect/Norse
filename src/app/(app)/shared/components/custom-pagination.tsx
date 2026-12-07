@@ -1,6 +1,8 @@
 'use client';
 
+import { ChevronLeftIcon, ChevronRightIcon } from '@radix-ui/react-icons';
 import { useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { useClientSearchParams } from '../hooks/use-client-search-params';
 import {
@@ -20,6 +22,55 @@ function range(start: number, end: number) {
   return Array.from({ length }, (_, index) => index + start);
 }
 
+function PageStepper({
+  activePage,
+  total,
+  hrefFor,
+  onPageClick,
+}: {
+  activePage: number;
+  total: number;
+  hrefFor: (page: number) => string;
+  onPageClick: (page: number) => React.MouseEventHandler<HTMLAnchorElement>;
+}) {
+  const { t } = useTranslation('page-search');
+  const arrow = (page: number, label: string, Icon: typeof ChevronLeftIcon) =>
+    page < 1 || page > total ? (
+      <span className="text-muted-foreground/40 flex size-11 items-center justify-center">
+        <Icon className="size-4" aria-hidden />
+      </span>
+    ) : (
+      <PaginationLink
+        href={hrefFor(page)}
+        prefetch={false}
+        aria-label={label}
+        className="size-11"
+        variant="ghost"
+        onClick={onPageClick(page)}
+      >
+        <Icon className="size-4" />
+      </PaginationLink>
+    );
+
+  return (
+    <nav
+      aria-label={t('pages_top', { defaultValue: 'Pages' })}
+      className="flex items-center whitespace-nowrap text-sm"
+      data-testid="page-stepper"
+    >
+      {arrow(activePage - 1, 'Go to previous page', ChevronLeftIcon)}
+      <span>
+        {t('page_of', {
+          page: activePage,
+          total,
+          defaultValue: 'Page {{page}} of {{total}}',
+        })}
+      </span>
+      {arrow(activePage + 1, 'Go to next page', ChevronRightIcon)}
+    </nav>
+  );
+}
+
 interface CustomPaginationProps {
   total: number;
   siblings: number;
@@ -28,6 +79,7 @@ interface CustomPaginationProps {
   totalResults: number;
   onPageChange?: (page: number) => void;
   focusTargetId?: string;
+  compact?: boolean;
 }
 
 export function CustomPagination({
@@ -38,6 +90,7 @@ export function CustomPagination({
   totalResults,
   onPageChange,
   focusTargetId,
+  compact,
 }: CustomPaginationProps) {
   const { stringifiedSearchParams, stringifySearchParams } =
     useClientSearchParams();
@@ -109,24 +162,38 @@ export function CustomPagination({
     ];
   }, [total, activePage, boundaries, siblings]);
 
+  const onPageClick =
+    (page: number) => (e: React.MouseEvent<HTMLAnchorElement>) => {
+      if (onPageChange) {
+        e.preventDefault();
+        changePage(page);
+        return;
+      }
+
+      queueFocus(focusTargetId);
+    };
+
+  if (compact && total > 1) {
+    return (
+      <PageStepper
+        activePage={activePage}
+        total={total}
+        hrefFor={createPageHref}
+        onPageClick={onPageClick}
+      />
+    );
+  }
+
   return (
     total > 1 && (
       <Pagination>
-        <PaginationContent>
+        <PaginationContent className="flex-wrap justify-center">
           {activePage > 1 && (
             <PaginationItem>
               <PaginationPrevious
                 href={createPageHref(activePage - 1)}
                 prefetch={false}
-                onClick={(e) => {
-                  if (onPageChange) {
-                    e.preventDefault();
-                    changePage(activePage - 1);
-                    return;
-                  }
-
-                  queueFocus(focusTargetId);
-                }}
+                onClick={onPageClick(activePage - 1)}
               />
             </PaginationItem>
           )}
@@ -151,15 +218,7 @@ export function CustomPagination({
                       ? `Page ${val}, current page`
                       : `Go to page ${val}`
                   }
-                  onClick={(e) => {
-                    if (onPageChange) {
-                      e.preventDefault();
-                      changePage(Number(val));
-                      return;
-                    }
-
-                    queueFocus(focusTargetId);
-                  }}
+                  onClick={onPageClick(Number(val))}
                   isActive={val === activePage}
                 >
                   {val}
@@ -173,15 +232,7 @@ export function CustomPagination({
               <PaginationNext
                 href={createPageHref(activePage + 1)}
                 prefetch={false}
-                onClick={(e) => {
-                  if (onPageChange) {
-                    e.preventDefault();
-                    changePage(activePage + 1);
-                    return;
-                  }
-
-                  queueFocus(focusTargetId);
-                }}
+                onClick={onPageClick(activePage + 1)}
               />
             </PaginationItem>
           )}

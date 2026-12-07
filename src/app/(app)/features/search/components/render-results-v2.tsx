@@ -221,7 +221,6 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
               followers={result.followers}
               address={result.address}
               searchPoint={searchPoint}
-              moreLocations={result.moreLocations}
             >
               {(foldToggle) => (
                 <CardLayoutRenderer

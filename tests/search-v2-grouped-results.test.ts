@@ -138,44 +138,37 @@ test('fold text has en and es keys', async () => {
   }
 });
 
-test('a cut group: group_total over group_size marks the leader card', () => {
+test('a cut group never adds "and others" to the fold control', () => {
   const out = v2Results(
     body('service', [
       hit('a', { group_key: 'g1', group_size: 4, group_total: 12 }),
       hit('a2', { group_key: 'g1', folded: true }),
-      hit('b', { group_key: 'g2', group_size: 2 }),
-      hit('b2', { group_key: 'g2', folded: true }),
     ]),
     [],
   )!;
-  assert.equal(out.results[0].moreLocations, true);
-  assert.equal(out.results[1].moreLocations, undefined);
+  assert.equal(out.results[0].followers?.length, 1);
+  const html = renderToStaticMarkup(
+    createElement(FoldToggle, {
+      count: 1,
+      open: false,
+      listId: 'rows',
+      onToggle: () => {},
+    }),
+  );
+  assert.doesNotMatch(html, /and others/);
 });
 
-test('fold control says "and others" only for a cut group', () => {
-  const render = (more?: boolean) =>
-    renderToStaticMarkup(
-      createElement(FoldToggle, {
-        count: 3,
-        open: false,
-        listId: 'rows',
-        onToggle: () => {},
-        moreLocations: more,
-      }),
-    );
-  assert.match(render(true), /and others/);
-  assert.doesNotMatch(render(false), /and others/);
-});
-
-test('the cut-group text has en and es keys', async () => {
-  for (const locale of ['en', 'es']) {
-    const file = (
-      await import(`../public/locales/${locale}/page-search.json`, {
-        with: { type: 'json' },
-      })
-    ).default;
-    assert.ok(file.fold_and_others, locale);
-  }
+test('only a virtual physical address marks the card virtual', () => {
+  const at = (id: string, type: string) =>
+    hit(id, {
+      _source: { name: id, location: { physical_address: { type } } },
+    });
+  const out = v2Results(
+    body('service', [at('v', 'virtual'), at('p', 'physical')]),
+    [],
+  )!;
+  assert.equal(out.results[0].virtual, true);
+  assert.equal(out.results[1].virtual, undefined);
 });
 
 test('fold control says what is folded, then "Hide" when open', () => {

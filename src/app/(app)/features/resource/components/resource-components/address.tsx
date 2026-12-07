@@ -53,13 +53,19 @@ export function AddressComponent({
     );
   }, [coords, resource.location?.coordinates]);
 
+  const isVirtual = 'virtual' in resource && resource.virtual === true;
+
   const addressDisplay =
     typeof address === 'string' ? address : formatAddressForDisplay(address);
+
+  const missingLabel = isVirtual
+    ? t('search.virtual', { defaultValue: 'Virtual' })
+    : t('search.address_unavailable');
 
   const AddressElement = withIcon ? (
     <Datum
       icon={MapPin}
-      description={address ? addressDisplay : t('search.address_unavailable')}
+      description={address ? addressDisplay : missingLabel}
       size="sm"
       iconColor="text-primary"
       singleLine
@@ -76,7 +82,7 @@ export function AddressComponent({
     </Typography>
   );
 
-  if (!address) {
+  if (!address && !isVirtual) {
     return (
       <TooltipProvider>
         <Tooltip>
