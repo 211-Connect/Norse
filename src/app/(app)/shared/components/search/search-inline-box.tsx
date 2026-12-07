@@ -249,7 +249,7 @@ export function SearchInlineBox({
               ? `Change location, now ${searchLocation}`
               : 'Add your location'
           }
-          className="text-primary relative flex cursor-pointer items-center gap-1.5 text-sm font-medium after:absolute after:inset-x-0 after:-inset-y-3 after:content-['']"
+          className="text-primary relative flex cursor-pointer items-center gap-1.5 text-sm font-medium text-left after:absolute after:inset-x-0 after:-inset-y-3 after:content-['']"
           onClick={openLocation}
         >
           <MapPin className="size-4" aria-hidden="true" />

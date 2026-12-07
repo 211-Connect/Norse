@@ -225,30 +225,17 @@ test('v2Results: English facet name survives when the locale is en', () => {
 
 test('weakNoteWithHits: weak match with hits shows its own note', () => {
   assert.equal(
-    weakNoteWithHits({ weak: true, resultCount: 3, contactNumber: '555' }),
-    'These results may not closely match your search. Need help? Call 555.',
-  );
-});
-
-test('weakNoteWithHits: no number falls back to 211', () => {
-  assert.equal(
-    weakNoteWithHits({ weak: true, resultCount: 1, contactNumber: undefined }),
-    'These results may not closely match your search. Need help? Call 211.',
+    weakNoteWithHits({ weak: true, resultCount: 3 }),
+    'Few good results.',
   );
 });
 
 test('weakNoteWithHits: no hits leaves the note to the no-results card', () => {
-  assert.equal(
-    weakNoteWithHits({ weak: true, resultCount: 0, contactNumber: '555' }),
-    undefined,
-  );
+  assert.equal(weakNoteWithHits({ weak: true, resultCount: 0 }), undefined);
 });
 
 test('weakNoteWithHits: hits without weak_match show no note', () => {
-  assert.equal(
-    weakNoteWithHits({ weak: false, resultCount: 5, contactNumber: '555' }),
-    undefined,
-  );
+  assert.equal(weakNoteWithHits({ weak: false, resultCount: 5 }), undefined);
 });
 
 test('nearbyNote: none with hits on page 1 shows the note', () => {
@@ -307,6 +294,18 @@ test('resultsNoteOf: one note, weak before nearby before area', () => {
     'area',
   );
   assert.equal(resultsNoteOf(null, { ...noteState, weak: false }), undefined);
+});
+
+test('resultsNoteOf: the weak note carries the number to call', () => {
+  assert.deepEqual(resultsNoteOf(noteData(), noteState), {
+    kind: 'weak',
+    text: 'Few good results.',
+    number: '555',
+  });
+  assert.deepEqual(
+    resultsNoteOf(noteData(), { ...noteState, contactNumber: undefined }),
+    { kind: 'weak', text: 'Few good results.', number: '211' },
+  );
 });
 
 test('resultsNoteOf: page 2 and loading keep only the area note', () => {

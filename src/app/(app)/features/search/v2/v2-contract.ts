@@ -329,6 +329,36 @@ export function nextV2Params(
   return next;
 }
 
+export function pickedNeedChips(
+  needs: readonly string[],
+  labels: ReadonlyMap<string, string>,
+): { code: string; label: string }[] {
+  return needs.flatMap((code) => {
+    const label = labels.get(code);
+    return label ? [{ code, label }] : [];
+  });
+}
+
+export const withoutNeed = (
+  needs: readonly string[],
+  code: string,
+): V2Changes => ({ needs: needs.filter((n) => n !== code) });
+
+export type TrailEntry = { query: string; params: string };
+
+export const pushTrail = (
+  trail: readonly TrailEntry[],
+  entry: TrailEntry,
+): TrailEntry[] => [...trail, entry];
+
+export function popTrail(
+  trail: readonly TrailEntry[],
+  query: string,
+): { prev: TrailEntry | undefined; rest: TrailEntry[] } {
+  const same = trail.filter((entry) => entry.query === query);
+  return { prev: same.at(-1), rest: same.slice(0, -1) };
+}
+
 export function answerChanges(
   question: V2Question,
   picked: readonly string[],

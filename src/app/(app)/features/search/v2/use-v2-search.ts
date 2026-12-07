@@ -5,13 +5,14 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
-import { useAtomValue } from 'jotai';
+import { atom, useAtom, useAtomValue, useSetAtom } from 'jotai';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
   createContext,
   createElement,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useSyncExternalStore,
   useTransition,
@@ -39,6 +40,7 @@ import {
 import { v2ApiPath } from './v2-request';
 import { v2PageCap } from './v2-server-plan';
 import { seededResult } from './v2-seed-result';
+import { needLabelsOf } from './v2-results';
 import { seedMatches, v2CallString, type V2Seed } from './v2-seed';
 
 import {
@@ -48,7 +50,10 @@ import {
   newTextIsCrisis,
   answerChanges,
   nextV2Params,
+  popTrail,
+  pushTrail,
   withoutNX,
+  type TrailEntry,
   type V2Changes,
   type V2Question,
   type V2Response,
@@ -269,8 +274,50 @@ function rememberAnswer(changes: V2Changes, next: URLSearchParams) {
   }
 }
 
+export const answerTrailAtom = atom<TrailEntry[]>([]);
+
+export const needLabelMemoryAtom = atom<Record<string, string>>({});
+
+export function useNeedLabels(
+  data: V2Response | null | undefined,
+): Map<string, string> {
+  const [memory, setMemory] = useAtom(needLabelMemoryAtom);
+  const current = useMemo(() => needLabelsOf(data), [data]);
+  useEffect(() => {
+    const added = [...current].filter(
+      ([code, label]) => memory[code] !== label,
+    );
+    if (added.length > 0) {
+      setMemory((prev) => ({ ...prev, ...Object.fromEntries(added) }));
+    }
+  }, [current, memory, setMemory]);
+  return useMemo(
+    () => new Map([...Object.entries(memory), ...current]),
+    [memory, current],
+  );
+}
+
+export function useAnswerBack() {
+  const { query } = useV2Url();
+  const pathname = usePathname();
+  const router = useRouter();
+  const [trail, setTrail] = useAtom(answerTrailAtom);
+  const [, startTransition] = useTransition();
+  const canGoBack = popTrail(trail, query).prev !== undefined;
+  const back = useCallback(() => {
+    const { prev, rest } = popTrail(trail, query);
+    if (!prev) return;
+    setTrail(rest);
+    startTransition(() => {
+      router.push(`${pathname}?${prev.params}`, { scroll: false });
+    });
+  }, [trail, query, pathname, router, setTrail]);
+  return { canGoBack, back };
+}
+
 export function useV2Navigate() {
-  const { params, needs, passedNeeds, asked } = useV2Url();
+  const { params, query, needs, passedNeeds, asked } = useV2Url();
+  const setTrail = useSetAtom(answerTrailAtom);
   const appConfig = useAppConfig();
   const pathname = usePathname();
   const router = useRouter();
@@ -280,11 +327,20 @@ export function useV2Navigate() {
     (changes: V2Changes, history: 'push' | 'replace' = 'push') => {
       const next = nextV2Params(params, changes);
       rememberAnswer(changes, next);
+      if (history === 'push' && 'asked' in changes) {
+        const entry = { query, params: params.toString() };
+        setTrail((trail) =>
+          pushTrail(
+            trail.filter((e) => e.query === query),
+            entry,
+          ),
+        );
+      }
       startTransition(() => {
         router[history](`${pathname}?${next.toString()}`, { scroll: false });
       });
     },
-    [params, pathname, router],
+    [params, query, pathname, router, setTrail],
   );
 
   const answer = useCallback(

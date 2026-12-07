@@ -136,15 +136,11 @@ export function weakMatchText(
 export function weakNoteWithHits({
   weak,
   resultCount,
-  contactNumber,
 }: {
   weak: boolean;
   resultCount: number;
-  contactNumber: string | undefined;
 }): string | undefined {
-  return weak && resultCount > 0
-    ? `These results may not closely match your search. Need help? Call ${contactNumber ?? '211'}.`
-    : undefined;
+  return weak && resultCount > 0 ? 'Few good results.' : undefined;
 }
 
 export function v2CallFailed({
@@ -198,7 +194,8 @@ export function nearbyNote({
 
 export type ResultsNote =
   | { kind: 'town'; line: TypedTownLine }
-  | { kind: 'weak' | 'nearby' | 'area'; text: string };
+  | { kind: 'weak'; text: string; number: string }
+  | { kind: 'nearby' | 'area'; text: string };
 
 export type ResultsNoteState = {
   weak: boolean;
@@ -222,10 +219,10 @@ export function resultsNoteOf(
   if (line) return { kind: 'town', line };
   if (!loading) {
     const weakText =
-      page === 1
-        ? weakNoteWithHits({ weak, resultCount, contactNumber })
-        : undefined;
-    if (weakText) return { kind: 'weak', text: weakText };
+      page === 1 ? weakNoteWithHits({ weak, resultCount }) : undefined;
+    if (weakText) {
+      return { kind: 'weak', text: weakText, number: contactNumber ?? '211' };
+    }
     const nearText = nearbyNote({ nearby: data?.nearby, resultCount, page });
     if (nearText) return { kind: 'nearby', text: nearText };
   }

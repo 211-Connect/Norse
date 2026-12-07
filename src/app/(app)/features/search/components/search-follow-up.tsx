@@ -1,7 +1,7 @@
 'use client';
 
 import { atom, useAtom, useAtomValue, useSetAtom } from 'jotai';
-import { ArrowUp, Check, ChevronDown, Info } from 'lucide-react';
+import { ArrowLeft, ArrowUp, Check, ChevronDown, Info } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
@@ -25,6 +25,7 @@ import {
 import {
   refineQuestionOf,
   styleOf,
+  useAnswerBack,
   useCrisisTextCheck,
   useV2Navigate,
   useV2Search,
@@ -310,9 +311,11 @@ const PINNED =
 function AddMoreLine({
   noted,
   onSubmit,
+  onBack,
 }: {
   noted: string;
   onSubmit: (text: string) => void;
+  onBack?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const { t } = useTranslation('common');
@@ -345,6 +348,18 @@ function AddMoreLine({
           />
         )}
       </div>
+      {onBack && (
+        <Button
+          variant="link"
+          type="button"
+          className="h-auto min-h-11 justify-self-start px-1 text-sm"
+          data-testid="refine-back"
+          onClick={onBack}
+        >
+          <ArrowLeft className="size-4" aria-hidden="true" />
+          Back
+        </Button>
+      )}
       <p className="pb-2 text-sm empty:hidden" role="status">
         {noted}
       </p>
@@ -521,6 +536,7 @@ export function SearchRefineQuestion() {
     showAll,
   );
   const [noted, setNoted] = useState('');
+  const { canGoBack, back } = useAnswerBack();
   const pin = usePhonePin(collapsed, setCollapsed);
   const quiet = !v2 || QUESTION_STYLES[styleOf(v2)] === QUIET;
   useEffect(() => {
@@ -598,18 +614,15 @@ export function SearchRefineQuestion() {
         <EmergencyBox
           soft
           prompt={{
-            title: t(
-              'v2_crisis_prompt',
-              'Going through a lot? Do you need help right now?',
-            ),
+            title: t('v2_crisis_prompt', 'Do you need help right now?'),
             actions: [
               {
-                label: t('v2_crisis_yes_now', 'Yes, now'),
+                label: t('v2_crisis_yes_now', 'Yes, show me help now'),
                 testId: 'crisis-yes-now',
                 onClick: yesNow,
               },
               {
-                label: t('v2_crisis_okay', "I'm okay"),
+                label: t('v2_crisis_okay', 'No, show my results'),
                 testId: 'crisis-okay',
                 onClick: skipEmergency,
               },
@@ -623,7 +636,11 @@ export function SearchRefineQuestion() {
   if (!v2) {
     return (
       <div className="mt-3 flex flex-col gap-3">
-        <AddMoreLine noted={noted} onSubmit={submitOther} />
+        <AddMoreLine
+          noted={noted}
+          onSubmit={submitOther}
+          onBack={canGoBack ? back : undefined}
+        />
       </div>
     );
   }
@@ -640,7 +657,7 @@ export function SearchRefineQuestion() {
           aria-busy={isPending}
           className={cn(
             'flex flex-col gap-2 rounded-lg border p-3 md:gap-3 md:p-4',
-            collapsed && 'max-md:py-0',
+            collapsed && 'py-0',
             style.card,
             isPending && 'opacity-70',
           )}
@@ -652,7 +669,7 @@ export function SearchRefineQuestion() {
             variant="ghost"
             type="button"
             aria-expanded={!collapsed}
-            className="h-auto min-h-11 justify-between gap-2 px-0 text-left font-normal whitespace-normal hover:bg-transparent md:hidden"
+            className="h-auto min-h-11 justify-between gap-2 px-0 text-left font-normal whitespace-normal hover:bg-transparent"
             onClick={pin.toggle}
           >
             <span className={cn('text-sm font-semibold', style.label)}>
@@ -666,20 +683,10 @@ export function SearchRefineQuestion() {
               />
             </span>
           </Button>
-          {cardTitle && (
-            <p
-              className={cn(
-                'hidden text-sm font-semibold md:block',
-                style.label,
-              )}
-            >
-              {cardTitle}
-            </p>
-          )}
           <div
             className={cn(
-              'flex flex-col gap-2 md:gap-3',
-              collapsed && 'hidden md:flex',
+              'flex flex-col gap-2 md:max-h-[60vh] md:overflow-y-auto md:overscroll-contain md:gap-3',
+              collapsed && 'hidden',
             )}
           >
             <div className="flex flex-wrap items-start justify-between gap-x-2">
@@ -703,7 +710,7 @@ export function SearchRefineQuestion() {
             <div
               role="group"
               aria-labelledby="refine-question"
-              className="grid grid-cols-2 gap-2 md:flex md:flex-wrap"
+              className="grid grid-cols-2 gap-2"
             >
               {shownAnswers.map((option) => {
                 const on = picks.includes(option.label);
@@ -742,11 +749,22 @@ export function SearchRefineQuestion() {
                 <Button
                   variant="link"
                   type="button"
-                  className="h-auto min-h-11 justify-self-start px-1 text-sm font-semibold underline"
+                  className="col-span-2 h-auto min-h-11 justify-self-start px-1 text-sm font-semibold underline"
                   data-testid="show-more-options"
                   onClick={() => setShowAll(true)}
                 >
                   Show more ({hiddenCount})
+                </Button>
+              )}
+              {picks.length > 0 && (
+                <Button
+                  type="button"
+                  disabled={isPending}
+                  className="sticky bottom-0 z-10 col-span-2 h-auto shadow-md min-h-11 rounded-lg px-5 text-sm font-semibold"
+                  data-testid="refine-continue"
+                  onClick={() => answer(picks)}
+                >
+                  Continue
                 </Button>
               )}
               {(!v2 || v2.allow_other) && (
@@ -761,6 +779,18 @@ export function SearchRefineQuestion() {
               <p className="sr-only" role="status">
                 {picks.length > 0 ? `${picks.length} picked.` : ''}
               </p>
+              {canGoBack && (
+                <Button
+                  variant="link"
+                  type="button"
+                  className="h-auto min-h-11 justify-self-start px-1 text-sm"
+                  data-testid="refine-back"
+                  onClick={back}
+                >
+                  <ArrowLeft className="size-4" aria-hidden="true" />
+                  Back
+                </Button>
+              )}
               {v2 && picks.length === 0 && (
                 <Button
                   variant="link"
@@ -769,17 +799,6 @@ export function SearchRefineQuestion() {
                   onClick={() => answer()}
                 >
                   Skip
-                </Button>
-              )}
-              {picks.length > 0 && (
-                <Button
-                  type="button"
-                  disabled={isPending}
-                  className="col-span-2 h-auto min-h-11 rounded-lg px-5 text-sm font-semibold"
-                  data-testid="refine-continue"
-                  onClick={() => answer(picks)}
-                >
-                  Continue
                 </Button>
               )}
             </div>

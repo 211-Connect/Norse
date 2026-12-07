@@ -13,6 +13,7 @@ import {
   groupByMatchedNeeds,
   isWeakMatch,
   type NeedsGroup,
+  useNeedLabels,
   useV2Navigate,
   useV2Search,
   useV2Url,
@@ -22,12 +23,12 @@ import { CardLayoutRenderer } from './card-layout-renderer';
 import { CrisisCard } from './emergency-box';
 import { FoldLocations } from './fold-locations';
 import { NoResultsCard } from './no-results-card';
+import { PickedNeedsRow } from './picked-needs-row';
 import { ResultsNoteView } from './results-note';
 import { ResultsPlaceStep } from './results-place-step';
 import { V2ErrorCard } from './v2-error-card';
 import { useV2Failure } from './v2-failure-context';
 import {
-  needLabelsOf,
   v2ResultsPending,
   weakMatchText,
   resultsNoteOf,
@@ -72,7 +73,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
       ),
     [fetched, crisisIds, highlighted, left],
   );
-  const needLabels = useMemo(() => needLabelsOf(data), [data]);
+  const needLabels = useNeedLabels(data);
   const needLabel = (code: string) => needLabels.get(code) ?? code;
   const { needs, params } = useV2Url();
   const { failed, retry, retrying } = useV2Failure();
@@ -171,6 +172,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
           />
         )
       )}
+      <PickedNeedsRow />
       {note && (
         <ResultsNoteView note={note} savedPlace={savedPlace} onChange={write} />
       )}

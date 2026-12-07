@@ -3,6 +3,10 @@ import { test } from 'node:test';
 
 import {
   answerChanges,
+  pickedNeedChips,
+  withoutNeed,
+  pushTrail,
+  popTrail,
   cardWording,
   emergencyQuestionOf,
   groupByMatchedNeeds,
@@ -1079,4 +1083,40 @@ test('orderCrisisResults: high keeps them first, left moves them last, none is u
 
 test('the not-in-a-crisis id is the emergency question id', () => {
   assert.equal(EMERGENCY_QUESTION_ID, 'emergency');
+});
+
+test('pickedNeedChips: keeps need order and drops codes without a label', () => {
+  const labels = new Map([
+    ['b', 'Food'],
+    ['a', 'Rent'],
+  ]);
+  assert.deepEqual(pickedNeedChips(['a', 'x', 'b'], labels), [
+    { code: 'a', label: 'Rent' },
+    { code: 'b', label: 'Food' },
+  ]);
+  assert.deepEqual(pickedNeedChips([], labels), []);
+});
+
+test('withoutNeed: removes one code and keeps the rest', () => {
+  assert.deepEqual(withoutNeed(['a', 'b', 'c'], 'b'), { needs: ['a', 'c'] });
+  assert.deepEqual(withoutNeed(['a'], 'a'), { needs: [] });
+});
+
+test('pushTrail: appends an entry', () => {
+  const e1 = { query: 'q', params: 'query=q' };
+  const e2 = { query: 'q', params: 'query=q&asked=x' };
+  assert.deepEqual(pushTrail([e1], e2), [e1, e2]);
+});
+
+test('popTrail: returns the last entry of the same query', () => {
+  const e1 = { query: 'q', params: 'query=q' };
+  const e2 = { query: 'q', params: 'query=q&asked=x' };
+  assert.deepEqual(popTrail([e1, e2], 'q'), { prev: e2, rest: [e1] });
+});
+
+test('popTrail: drops entries of another query', () => {
+  const old = { query: 'old', params: 'query=old' };
+  assert.deepEqual(popTrail([old], 'q'), { prev: undefined, rest: [] });
+  const e1 = { query: 'q', params: 'query=q' };
+  assert.deepEqual(popTrail([e1, old], 'q'), { prev: e1, rest: [] });
 });
