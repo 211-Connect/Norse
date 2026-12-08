@@ -115,6 +115,16 @@ function validV2Value(
   }
 }
 
+export function withLocale(
+  incoming: Pick<URLSearchParams, 'get' | 'entries'>,
+  locale: string | undefined,
+): Pick<URLSearchParams, 'get' | 'entries'> {
+  return {
+    get: (key) => (key === 'locale' && locale ? locale : incoming.get(key)),
+    entries: () => incoming.entries(),
+  };
+}
+
 export function buildV2Url(
   apiUrl: string,
   incoming: Pick<URLSearchParams, 'get'> &
