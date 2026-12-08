@@ -86,7 +86,7 @@ test('an area search sends region, the miles past it and the tenant settings, co
       region: 'place:5363000',
       radiusMatch: 'serving',
       unlocated: 'none',
-      distance: '0',
+      distance: '25',
     },
     locale: 'en',
     searchEngine: 'classic',

@@ -59,10 +59,6 @@ const URL_EDIT =
 
 /** Where the current URL may be edited or navigated to, how many times, and why. */
 const ALLOWED_EDITS: Record<string, { count: number; why: string }> = {
-  'app/(app)/features/search/components/area-select.tsx': {
-    count: 1,
-    why: 'v2 search area control writes the In-or-radius choice and page 1 into the current URL',
-  },
   'app/(app)/features/search/components/sort-select.tsx': {
     count: 1,
     why: 'sort edits the current URL (BUILDERS 8, parity harness "sort")',
