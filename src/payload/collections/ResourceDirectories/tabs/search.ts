@@ -310,7 +310,7 @@ export const search: Tab = {
             select(value as string, { ...args, filterOptions: undefined }),
           admin: {
             description:
-              'How pinned resources are ranked, for every sort order. Ignore: pinned status is not used. Pinned first: pinned resources come first. Boost: with the Hybrid and AI Classification engines, pinned status adds to the relevance score, so pinned resources rank higher but do not always lead; the Classic engine has no score to add to, so Boost works like Pinned first there. On the v2 search API, a saved Boost works like Pinned first.',
+              'How pinned resources are ranked, for every sort order. Ignore: pinned status is not used. Pinned first: pinned resources come first. Boost: with the Hybrid and AI Classification engines, pinned status adds to the relevance score, so pinned resources rank higher but do not always lead; the Classic engine has no score to add to, so Boost works like Pinned first there. On the v2 search API, Boost and Pinned first work the same: for a typed search a pinned resource leads only when it is a close match, and a sort the person picks wins.',
           },
           access: {
             create: superAdminOrSupportOrTenantAccess,
