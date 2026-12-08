@@ -5,6 +5,7 @@ import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 
 import { useSearchResults } from '../context/search-results-context';
 import { useMarkRefinement } from '../hooks/useNavFrom';
+import { ResultTotal } from './result-total';
 
 export function ResultsPagination({ compact }: { compact?: boolean }) {
   const appConfig = useAppConfig();
@@ -15,7 +16,7 @@ export function ResultsPagination({ compact }: { compact?: boolean }) {
   const totalPages = Math.ceil(totalResults / limit);
 
   if (totalPages <= 1) {
-    return null;
+    return compact ? <ResultTotal /> : null;
   }
 
   return (
@@ -29,6 +30,7 @@ export function ResultsPagination({ compact }: { compact?: boolean }) {
         focusTargetId="search-results-heading"
         compact={compact}
         onNavigate={(link) => markRefinement('next_page', link)}
+        stepperLabel={compact ? <ResultTotal /> : undefined}
       />
     </div>
   );

@@ -13,6 +13,7 @@ import { cn } from '@/app/(app)/shared/lib/utils';
 
 import { trackQuestionAnswered, trackQuestionShown } from '../v2/v2-analytics';
 import { NOT_CRISIS_BUTTON, EmergencyBox } from './emergency-box';
+import { QuestionSkeleton } from './question-skeleton';
 import { ResultsPlaceStep } from './results-place-step';
 import { hasSavedLocation } from '../v2/guide-rules';
 import { useCrisis } from '../v2/use-crisis';
@@ -324,20 +325,35 @@ function AddMoreLine({
       data-testid="search-refine-question"
       data-question="done"
     >
-      <Button
-        variant="link"
-        type="button"
-        aria-expanded={open}
-        aria-controls="add-more-box"
-        className="h-auto min-h-11 w-full justify-between gap-2 text-left text-sm font-semibold no-underline"
-        onClick={() => setOpen((v) => !v)}
-      >
-        {t('v2_add_more', 'Add more about your situation')}
-        <ChevronDown
-          className={cn('size-4 shrink-0', open && 'rotate-180')}
-          aria-hidden="true"
-        />
-      </Button>
+      <div className="flex items-center gap-1">
+        {onBack && (
+          <Button
+            variant="ghost"
+            size="icon"
+            type="button"
+            aria-label="Previous question"
+            className="text-primary hover:bg-primary/10 -ml-2 size-9 shrink-0 rounded-full"
+            data-testid="refine-back"
+            onClick={onBack}
+          >
+            <ArrowLeft className="size-5" aria-hidden="true" />
+          </Button>
+        )}
+        <Button
+          variant="link"
+          type="button"
+          aria-expanded={open}
+          aria-controls="add-more-box"
+          className="h-auto min-h-11 min-w-0 flex-1 justify-between gap-2 px-0 text-left text-sm font-semibold whitespace-normal no-underline"
+          onClick={() => setOpen((v) => !v)}
+        >
+          {t('v2_add_more', 'Add more about your situation')}
+          <ChevronDown
+            className={cn('size-4 shrink-0', open && 'rotate-180')}
+            aria-hidden="true"
+          />
+        </Button>
+      </div>
       <div id="add-more-box" hidden={!open} className="pb-3">
         {open && (
           <OtherBox
@@ -347,18 +363,6 @@ function AddMoreLine({
           />
         )}
       </div>
-      {onBack && (
-        <Button
-          variant="link"
-          type="button"
-          className="h-auto min-h-11 self-start px-1 text-sm"
-          data-testid="refine-back"
-          onClick={onBack}
-        >
-          <ArrowLeft className="size-4" aria-hidden="true" />
-          Back
-        </Button>
-      )}
       <p className="pb-2 text-sm empty:hidden" role="status">
         {noted}
       </p>
@@ -386,8 +390,7 @@ function usePhonePin(
       if (!holder) return;
       const state = live.current;
       const next =
-        phone.matches &&
-        pinsToTop(holder.getBoundingClientRect(), window.innerHeight, PIN_TOP);
+        phone.matches && pinsToTop(holder.getBoundingClientRect(), PIN_TOP);
       if (next !== state.pinned) {
         state.pinned = next;
         if (next) {
@@ -554,7 +557,16 @@ export function SearchRefineQuestion() {
     questionRef.current?.focus({ preventScroll: true });
   }, [question.id]);
 
-  if (!label || refine || !data) return null;
+  const freshLabel = useRef(label);
+  if (data && !isPlaceholderData) freshLabel.current = label;
+
+  if (!label || refine) return null;
+  if (
+    isFetching &&
+    (!data || (isPlaceholderData && freshLabel.current !== label))
+  )
+    return <QuestionSkeleton />;
+  if (!data) return null;
   const type: keyof typeof QUESTION_STYLES = v2 ? styleOf(v2) : 'none';
   const style = QUESTION_STYLES[type];
 
@@ -647,7 +659,7 @@ export function SearchRefineQuestion() {
   return (
     <div
       ref={pin.holderRef}
-      className="mt-3 flex flex-col gap-3"
+      className="mt-3 flex flex-col gap-3 lg:mt-0"
       style={{ height: pin.height }}
     >
       <div className={cn(pin.pinned && PINNED)}>
@@ -656,7 +668,7 @@ export function SearchRefineQuestion() {
           aria-busy={isPending}
           className={cn(
             'flex flex-col gap-2 rounded-lg border p-3 md:gap-3 md:p-4',
-            collapsed && 'py-0',
+            collapsed && 'py-0 lg:pb-0',
             style.card,
             isPending && 'opacity-70',
           )}
@@ -664,7 +676,12 @@ export function SearchRefineQuestion() {
           data-question={question.id}
           data-testid="search-refine-question"
         >
-          <div className="lg:sticky lg:top-0 lg:z-20 lg:-mx-4 lg:-mt-4 lg:rounded-t-lg lg:border-b lg:bg-white lg:px-4 lg:py-1">
+          <div
+            className={cn(
+              'lg:sticky lg:top-0 lg:z-20 lg:-mx-4 lg:-mt-4 lg:rounded-t-lg lg:border-b lg:bg-white lg:px-4 lg:py-1',
+              collapsed && 'lg:rounded-b-lg lg:border-b-0',
+            )}
+          >
             <h2
               ref={questionRef}
               id="refine-question"
@@ -753,21 +770,12 @@ export function SearchRefineQuestion() {
                   Show more ({hiddenCount})
                 </Button>
               )}
-              {picks.length > 0 && (
-                <Button
-                  type="button"
-                  disabled={isPending}
-                  className="sticky bottom-0 z-10 h-auto shadow-md min-h-11 rounded-lg px-5 text-sm font-semibold"
-                  data-testid="refine-continue"
-                  onClick={() => answer(picks)}
-                >
-                  Continue
-                </Button>
-              )}
               {(!v2 || v2.allow_other) && (
                 <OtherBox
                   placeholder={
-                    v2 ? 'Other: type your own' : 'Tell us in your own words'
+                    v2
+                      ? t('v2_other_own', 'Other: type your own')
+                      : t('v2_tell_us', 'Tell us in your own words')
                   }
                   onSubmit={submitOther}
                 />
@@ -801,6 +809,25 @@ export function SearchRefineQuestion() {
               <ArrowLeft className="size-4" aria-hidden="true" />
               Back
             </Button>
+          )}
+          {picks.length > 0 && !collapsed && (
+            <div
+              className={cn(
+                'sticky bottom-20 z-20 -mx-3 -mb-3 rounded-b-lg border-t bg-white px-3 py-2 md:bottom-0 md:-mx-4 md:-mb-4 md:px-4',
+                pin.pinned && 'bottom-0',
+              )}
+              data-testid="refine-footer"
+            >
+              <Button
+                type="button"
+                disabled={isPending}
+                className="h-auto min-h-11 w-full rounded-lg px-5 text-sm font-semibold"
+                data-testid="refine-continue"
+                onClick={() => answer(picks)}
+              >
+                Continue
+              </Button>
+            </div>
           )}
         </section>
       </div>

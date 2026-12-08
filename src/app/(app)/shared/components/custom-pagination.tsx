@@ -1,7 +1,7 @@
 'use client';
 
 import { ChevronLeftIcon, ChevronRightIcon } from '@radix-ui/react-icons';
-import { useCallback } from 'react';
+import { type ReactNode, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useClientSearchParams } from '../hooks/use-client-search-params';
@@ -27,7 +27,9 @@ function PageStepper({
   total,
   hrefFor,
   onPageClick,
+  label: rangeLabel,
 }: {
+  label?: ReactNode;
   activePage: number;
   total: number;
   hrefFor: (page: number) => string;
@@ -59,13 +61,7 @@ function PageStepper({
       data-testid="page-stepper"
     >
       {arrow(activePage - 1, 'Go to previous page', ChevronLeftIcon)}
-      <span>
-        {t('page_of', {
-          page: activePage,
-          total,
-          defaultValue: 'Page {{page}} of {{total}}',
-        })}
-      </span>
+      {rangeLabel}
       {arrow(activePage + 1, 'Go to next page', ChevronRightIcon)}
     </nav>
   );
@@ -82,6 +78,7 @@ interface CustomPaginationProps {
   onNavigate?: (link: HTMLAnchorElement) => void;
   focusTargetId?: string;
   compact?: boolean;
+  stepperLabel?: ReactNode;
 }
 
 export function CustomPagination({
@@ -94,6 +91,7 @@ export function CustomPagination({
   onNavigate,
   focusTargetId,
   compact,
+  stepperLabel,
 }: CustomPaginationProps) {
   const { stringifiedSearchParams, stringifySearchParams } =
     useClientSearchParams();
@@ -184,6 +182,7 @@ export function CustomPagination({
         total={total}
         hrefFor={createPageHref}
         onPageClick={onPageClick}
+        label={stepperLabel}
       />
     );
   }

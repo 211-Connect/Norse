@@ -29,7 +29,7 @@ export function TypedTownLineView({
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         {line.kind === 'applied' ? (
           <>
-            <span role="status">
+            <span role="status" className="sr-only">
               {t('typed_town_applied', {
                 place: line.place,
                 interpolation: { escapeValue: false },

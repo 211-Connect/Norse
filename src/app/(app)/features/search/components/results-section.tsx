@@ -200,7 +200,7 @@ export function ResultsSection({
       aria-labelledby={SEARCH_RESULTS_HEADING_ID}
       className={cn(
         'bg-muted/40 flex w-full flex-col gap-3 overflow-y-auto p-2.5 lg:max-w-100 xl:max-w-137.5 print:bg-transparent',
-        v2 && 'max-md:pb-24 lg:h-full lg:min-h-0 lg:overscroll-contain',
+        v2 && 'lg:scroll-visible lg:h-full lg:min-h-0 lg:overscroll-contain',
         className,
       )}
     >
@@ -227,10 +227,7 @@ export function ResultsSection({
         )}
         {!failed && (
           <div className="flex flex-wrap items-center justify-between gap-x-2">
-            <div className="flex flex-wrap items-center gap-x-2">
-              <ResultTotal />
-              {v2 && <ResultsPagination compact />}
-            </div>
+            {v2 ? <ResultsPagination compact /> : <ResultTotal />}
             <div className="flex flex-wrap justify-end gap-2.5">
               {resultsCount > 0 && (
                 <DirectoryPrintControl

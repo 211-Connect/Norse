@@ -75,6 +75,7 @@ test('suggestions: the need box reuses the v1 options and list, with no list of 
 test('suggestion pick: any row opens the results with no questions; an organization row scopes it', () => {
   assert.deepEqual(suggestionPickChanges({ value: 'Food Banks' }), {
     query: 'Food Banks',
+    query_type: null,
     query_label: null,
     asked: null,
     refine: null,
@@ -462,4 +463,21 @@ test('possible-crisis question: copy in the card fallbacks, en and es', () => {
   for (const [key, [en]] of Object.entries(COPY)) {
     assert.ok(card.includes(`t('${key}', '${en}')`), key);
   }
+});
+
+test('taxonomy suggestion pick writes the v1 taxonomy URL, and a typed query drops it', () => {
+  const picked = nextV2Params(
+    new URLSearchParams('query=food&query_type=hybrid&refine=1'),
+    suggestionPickChanges({
+      value: 'Food Pantries',
+      query: 'BD-1800.2000',
+      queryType: 'taxonomy',
+    }),
+  );
+  assert.equal(picked.get('query'), 'BD-1800.2000');
+  assert.equal(picked.get('query_type'), 'taxonomy');
+  assert.equal(picked.get('query_label'), 'Food Pantries');
+  const typed = nextV2Params(picked, { query: 'rent help' });
+  assert.equal(typed.get('query_type'), null);
+  assert.equal(typed.get('query_label'), null);
 });

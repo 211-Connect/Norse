@@ -17,6 +17,7 @@ import {
   useV2Navigate,
   useV2Search,
 } from '@/app/(app)/features/search/v2/use-v2-search';
+import { useReportResultsLoading } from '@/app/(app)/features/search/v2/results-loading';
 import { typedTownLine } from '@/app/(app)/features/search/v2/v2-typed-town';
 import { V2_MAX_QUERY_LENGTH } from '@/app/(app)/features/search/v2/query-length';
 import { buildSearchLocationPayload } from '@/app/(app)/shared/lib/search-location-meta';
@@ -43,9 +44,11 @@ import { useMainSearchLayoutContext } from './main-search-layout/main-search-lay
 
 export function SearchInlineBox({
   belowSearch,
+  locationAside,
   className,
 }: {
   belowSearch?: ReactNode;
+  locationAside?: ReactNode;
   className?: string;
 }) {
   const appConfig = useAppConfig();
@@ -64,6 +67,7 @@ export function SearchInlineBox({
   const [locationError, setLocationError] = useState(false);
   const userCoordinates = useAtomValue(userCoordinatesAtom);
   const [isPending, startTransition] = useTransition();
+  useReportResultsLoading(isPending);
   const [isBusy, setIsBusy] = useState(false);
   const [editingLocation, setEditingLocation] = useState(false);
   const [emptyError, setEmptyError] = useState(false);
@@ -89,7 +93,20 @@ export function SearchInlineBox({
       style.scrollPaddingBottom = '';
     };
   }, [scrolledPast]);
+  const uncommittedPlace = useRef(false);
+  const awaitingPlace = useRef(false);
+  const commitTypedPlace = () => {
+    if (!editingLocation || !uncommittedPlace.current) return;
+    uncommittedPlace.current = false;
+    awaitingPlace.current = true;
+    document
+      .getElementById(LOCATION_INPUT_ID)
+      ?.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+      );
+  };
   const closeLocation = () => {
+    awaitingPlace.current = false;
     setEditingLocation(false);
     requestAnimationFrame(() => locationButtonRef.current?.focus());
   };
@@ -163,6 +180,8 @@ export function SearchInlineBox({
   useEffect(() => {
     if (lastLocation.current === searchLocation) return;
     lastLocation.current = searchLocation;
+    uncommittedPlace.current = false;
+    awaitingPlace.current = false;
     if (editingLocation) {
       closeLocation();
       void submit();
@@ -195,7 +214,8 @@ export function SearchInlineBox({
         className={cn('relative w-full', className)}
         onSubmit={(event) => {
           event.preventDefault();
-          void submit();
+          commitTypedPlace();
+          if (!awaitingPlace.current) void submit();
         }}
       >
         <label htmlFor={SEARCH_INPUT_ID} className="sr-only">
@@ -221,6 +241,8 @@ export function SearchInlineBox({
           type="submit"
           aria-label="Search"
           disabled={isBusy || isPending}
+          data-dismiss-keep
+          onPointerDown={commitTypedPlace}
           className="bg-primary text-primary-foreground absolute right-2.5 bottom-2.5 flex size-9 cursor-pointer items-center justify-center rounded-lg after:absolute after:-inset-1 after:content-[''] disabled:opacity-60 md:right-3 md:bottom-3"
         >
           <ArrowUp className="size-5" aria-hidden="true" />
@@ -239,18 +261,28 @@ export function SearchInlineBox({
         </p>
       )}
       {belowSearch}
-      <div className="flex w-full flex-col items-start gap-2">
+      <div className="flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-2">
         {editingLocation ? (
           <div
             className="w-full"
             ref={locationRef}
+            onInput={(event) => {
+              uncommittedPlace.current = Boolean(
+                (event.target as HTMLInputElement).value.trim(),
+              );
+            }}
             onKeyDownCapture={(event) => {
               if (event.key !== 'Escape') return;
               event.stopPropagation();
               closeLocation();
             }}
           >
-            <LocationSearchBar inputId={LOCATION_INPUT_ID} className="w-full" />
+            <LocationSearchBar
+              inputId={LOCATION_INPUT_ID}
+              className="w-full"
+              anchorList="input"
+              commitAfterLoad
+            />
           </div>
         ) : (
           <button
@@ -268,6 +300,7 @@ export function SearchInlineBox({
             {shownPlace || 'Add your location'}
           </button>
         )}
+        {locationAside}
       </div>
       {appliedTown && !editingLocation && (
         <div className="text-muted-foreground -mt-1 flex items-start gap-1.5 text-sm">

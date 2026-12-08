@@ -5,6 +5,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
+import { useReportResultsLoading } from './results-loading';
 import { atom, useAtom, useAtomValue, useSetAtom } from 'jotai';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -322,6 +323,7 @@ export function useV2Navigate() {
   const pathname = usePathname();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  useReportResultsLoading(isPending);
 
   const write = useCallback(
     (changes: V2Changes, history: 'push' | 'replace' = 'push') => {

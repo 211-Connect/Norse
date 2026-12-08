@@ -22,6 +22,7 @@ import type { SearchIntent } from '@/app/(app)/features/search/intent';
 import type { LegacyAiClarifyState } from '@/app/(app)/features/search/intent';
 
 import { useSearchResults } from '../../context/search-results-context';
+import { QuestionSkeleton } from '../question-skeleton';
 import { AgeFilter } from './age-filter';
 import { FilterPanelDistance } from './filter-panel-distance';
 import { Filters } from './filters';
@@ -32,12 +33,9 @@ import { useSearchResultsNavigation } from './use-search-results-navigation';
 const FilterPanelV2Emergency = dynamic(() =>
   import('./filter-panel-v2').then((m) => m.FilterPanelV2Emergency),
 );
-const FilterPanelV2Refine = dynamic(() =>
-  import('./filter-panel-v2').then((m) => m.FilterPanelV2Refine),
-);
-
-const FilterPanelV2Tags = dynamic(() =>
-  import('./filter-panel-v2').then((m) => m.FilterPanelV2Tags),
+const FilterPanelV2Refine = dynamic(
+  () => import('./filter-panel-v2').then((m) => m.FilterPanelV2Refine),
+  { loading: () => <QuestionSkeleton /> },
 );
 
 type FilterPanelProps = {
@@ -76,6 +74,14 @@ export function FilterPanel({
     [updateSearch],
   );
 
+  const distanceControl = (
+    <FilterPanelDistance
+      disabled={isPending}
+      onValueChange={handleDistanceChange}
+      className={v2 ? 'ml-auto' : 'mt-3'}
+    />
+  );
+
   const renderFilters = useCallback(
     (idPrefix: string) =>
       filterKeys.length > 0 ? (
@@ -107,6 +113,7 @@ export function FilterPanel({
         <MainSearchLayout
           className="flex-1"
           inlineSearch={v2}
+          locationAside={v2 ? distanceControl : undefined}
           legacyAiClarifyState={legacyAiClarifyState}
           onLegacyAiClarifyAction={onLegacyAiClarifyAction}
           searchIntent={searchIntent}
@@ -124,20 +131,16 @@ export function FilterPanel({
           {t('search.filter', 'Filter')}
         </Button>
       </div>
-      {v2 && <FilterPanelV2Tags />}
       <div
         className={
           v2
-            ? 'contents lg:block lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain lg:pr-1'
+            ? 'contents lg:scroll-visible lg:mt-3 lg:block lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain lg:pr-1'
             : 'contents'
         }
         data-testid="filter-scroll"
       >
         {v2 && <FilterPanelV2Refine />}
-        <FilterPanelDistance
-          disabled={isPending}
-          onValueChange={handleDistanceChange}
-        />
+        {!v2 && distanceControl}
         {showAgeFilter && (
           <div className="mt-3 print:hidden">
             <AgeFilter />

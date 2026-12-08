@@ -114,17 +114,6 @@ export function needLabelsOf(
   return labels;
 }
 
-export function weakMatchText(
-  fallbackText: string | undefined,
-  contactNumber: string | undefined,
-): string {
-  const text = fallbackText?.trim();
-  return (
-    text ||
-    `No results found for your search. Need help? Call ${contactNumber ?? '211'}.`
-  );
-}
-
 export function weakNoteWithHits({
   weak,
   resultCount,

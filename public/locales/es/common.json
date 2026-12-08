@@ -71,7 +71,9 @@
     "organizations": "Organizaciones",
     "v2_option_services_count_one": "{{count}} servicio ofrece esto",
     "v2_option_services_count_other": "{{count}} servicios ofrecen esto",
-    "virtual": "Virtual"
+    "virtual": "Virtual",
+    "query_too_long": "Su búsqueda es demasiado larga. Use 500 caracteres o menos.",
+    "query_at_limit": "Llegó al límite de 500 caracteres."
   },
   "call_to_action": {
     "call": "Llamar",
@@ -363,5 +365,11 @@
   "v2_guide_error": "No pudimos cargar la siguiente pregunta.",
   "v2_guide_retry": "Intentar de nuevo",
   "v2_add_more": "Agregue más sobre su situación",
-  "v2_tell_us": "Cuéntenos con sus propias palabras"
+  "v2_tell_us": "Cuéntenos con sus propias palabras",
+  "v2_other_own": "Otro: escriba el suyo",
+  "map": {
+    "controls_label": "Zoom del mapa",
+    "zoom_in": "Acercar",
+    "zoom_out": "Alejar"
+  }
 }

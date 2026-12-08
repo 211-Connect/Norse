@@ -1,5 +1,6 @@
 'use client';
 
+import { useTransition } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useTopLoader } from 'nextjs-toploader';
 import { useTranslation } from 'react-i18next';
@@ -19,6 +20,7 @@ import { useSearchResults } from '../context/search-results-context';
 import { sortLabel, sortOptionValues } from '../utils/sort-options';
 import { useMarkRefinement } from '../hooks/useNavFrom';
 import { sortHref } from '../utils/sortHref';
+import { useReportResultsLoading } from '../v2/results-loading';
 
 const SORT_SELECT_TRIGGER_ID = 'sort-select';
 const SORT_SELECT_CONTENT_ID = 'sort-select-content';
@@ -26,6 +28,8 @@ const SORT_SELECT_CONTENT_ID = 'sort-select-content';
 export function SortSelect({ isV2 = false }: { isV2?: boolean }) {
   const { t } = useTranslation('page-search');
   const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+  useReportResultsLoading(isPending);
   const pathname = usePathname();
   const searchParams = useSearchParams();
   // Both come from the server-parsed URL so the label matches the order the
@@ -39,7 +43,9 @@ export function SortSelect({ isV2 = false }: { isV2?: boolean }) {
     const href = sortHref(pathname, searchParams, value);
     markRefinement('refine', href);
     start();
-    router.push(href);
+    startTransition(() => {
+      router.push(href);
+    });
   };
 
   const labelKey = isV2 ? 'sort.v2_options' : 'sort.options';

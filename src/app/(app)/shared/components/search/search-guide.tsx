@@ -734,7 +734,7 @@ export function SearchGuideFromUrl({
                     {question.allow_other && (
                       <OtherBox
                         key={question.id}
-                        placeholder="Other: type your own"
+                        placeholder={t('v2_other_own', 'Other: type your own')}
                         onSubmit={submitOther}
                       />
                     )}

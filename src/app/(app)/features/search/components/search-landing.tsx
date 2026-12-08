@@ -11,6 +11,7 @@ import { needBoxTexts } from '@/app/(app)/shared/components/search/need-texts';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import { useFlag } from '@/app/(app)/shared/hooks/use-flag';
 import {
+  GuideSkeleton,
   GuideShell,
   SearchGuideFromUrl,
 } from '@/app/(app)/shared/components/search/search-guide';
@@ -188,11 +189,14 @@ export function SearchLanding() {
           {query && !editing ? (
             <SearchGuideFromUrl placement="page" />
           ) : (
-            <p className="text-muted-foreground text-sm" role="status">
-              {isPending
-                ? 'Looking at your search…'
-                : 'We ask up to 3 short questions, so your results fit. You can skip any of them.'}
-            </p>
+            <>
+              <p className="text-muted-foreground text-sm" role="status">
+                {isPending
+                  ? 'Looking at your search…'
+                  : 'We ask up to 3 short questions, so your results fit. You can skip any of them.'}
+              </p>
+              {isPending && <GuideSkeleton />}
+            </>
           )}
         </div>
       </GuideShell>

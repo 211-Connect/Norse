@@ -60,7 +60,7 @@ export function SearchPageShellV2({
   return (
     <div
       ref={shellRef}
-      className="flex h-full w-full flex-col md:flex-row lg:h-[calc(100dvh-var(--shell-top,6.5rem)-var(--shell-bottom,0px))] lg:min-h-96 lg:overflow-hidden"
+      className="flex h-full w-full flex-col md:flex-row lg:h-[calc(100dvh-var(--shell-top,6.5rem)-var(--shell-bottom,0px))] lg:-mb-10 lg:min-h-96 lg:overflow-hidden"
       data-testid="search-shell"
     >
       <FilterPanel

@@ -30,9 +30,11 @@ import { Datum } from '../datum';
 export function AddressComponent({
   resource,
   withIcon = false,
+  searchDistance,
 }: {
   resource: Resource | ResultType;
   withIcon?: boolean;
+  searchDistance?: string;
 }) {
   const { t } = useTranslation('common');
   const coords = useAtomValue(userCoordinatesAtom);
@@ -65,10 +67,12 @@ export function AddressComponent({
   const AddressElement = withIcon ? (
     <Datum
       icon={MapPin}
-      description={address ? addressDisplay : missingLabel}
+      description={[address ? addressDisplay : missingLabel, searchDistance]
+        .filter(Boolean)
+        .join(' · ')}
       size="sm"
       iconColor="text-primary"
-      singleLine
+      singleLine={!searchDistance}
       withPadding={false}
       onClick={() =>
         trackEvent(AnalyticsEvent.DirectionClick, AnalyticsTools.Umami, {
@@ -105,7 +109,7 @@ export function AddressComponent({
     <div className="flex items-center justify-between gap-1">
       {!withIcon && <h3 className="sr-only">{t('address')}</h3>}
       {AddressElement}
-      {distance && (
+      {!searchDistance && distance && (
         <Typography variant="paragraph" size="sm" className="w-16 text-end">
           {distanceDisplay}
         </Typography>

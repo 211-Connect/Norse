@@ -4,6 +4,7 @@ import { useAtomValue } from 'jotai';
 
 import { SearchLocationActions } from '@/app/(app)/shared/components/search/search-location-actions';
 import type { DistanceSelectProps } from '@/app/(app)/shared/components/search/distance-select';
+import { cn } from '@/app/(app)/shared/lib/utils';
 import {
   searchCoordinatesAtom,
   searchRegionAtom,
@@ -14,7 +15,8 @@ import { RadiusExplainer } from './radius-explainer';
 export function FilterPanelDistance({
   disabled,
   onValueChange,
-}: Pick<DistanceSelectProps, 'disabled' | 'onValueChange'>) {
+  className,
+}: Pick<DistanceSelectProps, 'className' | 'disabled' | 'onValueChange'>) {
   const searchCoordinates = useAtomValue(searchCoordinatesAtom);
   const searchRegion = useAtomValue(searchRegionAtom);
   // An area search shows the radius too (miles past its outline), even
@@ -23,11 +25,11 @@ export function FilterPanelDistance({
   return (
     <>
       <SearchLocationActions
-        className="mt-3 print:hidden"
+        className={cn('print:hidden', className)}
         showUseMyLocationButton={false}
         distanceSelectProps={{ className: '', disabled, onValueChange }}
       />
-      <RadiusExplainer className="mt-1.5 print:hidden" />
+      <RadiusExplainer className="basis-full print:hidden" />
     </>
   );
 }

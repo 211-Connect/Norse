@@ -133,7 +133,9 @@ export function MapContainer({ phoneView = false }: { phoneView?: boolean }) {
   );
   const userCoords = useAtomValue(userCoordinatesAtom);
   const v2 = appConfig.featureFlags.enableV2Api;
-  const urlCoords = useSearchParams()?.get('coords');
+  const urlParams = useSearchParams();
+  const urlCoords = urlParams?.get('coords');
+  const townSearch = Boolean(region || (v2 && urlParams?.get('region')));
   const typedPoint = useMemo(
     () => (v2 && !region ? searchPointOf(urlCoords) : null),
     [v2, region, urlCoords],
@@ -233,7 +235,7 @@ export function MapContainer({ phoneView = false }: { phoneView?: boolean }) {
                 markers={pageMarkers}
                 searchArea={searchArea}
                 searchReach={searchReach}
-                hideUserLocation={Boolean(region)}
+                hideUserLocation={townSearch}
                 userPoint={typedPoint}
               />
             </ErrorBoundary>
@@ -244,14 +246,16 @@ export function MapContainer({ phoneView = false }: { phoneView?: boolean }) {
             points={mapPoints ?? undefined}
             searchArea={searchArea}
             searchReach={searchReach}
-            hideUserLocation={Boolean(region)}
+            hideUserLocation={townSearch}
             userPoint={typedPoint}
           />
           {((mapPoints && mapPoints.length > 0) || regionArea) && (
             <MapLegend
               rows={legendRows}
               showUserLocation={
-                Boolean(mapPoints?.length) && coords?.length === 2 && !region
+                Boolean(mapPoints?.length) &&
+                coords?.length === 2 &&
+                !townSearch
               }
               isLoadingPins={isLoadingPins}
               searchAreaName={regionArea?.name}

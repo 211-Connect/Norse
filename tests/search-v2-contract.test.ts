@@ -724,14 +724,10 @@ test('visibleOptions: the no-match question shows 3 need areas, the rest behind 
   assert.equal(visibleOptions(q, areas, true).shown.length, 11);
 });
 
-test('pinsToTop: a box that fits pins at its top, a taller one only once it has passed', () => {
-  const pin = (top: number, height: number) =>
-    pinsToTop({ top, height, bottom: top + height }, 844, 48);
-  assert.equal(pin(100, 300), false);
-  assert.equal(pin(40, 300), true);
-  assert.equal(pin(40, 1300), false);
-  assert.equal(pin(-1200, 1300), false);
-  assert.equal(pin(-1260, 1300), true);
+test('pinsToTop: a question box pins only once it has scrolled past', () => {
+  assert.equal(pinsToTop({ bottom: 400 }, 48), false);
+  assert.equal(pinsToTop({ bottom: 48 }, 48), false);
+  assert.equal(pinsToTop({ bottom: 40 }, 48), true);
 });
 
 test('optionDescription gives the server text, and nothing for a missing or blank one', () => {

@@ -69,7 +69,9 @@
     "ai_option_results_count_other": "{{count}} related resources",
     "v2_option_services_count_one": "{{count}} service offers this",
     "v2_option_services_count_other": "{{count}} services offer this",
-    "virtual": "Virtual"
+    "virtual": "Virtual",
+    "query_too_long": "Please shorten your search to 500 characters.",
+    "query_at_limit": "You reached the limit of 500 characters."
   },
   "call_to_action": {
     "call": "Call",
@@ -379,5 +381,6 @@
   "v2_guide_error": "We could not load the next question.",
   "v2_guide_retry": "Try again",
   "v2_add_more": "Add more about your situation",
-  "v2_tell_us": "Tell us in your own words"
+  "v2_tell_us": "Tell us in your own words",
+  "v2_other_own": "Other: type your own"
 }

@@ -302,6 +302,8 @@ const PER_QUERY = [
   'passed_needs',
   'asked',
   'town',
+  'query_type',
+  'query_label',
 ] as const;
 
 export type V2Changes = Record<string, string | string[] | null>;
@@ -639,11 +641,8 @@ export function v2FilterPairs(
   return [...other, ...filters.slice(0, MAX_FILTER_PAIRS)];
 }
 
-export const pinsToTop = (
-  box: { top: number; bottom: number; height: number },
-  viewportHeight: number,
-  pinTop: number,
-) => (box.height > viewportHeight - pinTop ? box.bottom : box.top) < pinTop;
+export const pinsToTop = (box: { bottom: number }, pinTop: number) =>
+  box.bottom < pinTop;
 
 export const OPTION_LIMIT = 4;
 export const NO_MATCH_OPTION_LIMIT = 3;

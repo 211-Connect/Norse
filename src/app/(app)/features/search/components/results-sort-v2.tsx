@@ -12,6 +12,9 @@ export function ResultsSortV2() {
   const queryType = useAtomValue(queryTypeAtom);
   const { query } = useV2Search();
   const isV2 = Boolean(query);
-  if (!showsSort({ queryType, isV2 })) return null;
-  return <SortSelect isV2={isV2} />;
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {showsSort({ queryType, isV2 }) && <SortSelect isV2={isV2} />}
+    </div>
+  );
 }
