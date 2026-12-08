@@ -176,18 +176,24 @@ export function GeneralInfoCard({
             </span>{' '}
             {directory.defaultQueryConfig?.locationName || '-'}
           </Typography>
-          {!directory.defaultQueryConfig?.regionId && (
-            <Typography as="p" variant="paragraph" size="sm">
-              <span className="font-medium">
-                {t('default_query_config.radius_label', {
-                  ns: 'page-directories',
-                  defaultValue: 'Default radius',
-                })}
-                :
-              </span>{' '}
-              {directory.defaultQueryConfig?.radius ?? '-'}
-            </Typography>
-          )}
+          <Typography as="p" variant="paragraph" size="sm">
+            <span className="font-medium">
+              {directory.defaultQueryConfig?.regionId
+                ? t('default_query_config.radius_area_detail_label', {
+                    ns: 'page-directories',
+                    defaultValue: 'Miles past the area',
+                  })
+                : t('default_query_config.radius_label', {
+                    ns: 'page-directories',
+                    defaultValue: 'Default radius',
+                  })}
+              :
+            </span>{' '}
+            {directory.defaultQueryConfig?.radius ??
+              (directory.defaultQueryConfig?.regionId
+                ? t('search.area_only', { ns: 'common' })
+                : '-')}
+          </Typography>
           {canUploadLogo && (
             <div className="space-y-1">
               <Typography as="p" variant="paragraph" size="sm">

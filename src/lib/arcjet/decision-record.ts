@@ -83,6 +83,14 @@ export function buildDecisionRecord(
     allowed_bots: result.allowedBots,
     bot_verified: result.botVerified,
     bot_spoofed: result.botSpoofed,
+    // Arcjet's bot identity (SDK 1.16+): AUTOMATION + FINGERPRINT is the
+    // Advanced Signals verdict.
+    bot_kind: result.botIdentity?.kind,
+    bot_id: result.botIdentity?.botId || undefined,
+    bot_operator: result.botIdentity?.operator || undefined,
+    bot_evidence: result.botIdentity?.evidence,
+    bot_identity_spoofed: result.botIdentity?.spoofed,
+    bot_delegated: result.botIdentity?.delegated,
     ttl: result.ttl,
     rule_results: result.ruleResults?.length
       ? formatRuleResults(result.ruleResults)
@@ -133,9 +141,21 @@ export function ruleKeysOf(
   result: ArcjetProtectResult,
   route: string,
 ): string[] {
-  return (result.ruleResults ?? [])
+  const keys = (result.ruleResults ?? [])
     .filter((r) => r.mode === 'DRY_RUN' || r.outcome !== 'match')
     .map((r) => `${route}:${r.rule}:${r.outcome}`);
+  // Advanced Signals flagged automation on an otherwise allowed request:
+  // keep example records (with decision IDs) under the same per-key cap.
+  if (isSignalsAutomation(result)) keys.push(`${route}:signals:automation`);
+  return keys;
+}
+
+/** Arcjet's Advanced Signals found browser automation (no named bot). */
+export function isSignalsAutomation(result: ArcjetProtectResult): boolean {
+  return (
+    result.botIdentity?.kind === 'AUTOMATION' &&
+    result.botIdentity.evidence === 'FINGERPRINT'
+  );
 }
 
 /** Attributes added to the `arcjet.protect` span (low-cardinality, no PII). */
@@ -162,6 +182,10 @@ export function decisionSpanAttributes(
     attrs['arcjet.client.returning'] = context.clientReturning;
   }
   if (result.ttl !== undefined) attrs['arcjet.ttl'] = result.ttl;
+  if (result.botIdentity) {
+    attrs['arcjet.bot.kind'] = result.botIdentity.kind;
+    attrs['arcjet.bot.evidence'] = result.botIdentity.evidence;
+  }
   if (
     result.conclusion === 'DENY' ||
     result.conclusion === 'DENIED_NOT_ENFORCED'

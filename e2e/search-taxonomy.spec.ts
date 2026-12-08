@@ -149,8 +149,10 @@ test.describe('Search Autocomplete Suggestions', () => {
     });
 
     const options = listbox.getByTestId('autocomplete-option');
-    const count = await options.count();
-    expect(count).toBeGreaterThan(0);
+    // The list opens on a loading row; options arrive with the API results.
+    await expect(options.first()).toBeVisible({
+      timeout: AUTOCOMPLETE_TIMEOUT_MS,
+    });
 
     const texts = await options.allTextContents();
     const matchingSuggestions = texts.filter((t) =>
@@ -172,8 +174,10 @@ test.describe('Search Autocomplete Suggestions', () => {
     });
 
     const options = listbox.getByTestId('autocomplete-option');
-    const count = await options.count();
-    expect(count).toBeGreaterThan(0);
+    // The list opens on a loading row; options arrive with the API results.
+    await expect(options.first()).toBeVisible({
+      timeout: AUTOCOMPLETE_TIMEOUT_MS,
+    });
   });
 
   test('selecting a suggestion should navigate to search results', async ({
