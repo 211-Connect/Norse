@@ -12,7 +12,10 @@ import {
 } from '../src/app/(app)/features/search/utils/radius';
 import { locationChanges } from '../src/app/(app)/features/search/v2/landing';
 import { buildPinsUrl } from '../src/app/(app)/features/search/v2/v2-pins';
-import { buildV2Url } from '../src/app/(app)/features/search/v2/v2-request';
+import {
+  buildV2Url,
+  withLocale,
+} from '../src/app/(app)/features/search/v2/v2-request';
 import { toSearchParams } from '../src/app/(app)/shared/lib/search-params';
 
 const radiusOptions = [{ value: 25 }, { value: 50 }];
@@ -151,4 +154,16 @@ test('picked town: a radius pick keeps the URL point; In clears the distance', (
   assert.deepEqual(areaChanges(out, 'in'), { distance: null });
   const address = control(TOWN)!;
   assert.deepEqual(areaChanges(address, '25'), { distance: '25' });
+});
+
+test('server render: the search call keeps region and filters', () => {
+  const page = new URLSearchParams(
+    `${TOWN}&region=place:1772000&filters[age]=adult`,
+  );
+  const url = new URL(
+    buildV2Url('http://api', withLocale(page, 'es'), 't', {}),
+  );
+  assert.equal(url.searchParams.get('region'), 'place:1772000');
+  assert.equal(url.searchParams.get('filters[age]'), 'adult');
+  assert.equal(url.searchParams.get('locale'), 'es');
 });
