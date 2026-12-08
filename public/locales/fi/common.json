@@ -308,7 +308,8 @@
       "view_directory": "Näytä hakemisto",
       "include_search_location_label": "Sisällytä nykyinen hakusijainti tähän kyselyyn",
       "preview_label": "Näin se pelastuu",
-      "location_conflict_warning": "Tämä sijainti eroaa hakemiston oletussijainnista ja korvaa sen."
+      "location_conflict_warning": "Tämä sijainti eroaa hakemiston oletussijainnista ja korvaa sen.",
+      "add_to_section_description": "Tämä haku lisätään “{{section}}”-osioon “{{directory}}”."
     },
     "save_list": {
       "open": "Tallenna lista tulostettavaan hakemistoon",
@@ -326,7 +327,25 @@
       "create_section_option": "Luo osio “{{heading}}”",
       "success": "Kysely tallennettiin tulostettavaan hakemistoon",
       "error": "Kyselyä ei voitu tallentaa hakemistoon"
+    },
+    "edit_source": {
+      "trigger": "Päivitä haku",
+      "dialog_title": "Päivitä haku tulostettavassa hakemistossa",
+      "dialog_description": "Tämä korvaa haun {{index}} “{{section}}”-osiossa “{{directory}}”.",
+      "success": "Haku päivitetty tulostettavaan hakemistoon",
+      "error": "Hakemiston hakua ei voitu päivittää"
+    },
+    "search_context": {
+      "editing": "Muokkaat hakua {{index}} osiossa “{{section}}”-osiossa. Tallentaminen korvaa sen tällä haulla. {{directory}}",
+      "adding": "Tallentaminen lisää tämän haun “{{section}}”-osioon “{{directory}}”.",
+      "back_to_directory": "Takaisin hakemistoon",
+      "dismiss": "Lopeta tulostettavan hakemiston muokkaaminen"
     }
   },
-  "alert_date": "Hälytyspäivämäärä"
+  "alert_date": "Hälytyspäivämäärä",
+  "map": {
+    "controls_label": "Kartan zoomaus",
+    "zoom_in": "Lähennä",
+    "zoom_out": "Loitonna"
+  }
 }
