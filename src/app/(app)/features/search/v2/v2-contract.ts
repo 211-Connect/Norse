@@ -356,9 +356,10 @@ export const pushTrail = (
 export function popTrail(
   trail: readonly TrailEntry[],
   query: string,
+  steps = 1,
 ): { prev: TrailEntry | undefined; rest: TrailEntry[] } {
   const same = trail.filter((entry) => entry.query === query);
-  return { prev: same.at(-1), rest: same.slice(0, -1) };
+  return { prev: same.at(-steps), rest: same.slice(0, -steps) };
 }
 
 export function answerChanges(
@@ -404,6 +405,29 @@ export function answerChanges(
   }
   return changes;
 }
+
+export function repickChanges(
+  question: V2Question,
+  picked: readonly string[],
+  state: { needs: string[]; passedNeeds: string[] },
+): V2Changes {
+  const own = new Set(question.options.map((o) => o.value));
+  const others = {
+    needs: state.needs.filter((need) => !own.has(need)),
+    passedNeeds: state.passedNeeds.filter((need) => !own.has(need)),
+  };
+  if (picked.length) return answerChanges(question, picked, others);
+  return { needs: others.needs, passed_needs: others.passedNeeds };
+}
+
+export const answeredNeedQuestionOf = (
+  response: V2Response | undefined,
+  asked: readonly string[],
+) =>
+  response?.clarification.questions.find(
+    (q) =>
+      asked.includes(q.id) && q.options.some((o) => o.parameter === 'needs'),
+  );
 
 export function otherChanges(
   question: V2Question | undefined,

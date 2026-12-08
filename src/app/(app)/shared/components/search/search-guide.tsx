@@ -37,6 +37,7 @@ import { useNavigateAiSearch } from '@/app/(app)/features/search/hooks';
 import {
   guideQuestionOf,
   totalOf,
+  useAnswerBack,
   useV2Navigate,
   useV2Search,
   useV2Url,
@@ -323,7 +324,8 @@ export function SearchGuideFromUrl({
     toResults,
     write,
     isPending: isWriting,
-  } = useV2Navigate();
+  } = useV2Navigate('replace');
+  const { back: backToAnswer } = useAnswerBack('guide');
   const followUp = useFollowUpSafety();
   const writeAnswer: typeof answerWrite = (q, picked, extra) => {
     trackQuestionAnswered(q, picked);
@@ -474,7 +476,7 @@ export function SearchGuideFromUrl({
     locationStep: LOCATION_STEP,
     emergencyId,
   });
-  const goBack = () => window.history.go(-(asked.length - lastBackIdx));
+  const goBack = () => backToAnswer(asked.length - lastBackIdx);
   const skipQuestion = () => answerQuestion([]);
   const notNow = () => write({ asked: [...asked, LOCATION_STEP] });
   const answerQuestion = (labels: string[]) => {

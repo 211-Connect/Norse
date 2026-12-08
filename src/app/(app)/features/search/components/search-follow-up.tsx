@@ -1,7 +1,7 @@
 'use client';
 
 import { atom, useAtom, useAtomValue, useSetAtom } from 'jotai';
-import { ArrowLeft, ArrowUp, Check, ChevronDown, Info } from 'lucide-react';
+import { ArrowUp, Check, ChevronDown, ChevronLeft, Info } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
@@ -308,6 +308,22 @@ const PIN_TOP = 48;
 const PINNED =
   'fixed inset-x-0 top-12 z-30 flex max-h-[calc(100dvh-8rem)] flex-col gap-1 overflow-y-auto overscroll-contain border-b bg-white px-2.5 py-1 shadow-sm print:hidden';
 
+function BackChevron({ onClick }: { onClick: () => void }) {
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      type="button"
+      aria-label="Previous question"
+      className="text-primary hover:bg-primary/10 -ml-2 size-11 shrink-0 self-start rounded-full"
+      data-testid="refine-back"
+      onClick={onClick}
+    >
+      <ChevronLeft className="size-5" aria-hidden="true" />
+    </Button>
+  );
+}
+
 function AddMoreLine({
   noted,
   onSubmit,
@@ -326,19 +342,7 @@ function AddMoreLine({
       data-question="done"
     >
       <div className="flex items-center gap-1">
-        {onBack && (
-          <Button
-            variant="ghost"
-            size="icon"
-            type="button"
-            aria-label="Previous question"
-            className="text-primary hover:bg-primary/10 -ml-2 size-9 shrink-0 rounded-full"
-            data-testid="refine-back"
-            onClick={onBack}
-          >
-            <ArrowLeft className="size-5" aria-hidden="true" />
-          </Button>
-        )}
+        {onBack && <BackChevron onClick={() => onBack()} />}
         <Button
           variant="link"
           type="button"
@@ -798,18 +802,7 @@ export function SearchRefineQuestion() {
               {noted}
             </p>
           </div>
-          {canGoBack && (
-            <Button
-              variant="link"
-              type="button"
-              className="h-auto min-h-11 self-start px-1 text-sm"
-              data-testid="refine-back"
-              onClick={back}
-            >
-              <ArrowLeft className="size-4" aria-hidden="true" />
-              Back
-            </Button>
-          )}
+          {canGoBack && <BackChevron onClick={() => back()} />}
           {picks.length > 0 && !collapsed && (
             <div
               className={cn(

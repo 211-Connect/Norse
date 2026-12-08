@@ -50,6 +50,7 @@ import {
   isV2Body,
   newTextIsCrisis,
   answerChanges,
+  answeredNeedQuestionOf,
   nextV2Params,
   popTrail,
   pushTrail,
@@ -298,25 +299,55 @@ export function useNeedLabels(
   );
 }
 
-export function useAnswerBack() {
+export function useAnsweredNeedQuestion() {
+  const { params, query, asked } = useV2Url();
+  const { tenantId, featureFlags, search } = useAppConfig();
+  const locale = useV2Locale();
+  const placeBlocked = useResultsBlockedWithoutPlace();
+  const callString = v2CallString(
+    nextV2Params(params, { needs: null, passed_needs: null }),
+    v2PageCap(search, search.resultsLimit),
+  );
+  const { data } = useQuery(
+    v2SearchQueryOptions({
+      tenantId,
+      locale,
+      callString,
+      limit: search.resultsLimit,
+      enabled:
+        featureFlags.enableV2Api &&
+        Boolean(query && tenantId && asked.length) &&
+        !placeBlocked,
+    }),
+  );
+  return answeredNeedQuestionOf(data, asked);
+}
+
+export function useAnswerBack(placement: 'results' | 'guide' = 'results') {
   const { query } = useV2Url();
   const pathname = usePathname();
   const router = useRouter();
   const [trail, setTrail] = useAtom(answerTrailAtom);
   const [, startTransition] = useTransition();
   const canGoBack = popTrail(trail, query).prev !== undefined;
-  const back = useCallback(() => {
-    const { prev, rest } = popTrail(trail, query);
-    if (!prev) return;
-    setTrail(rest);
-    startTransition(() => {
-      router.push(`${pathname}?${prev.params}`, { scroll: false });
-    });
-  }, [trail, query, pathname, router, setTrail]);
+  const back = useCallback(
+    (steps = 1) => {
+      const { prev, rest } = popTrail(trail, query, steps);
+      if (!prev) return;
+      setTrail(rest);
+      const params = new URLSearchParams(prev.params);
+      if (placement === 'results') params.delete('refine');
+      const history = placement === 'results' ? 'push' : 'replace';
+      startTransition(() => {
+        router[history](`${pathname}?${params.toString()}`, { scroll: false });
+      });
+    },
+    [trail, query, pathname, router, setTrail, placement],
+  );
   return { canGoBack, back };
 }
 
-export function useV2Navigate() {
+export function useV2Navigate(defaultHistory: 'push' | 'replace' = 'push') {
   const { params, query, needs, passedNeeds, asked } = useV2Url();
   const setTrail = useSetAtom(answerTrailAtom);
   const appConfig = useAppConfig();
@@ -326,10 +357,10 @@ export function useV2Navigate() {
   useReportResultsLoading(isPending);
 
   const write = useCallback(
-    (changes: V2Changes, history: 'push' | 'replace' = 'push') => {
+    (changes: V2Changes, history = defaultHistory) => {
       const next = nextV2Params(params, changes);
       rememberAnswer(changes, next);
-      if (history === 'push' && 'asked' in changes) {
+      if ('asked' in changes) {
         const entry = { query, params: params.toString() };
         setTrail((trail) =>
           pushTrail(
@@ -342,7 +373,7 @@ export function useV2Navigate() {
         router[history](`${pathname}?${next.toString()}`, { scroll: false });
       });
     },
-    [params, query, pathname, router, setTrail],
+    [params, query, pathname, router, setTrail, defaultHistory],
   );
 
   const answer = useCallback(
@@ -357,7 +388,7 @@ export function useV2Navigate() {
   );
 
   const toResults = useCallback(
-    (changes: V2Changes = {}, history: 'push' | 'replace' = 'push') => {
+    (changes: V2Changes = {}, history = defaultHistory) => {
       const next = nextV2Params(params, changes);
       rememberAnswer(changes, next);
       startTransition(() => {
@@ -367,7 +398,7 @@ export function useV2Navigate() {
         );
       });
     },
-    [appConfig.search.searchEngine, params, router],
+    [appConfig.search.searchEngine, params, router, defaultHistory],
   );
 
   const answerToResults = useCallback(

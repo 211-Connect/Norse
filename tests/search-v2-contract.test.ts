@@ -1140,3 +1140,21 @@ test('popTrail: drops entries of another query', () => {
   const e1 = { query: 'q', params: 'query=q' };
   assert.deepEqual(popTrail([e1, old], 'q'), { prev: e1, rest: [] });
 });
+
+test('repickChanges replaces only the answered question picks', async () => {
+  const { repickChanges } =
+    await import('../src/app/(app)/features/search/v2/v2-contract');
+  const question = {
+    id: 'area:X',
+    options: ['a', 'b'].map((value) => ({ value, parameter: 'needs' })),
+  } as never;
+  const state = { needs: ['a', 'z'], passedNeeds: ['b', 'y'] };
+  assert.deepEqual(repickChanges(question, ['b'], state), {
+    needs: ['z', 'b'],
+    passed_needs: ['y', 'a'],
+  });
+  assert.deepEqual(repickChanges(question, [], state), {
+    needs: ['z'],
+    passed_needs: ['y'],
+  });
+});

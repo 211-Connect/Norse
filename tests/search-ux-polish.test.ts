@@ -225,10 +225,7 @@ test('guide back: small arrow beside the title, never back to the emergency ques
   assert.match(guide, /aria-label="Previous question"/);
   assert.doesNotMatch(guide, />\s*Back\s*<\/button>/);
   assert.match(guide, /id !== emergencyId && i >= askedAtStart\.current/);
-  assert.match(
-    guide,
-    /window\.history\.go\(-\(asked\.length - lastBackIdx\)\)/,
-  );
+  assert.match(guide, /backToAnswer\(asked\.length - lastBackIdx\)/);
   const arrow = guide.indexOf('data-testid="guide-back"');
   assert.ok(arrow > guide.indexOf('card && style && question'));
   assert.ok(arrow < guide.indexOf('id="guide-question"'));
