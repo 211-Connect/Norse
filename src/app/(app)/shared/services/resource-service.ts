@@ -8,6 +8,7 @@ import type { TransformedResourceOpenApiDto } from '@/lib/api/generated/data-con
 import type { Resource, ServiceArea } from '@/types/resource';
 import { ensureUrlProtocol } from '@/utils';
 import { getApiHeaders } from '@/lib/api';
+import { analyticsContextHeaders } from '@/lib/analytics-context/context-headers';
 
 import { resourceNavHeaders } from '../lib/nav-from/nav-from';
 
@@ -153,6 +154,7 @@ async function fetchAndTransformResourceOrigin(
   } as const;
   const headers = {
     ...(await getApiHeaders(tenantId, locale)),
+    ...(await analyticsContextHeaders(tenantId, locale)),
     ...resourceNavHeaders(searchId, rank),
   };
 
