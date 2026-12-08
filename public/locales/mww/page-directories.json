@@ -106,6 +106,8 @@
     "location_name_placeholder": "Seattle, WA",
     "coords_placeholder": "-122.3321,47.6062",
     "radius_label": "Lub vojvoog tsis tas li",
+    "radius_area_label": "Qhov deb ntxiv dhau thaj chaw, hauv mais (tsis txhob sau dab tsi rau thaj chaw ntawd xwb)",
+    "radius_area_detail_label": "Qhov deb ntxiv dhau ntawm thaj chaw",
     "radius_placeholder": "25"
   },
   "query_params_label": "Cov lus nug parameters",

@@ -106,6 +106,8 @@
     "location_name_placeholder": "सिएटल, डब्ल्यूए",
     "coords_placeholder": "-122.3321,47.6062",
     "radius_label": "डिफ़ॉल्ट त्रिज्या",
+    "radius_area_label": "निर्धारित क्षेत्र से अतिरिक्त दूरी, मील में (केवल क्षेत्र के लिए रिक्त छोड़ दें)",
+    "radius_area_detail_label": "क्षेत्र से परे अतिरिक्त दूरी",
     "radius_placeholder": "25"
   },
   "query_params_label": "क्वेरी पैरामीटर",

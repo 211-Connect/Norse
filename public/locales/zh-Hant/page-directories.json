@@ -106,6 +106,8 @@
     "location_name_placeholder": "華盛頓州西雅圖",
     "coords_placeholder": "-122.3321,47.6062",
     "radius_label": "預設半徑",
+    "radius_area_label": "超出區域範圍的額外距離，以英里為單位（如果只填寫區域，則留空）",
+    "radius_area_detail_label": "超出該區域的額外距離",
     "radius_placeholder": "25"
   },
   "query_params_label": "查詢參數",

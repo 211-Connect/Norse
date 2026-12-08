@@ -106,6 +106,8 @@
     "location_name_placeholder": "Seattle, Washington",
     "coords_placeholder": "-122.3321, 47.6062",
     "radius_label": "Zadani radijus",
+    "radius_area_label": "Dodatna udaljenost izvan područja, u miljama (ostavite prazno samo za područje)",
+    "radius_area_detail_label": "Dodatna udaljenost izvan područja",
     "radius_placeholder": "25"
   },
   "query_params_label": "Parametri upita",
