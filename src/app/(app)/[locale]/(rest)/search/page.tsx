@@ -10,6 +10,8 @@ import { DEFAULT_SEARCH_CARD_LAYOUT } from '@/app/(app)/features/search/types/ca
 import { PageWrapper } from '@/app/(app)/shared/components/page-wrapper';
 import initTranslations from '@/app/(app)/shared/i18n/i18n';
 import { findResources } from '@/app/(app)/shared/services/search-service';
+import { readRefinementNavFrom } from '@/app/(app)/shared/lib/nav-from/nav-from-server';
+import type { RefinementNavFrom } from '@/app/(app)/shared/lib/nav-from/nav-from';
 import { type ResultType } from '@/app/(app)/shared/store/results';
 import { getAppConfigWithoutHost } from '@/app/(app)/shared/utils/appConfig';
 import { toPinsQuery } from '@/app/(app)/shared/lib/search-params';
@@ -38,6 +40,7 @@ const i18nNamespaces = ['page-search', 'page-resource', 'page-list', 'common'];
 const getPageData = cache(async function (
   locale: string,
   rawParams: RawSearchParams,
+  navFrom: RefinementNavFrom | undefined,
 ) {
   const appConfig = await getAppConfigWithoutHost(locale);
 
@@ -96,6 +99,7 @@ const getPageData = cache(async function (
     limit,
     appConfig.tenantId,
     appConfig.search.searchEngine,
+    { navFrom },
   );
 
   if (!searchResult) {
@@ -213,7 +217,12 @@ export default async function SearchPage({
     pinsQuery,
     page: currentPage,
     appConfig,
-  } = await getPageData(locale, searchParamsResult);
+  } = await getPageData(
+    locale,
+    searchParamsResult,
+    // The page change or refinement that led here, consumed by the proxy (docs/nav-from.md).
+    await readRefinementNavFrom(),
+  );
   const aiSearchAlert = envelope.a;
   const listTotal = appConfig.search.showAllResultsOnMap
     ? Math.min(totalResults, MAP_PINS_LIMIT)
