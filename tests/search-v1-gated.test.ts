@@ -16,7 +16,7 @@ test('row 8, search-bar.tsx: the hook split changes nothing for v1 (no maxWords,
   assert.match(s, /export function useSearchBarOptions/);
   assert.match(
     s,
-    /const \{ options, isLoading \} = useSearchBarOptions\(searchTerm\);/,
+    /const \{ options, isLoading \} = useSearchBarOptions\(searchTerm, \{\s*pickedLabel,\s*\}\);/,
   );
   assert.doesNotMatch(
     s.slice(s.indexOf('export function SearchBar(')),

@@ -1,4 +1,5 @@
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
+import { useSearchSurface } from '@/app/(app)/shared/hooks/use-search-surface';
 import {
   ResourceEntry,
   trackSearchEvent,
@@ -36,6 +37,7 @@ export const useNavigateAiSearch = ({
   const distance = useAtomValue(searchDistanceAtom);
   const setSearchEntry = useSetAtom(searchEntryAtom);
   const trackV2 = useTrackV2Search();
+  const surface = useSearchSurface();
 
   return useCallback(
     ({
@@ -100,6 +102,7 @@ export const useNavigateAiSearch = ({
                   query,
                   queryLabel: String(search.queryLabel ?? ''),
                   tenantId: appConfig.tenantId ?? '',
+                  ...surface,
                   ...resolvedLocationPayload,
                 },
                 appConfig.sessionId,
@@ -138,6 +141,7 @@ export const useNavigateAiSearch = ({
       setDialogOpen,
       setSearchEntry,
       startTransition,
+      surface,
     ],
   );
 };

@@ -69,7 +69,7 @@ export type V2Region = {
 
 export type V2ResolvedLocation = {
   regions: V2Region[];
-  area_match: 'located' | 'located_or_serving' | 'serving';
+  radius_match: 'located' | 'serving';
   unlocated: 'none' | 'virtual' | 'all';
 };
 
@@ -597,7 +597,7 @@ export const V2_PASSTHROUGH_KEYS = [
   'organization_id',
   'geo_type',
   'region',
-  'area_match',
+  'radius_match',
   'unlocated',
 ] as const;
 

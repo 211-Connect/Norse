@@ -39,6 +39,7 @@
     "miles": "ମାଇଲ୍",
     "miles_short": "ମାଇଲ୍",
     "any": "ଯେକୌଣସି",
+    "area_only": "କେବଳ କ୍ଷେତ୍ର",
     "taxonomies": "ବର୍ଗୀକରଣ",
     "suggestions": "ପରାମର୍ଶ",
     "use_my_location": "ମୋ ଲୋକେସନ୍ ବ୍ୟବହାର କରନ୍ତୁ",
@@ -172,7 +173,8 @@
     "provided_by": "ଦ୍ଵାରା ପ୍ରଦାନ କରାଯାଇଥିବା ଡାଟା"
   },
   "footer": {
-    "copyright": "© କପିରାଇଟ୍ {{text}}"
+    "copyright": "© କପିରାଇଟ୍ {{text}}",
+    "sitemap": "ସାଇଟମ୍ୟାପ୍"
   },
   "carousel": {
     "previous": "ପୂର୍ବବର୍ତ୍ତୀ",

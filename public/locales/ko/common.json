@@ -39,6 +39,7 @@
     "miles": "마일리지",
     "miles_short": "마일",
     "any": "어떤",
+    "area_only": "해당 지역만 해당",
     "taxonomies": "분류",
     "suggestions": "제안",
     "use_my_location": "내 위치 사용",
@@ -172,7 +173,8 @@
     "provided_by": "데이터 제공"
   },
   "footer": {
-    "copyright": "© 저작권 {{text}}"
+    "copyright": "© 저작권 {{text}}",
+    "sitemap": "사이트맵"
   },
   "carousel": {
     "previous": "이전의",

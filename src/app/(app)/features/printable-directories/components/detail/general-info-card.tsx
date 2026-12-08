@@ -22,7 +22,6 @@ import { useShareUrlBase } from '../../hooks/use-share-url-base';
 import { getLanguageName } from '@/app/(app)/shared/lib/language-names';
 
 import { getAccessPolicyLabel, orderLocales } from '../../utils';
-import { areaMatchLabel } from '../area-match-select';
 import { EditDirectoryDialog } from '../edit-directory-dialog';
 import { CopyShareUrlButton } from './copy-share-url-button';
 import { DirectoryImageThumbnail } from './directory-image-thumbnail';
@@ -177,32 +176,24 @@ export function GeneralInfoCard({
             </span>{' '}
             {directory.defaultQueryConfig?.locationName || '-'}
           </Typography>
-          {directory.defaultQueryConfig?.regionId ? (
-            <Typography as="p" variant="paragraph" size="sm">
-              <span className="font-medium">
-                {t('default_query_config.area_match_label', {
-                  ns: 'page-directories',
-                  defaultValue: 'Which resources to list',
-                })}
-                :
-              </span>{' '}
-              {areaMatchLabel(
-                t,
-                directory.defaultQueryConfig.areaMatch ?? null,
-              )}
-            </Typography>
-          ) : (
-            <Typography as="p" variant="paragraph" size="sm">
-              <span className="font-medium">
-                {t('default_query_config.radius_label', {
-                  ns: 'page-directories',
-                  defaultValue: 'Default radius',
-                })}
-                :
-              </span>{' '}
-              {directory.defaultQueryConfig?.radius ?? '-'}
-            </Typography>
-          )}
+          <Typography as="p" variant="paragraph" size="sm">
+            <span className="font-medium">
+              {directory.defaultQueryConfig?.regionId
+                ? t('default_query_config.radius_area_detail_label', {
+                    ns: 'page-directories',
+                    defaultValue: 'Miles past the area',
+                  })
+                : t('default_query_config.radius_label', {
+                    ns: 'page-directories',
+                    defaultValue: 'Default radius',
+                  })}
+              :
+            </span>{' '}
+            {directory.defaultQueryConfig?.radius ??
+              (directory.defaultQueryConfig?.regionId
+                ? t('search.area_only', { ns: 'common' })
+                : '-')}
+          </Typography>
           {canUploadLogo && (
             <div className="space-y-1">
               <Typography as="p" variant="paragraph" size="sm">

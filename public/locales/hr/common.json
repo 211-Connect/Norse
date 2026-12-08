@@ -39,6 +39,7 @@
     "miles": "Milje",
     "miles_short": "mi",
     "any": "Bilo koji",
+    "area_only": "Samo područje",
     "taxonomies": "Taksonomije",
     "suggestions": "Prijedlozi",
     "use_my_location": "Koristi moju lokaciju",
@@ -172,7 +173,8 @@
     "provided_by": "Podaci koje je pružio"
   },
   "footer": {
-    "copyright": "© Autorska prava {{text}}"
+    "copyright": "© Autorska prava {{text}}",
+    "sitemap": "Karta web-mjesta"
   },
   "carousel": {
     "previous": "Prethodno",

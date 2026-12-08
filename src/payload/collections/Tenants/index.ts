@@ -15,6 +15,7 @@ import { pushAnalyticsConfigToCacheAfterChangeHook } from './hooks/pushAnalytics
 import { removeRelatedResources } from './hooks/removeRelatedResources';
 import { revalidateCache } from './hooks/revalidateCache';
 import { hasResourceDirectory } from './validators/hasResourceDirectory';
+import { validateBotPolicyField } from './validators/validateBotPolicy';
 import { bulkSetTenantApiKeys } from '@/payload/endpoints/bulkSetTenantApiKeys';
 
 export const Tenants: CollectionConfig = {
@@ -176,6 +177,19 @@ export const Tenants: CollectionConfig = {
               },
             },
           ],
+        },
+        {
+          // docs/bot-policy.md: only this site's choices are stored; the
+          // effective policy is resolved per request from the catalog.
+          name: 'botPolicy',
+          label: 'Bots and crawlers',
+          type: 'json',
+          validate: validateBotPolicyField,
+          admin: {
+            components: {
+              Field: '@/payload/components/BotPolicyField',
+            },
+          },
         },
       ],
     },

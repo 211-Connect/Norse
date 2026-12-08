@@ -2,9 +2,8 @@
 
 import { useAtomValue } from 'jotai';
 import dynamic from 'next/dynamic';
-import { useSearchParams } from 'next/navigation';
 import qs from 'qs';
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { DirectoryPrintControl } from '@/app/(app)/shared/components/directory-print/directory-print-control';
@@ -24,6 +23,7 @@ import {
   queryTypeAtom,
 } from '@/app/(app)/shared/store/search';
 
+import { useEffectiveSearchParams } from '../context/fixed-search-context';
 import { useSearchResults } from '../context/search-results-context';
 import { SearchCardLayoutConfig } from '../types/card-layout-config';
 import { PrintableDirectoryContextBanner } from './printable-directory-context-banner';
@@ -47,6 +47,8 @@ type ResultsSectionProps = {
   cardLayout: SearchCardLayoutConfig;
   aiSearchAlert?: string;
   className?: string;
+  header?: ReactNode;
+  footer?: ReactNode;
 };
 
 const getAiAlertMessageKey = (aiSearchAlert?: string): string | undefined => {
@@ -95,11 +97,14 @@ export function ResultsSection({
   cardLayout,
   aiSearchAlert,
   className,
+  header,
+  footer,
 }: ResultsSectionProps) {
   const { t } = useTranslation('page-search');
   const appConfig = useAppConfig();
   const v2 = appConfig.featureFlags.enableV2Api;
-  const searchParams = useSearchParams();
+  // On a landing page, the page's own search is not in the query string.
+  const searchParams = useEffectiveSearchParams();
   const resultsHeadingRef = useRef<HTMLHeadingElement>(null);
   const { results, totalResults, currentPage } = useSearchResults();
   const { failed } = useV2Failure();
@@ -201,6 +206,7 @@ export function ResultsSection({
       >
         Search Results
       </h2>
+      {header}
       <div className="flex flex-col gap-3 print:hidden">
         {directoryContext && (
           <PrintableDirectoryContextBanner
@@ -244,6 +250,7 @@ export function ResultsSection({
         <RenderResults cardLayout={cardLayout} />
         {!failed && <ResultsPagination />}
       </div>
+      {footer}
     </section>
   );
 }

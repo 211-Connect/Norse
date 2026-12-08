@@ -106,6 +106,8 @@
     "location_name_placeholder": "Seattle, WA",
     "coords_placeholder": "-122.3321,47.6062",
     "radius_label": "Domyślny promień",
+    "radius_area_label": "Dodatkowa odległość poza obszarem w milach (pozostaw puste pole tylko dla obszaru)",
+    "radius_area_detail_label": "Dodatkowy dystans poza obszarem",
     "radius_placeholder": "25"
   },
   "query_params_label": "Parametry zapytania",

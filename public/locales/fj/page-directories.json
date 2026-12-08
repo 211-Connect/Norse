@@ -106,6 +106,8 @@
     "location_name_placeholder": "Siateli, WA",
     "coords_placeholder": "-122,3321,47,6062",
     "radius_label": "Radius taumada",
+    "radius_area_label": "Na yawa tale eso ena taudaku ni vanua, ena maile (biuta lala me baleta na vanua duadua ga)",
+    "radius_area_detail_label": "Na yawa tale eso ena taudaku ni vanua",
     "radius_placeholder": "25"
   },
   "query_params_label": "Paramita ni taro",

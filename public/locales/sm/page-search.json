@@ -29,5 +29,9 @@
   "age_filter_placeholder": "Ulufale tausaga",
   "ai_broadened_results_alert": "Na matou faʻaalia ni taunuuga lautele auā e ono manaʻomia nisi faʻamatalaga auiliili i lau talosaga. E mafai ona e faʻaleleia atili e ala i le faʻaaogaina o autu poʻo ni fautuaga.",
   "ai_broadened_results_alert_low_info": "Na matou faʻaalia ni taunuuga lautele auā e ono manaʻomia e lau sailiga nisi faʻamatalaga auiliili. E mafai ona e faʻaleleia atili e ala i le faʻaaogaina o autu poʻo fautuaga.",
-  "ai_broadened_results_alert_low_confidence": "Na matou faʻaalia ni taunuuga lautele ona matou te leʻi mautinoa i le fetaui sili ona lelei. E mafai ona e faʻaleleia atili e ala i le faʻaaogaina o autu poʻo fautuaga."
+  "ai_broadened_results_alert_low_confidence": "Na matou faʻaalia ni taunuuga lautele ona matou te leʻi mautinoa i le fetaui sili ona lelei. E mafai ona e faʻaleleia atili e ala i le faʻaaogaina o autu poʻo fautuaga.",
+  "map_legend_reach": "I totonu o le {{miles}} maila mai le {{name}}",
+  "radius_hint_area_only": "O lo'o fa'aalia ai auaunaga o lo'o i totonu o lenei eria po'o le tautua atu i ai.",
+  "radius_hint_located": "O lo'o fa'aalia auaunaga o lo'o i totonu o le {{miles}} maila mai lenei eria, po'o le tautua atu i ai.",
+  "radius_hint_serving": "O lo'o fa'aalia auaunaga o lo'o i totonu o lenei eria, po'o le tautua i nofoaga i totonu ole {{miles}} maila mai ai."
 }

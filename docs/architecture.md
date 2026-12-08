@@ -42,6 +42,7 @@ src/app/(app)/
 │   ├── resource/
 │   ├── favorites/
 │   ├── printable-directories/
+│   ├── landing-pages/   SEO landing pages ([landing-pages.md](landing-pages.md))
 │   └── error/
 └── shared/           cross-feature code
 ```
@@ -77,7 +78,8 @@ successfully (since that instance started) gets default locales and **no
 login wall**.
 
 Every page is served with `Cache-Control: private, no-cache`, except resource
-detail pages (`private, max-age=1800`): all pages render per request (CSP
+detail pages (`private, max-age=1800`; `private, no-store` when the response
+consumed a `nav-from` cookie, see [nav-from.md](/docs/nav-from.md)): all pages render per request (CSP
 nonce, cookies), so none may sit in a shared cache. Cacheable HTML is
 ISS-2681 ([seo.md](/docs/seo.md)).
 
@@ -242,9 +244,9 @@ tenant: its images (`norse-app-mboa`, `norse-cms-mboa`) are built with
 (`MBOA_PROXY_IP` in `src/lib/arcjet/client-ip.ts`). That IP is in Arcjet's trusted
 `proxies` list, so Arcjet resolves the real client from `x-forwarded-for`
 instead of treating every MBOA visitor as one address. The proxy IP is not
-allow-listed as a bot; bots behind it are still detected (the allow list in
-`ARCJET_ALLOWED_BOTS` names the ones MBOA depends on, e.g.
-`SITEIMPROVE_CRAWLER`). `mboa.c211.io` stays in `ARCJET_UNENFORCED_HOSTS`
+allow-listed as a bot; bots behind it are still detected (the default bot
+policy allows the ones MBOA depends on, e.g. `SITEIMPROVE_CRAWLER`; see
+[bot-policy.md](/docs/bot-policy.md)). `mboa.c211.io` stays in `ARCJET_UNENFORCED_HOSTS`
 (and out of `ARCJET_ENFORCED_HOSTS` on the MBOA app) until MNIT confirms
 which automated traffic is theirs
 (ISS-1737): Arcjet still runs and writes `arcjet_decision` records with `enforced=false`,
@@ -260,13 +262,12 @@ handling or Arcjet rules should be checked against this deployment.
 The rule set (`buildArcjetRules` in `src/lib/arcjet/rules.ts`) also carries a
 `filter` rule denying requests with no `User-Agent`
 (`NO_USER_AGENT_FILTER`, ISS-1744): such requests cannot be evaluated by the
-bot rule and otherwise end as `CONCLUSION_ERROR` (fail-open). It runs in
-`DRY_RUN`, so the decision stays ALLOW and matches appear in the
-`dry_run_matches` field of `arcjet_decision` records (capped per route and
-rule). The promotion step is to read the dry-run impact
-after deploy (Arcjet dashboard and those log lines) and then flip the mode to
-`LIVE`. On 2026-10-16 the only traffic observed in this class was Outlook
-link-scanning from Microsoft's `2a01:111:f400::/48` range.
+bot rule and otherwise end as `CONCLUSION_ERROR` (fail-open). It is `LIVE`
+(645 matches in the 7 days to 2026-12-01). On 2026-10-16 the only traffic
+observed in this class was Outlook link-scanning from Microsoft's
+`2a01:111:f400::/48` range. The full rule list, the code rules and how a
+`DRY_RUN` rule is promoted are in [bot-protection.md](/docs/bot-protection.md)
+("Rules").
 
 #### Blocked traffic analytics (ISS-2366)
 

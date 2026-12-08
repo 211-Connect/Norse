@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 
 import type { ArcjetRequestContext } from './request';
 import { isInternalHeaderName } from './request';
+import { type RequestSignal, requestSignals } from './signals';
 
 /**
  * Generic request features for the `arcjet_decision` record: header values
@@ -307,6 +308,8 @@ export interface RequestFeatures {
   fields: Record<string, FeatureValue>;
   signature: string;
   checks: string[];
+  /** `requestSignals`: the checks plus request-level signals. */
+  signals: RequestSignal[];
   refPathEmpty: boolean;
 }
 
@@ -362,6 +365,12 @@ export function requestFeatures(
     fields,
     signature,
     checks,
+    signals: requestSignals({
+      headers,
+      checks,
+      clientReturning: context.clientReturning,
+      ajSignalsPresent: context.ajSignalsPresent,
+    }),
     refPathEmpty: shape.ref_path_empty === true,
   };
 }

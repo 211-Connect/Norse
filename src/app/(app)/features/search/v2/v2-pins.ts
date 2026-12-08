@@ -21,7 +21,7 @@ export const PINS_FORWARD = [
   'distance',
   'town',
   'region',
-  'area_match',
+  'radius_match',
   'unlocated',
   'age',
   'organization_id',
