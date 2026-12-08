@@ -38,5 +38,8 @@
   },
   "ai_broadened_results_alert": "We showed broader results because your request may need more detail. You can refine using topics or suggestions.",
   "ai_broadened_results_alert_low_info": "We showed broader results because your search may need more detail. You can refine using topics or suggestions.",
-  "ai_broadened_results_alert_low_confidence": "We showed broader results because we were not confident about the best match. You can refine using topics or suggestions."
+  "ai_broadened_results_alert_low_confidence": "We showed broader results because we were not confident about the best match. You can refine using topics or suggestions.",
+  "radius_hint_area_only": "Showing services located in this area or serving it.",
+  "radius_hint_located": "Also showing services with an address within {{miles}} miles of the area's border.",
+  "radius_hint_serving": "Also showing services that serve places within {{miles}} miles of the area's border."
 }

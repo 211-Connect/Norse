@@ -53,7 +53,8 @@ async function getRegionAreaOrigin(
  * A Region's outline, and with `distance` the outline grown by that many
  * miles, or null when the id is invalid or the Norse API fails. Boundaries are
  * the same for every tenant and change only on a reseed, so the cache key has
- * no tenant and the entry lives a day. Not a Server Action: only
+ * no tenant and the entry lives a day; with miles, only an answer that has
+ * the grown shape is cached. Not a Server Action: only
  * `/api/region-area` calls it, with the tenant of the host.
  */
 export async function getRegionArea(
@@ -68,6 +69,9 @@ export async function getRegionArea(
     miles ? `region_area:${id}:${miles}` : `region_area:${id}`,
     () => getRegionAreaOrigin(id, tenantId, miles),
     { redis: true, memory: true, ttl: ONE_DAY },
+    // With miles, an answer without the grown shape (an API older than the
+    // radius, or a shape it could not build) is not kept for a day.
+    (area) => !miles || Boolean(area?.reach),
   ).catch((err) => {
     log.error({ err, tenantId, regionId: id }, 'Region area fetch failed');
     return null;

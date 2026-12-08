@@ -30,5 +30,8 @@
   "ai_broadened_results_alert": "Nou te montre rezilta ki pi laj paske demann ou an ka bezwen plis detay. Ou ka rafine l avèk sijè oswa sijesyon.",
   "ai_broadened_results_alert_low_info": "Nou te montre rezilta ki pi laj paske rechèch ou a ka bezwen plis detay. Ou ka rafine l avèk sijè oswa sijesyon.",
   "ai_broadened_results_alert_low_confidence": "Nou te montre rezilta ki pi laj paske nou pa t sèten sou pi bon match la. Ou ka rafine lè w sèvi ak sijè oswa sijesyon.",
-  "map_legend_reach": "Nan yon distans {{miles}} mil de {{name}}"
+  "map_legend_reach": "Nan yon distans {{miles}} mil de {{name}}",
+  "radius_hint_area_only": "Montre sèvis ki sitiye nan zòn sa a oswa k ap sèvi li.",
+  "radius_hint_located": "Ap montre tou sèvis ki gen yon adrès nan {{miles}} mil apati fwontyè zòn nan.",
+  "radius_hint_serving": "Montre tou sèvis ki desèvi kote ki nan yon distans {{miles}} mil apati fwontyè zòn nan."
 }

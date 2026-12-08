@@ -71,6 +71,9 @@ async function expectAreaSearch(page: Page, area: AreaPick) {
     timeout: UI_SHELL_TIMEOUT_MS,
   });
   await expect(page.getByTestId('map-legend-reach')).toHaveCount(0);
+  await expect(page.getByTestId('radius-explainer')).toContainText(
+    'in this area or serving it',
+  );
 
   await expect(page.getByTestId('map-legend-area')).toContainText(
     area.legendName,
@@ -91,6 +94,7 @@ async function expectPointSearch(page: Page) {
     timeout: UI_SHELL_TIMEOUT_MS,
   });
   await expect(page.getByTestId('map-legend-area')).toHaveCount(0);
+  await expect(page.getByTestId('radius-explainer')).toHaveCount(0);
   await expect(page.getByTestId('search-map')).not.toHaveAttribute(
     'data-search-area',
     'shown',
@@ -139,6 +143,9 @@ test.describe('Area search', () => {
     await expect(page.getByTestId('map-legend-reach')).toContainText(
       `${miles} miles`,
       { timeout: UI_SHELL_TIMEOUT_MS },
+    );
+    await expect(page.getByTestId('radius-explainer')).toContainText(
+      `within ${miles} miles of the area's border`,
     );
     await expect(page.getByTestId('search-map')).toHaveAttribute(
       'data-search-reach',

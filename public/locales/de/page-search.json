@@ -30,5 +30,8 @@
   "ai_broadened_results_alert": "Wir haben Ihnen allgemeinere Ergebnisse angezeigt, da Ihre Anfrage möglicherweise detailliertere Informationen benötigt. Sie können Ihre Suche mithilfe von Themen oder Vorschlägen verfeinern.",
   "ai_broadened_results_alert_low_info": "Wir haben Ihnen umfassendere Ergebnisse angezeigt, da Ihre Suche möglicherweise detailliertere Angaben erfordert. Sie können Ihre Suche mithilfe von Themen oder Vorschlägen verfeinern.",
   "ai_broadened_results_alert_low_confidence": "Wir haben breitere Ergebnisse angezeigt, da wir uns bei der Auswahl der besten Übereinstimmung nicht sicher waren. Sie können die Ergebnisse mithilfe von Themen oder Vorschlägen verfeinern.",
-  "map_legend_reach": "Innerhalb von {{miles}} Meilen von {{name}}"
+  "map_legend_reach": "Innerhalb von {{miles}} Meilen von {{name}}",
+  "radius_hint_area_only": "Anzeige von Dienstleistungen, die sich in diesem Gebiet befinden oder dieses Gebiet bedienen.",
+  "radius_hint_located": "Es werden auch Dienste angezeigt, deren Adresse innerhalb von {{miles}} Meilen von der Gebietsgrenze liegt.",
+  "radius_hint_serving": "Es werden auch Dienstleistungen angezeigt, die Orte innerhalb von {{miles}} Meilen von der Gebietsgrenze bedienen."
 }

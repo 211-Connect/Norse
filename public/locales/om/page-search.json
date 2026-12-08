@@ -30,5 +30,8 @@
   "ai_broadened_results_alert": "Gaaffiin keessan bal'inaan waan barbaaduuf bu'aa bal'aa agarsiifne. Mata duree ykn yaada fayyadamuun fooyyessuu dandeessa.",
   "ai_broadened_results_alert_low_info": "Barbaacha keessan bal'inaan waan barbaaduuf bu'aa bal'aa agarsiifne. Mata duree ykn yaada fayyadamuun fooyyessuu dandeessa.",
   "ai_broadened_results_alert_low_confidence": "Tapha gaarii ta'e irratti ofitti amanamummaa waan hin qabneef bu'aa bal'aa agarsiifne. Mata duree ykn yaada fayyadamuun fooyyessuu dandeessa.",
-  "map_legend_reach": "{{miles}} maayilii {{name}} keessatti."
+  "map_legend_reach": "{{miles}} maayilii {{name}} keessatti.",
+  "radius_hint_area_only": "Tajaajila naannoo kana keessatti argamu agarsiisuu ykn tajaajiluu.",
+  "radius_hint_located": "Akkasumas tajaajiloota teessoo daangaa naannoo sanaa irraa maayilii {{miles}} keessatti argamu agarsiisuu.",
+  "radius_hint_serving": "Akkasumas tajaajila iddoowwan daangaa naannoo sanaa irraa maayilii {{miles}} keessatti argaman tajaajilu agarsiisuu."
 }

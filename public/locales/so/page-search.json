@@ -30,5 +30,8 @@
   "ai_broadened_results_alert": "Waxaan soo bandhignay natiijooyin ballaaran sababtoo ah codsigaagu wuxuu u baahan karaa faahfaahin dheeraad ah. Waxaad sifeyn kartaa adoo adeegsanaya mowduucyo ama talooyin.",
   "ai_broadened_results_alert_low_info": "Waxaan soo bandhignay natiijooyin ballaaran sababtoo ah raadintaadu waxay u baahan kartaa faahfaahin dheeraad ah. Waxaad sifeyn kartaa adoo adeegsanaya mowduucyo ama talooyin.",
   "ai_broadened_results_alert_low_confidence": "Waxaan soo bandhignay natiijooyin ballaaran sababtoo ah kalsooni kuma qabno nooca ugu fiican ee la ciyaari karo. Waxaad sifeyn kartaa adoo adeegsanaya mowduucyo ama talooyin.",
-  "map_legend_reach": "Gudaha {{miles}} mayl u jirta {{name}}"
+  "map_legend_reach": "Gudaha {{miles}} mayl u jirta {{name}}",
+  "radius_hint_area_only": "Muujinaya adeegyada ku yaal aaggan ama u adeegaya.",
+  "radius_hint_located": "Sidoo kale waxay muujinaysaa adeegyo cinwaan ku yaal gudaha {{miles}} mayl u jira xadka aagga.",
+  "radius_hint_serving": "Sidoo kale waxay muujinaysaa adeegyo u adeega meelaha ku yaal {{miles}} mayl u jira xadka aagga."
 }

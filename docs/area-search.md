@@ -88,6 +88,13 @@ search map                useRegionArea(region, miles) → /api/region-area → 
   address search's radius only, so a shared area link never picks up a
   visitor's radius. `areaDistance` (`types/areaSearch.ts`) is the one place
   that reads an area radius (whole miles, 1–100).
+- **Radius explainer.** Under the select on the search page, an area search
+  shows one line (`RadiusExplainer`, `data-testid="radius-explainer"`) saying
+  what the radius adds, per the tenant's `radiusMatch`: "Showing services
+  located in this area or serving it" for Area only, else "Also showing
+  services with an address within N miles of the area's border" (`located`)
+  or "…that serve places within N miles…" (`serving`). Strings
+  `radius_hint_*` in `page-search.json`.
 - **Deep links.** `?location=…` with no coords is geocoded on the server
   (`navigateToSearchWithCoords`); a hit with `region_id` also gets `region`. A
   URL with `region` and no coords is searched as is.
@@ -102,6 +109,9 @@ search map                useRegionArea(region, miles) → /api/region-area → 
   sets `data-search-reach="shown"`. `/api/region-area` caches in Redis for a
   day under `region_area:<id>` (outline only) or `region_area:<id>:<miles>`
   (boundaries are the same for every tenant), and in the browser for a day.
+  An answer with miles but no grown shape (an API without the radius, or a
+  shape it could not build) is not cached, so deploying Norse before the API
+  doesn't leave the radius undrawn for a day.
   On failure the map frames the results as before.
 - **Landing pages.** A landing page reads `?distance=` in place (no redirect
   to `/search`); a page with it is `noindex`, with its canonical on the plain

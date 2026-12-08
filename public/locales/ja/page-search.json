@@ -30,5 +30,8 @@
   "ai_broadened_results_alert": "ご要望の内容にさらに詳しい情報が必要な場合があるため、より広範囲な検索結果を表示しました。トピックや提案機能を使って絞り込むことができます。",
   "ai_broadened_results_alert_low_info": "検索内容にさらに詳細な情報が必要な場合があるため、より広範囲な結果を表示しました。トピックや提案機能を使って絞り込むことができます。",
   "ai_broadened_results_alert_low_confidence": "最適な一致が確信できなかったため、より広範囲な結果を表示しました。トピックや提案を使用して絞り込むことができます。",
-  "map_legend_reach": "{{miles}} マイル以内 {{name}}"
+  "map_legend_reach": "{{miles}} マイル以内 {{name}}",
+  "radius_hint_area_only": "この地域にある、またはこの地域にサービスを提供しているサービスを表示します。",
+  "radius_hint_located": "また、エリア境界から{{miles}}マイル以内の住所を持つサービスも表示しています。",
+  "radius_hint_serving": "また、エリア境界から{{miles}}マイル以内の地域にサービスを提供するサービスも表示しています。"
 }

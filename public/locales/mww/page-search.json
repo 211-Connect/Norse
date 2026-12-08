@@ -30,5 +30,8 @@
   "ai_broadened_results_alert": "Peb tau pom cov txiaj ntsig dav dua vim tias koj qhov kev thov yuav xav tau cov ntaub ntawv ntxiv. Koj tuaj yeem kho kom zoo dua los ntawm kev siv cov ncauj lus lossis cov lus qhia.",
   "ai_broadened_results_alert_low_info": "Peb tau pom cov txiaj ntsig dav dua vim tias koj qhov kev tshawb nrhiav yuav xav tau cov ntaub ntawv ntxiv. Koj tuaj yeem txhim kho los ntawm kev siv cov ncauj lus lossis cov lus qhia.",
   "ai_broadened_results_alert_low_confidence": "Peb tau pom cov txiaj ntsig dav dua vim peb tsis ntseeg siab txog qhov sib phim zoo tshaj plaws. Koj tuaj yeem txhim kho siv cov ncauj lus lossis cov lus qhia.",
-  "map_legend_reach": "Nyob hauv {{miles}} mais ntawm {{name}}"
+  "map_legend_reach": "Nyob hauv {{miles}} mais ntawm {{name}}",
+  "radius_hint_area_only": "Qhia cov kev pabcuam nyob hauv thaj chaw no lossis pabcuam rau nws.",
+  "radius_hint_located": "Kuj tseem qhia cov kev pabcuam nrog qhov chaw nyob hauv {{miles}} mais ntawm ciam teb cheeb tsam.",
+  "radius_hint_serving": "Tseem qhia cov kev pabcuam uas pabcuam cov chaw nyob hauv {{miles}} mais ntawm ciam teb cheeb tsam."
 }

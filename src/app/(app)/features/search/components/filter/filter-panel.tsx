@@ -27,6 +27,7 @@ import type { LegacyAiClarifyState } from '@/app/(app)/features/search/intent';
 
 import { useSearchResults } from '../../context/search-results-context';
 import { AgeFilter } from './age-filter';
+import { RadiusExplainer } from './radius-explainer';
 import { Filters } from './filters';
 import { useFacetUiConfig } from './use-facet-ui-config';
 import { useScrollOffset } from './use-scroll-offset';
@@ -127,6 +128,7 @@ export function FilterPanel({
           }}
         />
       )}
+      {showRadius && <RadiusExplainer className="mt-1.5 print:hidden" />}
       {showAgeFilter && (
         <div className="mt-3 print:hidden">
           <AgeFilter />

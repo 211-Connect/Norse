@@ -30,5 +30,8 @@
   "ai_broadened_results_alert": "Twagaragaje ibisubizo byagutse kuko icyifuzo cyawe gishobora gukenera ibisobanuro birambuye. Ushobora kunoza ukoresheje ingingo cyangwa ibyifuzo.",
   "ai_broadened_results_alert_low_info": "Twagaragaje ibisubizo byagutse kuko ubushakashatsi bwawe bushobora gukenera ibisobanuro birambuye. Ushobora kunoza ukoresheje ingingo cyangwa ibyifuzo.",
   "ai_broadened_results_alert_low_confidence": "Twagaragaje umusaruro wagutse kuko tutari twizeye uwo duhuje neza. Ushobora kunoza ukoresheje ingingo cyangwa ibitekerezo.",
-  "map_legend_reach": "Muri kilometero {{miles}} uvuye kuri {{name}}"
+  "map_legend_reach": "Muri mayirometero {{miles}} uvuye kuri {{name}}",
+  "radius_hint_area_only": "Kwerekana serivisi ziherereye muri aka gace cyangwa kuzitanga.",
+  "radius_hint_located": "Nanone kwerekana serivisi zifite aderesi iri mu mayirometero {{miles}} uvuye ku mupaka w'akarere.",
+  "radius_hint_serving": "Hagaragajwe kandi serivisi zitanga serivisi ahantu hafi ya amayirometero {{miles}} uvuye ku mupaka w'ako gace."
 }
