@@ -106,6 +106,8 @@
     "location_name_placeholder": "સિએટલ, વોશિંગ્ટન",
     "coords_placeholder": "-૧૨૨.૩૩૨૧,૪૭.૬૦૬૨",
     "radius_label": "ડિફોલ્ટ ત્રિજ્યા",
+    "radius_area_label": "વિસ્તારની બહાર વધારાનું અંતર, માઇલમાં (માત્ર વિસ્તાર માટે ખાલી છોડી દો)",
+    "radius_area_detail_label": "વિસ્તારની બહાર વધારાનું અંતર",
     "radius_placeholder": "25"
   },
   "query_params_label": "ક્વેરી પરિમાણો",

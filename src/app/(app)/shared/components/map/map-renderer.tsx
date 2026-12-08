@@ -35,6 +35,8 @@ type MapRendererProps = {
   points?: MarkerDef[];
   /** Outline of the searched area; the user's pin is hidden with it. */
   searchArea?: ServiceAreaGeoJSON;
+  /** The searched area grown by the radius, drawn lighter under it. */
+  searchReach?: ServiceAreaGeoJSON;
   /** An area search: no user pin, even before its outline has loaded. */
   hideUserLocation?: boolean;
   userPoint?: number[] | null;
@@ -85,6 +87,7 @@ const MapRenderer = (props: MapRendererProps) => {
           disableUserLocation={props.disableUserLocation}
           points={props.points}
           searchArea={props.searchArea}
+          searchReach={props.searchReach}
         />
       </div>
     </div>

@@ -19,9 +19,15 @@ import { getNorseRole, servesPath } from './lib/norse-role';
 import { maskSecret, redactUrl } from './lib/redact';
 import type { TenantBasicConfigResponse } from './types/tenantBasicConfig';
 import { crawlTrapMiddleware } from './middlewares/crawlTrapMiddleware';
+import { repeatedLocaleMiddleware } from './middlewares/repeatedLocaleMiddleware';
 import { LOCALE_COOKIE, localeCookieOptions } from './lib/locale-cookie';
 import { keepLocaleCookieForDocumentNavigations } from './middlewares/localeCookieMiddleware';
 import { searchLinkCorrectionMiddleware } from './middlewares/searchLinkCorrectionMiddleware';
+import { finishNavFrom, takeNavFrom } from './middlewares/navFromMiddleware';
+import {
+  ensureSessionId,
+  setSessionIdCookie,
+} from './middlewares/sessionIdMiddleware';
 import { ONE_MINUTE } from './utilities/withCache';
 import { trackDependency } from './lib/telemetry/dependency';
 import { minuteLimitResponse } from './lib/load-shed/minute-limit';
@@ -198,7 +204,7 @@ export const config = {
      * - _next/image (image optimization files)
      * - favicon.ico (favicon file)
      */
-    '/((?!admin|api/auth|chrome.devtools|api|_next/static|_next/image|images|fonts|favicon.ico|robots.txt|sitemap.xml).*)',
+    '/((?!admin|api/auth|chrome.devtools|api|_next/static|_next/image|images|fonts|favicon.ico|robots.txt|sitemap.xml|sitemaps/).*)',
     { source: '/' },
   ],
 };
@@ -396,6 +402,13 @@ export async function proxy(request: NextRequest) {
   const trapped = crawlTrapMiddleware(request);
   if (trapped) return trapped;
 
+  // Permanent (301) redirect from `/{locale}/{locale}/…` to `/{locale}/…`, for stale `/es/es/search` URLs that
+  // Google still crawls. Deliberately before the tenant lookup and Arcjet: it needs no tenant data, costs no CMS
+  // call, and a crawler must get the 301 rather than a 403. What it matches, why it is safe, and when to remove
+  // it: docs/locale-routing.md, "Repeated locale prefix".
+  const repeatedLocale = repeatedLocaleMiddleware(request);
+  if (repeatedLocale) return repeatedLocale;
+
   if (request.method === 'POST' && request.url.includes('/[locale]')) {
     edgeLog('warn', 'potentially_malicious_request_blocked', {
       url: request.url,
@@ -553,6 +566,7 @@ export async function proxy(request: NextRequest) {
       rsc:
         request.headers.get('rsc') === '1' ||
         request.nextUrl.searchParams.has('_rsc'),
+      userAgent: request.headers.get('user-agent'),
     },
     tenantId,
   );
@@ -575,7 +589,8 @@ export async function proxy(request: NextRequest) {
   const { pathname } = url;
 
   // Always overwritten, so a client can't forge them (lib/arcjet/request.ts).
-  const returning = request.cookies.has(SESSION_ID);
+  // Read before `ensureSessionId` writes a new ID into the request's cookies.
+  const returning = Boolean(request.cookies.get(SESSION_ID)?.value);
   setClientRequestHeaders(request.headers, {
     method: request.method,
     clientHeaderNames,
@@ -622,15 +637,12 @@ export async function proxy(request: NextRequest) {
     return searchCorrectionResponse;
   }
 
-  // Session ID handling
-  let sessionId: string | undefined;
-  if (request.cookies.has(SESSION_ID)) {
-    sessionId = request.cookies.get(SESSION_ID)?.value;
-  }
+  // Session ID (docs/session-id.md): a new ID goes into the request too, so
+  // the first render and the Norse-API calls use the one the cookie gets.
+  const { sessionId, minted: sessionIdMinted } = ensureSessionId(request);
 
-  if (!sessionId) {
-    sessionId = crypto.randomUUID().replaceAll('-', '');
-  }
+  // Before i18nRouter, which copies the request headers for the page (docs/nav-from.md).
+  const navFrom = takeNavFrom(request);
 
   const i18nConfig = {
     defaultLocale,
@@ -642,15 +654,8 @@ export async function proxy(request: NextRequest) {
     localeCookie: LOCALE_COOKIE,
     cookieOptions: localeCookieOptions(),
   });
-  if (!request.cookies.has(SESSION_ID)) {
-    response.cookies.set({
-      name: SESSION_ID,
-      value: sessionId,
-      path: '/',
-      secure: process.env.NODE_ENV === 'production',
-      httpOnly: true,
-      sameSite: 'strict',
-    });
+  if (sessionIdMinted) {
+    setSessionIdCookie(response, sessionId);
   }
 
   const isProduction = process.env.NODE_ENV === 'production';
@@ -691,6 +696,8 @@ export async function proxy(request: NextRequest) {
   response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
 
   cacheControlMiddleware(response, pathname);
+  // After the cache policy: a response that consumed `nav-from` is never stored.
+  finishNavFrom(response, navFrom);
   robotsMiddleware(response, pathname, tenantConfig);
   keepLocaleCookieForDocumentNavigations(request, response);
 

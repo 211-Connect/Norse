@@ -145,6 +145,15 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      // SEO landing pages, found through the HTML sitemap. Skips for tenants
+      // without a `landingPages` fixture. Their redirects are in the `cms`
+      // project (`e2e/cms/landing-pages.spec.ts`).
+      name: 'landing-pages',
+      testMatch: ['**/landing-pages.spec.ts'],
+      testIgnore: ['**/cms/**'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       // Payload CMS admin, per role. Dev CMS only, never production: the
       // tenant's `cmsBaseUrl` (e2e/fixtures/tenants.ts) has no prod key, and
       // the spec skips without it or without TEST_CMS_PASSWORD.

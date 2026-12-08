@@ -2,7 +2,7 @@ import type {
   HybridSearchConfig,
   ResourceDirectory,
 } from '@/payload/payload-types';
-import { DEFAULT_UNLOCATED } from '@/types/areaSearch';
+import { DEFAULT_RADIUS_MATCH, DEFAULT_UNLOCATED } from '@/types/areaSearch';
 import type { HybridSearchConfigCache } from '@/types/hybridSearchConfig';
 import { toCacheHotlines } from '@/utils/hotlines';
 
@@ -57,7 +57,7 @@ export function buildHybridSearchConfigCache(
     pinned_resources_mode: pinnedResourcesMode,
     enable_organization_search: enableOrganizationSearch,
     // Defaults for area searches (GET /search `region`) when the caller sends none.
-    area_match: searchSettings?.areaMatchMode ?? 'located_or_serving',
+    radius_match: searchSettings?.radiusMatch ?? DEFAULT_RADIUS_MATCH,
     unlocated_in_area_search:
       searchSettings?.unlocatedInAreaSearch ?? DEFAULT_UNLOCATED,
     enable_v2_api: enableV2Api,

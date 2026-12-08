@@ -106,6 +106,8 @@
     "location_name_placeholder": "ସିଆଟେଲ୍, ୱାଶିଂଟନ୍",
     "coords_placeholder": "-୧୨୨.୩୩୨୧,୪୭.୬୦୬୨",
     "radius_label": "ଡିଫଲ୍ଟ ବ୍ୟାସାର୍ଦ୍ଧ",
+    "radius_area_label": "କ୍ଷେତ୍ର ବାହାରେ ଅତିରିକ୍ତ ଦୂରତା, ମାଇଲରେ (କେବଳ କ୍ଷେତ୍ର ପାଇଁ ଖାଲି ଛାଡ଼ନ୍ତୁ)",
+    "radius_area_detail_label": "କ୍ଷେତ୍ର ବାହାରେ ଅତିରିକ୍ତ ଦୂରତା",
     "radius_placeholder": "୨୫"
   },
   "query_params_label": "କ୍ୱେରୀ ପାରାମିଟରଗୁଡ଼ିକ",

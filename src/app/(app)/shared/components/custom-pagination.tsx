@@ -78,6 +78,8 @@ interface CustomPaginationProps {
   activePage: number;
   totalResults: number;
   onPageChange?: (page: number) => void;
+  /** Called with the clicked page link just before it navigates (not with `onPageChange`). */
+  onNavigate?: (link: HTMLAnchorElement) => void;
   focusTargetId?: string;
   compact?: boolean;
 }
@@ -89,6 +91,7 @@ export function CustomPagination({
   activePage,
   totalResults,
   onPageChange,
+  onNavigate,
   focusTargetId,
   compact,
 }: CustomPaginationProps) {
@@ -170,6 +173,7 @@ export function CustomPagination({
         return;
       }
 
+      if (page !== activePage) onNavigate?.(e.currentTarget);
       queueFocus(focusTargetId);
     };
 

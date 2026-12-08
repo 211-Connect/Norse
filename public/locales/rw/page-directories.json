@@ -106,6 +106,8 @@
     "location_name_placeholder": "Seattle, Washington",
     "coords_placeholder": "-122.3321,47.6062",
     "radius_label": "Umurambararo usanzwe",
+    "radius_area_label": "Intera y'inyongera inyuma y'akarere, mu birometero (siga ubusa ku gace gusa)",
+    "radius_area_detail_label": "Intera y'inyongera inyuma y'agace",
     "radius_placeholder": "25"
   },
   "query_params_label": "Ibipimo by'ibibazo",

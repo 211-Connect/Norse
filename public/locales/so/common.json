@@ -39,6 +39,7 @@
     "miles": "Miles",
     "miles_short": "mi",
     "any": "Qof kasta",
+    "area_only": "Aagga oo keliya",
     "taxonomies": "Taxonomies",
     "suggestions": "Talooyin",
     "use_my_location": "Isticmaal meesha aan joogo",
@@ -172,7 +173,8 @@
     "provided_by": "Macluumaadka ay bixiyaan"
   },
   "footer": {
-    "copyright": "© Xuquuqda daabacaadda {{text}}"
+    "copyright": "© Xuquuqda daabacaadda {{text}}",
+    "sitemap": "Khariidadda bogga"
   },
   "carousel": {
     "previous": "Kii hore",

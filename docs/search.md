@@ -61,21 +61,44 @@ distance when there are coords (`buildSort`, `relevanceMeans: 'proximity'`).
 The search dialog's query input (`search-bar.tsx`) shows up to four grouped
 sections, in this fixed order:
 
-1. **Suggestions** — tenant-configured canned suggestions
-   (`appConfig.suggestions`), held entirely in memory (no API call).
-2. **Topics** (labeled "Categories" internally) — tenant-configured topic/
-   subtopic tree (`appConfig.topics`), also in memory.
-3. **Taxonomies** — HSDS taxonomy term matches for the current search text.
-4. **Organizations** — organization name matches for the current search
+1. **Organizations** — organization name matches for the current search
    text. Only shown when the tenant's `enableOrganizationSearch` feature
-   flag is on.
+   flag is on. First because a name is the most specific match, and as the
+   last group it sat below the fold of the scrolling list (ISS-2935).
+2. **Topics** (labeled "Categories" internally) — tenant-configured topic/
+   subtopic tree (`appConfig.topics`), held in memory (no API call).
+3. **Suggestions** — tenant-configured canned suggestions
+   (`appConfig.suggestions`), also in memory. With an empty input the list
+   shows these alone.
+4. **Taxonomies** — HSDS taxonomy term matches for the current search text.
 
-Groups 3 and 4 both come from a single API call, `GET /suggestion` (see
+Groups 1 and 4 both come from a single API call, `GET /suggestion` (see
 below), fetched through `useSearchSuggestions()`
 (`src/app/(app)/shared/hooks/api/use-search-suggestions.ts`), debounced by
 `SEARCH_DEBOUNCE_DELAY`. When at least two of the four groups have results,
-each group is capped to its first 6 options (see the `atLeastTwo` truncation
-in `search-bar.tsx`) so no single group crowds out the others.
+each group is capped to its first 6 options (`MAX_OPTIONS_PER_GROUP` in
+`search-bar.tsx`) so no single group crowds out the others.
+
+### One term for every group
+
+All four groups are built for the same term: the one the latest `/suggestion`
+response belongs to (`term` from `useSearchSuggestions`, trimmed and
+lower-cased; the react-query key uses it too, so case does not split the
+cache). While the next term is debounced and fetched, the hook keeps the
+previous results (`keepPreviousData`) and the in-memory groups stay filtered
+by that previous term, so the list changes once per term instead of showing
+topics first and then shifting when organizations land on top. Before
+anything has loaded for a non-empty input, the list shows only its loading
+row.
+
+### Picking an option does not fetch
+
+Picking an option writes its label into the input ("job se" → "Job
+Search"). That label is not something the user typed, so `search-bar.tsx`
+remembers it (`pickedLabel`) and, while the input still shows it, neither
+debounces it into a new `/suggestion` request nor shows the loading spinner;
+the list keeps the results of the typed term. Typing again clears
+`pickedLabel`.
 
 ## The `AutocompleteOption` / `query` model
 

@@ -106,6 +106,8 @@
     "location_name_placeholder": "سیټل، واشنګټن",
     "coords_placeholder": "-۱۲۲.۳۳۲۱،۴۷.۶۰۶۲",
     "radius_label": "ډیفالټ شعاع",
+    "radius_area_label": "د ساحې هاخوا اضافي واټن، په میلونو کې (یوازې د ساحې لپاره خالي پریږدئ)",
+    "radius_area_detail_label": "د سیمې هاخوا اضافي واټن",
     "radius_placeholder": "۲۵"
   },
   "query_params_label": "د پوښتنې پیرامیټونه",
