@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import {
   SEARCH_AREA_COLOR,
   SEARCH_AREA_FILL_OPACITY,
+  SEARCH_REACH_COLOR,
 } from '@/app/(app)/shared/components/map/map-shared';
 import { cn } from '@/app/(app)/shared/lib/utils';
 
@@ -58,6 +59,19 @@ function LegendArea() {
   );
 }
 
+/** As on the map: the radius past the area, a lighter dashed outline. */
+function LegendReach() {
+  return (
+    <span
+      className="size-3 shrink-0 rounded-[3px] border-2 border-dashed"
+      style={{
+        borderColor: SEARCH_REACH_COLOR,
+        backgroundColor: `color-mix(in srgb, ${SEARCH_REACH_COLOR} 15%, transparent)`,
+      }}
+    />
+  );
+}
+
 const ROW = 'flex items-center gap-1.5';
 
 export function MapLegend({
@@ -65,10 +79,13 @@ export function MapLegend({
   showUserLocation,
   isLoadingPins,
   searchAreaName,
+  searchReachMiles,
 }: {
   rows: MapLegendRows;
   /** The area the search is filtered to, outlined on the map; absent for a point search. */
   searchAreaName?: string;
+  /** Miles past the area the search reaches, drawn as a lighter outline; absent for "Area only". */
+  searchReachMiles?: number;
   showUserLocation: boolean;
   /** The rest of the search's circles are on their way: says so as the last row. */
   isLoadingPins: boolean;
@@ -115,6 +132,18 @@ export function MapLegend({
             })}
           </li>
         )}
+        {searchAreaName && searchReachMiles ? (
+          <li className={ROW} data-testid="map-legend-reach">
+            <LegendSymbol>
+              <LegendReach />
+            </LegendSymbol>
+            {t('map_legend_reach', {
+              name: searchAreaName,
+              miles: searchReachMiles,
+              defaultValue: 'Within {{miles}} mi of {{name}}',
+            })}
+          </li>
+        ) : null}
         {rows.inList && (
           <li className={ROW}>
             <LegendSymbol>

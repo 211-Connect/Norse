@@ -1,6 +1,6 @@
 'use client';
 
-import { isRegionId } from '@/types/areaSearch';
+import { areaDistance, isRegionId } from '@/types/areaSearch';
 
 import type { SearchLocationGeocode } from '../store/search';
 
@@ -99,6 +99,12 @@ export type SearchLocationPayload = {
   searchRegionId: string;
   /** `state`, `county`, `place` or `zip`; empty when not an area search. */
   searchRegionType: string;
+  /**
+   * Miles searched: around the point, or past the area's outline (`0` for
+   * "Area only" or "Any"); `0` with no location. A string, like every Umami
+   * event field.
+   */
+  searchRadius: string;
 };
 
 /**
@@ -133,8 +139,17 @@ export async function buildSearchLocationPayload(
   tenantId: string,
   searchRegion?: string | null,
   selectedLocation?: SearchLocationGeocode | null,
+  searchDistance?: string | null,
 ): Promise<SearchLocationPayload> {
   const regionId = isRegionId(searchRegion) ? searchRegion : '';
+  const pointMiles = Number(searchDistance);
+  const searchRadius = regionId
+    ? (areaDistance(searchDistance) ?? 0)
+    : searchCoordinates.length === 2 &&
+        Number.isFinite(pointMiles) &&
+        pointMiles > 0
+      ? pointMiles
+      : 0;
   const [regionType = '', regionCode = ''] = regionId
     ? regionId.split(':')
     : [];
@@ -170,5 +185,6 @@ export async function buildSearchLocationPayload(
         : '',
     searchRegionId: regionId,
     searchRegionType: regionType,
+    searchRadius: String(searchRadius),
   };
 }

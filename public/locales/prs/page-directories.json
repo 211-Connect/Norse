@@ -106,6 +106,8 @@
     "location_name_placeholder": "سیاتل، واشنگتن",
     "coords_placeholder": "‎-۱۲۲.۳۳۲۱،۴۷.۶۰۶۲",
     "radius_label": "شعاع پیش‌فرض",
+    "radius_area_label": "مسافت اضافی فراتر از منطقه، بر حسب مایل (فقط برای منطقه خالی بگذارید)",
+    "radius_area_detail_label": "فاصله اضافی فراتر از منطقه",
     "radius_placeholder": "۲۵"
   },
   "query_params_label": "پارامترهای پرس و جو",

@@ -195,7 +195,16 @@ arcjet.protect span               src/lib/arcjet-page.ts
   in `src/lib/bot-policy/catalog-data.ts`), so such requests show in
   `allowed_bots` without being blocked; change that once the data shows few
   false positives. A tenant can still deny it in its bot policy. Coverage per host: `aj_signals_present` on
-  `norse_arcjet_decisions_total` and on the record. Ask Arcjet about the
+  `norse_arcjet_decisions_total` and on the record.
+  **`allowed_bots` does not show the verdict.** In production (Dec 2026)
+  `ARCJET_SIGNALS` appeared in `allowed_bots` on every request that carried
+  the cookie, the Arizona print loop included, so its presence there tells
+  nothing. The verdict is Arcjet's bot identity (SDK 1.16+): `bot_kind=AUTOMATION`
+  with `bot_evidence=FINGERPRINT` on the record, counted exactly in
+  `norse_arcjet_bot_identities_total{kind="AUTOMATION",evidence="FINGERPRINT"}`.
+  Read that before deciding to stop allowing `ARCJET_SIGNALS`. The token lives
+  about 15 minutes; whether it is bound to the IP or browser is not documented
+  (open question 8). Ask Arcjet about the
   data-retention and data-sent options before turning it on everywhere.
 - **Client IP** (`src/lib/arcjet/client-ip.ts`): the SDK resolves it through
   `cloudflare()` and `MBOA_PROXY_IP`. MBOA internal traffic (only private hops
@@ -248,8 +257,11 @@ callable by anyone with the action ID from the JS bundle, so:
   print and favorites `/resource/batch` calls can be told apart per tenant.
 - **No ID cap yet** (next release): choose it from `ids_requested`.
 - **Per-visitor rate limit** (`DRY_RUN`): keyed on `norse_visitor`, a hash of
-  the session cookie (or of the client IP without one), never the IP itself,
-  since IPs rotate.
+  the session cookie the client sent (or of the client IP without one), never
+  the IP itself, since IPs rotate. On a first request the proxy has already
+  put a new `session-id` into the request's cookies (docs/session-id.md);
+  `x-norse-client-returning: 0` tells `arcjet-page.ts` to key on the IP
+  instead, so a client that drops cookies can't get a fresh key per request.
 
 ### Logs
 
@@ -307,6 +319,9 @@ its README) or open the Grafana dashboard "Bot traffic / Arcjet":
    conclusion? Does `ip.src.hosting` work in a remote rule in DRY_RUN?
 5. Data-retention and data-sent options for Advanced Signals.
 6. Do `lreq_` decisions (timeouts or local cache) reach Arcjet at all?
+8. What does `ARCJET_SIGNALS` in `reason.allowed` mean (it appears whenever
+   the cookie is present)? Is the `aj_signals` token bound to the IP or
+   browser, or can a scraper reuse a valid one for its ~15 minutes?
 
 ### Privacy (needs sign-off before merge)
 

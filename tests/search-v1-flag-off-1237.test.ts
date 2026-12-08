@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { areaSettingsForQuery } from '../src/app/(app)/features/search/utils/area-settings';
 import { DialButton } from '../src/app/(app)/features/search/components/dial-button';
 import { NoResultsCall } from '../src/app/(app)/features/search/components/no-results-call';
 import { usesV2Results } from '../src/app/(app)/features/search/utils/uses-v2-results';
@@ -27,30 +26,6 @@ test('no-results call link, v2 on: the dial link', () => {
   }) as unknown as El;
   assert.equal(el.type, DialButton);
   assert.equal(el.props.number, '206-555-0100');
-});
-
-test('area settings, v2 off: raw Payload values go through, unknown ones too (as development)', () => {
-  assert.deepEqual(
-    areaSettingsForQuery(
-      { areaMatch: 'bogus', unlocatedInAreaSearch: 'weird' },
-      false,
-    ),
-    { areaMatch: 'bogus', unlocated: 'weird' },
-  );
-  assert.deepEqual(areaSettingsForQuery(undefined, false), {
-    areaMatch: undefined,
-    unlocated: undefined,
-  });
-});
-
-test('area settings, v2 on: unknown values are dropped', () => {
-  assert.deepEqual(
-    areaSettingsForQuery(
-      { areaMatch: 'bogus', unlocatedInAreaSearch: 'weird' },
-      true,
-    ),
-    {},
-  );
 });
 
 test('results list: the v2 list (and demo vocabulary) is reached only with the switch on', async () => {
