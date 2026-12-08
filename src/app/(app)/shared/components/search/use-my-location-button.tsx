@@ -11,6 +11,7 @@ import { createLogger } from '@/lib/logger';
 import { useAppConfig } from '../../hooks/use-app-config';
 import { useGeocodingAdapter } from '../../hooks/use-geocoding-adapter';
 import { setLocationCookies } from '../../lib/location-cookies';
+import { startingDistance } from '../../lib/search-distance-preference';
 import { MapService } from '../../services/map-service';
 import { deviceAtom } from '../../store/device';
 import { searchAtom } from '../../store/search';
@@ -60,6 +61,12 @@ export function UseMyLocationButton({ className }: { className?: string }) {
               searchLocationValidationError: '',
               // A reverse-geocoded address is a point: radius search.
               searchRegion: '',
+              ...(prev.searchRegion && {
+                searchDistance: startingDistance(
+                  '',
+                  appConfig.search.defaultRadius,
+                ),
+              }),
             }));
 
             return 'Successfully fetched your location';
@@ -70,7 +77,7 @@ export function UseMyLocationButton({ className }: { className?: string }) {
         error: t('search.geocoding_unable_to_retrieve'),
       });
     },
-    [adapter, i18n.language, t, setSearch],
+    [adapter, i18n.language, t, setSearch, appConfig.search.defaultRadius],
   );
 
   const getUserLocation = useCallback(() => {

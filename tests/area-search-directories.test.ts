@@ -12,17 +12,28 @@ const king = {
   coords: { latitude: 47.49, longitude: -121.84 },
   radius: 25,
   regionId: 'county:53033',
+  // Saved before the per-directory option was removed; ignored now.
   areaMatch: 'serving' as const,
 };
 
-test('a source with no location takes the area and its match, with no radius', () => {
+test('a source with no location takes the area and the miles past it', () => {
+  // No `area_match`: it is retired; the radius uses the tenant's CMS setting.
   assert.deepEqual(withDefaultQueryParams({ query: 'food' }, king), {
     query: 'food',
     region: 'county:53033',
-    area_match: 'serving',
     coords: '-121.84,47.49',
     location: 'King County, Washington',
+    distance: 25,
   });
+});
+
+test('an area default with no radius searches the area only; the radius is capped', () => {
+  const { radius: _r, ...areaOnly } = king;
+  assert.equal(withDefaultQueryParams({}, areaOnly).distance, undefined);
+  assert.equal(
+    withDefaultQueryParams({}, { ...king, radius: 250 }).distance,
+    100,
+  );
 });
 
 test('a source with its own point keeps it and gets the radius, not the area', () => {
@@ -55,7 +66,7 @@ test('areas conflict by Region id, not by coords', () => {
   assert.equal(matchesDefaultLocation(king, { region: 'county:53061' }), false);
 });
 
-test('a saved area source keeps region and coords and drops distance', () => {
+test('a saved area source keeps region, coords and the miles past it', () => {
   assert.deepEqual(
     toQuerySourceParams({
       query: 'food',
@@ -69,8 +80,19 @@ test('a saved area source keeps region and coords and drops distance', () => {
       coords: '-121.84,47.49',
       location: 'King County',
       region: 'county:53033',
+      distance: 25,
     },
   );
+  for (const [distance, expected] of [
+    [0, undefined],
+    [250, 100],
+  ] as const) {
+    assert.equal(
+      toQuerySourceParams({ coords: '1,2', region: 'county:53033', distance })
+        .distance,
+      expected,
+    );
+  }
   assert.equal(
     toQuerySourceParams({ coords: '1,2', region: 'nope', distance: 5 })
       .distance,

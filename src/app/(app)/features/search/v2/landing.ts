@@ -72,7 +72,7 @@ export const CLEAR_LOCATION_CHANGES: V2Changes = {
   location: null,
   coords: null,
   region: null,
-  area_match: null,
+  radius_match: null,
   distance: null,
 };
 

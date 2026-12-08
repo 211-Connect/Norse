@@ -11,6 +11,7 @@ import {
   type ArcjetRoute,
   localeOfPath,
 } from './request';
+import { formatRuleResults } from './rule-results';
 import type { ArcjetRequestLike } from './types';
 
 /**
@@ -82,10 +83,25 @@ export function buildDecisionRecord(
     allowed_bots: result.allowedBots,
     bot_verified: result.botVerified,
     bot_spoofed: result.botSpoofed,
+    // Arcjet's bot identity (SDK 1.16+): AUTOMATION + FINGERPRINT is the
+    // Advanced Signals verdict.
+    bot_kind: result.botIdentity?.kind,
+    bot_id: result.botIdentity?.botId || undefined,
+    bot_operator: result.botIdentity?.operator || undefined,
+    bot_evidence: result.botIdentity?.evidence,
+    bot_identity_spoofed: result.botIdentity?.spoofed,
+    bot_delegated: result.botIdentity?.delegated,
     ttl: result.ttl,
-    dry_run_matches: result.dryRunMatches?.length
-      ? JSON.stringify(result.dryRunMatches)
+    rule_results: result.ruleResults?.length
+      ? formatRuleResults(result.ruleResults)
       : undefined,
+    ip_hosting: result.ip?.hosting,
+    ip_vpn: result.ip?.vpn,
+    ip_proxy: result.ip?.proxy,
+    ip_relay: result.ip?.relay,
+    ip_tor: result.ip?.tor,
+    ip_asn_name: result.ip?.asnName,
+    ip_country: result.ip?.country,
     error_type: result.errorType,
     error_message: result.errorMessage,
     duration_ms: result.timing?.durationMs,
@@ -116,13 +132,29 @@ export function buildDecisionRecord(
   };
 }
 
-/** The keys used by the dry-run log cap: one per (route, rule). */
-export function dryRunKeysOf(
+/**
+ * The keys used by the rule log cap, one per (route, rule, outcome): DRY_RUN
+ * matches (what a rule would deny) and undetermined or failed rules (a
+ * broken rule), so each has example records with decision IDs.
+ */
+export function ruleKeysOf(
   result: ArcjetProtectResult,
   route: string,
 ): string[] {
-  return (result.dryRunMatches ?? []).map(
-    (m) => `${route}:${m.ruleType}:${m.ruleId}`,
+  const keys = (result.ruleResults ?? [])
+    .filter((r) => r.mode === 'DRY_RUN' || r.outcome !== 'match')
+    .map((r) => `${route}:${r.rule}:${r.outcome}`);
+  // Advanced Signals flagged automation on an otherwise allowed request:
+  // keep example records (with decision IDs) under the same per-key cap.
+  if (isSignalsAutomation(result)) keys.push(`${route}:signals:automation`);
+  return keys;
+}
+
+/** Arcjet's Advanced Signals found browser automation (no named bot). */
+export function isSignalsAutomation(result: ArcjetProtectResult): boolean {
+  return (
+    result.botIdentity?.kind === 'AUTOMATION' &&
+    result.botIdentity.evidence === 'FINGERPRINT'
   );
 }
 
@@ -150,6 +182,10 @@ export function decisionSpanAttributes(
     attrs['arcjet.client.returning'] = context.clientReturning;
   }
   if (result.ttl !== undefined) attrs['arcjet.ttl'] = result.ttl;
+  if (result.botIdentity) {
+    attrs['arcjet.bot.kind'] = result.botIdentity.kind;
+    attrs['arcjet.bot.evidence'] = result.botIdentity.evidence;
+  }
   if (
     result.conclusion === 'DENY' ||
     result.conclusion === 'DENIED_NOT_ENFORCED'

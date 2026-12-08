@@ -39,6 +39,7 @@
     "miles": "مایل",
     "miles_short": "من",
     "any": "هر",
+    "area_only": "فقط منطقه",
     "taxonomies": "طبقه‌بندی‌ها",
     "suggestions": "پیشنهادات",
     "use_my_location": "از موقعیت مکانی من استفاده کنید",
@@ -172,7 +173,8 @@
     "provided_by": "داده‌های ارائه شده توسط"
   },
   "footer": {
-    "copyright": "© حق نشر {{text}}"
+    "copyright": "© حق نشر {{text}}",
+    "sitemap": "نقشه سایت"
   },
   "carousel": {
     "previous": "قبلی",
