@@ -116,3 +116,9 @@ test('a saved source keeps town only when it is off', () => {
     query: 'food',
   });
 });
+
+test('an area with other miles than the default is not the default', () => {
+  const place = { region: 'county:53033' };
+  assert.equal(matchesDefaultLocation(king, { ...place, distance: 15 }), false);
+  assert.equal(matchesDefaultLocation(king, { ...place, distance: 25 }), true);
+});

@@ -1,4 +1,5 @@
 import { PrintableDirectoryDefaultQueryConfigDto } from '@/lib/api/generated/data-contracts';
+import { areaDistance } from '@/types/areaSearch';
 
 import { getLocationConflict } from './getLocationConflict';
 
@@ -13,24 +14,25 @@ export function matchesDefaultLocation(
     PrintableDirectoryDefaultQueryConfigDto | null | undefined,
   queryParams: Record<string, unknown>,
 ): boolean {
-  // An area has no radius to compare.
-  if (defaultQueryConfig?.regionId && queryParams.region) {
-    return defaultQueryConfig.regionId === queryParams.region;
+  const { regionId, coords, radius } = defaultQueryConfig ?? {};
+  const hasDefaultRadius = (miles: number | null | undefined) =>
+    queryParams.distance == null ||
+    miles == null ||
+    Number(queryParams.distance) === miles;
+
+  if (regionId && queryParams.region) {
+    return (
+      regionId === queryParams.region &&
+      hasDefaultRadius(radius == null ? radius : areaDistance(radius))
+    );
   }
 
-  if (!defaultQueryConfig?.coords || !queryParams.coords) {
+  if (!coords || !queryParams.coords) {
     return false;
   }
-
-  if (getLocationConflict(defaultQueryConfig, queryParams)) {
-    return false;
-  }
-
-  const { radius } = defaultQueryConfig;
 
   return (
-    queryParams.distance == null ||
-    radius == null ||
-    Number(queryParams.distance) === radius
+    !getLocationConflict(defaultQueryConfig, queryParams) &&
+    hasDefaultRadius(radius)
   );
 }
