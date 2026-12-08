@@ -39,6 +39,7 @@
     "miles": "માઇલ્સ",
     "miles_short": "માઇલ",
     "any": "કોઈપણ",
+    "area_only": "ફક્ત વિસ્તાર",
     "taxonomies": "વર્ગીકરણ",
     "suggestions": "સૂચનો",
     "use_my_location": "મારા સ્થાનનો ઉપયોગ કરો",
@@ -177,7 +178,8 @@
     "go_to": "પર જાઓ"
   },
   "footer": {
-    "copyright": "© કૉપિરાઇટ {{text}}"
+    "copyright": "© કૉપિરાઇટ {{text}}",
+    "sitemap": "સાઇટમેપ"
   },
   "filter_results_count_one": "{{count}} પરિણામ",
   "filter_results_count_other": "{{count}} પરિણામો",

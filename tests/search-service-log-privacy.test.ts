@@ -133,7 +133,7 @@ test('v1 failure logs no search text through the real logger', async () => {
   assert.equal(errorEntry.page, 2);
 });
 
-test('area search failure logs no search text and sends no radius', async () => {
+test('area search failure logs no search text and sends the area radius', async () => {
   const before = lines.length;
   await findResources(
     {
@@ -142,7 +142,7 @@ test('area search failure logs no search text and sends no radius', async () => 
       location: 'X',
       coordinates: [1, 2],
       region: 'county:53033',
-      areaMatch: 'serving',
+      radiusMatch: 'serving',
       unlocated: 'all',
       distance: '5',
     },
@@ -157,7 +157,8 @@ test('area search failure logs no search text and sends no radius', async () => 
   for (const secret of [
     `query=${SECRET_QUERY}`,
     'region=county%3A53033',
-    'area_match=serving',
+    'radius_match=serving',
+    'distance=5',
     'unlocated=all',
     'coords=1%2C2',
     SECRET_LOCATION,
@@ -167,7 +168,7 @@ test('area search failure logs no search text and sends no radius', async () => 
       `expected request URL to contain ${secret}`,
     );
   }
-  assert.ok(!url.includes('distance='), 'an area search sends no radius');
+  assert.ok(!url.includes('area_match='), 'area_match is retired');
 
   const entries = parse(linesSince(before));
   assert.ok(entries.length > 0, 'expected at least one log line');

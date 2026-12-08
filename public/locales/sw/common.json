@@ -39,6 +39,7 @@
     "miles": "Maili",
     "miles_short": "mi",
     "any": "Yoyote",
+    "area_only": "Eneo pekee",
     "taxonomies": "Taxonomies",
     "suggestions": "Mapendekezo",
     "use_my_location": "Tumia mahali pangu",
@@ -172,7 +173,8 @@
     "provided_by": "Data iliyotolewa na"
   },
   "footer": {
-    "copyright": "© Haki miliki {{text}}"
+    "copyright": "© Haki miliki {{text}}",
+    "sitemap": "Ramani ya tovuti"
   },
   "carousel": {
     "previous": "Iliyotangulia",

@@ -32,6 +32,7 @@ import { useAtomValue } from 'jotai';
 import {
   searchCoordinatesAtom,
   searchLocationGeocodeAtom,
+  searchDistanceAtom,
   searchRegionAtom,
   userCoordinatesAtom,
 } from '@/app/(app)/shared/store/search';
@@ -96,6 +97,7 @@ export function SearchDialog({
   const userCoordinates = useAtomValue(userCoordinatesAtom);
   const searchLocationGeocode = useAtomValue(searchLocationGeocodeAtom);
   const searchRegion = useAtomValue(searchRegionAtom);
+  const searchDistance = useAtomValue(searchDistanceAtom);
   const [isLocationActive, setIsLocationActive] = useState(false);
 
   const navigateAiSearch = useNavigateAiSearch({
@@ -111,6 +113,7 @@ export function SearchDialog({
       appConfig.tenantId,
       searchRegion,
       searchLocationGeocode,
+      searchDistance,
     );
 
   const effects = useRef<DialogEffects | null>(null);

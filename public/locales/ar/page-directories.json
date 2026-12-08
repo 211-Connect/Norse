@@ -106,6 +106,8 @@
     "location_name_placeholder": "سياتل، واشنطن",
     "coords_placeholder": "-122.3321، 47.6062",
     "radius_label": "نصف القطر الافتراضي",
+    "radius_area_label": "المسافة الإضافية خارج المنطقة، بالأميال (اترك هذا الحقل فارغًا للمنطقة فقط)",
+    "radius_area_detail_label": "مسافة إضافية خارج المنطقة",
     "radius_placeholder": "25"
   },
   "query_params_label": "معلمات الاستعلام",

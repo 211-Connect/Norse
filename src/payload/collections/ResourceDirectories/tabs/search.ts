@@ -369,35 +369,41 @@ export const search: Tab = {
           },
         },
         {
-          name: 'areaMatchMode',
+          name: 'radiusMatch',
           type: 'select',
-          dbName: 'area_match',
-          label: 'Area search: which resources to list',
-          defaultValue: 'located_or_serving',
+          dbName: 'radius_match',
+          label: 'Radius: what it reaches',
+          defaultValue: 'located',
           options: [
             {
-              label: 'Only resources with an address in the area',
+              label: 'Services with an address within the radius',
               value: 'located',
             },
             {
-              label:
-                'Resources with an address in the area, plus resources without an address that serve it',
-              value: 'located_or_serving',
-            },
-            {
-              label:
-                'Every resource that serves the area, wherever its address is',
+              label: 'Services whose service area reaches into the radius',
               value: 'serving',
             },
           ],
-          admin: {
-            description:
-              'Used when a visitor picks a state, county, city or ZIP code; picking an address still searches a radius around it. A resource "serves" the area when its service area overlaps any part of it. Resources without an address are virtual services, hotlines and PO boxes. The last option also lists resources based elsewhere, such as a statewide hotline with an office in another county.',
-          },
           access: {
             create: superAdminOrSupportOrTenantAccess,
             update: superAdminOrSupportOrTenantAccess,
           },
+        },
+        {
+          // Retired (ISS-2940): area searches list every resource serving or
+          // located in the area. Hidden and unread; kept one release so an
+          // older app or CMS still boots against this schema. Drop it next.
+          name: 'areaMatchMode',
+          type: 'select',
+          dbName: 'area_match',
+          label: 'Area search: which resources to list (retired)',
+          defaultValue: 'located_or_serving',
+          options: [
+            { label: 'Located', value: 'located' },
+            { label: 'Located or serving', value: 'located_or_serving' },
+            { label: 'Serving', value: 'serving' },
+          ],
+          admin: { hidden: true },
         },
         {
           name: 'unlocatedInAreaSearch',

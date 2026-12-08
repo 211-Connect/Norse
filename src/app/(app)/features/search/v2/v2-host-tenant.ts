@@ -6,7 +6,7 @@ export type V2HostConfig = {
   i18n: { locales: readonly string[] };
 
   search?: {
-    areaMatch?: unknown;
+    radiusMatch?: unknown;
     unlocatedInAreaSearch?: unknown;
     groupV2ByService?: unknown;
 

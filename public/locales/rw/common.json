@@ -39,6 +39,7 @@
     "miles": "Amayirometero",
     "miles_short": "mi",
     "any": "Icyo ari cyo cyose",
+    "area_only": "Agace gusa",
     "taxonomies": "Imiterere y'amatagisi",
     "suggestions": "Ibyifuzo",
     "use_my_location": "Koresha aho ndi",
@@ -172,7 +173,8 @@
     "provided_by": "Amakuru yatanzwe na"
   },
   "footer": {
-    "copyright": "© Uburenganzira {{text}}"
+    "copyright": "© Uburenganzira {{text}}",
+    "sitemap": "Ikarita y'urubuga"
   },
   "carousel": {
     "previous": "Ibanjirije",

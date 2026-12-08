@@ -106,6 +106,8 @@
     "location_name_placeholder": "ស៊ីថល រដ្ឋវ៉ាស៊ីនតោន",
     "coords_placeholder": "-១២២.៣៣២១,៤៧.៦០៦២",
     "radius_label": "កាំលំនាំដើម",
+    "radius_area_label": "ចម្ងាយបន្ថែមហួសពីតំបន់នោះ គិតជាម៉ាយ (ទុកឲ្យទទេសម្រាប់តំបន់នោះតែប៉ុណ្ណោះ)",
+    "radius_area_detail_label": "ចម្ងាយបន្ថែមលើសពីតំបន់",
     "radius_placeholder": "២៥"
   },
   "query_params_label": "ប៉ារ៉ាម៉ែត្រសំណួរ",

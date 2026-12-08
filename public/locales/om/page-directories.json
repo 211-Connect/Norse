@@ -106,6 +106,8 @@
     "location_name_placeholder": "Siyaatil, WA",
     "coords_placeholder": "-122.3321,47.6062 ta’uu ibsameera",
     "radius_label": "Raadiyaasii durtii",
+    "radius_area_label": "Fageenya dabalataa naannoo sana bira darbee, maayilii keessatti (naannoo sanaaf qofa duwwaa dhiisi) .",
+    "radius_area_detail_label": "Fageenya dabalataa naannoo sana bira darbee",
     "radius_placeholder": "25. 25."
   },
   "query_params_label": "Params gaaffii",

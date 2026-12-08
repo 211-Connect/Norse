@@ -2,17 +2,19 @@
 
 import { useAtomValue } from 'jotai';
 import { SearchIcon } from 'lucide-react';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useSearchSuggestions } from '../../hooks/api/use-search-suggestions';
 import { useAppConfig } from '../../hooks/use-app-config';
-import { useDebounce } from '../../hooks/use-debounce';
 import { useFlag } from '../../hooks/use-flag';
 import { SEARCH_DEBOUNCE_DELAY } from '../../lib/constants';
 import { searchTermAtom } from '../../store/search';
 import { Autocomplete, AutocompleteOption } from '../ui/autocomplete';
 import { useMainSearchLayoutContext } from './main-search-layout/main-search-layout-context';
+
+/** Per-group cap when more than one group has options. */
+const MAX_OPTIONS_PER_GROUP = 6;
 
 interface SearchBarProps {
   focusByDefault?: boolean;
@@ -23,28 +25,54 @@ interface SearchBarProps {
 
 export function useSearchBarOptions(
   searchTerm: string,
-  { maxWords }: { maxWords?: number } = {},
+  {
+    maxWords,
+    pickedLabel = null,
+  }: { maxWords?: number; pickedLabel?: string | null } = {},
 ): { options: AutocompleteOption[]; isLoading: boolean } {
   const appConfig = useAppConfig();
   const { t } = useTranslation('common');
-  const debouncedSearchTerm = useDebounce(searchTerm, SEARCH_DEBOUNCE_DELAY);
+  // Picking writes the option's label into the input, but it is not something
+  // the user typed: fetching suggestions for it would only spin the loader for
+  // a list that just closed.
+  const showsPickedLabel = pickedLabel !== null && searchTerm === pickedLabel;
+  // The term sent for suggestions: the input, debounced, frozen while it
+  // shows a picked label.
+  const [suggestionTerm, setSuggestionTerm] = useState(searchTerm);
+
+  useEffect(() => {
+    if (showsPickedLabel) {
+      return;
+    }
+
+    const timeout = setTimeout(
+      () => setSuggestionTerm(searchTerm),
+      SEARCH_DEBOUNCE_DELAY,
+    );
+
+    return () => clearTimeout(timeout);
+  }, [searchTerm, showsPickedLabel]);
+
   const isSentence =
     maxWords !== undefined && searchTerm.trim().split(/\s+/).length > maxWords;
   const askedTerm =
     maxWords !== undefined &&
-    debouncedSearchTerm.trim().split(/\s+/).length > maxWords
+    suggestionTerm.trim().split(/\s+/).length > maxWords
       ? ''
-      : debouncedSearchTerm;
+      : suggestionTerm;
+
   const {
     taxonomies: taxonomiesDisplay,
     organizations: organizationsDisplay,
+    term: settledTerm,
     isFetching: isFetchingSuggestions,
   } = useSearchSuggestions(askedTerm);
   // Covers the debounce window too, not just the request itself.
   const isLoadingSuggestions =
     !isSentence &&
+    !showsPickedLabel &&
     searchTerm.trim().length > 0 &&
-    (searchTerm !== debouncedSearchTerm || isFetchingSuggestions);
+    (searchTerm !== suggestionTerm || isFetchingSuggestions);
 
   const showTaxonomyBadge = useFlag('showSuggestionListTaxonomyBadge');
   const enableOrganizationSearch = useFlag('enableOrganizationSearch');
@@ -66,9 +94,7 @@ export function useSearchBarOptions(
     const organizationsGroup =
       suggestionHeaders?.organizations || t('search.organizations');
 
-    const normalizedSearchTerm = searchTerm.trim().toLowerCase();
-
-    if (!normalizedSearchTerm) {
+    if (!searchTerm.trim()) {
       return suggestions.map((option) => ({
         Icon: SearchIcon,
         value: option.value,
@@ -77,6 +103,14 @@ export function useSearchBarOptions(
         queryType: 'taxonomy',
       }));
     }
+
+    // Every group is built for the term the API results belong to, so the
+    // in-memory groups don't run ahead of the fetched ones and the list
+    // changes once per term instead of shifting when the fetch lands.
+    if (!settledTerm) {
+      return [];
+    }
+    const normalizedSearchTerm = settledTerm;
 
     const suggestionList: AutocompleteOption[] = suggestions
       .map((option) => ({
@@ -131,17 +165,14 @@ export function useSearchBarOptions(
         }))
       : [];
 
-    const atLeastTwo =
-      [suggestionList, topicList, taxonomyList, organizationList].filter(
-        (a) => a.length,
-      ).length >= 2;
+    // Organizations first: a name is the most specific match, and as the
+    // last group they ended up below the fold (ISS-2935).
+    const groups = [organizationList, topicList, suggestionList, taxonomyList];
+    const atLeastTwo = groups.filter((list) => list.length).length >= 2;
 
-    return [
-      ...suggestionList.filter((_, index) => !(atLeastTwo && index > 5)),
-      ...topicList.filter((_, index) => !(atLeastTwo && index > 5)),
-      ...taxonomyList.filter((_, index) => !(atLeastTwo && index > 5)),
-      ...organizationList.filter((_, index) => !(atLeastTwo && index > 5)),
-    ];
+    return groups.flatMap((list) =>
+      atLeastTwo ? list.slice(0, MAX_OPTIONS_PER_GROUP) : list,
+    );
   }, [
     suggestions,
     topics,
@@ -152,6 +183,7 @@ export function useSearchBarOptions(
     appConfig.search.texts?.suggestionHeaders,
     t,
     searchTerm,
+    settledTerm,
     showTaxonomyBadge,
     isSentence,
   ]);
@@ -169,7 +201,10 @@ export function SearchBar({
   const { t } = useTranslation('common');
   const searchTerm = useAtomValue(searchTermAtom);
   const { setSearch } = useMainSearchLayoutContext();
-  const { options, isLoading } = useSearchBarOptions(searchTerm);
+  const [pickedLabel, setPickedLabel] = useState<string | null>(null);
+  const { options, isLoading } = useSearchBarOptions(searchTerm, {
+    pickedLabel,
+  });
   const isLoadingSuggestions = !hideOptions && isLoading;
 
   const setSearchTerm = useCallback(
@@ -180,6 +215,10 @@ export function SearchBar({
       const href = queryType === 'link' ? (option?.href ?? '') : '';
       const target = queryType === 'link' ? (option?.target ?? '') : '';
 
+      // Runs after `handleInputChange` in the same batch, so this wins.
+      if (option) {
+        setPickedLabel(value);
+      }
       setSearch((prev) => ({
         ...prev,
         query,
@@ -197,6 +236,7 @@ export function SearchBar({
   const handleInputChange = useCallback(
     (value: string) => {
       onQueryInputChange?.();
+      setPickedLabel(null);
 
       setSearch((prev) => ({
         ...prev,

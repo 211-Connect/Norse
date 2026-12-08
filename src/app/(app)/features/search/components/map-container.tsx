@@ -102,8 +102,9 @@ export function MapContainer({ phoneView = false }: { phoneView?: boolean }) {
   const mapRef = useRef<HTMLDivElement>(null);
 
   const { t, i18n } = useTranslation('page-search');
-  const { results, totalResults, pinsQuery, region } = useSearchResults();
-  const regionArea = useRegionArea(region, i18n.language);
+  const { results, totalResults, pinsQuery, region, regionMiles } =
+    useSearchResults();
+  const regionArea = useRegionArea(region, i18n.language, String(regionMiles));
   const searchArea = regionArea?.geometry;
   const { pagePins, cardOfPin } = useMemo(() => {
     const pagePins: SearchPin[] = [];
@@ -117,6 +118,12 @@ export function MapContainer({ phoneView = false }: { phoneView?: boolean }) {
     }
     return { pagePins, cardOfPin };
   }, [results]);
+  // Only the radius the results were searched with: a stale one while the
+  // next loads would misdescribe them.
+  const searchReach =
+    regionArea?.reach?.miles === regionMiles
+      ? regionArea.reach.geometry
+      : undefined;
   // When the page holds every result, the pins could add nothing to it.
   const isWholeSearchOnPage = totalResults <= pagePins.length;
   const { pins, isLoading: isLoadingPins } = useSearchPins(
@@ -215,6 +222,7 @@ export function MapContainer({ phoneView = false }: { phoneView?: boolean }) {
               <MapRenderer
                 markers={pageMarkers}
                 searchArea={searchArea}
+                searchReach={searchReach}
                 hideUserLocation={Boolean(region)}
               />
             </ErrorBoundary>
@@ -224,6 +232,7 @@ export function MapContainer({ phoneView = false }: { phoneView?: boolean }) {
             markers={mapMarkers}
             points={mapPoints ?? undefined}
             searchArea={searchArea}
+            searchReach={searchReach}
             hideUserLocation={Boolean(region)}
           />
           {((mapPoints && mapPoints.length > 0) || regionArea) && (
@@ -234,6 +243,7 @@ export function MapContainer({ phoneView = false }: { phoneView?: boolean }) {
               }
               isLoadingPins={isLoadingPins}
               searchAreaName={regionArea?.name}
+              searchReachMiles={searchReach ? regionMiles : undefined}
             />
           )}
         </ErrorBoundary>
