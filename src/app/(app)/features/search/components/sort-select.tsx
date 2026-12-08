@@ -16,6 +16,7 @@ import { useFlag } from '@/app/(app)/shared/hooks/use-flag';
 import { SortOption } from '@/app/(app)/shared/utils/getSortOption';
 
 import { useSearchResults } from '../context/search-results-context';
+import { useMarkRefinement } from '../hooks/useNavFrom';
 import { sortHref } from '../utils/sortHref';
 
 const SORT_LABEL: Record<SortOption, string> = {
@@ -38,10 +39,13 @@ export function SortSelect() {
   const { sort: currentSort, hasSearchCoordinates } = useSearchResults();
   const showServiceName = useFlag('showSearchAndResourceServiceName');
   const { start } = useTopLoader();
+  const markRefinement = useMarkRefinement();
 
   const handleSortChange = (value: string) => {
+    const href = sortHref(pathname, searchParams, value);
+    markRefinement('refine', href);
     start();
-    router.push(sortHref(pathname, searchParams, value));
+    router.push(href);
   };
 
   const sortOptions = [

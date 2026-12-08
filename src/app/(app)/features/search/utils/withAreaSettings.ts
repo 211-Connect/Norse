@@ -9,7 +9,7 @@ export function withAreaSettings(
   if (!query.region) return query;
   return {
     ...query,
-    areaMatch: appConfig.search.areaMatch,
+    radiusMatch: appConfig.search.radiusMatch,
     unlocated: appConfig.search.unlocatedInAreaSearch,
   };
 }

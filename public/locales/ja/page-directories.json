@@ -106,6 +106,8 @@
     "location_name_placeholder": "ワシントン州シアトル",
     "coords_placeholder": "-122.3321,47.6062",
     "radius_label": "デフォルトの半径",
+    "radius_area_label": "エリア外の追加距離（マイル）（エリアのみの場合は空欄のままにしてください）",
+    "radius_area_detail_label": "エリア外の追加距離",
     "radius_placeholder": "25"
   },
   "query_params_label": "クエリパラメータ",

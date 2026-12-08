@@ -106,6 +106,8 @@
     "location_name_placeholder": "Seattle, WA",
     "coords_placeholder": "-122.3321,47.6062",
     "radius_label": "La'asaga masani",
+    "radius_area_label": "Mamao fa'aopoopo i tua atu o le eria, i maila (tu'u avanoa mo na'o le eria)",
+    "radius_area_detail_label": "Mamao fa'aopoopo i tua atu o le eria",
     "radius_placeholder": "25"
   },
   "query_params_label": "Fa'amatalaga o fesili",
