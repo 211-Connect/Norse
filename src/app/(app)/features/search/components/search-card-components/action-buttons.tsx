@@ -19,6 +19,7 @@ import { cn } from '@/app/(app)/shared/lib/utils';
 import { getPhoneHref } from '@/app/(app)/shared/utils/phone';
 import { searchCoordinatesAtom } from '@/app/(app)/shared/store/search';
 
+import { useResultNavFromClick } from '../../hooks/useNavFrom';
 import { SearchCardComponentProps } from './types';
 import { useResourceCardEntry } from './use-resource-card-entry';
 
@@ -27,6 +28,7 @@ export function ActionButtonsComponent({ result }: SearchCardComponentProps) {
   const appConfig = useAppConfig();
   const searchCoords = useAtomValue(searchCoordinatesAtom);
   const entry = useResourceCardEntry();
+  const setNavFrom = useResultNavFromClick(result);
   const viewDetailsText =
     appConfig.search.texts?.viewDetailsText || t('call_to_action.view_details');
   const viewDetailsButtonVariant =
@@ -130,7 +132,8 @@ export function ActionButtonsComponent({ result }: SearchCardComponentProps) {
             }),
           )}
           href={`/search/${result.id}`}
-          onClick={() => {
+          onClick={(event) => {
+            setNavFrom(event);
             setPendingResourceEntry(result.id, entry);
             trackEvent(
               AnalyticsEvent.ResourceDetailsClick,

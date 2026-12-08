@@ -62,6 +62,9 @@ export const ResultsEvents = ({
           ? searchParamsObject.region
           : null,
         searchLocationGeocode,
+        typeof searchParamsObject.distance === 'string'
+          ? searchParamsObject.distance
+          : null,
       );
 
       if (isCancelled) {
@@ -72,6 +75,7 @@ export const ResultsEvents = ({
         place: locationPayload?.searchCity || null,
         postcode: locationPayload?.searchZipCode || null,
         regionId: locationPayload?.searchRegionId || null,
+        radius: locationPayload ? Number(locationPayload.searchRadius) : null,
       };
 
       createResultsEvent(

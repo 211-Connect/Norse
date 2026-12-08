@@ -13,6 +13,7 @@ import {
   clearLocationCookies,
   setLocationCookies,
 } from '../../lib/location-cookies';
+import { startingDistance } from '../../lib/search-distance-preference';
 import {
   EVERYWHERE_LOCATION,
   isEverywhereLocation,
@@ -224,6 +225,10 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
         setSearch?.((prev) => {
           // Update coordinates only when the committed search point changed.
           const coordinates = coords.coordinates;
+          // An area (state, county, city, ZIP) is searched as its shape;
+          // an address or a place with no Region yet as a point and radius.
+          const region =
+            coords.type === 'coordinates' ? (coords.region_id ?? '') : '';
           const isNewCoords =
             coords.type === 'invalid' ||
             coordinates?.[0] !== prev.searchCoordinates?.[0] ||
@@ -244,15 +249,27 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
             // Keep the selected geocode metadata with its coordinates for analytics.
             searchLocationGeocode:
               coords.type === 'coordinates' ? coords : null,
-            // An area (state, county, city, ZIP) is searched as its shape;
-            // an address or a place with no Region yet as a point and radius.
-            searchRegion:
-              coords.type === 'coordinates' ? (coords.region_id ?? '') : '',
+            searchRegion: region,
+            // A new area starts at "Area only"; back to an address, the
+            // saved radius.
+            ...(region !== prev.searchRegion && {
+              searchDistance: startingDistance(
+                region,
+                appConfig?.search?.defaultRadius,
+              ),
+            }),
           };
         });
       }
     },
-    [findCoords, isEverywhere, setSearch, isStandalone, props],
+    [
+      findCoords,
+      isEverywhere,
+      setSearch,
+      isStandalone,
+      props,
+      appConfig?.search?.defaultRadius,
+    ],
   );
 
   // Called on every keystroke (Autocomplete's onInputChange) — purely a live
@@ -305,10 +322,16 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
           prevSearchLocation: nextValue,
           searchLocationValidationError: '',
           searchRegion: '',
+          ...(prev.searchRegion && {
+            searchDistance: startingDistance(
+              '',
+              appConfig?.search?.defaultRadius,
+            ),
+          }),
         }));
       }
     },
-    [isStandalone, props, setSearch],
+    [isStandalone, props, setSearch, appConfig?.search?.defaultRadius],
   );
 
   return (

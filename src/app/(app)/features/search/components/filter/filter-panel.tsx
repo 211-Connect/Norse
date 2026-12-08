@@ -18,12 +18,16 @@ import {
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import { cn } from '@/app/(app)/shared/lib/utils';
 import { filtersOpenAtom } from '@/app/(app)/shared/store/results';
-import { searchCoordinatesAtom } from '@/app/(app)/shared/store/search';
+import {
+  searchCoordinatesAtom,
+  searchRegionAtom,
+} from '@/app/(app)/shared/store/search';
 import type { SearchIntent } from '@/app/(app)/features/search/intent';
 import type { LegacyAiClarifyState } from '@/app/(app)/features/search/intent';
 
 import { useSearchResults } from '../../context/search-results-context';
 import { AgeFilter } from './age-filter';
+import { RadiusExplainer } from './radius-explainer';
 import { Filters } from './filters';
 import { useFacetUiConfig } from './use-facet-ui-config';
 import { useScrollOffset } from './use-scroll-offset';
@@ -51,7 +55,10 @@ export function FilterPanel({
   const hasFilterControls = filterKeys.length > 0 || showAgeFilter;
 
   const facetUiConfig = useFacetUiConfig(appConfig.search.facets);
-  const hasSearchCoordinates = searchCoordinates.length === 2;
+  const searchRegion = useAtomValue(searchRegionAtom);
+  // An area search shows the radius too (miles past its outline), even
+  // without coordinates, as on a landing page.
+  const showRadius = searchCoordinates.length === 2 || Boolean(searchRegion);
 
   useScrollOffset();
   const { isPending, updateSearch } = useSearchResultsNavigation();
@@ -110,7 +117,7 @@ export function FilterPanel({
           {t('search.filter', 'Filter')}
         </Button>
       </div>
-      {hasSearchCoordinates && (
+      {showRadius && (
         <SearchLocationActions
           className="mt-3 print:hidden"
           showUseMyLocationButton={false}
@@ -121,6 +128,7 @@ export function FilterPanel({
           }}
         />
       )}
+      {showRadius && <RadiusExplainer className="mt-1.5 print:hidden" />}
       {showAgeFilter && (
         <div className="mt-3 print:hidden">
           <AgeFilter />
