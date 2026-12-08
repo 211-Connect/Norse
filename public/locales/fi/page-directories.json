@@ -106,6 +106,8 @@
     "location_name_placeholder": "Seattle, Washington",
     "coords_placeholder": "-122,3321,47,6062",
     "radius_label": "Oletussäde",
+    "radius_area_label": "Alueen ulkopuolinen lisäetäisyys maileina (jätä tyhjäksi vain alue)",
+    "radius_area_detail_label": "Ylimääräinen etäisyys alueen ulkopuolella",
     "radius_placeholder": "25"
   },
   "query_params_label": "Kyselyparametrit",

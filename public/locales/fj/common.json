@@ -39,6 +39,7 @@
     "miles": "Maile",
     "miles_short": "mi",
     "any": "Dua",
+    "area_only": "Vanua ga",
     "taxonomies": "Veimataqali",
     "suggestions": "Vakatutu",
     "use_my_location": "Vakayagataka na noqu vanua .",
@@ -177,7 +178,8 @@
     "go_to": "Lako ki na"
   },
   "footer": {
-    "copyright": "© Dodonu ni taukeni {{text}}"
+    "copyright": "© Dodonu ni taukeni {{text}}",
+    "sitemap": "Mape ni site"
   },
   "filter_results_count_one": "{{count}} macala",
   "filter_results_count_other": "{{count}} na kena macala",

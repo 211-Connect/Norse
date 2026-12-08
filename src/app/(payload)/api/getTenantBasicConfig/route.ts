@@ -16,7 +16,7 @@ export const GET = cmsOnly(async (request: Request) => {
   }
 
   const tenantBasicConfig = await withCache(
-    `tenant_basic_config:v2:${host}`,
+    `tenant_basic_config:${host}`,
     async () => {
       const tenant = await findTenantByHost(host);
 

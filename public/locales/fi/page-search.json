@@ -29,5 +29,9 @@
   "age_filter_placeholder": "Anna ikä",
   "ai_broadened_results_alert": "Näytimme laajempia tuloksia, koska pyyntösi saattaa vaatia lisätietoja. Voit tarkentaa hakua aiheiden tai ehdotusten avulla.",
   "ai_broadened_results_alert_low_info": "Näytimme laajempia tuloksia, koska hakusi saattaa vaatia enemmän yksityiskohtia. Voit tarkentaa hakua aiheiden tai ehdotusten avulla.",
-  "ai_broadened_results_alert_low_confidence": "Näytimme laajempia tuloksia, koska emme olleet varmoja parhaasta osumasta. Voit tarkentaa hakua aiheiden tai ehdotusten avulla."
+  "ai_broadened_results_alert_low_confidence": "Näytimme laajempia tuloksia, koska emme olleet varmoja parhaasta osumasta. Voit tarkentaa hakua aiheiden tai ehdotusten avulla.",
+  "map_legend_reach": "{{miles}} mailin säteellä {{name}} etäisyydestä",
+  "radius_hint_area_only": "Näytetään tällä alueella sijaitsevat tai sitä palvelevat palvelut.",
+  "radius_hint_located": "Näytetään palvelut, jotka sijaitsevat {{miles}} mailin säteellä tästä alueesta tai palvelevat sitä.",
+  "radius_hint_serving": "Näytetään tällä alueella sijaitsevat tai {{miles}} mailin säteellä siitä sijaitsevat palvelut."
 }

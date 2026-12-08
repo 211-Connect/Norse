@@ -39,6 +39,7 @@
     "miles": "أميال",
     "miles_short": "ميل",
     "any": "أي",
+    "area_only": "المنطقة فقط",
     "taxonomies": "التصنيفات",
     "suggestions": "اقتراحات",
     "use_my_location": "استخدام موقعي",
@@ -172,7 +173,8 @@
     "provided_by": "البيانات المقدمة من"
   },
   "footer": {
-    "copyright": "© حقوق النشر {{text}}"
+    "copyright": "© حقوق النشر {{text}}",
+    "sitemap": "خريطة الموقع"
   },
   "carousel": {
     "previous": "سابق",

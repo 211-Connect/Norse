@@ -39,6 +39,7 @@
     "miles": "Km",
     "miles_short": "km",
     "any": "Quelconque",
+    "area_only": "Zone uniquement",
     "taxonomies": "Taxonomies",
     "suggestions": "Suggestions",
     "use_my_location": "Utiliser ma position",
@@ -172,7 +173,8 @@
     "provided_by": "Données fournies par"
   },
   "footer": {
-    "copyright": "© Droits d’auteur {{text}}"
+    "copyright": "© Droits d’auteur {{text}}",
+    "sitemap": "Plan du site"
   },
   "carousel": {
     "previous": "Précédent",

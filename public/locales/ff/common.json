@@ -39,6 +39,7 @@
     "miles": "Miliyoŋaaji",
     "miles_short": "mi",
     "any": "Ko toy",
+    "area_only": "Nokku tan",
     "taxonomies": "Tagzonomiiji",
     "suggestions": "Wasiyaaji",
     "use_my_location": "Huutoro nokku am",
@@ -172,7 +173,8 @@
     "provided_by": "Dataaji ɗi..."
   },
   "footer": {
-    "copyright": "© Hakkeeji {{text}}"
+    "copyright": "© Hakkeeji {{text}}",
+    "sitemap": "Kartal lowre"
   },
   "carousel": {
     "previous": "Je sali",
