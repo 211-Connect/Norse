@@ -1,7 +1,7 @@
 'use client';
 
 import { useAtomValue, useSetAtom } from 'jotai';
-import { ArrowUp, MapPin, MapPinned, Search } from 'lucide-react';
+import { ArrowUp, Loader2, MapPin, MapPinned, Search } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { ReactNode, useEffect, useRef, useState, useTransition } from 'react';
 
@@ -17,7 +17,10 @@ import {
   useV2Navigate,
   useV2Search,
 } from '@/app/(app)/features/search/v2/use-v2-search';
-import { useReportResultsLoading } from '@/app/(app)/features/search/v2/results-loading';
+import {
+  resultsNavigationsAtom,
+  useReportResultsLoading,
+} from '@/app/(app)/features/search/v2/results-loading';
 import { typedTownLine } from '@/app/(app)/features/search/v2/v2-typed-town';
 import { V2_MAX_QUERY_LENGTH } from '@/app/(app)/features/search/v2/query-length';
 import { buildSearchLocationPayload } from '@/app/(app)/shared/lib/search-location-meta';
@@ -58,7 +61,8 @@ export function SearchInlineBox({
   const searchCoordinates = useAtomValue(searchCoordinatesAtom);
   const searchRegion = useAtomValue(searchRegionAtom);
   const params = useSearchParams();
-  const { data } = useV2Search();
+  const { data, isFetching } = useV2Search();
+  const navigating = useAtomValue(resultsNavigationsAtom) > 0;
   const { write } = useV2Navigate();
   const town = typedTownLine(data);
   const appliedTown = town?.kind === 'applied' ? town : null;
@@ -68,6 +72,7 @@ export function SearchInlineBox({
   const userCoordinates = useAtomValue(userCoordinatesAtom);
   const [isPending, startTransition] = useTransition();
   useReportResultsLoading(isPending);
+  const loading = isPending || navigating || isFetching;
   const [isBusy, setIsBusy] = useState(false);
   const [editingLocation, setEditingLocation] = useState(false);
   const [emptyError, setEmptyError] = useState(false);
@@ -243,9 +248,20 @@ export function SearchInlineBox({
           disabled={isBusy || isPending}
           data-dismiss-keep
           onPointerDown={commitTypedPlace}
-          className="bg-primary text-primary-foreground absolute right-2.5 bottom-2.5 flex size-9 cursor-pointer items-center justify-center rounded-lg after:absolute after:-inset-1 after:content-[''] disabled:opacity-60 md:right-3 md:bottom-3"
+          aria-busy={loading}
+          className={cn(
+            "bg-primary text-primary-foreground absolute right-2.5 bottom-2.5 flex size-9 cursor-pointer items-center justify-center rounded-lg after:absolute after:-inset-1 after:content-[''] disabled:opacity-60 md:right-3 md:bottom-3",
+            loading && 'disabled:opacity-100',
+          )}
         >
-          <ArrowUp className="size-5" aria-hidden="true" />
+          {loading ? (
+            <Loader2
+              className="size-5 motion-safe:animate-spin"
+              aria-hidden="true"
+            />
+          ) : (
+            <ArrowUp className="size-5" aria-hidden="true" />
+          )}
         </button>
       </form>
       <QueryLengthNote value={searchTerm} />

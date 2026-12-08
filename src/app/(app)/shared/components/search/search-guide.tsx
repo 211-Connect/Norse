@@ -172,7 +172,7 @@ export function GuideShell({
         />
         <DialogClose
           data-testid="guide-close"
-          className="absolute top-4 right-4 flex size-9 cursor-pointer items-center justify-center rounded-lg after:absolute after:-inset-1 after:content-[''] max-sm:fixed max-sm:top-2 max-sm:right-auto max-sm:left-2 max-sm:z-[56] max-sm:h-11 max-sm:w-auto max-sm:min-w-11 max-sm:gap-1 max-sm:px-3 max-sm:text-sm max-sm:font-semibold"
+          className="absolute top-4 right-4 z-30 flex size-9 cursor-pointer items-center justify-center rounded-lg after:absolute after:-inset-1 after:content-[''] max-sm:fixed max-sm:top-2 max-sm:right-auto max-sm:left-2 max-sm:z-[56] max-sm:h-11 max-sm:w-auto max-sm:min-w-11 max-sm:gap-1 max-sm:px-3 max-sm:text-sm max-sm:font-semibold"
         >
           <X className="size-5 max-sm:hidden" aria-hidden="true" />
           <ArrowLeft className="size-5 sm:hidden" aria-hidden="true" />
@@ -289,11 +289,12 @@ export function SearchGuide({
     >
       <form
         onSubmit={submitNeed}
-        className="flex flex-col gap-2 pt-8"
+        className="flex flex-col gap-2"
         aria-busy={isPending}
       >
         <SearchNeedInput
           inputId={SEARCH_INPUT_ID}
+          busy={isPending}
           onChange={() => setNeedError(false)}
         />
         {needError && (
