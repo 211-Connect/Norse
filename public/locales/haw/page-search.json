@@ -29,5 +29,9 @@
   "age_filter_placeholder": "E hoʻokomo i ka makahiki",
   "ai_broadened_results_alert": "Ua hōʻike mākou i nā hopena ākea no ka mea e pono paha kāu noi i nā kikoʻī hou aku. Hiki iā ʻoe ke hoʻomaikaʻi me ka hoʻohana ʻana i nā kumuhana a i ʻole nā ​​​​manaʻo.",
   "ai_broadened_results_alert_low_info": "Ua hōʻike mākou i nā hualoaʻa ākea no ka mea e pono paha kāu hulina i nā kikoʻī hou aku. Hiki iā ʻoe ke hoʻomaikaʻi me ka hoʻohana ʻana i nā kumuhana a i ʻole nā ​​​​manaʻo.",
-  "ai_broadened_results_alert_low_confidence": "Ua hōʻike mākou i nā hopena ākea no ka mea ʻaʻole mākou i hilinaʻi e pili ana i ka hoʻokūkū maikaʻi loa. Hiki iā ʻoe ke hoʻomaikaʻi me ka hoʻohana ʻana i nā kumuhana a i ʻole nā ​​​​manaʻo."
+  "ai_broadened_results_alert_low_confidence": "Ua hōʻike mākou i nā hopena ākea no ka mea ʻaʻole mākou i hilinaʻi e pili ana i ka hoʻokūkū maikaʻi loa. Hiki iā ʻoe ke hoʻomaikaʻi me ka hoʻohana ʻana i nā kumuhana a i ʻole nā ​​​​manaʻo.",
+  "map_legend_reach": "I loko o {{miles}} mile o {{name}}",
+  "radius_hint_area_only": "Ke hōʻike nei i nā lawelawe i loaʻa ma kēia wahi a i ʻole e lawelawe ana iā ia.",
+  "radius_hint_located": "Ke hōʻike nei i nā lawelawe i loko o {{miles}} mile o kēia wahi, a i ʻole e lawelawe ana iā ia.",
+  "radius_hint_serving": "Ke hōʻike nei i nā lawelawe i loaʻa ma kēia wahi, a i ʻole e lawelawe ana i nā wahi i loko o {{miles}} mile mai ia wahi."
 }

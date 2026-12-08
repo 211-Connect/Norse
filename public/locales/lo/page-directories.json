@@ -106,6 +106,8 @@
     "location_name_placeholder": "ຊີແອດເທິລ, ວໍຊິງຕັນ",
     "coords_placeholder": "-122.3321,47.6062",
     "radius_label": "ລັດສະໝີເລີ່ມຕົ້ນ",
+    "radius_area_label": "ໄລຍະທາງເພີ່ມເຕີມນອກເໜືອຈາກພື້ນທີ່, ເປັນໄມ (ປະໄວ້ໃຫ້ວ່າງໄວ້ສຳລັບພື້ນທີ່ເທົ່ານັ້ນ)",
+    "radius_area_detail_label": "ໄລຍະທາງເພີ່ມເຕີມນອກເໜືອຈາກພື້ນທີ່",
     "radius_placeholder": "25"
   },
   "query_params_label": "ພາລາມິເຕີການສອບຖາມ",

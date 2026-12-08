@@ -1,12 +1,12 @@
 import {
-  isAreaMatch,
+  isRadiusMatch,
   UNLOCATED_VALUES,
-  type AreaMatch,
+  type RadiusMatch,
   type Unlocated,
 } from '@/types/areaSearch';
 
 export type AreaSettingsSource = {
-  areaMatch?: unknown;
+  radiusMatch?: unknown;
   unlocatedInAreaSearch?: unknown;
 };
 
@@ -14,11 +14,11 @@ const isUnlocated = (value: unknown): value is Unlocated =>
   (UNLOCATED_VALUES as readonly unknown[]).includes(value);
 
 export function areaSettingsOf(search: AreaSettingsSource | null | undefined): {
-  areaMatch?: AreaMatch;
+  radiusMatch?: RadiusMatch;
   unlocated?: Unlocated;
 } {
-  const settings: { areaMatch?: AreaMatch; unlocated?: Unlocated } = {};
-  if (isAreaMatch(search?.areaMatch)) settings.areaMatch = search.areaMatch;
+  const settings: { radiusMatch?: RadiusMatch; unlocated?: Unlocated } = {};
+  if (isRadiusMatch(search?.radiusMatch)) settings.radiusMatch = search.radiusMatch;
   if (isUnlocated(search?.unlocatedInAreaSearch)) {
     settings.unlocated = search.unlocatedInAreaSearch;
   }
@@ -30,9 +30,9 @@ export function addAreaSettings(
   search: AreaSettingsSource | null | undefined,
 ): void {
   if (!outgoing.get('region')) return;
-  const { areaMatch, unlocated } = areaSettingsOf(search);
-  if (areaMatch && !outgoing.has('area_match'))
-    outgoing.set('area_match', areaMatch);
+  const { radiusMatch, unlocated } = areaSettingsOf(search);
+  if (radiusMatch && !outgoing.has('radius_match'))
+    outgoing.set('radius_match', radiusMatch);
   if (unlocated && !outgoing.has('unlocated'))
     outgoing.set('unlocated', unlocated);
 }
