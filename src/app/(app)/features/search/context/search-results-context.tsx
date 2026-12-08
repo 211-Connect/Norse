@@ -41,6 +41,8 @@ export type SearchResultsData = {
    * (docs/nav-from.md). Undefined while Norse does not know it (ISS-2927): then no cookie is set.
    */
   searchId?: string;
+  /** Miles past `region`'s outline the server searched; 0 for "Area only". */
+  regionMiles: number;
 };
 
 export type SearchResultsContextValue = SearchResultsData & {

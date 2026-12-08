@@ -958,9 +958,7 @@ export interface ResourceDirectory {
        * Must match one of the radius values above
        */
       defaultRadius?: number | null;
-      /**
-       * Used when a visitor picks a state, county, city or ZIP code; picking an address still searches a radius around it. A resource "serves" the area when its service area overlaps any part of it. Resources without an address are virtual services, hotlines and PO boxes. The last option also lists resources based elsewhere, such as a statewide hotline with an office in another county.
-       */
+      radiusMatch?: ('located' | 'serving') | null;
       areaMatchMode?: ('located' | 'located_or_serving' | 'serving') | null;
       /**
        * They cannot be placed in any area, so each one is listed in every area search or in none. A virtual service with no service area usually serves everyone. "All" also lists physical services that are missing their address.
@@ -2147,6 +2145,7 @@ export interface ResourceDirectoriesSelect<T extends boolean = true> {
                     id?: T;
                   };
               defaultRadius?: T;
+              radiusMatch?: T;
               areaMatchMode?: T;
               unlocatedInAreaSearch?: T;
             };

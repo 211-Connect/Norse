@@ -29,5 +29,9 @@
   "age_filter_placeholder": "Vakacuruma na yabaki",
   "ai_broadened_results_alert": "Keitou vakaraitaka na kena isau raraba baleta ni nomu kerekere ena gadrevi kina eso tale na itukutuku matailalai. E rawa ni o vakavinakataka ena nomu vakayagataka na ulutaga se vakatutu.",
   "ai_broadened_results_alert_low_info": "Keitou vakaraitaka na isau raraba baleta ni nomu vakasaqaqara ena gadreva eso tale na itukutuku matailalai. E rawa ni o vakavinakataka ena nomu vakayagataka na ulutaga se vakatutu.",
-  "ai_broadened_results_alert_low_confidence": "Keitou vakaraitaka na vua raraba baleta ni keitou sega ni nuidei me baleta na veitau vinaka duadua. E rawa ni o vakavinakataka ena nomu vakayagataka na ulutaga se vakatutu."
+  "ai_broadened_results_alert_low_confidence": "Keitou vakaraitaka na vua raraba baleta ni keitou sega ni nuidei me baleta na veitau vinaka duadua. E rawa ni o vakavinakataka ena nomu vakayagataka na ulutaga se vakatutu.",
+  "map_legend_reach": "Ena loma ni {{miles}} na maile mai {{name}}",
+  "radius_hint_area_only": "Vakaraitaka na veiqaravi e tiko ena vanua oqo se veiqaravi kina.",
+  "radius_hint_located": "Vakaraitaka na veiqaravi e tiko ena loma ni {{miles}} na maile ni vanua oqo, se veiqaravi kina.",
+  "radius_hint_serving": "Vakaraitaka na veiqaravi e tiko ena vanua oqo, se vanua ni veiqaravi ena loma ni {{miles}} maile mai kina."
 }

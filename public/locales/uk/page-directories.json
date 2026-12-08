@@ -106,6 +106,8 @@
     "location_name_placeholder": "Сіетл, штат Вашингтон",
     "coords_placeholder": "-122.3321,47.6062",
     "radius_label": "Радіус за замовчуванням",
+    "radius_area_label": "Додаткова відстань за межами області, у милях (залиште поле порожнім лише для області)",
+    "radius_area_detail_label": "Додаткова відстань за межами області",
     "radius_placeholder": "25"
   },
   "query_params_label": "Параметри запиту",

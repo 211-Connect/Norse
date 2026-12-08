@@ -120,6 +120,7 @@ export const useOnSearchSubmit = ({
           appConfig.tenantId,
           searchRegion,
           search.searchLocationGeocode,
+          search.searchDistance,
         );
         navigateClassicSearch(locationPayload);
         return;
@@ -147,6 +148,7 @@ export const useOnSearchSubmit = ({
           appConfig.tenantId,
           searchRegion,
           search.searchLocationGeocode,
+          search.searchDistance,
         );
         navigateClassicSearch(locationPayload);
         return;
@@ -161,6 +163,7 @@ export const useOnSearchSubmit = ({
           appConfig.tenantId,
           searchRegion,
           search.searchLocationGeocode,
+          search.searchDistance,
         );
         navigateAiSearch({
           taxonomies: predictResponse?.hsis_taxonomies,

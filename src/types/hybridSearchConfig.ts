@@ -1,4 +1,4 @@
-import type { AreaMatch, Unlocated } from './areaSearch';
+import type { RadiusMatch, Unlocated } from './areaSearch';
 
 export type HybridSearchConfigCache = {
   tenant_id: string;
@@ -16,7 +16,7 @@ export type HybridSearchConfigCache = {
   taxonomy_num_candidates: number | null;
   pinned_resources_mode: 'ignore' | 'boost' | 'top';
   enable_organization_search: boolean;
-  area_match: AreaMatch;
+  radius_match: RadiusMatch;
   unlocated_in_area_search: Unlocated;
   enable_v2_api: boolean;
 };

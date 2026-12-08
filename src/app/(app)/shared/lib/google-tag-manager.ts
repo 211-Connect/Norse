@@ -31,6 +31,8 @@ export interface SearchEvent {
   region?: string | null;
   /** Area search region id, e.g. `county:53033`. `region` is the cookie's state name. */
   region_id?: string | null;
+  /** Miles searched: around the point, or past the area (0: "Area only"/"Any"). */
+  search_radius?: number | null;
 }
 
 export interface SearchLocationContext {
@@ -38,6 +40,8 @@ export interface SearchLocationContext {
   postcode?: string | null;
   /** Area search region id; null for a radius search. */
   regionId?: string | null;
+  /** Miles searched: around the point, or past the area (0: "Area only"/"Any"). */
+  radius?: number | null;
 }
 
 interface NorseSearchEvent {
@@ -50,6 +54,7 @@ interface NorseSearchEvent {
   zip: string | null;
   city: string | null;
   region_id: string | null;
+  search_radius: number | null;
   timestamp: string;
 }
 
@@ -102,6 +107,7 @@ const buildNorseSearchEvent = (
     zip: normalizeStringValue(locationContext?.postcode),
     city: normalizeStringValue(locationContext?.place),
     region_id: normalizeStringValue(locationContext?.regionId),
+    search_radius: locationContext?.radius ?? null,
     timestamp: new Date().toISOString(),
   };
 };
@@ -222,6 +228,7 @@ export const createResultsEvent = (
         postcode: cookies[USER_PREF_POSTCODE] ?? null,
         region: cookies[USER_PREF_REGION] ?? null,
         region_id: locationContext?.regionId ?? null,
+        search_radius: locationContext?.radius ?? null,
       };
       const searchEvent = buildNorseSearchEvent(
         query,
@@ -272,6 +279,7 @@ export const createResultsEvent = (
         postcode: cookies[USER_PREF_POSTCODE] ?? null,
         region: cookies[USER_PREF_REGION] ?? null,
         region_id: locationContext?.regionId ?? null,
+        search_radius: locationContext?.radius ?? null,
       };
       const searchEvent = buildNorseSearchEvent(
         query,

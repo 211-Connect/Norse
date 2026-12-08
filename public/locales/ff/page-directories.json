@@ -106,6 +106,8 @@
     "location_name_placeholder": "Seatel, WA",
     "coords_placeholder": "-122,3321,47,6062",
     "radius_label": "Radiis gonɗo e mbaydi",
+    "radius_area_label": "Ɓeydagol woɗɗude caggal nokku oo, e kilooji (accu ko woodaani e nokku oo tan)",
+    "radius_area_detail_label": "Ɓeydagol woɗɗude caggal nokku oo",
     "radius_placeholder": "25"
   },
   "query_params_label": "Paraamuuji naamne",

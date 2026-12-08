@@ -1,3 +1,4 @@
+import { areaDistance } from '@/types/areaSearch';
 import { getCookies } from 'cookies-next/server';
 import { cookies, headers } from 'next/headers';
 import { Metadata } from 'next/types';
@@ -260,6 +261,9 @@ export default async function SearchPage({
           sort: searchQuery.sort ?? 'relevance',
           coordinates: searchQuery.coordinates ?? null,
           region: searchQuery.region ?? null,
+          regionMiles: searchQuery.region
+            ? (areaDistance(searchQuery.distance) ?? 0)
+            : 0,
         }}
       >
         <SearchPageShell
