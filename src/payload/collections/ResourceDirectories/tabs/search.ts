@@ -1,4 +1,5 @@
 import { Field, Tab } from 'payload';
+import { select } from 'payload/shared';
 
 import { SearchCardComponentId } from '@/app/(app)/features/search/types/card-component-ids';
 
@@ -294,13 +295,22 @@ export const search: Tab = {
               value: 'boost',
             },
             {
-              label: 'Show pinned resources at the top',
+              label: 'Pinned first',
               value: 'top',
             },
           ],
+          filterOptions: ({ data, options }) =>
+            data?.featureFlags?.enableV2Api
+              ? options.filter(
+                  (option) =>
+                    typeof option === 'string' || option.value !== 'boost',
+                )
+              : options,
+          validate: (value: unknown, args: any) =>
+            select(value as string, { ...args, filterOptions: undefined }),
           admin: {
             description:
-              'How pinned resources are ranked, for every sort order. Ignore: pinned status is not used. Top: pinned resources come first. Boost: with the Hybrid and AI Classification engines, pinned status adds to the relevance score, so pinned resources rank higher but do not always lead; the Classic engine has no score to add to, so Boost works like Top there.',
+              'How pinned resources are ranked, for every sort order. Ignore: pinned status is not used. Pinned first: pinned resources come first. Boost: with the Hybrid and AI Classification engines, pinned status adds to the relevance score, so pinned resources rank higher but do not always lead; the Classic engine has no score to add to, so Boost works like Pinned first there. On the v2 search API, a saved Boost works like Pinned first.',
           },
           access: {
             create: superAdminOrSupportOrTenantAccess,
