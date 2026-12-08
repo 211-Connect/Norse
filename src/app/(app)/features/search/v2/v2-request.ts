@@ -85,7 +85,7 @@ function validCoords(raw: string): string | null {
   return Math.abs(lon) <= 180 && Math.abs(lat) <= 90 ? raw : null;
 }
 
-function validV2Value(
+export function validV2Value(
   key: (typeof V2_FORWARD)[number],
   raw: string,
   limit: number | null,

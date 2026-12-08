@@ -135,7 +135,7 @@ export function FilterPanel({
       <div
         className={
           v2
-            ? 'contents lg:scroll-visible lg:mt-3 lg:block lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain lg:pr-1'
+            ? 'contents lg:scroll-visible lg:relative lg:mt-3 lg:block lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain lg:pr-1'
             : 'contents'
         }
         data-testid="filter-scroll"

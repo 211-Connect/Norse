@@ -126,7 +126,11 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     <CrisisCard
       questionId={emergencyQ?.id ?? EMERGENCY_QUESTION_ID}
       onNotCrisis={leave}
-      locationStep={placeBlocked ? undefined : <ResultsPlaceStep />}
+      locationStep={
+        placeBlocked || region || params.get('coords') ? undefined : (
+          <ResultsPlaceStep />
+        )
+      }
     />
   );
 
