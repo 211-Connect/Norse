@@ -1,7 +1,8 @@
 /**
  * A landing page's search (docs/landing-pages.md, "The page"): the topic's
  * stored search plus an area search on the page's region, fixed by the path.
- * The query string may only refine it (page, sort, age, filters). Pure, so
+ * The query string may only refine it (page, sort, age, filters, and
+ * distance: miles past the page's region). Pure, so
  * the page, the client navigation and the warm-up job build the same search.
  */
 import { buildSearchUrl } from '@/app/(app)/features/search/utils/buildSearchUrl';
@@ -32,6 +33,8 @@ export function isRefinementKey(key: string): boolean {
     key === 'page' ||
     key === 'sort' ||
     key === 'age' ||
+    // Miles past the region's outline; the plain page is "Area only".
+    key === 'distance' ||
     key === 'filters' ||
     key.startsWith('filters[')
   );

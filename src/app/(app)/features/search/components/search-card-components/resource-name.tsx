@@ -13,6 +13,7 @@ import {
 } from '@/app/(app)/shared/lib/analytics';
 import { withOptionalTrailingSlash } from '@/app/(app)/shared/lib/utils';
 
+import { useResultNavFromClick } from '../../hooks/useNavFrom';
 import { SearchCardComponentProps } from './types';
 import { useResourceCardEntry } from './use-resource-card-entry';
 
@@ -20,6 +21,7 @@ export function ResourceNameComponent({ result }: SearchCardComponentProps) {
   const { t } = useTranslation();
   const name = result.name || t('name_unavailable', { ns: 'page-search' });
   const entry = useResourceCardEntry();
+  const setNavFrom = useResultNavFromClick(result);
 
   const url = withOptionalTrailingSlash(`/search/${result.id}`);
 
@@ -35,7 +37,8 @@ export function ResourceNameComponent({ result }: SearchCardComponentProps) {
         size="md"
         url={url}
         prefetch={false}
-        onClick={() => {
+        onClick={(event) => {
+          setNavFrom(event);
           setPendingResourceEntry(result.id, entry);
           trackEvent(
             AnalyticsEvent.ResourceDetailsClick,

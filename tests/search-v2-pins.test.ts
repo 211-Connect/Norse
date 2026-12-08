@@ -11,7 +11,7 @@ import {
 import { V2_PASSTHROUGH_KEYS } from '../src/app/(app)/features/search/v2/v2-contract';
 
 const page = new URLSearchParams(
-  'query=food&needs=N-FOD&passed_needs=N-HOU&urgency=U-2&clarify=never&page=3&region=r1&area_match=within&unlocated=include&coords=-76.1,43.0&distance=10&filters[language][0]=es&asked=a&refine=1',
+  'query=food&needs=N-FOD&passed_needs=N-HOU&urgency=U-2&clarify=never&page=3&region=r1&radius_match=within&unlocated=include&coords=-76.1,43.0&distance=10&filters[language][0]=es&asked=a&refine=1',
 );
 
 test('pinsCallString: keeps result-changing params, drops paging and answer-only params', () => {
@@ -19,7 +19,7 @@ test('pinsCallString: keeps result-changing params, drops paging and answer-only
   assert.equal(call.get('query'), 'food');
   assert.equal(call.get('needs'), 'N-FOD');
   assert.equal(call.get('region'), 'r1');
-  assert.equal(call.get('area_match'), 'within');
+  assert.equal(call.get('radius_match'), 'within');
   assert.equal(call.get('unlocated'), 'include');
   assert.equal(call.get('coords'), '-76.1,43.0');
   assert.equal(call.get('distance'), '10');

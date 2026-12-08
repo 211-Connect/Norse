@@ -7,6 +7,7 @@ import { DEFAULT_RESOURCE_LAYOUT } from '@/app/(app)/features/resource/types/lay
 import { PageWrapper } from '@/app/(app)/shared/components/page-wrapper';
 import initTranslations from '@/app/(app)/shared/i18n/i18n';
 import { FetchError } from '@/app/(app)/shared/lib/fetchError';
+import { readResultNavFrom } from '@/app/(app)/shared/lib/nav-from/nav-from-server';
 import { getResource } from '@/app/(app)/shared/services/resource-service';
 import {
   canonicalOrigin,
@@ -64,8 +65,16 @@ export const generateMetadata = async ({ params }): Promise<Metadata> => {
     // Arcjet decision, so a denied bot causes no Norse API call and its 403
     // carries no resource title.
     await protectPage(`/${locale}/search/${id}`);
+    // Same arguments as the page, so React `cache()` makes one Norse-API call.
+    const navFrom = await readResultNavFrom();
     try {
-      resource = await getResource(id, locale, appConfig.tenantId);
+      resource = await getResource(
+        id,
+        locale,
+        appConfig.tenantId,
+        navFrom?.searchId,
+        navFrom?.rank,
+      );
     } catch {}
   }
 
@@ -118,9 +127,11 @@ export default async function ResourcePage({ params }) {
   // Before any data fetch or streaming, so a denial is a real 403.
   await protectPage(`/${locale}/search/${id}`);
 
-  const [cookieList, appConfig] = await Promise.all([
+  const [cookieList, appConfig, navFrom] = await Promise.all([
     getCookies({ cookies }),
     getAppConfigWithoutHost(locale),
+    // The result click that opened this page, consumed by the proxy (docs/nav-from.md).
+    readResultNavFrom(),
   ]);
 
   const { resources } = await initTranslations(
@@ -133,7 +144,13 @@ export default async function ResourcePage({ params }) {
   let resource: Resource | null = null;
 
   try {
-    resource = await getResource(id, locale, appConfig.tenantId);
+    resource = await getResource(
+      id,
+      locale,
+      appConfig.tenantId,
+      navFrom?.searchId,
+      navFrom?.rank,
+    );
   } catch (err) {
     if (
       err instanceof FetchError &&

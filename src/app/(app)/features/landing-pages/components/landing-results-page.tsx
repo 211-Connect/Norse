@@ -1,3 +1,4 @@
+import { areaDistance } from '@/types/areaSearch';
 import { type TmpCookiesObj } from 'cookies-next';
 import { type ReactNode } from 'react';
 
@@ -56,6 +57,8 @@ export function LandingResultsPage({
       search={{
         // None for a hub: the topic across the tenant.
         region: searchQuery.region,
+        // Miles past the area, when the visitor widened it (`?distance=`).
+        distance: searchQuery.distance,
         location: searchQuery.location,
         query: searchQuery.query,
         queryLabel: searchQuery.queryLabel,
@@ -89,6 +92,9 @@ export function LandingResultsPage({
             sort: searchQuery.sort ?? 'relevance',
             coordinates: searchQuery.coordinates ?? null,
             region: searchQuery.region ?? null,
+            regionMiles: searchQuery.region
+              ? (areaDistance(searchQuery.distance) ?? 0)
+              : 0,
           }}
         >
           <SearchPageShell

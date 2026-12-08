@@ -22,7 +22,7 @@ has its own LRU with an entry limit and a size limit
 | `search_config` | 500 | 8 MB | 1 min |
 | `search_suggestions` | 2,000 | 8 MB | 1 min |
 | `search_results` (common searches only) | 500 | 24 MB | 15 min |
-| `region_area` | 200 | 16 MB | 1 min |
+| `region_area` (outline, and outline + radius per miles) | 200 | 16 MB | 1 min |
 | anything else | 500 | 4 MB | 1 min |
 
 Why per feature:

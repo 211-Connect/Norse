@@ -532,8 +532,9 @@ to add coordinates (an area search needs none).
 - **Location:** the location field shows the page's region. The page passes
   `fixedLocation` to `SearchStateSync`, so the visitor's location cookies
   are never changed.
-- **Refining:** only `page`, `sort`, `age` and `filters` are read from the
-  query string; anything else in it is ignored. `FixedSearchProvider`
+- **Refining:** only `page`, `sort`, `age`, `distance` (miles past the
+  region's outline; the plain page is "Area only") and `filters` are read
+  from the query string; anything else in it is ignored. `FixedSearchProvider`
   (`features/search/context/fixed-search-context.tsx`) gives the results'
   controls the page's search, and a control's `/search` URL comes back to
   the page as a query string while the search is still the page's own

@@ -59,10 +59,6 @@ const URL_EDIT =
 
 /** Where the current URL may be edited or navigated to, how many times, and why. */
 const ALLOWED_EDITS: Record<string, { count: number; why: string }> = {
-  'app/(app)/features/search/components/radius-select.tsx': {
-    count: 1,
-    why: 'v2 radius dropdown writes distance and page 1 into the current URL (Payload radiusSelectValues)',
-  },
   'app/(app)/features/search/components/sort-select.tsx': {
     count: 1,
     why: 'sort edits the current URL (BUILDERS 8, parity harness "sort")',
@@ -72,6 +68,10 @@ const ALLOWED_EDITS: Record<string, { count: number; why: string }> = {
       count: 1,
       why: 'filter navigation pushes the current search, lifted, changed and serialized (ISS-2409)',
     },
+  'app/(app)/shared/lib/nav-from/nav-from-client.ts': {
+    count: 1,
+    why: 'resolves a relative router.push href against the current page for the nav-from cookie Path (docs/nav-from.md); builds and navigates to no URL',
+  },
   'app/(app)/features/search/hooks/useNavigateClassicSearch.ts': {
     count: 1,
     why: 'pushes what buildSearchUrl wrote (BUILDERS 1)',

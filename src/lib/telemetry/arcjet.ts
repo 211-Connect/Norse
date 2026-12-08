@@ -43,6 +43,10 @@ const instruments = lazy((meter) => ({
   requestSignals: meter.createCounter('norse.arcjet.request_signals', {
     description: 'Request signals (header patterns) per decision',
   }),
+  botIdentities: meter.createCounter('norse.arcjet.bot_identities', {
+    description:
+      'Decisions where Arcjet reported a bot identity, by kind and evidence',
+  }),
 }));
 
 export interface ArcjetDecisionLabels {
@@ -139,6 +143,40 @@ export function recordArcjetRequestSignals(
         served: labels.served ? 'true' : 'false',
       });
     }
+  } catch {
+    // Telemetry must never break a request (plan rule 7).
+  }
+}
+
+export interface ArcjetBotIdentityLabels {
+  /** `AI_AGENT` | `AI_CRAWLER` | `AUTOMATION` | `OTHER`. */
+  kind: string;
+  /** `UNVERIFIED` | `FINGERPRINT` | `IP` | `SIGNATURE`. */
+  evidence: string;
+  conclusion: ArcjetConclusion;
+  enforced: boolean;
+  host: string;
+  route: string;
+  ajSignalsPresent: boolean;
+}
+
+/**
+ * One sample per decision that carries an Arcjet bot identity. Exact counts
+ * for what the sampled `arcjet_decision` records only show by example, in
+ * particular Advanced Signals automation (`AUTOMATION` + `FINGERPRINT`).
+ * Never throws.
+ */
+export function recordArcjetBotIdentity(labels: ArcjetBotIdentityLabels): void {
+  try {
+    instruments().botIdentities.add(1, {
+      kind: labels.kind,
+      evidence: labels.evidence,
+      conclusion: labels.conclusion,
+      enforced: labels.enforced ? 'true' : 'false',
+      host: labels.host || 'unknown',
+      route: labels.route || 'unknown',
+      aj_signals_present: labels.ajSignalsPresent ? 'true' : 'false',
+    });
   } catch {
     // Telemetry must never break a request (plan rule 7).
   }

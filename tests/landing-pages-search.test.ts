@@ -83,6 +83,14 @@ describe('landing page search', () => {
     );
   });
 
+  test('a radius past the region stays on the page', () => {
+    const wider = `/search?${new URLSearchParams([...base, ['distance', '10']])}`;
+    assert.equal(
+      toLandingHref(wider, '/food/tacoma-wa', base),
+      '/food/tacoma-wa?distance=10',
+    );
+  });
+
   test('leaves for /search once the search changes', () => {
     const other = `/search?${new URLSearchParams(
       base.map(([k, v]) => [k, k === 'location' ? 'Seattle, WA' : v]),

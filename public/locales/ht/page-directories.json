@@ -106,6 +106,8 @@
     "location_name_placeholder": "Seattle, WA",
     "coords_placeholder": "-122.3321,47.6062",
     "radius_label": "Reyon defo",
+    "radius_area_label": "Distans siplemantè pi lwen pase zòn nan, an mil (kite espas vid pou zòn nan sèlman)",
+    "radius_area_detail_label": "Distans siplemantè pi lwen pase zòn nan",
     "radius_placeholder": "25"
   },
   "query_params_label": "Paramèt rechèch yo",
