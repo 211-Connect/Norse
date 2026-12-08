@@ -22,7 +22,7 @@ Payload → Resource Directories → **Search** tab → Search settings:
 
 | Field                                                 | Default    | Meaning                                                                 |
 | ----------------------------------------------------- | ---------- | ----------------------------------------------------------------------- |
-| `radiusMatch` — "Radius: what it reaches"             | `located`  | With a radius past an area: `located` lists addresses within the radius; `serving` lists services whose service area reaches into it. |
+| `radiusMatch` — "Radius: what it reaches"             | `located`  | With a radius past an area: `located` ("Services with an address within the radius") or `serving` ("Services whose service area reaches into the radius", instead of addresses). Either way the area itself lists every service located in it or serving it. |
 | `unlocatedInAreaSearch` — resources with no address and no service area | `virtual` | They can't be placed in any area, so each is listed in every area search or in none; see below. |
 
 Columns: `search_search_settings_radius_match`, enum `radius_match` (migration
@@ -90,11 +90,15 @@ search map                useRegionArea(region, miles) → /api/region-area → 
   that reads an area radius (whole miles, 1–100).
 - **Radius explainer.** Under the select on the search page, an area search
   shows one line (`RadiusExplainer`, `data-testid="radius-explainer"`) saying
-  what the radius adds, per the tenant's `radiusMatch`: "Showing services
-  located in this area or serving it" for Area only, else "Also showing
-  services with an address within N miles of the area's border" (`located`)
-  or "…that serve places within N miles…" (`serving`). Strings
-  `radius_hint_*` in `page-search.json`.
+  everything the search lists, not only what the radius adds, per the
+  tenant's `radiusMatch`:
+
+  | Radius    | `located` (default)                                                  | `serving`                                                                        |
+  | --------- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+  | Area only | Showing services located in this area or serving it.                 | same                                                                             |
+  | N miles   | Showing services located within N miles of this area, or serving it. | Showing services located in this area, or serving places within N miles of it. |
+
+  Strings `radius_hint_*` in `page-search.json`.
 - **Deep links.** `?location=…` with no coords is geocoded on the server
   (`navigateToSearchWithCoords`); a hit with `region_id` also gets `region`. A
   URL with `region` and no coords is searched as is.

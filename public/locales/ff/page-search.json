@@ -32,6 +32,6 @@
   "ai_broadened_results_alert_low_confidence": "Min kollitii njeñtudi ɓurndi yaajde sabu min ngonaano hoolaare e pottital ɓurngal moƴƴude. Aɗa waawi laaɓtinde huutoraade toɓɓe walla miijooji.",
   "map_legend_reach": "Nder {{miles}} kilooji {{name}}",
   "radius_hint_area_only": "Hollirde sarwisaaji tawaaɗi e ndeeɗoo nokku walla gollorde ɗum.",
-  "radius_hint_located": "Kadi hollirde sarwisaaji jogiiɗi adres e nder {{miles}} kilooji keeri nokku oo.",
-  "radius_hint_serving": "Kadi hollirde sarwisaaji gollorɗi nokkuuji nder {{miles}} kilooji keeri nokku oo."
+  "radius_hint_located": "Hollirde sarwisaaji tawaaɗi e nder {{miles}} kilooji e ndee nokku, walla golloraade ɗum.",
+  "radius_hint_serving": "Hollirde sarwisaaji tawaaɗi e ndeeɗoo nokku, walla nokkuuji sarwisaaji e nder {{miles}} kilooji mum."
 }

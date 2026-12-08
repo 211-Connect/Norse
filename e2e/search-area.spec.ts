@@ -145,7 +145,7 @@ test.describe('Area search', () => {
       { timeout: UI_SHELL_TIMEOUT_MS },
     );
     await expect(page.getByTestId('radius-explainer')).toContainText(
-      `within ${miles} miles of the area's border`,
+      `within ${miles} miles of this area, or serving it`,
     );
     await expect(page.getByTestId('search-map')).toHaveAttribute(
       'data-search-reach',

@@ -32,6 +32,6 @@
   "ai_broadened_results_alert_low_confidence": "최적의 결과를 확신할 수 없었기 때문에 더 광범위한 결과를 보여드렸습니다. 주제나 제안을 사용하여 검색 결과를 구체화할 수 있습니다.",
   "map_legend_reach": "{{miles}} 마일 이내 {{name}}",
   "radius_hint_area_only": "이 지역에 위치하거나 이 지역에 서비스를 제공하는 업체를 표시합니다.",
-  "radius_hint_located": "또한 해당 지역 경계에서 {{miles}} 마일 이내에 주소를 가진 서비스도 표시합니다.",
-  "radius_hint_serving": "또한 해당 지역 경계에서 {{miles}}마일 이내에 있는 장소에 서비스를 제공하는 곳도 표시합니다."
+  "radius_hint_located": "이 지역에서 {{miles}}마일 이내에 위치하거나 이 지역에 서비스를 제공하는 서비스를 표시합니다.",
+  "radius_hint_serving": "이 지역에 위치한 서비스 또는 이 지역에서 {{miles}}마일 이내에 있는 장소를 대상으로 서비스를 표시합니다."
 }

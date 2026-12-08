@@ -32,6 +32,6 @@
   "ai_broadened_results_alert_low_confidence": "我哋顯示咗更廣泛嘅結果，因為我哋對最佳配對冇信心。你可以用主題或者建議去細化。",
   "map_legend_reach": "{{miles}} 里數內 {{name}}",
   "radius_hint_area_only": "顯示喺呢個區域嘅服務或者服務呢個區域。",
-  "radius_hint_located": "同埋顯示地址喺區域邊界 {{miles}} 英里內嘅服務。",
-  "radius_hint_serving": "同埋顯示服務區域邊界 {{miles}} 英里內嘅地方嘅服務。"
+  "radius_hint_located": "顯示位於呢個區域 {{miles}} 英里內嘅服務，或者提供服務。",
+  "radius_hint_serving": "顯示喺呢個區域入面嘅服務，或者喺呢個區域 {{miles}} 英里內嘅服務地點。"
 }

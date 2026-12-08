@@ -32,6 +32,6 @@
   "ai_broadened_results_alert_low_confidence": "Tulionyesha matokeo mapana zaidi kwa sababu hatukuwa na uhakika kuhusu ulinganifu bora. Unaweza kuboresha kwa kutumia mada au mapendekezo.",
   "map_legend_reach": "Ndani ya maili {{miles}} kutoka {{name}}",
   "radius_hint_area_only": "Kuonyesha huduma zilizopo katika eneo hili au kuhudumia.",
-  "radius_hint_located": "Pia kuonyesha huduma zenye anwani ndani ya maili {{miles}} kutoka mpaka wa eneo hilo.",
-  "radius_hint_serving": "Pia inaonyesha huduma zinazohudumia maeneo ndani ya maili {{miles}} kutoka mpaka wa eneo hilo."
+  "radius_hint_located": "Inaonyesha huduma zilizopo ndani ya maili {{miles}} kutoka eneo hili, au kuhudumia.",
+  "radius_hint_serving": "Inaonyesha huduma zilizopo katika eneo hili, au kuhudumia maeneo ndani ya maili {{miles}} kutoka humo."
 }

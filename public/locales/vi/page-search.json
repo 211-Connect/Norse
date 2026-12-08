@@ -32,6 +32,6 @@
   "ai_broadened_results_alert_low_confidence": "Chúng tôi đã hiển thị kết quả tổng quát hơn vì chúng tôi chưa chắc chắn về kết quả phù hợp nhất. Bạn có thể tinh chỉnh bằng cách sử dụng chủ đề hoặc đề xuất.",
   "map_legend_reach": "Trong vòng {{miles}} dặm tính từ {{name}}",
   "radius_hint_area_only": "Hiển thị các dịch vụ nằm trong khu vực này hoặc phục vụ khu vực này.",
-  "radius_hint_located": "Cũng hiển thị các dịch vụ có địa chỉ trong phạm vi {{miles}} dặm tính từ biên giới khu vực.",
-  "radius_hint_serving": "Cũng hiển thị các dịch vụ phục vụ các địa điểm trong phạm vi {{miles}} dặm tính từ biên giới khu vực."
+  "radius_hint_located": "Hiển thị các dịch vụ nằm trong bán kính {{miles}} dặm tính từ khu vực này, hoặc phục vụ khu vực này.",
+  "radius_hint_serving": "Hiển thị các dịch vụ nằm trong khu vực này, hoặc phục vụ các địa điểm trong phạm vi {{miles}} dặm tính từ khu vực này."
 }

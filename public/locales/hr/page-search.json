@@ -32,6 +32,6 @@
   "ai_broadened_results_alert_low_confidence": "Prikazali smo šire rezultate jer nismo bili sigurni u najbolje podudaranje. Možete ih precizirati pomoću tema ili prijedloga.",
   "map_legend_reach": "Unutar {{miles}} milja od {{name}}",
   "radius_hint_area_only": "Prikazuju se usluge koje se nalaze u ovom području ili ga opslužuju.",
-  "radius_hint_located": "Također se prikazuju usluge s adresom unutar {{miles}} milja od granice područja.",
-  "radius_hint_serving": "Također su prikazane usluge koje opslužuju mjesta unutar {{miles}} milja od granice područja."
+  "radius_hint_located": "Prikazuju se usluge koje se nalaze unutar {{miles}} milja od ovog područja ili koje ga opslužuju.",
+  "radius_hint_serving": "Prikazuju se usluge koje se nalaze u ovom području ili opslužuju mjesta unutar {{miles}} milja od njega."
 }

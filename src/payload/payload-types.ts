@@ -958,9 +958,6 @@ export interface ResourceDirectory {
        * Must match one of the radius values above
        */
       defaultRadius?: number | null;
-      /**
-       * When a visitor picks a state, county, city or ZIP code, every resource whose service area overlaps it or whose address is in it is listed. The radius then reaches that many miles past its outline. "Addresses within the radius" adds resources located there, so widening the radius never pulls in a service just because its service area is large. "Services whose service area reaches into the radius" adds resources serving that wider area instead, wherever their address is.
-       */
       radiusMatch?: ('located' | 'serving') | null;
       areaMatchMode?: ('located' | 'located_or_serving' | 'serving') | null;
       /**

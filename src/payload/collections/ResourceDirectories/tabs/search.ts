@@ -370,7 +370,7 @@ export const search: Tab = {
           defaultValue: 'located',
           options: [
             {
-              label: 'Addresses within the radius',
+              label: 'Services with an address within the radius',
               value: 'located',
             },
             {
@@ -378,10 +378,6 @@ export const search: Tab = {
               value: 'serving',
             },
           ],
-          admin: {
-            description:
-              'When a visitor picks a state, county, city or ZIP code, every resource whose service area overlaps it or whose address is in it is listed. The radius then reaches that many miles past its outline. "Addresses within the radius" adds resources located there, so widening the radius never pulls in a service just because its service area is large. "Services whose service area reaches into the radius" adds resources serving that wider area instead, wherever their address is.',
-          },
           access: {
             create: superAdminOrSupportOrTenantAccess,
             update: superAdminOrSupportOrTenantAccess,

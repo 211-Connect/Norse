@@ -32,6 +32,6 @@
   "ai_broadened_results_alert_low_confidence": "我們展示了更廣泛的結果，因為我們對最佳配對結果沒有十足把握。您可以根據主題或建議進行篩選。",
   "map_legend_reach": "在距離 {{miles}} 英里範圍內，距離 {{name}}",
   "radius_hint_area_only": "顯示位於此區域或為此區域提供服務的服務。",
-  "radius_hint_located": "同時顯示地址在距離該區域邊界 {{miles}} 英里範圍內的服務。",
-  "radius_hint_serving": "同時顯示服務範圍涵蓋該區域邊界 {{miles}} 英里以內的地點的服務。"
+  "radius_hint_located": "顯示位於此區域 {{miles}} 英里範圍內或為該區域提供服務的服務。",
+  "radius_hint_serving": "顯示位於此區域或距離此區域 {{miles}} 英里範圍內的服務。"
 }

@@ -32,6 +32,6 @@
   "ai_broadened_results_alert_low_confidence": "Nous avons affiché des résultats plus larges car nous n'étions pas certains de la correspondance optimale. Vous pouvez affiner votre recherche à l'aide de thèmes ou de suggestions.",
   "map_legend_reach": "À moins de {{miles}} miles de {{name}}",
   "radius_hint_area_only": "Affichage des services situés dans cette zone ou la desservant.",
-  "radius_hint_located": "Afficher également les services dont l'adresse se situe à moins de {{miles}} miles de la limite de la zone.",
-  "radius_hint_serving": "Afficher également les services qui desservent les lieux situés à moins de {{miles}} miles de la limite de la zone."
+  "radius_hint_located": "Affichage des services situés à moins de {{miles}} miles de cette zone, ou la desservant.",
+  "radius_hint_serving": "Affichage des services situés dans cette zone, ou desservant des lieux situés à moins de {{miles}} miles de celle-ci."
 }

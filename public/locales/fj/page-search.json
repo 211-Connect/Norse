@@ -32,6 +32,6 @@
   "ai_broadened_results_alert_low_confidence": "Keitou vakaraitaka na vua raraba baleta ni keitou sega ni nuidei me baleta na veitau vinaka duadua. E rawa ni o vakavinakataka ena nomu vakayagataka na ulutaga se vakatutu.",
   "map_legend_reach": "Ena loma ni {{miles}} na maile mai {{name}}",
   "radius_hint_area_only": "Vakaraitaka na veiqaravi e tiko ena vanua oqo se veiqaravi kina.",
-  "radius_hint_located": "Vakaraitaka talega na veiqaravi kei na dua na itikotiko ena loma ni {{miles}} na maile mai na iyalayala ni vanua.",
-  "radius_hint_serving": "Vakaraitaka talega na veiqaravi ka veiqaravi ena veivanua ena loma ni {{miles}} na maile mai na iyalayala ni vanua."
+  "radius_hint_located": "Vakaraitaka na veiqaravi e tiko ena loma ni {{miles}} na maile ni vanua oqo, se veiqaravi kina.",
+  "radius_hint_serving": "Vakaraitaka na veiqaravi e tiko ena vanua oqo, se vanua ni veiqaravi ena loma ni {{miles}} maile mai kina."
 }

@@ -32,6 +32,6 @@
   "ai_broadened_results_alert_low_confidence": "Näytimme laajempia tuloksia, koska emme olleet varmoja parhaasta osumasta. Voit tarkentaa hakua aiheiden tai ehdotusten avulla.",
   "map_legend_reach": "{{miles}} mailin säteellä {{name}} etäisyydestä",
   "radius_hint_area_only": "Näytetään tällä alueella sijaitsevat tai sitä palvelevat palvelut.",
-  "radius_hint_located": "Näytetään myös palvelut, joiden osoite on {{miles}} mailin säteellä alueen rajasta.",
-  "radius_hint_serving": "Näytetään myös palvelut, jotka palvelevat {{miles}} mailin säteellä alueen rajasta olevia paikkoja."
+  "radius_hint_located": "Näytetään palvelut, jotka sijaitsevat {{miles}} mailin säteellä tästä alueesta tai palvelevat sitä.",
+  "radius_hint_serving": "Näytetään tällä alueella sijaitsevat tai {{miles}} mailin säteellä siitä sijaitsevat palvelut."
 }
