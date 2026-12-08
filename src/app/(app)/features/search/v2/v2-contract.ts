@@ -651,6 +651,12 @@ export function v2FilterPairs(
   return [...other, ...filters.slice(0, MAX_FILTER_PAIRS)];
 }
 
+export const pinsToTop = (
+  box: { top: number; bottom: number; height: number },
+  viewportHeight: number,
+  pinTop: number,
+) => (box.height > viewportHeight - pinTop ? box.bottom : box.top) < pinTop;
+
 export const OPTION_LIMIT = 4;
 export const NO_MATCH_OPTION_LIMIT = 3;
 

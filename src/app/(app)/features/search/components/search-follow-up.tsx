@@ -38,6 +38,7 @@ import {
   followUpSafety,
   optionDescription,
   otherChanges,
+  pinsToTop,
   type V2Changes,
   visibleOptions,
   withEmergencyAnswers,
@@ -385,7 +386,8 @@ function usePhonePin(
       if (!holder) return;
       const state = live.current;
       const next =
-        phone.matches && holder.getBoundingClientRect().top < PIN_TOP;
+        phone.matches &&
+        pinsToTop(holder.getBoundingClientRect(), window.innerHeight, PIN_TOP);
       if (next !== state.pinned) {
         state.pinned = next;
         if (next) {

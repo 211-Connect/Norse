@@ -24,6 +24,7 @@ import {
   OPTION_LIMIT,
   visibleOptions,
   NO_MATCH_ID,
+  pinsToTop,
   otherChanges,
   followUpSafety,
   newTextIsCrisis,
@@ -721,6 +722,16 @@ test('visibleOptions: the no-match question shows 3 need areas, the rest behind 
   assert.deepEqual(first.shown, areas.slice(0, 3));
   assert.equal(first.hidden, 8);
   assert.equal(visibleOptions(q, areas, true).shown.length, 11);
+});
+
+test('pinsToTop: a box that fits pins at its top, a taller one only once it has passed', () => {
+  const pin = (top: number, height: number) =>
+    pinsToTop({ top, height, bottom: top + height }, 844, 48);
+  assert.equal(pin(100, 300), false);
+  assert.equal(pin(40, 300), true);
+  assert.equal(pin(40, 1300), false);
+  assert.equal(pin(-1200, 1300), false);
+  assert.equal(pin(-1260, 1300), true);
 });
 
 test('optionDescription gives the server text, and nothing for a missing or blank one', () => {
