@@ -39,6 +39,7 @@
     "miles": "Maile",
     "miles_short": "maila",
     "any": "So'o se tasi",
+    "area_only": "E na'o le eria",
     "taxonomies": "Fa'avasegaga o Taxonomy",
     "suggestions": "Fautuaga",
     "use_my_location": "Faaaoga lo'u nofoaga",
@@ -177,7 +178,8 @@
     "go_to": "Alu i le"
   },
   "footer": {
-    "copyright": "© Puletaofia {{text}}"
+    "copyright": "© Puletaofia {{text}}",
+    "sitemap": "Faafanua o le upega tafaʻilagi"
   },
   "filter_results_count_one": "I'uga {{count}}",
   "filter_results_count_other": "{{count}} taunuuga",

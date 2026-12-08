@@ -16,6 +16,7 @@
   "map_site_title_other": "{{count}} resources at this location",
   "map_legend_label": "Map legend",
   "map_legend_area": "Search area: {{name}}",
+  "map_legend_reach": "Within {{miles}} miles of {{name}}",
   "map_legend_list": "On this page",
   "map_legend_user": "Your location",
   "map_legend_other": "On another page",
@@ -24,7 +25,6 @@
   "fold_more_locations_other": "+{{count}} more locations",
   "fold_more_here_one": "+{{count}} more at this place",
   "fold_more_here_other": "+{{count}} more at this place",
-  "fold_and_others": "and others",
   "fold_hide": "Hide",
   "fold_miles": "{{miles}} mi",
   "map_pins_loading": "Loading all locations…",
@@ -57,5 +57,10 @@
   "ai_broadened_results_alert_low_confidence": "We showed broader results because we were not confident about the best match. You can refine using topics or suggestions.",
   "v2_error_title": "We could not load your results.",
   "v2_error_retry": "Try again",
-  "v2_results_heading": "View Search Results"
+  "v2_results_heading": "View Search Results",
+  "page_of": "Page {{page}} of {{total}}",
+  "pages_top": "Pages",
+  "radius_hint_area_only": "Showing services located in this area or serving it.",
+  "radius_hint_located": "Showing services located within {{miles}} miles of this area, or serving it.",
+  "radius_hint_serving": "Showing services located in this area, or serving places within {{miles}} miles of it."
 }

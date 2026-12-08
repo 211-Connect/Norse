@@ -69,7 +69,7 @@ export type V2Region = {
 
 export type V2ResolvedLocation = {
   regions: V2Region[];
-  area_match: 'located' | 'located_or_serving' | 'serving';
+  radius_match: 'located' | 'serving';
   unlocated: 'none' | 'virtual' | 'all';
 };
 
@@ -627,7 +627,7 @@ export const V2_PASSTHROUGH_KEYS = [
   'organization_id',
   'geo_type',
   'region',
-  'area_match',
+  'radius_match',
   'unlocated',
 ] as const;
 
@@ -651,17 +651,24 @@ export function v2FilterPairs(
   return [...other, ...filters.slice(0, MAX_FILTER_PAIRS)];
 }
 
+export const pinsToTop = (
+  box: { top: number; bottom: number; height: number },
+  viewportHeight: number,
+  pinTop: number,
+) => (box.height > viewportHeight - pinTop ? box.bottom : box.top) < pinTop;
+
 export const OPTION_LIMIT = 4;
+export const NO_MATCH_OPTION_LIMIT = 3;
 
 export const isNoneOption = (o: Pick<V2Option, 'label' | 'value'>) =>
   /^none( of (these|the above))?$/i.test(o.label.trim()) ||
   /^(none|none_of_these|no_match)$/i.test(o.value);
 
 export function visibleOptions<T extends Pick<V2Option, 'label' | 'value'>>(
-  q: Pick<V2Question, 'placement'>,
+  q: Partial<Pick<V2Question, 'id' | 'placement'>>,
   options: T[],
   showAll: boolean,
-  limit: number = OPTION_LIMIT,
+  limit: number = q.id === NO_MATCH_ID ? NO_MATCH_OPTION_LIMIT : OPTION_LIMIT,
 ): { shown: T[]; hidden: number } {
   const real = isLegacyQuestion(q)
     ? options.filter((o) => !isNoneOption(o))

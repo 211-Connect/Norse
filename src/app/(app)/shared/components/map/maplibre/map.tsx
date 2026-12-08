@@ -27,6 +27,9 @@ import {
   MarkerDef,
   SEARCH_AREA_COLOR,
   SEARCH_AREA_FILL_OPACITY,
+  SEARCH_REACH_COLOR,
+  SEARCH_REACH_DASH,
+  SEARCH_REACH_FILL_OPACITY,
   ServiceAreaGeoJSON,
   getBoundsFromServiceArea,
   getCoreExtent,
@@ -133,11 +136,16 @@ type MapProps = {
   points?: MarkerDef[];
   /** Outline of the area the search is filtered to: drawn under the results, and the view fits it. */
   searchArea?: ServiceAreaGeoJSON;
+  /** The area grown by the search radius: drawn lighter under the area, and the view fits it instead. */
+  searchReach?: ServiceAreaGeoJSON;
 };
 
 const SEARCH_AREA_SOURCE_ID = 'search-area';
 const SEARCH_AREA_FILL_ID = 'search-area-fill';
 const SEARCH_AREA_OUTLINE_ID = 'search-area-outline';
+const SEARCH_REACH_SOURCE_ID = 'search-reach';
+const SEARCH_REACH_FILL_ID = 'search-reach-fill';
+const SEARCH_REACH_OUTLINE_ID = 'search-reach-outline';
 
 // Allows maplibre to load pmtiles from a single hosted file
 // https://docs.protomaps.com/pmtiles/maplibre
@@ -153,6 +161,7 @@ export function Map({
   serviceArea,
   points,
   searchArea,
+  searchReach,
 }: MapProps) {
   const { t } = useTranslation('common');
   const mapContainer = useRef<HTMLDivElement>(null);
@@ -600,13 +609,19 @@ export function Map({
 
     const cleanup = () => {
       mapContainer.current?.removeAttribute('data-search-area');
+      mapContainer.current?.removeAttribute('data-search-reach');
       try {
-        if (map.getLayer(SEARCH_AREA_FILL_ID))
-          map.removeLayer(SEARCH_AREA_FILL_ID);
-        if (map.getLayer(SEARCH_AREA_OUTLINE_ID))
-          map.removeLayer(SEARCH_AREA_OUTLINE_ID);
-        if (map.getSource(SEARCH_AREA_SOURCE_ID))
-          map.removeSource(SEARCH_AREA_SOURCE_ID);
+        for (const layer of [
+          SEARCH_AREA_FILL_ID,
+          SEARCH_AREA_OUTLINE_ID,
+          SEARCH_REACH_FILL_ID,
+          SEARCH_REACH_OUTLINE_ID,
+        ]) {
+          if (map.getLayer(layer)) map.removeLayer(layer);
+        }
+        for (const source of [SEARCH_AREA_SOURCE_ID, SEARCH_REACH_SOURCE_ID]) {
+          if (map.getSource(source)) map.removeSource(source);
+        }
       } catch {
         // The map may already be gone.
       }
@@ -617,14 +632,49 @@ export function Map({
 
     const normalized = normalizeServiceArea(structuredClone(searchArea));
     if (!normalized) return;
+    const reach = searchReach
+      ? normalizeServiceArea(structuredClone(searchReach))
+      : null;
 
     try {
+      // Under the result circles, so the area never hides a result.
+      const beforeId = getLowestPointsLayerId(map);
+      // The radius first, so the area's own outline sits on top of it.
+      if (reach) {
+        map.addSource(SEARCH_REACH_SOURCE_ID, {
+          type: 'geojson',
+          data: { type: 'Feature', geometry: reach as any, properties: {} },
+        });
+        map.addLayer(
+          {
+            id: SEARCH_REACH_FILL_ID,
+            type: 'fill',
+            source: SEARCH_REACH_SOURCE_ID,
+            paint: {
+              'fill-color': SEARCH_REACH_COLOR,
+              'fill-opacity': SEARCH_REACH_FILL_OPACITY,
+            },
+          },
+          beforeId,
+        );
+        map.addLayer(
+          {
+            id: SEARCH_REACH_OUTLINE_ID,
+            type: 'line',
+            source: SEARCH_REACH_SOURCE_ID,
+            paint: {
+              'line-color': SEARCH_REACH_COLOR,
+              'line-width': 2,
+              'line-dasharray': SEARCH_REACH_DASH,
+            },
+          },
+          beforeId,
+        );
+      }
       map.addSource(SEARCH_AREA_SOURCE_ID, {
         type: 'geojson',
         data: { type: 'Feature', geometry: normalized as any, properties: {} },
       });
-      // Under the result circles, so the area never hides a result.
-      const beforeId = getLowestPointsLayerId(map);
       map.addLayer(
         {
           id: SEARCH_AREA_FILL_ID,
@@ -651,19 +701,22 @@ export function Map({
         beforeId,
       );
 
-      const bounds = getBoundsFromServiceArea(normalized);
+      const bounds = getBoundsFromServiceArea(reach ?? normalized);
       if (bounds) {
         userInteractedRef.current = false;
         map.fitBounds(bounds, { padding: 40, animate: false });
       }
-      // The canvas has no DOM: tests read that the outline is drawn here.
+      // The canvas has no DOM: tests read that the outlines are drawn here.
       mapContainer.current?.setAttribute('data-search-area', 'shown');
+      if (reach) {
+        mapContainer.current?.setAttribute('data-search-reach', 'shown');
+      }
     } catch (err) {
       log.warn({ err }, 'Failed to draw the search area');
     }
 
     return cleanup;
-  }, [searchArea, isMapLoaded]);
+  }, [searchArea, searchReach, isMapLoaded]);
 
   // The map component displays a service area polygon when there are no valid markers.
   // normalizeServiceArea: Ensures all polygon rings are closed and supports Polygon, MultiPolygon, and GeometryCollection types. It modifies the geometry so it is valid for rendering.

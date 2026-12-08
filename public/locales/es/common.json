@@ -39,6 +39,7 @@
     "miles": "Millas",
     "miles_short": "mi",
     "any": "Cualquier",
+    "area_only": "Solo en la zona",
     "taxonomies": "Taxonomías",
     "suggestions": "Sugerencias",
     "use_my_location": "Usar mi ubicación",
@@ -69,7 +70,8 @@
     "ai_option_results_count_other": "Recursos relacionados con {{count}}",
     "organizations": "Organizaciones",
     "v2_option_services_count_one": "{{count}} servicio ofrece esto",
-    "v2_option_services_count_other": "{{count}} servicios ofrecen esto"
+    "v2_option_services_count_other": "{{count}} servicios ofrecen esto",
+    "virtual": "Virtual"
   },
   "call_to_action": {
     "call": "Llamar",
@@ -174,7 +176,8 @@
     "provided_by": "Datos facilitados por"
   },
   "footer": {
-    "copyright": "© Derechos de autor {{text}}"
+    "copyright": "© Derechos de autor {{text}}",
+    "sitemap": "Mapa del sitio"
   },
   "carousel": {
     "previous": "Anterior",

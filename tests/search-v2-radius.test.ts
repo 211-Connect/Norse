@@ -134,9 +134,9 @@ test('v2 address search with tenant radius values: one radius dropdown, beside S
   assert.match(out.besideSort, /id="sort-select"/);
 });
 
-test('v2 area search: no radius dropdown at all', async () => {
+test('v2 area search: the filter panel shows the radius (miles past the area outline)', async () => {
   const out = await render({ region: 'region-1' });
-  assert.deepEqual([out.beside, out.panel], [0, 0]);
+  assert.deepEqual([out.beside, out.panel], [0, 1]);
 });
 
 test('v2 search without coordinates: no radius dropdown', async () => {

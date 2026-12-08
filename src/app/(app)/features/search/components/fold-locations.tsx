@@ -17,13 +17,11 @@ export function FoldLocations({
   followers,
   address,
   searchPoint,
-  moreLocations,
   children,
 }: {
   followers?: readonly ResultType[];
   address?: ResultType['address'];
   searchPoint?: readonly number[] | null;
-  moreLocations?: boolean;
   children: (toggle: ReactNode) => ReactNode;
 }) {
   const { t } = useTranslation('page-search');
@@ -40,7 +38,6 @@ export function FoldLocations({
             open={open}
             listId={listId}
             onToggle={() => setOpen((value) => !value)}
-            moreLocations={moreLocations}
             samePlace={isSamePlace(address, followers)}
           />
         </div>,

@@ -20,8 +20,10 @@ function useShellTop(ref: RefObject<HTMLDivElement | null>) {
     const measure = () => {
       const shell = ref.current;
       if (!shell) return;
-      const top = shell.getBoundingClientRect().top + window.scrollY;
-      shell.style.setProperty('--shell-top', `${top}px`);
+      const box = shell.getBoundingClientRect();
+      const below = document.body.getBoundingClientRect().bottom - box.bottom;
+      shell.style.setProperty('--shell-top', `${box.top + window.scrollY}px`);
+      shell.style.setProperty('--shell-bottom', `${Math.max(below, 0)}px`);
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -58,7 +60,7 @@ export function SearchPageShellV2({
   return (
     <div
       ref={shellRef}
-      className="flex h-full w-full flex-col md:flex-row lg:h-[calc(100dvh-var(--shell-top,6.5rem))] lg:overflow-hidden"
+      className="flex h-full w-full flex-col md:flex-row lg:h-[calc(100dvh-var(--shell-top,6.5rem)-var(--shell-bottom,0px))] lg:min-h-96 lg:overflow-hidden"
       data-testid="search-shell"
     >
       <FilterPanel

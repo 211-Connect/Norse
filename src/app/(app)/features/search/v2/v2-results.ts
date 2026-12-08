@@ -45,6 +45,7 @@ export function hitToResult(
     website: ensureUrlProtocol(source.url as string | undefined),
     address: formatAddressForDisplay(location.physical_address),
     location: location.point ?? null,
+    virtual: obj(location.physical_address).type === 'virtual' || null,
     taxonomies: source.taxonomies ?? null,
     eligibility: service.eligibility ?? null,
     applicationProcess: service.application_process ?? null,
@@ -70,11 +71,7 @@ export function foldFollowers(
       leader.followers = [...(leader.followers ?? []), result];
       continue;
     }
-    const { followers: _kept, moreLocations: _stale, ...rest } = result;
-    const card: ResultType =
-      (hit.group_total ?? 0) > (hit.group_size ?? Infinity)
-        ? { ...rest, moreLocations: true }
-        : rest;
+    const { followers: _kept, ...card }: ResultType = result;
     if (key && !hit.folded) leaders.set(key, card);
     out.push(card);
   }

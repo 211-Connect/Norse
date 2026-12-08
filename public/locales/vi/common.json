@@ -39,6 +39,7 @@
     "miles": "Km",
     "miles_short": "km",
     "any": "Bất kì",
+    "area_only": "Chỉ khu vực",
     "taxonomies": "Phân loại",
     "suggestions": "Gợi ý",
     "use_my_location": "Sử dụng vị trí của tôi",
@@ -172,7 +173,8 @@
     "provided_by": "Dữ liệu được cung cấp bởi"
   },
   "footer": {
-    "copyright": "© Bản quyền {{text}}"
+    "copyright": "© Bản quyền {{text}}",
+    "sitemap": "Sơ đồ trang web"
   },
   "carousel": {
     "previous": "Trước",

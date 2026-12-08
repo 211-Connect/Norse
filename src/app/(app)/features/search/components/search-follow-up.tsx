@@ -12,7 +12,7 @@ import { Button } from '@/app/(app)/shared/components/ui/button';
 import { cn } from '@/app/(app)/shared/lib/utils';
 
 import { trackQuestionAnswered, trackQuestionShown } from '../v2/v2-analytics';
-import { CRISIS_OUTLINE, EmergencyBox } from './emergency-box';
+import { NOT_CRISIS_BUTTON, EmergencyBox } from './emergency-box';
 import { ResultsPlaceStep } from './results-place-step';
 import { hasSavedLocation } from '../v2/guide-rules';
 import { useCrisis } from '../v2/use-crisis';
@@ -38,6 +38,7 @@ import {
   followUpSafety,
   optionDescription,
   otherChanges,
+  pinsToTop,
   type V2Changes,
   visibleOptions,
   withEmergencyAnswers,
@@ -385,7 +386,8 @@ function usePhonePin(
       if (!holder) return;
       const state = live.current;
       const next =
-        phone.matches && holder.getBoundingClientRect().top < PIN_TOP;
+        phone.matches &&
+        pinsToTop(holder.getBoundingClientRect(), window.innerHeight, PIN_TOP);
       if (next !== state.pinned) {
         state.pinned = next;
         if (next) {
@@ -477,7 +479,7 @@ function CrisisSide({ onNotCrisis }: { onNotCrisis: () => void }) {
       <Button
         variant="outline"
         type="button"
-        className={CRISIS_OUTLINE}
+        className={NOT_CRISIS_BUTTON}
         data-testid="crisis-not-crisis-side"
         onClick={onNotCrisis}
       >
@@ -529,7 +531,7 @@ export function SearchRefineQuestion() {
   const [showAll, setShowAll] = useState(false);
   useEffect(() => setShowAll(false), [question.id]);
   const { shown: shownAnswers, hidden: hiddenCount } = visibleOptions(
-    { placement: v2?.placement },
+    { id: v2?.id, placement: v2?.placement },
     question.answers.map((a) => ({ ...a, value: a.value ?? a.label })),
     showAll,
   );
