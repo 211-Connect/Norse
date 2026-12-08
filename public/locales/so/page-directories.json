@@ -106,6 +106,8 @@
     "location_name_placeholder": "Seattle, WA",
     "coords_placeholder": "-122.3321,47.6062",
     "radius_label": "Gacanka caadiga ah",
+    "radius_area_label": "Masaafada dheeraadka ah ee ka baxsan aagga, mayl ahaan (u dhaaf meel bannaan aagga oo keliya)",
+    "radius_area_detail_label": "Masaafada dheeraadka ah ee ka baxsan aagga",
     "radius_placeholder": "25"
   },
   "query_params_label": "Qaybaha weydiinta",

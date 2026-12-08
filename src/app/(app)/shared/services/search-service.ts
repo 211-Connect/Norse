@@ -5,7 +5,7 @@ import qs from 'qs';
 import { createLogger } from '@/lib/logger';
 import { recordSearch } from '@/lib/telemetry/search';
 import { SearchEngine } from '@/types/appConfig';
-import type { AreaMatch, Unlocated } from '@/types/areaSearch';
+import type { RadiusMatch, Unlocated } from '@/types/areaSearch';
 import {
   FiltersMap,
   SearchApiResponse,
@@ -48,8 +48,9 @@ export type FindResourcesQuery = {
   /** A Region id: search this area as its shape (docs/area-search.md). */
   region?: string;
   /** Tenant settings sent with an area search; set by the page from AppConfig. */
-  areaMatch?: AreaMatch;
+  radiusMatch?: RadiusMatch;
   unlocated?: Unlocated;
+  /** Miles: a radius around `coordinates`, or past the outline of `region`. */
   distance?: string;
   filters?: Record<string, string[]>;
   sort?: SortOption;

@@ -29,5 +29,6 @@
   "age_filter_placeholder": "Ingiza umri",
   "ai_broadened_results_alert": "Tulionyesha matokeo mapana zaidi kwa sababu ombi lako linaweza kuhitaji maelezo zaidi. Unaweza kuboresha kwa kutumia mada au mapendekezo.",
   "ai_broadened_results_alert_low_info": "Tulionyesha matokeo mapana zaidi kwa sababu utafutaji wako unaweza kuhitaji maelezo zaidi. Unaweza kuboresha kwa kutumia mada au mapendekezo.",
-  "ai_broadened_results_alert_low_confidence": "Tulionyesha matokeo mapana zaidi kwa sababu hatukuwa na uhakika kuhusu ulinganifu bora. Unaweza kuboresha kwa kutumia mada au mapendekezo."
+  "ai_broadened_results_alert_low_confidence": "Tulionyesha matokeo mapana zaidi kwa sababu hatukuwa na uhakika kuhusu ulinganifu bora. Unaweza kuboresha kwa kutumia mada au mapendekezo.",
+  "map_legend_reach": "Ndani ya maili {{miles}} kutoka {{name}}"
 }

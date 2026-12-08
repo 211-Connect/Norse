@@ -1,7 +1,11 @@
 import qs from 'qs';
 
 import { SearchEngine } from '@/types/appConfig';
-import { DEFAULT_AREA_MATCH, DEFAULT_UNLOCATED } from '@/types/areaSearch';
+import {
+  DEFAULT_RADIUS_MATCH,
+  DEFAULT_UNLOCATED,
+  areaDistance,
+} from '@/types/areaSearch';
 
 import { type FindResourcesQuery } from '../services/search-service';
 import { deriveQueryType } from './search-utils';
@@ -22,8 +26,10 @@ export function toSearchParams({
   searchEngine: SearchEngine;
 }) {
   const hasCoords = query.coordinates?.length === 2;
-  // An area is searched as its shape: no radius, and coords only order by distance.
+  // An area is searched as its shape, plus `distance` miles past its outline;
+  // coords only order by distance.
   const region = query.region;
+  const miles = region ? areaDistance(query.distance) : undefined;
 
   return {
     ...(query.query?.trim() && { query: query.query.trim() }),
@@ -37,8 +43,11 @@ export function toSearchParams({
       query.taxonomy.length > 0 && { taxonomy: query.taxonomy.join(',') }),
     ...(region && {
       region,
-      area_match: query.areaMatch ?? DEFAULT_AREA_MATCH,
       unlocated: query.unlocated ?? DEFAULT_UNLOCATED,
+    }),
+    ...(miles && {
+      distance: String(miles),
+      radius_match: query.radiusMatch ?? DEFAULT_RADIUS_MATCH,
     }),
     ...(hasCoords && { coords: query.coordinates!.join(',') }),
     ...(hasCoords && !region && { distance: query.distance?.trim() || '0' }),
@@ -66,7 +75,7 @@ const PINS_PARAMS = [
   'organization_id',
   'taxonomy',
   'region',
-  'area_match',
+  'radius_match',
   'unlocated',
   'coords',
   'distance',

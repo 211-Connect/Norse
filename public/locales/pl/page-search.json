@@ -29,5 +29,6 @@
   "age_filter_placeholder": "Podaj wiek",
   "ai_broadened_results_alert": "Pokazaliśmy szersze wyniki, ponieważ Twoje zapytanie może wymagać więcej szczegółów. Możesz je doprecyzować, korzystając z tematów lub sugestii.",
   "ai_broadened_results_alert_low_info": "Wyświetliliśmy szersze wyniki, ponieważ Twoje wyszukiwanie może wymagać więcej szczegółów. Możesz zawęzić wyszukiwanie, korzystając z tematów lub sugestii.",
-  "ai_broadened_results_alert_low_confidence": "Pokazaliśmy szersze wyniki, ponieważ nie byliśmy pewni najlepszego dopasowania. Możesz doprecyzować, korzystając z tematów lub sugestii."
+  "ai_broadened_results_alert_low_confidence": "Pokazaliśmy szersze wyniki, ponieważ nie byliśmy pewni najlepszego dopasowania. Możesz doprecyzować, korzystając z tematów lub sugestii.",
+  "map_legend_reach": "W promieniu {{miles}} mil od {{name}}"
 }

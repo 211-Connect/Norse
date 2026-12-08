@@ -29,5 +29,6 @@
   "age_filter_placeholder": "Shyiramo imyaka",
   "ai_broadened_results_alert": "Twagaragaje ibisubizo byagutse kuko icyifuzo cyawe gishobora gukenera ibisobanuro birambuye. Ushobora kunoza ukoresheje ingingo cyangwa ibyifuzo.",
   "ai_broadened_results_alert_low_info": "Twagaragaje ibisubizo byagutse kuko ubushakashatsi bwawe bushobora gukenera ibisobanuro birambuye. Ushobora kunoza ukoresheje ingingo cyangwa ibyifuzo.",
-  "ai_broadened_results_alert_low_confidence": "Twagaragaje umusaruro wagutse kuko tutari twizeye uwo duhuje neza. Ushobora kunoza ukoresheje ingingo cyangwa ibitekerezo."
+  "ai_broadened_results_alert_low_confidence": "Twagaragaje umusaruro wagutse kuko tutari twizeye uwo duhuje neza. Ushobora kunoza ukoresheje ingingo cyangwa ibitekerezo.",
+  "map_legend_reach": "Muri kilometero {{miles}} uvuye kuri {{name}}"
 }

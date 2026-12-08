@@ -18,7 +18,10 @@ import {
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import { cn } from '@/app/(app)/shared/lib/utils';
 import { filtersOpenAtom } from '@/app/(app)/shared/store/results';
-import { searchCoordinatesAtom } from '@/app/(app)/shared/store/search';
+import {
+  searchCoordinatesAtom,
+  searchRegionAtom,
+} from '@/app/(app)/shared/store/search';
 import type { SearchIntent } from '@/app/(app)/features/search/intent';
 import type { LegacyAiClarifyState } from '@/app/(app)/features/search/intent';
 
@@ -51,7 +54,10 @@ export function FilterPanel({
   const hasFilterControls = filterKeys.length > 0 || showAgeFilter;
 
   const facetUiConfig = useFacetUiConfig(appConfig.search.facets);
-  const hasSearchCoordinates = searchCoordinates.length === 2;
+  const searchRegion = useAtomValue(searchRegionAtom);
+  // An area search shows the radius too (miles past its outline), even
+  // without coordinates, as on a landing page.
+  const showRadius = searchCoordinates.length === 2 || Boolean(searchRegion);
 
   useScrollOffset();
   const { isPending, updateSearch } = useSearchResultsNavigation();
@@ -110,7 +116,7 @@ export function FilterPanel({
           {t('search.filter', 'Filter')}
         </Button>
       </div>
-      {hasSearchCoordinates && (
+      {showRadius && (
         <SearchLocationActions
           className="mt-3 print:hidden"
           showUseMyLocationButton={false}

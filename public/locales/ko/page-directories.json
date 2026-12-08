@@ -106,6 +106,8 @@
     "location_name_placeholder": "워싱턴주 시애틀",
     "coords_placeholder": "-122.3321,47.6062",
     "radius_label": "기본 반경",
+    "radius_area_label": "해당 지역을 벗어난 추가 거리(마일) (지역만 표시하려면 공란으로 두십시오)",
+    "radius_area_detail_label": "해당 지역을 벗어난 추가 거리",
     "radius_placeholder": "25"
   },
   "query_params_label": "쿼리 매개변수",
