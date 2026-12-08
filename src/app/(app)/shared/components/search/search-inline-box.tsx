@@ -12,6 +12,7 @@ import {
   canSubmitSearch,
   hasSavedLocation,
 } from '@/app/(app)/features/search/v2/guide-rules';
+import { CLEAR_LOCATION_CHANGES } from '@/app/(app)/features/search/v2/landing';
 import { TypedTownLineView } from '@/app/(app)/features/search/components/typed-town-line';
 import {
   useV2Navigate,
@@ -110,6 +111,15 @@ export function SearchInlineBox({
         new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
       );
   };
+  const dropClearedLocation = () => {
+    if (!searchLocation && params?.get('location')) {
+      write(CLEAR_LOCATION_CHANGES, 'replace');
+    }
+  };
+  const leaveLocation = () => {
+    dropClearedLocation();
+    setEditingLocation(false);
+  };
   const closeLocation = () => {
     awaitingPlace.current = false;
     setEditingLocation(false);
@@ -121,7 +131,7 @@ export function SearchInlineBox({
       document.getElementById(LOCATION_INPUT_ID)?.focus(),
     );
   };
-  useOnPointerDownOutside(locationRef, () => setEditingLocation(false), {
+  useOnPointerDownOutside(locationRef, leaveLocation, {
     active: editingLocation,
     events: POINTER_OR_SCROLL_EVENTS,
     keepSelector: '[data-dismiss-keep]',
@@ -145,10 +155,10 @@ export function SearchInlineBox({
   };
 
   const submitted = useRef(false);
-  const urlQuery = params?.get('query') ?? null;
+  const urlSearch = params?.toString() ?? '';
   useEffect(() => {
     submitted.current = false;
-  }, [urlQuery]);
+  }, [urlSearch]);
 
   const submit = async () => {
     const query = searchTerm.trim();
@@ -290,6 +300,7 @@ export function SearchInlineBox({
             onKeyDownCapture={(event) => {
               if (event.key !== 'Escape') return;
               event.stopPropagation();
+              dropClearedLocation();
               closeLocation();
             }}
           >
@@ -298,6 +309,11 @@ export function SearchInlineBox({
               className="w-full"
               anchorList="input"
               commitAfterLoad
+              rankEverywhere
+              onUncommitted={(typed) => {
+                lastLocation.current = typed;
+                uncommittedPlace.current = Boolean(typed.trim());
+              }}
             />
           </div>
         ) : (
@@ -309,11 +325,13 @@ export function SearchInlineBox({
                 ? `Change location, now ${shownPlace}`
                 : 'Add your location'
             }
-            className="text-primary relative flex cursor-pointer items-center gap-1.5 text-sm font-medium text-left after:absolute after:inset-x-0 after:-inset-y-3 after:content-['']"
+            className="text-primary relative flex min-w-0 flex-1 basis-0 cursor-pointer items-center gap-1.5 text-sm font-medium text-left after:absolute after:inset-x-0 after:-inset-y-3 after:content-['']"
             onClick={openLocation}
           >
-            <MapPin className="size-4" aria-hidden="true" />
-            {shownPlace || 'Add your location'}
+            <MapPin className="size-4 shrink-0" aria-hidden="true" />
+            <span className="truncate">
+              {shownPlace || 'Add your location'}
+            </span>
           </button>
         )}
         {locationAside}

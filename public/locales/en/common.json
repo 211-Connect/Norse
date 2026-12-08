@@ -42,6 +42,7 @@
     "miles": "Miles",
     "miles_short": "mi",
     "any": "Any",
+    "in_place": "In {{place}}",
     "area_only": "Area only",
     "taxonomies": "Taxonomies",
     "organizations": "Organizations",

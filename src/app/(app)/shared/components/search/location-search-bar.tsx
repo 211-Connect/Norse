@@ -40,6 +40,7 @@ type BaseProps = {
   anchorList?: 'form' | 'input';
   commitAfterLoad?: boolean;
   rankEverywhere?: boolean;
+  onUncommitted?: (typed: string) => void;
 };
 
 // Integrated mode - uses global atoms and context
@@ -72,6 +73,7 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
     anchorList = 'form',
     commitAfterLoad = false,
     rankEverywhere = false,
+    onUncommitted,
   } = props;
   const mode = props.mode || 'integrated';
   const isStandalone = mode === 'standalone';
@@ -317,6 +319,7 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
     (nextValue: string) => {
       clearLocationCookies();
       setIsTyping(nextValue.length > 0);
+      onUncommitted?.(nextValue);
 
       if (isStandalone && 'onLocationChange' in props) {
         setLocalSearchLocation(nextValue);
@@ -339,7 +342,13 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
         }));
       }
     },
-    [isStandalone, props, setSearch, appConfig?.search?.defaultRadius],
+    [
+      isStandalone,
+      props,
+      setSearch,
+      appConfig?.search?.defaultRadius,
+      onUncommitted,
+    ],
   );
 
   const handleClear = useCallback(() => {

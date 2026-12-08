@@ -39,6 +39,7 @@
     "miles": "Millas",
     "miles_short": "mi",
     "any": "Cualquier",
+    "in_place": "En {{place}}",
     "area_only": "Solo en la zona",
     "taxonomies": "Taxonomías",
     "suggestions": "Sugerencias",
