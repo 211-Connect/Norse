@@ -29,5 +29,9 @@
   "age_filter_placeholder": "Indiquez l'âge",
   "ai_broadened_results_alert": "Nous avons affiché des résultats plus larges car votre demande pourrait nécessiter plus de détails. Vous pouvez l'affiner en utilisant des sujets ou des suggestions.",
   "ai_broadened_results_alert_low_info": "Nous affichons des résultats plus larges car votre recherche nécessite peut-être plus de précision. Vous pouvez l'affiner à l'aide de thèmes ou de suggestions.",
-  "ai_broadened_results_alert_low_confidence": "Nous avons affiché des résultats plus larges car nous n'étions pas certains de la correspondance optimale. Vous pouvez affiner votre recherche à l'aide de thèmes ou de suggestions."
+  "ai_broadened_results_alert_low_confidence": "Nous avons affiché des résultats plus larges car nous n'étions pas certains de la correspondance optimale. Vous pouvez affiner votre recherche à l'aide de thèmes ou de suggestions.",
+  "map_legend_reach": "À moins de {{miles}} miles de {{name}}",
+  "radius_hint_area_only": "Affichage des services situés dans cette zone ou la desservant.",
+  "radius_hint_located": "Affichage des services situés à moins de {{miles}} miles de cette zone, ou la desservant.",
+  "radius_hint_serving": "Affichage des services situés dans cette zone, ou desservant des lieux situés à moins de {{miles}} miles de celle-ci."
 }

@@ -106,6 +106,8 @@
     "location_name_placeholder": "Seattle, WA",
     "coords_placeholder": "-122.3321,47.6062",
     "radius_label": "Ka radius paʻamau",
+    "radius_area_label": "Ka mamao keu ma ʻō aku o ka ʻāpana, ma nā mile (e waiho hakahaka no ka ʻāpana wale nō)",
+    "radius_area_detail_label": "Ka mamao keu ma ʻō aku o ka wahi",
     "radius_placeholder": "25"
   },
   "query_params_label": "Nā palena nīnau",

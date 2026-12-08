@@ -68,6 +68,10 @@ const ALLOWED_EDITS: Record<string, { count: number; why: string }> = {
       count: 1,
       why: 'filter navigation pushes the current search, lifted, changed and serialized (ISS-2409)',
     },
+  'app/(app)/shared/lib/nav-from/nav-from-client.ts': {
+    count: 1,
+    why: 'resolves a relative router.push href against the current page for the nav-from cookie Path (docs/nav-from.md); builds and navigates to no URL',
+  },
   'app/(app)/features/search/hooks/useNavigateClassicSearch.ts': {
     count: 1,
     why: 'pushes what buildSearchUrl wrote (BUILDERS 1)',

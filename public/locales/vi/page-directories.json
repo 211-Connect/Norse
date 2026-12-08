@@ -106,6 +106,8 @@
     "location_name_placeholder": "Seattle, WA",
     "coords_placeholder": "-122.3321,47.6062",
     "radius_label": "Bán kính mặc định",
+    "radius_area_label": "Khoảng cách vượt quá khu vực, tính bằng dặm (để trống nếu chỉ chọn khu vực)",
+    "radius_area_detail_label": "Khoảng cách vượt quá khu vực",
     "radius_placeholder": "25"
   },
   "query_params_label": "Tham số truy vấn",

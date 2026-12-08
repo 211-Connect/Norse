@@ -1,4 +1,5 @@
 import arcjet, {
+  type ArcjetBotReason,
   type ArcjetDecision,
   type ArcjetNextRequest,
   createRemoteClient,
@@ -114,6 +115,15 @@ export interface ArcjetDecisionDetails {
   allowedBots?: string[];
   botVerified?: boolean;
   botSpoofed?: boolean;
+  /**
+   * The primary bot identity Arcjet Cloud reported (`reason.identity`, SDK
+   * 1.16+): who sent the request, not whether it was allowed. Absent when no
+   * bot was detected or the decision was computed locally. Kind
+   * `AUTOMATION` with evidence `FINGERPRINT` is the Advanced Signals verdict
+   * (the browser checks failed), reported even while `ARCJET_SIGNALS` is
+   * allowed.
+   */
+  botIdentity?: ArcjetBotIdentitySummary;
   /** Seconds Arcjet may cache this decision. */
   ttl?: number;
   /** Rules that matched, were undetermined or failed (`rule-results.ts`). */
@@ -124,6 +134,18 @@ export interface ArcjetDecisionDetails {
   errorType?: string;
   errorMessage?: string;
 }
+
+/** Arcjet's bot identity, as on `ArcjetBotReason.identity`. */
+export type ArcjetBotIdentitySummary = NonNullable<ArcjetBotReason['identity']>;
+
+/** `evidence` from weakest to strongest (Arcjet's order). */
+const EVIDENCE_STRENGTH: Record<ArcjetBotIdentitySummary['evidence'], number> =
+  {
+    UNVERIFIED: 0,
+    FINGERPRINT: 1,
+    IP: 2,
+    SIGNATURE: 3,
+  };
 
 /** IP reputation from the Decide API. Never the IP itself. */
 export interface ArcjetIpSummary {
@@ -236,6 +258,31 @@ function botFlagsOf(decision: ArcjetDecision) {
   return { botVerified: verified, botSpoofed: spoofed };
 }
 
+/**
+ * The strongest bot identity on the decision or any of its rule results.
+ * Each bot rule reports at most one (its primary identity); with several,
+ * the strongest evidence wins. DRY_RUN results count: an identity says who
+ * sent the request, whatever the rule's mode.
+ */
+export function botIdentityOf(
+  decision: ArcjetDecision,
+): ArcjetBotIdentitySummary | undefined {
+  let best: ArcjetBotIdentitySummary | undefined;
+  const consider = (reason: ArcjetDecision['reason']) => {
+    if (!reason.isBot() || !reason.identity) return;
+    if (
+      !best ||
+      EVIDENCE_STRENGTH[reason.identity.evidence] >
+        EVIDENCE_STRENGTH[best.evidence]
+    ) {
+      best = reason.identity;
+    }
+  };
+  consider(decision.reason);
+  for (const result of decision.results) consider(result.reason);
+  return best;
+}
+
 function ipSummaryOf(decision: ArcjetDecision): ArcjetIpSummary | undefined {
   const { ip } = decision;
   if (!ip.hasCountry() && !ip.hasASN()) return undefined;
@@ -260,6 +307,7 @@ function detailsOf(
 ): ArcjetDecisionDetails {
   const allowedBots = policy?.allowed ?? [];
   const ip = ipSummaryOf(decision);
+  const botIdentity = botIdentityOf(decision);
   return {
     decisionId: decision.id,
     reasonType: decision.reason.type ?? 'unknown',
@@ -267,6 +315,7 @@ function detailsOf(
     // crawlers from it (crawler-traffic.ts).
     ...(allowedBots.length > 0 && { allowedBots }),
     ...botFlagsOf(decision),
+    ...(botIdentity && { botIdentity }),
     ttl: decision.ttl,
     ruleResults: arcjetRuleResults(decision),
     ...(ip && { ip }),

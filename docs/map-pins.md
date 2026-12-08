@@ -68,9 +68,10 @@ MapContainer
 - **AI classification.** It needs no special handling: results load through
   `GET /search`, so pins use the same request. Pins are skipped only when the
   clarify dialog opens over the page and hides the map.
-- **Area search.** Pins take the same `region`, `area_match` and
-  `unlocated` as the list, so they show the same resources; the map
-  draws the area's outline under them (see docs/area-search.md).
+- **Area search.** Pins take the same `region`, `distance`, `radius_match`
+  and `unlocated` as the list, so they show the same resources; the map
+  draws the area's outline, and any radius past it, under them (see
+  docs/area-search.md).
 
 ## Map behavior
 
