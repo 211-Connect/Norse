@@ -133,4 +133,13 @@ test.describe('v2 location box', () => {
       `In ${areas!.city!.typed}`,
     );
   });
+
+  test('a long address does not widen a phone page', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await pick(page, areas!.address);
+    await waitForSearchResultsSettled(page);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(390);
+  });
 });

@@ -204,7 +204,7 @@ export function SearchInlineBox({
   }, [searchLocation]);
 
   return (
-    <div className="flex w-full flex-col items-start gap-3">
+    <div className="flex w-full min-w-0 flex-col items-start gap-3">
       {scrolledPast && (
         <button
           type="button"
