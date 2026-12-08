@@ -4,7 +4,7 @@ import {
 } from '@/app/(app)/shared/lib/search-utils';
 import { parseCommaSeparatedValues } from '@/app/(app)/shared/utils/parseCommaSeparatedValues';
 import type { SearchEngine } from '@/types/appConfig';
-import { isRegionId } from '@/types/areaSearch';
+import { areaDistance, isRegionId } from '@/types/areaSearch';
 
 import { ENVELOPE_KEYS, type SearchEnvelope } from './envelope';
 import {
@@ -112,13 +112,18 @@ function writerFilters(
  * - Taxonomy codes are split on commas, trimmed and de-duplicated.
  * - "Everywhere" is no location; coords are written only as a pair; distance only with a location or
  *   coords.
- * - A region is written only with a location and only as a valid Region id; with a region there is no
- *   distance (an area is searched as its shape, never as a radius).
+ * - A region is written only with a location and only as a valid Region id; with a region the
+ *   distance is miles past its outline, written only above 0 and at most 100 (0 is "Area only").
  * - A new search starts on the first page.
  *
  * Writers apply them before serializing. Re-serializing a lifted URL does not, so a URL is never
  * rewritten by being read and written back.
  */
+const areaDistanceSlot = (distance?: string): Slot<string> => {
+  const miles = areaDistance(distance);
+  return miles ? stated(String(miles)) : UNSTATED;
+};
+
 export function applyWriterRules(
   intent: SearchIntent,
   envelope: SearchEnvelope,
@@ -159,8 +164,9 @@ export function applyWriterRules(
       location: hasLocation ? stated(location!) : UNSTATED,
       coords: hasCoords ? intent.coords : UNSTATED,
       region: hasRegion ? stated(region!) : UNSTATED,
-      distance:
-        (hasLocation || hasCoords) && !hasRegion
+      distance: hasRegion
+        ? areaDistanceSlot(valueOf(intent.distance))
+        : hasLocation || hasCoords
           ? trimmed(intent.distance)
           : UNSTATED,
       filters: filters ? stated(filters) : UNSTATED,

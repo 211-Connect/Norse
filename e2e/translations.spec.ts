@@ -21,6 +21,7 @@ import {
   hasFacetsForCurrentTenant,
 } from './fixtures/tenants';
 import { UI_SHELL_TIMEOUT_MS } from './timeouts';
+import { baseURL } from '../playwright.config';
 
 test.describe('Language Persistence And Results Button', () => {
   test.beforeEach(async ({ page }) => {
@@ -292,5 +293,49 @@ test.describe('Localized Search Pagination', () => {
     await waitForSearchResultsSettled(page);
 
     expect(await getResultTotalNumber(page)).toBe(total);
+  });
+});
+
+// Google still crawls `/es/es/search?…` URLs left by the pagination bug above.
+// The proxy answers them with a 301 to the single-prefix URL
+// (docs/locale-routing.md). The unit test calls `proxy()` directly; this one
+// goes through the deployed app, so it also covers the proxy matcher, the
+// custom base path (MBOA) and the CDN in front of it.
+//
+// On tenants with trailing slashes (MBOA) Next's own 308 that adds the slash
+// runs before the proxy, so the chain is 308 → 301. The test follows the 308
+// and stops at our 301: what the single-prefix URL does next (e.g. the search
+// intent redirect on AI-classification tenants) is not this rule's business.
+test.describe('Repeated Locale Redirect', () => {
+  test('a doubled locale prefix gets a 301 to the single-prefix URL', async ({
+    page,
+  }) => {
+    const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
+    const search = '?query=food&query_label=food&query_type=text&page=2';
+    const from = new URL(`es/es/search${search}`, base);
+    const to = new URL(`es/search${search}`, base);
+    const withoutTrailingSlash = (url: URL) =>
+      `${url.origin}${url.pathname.replace(/\/$/, '')}${url.search}`;
+
+    let current = from;
+    let response = await page.request.get(current.href, { maxRedirects: 0 });
+    // At most one trailing-slash 308 before the proxy sees the request.
+    if (response.status() === 308) {
+      const location = response.headers()['location'];
+      expect(location, 'Location header on the 308').toBeTruthy();
+      current = new URL(location, current);
+      expect(
+        withoutTrailingSlash(current),
+        'the 308 only adds a trailing slash',
+      ).toBe(withoutTrailingSlash(from));
+      response = await page.request.get(current.href, { maxRedirects: 0 });
+    }
+
+    expect(response.status()).toBe(301);
+    const location = response.headers()['location'];
+    expect(location, 'Location header').toBeTruthy();
+    expect(withoutTrailingSlash(new URL(location, current))).toBe(
+      withoutTrailingSlash(to),
+    );
   });
 });

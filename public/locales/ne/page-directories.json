@@ -106,6 +106,8 @@
     "location_name_placeholder": "सियाटल, WA",
     "coords_placeholder": "-१२२.३३२१,४७.६०६२",
     "radius_label": "पूर्वनिर्धारित त्रिज्या",
+    "radius_area_label": "क्षेत्रभन्दा बाहिरको अतिरिक्त दूरी, माइलमा (क्षेत्रको लागि मात्र खाली छोड्नुहोस्)",
+    "radius_area_detail_label": "क्षेत्रभन्दा बाहिर अतिरिक्त दूरी",
     "radius_placeholder": "२५"
   },
   "query_params_label": "क्वेरी प्यारामिटरहरू",

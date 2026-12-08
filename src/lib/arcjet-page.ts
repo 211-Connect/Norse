@@ -19,9 +19,11 @@ import {
   arcjetProtect,
   buildArcjetRequest,
   buildDecisionRecord,
+  clientClassOf,
   decisionLogState,
   decisionSpanAttributes,
-  dryRunKeysOf,
+  humanHintOf,
+  ruleKeysOf,
   isArcjetDeniedResult,
   isE2eBypassValue,
   isEnforcedHost,
@@ -29,13 +31,23 @@ import {
   requestFeatures,
   resolveArcjetClientIp,
   routeOfPath,
+  signalCountOf,
 } from '@/lib/arcjet';
+import {
+  type BotVerdict,
+  DEFAULT_BOT_VERDICT,
+  botVerdictFor,
+} from '@/lib/bot-policy';
+import { getTenantById } from '@/lib/cms/tenants';
 import { recordArcjetTraffic } from '@/lib/crawler-traffic';
 import { createLogger } from '@/lib/logger';
 import {
   arcjetSpanAttributes,
   isArcjetErrorConclusion,
   recordArcjetDecision,
+  recordArcjetRequestSignals,
+  recordArcjetRuleResults,
+  recordArcjetBotIdentity,
   recordPrintRequest,
 } from '@/lib/telemetry/arcjet';
 import { emitArcjetDecision } from '@/lib/telemetry/arcjet-decision-log';
@@ -63,6 +75,8 @@ interface PreparedRequest {
   tenantId: string;
   /** Hashed session id (or client IP): the per-visitor rate-limit key. */
   visitor: string;
+  /** The tenant's bot policy (docs/bot-policy.md). */
+  botVerdict: (bot: string) => BotVerdict;
 }
 
 const sha12 = (value: string) =>
@@ -81,6 +95,22 @@ export const requestTenantId = cache(async (locale: string) => {
     return '';
   }
 });
+
+/**
+ * The tenant's bot policy (`tenants.seo.botPolicy`), from the cached tenant
+ * document. Unknown tenant or a failed lookup: the Default policy.
+ */
+const tenantBotVerdict = cache(
+  async (tenantId: string): Promise<(bot: string) => BotVerdict> => {
+    if (!tenantId) return DEFAULT_BOT_VERDICT;
+    try {
+      const tenant = await getTenantById(tenantId);
+      return botVerdictFor(tenant?.seo?.botPolicy);
+    } catch {
+      return DEFAULT_BOT_VERDICT;
+    }
+  },
+);
 
 /**
  * The request as Arcjet should see it, once per request, path and route:
@@ -103,8 +133,15 @@ const prepare = cache(
       hasSessionCookie: Boolean(session),
     });
     const tenantId = await requestTenantId(localeOfPath(built.context.path));
-    const visitor = session
-      ? `s:${sha12(session)}`
+    const botVerdict = await tenantBotVerdict(tenantId);
+
+    // Only an ID the client sent: on a first request the proxy has already
+    // put a new one into the cookies (docs/session-id.md), and keying on it
+    // would give a cookieless client a fresh rate-limit key every time.
+    const clientSession =
+      built.context.clientReturning === false ? undefined : session;
+    const visitor = clientSession
+      ? `s:${sha12(clientSession)}`
       : `i:${sha12(resolveArcjetClientIp(built.request) || 'none')}`;
     return {
       built,
@@ -112,6 +149,7 @@ const prepare = cache(
       route,
       tenantId,
       visitor,
+      botVerdict,
     };
   },
 );
@@ -163,6 +201,7 @@ function tracedProtect(
 
       const result = await arcjetProtect(built.request, context.path, log, {
         route,
+        context,
         correlationId: trace.isSpanContextValid(spanContext)
           ? spanContext.traceId
           : undefined,
@@ -173,6 +212,7 @@ function tracedProtect(
           deployment: norseDeployment(),
           client_signature: features.signature,
         },
+        botVerdict: prepared.botVerdict,
         characteristics:
           route === 'print'
             ? { [VISITOR_CHARACTERISTIC]: prepared.visitor }
@@ -208,7 +248,35 @@ function tracedProtect(
         route,
         host: context.host,
         ajSignalsPresent: context.ajSignalsPresent,
+        clientClass: clientClassOf(result),
+        signalCount: signalCountOf(features.signals),
       });
+      recordArcjetRequestSignals(features.signals, {
+        host: context.host,
+        route,
+        served: !result.denied,
+      });
+      recordArcjetRuleResults(result.ruleResults ?? [], {
+        conclusion: result.conclusion,
+        enforced,
+        host: context.host,
+        humanHint: humanHintOf({
+          ajSignalsPresent: context.ajSignalsPresent,
+          clientReturning: context.clientReturning,
+          secFetchSite: built.request.headers.get('sec-fetch-site'),
+        }),
+      });
+      if (result.botIdentity) {
+        recordArcjetBotIdentity({
+          kind: result.botIdentity.kind,
+          evidence: result.botIdentity.evidence,
+          conclusion: result.conclusion,
+          enforced,
+          host: context.host,
+          route,
+          ajSignalsPresent: context.ajSignalsPresent,
+        });
+      }
       if (route === 'print') {
         recordPrintRequest(context.host, result.conclusion, enforced);
       }
@@ -244,7 +312,7 @@ function logDecision(
       burst,
       reasonType: result.reasonType,
       deniedBots: isArcjetDeniedResult(result) ? result.deniedBots : undefined,
-      dryRunKeys: dryRunKeysOf(result, route),
+      ruleKeys: ruleKeysOf(result, route),
     });
     if (!sampling.log) return;
     emitArcjetDecision(

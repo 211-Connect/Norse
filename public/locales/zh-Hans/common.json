@@ -39,6 +39,7 @@
     "miles": "英里",
     "miles_short": "英里",
     "any": "任何",
+    "area_only": "仅限区域",
     "taxonomies": "分类法",
     "suggestions": "建议",
     "use_my_location": "使用我的位置",
@@ -172,7 +173,8 @@
     "provided_by": "数据提供"
   },
   "footer": {
-    "copyright": "© 版权 {{text}}"
+    "copyright": "© 版权 {{text}}",
+    "sitemap": "网站地图"
   },
   "carousel": {
     "previous": "以前的",

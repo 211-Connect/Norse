@@ -195,7 +195,7 @@ test('landingLocationLabel: text, or null for empty and Everywhere', () => {
 test('CLEAR_LOCATION_CHANGES leaves the query and no location keys', () => {
   const next = nextV2Params(
     new URLSearchParams(
-      'query=food&location=X&coords=1,2&region=r1&distance=10&area_match=a',
+      'query=food&location=X&coords=1,2&region=r1&distance=10&radius_match=a',
     ),
     CLEAR_LOCATION_CHANGES,
   );
@@ -205,7 +205,7 @@ test('CLEAR_LOCATION_CHANGES leaves the query and no location keys', () => {
     'coords',
     'region',
     'distance',
-    'area_match',
+    'radius_match',
   ]) {
     assert.equal(next.has(key), false, key);
   }

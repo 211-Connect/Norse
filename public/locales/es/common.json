@@ -39,6 +39,7 @@
     "miles": "Millas",
     "miles_short": "mi",
     "any": "Cualquier",
+    "area_only": "Solo en la zona",
     "taxonomies": "Taxonomías",
     "suggestions": "Sugerencias",
     "use_my_location": "Usar mi ubicación",
@@ -174,7 +175,8 @@
     "provided_by": "Datos facilitados por"
   },
   "footer": {
-    "copyright": "© Derechos de autor {{text}}"
+    "copyright": "© Derechos de autor {{text}}",
+    "sitemap": "Mapa del sitio"
   },
   "carousel": {
     "previous": "Anterior",
