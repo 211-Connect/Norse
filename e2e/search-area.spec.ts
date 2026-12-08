@@ -16,9 +16,10 @@ import { SEARCH_NAV_TIMEOUT_MS, UI_SHELL_TIMEOUT_MS } from './timeouts';
 
 /**
  * Area search (docs/area-search.md): a state, county, city or ZIP picked in
- * the location field searches its Region (`region` in the URL) with no
- * radius, and the map outlines it; an address, or a city with no Region yet,
- * stays a point + radius search. Picks are real geocoder suggestions per
+ * the location field searches its Region (`region` in the URL), starting at
+ * "Area only", and the map outlines it; a radius adds the miles past its
+ * outline, drawn as a lighter dashed outline. An address, or a city with no
+ * Region yet, stays a point + radius search. Picks are real geocoder suggestions per
  * tenant (`TenantFixture.areaSearch`).
  */
 
@@ -66,7 +67,13 @@ async function expectAreaSearch(page: Page, area: AreaPick) {
   expect(param(page, 'coords')).not.toBeNull();
 
   expect(await getResultTotalNumber(page)).toBeGreaterThan(0);
-  await expect(getDistanceSelect(page)).toHaveCount(0);
+  await expect(getDistanceSelect(page)).toContainText('Area only', {
+    timeout: UI_SHELL_TIMEOUT_MS,
+  });
+  await expect(page.getByTestId('map-legend-reach')).toHaveCount(0);
+  await expect(page.getByTestId('radius-explainer')).toContainText(
+    'in this area or serving it',
+  );
 
   await expect(page.getByTestId('map-legend-area')).toContainText(
     area.legendName,
@@ -87,6 +94,7 @@ async function expectPointSearch(page: Page) {
     timeout: UI_SHELL_TIMEOUT_MS,
   });
   await expect(page.getByTestId('map-legend-area')).toHaveCount(0);
+  await expect(page.getByTestId('radius-explainer')).toHaveCount(0);
   await expect(page.getByTestId('search-map')).not.toHaveAttribute(
     'data-search-area',
     'shown',
@@ -97,7 +105,7 @@ const AREA_KINDS = ['state', 'county', 'zip', 'city'] as const;
 
 test.describe('Area search', () => {
   for (const kind of AREA_KINDS) {
-    test(`picking a ${kind} searches its Region, without a radius, and outlines it`, async ({
+    test(`picking a ${kind} searches its Region, "Area only", and outlines it`, async ({
       page,
     }) => {
       const area = areas[kind];
@@ -108,6 +116,43 @@ test.describe('Area search', () => {
       await expectAreaSearch(page, area!);
     });
   }
+
+  test('a radius searches past the outline and draws it', async ({ page }) => {
+    const total = async () => getResultTotalNumber(page);
+    await openBroadSearch(page);
+    await pickLocation(page, areas.county);
+    await expectAreaSearch(page, areas.county);
+    const areaOnly = await total();
+
+    // The tenant's first radius past "Area only".
+    await getDistanceSelect(page).click();
+    const option = page.getByRole('option').nth(1);
+    await expect(option).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
+    const miles = (await option.innerText()).match(/\d+/)?.[0];
+    expect(miles).toBeTruthy();
+    await option.click();
+
+    await expectPageUrl(
+      page,
+      (url) => url.searchParams.get('distance') === miles,
+    );
+    expect(param(page, 'region')).toBe(areas.county.regionId);
+    await waitForSearchResultsSettled(page);
+    // Adding miles never removes results.
+    expect(await total()).toBeGreaterThanOrEqual(areaOnly);
+    await expect(page.getByTestId('map-legend-reach')).toContainText(
+      `${miles} miles`,
+      { timeout: UI_SHELL_TIMEOUT_MS },
+    );
+    await expect(page.getByTestId('radius-explainer')).toContainText(
+      `within ${miles} miles of this area, or serving it`,
+    );
+    await expect(page.getByTestId('search-map')).toHaveAttribute(
+      'data-search-reach',
+      'shown',
+      { timeout: UI_SHELL_TIMEOUT_MS },
+    );
+  });
 
   test('picking an address stays a point search with a radius', async ({
     page,

@@ -106,6 +106,8 @@
     "location_name_placeholder": "ሲያትል፣ ዋሽንግተን",
     "coords_placeholder": "-122.3321,47.6062",
     "radius_label": "ነባሪ ራዲየስ",
+    "radius_area_label": "ከአካባቢው ባሻገር ተጨማሪ ርቀት፣ በማይሎች (ለአካባቢው ብቻ ባዶ ይተዉት)",
+    "radius_area_detail_label": "ከአካባቢው በላይ ተጨማሪ ርቀት",
     "radius_placeholder": "25"
   },
   "query_params_label": "የጥያቄ መለኪያዎች",

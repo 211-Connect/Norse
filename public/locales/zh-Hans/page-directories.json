@@ -106,6 +106,8 @@
     "location_name_placeholder": "华盛顿州西雅图",
     "coords_placeholder": "-122.3321,47.6062",
     "radius_label": "默认半径",
+    "radius_area_label": "超出区域范围的额外距离，以英里为单位（如果只填写区域，则留空）",
+    "radius_area_detail_label": "超出该区域的额外距离",
     "radius_placeholder": "25"
   },
   "query_params_label": "查询参数",

@@ -39,6 +39,7 @@
     "miles": "マイルズ",
     "miles_short": "ミ",
     "any": "どれでも",
+    "area_only": "エリア限定",
     "taxonomies": "分類法",
     "suggestions": "提案",
     "use_my_location": "現在地を使用する",
@@ -177,7 +178,8 @@
     "go_to": "行く"
   },
   "footer": {
-    "copyright": "© 著作権 {{text}}"
+    "copyright": "© 著作権 {{text}}",
+    "sitemap": "サイトマップ"
   },
   "filter_results_count_one": "{{count}}件の結果",
   "filter_results_count_other": "{{count}}件の結果",

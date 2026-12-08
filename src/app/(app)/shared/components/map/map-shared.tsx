@@ -168,3 +168,11 @@ export function getBoundsFromServiceArea(
 /** The searched area's outline and fill on the map, and its legend swatch. */
 export const SEARCH_AREA_COLOR = '#2563eb';
 export const SEARCH_AREA_FILL_OPACITY = 0.08;
+
+/**
+ * The area grown by the search radius: a lighter, dashed outline under the
+ * area's own, and its legend swatch.
+ */
+export const SEARCH_REACH_COLOR = '#60a5fa';
+export const SEARCH_REACH_FILL_OPACITY = 0.04;
+export const SEARCH_REACH_DASH = [2, 2];

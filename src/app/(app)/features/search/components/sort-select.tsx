@@ -17,6 +17,7 @@ import { cn } from '@/app/(app)/shared/lib/utils';
 
 import { useSearchResults } from '../context/search-results-context';
 import { sortLabel, sortOptionValues } from '../utils/sort-options';
+import { useMarkRefinement } from '../hooks/useNavFrom';
 import { sortHref } from '../utils/sortHref';
 
 const SORT_SELECT_TRIGGER_ID = 'sort-select';
@@ -32,10 +33,13 @@ export function SortSelect({ isV2 = false }: { isV2?: boolean }) {
   const { sort: currentSort, hasSearchCoordinates } = useSearchResults();
   const showServiceName = useFlag('showSearchAndResourceServiceName');
   const { start } = useTopLoader();
+  const markRefinement = useMarkRefinement();
 
   const handleSortChange = (value: string) => {
+    const href = sortHref(pathname, searchParams, value);
+    markRefinement('refine', href);
     start();
-    router.push(sortHref(pathname, searchParams, value));
+    router.push(href);
   };
 
   const labelKey = isV2 ? 'sort.v2_options' : 'sort.options';

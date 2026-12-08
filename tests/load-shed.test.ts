@@ -6,6 +6,7 @@ import { describe, test } from 'node:test';
 import { busyHeaders, renderBusyPage } from '../src/lib/load-shed/busy-page';
 import {
   LOAD_SHED_DEFAULT_MAX_CONCURRENT_PER_TENANT,
+  LOAD_SHED_DEFAULT_MAX_PER_MINUTE_PER_BOT,
   LOAD_SHED_DEFAULT_MAX_PER_MINUTE_PER_TENANT,
   loadShedRouteOf,
   normalizedBasePath,
@@ -31,7 +32,9 @@ describe('load-shed config', () => {
     assert.deepEqual(readLoadShedLimits({}), {
       maxConcurrentPerTenant: LOAD_SHED_DEFAULT_MAX_CONCURRENT_PER_TENANT,
       maxPerMinutePerTenant: LOAD_SHED_DEFAULT_MAX_PER_MINUTE_PER_TENANT,
+      maxPerMinutePerBot: LOAD_SHED_DEFAULT_MAX_PER_MINUTE_PER_BOT,
     });
+    assert.equal(LOAD_SHED_DEFAULT_MAX_PER_MINUTE_PER_BOT, 600);
     assert.equal(LOAD_SHED_DEFAULT_MAX_CONCURRENT_PER_TENANT, 20);
     assert.equal(LOAD_SHED_DEFAULT_MAX_PER_MINUTE_PER_TENANT, 600);
     assert.deepEqual(
@@ -39,7 +42,11 @@ describe('load-shed config', () => {
         LOAD_SHED_MAX_CONCURRENT_PER_TENANT: '0',
         LOAD_SHED_MAX_PER_MINUTE_PER_TENANT: '1200',
       }),
-      { maxConcurrentPerTenant: 0, maxPerMinutePerTenant: 1200 },
+      {
+        maxConcurrentPerTenant: 0,
+        maxPerMinutePerTenant: 1200,
+        maxPerMinutePerBot: 600,
+      },
     );
     assert.equal(parseLimit('-3', 7), 7);
     assert.equal(parseLimit('2.5', 7), 7);
@@ -279,7 +286,7 @@ describe('HTTP load-shed handler', () => {
     );
     assert.equal(second.status, 429);
     assert.match(second.body ?? '', /We're busy right now/);
-    assert.deepEqual(shed, [['concurrency', 't1', 'example.org']]);
+    assert.deepEqual(shed, [['concurrency', 't1', 'example.org', undefined]]);
 
     first.emit('close');
     const third = new FakeResponse();
@@ -340,7 +347,25 @@ describe('HTTP load-shed handler', () => {
       request('/en/search', { host: 'new.example.org' }),
       new FakeResponse() as unknown as ServerResponse,
     );
-    assert.deepEqual(shed, [['concurrency', undefined, 'new.example.org']]);
+    assert.deepEqual(shed, [
+      ['concurrency', undefined, 'new.example.org', undefined],
+    ]);
+  });
+
+  test('names the bot from the User-Agent for the Busy counts', () => {
+    const { handle, shed } = setup(1);
+    const ua =
+      'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)';
+    handle(
+      request('/en/search', { 'user-agent': ua }),
+      new FakeResponse() as unknown as ServerResponse,
+    );
+    handle(
+      request('/en/search', { 'user-agent': ua }),
+      new FakeResponse() as unknown as ServerResponse,
+    );
+    assert.equal(shed.length, 1);
+    assert.equal(shed[0][3], 'GOOGLE_CRAWLER');
   });
 
   test('isRscRequest reads the rsc header or the _rsc query', () => {

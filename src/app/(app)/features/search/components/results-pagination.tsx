@@ -4,10 +4,12 @@ import { CustomPagination } from '@/app/(app)/shared/components/custom-paginatio
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 
 import { useSearchResults } from '../context/search-results-context';
+import { useMarkRefinement } from '../hooks/useNavFrom';
 
 export function ResultsPagination() {
   const appConfig = useAppConfig();
   const { totalResults, currentPage } = useSearchResults();
+  const markRefinement = useMarkRefinement();
 
   const limit = appConfig?.search?.resultsLimit ?? 1;
   const totalPages = Math.ceil(totalResults / limit);
@@ -25,6 +27,7 @@ export function ResultsPagination() {
         siblings={1}
         boundaries={1}
         focusTargetId="search-results-heading"
+        onNavigate={(link) => markRefinement('next_page', link)}
       />
     </div>
   );

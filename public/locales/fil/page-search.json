@@ -29,5 +29,9 @@
   "age_filter_placeholder": "Ilagay ang edad",
   "ai_broadened_results_alert": "Nagpakita kami ng mas malawak na mga resulta dahil maaaring kailanganin ng iyong kahilingan ng mas detalyadong impormasyon. Maaari mong pinuhin gamit ang mga paksa o mungkahi.",
   "ai_broadened_results_alert_low_info": "Nagpakita kami ng mas malawak na mga resulta dahil maaaring kailanganin ng iyong paghahanap ng mas detalyadong impormasyon. Maaari mong pinuhin gamit ang mga paksa o mungkahi.",
-  "ai_broadened_results_alert_low_confidence": "Nagpakita kami ng mas malawak na mga resulta dahil hindi kami sigurado sa pinakamahusay na tugma. Maaari mong pinuhin gamit ang mga paksa o mungkahi."
+  "ai_broadened_results_alert_low_confidence": "Nagpakita kami ng mas malawak na mga resulta dahil hindi kami sigurado sa pinakamahusay na tugma. Maaari mong pinuhin gamit ang mga paksa o mungkahi.",
+  "map_legend_reach": "Sa loob ng {{miles}} milya mula sa {{name}}",
+  "radius_hint_area_only": "Ipinapakita ang mga serbisyong matatagpuan sa lugar na ito o nagseserbisyo dito.",
+  "radius_hint_located": "Ipinapakita ang mga serbisyong matatagpuan sa loob ng {{miles}} milya mula sa lugar na ito, o nagseserbisyo dito.",
+  "radius_hint_serving": "Ipinapakita ang mga serbisyong matatagpuan sa lugar na ito, o nagsisilbi sa mga lugar sa loob ng {{miles}} milya mula rito."
 }

@@ -1,18 +1,29 @@
 /**
- * How an area search (`region` on Norse API GET /search) decides a resource is
- * in the area. See docs/area-search.md.
+ * What the radius of an area search reaches (`radius_match` with `region` and
+ * `distance` on Norse API GET /search): resources located within that many
+ * miles of the area, or resources whose service area reaches into it. See
+ * docs/area-search.md.
  */
-export const AREA_MATCH_VALUES = [
-  'located',
-  'located_or_serving',
-  'serving',
-] as const;
-export type AreaMatch = (typeof AREA_MATCH_VALUES)[number];
+export const RADIUS_MATCH_VALUES = ['located', 'serving'] as const;
+export type RadiusMatch = (typeof RADIUS_MATCH_VALUES)[number];
 
-export const DEFAULT_AREA_MATCH: AreaMatch = 'located_or_serving';
+export const DEFAULT_RADIUS_MATCH: RadiusMatch = 'located';
 
-export const isAreaMatch = (value: unknown): value is AreaMatch =>
-  (AREA_MATCH_VALUES as readonly unknown[]).includes(value);
+export const isRadiusMatch = (value: unknown): value is RadiusMatch =>
+  (RADIUS_MATCH_VALUES as readonly unknown[]).includes(value);
+
+/** The most miles past its outline an area can be searched (Norse API limit). */
+export const MAX_AREA_DISTANCE_MI = 100;
+
+/**
+ * Miles past the outline an area search sends: a whole number from 1 to
+ * {@link MAX_AREA_DISTANCE_MI}, or `undefined` for the area only.
+ */
+export function areaDistance(distance?: string | number | null) {
+  const miles = Math.floor(Number(distance));
+  if (!Number.isFinite(miles) || miles <= 0) return undefined;
+  return Math.min(miles, MAX_AREA_DISTANCE_MI);
+}
 
 /**
  * Which resources with neither an address nor a service area an area search

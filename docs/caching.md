@@ -22,7 +22,7 @@ has its own LRU with an entry limit and a size limit
 | `search_config` | 500 | 8 MB | 1 min |
 | `search_suggestions` | 2,000 | 8 MB | 1 min |
 | `search_results` (common searches only) | 500 | 24 MB | 15 min |
-| `region_area` | 200 | 16 MB | 1 min |
+| `region_area` (outline, and outline + radius per miles) | 200 | 16 MB | 1 min |
 | anything else | 500 | 4 MB | 1 min |
 
 Why per feature:
@@ -56,6 +56,9 @@ Shared rules for every memory entry:
 | Search results, **common** searches | 1 h | 15 min | shared by many visitors |
 | Search results, other searches | 1 h | no | too many distinct keys for memory |
 | Map pins, geocoding | yes | no | |
+| A state's counties and places (landing-page region picker, `state_regions:<STATE>`) | 1 day | no | read only in the admin; the catalog changes only when Dagster publishes |
+| Landing pages: version (`landing_version`), resolved page (`landing_page`), live page list (`landing_sitemap`), topic slugs (`landing_topic_slugs`) | page and lists 1 day | yes (version 1 min) | keys carry the version, so an edit reaches pages within a minute ([landing-pages.md](landing-pages.md#caching)) |
+| Landing-page searches and pins (same `search_results` / `search_pins` keys) | 24 h, rewritten nightly by `warmLandingPages` | common searches only | [landing-pages.md](landing-pages.md#warm-up-and-count-job) |
 | **Resources** (`/search/[id]`, `/details/original/[id]`, batch for favorites and printable directories) | **no** | **no** | almost every resource request is for a different id (bots crawl them one by one), so a cache only adds a Redis write and a round trip per request |
 
 A **common search** (`isCommonSearch`,

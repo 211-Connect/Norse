@@ -29,5 +29,9 @@
   "age_filter_placeholder": "Umurii galchi",
   "ai_broadened_results_alert": "Gaaffiin keessan bal'inaan waan barbaaduuf bu'aa bal'aa agarsiifne. Mata duree ykn yaada fayyadamuun fooyyessuu dandeessa.",
   "ai_broadened_results_alert_low_info": "Barbaacha keessan bal'inaan waan barbaaduuf bu'aa bal'aa agarsiifne. Mata duree ykn yaada fayyadamuun fooyyessuu dandeessa.",
-  "ai_broadened_results_alert_low_confidence": "Tapha gaarii ta'e irratti ofitti amanamummaa waan hin qabneef bu'aa bal'aa agarsiifne. Mata duree ykn yaada fayyadamuun fooyyessuu dandeessa."
+  "ai_broadened_results_alert_low_confidence": "Tapha gaarii ta'e irratti ofitti amanamummaa waan hin qabneef bu'aa bal'aa agarsiifne. Mata duree ykn yaada fayyadamuun fooyyessuu dandeessa.",
+  "map_legend_reach": "{{miles}} maayilii {{name}} keessatti.",
+  "radius_hint_area_only": "Tajaajila naannoo kana keessatti argamu agarsiisuu ykn tajaajiluu.",
+  "radius_hint_located": "Tajaajiloota naannoo kana irraa maayilii {{miles}} keessatti argaman agarsiisuu, ykn tajaajiluu.",
+  "radius_hint_serving": "Tajaajiloota naannoo kana keessatti argaman agarsiisuu, ykn iddoowwan tajaajilaa {{miles}} maayilii irraa fagaatan."
 }

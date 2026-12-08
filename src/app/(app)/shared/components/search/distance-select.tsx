@@ -4,6 +4,8 @@ import { useAtomValue, useSetAtom } from 'jotai';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { MAX_AREA_DISTANCE_MI } from '@/types/areaSearch';
+
 import { useAppConfig } from '../../hooks/use-app-config';
 import {
   DISTANCE_SELECT_CONTENT_ID,
@@ -56,25 +58,32 @@ export function DistanceSelect({
         ? configuredRadiusOptions
         : [15, 30, 45];
 
+    // Past an area's outline the API reaches at most MAX_AREA_DISTANCE_MI.
+    const maxDistance = region ? MAX_AREA_DISTANCE_MI : 999;
+    const options = baseOptions.filter((value) => value <= maxDistance);
     const numericDistance = Number(distance);
     const shouldAddCurrentDistance =
       Number.isFinite(numericDistance) &&
       numericDistance > 0 &&
-      numericDistance < 1000 &&
-      !baseOptions.includes(numericDistance);
+      numericDistance <= maxDistance &&
+      !options.includes(numericDistance);
 
     return shouldAddCurrentDistance
-      ? [...baseOptions, numericDistance].sort((a, b) => a - b)
-      : baseOptions;
-  }, [appConfig?.search?.radiusOptions, distance]);
+      ? [...options, numericDistance].sort((a, b) => a - b)
+      : options;
+  }, [appConfig?.search?.radiusOptions, distance, region]);
 
-  const hasLocation = coords?.length == 2;
+  const hasLocation = coords?.length == 2 || Boolean(region);
 
+  // In an area the radius is miles past its outline, so none is "Area only".
   const formatDistance = (value: string) =>
-    value === '0' ? t('search.any') : `${value} ${t('search.miles')}`;
+    value === '0'
+      ? t(region ? 'search.area_only' : 'search.any')
+      : `${value} ${t('search.miles')}`;
 
   const setDistance = (value: string) => {
-    persistSearchDistancePreference(value);
+    // Only an address search's radius is remembered for the next visit.
+    if (!region) persistSearchDistancePreference(value);
 
     setSearch((prev) => ({
       ...prev,
@@ -83,10 +92,6 @@ export function DistanceSelect({
 
     onValueChange?.(value);
   };
-
-  // An area (state, county, city, ZIP) is searched as its shape: a radius
-  // would mean nothing (docs/area-search.md).
-  if (region) return null;
 
   return (
     <div className={cn('flex items-center gap-2', className)}>

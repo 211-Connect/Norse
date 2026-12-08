@@ -26,7 +26,8 @@ Printable Directories let authorized users create curated, branded, printable br
 
 - Payload CMS (tenant config only)
   - `featureFlags.enablePrintableDirectories` (super-admin/support only)
-  - `printableDirectories` tab: access mode, allow-lists, user groups (see
+  - `printableDirectories` tab, hidden until the flag is on: access mode,
+    allow-lists, user groups (see
     "Access control" below); automatic translation limits and the usage
     table (super-admins and support only; see
     [translation-usage.md](./translation-usage.md))
@@ -108,7 +109,7 @@ choices (ADR 0002).
   creates at most one section with one query source, which has no location
   of its own. The location becomes the directory's `defaultQueryConfig`
   (clearing it to "Everywhere" means none; an area also stores its
-  `regionId` and an optional `areaMatch`, see
+  `regionId`, and the radius is miles past its outline, see
   [area-search.md](/docs/area-search.md#printable-directories)), used by every query source
   without a location — in the PDF (Norse API) and in the source's "Go to
   search results" link (`withDefaultQueryParams()`). No filters and no
@@ -139,8 +140,8 @@ suggestions are on their way.
 - **General info**: name, Share URL (an uneditable base URL followed by the
   editable slug; a taken slug is reported, not auto-suffixed, because the
   user chose it; with a copy button), languages (checkboxes; the primary
-  language is fixed), access policy, default location and default radius (for an area, which
-  resources count as in it instead).
+  language is fixed), access policy, default location and default radius (for an area, miles past its
+  outline, at most 100; blank is "Area only").
 - **Cover**: title and description (basic); front/back images (Cover
   Customization; hidden without it). Primary color and cover layout type are
   hidden until more cover layouts exist.

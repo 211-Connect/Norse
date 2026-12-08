@@ -39,6 +39,7 @@
     "miles": "Meilen",
     "miles_short": "mi",
     "any": "Beliebig",
+    "area_only": "Nur im Gebiet",
     "taxonomies": "Taxonomien",
     "suggestions": "Vorschläge",
     "use_my_location": "Meinen Standort verwenden",
@@ -172,7 +173,8 @@
     "provided_by": "Daten bereitgestellt von"
   },
   "footer": {
-    "copyright": "© Copyright {{text}}"
+    "copyright": "© Copyright {{text}}",
+    "sitemap": "Sitemap"
   },
   "carousel": {
     "previous": "Vorherige",
