@@ -1,16 +1,20 @@
-import { useAtom, useSetAtom } from 'jotai';
+import { atom, useAtom, useAtomValue, useSetAtom } from 'jotai';
+import { useMemo, useState } from 'react';
 import type { CSSProperties, FocusEvent } from 'react';
 
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import {
   hoveredCardIdAtom,
   LINK_GOLD,
+  LINK_YELLOW,
   pickedCardIdAtom,
+  pinHoveredCardIdsAtom,
 } from '@/app/(app)/shared/store/map-link';
 
-const GOLD_OUTLINE: CSSProperties = {
-  outline: `2px solid ${LINK_GOLD}`,
-  outlineOffset: 2,
+const LINKED_OUTLINE: CSSProperties = {
+  outline: `3px solid ${LINK_YELLOW}`,
+  outlineOffset: 1,
+  boxShadow: `0 0 0 1px ${LINK_GOLD}`,
 };
 
 /**
@@ -22,19 +26,32 @@ export function useMapCardLink(cardId: string) {
   const v2 = useAppConfig().featureFlags?.enableV2Api === true;
   const [pickedId, setPickedId] = useAtom(pickedCardIdAtom);
   const setHoveredId = useSetAtom(hoveredCardIdAtom);
+  const [isHovered, setIsHovered] = useState(false);
+  const pinHoveredAtom = useMemo(
+    () => atom((get) => get(pinHoveredCardIdsAtom).includes(cardId)),
+    [cardId],
+  );
+  const isPinHovered = useAtomValue(pinHoveredAtom);
 
   if (!v2) return {};
 
   const isPicked = pickedId === cardId;
-  const leave = () =>
+  const isLinked = isPicked || isHovered || isPinHovered;
+  const enter = () => {
+    setIsHovered(true);
+    setHoveredId(cardId);
+  };
+  const leave = () => {
+    setIsHovered(false);
     setHoveredId((current) => (current === cardId ? null : current));
+  };
 
   return {
-    'data-map-link': isPicked ? 'picked' : undefined,
-    style: isPicked ? GOLD_OUTLINE : undefined,
-    onMouseEnter: () => setHoveredId(cardId),
+    'data-map-link': isPicked ? 'picked' : isLinked ? 'linked' : undefined,
+    style: isLinked ? LINKED_OUTLINE : undefined,
+    onMouseEnter: enter,
     onMouseLeave: leave,
-    onFocus: () => setHoveredId(cardId),
+    onFocus: enter,
     onBlur: (event: FocusEvent<HTMLElement>) => {
       if (!event.currentTarget.contains(event.relatedTarget)) leave();
     },

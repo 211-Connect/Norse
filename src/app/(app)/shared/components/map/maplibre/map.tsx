@@ -24,6 +24,8 @@ import { cn } from '@/app/(app)/shared/lib/utils';
 import {
   hoveredCardIdAtom,
   pickedCardIdAtom,
+  pinHoveredCardIdsAtom,
+  pinPageRequestAtom,
 } from '@/app/(app)/shared/store/map-link';
 import { createLogger } from '@/lib/logger';
 import { isValidCoordinate } from '@/utils/isValidCoordinate';
@@ -38,6 +40,7 @@ import {
   SEARCH_REACH_FILL_OPACITY,
   ServiceAreaGeoJSON,
   getBoundsFromServiceArea,
+  getCentralExtent,
   getCoreExtent,
   getPopupContent,
   hasPopup,
@@ -140,8 +143,10 @@ const findLinkedPoint = (points: MarkerDef[], cardId: string) =>
   points.find((point) => (point.cardId ?? point.id) === cardId) ??
   points.find((point) => point.memberIds?.includes(cardId));
 
-const getCoreBounds = (coordinates: [number, number][]) => {
-  const extent = getCoreExtent(coordinates);
+const getCoreBounds = (coordinates: [number, number][], central: boolean) => {
+  const extent = central
+    ? getCentralExtent(coordinates)
+    : getCoreExtent(coordinates);
 
   return extent ? new LngLatBounds(extent[0], extent[1]) : new LngLatBounds();
 };
@@ -158,6 +163,8 @@ type MapProps = {
   searchArea?: ServiceAreaGeoJSON;
   /** The area grown by the search radius: drawn lighter under the area, and the view fits it instead. */
   searchReach?: ServiceAreaGeoJSON;
+  /** Frame the view on the results nearest their centre, leaving far outliers out. */
+  fitCentral?: boolean;
 };
 
 const SEARCH_AREA_SOURCE_ID = 'search-area';
@@ -182,6 +189,7 @@ export function Map({
   points,
   searchArea,
   searchReach,
+  fitCentral = false,
 }: MapProps) {
   const { t } = useTranslation('common');
   const mapContainer = useRef<HTMLDivElement>(null);
@@ -190,8 +198,10 @@ export function Map({
   const popupDialogRef = useRef<HTMLDivElement>(null);
   const restoreFocusOnCloseRef = useRef(true);
   const pointPopupRef = useRef<maplibregl.Popup | null>(null);
-  const linkedPopupRef = useRef<maplibregl.Popup | null>(null);
+  const pinLabelRef = useRef<maplibregl.Popup | null>(null);
   const setPickedCardId = useSetAtom(pickedCardIdAtom);
+  const setPinHoveredCardIds = useSetAtom(pinHoveredCardIdsAtom);
+  const setPinPageRequest = useSetAtom(pinPageRequestAtom);
   const hoveredCardId = useAtomValue(hoveredCardIdAtom);
   // A circle is known by its place: the uploaded locations outlive a page change.
   const pointsByPlaceRef = useRef(new globalThis.Map<string, MarkerDef>());
@@ -210,11 +220,7 @@ export function Map({
     label: string;
     closePopup: () => void;
     fitInMap: (pan?: boolean) => void;
-    /** Opened by a card, not a click: it neither moves the map nor takes focus. */
-    isLinked: boolean;
   } | null>(null);
-  const activePopupRef = useRef(activePopup);
-  activePopupRef.current = activePopup;
   const [mapError, setMapError] = useState<string | null>(null);
   const [isMapLoaded, setIsMapLoaded] = useState(false);
 
@@ -336,11 +342,6 @@ export function Map({
   useEffect(() => {
     if (!activePopup) return;
 
-    if (activePopup.isLinked) {
-      requestAnimationFrame(() => activePopup.fitInMap(false));
-      return;
-    }
-
     requestAnimationFrame(() => {
       activePopup.fitInMap();
       // Focus the dialog, not the close button: script focus on a button paints
@@ -349,11 +350,45 @@ export function Map({
     });
   }, [activePopup]);
 
-  const createResourcePopup = (
-    m: MarkerDef,
-    restoreFocus: () => void,
-    isLinked = false,
-  ) => {
+  const goToResult = (id: string) => {
+    if (document.getElementById(id)) scrollToResult(id, setPickedCardId);
+    else setPinPageRequest(id);
+  };
+
+  const hidePinLabel = () => {
+    pinLabelRef.current?.remove();
+    pinLabelRef.current = null;
+    setPinHoveredCardIds((current) => (current.length ? [] : current));
+  };
+
+  const showPinLabel = (point: MarkerDef, coordinates: [number, number]) => {
+    const map = mapLibreMap.current;
+    if (!map) return;
+
+    pinLabelRef.current?.remove();
+    setPinHoveredCardIds(point.memberIds ?? [point.cardId ?? point.id]);
+    const text = point.label?.trim();
+    if (!text) return;
+
+    const element = document.createElement('div');
+    element.className =
+      'bg-card text-card-foreground max-w-[14rem] truncate rounded-md border px-2 py-1 text-xs font-medium shadow-sm';
+    element.textContent = text;
+    pinLabelRef.current = new Popup({
+      closeButton: false,
+      closeOnClick: false,
+      focusAfterOpen: false,
+      anchor: 'bottom',
+      offset: 14,
+      maxWidth: 'none',
+    })
+      .setLngLat(coordinates)
+      .setDOMContent(element)
+      .addTo(map);
+    pinLabelRef.current.getElement().style.pointerEvents = 'none';
+  };
+
+  const createResourcePopup = (m: MarkerDef, restoreFocus: () => void) => {
     const popupDiv = document.createElement('div');
     const popup = new Popup({
       focusAfterOpen: false,
@@ -362,15 +397,10 @@ export function Map({
     }).setDOMContent(popupDiv);
 
     popup.on('open', () => {
-      if (
-        !isLinked &&
-        mapLibreMap.current &&
-        isValidCoordinate(m.coordinates)
-      ) {
+      if (mapLibreMap.current && isValidCoordinate(m.coordinates)) {
         setSelectedPlace(mapLibreMap.current, toPlaceKey(m.coordinates!));
       }
       setActivePopup({
-        isLinked,
         element: popupDiv,
         popup: getPopupContent(m),
         popupId: `map-popup-${m.id}`,
@@ -419,13 +449,13 @@ export function Map({
     });
 
     popup.on('close', () => {
-      if (mapLibreMap.current && !isLinked) {
+      if (mapLibreMap.current) {
         setSelectedPlace(mapLibreMap.current, null);
       }
       setActivePopup((current) =>
         current?.element === popupDiv ? null : current,
       );
-      if (restoreFocusOnCloseRef.current && !isLinked) {
+      if (restoreFocusOnCloseRef.current) {
         requestAnimationFrame(restoreFocus);
       }
     });
@@ -475,6 +505,10 @@ export function Map({
           markerElement.dataset.testid = 'map-point';
           markerElement.dataset.resources = String(m.count ?? 1);
         }
+        markerElement.addEventListener('mouseenter', () => {
+          if (m.coordinates) showPinLabel(m, m.coordinates);
+        });
+        markerElement.addEventListener('mouseleave', hidePinLabel);
         markerElement.addEventListener('click', () => {
           // Built on first use. MapLibre's click handler on the map runs after
           // this one, as the event bubbles, and opens it.
@@ -486,9 +520,8 @@ export function Map({
             );
           }
 
-          scrollToResult(m.cardId ?? m.id, setPickedCardId);
+          goToResult(m.cardId ?? m.id);
           restoreFocusOnCloseRef.current = false;
-          linkedPopupRef.current?.remove();
           pointPopupRef.current?.remove();
           _markers.current?.forEach((otherMarker) => {
             if (otherMarker !== marker) {
@@ -573,15 +606,17 @@ export function Map({
 
     // A few distant results shouldn't zoom every search out to the continent.
     // The list's markers are among the points, so the points alone frame them.
-    const fitTarget = points
+    const framed = points ?? (fitCentral ? markers : null);
+    const fitTarget = framed
       ? getCoreBounds(
-          points.flatMap((point) =>
+          framed.flatMap((point) =>
             isValidCoordinate(point.coordinates) ? [point.coordinates] : [],
           ),
+          fitCentral,
         )
       : bounds;
 
-    if (points && userMarker && !disableUserLocation) {
+    if (framed && userMarker && !disableUserLocation) {
       fitTarget.extend(usersLocation as LngLatLike);
     }
 
@@ -607,7 +642,7 @@ export function Map({
         });
       }
     }
-  }, [markers, points, usersLocation, disableUserLocation, zoom]);
+  }, [markers, points, usersLocation, disableUserLocation, zoom, fitCentral]);
 
   useEffect(() => {
     pointsByPlaceRef.current = new globalThis.Map(
@@ -646,17 +681,7 @@ export function Map({
       mapContainer.current?.setAttribute('data-linked-place', placeKey);
     }
 
-    const isOtherPopupOpen =
-      activePopupRef.current && !activePopupRef.current.isLinked;
-    if (point && placeKey && hasPopup(point) && !isOtherPopupOpen) {
-      linkedPopupRef.current = createResourcePopup(point, () => {}, true)
-        .setLngLat(point.coordinates!)
-        .addTo(map);
-    }
-
     return () => {
-      linkedPopupRef.current?.remove();
-      linkedPopupRef.current = null;
       mapContainer.current?.removeAttribute('data-linked-place');
       setLinkedPlace(map, null);
     };
@@ -666,23 +691,39 @@ export function Map({
     const map: maplibregl.Map | null = mapLibreMap.current;
     if (!map) return;
 
-    return bindPointEvents(map, (placeKey, coordinates) => {
-      const point = pointsByPlaceRef.current.get(placeKey);
-      if (!point || !hasPopup(point)) return;
+    return bindPointEvents(
+      map,
+      (placeKey, coordinates) => {
+        const point = pointsByPlaceRef.current.get(placeKey);
+        if (!point || !hasPopup(point)) return;
 
-      scrollToResult(point.cardId ?? point.id, setPickedCardId);
-      restoreFocusOnCloseRef.current = false;
-      linkedPopupRef.current?.remove();
-      pointPopupRef.current?.remove();
-      _markers.current.forEach((marker) => marker.getPopup()?.remove());
-      restoreFocusOnCloseRef.current = true;
+        if (!point.inList) {
+          hidePinLabel();
+          setPinPageRequest(point.memberIds?.[0] ?? point.id);
+          return;
+        }
 
-      pointPopupRef.current = createResourcePopup(point, () => {
-        map.getCanvas().focus();
-      })
-        .setLngLat(coordinates)
-        .addTo(map);
-    });
+        hidePinLabel();
+        goToResult(point.cardId ?? point.id);
+        restoreFocusOnCloseRef.current = false;
+        pointPopupRef.current?.remove();
+        _markers.current.forEach((marker) => marker.getPopup()?.remove());
+        restoreFocusOnCloseRef.current = true;
+
+        pointPopupRef.current = createResourcePopup(point, () => {
+          map.getCanvas().focus();
+        })
+          .setLngLat(coordinates)
+          .addTo(map);
+      },
+      (placeKey, coordinates) => {
+        const point = placeKey
+          ? pointsByPlaceRef.current.get(placeKey)
+          : undefined;
+        if (point && coordinates) showPinLabel(point, coordinates);
+        else hidePinLabel();
+      },
+    );
   }, [center, zoom]);
 
   useEffect(() => {

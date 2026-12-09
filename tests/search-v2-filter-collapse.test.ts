@@ -9,8 +9,8 @@ import {
 } from '../src/app/(app)/features/search/components/filter/filter-group';
 
 const buckets = [
-  { key: 'Spanish', doc_count: 4 },
-  { key: 'French', doc_count: 2 },
+  { key: 'Spanish', display: 'Spanish', doc_count: 4 },
+  { key: 'French', display: 'French', doc_count: 2 },
 ];
 
 const render = (collapsible: boolean, picked: string[] = []) =>

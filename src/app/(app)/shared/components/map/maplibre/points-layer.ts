@@ -8,7 +8,7 @@ import {
 
 import { isValidCoordinate } from '@/utils/isValidCoordinate';
 
-import { LINK_GOLD } from '@/app/(app)/shared/store/map-link';
+import { LINK_GOLD, LINK_YELLOW } from '@/app/(app)/shared/store/map-link';
 
 import { type MarkerDef, toPlaceKey, toPlacesSignature } from '../map-shared';
 
@@ -49,6 +49,7 @@ const MAX_COUNT_RADIUS_PX = 11;
 /** How much larger a circle is while hovered, and while its popup is open. */
 const HOVER_GROWTH_PX = 2;
 const SELECTED_GROWTH_PX = 3;
+const LINKED_GROWTH_PX = 6;
 
 /** How far the circle behind a shared address sits, until its count shows. */
 const STACK_OFFSET_PX = 1.5;
@@ -56,9 +57,8 @@ const STACK_OFFSET_PX = 1.5;
 /** Extra reach around the cursor, because a circle is smaller than a fingertip. */
 const HIT_TOLERANCE_PX = 8;
 
-/** The list's white ring, and a light circle's primary ring once zoomed in. */
+/** The white ring round every circle. */
 const LIST_RING_WIDTH_PX = 1.5;
-const SUBTLE_RING_WIDTH_PX = 1;
 
 /** Count digits: 10px in a 9px circle, smaller for `99+`. */
 const COUNT_FONT_PX = 10;
@@ -79,21 +79,7 @@ const BASE_RADIUS: [number, number][] = [
   [14, 10],
 ];
 
-/**
- * Light circles are see-through when zoomed out, so where they overlap reads
- * darker, and solid from region level up.
- */
-const SUBTLE_OPACITY: [number, number][] = [
-  [5, 0.55],
-  [9, 1],
-];
 const SOLID_OPACITY: [number, number][] = [[5, 1]];
-
-/** A light circle's primary ring, thin while circles are tiny. */
-const SUBTLE_RING_WIDTH: [number, number][] = [
-  [5, 0.5],
-  [8, SUBTLE_RING_WIDTH_PX],
-];
 
 /**
  * Zoom levels where a style's value is read. Just below the count threshold
@@ -144,9 +130,9 @@ const radiusAt = (zoom: number): ExpressionSpecification | number =>
 /** The active source's circles grow: a little on hover, more while selected. */
 const GROWTH: ExpressionSpecification = [
   'case',
-  ['get', 'selected'],
-  SELECTED_GROWTH_PX,
-  HOVER_GROWTH_PX,
+  ['get', 'linked'],
+  LINKED_GROWTH_PX,
+  ['case', ['get', 'selected'], SELECTED_GROWTH_PX, HOVER_GROWTH_PX],
 ];
 
 const toRadius = (tone: Tone) =>
@@ -239,20 +225,16 @@ type Palette = Record<Exclude<Tone, 'active'>, ToneStyle>;
 const getPalette = (): Palette => {
   const primary = getThemeColor('--primary', '#2563eb');
 
+  const pin: ToneStyle = {
+    fill: primary,
+    ring: '#ffffff',
+    ringWidth: LIST_RING_WIDTH_PX,
+    text: getThemeColor('--primary-foreground', '#ffffff'),
+  };
+
   return {
-    // The primary ring keeps a light circle visible on a light basemap.
-    subtle: {
-      fill: toSubtleColor(primary),
-      ring: primary,
-      ringWidth: SUBTLE_RING_WIDTH_PX,
-      text: toCountOnSubtleColor(primary),
-    },
-    list: {
-      fill: primary,
-      ring: '#ffffff',
-      ringWidth: LIST_RING_WIDTH_PX,
-      text: getThemeColor('--primary-foreground', '#ffffff'),
-    },
+    subtle: pin,
+    list: pin,
   };
 };
 
@@ -328,18 +310,17 @@ const byTone = (tone: Tone, pick: (style: ToneStyle) => string) => {
     : pick(palette[tone]);
 };
 
-const toRingWidth = (tone: Tone): ExpressionSpecification | number =>
-  tone === 'list'
-    ? LIST_RING_WIDTH_PX
-    : tone === 'subtle'
-      ? byZoom((zoom) => valueAt(SUBTLE_RING_WIDTH, zoom))
-      : byZoom((zoom) => [
-          'match',
-          TONE,
-          'list',
-          LIST_RING_WIDTH_PX,
-          valueAt(SUBTLE_RING_WIDTH, zoom),
-        ]);
+const toFill = (tone: Tone): ExpressionSpecification | string =>
+  tone === 'active'
+    ? [
+        'case',
+        ['get', 'linked'],
+        LINK_YELLOW,
+        byTone(tone, (style) => style.fill),
+      ]
+    : byTone(tone, (style) => style.fill);
+
+const toRingWidth = (): number => LIST_RING_WIDTH_PX;
 
 /**
  * Circles are drawn by the GPU at their own size, so their edges stay smooth
@@ -349,11 +330,11 @@ const toRingWidth = (tone: Tone): ExpressionSpecification | number =>
 const addCircleLayers = (map: MapLibreMap, tone: Tone) => {
   const ids = layerIds(tone);
   const source = SOURCES[tone];
-  const opacity = tone === 'subtle' ? SUBTLE_OPACITY : SOLID_OPACITY;
+  const opacity = SOLID_OPACITY;
   const circlePaint = {
-    'circle-color': byTone(tone, (style) => style.fill),
+    'circle-color': toFill(tone),
     'circle-stroke-color': byTone(tone, (style) => style.ring),
-    'circle-stroke-width': toRingWidth(tone),
+    'circle-stroke-width': toRingWidth(),
     'circle-radius': toRadius(tone),
   };
 
@@ -648,11 +629,19 @@ const pointAt = (
 export const bindPointEvents = (
   map: MapLibreMap,
   onClick: (placeKey: string, coordinates: [number, number]) => void,
+  onHover?: (placeKey: string | null, coordinates?: [number, number]) => void,
 ) => {
   const setHovered = (feature: MapGeoJSONFeature | undefined) => {
     const current = active.get(map) ?? {};
     const key: string | undefined = feature?.properties.key;
     if (current.hovered?.key === key) return;
+
+    onHover?.(
+      key ?? null,
+      feature?.geometry.type === 'Point'
+        ? (feature.geometry.coordinates as [number, number])
+        : undefined,
+    );
 
     drawActive(map, {
       ...current,
@@ -683,11 +672,15 @@ export const bindPointEvents = (
     );
   };
 
+  const handleLeave = () => setHovered(undefined);
+
   map.on('mousemove', handleMove);
+  map.on('mouseout', handleLeave);
   map.on('click', handleClick);
 
   return () => {
     map.off('mousemove', handleMove);
+    map.off('mouseout', handleLeave);
     map.off('click', handleClick);
     map.getCanvas().style.cursor = '';
   };

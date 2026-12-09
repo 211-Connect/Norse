@@ -235,6 +235,7 @@ export function MapContainer({ phoneView = false }: { phoneView?: boolean }) {
                 searchReach={searchReach}
                 hideUserLocation={townSearch}
                 userPoint={typedPoint}
+                fitCentral={v2}
               />
             </ErrorBoundary>
           }
@@ -246,6 +247,7 @@ export function MapContainer({ phoneView = false }: { phoneView?: boolean }) {
             searchReach={searchReach}
             hideUserLocation={townSearch}
             userPoint={typedPoint}
+            fitCentral={v2}
           />
           {((mapPoints && mapPoints.length > 0) || regionArea) && (
             <MapLegend
