@@ -353,6 +353,7 @@ export function Header() {
       className={cn(
         'z-[3] px-3 print:hidden',
         appConfig.header?.position === 'sticky' && 'sticky top-0',
+        'max-md:transition-[transform,visibility] max-md:duration-200 max-md:[html[data-header-out]_&]:invisible max-md:[html[data-header-out]_&]:-translate-y-full',
         newLayoutEnabled
           ? 'py-[18px] lg:p-8'
           : 'border-b bg-white/95 shadow-xs backdrop-blur supports-[backdrop-filter]:bg-white/85',

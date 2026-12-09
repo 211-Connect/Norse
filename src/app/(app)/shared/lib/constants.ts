@@ -30,6 +30,7 @@ export const USER_PREF_FONT_SIZE = 'user-pref-font-size';
 
 // Accessibility IDs
 export const HEADER_ID = 'app-header';
+export const HEADER_OUT_ATTRIBUTE = 'data-header-out';
 export const HEADER_DESKTOP_ID = 'app-header-desktop';
 export const HEADER_MOBILE_ID = 'app-header-mobile';
 export const MAIN_CONTENT_ID = 'main-content';

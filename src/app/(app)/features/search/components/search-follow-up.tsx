@@ -9,6 +9,10 @@ import { useTranslation } from 'react-i18next';
 import { useBreakpoint } from '@/app/(app)/shared/hooks/use-breakpoint';
 
 import { Button } from '@/app/(app)/shared/components/ui/button';
+import {
+  HEADER_ID,
+  HEADER_OUT_ATTRIBUTE,
+} from '@/app/(app)/shared/lib/constants';
 import { cn } from '@/app/(app)/shared/lib/utils';
 
 import { trackQuestionAnswered, trackQuestionShown } from '../v2/v2-analytics';
@@ -307,7 +311,7 @@ export const valueOfLabel = (q: V2Question, label: string) =>
 const refineCollapsedAtom = atom(false);
 const PIN_TOP = 48;
 const PINNED =
-  'fixed inset-x-0 top-12 z-30 flex max-h-[calc(100dvh-8rem)] flex-col gap-1 overflow-y-auto overscroll-contain border-b bg-white px-2.5 py-1 shadow-sm print:hidden';
+  'fixed inset-x-0 z-30 flex max-h-[calc(100dvh-8rem)] flex-col gap-1 overflow-y-auto overscroll-contain border-b bg-white px-2.5 py-1 shadow-sm transition-[top] duration-200 print:hidden';
 
 function BackChevron({ onClick }: { onClick: () => void }) {
   const { t } = useTranslation('common');
@@ -377,6 +381,18 @@ function AddMoreLine({
 }
 
 const PHONE_QUERY = '(max-width: 767.98px)';
+const SCROLL_STEP = 4;
+
+function nextHeaderOut(
+  state: { scrollY: number; headerOut: boolean },
+  pinned: boolean,
+  scrollY: number,
+) {
+  if (!pinned) return false;
+  if (scrollY > state.scrollY + SCROLL_STEP) return true;
+  if (scrollY < state.scrollY - SCROLL_STEP) return false;
+  return state.headerOut;
+}
 
 function usePhonePin(
   collapsed: boolean,
@@ -385,7 +401,15 @@ function usePhonePin(
   const holderRef = useRef<HTMLDivElement>(null);
   const [pinned, setPinned] = useState(false);
   const [height, setHeight] = useState<number>();
-  const live = useRef({ pinned, collapsed, before: false, openedAt: 0 });
+  const [top, setTop] = useState(PIN_TOP);
+  const live = useRef({
+    pinned,
+    collapsed,
+    before: false,
+    openedAt: 0,
+    scrollY: 0,
+    headerOut: false,
+  });
   live.current.pinned = pinned;
   live.current.collapsed = collapsed;
 
@@ -397,6 +421,18 @@ function usePhonePin(
       const state = live.current;
       const next =
         phone.matches && pinsToTop(holder.getBoundingClientRect(), PIN_TOP);
+      const headerOut = nextHeaderOut(state, next, window.scrollY);
+      state.scrollY = window.scrollY;
+      state.headerOut = headerOut;
+      document.documentElement.toggleAttribute(HEADER_OUT_ATTRIBUTE, headerOut);
+      setTop(
+        headerOut
+          ? PIN_TOP
+          : Math.max(
+              PIN_TOP,
+              document.getElementById(HEADER_ID)?.offsetHeight ?? 0,
+            ),
+      );
       if (next !== state.pinned) {
         state.pinned = next;
         if (next) {
@@ -428,6 +464,7 @@ function usePhonePin(
     return () => {
       window.removeEventListener('scroll', read);
       window.removeEventListener('resize', read);
+      document.documentElement.removeAttribute(HEADER_OUT_ATTRIBUTE);
     };
   }, [setCollapsed]);
 
@@ -435,7 +472,7 @@ function usePhonePin(
     live.current.openedAt = window.scrollY;
     setCollapsed(!collapsed);
   };
-  return { holderRef, pinned, height, toggle };
+  return { holderRef, pinned, height, top, toggle };
 }
 
 export function useFollowUpSafety() {
@@ -670,7 +707,10 @@ export function SearchRefineQuestion() {
       className="mt-3 flex flex-col gap-3 lg:mt-0"
       style={{ height: pin.height }}
     >
-      <div className={cn(pin.pinned && PINNED)}>
+      <div
+        className={cn(pin.pinned && PINNED)}
+        style={pin.pinned ? { top: pin.top } : undefined}
+      >
         <section
           aria-label="Refine your search"
           aria-busy={isPending}
@@ -686,16 +726,17 @@ export function SearchRefineQuestion() {
         >
           <div
             className={cn(
-              'lg:sticky lg:top-0 lg:z-20 lg:-mx-[17px] lg:-mt-[17px] lg:rounded-t-lg lg:border lg:border-inherit lg:bg-white lg:px-[17px] lg:py-1',
+              'flex items-start gap-1 lg:sticky lg:top-0 lg:z-20 lg:-mx-[17px] lg:-mt-[17px] lg:rounded-t-lg lg:border lg:border-inherit lg:bg-white lg:px-[17px] lg:py-1',
               collapsed && 'lg:rounded-b-lg lg:border-b-0',
             )}
           >
+            {canGoBack && <BackChevron onClick={() => back()} />}
             <h2
               ref={questionRef}
               id="refine-question"
               aria-describedby={question.multi ? 'refine-hint' : undefined}
               tabIndex={-1}
-              className="outline-none"
+              className="min-w-0 flex-1 outline-none"
             >
               <Button
                 variant="ghost"
@@ -806,7 +847,6 @@ export function SearchRefineQuestion() {
               {noted}
             </p>
           </div>
-          {canGoBack && <BackChevron onClick={() => back()} />}
           {picks.length > 0 && !collapsed && (
             <div
               className={cn(
