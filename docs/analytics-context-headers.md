@@ -1,0 +1,96 @@
+# Analytics context headers
+
+Norse-API writes the `search` and `resource_fetch` analytics events (P025
+Analytics V2). Some fields of those events only Norse knows: who the visitor
+is, where they came from, and whether Arcjet thinks they are a bot. Norse
+sends them as request headers on every search and resource call (ISS-2922).
+Norse-API trusts them only when the gateway marks the call as Norse's
+(`x-connect211-consumer: norse-web`, ISS-2921); for any other caller they are
+ignored.
+
+## The headers
+
+| Header            | Value                                                                                                   | Event field    |
+| ----------------- | ------------------------------------------------------------------------------------------------------- | -------------- |
+| `x-session-id`    | The `session-id` cookie (docs/session-id.md), without the user's token                                  | `sessionId`    |
+| `x-surface`       | `widget` when the page URL has a `widgetId`, else `website`                                             | `surface`      |
+| `x-website-id`    | The tenant's main Umami website (`tenants.analytics.umamiWebsiteId`), the one Norse pages report to     | `websiteId`    |
+| `x-utm-source`    | `utm_source` of the page URL, trimmed, at most 100 characters; always percent-encoded (below)   | `utmSource`    |
+| `x-referrer-host` | Host of the page request's `Referer` when it is another site; never a path                              | `referrerHost` |
+| `x-bot-verdict`   | Arcjet's verdict, on enforced hosts only (below)                                                        | `botVerdict`   |
+
+A header with no value is left out; Norse-API stores `null`.
+
+They go on `GET /search` (v1) and `GET /resource/:id` (and by original id),
+next to the `nav-from` headers (docs/nav-from.md). Not on batch resource
+calls (favourites, printable directories), which are not resource opens.
+
+## Encoding of `x-utm-source`
+
+`utm_source` is free text anyone can type into a URL: non-ASCII letters,
+`%`, even `\r\n`. It is always sent percent-encoded (`encodeURIComponent`),
+both from the proxy to the render (`x-norse-utm-source`) and from Norse to
+Norse-API (`x-utm-source`), so any value is safe in a header and the receiver
+never has to guess whether a value was encoded. **Norse-API must decode it**
+(`decodeURIComponent`) before storing it, and treat a value that fails to
+decode as `null`. `sms` stays `sms`; `café` is sent as `caf%C3%A9`; `50%off` as
+`50%25off`.
+
+## Search cache
+
+The headers differ per visitor, so they are added in `findResourcesOrigin`,
+which runs only on a Redis miss, and never go into the cache key
+(`search_results:${tenantId}:${locale}:…`). A cache hit sends nothing to
+Norse-API; its `search` event comes from Norse itself (ISS-2927).
+
+## Where the values come from
+
+`src/proxy.ts`, through `src/lib/analytics-context/context.ts`, reads the
+request before `i18nRouter` and forwards three request headers to the render:
+`x-norse-surface`, `x-norse-utm-source` and `x-norse-referrer-host`. It always
+removes client-sent ones first, so the render can trust them. The proxy sees
+the real URL and `Referer` of every page request, client-side navigations
+included.
+
+- **Referrer.** A client-side navigation's `Referer` is the page it left, on
+  the same host, so it gives none. The tenant's own host matches with or
+  without `www.`. Browsers send only the origin across sites
+  (`strict-origin-when-cross-origin`), which is all we keep.
+- **utm_source.** Norse carries `utm_source` into later search URLs
+  (`useNavigateClassicSearch`), so later searches in the visit keep it.
+- **Surface.** Only the request whose URL has `widgetId` (the arrival from a
+  widget) is `widget`; later pages are `website`.
+
+`analyticsContextHeaders(tenantId, locale)` in
+`src/lib/analytics-context/context-headers.ts` builds the headers in the
+render: the forwarded values, the session cookie, the app config's Umami
+website (only when the page's tenant is the one being called for) and the
+verdict. Outside a request (warm-up jobs) it returns nothing, and it never
+throws.
+
+## Bot verdict
+
+`x-bot-verdict` is set only on hosts in `ARCJET_ENFORCED_HOSTS`. There the
+page awaits the Arcjet decision before it fetches anything
+(`protectPage`, docs/bot-protection.md), and `arcjet-page.ts` stores the
+verdict for the request (`src/lib/analytics-context/bot-verdict.ts`, React
+`cache`). On an observe-only host the decision runs in `after()`, once the
+search has already been sent, so there is no verdict and the header is left
+out (`botVerdict: null`).
+
+| Value       | Arcjet conclusion                                                                                     |
+| ----------- | ----------------------------------------------------------------------------------------------------- |
+| `allow`     | `ALLOW` with no allowed crawler (`ARCJET_SIGNALS`, a browser that passed the checks, is not a crawler) |
+| `bot`       | `ALLOW` of a crawler the tenant's bot policy allows, such as Googlebot (docs/bot-policy.md)          |
+| `challenge` | `CHALLENGE`                                                                                           |
+| `error`     | `ERROR` or `THREW`: no decision, served anyway (fail open)                                            |
+| left out    | `SKIPPED` (no `ARCJET_KEY`), `NO_CLIENT_IP`, the e2e bypass, observe-only hosts                       |
+
+A denied request (`DENY`) gets a 403 and never reaches a search. Reports that
+count people filter on `botVerdict = 'allow'`, or on not `bot` where the
+verdict is `null`.
+
+## Tests
+
+`tests/analytics-context.test.ts`: surface, `utm_source`, referrer, what the
+proxy forwards and removes, and the verdict mapping.

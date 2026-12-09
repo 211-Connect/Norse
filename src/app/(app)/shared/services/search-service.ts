@@ -29,6 +29,7 @@ import { ResultType } from '../store/results';
 import { SortOption } from '../utils/getSortOption';
 import { transformFacetsToArray } from '../utils/toFacetsWithTranslation';
 import { getApiHeaders } from '@/lib/api';
+import { analyticsContextHeaders } from '@/lib/analytics-context/context-headers';
 import { isCommonSearch } from '../lib/common-search';
 import {
   type RefinementNavFrom,
@@ -192,6 +193,8 @@ async function findResourcesOrigin({
     data = await fetchWrapper(`${API_URL}/search?${searchString}`, {
       headers: {
         ...(await getApiHeaders(tenantId, locale)),
+        // Per visitor, so only here on a cache miss: never in the cache key (docs/analytics-context-headers.md).
+        ...(await analyticsContextHeaders(tenantId, locale)),
         ...searchNavHeaders(navFrom?.searchId, navFrom?.refinementType),
       },
       telemetry: { dependency: 'norse_api', operation: 'search_v1' },
