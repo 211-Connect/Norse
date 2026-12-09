@@ -93,3 +93,14 @@ test('need_tab is cleared by a new query text and never reaches the API call', (
     false,
   );
 });
+
+test('tier-1 name map names every tab without question labels', async () => {
+  const { NEED_TIER1_NAMES } =
+    await import('../src/app/(app)/features/search/v2/need-tier1-names');
+  assert.equal(NEED_TIER1_NAMES.size, 16);
+  const tabs = needTabsOf(hits, picked, NEED_TIER1_NAMES);
+  assert.deepEqual(
+    tabs.filter((t) => t.key.startsWith('N-')).map((t) => t.label),
+    ['Food & Water', 'Health'],
+  );
+});

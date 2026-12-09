@@ -25,6 +25,7 @@ import { resultRank } from '../utils/result-rank';
 import { CardLayoutRenderer } from './card-layout-renderer';
 import { CrisisCard } from './emergency-box';
 import { FoldLocations } from './fold-locations';
+import { NEED_TIER1_NAMES } from '../v2/need-tier1-names';
 import { NeedTabs } from './need-tabs';
 import { NoResultsCard } from './no-results-card';
 import { ResultsNoteView } from './results-note';
@@ -121,6 +122,11 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     Array.isArray(hit.matched_needs),
   );
 
+  const tabNames = useMemo(
+    () => new Map([...needLabels, ...NEED_TIER1_NAMES]),
+    [needLabels],
+  );
+
   const tabs = useMemo(
     () =>
       needTabsOf(
@@ -128,7 +134,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
           .filter((_, i) => !(highlighted && i < crisisIds.length))
           .map((result) => ({ matched_needs: matchedById.get(result._id) })),
         needs,
-        needLabels,
+        tabNames,
         {
           all: tSearch('need_tabs_all', { defaultValue: 'All results' }),
           every: tSearch('need_tabs_every', {
@@ -136,7 +142,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
           }),
         },
       ),
-    [results, highlighted, crisisIds, matchedById, needs, needLabels, tSearch],
+    [results, highlighted, crisisIds, matchedById, needs, tabNames, tSearch],
   );
   const [pickedTab, setPickedTab] = useState(params.get('need_tab'));
   const activeTab = resolveNeedTab(tabs, pickedTab);
