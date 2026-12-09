@@ -91,9 +91,10 @@ export function FilterPanel({
           filters={filters}
           filterKeys={filterKeys}
           facetUiConfig={facetUiConfig}
+          collapsible={v2 && idPrefix === 'desktop'}
         />
       ) : null,
-    [facetUiConfig, filterKeys, filters],
+    [facetUiConfig, filterKeys, filters, v2],
   );
 
   return (

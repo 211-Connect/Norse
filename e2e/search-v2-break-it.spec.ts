@@ -251,6 +251,7 @@ for (const viewport of [
       const options = page.locator('button[role=checkbox]:visible');
       await expect(async () => {
         if (await openFilters.isVisible()) await openFilters.click();
+        await openFilterGroups(page);
         await expect(options.nth(1)).toBeVisible({ timeout: 3000 });
       }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
 
