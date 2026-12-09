@@ -31,3 +31,9 @@
 .maplibregl-popup {
   z-index: 2;
 }
+
+@media (width < 48rem) {
+  .phone-map [data-testid="map-zoom-controls"] {
+    top: 6rem;
+  }
+}

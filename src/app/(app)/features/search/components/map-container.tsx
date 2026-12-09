@@ -96,8 +96,6 @@ const toMarker = (
   };
 };
 
-const PHONE_PINNED_HEIGHT = 104;
-
 export function MapContainer({ phoneView = false }: { phoneView?: boolean }) {
   const appConfig = useAppConfig();
   const [headerHeight, setHeaderHeight] = useState(0);
@@ -148,12 +146,6 @@ export function MapContainer({ phoneView = false }: { phoneView?: boolean }) {
       setHeaderHeight(header.clientHeight);
     }
   }, []);
-
-  useEffect(() => {
-    if (!phoneView || !headerHeight || !mapRef.current) return;
-    const { top } = mapRef.current.getBoundingClientRect();
-    window.scrollTo(0, Math.max(top + window.scrollY - PHONE_PINNED_HEIGHT, 0));
-  }, [phoneView, headerHeight]);
 
   // Memoize to prevent unecessary map re-renders
   const pageMarkers = useMemo(
@@ -211,7 +203,7 @@ export function MapContainer({ phoneView = false }: { phoneView?: boolean }) {
       className={cn(
         'order-last h-[320px] w-full p-[10px] lg:sticky lg:top-[105px] lg:h-[var(--search-map-height)] lg:flex-1',
         appConfig.newLayout?.enabled && 'xl:top-[144px]',
-        phoneView && 'max-md:h-[calc(100dvh-6.5rem)]',
+        phoneView && 'max-md:h-full max-md:p-0',
         v2 && 'lg:static lg:h-full',
       )}
       style={
@@ -220,7 +212,12 @@ export function MapContainer({ phoneView = false }: { phoneView?: boolean }) {
         } as CSSProperties
       }
     >
-      <div className="relative h-full w-full rounded-lg">
+      <div
+        className={cn(
+          'relative h-full w-full rounded-lg',
+          phoneView && 'phone-map',
+        )}
+      >
         {/* A map that fails never costs the reader the list. It first drops
             what the flag added, then falls back to a message. */}
         <ErrorBoundary
@@ -252,6 +249,7 @@ export function MapContainer({ phoneView = false }: { phoneView?: boolean }) {
           />
           {((mapPoints && mapPoints.length > 0) || regionArea) && (
             <MapLegend
+              className={phoneView ? 'max-md:top-28' : undefined}
               rows={legendRows}
               showUserLocation={
                 Boolean(mapPoints?.length) &&
