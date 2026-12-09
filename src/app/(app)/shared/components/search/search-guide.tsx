@@ -86,6 +86,7 @@ import {
   SEARCH_DIALOG_ID,
   SEARCH_INPUT_ID,
 } from '../../lib/constants';
+import { releaseFocusProxy } from '../../lib/focus-proxy';
 import { cn } from '../../lib/utils';
 import {
   searchCoordinatesAtom,
@@ -159,6 +160,7 @@ export function GuideShell({
           const guide = event.currentTarget as HTMLElement;
           const target = focusId ? document.getElementById(focusId) : null;
           (target ?? guide).focus();
+          releaseFocusProxy();
         }}
         onCloseAutoFocus={(event) => event.preventDefault()}
         onInteractOutside={(event) => {

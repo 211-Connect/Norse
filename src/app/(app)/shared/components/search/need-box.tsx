@@ -114,7 +114,7 @@ export function NeedBox({
           }}
           placeholder={placeholder}
           className={cn(
-            'border-control-border focus-visible:ring-primary focus:border-primary block w-full resize-none rounded-lg border bg-white p-3 pr-14 text-base shadow-sm outline-none focus:outline-none focus-visible:ring-2 focus-visible:outline-none',
+            'border-control-border focus-visible:ring-primary focus:border-primary block w-full resize-none rounded-lg border bg-white p-3 pr-14 text-base max-sm:min-h-40 shadow-sm outline-none focus:outline-none focus-visible:ring-2 focus-visible:outline-none',
             inputClassName,
           )}
           data-testid={testId}

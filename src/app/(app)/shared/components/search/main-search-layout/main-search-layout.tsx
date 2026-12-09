@@ -23,6 +23,7 @@ import {
   AddMyLocationButton,
   AddMyLocationButtonProps,
 } from '../add-my-location-button';
+import { focusProxyInput } from '../../../lib/focus-proxy';
 import { SearchDialog, type SearchDialogProps } from '../search-dialog';
 import { MainSearchLayoutContextProvider } from './main-search-layout-context';
 import type { SearchIntent } from '@/app/(app)/features/search/intent';
@@ -98,10 +99,11 @@ export function MainSearchLayout({
 
   const openSearchDialog = useCallback(
     (location: SearchDialogProps['focusByDefault']) => {
+      if (v2) focusProxyInput();
       setFocusByDefault(location);
       setDialogOpened(true);
     },
-    [],
+    [v2],
   );
 
   const searchTriggerText = useMemo(() => {
@@ -173,12 +175,14 @@ export function MainSearchLayout({
           )}
         </div>
         {belowSearch}
-        <AddMyLocationButton
-          buttonRef={addMyLocationButtonRef}
-          variant={addMyLocationButtonVariant}
-          location={searchLocation}
-          onClick={() => openSearchDialog('location')}
-        />
+        {!v2 && (
+          <AddMyLocationButton
+            buttonRef={addMyLocationButtonRef}
+            variant={addMyLocationButtonVariant}
+            location={searchLocation}
+            onClick={() => openSearchDialog('location')}
+          />
+        )}
       </div>
       {!v2 && (
         <SearchDialog
