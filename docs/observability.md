@@ -740,7 +740,8 @@ grafana :3001  (datasources: prometheus, loki, tempo)
   production dashboards use), with exemplar/`trace_id` → Tempo and Tempo →
   Loki/metrics links.
 
-1. `docker compose up` (or your usual local stack).
+1. `docker compose --profile observability up` (add the profiles of your usual
+   local stack, e.g. `--profile deps`).
 2. Exercise a code path that calls the Norse API (e.g. load the search page).
 3. Open Grafana (`http://localhost:3001`, `admin`/`admin`) → **Explore**:
    - **Tempo**: `{ resource.service.name = "norse-app" }` — a request root
