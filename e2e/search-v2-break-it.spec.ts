@@ -1,5 +1,5 @@
 import { baseURL } from '../playwright.config';
-import { expect, LOCALE, test } from './helpers';
+import { expect, LOCALE, openFilterGroups, test } from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 /** Bugs found by the v2 break-it sweep. Skips for tenants without v2. */
