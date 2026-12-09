@@ -284,6 +284,7 @@ export interface Config {
       warmLandingPages: TaskWarmLandingPages;
       translateLandingTopic: TaskTranslateLandingTopic;
       sendLandingCoverageEmails: TaskSendLandingCoverageEmails;
+      refreshResourceSitemap: TaskRefreshResourceSitemap;
       inline: {
         input: unknown;
         output: unknown;
@@ -1566,7 +1567,8 @@ export interface PayloadJob {
           | 'generateLandingPages'
           | 'warmLandingPages'
           | 'translateLandingTopic'
-          | 'sendLandingCoverageEmails';
+          | 'sendLandingCoverageEmails'
+          | 'refreshResourceSitemap';
         taskID: string;
         input?:
           | {
@@ -1610,6 +1612,7 @@ export interface PayloadJob {
         | 'warmLandingPages'
         | 'translateLandingTopic'
         | 'sendLandingCoverageEmails'
+        | 'refreshResourceSitemap'
       )
     | null;
   queue?: string | null;
@@ -3072,6 +3075,22 @@ export interface TaskSendLandingCoverageEmails {
     due: number;
     sent: number;
     failed: number;
+  };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskRefreshResourceSitemap".
+ */
+export interface TaskRefreshResourceSitemap {
+  input: {
+    tenantId?: string | null;
+  };
+  output: {
+    tenants: number;
+    published: number;
+    unchanged: number;
+    failed: number;
+    resources: number;
   };
 }
 /**

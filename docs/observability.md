@@ -345,7 +345,7 @@ hosts, which is fine:
   `umami`, `ems`, `webhook`, `translation`, `other`
 - `operation`: per dependency, from the fixed list in
   `src/lib/telemetry/dependency.ts` (e.g. `search_v1`, `search_v2`,
-  `resource_get`, `decide`, `get`/`set`/`incr`/`del`, `tenant_basic_config`,
+  `resource_get`, `decide`, `get`/`set`/`incr`/`del`/`multi`, `tenant_basic_config`,
   `auth_session`, `token`, `share`, `alert`, `azure`); anything unknown maps to
   `other`
 - `outcome`: `ok` \| `timeout` \| `error`

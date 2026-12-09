@@ -37,7 +37,9 @@ export type CacheKey =
   | `landing_version:${TenantId}`
   | `landing_page:${TenantId}:${Locale}:${Hash}`
   | `landing_sitemap:${TenantId}:${Hash}`
-  | `landing_topic_slugs:${TenantId}:${Hash}`;
+  | `landing_topic_slugs:${TenantId}:${Hash}`
+  | `resource_sitemap:${TenantId}`
+  | `resource_sitemap_file:${TenantId}:${Hash}:${number}`;
 
 export type CacheConfig = {
   redis?: boolean;
@@ -101,6 +103,15 @@ export const MEMORY_CACHE_LIMITS: Partial<Record<CacheFeature, MemoryLimit>> = {
   landing_page: { maxEntries: 4096, maxBytes: 32 * MB },
   landing_sitemap: { maxEntries: 64, maxBytes: 64 * MB },
   landing_topic_slugs: { maxEntries: 256, maxBytes: 4 * MB },
+  // Resource sitemap (docs/resource-sitemap.md): the manifest says which
+  // version is live; a file (up to 10,000 ids, about 0.6 MB) never changes
+  // under its version, so it may stay longer.
+  resource_sitemap: { maxEntries: 256, maxBytes: 1 * MB },
+  resource_sitemap_file: {
+    maxEntries: 64,
+    maxBytes: 32 * MB,
+    ttlSeconds: FIFTEEN_MINUTES,
+  },
 };
 
 const DEFAULT_MEMORY_LIMIT: MemoryLimit = { maxEntries: 500, maxBytes: 4 * MB };

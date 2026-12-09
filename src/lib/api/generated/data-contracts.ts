@@ -571,6 +571,27 @@ export interface ResourceBatchResponseDto {
   meta: ResourceBatchMetaDto;
 }
 
+export interface ResourceIdDto {
+  /**
+   * Service-at-location id, the id in resource detail URLs (`/search/<id>`).
+   * @example "96dd2e4d-d313-5517-a2c6-0cd7950ee631"
+   */
+  id: string;
+  /**
+   * When the record's content last changed (ISO 8601, UTC), from `_sync.contentChangedAt`. Null when the record does not carry it.
+   * @format date-time
+   * @example "2026-12-09T11:39:46.069Z"
+   */
+  contentChangedAt: string | null;
+}
+
+export interface ResourceIdPageDto {
+  /** One page of the tenant’s resources, in ascending `id` order. Shared records are included: each tenant holds its own copy. */
+  items: ResourceIdDto[];
+  /** Pass as `cursor` to get the next page; null on the last page. */
+  nextCursor: string | null;
+}
+
 export interface OrganizationSuggestionItemDto {
   organization_id: string;
   name: string;
@@ -3044,6 +3065,23 @@ export interface ResourceControllerGetResourcesBatchParams {
 }
 
 export type ResourceControllerGetResourcesBatchData = ResourceBatchResponseDto;
+
+export interface ResourceIdsInternalControllerListIdsParams {
+  /**
+   * Opaque cursor: the `nextCursor` of the previous page for the same tenant. Omit for the first page.
+   * @maxLength 1024
+   */
+  cursor?: string;
+  /**
+   * Page size.
+   * @min 1
+   * @max 10000
+   * @default 5000
+   */
+  limit?: number;
+}
+
+export type ResourceIdsInternalControllerListIdsData = ResourceIdPageDto;
 
 export interface SuggestionControllerGetSuggestionsParams {
   /**

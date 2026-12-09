@@ -173,6 +173,30 @@ export class CacheService {
     }
   }
 
+  /**
+   * Writes every entry and sets every `expire` TTL in one MULTI, so readers
+   * see all of it or none of it. Unlike the other methods it throws when
+   * Redis is unavailable or a command fails: for callers that must never
+   * publish part of a value (the resource sitemap job).
+   */
+  async setAtomically(
+    entries: readonly { key: string; value: string; ttl: number }[],
+    expire: readonly { key: string; ttl: number }[] = [],
+  ): Promise<void> {
+    await this.ensureConnection();
+    if (!this.client) throw new Error('Redis is not available');
+    const client = this.client;
+    await trackDependency('redis', 'multi', async () => {
+      const multi = client.multi();
+      for (const { key, value, ttl } of entries) multi.setex(key, ttl, value);
+      for (const { key, ttl } of expire) multi.expire(key, ttl);
+      const results = await multi.exec();
+      if (!results) throw new Error('Redis transaction was aborted');
+      const failed = results.find(([error]) => error);
+      if (failed) throw failed[0];
+    });
+  }
+
   async get(key: string): Promise<string | null> {
     try {
       await this.ensureConnection();
