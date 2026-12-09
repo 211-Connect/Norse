@@ -229,14 +229,17 @@ export const QUESTION_STYLES = {
   none: QUIET,
 };
 
-export function useAnswerPicks(questionId?: string) {
+export function useAnswerPicks(
+  questionId?: string,
+  initial: readonly string[] = [],
+) {
   const [state, setState] = useState<{ id?: string; labels: string[] }>({
     labels: [],
   });
-  const picks = state.id === questionId ? state.labels : [];
+  const picks = state.id === questionId ? state.labels : [...initial];
   const toggle = (label: string) =>
     setState((prev) => {
-      const labels = prev.id === questionId ? prev.labels : [];
+      const labels = prev.id === questionId ? prev.labels : [...initial];
       return {
         id: questionId,
         labels: labels.includes(label)
@@ -294,6 +297,7 @@ export function toCardQuestion(q: V2Question): Question & { values: string[] } {
       keeps: o.results_count ?? undefined,
       value: o.value,
       description: optionDescription(o),
+      ...(o.preselected && { preselected: true }),
     })),
   };
 }
@@ -530,7 +534,10 @@ export function SearchRefineQuestion({
     shownIds.current.add(v2.id);
     trackQuestionShown(v2);
   }, [v2?.id, view, isPlaceholderData]);
-  const { picks, toggle } = useAnswerPicks(question.id);
+  const { picks, toggle } = useAnswerPicks(
+    question.id,
+    question.answers.filter((a) => a.preselected).map((a) => a.label),
+  );
   const [showAll, setShowAll] = useState(false);
   useEffect(() => setShowAll(false), [question.id]);
   const { shown: shownAnswers, hidden: hiddenCount } = visibleOptions(

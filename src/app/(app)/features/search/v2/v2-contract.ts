@@ -8,6 +8,8 @@ export type V2Option = {
   description?: string | null;
 
   results_count?: number | null;
+
+  preselected?: boolean;
 };
 
 export type V2Hotline = { label: string; number: string };
