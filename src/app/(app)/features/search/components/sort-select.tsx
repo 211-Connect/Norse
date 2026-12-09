@@ -12,7 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/app/(app)/shared/components/ui/select';
-import { useFlag } from '@/app/(app)/shared/hooks/use-flag';
+import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import { SortOption } from '@/app/(app)/shared/utils/getSortOption';
 
 import { useSearchResults } from '../context/search-results-context';
@@ -37,7 +37,7 @@ export function SortSelect() {
   // Both come from the server-parsed URL so the label matches the order the
   // results were actually returned in, including during SSR.
   const { sort: currentSort, hasSearchCoordinates } = useSearchResults();
-  const showServiceName = useFlag('showSearchAndResourceServiceName');
+  const providerNameSort = useAppConfig().search.providerNameSort;
   const { start } = useTopLoader();
   const markRefinement = useMarkRefinement();
 
@@ -51,7 +51,7 @@ export function SortSelect() {
   const sortOptions = [
     { value: 'relevance', label: SORT_LABEL.relevance },
     { value: 'name', label: SORT_LABEL.name },
-    ...(showServiceName
+    ...(providerNameSort
       ? [{ value: 'organization', label: SORT_LABEL.organization }]
       : []),
     ...(hasSearchCoordinates

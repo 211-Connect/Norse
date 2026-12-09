@@ -164,7 +164,7 @@ export function Header() {
             <FontSizeToggle />
           </li>
         ) : null,
-        appConfig.featureFlags.showFeedbackButtonGlobal ? (
+        appConfig.header.showFeedbackButton ? (
           <li key="item-feedback-3">
             <ReportButton
               customText={feedbackButtonLabel}
@@ -326,7 +326,6 @@ export function Header() {
     [
       appConfig.accessibility.fontSize.allowedValues.length,
       appConfig.header,
-      appConfig.featureFlags.showFeedbackButtonGlobal,
       newLayoutEnabled,
       t,
       favoritesButtonLabel,

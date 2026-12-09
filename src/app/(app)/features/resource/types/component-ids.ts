@@ -37,6 +37,8 @@ export enum ResourceComponentId {
   // Description & Categories
   DESCRIPTION = 'description',
   CATEGORIES = 'categories',
+  /** Same taxonomies as CATEGORIES, as plain badges instead of search links. */
+  CATEGORIES_PLAIN = 'categoriesPlain',
   LAST_ASSURED = 'lastAssured',
   ATTRIBUTION = 'attribution',
 

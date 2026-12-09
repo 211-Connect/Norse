@@ -55,6 +55,8 @@ may be hybrid on the tenant's engine (`deriveQueryType`), so it stays
 `relevance` too. For taxonomy, Norse-API already orders `relevance` by
 distance when there are coords (`buildSort`, `relevanceMeans: 'proximity'`).
 "Nearest First" is offered in the control only when the search has coords.
+"Provider Name" (`sort=organization`) is offered only when Search → Search
+Settings → `providerNameSort` is on.
 
 ## The four autocomplete groups
 
@@ -112,8 +114,8 @@ Every option in the dropdown (`AutocompleteOption`, in
 - `queryType` — `'text'` | `'taxonomy'` | `'organization'` | `'link'`, tags
   which of the above `query` is.
 - `badge` — optional secondary text shown next to the row (taxonomy code
-  when `showSuggestionListTaxonomyBadge` is on; organization city/state when
-  `showOrganizationLocationBadge` is on).
+  when Search → Search Bar → `showTaxonomyBadge` is on; organization
+  city/state when `showOrganizationLocationBadge` is on).
 
 Selecting an option copies `query`/`queryType`/`value` into the shared
 `searchAtom` (via `setSearchTerm` in `search-bar.tsx`). **Clicking** an
@@ -221,9 +223,9 @@ backend gained support for filtering by stable organization id.
 - `enableOrganizationSearch` (default off, per tenant) — gates whether the
   Organizations group ever renders and whether `organization_id` is ever used
   in that tenant's UI.
-- `showOrganizationLocationBadge` (default off, per tenant) —
-  gates the city/state badge on organization rows. Mirrors
-  `showSuggestionListTaxonomyBadge`'s role for taxonomy codes.
+- Search → Search Bar → `showOrganizationLocationBadge` (default off, per
+  tenant; a setting, not a feature flag) — gates the city/state badge on
+  organization rows. Mirrors `showTaxonomyBadge`'s role for taxonomy codes.
 
 ### Standalone `GET /organization`
 

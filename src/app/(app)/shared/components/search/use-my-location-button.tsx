@@ -27,7 +27,7 @@ export function UseMyLocationButton() {
   const setSearch = useSetAtom(searchAtom);
   const device = useAtomValue(deviceAtom);
   const showUseMyLocationButtonOnDesktop =
-    appConfig.featureFlags.showUseMyLocationButtonOnDesktop;
+    appConfig.search.searchBar.showMyLocationButtonOnDesktop;
 
   const convertGeoLocation = useCallback(
     async (position: GeolocationPosition) => {

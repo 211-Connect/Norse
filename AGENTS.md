@@ -16,7 +16,7 @@ See [e2e/AGENTS.md](/e2e/AGENTS.md) for Playwright e2e test conventions (waiting
 
 Other docs, load only when the task touches that area:
 
-- [docs/custom-attributes.md](/docs/custom-attributes.md) — tenant-configurable generic "Datum" fields on resource/search-card layouts.
+- [docs/custom-attributes.md](/docs/custom-attributes.md) — tenant-configurable generic "Datum" fields on resource/search-card layouts; layout items (Service Name, Taxonomies (no links)) instead of display feature flags.
 - [docs/printable-directories.md](/docs/printable-directories.md) — curated branded PDF directory feature.
 - [docs/translation-usage.md](/docs/translation-usage.md) — metering, monthly limits, alert email and admin usage table for printable directory auto-translation.
 - [docs/search.md](/docs/search.md) — how the search dialog's autocomplete, `queryType`/`query` model, and the `/search` request pipeline work, including organization search.

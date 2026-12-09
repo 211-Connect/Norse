@@ -15,6 +15,7 @@ export enum SearchCardComponentId {
   WEBSITE = 'website',
   DESCRIPTION = 'description',
   CATEGORIES = 'categories',
+  CATEGORIES_PLAIN = 'categoriesPlain',
   ACTION_BUTTONS = 'actionButtons',
   SEPARATOR = 'separator',
   CUSTOM_ATTRIBUTE = 'customAttribute',

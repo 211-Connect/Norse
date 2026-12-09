@@ -603,6 +603,10 @@ export interface ResourceDirectory {
     hero?: (number | null) | TenantMedia;
     openGraph?: (number | null) | TenantMedia;
     /**
+     * Shows a "Take a tour" button on the home page that walks visitors through the search bar.
+     */
+    showHomePageTour?: boolean | null;
+    /**
      * Optional. Shown on the no-results card and inserted wherever content uses {phone}.
      */
     phoneNumber?: string | null;
@@ -653,6 +657,10 @@ export interface ResourceDirectory {
      */
     feedbackButtonLabel?: string | null;
     feedbackUrl?: string | null;
+    /**
+     * Resource pages have their own setting on the Resource tab.
+     */
+    showFeedbackButton?: boolean | null;
     safeExit?: {
       enabled?: boolean | null;
       url?: string | null;
@@ -774,6 +782,7 @@ export interface ResourceDirectory {
   resource?: {
     lastAssuredText?: string | null;
     categoriesText?: string | null;
+    showFeedbackButton?: boolean | null;
     /**
      * Enable custom layout for resource pages. When disabled, the default layout will be used.
      */
@@ -812,6 +821,7 @@ export interface ResourceDirectory {
                   | 'serviceArea'
                   | 'description'
                   | 'categories'
+                  | 'categoriesPlain'
                   | 'lastAssured'
                   | 'attribution'
                   | 'map'
@@ -876,6 +886,7 @@ export interface ResourceDirectory {
                   | 'serviceArea'
                   | 'description'
                   | 'categories'
+                  | 'categoriesPlain'
                   | 'lastAssured'
                   | 'attribution'
                   | 'map'
@@ -945,6 +956,10 @@ export interface ResourceDirectory {
       pinnedResourcesMode?: ('ignore' | 'boost' | 'top') | null;
       resultsLimit: number;
       /**
+       * Adds "Provider Name" to the sort menu on search results, ordering results by organization name.
+       */
+      providerNameSort?: boolean | null;
+      /**
        * Plots up to 10,000 results of a search on the map as small circles, with the current page in the brand colour, instead of only the current page. The results list is capped at the same 10,000.
        */
       showAllResultsOnMap?: boolean | null;
@@ -965,6 +980,21 @@ export interface ResourceDirectory {
        */
       unlocatedInAreaSearch?: ('none' | 'virtual' | 'all') | null;
     };
+    /**
+     * What the search bar and its suggestion list show, on the home page and on search results.
+     */
+    searchBar?: {
+      showTaxonomyBadge?: boolean | null;
+      showOrganizationLocationBadge?: boolean | null;
+      /**
+       * Other devices always show it.
+       */
+      showMyLocationButtonOnDesktop?: boolean | null;
+    };
+    /**
+     * Adds an age input to the search results filter panel.
+     */
+    showAgeFilter?: boolean | null;
     facets?:
       | {
           name?: string | null;
@@ -1018,6 +1048,7 @@ export interface ResourceDirectory {
             | 'website'
             | 'description'
             | 'categories'
+            | 'categoriesPlain'
             | 'actionButtons'
             | 'separator'
             | 'customAttribute'
@@ -1087,19 +1118,9 @@ export interface ResourceDirectory {
     content?: string | null;
   };
   featureFlags?: {
-    showHomePageTour?: boolean | null;
     requireUserLocation?: boolean | null;
-    showSearchAndResourceServiceName?: boolean | null;
-    showSuggestionListTaxonomyBadge?: boolean | null;
     enableOrganizationSearch?: boolean | null;
-    showOrganizationLocationBadge?: boolean | null;
-    showUseMyLocationButtonOnDesktop?: boolean | null;
-    showPrintButton?: boolean | null;
-    turnResourceCardTaxonomiesIntoLinks?: boolean | null;
-    showFeedbackButtonGlobal?: boolean | null;
-    showFeedbackButtonOnResourcePages?: boolean | null;
     requireAuthenticationForFavorites?: boolean | null;
-    showAgeFilter?: boolean | null;
     enablePrintableDirectories?: boolean | null;
     enableV2Api?: boolean | null;
     enableLandingPages?: boolean | null;
@@ -1924,6 +1945,7 @@ export interface ResourceDirectoriesSelect<T extends boolean = true> {
         favicon?: T;
         hero?: T;
         openGraph?: T;
+        showHomePageTour?: T;
         phoneNumber?: T;
         email?: T;
         theme?:
@@ -1962,6 +1984,7 @@ export interface ResourceDirectoriesSelect<T extends boolean = true> {
         favoritesButtonLabel?: T;
         feedbackButtonLabel?: T;
         feedbackUrl?: T;
+        showFeedbackButton?: T;
         safeExit?:
           | T
           | {
@@ -2058,6 +2081,7 @@ export interface ResourceDirectoriesSelect<T extends boolean = true> {
     | {
         lastAssuredText?: T;
         categoriesText?: T;
+        showFeedbackButton?: T;
         useCustomLayout?: T;
         leftColumn?:
           | T
@@ -2137,6 +2161,7 @@ export interface ResourceDirectoriesSelect<T extends boolean = true> {
               searchEngine?: T;
               pinnedResourcesMode?: T;
               resultsLimit?: T;
+              providerNameSort?: T;
               showAllResultsOnMap?: T;
               radiusSelectValues?:
                 | T
@@ -2149,6 +2174,14 @@ export interface ResourceDirectoriesSelect<T extends boolean = true> {
               areaMatchMode?: T;
               unlocatedInAreaSearch?: T;
             };
+        searchBar?:
+          | T
+          | {
+              showTaxonomyBadge?: T;
+              showOrganizationLocationBadge?: T;
+              showMyLocationButtonOnDesktop?: T;
+            };
+        showAgeFilter?: T;
         facets?:
           | T
           | {
@@ -2246,19 +2279,9 @@ export interface ResourceDirectoriesSelect<T extends boolean = true> {
   featureFlags?:
     | T
     | {
-        showHomePageTour?: T;
         requireUserLocation?: T;
-        showSearchAndResourceServiceName?: T;
-        showSuggestionListTaxonomyBadge?: T;
         enableOrganizationSearch?: T;
-        showOrganizationLocationBadge?: T;
-        showUseMyLocationButtonOnDesktop?: T;
-        showPrintButton?: T;
-        turnResourceCardTaxonomiesIntoLinks?: T;
-        showFeedbackButtonGlobal?: T;
-        showFeedbackButtonOnResourcePages?: T;
         requireAuthenticationForFavorites?: T;
-        showAgeFilter?: T;
         enablePrintableDirectories?: T;
         enableV2Api?: T;
         enableLandingPages?: T;

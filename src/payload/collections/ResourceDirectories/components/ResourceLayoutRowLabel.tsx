@@ -30,6 +30,7 @@ const COMPONENT_LABELS: Record<string, string> = {
   serviceArea: 'Service Area',
   description: 'Description',
   categories: 'Taxonomies',
+  categoriesPlain: 'Taxonomies (no links)',
   lastAssured: 'Last Assured',
   attribution: 'Data Attribution',
   map: 'Map',

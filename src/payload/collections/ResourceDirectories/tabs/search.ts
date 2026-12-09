@@ -4,6 +4,7 @@ import { SearchCardComponentId } from '@/app/(app)/features/search/types/card-co
 
 import {
   superAdminAccess,
+  superAdminOrSupportAccess,
   superAdminOrSupportOrTenantAccess,
 } from '../../Users/access/roles';
 import { customAttributeFields } from '../fields/customAttributeFields';
@@ -319,6 +320,20 @@ export const search: Tab = {
           },
         },
         {
+          name: 'providerNameSort',
+          type: 'checkbox',
+          label: 'Offer "Provider Name" sort',
+          defaultValue: false,
+          admin: {
+            description:
+              'Adds "Provider Name" to the sort menu on search results, ordering results by organization name.',
+          },
+          access: {
+            create: superAdminAccess,
+            update: superAdminAccess,
+          },
+        },
+        {
           name: 'showAllResultsOnMap',
           type: 'checkbox',
           label: 'Show all results on the map',
@@ -429,6 +444,65 @@ export const search: Tab = {
           },
         },
       ],
+    },
+    {
+      type: 'group',
+      name: 'searchBar',
+      label: 'Search Bar',
+      admin: {
+        description:
+          'What the search bar and its suggestion list show, on the home page and on search results.',
+      },
+      fields: [
+        {
+          name: 'showTaxonomyBadge',
+          type: 'checkbox',
+          label: 'Show taxonomy code badges in suggestions',
+          defaultValue: false,
+          access: {
+            create: superAdminOrSupportOrTenantAccess,
+            update: superAdminOrSupportOrTenantAccess,
+          },
+        },
+        {
+          name: 'showOrganizationLocationBadge',
+          type: 'checkbox',
+          label: 'Show city and state next to organization suggestions',
+          defaultValue: false,
+          access: {
+            create: superAdminOrSupportOrTenantAccess,
+            update: superAdminOrSupportOrTenantAccess,
+          },
+        },
+        {
+          // Shorter than the old flag's name: the version column must fit in
+          // Postgres's 63 characters.
+          name: 'showMyLocationButtonOnDesktop',
+          type: 'checkbox',
+          label: 'Show "Use my location" button on desktop',
+          defaultValue: false,
+          admin: {
+            description: 'Other devices always show it.',
+          },
+          access: {
+            create: superAdminOrSupportAccess,
+            update: superAdminOrSupportAccess,
+          },
+        },
+      ],
+    },
+    {
+      name: 'showAgeFilter',
+      type: 'checkbox',
+      label: 'Show age filter',
+      defaultValue: false,
+      admin: {
+        description: 'Adds an age input to the search results filter panel.',
+      },
+      access: {
+        create: superAdminOrSupportOrTenantAccess,
+        update: superAdminOrSupportOrTenantAccess,
+      },
     },
     {
       name: 'facetsImportExport',

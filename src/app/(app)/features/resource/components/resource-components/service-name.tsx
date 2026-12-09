@@ -1,13 +1,10 @@
 'use client';
 
 import { Typography } from '@/app/(app)/shared/components/ui/typography';
-import { useFlag } from '@/app/(app)/shared/hooks/use-flag';
 import { Resource } from '@/types/resource';
 
 export function ServiceNameComponent({ resource }: { resource: Resource }) {
-  const showServiceName = useFlag('showSearchAndResourceServiceName');
-
-  if (!showServiceName || !resource.serviceName) {
+  if (!resource.serviceName) {
     return null;
   }
 

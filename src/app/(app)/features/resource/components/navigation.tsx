@@ -42,7 +42,7 @@ export function Navigation({
           serviceAtLocationId={resource.id}
           resourceName={resource.name ?? undefined}
         />
-        {appConfig.featureFlags.showFeedbackButtonOnResourcePages ? (
+        {appConfig.resource.showFeedbackButton ? (
           <ReportButton customText={feedbackButtonLabel} />
         ) : null}
       </div>

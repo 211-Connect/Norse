@@ -232,6 +232,7 @@ export async function buildAppConfig(
       },
       brand: {
         name: '',
+        showHomePageTour: false,
         theme: {},
       },
       contact: {},
@@ -241,16 +242,6 @@ export async function buildAppConfig(
         enableOrganizationSearch: false,
         requireAuthenticationForFavorites: false,
         requireUserLocation: false,
-        showAgeFilter: false,
-        showFeedbackButtonGlobal: false,
-        showFeedbackButtonOnResourcePages: false,
-        showHomePageTour: false,
-        showPrintButton: false,
-        showSearchAndResourceServiceName: false,
-        showSuggestionListTaxonomyBadge: false,
-        showOrganizationLocationBadge: false,
-        showUseMyLocationButtonOnDesktop: false,
-        turnResourceCardTaxonomiesIntoLinks: true,
         enableLandingPages: false,
       },
       landingPages: {
@@ -270,6 +261,7 @@ export async function buildAppConfig(
       header: {
         customMenu: [],
         position: 'sticky',
+        showFeedbackButton: false,
       },
       i18n: {
         defaultLocale,
@@ -297,6 +289,7 @@ export async function buildAppConfig(
           leftColumn: [],
           rightColumn: [],
         },
+        showFeedbackButton: false,
       },
       search: {
         facets: [],
@@ -305,6 +298,13 @@ export async function buildAppConfig(
         searchEngine: 'classic',
         resultsLimit: 25,
         showAllResultsOnMap: false,
+        providerNameSort: false,
+        showAgeFilter: false,
+        searchBar: {
+          showTaxonomyBadge: false,
+          showOrganizationLocationBadge: false,
+          showMyLocationButtonOnDesktop: false,
+        },
         pinnedResourcesMode: 'boost',
         radiusMatch: DEFAULT_RADIUS_MATCH,
         unlocatedInAreaSearch: DEFAULT_UNLOCATED,
@@ -388,6 +388,7 @@ export async function buildAppConfig(
       faviconUrl: getMediaUrl(resourceDirectory.brand.favicon),
       openGraphUrl: getMediaUrl(resourceDirectory.brand.openGraph),
       ctaText: resourceDirectory.brand.printableDocuments?.ctaText ?? undefined,
+      showHomePageTour: resourceDirectory.brand.showHomePageTour ?? false,
       theme: {
         borderRadius: resourceDirectory.brand.theme.borderRadius ?? undefined,
         primaryColor: resourceDirectory.brand.theme.primaryColor ?? undefined,
@@ -410,29 +411,6 @@ export async function buildAppConfig(
         false,
       requireUserLocation:
         resourceDirectory.featureFlags?.requireUserLocation ?? false,
-      showFeedbackButtonGlobal:
-        resourceDirectory.featureFlags?.showFeedbackButtonGlobal ?? false,
-      showFeedbackButtonOnResourcePages:
-        resourceDirectory.featureFlags?.showFeedbackButtonOnResourcePages ??
-        false,
-      showHomePageTour:
-        resourceDirectory.featureFlags?.showHomePageTour ?? false,
-      showPrintButton: resourceDirectory.featureFlags?.showPrintButton ?? false,
-      showSearchAndResourceServiceName:
-        resourceDirectory.featureFlags?.showSearchAndResourceServiceName ??
-        false,
-      showSuggestionListTaxonomyBadge:
-        resourceDirectory.featureFlags?.showSuggestionListTaxonomyBadge ??
-        false,
-      showOrganizationLocationBadge:
-        resourceDirectory.featureFlags?.showOrganizationLocationBadge ?? false,
-      showUseMyLocationButtonOnDesktop:
-        resourceDirectory.featureFlags?.showUseMyLocationButtonOnDesktop ??
-        false,
-      turnResourceCardTaxonomiesIntoLinks:
-        resourceDirectory.featureFlags?.turnResourceCardTaxonomiesIntoLinks ??
-        true,
-      showAgeFilter: resourceDirectory.featureFlags?.showAgeFilter ?? false,
       enableLandingPages:
         resourceDirectory.featureFlags?.enableLandingPages ?? false,
     },
@@ -482,6 +460,7 @@ export async function buildAppConfig(
       feedbackButtonLabel:
         resourceDirectory.header?.feedbackButtonLabel ?? undefined,
       feedbackUrl: resourceDirectory.header?.feedbackUrl ?? undefined,
+      showFeedbackButton: resourceDirectory.header?.showFeedbackButton ?? false,
       safeExit: resourceDirectory.header?.safeExit
         ? {
             enabled: resourceDirectory.header.safeExit.enabled ?? false,
@@ -535,6 +514,8 @@ export async function buildAppConfig(
             ),
           }
         : DEFAULT_RESOURCE_LAYOUT,
+      showFeedbackButton:
+        resourceDirectory.resource?.showFeedbackButton ?? true,
     },
     search: {
       facets: (resourceDirectory.search.facets ?? [])
@@ -577,6 +558,19 @@ export async function buildAppConfig(
       resultsLimit: resourceDirectory.search.searchSettings.resultsLimit ?? 25,
       showAllResultsOnMap:
         resourceDirectory.search.searchSettings.showAllResultsOnMap ?? false,
+      providerNameSort:
+        resourceDirectory.search.searchSettings.providerNameSort ?? false,
+      showAgeFilter: resourceDirectory.search.showAgeFilter ?? false,
+      searchBar: {
+        showTaxonomyBadge:
+          resourceDirectory.search.searchBar?.showTaxonomyBadge ?? false,
+        showOrganizationLocationBadge:
+          resourceDirectory.search.searchBar?.showOrganizationLocationBadge ??
+          false,
+        showMyLocationButtonOnDesktop:
+          resourceDirectory.search.searchBar?.showMyLocationButtonOnDesktop ??
+          false,
+      },
       pinnedResourcesMode:
         resourceDirectory.search.searchSettings.pinnedResourcesMode ?? 'boost',
       radiusMatch:
