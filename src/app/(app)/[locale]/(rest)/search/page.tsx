@@ -96,9 +96,7 @@ const getPageData = cache(async function (
   const limit = appConfig.search.resultsLimit;
   const { showAllResultsOnMap, searchEngine } = appConfig.search;
   const requestedPage =
-    envelope.page !== undefined
-      ? Math.max(parseInt(envelope.page) || 1, 1)
-      : 1;
+    envelope.page !== undefined ? Math.max(parseInt(envelope.page) || 1, 1) : 1;
   const page = showAllResultsOnMap
     ? Math.min(requestedPage, lastPageWithinPinLimit(limit))
     : requestedPage;
