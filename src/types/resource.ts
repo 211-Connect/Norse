@@ -51,7 +51,7 @@ export interface Resource {
   originalId: string | null;
   tenantId: string | null;
   alert: string | null;
-  alertDate?: string | null;
+  alertStartDate?: string | null;
   serviceName: string | null;
   attribution: string | null;
   name: string | null;
