@@ -188,6 +188,25 @@ test('answerChanges: unticking a pre-selected guess sends it as passed', () => {
   });
 });
 
+test('answerChanges: a need option with urgency also sends urgency; an unpicked one does not', () => {
+  const q = question([
+    {
+      label: 'A place to sleep tonight',
+      parameter: 'needs',
+      value: 'N-HOU-01',
+      urgency: 'U-1',
+    },
+    { label: 'Rent help', parameter: 'needs', value: 'N-HOU-02' },
+  ]);
+  const state = { needs: [], passedNeeds: [] };
+  assert.deepStrictEqual(answerChanges(q, ['N-HOU-01'], state), {
+    needs: ['N-HOU-01'],
+    passed_needs: ['N-HOU-02'],
+    urgency: 'U-1',
+  });
+  assert.equal('urgency' in answerChanges(q, ['N-HOU-02'], state), false);
+});
+
 test('answerChanges: a passed_needs option and an urgency skip', () => {
   const pass = question([
     { label: 'Not this', parameter: 'passed_needs', value: 'N-MON-02' },
