@@ -56,6 +56,30 @@ may be hybrid on the tenant's engine (`deriveQueryType`), so it stays
 distance when there are coords (`buildSort`, `relevanceMeans: 'proximity'`).
 "Nearest First" is offered in the control only when the search has coords.
 
+## Clicks before the page has loaded
+
+The search trigger and the "Add my location" button under it
+(`MainSearchLayout`) are server-rendered buttons; their `onClick` exists only
+after hydration. On a slow connection the page is on screen long before its
+JavaScript runs, and a click in that window used to do nothing.
+
+`PreloadClickScript` (`shared/components/search/preload-click/`), an inline
+script in the root layout's `<head>` carrying the CSP nonce, listens for
+clicks on any element with `data-preload-click`. A click on one that is not
+yet `data-preload-click-ready` marks it `data-preload-click-pending` and
+`aria-busy="true"` (only the latest click stays pending), and Tailwind gives it
+a pulsing, `cursor-progress` look. When `MainSearchLayout` mounts,
+`usePreloadClick` marks each button ready and, if it is pending, clears the
+mark and opens the dialog focused on the clicked field. After that the script
+ignores the button and React handles clicks as usual.
+
+To opt another button in: spread `preloadClickButtonProps` (adds the attribute
+and `suppressHydrationWarning`, since the script may change attributes before
+hydration), add `PRELOAD_CLICK_PENDING_CLASSES`, and call `usePreloadClick` on
+its ref. Without the hook the button would stay pending for good.
+`e2e/search-dialog-preload-click.spec.ts` holds back the JS chunks, clicks,
+then releases them and expects the dialog.
+
 ## The four autocomplete groups
 
 The search dialog's query input (`search-bar.tsx`) shows up to four grouped
