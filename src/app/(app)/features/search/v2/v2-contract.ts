@@ -328,6 +328,7 @@ export function nextV2Params(
     else next.set(key, v);
   }
   next.delete('page');
+  next.delete('card');
   return next;
 }
 

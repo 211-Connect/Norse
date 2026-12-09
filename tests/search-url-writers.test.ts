@@ -59,6 +59,14 @@ const URL_EDIT =
 
 /** Where the current URL may be edited or navigated to, how many times, and why. */
 const ALLOWED_EDITS: Record<string, { count: number; why: string }> = {
+  'app/(app)/features/search/hooks/useUrlViewState.ts': {
+    count: 2,
+    why: 'view=map and card=<id> mirror client state with history.replaceState; no search key, never sent to the API (url-view-state tests)',
+  },
+  'app/(app)/features/search/hooks/usePinPageRequest.ts': {
+    count: 1,
+    why: 'a pin on another page opens that page: router.push of the current search with only page changed',
+  },
   'app/(app)/features/search/components/sort-select.tsx': {
     count: 1,
     why: 'sort edits the current URL (BUILDERS 8, parity harness "sort")',

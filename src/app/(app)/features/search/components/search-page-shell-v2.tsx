@@ -12,6 +12,7 @@ import { useBreakpoint } from '@/app/(app)/shared/hooks/use-breakpoint';
 import { resultsViewAtom } from '@/app/(app)/shared/store/results';
 
 import { useSearchResults } from '../context/search-results-context';
+import { useUrlViewState } from '../hooks/useUrlViewState';
 import { FilterPanel } from './filter/filter-panel';
 import { MapContainer } from './map-container';
 import { PhoneMapBar } from './phone-map-bar';
@@ -52,6 +53,7 @@ export function SearchPageShellV2({
   onLegacyAiClarifyAction,
   searchIntent,
 }: SearchPageShellV2Props) {
+  useUrlViewState();
   const wide = useBreakpoint(768);
   const { results } = useSearchResults();
   const mapChosen =
