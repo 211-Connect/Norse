@@ -30,6 +30,7 @@ import {
   newTextIsCrisis,
   optionDescription,
   nextV2Params,
+  withKeptAnswers,
   styleOf,
   styleOfQuestion,
   placementOf,
@@ -1157,4 +1158,29 @@ test('repickChanges replaces only the answered question picks', async () => {
     needs: ['z'],
     passed_needs: ['y'],
   });
+});
+
+test('withKeptAnswers: a new place for the same query text keeps the answers', () => {
+  const current = new URLSearchParams(
+    `query=housing&needs=${RENT}&passed_needs=${FOOD}&asked=q1&urgency=U-1&location=Seattle`,
+  );
+  const url = withKeptAnswers(
+    '/en/search?query=housing&query_type=text&location=Yakima',
+    current,
+  );
+  const next = new URLSearchParams(url.split('?')[1]);
+  assert.equal(next.get('location'), 'Yakima');
+  assert.equal(next.get('needs'), RENT);
+  assert.equal(next.get('passed_needs'), FOOD);
+  assert.equal(next.get('asked'), 'q1');
+  assert.equal(next.get('urgency'), 'U-1');
+});
+
+test('withKeptAnswers: new query text, or no current query, keeps nothing', () => {
+  const current = new URLSearchParams(`query=housing&needs=${RENT}`);
+  const other = '/en/search?query=food&location=Yakima';
+  assert.equal(withKeptAnswers(other, current), other);
+  const fresh = '/en/search?query=housing';
+  assert.equal(withKeptAnswers(fresh, new URLSearchParams()), fresh);
+  assert.equal(withKeptAnswers(fresh, null), fresh);
 });

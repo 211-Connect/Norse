@@ -145,3 +145,55 @@ test.describe('v2 walk 12-09 left column scroll', () => {
     expect(outline.topBorder).toBeGreaterThan(0);
   });
 });
+
+test.describe('v2 walk 12-09 place change keeps answers', () => {
+  test.use({ viewport: { width: 1280, height: 844 } });
+
+  const param = (page: Page, key: string) =>
+    new URL(page.url()).searchParams.get(key);
+  const field = (page: Page) =>
+    page.getByTestId('location-field').getByRole('combobox');
+
+  async function pickPlace(page: Page, typed: string, suggestion: string) {
+    const open = page.getByRole('button', {
+      name: /^(Change location|Add your location)/,
+    });
+    await expect(async () => {
+      if (!(await field(page).isVisible())) await open.click({ timeout: 2000 });
+      await field(page).focus({ timeout: 2000 });
+    }).toPass({ timeout: UI_SHELL_TIMEOUT_MS });
+    const clear = page
+      .getByTestId('location-field')
+      .getByTestId('search-clear-btn');
+    if (await clear.isVisible()) await clear.click();
+    await field(page).pressSequentially(typed);
+    await page.getByRole('option', { name: suggestion, exact: true }).click();
+    await expect
+      .poll(() => param(page, 'location'), { timeout: SEARCH_NAV_TIMEOUT_MS })
+      .toBe(suggestion);
+  }
+
+  test('(e) changing the place keeps the answered needs and asks nothing again', async ({
+    page,
+  }) => {
+    const first = tenant.areaSearch.address;
+    const second = tenant.areaSearch.unseededCity;
+    test.skip(!second, 'needs a second point place');
+    await answerTheQuestion(page);
+    await expect(page.getByTestId('resource-link').first()).toBeVisible({
+      timeout: SEARCH_NAV_TIMEOUT_MS,
+    });
+    const needs = param(page, 'needs');
+    const asked = param(page, 'asked');
+    expect(needs).toBeTruthy();
+    await pickPlace(page, first.typed, first.suggestion);
+    expect(param(page, 'needs')).toBe(needs);
+    await pickPlace(page, second!.typed, second!.suggestion);
+    await expect(page.getByTestId('resource-link').first()).toBeVisible({
+      timeout: SEARCH_NAV_TIMEOUT_MS,
+    });
+    expect(param(page, 'needs')).toBe(needs);
+    expect(param(page, 'asked')).toBe(asked);
+    await expect(page.getByTestId('landing-guide')).toHaveCount(0);
+  });
+});

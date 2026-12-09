@@ -331,6 +331,25 @@ export function nextV2Params(
   return next;
 }
 
+const ANSWER_KEYS = ['urgency', 'needs', 'passed_needs', 'asked'] as const;
+
+export function withKeptAnswers(
+  url: string,
+  current: Pick<URLSearchParams, 'get'> | null,
+): string {
+  if (!current) return url;
+  const [path, query = ''] = url.split('?');
+  const built = new URLSearchParams(query);
+  const text = (params: Pick<URLSearchParams, 'get'>) =>
+    (params.get('query') ?? '').trim();
+  if (!text(current) || text(current) !== text(built)) return url;
+  for (const key of ANSWER_KEYS) {
+    const value = current.get(key);
+    if (value && !built.has(key)) built.set(key, value);
+  }
+  return `${path}?${built.toString()}`;
+}
+
 export function pickedNeedChips(
   needs: readonly string[],
   labels: ReadonlyMap<string, string>,
