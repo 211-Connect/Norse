@@ -31,7 +31,7 @@ function searchUrl(): string {
   return url.href;
 }
 
-const cards = (page: Page) => page.locator('[data-search-result] [id]');
+const cards = (page: Page) => page.locator('[data-search-result] [id]:visible');
 const pins = (page: Page) =>
   getSearchMap(page).locator('[data-testid="map-point"]');
 
