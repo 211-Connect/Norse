@@ -109,7 +109,7 @@ export default defineConfig({
     },
     {
       name: 'v2-break-it',
-      testMatch: ['**/search-v2-break-it.spec.ts'],
+      testMatch: ['**/search-v2-break-it*.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {

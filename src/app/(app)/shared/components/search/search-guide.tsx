@@ -52,6 +52,10 @@ import {
   DialogTitle,
 } from '@/app/(app)/shared/components/ui/dialog';
 import { buildSearchLocationPayload } from '@/app/(app)/shared/lib/search-location-meta';
+import {
+  QUICK_EXIT_CLASSNAME,
+  SafeExitLink,
+} from '@/app/(app)/shared/components/safe-exit-link';
 import { searchGuideOpenAtom } from '@/app/(app)/shared/store/dialogs';
 import { useLockPageScroll } from '@/app/(app)/shared/hooks/use-lock-page-scroll';
 import {
@@ -152,7 +156,9 @@ export function GuideShell({
         }
         onOpenAutoFocus={(event) => {
           event.preventDefault();
-          if (focusId) document.getElementById(focusId)?.focus();
+          const guide = event.currentTarget as HTMLElement;
+          const target = focusId ? document.getElementById(focusId) : null;
+          (target ?? guide).focus();
         }}
         onCloseAutoFocus={(event) => event.preventDefault()}
         onInteractOutside={(event) => {
@@ -180,6 +186,13 @@ export function GuideShell({
           <span className="sr-only max-sm:hidden">Close</span>
           <span className="sm:hidden">Back</span>
         </DialogClose>
+        <SafeExitLink
+          testId="guide-quick-exit"
+          className={cn(
+            'sr-only focus:not-sr-only focus:absolute focus:top-4 focus:right-16 focus:z-[61] focus:flex focus:h-9 focus:items-center focus:gap-1 focus:rounded-lg focus:px-3 focus:text-sm focus:font-semibold max-sm:focus:fixed max-sm:focus:top-2 max-sm:focus:right-2 max-sm:focus:h-11',
+            QUICK_EXIT_CLASSNAME,
+          )}
+        />
         {children}
       </DialogContent>
     </Dialog>

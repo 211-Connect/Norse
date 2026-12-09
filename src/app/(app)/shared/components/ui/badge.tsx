@@ -12,7 +12,7 @@ import {
 import { hexToRgba } from '@/utils/hexToRgba';
 
 const badgeVariants = cva(
-  'inline-flex items-center rounded-md border px-[6px] text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2',
+  'inline-flex items-center rounded-md border px-[6px] [a&]:min-h-6 text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2',
   {
     variants: {
       variant: {
