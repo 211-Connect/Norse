@@ -1,0 +1,73 @@
+import { baseURL } from '../playwright.config';
+import { getCurrentTenant } from './fixtures/tenants';
+import { expect, LOCALE, test, waitForSearchResultsSettled } from './helpers';
+
+/** Walk notes 12-09 am: rank numbers, jump to top, filter chevrons, 911/988 help, first page. */
+
+const tenant = getCurrentTenant();
+
+function searchUrl(page?: number): string {
+  const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
+  const url = new URL(`${LOCALE}/search`, base);
+  url.searchParams.set('query', tenant.broadQuery);
+  url.searchParams.set('query_type', 'text');
+  url.searchParams.set('location', 'Seattle');
+  url.searchParams.set('coords', '-122.3321,47.6062');
+  if (page) url.searchParams.set('page', String(page));
+  return url.href;
+}
+
+test.describe('v2 results: walk notes 12-09', () => {
+  test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
+
+  test('cards are numbered from 1 and the numbers continue on the next page', async ({
+    page,
+  }) => {
+    await page.goto(searchUrl());
+    await waitForSearchResultsSettled(page);
+    const ranks = page.getByTestId('result-rank');
+    await expect(ranks.first()).toHaveText(/^1\./);
+    const onFirstPage = await ranks.count();
+
+    await page.goto(searchUrl(2));
+    await waitForSearchResultsSettled(page);
+    const first = await page.getByTestId('result-rank').first().innerText();
+    expect(Number.parseInt(first, 10)).toBeGreaterThan(onFirstPage);
+  });
+
+  test('Jump to top sits after the results and scrolls to the top', async ({
+    page,
+  }) => {
+    await page.goto(searchUrl());
+    await waitForSearchResultsSettled(page);
+    const jump = page.getByTestId('jump-to-top');
+    await jump.scrollIntoViewIfNeeded();
+    await jump.click();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  });
+
+  test('first page returns from a later page', async ({ page }) => {
+    await page.goto(searchUrl(2));
+    await waitForSearchResultsSettled(page);
+    await page
+      .getByRole('link', { name: /first page/i })
+      .first()
+      .click();
+    await expect(page).not.toHaveURL(/page=[2-9]/);
+  });
+
+  test('911 and 988 carry one plain line of help', async ({ page }) => {
+    await page.goto(searchUrl());
+    await waitForSearchResultsSettled(page);
+    await expect(page.getByTestId('always-on-911-help')).toBeVisible();
+    await expect(page.getByTestId('always-on-988-help')).toBeVisible();
+  });
+
+  test('desktop filter groups sit behind a chevron', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(searchUrl());
+    await waitForSearchResultsSettled(page);
+    const toggle = page.getByTestId('filter-group-toggle').first();
+    await expect(toggle).toHaveAttribute('aria-expanded', /true|false/);
+  });
+});

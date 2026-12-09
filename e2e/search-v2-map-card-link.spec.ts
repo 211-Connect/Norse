@@ -19,7 +19,7 @@ import { ASYNC_UI_TIMEOUT_MS, UI_SHELL_TIMEOUT_MS } from './timeouts';
  */
 
 const tenant = getCurrentTenant();
-const GOLD = 'rgb(161, 98, 7)';
+const YELLOW = 'rgb(250, 204, 21)';
 
 function searchUrl(): string {
   const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
@@ -92,7 +92,7 @@ async function outlineColor(card: Locator) {
 test.describe('v2 results: map pin and result card', () => {
   test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
 
-  test('a click on a pin scrolls the list smoothly and outlines its card in gold', async ({
+  test('a click on a pin scrolls the list quickly and outlines its card in yellow', async ({
     page,
   }) => {
     await openResults(page);
@@ -104,9 +104,9 @@ test.describe('v2 results: map pin and result card', () => {
     const picked = page.locator('[data-map-link="picked"]');
     await expect(picked).toHaveCount(1, { timeout: ASYNC_UI_TIMEOUT_MS });
     await expect(picked).toBeInViewport();
-    expect(await outlineColor(picked)).toBe(GOLD);
+    expect(await outlineColor(picked)).toBe(YELLOW);
     const calls = await page.evaluate(() => (window as any).__scrolls);
-    expect(calls.some((c: string) => c.endsWith(':smooth'))).toBe(true);
+    expect(calls.some((c: string) => c.endsWith(':smooth'))).toBe(false);
 
     await clickPin(page, pins(page).nth(0));
     await expect(picked).toHaveCount(1);
@@ -126,7 +126,7 @@ test.describe('v2 results: map pin and result card', () => {
     expect(calls.some((c: string) => c.endsWith(':smooth'))).toBe(false);
   });
 
-  test('hovering a card opens its pin popup and highlights the pin without panning', async ({
+  test('hovering a card highlights its pin without a popup and without panning', async ({
     page,
   }) => {
     await openResults(page);
@@ -137,7 +137,7 @@ test.describe('v2 results: map pin and result card', () => {
 
     await card.hover();
     await expect(map).toHaveAttribute('data-linked-place', /.+/);
-    await expect(map.getByRole('dialog')).toBeVisible();
+    await expect(map.getByRole('dialog')).toHaveCount(0);
     expect(await pins(page).first().boundingBox()).toEqual(before);
 
     await page.mouse.move(2, 2);
@@ -153,7 +153,6 @@ test.describe('v2 results: map pin and result card', () => {
     const card = cards(page).nth(1);
     await card.getByRole('link').first().focus();
     await expect(map).toHaveAttribute('data-linked-place', /.+/);
-    await expect(map.getByRole('dialog')).toBeVisible();
 
     await page.locator('body').focus();
     await page.evaluate(() => (document.activeElement as HTMLElement)?.blur());

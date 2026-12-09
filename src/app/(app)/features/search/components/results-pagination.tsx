@@ -29,6 +29,7 @@ export function ResultsPagination({ compact }: { compact?: boolean }) {
         boundaries={1}
         focusTargetId="search-results-heading"
         compact={compact}
+        showFirstPage={appConfig.featureFlags.enableV2Api}
         onNavigate={(link) => markRefinement('next_page', link)}
         stepperLabel={compact ? <ResultTotal /> : undefined}
       />

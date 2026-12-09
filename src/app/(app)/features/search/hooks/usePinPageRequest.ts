@@ -1,13 +1,14 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useAtom, useSetAtom } from 'jotai';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import { scrollToResult } from '@/app/(app)/shared/lib/scroll-to-result';
 import {
   pickedCardIdAtom,
+  pinArrivalAtom,
   pinPageRequestAtom,
 } from '@/app/(app)/shared/store/map-link';
 
@@ -38,7 +39,7 @@ export function usePinPageRequest() {
   const queryClient = useQueryClient();
   const router = useRouter();
   const pathname = usePathname();
-  const [arrivingCardId, setArrivingCardId] = useState<string | null>(null);
+  const [arrivingCardId, setArrivingCardId] = useAtom(pinArrivalAtom);
 
   useEffect(() => {
     if (!requestedId) return;
@@ -84,6 +85,7 @@ export function usePinPageRequest() {
     if (!arrivingCardId) return;
     if (!results.some((result) => result._id === arrivingCardId)) return;
     setArrivingCardId(null);
+    setPicked(arrivingCardId);
     scrollToResult(arrivingCardId, setPicked);
-  }, [arrivingCardId, results, setPicked]);
+  }, [arrivingCardId, results, setArrivingCardId, setPicked]);
 }

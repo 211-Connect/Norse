@@ -32,8 +32,10 @@ function PageStepper({
   hrefFor,
   onPageClick,
   label: rangeLabel,
+  showFirstPage,
 }: {
   label?: ReactNode;
+  showFirstPage?: boolean;
   activePage: number;
   total: number;
   hrefFor: (page: number) => string;
@@ -64,7 +66,8 @@ function PageStepper({
       className="flex items-center whitespace-nowrap text-sm"
       data-testid="page-stepper"
     >
-      {activePage > 1 &&
+      {showFirstPage &&
+        activePage > 1 &&
         arrow(
           1,
           t('first_page', { defaultValue: 'Go to first page' }),
@@ -89,6 +92,7 @@ interface CustomPaginationProps {
   focusTargetId?: string;
   compact?: boolean;
   stepperLabel?: ReactNode;
+  showFirstPage?: boolean;
 }
 
 export function CustomPagination({
@@ -102,6 +106,7 @@ export function CustomPagination({
   focusTargetId,
   compact,
   stepperLabel,
+  showFirstPage,
 }: CustomPaginationProps) {
   const { t } = useTranslation('page-search');
   const { stringifiedSearchParams, stringifySearchParams } =
@@ -194,6 +199,7 @@ export function CustomPagination({
         hrefFor={createPageHref}
         onPageClick={onPageClick}
         label={stepperLabel}
+        showFirstPage={showFirstPage}
       />
     );
   }
@@ -202,7 +208,7 @@ export function CustomPagination({
     total > 1 && (
       <Pagination>
         <PaginationContent className="flex-wrap justify-center">
-          {activePage > 1 && (
+          {showFirstPage && activePage > 1 && (
             <PaginationItem>
               <PaginationLink
                 href={createPageHref(1)}

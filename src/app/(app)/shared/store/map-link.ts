@@ -17,3 +17,6 @@ export const pinHoveredCardIdsAtom = atom<readonly string[]>([]);
 
 /** A result card a pin was clicked for, while it is not on the page shown. */
 export const pinPageRequestAtom = atom<string | null>(null);
+
+/** The card to scroll to and pick once the page a pin's result is on has loaded. */
+export const pinArrivalAtom = atom<string | null>(null);
