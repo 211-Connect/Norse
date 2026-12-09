@@ -706,8 +706,7 @@ export function SearchRefineQuestion({
                 <span className="min-w-0 text-base font-semibold md:text-lg">
                   {question.text}
                 </span>
-                <span className="flex shrink-0 items-center gap-1 self-start pt-1 text-sm font-medium text-gray-700">
-                  {collapsed ? 'Show' : 'Hide'}
+                <span className="flex shrink-0 items-center self-start pt-1 text-gray-700">
                   <ChevronDown
                     className={cn('size-4', !collapsed && 'rotate-180')}
                     aria-hidden="true"

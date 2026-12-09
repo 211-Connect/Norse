@@ -43,7 +43,7 @@ export function EmergencyLine({ hotlines }: { hotlines?: V2Hotline[] }) {
       {lines.map((line, i) => (
         <div
           key={line.number}
-          className="flex min-w-0 flex-col items-start gap-0.5"
+          className="group relative flex min-w-0 flex-col items-start"
         >
           <DialButton
             number={line.number}
@@ -64,13 +64,18 @@ export function EmergencyLine({ hotlines }: { hotlines?: V2Hotline[] }) {
                 : 'border-gray-400 bg-white font-medium text-gray-800 hover:bg-gray-50 focus-visible:ring-gray-700'
             }`}
             testId={`always-on-${line.number}-link`}
+            describedBy={
+              hotlineHelp(line) ? `always-on-${line.number}-help` : undefined
+            }
           >
             <Phone className="size-3 shrink-0" aria-hidden="true" />
             {hotlineText(line)}
           </DialButton>
           {hotlineHelp(line) && (
             <p
-              className="text-muted-foreground max-w-[16rem] text-xs leading-snug"
+              id={`always-on-${line.number}-help`}
+              role="tooltip"
+              className="absolute top-full left-0 z-30 mt-1 hidden w-64 rounded-md border bg-white p-2 text-xs leading-snug text-gray-800 shadow-md md:group-focus-within:block md:group-hover:block"
               data-testid={`always-on-${line.number}-help`}
             >
               {t(hotlineHelp(line)!.key, hotlineHelp(line)!.text)}

@@ -377,5 +377,7 @@
     "zoom_out": "Alejar"
   },
   "v2_hotline_help_911": "911: policía, bomberos o ambulancia, de inmediato.",
-  "v2_hotline_help_988": "988: llame o envíe un texto si no se siente seguro o está en una crisis emocional."
+  "v2_hotline_help_988": "988: llame o envíe un texto si no se siente seguro o está en una crisis emocional.",
+  "v2_hotline_short_911": "Emergencia",
+  "v2_hotline_short_988": "Crisis emocional"
 }

@@ -8,6 +8,7 @@ import { Button } from '@/app/(app)/shared/components/ui/button';
 import { cn } from '@/app/(app)/shared/lib/utils';
 import {
   DEFAULT_HOTLINES,
+  hotlineHelp,
   translatedHotline,
 } from '@/utils/emergency-hotlines';
 
@@ -44,6 +45,20 @@ export const callLabel = (
       .label,
   });
 
+function ShortLabel({ line }: { line: V2Hotline }) {
+  const { t } = useTranslation('common');
+  const help = hotlineHelp(line);
+  if (!help) return null;
+  return (
+    <span
+      className="text-sm font-medium"
+      data-testid={`hotline-${line.number}-label`}
+    >
+      {t(help.shortKey, help.short)}
+    </span>
+  );
+}
+
 export function HotlineNumbers({
   hotlines = [],
   soft = false,
@@ -78,6 +93,7 @@ export function HotlineNumbers({
           >
             {i === 0 && <Phone className="size-4" aria-hidden="true" />}
             {t('v2_call_number', 'Call {{number}}', { number: line.number })}
+            <ShortLabel line={line} />
           </DialButton>
         ))}
       </div>
@@ -265,6 +281,7 @@ export function CrisisCard({
         >
           <Phone className="size-5" aria-hidden="true" />
           {t('v2_call_number', 'Call {{number}}', { number: emergency.number })}
+          <ShortLabel line={emergency} />
         </DialButton>
         <DialButton
           number={crisis.number}
@@ -274,6 +291,7 @@ export function CrisisCard({
           className={cn(CRISIS_BUTTON, 'bg-gray-900 text-white')}
         >
           {t('v2_call_number', 'Call {{number}}', { number: crisis.number })}
+          <ShortLabel line={crisis} />
         </DialButton>
         <a
           href="sms:988"
