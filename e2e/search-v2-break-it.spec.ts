@@ -52,3 +52,41 @@ test('the crisis card asks no location when a place is set', async ({
   });
   await expect(page.getByTestId('crisis-add-location')).toHaveCount(0);
 });
+
+test('a page past the end goes back to the first page', async ({ page }) => {
+  await page.goto(searchUrl(`query=food&page=999&${PLACE}`));
+  await expect(page.getByText(/\b1-\d+ of [\d,]+/).first()).toBeVisible({
+    timeout: SEARCH_NAV_TIMEOUT_MS,
+  });
+});
+
+test('a second search sent during a slow first one wins', async ({ page }) => {
+  await page.route(/\/search\?|api\/v2-search/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+    await route.continue();
+  });
+  const input = page.getByTestId('search-inline-input');
+  await input.fill('rent help');
+  await input.press('Enter');
+  await expect(
+    input.locator('xpath=..').locator('button[type=submit]'),
+  ).toBeDisabled();
+  await input.fill('food bank');
+  await input.press('Enter');
+  await expect(page).toHaveURL(/query=food\+bank/, {
+    timeout: SEARCH_NAV_TIMEOUT_MS,
+  });
+  await expect(input).toHaveValue('food bank');
+});
+
+test('the map pins load when the radius in the URL is invalid', async ({
+  page,
+}) => {
+  const response = await page.request.get(
+    new URL(
+      '/api/search-pins?v2=1&locale=en&query=food&distance=abc&coords=-122.3321,47.6062',
+      baseURL,
+    ).href,
+  );
+  expect(response.status()).toBe(200);
+});

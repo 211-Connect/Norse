@@ -1,7 +1,7 @@
 'use client';
 
 import { useAtomValue } from 'jotai';
-import { Fragment, useMemo } from 'react';
+import { Fragment, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { LabeledLine } from '@/app/(app)/features/resource/components/resource-components/labeled-line';
@@ -48,7 +48,12 @@ type RenderResultsV2Props = {
 export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
   const { t } = useTranslation('common');
   const { t: tSearch } = useTranslation('page-search');
-  const { results: fetched, currentPage, region } = useSearchResults();
+  const {
+    results: fetched,
+    totalResults,
+    currentPage,
+    region,
+  } = useSearchResults();
   const { data, placeBlocked, query, isPlaceholderData } = useV2Search();
   const { view, left, emergencyQ, leave } = useCrisis();
   const crisisIds = useMemo(
@@ -75,6 +80,12 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
   const navigating = useAtomValue(resultsNavigationsAtom) > 0;
   const appConfig = useAppConfig();
   const contactNumber = appConfig?.contact?.number;
+  const { write } = useV2Navigate();
+  const pastLastPage =
+    totalResults > 0 && fetched.length === 0 && Boolean(params.get('page'));
+  useEffect(() => {
+    if (pastLastPage) write({}, 'replace');
+  }, [pastLastPage]);
 
   const v2 = appConfig?.featureFlags?.enableV2Api === true;
   const pending = v2ResultsPending({
@@ -112,7 +123,6 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     groups.every((g) => g === 'none');
 
   const savedPlace = params.get('location');
-  const { write } = useV2Navigate();
   const note = resultsNoteOf(data, {
     weak,
     resultCount: results.length,

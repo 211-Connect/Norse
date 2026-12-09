@@ -154,16 +154,18 @@ export function SearchInlineBox({
     }));
   };
 
-  const submitted = useRef(false);
+  const submitted = useRef<string | null>(null);
   const urlSearch = params?.toString() ?? '';
   useEffect(() => {
-    submitted.current = false;
+    submitted.current = null;
   }, [urlSearch]);
 
   const submit = async () => {
     const query = searchTerm.trim();
     if (!query) return setEmptyError(true);
-    if (!canSubmitSearch({ alreadySubmitted: submitted.current, isBusy })) {
+    const search = JSON.stringify([query, searchLocation]);
+    const alreadySubmitted = submitted.current === search;
+    if (!canSubmitSearch({ alreadySubmitted, isBusy })) {
       return;
     }
     const hasLocation = hasSavedLocation({
@@ -178,7 +180,7 @@ export function SearchInlineBox({
       return openLocation();
     }
     setLocationError(false);
-    submitted.current = true;
+    submitted.current = search;
     setIsBusy(true);
     setCleared(false);
     navigate({
