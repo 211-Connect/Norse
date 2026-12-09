@@ -2,7 +2,14 @@
 
 import { useAtomValue } from 'jotai';
 import { MapPin } from 'lucide-react';
-import { useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import {
+  MutableRefObject,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { firstPlaceIndex, useLocations } from '../../hooks/api/use-locations';
@@ -41,6 +48,8 @@ type BaseProps = {
   commitAfterLoad?: boolean;
   rankEverywhere?: boolean;
   onUncommitted?: (typed: string) => void;
+  onCommitted?: (value: string) => void;
+  commitRef?: MutableRefObject<(() => void) | null>;
 };
 
 // Integrated mode - uses global atoms and context
@@ -74,6 +83,8 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
     commitAfterLoad = false,
     rankEverywhere = false,
     onUncommitted,
+    onCommitted,
+    commitRef,
   } = props;
   const mode = props.mode || 'integrated';
   const isStandalone = mode === 'standalone';
@@ -280,6 +291,7 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
           };
         });
       }
+      onCommitted?.(value);
     },
     [
       findCoords,
@@ -288,6 +300,7 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
       isStandalone,
       props,
       appConfig?.search?.defaultRadius,
+      onCommitted,
     ],
   );
 
@@ -442,6 +455,7 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
         }
         placement={anchorToInput ? 'below' : 'auto'}
         waitForOptions={commitAfterLoad}
+        commitRef={commitRef}
       />
       {validationError && (
         <p

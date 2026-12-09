@@ -1,4 +1,4 @@
-import { ComponentType, ReactNode } from 'react';
+import { ComponentType, MutableRefObject, ReactNode } from 'react';
 
 import { InputProps } from '../input';
 
@@ -73,4 +73,7 @@ export type AutocompleteProps = {
   listboxClassName?: string;
   placement?: 'auto' | 'below';
   waitForOptions?: boolean;
+  /** Filled with a function that commits the highlighted option, else the
+   *  text as typed, as Enter does. */
+  commitRef?: MutableRefObject<(() => void) | null>;
 };

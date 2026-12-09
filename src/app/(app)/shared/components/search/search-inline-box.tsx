@@ -4,6 +4,7 @@ import { useAtomValue, useSetAtom } from 'jotai';
 import { ArrowUp, Loader2, MapPin, MapPinned, Search } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { ReactNode, useEffect, useRef, useState, useTransition } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { searchClearedAtom } from '@/app/(app)/features/search/components/search-follow-up';
 import { useNavigateAiSearch } from '@/app/(app)/features/search/hooks';
@@ -56,6 +57,7 @@ export function SearchInlineBox({
   locationAside?: ReactNode;
   className?: string;
 }) {
+  const { t } = useTranslation('common');
   const appConfig = useAppConfig();
   const { setSearch } = useMainSearchLayoutContext();
   const searchTerm = useAtomValue(searchTermAtom);
@@ -109,15 +111,20 @@ export function SearchInlineBox({
   }, [scrolledPast]);
   const uncommittedPlace = useRef(false);
   const awaitingPlace = useRef(false);
+  const lastLocation = useRef(searchLocation);
+  const commitRef = useRef<(() => void) | null>(null);
+  const [placeRetry, setPlaceRetry] = useState(0);
   const commitTypedPlace = () => {
-    if (!editingLocation || !uncommittedPlace.current) return;
+    if (!editingLocation || !uncommittedPlace.current) return false;
     uncommittedPlace.current = false;
     awaitingPlace.current = true;
-    document
-      .getElementById(LOCATION_INPUT_ID)
-      ?.dispatchEvent(
-        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
-      );
+    commitRef.current?.();
+    return true;
+  };
+  const placeCommitted = (value: string) => {
+    if (!awaitingPlace.current) return;
+    awaitingPlace.current = false;
+    if (value === lastLocation.current) setPlaceRetry((tries) => tries + 1);
   };
   const dropClearedLocation = () => {
     if (!searchLocation && params?.get('location')) {
@@ -203,7 +210,6 @@ export function SearchInlineBox({
     setIsBusy(false);
   };
 
-  const lastLocation = useRef(searchLocation);
   useEffect(() => {
     if (lastLocation.current === searchLocation) return;
     lastLocation.current = searchLocation;
@@ -214,6 +220,12 @@ export function SearchInlineBox({
       void submit();
     }
   }, [searchLocation]);
+
+  useEffect(() => {
+    if (placeRetry === 0) return;
+    closeLocation();
+    void submit();
+  }, [placeRetry]);
 
   return (
     <div className="flex w-full min-w-0 flex-col items-start gap-3">
@@ -241,8 +253,8 @@ export function SearchInlineBox({
         className={cn('relative w-full', className)}
         onSubmit={(event) => {
           event.preventDefault();
-          commitTypedPlace();
-          if (!awaitingPlace.current) void submit();
+          if (awaitingPlace.current || commitTypedPlace()) return;
+          void submit();
         }}
       >
         <label htmlFor={SEARCH_INPUT_ID} className="sr-only">
@@ -300,7 +312,7 @@ export function SearchInlineBox({
       )}
       {unknownPlaceError && unknownPlace && (
         <p role="alert" className="text-red-700 text-sm font-semibold">
-          We could not find that place. Pick one from the list.
+          {t('search.place_not_found')}
         </p>
       )}
       {belowSearch}
@@ -327,6 +339,8 @@ export function SearchInlineBox({
               anchorList="input"
               commitAfterLoad
               rankEverywhere
+              commitRef={commitRef}
+              onCommitted={placeCommitted}
               onUncommitted={(typed) => {
                 lastLocation.current = typed;
                 uncommittedPlace.current = Boolean(typed.trim());

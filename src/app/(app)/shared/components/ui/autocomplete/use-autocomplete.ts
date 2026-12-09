@@ -42,6 +42,7 @@ type UseAutocompleteParams = Pick<
   | 'onEscape'
   | 'loading'
   | 'waitForOptions'
+  | 'commitRef'
 > & { options: AutocompleteOption[] };
 
 /**
@@ -75,6 +76,7 @@ export function useAutocomplete({
   onEscape,
   loading = false,
   waitForOptions = false,
+  commitRef,
 }: UseAutocompleteParams) {
   const listboxId = useId();
   const { groups, flatOptions } = useMemo(
@@ -175,6 +177,17 @@ export function useAutocomplete({
   };
 
   const mustWait = () => enterAction({ waitForOptions, loading }) === 'wait';
+
+  if (commitRef) {
+    commitRef.current = () => {
+      if (mustWait()) {
+        pendingCommitRef.current = { form: null };
+        return;
+      }
+      closeList();
+      commitFromKeyboard();
+    };
+  }
 
   useEffect(() => {
     const pending = pendingCommitRef.current;

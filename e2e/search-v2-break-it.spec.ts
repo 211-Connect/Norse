@@ -110,6 +110,46 @@ test('a place that matches nothing keeps the results and says so', async ({
   expect(page.url()).toContain('location=Seattle');
 });
 
+test('Search after an unknown typed place shows the alert every time', async ({
+  page,
+}) => {
+  await page.waitForLoadState('networkidle');
+  await page.getByRole('button', { name: /Change location/ }).click();
+  const box = page.getByTestId('location-field');
+  const field = box.locator('input');
+  await box.getByRole('button').first().click();
+  await field.pressSequentially('zzzzqq');
+  const search = page.getByRole('button', { name: /^Search$/ });
+  const alert = page.getByText('We could not find that place.');
+  for (let click = 0; click < 2; click += 1) {
+    await search.click();
+    await expect(alert).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+    await expect(field).toHaveValue('zzzzqq');
+    await expect(field).toBeFocused();
+    await page.getByTestId('search-inline-input').focus();
+  }
+  expect(page.url()).toContain('location=Seattle');
+});
+
+test('every phone link on the results page is a well-formed tel: link', async ({
+  page,
+}) => {
+  await page.waitForLoadState('networkidle');
+  const links = page.locator('a[href^="tel:"]');
+  await expect(links.first()).toBeAttached({ timeout: SEARCH_NAV_TIMEOUT_MS });
+  const hrefs = await links.evaluateAll((nodes) =>
+    nodes.map((node) => node.getAttribute('href') ?? ''),
+  );
+  expect(hrefs.length).toBeGreaterThan(0);
+  for (const href of hrefs) {
+    expect(href).toMatch(/^tel:\+?[0-9]{3,15}(,[0-9]{1,6})?$/);
+  }
+  const callLabels = page.getByRole('link', { name: /^Call\b/ });
+  for (const label of await callLabels.all()) {
+    expect(await label.getAttribute('href')).toMatch(/^tel:/);
+  }
+});
+
 test('a reloaded answered search says which need each card helps with', async ({
   page,
 }) => {
