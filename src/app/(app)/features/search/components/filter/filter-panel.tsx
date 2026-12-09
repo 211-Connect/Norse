@@ -123,7 +123,7 @@ export function FilterPanel({
           size="sm"
           variant="ghost"
           className={cn(
-            hasFilterControls ? 'flex md:hidden' : 'hidden',
+            hasFilterControls && !v2 ? 'flex md:hidden' : 'hidden',
             'mt-1 gap-1 self-start',
           )}
           onClick={() => setFiltersOpen(true)}
