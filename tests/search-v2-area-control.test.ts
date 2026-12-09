@@ -12,6 +12,7 @@ import {
   withLocale,
 } from '../src/app/(app)/features/search/v2/v2-request';
 import { toSearchParams } from '../src/app/(app)/shared/lib/search-params';
+import { searchDistance } from '../src/types/areaSearch';
 
 const TOWN = 'query=food&location=Springfield&coords=-89.6,39.8';
 
@@ -83,4 +84,32 @@ test('server render: the search call keeps region and filters', () => {
   assert.equal(url.searchParams.get('region'), 'place:1772000');
   assert.equal(url.searchParams.get('filters[age]'), 'adult');
   assert.equal(url.searchParams.get('locale'), 'es');
+});
+
+test('request and radius label agree: a distance the control cannot show is not sent', () => {
+  for (const build of [buildV2Url, buildPinsUrl]) {
+    const sent = (search: string) =>
+      new URL(build('http://api', new URLSearchParams(search), 't', {}))
+        .searchParams;
+    const area = sent(`${TOWN}&region=place:1772000&distance=150`);
+    assert.equal(area.get('distance'), null);
+    assert.equal(
+      sent(`${TOWN}&region=place:1772000&distance=100`).get('distance'),
+      '100',
+    );
+    assert.equal(sent(`${TOWN}&distance=99999`).get('distance'), '0');
+    assert.equal(sent(`${TOWN}&distance=999`).get('distance'), '999');
+    assert.equal(sent(`${TOWN}&distance=10`).get('distance'), '10');
+    assert.equal(sent(TOWN).get('distance'), null);
+  }
+});
+
+test('searchDistance is the one rule behind the label and the request', () => {
+  assert.equal(searchDistance('150', true), undefined);
+  assert.equal(searchDistance('100', true), 100);
+  assert.equal(searchDistance('99999', false), undefined);
+  assert.equal(searchDistance('999', false), 999);
+  assert.equal(searchDistance('0', false), undefined);
+  assert.equal(searchDistance('abc', false), undefined);
+  assert.equal(searchDistance(undefined, true), undefined);
 });

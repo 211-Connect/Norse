@@ -1,13 +1,14 @@
 import { withoutCrawlTrapKeys } from '@/lib/crawl-trap';
-import { areaDistance } from '@/types/areaSearch';
+import { searchDistance } from '@/types/areaSearch';
 
 import type { V2Changes } from '../v2/v2-contract';
 
 export function keepOneArea(outgoing: URLSearchParams): void {
-  if (!outgoing.get('region')) return;
-  const miles = areaDistance(outgoing.get('distance'));
+  const isArea = Boolean(outgoing.get('region'));
+  const miles = searchDistance(outgoing.get('distance'), isArea);
   if (miles) outgoing.set('distance', String(miles));
-  else outgoing.delete('distance');
+  else if (isArea || !outgoing.has('distance')) outgoing.delete('distance');
+  else outgoing.set('distance', '0');
 }
 
 export function areaHref(

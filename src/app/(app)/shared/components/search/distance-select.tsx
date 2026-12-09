@@ -5,7 +5,11 @@ import { Radius } from 'lucide-react';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { MAX_AREA_DISTANCE_MI } from '@/types/areaSearch';
+import {
+  MAX_ADDRESS_DISTANCE_MI,
+  MAX_AREA_DISTANCE_MI,
+  searchDistance,
+} from '@/types/areaSearch';
 
 import { useAppConfig } from '../../hooks/use-app-config';
 import {
@@ -64,23 +68,18 @@ export function DistanceSelect({
         : [15, 30, 45];
 
     // Past an area's outline the API reaches at most MAX_AREA_DISTANCE_MI.
-    const maxDistance = region ? MAX_AREA_DISTANCE_MI : 999;
+    const maxDistance = region ? MAX_AREA_DISTANCE_MI : MAX_ADDRESS_DISTANCE_MI;
     const options = baseOptions.filter((value) => value <= maxDistance);
-    const numericDistance = Number(distance);
-    const shouldAddCurrentDistance =
-      Number.isFinite(numericDistance) &&
-      numericDistance > 0 &&
-      numericDistance <= maxDistance &&
-      !options.includes(numericDistance);
+    const current = searchDistance(distance, Boolean(region));
 
-    return shouldAddCurrentDistance
-      ? [...options, numericDistance].sort((a, b) => a - b)
+    return current && !options.includes(current)
+      ? [...options, current].sort((a, b) => a - b)
       : options;
   }, [appConfig?.search?.radiusOptions, distance, region]);
 
   const hasLocation = coords?.length == 2 || Boolean(region);
-  const selected =
-    distance && !radiusOptions.includes(Number(distance)) ? '0' : distance;
+  const current = searchDistance(distance, Boolean(region));
+  const selected = current ? String(current) : '0';
 
   // In an area the radius is miles past its outline, so none is "Area only".
   const formatNoDistance = () => {
