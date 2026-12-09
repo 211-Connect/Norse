@@ -61,6 +61,7 @@ test('a page past the end goes back to the first page', async ({ page }) => {
 });
 
 test('a second search sent during a slow first one wins', async ({ page }) => {
+  await page.waitForLoadState('networkidle');
   await page.route(/\/search\?|api\/v2-search/, async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 3000));
     await route.continue();
@@ -89,4 +90,22 @@ test('the map pins load when the radius in the URL is invalid', async ({
     ).href,
   );
   expect(response.status()).toBe(200);
+});
+
+test('a place that matches nothing keeps the results and says so', async ({
+  page,
+}) => {
+  await page.waitForLoadState('networkidle');
+  await page.getByRole('button', { name: /Change location/ }).click();
+  const box = page.getByTestId('location-field');
+  const field = box.locator('input');
+  await box.getByRole('button').first().click();
+  await expect(field).toHaveValue('');
+  await field.pressSequentially('zzzzqq');
+  await expect(field).toHaveValue('zzzzqq');
+  await field.press('Enter');
+  await expect(page.getByText('We could not find that place.')).toBeVisible({
+    timeout: SEARCH_NAV_TIMEOUT_MS,
+  });
+  expect(page.url()).toContain('location=Seattle');
 });

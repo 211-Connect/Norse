@@ -33,6 +33,7 @@ import {
   useOnPointerDownOutside,
 } from '../../hooks/use-on-pointer-down-outside';
 import { LOCATION_INPUT_ID, SEARCH_INPUT_ID } from '../../lib/constants';
+import { isEverywhereLocation } from '../../lib/search-utils';
 import { cn } from '../../lib/utils';
 import {
   searchCoordinatesAtom,
@@ -71,6 +72,13 @@ export function SearchInlineBox({
   const requireLocation = useFlag('requireUserLocation');
   const [locationError, setLocationError] = useState(false);
   const userCoordinates = useAtomValue(userCoordinatesAtom);
+  const unknownPlace =
+    Boolean(searchLocation) &&
+    searchLocation !== params?.get('location') &&
+    !searchCoordinates?.length &&
+    !searchRegion &&
+    !isEverywhereLocation(searchLocation);
+  const [unknownPlaceError, setUnknownPlaceError] = useState(false);
   const [isPending, startTransition] = useTransition();
   useReportResultsLoading(isPending);
   const loading = isPending || navigating || isFetching;
@@ -180,6 +188,8 @@ export function SearchInlineBox({
       return openLocation();
     }
     setLocationError(false);
+    setUnknownPlaceError(unknownPlace);
+    if (unknownPlace) return openLocation();
     submitted.current = search;
     setIsBusy(true);
     setCleared(false);
@@ -286,6 +296,11 @@ export function SearchInlineBox({
         <p role="alert" className="text-red-700 text-sm font-semibold">
           Add your location to continue. We can only show services where you
           are.
+        </p>
+      )}
+      {unknownPlaceError && unknownPlace && (
+        <p role="alert" className="text-red-700 text-sm font-semibold">
+          We could not find that place. Pick one from the list.
         </p>
       )}
       {belowSearch}
