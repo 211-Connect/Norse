@@ -1,7 +1,7 @@
 'use client';
 
 import { useAtomValue } from 'jotai';
-import { Fragment, useCallback, useEffect, useMemo } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { LabeledLine } from '@/app/(app)/features/resource/components/resource-components/labeled-line';
@@ -138,8 +138,10 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
       ),
     [results, highlighted, crisisIds, matchedById, needs, needLabels, tSearch],
   );
-  const activeTab = resolveNeedTab(tabs, params.get('need_tab'));
+  const [pickedTab, setPickedTab] = useState(params.get('need_tab'));
+  const activeTab = resolveNeedTab(tabs, pickedTab);
   const selectTab = useCallback((key: string) => {
+    setPickedTab(key);
     const next = new URLSearchParams(window.location.search);
     if (key === 'all') next.delete('need_tab');
     else next.set('need_tab', key);
