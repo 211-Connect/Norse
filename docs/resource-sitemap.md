@@ -94,8 +94,9 @@ process on the `sitemaps` queue.
   `resources`. Each published tenant logs `Resource sitemap published` with
   its counts and duration.
 - **An empty listing is published** (the tenant then has no resource files).
-  There is no guard against a listing that suddenly shrinks; see Open
-  questions.
+  A listing that suddenly shrinks (a bad import, a tenant mix-up) is
+  published as is too: there is deliberately no guard that keeps the
+  previous list. The next good run puts the resources back.
 
 ## Caching
 
@@ -126,13 +127,6 @@ runs:
 So a file costs about 6 ms of CPU per request on a memory hit, and crawlers
 fetch sitemaps rarely and may cache them for 10 minutes. The job's time is
 the Norse-API listing itself.
-
-## Open questions
-
-- **Shrinking lists.** A listing that returns far fewer ids than the
-  published list (a bad import, a tenant mix-up) is published as is. A guard
-  (e.g. keep the previous list when the new one is under half of it, unless
-  refreshed by hand) is not built; decide whether it is wanted.
 
 ## Tests
 
