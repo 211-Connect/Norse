@@ -13,7 +13,8 @@ import {
 } from '@/app/(app)/shared/store/map-link';
 
 import { useSearchResults } from '../context/search-results-context';
-import { findResultPage } from '../v2/find-result-page';
+import { useSearchPins } from './useSearchPins';
+import { cardShowing, findResultPage } from '../v2/find-result-page';
 import {
   useV2Locale,
   useV2Url,
@@ -31,7 +32,8 @@ const range = (last: number) => Array.from({ length: last }, (_, i) => i + 1);
 export function usePinPageRequest() {
   const [requestedId, setRequestedId] = useAtom(pinPageRequestAtom);
   const setPicked = useSetAtom(pickedCardIdAtom);
-  const { results, totalResults, currentPage } = useSearchResults();
+  const { results, totalResults, currentPage, pinsQuery } = useSearchResults();
+  const { pins } = useSearchPins(pinsQuery);
   const { params } = useV2Url();
   const { tenantId, search } = useAppConfig();
   const { i18n } = useTranslation();
@@ -56,8 +58,17 @@ export function usePinPageRequest() {
       return next;
     };
 
+    const groupKey = pins?.find((pin) => pin.id === requestedId)?.groupKey;
+    const onThisPage = cardShowing(results, requestedId, groupKey);
+    if (onThisPage) {
+      setPicked(onThisPage);
+      scrollToResult(onThisPage, setPicked);
+      return;
+    }
+
     void findResultPage({
       pinId: requestedId,
+      groupKey,
       pages: range(last),
       skip: currentPage,
       locale: i18n.language,
