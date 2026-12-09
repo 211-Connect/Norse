@@ -21,6 +21,7 @@ import { milesFrom, searchPointOf } from '../utils/fold-miles';
 import { resultRank } from '../utils/result-rank';
 import { CardLayoutRenderer } from './card-layout-renderer';
 import { CrisisCard } from './emergency-box';
+import { SearchRefineQuestion } from './search-follow-up';
 import { FoldLocations } from './fold-locations';
 import { NoResultsCard } from './no-results-card';
 import { ResultsNoteView } from './results-note';
@@ -135,15 +136,18 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
   const searchPoint = region ? null : searchPointOf(params.get('coords'));
 
   const crisisCard = view === 'high' && (
-    <CrisisCard
-      questionId={emergencyQ?.id ?? EMERGENCY_QUESTION_ID}
-      onNotCrisis={leave}
-      locationStep={
-        placeBlocked || region || params.get('coords') ? undefined : (
-          <ResultsPlaceStep />
-        )
-      }
-    />
+    <>
+      <CrisisCard
+        questionId={emergencyQ?.id ?? EMERGENCY_QUESTION_ID}
+        onNotCrisis={leave}
+        locationStep={
+          placeBlocked || region || params.get('coords') ? undefined : (
+            <ResultsPlaceStep />
+          )
+        }
+      />
+      <SearchRefineQuestion inCrisisCard />
+    </>
   );
 
   if (placeBlocked) {

@@ -286,14 +286,23 @@ export function CrisisCard({
           {t('v2_text_988', 'Text 988')}
         </a>
       </div>
+      <Button
+        variant="outline"
+        type="button"
+        className={NOT_CRISIS_BUTTON}
+        data-testid="crisis-not-crisis"
+        onClick={onNotCrisis}
+      >
+        {t('v2_crisis_not_crisis', 'Not in a crisis? See regular results')}
+      </Button>
       <p className="text-sm">
         {t(
           'v2_crisis_someone_else',
           'Calling for someone else? 988 helps you help them.',
         )}
       </p>
-      <div className="flex flex-col gap-1 md:hidden">
-        {locationStep && (
+      {locationStep && (
+        <div className="flex flex-col gap-1">
           <Button
             variant="link"
             type="button"
@@ -304,18 +313,9 @@ export function CrisisCard({
           >
             {t('v2_crisis_add_location', 'Add your location for help near you')}
           </Button>
-        )}
-        {placeOpen && locationStep}
-        <Button
-          variant="outline"
-          type="button"
-          className={NOT_CRISIS_BUTTON}
-          data-testid="crisis-not-crisis"
-          onClick={onNotCrisis}
-        >
-          {t('v2_crisis_not_crisis', 'Not in a crisis? See regular results')}
-        </Button>
-      </div>
+          {placeOpen && locationStep}
+        </div>
+      )}
     </section>
   );
 }

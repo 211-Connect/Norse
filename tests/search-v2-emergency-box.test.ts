@@ -211,10 +211,16 @@ test('CrisisCard: the phone links call the handler and toggle the location step'
       locationStep: createElement('div', { 'data-testid': 'place' }),
     }),
   );
-  const wrapper = host.querySelector(
-    '[data-testid="crisis-not-crisis"]',
-  )!.parentElement!;
-  assert.match(wrapper.className, /md:hidden/);
+  const notCrisis = host.querySelector('[data-testid="crisis-not-crisis"]')!;
+  assert.doesNotMatch(notCrisis.parentElement!.className, /hidden/);
+  const call988 = host.querySelector('[data-testid="crisis-call-988"]')!;
+  const order = [...host.querySelectorAll('[data-testid]')].map((el) =>
+    el.getAttribute('data-testid'),
+  );
+  assert.ok(
+    order.indexOf('crisis-not-crisis') > order.indexOf('crisis-call-988'),
+  );
+  assert.ok(call988);
   assert.equal(host.querySelector('[data-testid="place"]'), null);
   await act(async () => clickTestId(host, 'crisis-add-location'));
   assert.ok(host.querySelector('[data-testid="place"]'));

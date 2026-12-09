@@ -6,8 +6,6 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 
-import { useBreakpoint } from '@/app/(app)/shared/hooks/use-breakpoint';
-
 import { Button } from '@/app/(app)/shared/components/ui/button';
 import {
   HEADER_ID,
@@ -16,17 +14,12 @@ import {
 import { cn } from '@/app/(app)/shared/lib/utils';
 
 import { trackQuestionAnswered, trackQuestionShown } from '../v2/v2-analytics';
-import { NOT_CRISIS_BUTTON, EmergencyBox } from './emergency-box';
+import { EmergencyBox } from './emergency-box';
 import { QuestionSkeleton } from './question-skeleton';
 import { newSearchNavigationsAtom } from '../v2/results-loading';
-import { ResultsPlaceStep } from './results-place-step';
-import { hasSavedLocation } from '../v2/guide-rules';
+import { useBreakpoint } from '@/app/(app)/shared/hooks/use-breakpoint';
+
 import { useCrisis } from '../v2/use-crisis';
-import {
-  searchCoordinatesAtom,
-  searchLocationAtom,
-  searchRegionAtom,
-} from '@/app/(app)/shared/store/search';
 
 import {
   refineQuestionOf,
@@ -492,50 +485,13 @@ export function useFollowUpSafety() {
   };
 }
 
-function CrisisSide({ onNotCrisis }: { onNotCrisis: () => void }) {
-  const { t } = useTranslation('common');
-  const wide = useBreakpoint(768);
-  const { placeBlocked } = useV2Search();
-  const { params } = useV2Url();
-  const searchLocation = useAtomValue(searchLocationAtom);
-  const searchCoordinates = useAtomValue(searchCoordinatesAtom);
-  const searchRegion = useAtomValue(searchRegionAtom);
-  const located = hasSavedLocation({
-    urlLocation: params.get('location'),
-    urlCoords: params.get('coords'),
-    searchLocation,
-    searchCoordinates,
-    searchRegion,
-  });
-  if (!wide) return null;
-  return (
-    <div
-      className="mt-3 hidden flex-col gap-3 md:flex"
-      data-testid="crisis-side"
-    >
-      {!located && !placeBlocked && (
-        <ResultsPlaceStep
-          heading={t(
-            'v2_crisis_add_location',
-            'Add your location for help near you',
-          )}
-          description={null}
-        />
-      )}
-      <Button
-        variant="outline"
-        type="button"
-        className={NOT_CRISIS_BUTTON}
-        data-testid="crisis-not-crisis-side"
-        onClick={onNotCrisis}
-      >
-        {t('v2_crisis_not_crisis', 'Not in a crisis? See regular results')}
-      </Button>
-    </div>
-  );
-}
+const CRISIS_SIDE_BREAKPOINT = 768;
 
-export function SearchRefineQuestion() {
+export function SearchRefineQuestion({
+  inCrisisCard = false,
+}: {
+  inCrisisCard?: boolean;
+}) {
   const { data, isFetching, isPlaceholderData, query: label } = useV2Search();
   const { refine, params, asked, needs, passedNeeds, foreignUrgency } =
     useV2Url();
@@ -548,9 +504,10 @@ export function SearchRefineQuestion() {
   };
   const [collapsed, setCollapsed] = useAtom(refineCollapsedAtom);
   const setFlagged = useSetAtom(flaggedAtom);
-  const { view, emergencyQ, leave } = useCrisis();
+  const { view, emergencyQ } = useCrisis();
+  const wide = useBreakpoint(CRISIS_SIDE_BREAKPOINT);
   const askedForNext =
-    view === 'none' && emergencyQ ? [...asked, emergencyQ.id] : asked;
+    view !== 'medium' && emergencyQ ? [...asked, emergencyQ.id] : asked;
   const v2 = refineQuestionOf(data, askedForNext, params.get('urgency'));
   const isPending = isFetching || isWriting;
   const question: Question = v2
@@ -662,7 +619,7 @@ export function SearchRefineQuestion() {
     });
   };
 
-  if (view === 'high') return <CrisisSide onNotCrisis={leave} />;
+  if (view === 'high' && inCrisisCard === wide) return null;
 
   if (view === 'medium') {
     return (

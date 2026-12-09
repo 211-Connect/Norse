@@ -215,7 +215,7 @@ test('the emergency popup is gone: the guide and refine card use the crisis view
   );
   assert.match(guide, /useCrisis\(\)/);
   assert.match(card, /useCrisis\(\)/);
-  assert.match(card, /data-testid="crisis-side"/);
+  assert.doesNotMatch(card, /crisis-side/);
   assert.match(card, /crisis-yes-now/);
   assert.match(card, /crisis-okay/);
 });
