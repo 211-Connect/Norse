@@ -6,12 +6,15 @@ import qs from 'qs';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { ArrowUp } from 'lucide-react';
 import { DirectoryPrintControl } from '@/app/(app)/shared/components/directory-print/directory-print-control';
 import { useDefaultDirectoryPdfDocument } from '@/app/(app)/shared/components/directory-print/use-default-directory-pdf-document';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
+import { quickScrollTo } from '@/app/(app)/shared/lib/quick-scroll';
 import { cn } from '@/app/(app)/shared/lib/utils';
 import { usePrintableDirectorySearchContext } from '@/app/(app)/shared/hooks/use-printable-directory-search-context';
 import { getPrintableDirectoryData } from '@/app/(app)/shared/serverActions/search/getPrintableDirectoryData';
+import { Button } from '@/app/(app)/shared/components/ui/button';
 import { ShareButton } from '@/app/(app)/shared/components/share-button';
 import {
   Alert,
@@ -162,6 +165,16 @@ export function ResultsSection({
 
   const showSort = queryType !== 'hybrid';
 
+  const jumpToTop = useCallback(() => {
+    const section = sectionRef.current;
+    if (section && section.scrollHeight > section.clientHeight) {
+      quickScrollTo(section, 0);
+    } else {
+      quickScrollTo(window, 0);
+    }
+    resultsHeadingRef.current?.focus({ preventScroll: true });
+  }, []);
+
   const loadPrintableData = useCallback(
     (locale: string) => {
       const ids = results
@@ -274,6 +287,18 @@ export function ResultsSection({
       <div className="flex flex-col gap-6">
         <RenderResults cardLayout={cardLayout} />
         {!failed && <ResultsPagination />}
+        {v2 && !failed && resultsCount > 0 && (
+          <Button
+            type="button"
+            variant="outline"
+            className="w-fit self-center print:hidden"
+            onClick={jumpToTop}
+            data-testid="jump-to-top"
+          >
+            <ArrowUp className="size-4" aria-hidden="true" />
+            {t('jump_to_top', 'Jump to top')}
+          </Button>
+        )}
       </div>
       {footer}
     </section>

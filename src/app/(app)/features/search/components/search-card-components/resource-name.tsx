@@ -17,7 +17,7 @@ import { useResultNavFromClick } from '../../hooks/useNavFrom';
 import { SearchCardComponentProps } from './types';
 import { useResourceCardEntry } from './use-resource-card-entry';
 
-export function ResourceNameComponent({ result }: SearchCardComponentProps) {
+export function ResourceNameComponent({ result, rank }: SearchCardComponentProps) {
   const { t } = useTranslation();
   const name = result.name || t('name_unavailable', { ns: 'page-search' });
   const entry = useResourceCardEntry();
@@ -52,6 +52,9 @@ export function ResourceNameComponent({ result }: SearchCardComponentProps) {
         data-testid="resource-link"
         className="min-w-0 flex-1 self-center"
       >
+        {rank !== undefined && (
+          <span data-testid="result-rank">{rank}. </span>
+        )}
         {name}
       </Typography>
       <div className="flex flex-shrink-0 items-center print:hidden">

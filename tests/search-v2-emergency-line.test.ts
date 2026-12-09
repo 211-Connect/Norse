@@ -252,3 +252,37 @@ test('the always-on chip name starts with "Call" and contains its visible text (
   assert.match(source, /'Call \{\{label\}\}'/);
   assert.match(source, /\{hotlineText\(line\)\}/);
 });
+
+test('EmergencyLine: 911 and 988 each carry one plain help line, tenant lines do not', () => {
+  const html = renderToStaticMarkup(
+    createElement(
+      appConfigContext.Provider,
+      {
+        value: {
+          search: { hotlines: [{ label: 'Local line', number: '555-0100' }] },
+        } as never,
+      },
+      createElement(EmergencyLine),
+    ),
+  );
+  assert.match(html, /911: police, fire or ambulance, now\./);
+  assert.match(
+    html,
+    /988: call or text if you feel unsafe or in emotional crisis\./,
+  );
+  assert.match(html, /data-testid="always-on-911-help"/);
+  assert.doesNotMatch(html, /always-on-555-0100-help/);
+});
+
+test('help lines exist in English and Spanish', () => {
+  for (const [lang, expect] of [
+    ['en', /^911: police/],
+    ['es', /^911: /],
+  ] as const) {
+    const strings = JSON.parse(
+      readFileSync(`public/locales/${lang}/common.json`, 'utf8'),
+    );
+    assert.match(strings.v2_hotline_help_911, expect);
+    assert.ok(strings.v2_hotline_help_988.startsWith('988: '));
+  }
+});

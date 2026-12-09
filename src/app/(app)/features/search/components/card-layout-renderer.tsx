@@ -24,6 +24,7 @@ interface CardLayoutRendererProps {
   footer?: ReactNode;
   highlight?: { label: string };
   distance?: string;
+  rank?: number;
 }
 
 export function CardLayoutRenderer({
@@ -32,6 +33,7 @@ export function CardLayoutRenderer({
   footer,
   highlight,
   distance,
+  rank,
 }: CardLayoutRendererProps) {
   const appConfig = useAppConfig();
   const mapLink = useMapCardLink(result._id);
@@ -66,6 +68,7 @@ export function CardLayoutRenderer({
             result={result}
             customAttribute={item.customAttribute}
             distance={distance}
+            rank={rank}
           />
         </div>
       ),

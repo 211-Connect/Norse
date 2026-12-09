@@ -19,6 +19,7 @@ import {
   HEADER_ID,
   MAPLIBRE_STYLE_URL,
 } from '@/app/(app)/shared/lib/constants';
+import { quickScrollTo } from '@/app/(app)/shared/lib/quick-scroll';
 import { cn } from '@/app/(app)/shared/lib/utils';
 import {
   hoveredCardIdAtom,
@@ -103,40 +104,34 @@ const getHeaderOverlap = () => {
     : 0;
 };
 
-const prefersReducedMotion = () =>
-  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
 /** Scrolls the list to a result, and tells `onPicked` when the result is on screen to pick. */
 const scrollToResult = (id: string, onPicked: (id: string) => void) => {
   setTimeout(() => {
     const result = document.getElementById(id);
     if (!result) return;
 
-    const behavior: ScrollBehavior = prefersReducedMotion()
-      ? 'instant'
-      : 'smooth';
     const isShown = result.getClientRects().length > 0;
     if (isShown) onPicked(id);
 
     const list = result.closest('#search-container');
     if (list && list.scrollHeight > list.clientHeight) {
-      list.scrollTo({
-        top:
-          list.scrollTop +
+      quickScrollTo(
+        list,
+        list.scrollTop +
           result.getBoundingClientRect().top -
           list.getBoundingClientRect().top -
           RESULT_SCROLL_GAP_PX,
-        behavior,
-      });
+      );
       return;
     }
 
-    // Read when scrolling: the header can change height with the window.
-    document.documentElement.style.setProperty(
-      '--result-scroll-margin',
-      `${getHeaderOverlap() + RESULT_SCROLL_GAP_PX}px`,
+    quickScrollTo(
+      window,
+      window.scrollY +
+        result.getBoundingClientRect().top -
+        getHeaderOverlap() -
+        RESULT_SCROLL_GAP_PX,
     );
-    result.scrollIntoView({ behavior });
   });
 };
 

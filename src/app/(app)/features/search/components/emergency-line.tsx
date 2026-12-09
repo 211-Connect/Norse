@@ -7,6 +7,7 @@ import { DialButton } from './dial-button';
 import {
   DEFAULT_HOTLINES,
   emergencyLineHotlines,
+  hotlineHelp,
   hotlineText,
   labelNamesNumber,
   translatedHotline,
@@ -40,30 +41,42 @@ export function EmergencyLine({ hotlines }: { hotlines?: V2Hotline[] }) {
       data-testid="always-on-911"
     >
       {lines.map((line, i) => (
-        <DialButton
+        <div
           key={line.number}
-          number={line.number}
-          ariaLabel={
-            labelNamesNumber(line)
-              ? t('v2_call_line_label_only', 'Call {{label}}', {
-                  label: line.label,
-                })
-              : t('v2_call_line_label', 'Call {{label}}: {{number}}', {
-                  label: line.label,
-                  number: line.number,
-                })
-          }
-          track="line"
-          className={`${CHIP} ${
-            i === 0
-              ? 'border-red-700 bg-red-50 font-semibold text-red-700 hover:bg-red-100 focus-visible:ring-red-700'
-              : 'border-gray-400 bg-white font-medium text-gray-800 hover:bg-gray-50 focus-visible:ring-gray-700'
-          }`}
-          testId={`always-on-${line.number}-link`}
+          className="flex min-w-0 flex-col items-start gap-0.5"
         >
-          <Phone className="size-3 shrink-0" aria-hidden="true" />
-          {hotlineText(line)}
-        </DialButton>
+          <DialButton
+            number={line.number}
+            ariaLabel={
+              labelNamesNumber(line)
+                ? t('v2_call_line_label_only', 'Call {{label}}', {
+                    label: line.label,
+                  })
+                : t('v2_call_line_label', 'Call {{label}}: {{number}}', {
+                    label: line.label,
+                    number: line.number,
+                  })
+            }
+            track="line"
+            className={`${CHIP} ${
+              i === 0
+                ? 'border-red-700 bg-red-50 font-semibold text-red-700 hover:bg-red-100 focus-visible:ring-red-700'
+                : 'border-gray-400 bg-white font-medium text-gray-800 hover:bg-gray-50 focus-visible:ring-gray-700'
+            }`}
+            testId={`always-on-${line.number}-link`}
+          >
+            <Phone className="size-3 shrink-0" aria-hidden="true" />
+            {hotlineText(line)}
+          </DialButton>
+          {hotlineHelp(line) && (
+            <p
+              className="text-muted-foreground max-w-[16rem] text-xs leading-snug"
+              data-testid={`always-on-${line.number}-help`}
+            >
+              {t(hotlineHelp(line)!.key, hotlineHelp(line)!.text)}
+            </p>
+          )}
+        </div>
       ))}
     </section>
   );

@@ -38,6 +38,21 @@ export const labelNamesNumber = ({ label, number }: Hotline): boolean =>
 export const hotlineText = (line: Hotline): string =>
   labelNamesNumber(line) ? line.label : `${line.label}: ${line.number}`;
 
+const HELP: Record<string, { key: string; text: string }> = {
+  '911': {
+    key: 'v2_hotline_help_911',
+    text: '911: police, fire or ambulance, now.',
+  },
+  '988': {
+    key: 'v2_hotline_help_988',
+    text: '988: call or text if you feel unsafe or in emotional crisis.',
+  },
+};
+
+export const hotlineHelp = (
+  line: Hotline,
+): { key: string; text: string } | undefined => HELP[dialDigits(line.number)];
+
 const DEFAULT_LABEL_KEYS: Record<string, string> = {
   'Emergency: call 911': 'v2_hotline_emergency',
   'Crisis line': 'v2_hotline_crisis',

@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import {
+  INSTANT_SCROLL_DISTANCE_PX,
+  QUICK_SCROLL_MS,
+  scrollDurationMs,
+} from '../src/app/(app)/shared/lib/quick-scroll';
+
+test('a short scroll takes the quick duration', () => {
+  assert.equal(scrollDurationMs(400, false), QUICK_SCROLL_MS);
+  assert.equal(scrollDurationMs(-400, false), QUICK_SCROLL_MS);
+});
+
+test('a far scroll is instant', () => {
+  assert.equal(scrollDurationMs(INSTANT_SCROLL_DISTANCE_PX + 1, false), 0);
+  assert.equal(scrollDurationMs(-(INSTANT_SCROLL_DISTANCE_PX + 1), false), 0);
+});
+
+test('reduced motion is instant at any distance', () => {
+  assert.equal(scrollDurationMs(10, true), 0);
+});
+
+test('the quick duration is at most a third of the browser smooth scroll (about 400 ms)', () => {
+  assert.ok(QUICK_SCROLL_MS <= 400 / 3);
+});

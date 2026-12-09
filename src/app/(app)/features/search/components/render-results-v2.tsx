@@ -18,6 +18,7 @@ import {
   useV2Url,
 } from '../v2/use-v2-search';
 import { milesFrom, searchPointOf } from '../utils/fold-miles';
+import { resultRank } from '../utils/result-rank';
 import { CardLayoutRenderer } from './card-layout-renderer';
 import { CrisisCard } from './emergency-box';
 import { FoldLocations } from './fold-locations';
@@ -80,6 +81,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
   const navigating = useAtomValue(resultsNavigationsAtom) > 0;
   const appConfig = useAppConfig();
   const contactNumber = appConfig?.contact?.number;
+  const pageSize = appConfig?.search?.resultsLimit ?? results.length;
   const { write } = useV2Navigate();
   const pastLastPage =
     totalResults > 0 && fetched.length === 0 && Boolean(params.get('page'));
@@ -234,6 +236,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
                   result={result}
                   layout={cardLayout}
                   distance={distanceOf(result)}
+                  rank={v2 ? resultRank(currentPage, pageSize, i) : undefined}
                   highlight={
                     isCrisis
                       ? {

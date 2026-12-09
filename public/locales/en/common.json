@@ -386,5 +386,7 @@
   "v2_guide_retry": "Try again",
   "v2_add_more": "Add more about your situation",
   "v2_tell_us": "Tell us in your own words",
-  "v2_other_own": "Other: type your own"
+  "v2_other_own": "Other: type your own",
+  "v2_hotline_help_911": "911: police, fire or ambulance, now.",
+  "v2_hotline_help_988": "988: call or text if you feel unsafe or in emotional crisis."
 }

@@ -37,7 +37,10 @@ test('a collapsible group with no pick renders a closed chevron header', () => {
   const html = render(true);
   assert.match(html, /data-testid="filter-group-toggle"/);
   assert.match(html, /aria-expanded="false"/);
-  assert.match(html, /id="desktop-filter-body-languages"[^>]*class="[^"]*\bhidden\b/);
+  assert.match(
+    html,
+    /id="desktop-filter-body-languages"[^>]*class="[^"]*\bhidden\b/,
+  );
 });
 
 test('a collapsible group with a pick starts open', () => {
