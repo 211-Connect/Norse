@@ -226,3 +226,44 @@ test.describe('on a phone', () => {
     });
   });
 });
+
+for (const viewport of [
+  { width: 1280, height: 800 },
+  { width: 390, height: 844 },
+]) {
+  test.describe(`filters at ${viewport.width}px`, () => {
+    test.use({ viewport });
+
+    test('a second filter click while the first loads keeps both', async ({
+      page,
+    }) => {
+      await page.route(/^(tel|sms):/, (route) => route.abort());
+      await page.route('**/*', async (route) => {
+        if (route.request().headers()['rsc']) {
+          await new Promise((resolve) => setTimeout(resolve, 1500));
+        }
+        await route.fallback();
+      });
+      const openFilters = page.getByRole('button', { name: /^filter$/i });
+      const options = page.locator('button[role=checkbox]:visible');
+      await expect(async () => {
+        if (await openFilters.isVisible()) await openFilters.click();
+        await expect(options.nth(1)).toBeVisible({ timeout: 3000 });
+      }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
+
+      await options.nth(0).click();
+      await options.nth(1).click({ timeout: 1000 });
+
+      await expect(options.nth(0)).toHaveAttribute('data-state', 'checked');
+      await expect(options.nth(1)).toHaveAttribute('data-state', 'checked');
+      await expect(async () => {
+        const filters = new URL(page.url()).searchParams;
+        expect(
+          [...filters.keys()].filter((key) => key.startsWith('filters')),
+        ).toHaveLength(2);
+      }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS * 2 });
+      await expect(options.nth(0)).toHaveAttribute('data-state', 'checked');
+      await expect(options.nth(1)).toHaveAttribute('data-state', 'checked');
+    });
+  });
+}

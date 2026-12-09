@@ -24,7 +24,6 @@ export function FilterGroup({
   buckets,
   excludedForKey,
   currentFilters,
-  isPending,
   onToggle,
   sortMode,
   customValueOrder,
@@ -104,7 +103,6 @@ export function FilterGroup({
             checkboxId={`${checkboxIdBase}-${index}`}
             countId={`${idPrefix}-filter-count-${sanitizedKey}-${index}`}
             checked={currentFilters[facetKey]?.includes(bucket.key) ?? false}
-            disabled={isPending}
             onToggle={(checked) => onToggle(facetKey, bucket.key, checked)}
           />
         ))}
@@ -123,7 +121,6 @@ export function FilterGroup({
                   checked={
                     currentFilters[facetKey]?.includes(bucket.key) ?? false
                   }
-                  disabled={isPending}
                   onToggle={(checked) =>
                     onToggle(facetKey, bucket.key, checked)
                   }
