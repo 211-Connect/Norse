@@ -452,7 +452,11 @@ export function useAutocomplete({
   };
 
   const handlePointerDownOutside = useCallback((event: PointerEvent) => {
-    if (listboxRef.current?.contains(event.target as Node)) {
+    if (
+      listboxRef.current?.contains(event.target as Node) ||
+      (event.target instanceof Element &&
+        event.target.closest('[data-dismiss-keep]'))
+    ) {
       return;
     }
     setOpen(false);

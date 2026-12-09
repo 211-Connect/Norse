@@ -79,6 +79,8 @@ export function DistanceSelect({
   }, [appConfig?.search?.radiusOptions, distance, region]);
 
   const hasLocation = coords?.length == 2 || Boolean(region);
+  const selected =
+    distance && !radiusOptions.includes(Number(distance)) ? '0' : distance;
 
   // In an area the radius is miles past its outline, so none is "Area only".
   const formatNoDistance = () => {
@@ -123,7 +125,7 @@ export function DistanceSelect({
         contentId={DISTANCE_SELECT_CONTENT_ID}
         disabled={!hasLocation || disabled}
         onValueChange={setDistance}
-        value={distance}
+        value={selected}
       >
         <SelectTrigger
           id={DISTANCE_SELECT_TRIGGER_ID}
@@ -132,7 +134,7 @@ export function DistanceSelect({
           {/* Explicit children: Radix only fills SelectValue from the selected
               item after mount, which leaves the SSR trigger empty. */}
           <SelectValue placeholder={t('search.radius_placeholder')}>
-            {distance ? formatDistance(distance) : undefined}
+            {selected ? formatDistance(selected) : undefined}
           </SelectValue>
         </SelectTrigger>
         <SelectContent>

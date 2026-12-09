@@ -147,3 +147,42 @@ test('card actions share one row on a phone', async ({ page }) => {
     (await call.boundingBox())?.y,
   );
 });
+
+test('a radius that is not a distance is not shown as one', async ({
+  page,
+}) => {
+  for (const distance of ['-5', '99999']) {
+    await page.goto(searchUrl(`query=food&distance=${distance}&${PLACE}`));
+    await expect(page.locator('#distance-select-trigger')).toHaveText('Any');
+  }
+});
+
+test.describe('on a phone', () => {
+  test.use({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+    userAgent:
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
+    permissions: ['geolocation'],
+    geolocation: { latitude: 47.6062, longitude: -122.3321 },
+  });
+
+  test('a tap on Use my location uses it', async ({ page }) => {
+    await page.goto(
+      searchUrl('query=food&location=Spokane&coords=-117.426,47.6588'),
+    );
+    await expect(async () => {
+      await page.getByRole('button', { name: /change location/i }).click();
+      await expect(page.getByTestId('autocomplete-option').first()).toBeVisible(
+        {
+          timeout: 3000,
+        },
+      );
+    }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS * 2 });
+    await page.getByRole('button', { name: /use my location/i }).tap();
+    await expect(page).toHaveURL(/coords=-122\.33/, {
+      timeout: SEARCH_NAV_TIMEOUT_MS,
+    });
+  });
+});

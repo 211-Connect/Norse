@@ -108,6 +108,8 @@ export function UseMyLocationButton({ className }: { className?: string }) {
   return (
     <Button
       onClick={getUserLocation}
+      onMouseDown={(event) => event.preventDefault()}
+      data-dismiss-keep
       className={cn(
         'text-primary hover:bg-primary hover:text-primary-foreground flex h-auto gap-1 text-left whitespace-normal',
         className,
