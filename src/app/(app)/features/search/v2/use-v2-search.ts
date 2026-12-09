@@ -284,7 +284,8 @@ export function useNeedLabels(
   data: V2Response | null | undefined,
 ): Map<string, string> {
   const [memory, setMemory] = useAtom(needLabelMemoryAtom);
-  const current = useMemo(() => needLabelsOf(data), [data]);
+  const answered = useAnsweredNeedQuestion();
+  const current = useMemo(() => needLabelsOf(data, answered), [data, answered]);
   useEffect(() => {
     const added = [...current].filter(
       ([code, label]) => memory[code] !== label,

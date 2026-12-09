@@ -78,11 +78,14 @@ export function ShareButton({
 
     async function getShortUrl() {
       setIsShortUrlLoading(true);
-      const id = await shortenUrl(window.location.href, appConfig.tenantId);
+      const id = await shortenUrl(
+        window.location.href,
+        appConfig.tenantId,
+      ).catch(() => null);
       if (isCancelled) return;
-      const url = withOptionalCustomBasePath(
-        `${window.location.origin}/share/${id}`,
-      );
+      const url = id
+        ? withOptionalCustomBasePath(`${window.location.origin}/share/${id}`)
+        : window.location.href;
       setShortUrl(url);
       setIsShortUrlLoading(false);
     }

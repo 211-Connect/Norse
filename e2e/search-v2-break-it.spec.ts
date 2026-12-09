@@ -109,3 +109,41 @@ test('a place that matches nothing keeps the results and says so', async ({
   });
   expect(page.url()).toContain('location=Seattle');
 });
+
+test('a reloaded answered search says which need each card helps with', async ({
+  page,
+}) => {
+  await page.goto(
+    searchUrl(`query=food&needs=N-FOD-01&asked=area%3AN-FOD&${PLACE}`),
+  );
+  await expect(page.getByTestId('matched-needs').first()).toBeVisible({
+    timeout: SEARCH_NAV_TIMEOUT_MS,
+  });
+});
+
+test('share still gives a link when the short link service fails', async ({
+  page,
+}) => {
+  await page.goto(searchUrl(`query=food&${PLACE}`));
+  await expect(async () => {
+    await page.getByTestId('share-btn').click();
+    await expect(page.getByTestId('share-dialog')).toBeVisible({
+      timeout: 2000,
+    });
+  }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
+  await expect(page.getByTestId('copy-short-url-btn')).toContainText(
+    '/search?query=food',
+    { timeout: SEARCH_NAV_TIMEOUT_MS },
+  );
+});
+
+test('card actions share one row on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(searchUrl(`query=food&${PLACE}`));
+  const call = page.getByRole('link', { name: /^Call Food/ }).first();
+  const directions = page.getByRole('link', { name: /directions/i }).first();
+  await expect(call).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+  expect((await directions.boundingBox())?.y).toBe(
+    (await call.boundingBox())?.y,
+  );
+});
