@@ -103,6 +103,11 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      name: 'v2-map-card-link',
+      testMatch: ['**/search-v2-map-card-link.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       name: 'v2-answered-question',
       testMatch: ['**/search-v2-answered-question.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },

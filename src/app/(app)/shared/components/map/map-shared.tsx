@@ -17,6 +17,8 @@ export type MarkerDef = {
   inList?: boolean;
   /** The list card a click scrolls to, when it is not the marker's own `id`. */
   cardId?: string;
+  /** Ids of every resource at this location, for a card to find its pin. */
+  memberIds?: string[];
 };
 
 // Shared helpers

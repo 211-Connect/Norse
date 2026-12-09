@@ -8,6 +8,8 @@ import {
 
 import { isValidCoordinate } from '@/utils/isValidCoordinate';
 
+import { LINK_GOLD } from '@/app/(app)/shared/store/map-link';
+
 import { type MarkerDef, toPlaceKey, toPlacesSignature } from '../map-shared';
 
 /** Every location of the search, light. Uploaded once per search, not per page. */
@@ -407,6 +409,26 @@ const addCircleLayers = (map: MapLibreMap, tone: Tone) => {
   });
 };
 
+const LINKED_RING_ID = 'result-points-linked-ring';
+const LINKED_RING_WIDTH_PX = 3;
+
+/** A gold ring round the linked circle, over its count too. */
+const addLinkedRing = (map: MapLibreMap) => {
+  map.addLayer({
+    id: LINKED_RING_ID,
+    type: 'circle',
+    source: ACTIVE_SOURCE_ID,
+    filter: ['get', 'linked'],
+    paint: {
+      'circle-color': LINK_GOLD,
+      'circle-opacity': 0,
+      'circle-stroke-color': LINK_GOLD,
+      'circle-stroke-width': LINKED_RING_WIDTH_PX,
+      'circle-radius': toRadius('active'),
+    },
+  });
+};
+
 type Place = {
   coordinates: [number, number];
   resources: number;
@@ -469,6 +491,7 @@ export const setPointsData = (map: MapLibreMap, points: MarkerDef[]) => {
   uploaded.set(map, signature);
 
   TONES.forEach((tone) => addCircleLayers(map, tone));
+  addLinkedRing(map);
 };
 
 /** The lowest result layer on the map, to draw an area under every circle; undefined before any. */
@@ -476,6 +499,7 @@ export const getLowestPointsLayerId = (map: MapLibreMap) =>
   TONES.map((tone) => layerIds(tone).stacks).find((id) => map.getLayer(id));
 
 export const removePointsLayer = (map: MapLibreMap) => {
+  if (map.getLayer(LINKED_RING_ID)) map.removeLayer(LINKED_RING_ID);
   [...TONES].reverse().forEach((tone) => {
     const ids = layerIds(tone);
     [ids.counts, ids.circles, ids.stacks].forEach((layer) => {
@@ -516,19 +540,18 @@ export const describeShownPoints = (map: MapLibreMap) => {
 type ActivePlace = Place & { key: string };
 
 /** The hovered circle and the one whose popup is open, per map. */
-const active = new WeakMap<
-  MapLibreMap,
-  { hovered?: ActivePlace; selected?: ActivePlace }
->();
+type ActiveState = {
+  hovered?: ActivePlace;
+  selected?: ActivePlace;
+  linked?: ActivePlace;
+};
+const active = new WeakMap<MapLibreMap, ActiveState>();
 
 /** Draws the hovered and selected circles above all others, larger. */
-const drawActive = (
-  map: MapLibreMap,
-  next: { hovered?: ActivePlace; selected?: ActivePlace },
-) => {
+const drawActive = (map: MapLibreMap, next: ActiveState) => {
   active.set(map, next);
 
-  const features = (['hovered', 'selected'] as const).flatMap(
+  const features = (['hovered', 'selected', 'linked'] as const).flatMap(
     (state, stack) => {
       const place = next[state];
       if (!place) return [];
@@ -540,7 +563,8 @@ const drawActive = (
             key: place.key,
             resources: place.resources,
             tone: place.tone,
-            selected: state === 'selected',
+            selected: state !== 'hovered',
+            linked: state === 'linked',
             stack,
           },
           geometry: { type: 'Point' as const, coordinates: place.coordinates },
@@ -573,6 +597,26 @@ export const setSelectedPlace = (map: MapLibreMap, placeKey: string | null) => {
   drawActive(map, {
     ...current,
     selected: place && placeKey ? { ...place, key: placeKey } : undefined,
+  });
+};
+
+/**
+ * Marks the circle of the result card the reader is on, larger, on top of
+ * everything and ringed in gold. `null` clears it.
+ */
+export const setLinkedPlace = (map: MapLibreMap, placeKey: string | null) => {
+  if (!map.style) {
+    active.delete(map);
+    return;
+  }
+
+  const current = active.get(map) ?? {};
+  if ((current.linked?.key ?? null) === placeKey) return;
+
+  const place = placeKey ? places.get(map)?.get(placeKey) : undefined;
+  drawActive(map, {
+    ...current,
+    linked: place && placeKey ? { ...place, key: placeKey } : undefined,
   });
 };
 

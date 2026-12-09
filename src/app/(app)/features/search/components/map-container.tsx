@@ -180,6 +180,7 @@ export function MapContainer({ phoneView = false }: { phoneView?: boolean }) {
       const cardId = cardOfPin.get(site[0].id);
       return {
         ...toMarker(site, coords, t, { listIds: onPage, isLazy: true }),
+        memberIds: site.map((pin) => cardOfPin.get(pin.id) ?? pin.id),
         inList: onPage.has(site[0].id),
         ...(cardId && { cardId }),
       };
