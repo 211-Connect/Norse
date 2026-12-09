@@ -23,6 +23,7 @@ import { repeatedLocaleMiddleware } from './middlewares/repeatedLocaleMiddleware
 import { LOCALE_COOKIE, localeCookieOptions } from './lib/locale-cookie';
 import { keepLocaleCookieForDocumentNavigations } from './middlewares/localeCookieMiddleware';
 import { searchLinkCorrectionMiddleware } from './middlewares/searchLinkCorrectionMiddleware';
+import { markClientNavigation } from './lib/client-navigation';
 import { finishNavFrom, takeNavFrom } from './middlewares/navFromMiddleware';
 import {
   ensureSessionId,
@@ -641,6 +642,7 @@ export async function proxy(request: NextRequest) {
   // the first render and the Norse-API calls use the one the cookie gets.
   const { sessionId, minted: sessionIdMinted } = ensureSessionId(request);
 
+  markClientNavigation(request);
   // Before i18nRouter, which copies the request headers for the page (docs/nav-from.md).
   const navFrom = takeNavFrom(request);
 

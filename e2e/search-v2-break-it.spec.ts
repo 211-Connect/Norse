@@ -239,7 +239,10 @@ for (const viewport of [
     }) => {
       await page.route(/^(tel|sms):/, (route) => route.abort());
       await page.route('**/*', async (route) => {
-        if (route.request().headers()['rsc']) {
+        if (
+          route.request().headers()['rsc'] ||
+          route.request().url().includes('/api/v2-search')
+        ) {
           await new Promise((resolve) => setTimeout(resolve, 1500));
         }
         await route.fallback();
@@ -251,19 +254,38 @@ for (const viewport of [
         await expect(options.nth(1)).toBeVisible({ timeout: 3000 });
       }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
 
-      await options.nth(0).click();
-      await options.nth(1).click({ timeout: 1000 });
+      const labelOf = (index: number) =>
+        options
+          .nth(index)
+          .locator('xpath=ancestor::div[1]/label')
+          .innerText();
+      const [firstLabel, secondLabel] = [await labelOf(0), await labelOf(1)];
+      const option = (label: string) =>
+        page
+          .locator('label')
+          .filter({ hasText: label })
+          .getByRole('checkbox')
+          .first();
 
-      await expect(options.nth(0)).toHaveAttribute('data-state', 'checked');
-      await expect(options.nth(1)).toHaveAttribute('data-state', 'checked');
+      await option(firstLabel).click();
+      await option(secondLabel).click({ timeout: 1000 });
+
+      await expect(option(firstLabel)).toHaveAttribute('data-state', 'checked');
+      await expect(option(secondLabel)).toHaveAttribute(
+        'data-state',
+        'checked',
+      );
       await expect(async () => {
         const filters = new URL(page.url()).searchParams;
         expect(
           [...filters.keys()].filter((key) => key.startsWith('filters')),
         ).toHaveLength(2);
       }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS * 2 });
-      await expect(options.nth(0)).toHaveAttribute('data-state', 'checked');
-      await expect(options.nth(1)).toHaveAttribute('data-state', 'checked');
+      await expect(option(firstLabel)).toHaveAttribute('data-state', 'checked');
+      await expect(option(secondLabel)).toHaveAttribute(
+        'data-state',
+        'checked',
+      );
     });
   });
 }
