@@ -41,7 +41,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U norse-ng -d norse-ng"]
+      test: ['CMD-SHELL', 'pg_isready -U norse-ng -d norse-ng']
       interval: 5s
       timeout: 3s
       retries: 5
@@ -57,7 +57,7 @@ services:
     volumes:
       - valkey_data:/data
     healthcheck:
-      test: ["CMD", "valkey-cli", "ping"]
+      test: ['CMD', 'valkey-cli', 'ping']
       interval: 5s
       timeout: 3s
       retries: 5
@@ -77,10 +77,10 @@ services:
       - ./observability/alloy/config.alloy:/etc/alloy/config.alloy
       - alloy_data:/var/lib/alloy/data
     command:
-      - "run"
-      - "/etc/alloy/config.alloy"
-      - "--server.http.listen-addr=0.0.0.0:12345"
-      - "--storage.path=/var/lib/alloy/data"
+      - 'run'
+      - '/etc/alloy/config.alloy'
+      - '--server.http.listen-addr=0.0.0.0:12345'
+      - '--storage.path=/var/lib/alloy/data'
     depends_on:
       - prometheus
       - tempo
@@ -97,14 +97,14 @@ services:
       - ./prometheus.yml:/etc/prometheus/prometheus.yml
       - prometheus_data:/prometheus
     command:
-      - "--config.file=/etc/prometheus/prometheus.yml"
-      - "--storage.tsdb.path=/prometheus"
-      - "--storage.tsdb.retention.time=2d"
-      - "--web.console.libraries=/etc/prometheus/console_libraries"
-      - "--web.console.templates=/etc/prometheus/consoles"
-      - "--web.enable-lifecycle"
-      - "--web.enable-remote-write-receiver"
-      - "--enable-feature=exemplar-storage"
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=2d'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--web.enable-lifecycle'
+      - '--web.enable-remote-write-receiver'
+      - '--enable-feature=exemplar-storage'
     profiles:
       - observability
 
@@ -117,7 +117,7 @@ services:
       - ./observability/loki/config.yaml:/etc/loki/config.yaml
       - loki_data:/loki
     command:
-      - "-config.file=/etc/loki/config.yaml"
+      - '-config.file=/etc/loki/config.yaml'
     profiles:
       - observability
 
@@ -130,7 +130,7 @@ services:
       - ./tempo.yaml:/etc/tempo.yaml
       - tempo_data:/var/tempo
     command:
-      - "-config.file=/etc/tempo.yaml"
+      - '-config.file=/etc/tempo.yaml'
     profiles:
       - observability
 
@@ -156,7 +156,7 @@ services:
   umami:
     image: ghcr.io/umami-software/umami:latest
     ports:
-      - "4444:3000"
+      - '4444:3000'
     environment:
       DATABASE_URL: postgresql://umami:umami@umami-db:5432/umami
       APP_SECRET: replace-me-with-a-random-string
@@ -166,7 +166,7 @@ services:
     init: true
     restart: always
     healthcheck:
-      test: ["CMD-SHELL", "curl http://localhost:4444/api/heartbeat"]
+      test: ['CMD-SHELL', 'curl http://localhost:4444/api/heartbeat']
       interval: 5s
       timeout: 5s
       retries: 5
@@ -180,12 +180,12 @@ services:
       POSTGRES_USER: umami
       POSTGRES_PASSWORD: umami
     ports:
-      - "5431:5432"
+      - '5431:5432'
     volumes:
       - umami-db-data:/var/lib/postgresql/data
     restart: always
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
       interval: 5s
       timeout: 5s
       retries: 5
@@ -203,7 +203,7 @@ services:
     volumes:
       - analytics_redis_data:/data
     healthcheck:
-      test: ["CMD", "valkey-cli", "ping"]
+      test: ['CMD', 'valkey-cli', 'ping']
       interval: 5s
       timeout: 3s
       retries: 5
@@ -226,7 +226,7 @@ services:
     volumes:
       - analytics_db_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U analytics_admin -d analytics"]
+      test: ['CMD-SHELL', 'pg_isready -U analytics_admin -d analytics']
       interval: 5s
       timeout: 3s
       retries: 5
