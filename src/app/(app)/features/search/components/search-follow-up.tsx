@@ -14,6 +14,7 @@ import { cn } from '@/app/(app)/shared/lib/utils';
 import { trackQuestionAnswered, trackQuestionShown } from '../v2/v2-analytics';
 import { NOT_CRISIS_BUTTON, EmergencyBox } from './emergency-box';
 import { QuestionSkeleton } from './question-skeleton';
+import { newSearchNavigationsAtom } from '../v2/results-loading';
 import { ResultsPlaceStep } from './results-place-step';
 import { hasSavedLocation } from '../v2/guide-rules';
 import { useCrisis } from '../v2/use-crisis';
@@ -562,13 +563,15 @@ export function SearchRefineQuestion() {
     questionRef.current?.focus({ preventScroll: true });
   }, [question.id]);
 
+  const newSearchPending = useAtomValue(newSearchNavigationsAtom) > 0;
   const freshLabel = useRef(label);
   if (data && !isPlaceholderData) freshLabel.current = label;
 
   if (!label || refine) return null;
   if (
-    isFetching &&
-    (!data || (isPlaceholderData && freshLabel.current !== label))
+    newSearchPending ||
+    (isFetching &&
+      (!data || (isPlaceholderData && freshLabel.current !== label)))
   )
     return <QuestionSkeleton />;
   if (!data) return null;
@@ -683,7 +686,7 @@ export function SearchRefineQuestion() {
         >
           <div
             className={cn(
-              'lg:sticky lg:top-0 lg:z-20 lg:-mx-4 lg:-mt-4 lg:rounded-t-lg lg:border-b lg:bg-white lg:px-4 lg:py-1',
+              'lg:sticky lg:top-0 lg:z-20 lg:-mx-[17px] lg:-mt-[17px] lg:rounded-t-lg lg:border lg:border-inherit lg:bg-white lg:px-[17px] lg:py-1',
               collapsed && 'lg:rounded-b-lg lg:border-b-0',
             )}
           >

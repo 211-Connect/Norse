@@ -14,7 +14,8 @@ import { areaDistance, DEFAULT_RADIUS_MATCH } from '@/types/areaSearch';
 /**
  * One line under the radius select on an area search, saying what the picked
  * radius adds, per the tenant's "Radius: what it reaches" setting
- * (`radiusMatch`) — see docs/area-search.md. Nothing for an address search.
+ * (`radiusMatch`) — see docs/area-search.md. Nothing for an address search
+ * or an area-only search.
  */
 export function RadiusExplainer({ className }: { className?: string }) {
   const { t } = useTranslation('page-search');
@@ -22,13 +23,11 @@ export function RadiusExplainer({ className }: { className?: string }) {
   const region = useAtomValue(searchRegionAtom);
   const distance = useAtomValue(searchDistanceAtom);
 
-  if (!region) return null;
-
   const miles = areaDistance(distance);
+  if (!region || !miles) return null;
+
   const radiusMatch = appConfig?.search?.radiusMatch ?? DEFAULT_RADIUS_MATCH;
-  const text = miles
-    ? t(`radius_hint_${radiusMatch}`, { miles })
-    : t('radius_hint_area_only');
+  const text = t(`radius_hint_${radiusMatch}`, { miles });
 
   return (
     <p

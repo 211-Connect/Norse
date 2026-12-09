@@ -7,7 +7,6 @@ import {
   hotlinesOf,
   useV2Search,
 } from '../../v2/use-v2-search';
-import { AnsweredQuestion } from '../answered-question';
 import { EmergencyLine } from '../emergency-line';
 import { SearchRefineQuestion } from '../search-follow-up';
 
@@ -20,7 +19,6 @@ export function FilterPanelV2Refine() {
   return (
     <>
       <SearchGuideWhenRefining />
-      <AnsweredQuestion />
       <SearchRefineQuestion />
     </>
   );

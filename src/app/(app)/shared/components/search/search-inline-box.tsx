@@ -82,7 +82,7 @@ export function SearchInlineBox({
     !isEverywhereLocation(searchLocation);
   const [unknownPlaceError, setUnknownPlaceError] = useState(false);
   const [isPending, startTransition] = useTransition();
-  useReportResultsLoading(isPending);
+  useReportResultsLoading(isPending, true);
   const loading = isPending || navigating || isFetching;
   const [isBusy, setIsBusy] = useState(false);
   const [editingLocation, setEditingLocation] = useState(false);
