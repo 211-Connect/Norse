@@ -169,7 +169,7 @@ export function V2SeedProvider({
   return createElement(V2SeedContext.Provider, { value: seed }, children);
 }
 
-function useV2Locale(): string | undefined {
+export function useV2Locale(): string | undefined {
   const { i18n } = useTranslation();
   return i18n.language || undefined;
 }

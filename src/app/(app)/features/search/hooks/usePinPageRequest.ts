@@ -1,0 +1,89 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { useAtom, useSetAtom } from 'jotai';
+import { usePathname, useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
+import { scrollToResult } from '@/app/(app)/shared/lib/scroll-to-result';
+import {
+  pickedCardIdAtom,
+  pinPageRequestAtom,
+} from '@/app/(app)/shared/store/map-link';
+
+import { useSearchResults } from '../context/search-results-context';
+import { findResultPage } from '../v2/find-result-page';
+import {
+  useV2Locale,
+  useV2Url,
+  v2CallString,
+  v2PrefetchOptions,
+} from '../v2/use-v2-search';
+import { v2PageCap } from '../v2/v2-server-plan';
+
+const range = (last: number) => Array.from({ length: last }, (_, i) => i + 1);
+
+/**
+ * A click on a map pin whose result is on another page: finds that page,
+ * opens it, then scrolls to the card and outlines it.
+ */
+export function usePinPageRequest() {
+  const [requestedId, setRequestedId] = useAtom(pinPageRequestAtom);
+  const setPicked = useSetAtom(pickedCardIdAtom);
+  const { results, totalResults, currentPage } = useSearchResults();
+  const { params } = useV2Url();
+  const { tenantId, search } = useAppConfig();
+  const { i18n } = useTranslation();
+  const locale = useV2Locale();
+  const queryClient = useQueryClient();
+  const router = useRouter();
+  const pathname = usePathname();
+  const [arrivingCardId, setArrivingCardId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!requestedId) return;
+    setRequestedId(null);
+    const limit = search.resultsLimit;
+    if (!limit) return;
+
+    const cap = v2PageCap(search, limit);
+    const last = Math.min(Math.ceil(totalResults / limit), cap ?? Infinity);
+    const urlFor = (page: number) => {
+      const next = new URLSearchParams(params.toString());
+      if (page > 1) next.set('page', String(page));
+      else next.delete('page');
+      return next;
+    };
+
+    void findResultPage({
+      pinId: requestedId,
+      pages: range(last),
+      skip: currentPage,
+      locale: i18n.language,
+      load: (page) =>
+        queryClient
+          .fetchQuery(
+            v2PrefetchOptions({
+              tenantId,
+              locale,
+              callString: v2CallString(urlFor(page), cap),
+              limit,
+            }),
+          )
+          .catch(() => undefined),
+    }).then((found) => {
+      if (!found) return;
+      setArrivingCardId(found.cardId);
+      router.push(`${pathname}?${urlFor(found.page).toString()}`, {
+        scroll: false,
+      });
+    });
+  }, [requestedId]);
+
+  useEffect(() => {
+    if (!arrivingCardId) return;
+    if (!results.some((result) => result._id === arrivingCardId)) return;
+    setArrivingCardId(null);
+    scrollToResult(arrivingCardId, setPicked);
+  }, [arrivingCardId, results, setPicked]);
+}

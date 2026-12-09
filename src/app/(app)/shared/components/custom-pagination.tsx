@@ -1,6 +1,10 @@
 'use client';
 
-import { ChevronLeftIcon, ChevronRightIcon } from '@radix-ui/react-icons';
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  DoubleArrowLeftIcon,
+} from '@radix-ui/react-icons';
 import { type ReactNode, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -60,6 +64,12 @@ function PageStepper({
       className="flex items-center whitespace-nowrap text-sm"
       data-testid="page-stepper"
     >
+      {activePage > 1 &&
+        arrow(
+          1,
+          t('first_page', { defaultValue: 'Go to first page' }),
+          DoubleArrowLeftIcon,
+        )}
       {arrow(activePage - 1, 'Go to previous page', ChevronLeftIcon)}
       {rangeLabel}
       {arrow(activePage + 1, 'Go to next page', ChevronRightIcon)}
@@ -93,6 +103,7 @@ export function CustomPagination({
   compact,
   stepperLabel,
 }: CustomPaginationProps) {
+  const { t } = useTranslation('page-search');
   const { stringifiedSearchParams, stringifySearchParams } =
     useClientSearchParams();
 
@@ -191,6 +202,22 @@ export function CustomPagination({
     total > 1 && (
       <Pagination>
         <PaginationContent className="flex-wrap justify-center">
+          {activePage > 1 && (
+            <PaginationItem>
+              <PaginationLink
+                href={createPageHref(1)}
+                prefetch={false}
+                aria-label={t('first_page', {
+                  defaultValue: 'Go to first page',
+                })}
+                className="h-[30px] px-2"
+                onClick={onPageClick(1)}
+                data-testid="first-page"
+              >
+                {t('first_page_short', { defaultValue: 'First page' })}
+              </PaginationLink>
+            </PaginationItem>
+          )}
           {activePage > 1 && (
             <PaginationItem>
               <PaginationPrevious

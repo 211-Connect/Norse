@@ -28,6 +28,7 @@ import {
 
 import { useEffectiveSearchParams } from '../context/fixed-search-context';
 import { useSearchResults } from '../context/search-results-context';
+import { usePinPageRequest } from '../hooks/usePinPageRequest';
 import { SearchCardLayoutConfig } from '../types/card-layout-config';
 import { PrintableDirectoryContextBanner } from './printable-directory-context-banner';
 import { RenderResults } from './render-results';
@@ -113,6 +114,7 @@ export function ResultsSection({
   const { failed } = useV2Failure();
   const resultsCount = results.length;
   const sectionRef = useRef<HTMLElement>(null);
+  usePinPageRequest();
   const firstResultId = results[0]?._id;
   useEffect(() => {
     if (sectionRef.current) sectionRef.current.scrollTop = 0;
