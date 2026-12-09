@@ -26,6 +26,8 @@ services:
       UMAMI_API_URL: http://umami:4444
       OTEL_EXPORTER_OTLP_ENDPOINT: http://alloy:4318
       DEPLOYMENT_ENVIRONMENT: local
+    profiles:
+      - app
 
   norse-db:
     image: postgres:18
@@ -39,12 +41,15 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U norse-ng -d norse-ng']
+      test: ["CMD-SHELL", "pg_isready -U norse-ng -d norse-ng"]
       interval: 5s
       timeout: 3s
       retries: 5
+    profiles:
+      - deps
+      - app # norse-app depends on it
 
-  valkey:
+  norse-redis:
     image: valkey/valkey:8.1
     restart: always
     ports:
@@ -52,11 +57,14 @@ services:
     volumes:
       - valkey_data:/data
     healthcheck:
-      test: ['CMD', 'valkey-cli', 'ping']
+      test: ["CMD", "valkey-cli", "ping"]
       interval: 5s
       timeout: 3s
       retries: 5
     command: valkey-server --appendonly yes --requirepass norse-ng
+    profiles:
+      - deps
+      - app # norse-app depends on it
 
   # OTLP gateway: the only OTLP entry point, mirrors production `alloy-otlp`.
   alloy:
@@ -69,14 +77,16 @@ services:
       - ./observability/alloy/config.alloy:/etc/alloy/config.alloy
       - alloy_data:/var/lib/alloy/data
     command:
-      - 'run'
-      - '/etc/alloy/config.alloy'
-      - '--server.http.listen-addr=0.0.0.0:12345'
-      - '--storage.path=/var/lib/alloy/data'
+      - "run"
+      - "/etc/alloy/config.alloy"
+      - "--server.http.listen-addr=0.0.0.0:12345"
+      - "--storage.path=/var/lib/alloy/data"
     depends_on:
       - prometheus
       - tempo
       - loki
+    profiles:
+      - observability
 
   prometheus:
     image: prom/prometheus:v3.9.1
@@ -87,14 +97,16 @@ services:
       - ./prometheus.yml:/etc/prometheus/prometheus.yml
       - prometheus_data:/prometheus
     command:
-      - '--config.file=/etc/prometheus/prometheus.yml'
-      - '--storage.tsdb.path=/prometheus'
-      - '--storage.tsdb.retention.time=2d'
-      - '--web.console.libraries=/etc/prometheus/console_libraries'
-      - '--web.console.templates=/etc/prometheus/consoles'
-      - '--web.enable-lifecycle'
-      - '--web.enable-remote-write-receiver'
-      - '--enable-feature=exemplar-storage'
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time=2d"
+      - "--web.console.libraries=/etc/prometheus/console_libraries"
+      - "--web.console.templates=/etc/prometheus/consoles"
+      - "--web.enable-lifecycle"
+      - "--web.enable-remote-write-receiver"
+      - "--enable-feature=exemplar-storage"
+    profiles:
+      - observability
 
   loki:
     image: grafana/loki:3.7.9
@@ -105,7 +117,9 @@ services:
       - ./observability/loki/config.yaml:/etc/loki/config.yaml
       - loki_data:/loki
     command:
-      - '-config.file=/etc/loki/config.yaml'
+      - "-config.file=/etc/loki/config.yaml"
+    profiles:
+      - observability
 
   tempo:
     image: grafana/tempo:3.1.1
@@ -116,7 +130,9 @@ services:
       - ./tempo.yaml:/etc/tempo.yaml
       - tempo_data:/var/tempo
     command:
-      - '-config.file=/etc/tempo.yaml'
+      - "-config.file=/etc/tempo.yaml"
+    profiles:
+      - observability
 
   grafana:
     image: grafana/grafana:12.3
@@ -134,11 +150,13 @@ services:
       - prometheus
       - tempo
       - loki
+    profiles:
+      - observability
 
   umami:
     image: ghcr.io/umami-software/umami:latest
     ports:
-      - '4444:3000'
+      - "4444:3000"
     environment:
       DATABASE_URL: postgresql://umami:umami@umami-db:5432/umami
       APP_SECRET: replace-me-with-a-random-string
@@ -148,10 +166,12 @@ services:
     init: true
     restart: always
     healthcheck:
-      test: ['CMD-SHELL', 'curl http://localhost:4444/api/heartbeat']
+      test: ["CMD-SHELL", "curl http://localhost:4444/api/heartbeat"]
       interval: 5s
       timeout: 5s
       retries: 5
+    profiles:
+      - umami
 
   umami-db:
     image: postgres:17.5
@@ -160,15 +180,58 @@ services:
       POSTGRES_USER: umami
       POSTGRES_PASSWORD: umami
     ports:
-      - '5431:5432'
+      - "5431:5432"
     volumes:
       - umami-db-data:/var/lib/postgresql/data
     restart: always
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       timeout: 5s
       retries: 5
+    profiles:
+      - umami
+
+  analytics-redis:
+    image: valkey/valkey:8.1
+    restart: always
+    ports:
+      - ${ANALYTICS_REDIS_PORT:-6380}:6379
+    environment:
+      # Read by valkey-cli in the healthcheck.
+      REDISCLI_AUTH: ${ANALYTICS_REDIS_PASSWORD:-analytics}
+    volumes:
+      - analytics_redis_data:/data
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    command: >-
+      valkey-server --appendonly yes --appendfsync everysec
+      --maxmemory 1gb --maxmemory-policy noeviction
+      --requirepass ${ANALYTICS_REDIS_PASSWORD:-analytics}
+    profiles:
+      - analytics
+
+  analytics-db:
+    image: postgres:17
+    restart: always
+    ports:
+      - ${ANALYTICS_DB_PORT:-5433}:5432
+    environment:
+      POSTGRES_USER: analytics_admin
+      POSTGRES_PASSWORD: ${ANALYTICS_DB_ADMIN_PASSWORD:-analytics}
+      POSTGRES_DB: analytics
+    volumes:
+      - analytics_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U analytics_admin -d analytics"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    profiles:
+      - analytics
 
 volumes:
   postgres_data:
@@ -179,3 +242,5 @@ volumes:
   grafana_data:
   umami-db-data:
   tempo_data:
+  analytics_redis_data:
+  analytics_db_data:
