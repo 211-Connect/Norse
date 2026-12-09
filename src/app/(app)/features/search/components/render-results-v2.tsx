@@ -1,7 +1,7 @@
 'use client';
 
 import { useAtomValue } from 'jotai';
-import { Fragment, useEffect, useMemo } from 'react';
+import { Fragment, useCallback, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { LabeledLine } from '@/app/(app)/features/resource/components/resource-components/labeled-line';
@@ -11,7 +11,10 @@ import { useSearchResults } from '../context/search-results-context';
 import { SearchCardLayoutConfig } from '../types/card-layout-config';
 import {
   groupByMatchedNeeds,
+  inNeedTab,
   isWeakMatch,
+  needTabsOf,
+  resolveNeedTab,
   useNeedLabels,
   useV2Navigate,
   useV2Search,
@@ -22,6 +25,7 @@ import { resultRank } from '../utils/result-rank';
 import { CardLayoutRenderer } from './card-layout-renderer';
 import { CrisisCard } from './emergency-box';
 import { FoldLocations } from './fold-locations';
+import { NeedTabs } from './need-tabs';
 import { NoResultsCard } from './no-results-card';
 import { ResultsNoteView } from './results-note';
 import { ResultsPlaceStep } from './results-place-step';
@@ -117,6 +121,35 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     Array.isArray(hit.matched_needs),
   );
 
+  const tabs = useMemo(
+    () =>
+      needTabsOf(
+        results
+          .filter((_, i) => !(highlighted && i < crisisIds.length))
+          .map((result) => ({ matched_needs: matchedById.get(result._id) })),
+        needs,
+        needLabels,
+        {
+          all: tSearch('need_tabs_all', { defaultValue: 'All results' }),
+          every: tSearch('need_tabs_every', {
+            defaultValue: 'Matches all needs',
+          }),
+        },
+      ),
+    [results, highlighted, crisisIds, matchedById, needs, needLabels, tSearch],
+  );
+  const activeTab = resolveNeedTab(tabs, params.get('need_tab'));
+  const selectTab = useCallback((key: string) => {
+    const next = new URLSearchParams(window.location.search);
+    if (key === 'all') next.delete('need_tab');
+    else next.set('need_tab', key);
+    window.history.replaceState(
+      window.history.state,
+      '',
+      `${window.location.pathname}?${next.toString()}`,
+    );
+  }, []);
+
   const weak = isWeakMatch(data) && needs.length === 0;
   const noMatch =
     needsChecked &&
@@ -200,9 +233,27 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
           services match your search words.
         </p>
       )}
+      {v2 && tabs.length > 0 && (
+        <NeedTabs
+          tabs={tabs}
+          active={activeTab}
+          pageOnly={totalResults > fetched.length}
+          onSelect={selectTab}
+        />
+      )}
       {results.map((result, i) => {
         const group = groups[i];
         const isCrisis = highlighted && i < crisisIds.length;
+        if (
+          !isCrisis &&
+          !inNeedTab(
+            { matched_needs: matchedById.get(result._id) },
+            needs,
+            activeTab,
+          )
+        ) {
+          return null;
+        }
         const helpsWith = helpsWithItems(
           matchedById.get(result._id),
           needs,

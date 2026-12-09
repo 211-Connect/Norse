@@ -296,7 +296,62 @@ export function groupByMatchedNeeds(
   });
 }
 
+export const topNeedOf = (code: string) =>
+  code.split('-').slice(0, 2).join('-');
+
+export type NeedTab = { key: string; label: string; count: number };
+
+type MatchedHit = { matched_needs?: readonly string[] };
+
+export function inNeedTab(
+  hit: MatchedHit,
+  picked: readonly string[],
+  key: string,
+): boolean {
+  if (key === 'all') return true;
+  if (key === 'every') return groupByMatchedNeeds([hit], picked)[0] === 'all';
+  return (hit.matched_needs ?? []).some((code) => topNeedOf(code) === key);
+}
+
+export function needTabsOf(
+  hits: readonly MatchedHit[],
+  picked: readonly string[],
+  labels: ReadonlyMap<string, string>,
+  text = { all: 'All results', every: 'Matches all needs' },
+): NeedTab[] {
+  const areas = [...new Set(picked.map(topNeedOf))];
+  if (areas.length < 2 || !hits.some((h) => Array.isArray(h.matched_needs))) {
+    return [];
+  }
+  const count = (key: string) =>
+    hits.filter((hit) => inNeedTab(hit, picked, key)).length;
+  const every = count('every');
+  const nameOf = (area: string) =>
+    [area, ...picked.filter((c) => topNeedOf(c) === area)]
+      .map((c) => labels.get(c))
+      .find(Boolean);
+  return [
+    { key: 'all', label: text.all, count: hits.length },
+    ...(every > 0 && every < hits.length
+      ? [{ key: 'every', label: text.every, count: every }]
+      : []),
+    ...areas.flatMap((area) => {
+      const label = nameOf(area);
+      const n = count(area);
+      return label && n > 0 ? [{ key: area, label, count: n }] : [];
+    }),
+  ];
+}
+
+export function resolveNeedTab(
+  tabs: readonly NeedTab[],
+  key: string | null,
+): string {
+  return key && tabs.some((t) => t.key === key) ? key : 'all';
+}
+
 const PER_QUERY = [
+  'need_tab',
   'urgency',
   'needs',
   'passed_needs',
