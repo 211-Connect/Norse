@@ -222,7 +222,7 @@ test('the emergency popup is gone: the guide and refine card use the crisis view
 
 test('guide back: small arrow beside the title, never back to the emergency question', () => {
   const guide = read(`${APP}shared/components/search/search-guide.tsx`);
-  assert.match(guide, /aria-label="Previous question"/);
+  assert.match(guide, /aria-label=\{t\('search\.previous_question'\)\}/);
   assert.doesNotMatch(guide, />\s*Back\s*<\/button>/);
   assert.match(guide, /id !== emergencyId && i >= askedAtStart\.current/);
   assert.match(guide, /backToAnswer\(asked\.length - lastBackIdx\)/);

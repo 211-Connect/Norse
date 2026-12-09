@@ -309,12 +309,13 @@ const PINNED =
   'fixed inset-x-0 top-12 z-30 flex max-h-[calc(100dvh-8rem)] flex-col gap-1 overflow-y-auto overscroll-contain border-b bg-white px-2.5 py-1 shadow-sm print:hidden';
 
 function BackChevron({ onClick }: { onClick: () => void }) {
+  const { t } = useTranslation('common');
   return (
     <Button
       variant="ghost"
       size="icon"
       type="button"
-      aria-label="Previous question"
+      aria-label={t('search.previous_question')}
       className="text-primary hover:bg-primary/10 -ml-2 size-11 shrink-0 self-start rounded-full"
       data-testid="refine-back"
       onClick={onClick}

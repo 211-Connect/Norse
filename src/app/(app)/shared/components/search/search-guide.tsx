@@ -615,7 +615,7 @@ export function SearchGuideFromUrl({
                 className="size-4 motion-safe:animate-spin"
                 aria-hidden="true"
               />
-              Looking at your search…
+              {t('search.looking_at_search')}
             </>
           )}
         </p>
@@ -672,7 +672,7 @@ export function SearchGuideFromUrl({
                         variant="ghost"
                         size="icon"
                         type="button"
-                        aria-label="Previous question"
+                        aria-label={t('search.previous_question')}
                         className="text-primary hover:bg-primary/10 -ml-2 size-9 shrink-0 rounded-full"
                         data-testid="guide-back"
                         onClick={goBack}
