@@ -11,6 +11,8 @@ export type ResultType = {
   summary: string;
   description: string;
   location: Location | null;
+  /** v2 area search: miles from the service's map point to the area's outline. */
+  distanceMiles?: number;
   name: string;
   locationName: string | null;
   organizationAlternateName: string | null;

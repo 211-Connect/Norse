@@ -12,9 +12,15 @@ import { V2_FORWARD, validV2Value } from './v2-request';
 import { v2CallString } from './v2-seed';
 import { addTown, type TownSource } from './v2-typed-town';
 
+import type { V2Response } from './v2-contract';
 import type { SearchPin } from '../utils/map-pins';
 
-const PAGING_KEYS: readonly string[] = ['page', 'sort', 'limit'];
+const PAGING_KEYS: readonly string[] = [
+  'page',
+  'sort',
+  'limit',
+  'include_pins',
+];
 
 const PINS_ONLY_KEYS = [
   'other',
@@ -114,6 +120,27 @@ export function toSearchPins(
     coordinates: pin.coordinates,
     ...(pin.group_key && { groupKey: pin.group_key }),
   }));
+}
+
+export function searchResponsePins(
+  response: Pick<V2Response, 'pins'> | null | undefined,
+): SearchPin[] | null {
+  if (!Array.isArray(response?.pins)) return null;
+  return response.pins
+    .filter(
+      (pin) =>
+        pin &&
+        typeof pin.id === 'string' &&
+        isCoordinate([pin.lng, pin.lat]),
+    )
+    .map((pin) => ({
+      id: pin.id,
+      resourceId: null,
+      name: pin.name,
+      address: '',
+      coordinates: [pin.lng, pin.lat],
+      ...(pin.group_key && { groupKey: pin.group_key }),
+    }));
 }
 
 export function pinsCallEnabled({

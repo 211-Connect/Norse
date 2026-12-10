@@ -3,6 +3,8 @@
 import { PropsWithChildren, createContext, useContext } from 'react';
 
 import { type ResultType } from '@/app/(app)/shared/store/results';
+
+import { type SearchPin } from '../utils/map-pins';
 import { type SortOption } from '@/app/(app)/shared/utils/getSortOption';
 import { type FiltersMap } from '@/types/search';
 import { isValidCoordinate } from '@/utils/isValidCoordinate';
@@ -26,6 +28,11 @@ export type SearchResultsData = {
    * or null to map only the current page's `results`.
    */
   pinsQuery: string | null;
+  /**
+   * Every result's pin when the search response carried them (v2 `include_pins`):
+   * null when it had none, undefined to fetch them with `pinsQuery`.
+   */
+  pins?: SearchPin[] | null;
   /** 1-based page of `results`. */
   currentPage: number;
   filters: FiltersMap;

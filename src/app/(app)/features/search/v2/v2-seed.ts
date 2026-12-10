@@ -123,5 +123,7 @@ export function v2CallString(
   }
 
   for (const [key, value] of v2FilterPairs(params)) call.append(key, value);
+  const mapNeedsPins = maxPage !== undefined;
+  if (mapNeedsPins) call.set('include_pins', 'true');
   return call.toString();
 }

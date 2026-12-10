@@ -17,7 +17,7 @@ import {
 } from '../context/search-results-context';
 import { useV2Facets, useV2Search } from '../v2/use-v2-search';
 import { emergencyQuestionOf, type V2Response } from '../v2/v2-contract';
-import { v2PinsPageQuery } from '../v2/v2-pins';
+import { searchResponsePins, v2PinsPageQuery } from '../v2/v2-pins';
 import { cappedListTotal } from '../v2/v2-server-plan';
 import { v2CallFailed, v2Results } from '../v2/v2-results';
 import { LoadedPagesContext, useLoadMorePages } from '../v2/use-loaded-pages';
@@ -143,6 +143,9 @@ export function V2ResultsBridge({
                       }),
                   filters: facets ?? base.filters,
                   pinsQuery: query ? v2PinsQuery : base.pinsQuery,
+                  ...(query && {
+                    pins: isPlaceholderData ? null : searchResponsePins(data),
+                  }),
                 }
           }
         >
