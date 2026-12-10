@@ -57,7 +57,7 @@ test('needTabsOf: a plain search (no matched_needs) gives no tabs', () => {
   assert.deepEqual(needTabsOf([{}, {}], picked, labels), []);
 });
 
-test('needTabsOf: with picks in 2+ areas Matches all needs always shows, even with 0 cards (Lucas URL: rent + food stamps)', () => {
+test('needTabsOf: with picks in 2+ areas Matches all needs is hidden when no card matches all (Lucas 12-10; URL: rent + food stamps)', () => {
   const split = [
     { matched_needs: ['N-HOU-02'] },
     { matched_needs: ['N-FOD-06'] },
@@ -67,7 +67,6 @@ test('needTabsOf: with picks in 2+ areas Matches all needs always shows, even wi
     tabs.map((t) => [t.key, t.count]),
     [
       ['all', 2],
-      ['every', 0],
       ['N-FOD', 1],
     ],
   );
@@ -80,34 +79,65 @@ test('needTabsOf: two picks in one tier-1 area make one tab and no Matches-all t
     { matched_needs: ['N-MON-02'] },
     { matched_needs: ['N-MON-01', 'N-MON-02'] },
   ];
-  assert.deepEqual(
-    needTabsOf(cards, ['N-MON-01', 'N-MON-02'], money),
-    [
-      { key: 'all', label: 'All results', count: 3 },
-      { key: 'N-MON', label: 'Helps with Money', count: 3 },
-    ],
-  );
+  assert.deepEqual(needTabsOf(cards, ['N-MON-01', 'N-MON-02'], money), [
+    { key: 'all', label: 'All results', count: 3 },
+    { key: 'N-MON', label: 'Helps with Money', count: 3 },
+  ]);
 });
 
 test('inNeedTab: an area tab keeps only cards that match a picked need of that area', () => {
   assert.equal(
-    inNeedTab({ matched_needs: ['N-FOD-02'] }, ['N-FOD-01', 'N-HLT-01'], 'N-FOD'),
+    inNeedTab(
+      { matched_needs: ['N-FOD-02'] },
+      ['N-FOD-01', 'N-HLT-01'],
+      'N-FOD',
+    ),
     false,
   );
   assert.equal(
-    inNeedTab({ matched_needs: ['N-FOD-01'] }, ['N-FOD-01', 'N-HLT-01'], 'N-FOD'),
+    inNeedTab(
+      { matched_needs: ['N-FOD-01'] },
+      ['N-FOD-01', 'N-HLT-01'],
+      'N-FOD',
+    ),
     true,
   );
 });
 
-test('resolveNeedTab: an empty Matches-all tab is not the default', () => {
+test('resolveNeedTab: with no Matches-all tab the default is All results', () => {
   const tabs = needTabsOf(
-    [{ matched_needs: ['N-FOD-01'] }],
+    [{ matched_needs: ['N-FOD-01'] }, { matched_needs: ['N-HLT-01'] }],
     picked,
     labels,
   );
-  assert.equal(tabs.find((t) => t.key === 'every')?.count, 0);
-  assert.equal(resolveNeedTab(tabs, null), 'N-FOD');
+  assert.equal(
+    tabs.some((t) => t.key === 'every'),
+    false,
+  );
+  assert.equal(resolveNeedTab(tabs, null), 'all');
+});
+
+test('needTabsOf: the All tab count can be the full result total, not only the held cards', () => {
+  const tabs = needTabsOf(hits, picked, labels, undefined, 40);
+  assert.equal(tabs[0].count, 40);
+  assert.equal(tabs.find((t) => t.key === 'every')?.count, 1);
+});
+
+test('NeedTabs: each tab label shows its service count', async () => {
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const { createElement } = await import('react');
+  const { NeedTabs } =
+    await import('../src/app/(app)/features/search/components/need-tabs');
+  const html = renderToStaticMarkup(
+    createElement(NeedTabs, {
+      tabs: needTabsOf(hits, picked, labels),
+      active: 'all',
+      onSelect: () => {},
+    }),
+  );
+  assert.match(html, /All results[^<]*(<[^>]+>)*\s*\(?3\)?/);
+  assert.match(html, /Helps with Food[^<]*(<[^>]+>)*\s*\(?2\)?/);
+  assert.match(html, /Matches all needs[^<]*(<[^>]+>)*\s*\(?1\)?/);
 });
 
 test('tabScopeOf: inside a tab the count and the card numbers restart at 1', () => {
@@ -119,7 +149,7 @@ test('tabScopeOf: inside a tab the count and the card numbers restart at 1', () 
   assert.equal(scope.rankOf.has('a'), false);
 });
 
-test('needTabsOf: a tab with no cards is left out; Matches-all stays whenever a card matches every need', () => {
+test('needTabsOf: a tab with no cards is left out, Matches-all included', () => {
   const same = [
     { matched_needs: ['N-FOD-01', 'N-HLT-01'] },
     { matched_needs: ['N-FOD-01', 'N-HLT-01'] },
@@ -131,7 +161,7 @@ test('needTabsOf: a tab with no cards is left out; Matches-all stays whenever a 
   const onlyFood = [{ matched_needs: ['N-FOD-01'] }];
   assert.deepEqual(
     needTabsOf(onlyFood, picked, labels).map((t) => t.key),
-    ['all', 'every', 'N-FOD'],
+    ['all', 'N-FOD'],
   );
 });
 
@@ -154,7 +184,7 @@ test('inNeedTab: all keeps every card, every keeps cards matching every picked n
   assert.equal(inNeedTab(hits[1], picked, 'every'), false);
 });
 
-test('resolveNeedTab: the default is Matches all needs, else the first need tab, else All', () => {
+test('resolveNeedTab: the default is Matches all needs, else All results', () => {
   const tabs = needTabsOf(hits, picked, labels);
   assert.equal(resolveNeedTab(tabs, 'N-HLT'), 'N-HLT');
   assert.equal(resolveNeedTab(tabs, 'all'), 'all');
@@ -165,9 +195,9 @@ test('resolveNeedTab: the default is Matches all needs, else the first need tab,
     picked,
     labels,
   );
-  assert.equal(resolveNeedTab(noEvery, null), 'N-FOD');
+  assert.equal(resolveNeedTab(noEvery, null), 'all');
   const one = needTabsOf([{ matched_needs: ['N-FOD-01'] }], picked, labels);
-  assert.equal(resolveNeedTab(one, null), 'N-FOD');
+  assert.equal(resolveNeedTab(one, null), 'all');
   assert.equal(resolveNeedTab([], 'N-FOD'), 'all');
 });
 
