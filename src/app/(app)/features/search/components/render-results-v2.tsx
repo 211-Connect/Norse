@@ -1,6 +1,6 @@
 'use client';
 
-import { useAtomValue } from 'jotai';
+import { useAtomValue, useSetAtom } from 'jotai';
 import { Fragment, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -11,7 +11,10 @@ import { useSearchResults } from '../context/search-results-context';
 import { SearchCardLayoutConfig } from '../types/card-layout-config';
 import {
   groupByMatchedNeeds,
+  inNeedTab,
   isWeakMatch,
+  needTabsOf,
+  resolveNeedTab,
   useNeedLabels,
   useV2Navigate,
   useV2Search,
@@ -23,6 +26,16 @@ import { CardLayoutRenderer } from './card-layout-renderer';
 import { CrisisCard } from './emergency-box';
 import { SearchRefineQuestion } from './search-follow-up';
 import { FoldLocations } from './fold-locations';
+import { NEED_TIER1_NAMES } from '../v2/need-tier1-names';
+import { NeedTabs } from './need-tabs';
+import {
+  needTabPickAtom,
+  needTabsAtom,
+  needTabSwitchingAtom,
+  searchWithoutTab,
+  useSelectNeedTab,
+  visibleCardIdsAtom,
+} from '../v2/need-tab-state';
 import { NoResultsCard } from './no-results-card';
 import { ResultsNoteView } from './results-note';
 import { ResultsPlaceStep } from './results-place-step';
@@ -118,6 +131,92 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     Array.isArray(hit.matched_needs),
   );
 
+  const tabNames = useMemo(
+    () => new Map([...needLabels, ...NEED_TIER1_NAMES]),
+    [needLabels],
+  );
+
+  const cardHits = useMemo(
+    () =>
+      results.map((result) => ({
+        matched_needs: matchedById.get(result._id),
+      })),
+    [results, matchedById],
+  );
+  const isCrisisAt = (i: number) => highlighted && i < crisisIds.length;
+
+  const tabs = useMemo(
+    () =>
+      v2
+        ? needTabsOf(
+            cardHits.filter((_, i) => !(highlighted && i < crisisIds.length)),
+            needs,
+            tabNames,
+            {
+              all: tSearch('need_tabs_all', { defaultValue: 'All results' }),
+              every: tSearch('need_tabs_every', {
+                defaultValue: 'Matches all needs',
+              }),
+              helps: (name) =>
+                tSearch('need_tabs_helps', {
+                  name,
+                  defaultValue: 'Helps with {{name}}',
+                  interpolation: { escapeValue: false },
+                }),
+            },
+          )
+        : [],
+    [v2, cardHits, highlighted, crisisIds, needs, tabNames, tSearch],
+  );
+  const pick = useAtomValue(needTabPickAtom);
+  const urlSearch = searchWithoutTab(params.toString());
+  const pickedTab =
+    pick && pick.search === urlSearch ? pick.key : params.get('need_tab');
+  const activeTab = resolveNeedTab(tabs, pickedTab);
+  const selectTab = useSelectNeedTab();
+  const switching = useAtomValue(needTabSwitchingAtom);
+  const setNeedTabs = useSetAtom(needTabsAtom);
+  const setVisibleIds = useSetAtom(visibleCardIdsAtom);
+  const showsTabs = tabs.length > 0;
+
+  const visibleIds = useMemo(
+    () =>
+      showsTabs
+        ? new Set(
+            results
+              .filter(
+                (_, i) =>
+                  (highlighted && i < crisisIds.length) ||
+                  inNeedTab(cardHits[i], needs, activeTab),
+              )
+              .map((result) => result._id),
+          )
+        : null,
+    [
+      showsTabs,
+      results,
+      highlighted,
+      crisisIds,
+      cardHits,
+      needs,
+      activeTab,
+    ],
+  );
+
+  useEffect(() => {
+    setNeedTabs({ tabs, active: activeTab });
+  }, [tabs, activeTab, setNeedTabs]);
+  useEffect(() => {
+    setVisibleIds(visibleIds);
+  }, [visibleIds, setVisibleIds]);
+  useEffect(
+    () => () => {
+      setNeedTabs({ tabs: [], active: 'all' });
+      setVisibleIds(null);
+    },
+    [setNeedTabs, setVisibleIds],
+  );
+
   const weak = isWeakMatch(data) && needs.length === 0;
   const noMatch =
     needsChecked &&
@@ -204,14 +303,22 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
           services match your search words.
         </p>
       )}
+      {showsTabs && (
+        <div className="md:hidden">
+          <NeedTabs tabs={tabs} active={activeTab} onSelect={selectTab} />
+        </div>
+      )}
+      {showsTabs && switching && <ResultsSkeleton />}
       {results.map((result, i) => {
         const group = groups[i];
-        const isCrisis = highlighted && i < crisisIds.length;
-        const helpsWith = helpsWithItems(
-          matchedById.get(result._id),
-          needs,
-          needLabels,
-        );
+        const isCrisis = isCrisisAt(i);
+        if (switching && showsTabs) return null;
+        if (!isCrisis && visibleIds && !visibleIds.has(result._id)) {
+          return null;
+        }
+        const helpsWith = showsTabs
+          ? []
+          : helpsWithItems(matchedById.get(result._id), needs, needLabels);
         const card = (
           <>
             {highlighted && i === 0 && (

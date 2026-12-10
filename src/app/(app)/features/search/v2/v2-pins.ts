@@ -8,7 +8,11 @@ import { keepOneArea } from '../utils/radius';
 
 import { DEFAULT_V2_LOCALE } from './v2-host-tenant';
 import { addGrouping, type GroupingSource } from './v2-grouping';
+<<<<<<< HEAD
 import { V2_FORWARD, validV2Value } from './v2-request';
+=======
+import { validV2Value } from './v2-request';
+>>>>>>> origin/feat/v2-need-tabs-trial
 import { v2CallString } from './v2-seed';
 import { addTown, type TownSource } from './v2-typed-town';
 
@@ -69,6 +73,7 @@ export function buildPinsUrl(
   addAreaSettings(outgoing, areaSettings);
   addGrouping(outgoing, areaSettings);
   addTown(outgoing, areaSettings);
+  addGrouping(outgoing, areaSettings);
   outgoing.set('tenant_id', tenantId);
   outgoing.set('locale', incoming.get('locale') || DEFAULT_V2_LOCALE);
   return `${apiUrl}/v2/search/pins?${outgoing}`;
@@ -80,6 +85,7 @@ export type V2Pin = {
   name: string | null;
   physical_address: Record<string, string | null | undefined> | null;
   coordinates: [number, number];
+  group_key?: string;
 };
 
 export type V2PinsResponse = {
@@ -111,6 +117,7 @@ export function toSearchPins(
     name: pin.name,
     address: formatAddressForDisplay(pin.physical_address),
     coordinates: pin.coordinates,
+    ...(pin.group_key && { groupKey: pin.group_key }),
   }));
 }
 

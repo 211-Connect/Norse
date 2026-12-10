@@ -136,3 +136,30 @@ test('buildPinsUrl: sends every param the list request sends, except paging', as
   assert.deepEqual(missing, []);
   for (const key of paging) assert.equal(pins.has(key), false, key);
 });
+
+test('buildPinsUrl asks for pins grouped by service, so each pin carries its group_key', () => {
+  const url = new URL(buildPinsUrl('http://api', page, 'T-1'));
+  assert.equal(url.searchParams.get('group_by'), 'service');
+  const flat = new URL(
+    buildPinsUrl('http://api', page, 'T-1', {
+      groupV2ByService: false,
+    } as never),
+  );
+  assert.equal(flat.searchParams.get('group_by'), 'location');
+});
+
+test('toSearchPins keeps the group_key of a pin as groupKey', () => {
+  const [pin] = toSearchPins({
+    pins: [
+      {
+        id: 'p1',
+        service_at_location_id: 's1',
+        name: 'n',
+        physical_address: null,
+        coordinates: [-122.3, 47.6],
+        group_key: 'svc-9',
+      },
+    ],
+  } as never);
+  assert.equal(pin.groupKey, 'svc-9');
+});

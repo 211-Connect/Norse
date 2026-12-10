@@ -9,6 +9,7 @@ export type SearchPin = {
   name: string | null;
   address: string;
   coordinates?: [number, number];
+  groupKey?: string;
 };
 
 /** Where one or more resources share a building: they get one circle. */

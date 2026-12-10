@@ -26,6 +26,7 @@ import {
   omitPagePins,
 } from '../utils/map-pins';
 import { useRegionArea } from '../hooks/useRegionArea';
+import { visibleCardIdsAtom } from '../v2/need-tab-state';
 import { useSearchPins } from '../hooks/useSearchPins';
 import { searchPointOf } from '../utils/fold-miles';
 import { MapLegend } from './map-legend';
@@ -63,10 +64,12 @@ export function MapContainer({ phoneView = false }: { phoneView?: boolean }) {
     useSearchResults();
   const regionArea = useRegionArea(region, i18n.language, String(regionMiles));
   const searchArea = regionArea?.geometry;
+  const visibleIds = useAtomValue(visibleCardIdsAtom);
   const { pagePins, cardOfPin } = useMemo(() => {
     const pagePins: SearchPin[] = [];
     const cardOfPin = new Map<string, string>();
     for (const result of results) {
+      if (visibleIds && !visibleIds.has(result._id)) continue;
       pagePins.push(toPin(result));
       for (const follower of result.followers ?? []) {
         pagePins.push(toPin(follower));
@@ -74,7 +77,7 @@ export function MapContainer({ phoneView = false }: { phoneView?: boolean }) {
       }
     }
     return { pagePins, cardOfPin };
-  }, [results]);
+  }, [results, visibleIds]);
   // Only the radius the results were searched with: a stale one while the
   // next loads would misdescribe them.
   const searchReach =
@@ -82,7 +85,8 @@ export function MapContainer({ phoneView = false }: { phoneView?: boolean }) {
       ? regionArea.reach.geometry
       : undefined;
   // When the page holds every result, the pins could add nothing to it.
-  const isWholeSearchOnPage = totalResults <= pagePins.length;
+  const isWholeSearchOnPage =
+    visibleIds !== null || totalResults <= pagePins.length;
   const { pins, isLoading: isLoadingPins } = useSearchPins(
     isWholeSearchOnPage ? null : pinsQuery,
   );
