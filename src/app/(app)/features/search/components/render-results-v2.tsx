@@ -249,18 +249,20 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
   });
   const searchPoint = region ? null : searchPointOf(params.get('coords'));
 
-  const crisisCard = view === 'high' && (
+  const crisisCard = (
     <>
-      <CrisisCard
-        questionId={emergencyQ?.id ?? EMERGENCY_QUESTION_ID}
-        onNotCrisis={leave}
-        locationStep={
-          placeBlocked || region || params.get('coords') ? undefined : (
-            <ResultsPlaceStep />
-          )
-        }
-      />
-      <SearchRefineQuestion inCrisisCard />
+      {view === 'high' && (
+        <CrisisCard
+          questionId={emergencyQ?.id ?? EMERGENCY_QUESTION_ID}
+          onNotCrisis={leave}
+          locationStep={
+            placeBlocked || region || params.get('coords') ? undefined : (
+              <ResultsPlaceStep />
+            )
+          }
+        />
+      )}
+      <SearchRefineQuestion slot="above" />
     </>
   );
 

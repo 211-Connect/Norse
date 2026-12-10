@@ -164,6 +164,9 @@ export type QuestionStyle = 'emergency' | V2Style;
 export const styleOf = (q: PlacementInput): QuestionStyle =>
   canonicalType(q.type) === 'emergency' ? 'emergency' : styleOfQuestion(q);
 
+export const isUrgentQuestion = (q: Pick<V2Question, 'type'>) =>
+  canonicalType(q.type) !== 'need';
+
 export const isSoftEmergency = (q?: PlacementInput) =>
   Boolean(q) && placementOf(q!) !== 'popup';
 

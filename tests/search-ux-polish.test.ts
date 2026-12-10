@@ -196,10 +196,7 @@ test('landing close: focus goes to the home search box, after the path is home',
 
 test('refine card: quiet questions start collapsed on a phone only', () => {
   const src = read(`${APP}features/search/components/search-follow-up.tsx`);
-  assert.match(
-    src,
-    /const quiet = !v2 \|\| QUESTION_STYLES\[styleOf\(v2\)\] === QUIET;/,
-  );
+  assert.match(src, /const quiet = !v2 \|\| styleOf\(v2\) === 'subtle';/);
   assert.match(
     src,
     /if \(quiet && window\.matchMedia\(PHONE_QUERY\)\.matches\) \{\s*setCollapsed\(true\);/,
@@ -220,15 +217,10 @@ test('the emergency popup is gone: the guide and refine card use the crisis view
   assert.match(card, /crisis-okay/);
 });
 
-test('guide back: small arrow beside the title, never back to the emergency question', () => {
+test('guide: no back arrow, no pick-all hint, no option counts (B7)', () => {
   const guide = read(`${APP}shared/components/search/search-guide.tsx`);
-  assert.match(guide, /aria-label=\{t\('search\.previous_question'\)\}/);
-  assert.doesNotMatch(guide, />\s*Back\s*<\/button>/);
-  assert.match(guide, /id !== emergencyId && i >= askedAtStart\.current/);
-  assert.match(guide, /backToAnswer\(asked\.length - lastBackIdx\)/);
-  const arrow = guide.indexOf('data-testid="guide-back"');
-  assert.ok(arrow > guide.indexOf('card && style && question'));
-  assert.ok(arrow < guide.indexOf('id="guide-question"'));
+  assert.doesNotMatch(guide, /guide-back"|previous_question|Pick all that fit/);
+  assert.doesNotMatch(guide, /OptionCount/);
 });
 
 test('isUrgencyAnswered: only U-1 to U-4 count as answered', async () => {

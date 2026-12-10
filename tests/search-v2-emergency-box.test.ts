@@ -43,14 +43,14 @@ test('the shipped emergency answers map to danger, safe, safe', () => {
   );
 });
 
-test('danger classes are unchanged', () => {
+test('danger classes: red when strong, the theme blue when soft', () => {
   assert.equal(
     emergencyAnswerClass('danger', false),
     'border-red-700 text-red-700',
   );
   assert.equal(
     emergencyAnswerClass('danger', true),
-    'border-orange-400 text-orange-900',
+    'border-primary text-primary',
   );
 });
 
@@ -79,8 +79,8 @@ test('hotline Call buttons keep their strong color', () => {
   const soft = renderToStaticMarkup(
     createElement(HotlineNumbers, { hotlines, soft: true }),
   );
-  assert.match(soft, /bg-orange-700 text-white/);
-  assert.match(soft, /border border-orange-700 bg-white text-orange-900/);
+  assert.match(soft, /bg-primary text-primary-foreground/);
+  assert.match(soft, /border border-primary bg-white text-primary/);
 });
 
 const question: Question = {

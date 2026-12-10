@@ -30,9 +30,7 @@ export function emergencyAnswerClass(
   if (tone === 'safe') {
     return 'border-gray-500 bg-gray-100 text-gray-900 hover:bg-gray-200';
   }
-  return soft
-    ? 'border-orange-400 text-orange-900'
-    : 'border-red-700 text-red-700';
+  return soft ? 'border-primary text-primary' : 'border-red-700 text-red-700';
 }
 
 export const callLabel = (
@@ -84,10 +82,10 @@ export function HotlineNumbers({
               'flex min-h-11 items-center gap-2 rounded-lg px-4 font-semibold no-underline',
               i === 0
                 ? soft
-                  ? 'bg-orange-700 text-white'
+                  ? 'bg-primary text-primary-foreground'
                   : 'bg-red-700 text-white'
                 : soft
-                  ? 'border border-orange-700 bg-white text-orange-900'
+                  ? 'border border-primary bg-white text-primary'
                   : 'border border-red-700 bg-white text-red-700',
             )}
           >
@@ -136,14 +134,14 @@ export function EmergencyBox({
     return (
       <section
         aria-label={t('v2_emergency_help', 'Emergency help')}
-        className="flex flex-col gap-2 rounded-lg border border-orange-400 bg-orange-50 p-3 md:gap-3 md:p-4"
+        className="flex flex-col gap-2 rounded-lg border border-primary/30 bg-primary/10 p-3 md:gap-3 md:p-4"
         data-testid="crisis-prompt"
         role="status"
       >
         <h2
           id={headingId}
           tabIndex={-1}
-          className="text-base font-semibold text-orange-900 outline-none md:text-xl"
+          className="text-base font-semibold outline-none md:text-xl"
         >
           {prompt.title}
         </h2>
@@ -157,7 +155,7 @@ export function EmergencyBox({
               variant="outline"
               key={action.testId}
               type="button"
-              className="h-auto min-h-11 min-w-0 justify-start rounded-lg border-orange-400 bg-white px-3 py-2 text-left text-sm whitespace-normal text-orange-900"
+              className="h-auto min-h-11 min-w-0 justify-start rounded-lg border-primary bg-white px-3 py-2 text-left text-sm whitespace-normal text-primary"
               data-testid={action.testId}
               onClick={action.onClick}
             >
@@ -173,7 +171,7 @@ export function EmergencyBox({
       aria-label={t('v2_emergency_help', 'Emergency help')}
       className={cn(
         'flex flex-col gap-2 rounded-lg border p-3 md:gap-3 md:p-4',
-        soft ? 'border-orange-400 bg-orange-50' : 'border-red-700 bg-red-50',
+        soft ? 'border-primary/30 bg-primary/10' : 'border-red-700 bg-red-50',
       )}
       data-testid="search-emergency"
       data-soft={soft}
@@ -185,7 +183,7 @@ export function EmergencyBox({
           tabIndex={-1}
           className={cn(
             'text-base font-semibold outline-none md:text-xl',
-            soft ? 'text-orange-900' : 'text-red-700',
+            soft ? 'text-primary' : 'text-red-700',
           )}
         >
           {question.text}
@@ -219,7 +217,7 @@ export function EmergencyBox({
               type="button"
               className={cn(
                 'col-span-2 h-auto min-h-11 justify-self-start px-1 text-left text-sm whitespace-normal underline',
-                soft ? 'text-orange-900' : 'text-red-700',
+                soft ? 'text-primary' : 'text-red-700',
               )}
               data-testid="emergency-skip"
               disabled={busy}

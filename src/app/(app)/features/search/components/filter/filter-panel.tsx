@@ -110,7 +110,6 @@ export function FilterPanel({
       )}
       id="filter-panel"
     >
-      {v2 && <FilterPanelV2Emergency />}
       <div className="flex items-center print:hidden">
         <MainSearchLayout
           className="flex-1"
@@ -120,6 +119,11 @@ export function FilterPanel({
           onLegacyAiClarifyAction={onLegacyAiClarifyAction}
           searchIntent={searchIntent}
         />
+        {v2 && (
+          <div className="ml-2 self-start">
+            <FilterPanelV2Emergency />
+          </div>
+        )}
         <Button
           size="sm"
           variant="ghost"

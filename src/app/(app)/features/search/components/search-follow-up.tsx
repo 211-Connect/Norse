@@ -1,7 +1,7 @@
 'use client';
 
 import { atom, useAtom, useAtomValue, useSetAtom } from 'jotai';
-import { ArrowUp, Check, ChevronDown, ChevronLeft, Info } from 'lucide-react';
+import { ArrowUp, Check, Info } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
@@ -25,7 +25,6 @@ import { useCrisis } from '../v2/use-crisis';
 import {
   refineQuestionOf,
   styleOf,
-  useAnswerBack,
   useCrisisTextCheck,
   useV2Navigate,
   useV2Search,
@@ -34,6 +33,7 @@ import {
 } from '../v2/use-v2-search';
 import {
   cardWording,
+  isUrgentQuestion,
   countTone,
   followUpSafety,
   optionDescription,
@@ -105,11 +105,6 @@ export function OtherBox({
   );
 }
 
-const ORANGE = {
-  card: 'border-orange-400 bg-orange-50',
-  label: 'text-orange-800',
-  button: 'border-orange-400 text-orange-900 bg-white',
-};
 const QUIET = {
   card: 'border-primary/30 bg-primary/10',
   label: 'text-primary',
@@ -225,7 +220,7 @@ export const QUESTION_STYLES = {
     title: '',
     button: 'border-red-700 text-red-700 bg-white',
   },
-  standard: ORANGE,
+  standard: QUIET,
   subtle: QUIET,
   none: QUIET,
 };
@@ -310,73 +305,6 @@ const refineCollapsedAtom = atom(false);
 const PIN_TOP = 48;
 const PINNED =
   'fixed inset-x-0 z-30 flex max-h-[calc(100dvh-8rem)] flex-col gap-1 overflow-y-auto overscroll-contain border-b bg-white px-2.5 py-1 shadow-sm transition-[top] duration-200 print:hidden';
-
-function BackChevron({ onClick }: { onClick: () => void }) {
-  const { t } = useTranslation('common');
-  return (
-    <Button
-      variant="ghost"
-      size="icon"
-      type="button"
-      aria-label={t('search.previous_question')}
-      className="text-primary hover:bg-primary/10 -ml-2 size-11 shrink-0 self-start rounded-full"
-      data-testid="refine-back"
-      onClick={onClick}
-    >
-      <ChevronLeft className="size-5" aria-hidden="true" />
-    </Button>
-  );
-}
-
-function AddMoreLine({
-  noted,
-  onSubmit,
-  onBack,
-}: {
-  noted: string;
-  onSubmit: (text: string) => void;
-  onBack?: () => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const { t } = useTranslation('common');
-  return (
-    <div
-      className="border-primary/30 bg-primary/10 flex flex-col gap-2 rounded-lg border px-3"
-      data-testid="search-refine-question"
-      data-question="done"
-    >
-      <div className="flex items-center gap-1">
-        {onBack && <BackChevron onClick={() => onBack()} />}
-        <Button
-          variant="link"
-          type="button"
-          aria-expanded={open}
-          aria-controls="add-more-box"
-          className="h-auto min-h-11 min-w-0 flex-1 justify-between gap-2 px-0 text-left text-sm font-semibold whitespace-normal no-underline"
-          onClick={() => setOpen((v) => !v)}
-        >
-          {t('v2_add_more', 'Add more about your situation')}
-          <ChevronDown
-            className={cn('size-4 shrink-0', open && 'rotate-180')}
-            aria-hidden="true"
-          />
-        </Button>
-      </div>
-      <div id="add-more-box" hidden={!open} className="pb-3">
-        {open && (
-          <OtherBox
-            autoFocus
-            placeholder={t('v2_tell_us', 'Tell us in your own words')}
-            onSubmit={onSubmit}
-          />
-        )}
-      </div>
-      <p className="pb-2 text-sm empty:hidden" role="status">
-        {noted}
-      </p>
-    </div>
-  );
-}
 
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 const PHONE_QUERY = '(max-width: 767.98px)';
@@ -493,10 +421,12 @@ export function useFollowUpSafety() {
 
 const CRISIS_SIDE_BREAKPOINT = 768;
 
+type QuestionSlot = 'side' | 'above';
+
 export function SearchRefineQuestion({
-  inCrisisCard = false,
+  slot = 'side',
 }: {
-  inCrisisCard?: boolean;
+  slot?: QuestionSlot;
 }) {
   const { data, isFetching, isPlaceholderData, query: label } = useV2Search();
   const { refine, params, asked, needs, passedNeeds, foreignUrgency } =
@@ -516,6 +446,9 @@ export function SearchRefineQuestion({
     view !== 'medium' && emergencyQ ? [...asked, emergencyQ.id] : asked;
   const v2 = refineQuestionOf(data, askedForNext, params.get('urgency'));
   const isPending = isFetching || isWriting;
+  const urgent =
+    view === 'medium' || (v2 !== undefined && isUrgentQuestion(v2));
+  const mine = slot === 'above' ? urgent && wide : !(urgent && wide);
   const question: Question = v2
     ? toCardQuestion(v2)
     : {
@@ -527,6 +460,7 @@ export function SearchRefineQuestion({
   const shownIds = useRef(new Set<string>());
   useEffect(() => {
     if (
+      !mine ||
       !v2 ||
       view !== 'none' ||
       isPlaceholderData ||
@@ -535,7 +469,7 @@ export function SearchRefineQuestion({
       return;
     shownIds.current.add(v2.id);
     trackQuestionShown(v2);
-  }, [v2?.id, view, isPlaceholderData]);
+  }, [mine, v2?.id, view, isPlaceholderData]);
   const { picks, toggle } = useAnswerPicks(
     question.id,
     question.answers.filter((a) => a.preselected).map((a) => a.label),
@@ -548,10 +482,10 @@ export function SearchRefineQuestion({
     showAll,
   );
   const [noted, setNoted] = useState('');
-  const { canGoBack, back } = useAnswerBack();
   const pin = usePhonePin(collapsed, setCollapsed);
-  const quiet = !v2 || QUESTION_STYLES[styleOf(v2)] === QUIET;
+  const quiet = !v2 || styleOf(v2) === 'subtle';
   useEffect(() => {
+    if (!mine) return;
     if (quiet && window.matchMedia(PHONE_QUERY).matches) {
       setCollapsed(true);
       return;
@@ -584,7 +518,7 @@ export function SearchRefineQuestion({
   const freshLabel = useRef(label);
   if (data && !isPlaceholderData) freshLabel.current = label;
 
-  if (!label || refine) return null;
+  if (!label || refine || !mine) return null;
   if (
     newSearchPending ||
     (isFetching &&
@@ -642,8 +576,6 @@ export function SearchRefineQuestion({
     });
   };
 
-  if (view === 'high' && inCrisisCard === wide) return null;
-
   if (view === 'medium') {
     return (
       <div className="mt-3">
@@ -669,17 +601,9 @@ export function SearchRefineQuestion({
     );
   }
 
-  if (!v2) {
-    return (
-      <div className="mt-3 flex flex-col gap-3">
-        <AddMoreLine
-          noted={noted}
-          onSubmit={submitOther}
-          onBack={canGoBack ? back : undefined}
-        />
-      </div>
-    );
-  }
+  if (!v2) return null;
+
+  const folded = collapsed && !wide;
 
   return (
     <div
@@ -696,7 +620,7 @@ export function SearchRefineQuestion({
           aria-busy={isPending}
           className={cn(
             'flex flex-col gap-2 rounded-lg border p-3 md:gap-3 md:p-4',
-            collapsed && 'py-0 lg:pb-0',
+            folded && 'py-0 lg:pb-0',
             style.card,
             isPending && 'opacity-70',
           )}
@@ -707,48 +631,33 @@ export function SearchRefineQuestion({
           <div
             className={cn(
               'flex items-start gap-1 lg:sticky lg:top-0 lg:z-20 lg:-mx-[17px] lg:-mt-[17px] lg:rounded-t-lg lg:border lg:border-inherit lg:bg-white lg:px-[17px] lg:py-1',
-              collapsed && 'lg:rounded-b-lg lg:border-b-0',
+              folded && 'lg:rounded-b-lg lg:border-b-0',
             )}
           >
-            {canGoBack && <BackChevron onClick={() => back()} />}
             <h2
               ref={questionRef}
               id="refine-question"
-              aria-describedby={question.multi ? 'refine-hint' : undefined}
               tabIndex={-1}
               className="min-w-0 flex-1 outline-none"
             >
               <Button
                 variant="ghost"
                 type="button"
-                aria-expanded={!collapsed}
-                className="h-auto min-h-11 w-full justify-between gap-2 px-0 text-left whitespace-normal hover:bg-transparent"
+                disabled={wide}
+                aria-expanded={wide ? undefined : !folded}
+                className="h-auto min-h-11 w-full justify-between gap-2 px-0 text-left whitespace-normal hover:bg-transparent disabled:opacity-100"
                 data-testid="refine-toggle"
                 onClick={pin.toggle}
               >
                 <span className="min-w-0 text-base font-semibold md:text-lg">
                   {question.text}
                 </span>
-                <span className="flex shrink-0 items-center self-start pt-1 text-gray-700">
-                  <ChevronDown
-                    className={cn('size-4', !collapsed && 'rotate-180')}
-                    aria-hidden="true"
-                  />
-                </span>
               </Button>
             </h2>
           </div>
           <div
-            className={cn(
-              'flex flex-col gap-2 md:gap-3',
-              collapsed && 'hidden',
-            )}
+            className={cn('flex flex-col gap-2 md:gap-3', folded && 'hidden')}
           >
-            {question.multi && (
-              <p id="refine-hint" className="text-muted-foreground text-sm">
-                Pick all that fit.
-              </p>
-            )}
             <div
               role="group"
               aria-labelledby="refine-question"
@@ -781,7 +690,6 @@ export function SearchRefineQuestion({
                       {question.multi && <PickMark on={on} />}
                       <span className="flex min-w-0 flex-1 flex-col">
                         {option.label}
-                        <OptionCount count={option.keeps} />
                       </span>
                     </button>
                   </OptionCard>
@@ -826,7 +734,7 @@ export function SearchRefineQuestion({
               {noted}
             </p>
           </div>
-          {picks.length > 0 && !collapsed && (
+          {picks.length > 0 && !folded && (
             <div
               className={cn(
                 'sticky bottom-20 z-20 -mx-3 -mb-3 rounded-b-lg border-t bg-white px-3 py-2 md:bottom-0 md:-mx-4 md:-mb-4 md:px-4',
