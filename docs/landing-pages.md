@@ -683,7 +683,9 @@ entry ([caching.md](caching.md)).
   map, the pins search. Both are written to the keys the page reads
   (`search_results:…`, `search_pins:…`) with `refresh` (no read first) and a
   24 h TTL (`LANDING_SEARCH_TTL`); the page itself also caches its searches
-  for 24 h. Then it warms each topic's hub (the topic with no region), the
+  for 24 h. Both pass `landing: true`, so the first page with no filters is
+  written even for a text topic, which other searches never write
+  ([caching.md](caching.md#which-searches-are-written-to-redis)). Then it warms each topic's hub (the topic with no region), the
   slowest search: tens of seconds uncached for WA211, against well under a
   second for a city. Other locales and later pages of results are not
   warmed, so a page's first visit in another locale waits for the search

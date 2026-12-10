@@ -331,6 +331,9 @@ name** is what you query.
 | `norse.load_shed` | `norse_load_shed_total` | counter | `limit` (`concurrency`\|`minute`), `tenant` (id or `unknown`) | `src/lib/load-shed/report.ts` |
 | `norse.load_shed.in_flight` | `norse_load_shed_in_flight` | observable gauge | `tenant` (id or `unknown`) | `src/lib/load-shed/http-hook.ts` |
 | `norse.search.requests` | `norse_search_requests_total` | counter | `api`, `cache_hit`, `limit` | `src/lib/telemetry/search.ts` |
+| `norse.cache.requests` | `norse_cache_requests_total` | counter | `feature` (cache key prefix, e.g. `search_results`), `outcome` (`memory`\|`redis`\|`miss`\|`refresh`) | `src/lib/telemetry/cache.ts`, one per `withCache` call ([caching.md](/docs/caching.md#metrics)) |
+| `norse.cache.writes` | `norse_cache_writes_total` | counter | `feature`, `compressed` | `src/lib/telemetry/cache.ts`, one per Redis write |
+| `norse.cache.written_bytes` | `norse_cache_written_bytes_total` | counter (bytes) | `feature`, `compressed` | `src/lib/telemetry/cache.ts`, stored size after gzip |
 | `norse.jobs.runs` | `norse_jobs_runs_total` | counter | `task`, `result` | `src/lib/telemetry/jobs.ts` |
 | `norse.jobs.duration` | `norse_jobs_duration_seconds` | histogram (s) | `task`, `result` | `src/lib/telemetry/jobs.ts` |
 | `norse.jobs.last_success` | `norse_jobs_last_success_seconds` | observable gauge (s, unix time) | `task` | `src/lib/telemetry/jobs.ts` |
