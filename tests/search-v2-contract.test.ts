@@ -172,6 +172,23 @@ test('answerChanges: a pre-selected guess applied untouched is sent as a pick', 
   );
 });
 
+test('answerChanges: the urgency question sends the ticked guess untouched, a tapped option sends its own code', () => {
+  const q = question([
+    { label: 'Today', parameter: 'urgency', value: 'U-1', preselected: true },
+    { label: 'This week', parameter: 'urgency', value: 'U-2' },
+    { label: 'Later', parameter: 'urgency', value: 'U-3' },
+    { label: 'Planning ahead', parameter: 'urgency', value: 'U-4' },
+  ]);
+  const state = { needs: [], passedNeeds: [] };
+  const ticked = q.options.filter((o) => o.preselected).map((o) => o.value);
+  assert.deepStrictEqual(answerChanges(q, ticked, state), { urgency: 'U-1' });
+  for (const o of q.options) {
+    assert.deepStrictEqual(answerChanges(q, [o.value], state), {
+      urgency: o.value,
+    });
+  }
+});
+
 test('answerChanges: unticking a pre-selected guess sends it as passed', () => {
   const q = question([
     {
