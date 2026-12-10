@@ -1,4 +1,5 @@
 import { PrintableDirectoryDefaultQueryConfigDto } from '@/lib/api/generated/data-contracts';
+import { areaDistance } from '@/types/areaSearch';
 
 import { getLocationConflict } from './getLocationConflict';
 
@@ -13,9 +14,13 @@ export function matchesDefaultLocation(
     PrintableDirectoryDefaultQueryConfigDto | null | undefined,
   queryParams: Record<string, unknown>,
 ): boolean {
-  // An area has no radius to compare.
+  // The same area and the same miles past it (none = Area only).
   if (defaultQueryConfig?.regionId && queryParams.region) {
-    return defaultQueryConfig.regionId === queryParams.region;
+    return (
+      defaultQueryConfig.regionId === queryParams.region &&
+      (areaDistance(queryParams.distance as string | number) ?? 0) ===
+        (areaDistance(defaultQueryConfig.radius) ?? 0)
+    );
   }
 
   if (!defaultQueryConfig?.coords || !queryParams.coords) {

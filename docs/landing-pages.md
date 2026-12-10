@@ -6,7 +6,7 @@ regions and topics in Payload. Norse generates a page for every region × topic
 pair, in every locale the tenant has enabled, and lists each page in the
 sitemaps so search engines find it.
 
-**Status: built; Playwright e2e tests come later.**
+**Status: built; Playwright e2e tests run in CI (see End-to-end tests).**
 
 | Piece | Ticket |
 | --- | --- |
@@ -23,7 +23,7 @@ sitemaps so search engines find it.
 | HTML sitemap and footer link | ISS-2300 |
 | Analytics | ISS-2301 |
 | Coverage: indexing and redirect minimums, bigger-area alert, coverage email | ISS-2892 (ISS-2893…2897) |
-| E2e tests (later) | ISS-2866 |
+| Feature doc and e2e tests | ISS-2866 |
 
 Out of scope: organization pages (ISS-2675), results chosen by SUNE need code
 (ISS-2668), pages made from any search intent (ISS-2686), the canonical tag on
@@ -871,7 +871,10 @@ topic-card subtopic, the 39 counties and about 30 cities.
   links to other regions); the topic crumb opens the hub; English asked for
   the Spanish slug is a 307 to the English page; a refined variant is
   `noindex` with its canonical on the plain URL; `?page=9999` and an
-  unknown topic are 404s.
+  unknown topic are 404s; `/sitemap.xml` is a 404 on dev hosts (no
+  `NEXT_PUBLIC_ALLOW_SEARCH_ENGINES`) and a sitemap index on prod. On dev
+  the tenant's `seo.noindex` must be off: the deployment already keeps dev
+  out of search engines, and the tenant flag would turn landing pages off.
 - `e2e/cms/landing-pages.spec.ts` (project `cms`, dev CMS only): finds pages
   through the admin REST API as the super-admin, then requests them on the
   public host: a retired city page is a 308 to a live page, an old address

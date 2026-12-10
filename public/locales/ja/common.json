@@ -308,7 +308,8 @@
       "view_directory": "ディレクトリを表示",
       "include_search_location_label": "このクエリに現在の検索場所を含める",
       "preview_label": "こうして保存されます",
-      "location_conflict_warning": "この場所はディレクトリのデフォルトの場所とは異なり、それを上書きします。"
+      "location_conflict_warning": "この場所はディレクトリのデフォルトの場所とは異なり、それを上書きします。",
+      "add_to_section_description": "この検索は「{{section}}」の「{{directory}}」セクションに追加されます。"
     },
     "save_list": {
       "open": "リストを印刷可能なディレクトリに保存する",
@@ -326,7 +327,25 @@
       "create_section_option": "「{{heading}}」セクションを作成します。",
       "success": "クエリは印刷可能なディレクトリに保存されました",
       "error": "クエリをディレクトリに保存できません"
+    },
+    "edit_source": {
+      "trigger": "検索を更新する",
+      "dialog_title": "印刷可能なディレクトリでの検索を更新します",
+      "dialog_description": "これは、「{{index}}」の「{{section}}」セクション内の検索「{{directory}}」を置き換えます。",
+      "success": "印刷可能なディレクトリで検索結果が更新されました",
+      "error": "ディレクトリ内の検索を更新できません"
+    },
+    "search_context": {
+      "editing": "「{{index}}」の「{{section}}」セクションにある検索「{{directory}}」を編集しています。保存すると、この検索に置き換えられます。",
+      "adding": "保存すると、この検索が「{{section}}」セクションの「{{directory}}」に追加されます。",
+      "back_to_directory": "ディレクトリに戻る",
+      "dismiss": "印刷可能なディレクトリの編集を停止してください"
     }
   },
-  "alert_date": "アラート日"
+  "alert_date": "アラート日",
+  "map": {
+    "controls_label": "地図のズーム",
+    "zoom_in": "ズームイン",
+    "zoom_out": "ズームアウト"
+  }
 }

@@ -106,9 +106,11 @@
     "location_name_placeholder": "ស៊ីថល រដ្ឋវ៉ាស៊ីនតោន",
     "coords_placeholder": "-១២២.៣៣២១,៤៧.៦០៦២",
     "radius_label": "កាំលំនាំដើម",
-    "radius_area_label": "ចម្ងាយបន្ថែមហួសពីតំបន់នោះ គិតជាម៉ាយ (ទុកឲ្យទទេសម្រាប់តំបន់នោះតែប៉ុណ្ណោះ)",
     "radius_area_detail_label": "ចម្ងាយបន្ថែមលើសពីតំបន់",
-    "radius_placeholder": "២៥"
+    "radius_placeholder": "២៥",
+    "region_search_badge": "ការស្វែងរកតំបន់",
+    "radius_area_miles_label": "ចម្ងាយបន្ថែមលើសពីតំបន់នោះ គិតជាម៉ាយ",
+    "radius_area_help": "ទុក​ឲ្យ​ទទេ​សម្រាប់​តែ​តំបន់​នោះ​ប៉ុណ្ណោះ។"
   },
   "query_params_label": "ប៉ារ៉ាម៉ែត្រសំណួរ",
   "query_param_overrides_default_location": "ប៉ារ៉ាម៉ែត្រសំណួរនេះជំនួសការកំណត់រចនាសម្ព័ន្ធទីតាំងលំនាំដើម",
@@ -264,5 +266,7 @@
   "scheduled_delivery_skipped_intro": "ការដឹកជញ្ជូនតាមកាលវិភាគរបស់ {{title}} សម្រាប់ {{date}} មិនត្រូវបានផ្ញើទេ។",
   "scheduled_delivery_reason_empty": "ថតឯកសារនេះមិនមានធនធានទេ ដូច្នេះគ្មានអ្វីត្រូវផ្ញើទេ។ បន្ថែមផ្នែក ឬកែសម្រួលសំណួររបស់ពួកវា។",
   "scheduled_delivery_test_rate_limited": "អ្នកអាចផ្ញើការធ្វើតេស្តរហូតដល់ {{max}} ក្នុងមួយម៉ោង។ សូមព្យាយាមម្តងទៀតនៅពេលក្រោយ។",
-  "scheduled_delivery_test_empty": "ថតឯកសារនេះមិនទាន់មានធនធាននៅឡើយទេ ដូច្នេះគ្មានអ្វីត្រូវផ្ញើទេ។"
+  "scheduled_delivery_test_empty": "ថតឯកសារនេះមិនទាន់មានធនធាននៅឡើយទេ ដូច្នេះគ្មានអ្វីត្រូវផ្ញើទេ។",
+  "image_unsupported_type": "សូមជ្រើសរើសរូបភាព PNG, JPEG ឬ SVG",
+  "edit_named": "កែសម្រួល {{name}}"
 }

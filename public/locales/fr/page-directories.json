@@ -106,9 +106,11 @@
     "location_name_placeholder": "Seattle, WA",
     "coords_placeholder": "-122.3321,47.6062",
     "radius_label": "Rayon par défaut",
-    "radius_area_label": "Distance supplémentaire au-delà de la zone, en miles (laisser vide pour la zone uniquement)",
     "radius_area_detail_label": "Distance supplémentaire au-delà de la zone",
-    "radius_placeholder": "25"
+    "radius_placeholder": "25",
+    "region_search_badge": "Recherche par région",
+    "radius_area_miles_label": "Distance supplémentaire au-delà de la zone, en miles",
+    "radius_area_help": "Laisser vide pour la zone uniquement."
   },
   "query_params_label": "Paramètres de requête",
   "query_param_overrides_default_location": "Ce paramètre de requête remplace la configuration d'emplacement par défaut",
@@ -264,5 +266,7 @@
   "scheduled_delivery_skipped_intro": "La livraison prévue de {{title}} pour {{date}} n'a pas été effectuée.",
   "scheduled_delivery_reason_empty": "Le répertoire ne contient aucune ressource, il n'y a donc rien à envoyer. Ajoutez des sections ou modifiez leurs requêtes.",
   "scheduled_delivery_test_rate_limited": "Vous pouvez envoyer jusqu'à {{max}} tests par heure. Veuillez réessayer plus tard.",
-  "scheduled_delivery_test_empty": "Ce répertoire ne contient encore aucune ressource, il n'y a donc rien à envoyer."
+  "scheduled_delivery_test_empty": "Ce répertoire ne contient encore aucune ressource, il n'y a donc rien à envoyer.",
+  "image_unsupported_type": "Veuillez choisir une image PNG, JPEG ou SVG",
+  "edit_named": "Modifier {{name}}"
 }
