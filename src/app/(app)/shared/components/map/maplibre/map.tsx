@@ -15,9 +15,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
-import {
-  MAPLIBRE_STYLE_URL,
-} from '@/app/(app)/shared/lib/constants';
+import { MAPLIBRE_STYLE_URL } from '@/app/(app)/shared/lib/constants';
 import { scrollToResult } from '@/app/(app)/shared/lib/scroll-to-result';
 import { cn } from '@/app/(app)/shared/lib/utils';
 import {
@@ -63,6 +61,9 @@ const log = createLogger('maplibre');
 const COMPACT_MARKER_SCALE = 0.72;
 
 /** What a reader does to the map, as opposed to a fit or a popup moving it. */
+/** Waits out the gap between two cards so the map does not bounce back and forth. */
+const HOVER_RESTORE_DELAY_MS = 150;
+
 const INTERACTION_EVENTS = ['pointerdown', 'wheel', 'keydown'] as const;
 
 /**
@@ -91,7 +92,6 @@ const getPopupOverflow = (
 ) =>
   Math.max(0, end + POPUP_MAP_MARGIN_PX - mapEnd) ||
   Math.min(0, start - POPUP_MAP_MARGIN_PX - mapStart);
-
 
 /** The point a result card stands for: its own pin, or the shared address it is at. */
 const findLinkedPoint = (points: MarkerDef[], cardId: string) =>
@@ -165,6 +165,12 @@ export function Map({
   // the map by then keeps their view.
   const lastMarkersKeyRef = useRef<string | null>(null);
   const userInteractedRef = useRef(false);
+  const movedDuringHoverRef = useRef(false);
+  const restoringOriginRef = useRef<unknown>(null);
+  const hoverRestoreRef = useRef<{
+    center: maplibregl.LngLat;
+    zoom: number;
+  } | null>(null);
   // With an area, the area frames the view, not the results.
   const hasSearchAreaRef = useRef(Boolean(searchArea));
 
@@ -275,6 +281,7 @@ export function Map({
     const container = mapContainer.current;
     const markInteraction = () => {
       userInteractedRef.current = true;
+      movedDuringHoverRef.current = true;
     };
     for (const type of INTERACTION_EVENTS) {
       container?.addEventListener(type, markInteraction, { passive: true });
@@ -636,11 +643,90 @@ export function Map({
       mapContainer.current?.setAttribute('data-linked-place', placeKey);
     }
 
+    if (hoveredCardId) restoringOriginRef.current = null;
+
+    if (point && isValidCoordinate(point.coordinates)) {
+      const [targetLng, targetLat] = point.coordinates as [number, number];
+      const target: [number, number] = [targetLng, targetLat];
+      if (!hoverRestoreRef.current && !map.getBounds().contains(target)) {
+        movedDuringHoverRef.current = false;
+        hoverRestoreRef.current = {
+          center: map.getCenter(),
+          zoom: map.getZoom(),
+        };
+      }
+      const origin = hoverRestoreRef.current;
+      if (origin) {
+        const view = origin.center;
+        const spanLng = Math.abs(targetLng - view.lng);
+        const spanLat = Math.abs(targetLat - view.lat);
+        const reach = Math.max(spanLng, spanLat) * 1.15;
+        if (!map.getBounds().contains(target)) {
+          const wider = map.cameraForBounds(
+            [
+              [view.lng - reach, view.lat - reach],
+              [view.lng + reach, view.lat + reach],
+            ],
+            { padding: 40, maxZoom: origin.zoom },
+          );
+          if (wider?.zoom !== undefined) {
+            map.easeTo({ center: view, zoom: wider.zoom, duration: 300 });
+          }
+        }
+      }
+    }
+
     return () => {
       mapContainer.current?.removeAttribute('data-linked-place');
       setLinkedPlace(map, null);
     };
   }, [hoveredCardId, points, isMapLoaded]);
+
+  useEffect(() => {
+    const map: maplibregl.Map | null = mapLibreMap.current;
+    if (!map || !isMapLoaded || hoveredCardId) return;
+
+    const timer = window.setTimeout(() => {
+      const origin = hoverRestoreRef.current;
+      if (!origin) return;
+
+      if (movedDuringHoverRef.current) {
+        hoverRestoreRef.current = null;
+        return;
+      }
+      restoringOriginRef.current = origin;
+      const finish = (event: { restoring?: unknown }) => {
+        if (event.restoring !== origin) return;
+        map.off('moveend', finish);
+        if (restoringOriginRef.current !== origin) return;
+        restoringOriginRef.current = null;
+        hoverRestoreRef.current = null;
+      };
+      map.on('moveend', finish);
+      map.easeTo(
+        { center: origin.center, zoom: origin.zoom, duration: 300 },
+        { restoring: origin },
+      );
+    }, HOVER_RESTORE_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [hoveredCardId, isMapLoaded]);
+
+  useEffect(() => {
+    const map: maplibregl.Map | null = mapLibreMap.current;
+    const container = mapContainer.current;
+    if (!map || !container || !isMapLoaded) return;
+
+    const publish = () => {
+      const { lng, lat } = map.getCenter();
+      container.setAttribute('data-map-center', `${lng},${lat}`);
+      container.setAttribute('data-map-zoom', String(map.getZoom()));
+    };
+    publish();
+    map.on('moveend', publish);
+    return () => {
+      map.off('moveend', publish);
+    };
+  }, [isMapLoaded]);
 
   useEffect(() => {
     const map: maplibregl.Map | null = mapLibreMap.current;
