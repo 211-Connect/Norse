@@ -52,6 +52,7 @@ import {
 import { isV2QueryTooLong } from '../v2/query-length';
 import { resultsNavigationsAtom } from '../v2/results-loading';
 import { useCrisis } from '../v2/use-crisis';
+import { useLoadedPages } from '../v2/use-loaded-pages';
 import {
   crisisPinsOf,
   EMERGENCY_QUESTION_ID,
@@ -109,15 +110,16 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     placeBlocked,
   });
 
+  const { extraHits } = useLoadedPages();
   const matchedById = useMemo(
     () =>
       new Map(
-        (data?.search?.hits.hits ?? []).map((hit) => [
+        [...(data?.search?.hits.hits ?? []), ...extraHits].map((hit) => [
           hit._id,
           hit.matched_needs,
         ]),
       ),
-    [data],
+    [data, extraHits],
   );
   const groups = groupByMatchedNeeds(
     results.map((result) => ({ matched_needs: matchedById.get(result._id) })),

@@ -20,6 +20,10 @@ export function ResultsPagination({ compact }: { compact?: boolean }) {
 
   const tabTotal = useAtomValue(tabTotalAtom);
 
+  if (appConfig.featureFlags.enableV2Api) {
+    return compact ? <ResultTotal /> : null;
+  }
+
   if (tabTotal !== null) {
     return compact ? <ResultTotal /> : null;
   }

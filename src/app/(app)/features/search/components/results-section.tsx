@@ -40,6 +40,7 @@ import { SearchCardLayoutConfig } from '../types/card-layout-config';
 import { PrintableDirectoryContextBanner } from './printable-directory-context-banner';
 import { RenderResults } from './render-results';
 import { ResultTotal } from './result-total';
+import { LoadMoreResults } from './load-more-results';
 import { ResultsPagination } from './results-pagination';
 import { ResultsToolbarV2 } from './results-toolbar-v2';
 import { SortSelect } from './sort-select';
@@ -308,6 +309,7 @@ export function ResultsSection({
       <div className="flex flex-col gap-6">
         <RenderResults cardLayout={cardLayout} />
         {!failed && <ResultsPagination />}
+        {v2 && !failed && <LoadMoreResults />}
       </div>
       {v2 && !failed && resultsCount > 0 && scrolledPastScreen && (
         <Button
