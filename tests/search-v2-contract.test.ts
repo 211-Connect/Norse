@@ -1087,12 +1087,12 @@ test('crisisWasLeft: after "Not in a crisis" on any emergency question', () => {
   assert.equal(crisisWasLeft(undefined, ['emergency']), false);
 });
 
-test('orderCrisisResults: high keeps them first, left hides them, none is unchanged', () => {
+test('orderCrisisResults: high keeps them first, left and none keep every card in order', () => {
   const rows = ['a', 'x', 'b', 'y'].map((_id) => ({ _id }));
   const ids = (mode: 'high' | 'left' | 'none') =>
     orderCrisisResults(rows, ['a', 'b'], mode).map((r) => r._id);
   assert.deepEqual(ids('high'), ['a', 'b', 'x', 'y']);
-  assert.deepEqual(ids('left'), ['x', 'y']);
+  assert.deepEqual(ids('left'), ['a', 'x', 'b', 'y']);
   assert.deepEqual(ids('none'), ['a', 'x', 'b', 'y']);
   assert.deepEqual(
     orderCrisisResults(rows, [], 'left').map((r) => r._id),
