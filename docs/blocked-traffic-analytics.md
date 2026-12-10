@@ -12,9 +12,12 @@ Payload analytics dashboard widgets:
 - **Crawler traffic**: a chart of the selected tenant's counted requests per
   hour or per day, stacked by outcome, and a table of the top crawlers.
 
-Neither widget is in the default layout (`ANALYTICS_DEFAULT_LAYOUT` in
-`src/payload/components/analytics/widgetInfo.ts`): a user adds them by
-editing the dashboard layout, and they then stay in that user's saved
+Crawler traffic is in the default layout (`ANALYTICS_DEFAULT_LAYOUT` in
+`src/payload/components/analytics/widgetInfo.ts`), full width below
+Resource clicks and Top search queries. Users with a saved layout only see
+it after adding it in the dashboard's edit-layout mode or resetting the
+layout. Blocked Bots is not in the default layout: a user adds it by
+editing the dashboard layout, and it then stays in that user's saved
 layout. Users whose layout was saved while Blocked Bots was a default keep
 it until they remove it or reset the layout.
 
