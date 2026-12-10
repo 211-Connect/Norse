@@ -129,20 +129,49 @@ test.describe('v2 results: walk notes 12-09', () => {
       ] as const) {
         const link = page.getByTestId(`always-on-${number}-link`);
         const help = page.getByTestId(`always-on-${number}-help`);
-        await expect(link).toHaveAttribute(
-          'aria-describedby',
-          `always-on-${number}-help`,
-        );
         await expect(help).toBeHidden();
         if (width < 768) continue;
-        await link.hover();
-        await expect(help).toBeVisible();
+        await expect(async () => {
+          await page.mouse.move(0, 0);
+          await link.hover();
+          await expect(help).toBeVisible({ timeout: 1500 });
+        }).toPass({ timeout: 20_000 });
         await expect(help).toHaveText(text);
-        await page.mouse.move(0, 0);
+        const linkBox = (await link.boundingBox())!;
+        let helpBox = (await help.boundingBox())!;
+        await expect(async () => {
+          helpBox = (await help.boundingBox())!;
+          expect(helpBox.y + helpBox.height).toBeLessThanOrEqual(linkBox.y);
+        }).toPass({ timeout: 5_000 });
+        const unclipped = await page.evaluate(
+          ({ id, box }) => {
+            const el = document.querySelector(`[data-testid="${id}"]`)!;
+            const inset = 3;
+            const points = [
+              [box.x + inset, box.y + inset],
+              [box.x + box.width - inset, box.y + inset],
+              [box.x + inset, box.y + box.height - inset],
+              [box.x + box.width - inset, box.y + box.height - inset],
+              [box.x + box.width / 2, box.y + box.height / 2],
+            ];
+            return points.every(([x, y]) => {
+              const hit = document.elementFromPoint(x, y);
+              return !!hit && el.contains(hit);
+            });
+          },
+          { id: `always-on-${number}-help`, box: helpBox },
+        );
+        expect(unclipped).toBe(true);
+        await page.mouse.move(0, 0, { steps: 5 });
         await expect(help).toBeHidden();
         await link.focus();
         await expect(help).toBeVisible();
         await expect(help).toHaveText(text);
+        const describedText = await link.evaluate((el) => {
+          const id = el.getAttribute('aria-describedby');
+          return id ? (document.getElementById(id)?.textContent ?? '') : '';
+        });
+        expect(describedText).toMatch(text);
         await link.blur();
         await expect(help).toBeHidden();
       }

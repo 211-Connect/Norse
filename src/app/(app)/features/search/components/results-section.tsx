@@ -322,8 +322,7 @@ export function ResultsSection({
       {v2 && !failed && resultsCount > 0 && firstResultOutOfView && (
         <Button
           type="button"
-          variant="outline"
-          className="bg-background fixed right-4 bottom-[calc(max(1rem,env(safe-area-inset-bottom))+4.5rem)] z-30 shadow-md md:bottom-4 lg:sticky lg:right-auto lg:bottom-3 lg:self-center print:hidden"
+          className="fixed right-4 bottom-[calc(max(1rem,env(safe-area-inset-bottom))+4.5rem)] z-30 shadow-md hover:shadow-md md:bottom-4 lg:sticky lg:right-auto lg:bottom-3 lg:self-center print:hidden"
           onClick={jumpToTop}
           data-testid="jump-to-top"
         >
