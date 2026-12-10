@@ -41,15 +41,13 @@ import { PrintableDirectoryContextBanner } from './printable-directory-context-b
 import { RenderResults } from './render-results';
 import { ResultTotal } from './result-total';
 import { ResultsPagination } from './results-pagination';
+import { ResultsToolbarV2 } from './results-toolbar-v2';
 import { SortSelect } from './sort-select';
 import { SaveQueryToDirectoryButton } from './save-query-to-directory-button';
 import { useV2Failure } from './v2-failure-context';
 
 const ResultsTabsRowV2 = dynamic(() =>
   import('./results-sort-v2').then((m) => m.ResultsTabsRowV2),
-);
-const ResultsSortV2 = dynamic(() =>
-  import('./results-sort-v2').then((m) => m.ResultsSortV2),
 );
 
 const SEARCH_RESULTS_HEADING_ID = 'search-results-heading';
@@ -177,17 +175,17 @@ export function ResultsSection({
 
   const showSort = queryType !== 'hybrid';
 
-  const [firstResultOutOfView, setFirstResultOutOfView] = useState(false);
+  const [scrolledPastScreen, setScrolledPastScreen] = useState(false);
 
   useEffect(() => {
     const section = sectionRef.current;
     if (!v2 || !section) return;
 
     const update = () => {
-      const first = section.querySelector('[data-testid="result-rank"]');
-      setFirstResultOutOfView(
-        first ? first.getBoundingClientRect().bottom <= 0 : false,
-      );
+      const inner = section.scrollHeight > section.clientHeight;
+      const scrolled = inner ? section.scrollTop : window.scrollY;
+      const screen = inner ? section.clientHeight : window.innerHeight;
+      setScrolledPastScreen(scrolled > screen);
     };
 
     update();
@@ -240,6 +238,28 @@ export function ResultsSection({
     window.scrollTo(0, 0);
   }, [currentPage, resultsCount, totalResults]);
 
+  const tools = (
+    <>
+      {resultsCount > 0 && (
+        <DirectoryPrintControl
+          loadData={loadPrintableData}
+          renderDocument={renderPdfDocument}
+        />
+      )}
+      {/* When editing a source, allow saving a query that matches
+        nothing yet — the user may be narrowing it on purpose. */}
+      {(resultsCount > 0 || directoryContext?.source) && (
+        <SaveQueryToDirectoryButton
+          queryTitle={shareTitle}
+          queryParams={serializedQueryParams}
+          directoryContext={directoryContext}
+          disabled={isDirectoryContextLoading}
+        />
+      )}
+      <ShareButton title={shareTitle} body={shareBody} />
+    </>
+  );
+
   return (
     <section
       ref={sectionRef}
@@ -272,58 +292,24 @@ export function ResultsSection({
             <AlertDescription>{t(aiAlertMessageKey)}</AlertDescription>
           </Alert>
         )}
-        {!failed && (
+        {!failed && v2 && <ResultsToolbarV2 tools={tools} />}
+        {!failed && !v2 && (
           <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-3">
-            {v2 ? <ResultsPagination compact /> : <ResultTotal />}
-            <div
-              className={cn(
-                v2
-                  ? 'flex items-center gap-4 md:contents'
-                  : 'flex flex-wrap justify-end gap-2.5',
-              )}
-            >
-              <div
-                className={cn(
-                  'flex items-center gap-2',
-                  v2 ? 'md:ml-auto md:gap-2.5' : 'contents',
-                )}
-              >
-                {v2 && <ResultsSortV2 />}
-                {resultsCount > 0 && (
-                  <DirectoryPrintControl
-                    variant={v2 ? 'icon-below-md' : undefined}
-                    loadData={loadPrintableData}
-                    renderDocument={renderPdfDocument}
-                  />
-                )}
-                {/* When editing a source, allow saving a query that matches
-                  nothing yet — the user may be narrowing it on purpose. */}
-                {(resultsCount > 0 || directoryContext?.source) && (
-                  <SaveQueryToDirectoryButton
-                    queryTitle={shareTitle}
-                    queryParams={serializedQueryParams}
-                    directoryContext={directoryContext}
-                    disabled={isDirectoryContextLoading}
-                  />
-                )}
-                <ShareButton
-                  title={shareTitle}
-                  body={shareBody}
-                  variant={v2 ? 'icon-below-md' : undefined}
-                />
-              </div>
+            <ResultTotal />
+            <div className="flex flex-wrap justify-end gap-2.5">
+              <div className="contents">{tools}</div>
             </div>
-            {v2 && <ResultsTabsRowV2 />}
           </div>
         )}
         {!v2 && showSort && <SortSelect />}
       </div>
+      {v2 && !failed && <ResultsTabsRowV2 />}
 
       <div className="flex flex-col gap-6">
         <RenderResults cardLayout={cardLayout} />
         {!failed && <ResultsPagination />}
       </div>
-      {v2 && !failed && resultsCount > 0 && firstResultOutOfView && (
+      {v2 && !failed && resultsCount > 0 && scrolledPastScreen && (
         <Button
           type="button"
           className="fixed right-4 bottom-[calc(max(1rem,env(safe-area-inset-bottom))+4.5rem)] z-30 shadow-md hover:shadow-md md:bottom-4 lg:sticky lg:right-auto lg:bottom-3 lg:self-center print:hidden"

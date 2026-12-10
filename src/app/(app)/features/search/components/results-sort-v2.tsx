@@ -18,6 +18,7 @@ export function ResultsSortV2() {
   return (
     <>
       {showsSort({ queryType, isV2 }) && <SortSelect isV2={isV2} />}
+      <span className="bg-border h-5 w-px md:hidden" aria-hidden="true" />
       <ToolbarFilterButton />
     </>
   );
@@ -29,7 +30,7 @@ export function ResultsTabsRowV2() {
   if (tabs.length === 0) return null;
   return (
     <div
-      className="max-md:hidden md:order-last md:flex md:basis-full"
+      className="bg-background -mx-2.5 flex min-w-0 px-2.5 py-1.5 max-md:hidden lg:sticky lg:top-0 lg:z-10"
       data-testid="need-tabs-row"
     >
       <NeedTabs

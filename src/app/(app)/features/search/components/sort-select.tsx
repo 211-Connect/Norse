@@ -77,13 +77,16 @@ export function SortSelect({ isV2 = false }: { isV2?: boolean }) {
           className={cn(
             'h-8 bg-white',
             isV2
-              ? 'size-9 min-w-0 justify-center p-0 [&>svg:last-child]:hidden'
+              ? 'size-9 min-w-0 justify-center p-0 text-xs md:h-8 md:w-auto md:gap-1 md:px-3 [&>svg:last-child]:hidden'
               : 'w-[180px]',
             isV2 && TAP_AREA_BELOW_MD_CLASS,
           )}
         >
           {isV2 && (
-            <ArrowUpDown className="size-4" aria-hidden="true" />
+            <>
+              <ArrowUpDown className="size-4" aria-hidden="true" />
+              <span className="max-md:hidden">{t('sort.button', 'Sort')}</span>
+            </>
           )}
           {/* Explicit children: Radix only fills SelectValue from the selected
               item after mount, which leaves the SSR trigger empty. */}
