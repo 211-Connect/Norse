@@ -516,7 +516,7 @@ export function Map({
             duration: 300,
           });
         } else {
-          const reach = new maplibregl.LngLatBounds(
+          const reach = new LngLatBounds(
             origin.bounds.getSouthWest(),
             origin.bounds.getNorthEast(),
           ).extend(target);
