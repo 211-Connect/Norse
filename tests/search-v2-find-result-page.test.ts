@@ -45,3 +45,27 @@ test('findResultPage is null when no page has it, and a failed page does not sto
   });
   assert.equal(found, null);
 });
+
+test('cardShowing finds the leader of a hidden follower by group key', () => {
+  const lead = { _id: 'a', groupKey: 'g1', followers: [{ _id: 'b' }] } as never;
+  assert.equal(cardShowing([lead], 'hidden', 'g1'), 'a');
+  assert.equal(cardShowing([lead], 'hidden', 'g2'), null);
+  assert.equal(cardShowing([lead], 'hidden'), null);
+});
+
+test('findResultPage opens the page of the leader when the pin is a hidden follower', async () => {
+  const lead = {
+    _id: 'lead',
+    _source: { id: 'lead' },
+    group_key: 'g1',
+  };
+  const found = await findResultPage({
+    pinId: 'hidden',
+    groupKey: 'g1',
+    pages: [1, 2, 3],
+    skip: 1,
+    load: async (n) => (n === 3 ? page(lead as never) : page(hit(`o-${n}`))),
+    locale: 'en',
+  });
+  assert.deepEqual(found, { page: 3, cardId: 'lead' });
+});
