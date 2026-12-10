@@ -118,6 +118,11 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      name: 'v2-question-scroll',
+      testMatch: ['**/search-v2-question-scroll.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       name: 'v2-crisis-layout',
       testMatch: ['**/search-v2-crisis-layout.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },

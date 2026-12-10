@@ -221,6 +221,12 @@ test('CrisisCard: the phone links call the handler and toggle the location step'
     order.indexOf('crisis-not-crisis') > order.indexOf('crisis-call-988'),
   );
   assert.ok(call988);
+  assert.match(notCrisis.parentElement!.className, /justify-end/);
+  assert.doesNotMatch(notCrisis.className, /\bw-full\b/);
+  assert.equal(
+    host.querySelector('section')!.lastElementChild,
+    notCrisis.parentElement,
+  );
   assert.equal(host.querySelector('[data-testid="place"]'), null);
   await act(async () => clickTestId(host, 'crisis-add-location'));
   assert.ok(host.querySelector('[data-testid="place"]'));
