@@ -85,7 +85,7 @@ export function SortSelect({ isV2 = false }: { isV2?: boolean }) {
           {isV2 && (
             <>
               <ArrowUpDown className="size-4" aria-hidden="true" />
-              <span className="max-md:hidden">{t('sort.button', 'Sort')}</span>
+              <span className="max-md:sr-only">{t('sort.button', 'Sort')}</span>
             </>
           )}
           {/* Explicit children: Radix only fills SelectValue from the selected

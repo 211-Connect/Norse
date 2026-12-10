@@ -61,11 +61,14 @@ test('results-section.tsx: v1 keeps Print, Share and its classes; v2 parts load 
   const s = read('features/search/components/results-section.tsx');
   assert.match(s, /const v2 = appConfig\.featureFlags\.enableV2Api;/);
   assert.match(s, /v2 && 'lg:scroll-visible lg:h-full/);
-  assert.match(s, /\{v2 && <ResultsSortV2 \/>\}/);
+  assert.match(s, /\{!failed && v2 && <ResultsToolbarV2 tools=\{tools\} \/>\}/);
+  assert.match(s, /\{!failed && !v2 && \(/);
   assert.match(s, /\{!v2 && showSort && <SortSelect \/>\}/);
   assert.match(s, /<DirectoryPrintControl/);
   assert.match(s, /<ShareButton/);
   assert.match(s, /dynamic\(\(\) =>\s*import\('\.\/results-sort-v2'\)/);
+  const toolbar = read('features/search/components/results-toolbar-v2.tsx');
+  assert.match(toolbar, /dynamic\(\(\) =>\s*import\('\.\/results-sort-v2'\)/);
   const hook = read('features/search/v2/use-v2-search.ts');
   assert.match(hook, /const query = v2On \? urlQuery : '';/);
 });
