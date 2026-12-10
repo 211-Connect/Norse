@@ -27,8 +27,8 @@ sitemaps so search engines find it.
 
 Out of scope: organization pages (ISS-2675), results chosen by SUNE need code
 (ISS-2668), pages made from any search intent (ISS-2686), the canonical tag on
-matching `/search` URLs (ISS-2671), and resource pages in the sitemap
-(ISS-2679). The sitemap index leaves room for resource pages.
+matching `/search` URLs (ISS-2671). Resource pages in the sitemap (ISS-2679)
+are their own feature: [resource-sitemap.md](resource-sitemap.md).
 
 ## Where it is configured
 
@@ -598,13 +598,16 @@ builders in `features/landing-pages/lib/xmlSitemap.ts`).
   slug or copy changes, never changing results. Each file in the index has
   the latest `lastmod` of its URLs.
 - URLs are on the canonical host, like the pages' canonical tags.
-- Served (otherwise 404) when the host serves landing pages, search engines
-  may index it (`shouldBlockCrawlers`: the deployment allows them and the
-  Tenant is not `noindex`), and it has at least one live page. The CMS role
-  never serves them. Both paths skip the proxy, like `robots.txt`, so
-  `sitemaps` and `sitemap` are reserved topic slugs.
-- `robots.txt` adds a `Sitemap:` line when the host serves one.
-- `/sitemaps/resources-{n}.xml` is reserved for resource pages.
+- Landing files are served (otherwise 404) when the host serves landing
+  pages, search engines may index it (`shouldBlockCrawlers`: the deployment
+  allows them and the Tenant is not `noindex`), and it has at least one live
+  page. The CMS role never serves them. Both paths skip the proxy, like
+  `robots.txt`, so `sitemaps` and `sitemap` are reserved topic slugs.
+- The index also lists `/sitemaps/resources-{n}.xml`, the resource pages
+  ([resource-sitemap.md](resource-sitemap.md)), after the landing files. Those
+  do not need the landing-pages flag, so a host with resource files and no
+  landing pages still serves `/sitemap.xml`, listing only them.
+- `robots.txt` adds a `Sitemap:` line when the host serves an index.
 - Built per request from the cached page list (`landing_sitemap`, see
   Caching), with `Cache-Control: public, max-age=600`.
 
@@ -680,7 +683,9 @@ entry ([caching.md](caching.md)).
   map, the pins search. Both are written to the keys the page reads
   (`search_results:…`, `search_pins:…`) with `refresh` (no read first) and a
   24 h TTL (`LANDING_SEARCH_TTL`); the page itself also caches its searches
-  for 24 h. Then it warms each topic's hub (the topic with no region), the
+  for 24 h. Both pass `landing: true`, so the first page with no filters is
+  written even for a text topic, which other searches never write
+  ([caching.md](caching.md#which-searches-are-written-to-redis)). Then it warms each topic's hub (the topic with no region), the
   slowest search: tens of seconds uncached for WA211, against well under a
   second for a city. Other locales and later pages of results are not
   warmed, so a page's first visit in another locale waits for the search
