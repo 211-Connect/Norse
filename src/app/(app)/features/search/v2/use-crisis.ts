@@ -18,7 +18,7 @@ export function useCrisis() {
     ? asked.filter((id) => id !== emergencyQ?.id)
     : asked;
   const view = crisisViewOf(emergencyQ, urgency, seen, isPlaceholderData);
-  const left = crisisWasLeft(emergencyQ, urgency, seen);
+  const left = crisisWasLeft(emergencyQ, seen);
   const leave = () =>
     write({
       asked: [...new Set([...asked, emergencyQ?.id ?? EMERGENCY_QUESTION_ID])],

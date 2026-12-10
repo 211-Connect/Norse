@@ -1130,23 +1130,21 @@ test('crisisPinsOf: the leading crisis_pin run, at most 3', () => {
   assert.deepEqual(crisisPinsOf([]), []);
 });
 
-test('crisisWasLeft: only after "Not in a crisis" on a popup question', () => {
-  assert.equal(crisisWasLeft(crisisQ('popup'), null, ['emergency']), true);
-  assert.equal(crisisWasLeft(crisisQ('popup'), 'U-0', ['emergency']), true);
-  assert.equal(crisisWasLeft(crisisQ('popup'), null, []), false);
-  assert.equal(
-    crisisWasLeft(crisisQ('before_results'), null, ['emergency']),
-    false,
-  );
-  assert.equal(crisisWasLeft(undefined, null, ['emergency']), false);
+test('crisisWasLeft: after "Not in a crisis" on any emergency question', () => {
+  assert.equal(crisisWasLeft(crisisQ('popup'), ['emergency']), true);
+  assert.equal(crisisWasLeft(crisisQ('popup'), ['emergency']), true);
+  assert.equal(crisisWasLeft(crisisQ('popup'), []), false);
+  assert.equal(crisisWasLeft(crisisQ('before_results'), ['emergency']), true);
+  assert.equal(crisisWasLeft(crisisQ('before_results'), []), false);
+  assert.equal(crisisWasLeft(undefined, ['emergency']), false);
 });
 
-test('orderCrisisResults: high keeps them first, left moves them last, none is unchanged', () => {
+test('orderCrisisResults: high keeps them first, left hides them, none is unchanged', () => {
   const rows = ['a', 'x', 'b', 'y'].map((_id) => ({ _id }));
   const ids = (mode: 'high' | 'left' | 'none') =>
     orderCrisisResults(rows, ['a', 'b'], mode).map((r) => r._id);
   assert.deepEqual(ids('high'), ['a', 'b', 'x', 'y']);
-  assert.deepEqual(ids('left'), ['x', 'y', 'a', 'b']);
+  assert.deepEqual(ids('left'), ['x', 'y']);
   assert.deepEqual(ids('none'), ['a', 'x', 'b', 'y']);
   assert.deepEqual(
     orderCrisisResults(rows, [], 'left').map((r) => r._id),
