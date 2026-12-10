@@ -1,4 +1,7 @@
-import { getLandingPagesFixtureForCurrentTenant } from './fixtures/tenants';
+import {
+  getCurrentTenantEnv,
+  getLandingPagesFixtureForCurrentTenant,
+} from './fixtures/tenants';
 import {
   type LandingLevel,
   expect,
@@ -19,6 +22,10 @@ import { PAGE_LOAD_TIMEOUT_MS, UI_SHELL_TIMEOUT_MS } from './timeouts';
  * through the HTML sitemap, so the spec follows the tenant's live pages.
  * Redirects of retired and low-result pages need the admin API: see
  * `e2e/cms/landing-pages.spec.ts`.
+ *
+ * The XML sitemap follows the deployment: dev hosts don't set
+ * `NEXT_PUBLIC_ALLOW_SEARCH_ENGINES=true`, so they serve none, while the
+ * HTML sitemap (a page for people, linked from the footer) still works.
  */
 test.describe('Landing pages', () => {
   const fixture = getLandingPagesFixtureForCurrentTenant();
@@ -146,6 +153,18 @@ test.describe('Landing pages', () => {
     });
     expect(await getRobotsMeta(page)).toContain('noindex');
     expect(new URL((await getCanonicalHref(page))!).pathname).toBe(path);
+  });
+
+  test('the XML sitemap is served only where search engines are allowed', async ({
+    request,
+  }) => {
+    const response = await request.get('/sitemap.xml');
+    if (getCurrentTenantEnv() === 'dev') {
+      expect(response.status()).toBe(404);
+      return;
+    }
+    expect(response.status()).toBe(200);
+    expect(await response.text()).toContain('<sitemapindex');
   });
 
   test('a results page past the last one, and an unknown topic, are 404s', async ({

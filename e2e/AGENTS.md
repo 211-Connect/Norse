@@ -130,7 +130,7 @@ host. Keep it in step with `ARCJET_ENFORCED_HOSTS` on the DO apps.
   name-unique organization fixture (`tenant.organization`) and use the
   stable organization id rather than the organization name. Organization
   search is tenant-environment-gated by `organizationSearchEnabled` and
-  currently enabled for DUPAGE and SCC (`e2e/fixtures/tenants.ts`).
+  currently enabled for DUPAGE, SCC and WA (`e2e/fixtures/tenants.ts`).
 
 - `search-area.spec.ts` (project `area-search`) covers area search
   ([docs/area-search.md](/docs/area-search.md)): picking a state, county, ZIP
