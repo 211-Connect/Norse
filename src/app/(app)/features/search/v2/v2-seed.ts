@@ -88,6 +88,7 @@ const CALL_KEYS = [
   'needs',
   'passed_needs',
   'urgency',
+  'crisis',
   'clarify',
   'taxonomy',
   'location',

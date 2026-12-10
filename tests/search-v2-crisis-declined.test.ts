@@ -11,6 +11,7 @@ import {
 } from '../src/app/(app)/features/search/v2/v2-request';
 import { crisisDeclineChanges } from '../src/app/(app)/features/search/v2/use-crisis';
 import { PINS_FORWARD } from '../src/app/(app)/features/search/v2/v2-pins';
+import { v2CallString } from '../src/app/(app)/features/search/v2/v2-seed';
 
 test('the API request forwards crisis=declined and drops any other crisis value', () => {
   const sent = buildV2Url(
@@ -66,4 +67,13 @@ test('withKeptAnswers keeps crisis for the same query text', () => {
     new URLSearchParams(url.split('?')[1]).get('crisis'),
     'declined',
   );
+});
+
+test('the call string changes when crisis=declined is added, so the list refetches', () => {
+  const before = v2CallString(new URLSearchParams('query=help&location=A'));
+  const after = v2CallString(
+    new URLSearchParams('query=help&location=A&crisis=declined'),
+  );
+  assert.notEqual(after, before);
+  assert.match(after, /crisis=declined/);
 });
