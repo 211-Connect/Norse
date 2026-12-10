@@ -225,14 +225,9 @@ export function crisisPinsOf(
 }
 
 export const crisisWasLeft = (
-  q: (Pick<V2Question, 'id'> & PlacementInput) | undefined,
-  urgency: string | null | undefined,
+  q: Pick<V2Question, 'id'> | undefined,
   asked: readonly string[],
-) =>
-  Boolean(q) &&
-  !isSoftEmergency(q) &&
-  asked.includes(q!.id) &&
-  crisisViewOf(q, urgency, asked) === 'none';
+) => Boolean(q) && asked.includes(q!.id);
 
 export function orderCrisisResults<T extends { _id: string }>(
   results: readonly T[],
@@ -242,7 +237,7 @@ export function orderCrisisResults<T extends { _id: string }>(
   if (mode === 'none' || crisisIds.length === 0) return [...results];
   const crisis = results.filter((r) => crisisIds.includes(r._id));
   const rest = results.filter((r) => !crisisIds.includes(r._id));
-  return mode === 'high' ? [...crisis, ...rest] : [...rest, ...crisis];
+  return mode === 'high' ? [...crisis, ...rest] : rest;
 }
 
 export const isUrgencyAnswered = (urgency?: string | null) =>
