@@ -48,6 +48,30 @@ test.describe('v2 results: walk notes 12-09', () => {
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
   });
 
+  test('Jump to top stays tappable above the List/Map toggle on a phone', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(searchUrl());
+    await waitForSearchResultsSettled(page);
+    await page.evaluate(() => window.scrollTo(0, 1500));
+    const jump = page.getByTestId('jump-to-top');
+    await expect(jump).toBeVisible();
+    const hits = await page.evaluate(() =>
+      ['jump-to-top', 'results-view-toggle'].map((id) => {
+        const el = document.querySelector(`[data-testid="${id}"]`);
+        if (!el) return false;
+        const box = el.getBoundingClientRect();
+        const top = document.elementFromPoint(
+          box.left + box.width / 2,
+          box.top + box.height / 2,
+        );
+        return !!top && el.contains(top);
+      }),
+    );
+    expect(hits).toEqual([true, true]);
+  });
+
   test('first page returns from a later page', async ({ page }) => {
     await page.goto(searchUrl(2));
     await waitForSearchResultsSettled(page);

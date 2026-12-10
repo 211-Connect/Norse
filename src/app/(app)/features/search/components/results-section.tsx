@@ -323,7 +323,7 @@ export function ResultsSection({
         <Button
           type="button"
           variant="outline"
-          className="bg-background fixed right-4 bottom-4 z-30 shadow-md lg:sticky lg:right-auto lg:bottom-3 lg:self-center print:hidden"
+          className="bg-background fixed right-4 bottom-[calc(max(1rem,env(safe-area-inset-bottom))+4.5rem)] z-30 shadow-md md:bottom-4 lg:sticky lg:right-auto lg:bottom-3 lg:self-center print:hidden"
           onClick={jumpToTop}
           data-testid="jump-to-top"
         >
