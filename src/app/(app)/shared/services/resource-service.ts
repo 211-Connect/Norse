@@ -8,6 +8,9 @@ import type { TransformedResourceOpenApiDto } from '@/lib/api/generated/data-con
 import type { Resource, ServiceArea } from '@/types/resource';
 import { ensureUrlProtocol } from '@/utils';
 import { getApiHeaders } from '@/lib/api';
+import { analyticsContextHeaders } from '@/lib/analytics-context/context-headers';
+
+import { resourceNavHeaders } from '../lib/nav-from/nav-from';
 
 const RESOURCE_BATCH_LIMIT = 100;
 
@@ -23,7 +26,7 @@ function transformApiResource(data: TransformedResourceOpenApiDto): Resource {
     originalId: data?.originalId ?? null,
     tenantId: data?.tenant_id ?? null,
     alert: data?.translation?.alert ?? null,
-    alertDate: data?.translation?.alertDate ?? null,
+    alertStartDate: data?.translation?.alertStartDate ?? null,
     serviceName: data?.translation?.serviceName ?? null,
     attribution: data?.attribution ?? null,
     name: data?.translation?.displayName ?? data?.displayName ?? null,
@@ -141,13 +144,19 @@ async function fetchAndTransformResourceOrigin(
   locale: string,
   tenantId: string,
   originalId: boolean,
+  searchId?: string,
+  rank?: number,
 ): Promise<Resource | null> {
   const args = {
     id,
     locale,
     tenant_id: tenantId,
   } as const;
-  const headers = await getApiHeaders(tenantId, locale);
+  const headers = {
+    ...(await getApiHeaders(tenantId, locale)),
+    ...(await analyticsContextHeaders(tenantId, locale)),
+    ...resourceNavHeaders(searchId, rank),
+  };
 
   const response = await (originalId
     ? resourceApiClient.resourceControllerGetResourceByOriginalId(args, {
@@ -191,12 +200,19 @@ async function fetchAndTransformResourcesBatch(
   );
 }
 
+/**
+ * `searchId` and `rank`: the result click that opened the resource page (`nav-from`, docs/nav-from.md),
+ * sent as `x-search-id` and `x-rank` after validation. The page and its `generateMetadata` must pass the
+ * same values, or React `cache()` fetches twice.
+ */
 export async function getResource(
   id: string,
   locale: string,
   tenantId: string,
+  searchId?: string,
+  rank?: number,
 ): Promise<Resource | null> {
-  return fetchAndTransformResource(id, locale, tenantId, false);
+  return fetchAndTransformResource(id, locale, tenantId, false, searchId, rank);
 }
 
 export async function getResourceByOriginalId(

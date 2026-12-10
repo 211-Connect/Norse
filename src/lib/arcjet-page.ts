@@ -7,6 +7,8 @@ import { cache } from 'react';
 
 import { SESSION_ID } from '@/app/(app)/shared/lib/constants';
 import { getAppConfigWithoutHost } from '@/app/(app)/shared/utils/appConfig';
+import { setRequestBotVerdict } from '@/lib/analytics-context/bot-verdict';
+import { botVerdictOf } from '@/lib/analytics-context/context';
 import {
   ARCJET_SIGNALS_COOKIE,
   E2E_BYPASS_HEADER,
@@ -134,8 +136,14 @@ const prepare = cache(
     });
     const tenantId = await requestTenantId(localeOfPath(built.context.path));
     const botVerdict = await tenantBotVerdict(tenantId);
-    const visitor = session
-      ? `s:${sha12(session)}`
+
+    // Only an ID the client sent: on a first request the proxy has already
+    // put a new one into the cookies (docs/session-id.md), and keying on it
+    // would give a cookieless client a fresh rate-limit key every time.
+    const clientSession =
+      built.context.clientReturning === false ? undefined : session;
+    const visitor = clientSession
+      ? `s:${sha12(clientSession)}`
       : `i:${sha12(resolveArcjetClientIp(built.request) || 'none')}`;
     return {
       built,
@@ -341,6 +349,8 @@ async function decideAndCount(
   extras?: DecisionExtras,
 ) {
   const result = await tracedProtect(prepared, afterResponse, extras);
+  // Only a decision awaited before the page renders can go on its Norse-API calls (ISS-2922).
+  if (!afterResponse) setRequestBotVerdict(botVerdictOf(result));
   if (isArcjetDeniedResult(result) || result.allowedBots?.length) {
     const host = prepared.built.context.host;
     const count = () => recordArcjetTraffic(host, result, log);

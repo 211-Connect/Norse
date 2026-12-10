@@ -97,8 +97,11 @@ export function CreateDirectoryWizard({
     topicSearchTerm,
     SEARCH_DEBOUNCE_DELAY,
   );
-  const { taxonomies: taxonomiesDisplay, isFetching: isFetchingTopics } =
-    useSearchSuggestions(debouncedTopicSearchTerm);
+  const {
+    taxonomies: taxonomiesDisplay,
+    term: taxonomiesTerm,
+    isFetching: isFetchingTopics,
+  } = useSearchSuggestions(debouncedTopicSearchTerm);
   const isLoadingTopics =
     topicSearchTerm.trim().length > 0 &&
     !topicOption &&
@@ -143,14 +146,16 @@ export function CreateDirectoryWizard({
           })),
     );
 
-    const taxonomyList: AutocompleteOption[] = taxonomiesDisplay.map(
-      (option) => ({
-        value: option.name,
-        query: option.code,
-        queryType: 'taxonomy',
-        group: taxonomiesGroup,
-      }),
-    );
+    // The hook keeps the last term's taxonomies while the next loads; only
+    // show ones that belong to what is typed now.
+    const taxonomyList: AutocompleteOption[] = (
+      taxonomiesTerm === normalizedSearchTerm ? taxonomiesDisplay : []
+    ).map((option) => ({
+      value: option.name,
+      query: option.code,
+      queryType: 'taxonomy',
+      group: taxonomiesGroup,
+    }));
 
     // Taxonomies already come matched by the API (by name, code, ...), so
     // only the locally listed groups are filtered here.
@@ -163,6 +168,7 @@ export function CreateDirectoryWizard({
     appConfig.suggestions,
     appConfig.topics,
     taxonomiesDisplay,
+    taxonomiesTerm,
     topicSearchTerm,
     t,
   ]);

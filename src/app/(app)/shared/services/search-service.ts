@@ -5,7 +5,7 @@ import qs from 'qs';
 import { createLogger } from '@/lib/logger';
 import { recordSearch } from '@/lib/telemetry/search';
 import { SearchEngine } from '@/types/appConfig';
-import type { AreaMatch, Unlocated } from '@/types/areaSearch';
+import type { RadiusMatch, Unlocated } from '@/types/areaSearch';
 import {
   FiltersMap,
   SearchApiResponse,
@@ -29,7 +29,12 @@ import { ResultType } from '../store/results';
 import { SortOption } from '../utils/getSortOption';
 import { transformFacetsToArray } from '../utils/toFacetsWithTranslation';
 import { getApiHeaders } from '@/lib/api';
+import { analyticsContextHeaders } from '@/lib/analytics-context/context-headers';
 import { isCommonSearch } from '../lib/common-search';
+import {
+  type RefinementNavFrom,
+  searchNavHeaders,
+} from '../lib/nav-from/nav-from';
 
 const log = createLogger('search');
 
@@ -44,8 +49,9 @@ export type FindResourcesQuery = {
   /** A Region id: search this area as its shape (docs/area-search.md). */
   region?: string;
   /** Tenant settings sent with an area search; set by the page from AppConfig. */
-  areaMatch?: AreaMatch;
+  radiusMatch?: RadiusMatch;
   unlocated?: Unlocated;
+  /** Miles: a radius around `coordinates`, or past the outline of `region`. */
   distance?: string;
   filters?: Record<string, string[]>;
   sort?: SortOption;
@@ -92,7 +98,7 @@ function transformSearchHits(
       _id: hit._id,
       id: hit?._source?.service_at_location_id ?? null,
       alert: hit?._source?.service?.alert ?? null,
-      alertDate: hit?._source?.service?.alertDate ?? null,
+      alertStartDate: hit?._source?.service?.alert_start_date ?? null,
       priority: hit?._source?.priority,
       serviceName: hit?._source?.service?.name ?? null,
       attribution: hit?._source?.attribution ?? null,
@@ -158,6 +164,7 @@ type FindResourcesOriginArgs = {
   limit?: number;
   tenantId: string;
   searchEngine: SearchEngine;
+  navFrom?: RefinementNavFrom;
 };
 
 async function findResourcesOrigin({
@@ -167,6 +174,7 @@ async function findResourcesOrigin({
   limit,
   tenantId,
   searchEngine,
+  navFrom,
 }: FindResourcesOriginArgs): Promise<SearchResult> {
   if (isNaN(page)) page = 1;
   if (!limit || isNaN(limit)) limit = 25;
@@ -183,7 +191,12 @@ async function findResourcesOrigin({
     });
 
     data = await fetchWrapper(`${API_URL}/search?${searchString}`, {
-      headers: await getApiHeaders(tenantId, locale),
+      headers: {
+        ...(await getApiHeaders(tenantId, locale)),
+        // Per visitor, so only here on a cache miss: never in the cache key (docs/analytics-context-headers.md).
+        ...(await analyticsContextHeaders(tenantId, locale)),
+        ...searchNavHeaders(navFrom?.searchId, navFrom?.refinementType),
+      },
       telemetry: { dependency: 'norse_api', operation: 'search_v1' },
     });
   } catch (err) {
@@ -244,9 +257,14 @@ export async function findResources(
     refresh?: boolean;
     /** Count the search in the search metrics; off for warm-up jobs. */
     record?: boolean;
+    /**
+     * The page change or refinement this search follows (`nav-from`, docs/nav-from.md): sent to Norse-API
+     * as `x-parent-request-id` and `x-refinement-type`. Not part of the cache key; a cache hit sends nothing.
+     */
+    navFrom?: RefinementNavFrom;
   } = {},
 ) {
-  const { ttl = ONE_HOUR, refresh = false, record = true } = options;
+  const { ttl = ONE_HOUR, refresh = false, record = true, navFrom } = options;
   let cacheHit = false;
   const result = await withCache(
     `search_results:${tenantId}:${locale}:${stableHash({ query, page, limit, searchEngine })}`,
@@ -258,6 +276,7 @@ export async function findResources(
         limit,
         tenantId,
         searchEngine,
+        navFrom,
       }),
     { redis: true, memory: isCommonSearch(query, page), ttl, refresh },
     (value) => value.results.length > 0,

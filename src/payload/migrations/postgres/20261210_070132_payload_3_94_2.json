@@ -5138,6 +5138,14 @@
           "primaryKey": false,
           "notNull": false
         },
+        "search_search_settings_radius_match": {
+          "name": "search_search_settings_radius_match",
+          "type": "radius_match",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'located'"
+        },
         "search_search_settings_area_match_mode": {
           "name": "search_search_settings_area_match_mode",
           "type": "area_match",
@@ -9907,6 +9915,14 @@
           "type": "numeric",
           "primaryKey": false,
           "notNull": false
+        },
+        "version_search_search_settings_radius_match": {
+          "name": "version_search_search_settings_radius_match",
+          "type": "radius_match",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'located'"
         },
         "version_search_search_settings_area_match_mode": {
           "name": "version_search_search_settings_area_match_mode",
@@ -15700,6 +15716,11 @@
       "schema": "public",
       "values": ["ignore", "boost", "top"]
     },
+    "public.radius_match": {
+      "name": "radius_match",
+      "schema": "public",
+      "values": ["located", "serving"]
+    },
     "public.area_match": {
       "name": "area_match",
       "schema": "public",
@@ -16016,6 +16037,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "9104f5c3-0b4a-4e9c-a216-58e15585a5ca",
+  "id": "cd9bb0f4-ddd2-41ea-91cf-25f7730c3f73",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

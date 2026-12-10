@@ -106,6 +106,8 @@
     "location_name_placeholder": "Seattle, WA",
     "coords_placeholder": "-122.3321,47.6062",
     "radius_label": "Default na radius",
+    "radius_area_label": "Dagdag na distansya lampas sa lugar, sa milya (iwang blangko para sa lugar lamang)",
+    "radius_area_detail_label": "Dagdag na distansya lampas sa lugar",
     "radius_placeholder": "25"
   },
   "query_params_label": "Mga parameter ng query",

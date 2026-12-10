@@ -108,7 +108,11 @@ export interface TaxonomyResponseDto {
 export interface ServiceDto {
   name: string;
   alert: string | null;
-  alert_date: string | null;
+  /**
+   * The alert's post date (the service's alert_start custom attribute), ISO YYYY-MM-DD.
+   * @example "2026-09-08"
+   */
+  alert_start_date: string | null;
   alternate_name: string | null;
   description: string | null;
   summary: string | null;
@@ -228,8 +232,13 @@ export interface RegionSummaryDto {
 export interface ResolvedLocationDto {
   /** The Regions searched, in the order asked. */
   regions: RegionSummaryDto[];
-  /** The `area_match` applied: as sent, else the tenant default. */
-  area_match: "located" | "located_or_serving" | "serving";
+  /**
+   * Miles past the outline that were searched; 0 for the area only. Draw the grown outline with `GET /regions/:id?distance=`.
+   * @example 10
+   */
+  distance: number;
+  /** What the radius reached: as sent, else the tenant default. Applies only when `distance` > 0. */
+  radius_match: "located" | "serving";
   /** The `unlocated` applied: as sent, else the tenant default. */
   unlocated: "none" | "virtual" | "all";
 }
@@ -441,7 +450,11 @@ export interface ResourceTranslationOpenApiDto {
   transportation?: string;
   accessibility?: string;
   alert?: string;
-  alertDate?: string;
+  /**
+   * The alert's post date (the service's alert_start custom attribute), ISO YYYY-MM-DD.
+   * @example "2026-09-08"
+   */
+  alertStartDate?: string;
   linkQualityUrls?: ResourceQualityLinkOpenApiDto[];
   phoneNumbers?: ResourcePhoneNumberOpenApiDto[];
   contacts?: ResourceContactsOpenApiDto[];
@@ -846,6 +859,13 @@ export interface RegionDetailDto {
   zip?: string;
   /** GeoJSON geometry (Polygon or MultiPolygon). */
   geometry: Record<string, any>;
+  /**
+   * Miles the outline was grown by, as asked with `distance`. Absent without `distance` or with 0.
+   * @example 10
+   */
+  distance?: number;
+  /** With `distance` > 0: the outline grown by that many miles (GeoJSON Polygon or MultiPolygon), the shape `GET /search?region=&distance=` matches locations in. Simplified; it may reach a little past `distance`, never short of it. `null` when it could not be built (the search then uses the outline only). */
+  reach_geometry?: Record<string, any> | null;
   /** Present when the source licence requires it; show it. */
   attribution?: RegionAttributionDto;
 }
@@ -1848,12 +1868,17 @@ export interface SearchQueryApiDto {
    */
   coords?: string;
   /**
-   * Search an area instead of a point: one or more Region ids (comma list, up to 20), e.g. `county:53077` or `county:53077,county:53033` — `state:XX`, `county:<5-digit FIPS>`, `place:<7-digit Census GEOID>` or `zip:<5 digits>`. A resource matching any of them is returned; `area_match` says what matching means. Takes precedence over `coords`: `distance` and `geo_type` are ignored, and `coords`, if sent, only sets the origin for `sort=distance`. Unknown ids are a 400. Ids come from `GET /geocoding/forward` (`region_id`). See docs/area-search.md.
+   * Search an area instead of a point: one or more Region ids (comma list, up to 20), e.g. `county:53077` or `county:53077,county:53033` — `state:XX`, `county:<5-digit FIPS>`, `place:<7-digit Census GEOID>` or `zip:<5 digits>`. A resource is returned when its service_area overlaps any of them or its location is inside one; with `distance`, also when its location is within `distance` miles of one (see `radius_match`). Takes precedence over `coords`: `geo_type` is ignored, and `coords`, if sent, only sets the origin for `sort=distance`. Unknown ids are a 400. Ids come from `GET /geocoding/forward` (`region_id`). See docs/area-search.md.
    * @example "county:53077"
    */
   region?: string;
-  /** Only with `region`. `located`: the resource is located inside the area; resources without a location are left out. `located_or_serving`: a resource with a location must be inside the area, one without a location matches when its service_area overlaps the area. `serving`: located inside the area OR its service_area overlaps it. Absent: the tenant default from the CMS, else `located_or_serving`. */
+  /**
+   * Deprecated and ignored; the response carries `Deprecation: true`. An area search lists resources whose service_area overlaps the area or whose location is inside it. Use `distance` and `radius_match` to reach past it.
+   * @deprecated
+   */
   area_match?: "located" | "located_or_serving" | "serving";
+  /** Only with `region` and `distance` > 0: what the radius reaches. `located`: resources whose location is within `distance` miles of the area. `serving`: resources whose service_area reaches within `distance` miles of it. Absent: the tenant default from the CMS, else `located`. */
+  radius_match?: "located" | "serving";
   /** Only with `region`. Which resources with neither a location nor a service_area, which cannot be placed in any area, are also returned in every area search: `none`, `virtual` (only virtual services) or `all`. Absent: the tenant default from the CMS, else `virtual`. */
   unlocated?: "none" | "virtual" | "all";
   /** @example {"county":"King","language":["en","es"]} */
@@ -1866,6 +1891,7 @@ export interface SearchQueryApiDto {
   /** Scope results to resources belonging to a single organization, by its stable organization id (the `organization_id` returned by /suggestion and /organization). Composes with any query_type and with filters. */
   organization_id?: string;
   /**
+   * Radius in miles. With `coords`: resources within this distance of the point. With `region`: miles past the area's outline (0–100, 0 = the area only); the area grown by this many miles is in `GET /regions/:id?distance=`. Otherwise ignored.
    * @min 0
    * @default 0
    */
@@ -1977,11 +2003,14 @@ export interface PrintableDirectoryDefaultQueryConfigDto {
    */
   radius?: number | null;
   /**
-   * Region the directory is scoped to (`region` on GET /search), for an area default location such as a county or city. When set, query sources without their own location search this Region and `radius` is not applied; `coords` is then only the origin for distance sort. See docs/area-search.md.
+   * Region the directory is scoped to (`region` on GET /search), for an area default location such as a county or city. When set, query sources without their own location search this Region, and `radius` is miles past its outline (at most 100; null searches the Region only); `coords` is then only the origin for distance sort. See docs/area-search.md.
    * @example "county:53077"
    */
   regionId?: string | null;
-  /** `area_match` for `regionId` searches. Null: the tenant default from the CMS. */
+  /**
+   * Deprecated and ignored (sending it adds a `Deprecation: true` response header); kept so older clients still validate. Area searches list resources serving or located in the Region.
+   * @deprecated
+   */
   areaMatch?: "located" | "located_or_serving" | "serving" | null;
 }
 
@@ -2218,7 +2247,7 @@ export interface PrintableDirectoryPreviewSectionResourceDto {
   id: string;
   /**
    * Resolved printable-ready resource object from live resource data at preview time
-   * @example {"_id":"00000000-0000-0000-0000-000000000000","serviceAtLocationId":"00000000-0000-0000-0000-000000000000","location":{"type":"Point","coordinates":[-106.0746,42.1485]},"addresses":[{"city":"Example","country":"United States","address_1":"543 East Connect Street","postalCode":"99032","stateProvince":"WA","rank":1,"type":"physical"}],"attribution":"Connect 211","createdAt":"2024-08-26T00:00:00","displayName":"FINANCIAL AND FOOD ASSISTANCE | EXAMPLE ORGANIZATION","displayPhoneNumber":"(555) 555-5555","email":"info@example.com","languages":["English","Spanish"],"lastAssuredDate":"2024-08-26T00:00:00","organizationName":"EXAMPLE ORGANIZATION","organizationAlternateName":"EXAMPLE ORG","phoneNumbers":[{"number":"(555) 555-5555","rank":1,"type":"voice"},{"number":"(555) 555-5555","rank":2,"type":"fax"}],"serviceArea":{"type":"Polygon","coordinates":[[[-106.0746,42.1485],[-106.0746,42.1485],[-106.0746,42.1485],[-106.0746,42.1485],[-106.0746,42.1485],[-106.0746,42.1485],[-106.0746,42.1485],[-106.0746,42.1485]]],"description":["Washington"]},"tenant_id":"00000000-0000-0000-0000-000000000000","originalId":"1234","updatedAt":"2024-08-26T00:00:00","website":"https://www.example.com/","organizationUrl":"https://www.example.org/","translation":{"displayName":"FINANCIAL AND FOOD ASSISTANCE | EXAMPLE ORGANIZATION","fees":"n/a","hours":"Monday 11:00am - 4:30pm;Tuesday 11:00am - 6:00pm;Wednesday 11:00am - 4:30pm;Thursday 11:00am - 6:00pm","locale":"en","taxonomies":[{"code":"CW-0000.0000","name":"Rental Deposit Assistance"}],"serviceName":"FINANCIAL AND FOOD ASSISTANCE","eligibilities":"Rental Assistance is limited to families and individuals.","requiredDocuments":[],"applicationProcess":"Walk-In;Call","alert":"We are currently experiencing high call volumes. Please be patient and leave a message if you are unable to reach us.","alertDate":"Tuesday, 8 September 2026","serviceDescription":"Emergency financial assistance to help with:\n- Rental and utility assistance\n- Help with first month rent\n- Utility assistance \nFood Pantry including items\n- Fresh and Shelf-Stable Food\n- Personal hygiene items\n- Diapers\n- Prescriptions","organizationDescription":"We are a nonprofit community based volunteer organizations with goals to alleviate poverty and homelessness, encourage self-sufficiency, to allocate funds and resources efficiently, and to provide a \"hands-up\" to those in need.","languages":["English","Spanish"]},"facetsEn":[{"code":"Benton County","taxonomyName":"Area Served by County","termName":"Benton County"},{"code":"People with low income","taxonomyName":"Specialization","termName":"People with low income"}]}
+   * @example {"_id":"00000000-0000-0000-0000-000000000000","serviceAtLocationId":"00000000-0000-0000-0000-000000000000","location":{"type":"Point","coordinates":[-106.0746,42.1485]},"addresses":[{"city":"Example","country":"United States","address_1":"543 East Connect Street","postalCode":"99032","stateProvince":"WA","rank":1,"type":"physical"}],"attribution":"Connect 211","createdAt":"2024-08-26T00:00:00","displayName":"FINANCIAL AND FOOD ASSISTANCE | EXAMPLE ORGANIZATION","displayPhoneNumber":"(555) 555-5555","email":"info@example.com","languages":["English","Spanish"],"lastAssuredDate":"2024-08-26T00:00:00","organizationName":"EXAMPLE ORGANIZATION","organizationAlternateName":"EXAMPLE ORG","phoneNumbers":[{"number":"(555) 555-5555","rank":1,"type":"voice"},{"number":"(555) 555-5555","rank":2,"type":"fax"}],"serviceArea":{"type":"Polygon","coordinates":[[[-106.0746,42.1485],[-106.0746,42.1485],[-106.0746,42.1485],[-106.0746,42.1485],[-106.0746,42.1485],[-106.0746,42.1485],[-106.0746,42.1485],[-106.0746,42.1485]]],"description":["Washington"]},"tenant_id":"00000000-0000-0000-0000-000000000000","originalId":"1234","updatedAt":"2024-08-26T00:00:00","website":"https://www.example.com/","organizationUrl":"https://www.example.org/","translation":{"displayName":"FINANCIAL AND FOOD ASSISTANCE | EXAMPLE ORGANIZATION","fees":"n/a","hours":"Monday 11:00am - 4:30pm;Tuesday 11:00am - 6:00pm;Wednesday 11:00am - 4:30pm;Thursday 11:00am - 6:00pm","locale":"en","taxonomies":[{"code":"CW-0000.0000","name":"Rental Deposit Assistance"}],"serviceName":"FINANCIAL AND FOOD ASSISTANCE","eligibilities":"Rental Assistance is limited to families and individuals.","requiredDocuments":[],"applicationProcess":"Walk-In;Call","alert":"We are currently experiencing high call volumes. Please be patient and leave a message if you are unable to reach us.","alertStartDate":"2026-09-08","serviceDescription":"Emergency financial assistance to help with:\n- Rental and utility assistance\n- Help with first month rent\n- Utility assistance \nFood Pantry including items\n- Fresh and Shelf-Stable Food\n- Personal hygiene items\n- Diapers\n- Prescriptions","organizationDescription":"We are a nonprofit community based volunteer organizations with goals to alleviate poverty and homelessness, encourage self-sufficiency, to allocate funds and resources efficiently, and to provide a \"hands-up\" to those in need.","languages":["English","Spanish"]},"facetsEn":[{"code":"Benton County","taxonomyName":"Area Served by County","termName":"Benton County"},{"code":"People with low income","taxonomyName":"Specialization","termName":"People with low income"}]}
    */
   resource: TransformedResourceOpenApiDto;
 }
@@ -2610,12 +2639,17 @@ export interface SearchControllerGetResourcesParams {
   /** Comma delimited list of longitude,latitude */
   coords?: string[];
   /**
-   * Search an area instead of a point: one or more Region ids (comma list, up to 20), e.g. `county:53077` or `county:53077,county:53033` — `state:XX`, `county:<5-digit FIPS>`, `place:<7-digit Census GEOID>` or `zip:<5 digits>`. A resource matching any of them is returned; `area_match` says what matching means. Takes precedence over `coords`: `distance` and `geo_type` are ignored, and `coords`, if sent, only sets the origin for `sort=distance`. Unknown ids are a 400. Ids come from `GET /geocoding/forward` (`region_id`). See docs/area-search.md.
+   * Search an area instead of a point: one or more Region ids (comma list, up to 20), e.g. `county:53077` or `county:53077,county:53033` — `state:XX`, `county:<5-digit FIPS>`, `place:<7-digit Census GEOID>` or `zip:<5 digits>`. A resource is returned when its service_area overlaps any of them or its location is inside one; with `distance`, also when its location is within `distance` miles of one (see `radius_match`). Takes precedence over `coords`: `geo_type` is ignored, and `coords`, if sent, only sets the origin for `sort=distance`. Unknown ids are a 400. Ids come from `GET /geocoding/forward` (`region_id`). See docs/area-search.md.
    * @example "county:53077"
    */
   region?: string;
-  /** Only with `region`. `located`: the resource is located inside the area; resources without a location are left out. `located_or_serving`: a resource with a location must be inside the area, one without a location matches when its service_area overlaps the area. `serving`: located inside the area OR its service_area overlaps it. Absent: the tenant default from the CMS, else `located_or_serving`. */
+  /**
+   * Deprecated and ignored; the response carries `Deprecation: true`. An area search lists resources whose service_area overlaps the area or whose location is inside it. Use `distance` and `radius_match` to reach past it.
+   * @deprecated
+   */
   area_match?: "located" | "located_or_serving" | "serving";
+  /** Only with `region` and `distance` > 0: what the radius reaches. `located`: resources whose location is within `distance` miles of the area. `serving`: resources whose service_area reaches within `distance` miles of it. Absent: the tenant default from the CMS, else `located`. */
+  radius_match?: "located" | "serving";
   /** Only with `region`. Which resources with neither a location nor a service_area, which cannot be placed in any area, are also returned in every area search: `none`, `virtual` (only virtual services) or `all`. Absent: the tenant default from the CMS, else `virtual`. */
   unlocated?: "none" | "virtual" | "all";
   filters?: object;
@@ -2624,7 +2658,7 @@ export interface SearchControllerGetResourcesParams {
   /** Comma-delimited HSIS taxonomy codes used as a hard scope for hybrid search (e.g. BM-1400,BM-1700) */
   taxonomy?: string | string[];
   /**
-   * Radius in miles. Only takes effect when `coords` is also set; ignored with `region`.
+   * Radius in miles. With `coords`: resources within this distance of the point. With `region`: miles past the area's outline (0–100, 0 = the area only); the area grown by this many miles is in `GET /regions/:id?distance=`. Otherwise ignored.
    * @min 0
    * @default 0
    */
@@ -2679,12 +2713,17 @@ export interface SearchControllerGetResourcesPostParams {
   /** Comma delimited list of longitude,latitude */
   coords?: string[];
   /**
-   * Search an area instead of a point: one or more Region ids (comma list, up to 20), e.g. `county:53077` or `county:53077,county:53033` — `state:XX`, `county:<5-digit FIPS>`, `place:<7-digit Census GEOID>` or `zip:<5 digits>`. A resource matching any of them is returned; `area_match` says what matching means. Takes precedence over `coords`: `distance` and `geo_type` are ignored, and `coords`, if sent, only sets the origin for `sort=distance`. Unknown ids are a 400. Ids come from `GET /geocoding/forward` (`region_id`). See docs/area-search.md.
+   * Search an area instead of a point: one or more Region ids (comma list, up to 20), e.g. `county:53077` or `county:53077,county:53033` — `state:XX`, `county:<5-digit FIPS>`, `place:<7-digit Census GEOID>` or `zip:<5 digits>`. A resource is returned when its service_area overlaps any of them or its location is inside one; with `distance`, also when its location is within `distance` miles of one (see `radius_match`). Takes precedence over `coords`: `geo_type` is ignored, and `coords`, if sent, only sets the origin for `sort=distance`. Unknown ids are a 400. Ids come from `GET /geocoding/forward` (`region_id`). See docs/area-search.md.
    * @example "county:53077"
    */
   region?: string;
-  /** Only with `region`. `located`: the resource is located inside the area; resources without a location are left out. `located_or_serving`: a resource with a location must be inside the area, one without a location matches when its service_area overlaps the area. `serving`: located inside the area OR its service_area overlaps it. Absent: the tenant default from the CMS, else `located_or_serving`. */
+  /**
+   * Deprecated and ignored; the response carries `Deprecation: true`. An area search lists resources whose service_area overlaps the area or whose location is inside it. Use `distance` and `radius_match` to reach past it.
+   * @deprecated
+   */
   area_match?: "located" | "located_or_serving" | "serving";
+  /** Only with `region` and `distance` > 0: what the radius reaches. `located`: resources whose location is within `distance` miles of the area. `serving`: resources whose service_area reaches within `distance` miles of it. Absent: the tenant default from the CMS, else `located`. */
+  radius_match?: "located" | "serving";
   /** Only with `region`. Which resources with neither a location nor a service_area, which cannot be placed in any area, are also returned in every area search: `none`, `virtual` (only virtual services) or `all`. Absent: the tenant default from the CMS, else `virtual`. */
   unlocated?: "none" | "virtual" | "all";
   filters?: object;
@@ -2744,12 +2783,17 @@ export interface SearchControllerGetPinsParams {
   /** Comma delimited list of longitude,latitude */
   coords?: string[];
   /**
-   * Search an area instead of a point: one or more Region ids (comma list, up to 20), e.g. `county:53077` or `county:53077,county:53033` — `state:XX`, `county:<5-digit FIPS>`, `place:<7-digit Census GEOID>` or `zip:<5 digits>`. A resource matching any of them is returned; `area_match` says what matching means. Takes precedence over `coords`: `distance` and `geo_type` are ignored, and `coords`, if sent, only sets the origin for `sort=distance`. Unknown ids are a 400. Ids come from `GET /geocoding/forward` (`region_id`). See docs/area-search.md.
+   * Search an area instead of a point: one or more Region ids (comma list, up to 20), e.g. `county:53077` or `county:53077,county:53033` — `state:XX`, `county:<5-digit FIPS>`, `place:<7-digit Census GEOID>` or `zip:<5 digits>`. A resource is returned when its service_area overlaps any of them or its location is inside one; with `distance`, also when its location is within `distance` miles of one (see `radius_match`). Takes precedence over `coords`: `geo_type` is ignored, and `coords`, if sent, only sets the origin for `sort=distance`. Unknown ids are a 400. Ids come from `GET /geocoding/forward` (`region_id`). See docs/area-search.md.
    * @example "county:53077"
    */
   region?: string;
-  /** Only with `region`. `located`: the resource is located inside the area; resources without a location are left out. `located_or_serving`: a resource with a location must be inside the area, one without a location matches when its service_area overlaps the area. `serving`: located inside the area OR its service_area overlaps it. Absent: the tenant default from the CMS, else `located_or_serving`. */
+  /**
+   * Deprecated and ignored; the response carries `Deprecation: true`. An area search lists resources whose service_area overlaps the area or whose location is inside it. Use `distance` and `radius_match` to reach past it.
+   * @deprecated
+   */
   area_match?: "located" | "located_or_serving" | "serving";
+  /** Only with `region` and `distance` > 0: what the radius reaches. `located`: resources whose location is within `distance` miles of the area. `serving`: resources whose service_area reaches within `distance` miles of it. Absent: the tenant default from the CMS, else `located`. */
+  radius_match?: "located" | "serving";
   /** Only with `region`. Which resources with neither a location nor a service_area, which cannot be placed in any area, are also returned in every area search: `none`, `virtual` (only virtual services) or `all`. Absent: the tenant default from the CMS, else `virtual`. */
   unlocated?: "none" | "virtual" | "all";
   filters?: object;
@@ -2758,7 +2802,7 @@ export interface SearchControllerGetPinsParams {
   /** Comma-delimited HSIS taxonomy codes used as a hard scope for hybrid search (e.g. BM-1400,BM-1700) */
   taxonomy?: string | string[];
   /**
-   * Radius in miles. Only takes effect when `coords` is also set; ignored with `region`.
+   * Radius in miles. With `coords`: resources within this distance of the point. With `region`: miles past the area's outline (0–100, 0 = the area only); the area grown by this many miles is in `GET /regions/:id?distance=`. Otherwise ignored.
    * @min 0
    * @default 0
    */
@@ -3159,6 +3203,12 @@ export interface RegionPublicControllerListByStateParams {
 export type RegionPublicControllerListByStateData = StateRegionsResponseDto;
 
 export interface RegionPublicControllerGetParams {
+  /**
+   * Also return the outline grown by this many miles (`reach_geometry`), the shape `GET /search?region=…&distance=…` reaches. 0–100; 0 or absent: the outline only.
+   * @min 0
+   * @max 100
+   */
+  distance?: number;
   /** Optional mirror of the x-tenant-id header, used as a CDN cache-key workaround for edges that ignore Vary headers. If provided, must exactly match x-tenant-id or the request is rejected with 400. */
   tenant_id?: string;
   /**

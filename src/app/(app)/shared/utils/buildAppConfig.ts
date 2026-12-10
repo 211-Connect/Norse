@@ -1,4 +1,4 @@
-import { DEFAULT_AREA_MATCH, DEFAULT_UNLOCATED } from '@/types/areaSearch';
+import { DEFAULT_RADIUS_MATCH, DEFAULT_UNLOCATED } from '@/types/areaSearch';
 import { tenantCanonicalHost } from '@/utils/canonicalHost';
 import { TypedLocale } from 'payload';
 
@@ -306,7 +306,7 @@ export async function buildAppConfig(
         resultsLimit: 25,
         showAllResultsOnMap: false,
         pinnedResourcesMode: 'boost',
-        areaMatch: DEFAULT_AREA_MATCH,
+        radiusMatch: DEFAULT_RADIUS_MATCH,
         unlocatedInAreaSearch: DEFAULT_UNLOCATED,
       },
       badges: [],
@@ -579,9 +579,9 @@ export async function buildAppConfig(
         resourceDirectory.search.searchSettings.showAllResultsOnMap ?? false,
       pinnedResourcesMode:
         resourceDirectory.search.searchSettings.pinnedResourcesMode ?? 'boost',
-      areaMatch:
-        resourceDirectory.search.searchSettings.areaMatchMode ??
-        DEFAULT_AREA_MATCH,
+      radiusMatch:
+        resourceDirectory.search.searchSettings.radiusMatch ??
+        DEFAULT_RADIUS_MATCH,
       unlocatedInAreaSearch:
         resourceDirectory.search.searchSettings.unlocatedInAreaSearch ??
         DEFAULT_UNLOCATED,

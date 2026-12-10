@@ -1,7 +1,7 @@
 import { MigrateDownArgs, MigrateUpArgs, sql } from '@payloadcms/db-postgres';
 
 /**
- * Run after the release that carries `20261207_140324_payload_3_94_2`: drops
+ * Run after the release that carries `20261210_070132_payload_3_94_2`: drops
  * the foreign keys and indexes that Payload 3.94.1 renamed. Their old names
  * are longer than 63 characters; Postgres truncates them here the same way it
  * did when it created them, so the names match.

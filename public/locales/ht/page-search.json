@@ -29,5 +29,9 @@
   "age_filter_placeholder": "Antre laj",
   "ai_broadened_results_alert": "Nou te montre rezilta ki pi laj paske demann ou an ka bezwen plis detay. Ou ka rafine l avèk sijè oswa sijesyon.",
   "ai_broadened_results_alert_low_info": "Nou te montre rezilta ki pi laj paske rechèch ou a ka bezwen plis detay. Ou ka rafine l avèk sijè oswa sijesyon.",
-  "ai_broadened_results_alert_low_confidence": "Nou te montre rezilta ki pi laj paske nou pa t sèten sou pi bon match la. Ou ka rafine lè w sèvi ak sijè oswa sijesyon."
+  "ai_broadened_results_alert_low_confidence": "Nou te montre rezilta ki pi laj paske nou pa t sèten sou pi bon match la. Ou ka rafine lè w sèvi ak sijè oswa sijesyon.",
+  "map_legend_reach": "Nan yon distans {{miles}} mil de {{name}}",
+  "radius_hint_area_only": "Montre sèvis ki sitiye nan zòn sa a oswa k ap sèvi li.",
+  "radius_hint_located": "Ap montre sèvis ki sitiye nan yon distans {{miles}} mil alantou zòn sa a, oubyen k ap sèvi li.",
+  "radius_hint_serving": "Ap montre sèvis ki sitiye nan zòn sa a, oubyen k ap sèvi kote ki nan yon distans {{miles}} mil ozalantou li."
 }
