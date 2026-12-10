@@ -290,8 +290,12 @@ for (const viewport of [
     }) => {
       const openFilters = page.getByRole('button', { name: /^filter$/i });
       const options = page.locator('button[role=checkbox]:visible');
+      const groupToggle = page
+        .locator('[data-testid="filter-group-toggle"]:visible')
+        .first();
       await expect(async () => {
         if (await openFilters.isVisible()) await openFilters.click();
+        else if (!(await options.count())) await groupToggle.click();
         await expect(options.nth(1)).toBeVisible({ timeout: 3000 });
       }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
 
