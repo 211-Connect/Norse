@@ -1,7 +1,7 @@
 'use client';
 
 import { useAtomValue } from 'jotai';
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useRef } from 'react';
 
 import {
   activeNeedTabAtom,
@@ -9,42 +9,42 @@ import {
   TAB_SWITCH_MS,
 } from './need-tab-state';
 
-const scrollerOf = (section: HTMLElement | null) =>
-  section && section.scrollHeight > section.clientHeight ? section : null;
+const RESULTS_COLUMN_ID = 'search-container';
 
-const positionOf = (section: HTMLElement | null) =>
-  scrollerOf(section)?.scrollTop ?? window.scrollY;
+const columnOf = () => {
+  const section = document.getElementById(RESULTS_COLUMN_ID);
+  return section && section.scrollHeight > section.clientHeight
+    ? section
+    : null;
+};
 
-const scrollToPosition = (section: HTMLElement | null, top: number) => {
-  const scroller = scrollerOf(section);
-  if (scroller) scroller.scrollTop = top;
+const positionOf = () => columnOf()?.scrollTop ?? window.scrollY;
+
+const scrollToPosition = (top: number) => {
+  const column = columnOf();
+  if (column) column.scrollTop = top;
   else window.scrollTo(0, top);
 };
 
-export function useTabScrollMemory(
-  section: RefObject<HTMLElement | null>,
-  enabled: boolean,
-) {
+export function useTabScrollMemory() {
   const active = useAtomValue(activeNeedTabAtom);
   const saved = useRef(new Map<string, number>());
   const current = useRef(active);
 
   useEffect(() => {
-    if (!enabled) return;
-    tabScrollMemory.leave = (key) =>
-      saved.current.set(key, positionOf(section.current));
+    tabScrollMemory.leave = (key) => void saved.current.set(key, positionOf());
     return () => {
       tabScrollMemory.leave = null;
     };
-  }, [enabled, section]);
+  }, []);
 
   useEffect(() => {
-    if (!enabled || current.current === active) return;
+    if (current.current === active) return;
     current.current = active;
     const timer = setTimeout(
-      () => scrollToPosition(section.current, saved.current.get(active) ?? 0),
+      () => scrollToPosition(saved.current.get(active) ?? 0),
       TAB_SWITCH_MS + 60,
     );
     return () => clearTimeout(timer);
-  }, [active, enabled, section]);
+  }, [active]);
 }

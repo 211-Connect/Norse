@@ -8,7 +8,6 @@ import {
 
 import { isValidCoordinate } from '@/utils/isValidCoordinate';
 
-
 import { type MarkerDef, toPlaceKey, toPlacesSignature } from '../map-shared';
 
 /** Every location of the search, light. Uploaded once per search, not per page. */

@@ -11,6 +11,7 @@ import { TAP_AREA_BELOW_MD_CLASS } from '@/app/(app)/shared/lib/tap-area';
 import { cn } from '@/app/(app)/shared/lib/utils';
 
 import { needTabsAtom, useSelectNeedTab } from '../v2/need-tab-state';
+import { useTabScrollMemory } from '../v2/use-tab-scroll-memory';
 import { NeedTabs } from './need-tabs';
 
 const ResultsSortV2 = dynamic(() =>
@@ -25,6 +26,7 @@ export function ResultsToolbarV2({ tools }: { tools: ReactNode | null }) {
   const panelId = useId();
   const { tabs, active } = useAtomValue(needTabsAtom);
   const selectTab = useSelectNeedTab();
+  useTabScrollMemory();
   return (
     <div
       className="bg-background -mx-2.5 flex min-w-0 flex-col gap-2 px-2.5 py-1.5 lg:sticky lg:top-0 lg:z-10"

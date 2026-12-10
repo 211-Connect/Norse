@@ -43,7 +43,6 @@ import { createPortal } from 'react-dom';
 import { moreToolsSlotAtom } from '@/app/(app)/shared/store/more-tools';
 import { useBreakpoint } from '@/app/(app)/shared/hooks/use-breakpoint';
 import { LoadMoreResults } from './load-more-results';
-import { useTabScrollMemory } from '../v2/use-tab-scroll-memory';
 import { ResultsPagination } from './results-pagination';
 import { ResultsToolbarV2 } from './results-toolbar-v2';
 import { SortSelect } from './sort-select';
@@ -175,7 +174,6 @@ export function ResultsSection({
 
   const showSort = queryType !== 'hybrid';
 
-  useTabScrollMemory(sectionRef, v2);
   const [scrolledPastScreen, setScrolledPastScreen] = useState(false);
 
   useEffect(() => {
