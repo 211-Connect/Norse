@@ -27,13 +27,10 @@ import { NoResultsCard } from './no-results-card';
 import { ResultsNoteView } from './results-note';
 import { ResultsPlaceStep } from './results-place-step';
 import { ResultsSkeleton } from './results-skeleton';
+import { useV2ResultsPending } from './use-v2-results-pending';
 import { V2ErrorCard } from './v2-error-card';
 import { useV2Failure } from './v2-failure-context';
-import {
-  helpsWithItems,
-  v2ResultsPending,
-  resultsNoteOf,
-} from '../v2/v2-results';
+import { helpsWithItems, resultsNoteOf } from '../v2/v2-results';
 import { isV2QueryTooLong } from '../v2/query-length';
 import { resultsNavigationsAtom } from '../v2/results-loading';
 import { useCrisis } from '../v2/use-crisis';
@@ -56,7 +53,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     currentPage,
     region,
   } = useSearchResults();
-  const { data, placeBlocked, query, isPlaceholderData } = useV2Search();
+  const { data, placeBlocked, isPlaceholderData } = useV2Search();
   const { view, left, emergencyQ, leave } = useCrisis();
   const crisisIds = useMemo(
     () =>
@@ -91,13 +88,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
   }, [pastLastPage]);
 
   const v2 = appConfig?.featureFlags?.enableV2Api === true;
-  const pending = v2ResultsPending({
-    v2On: v2,
-    query,
-    data,
-    failed,
-    placeBlocked,
-  });
+  const pending = useV2ResultsPending();
 
   const matchedById = useMemo(
     () =>
