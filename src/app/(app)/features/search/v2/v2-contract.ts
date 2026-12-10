@@ -403,6 +403,7 @@ export function resolveNeedTab(
 const PER_QUERY = [
   'need_tab',
   'urgency',
+  'crisis',
   'needs',
   'passed_needs',
   'asked',
@@ -437,7 +438,13 @@ export function nextV2Params(
   return next;
 }
 
-const ANSWER_KEYS = ['urgency', 'needs', 'passed_needs', 'asked'] as const;
+const ANSWER_KEYS = [
+  'urgency',
+  'crisis',
+  'needs',
+  'passed_needs',
+  'asked',
+] as const;
 
 export function withKeptAnswers(
   url: string,

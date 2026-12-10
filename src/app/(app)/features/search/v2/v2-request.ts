@@ -14,6 +14,7 @@ export const V2_FORWARD = [
   'needs',
   'passed_needs',
   'urgency',
+  'crisis',
   'clarify',
   'location',
   'coords',
@@ -94,6 +95,8 @@ export function validV2Value(
   switch (key) {
     case 'urgency':
       return oneOf(URGENCY, raw);
+    case 'crisis':
+      return raw === 'declined' ? raw : null;
     case 'clarify':
       return oneOf(CLARIFY, raw);
     case 'sort':

@@ -8,6 +8,14 @@ import {
 } from './v2-contract';
 import { useV2Navigate, useV2Search, useV2Url } from './use-v2-search';
 
+export const crisisDeclineChanges = (
+  asked: readonly string[],
+  emergencyId: string,
+) => ({
+  asked: [...new Set([...asked, emergencyId])],
+  crisis: 'declined',
+});
+
 export function useCrisis() {
   const { data, isPlaceholderData } = useV2Search();
   const { asked, foreignUrgency, params } = useV2Url();
@@ -20,9 +28,6 @@ export function useCrisis() {
   const view = crisisViewOf(emergencyQ, urgency, seen, isPlaceholderData);
   const left = crisisWasLeft(emergencyQ, seen);
   const leave = () =>
-    write({
-      asked: [...new Set([...asked, emergencyQ?.id ?? EMERGENCY_QUESTION_ID])],
-      urgency: null,
-    });
+    write(crisisDeclineChanges(asked, emergencyQ?.id ?? EMERGENCY_QUESTION_ID));
   return { view, left, emergencyQ, leave };
 }

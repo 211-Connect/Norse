@@ -11,7 +11,7 @@ import {
 import { V2_PASSTHROUGH_KEYS } from '../src/app/(app)/features/search/v2/v2-contract';
 
 const page = new URLSearchParams(
-  'query=food&needs=N-FOD&passed_needs=N-HOU&urgency=U-2&clarify=never&page=3&region=r1&radius_match=within&unlocated=include&coords=-76.1,43.0&distance=10&filters[language][0]=es&asked=a&refine=1',
+  'query=food&needs=N-FOD&passed_needs=N-HOU&urgency=U-2&crisis=declined&clarify=never&page=3&region=r1&radius_match=within&unlocated=include&coords=-76.1,43.0&distance=10&filters[language][0]=es&asked=a&refine=1',
 );
 
 test('pinsCallString: keeps every result-changing param, drops paging and answer-only params', () => {
@@ -148,7 +148,7 @@ test('buildPinsUrl: sends every param the list request sends, except paging', as
   const { buildV2Url, V2_FORWARD } =
     await import('../src/app/(app)/features/search/v2/v2-request');
   const incoming = new URLSearchParams(
-    'query=homless&needs=N-HOU&passed_needs=N-FOD&urgency=U-2&clarify=never&location=Seattle&coords=-122.3,47.6&distance=10&town=off&taxonomy=BD-1800&page=2&sort=distance&limit=50&include_pins=true&filters[language][0]=es&locale=en',
+    'query=homless&needs=N-HOU&passed_needs=N-FOD&urgency=U-2&crisis=declined&clarify=never&location=Seattle&coords=-122.3,47.6&distance=10&town=off&taxonomy=BD-1800&page=2&sort=distance&limit=50&include_pins=true&filters[language][0]=es&locale=en',
   );
   for (const key of V2_FORWARD) assert.ok(incoming.has(key), `fixture ${key}`);
   const list = new URL(buildV2Url('http://api', incoming, 'T-1')).searchParams;
