@@ -19,6 +19,8 @@ export type MarkerDef = {
   cardId?: string;
   /** Ids of every resource at this location, for a card to find its pin. */
   memberIds?: string[];
+  /** The list card of each line of `label`, so a group pin's popup can link its names. */
+  labelCardIds?: string[];
 };
 
 // Shared helpers

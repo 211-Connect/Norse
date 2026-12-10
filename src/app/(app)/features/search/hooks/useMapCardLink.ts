@@ -5,21 +5,18 @@ import type { CSSProperties, FocusEvent } from 'react';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import {
   hoveredCardIdAtom,
-  LINK_GOLD,
-  LINK_YELLOW,
   pickedCardIdAtom,
   pinHoveredCardIdsAtom,
 } from '@/app/(app)/shared/store/map-link';
 
 const LINKED_OUTLINE: CSSProperties = {
-  outline: `3px solid ${LINK_YELLOW}`,
+  outline: '3px solid hsl(var(--primary))',
   outlineOffset: 1,
-  boxShadow: `0 0 0 1px ${LINK_GOLD}`,
 };
 
 /**
  * Props that tie a result card to its map pin: hovering or focusing the card
- * shows the pin, and the card is outlined in gold while it is the picked one.
+ * shows the pin, and the card is outlined in the theme blue while it is the picked one.
  * Only the v2 page links them.
  */
 export function useMapCardLink(cardId: string) {

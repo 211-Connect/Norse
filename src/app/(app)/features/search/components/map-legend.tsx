@@ -25,8 +25,8 @@ function LegendPin({ className }: { className: string }) {
   );
 }
 
-/** As on the map: the primary with a white ring, and its count in the primary's foreground. */
-const PIN_DOT = 'bg-primary text-primary-foreground ring-[1.5px] ring-white';
+/** As on the map: the primary halfway to white with a white ring. */
+const PIN_DOT = 'bg-primary/50 text-foreground ring-[1.5px] ring-white';
 
 /** Wide enough for the numbered dot, so every label starts at the same place. */
 function LegendSymbol({ children }: { children: ReactNode }) {
@@ -151,7 +151,7 @@ export function MapLegend({
         {(rows.inList || rows.other) && (
           <li className={ROW} data-testid="map-legend-pin">
             <LegendSymbol>
-              <span className="bg-primary size-2.5 rounded-full ring-[1.5px] ring-white" />
+              <span className="bg-primary/50 size-2.5 rounded-full ring-[1.5px] ring-white" />
             </LegendSymbol>
             {t('map_legend_pin', { defaultValue: 'Result' })}
           </li>
@@ -176,7 +176,7 @@ export function MapLegend({
         {showUserLocation && (
           <li className={ROW}>
             <LegendSymbol>
-              <LegendPin className="text-yellow-500" />
+              <LegendPin className="text-primary" />
             </LegendSymbol>
             {t('map_legend_user', { defaultValue: 'Your location' })}
           </li>

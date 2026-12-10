@@ -8,7 +8,6 @@ import {
 
 import { isValidCoordinate } from '@/utils/isValidCoordinate';
 
-import { LINK_GOLD, LINK_YELLOW } from '@/app/(app)/shared/store/map-link';
 
 import { type MarkerDef, toPlaceKey, toPlacesSignature } from '../map-shared';
 
@@ -225,27 +224,22 @@ type ToneStyle = {
 };
 type Palette = Record<Exclude<Tone, 'active'> | 'linked', ToneStyle>;
 
-const LINK_COUNT_TEXT = '#422006';
-
 const getPalette = (): Palette => {
   const primary = getThemeColor('--primary', '#2563eb');
 
-  const pin: ToneStyle = {
+  const linked: ToneStyle = {
     fill: primary,
     ring: '#ffffff',
     ringWidth: LIST_RING_WIDTH_PX,
     text: getThemeColor('--primary-foreground', '#ffffff'),
   };
-
-  return {
-    subtle: pin,
-    list: pin,
-    linked: {
-      ...pin,
-      fill: LINK_YELLOW,
-      text: LINK_COUNT_TEXT,
-    },
+  const pin: ToneStyle = {
+    ...linked,
+    fill: toSubtleColor(primary),
+    text: toCountOnSubtleColor(primary),
   };
+
+  return { subtle: pin, list: pin, linked };
 };
 
 /**
@@ -322,12 +316,7 @@ const byTone = (tone: Tone, pick: (style: ToneStyle) => string) => {
 
 const toFill = (tone: Tone): ExpressionSpecification | string =>
   tone === 'active'
-    ? [
-        'case',
-        ['get', 'linked'],
-        LINK_YELLOW,
-        byTone(tone, (style) => style.fill),
-      ]
+    ? getPalette().linked.fill
     : byTone(tone, (style) => style.fill);
 
 const toRingWidth = (): number => LIST_RING_WIDTH_PX;
@@ -403,7 +392,7 @@ const addCircleLayers = (map: MapLibreMap, tone: Tone) => {
 const LINKED_RING_ID = 'result-points-linked-ring';
 const LINKED_RING_WIDTH_PX = 3;
 
-/** A gold ring round the linked circle, over its count too. */
+/** A blue ring round the linked circle, over its count too. */
 const addLinkedRing = (map: MapLibreMap) => {
   map.addLayer({
     id: LINKED_RING_ID,
@@ -411,9 +400,9 @@ const addLinkedRing = (map: MapLibreMap) => {
     source: ACTIVE_SOURCE_ID,
     filter: ['get', 'linked'],
     paint: {
-      'circle-color': LINK_GOLD,
+      'circle-color': getPalette().linked.fill,
       'circle-opacity': 0,
-      'circle-stroke-color': LINK_GOLD,
+      'circle-stroke-color': getPalette().linked.fill,
       'circle-stroke-width': LINKED_RING_WIDTH_PX,
       'circle-radius': toRadius('active'),
     },
@@ -595,7 +584,7 @@ export const setSelectedPlace = (map: MapLibreMap, placeKey: string | null) => {
 
 /**
  * Marks the circle of the result card the reader is on, larger, on top of
- * everything and ringed in gold. `null` clears it.
+ * everything and ringed in blue. `null` clears it.
  */
 export const setLinkedPlace = (map: MapLibreMap, placeKey: string | null) => {
   if (!map.style) {

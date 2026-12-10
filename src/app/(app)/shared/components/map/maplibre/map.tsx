@@ -136,6 +136,8 @@ export function Map({
   const mapLibreMap = useRef<any>(null);
   const _markers = useRef<maplibregl.Marker[]>([]);
   const pinLabelRef = useRef<maplibregl.Popup | null>(null);
+  const pinLabelInteractiveRef = useRef(false);
+  const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const setPickedCardId = useSetAtom(pickedCardIdAtom);
   const setPinHoveredCardIds = useSetAtom(pinHoveredCardIdsAtom);
   const setPinPageRequest = useSetAtom(pinPageRequestAtom);
@@ -281,7 +283,13 @@ export function Map({
     else setPinPageRequest(id);
   };
 
-  const hidePinLabel = () => {
+  const hidePinLabel = (immediate = false) => {
+    if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+    hideTimerRef.current = null;
+    if (!immediate && pinLabelInteractiveRef.current) {
+      hideTimerRef.current = setTimeout(() => hidePinLabel(true), 250);
+      return;
+    }
     pinLabelRef.current?.remove();
     pinLabelRef.current = null;
     setPinHoveredCardIds((current) => (current.length ? [] : current));
@@ -291,20 +299,40 @@ export function Map({
     const map = mapLibreMap.current;
     if (!map) return;
 
+    if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+    hideTimerRef.current = null;
     pinLabelRef.current?.remove();
     setPinHoveredCardIds(point.memberIds ?? [point.cardId ?? point.id]);
     const text = point.label?.trim();
     if (!text) return;
 
+    const names = text.split('\n');
+    const interactive =
+      names.length > 1 && point.labelCardIds?.length === names.length;
+    pinLabelInteractiveRef.current = interactive;
     const element = document.createElement('div');
     element.className =
       'bg-card text-card-foreground max-w-[14rem] overflow-hidden rounded-md border text-xs font-medium shadow-sm';
-    text.split('\n').forEach((name, index) => {
-      const row = document.createElement('div');
-      row.className = `truncate px-2 py-1${index > 0 ? ' border-t' : ''}`;
+    names.forEach((name, index) => {
+      const row = document.createElement(interactive ? 'button' : 'div');
+      row.className = `block w-full truncate px-2 py-1 text-left${index > 0 ? ' border-t' : ''}${interactive ? ' hover:bg-accent focus-visible:bg-accent cursor-pointer underline-offset-2 hover:underline' : ''}`;
       row.textContent = name;
+      if (interactive) {
+        row.setAttribute('type', 'button');
+        row.addEventListener('click', () => {
+          hidePinLabel(true);
+          goToResult(point.labelCardIds![index]);
+        });
+      }
       element.appendChild(row);
     });
+    if (interactive) {
+      element.addEventListener('mouseenter', () => {
+        if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+        hideTimerRef.current = null;
+      });
+      element.addEventListener('mouseleave', () => hidePinLabel());
+    }
     pinLabelRef.current = new Popup({
       closeButton: false,
       closeOnClick: false,
@@ -316,7 +344,9 @@ export function Map({
       .setLngLat(coordinates)
       .setDOMContent(element)
       .addTo(map);
-    pinLabelRef.current.getElement().style.pointerEvents = 'none';
+    pinLabelRef.current.getElement().style.pointerEvents = interactive
+      ? 'auto'
+      : 'none';
   };
 
   useEffect(() => {
@@ -352,7 +382,7 @@ export function Map({
         markerElement.addEventListener('mouseenter', () => {
           if (m.coordinates) showPinLabel(m, m.coordinates);
         });
-        markerElement.addEventListener('mouseleave', hidePinLabel);
+        markerElement.addEventListener('mouseleave', () => hidePinLabel());
         markerElement.addEventListener('click', () => {
           goToResult(m.cardId ?? m.memberIds?.[0] ?? m.id);
         });
@@ -597,7 +627,7 @@ export function Map({
         const point = pointsByPlaceRef.current.get(placeKey);
         if (!point) return;
 
-        hidePinLabel();
+        hidePinLabel(true);
         goToResult(point.cardId ?? point.memberIds?.[0] ?? point.id);
       },
       (placeKey, coordinates) => {
