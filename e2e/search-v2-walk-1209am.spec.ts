@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { baseURL } from '../playwright.config';
 import { getCurrentTenant } from './fixtures/tenants';
 import { expect, LOCALE, test, waitForSearchResultsSettled } from './helpers';
@@ -5,6 +6,29 @@ import { expect, LOCALE, test, waitForSearchResultsSettled } from './helpers';
 /** Walk notes 12-09 am: rank numbers, jump to top, filter chevrons, 911/988 help, first page. */
 
 const tenant = getCurrentTenant();
+
+const SCROLLER_JS = `(() => {
+  let el = document.querySelector('[data-testid="result-rank"]');
+  while (el && el !== document.body) {
+    const overflowY = getComputedStyle(el).overflowY;
+    if (/(auto|scroll)/.test(overflowY) && el.scrollHeight > el.clientHeight) return el;
+    el = el.parentElement;
+  }
+  return document.scrollingElement;
+})()`;
+
+async function scrollResultsTo(page: Page, top: number) {
+  await page.evaluate(
+    ([js, y]) => {
+      (eval(js as string) as Element).scrollTo(0, y as number);
+    },
+    [SCROLLER_JS, top],
+  );
+}
+
+async function resultsScrollTop(page: Page) {
+  return page.evaluate((js) => (eval(js) as Element).scrollTop, SCROLLER_JS);
+}
 
 function searchUrl(page?: number): string {
   const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
@@ -42,10 +66,12 @@ test.describe('v2 results: walk notes 12-09', () => {
     await waitForSearchResultsSettled(page);
     const jump = page.getByTestId('jump-to-top');
     await expect(jump).toHaveCount(0);
-    await page.evaluate(() => window.scrollTo(0, 1500));
-    await expect(jump).toBeVisible();
+    await expect(async () => {
+      await scrollResultsTo(page, 1500);
+      await expect(jump).toBeVisible({ timeout: 1000 });
+    }).toPass();
     await jump.click();
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    await expect.poll(() => resultsScrollTop(page)).toBe(0);
   });
 
   test('Jump to top stays tappable above the List/Map toggle on a phone', async ({
@@ -54,9 +80,11 @@ test.describe('v2 results: walk notes 12-09', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(searchUrl());
     await waitForSearchResultsSettled(page);
-    await page.evaluate(() => window.scrollTo(0, 1500));
     const jump = page.getByTestId('jump-to-top');
-    await expect(jump).toBeVisible();
+    await expect(async () => {
+      await scrollResultsTo(page, 1500);
+      await expect(jump).toBeVisible({ timeout: 1000 });
+    }).toPass();
     const hits = await page.evaluate(() =>
       ['jump-to-top', 'results-view-toggle'].map((id) => {
         const el = document.querySelector(`[data-testid="${id}"]`);
