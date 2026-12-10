@@ -1,10 +1,13 @@
 'use client';
 
+import { useAtomValue } from 'jotai';
+
 import { CustomPagination } from '@/app/(app)/shared/components/custom-pagination';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 
 import { useSearchResults } from '../context/search-results-context';
 import { useMarkRefinement } from '../hooks/useNavFrom';
+import { tabTotalAtom } from '../v2/need-tab-state';
 import { ResultTotal } from './result-total';
 
 export function ResultsPagination({ compact }: { compact?: boolean }) {
@@ -14,6 +17,12 @@ export function ResultsPagination({ compact }: { compact?: boolean }) {
 
   const limit = appConfig?.search?.resultsLimit ?? 1;
   const totalPages = Math.ceil(totalResults / limit);
+
+  const tabTotal = useAtomValue(tabTotalAtom);
+
+  if (tabTotal !== null) {
+    return compact ? <ResultTotal /> : null;
+  }
 
   if (totalPages <= 1) {
     return compact ? <ResultTotal /> : null;

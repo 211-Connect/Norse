@@ -18,6 +18,8 @@ export const needTabPickAtom = atom<{ key: string; search: string } | null>(
 
 export const needTabSwitchingAtom = atom(false);
 
+export const tabTotalAtom = atom<number | null>(null);
+
 export const visibleCardIdsAtom = atom<ReadonlySet<string> | null>(null);
 
 export const searchWithoutTab = (search: string) => {

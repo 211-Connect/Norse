@@ -15,6 +15,7 @@ import {
   isWeakMatch,
   needTabsOf,
   resolveNeedTab,
+  tabScopeOf,
   useNeedLabels,
   useV2Navigate,
   useV2Search,
@@ -31,6 +32,7 @@ import { NeedTabs } from './need-tabs';
 import {
   needTabPickAtom,
   needTabsAtom,
+  tabTotalAtom,
   needTabSwitchingAtom,
   searchWithoutTab,
   useSelectNeedTab,
@@ -203,6 +205,21 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     ],
   );
 
+  const setTabTotal = useSetAtom(tabTotalAtom);
+  const tabScope = useMemo(
+    () =>
+      tabScopeOf(
+        results.map((result) => result._id),
+        (id) => !visibleIds || visibleIds.has(id),
+      ),
+    [results, visibleIds],
+  );
+  const scopedTotal =
+    showsTabs && activeTab !== 'all' ? tabScope.count : null;
+  useEffect(() => {
+    setTabTotal(scopedTotal);
+    return () => setTabTotal(null);
+  }, [scopedTotal, setTabTotal]);
   useEffect(() => {
     setNeedTabs({ tabs, active: activeTab });
   }, [tabs, activeTab, setNeedTabs]);
@@ -308,6 +325,21 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
           <NeedTabs tabs={tabs} active={activeTab} onSelect={selectTab} />
         </div>
       )}
+      {showsTabs &&
+        !switching &&
+        activeTab === 'every' &&
+        tabScope.count === 0 && (
+          <p
+            role="status"
+            className="bg-muted rounded-lg border p-3 text-sm"
+            data-testid="every-tab-empty"
+          >
+            {tSearch('need_tabs_every_empty', {
+              defaultValue:
+                'No service matches all your needs. See the other tabs.',
+            })}
+          </p>
+        )}
       {showsTabs && switching && <ResultsSkeleton />}
       {results.map((result, i) => {
         const group = groups[i];
@@ -347,7 +379,14 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
                   result={result}
                   layout={cardLayout}
                   distance={distanceOf(result)}
-                  rank={v2 ? resultRank(currentPage, pageSize, i) : undefined}
+                  rank={
+                    v2
+                      ? scopedTotal !== null
+                        ? (tabScope.rankOf.get(result._id) ??
+                          resultRank(currentPage, pageSize, i))
+                        : resultRank(currentPage, pageSize, i)
+                      : undefined
+                  }
                   highlight={
                     isCrisis
                       ? {

@@ -70,12 +70,13 @@ test('v2 sort labels say what they sort by; v1 labels are unchanged', () => {
   assert.equal(sortLabel('organization', false), 'Provider Name');
 });
 
-test('the sort trigger is not a fixed width, so the long v2 labels show in full', async () => {
+test('the v2 sort trigger is an icon button like Print and Share; the label stays for screen readers', async () => {
   const { readFileSync } = await import('node:fs');
   const src = readFileSync(
     'src/app/(app)/features/search/components/sort-select.tsx',
     'utf8',
   );
   assert.doesNotMatch(src, /\sw-\[180px\]/);
-  assert.match(src, /w-auto min-w-\[180px\]/);
+  assert.match(src, /size-9 min-w-0/);
+  assert.match(src, /isV2 && 'sr-only'/);
 });

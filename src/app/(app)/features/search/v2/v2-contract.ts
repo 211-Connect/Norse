@@ -309,7 +309,26 @@ export function inNeedTab(
 ): boolean {
   if (key === 'all') return true;
   if (key === 'every') return groupByMatchedNeeds([hit], picked)[0] === 'all';
-  return (hit.matched_needs ?? []).some((code) => topNeedOf(code) === key);
+  const pickedHere = picked.filter((code) => topNeedOf(code) === key);
+  return (hit.matched_needs ?? []).some((code) =>
+    pickedHere.some(
+      (pick) =>
+        code === pick ||
+        code.startsWith(`${pick}-`) ||
+        pick.startsWith(`${code}-`),
+    ),
+  );
+}
+
+export function tabScopeOf(
+  ids: readonly string[],
+  isVisible: (id: string) => boolean,
+): { count: number; rankOf: ReadonlyMap<string, number> } {
+  const visible = ids.filter(isVisible);
+  return {
+    count: visible.length,
+    rankOf: new Map(visible.map((id, i) => [id, i + 1])),
+  };
 }
 
 type NeedTabText = {
@@ -336,14 +355,16 @@ export function needTabsOf(
   }
   const count = (key: string) =>
     hits.filter((hit) => inNeedTab(hit, confirmed, key)).length;
-  const every = areas.length > 1 ? count('every') : 0;
+  const hasEvery = areas.length > 1;
   const nameOf = (area: string) =>
     [area, ...confirmed.filter((c) => topNeedOf(c) === area)]
       .map((c) => labels.get(c))
       .find(Boolean);
   return [
     { key: 'all', label: text.all, count: hits.length },
-    ...(every > 0 ? [{ key: 'every', label: text.every, count: every }] : []),
+    ...(hasEvery
+      ? [{ key: 'every', label: text.every, count: count('every') }]
+      : []),
     ...areas.flatMap((area) => {
       const name = nameOf(area);
       const n = count(area);
@@ -361,8 +382,8 @@ export function resolveNeedTab(
   if (key && tabs.some((t) => t.key === key)) return key;
   return (
     (
-      tabs.find((t) => t.key === 'every') ??
-      tabs.find((t) => t.key !== 'all') ??
+      tabs.find((t) => t.key === 'every' && t.count > 0) ??
+      tabs.find((t) => t.key !== 'all' && t.key !== 'every') ??
       tabs[0]
     )?.key ?? 'all'
   );

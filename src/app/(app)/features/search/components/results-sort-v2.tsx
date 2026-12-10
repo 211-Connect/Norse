@@ -14,23 +14,30 @@ import { ToolbarFilterButton } from './toolbar-filter-button';
 export function ResultsSortV2() {
   const queryType = useAtomValue(queryTypeAtom);
   const { query } = useV2Search();
-  const { tabs, active } = useAtomValue(needTabsAtom);
-  const selectTab = useSelectNeedTab();
   const isV2 = Boolean(query);
   return (
-    <div className="flex max-w-full min-w-0 items-center gap-2 md:order-last md:basis-full">
-      {tabs.length > 0 && (
-        <NeedTabs
-          tabs={tabs}
-          active={active}
-          onSelect={selectTab}
-          className="max-md:hidden md:flex-1"
-        />
-      )}
-      <div className="flex items-center gap-2 md:ml-auto">
-        {showsSort({ queryType, isV2 }) && <SortSelect isV2={isV2} />}
-        <ToolbarFilterButton />
-      </div>
+    <>
+      {showsSort({ queryType, isV2 }) && <SortSelect isV2={isV2} />}
+      <ToolbarFilterButton />
+    </>
+  );
+}
+
+export function ResultsTabsRowV2() {
+  const { tabs, active } = useAtomValue(needTabsAtom);
+  const selectTab = useSelectNeedTab();
+  if (tabs.length === 0) return null;
+  return (
+    <div
+      className="max-md:hidden md:order-last md:flex md:basis-full"
+      data-testid="need-tabs-row"
+    >
+      <NeedTabs
+        tabs={tabs}
+        active={active}
+        onSelect={selectTab}
+        className="flex-1"
+      />
     </div>
   );
 }

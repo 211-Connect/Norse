@@ -45,6 +45,9 @@ import { SortSelect } from './sort-select';
 import { SaveQueryToDirectoryButton } from './save-query-to-directory-button';
 import { useV2Failure } from './v2-failure-context';
 
+const ResultsTabsRowV2 = dynamic(() =>
+  import('./results-sort-v2').then((m) => m.ResultsTabsRowV2),
+);
 const ResultsSortV2 = dynamic(() =>
   import('./results-sort-v2').then((m) => m.ResultsSortV2),
 );
@@ -279,13 +282,13 @@ export function ResultsSection({
                   : 'flex flex-wrap justify-end gap-2.5',
               )}
             >
-              {v2 && <ResultsSortV2 />}
               <div
                 className={cn(
                   'flex items-center gap-2',
-                  v2 ? 'md:gap-2.5' : 'contents',
+                  v2 ? 'md:ml-auto md:gap-2.5' : 'contents',
                 )}
               >
+                {v2 && <ResultsSortV2 />}
                 {resultsCount > 0 && (
                   <DirectoryPrintControl
                     variant={v2 ? 'icon-below-md' : undefined}
@@ -310,6 +313,7 @@ export function ResultsSection({
                 />
               </div>
             </div>
+            {v2 && <ResultsTabsRowV2 />}
           </div>
         )}
         {!v2 && showSort && <SortSelect />}
