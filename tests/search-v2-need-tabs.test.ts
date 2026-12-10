@@ -2,12 +2,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
-  confirmedNeedCodes,
   inNeedTab,
   needTabsOf,
   nextV2Params,
   resolveNeedTab,
-  tabHitsOf,
 } from '../src/app/(app)/features/search/v2/v2-contract';
 import { v2CallString } from '../src/app/(app)/features/search/v2/v2-seed';
 
@@ -42,39 +40,8 @@ test('needTabsOf: one confirmed need gives All plus its Helps-with tab and no Ma
   ]);
 });
 
-test('needTabsOf: a guess alone (tier-1 code, cards tagged with it) makes its tab', () => {
-  const guessed = confirmedNeedCodes([], [{ value: 'N-FOD', state: 'use' }]);
-  assert.deepEqual(guessed, ['N-FOD']);
-  const tabs = needTabsOf(tabHitsOf([{}, {}], guessed, false), guessed, labels);
-  assert.deepEqual(
-    tabs.map((t) => [t.key, t.count]),
-    [
-      ['all', 2],
-      ['N-FOD', 2],
-    ],
-  );
-});
-
-test('confirmedNeedCodes: a guess that only asks is not confirmed; a pick and a guess join once', () => {
-  assert.deepEqual(
-    confirmedNeedCodes(
-      ['N-FOD-06'],
-      [
-        { value: 'N-FOD', state: 'use' },
-        { value: 'N-HOU', state: 'ask' },
-      ],
-    ),
-    ['N-FOD-06', 'N-FOD'],
-  );
-});
-
-test('tabHitsOf: cards the API tagged keep their tags; untagged cards take the guess only when nothing was checked', () => {
-  const tagged = [{ matched_needs: ['N-HLT-01'] }];
-  assert.deepEqual(tabHitsOf(tagged, ['N-FOD'], true), tagged);
-  assert.deepEqual(tabHitsOf([{}], ['N-FOD'], false), [
-    { matched_needs: ['N-FOD'] },
-  ]);
-  assert.deepEqual(tabHitsOf([{}], ['N-FOD'], true), [{}]);
+test('guess only -> no tabs: no picked need makes no tab', () => {
+  assert.deepEqual(needTabsOf([{}, {}], [], labels), []);
 });
 
 test('needTabsOf: a tier-2 pick (food stamps) makes only its tier-1 tab', () => {

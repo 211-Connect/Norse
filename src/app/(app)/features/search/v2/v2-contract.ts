@@ -313,26 +313,6 @@ export function inNeedTab(
   return (hit.matched_needs ?? []).some((code) => topNeedOf(code) === key);
 }
 
-export function confirmedNeedCodes(
-  picked: readonly string[],
-  intentNeeds: readonly { value: string; state: string }[],
-): string[] {
-  return [
-    ...new Set([
-      ...picked,
-      ...intentNeeds.filter((n) => n.state === 'use').map((n) => n.value),
-    ]),
-  ];
-}
-
-export function tabHitsOf(
-  hits: readonly MatchedHit[],
-  guessed: readonly string[],
-  checked: boolean,
-): MatchedHit[] {
-  return checked ? [...hits] : hits.map(() => ({ matched_needs: guessed }));
-}
-
 type NeedTabText = {
   all: string;
   every: string;

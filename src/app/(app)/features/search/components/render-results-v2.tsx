@@ -50,11 +50,9 @@ import { isV2QueryTooLong } from '../v2/query-length';
 import { resultsNavigationsAtom } from '../v2/results-loading';
 import { useCrisis } from '../v2/use-crisis';
 import {
-  confirmedNeedCodes,
   crisisPinsOf,
   EMERGENCY_QUESTION_ID,
   orderCrisisResults,
-  tabHitsOf,
 } from '../v2/v2-contract';
 
 type RenderResultsV2Props = {
@@ -137,24 +135,12 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     [needLabels],
   );
 
-  const confirmed = useMemo(
-    () =>
-      needsChecked
-        ? needs
-        : confirmedNeedCodes(needs, data?.intent?.needs ?? []),
-    [needsChecked, needs, data],
-  );
-
   const cardHits = useMemo(
     () =>
-      tabHitsOf(
-        results.map((result) => ({
-          matched_needs: matchedById.get(result._id),
-        })),
-        confirmed,
-        needsChecked,
-      ),
-    [results, matchedById, confirmed, needsChecked],
+      results.map((result) => ({
+        matched_needs: matchedById.get(result._id),
+      })),
+    [results, matchedById],
   );
   const isCrisisAt = (i: number) => highlighted && i < crisisIds.length;
 
@@ -163,7 +149,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
       v2
         ? needTabsOf(
             cardHits.filter((_, i) => !(highlighted && i < crisisIds.length)),
-            confirmed,
+            needs,
             tabNames,
             {
               all: tSearch('need_tabs_all', { defaultValue: 'All results' }),
@@ -179,7 +165,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
             },
           )
         : [],
-    [v2, cardHits, highlighted, crisisIds, confirmed, tabNames, tSearch],
+    [v2, cardHits, highlighted, crisisIds, needs, tabNames, tSearch],
   );
   const pick = useAtomValue(needTabPickAtom);
   const urlSearch = searchWithoutTab(params.toString());
@@ -200,7 +186,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
               .filter(
                 (_, i) =>
                   (highlighted && i < crisisIds.length) ||
-                  inNeedTab(cardHits[i], confirmed, activeTab),
+                  inNeedTab(cardHits[i], needs, activeTab),
               )
               .map((result) => result._id),
           )
@@ -211,7 +197,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
       highlighted,
       crisisIds,
       cardHits,
-      confirmed,
+      needs,
       activeTab,
     ],
   );
