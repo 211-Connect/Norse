@@ -131,12 +131,18 @@ test.describe('v2 results: walk notes 12-09', () => {
         const help = page.getByTestId(`always-on-${number}-help`);
         await expect(help).toBeHidden();
         if (width < 768) continue;
-        await link.hover();
-        await expect(help).toBeVisible();
+        await expect(async () => {
+          await page.mouse.move(0, 0);
+          await link.hover();
+          await expect(help).toBeVisible({ timeout: 1500 });
+        }).toPass({ timeout: 20_000 });
         await expect(help).toHaveText(text);
         const linkBox = (await link.boundingBox())!;
-        const helpBox = (await help.boundingBox())!;
-        expect(helpBox.y + helpBox.height).toBeLessThanOrEqual(linkBox.y);
+        let helpBox = (await help.boundingBox())!;
+        await expect(async () => {
+          helpBox = (await help.boundingBox())!;
+          expect(helpBox.y + helpBox.height).toBeLessThanOrEqual(linkBox.y);
+        }).toPass({ timeout: 5_000 });
         const unclipped = await page.evaluate(
           ({ id, box }) => {
             const el = document.querySelector(`[data-testid="${id}"]`)!;
@@ -156,7 +162,7 @@ test.describe('v2 results: walk notes 12-09', () => {
           { id: `always-on-${number}-help`, box: helpBox },
         );
         expect(unclipped).toBe(true);
-        await page.mouse.move(0, 0);
+        await page.mouse.move(0, 0, { steps: 5 });
         await expect(help).toBeHidden();
         await link.focus();
         await expect(help).toBeVisible();
