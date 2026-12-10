@@ -36,7 +36,12 @@ export function Footer() {
           {parseHtml(appConfig.footer.disclaimer)}
         </p>
       )}
-      <div className="flex flex-col items-center gap-x-6 gap-y-2 text-xs font-medium sm:flex-row">
+      <div
+        className={cn(
+          'flex flex-col items-center gap-x-6 gap-y-2 text-xs font-medium sm:flex-row',
+          v2 && 'flex-row flex-wrap justify-center gap-y-0',
+        )}
+      >
         <p className="text-muted-foreground">
           {t('footer.copyright', {
             text: `${new Date().getFullYear()}${brand ? ` ${brand}` : ''}`,
@@ -45,7 +50,12 @@ export function Footer() {
 
         <div className="flex flex-wrap items-center justify-center gap-3 print:hidden">
           <nav aria-label="Footer">
-            <ul className="flex flex-wrap items-center justify-center gap-3">
+            <ul
+              className={cn(
+                'flex flex-wrap items-center justify-center gap-3',
+                v2 && 'gap-x-1 gap-y-0',
+              )}
+            >
               {appConfig.pages.privacyPolicyPage.enabled && (
                 <li>
                   <Link
