@@ -312,32 +312,44 @@ export function inNeedTab(
   return (hit.matched_needs ?? []).some((code) => topNeedOf(code) === key);
 }
 
+type NeedTabText = {
+  all: string;
+  every: string;
+  helps: (name: string) => string;
+};
+
+const DEFAULT_TAB_TEXT: NeedTabText = {
+  all: 'All results',
+  every: 'Matches all needs',
+  helps: (name) => `Helps with ${name}`,
+};
+
 export function needTabsOf(
   hits: readonly MatchedHit[],
-  picked: readonly string[],
+  confirmed: readonly string[],
   labels: ReadonlyMap<string, string>,
-  text = { all: 'All results', every: 'Matches all needs' },
+  text: NeedTabText = DEFAULT_TAB_TEXT,
 ): NeedTab[] {
-  const areas = [...new Set(picked.map(topNeedOf))];
-  if (areas.length < 2 || !hits.some((h) => Array.isArray(h.matched_needs))) {
+  const areas = [...new Set(confirmed.map(topNeedOf))];
+  if (areas.length < 1 || !hits.some((h) => Array.isArray(h.matched_needs))) {
     return [];
   }
   const count = (key: string) =>
-    hits.filter((hit) => inNeedTab(hit, picked, key)).length;
-  const every = count('every');
+    hits.filter((hit) => inNeedTab(hit, confirmed, key)).length;
+  const every = areas.length > 1 ? count('every') : 0;
   const nameOf = (area: string) =>
-    [area, ...picked.filter((c) => topNeedOf(c) === area)]
+    [area, ...confirmed.filter((c) => topNeedOf(c) === area)]
       .map((c) => labels.get(c))
       .find(Boolean);
   return [
     { key: 'all', label: text.all, count: hits.length },
-    ...(every > 0 && every < hits.length
-      ? [{ key: 'every', label: text.every, count: every }]
-      : []),
+    ...(every > 0 ? [{ key: 'every', label: text.every, count: every }] : []),
     ...areas.flatMap((area) => {
-      const label = nameOf(area);
+      const name = nameOf(area);
       const n = count(area);
-      return label && n > 0 ? [{ key: area, label, count: n }] : [];
+      return name && n > 0
+        ? [{ key: area, label: text.helps(name), count: n }]
+        : [];
     }),
   ];
 }
@@ -346,7 +358,14 @@ export function resolveNeedTab(
   tabs: readonly NeedTab[],
   key: string | null,
 ): string {
-  return key && tabs.some((t) => t.key === key) ? key : 'all';
+  if (key && tabs.some((t) => t.key === key)) return key;
+  return (
+    (
+      tabs.find((t) => t.key === 'every') ??
+      tabs.find((t) => t.key !== 'all') ??
+      tabs[0]
+    )?.key ?? 'all'
+  );
 }
 
 const PER_QUERY = [

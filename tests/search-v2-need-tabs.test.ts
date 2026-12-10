@@ -20,32 +20,50 @@ const hits = [
   { matched_needs: ['N-HLT-01'] },
 ];
 
-test('needTabsOf: All, Matches all needs, then one tab per tier-1 need, each with its count', () => {
+test('needTabsOf: All, Matches all needs, then one Helps-with tab per tier-1 need, each with its count', () => {
   assert.deepEqual(needTabsOf(hits, picked, labels), [
     { key: 'all', label: 'All results', count: 3 },
     { key: 'every', label: 'Matches all needs', count: 1 },
-    { key: 'N-FOD', label: 'Food', count: 2 },
-    { key: 'N-HLT', label: 'Health', count: 2 },
+    { key: 'N-FOD', label: 'Helps with Food', count: 2 },
+    { key: 'N-HLT', label: 'Helps with Health', count: 2 },
   ]);
 });
 
-test('needTabsOf: one tier-1 need gives no tabs', () => {
-  assert.deepEqual(needTabsOf(hits, ['N-FOD-01', 'N-FOD-02'], labels), []);
-  assert.deepEqual(needTabsOf(hits, ['N-FOD-01'], labels), []);
+test('needTabsOf: one confirmed need gives All plus its Helps-with tab and no Matches-all tab', () => {
+  const food = [
+    { matched_needs: ['N-FOD-01'] },
+    { matched_needs: ['N-FOD-02'] },
+  ];
+  assert.deepEqual(needTabsOf(food, ['N-FOD-01'], labels), [
+    { key: 'all', label: 'All results', count: 2 },
+    { key: 'N-FOD', label: 'Helps with Food', count: 2 },
+  ]);
+});
+
+test('guess only -> no tabs: no picked need makes no tab', () => {
+  assert.deepEqual(needTabsOf([{}, {}], [], labels), []);
+});
+
+test('needTabsOf: a tier-2 pick (food stamps) makes only its tier-1 tab', () => {
+  const stamps = [{ matched_needs: ['N-FOD-06'] }];
+  assert.deepEqual(
+    needTabsOf(stamps, ['N-FOD-06'], labels).map((t) => t.key),
+    ['all', 'N-FOD'],
+  );
 });
 
 test('needTabsOf: a plain search (no matched_needs) gives no tabs', () => {
   assert.deepEqual(needTabsOf([{}, {}], picked, labels), []);
 });
 
-test('needTabsOf: a tab with no cards and a Matches-all equal to All are left out', () => {
+test('needTabsOf: a tab with no cards is left out; Matches-all stays whenever a card matches every need', () => {
   const same = [
     { matched_needs: ['N-FOD-01', 'N-HLT-01'] },
     { matched_needs: ['N-FOD-01', 'N-HLT-01'] },
   ];
   assert.deepEqual(
     needTabsOf(same, picked, labels).map((t) => t.key),
-    ['all', 'N-FOD', 'N-HLT'],
+    ['all', 'every', 'N-FOD', 'N-HLT'],
   );
   const onlyFood = [{ matched_needs: ['N-FOD-01'] }];
   assert.deepEqual(
@@ -73,11 +91,20 @@ test('inNeedTab: all keeps every card, every keeps cards matching every picked n
   assert.equal(inNeedTab(hits[1], picked, 'every'), false);
 });
 
-test('resolveNeedTab: a missing key or a key with no tab is All', () => {
+test('resolveNeedTab: the default is Matches all needs, else the first need tab, else All', () => {
   const tabs = needTabsOf(hits, picked, labels);
   assert.equal(resolveNeedTab(tabs, 'N-HLT'), 'N-HLT');
-  assert.equal(resolveNeedTab(tabs, 'N-HOU'), 'all');
-  assert.equal(resolveNeedTab(tabs, null), 'all');
+  assert.equal(resolveNeedTab(tabs, 'all'), 'all');
+  assert.equal(resolveNeedTab(tabs, null), 'every');
+  assert.equal(resolveNeedTab(tabs, 'N-HOU'), 'every');
+  const noEvery = needTabsOf(
+    [{ matched_needs: ['N-FOD-01'] }, { matched_needs: ['N-HLT-01'] }],
+    picked,
+    labels,
+  );
+  assert.equal(resolveNeedTab(noEvery, null), 'N-FOD');
+  const one = needTabsOf([{ matched_needs: ['N-FOD-01'] }], picked, labels);
+  assert.equal(resolveNeedTab(one, null), 'N-FOD');
   assert.equal(resolveNeedTab([], 'N-FOD'), 'all');
 });
 
@@ -101,6 +128,6 @@ test('tier-1 name map names every tab without question labels', async () => {
   const tabs = needTabsOf(hits, picked, NEED_TIER1_NAMES);
   assert.deepEqual(
     tabs.filter((t) => t.key.startsWith('N-')).map((t) => t.label),
-    ['Food & Water', 'Health'],
+    ['Helps with Food & Water', 'Helps with Health'],
   );
 });

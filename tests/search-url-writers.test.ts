@@ -67,6 +67,10 @@ const ALLOWED_EDITS: Record<string, { count: number; why: string }> = {
     count: 1,
     why: 'a pin on another page opens that page: router.push of the current search with only page changed',
   },
+  'app/(app)/features/search/v2/need-tab-state.ts': {
+    count: 4,
+    why: 'a need-tab click rewrites only need_tab on the current URL with replaceState; no navigation, no search',
+  },
   'app/(app)/features/search/components/sort-select.tsx': {
     count: 1,
     why: 'sort edits the current URL (BUILDERS 8, parity harness "sort")',
