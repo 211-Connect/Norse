@@ -161,7 +161,7 @@ const COUNT_ICON_IMAGE: ExpressionSpecification = [
     'concat',
     IMAGE_PREFIX,
     '/',
-    TONE,
+    ['case', ['get', 'linked'], 'linked', TONE],
     '/',
     ['case', ['>', RESOURCES, MAX_COUNT], 'many', ['to-string', RESOURCES]],
   ],
@@ -220,7 +220,9 @@ type ToneStyle = {
   ringWidth: number;
   text: string;
 };
-type Palette = Record<Exclude<Tone, 'active'>, ToneStyle>;
+type Palette = Record<Exclude<Tone, 'active'> | 'linked', ToneStyle>;
+
+const LINK_COUNT_TEXT = '#422006';
 
 const getPalette = (): Palette => {
   const primary = getThemeColor('--primary', '#2563eb');
@@ -235,6 +237,11 @@ const getPalette = (): Palette => {
   return {
     subtle: pin,
     list: pin,
+    linked: {
+      ...pin,
+      fill: LINK_YELLOW,
+      text: LINK_COUNT_TEXT,
+    },
   };
 };
 

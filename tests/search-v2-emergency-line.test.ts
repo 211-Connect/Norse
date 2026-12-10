@@ -274,6 +274,33 @@ test('EmergencyLine: 911 and 988 each carry one plain help line, tenant lines do
   assert.doesNotMatch(html, /always-on-555-0100-help/);
 });
 
+test('EmergencyLine: help lines are hover and focus tooltips on desktop only, linked by aria-describedby', () => {
+  const html = renderToStaticMarkup(createElement(EmergencyLine));
+  assert.match(html, /aria-describedby="always-on-911-help"/);
+  assert.match(html, /id="always-on-988-help"[^>]*role="tooltip"/);
+  assert.match(html, /class="[^"]*\bhidden\b[^"]*md:group-hover:block/);
+  assert.match(html, /md:group-focus-within:block/);
+});
+
+test('the crisis popup adds a short label per default line, in English and Spanish', () => {
+  const source = readFileSync(
+    'src/app/(app)/features/search/components/emergency-box.tsx',
+    'utf8',
+  );
+  assert.ok(source.includes('hotline-${line.number}-label'));
+  assert.equal(source.match(/<ShortLabel line=/g)?.length, 3);
+  for (const [lang, a, b] of [
+    ['en', 'Emergency', 'Emotional crisis'],
+    ['es', 'Emergencia', 'Crisis emocional'],
+  ]) {
+    const strings = JSON.parse(
+      readFileSync(`public/locales/${lang}/common.json`, 'utf8'),
+    );
+    assert.equal(strings.v2_hotline_short_911, a);
+    assert.equal(strings.v2_hotline_short_988, b);
+  }
+});
+
 test('help lines exist in English and Spanish', () => {
   for (const [lang, expect] of [
     ['en', /^911: police/],

@@ -14,6 +14,7 @@ export function DialButton({
   ariaLabel,
   testId,
   track,
+  describedBy,
 }: {
   number: string;
   children: ReactNode;
@@ -21,6 +22,7 @@ export function DialButton({
   ariaLabel?: string;
   testId?: string;
   track?: HotlinePlace;
+  describedBy?: string;
 }) {
   const tenantHotlines = useContext(appConfigContext)?.search?.hotlines;
   return (
@@ -28,6 +30,7 @@ export function DialButton({
       href={getPhoneHref(number) || `tel:${number}`}
       className={className}
       aria-label={ariaLabel}
+      aria-describedby={describedBy}
       data-testid={testId}
       onClick={
         track

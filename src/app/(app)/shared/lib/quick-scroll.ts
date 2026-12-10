@@ -1,4 +1,4 @@
-export const QUICK_SCROLL_MS = 120;
+export const QUICK_SCROLL_MS = 260;
 export const INSTANT_SCROLL_DISTANCE_PX = 2500;
 
 export const scrollDurationMs = (

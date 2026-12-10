@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { baseURL } from '../playwright.config';
 import { getCurrentTenant } from './fixtures/tenants';
 import { expect, LOCALE, test, waitForSearchResultsSettled } from './helpers';
@@ -5,6 +6,29 @@ import { expect, LOCALE, test, waitForSearchResultsSettled } from './helpers';
 /** Walk notes 12-09 am: rank numbers, jump to top, filter chevrons, 911/988 help, first page. */
 
 const tenant = getCurrentTenant();
+
+const SCROLLER_JS = `(() => {
+  let el = document.querySelector('[data-testid="result-rank"]');
+  while (el && el !== document.body) {
+    const overflowY = getComputedStyle(el).overflowY;
+    if (/(auto|scroll)/.test(overflowY) && el.scrollHeight > el.clientHeight) return el;
+    el = el.parentElement;
+  }
+  return document.scrollingElement;
+})()`;
+
+async function scrollResultsTo(page: Page, top: number) {
+  await page.evaluate(
+    ([js, y]) => {
+      (eval(js as string) as Element).scrollTo(0, y as number);
+    },
+    [SCROLLER_JS, top],
+  );
+}
+
+async function resultsScrollTop(page: Page) {
+  return page.evaluate((js) => (eval(js) as Element).scrollTop, SCROLLER_JS);
+}
 
 function searchUrl(page?: number): string {
   const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
@@ -35,15 +59,45 @@ test.describe('v2 results: walk notes 12-09', () => {
     expect(Number.parseInt(first, 10)).toBeGreaterThan(onFirstPage);
   });
 
-  test('Jump to top sits after the results and scrolls to the top', async ({
+  test('Jump to top floats once the first result leaves view and scrolls to the top', async ({
     page,
   }) => {
     await page.goto(searchUrl());
     await waitForSearchResultsSettled(page);
     const jump = page.getByTestId('jump-to-top');
-    await jump.scrollIntoViewIfNeeded();
+    await expect(jump).toHaveCount(0);
+    await expect(async () => {
+      await scrollResultsTo(page, 1500);
+      await expect(jump).toBeVisible({ timeout: 1000 });
+    }).toPass();
     await jump.click();
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    await expect.poll(() => resultsScrollTop(page)).toBe(0);
+  });
+
+  test('Jump to top stays tappable above the List/Map toggle on a phone', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(searchUrl());
+    await waitForSearchResultsSettled(page);
+    const jump = page.getByTestId('jump-to-top');
+    await expect(async () => {
+      await scrollResultsTo(page, 1500);
+      await expect(jump).toBeVisible({ timeout: 1000 });
+    }).toPass();
+    const hits = await page.evaluate(() =>
+      ['jump-to-top', 'results-view-toggle'].map((id) => {
+        const el = document.querySelector(`[data-testid="${id}"]`);
+        if (!el) return false;
+        const box = el.getBoundingClientRect();
+        const top = document.elementFromPoint(
+          box.left + box.width / 2,
+          box.top + box.height / 2,
+        );
+        return !!top && el.contains(top);
+      }),
+    );
+    expect(hits).toEqual([true, true]);
   });
 
   test('first page returns from a later page', async ({ page }) => {
@@ -56,12 +110,44 @@ test.describe('v2 results: walk notes 12-09', () => {
     await expect(page).not.toHaveURL(/page=[2-9]/);
   });
 
-  test('911 and 988 carry one plain line of help', async ({ page }) => {
-    await page.goto(searchUrl());
-    await waitForSearchResultsSettled(page);
-    await expect(page.getByTestId('always-on-911-help')).toBeVisible();
-    await expect(page.getByTestId('always-on-988-help')).toBeVisible();
-  });
+  for (const [width, label] of [
+    [1280, 'desktop'],
+    [390, 'phone'],
+  ] as const) {
+    test(`911 and 988 carry one plain line of help on hover and focus (${label})`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(searchUrl());
+      await waitForSearchResultsSettled(page);
+      for (const [number, text] of [
+        ['911', /911: police, fire or ambulance, now\./],
+        [
+          '988',
+          /988: call or text if you feel unsafe or in emotional crisis\./,
+        ],
+      ] as const) {
+        const link = page.getByTestId(`always-on-${number}-link`);
+        const help = page.getByTestId(`always-on-${number}-help`);
+        await expect(link).toHaveAttribute(
+          'aria-describedby',
+          `always-on-${number}-help`,
+        );
+        await expect(help).toBeHidden();
+        if (width < 768) continue;
+        await link.hover();
+        await expect(help).toBeVisible();
+        await expect(help).toHaveText(text);
+        await page.mouse.move(0, 0);
+        await expect(help).toBeHidden();
+        await link.focus();
+        await expect(help).toBeVisible();
+        await expect(help).toHaveText(text);
+        await link.blur();
+        await expect(help).toBeHidden();
+      }
+    });
+  }
 
   test('desktop filter groups sit behind a chevron', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
