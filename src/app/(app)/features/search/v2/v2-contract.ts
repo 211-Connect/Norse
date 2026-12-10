@@ -8,6 +8,10 @@ export type V2Option = {
   description?: string | null;
 
   results_count?: number | null;
+
+  preselected?: boolean;
+
+  urgency?: 'U-1';
 };
 
 export type V2Hotline = { label: string; number: string };
@@ -450,6 +454,7 @@ export function answerChanges(
     if (option.parameter === 'needs') {
       needs.add(option.value);
       passed.delete(option.value);
+      if (option.urgency) changes.urgency = option.urgency;
     }
     if (option.parameter === 'passed_needs') passed.add(option.value);
 

@@ -5,6 +5,7 @@ export type Answer = {
   keeps?: number;
   value?: string;
   description?: string;
+  preselected?: boolean;
 };
 
 export type Question = {
