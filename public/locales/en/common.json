@@ -38,6 +38,8 @@
     "location_placeholder": "City, state, or ZIP code",
     "location_input_label": "Search for a location",
     "search_dialog_description": "Search for resources and update your location.",
+    "select_radius": "Select radius",
+    "place_borders": "{{place}} borders",
     "radius_placeholder": "Radius",
     "miles": "Miles",
     "miles_short": "mi",

@@ -1,8 +1,7 @@
 'use client';
 
 import { useAtomValue, useSetAtom } from 'jotai';
-import { Radius } from 'lucide-react';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -16,7 +15,10 @@ import {
   DISTANCE_SELECT_CONTENT_ID,
   DISTANCE_SELECT_TRIGGER_ID,
 } from '../../lib/aria-constants';
-import { persistSearchDistancePreference } from '../../lib/search-distance-preference';
+import {
+  persistSearchDistancePreference,
+  startingDistance,
+} from '../../lib/search-distance-preference';
 import { cn } from '../../lib/utils';
 import {
   searchAtom,
@@ -34,6 +36,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '../ui/select';
+
+const PICKED_KEY = 'distance-picked';
 
 export interface DistanceSelectProps {
   className?: string;
@@ -85,9 +89,9 @@ export function DistanceSelect({
   const formatNoDistance = () => {
     if (!region) return t('search.any');
     if (!compact) return t('search.area_only');
-    return t('search.in_place', {
+    return t('search.place_borders', {
       place: location.split(',')[0],
-      defaultValue: 'In {{place}}',
+      defaultValue: '{{place}} borders',
     });
   };
   const formatDistance = (value: string) =>
@@ -95,7 +99,18 @@ export function DistanceSelect({
       ? formatNoDistance()
       : `${value} ${t(compact ? 'search.miles_short' : 'search.miles')}`;
 
+  const [picked, setPicked] = useState(false);
+  useEffect(() => {
+    setPicked(window.sessionStorage.getItem(PICKED_KEY) === '1');
+  }, []);
+  const defaultValue = region
+    ? '0'
+    : startingDistance('', appConfig.search.defaultRadius);
+  const showsPlaceholder = compact && !picked && selected === defaultValue;
+
   const setDistance = (value: string) => {
+    window.sessionStorage.setItem(PICKED_KEY, '1');
+    setPicked(true);
     // Only an address search's radius is remembered for the next visit.
     if (!region) persistSearchDistancePreference(value);
 
@@ -109,9 +124,6 @@ export function DistanceSelect({
 
   return (
     <div className={cn('flex items-center gap-2', className)}>
-      {compact && (
-        <Radius className="text-primary size-4 shrink-0" aria-hidden="true" />
-      )}
       <Select
         a11yLabel={
           <Label
@@ -133,7 +145,13 @@ export function DistanceSelect({
           {/* Explicit children: Radix only fills SelectValue from the selected
               item after mount, which leaves the SSR trigger empty. */}
           <SelectValue placeholder={t('search.radius_placeholder')}>
-            {selected ? formatDistance(selected) : undefined}
+            {showsPlaceholder
+              ? t('search.select_radius', {
+                  defaultValue: 'Select radius',
+                })
+              : selected
+                ? formatDistance(selected)
+                : undefined}
           </SelectValue>
         </SelectTrigger>
         <SelectContent>

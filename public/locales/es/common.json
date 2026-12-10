@@ -35,6 +35,8 @@
     "hero_title": "Búsqueda de recursos",
     "query_placeholder": "Alimentación, vivienda, etc...",
     "location_placeholder": "Ciudad, estado o código postal",
+    "select_radius": "Seleccionar radio",
+    "place_borders": "Límites de {{place}}",
     "radius_placeholder": "Radio",
     "miles": "Millas",
     "miles_short": "mi",
