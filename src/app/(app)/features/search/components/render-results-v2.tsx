@@ -375,6 +375,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
                   result={result}
                   layout={cardLayout}
                   distance={distanceOf(result)}
+                  compact={v2}
                   rank={
                     v2
                       ? scopedTotal !== null
