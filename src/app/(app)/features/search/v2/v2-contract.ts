@@ -238,10 +238,10 @@ export function orderCrisisResults<T extends { _id: string }>(
   crisisIds: readonly string[],
   mode: 'high' | 'left' | 'none',
 ): T[] {
-  if (mode === 'none' || crisisIds.length === 0) return [...results];
+  if (mode !== 'high' || crisisIds.length === 0) return [...results];
   const crisis = results.filter((r) => crisisIds.includes(r._id));
   const rest = results.filter((r) => !crisisIds.includes(r._id));
-  return mode === 'high' ? [...crisis, ...rest] : rest;
+  return [...crisis, ...rest];
 }
 
 export const isUrgencyAnswered = (urgency?: string | null) =>

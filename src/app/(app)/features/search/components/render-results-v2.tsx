@@ -62,13 +62,13 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     region,
   } = useSearchResults();
   const { data, placeBlocked, query, isPlaceholderData } = useV2Search();
-  const { view, left, emergencyQ, leave } = useCrisis();
+  const { view, emergencyQ, leave } = useCrisis();
   const crisisIds = useMemo(
     () =>
-      view === 'high' || left
+      view === 'high'
         ? crisisPinsOf(currentPage === 1 ? (data?.search.hits.hits ?? []) : [])
         : [],
-    [view, left, currentPage, data],
+    [view, currentPage, data],
   );
   const highlighted = view === 'high' && crisisIds.length > 0;
   const results = useMemo(
@@ -76,9 +76,9 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
       orderCrisisResults(
         fetched,
         crisisIds,
-        highlighted ? 'high' : left ? 'left' : 'none',
+        highlighted ? 'high' : 'none',
       ),
-    [fetched, crisisIds, highlighted, left],
+    [fetched, crisisIds, highlighted],
   );
   const needLabels = useNeedLabels(data);
   const needLabel = (code: string) => needLabels.get(code) ?? code;
