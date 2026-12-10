@@ -114,7 +114,15 @@ export function FilterGroup({
             onClick={() => setIsOpen((open) => !open)}
             data-testid="filter-group-toggle"
           >
-            {heading}
+            <span>
+              {heading}{' '}
+              <span
+                className="text-muted-foreground font-normal"
+                data-testid="filter-group-count"
+              >
+                ({renderableBuckets.length})
+              </span>
+            </span>
             <ChevronDown
               className={cn(
                 'size-4 shrink-0 transition-transform motion-reduce:transition-none',

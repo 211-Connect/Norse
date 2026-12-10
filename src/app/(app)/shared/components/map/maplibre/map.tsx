@@ -516,22 +516,20 @@ export function Map({
             duration: 300,
           });
         } else {
-          const view = origin.center;
-          const spanLng = Math.abs(targetLng - view.lng);
-          const spanLat = Math.abs(targetLat - view.lat);
-          const reach = Math.max(spanLng, spanLat) * 1.15;
-          const wider = map.cameraForBounds(
-            [
-              [view.lng - reach, view.lat - reach],
-              [view.lng + reach, view.lat + reach],
-            ],
-            {
-              padding: measureControlPadding(mapContainer.current),
-              maxZoom: origin.zoom,
-            },
-          );
-          if (wider?.zoom !== undefined) {
-            map.easeTo({ center: view, zoom: wider.zoom, duration: 300 });
+          const reach = new maplibregl.LngLatBounds(
+            origin.bounds.getSouthWest(),
+            origin.bounds.getNorthEast(),
+          ).extend(target);
+          const wider = map.cameraForBounds(reach, {
+            padding: measureControlPadding(mapContainer.current),
+            maxZoom: origin.zoom,
+          });
+          if (wider?.zoom !== undefined && wider.center) {
+            map.easeTo({
+              center: wider.center,
+              zoom: wider.zoom,
+              duration: 300,
+            });
           }
         }
       }
