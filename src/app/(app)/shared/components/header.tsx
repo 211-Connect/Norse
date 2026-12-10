@@ -18,6 +18,7 @@ import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useAppConfig } from '../hooks/use-app-config';
+import { useBreakpoint } from '../hooks/use-breakpoint';
 import { useDisclosure } from '../hooks/use-disclosure';
 import {
   HEADER_DESKTOP_ID,
@@ -33,6 +34,7 @@ import { usePrintableDirectoryAccess } from '../hooks/use-printable-directory-ca
 import { shouldShowPrintableDirectoriesLink } from '../utils/canAccessPrintableDirectories';
 import { FontSizeToggle } from './accessibility/font-size-toggle';
 import { LanguageSwitcher } from './language-switcher';
+import { HeaderMoreTools } from './header-more-tools';
 import { Link } from './link';
 import { ReportButton } from './report-button';
 import { Button, buttonVariants } from './ui/button';
@@ -54,6 +56,7 @@ export function Header() {
   const router = useRouter();
   const pathname = usePathname();
   const { start } = useTopLoader();
+  const isDesktop = useBreakpoint(1280);
 
   const session = useSession();
   const setDialogStore = useSetAtom(dialogsAtom);
@@ -129,6 +132,43 @@ export function Header() {
     appConfig,
   );
 
+  const myStuffButton = (
+    <Button
+      className={cn(
+        'flex items-center gap-[5px] hover:cursor-pointer',
+        newLayoutEnabled && '!bg-white',
+      )}
+      variant="outline"
+      data-testid="favorites-btn"
+      onClick={(event) => {
+        if (session.status === 'unauthenticated') {
+          if (!requireAuthenticationForFavorites) {
+            start();
+            router.push(withOptionalTrailingSlash('/favorites/local'));
+          } else {
+            const trigger = event.currentTarget as HTMLElement;
+            setTimeout(() => {
+              setDialogStore((prev) => ({
+                ...prev,
+                promptAuth: {
+                  ...prev.promptAuth,
+                  open: true,
+                  returnFocusTo: trigger,
+                },
+              }));
+            });
+          }
+        } else {
+          start();
+          router.push(withOptionalTrailingSlash('/favorites'));
+        }
+      }}
+    >
+      <Heart className="size-4" aria-hidden="true" />
+      {favoritesButtonLabel}
+    </Button>
+  );
+
   const sitemap = useMemo(
     () =>
       [
@@ -202,40 +242,11 @@ export function Header() {
           )),
         <LanguageSwitcher key="item-language-5" />,
         <li key="item-favorites-6">
-          <Button
-            className={cn(
-              'flex items-center gap-[5px] hover:cursor-pointer',
-              newLayoutEnabled && '!bg-white',
-            )}
-            variant="outline"
-            data-testid="favorites-btn"
-            onClick={(event) => {
-              if (session.status === 'unauthenticated') {
-                if (!requireAuthenticationForFavorites) {
-                  start();
-                  router.push(withOptionalTrailingSlash('/favorites/local'));
-                } else {
-                  const trigger = event.currentTarget as HTMLElement;
-                  setTimeout(() => {
-                    setDialogStore((prev) => ({
-                      ...prev,
-                      promptAuth: {
-                        ...prev.promptAuth,
-                        open: true,
-                        returnFocusTo: trigger,
-                      },
-                    }));
-                  });
-                }
-              } else {
-                start();
-                router.push(withOptionalTrailingSlash('/favorites'));
-              }
-            }}
-          >
-            <Heart className="size-4" aria-hidden="true" />
-            {favoritesButtonLabel}
-          </Button>
+          {v2 && isDesktop ? (
+            <HeaderMoreTools myStuff={myStuffButton} />
+          ) : (
+            myStuffButton
+          )}
         </li>,
         showPrintableDirectoriesLink ? (
           <li key="item-printable-directories-7">
@@ -317,7 +328,9 @@ export function Header() {
       appConfig.featureFlags.showFeedbackButtonGlobal,
       newLayoutEnabled,
       t,
-      favoritesButtonLabel,
+      myStuffButton,
+      v2,
+      isDesktop,
       showPrintableDirectoriesLink,
       feedbackButtonLabel,
       getAriaCurrent,
@@ -361,7 +374,9 @@ export function Header() {
     >
       <div
         className={cn(
-          'relative flex h-[104px] items-center justify-between gap-16 px-4 py-2 sm:gap-4 sm:px-6 sm:py-3',
+          v2
+            ? 'relative flex h-[78px] items-center justify-between gap-16 px-4 py-1.5 sm:gap-4 sm:px-6 sm:py-2'
+            : 'relative flex h-[104px] items-center justify-between gap-16 px-4 py-2 sm:gap-4 sm:px-6 sm:py-3',
           newLayoutEnabled &&
             'from-header-start to-header-end rounded-xl bg-gradient-to-r',
         )}

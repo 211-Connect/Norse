@@ -19,7 +19,7 @@ const ResultsSortV2 = dynamic(() =>
 
 const DIVIDER = 'bg-control-border h-5 w-px shrink-0';
 
-export function ResultsToolbarV2({ tools }: { tools: ReactNode }) {
+export function ResultsToolbarV2({ tools }: { tools: ReactNode | null }) {
   const { t } = useTranslation('page-search');
   const [open, setOpen] = useState(false);
   const panelId = useId();
@@ -48,33 +48,37 @@ export function ResultsToolbarV2({ tools }: { tools: ReactNode }) {
             </div>
           </>
         )}
-        <Button
-          type="button"
-          variant="outline"
-          aria-expanded={open}
-          aria-controls={panelId}
-          data-testid="more-tools"
-          className={cn(
-            'ml-auto shrink-0 gap-1 max-md:size-9 max-md:px-0',
-            tabs.length > 0 && 'md:ml-0',
-            TAP_AREA_BELOW_MD_CLASS,
-          )}
-          onClick={() => setOpen((value) => !value)}
+        {tools !== null && (
+          <Button
+            type="button"
+            variant="outline"
+            aria-expanded={open}
+            aria-controls={panelId}
+            data-testid="more-tools"
+            className={cn(
+              'ml-auto shrink-0 gap-1 max-md:size-9 max-md:px-0',
+              tabs.length > 0 && 'md:ml-0',
+              TAP_AREA_BELOW_MD_CLASS,
+            )}
+            onClick={() => setOpen((value) => !value)}
+          >
+            <Ellipsis className="size-4" aria-hidden="true" />
+            <span className="max-md:sr-only">
+              {t('more_tools', 'More tools')}
+            </span>
+          </Button>
+        )}
+      </div>
+      {tools !== null && (
+        <div
+          id={panelId}
+          hidden={!open}
+          data-testid="more-tools-panel"
+          className="flex flex-wrap items-center justify-end gap-2.5"
         >
-          <Ellipsis className="size-4" aria-hidden="true" />
-          <span className="max-md:sr-only">
-            {t('more_tools', 'More tools')}
-          </span>
-        </Button>
-      </div>
-      <div
-        id={panelId}
-        hidden={!open}
-        data-testid="more-tools-panel"
-        className="flex flex-wrap items-center justify-end gap-2.5"
-      >
-        {tools}
-      </div>
+          {tools}
+        </div>
+      )}
     </div>
   );
 }

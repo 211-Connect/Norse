@@ -39,7 +39,11 @@ import { SearchCardLayoutConfig } from '../types/card-layout-config';
 import { PrintableDirectoryContextBanner } from './printable-directory-context-banner';
 import { RenderResults } from './render-results';
 import { ResultTotal } from './result-total';
+import { createPortal } from 'react-dom';
+import { moreToolsSlotAtom } from '@/app/(app)/shared/store/more-tools';
+import { useBreakpoint } from '@/app/(app)/shared/hooks/use-breakpoint';
 import { LoadMoreResults } from './load-more-results';
+import { useTabScrollMemory } from '../v2/use-tab-scroll-memory';
 import { ResultsPagination } from './results-pagination';
 import { ResultsToolbarV2 } from './results-toolbar-v2';
 import { SortSelect } from './sort-select';
@@ -171,6 +175,7 @@ export function ResultsSection({
 
   const showSort = queryType !== 'hybrid';
 
+  useTabScrollMemory(sectionRef, v2);
   const [scrolledPastScreen, setScrolledPastScreen] = useState(false);
 
   useEffect(() => {
@@ -234,6 +239,10 @@ export function ResultsSection({
     window.scrollTo(0, 0);
   }, [currentPage, resultsCount, totalResults]);
 
+  const headerSlot = useAtomValue(moreToolsSlotAtom);
+  const isDesktop = useBreakpoint(1280);
+  const toolsInHeader = Boolean(v2 && isDesktop && headerSlot);
+
   const tools = (
     <>
       {resultsCount > 0 && (
@@ -288,7 +297,10 @@ export function ResultsSection({
             <AlertDescription>{t(aiAlertMessageKey)}</AlertDescription>
           </Alert>
         )}
-        {!failed && v2 && <ResultsToolbarV2 tools={tools} />}
+        {!failed && v2 && (
+          <ResultsToolbarV2 tools={toolsInHeader ? null : tools} />
+        )}
+        {toolsInHeader && headerSlot && createPortal(tools, headerSlot)}
         {!failed && !v2 && (
           <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-3">
             <ResultTotal />
