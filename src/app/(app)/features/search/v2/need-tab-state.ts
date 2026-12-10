@@ -51,3 +51,9 @@ export function useSelectNeedTab() {
     [setPick, setSwitching],
   );
 }
+
+export const activeTabCountAtom = atom((get) => {
+  const { tabs, active } = get(needTabsAtom);
+  if (active === 'all') return null;
+  return tabs.find((tab) => tab.key === active)?.count ?? null;
+});

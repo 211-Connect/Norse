@@ -96,6 +96,7 @@ export function MapLegend({
 
   return (
     <div
+      data-map-control=""
       className={cn(
         'pointer-events-none absolute top-2 left-2 flex flex-col items-start gap-1 print:hidden',
         className,

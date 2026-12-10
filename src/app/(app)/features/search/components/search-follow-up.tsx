@@ -13,6 +13,7 @@ import {
 } from '@/app/(app)/shared/lib/constants';
 import { cn } from '@/app/(app)/shared/lib/utils';
 
+import { scrollToQuestionTop } from '../utils/scroll-to-question';
 import { trackQuestionAnswered, trackQuestionShown } from '../v2/v2-analytics';
 import { EmergencyBox } from './emergency-box';
 import { QuestionSkeleton } from './question-skeleton';
@@ -558,6 +559,12 @@ export function SearchRefineQuestion({
   }, [question.id]);
   const questionRef = useRef<HTMLHeadingElement>(null);
   const moveFocus = useRef(false);
+  const lastQuestionId = useRef(question.id);
+  useEffect(() => {
+    if (lastQuestionId.current === question.id) return;
+    lastQuestionId.current = question.id;
+    scrollToQuestionTop(pin.holderRef.current);
+  }, [question.id]);
   useEffect(() => {
     if (!moveFocus.current) return;
     moveFocus.current = false;
