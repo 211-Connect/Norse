@@ -64,6 +64,17 @@ test('groupByMatchedNeeds: all, some and none, in the order the hits came', () =
   assert.deepStrictEqual(groups, ['all', 'some', 'none', 'some']);
 });
 
+test('groupByMatchedNeeds: a broad pick counts as matched by its narrower tag', () => {
+  const picks = ['N-SAF-01', 'N-SAF-04', 'N-HOU-01', 'N-HOU'];
+  assert.deepStrictEqual(
+    groupByMatchedNeeds(
+      [{ matched_needs: ['N-SAF-01', 'N-SAF-04', 'N-HOU-01'] }],
+      picks,
+    ),
+    ['all'],
+  );
+});
+
 test('groupByMatchedNeeds: one selected need gives only all or none', () => {
   assert.deepStrictEqual(
     groupByMatchedNeeds(

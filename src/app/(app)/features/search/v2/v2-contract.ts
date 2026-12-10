@@ -280,6 +280,9 @@ export function hotlinesOf(q?: Pick<V2Question, 'hotlines'>): V2Hotline[] {
   return kept;
 }
 
+const needCovers = (pick: string, code: string) =>
+  code === pick || code.startsWith(`${pick}-`) || pick.startsWith(`${code}-`);
+
 export type NeedsGroup = 'all' | 'some' | 'none';
 
 export function groupByMatchedNeeds(
@@ -289,7 +292,11 @@ export function groupByMatchedNeeds(
   const selected = new Set(selectedNeeds);
   return hits.map((hit) => {
     if (selected.size === 0 || !hit.matched_needs) return null;
-    const matched = new Set(hit.matched_needs.filter((c) => selected.has(c)));
+    const matched = new Set(
+      [...selected].filter((pick) =>
+        hit.matched_needs!.some((code) => needCovers(pick, code)),
+      ),
+    );
     if (matched.size === 0) return 'none';
     return matched.size === selected.size ? 'all' : 'some';
   });
@@ -311,12 +318,7 @@ export function inNeedTab(
   if (key === 'every') return groupByMatchedNeeds([hit], picked)[0] === 'all';
   const pickedHere = picked.filter((code) => topNeedOf(code) === key);
   return (hit.matched_needs ?? []).some((code) =>
-    pickedHere.some(
-      (pick) =>
-        code === pick ||
-        code.startsWith(`${pick}-`) ||
-        pick.startsWith(`${code}-`),
-    ),
+    pickedHere.some((pick) => needCovers(pick, code)),
   );
 }
 
