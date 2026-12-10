@@ -110,12 +110,44 @@ test.describe('v2 results: walk notes 12-09', () => {
     await expect(page).not.toHaveURL(/page=[2-9]/);
   });
 
-  test('911 and 988 carry one plain line of help', async ({ page }) => {
-    await page.goto(searchUrl());
-    await waitForSearchResultsSettled(page);
-    await expect(page.getByTestId('always-on-911-help')).toBeVisible();
-    await expect(page.getByTestId('always-on-988-help')).toBeVisible();
-  });
+  for (const [width, label] of [
+    [1280, 'desktop'],
+    [390, 'phone'],
+  ] as const) {
+    test(`911 and 988 carry one plain line of help on hover and focus (${label})`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(searchUrl());
+      await waitForSearchResultsSettled(page);
+      for (const [number, text] of [
+        ['911', /911: police, fire or ambulance, now\./],
+        [
+          '988',
+          /988: call or text if you feel unsafe or in emotional crisis\./,
+        ],
+      ] as const) {
+        const link = page.getByTestId(`always-on-${number}-link`);
+        const help = page.getByTestId(`always-on-${number}-help`);
+        await expect(link).toHaveAttribute(
+          'aria-describedby',
+          `always-on-${number}-help`,
+        );
+        await expect(help).toBeHidden();
+        if (width < 768) continue;
+        await link.hover();
+        await expect(help).toBeVisible();
+        await expect(help).toHaveText(text);
+        await page.mouse.move(0, 0);
+        await expect(help).toBeHidden();
+        await link.focus();
+        await expect(help).toBeVisible();
+        await expect(help).toHaveText(text);
+        await link.blur();
+        await expect(help).toBeHidden();
+      }
+    });
+  }
 
   test('desktop filter groups sit behind a chevron', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
