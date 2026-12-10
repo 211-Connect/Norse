@@ -868,7 +868,10 @@ topic-card subtopic, the 39 counties and about 30 cities.
   links to other regions); the topic crumb opens the hub; English asked for
   the Spanish slug is a 307 to the English page; a refined variant is
   `noindex` with its canonical on the plain URL; `?page=9999` and an
-  unknown topic are 404s.
+  unknown topic are 404s; `/sitemap.xml` is a 404 on dev hosts (no
+  `NEXT_PUBLIC_ALLOW_SEARCH_ENGINES`) and a sitemap index on prod. On dev
+  the tenant's `seo.noindex` must be off: the deployment already keeps dev
+  out of search engines, and the tenant flag would turn landing pages off.
 - `e2e/cms/landing-pages.spec.ts` (project `cms`, dev CMS only): finds pages
   through the admin REST API as the super-admin, then requests them on the
   public host: a retired city page is a 308 to a live page, an old address
