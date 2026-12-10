@@ -8,6 +8,7 @@ import {
   type V2Hit,
   type V2Question,
   type V2Response,
+  topNeedOf,
 } from './v2-contract';
 import { typedTownLine, type TypedTownLine } from './v2-typed-town';
 
@@ -216,8 +217,6 @@ export function resultsNoteOf(
   }
   return undefined;
 }
-
-const topNeedOf = (code: string) => code.split('-').slice(0, 2).join('-');
 
 export function helpsWithItems(
   matched: readonly string[] | undefined,
