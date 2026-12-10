@@ -37,8 +37,8 @@ const SOURCES: Record<Tone, string> = {
 };
 const TONES: Tone[] = ['subtle', 'list', 'active'];
 
-/** City level: from here a shared address shows its number of resources. */
-const COUNTS_MIN_ZOOM = 10;
+/** Fit level of a county-wide search: from here a shared address shows its number of resources. */
+const COUNTS_MIN_ZOOM = 8;
 /** Counts above this read `99+`. */
 const MAX_COUNT = 99;
 
@@ -86,7 +86,9 @@ const SOLID_OPACITY: [number, number][] = [[5, 1]];
  * too, so a circle grows the moment its count appears rather than over a whole
  * zoom level.
  */
-const ZOOM_STOPS = [5, 8, 9, COUNTS_MIN_ZOOM - 0.01, COUNTS_MIN_ZOOM, 11, 14];
+const ZOOM_STOPS = [
+  ...new Set([5, 8, 9, 10, COUNTS_MIN_ZOOM - 0.01, COUNTS_MIN_ZOOM, 11, 14]),
+].sort((a, b) => a - b);
 
 /** A piecewise-linear value at `zoom`, held flat past the ends. */
 const valueAt = (stops: [number, number][], zoom: number) => {

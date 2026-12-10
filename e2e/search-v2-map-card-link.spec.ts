@@ -113,6 +113,58 @@ test.describe('v2 results: map pin and result card', () => {
     await expect(picked).toHaveAttribute('id', /.+/);
   });
 
+  test('a click on a pin opens no popup and only scrolls to its card', async ({
+    page,
+  }) => {
+    await openResults(page);
+    const map = getSearchMap(page);
+    await clickPin(page, pins(page).nth(1));
+
+    await expect(page.locator('[data-map-link="picked"]')).toHaveCount(1, {
+      timeout: ASYNC_UI_TIMEOUT_MS,
+    });
+    await expect(map.getByRole('dialog')).toHaveCount(0);
+    await expect(page.getByTestId('map-popup')).toHaveCount(0);
+    await expect(page.getByTestId('map-site-popup')).toHaveCount(0);
+  });
+
+  test('hovering a pin lists each service name, one under the other', async ({
+    page,
+  }) => {
+    await openResults(page);
+    const shared = getSearchMap(page).locator(
+      '[data-testid="map-point"]:not([data-resources="1"])',
+    );
+    test.skip((await shared.count()) === 0, 'No shared address in this search');
+    const resources = Number(
+      await shared.first().getAttribute('data-resources'),
+    );
+
+    const box = (await shared.first().boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2 - 3, box.y + box.height / 2);
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 5 });
+    const label = page.locator('.maplibregl-popup-content');
+    await expect(label).toBeVisible({ timeout: ASYNC_UI_TIMEOUT_MS });
+    const lines = (await label.innerText()).split('\n').filter(Boolean);
+    expect(lines.length).toBe(resources);
+  });
+
+  test('a shared address shows its count at the fit zoom, without hover', async ({
+    page,
+  }) => {
+    await openResults(page);
+    const map = getSearchMap(page);
+    const shared = map.locator(
+      '[data-testid="map-point"]:not([data-resources="1"])',
+    );
+    test.skip((await shared.count()) === 0, 'No shared address in this search');
+    await expect
+      .poll(async () => Number(await map.getAttribute('data-shown-counts')), {
+        timeout: ASYNC_UI_TIMEOUT_MS,
+      })
+      .toBeGreaterThan(0);
+  });
+
   test('with reduced motion the list jumps', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await openResults(page);
