@@ -1,6 +1,5 @@
 'use client';
 
-import { type TFunction } from 'i18next';
 import { useAtomValue } from 'jotai';
 import { useSearchParams } from 'next/navigation';
 import { CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
@@ -15,7 +14,6 @@ import { HEADER_ID } from '@/app/(app)/shared/lib/constants';
 import {
   Coords,
   cn,
-  distanceBetweenCoordsInMiles,
 } from '@/app/(app)/shared/lib/utils';
 import { type ResultType } from '@/app/(app)/shared/store/results';
 import { userCoordinatesAtom } from '@/app/(app)/shared/store/search';
@@ -31,7 +29,6 @@ import { useRegionArea } from '../hooks/useRegionArea';
 import { useSearchPins } from '../hooks/useSearchPins';
 import { searchPointOf } from '../utils/fold-miles';
 import { MapLegend } from './map-legend';
-import { MapPopup, MapSitePopup } from './map-popup';
 
 const NO_PINS: SearchPin[] = [];
 
@@ -43,56 +40,16 @@ const toPin = (result: ResultType): SearchPin => ({
   coordinates: result?.location?.coordinates as Coords | undefined,
 });
 
-/**
- * A site's marker. Its popup is built when it opens (`getPopup`) for circles,
- * which can be 10,000, and up front (`popup`) for the page's few pins.
- */
-const toMarker = (
-  site: PinSite,
-  userCoords: number[] | null | undefined,
-  t: TFunction,
-  {
-    listIds,
-    isLazy = false,
-  }: {
-    /** Ids of the list's current page, which a shared address's popup marks. */
-    listIds?: ReadonlySet<string>;
-    isLazy?: boolean;
-  } = {},
-): MarkerDef => {
+/** A site's marker: its hover label lists each service name, one under the other. */
+const toMarker = (site: PinSite): MarkerDef => {
   const [first] = site;
-  const { coordinates } = first;
-
-  const buildPopup = () => {
-    const distance =
-      coordinates && userCoords?.length === 2
-        ? distanceBetweenCoordsInMiles(userCoords as Coords, coordinates)
-        : undefined;
-
-    return site.length === 1 ? (
-      <MapPopup
-        distance={distance}
-        id={first.resourceId ?? ''}
-        name={first.name ?? ''}
-        address={first.address} // TODO: Add Waiver
-      />
-    ) : (
-      <MapSitePopup site={site} distance={distance} listIds={listIds} />
-    );
-  };
+  const names = site.flatMap((pin) => (pin.name ? [pin.name] : []));
 
   return {
     id: first.id,
-    coordinates,
-    label:
-      site.length === 1
-        ? (first.name ?? undefined)
-        : t('map_site_title', {
-            count: site.length,
-            defaultValue: '{{count}} resources at this location',
-          }),
+    coordinates: first.coordinates,
+    label: names.join('\n') || undefined,
     ...(site.length > 1 && { count: site.length }),
-    ...(isLazy ? { getPopup: buildPopup } : { popup: buildPopup() }),
   };
 };
 
@@ -101,7 +58,7 @@ export function MapContainer({ phoneView = false }: { phoneView?: boolean }) {
   const [headerHeight, setHeaderHeight] = useState(0);
   const mapRef = useRef<HTMLDivElement>(null);
 
-  const { t, i18n } = useTranslation('page-search');
+  const { i18n } = useTranslation('page-search');
   const { results, totalResults, pinsQuery, region, regionMiles } =
     useSearchResults();
   const regionArea = useRegionArea(region, i18n.language, String(regionMiles));
@@ -151,10 +108,10 @@ export function MapContainer({ phoneView = false }: { phoneView?: boolean }) {
   const pageMarkers = useMemo(
     () =>
       pagePins.map((pin) => ({
-        ...toMarker([pin], coords, t),
+        ...toMarker([pin]),
         ...(cardOfPin.has(pin.id) && { cardId: cardOfPin.get(pin.id) }),
       })),
-    [cardOfPin, coords, pagePins, t],
+    [cardOfPin, pagePins],
   );
 
   // With the flag on, the page's results are circles from the first render;
@@ -171,13 +128,13 @@ export function MapContainer({ phoneView = false }: { phoneView?: boolean }) {
     ]).map((site) => {
       const cardId = cardOfPin.get(site[0].id);
       return {
-        ...toMarker(site, coords, t, { listIds: onPage, isLazy: true }),
+        ...toMarker(site),
         memberIds: site.map((pin) => cardOfPin.get(pin.id) ?? pin.id),
         inList: onPage.has(site[0].id),
         ...(cardId && { cardId }),
       };
     });
-  }, [cardOfPin, coords, pagePins, pins, pinsQuery, t]);
+  }, [cardOfPin, pagePins, pins, pinsQuery]);
 
   // The legend explains only what the map shows.
   const legendRows = useMemo(
