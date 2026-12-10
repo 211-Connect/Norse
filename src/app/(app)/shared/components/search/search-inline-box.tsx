@@ -250,7 +250,7 @@ export function SearchInlineBox({
       )}
       <form
         ref={formRef}
-        className={cn('relative w-full', className)}
+        className={cn('group relative w-full', className)}
         onSubmit={(event) => {
           event.preventDefault();
           if (awaitingPlace.current || commitTypedPlace()) return;
@@ -273,7 +273,7 @@ export function SearchInlineBox({
             }
           }}
           style={{ fieldSizing: 'content' } as React.CSSProperties}
-          className="border-control-border focus-visible:ring-primary focus:border-primary block max-h-40 min-h-14 w-full resize-none rounded-lg border bg-white py-3 pr-14 pl-4 text-base shadow-sm outline-none focus:outline-none focus-visible:ring-2 focus-visible:outline-none md:min-h-16"
+          className="border-control-border focus-visible:ring-primary focus:border-primary block max-h-40 min-h-9 w-full resize-none rounded-lg border bg-white py-1 pr-12 pl-4 text-base shadow-sm outline-none focus:min-h-14 focus:py-3 focus:pr-14 focus:outline-none focus-visible:ring-2 focus-visible:outline-none md:min-h-9 md:focus:min-h-16"
           data-testid="search-inline-input"
         />
         <button
@@ -284,7 +284,7 @@ export function SearchInlineBox({
           onPointerDown={commitTypedPlace}
           aria-busy={loading}
           className={cn(
-            "bg-primary text-primary-foreground absolute right-2.5 bottom-2.5 flex size-9 cursor-pointer items-center justify-center rounded-lg after:absolute after:-inset-1 after:content-[''] disabled:opacity-60 md:right-3 md:bottom-3",
+            "bg-primary text-primary-foreground absolute right-1 bottom-1 flex size-7 cursor-pointer items-center justify-center rounded-lg after:absolute after:-inset-2 after:content-[''] disabled:opacity-60 group-focus-within:right-2.5 group-focus-within:bottom-2.5 group-focus-within:size-9 md:group-focus-within:right-3 md:group-focus-within:bottom-3",
             loading && 'disabled:opacity-100',
           )}
         >

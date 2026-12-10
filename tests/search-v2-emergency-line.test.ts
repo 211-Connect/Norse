@@ -274,12 +274,15 @@ test('EmergencyLine: 911 and 988 each carry one plain help line, tenant lines do
   assert.doesNotMatch(html, /always-on-555-0100-help/);
 });
 
-test('EmergencyLine: help lines are hover and focus tooltips on desktop only, linked by aria-describedby', () => {
+test('EmergencyLine: one phone toggle opens a popup with each line and its help text, tel links kept', () => {
   const html = renderToStaticMarkup(createElement(EmergencyLine));
-  assert.match(html, /aria-describedby="always-on-911-help"/);
-  assert.match(html, /id="always-on-988-help"[^>]*role="tooltip"/);
-  assert.match(html, /class="[^"]*\bhidden\b[^"]*md:group-hover:block/);
-  assert.match(html, /md:group-focus-within:block/);
+  assert.match(html, /data-testid="always-on-toggle"[^>]*>/);
+  assert.match(html, /aria-expanded="false"/);
+  assert.match(html, /data-testid="always-on-popup"/);
+  assert.match(html, /href="tel:911"/);
+  assert.match(html, /href="tel:988"/);
+  assert.match(html, /data-testid="always-on-911-help"/);
+  assert.match(html, /data-testid="always-on-988-help"/);
 });
 
 test('the crisis popup adds a short label per default line, in English and Spanish', () => {

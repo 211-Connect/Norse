@@ -110,8 +110,12 @@ export function FilterPanel({
       )}
       id="filter-panel"
     >
-      {v2 && <FilterPanelV2Emergency />}
-      <div className="flex items-center print:hidden">
+      <div
+        className={cn(
+          'flex print:hidden',
+          v2 ? 'items-start gap-2' : 'items-center',
+        )}
+      >
         <MainSearchLayout
           className="flex-1"
           inlineSearch={v2}
@@ -120,6 +124,7 @@ export function FilterPanel({
           onLegacyAiClarifyAction={onLegacyAiClarifyAction}
           searchIntent={searchIntent}
         />
+        {v2 && <FilterPanelV2Emergency />}
         <Button
           size="sm"
           variant="ghost"

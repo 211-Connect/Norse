@@ -328,56 +328,6 @@ function BackChevron({ onClick }: { onClick: () => void }) {
   );
 }
 
-function AddMoreLine({
-  noted,
-  onSubmit,
-  onBack,
-}: {
-  noted: string;
-  onSubmit: (text: string) => void;
-  onBack?: () => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const { t } = useTranslation('common');
-  return (
-    <div
-      className="border-primary/30 bg-primary/10 flex flex-col gap-2 rounded-lg border px-3"
-      data-testid="search-refine-question"
-      data-question="done"
-    >
-      <div className="flex items-center gap-1">
-        {onBack && <BackChevron onClick={() => onBack()} />}
-        <Button
-          variant="link"
-          type="button"
-          aria-expanded={open}
-          aria-controls="add-more-box"
-          className="h-auto min-h-11 min-w-0 flex-1 justify-between gap-2 px-0 text-left text-sm font-semibold whitespace-normal no-underline"
-          onClick={() => setOpen((v) => !v)}
-        >
-          {t('v2_add_more', 'Add more about your situation')}
-          <ChevronDown
-            className={cn('size-4 shrink-0', open && 'rotate-180')}
-            aria-hidden="true"
-          />
-        </Button>
-      </div>
-      <div id="add-more-box" hidden={!open} className="pb-3">
-        {open && (
-          <OtherBox
-            autoFocus
-            placeholder={t('v2_tell_us', 'Tell us in your own words')}
-            onSubmit={onSubmit}
-          />
-        )}
-      </div>
-      <p className="pb-2 text-sm empty:hidden" role="status">
-        {noted}
-      </p>
-    </div>
-  );
-}
-
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 const PHONE_QUERY = '(max-width: 767.98px)';
 const SCROLL_STEP = 4;
@@ -669,17 +619,7 @@ export function SearchRefineQuestion({
     );
   }
 
-  if (!v2) {
-    return (
-      <div className="mt-3 flex flex-col gap-3">
-        <AddMoreLine
-          noted={noted}
-          onSubmit={submitOther}
-          onBack={canGoBack ? back : undefined}
-        />
-      </div>
-    );
-  }
+  if (!v2) return null;
 
   return (
     <div

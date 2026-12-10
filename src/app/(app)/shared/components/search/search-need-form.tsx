@@ -44,10 +44,12 @@ export function SearchNeedInput({
 
   return (
     <div className="flex flex-col gap-2">
-      <EmergencyLine />
-      <label htmlFor={inputId} className="text-2xl font-semibold">
-        {needTexts.title}
-      </label>
+      <div className="flex items-start justify-between gap-2">
+        <label htmlFor={inputId} className="text-2xl font-semibold">
+          {needTexts.title}
+        </label>
+        <EmergencyLine />
+      </div>
       <NeedBox
         inputId={inputId}
         value={searchTerm}
