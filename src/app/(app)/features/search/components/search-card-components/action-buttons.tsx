@@ -20,10 +20,27 @@ import { getPhoneHref } from '@/app/(app)/shared/utils/phone';
 import { searchCoordinatesAtom } from '@/app/(app)/shared/store/search';
 
 import { useResultNavFromClick } from '../../hooks/useNavFrom';
+import { useCompactCard } from './compact-card-context';
 import { SearchCardComponentProps } from './types';
 import { useResourceCardEntry } from './use-resource-card-entry';
 
-export function ActionButtonsComponent({ result }: SearchCardComponentProps) {
+const COLUMNS = ['grid-cols-1', 'grid-cols-2', 'grid-cols-3'] as const;
+
+const compactColumns = (
+  result: { phone?: string | null; website?: string | null },
+  compact: boolean,
+) =>
+  COLUMNS[
+    compact
+      ? Number(Boolean(result.phone)) + Number(Boolean(result.website))
+      : 2
+  ];
+
+export function ActionButtonsComponent({
+  result,
+  distance,
+}: SearchCardComponentProps) {
+  const compact = useCompactCard();
   const { t } = useTranslation('common');
   const appConfig = useAppConfig();
   const searchCoords = useAtomValue(searchCoordinatesAtom);
@@ -36,8 +53,8 @@ export function ActionButtonsComponent({ result }: SearchCardComponentProps) {
 
   return (
     <div className="flex flex-col gap-2 print:hidden">
-      <div className="grid w-full grid-cols-3 gap-2">
-        {result.phone ? (
+      <div className={cn('grid w-full gap-2', compactColumns(result, compact))}>
+        {compact && !result.phone ? null : result.phone ? (
           <ReferralButton
             asChild
             className="w-full gap-1 overflow-hidden"
@@ -71,7 +88,7 @@ export function ActionButtonsComponent({ result }: SearchCardComponentProps) {
           </ReferralButton>
         )}
 
-        {result.website ? (
+        {compact && !result.website ? null : result.website ? (
           <ReferralButton
             asChild
             onClick={() =>
@@ -120,36 +137,43 @@ export function ActionButtonsComponent({ result }: SearchCardComponentProps) {
           className="min-h-8 py-2 whitespace-normal"
           data={result}
           coords={searchCoords}
+          text={
+            compact && distance
+              ? `${t('call_to_action.get_directions')} · ${distance}`
+              : undefined
+          }
         />
       </div>
 
-      <div className="flex w-full items-center gap-2">
-        <Link
-          className={cn(
-            'text-primary flex-1 gap-1',
-            buttonVariants({
-              variant: viewDetailsButtonVariant,
-            }),
-          )}
-          href={`/search/${result.id}`}
-          onClick={(event) => {
-            setNavFrom(event);
-            setPendingResourceEntry(result.id, entry);
-            trackEvent(
-              AnalyticsEvent.ResourceDetailsClick,
-              AnalyticsTools.Matomo,
-              {
-                resourceId: String(result.id),
-                entry,
-              },
-            );
-          }}
-          aria-label={`${viewDetailsText}: ${result.name}`}
-          prefetch={false}
-        >
-          {viewDetailsText}
-        </Link>
-      </div>
+      {!compact && (
+        <div className="flex w-full items-center gap-2">
+          <Link
+            className={cn(
+              'text-primary flex-1 gap-1',
+              buttonVariants({
+                variant: viewDetailsButtonVariant,
+              }),
+            )}
+            href={`/search/${result.id}`}
+            onClick={(event) => {
+              setNavFrom(event);
+              setPendingResourceEntry(result.id, entry);
+              trackEvent(
+                AnalyticsEvent.ResourceDetailsClick,
+                AnalyticsTools.Matomo,
+                {
+                  resourceId: String(result.id),
+                  entry,
+                },
+              );
+            }}
+            aria-label={`${viewDetailsText}: ${result.name}`}
+            prefetch={false}
+          >
+            {viewDetailsText}
+          </Link>
+        </div>
+      )}
     </div>
   );
 }

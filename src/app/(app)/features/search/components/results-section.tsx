@@ -1,7 +1,6 @@
 'use client';
 
 import { useAtomValue } from 'jotai';
-import dynamic from 'next/dynamic';
 import qs from 'qs';
 import {
   type ReactNode,
@@ -46,10 +45,6 @@ import { ResultsToolbarV2 } from './results-toolbar-v2';
 import { SortSelect } from './sort-select';
 import { SaveQueryToDirectoryButton } from './save-query-to-directory-button';
 import { useV2Failure } from './v2-failure-context';
-
-const ResultsTabsRowV2 = dynamic(() =>
-  import('./results-sort-v2').then((m) => m.ResultsTabsRowV2),
-);
 
 const SEARCH_RESULTS_HEADING_ID = 'search-results-heading';
 const PENDING_FOCUS_TARGET_STORAGE_KEY = 'pending-search-focus-target';
@@ -304,7 +299,6 @@ export function ResultsSection({
         )}
         {!v2 && showSort && <SortSelect />}
       </div>
-      {v2 && !failed && <ResultsTabsRowV2 />}
 
       <div className="flex flex-col gap-6">
         <RenderResults cardLayout={cardLayout} />

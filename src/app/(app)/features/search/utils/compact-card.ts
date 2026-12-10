@@ -1,19 +1,8 @@
-export type ActionButtonFields = {
-  phone?: string | null;
-  website?: string | null;
-  address?: string | null;
-};
+const HIDDEN_ON_COMPACT_CARD: ReadonlySet<string> = new Set([
+  'phone',
+  'website',
+  'address',
+]);
 
-const COVERED_FIELD: Record<string, keyof ActionButtonFields> = {
-  phone: 'phone',
-  website: 'website',
-  address: 'address',
-};
-
-export function isCoveredByActionButtons(
-  componentId: string,
-  result: ActionButtonFields,
-): boolean {
-  const field = COVERED_FIELD[componentId];
-  return field !== undefined && Boolean(result[field]);
-}
+export const isHiddenOnCompactCard = (componentId: string): boolean =>
+  HIDDEN_ON_COMPACT_CARD.has(componentId);

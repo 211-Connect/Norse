@@ -66,7 +66,7 @@ test('results-section.tsx: v1 keeps Print, Share and its classes; v2 parts load 
   assert.match(s, /\{!v2 && showSort && <SortSelect \/>\}/);
   assert.match(s, /<DirectoryPrintControl/);
   assert.match(s, /<ShareButton/);
-  assert.match(s, /dynamic\(\(\) =>\s*import\('\.\/results-sort-v2'\)/);
+  assert.doesNotMatch(s, /from '\.\/results-sort-v2'/);
   const toolbar = read('features/search/components/results-toolbar-v2.tsx');
   assert.match(toolbar, /dynamic\(\(\) =>\s*import\('\.\/results-sort-v2'\)/);
   const hook = read('features/search/v2/use-v2-search.ts');
