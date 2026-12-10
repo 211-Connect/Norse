@@ -3,7 +3,14 @@
 import { useAtomValue } from 'jotai';
 import dynamic from 'next/dynamic';
 import qs from 'qs';
-import { type ReactNode, useCallback, useEffect, useMemo, useRef } from 'react';
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ArrowUp } from 'lucide-react';
@@ -167,6 +174,28 @@ export function ResultsSection({
 
   const showSort = queryType !== 'hybrid';
 
+  const [firstResultOutOfView, setFirstResultOutOfView] = useState(false);
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!v2 || !section) return;
+
+    const update = () => {
+      const first = section.querySelector('[data-testid="result-rank"]');
+      setFirstResultOutOfView(
+        first ? first.getBoundingClientRect().bottom <= 0 : false,
+      );
+    };
+
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    section.addEventListener('scroll', update, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', update);
+      section.removeEventListener('scroll', update);
+    };
+  }, [v2, results]);
+
   const jumpToTop = useCallback(() => {
     const section = sectionRef.current;
     if (section && section.scrollHeight > section.clientHeight) {
@@ -289,19 +318,19 @@ export function ResultsSection({
       <div className="flex flex-col gap-6">
         <RenderResults cardLayout={cardLayout} />
         {!failed && <ResultsPagination />}
-        {v2 && !failed && resultsCount > 0 && (
-          <Button
-            type="button"
-            variant="outline"
-            className="w-fit self-center print:hidden"
-            onClick={jumpToTop}
-            data-testid="jump-to-top"
-          >
-            <ArrowUp className="size-4" aria-hidden="true" />
-            {t('jump_to_top', 'Jump to top')}
-          </Button>
-        )}
       </div>
+      {v2 && !failed && resultsCount > 0 && firstResultOutOfView && (
+        <Button
+          type="button"
+          variant="outline"
+          className="bg-background fixed right-4 bottom-4 z-30 shadow-md lg:sticky lg:right-auto lg:bottom-3 lg:self-center print:hidden"
+          onClick={jumpToTop}
+          data-testid="jump-to-top"
+        >
+          <ArrowUp className="size-4" aria-hidden="true" />
+          {t('jump_to_top', 'Jump to top')}
+        </Button>
+      )}
       {footer}
     </section>
   );

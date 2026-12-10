@@ -35,13 +35,15 @@ test.describe('v2 results: walk notes 12-09', () => {
     expect(Number.parseInt(first, 10)).toBeGreaterThan(onFirstPage);
   });
 
-  test('Jump to top sits after the results and scrolls to the top', async ({
+  test('Jump to top floats once the first result leaves view and scrolls to the top', async ({
     page,
   }) => {
     await page.goto(searchUrl());
     await waitForSearchResultsSettled(page);
     const jump = page.getByTestId('jump-to-top');
-    await jump.scrollIntoViewIfNeeded();
+    await expect(jump).toHaveCount(0);
+    await page.evaluate(() => window.scrollTo(0, 1500));
+    await expect(jump).toBeVisible();
     await jump.click();
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
   });
