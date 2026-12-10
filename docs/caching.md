@@ -78,7 +78,7 @@ is written to it (`isCacheableSearch` and `isCacheablePinsQuery`,
 
 Text and hybrid searches, later pages, filtered, organization and address
 searches are fetched every time. Why: in a December 2026 scan of the shared
-Valkey (`scripts/redis-keyspace.mjs`), search results were 94% of its 2.4 GB
+Valkey, search results were 94% of its 2.4 GB
 and 97% of them were never read after being written; with memory full,
 those writes evicted keys that would have been read. Pins are cached only
 when their search is.
@@ -103,11 +103,6 @@ per feature:
 sum by (feature) (rate(norse_cache_requests_total{outcome=~"memory|redis"}[5m]))
   / sum by (feature) (rate(norse_cache_requests_total[5m]))
 ```
-
-To see what is in Redis, by key prefix, with sizes, idle times, keys never
-read and value breakdowns (`--fields search_results`): `node
-scripts/redis-keyspace.mjs --uri rediss://…` (options in its header comment).
-It only reads, and never touches a key's access time except with `--fields`.
 
 Within one request, React `cache()` still dedupes the resource a page and
 its `generateMetadata` both read.
