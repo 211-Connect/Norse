@@ -106,7 +106,11 @@
     "location_name_placeholder": "सियाटल, WA",
     "coords_placeholder": "-१२२.३३२१,४७.६०६२",
     "radius_label": "पूर्वनिर्धारित त्रिज्या",
-    "radius_placeholder": "२५"
+    "radius_area_detail_label": "क्षेत्रभन्दा बाहिर अतिरिक्त दूरी",
+    "radius_placeholder": "२५",
+    "region_search_badge": "क्षेत्र खोजी",
+    "radius_area_miles_label": "क्षेत्रभन्दा बाहिरको अतिरिक्त दूरी, माइलमा",
+    "radius_area_help": "क्षेत्रको लागि मात्र खाली छोड्नुहोस्।"
   },
   "query_params_label": "क्वेरी प्यारामिटरहरू",
   "query_param_overrides_default_location": "यो क्वेरी प्यारामिटरले पूर्वनिर्धारित स्थान कन्फिगरेसनलाई ओभरराइड गर्छ।",
@@ -262,5 +266,7 @@
   "scheduled_delivery_skipped_intro": "{{title}} को लागि {{date}} को निर्धारित डेलिभरी पठाइएन।",
   "scheduled_delivery_reason_empty": "निर्देशिकामा कुनै स्रोतहरू छैनन्, त्यसैले पठाउनको लागि केही थिएन। खण्डहरू थप्नुहोस् वा तिनीहरूका प्रश्नहरू समायोजन गर्नुहोस्।",
   "scheduled_delivery_test_rate_limited": "तपाईंले प्रति घण्टा {{max}} सम्म परीक्षण पठाउन सक्नुहुन्छ। कृपया पछि फेरि प्रयास गर्नुहोस्।",
-  "scheduled_delivery_test_empty": "यो निर्देशिकामा अहिलेसम्म कुनै स्रोतहरू छैनन्, त्यसैले पठाउनको लागि केही छैन।"
+  "scheduled_delivery_test_empty": "यो निर्देशिकामा अहिलेसम्म कुनै स्रोतहरू छैनन्, त्यसैले पठाउनको लागि केही छैन।",
+  "image_unsupported_type": "कृपया PNG, JPEG वा SVG छवि छनौट गर्नुहोस्।",
+  "edit_named": "{{name}} सम्पादन गर्नुहोस्"
 }

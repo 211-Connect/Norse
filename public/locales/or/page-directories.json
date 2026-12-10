@@ -106,7 +106,11 @@
     "location_name_placeholder": "ସିଆଟେଲ୍, ୱାଶିଂଟନ୍",
     "coords_placeholder": "-୧୨୨.୩୩୨୧,୪୭.୬୦୬୨",
     "radius_label": "ଡିଫଲ୍ଟ ବ୍ୟାସାର୍ଦ୍ଧ",
-    "radius_placeholder": "୨୫"
+    "radius_area_detail_label": "କ୍ଷେତ୍ର ବାହାରେ ଅତିରିକ୍ତ ଦୂରତା",
+    "radius_placeholder": "୨୫",
+    "region_search_badge": "ଅଞ୍ଚଳ ସନ୍ଧାନ",
+    "radius_area_miles_label": "କ୍ଷେତ୍ର ବାହାରେ ଅତିରିକ୍ତ ଦୂରତା, ମାଇଲରେ",
+    "radius_area_help": "କେବଳ କ୍ଷେତ୍ର ପାଇଁ ଖାଲି ଛାଡ଼ନ୍ତୁ।"
   },
   "query_params_label": "କ୍ୱେରୀ ପାରାମିଟରଗୁଡ଼ିକ",
   "query_param_overrides_default_location": "ଏହି କ୍ୱେରୀ ପାରାମିଟର ଡିଫଲ୍ଟ ଲୋକେସନ୍ ବିନ୍ୟାସକୁ ଓଭରରାଇଡ୍ କରେ।",
@@ -262,5 +266,7 @@
   "scheduled_delivery_skipped_intro": "{{title}} ପାଇଁ {{date}} ର ନିର୍ଦ୍ଧାରିତ ଡେଲିଭରି ପଠାଯାଇ ନଥିଲା।",
   "scheduled_delivery_reason_empty": "ଡାଇରେକ୍ଟୋରୀରେ କୌଣସି ସମ୍ବଳ ନାହିଁ, ତେଣୁ ପଠାଇବା ପାଇଁ କିଛି ନଥିଲା। ବିଭାଗ ଯୋଡନ୍ତୁ କିମ୍ବା ସେମାନଙ୍କର ପ୍ରଶ୍ନଗୁଡ଼ିକୁ ଆଡଜଷ୍ଟ କରନ୍ତୁ।",
   "scheduled_delivery_test_rate_limited": "ଆପଣ ପ୍ରତି ଘଣ୍ଟାରେ {{max}} ପର୍ଯ୍ୟନ୍ତ ପରୀକ୍ଷା ପଠାଇ ପାରିବେ। ଦୟାକରି ପରେ ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।",
-  "scheduled_delivery_test_empty": "ଏହି ଡାଇରେକ୍ଟୋରୀରେ ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ସମ୍ବଳ ନାହିଁ, ତେଣୁ ପଠାଇବାକୁ କିଛି ନାହିଁ।"
+  "scheduled_delivery_test_empty": "ଏହି ଡାଇରେକ୍ଟୋରୀରେ ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ସମ୍ବଳ ନାହିଁ, ତେଣୁ ପଠାଇବାକୁ କିଛି ନାହିଁ।",
+  "image_unsupported_type": "ଦୟାକରି ଏକ PNG, JPEG କିମ୍ବା SVG ଛବି ବାଛନ୍ତୁ।",
+  "edit_named": "{{name}} କୁ ସମ୍ପାଦନ କରନ୍ତୁ"
 }

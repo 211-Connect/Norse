@@ -1,32 +1,44 @@
 # Area search
 
 Picking an area in the location field (a state, county, city or ZIP) searches
-that area's shape. Picking an address, or a place the regions index doesn't
-have yet, searches a radius around a point, as before.
+that area's shape. It starts at "Area only"; the radius select adds miles past
+the area's outline (1–100). Picking an address, or a place the regions index
+doesn't have yet, searches a radius around a point, as before.
 
-The filter itself (Region ids, match modes, the `regions` index, what each
-mode returns) is the Norse API's: see `docs/area-search.md` in Norse-API. This
-doc covers what Norse sends, stores and draws.
+The rule: a resource is listed if its service area overlaps the area or its
+address is in it. With a radius it is also listed if its address is within
+that many miles of the area's edge (`radius_match=located`, the default) or,
+with `serving`, if its service area reaches into that band. Adding miles never
+removes results.
+
+The filter itself (Region ids, the grown shape, the `regions` index) is the
+Norse API's: see `docs/area-search.md` in Norse-API. The API builds and caches
+the grown shape; Norse sends only `region` + `distance`, and fetches the shape
+only to draw it. This doc covers what Norse sends, stores and draws.
 
 ## Where it's configured
 
 Payload → Resource Directories → **Search** tab → Search settings:
 
-| Field (label starts "Area search:")                  | Default              | Meaning                                                                 |
-| ----------------------------------------------------- | -------------------- | ----------------------------------------------------------------------- |
-| `areaMatchMode` — which resources to list             | `located_or_serving` | Which resources an area search returns; see the options below.          |
+| Field                                                 | Default    | Meaning                                                                 |
+| ----------------------------------------------------- | ---------- | ----------------------------------------------------------------------- |
+| `radiusMatch` — "Radius: what it reaches"             | `located`  | With a radius past an area: `located` ("Services with an address within the radius") or `serving` ("Services whose service area reaches into the radius", instead of addresses). Either way the area itself lists every service located in it or serving it. |
 | `unlocatedInAreaSearch` — resources with no address and no service area | `virtual` | They can't be placed in any area, so each is listed in every area search or in none; see below. |
 
-Columns: `search_search_settings_area_match_mode` (migration
-`20261117_105248_area_search_settings`) and
+Columns: `search_search_settings_radius_match`, enum `radius_match` (migration
+`20261208_075334_area_search_radius`) and
 `search_search_settings_unlocated_in_area_search`, enum `unlocated` (migration
 `20261118_092914_area_search_unlocated`, which replaced the earlier boolean
 `include_unlocated_in_area_search`: `true` became `all`, the rest `virtual`).
 
-Both reach the app as `appConfig.search.areaMatch` /
+Both reach the app as `appConfig.search.radiusMatch` /
 `appConfig.search.unlocatedInAreaSearch`, and the API as
-`search_config.area_match` / `unlocated_in_area_search` in Redis
+`search_config.radius_match` / `unlocated_in_area_search` in Redis
 (`buildHybridSearchConfigCache`). Visitors get no control for them.
+
+`areaMatchMode` (column `search_search_settings_area_match_mode`) is retired:
+the field is hidden and nothing reads it. Its column stays for one release so
+a rollback still boots; drop it in the next migration.
 
 | `unlocatedInAreaSearch` | Admin label                  | Resources with no address and no service area                       |
 | ----------------------- | ---------------------------- | ------------------------------------------------------------------- |
@@ -40,12 +52,6 @@ default lists it. A physical one with neither field is missing data.
 "Address" here means the resource has a map point (`location.point`);
 "serves" means its `service_area` overlaps any part of the area.
 
-| `area_match`         | Admin label                                                                  | with an address                      | without an address    |
-| -------------------- | ---------------------------------------------------------------------------- | ------------------------------------ | --------------------- |
-| `located`            | Only resources with an address in the area                                   | address in the area                  | left out              |
-| `located_or_serving` | Resources with an address in the area, plus resources without an address that serve it | address in the area      | serves the area       |
-| `serving`            | Every resource that serves the area, wherever its address is                 | address in the area, or serves it    | serves the area       |
-
 "Serves" is always "overlaps". A "covers the whole area" option is not built:
 Elasticsearch `contains` fails on today's data because the Region shapes
 (simplemaps) and service areas (boundaries.io tiles) don't share edges
@@ -58,12 +64,13 @@ slightly shrunken copy of each Region shape in the `regions` index.
 location field commit (location-search-bar.tsx)
   geocode hit.region_id ── e.g. county:53033, from GET /geocoding/forward
     → searchRegion atom, user-pref-region-id cookie
-/search URL               location, coords, region     (no distance with region)
+/search URL               location, coords, region, distance (1–100, absent = Area only)
 search page               toFindResourcesQuery → withAreaSettings
-  GET /search             region, area_match, unlocated, coords
+  GET /search             region, distance + radius_match (only when > 0), unlocated, coords
   GET /search/pins        same params (PINS_PARAMS)
-search map                useRegionArea(region) → /api/region-area → GET /regions/:id
-                          outline under the circles, view fits it, no user pin
+search map                useRegionArea(region, miles) → /api/region-area → GET /regions/:id?distance=
+                          outline, plus the grown shape as a lighter dashed outline;
+                          view fits the grown shape, no user pin
 ```
 
 - **Which hits are areas.** The API sets `region_id` on Mapbox `region`,
@@ -71,27 +78,55 @@ search map                useRegionArea(region) → /api/region-area → GET /re
   Everything else (addresses, POIs, cities not seeded yet, OpenCage) has no
   `region_id` and stays a point search.
 - **URL.** `region` is a slot of the search intent (`intent/slots.ts`).
-  `applyWriterRules` writes it only with a location and a valid id, and drops
-  `distance` when it is set. `coords` stay: they are the distance-sort origin.
-- **Radius.** The distance select hides while `searchRegion` is set; the API
-  ignores `distance` with `region` anyway.
+  `applyWriterRules` writes it only with a location and a valid id; with it,
+  `distance` is written only when it is 1–100 (capped at 100, dropped for 0).
+  `coords` stay: they are the distance-sort origin.
+- **Radius.** The distance select shows for areas too, with "Area only" (`0`)
+  first and options up to 100. Picking an area resets it to "Area only";
+  going back to an address restores the visitor's saved radius or the tenant
+  default (`startingDistance`). The `user-pref-distance` cookie holds an
+  address search's radius only, so a shared area link never picks up a
+  visitor's radius. `areaDistance` (`types/areaSearch.ts`) is the one place
+  that reads an area radius (whole miles, 1–100).
+- **Radius explainer.** Under the select on the search page, an area search
+  shows one line (`RadiusExplainer`, `data-testid="radius-explainer"`) saying
+  everything the search lists, not only what the radius adds, per the
+  tenant's `radiusMatch`:
+
+  | Radius    | `located` (default)                                                  | `serving`                                                                        |
+  | --------- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+  | Area only | Showing services located in this area or serving it.                 | same                                                                             |
+  | N miles   | Showing services located within N miles of this area, or serving it. | Showing services located in this area, or serving places within N miles of it. |
+
+  Strings `radius_hint_*` in `page-search.json`.
 - **Deep links.** `?location=…` with no coords is geocoded on the server
   (`navigateToSearchWithCoords`); a hit with `region_id` also gets `region`. A
   URL with `region` and no coords is searched as is.
 - **Returning visitors.** `user-pref-region-id` is restored with the location
   by `searchLinkCorrectionMiddleware` and `search-state-sync`, and only with
   it: a URL with its own location never takes the cookie's region.
-- **Map.** `region` comes from the search results context (what the server
-  searched), not the atom (what is typed). `/api/region-area` caches the
-  outline in Redis for a day under `region_area:<id>` (boundaries are the same
-  for every tenant) and in the browser for a day. On failure the map frames
-  the results as before.
+- **Map.** `region` and `regionMiles` come from the search results context
+  (what the server searched), not the atoms (what is typed). With miles the
+  grown shape (`reach_geometry` from the API) is drawn under the outline in a
+  lighter blue, dashed (`SEARCH_REACH_*` in `map-shared.tsx`), the view fits
+  it, and the legend adds "Within N mi of X" (`map-legend-reach`); the map
+  sets `data-search-reach="shown"`. `/api/region-area` caches in Redis for a
+  day under `region_area:<id>` (outline only) or `region_area:<id>:<miles>`
+  (boundaries are the same for every tenant), and in the browser for a day.
+  An answer with miles but no grown shape (an API without the radius, or a
+  shape it could not build) is not cached, so deploying Norse before the API
+  doesn't leave the radius undrawn for a day.
+  On failure the map frames the results as before.
+- **Landing pages.** A landing page reads `?distance=` in place (no redirect
+  to `/search`); a page with it is `noindex`, with its canonical on the plain
+  URL, which stays "Area only". Warm-up and coverage count the plain page.
 
 ## Search widget
 
 Norse-Search-Widget calls the same `GET /geocoding/forward` and, for a hit with
-a `region_id`, adds `region` to the `/search` link it opens and leaves out
-`distance` (its radius select hides). "Use my location" and hits without a
+a `region_id`, adds `region` to the `/search` link it opens. Its radius select
+stays: picking an area sets it to "Area only", and any other choice is sent as
+`distance` (miles past the outline). "Use my location" and hits without a
 `region_id` still send `coords` + `distance`. Widget builds before this change
 send no `region`, so their area picks stay radius searches.
 
@@ -113,6 +148,7 @@ for the results events.
 | `searchMode`       | `area`                 | `radius`      | empty       |
 | `searchRegionId`   | e.g. `county:53033`    | empty         | empty       |
 | `searchRegionType` | `state` / `county` / `place` / `zip` | empty | empty |
+| `searchRadius`     | miles past the outline, `0` for Area only | miles, `0` for Any | `0` |
 
 For an area search `coords` is one point inside the area, so only the levels
 the area fixes are kept: a state search sends none of city/ZIP/county, a county
@@ -122,7 +158,8 @@ geocoding. This keeps a state search from being counted in the "Searches by
 county" and "Searches by zip code" widgets under whichever county holds its
 centre.
 
-GTM (`google-tag-manager.ts`): `search` and `norse_search` carry `region_id`.
+GTM (`google-tag-manager.ts`): `search` and `norse_search` carry `region_id`
+and `search_radius` (a number, as `searchRadius`).
 `search` also keeps `region`, which is the `user-pref-region` cookie (Mapbox
 state name), not the region id.
 
@@ -134,19 +171,19 @@ do not group by `searchRegionId`.
 ## Printable directories
 
 The default location stores `defaultQueryConfig.regionId` when the picked
-place has one. Which resources an area lists always comes from the tenant's
-`areaMatchMode` in the CMS: the create wizard, edit dialog and general info
-card offer no per-directory choice. The app never sends `areaMatch` (the edit
-dialog saves it as null, clearing values stored before the option was
-removed). With a region the radius field is hidden and no radius is saved.
-Query sources saved from an area search store `region` with their `coords`
-and no `distance`.
+place has one. With a region the radius field reads "Miles past the area"
+(max 100; blank is Area only) and the general info card shows it, or "Area
+only". The app never sends `areaMatch` (the edit dialog saves it as null; the
+API ignores it). Query sources saved from an area search store `region` with
+their `coords` (the distance-sort origin, as on `/search`) and always a
+`distance`: 1–100, or `0` for "Area only", so a saved source overrides the
+directory's radius along with its location.
 
 `withDefaultQueryParams` mirrors the API: the directory's region applies to
-sources with neither `region` nor `coords`, no radius is added then, and no
-`area_match` is set, so the search page uses the tenant default.
-`getLocationConflict` / `matchesDefaultLocation` compare region ids when both
-sides have one.
+sources with neither `region` nor `coords`, and its radius (capped at 100)
+applies to any source without its own `distance`.
+`getLocationConflict` compares region ids when both sides have one;
+`matchesDefaultLocation` also compares the miles past the area.
 
 ## Removed
 

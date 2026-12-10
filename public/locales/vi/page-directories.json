@@ -106,7 +106,11 @@
     "location_name_placeholder": "Seattle, WA",
     "coords_placeholder": "-122.3321,47.6062",
     "radius_label": "Bán kính mặc định",
-    "radius_placeholder": "25"
+    "radius_area_detail_label": "Khoảng cách vượt quá khu vực",
+    "radius_placeholder": "25",
+    "region_search_badge": "Tìm kiếm theo khu vực",
+    "radius_area_miles_label": "Khoảng cách vượt quá khu vực, tính bằng dặm.",
+    "radius_area_help": "Chỉ để trống phần này."
   },
   "query_params_label": "Tham số truy vấn",
   "query_param_overrides_default_location": "Tham số truy vấn này ghi đè lên cấu hình vị trí mặc định.",
@@ -262,5 +266,7 @@
   "scheduled_delivery_skipped_intro": "Đơn hàng {{title}} cho {{date}} đã không được gửi theo lịch trình.",
   "scheduled_delivery_reason_empty": "Thư mục không có tài nguyên nào, vì vậy không có gì để gửi. Hãy thêm các mục hoặc điều chỉnh các truy vấn của chúng.",
   "scheduled_delivery_test_rate_limited": "Bạn có thể gửi tối đa {{max}} bài kiểm tra mỗi giờ. Vui lòng thử lại sau.",
-  "scheduled_delivery_test_empty": "Thư mục này chưa có tài nguyên nào, vì vậy không có gì để gửi cả."
+  "scheduled_delivery_test_empty": "Thư mục này chưa có tài nguyên nào, vì vậy không có gì để gửi cả.",
+  "image_unsupported_type": "Vui lòng chọn định dạng ảnh PNG, JPEG hoặc SVG.",
+  "edit_named": "Chỉnh sửa {{name}}"
 }

@@ -44,7 +44,7 @@ Scope: `e2e/**`. Read this before adding or editing Playwright specs or helpers.
 
 The full suite (`search-taxonomy`, `translations`, `search-geocode`, `area-search`,
 `favorites`, `accessibility`, `ai-classification`, `resource-direct-link`,
-`organization`, `mboa-qa-checklist`, `map-pins`, `cms`, then `arcjet-protection`) runs against the 7 tenants' dev hosts in CI — see
+`organization`, `mboa-qa-checklist`, `map-pins`, `landing-pages`, `cms`, then `arcjet-protection`) runs against the 7 tenants' dev hosts in CI — see
 `.github/workflows/e2e-tests.yaml` for the matrix (tenant + environment only).
 Pushes to `main` run dev only. Production runs are ad hoc: start the workflow
 by hand (Actions → Run E2E Test → `environment: prod`, optionally one
@@ -130,7 +130,7 @@ host. Keep it in step with `ARCJET_ENFORCED_HOSTS` on the DO apps.
   name-unique organization fixture (`tenant.organization`) and use the
   stable organization id rather than the organization name. Organization
   search is tenant-environment-gated by `organizationSearchEnabled` and
-  currently enabled for DUPAGE and SCC (`e2e/fixtures/tenants.ts`).
+  currently enabled for DUPAGE, SCC and WA (`e2e/fixtures/tenants.ts`).
 
 - `search-area.spec.ts` (project `area-search`) covers area search
   ([docs/area-search.md](/docs/area-search.md)): picking a state, county, ZIP

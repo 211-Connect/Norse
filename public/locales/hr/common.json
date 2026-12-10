@@ -39,6 +39,7 @@
     "miles": "Milje",
     "miles_short": "mi",
     "any": "Bilo koji",
+    "area_only": "Samo područje",
     "taxonomies": "Taksonomije",
     "suggestions": "Prijedlozi",
     "use_my_location": "Koristi moju lokaciju",
@@ -172,7 +173,8 @@
     "provided_by": "Podaci koje je pružio"
   },
   "footer": {
-    "copyright": "© Autorska prava {{text}}"
+    "copyright": "© Autorska prava {{text}}",
+    "sitemap": "Karta web-mjesta"
   },
   "carousel": {
     "previous": "Prethodno",
@@ -306,7 +308,8 @@
       "view_directory": "Prikaži direktorij",
       "include_search_location_label": "Uključi trenutnu lokaciju pretraživanja u ovaj upit",
       "preview_label": "Ovako će se spasiti",
-      "location_conflict_warning": "Ova lokacija se razlikuje od zadane lokacije direktorija i nadjačat će je"
+      "location_conflict_warning": "Ova lokacija se razlikuje od zadane lokacije direktorija i nadjačat će je",
+      "add_to_section_description": "Ova pretraga bit će dodana u odjeljak „{{section}}” u „{{directory}}”."
     },
     "save_list": {
       "open": "Spremi popis u direktorij za ispis",
@@ -324,7 +327,25 @@
       "create_section_option": "Izradi odjeljak „{{heading}}”",
       "success": "Upit spremljen u direktorij za ispis",
       "error": "Nije moguće spremiti upit u direktorij"
+    },
+    "edit_source": {
+      "trigger": "Ažuriraj pretragu",
+      "dialog_title": "Ažuriraj pretragu u ispisivom imeniku",
+      "dialog_description": "Ovo zamjenjuje pretragu {{index}} u odjeljku “{{section}}” u “{{directory}}”.",
+      "success": "Pretraživanje ažurirano u ispisivom imeniku",
+      "error": "Nije moguće ažurirati pretragu u direktoriju"
+    },
+    "search_context": {
+      "editing": "Uređujete pretragu {{index}} u odjeljku „{{section}}” stranice „{{directory}}”. Spremanjem će se zamijeniti ovom pretragom.",
+      "adding": "Spremanjem će se ovo pretraživanje dodati u odjeljak „{{section}}” u „{{directory}}”.",
+      "back_to_directory": "Natrag u direktorij",
+      "dismiss": "Zaustavi uređivanje ispisivog direktorija"
     }
   },
-  "alert_date": "Datum upozorenja"
+  "alert_date": "Datum upozorenja",
+  "map": {
+    "controls_label": "Zumiranje karte",
+    "zoom_in": "Uvećaj",
+    "zoom_out": "Smanji"
+  }
 }

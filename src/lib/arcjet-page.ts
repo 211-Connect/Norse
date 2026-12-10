@@ -7,6 +7,8 @@ import { cache } from 'react';
 
 import { SESSION_ID } from '@/app/(app)/shared/lib/constants';
 import { getAppConfigWithoutHost } from '@/app/(app)/shared/utils/appConfig';
+import { setRequestBotVerdict } from '@/lib/analytics-context/bot-verdict';
+import { botVerdictOf } from '@/lib/analytics-context/context';
 import {
   ARCJET_SIGNALS_COOKIE,
   E2E_BYPASS_HEADER,
@@ -33,6 +35,12 @@ import {
   routeOfPath,
   signalCountOf,
 } from '@/lib/arcjet';
+import {
+  type BotVerdict,
+  DEFAULT_BOT_VERDICT,
+  botVerdictFor,
+} from '@/lib/bot-policy';
+import { getTenantById } from '@/lib/cms/tenants';
 import { recordArcjetTraffic } from '@/lib/crawler-traffic';
 import { createLogger } from '@/lib/logger';
 import {
@@ -41,6 +49,7 @@ import {
   recordArcjetDecision,
   recordArcjetRequestSignals,
   recordArcjetRuleResults,
+  recordArcjetBotIdentity,
   recordPrintRequest,
 } from '@/lib/telemetry/arcjet';
 import { emitArcjetDecision } from '@/lib/telemetry/arcjet-decision-log';
@@ -68,6 +77,8 @@ interface PreparedRequest {
   tenantId: string;
   /** Hashed session id (or client IP): the per-visitor rate-limit key. */
   visitor: string;
+  /** The tenant's bot policy (docs/bot-policy.md). */
+  botVerdict: (bot: string) => BotVerdict;
 }
 
 const sha12 = (value: string) =>
@@ -86,6 +97,22 @@ export const requestTenantId = cache(async (locale: string) => {
     return '';
   }
 });
+
+/**
+ * The tenant's bot policy (`tenants.seo.botPolicy`), from the cached tenant
+ * document. Unknown tenant or a failed lookup: the Default policy.
+ */
+const tenantBotVerdict = cache(
+  async (tenantId: string): Promise<(bot: string) => BotVerdict> => {
+    if (!tenantId) return DEFAULT_BOT_VERDICT;
+    try {
+      const tenant = await getTenantById(tenantId);
+      return botVerdictFor(tenant?.seo?.botPolicy);
+    } catch {
+      return DEFAULT_BOT_VERDICT;
+    }
+  },
+);
 
 /**
  * The request as Arcjet should see it, once per request, path and route:
@@ -108,8 +135,15 @@ const prepare = cache(
       hasSessionCookie: Boolean(session),
     });
     const tenantId = await requestTenantId(localeOfPath(built.context.path));
-    const visitor = session
-      ? `s:${sha12(session)}`
+    const botVerdict = await tenantBotVerdict(tenantId);
+
+    // Only an ID the client sent: on a first request the proxy has already
+    // put a new one into the cookies (docs/session-id.md), and keying on it
+    // would give a cookieless client a fresh rate-limit key every time.
+    const clientSession =
+      built.context.clientReturning === false ? undefined : session;
+    const visitor = clientSession
+      ? `s:${sha12(clientSession)}`
       : `i:${sha12(resolveArcjetClientIp(built.request) || 'none')}`;
     return {
       built,
@@ -117,6 +151,7 @@ const prepare = cache(
       route,
       tenantId,
       visitor,
+      botVerdict,
     };
   },
 );
@@ -179,6 +214,7 @@ function tracedProtect(
           deployment: norseDeployment(),
           client_signature: features.signature,
         },
+        botVerdict: prepared.botVerdict,
         characteristics:
           route === 'print'
             ? { [VISITOR_CHARACTERISTIC]: prepared.visitor }
@@ -232,6 +268,17 @@ function tracedProtect(
           secFetchSite: built.request.headers.get('sec-fetch-site'),
         }),
       });
+      if (result.botIdentity) {
+        recordArcjetBotIdentity({
+          kind: result.botIdentity.kind,
+          evidence: result.botIdentity.evidence,
+          conclusion: result.conclusion,
+          enforced,
+          host: context.host,
+          route,
+          ajSignalsPresent: context.ajSignalsPresent,
+        });
+      }
       if (route === 'print') {
         recordPrintRequest(context.host, result.conclusion, enforced);
       }
@@ -302,6 +349,8 @@ async function decideAndCount(
   extras?: DecisionExtras,
 ) {
   const result = await tracedProtect(prepared, afterResponse, extras);
+  // Only a decision awaited before the page renders can go on its Norse-API calls (ISS-2922).
+  if (!afterResponse) setRequestBotVerdict(botVerdictOf(result));
   if (isArcjetDeniedResult(result) || result.allowedBots?.length) {
     const host = prepared.built.context.host;
     const count = () => recordArcjetTraffic(host, result, log);

@@ -106,7 +106,11 @@
     "location_name_placeholder": "Seattle, WA",
     "coords_placeholder": "-122.3321,47.6062",
     "radius_label": "Kipenyo chaguo-msingi",
-    "radius_placeholder": "25"
+    "radius_area_detail_label": "Umbali wa ziada zaidi ya eneo hilo",
+    "radius_placeholder": "25",
+    "region_search_badge": "Utafutaji wa eneo",
+    "radius_area_miles_label": "Umbali wa ziada zaidi ya eneo hilo, maili",
+    "radius_area_help": "Acha nafasi tupu kwa eneo pekee."
   },
   "query_params_label": "Vigezo vya hoja",
   "query_param_overrides_default_location": "Kigezo hiki cha hoja kinabatilisha usanidi chaguo-msingi wa eneo",
@@ -262,5 +266,7 @@
   "scheduled_delivery_skipped_intro": "Uwasilishaji uliopangwa wa {{title}} kwa @@__PH_1__@ haukutumwa. {{date}}",
   "scheduled_delivery_reason_empty": "Saraka haina rasilimali, kwa hivyo hakukuwa na chochote cha kutuma. Ongeza sehemu au rekebisha hoja zao.",
   "scheduled_delivery_test_rate_limited": "Unaweza kutuma hadi majaribio ya @@__PH_0__@ kwa saa moja. Tafadhali jaribu tena baadaye. {{max}}",
-  "scheduled_delivery_test_empty": "Saraka hii haina rasilimali bado, kwa hivyo hakuna cha kutuma."
+  "scheduled_delivery_test_empty": "Saraka hii haina rasilimali bado, kwa hivyo hakuna cha kutuma.",
+  "image_unsupported_type": "Tafadhali chagua picha ya PNG, JPEG au SVG",
+  "edit_named": "Hariri {{name}}"
 }

@@ -106,7 +106,11 @@
     "location_name_placeholder": "سياتل، واشنطن",
     "coords_placeholder": "-122.3321، 47.6062",
     "radius_label": "نصف القطر الافتراضي",
-    "radius_placeholder": "25"
+    "radius_area_detail_label": "مسافة إضافية خارج المنطقة",
+    "radius_placeholder": "25",
+    "region_search_badge": "البحث عن المنطقة",
+    "radius_area_miles_label": "مسافة إضافية خارج المنطقة، بالأميال",
+    "radius_area_help": "اترك هذا الحقل فارغًا للمنطقة فقط."
   },
   "query_params_label": "معلمات الاستعلام",
   "query_param_overrides_default_location": "تتجاوز معلمة الاستعلام هذه إعدادات الموقع الافتراضية",
@@ -262,5 +266,7 @@
   "scheduled_delivery_skipped_intro": "لم يتم إرسال الشحنة المقررة لـ {{title}} إلى {{date}}.",
   "scheduled_delivery_reason_empty": "لا يحتوي الدليل على أي موارد، لذا لم يكن هناك شيء لإرساله. أضف أقسامًا أو عدّل استعلاماتها.",
   "scheduled_delivery_test_rate_limited": "يمكنك إرسال ما يصل إلى {{max}} اختبارًا في الساعة. يرجى المحاولة مرة أخرى لاحقًا.",
-  "scheduled_delivery_test_empty": "لا يحتوي هذا المجلد على أي موارد حتى الآن، لذلك لا يوجد شيء لإرساله."
+  "scheduled_delivery_test_empty": "لا يحتوي هذا المجلد على أي موارد حتى الآن، لذلك لا يوجد شيء لإرساله.",
+  "image_unsupported_type": "الرجاء اختيار صورة بصيغة PNG أو JPEG أو SVG",
+  "edit_named": "تعديل {{name}}"
 }

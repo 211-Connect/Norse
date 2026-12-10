@@ -1,0 +1,26 @@
+{
+  "region": {
+    "county": "{{name}}縣",
+    "place": "{{name}}, {{state}}"
+  },
+  "defaults": {
+    "title": "{{topic}}的{{location}}",
+    "description": "尋找{{topic}}的{{location}}：地址、營業時間以及取得協助的方式，由{{name}}提供。",
+    "h1": "{{topic}}的{{location}}",
+    "intro": "{{topic}}的{{location}}項目和服務。如需協助尋找合適的服務，請致電{{phone}}。"
+  },
+  "page": {
+    "home": "首頁",
+    "breadcrumbs": "麵包屑導航",
+    "counties": "{{location}}的縣",
+    "cities": "{{location}}的城市",
+    "otherAreas": "在其他地區尋找服務",
+    "otherStates": "其他州",
+    "otherCounties": "{{location}}的其他縣",
+    "otherCities": "{{location}}的其他城市",
+    "byRegion": "按地區搜尋服務",
+    "states": "各州",
+    "lowResults": "我們在{{topic}}找不到{{place}}，因此為您顯示{{area}}的結果。",
+    "dismiss": "關閉"
+  }
+}

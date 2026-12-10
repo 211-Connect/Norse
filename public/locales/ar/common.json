@@ -39,6 +39,7 @@
     "miles": "أميال",
     "miles_short": "ميل",
     "any": "أي",
+    "area_only": "المنطقة فقط",
     "taxonomies": "التصنيفات",
     "suggestions": "اقتراحات",
     "use_my_location": "استخدام موقعي",
@@ -172,7 +173,8 @@
     "provided_by": "البيانات المقدمة من"
   },
   "footer": {
-    "copyright": "© حقوق النشر {{text}}"
+    "copyright": "© حقوق النشر {{text}}",
+    "sitemap": "خريطة الموقع"
   },
   "carousel": {
     "previous": "سابق",
@@ -306,7 +308,8 @@
       "view_directory": "عرض الدليل",
       "include_search_location_label": "قم بتضمين موقع البحث الحالي في هذا الاستعلام",
       "preview_label": "هكذا سيتم حفظها",
-      "location_conflict_warning": "يختلف هذا الموقع عن الموقع الافتراضي للدليل، وسيتم استبداله به."
+      "location_conflict_warning": "يختلف هذا الموقع عن الموقع الافتراضي للدليل، وسيتم استبداله به.",
+      "add_to_section_description": "سيتم إضافة هذا البحث إلى قسم \"{{section}}\" من \"{{directory}}\"."
     },
     "save_list": {
       "open": "احفظ القائمة في مجلد قابل للطباعة",
@@ -324,7 +327,25 @@
       "create_section_option": "أنشئ قسم \"{{heading}}\"",
       "success": "تم حفظ الاستعلام في دليل قابل للطباعة",
       "error": "تعذر حفظ الاستعلام في الدليل"
+    },
+    "edit_source": {
+      "trigger": "تحديث البحث",
+      "dialog_title": "تحديث البحث في الدليل القابل للطباعة",
+      "dialog_description": "هذا يحل محل البحث {{index}} في قسم \"{{section}}\" من \"{{directory}}\".",
+      "success": "تم تحديث البحث في الدليل القابل للطباعة",
+      "error": "تعذر تحديث البحث في الدليل"
+    },
+    "search_context": {
+      "editing": "أنت تقوم بتعديل البحث {{index}} في قسم \"{{section}}\" من \"{{directory}}\". سيؤدي الحفظ إلى استبداله بهذا البحث.",
+      "adding": "سيؤدي الحفظ إلى إضافة هذا البحث إلى قسم \"{{section}}\" من \"{{directory}}\".",
+      "back_to_directory": "العودة إلى الدليل",
+      "dismiss": "توقف عن تعديل الدليل القابل للطباعة"
     }
   },
-  "alert_date": "تاريخ التنبيه"
+  "alert_date": "تاريخ التنبيه",
+  "map": {
+    "controls_label": "تكبير الخريطة",
+    "zoom_in": "تكبير الصورة",
+    "zoom_out": "تصغير العرض"
+  }
 }

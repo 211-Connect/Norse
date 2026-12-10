@@ -70,5 +70,13 @@
     "purge": "Ka tirtir dhammaan kuwa aad jeceshahay liiskan",
     "delete": "Tirtir liiskan",
     "share": "La wadaag liiskan"
+  },
+  "unavailable": {
+    "title": "Ma furi karno liiskan",
+    "description": "Liiskani waa mid gaar ah, ama waa la tirtiray.",
+    "hint_owner": "Haddii kani yahay liiskaaga, ku gal akoonka aad u isticmaashay inaad ku abuurto.",
+    "hint_owner_signed_in": "Haddii kani yahay liiskaaga, hubi inaad ku gashay akoonkii aad u isticmaashay inaad ku abuurto.",
+    "hint_shared": "Haddii qof kula wadaago xiriirkan, weydii inay hubiyaan in liisku wali jiro oo loo dejiyay mid dadweyne.",
+    "sign_in": "Soo gal"
   }
 }

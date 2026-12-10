@@ -106,7 +106,11 @@
     "location_name_placeholder": "Seattle, Washington",
     "coords_placeholder": "-122.3321, 47.6062",
     "radius_label": "Zadani radijus",
-    "radius_placeholder": "25"
+    "radius_area_detail_label": "Dodatna udaljenost izvan područja",
+    "radius_placeholder": "25",
+    "region_search_badge": "Pretraživanje regije",
+    "radius_area_miles_label": "Dodatna udaljenost izvan područja, u miljama",
+    "radius_area_help": "Ostavite prazno samo za područje."
   },
   "query_params_label": "Parametri upita",
   "query_param_overrides_default_location": "Ovaj parametar upita poništava zadanu konfiguraciju lokacije",
@@ -262,5 +266,7 @@
   "scheduled_delivery_skipped_intro": "Planirana dostava {{title}} za {{date}} nije poslana.",
   "scheduled_delivery_reason_empty": "Direktorij nema resursa, pa nije bilo ništa za poslati. Dodajte odjeljke ili prilagodite njihove upite.",
   "scheduled_delivery_test_rate_limited": "Možete poslati do {{max}} testova na sat. Pokušajte ponovno kasnije.",
-  "scheduled_delivery_test_empty": "Ovaj direktorij još nema resursa, tako da nema što poslati."
+  "scheduled_delivery_test_empty": "Ovaj direktorij još nema resursa, tako da nema što poslati.",
+  "image_unsupported_type": "Molimo odaberite PNG, JPEG ili SVG sliku",
+  "edit_named": "Uredi {{name}}"
 }

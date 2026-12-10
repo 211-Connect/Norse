@@ -70,5 +70,13 @@
     "purge": "Izbriši sve favorite s ovog popisa",
     "delete": "Izbriši ovaj popis",
     "share": "Podijeli ovaj popis"
+  },
+  "unavailable": {
+    "title": "Nismo mogli otvoriti ovaj popis",
+    "description": "Ovaj popis je privatan ili je izbrisan.",
+    "hint_owner": "Ako je ovo vaš popis, prijavite se s računom koji ste koristili za njegovu izradu.",
+    "hint_owner_signed_in": "Ako je ovo vaš popis, provjerite jeste li prijavljeni s računom koji ste koristili za njegovu izradu.",
+    "hint_shared": "Ako je netko podijelio ovu poveznicu s vama, zamolite ga da provjeri postoji li popis još uvijek i je li postavljen kao javan.",
+    "sign_in": "Prijava"
   }
 }

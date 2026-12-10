@@ -39,6 +39,7 @@
     "miles": "Amayirometero",
     "miles_short": "mi",
     "any": "Icyo ari cyo cyose",
+    "area_only": "Agace gusa",
     "taxonomies": "Imiterere y'amatagisi",
     "suggestions": "Ibyifuzo",
     "use_my_location": "Koresha aho ndi",
@@ -172,7 +173,8 @@
     "provided_by": "Amakuru yatanzwe na"
   },
   "footer": {
-    "copyright": "© Uburenganzira {{text}}"
+    "copyright": "© Uburenganzira {{text}}",
+    "sitemap": "Ikarita y'urubuga"
   },
   "carousel": {
     "previous": "Ibanjirije",
@@ -306,7 +308,8 @@
       "view_directory": "Reba ububiko",
       "include_search_location_label": "Shyiramo aho ishakisha riri ubu muri iki kibazo",
       "preview_label": "Uku ni ko bizarokorwa",
-      "location_conflict_warning": "Aha hantu hatandukanye n'aho ububiko busanzwe buri kandi hazahinduka"
+      "location_conflict_warning": "Aha hantu hatandukanye n'aho ububiko busanzwe buri kandi hazahinduka",
+      "add_to_section_description": "Ubu bushakashatsi buzongerwa ku gice cya “{{section}}” cya “{{directory}}”."
     },
     "save_list": {
       "open": "Bika urutonde mu bubiko bw'inyandiko bushobora gucapwa",
@@ -324,7 +327,25 @@
       "create_section_option": "Kora igice cya “{{heading}}”",
       "success": "Ikibazo cyabitswe mu bubiko bw'inyandiko bushobora gucapwa",
       "error": "Ntibishoboka kubika ikibazo muri ububiko"
+    },
+    "edit_source": {
+      "trigger": "Vugurura ishakisha",
+      "dialog_title": "Vugurura ishakisha mu gitabo cyacapwa",
+      "dialog_description": "Ibi bisimbura gushakisha {{index}} mu gice cya “{{section}}” cya “{{directory}}”.",
+      "success": "Gushakisha byavuguruwe mu gitabo cyacapwa",
+      "error": "Ntibishoboka kuvugurura ishakisha muri directory"
+    },
+    "search_context": {
+      "editing": "Urimo guhindura ishakisha {{index}} mu gice cya “{{section}}” cya “{{directory}}”. Kubika bizabisimbuza ubu bushakashatsi.",
+      "adding": "Kubika bizashyiramo ubu bushakashatsi mu gice cya “{{section}}” cya “{{directory}}”.",
+      "back_to_directory": "Garuka ku gitabo cy'amabwiriza",
+      "dismiss": "Hagarika guhindura ububiko bw'ibitabo bushobora gucapwa"
     }
   },
-  "alert_date": "Itariki y'imenyesha"
+  "alert_date": "Itariki y'imenyesha",
+  "map": {
+    "controls_label": "Kongera imiterere y'ikarita",
+    "zoom_in": "Kongeramo imiterere",
+    "zoom_out": "Herekana neza"
+  }
 }

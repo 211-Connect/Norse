@@ -36,8 +36,8 @@ export enum WidgetSlug {
 // Default layout for the analytics dashboard. Used both to sanitize the
 // real Payload config (so the server-side "Reset Layout" action restores
 // this layout) and by AnalyticsView when rendering the dashboard.
-// Blocked Bots and Crawler traffic are left out on purpose: they are still
-// registered, so users can add them from the dashboard's edit-layout mode.
+// Blocked Bots is left out on purpose: it is still registered, so users can
+// add it from the dashboard's edit-layout mode.
 export const ANALYTICS_DEFAULT_LAYOUT = [
   { widgetSlug: WidgetSlug.TotalUsers, width: 'x-small' as const },
   { widgetSlug: WidgetSlug.Searches, width: 'x-small' as const },
@@ -51,6 +51,7 @@ export const ANALYTICS_DEFAULT_LAYOUT = [
   { widgetSlug: WidgetSlug.PageviewsChart, width: 'full' as const },
   { widgetSlug: WidgetSlug.ResourceTitles, width: 'medium' as const },
   { widgetSlug: WidgetSlug.SearchQueries, width: 'medium' as const },
+  { widgetSlug: WidgetSlug.CrawlerTraffic, width: 'full' as const },
 ];
 
 export const WIDGET_INFO: Record<WidgetSlug, string> = {
@@ -85,7 +86,7 @@ export const WIDGET_INFO: Record<WidgetSlug, string> = {
   [WidgetSlug.BlockedBots]:
     'The number of requests to search and resource pages that were identified as automated traffic and blocked before the page loaded, in the selected period. Other pages are not counted. This includes scrapers, scripts, headless browsers, AI crawlers, botnets and SEO crawlers. These requests are not included in Page Views or any other widget. Automated traffic on a site where blocking is not yet switched on is not blocked, so it is not counted here. Rate-limited requests are included. Counts are approximate.',
   [WidgetSlug.CrawlerTraffic]:
-    'Requests to search and resource pages from crawlers and other automated clients, by crawler and by what happened to them: blocked (refused by bot protection), rate limited (too many requests from one address), logged (detected but served, on a site where blocking is not switched on), allowed (search engines and other crawlers we let in) and busy (refused with a "busy" page because the site was overloaded). People are not counted, except in busy. Counts are approximate, hourly, and kept indefinitely.',
+    "Requests to search and resource pages from crawlers and other automated clients, by crawler and by what happened to them: blocked (refused by bot protection), IP rate limited (too many requests from one address), rate limited (over the site's or this bot's requests per minute), busy (too many requests at once on one server), logged (detected but served, on a site where blocking is not switched on) and allowed (search engines and other crawlers this site lets in). Rate limited and busy requests get a \"busy\" page and include people; the crawler is named from the browser's User-Agent and is not verified. Counts are approximate, hourly, and kept indefinitely.",
   [WidgetSlug.PageviewsChart]: 'The number of page views each day.',
   [WidgetSlug.Map]: 'The geographic origin of user traffic.',
   [WidgetSlug.ResourceTitles]:

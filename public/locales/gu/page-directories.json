@@ -106,7 +106,11 @@
     "location_name_placeholder": "સિએટલ, વોશિંગ્ટન",
     "coords_placeholder": "-૧૨૨.૩૩૨૧,૪૭.૬૦૬૨",
     "radius_label": "ડિફોલ્ટ ત્રિજ્યા",
-    "radius_placeholder": "25"
+    "radius_area_detail_label": "વિસ્તારની બહાર વધારાનું અંતર",
+    "radius_placeholder": "25",
+    "region_search_badge": "પ્રદેશ શોધ",
+    "radius_area_miles_label": "વિસ્તારની બહાર વધારાનું અંતર, માઇલમાં",
+    "radius_area_help": "ફક્ત વિસ્તાર માટે ખાલી છોડો."
   },
   "query_params_label": "ક્વેરી પરિમાણો",
   "query_param_overrides_default_location": "આ ક્વેરી પેરામીટર ડિફોલ્ટ સ્થાન ગોઠવણીને ઓવરરાઇડ કરે છે",
@@ -262,5 +266,7 @@
   "scheduled_delivery_skipped_intro": "{{title}} માટે {{date}} ની શેડ્યૂલ કરેલ ડિલિવરી મોકલવામાં આવી ન હતી.",
   "scheduled_delivery_reason_empty": "ડિરેક્ટરીમાં કોઈ સંસાધનો નથી, તેથી મોકલવા માટે કંઈ નહોતું. વિભાગો ઉમેરો અથવા તેમની ક્વેરીઝ ગોઠવો.",
   "scheduled_delivery_test_rate_limited": "તમે એક કલાકમાં {{max}} સુધીના પરીક્ષણો મોકલી શકો છો. કૃપા કરીને પછીથી ફરી પ્રયાસ કરો.",
-  "scheduled_delivery_test_empty": "આ ડિરેક્ટરીમાં હજુ સુધી કોઈ સંસાધનો નથી, તેથી મોકલવા માટે કંઈ નથી."
+  "scheduled_delivery_test_empty": "આ ડિરેક્ટરીમાં હજુ સુધી કોઈ સંસાધનો નથી, તેથી મોકલવા માટે કંઈ નથી.",
+  "image_unsupported_type": "કૃપા કરીને PNG, JPEG અથવા SVG છબી પસંદ કરો.",
+  "edit_named": "{{name}} સંપાદિત કરો"
 }

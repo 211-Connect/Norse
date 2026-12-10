@@ -39,6 +39,7 @@
     "miles": "Maayilii",
     "miles_short": "mi",
     "any": "Kamuu",
+    "area_only": "Naannoo qofa",
     "taxonomies": "Taksonomii",
     "suggestions": "Yaada",
     "use_my_location": "Bakka ani jirutti fayyadamaa",
@@ -172,7 +173,8 @@
     "provided_by": "Daataa kan kenne"
   },
   "footer": {
-    "copyright": "© Mirga garagalchuu {{text}}"
+    "copyright": "© Mirga garagalchuu {{text}}",
+    "sitemap": "Kaartaa marsariitii"
   },
   "carousel": {
     "previous": "Kan duraa",
@@ -306,7 +308,8 @@
       "view_directory": "Galmee ilaali",
       "include_search_location_label": "Gaaffii kana keessatti bakka barbaacha ammaa dabali",
       "preview_label": "Akkasitti ni fayya",
-      "location_conflict_warning": "Bakki kun bakka durtii galmee irraa adda waan ta'eef ni irra darba"
+      "location_conflict_warning": "Bakki kun bakka durtii galmee irraa adda waan ta'eef ni irra darba",
+      "add_to_section_description": "Barbaacha kun kutaa “{{section}}” “{{directory}}” irratti dabalama."
     },
     "save_list": {
       "open": "Tarree gara galmee maxxanfamuu danda'utti saagi",
@@ -324,7 +327,25 @@
       "create_section_option": "Kutaa “{{heading}}” jedhu uumi",
       "success": "Gaaffiin gara galmee maxxanfamuu danda'utti saagame",
       "error": "Gaaffii gara galmee saaguu hin dandeenye"
+    },
+    "edit_source": {
+      "trigger": "Barbaacha haaromsi",
+      "dialog_title": "Galmee maxxanfamuu danda'u keessatti barbaacha fooyyessi",
+      "dialog_description": "Kunis barbaacha {{index}} kutaa “{{section}}” “{{directory}}” keessatti bakka bu’a.",
+      "success": "Barbaacha galmee maxxanfamuu danda'u keessatti fooyya'e",
+      "error": "Galmee keessatti barbaacha haaromsuu hin dandeenye"
+    },
+    "search_context": {
+      "editing": "Barbaacha {{index}} kutaa “{{section}}” “{{directory}}” keessatti gulaaluu jirta. Saving gochuun barbaacha kanaan bakka buusa.",
+      "adding": "Saving gochuun barbaacha kana kutaa “{{section}}” “{{directory}}” irratti dabalata.",
+      "back_to_directory": "Gara galmeetti deebi'i",
+      "dismiss": "Galmee maxxanfamuu danda'u gulaaluu dhiisi"
     }
   },
-  "alert_date": "Guyyaa akeekkachiisaa"
+  "alert_date": "Guyyaa akeekkachiisaa",
+  "map": {
+    "controls_label": "Kaartaa guddisuu",
+    "zoom_in": "Zoom in godhaa",
+    "zoom_out": "Xiqqeessaa"
+  }
 }

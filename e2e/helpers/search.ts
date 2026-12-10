@@ -212,8 +212,13 @@ export async function getResultTitles(
   return titles;
 }
 
-/** Matches topic links with or without trailing slash before `?` (Next trailingSlash). */
-const topicSearchLinkSel = 'a[href*="/search"][href*="query="]';
+/**
+ * Matches topic links with or without trailing slash before `?` (Next
+ * trailingSlash). Site-relative only: a CMS topic can link to an absolute
+ * search URL on another host (WA's "Holiday Programs" points at production),
+ * which leaves the tenant under test and drops the locale prefix.
+ */
+const topicSearchLinkSel = 'a[href^="/"][href*="/search"][href*="query="]';
 export async function openTopicSearch(page: Page) {
   const directTopicLinks = page.locator(topicSearchLinkSel);
   if ((await directTopicLinks.count()) === 0) {

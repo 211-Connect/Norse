@@ -39,6 +39,7 @@
     "miles": "Milhas",
     "miles_short": "mi",
     "any": "Qualquer",
+    "area_only": "Somente área",
     "taxonomies": "Taxonomias",
     "suggestions": "Sugestões",
     "use_my_location": "Usar minha localização",
@@ -172,7 +173,8 @@
     "provided_by": "Dados fornecidos por"
   },
   "footer": {
-    "copyright": "© Copyright {{text}}"
+    "copyright": "© Copyright {{text}}",
+    "sitemap": "Mapa do site"
   },
   "carousel": {
     "previous": "Anterior",
@@ -306,7 +308,8 @@
       "view_directory": "Ver diretório",
       "include_search_location_label": "Inclua a localização de pesquisa atual nesta consulta.",
       "preview_label": "É assim que será salvo.",
-      "location_conflict_warning": "Esta localização é diferente da localização padrão do diretório e irá substituí-la."
+      "location_conflict_warning": "Esta localização é diferente da localização padrão do diretório e irá substituí-la.",
+      "add_to_section_description": "Esta pesquisa será adicionada à seção “{{section}}” de “{{directory}}”."
     },
     "save_list": {
       "open": "Salvar lista em diretório imprimível",
@@ -324,7 +327,25 @@
       "create_section_option": "Criar seção “{{heading}}”",
       "success": "Consulta salva no diretório imprimível",
       "error": "Não foi possível salvar a consulta no diretório."
+    },
+    "edit_source": {
+      "trigger": "Atualizar pesquisa",
+      "dialog_title": "Atualizar pesquisa no diretório imprimível",
+      "dialog_description": "Isso substitui a pesquisa {{index}} na seção “{{section}}” de “{{directory}}”.",
+      "success": "Pesquisa atualizada no diretório para impressão",
+      "error": "Não foi possível atualizar a pesquisa no diretório."
+    },
+    "search_context": {
+      "editing": "Você está editando a pesquisa {{index}} na seção “{{section}}” de “{{directory}}”. Ao salvar, ela será substituída por esta pesquisa.",
+      "adding": "Ao salvar, esta pesquisa será adicionada à seção “{{section}}” de “{{directory}}”.",
+      "back_to_directory": "Voltar ao diretório",
+      "dismiss": "Pare de editar o diretório imprimível"
     }
   },
-  "alert_date": "Data de alerta"
+  "alert_date": "Data de alerta",
+  "map": {
+    "controls_label": "Zoom do mapa",
+    "zoom_in": "Ampliar",
+    "zoom_out": "Diminuir o zoom"
+  }
 }

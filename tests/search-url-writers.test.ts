@@ -68,6 +68,10 @@ const ALLOWED_EDITS: Record<string, { count: number; why: string }> = {
       count: 1,
       why: 'filter navigation pushes the current search, lifted, changed and serialized (ISS-2409)',
     },
+  'app/(app)/shared/lib/nav-from/nav-from-client.ts': {
+    count: 1,
+    why: 'resolves a relative router.push href against the current page for the nav-from cookie Path (docs/nav-from.md); builds and navigates to no URL',
+  },
   'app/(app)/features/search/hooks/useNavigateClassicSearch.ts': {
     count: 1,
     why: 'pushes what buildSearchUrl wrote (BUILDERS 1)',
@@ -174,6 +178,11 @@ const ALLOWED_EDITS: Record<string, { count: number; why: string }> = {
     count: 1,
     why: 'opens the PDF',
   },
+  'app/(app)/features/landing-pages/components/landing-low-results-notice.tsx':
+    {
+      count: 2,
+      why: 'drops `from` from a landing page address after the low-results note; never a /search URL',
+    },
 };
 
 /** The source without comment lines, so prose mentioning `/search` is not counted. */

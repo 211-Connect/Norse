@@ -39,6 +39,7 @@
     "miles": "Meilen",
     "miles_short": "mi",
     "any": "Beliebig",
+    "area_only": "Nur im Gebiet",
     "taxonomies": "Taxonomien",
     "suggestions": "Vorschläge",
     "use_my_location": "Meinen Standort verwenden",
@@ -172,7 +173,8 @@
     "provided_by": "Daten bereitgestellt von"
   },
   "footer": {
-    "copyright": "© Copyright {{text}}"
+    "copyright": "© Copyright {{text}}",
+    "sitemap": "Sitemap"
   },
   "carousel": {
     "previous": "Vorherige",
@@ -306,7 +308,8 @@
       "view_directory": "Verzeichnis anzeigen",
       "include_search_location_label": "Schließen Sie den aktuellen Suchort in diese Abfrage ein.",
       "preview_label": "So wird es gespeichert",
-      "location_conflict_warning": "Dieser Speicherort weicht vom Standardspeicherort des Verzeichnisses ab und überschreibt diesen."
+      "location_conflict_warning": "Dieser Speicherort weicht vom Standardspeicherort des Verzeichnisses ab und überschreibt diesen.",
+      "add_to_section_description": "Diese Suche wird dem Abschnitt „{{section}}“ von „{{directory}}“ hinzugefügt."
     },
     "save_list": {
       "open": "Liste in druckbares Verzeichnis speichern",
@@ -324,7 +327,25 @@
       "create_section_option": "Erstellen Sie den Abschnitt „{{heading}}“.",
       "success": "Abfrage im druckbaren Verzeichnis gespeichert",
       "error": "Abfrage konnte nicht im Verzeichnis gespeichert werden"
+    },
+    "edit_source": {
+      "trigger": "Suche aktualisieren",
+      "dialog_title": "Suche im druckbaren Verzeichnis aktualisieren",
+      "dialog_description": "Dies ersetzt die Suche {{index}} im Abschnitt „{{section}}“ von „{{directory}}“.",
+      "success": "Suche im druckbaren Verzeichnis aktualisiert",
+      "error": "Suche im Verzeichnis konnte nicht aktualisiert werden"
+    },
+    "search_context": {
+      "editing": "Sie bearbeiten die Suche {{index}} im Abschnitt „{{section}}“ von „{{directory}}“. Durch Speichern wird sie durch diese Suche ersetzt.",
+      "adding": "Durch das Speichern wird diese Suche dem Abschnitt „{{section}}“ von „{{directory}}“ hinzugefügt.",
+      "back_to_directory": "Zurück zum Inhaltsverzeichnis",
+      "dismiss": "Die Bearbeitung des druckbaren Verzeichnisses einstellen"
     }
   },
-  "alert_date": "Alarmdatum"
+  "alert_date": "Alarmdatum",
+  "map": {
+    "controls_label": "Kartenzoom",
+    "zoom_in": "Vergrößern",
+    "zoom_out": "Herauszoomen"
+  }
 }

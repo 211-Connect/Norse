@@ -39,6 +39,7 @@
     "miles": "Milya",
     "miles_short": "milya",
     "any": "Kahit ano",
+    "area_only": "Lugar lamang",
     "taxonomies": "Mga Taksonomiya",
     "suggestions": "Mga Mungkahi",
     "use_my_location": "Gamitin ang aking lokasyon",
@@ -172,7 +173,8 @@
     "provided_by": "Ang datos na ibinigay ni"
   },
   "footer": {
-    "copyright": "© Karapatang-ari {{text}}"
+    "copyright": "© Karapatang-ari {{text}}",
+    "sitemap": "Mapa ng site"
   },
   "carousel": {
     "previous": "Nakaraan",
@@ -306,7 +308,8 @@
       "view_directory": "Tingnan ang direktoryo",
       "include_search_location_label": "Isama ang kasalukuyang lokasyon ng paghahanap sa query na ito",
       "preview_label": "Ganito ito maliligtas",
-      "location_conflict_warning": "Iba ang lokasyong ito sa default na lokasyon ng direktoryo at i-o-override ito."
+      "location_conflict_warning": "Iba ang lokasyong ito sa default na lokasyon ng direktoryo at i-o-override ito.",
+      "add_to_section_description": "Idadagdag ang paghahanap na ito sa seksyong “{{section}}” ng “{{directory}}”."
     },
     "save_list": {
       "open": "I-save ang listahan sa direktoryong maaaring i-print",
@@ -324,7 +327,25 @@
       "create_section_option": "Gumawa ng seksyong “{{heading}}”",
       "success": "Na-save ang query sa direktoryo ng pagpi-print",
       "error": "Hindi ma-save ang query sa direktoryo"
+    },
+    "edit_source": {
+      "trigger": "I-update ang paghahanap",
+      "dialog_title": "I-update ang paghahanap sa direktoryong maaaring i-print",
+      "dialog_description": "Papalitan nito ang paghahanap ng {{index}} sa seksyong “{{section}}” ng “{{directory}}”.",
+      "success": "Na-update ang paghahanap sa direktoryo na maaaring i-print",
+      "error": "Hindi ma-update ang paghahanap sa direktoryo"
+    },
+    "search_context": {
+      "editing": "Ine-edit mo ang paghahanap na {{index}} sa seksyong “{{section}}” ng “{{directory}}”. Ang pag-save ay mapapalitan ito ng paghahanap na ito.",
+      "adding": "Ang pag-save ay magdaragdag ng paghahanap na ito sa seksyong “{{section}}” ng “{{directory}}”.",
+      "back_to_directory": "Balik sa direktoryo",
+      "dismiss": "Itigil ang pag-edit ng direktoryong maaaring i-print"
     }
   },
-  "alert_date": "Petsa ng alerto"
+  "alert_date": "Petsa ng alerto",
+  "map": {
+    "controls_label": "Pag-zoom sa mapa",
+    "zoom_in": "Mag-zoom in",
+    "zoom_out": "Mag-zoom out"
+  }
 }

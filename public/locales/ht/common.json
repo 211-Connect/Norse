@@ -39,6 +39,7 @@
     "miles": "Mil",
     "miles_short": "mi",
     "any": "Nenpòt",
+    "area_only": "Zòn sèlman",
     "taxonomies": "Taksonomi",
     "suggestions": "Sijesyon",
     "use_my_location": "Sèvi ak kote mwen ye a",
@@ -172,7 +173,8 @@
     "provided_by": "Done yo bay pa"
   },
   "footer": {
-    "copyright": "© Dwa otè {{text}}"
+    "copyright": "© Dwa otè {{text}}",
+    "sitemap": "Kat sit la"
   },
   "carousel": {
     "previous": "Anvan",
@@ -306,7 +308,8 @@
       "view_directory": "Gade anyè a",
       "include_search_location_label": "Mete ladan l kote rechèch aktyèl la nan rechèch sa a",
       "preview_label": "Men kijan l ap sove",
-      "location_conflict_warning": "Kote sa a diferan de kote pa defo anyè a epi li pral ranplase li."
+      "location_conflict_warning": "Kote sa a diferan de kote pa defo anyè a epi li pral ranplase li.",
+      "add_to_section_description": "Rechèch sa a pral ajoute nan seksyon \"{{section}}\" nan \"{{directory}}\"."
     },
     "save_list": {
       "open": "Sove lis la nan yon anyè enprimab",
@@ -324,7 +327,25 @@
       "create_section_option": "Kreye seksyon \"{{heading}}\" la",
       "success": "Rechèch sove nan anyè pou enprime a",
       "error": "Pa kapab sove demann lan nan anyè a"
+    },
+    "edit_source": {
+      "trigger": "Mizajou rechèch la",
+      "dialog_title": "Mizajou rechèch nan anyè enprimab la",
+      "dialog_description": "Sa ranplase rechèch {{index}} nan seksyon \"{{section}}\" nan \"{{directory}}\".",
+      "success": "Rechèch mete ajou nan anyè enprimab la",
+      "error": "Pa kapab mete ajou rechèch nan anyè a"
+    },
+    "search_context": {
+      "editing": "W ap modifye rechèch {{index}} nan seksyon \"{{section}}\" nan \"{{directory}}\". Si w sove l, rechèch sa a ap ranplase l.",
+      "adding": "Lè w sove rechèch sa a, li pral ajoute nan seksyon \"{{section}}\" nan \"{{directory}}\".",
+      "back_to_directory": "Retounen nan anyè a",
+      "dismiss": "Sispann modifye anyè enprimab la"
     }
   },
-  "alert_date": "Dat alèt la"
+  "alert_date": "Dat alèt la",
+  "map": {
+    "controls_label": "Zoom sou kat la",
+    "zoom_in": "Agrandi",
+    "zoom_out": "Zoom deyò"
+  }
 }

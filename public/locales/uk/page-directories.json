@@ -106,7 +106,11 @@
     "location_name_placeholder": "Сіетл, штат Вашингтон",
     "coords_placeholder": "-122.3321,47.6062",
     "radius_label": "Радіус за замовчуванням",
-    "radius_placeholder": "25"
+    "radius_area_detail_label": "Додаткова відстань за межами області",
+    "radius_placeholder": "25",
+    "region_search_badge": "Пошук за регіоном",
+    "radius_area_miles_label": "Додаткова відстань за межами області, у милях",
+    "radius_area_help": "Залиште поле порожнім лише для області."
   },
   "query_params_label": "Параметри запиту",
   "query_param_overrides_default_location": "Цей параметр запиту замінює конфігурацію розташування за замовчуванням",
@@ -262,5 +266,7 @@
   "scheduled_delivery_skipped_intro": "Заплановану доставку {{title}} для {{date}} не було надіслано.",
   "scheduled_delivery_reason_empty": "У каталозі немає ресурсів, тому не було чого надсилати. Додайте розділи або налаштуйте їхні запити.",
   "scheduled_delivery_test_rate_limited": "Ви можете надсилати до {{max}} тестів на годину. Будь ласка, спробуйте пізніше.",
-  "scheduled_delivery_test_empty": "У цьому каталозі ще немає ресурсів, тому нічого надсилати."
+  "scheduled_delivery_test_empty": "У цьому каталозі ще немає ресурсів, тому нічого надсилати.",
+  "image_unsupported_type": "Будь ласка, виберіть зображення PNG, JPEG або SVG",
+  "edit_named": "Редагувати {{name}}"
 }

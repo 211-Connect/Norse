@@ -39,6 +39,7 @@
     "miles": "ማይልስ",
     "miles_short": "ማይል",
     "any": "ማንኛውም",
+    "area_only": "አካባቢ ብቻ",
     "taxonomies": "ታክሶኖሚዎች",
     "suggestions": "የመፍትሔ ሐሳቦች",
     "use_my_location": "ቦታዬን ተጠቀም",
@@ -172,7 +173,8 @@
     "provided_by": "የቀረቡ መረጃዎች"
   },
   "footer": {
-    "copyright": "© የቅጂ መብት {{text}}"
+    "copyright": "© የቅጂ መብት {{text}}",
+    "sitemap": "የጣቢያ ካርታ"
   },
   "carousel": {
     "previous": "ቀዳሚ",
@@ -306,7 +308,8 @@
       "view_directory": "ማውጫ ይመልከቱ",
       "include_search_location_label": "የአሁኑን የፍለጋ ቦታ በዚህ መጠይቅ ውስጥ ያካትቱ",
       "preview_label": "የሚድነው በዚህ መንገድ ነው",
-      "location_conflict_warning": "ይህ ቦታ ከማውጫው ነባሪ ቦታ የተለየ ሲሆን ይሽረውታል"
+      "location_conflict_warning": "ይህ ቦታ ከማውጫው ነባሪ ቦታ የተለየ ሲሆን ይሽረውታል",
+      "add_to_section_description": "ይህ ፍለጋ ወደ \"{{section}}\" የ\"{{directory}}\" ክፍል ይታከላል።"
     },
     "save_list": {
       "open": "ዝርዝሩን ወደ ሊታተም ወደሚችል ማውጫ ያስቀምጡ",
@@ -324,7 +327,25 @@
       "create_section_option": "የ\"{{heading}}\" ክፍል ይፍጠሩ",
       "success": "ጥያቄው ሊታተም ወደሚችል ማውጫ ተቀምጧል",
       "error": "ጥያቄውን ወደ ማውጫ ማስቀመጥ አልተቻለም"
+    },
+    "edit_source": {
+      "trigger": "ፍለጋን አዘምን",
+      "dialog_title": "በሚታተም ማውጫ ውስጥ ፍለጋን ያዘምኑ",
+      "dialog_description": "ይህ በ\"{{index}}\" ክፍል ውስጥ ያለውን ፍለጋ {{section}} ይተካል። {{directory}}",
+      "success": "በሚታተም ማውጫ ውስጥ የተዘመነ ፍለጋ",
+      "error": "በማውጫ ውስጥ ፍለጋን ማዘመን አልተቻለም"
+    },
+    "search_context": {
+      "editing": "በ\"@__PH_2__@@\" ክፍል ውስጥ {{index}} ውስጥ ፍለጋን እያስተካከሉ ነው። ማስቀመጥ በዚህ ፍለጋ ይተካዋል። {{section}} {{directory}}",
+      "adding": "ማስቀመጥ ይህንን ፍለጋ ወደ \"{{section}}\" የ\"{{directory}}\" ክፍል ያክላል።",
+      "back_to_directory": "ወደ ማውጫ ተመለስ",
+      "dismiss": "ሊታተም የሚችለውን ማውጫ ማርትዕ አቁም"
     }
   },
-  "alert_date": "የማንቂያ ቀን"
+  "alert_date": "የማንቂያ ቀን",
+  "map": {
+    "controls_label": "የካርታ አጉላ",
+    "zoom_in": "አጉላ",
+    "zoom_out": "አሳንስ"
+  }
 }

@@ -1,3 +1,4 @@
+import { areaDistance } from '@/types/areaSearch';
 import { getCookies } from 'cookies-next/server';
 import { cookies, headers } from 'next/headers';
 import { Metadata } from 'next/types';
@@ -9,10 +10,9 @@ import { ResultsEvents } from '@/app/(app)/features/search/components/results-ev
 import { DEFAULT_SEARCH_CARD_LAYOUT } from '@/app/(app)/features/search/types/card-layout-config';
 import { PageWrapper } from '@/app/(app)/shared/components/page-wrapper';
 import initTranslations from '@/app/(app)/shared/i18n/i18n';
-import {
-  FindResourcesQuery,
-  findResources,
-} from '@/app/(app)/shared/services/search-service';
+import { findResources } from '@/app/(app)/shared/services/search-service';
+import { readRefinementNavFrom } from '@/app/(app)/shared/lib/nav-from/nav-from-server';
+import type { RefinementNavFrom } from '@/app/(app)/shared/lib/nav-from/nav-from';
 import { type ResultType } from '@/app/(app)/shared/store/results';
 import { getAppConfigWithoutHost } from '@/app/(app)/shared/utils/appConfig';
 import { toPinsQuery } from '@/app/(app)/shared/lib/search-params';
@@ -31,28 +31,17 @@ import {
 import { handleLegacyDeepLinks } from '@/app/(app)/features/search/utils/handleLegacyDeepLinks';
 import { liftSearchRequest } from '@/app/(app)/features/search/utils/liftSearchRequest';
 import { navigateToSearchWithCoords } from '@/app/(app)/features/search/utils';
+import { withAreaSettings } from '@/app/(app)/features/search/utils/withAreaSettings';
 import { getPrintableDirectoryContextParams } from '@/app/(app)/shared/utils/printableDirectorySearchContext';
 
 const log = createLogger('search-page');
 
 const i18nNamespaces = ['page-search', 'page-resource', 'page-list', 'common'];
 
-/** The tenant's area search settings, sent with every area search (`region`). */
-function withAreaSettings(
-  query: FindResourcesQuery,
-  appConfig: Awaited<ReturnType<typeof getAppConfigWithoutHost>>,
-): FindResourcesQuery {
-  if (!query.region) return query;
-  return {
-    ...query,
-    areaMatch: appConfig.search.areaMatch,
-    unlocated: appConfig.search.unlocatedInAreaSearch,
-  };
-}
-
 const getPageData = cache(async function (
   locale: string,
   rawParams: RawSearchParams,
+  navFrom: RefinementNavFrom | undefined,
 ) {
   const appConfig = await getAppConfigWithoutHost(locale);
 
@@ -111,6 +100,7 @@ const getPageData = cache(async function (
     limit,
     appConfig.tenantId,
     appConfig.search.searchEngine,
+    { navFrom },
   );
 
   if (!searchResult) {
@@ -228,7 +218,12 @@ export default async function SearchPage({
     pinsQuery,
     page: currentPage,
     appConfig,
-  } = await getPageData(locale, searchParamsResult);
+  } = await getPageData(
+    locale,
+    searchParamsResult,
+    // The page change or refinement that led here, consumed by the proxy (docs/nav-from.md).
+    await readRefinementNavFrom(),
+  );
   const aiSearchAlert = envelope.a;
   const listTotal = appConfig.search.showAllResultsOnMap
     ? Math.min(totalResults, MAP_PINS_LIMIT)
@@ -266,6 +261,9 @@ export default async function SearchPage({
           sort: searchQuery.sort ?? 'relevance',
           coordinates: searchQuery.coordinates ?? null,
           region: searchQuery.region ?? null,
+          regionMiles: searchQuery.region
+            ? (areaDistance(searchQuery.distance) ?? 0)
+            : 0,
         }}
       >
         <SearchPageShell

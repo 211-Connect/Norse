@@ -1,0 +1,26 @@
+{
+  "region": {
+    "county": "{{name}} 카운티",
+    "place": "{{name}}, {{state}}"
+  },
+  "defaults": {
+    "title": "{{topic}}의 {{location}}",
+    "description": "{{topic}}의 {{location}} 찾기: 주소, 운영 시간, 도움받는 방법 ({{name}} 제공).",
+    "h1": "{{topic}}의 {{location}}",
+    "intro": "{{topic}}의 {{location}} 관련 프로그램과 서비스입니다. 알맞은 서비스를 찾는 데 도움이 필요하시면 {{phone}}로 전화하세요."
+  },
+  "page": {
+    "home": "홈페이지",
+    "breadcrumbs": "탐색 경로",
+    "counties": "{{location}}의 카운티",
+    "cities": "{{location}}의 도시들",
+    "otherAreas": "다른 지역의 서비스를 검색하세요",
+    "otherStates": "기타 주",
+    "otherCounties": "{{location}}의 다른 카운티",
+    "otherCities": "{{location}}의 다른 도시들",
+    "byRegion": "지역별 서비스 검색",
+    "states": "주",
+    "lowResults": "{{topic}}에서 {{place}}을(를) 찾을 수 없어 {{area}}의 결과를 표시합니다.",
+    "dismiss": "닫기"
+  }
+}

@@ -39,6 +39,7 @@
     "miles": "Km",
     "miles_short": "km",
     "any": "Bất kì",
+    "area_only": "Chỉ khu vực",
     "taxonomies": "Phân loại",
     "suggestions": "Gợi ý",
     "use_my_location": "Sử dụng vị trí của tôi",
@@ -172,7 +173,8 @@
     "provided_by": "Dữ liệu được cung cấp bởi"
   },
   "footer": {
-    "copyright": "© Bản quyền {{text}}"
+    "copyright": "© Bản quyền {{text}}",
+    "sitemap": "Sơ đồ trang web"
   },
   "carousel": {
     "previous": "Trước",
@@ -306,7 +308,8 @@
       "view_directory": "Xem thư mục",
       "include_search_location_label": "Bao gồm vị trí tìm kiếm hiện tại trong truy vấn này.",
       "preview_label": "Đây là cách nó sẽ được lưu",
-      "location_conflict_warning": "Vị trí này khác với vị trí mặc định của thư mục và sẽ ghi đè lên vị trí mặc định đó."
+      "location_conflict_warning": "Vị trí này khác với vị trí mặc định của thư mục và sẽ ghi đè lên vị trí mặc định đó.",
+      "add_to_section_description": "Kết quả tìm kiếm này sẽ được thêm vào phần “{{section}}” của “{{directory}}”."
     },
     "save_list": {
       "open": "Lưu danh sách vào thư mục có thể in",
@@ -324,7 +327,25 @@
       "create_section_option": "Tạo phần “{{heading}}”",
       "success": "Truy vấn đã được lưu vào thư mục có thể in.",
       "error": "Không thể lưu truy vấn vào thư mục."
+    },
+    "edit_source": {
+      "trigger": "Cập nhật tìm kiếm",
+      "dialog_title": "Cập nhật tìm kiếm trong thư mục có thể in",
+      "dialog_description": "Điều này thay thế việc tìm kiếm {{index}} trong phần “{{section}}” của “{{directory}}”.",
+      "success": "Tìm kiếm đã được cập nhật trong thư mục có thể in.",
+      "error": "Không thể cập nhật tìm kiếm trong thư mục"
+    },
+    "search_context": {
+      "editing": "Bạn đang chỉnh sửa tìm kiếm {{index}} trong phần “{{section}}” của “{{directory}}”. Lưu lại sẽ thay thế tìm kiếm này bằng kết quả chỉnh sửa mới.",
+      "adding": "Lưu lại sẽ thêm tìm kiếm này vào phần “{{section}}” của “{{directory}}”.",
+      "back_to_directory": "Trở lại thư mục",
+      "dismiss": "Ngừng chỉnh sửa thư mục có thể in"
     }
   },
-  "alert_date": "Ngày cảnh báo"
+  "alert_date": "Ngày cảnh báo",
+  "map": {
+    "controls_label": "Thu phóng bản đồ",
+    "zoom_in": "Phóng to",
+    "zoom_out": "Thu nhỏ"
+  }
 }

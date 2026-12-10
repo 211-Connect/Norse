@@ -106,7 +106,11 @@
     "location_name_placeholder": "워싱턴주 시애틀",
     "coords_placeholder": "-122.3321,47.6062",
     "radius_label": "기본 반경",
-    "radius_placeholder": "25"
+    "radius_area_detail_label": "해당 지역을 벗어난 추가 거리",
+    "radius_placeholder": "25",
+    "region_search_badge": "지역 검색",
+    "radius_area_miles_label": "해당 지역을 벗어난 추가 거리(마일)",
+    "radius_area_help": "해당 영역만 비워 두세요."
   },
   "query_params_label": "쿼리 매개변수",
   "query_param_overrides_default_location": "이 쿼리 매개변수는 기본 위치 구성을 재정의합니다.",
@@ -262,5 +266,7 @@
   "scheduled_delivery_skipped_intro": "{{title}}의 {{date}} 배송 예정 물량이 발송되지 않았습니다.",
   "scheduled_delivery_reason_empty": "해당 디렉토리에는 리소스가 없으므로 보낼 내용이 없습니다. 섹션을 추가하거나 쿼리를 조정하세요.",
   "scheduled_delivery_test_rate_limited": "한 시간에 최대 {{max}}개의 테스트를 보낼 수 있습니다. 나중에 다시 시도해 주세요.",
-  "scheduled_delivery_test_empty": "이 디렉터리에는 아직 리소스가 없으므로 보낼 내용이 없습니다."
+  "scheduled_delivery_test_empty": "이 디렉터리에는 아직 리소스가 없으므로 보낼 내용이 없습니다.",
+  "image_unsupported_type": "PNG, JPEG 또는 SVG 이미지 중에서 선택해 주세요.",
+  "edit_named": "{{name}} 수정"
 }

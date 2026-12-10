@@ -108,7 +108,11 @@ export interface TaxonomyResponseDto {
 export interface ServiceDto {
   name: string;
   alert: string | null;
-  alert_date: string | null;
+  /**
+   * The alert's post date (the service's alert_start custom attribute), ISO YYYY-MM-DD.
+   * @example "2026-09-08"
+   */
+  alert_start_date: string | null;
   alternate_name: string | null;
   description: string | null;
   summary: string | null;
@@ -177,6 +181,8 @@ export interface SearchHit {
   _routing: string | null;
   _source?: SearchSource;
   sort: number[] | null;
+  /** v2 only. Sent need codes this service matches, in sent order. Present only when the call sent needs. */
+  matched_needs?: string[];
 }
 
 export interface SearchHitsContainer {
@@ -226,8 +232,13 @@ export interface RegionSummaryDto {
 export interface ResolvedLocationDto {
   /** The Regions searched, in the order asked. */
   regions: RegionSummaryDto[];
-  /** The `area_match` applied: as sent, else the tenant default. */
-  area_match: "located" | "located_or_serving" | "serving";
+  /**
+   * Miles past the outline that were searched; 0 for the area only. Draw the grown outline with `GET /regions/:id?distance=`.
+   * @example 10
+   */
+  distance: number;
+  /** What the radius reached: as sent, else the tenant default. Applies only when `distance` > 0. */
+  radius_match: "located" | "serving";
   /** The `unlocated` applied: as sent, else the tenant default. */
   unlocated: "none" | "virtual" | "all";
 }
@@ -242,6 +253,8 @@ export interface SearchResponseDto {
 export interface SearchPinDto {
   /** Document id, the same `_id` as a list hit. */
   id: string;
+  /** Present on v2 pins only. The service this location belongs to. Pins that share it are copies of one service. */
+  service_id?: string | null;
   service_at_location_id: string | null;
   name: string | null;
   physical_address: PhysicalAddressDto | null;
@@ -252,6 +265,8 @@ export interface SearchPinDto {
    * @example [-77.43,37.54]
    */
   coordinates: number[];
+  /** Present on a folded search. Pins and hits with the same `group_key` are locations of one service. */
+  group_key?: string;
 }
 
 export interface SearchPinsResponseDto {
@@ -435,7 +450,11 @@ export interface ResourceTranslationOpenApiDto {
   transportation?: string;
   accessibility?: string;
   alert?: string;
-  alertDate?: string;
+  /**
+   * The alert's post date (the service's alert_start custom attribute), ISO YYYY-MM-DD.
+   * @example "2026-09-08"
+   */
+  alertStartDate?: string;
   linkQualityUrls?: ResourceQualityLinkOpenApiDto[];
   phoneNumbers?: ResourcePhoneNumberOpenApiDto[];
   contacts?: ResourceContactsOpenApiDto[];
@@ -786,6 +805,36 @@ export interface ReverseGeocodeResponseDto {
   bbox?: number[];
 }
 
+export interface StateRegionDto {
+  /** @example "place:5370000" */
+  id: string;
+  type: "county" | "place";
+  /** @example "Tacoma" */
+  name: string;
+  /** @example "WA" */
+  state: string;
+  /**
+   * Places only: the globally unique canonical slug.
+   * @example "tacoma-wa"
+   */
+  slug?: string;
+  /**
+   * Places only: Census classification; known values include city, town, cdp and unknown.
+   * @example "city"
+   */
+  place_type?: string;
+  /**
+   * Places only: the county that contains the place's centroid; null when none does.
+   * @example "county:53053"
+   */
+  county_id?: string | null;
+}
+
+export interface StateRegionsResponseDto {
+  /** Every listed Region of the state, sorted by name. */
+  items: StateRegionDto[];
+}
+
 export interface RegionAttributionDto {
   text: string;
   url?: string;
@@ -810,6 +859,13 @@ export interface RegionDetailDto {
   zip?: string;
   /** GeoJSON geometry (Polygon or MultiPolygon). */
   geometry: Record<string, any>;
+  /**
+   * Miles the outline was grown by, as asked with `distance`. Absent without `distance` or with 0.
+   * @example 10
+   */
+  distance?: number;
+  /** With `distance` > 0: the outline grown by that many miles (GeoJSON Polygon or MultiPolygon), the shape `GET /search?region=&distance=` matches locations in. Simplified; it may reach a little past `distance`, never short of it. `null` when it could not be built (the search then uses the outline only). */
+  reach_geometry?: Record<string, any> | null;
   /** Present when the source licence requires it; show it. */
   attribution?: RegionAttributionDto;
 }
@@ -1348,6 +1404,157 @@ export interface BlockedTrafficResponse {
   hourly?: BlockedTrafficHourlyBucketDto[];
 }
 
+export interface CrawlerTrafficCountsDto {
+  /**
+   * 403 from bot protection.
+   * @example 120
+   */
+  blocked: number;
+  /**
+   * Denied on an observe-only host; the page was served.
+   * @example 40
+   */
+  logged: number;
+  /**
+   * 403 from Arcjet's per-IP rate limit.
+   * @example 5
+   */
+  ipRateLimited: number;
+  /**
+   * 429 from the per-minute limit, the tenant's or a named bot's (Redis, across instances).
+   * @example 3
+   */
+  rateLimited: number;
+  /**
+   * 429 from the per-instance concurrency limit (in memory).
+   * @example 2
+   */
+  busy: number;
+  /**
+   * Allowed crawlers, served.
+   * @example 900
+   */
+  allowed: number;
+  /**
+   * 429 from either load limit, recorded before busy and rate_limited were split.
+   * @example 0
+   */
+  shed: number;
+  /**
+   * Sum of all outcomes.
+   * @example 1065
+   */
+  total: number;
+}
+
+export interface CrawlerTrafficByCrawlerDto {
+  /**
+   * 403 from bot protection.
+   * @example 120
+   */
+  blocked: number;
+  /**
+   * Denied on an observe-only host; the page was served.
+   * @example 40
+   */
+  logged: number;
+  /**
+   * 403 from Arcjet's per-IP rate limit.
+   * @example 5
+   */
+  ipRateLimited: number;
+  /**
+   * 429 from the per-minute limit, the tenant's or a named bot's (Redis, across instances).
+   * @example 3
+   */
+  rateLimited: number;
+  /**
+   * 429 from the per-instance concurrency limit (in memory).
+   * @example 2
+   */
+  busy: number;
+  /**
+   * Allowed crawlers, served.
+   * @example 900
+   */
+  allowed: number;
+  /**
+   * 429 from either load limit, recorded before busy and rate_limited were split.
+   * @example 0
+   */
+  shed: number;
+  /**
+   * Sum of all outcomes.
+   * @example 1065
+   */
+  total: number;
+  /**
+   * Arcjet bot name; empty for requests with no identified crawler. For busy and rate_limited it is the bot the User-Agent names.
+   * @example "AHREFS_CRAWLER"
+   */
+  crawler: string;
+  /** @example "seo" */
+  classification: "seo" | "nefarious" | "unknown";
+}
+
+export interface CrawlerTrafficSeriesPointDto {
+  /**
+   * 403 from bot protection.
+   * @example 120
+   */
+  blocked: number;
+  /**
+   * Denied on an observe-only host; the page was served.
+   * @example 40
+   */
+  logged: number;
+  /**
+   * 403 from Arcjet's per-IP rate limit.
+   * @example 5
+   */
+  ipRateLimited: number;
+  /**
+   * 429 from the per-minute limit, the tenant's or a named bot's (Redis, across instances).
+   * @example 3
+   */
+  rateLimited: number;
+  /**
+   * 429 from the per-instance concurrency limit (in memory).
+   * @example 2
+   */
+  busy: number;
+  /**
+   * Allowed crawlers, served.
+   * @example 900
+   */
+  allowed: number;
+  /**
+   * 429 from either load limit, recorded before busy and rate_limited were split.
+   * @example 0
+   */
+  shed: number;
+  /**
+   * Sum of all outcomes.
+   * @example 1065
+   */
+  total: number;
+  /**
+   * Start of the UTC hour or day.
+   * @example "2026-11-17T14:00:00.000Z"
+   */
+  bucket: string;
+}
+
+export interface CrawlerTrafficResponse {
+  /** @example "day" */
+  granularity: "hour" | "day";
+  totals: CrawlerTrafficCountsDto;
+  /** Per crawler and classification, largest total first (top 100). */
+  byCrawler: CrawlerTrafficByCrawlerDto[];
+  /** Non-empty hour or day buckets in the range, oldest first. */
+  series: CrawlerTrafficSeriesPointDto[];
+}
+
 export interface EventPayloadDto {
   /**
    * Event name (1-255 characters)
@@ -1448,6 +1655,57 @@ export interface RecordBlockedTrafficDto {
 export interface RecordBlockedTrafficResponseDto {
   /**
    * Denials added across all buckets.
+   * @example 42
+   */
+  recorded: number;
+}
+
+export interface CrawlerTrafficBucketDto {
+  /**
+   * Start of the UTC hour the requests fall in (minutes, seconds and milliseconds must be zero). At most 7 days old and not in the future.
+   * @example "2026-11-17T14:00:00.000Z"
+   */
+  hour: string;
+  /**
+   * Arcjet bot name, e.g. `AHREFS_CRAWLER`. Empty when no crawler was identified. For a load-limit 429 (busy, rate_limited) it is the bot the User-Agent names, unverified.
+   * @maxLength 64
+   * @example "AHREFS_CRAWLER"
+   */
+  crawler: string;
+  /**
+   * blocked: 403 from bot protection. logged: denied on an observe-only host, served. ip_rate_limited: 403 from the per-IP rate limit. rate_limited: 429 from the per-minute limit (tenant or bot, Redis). busy: 429 from the per-instance concurrency limit. allowed: an allowed crawler, served. shed: 429 from either load limit (before the split; no longer written).
+   * @example "blocked"
+   */
+  outcome:
+    | "blocked"
+    | "logged"
+    | "ip_rate_limited"
+    | "rate_limited"
+    | "busy"
+    | "allowed"
+    | "shed";
+  /**
+   * Classification from Norse `classifyBlockedTraffic`.
+   * @example "seo"
+   */
+  classification: "seo" | "nefarious" | "unknown";
+  /**
+   * Requests to add to the bucket.
+   * @min 1
+   * @max 10000000
+   * @example 42
+   */
+  count: number;
+}
+
+export interface RecordCrawlerTrafficDto {
+  /** Per-bucket deltas for the tenant in x-tenant-id (max 1000). */
+  buckets: CrawlerTrafficBucketDto[];
+}
+
+export interface RecordCrawlerTrafficResponseDto {
+  /**
+   * Requests added across all buckets.
    * @example 42
    */
   recorded: number;
@@ -1610,12 +1868,17 @@ export interface SearchQueryApiDto {
    */
   coords?: string;
   /**
-   * Search an area instead of a point: one or more Region ids (comma list, up to 20), e.g. `county:53077` or `county:53077,county:53033` — `state:XX`, `county:<5-digit FIPS>`, `place:<7-digit Census GEOID>` or `zip:<5 digits>`. A resource matching any of them is returned; `area_match` says what matching means. Takes precedence over `coords`: `distance` and `geo_type` are ignored, and `coords`, if sent, only sets the origin for `sort=distance`. Unknown ids are a 400. Ids come from `GET /geocoding/forward` (`region_id`). See docs/area-search.md.
+   * Search an area instead of a point: one or more Region ids (comma list, up to 20), e.g. `county:53077` or `county:53077,county:53033` — `state:XX`, `county:<5-digit FIPS>`, `place:<7-digit Census GEOID>` or `zip:<5 digits>`. A resource is returned when its service_area overlaps any of them or its location is inside one; with `distance`, also when its location is within `distance` miles of one (see `radius_match`). Takes precedence over `coords`: `geo_type` is ignored, and `coords`, if sent, only sets the origin for `sort=distance`. Unknown ids are a 400. Ids come from `GET /geocoding/forward` (`region_id`). See docs/area-search.md.
    * @example "county:53077"
    */
   region?: string;
-  /** Only with `region`. `located`: the resource is located inside the area; resources without a location are left out. `located_or_serving`: a resource with a location must be inside the area, one without a location matches when its service_area overlaps the area. `serving`: located inside the area OR its service_area overlaps it. Absent: the tenant default from the CMS, else `located_or_serving`. */
+  /**
+   * Deprecated and ignored; the response carries `Deprecation: true`. An area search lists resources whose service_area overlaps the area or whose location is inside it. Use `distance` and `radius_match` to reach past it.
+   * @deprecated
+   */
   area_match?: "located" | "located_or_serving" | "serving";
+  /** Only with `region` and `distance` > 0: what the radius reaches. `located`: resources whose location is within `distance` miles of the area. `serving`: resources whose service_area reaches within `distance` miles of it. Absent: the tenant default from the CMS, else `located`. */
+  radius_match?: "located" | "serving";
   /** Only with `region`. Which resources with neither a location nor a service_area, which cannot be placed in any area, are also returned in every area search: `none`, `virtual` (only virtual services) or `all`. Absent: the tenant default from the CMS, else `virtual`. */
   unlocated?: "none" | "virtual" | "all";
   /** @example {"county":"King","language":["en","es"]} */
@@ -1628,6 +1891,7 @@ export interface SearchQueryApiDto {
   /** Scope results to resources belonging to a single organization, by its stable organization id (the `organization_id` returned by /suggestion and /organization). Composes with any query_type and with filters. */
   organization_id?: string;
   /**
+   * Radius in miles. With `coords`: resources within this distance of the point. With `region`: miles past the area's outline (0–100, 0 = the area only); the area grown by this many miles is in `GET /regions/:id?distance=`. Otherwise ignored.
    * @min 0
    * @default 0
    */
@@ -1739,11 +2003,14 @@ export interface PrintableDirectoryDefaultQueryConfigDto {
    */
   radius?: number | null;
   /**
-   * Region the directory is scoped to (`region` on GET /search), for an area default location such as a county or city. When set, query sources without their own location search this Region and `radius` is not applied; `coords` is then only the origin for distance sort. See docs/area-search.md.
+   * Region the directory is scoped to (`region` on GET /search), for an area default location such as a county or city. When set, query sources without their own location search this Region, and `radius` is miles past its outline (at most 100; null searches the Region only); `coords` is then only the origin for distance sort. See docs/area-search.md.
    * @example "county:53077"
    */
   regionId?: string | null;
-  /** `area_match` for `regionId` searches. Null: the tenant default from the CMS. */
+  /**
+   * Deprecated and ignored (sending it adds a `Deprecation: true` response header); kept so older clients still validate. Area searches list resources serving or located in the Region.
+   * @deprecated
+   */
   areaMatch?: "located" | "located_or_serving" | "serving" | null;
 }
 
@@ -1980,7 +2247,7 @@ export interface PrintableDirectoryPreviewSectionResourceDto {
   id: string;
   /**
    * Resolved printable-ready resource object from live resource data at preview time
-   * @example {"_id":"00000000-0000-0000-0000-000000000000","serviceAtLocationId":"00000000-0000-0000-0000-000000000000","location":{"type":"Point","coordinates":[-106.0746,42.1485]},"addresses":[{"city":"Example","country":"United States","address_1":"543 East Connect Street","postalCode":"99032","stateProvince":"WA","rank":1,"type":"physical"}],"attribution":"Connect 211","createdAt":"2024-08-26T00:00:00","displayName":"FINANCIAL AND FOOD ASSISTANCE | EXAMPLE ORGANIZATION","displayPhoneNumber":"(555) 555-5555","email":"info@example.com","languages":["English","Spanish"],"lastAssuredDate":"2024-08-26T00:00:00","organizationName":"EXAMPLE ORGANIZATION","organizationAlternateName":"EXAMPLE ORG","phoneNumbers":[{"number":"(555) 555-5555","rank":1,"type":"voice"},{"number":"(555) 555-5555","rank":2,"type":"fax"}],"serviceArea":{"type":"Polygon","coordinates":[[[-106.0746,42.1485],[-106.0746,42.1485],[-106.0746,42.1485],[-106.0746,42.1485],[-106.0746,42.1485],[-106.0746,42.1485],[-106.0746,42.1485],[-106.0746,42.1485]]],"description":["Washington"]},"tenant_id":"00000000-0000-0000-0000-000000000000","originalId":"1234","updatedAt":"2024-08-26T00:00:00","website":"https://www.example.com/","organizationUrl":"https://www.example.org/","translation":{"displayName":"FINANCIAL AND FOOD ASSISTANCE | EXAMPLE ORGANIZATION","fees":"n/a","hours":"Monday 11:00am - 4:30pm;Tuesday 11:00am - 6:00pm;Wednesday 11:00am - 4:30pm;Thursday 11:00am - 6:00pm","locale":"en","taxonomies":[{"code":"CW-0000.0000","name":"Rental Deposit Assistance"}],"serviceName":"FINANCIAL AND FOOD ASSISTANCE","eligibilities":"Rental Assistance is limited to families and individuals.","requiredDocuments":[],"applicationProcess":"Walk-In;Call","alert":"We are currently experiencing high call volumes. Please be patient and leave a message if you are unable to reach us.","alertDate":"Tuesday, 8 September 2026","serviceDescription":"Emergency financial assistance to help with:\n- Rental and utility assistance\n- Help with first month rent\n- Utility assistance \nFood Pantry including items\n- Fresh and Shelf-Stable Food\n- Personal hygiene items\n- Diapers\n- Prescriptions","organizationDescription":"We are a nonprofit community based volunteer organizations with goals to alleviate poverty and homelessness, encourage self-sufficiency, to allocate funds and resources efficiently, and to provide a \"hands-up\" to those in need.","languages":["English","Spanish"]},"facetsEn":[{"code":"Benton County","taxonomyName":"Area Served by County","termName":"Benton County"},{"code":"People with low income","taxonomyName":"Specialization","termName":"People with low income"}]}
+   * @example {"_id":"00000000-0000-0000-0000-000000000000","serviceAtLocationId":"00000000-0000-0000-0000-000000000000","location":{"type":"Point","coordinates":[-106.0746,42.1485]},"addresses":[{"city":"Example","country":"United States","address_1":"543 East Connect Street","postalCode":"99032","stateProvince":"WA","rank":1,"type":"physical"}],"attribution":"Connect 211","createdAt":"2024-08-26T00:00:00","displayName":"FINANCIAL AND FOOD ASSISTANCE | EXAMPLE ORGANIZATION","displayPhoneNumber":"(555) 555-5555","email":"info@example.com","languages":["English","Spanish"],"lastAssuredDate":"2024-08-26T00:00:00","organizationName":"EXAMPLE ORGANIZATION","organizationAlternateName":"EXAMPLE ORG","phoneNumbers":[{"number":"(555) 555-5555","rank":1,"type":"voice"},{"number":"(555) 555-5555","rank":2,"type":"fax"}],"serviceArea":{"type":"Polygon","coordinates":[[[-106.0746,42.1485],[-106.0746,42.1485],[-106.0746,42.1485],[-106.0746,42.1485],[-106.0746,42.1485],[-106.0746,42.1485],[-106.0746,42.1485],[-106.0746,42.1485]]],"description":["Washington"]},"tenant_id":"00000000-0000-0000-0000-000000000000","originalId":"1234","updatedAt":"2024-08-26T00:00:00","website":"https://www.example.com/","organizationUrl":"https://www.example.org/","translation":{"displayName":"FINANCIAL AND FOOD ASSISTANCE | EXAMPLE ORGANIZATION","fees":"n/a","hours":"Monday 11:00am - 4:30pm;Tuesday 11:00am - 6:00pm;Wednesday 11:00am - 4:30pm;Thursday 11:00am - 6:00pm","locale":"en","taxonomies":[{"code":"CW-0000.0000","name":"Rental Deposit Assistance"}],"serviceName":"FINANCIAL AND FOOD ASSISTANCE","eligibilities":"Rental Assistance is limited to families and individuals.","requiredDocuments":[],"applicationProcess":"Walk-In;Call","alert":"We are currently experiencing high call volumes. Please be patient and leave a message if you are unable to reach us.","alertStartDate":"2026-09-08","serviceDescription":"Emergency financial assistance to help with:\n- Rental and utility assistance\n- Help with first month rent\n- Utility assistance \nFood Pantry including items\n- Fresh and Shelf-Stable Food\n- Personal hygiene items\n- Diapers\n- Prescriptions","organizationDescription":"We are a nonprofit community based volunteer organizations with goals to alleviate poverty and homelessness, encourage self-sufficiency, to allocate funds and resources efficiently, and to provide a \"hands-up\" to those in need.","languages":["English","Spanish"]},"facetsEn":[{"code":"Benton County","taxonomyName":"Area Served by County","termName":"Benton County"},{"code":"People with low income","taxonomyName":"Specialization","termName":"People with low income"}]}
    */
   resource: TransformedResourceOpenApiDto;
 }
@@ -2220,171 +2487,6 @@ export interface ServiceDetailResponseDto {
   taxonomyPath: string[];
 }
 
-export interface CrawlerTrafficCountsDto {
-  /**
-   * 403 from bot protection.
-   * @example 120
-   */
-  blocked: number;
-  /**
-   * Denied on an observe-only host; the page was served.
-   * @example 40
-   */
-  logged: number;
-  /**
-   * 403 from the per-IP rate limit.
-   * @example 5
-   */
-  rateLimited: number;
-  /**
-   * Allowed crawlers, served.
-   * @example 900
-   */
-  allowed: number;
-  /**
-   * 429 from the per-tenant load limit.
-   * @example 0
-   */
-  shed: number;
-  /**
-   * Sum of all outcomes.
-   * @example 1065
-   */
-  total: number;
-}
-
-export interface CrawlerTrafficByCrawlerDto {
-  /**
-   * 403 from bot protection.
-   * @example 120
-   */
-  blocked: number;
-  /**
-   * Denied on an observe-only host; the page was served.
-   * @example 40
-   */
-  logged: number;
-  /**
-   * 403 from the per-IP rate limit.
-   * @example 5
-   */
-  rateLimited: number;
-  /**
-   * Allowed crawlers, served.
-   * @example 900
-   */
-  allowed: number;
-  /**
-   * 429 from the per-tenant load limit.
-   * @example 0
-   */
-  shed: number;
-  /**
-   * Sum of all outcomes.
-   * @example 1065
-   */
-  total: number;
-  /**
-   * Arcjet bot name; empty for requests with no identified crawler (unidentified clients, load-limit 429s).
-   * @example "AHREFS_CRAWLER"
-   */
-  crawler: string;
-  /** @example "seo" */
-  classification: "seo" | "nefarious" | "unknown";
-}
-
-export interface CrawlerTrafficSeriesPointDto {
-  /**
-   * 403 from bot protection.
-   * @example 120
-   */
-  blocked: number;
-  /**
-   * Denied on an observe-only host; the page was served.
-   * @example 40
-   */
-  logged: number;
-  /**
-   * 403 from the per-IP rate limit.
-   * @example 5
-   */
-  rateLimited: number;
-  /**
-   * Allowed crawlers, served.
-   * @example 900
-   */
-  allowed: number;
-  /**
-   * 429 from the per-tenant load limit.
-   * @example 0
-   */
-  shed: number;
-  /**
-   * Sum of all outcomes.
-   * @example 1065
-   */
-  total: number;
-  /**
-   * Start of the UTC hour or day.
-   * @example "2026-11-17T14:00:00.000Z"
-   */
-  bucket: string;
-}
-
-export interface CrawlerTrafficResponse {
-  /** @example "day" */
-  granularity: "hour" | "day";
-  totals: CrawlerTrafficCountsDto;
-  /** Per crawler and classification, largest total first (top 100). */
-  byCrawler: CrawlerTrafficByCrawlerDto[];
-  /** Non-empty hour or day buckets in the range, oldest first. */
-  series: CrawlerTrafficSeriesPointDto[];
-}
-
-export interface CrawlerTrafficBucketDto {
-  /**
-   * Start of the UTC hour the requests fall in (minutes, seconds and milliseconds must be zero). At most 7 days old and not in the future.
-   * @example "2026-11-17T14:00:00.000Z"
-   */
-  hour: string;
-  /**
-   * Arcjet bot name, e.g. `AHREFS_CRAWLER`. Empty when no crawler was identified (unidentified client, or a load-limit 429).
-   * @maxLength 64
-   * @example "AHREFS_CRAWLER"
-   */
-  crawler: string;
-  /**
-   * blocked: 403 from bot protection. logged: denied on an observe-only host, served. rate_limited: 403 from the per-IP rate limit. allowed: an allowed crawler, served. shed: 429 from the per-tenant load limit.
-   * @example "blocked"
-   */
-  outcome: "blocked" | "logged" | "rate_limited" | "allowed" | "shed";
-  /**
-   * Classification from Norse `classifyBlockedTraffic`.
-   * @example "seo"
-   */
-  classification: "seo" | "nefarious" | "unknown";
-  /**
-   * Requests to add to the bucket.
-   * @min 1
-   * @max 10000000
-   * @example 42
-   */
-  count: number;
-}
-
-export interface RecordCrawlerTrafficDto {
-  /** Per-bucket deltas for the tenant in x-tenant-id (max 1000). */
-  buckets: CrawlerTrafficBucketDto[];
-}
-
-export interface RecordCrawlerTrafficResponseDto {
-  /**
-   * Requests added across all buckets.
-   * @example 42
-   */
-  recorded: number;
-}
-
 export interface OrchestrationConfigControllerGetCustomAttributesParams {
   /**
    * Optional schema name to filter custom attributes
@@ -2537,12 +2639,17 @@ export interface SearchControllerGetResourcesParams {
   /** Comma delimited list of longitude,latitude */
   coords?: string[];
   /**
-   * Search an area instead of a point: one or more Region ids (comma list, up to 20), e.g. `county:53077` or `county:53077,county:53033` — `state:XX`, `county:<5-digit FIPS>`, `place:<7-digit Census GEOID>` or `zip:<5 digits>`. A resource matching any of them is returned; `area_match` says what matching means. Takes precedence over `coords`: `distance` and `geo_type` are ignored, and `coords`, if sent, only sets the origin for `sort=distance`. Unknown ids are a 400. Ids come from `GET /geocoding/forward` (`region_id`). See docs/area-search.md.
+   * Search an area instead of a point: one or more Region ids (comma list, up to 20), e.g. `county:53077` or `county:53077,county:53033` — `state:XX`, `county:<5-digit FIPS>`, `place:<7-digit Census GEOID>` or `zip:<5 digits>`. A resource is returned when its service_area overlaps any of them or its location is inside one; with `distance`, also when its location is within `distance` miles of one (see `radius_match`). Takes precedence over `coords`: `geo_type` is ignored, and `coords`, if sent, only sets the origin for `sort=distance`. Unknown ids are a 400. Ids come from `GET /geocoding/forward` (`region_id`). See docs/area-search.md.
    * @example "county:53077"
    */
   region?: string;
-  /** Only with `region`. `located`: the resource is located inside the area; resources without a location are left out. `located_or_serving`: a resource with a location must be inside the area, one without a location matches when its service_area overlaps the area. `serving`: located inside the area OR its service_area overlaps it. Absent: the tenant default from the CMS, else `located_or_serving`. */
+  /**
+   * Deprecated and ignored; the response carries `Deprecation: true`. An area search lists resources whose service_area overlaps the area or whose location is inside it. Use `distance` and `radius_match` to reach past it.
+   * @deprecated
+   */
   area_match?: "located" | "located_or_serving" | "serving";
+  /** Only with `region` and `distance` > 0: what the radius reaches. `located`: resources whose location is within `distance` miles of the area. `serving`: resources whose service_area reaches within `distance` miles of it. Absent: the tenant default from the CMS, else `located`. */
+  radius_match?: "located" | "serving";
   /** Only with `region`. Which resources with neither a location nor a service_area, which cannot be placed in any area, are also returned in every area search: `none`, `virtual` (only virtual services) or `all`. Absent: the tenant default from the CMS, else `virtual`. */
   unlocated?: "none" | "virtual" | "all";
   filters?: object;
@@ -2551,7 +2658,7 @@ export interface SearchControllerGetResourcesParams {
   /** Comma-delimited HSIS taxonomy codes used as a hard scope for hybrid search (e.g. BM-1400,BM-1700) */
   taxonomy?: string | string[];
   /**
-   * Radius in miles. Only takes effect when `coords` is also set; ignored with `region`.
+   * Radius in miles. With `coords`: resources within this distance of the point. With `region`: miles past the area's outline (0–100, 0 = the area only); the area grown by this many miles is in `GET /regions/:id?distance=`. Otherwise ignored.
    * @min 0
    * @default 0
    */
@@ -2606,12 +2713,17 @@ export interface SearchControllerGetResourcesPostParams {
   /** Comma delimited list of longitude,latitude */
   coords?: string[];
   /**
-   * Search an area instead of a point: one or more Region ids (comma list, up to 20), e.g. `county:53077` or `county:53077,county:53033` — `state:XX`, `county:<5-digit FIPS>`, `place:<7-digit Census GEOID>` or `zip:<5 digits>`. A resource matching any of them is returned; `area_match` says what matching means. Takes precedence over `coords`: `distance` and `geo_type` are ignored, and `coords`, if sent, only sets the origin for `sort=distance`. Unknown ids are a 400. Ids come from `GET /geocoding/forward` (`region_id`). See docs/area-search.md.
+   * Search an area instead of a point: one or more Region ids (comma list, up to 20), e.g. `county:53077` or `county:53077,county:53033` — `state:XX`, `county:<5-digit FIPS>`, `place:<7-digit Census GEOID>` or `zip:<5 digits>`. A resource is returned when its service_area overlaps any of them or its location is inside one; with `distance`, also when its location is within `distance` miles of one (see `radius_match`). Takes precedence over `coords`: `geo_type` is ignored, and `coords`, if sent, only sets the origin for `sort=distance`. Unknown ids are a 400. Ids come from `GET /geocoding/forward` (`region_id`). See docs/area-search.md.
    * @example "county:53077"
    */
   region?: string;
-  /** Only with `region`. `located`: the resource is located inside the area; resources without a location are left out. `located_or_serving`: a resource with a location must be inside the area, one without a location matches when its service_area overlaps the area. `serving`: located inside the area OR its service_area overlaps it. Absent: the tenant default from the CMS, else `located_or_serving`. */
+  /**
+   * Deprecated and ignored; the response carries `Deprecation: true`. An area search lists resources whose service_area overlaps the area or whose location is inside it. Use `distance` and `radius_match` to reach past it.
+   * @deprecated
+   */
   area_match?: "located" | "located_or_serving" | "serving";
+  /** Only with `region` and `distance` > 0: what the radius reaches. `located`: resources whose location is within `distance` miles of the area. `serving`: resources whose service_area reaches within `distance` miles of it. Absent: the tenant default from the CMS, else `located`. */
+  radius_match?: "located" | "serving";
   /** Only with `region`. Which resources with neither a location nor a service_area, which cannot be placed in any area, are also returned in every area search: `none`, `virtual` (only virtual services) or `all`. Absent: the tenant default from the CMS, else `virtual`. */
   unlocated?: "none" | "virtual" | "all";
   filters?: object;
@@ -2671,12 +2783,17 @@ export interface SearchControllerGetPinsParams {
   /** Comma delimited list of longitude,latitude */
   coords?: string[];
   /**
-   * Search an area instead of a point: one or more Region ids (comma list, up to 20), e.g. `county:53077` or `county:53077,county:53033` — `state:XX`, `county:<5-digit FIPS>`, `place:<7-digit Census GEOID>` or `zip:<5 digits>`. A resource matching any of them is returned; `area_match` says what matching means. Takes precedence over `coords`: `distance` and `geo_type` are ignored, and `coords`, if sent, only sets the origin for `sort=distance`. Unknown ids are a 400. Ids come from `GET /geocoding/forward` (`region_id`). See docs/area-search.md.
+   * Search an area instead of a point: one or more Region ids (comma list, up to 20), e.g. `county:53077` or `county:53077,county:53033` — `state:XX`, `county:<5-digit FIPS>`, `place:<7-digit Census GEOID>` or `zip:<5 digits>`. A resource is returned when its service_area overlaps any of them or its location is inside one; with `distance`, also when its location is within `distance` miles of one (see `radius_match`). Takes precedence over `coords`: `geo_type` is ignored, and `coords`, if sent, only sets the origin for `sort=distance`. Unknown ids are a 400. Ids come from `GET /geocoding/forward` (`region_id`). See docs/area-search.md.
    * @example "county:53077"
    */
   region?: string;
-  /** Only with `region`. `located`: the resource is located inside the area; resources without a location are left out. `located_or_serving`: a resource with a location must be inside the area, one without a location matches when its service_area overlaps the area. `serving`: located inside the area OR its service_area overlaps it. Absent: the tenant default from the CMS, else `located_or_serving`. */
+  /**
+   * Deprecated and ignored; the response carries `Deprecation: true`. An area search lists resources whose service_area overlaps the area or whose location is inside it. Use `distance` and `radius_match` to reach past it.
+   * @deprecated
+   */
   area_match?: "located" | "located_or_serving" | "serving";
+  /** Only with `region` and `distance` > 0: what the radius reaches. `located`: resources whose location is within `distance` miles of the area. `serving`: resources whose service_area reaches within `distance` miles of it. Absent: the tenant default from the CMS, else `located`. */
+  radius_match?: "located" | "serving";
   /** Only with `region`. Which resources with neither a location nor a service_area, which cannot be placed in any area, are also returned in every area search: `none`, `virtual` (only virtual services) or `all`. Absent: the tenant default from the CMS, else `virtual`. */
   unlocated?: "none" | "virtual" | "all";
   filters?: object;
@@ -2685,7 +2802,7 @@ export interface SearchControllerGetPinsParams {
   /** Comma-delimited HSIS taxonomy codes used as a hard scope for hybrid search (e.g. BM-1400,BM-1700) */
   taxonomy?: string | string[];
   /**
-   * Radius in miles. Only takes effect when `coords` is also set; ignored with `region`.
+   * Radius in miles. With `coords`: resources within this distance of the point. With `region`: miles past the area's outline (0–100, 0 = the area only); the area grown by this many miles is in `GET /regions/:id?distance=`. Otherwise ignored.
    * @min 0
    * @default 0
    */
@@ -3067,7 +3184,31 @@ export interface GeocodingControllerReverseGeocodeParams {
 
 export type GeocodingControllerReverseGeocodeData = ReverseGeocodeResponseDto[];
 
+export interface RegionPublicControllerListByStateParams {
+  /**
+   * Uppercase state or territory postal code.
+   * @pattern ^[A-Z]{2}$
+   * @example "WA"
+   */
+  state: string;
+  /**
+   * Comma-separated Region types to list: `county`, `place`. Absent means both.
+   * @example "county,place"
+   */
+  types?: string;
+  /** Optional mirror of the x-tenant-id header, used as a CDN cache-key workaround for edges that ignore Vary headers. If provided, must exactly match x-tenant-id or the request is rejected with 400. */
+  tenant_id?: string;
+}
+
+export type RegionPublicControllerListByStateData = StateRegionsResponseDto;
+
 export interface RegionPublicControllerGetParams {
+  /**
+   * Also return the outline grown by this many miles (`reach_geometry`), the shape `GET /search?region=…&distance=…` reaches. 0–100; 0 or absent: the outline only.
+   * @min 0
+   * @max 100
+   */
+  distance?: number;
   /** Optional mirror of the x-tenant-id header, used as a CDN cache-key workaround for edges that ignore Vary headers. If provided, must exactly match x-tenant-id or the request is rejected with 400. */
   tenant_id?: string;
   /**
@@ -3403,12 +3544,35 @@ export interface AnalyticsControllerGetBlockedTrafficParams {
 
 export type AnalyticsControllerGetBlockedTrafficData = BlockedTrafficResponse;
 
+export interface AnalyticsControllerGetCrawlerTrafficParams {
+  /**
+   * ISO-8601 start. Rounded down to the UTC hour: the counts have 1-hour resolution.
+   * @example "2026-11-10T00:00:00Z"
+   */
+  start: string;
+  /**
+   * ISO-8601 end (inclusive: the hour containing it is included). Must be ≥ start, not in the future, and within 365 days of start.
+   * @example "2026-11-17T23:59:59Z"
+   */
+  end: string;
+  /**
+   * Series bucket size. `hour` is allowed for ranges up to 31 days.
+   * @default "day"
+   */
+  granularity?: "hour" | "day";
+}
+
+export type AnalyticsControllerGetCrawlerTrafficData = CrawlerTrafficResponse;
+
 export type AnalyticsControllerSendEventData = SendEventResponseDto;
 
 export type AnalyticsControllerSendBatchData = SendBatchResponseDto;
 
 export type BlockedTrafficInternalControllerRecordData =
   RecordBlockedTrafficResponseDto;
+
+export type CrawlerTrafficInternalControllerRecordData =
+  RecordCrawlerTrafficResponseDto;
 
 export interface TaxonomyScorecardControllerSearchTaxonomiesParams {
   /**
@@ -3770,26 +3934,3 @@ export interface ServiceControllerGetServiceByIdParams {
 }
 
 export type ServiceControllerGetServiceByIdData = ServiceDetailResponseDto;
-
-export interface AnalyticsControllerGetCrawlerTrafficParams {
-  /**
-   * ISO-8601 start. Rounded down to the UTC hour: the counts have 1-hour resolution.
-   * @example "2026-11-10T00:00:00Z"
-   */
-  start: string;
-  /**
-   * ISO-8601 end (inclusive: the hour containing it is included). Must be ≥ start, not in the future, and within 365 days of start.
-   * @example "2026-11-17T23:59:59Z"
-   */
-  end: string;
-  /**
-   * Series bucket size. `hour` is allowed for ranges up to 31 days.
-   * @default "day"
-   */
-  granularity?: "hour" | "day";
-}
-
-export type AnalyticsControllerGetCrawlerTrafficData = CrawlerTrafficResponse;
-
-export type CrawlerTrafficInternalControllerRecordData =
-  RecordCrawlerTrafficResponseDto;

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { MAX_AREA_DISTANCE_MI } from '@/types/areaSearch';
 import { LocationSearchBar } from '@/app/(app)/shared/components/search/location-search-bar';
 import { keepDialogOpenWhileAutocompleteIsOpen } from '@/app/(app)/shared/components/ui/autocomplete';
 import { Button } from '@/app/(app)/shared/components/ui/button';
@@ -26,6 +27,8 @@ import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import { usePrintableDirectoryCapability } from '@/app/(app)/shared/hooks/use-printable-directory-capability';
 import { PrintableDirectoryDefaultQueryConfigDto } from '@/lib/api/generated/data-contracts';
 import { AccessPolicy } from '@/types/printableDirectories';
+
+import { RegionSearchBadge } from './region-search-badge';
 
 import { Checkbox } from '@/app/(app)/shared/components/ui/checkbox';
 
@@ -152,10 +155,13 @@ export function EditDirectoryDialog({
     const normalizedLocationName =
       trimmedLocationName === everywhereLabel ? '' : trimmedLocationName;
     const parsedRadiusValue = Number(defaultRadius.trim());
-    // An area is searched as its shape: no radius (docs/area-search.md).
+    // With an area the radius is miles past its outline; blank is "Area
+    // only" (docs/area-search.md).
     const parsedRadius =
-      !regionId && defaultRadius.trim() && Number.isFinite(parsedRadiusValue)
-        ? parsedRadiusValue
+      defaultRadius.trim() && Number.isFinite(parsedRadiusValue)
+        ? regionId
+          ? Math.min(parsedRadiusValue, MAX_AREA_DISTANCE_MI)
+          : parsedRadiusValue
         : undefined;
 
     const defaultQueryConfig: PrintableDirectoryDefaultQueryConfigDto | null =
@@ -165,8 +171,8 @@ export function EditDirectoryDialog({
             coords: defaultCoords ?? undefined,
             radius: parsedRadius,
             regionId,
-            // Always the tenant's area match from the CMS; null also clears
-            // a value stored before the editor option was removed.
+            // Retired (the API ignores it); null clears a value stored
+            // before the editor option was removed.
             areaMatch: null,
           }
         : null;
@@ -343,11 +349,14 @@ export function EditDirectoryDialog({
         )}
 
         <div className="space-y-2">
-          <Label htmlFor="edit-directory-default-location-name">
-            {t('default_query_config.location_name_label', {
-              ns: 'page-directories',
-            })}
-          </Label>
+          <div className="flex items-center gap-2">
+            <Label htmlFor="edit-directory-default-location-name">
+              {t('default_query_config.location_name_label', {
+                ns: 'page-directories',
+              })}
+            </Label>
+            {regionId ? <RegionSearchBadge /> : null}
+          </div>
           <LocationSearchBar
             mode="standalone"
             inputId="edit-directory-default-location-name"
@@ -369,25 +378,40 @@ export function EditDirectoryDialog({
           />
         </div>
 
-        {!regionId && (
-          <div className="space-y-2">
-            <Label htmlFor="edit-directory-default-radius">
-              {t('default_query_config.radius_label', {
+        <div className="space-y-2">
+          <Label htmlFor="edit-directory-default-radius">
+            {regionId
+              ? t('default_query_config.radius_area_miles_label', {
+                  ns: 'page-directories',
+                })
+              : t('default_query_config.radius_label', {
+                  ns: 'page-directories',
+                  defaultValue: 'Default radius',
+                })}
+          </Label>
+          <Input
+            id="edit-directory-default-radius"
+            className="h-9 text-sm"
+            type="number"
+            min={0}
+            max={regionId ? MAX_AREA_DISTANCE_MI : 1000}
+            value={defaultRadius}
+            onChange={(event) => setDefaultRadius(event.target.value)}
+            aria-describedby={
+              regionId ? 'edit-directory-default-radius-help' : undefined
+            }
+          />
+          {regionId ? (
+            <p
+              id="edit-directory-default-radius-help"
+              className="text-muted-foreground text-xs"
+            >
+              {t('default_query_config.radius_area_help', {
                 ns: 'page-directories',
-                defaultValue: 'Default radius',
               })}
-            </Label>
-            <Input
-              id="edit-directory-default-radius"
-              className="h-9 text-sm"
-              type="number"
-              min={0}
-              max={1000}
-              value={defaultRadius}
-              onChange={(event) => setDefaultRadius(event.target.value)}
-            />
-          </div>
-        )}
+            </p>
+          ) : null}
+        </div>
 
         {canUploadLogo && (
           <div className="space-y-1">
