@@ -70,5 +70,13 @@
     "purge": "Kuraho ibyo ukunda byose kuri uru rutonde",
     "delete": "Siba uru rutonde",
     "share": "Sangiza uru rutonde"
+  },
+  "unavailable": {
+    "title": "Ntitwashoboye gufungura uru rutonde",
+    "description": "Uru rutonde ni urw'ibanga, cyangwa rwasibwe.",
+    "hint_owner": "Niba uru ari rwo rutonde rwawe, injira ukoresheje konti wakoresheje kugira ngo urushyireho.",
+    "hint_owner_signed_in": "Niba uru ari rwo rutonde rwawe, menya neza ko winjiye muri konti wakoresheje kugira ngo urushyireho.",
+    "hint_shared": "Niba hari umuntu wagusangije iyi link, musabe kugenzura niba urutonde rukiriho kandi ko rwashyizwe ahagaragara.",
+    "sign_in": "Injira"
   }
 }
