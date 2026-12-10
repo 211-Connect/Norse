@@ -18,7 +18,10 @@ export function ResultsSortV2() {
   return (
     <>
       {showsSort({ queryType, isV2 }) && <SortSelect isV2={isV2} />}
-      <span className="bg-control-border h-5 w-px md:hidden" aria-hidden="true" />
+      <span
+        className="bg-control-border h-5 w-px md:hidden"
+        aria-hidden="true"
+      />
       <ToolbarFilterButton />
     </>
   );
