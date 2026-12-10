@@ -255,10 +255,7 @@ for (const viewport of [
       }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
 
       const labelOf = (index: number) =>
-        options
-          .nth(index)
-          .locator('xpath=ancestor::div[1]/label')
-          .innerText();
+        options.nth(index).locator('xpath=ancestor::div[1]/label').innerText();
       const [firstLabel, secondLabel] = [await labelOf(0), await labelOf(1)];
       const option = (label: string) =>
         page
@@ -285,6 +282,50 @@ for (const viewport of [
       await expect(option(secondLabel)).toHaveAttribute(
         'data-state',
         'checked',
+      );
+    });
+
+    test('Back after a second filter click unticks only the second', async ({
+      page,
+    }) => {
+      const openFilters = page.getByRole('button', { name: /^filter$/i });
+      const options = page.locator('button[role=checkbox]:visible');
+      await expect(async () => {
+        if (await openFilters.isVisible()) await openFilters.click();
+        await expect(options.nth(1)).toBeVisible({ timeout: 3000 });
+      }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
+
+      const labelOf = (index: number) =>
+        options.nth(index).locator('xpath=ancestor::div[1]/label').innerText();
+      const [firstLabel, secondLabel] = [await labelOf(0), await labelOf(1)];
+      const option = (label: string) =>
+        page
+          .locator('label')
+          .filter({ hasText: label })
+          .getByRole('checkbox')
+          .first();
+      const filterKeys = () =>
+        [...new URL(page.url()).searchParams.keys()].filter((key) =>
+          key.startsWith('filters'),
+        );
+
+      await option(firstLabel).click();
+      await expect(() => expect(filterKeys()).toHaveLength(1)).toPass({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await option(secondLabel).click();
+      await expect(() => expect(filterKeys()).toHaveLength(2)).toPass({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+
+      await page.goBack();
+      await expect(() => expect(filterKeys()).toHaveLength(1)).toPass({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await expect(option(firstLabel)).toHaveAttribute('data-state', 'checked');
+      await expect(option(secondLabel)).toHaveAttribute(
+        'data-state',
+        'unchecked',
       );
     });
   });
