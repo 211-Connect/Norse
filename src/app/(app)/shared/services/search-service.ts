@@ -30,7 +30,7 @@ import { SortOption } from '../utils/getSortOption';
 import { transformFacetsToArray } from '../utils/toFacetsWithTranslation';
 import { getApiHeaders } from '@/lib/api';
 import { analyticsContextHeaders } from '@/lib/analytics-context/context-headers';
-import { isCommonSearch } from '../lib/common-search';
+import { isCacheableSearch } from '../lib/common-search';
 import {
   type RefinementNavFrom,
   searchNavHeaders,
@@ -255,6 +255,11 @@ export async function findResources(
     ttl?: Seconds;
     /** Fetch and rewrite the cached value (warm-up jobs only). */
     refresh?: boolean;
+    /**
+     * A landing page's own search: its first page is written to Redis
+     * whatever the topic's query type (`isCacheableSearch`).
+     */
+    landing?: boolean;
     /** Count the search in the search metrics; off for warm-up jobs. */
     record?: boolean;
     /**
@@ -264,7 +269,13 @@ export async function findResources(
     navFrom?: RefinementNavFrom;
   } = {},
 ) {
-  const { ttl = ONE_HOUR, refresh = false, record = true, navFrom } = options;
+  const {
+    ttl = ONE_HOUR,
+    refresh = false,
+    record = true,
+    navFrom,
+    landing = false,
+  } = options;
   let cacheHit = false;
   const result = await withCache(
     `search_results:${tenantId}:${locale}:${stableHash({ query, page, limit, searchEngine })}`,
@@ -278,7 +289,16 @@ export async function findResources(
         searchEngine,
         navFrom,
       }),
-    { redis: true, memory: isCommonSearch(query, page), ttl, refresh },
+    // Every search reads Redis; only the ones likely to be asked for again
+    // are written to it (docs/caching.md). None are kept in memory: a page of
+    // results is large and a Redis read of it is cheap.
+    {
+      redis: true,
+      redisWrite: isCacheableSearch(query, page, searchEngine, { landing }),
+      memory: false,
+      ttl,
+      refresh,
+    },
     (value) => value.results.length > 0,
     (hit) => {
       cacheHit = hit;

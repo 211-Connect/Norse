@@ -3,6 +3,11 @@ import { LRUCache } from 'lru-cache';
 
 import { cacheService } from '@/cacheService';
 import { createLogger } from '@/lib/logger';
+import { recordCacheRequest, recordCacheWrite } from '@/lib/telemetry/cache';
+import {
+  compressForCache,
+  decompressFromCache,
+} from '@/utilities/cacheCompression';
 import { createSingleFlight } from '@/utilities/singleFlight';
 
 const log = createLogger('withCache');
@@ -41,6 +46,13 @@ export type CacheKey =
 
 export type CacheConfig = {
   redis?: boolean;
+  /**
+   * Write a fetched value to Redis; default: same as `redis`. `redis: true,
+   * redisWrite: false` reads Redis but never fills it, for values that are
+   * rarely asked for twice but may have been written by someone else (a
+   * search the landing-page warm-up stored).
+   */
+  redisWrite?: boolean;
   memory?: boolean;
   ttl?: Seconds;
   /**
@@ -87,13 +99,6 @@ export const MEMORY_CACHE_LIMITS: Partial<Record<CacheFeature, MemoryLimit>> = {
   app_config: { maxEntries: 256, maxBytes: 16 * MB },
   search_config: { maxEntries: 256, maxBytes: 16 * MB },
   search_suggestions: { maxEntries: 1024, maxBytes: 64 * MB },
-  // Only common searches (docs/caching.md), one page of results each. They
-  // change only when the directory's data does, so they stay 15 minutes.
-  search_results: {
-    maxEntries: 4096,
-    maxBytes: 128 * MB,
-    ttlSeconds: FIFTEEN_MINUTES,
-  },
   region_area: { maxEntries: 2048, maxBytes: 64 * MB },
   // Landing pages (docs/landing-pages.md, "Caching"): the version is read on
   // every page view, the resolved page and the page list are keyed by it.
@@ -195,6 +200,8 @@ export const withCache = async <T>(
     memory = DEFAULT_CACHE_CONFIG.memory,
     refresh = false,
   } = config;
+  const redisWrite = config.redisWrite ?? redis;
+  const feature = cacheFeatureOf(key);
 
   // Telemetry must never break the cache.
   const report = (hit: boolean) => {
@@ -211,6 +218,7 @@ export const withCache = async <T>(
       if (memCachedValue !== undefined) {
         try {
           const parsed = JSON.parse(memCachedValue);
+          recordCacheRequest(feature, 'memory');
           report(true);
           return parsed;
         } catch (parseError) {
@@ -228,7 +236,8 @@ export const withCache = async <T>(
 
   if (redis && !refresh) {
     try {
-      const cachedValue = await cacheService.get(key);
+      const stored = await cacheService.getBuffer(key);
+      const cachedValue = stored ? await decompressFromCache(stored) : null;
       if (cachedValue) {
         try {
           const parsed = JSON.parse(cachedValue);
@@ -239,6 +248,7 @@ export const withCache = async <T>(
               log.error({ err: error, key }, 'Error writing to memory cache');
             }
           }
+          recordCacheRequest(feature, 'redis');
           report(true);
           return parsed;
         } catch (parseError) {
@@ -265,13 +275,12 @@ export const withCache = async <T>(
     const serialized = JSON.stringify(value);
 
     if (shouldCache(value)) {
-      if (redis) {
+      if (redisWrite) {
         try {
-          await cacheService.set(
-            key,
-            serialized,
-            config.ttl ?? FIFTEEN_MINUTES,
-          );
+          const { value: stored, compressed } =
+            await compressForCache(serialized);
+          await cacheService.set(key, stored, config.ttl ?? FIFTEEN_MINUTES);
+          recordCacheWrite(feature, stored.length, compressed);
         } catch (error) {
           log.error({ err: error, key }, 'Error writing to Redis cache');
         }
@@ -288,6 +297,8 @@ export const withCache = async <T>(
 
     return { value, serialized };
   });
+
+  recordCacheRequest(feature, refresh ? 'refresh' : 'miss');
 
   let result: Awaited<typeof promise>;
   try {

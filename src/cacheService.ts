@@ -155,7 +155,7 @@ export class CacheService {
     }
   }
 
-  async set(key: string, value: string, ttl?: number): Promise<void> {
+  async set(key: string, value: string | Buffer, ttl?: number): Promise<void> {
     try {
       await this.ensureConnection();
       if (!this.client) {
@@ -170,6 +170,22 @@ export class CacheService {
       );
     } catch (error) {
       log.error({ err: error, db: this.db }, 'Redis set error');
+    }
+  }
+
+  /**
+   * The raw bytes of a value, for values that may be stored gzipped
+   * (`withCache`, see cacheCompression.ts). Null on a miss or an error.
+   */
+  async getBuffer(key: string): Promise<Buffer | null> {
+    try {
+      await this.ensureConnection();
+      if (!this.client) return null;
+      const client = this.client;
+      return await trackDependency('redis', 'get', () => client.getBuffer(key));
+    } catch (error) {
+      log.error({ err: error, db: this.db }, 'Redis get error');
+      return null;
     }
   }
 

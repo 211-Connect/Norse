@@ -131,7 +131,7 @@ export async function warmTenantLandingPages(
   summary.pages = pages.length;
 
   const { searchEngine, resultsLimit, showAllResultsOnMap } = appConfig.search;
-  const cache = { ttl: LANDING_SEARCH_TTL, refresh: !cached };
+  const cache = { ttl: LANDING_SEARCH_TTL, refresh: !cached, landing: true };
   const topicOf = (topic: LandingPageTopic): LandingSearchPage['topic'] => ({
     name: topic.name ?? '',
     search: topic.search,
