@@ -69,6 +69,7 @@ const IMAGE_PREFIX = 'result-point';
 const STACK: ExpressionSpecification = ['get', 'stack'];
 const RESOURCES: ExpressionSpecification = ['get', 'resources'];
 const TONE: ExpressionSpecification = ['get', 'tone'];
+const LINKED: ExpressionSpecification = ['to-boolean', ['get', 'linked']];
 const IS_SHARED: ExpressionSpecification = ['>', RESOURCES, 1];
 
 /** Circle radius by zoom: small when zoomed out, so density shows instead of a blot. */
@@ -163,7 +164,7 @@ const COUNT_ICON_IMAGE: ExpressionSpecification = [
     'concat',
     IMAGE_PREFIX,
     '/',
-    ['case', ['get', 'linked'], 'linked', TONE],
+    ['case', LINKED, 'linked', TONE],
     '/',
     ['case', ['>', RESOURCES, MAX_COUNT], 'many', ['to-string', RESOURCES]],
   ],
@@ -503,6 +504,7 @@ export const removePointsLayer = (map: MapLibreMap) => {
 };
 
 const HIT_LAYERS = [layerIds('list').circles, layerIds('subtle').circles];
+const COUNT_LAYERS = [layerIds('list').counts, layerIds('subtle').counts];
 
 /**
  * What the map shows now, for tests to read from the page (the canvas has no
@@ -513,17 +515,18 @@ export const describeShownPoints = (map: MapLibreMap) => {
     return { places: 0, counts: 0 };
   }
 
-  // A shared address's circle is still there, transparent, under its count.
-  const shown = map.queryRenderedFeatures({ layers: HIT_LAYERS });
-  const keys = (keep: (feature: MapGeoJSONFeature) => boolean) =>
-    new Set(shown.filter(keep).map((feature) => feature.properties.key)).size;
+  const places = (layers: string[]) =>
+    new Set(
+      map
+        .queryRenderedFeatures({ layers })
+        .map((feature) => feature.properties.key),
+    ).size;
 
+  // The count layer holds only counts whose image was drawn: a shared
+  // address's circle is still there, transparent, under a count that failed.
   return {
-    places: keys(() => true),
-    counts:
-      map.getZoom() >= COUNTS_MIN_ZOOM
-        ? keys((feature) => feature.properties.resources > 1)
-        : 0,
+    places: places(HIT_LAYERS),
+    counts: map.getZoom() >= COUNTS_MIN_ZOOM ? places(COUNT_LAYERS) : 0,
   };
 };
 
