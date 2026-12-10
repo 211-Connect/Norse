@@ -8,7 +8,6 @@ import { Image } from '@/app/(app)/shared/components/image';
 import { MainSearchLayout } from '@/app/(app)/shared/components/search/main-search-layout/main-search-layout';
 import { Button } from '@/app/(app)/shared/components/ui/button';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
-import { useFlag } from '@/app/(app)/shared/hooks/use-flag';
 
 type TourPositionPreference = 'above' | 'below';
 
@@ -16,7 +15,7 @@ export function HeroSection() {
   const appConfig = useAppConfig();
   const { setCurrentStep, setIsOpen, setSteps } = useTour();
   const { t } = useTranslation('page-home');
-  const showHomePageTour = useFlag('showHomePageTour');
+  const showHomePageTour = appConfig.brand.showHomePageTour;
   const homeSearchTriggerRef = useRef<HTMLButtonElement | null>(null);
   const takeTourLabel =
     t('take_a_tour', {

@@ -4,7 +4,10 @@ import { title } from 'radash';
 import { ResourceComponentId } from '@/app/(app)/features/resource/types/component-ids';
 import { ResourceDirectory } from '@/payload/payload-types';
 
-import { superAdminOrSupportOrTenantAccess } from '../../Users/access/roles';
+import {
+  superAdminOrSupportAccess,
+  superAdminOrSupportOrTenantAccess,
+} from '../../Users/access/roles';
 import { customAttributeFields } from '../fields/customAttributeFields';
 
 type ResourceConfig = NonNullable<ResourceDirectory['resource']>;
@@ -19,6 +22,8 @@ export const getCustomLayoutComponentLabel = (componentId: string) => {
       return 'Data Attribution';
     case ResourceComponentId.CATEGORIES:
       return 'Taxonomies';
+    case ResourceComponentId.CATEGORIES_PLAIN:
+      return 'Taxonomies (no links)';
     case ResourceComponentId.ORGANIZATION_URL:
       return 'Organization URL';
     case ResourceComponentId.ORGANIZATION_NAME:
@@ -108,6 +113,16 @@ export const resource: Tab = {
       access: {
         create: superAdminOrSupportOrTenantAccess,
         update: superAdminOrSupportOrTenantAccess,
+      },
+    },
+    {
+      name: 'showFeedbackButton',
+      type: 'checkbox',
+      label: 'Show feedback button on resource pages',
+      defaultValue: true,
+      access: {
+        create: superAdminOrSupportAccess,
+        update: superAdminOrSupportAccess,
       },
     },
     {

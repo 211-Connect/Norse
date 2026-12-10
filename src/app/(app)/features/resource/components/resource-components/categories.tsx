@@ -8,20 +8,19 @@ import { Link } from '@/app/(app)/shared/components/link';
 import { Badge, badgeVariants } from '@/app/(app)/shared/components/ui/badge';
 import { Typography } from '@/app/(app)/shared/components/ui/typography';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
-import { useFlag } from '@/app/(app)/shared/hooks/use-flag';
 import { cn } from '@/app/(app)/shared/lib/utils';
 import { Resource, Taxonomy } from '@/types/resource';
 
 export function CategoriesComponent({
   resource,
+  asLinks = true,
 }: {
   resource: Pick<Resource, 'categories'>;
+  /** Each taxonomy links to a search for it; false shows plain badges. */
+  asLinks?: boolean;
 }) {
   const { t } = useTranslation('page-resource');
   const appConfig = useAppConfig();
-  const turnResourceCardTaxonomiesIntoLinks = useFlag(
-    'turnResourceCardTaxonomiesIntoLinks',
-  );
 
   const categories = useMemo(() => {
     return (resource.categories ?? []).filter(
@@ -40,7 +39,7 @@ export function CategoriesComponent({
       </Typography>
       <div className="flex flex-wrap gap-1">
         {categories.map((el: Taxonomy) => {
-          return turnResourceCardTaxonomiesIntoLinks && el.code && el.name ? (
+          return asLinks && el.code && el.name ? (
             <Link
               key={el?.code}
               className={cn(badgeVariants(), 'hover:underline')}
@@ -56,4 +55,12 @@ export function CategoriesComponent({
       </div>
     </div>
   );
+}
+
+export function CategoriesPlainComponent({
+  resource,
+}: {
+  resource: Pick<Resource, 'categories'>;
+}) {
+  return <CategoriesComponent resource={resource} asLinks={false} />;
 }

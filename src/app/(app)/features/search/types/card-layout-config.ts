@@ -13,7 +13,6 @@ export type SearchCardCustomAttributeConfig = NonNullable<
 export const DEFAULT_SEARCH_CARD_LAYOUT: SearchCardLayoutConfig = [
   { componentId: SearchCardComponentId.BADGES },
   { componentId: SearchCardComponentId.RESOURCE_NAME },
-  { componentId: SearchCardComponentId.SERVICE_NAME },
   { componentId: SearchCardComponentId.ADDRESS },
   { componentId: SearchCardComponentId.PHONE },
   { componentId: SearchCardComponentId.WEBSITE },

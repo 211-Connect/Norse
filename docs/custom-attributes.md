@@ -86,3 +86,27 @@ component instead of relying on Custom Attributes:
 
 The enum options automatically show up as selectable items in both layout editors since the Payload
 `select` options are generated from `Object.values(ResourceComponentId)` / `Object.values(SearchCardComponentId)`.
+
+## Layout items instead of feature flags
+
+Whether a built-in item shows is decided by the layout alone. Don't add a
+feature flag that hides or restyles one layout item; add a layout item (or a
+variant of one) instead:
+
+- **Service Name** (`serviceName`) shows whenever it is in the layout and the
+  resource has a service name. It is not in the default layouts, so a
+  directory that wants it turns on the custom layout and adds the row. (It
+  used to be gated by the `showSearchAndResourceServiceName` flag; the
+  "Provider Name" sort that flag also controlled is now Search → Search
+  Settings → `providerNameSort`.)
+- **Taxonomies** (`categories`) links each taxonomy to a search for it;
+  **Taxonomies (no links)** (`categoriesPlain`) shows the same badges without
+  links. Both use `CategoriesComponent` (`asLinks`). This replaced the
+  `turnResourceCardTaxonomiesIntoLinks` flag.
+
+Migration `20261209_104507_flags_to_settings` wrote out the old default
+layout, with Service Name, for directories that had the flag on and no
+custom layout, and removed Service Name rows that the flag had been hiding.
+Its destructive part (`destructive/`, run after release) turns `categories`
+into `categoriesPlain` for directories that had links off, then drops the old
+columns.

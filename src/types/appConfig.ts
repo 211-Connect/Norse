@@ -58,6 +58,8 @@ export type AppConfig = {
     faviconUrl?: string;
     openGraphUrl?: string;
     ctaText?: string;
+    /** "Take a tour" button on the home page hero. */
+    showHomePageTour: boolean;
     theme: {
       primaryColor?: string;
       secondaryColor?: string;
@@ -75,16 +77,6 @@ export type AppConfig = {
     enablePrintableDirectories: boolean;
     enableOrganizationSearch: boolean;
     requireUserLocation: boolean;
-    showAgeFilter: boolean;
-    showFeedbackButtonGlobal: boolean;
-    showFeedbackButtonOnResourcePages: boolean;
-    showHomePageTour: boolean;
-    showPrintButton: boolean;
-    showSearchAndResourceServiceName: boolean;
-    showSuggestionListTaxonomyBadge: boolean;
-    showOrganizationLocationBadge: boolean;
-    showUseMyLocationButtonOnDesktop: boolean;
-    turnResourceCardTaxonomiesIntoLinks: boolean;
     requireAuthenticationForFavorites: boolean;
     /** SEO landing pages and their sitemaps (docs/landing-pages.md). */
     enableLandingPages: boolean;
@@ -118,6 +110,8 @@ export type AppConfig = {
     favoritesButtonLabel?: string;
     feedbackButtonLabel?: string;
     feedbackUrl?: string;
+    /** Feedback button in the header, on every page. */
+    showFeedbackButton: boolean;
     safeExit?: {
       enabled?: boolean;
       text?: string;
@@ -159,6 +153,8 @@ export type AppConfig = {
       leftColumn: NonNullable<ResourceDirectory['resource']>['leftColumn'];
       rightColumn: NonNullable<ResourceDirectory['resource']>['rightColumn'];
     };
+    /** Feedback button in the resource page's action bar. */
+    showFeedbackButton: boolean;
   };
   search: {
     facets: {
@@ -180,6 +176,14 @@ export type AppConfig = {
     searchEngine: SearchEngine;
     resultsLimit: number;
     showAllResultsOnMap: boolean;
+    /** Offer the "Provider Name" (organization) sort on search results. */
+    providerNameSort: boolean;
+    showAgeFilter: boolean;
+    searchBar: {
+      showTaxonomyBadge: boolean;
+      showOrganizationLocationBadge: boolean;
+      showMyLocationButtonOnDesktop: boolean;
+    };
     pinnedResourcesMode: 'ignore' | 'boost' | 'top';
     /** Sent as `radius_match` with every area search with a radius. */
     radiusMatch: RadiusMatch;

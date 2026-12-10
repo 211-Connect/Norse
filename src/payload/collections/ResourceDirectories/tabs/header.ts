@@ -3,7 +3,10 @@ import { Tab } from 'payload';
 import { customMenuField } from '@/payload/fields/customMenuField';
 import { generateUrlFields } from '@/payload/fields/urlField';
 
-import { superAdminOrSupportOrTenantAccess } from '../../Users/access/roles';
+import {
+  superAdminOrSupportAccess,
+  superAdminOrSupportOrTenantAccess,
+} from '../../Users/access/roles';
 
 export const header: Tab = {
   name: 'header',
@@ -92,6 +95,20 @@ export const header: Tab = {
           access: {
             create: superAdminOrSupportOrTenantAccess,
             update: superAdminOrSupportOrTenantAccess,
+          },
+        },
+        {
+          name: 'showFeedbackButton',
+          type: 'checkbox',
+          label: 'Show feedback button in the header',
+          defaultValue: false,
+          admin: {
+            description:
+              'Resource pages have their own setting on the Resource tab.',
+          },
+          access: {
+            create: superAdminOrSupportAccess,
+            update: superAdminOrSupportAccess,
           },
         },
       ],

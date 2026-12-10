@@ -68,11 +68,10 @@ export function SearchBar({
     searchTerm.trim().length > 0 &&
     (searchTerm !== suggestionTerm || isFetchingSuggestions);
 
-  const showTaxonomyBadge = useFlag('showSuggestionListTaxonomyBadge');
+  const showTaxonomyBadge = appConfig.search.searchBar.showTaxonomyBadge;
   const enableOrganizationSearch = useFlag('enableOrganizationSearch');
-  const showOrganizationLocationBadge = useFlag(
-    'showOrganizationLocationBadge',
-  );
+  const showOrganizationLocationBadge =
+    appConfig.search.searchBar.showOrganizationLocationBadge;
   const suggestions = appConfig.suggestions;
   const topics = appConfig.topics;
 

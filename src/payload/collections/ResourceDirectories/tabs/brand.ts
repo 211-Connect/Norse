@@ -1,6 +1,9 @@
 import { Tab } from 'payload';
 
-import { superAdminOrSupportOrTenantAccess } from '../../Users/access/roles';
+import {
+  superAdminOrSupportAccess,
+  superAdminOrSupportOrTenantAccess,
+} from '../../Users/access/roles';
 
 export const brand: Tab = {
   name: 'brand',
@@ -63,6 +66,20 @@ export const brand: Tab = {
           },
         },
       ],
+    },
+    {
+      name: 'showHomePageTour',
+      type: 'checkbox',
+      label: 'Show home page tour',
+      defaultValue: false,
+      admin: {
+        description:
+          'Shows a "Take a tour" button on the home page that walks visitors through the search bar.',
+      },
+      access: {
+        create: superAdminOrSupportAccess,
+        update: superAdminOrSupportAccess,
+      },
     },
     {
       type: 'row',

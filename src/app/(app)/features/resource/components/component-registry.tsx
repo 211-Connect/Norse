@@ -13,6 +13,7 @@ import {
   AttributionComponent,
   BadgesComponent,
   CategoriesComponent,
+  CategoriesPlainComponent,
   ContactsComponent,
   CustomAttributeComponent,
   DescriptionComponent,
@@ -83,6 +84,7 @@ export const componentRegistry: Record<
   [ResourceComponentId.SERVICE_AREA]: ServiceAreaComponent,
   [ResourceComponentId.DESCRIPTION]: DescriptionComponent,
   [ResourceComponentId.CATEGORIES]: CategoriesComponent,
+  [ResourceComponentId.CATEGORIES_PLAIN]: CategoriesPlainComponent,
   [ResourceComponentId.LAST_ASSURED]: LastAssuredComponent,
   [ResourceComponentId.ATTRIBUTION]: AttributionComponent,
   [ResourceComponentId.MAP]: MapComponent,
@@ -132,10 +134,7 @@ export function shouldComponentRender(
     case ResourceComponentId.RESOURCE_NAME:
       return Boolean(resource.name);
     case ResourceComponentId.SERVICE_NAME:
-      return (
-        appConfig.featureFlags.showSearchAndResourceServiceName &&
-        Boolean(resource.serviceName)
-      );
+      return Boolean(resource.serviceName);
     case ResourceComponentId.LOCATION_NAME:
       return Boolean(resource.locationName);
     case ResourceComponentId.LOCATION_NAME_SUBTITLE:
@@ -189,6 +188,7 @@ export function shouldComponentRender(
     case ResourceComponentId.ATTRIBUTION:
       return Boolean(resource.attribution);
     case ResourceComponentId.CATEGORIES:
+    case ResourceComponentId.CATEGORIES_PLAIN:
       return Boolean(resource.categories?.length);
     case ResourceComponentId.MAP:
       return Boolean(

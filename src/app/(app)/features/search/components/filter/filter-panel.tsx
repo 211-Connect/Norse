@@ -46,7 +46,7 @@ export function FilterPanel({
 }: FilterPanelProps) {
   const { t } = useTranslation();
   const appConfig = useAppConfig();
-  const showAgeFilter = appConfig.featureFlags.showAgeFilter;
+  const showAgeFilter = appConfig.search.showAgeFilter;
   const { filters } = useSearchResults();
   const searchCoordinates = useAtomValue(searchCoordinatesAtom);
   const [filtersOpen, setFiltersOpen] = useAtom(filtersOpenAtom);

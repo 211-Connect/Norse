@@ -14,6 +14,7 @@ import {
   AddressComponent,
   BadgesComponent,
   CategoriesComponent,
+  CategoriesPlainComponent,
   CustomAttributeComponent,
   DescriptionComponent,
   HoursComponent,
@@ -51,6 +52,7 @@ export const searchCardComponentRegistry: Record<
   [SearchCardComponentId.WEBSITE]: WebsiteComponent,
   [SearchCardComponentId.DESCRIPTION]: DescriptionComponent,
   [SearchCardComponentId.CATEGORIES]: CategoriesComponent,
+  [SearchCardComponentId.CATEGORIES_PLAIN]: CategoriesPlainComponent,
   [SearchCardComponentId.ACTION_BUTTONS]: ActionButtonsComponent,
   [SearchCardComponentId.SEPARATOR]: SeparatorComponent,
   [SearchCardComponentId.CUSTOM_ATTRIBUTE]: CustomAttributeComponent,
@@ -98,10 +100,7 @@ export function shouldSearchCardComponentRender(
     case SearchCardComponentId.RESOURCE_NAME:
       return Boolean(result.name);
     case SearchCardComponentId.SERVICE_NAME:
-      return (
-        appConfig.featureFlags.showSearchAndResourceServiceName &&
-        Boolean(result.serviceName)
-      );
+      return Boolean(result.serviceName);
     case SearchCardComponentId.ELIGIBILITY:
       return Boolean(result.eligibility);
     case SearchCardComponentId.APPLICATION_PROCESS:
@@ -122,6 +121,7 @@ export function shouldSearchCardComponentRender(
     case SearchCardComponentId.DESCRIPTION:
       return Boolean(result.summary || result.description);
     case SearchCardComponentId.CATEGORIES:
+    case SearchCardComponentId.CATEGORIES_PLAIN:
       return Boolean(result.taxonomies && result.taxonomies.length > 0);
     case SearchCardComponentId.ACTION_BUTTONS:
       return true;
