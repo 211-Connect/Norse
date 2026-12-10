@@ -56,7 +56,7 @@ test('needTabsOf: a plain search (no matched_needs) gives no tabs', () => {
   assert.deepEqual(needTabsOf([{}, {}], picked, labels), []);
 });
 
-test('needTabsOf: a tab with no cards is left out; Matches-all stays whenever a card matches every need', () => {
+test('needTabsOf: an area tab with no cards is left out; Matches-all stays whenever the picks span 2+ areas, even with no card', () => {
   const same = [
     { matched_needs: ['N-FOD-01', 'N-HLT-01'] },
     { matched_needs: ['N-FOD-01', 'N-HLT-01'] },
@@ -68,8 +68,18 @@ test('needTabsOf: a tab with no cards is left out; Matches-all stays whenever a 
   const onlyFood = [{ matched_needs: ['N-FOD-01'] }];
   assert.deepEqual(
     needTabsOf(onlyFood, picked, labels).map((t) => t.key),
-    ['all', 'N-FOD'],
+    ['all', 'every', 'N-FOD'],
   );
+  assert.equal(
+    needTabsOf(onlyFood, picked, labels).find((t) => t.key === 'every')?.count,
+    0,
+  );
+});
+
+test('resolveNeedTab: an empty Matches-all tab is not the default', () => {
+  const tabs = needTabsOf([{ matched_needs: ['N-FOD-01'] }], picked, labels);
+  assert.equal(resolveNeedTab(tabs, null), 'N-FOD');
+  assert.equal(resolveNeedTab(tabs, 'every'), 'every');
 });
 
 test('inNeedTab: a tier-1 tab keeps a card matched on its tier-1 or a child code', () => {

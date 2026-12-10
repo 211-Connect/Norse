@@ -1,21 +1,28 @@
 'use client';
 
+import { useAtomValue } from 'jotai';
 import { useTranslation } from 'react-i18next';
 
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 
 import { useSearchResults } from '../context/search-results-context';
+import { activeTabCountAtom } from '../v2/need-tab-state';
 
 export function ResultTotal() {
   const { t } = useTranslation('page-search');
   const appConfig = useAppConfig();
   const {
-    totalResults: resultTotal,
-    isTotalCapped,
-    currentPage,
+    totalResults: searchTotal,
+    isTotalCapped: searchCapped,
+    currentPage: searchPage,
   } = useSearchResults();
+  const tabCount = useAtomValue(activeTabCountAtom);
+  const inTab = tabCount !== null;
+  const resultTotal = inTab ? tabCount : searchTotal;
+  const isTotalCapped = inTab ? false : searchCapped;
+  const currentPage = inTab ? 1 : searchPage;
 
-  const limit = appConfig?.search?.resultsLimit ?? 0;
+  const limit = inTab ? resultTotal : (appConfig?.search?.resultsLimit ?? 0);
 
   const counterStart = Math.round(
     Math.abs(

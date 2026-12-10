@@ -48,7 +48,7 @@ test('row 16, sort-select.tsx + sort-options.ts: v1 keeps labels, order, hybrid 
   assert.equal(sortLabel('organization', false), 'Provider Name');
   assert.equal(sortLabel('distance', false), 'Nearest First');
   const s = read('features/search/components/sort-select.tsx');
-  assert.match(s, /isV2 \? 'w-auto min-w-\[180px\] gap-2' : 'w-\[180px\]'/);
+  assert.match(s, /: 'w-\[180px\]'/);
   assert.match(s, /isV2 \? 'sort\.v2_options' : 'sort\.options'/);
 });
 

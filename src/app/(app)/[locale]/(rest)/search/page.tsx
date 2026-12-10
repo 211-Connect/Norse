@@ -44,7 +44,10 @@ import {
 } from '@/app/(app)/features/search/intent';
 import { handleLegacyDeepLinks } from '@/app/(app)/features/search/utils/handleLegacyDeepLinks';
 import { liftSearchRequest } from '@/app/(app)/features/search/utils/liftSearchRequest';
-import { navigateToSearchWithCoords } from '@/app/(app)/features/search/utils';
+import {
+  navigateToPlaceRegion,
+  navigateToSearchWithCoords,
+} from '@/app/(app)/features/search/utils';
 import { withAreaSettings } from '@/app/(app)/features/search/utils/withAreaSettings';
 import { getPrintableDirectoryContextParams } from '@/app/(app)/shared/utils/printableDirectorySearchContext';
 
@@ -77,6 +80,20 @@ const getPageData = cache(async function (
   if (searchQuery.location && !searchQuery.coordinates && !searchQuery.region) {
     // The redirect re-serialises the URL as received; moving it onto the serializer is ISS-2376.
     await navigateToSearchWithCoords(
+      locale,
+      appConfig.tenantId,
+      searchQuery,
+      rawParams,
+    );
+  }
+
+  if (
+    appConfig.featureFlags.enableV2Api === true &&
+    searchQuery.location &&
+    searchQuery.coordinates &&
+    !searchQuery.region
+  ) {
+    await navigateToPlaceRegion(
       locale,
       appConfig.tenantId,
       searchQuery,

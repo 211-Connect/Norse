@@ -344,7 +344,9 @@ export function needTabsOf(
       .find(Boolean);
   return [
     { key: 'all', label: text.all, count: hits.length },
-    ...(every > 0 ? [{ key: 'every', label: text.every, count: every }] : []),
+    ...(areas.length > 1
+      ? [{ key: 'every', label: text.every, count: every }]
+      : []),
     ...areas.flatMap((area) => {
       const name = nameOf(area);
       const n = count(area);
@@ -362,8 +364,8 @@ export function resolveNeedTab(
   if (key && tabs.some((t) => t.key === key)) return key;
   return (
     (
-      tabs.find((t) => t.key === 'every') ??
-      tabs.find((t) => t.key !== 'all') ??
+      tabs.find((t) => t.key === 'every' && t.count > 0) ??
+      tabs.find((t) => t.key !== 'all' && t.key !== 'every') ??
       tabs[0]
     )?.key ?? 'all'
   );

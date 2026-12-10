@@ -8,11 +8,7 @@ import { keepOneArea } from '../utils/radius';
 
 import { DEFAULT_V2_LOCALE } from './v2-host-tenant';
 import { addGrouping, type GroupingSource } from './v2-grouping';
-<<<<<<< HEAD
 import { V2_FORWARD, validV2Value } from './v2-request';
-=======
-import { validV2Value } from './v2-request';
->>>>>>> origin/feat/v2-need-tabs-trial
 import { v2CallString } from './v2-seed';
 import { addTown, type TownSource } from './v2-typed-town';
 

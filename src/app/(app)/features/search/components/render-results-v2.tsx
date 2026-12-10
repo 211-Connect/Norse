@@ -192,15 +192,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
               .map((result) => result._id),
           )
         : null,
-    [
-      showsTabs,
-      results,
-      highlighted,
-      crisisIds,
-      cardHits,
-      needs,
-      activeTab,
-    ],
+    [showsTabs, results, highlighted, crisisIds, cardHits, needs, activeTab],
   );
 
   useEffect(() => {
@@ -267,6 +259,11 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     );
   }
 
+  const tabRanks = new Map<string, number>();
+  let tabRank = 0;
+  for (const result of results) {
+    if (visibleIds?.has(result._id)) tabRanks.set(result._id, ++tabRank);
+  }
   const firstOther = highlighted ? crisisIds.length : -1;
   const distanceOf = (result: (typeof results)[number]) => {
     const miles = milesFrom(searchPoint, result);
@@ -309,6 +306,17 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
         </div>
       )}
       {showsTabs && switching && <ResultsSkeleton />}
+      {showsTabs && !switching && visibleIds?.size === 0 && (
+        <p
+          role="status"
+          className="bg-muted rounded-lg border p-3 text-sm"
+          data-testid="need-tab-empty"
+        >
+          {tSearch('need_tabs_empty', {
+            defaultValue: 'No services match all of these needs.',
+          })}
+        </p>
+      )}
       {results.map((result, i) => {
         const group = groups[i];
         const isCrisis = isCrisisAt(i);
@@ -347,7 +355,13 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
                   result={result}
                   layout={cardLayout}
                   distance={distanceOf(result)}
-                  rank={v2 ? resultRank(currentPage, pageSize, i) : undefined}
+                  rank={
+                    !v2
+                      ? undefined
+                      : activeTab !== 'all' && tabRanks.has(result._id)
+                        ? tabRanks.get(result._id)
+                        : resultRank(currentPage, pageSize, i)
+                  }
                   highlight={
                     isCrisis
                       ? {

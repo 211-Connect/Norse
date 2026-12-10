@@ -12,6 +12,8 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { Protocol } from 'pmtiles';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { useEffect, useRef, useState } from 'react';
+
+import { measureControlPadding } from './control-padding';
 import { useTranslation } from 'react-i18next';
 
 import { MAPLIBRE_STYLE_URL } from '@/app/(app)/shared/lib/constants';
@@ -150,6 +152,7 @@ export function Map({
   const hoverRestoreRef = useRef<{
     center: maplibregl.LngLat;
     zoom: number;
+    bounds: maplibregl.LngLatBounds;
   } | null>(null);
   // With an area, the area frames the view, not the results.
   const hasSearchAreaRef = useRef(Boolean(searchArea));
@@ -295,8 +298,13 @@ export function Map({
 
     const element = document.createElement('div');
     element.className =
-      'bg-card text-card-foreground max-w-[14rem] rounded-md border px-2 py-1 text-xs font-medium whitespace-pre-line shadow-sm';
-    element.textContent = text;
+      'bg-card text-card-foreground max-w-[14rem] overflow-hidden rounded-md border text-xs font-medium shadow-sm';
+    text.split('\n').forEach((name, index) => {
+      const row = document.createElement('div');
+      row.className = `truncate px-2 py-1${index > 0 ? ' border-t' : ''}`;
+      row.textContent = name;
+      element.appendChild(row);
+    });
     pinLabelRef.current = new Popup({
       closeButton: false,
       closeOnClick: false,
@@ -331,7 +339,10 @@ export function Map({
         markerElement.style.cursor = 'pointer';
         markerElement.setAttribute('tabindex', '0');
         markerElement.setAttribute('role', 'button');
-        markerElement.setAttribute('aria-label', `Map marker for ${markerLabel}`);
+        markerElement.setAttribute(
+          'aria-label',
+          `Map marker for ${markerLabel}`,
+        );
         markerElement.removeAttribute('aria-disabled');
         markerElement.classList.add('custom-marker');
         if (points) {
@@ -428,13 +439,13 @@ export function Map({
       userInteractedRef.current = false;
       if (fittedCount > 0 && fittedCount <= 2) {
         mapLibreMap.current.fitBounds(fitTarget, {
-          padding: 50,
+          padding: measureControlPadding(mapContainer.current),
           animate: false,
           maxZoom: 15, // Zoom level for single or two markers
         });
       } else if (fittedCount > 0) {
         mapLibreMap.current.fitBounds(fitTarget, {
-          padding: 50,
+          padding: measureControlPadding(mapContainer.current),
           animate: false,
           maxZoom: 13, // Add maximum zoom constraint for multiple locations
         });
@@ -493,21 +504,31 @@ export function Map({
         hoverRestoreRef.current = {
           center: map.getCenter(),
           zoom: map.getZoom(),
+          bounds: map.getBounds(),
         };
       }
       const origin = hoverRestoreRef.current;
       if (origin) {
-        const view = origin.center;
-        const spanLng = Math.abs(targetLng - view.lng);
-        const spanLat = Math.abs(targetLat - view.lat);
-        const reach = Math.max(spanLng, spanLat) * 1.15;
-        if (!map.getBounds().contains(target)) {
+        if (origin.bounds.contains(target)) {
+          map.easeTo({
+            center: origin.center,
+            zoom: origin.zoom,
+            duration: 300,
+          });
+        } else {
+          const view = origin.center;
+          const spanLng = Math.abs(targetLng - view.lng);
+          const spanLat = Math.abs(targetLat - view.lat);
+          const reach = Math.max(spanLng, spanLat) * 1.15;
           const wider = map.cameraForBounds(
             [
               [view.lng - reach, view.lat - reach],
               [view.lng + reach, view.lat + reach],
             ],
-            { padding: 40, maxZoom: origin.zoom },
+            {
+              padding: measureControlPadding(mapContainer.current),
+              maxZoom: origin.zoom,
+            },
           );
           if (wider?.zoom !== undefined) {
             map.easeTo({ center: view, zoom: wider.zoom, duration: 300 });
@@ -830,6 +851,7 @@ export function Map({
             role="group"
             aria-label={t('map.controls_label', { defaultValue: 'Map zoom' })}
             data-testid="map-zoom-controls"
+            data-map-control=""
             className="bg-card/95 text-card-foreground absolute top-2 right-2 flex flex-col overflow-hidden rounded-md border shadow-sm print:hidden"
           >
             <button

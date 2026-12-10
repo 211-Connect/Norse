@@ -77,5 +77,5 @@ test('the sort trigger is not a fixed width, so the long v2 labels show in full'
     'utf8',
   );
   assert.doesNotMatch(src, /\sw-\[180px\]/);
-  assert.match(src, /w-auto min-w-\[180px\]/);
+  assert.match(src, /w-auto min-w-0/);
 });

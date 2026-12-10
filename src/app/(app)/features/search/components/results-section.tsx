@@ -270,7 +270,7 @@ export function ResultsSection({
           </Alert>
         )}
         {!failed && (
-          <div className="flex flex-wrap items-center justify-between gap-x-2">
+          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-3">
             {v2 ? <ResultsPagination compact /> : <ResultTotal />}
             <div
               className={cn(

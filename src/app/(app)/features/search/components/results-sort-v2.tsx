@@ -18,16 +18,16 @@ export function ResultsSortV2() {
   const selectTab = useSelectNeedTab();
   const isV2 = Boolean(query);
   return (
-    <div className="flex max-w-full min-w-0 items-center gap-2 md:order-last md:basis-full">
+    <div className="flex max-w-full min-w-0 items-center gap-2 md:contents">
       {tabs.length > 0 && (
         <NeedTabs
           tabs={tabs}
           active={active}
           onSelect={selectTab}
-          className="max-md:hidden md:flex-1"
+          className="max-md:hidden md:order-last md:basis-full"
         />
       )}
-      <div className="flex items-center gap-2 md:ml-auto">
+      <div className="flex items-center gap-2 md:gap-2.5">
         {showsSort({ queryType, isV2 }) && <SortSelect isV2={isV2} />}
         <ToolbarFilterButton />
       </div>
