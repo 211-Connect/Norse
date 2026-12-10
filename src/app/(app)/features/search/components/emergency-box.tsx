@@ -238,7 +238,7 @@ const CRISIS_BUTTON =
   'flex min-h-14 w-full items-center justify-center gap-2 rounded-lg px-4 text-lg font-semibold no-underline md:flex-1';
 
 export const NOT_CRISIS_BUTTON =
-  'h-auto min-h-11 w-full whitespace-normal border-2 border-emerald-700 bg-emerald-50 px-4 text-sm font-semibold text-emerald-900 hover:bg-emerald-100 hover:text-emerald-900 focus-visible:ring-emerald-700';
+  'h-auto min-h-11 whitespace-normal border-2 border-emerald-700 bg-emerald-50 px-3 text-sm font-semibold text-emerald-900 hover:bg-emerald-100 hover:text-emerald-900 focus-visible:ring-emerald-700';
 
 const CRISIS_LINK =
   'h-auto min-h-11 justify-start px-1 text-left text-sm font-semibold whitespace-normal text-red-700 underline';
@@ -304,15 +304,6 @@ export function CrisisCard({
           {t('v2_text_988', 'Text 988')}
         </a>
       </div>
-      <Button
-        variant="outline"
-        type="button"
-        className={NOT_CRISIS_BUTTON}
-        data-testid="crisis-not-crisis"
-        onClick={onNotCrisis}
-      >
-        {t('v2_crisis_not_crisis', 'Not in a crisis? See regular results')}
-      </Button>
       <p className="text-sm">
         {t(
           'v2_crisis_someone_else',
@@ -334,6 +325,17 @@ export function CrisisCard({
           {placeOpen && locationStep}
         </div>
       )}
+      <div className="flex justify-end">
+        <Button
+          variant="outline"
+          type="button"
+          className={NOT_CRISIS_BUTTON}
+          data-testid="crisis-not-crisis"
+          onClick={onNotCrisis}
+        >
+          {t('v2_crisis_not_crisis', 'Not in a crisis? See regular results')}
+        </Button>
+      </div>
     </section>
   );
 }

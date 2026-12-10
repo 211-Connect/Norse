@@ -373,6 +373,7 @@ function AddMoreLine({
   );
 }
 
+const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 const PHONE_QUERY = '(max-width: 767.98px)';
 const SCROLL_STEP = 4;
 
@@ -555,6 +556,14 @@ export function SearchRefineQuestion({
     if (!moveFocus.current) return;
     moveFocus.current = false;
     questionRef.current?.focus({ preventScroll: true });
+    const holder = pin.holderRef.current;
+    if (holder && holder.getBoundingClientRect().top < 0) {
+      const reduced = window.matchMedia(REDUCED_MOTION_QUERY).matches;
+      holder.scrollIntoView({
+        block: 'start',
+        behavior: reduced ? 'auto' : 'smooth',
+      });
+    }
   }, [question.id]);
 
   const newSearchPending = useAtomValue(newSearchNavigationsAtom) > 0;
