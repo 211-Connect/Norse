@@ -1,6 +1,7 @@
 import { isValidLocale } from '@/payload/i18n/locales';
 
 import type { AreaSettingsSource } from '../utils/area-settings';
+import type { GroupingSource } from './v2-grouping';
 import type { TownSource } from './v2-typed-town';
 
 import { resolveV2HostTenant, type V2HostConfig } from './v2-host-tenant';
@@ -28,7 +29,7 @@ export async function fetchV2Pins(
   incoming: URLSearchParams,
   tenant: {
     tenantId: string;
-    search?: (AreaSettingsSource & TownSource) | null;
+    search?: (AreaSettingsSource & GroupingSource & TownSource) | null;
   },
   deps: V2PinsUpstreamDeps,
 ) {
