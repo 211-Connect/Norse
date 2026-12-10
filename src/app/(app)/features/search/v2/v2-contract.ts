@@ -118,6 +118,7 @@ export type V2Response = {
     hits: { total?: { value: number } | number; hits: V2Hit[] };
   };
 
+  crisis_more?: V2Hit[];
   weak_match?: boolean;
   nearby?: 'some' | 'none';
   grouped_by?: 'service' | 'location';
