@@ -1,6 +1,6 @@
 'use client';
 
-import { atom, useSetAtom } from 'jotai';
+import { atom, useSetAtom, useStore } from 'jotai';
 import { useCallback, useEffect, useRef } from 'react';
 
 import type { NeedTab } from './v2-contract';
@@ -11,6 +11,12 @@ export const needTabsAtom = atom<{ tabs: NeedTab[]; active: string }>({
   tabs: [],
   active: 'all',
 });
+
+export const activeNeedTabAtom = atom((get) => get(needTabsAtom).active);
+
+export const tabScrollMemory: { leave: ((key: string) => void) | null } = {
+  leave: null,
+};
 
 export const needTabPickAtom = atom<{ key: string; search: string } | null>(
   null,
@@ -29,6 +35,7 @@ export const searchWithoutTab = (search: string) => {
 };
 
 export function useSelectNeedTab() {
+  const store = useStore();
   const setPick = useSetAtom(needTabPickAtom);
   const setSwitching = useSetAtom(needTabSwitchingAtom);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -36,6 +43,7 @@ export function useSelectNeedTab() {
 
   return useCallback(
     (key: string) => {
+      tabScrollMemory.leave?.(store.get(needTabsAtom).active);
       const next = new URLSearchParams(window.location.search);
       setPick({ key, search: searchWithoutTab(window.location.search) });
       next.set('need_tab', key);
@@ -48,7 +56,7 @@ export function useSelectNeedTab() {
       clearTimeout(timer.current);
       timer.current = setTimeout(() => setSwitching(false), TAB_SWITCH_MS);
     },
-    [setPick, setSwitching],
+    [store, setPick, setSwitching],
   );
 }
 

@@ -15,10 +15,7 @@ import {
   DISTANCE_SELECT_CONTENT_ID,
   DISTANCE_SELECT_TRIGGER_ID,
 } from '../../lib/aria-constants';
-import {
-  persistSearchDistancePreference,
-  startingDistance,
-} from '../../lib/search-distance-preference';
+import { persistSearchDistancePreference } from '../../lib/search-distance-preference';
 import { cn } from '../../lib/utils';
 import {
   searchAtom,
@@ -105,7 +102,7 @@ export function DistanceSelect({
   }, []);
   const defaultValue = region
     ? '0'
-    : startingDistance('', appConfig.search.defaultRadius);
+    : (appConfig.search.defaultRadius?.toString() ?? '0');
   const showsPlaceholder = compact && !picked && selected === defaultValue;
 
   const setDistance = (value: string) => {

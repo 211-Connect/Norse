@@ -3,7 +3,11 @@
 import { useAtomValue } from 'jotai';
 import { useEffect, useRef, type RefObject } from 'react';
 
-import { needTabsAtom, TAB_SWITCH_MS } from './need-tab-state';
+import {
+  activeNeedTabAtom,
+  tabScrollMemory,
+  TAB_SWITCH_MS,
+} from './need-tab-state';
 
 const scrollerOf = (section: HTMLElement | null) =>
   section && section.scrollHeight > section.clientHeight ? section : null;
@@ -21,37 +25,26 @@ export function useTabScrollMemory(
   section: RefObject<HTMLElement | null>,
   enabled: boolean,
 ) {
-  const { active } = useAtomValue(needTabsAtom);
+  const active = useAtomValue(activeNeedTabAtom);
   const saved = useRef(new Map<string, number>());
   const current = useRef(active);
-  const settling = useRef(false);
 
   useEffect(() => {
     if (!enabled) return;
-    const remember = () => {
-      if (!settling.current)
-        saved.current.set(current.current, positionOf(section.current));
-    };
-    window.addEventListener('scroll', remember, { passive: true });
-    const element = section.current;
-    element?.addEventListener('scroll', remember, { passive: true });
+    tabScrollMemory.leave = (key) =>
+      saved.current.set(key, positionOf(section.current));
     return () => {
-      window.removeEventListener('scroll', remember);
-      element?.removeEventListener('scroll', remember);
+      tabScrollMemory.leave = null;
     };
   }, [enabled, section]);
 
   useEffect(() => {
     if (!enabled || current.current === active) return;
     current.current = active;
-    settling.current = true;
-    const timer = setTimeout(() => {
-      scrollToPosition(section.current, saved.current.get(active) ?? 0);
-      settling.current = false;
-    }, TAB_SWITCH_MS + 60);
-    return () => {
-      clearTimeout(timer);
-      settling.current = false;
-    };
+    const timer = setTimeout(
+      () => scrollToPosition(section.current, saved.current.get(active) ?? 0),
+      TAB_SWITCH_MS + 60,
+    );
+    return () => clearTimeout(timer);
   }, [active, enabled, section]);
 }

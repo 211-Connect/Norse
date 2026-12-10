@@ -375,7 +375,7 @@ export function Header() {
       <div
         className={cn(
           v2
-            ? 'relative flex h-[78px] items-center justify-between gap-16 px-4 py-1.5 sm:gap-4 sm:px-6 sm:py-2'
+            ? 'relative flex h-[76px] items-center justify-between gap-16 px-4 py-1.5 sm:gap-4 sm:px-6 sm:py-2'
             : 'relative flex h-[104px] items-center justify-between gap-16 px-4 py-2 sm:gap-4 sm:px-6 sm:py-3',
           newLayoutEnabled &&
             'from-header-start to-header-end rounded-xl bg-gradient-to-r',
