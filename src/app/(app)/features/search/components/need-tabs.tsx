@@ -1,64 +1,68 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { useTranslation } from 'react-i18next';
 
-import { Button } from '@/app/(app)/shared/components/ui/button';
+import { cn } from '@/app/(app)/shared/lib/utils';
+import { TAP_AREA_BELOW_MD_CLASS } from '@/app/(app)/shared/lib/tap-area';
 
 import type { NeedTab } from '../v2/v2-contract';
 
 export function NeedTabs({
   tabs,
   active,
-  pageOnly,
   onSelect,
+  className,
 }: {
   tabs: readonly NeedTab[];
   active: string;
-  pageOnly: boolean;
   onSelect: (key: string) => void;
+  className?: string;
 }) {
-  const { t } = useTranslation('page-search');
+  const listRef = useRef<HTMLDivElement>(null);
   const activeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    activeRef.current?.scrollIntoView?.({ inline: 'center', block: 'nearest' });
-  }, []);
+    const list = listRef.current;
+    const tab = activeRef.current;
+    if (!list || !tab) return;
+    const right = tab.offsetLeft + tab.offsetWidth;
+    if (tab.offsetLeft < list.scrollLeft) list.scrollLeft = tab.offsetLeft;
+    else if (right > list.scrollLeft + list.clientWidth) {
+      list.scrollLeft = right - list.clientWidth;
+    }
+  }, [active]);
 
   return (
-    <div className="space-y-1" data-testid="need-tabs">
-      <div
-        role="tablist"
-        className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]"
-      >
-        {tabs.map((tab) => {
-          const selected = tab.key === active;
-          return (
-            <Button
-              key={tab.key}
-              ref={selected ? activeRef : undefined}
-              type="button"
-              role="tab"
-              aria-selected={selected}
-              variant={selected ? 'default' : 'outline'}
-              className={
-                selected
-                  ? 'h-auto min-h-11 shrink-0 rounded-full px-4 text-sm font-semibold'
-                  : 'border-primary text-primary hover:bg-primary/10 hover:text-primary h-auto min-h-11 shrink-0 rounded-full px-4 text-sm font-semibold'
-              }
-              onClick={() => onSelect(tab.key)}
-            >
-              {tab.label} ({tab.count})
-            </Button>
-          );
-        })}
-      </div>
-      {pageOnly && (
-        <p className="text-muted-foreground text-xs">
-          {t('need_tabs_page_only', {
-            defaultValue: 'Counts are for this page of results.',
-          })}
-        </p>
+    <div
+      ref={listRef}
+      role="tablist"
+      data-testid="need-tabs"
+      className={cn(
+        'relative flex min-w-0 gap-1.5 overflow-x-auto [scrollbar-width:none]',
+        className,
       )}
+    >
+      {tabs.map((tab) => {
+        const selected = tab.key === active;
+        return (
+          <button
+            key={tab.key}
+            ref={selected ? activeRef : undefined}
+            type="button"
+            role="tab"
+            aria-selected={selected}
+            className={cn(
+              'h-7 shrink-0 rounded-full border px-2.5 text-xs font-medium whitespace-nowrap',
+              TAP_AREA_BELOW_MD_CLASS,
+              selected
+                ? 'border-primary bg-primary text-primary-foreground'
+                : 'border-primary text-primary hover:bg-primary/10 bg-white',
+            )}
+            onClick={() => onSelect(tab.key)}
+          >
+            {tab.label}
+          </button>
+        );
+      })}
     </div>
   );
 }

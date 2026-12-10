@@ -59,6 +59,10 @@ const URL_EDIT =
 
 /** Where the current URL may be edited or navigated to, how many times, and why. */
 const ALLOWED_EDITS: Record<string, { count: number; why: string }> = {
+  'app/(app)/features/search/v2/need-tab-state.ts': {
+    count: 4,
+    why: 'a need-tab click rewrites only need_tab on the current URL with replaceState; no navigation, no search',
+  },
   'app/(app)/features/search/components/sort-select.tsx': {
     count: 1,
     why: 'sort edits the current URL (BUILDERS 8, parity harness "sort")',
