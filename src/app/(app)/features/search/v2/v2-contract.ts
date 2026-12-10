@@ -348,6 +348,7 @@ export function needTabsOf(
   confirmed: readonly string[],
   labels: ReadonlyMap<string, string>,
   text: NeedTabText = DEFAULT_TAB_TEXT,
+  allCount: number = hits.length,
 ): NeedTab[] {
   const areas = [...new Set(confirmed.map(topNeedOf))];
   if (areas.length < 1 || !hits.some((h) => Array.isArray(h.matched_needs))) {
@@ -355,15 +356,15 @@ export function needTabsOf(
   }
   const count = (key: string) =>
     hits.filter((hit) => inNeedTab(hit, confirmed, key)).length;
-  const hasEvery = areas.length > 1;
+  const everyCount = areas.length > 1 ? count('every') : 0;
   const nameOf = (area: string) =>
     [area, ...confirmed.filter((c) => topNeedOf(c) === area)]
       .map((c) => labels.get(c))
       .find(Boolean);
   return [
-    { key: 'all', label: text.all, count: hits.length },
-    ...(hasEvery
-      ? [{ key: 'every', label: text.every, count: count('every') }]
+    { key: 'all', label: text.all, count: allCount },
+    ...(everyCount > 0
+      ? [{ key: 'every', label: text.every, count: everyCount }]
       : []),
     ...areas.flatMap((area) => {
       const name = nameOf(area);
@@ -380,13 +381,7 @@ export function resolveNeedTab(
   key: string | null,
 ): string {
   if (key && tabs.some((t) => t.key === key)) return key;
-  return (
-    (
-      tabs.find((t) => t.key === 'every' && t.count > 0) ??
-      tabs.find((t) => t.key !== 'all' && t.key !== 'every') ??
-      tabs[0]
-    )?.key ?? 'all'
-  );
+  return tabs.find((t) => t.key === 'every')?.key ?? 'all';
 }
 
 const PER_QUERY = [

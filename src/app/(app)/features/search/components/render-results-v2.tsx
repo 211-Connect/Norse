@@ -82,12 +82,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
   );
   const highlighted = view === 'high' && crisisIds.length > 0;
   const results = useMemo(
-    () =>
-      orderCrisisResults(
-        fetched,
-        crisisIds,
-        highlighted ? 'high' : 'none',
-      ),
+    () => orderCrisisResults(fetched, crisisIds, highlighted ? 'high' : 'none'),
     [fetched, crisisIds, highlighted],
   );
   const needLabels = useNeedLabels(data);
@@ -166,9 +161,19 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
                   interpolation: { escapeValue: false },
                 }),
             },
+            totalResults,
           )
         : [],
-    [v2, cardHits, highlighted, crisisIds, needs, tabNames, tSearch],
+    [
+      v2,
+      cardHits,
+      highlighted,
+      crisisIds,
+      needs,
+      tabNames,
+      tSearch,
+      totalResults,
+    ],
   );
   const pick = useAtomValue(needTabPickAtom);
   const urlSearch = searchWithoutTab(params.toString());
@@ -194,15 +199,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
               .map((result) => result._id),
           )
         : null,
-    [
-      showsTabs,
-      results,
-      highlighted,
-      crisisIds,
-      cardHits,
-      needs,
-      activeTab,
-    ],
+    [showsTabs, results, highlighted, crisisIds, cardHits, needs, activeTab],
   );
 
   const setTabTotal = useSetAtom(tabTotalAtom);
@@ -214,8 +211,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
       ),
     [results, visibleIds],
   );
-  const scopedTotal =
-    showsTabs && activeTab !== 'all' ? tabScope.count : null;
+  const scopedTotal = showsTabs && activeTab !== 'all' ? tabScope.count : null;
   useEffect(() => {
     setTabTotal(scopedTotal);
     return () => setTabTotal(null);
