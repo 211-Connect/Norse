@@ -1,6 +1,6 @@
 'use client';
 
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { Provider as JotaiProvider } from 'jotai';
 import { SessionProvider } from 'next-auth/react';
 import NextTopLoader from 'nextjs-toploader';
@@ -10,10 +10,11 @@ import { PrevUrlProvider } from '../context/prev-url-provider';
 import { withOptionalCustomBasePath } from '../lib/utils';
 import { GlobalAtomsHydration } from './global-atoms-hydration';
 import { PageView } from './page-view';
-
-const queryClient = new QueryClient();
+import { getQueryClient } from './query-client';
 
 export function Providers({ appConfig, children, device, fontSize, session }) {
+  const queryClient = getQueryClient();
+
   return (
     <SessionProvider
       basePath={withOptionalCustomBasePath('/api/auth')}
