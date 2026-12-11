@@ -40,7 +40,7 @@ export default async function DevAccessPage({
             <img
               src={appConfig.brand.logoUrl}
               alt={appConfig.brand.name}
-              className="h-10 w-auto"
+              className="mx-auto block h-10 w-auto"
             />
           ) : null}
           <h1 className="text-xl font-semibold">Development site</h1>
