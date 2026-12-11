@@ -79,6 +79,7 @@ export default defineConfig({
       testMatch: [
         '**/search-taxonomy.spec.ts',
         '**/search-suggestions.spec.ts',
+        '**/search-guide-close.spec.ts',
       ],
       use: { ...devices['Desktop Chrome'], baseURL },
     },
