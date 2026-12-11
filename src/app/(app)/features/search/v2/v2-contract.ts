@@ -360,6 +360,14 @@ export function pickedNeedChips(
   });
 }
 
+export const needsNoMatchText = (
+  needs: readonly string[],
+  labels: ReadonlyMap<string, string>,
+): string => {
+  const names = pickedNeedChips(needs, labels).map((chip) => chip.label);
+  return names.length > 0 ? `for ${names.join(' or ')}` : 'for your answers';
+};
+
 export const withoutNeed = (
   needs: readonly string[],
   code: string,

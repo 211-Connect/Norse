@@ -26,10 +26,12 @@ import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 
 import {
   searchCoordinatesAtom,
+  searchDistanceAtom,
   searchLocationAtom,
   searchRegionAtom,
 } from '@/app/(app)/shared/store/search';
 
+import { addChosenDistance } from '../utils/area-settings';
 import { v2QueryText } from '../utils/v2-query-text';
 import { resultsBlockedWithoutPlace } from './guide-rules';
 import { resultsUrlFor } from './landing';
@@ -79,12 +81,13 @@ export function useV2Url() {
     () => isForeignUrgency(query, raw.get('urgency')),
     () => false,
   );
+  const chosenDistance = useAtomValue(searchDistanceAtom);
   const params = useMemo(() => {
-    if (!foreignUrgency) return raw;
     const own = new URLSearchParams(raw.toString());
-    own.delete('urgency');
-    return own;
-  }, [raw, foreignUrgency]);
+    if (foreignUrgency) own.delete('urgency');
+    addChosenDistance(own, chosenDistance);
+    return own.toString() === raw.toString() ? raw : own;
+  }, [raw, foreignUrgency, chosenDistance]);
   return {
     params,
     foreignUrgency,
