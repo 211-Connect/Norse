@@ -35,6 +35,8 @@
   "radius_hint_area_only": "Vakaraitaka na veiqaravi e tiko ena vanua oqo se veiqaravi kina.",
   "radius_hint_located": "Vakaraitaka na veiqaravi e tiko ena loma ni {{miles}} na maile ni vanua oqo, se veiqaravi kina.",
   "radius_hint_serving": "Vakaraitaka na veiqaravi e tiko ena vanua oqo, se vanua ni veiqaravi ena loma ni {{miles}} maile mai kina.",
+  "radius_hint_point_any": "Era vakaraitaki na veiqaravi e qaravi vanua oqo, se mai vei ga.",
+  "radius_hint_point": "Era vakaraitaki na veiqaravi e qaravi vanua oqo ka tiko ena loma ni {{miles}} na maile.",
   "map_site_title_other": "{{count}} ivurevure ena vanua oqo",
   "map_legend_label": "Mape itukutuku makawa",
   "map_legend_area": "Vanua ni vakasaqaqara: {{name}}",

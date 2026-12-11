@@ -35,6 +35,8 @@
   "radius_hint_area_only": "Affichage des services situés dans cette zone ou la desservant.",
   "radius_hint_located": "Affichage des services situés à moins de {{miles}} miles de cette zone, ou la desservant.",
   "radius_hint_serving": "Affichage des services situés dans cette zone, ou desservant des lieux situés à moins de {{miles}} miles de celle-ci.",
+  "radius_hint_point_any": "Services qui desservent ce lieu, où qu’ils soient situés.",
+  "radius_hint_point": "Services qui desservent ce lieu et sont situés à moins de {{miles}} miles.",
   "map_site_title_other": "{{count}} ressources à cet emplacement",
   "map_legend_label": "Légende de la carte",
   "map_legend_area": "Zone de recherche : {{name}}",

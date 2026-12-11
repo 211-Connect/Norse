@@ -229,6 +229,18 @@ export function MapLegend({
             })}
           </li>
         ) : null}
+        {locations.user && (
+          <li className={ROW} data-testid="map-legend-user-location">
+            <LegendSymbol>
+              {locations.shape === 'dot' ? (
+                <LegendDot className="bg-green-600" />
+              ) : (
+                <LegendPin className="text-green-600" />
+              )}
+            </LegendSymbol>
+            {t('map_legend_user', { defaultValue: 'Your location' })}
+          </li>
+        )}
         {rows.inList && (
           <li className={ROW}>
             <LegendSymbol>
@@ -261,18 +273,6 @@ export function MapLegend({
             {t('map_legend_site', {
               defaultValue: 'Resources at one address (zoom in)',
             })}
-          </li>
-        )}
-        {locations.user && (
-          <li className={ROW} data-testid="map-legend-user-location">
-            <LegendSymbol>
-              {locations.shape === 'dot' ? (
-                <LegendDot className="bg-green-600" />
-              ) : (
-                <LegendPin className="text-green-600" />
-              )}
-            </LegendSymbol>
-            {t('map_legend_user', { defaultValue: 'Your location' })}
           </li>
         )}
         {isLoadingPins && (

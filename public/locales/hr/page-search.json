@@ -35,6 +35,8 @@
   "radius_hint_area_only": "Prikazuju se usluge koje se nalaze u ovom području ili ga opslužuju.",
   "radius_hint_located": "Prikazuju se usluge koje se nalaze unutar {{miles}} milja od ovog područja ili koje ga opslužuju.",
   "radius_hint_serving": "Prikazuju se usluge koje se nalaze u ovom području ili opslužuju mjesta unutar {{miles}} milja od njega.",
+  "radius_hint_point_any": "Prikazuju se usluge koje pokrivaju ovu lokaciju, bez obzira na to gdje se nalaze.",
+  "radius_hint_point": "Prikazuju se usluge koje pokrivaju ovu lokaciju i nalaze se unutar {{miles}} milja od nje.",
   "map_site_title_other": "{{count}} resursi na ovoj lokaciji",
   "map_legend_label": "Legenda karte",
   "map_legend_area": "Područje pretraživanja: {{name}}",

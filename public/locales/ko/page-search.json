@@ -35,6 +35,8 @@
   "radius_hint_area_only": "이 지역에 위치하거나 이 지역에 서비스를 제공하는 업체를 표시합니다.",
   "radius_hint_located": "이 지역에서 {{miles}}마일 이내에 위치하거나 이 지역에 서비스를 제공하는 서비스를 표시합니다.",
   "radius_hint_serving": "이 지역에 위치한 서비스 또는 이 지역에서 {{miles}}마일 이내에 있는 장소를 대상으로 서비스를 표시합니다.",
+  "radius_hint_point_any": "위치와 관계없이 이 지역에 서비스를 제공하는 기관을 표시합니다.",
+  "radius_hint_point": "이 지역에 서비스를 제공하며 {{miles}}마일 이내에 있는 기관을 표시합니다.",
   "map_site_title_other": "{{count}} 이 위치의 리소스",
   "map_legend_label": "지도 범례",
   "map_legend_area": "검색 영역: {{name}}",

@@ -35,6 +35,8 @@
   "radius_hint_area_only": "Muujinaya adeegyada ku yaal aaggan ama u adeegaya.",
   "radius_hint_located": "Muujinaya adeegyada ku yaal meel u dhow {{miles}} mayl u jirta aaggan, ama u adeegaysa.",
   "radius_hint_serving": "Muujinaya adeegyada ku yaal aaggan, ama u adeegidda meelo ku yaal gudaha {{miles}} mayl.",
+  "radius_hint_point_any": "Waxaa la muujinayaa adeegyada u adeega goobtan, meel kasta oo ay joogaan.",
+  "radius_hint_point": "Waxaa la muujinayaa adeegyada u adeega goobtan oo ku yaal {{miles}} mayl gudahood.",
   "map_site_title_other": "{{count}} kheyraadka goobtan",
   "map_legend_label": "Halyeeyga khariidada",
   "map_legend_area": "Aagga raadinta: {{name}}",

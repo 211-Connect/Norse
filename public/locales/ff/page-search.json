@@ -35,6 +35,8 @@
   "radius_hint_area_only": "Hollirde sarwisaaji tawaaɗi e ndeeɗoo nokku walla gollorde ɗum.",
   "radius_hint_located": "Hollirde sarwisaaji tawaaɗi e nder {{miles}} kilooji e ndee nokku, walla golloraade ɗum.",
   "radius_hint_serving": "Hollirde sarwisaaji tawaaɗi e ndeeɗoo nokku, walla nokkuuji sarwisaaji e nder {{miles}} kilooji mum.",
+  "radius_hint_point_any": "Ina hollira golle carlooje nokku ngo, nokku mum fof.",
+  "radius_hint_point": "Ina hollira golle carlooje nokku ngo, ɗe ngoni nder {{miles}} kilooji mayru.",
   "map_site_title_other": "{{count}} jawdi e ooɗoo nokku",
   "map_legend_label": "Lefol kartal",
   "map_legend_area": "Nokku njiylawu: {{name}}",

@@ -35,6 +35,8 @@
   "radius_hint_area_only": "Montre sèvis ki sitiye nan zòn sa a oswa k ap sèvi li.",
   "radius_hint_located": "Ap montre sèvis ki sitiye nan yon distans {{miles}} mil alantou zòn sa a, oubyen k ap sèvi li.",
   "radius_hint_serving": "Ap montre sèvis ki sitiye nan zòn sa a, oubyen k ap sèvi kote ki nan yon distans {{miles}} mil ozalantou li.",
+  "radius_hint_point_any": "N ap montre sèvis ki sèvi kote sa a, kèlkeswa kote yo ye.",
+  "radius_hint_point": "N ap montre sèvis ki sèvi kote sa a epi ki nan {{miles}} mil de li.",
   "map_site_title_other": "Resous {{count}} nan kote sa a",
   "map_legend_label": "Lejand kat jeyografik",
   "map_legend_area": "Zòn rechèch: {{name}}",

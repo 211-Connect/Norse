@@ -35,6 +35,8 @@
   "radius_hint_area_only": "በዚህ አካባቢ የሚገኙ አገልግሎቶችን ወይም አገልግሎቶችን በማሳየት ላይ።",
   "radius_hint_located": "ከዚህ አካባቢ በ{{miles}} ማይል ርቀት ውስጥ የሚገኙ ወይም አገልግሎት የሚሰጡ አገልግሎቶችን በማሳየት ላይ።",
   "radius_hint_serving": "በዚህ አካባቢ የሚገኙ አገልግሎቶችን ወይም ከእሱ በ{{miles}} ማይል ርቀት ውስጥ ያሉ ቦታዎችን በማሳየት ላይ።",
+  "radius_hint_point_any": "ይህንን አካባቢ የሚያገለግሉ አገልግሎቶች፣ የትም ቢገኙ፣ እየታዩ ነው።",
+  "radius_hint_point": "ይህንን አካባቢ የሚያገለግሉ እና በ{{miles}} ማይል ውስጥ የሚገኙ አገልግሎቶች እየታዩ ነው።",
   "map_site_title_other": "{{count}} በዚህ ቦታ የሚገኙ ግብዓቶች",
   "map_legend_label": "የካርታ አፈ ታሪክ",
   "map_legend_area": "የፍለጋ ቦታ፡ {{name}}",

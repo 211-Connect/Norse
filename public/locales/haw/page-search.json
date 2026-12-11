@@ -35,6 +35,8 @@
   "radius_hint_area_only": "Ke hōʻike nei i nā lawelawe i loaʻa ma kēia wahi a i ʻole e lawelawe ana iā ia.",
   "radius_hint_located": "Ke hōʻike nei i nā lawelawe i loko o {{miles}} mile o kēia wahi, a i ʻole e lawelawe ana iā ia.",
   "radius_hint_serving": "Ke hōʻike nei i nā lawelawe i loaʻa ma kēia wahi, a i ʻole e lawelawe ana i nā wahi i loko o {{miles}} mile mai ia wahi.",
+  "radius_hint_point_any": "Ke hōʻike nei i nā lawelawe e lawelawe ana i kēia wahi, ma nā wahi a pau.",
+  "radius_hint_point": "Ke hōʻike nei i nā lawelawe e lawelawe ana i kēia wahi a aia i loko o {{miles}} mile.",
   "map_site_title_other": "{{count}} nā kumuwaiwai ma kēia wahi",
   "map_legend_label": "Ka moʻolelo palapala ʻāina",
   "map_legend_area": "Wahi huli: {{name}}",

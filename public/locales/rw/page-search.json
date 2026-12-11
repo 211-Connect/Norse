@@ -35,6 +35,8 @@
   "radius_hint_area_only": "Kwerekana serivisi ziherereye muri aka gace cyangwa kuzitanga.",
   "radius_hint_located": "Kwerekana serivisi ziri mu mayirometero {{miles}} uvuye muri aka gace, cyangwa kuzitanga.",
   "radius_hint_serving": "Kwerekana serivisi ziherereye muri aka gace, cyangwa gutanga serivisi ahantu hafi ya amayirometero {{miles}} uvuye aho hantu.",
+  "radius_hint_point_any": "Turerekana serivisi zikorera aha hantu, aho ziherereye hose.",
+  "radius_hint_point": "Turerekana serivisi zikorera aha hantu kandi ziri muri mayirometero {{miles}}.",
   "map_site_title_other": "{{count}} ibikoresho biri aha hantu",
   "map_legend_label": "Inkuru y'amakarita",
   "map_legend_area": "Ahantu ho gushakisha: {{name}}",

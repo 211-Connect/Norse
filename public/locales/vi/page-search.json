@@ -35,6 +35,8 @@
   "radius_hint_area_only": "Hiển thị các dịch vụ nằm trong khu vực này hoặc phục vụ khu vực này.",
   "radius_hint_located": "Hiển thị các dịch vụ nằm trong bán kính {{miles}} dặm tính từ khu vực này, hoặc phục vụ khu vực này.",
   "radius_hint_serving": "Hiển thị các dịch vụ nằm trong khu vực này, hoặc phục vụ các địa điểm trong phạm vi {{miles}} dặm tính từ khu vực này.",
+  "radius_hint_point_any": "Đang hiển thị các dịch vụ phục vụ địa điểm này, dù đặt ở đâu.",
+  "radius_hint_point": "Đang hiển thị các dịch vụ phục vụ địa điểm này và đặt trong vòng {{miles}} dặm.",
   "map_site_title_other": "{{count}} tài nguyên tại vị trí này",
   "map_legend_label": "Chú giải bản đồ",
   "map_legend_area": "Khu vực tìm kiếm: {{name}}",

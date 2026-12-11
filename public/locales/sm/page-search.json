@@ -35,6 +35,8 @@
   "radius_hint_area_only": "O lo'o fa'aalia ai auaunaga o lo'o i totonu o lenei eria po'o le tautua atu i ai.",
   "radius_hint_located": "O lo'o fa'aalia auaunaga o lo'o i totonu o le {{miles}} maila mai lenei eria, po'o le tautua atu i ai.",
   "radius_hint_serving": "O lo'o fa'aalia auaunaga o lo'o i totonu o lenei eria, po'o le tautua i nofoaga i totonu ole {{miles}} maila mai ai.",
+  "radius_hint_point_any": "O loʻo faʻaalia auaunaga e auauna i lenei nofoaga, po o fea lava e iai.",
+  "radius_hint_point": "O loʻo faʻaalia auaunaga e auauna i lenei nofoaga ma o loʻo i totonu o le {{miles}} maila.",
   "map_site_title_other": "{{count}} punaoa i lenei nofoaga",
   "map_legend_label": "Fa'amatalaga o le fa'afanua",
   "map_legend_area": "Nofoaga e su'e ai: {{name}}",

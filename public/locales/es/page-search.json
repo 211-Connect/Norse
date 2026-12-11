@@ -35,6 +35,8 @@
   "radius_hint_area_only": "Mostrar servicios ubicados en esta zona o que la presten.",
   "radius_hint_located": "Mostrando servicios ubicados a una distancia de {{miles}} millas de esta área, o que la atienden.",
   "radius_hint_serving": "Mostrando servicios ubicados en esta área, o que prestan servicios a lugares dentro de un radio de {{miles}} millas de la misma.",
+  "radius_hint_point_any": "Se muestran servicios que atienden esta ubicación, estén donde estén.",
+  "radius_hint_point": "Se muestran servicios que atienden esta ubicación y están a menos de {{miles}} millas de ella.",
   "map_site_title_other": "{{count}} recursos en esta ubicación",
   "map_legend_label": "Leyenda del mapa",
   "map_legend_area": "Área de búsqueda: {{name}}",

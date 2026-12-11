@@ -98,6 +98,17 @@ search map                useRegionArea(region, miles) → /api/region-area → 
   | Area only | Showing services located in this area or serving it.                 | same                                                                             |
   | N miles   | Showing services located within N miles of this area, or serving it. | Showing services located in this area, or serving places within N miles of it. |
 
+  A point search (an address) gets a line too, as its radius works the other
+  way round: Norse sends no `geo_type`, so Norse-API's default lists only
+  services whose service area contains the searched point, and a radius
+  narrows those to the ones located within it (services with no address
+  stay). "Any" therefore lists more than "2 miles":
+
+  | Radius  | Point search                                                                   |
+  | ------- | ------------------------------------------------------------------------------ |
+  | Any     | Showing services that serve this location, wherever they are based.           |
+  | N miles | Showing services that serve this location and are based within N miles of it. |
+
   Strings `radius_hint_*` in `page-search.json`.
 - **Deep links.** `?location=…` with no coords is geocoded on the server
   (`navigateToSearchWithCoords`); a hit with `region_id` also gets `region`. A

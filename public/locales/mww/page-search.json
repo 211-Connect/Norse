@@ -35,6 +35,8 @@
   "radius_hint_area_only": "Qhia cov kev pabcuam nyob hauv thaj chaw no lossis pabcuam rau nws.",
   "radius_hint_located": "Qhia cov kev pabcuam nyob hauv {{miles}} mais ntawm thaj chaw no, lossis pabcuam nws.",
   "radius_hint_serving": "Qhia cov kev pabcuam nyob hauv thaj chaw no, lossis cov chaw pabcuam hauv {{miles}} mais ntawm nws.",
+  "radius_hint_point_any": "Qhia cov kev pab uas pab qhov chaw no, txawm lawv nyob qhov twg los xij.",
+  "radius_hint_point": "Qhia cov kev pab uas pab qhov chaw no thiab nyob hauv {{miles}} mais ntawm nws.",
   "map_site_title_other": "{{count}} cov peev txheej ntawm qhov chaw no",
   "map_legend_label": "Cov lus piav qhia ntawm daim ntawv qhia",
   "map_legend_area": "Thaj chaw tshawb nrhiav: {{name}}",

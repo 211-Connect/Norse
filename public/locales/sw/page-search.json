@@ -35,6 +35,8 @@
   "radius_hint_area_only": "Kuonyesha huduma zilizopo katika eneo hili au kuhudumia.",
   "radius_hint_located": "Inaonyesha huduma zilizopo ndani ya maili {{miles}} kutoka eneo hili, au kuhudumia.",
   "radius_hint_serving": "Inaonyesha huduma zilizopo katika eneo hili, au kuhudumia maeneo ndani ya maili {{miles}} kutoka humo.",
+  "radius_hint_point_any": "Inaonyesha huduma zinazohudumia eneo hili, popote zilipo.",
+  "radius_hint_point": "Inaonyesha huduma zinazohudumia eneo hili na ziko ndani ya maili {{miles}} kutoka hapo.",
   "map_site_title_other": "Rasilimali za {{count}} katika eneo hili",
   "map_legend_label": "Hadithi ya ramani",
   "map_legend_area": "Eneo la utafutaji: {{name}}",

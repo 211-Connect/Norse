@@ -35,6 +35,8 @@
   "radius_hint_area_only": "顯示位於此區域或為此區域提供服務的服務。",
   "radius_hint_located": "顯示位於此區域 {{miles}} 英里範圍內或為該區域提供服務的服務。",
   "radius_hint_serving": "顯示位於此區域或距離此區域 {{miles}} 英里範圍內的服務。",
+  "radius_hint_point_any": "顯示為此地點提供服務的機構，不論其所在何處。",
+  "radius_hint_point": "顯示為此地點提供服務、且位於 {{miles}} 英里範圍內的機構。",
   "map_site_title_other": "此位置的 {{count}} 資源",
   "map_legend_label": "圖例",
   "map_legend_area": "搜尋區域：{{name}}",

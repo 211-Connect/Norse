@@ -35,6 +35,8 @@
   "radius_hint_area_only": "Näytetään tällä alueella sijaitsevat tai sitä palvelevat palvelut.",
   "radius_hint_located": "Näytetään palvelut, jotka sijaitsevat {{miles}} mailin säteellä tästä alueesta tai palvelevat sitä.",
   "radius_hint_serving": "Näytetään tällä alueella sijaitsevat tai {{miles}} mailin säteellä siitä sijaitsevat palvelut.",
+  "radius_hint_point_any": "Näytetään palvelut, jotka palvelevat tätä sijaintia, sijaitsivatpa ne missä tahansa.",
+  "radius_hint_point": "Näytetään palvelut, jotka palvelevat tätä sijaintia ja sijaitsevat {{miles}} mailin säteellä siitä.",
   "map_site_title_other": "{{count}} resursseja tässä sijainnissa",
   "map_legend_label": "Karttaselite",
   "map_legend_area": "Hakualue: {{name}}",

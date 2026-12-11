@@ -35,6 +35,8 @@
   "radius_hint_area_only": "Ipinapakita ang mga serbisyong matatagpuan sa lugar na ito o nagseserbisyo dito.",
   "radius_hint_located": "Ipinapakita ang mga serbisyong matatagpuan sa loob ng {{miles}} milya mula sa lugar na ito, o nagseserbisyo dito.",
   "radius_hint_serving": "Ipinapakita ang mga serbisyong matatagpuan sa lugar na ito, o nagsisilbi sa mga lugar sa loob ng {{miles}} milya mula rito.",
+  "radius_hint_point_any": "Ipinapakita ang mga serbisyong naglilingkod sa lokasyong ito, saanman sila nakabase.",
+  "radius_hint_point": "Ipinapakita ang mga serbisyong naglilingkod sa lokasyong ito at nakabase sa loob ng {{miles}} milya mula rito.",
   "map_site_title_other": "{{count}} mga mapagkukunan sa lokasyong ito",
   "map_legend_label": "Alamat ng mapa",
   "map_legend_area": "Lugar ng paghahanap: {{name}}",

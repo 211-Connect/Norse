@@ -104,7 +104,10 @@ async function expectPointSearch(page: Page) {
     timeout: UI_SHELL_TIMEOUT_MS,
   });
   await expect(page.getByTestId('map-legend-area')).toHaveCount(0);
-  await expect(page.getByTestId('radius-explainer')).toHaveCount(0);
+  // Says the results serve the point, so "Any" listing more isn't a surprise.
+  await expect(page.getByTestId('radius-explainer')).toContainText(
+    'serve this location',
+  );
   await expect(page.getByTestId('search-map')).not.toHaveAttribute(
     'data-search-area',
     'shown',

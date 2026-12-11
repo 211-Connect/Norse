@@ -35,6 +35,8 @@
   "radius_hint_area_only": "Wyświetlanie usług zlokalizowanych na tym obszarze lub obsługujących ten obszar.",
   "radius_hint_located": "Wyświetlane są usługi zlokalizowane w promieniu {{miles}} mil od tego obszaru lub świadczące na jego rzecz usługi.",
   "radius_hint_serving": "Wyświetlanie usług zlokalizowanych w tym obszarze lub obsługujących miejsca w promieniu {{miles}} mil od niego.",
+  "radius_hint_point_any": "Pokazujemy usługi obsługujące tę lokalizację, niezależnie od ich siedziby.",
+  "radius_hint_point": "Pokazujemy usługi obsługujące tę lokalizację, z siedzibą w promieniu {{miles}} mil.",
   "map_site_title_other": "{{count}} zasoby w tej lokalizacji",
   "map_legend_label": "Legenda mapy",
   "map_legend_area": "Obszar wyszukiwania: {{name}}",
