@@ -35,4 +35,6 @@ export const isSamePlace = (
   followers.every((follower) => follower.address === address);
 
 export const roundedMilesText = (text: string | undefined) =>
-  text?.replace(/\d+(\.\d+)?/, (miles) => String(Math.round(Number(miles))));
+  text?.replace(/\d+(\.\d+)?/, (miles) =>
+    Number(miles) < 1 ? miles : String(Math.round(Number(miles))),
+  );

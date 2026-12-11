@@ -23,6 +23,8 @@ test('F9: card distance link shows rounded miles; the label has no miles', () =>
   assert.equal(roundedMilesText('10.4 mi'), '10 mi');
   assert.equal(roundedMilesText('2.6 mi'), '3 mi');
   assert.equal(roundedMilesText(undefined), undefined);
+  assert.equal(roundedMilesText('0.4 mi'), '0.4 mi');
+  assert.equal(roundedMilesText('0.0 mi'), '0.0 mi');
   const button = read('shared/components/get-directions-button.tsx');
   assert.match(
     button,
@@ -101,4 +103,9 @@ test('F12: the sticky results bar covers the results section padding above it', 
   assert.match(bar, /lg:sticky lg:-top-2\.5 lg:-mt-2\.5/);
   const section = read('features/search/components/results-section.tsx');
   assert.match(section, /overflow-y-auto p-2\.5/);
+});
+
+test('F14: a click closes the emergency panel even while the mouse hovers', () => {
+  const phone = read('features/search/components/emergency-phone.tsx');
+  assert.match(phone, /onClick=\{\(\) => \{\s*setHovered\(false\);/);
 });

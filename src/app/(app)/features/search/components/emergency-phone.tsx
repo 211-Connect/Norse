@@ -68,7 +68,10 @@ export function EmergencyPhone({
         aria-label={t('v2_emergency_region', 'Emergency')}
         data-testid="emergency-phone"
         className="relative size-9 rounded-full border-red-700 text-red-700 hover:bg-red-50 hover:text-red-700 after:absolute after:-inset-1 after:content-['']"
-        onClick={() => setOpen((value) => !value)}
+        onClick={() => {
+          setHovered(false);
+          setOpen((value) => !value);
+        }}
       >
         <Phone className="size-5" aria-hidden="true" />
       </Button>
