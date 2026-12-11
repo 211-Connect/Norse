@@ -204,6 +204,31 @@ export function MapLegend({
             })}
           </li>
         ) : null}
+        {locations.search && (
+          <li className={ROW} data-testid="map-legend-search-location">
+            <LegendSymbol>
+              {locations.shape === 'dot' ? (
+                <LegendDot className="bg-yellow-400" />
+              ) : (
+                <LegendPin className="text-yellow-500" />
+              )}
+            </LegendSymbol>
+            {t('map_legend_search_location', {
+              defaultValue: 'Search location',
+            })}
+          </li>
+        )}
+        {searchRadiusMiles ? (
+          <li className={ROW} data-testid="map-legend-radius">
+            <LegendSymbol>
+              <LegendRadius />
+            </LegendSymbol>
+            {t('map_legend_radius', {
+              miles: searchRadiusMiles,
+              defaultValue: 'Within {{miles}} miles',
+            })}
+          </li>
+        ) : null}
         {rows.inList && (
           <li className={ROW}>
             <LegendSymbol>
@@ -238,31 +263,6 @@ export function MapLegend({
             })}
           </li>
         )}
-        {locations.search && (
-          <li className={ROW} data-testid="map-legend-search-location">
-            <LegendSymbol>
-              {locations.shape === 'dot' ? (
-                <LegendDot className="bg-yellow-400" />
-              ) : (
-                <LegendPin className="text-yellow-500" />
-              )}
-            </LegendSymbol>
-            {t('map_legend_search_location', {
-              defaultValue: 'Search location',
-            })}
-          </li>
-        )}
-        {searchRadiusMiles ? (
-          <li className={ROW} data-testid="map-legend-radius">
-            <LegendSymbol>
-              <LegendRadius />
-            </LegendSymbol>
-            {t('map_legend_radius', {
-              miles: searchRadiusMiles,
-              defaultValue: 'Within {{miles}} miles',
-            })}
-          </li>
-        ) : null}
         {locations.user && (
           <li className={ROW} data-testid="map-legend-user-location">
             <LegendSymbol>
