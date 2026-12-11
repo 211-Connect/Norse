@@ -21,6 +21,7 @@ import { V2ResultsBridge } from '@/app/(app)/features/search/components/v2-resul
 import { ResultsEvents } from '@/app/(app)/features/search/components/results-events';
 import { DEFAULT_SEARCH_CARD_LAYOUT } from '@/app/(app)/features/search/types/card-layout-config';
 import { PageWrapper } from '@/app/(app)/shared/components/page-wrapper';
+import { parseCommaSeparatedValues } from '@/app/(app)/shared/utils/parseCommaSeparatedValues';
 import initTranslations from '@/app/(app)/shared/i18n/i18n';
 import {
   FindResourcesQuery,
@@ -40,6 +41,7 @@ import { createLogger } from '@/lib/logger';
 import { type FiltersMap } from '@/types/search';
 
 import {
+  applyWriterRules,
   searchIntent,
   serializeSearchUrl,
   toFindResourcesQuery,
@@ -223,20 +225,29 @@ export const generateMetadata = async ({
     : intent.queryType.stated &&
         intent.queryType.value === 'taxonomy' &&
         intent.query.stated
-      ? [intent.query.value]
+      ? parseCommaSeparatedValues(intent.query.value)
       : [];
   const inRegion = intent.region.stated && intent.location.stated;
+  const pointSearch = intent.location.stated && !intent.region.stated;
+  const written = applyWriterRules(
+    searchIntent({
+      queryType: 'taxonomy',
+      taxonomy: [...new Set(codes)].sort(),
+      location: inRegion ? intent.location.value : null,
+      region: inRegion ? intent.region.value : null,
+    }),
+    { passThrough: [] },
+    { searchEngine: appConfig.search.searchEngine },
+  );
   const canonical =
-    isV2Enabled(appConfig) && !appConfig.noindex && codes.length > 0
+    isV2Enabled(appConfig) &&
+    !appConfig.noindex &&
+    !pointSearch &&
+    codes.length > 0
       ? (await landingOrigin(appConfig)) +
         serializeSearchUrl(
-          searchIntent({
-            queryType: 'taxonomy',
-            taxonomy: [...new Set(codes)].sort(),
-            location: inRegion ? intent.location.value : null,
-            region: inRegion ? intent.region.value : null,
-          }),
-          { passThrough: [] },
+          written.intent,
+          written.envelope,
           locale === appConfig.i18n.defaultLocale ? '' : `/${locale}`,
         )
       : undefined;
