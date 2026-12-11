@@ -26,6 +26,7 @@
     "test:e2e:area-search": "npx playwright test --project=area-search",
     "test:e2e:search-taxonomy": "npx playwright test --project=search-taxonomy",
     "test:e2e:share-link": "npx playwright test --project=share-link",
+    "test:e2e:dev-access-gate": "npx playwright test --project=dev-access-gate",
     "test:e2e:resource-direct-link": "npx playwright test --project=resource-direct-link",
     "test:e2e:organization": "npx playwright test --project=organization",
     "test:e2e:map-pins": "npx playwright test --project=map-pins",

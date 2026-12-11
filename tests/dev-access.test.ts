@@ -1,0 +1,181 @@
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+
+import { mayOpenDevSite, normalizeEmail } from '../src/lib/dev-access/allowed';
+import {
+  type CodeStore,
+  checkDevAccessCode,
+  createDevAccessCode,
+  storeDevAccessCode,
+} from '../src/lib/dev-access/code';
+import { DEV_ACCESS_CODE_MAX_ATTEMPTS } from '../src/lib/dev-access/config';
+import { isDevAccessPath, safeRedirectPath } from '../src/lib/dev-access/gate';
+import {
+  readDevAccessGrant,
+  signDevAccessGrant,
+} from '../src/lib/dev-access/grant';
+
+const SECRET = 's'.repeat(40);
+const HOST = 'dev-wa211.c211.io';
+const NOW = 1_800_000_000_000;
+
+function memoryStore(): CodeStore & { data: Map<string, string> } {
+  const data = new Map<string, string>();
+  return {
+    data,
+    async set(key, value) {
+      data.set(key, value);
+    },
+    async get(key) {
+      return data.get(key) ?? null;
+    },
+    async del(key) {
+      data.delete(key);
+    },
+    async incrementWithTtl(key) {
+      const next = Number(data.get(key) ?? 0) + 1;
+      data.set(key, String(next));
+      return next;
+    },
+  };
+}
+
+describe('dev access grant', () => {
+  const grant = { email: 'a@b.org', host: HOST, expiresAt: NOW / 1000 + 60 };
+
+  test('reads back what it signed, for its host until it expires', () => {
+    const value = signDevAccessGrant(grant, SECRET);
+    assert.deepEqual(readDevAccessGrant(value, HOST, SECRET, NOW), grant);
+    assert.equal(
+      readDevAccessGrant(value, 'dev-va211.c211.io', SECRET, NOW),
+      null,
+    );
+    assert.equal(readDevAccessGrant(value, HOST, SECRET, NOW + 61_000), null);
+  });
+
+  test('refuses another secret, a changed payload and junk', () => {
+    const value = signDevAccessGrant(grant, SECRET);
+    assert.equal(readDevAccessGrant(value, HOST, 'x'.repeat(40), NOW), null);
+
+    const [, signature] = value.split('.');
+    const forged = Buffer.from(
+      JSON.stringify({ e: 'evil@b.org', h: HOST, x: grant.expiresAt }),
+    ).toString('base64url');
+    assert.equal(
+      readDevAccessGrant(`${forged}.${signature}`, HOST, SECRET, NOW),
+      null,
+    );
+
+    for (const junk of [undefined, '', 'abc', 'a.b', `${value}.x`]) {
+      assert.equal(readDevAccessGrant(junk, HOST, SECRET, NOW), null);
+    }
+  });
+});
+
+describe('dev access codes', () => {
+  test('are six digits', () => {
+    for (let i = 0; i < 50; i += 1) {
+      assert.match(createDevAccessCode(), /^\d{6}$/);
+    }
+  });
+
+  test('work once, for their host and address only', async () => {
+    const store = memoryStore();
+    const args = {
+      host: HOST,
+      email: 'a@b.org',
+      code: '123456',
+      secret: SECRET,
+    };
+    await storeDevAccessCode(args, store);
+    assert.ok(
+      ![...store.data.values()].includes('123456'),
+      'only a hash is kept',
+    );
+
+    assert.equal(
+      await checkDevAccessCode({ ...args, host: 'other.c211.io' }, store),
+      'invalid',
+    );
+    assert.equal(
+      await checkDevAccessCode({ ...args, email: 'c@b.org' }, store),
+      'invalid',
+    );
+    assert.equal(await checkDevAccessCode(args, store), 'ok');
+    assert.equal(await checkDevAccessCode(args, store), 'invalid');
+  });
+
+  test('stop after too many wrong guesses, until a new code is sent', async () => {
+    const store = memoryStore();
+    const args = {
+      host: HOST,
+      email: 'a@b.org',
+      code: '123456',
+      secret: SECRET,
+    };
+    await storeDevAccessCode(args, store);
+    for (let i = 0; i < DEV_ACCESS_CODE_MAX_ATTEMPTS; i += 1) {
+      assert.equal(
+        await checkDevAccessCode({ ...args, code: '000000' }, store),
+        'invalid',
+      );
+    }
+    assert.equal(await checkDevAccessCode(args, store), 'too_many_attempts');
+
+    await storeDevAccessCode({ ...args, code: '654321' }, store);
+    assert.equal(
+      await checkDevAccessCode({ ...args, code: '654321' }, store),
+      'ok',
+    );
+  });
+});
+
+describe('dev access paths', () => {
+  test('the gate page, with or without a locale', () => {
+    assert.equal(isDevAccessPath('/dev-access'), true);
+    assert.equal(isDevAccessPath('/dev-access/'), true);
+    assert.equal(isDevAccessPath('/es/dev-access'), true);
+    assert.equal(isDevAccessPath('/search/dev-access'), false);
+    assert.equal(isDevAccessPath('/'), false);
+    assert.equal(isDevAccessPath('/dev-access/x'), false);
+  });
+
+  test('redirects stay on the site and off the gate', () => {
+    assert.equal(safeRedirectPath('/search?query=food'), '/search?query=food');
+    assert.equal(safeRedirectPath(undefined), '/');
+    assert.equal(safeRedirectPath('https://evil.example'), '/');
+    assert.equal(safeRedirectPath('//evil.example'), '/');
+    assert.equal(safeRedirectPath('/\\evil.example'), '/');
+    assert.equal(safeRedirectPath('/dev-access?redirect=/x'), '/');
+  });
+});
+
+describe('who may open a dev site', () => {
+  test('members of the tenant, super-admins and support', () => {
+    const member = {
+      roles: ['tenant' as const],
+      tenants: [{ tenant: 'tenant-1', roles: ['tenant-editor' as const] }],
+    };
+    assert.equal(mayOpenDevSite(member, 'tenant-1'), true);
+    assert.equal(mayOpenDevSite(member, 'tenant-2'), false);
+    assert.equal(
+      mayOpenDevSite({ roles: ['super-admin'], tenants: [] }, 'tenant-2'),
+      true,
+    );
+    assert.equal(
+      mayOpenDevSite({ roles: ['support'], tenants: [] }, 'tenant-2'),
+      true,
+    );
+    assert.equal(
+      mayOpenDevSite({ roles: ['tenant'], tenants: [] }, 'tenant-1'),
+      false,
+    );
+  });
+
+  test('email addresses are normalized', () => {
+    assert.equal(normalizeEmail('  A@B.Org '), 'a@b.org');
+    assert.equal(normalizeEmail('not an email'), null);
+    assert.equal(normalizeEmail(42), null);
+    assert.equal(normalizeEmail(`${'a'.repeat(250)}@b.org`), null);
+  });
+});
