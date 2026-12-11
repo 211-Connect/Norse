@@ -29,7 +29,7 @@ export function ResultsToolbarV2({ tools }: { tools: ReactNode | null }) {
   useTabScrollMemory();
   return (
     <div
-      className="bg-background -mx-2.5 flex min-w-0 flex-col gap-2 relative px-2.5 py-1.5 lg:sticky lg:top-0 lg:z-20"
+      className="bg-background isolate before:absolute before:inset-0 before:-z-10 before:bg-primary/5 after:absolute after:inset-0 after:-z-10 after:bg-muted/40 -mx-2.5 flex min-w-0 flex-col gap-2 relative px-2.5 py-1.5 lg:sticky lg:top-0 lg:z-20"
       data-testid="results-bar"
     >
       <div className="flex min-w-0 items-center gap-2">
