@@ -42,15 +42,28 @@ export function addAreaSettings(
     outgoing.set('unlocated', unlocated);
 }
 
+const isPointSearchWithoutDistance = (outgoing: URLSearchParams) =>
+  outgoing.has('coords') &&
+  !outgoing.get('region') &&
+  !outgoing.has('distance');
+
 export function addDefaultDistance(
   outgoing: URLSearchParams,
   search: AreaSettingsSource | null | undefined,
 ): void {
-  if (!outgoing.has('coords') || outgoing.get('region')) return;
-  if (outgoing.has('distance')) return;
+  if (!isPointSearchWithoutDistance(outgoing)) return;
   const miles = searchDistance(
     String(search?.defaultRadius ?? '').trim(),
     false,
   );
   outgoing.set('distance', miles ? String(miles) : NO_RADIUS);
+}
+
+export function addChosenDistance(
+  outgoing: URLSearchParams,
+  chosen: string,
+): void {
+  if (!isPointSearchWithoutDistance(outgoing)) return;
+  const miles = searchDistance(chosen.trim(), false);
+  if (miles) outgoing.set('distance', String(miles));
 }
