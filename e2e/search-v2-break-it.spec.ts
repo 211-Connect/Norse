@@ -154,7 +154,7 @@ test('a reloaded answered search says which need each card helps with', async ({
   page,
 }) => {
   await page.goto(
-    searchUrl(`query=food&needs=N-FOD-01&asked=area%3AN-FOD&${PLACE}`),
+    searchUrl(`query=food&needs=N-FOD-01&${PLACE}`),
   );
   await expect(page.getByTestId('matched-needs').first()).toBeVisible({
     timeout: SEARCH_NAV_TIMEOUT_MS,

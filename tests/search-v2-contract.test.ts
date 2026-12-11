@@ -15,6 +15,7 @@ import {
   crisisPinsOf,
   crisisViewOf,
   emptyShowsCrisisLines,
+  crisisAnswerOf,
   crisisWasLeft,
   orderCrisisResults,
   EMERGENCY_QUESTION_ID,
@@ -150,20 +151,19 @@ const question = (options: V2Question['options']): V2Question => ({
   none_of_these: true,
 });
 
+const NONE_YET = { needs: [], notNeeded: [], unanswered: [] };
+
 test('answerChanges: each option writes its own parameter (Decision 55)', () => {
   const q = question([
     { label: 'Help paying rent', parameter: 'needs', value: RENT },
     { label: 'Food', parameter: 'needs', value: FOOD },
     { label: 'Not urgent', parameter: 'urgency', value: 'U-3' },
   ]);
-  const changes = answerChanges(q, [RENT, 'U-3'], {
-    needs: [],
-    passedNeeds: [],
-  });
-  assert.deepStrictEqual(changes, {
+  assert.deepStrictEqual(answerChanges(q, [RENT, 'U-3'], NONE_YET), {
     urgency: 'U-3',
     needs: [RENT],
-    passed_needs: [FOOD],
+    not_needed: [FOOD],
+    passed_needs: null,
   });
 });
 
@@ -178,13 +178,14 @@ test('answerChanges: a pre-selected guess applied untouched is sent as a pick', 
     { label: 'Money for food', parameter: 'needs', value: 'N-FOD-01' },
   ]);
   const picked = q.options.filter((o) => o.preselected).map((o) => o.value);
-  assert.deepStrictEqual(
-    answerChanges(q, picked, { needs: [], passedNeeds: [] }),
-    { needs: ['N-FOD-02'], passed_needs: ['N-FOD-01'] },
-  );
+  assert.deepStrictEqual(answerChanges(q, picked, NONE_YET), {
+    needs: ['N-FOD-02'],
+    not_needed: ['N-FOD-01'],
+    passed_needs: null,
+  });
 });
 
-test('answerChanges: unticking a pre-selected guess sends it as passed', () => {
+test('answerChanges: unticking a pre-selected guess sends it as not needed', () => {
   const q = question([
     {
       label: 'Food stamps',
@@ -194,9 +195,10 @@ test('answerChanges: unticking a pre-selected guess sends it as passed', () => {
     },
     { label: 'Money for food', parameter: 'needs', value: 'N-FOD-01' },
   ]);
-  assert.deepStrictEqual(answerChanges(q, [], { needs: [], passedNeeds: [] }), {
-    needs: [],
-    passed_needs: ['N-FOD-02', 'N-FOD-01'],
+  assert.deepStrictEqual(answerChanges(q, [], NONE_YET), {
+    not_needed: ['N-FOD-02'],
+    unanswered: ['N-FOD-01'],
+    passed_needs: null,
   });
 });
 
@@ -210,49 +212,42 @@ test('answerChanges: a need option with urgency also sends urgency; an unpicked 
     },
     { label: 'Rent help', parameter: 'needs', value: 'N-HOU-02' },
   ]);
-  const state = { needs: [], passedNeeds: [] };
-  assert.deepStrictEqual(answerChanges(q, ['N-HOU-01'], state), {
+  assert.deepStrictEqual(answerChanges(q, ['N-HOU-01'], NONE_YET), {
     needs: ['N-HOU-01'],
-    passed_needs: ['N-HOU-02'],
+    not_needed: ['N-HOU-02'],
+    passed_needs: null,
     urgency: 'U-1',
   });
-  assert.equal('urgency' in answerChanges(q, ['N-HOU-02'], state), false);
+  assert.equal('urgency' in answerChanges(q, ['N-HOU-02'], NONE_YET), false);
 });
 
-test('answerChanges: a passed_needs option and an urgency skip', () => {
+test('answerChanges: a not_needed option and an urgency skip', () => {
   const pass = question([
-    { label: 'Not this', parameter: 'passed_needs', value: 'N-MON-02' },
+    { label: 'Not this', parameter: 'not_needed', value: 'N-MON-02' },
   ]);
   assert.deepStrictEqual(
-    answerChanges(pass, ['N-MON-02'], { needs: [RENT], passedNeeds: [] }),
-    {
-      passed_needs: ['N-MON-02'],
-    },
+    answerChanges(pass, ['N-MON-02'], { ...NONE_YET, needs: [RENT] }),
+    { not_needed: ['N-MON-02'], passed_needs: null },
   );
   const time = question([
     { label: 'Today', parameter: 'urgency', value: 'U-1' },
     { label: 'Not urgent', parameter: 'urgency', value: 'U-3' },
   ]);
-  assert.deepStrictEqual(
-    answerChanges(time, [], { needs: [], passedNeeds: [] }),
-    {
-      urgency: 'U-X',
-    },
-  );
+  assert.deepStrictEqual(answerChanges(time, [], NONE_YET), { urgency: 'U-X' });
 });
 
-test('answerChanges: the emergency popup answers write U-0, U-1 and U-2 (Lucas 2026-11-18)', () => {
+test('answerChanges: the emergency popup answers write crisis and urgency (Lucas 2026-12-11)', () => {
   const q = withEmergencyAnswers({
     ...question([]),
     id: 'emergency',
     type: 'emergency',
     importance: 'critical',
   });
-  for (const code of ['U-0', 'U-1', 'U-2']) {
-    assert.equal(
-      answerChanges(q, [code], { needs: [], passedNeeds: [] }).urgency,
-      code,
-    );
+  assert.equal(answerChanges(q, ['U-0'], NONE_YET).crisis, 'yes');
+  for (const code of ['U-1', 'U-2']) {
+    const changes = answerChanges(q, [code], NONE_YET);
+    assert.equal(changes.urgency, code);
+    assert.equal(changes.crisis, 'no');
   }
 });
 
@@ -412,8 +407,8 @@ test('nextQuestionOf routes by placement', () => {
       questions: [mk('a', 'before_results'), mk('b', 'with_results')],
     },
   } as unknown as V2Response;
-  assert.equal(nextQuestionOf(response, [], GUIDE_PLACEMENTS)?.id, 'a');
-  assert.equal(nextQuestionOf(response, [], REFINE_PLACEMENTS)?.id, 'b');
+  assert.equal(nextQuestionOf(response, GUIDE_PLACEMENTS)?.id, 'a');
+  assert.equal(nextQuestionOf(response, REFINE_PLACEMENTS)?.id, 'b');
 });
 
 test('cardWording: the legacy one-need stem becomes the constant', () => {
@@ -486,7 +481,8 @@ const noMatch: V2Question = {
 test('weak match: a Tier 1 pick writes needs and does not pass the other options', () => {
   const changes = answerChanges(noMatch, ['N-FOD'], {
     needs: [],
-    passedNeeds: [],
+    notNeeded: [],
+    unanswered: [],
   });
   assert.deepStrictEqual(changes, { needs: ['N-FOD'] });
   const url = nextV2Params(new URLSearchParams('query=zzqx'), changes);
@@ -496,7 +492,7 @@ test('weak match: a Tier 1 pick writes needs and does not pass the other options
 });
 
 test('weak match: Other text joins the query and writes no needs and no `other`', () => {
-  const state = { needs: [], passedNeeds: [] };
+  const state = { needs: [], notNeeded: [], unanswered: [] };
   const first = otherChanges(noMatch, 'zzqx', 'rent help', state);
   assert.equal(first.query, 'zzqx. rent help');
   assert.equal('other' in first, false);
@@ -511,20 +507,21 @@ test('weak match: Other text joins the query and writes no needs and no `other`'
   );
 });
 
-test('Other text keeps the needs; asked and urgency go (safety)', () => {
-  const state = { needs: ['N-FOD'], passedNeeds: ['N-HOU'] };
+test('Other text keeps the needs; the crisis answer and urgency go (safety)', () => {
+  const state = { needs: ['N-FOD'], notNeeded: ['N-HOU'], unanswered: [] };
   const changes = otherChanges(noMatch, 'zzqx', 'rent help', state);
   const next = nextV2Params(
     new URLSearchParams(
-      'query=zzqx&needs=N-FOD&passed_needs=N-HOU&urgency=U-2&asked=no_match',
+      'query=zzqx&needs=N-FOD&passed_needs=N-HOU&urgency=U-2&crisis=no',
     ),
     changes,
   );
   assert.equal(next.get('query'), 'zzqx. rent help');
   assert.equal(next.get('needs'), 'N-FOD');
-  assert.equal(next.get('passed_needs'), 'N-HOU');
+  assert.equal(next.get('not_needed'), 'N-HOU');
+  assert.equal(next.has('passed_needs'), false);
   assert.equal(next.has('urgency'), false);
-  assert.equal(next.has('asked'), false);
+  assert.equal(next.has('crisis'), false);
   assert.equal(next.has('other'), false);
   assert.equal(next.has('query_label'), false);
 });
@@ -532,59 +529,33 @@ test('Other text keeps the needs; asked and urgency go (safety)', () => {
 test('follow-up text on a shared link (foreign urgency) clears the popup answer so the popup asks again', () => {
   assert.deepStrictEqual(
     followUpSafety(
-      {
-        emergencyId: 'emergency',
-        asked: ['emergency'],
-        urgency: null,
-        foreignUrgency: true,
-      },
+      { crisis: 'no', urgency: null, foreignUrgency: true },
       false,
     ),
-    { asked: null, urgency: null },
+    { crisis: null, urgency: null },
   );
 });
 
 test('follow-up text after a seen popup keeps the popup answer unless the new text is a crisis', () => {
-  const seen = {
-    emergencyId: 'emergency',
-    asked: ['emergency', 'area:N-MHS'],
-    urgency: 'U-X',
-  };
+  const seen = { crisis: 'no', urgency: 'U-X' };
   assert.deepStrictEqual(followUpSafety(seen, false), {
-    asked: ['emergency'],
+    crisis: 'no',
     urgency: 'U-X',
   });
   assert.deepStrictEqual(followUpSafety(seen, true), {
-    asked: null,
+    crisis: null,
     urgency: null,
   });
   assert.deepStrictEqual(
-    followUpSafety(
-      { emergencyId: 'emergency', asked: [], urgency: 'U-2' },
-      false,
-    ),
-    { asked: ['emergency'], urgency: 'U-2' },
+    followUpSafety({ crisis: null, urgency: 'U-2' }, false),
+    { crisis: null, urgency: 'U-2' },
   );
   assert.deepStrictEqual(
-    followUpSafety(
-      { emergencyId: 'emergency', asked: [], urgency: null },
-      false,
-    ),
-    { asked: null, urgency: null },
-  );
-  assert.deepStrictEqual(
-    followUpSafety(
-      { emergencyId: undefined, asked: ['area:N-MHS'], urgency: 'U-2' },
-      false,
-    ),
-    { asked: ['emergency'], urgency: 'U-2' },
-  );
-  assert.deepStrictEqual(
-    followUpSafety(
-      { emergencyId: undefined, asked: ['area:N-MHS'], urgency: null },
-      false,
-    ),
-    { asked: null, urgency: null },
+    followUpSafety({ crisis: null, urgency: null }, false),
+    {
+      crisis: null,
+      urgency: null,
+    },
   );
 });
 
@@ -632,26 +603,21 @@ test('a kept popup answer survives the query change in the URL', () => {
       'I also dont have a car',
       {
         needs: [],
-        passedNeeds: [],
+        notNeeded: [],
+        unanswered: [],
       },
     ),
-    ...followUpSafety(
-      { emergencyId: 'emergency', asked: ['emergency'], urgency: 'U-0' },
-      false,
-    ),
+    ...followUpSafety({ crisis: 'yes', urgency: null }, false),
   };
   const next = nextV2Params(
-    new URLSearchParams(
-      'query=I+dont+want+to+be+here+anymore&urgency=U-0&asked=emergency',
-    ),
+    new URLSearchParams('query=I+dont+want+to+be+here+anymore&crisis=yes'),
     changes,
   );
   assert.equal(
     next.get('query'),
     'I dont want to be here anymore. I also dont have a car',
   );
-  assert.equal(next.get('urgency'), 'U-0');
-  assert.equal(next.get('asked'), 'emergency');
+  assert.equal(next.get('crisis'), 'yes');
 });
 
 const emergencyQ: V2Question = {
@@ -679,53 +645,47 @@ const urgencyQ: V2Question = {
 };
 
 test('Other text "he is hitting me" after a skipped emergency: the popup asks again', () => {
-  const state = { needs: [], passedNeeds: [] };
+  const state = { needs: [], notNeeded: [], unanswered: [] };
   for (const q of [emergencyQ, noMatch, urgencyQ, undefined]) {
-    const url = new URLSearchParams(
-      'query=rent&asked=emergency,no_match,urgency_when&urgency=U-1',
-    );
+    const url = new URLSearchParams('query=rent&crisis=no&urgency=U-1');
     const changes = otherChanges(q, 'rent', 'he is hitting me', state);
     const next = nextV2Params(url, changes);
     assert.equal(next.get('query'), 'rent. he is hitting me');
-    assert.equal(next.has('asked'), false, `asked dropped for ${q?.id}`);
+    assert.equal(next.has('crisis'), false, `crisis dropped for ${q?.id}`);
     assert.equal(next.has('urgency'), false, `urgency dropped for ${q?.id}`);
     assert.equal(
-      crisisViewOf(
-        emergencyQ,
-        next.get('urgency'),
-        (next.get('asked') ?? '').split(',').filter(Boolean),
-      ),
+      crisisViewOf(emergencyQ, next.get('urgency'), crisisAnswerOf(next)),
       'high',
     );
   }
 });
 
 test('Other text in the guide order: the extra comes last and wins', () => {
-  const state = { needs: [], passedNeeds: [] };
+  const state = { needs: [], notNeeded: [], unanswered: [] };
   for (const q of [emergencyQ, urgencyQ, noMatch]) {
     const merged = {
-      asked: ['emergency', q.id],
       ...answerChanges(q, ['U-1'], state),
       ...otherChanges(q, 'rent', 'he is hitting me', state),
     };
     const next = nextV2Params(
-      new URLSearchParams('query=rent&asked=emergency&urgency=U-1'),
+      new URLSearchParams('query=rent&crisis=no&urgency=U-1'),
       merged,
     );
     assert.equal(next.has('urgency'), false, q.id);
-    assert.equal(next.has('asked'), false, q.id);
-    assert.equal(crisisViewOf(emergencyQ, null, []), 'high');
+    assert.equal(next.has('crisis'), false, q.id);
+    assert.equal(crisisViewOf(emergencyQ, null, null), 'high');
   }
 });
 
-test('Other text on another question still answers like a Skip', () => {
+test('Other text on another question marks its open options unanswered', () => {
   const rent: V2Question = { ...noMatch, id: 'area_hou' };
   const changes = otherChanges(rent, 'rent', 'x', {
     needs: [],
-    passedNeeds: [],
+    notNeeded: [],
+    unanswered: [],
   });
   assert.equal(changes.query, 'rent. x');
-  assert.deepStrictEqual(changes.passed_needs, ['N-FOD', 'N-HOU', 'N-MON']);
+  assert.deepStrictEqual(changes.unanswered, ['N-FOD', 'N-HOU', 'N-MON']);
 });
 
 test('isWeakMatch and noMatchQuestionOf read the response', () => {
@@ -828,7 +788,7 @@ const refineNeed = mkQ({
 
 test('refineQuestionOf: soft emergency (new shape) shows with exactly U-0, U-1, U-2', () => {
   const soft = mkQ({ placement: 'before_results' });
-  const q = refineQuestionOf(respOf(soft, refineNeed), [], null);
+  const q = refineQuestionOf(respOf(soft, refineNeed), null, null);
   assert.equal(q?.id, 'emergency');
   assert.deepStrictEqual(
     q?.options.map((o) => [o.parameter, o.value]),
@@ -838,31 +798,32 @@ test('refineQuestionOf: soft emergency (new shape) shows with exactly U-0, U-1, 
       ['urgency', 'U-2'],
     ],
   );
-  assert.equal(refineQuestionOf(respOf(soft), [], '')?.id, 'emergency');
-  assert.equal(refineQuestionOf(respOf(soft), [], 'U-X')?.id, 'emergency');
+  assert.equal(refineQuestionOf(respOf(soft), '', null)?.id, 'emergency');
+  assert.equal(refineQuestionOf(respOf(soft), 'U-X', null)?.id, 'emergency');
 });
 
 test('refineQuestionOf: soft emergency (legacy importance high) shows too', () => {
   const soft = mkQ({ importance: 'high' });
-  assert.equal(refineQuestionOf(respOf(soft), [], null)?.options.length, 3);
+  assert.equal(refineQuestionOf(respOf(soft), null, null)?.options.length, 3);
 });
 
-test('refineQuestionOf: skipped, answered or popup gives the with_results question', () => {
+test('refineQuestionOf: answered or popup gives the with_results question', () => {
   const soft = mkQ({ placement: 'before_results' });
   const r = respOf(soft, refineNeed);
-  assert.equal(refineQuestionOf(r, ['emergency'], null)?.id, 'area_hou');
+  for (const crisis of ['yes', 'no', 'unanswered'] as const)
+    assert.equal(refineQuestionOf(r, null, crisis)?.id, 'area_hou', crisis);
   for (const u of ['U-0', 'U-1', 'U-2', 'U-3', 'U-4'])
-    assert.equal(refineQuestionOf(r, [], u)?.id, 'area_hou', u);
+    assert.equal(refineQuestionOf(r, u, null)?.id, 'area_hou', u);
   const popup = respOf(mkQ({ placement: 'popup' }), refineNeed);
-  assert.equal(refineQuestionOf(popup, [], null)?.id, 'area_hou');
+  assert.equal(refineQuestionOf(popup, null, null)?.id, 'area_hou');
   assert.equal(
-    refineQuestionOf(respOf(mkQ({ importance: 'critical' })), [], null),
+    refineQuestionOf(respOf(mkQ({ importance: 'critical' })), null, null),
     undefined,
   );
-  assert.equal(refineQuestionOf(undefined, [], null), undefined);
+  assert.equal(refineQuestionOf(undefined, null, null), undefined);
 });
 
-test('refineQuestionOf: an unanswered before_results need (follow-up text) shows in the results card first', () => {
+test('refineQuestionOf: a before_results need (follow-up text) shows in the results card first', () => {
   const trn = mkQ({
     id: 'area_trn',
     type: 'need',
@@ -871,11 +832,11 @@ test('refineQuestionOf: an unanswered before_results need (follow-up text) shows
   });
   const popup = mkQ({ placement: 'popup' });
   assert.equal(
-    refineQuestionOf(respOf(popup, refineNeed, trn), [], 'U-0')?.id,
+    refineQuestionOf(respOf(popup, refineNeed, trn), 'U-0', null)?.id,
     'area_trn',
   );
   assert.equal(
-    refineQuestionOf(respOf(popup, refineNeed, trn), ['area_trn'], 'U-0')?.id,
+    refineQuestionOf(respOf(popup, refineNeed), 'U-0', null)?.id,
     'area_hou',
   );
   const legacyHigh = {
@@ -883,7 +844,10 @@ test('refineQuestionOf: an unanswered before_results need (follow-up text) shows
     placement: undefined,
     importance: 'high' as const,
   };
-  assert.equal(refineQuestionOf(respOf(legacyHigh), [], null)?.id, 'area_trn');
+  assert.equal(
+    refineQuestionOf(respOf(legacyHigh), null, null)?.id,
+    'area_trn',
+  );
 });
 
 test('refineQuestionOf: a before_results urgency or emergency never shows as the results-card need', () => {
@@ -893,26 +857,32 @@ test('refineQuestionOf: a before_results urgency or emergency never shows as the
     placement: 'before_results',
   });
   assert.equal(
-    refineQuestionOf(respOf(confirm, refineNeed), [], null)?.id,
+    refineQuestionOf(respOf(confirm, refineNeed), null, null)?.id,
     'area_hou',
   );
   const soft = mkQ({ placement: 'before_results' });
   assert.equal(
-    refineQuestionOf(respOf(soft, refineNeed), [], 'U-1')?.id,
+    refineQuestionOf(respOf(soft, refineNeed), 'U-1', null)?.id,
     'area_hou',
   );
 });
 
-test('refineQuestionOf: each of its answers writes U-0, U-1 or U-2', () => {
+test('refineQuestionOf: each of its answers writes crisis (and urgency for the safe ones)', () => {
   const q = refineQuestionOf(
     respOf(mkQ({ placement: 'before_results' })),
-    [],
+    null,
     null,
   )!;
-  for (const v of ['U-0', 'U-1', 'U-2']) {
-    const changes = answerChanges(q, [v], { needs: [], passedNeeds: [] });
-    assert.equal(changes.urgency, v);
-  }
+  const state = { needs: [], notNeeded: [], unanswered: [] };
+  assert.deepStrictEqual(answerChanges(q, ['U-0'], state), { crisis: 'yes' });
+  assert.deepStrictEqual(answerChanges(q, ['U-1'], state), {
+    crisis: 'no',
+    urgency: 'U-1',
+  });
+  assert.deepStrictEqual(answerChanges(q, ['U-2'], state), {
+    crisis: 'no',
+    urgency: 'U-2',
+  });
 });
 
 const guideNeed = (id: string, over: Partial<V2Question> = {}) =>
@@ -924,61 +894,24 @@ const guideNeed = (id: string, over: Partial<V2Question> = {}) =>
     ...over,
   });
 
-test('guideQuestionOf: GUIDE_LIMIT is 3 and the first unasked question comes', () => {
+test('guideQuestionOf: GUIDE_LIMIT is 3 and the first question comes', () => {
   assert.equal(GUIDE_LIMIT, 3);
   const r = respOf(guideNeed('a'), guideNeed('b'), guideNeed('c'));
-  assert.equal(guideQuestionOf(r, [], [])?.id, 'a');
-  assert.equal(guideQuestionOf(r, ['a'], ['a'])?.id, 'b');
+  assert.equal(guideQuestionOf(r, 0)?.id, 'a');
+  assert.equal(guideQuestionOf(r, 2)?.id, 'a');
 });
 
 test('guideQuestionOf: at the limit only emergency and no_match remain', () => {
   const r = respOf(guideNeed('d'), guideNeed('no_match'));
-  assert.equal(guideQuestionOf(r, ['a', 'b'], ['a', 'b'])?.id, 'd');
-  assert.equal(
-    guideQuestionOf(r, ['a', 'b', 'c'], ['a', 'b', 'c'])?.id,
-    'no_match',
-  );
-  assert.equal(
-    guideQuestionOf(respOf(guideNeed('d')), ['a', 'b', 'c'], ['a', 'b', 'c']),
-    undefined,
-  );
+  assert.equal(guideQuestionOf(r, 2)?.id, 'd');
+  assert.equal(guideQuestionOf(r, 3)?.id, 'no_match');
+  assert.equal(guideQuestionOf(respOf(guideNeed('d')), 3), undefined);
   const withEmergency = respOf(
     guideNeed('d'),
     mkQ({ placement: 'popup' }),
     guideNeed('no_match'),
   );
-  assert.equal(
-    guideQuestionOf(withEmergency, ['a', 'b', 'c'], ['a', 'b', 'c'])?.id,
-    'emergency',
-  );
-});
-
-test('guideQuestionOf: the location marker and the emergency id count toward the limit', () => {
-  const r = respOf(guideNeed('d'));
-  assert.equal(guideQuestionOf(r, ['emergency', 'location'], [])?.id, 'd');
-  assert.equal(
-    guideQuestionOf(r, ['emergency', 'location', 'a'], []),
-    undefined,
-  );
-
-  assert.equal(guideQuestionOf(r, ['a', 'a', 'a'], [])?.id, 'd');
-});
-
-test('guideQuestionOf: any asked id is skipped, no_match too', () => {
-  const r = respOf(guideNeed('a'), guideNeed('no_match'), guideNeed('b'));
-  assert.equal(guideQuestionOf(r, ['a'], ['a'])?.id, 'no_match');
-  assert.equal(
-    guideQuestionOf(r, ['a', 'no_match'], ['a', 'no_match'])?.id,
-    'b',
-  );
-});
-
-test('guideQuestionOf: the emergency question is skipped only by askedForNext', () => {
-  const popup = mkQ({ placement: 'popup' });
-  const r = respOf(popup, guideNeed('a'));
-
-  assert.equal(guideQuestionOf(r, ['emergency'], [])?.id, 'emergency');
-  assert.equal(guideQuestionOf(r, ['emergency'], ['emergency'])?.id, 'a');
+  assert.equal(guideQuestionOf(withEmergency, 3)?.id, 'emergency');
 });
 
 test('guideQuestionOf: legacy shape (importance, no placement)', () => {
@@ -987,27 +920,16 @@ test('guideQuestionOf: legacy shape (importance, no placement)', () => {
     mkQ({ id: 'narrow:1', type: 'narrow', importance: 'high' }),
     mkQ({ id: 'late', type: 'find_need', importance: 'low' }),
   );
-  assert.equal(guideQuestionOf(legacy, [], [])?.id, 'emergency');
+  assert.equal(guideQuestionOf(legacy, 0)?.id, 'emergency');
   assert.equal(
-    guideQuestionOf(legacy, ['emergency'], ['emergency'])?.id,
+    guideQuestionOf(respOf(...legacy.clarification.questions.slice(1)), 0)?.id,
     'narrow:1',
-  );
-  assert.equal(
-    guideQuestionOf(
-      legacy,
-      ['emergency', 'narrow:1'],
-      ['emergency', 'narrow:1'],
-    )?.id,
-    undefined,
   );
 });
 
-test('nextQuestionOf does not skip asked ids for the refine card (legacy narrow:1 repeats)', () => {
+test('nextQuestionOf never filters by an asked list (the API hides answered questions)', () => {
   const r = respOf(mkQ({ id: 'narrow:1', type: 'narrow', importance: 'low' }));
-  assert.equal(
-    nextQuestionOf(r, ['narrow:1'], REFINE_PLACEMENTS)?.id,
-    'narrow:1',
-  );
+  assert.equal(nextQuestionOf(r, REFINE_PLACEMENTS)?.id, 'narrow:1');
 });
 
 test('isV2Body: a 200 with no hits or no question list is a failed call', () => {
@@ -1067,39 +989,44 @@ test('crisisViewOf: every question, urgency and asked combination', () => {
       ['U-2', 'U-2'],
       ['U-X', 'U-X'],
     ] as const) {
+      const url = new URLSearchParams(urgency ? { urgency } : {});
       assert.equal(
-        crisisViewOf(q, urgency, []),
+        crisisViewOf(q, urgency, crisisAnswerOf(url)),
         expected[name][label],
         `${name} ${label} not asked`,
       );
+      url.set('crisis', 'no');
       assert.equal(
-        crisisViewOf(q, urgency, ['emergency']),
-        q ? 'none' : expected[name][label],
-        `${name} ${label} asked`,
+        crisisViewOf(q, urgency, crisisAnswerOf(url)),
+        'none',
+        `${name} ${label} declined`,
       );
     }
   }
 });
 
 test('crisisViewOf: stale data only delays the medium prompt, never the high view', () => {
-  assert.equal(crisisViewOf(crisisQ('before_results'), null, [], true), 'none');
   assert.equal(
-    crisisViewOf(crisisQ('before_results'), null, [], false),
+    crisisViewOf(crisisQ('before_results'), null, null, true),
+    'none',
+  );
+  assert.equal(
+    crisisViewOf(crisisQ('before_results'), null, null, false),
     'medium',
   );
-  assert.equal(crisisViewOf(crisisQ('popup'), null, [], true), 'high');
-  assert.equal(crisisViewOf(crisisQ('popup'), 'U-0', [], true), 'high');
-  assert.equal(crisisViewOf(undefined, 'U-0', [], true), 'high');
+  assert.equal(crisisViewOf(crisisQ('popup'), null, null, true), 'high');
+  assert.equal(crisisViewOf(crisisQ('popup'), null, 'yes', true), 'high');
+  assert.equal(crisisViewOf(undefined, null, 'yes', true), 'high');
 });
 
 test('crisisViewOf: a legacy critical question is high', () => {
   const legacy = { id: 'emergency', type: 'emergency' as const };
   assert.equal(
-    crisisViewOf({ ...legacy, importance: 'critical' }, null, []),
+    crisisViewOf({ ...legacy, importance: 'critical' }, null, null),
     'high',
   );
   assert.equal(
-    crisisViewOf({ ...legacy, importance: 'high' }, null, []),
+    crisisViewOf({ ...legacy, importance: 'high' }, null, null),
     'medium',
   );
 });
@@ -1143,12 +1070,13 @@ test('crisisPinsOf: the leading crisis_pin run, at most 3', () => {
 });
 
 test('crisisWasLeft: after "Not in a crisis" on any emergency question', () => {
-  assert.equal(crisisWasLeft(crisisQ('popup'), ['emergency']), true);
-  assert.equal(crisisWasLeft(crisisQ('popup'), ['emergency']), true);
-  assert.equal(crisisWasLeft(crisisQ('popup'), []), false);
-  assert.equal(crisisWasLeft(crisisQ('before_results'), ['emergency']), true);
-  assert.equal(crisisWasLeft(crisisQ('before_results'), []), false);
-  assert.equal(crisisWasLeft(undefined, ['emergency']), false);
+  assert.equal(crisisWasLeft(crisisQ('popup'), 'no'), true);
+  assert.equal(crisisWasLeft(crisisQ('popup'), 'unanswered'), true);
+  assert.equal(crisisWasLeft(crisisQ('popup'), 'yes'), false);
+  assert.equal(crisisWasLeft(crisisQ('popup'), null), false);
+  assert.equal(crisisWasLeft(crisisQ('before_results'), 'no'), true);
+  assert.equal(crisisWasLeft(crisisQ('before_results'), null), false);
+  assert.equal(crisisWasLeft(undefined, 'no'), false);
 });
 
 test('orderCrisisResults: high keeps them first, left and none keep every card in order', () => {
@@ -1202,24 +1130,6 @@ test('popTrail: drops entries of another query', () => {
   assert.deepEqual(popTrail([old], 'q'), { prev: undefined, rest: [] });
   const e1 = { query: 'q', params: 'query=q' };
   assert.deepEqual(popTrail([e1, old], 'q'), { prev: e1, rest: [] });
-});
-
-test('repickChanges replaces only the answered question picks', async () => {
-  const { repickChanges } =
-    await import('../src/app/(app)/features/search/v2/v2-contract');
-  const question = {
-    id: 'area:X',
-    options: ['a', 'b'].map((value) => ({ value, parameter: 'needs' })),
-  } as never;
-  const state = { needs: ['a', 'z'], passedNeeds: ['b', 'y'] };
-  assert.deepEqual(repickChanges(question, ['b'], state), {
-    needs: ['z', 'b'],
-    passed_needs: ['y', 'a'],
-  });
-  assert.deepEqual(repickChanges(question, [], state), {
-    needs: ['z'],
-    passed_needs: ['y'],
-  });
 });
 
 test('withKeptAnswers: a new place for the same query text keeps the answers', () => {

@@ -57,6 +57,8 @@ export type FindResourcesQuery = {
   age?: number;
   needs?: string[];
   passedNeeds?: string[];
+  notNeeded?: string[];
+  unanswered?: string[];
   urgency?: string;
   other?: string;
 };
@@ -194,6 +196,12 @@ async function findResourcesOrigin({
       ...(query.needs?.length && { needs: query.needs.join(',') }),
       ...(query.passedNeeds?.length && {
         passed_needs: query.passedNeeds.join(','),
+      }),
+      ...(query.notNeeded?.length && {
+        not_needed: query.notNeeded.join(','),
+      }),
+      ...(query.unanswered?.length && {
+        unanswered: query.unanswered.join(','),
       }),
       ...(query.urgency && { urgency: query.urgency }),
       ...(query.other?.trim() && { other: query.other.trim() }),

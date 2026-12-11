@@ -43,17 +43,21 @@ test('F12: the tab header bar has a bottom border and a soft shadow', () => {
   assert.match(head, /shadow-sm/);
 });
 
-test('F13: None of these sits on the action row, right of Skip', () => {
+test('F13: None of these sits on the action row from the none_of_these flag, not from an answer label', () => {
   const guide = read('shared/components/search/search-guide.tsx');
+  assert.doesNotMatch(guide, /isNoneOption|noneAnswer/);
   assert.match(
     guide,
-    /ml-auto flex items-center[^"]*">\s*\{noneAnswer && \([\s\S]*?data-testid="guide-none"/,
+    /ml-auto flex items-center[^"]*">\s*\{canSayNone && \([\s\S]*?data-testid="guide-none-of-these"/,
   );
+  assert.equal(guide.match(/data-testid="guide-none-of-these"/g)?.length, 1);
   const refine = read('features/search/components/search-follow-up.tsx');
+  assert.doesNotMatch(refine, /isNoneOption|noneAnswer/);
   assert.match(
     refine,
-    /justify-between[\s\S]*?Skip[\s\S]*?data-testid="refine-none"/,
+    /justify-between[\s\S]*?Skip[\s\S]*?\{canSayNone && \([\s\S]*?data-testid="refine-none"/,
   );
+  assert.equal(refine.match(/data-testid="refine-none"/g)?.length, 1);
 });
 
 test('F14: the emergency phone icon opens its panel on mouse hover', () => {
