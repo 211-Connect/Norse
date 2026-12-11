@@ -40,9 +40,12 @@ import { createLogger } from '@/lib/logger';
 import { type FiltersMap } from '@/types/search';
 
 import {
+  searchIntent,
+  serializeSearchUrl,
   toFindResourcesQuery,
   type RawSearchParams,
 } from '@/app/(app)/features/search/intent';
+import { landingOrigin } from '@/app/(app)/features/landing-pages/server/landing-page-data';
 import { handleLegacyDeepLinks } from '@/app/(app)/features/search/utils/handleLegacyDeepLinks';
 import { withAreaSettings } from '@/app/(app)/features/search/utils/withAreaSettings';
 import { liftSearchRequest } from '@/app/(app)/features/search/utils/liftSearchRequest';
@@ -197,10 +200,10 @@ export const generateMetadata = async ({
 }): Promise<Metadata> => {
   const [{ locale }, rawParams] = await Promise.all([params, searchParams]);
   const appConfig = await getAppConfigWithoutHost(locale);
-  const searchQuery = toFindResourcesQuery(
-    liftSearchRequest(rawParams).intent,
-    { v2: appConfig.featureFlags.enableV2Api },
-  );
+  const { intent } = liftSearchRequest(rawParams);
+  const searchQuery = toFindResourcesQuery(intent, {
+    v2: appConfig.featureFlags.enableV2Api,
+  });
 
   const baseTitle = appConfig.meta.title || appConfig.brand.name || '';
   const parts = [
@@ -215,7 +218,31 @@ export const generateMetadata = async ({
   const title =
     parts.length > 0 ? `${parts.join(' - ')} | ${baseTitle}` : baseTitle;
 
+  const codes = intent.taxonomy.stated
+    ? intent.taxonomy.value
+    : intent.queryType.stated &&
+        intent.queryType.value === 'taxonomy' &&
+        intent.query.stated
+      ? [intent.query.value]
+      : [];
+  const inRegion = intent.region.stated && intent.location.stated;
+  const canonical =
+    isV2Enabled(appConfig) && !appConfig.noindex && codes.length > 0
+      ? (await landingOrigin(appConfig)) +
+        serializeSearchUrl(
+          searchIntent({
+            queryType: 'taxonomy',
+            taxonomy: [...new Set(codes)].sort(),
+            location: inRegion ? intent.location.value : null,
+            region: inRegion ? intent.region.value : null,
+          }),
+          { passThrough: [] },
+          locale === appConfig.i18n.defaultLocale ? '' : `/${locale}`,
+        )
+      : undefined;
+
   return {
+    ...(canonical && { alternates: { canonical } }),
     openGraph: {
       description,
       images: appConfig.brand.openGraphUrl
