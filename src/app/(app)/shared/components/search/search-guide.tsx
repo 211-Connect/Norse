@@ -547,9 +547,8 @@ export function SearchGuideFromUrl({
     setTimeout(() => document.getElementById(SEARCH_INPUT_ID)?.focus(), 0);
   };
   const submitOther = (text: string) => {
-    if (!question) return;
     setFlagged((prev) => [...prev, text]);
-    const picked = picks.map((l) => valueOfLabel(question, l));
+    const picked = question ? picks.map((l) => valueOfLabel(question, l)) : [];
     const changes = otherChanges(question, params.get('query'), text, {
       needs,
       notNeeded,
@@ -559,10 +558,11 @@ export function SearchGuideFromUrl({
       crisis,
       urgency: params.get('urgency'),
       foreignUrgency,
-    }).then(
-      (safety) =>
-        safety && writeAnswer(question, picked, { ...changes, ...safety }),
-    );
+    }).then((safety) => {
+      if (!safety) return;
+      if (question) writeAnswer(question, picked, { ...changes, ...safety });
+      else write({ ...changes, ...safety });
+    });
   };
 
   const Shell = onPage ? PageShell : GuideShell;
