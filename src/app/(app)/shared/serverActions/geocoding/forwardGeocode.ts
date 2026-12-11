@@ -3,6 +3,7 @@
 import { geocodingApiClient, getApiHeaders } from '@/lib/api';
 import { GeocodingControllerForwardGeocodeParams } from '@/lib/api/generated/data-contracts';
 import { GeocodeResult } from '@/types/resource';
+import { isDegradedGeocode } from '@/app/(app)/shared/utils/isDegradedGeocode';
 import { ONE_DAY, stableHash, withCache } from '@/utilities/withCache';
 
 const GEOCODE_CACHE_TTL = 7 * ONE_DAY;
@@ -42,8 +43,8 @@ export async function forwardGeocode(
   return (
     (await withCache(
       `forward_geocode:${stableHash({
-        // v2: hits carry `region_id` (docs/area-search.md).
-        v: 2,
+        // v3: the API no longer caches a failed Region lookup; v2 entries may hold one.
+        v: 3,
         address: normalizedAddress,
         locale,
         provider,
@@ -51,6 +52,7 @@ export async function forwardGeocode(
       })}`,
       () => forwardGeocodeOrigin(address, options),
       { redis: true, memory: false, ttl: GEOCODE_CACHE_TTL },
+      (results) => !isDegradedGeocode(results),
     )) ?? []
   );
 }

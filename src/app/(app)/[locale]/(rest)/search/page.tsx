@@ -46,6 +46,7 @@ import { handleLegacyDeepLinks } from '@/app/(app)/features/search/utils/handleL
 import { liftSearchRequest } from '@/app/(app)/features/search/utils/liftSearchRequest';
 import {
   navigateToPlaceRegion,
+  shouldResolvePlaceRegion,
   navigateToSearchWithCoords,
 } from '@/app/(app)/features/search/utils';
 import { withAreaSettings } from '@/app/(app)/features/search/utils/withAreaSettings';
@@ -89,9 +90,7 @@ const getPageData = cache(async function (
 
   if (
     appConfig.featureFlags.enableV2Api === true &&
-    searchQuery.location &&
-    searchQuery.coordinates &&
-    !searchQuery.region
+    shouldResolvePlaceRegion(searchQuery)
   ) {
     await navigateToPlaceRegion(
       locale,
