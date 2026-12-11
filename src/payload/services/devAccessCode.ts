@@ -1,5 +1,8 @@
 import { mayOpenDevSite } from '@/lib/dev-access/allowed';
-import { DEV_ACCESS_CODE_TTL_SECONDS } from '@/lib/dev-access/config';
+import {
+  DEV_ACCESS_CODE_TTL_SECONDS,
+  assertDevAccessCodesCanBeEmailed,
+} from '@/lib/dev-access/config';
 import { createLogger } from '@/lib/logger';
 import { getPayloadSingleton } from '@/payload/getPayloadSingleton';
 
@@ -31,6 +34,9 @@ export async function sendDevAccessCode({
   email,
   code,
 }: DevAccessCodeRequest): Promise<DevAccessCodeOutcome> {
+  // Before the lookup, so a known and an unknown address fail alike.
+  assertDevAccessCodesCanBeEmailed();
+
   const payload = await getPayloadSingleton();
   const {
     docs: [user],
@@ -65,8 +71,8 @@ export async function sendDevAccessCode({
       `<p style="font-family:Arial,sans-serif;font-size:13px;color:#616e7c">It works once, for ${minutes} minutes. If you did not ask for it, ignore this email.</p>`,
   });
 
-  // Without SendGrid (local development) Payload only logs that an email
-  // was attempted, so the code goes to the log instead.
+  // Without SendGrid (local development only: see the check above) Payload
+  // only logs that an email was attempted, so the code goes to the log.
   if (!process.env.SENDGRID_API_KEY) {
     log.info(
       { event: 'dev_access_code_not_emailed', host, email, code },

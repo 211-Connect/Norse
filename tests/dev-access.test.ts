@@ -8,7 +8,10 @@ import {
   createDevAccessCode,
   storeDevAccessCode,
 } from '../src/lib/dev-access/code';
-import { DEV_ACCESS_CODE_MAX_ATTEMPTS } from '../src/lib/dev-access/config';
+import {
+  DEV_ACCESS_CODE_MAX_ATTEMPTS,
+  assertDevAccessCodesCanBeEmailed,
+} from '../src/lib/dev-access/config';
 import { isDevAccessPath, safeRedirectPath } from '../src/lib/dev-access/gate';
 import {
   readDevAccessGrant,
@@ -156,6 +159,24 @@ describe('dev access paths', () => {
     assert.equal(safeRedirectPath('//evil.example'), '/');
     assert.equal(safeRedirectPath('/\\evil.example'), '/');
     assert.equal(safeRedirectPath('/dev-access?redirect=/x'), '/');
+  });
+});
+
+describe('emailing codes', () => {
+  test('a deployed server without SendGrid refuses rather than log codes', () => {
+    assert.throws(
+      () => assertDevAccessCodesCanBeEmailed({ NODE_ENV: 'production' }),
+      /SENDGRID_API_KEY/,
+    );
+    assert.doesNotThrow(() =>
+      assertDevAccessCodesCanBeEmailed({
+        NODE_ENV: 'production',
+        SENDGRID_API_KEY: 'SG.x',
+      }),
+    );
+    assert.doesNotThrow(() =>
+      assertDevAccessCodesCanBeEmailed({ NODE_ENV: 'development' }),
+    );
   });
 });
 

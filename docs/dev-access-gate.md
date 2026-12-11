@@ -68,7 +68,9 @@ both routes answer 503 and nobody new gets in; existing grants keep working.
   `robots.txt`, `sitemap.xml` and `/sitemaps/*`. Norse-API is a separate
   service and is not affected.
 - **Local development**: without `SENDGRID_API_KEY` the CMS logs the code
-  (`dev_access_code_not_emailed`) instead of emailing it.
+  (`dev_access_code_not_emailed`) instead of emailing it. A deployed CMS
+  (`NODE_ENV=production`) without it refuses instead, so codes never reach
+  the logs: every request for a code answers 503.
 
 ## E2E tests
 

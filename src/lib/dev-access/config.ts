@@ -38,6 +38,21 @@ export function devAccessSecret(): string | undefined {
   return secret.length >= DEV_ACCESS_MIN_SECRET_LENGTH ? secret : undefined;
 }
 
+/**
+ * Throws on a deployed server (`NODE_ENV=production`) without
+ * `SENDGRID_API_KEY`: there a code could only be logged, and anyone who
+ * reads the logs could get past the gate. Locally the code is logged.
+ */
+export function assertDevAccessCodesCanBeEmailed(
+  env: Record<string, string | undefined> = process.env,
+): void {
+  if (env.NODE_ENV === 'production' && !env.SENDGRID_API_KEY) {
+    throw new Error(
+      'SENDGRID_API_KEY is not set: dev access codes cannot be emailed',
+    );
+  }
+}
+
 /** Whether this deployment asks for a code before every page. */
 export function isDevAccessGateOn(): boolean {
   return devAccessSecret() !== undefined;
