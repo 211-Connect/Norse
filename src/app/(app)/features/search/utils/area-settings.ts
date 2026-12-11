@@ -2,6 +2,7 @@ import {
   isRadiusMatch,
   UNLOCATED_VALUES,
   type RadiusMatch,
+  searchDistance,
   type Unlocated,
 } from '@/types/areaSearch';
 
@@ -12,7 +13,6 @@ export type AreaSettingsSource = {
 };
 
 const NO_RADIUS = '0';
-const WHOLE_MILES = /^\d+$/;
 
 const isUnlocated = (value: unknown): value is Unlocated =>
   (UNLOCATED_VALUES as readonly unknown[]).includes(value);
@@ -22,7 +22,8 @@ export function areaSettingsOf(search: AreaSettingsSource | null | undefined): {
   unlocated?: Unlocated;
 } {
   const settings: { radiusMatch?: RadiusMatch; unlocated?: Unlocated } = {};
-  if (isRadiusMatch(search?.radiusMatch)) settings.radiusMatch = search.radiusMatch;
+  if (isRadiusMatch(search?.radiusMatch))
+    settings.radiusMatch = search.radiusMatch;
   if (isUnlocated(search?.unlocatedInAreaSearch)) {
     settings.unlocated = search.unlocatedInAreaSearch;
   }
@@ -47,6 +48,9 @@ export function addDefaultDistance(
 ): void {
   if (!outgoing.has('coords') || outgoing.get('region')) return;
   if (outgoing.has('distance')) return;
-  const radius = String(search?.defaultRadius ?? '').trim();
-  outgoing.set('distance', WHOLE_MILES.test(radius) ? radius : NO_RADIUS);
+  const miles = searchDistance(
+    String(search?.defaultRadius ?? '').trim(),
+    false,
+  );
+  outgoing.set('distance', miles ? String(miles) : NO_RADIUS);
 }
