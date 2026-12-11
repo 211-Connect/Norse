@@ -49,6 +49,7 @@ import {
   isV2Body,
   newTextIsCrisis,
   answerChanges,
+  answeredNeedQuestionOf,
   nextV2Params,
   popTrail,
   dropNeedFromTrail,
@@ -283,7 +284,8 @@ export function useNeedLabels(
   data: V2Response | null | undefined,
 ): Map<string, string> {
   const [memory, setMemory] = useAtom(needLabelMemoryAtom);
-  const current = useMemo(() => needLabelsOf(data), [data]);
+  const answered = useAnsweredNeedQuestion();
+  const current = useMemo(() => needLabelsOf(data, answered), [data, answered]);
   useEffect(() => {
     const added = [...current].filter(
       ([code, label]) => memory[code] !== label,
@@ -296,6 +298,30 @@ export function useNeedLabels(
     () => new Map([...Object.entries(memory), ...current]),
     [memory, current],
   );
+}
+
+export function useAnsweredNeedQuestion() {
+  const { params, query, asked } = useV2Url();
+  const { tenantId, featureFlags, search } = useAppConfig();
+  const locale = useV2Locale();
+  const placeBlocked = useResultsBlockedWithoutPlace();
+  const callString = v2CallString(
+    nextV2Params(params, { needs: null, passed_needs: null }),
+    v2PageCap(search, search.resultsLimit),
+  );
+  const { data } = useQuery(
+    v2SearchQueryOptions({
+      tenantId,
+      locale,
+      callString,
+      limit: search.resultsLimit,
+      enabled:
+        featureFlags.enableV2Api &&
+        Boolean(query && tenantId && asked.length) &&
+        !placeBlocked,
+    }),
+  );
+  return answeredNeedQuestionOf(data, asked);
 }
 
 export function useAnswerBack() {

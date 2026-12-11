@@ -37,6 +37,7 @@ import { useCrisis } from '../v2/use-crisis';
 import {
   crisisPinsOf,
   EMERGENCY_QUESTION_ID,
+  needsNoMatchText,
   orderCrisisResults,
 } from '../v2/v2-contract';
 
@@ -68,7 +69,6 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     [fetched, crisisIds, highlighted, left],
   );
   const needLabels = useNeedLabels(data);
-  const needLabel = (code: string) => needLabels.get(code) ?? code;
   const { needs, params } = useV2Url();
   const { failed, retry, retrying } = useV2Failure();
   const appConfig = useAppConfig();
@@ -187,7 +187,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
           className="bg-muted rounded-lg border p-3 text-sm"
           data-testid="needs-no-match"
         >
-          No services found for {needs.map(needLabel).join(' or ')}. These
+          No services found {needsNoMatchText(needs, needLabels)}. These
           services match your search words.
         </p>
       )}

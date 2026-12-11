@@ -7,6 +7,7 @@ import {
   locationNote,
   totalOf,
   type V2Hit,
+  type V2Question,
   type V2Response,
 } from './v2-contract';
 import { typedTownLine, type TypedTownLine } from './v2-typed-town';
@@ -107,9 +108,11 @@ export function v2Results(
 
 export function needLabelsOf(
   data: V2Response | null | undefined,
+  answered?: V2Question,
 ): Map<string, string> {
   const labels = new Map<string, string>();
-  for (const question of data?.clarification?.questions ?? []) {
+  const questions = data?.clarification?.questions ?? [];
+  for (const question of answered ? [answered, ...questions] : questions) {
     for (const option of question.options ?? []) {
       if (option.parameter !== 'urgency' && option.label) {
         labels.set(option.value, option.label);
