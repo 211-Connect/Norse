@@ -649,7 +649,7 @@ export function SearchRefineQuestion({
                 data-testid="refine-toggle"
                 onClick={pin.toggle}
               >
-                <span className="min-w-0 text-sm font-semibold md:text-base">
+                <span className="min-w-0 text-sm font-semibold">
                   {question.text}
                 </span>
               </Button>
