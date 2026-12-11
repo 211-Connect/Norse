@@ -422,10 +422,9 @@ export function SearchGuideFromUrl({
   const showBar = canSkip || canDeferLocation || onPage || picks.length > 0;
   const nothingFits = nothingFitsOf(v2, needs, notNeeded);
   const finished =
-    !nothingFits &&
     Boolean(data) &&
     !isPending &&
-    (view !== 'none' || (!showLocation && !question));
+    (view !== 'none' || (!nothingFits && !showLocation && !question));
   const waiting = (!data && !error) || finished;
 
   useEffect(() => {

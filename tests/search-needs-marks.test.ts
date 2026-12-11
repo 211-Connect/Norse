@@ -339,3 +339,15 @@ test('nothingFitsOf: no question, no needs, some not_needed shows the type-your-
     false,
   );
 });
+
+test('guide: a crisis view finishes even when nothing fits', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(
+    'src/app/(app)/shared/components/search/search-guide.tsx',
+    'utf8',
+  );
+  assert.match(
+    src,
+    /\(view !== 'none' \|\| \(!nothingFits && !showLocation && !question\)\)/,
+  );
+});
