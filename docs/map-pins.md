@@ -159,6 +159,16 @@ MapContainer
   only the green one shows. Both take the results' shape: a white-ringed dot
   with a halo among circles, a pin among classic pins (`data-shape`). An area
   search shows neither (docs/area-search.md).
+- **Radius outline.** A point search with a radius (`distance` 1+, not "Any")
+  outlines the circle it covers around the searched point, in yellow like the
+  point: a 2px outline over a faint fill, drawn under the results, as an area
+  search outlines its Region. The circle is computed in the browser
+  (`toCirclePolygon`, 64 steps on the sphere) and goes through the same path
+  as a Region's outline (`searchAreaKind: 'radius'`), so the view fits it
+  once and the results arriving later don't move it. The map sets
+  `data-search-radius="shown"`, and the legend adds "Within N miles"
+  (`map-legend-radius`). Results whose service area covers the point can sit
+  outside it.
 - **No located results** leave the map on the searched point, or on the
   tenant's default view without one.
 - **Pins arriving after the reader has used the map** (a drag, wheel, tap or key
@@ -179,7 +189,8 @@ ends on a shared address's list, the other on a single resource's button.
 
 The location points are covered in `e2e/search-area.spec.ts` (project
 `area-search`): a point search shows `map-search-location` and its legend row;
-a granted Playwright geolocation far from it adds `map-user-location`, and at
+a radius adds `data-search-radius` and its legend row with one fit, "Any" draws
+no circle; a granted Playwright geolocation far from it adds `map-user-location`, and at
 the searched point leaves only the green one; an area search shows neither.
 
 ## List cap

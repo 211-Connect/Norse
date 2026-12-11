@@ -264,6 +264,9 @@ export default async function SearchPage({
           regionMiles: searchQuery.region
             ? (areaDistance(searchQuery.distance) ?? 0)
             : 0,
+          pointMiles: searchQuery.region
+            ? 0
+            : Math.max(0, Number(searchQuery.distance) || 0),
         }}
       >
         <SearchPageShell

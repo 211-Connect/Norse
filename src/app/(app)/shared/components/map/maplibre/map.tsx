@@ -26,6 +26,8 @@ import {
   MarkerDef,
   SEARCH_AREA_COLOR,
   SEARCH_AREA_FILL_OPACITY,
+  SEARCH_RADIUS_COLOR,
+  SEARCH_RADIUS_FILL_OPACITY,
   SEARCH_REACH_COLOR,
   SEARCH_REACH_DASH,
   SEARCH_REACH_FILL_OPACITY,
@@ -159,6 +161,11 @@ type MapProps = {
   points?: MarkerDef[];
   /** Outline of the area the search is filtered to: drawn under the results, and the view fits it. */
   searchArea?: ServiceAreaGeoJSON;
+  /**
+   * What `searchArea` is: a Region's outline (blue), or the circle a point
+   * search's radius covers (yellow, as its point). Either frames the view.
+   */
+  searchAreaKind?: 'region' | 'radius';
   /** The area grown by the search radius: drawn lighter under the area, and the view fits it instead. */
   searchReach?: ServiceAreaGeoJSON;
 };
@@ -186,6 +193,7 @@ export function Map({
   serviceArea,
   points,
   searchArea,
+  searchAreaKind = 'region',
   searchReach,
 }: MapProps) {
   const { t } = useTranslation('common');
@@ -680,6 +688,7 @@ export function Map({
 
     const cleanup = () => {
       mapContainer.current?.removeAttribute('data-search-area');
+      mapContainer.current?.removeAttribute('data-search-radius');
       mapContainer.current?.removeAttribute('data-search-reach');
       try {
         for (const layer of [
@@ -709,6 +718,11 @@ export function Map({
     const reach = searchReach
       ? normalizeServiceArea(structuredClone(searchReach))
       : null;
+    const isRadius = searchAreaKind === 'radius';
+    const areaColor = isRadius ? SEARCH_RADIUS_COLOR : SEARCH_AREA_COLOR;
+    const areaFillOpacity = isRadius
+      ? SEARCH_RADIUS_FILL_OPACITY
+      : SEARCH_AREA_FILL_OPACITY;
 
     try {
       // Under the result circles, so the area never hides a result.
@@ -755,8 +769,8 @@ export function Map({
           type: 'fill',
           source: SEARCH_AREA_SOURCE_ID,
           paint: {
-            'fill-color': SEARCH_AREA_COLOR,
-            'fill-opacity': SEARCH_AREA_FILL_OPACITY,
+            'fill-color': areaColor,
+            'fill-opacity': areaFillOpacity,
           },
         },
         beforeId,
@@ -767,7 +781,7 @@ export function Map({
           type: 'line',
           source: SEARCH_AREA_SOURCE_ID,
           paint: {
-            'line-color': SEARCH_AREA_COLOR,
+            'line-color': areaColor,
             'line-width': 2,
             'line-opacity': 0.8,
           },
@@ -781,7 +795,10 @@ export function Map({
         fitView(map, bounds, { padding: 40, animate: false });
       }
       // The canvas has no DOM: tests read that the outlines are drawn here.
-      mapContainer.current?.setAttribute('data-search-area', 'shown');
+      mapContainer.current?.setAttribute(
+        isRadius ? 'data-search-radius' : 'data-search-area',
+        'shown',
+      );
       if (reach) {
         mapContainer.current?.setAttribute('data-search-reach', 'shown');
       }
@@ -792,7 +809,7 @@ export function Map({
     setFittedArea(searchArea);
 
     return cleanup;
-  }, [searchArea, searchReach, isMapLoaded]);
+  }, [searchArea, searchReach, searchAreaKind, isMapLoaded]);
 
   // The map component displays a service area polygon when there are no valid markers.
   // normalizeServiceArea: Ensures all polygon rings are closed and supports Polygon, MultiPolygon, and GeometryCollection types. It modifies the geometry so it is valid for rendering.

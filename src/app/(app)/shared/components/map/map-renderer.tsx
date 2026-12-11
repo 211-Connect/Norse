@@ -39,6 +39,8 @@ type MapRendererProps = {
   points?: MarkerDef[];
   /** Outline of the searched area. */
   searchArea?: ServiceAreaGeoJSON;
+  /** A Region's outline (blue) or a point search's radius circle (yellow). */
+  searchAreaKind?: 'region' | 'radius';
   /** The searched area grown by the radius, drawn lighter under it. */
   searchReach?: ServiceAreaGeoJSON;
   /** An area search whose outline is still loading: the view waits for it. */
@@ -91,6 +93,7 @@ const MapRenderer = (props: MapRendererProps) => {
           awaitSearchArea={props.awaitSearchArea}
           points={props.points}
           searchArea={props.searchArea}
+          searchAreaKind={props.searchAreaKind}
           searchReach={props.searchReach}
         />
       </div>

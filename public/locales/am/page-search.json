@@ -31,6 +31,7 @@
   "ai_broadened_results_alert_low_info": "ፍለጋዎ የበለጠ ዝርዝር መረጃ ሊፈልግ ስለሚችል ሰፋ ያሉ ውጤቶችን አሳይተናል። ርዕሶችን ወይም ጥቆማዎችን በመጠቀም ማሻሻል ይችላሉ።",
   "ai_broadened_results_alert_low_confidence": "ስለ ምርጡ ተዛማጅነት እርግጠኛ ስላልነበርን ሰፋ ያሉ ውጤቶችን አሳይተናል። ርዕሶችን ወይም አስተያየቶችን በመጠቀም ማሻሻል ይችላሉ።",
   "map_legend_reach": "ከ {{miles}} በ {{name}} ማይል ርቀት ውስጥ",
+  "map_legend_radius": "በ{{miles}} ማይል ርቀት ውስጥ",
   "radius_hint_area_only": "በዚህ አካባቢ የሚገኙ አገልግሎቶችን ወይም አገልግሎቶችን በማሳየት ላይ።",
   "radius_hint_located": "ከዚህ አካባቢ በ{{miles}} ማይል ርቀት ውስጥ የሚገኙ ወይም አገልግሎት የሚሰጡ አገልግሎቶችን በማሳየት ላይ።",
   "radius_hint_serving": "በዚህ አካባቢ የሚገኙ አገልግሎቶችን ወይም ከእሱ በ{{miles}} ማይል ርቀት ውስጥ ያሉ ቦታዎችን በማሳየት ላይ።",

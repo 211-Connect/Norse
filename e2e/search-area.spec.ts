@@ -329,6 +329,42 @@ test.describe('Search map location points', () => {
     return { longitude, latitude };
   };
 
+  test('a radius outlines its circle around the searched point', async ({
+    page,
+  }) => {
+    await searchAnAddress(page);
+    const url = new URL(page.url());
+    url.searchParams.set('distance', '10');
+    await page.goto(url.href, { waitUntil: 'domcontentloaded' });
+    await waitForSearchResultsSettled(page);
+
+    const map = page.getByTestId('search-map');
+    await expect(map).toHaveAttribute('data-search-radius', 'shown', {
+      timeout: UI_SHELL_TIMEOUT_MS,
+    });
+    await expect(map).not.toHaveAttribute('data-search-area', 'shown');
+    await expect(page.getByTestId('map-legend-radius')).toContainText('10');
+    // The circle frames the view, once.
+    await expect(map).toHaveAttribute('data-fit-count', '1');
+  });
+
+  test('"Any" radius draws no circle', async ({ page }) => {
+    await searchAnAddress(page);
+    const url = new URL(page.url());
+    url.searchParams.set('distance', '0');
+    await page.goto(url.href, { waitUntil: 'domcontentloaded' });
+    await waitForSearchResultsSettled(page);
+
+    await expect(page.getByTestId('map-search-location')).toBeAttached({
+      timeout: UI_SHELL_TIMEOUT_MS,
+    });
+    await expect(page.getByTestId('map-legend-radius')).toHaveCount(0);
+    await expect(page.getByTestId('search-map')).not.toHaveAttribute(
+      'data-search-radius',
+      'shown',
+    );
+  });
+
   test('an allowed device far from the search shows both points', async ({
     page,
     context,

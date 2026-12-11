@@ -7,7 +7,10 @@ import { useTranslation } from 'react-i18next';
 
 import { ErrorBoundary } from '@/app/(app)/features/error/components/error-boundary';
 import { MapErrorFallback } from '@/app/(app)/shared/components/map/map-error-fallback';
-import { type MarkerDef } from '@/app/(app)/shared/components/map/map-shared';
+import {
+  type MarkerDef,
+  toCirclePolygon,
+} from '@/app/(app)/shared/components/map/map-shared';
 import { MapRenderer } from '@/app/(app)/shared/components/map/map-renderer';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import { HEADER_ID } from '@/app/(app)/shared/lib/constants';
@@ -112,6 +115,7 @@ export function MapContainer() {
     region,
     regionMiles,
     coordinates: searchCoordinates,
+    pointMiles = 0,
   } = useSearchResults();
   const isAreaSearch = isRegionId(region);
   const { area: regionArea, isError: isRegionAreaError } = useRegionArea(
@@ -153,6 +157,16 @@ export function MapContainer() {
     }
     return point;
   }, [isAreaSearch, searchLat, searchLng, userLocation]);
+
+  // A point search with a radius outlines it, as an area search its Region.
+  const radiusMiles = isAreaSearch ? 0 : pointMiles;
+  const searchRadius = useMemo(() => {
+    const point: [number, number] = [searchLng ?? NaN, searchLat ?? NaN];
+    if (radiusMiles <= 0 || !isValidCoordinate(point)) return undefined;
+    return toCirclePolygon(point, radiusMiles);
+  }, [radiusMiles, searchLat, searchLng]);
+  const mapArea = searchArea ?? searchRadius;
+  const mapAreaKind = searchArea ? 'region' : 'radius';
 
   useEffect(() => {
     const header = document.getElementById(HEADER_ID);
@@ -230,7 +244,8 @@ export function MapContainer() {
             >
               <MapRenderer
                 markers={pageMarkers}
-                searchArea={searchArea}
+                searchArea={mapArea}
+                searchAreaKind={mapAreaKind}
                 searchReach={searchReach}
                 usersLocation={userLocation}
                 disableUserLocation
@@ -243,7 +258,8 @@ export function MapContainer() {
           <MapRenderer
             markers={mapMarkers}
             points={mapPoints ?? undefined}
-            searchArea={searchArea}
+            searchArea={mapArea}
+            searchAreaKind={mapAreaKind}
             searchReach={searchReach}
             usersLocation={userLocation}
             disableUserLocation
@@ -252,6 +268,7 @@ export function MapContainer() {
           />
           {((mapPoints && mapPoints.length > 0) ||
             regionArea ||
+            searchRadius ||
             userLocation ||
             searchLocation) && (
             <MapLegend
@@ -265,6 +282,7 @@ export function MapContainer() {
               isLoadingPins={isLoadingPins}
               searchAreaName={regionArea?.name}
               searchReachMiles={searchReach ? regionMiles : undefined}
+              searchRadiusMiles={searchRadius ? radiusMiles : undefined}
             />
           )}
         </ErrorBoundary>

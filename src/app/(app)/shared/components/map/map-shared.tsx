@@ -176,3 +176,43 @@ export const SEARCH_AREA_FILL_OPACITY = 0.08;
 export const SEARCH_REACH_COLOR = '#60a5fa';
 export const SEARCH_REACH_FILL_OPACITY = 0.04;
 export const SEARCH_REACH_DASH = [2, 2];
+
+/** A point search's radius: yellow, as its search point (yellow-500). */
+export const SEARCH_RADIUS_COLOR = '#eab308';
+export const SEARCH_RADIUS_FILL_OPACITY = 0.1;
+
+const EARTH_RADIUS_MI = 3958.8;
+const CIRCLE_STEPS = 64;
+
+/**
+ * The circle `miles` around `center` ([lng, lat]) as a polygon, on the sphere,
+ * so it is drawn as the server measures distance.
+ */
+export function toCirclePolygon(
+  center: [number, number],
+  miles: number,
+): ServiceAreaGeoJSON {
+  const toRad = Math.PI / 180;
+  const [lng, lat] = center;
+  const angular = miles / EARTH_RADIUS_MI;
+  const lat1 = lat * toRad;
+  const lng1 = lng * toRad;
+  const ring: [number, number][] = [];
+
+  for (let step = 0; step <= CIRCLE_STEPS; step++) {
+    const bearing = (step / CIRCLE_STEPS) * 2 * Math.PI;
+    const lat2 = Math.asin(
+      Math.sin(lat1) * Math.cos(angular) +
+        Math.cos(lat1) * Math.sin(angular) * Math.cos(bearing),
+    );
+    const lng2 =
+      lng1 +
+      Math.atan2(
+        Math.sin(bearing) * Math.sin(angular) * Math.cos(lat1),
+        Math.cos(angular) - Math.sin(lat1) * Math.sin(lat2),
+      );
+    ring.push([lng2 / toRad, lat2 / toRad]);
+  }
+
+  return { type: 'Polygon', coordinates: [ring] };
+}

@@ -31,6 +31,7 @@
   "ai_broadened_results_alert_low_info": "Twagaragaje ibisubizo byagutse kuko ubushakashatsi bwawe bushobora gukenera ibisobanuro birambuye. Ushobora kunoza ukoresheje ingingo cyangwa ibyifuzo.",
   "ai_broadened_results_alert_low_confidence": "Twagaragaje umusaruro wagutse kuko tutari twizeye uwo duhuje neza. Ushobora kunoza ukoresheje ingingo cyangwa ibitekerezo.",
   "map_legend_reach": "Muri mayirometero {{miles}} uvuye kuri {{name}}",
+  "map_legend_radius": "Muri mayirometero {{miles}}",
   "radius_hint_area_only": "Kwerekana serivisi ziherereye muri aka gace cyangwa kuzitanga.",
   "radius_hint_located": "Kwerekana serivisi ziri mu mayirometero {{miles}} uvuye muri aka gace, cyangwa kuzitanga.",
   "radius_hint_serving": "Kwerekana serivisi ziherereye muri aka gace, cyangwa gutanga serivisi ahantu hafi ya amayirometero {{miles}} uvuye aho hantu.",

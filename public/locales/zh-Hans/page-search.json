@@ -31,6 +31,7 @@
   "ai_broadened_results_alert_low_info": "我们展示了更广泛的搜索结果，因为您的搜索可能需要更详细的信息。您可以使用主题或建议来优化搜索结果。",
   "ai_broadened_results_alert_low_confidence": "我们展示了更广泛的结果，因为我们对最佳匹配结果没有十足把握。您可以根据主题或建议进行筛选。",
   "map_legend_reach": "在距离 {{miles}} 英里范围内，距离 {{name}}",
+  "map_legend_radius": "{{miles}} 英里范围内",
   "radius_hint_area_only": "显示位于此区域或为此区域提供服务的服务。",
   "radius_hint_located": "显示位于此区域 {{miles}} 英里范围内或为该区域提供服务的服务。",
   "radius_hint_serving": "显示位于此区域或距离此区域 {{miles}} 英里范围内的服务。",

@@ -31,6 +31,7 @@
   "ai_broadened_results_alert_low_info": "Mostramos resultados más generales porque su búsqueda podría requerir más detalles. Puede refinarla utilizando temas o sugerencias.",
   "ai_broadened_results_alert_low_confidence": "Mostramos resultados más generales porque no estábamos seguros de cuál era la mejor opción. Puedes refinar la búsqueda usando temas o sugerencias.",
   "map_legend_reach": "A una distancia de {{miles}} millas de {{name}}",
+  "map_legend_radius": "A menos de {{miles}} millas",
   "radius_hint_area_only": "Mostrar servicios ubicados en esta zona o que la presten.",
   "radius_hint_located": "Mostrando servicios ubicados a una distancia de {{miles}} millas de esta área, o que la atienden.",
   "radius_hint_serving": "Mostrando servicios ubicados en esta área, o que prestan servicios a lugares dentro de un radio de {{miles}} millas de la misma.",

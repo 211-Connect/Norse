@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next';
 import {
   SEARCH_AREA_COLOR,
   SEARCH_AREA_FILL_OPACITY,
+  SEARCH_RADIUS_COLOR,
+  SEARCH_RADIUS_FILL_OPACITY,
   SEARCH_REACH_COLOR,
 } from '@/app/(app)/shared/components/map/map-shared';
 import { toCountOnSubtleColor } from '@/app/(app)/shared/components/map/maplibre/points-layer';
@@ -101,6 +103,19 @@ function LegendArea() {
   );
 }
 
+/** As on the map: the point search's radius, a yellow circle over its faint fill. */
+function LegendRadius() {
+  return (
+    <span
+      className="size-3 shrink-0 rounded-full border-2"
+      style={{
+        borderColor: SEARCH_RADIUS_COLOR,
+        backgroundColor: `color-mix(in srgb, ${SEARCH_RADIUS_COLOR} ${SEARCH_RADIUS_FILL_OPACITY * 100 * 2}%, transparent)`,
+      }}
+    />
+  );
+}
+
 /** As on the map: the radius past the area, a lighter dashed outline. */
 function LegendReach() {
   return (
@@ -122,12 +137,15 @@ export function MapLegend({
   isLoadingPins,
   searchAreaName,
   searchReachMiles,
+  searchRadiusMiles,
 }: {
   rows: MapLegendRows;
   /** The area the search is filtered to, outlined on the map; absent for a point search. */
   searchAreaName?: string;
   /** Miles past the area the search reaches, drawn as a lighter outline; absent for "Area only". */
   searchReachMiles?: number;
+  /** Miles around the search point a point search reaches, outlined; absent for "Any". */
+  searchRadiusMiles?: number;
   locations: MapLegendLocations;
   /** The rest of the search's circles are on their way: says so as the last row. */
   isLoadingPins: boolean;
@@ -184,6 +202,17 @@ export function MapLegend({
               name: searchAreaName,
               miles: searchReachMiles,
               defaultValue: 'Within {{miles}} mi of {{name}}',
+            })}
+          </li>
+        ) : null}
+        {searchRadiusMiles ? (
+          <li className={ROW} data-testid="map-legend-radius">
+            <LegendSymbol>
+              <LegendRadius />
+            </LegendSymbol>
+            {t('map_legend_radius', {
+              miles: searchRadiusMiles,
+              defaultValue: 'Within {{miles}} miles',
             })}
           </li>
         ) : null}
