@@ -1,6 +1,6 @@
 'use client';
 
-import { useAtomValue } from 'jotai';
+import { useAtomValue, useSetAtom } from 'jotai';
 import { Fragment, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -11,16 +11,33 @@ import { useSearchResults } from '../context/search-results-context';
 import { SearchCardLayoutConfig } from '../types/card-layout-config';
 import {
   groupByMatchedNeeds,
+  inNeedTab,
   isWeakMatch,
+  needTabsOf,
+  resolveNeedTab,
+  tabScopeOf,
   useNeedLabels,
   useV2Navigate,
   useV2Search,
   useV2Url,
 } from '../v2/use-v2-search';
 import { milesFrom, searchPointOf } from '../utils/fold-miles';
+import { resultRank } from '../utils/result-rank';
 import { CardLayoutRenderer } from './card-layout-renderer';
 import { CrisisCard } from './emergency-box';
+import { SearchRefineQuestion } from './search-follow-up';
 import { FoldLocations } from './fold-locations';
+import { NEED_TIER1_NAMES } from '../v2/need-tier1-names';
+import { NeedTabs } from './need-tabs';
+import {
+  needTabPickAtom,
+  needTabsAtom,
+  tabTotalAtom,
+  needTabSwitchingAtom,
+  searchWithoutTab,
+  useSelectNeedTab,
+  visibleCardIdsAtom,
+} from '../v2/need-tab-state';
 import { NoResultsCard } from './no-results-card';
 import { ResultsNoteView } from './results-note';
 import { ResultsPlaceStep } from './results-place-step';
@@ -35,6 +52,7 @@ import {
 import { isV2QueryTooLong } from '../v2/query-length';
 import { resultsNavigationsAtom } from '../v2/results-loading';
 import { useCrisis } from '../v2/use-crisis';
+import { useLoadedPages } from '../v2/use-loaded-pages';
 import {
   crisisPinsOf,
   EMERGENCY_QUESTION_ID,
@@ -55,23 +73,18 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     region,
   } = useSearchResults();
   const { data, placeBlocked, query, isPlaceholderData } = useV2Search();
-  const { view, left, emergencyQ, leave } = useCrisis();
+  const { view, emergencyQ, leave } = useCrisis();
   const crisisIds = useMemo(
     () =>
-      view === 'high' || left
+      view === 'high'
         ? crisisPinsOf(currentPage === 1 ? (data?.search.hits.hits ?? []) : [])
         : [],
-    [view, left, currentPage, data],
+    [view, currentPage, data],
   );
   const highlighted = view === 'high' && crisisIds.length > 0;
   const results = useMemo(
-    () =>
-      orderCrisisResults(
-        fetched,
-        crisisIds,
-        highlighted ? 'high' : left ? 'left' : 'none',
-      ),
-    [fetched, crisisIds, highlighted, left],
+    () => orderCrisisResults(fetched, crisisIds, highlighted ? 'high' : 'none'),
+    [fetched, crisisIds, highlighted],
   );
   const needLabels = useNeedLabels(data);
   const needLabel = (code: string) => needLabels.get(code) ?? code;
@@ -80,6 +93,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
   const navigating = useAtomValue(resultsNavigationsAtom) > 0;
   const appConfig = useAppConfig();
   const contactNumber = appConfig?.contact?.number;
+  const pageSize = appConfig?.search?.resultsLimit ?? results.length;
   const { write } = useV2Navigate();
   const pastLastPage =
     totalResults > 0 && fetched.length === 0 && Boolean(params.get('page'));
@@ -96,15 +110,16 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     placeBlocked,
   });
 
+  const { extraHits } = useLoadedPages();
   const matchedById = useMemo(
     () =>
       new Map(
-        (data?.search?.hits.hits ?? []).map((hit) => [
+        [...(data?.search?.hits.hits ?? []), ...extraHits].map((hit) => [
           hit._id,
           hit.matched_needs,
         ]),
       ),
-    [data],
+    [data, extraHits],
   );
   const groups = groupByMatchedNeeds(
     results.map((result) => ({ matched_needs: matchedById.get(result._id) })),
@@ -113,6 +128,108 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
 
   const needsChecked = (data?.search?.hits.hits ?? []).some((hit) =>
     Array.isArray(hit.matched_needs),
+  );
+
+  const tabNames = useMemo(
+    () => new Map([...needLabels, ...NEED_TIER1_NAMES]),
+    [needLabels],
+  );
+
+  const cardHits = useMemo(
+    () =>
+      results.map((result) => ({
+        matched_needs: matchedById.get(result._id),
+      })),
+    [results, matchedById],
+  );
+  const isCrisisAt = (i: number) => highlighted && i < crisisIds.length;
+
+  const tabs = useMemo(
+    () =>
+      v2
+        ? needTabsOf(
+            cardHits.filter((_, i) => !(highlighted && i < crisisIds.length)),
+            needs,
+            tabNames,
+            {
+              all: tSearch('need_tabs_all', { defaultValue: 'All results' }),
+              every: tSearch('need_tabs_every', {
+                defaultValue: 'Matches all needs',
+              }),
+              helps: (name) =>
+                tSearch('need_tabs_helps', {
+                  name,
+                  defaultValue: 'Helps with {{name}}',
+                  interpolation: { escapeValue: false },
+                }),
+            },
+            totalResults,
+          )
+        : [],
+    [
+      v2,
+      cardHits,
+      highlighted,
+      crisisIds,
+      needs,
+      tabNames,
+      tSearch,
+      totalResults,
+    ],
+  );
+  const pick = useAtomValue(needTabPickAtom);
+  const urlSearch = searchWithoutTab(params.toString());
+  const pickedTab =
+    pick && pick.search === urlSearch ? pick.key : params.get('need_tab');
+  const activeTab = resolveNeedTab(tabs, pickedTab);
+  const selectTab = useSelectNeedTab();
+  const switching = useAtomValue(needTabSwitchingAtom);
+  const setNeedTabs = useSetAtom(needTabsAtom);
+  const setVisibleIds = useSetAtom(visibleCardIdsAtom);
+  const showsTabs = tabs.length > 0;
+
+  const visibleIds = useMemo(
+    () =>
+      showsTabs
+        ? new Set(
+            results
+              .filter(
+                (_, i) =>
+                  (highlighted && i < crisisIds.length) ||
+                  inNeedTab(cardHits[i], needs, activeTab),
+              )
+              .map((result) => result._id),
+          )
+        : null,
+    [showsTabs, results, highlighted, crisisIds, cardHits, needs, activeTab],
+  );
+
+  const setTabTotal = useSetAtom(tabTotalAtom);
+  const tabScope = useMemo(
+    () =>
+      tabScopeOf(
+        results.map((result) => result._id),
+        (id) => !visibleIds || visibleIds.has(id),
+      ),
+    [results, visibleIds],
+  );
+  const scopedTotal = showsTabs && activeTab !== 'all' ? tabScope.count : null;
+  useEffect(() => {
+    setTabTotal(scopedTotal);
+    return () => setTabTotal(null);
+  }, [scopedTotal, setTabTotal]);
+  useEffect(() => {
+    setNeedTabs({ tabs, active: activeTab });
+  }, [tabs, activeTab, setNeedTabs]);
+  useEffect(() => {
+    setVisibleIds(visibleIds);
+  }, [visibleIds, setVisibleIds]);
+  useEffect(
+    () => () => {
+      setNeedTabs({ tabs: [], active: 'all' });
+      setVisibleIds(null);
+    },
+    [setNeedTabs, setVisibleIds],
   );
 
   const weak = isWeakMatch(data) && needs.length === 0;
@@ -132,16 +249,21 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
   });
   const searchPoint = region ? null : searchPointOf(params.get('coords'));
 
-  const crisisCard = view === 'high' && (
-    <CrisisCard
-      questionId={emergencyQ?.id ?? EMERGENCY_QUESTION_ID}
-      onNotCrisis={leave}
-      locationStep={
-        placeBlocked || region || params.get('coords') ? undefined : (
-          <ResultsPlaceStep />
-        )
-      }
-    />
+  const crisisCard = (
+    <>
+      {view === 'high' && (
+        <CrisisCard
+          questionId={emergencyQ?.id ?? EMERGENCY_QUESTION_ID}
+          onNotCrisis={leave}
+          locationStep={
+            placeBlocked || region || params.get('coords') ? undefined : (
+              <ResultsPlaceStep />
+            )
+          }
+        />
+      )}
+      <SearchRefineQuestion slot="above" />
+    </>
   );
 
   if (placeBlocked) {
@@ -198,14 +320,37 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
           services match your search words.
         </p>
       )}
+      {showsTabs && (
+        <div className="md:hidden">
+          <NeedTabs tabs={tabs} active={activeTab} onSelect={selectTab} />
+        </div>
+      )}
+      {showsTabs &&
+        !switching &&
+        activeTab === 'every' &&
+        tabScope.count === 0 && (
+          <p
+            role="status"
+            className="bg-muted rounded-lg border p-3 text-sm"
+            data-testid="every-tab-empty"
+          >
+            {tSearch('need_tabs_every_empty', {
+              defaultValue:
+                'No service matches all your needs. See the other tabs.',
+            })}
+          </p>
+        )}
+      {showsTabs && switching && <ResultsSkeleton />}
       {results.map((result, i) => {
         const group = groups[i];
-        const isCrisis = highlighted && i < crisisIds.length;
-        const helpsWith = helpsWithItems(
-          matchedById.get(result._id),
-          needs,
-          needLabels,
-        );
+        const isCrisis = isCrisisAt(i);
+        if (switching && showsTabs) return null;
+        if (!isCrisis && visibleIds && !visibleIds.has(result._id)) {
+          return null;
+        }
+        const helpsWith = showsTabs
+          ? []
+          : helpsWithItems(matchedById.get(result._id), needs, needLabels);
         const card = (
           <>
             {highlighted && i === 0 && (
@@ -234,6 +379,15 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
                   result={result}
                   layout={cardLayout}
                   distance={distanceOf(result)}
+                  compact={v2}
+                  rank={
+                    v2
+                      ? scopedTotal !== null
+                        ? (tabScope.rankOf.get(result._id) ??
+                          resultRank(currentPage, pageSize, i))
+                        : resultRank(currentPage, pageSize, i)
+                      : undefined
+                  }
                   highlight={
                     isCrisis
                       ? {
