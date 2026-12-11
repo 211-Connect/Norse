@@ -13,7 +13,7 @@ import { Protocol } from 'pmtiles';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { useEffect, useRef, useState } from 'react';
 
-import { measureControlPadding } from './control-padding';
+import { isInsidePadding, measureControlPadding } from './control-padding';
 import { useTranslation } from 'react-i18next';
 
 import { MAPLIBRE_STYLE_URL } from '@/app/(app)/shared/lib/constants';
@@ -155,6 +155,7 @@ export function Map({
     center: maplibregl.LngLat;
     zoom: number;
     bounds: maplibregl.LngLatBounds;
+    visible: maplibregl.LngLatBounds;
   } | null>(null);
   // With an area, the area frames the view, not the results.
   const hasSearchAreaRef = useRef(Boolean(searchArea));
@@ -337,7 +338,6 @@ export function Map({
       closeButton: false,
       closeOnClick: false,
       focusAfterOpen: false,
-      anchor: 'bottom',
       offset: 14,
       maxWidth: 'none',
     })
@@ -529,17 +529,26 @@ export function Map({
     if (point && isValidCoordinate(point.coordinates)) {
       const [targetLng, targetLat] = point.coordinates as [number, number];
       const target: [number, number] = [targetLng, targetLat];
-      if (!hoverRestoreRef.current && !map.getBounds().contains(target)) {
+      const padding = measureControlPadding(mapContainer.current);
+      const { clientWidth: width, clientHeight: height } = map.getContainer();
+      if (
+        !hoverRestoreRef.current &&
+        !isInsidePadding(map.project(target), { width, height }, padding)
+      ) {
         movedDuringHoverRef.current = false;
         hoverRestoreRef.current = {
           center: map.getCenter(),
           zoom: map.getZoom(),
           bounds: map.getBounds(),
+          visible: new LngLatBounds(
+            map.unproject([padding.left ?? 0, height - (padding.bottom ?? 0)]),
+            map.unproject([width - (padding.right ?? 0), padding.top ?? 0]),
+          ),
         };
       }
       const origin = hoverRestoreRef.current;
       if (origin) {
-        if (origin.bounds.contains(target)) {
+        if (origin.visible.contains(target)) {
           map.easeTo({
             center: origin.center,
             zoom: origin.zoom,
@@ -551,7 +560,7 @@ export function Map({
             origin.bounds.getNorthEast(),
           ).extend(target);
           const wider = map.cameraForBounds(reach, {
-            padding: measureControlPadding(mapContainer.current),
+            padding,
             maxZoom: origin.zoom,
           });
           if (wider?.zoom !== undefined && wider.center) {
@@ -565,7 +574,21 @@ export function Map({
       }
     }
 
+    const container = mapContainer.current;
+    const publishPixel = () => {
+      if (!point || !isValidCoordinate(point.coordinates)) return;
+      const { x, y } = map.project(point.coordinates as [number, number]);
+      container?.setAttribute(
+        'data-linked-pixel',
+        `${Math.round(x)},${Math.round(y)}`,
+      );
+    };
+    publishPixel();
+    map.on('moveend', publishPixel);
+
     return () => {
+      map.off('moveend', publishPixel);
+      container?.removeAttribute('data-linked-pixel');
       mapContainer.current?.removeAttribute('data-linked-place');
       setLinkedPlace(map, null);
     };

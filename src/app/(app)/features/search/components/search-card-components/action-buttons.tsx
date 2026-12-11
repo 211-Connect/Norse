@@ -24,17 +24,18 @@ import { useCompactCard } from './compact-card-context';
 import { SearchCardComponentProps } from './types';
 import { useResourceCardEntry } from './use-resource-card-entry';
 
-const COLUMNS = ['grid-cols-1', 'grid-cols-2', 'grid-cols-3'] as const;
+const FULL_ROW_COLUMNS = 'grid-cols-3';
+const COMPACT_COLUMNS = ['grid-cols-2', 'grid-cols-3', 'grid-cols-4'] as const;
 
-const compactColumns = (
+const toColumns = (
   result: { phone?: string | null; website?: string | null },
   compact: boolean,
 ) =>
-  COLUMNS[
-    compact
-      ? Number(Boolean(result.phone)) + Number(Boolean(result.website))
-      : 2
-  ];
+  compact
+    ? COMPACT_COLUMNS[
+        Number(Boolean(result.phone)) + Number(Boolean(result.website))
+      ]
+    : FULL_ROW_COLUMNS;
 
 export function ActionButtonsComponent({
   result,
@@ -51,9 +52,40 @@ export function ActionButtonsComponent({
   const viewDetailsButtonVariant =
     appConfig.search.texts?.viewDetailsButtonVariant ?? 'ghost';
 
+  const detailsLink = (
+    <Link
+      className={cn(
+        compact ? 'min-h-8 w-full gap-1 px-1 py-2' : 'flex-1 gap-1',
+        'text-primary',
+        buttonVariants({
+          variant: compact ? 'outline' : viewDetailsButtonVariant,
+        }),
+      )}
+      href={`/search/${result.id}`}
+      onClick={(event) => {
+        setNavFrom(event);
+        setPendingResourceEntry(result.id, entry);
+        trackEvent(AnalyticsEvent.ResourceDetailsClick, AnalyticsTools.Matomo, {
+          resourceId: String(result.id),
+          entry,
+        });
+      }}
+      aria-label={`${viewDetailsText}: ${result.name}`}
+      prefetch={false}
+    >
+      {viewDetailsText}
+    </Link>
+  );
+
   return (
     <div className="flex flex-col gap-2 print:hidden">
-      <div className={cn('grid w-full gap-2', compactColumns(result, compact))}>
+      <div
+        className={cn(
+          'grid w-full gap-2',
+          toColumns(result, compact),
+          compact && 'max-sm:[&_svg]:hidden',
+        )}
+      >
         {compact && !result.phone ? null : result.phone ? (
           <ReferralButton
             asChild
@@ -134,7 +166,7 @@ export function ActionButtonsComponent({
         )}
 
         <GetDirectionsButton
-          className="min-h-8 py-2 whitespace-normal"
+          className={cn('min-h-8 py-2 whitespace-normal', compact && 'px-1')}
           data={result}
           coords={searchCoords}
           text={
@@ -143,36 +175,11 @@ export function ActionButtonsComponent({
               : undefined
           }
         />
+        {compact && detailsLink}
       </div>
 
       {!compact && (
-        <div className="flex w-full items-center gap-2">
-          <Link
-            className={cn(
-              'text-primary flex-1 gap-1',
-              buttonVariants({
-                variant: viewDetailsButtonVariant,
-              }),
-            )}
-            href={`/search/${result.id}`}
-            onClick={(event) => {
-              setNavFrom(event);
-              setPendingResourceEntry(result.id, entry);
-              trackEvent(
-                AnalyticsEvent.ResourceDetailsClick,
-                AnalyticsTools.Matomo,
-                {
-                  resourceId: String(result.id),
-                  entry,
-                },
-              );
-            }}
-            aria-label={`${viewDetailsText}: ${result.name}`}
-            prefetch={false}
-          >
-            {viewDetailsText}
-          </Link>
-        </div>
+        <div className="flex w-full items-center gap-2">{detailsLink}</div>
       )}
     </div>
   );

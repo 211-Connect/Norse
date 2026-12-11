@@ -53,3 +53,17 @@ export function measureControlPadding(
   );
   return paddingForControls(mapElement.getBoundingClientRect(), boxes);
 }
+
+export function isInsidePadding(
+  point: { x: number; y: number },
+  size: { width: number; height: number },
+  padding: PaddingOptions,
+): boolean {
+  const { top = 0, bottom = 0, left = 0, right = 0 } = padding;
+  return (
+    point.x >= left &&
+    point.x <= size.width - right &&
+    point.y >= top &&
+    point.y <= size.height - bottom
+  );
+}

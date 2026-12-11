@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { paddingForControls } from '../src/app/(app)/shared/components/map/maplibre/control-padding';
+import {
+  isInsidePadding,
+  paddingForControls,
+} from '../src/app/(app)/shared/components/map/maplibre/control-padding';
 import { isPlaceCenter } from '../src/app/(app)/features/search/utils/navigateToSearchWithCoords';
 
 const map = { top: 100, bottom: 500, left: 0, right: 400 };
@@ -32,4 +35,13 @@ test('isPlaceCenter: coords of a place center match, others do not', () => {
   );
   assert.equal(isPlaceCenter([-122.5, 47.2], [-122.330286, 47.603243]), false);
   assert.equal(isPlaceCenter(undefined, [-122.3, 47.6]), false);
+});
+
+test('isInsidePadding: a pin under a control or at the edge is outside, one in the open is inside', () => {
+  const size = { width: 400, height: 400 };
+  const padding = { top: 100, bottom: 40, left: 40, right: 40 };
+  assert.equal(isInsidePadding({ x: 200, y: 200 }, size, padding), true);
+  assert.equal(isInsidePadding({ x: 200, y: 60 }, size, padding), false);
+  assert.equal(isInsidePadding({ x: 390, y: 200 }, size, padding), false);
+  assert.equal(isInsidePadding({ x: 200, y: 380 }, size, padding), false);
 });
