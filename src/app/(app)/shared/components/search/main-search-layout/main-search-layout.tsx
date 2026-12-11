@@ -1,5 +1,6 @@
 'use client';
 
+import { primeKeyboard } from '@/app/(app)/shared/lib/prime-keyboard';
 import { useAtomValue } from 'jotai';
 import { ArrowUp, SearchIcon } from 'lucide-react';
 import dynamic from 'next/dynamic';
@@ -141,7 +142,10 @@ export function MainSearchLayout({
             aria-haspopup="dialog"
             aria-label={t('search.open_search_dialog', { ns: 'common' })}
             data-testid="search-trigger"
-            onClick={() => openSearchDialog('search')}
+            onClick={() => {
+              primeKeyboard();
+              openSearchDialog('search');
+            }}
             className={cn(
               'search-box flex h-auto w-full justify-start rounded-lg border-[#00000080] bg-white text-left font-normal shadow-sm hover:bg-white',
               v2
