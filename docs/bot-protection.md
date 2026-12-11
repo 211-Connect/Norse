@@ -22,7 +22,7 @@ per-tenant setting, so the rollout does not depend on CMS changes.
 | `ARCJET_TIMEOUT_MS` | `500` | Decide API timeout. On timeout the request is served (fail open). |
 | `ARCJET_RATE_LIMIT_PER_MINUTE` | `60` | Requests one client IP may make to covered pages per sliding minute. `0` removes the rate-limit rule. |
 | `ARCJET_LOG_LEVEL` | `info` | SDK log level. `debug` only for a short diagnostic window. |
-| `ARCJET_E2E_BYPASS_TOKEN` | unset | Shared secret for our e2e suite (see "E2E bypass"). Unset or shorter than 32 characters: no bypass. Production apps only. |
+| `ARCJET_E2E_BYPASS_TOKEN` | unset | Shared secret for our e2e suite (see "E2E bypass"). Unset or shorter than 32 characters: no bypass. Production apps, and the dev apps for the dev access gate ([dev-access-gate.md](/docs/dev-access-gate.md)). |
 
 Host matching uses the `host` header only, case-insensitive, without port or
 trailing dot. `x-forwarded-host` is ignored.
@@ -352,14 +352,19 @@ request's span gets `arcjet.bypass=e2e`.
 - **Never forwarded**: it is an `x-norse-*` name, which `clientHeaderNamesOf`
   and `isInternalHeaderName` drop, so it is never sent to Arcjet nor listed
   in a decision record.
-- **Who sends it**: the e2e `test` (`e2e/helpers/arcjet.ts`) adds it only to
-  requests to the tenant's own origin, never to map tiles or analytics, and
-  only where the tenant's `arcjetEnforced` fixture is true.
+- **Who sends it**: the e2e `test` (`e2e/helpers/e2e-bypass.ts`) adds it only
+  to requests to the tenant's own origins, never to map tiles or analytics,
+  and only where the tenant's `arcjetEnforced` fixture is true or the dev
+  access gate is expected (dev hosts).
+- **Also the dev access gate**: the same header lets a request past the
+  emailed-code gate on dev deployments ([dev-access-gate.md](/docs/dev-access-gate.md)).
 - **Secret**: one name, `ARCJET_E2E_BYPASS_TOKEN`, with the same random
   value (e.g. `openssl rand -hex 32`) everywhere: Run time env on
-  `norse2-prod-search` and `norse2-prod-search-mboa`, the repository Actions
-  secret, and your shell for a local prod run. Anyone holding it skips bot protection on every
-  tenant: keep it in those two places only, and rotate both if it leaks.
+  `norse2-prod-search`, `norse2-prod-search-mboa`, `norse-dev-search` and
+  `norse-dev-search-mboa`, the repository Actions secret, and your shell for
+  a local run against a dev or prod host. Anyone holding it skips bot
+  protection on every tenant and the dev access gate: keep it in those places
+  only, and rotate them all if it leaks.
   Unsetting it on the apps switches the bypass off.
 
 ## Crawl trap: `amp;` keys (ISS-2307)
