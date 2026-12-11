@@ -1,12 +1,14 @@
-import { createHash } from 'node:crypto';
-
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
 import { sendDevAccessCode } from '@/lib/cms/dev-access';
 import { getTenantByHost } from '@/lib/cms/tenants';
 import { normalizeEmail } from '@/lib/dev-access/allowed';
-import { createDevAccessCode, storeDevAccessCode } from '@/lib/dev-access/code';
+import {
+  createDevAccessCode,
+  hashKey,
+  storeDevAccessCode,
+} from '@/lib/dev-access/code';
 import { DEV_ACCESS_MAX_CODES_PER_EMAIL } from '@/lib/dev-access/config';
 import {
   devAccessError,
@@ -35,12 +37,8 @@ export async function POST(request: NextRequest) {
   );
   if (!email) return devAccessError('invalid_request', 400);
 
-  const emailKey = createHash('sha256')
-    .update(email)
-    .digest('hex')
-    .slice(0, 32);
   const limited = await overLimit(
-    `dev_access:email:${host}:${emailKey}`,
+    `dev_access:email:${host}:${hashKey(email)}`,
     DEV_ACCESS_MAX_CODES_PER_EMAIL,
   );
   if (limited) return limited;

@@ -29,11 +29,12 @@ export interface CodeStore {
   incrementWithTtl(key: string, ttl: number): Promise<number | null>;
 }
 
-const emailKey = (email: string) =>
-  createHash('sha256').update(email).digest('hex').slice(0, 32);
+/** A short SHA-256 of an address or IP: Redis keys never hold it in clear. */
+export const hashKey = (value: string) =>
+  createHash('sha256').update(value).digest('hex').slice(0, 32);
 
 const codeKey = (host: string, email: string) =>
-  `dev_access:code:${host}:${emailKey(email)}`;
+  `dev_access:code:${host}:${hashKey(email)}`;
 
 const attemptsKey = (host: string, email: string) =>
   `${codeKey(host, email)}:attempts`;

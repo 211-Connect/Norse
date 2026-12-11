@@ -1,5 +1,3 @@
-import { createHash } from 'node:crypto';
-
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
@@ -7,6 +5,7 @@ import { parseHost } from '@/app/(app)/shared/utils/parseHost';
 import { cacheService } from '@/cacheService';
 import { resolveArcjetClientIp } from '@/lib/arcjet/client-ip';
 
+import { hashKey } from './code';
 import {
   DEV_ACCESS_MAX_REQUESTS_PER_IP,
   DEV_ACCESS_RATE_WINDOW_SECONDS,
@@ -43,9 +42,8 @@ export async function devAccessRouteContext(
 
   const host = parseHost(request.headers.get('host') ?? '');
   const ip = resolveArcjetClientIp(request) || 'unknown';
-  const ipKey = createHash('sha256').update(ip).digest('hex').slice(0, 32);
   const limited = await overLimit(
-    `dev_access:ip:${host}:${ipKey}`,
+    `dev_access:ip:${host}:${hashKey(ip)}`,
     DEV_ACCESS_MAX_REQUESTS_PER_IP,
   );
   if (limited) return limited;
