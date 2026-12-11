@@ -295,7 +295,10 @@ export function hotlinesOf(q?: Pick<V2Question, 'hotlines'>): V2Hotline[] {
 }
 
 const needCovers = (pick: string, code: string) =>
-  code === pick || code.startsWith(`${pick}-`) || pick.startsWith(`${code}-`);
+  code === pick || code.startsWith(`${pick}-`);
+
+const sameBranch = (pick: string, code: string) =>
+  needCovers(pick, code) || needCovers(code, pick);
 
 export type NeedsGroup = 'all' | 'some' | 'none';
 
@@ -332,7 +335,7 @@ export function inNeedTab(
   if (key === 'every') return groupByMatchedNeeds([hit], picked)[0] === 'all';
   const pickedHere = picked.filter((code) => topNeedOf(code) === key);
   return (hit.matched_needs ?? []).some((code) =>
-    pickedHere.some((pick) => needCovers(pick, code)),
+    pickedHere.some((pick) => sameBranch(pick, code)),
   );
 }
 

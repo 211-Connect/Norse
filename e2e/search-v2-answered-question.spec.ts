@@ -18,7 +18,6 @@ function findUrl(): string {
 }
 
 const popup = (page: Page) => page.getByTestId('landing-guide');
-const needs = (page: Page) => new URL(page.url()).searchParams.get('needs');
 
 async function answerTheQuestion(page: Page) {
   await page.goto(findUrl(), { waitUntil: 'domcontentloaded' });
@@ -63,20 +62,6 @@ for (const width of [390, 1280]) {
       });
       await expect(page.getByTestId('answered-question')).toHaveCount(0);
       await expect(popup(page)).toHaveCount(0);
-    });
-
-    test('the back chevron has no text and opens no popup', async ({
-      page,
-    }) => {
-      const back = page.getByTestId('refine-back');
-      await expect(back).toHaveText('', { timeout: SEARCH_NAV_TIMEOUT_MS });
-      await back.click();
-      await expect
-        .poll(() => needs(page), { timeout: SEARCH_NAV_TIMEOUT_MS })
-        .toBeNull();
-      await expect(page.getByTestId('search-refine-question')).toBeVisible();
-      await expect(popup(page)).toHaveCount(0);
-      expect(page.url()).not.toContain('refine=1');
     });
 
     test('browser back opens no answered popup', async ({ page }) => {

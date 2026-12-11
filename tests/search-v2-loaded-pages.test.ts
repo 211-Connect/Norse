@@ -3,7 +3,9 @@ import { test } from 'node:test';
 
 import {
   appendNew,
+  freshPages,
   nextPageOf,
+  statusFor,
 } from '../src/app/(app)/features/search/v2/loaded-pages';
 
 const base = { currentPage: 1, extraPages: 0, limit: 25, total: 118 };
@@ -31,4 +33,31 @@ test('appendNew: drops results that an earlier page already showed', () => {
     appendNew([{ _id: 'a' }, { _id: 'b' }], [{ _id: 'b' }, { _id: 'c' }]),
     [{ _id: 'c' }],
   );
+});
+
+test('nextPageOf: stops at the last page inside the result window', () => {
+  const wide = { ...base, total: 50_000 };
+  assert.equal(nextPageOf({ ...wide, extraPages: 398 }), 400);
+  assert.equal(nextPageOf({ ...wide, extraPages: 399 }), null);
+  assert.equal(nextPageOf({ ...wide, limit: 30, extraPages: 331 }), 333);
+  assert.equal(nextPageOf({ ...wide, limit: 30, extraPages: 332 }), null);
+});
+
+test('statusFor: a load state belongs to the search that started it', () => {
+  const status = { key: 'a', loading: true, failed: true };
+  assert.deepStrictEqual(statusFor(status, 'a'), {
+    loading: true,
+    failed: true,
+  });
+  assert.deepStrictEqual(statusFor(status, 'b'), {
+    loading: false,
+    failed: false,
+  });
+});
+
+test('freshPages: remembered pages older than the first page are dropped', () => {
+  const pages = [{ page: 2 }];
+  assert.deepStrictEqual(freshPages({ pages, at: 1_000 }, 1_000 + 59_999), pages);
+  assert.deepStrictEqual(freshPages({ pages, at: 1_000 }, 1_000 + 60_000), []);
+  assert.deepStrictEqual(freshPages(undefined, 5), []);
 });
