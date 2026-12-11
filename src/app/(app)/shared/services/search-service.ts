@@ -1,6 +1,7 @@
 'use server';
 
 import qs from 'qs';
+import { v7 as uuidv7 } from 'uuid';
 
 import { createLogger } from '@/lib/logger';
 import { recordSearch } from '@/lib/telemetry/search';
@@ -19,6 +20,10 @@ import {
   withCache,
 } from '@/utilities/withCache';
 import { ensureUrlProtocol } from '@/utils';
+import {
+  normalizeUuidV7,
+  recordSearchCacheHit,
+} from '@/lib/analytics-events/search-cache-hit';
 
 import { API_URL } from '../lib/constants';
 import { FetchError } from '../lib/fetchError';
@@ -64,6 +69,11 @@ type SearchResult = {
   totalResults: number;
   page: number;
   filters: FiltersMap;
+  /**
+   * The search these results came from: Norse-API's `x-search-id` (stored with the cached results), or on
+   * a Norse cache hit the new id Norse made for this showing. Absent when unknown.
+   */
+  searchId?: string;
 };
 
 /**
@@ -181,6 +191,7 @@ async function findResourcesOrigin({
   if (!limit || isNaN(limit)) limit = 25;
 
   let data: SearchApiResponse | null | undefined;
+  let searchId: string | undefined;
   try {
     const searchString = qs.stringify({
       ...toSearchParams({ query, locale, tenantId, searchEngine }),
@@ -200,6 +211,9 @@ async function findResourcesOrigin({
         ...searchNavHeaders(navFrom?.searchId, navFrom?.refinementType),
       },
       telemetry: { dependency: 'norse_api', operation: 'search_v1' },
+      onResponseHeaders: (headers) => {
+        searchId = normalizeUuidV7(headers.get('x-search-id'));
+      },
     });
   } catch (err) {
     log.error(
@@ -242,6 +256,7 @@ async function findResourcesOrigin({
     totalResults,
     page,
     filters,
+    ...(searchId && { searchId }),
   };
 }
 
@@ -265,10 +280,16 @@ export async function findResources(
     /** Count the search in the search metrics; off for warm-up jobs. */
     record?: boolean;
     /**
-     * The page change or refinement this search follows (`nav-from`, docs/nav-from.md): sent to Norse-API
-     * as `x-parent-request-id` and `x-refinement-type`. Not part of the cache key; a cache hit sends nothing.
+     * The page change or refinement this search follows (`nav-from`, docs/nav-from.md): sent to
+     * Norse-API as `x-parent-request-id` and `x-refinement-type`. Not part of the cache key; on a
+     * cache hit it goes into the `search` event (`cacheHitEvent`).
      */
     navFrom?: RefinementNavFrom;
+    /**
+     * Post a `search` event when Norse's cache answers (docs/analytics-events.md). Only the search page
+     * sets it; `widgetId` is the page URL's.
+     */
+    cacheHitEvent?: { widgetId?: string };
   } = {},
 ) {
   const {
@@ -277,8 +298,37 @@ export async function findResources(
     record = true,
     navFrom,
     landing = false,
+    cacheHitEvent,
   } = options;
   let cacheHit = false;
+
+  /**
+   * A cache hit is a new showing of an earlier search. On the search page it gets a new searchId and one
+   * `search` event pointing to the search the results came from. With no event (another page, a bot, outside a request, an entry cached
+   * before searchIds were stored) they get no searchId: an id no event records would leave clicks pointing
+   * to an unknown search, and the stored one belongs to another visitor.
+   */
+  const showCachedSearch = async ({
+    searchId: resultsFromSearchId,
+    ...earlier
+  }: SearchResult): Promise<SearchResult> => {
+    if (!cacheHitEvent) return earlier;
+    const searchId = uuidv7();
+    const recorded = await recordSearchCacheHit(
+      {
+        tenantId,
+        searchId,
+        resultsFromSearchId,
+        page: earlier.page,
+        limit: !limit || Number.isNaN(limit) ? 25 : limit,
+        navFrom,
+        widgetId: cacheHitEvent.widgetId,
+      },
+      locale,
+    );
+    return recorded ? { ...earlier, searchId } : earlier;
+  };
+
   const result = await withCache(
     `search_results:${tenantId}:${locale}:${stableHash({ query, page, limit, searchEngine })}`,
     () =>
@@ -307,7 +357,9 @@ export async function findResources(
     },
   );
 
-  if (!record) return result;
+  const shown = cacheHit && result ? await showCachedSearch(result) : result;
+
+  if (!record) return shown;
 
   // Only the shape of the search is recorded: never the query, location,
   // coordinates, taxonomy or filters (privacy rule 8).
@@ -321,5 +373,5 @@ export async function findResources(
     cacheHit,
   });
 
-  return result;
+  return shown;
 }

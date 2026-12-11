@@ -79,6 +79,10 @@ is written to it (`isCacheableSearch` and `isCacheablePinsQuery`,
   values and no organization, searched everywhere or in a region. A location
   or coordinates without a region (an address) is not cacheable.
 
+A cached search keeps the `searchId` of the Norse-API search that filled it;
+on the search page a hit gets a new one and posts a `search` event
+([analytics-events.md](analytics-events.md)).
+
 Text and hybrid searches, later pages, filtered, organization and address
 searches are fetched every time. Why: in a December 2026 scan of the shared
 Valkey, search results were 94% of its 2.4 GB

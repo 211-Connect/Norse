@@ -4,7 +4,12 @@ import { SESSION_ID } from '@/app/(app)/shared/lib/constants';
 import { getAppConfigWithoutHost } from '@/app/(app)/shared/utils/appConfig';
 
 import { requestBotVerdict } from './bot-verdict';
-import { encodeHeaderValue, readAnalyticsRequestContext } from './context';
+import {
+  type BotVerdictHeader,
+  type NorseSurface,
+  encodeHeaderValue,
+  readAnalyticsRequestContext,
+} from './context';
 import { USER_COORDS_COOKIE, userCoordsFromCookie } from './user-coords';
 
 /** Norse-API headers this module sets (docs/analytics-context-headers.md). */
@@ -20,25 +25,32 @@ export type AnalyticsContextHeaders = Partial<
   >
 >;
 
+/** The visitor context behind `AnalyticsContextHeaders`, as plain values (`utmSource` not encoded). */
+export type AnalyticsVisitorContext = {
+  sessionId?: string;
+  surface: NorseSurface;
+  websiteId?: string;
+  utmSource?: string;
+  referrerHost?: string;
+  botVerdict?: BotVerdictHeader;
+};
+
 /**
- * Context only Norse knows, for Norse-API's `search` and `resource_fetch` events (ISS-2922): the
- * visitor's session without the user's token, surface, the tenant's Umami website, `utm_source`, the
- * referring site and the Arcjet verdict. Norse-API trusts them only from Norse (ISS-2921).
- *
- * Add them where the call is made on a cache miss, never to a cache key: they differ per visitor.
- * Never throws: outside a request (warm-up jobs) or on any error it returns what it has, or nothing.
+ * Context only Norse knows, for the analytics events: the visitor's session, surface, the tenant's Umami
+ * website, `utm_source`, the referring site and the Arcjet verdict. Read it while the request is live (not in
+ * `after()`). Never throws: null outside a request (warm-up jobs, scripts).
  */
-export async function analyticsContextHeaders(
+export async function analyticsVisitorContext(
   tenantId: string,
   locale: string,
-): Promise<AnalyticsContextHeaders> {
+): Promise<AnalyticsVisitorContext | null> {
   let requestHeaders: Awaited<ReturnType<typeof headers>>;
   let cookieList: Awaited<ReturnType<typeof cookies>>;
   try {
     [requestHeaders, cookieList] = await Promise.all([headers(), cookies()]);
   } catch {
     // No request: a warm-up job or a script. Nothing to say about a visitor.
-    return {};
+    return null;
   }
 
   const context = readAnalyticsRequestContext(requestHeaders);
@@ -47,15 +59,39 @@ export async function analyticsContextHeaders(
   const websiteId = await umamiWebsiteIdFor(tenantId, locale);
 
   return {
-    ...(sessionId && { 'x-session-id': sessionId }),
+    ...(sessionId && { sessionId }),
+    surface: context.surface,
+    ...(websiteId && { websiteId }),
+    ...(context.utmSource && { utmSource: context.utmSource }),
+    ...(context.referrerHost && { referrerHost: context.referrerHost }),
+    ...(botVerdict && { botVerdict }),
+  };
+}
+
+/**
+ * `analyticsVisitorContext` as headers, for Norse-API's `search` and `resource_fetch` events (ISS-2922).
+ * Norse-API trusts them only from Norse (ISS-2921).
+ *
+ * Add them where the call is made on a cache miss, never to a cache key: they differ per visitor.
+ * Never throws: outside a request (warm-up jobs) it returns nothing.
+ */
+export async function analyticsContextHeaders(
+  tenantId: string,
+  locale: string,
+): Promise<AnalyticsContextHeaders> {
+  const context = await analyticsVisitorContext(tenantId, locale);
+  if (!context) return {};
+
+  return {
+    ...(context.sessionId && { 'x-session-id': context.sessionId }),
     'x-surface': context.surface,
-    ...(websiteId && { 'x-website-id': websiteId }),
+    ...(context.websiteId && { 'x-website-id': context.websiteId }),
     // Always percent-encoded; Norse-API decodes it (docs/analytics-context-headers.md).
     ...(context.utmSource && {
       'x-utm-source': encodeHeaderValue(context.utmSource),
     }),
     ...(context.referrerHost && { 'x-referrer-host': context.referrerHost }),
-    ...(botVerdict && { 'x-bot-verdict': botVerdict }),
+    ...(context.botVerdict && { 'x-bot-verdict': context.botVerdict }),
   };
 }
 
