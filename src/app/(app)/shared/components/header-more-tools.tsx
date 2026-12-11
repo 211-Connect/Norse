@@ -71,6 +71,7 @@ export function HeaderMoreTools({ myStuff }: { myStuff: ReactNode }) {
               id={panelId}
               hidden={!open}
               role="dialog"
+              aria-modal="true"
               aria-label={t('more_tools', 'More tools')}
               data-testid="header-more-tools-panel"
               className="bg-card fixed top-1/2 left-1/2 z-40 flex w-72 max-w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col items-stretch gap-2 rounded-lg border p-3 shadow-2xl [&_button]:w-full [&_button]:justify-start"
