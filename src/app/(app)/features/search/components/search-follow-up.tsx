@@ -613,7 +613,10 @@ export function SearchRefineQuestion() {
         <EmergencyBox
           soft
           prompt={{
-            title: t('v2_crisis_prompt', 'Is anyone in danger right now?'),
+            title: t(
+              'v2_crisis_prompt',
+              'Are you or someone else in danger right now?',
+            ),
             actions: [
               {
                 label: t('v2_crisis_yes_now', 'Yes, someone is in danger'),
