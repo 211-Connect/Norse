@@ -95,3 +95,10 @@ test('F19: the crisis question band is orange', () => {
   assert.match(html, /border-orange-600 bg-orange-50/);
   assert.doesNotMatch(html, /\bslate-/);
 });
+
+test('F12: the sticky results bar covers the results section padding above it', () => {
+  const bar = read('features/search/components/results-toolbar-v2.tsx');
+  assert.match(bar, /lg:sticky lg:-top-2\.5 lg:-mt-2\.5/);
+  const section = read('features/search/components/results-section.tsx');
+  assert.match(section, /overflow-y-auto p-2\.5/);
+});
