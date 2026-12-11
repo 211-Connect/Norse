@@ -11,7 +11,13 @@ import {
 
 import type { ResultType } from '@/app/(app)/shared/store/results';
 
-import { appendNew, nextPageOf } from './loaded-pages';
+import {
+  appendNew,
+  freshPages,
+  nextPageOf,
+  statusFor,
+  type LoadStatus,
+} from './loaded-pages';
 import { v2CallString, v2PrefetchOptions, useV2Locale } from './use-v2-search';
 import type { V2Hit } from './v2-contract';
 import { v2Results } from './v2-results';
@@ -42,12 +48,12 @@ export const LoadedPagesContext = createContext<LoadedPages>(NO_LOADED_PAGES);
 
 export const useLoadedPages = () => useContext(LoadedPagesContext);
 
-const REMEMBERED = new Map<string, LoadedPage[]>();
+const REMEMBERED = new Map<string, { pages: LoadedPage[]; at: number }>();
 const REMEMBER_LIMIT = 8;
 
 const remember = (key: string, pages: LoadedPage[]) => {
   REMEMBERED.delete(key);
-  REMEMBERED.set(key, pages);
+  REMEMBERED.set(key, { pages, at: Date.now() });
   if (REMEMBERED.size > REMEMBER_LIMIT) {
     REMEMBERED.delete(REMEMBERED.keys().next().value as string);
   }
@@ -72,12 +78,19 @@ export function useLoadMorePages(input: {
   const key = `${tenantId}|${locale}|${v2CallString(withoutPage)}|${currentPage}`;
 
   const [state, setState] = useState<{ key: string; pages: LoadedPage[] }>(
-    () => ({ key, pages: REMEMBERED.get(key) ?? [] }),
+    () => ({ key, pages: freshPages(REMEMBERED.get(key), Date.now()) }),
   );
-  const pages = state.key === key ? state.pages : (REMEMBERED.get(key) ?? []);
-  const [loading, setLoading] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const busy = useRef(false);
+  const pages =
+    state.key === key
+      ? state.pages
+      : freshPages(REMEMBERED.get(key), Date.now());
+  const [status, setStatus] = useState<LoadStatus>({
+    key,
+    loading: false,
+    failed: false,
+  });
+  const { loading, failed } = statusFor(status, key);
+  const busy = useRef<string | null>(null);
 
   const next = enabled
     ? nextPageOf({
@@ -90,10 +103,13 @@ export function useLoadMorePages(input: {
     : null;
 
   const loadMore = useCallback(() => {
-    if (next === null || busy.current || !limit) return;
-    busy.current = true;
-    setLoading(true);
-    setFailed(false);
+    if (next === null || busy.current === key || !limit) return;
+    busy.current = key;
+    setStatus({ key, loading: true, failed: false });
+    const settle = (failed: boolean) =>
+      setStatus((prev) =>
+        prev.key === key ? { key, loading: false, failed } : prev,
+      );
     const call = new URLSearchParams(withoutPage.toString());
     call.set('page', String(next));
     queryClient
@@ -121,10 +137,12 @@ export function useLoadMorePages(input: {
         remember(key, merged);
         setState({ key, pages: merged });
       })
-      .catch(() => setFailed(true))
+      .then(
+        () => settle(false),
+        () => settle(true),
+      )
       .finally(() => {
-        busy.current = false;
-        setLoading(false);
+        if (busy.current === key) busy.current = null;
       });
   }, [
     next,
