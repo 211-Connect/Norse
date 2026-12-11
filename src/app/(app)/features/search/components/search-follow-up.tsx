@@ -46,6 +46,7 @@ import {
   type V2Changes,
   visibleOptions,
   withEmergencyAnswers,
+  nothingFitsOf,
 } from '../v2/v2-contract';
 
 import type { Answer } from '../v2/question-types';
@@ -60,6 +61,43 @@ export type Question = {
 };
 export const searchClearedAtom = atom(false);
 export const flaggedAtom = atom<string[]>([]);
+
+export function NothingFitsCard({
+  onSubmit,
+  className,
+}: {
+  onSubmit: (text: string) => void;
+  className?: string;
+}) {
+  const { t } = useTranslation('common');
+  return (
+    <div
+      className={cn(
+        'flex flex-col gap-2 rounded-lg border bg-white px-3 py-3',
+        className,
+      )}
+      data-testid="refine-nothing-fits"
+    >
+      <p className="text-sm font-semibold">
+        {t('v2_nothing_fits', 'Tell us what you are looking for')}
+      </p>
+      <OtherBox
+        placeholder={t('v2_other_own', 'Other: type your own')}
+        onSubmit={onSubmit}
+      />
+      <p className="text-sm" data-testid="refine-phone-line">
+        {t('v2_or_call', 'Or call')}{' '}
+        <DialButton
+          number="211"
+          className="font-semibold underline"
+          testId="refine-call-211"
+        >
+          211
+        </DialButton>
+      </p>
+    </div>
+  );
+}
 
 export function OtherBox({
   className,
@@ -580,7 +618,7 @@ export function SearchRefineQuestion({
     v2 !== undefined &&
     v2.none_of_these &&
     v2.options.some((o) => o.parameter === 'needs');
-  const nothingFits = !v2 && needs.length === 0 && notNeeded.length > 0;
+  const nothingFits = nothingFitsOf(v2, needs, notNeeded);
   const skipEmergency = () => {
     if (!emergencyQ) return;
     moveFocus.current = true;
@@ -620,30 +658,7 @@ export function SearchRefineQuestion({
   }
 
   if (!v2 && nothingFits) {
-    return (
-      <div
-        className="mt-3 flex flex-col gap-2 rounded-lg border bg-white px-3 py-3 lg:mt-0"
-        data-testid="refine-nothing-fits"
-      >
-        <p className="text-sm font-semibold">
-          {t('v2_nothing_fits', 'Tell us what you are looking for')}
-        </p>
-        <OtherBox
-          placeholder={t('v2_other_own', 'Other: type your own')}
-          onSubmit={submitOther}
-        />
-        <p className="text-sm" data-testid="refine-phone-line">
-          {t('v2_or_call', 'Or call')}{' '}
-          <DialButton
-            number="211"
-            className="font-semibold underline"
-            testId="refine-call-211"
-          >
-            211
-          </DialButton>
-        </p>
-      </div>
-    );
+    return <NothingFitsCard className="mt-3 lg:mt-0" onSubmit={submitOther} />;
   }
 
   if (!v2) return null;

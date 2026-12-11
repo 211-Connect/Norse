@@ -22,6 +22,7 @@ import { isV2QueryTooLong } from '@/app/(app)/features/search/v2/query-length';
 import {
   flaggedAtom,
   OptionCard,
+  NothingFitsCard,
   OtherBox,
   PICKED,
   PickMark,
@@ -72,6 +73,7 @@ import {
 } from '@/app/(app)/features/search/v2/landing';
 import { isEverywhereLocation } from '@/app/(app)/shared/lib/search-utils';
 import {
+  nothingFitsOf,
   otherChanges,
   type V2Changes,
   visibleOptions,
@@ -418,7 +420,9 @@ export function SearchGuideFromUrl({
     question!.none_of_these &&
     question!.options.some((o) => o.parameter === 'needs');
   const showBar = canSkip || canDeferLocation || onPage || picks.length > 0;
+  const nothingFits = nothingFitsOf(v2, needs, notNeeded);
   const finished =
+    !nothingFits &&
     Boolean(data) &&
     !isPending &&
     (view !== 'none' || (!showLocation && !question));
@@ -750,6 +754,10 @@ export function SearchGuideFromUrl({
               )}
             </div>
           </div>
+        )}
+
+        {nothingFits && !showLocation && !busy && (
+          <NothingFitsCard onSubmit={submitOther} />
         )}
 
         {data && (

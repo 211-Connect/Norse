@@ -742,6 +742,12 @@ export function guideQuestionOf(
   });
 }
 
+export const nothingFitsOf = (
+  question: V2Question | undefined,
+  needs: readonly string[],
+  notNeeded: readonly string[],
+) => !question && needs.length === 0 && notNeeded.length > 0;
+
 export const withoutNX = (needs: string | null) => {
   const kept = (needs ?? '')
     .split(',')

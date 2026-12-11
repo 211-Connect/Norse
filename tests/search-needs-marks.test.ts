@@ -8,6 +8,7 @@ import {
   followUpSafety,
   guideQuestionOf,
   isTier1ListQuestion,
+  nothingFitsOf,
   nextV2Params,
   otherChanges,
   refineQuestionOf,
@@ -327,4 +328,14 @@ test('buildV2Url forwards the marks and the new crisis values; old links still p
     'N-FOD',
   );
   assert.equal(url('query=x&asked=location').searchParams.has('asked'), false);
+});
+
+test('nothingFitsOf: no question, no needs, some not_needed shows the type-your-own card', () => {
+  assert.equal(nothingFitsOf(undefined, [], ['N-HOU-01']), true);
+  assert.equal(nothingFitsOf(undefined, ['N-HOU-01'], ['N-FOO-01']), false);
+  assert.equal(nothingFitsOf(undefined, [], []), false);
+  assert.equal(
+    nothingFitsOf(needQuestion('start', AREAS), [], ['N-HOU-01']),
+    false,
+  );
 });
