@@ -49,8 +49,9 @@ The CMS needs neither: it only sends the email (with `SENDGRID_API_KEY`).
 
 | What                                  | Limit                                                  |
 | ------------------------------------- | ------------------------------------------------------ |
-| A code                                | 10 minutes, once, 5 wrong guesses; a new code replaces it |
-| Codes per address and host            | 5 per 15 minutes                                       |
+| A code                                | 10 minutes, once; a new code replaces it                |
+| Wrong guesses per address and host    | 5 per 10 minutes; a new code does not reset them       |
+| Codes per address (all hosts)         | 5 per 15 minutes                                       |
 | Requests (both routes) per IP and host| 30 per 15 minutes                                      |
 | A grant                               | 7 days, for the host it was issued on                  |
 

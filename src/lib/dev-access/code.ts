@@ -15,8 +15,9 @@ import {
 /**
  * Emailed codes, kept in Redis (the shared cache, db 0) as an HMAC only, one
  * per host and address: asking again replaces the code. A code works once,
- * for `DEV_ACCESS_CODE_TTL_SECONDS`, and stops after
- * `DEV_ACCESS_CODE_MAX_ATTEMPTS` wrong guesses.
+ * for `DEV_ACCESS_CODE_TTL_SECONDS`. After `DEV_ACCESS_CODE_MAX_ATTEMPTS`
+ * wrong guesses no code works until the count expires: a new code does not
+ * reset it, so asking again buys no extra guesses.
  */
 
 export type CodeCheck = 'ok' | 'invalid' | 'too_many_attempts';
@@ -54,7 +55,6 @@ export async function storeDevAccessCode(
   store: CodeStore = cacheService,
 ): Promise<void> {
   const { host, email, code, secret } = args;
-  await store.del(attemptsKey(host, email));
   await store.set(
     codeKey(host, email),
     hashCode(secret, host, email, code),

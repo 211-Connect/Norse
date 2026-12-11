@@ -40,7 +40,10 @@ export async function POST(request: NextRequest) {
       { event: 'dev_access_code_rejected', host, result },
       'Dev access code rejected',
     );
-    return devAccessError('invalid_code', 400);
+    // A new code does not help until the wrong-guess count expires.
+    return result === 'too_many_attempts'
+      ? devAccessError('rate_limited', 429)
+      : devAccessError('invalid_code', 400);
   }
 
   const expiresAt =

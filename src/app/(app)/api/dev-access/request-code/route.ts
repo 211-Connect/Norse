@@ -37,8 +37,9 @@ export async function POST(request: NextRequest) {
   );
   if (!email) return devAccessError('invalid_request', 400);
 
+  // Across hosts: a super-admin address opens every dev host.
   const limited = await overLimit(
-    `dev_access:email:${host}:${hashKey(email)}`,
+    `dev_access:email:${hashKey(email)}`,
     DEV_ACCESS_MAX_CODES_PER_EMAIL,
   );
   if (limited) return limited;

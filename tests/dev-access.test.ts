@@ -105,7 +105,7 @@ describe('dev access codes', () => {
     assert.equal(await checkDevAccessCode(args, store), 'invalid');
   });
 
-  test('stop after too many wrong guesses, until a new code is sent', async () => {
+  test('stop after too many wrong guesses, and a new code does not reset them', async () => {
     const store = memoryStore();
     const args = {
       host: HOST,
@@ -122,7 +122,16 @@ describe('dev access codes', () => {
     }
     assert.equal(await checkDevAccessCode(args, store), 'too_many_attempts');
 
+    // Asking again must not buy more guesses: the count runs out on its own.
     await storeDevAccessCode({ ...args, code: '654321' }, store);
+    assert.equal(
+      await checkDevAccessCode({ ...args, code: '654321' }, store),
+      'too_many_attempts',
+    );
+
+    for (const key of store.data.keys()) {
+      if (key.endsWith(':attempts')) store.data.delete(key); // the TTL ran out
+    }
     assert.equal(
       await checkDevAccessCode({ ...args, code: '654321' }, store),
       'ok',

@@ -26,7 +26,7 @@ export const DEV_ACCESS_CODE_MAX_ATTEMPTS = 5;
 /** The window the request limits below count in. */
 export const DEV_ACCESS_RATE_WINDOW_SECONDS = 15 * 60;
 
-/** Codes one email address can ask for on one host per window. */
+/** Codes one email address can ask for per window, on all hosts together. */
 export const DEV_ACCESS_MAX_CODES_PER_EMAIL = 5;
 
 /** Requests (code or check) one IP can send to one host per window. */
