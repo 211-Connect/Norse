@@ -113,6 +113,10 @@ test('a point search sends the tenant default radius; a typed radius, a region a
     assert.equal(sent(TOWN, { defaultRadius: '25' }).get('distance'), '25');
     assert.equal(sent(TOWN, { defaultRadius: 'abc' }).get('distance'), '0');
     assert.equal(sent(TOWN, { defaultRadius: -5 }).get('distance'), '0');
+    assert.equal(sent(TOWN, { defaultRadius: 7.5 }).get('distance'), '7');
+    assert.equal(sent(TOWN, { defaultRadius: '7.5' }).get('distance'), '7');
+    assert.equal(sent(TOWN, { defaultRadius: 5000 }).get('distance'), '0');
+    assert.equal(sent(TOWN, { defaultRadius: 999 }).get('distance'), '999');
     assert.equal(sent(`${TOWN}&distance=50`).get('distance'), '50');
     assert.equal(sent(`${TOWN}&region=place:1772000`).get('distance'), null);
     assert.equal(sent('query=food').get('distance'), null);
