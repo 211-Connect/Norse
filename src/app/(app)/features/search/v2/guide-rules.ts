@@ -49,24 +49,6 @@ export function keepsGuideOpen(target: EventTarget | null): boolean {
   return Boolean(element.closest(KEEPS_GUIDE_OPEN_SELECTOR));
 }
 
-export function canGoBackFrom({
-  onPage,
-  asked,
-  lastBackIdx,
-  locationStep,
-  emergencyId,
-}: {
-  onPage: boolean;
-  asked: string[];
-  lastBackIdx: number;
-  locationStep: string;
-  emergencyId: string;
-}): boolean {
-  if (!onPage || lastBackIdx < 0) return false;
-  const previous = asked[asked.length - 1];
-  return previous !== locationStep && previous !== emergencyId;
-}
-
 export function asksLocationStep({
   locationDone,
   isEmergency,

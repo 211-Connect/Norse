@@ -1,0 +1,330 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import {
+  answerChanges,
+  crisisAnswerOf,
+  crisisViewOf,
+  followUpSafety,
+  guideQuestionOf,
+  isTier1ListQuestion,
+  nextV2Params,
+  otherChanges,
+  refineQuestionOf,
+  withKeptAnswers,
+  withEmergencyAnswers,
+  type V2Question,
+  type V2Response,
+} from '../src/app/(app)/features/search/v2/v2-contract';
+import { buildV2Url } from '../src/app/(app)/features/search/v2/v2-request';
+
+const none = { needs: [], notNeeded: [], unanswered: [] };
+
+const needQuestion = (
+  id: string,
+  codes: string[],
+  preselected: string[] = [],
+  placement: V2Question['placement'] = 'before_results',
+): V2Question => ({
+  id,
+  type: 'need',
+  placement,
+  stem: 'Which fits?',
+  options: codes.map((value) => ({
+    label: value,
+    parameter: 'needs' as const,
+    value,
+    ...(preselected.includes(value) && { preselected: true }),
+  })),
+  multi_select: true,
+  allow_other: true,
+  none_of_these: true,
+});
+
+const AREAS = ['N-HOU', 'N-FOD', 'N-MON'];
+const start = needQuestion('start', AREAS);
+const foodKinds = needQuestion('area:N-FOD', ['N-FOD-01', 'N-FOD-02']);
+
+test('a pick marks the other options not_needed', () => {
+  assert.deepStrictEqual(answerChanges(start, ['N-HOU'], none), {
+    needs: ['N-HOU'],
+    not_needed: ['N-FOD', 'N-MON'],
+    passed_needs: null,
+  });
+});
+
+test('Skip with no pick marks the options unanswered', () => {
+  assert.deepStrictEqual(answerChanges(start, [], none), {
+    unanswered: AREAS,
+  });
+});
+
+test('Skip with an unticked guess marks the guess not_needed and the rest unanswered', () => {
+  const q = needQuestion('area:N-FOD', ['N-FOD-01', 'N-FOD-02'], ['N-FOD-01']);
+  assert.deepStrictEqual(answerChanges(q, [], none), {
+    not_needed: ['N-FOD-01'],
+    unanswered: ['N-FOD-02'],
+    passed_needs: null,
+  });
+});
+
+test('None marks every option not_needed', () => {
+  assert.deepStrictEqual(answerChanges(start, [], none, 'none'), {
+    not_needed: AREAS,
+    passed_needs: null,
+  });
+});
+
+test('None under a guessed area also marks the area itself not_needed', () => {
+  assert.deepStrictEqual(answerChanges(foodKinds, [], none, 'none'), {
+    not_needed: ['N-FOD-01', 'N-FOD-02', 'N-FOD'],
+    passed_needs: null,
+  });
+});
+
+test('None under a picked area keeps the area', () => {
+  const state = { ...none, needs: ['N-FOD'] };
+  assert.deepStrictEqual(answerChanges(foodKinds, [], state, 'none'), {
+    not_needed: ['N-FOD-01', 'N-FOD-02'],
+    passed_needs: null,
+  });
+});
+
+test('a code lives in one list: a pick leaves the other lists', () => {
+  const state = { needs: [], notNeeded: ['N-HOU'], unanswered: ['N-FOD'] };
+  const changes = answerChanges(start, ['N-HOU', 'N-FOD'], state);
+  assert.deepStrictEqual(changes.needs, ['N-HOU', 'N-FOD']);
+  assert.deepStrictEqual(changes.not_needed, ['N-MON']);
+  assert.deepStrictEqual(changes.unanswered, []);
+});
+
+test('Skip never un-declines an earlier not_needed', () => {
+  const state = { ...none, notNeeded: ['N-FOD-02'] };
+  const changes = answerChanges(foodKinds, [], state);
+  assert.equal('not_needed' in changes, false);
+  assert.deepStrictEqual(changes.unanswered, ['N-FOD-01']);
+});
+
+test('the weak-match question marks nothing for unpicked options on a pick', () => {
+  const q = needQuestion('no_match', AREAS);
+  assert.deepStrictEqual(answerChanges(q, ['N-HOU'], none), {
+    needs: ['N-HOU'],
+  });
+});
+
+test('an urgency skip stays U-X and writes no mark', () => {
+  const q: V2Question = {
+    ...needQuestion('urgency_ask', []),
+    type: 'urgency',
+    options: [
+      { label: 'Today', parameter: 'urgency', value: 'U-1' },
+      { label: 'Later', parameter: 'urgency', value: 'U-3' },
+    ],
+  };
+  assert.deepStrictEqual(answerChanges(q, [], none), { urgency: 'U-X' });
+  assert.deepStrictEqual(answerChanges(q, ['U-3'], none), { urgency: 'U-3' });
+});
+
+test('the emergency card answers write crisis (and urgency for safe)', () => {
+  const q = withEmergencyAnswers({
+    ...needQuestion('emergency', []),
+    type: 'emergency',
+    placement: 'popup',
+  });
+  assert.deepStrictEqual(answerChanges(q, ['U-0'], none), { crisis: 'yes' });
+  assert.deepStrictEqual(answerChanges(q, ['U-1'], none), {
+    crisis: 'no',
+    urgency: 'U-1',
+  });
+  assert.deepStrictEqual(answerChanges(q, ['U-2'], none), {
+    crisis: 'no',
+    urgency: 'U-2',
+  });
+  assert.deepStrictEqual(answerChanges(q, [], none), { crisis: 'unanswered' });
+});
+
+test('an old passed_needs option from an older API still marks not_needed', () => {
+  const q: V2Question = {
+    ...needQuestion('q', []),
+    options: [
+      { label: 'Not this', parameter: 'passed_needs', value: 'N-MON-02' },
+    ],
+  };
+  assert.deepStrictEqual(answerChanges(q, ['N-MON-02'], none), {
+    not_needed: ['N-MON-02'],
+    passed_needs: null,
+  });
+});
+
+test('isTier1ListQuestion: start, spread and no_match only', () => {
+  assert.equal(isTier1ListQuestion(start), true);
+  assert.equal(isTier1ListQuestion(needQuestion('spread', AREAS)), true);
+  assert.equal(isTier1ListQuestion(needQuestion('no_match', AREAS)), true);
+  assert.equal(isTier1ListQuestion(foodKinds), false);
+  assert.equal(
+    isTier1ListQuestion(needQuestion('broaden:N-HOU', AREAS)),
+    false,
+  );
+});
+
+test('crisisAnswerOf reads crisis, with old links mapped', () => {
+  const p = (q: string) => new URLSearchParams(q);
+  assert.equal(crisisAnswerOf(p('crisis=yes')), 'yes');
+  assert.equal(crisisAnswerOf(p('crisis=no')), 'no');
+  assert.equal(crisisAnswerOf(p('crisis=unanswered')), 'unanswered');
+  assert.equal(crisisAnswerOf(p('crisis=declined')), 'no');
+  assert.equal(crisisAnswerOf(p('urgency=U-0')), 'yes');
+  assert.equal(crisisAnswerOf(p('crisis=no&urgency=U-0')), 'no');
+  assert.equal(crisisAnswerOf(p('urgency=U-1')), null);
+  assert.equal(crisisAnswerOf(p('crisis=bogus')), null);
+});
+
+test('crisisViewOf: the crisis answer decides', () => {
+  const popup = {
+    id: 'emergency',
+    type: 'emergency' as const,
+    placement: 'popup' as const,
+  };
+  const soft = { ...popup, placement: 'before_results' as const };
+  assert.equal(crisisViewOf(popup, null, null), 'high');
+  assert.equal(crisisViewOf(popup, null, 'yes'), 'high');
+  assert.equal(crisisViewOf(popup, null, 'no'), 'none');
+  assert.equal(crisisViewOf(popup, null, 'unanswered'), 'none');
+  assert.equal(crisisViewOf(soft, null, null), 'medium');
+  assert.equal(crisisViewOf(soft, null, 'no'), 'none');
+  assert.equal(crisisViewOf(undefined, null, 'yes'), 'high');
+  assert.equal(crisisViewOf(undefined, null, null), 'none');
+  assert.equal(crisisViewOf(soft, 'U-1', null), 'none');
+});
+
+const responseOf = (...questions: V2Question[]) =>
+  ({
+    clarification: { rules_version: 'r', questions },
+  }) as unknown as V2Response;
+
+test('guideQuestionOf: the API hides answered questions; Norse only counts answers', () => {
+  const r = responseOf(start, foodKinds);
+  assert.equal(guideQuestionOf(r, 0)?.id, 'start');
+  assert.equal(guideQuestionOf(r, 2)?.id, 'start');
+  assert.equal(guideQuestionOf(r, 3), undefined);
+  const noMatch = needQuestion('no_match', AREAS);
+  assert.equal(guideQuestionOf(responseOf(start, noMatch), 3)?.id, 'no_match');
+  const emergency = {
+    ...needQuestion('emergency', []),
+    type: 'emergency' as const,
+    placement: 'popup' as const,
+  };
+  assert.equal(guideQuestionOf(responseOf(emergency), 9)?.id, 'emergency');
+});
+
+test('refineQuestionOf: no asked list; the soft emergency shows without a crisis answer', () => {
+  const soft = {
+    ...needQuestion('emergency', []),
+    type: 'emergency' as const,
+    placement: 'before_results' as const,
+  };
+  assert.equal(refineQuestionOf(responseOf(soft), null, null)?.id, 'emergency');
+  assert.notEqual(
+    refineQuestionOf(responseOf(soft), null, 'no')?.id,
+    'emergency',
+  );
+  assert.equal(
+    refineQuestionOf(responseOf(foodKinds), null, null)?.id,
+    'area:N-FOD',
+  );
+});
+
+test('otherChanges: the text joins the query; marks stay; Other leaves its options unanswered', () => {
+  const changes = otherChanges(foodKinds, 'food', 'for kids', {
+    needs: [],
+    notNeeded: ['N-MON'],
+    unanswered: [],
+  });
+  assert.match(String(changes.query), /^food.+for kids$/);
+  assert.deepStrictEqual(changes.not_needed, ['N-MON']);
+  assert.deepStrictEqual(changes.unanswered, ['N-FOD-01', 'N-FOD-02']);
+  assert.equal('asked' in changes, false);
+  assert.equal(changes.crisis, null);
+  assert.equal(changes.urgency, null);
+});
+
+test('followUpSafety: keeps a seen crisis answer unless the new text is a crisis', () => {
+  const seen = { crisis: 'no', urgency: 'U-1' };
+  assert.deepStrictEqual(followUpSafety(seen, false), {
+    crisis: 'no',
+    urgency: 'U-1',
+  });
+  assert.deepStrictEqual(followUpSafety(seen, true), {
+    crisis: null,
+    urgency: null,
+  });
+  assert.deepStrictEqual(
+    followUpSafety({ crisis: null, urgency: null }, false),
+    {
+      crisis: null,
+      urgency: null,
+    },
+  );
+  assert.deepStrictEqual(
+    followUpSafety(
+      { crisis: 'no', urgency: 'U-1', foreignUrgency: true },
+      false,
+    ),
+    { crisis: null, urgency: null },
+  );
+});
+
+test('a new query text drops the marks; the same text keeps them', () => {
+  const current = new URLSearchParams(
+    'query=help&needs=N-HOU&not_needed=N-FOD&unanswered=N-MON&crisis=no&urgency=U-1',
+  );
+  const fresh = nextV2Params(current, { query: 'rent' });
+  for (const key of [
+    'needs',
+    'not_needed',
+    'unanswered',
+    'crisis',
+    'urgency',
+  ]) {
+    assert.equal(fresh.has(key), false, key);
+  }
+  const same = nextV2Params(current, { query: 'help', page: null });
+  assert.equal(same.get('not_needed'), 'N-FOD');
+  assert.equal(same.get('unanswered'), 'N-MON');
+});
+
+test('withKeptAnswers keeps the new marks across a place change', () => {
+  const kept = withKeptAnswers(
+    '/search?query=help&location=Tacoma',
+    new URLSearchParams(
+      'query=help&needs=N-HOU&not_needed=N-FOD&unanswered=N-MON&crisis=no',
+    ),
+  );
+  const p = new URLSearchParams(kept.split('?')[1]);
+  assert.equal(p.get('not_needed'), 'N-FOD');
+  assert.equal(p.get('unanswered'), 'N-MON');
+  assert.equal(p.get('crisis'), 'no');
+});
+
+test('buildV2Url forwards the marks and the new crisis values; old links still pass', () => {
+  const url = (q: string) =>
+    new URL(buildV2Url('http://api', new URLSearchParams(q), 't'));
+  const sent = url(
+    'query=help&needs=N-HOU&not_needed=N-FOD&unanswered=N-MON&crisis=unanswered',
+  ).searchParams;
+  assert.equal(sent.get('not_needed'), 'N-FOD');
+  assert.equal(sent.get('unanswered'), 'N-MON');
+  assert.equal(sent.get('crisis'), 'unanswered');
+  for (const value of ['yes', 'no', 'declined']) {
+    assert.equal(
+      url(`query=x&crisis=${value}`).searchParams.get('crisis'),
+      value,
+    );
+  }
+  assert.equal(url('query=x&crisis=bogus').searchParams.has('crisis'), false);
+  assert.equal(
+    url('query=x&passed_needs=N-FOD').searchParams.get('passed_needs'),
+    'N-FOD',
+  );
+  assert.equal(url('query=x&asked=location').searchParams.has('asked'), false);
+});

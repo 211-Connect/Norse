@@ -15,6 +15,7 @@ import { cn } from '@/app/(app)/shared/lib/utils';
 
 import { scrollToQuestionTop } from '../utils/scroll-to-question';
 import { trackQuestionAnswered, trackQuestionShown } from '../v2/v2-analytics';
+import { DialButton } from './dial-button';
 import { EmergencyBox } from './emergency-box';
 import { QuestionSkeleton } from './question-skeleton';
 import { newSearchNavigationsAtom } from '../v2/results-loading';
@@ -41,6 +42,7 @@ import {
   optionDescription,
   otherChanges,
   pinsToTop,
+  type AnswerHow,
   type V2Changes,
   visibleOptions,
   withEmergencyAnswers,
@@ -411,8 +413,8 @@ export function useFollowUpSafety() {
   return async (
     text: string,
     seen: Parameters<typeof followUpSafety>[0],
-  ): Promise<Pick<V2Changes, 'asked' | 'urgency'> | null> => {
-    const mayKeep = followUpSafety(seen, false).asked !== null;
+  ): Promise<Pick<V2Changes, 'crisis' | 'urgency'> | null> => {
+    const mayKeep = followUpSafety(seen, false).crisis !== null;
     if (!mayKeep) return followUpSafety(seen, true);
     const queryAtSubmit = urlQuery.current;
     const isCrisis = await checkCrisis(text);
@@ -431,23 +433,32 @@ export function SearchRefineQuestion({
   slot?: QuestionSlot;
 }) {
   const { data, isFetching, isPlaceholderData, query: label } = useV2Search();
-  const { refine, params, asked, needs, passedNeeds, foreignUrgency } =
-    useV2Url();
+  const {
+    refine,
+    params,
+    crisis,
+    needs,
+    notNeeded,
+    unanswered,
+    foreignUrgency,
+  } = useV2Url();
   const { t } = useTranslation('common');
   const { answer: answerWrite, write, isPending: isWriting } = useV2Navigate();
   const followUp = useFollowUpSafety();
-  const writeAnswer: typeof answerWrite = (q, picked, extra) => {
+  const writeAnswer: typeof answerWrite = (q, picked, extra, how) => {
     trackQuestionAnswered(q, picked);
-    answerWrite(q, picked, extra);
+    answerWrite(q, picked, extra, how);
   };
   const [collapsed, setCollapsed] = useAtom(refineCollapsedAtom);
   const setFlagged = useSetAtom(flaggedAtom);
   const { view, emergencyQ } = useCrisis();
   const needLabels = useNeedLabels(data);
   const wide = useBreakpoint(CRISIS_SIDE_BREAKPOINT);
-  const askedForNext =
-    view !== 'medium' && emergencyQ ? [...asked, emergencyQ.id] : asked;
-  const v2 = refineQuestionOf(data, askedForNext, params.get('urgency'));
+  const v2 = refineQuestionOf(
+    data,
+    params.get('urgency'),
+    view !== 'medium' && emergencyQ ? (crisis ?? 'unanswered') : crisis,
+  );
   const isPending = isFetching || isWriting;
   const urgent =
     view === 'medium' || (v2 !== undefined && isUrgentQuestion(v2));
@@ -540,11 +551,10 @@ export function SearchRefineQuestion({
       isPlaceholderData ? undefined : v2,
       params.get('query'),
       text,
-      { needs, passedNeeds },
+      { needs, notNeeded, unanswered },
     );
     void followUp(text, {
-      emergencyId: emergencyQ?.id,
-      asked,
+      crisis,
       urgency: params.get('urgency'),
       foreignUrgency,
     }).then((safety) => {
@@ -555,28 +565,33 @@ export function SearchRefineQuestion({
       write({ ...changes, ...safety });
     });
   };
-  const answer = (labels: string[] = []) => {
+  const answer = (labels: string[] = [], how: AnswerHow = 'skip') => {
     if (!v2) return;
     setNoted('');
     moveFocus.current = true;
     writeAnswer(
       v2,
       labels.map((l) => valueOfLabel(v2, l)),
+      {},
+      how,
     );
   };
+  const canSayNone =
+    v2 !== undefined &&
+    v2.none_of_these &&
+    v2.options.some((o) => o.parameter === 'needs');
+  const nothingFits = !v2 && needs.length === 0 && notNeeded.length > 0;
   const skipEmergency = () => {
     if (!emergencyQ) return;
     moveFocus.current = true;
     trackQuestionAnswered(emergencyQ, []);
-    write({ asked: [...new Set([...asked, emergencyQ.id])] });
+    write({ crisis: 'no' }, undefined, true);
   };
   const yesNow = () => {
     if (!emergencyQ) return;
     moveFocus.current = true;
     const emergency = withEmergencyAnswers(emergencyQ);
-    writeAnswer(emergency, ['U-0'], {
-      asked: asked.filter((id) => id !== emergency.id),
-    });
+    writeAnswer(emergency, ['U-0']);
   };
 
   if (view === 'medium') {
@@ -600,6 +615,33 @@ export function SearchRefineQuestion({
             ],
           }}
         />
+      </div>
+    );
+  }
+
+  if (!v2 && nothingFits) {
+    return (
+      <div
+        className="mt-3 flex flex-col gap-2 rounded-lg border bg-white px-3 py-3 lg:mt-0"
+        data-testid="refine-nothing-fits"
+      >
+        <p className="text-sm font-semibold">
+          {t('v2_nothing_fits', 'Tell us what you are looking for')}
+        </p>
+        <OtherBox
+          placeholder={t('v2_other_own', 'Other: type your own')}
+          onSubmit={submitOther}
+        />
+        <p className="text-sm" data-testid="refine-phone-line">
+          {t('v2_or_call', 'Or call')}{' '}
+          <DialButton
+            number="211"
+            className="font-semibold underline"
+            testId="refine-call-211"
+          >
+            211
+          </DialButton>
+        </p>
       </div>
     );
   }
@@ -730,6 +772,17 @@ export function SearchRefineQuestion({
                   onClick={() => answer()}
                 >
                   Skip
+                </Button>
+              )}
+              {canSayNone && picks.length === 0 && (
+                <Button
+                  variant="link"
+                  type="button"
+                  className="text-muted-foreground h-auto min-h-11 self-start px-1 text-sm underline"
+                  data-testid="refine-none"
+                  onClick={() => answer([], 'none')}
+                >
+                  None of these
                 </Button>
               )}
             </div>
