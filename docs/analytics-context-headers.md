@@ -18,6 +18,7 @@ ignored.
 | `x-utm-source`    | `utm_source` of the page URL, trimmed, at most 100 characters; always percent-encoded (below)   | `utmSource`    |
 | `x-referrer-host` | Host of the page request's `Referer` when it is another site; never a path                              | `referrerHost` |
 | `x-bot-verdict`   | Arcjet's verdict, on enforced hosts only (below)                                                        | `botVerdict`   |
+| `x-user-coords`   | The visitor's own position, `longitude,latitude` rounded to 2 decimals (below); search calls only       | `userPlace`    |
 
 A header with no value is left out; Norse-API stores `null`.
 
@@ -90,7 +91,31 @@ A denied request (`DENY`) gets a 403 and never reaches a search. Reports that
 count people filter on `botVerdict = 'allow'`, or on not `bot` where the
 verdict is `null`.
 
+## Visitor position
+
+`x-user-coords` (ISS-2945) is where the visitor is, not where they search.
+Norse-API reverse-geocodes it to the event's `userPlace` and never stores the
+point.
+
+- **Cookie.** The browser stores the position, rounded to 2 decimals (about
+  1 km), in the `user-coords` cookie as `longitude_latitude` (a comma is not
+  allowed in a cookie): `Path=/`, `SameSite=Lax`, one year. It is set when the
+  search dialog gets a position (the visitor's consent) and cleared when the
+  browser denies it; a timeout keeps the last one
+  (`src/lib/analytics-context/user-coords-client.ts`).
+- **Page load.** The search dialog (`useUserLocationNavigator`) checks the
+  geolocation permission: allowed renews the position without a prompt,
+  anything else clears the cookie. Location turned off on an open page is
+  noticed on the next load; browsers without the Permissions API are not
+  checked.
+- **Header.** `userCoordsHeaders()` in `context-headers.ts` lets the cookie
+  through only when it is two numbers (it is user-controlled; Norse-API
+  checks the range and rounds again) and sends it only on `GET /search`,
+  never on resource calls and never in the cache key.
+
 ## Tests
 
 `tests/analytics-context.test.ts`: surface, `utm_source`, referrer, what the
 proxy forwards and removes, and the verdict mapping.
+`tests/user-coords.test.ts`: the cookie, the header value and the permission
+check.

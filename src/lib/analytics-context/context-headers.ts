@@ -5,6 +5,7 @@ import { getAppConfigWithoutHost } from '@/app/(app)/shared/utils/appConfig';
 
 import { requestBotVerdict } from './bot-verdict';
 import { encodeHeaderValue, readAnalyticsRequestContext } from './context';
+import { USER_COORDS_COOKIE, userCoordsFromCookie } from './user-coords';
 
 /** Norse-API headers this module sets (docs/analytics-context-headers.md). */
 export type AnalyticsContextHeaders = Partial<
@@ -56,6 +57,20 @@ export async function analyticsContextHeaders(
     ...(context.referrerHost && { 'x-referrer-host': context.referrerHost }),
     ...(botVerdict && { 'x-bot-verdict': botVerdict }),
   };
+}
+
+/** `x-user-coords` from the `user-coords` cookie (ISS-2945). Search calls only, never in a cache key. */
+export async function userCoordsHeaders(): Promise<{
+  'x-user-coords'?: string;
+}> {
+  try {
+    const value = userCoordsFromCookie(
+      (await cookies()).get(USER_COORDS_COOKIE)?.value,
+    );
+    return value ? { 'x-user-coords': value } : {};
+  } catch {
+    return {}; // outside a request
+  }
 }
 
 /**

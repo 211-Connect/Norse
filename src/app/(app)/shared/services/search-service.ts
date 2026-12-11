@@ -31,6 +31,7 @@ import { transformFacetsToArray } from '../utils/toFacetsWithTranslation';
 import { getApiHeaders } from '@/lib/api';
 import { analyticsContextHeaders } from '@/lib/analytics-context/context-headers';
 import { isCacheableSearch } from '../lib/common-search';
+import { userCoordsHeaders } from '@/lib/analytics-context/context-headers';
 import {
   type RefinementNavFrom,
   searchNavHeaders,
@@ -195,6 +196,7 @@ async function findResourcesOrigin({
         ...(await getApiHeaders(tenantId, locale)),
         // Per visitor, so only here on a cache miss: never in the cache key (docs/analytics-context-headers.md).
         ...(await analyticsContextHeaders(tenantId, locale)),
+        ...(await userCoordsHeaders()),
         ...searchNavHeaders(navFrom?.searchId, navFrom?.refinementType),
       },
       telemetry: { dependency: 'norse_api', operation: 'search_v1' },
