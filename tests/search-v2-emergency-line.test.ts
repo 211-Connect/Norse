@@ -252,3 +252,64 @@ test('the always-on chip name starts with "Call" and contains its visible text (
   assert.match(source, /'Call \{\{label\}\}'/);
   assert.match(source, /\{hotlineText\(line\)\}/);
 });
+
+test('EmergencyLine: 911 and 988 each carry one plain help line, tenant lines do not', () => {
+  const html = renderToStaticMarkup(
+    createElement(
+      appConfigContext.Provider,
+      {
+        value: {
+          search: { hotlines: [{ label: 'Local line', number: '555-0100' }] },
+        } as never,
+      },
+      createElement(EmergencyLine),
+    ),
+  );
+  assert.match(html, /911: police, fire or ambulance, now\./);
+  assert.match(
+    html,
+    /988: call or text if you feel unsafe or in emotional crisis\./,
+  );
+  assert.match(html, /data-testid="always-on-911-help"/);
+  assert.doesNotMatch(html, /always-on-555-0100-help/);
+});
+
+test('EmergencyLine: help lines are hover and focus tooltips on desktop only, linked by aria-describedby', () => {
+  const html = renderToStaticMarkup(createElement(EmergencyLine));
+  assert.match(html, /aria-describedby="always-on-911-help"/);
+  assert.match(html, /id="always-on-988-help"[^>]*role="tooltip"/);
+  assert.match(html, /class="[^"]*\bhidden\b[^"]*md:group-hover:block/);
+  assert.match(html, /md:group-focus-within:block/);
+});
+
+test('the crisis popup adds a short label per default line, in English and Spanish', () => {
+  const source = readFileSync(
+    'src/app/(app)/features/search/components/emergency-box.tsx',
+    'utf8',
+  );
+  assert.ok(source.includes('hotline-${line.number}-label'));
+  assert.equal(source.match(/<ShortLabel line=/g)?.length, 3);
+  for (const [lang, a, b] of [
+    ['en', 'Emergency', 'Emotional crisis'],
+    ['es', 'Emergencia', 'Crisis emocional'],
+  ]) {
+    const strings = JSON.parse(
+      readFileSync(`public/locales/${lang}/common.json`, 'utf8'),
+    );
+    assert.equal(strings.v2_hotline_short_911, a);
+    assert.equal(strings.v2_hotline_short_988, b);
+  }
+});
+
+test('help lines exist in English and Spanish', () => {
+  for (const [lang, expect] of [
+    ['en', /^911: police/],
+    ['es', /^911: /],
+  ] as const) {
+    const strings = JSON.parse(
+      readFileSync(`public/locales/${lang}/common.json`, 'utf8'),
+    );
+    assert.match(strings.v2_hotline_help_911, expect);
+    assert.ok(strings.v2_hotline_help_988.startsWith('988: '));
+  }
+});

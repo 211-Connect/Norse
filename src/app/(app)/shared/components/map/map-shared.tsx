@@ -19,6 +19,8 @@ export type MarkerDef = {
   cardId?: string;
   /** Ids of every resource at this location, for a card to find its pin. */
   memberIds?: string[];
+  /** The list card of each line of `label`, so a group pin's popup can link its names. */
+  labelCardIds?: string[];
 };
 
 // Shared helpers
@@ -82,6 +84,53 @@ export function getCoreExtent(
     [west, south],
     [east, north],
   ];
+}
+
+/** Share of locations, nearest the centroid, a v2 map is framed on. */
+export const CENTRAL_SHARE = 0.9;
+
+const bboxOf = (
+  coordinates: [number, number][],
+): [[number, number], [number, number]] => [
+  [
+    Math.min(...coordinates.map(([lng]) => lng)),
+    Math.min(...coordinates.map(([, lat]) => lat)),
+  ],
+  [
+    Math.max(...coordinates.map(([lng]) => lng)),
+    Math.max(...coordinates.map(([, lat]) => lat)),
+  ],
+];
+
+/**
+ * South-west and north-east corners around the locations within the 90th
+ * percentile of distance from their centroid, so a far outlier does not widen
+ * the frame. Up to three locations are all kept.
+ */
+export function getCentralExtent(
+  coordinates: [number, number][],
+): [[number, number], [number, number]] | null {
+  if (coordinates.length === 0) return null;
+  if (coordinates.length <= 3) return bboxOf(coordinates);
+
+  const lng =
+    coordinates.reduce((sum, coordinate) => sum + coordinate[0], 0) /
+    coordinates.length;
+  const lat =
+    coordinates.reduce((sum, coordinate) => sum + coordinate[1], 0) /
+    coordinates.length;
+  const ranked = coordinates
+    .map((coordinate) => ({
+      coordinate,
+      distance: Math.hypot(
+        (coordinate[0] - lng) * Math.cos((lat * Math.PI) / 180),
+        coordinate[1] - lat,
+      ),
+    }))
+    .sort((a, b) => a.distance - b.distance);
+  const keep = Math.max(3, Math.floor(ranked.length * CENTRAL_SHARE));
+
+  return bboxOf(ranked.slice(0, keep).map(({ coordinate }) => coordinate));
 }
 
 export function normalizeServiceArea(

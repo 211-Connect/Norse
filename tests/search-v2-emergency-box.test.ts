@@ -43,14 +43,14 @@ test('the shipped emergency answers map to danger, safe, safe', () => {
   );
 });
 
-test('danger classes are unchanged', () => {
+test('danger classes: red when strong, the theme blue when soft', () => {
   assert.equal(
     emergencyAnswerClass('danger', false),
     'border-red-700 text-red-700',
   );
   assert.equal(
     emergencyAnswerClass('danger', true),
-    'border-orange-400 text-orange-900',
+    'border-primary text-primary',
   );
 });
 
@@ -79,8 +79,8 @@ test('hotline Call buttons keep their strong color', () => {
   const soft = renderToStaticMarkup(
     createElement(HotlineNumbers, { hotlines, soft: true }),
   );
-  assert.match(soft, /bg-orange-700 text-white/);
-  assert.match(soft, /border border-orange-700 bg-white text-orange-900/);
+  assert.match(soft, /bg-primary text-primary-foreground/);
+  assert.match(soft, /border border-primary bg-white text-primary/);
 });
 
 const question: Question = {
@@ -211,10 +211,22 @@ test('CrisisCard: the phone links call the handler and toggle the location step'
       locationStep: createElement('div', { 'data-testid': 'place' }),
     }),
   );
-  const wrapper = host.querySelector(
-    '[data-testid="crisis-not-crisis"]',
-  )!.parentElement!;
-  assert.match(wrapper.className, /md:hidden/);
+  const notCrisis = host.querySelector('[data-testid="crisis-not-crisis"]')!;
+  assert.doesNotMatch(notCrisis.parentElement!.className, /hidden/);
+  const call988 = host.querySelector('[data-testid="crisis-call-988"]')!;
+  const order = [...host.querySelectorAll('[data-testid]')].map((el) =>
+    el.getAttribute('data-testid'),
+  );
+  assert.ok(
+    order.indexOf('crisis-not-crisis') > order.indexOf('crisis-call-988'),
+  );
+  assert.ok(call988);
+  assert.match(notCrisis.parentElement!.className, /justify-end/);
+  assert.doesNotMatch(notCrisis.className, /\bw-full\b/);
+  assert.equal(
+    host.querySelector('section')!.lastElementChild,
+    notCrisis.parentElement,
+  );
   assert.equal(host.querySelector('[data-testid="place"]'), null);
   await act(async () => clickTestId(host, 'crisis-add-location'));
   assert.ok(host.querySelector('[data-testid="place"]'));

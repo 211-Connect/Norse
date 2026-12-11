@@ -25,12 +25,8 @@ function LegendPin({ className }: { className: string }) {
   );
 }
 
-/** As on the map: the primary halfway to white, with a primary ring. */
-const SUBTLE_DOT =
-  'bg-[color-mix(in_srgb,hsl(var(--primary))_50%,white)] ring-1 ring-primary';
-/** A count on a light circle, as on the map: the primary nearly halfway to black. */
-const COUNT_ON_SUBTLE =
-  'text-[color-mix(in_srgb,hsl(var(--primary))_55%,black)]';
+/** As on the map: the primary halfway to white with a white ring. */
+const PIN_DOT = 'bg-primary/50 text-foreground ring-[1.5px] ring-white';
 
 /** Wide enough for the numbered dot, so every label starts at the same place. */
 function LegendSymbol({ children }: { children: ReactNode }) {
@@ -100,6 +96,7 @@ export function MapLegend({
 
   return (
     <div
+      data-map-control=""
       className={cn(
         'pointer-events-none absolute top-2 left-2 flex flex-col items-start gap-1 print:hidden',
         className,
@@ -151,20 +148,12 @@ export function MapLegend({
             })}
           </li>
         ) : null}
-        {rows.inList && (
-          <li className={ROW}>
+        {(rows.inList || rows.other) && (
+          <li className={ROW} data-testid="map-legend-pin">
             <LegendSymbol>
-              <span className="bg-primary size-2.5 rounded-full ring-[1.5px] ring-white" />
+              <span className="bg-primary/50 size-2.5 rounded-full ring-[1.5px] ring-white" />
             </LegendSymbol>
-            {t('map_legend_list', { defaultValue: 'On this page' })}
-          </li>
-        )}
-        {rows.other && (
-          <li className={ROW}>
-            <LegendSymbol>
-              <span className={cn('size-2.5 rounded-full', SUBTLE_DOT)} />
-            </LegendSymbol>
-            {t('map_legend_other', { defaultValue: 'On another page' })}
+            {t('map_legend_pin', { defaultValue: 'Result' })}
           </li>
         )}
         {rows.site && (
@@ -173,8 +162,7 @@ export function MapLegend({
               <span
                 className={cn(
                   'flex size-4 items-center justify-center rounded-full text-[9px] leading-none font-semibold',
-                  SUBTLE_DOT,
-                  COUNT_ON_SUBTLE,
+                  PIN_DOT,
                 )}
               >
                 2
@@ -188,7 +176,7 @@ export function MapLegend({
         {showUserLocation && (
           <li className={ROW}>
             <LegendSymbol>
-              <LegendPin className="text-yellow-500" />
+              <LegendPin className="text-primary" />
             </LegendSymbol>
             {t('map_legend_user', { defaultValue: 'Your location' })}
           </li>

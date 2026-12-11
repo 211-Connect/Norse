@@ -1,6 +1,6 @@
 'use client';
 
-import { Minus, Plus, X } from 'lucide-react';
+import { Minus, Plus } from 'lucide-react';
 import mapLibreGl, {
   AttributionControl,
   LngLatBounds,
@@ -12,17 +12,18 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { Protocol } from 'pmtiles';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+
+import { measureControlPadding } from './control-padding';
 import { useTranslation } from 'react-i18next';
 
-import {
-  HEADER_ID,
-  MAPLIBRE_STYLE_URL,
-} from '@/app/(app)/shared/lib/constants';
+import { MAPLIBRE_STYLE_URL } from '@/app/(app)/shared/lib/constants';
+import { scrollToResult } from '@/app/(app)/shared/lib/scroll-to-result';
 import { cn } from '@/app/(app)/shared/lib/utils';
 import {
   hoveredCardIdAtom,
   pickedCardIdAtom,
+  pinHoveredCardIdsAtom,
+  pinPageRequestAtom,
 } from '@/app/(app)/shared/store/map-link';
 import { createLogger } from '@/lib/logger';
 import { isValidCoordinate } from '@/utils/isValidCoordinate';
@@ -37,9 +38,8 @@ import {
   SEARCH_REACH_FILL_OPACITY,
   ServiceAreaGeoJSON,
   getBoundsFromServiceArea,
+  getCentralExtent,
   getCoreExtent,
-  getPopupContent,
-  hasPopup,
   toPlaceKey,
   toPlacesSignature,
   normalizeServiceArea,
@@ -51,7 +51,6 @@ import {
   removePointsLayer,
   setPointsData,
   setLinkedPlace,
-  setSelectedPlace,
 } from './points-layer';
 
 const log = createLogger('maplibre');
@@ -60,6 +59,9 @@ const log = createLogger('maplibre');
 const COMPACT_MARKER_SCALE = 0.72;
 
 /** What a reader does to the map, as opposed to a fit or a popup moving it. */
+/** Waits out the gap between two cards so the map does not bounce back and forth. */
+const HOVER_RESTORE_DELAY_MS = 150;
+
 const INTERACTION_EVENTS = ['pointerdown', 'wheel', 'keydown'] as const;
 
 /**
@@ -76,77 +78,15 @@ const createPointFocusTarget = () => {
 const ZOOM_BUTTON =
   'hover:bg-accent focus-visible:ring-ring flex size-8 items-center justify-center transition-colors focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset';
 
-const POPUP_MAP_MARGIN_PX = 8;
-const POPUP_WIDTH_PX = 240;
-const SITE_POPUP_WIDTH_PX = 320;
-
-const getPopupOverflow = (
-  start: number,
-  end: number,
-  mapStart: number,
-  mapEnd: number,
-) =>
-  Math.max(0, end + POPUP_MAP_MARGIN_PX - mapEnd) ||
-  Math.min(0, start - POPUP_MAP_MARGIN_PX - mapStart);
-
-/** Space between a result scrolled to and the header above it. */
-const RESULT_SCROLL_GAP_PX = 12;
-
-/** How much of the top of the window the header covers: all of it when sticky (per tenant). */
-const getHeaderOverlap = () => {
-  const header = document.getElementById(HEADER_ID);
-  if (!header) return 0;
-
-  const { position } = getComputedStyle(header);
-  return position === 'sticky' || position === 'fixed'
-    ? header.getBoundingClientRect().height
-    : 0;
-};
-
-const prefersReducedMotion = () =>
-  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-/** Scrolls the list to a result, and tells `onPicked` when the result is on screen to pick. */
-const scrollToResult = (id: string, onPicked: (id: string) => void) => {
-  setTimeout(() => {
-    const result = document.getElementById(id);
-    if (!result) return;
-
-    const behavior: ScrollBehavior = prefersReducedMotion()
-      ? 'instant'
-      : 'smooth';
-    const isShown = result.getClientRects().length > 0;
-    if (isShown) onPicked(id);
-
-    const list = result.closest('#search-container');
-    if (list && list.scrollHeight > list.clientHeight) {
-      list.scrollTo({
-        top:
-          list.scrollTop +
-          result.getBoundingClientRect().top -
-          list.getBoundingClientRect().top -
-          RESULT_SCROLL_GAP_PX,
-        behavior,
-      });
-      return;
-    }
-
-    // Read when scrolling: the header can change height with the window.
-    document.documentElement.style.setProperty(
-      '--result-scroll-margin',
-      `${getHeaderOverlap() + RESULT_SCROLL_GAP_PX}px`,
-    );
-    result.scrollIntoView({ behavior });
-  });
-};
-
 /** The point a result card stands for: its own pin, or the shared address it is at. */
 const findLinkedPoint = (points: MarkerDef[], cardId: string) =>
   points.find((point) => (point.cardId ?? point.id) === cardId) ??
   points.find((point) => point.memberIds?.includes(cardId));
 
-const getCoreBounds = (coordinates: [number, number][]) => {
-  const extent = getCoreExtent(coordinates);
+const getCoreBounds = (coordinates: [number, number][], central: boolean) => {
+  const extent = central
+    ? getCentralExtent(coordinates)
+    : getCoreExtent(coordinates);
 
   return extent ? new LngLatBounds(extent[0], extent[1]) : new LngLatBounds();
 };
@@ -163,6 +103,8 @@ type MapProps = {
   searchArea?: ServiceAreaGeoJSON;
   /** The area grown by the search radius: drawn lighter under the area, and the view fits it instead. */
   searchReach?: ServiceAreaGeoJSON;
+  /** Frame the view on the results nearest their centre, leaving far outliers out. */
+  fitCentral?: boolean;
 };
 
 const SEARCH_AREA_SOURCE_ID = 'search-area';
@@ -187,16 +129,18 @@ export function Map({
   points,
   searchArea,
   searchReach,
+  fitCentral = false,
 }: MapProps) {
   const { t } = useTranslation('common');
   const mapContainer = useRef<HTMLDivElement>(null);
   const mapLibreMap = useRef<any>(null);
   const _markers = useRef<maplibregl.Marker[]>([]);
-  const popupDialogRef = useRef<HTMLDivElement>(null);
-  const restoreFocusOnCloseRef = useRef(true);
-  const pointPopupRef = useRef<maplibregl.Popup | null>(null);
-  const linkedPopupRef = useRef<maplibregl.Popup | null>(null);
+  const pinLabelRef = useRef<maplibregl.Popup | null>(null);
+  const pinLabelInteractiveRef = useRef(false);
+  const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const setPickedCardId = useSetAtom(pickedCardIdAtom);
+  const setPinHoveredCardIds = useSetAtom(pinHoveredCardIdsAtom);
+  const setPinPageRequest = useSetAtom(pinPageRequestAtom);
   const hoveredCardId = useAtomValue(hoveredCardIdAtom);
   // A circle is known by its place: the uploaded locations outlive a page change.
   const pointsByPlaceRef = useRef(new globalThis.Map<string, MarkerDef>());
@@ -205,21 +149,16 @@ export function Map({
   // the map by then keeps their view.
   const lastMarkersKeyRef = useRef<string | null>(null);
   const userInteractedRef = useRef(false);
+  const movedDuringHoverRef = useRef(false);
+  const restoringOriginRef = useRef<unknown>(null);
+  const hoverRestoreRef = useRef<{
+    center: maplibregl.LngLat;
+    zoom: number;
+    bounds: maplibregl.LngLatBounds;
+  } | null>(null);
   // With an area, the area frames the view, not the results.
   const hasSearchAreaRef = useRef(Boolean(searchArea));
 
-  const [activePopup, setActivePopup] = useState<{
-    element: HTMLElement;
-    popup: any;
-    popupId: string;
-    label: string;
-    closePopup: () => void;
-    fitInMap: (pan?: boolean) => void;
-    /** Opened by a card, not a click: it neither moves the map nor takes focus. */
-    isLinked: boolean;
-  } | null>(null);
-  const activePopupRef = useRef(activePopup);
-  activePopupRef.current = activePopup;
   const [mapError, setMapError] = useState<string | null>(null);
   const [isMapLoaded, setIsMapLoaded] = useState(false);
 
@@ -319,6 +258,7 @@ export function Map({
     const container = mapContainer.current;
     const markInteraction = () => {
       userInteractedRef.current = true;
+      movedDuringHoverRef.current = true;
     };
     for (const type of INTERACTION_EVENTS) {
       container?.addEventListener(type, markInteraction, { passive: true });
@@ -338,104 +278,75 @@ export function Map({
     };
   }, [center, zoom]);
 
-  useEffect(() => {
-    if (!activePopup) return;
+  const goToResult = (id: string) => {
+    if (document.getElementById(id)) scrollToResult(id, setPickedCardId);
+    else setPinPageRequest(id);
+  };
 
-    if (activePopup.isLinked) {
-      requestAnimationFrame(() => activePopup.fitInMap(false));
+  const hidePinLabel = (immediate = false) => {
+    if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+    hideTimerRef.current = null;
+    if (!immediate && pinLabelInteractiveRef.current) {
+      hideTimerRef.current = setTimeout(() => hidePinLabel(true), 250);
       return;
     }
+    pinLabelRef.current?.remove();
+    pinLabelRef.current = null;
+    setPinHoveredCardIds((current) => (current.length ? [] : current));
+  };
 
-    requestAnimationFrame(() => {
-      activePopup.fitInMap();
-      // Focus the dialog, not the close button: script focus on a button paints
-      // its focus ring even after a mouse click. Tab still reaches the button.
-      popupDialogRef.current?.focus();
-    });
-  }, [activePopup]);
+  const showPinLabel = (point: MarkerDef, coordinates: [number, number]) => {
+    const map = mapLibreMap.current;
+    if (!map) return;
 
-  const createResourcePopup = (
-    m: MarkerDef,
-    restoreFocus: () => void,
-    isLinked = false,
-  ) => {
-    const popupDiv = document.createElement('div');
-    const popup = new Popup({
-      focusAfterOpen: false,
-      closeButton: false,
-      maxWidth: 'none',
-    }).setDOMContent(popupDiv);
+    if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+    hideTimerRef.current = null;
+    pinLabelRef.current?.remove();
+    setPinHoveredCardIds(point.memberIds ?? [point.cardId ?? point.id]);
+    const text = point.label?.trim();
+    if (!text) return;
 
-    popup.on('open', () => {
-      if (
-        !isLinked &&
-        mapLibreMap.current &&
-        isValidCoordinate(m.coordinates)
-      ) {
-        setSelectedPlace(mapLibreMap.current, toPlaceKey(m.coordinates!));
+    const names = text.split('\n');
+    const interactive =
+      names.length > 1 && point.labelCardIds?.length === names.length;
+    pinLabelInteractiveRef.current = interactive;
+    const element = document.createElement('div');
+    element.className =
+      'bg-card text-card-foreground max-w-[14rem] overflow-hidden rounded-md border text-xs font-medium shadow-sm';
+    names.forEach((name, index) => {
+      const row = document.createElement(interactive ? 'button' : 'div');
+      row.className = `block w-full truncate px-2 py-1 text-left${index > 0 ? ' border-t' : ''}${interactive ? ' hover:bg-accent focus-visible:bg-accent cursor-pointer underline-offset-2 hover:underline' : ''}`;
+      row.textContent = name;
+      if (interactive) {
+        row.setAttribute('type', 'button');
+        row.addEventListener('click', () => {
+          hidePinLabel(true);
+          goToResult(point.labelCardIds![index]);
+        });
       }
-      setActivePopup({
-        isLinked,
-        element: popupDiv,
-        popup: getPopupContent(m),
-        popupId: `map-popup-${m.id}`,
-        label: m.label?.trim() || 'resource',
-        closePopup: () => {
-          restoreFocusOnCloseRef.current = true;
-          popup.remove();
-        },
-        fitInMap: (pan = true) => {
-          const map = mapLibreMap.current;
-          if (!map) return;
-
-          const mapRect = map.getContainer().getBoundingClientRect();
-
-          // A wider popup wraps a site's resource names less, so its list stays
-          // short. A list longer than the map itself is the only one that scrolls.
-          const width =
-            (m.count ?? 1) > 1 ? SITE_POPUP_WIDTH_PX : POPUP_WIDTH_PX;
-          popupDiv.style.width = `${Math.min(width, mapRect.width - 2 * POPUP_MAP_MARGIN_PX)}px`;
-          popupDiv.style.setProperty(
-            '--map-popup-max-height',
-            `${mapRect.height - 2 * POPUP_MAP_MARGIN_PX}px`,
-          );
-          // MapLibre placed the popup while it was empty. Now it has a real size.
-          popup.setLngLat(popup.getLngLat());
-
-          const rect = popup.getElement().getBoundingClientRect();
-          const overflowX = getPopupOverflow(
-            rect.left,
-            rect.right,
-            mapRect.left,
-            mapRect.right,
-          );
-          const overflowY = getPopupOverflow(
-            rect.top,
-            rect.bottom,
-            mapRect.top,
-            mapRect.bottom,
-          );
-
-          if (pan && (overflowX || overflowY)) {
-            map.panBy([overflowX, overflowY]);
-          }
-        },
+      element.appendChild(row);
+    });
+    if (interactive) {
+      element.addEventListener('mouseenter', () => {
+        if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+        hideTimerRef.current = null;
       });
-    });
-
-    popup.on('close', () => {
-      if (mapLibreMap.current && !isLinked) {
-        setSelectedPlace(mapLibreMap.current, null);
-      }
-      setActivePopup((current) =>
-        current?.element === popupDiv ? null : current,
-      );
-      if (restoreFocusOnCloseRef.current && !isLinked) {
-        requestAnimationFrame(restoreFocus);
-      }
-    });
-
-    return popup;
+      element.addEventListener('mouseleave', () => hidePinLabel());
+    }
+    pinLabelRef.current = new Popup({
+      closeButton: false,
+      closeOnClick: false,
+      focusAfterOpen: false,
+      anchor: 'bottom',
+      offset: 14,
+      maxWidth: 'none',
+    })
+      .setLngLat(coordinates)
+      .setDOMContent(element)
+      .addTo(map);
+    pinLabelRef.current.getElement().style.pointerEvents = interactive
+      ? 'auto'
+      : 'none';
   };
 
   useEffect(() => {
@@ -450,73 +361,35 @@ export function Map({
       );
       const markerElement = marker.getElement();
       const markerLabel = m.label?.trim() || 'resource';
-      const popupId = `map-popup-${m.id}`;
 
       const hasValidCoordinates = isValidCoordinate(m.coordinates);
 
       if (hasValidCoordinates) {
         marker.setLngLat(m.coordinates!);
-        if (hasPopup(m)) {
-          markerElement.style.cursor = 'pointer';
-          markerElement.setAttribute('tabindex', '0');
-          markerElement.setAttribute('role', 'button');
-          markerElement.setAttribute(
-            'aria-label',
-            `Map marker for ${markerLabel}`,
-          );
-          markerElement.setAttribute('aria-haspopup', 'dialog');
-          markerElement.setAttribute('aria-controls', popupId);
-          markerElement.removeAttribute('aria-disabled');
-        } else {
-          markerElement.removeAttribute('tabindex');
-          markerElement.removeAttribute('role');
-          markerElement.removeAttribute('aria-label');
-          markerElement.removeAttribute('aria-haspopup');
-          markerElement.removeAttribute('aria-controls');
-          markerElement.setAttribute('aria-disabled', 'true');
-        }
+        markerElement.style.cursor = 'pointer';
+        markerElement.setAttribute('tabindex', '0');
+        markerElement.setAttribute('role', 'button');
+        markerElement.setAttribute(
+          'aria-label',
+          `Map marker for ${markerLabel}`,
+        );
+        markerElement.removeAttribute('aria-disabled');
         markerElement.classList.add('custom-marker');
         if (points) {
           markerElement.dataset.testid = 'map-point';
           markerElement.dataset.resources = String(m.count ?? 1);
         }
+        markerElement.addEventListener('mouseenter', () => {
+          if (m.coordinates) showPinLabel(m, m.coordinates);
+        });
+        markerElement.addEventListener('mouseleave', () => hidePinLabel());
         markerElement.addEventListener('click', () => {
-          // Built on first use. MapLibre's click handler on the map runs after
-          // this one, as the event bubbles, and opens it.
-          if (hasPopup(m) && !marker.getPopup()) {
-            marker.setPopup(
-              createResourcePopup(m, () => {
-                markerElement.focus();
-              }),
-            );
-          }
-
-          scrollToResult(m.cardId ?? m.id, setPickedCardId);
-          restoreFocusOnCloseRef.current = false;
-          linkedPopupRef.current?.remove();
-          pointPopupRef.current?.remove();
-          _markers.current?.forEach((otherMarker) => {
-            if (otherMarker !== marker) {
-              const otherPopup = otherMarker.getPopup();
-              if (otherPopup && otherPopup.isOpen()) {
-                otherPopup.remove();
-              }
-            }
-          });
-          restoreFocusOnCloseRef.current = true;
+          goToResult(m.cardId ?? m.memberIds?.[0] ?? m.id);
         });
         markerElement.addEventListener('keydown', (event) => {
-          if (!hasPopup(m)) return;
-
           if (event.key === 'Enter' || event.key === ' ') {
             event.preventDefault();
             markerElement.click();
-          }
-
-          if (event.key === 'Escape' && marker.getPopup()?.isOpen()) {
-            event.preventDefault();
-            restoreFocusOnCloseRef.current = true;
-            marker.getPopup()?.remove();
           }
         });
 
@@ -578,15 +451,17 @@ export function Map({
 
     // A few distant results shouldn't zoom every search out to the continent.
     // The list's markers are among the points, so the points alone frame them.
-    const fitTarget = points
+    const framed = points ?? (fitCentral ? markers : null);
+    const fitTarget = framed
       ? getCoreBounds(
-          points.flatMap((point) =>
+          framed.flatMap((point) =>
             isValidCoordinate(point.coordinates) ? [point.coordinates] : [],
           ),
+          fitCentral,
         )
       : bounds;
 
-    if (points && userMarker && !disableUserLocation) {
+    if (framed && userMarker && !disableUserLocation) {
       fitTarget.extend(usersLocation as LngLatLike);
     }
 
@@ -594,13 +469,13 @@ export function Map({
       userInteractedRef.current = false;
       if (fittedCount > 0 && fittedCount <= 2) {
         mapLibreMap.current.fitBounds(fitTarget, {
-          padding: 50,
+          padding: measureControlPadding(mapContainer.current),
           animate: false,
           maxZoom: 15, // Zoom level for single or two markers
         });
       } else if (fittedCount > 0) {
         mapLibreMap.current.fitBounds(fitTarget, {
-          padding: 50,
+          padding: measureControlPadding(mapContainer.current),
           animate: false,
           maxZoom: 13, // Add maximum zoom constraint for multiple locations
         });
@@ -612,7 +487,7 @@ export function Map({
         });
       }
     }
-  }, [markers, points, usersLocation, disableUserLocation, zoom]);
+  }, [markers, points, usersLocation, disableUserLocation, zoom, fitCentral]);
 
   useEffect(() => {
     pointsByPlaceRef.current = new globalThis.Map(
@@ -627,8 +502,6 @@ export function Map({
   useEffect(() => {
     const map: maplibregl.Map | null = mapLibreMap.current;
     if (!map || !isMapLoaded) return;
-
-    pointPopupRef.current?.remove();
 
     if (points) setPointsData(map, points);
     else removePointsLayer(map);
@@ -651,17 +524,48 @@ export function Map({
       mapContainer.current?.setAttribute('data-linked-place', placeKey);
     }
 
-    const isOtherPopupOpen =
-      activePopupRef.current && !activePopupRef.current.isLinked;
-    if (point && placeKey && hasPopup(point) && !isOtherPopupOpen) {
-      linkedPopupRef.current = createResourcePopup(point, () => {}, true)
-        .setLngLat(point.coordinates!)
-        .addTo(map);
+    if (hoveredCardId) restoringOriginRef.current = null;
+
+    if (point && isValidCoordinate(point.coordinates)) {
+      const [targetLng, targetLat] = point.coordinates as [number, number];
+      const target: [number, number] = [targetLng, targetLat];
+      if (!hoverRestoreRef.current && !map.getBounds().contains(target)) {
+        movedDuringHoverRef.current = false;
+        hoverRestoreRef.current = {
+          center: map.getCenter(),
+          zoom: map.getZoom(),
+          bounds: map.getBounds(),
+        };
+      }
+      const origin = hoverRestoreRef.current;
+      if (origin) {
+        if (origin.bounds.contains(target)) {
+          map.easeTo({
+            center: origin.center,
+            zoom: origin.zoom,
+            duration: 300,
+          });
+        } else {
+          const reach = new LngLatBounds(
+            origin.bounds.getSouthWest(),
+            origin.bounds.getNorthEast(),
+          ).extend(target);
+          const wider = map.cameraForBounds(reach, {
+            padding: measureControlPadding(mapContainer.current),
+            maxZoom: origin.zoom,
+          });
+          if (wider?.zoom !== undefined && wider.center) {
+            map.easeTo({
+              center: wider.center,
+              zoom: wider.zoom,
+              duration: 300,
+            });
+          }
+        }
+      }
     }
 
     return () => {
-      linkedPopupRef.current?.remove();
-      linkedPopupRef.current = null;
       mapContainer.current?.removeAttribute('data-linked-place');
       setLinkedPlace(map, null);
     };
@@ -669,25 +573,71 @@ export function Map({
 
   useEffect(() => {
     const map: maplibregl.Map | null = mapLibreMap.current;
+    if (!map || !isMapLoaded || hoveredCardId) return;
+
+    const timer = window.setTimeout(() => {
+      const origin = hoverRestoreRef.current;
+      if (!origin) return;
+
+      if (movedDuringHoverRef.current) {
+        hoverRestoreRef.current = null;
+        return;
+      }
+      restoringOriginRef.current = origin;
+      const finish = (event: { restoring?: unknown }) => {
+        if (event.restoring !== origin) return;
+        map.off('moveend', finish);
+        if (restoringOriginRef.current !== origin) return;
+        restoringOriginRef.current = null;
+        hoverRestoreRef.current = null;
+      };
+      map.on('moveend', finish);
+      map.easeTo(
+        { center: origin.center, zoom: origin.zoom, duration: 300 },
+        { restoring: origin },
+      );
+    }, HOVER_RESTORE_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [hoveredCardId, isMapLoaded]);
+
+  useEffect(() => {
+    const map: maplibregl.Map | null = mapLibreMap.current;
+    const container = mapContainer.current;
+    if (!map || !container || !isMapLoaded) return;
+
+    const publish = () => {
+      const { lng, lat } = map.getCenter();
+      container.setAttribute('data-map-center', `${lng},${lat}`);
+      container.setAttribute('data-map-zoom', String(map.getZoom()));
+    };
+    publish();
+    map.on('moveend', publish);
+    return () => {
+      map.off('moveend', publish);
+    };
+  }, [isMapLoaded]);
+
+  useEffect(() => {
+    const map: maplibregl.Map | null = mapLibreMap.current;
     if (!map) return;
 
-    return bindPointEvents(map, (placeKey, coordinates) => {
-      const point = pointsByPlaceRef.current.get(placeKey);
-      if (!point || !hasPopup(point)) return;
+    return bindPointEvents(
+      map,
+      (placeKey) => {
+        const point = pointsByPlaceRef.current.get(placeKey);
+        if (!point) return;
 
-      scrollToResult(point.cardId ?? point.id, setPickedCardId);
-      restoreFocusOnCloseRef.current = false;
-      linkedPopupRef.current?.remove();
-      pointPopupRef.current?.remove();
-      _markers.current.forEach((marker) => marker.getPopup()?.remove());
-      restoreFocusOnCloseRef.current = true;
-
-      pointPopupRef.current = createResourcePopup(point, () => {
-        map.getCanvas().focus();
-      })
-        .setLngLat(coordinates)
-        .addTo(map);
-    });
+        hidePinLabel(true);
+        goToResult(point.cardId ?? point.memberIds?.[0] ?? point.id);
+      },
+      (placeKey, coordinates) => {
+        const point = placeKey
+          ? pointsByPlaceRef.current.get(placeKey)
+          : undefined;
+        if (point && coordinates) showPinLabel(point, coordinates);
+        else hidePinLabel();
+      },
+    );
   }, [center, zoom]);
 
   useEffect(() => {
@@ -929,6 +879,7 @@ export function Map({
             role="group"
             aria-label={t('map.controls_label', { defaultValue: 'Map zoom' })}
             data-testid="map-zoom-controls"
+            data-map-control=""
             className="bg-card/95 text-card-foreground absolute top-2 right-2 flex flex-col overflow-hidden rounded-md border shadow-sm print:hidden"
           >
             <button
@@ -950,37 +901,6 @@ export function Map({
               <Minus aria-hidden className="size-4" />
             </button>
           </div>
-          {activePopup &&
-            createPortal(
-              <div
-                id={activePopup.popupId}
-                ref={popupDialogRef}
-                tabIndex={-1}
-                className="outline-none"
-                role="dialog"
-                aria-modal="false"
-                aria-label={`${activePopup.label} details`}
-                onKeyDown={(event) => {
-                  if (event.key === 'Escape') {
-                    event.preventDefault();
-                    activePopup.closePopup();
-                  }
-                }}
-              >
-                <div className="relative">
-                  <button
-                    type="button"
-                    aria-label={`Close details for ${activePopup.label}`}
-                    className="text-muted-foreground ring-offset-background hover:bg-accent hover:text-accent-foreground focus-visible:ring-ring absolute top-1.5 right-1.5 z-10 flex size-7 items-center justify-center rounded-md transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
-                    onClick={activePopup.closePopup}
-                  >
-                    <X className="size-4" aria-hidden="true" />
-                  </button>
-                  {activePopup.popup}
-                </div>
-              </div>,
-              activePopup.element,
-            )}
         </>
       )}
     </div>

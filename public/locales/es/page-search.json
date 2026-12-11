@@ -65,5 +65,9 @@
   "radius_hint_area_only": "Mostrar servicios ubicados en esta zona o que la presten.",
   "radius_hint_located": "Mostrando servicios ubicados a una distancia de {{miles}} millas de esta área, o que la atienden.",
   "radius_hint_serving": "Mostrando servicios ubicados en esta área, o que prestan servicios a lugares dentro de un radio de {{miles}} millas de la misma.",
-  "v2_error_too_long": "Su búsqueda es demasiado larga. Use 500 caracteres o menos."
+  "v2_error_too_long": "Su búsqueda es demasiado larga. Use 500 caracteres o menos.",
+  "jump_to_top": "Volver arriba",
+  "first_page": "Ir a la primera página",
+  "first_page_short": "Primera página",
+  "map_legend_pin": "Resultado"
 }

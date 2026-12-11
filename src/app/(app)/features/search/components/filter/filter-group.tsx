@@ -1,10 +1,12 @@
 'use client';
 
+import { ChevronDown } from 'lucide-react';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/app/(app)/shared/components/ui/button';
 import { HEADER_ID } from '@/app/(app)/shared/lib/constants';
+import { cn } from '@/app/(app)/shared/lib/utils';
 
 import { MAX_VISIBLE_FILTERS } from './constants';
 import {
@@ -17,6 +19,9 @@ import {
 import { FilterOptionRow } from './filter-option-row';
 import { FilterGroupProps } from './types';
 
+export const startsOpen = (picked?: readonly string[]): boolean =>
+  (picked?.length ?? 0) > 0;
+
 export function FilterGroup({
   idPrefix,
   facetKey,
@@ -27,9 +32,13 @@ export function FilterGroup({
   onToggle,
   sortMode,
   customValueOrder,
+  collapsible = false,
 }: FilterGroupProps) {
   const { t } = useTranslation();
   const [isExpanded, setIsExpanded] = useState(false);
+  const [isOpen, setIsOpen] = useState(
+    () => !collapsible || startsOpen(currentFilters[facetKey]),
+  );
   const expandButtonRef = useRef<HTMLButtonElement | null>(null);
   const firstHiddenFilterRef = useRef<HTMLButtonElement | null>(null);
 
@@ -59,6 +68,7 @@ export function FilterGroup({
   const visibleBuckets = sortedBuckets.slice(0, MAX_VISIBLE_FILTERS);
   const hiddenBuckets = sortedBuckets.slice(MAX_VISIBLE_FILTERS);
   const expandedListId = `filter-group-options-${sanitizedKey}`;
+  const groupBodyId = `${idPrefix}-filter-body-${sanitizedKey}`;
   const checkboxIdBase = `${idPrefix}-filter-${sanitizedKey}`;
 
   const toggleExpanded = useCallback((expanded: boolean) => {
@@ -94,8 +104,41 @@ export function FilterGroup({
   return (
     <fieldset className="flex flex-col gap-1">
       <legend className="sr-only">{heading}</legend>
-      <h3 className="font-medium">{heading}</h3>
-      <div className="flex flex-col gap-2">
+      {collapsible ? (
+        <h3 className="font-medium">
+          <button
+            type="button"
+            className="flex w-full items-center justify-between gap-2 py-1 text-left font-medium"
+            aria-expanded={isOpen}
+            aria-controls={groupBodyId}
+            onClick={() => setIsOpen((open) => !open)}
+            data-testid="filter-group-toggle"
+          >
+            <span>
+              {heading}{' '}
+              <span
+                className="text-muted-foreground font-normal"
+                data-testid="filter-group-count"
+              >
+                ({renderableBuckets.length})
+              </span>
+            </span>
+            <ChevronDown
+              className={cn(
+                'size-4 shrink-0 transition-transform motion-reduce:transition-none',
+                isOpen && 'rotate-180',
+              )}
+              aria-hidden="true"
+            />
+          </button>
+        </h3>
+      ) : (
+        <h3 className="font-medium">{heading}</h3>
+      )}
+      <div
+        id={groupBodyId}
+        className={cn('flex flex-col gap-2', !isOpen && 'hidden')}
+      >
         {visibleBuckets.map((bucket, index) => (
           <FilterOptionRow
             key={bucket.key}

@@ -1,7 +1,7 @@
 import type { Page, Request } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
-import { expect, LOCALE, test } from './helpers';
+import { expect, LOCALE, openFilterGroups, test } from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 /**
@@ -63,6 +63,7 @@ for (const viewport of [
       const options = page.locator('button[role=checkbox]:visible');
       await expect(async () => {
         if (await openFilters.isVisible()) await openFilters.click();
+        await openFilterGroups(page);
         await expect(options.nth(0)).toBeVisible({ timeout: 3000 });
       }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
       await expect(async () => {

@@ -8,6 +8,7 @@ import { Button } from '@/app/(app)/shared/components/ui/button';
 import { cn } from '@/app/(app)/shared/lib/utils';
 import {
   DEFAULT_HOTLINES,
+  hotlineHelp,
   translatedHotline,
 } from '@/utils/emergency-hotlines';
 
@@ -29,9 +30,7 @@ export function emergencyAnswerClass(
   if (tone === 'safe') {
     return 'border-gray-500 bg-gray-100 text-gray-900 hover:bg-gray-200';
   }
-  return soft
-    ? 'border-orange-400 text-orange-900'
-    : 'border-red-700 text-red-700';
+  return soft ? 'border-primary text-primary' : 'border-red-700 text-red-700';
 }
 
 export const callLabel = (
@@ -43,6 +42,20 @@ export const callLabel = (
     label: translatedHotline(line, (key, fallback) => t(key, fallback, {}))
       .label,
   });
+
+function ShortLabel({ line }: { line: V2Hotline }) {
+  const { t } = useTranslation('common');
+  const help = hotlineHelp(line);
+  if (!help) return null;
+  return (
+    <span
+      className="text-sm font-medium"
+      data-testid={`hotline-${line.number}-label`}
+    >
+      {t(help.shortKey, help.short)}
+    </span>
+  );
+}
 
 export function HotlineNumbers({
   hotlines = [],
@@ -69,15 +82,16 @@ export function HotlineNumbers({
               'flex min-h-11 items-center gap-2 rounded-lg px-4 font-semibold no-underline',
               i === 0
                 ? soft
-                  ? 'bg-orange-700 text-white'
+                  ? 'bg-primary text-primary-foreground'
                   : 'bg-red-700 text-white'
                 : soft
-                  ? 'border border-orange-700 bg-white text-orange-900'
+                  ? 'border border-primary bg-white text-primary'
                   : 'border border-red-700 bg-white text-red-700',
             )}
           >
             {i === 0 && <Phone className="size-4" aria-hidden="true" />}
             {t('v2_call_number', 'Call {{number}}', { number: line.number })}
+            <ShortLabel line={line} />
           </DialButton>
         ))}
       </div>
@@ -120,14 +134,14 @@ export function EmergencyBox({
     return (
       <section
         aria-label={t('v2_emergency_help', 'Emergency help')}
-        className="flex flex-col gap-2 rounded-lg border border-orange-400 bg-orange-50 p-3 md:gap-3 md:p-4"
+        className="flex flex-col gap-2 rounded-lg border border-primary/30 bg-primary/10 p-3 md:gap-3 md:p-4"
         data-testid="crisis-prompt"
         role="status"
       >
         <h2
           id={headingId}
           tabIndex={-1}
-          className="text-base font-semibold text-orange-900 outline-none md:text-xl"
+          className="text-base font-semibold outline-none md:text-xl"
         >
           {prompt.title}
         </h2>
@@ -141,7 +155,7 @@ export function EmergencyBox({
               variant="outline"
               key={action.testId}
               type="button"
-              className="h-auto min-h-11 min-w-0 justify-start rounded-lg border-orange-400 bg-white px-3 py-2 text-left text-sm whitespace-normal text-orange-900"
+              className="h-auto min-h-11 min-w-0 justify-start rounded-lg border-primary bg-white px-3 py-2 text-left text-sm whitespace-normal text-primary"
               data-testid={action.testId}
               onClick={action.onClick}
             >
@@ -157,7 +171,7 @@ export function EmergencyBox({
       aria-label={t('v2_emergency_help', 'Emergency help')}
       className={cn(
         'flex flex-col gap-2 rounded-lg border p-3 md:gap-3 md:p-4',
-        soft ? 'border-orange-400 bg-orange-50' : 'border-red-700 bg-red-50',
+        soft ? 'border-primary/30 bg-primary/10' : 'border-red-700 bg-red-50',
       )}
       data-testid="search-emergency"
       data-soft={soft}
@@ -169,7 +183,7 @@ export function EmergencyBox({
           tabIndex={-1}
           className={cn(
             'text-base font-semibold outline-none md:text-xl',
-            soft ? 'text-orange-900' : 'text-red-700',
+            soft ? 'text-primary' : 'text-red-700',
           )}
         >
           {question.text}
@@ -203,7 +217,7 @@ export function EmergencyBox({
               type="button"
               className={cn(
                 'col-span-2 h-auto min-h-11 justify-self-start px-1 text-left text-sm whitespace-normal underline',
-                soft ? 'text-orange-900' : 'text-red-700',
+                soft ? 'text-primary' : 'text-red-700',
               )}
               data-testid="emergency-skip"
               disabled={busy}
@@ -222,7 +236,7 @@ const CRISIS_BUTTON =
   'flex min-h-14 w-full items-center justify-center gap-2 rounded-lg px-4 text-lg font-semibold no-underline md:flex-1';
 
 export const NOT_CRISIS_BUTTON =
-  'h-auto min-h-11 w-full whitespace-normal border-2 border-emerald-700 bg-emerald-50 px-4 text-sm font-semibold text-emerald-900 hover:bg-emerald-100 hover:text-emerald-900 focus-visible:ring-emerald-700';
+  'h-auto min-h-11 whitespace-normal border-2 border-emerald-700 bg-emerald-50 px-3 text-sm font-semibold text-emerald-900 hover:bg-emerald-100 hover:text-emerald-900 focus-visible:ring-emerald-700';
 
 const CRISIS_LINK =
   'h-auto min-h-11 justify-start px-1 text-left text-sm font-semibold whitespace-normal text-red-700 underline';
@@ -265,6 +279,7 @@ export function CrisisCard({
         >
           <Phone className="size-5" aria-hidden="true" />
           {t('v2_call_number', 'Call {{number}}', { number: emergency.number })}
+          <ShortLabel line={emergency} />
         </DialButton>
         <DialButton
           number={crisis.number}
@@ -274,6 +289,7 @@ export function CrisisCard({
           className={cn(CRISIS_BUTTON, 'bg-gray-900 text-white')}
         >
           {t('v2_call_number', 'Call {{number}}', { number: crisis.number })}
+          <ShortLabel line={crisis} />
         </DialButton>
         <a
           href="sms:988"
@@ -292,8 +308,8 @@ export function CrisisCard({
           'Calling for someone else? 988 helps you help them.',
         )}
       </p>
-      <div className="flex flex-col gap-1 md:hidden">
-        {locationStep && (
+      {locationStep && (
+        <div className="flex flex-col gap-1">
           <Button
             variant="link"
             type="button"
@@ -304,8 +320,10 @@ export function CrisisCard({
           >
             {t('v2_crisis_add_location', 'Add your location for help near you')}
           </Button>
-        )}
-        {placeOpen && locationStep}
+          {placeOpen && locationStep}
+        </div>
+      )}
+      <div className="flex justify-end">
         <Button
           variant="outline"
           type="button"

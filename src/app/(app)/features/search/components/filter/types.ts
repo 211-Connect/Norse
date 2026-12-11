@@ -13,6 +13,7 @@ export type FiltersProps = {
   filters: FiltersMap;
   filterKeys: string[];
   facetUiConfig: FacetUiConfig;
+  collapsible?: boolean;
 };
 
 export type FilterOptionRowProps = {
@@ -34,4 +35,5 @@ export type FilterGroupProps = {
   onToggle: (facetKey: string, value: string, checked: boolean) => void;
   sortMode: 'count' | 'name' | 'valueOrder' | 'dayOfWeek';
   customValueOrder?: string[];
+  collapsible?: boolean;
 };

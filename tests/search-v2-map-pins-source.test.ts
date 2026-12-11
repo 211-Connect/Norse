@@ -101,7 +101,7 @@ test('v2 map pins ask the v2 route with the same search as the v2 list', () => {
   ]) {
     assert.equal(pins.get(key), list.get(key), key);
   }
-  for (const key of ['page', 'sort', 'urgency', 'query_type']) {
+  for (const key of ['page', 'sort', 'query_type']) {
     assert.equal(pins.has(key), false, key);
   }
 });

@@ -40,6 +40,7 @@ type MapRendererProps = {
   /** An area search: no user pin, even before its outline has loaded. */
   hideUserLocation?: boolean;
   userPoint?: number[] | null;
+  fitCentral?: boolean;
 };
 
 const NO_LOCATION: [number, number][] = [];
@@ -88,6 +89,7 @@ const MapRenderer = (props: MapRendererProps) => {
           points={props.points}
           searchArea={props.searchArea}
           searchReach={props.searchReach}
+          fitCentral={props.fitCentral}
         />
       </div>
     </div>

@@ -1,40 +1,54 @@
-import { useAtom, useSetAtom } from 'jotai';
+import { atom, useAtom, useAtomValue, useSetAtom } from 'jotai';
+import { useMemo, useState } from 'react';
 import type { CSSProperties, FocusEvent } from 'react';
 
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import {
   hoveredCardIdAtom,
-  LINK_GOLD,
   pickedCardIdAtom,
+  pinHoveredCardIdsAtom,
 } from '@/app/(app)/shared/store/map-link';
 
-const GOLD_OUTLINE: CSSProperties = {
-  outline: `2px solid ${LINK_GOLD}`,
-  outlineOffset: 2,
+const LINKED_OUTLINE: CSSProperties = {
+  outline: '3px solid hsl(var(--primary))',
+  outlineOffset: 1,
 };
 
 /**
  * Props that tie a result card to its map pin: hovering or focusing the card
- * shows the pin, and the card is outlined in gold while it is the picked one.
+ * shows the pin, and the card is outlined in the theme blue while it is the picked one.
  * Only the v2 page links them.
  */
 export function useMapCardLink(cardId: string) {
   const v2 = useAppConfig().featureFlags?.enableV2Api === true;
   const [pickedId, setPickedId] = useAtom(pickedCardIdAtom);
   const setHoveredId = useSetAtom(hoveredCardIdAtom);
+  const [isHovered, setIsHovered] = useState(false);
+  const pinHoveredAtom = useMemo(
+    () => atom((get) => get(pinHoveredCardIdsAtom).includes(cardId)),
+    [cardId],
+  );
+  const isPinHovered = useAtomValue(pinHoveredAtom);
 
   if (!v2) return {};
 
   const isPicked = pickedId === cardId;
-  const leave = () =>
+  const isLinked = isPicked || isHovered || isPinHovered;
+  const enter = () => {
+    setIsHovered(true);
+    setHoveredId(cardId);
+  };
+  const leave = () => {
+    setIsHovered(false);
     setHoveredId((current) => (current === cardId ? null : current));
+  };
 
   return {
-    'data-map-link': isPicked ? 'picked' : undefined,
-    style: isPicked ? GOLD_OUTLINE : undefined,
-    onMouseEnter: () => setHoveredId(cardId),
+    'data-map-link': isPicked ? 'picked' : isLinked ? 'linked' : undefined,
+    style: isLinked ? LINKED_OUTLINE : undefined,
+    onMouseEnter: enter,
     onMouseLeave: leave,
-    onFocus: () => setHoveredId(cardId),
+    onFocus: enter,
     onBlur: (event: FocusEvent<HTMLElement>) => {
       if (!event.currentTarget.contains(event.relatedTarget)) leave();
     },
