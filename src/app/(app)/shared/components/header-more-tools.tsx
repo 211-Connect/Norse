@@ -1,7 +1,7 @@
 'use client';
 
 import { useSetAtom } from 'jotai';
-import { Ellipsis } from 'lucide-react';
+import { Ellipsis, X } from 'lucide-react';
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -49,12 +49,37 @@ export function HeaderMoreTools({ myStuff }: { myStuff: ReactNode }) {
         <Ellipsis className="size-4" aria-hidden="true" />
         {t('more_tools', 'More tools')}
       </Button>
+      {open && (
+        <div
+          aria-hidden="true"
+          data-testid="header-more-tools-backdrop"
+          className="fixed inset-0 z-30 bg-black/40"
+          onClick={() => setOpen(false)}
+        />
+      )}
       <div
         id={panelId}
         hidden={!open}
+        role="dialog"
+        aria-label={t('more_tools', 'More tools')}
         data-testid="header-more-tools-panel"
-        className="bg-card absolute top-full right-0 z-30 mt-1 flex w-max flex-col items-stretch gap-2 rounded-md border p-2 shadow-md [&_button]:w-full [&_button]:justify-start"
+        className="bg-card fixed top-1/2 left-1/2 z-40 flex w-72 max-w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col items-stretch gap-2 rounded-lg border p-3 shadow-2xl [&_button]:w-full [&_button]:justify-start"
       >
+        <div className="flex items-center justify-between">
+          <span className="text-base font-semibold">
+            {t('more_tools', 'More tools')}
+          </span>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label={t('close', 'Close')}
+            className="size-8 [&]:w-8 [&]:justify-center"
+            onClick={() => setOpen(false)}
+          >
+            <X className="size-4" aria-hidden="true" />
+          </Button>
+        </div>
         {myStuff}
         <div
           ref={setSlot}

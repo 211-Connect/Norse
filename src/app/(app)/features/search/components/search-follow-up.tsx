@@ -619,7 +619,7 @@ export function SearchRefineQuestion({
           aria-label="Refine your search"
           aria-busy={isPending}
           className={cn(
-            'flex flex-col gap-2 rounded-lg border p-3 md:gap-3 md:p-4',
+            'flex flex-col gap-2 rounded-lg border px-2 py-3 md:gap-3 md:p-4',
             folded && 'py-0 lg:pb-0',
             style.card,
             isPending && 'opacity-70',
@@ -649,7 +649,7 @@ export function SearchRefineQuestion({
                 data-testid="refine-toggle"
                 onClick={pin.toggle}
               >
-                <span className="min-w-0 text-base font-semibold md:text-lg">
+                <span className="min-w-0 text-sm font-semibold md:text-base">
                   {question.text}
                 </span>
               </Button>
@@ -676,7 +676,7 @@ export function SearchRefineQuestion({
                       disabled={isPending}
                       aria-pressed={question.multi ? on : undefined}
                       className={cn(
-                        'group flex min-h-11 w-full cursor-pointer rounded-lg bg-transparent py-2 pr-12 pl-3 text-left text-sm font-medium',
+                        'group flex min-h-11 w-full cursor-pointer rounded-lg bg-transparent py-2 pr-12 pl-2 text-left text-base font-medium',
                         question.multi
                           ? 'items-center gap-2'
                           : 'flex-col items-start justify-center',

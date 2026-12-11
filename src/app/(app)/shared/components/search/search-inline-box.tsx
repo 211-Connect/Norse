@@ -52,10 +52,12 @@ import { useMainSearchLayoutContext } from './main-search-layout/main-search-lay
 export function SearchInlineBox({
   belowSearch,
   locationAside,
+  searchAside,
   className,
 }: {
   belowSearch?: ReactNode;
   locationAside?: ReactNode;
+  searchAside?: ReactNode;
   className?: string;
 }) {
   const { t } = useTranslation('common');
@@ -250,60 +252,63 @@ export function SearchInlineBox({
           <span className="truncate">{searchTerm || 'Search again'}</span>
         </button>
       )}
-      <form
-        ref={formRef}
-        className={cn('group relative w-full', className)}
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (awaitingPlace.current || commitTypedPlace()) return;
-          void submit();
-        }}
-      >
-        <label htmlFor={SEARCH_INPUT_ID} className="sr-only">
-          {needBoxTexts(appConfig.search.texts).title}
-        </label>
-        <textarea
-          id={SEARCH_INPUT_ID}
-          rows={1}
-          value={searchTerm}
-          maxLength={V2_MAX_QUERY_LENGTH}
-          onChange={(event) => onChange(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' && !event.shiftKey) {
-              event.preventDefault();
-              event.currentTarget.form?.requestSubmit();
-            }
+      <div className="flex w-full min-w-0 items-start gap-2">
+        <form
+          ref={formRef}
+          className={cn('group relative w-full min-w-0 flex-1', className)}
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (awaitingPlace.current || commitTypedPlace()) return;
+            void submit();
           }}
-          style={{ fieldSizing: 'content' } as React.CSSProperties}
-          className="border-control-border focus-visible:ring-primary focus:border-primary block max-h-40 min-h-8 w-full resize-none rounded-lg border bg-white py-1 pr-12 pl-3 text-base shadow-sm outline-none focus:min-h-14 focus:py-3 focus:pr-14 focus:pl-4 focus:outline-none focus-visible:ring-2 focus-visible:outline-none md:focus:min-h-16"
-          data-testid="search-inline-input"
-        />
-        <button
-          type="submit"
-          aria-label="Search"
-          disabled={isBusy || isPending}
-          data-dismiss-keep
-          onPointerDown={commitTypedPlace}
-          onMouseDown={(event) => event.preventDefault()}
-          aria-busy={loading}
-          className={cn(
-            "bg-primary text-primary-foreground absolute right-1 bottom-0.5 flex size-7 cursor-pointer items-center justify-center rounded-lg after:absolute after:-inset-1 after:content-[''] group-focus-within:right-2.5 group-focus-within:bottom-2.5 group-focus-within:size-9 disabled:opacity-60 md:group-focus-within:right-3 md:group-focus-within:bottom-3",
-            loading && 'disabled:opacity-100',
-          )}
         >
-          {loading ? (
-            <Loader2
-              className="size-4 group-focus-within:size-5 motion-safe:animate-spin"
-              aria-hidden="true"
-            />
-          ) : (
-            <ArrowUp
-              className="size-4 group-focus-within:size-5"
-              aria-hidden="true"
-            />
-          )}
-        </button>
-      </form>
+          <label htmlFor={SEARCH_INPUT_ID} className="sr-only">
+            {needBoxTexts(appConfig.search.texts).title}
+          </label>
+          <textarea
+            id={SEARCH_INPUT_ID}
+            rows={1}
+            value={searchTerm}
+            maxLength={V2_MAX_QUERY_LENGTH}
+            onChange={(event) => onChange(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                event.currentTarget.form?.requestSubmit();
+              }
+            }}
+            style={{ fieldSizing: 'content' } as React.CSSProperties}
+            className="border-control-border focus-visible:ring-primary focus:border-primary block max-h-40 min-h-9 w-full resize-none rounded-lg border bg-white py-1 pr-12 pl-3 text-base shadow-sm outline-none focus:min-h-14 focus:py-3 focus:pr-14 focus:pl-4 focus:outline-none focus-visible:ring-2 focus-visible:outline-none md:focus:min-h-16"
+            data-testid="search-inline-input"
+          />
+          <button
+            type="submit"
+            aria-label="Search"
+            disabled={isBusy || isPending}
+            data-dismiss-keep
+            onPointerDown={commitTypedPlace}
+            onMouseDown={(event) => event.preventDefault()}
+            aria-busy={loading}
+            className={cn(
+              "bg-primary text-primary-foreground absolute right-0.5 bottom-0.5 flex size-8 cursor-pointer items-center justify-center rounded-lg after:absolute after:-inset-1 after:content-[''] group-focus-within:right-2.5 group-focus-within:bottom-2.5 group-focus-within:size-9 disabled:opacity-60 md:group-focus-within:right-3 md:group-focus-within:bottom-3",
+              loading && 'disabled:opacity-100',
+            )}
+          >
+            {loading ? (
+              <Loader2
+                className="size-4 group-focus-within:size-5 motion-safe:animate-spin"
+                aria-hidden="true"
+              />
+            ) : (
+              <ArrowUp
+                className="size-4 group-focus-within:size-5"
+                aria-hidden="true"
+              />
+            )}
+          </button>
+        </form>
+        {searchAside}
+      </div>
       <QueryLengthNote value={searchTerm} />
       {emptyError && (
         <p role="alert" className="text-red-700 text-sm font-semibold">

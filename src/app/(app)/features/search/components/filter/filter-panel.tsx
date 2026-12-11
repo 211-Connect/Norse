@@ -115,15 +115,11 @@ export function FilterPanel({
           className="flex-1"
           inlineSearch={v2}
           locationAside={v2 ? distanceControl : undefined}
+          searchAside={v2 ? <FilterPanelV2Emergency /> : undefined}
           legacyAiClarifyState={legacyAiClarifyState}
           onLegacyAiClarifyAction={onLegacyAiClarifyAction}
           searchIntent={searchIntent}
         />
-        {v2 && (
-          <div className="ml-2 self-start">
-            <FilterPanelV2Emergency />
-          </div>
-        )}
         <Button
           size="sm"
           variant="ghost"

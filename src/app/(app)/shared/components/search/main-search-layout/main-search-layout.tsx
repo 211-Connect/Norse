@@ -45,6 +45,7 @@ interface MainSearchLayoutProps {
   className?: string;
   inlineSearch?: boolean;
   locationAside?: ReactNode;
+  searchAside?: ReactNode;
   legacyAiClarifyState?: LegacyAiClarifyState;
   onLegacyAiClarifyAction?: () => void;
   searchTriggerRef?: Ref<HTMLButtonElement>;
@@ -58,6 +59,7 @@ export function MainSearchLayout({
   className = '',
   inlineSearch = false,
   locationAside,
+  searchAside,
   legacyAiClarifyState,
   onLegacyAiClarifyAction,
   searchTriggerRef: externalSearchTriggerRef,
@@ -124,6 +126,7 @@ export function MainSearchLayout({
         <SearchInlineBox
           belowSearch={belowSearch}
           locationAside={locationAside}
+          searchAside={searchAside}
           className={className}
         />
       </MainSearchLayoutContextProvider>
