@@ -55,6 +55,8 @@ export function SearchPageShell({
         legacyAiClarifyState={legacyAiClarifyState}
         onLegacyAiClarifyAction={handleLegacyDialogClose}
         searchIntent={searchIntent}
+        resultsHeader={resultsHeader}
+        resultsFooter={resultsFooter}
       />
     );
   }
