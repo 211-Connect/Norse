@@ -346,6 +346,7 @@
   "map": {
     "controls_label": "Zoom do mapa",
     "zoom_in": "Ampliar",
-    "zoom_out": "Diminuir o zoom"
+    "zoom_out": "Diminuir o zoom",
+    "loading_area": "Carregando a área…"
   }
 }

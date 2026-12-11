@@ -346,6 +346,7 @@
   "map": {
     "controls_label": "Daim ntawv qhia zoom",
     "zoom_in": "Zoom rau hauv",
-    "zoom_out": "Zoom tawm"
+    "zoom_out": "Zoom tawm",
+    "loading_area": "Tab tom thauj thaj chaw…"
   }
 }

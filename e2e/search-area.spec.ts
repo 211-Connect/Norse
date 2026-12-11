@@ -84,6 +84,16 @@ async function expectAreaSearch(page: Page, area: AreaPick) {
     'shown',
     { timeout: UI_SHELL_TIMEOUT_MS },
   );
+  // The outline is the search's place: no location points, and the veil over
+  // the move to it is gone.
+  await expect(page.getByTestId('map-area-loading')).toHaveAttribute(
+    'data-shown',
+    'false',
+    { timeout: UI_SHELL_TIMEOUT_MS },
+  );
+  await expect(page.getByTestId('map-search-location')).toHaveCount(0);
+  await expect(page.getByTestId('map-user-location')).toHaveCount(0);
+  await expect(page.getByTestId('map-legend-search-location')).toHaveCount(0);
 }
 
 async function expectPointSearch(page: Page) {
@@ -94,11 +104,19 @@ async function expectPointSearch(page: Page) {
     timeout: UI_SHELL_TIMEOUT_MS,
   });
   await expect(page.getByTestId('map-legend-area')).toHaveCount(0);
-  await expect(page.getByTestId('radius-explainer')).toHaveCount(0);
+  // Says the results serve the point, so "Any" listing more isn't a surprise.
+  await expect(page.getByTestId('radius-explainer')).toContainText(
+    'serve this location',
+  );
   await expect(page.getByTestId('search-map')).not.toHaveAttribute(
     'data-search-area',
     'shown',
   );
+  // The searched point is on the map, yellow, and in the legend.
+  await expect(page.getByTestId('map-search-location')).toBeAttached({
+    timeout: UI_SHELL_TIMEOUT_MS,
+  });
+  await expect(page.getByTestId('map-legend-search-location')).toBeVisible();
 }
 
 const AREA_KINDS = ['state', 'county', 'zip', 'city'] as const;
@@ -230,6 +248,25 @@ test.describe('Area search', () => {
     await expectAreaSearch(page, areas.county);
   });
 
+  test('an area link moves the map once, to the outline', async ({ page }) => {
+    await page.goto(
+      searchUrl({
+        ...broadSearch,
+        location: areas.county.suggestion,
+        region: areas.county.regionId,
+      }),
+      { waitUntil: 'domcontentloaded' },
+    );
+    await waitForSearchResultsSettled(page);
+    await expectAreaSearch(page, areas.county);
+
+    // Fitting the results first, then the outline, is the jump this guards.
+    await expect(page.getByTestId('search-map')).toHaveAttribute(
+      'data-fit-count',
+      '1',
+    );
+  });
+
   test('a shared area link never takes a radius from the visitor cookie', async ({
     page,
     context,
@@ -273,5 +310,104 @@ test.describe('Area search', () => {
       .toBe(areas.county.regionId);
     await waitForSearchResultsSettled(page);
     await expectAreaSearch(page, areas.county);
+  });
+});
+
+/**
+ * The map's location points (docs/map-pins.md): the searched point yellow, the
+ * device green only once the visitor has allowed it, one of them when they
+ * are the same place.
+ */
+test.describe('Search map location points', () => {
+  async function searchAnAddress(page: Page) {
+    await openBroadSearch(page);
+    await pickLocation(page, areas.address);
+    await expectPointSearch(page);
+  }
+
+  const searchedPoint = (page: Page) => {
+    const [longitude, latitude] = (param(page, 'coords') ?? '')
+      .split(',')
+      .map(Number);
+    return { longitude, latitude };
+  };
+
+  test('a radius outlines its circle around the searched point', async ({
+    page,
+  }) => {
+    await searchAnAddress(page);
+    const url = new URL(page.url());
+    url.searchParams.set('distance', '10');
+    await page.goto(url.href, { waitUntil: 'domcontentloaded' });
+    await waitForSearchResultsSettled(page);
+
+    const map = page.getByTestId('search-map');
+    await expect(map).toHaveAttribute('data-search-radius', 'shown', {
+      timeout: UI_SHELL_TIMEOUT_MS,
+    });
+    await expect(map).not.toHaveAttribute('data-search-area', 'shown');
+    await expect(page.getByTestId('map-legend-radius')).toContainText('10');
+    // The circle frames the view, once.
+    await expect(map).toHaveAttribute('data-fit-count', '1');
+  });
+
+  test('"Any" radius draws no circle', async ({ page }) => {
+    await searchAnAddress(page);
+    const url = new URL(page.url());
+    url.searchParams.set('distance', '0');
+    await page.goto(url.href, { waitUntil: 'domcontentloaded' });
+    await waitForSearchResultsSettled(page);
+
+    await expect(page.getByTestId('map-search-location')).toBeAttached({
+      timeout: UI_SHELL_TIMEOUT_MS,
+    });
+    await expect(page.getByTestId('map-legend-radius')).toHaveCount(0);
+    await expect(page.getByTestId('search-map')).not.toHaveAttribute(
+      'data-search-radius',
+      'shown',
+    );
+  });
+
+  test('an allowed device far from the search shows both points', async ({
+    page,
+    context,
+  }) => {
+    await searchAnAddress(page);
+    const { longitude, latitude } = searchedPoint(page);
+
+    // About 50 km away: a different place.
+    await context.setGeolocation({ longitude, latitude: latitude + 0.45 });
+    await context.grantPermissions(['geolocation'], {
+      origin: new URL(page.url()).origin,
+    });
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await waitForSearchResultsSettled(page);
+
+    await expect(page.getByTestId('map-user-location')).toBeAttached({
+      timeout: UI_SHELL_TIMEOUT_MS,
+    });
+    await expect(page.getByTestId('map-search-location')).toBeAttached();
+    await expect(page.getByTestId('map-legend-user-location')).toBeVisible();
+    await expect(page.getByTestId('map-legend-search-location')).toBeVisible();
+  });
+
+  test('an allowed device at the searched point shows one point', async ({
+    page,
+    context,
+  }) => {
+    await searchAnAddress(page);
+
+    await context.setGeolocation(searchedPoint(page));
+    await context.grantPermissions(['geolocation'], {
+      origin: new URL(page.url()).origin,
+    });
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await waitForSearchResultsSettled(page);
+
+    await expect(page.getByTestId('map-user-location')).toBeAttached({
+      timeout: UI_SHELL_TIMEOUT_MS,
+    });
+    await expect(page.getByTestId('map-search-location')).toHaveCount(0);
+    await expect(page.getByTestId('map-legend-search-location')).toHaveCount(0);
   });
 });

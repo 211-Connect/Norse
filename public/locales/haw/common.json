@@ -346,6 +346,7 @@
   "map": {
     "controls_label": "Hoʻonui palapala ʻāina",
     "zoom_in": "Hoʻonui",
-    "zoom_out": "Hoʻonui i ka nui"
+    "zoom_out": "Hoʻonui i ka nui",
+    "loading_area": "Ke hoʻouka nei i ka ʻāina…"
   }
 }
