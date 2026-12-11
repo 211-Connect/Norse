@@ -114,7 +114,7 @@ export function GetDirectionsButton({
     </>
   );
 
-  const sharedAriaLabel = `${text || t('call_to_action.get_directions')}${data.name ? ` ${data.name}` : ''} ${t('modal.share.opens_in_new_tab')}`;
+  const sharedAriaLabel = `${t('call_to_action.get_directions')}${data.name ? ` ${data.name}` : ''} ${t('modal.share.opens_in_new_tab')}`;
 
   return (
     <>
@@ -181,7 +181,7 @@ export function GetDirectionsButton({
               onClick={onButtonClick}
             >
               <Map className="size-4 shrink-0" aria-hidden="true" />
-              {text || t('call_to_action.get_directions')}
+              {t('call_to_action.get_directions')}
             </ReferralButton>
           </div>
         </DialogContent>

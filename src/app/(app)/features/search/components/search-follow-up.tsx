@@ -42,6 +42,7 @@ import {
   otherChanges,
   pinsToTop,
   type V2Changes,
+  isNoneOption,
   visibleOptions,
   withEmergencyAnswers,
 } from '../v2/v2-contract';
@@ -479,9 +480,14 @@ export function SearchRefineQuestion({
   );
   const [showAll, setShowAll] = useState(false);
   useEffect(() => setShowAll(false), [question.id]);
+  const allAnswers = question.answers.map((a) => ({
+    ...a,
+    value: a.value ?? a.label,
+  }));
+  const noneAnswer = v2 ? allAnswers.find(isNoneOption) : undefined;
   const { shown: shownAnswers, hidden: hiddenCount } = visibleOptions(
     { id: v2?.id, placement: v2?.placement },
-    question.answers.map((a) => ({ ...a, value: a.value ?? a.label })),
+    noneAnswer ? allAnswers.filter((a) => a !== noneAnswer) : allAnswers,
     showAll,
   );
   const [noted, setNoted] = useState('');
@@ -723,14 +729,28 @@ export function SearchRefineQuestion({
                 {picks.length > 0 ? `${picks.length} picked.` : ''}
               </p>
               {v2 && picks.length === 0 && (
-                <Button
-                  variant="link"
-                  type="button"
-                  className="text-muted-foreground h-auto min-h-11 self-start px-1 text-sm underline"
-                  onClick={() => answer()}
-                >
-                  Skip
-                </Button>
+                <div className="flex items-center justify-between gap-2">
+                  <Button
+                    variant="link"
+                    type="button"
+                    className="text-muted-foreground h-auto min-h-11 px-1 text-sm underline"
+                    onClick={() => answer()}
+                  >
+                    Skip
+                  </Button>
+                  {noneAnswer && (
+                    <Button
+                      variant="outline"
+                      type="button"
+                      disabled={isPending}
+                      className="border-control-border h-auto min-h-11 rounded-lg bg-white px-4 text-sm font-semibold"
+                      data-testid="refine-none"
+                      onClick={() => answer([noneAnswer.label])}
+                    >
+                      {noneAnswer.label}
+                    </Button>
+                  )}
+                </div>
               )}
             </div>
             <p className="text-sm empty:hidden" role="status">

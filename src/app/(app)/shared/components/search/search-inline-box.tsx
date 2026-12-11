@@ -49,6 +49,8 @@ import { needBoxTexts } from './need-texts';
 import { QueryLengthNote } from './query-length-note';
 import { useMainSearchLayoutContext } from './main-search-layout/main-search-layout-context';
 
+const COLLAPSE_SCROLL_PX = 40;
+
 export function SearchInlineBox({
   belowSearch,
   locationAside,
@@ -114,6 +116,30 @@ export function SearchInlineBox({
       style.scrollPaddingBottom = '';
     };
   }, [scrolledPast]);
+  useEffect(() => {
+    let startY = 0;
+    const collapse = () => {
+      if (Math.abs(window.scrollY - startY) > COLLAPSE_SCROLL_PX) {
+        (document.activeElement as HTMLElement | null)?.blur();
+      }
+    };
+    const onFocusIn = (event: FocusEvent) => {
+      if ((event.target as HTMLElement).id !== SEARCH_INPUT_ID) return;
+      startY = window.scrollY;
+      window.addEventListener('scroll', collapse, { passive: true });
+    };
+    const onFocusOut = (event: FocusEvent) => {
+      if ((event.target as HTMLElement).id !== SEARCH_INPUT_ID) return;
+      window.removeEventListener('scroll', collapse);
+    };
+    document.addEventListener('focusin', onFocusIn);
+    document.addEventListener('focusout', onFocusOut);
+    return () => {
+      document.removeEventListener('focusin', onFocusIn);
+      document.removeEventListener('focusout', onFocusOut);
+      window.removeEventListener('scroll', collapse);
+    };
+  }, []);
   const uncommittedPlace = useRef(false);
   const awaitingPlace = useRef(false);
   const lastLocation = useRef(searchLocation);
@@ -280,7 +306,7 @@ export function SearchInlineBox({
               }
             }}
             style={{ fieldSizing: 'content' } as React.CSSProperties}
-            className="border-control-border focus-visible:ring-primary focus:border-primary block max-h-40 min-h-9 w-full resize-none rounded-lg border bg-white py-1 pr-9 pl-3 text-base shadow-sm outline-none focus:min-h-14 focus:py-3 focus:pr-14 focus:pl-4 focus:outline-none focus-visible:ring-2 focus-visible:outline-none md:focus:min-h-16"
+            className="border-control-border focus-visible:ring-primary focus:border-primary block max-h-9 min-h-9 w-full resize-none overflow-hidden rounded-lg border bg-white py-1 pr-9 pl-3 text-base leading-6 text-ellipsis whitespace-nowrap shadow-sm outline-none focus:max-h-40 focus:min-h-14 focus:overflow-y-auto focus:text-clip focus:whitespace-pre-wrap focus:py-3 focus:pr-14 focus:pl-4 focus:outline-none focus-visible:ring-2 focus-visible:outline-none md:focus:min-h-16"
             data-testid="search-inline-input"
           />
           <button

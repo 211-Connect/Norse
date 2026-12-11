@@ -20,6 +20,7 @@ import { getPhoneHref } from '@/app/(app)/shared/utils/phone';
 import { searchCoordinatesAtom } from '@/app/(app)/shared/store/search';
 
 import { useResultNavFromClick } from '../../hooks/useNavFrom';
+import { roundedMilesText } from '../../utils/fold-miles';
 import { useCompactCard } from './compact-card-context';
 import { SearchCardComponentProps } from './types';
 import { useResourceCardEntry } from './use-resource-card-entry';
@@ -51,6 +52,8 @@ export function ActionButtonsComponent({
     appConfig.search.texts?.viewDetailsText || t('call_to_action.view_details');
   const viewDetailsButtonVariant =
     appConfig.search.texts?.viewDetailsButtonVariant ?? 'ghost';
+
+  const roundedDistance = roundedMilesText(distance);
 
   const detailsLink = (
     <Link
@@ -169,11 +172,7 @@ export function ActionButtonsComponent({
           className={cn('min-h-8 py-2 whitespace-normal', compact && 'px-1')}
           data={result}
           coords={searchCoords}
-          text={
-            compact && distance
-              ? `${t('call_to_action.get_directions')} · ${distance}`
-              : undefined
-          }
+          text={compact ? roundedDistance : undefined}
         />
         {compact && detailsLink}
       </div>

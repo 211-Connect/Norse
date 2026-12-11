@@ -1,0 +1,97 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+
+import { EmergencyBox } from '../src/app/(app)/features/search/components/emergency-box';
+import { NeedTabs } from '../src/app/(app)/features/search/components/need-tabs';
+import { roundedMilesText } from '../src/app/(app)/features/search/utils/fold-miles';
+
+const APP = 'src/app/(app)/';
+const read = (path: string) => readFileSync(`${APP}${path}`, 'utf8');
+
+test('F5: map moves ease for at least 600 ms', () => {
+  const map = read('shared/components/map/maplibre/map.tsx');
+  const ease = Number(/const HOVER_EASE_MS = (\d+);/.exec(map)?.[1]);
+  assert.ok(ease >= 600);
+  assert.doesNotMatch(map, /duration: 300\b/);
+  assert.equal(map.match(/duration: HOVER_EASE_MS/g)?.length, 3);
+});
+
+test('F9: card distance link shows rounded miles; the label has no miles', () => {
+  assert.equal(roundedMilesText('10.4 mi'), '10 mi');
+  assert.equal(roundedMilesText('2.6 mi'), '3 mi');
+  assert.equal(roundedMilesText(undefined), undefined);
+  const button = read('shared/components/get-directions-button.tsx');
+  assert.match(
+    button,
+    /const sharedAriaLabel = `\$\{t\('call_to_action.get_directions'\)\}/,
+  );
+  const card = read(
+    'features/search/components/search-card-components/action-buttons.tsx',
+  );
+  assert.match(card, /text=\{compact \? roundedDistance : undefined\}/);
+});
+
+test('F12: the tab header bar has a bottom border and a soft shadow', () => {
+  const bar = read('features/search/components/results-toolbar-v2.tsx');
+  const head = bar.slice(0, bar.indexOf('data-testid="results-bar"'));
+  assert.match(head, /border-b/);
+  assert.match(head, /shadow-sm/);
+});
+
+test('F13: None of these sits on the action row, right of Skip', () => {
+  const guide = read('shared/components/search/search-guide.tsx');
+  assert.match(
+    guide,
+    /ml-auto flex items-center[^"]*">\s*\{noneAnswer && \([\s\S]*?data-testid="guide-none"/,
+  );
+  const refine = read('features/search/components/search-follow-up.tsx');
+  assert.match(
+    refine,
+    /justify-between[\s\S]*?Skip[\s\S]*?data-testid="refine-none"/,
+  );
+});
+
+test('F14: the emergency phone icon opens its panel on mouse hover', () => {
+  const phone = read('features/search/components/emergency-phone.tsx');
+  assert.match(phone, /event\.pointerType === 'mouse'/);
+  assert.match(phone, /hidden=\{!open && !hovered\}/);
+});
+
+test('F16: need tabs are h-10 text-sm and keep the 44 px tap area on phones', () => {
+  const html = renderToStaticMarkup(
+    createElement(NeedTabs, {
+      tabs: [{ key: 'all', label: 'All results', count: 3 }] as never,
+      active: 'all',
+      onSelect: () => undefined,
+    }),
+  );
+  assert.match(html, /h-10[^"]*px-4 text-sm/);
+  assert.doesNotMatch(html, /h-12|text-base/);
+  assert.match(html, /max-md:after:-inset-1/);
+});
+
+test('F18: unfocused search text is one line with an ellipsis', () => {
+  const box = read('shared/components/search/search-inline-box.tsx');
+  assert.match(
+    box,
+    /max-h-9[^"]*overflow-hidden[^"]*text-ellipsis[^"]*whitespace-nowrap/,
+  );
+  assert.match(box, /focus:max-h-40[^"]*focus:whitespace-pre-wrap/);
+  assert.match(box, /COLLAPSE_SCROLL_PX/);
+});
+
+test('F19: the crisis question band is orange', () => {
+  const html = renderToStaticMarkup(
+    createElement(EmergencyBox, {
+      prompt: {
+        title: 'Is anyone in danger right now?',
+        actions: [{ label: 'No', testId: 'no', onClick: () => undefined }],
+      },
+    }),
+  );
+  assert.match(html, /border-orange-600 bg-orange-50/);
+  assert.doesNotMatch(html, /\bslate-/);
+});

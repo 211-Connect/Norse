@@ -74,6 +74,7 @@ import { isEverywhereLocation } from '@/app/(app)/shared/lib/search-utils';
 import {
   otherChanges,
   type V2Changes,
+  isNoneOption,
   visibleOptions,
 } from '@/app/(app)/features/search/v2/v2-contract';
 
@@ -399,9 +400,14 @@ export function SearchGuideFromUrl({
   const { picks, toggle, clear } = useAnswerPicks(question?.id);
   const [showAll, setShowAll] = useState(false);
   useEffect(() => setShowAll(false), [question?.id]);
+  const allAnswers = (card?.answers ?? []).map((a) => ({
+    ...a,
+    value: a.value ?? a.label,
+  }));
+  const noneAnswer = allAnswers.find(isNoneOption);
   const { shown: shownAnswers, hidden: hiddenCount } = visibleOptions(
     { id: question?.id, placement: question?.placement },
-    (card?.answers ?? []).map((a) => ({ ...a, value: a.value ?? a.label })),
+    noneAnswer ? allAnswers.filter((a) => a !== noneAnswer) : allAnswers,
     showAll,
   );
   const canDeferLocation = showLocation && !requireLocation;
@@ -790,19 +796,33 @@ export function SearchGuideFromUrl({
             </Button>
           )}
           {(canSkip || onPage) && picks.length === 0 && (
-            <Button
-              type="button"
-              disabled={isWriting}
-              className="ml-auto h-auto min-h-11 rounded-lg px-5 text-base font-semibold max-sm:px-3"
-              data-testid="guide-see-results"
-              onClick={seeResults}
-            >
-              {onPage
-                ? t('v2_show_results_now', 'Show results now')
-                : data
-                  ? `${skipToResults} (${totalOf(data)})`
-                  : skipToResults}
-            </Button>
+            <div className="ml-auto flex items-center gap-2 max-sm:gap-1.5">
+              {noneAnswer && (
+                <Button
+                  variant="outline"
+                  type="button"
+                  disabled={isPending}
+                  className="border-control-border h-auto min-h-11 rounded-lg bg-white px-5 text-base font-semibold max-sm:px-3"
+                  data-testid="guide-none"
+                  onClick={() => answerQuestion([noneAnswer.label])}
+                >
+                  {noneAnswer.label}
+                </Button>
+              )}
+              <Button
+                type="button"
+                disabled={isWriting}
+                className="h-auto min-h-11 rounded-lg px-5 text-base font-semibold max-sm:px-3"
+                data-testid="guide-see-results"
+                onClick={seeResults}
+              >
+                {onPage
+                  ? t('v2_show_results_now', 'Show results now')
+                  : data
+                    ? `${skipToResults} (${totalOf(data)})`
+                    : skipToResults}
+              </Button>
+            </div>
           )}
         </div>
       )}

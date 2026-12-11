@@ -134,14 +134,14 @@ export function EmergencyBox({
     return (
       <section
         aria-label={t('v2_emergency_help', 'Emergency help')}
-        className="flex flex-col gap-2 rounded-lg border border-slate-300 bg-slate-50 p-3 md:gap-3 md:p-4"
+        className="flex flex-col gap-2 rounded-lg border border-orange-600 bg-orange-50 p-3 md:gap-3 md:p-4"
         data-testid="crisis-prompt"
         role="status"
       >
         <h2
           id={headingId}
           tabIndex={-1}
-          className="text-base font-semibold outline-none md:text-xl"
+          className="text-base font-semibold text-orange-900 outline-none md:text-xl"
         >
           {prompt.title}
         </h2>
@@ -155,7 +155,7 @@ export function EmergencyBox({
               variant="outline"
               key={action.testId}
               type="button"
-              className="h-auto min-h-11 min-w-0 justify-start rounded-lg border-slate-400 bg-white px-3 py-2 text-left text-sm whitespace-normal text-slate-900 hover:bg-slate-100 hover:text-slate-900"
+              className="h-auto min-h-11 min-w-0 justify-start rounded-lg border-orange-600 bg-white px-3 py-2 text-left text-sm whitespace-normal text-orange-900 hover:bg-orange-100 hover:text-orange-900"
               data-testid={action.testId}
               onClick={action.onClick}
             >
