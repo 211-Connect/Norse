@@ -6,7 +6,7 @@ import { createLogger } from '@/lib/logger';
 import type { AreaSettingsSource } from '../utils/area-settings';
 import type { GroupingSource } from './v2-grouping';
 import { isV2Body, type V2Response } from './v2-contract';
-import { buildV2Headers, buildV2Url } from './v2-request';
+import { buildV2Headers, buildV2Url, withLocale } from './v2-request';
 import { recordV2Search, type V2SearchSettings } from './v2-telemetry';
 
 const log = createLogger('v2-server');
@@ -14,7 +14,7 @@ const log = createLogger('v2-server');
 const TIMEOUT_MS = 6000;
 
 export async function fetchV2Server(
-  incoming: Pick<URLSearchParams, 'get'>,
+  incoming: URLSearchParams,
   tenantId: string,
 
   locale?: string,
@@ -25,15 +25,7 @@ export async function fetchV2Server(
   if (!API_URL) return null;
   try {
     const res = await instrumentedApiFetch('v2-search')(
-      buildV2Url(
-        API_URL,
-        {
-          get: (key) =>
-            key === 'locale' && locale ? locale : incoming.get(key),
-        },
-        tenantId,
-        areaSettings,
-      ),
+      buildV2Url(API_URL, withLocale(incoming, locale), tenantId, areaSettings),
       {
         headers: buildV2Headers(await getTenantApiKey(tenantId)),
         cache: 'no-store',
