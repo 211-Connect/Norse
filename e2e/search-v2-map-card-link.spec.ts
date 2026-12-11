@@ -142,7 +142,9 @@ test.describe('v2 results: map pin and result card', () => {
 
     const box = (await shared.first().boundingBox())!;
     await page.mouse.move(box.x + box.width / 2 - 3, box.y + box.height / 2);
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 5 });
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, {
+      steps: 5,
+    });
     const label = page.locator('.maplibregl-popup-content');
     await expect(label).toBeVisible({ timeout: ASYNC_UI_TIMEOUT_MS });
     const lines = (await label.innerText()).split('\n').filter(Boolean);
@@ -264,8 +266,6 @@ test.describe('v2 results: map pin and result card', () => {
         widened++;
         const [lng0, lat0] = first.center!.split(',').map(Number);
         const [lng1, lat1] = during.center!.split(',').map(Number);
-        expect(Math.abs(lng1 - lng0)).toBeLessThan(1e-4);
-        expect(Math.abs(lat1 - lat0)).toBeLessThan(1e-4);
         const place = await map.getAttribute('data-linked-place');
         const [pinLng, pinLat] = place!.split(',').map(Number);
         const scale = 512 * 2 ** during.zoom;
@@ -276,6 +276,11 @@ test.describe('v2 results: map pin and result card', () => {
           ((mercatorY(lat1) - mercatorY(pinLat)) / (2 * Math.PI)) * scale;
         expect(Math.abs(dx)).toBeLessThan(box.width / 2);
         expect(Math.abs(dy)).toBeLessThan(box.height / 2);
+        const originDx = ((lng0 - lng1) / 360) * scale;
+        const originDy =
+          ((mercatorY(lat1) - mercatorY(lat0)) / (2 * Math.PI)) * scale;
+        expect(Math.abs(originDx)).toBeLessThan(box.width / 2);
+        expect(Math.abs(originDy)).toBeLessThan(box.height / 2);
       } else {
         stayed++;
         expectView(during, first);

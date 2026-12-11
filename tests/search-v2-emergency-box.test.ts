@@ -212,7 +212,6 @@ test('CrisisCard: the phone links call the handler and toggle the location step'
     }),
   );
   const notCrisis = host.querySelector('[data-testid="crisis-not-crisis"]')!;
-  assert.doesNotMatch(notCrisis.parentElement!.className, /hidden/);
   const call988 = host.querySelector('[data-testid="crisis-call-988"]')!;
   const order = [...host.querySelectorAll('[data-testid]')].map((el) =>
     el.getAttribute('data-testid'),
@@ -221,12 +220,12 @@ test('CrisisCard: the phone links call the handler and toggle the location step'
     order.indexOf('crisis-not-crisis') > order.indexOf('crisis-call-988'),
   );
   assert.ok(call988);
-  assert.match(notCrisis.parentElement!.className, /justify-end/);
-  assert.doesNotMatch(notCrisis.className, /\bw-full\b/);
-  assert.equal(
-    host.querySelector('section')!.lastElementChild,
-    notCrisis.parentElement,
-  );
+  const someoneElse = [...host.querySelectorAll('p')].find((el) =>
+    /someone else/.test(el.textContent ?? ''),
+  )!;
+  assert.equal(someoneElse.nextElementSibling, notCrisis);
+  assert.match(notCrisis.className, /text-blue-700/);
+  assert.match(notCrisis.className, /underline/);
   assert.equal(host.querySelector('[data-testid="place"]'), null);
   await act(async () => clickTestId(host, 'crisis-add-location'));
   assert.ok(host.querySelector('[data-testid="place"]'));

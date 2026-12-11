@@ -21,11 +21,13 @@ import { newSearchNavigationsAtom } from '../v2/results-loading';
 import { useBreakpoint } from '@/app/(app)/shared/hooks/use-breakpoint';
 
 import { useCrisis } from '../v2/use-crisis';
+import { withShortAreaName } from '../v2/need-tier1-names';
 
 import {
   refineQuestionOf,
   styleOf,
   useCrisisTextCheck,
+  useNeedLabels,
   useV2Navigate,
   useV2Search,
   useV2Url,
@@ -441,6 +443,7 @@ export function SearchRefineQuestion({
   const [collapsed, setCollapsed] = useAtom(refineCollapsedAtom);
   const setFlagged = useSetAtom(flaggedAtom);
   const { view, emergencyQ } = useCrisis();
+  const needLabels = useNeedLabels(data);
   const wide = useBreakpoint(CRISIS_SIDE_BREAKPOINT);
   const askedForNext =
     view !== 'medium' && emergencyQ ? [...asked, emergencyQ.id] : asked;
@@ -650,7 +653,7 @@ export function SearchRefineQuestion({
                 onClick={pin.toggle}
               >
                 <span className="min-w-0 text-sm font-semibold">
-                  {question.text}
+                  {withShortAreaName(question, (code) => needLabels.get(code))}
                 </span>
               </Button>
             </h2>
