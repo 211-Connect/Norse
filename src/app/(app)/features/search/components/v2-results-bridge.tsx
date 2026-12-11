@@ -20,6 +20,8 @@ import { emergencyQuestionOf, type V2Response } from '../v2/v2-contract';
 import { v2PinsPageQuery } from '../v2/v2-pins';
 import { cappedListTotal } from '../v2/v2-server-plan';
 import { v2CallFailed, v2Results } from '../v2/v2-results';
+import { LoadedPagesContext, useLoadMorePages } from '../v2/use-loaded-pages';
+import { v2PageCap } from '../v2/v2-server-plan';
 import { ResultsEvents } from './results-events';
 import { V2FailureProvider } from './v2-failure-context';
 
@@ -55,6 +57,21 @@ export function V2ResultsBridge({
     () => v2Results(data, base.results, i18n.language),
     [data, base.results, i18n.language],
   );
+
+  const capped = v2
+    ? cappedListTotal(v2.totalResults, search.showAllResultsOnMap)
+    : null;
+  const loaded = useLoadMorePages({
+    enabled: Boolean(v2) && !isPlaceholderData,
+    params,
+    currentPage: base.currentPage,
+    limit: search.resultsLimit,
+    total: capped?.totalResults ?? 0,
+    cap: v2PageCap(search, search.resultsLimit),
+    tenantId,
+    language: i18n.language,
+    firstResults: v2?.results ?? [],
+  });
 
   const failed = v2CallFailed({
     v2On: featureFlags.enableV2Api,
@@ -112,7 +129,9 @@ export function V2ResultsBridge({
               : {
                   ...base,
                   region: areaFromWords(data) ?? base.region,
-                  results: v2?.results ?? base.results,
+                  results: v2
+                    ? [...v2.results, ...loaded.extraResults]
+                    : base.results,
                   ...(v2
                     ? cappedListTotal(
                         v2.totalResults,
@@ -127,7 +146,9 @@ export function V2ResultsBridge({
                 }
           }
         >
-          {children}
+          <LoadedPagesContext.Provider value={loaded}>
+            {children}
+          </LoadedPagesContext.Provider>
         </SearchResultsProvider>
       </V2FailureProvider>
     </IsV2Context.Provider>

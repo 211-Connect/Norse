@@ -1,17 +1,26 @@
 'use client';
 
 import { useAtomValue } from 'jotai';
-import dynamic from 'next/dynamic';
 import qs from 'qs';
-import { type ReactNode, useCallback, useEffect, useMemo, useRef } from 'react';
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { ArrowUp } from 'lucide-react';
 import { DirectoryPrintControl } from '@/app/(app)/shared/components/directory-print/directory-print-control';
 import { useDefaultDirectoryPdfDocument } from '@/app/(app)/shared/components/directory-print/use-default-directory-pdf-document';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
+import { quickScrollTo } from '@/app/(app)/shared/lib/quick-scroll';
 import { cn } from '@/app/(app)/shared/lib/utils';
 import { usePrintableDirectorySearchContext } from '@/app/(app)/shared/hooks/use-printable-directory-search-context';
 import { getPrintableDirectoryData } from '@/app/(app)/shared/serverActions/search/getPrintableDirectoryData';
+import { Button } from '@/app/(app)/shared/components/ui/button';
 import { ShareButton } from '@/app/(app)/shared/components/share-button';
 import {
   Alert,
@@ -25,18 +34,20 @@ import {
 
 import { useEffectiveSearchParams } from '../context/fixed-search-context';
 import { useSearchResults } from '../context/search-results-context';
+import { usePinPageRequest } from '../hooks/usePinPageRequest';
 import { SearchCardLayoutConfig } from '../types/card-layout-config';
 import { PrintableDirectoryContextBanner } from './printable-directory-context-banner';
 import { RenderResults } from './render-results';
 import { ResultTotal } from './result-total';
+import { createPortal } from 'react-dom';
+import { moreToolsSlotAtom } from '@/app/(app)/shared/store/more-tools';
+import { useBreakpoint } from '@/app/(app)/shared/hooks/use-breakpoint';
+import { LoadMoreResults } from './load-more-results';
 import { ResultsPagination } from './results-pagination';
+import { ResultsToolbarV2 } from './results-toolbar-v2';
 import { SortSelect } from './sort-select';
 import { SaveQueryToDirectoryButton } from './save-query-to-directory-button';
 import { useV2Failure } from './v2-failure-context';
-
-const ResultsSortV2 = dynamic(() =>
-  import('./results-sort-v2').then((m) => m.ResultsSortV2),
-);
 
 const SEARCH_RESULTS_HEADING_ID = 'search-results-heading';
 const PENDING_FOCUS_TARGET_STORAGE_KEY = 'pending-search-focus-target';
@@ -110,6 +121,7 @@ export function ResultsSection({
   const { failed } = useV2Failure();
   const resultsCount = results.length;
   const sectionRef = useRef<HTMLElement>(null);
+  usePinPageRequest();
   const firstResultId = results[0]?._id;
   useEffect(() => {
     if (sectionRef.current) sectionRef.current.scrollTop = 0;
@@ -162,6 +174,38 @@ export function ResultsSection({
 
   const showSort = queryType !== 'hybrid';
 
+  const [scrolledPastScreen, setScrolledPastScreen] = useState(false);
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!v2 || !section) return;
+
+    const update = () => {
+      const inner = section.scrollHeight > section.clientHeight;
+      const scrolled = inner ? section.scrollTop : window.scrollY;
+      const screen = inner ? section.clientHeight : window.innerHeight;
+      setScrolledPastScreen(scrolled > screen);
+    };
+
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    section.addEventListener('scroll', update, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', update);
+      section.removeEventListener('scroll', update);
+    };
+  }, [v2, results]);
+
+  const jumpToTop = useCallback(() => {
+    const section = sectionRef.current;
+    if (section && section.scrollHeight > section.clientHeight) {
+      quickScrollTo(section, 0);
+    } else {
+      quickScrollTo(window, 0);
+    }
+    resultsHeadingRef.current?.focus({ preventScroll: true });
+  }, []);
+
   const loadPrintableData = useCallback(
     (locale: string) => {
       const ids = results
@@ -192,6 +236,32 @@ export function ResultsSection({
     resultsHeadingRef.current?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }, [currentPage, resultsCount, totalResults]);
+
+  const headerSlot = useAtomValue(moreToolsSlotAtom);
+  const isDesktop = useBreakpoint(1280);
+  const toolsInHeader = Boolean(v2 && isDesktop && headerSlot);
+
+  const tools = (
+    <>
+      {resultsCount > 0 && (
+        <DirectoryPrintControl
+          loadData={loadPrintableData}
+          renderDocument={renderPdfDocument}
+        />
+      )}
+      {/* When editing a source, allow saving a query that matches
+        nothing yet — the user may be narrowing it on purpose. */}
+      {(resultsCount > 0 || directoryContext?.source) && (
+        <SaveQueryToDirectoryButton
+          queryTitle={shareTitle}
+          queryParams={serializedQueryParams}
+          directoryContext={directoryContext}
+          disabled={isDirectoryContextLoading}
+        />
+      )}
+      <ShareButton title={shareTitle} body={shareBody} />
+    </>
+  );
 
   return (
     <section
@@ -225,46 +295,15 @@ export function ResultsSection({
             <AlertDescription>{t(aiAlertMessageKey)}</AlertDescription>
           </Alert>
         )}
-        {!failed && (
-          <div className="flex flex-wrap items-center justify-between gap-x-2">
-            {v2 ? <ResultsPagination compact /> : <ResultTotal />}
-            <div
-              className={cn(
-                v2
-                  ? 'flex items-center gap-4 md:contents'
-                  : 'flex flex-wrap justify-end gap-2.5',
-              )}
-            >
-              {v2 && <ResultsSortV2 />}
-              <div
-                className={cn(
-                  'flex items-center gap-2',
-                  v2 ? 'md:gap-2.5' : 'contents',
-                )}
-              >
-                {resultsCount > 0 && (
-                  <DirectoryPrintControl
-                    variant={v2 ? 'icon-below-md' : undefined}
-                    loadData={loadPrintableData}
-                    renderDocument={renderPdfDocument}
-                  />
-                )}
-                {/* When editing a source, allow saving a query that matches
-                  nothing yet — the user may be narrowing it on purpose. */}
-                {(resultsCount > 0 || directoryContext?.source) && (
-                  <SaveQueryToDirectoryButton
-                    queryTitle={shareTitle}
-                    queryParams={serializedQueryParams}
-                    directoryContext={directoryContext}
-                    disabled={isDirectoryContextLoading}
-                  />
-                )}
-                <ShareButton
-                  title={shareTitle}
-                  body={shareBody}
-                  variant={v2 ? 'icon-below-md' : undefined}
-                />
-              </div>
+        {!failed && v2 && (
+          <ResultsToolbarV2 tools={toolsInHeader ? null : tools} />
+        )}
+        {toolsInHeader && headerSlot && createPortal(tools, headerSlot)}
+        {!failed && !v2 && (
+          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-3">
+            <ResultTotal />
+            <div className="flex flex-wrap justify-end gap-2.5">
+              <div className="contents">{tools}</div>
             </div>
           </div>
         )}
@@ -274,7 +313,19 @@ export function ResultsSection({
       <div className="flex flex-col gap-6">
         <RenderResults cardLayout={cardLayout} />
         {!failed && <ResultsPagination />}
+        {v2 && !failed && <LoadMoreResults />}
       </div>
+      {v2 && !failed && resultsCount > 0 && scrolledPastScreen && (
+        <Button
+          type="button"
+          className="fixed right-4 bottom-[calc(max(1rem,env(safe-area-inset-bottom))+4.5rem)] z-30 shadow-md hover:shadow-md md:bottom-4 lg:sticky lg:right-auto lg:bottom-3 lg:self-center print:hidden"
+          onClick={jumpToTop}
+          data-testid="jump-to-top"
+        >
+          <ArrowUp className="size-4" aria-hidden="true" />
+          {t('jump_to_top', 'Jump to top')}
+        </Button>
+      )}
       {footer}
     </section>
   );

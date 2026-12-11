@@ -14,9 +14,13 @@ export function ResultsSortV2() {
   const { query } = useV2Search();
   const isV2 = Boolean(query);
   return (
-    <div className="flex items-center gap-2 md:order-last md:basis-full">
+    <>
       {showsSort({ queryType, isV2 }) && <SortSelect isV2={isV2} />}
+      <span
+        className="bg-control-border h-5 w-px shrink-0 md:hidden"
+        aria-hidden="true"
+      />
       <ToolbarFilterButton />
-    </div>
+    </>
   );
 }

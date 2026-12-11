@@ -13,23 +13,35 @@ export function Footer() {
   const appConfig = useAppConfig();
   const { t } = useTranslation('common');
 
+  const v2 = appConfig.featureFlags.enableV2Api;
   const brand = appConfig.footer.copyright || appConfig.brand.name;
 
   return (
     <footer
       className={cn(
         'mt-12 border-t px-3 py-5 print:mt-6',
+        v2 && 'mt-4 py-1.5',
         appConfig.featureFlags.enableV2Api &&
           appConfig.header.safeExit?.enabled &&
           'max-xl:pb-20',
       )}
     >
       {appConfig.footer?.disclaimer && (
-        <p className="text-muted-foreground mb-4 max-w-prose text-sm">
+        <p
+          className={cn(
+            'text-muted-foreground mb-4 max-w-prose text-sm',
+            v2 && 'mb-1 text-xs',
+          )}
+        >
           {parseHtml(appConfig.footer.disclaimer)}
         </p>
       )}
-      <div className="flex flex-col items-center gap-x-6 gap-y-2 text-xs font-medium sm:flex-row">
+      <div
+        className={cn(
+          'flex flex-col items-center gap-x-6 gap-y-2 text-xs font-medium sm:flex-row',
+          v2 && 'flex-row flex-wrap justify-center gap-y-0',
+        )}
+      >
         <p className="text-muted-foreground">
           {t('footer.copyright', {
             text: `${new Date().getFullYear()}${brand ? ` ${brand}` : ''}`,
@@ -38,7 +50,12 @@ export function Footer() {
 
         <div className="flex flex-wrap items-center justify-center gap-3 print:hidden">
           <nav aria-label="Footer">
-            <ul className="flex flex-wrap items-center justify-center gap-3">
+            <ul
+              className={cn(
+                'flex flex-wrap items-center justify-center gap-3',
+                v2 && 'gap-x-1 gap-y-0',
+              )}
+            >
               {appConfig.pages.privacyPolicyPage.enabled && (
                 <li>
                   <Link
