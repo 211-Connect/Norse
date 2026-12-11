@@ -42,7 +42,8 @@ decode as `null`. `sms` stays `sms`; `café` is sent as `caf%C3%A9`; `50%off` as
 The headers differ per visitor, so they are added in `findResourcesOrigin`,
 which runs only on a Redis miss, and never go into the cache key
 (`search_results:${tenantId}:${locale}:…`). A cache hit sends nothing to
-Norse-API; its `search` event comes from Norse itself (ISS-2927).
+Norse-API; Norse posts its `search` event itself, with the same values
+(`analyticsVisitorContext`, [analytics-events.md](analytics-events.md)).
 
 ## Where the values come from
 
