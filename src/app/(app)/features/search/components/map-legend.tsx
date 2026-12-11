@@ -6,7 +6,6 @@ import {
   SEARCH_AREA_COLOR,
   SEARCH_AREA_FILL_OPACITY,
   SEARCH_RADIUS_COLOR,
-  SEARCH_RADIUS_FILL_OPACITY,
   SEARCH_REACH_COLOR,
 } from '@/app/(app)/shared/components/map/map-shared';
 import { toCountOnSubtleColor } from '@/app/(app)/shared/components/map/maplibre/points-layer';
@@ -103,14 +102,14 @@ function LegendArea() {
   );
 }
 
-/** As on the map: the point search's radius, a yellow circle over its faint fill. */
+/** As on the map: the point search's radius, a dashed yellow circle over a faint fill. */
 function LegendRadius() {
   return (
     <span
-      className="size-3 shrink-0 rounded-full border-2"
+      className="size-3 shrink-0 rounded-full border-2 border-dashed"
       style={{
         borderColor: SEARCH_RADIUS_COLOR,
-        backgroundColor: `color-mix(in srgb, ${SEARCH_RADIUS_COLOR} ${SEARCH_RADIUS_FILL_OPACITY * 100 * 2}%, transparent)`,
+        backgroundColor: `color-mix(in srgb, ${SEARCH_RADIUS_COLOR} 15%, transparent)`,
       }}
     />
   );
@@ -205,17 +204,6 @@ export function MapLegend({
             })}
           </li>
         ) : null}
-        {searchRadiusMiles ? (
-          <li className={ROW} data-testid="map-legend-radius">
-            <LegendSymbol>
-              <LegendRadius />
-            </LegendSymbol>
-            {t('map_legend_radius', {
-              miles: searchRadiusMiles,
-              defaultValue: 'Within {{miles}} miles',
-            })}
-          </li>
-        ) : null}
         {rows.inList && (
           <li className={ROW}>
             <LegendSymbol>
@@ -264,6 +252,17 @@ export function MapLegend({
             })}
           </li>
         )}
+        {searchRadiusMiles ? (
+          <li className={ROW} data-testid="map-legend-radius">
+            <LegendSymbol>
+              <LegendRadius />
+            </LegendSymbol>
+            {t('map_legend_radius', {
+              miles: searchRadiusMiles,
+              defaultValue: 'Within {{miles}} miles',
+            })}
+          </li>
+        ) : null}
         {locations.user && (
           <li className={ROW} data-testid="map-legend-user-location">
             <LegendSymbol>

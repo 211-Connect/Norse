@@ -28,6 +28,7 @@ import {
   SEARCH_AREA_FILL_OPACITY,
   SEARCH_RADIUS_COLOR,
   SEARCH_RADIUS_FILL_OPACITY,
+  SEARCH_RADIUS_LINE_OPACITY,
   SEARCH_REACH_COLOR,
   SEARCH_REACH_DASH,
   SEARCH_REACH_FILL_OPACITY,
@@ -783,7 +784,8 @@ export function Map({
           paint: {
             'line-color': areaColor,
             'line-width': 2,
-            'line-opacity': 0.8,
+            'line-opacity': isRadius ? SEARCH_RADIUS_LINE_OPACITY : 0.8,
+            ...(isRadius && { 'line-dasharray': SEARCH_REACH_DASH }),
           },
         },
         beforeId,

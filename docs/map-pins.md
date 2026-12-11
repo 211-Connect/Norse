@@ -161,7 +161,8 @@ MapContainer
   search shows neither (docs/area-search.md).
 - **Radius outline.** A point search with a radius (`distance` 1+, not "Any")
   outlines the circle it covers around the searched point, in yellow like the
-  point: a 2px outline over a faint fill, drawn under the results, as an area
+  point and subtle like a Region's reach: a dashed, see-through 2px outline
+  over a faint fill, drawn under the results, as an area
   search outlines its Region. The circle is computed in the browser
   (`toCirclePolygon`, 64 steps on the sphere) and goes through the same path
   as a Region's outline (`searchAreaKind: 'radius'`), so the view fits it
