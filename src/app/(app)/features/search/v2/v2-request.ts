@@ -110,6 +110,15 @@ function validV2Value(
   }
 }
 
+export function withLocale(
+  incoming: URLSearchParams,
+  locale?: string,
+): URLSearchParams {
+  const params = new URLSearchParams(incoming);
+  if (locale) params.set('locale', locale);
+  return params;
+}
+
 export function buildV2Url(
   apiUrl: string,
   incoming: Pick<URLSearchParams, 'get'> &
