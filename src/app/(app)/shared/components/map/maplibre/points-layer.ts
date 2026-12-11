@@ -45,9 +45,9 @@ const COUNT_RADIUS_PX = 9;
 const MAX_COUNT_RADIUS_PX = 11;
 
 /** How much larger a circle is while hovered, and while its popup is open. */
-const HOVER_GROWTH_PX = 0;
+const HOVER_SCALE = 1.5;
+const HOVER_MIN_RADIUS_PX = 7;
 const SELECTED_GROWTH_PX = 3;
-const LINKED_GROWTH_PX = 0;
 
 /** How far the circle behind a shared address sits, until its count shows. */
 const STACK_OFFSET_PX = 1.5;
@@ -128,18 +128,19 @@ const radiusAt = (zoom: number): ExpressionSpecification | number =>
       ]
     : valueAt(BASE_RADIUS, zoom);
 
-/** The active source's circles grow: a little on hover, more while selected. */
-const GROWTH: ExpressionSpecification = [
+/**
+ * The active source's circles grow: 1.5 times on hover (never under a minimum,
+ * so a hovered pin stays visible zoomed far out), more while selected.
+ */
+const activeRadiusAt = (zoom: number): ExpressionSpecification => [
   'case',
-  ['get', 'linked'],
-  LINKED_GROWTH_PX,
-  ['case', ['get', 'selected'], SELECTED_GROWTH_PX, HOVER_GROWTH_PX],
+  ['all', ['get', 'selected'], ['!', ['get', 'linked']]],
+  ['+', radiusAt(zoom), SELECTED_GROWTH_PX],
+  ['max', ['*', radiusAt(zoom), HOVER_SCALE], HOVER_MIN_RADIUS_PX],
 ];
 
 const toRadius = (tone: Tone) =>
-  byZoom((zoom) =>
-    tone === 'active' ? ['+', radiusAt(zoom), GROWTH] : radiusAt(zoom),
-  );
+  byZoom((zoom) => (tone === 'active' ? activeRadiusAt(zoom) : radiusAt(zoom)));
 
 /**
  * A count's image is drawn at its circle's radius at city level and scaled
@@ -150,7 +151,7 @@ const toCountIconSize = (tone: Tone) =>
     zoom >= COUNTS_MIN_ZOOM
       ? [
           '/',
-          tone === 'active' ? ['+', radiusAt(zoom), GROWTH] : radiusAt(zoom),
+          tone === 'active' ? activeRadiusAt(zoom) : radiusAt(zoom),
           COUNT_IMAGE_RADIUS,
         ]
       : 1,

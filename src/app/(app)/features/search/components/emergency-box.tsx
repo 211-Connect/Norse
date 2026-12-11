@@ -134,7 +134,7 @@ export function EmergencyBox({
     return (
       <section
         aria-label={t('v2_emergency_help', 'Emergency help')}
-        className="flex flex-col gap-2 rounded-lg border border-primary/30 bg-primary/10 p-3 md:gap-3 md:p-4"
+        className="flex flex-col gap-2 rounded-lg border border-slate-300 bg-slate-50 p-3 md:gap-3 md:p-4"
         data-testid="crisis-prompt"
         role="status"
       >
@@ -155,7 +155,7 @@ export function EmergencyBox({
               variant="outline"
               key={action.testId}
               type="button"
-              className="h-auto min-h-11 min-w-0 justify-start rounded-lg border-primary bg-white px-3 py-2 text-left text-sm whitespace-normal text-primary"
+              className="h-auto min-h-11 min-w-0 justify-start rounded-lg border-slate-400 bg-white px-3 py-2 text-left text-sm whitespace-normal text-slate-900 hover:bg-slate-100 hover:text-slate-900"
               data-testid={action.testId}
               onClick={action.onClick}
             >
@@ -235,8 +235,8 @@ export function EmergencyBox({
 const CRISIS_BUTTON =
   'flex min-h-14 w-full items-center justify-center gap-2 rounded-lg px-4 text-lg font-semibold no-underline md:flex-1';
 
-export const NOT_CRISIS_BUTTON =
-  'h-auto min-h-11 whitespace-normal border-2 border-emerald-700 bg-emerald-50 px-3 text-sm font-semibold text-emerald-900 hover:bg-emerald-100 hover:text-emerald-900 focus-visible:ring-emerald-700';
+const NOT_CRISIS_LINK =
+  'mt-3 h-auto min-h-11 justify-start px-0 text-left text-sm font-medium whitespace-normal text-blue-700 underline underline-offset-2 hover:text-blue-900';
 
 const CRISIS_LINK =
   'h-auto min-h-11 justify-start px-1 text-left text-sm font-semibold whitespace-normal text-red-700 underline';
@@ -308,6 +308,15 @@ export function CrisisCard({
           'Calling for someone else? 988 helps you help them.',
         )}
       </p>
+      <Button
+        variant="link"
+        type="button"
+        className={NOT_CRISIS_LINK}
+        data-testid="crisis-not-crisis"
+        onClick={onNotCrisis}
+      >
+        {t('v2_crisis_not_crisis', 'Not in a crisis? See regular results')}
+      </Button>
       {locationStep && (
         <div className="flex flex-col gap-1">
           <Button
@@ -323,17 +332,6 @@ export function CrisisCard({
           {placeOpen && locationStep}
         </div>
       )}
-      <div className="flex justify-end">
-        <Button
-          variant="outline"
-          type="button"
-          className={NOT_CRISIS_BUTTON}
-          data-testid="crisis-not-crisis"
-          onClick={onNotCrisis}
-        >
-          {t('v2_crisis_not_crisis', 'Not in a crisis? See regular results')}
-        </Button>
-      </div>
     </section>
   );
 }
