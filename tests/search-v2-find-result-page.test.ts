@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import {
   cardShowing,
   findResultPage,
+  serviceUrlOf,
 } from '../src/app/(app)/features/search/v2/find-result-page';
 
 const hit = (id: string) => ({ _id: id, _source: { id } });
@@ -68,4 +69,11 @@ test('findResultPage opens the page of the leader when the pin is a hidden follo
     locale: 'en',
   });
   assert.deepEqual(found, { page: 3, cardId: 'lead' });
+});
+
+test('serviceUrlOf: a pin with no card to scroll to opens its service page', () => {
+  assert.equal(serviceUrlOf('en', 'abc-1'), '/en/search/abc-1');
+  assert.equal(serviceUrlOf('es', 'a b'), '/es/search/a%20b');
+  assert.equal(serviceUrlOf('en', null), null);
+  assert.equal(serviceUrlOf('en', undefined), null);
 });

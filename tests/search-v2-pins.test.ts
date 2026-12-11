@@ -163,3 +163,15 @@ test('buildPinsUrl: sends every param the list request sends, except paging', as
   assert.deepEqual(missing, []);
   for (const key of paging) assert.equal(pins.has(key), false, key);
 });
+
+test('buildPinsUrl: drops a value the list request drops, so a bad link still gets pins', () => {
+  const incoming = new URLSearchParams(
+    'query=food&urgency=U-9&clarify=maybe&distance=ten&coords=-76.1,43.0',
+  );
+  const pins = new URL(buildPinsUrl('http://api', incoming, 'T-1')).searchParams;
+  assert.equal(pins.has('urgency'), false);
+  assert.equal(pins.has('clarify'), false);
+  assert.equal(pins.has('distance'), false);
+  assert.equal(pins.get('query'), 'food');
+  assert.equal(pins.get('coords'), '-76.1,43.0');
+});
