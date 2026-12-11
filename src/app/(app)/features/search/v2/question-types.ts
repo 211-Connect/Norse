@@ -16,3 +16,8 @@ export type Question = {
   multi?: boolean;
   answers: Answer[];
 };
+
+export const preselectedLabels = (
+  question: Pick<Question, 'answers'> | undefined,
+): string[] =>
+  (question?.answers ?? []).filter((a) => a.preselected).map((a) => a.label);
