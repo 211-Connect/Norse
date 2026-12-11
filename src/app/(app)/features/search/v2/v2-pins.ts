@@ -50,8 +50,8 @@ export function pinsCallString(
   return new URLSearchParams(picked).toString();
 }
 
-function dropInvalidPlace(params: URLSearchParams) {
-  for (const key of ['coords', 'distance'] as const) {
+function dropInvalid(params: URLSearchParams) {
+  for (const key of V2_FORWARD) {
     const raw = params.get(key);
     if (raw && !validV2Value(key, raw, null)) params.delete(key);
   }
@@ -64,7 +64,7 @@ export function buildPinsUrl(
   areaSettings?: (AreaSettingsSource & GroupingSource & TownSource) | null,
 ): string {
   const outgoing = new URLSearchParams(pinsCallString(incoming));
-  dropInvalidPlace(outgoing);
+  dropInvalid(outgoing);
   keepOneArea(outgoing);
   addAreaSettings(outgoing, areaSettings);
   addGrouping(outgoing, areaSettings);

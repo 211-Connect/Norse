@@ -284,7 +284,7 @@ export function hotlinesOf(q?: Pick<V2Question, 'hotlines'>): V2Hotline[] {
 }
 
 const needCovers = (pick: string, code: string) =>
-  code === pick || code.startsWith(`${pick}-`) || pick.startsWith(`${code}-`);
+  code === pick || code.startsWith(`${pick}-`);
 
 export type NeedsGroup = 'all' | 'some' | 'none';
 

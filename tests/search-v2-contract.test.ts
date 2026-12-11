@@ -75,6 +75,17 @@ test('groupByMatchedNeeds: a broad pick counts as matched by its narrower tag', 
   );
 });
 
+test('groupByMatchedNeeds: a broad tag does not cover a narrower pick', () => {
+  assert.deepStrictEqual(
+    groupByMatchedNeeds([{ matched_needs: ['N-HOU', 'N-SAF-01'] }], [
+      'N-HOU-01',
+      'N-SAF-01',
+      'N-HOU',
+    ]),
+    ['some'],
+  );
+});
+
 test('groupByMatchedNeeds: one selected need gives only all or none', () => {
   assert.deepStrictEqual(
     groupByMatchedNeeds(
