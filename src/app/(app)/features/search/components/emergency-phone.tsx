@@ -52,7 +52,10 @@ export function EmergencyPhone({
   }, [open]);
 
   return (
-    <div ref={root} className="relative shrink-0 print:hidden">
+    <div
+      ref={root}
+      className="relative shrink-0 group-has-[textarea:focus]/bar:hidden print:hidden"
+    >
       <Button
         type="button"
         variant="outline"

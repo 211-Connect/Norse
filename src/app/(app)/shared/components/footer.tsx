@@ -20,7 +20,7 @@ export function Footer() {
     <footer
       className={cn(
         'mt-12 border-t px-3 py-5 print:mt-6',
-        v2 && 'mt-4 py-1.5',
+        v2 && 'mt-2 bg-white py-3',
         appConfig.featureFlags.enableV2Api &&
           appConfig.header.safeExit?.enabled &&
           'max-xl:pb-20',

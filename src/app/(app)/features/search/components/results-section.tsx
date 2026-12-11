@@ -283,7 +283,7 @@ export function ResultsSection({
         Search Results
       </h2>
       {header}
-      <div className="flex flex-col gap-3 print:hidden">
+      <div className="contents print:hidden">
         {directoryContext && (
           <PrintableDirectoryContextBanner
             context={directoryContext}
@@ -318,14 +318,13 @@ export function ResultsSection({
       {v2 && !failed && resultsCount > 0 && scrolledPastScreen && (
         <Button
           type="button"
-          size="icon"
-          className="fixed right-4 bottom-[calc(max(1rem,env(safe-area-inset-bottom))+4.5rem)] z-30 size-11 shrink-0 rounded-full shadow-md hover:shadow-md md:bottom-4 lg:sticky lg:right-auto lg:bottom-3 lg:self-center print:hidden"
+          className="fixed right-4 bottom-[calc(max(1rem,env(safe-area-inset-bottom))+4.5rem)] z-30 h-11 shrink-0 gap-2 rounded-full px-6 shadow-md hover:shadow-md md:bottom-4 lg:sticky lg:right-auto lg:bottom-3 lg:self-center print:hidden"
           onClick={jumpToTop}
           data-testid="jump-to-top"
           aria-label={t('jump_to_top', 'Jump to top')}
-          title={t('jump_to_top', 'Jump to top')}
         >
           <ArrowUp className="size-5" aria-hidden="true" />
+          {t('jump_to_top', 'Jump to top')}
         </Button>
       )}
       {footer}
