@@ -104,7 +104,7 @@ export function V2ResultsBridge({
     retrying: isFetching,
   };
   return (
-    <IsV2Context.Provider value={Boolean(v2)}>
+    <IsV2Context.Provider value={Boolean(query)}>
       {events && (
         <ResultsEvents
           results={events.results}

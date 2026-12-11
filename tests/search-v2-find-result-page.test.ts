@@ -1,5 +1,6 @@
 // Which page and card a map pin belongs to when its result is not on the shown page.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import {
@@ -76,4 +77,12 @@ test('serviceUrlOf: a pin with no card to scroll to opens its service page', () 
   assert.equal(serviceUrlOf('es', 'a b'), '/es/search/a%20b');
   assert.equal(serviceUrlOf('en', null), null);
   assert.equal(serviceUrlOf('en', undefined), null);
+});
+
+test('useIsV2 tells whether the search runs on v2 (query text), before its data loads', () => {
+  const s = readFileSync(
+    'src/app/(app)/features/search/components/v2-results-bridge.tsx',
+    'utf8',
+  );
+  assert.match(s, /<IsV2Context\.Provider value=\{Boolean\(query\)\}>/);
 });
