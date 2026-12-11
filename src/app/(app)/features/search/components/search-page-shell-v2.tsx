@@ -77,7 +77,7 @@ export function SearchPageShellV2({
     <div
       ref={shellRef}
       className={cn(
-        'flex h-full w-full flex-col md:flex-row lg:h-[calc(100dvh-var(--shell-top,6.5rem)-var(--shell-bottom,0px))] lg:-mb-10 lg:min-h-96 lg:overflow-hidden',
+        'flex h-full w-full flex-col md:flex-row lg:h-[calc(100dvh-var(--shell-top,6.5rem)-var(--shell-bottom,0px))] lg:min-h-96 lg:overflow-hidden',
         phoneMap && 'fixed inset-0 z-40 h-dvh bg-white',
       )}
       data-testid="search-shell"

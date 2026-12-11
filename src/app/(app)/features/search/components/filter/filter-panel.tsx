@@ -30,6 +30,9 @@ import { useFacetUiConfig } from './use-facet-ui-config';
 import { useScrollOffset } from './use-scroll-offset';
 import { useSearchResultsNavigation } from './use-search-results-navigation';
 
+const FilterPanelV2EmergencyChips = dynamic(() =>
+  import('./filter-panel-v2').then((m) => m.FilterPanelV2EmergencyChips),
+);
 const FilterPanelV2Emergency = dynamic(() =>
   import('./filter-panel-v2').then((m) => m.FilterPanelV2Emergency),
 );
@@ -116,6 +119,7 @@ export function FilterPanel({
           inlineSearch={v2}
           locationAside={v2 ? distanceControl : undefined}
           searchAside={v2 ? <FilterPanelV2Emergency /> : undefined}
+          searchFocusAside={v2 ? <FilterPanelV2EmergencyChips /> : undefined}
           legacyAiClarifyState={legacyAiClarifyState}
           onLegacyAiClarifyAction={onLegacyAiClarifyAction}
           searchIntent={searchIntent}
