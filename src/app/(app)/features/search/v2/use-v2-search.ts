@@ -13,6 +13,7 @@ import {
   useCallback,
   useContext,
   useMemo,
+  useSyncExternalStore,
   useTransition,
   type ReactNode,
 } from 'react';
@@ -30,6 +31,11 @@ import {
 import { v2QueryText } from '../utils/v2-query-text';
 import { resultsBlockedWithoutPlace } from './guide-rules';
 import { resultsUrlFor } from './landing';
+import {
+  isForeignUrgency,
+  markUrgency,
+  subscribeUrgencyMarks,
+} from './urgency-marks';
 import { v2ApiPath } from './v2-request';
 import { v2PageCap } from './v2-server-plan';
 import { seededResult } from './v2-seed-result';
@@ -57,10 +63,22 @@ const list = (value: string | null) =>
     .filter(Boolean);
 
 export function useV2Url() {
-  const params = useSearchParams()!;
-  const query = v2QueryText(params);
+  const raw = useSearchParams()!;
+  const query = v2QueryText(raw);
+  const foreignUrgency = useSyncExternalStore(
+    subscribeUrgencyMarks,
+    () => isForeignUrgency(query, raw.get('urgency')),
+    () => false,
+  );
+  const params = useMemo(() => {
+    if (!foreignUrgency) return raw;
+    const own = new URLSearchParams(raw.toString());
+    own.delete('urgency');
+    return own;
+  }, [raw, foreignUrgency]);
   return {
     params,
+    foreignUrgency,
     query,
     needs: list(withoutNX(params.get('needs'))),
     passedNeeds: list(params.get('passed_needs')),
@@ -235,6 +253,12 @@ export function useV2Prefetch() {
   );
 }
 
+function rememberAnswer(changes: V2Changes, next: URLSearchParams) {
+  if (typeof changes.urgency === 'string') {
+    markUrgency(v2QueryText(next), changes.urgency);
+  }
+}
+
 export function useV2Navigate() {
   const { params, needs, passedNeeds, asked } = useV2Url();
   const appConfig = useAppConfig();
@@ -245,6 +269,7 @@ export function useV2Navigate() {
   const write = useCallback(
     (changes: V2Changes, history: 'push' | 'replace' = 'push') => {
       const next = nextV2Params(params, changes);
+      rememberAnswer(changes, next);
       startTransition(() => {
         router[history](`${pathname}?${next.toString()}`, { scroll: false });
       });
@@ -266,6 +291,7 @@ export function useV2Navigate() {
   const toResults = useCallback(
     (changes: V2Changes = {}, history: 'push' | 'replace' = 'push') => {
       const next = nextV2Params(params, changes);
+      rememberAnswer(changes, next);
       startTransition(() => {
         router[history](
           resultsUrlFor(next.toString(), appConfig.search.searchEngine),

@@ -120,7 +120,6 @@ export function FilterPanel({
       </div>
       {v2 && <FilterPanelV2Refine />}
       <FilterPanelDistance
-        className="mt-3"
         disabled={isPending}
         onValueChange={handleDistanceChange}
       />

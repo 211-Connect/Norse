@@ -1,3 +1,4 @@
+import { useTrackV2Search } from '../v2/use-track-v2-search';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import { useSearchSurface } from '@/app/(app)/shared/hooks/use-search-surface';
 import {
@@ -27,6 +28,7 @@ export const useNavigateClassicSearch = ({
   startTransition,
 }: Args) => {
   const appConfig = useAppConfig();
+  const trackV2 = useTrackV2Search();
   const router = useRouter();
   const searchParams = useSearchParams();
   const search = useAtomValue(searchAtom);
@@ -89,21 +91,30 @@ export const useNavigateClassicSearch = ({
           ...(utmSource ? { utm_source: utmSource } : {}),
         };
 
-        void locationPayload.then(
-          (resolvedLocationPayload) => {
-            trackSearchEvent(
-              queryType,
-              { ...umamiPayload, ...resolvedLocationPayload },
-              appConfig.sessionId,
-            );
-          },
-          (error) => {
-            console.error(
-              'Failed to resolve search location for analytics',
-              error,
-            );
-          },
-        );
+        if (appConfig.featureFlags.enableV2Api) {
+          void trackV2({
+            query: umamiPayload.query,
+            queryLabel: umamiPayload.queryLabel,
+            eventType: queryType,
+            locationPayload,
+          });
+        } else {
+          void locationPayload.then(
+            (resolvedLocationPayload) => {
+              trackSearchEvent(
+                queryType,
+                { ...umamiPayload, ...resolvedLocationPayload },
+                appConfig.sessionId,
+              );
+            },
+            (error) => {
+              console.error(
+                'Failed to resolve search location for analytics',
+                error,
+              );
+            },
+          );
+        }
 
         setDialogOpen?.(false);
         setSearchEntry(ResourceEntry.SearchCard);
@@ -119,6 +130,8 @@ export const useNavigateClassicSearch = ({
       appConfig.search.searchEngine,
       appConfig.tenantId,
       appConfig.sessionId,
+      appConfig.featureFlags.enableV2Api,
+      trackV2,
       distance,
       router,
       search,

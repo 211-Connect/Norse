@@ -16,6 +16,7 @@ import {
   useSearchResults,
 } from '../context/search-results-context';
 import { useV2Facets, useV2Search } from '../v2/use-v2-search';
+import { emergencyQuestionOf } from '../v2/v2-contract';
 import { v2PinsPageQuery } from '../v2/v2-pins';
 import { cappedListTotal } from '../v2/v2-server-plan';
 import { v2CallFailed, v2Results } from '../v2/v2-results';
@@ -87,6 +88,9 @@ export function V2ResultsBridge({
           results={events.results}
           totalResults={events.totalResults}
           widgetId={widgetId}
+          crisis={
+            Boolean(emergencyQuestionOf(data)) || Boolean(params.get('urgency'))
+          }
         />
       )}
       <V2FailureProvider value={failure}>

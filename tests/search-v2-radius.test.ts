@@ -15,6 +15,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
 
 import { SearchResultsProvider } from '../src/app/(app)/features/search/context/search-results-context';
+import { radiusHref } from '../src/app/(app)/features/search/utils/radius';
 import { appConfigContext } from '../src/app/(app)/shared/context/app-config-context';
 import { DISTANCE_SELECT_TRIGGER_ID } from '../src/app/(app)/shared/lib/aria-constants';
 import { searchAtom } from '../src/app/(app)/shared/store/search';
@@ -125,22 +126,44 @@ async function render({
   };
 }
 
-test('v2 search: the radius dropdown sits in the filter panel, as on v1, and not beside Sort', async () => {
-  for (const options of [
-    {},
-    { region: 'place:1772000' },
-    { radiusOptions: [] },
-    { page: 'coords=-76.1,43.0' },
-  ]) {
-    const out = await render(options);
-    assert.deepEqual([out.beside, out.panel], [0, 1]);
-  }
-  assert.match((await render()).besideSort, /id="sort-select"/);
+test('v2 address search with tenant radius values: one radius dropdown, beside Sort', async () => {
+  const out = await render();
+  assert.equal(out.beside, 1);
+  assert.equal(out.panel, 0);
+  assert.match(out.besideSort, /data-testid="radius-select"/);
+  assert.match(out.besideSort, /id="sort-select"/);
 });
 
-test('v2 search without coordinates or area: no radius dropdown', async () => {
+test('v2 area search: the filter panel shows the radius (miles past the area outline)', async () => {
+  const out = await render({ region: 'region-1' });
+  assert.deepEqual([out.beside, out.panel], [0, 1]);
+});
+
+test('v2 search without coordinates: no radius dropdown', async () => {
   const out = await render({ page: 'query=food', coordinates: null });
   assert.deepEqual([out.beside, out.panel], [0, 0]);
+});
+
+test('v2 tenant without radius values: the filter panel keeps the only radius control', async () => {
+  const out = await render({ radiusOptions: [] });
+  assert.deepEqual([out.beside, out.panel], [0, 1]);
+});
+
+test('v2 page with no search text: the filter panel keeps the only radius control', async () => {
+  const out = await render({ page: 'coords=-76.1,43.0' });
+  assert.deepEqual([out.beside, out.panel], [0, 1]);
+});
+
+test('radius choice: new distance in the URL, back on page 1', () => {
+  const href = radiusHref(
+    '/search',
+    new URLSearchParams('query=food&page=3&distance=5'),
+    '10',
+  );
+  const params = new URL(href, 'http://x').searchParams;
+  assert.equal(params.get('distance'), '10');
+  assert.equal(params.get('page'), null);
+  assert.equal(params.get('query'), 'food');
 });
 
 test('wiring: the filter panel has no radius control of its own', () => {

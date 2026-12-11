@@ -11,6 +11,7 @@ import {
 } from '@/app/(app)/features/search/intent';
 import { isDirectResultsLink } from '@/app/(app)/features/search/v2/landing';
 import { isV2Enabled } from '@/app/(app)/features/search/v2/enabled';
+import { appQueryLabel } from '@/app/(app)/features/search/utils/v2-query-text';
 import { PageWrapper } from '@/app/(app)/shared/components/page-wrapper';
 import initTranslations from '@/app/(app)/shared/i18n/i18n';
 import { getAppConfigWithoutHost } from '@/app/(app)/shared/utils/appConfig';
@@ -88,7 +89,7 @@ export default async function FindPage({
       translationData={{ i18nNamespaces, locale, resources }}
       search={{
         query: first('query'),
-        queryLabel: first('query_label'),
+        queryLabel: appQueryLabel(search) ?? undefined,
         location: first('location'),
         coords: first('coords'),
         distance: first('distance'),

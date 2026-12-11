@@ -103,6 +103,7 @@ export function ResultsSection({
   const { t } = useTranslation('page-search');
   const appConfig = useAppConfig();
   const v2 = appConfig.featureFlags.enableV2Api;
+  // On a landing page, the page's own search is not in the query string.
   const searchParams = useEffectiveSearchParams();
   const resultsHeadingRef = useRef<HTMLHeadingElement>(null);
   const { results, totalResults, currentPage } = useSearchResults();

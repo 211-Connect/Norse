@@ -4,7 +4,7 @@ import { instrumentedApiFetch } from '@/lib/telemetry/api-fetch';
 import { createLogger } from '@/lib/logger';
 
 import type { AreaSettingsSource } from '../utils/area-settings';
-import type { V2Response } from './v2-contract';
+import { isV2Body, type V2Response } from './v2-contract';
 import { buildV2Headers, buildV2Url, withLocale } from './v2-request';
 import { recordV2Search, type V2SearchSettings } from './v2-telemetry';
 
@@ -35,8 +35,8 @@ export async function fetchV2Server(
       recordV2Search(null, incoming, areaSettings);
       return null;
     }
-    const body = (await res.json()) as V2Response;
-    const usable = body?.search?.hits ? body : null;
+    const body: unknown = await res.json();
+    const usable = isV2Body(body) ? body : null;
     recordV2Search(usable, incoming, areaSettings);
     return usable;
   } catch (err) {
