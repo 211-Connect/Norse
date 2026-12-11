@@ -230,6 +230,12 @@ export function crisisViewOf(
   return stale ? 'none' : 'medium';
 }
 
+export const emptyShowsCrisisLines = (
+  view: CrisisView,
+  resultCount: number,
+  failed: boolean,
+): boolean => view === 'medium' && resultCount === 0 && !failed;
+
 export const MAX_CRISIS_PINS = 3;
 
 export function crisisPinsOf(

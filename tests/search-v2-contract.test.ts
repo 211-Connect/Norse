@@ -14,6 +14,7 @@ import {
   isWeakMatch,
   crisisPinsOf,
   crisisViewOf,
+  emptyShowsCrisisLines,
   crisisWasLeft,
   orderCrisisResults,
   EMERGENCY_QUESTION_ID,
@@ -1244,4 +1245,12 @@ test('withKeptAnswers: new query text, or no current query, keeps nothing', () =
   const fresh = '/en/search?query=housing';
   assert.equal(withKeptAnswers(fresh, new URLSearchParams()), fresh);
   assert.equal(withKeptAnswers(fresh, null), fresh);
+});
+
+test('F2: an empty list under the crisis prompt shows the crisis lines, not "No results found"', () => {
+  assert.equal(emptyShowsCrisisLines('medium', 0, false), true);
+  assert.equal(emptyShowsCrisisLines('medium', 3, false), false);
+  assert.equal(emptyShowsCrisisLines('none', 0, false), false);
+  assert.equal(emptyShowsCrisisLines('high', 0, false), false);
+  assert.equal(emptyShowsCrisisLines('medium', 0, true), false);
 });

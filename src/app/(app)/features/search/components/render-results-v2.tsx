@@ -24,7 +24,8 @@ import {
 import { milesFrom, searchPointOf } from '../utils/fold-miles';
 import { resultRank } from '../utils/result-rank';
 import { CardLayoutRenderer } from './card-layout-renderer';
-import { CrisisCard } from './emergency-box';
+import { CrisisCard, HotlineNumbers } from './emergency-box';
+import { emergencyLineHotlines } from '@/utils/emergency-hotlines';
 import { SearchRefineQuestion } from './search-follow-up';
 import { FoldLocations } from './fold-locations';
 import { NEED_TIER1_NAMES } from '../v2/need-tier1-names';
@@ -57,6 +58,8 @@ import { useLoadedPages } from '../v2/use-loaded-pages';
 import {
   crisisPinsOf,
   EMERGENCY_QUESTION_ID,
+  emptyShowsCrisisLines,
+  hotlinesOf,
   orderCrisisResults,
 } from '../v2/v2-contract';
 
@@ -256,6 +259,12 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     contactNumber,
     loading: failed,
   });
+  const tenantHotlines = appConfig?.search?.hotlines;
+  const showsCrisisLines = emptyShowsCrisisLines(
+    view,
+    results.length,
+    failed,
+  );
   const searchPoint = region ? null : searchPointOf(params.get('coords'));
 
   const crisisCard = (
@@ -314,7 +323,18 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
           tooLong={isV2QueryTooLong(params)}
         />
       ) : (
-        results.length === 0 && <NoResultsCard />
+        results.length === 0 &&
+        (showsCrisisLines ? (
+          <HotlineNumbers
+            soft
+            hotlines={emergencyLineHotlines(
+              tenantHotlines,
+              hotlinesOf(emergencyQ),
+            )}
+          />
+        ) : (
+          <NoResultsCard />
+        ))
       )}
       {note && (
         <ResultsNoteView note={note} savedPlace={savedPlace} onChange={write} />
