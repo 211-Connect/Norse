@@ -225,7 +225,7 @@ export const generateMetadata = async ({
     : intent.queryType.stated &&
         intent.queryType.value === 'taxonomy' &&
         intent.query.stated
-      ? parseCommaSeparatedValues(intent.query.value)
+      ? (parseCommaSeparatedValues(intent.query.value) ?? [])
       : [];
   const inRegion = intent.region.stated && intent.location.stated;
   const pointSearch = intent.location.stated && !intent.region.stated;
