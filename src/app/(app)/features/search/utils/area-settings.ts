@@ -8,7 +8,11 @@ import {
 export type AreaSettingsSource = {
   radiusMatch?: unknown;
   unlocatedInAreaSearch?: unknown;
+  defaultRadius?: unknown;
 };
+
+const NO_RADIUS = '0';
+const WHOLE_MILES = /^\d+$/;
 
 const isUnlocated = (value: unknown): value is Unlocated =>
   (UNLOCATED_VALUES as readonly unknown[]).includes(value);
@@ -35,4 +39,14 @@ export function addAreaSettings(
     outgoing.set('radius_match', radiusMatch);
   if (unlocated && !outgoing.has('unlocated'))
     outgoing.set('unlocated', unlocated);
+}
+
+export function addDefaultDistance(
+  outgoing: URLSearchParams,
+  search: AreaSettingsSource | null | undefined,
+): void {
+  if (!outgoing.has('coords') || outgoing.get('region')) return;
+  if (outgoing.has('distance')) return;
+  const radius = String(search?.defaultRadius ?? '').trim();
+  outgoing.set('distance', WHOLE_MILES.test(radius) ? radius : NO_RADIUS);
 }

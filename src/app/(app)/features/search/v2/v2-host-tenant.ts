@@ -8,6 +8,7 @@ export type V2HostConfig = {
   search?: {
     radiusMatch?: unknown;
     unlocatedInAreaSearch?: unknown;
+    defaultRadius?: unknown;
     groupV2ByService?: unknown;
     typedTownV2?: unknown;
 
