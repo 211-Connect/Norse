@@ -757,7 +757,7 @@ export function SearchRefineQuestion() {
                 <Button
                   type="button"
                   disabled={isPending}
-                  className="sticky bottom-0 z-10 h-auto shadow-md min-h-11 rounded-lg px-5 text-sm font-semibold"
+                  className="sticky bottom-[calc(max(1rem,env(safe-area-inset-bottom))+4.5rem)] z-10 h-auto shadow-md min-h-11 md:bottom-0 rounded-lg px-5 text-sm font-semibold"
                   data-testid="refine-continue"
                   onClick={() => answer(picks)}
                 >

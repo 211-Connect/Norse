@@ -60,7 +60,11 @@ export function CardLayoutRenderer({
           }
           data-component-id={item.componentId}
         >
-          <Component result={result} customAttribute={item.customAttribute} />
+          <Component
+            result={result}
+            customAttribute={item.customAttribute}
+            hideDistance={Boolean(distance)}
+          />
           {item.componentId === SearchCardComponentId.ADDRESS && distance}
         </div>
       ),
