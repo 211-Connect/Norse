@@ -53,6 +53,7 @@ import {
   answeredNeedQuestionOf,
   nextV2Params,
   popTrail,
+  dropNeedFromTrail,
   pushTrail,
   withoutNX,
   type TrailEntry,
@@ -370,11 +371,23 @@ export function useV2Navigate(defaultHistory: 'push' | 'replace' = 'push') {
           ),
         );
       }
+      if (Array.isArray(changes.needs) && !('asked' in changes)) {
+        const kept = new Set(changes.needs);
+        const dropped = needs.filter((code) => !kept.has(code));
+        if (dropped.length > 0) {
+          setTrail((trail) =>
+            dropped.reduce<TrailEntry[]>(
+              (acc, code) => dropNeedFromTrail(acc, code),
+              trail,
+            ),
+          );
+        }
+      }
       startTransition(() => {
         router[history](`${pathname}?${next.toString()}`, { scroll: false });
       });
     },
-    [params, query, pathname, router, setTrail, defaultHistory],
+    [params, query, needs, pathname, router, setTrail, defaultHistory],
   );
 
   const answer = useCallback(
