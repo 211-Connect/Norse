@@ -10,6 +10,7 @@ import {
   emergencyLineHotlines,
 } from '../src/app/(app)/features/search/components/emergency-line';
 import { appConfigContext } from '../src/app/(app)/shared/context/app-config-context';
+import { hotlineHelp } from '../src/utils/emergency-hotlines';
 import { searchHotlinesFor } from '../src/utils/hotlines';
 
 const numbers = (list: { number: string }[]) => list.map((h) => h.number);
@@ -265,21 +266,35 @@ test('EmergencyLine: 911 and 988 each carry one plain help line, tenant lines do
       createElement(EmergencyLine),
     ),
   );
-  assert.match(html, /911: police, fire or ambulance, now\./);
-  assert.match(
-    html,
-    /988: call or text if you feel unsafe or in emotional crisis\./,
+  assert.match(html, /data-testid="always-on-911-link"/);
+  assert.match(html, /data-testid="always-on-988-link"/);
+  assert.match(html, /data-testid="always-on-555-0100-link"/);
+  assert.equal(html.match(/data-state="closed"/g)?.length, 2);
+  assert.equal(
+    hotlineHelp({ label: 'Emergency', number: '911' })?.text,
+    '911: police, fire or ambulance, now.',
   );
-  assert.match(html, /data-testid="always-on-911-help"/);
-  assert.doesNotMatch(html, /always-on-555-0100-help/);
+  assert.equal(
+    hotlineHelp({ label: 'Crisis line', number: '988' })?.text,
+    '988: call or text if you feel unsafe or in emotional crisis.',
+  );
+  assert.equal(
+    hotlineHelp({ label: 'Local line', number: '555-0100' }),
+    undefined,
+  );
 });
 
-test('EmergencyLine: help lines are hover and focus tooltips on desktop only, linked by aria-describedby', () => {
+test('EmergencyLine: help lines are portal tooltips on desktop only, opened by hover and focus', () => {
   const html = renderToStaticMarkup(createElement(EmergencyLine));
-  assert.match(html, /aria-describedby="always-on-911-help"/);
-  assert.match(html, /id="always-on-988-help"[^>]*role="tooltip"/);
-  assert.match(html, /class="[^"]*\bhidden\b[^"]*md:group-hover:block/);
-  assert.match(html, /md:group-focus-within:block/);
+  assert.doesNotMatch(html, /role="tooltip"/);
+  assert.doesNotMatch(html, /police, fire or ambulance/);
+  const source = readFileSync(
+    'src/app/(app)/features/search/components/emergency-line.tsx',
+    'utf8',
+  );
+  assert.match(source, /<TooltipTrigger asChild>\{button\}<\/TooltipTrigger>/);
+  assert.match(source, /data-testid=\{`always-on-\$\{line\.number\}-help`\}/);
+  assert.match(source, /className="hidden [^"]*\bmd:block"/);
 });
 
 test('the crisis popup adds a short label per default line, in English and Spanish', () => {
