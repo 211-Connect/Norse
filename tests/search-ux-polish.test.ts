@@ -434,8 +434,8 @@ test('possible-crisis question: copy in the card fallbacks, en and es', () => {
   const card = read(`${APP}features/search/components/search-follow-up.tsx`);
   const COPY = {
     v2_crisis_prompt: [
-      'Is anyone in danger right now?',
-      '¿Hay alguien en peligro en este momento?',
+      'Are you or someone else in danger right now?',
+      '¿Usted u otra persona está en peligro en este momento?',
     ],
     v2_crisis_yes_now: [
       'Yes, someone is in danger',
@@ -453,7 +453,11 @@ test('possible-crisis question: copy in the card fallbacks, en and es', () => {
     }
   }
   for (const [key, [en]] of Object.entries(COPY)) {
-    assert.ok(card.includes(`t('${key}', '${en}')`), key);
+    assert.ok(
+      card.replace(/\s+/g, ' ').includes(`t( '${key}', '${en}', )`) ||
+        card.replace(/\s+/g, ' ').includes(`t('${key}', '${en}')`),
+      key,
+    );
   }
 });
 
