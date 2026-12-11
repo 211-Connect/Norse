@@ -39,6 +39,7 @@
   "map_legend_area": "د لټون ساحه: {{name}}",
   "map_legend_list": "په دې پاڼه کې",
   "map_legend_user": "ستاسو ځای",
+  "map_legend_search_location": "د لټون ځای",
   "map_legend_other": "په بله پاڼه کې",
   "map_legend_site": "سرچینې په یوه پته (زوم ان)",
   "map_pins_loading": "ټول ځایونه بارول کیږي…"

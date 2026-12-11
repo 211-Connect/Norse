@@ -39,6 +39,7 @@
   "map_legend_area": "搜尋區域：{{name}}",
   "map_legend_list": "本頁",
   "map_legend_user": "您的位置",
+  "map_legend_search_location": "搜尋位置",
   "map_legend_other": "在另一頁",
   "map_legend_site": "一個地址的資源（放大）",
   "map_pins_loading": "正在加載所有位置…"

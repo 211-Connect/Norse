@@ -39,6 +39,7 @@
   "map_legend_area": "खोज क्षेत्र: {{name}}",
   "map_legend_list": "यस पृष्ठमा",
   "map_legend_user": "तपाईंको स्थान",
+  "map_legend_search_location": "खोज स्थान",
   "map_legend_other": "अर्को पृष्ठमा",
   "map_legend_site": "एउटै ठेगानामा स्रोतहरू (जुम इन)",
   "map_pins_loading": "सबै स्थानहरू लोड गर्दै..."

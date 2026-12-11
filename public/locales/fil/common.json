@@ -346,6 +346,7 @@
   "map": {
     "controls_label": "Pag-zoom sa mapa",
     "zoom_in": "Mag-zoom in",
-    "zoom_out": "Mag-zoom out"
+    "zoom_out": "Mag-zoom out",
+    "loading_area": "Nilo-load ang lugar…"
   }
 }

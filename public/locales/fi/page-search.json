@@ -39,6 +39,7 @@
   "map_legend_area": "Hakualue: {{name}}",
   "map_legend_list": "Tällä sivulla",
   "map_legend_user": "Sijaintisi",
+  "map_legend_search_location": "Hakusijainti",
   "map_legend_other": "Toisella sivulla",
   "map_legend_site": "Resurssit yhdessä osoitteessa (suurenna)",
   "map_pins_loading": "Ladataan kaikkia sijainteja…"

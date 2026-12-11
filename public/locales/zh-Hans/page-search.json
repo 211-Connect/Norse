@@ -39,6 +39,7 @@
   "map_legend_area": "搜索区域：{{name}}",
   "map_legend_list": "本页",
   "map_legend_user": "您的位置",
+  "map_legend_search_location": "搜索位置",
   "map_legend_other": "在另一页",
   "map_legend_site": "一个地址的资源（放大）",
   "map_pins_loading": "正在加载所有位置…"

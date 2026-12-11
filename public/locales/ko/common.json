@@ -346,6 +346,7 @@
   "map": {
     "controls_label": "지도 확대/축소",
     "zoom_in": "확대",
-    "zoom_out": "축소하기"
+    "zoom_out": "축소하기",
+    "loading_area": "지역을 불러오는 중…"
   }
 }

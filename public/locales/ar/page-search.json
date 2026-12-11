@@ -39,6 +39,7 @@
   "map_legend_area": "منطقة البحث: {{name}}",
   "map_legend_list": "في هذه الصفحة",
   "map_legend_user": "موقعك",
+  "map_legend_search_location": "موقع البحث",
   "map_legend_other": "في صفحة أخرى",
   "map_legend_site": "الموارد في عنوان واحد (تكبير)",
   "map_pins_loading": "جارٍ تحميل جميع المواقع..."

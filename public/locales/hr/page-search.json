@@ -39,6 +39,7 @@
   "map_legend_area": "Područje pretraživanja: {{name}}",
   "map_legend_list": "Na ovoj stranici",
   "map_legend_user": "Vaša lokacija",
+  "map_legend_search_location": "Lokacija pretraživanja",
   "map_legend_other": "Na drugoj stranici",
   "map_legend_site": "Resursi na jednoj adresi (uvećaj)",
   "map_pins_loading": "Učitavanje svih lokacija…"

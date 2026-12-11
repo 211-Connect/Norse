@@ -113,8 +113,11 @@ MapContainer
   Below zoom 10 the circle has a second one just behind it, so it reads as a
   stack. From zoom 10 (city level) it shows its count instead, and is at least
   9px in radius (11px for `99+`, above 99) so the digits fit. On a light circle
-  the count is the primary nearly halfway to black (white there is only about
-  2:1), on a list circle the primary's foreground colour. Larger counts stack
+  the count is the primary in bold, the same colour as the circle's ring,
+  darkened only as far as it takes to read 3:1 against the circle
+  (`toCountOnSubtleColor`; white there is only about 2:1); on a list circle the
+  primary's foreground colour, semibold. The legend's sample count uses the
+  same colour. Larger counts stack
   higher within each colour, so a shared address sits above single resources.
   An address counts as in the list if any of its resources is, and its popup
   marks those resources with the same dark dot and a faint tint, listing them
@@ -124,7 +127,8 @@ MapContainer
 - **A legend** in the map's corner explains the two circles ("On this page" and
   "On another page", so a light circle reads as a result still in the search,
   just not on the list's current page), the count on a shared
-  address and the user's location, each row only when the map shows it. Below
+  address and the two location points, each row only when the map shows it.
+  With classic pins (flag off) it shows only the location rows. Below
   `lg`, where the map is 320px high, it stays folded behind a "Map legend"
   button, which shows a spinner while the rest of the circles load.
 - **Zoom buttons** (+ / −) sit in the top-right corner of every MapLibre map
@@ -143,8 +147,20 @@ MapContainer
 - **A map that crashes** never replaces the page. It retries with the current
   page's pins only, then shows a message beside the list, and tries again on the
   next results. Each crash is still reported through the error webhook.
-- **No located results** leave the map on the user's location, or on the tenant's
-  default view without one, and show no legend.
+- **Location points.** A point search (`coords` in the URL) shows the
+  searched point in yellow (`map-search-location`, legend "Search location"):
+  it's part of the first fit. The visitor's device shows in green
+  (`map-user-location`, legend "Your location") only once they have allowed
+  geolocation: the map checks `navigator.permissions` and reads the position
+  quietly, never asking, and keeps it in memory, never in a cookie
+  (`useGrantedDeviceLocation`). It is never part of a fit, as the device can
+  be far from the searched place, and arrives on its own time without moving
+  the map. Within about 100 m of the searched point (after "Use my location")
+  only the green one shows. Both take the results' shape: a white-ringed dot
+  with a halo among circles, a pin among classic pins (`data-shape`). An area
+  search shows neither (docs/area-search.md).
+- **No located results** leave the map on the searched point, or on the
+  tenant's default view without one.
 - **Pins arriving after the reader has used the map** (a drag, wheel, tap or key
   on it) add their circles without refitting, so the map doesn't move under
   them. Otherwise the map fits the whole search once the pins arrive.
@@ -160,6 +176,11 @@ legend is `map-legend`, its loading row `map-legend-loading`, a shared address's
 popup `map-site-popup` with `map-site-popup-resource` links, a single
 resource's popup `map-popup` with its `map-popup-resource` button. One scenario
 ends on a shared address's list, the other on a single resource's button.
+
+The location points are covered in `e2e/search-area.spec.ts` (project
+`area-search`): a point search shows `map-search-location` and its legend row;
+a granted Playwright geolocation far from it adds `map-user-location`, and at
+the searched point leaves only the green one; an area search shows neither.
 
 ## List cap
 

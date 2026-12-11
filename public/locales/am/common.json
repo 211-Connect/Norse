@@ -346,6 +346,7 @@
   "map": {
     "controls_label": "የካርታ አጉላ",
     "zoom_in": "አጉላ",
-    "zoom_out": "አሳንስ"
+    "zoom_out": "አሳንስ",
+    "loading_area": "አካባቢው በመጫን ላይ…"
   }
 }

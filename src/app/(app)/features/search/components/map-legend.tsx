@@ -1,5 +1,5 @@
 import { Info, Loader2 } from 'lucide-react';
-import { type ReactNode, useId, useState } from 'react';
+import { type ReactNode, useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -7,6 +7,7 @@ import {
   SEARCH_AREA_FILL_OPACITY,
   SEARCH_REACH_COLOR,
 } from '@/app/(app)/shared/components/map/map-shared';
+import { toCountOnSubtleColor } from '@/app/(app)/shared/components/map/maplibre/points-layer';
 import { cn } from '@/app/(app)/shared/lib/utils';
 
 function LegendPin({ className }: { className: string }) {
@@ -25,12 +26,53 @@ function LegendPin({ className }: { className: string }) {
   );
 }
 
+/** As on the map: a location dot, larger than a result circle, with a white ring. */
+function LegendDot({ className }: { className: string }) {
+  return (
+    <span
+      className={cn(
+        'size-3 shrink-0 rounded-full shadow-[0_0_0_1px_rgba(0,0,0,0.15)] ring-2 ring-white',
+        className,
+      )}
+    />
+  );
+}
+
+/** The location points the map shows, in the results' shape. */
+export type MapLegendLocations = {
+  /** The visitor's device, green. */
+  user: boolean;
+  /** The point searched from, yellow. */
+  search: boolean;
+  shape: 'dot' | 'pin';
+};
+
 /** As on the map: the primary halfway to white, with a primary ring. */
 const SUBTLE_DOT =
   'bg-[color-mix(in_srgb,hsl(var(--primary))_50%,white)] ring-1 ring-primary';
-/** A count on a light circle, as on the map: the primary nearly halfway to black. */
-const COUNT_ON_SUBTLE =
-  'text-[color-mix(in_srgb,hsl(var(--primary))_55%,black)]';
+/**
+ * A count on a light circle, as on the map: the primary, darkened only as far
+ * as 3:1 needs. Read from the theme once mounted; the primary until then.
+ */
+function useCountOnSubtleColor() {
+  const [color, setColor] = useState<string>();
+
+  useEffect(() => {
+    const [hue, saturation, lightness] = getComputedStyle(
+      document.documentElement,
+    )
+      .getPropertyValue('--primary')
+      .trim()
+      .split(/\s+/);
+    if (lightness) {
+      setColor(
+        toCountOnSubtleColor(`hsl(${hue}, ${saturation}, ${lightness})`),
+      );
+    }
+  }, []);
+
+  return color;
+}
 
 /** Wide enough for the numbered dot, so every label starts at the same place. */
 function LegendSymbol({ children }: { children: ReactNode }) {
@@ -76,7 +118,7 @@ const ROW = 'flex items-center gap-1.5';
 
 export function MapLegend({
   rows,
-  showUserLocation,
+  locations,
   isLoadingPins,
   searchAreaName,
   searchReachMiles,
@@ -86,7 +128,7 @@ export function MapLegend({
   searchAreaName?: string;
   /** Miles past the area the search reaches, drawn as a lighter outline; absent for "Area only". */
   searchReachMiles?: number;
-  showUserLocation: boolean;
+  locations: MapLegendLocations;
   /** The rest of the search's circles are on their way: says so as the last row. */
   isLoadingPins: boolean;
 }) {
@@ -95,6 +137,7 @@ export function MapLegend({
   // Below `lg` the map is 320px high, so the legend waits behind a button.
   const [isOpen, setIsOpen] = useState(false);
   const label = t('map_legend_label', { defaultValue: 'Map legend' });
+  const countColor = useCountOnSubtleColor();
 
   return (
     <div className="pointer-events-none absolute top-2 left-2 flex flex-col items-start gap-1 print:hidden">
@@ -165,10 +208,10 @@ export function MapLegend({
             <LegendSymbol>
               <span
                 className={cn(
-                  'flex size-4 items-center justify-center rounded-full text-[9px] leading-none font-semibold',
+                  'text-primary flex size-4 items-center justify-center rounded-full text-[9px] leading-none font-bold',
                   SUBTLE_DOT,
-                  COUNT_ON_SUBTLE,
                 )}
+                style={countColor ? { color: countColor } : undefined}
               >
                 2
               </span>
@@ -178,10 +221,28 @@ export function MapLegend({
             })}
           </li>
         )}
-        {showUserLocation && (
-          <li className={ROW}>
+        {locations.search && (
+          <li className={ROW} data-testid="map-legend-search-location">
             <LegendSymbol>
-              <LegendPin className="text-yellow-500" />
+              {locations.shape === 'dot' ? (
+                <LegendDot className="bg-yellow-400" />
+              ) : (
+                <LegendPin className="text-yellow-500" />
+              )}
+            </LegendSymbol>
+            {t('map_legend_search_location', {
+              defaultValue: 'Search location',
+            })}
+          </li>
+        )}
+        {locations.user && (
+          <li className={ROW} data-testid="map-legend-user-location">
+            <LegendSymbol>
+              {locations.shape === 'dot' ? (
+                <LegendDot className="bg-green-600" />
+              ) : (
+                <LegendPin className="text-green-600" />
+              )}
             </LegendSymbol>
             {t('map_legend_user', { defaultValue: 'Your location' })}
           </li>

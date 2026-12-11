@@ -346,6 +346,7 @@
   "map": {
     "controls_label": "د نقشې زوم",
     "zoom_in": "زوم ان کړئ",
-    "zoom_out": "زوم کم کړئ"
+    "zoom_out": "زوم کم کړئ",
+    "loading_area": "سیمه پورته کېږي…"
   }
 }

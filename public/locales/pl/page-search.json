@@ -39,6 +39,7 @@
   "map_legend_area": "Obszar wyszukiwania: {{name}}",
   "map_legend_list": "Na tej stronie",
   "map_legend_user": "Twoja lokalizacja",
+  "map_legend_search_location": "Lokalizacja wyszukiwania",
   "map_legend_other": "Na innej stronie",
   "map_legend_site": "Zasoby pod jednym adresem (powiększ)",
   "map_pins_loading": "Ładowanie wszystkich lokalizacji…"

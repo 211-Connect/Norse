@@ -346,6 +346,7 @@
   "map": {
     "controls_label": "Vakalevutaka na mape",
     "zoom_in": "Vakarabailevutaka",
-    "zoom_out": "Vakarabailevutaka"
+    "zoom_out": "Vakarabailevutaka",
+    "loading_area": "Vakacurumi tiko na yasana…"
   }
 }

@@ -27,27 +27,35 @@ export interface ServiceAreaGeoJSON {
 type MapRendererProps = {
   markers?: MarkerDef[]; // made optional; component will default to []
   serviceArea?: ServiceAreaGeoJSON;
-  usersLocation?: [number, number];
+  /** The visitor's device, green. Omitted: the one the search dialog read. */
+  usersLocation?: [number, number] | null;
+  /** Leave the device out of the fit. */
   disableUserLocation?: boolean;
+  /** The point searched from, yellow: shown and fitted. */
+  searchLocation?: [number, number] | null;
   center?: [number, number];
   zoom?: number;
   /** Small circles for what `markers` leaves out. Only the maplibre adapter, the one in use, draws them. */
   points?: MarkerDef[];
-  /** Outline of the searched area; the user's pin is hidden with it. */
+  /** Outline of the searched area. */
   searchArea?: ServiceAreaGeoJSON;
   /** The searched area grown by the radius, drawn lighter under it. */
   searchReach?: ServiceAreaGeoJSON;
-  /** An area search: no user pin, even before its outline has loaded. */
-  hideUserLocation?: boolean;
+  /** An area search whose outline is still loading: the view waits for it. */
+  awaitSearchArea?: boolean;
 };
-
-const NO_LOCATION: [number, number][] = [];
 
 const MapRenderer = (props: MapRendererProps) => {
   const appConfig = useAppConfig();
   const adapterName = 'maplibre';
   const Map = renderers[adapterName];
-  const userCoords = useAtomValue(userCoordinatesAtom);
+  const dialogCoords = useAtomValue(userCoordinatesAtom);
+  const usersLocation =
+    props.usersLocation !== undefined
+      ? props.usersLocation
+      : dialogCoords.length === 2
+        ? (dialogCoords as [number, number])
+        : null;
 
   if (!Map) {
     return (
@@ -77,13 +85,10 @@ const MapRenderer = (props: MapRendererProps) => {
           zoom={appConfig.search.map.zoom}
           markers={markers}
           serviceArea={props.serviceArea}
-          // An area search shows the area, not the point it was picked from.
-          usersLocation={
-            props.searchArea || props.hideUserLocation
-              ? NO_LOCATION
-              : userCoords
-          }
+          usersLocation={usersLocation}
           disableUserLocation={props.disableUserLocation}
+          searchLocation={props.searchLocation}
+          awaitSearchArea={props.awaitSearchArea}
           points={props.points}
           searchArea={props.searchArea}
           searchReach={props.searchReach}

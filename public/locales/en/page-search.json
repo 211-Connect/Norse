@@ -15,6 +15,7 @@
   "map_legend_reach": "Within {{miles}} miles of {{name}}",
   "map_legend_list": "On this page",
   "map_legend_user": "Your location",
+  "map_legend_search_location": "Search location",
   "map_legend_other": "On another page",
   "map_legend_site": "Resources at one address (zoom in)",
   "map_pins_loading": "Loading all locations…",

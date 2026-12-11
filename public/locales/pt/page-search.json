@@ -39,6 +39,7 @@
   "map_legend_area": "Área de pesquisa: {{name}}",
   "map_legend_list": "Nesta página",
   "map_legend_user": "Sua localização",
+  "map_legend_search_location": "Local da pesquisa",
   "map_legend_other": "Em outra página",
   "map_legend_site": "Recursos em um endereço (aumente o zoom)",
   "map_pins_loading": "Carregando todos os locais…"

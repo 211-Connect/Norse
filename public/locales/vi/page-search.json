@@ -39,6 +39,7 @@
   "map_legend_area": "Khu vực tìm kiếm: {{name}}",
   "map_legend_list": "Trên trang này",
   "map_legend_user": "Vị trí của bạn",
+  "map_legend_search_location": "Vị trí tìm kiếm",
   "map_legend_other": "Trên một trang khác",
   "map_legend_site": "Tài nguyên tại một địa chỉ (phóng to)",
   "map_pins_loading": "Đang tải tất cả các địa điểm…"

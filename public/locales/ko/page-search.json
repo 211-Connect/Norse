@@ -39,6 +39,7 @@
   "map_legend_area": "검색 영역: {{name}}",
   "map_legend_list": "이 페이지에서",
   "map_legend_user": "현재 위치",
+  "map_legend_search_location": "검색 위치",
   "map_legend_other": "다른 페이지에",
   "map_legend_site": "한 주소에 있는 자원들 (확대해 보세요)",
   "map_pins_loading": "모든 위치를 불러오는 중…"

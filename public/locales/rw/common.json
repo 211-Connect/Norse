@@ -346,6 +346,7 @@
   "map": {
     "controls_label": "Kongera imiterere y'ikarita",
     "zoom_in": "Kongeramo imiterere",
-    "zoom_out": "Herekana neza"
+    "zoom_out": "Herekana neza",
+    "loading_area": "Agace karimo gufunguka…"
   }
 }

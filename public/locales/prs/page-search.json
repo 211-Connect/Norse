@@ -39,6 +39,7 @@
   "map_legend_area": "منطقه جستجو: {{name}}",
   "map_legend_list": "در این صفحه",
   "map_legend_user": "موقعیت مکانی شما",
+  "map_legend_search_location": "مکان جستجو",
   "map_legend_other": "در صفحه دیگری",
   "map_legend_site": "منابع در یک آدرس (بزرگنمایی)",
   "map_pins_loading": "در حال بارگذاری همه مکان‌ها…"

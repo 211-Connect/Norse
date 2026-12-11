@@ -39,6 +39,7 @@
   "map_legend_area": "検索エリア: {{name}}",
   "map_legend_list": "このページでは",
   "map_legend_user": "現在地",
+  "map_legend_search_location": "検索地点",
   "map_legend_other": "別のページで",
   "map_legend_site": "1つのアドレスにリソースを集約（拡大表示）",
   "map_pins_loading": "すべての場所を読み込んでいます…"

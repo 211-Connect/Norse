@@ -39,6 +39,7 @@
   "map_legend_area": "Область поиска: {{name}}",
   "map_legend_list": "На этой странице",
   "map_legend_user": "Ваше местоположение",
+  "map_legend_search_location": "Место поиска",
   "map_legend_other": "На другой странице",
   "map_legend_site": "Ресурсы по одному адресу (увеличьте масштаб)",
   "map_pins_loading": "Загрузка всех местоположений…"
