@@ -228,6 +228,22 @@ test('tier-1 name map names every tab without question labels', async () => {
   );
 });
 
+test('the N-ACC tab reads its short name in en and es', async () => {
+  const { tier1Names } =
+    await import('../src/app/(app)/features/search/v2/need-tier1-names');
+  const label = (locale: string) =>
+    needTabsFromApi(
+      [
+        { key: 'all_results', count: 2, areas: [], ids: [], default: true },
+        { key: 'N-ACC', count: 1, areas: ['N-ACC'], ids: [], default: false },
+      ],
+      ['N-ACC-01'],
+      tier1Names(locale),
+    )[1].label;
+  assert.equal(label('en'), 'Helps with Finding Help');
+  assert.equal(label('es'), 'Helps with Orientación');
+});
+
 const tab = (
   key: string,
   count: number,
