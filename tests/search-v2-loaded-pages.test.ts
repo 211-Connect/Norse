@@ -3,6 +3,7 @@ import { test } from 'node:test';
 
 import {
   appendNew,
+  freshPages,
   nextPageOf,
 } from '../src/app/(app)/features/search/v2/loaded-pages';
 
@@ -70,4 +71,22 @@ test('needTabsFor: tab state from another search is empty', () => {
   };
   assert.equal(needTabsFor(state, 'q=food'), state);
   assert.equal(needTabsFor(state, 'q=rent'), NO_NEED_TABS);
+});
+
+test('nextPageOf: stops at the last page inside the result window', () => {
+  const wide = { ...base, total: 50_000 };
+  assert.equal(nextPageOf({ ...wide, extraPages: 398 }), 400);
+  assert.equal(nextPageOf({ ...wide, extraPages: 399 }), null);
+  assert.equal(nextPageOf({ ...wide, limit: 30, extraPages: 331 }), 333);
+  assert.equal(nextPageOf({ ...wide, limit: 30, extraPages: 332 }), null);
+});
+
+test('freshPages: remembered pages older than the first page are dropped', () => {
+  const pages = [{ page: 2 }];
+  assert.deepStrictEqual(
+    freshPages({ pages, at: 1_000 }, 1_000 + 59_999),
+    pages,
+  );
+  assert.deepStrictEqual(freshPages({ pages, at: 1_000 }, 1_000 + 60_000), []);
+  assert.deepStrictEqual(freshPages(undefined, 5), []);
 });
