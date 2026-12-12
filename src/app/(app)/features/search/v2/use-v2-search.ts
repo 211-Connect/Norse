@@ -49,6 +49,7 @@ import {
   activeFiltersOf,
   facetsToFilters,
   isV2Body,
+  readNeedTabs,
   newTextIsCrisis,
   answerChanges,
   answeredNeedQuestionOf,
@@ -133,7 +134,7 @@ export async function fetchV2(
   if (!res.ok) throw new V2StatusError(res.status);
   const body: unknown = await res.json();
   if (!isV2Body(body)) throw new Error('v2 search: unusable body');
-  return body;
+  return readNeedTabs(body);
 }
 
 export function useCrisisTextCheck() {

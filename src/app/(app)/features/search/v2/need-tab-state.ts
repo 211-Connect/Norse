@@ -3,7 +3,8 @@
 import { atom, useSetAtom, useStore } from 'jotai';
 import { useCallback, useEffect, useRef } from 'react';
 
-import { resolveNeedTab, type NeedTab } from './v2-contract';
+import { useV2Url } from './use-v2-search';
+import { ALL_RESULTS_TAB, resolveNeedTab, type NeedTab } from './v2-contract';
 
 export const TAB_SWITCH_MS = 250;
 
@@ -14,7 +15,10 @@ export type NeedTabsState = {
   search?: string;
 };
 
-export const NO_NEED_TABS: NeedTabsState = { tabs: [], active: 'all' };
+export const NO_NEED_TABS: NeedTabsState = {
+  tabs: [],
+  active: ALL_RESULTS_TAB,
+};
 
 export const needTabsFor = (state: NeedTabsState, search: string) =>
   state.search === search ? state : NO_NEED_TABS;
@@ -43,7 +47,7 @@ export const apiTabCountOf = (
 ) => {
   const { tabs } = needTabsFor(state, search);
   const active = resolveNeedTab(tabs, picked);
-  return active === 'all'
+  return active === ALL_RESULTS_TAB
     ? null
     : (tabs.find((tab) => tab.key === active)?.count ?? null);
 };
@@ -80,6 +84,7 @@ export function useSelectNeedTab() {
   const store = useStore();
   const setPick = useSetAtom(needTabPickAtom);
   const setSwitching = useSetAtom(needTabSwitchingAtom);
+  const { params } = useV2Url();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
 
@@ -87,7 +92,7 @@ export function useSelectNeedTab() {
     (key: string) => {
       tabScrollMemory.leave?.(store.get(needTabsAtom).active);
       const next = new URLSearchParams(window.location.search);
-      setPick({ key, search: searchWithoutTab(window.location.search) });
+      setPick({ key, search: searchWithoutTab(params.toString()) });
       next.set('need_tab', key);
       window.history.replaceState(
         window.history.state,
@@ -98,12 +103,12 @@ export function useSelectNeedTab() {
       clearTimeout(timer.current);
       timer.current = setTimeout(() => setSwitching(false), TAB_SWITCH_MS);
     },
-    [store, setPick, setSwitching],
+    [store, params, setPick, setSwitching],
   );
 }
 
 export const activeTabCountAtom = atom((get) => {
   const { tabs, active } = get(needTabsAtom);
-  if (active === 'all') return null;
+  if (active === ALL_RESULTS_TAB) return null;
   return tabs.find((tab) => tab.key === active)?.count ?? null;
 });

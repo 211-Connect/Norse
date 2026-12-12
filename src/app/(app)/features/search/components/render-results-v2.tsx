@@ -2,7 +2,6 @@
 
 import { useAtomValue, useSetAtom } from 'jotai';
 import { Fragment, useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 
 import { LabeledLine } from '@/app/(app)/features/resource/components/resource-components/labeled-line';
@@ -12,6 +11,8 @@ import { useSearchResults } from '../context/search-results-context';
 import { SearchCardLayoutConfig } from '../types/card-layout-config';
 import {
   groupByMatchedNeeds,
+  ALL_NEEDS_TAB,
+  ALL_RESULTS_TAB,
   apiTabHitsOf,
   inNeedTab,
   isWeakMatch,
@@ -135,7 +136,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     [v2, highlighted, data, needs, tabNames, totalResults, tSearch],
   );
   const pick = useAtomValue(needTabPickAtom);
-  const atomSearch = searchWithoutTab(useSearchParams()!.toString());
+  const atomSearch = searchWithoutTab(params.toString());
   const pickedTab = pickedNeedTab(pick, atomSearch, params.get('need_tab'));
   const apiActiveTab = resolveNeedTab(apiTabs, pickedTab);
   const apiTabHits = useMemo(
@@ -276,7 +277,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     [results, visibleIds],
   );
   const scopedTotal =
-    showsTabs && activeTab !== 'all'
+    showsTabs && activeTab !== ALL_RESULTS_TAB
       ? apiTabResults
         ? (tabs.find((t) => t.key === activeTab)?.count ?? tabScope.count)
         : tabScope.count
@@ -425,7 +426,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
       )}
       {showsTabs &&
         !switching &&
-        activeTab === 'every' &&
+        activeTab === ALL_NEEDS_TAB &&
         tabScope.count === 0 && (
           <p
             role="status"

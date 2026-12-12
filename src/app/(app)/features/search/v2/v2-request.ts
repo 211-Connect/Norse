@@ -31,7 +31,7 @@ export const V2_FORWARD = [
   'need_tab',
 ] as const;
 
-const NEED_TAB_KEY = /^(all|every|N-[A-Z]{2,4})$/;
+const NEED_TAB_KEY = /^(all_results|all_needs|N-[A-Z]{2,4})$/;
 
 export const V2_ROUTE_TIMEOUT_MS = 6000;
 

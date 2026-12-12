@@ -11,28 +11,28 @@ import {
 import { loadSlot } from '../src/app/(app)/features/search/v2/loaded-pages';
 
 const tabs = [
-  { key: 'all', label: 'All results', count: 9 },
-  { key: 'every', label: 'Matches all needs', count: 4 },
+  { key: 'all_results', label: 'All results', count: 9 },
+  { key: 'all_needs', label: 'Matches all needs', count: 4 },
   { key: 'N-FOD', label: 'Helps with Food', count: 7 },
 ];
 const state = {
   tabs,
-  active: 'every',
+  active: 'all_needs',
   holdsOwnHits: true,
   search: 'q=food',
 };
 
 test('nextNeedTabs: a refetch keeps the last tabs and the active tab', () => {
-  const fresh = { ...state, active: 'all' };
+  const fresh = { ...state, active: 'all_results' };
   assert.equal(nextNeedTabs(state, fresh, true), state);
   assert.equal(nextNeedTabs(state, fresh, false), fresh);
   assert.equal(nextNeedTabs(NO_NEED_TABS, fresh, true), NO_NEED_TABS);
 });
 
 test('ownHitsTabOf: the pick wins at once, before the effect-written active', () => {
-  assert.equal(ownHitsTabOf(state, 'q=food', null), 'every');
+  assert.equal(ownHitsTabOf(state, 'q=food', null), 'all_needs');
   assert.equal(ownHitsTabOf(state, 'q=food', 'N-FOD'), 'N-FOD');
-  assert.equal(ownHitsTabOf(state, 'q=food', 'N-GONE'), 'every');
+  assert.equal(ownHitsTabOf(state, 'q=food', 'N-GONE'), 'all_needs');
 });
 
 test('ownHitsTabOf: nothing for another search or a state without own hits', () => {
@@ -47,8 +47,11 @@ test('ownHitsTabOf: nothing for another search or a state without own hits', () 
 test('apiTabCountOf: the count of the picked tab; null on All or another search', () => {
   assert.equal(apiTabCountOf(state, 'q=food', 'N-FOD'), 7);
   assert.equal(apiTabCountOf(state, 'q=food', null), 4);
-  assert.equal(apiTabCountOf({ ...state, tabs: [] }, 'q=food', 'all'), null);
-  assert.equal(apiTabCountOf(state, 'q=food', 'all'), null);
+  assert.equal(
+    apiTabCountOf({ ...state, tabs: [] }, 'q=food', 'all_results'),
+    null,
+  );
+  assert.equal(apiTabCountOf(state, 'q=food', 'all_results'), null);
   assert.equal(apiTabCountOf(state, 'q=rent', 'N-FOD'), null);
 });
 
@@ -66,10 +69,10 @@ test('loadSlot: A -> B -> A mid-load keeps A busy, so no second fetch starts', (
 test('pickedNeedTab: a pick counts only for the same raw search; else the URL tab', () => {
   const raw = 'query=food&needs=N-FOD-01&crisis=1';
   const pick = { key: 'N-FOD', search: raw };
-  assert.equal(pickedNeedTab(pick, raw, 'every'), 'N-FOD');
+  assert.equal(pickedNeedTab(pick, raw, 'all_needs'), 'N-FOD');
   assert.equal(
-    pickedNeedTab(pick, 'query=food&needs=N-FOD-01', 'every'),
-    'every',
+    pickedNeedTab(pick, 'query=food&needs=N-FOD-01', 'all_needs'),
+    'all_needs',
   );
   assert.equal(pickedNeedTab(null, raw, null), null);
 });
