@@ -4,6 +4,7 @@ import { transformFacetsToArray } from '@/app/(app)/shared/utils/toFacetsWithTra
 import { ensureUrlProtocol } from '@/utils';
 
 import {
+  needCovers,
   totalOf,
   type V2Hit,
   type V2Question,
@@ -250,7 +251,9 @@ export function helpsWithItems(
   }
   return [...byTopNeed].flatMap(([top, codes]) => {
     const name = [top, ...codes].map((c) => labels.get(c)).find(Boolean);
-    const highlight = codes.some((c) => picked.includes(c));
+    const highlight = codes.some((c) =>
+      picked.some((pick) => needCovers(pick, c)),
+    );
     return name ? [{ key: top, name, highlight }] : [];
   });
 }
