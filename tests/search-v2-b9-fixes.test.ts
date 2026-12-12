@@ -3,10 +3,13 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import { addChosenDistance } from '../src/app/(app)/features/search/utils/area-settings';
+import type { V2Question } from '../src/app/(app)/features/search/v2/v2-contract';
 import {
+  answeredNeedQuestionOf,
   dropNeedFromTrail,
   needsNoMatchText,
 } from '../src/app/(app)/features/search/v2/v2-contract';
+import { needLabelsOf } from '../src/app/(app)/features/search/v2/v2-results';
 
 const SRC = new URL('../src/app/(app)/features/', import.meta.url);
 const read = (path: string) => readFileSync(new URL(path, SRC), 'utf8');
@@ -65,6 +68,22 @@ test('the request carries the radius the control shows: URL first, then the chos
   assert.equal(point('query=food&coords=1,2', ''), null);
   assert.equal(point('query=food', '25'), null);
   assert.equal(point('query=food&coords=1,2&region=R-1', '25'), null);
+});
+
+const needQuestion = (id: string) =>
+  ({
+    id,
+    options: [{ label: 'Food', parameter: 'needs', value: 'N-FOD-01' }],
+  }) as unknown as V2Question;
+
+test('need labels also come from the question the person already answered', () => {
+  const answered = needQuestion('q1');
+  const labels = needLabelsOf(undefined, answered);
+  assert.equal(labels.get('N-FOD-01'), 'Food');
+  const response = { clarification: { questions: [answered] } } as never;
+  assert.equal(answeredNeedQuestionOf(response, ['q1']), answered);
+  assert.equal(answeredNeedQuestionOf(response, ['q2']), undefined);
+  assert.equal(answeredNeedQuestionOf(undefined, ['q1']), undefined);
 });
 
 test('the no-match line names only needs with a label, never a raw code', () => {

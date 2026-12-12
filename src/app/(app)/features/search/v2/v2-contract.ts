@@ -214,10 +214,11 @@ export function crisisViewOf(
 export const MAX_CRISIS_PINS = 3;
 
 export function crisisPinsOf(
-  hits: readonly Pick<V2Hit, '_id' | '_source' | 'crisis_pin'>[],
+  hits: readonly Pick<V2Hit, '_id' | '_source' | 'crisis_pin' | 'folded'>[],
 ): string[] {
   const ids: string[] = [];
   for (const hit of hits) {
+    if (hit.folded) continue;
     if (hit.crisis_pin !== true || ids.length >= MAX_CRISIS_PINS) break;
     ids.push(hit._id);
   }
