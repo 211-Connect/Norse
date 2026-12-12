@@ -1,10 +1,12 @@
 // Which page and card a map pin belongs to when its result is not on the shown page.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import {
   cardShowing,
   findResultPage,
+  serviceUrlOf,
 } from '../src/app/(app)/features/search/v2/find-result-page';
 
 const hit = (id: string) => ({ _id: id, _source: { id } });
@@ -68,4 +70,19 @@ test('findResultPage opens the page of the leader when the pin is a hidden follo
     locale: 'en',
   });
   assert.deepEqual(found, { page: 3, cardId: 'lead' });
+});
+
+test('serviceUrlOf: a pin with no card to scroll to opens its service page', () => {
+  assert.equal(serviceUrlOf('en', 'abc-1'), '/en/search/abc-1');
+  assert.equal(serviceUrlOf('es', 'a b'), '/es/search/a%20b');
+  assert.equal(serviceUrlOf('en', null), null);
+  assert.equal(serviceUrlOf('en', undefined), null);
+});
+
+test('useIsV2 tells whether the search runs on v2 (query text), before its data loads', () => {
+  const s = readFileSync(
+    'src/app/(app)/features/search/components/v2-results-bridge.tsx',
+    'utf8',
+  );
+  assert.match(s, /<IsV2Context\.Provider value=\{Boolean\(query\)\}>/);
 });
