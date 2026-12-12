@@ -5,7 +5,7 @@ import { MapPin } from 'lucide-react';
 import { useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useLocations } from '../../hooks/api/use-locations';
+import { firstPlaceIndex, useLocations } from '../../hooks/api/use-locations';
 import { useAppConfig } from '../../hooks/use-app-config';
 import { useDebounce } from '../../hooks/use-debounce';
 import { LOCATION_SEARCH_DEBOUNCE_DELAY } from '../../lib/constants';
@@ -35,6 +35,11 @@ type BaseProps = {
   inputId?: string;
   showIcon?: boolean;
   placeholder?: string;
+  listClassName?: string;
+  myLocationInline?: boolean;
+  anchorList?: 'form' | 'input';
+  commitAfterLoad?: boolean;
+  rankEverywhere?: boolean;
 };
 
 // Integrated mode - uses global atoms and context
@@ -63,9 +68,14 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
     inputId,
     showIcon = true,
     placeholder,
+    myLocationInline = false,
+    anchorList = 'form',
+    commitAfterLoad = false,
+    rankEverywhere = false,
   } = props;
   const mode = props.mode || 'integrated';
   const isStandalone = mode === 'standalone';
+  const clearOnlyEmpties = rankEverywhere && !isStandalone;
 
   const appConfig = useAppConfig();
   const { t } = useTranslation('common');
@@ -122,6 +132,7 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
     options,
     additionalLocations,
     isFetching,
+    everywhereIsFirst,
   } = useLocations(
     isTyping
       ? debouncedSearchLocation
@@ -129,6 +140,7 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
         ? ''
         : prevSearchLocation,
     isStandalone, // Exclude additional locations in standalone mode
+    { rankEverywhere: rankEverywhere && !isStandalone },
   );
 
   // While actively searching and awaiting API results, suppress stale geocoded
@@ -162,11 +174,15 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
   const autoSelectIndex =
     !isTyping && isEverywhere(searchLocation)
       ? undefined
-      : isStandalone
-        ? 0
-        : globalCoords?.length === 2
-          ? undefined
-          : 1;
+      : rankEverywhere && isTyping
+        ? firstPlaceIndex(everywhereIsFirst)
+        : isStandalone
+          ? 0
+          : globalCoords?.length === 2
+            ? undefined
+            : rankEverywhere
+              ? firstPlaceIndex(everywhereIsFirst)
+              : 1;
 
   // Use context only if available (for main search integration)
   const context = useContext(MainSearchLayoutContext);
@@ -292,15 +308,6 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
     [setSearch, isStandalone],
   );
 
-  const handleClear = useCallback(() => {
-    handleCommit(everywhereLabel);
-    if (isStandalone) {
-      setLocalPrevSearchLocation('');
-    } else {
-      setSearch?.((prev) => ({ ...prev, prevSearchLocation: '' }));
-    }
-  }, [isStandalone, setSearch, handleCommit, everywhereLabel]);
-
   // Called by Autocomplete when the committed block is burst-cleared by a
   // keypress. `nextValue` is the triggering character, or '' for Backspace/Delete.
   // Unlike handleClear, this does NOT route through "Everywhere" — it leaves
@@ -334,15 +341,49 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
     [isStandalone, props, setSearch, appConfig?.search?.defaultRadius],
   );
 
+  const handleClear = useCallback(() => {
+    if (clearOnlyEmpties) {
+      handleDecommit('');
+      return;
+    }
+    handleCommit(everywhereLabel);
+    if (isStandalone) {
+      setLocalPrevSearchLocation('');
+    } else {
+      setSearch?.((prev) => ({ ...prev, prevSearchLocation: '' }));
+    }
+  }, [
+    isStandalone,
+    setSearch,
+    handleCommit,
+    everywhereLabel,
+    clearOnlyEmpties,
+    handleDecommit,
+  ]);
+
+  const inline = !isStandalone && myLocationInline;
+  const shownText = isTyping
+    ? isStandalone
+      ? searchLocation
+      : prevSearchLocation
+    : searchLocation;
+  const showInlineMyLocation = inline && !shownText.trim();
+  const anchorToInput = !isStandalone && anchorList === 'input';
+
   return (
     <div
       className={cn(
-        'location-box flex flex-col',
-        isStandalone ? 'gap-2' : 'gap-4',
+        'location-box',
+        inline ? 'flex flex-row flex-wrap items-start gap-2' : 'flex flex-col',
+        !inline && (isStandalone ? 'gap-2' : 'gap-4'),
       )}
     >
       <Autocomplete
-        className={cn(className, !isStandalone && 'search-box')}
+        className={cn(
+          className,
+          !isStandalone && 'search-box',
+          inline && 'min-w-0 flex-1',
+        )}
         wrapperTestId="location-field"
         readerLabel={t('search.location_input_label')}
         inputProps={{
@@ -375,18 +416,39 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
             : searchLocation
         }
         clearButtonLabel={t('call_to_action.remove')}
+        clearButtonTooltip={!clearOnlyEmpties}
         autoSelectIndex={autoSelectIndex}
         autoSelectOnBlurIndex={autoSelectIndex}
+        skipBlurPickWhenEmpty={clearOnlyEmpties}
         loading={isPendingResults}
         // Standalone fields live in dialogs, where the list floats over the
         // dialog's other content.
-        listboxClassName={isStandalone ? FLOATING_LISTBOX_CLASSNAME : undefined}
-        positionBelowElementId={isStandalone ? undefined : 'search-form-inputs'}
+        listboxClassName={cn(
+          isStandalone ? FLOATING_LISTBOX_CLASSNAME : undefined,
+          props.listClassName,
+        )}
+        positionBelowElementId={
+          isStandalone || anchorToInput ? undefined : 'search-form-inputs'
+        }
+        placement={anchorToInput ? 'below' : 'auto'}
+        waitForOptions={commitAfterLoad}
       />
       {validationError && (
-        <p className="min-h-4 px-3 text-xs text-red-500">{validationError}</p>
+        <p
+          className={cn(
+            'min-h-4 px-3 text-xs text-red-500',
+            inline && 'order-last basis-full',
+          )}
+        >
+          {validationError}
+        </p>
       )}
-      {!isStandalone && (
+      {showInlineMyLocation && (
+        <div className="shrink-0">
+          <UseMyLocationButton className="h-[34px] min-h-0 py-0 whitespace-nowrap" />
+        </div>
+      )}
+      {!isStandalone && !inline && (
         <div>
           <UseMyLocationButton />
         </div>

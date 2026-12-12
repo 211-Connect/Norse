@@ -23,20 +23,18 @@ interface SearchBarProps {
   onQueryInputChange?: () => void;
 }
 
-export function SearchBar({
-  focusByDefault = false,
-  inputId,
-  hideOptions = false,
-  onQueryInputChange,
-}: SearchBarProps) {
+export function useSearchBarOptions(
+  searchTerm: string,
+  {
+    maxWords,
+    pickedLabel = null,
+  }: { maxWords?: number; pickedLabel?: string | null } = {},
+): { options: AutocompleteOption[]; isLoading: boolean } {
   const appConfig = useAppConfig();
   const { t } = useTranslation('common');
-  const searchTerm = useAtomValue(searchTermAtom);
-  const { setSearch } = useMainSearchLayoutContext();
-  // Label of the option the user last picked. Picking writes that label into
-  // the input, but it is not something they typed: fetching suggestions for
-  // it would only spin the loader for a list that just closed.
-  const [pickedLabel, setPickedLabel] = useState<string | null>(null);
+  // Picking writes the option's label into the input, but it is not something
+  // the user typed: fetching suggestions for it would only spin the loader for
+  // a list that just closed.
   const showsPickedLabel = pickedLabel !== null && searchTerm === pickedLabel;
   // The term sent for suggestions: the input, debounced, frozen while it
   // shows a picked label.
@@ -55,15 +53,23 @@ export function SearchBar({
     return () => clearTimeout(timeout);
   }, [searchTerm, showsPickedLabel]);
 
+  const isSentence =
+    maxWords !== undefined && searchTerm.trim().split(/\s+/).length > maxWords;
+  const askedTerm =
+    maxWords !== undefined &&
+    suggestionTerm.trim().split(/\s+/).length > maxWords
+      ? ''
+      : suggestionTerm;
+
   const {
     taxonomies: taxonomiesDisplay,
     organizations: organizationsDisplay,
     term: settledTerm,
     isFetching: isFetchingSuggestions,
-  } = useSearchSuggestions(suggestionTerm);
+  } = useSearchSuggestions(askedTerm);
   // Covers the debounce window too, not just the request itself.
   const isLoadingSuggestions =
-    !hideOptions &&
+    !isSentence &&
     !showsPickedLabel &&
     searchTerm.trim().length > 0 &&
     (searchTerm !== suggestionTerm || isFetchingSuggestions);
@@ -77,6 +83,7 @@ export function SearchBar({
   const topics = appConfig.topics;
 
   const options = useMemo((): AutocompleteOption[] => {
+    if (isSentence) return [];
     const suggestionHeaders = appConfig.search.texts?.suggestionHeaders;
     const suggestionsGroup =
       suggestionHeaders?.suggestions || t('search.suggestions');
@@ -178,7 +185,27 @@ export function SearchBar({
     searchTerm,
     settledTerm,
     showTaxonomyBadge,
+    isSentence,
   ]);
+
+  return { options, isLoading: isLoadingSuggestions };
+}
+
+export function SearchBar({
+  focusByDefault = false,
+  inputId,
+  hideOptions = false,
+  onQueryInputChange,
+}: SearchBarProps) {
+  const appConfig = useAppConfig();
+  const { t } = useTranslation('common');
+  const searchTerm = useAtomValue(searchTermAtom);
+  const { setSearch } = useMainSearchLayoutContext();
+  const [pickedLabel, setPickedLabel] = useState<string | null>(null);
+  const { options, isLoading } = useSearchBarOptions(searchTerm, {
+    pickedLabel,
+  });
+  const isLoadingSuggestions = !hideOptions && isLoading;
 
   const setSearchTerm = useCallback(
     (value: string, option?: AutocompleteOption) => {

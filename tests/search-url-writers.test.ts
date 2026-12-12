@@ -80,6 +80,10 @@ const ALLOWED_EDITS: Record<string, { count: number; why: string }> = {
     count: 1,
     why: 'pushes what buildSearchUrl wrote (BUILDERS 2)',
   },
+  'app/(app)/features/search/v2/use-v2-search.ts': {
+    count: 1,
+    why: 'v2 guide: writes its answers into the current URL, and opens results through resultsUrlFor (the serializer)',
+  },
   'app/(app)/features/search/hooks/useOnSearchSubmit.ts': {
     count: 2,
     why: 'a typeahead topic of type link opens its CMS href verbatim (BUILDERS 3)',
