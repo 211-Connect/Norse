@@ -17,8 +17,10 @@ import {
   useV2Search,
   useV2Url,
 } from '../v2/use-v2-search';
+import { searchPointOf } from '../utils/fold-miles';
 import { CardLayoutRenderer } from './card-layout-renderer';
 import { CrisisCard } from './emergency-box';
+import { FoldLocations } from './fold-locations';
 import { NoResultsCard } from './no-results-card';
 import { ResultsPlaceStep } from './results-place-step';
 import { V2ErrorCard } from './v2-error-card';
@@ -27,6 +29,8 @@ import {
   needLabelsOf,
   v2ResultsPending,
   weakMatchText,
+  nonCrisisCount,
+  weakNoteWithHits,
 } from '../v2/v2-results';
 import { isV2QueryTooLong } from '../v2/query-length';
 import { useCrisis } from '../v2/use-crisis';
@@ -48,7 +52,7 @@ const DIVIDER: Record<NeedsGroup, string | null> = {
 
 export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
   const { t } = useTranslation('common');
-  const { results: fetched, currentPage } = useSearchResults();
+  const { results: fetched, currentPage, region } = useSearchResults();
   const { data, placeBlocked, query } = useV2Search();
   const { view, left, emergencyQ, leave } = useCrisis();
   const crisisIds = useMemo(
@@ -105,6 +109,14 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
   );
 
   const weak = isWeakMatch(data) && needs.length === 0;
+  const weakNote =
+    pending || failed || currentPage !== 1
+      ? undefined
+      : weakNoteWithHits({
+          weak,
+          resultCount: nonCrisisCount(results, data?.search.hits.hits ?? []),
+          contactNumber,
+        });
   const noMatch =
     needsChecked &&
     currentPage === 1 &&
@@ -112,6 +124,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     groups.every((g) => g === 'none');
 
   const area = locationNote(data?.resolved_location);
+  const searchPoint = region ? null : searchPointOf(params.get('coords'));
 
   const crisisCard = view === 'high' && (
     <CrisisCard
@@ -166,6 +179,15 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
             }
           />
         )
+      )}
+      {weakNote && (
+        <p
+          role="status"
+          className="bg-muted rounded-lg border p-3 text-sm"
+          data-testid="weak-match-note"
+        >
+          {weakNote}
+        </p>
       )}
       {noMatch && (
         <p
@@ -228,25 +250,32 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
                   : undefined
               }
               footer={
-                matched.length > 0 && (
-                  <ul
-                    aria-label="Matches your needs"
-                    className="flex flex-wrap gap-1.5"
-                    data-testid="matched-needs"
-                  >
-                    {matched.map((code) => (
-                      <li key={code}>
-                        <Badge
-                          variant="default"
-                          className="text-primary gap-1 rounded-full text-xs font-medium"
-                        >
-                          <Check className="size-3" aria-hidden="true" />
-                          {needLabel(code)}
-                        </Badge>
-                      </li>
-                    ))}
-                  </ul>
-                )
+                <>
+                  <FoldLocations
+                    followers={result.followers}
+                    searchPoint={searchPoint}
+                    moreLocations={result.moreLocations}
+                  />
+                  {matched.length > 0 && (
+                    <ul
+                      aria-label="Matches your needs"
+                      className="flex flex-wrap gap-1.5"
+                      data-testid="matched-needs"
+                    >
+                      {matched.map((code) => (
+                        <li key={code}>
+                          <Badge
+                            variant="default"
+                            className="text-primary gap-1 rounded-full text-xs font-medium"
+                          >
+                            <Check className="size-3" aria-hidden="true" />
+                            {needLabel(code)}
+                          </Badge>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </>
               }
             />
           </>

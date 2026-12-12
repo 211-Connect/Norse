@@ -106,6 +106,18 @@ export function MapContainer({ phoneView = false }: { phoneView?: boolean }) {
     useSearchResults();
   const regionArea = useRegionArea(region, i18n.language, String(regionMiles));
   const searchArea = regionArea?.geometry;
+  const { pagePins, cardOfPin } = useMemo(() => {
+    const pagePins: SearchPin[] = [];
+    const cardOfPin = new Map<string, string>();
+    for (const result of results) {
+      pagePins.push(toPin(result));
+      for (const follower of result.followers ?? []) {
+        pagePins.push(toPin(follower));
+        cardOfPin.set(follower._id, result._id);
+      }
+    }
+    return { pagePins, cardOfPin };
+  }, [results]);
   // Only the radius the results were searched with: a stale one while the
   // next loads would misdescribe them.
   const searchReach =
@@ -113,7 +125,7 @@ export function MapContainer({ phoneView = false }: { phoneView?: boolean }) {
       ? regionArea.reach.geometry
       : undefined;
   // When the page holds every result, the pins could add nothing to it.
-  const isWholeSearchOnPage = totalResults <= results.length;
+  const isWholeSearchOnPage = totalResults <= pagePins.length;
   const { pins, isLoading: isLoadingPins } = useSearchPins(
     isWholeSearchOnPage ? null : pinsQuery,
   );
@@ -132,12 +144,14 @@ export function MapContainer({ phoneView = false }: { phoneView?: boolean }) {
     window.scrollTo(0, Math.max(top + window.scrollY - PHONE_PINNED_HEIGHT, 0));
   }, [phoneView, headerHeight]);
 
-  const pagePins = useMemo(() => results.map(toPin), [results]);
-
   // Memoize to prevent unecessary map re-renders
   const pageMarkers = useMemo(
-    () => pagePins.map((pin) => toMarker([pin], coords, t)),
-    [coords, pagePins, t],
+    () =>
+      pagePins.map((pin) => ({
+        ...toMarker([pin], coords, t),
+        ...(cardOfPin.has(pin.id) && { cardId: cardOfPin.get(pin.id) }),
+      })),
+    [cardOfPin, coords, pagePins, t],
   );
 
   // With the flag on, the page's results are circles from the first render;
@@ -151,11 +165,15 @@ export function MapContainer({ phoneView = false }: { phoneView?: boolean }) {
     return groupPinsBySite([
       ...pagePins,
       ...omitPagePins(pins ?? NO_PINS, pagePins),
-    ]).map((site) => ({
-      ...toMarker(site, coords, t, { listIds: onPage, isLazy: true }),
-      inList: onPage.has(site[0].id),
-    }));
-  }, [coords, pagePins, pins, pinsQuery, t]);
+    ]).map((site) => {
+      const cardId = cardOfPin.get(site[0].id);
+      return {
+        ...toMarker(site, coords, t, { listIds: onPage, isLazy: true }),
+        inList: onPage.has(site[0].id),
+        ...(cardId && { cardId }),
+      };
+    });
+  }, [cardOfPin, coords, pagePins, pins, pinsQuery, t]);
 
   // The legend explains only what the map shows.
   const legendRows = useMemo(

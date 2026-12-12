@@ -310,6 +310,7 @@ export async function buildAppConfig(
         pinnedResourcesMode: 'boost',
         radiusMatch: DEFAULT_RADIUS_MATCH,
         unlocatedInAreaSearch: DEFAULT_UNLOCATED,
+        groupV2ByService: true,
       },
       badges: [],
       suggestions: [],
@@ -592,6 +593,8 @@ export async function buildAppConfig(
       unlocatedInAreaSearch:
         resourceDirectory.search.searchSettings.unlocatedInAreaSearch ??
         DEFAULT_UNLOCATED,
+      groupV2ByService:
+        resourceDirectory.search.searchSettings.groupV2ByService ?? true,
       texts: {
         locationInputPlaceholder:
           resourceDirectory.search.texts?.locationInputPlaceholder ?? undefined,

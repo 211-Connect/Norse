@@ -15,6 +15,8 @@ export type MarkerDef = {
   count?: number;
   /** Whether the list's current page shows this location. */
   inList?: boolean;
+  /** The list card a click scrolls to, when it is not the marker's own `id`. */
+  cardId?: string;
 };
 
 // Shared helpers
