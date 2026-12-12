@@ -4,10 +4,10 @@
     "place": "{{name}}, {{state}}"
   },
   "defaults": {
-    "title": "{{location}}的{{topic}}",
-    "description": "查找{{location}}的{{topic}}：地址、营业时间以及获取帮助的方式，由{{name}}提供。",
-    "h1": "{{location}}的{{topic}}",
-    "intro": "{{location}}的{{topic}}项目和服务。如需帮助寻找合适的服务，请致电{{phone}}。"
+    "title": "{{topic}}的{{location}}",
+    "description": "查找{{topic}}的{{location}}：地址、营业时间以及获取帮助的方式，由{{name}}提供。",
+    "h1": "{{topic}}的{{location}}",
+    "intro": "{{topic}}的{{location}}项目和服务。如需帮助寻找合适的服务，请致电{{phone}}。"
   },
   "page": {
     "home": "首页",
@@ -20,7 +20,7 @@
     "otherCities": "{{location}}的其他城市",
     "byRegion": "按地区搜索服务",
     "states": "各州",
-    "lowResults": "我们在{{place}}找不到{{topic}}，因此为您显示{{area}}的结果。",
+    "lowResults": "我们在{{topic}}找不到{{place}}，因此为您显示{{area}}的结果。",
     "dismiss": "关闭"
   }
 }

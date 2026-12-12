@@ -25,6 +25,10 @@ import { keepLocaleCookieForDocumentNavigations } from './middlewares/localeCook
 import { searchLinkCorrectionMiddleware } from './middlewares/searchLinkCorrectionMiddleware';
 import { finishNavFrom, takeNavFrom } from './middlewares/navFromMiddleware';
 import {
+  analyticsRequestContextOf,
+  setAnalyticsContextRequestHeaders,
+} from './lib/analytics-context/context';
+import {
   ensureSessionId,
   setSessionIdCookie,
 } from './middlewares/sessionIdMiddleware';
@@ -643,6 +647,15 @@ export async function proxy(request: NextRequest) {
 
   // Before i18nRouter, which copies the request headers for the page (docs/nav-from.md).
   const navFrom = takeNavFrom(request);
+  // Surface, utm_source and referring site for the Norse-API calls (docs/analytics-context-headers.md).
+  setAnalyticsContextRequestHeaders(
+    request.headers,
+    analyticsRequestContextOf({
+      search: request.nextUrl.search,
+      referer: request.headers.get('referer'),
+      host: rawHost,
+    }),
+  );
 
   const i18nConfig = {
     defaultLocale,

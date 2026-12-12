@@ -33,5 +33,13 @@
   "map_legend_reach": "{{miles}} 里數內 {{name}}",
   "radius_hint_area_only": "顯示喺呢個區域嘅服務或者服務呢個區域。",
   "radius_hint_located": "顯示位於呢個區域 {{miles}} 英里內嘅服務，或者提供服務。",
-  "radius_hint_serving": "顯示喺呢個區域入面嘅服務，或者喺呢個區域 {{miles}} 英里內嘅服務地點。"
+  "radius_hint_serving": "顯示喺呢個區域入面嘅服務，或者喺呢個區域 {{miles}} 英里內嘅服務地點。",
+  "map_site_title_other": "呢個位置嘅 {{count}} 資源",
+  "map_legend_label": "地圖圖例",
+  "map_legend_area": "搜尋區： @ @ _ _ PH _ 0 _ _ @ @ {{name}}",
+  "map_legend_list": "喺呢個頁面",
+  "map_legend_user": "你嘅位置",
+  "map_legend_other": "喺另一個頁面",
+  "map_legend_site": "一個地址嘅資源（放大）",
+  "map_pins_loading": "載入緊所有位置 …"
 }

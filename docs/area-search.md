@@ -175,13 +175,15 @@ place has one. With a region the radius field reads "Miles past the area"
 (max 100; blank is Area only) and the general info card shows it, or "Area
 only". The app never sends `areaMatch` (the edit dialog saves it as null; the
 API ignores it). Query sources saved from an area search store `region` with
-their `coords`, and `distance` only when it is 1–100.
+their `coords` (the distance-sort origin, as on `/search`) and always a
+`distance`: 1–100, or `0` for "Area only", so a saved source overrides the
+directory's radius along with its location.
 
 `withDefaultQueryParams` mirrors the API: the directory's region applies to
 sources with neither `region` nor `coords`, and its radius (capped at 100)
 applies to any source without its own `distance`.
-`getLocationConflict` / `matchesDefaultLocation` compare region ids when both
-sides have one.
+`getLocationConflict` compares region ids when both sides have one;
+`matchesDefaultLocation` also compares the miles past the area.
 
 ## Removed
 

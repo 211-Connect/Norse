@@ -1,0 +1,309 @@
+import assert from 'node:assert/strict';
+import { afterEach, test } from 'node:test';
+
+import { cacheService } from '../src/cacheService';
+import type { SearchCacheHit } from '../src/lib/analytics-events/search-cache-hit';
+import { withCache } from '../src/utilities/withCache';
+
+// `constants.ts` reads API_URL at module load; the services are imported below.
+process.env.API_URL = 'https://services.test.invalid/norse-api/v1';
+
+const TENANT = '0b5f6c1e-3c39-4c0e-9d1f-1f4b0c0c0a11';
+const ORIGINAL_SEARCH_ID = '019b0a2e-6a40-7c3e-8f00-1234567890ab';
+
+// A cached tenant (which carries the API key) keeps getApiHeaders() from initialising Payload.
+await withCache(
+  `tenant:${TENANT}`,
+  async () => ({ api: { apiKey: 'test-key' } }),
+  { memory: true, redis: false },
+);
+
+type Captured = { url: string; init: RequestInit };
+let requests: Captured[] = [];
+let respond: (url: string) => Response = () =>
+  new Response(null, { status: 202 });
+const originalFetch = globalThis.fetch;
+globalThis.fetch = (async (
+  input: RequestInfo | URL,
+  init: RequestInit = {},
+) => {
+  const url = input instanceof Request ? input.url : String(input);
+  requests.push({ url, init });
+  return respond(url);
+}) as typeof fetch;
+process.on('exit', () => {
+  globalThis.fetch = originalFetch;
+});
+
+const { findResources } =
+  await import('../src/app/(app)/shared/services/search-service');
+const {
+  normalizeUuidV7,
+  postAnalyticsEvents,
+  recordSearchCacheHit,
+  searchCacheHitEvent,
+} = await import('../src/lib/analytics-events/search-cache-hit');
+
+const originalGetBuffer = cacheService.getBuffer.bind(cacheService);
+const originalSet = cacheService.set.bind(cacheService);
+afterEach(() => {
+  requests = [];
+  respond = () => new Response(null, { status: 202 });
+  cacheService.getBuffer = originalGetBuffer;
+  cacheService.set = originalSet;
+});
+
+const hit: SearchCacheHit = {
+  tenantId: TENANT,
+  searchId: '019b0a2e-7000-7000-8000-000000000001',
+  resultsFromSearchId: ORIGINAL_SEARCH_ID,
+  page: 1,
+  limit: 25,
+};
+
+test('normalizeUuidV7: lower-cases a v7, rejects other versions and junk', () => {
+  assert.equal(
+    normalizeUuidV7(ORIGINAL_SEARCH_ID.toUpperCase()),
+    ORIGINAL_SEARCH_ID,
+  );
+  assert.equal(
+    normalizeUuidV7('6f1c2a7e-1b2c-4d3e-8f00-1234567890ab'),
+    undefined,
+    'v4',
+  );
+  assert.equal(normalizeUuidV7('nope'), undefined);
+  assert.equal(normalizeUuidV7(null), undefined);
+});
+
+test('searchCacheHitEvent: the cache-hit contract fields only', () => {
+  const event = searchCacheHitEvent(
+    {
+      ...hit,
+      navFrom: {
+        routeKind: 'search',
+        searchId: ORIGINAL_SEARCH_ID,
+        refinementType: 'next_page',
+      },
+      widgetId: 'w-1',
+    },
+    {
+      sessionId: 'session-1',
+      surface: 'website',
+      websiteId: 'c9b0f3d4-5e6f-4a1b-8c2d-3e4f5a6b7c8d',
+      utmSource: 'newsletter',
+      referrerHost: 'example.org',
+      botVerdict: 'allow',
+    },
+  );
+  assert.deepEqual(event, {
+    event: 'search',
+    eventId: hit.searchId,
+    eventVersion: 1,
+    tenantId: TENANT,
+    sessionId: 'session-1',
+    surface: 'website',
+    searchId: hit.searchId,
+    parentRequestId: ORIGINAL_SEARCH_ID,
+    refinementType: 'next_page',
+    websiteId: 'c9b0f3d4-5e6f-4a1b-8c2d-3e4f5a6b7c8d',
+    utmSource: 'newsletter',
+    referrerHost: 'example.org',
+    botVerdict: 'allow',
+    page: 1,
+    limit: 25,
+    servedFrom: 'norse_cache',
+    resultsFromSearchId: ORIGINAL_SEARCH_ID,
+  });
+});
+
+test('searchCacheHitEvent: widgetId on the widget surface; a non-v7 parent, a too-long session and a non-UUID websiteId are left out', () => {
+  const event = searchCacheHitEvent(
+    {
+      ...hit,
+      navFrom: {
+        routeKind: 'search',
+        searchId: '6f1c2a7e-1b2c-4d3e-8f00-1234567890ab',
+        refinementType: 'refine',
+      },
+      widgetId: ' w-1 ',
+    },
+    {
+      surface: 'widget',
+      sessionId: 'x'.repeat(129),
+      websiteId: 'not-a-uuid',
+    },
+  );
+  assert.ok(event);
+  assert.equal(event.widgetId, 'w-1');
+  assert.equal(event.surface, 'widget');
+  assert.equal('parentRequestId' in event, false);
+  assert.equal('refinementType' in event, false);
+  assert.equal('sessionId' in event, false);
+  assert.equal('websiteId' in event, false, 'a websiteId that is not a UUID');
+});
+
+test('postAnalyticsEvents: one POST of the batch with the tenant headers', async () => {
+  const event = searchCacheHitEvent(hit, { surface: 'website' })!;
+  await postAnalyticsEvents(TENANT, [event]);
+
+  assert.equal(requests.length, 1);
+  const [{ url, init }] = requests;
+  assert.equal(
+    url,
+    'https://services.test.invalid/norse-api/v1/analytics/v2/events',
+  );
+  assert.equal(init.method, 'POST');
+  const headers = new Headers(init.headers);
+  assert.equal(headers.get('x-tenant-id'), TENANT);
+  assert.equal(headers.get('x-api-key'), 'test-key');
+  assert.equal(headers.get('content-type'), 'application/json');
+  assert.deepEqual(JSON.parse(String(init.body)), { events: [event] });
+});
+
+test('postAnalyticsEvents: a rejection or a network error never throws', async () => {
+  const event = searchCacheHitEvent(hit, { surface: 'website' })!;
+  respond = () =>
+    new Response(
+      JSON.stringify({ message: ['events[0].page: must be an integer'] }),
+      {
+        status: 400,
+        headers: { 'content-type': 'application/json' },
+      },
+    );
+  assert.equal(await postAnalyticsEvents(TENANT, [event]), undefined);
+  assert.equal(requests.length, 1, 'one try, no retry');
+
+  respond = () => {
+    throw new TypeError('fetch failed');
+  };
+  assert.equal(await postAnalyticsEvents(TENANT, [event]), undefined);
+  assert.equal(requests.length, 2, 'one try, no retry');
+});
+
+test('searchCacheHitEvent: none outside a request, for a known bot, or without the original searchId', () => {
+  assert.equal(searchCacheHitEvent(hit, null), null);
+  assert.equal(
+    searchCacheHitEvent(hit, { surface: 'website', botVerdict: 'bot' }),
+    null,
+  );
+  assert.equal(
+    searchCacheHitEvent(
+      { ...hit, resultsFromSearchId: undefined },
+      { surface: 'website' },
+    ),
+    null,
+  );
+  assert.ok(
+    searchCacheHitEvent(hit, { surface: 'website', botVerdict: 'challenge' }),
+    'only a known bot is left out',
+  );
+});
+
+test('recordSearchCacheHit: a cache hit posts exactly one event pointing to the original search', async () => {
+  const scheduled: (() => Promise<void>)[] = [];
+  const recorded = await recordSearchCacheHit(hit, 'en', {
+    readContext: async () => ({ surface: 'website', sessionId: 'session-1' }),
+    schedule: (task) => scheduled.push(task),
+  });
+
+  assert.equal(scheduled.length, 1);
+  assert.equal(requests.length, 0, 'nothing is posted before the response');
+  assert.equal(recorded, true);
+  await scheduled[0]();
+
+  assert.equal(requests.length, 1);
+  const { events } = JSON.parse(String(requests[0].init.body));
+  assert.equal(events.length, 1);
+  assert.equal(events[0].resultsFromSearchId, ORIGINAL_SEARCH_ID);
+  assert.equal(events[0].searchId, hit.searchId);
+  assert.notEqual(events[0].searchId, ORIGINAL_SEARCH_ID);
+});
+
+test('recordSearchCacheHit: nothing scheduled for a bot or an entry without a searchId', async () => {
+  const scheduled: (() => Promise<void>)[] = [];
+  const schedule = (task: () => Promise<void>) => scheduled.push(task);
+  assert.equal(
+    await recordSearchCacheHit(hit, 'en', {
+      readContext: async () => ({ surface: 'website', botVerdict: 'bot' }),
+      schedule,
+    }),
+    false,
+  );
+  let contextRead = false;
+  await recordSearchCacheHit({ ...hit, resultsFromSearchId: undefined }, 'en', {
+    readContext: async () => {
+      contextRead = true;
+      return { surface: 'website' };
+    },
+    schedule,
+  });
+  assert.equal(scheduled.length, 0);
+  assert.equal(contextRead, false, 'no context read when no event can follow');
+});
+
+const searchBody = JSON.stringify({
+  search: {
+    hits: { total: 1, hits: [{ _id: 'r1', _source: { name: 'Food bank' } }] },
+  },
+  facets: [],
+});
+
+test('findResources: a miss keeps x-search-id and stores it with the results', async () => {
+  cacheService.getBuffer = async () => null;
+  const stored: string[] = [];
+  cacheService.set = async (key, value) => {
+    if (key.startsWith('search_results:')) stored.push(String(value));
+  };
+  respond = () =>
+    new Response(searchBody, {
+      status: 200,
+      headers: {
+        'content-type': 'application/json',
+        'x-search-id': ORIGINAL_SEARCH_ID.toUpperCase(),
+      },
+    });
+
+  const result = await findResources(
+    { queryType: 'taxonomy', query: 'BD-1800' },
+    'en',
+    1,
+    25,
+    TENANT,
+    'classic',
+    { record: false, cacheHitEvent: {} },
+  );
+
+  assert.equal(result?.searchId, ORIGINAL_SEARCH_ID);
+  assert.equal(stored.length, 1, 'a cacheable search is written');
+  assert.equal(JSON.parse(stored[0]).searchId, ORIGINAL_SEARCH_ID);
+});
+
+test('findResources: a hit with no event gets no searchId, never the stored one', async () => {
+  const cached = {
+    results: [{ _id: 'r1' }],
+    totalResults: 1,
+    page: 1,
+    filters: {},
+    searchId: ORIGINAL_SEARCH_ID,
+  };
+  cacheService.getBuffer = async (key) =>
+    key.startsWith('search_results:')
+      ? Buffer.from(JSON.stringify(cached))
+      : null;
+
+  const result = await findResources(
+    { queryType: 'taxonomy', query: 'BD-1800' },
+    'en',
+    1,
+    25,
+    TENANT,
+    'classic',
+    { record: false, cacheHitEvent: {} },
+  );
+
+  // Outside a request no event can be recorded (as for a bot or a landing page).
+  assert.ok(result);
+  assert.equal(result.searchId, undefined);
+  assert.deepEqual(result.results, cached.results);
+  assert.equal(requests.length, 0, 'no search call and no event post');
+});

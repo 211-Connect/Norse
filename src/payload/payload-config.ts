@@ -39,6 +39,7 @@ import { duplicateTenant } from './endpoints/duplicateTenant';
 import { exportSearchAnalytics } from './endpoints/exportSearchAnalytics';
 import { keycloakVerifiedUsers } from './endpoints/keycloakVerifiedUsers';
 import { populateApiConfigCache } from './endpoints/populateApiConfigCache';
+import { refreshResourceSitemapEndpoint } from './endpoints/refreshResourceSitemap';
 import { syncKeycloakBranding } from './endpoints/syncKeycloakBranding';
 import { translateEndpoint } from './endpoints/translate';
 import {
@@ -59,6 +60,7 @@ import { generateLandingPages } from './jobs/generateLandingPages';
 import { sendLandingCoverageEmails } from './jobs/sendLandingCoverageEmails';
 import { warmLandingPages } from './jobs/warmLandingPages';
 import { translateLandingTopic } from './jobs/translateLandingTopic';
+import { refreshResourceSitemap } from './jobs/refreshResourceSitemap';
 import { addLocalAdminEndpoint, seedEndpoint } from './migrations';
 import { Config, Tenant } from './payload-types';
 import { getUserTenantIDs } from './utilities/getUserTenantIDs';
@@ -80,6 +82,7 @@ const endpoints: Endpoint[] = [
   taxonomyScorecardsUpdate,
   taxonomyScorecardsEnable,
   keycloakVerifiedUsers,
+  refreshResourceSitemapEndpoint,
   seedEndpoint,
   ...analyticsProxyEndpoints,
 ];
@@ -112,6 +115,7 @@ const config = buildConfig({
       warmLandingPages,
       translateLandingTopic,
       sendLandingCoverageEmails,
+      refreshResourceSitemap,
     ].map(tracedTask),
     // Jobs run on the CMS only, never in the public app (NORSE_ROLE=app).
     shouldAutoRun: () => runsPayload(),
@@ -130,6 +134,10 @@ const config = buildConfig({
       },
       {
         queue: 'landingPages',
+        cron: '* * * * *',
+      },
+      {
+        queue: 'sitemaps',
         cron: '* * * * *',
       },
     ],

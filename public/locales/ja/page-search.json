@@ -33,5 +33,13 @@
   "map_legend_reach": "{{miles}} マイル以内 {{name}}",
   "radius_hint_area_only": "この地域にある、またはこの地域にサービスを提供しているサービスを表示します。",
   "radius_hint_located": "このエリアから{{miles}}マイル以内にある、またはこのエリアにサービスを提供しているサービスを表示します。",
-  "radius_hint_serving": "このエリアにあるサービス、またはこのエリアから{{miles}}マイル以内の場所を対象とするサービスを表示しています。"
+  "radius_hint_serving": "このエリアにあるサービス、またはこのエリアから{{miles}}マイル以内の場所を対象とするサービスを表示しています。",
+  "map_site_title_other": "{{count}} この場所にあるリソース",
+  "map_legend_label": "地図凡例",
+  "map_legend_area": "検索エリア: {{name}}",
+  "map_legend_list": "このページでは",
+  "map_legend_user": "現在地",
+  "map_legend_other": "別のページで",
+  "map_legend_site": "1つのアドレスにリソースを集約（拡大表示）",
+  "map_pins_loading": "すべての場所を読み込んでいます…"
 }

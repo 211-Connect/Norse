@@ -33,5 +33,13 @@
   "map_legend_reach": "在距离 {{miles}} 英里范围内，距离 {{name}}",
   "radius_hint_area_only": "显示位于此区域或为此区域提供服务的服务。",
   "radius_hint_located": "显示位于此区域 {{miles}} 英里范围内或为该区域提供服务的服务。",
-  "radius_hint_serving": "显示位于此区域或距离此区域 {{miles}} 英里范围内的服务。"
+  "radius_hint_serving": "显示位于此区域或距离此区域 {{miles}} 英里范围内的服务。",
+  "map_site_title_other": "此位置的 {{count}} 资源",
+  "map_legend_label": "图例",
+  "map_legend_area": "搜索区域：{{name}}",
+  "map_legend_list": "本页",
+  "map_legend_user": "您的位置",
+  "map_legend_other": "在另一页",
+  "map_legend_site": "一个地址的资源（放大）",
+  "map_pins_loading": "正在加载所有位置…"
 }

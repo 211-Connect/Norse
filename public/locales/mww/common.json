@@ -308,7 +308,8 @@
       "view_directory": "Saib daim ntawv teev npe",
       "include_search_location_label": "Muab qhov chaw tshawb nrhiav tam sim no rau hauv cov lus nug no",
       "preview_label": "Qhov no yog li cas nws yuav raug cawm dim",
-      "location_conflict_warning": "Qhov chaw no txawv ntawm qhov chaw nyob ntawm daim nplaub tshev thiab yuav hloov nws."
+      "location_conflict_warning": "Qhov chaw no txawv ntawm qhov chaw nyob ntawm daim nplaub tshev thiab yuav hloov nws.",
+      "add_to_section_description": "Qhov kev tshawb nrhiav no yuav raug ntxiv rau ntu \"{{section}}\" ntawm \"{{directory}}\"."
     },
     "save_list": {
       "open": "Txuag daim ntawv teev npe rau hauv phau ntawv teev npe uas luam tawm tau",
@@ -326,7 +327,25 @@
       "create_section_option": "Tsim ntu \"{{heading}}\"",
       "success": "Cov lus nug tau khaws cia rau hauv daim nplaub tshev luam tawm",
       "error": "Tsis tuaj yeem txuag cov lus nug rau hauv daim nplaub tshev"
+    },
+    "edit_source": {
+      "trigger": "Hloov kho qhov kev tshawb nrhiav",
+      "dialog_title": "Hloov kho qhov kev tshawb nrhiav hauv daim nplaub tshev luam tawm",
+      "dialog_description": "Qhov no hloov qhov kev tshawb nrhiav {{index}} hauv ntu \"{{section}}\" ntawm \"{{directory}}\".",
+      "success": "Kev tshawb nrhiav tau hloov kho tshiab hauv daim nplaub tshev luam tawm",
+      "error": "Tsis tuaj yeem hloov kho qhov kev tshawb nrhiav hauv daim nplaub tshev"
+    },
+    "search_context": {
+      "editing": "Koj tab tom kho qhov kev tshawb nrhiav {{index}} hauv ntu \"{{section}}\" ntawm \"{{directory}}\". Kev txuag yuav hloov nws nrog qhov kev tshawb nrhiav no.",
+      "adding": "Kev txuag yuav ntxiv qhov kev tshawb nrhiav no rau ntu \"{{section}}\" ntawm \"{{directory}}\".",
+      "back_to_directory": "Rov qab mus rau daim ntawv teev npe",
+      "dismiss": "Tsum tsis txhob hloov kho cov ntawv qhia uas luam tawm tau"
     }
   },
-  "alert_date": "Hnub ceeb toom"
+  "alert_date": "Hnub ceeb toom",
+  "map": {
+    "controls_label": "Daim ntawv qhia zoom",
+    "zoom_in": "Zoom rau hauv",
+    "zoom_out": "Zoom tawm"
+  }
 }
