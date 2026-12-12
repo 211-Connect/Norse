@@ -28,7 +28,7 @@ async function getLocationMeta(
   if (coordinates.length !== 2) return EMPTY_LOCATION_META;
 
   // This metadata only enriches analytics events: a geocoder failure must not
-  // drop the event. The server action's own error is logged on the server.
+  // drop the event.
   const results = await reverseGeocode(coordinates.join(','), {
     locale: 'en',
     tenantId,
