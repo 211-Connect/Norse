@@ -40,9 +40,20 @@ test('the map pins request carries crisis too, so pins and list share one member
 });
 
 test('declining the crisis writes crisis=no and leaves urgency alone', () => {
-  const changes = crisisDeclineChanges();
+  const changes = crisisDeclineChanges(null);
   assert.deepStrictEqual(changes, { crisis: 'no' });
   assert.equal('urgency' in changes, false);
+});
+
+test('declining after "Yes, someone is in danger" clears urgency U-0, so the API drops the crisis pins', () => {
+  assert.deepStrictEqual(crisisDeclineChanges('U-0'), {
+    crisis: 'no',
+    urgency: null,
+  });
+});
+
+test('declining keeps a real urgency answer', () => {
+  assert.equal('urgency' in crisisDeclineChanges('U-2'), false);
 });
 
 test('new query text clears the crisis answer; the same text keeps it', () => {
