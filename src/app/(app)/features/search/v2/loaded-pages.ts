@@ -6,6 +6,11 @@ export type NextPageInput = {
   cap?: number;
 };
 
+const RESULT_WINDOW = 10000;
+
+export const lastWindowPage = (limit: number) =>
+  Math.floor(RESULT_WINDOW / limit);
+
 export function nextPageOf({
   currentPage,
   extraPages,
@@ -17,6 +22,7 @@ export function nextPageOf({
   const lastLoaded = Math.max(currentPage, 1) + extraPages;
   if (lastLoaded * limit >= total) return null;
   if (cap !== undefined && lastLoaded >= cap) return null;
+  if (lastLoaded >= lastWindowPage(limit)) return null;
   return lastLoaded + 1;
 }
 
@@ -49,4 +55,17 @@ export function listWithLoaded<T>(
   loaded: readonly T[],
 ): T[] {
   return [...(tabFirstPage ?? firstPage), ...loaded];
+}
+
+const NO_REMEMBERED: never[] = [];
+
+export const V2_PAGE_FRESH_MS = 60_000;
+
+export function freshPages<T>(
+  entry: { pages: T[]; at: number } | undefined,
+  now: number,
+): T[] {
+  return entry && now - entry.at < V2_PAGE_FRESH_MS
+    ? entry.pages
+    : NO_REMEMBERED;
 }

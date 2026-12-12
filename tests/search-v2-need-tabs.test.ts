@@ -327,7 +327,7 @@ test('resolveNeedTab: API tabs open on Matches all needs, else All results', () 
 test('v2CallString: tabs=need on every page with picked needs, unless the caller is a load-more page', () => {
   const call = (q: string, withTabs?: boolean) =>
     new URLSearchParams(
-      v2CallString(new URLSearchParams(q), undefined, undefined, withTabs),
+      v2CallString(new URLSearchParams(q), undefined, { withTabs }),
     );
   assert.equal(call('query=a&needs=N-FOD-01').get('tabs'), 'need');
   assert.equal(call('query=a&needs=N-FOD-01&page=1').get('tabs'), 'need');
@@ -358,7 +358,9 @@ test('paging inside an API tab: the call names the tab, asks no tabs, keeps the 
   const params = new URLSearchParams(
     'query=rent&needs=N-HOU-01&page=2&need_tab=N-HOU',
   );
-  const call = new URLSearchParams(v2CallString(params, undefined, 'N-HOU'));
+  const call = new URLSearchParams(
+    v2CallString(params, undefined, { tab: 'N-HOU' }),
+  );
   assert.equal(call.get('need_tab'), 'N-HOU');
   assert.equal(call.get('tabs'), null);
   assert.equal(call.get('page'), '2');

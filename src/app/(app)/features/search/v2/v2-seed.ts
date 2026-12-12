@@ -112,8 +112,11 @@ const clampPage = (page: string | null, maxPage: number | undefined) => {
 export function v2CallString(
   params: Pick<URLSearchParams, 'get' | 'entries'>,
   maxPage?: number,
-  tab?: string,
-  withTabs = true,
+  {
+    includePins = false,
+    tab,
+    withTabs = true,
+  }: { includePins?: boolean; tab?: string; withTabs?: boolean } = {},
 ): string {
   const call = new URLSearchParams();
   for (const key of CALL_KEYS) {
@@ -132,7 +135,6 @@ export function v2CallString(
   else if (withTabs && call.get('needs')) {
     call.set('tabs', 'need');
   }
-  const mapNeedsPins = maxPage !== undefined;
-  if (mapNeedsPins) call.set('include_pins', 'true');
+  if (includePins) call.set('include_pins', 'true');
   return call.toString();
 }

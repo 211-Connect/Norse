@@ -12,7 +12,7 @@ import {
 
 import type { ResultType } from '@/app/(app)/shared/store/results';
 
-import { appendNew, loadSlot, nextPageOf } from './loaded-pages';
+import { appendNew, freshPages, loadSlot, nextPageOf } from './loaded-pages';
 import { v2CallString, v2PrefetchOptions, useV2Locale } from './use-v2-search';
 import type { V2Hit } from './v2-contract';
 import { v2Results } from './v2-results';
@@ -43,13 +43,12 @@ export const LoadedPagesContext = createContext<LoadedPages>(NO_LOADED_PAGES);
 
 export const useLoadedPages = () => useContext(LoadedPagesContext);
 
-const NO_PAGES: LoadedPage[] = [];
-const REMEMBERED = new Map<string, LoadedPage[]>();
+const REMEMBERED = new Map<string, { pages: LoadedPage[]; at: number }>();
 const REMEMBER_LIMIT = 8;
 
 const remember = (key: string, pages: LoadedPage[]) => {
   REMEMBERED.delete(key);
-  REMEMBERED.set(key, pages);
+  REMEMBERED.set(key, { pages, at: Date.now() });
   if (REMEMBERED.size > REMEMBER_LIMIT) {
     REMEMBERED.delete(REMEMBERED.keys().next().value as string);
   }
@@ -76,10 +75,12 @@ export function useLoadMorePages(input: {
   const key = `${tenantId}|${locale}|${v2CallString(withoutPage)}|${currentPage}|${tab ?? ''}`;
 
   const [state, setState] = useState<{ key: string; pages: LoadedPage[] }>(
-    () => ({ key, pages: REMEMBERED.get(key) ?? NO_PAGES }),
+    () => ({ key, pages: freshPages(REMEMBERED.get(key), Date.now()) }),
   );
   const pages =
-    state.key === key ? state.pages : (REMEMBERED.get(key) ?? NO_PAGES);
+    state.key === key
+      ? state.pages
+      : freshPages(REMEMBERED.get(key), Date.now());
   const [loadingKeys, setLoadingKeys] = useState<readonly string[]>([]);
   const [failedKey, setFailedKey] = useState<string | null>(null);
   const slot = useRef(loadSlot());
@@ -107,7 +108,7 @@ export function useLoadMorePages(input: {
         v2PrefetchOptions({
           tenantId,
           locale,
-          callString: v2CallString(call, cap, tab, false),
+          callString: v2CallString(call, cap, { tab, withTabs: false }),
           limit,
         }),
       )
