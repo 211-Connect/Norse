@@ -124,18 +124,16 @@ export function toSearchPins(
 
 export function searchResponsePins(
   response: Pick<V2Response, 'pins'> | null | undefined,
-): SearchPin[] | null {
-  if (!Array.isArray(response?.pins)) return null;
+): SearchPin[] | undefined {
+  if (!Array.isArray(response?.pins)) return undefined;
   return response.pins
     .filter(
       (pin) =>
-        pin &&
-        typeof pin.id === 'string' &&
-        isCoordinate([pin.lng, pin.lat]),
+        pin && typeof pin.id === 'string' && isCoordinate([pin.lng, pin.lat]),
     )
     .map((pin) => ({
       id: pin.id,
-      resourceId: null,
+      resourceId: pin.service_at_location_id ?? null,
       name: pin.name,
       address: '',
       coordinates: [pin.lng, pin.lat],
