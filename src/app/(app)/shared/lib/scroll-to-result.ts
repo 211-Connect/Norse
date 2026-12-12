@@ -15,7 +15,6 @@ const getHeaderOverlap = () => {
     : 0;
 };
 
-/** How far down the top of a scroller its sticky bars (`data-sticky-top`) reach. */
 const getStickyOverlap = (scroller: ParentNode) =>
   Math.max(
     0,
@@ -30,10 +29,7 @@ const getStickyOverlap = (scroller: ParentNode) =>
     ),
   );
 
-/**
- * Scrolls the list to a result, and tells `onPicked` when the result is on
- * screen to pick. `instantBeyondPx` is how far a scroll may still animate.
- */
+/** Scrolls the list to a result, and tells `onPicked` when the result is on screen to pick. */
 export const scrollToResult = (
   id: string,
   onPicked: (id: string) => void,

@@ -147,11 +147,6 @@ const quantile = (sorted: number[], share: number) => {
   return sorted[low] + (sorted[high] - sorted[low]) * (position - low);
 };
 
-/**
- * South-west and north-east corners of a box centred on the person that holds
- * the given results, leaving out those past the upper Tukey fence (Q3 + 1.5 IQR)
- * of their distances from the person.
- */
 export function getPersonExtent(
   person: [number, number],
   coordinates: [number, number][],

@@ -66,7 +66,6 @@ const HOVER_RESTORE_DELAY_MS = 150;
 const HOVER_EASE_MS = 700;
 
 const FIRST_FRAME_WAIT_MS = 1500;
-/** How far the camera may sit from the frame before Recenter is offered. */
 const OFF_FRAME_ZOOM = 0.05;
 const OFF_FRAME_PX = 8;
 
@@ -122,11 +121,8 @@ type MapProps = {
   searchReach?: ServiceAreaGeoJSON;
   /** Frame the view on the results nearest their centre, leaving far outliers out. */
   fitCentral?: boolean;
-  /** Names the search: the view fits once for each value, not on every new point. */
   frameKey?: string;
-  /** False while the search's location, pins or area are still loading. */
   frameReady?: boolean;
-  /** The top results, which the frame around the person holds. */
   framePoints?: [number, number][];
 };
 
@@ -356,7 +352,7 @@ export function Map({
 
   const goToResult = (id: string) => {
     if (document.getElementById(id))
-      scrollToResult(id, setPickedCardId, Infinity);
+      scrollToResult(id, setPickedCardId, isGated ? Infinity : undefined);
     else setPinPageRequest(id);
   };
 
@@ -1073,7 +1069,7 @@ export function Map({
             >
               <Minus aria-hidden className="size-4" />
             </button>
-            {isOffFrame && (
+            {isGated && isOffFrame && (
               <button
                 type="button"
                 onClick={recenter}
