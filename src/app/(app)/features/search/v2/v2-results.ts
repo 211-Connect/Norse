@@ -209,6 +209,7 @@ export type ResultsNote = { kind: 'weak' | 'nearby' | 'area'; text: string };
 export type ResultsNoteState = {
   weak: boolean;
   resultCount: number;
+  matchCount: number;
   page: number;
   contactNumber: string | undefined;
   loading: boolean;
@@ -216,12 +217,19 @@ export type ResultsNoteState = {
 
 export function resultsNoteOf(
   data: Pick<V2Response, 'nearby' | 'resolved_location'> | null | undefined,
-  { weak, resultCount, page, contactNumber, loading }: ResultsNoteState,
+  {
+    weak,
+    resultCount,
+    matchCount,
+    page,
+    contactNumber,
+    loading,
+  }: ResultsNoteState,
 ): ResultsNote | undefined {
   if (!loading) {
     const weakText =
       page === 1
-        ? weakNoteWithHits({ weak, resultCount, contactNumber })
+        ? weakNoteWithHits({ weak, resultCount: matchCount, contactNumber })
         : undefined;
     if (weakText) return { kind: 'weak', text: weakText };
     const nearText = nearbyNote({ nearby: data?.nearby, resultCount, page });
