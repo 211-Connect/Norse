@@ -4,10 +4,9 @@ import { useCallback, useMemo, useState } from 'react';
 
 import { UNSTATED } from '@/app/(app)/features/search/intent';
 
+import { type RequestedFilters, requestStillOpen } from './filter-request';
 import { ActiveFilters } from './types';
 import { useSearchResultsNavigation } from './use-search-results-navigation';
-
-type RequestedFilters = { onUrl: string; filters: ActiveFilters };
 
 export function useFilterActions() {
   const { isPending, searchParamsObject, updateSearch } =
@@ -20,8 +19,9 @@ export function useFilterActions() {
   const urlKey = JSON.stringify(urlFilters);
   const [requested, setRequested] = useState<RequestedFilters | null>(null);
 
-  const activeFilters =
-    requested?.onUrl === urlKey ? requested.filters : urlFilters;
+  const open = requestStillOpen(requested, urlKey);
+  if (open !== requested) setRequested(open);
+  const activeFilters = open ? open.filters : urlFilters;
 
   const applyFilters = useCallback(
     (newFilters?: ActiveFilters) => {
