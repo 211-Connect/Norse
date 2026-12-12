@@ -7,7 +7,7 @@ import type { ResultType } from '@/app/(app)/shared/store/results';
 
 import { milesFrom } from '../utils/fold-miles';
 
-import { FoldToggle } from './fold-toggle';
+import { FoldToggle, OtherLocationsNote } from './fold-toggle';
 import { AddressComponent } from './search-card-components/address';
 import { HoursComponent } from './search-card-components/hours';
 
@@ -23,7 +23,9 @@ export function FoldLocations({
   const { t } = useTranslation('page-search');
   const [open, setOpen] = useState(false);
   const listId = useId();
-  if (!followers || followers.length === 0) return null;
+  if (!followers || followers.length === 0) {
+    return moreLocations ? <OtherLocationsNote /> : null;
+  }
 
   return (
     <div data-testid="fold-locations">
