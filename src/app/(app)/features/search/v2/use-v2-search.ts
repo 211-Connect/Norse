@@ -60,6 +60,7 @@ import {
   popTrail,
   dropNeedFromTrail,
   pushTrail,
+  withoutForeignAnswers,
   withoutNX,
   type AnswerHow,
   type TrailEntry,
@@ -87,9 +88,7 @@ export function useV2Url() {
   );
   const chosenDistance = useAtomValue(searchDistanceAtom);
   const params = useMemo(() => {
-    const own = new URLSearchParams(raw.toString());
-    own.delete('urgency');
-    own.delete('crisis');
+    const own = withoutForeignAnswers(raw, foreignUrgency);
     addChosenDistance(own, chosenDistance);
     return own.toString() === raw.toString() ? raw : own;
   }, [raw, foreignUrgency, chosenDistance]);

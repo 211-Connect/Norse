@@ -230,6 +230,18 @@ export function crisisAnswerOf(
   return params.get('urgency') === 'U-0' ? 'yes' : null;
 }
 
+export function withoutForeignAnswers(
+  raw: Pick<URLSearchParams, 'toString'>,
+  foreignUrgency: boolean,
+): URLSearchParams {
+  const own = new URLSearchParams(raw.toString());
+  if (foreignUrgency) {
+    own.delete('urgency');
+    own.delete('crisis');
+  }
+  return own;
+}
+
 export function crisisViewOf(
   q: (Pick<V2Question, 'id'> & PlacementInput) | undefined,
   urgency: string | null | undefined,

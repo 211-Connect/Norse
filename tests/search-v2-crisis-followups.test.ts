@@ -111,8 +111,7 @@ test('F3: the stored mark holds no query text, and blocked storage still works',
 test('F3: the app marks its own answers and the crisis view ignores a foreign one', () => {
   const hook = read('features/search/v2/use-v2-search.ts');
   assert.equal(hook.match(/rememberAnswer\(changes, next\)/g)?.length, 2);
-  assert.match(hook, /own\.delete\('urgency'\)/);
-  assert.match(hook, /own\.delete\('crisis'\)/);
+  assert.match(hook, /withoutForeignAnswers\(raw, foreignUrgency\)/);
 });
 
 const forwarded = (query: string) =>
@@ -329,4 +328,17 @@ test('F15: the submit event keeps its v1 name and drops location on a crisis', a
     (type, data) => names.push(type, data.searchCity),
   );
   assert.deepEqual(names, ['hybrid', undefined]);
+});
+
+test('own answers stay in the page params; a foreign urgency drops urgency and crisis', async () => {
+  const { withoutForeignAnswers, crisisAnswerOf } =
+    await import('../src/app/(app)/features/search/v2/v2-contract');
+  const raw = new URLSearchParams('query=help&crisis=no&urgency=U-1');
+  const own = withoutForeignAnswers(raw, false);
+  assert.equal(crisisAnswerOf(own), 'no');
+  assert.equal(own.get('urgency'), 'U-1');
+  const foreign = withoutForeignAnswers(raw, true);
+  assert.equal(crisisAnswerOf(foreign), null);
+  assert.equal(foreign.get('urgency'), null);
+  assert.equal(foreign.get('query'), 'help');
 });
