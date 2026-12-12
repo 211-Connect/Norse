@@ -5,6 +5,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { EmergencyPhone } from '../src/app/(app)/features/search/components/emergency-phone';
+import { preselectedLabels } from '../src/app/(app)/features/search/v2/question-types';
 import { isUrgentQuestion } from '../src/app/(app)/features/search/v2/v2-contract';
 import { appConfigContext } from '../src/app/(app)/shared/context/app-config-context';
 
@@ -97,4 +98,21 @@ test('B2: the search box is short at rest and grows on focus', () => {
   const src = read(`${APP}shared/components/search/search-inline-box.tsx`);
   assert.match(src, /min-h-9 /);
   assert.match(src, /focus:min-h-14/);
+});
+
+test('preselected options start ticked on the results card and in the guide alike', () => {
+  const q = {
+    answers: [
+      { label: 'Rent', add: [], preselected: true },
+      { label: 'Shelter', add: [] },
+    ],
+  };
+  assert.deepStrictEqual(preselectedLabels(q), ['Rent']);
+  assert.deepStrictEqual(preselectedLabels(undefined), []);
+  for (const file of [
+    'features/search/components/search-follow-up.tsx',
+    'shared/components/search/search-guide.tsx',
+  ]) {
+    assert.match(read(`${APP}${file}`), /useAnswerPicks\(\s*question\??\.id,\s*preselectedLabels\(/, file);
+  }
 });
