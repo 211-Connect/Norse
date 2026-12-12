@@ -480,7 +480,7 @@ export function SearchRefineQuestion({
     unanswered,
     foreignUrgency,
   } = useV2Url();
-  const { t } = useTranslation('common');
+  const { t, i18n } = useTranslation('common');
   const { answer: answerWrite, write, isPending: isWriting } = useV2Navigate();
   const followUp = useFollowUpSafety();
   const writeAnswer: typeof answerWrite = (q, picked, extra, how) => {
@@ -713,7 +713,11 @@ export function SearchRefineQuestion({
                 onClick={pin.toggle}
               >
                 <span className="min-w-0 text-base font-semibold">
-                  {withShortAreaName(question, (code) => needLabels.get(code))}
+                  {withShortAreaName(
+                    question,
+                    (code) => needLabels.get(code),
+                    i18n.language,
+                  )}
                 </span>
               </Button>
             </h2>
