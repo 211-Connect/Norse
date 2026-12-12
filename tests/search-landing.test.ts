@@ -80,26 +80,26 @@ test('landing step: box, loading, location, question, then results', () => {
   assert.equal(landingStep({ ...base, hasQuestion: false }), 'results');
 });
 
+const none = { needs: [], notNeeded: [], unanswered: [] };
+
 test('answer: each answer is a new URL step on the landing page, answers carried in the URL', () => {
   const start = asParams('query=help+with+rent');
   const answered = nextV2Params(start, {
-    asked: [question.id],
-    ...answerChanges(question, [RENT], { needs: [], passedNeeds: [] }),
+    ...answerChanges(question, [RENT], none),
   });
   assert.equal(answered.get('needs'), RENT);
-  assert.equal(answered.get('passed_needs'), 'N-HOU-01');
-  assert.equal(answered.get('asked'), question.id);
+  assert.equal(answered.get('not_needed'), 'N-HOU-01');
+  assert.equal(answered.get('asked'), null);
   assert.notEqual(answered.toString(), start.toString());
 });
 
-test('skip: no pick marks the offered needs as passed and still moves on', () => {
+test('skip: no pick marks the offered needs unanswered and still moves on', () => {
   const skipped = nextV2Params(asParams('query=rent'), {
-    asked: [question.id],
-    ...answerChanges(question, [], { needs: [], passedNeeds: [] }),
+    ...answerChanges(question, [], none),
   });
   assert.equal(skipped.get('needs'), null);
-  assert.equal(skipped.get('passed_needs'), `${RENT},N-HOU-01`);
-  assert.equal(skipped.get('asked'), question.id);
+  assert.equal(skipped.get('unanswered'), `${RENT},N-HOU-01`);
+  assert.equal(skipped.get('not_needed'), null);
 });
 
 test('Back: removing the last answer from the history step gives the earlier URL', () => {

@@ -2,10 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-import {
-  canGoBackFrom,
-  keepsGuideOpen,
-} from '../src/app/(app)/features/search/v2/guide-rules';
+import { keepsGuideOpen } from '../src/app/(app)/features/search/v2/guide-rules';
 import { everywhereFirst } from '../src/app/(app)/shared/hooks/api/use-locations';
 
 const SRC = new URL('../src/app/(app)/', import.meta.url);
@@ -86,33 +83,6 @@ test('/find menu: the header and the menu panel keep the questions open', () => 
   assert.match(
     read(GUIDE),
     /onInteractOutside=\{\(event\) => \{\s*if \(keepsGuideOpen\(event\.target\)\) event\.preventDefault\(\);/,
-  );
-});
-
-const back = (asked: string[], lastBackIdx = asked.length - 1) =>
-  canGoBackFrom({
-    onPage: true,
-    asked,
-    lastBackIdx,
-    locationStep: 'location',
-    emergencyId: 'emergency',
-  });
-
-test('Back: none right after the location question or the crisis question', () => {
-  assert.equal(back(['q1', 'location']), false);
-  assert.equal(back(['q1', 'emergency'], 0), false);
-  assert.equal(back(['location', 'q1']), true);
-  assert.equal(back(['emergency', 'q1']), true);
-  assert.equal(back([], -1), false);
-  assert.equal(
-    canGoBackFrom({
-      onPage: false,
-      asked: ['q1', 'q2'],
-      lastBackIdx: 1,
-      locationStep: 'location',
-      emergencyId: 'emergency',
-    }),
-    false,
   );
 });
 

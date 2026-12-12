@@ -80,7 +80,10 @@ test('suggestion pick: any row opens the results with no questions; an organizat
     asked: null,
     refine: null,
     needs: null,
+    not_needed: null,
+    unanswered: null,
     passed_needs: null,
+    crisis: null,
     urgency: null,
     organization_id: null,
   });
@@ -366,7 +369,7 @@ test('soft emergency question renders the question and three answers', async () 
         ],
       },
     } as never,
-    [],
+    null,
     null,
   )!;
   const html = renderToStaticMarkup(

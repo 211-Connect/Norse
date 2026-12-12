@@ -191,7 +191,10 @@ const codeList = (key: string, valid: RegExp): SlotDeclaration<string[]> => ({
 });
 
 const needs = codeList('needs', /^N-[A-Z]{3}(-\d{2})?$/);
-const passedNeeds = codeList('passed_needs', /^N-(X|[A-Z]{3}(-\d{2})?)$/);
+const NEED_CODE = /^N-(X|[A-Z]{3}(-\d{2})?)$/;
+const passedNeeds = codeList('passed_needs', NEED_CODE);
+const notNeeded = codeList('not_needed', NEED_CODE);
+const unanswered = codeList('unanswered', NEED_CODE);
 const asked = codeList('asked', /^[a-z_]+(:[A-Z0-9-]+)?$/);
 
 const URGENCY_CODES = new Set(['U-1', 'U-2', 'U-3', 'U-4', 'U-X']);
@@ -232,6 +235,8 @@ export const SEARCH_SLOTS = defineSlots({
   age,
   needs,
   passedNeeds,
+  notNeeded,
+  unanswered,
   urgency,
   other: stringParam('other'),
   refine,

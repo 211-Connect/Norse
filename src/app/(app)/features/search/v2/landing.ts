@@ -142,7 +142,10 @@ export function suggestionPickChanges(option: {
     asked: null,
     refine: null,
     needs: null,
+    not_needed: null,
+    unanswered: null,
     passed_needs: null,
+    crisis: null,
     urgency: null,
     organization_id: option.organizationId || null,
   };

@@ -14,7 +14,6 @@ import {
 import { useTranslation } from 'react-i18next';
 
 import { useCrisis } from '@/app/(app)/features/search/v2/use-crisis';
-import { useSkippedQuestions } from '@/app/(app)/features/search/v2/skipped-questions';
 import {
   trackQuestionAnswered,
   trackQuestionShown,
@@ -23,6 +22,7 @@ import { isV2QueryTooLong } from '@/app/(app)/features/search/v2/query-length';
 import {
   flaggedAtom,
   OptionCard,
+  NothingFitsCard,
   OtherBox,
   PICKED,
   PickMark,
@@ -37,6 +37,7 @@ import { useNavigateAiSearch } from '@/app/(app)/features/search/hooks';
 import {
   guideQuestionOf,
   totalOf,
+  useAnswerCount,
   useV2Navigate,
   useV2Search,
   useV2Url,
@@ -72,6 +73,7 @@ import {
 } from '@/app/(app)/features/search/v2/landing';
 import { isEverywhereLocation } from '@/app/(app)/shared/lib/search-utils';
 import {
+  nothingFitsOf,
   otherChanges,
   type V2Changes,
   visibleOptions,
@@ -330,7 +332,15 @@ export function SearchGuideFromUrl({
   const { t } = useTranslation('common');
   const skipToResults = t('v2_skip_to_results', 'Skip to results');
   const { data, isFetching, error, query, refetch } = useV2Search();
-  const { params, asked, needs, passedNeeds, foreignUrgency } = useV2Url();
+  const {
+    params,
+    asked,
+    crisis,
+    needs,
+    notNeeded,
+    unanswered,
+    foreignUrgency,
+  } = useV2Url();
   const {
     answer: answerWrite,
     answerToResults: answerToResultsWrite,
@@ -339,9 +349,9 @@ export function SearchGuideFromUrl({
     isPending: isWriting,
   } = useV2Navigate('replace');
   const followUp = useFollowUpSafety();
-  const writeAnswer: typeof answerWrite = (q, picked, extra) => {
+  const writeAnswer: typeof answerWrite = (q, picked, extra, how) => {
     trackQuestionAnswered(q, picked);
-    answerWrite(q, picked, extra);
+    answerWrite(q, picked, extra, how);
   };
   const answerToResults: typeof answerToResultsWrite = (q, picked) => {
     trackQuestionAnswered(q, picked);
@@ -366,10 +376,8 @@ export function SearchGuideFromUrl({
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   const { view, emergencyQ } = useCrisis();
-  const { skipped, skip } = useSkippedQuestions(query);
-  const seen = [...asked, ...skipped];
-  const askedForNext = emergencyQ ? [...seen, emergencyQ.id] : seen;
-  const v2 = guideQuestionOf(data, seen, askedForNext);
+  const answered = useAnswerCount();
+  const v2 = guideQuestionOf(data, answered);
   const hasLocation = hasSavedLocation({
     urlLocation: params.get('location'),
     urlCoords: params.get('coords'),
@@ -378,7 +386,7 @@ export function SearchGuideFromUrl({
     searchRegion,
   });
   const locationDone = hasLocation || asked.includes(LOCATION_STEP);
-  const used = new Set(seen).size;
+  const used = answered;
   const hasQuestions = (data?.clarification.questions.length ?? 0) > 0;
   const showLocation =
     placeSaving ||
@@ -407,11 +415,16 @@ export function SearchGuideFromUrl({
   const canDeferLocation = showLocation && !requireLocation;
   const canSkip = !showLocation || !requireLocation;
   const canSkipQuestion = onPage && Boolean(question) && picks.length === 0;
+  const canSayNone =
+    canSkipQuestion &&
+    question!.none_of_these &&
+    question!.options.some((o) => o.parameter === 'needs');
   const showBar = canSkip || canDeferLocation || onPage || picks.length > 0;
+  const nothingFits = nothingFitsOf(v2, needs, notNeeded);
   const finished =
     Boolean(data) &&
     !isPending &&
-    (view !== 'none' || (!showLocation && !question));
+    (view !== 'none' || (!nothingFits && !showLocation && !question));
   const waiting = (!data && !error) || finished;
 
   useEffect(() => {
@@ -481,8 +494,12 @@ export function SearchGuideFromUrl({
   const skipQuestion = () => {
     if (!question) return;
     clear();
-    trackQuestionAnswered(question, []);
-    skip(question.id);
+    writeAnswer(question, []);
+  };
+  const noneOfThese = () => {
+    if (!question) return;
+    clear();
+    writeAnswer(question, [], {}, 'none');
   };
   const notNow = () => write({ asked: [...asked, LOCATION_STEP] });
   const answerQuestion = (labels: string[]) => {
@@ -519,29 +536,32 @@ export function SearchGuideFromUrl({
     write({
       refine: null,
       needs: null,
+      not_needed: null,
+      unanswered: null,
       passed_needs: null,
       urgency: null,
+      crisis: null,
       asked: null,
     });
     setTimeout(() => document.getElementById(SEARCH_INPUT_ID)?.focus(), 0);
   };
   const submitOther = (text: string) => {
-    if (!question) return;
     setFlagged((prev) => [...prev, text]);
-    const picked = picks.map((l) => valueOfLabel(question, l));
+    const picked = question ? picks.map((l) => valueOfLabel(question, l)) : [];
     const changes = otherChanges(question, params.get('query'), text, {
       needs,
-      passedNeeds,
+      notNeeded,
+      unanswered,
     });
     void followUp(text, {
-      emergencyId: emergencyQ?.id,
-      asked,
+      crisis,
       urgency: params.get('urgency'),
       foreignUrgency,
-    }).then(
-      (safety) =>
-        safety && writeAnswer(question, picked, { ...changes, ...safety }),
-    );
+    }).then((safety) => {
+      if (!safety) return;
+      if (question) writeAnswer(question, picked, { ...changes, ...safety });
+      else write({ ...changes, ...safety });
+    });
   };
 
   const Shell = onPage ? PageShell : GuideShell;
@@ -735,6 +755,10 @@ export function SearchGuideFromUrl({
           </div>
         )}
 
+        {nothingFits && !showLocation && !busy && (
+          <NothingFitsCard onSubmit={submitOther} />
+        )}
+
         {data && (
           <p
             className="sr-only"
@@ -765,6 +789,18 @@ export function SearchGuideFromUrl({
               onClick={skipQuestion}
             >
               Skip question
+            </Button>
+          )}
+          {canSayNone && (
+            <Button
+              variant="outline"
+              type="button"
+              disabled={isPending}
+              className="border-control-border h-auto min-h-11 shrink-0 rounded-lg bg-white px-5 text-base font-semibold max-sm:px-4"
+              data-testid="guide-none-of-these"
+              onClick={noneOfThese}
+            >
+              None of these
             </Button>
           )}
           {canDeferLocation && (

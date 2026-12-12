@@ -86,6 +86,8 @@ export const seedMatches = (
 const CALL_KEYS = [
   'query',
   'needs',
+  'not_needed',
+  'unanswered',
   'passed_needs',
   'urgency',
   'crisis',

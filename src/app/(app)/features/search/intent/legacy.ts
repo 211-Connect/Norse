@@ -63,11 +63,20 @@ export function toFindResourcesQuery(
 
 function v2Slots(
   intent: SearchIntent,
-): Pick<FindResourcesQuery, 'needs' | 'passedNeeds' | 'urgency' | 'other'> {
+): Pick<
+  FindResourcesQuery,
+  'needs' | 'passedNeeds' | 'notNeeded' | 'unanswered' | 'urgency' | 'other'
+> {
   return {
     needs: valueOf(intent.needs)?.length ? valueOf(intent.needs) : undefined,
     passedNeeds: valueOf(intent.passedNeeds)?.length
       ? valueOf(intent.passedNeeds)
+      : undefined,
+    notNeeded: valueOf(intent.notNeeded)?.length
+      ? valueOf(intent.notNeeded)
+      : undefined,
+    unanswered: valueOf(intent.unanswered)?.length
+      ? valueOf(intent.unanswered)
       : undefined,
     urgency: valueOf(intent.urgency),
     other: nonEmpty(intent.other),

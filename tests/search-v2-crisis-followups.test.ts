@@ -112,10 +112,7 @@ test('F3: the app marks its own answers and the crisis view ignores a foreign on
   const hook = read('features/search/v2/use-v2-search.ts');
   assert.equal(hook.match(/rememberAnswer\(changes, next\)/g)?.length, 2);
   assert.match(hook, /own\.delete\('urgency'\)/);
-  assert.match(
-    read('features/search/v2/use-crisis.ts'),
-    /foreignUrgency\s*\? asked\.filter/,
-  );
+  assert.match(hook, /own\.delete\('crisis'\)/);
 });
 
 const forwarded = (query: string) =>

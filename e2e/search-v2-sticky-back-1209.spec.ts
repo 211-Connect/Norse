@@ -25,7 +25,7 @@ function searchUrl(): string {
 async function keepAskingTheQuestion(page: Page) {
   await page.route('**/api/v2-search**', async (route) => {
     const url = new URL(route.request().url());
-    for (const name of ['asked', 'needs', 'passed_needs']) {
+    for (const name of ['asked', 'needs', 'not_needed', 'unanswered', 'passed_needs']) {
       url.searchParams.delete(name);
     }
     await route.fulfill({ response: await route.fetch({ url: url.href }) });
