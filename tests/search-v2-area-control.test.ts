@@ -100,7 +100,26 @@ test('request and radius label agree: a distance the control cannot show is not 
     assert.equal(sent(`${TOWN}&distance=99999`).get('distance'), '0');
     assert.equal(sent(`${TOWN}&distance=999`).get('distance'), '999');
     assert.equal(sent(`${TOWN}&distance=10`).get('distance'), '10');
-    assert.equal(sent(TOWN).get('distance'), null);
+    assert.equal(sent(TOWN).get('distance'), '0');
+  }
+});
+
+test('a point search sends the tenant default radius; a typed radius, a region and no coords win', () => {
+  for (const build of [buildV2Url, buildPinsUrl]) {
+    const sent = (search: string, settings: object = { defaultRadius: 10 }) =>
+      new URL(build('http://api', new URLSearchParams(search), 't', settings))
+        .searchParams;
+    assert.equal(sent(TOWN).get('distance'), '10');
+    assert.equal(sent(TOWN, { defaultRadius: '25' }).get('distance'), '25');
+    assert.equal(sent(TOWN, { defaultRadius: 'abc' }).get('distance'), '0');
+    assert.equal(sent(TOWN, { defaultRadius: -5 }).get('distance'), '0');
+    assert.equal(sent(TOWN, { defaultRadius: 7.5 }).get('distance'), '7');
+    assert.equal(sent(TOWN, { defaultRadius: '7.5' }).get('distance'), '7');
+    assert.equal(sent(TOWN, { defaultRadius: 5000 }).get('distance'), '0');
+    assert.equal(sent(TOWN, { defaultRadius: 999 }).get('distance'), '999');
+    assert.equal(sent(`${TOWN}&distance=50`).get('distance'), '50');
+    assert.equal(sent(`${TOWN}&region=place:1772000`).get('distance'), null);
+    assert.equal(sent('query=food').get('distance'), null);
   }
 });
 
