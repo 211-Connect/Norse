@@ -47,11 +47,11 @@ test('other questions and unknown names stay as they are', () => {
 const locales = new Map([
   [
     'en',
-    'Housing|Food|Money|Essentials|Phone|Health|Daily Care|Mental Health|Safety|Community|Work|Learning|Transportation|Legal|Getting Help|Disaster',
+    'Housing|Food|Money|Essentials|Phone|Health|Daily Care|Mental Health|Safety|Community|Work|Learning|Transportation|Legal|Finding Help|Disaster',
   ],
   [
     'es',
-    'Vivienda|Comida|Dinero|Artículos básicos|Teléfono|Salud|Cuidado|Salud mental|Seguridad|Comunidad|Trabajo|Estudios|Transporte|Legal|Ayuda|Desastres',
+    'Vivienda|Comida|Dinero|Artículos básicos|Teléfono|Salud|Cuidado|Salud mental|Seguridad|Comunidad|Trabajo|Estudios|Transporte|Legal|Orientación|Desastres',
   ],
 ]);
 const codes = [

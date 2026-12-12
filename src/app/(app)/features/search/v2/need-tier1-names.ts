@@ -14,7 +14,7 @@ const TIER1_ROWS = [
   ['N-LRN', 'Learning', 'Estudios'],
   ['N-TRN', 'Transportation', 'Transporte'],
   ['N-LEG', 'Legal', 'Legal'],
-  ['N-ACC', 'Getting Help', 'Ayuda'],
+  ['N-ACC', 'Finding Help', 'Orientación'],
   ['N-DIS', 'Disaster', 'Desastres'],
 ] as const;
 
