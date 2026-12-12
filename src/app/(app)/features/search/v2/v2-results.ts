@@ -47,6 +47,7 @@ export function hitToResult(
     website: ensureUrlProtocol(source.url as string | undefined),
     address: formatAddressForDisplay(location.physical_address),
     location: location.point ?? null,
+    distanceMiles: hit.distance_miles ?? null,
     virtual: obj(location.physical_address).type === 'virtual' || null,
     taxonomies: source.taxonomies ?? null,
     eligibility: service.eligibility ?? null,

@@ -209,7 +209,10 @@ export function useV2Search() {
   const query = v2On ? urlQuery : '';
   const maxPage = v2PageCap(search, search.resultsLimit);
   const callString = useMemo(
-    () => v2CallString(params, maxPage),
+    () =>
+      v2CallString(params, maxPage, {
+        includePins: maxPage !== undefined,
+      }),
     [params, maxPage],
   );
   const placeBlocked = useResultsBlockedWithoutPlace();

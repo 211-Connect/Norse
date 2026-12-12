@@ -56,6 +56,7 @@ export type V2Hit = {
   group_size?: number;
   group_total?: number;
   crisis_pin?: true;
+  distance_miles?: number;
 };
 
 export type V2Facet = {
@@ -97,7 +98,18 @@ export type V2LocationNote = {
   options: { region: V2LocationRegion; matched_text: string }[];
 };
 
+export type V2ResponsePin = {
+  id: string;
+  lat: number;
+  lng: number;
+  name: string | null;
+  service_at_location_id?: string | null;
+  group_key?: string;
+  needs: string[];
+};
+
 export type V2Response = {
+  pins?: V2ResponsePin[];
   location_used?: V2LocationUsed;
   location_note?: V2LocationNote;
   facets?: V2Facet[] | Record<string, never>;

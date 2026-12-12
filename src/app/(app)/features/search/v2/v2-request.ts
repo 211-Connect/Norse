@@ -25,6 +25,7 @@ export const V2_FORWARD = [
   'page',
   'sort',
   'limit',
+  'include_pins',
 ] as const;
 
 export const V2_ROUTE_TIMEOUT_MS = 6000;
@@ -100,6 +101,8 @@ export function validV2Value(
       return isSortOption(raw) ? raw : null;
     case 'town':
       return raw === 'off' ? raw : null;
+    case 'include_pins':
+      return raw === 'true' ? raw : null;
     case 'distance':
       return WHOLE_NUMBER.test(raw) ? raw : null;
     case 'coords':
