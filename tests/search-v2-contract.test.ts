@@ -1131,6 +1131,16 @@ test('crisisPinsOf: reads crisis_pin from the Norse-API #408 hits', () => {
   assert.deepEqual(crisisPinsOf(hits), ['p1']);
 });
 
+test('crisisPinsOf: a folded follower does not end the leading crisis_pin run', () => {
+  const hits = [
+    { _id: 'a', crisis_pin: true as const },
+    { _id: 'a2', folded: true as const },
+    { _id: 'b', crisis_pin: true as const },
+    { _id: 'c' },
+  ];
+  assert.deepEqual(crisisPinsOf(hits), ['a', 'b']);
+});
+
 test('crisisPinsOf: a tenant-pinned service is not a crisis pin', () => {
   assert.deepEqual(
     crisisPinsOf([{ _id: 't1', _source: { pinned: true } }]),
