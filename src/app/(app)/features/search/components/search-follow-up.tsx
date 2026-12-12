@@ -670,7 +670,10 @@ export function SearchRefineQuestion() {
         <EmergencyBox
           soft
           prompt={{
-            title: t('v2_crisis_prompt', 'Is anyone in danger right now?'),
+            title: t(
+              'v2_crisis_prompt',
+              'Are you or someone else in danger right now?',
+            ),
             actions: [
               {
                 label: t('v2_crisis_yes_now', 'Yes, someone is in danger'),
@@ -850,7 +853,7 @@ export function SearchRefineQuestion() {
           {picks.length > 0 && !collapsed && (
             <div
               className={cn(
-                'sticky bottom-20 z-20 -mx-3 -mb-3 rounded-b-lg border-t bg-white px-3 py-2 md:bottom-0 md:-mx-4 md:-mb-4 md:px-4',
+                'sticky bottom-[calc(max(1rem,env(safe-area-inset-bottom))+4.5rem)] z-20 -mx-3 -mb-3 rounded-b-lg border-t bg-white px-3 py-2 md:bottom-0 md:-mx-4 md:-mb-4 md:px-4',
                 pin.pinned && 'bottom-0',
               )}
               data-testid="refine-footer"

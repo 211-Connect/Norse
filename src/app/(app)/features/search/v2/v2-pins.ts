@@ -2,6 +2,7 @@ import { formatAddressForDisplay } from '@/app/(app)/shared/lib/utils';
 
 import {
   addAreaSettings,
+  addDefaultDistance,
   type AreaSettingsSource,
 } from '../utils/area-settings';
 import { keepOneArea } from '../utils/radius';
@@ -68,6 +69,7 @@ export function buildPinsUrl(
   const outgoing = new URLSearchParams(pinsCallString(incoming));
   dropInvalidPlace(outgoing);
   keepOneArea(outgoing);
+  addDefaultDistance(outgoing, areaSettings);
   addAreaSettings(outgoing, areaSettings);
   addTown(outgoing, areaSettings);
   outgoing.set('tenant_id', tenantId);
