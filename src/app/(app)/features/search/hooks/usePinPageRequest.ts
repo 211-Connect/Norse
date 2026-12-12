@@ -19,7 +19,7 @@ import {
   useV2Locale,
   useV2Url,
   v2CallString,
-  v2PrefetchOptions,
+  v2PageLoadOptions,
 } from '../v2/use-v2-search';
 import { useLoadedPages } from '../v2/use-loaded-pages';
 import { v2PageCap } from '../v2/v2-server-plan';
@@ -81,7 +81,7 @@ export function usePinPageRequest() {
       load: (page) =>
         queryClient
           .fetchQuery(
-            v2PrefetchOptions({
+            v2PageLoadOptions({
               tenantId,
               locale,
               callString: v2CallString(urlFor(page), cap),

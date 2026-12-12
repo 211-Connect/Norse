@@ -255,6 +255,12 @@ export function v2PrefetchOptions(
   return { ...v2SearchQueryOptions({ ...input, enabled: true }), retry: false };
 }
 
+export function v2PageLoadOptions(
+  input: Parameters<typeof v2PrefetchOptions>[0],
+) {
+  return v2SearchQueryOptions({ ...input, enabled: true });
+}
+
 export function useV2Prefetch() {
   const { params } = useV2Url();
   const { tenantId, search } = useAppConfig();

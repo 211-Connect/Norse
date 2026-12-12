@@ -12,7 +12,7 @@ import {
 import type { ResultType } from '@/app/(app)/shared/store/results';
 
 import { loadPagesThrough, nextPageOf } from './loaded-pages';
-import { v2CallString, v2PrefetchOptions, useV2Locale } from './use-v2-search';
+import { v2CallString, v2PageLoadOptions, useV2Locale } from './use-v2-search';
 import type { V2Hit } from './v2-contract';
 import { v2Results } from './v2-results';
 
@@ -106,7 +106,7 @@ export function useLoadMorePages(input: {
           const call = new URLSearchParams(withoutPage.toString());
           call.set('page', String(page));
           const data = await queryClient.fetchQuery(
-            v2PrefetchOptions({
+            v2PageLoadOptions({
               tenantId,
               locale,
               callString: v2CallString(call, cap),
