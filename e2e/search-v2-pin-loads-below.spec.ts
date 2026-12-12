@@ -221,3 +221,62 @@ for (const viewport of VIEWPORTS) {
     });
   });
 }
+
+test.describe('a tap on a pin with several names at 390px', () => {
+  test.use({ viewport: VIEWPORTS[1], hasTouch: true });
+
+  test('keeps the name list open', async ({ page }) => {
+    await page.goto(searchUrl(), { waitUntil: 'domcontentloaded' });
+    await waitForSearchResultsSettled(page);
+    const map = getSearchMap(page);
+    await expect(async () => {
+      await page
+        .getByTestId('results-view-toggle')
+        .getByRole('button', { name: 'Map' })
+        .tap();
+      await expect(map).toBeVisible({ timeout: 3000 });
+    }).toPass({ timeout: UI_SHELL_TIMEOUT_MS });
+    await expect(map).toHaveAttribute('data-map-bounds', /,/, {
+      timeout: UI_SHELL_TIMEOUT_MS,
+    });
+    await page.waitForTimeout(1500);
+    await map.scrollIntoViewIfNeeded();
+    const spot = await map.evaluate(
+      (element, { spacing, edge }) => {
+        const frame = element.getBoundingClientRect();
+        const pins = [
+          ...element.querySelectorAll('[data-testid="map-point"]'),
+        ].map((pin) => {
+          const box = pin.getBoundingClientRect();
+          return {
+            names: pin.getAttribute('aria-label')!.split('\n').length,
+            x: box.x + box.width / 2,
+            y: box.y + box.height / 2,
+          };
+        });
+        return pins.find(
+          (pin) =>
+            pin.names > 1 &&
+            pin.x > frame.left + edge &&
+            pin.x < frame.right - edge &&
+            pin.y > frame.top + edge &&
+            pin.y < Math.min(frame.bottom, window.innerHeight) - edge &&
+            pins.every(
+              (other) =>
+                other === pin ||
+                Math.hypot(other.x - pin.x, other.y - pin.y) > spacing,
+            ),
+        );
+      },
+      { spacing: MIN_PIN_SPACING_PX, edge: MAP_EDGE_PX },
+    );
+    expect(spot, 'a pin with several names on the first map view').toBeTruthy();
+
+    await page.touchscreen.tap(spot!.x, spot!.y);
+    await page.waitForTimeout(1500);
+
+    await expect(map.locator('.maplibregl-popup button')).toHaveCount(
+      spot!.names,
+    );
+  });
+});
