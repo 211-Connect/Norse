@@ -74,6 +74,7 @@ export type AppConfig = {
   featureFlags: {
     enablePrintableDirectories: boolean;
     enableOrganizationSearch: boolean;
+    enableV2Api: boolean;
     requireUserLocation: boolean;
     showAgeFilter: boolean;
     showFeedbackButtonGlobal: boolean;
