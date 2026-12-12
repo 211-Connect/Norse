@@ -14,25 +14,28 @@ export function matchesDefaultLocation(
     PrintableDirectoryDefaultQueryConfigDto | null | undefined,
   queryParams: Record<string, unknown>,
 ): boolean {
-  const { regionId, coords, radius } = defaultQueryConfig ?? {};
-  const hasDefaultRadius = (miles: number | null | undefined) =>
-    queryParams.distance == null ||
-    miles == null ||
-    Number(queryParams.distance) === miles;
-
-  if (regionId && queryParams.region) {
+  // The same area and the same miles past it (none = Area only).
+  if (defaultQueryConfig?.regionId && queryParams.region) {
     return (
-      regionId === queryParams.region &&
-      hasDefaultRadius(radius == null ? radius : areaDistance(radius))
+      defaultQueryConfig.regionId === queryParams.region &&
+      (areaDistance(queryParams.distance as string | number) ?? 0) ===
+        (areaDistance(defaultQueryConfig.radius) ?? 0)
     );
   }
 
-  if (!coords || !queryParams.coords) {
+  if (!defaultQueryConfig?.coords || !queryParams.coords) {
     return false;
   }
 
+  if (getLocationConflict(defaultQueryConfig, queryParams)) {
+    return false;
+  }
+
+  const { radius } = defaultQueryConfig;
+
   return (
-    !getLocationConflict(defaultQueryConfig, queryParams) &&
-    hasDefaultRadius(radius)
+    queryParams.distance == null ||
+    radius == null ||
+    Number(queryParams.distance) === radius
   );
 }

@@ -106,9 +106,11 @@
     "location_name_placeholder": "Seattle, Washington",
     "coords_placeholder": "-122.3321,47.6062",
     "radius_label": "Umurambararo usanzwe",
-    "radius_area_label": "Intera y'inyongera inyuma y'akarere, mu birometero (siga ubusa ku gace gusa)",
     "radius_area_detail_label": "Intera y'inyongera inyuma y'agace",
-    "radius_placeholder": "25"
+    "radius_placeholder": "25",
+    "region_search_badge": "Gushakisha akarere",
+    "radius_area_miles_label": "Intera y'inyongera inyuma y'akarere, mu birometero",
+    "radius_area_help": "Siga ubusa ahantu gusa."
   },
   "query_params_label": "Ibipimo by'ibibazo",
   "query_param_overrides_default_location": "Iyi parametero y'ikibazo ihindura imiterere y'ahantu isanzwe",
@@ -264,5 +266,7 @@
   "scheduled_delivery_skipped_intro": "Gutanga {{title}} kuri @__PH_1__@ ntibyari byoherejwe. {{date}}",
   "scheduled_delivery_reason_empty": "Ububiko nta bikoresho bufite, bityo nta kintu cyari gihari cyo kohereza. Ongeraho ibice cyangwa uhindure ibibazo byabo.",
   "scheduled_delivery_test_rate_limited": "Ushobora kohereza ibizamini bigera kuri {{max}} mu isaha imwe. Nyamuneka ongera ugerageze nyuma.",
-  "scheduled_delivery_test_empty": "Iyi directory nta bikoresho irahari kugeza ubu, bityo nta kintu cyo kohereza."
+  "scheduled_delivery_test_empty": "Iyi directory nta bikoresho irahari kugeza ubu, bityo nta kintu cyo kohereza.",
+  "image_unsupported_type": "Hitamo ishusho ya PNG, JPEG cyangwa SVG",
+  "edit_named": "Hindura {{name}}"
 }

@@ -70,5 +70,13 @@
     "purge": "Holoi i nā punahele a pau mai kēia papa inoa",
     "delete": "Holoi i kēia papa inoa",
     "share": "E kaʻana like i kēia papa inoa"
+  },
+  "unavailable": {
+    "title": "ʻAʻole hiki iā mākou ke wehe i kēia papa inoa",
+    "description": "He pilikino kēia papa inoa, a ua holoi ʻia paha.",
+    "hint_owner": "Inā ʻo kēia kāu papa inoa, e kau inoa me ka moʻokāki āu i hoʻohana ai e hana.",
+    "hint_owner_signed_in": "Inā ʻo kēia kāu papa inoa, e hōʻoia ua kau inoa ʻoe me ka moʻokāki āu i hoʻohana ai e hana.",
+    "hint_shared": "Inā ua kaʻana like kekahi i kēia loulou me ʻoe, e noi iā lākou e nānā inā aia nō ka papa inoa a ua hoʻonohonoho ʻia i ka lehulehu.",
+    "sign_in": "ʻeʻe"
   }
 }

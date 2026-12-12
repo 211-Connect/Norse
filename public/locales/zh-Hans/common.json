@@ -308,7 +308,8 @@
       "view_directory": "查看目录",
       "include_search_location_label": "在此查询中包含当前搜索位置",
       "preview_label": "这样就能保存它了。",
-      "location_conflict_warning": "此位置与目录的默认位置不同，将会覆盖默认位置。"
+      "location_conflict_warning": "此位置与目录的默认位置不同，将会覆盖默认位置。",
+      "add_to_section_description": "此搜索将添加到“{{section}}”的“{{directory}}”部分。"
     },
     "save_list": {
       "open": "将列表保存到可打印目录",
@@ -326,7 +327,25 @@
       "create_section_option": "创建“{{heading}}”部分",
       "success": "查询结果已保存到可打印目录",
       "error": "无法将查询保存到目录"
+    },
+    "edit_source": {
+      "trigger": "更新搜索",
+      "dialog_title": "更新可打印目录中的搜索",
+      "dialog_description": "这将替换“{{index}}”部分中的“{{section}}”搜索。 {{directory}}",
+      "success": "搜索已在可打印目录中更新",
+      "error": "无法更新目录中的搜索"
+    },
+    "search_context": {
+      "editing": "您正在编辑“{{index}}”的“{{section}}”部分中的搜索“{{directory}}”。保存后，它将被此搜索替换。",
+      "adding": "保存后，此搜索将添加到“{{section}}”的“{{directory}}”部分。",
+      "back_to_directory": "返回目录",
+      "dismiss": "停止编辑可打印目录"
     }
   },
-  "alert_date": "提醒日期"
+  "alert_date": "提醒日期",
+  "map": {
+    "controls_label": "地图缩放",
+    "zoom_in": "放大",
+    "zoom_out": "缩小"
+  }
 }

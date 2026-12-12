@@ -23,6 +23,7 @@ import { getLanguageName } from '@/app/(app)/shared/lib/language-names';
 
 import { getAccessPolicyLabel, orderLocales } from '../../utils';
 import { EditDirectoryDialog } from '../edit-directory-dialog';
+import { RegionSearchBadge } from '../region-search-badge';
 import { CopyShareUrlButton } from './copy-share-url-button';
 import { DirectoryImageThumbnail } from './directory-image-thumbnail';
 
@@ -175,6 +176,12 @@ export function GeneralInfoCard({
               :
             </span>{' '}
             {directory.defaultQueryConfig?.locationName || '-'}
+            {directory.defaultQueryConfig?.regionId ? (
+              <>
+                {' '}
+                <RegionSearchBadge />
+              </>
+            ) : null}
           </Typography>
           <Typography as="p" variant="paragraph" size="sm">
             <span className="font-medium">

@@ -62,8 +62,36 @@ test('areas conflict by Region id, not by coords', () => {
     }),
     true,
   );
-  assert.equal(matchesDefaultLocation(king, { region: 'county:53033' }), true);
-  assert.equal(matchesDefaultLocation(king, { region: 'county:53061' }), false);
+  assert.equal(
+    matchesDefaultLocation(king, { region: 'county:53033', distance: 25 }),
+    true,
+  );
+  assert.equal(
+    matchesDefaultLocation(king, { region: 'county:53061', distance: 25 }),
+    false,
+  );
+});
+
+test('the same area with other miles past it is not the default location', () => {
+  // King's default is 25 miles past the county; "Area only" differs.
+  assert.equal(matchesDefaultLocation(king, { region: 'county:53033' }), false);
+  assert.equal(
+    matchesDefaultLocation(king, { region: 'county:53033', distance: 10 }),
+    false,
+  );
+  // A default over 100 miles is capped like the search's radius.
+  assert.equal(
+    matchesDefaultLocation(
+      { ...king, radius: 250 },
+      { region: 'county:53033', distance: 100 },
+    ),
+    true,
+  );
+  const { radius: _r, ...areaOnly } = king;
+  assert.equal(
+    matchesDefaultLocation(areaOnly, { region: 'county:53033' }),
+    true,
+  );
 });
 
 test('a saved area source keeps region, coords and the miles past it', () => {
@@ -83,8 +111,10 @@ test('a saved area source keeps region, coords and the miles past it', () => {
       distance: 25,
     },
   );
+  // "Area only" is stored as 0, so it overrides the directory's radius.
   for (const [distance, expected] of [
-    [0, undefined],
+    [undefined, 0],
+    [0, 0],
     [250, 100],
   ] as const) {
     assert.equal(

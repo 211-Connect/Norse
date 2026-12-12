@@ -35,12 +35,12 @@ export function toQuerySourceParams(
     params.coords = String(rawParams.coords);
   }
 
-  // With an area the radius is miles past its outline: kept only when
-  // above 0 ("Area only") and capped (docs/area-search.md).
+  // With an area the radius is miles past its outline, capped; "Area
+  // only" is stored as 0 so the source overrides the directory's default
+  // radius like it overrides its location (docs/area-search.md).
   if (isRegionId(rawParams.region)) {
     params.region = rawParams.region;
-    const miles = areaDistance(rawParams.distance as string | number);
-    if (miles) params.distance = miles;
+    params.distance = areaDistance(rawParams.distance as string | number) ?? 0;
   } else if (rawParams.coords && rawParams.distance) {
     params.distance = Number(rawParams.distance);
   }

@@ -106,9 +106,11 @@
     "location_name_placeholder": "Siateli, WA",
     "coords_placeholder": "-122,3321,47,6062",
     "radius_label": "Radius taumada",
-    "radius_area_label": "Na yawa tale eso ena taudaku ni vanua, ena maile (biuta lala me baleta na vanua duadua ga)",
     "radius_area_detail_label": "Na yawa tale eso ena taudaku ni vanua",
-    "radius_placeholder": "25"
+    "radius_placeholder": "25",
+    "region_search_badge": "Vakasaqara na yasana",
+    "radius_area_miles_label": "Na yawa tale eso ena taudaku ni vanua, ena maile",
+    "radius_area_help": "Biuta lala me baleta na vanua duadua ga."
   },
   "query_params_label": "Paramita ni taro",
   "query_param_overrides_default_location": "Na paramita ni taro oqo e vakamalumalumutaka na ituvatuva ni vanua taumada",
@@ -264,5 +266,7 @@
   "scheduled_delivery_skipped_intro": "E sega ni vakau na kena vakau na @@__PH_0_@@ me baleta na {{title}}. {{date}}",
   "scheduled_delivery_reason_empty": "Na dairekita e sega ni dua na ivurevure, sa sega kina ni dua na ka me vakau. Kuria na veiwase se veisautaka na nodra taro.",
   "scheduled_delivery_test_rate_limited": "E rawa ni o vakauta cake ki na {{max}} veivakatovolei ena dua na auwa. Yalovinaka tovolea tale e muri.",
-  "scheduled_delivery_test_empty": "Na dairekita oqo e se bera ni dua na ivurevure, sa sega kina ni dua na ka me vakau."
+  "scheduled_delivery_test_empty": "Na dairekita oqo e se bera ni dua na ivurevure, sa sega kina ni dua na ka me vakau.",
+  "image_unsupported_type": "Yalovinaka digitaka e dua na iyaloyalo PNG, JPEG se SVG",
+  "edit_named": "Vakadodonutaka @@__PH_0_@@ {{name}}"
 }

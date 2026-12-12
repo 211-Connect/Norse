@@ -51,7 +51,11 @@ MapContainer
   5 minutes after the last search that used it), the browser
   (`Cache-Control: private, max-age=3600`) and Redis for 6 hours under
   `search_pins:<tenant>:<locale>:<hash>`, an empty result included (a failure
-  is never cached). Search results stay in Redis for an hour, so after a data
+  is never cached). Redis is read for every request but written only for a
+  cacheable search: a category search with no filters or organization,
+  everywhere or in a region, or a landing page's own search
+  (`isCacheablePinsQuery`, [caching.md](caching.md#which-searches-are-written-to-redis)).
+  Values over 8 KB are gzipped. Search results stay in Redis for an hour, so after a data
   import the map can lag the list by up to 5 hours. An import can also give a
   resource a new `_id`, so the list's own results are dropped from the pins by
   `_id` or resource id (`omitPagePins`); otherwise each would count twice at
