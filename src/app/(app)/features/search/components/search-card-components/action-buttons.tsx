@@ -1,7 +1,8 @@
 'use client';
 
 import { useAtomValue } from 'jotai';
-import { LinkIcon, Phone } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { Globe, LinkIcon, Phone } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { GetDirectionsButton } from '@/app/(app)/shared/components/get-directions-button';
@@ -16,10 +17,14 @@ import {
   trackEvent,
 } from '@/app/(app)/shared/lib/analytics';
 import { cn } from '@/app/(app)/shared/lib/utils';
-import { getPhoneHref } from '@/app/(app)/shared/utils/phone';
+import {
+  formatPhoneNumber,
+  getPhoneHref,
+} from '@/app/(app)/shared/utils/phone';
 import { searchCoordinatesAtom } from '@/app/(app)/shared/store/search';
 
 import { useResultNavFromClick } from '../../hooks/useNavFrom';
+import { ActionTooltip, websiteHost } from './action-tooltip';
 import { useCompactCard } from './compact-card-context';
 import { SearchCardComponentProps } from './types';
 import { useResourceCardEntry } from './use-resource-card-entry';
@@ -58,7 +63,7 @@ export function ActionButtonsComponent({
         compact ? 'min-h-8 w-full gap-1 px-1 py-2' : 'flex-1 gap-1',
         'text-primary',
         buttonVariants({
-          variant: compact ? 'outline' : viewDetailsButtonVariant,
+          variant: compact ? 'highlight' : viewDetailsButtonVariant,
         }),
       )}
       href={`/search/${result.id}`}
@@ -77,6 +82,23 @@ export function ActionButtonsComponent({
     </Link>
   );
 
+  const withTooltip = (text: string, node: ReactNode, copyValue?: string) =>
+    compact ? (
+      <ActionTooltip text={text} copyValue={copyValue}>
+        {node}
+      </ActionTooltip>
+    ) : (
+      node
+    );
+
+  const seeMore = withTooltip(
+    t('call_to_action.view_details_tooltip', {
+      name: result.name,
+      defaultValue: 'See the full details of {{name}}',
+    }),
+    detailsLink,
+  );
+
   return (
     <div className="flex flex-col gap-2 print:hidden">
       <div
@@ -87,24 +109,31 @@ export function ActionButtonsComponent({
         )}
       >
         {compact && !result.phone ? null : result.phone ? (
-          <ReferralButton
-            asChild
-            className="w-full gap-1 overflow-hidden"
-            size="sm"
-            referralType="call_referral"
-            resourceId={result.id}
-            resourceData={result}
-            variant="highlight"
-          >
-            <Link
-              href={getPhoneHref(result.phone)}
-              aria-label={`${t('call_to_action.call')} ${result.name}`}
-              prefetch={false}
+          withTooltip(
+            t('call_to_action.call_tooltip', {
+              number: formatPhoneNumber(result.phone),
+              defaultValue: 'Call {{number}}',
+            }),
+            <ReferralButton
+              asChild
+              className="w-full gap-1 overflow-hidden"
+              size="sm"
+              referralType="call_referral"
+              resourceId={result.id}
+              resourceData={result}
+              variant="highlight"
             >
-              <Phone className="size-4" />{' '}
-              <span className="truncate"> {t('call_to_action.call')} </span>
-            </Link>
-          </ReferralButton>
+              <Link
+                href={getPhoneHref(result.phone)}
+                aria-label={`${t('call_to_action.call')} ${result.name}`}
+                prefetch={false}
+              >
+                <Phone className="size-4" />{' '}
+                <span className="truncate"> {t('call_to_action.call')} </span>
+              </Link>
+            </ReferralButton>,
+            formatPhoneNumber(result.phone),
+          )
         ) : (
           <ReferralButton
             className="w-full gap-1 overflow-hidden"
@@ -121,35 +150,42 @@ export function ActionButtonsComponent({
         )}
 
         {compact && !result.website ? null : result.website ? (
-          <ReferralButton
-            asChild
-            onClick={() =>
-              trackEvent(
-                AnalyticsEvent.WebsiteButtonClick,
-                AnalyticsTools.Matomo,
-                {
-                  resourceId: String(result.id),
-                },
-              )
-            }
-            className="w-full gap-1 overflow-hidden"
-            referralType="website_referral"
-            size="sm"
-            resourceId={result.id}
-            resourceData={result}
-            variant="highlight"
-          >
-            <Link
-              href={result.website}
-              aria-label={`${t('call_to_action.view_website')} ${result.name}`}
-              prefetch={false}
+          withTooltip(
+            t('call_to_action.website_tooltip', {
+              site: websiteHost(result.website),
+              defaultValue: 'Open {{site}}',
+            }),
+            <ReferralButton
+              asChild
+              onClick={() =>
+                trackEvent(
+                  AnalyticsEvent.WebsiteButtonClick,
+                  AnalyticsTools.Matomo,
+                  {
+                    resourceId: String(result.id),
+                  },
+                )
+              }
+              className="w-full gap-1 overflow-hidden"
+              referralType="website_referral"
+              size="sm"
+              resourceId={result.id}
+              resourceData={result}
+              variant="highlight"
             >
-              <LinkIcon className="size-4" />{' '}
-              <span className="truncate">
-                {t('call_to_action.view_website')}
-              </span>
-            </Link>
-          </ReferralButton>
+              <Link
+                href={result.website}
+                aria-label={`${t('call_to_action.view_website')} ${result.name}`}
+                prefetch={false}
+              >
+                <LinkIcon className="size-4" />{' '}
+                <span className="truncate">
+                  {t('call_to_action.view_website')}
+                </span>
+              </Link>
+            </ReferralButton>,
+            result.website,
+          )
         ) : (
           <ReferralButton
             className="w-full gap-1 overflow-hidden"
@@ -165,17 +201,38 @@ export function ActionButtonsComponent({
           </ReferralButton>
         )}
 
-        <GetDirectionsButton
-          className={cn('min-h-8 py-2 whitespace-normal', compact && 'px-1')}
-          data={result}
-          coords={searchCoords}
-          text={
-            compact && distance
-              ? `${t('call_to_action.get_directions')} · ${distance}`
-              : undefined
-          }
-        />
-        {compact && detailsLink}
+        {compact && result.virtual ? (
+          <div
+            className="border-primary/60 text-primary flex min-h-8 items-center justify-center gap-1 rounded-md border border-dashed px-1 py-2 text-xs"
+            data-testid="virtual-service"
+          >
+            <Globe className="size-4 shrink-0" aria-hidden="true" />
+            <span className="truncate">
+              {t('search.virtual', { defaultValue: 'Virtual' })}
+            </span>
+          </div>
+        ) : (
+          <GetDirectionsButton
+            className={cn('min-h-8 py-2 whitespace-normal', compact && 'px-1')}
+            data={result}
+            coords={searchCoords}
+            tooltip={
+              compact
+                ? [
+                    t('call_to_action.directions_tooltip', {
+                      address: result.address,
+                      defaultValue: 'Directions to {{address}}',
+                    }),
+                    distance,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')
+                : undefined
+            }
+            tooltipCopy={compact ? result.address : undefined}
+          />
+        )}
+        {compact && seeMore}
       </div>
 
       {!compact && (

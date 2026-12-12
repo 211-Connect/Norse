@@ -2,8 +2,6 @@
 
 import { useTranslation } from 'react-i18next';
 
-import { Button } from '@/app/(app)/shared/components/ui/button';
-
 export function FoldToggle({
   count,
   open,
@@ -21,10 +19,9 @@ export function FoldToggle({
 
   return (
     <div>
-      <Button
+      <button
         type="button"
-        variant="outline"
-        className="border-primary text-primary hover:bg-primary/10 hover:text-primary h-auto min-h-11 rounded-full px-4 text-sm font-semibold"
+        className="text-primary inline-flex min-h-6 items-center text-sm font-semibold underline-offset-4 hover:underline"
         aria-expanded={open}
         aria-controls={listId}
         onClick={onToggle}
@@ -40,7 +37,7 @@ export function FoldToggle({
                 count,
                 defaultValue: '+{{count}} more locations',
               })}
-      </Button>
+      </button>
     </div>
   );
 }
