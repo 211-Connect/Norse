@@ -10,6 +10,7 @@ import {
   searchTaxonomies,
   updateScorecard,
 } from '@/payload/utilities/taxonomyScorecardsApi';
+import type { ScorecardsStatusResponse } from '@/payload/components/scorecards/types';
 import { findResourceDirectoryByTenantId } from '@/payload/collections/ResourceDirectories/actions/findResourceDirectoryByTenantId';
 
 function toStringValue(value: unknown): string | null {
@@ -112,11 +113,12 @@ export const taxonomyScorecardsStatus: Endpoint = {
         resourceDirectory?.search?.searchSettings?.searchEngine ===
         'ai_classification';
 
-      return Response.json({
+      const status: ScorecardsStatusResponse = {
         tenantId,
         aiClassificationEnabled,
         v2ApiEnabled: Boolean(resourceDirectory?.featureFlags?.enableV2Api),
-      });
+      };
+      return Response.json(status);
     } catch (error) {
       return toNorseErrorResponse(error);
     }
