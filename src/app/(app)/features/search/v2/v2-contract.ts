@@ -57,7 +57,6 @@ export type V2Hit = {
   group_total?: number;
   crisis_pin?: true;
   distance_miles?: number;
-  folded?: true;
 };
 
 export type V2Facet = {
