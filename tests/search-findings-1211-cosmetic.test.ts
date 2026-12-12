@@ -7,6 +7,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { EmergencyBox } from '../src/app/(app)/features/search/components/emergency-box';
 import { NeedTabs } from '../src/app/(app)/features/search/components/need-tabs';
 import { roundedMilesText } from '../src/app/(app)/features/search/utils/fold-miles';
+import { scrollDistanceTracker } from '../src/app/(app)/shared/components/search/scroll-distance';
 
 const APP = 'src/app/(app)/';
 const read = (path: string) => readFileSync(`${APP}${path}`, 'utf8');
@@ -26,14 +27,28 @@ test('F9: card distance link shows rounded miles; the label has no miles', () =>
   assert.equal(roundedMilesText('0.4 mi'), '0.4 mi');
   assert.equal(roundedMilesText('0.0 mi'), '0.0 mi');
   const button = read('shared/components/get-directions-button.tsx');
+  const label = "text || t('call_to_action.get_directions')";
   assert.match(
     button,
-    /const sharedAriaLabel = `\$\{t\('call_to_action.get_directions'\)\}/,
+    /\{distance \|\| text \|\| t\('call_to_action.get_directions'\)\}/,
+  );
+  assert.ok(button.includes(`const sharedAriaLabel = \`\${${label}}`));
+  assert.match(
+    button,
+    /\{text \|\| t\('call_to_action.get_directions'\)\}\s*<\/ReferralButton>/,
   );
   const card = read(
     'features/search/components/search-card-components/action-buttons.tsx',
   );
-  assert.match(card, /text=\{compact \? roundedDistance : undefined\}/);
+  assert.match(card, /distance=\{compact \? roundedDistance : undefined\}/);
+  assert.doesNotMatch(card, /text=\{compact/);
+});
+
+test('F9: a caller label (resource page) still names the button and the dialog link', () => {
+  const page = read(
+    'features/resource/components/resource-components/get-directions.tsx',
+  );
+  assert.match(page, /text=\{t\('directions_button'\)\}/);
 });
 
 test('F12: the tab header bar has a bottom border and a soft shadow', () => {
@@ -87,6 +102,33 @@ test('F18: unfocused search text is one line with an ellipsis', () => {
   );
   assert.match(box, /focus:max-h-40[^"]*focus:whitespace-pre-wrap/);
   assert.match(box, /COLLAPSE_SCROLL_PX/);
+});
+
+test('F18: scrolling an inner results panel past the limit collapses the box', () => {
+  const tracker = scrollDistanceTracker(40);
+  const page = {};
+  const panel = {};
+  tracker.seed(page, 0);
+  assert.equal(tracker.passed(panel, 900), false);
+  assert.equal(tracker.passed(panel, 930), false);
+  assert.equal(tracker.passed(panel, 960), true);
+});
+
+test('F18: page scroll counts from the focus position, as before', () => {
+  const tracker = scrollDistanceTracker(40);
+  const page = {};
+  tracker.seed(page, 100);
+  assert.equal(tracker.passed(page, 130), false);
+  assert.equal(tracker.passed(page, 150), true);
+});
+
+test('F18: the box listens to scroll from any scroller, not only the window', () => {
+  const box = read('shared/components/search/search-inline-box.tsx');
+  assert.match(
+    box,
+    /document\.addEventListener\('scroll', collapse, SCROLL_CAPTURE\)/,
+  );
+  assert.doesNotMatch(box, /window\.addEventListener\('scroll'/);
 });
 
 test('F19: the crisis question band is orange', () => {
