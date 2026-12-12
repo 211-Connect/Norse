@@ -1,11 +1,12 @@
 'use client';
 
-import { Minus, Plus } from 'lucide-react';
+import { LocateFixed, Minus, Plus } from 'lucide-react';
 import mapLibreGl, {
   AttributionControl,
   LngLatBounds,
   LngLatLike,
   Marker,
+  PaddingOptions,
   Popup,
 } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -40,6 +41,7 @@ import {
   getBoundsFromServiceArea,
   getCentralExtent,
   getCoreExtent,
+  getPersonExtent,
   toPlaceKey,
   toPlacesSignature,
   normalizeServiceArea,
@@ -62,6 +64,18 @@ const COMPACT_MARKER_SCALE = 0.72;
 /** Waits out the gap between two cards so the map does not bounce back and forth. */
 const HOVER_RESTORE_DELAY_MS = 150;
 const HOVER_EASE_MS = 700;
+
+const OFF_FRAME_ZOOM = 0.05;
+const OFF_FRAME_PX = 8;
+
+type Frame = {
+  bounds: LngLatBounds;
+  options: {
+    padding: number | PaddingOptions;
+    maxZoom?: number;
+    zoom?: number;
+  };
+};
 
 const INTERACTION_EVENTS = ['pointerdown', 'wheel', 'keydown'] as const;
 
@@ -106,6 +120,9 @@ type MapProps = {
   searchReach?: ServiceAreaGeoJSON;
   /** Frame the view on the results nearest their centre, leaving far outliers out. */
   fitCentral?: boolean;
+  frameKey?: string;
+  frameReady?: boolean;
+  framePoints?: [number, number][];
 };
 
 const SEARCH_AREA_SOURCE_ID = 'search-area';
@@ -131,6 +148,9 @@ export function Map({
   searchArea,
   searchReach,
   fitCentral = false,
+  frameKey,
+  frameReady = true,
+  framePoints,
 }: MapProps) {
   const { t } = useTranslation('common');
   const mapContainer = useRef<HTMLDivElement>(null);
@@ -158,8 +178,51 @@ export function Map({
     bounds: maplibregl.LngLatBounds;
     visible: maplibregl.LngLatBounds;
   } | null>(null);
+  const frameKeyRef = useRef(frameKey);
+  const framedKeyRef = useRef<string | null>(null);
+  const lastFrameRef = useRef<Frame | null>(null);
+  const [isFramed, setFramed] = useState(false);
+  const [hasBeenReady, setBeenReady] = useState(false);
+  const [isOffFrame, setOffFrame] = useState(false);
+  const [sizeTick, setSizeTick] = useState(0);
+  const isGated = frameKey !== undefined;
+  const isHidden = isGated && !(isFramed && hasBeenReady);
   // With an area, the area frames the view, not the results.
   const hasSearchAreaRef = useRef(Boolean(searchArea));
+
+  useEffect(() => {
+    frameKeyRef.current = frameKey;
+  }, [frameKey]);
+
+  useEffect(() => {
+    if (frameReady) setBeenReady(true);
+  }, [frameReady]);
+
+  const fitFrame = (
+    bounds: LngLatBounds,
+    options: Frame['options'],
+    animate = false,
+  ) => {
+    userInteractedRef.current = false;
+    lastFrameRef.current = { bounds, options };
+    framedKeyRef.current = frameKeyRef.current ?? null;
+    setOffFrame(false);
+    setFramed(true);
+    mapLibreMap.current?.fitBounds(bounds, {
+      ...options,
+      animate,
+      ...(animate && { duration: HOVER_EASE_MS }),
+    });
+  };
+
+  const recenter = () => {
+    const frame = lastFrameRef.current;
+    if (!frame) return;
+
+    hoverRestoreRef.current = null;
+    restoringOriginRef.current = null;
+    fitFrame(frame.bounds, frame.options, true);
+  };
 
   const [mapError, setMapError] = useState<string | null>(null);
   const [isMapLoaded, setIsMapLoaded] = useState(false);
@@ -275,13 +338,16 @@ export function Map({
       mapLibreMap.current = null;
       lastFitKeyRef.current = null;
       lastMarkersKeyRef.current = null;
+      framedKeyRef.current = null;
+      lastFrameRef.current = null;
       userInteractedRef.current = false;
       setIsMapLoaded(false);
     };
   }, [center, zoom]);
 
   const goToResult = (id: string) => {
-    if (document.getElementById(id)) scrollToResult(id, setPickedCardId);
+    if (document.getElementById(id))
+      scrollToResult(id, setPickedCardId, isGated ? Infinity : undefined);
     else setPinPageRequest(id);
   };
 
@@ -446,7 +512,12 @@ export function Map({
       userInteractedRef.current;
     lastMarkersKeyRef.current = markersKey;
 
-    if (isSameSet || keepsUserView || hasSearchAreaRef.current) return;
+    if (hasSearchAreaRef.current) return;
+    if (isGated) {
+      const isFitted = framedKeyRef.current === frameKey;
+      const container = mapContainer.current;
+      if (!frameReady || isFitted || !container?.clientWidth) return;
+    } else if (isSameSet || keepsUserView) return;
 
     const fittedCount = _markers.current.length + (points?.length ?? 0);
 
@@ -466,29 +537,83 @@ export function Map({
       fitTarget.extend(usersLocation as LngLatLike);
     }
 
-    if (!fitTarget.isEmpty()) {
-      userInteractedRef.current = false;
-      if (fittedCount > 0 && fittedCount <= 2) {
-        mapLibreMap.current.fitBounds(fitTarget, {
-          padding: measureControlPadding(mapContainer.current),
-          animate: false,
-          maxZoom: 15, // Zoom level for single or two markers
-        });
-      } else if (fittedCount > 0) {
-        mapLibreMap.current.fitBounds(fitTarget, {
-          padding: measureControlPadding(mapContainer.current),
-          animate: false,
-          maxZoom: 13, // Add maximum zoom constraint for multiple locations
-        });
-      } else {
-        mapLibreMap.current.fitBounds(fitTarget, {
-          zoom: zoom,
-          animate: false,
-          maxZoom: 12, // Add maximum zoom constraint for fallback
-        });
-      }
+    const aroundPerson =
+      fitCentral && userMarker && !disableUserLocation && framePoints
+        ? getPersonExtent(
+            usersLocation as [number, number],
+            framePoints.filter(isValidCoordinate),
+          )
+        : null;
+    const target = aroundPerson
+      ? new LngLatBounds(aroundPerson[0], aroundPerson[1])
+      : fitTarget;
+    if (target.isEmpty()) {
+      if (isGated) setFramed(true);
+      return;
     }
-  }, [markers, points, usersLocation, disableUserLocation, zoom, fitCentral]);
+
+    const padding = measureControlPadding(mapContainer.current);
+    if (fittedCount > 0 && fittedCount <= 2) {
+      // Zoom level for single or two markers
+      fitFrame(target, { padding, maxZoom: 15 });
+    } else if (fittedCount > 0) {
+      // Add maximum zoom constraint for multiple locations
+      fitFrame(target, { padding, maxZoom: 13 });
+    } else {
+      // Add maximum zoom constraint for fallback
+      fitFrame(target, { padding: 0, zoom, maxZoom: 12 });
+    }
+  }, [
+    markers,
+    points,
+    usersLocation,
+    disableUserLocation,
+    zoom,
+    fitCentral,
+    frameKey,
+    frameReady,
+    framePoints,
+    sizeTick,
+  ]);
+
+  useEffect(() => {
+    const map: maplibregl.Map | null = mapLibreMap.current;
+    if (!map || !isGated) return;
+
+    const onResize = () => setSizeTick((tick) => tick + 1);
+    map.on('resize', onResize);
+    return () => {
+      map.off('resize', onResize);
+    };
+  }, [center, zoom, isGated]);
+
+  useEffect(() => {
+    const map: maplibregl.Map | null = mapLibreMap.current;
+    if (!map || !isMapLoaded) return;
+
+    const check = () =>
+      queueMicrotask(() => {
+        const frame = lastFrameRef.current;
+        if (!frame || !map.style) return;
+
+        const camera = map.cameraForBounds(frame.bounds, frame.options);
+        const isHoverMove = Boolean(
+          hoverRestoreRef.current || restoringOriginRef.current,
+        );
+        if (!camera?.center || camera.zoom === undefined) return;
+
+        const home = map.project(camera.center);
+        const here = map.project(map.getCenter());
+        const isMoved =
+          Math.abs(map.getZoom() - camera.zoom) > OFF_FRAME_ZOOM ||
+          Math.hypot(home.x - here.x, home.y - here.y) > OFF_FRAME_PX;
+        setOffFrame(userInteractedRef.current && !isHoverMove && isMoved);
+      });
+    map.on('moveend', check);
+    return () => {
+      map.off('moveend', check);
+    };
+  }, [isMapLoaded]);
 
   useEffect(() => {
     pointsByPlaceRef.current = new globalThis.Map(
@@ -510,7 +635,7 @@ export function Map({
 
   useEffect(() => {
     const map: maplibregl.Map | null = mapLibreMap.current;
-    if (!map || !isMapLoaded || !points) return;
+    if (!map || !isMapLoaded || !points || (isGated && !isFramed)) return;
 
     const point = hoveredCardId
       ? findLinkedPoint(points, hoveredCardId)
@@ -593,7 +718,7 @@ export function Map({
       mapContainer.current?.removeAttribute('data-linked-place');
       setLinkedPlace(map, null);
     };
-  }, [hoveredCardId, points, isMapLoaded]);
+  }, [hoveredCardId, points, isMapLoaded, isFramed]);
 
   useEffect(() => {
     const map: maplibregl.Map | null = mapLibreMap.current;
@@ -635,6 +760,16 @@ export function Map({
 
     const publish = () => {
       const { lng, lat } = map.getCenter();
+      const bounds = map.getBounds();
+      container.setAttribute(
+        'data-map-bounds',
+        [
+          bounds.getWest(),
+          bounds.getSouth(),
+          bounds.getEast(),
+          bounds.getNorth(),
+        ].join(),
+      );
       container.setAttribute('data-map-center', `${lng},${lat}`);
       container.setAttribute('data-map-zoom', String(map.getZoom()));
     };
@@ -667,6 +802,21 @@ export function Map({
       },
     );
   }, [center, zoom]);
+
+  const canFitArea = isGated || isMapLoaded;
+  useEffect(() => {
+    if (!mapLibreMap.current || !canFitArea || !searchArea) return;
+
+    const area =
+      (searchReach && normalizeServiceArea(structuredClone(searchReach))) ||
+      normalizeServiceArea(structuredClone(searchArea));
+    const bounds = area && getBoundsFromServiceArea(area);
+    if (bounds) {
+      fitFrame(new LngLatBounds(bounds[0], bounds[1]), { padding: 40 });
+    } else {
+      setFramed(true);
+    }
+  }, [searchArea, searchReach, center, zoom, canFitArea]);
 
   useEffect(() => {
     const map: maplibregl.Map | null = mapLibreMap.current;
@@ -766,11 +916,6 @@ export function Map({
         beforeId,
       );
 
-      const bounds = getBoundsFromServiceArea(reach ?? normalized);
-      if (bounds) {
-        userInteractedRef.current = false;
-        map.fitBounds(bounds, { padding: 40, animate: false });
-      }
       // The canvas has no DOM: tests read that the outlines are drawn here.
       mapContainer.current?.setAttribute('data-search-area', 'shown');
       if (reach) {
@@ -857,7 +1002,7 @@ export function Map({
         });
         const b = getBoundsFromServiceArea(normalized);
         if (b && !cancelled) {
-          map.fitBounds(b, { padding: 40, animate: false });
+          fitFrame(new LngLatBounds(b[0], b[1]), { padding: 40 });
         }
       } catch {
         // ignore race condition errors
@@ -902,6 +1047,7 @@ export function Map({
             ref={mapContainer}
             data-testid="search-map"
             className="size-full"
+            style={{ visibility: isHidden ? 'hidden' : undefined }}
           ></div>
           <div
             role="group"
@@ -928,6 +1074,20 @@ export function Map({
             >
               <Minus aria-hidden className="size-4" />
             </button>
+            {isGated && isOffFrame && (
+              <button
+                type="button"
+                onClick={recenter}
+                data-testid="map-recenter"
+                aria-label={t('map.recenter', {
+                  defaultValue: 'Recenter map',
+                })}
+                title={t('map.recenter', { defaultValue: 'Recenter map' })}
+                className={cn(ZOOM_BUTTON, 'border-t max-md:size-11')}
+              >
+                <LocateFixed aria-hidden className="size-4" />
+              </button>
+            )}
           </div>
         </>
       )}

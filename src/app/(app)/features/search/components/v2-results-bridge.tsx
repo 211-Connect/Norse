@@ -128,6 +128,10 @@ export function V2ResultsBridge({
                 }
               : {
                   ...base,
+                  isLoadingResults:
+                    Boolean(query) &&
+                    !placeBlocked &&
+                    (isPlaceholderData || (!data && !isError)),
                   region: areaFromWords(data) ?? base.region,
                   results: v2
                     ? [...v2.results, ...loaded.extraResults]

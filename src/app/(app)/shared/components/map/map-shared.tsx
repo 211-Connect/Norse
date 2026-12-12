@@ -1,3 +1,5 @@
+import { distanceBetweenCoordsInKm } from '../../lib/utils';
+
 // Shared types
 export type ServiceAreaGeoJSON = {
   type: 'Polygon' | 'MultiPolygon';
@@ -131,6 +133,45 @@ export function getCentralExtent(
   const keep = Math.max(3, Math.floor(ranked.length * CENTRAL_SHARE));
 
   return bboxOf(ranked.slice(0, keep).map(({ coordinate }) => coordinate));
+}
+
+export const FRAME_RESULT_COUNT = 10;
+
+const OUTLIER_FENCE_IQRS = 1.5;
+
+const quantile = (sorted: number[], share: number) => {
+  const position = (sorted.length - 1) * share;
+  const low = Math.floor(position);
+  const high = Math.ceil(position);
+
+  return sorted[low] + (sorted[high] - sorted[low]) * (position - low);
+};
+
+export function getPersonExtent(
+  person: [number, number],
+  coordinates: [number, number][],
+): [[number, number], [number, number]] | null {
+  if (coordinates.length === 0) return null;
+
+  const ranked = coordinates
+    .map((coordinate) => ({
+      coordinate,
+      distance: distanceBetweenCoordsInKm(person, coordinate),
+    }))
+    .sort((a, b) => a.distance - b.distance);
+  const distances = ranked.map(({ distance }) => distance);
+  const upper = quantile(distances, 0.75);
+  const fence =
+    upper + OUTLIER_FENCE_IQRS * (upper - quantile(distances, 0.25));
+  const kept = ranked.filter(({ distance }) => distance <= fence);
+  const points = [person, ...kept.map(({ coordinate }) => coordinate)];
+  const lngs = points.map(([lng]) => lng);
+  const lats = points.map(([, lat]) => lat);
+
+  return [
+    [Math.min(...lngs), Math.min(...lats)],
+    [Math.max(...lngs), Math.max(...lats)],
+  ];
 }
 
 export function normalizeServiceArea(
