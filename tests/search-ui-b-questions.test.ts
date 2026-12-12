@@ -1,0 +1,116 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+
+import { EmergencyPhone } from '../src/app/(app)/features/search/components/emergency-phone';
+import { preselectedLabels } from '../src/app/(app)/features/search/v2/question-types';
+import { skippedFor } from '../src/app/(app)/features/search/v2/skipped-questions';
+import { isUrgentQuestion } from '../src/app/(app)/features/search/v2/v2-contract';
+import { appConfigContext } from '../src/app/(app)/shared/context/app-config-context';
+
+const read = (path: string) => readFileSync(path, 'utf8');
+const APP = 'src/app/(app)/';
+
+test('B1: the phone popup holds 911 and 988 as tel: links, one help line each', () => {
+  const html = renderToStaticMarkup(
+    createElement(
+      appConfigContext.Provider,
+      { value: { featureFlags: { enableV2Api: true } } as never },
+      createElement(EmergencyPhone, {}),
+    ),
+  );
+  assert.match(html, /href="tel:911"/);
+  assert.match(html, /href="tel:988"/);
+  assert.match(html, /data-testid="emergency-phone"/);
+  assert.match(html, /aria-expanded="false"/);
+  assert.match(html, /always-on-911-help/);
+  assert.match(html, /always-on-988-help/);
+});
+
+test('B1: the results panel carries no 911/988 row on the left', () => {
+  const panel = read(
+    `${APP}features/search/components/filter/filter-panel-v2.tsx`,
+  );
+  assert.doesNotMatch(panel, /EmergencyLine/);
+  assert.match(panel, /EmergencyPhone/);
+});
+
+test('B3: no orange in the question components', () => {
+  for (const file of [
+    'features/search/components/search-follow-up.tsx',
+    'features/search/components/emergency-box.tsx',
+    'shared/components/search/search-guide.tsx',
+  ]) {
+    assert.doesNotMatch(read(`${APP}${file}`), /orange/, file);
+  }
+});
+
+test('B4/B5: only emergency and urgency questions are urgent; need questions stay beside', () => {
+  assert.equal(isUrgentQuestion({ type: 'emergency' }), true);
+  assert.equal(isUrgentQuestion({ type: 'urgency' }), true);
+  assert.equal(isUrgentQuestion({ type: 'confirm_urgency' }), true);
+  assert.equal(isUrgentQuestion({ type: 'need' }), false);
+  assert.equal(isUrgentQuestion({ type: undefined as never }), false);
+});
+
+test('B4: the results column renders the urgent slot; the side panel the rest', () => {
+  const results = read(
+    `${APP}features/search/components/render-results-v2.tsx`,
+  );
+  assert.match(results, /<SearchRefineQuestion slot="above" \/>/);
+  const card = read(`${APP}features/search/components/search-follow-up.tsx`);
+  assert.match(
+    card,
+    /slot === 'above' \? urgent && wide : !\(urgent && wide\)/,
+  );
+});
+
+test('B6: skipped questions are remembered per query and never reach the URL', () => {
+  const state = { query: 'food', ids: ['area:N-FOD'] };
+  assert.deepEqual(skippedFor(state, 'food'), ['area:N-FOD']);
+  assert.deepEqual(skippedFor(state, 'housing'), []);
+  const guide = read(`${APP}shared/components/search/search-guide.tsx`);
+  assert.match(
+    guide,
+    /const skipQuestion = \(\) => \{[^}]*skip\(question\.id\)/,
+  );
+});
+
+test('B7/B8: no pick-all hint, chevron, back arrow, counts or add-more line', () => {
+  for (const file of [
+    'features/search/components/search-follow-up.tsx',
+    'shared/components/search/search-guide.tsx',
+  ]) {
+    const src = read(`${APP}${file}`);
+    assert.doesNotMatch(
+      src,
+      /Pick all that fit|ChevronDown|ChevronLeft|<OptionCount|refine-back|guide-back"|Add more about your situation/,
+      file,
+    );
+  }
+});
+
+test('B2: the search box is short at rest and grows on focus', () => {
+  const src = read(`${APP}shared/components/search/search-inline-box.tsx`);
+  assert.match(src, /min-h-8 /);
+  assert.match(src, /focus:min-h-14/);
+});
+
+test('preselected options start ticked on the results card and in the guide alike', () => {
+  const q = {
+    answers: [
+      { label: 'Rent', add: [], preselected: true },
+      { label: 'Shelter', add: [] },
+    ],
+  };
+  assert.deepStrictEqual(preselectedLabels(q), ['Rent']);
+  assert.deepStrictEqual(preselectedLabels(undefined), []);
+  for (const file of [
+    'features/search/components/search-follow-up.tsx',
+    'shared/components/search/search-guide.tsx',
+  ]) {
+    assert.match(read(`${APP}${file}`), /useAnswerPicks\(\s*question\??\.id,\s*preselectedLabels\(/, file);
+  }
+});

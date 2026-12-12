@@ -14,6 +14,8 @@ import {
 import { useTranslation } from 'react-i18next';
 
 import { useCrisis } from '@/app/(app)/features/search/v2/use-crisis';
+import { preselectedLabels } from '@/app/(app)/features/search/v2/question-types';
+import { useSkippedQuestions } from '@/app/(app)/features/search/v2/skipped-questions';
 import {
   trackQuestionAnswered,
   trackQuestionShown,
@@ -22,7 +24,6 @@ import { isV2QueryTooLong } from '@/app/(app)/features/search/v2/query-length';
 import {
   flaggedAtom,
   OptionCard,
-  OptionCount,
   OtherBox,
   PICKED,
   PickMark,
@@ -37,7 +38,6 @@ import { useNavigateAiSearch } from '@/app/(app)/features/search/hooks';
 import {
   guideQuestionOf,
   totalOf,
-  useAnswerBack,
   useV2Navigate,
   useV2Search,
   useV2Url,
@@ -59,7 +59,6 @@ import {
 import { searchGuideOpenAtom } from '@/app/(app)/shared/store/dialogs';
 import { useLockPageScroll } from '@/app/(app)/shared/hooks/use-lock-page-scroll';
 import {
-  canGoBackFrom,
   hasSavedLocation,
   keepsGuideOpen,
   asksLocationStep,
@@ -340,7 +339,6 @@ export function SearchGuideFromUrl({
     write,
     isPending: isWriting,
   } = useV2Navigate('replace');
-  const { back: backToAnswer } = useAnswerBack('guide');
   const followUp = useFollowUpSafety();
   const writeAnswer: typeof answerWrite = (q, picked, extra) => {
     trackQuestionAnswered(q, picked);
@@ -350,7 +348,6 @@ export function SearchGuideFromUrl({
     trackQuestionAnswered(q, picked);
     answerToResultsWrite(q, picked);
   };
-  const askedAtStart = useRef(asked.length);
   const searchLocation = useAtomValue(searchLocationAtom);
   const searchCoordinates = useAtomValue(searchCoordinatesAtom);
   const searchRegion = useAtomValue(searchRegionAtom);
@@ -370,8 +367,10 @@ export function SearchGuideFromUrl({
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   const { view, emergencyQ } = useCrisis();
-  const askedForNext = emergencyQ ? [...asked, emergencyQ.id] : asked;
-  const v2 = guideQuestionOf(data, asked, askedForNext);
+  const { skipped, skip } = useSkippedQuestions(query);
+  const seen = [...asked, ...skipped];
+  const askedForNext = emergencyQ ? [...seen, emergencyQ.id] : seen;
+  const v2 = guideQuestionOf(data, seen, askedForNext);
   const hasLocation = hasSavedLocation({
     urlLocation: params.get('location'),
     urlCoords: params.get('coords'),
@@ -380,7 +379,7 @@ export function SearchGuideFromUrl({
     searchRegion,
   });
   const locationDone = hasLocation || asked.includes(LOCATION_STEP);
-  const used = new Set(asked).size;
+  const used = new Set(seen).size;
   const hasQuestions = (data?.clarification.questions.length ?? 0) > 0;
   const showLocation =
     placeSaving ||
@@ -398,7 +397,10 @@ export function SearchGuideFromUrl({
   const style = card ? QUESTION_STYLES[card.type ?? 'subtle'] : undefined;
   const isPending = isFetching || isWriting;
   const busy = isPending || placeSaving;
-  const { picks, toggle, clear } = useAnswerPicks(question?.id);
+  const { picks, toggle, clear } = useAnswerPicks(
+    question?.id,
+    preselectedLabels(card),
+  );
   const [showAll, setShowAll] = useState(false);
   useEffect(() => setShowAll(false), [question?.id]);
   const { shown: shownAnswers, hidden: hiddenCount } = visibleOptions(
@@ -480,19 +482,12 @@ export function SearchGuideFromUrl({
   if (!query || finished) return null;
 
   const closeGuide = () => write({ refine: null });
-  const emergencyId = emergencyQ?.id ?? 'emergency';
-  const lastBackIdx = asked.findLastIndex(
-    (id, i) => id !== emergencyId && i >= askedAtStart.current,
-  );
-  const canGoBack = canGoBackFrom({
-    onPage,
-    asked: askedForNext,
-    lastBackIdx,
-    locationStep: LOCATION_STEP,
-    emergencyId,
-  });
-  const goBack = () => backToAnswer(asked.length - lastBackIdx);
-  const skipQuestion = () => answerQuestion([]);
+  const skipQuestion = () => {
+    if (!question) return;
+    clear();
+    trackQuestionAnswered(question, []);
+    skip(question.id);
+  };
   const notNow = () => write({ asked: [...asked, LOCATION_STEP] });
   const answerQuestion = (labels: string[]) => {
     if (!question) return;
@@ -669,37 +664,16 @@ export function SearchGuideFromUrl({
               {card && style && question && (
                 <div className="flex flex-col gap-3" aria-busy={isPending}>
                   <div className="flex items-start gap-2">
-                    {canGoBack && (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        type="button"
-                        aria-label={t('search.previous_question')}
-                        className="text-primary hover:bg-primary/10 -ml-2 size-9 shrink-0 rounded-full"
-                        data-testid="guide-back"
-                        onClick={goBack}
-                      >
-                        <ArrowLeft className="size-5" aria-hidden="true" />
-                      </Button>
-                    )}
                     <div className="flex min-w-0 flex-1 flex-wrap items-start justify-between gap-x-2">
                       <div className="min-w-0 flex-1">
                         <h2
                           ref={headingRef}
                           id="guide-question"
-                          aria-describedby={
-                            card.multi ? 'guide-hint' : undefined
-                          }
                           tabIndex={-1}
                           className="text-2xl font-semibold outline-none"
                         >
                           {card.text}
                         </h2>
-                        {card.multi && (
-                          <p id="guide-hint" className="text-muted-foreground">
-                            Pick all that fit.
-                          </p>
-                        )}
                       </div>
                     </div>
                   </div>
@@ -732,7 +706,6 @@ export function SearchGuideFromUrl({
                             {card.multi && <PickMark on={on} />}
                             <span className="flex flex-1 flex-col">
                               {option.label}
-                              <OptionCount count={option.keeps} />
                             </span>
                           </button>
                         </OptionCard>
