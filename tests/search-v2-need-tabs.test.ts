@@ -369,3 +369,82 @@ test('need_tab is forwarded for a tab key and refused for anything else', () => 
     assert.equal(validV2Value('need_tab', key, null), null);
   }
 });
+
+const producerTabs = {
+  need_tabs: [
+    { key: 'all', covers_all: false, total: 4 },
+    {
+      key: 'every',
+      covers_all: true,
+      total: 4,
+      hits: [{ _source: { name: 'x', organization: { name: 'An Org' } } }],
+    },
+    {
+      key: 'N-FOD',
+      covers_all: false,
+      total: 4,
+      hits: [{ _source: { name: 'x', organization: { name: 'An Org' } } }],
+    },
+    {
+      key: 'N-HOU',
+      covers_all: false,
+      total: 4,
+      hits: [{ _source: { name: 'x', organization: { name: 'An Org' } } }],
+    },
+  ],
+};
+const producerTabsOneFailed = {
+  need_tabs: [
+    { key: 'all', covers_all: false, total: 1 },
+    {
+      key: 'N-FOD',
+      covers_all: false,
+      total: 1,
+      hits: [{ _source: { name: 'x', organization: { name: 'An Org' } } }],
+    },
+    {
+      key: 'N-HOU',
+      covers_all: false,
+      total: 1,
+      hits: [{ _source: { name: 'x', organization: { name: 'An Org' } } }],
+    },
+  ],
+  need_tabs_failed: true,
+};
+const producerLabels = new Map([
+  ['N-FOD', 'Food'],
+  ['N-HOU', 'Housing'],
+]);
+const producerPicked = ['N-FOD', 'N-HOU-02'];
+
+test('needTabsFromApi reads the need_tabs Norse-API builds (output of its v2-search.service.spec "runs one more search per area")', () => {
+  assert.deepEqual(
+    needTabsFromApi(
+      producerTabs.need_tabs as never,
+      producerPicked,
+      producerLabels,
+    ).map((tab) => [tab.key, tab.count, tab.coversAll]),
+    [
+      ['all', 4, false],
+      ['every', 4, true],
+      ['N-FOD', 4, false],
+      ['N-HOU', 4, false],
+    ],
+  );
+  assert.equal(
+    apiTabHitsOf(producerTabs.need_tabs as never, 'N-HOU')?.length,
+    1,
+  );
+});
+
+test('needTabsFromApi with a tab the API could not read keeps the read tabs (output of its "drops a failed tab" spec)', () => {
+  assert.equal(producerTabsOneFailed.need_tabs_failed, true);
+  assert.deepEqual(
+    needTabsFromApi(
+      producerTabsOneFailed.need_tabs as never,
+      producerPicked,
+      producerLabels,
+    ).map((tab) => tab.key),
+    ['all', 'N-FOD', 'N-HOU'],
+  );
+});
