@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { getSortOption } from '@/app/(app)/shared/utils/getSortOption';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 
 import {
@@ -108,6 +109,8 @@ export function V2ResultsBridge({
     [v2, apiTabFirst, loaded.extraResults],
   );
 
+  const region = areaFromWords(data) ?? base.region;
+
   const failed = v2CallFailed({
     v2On: featureFlags.enableV2Api,
     query,
@@ -167,7 +170,16 @@ export function V2ResultsBridge({
                     Boolean(query) &&
                     !placeBlocked &&
                     (isPlaceholderData || (!data && !isError)),
-                  region: areaFromWords(data) ?? base.region,
+                  region,
+                  ...(query && {
+                    sort: getSortOption(
+                      params.get('sort'),
+                      base.coordinates,
+                      false,
+                      true,
+                      region,
+                    ),
+                  }),
                   results: listedResults ?? base.results,
                   ...(v2
                     ? cappedListTotal(

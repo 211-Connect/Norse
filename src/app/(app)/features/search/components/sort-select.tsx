@@ -19,6 +19,7 @@ import { TAP_AREA_BELOW_MD_CLASS } from '@/app/(app)/shared/lib/tap-area';
 import { cn } from '@/app/(app)/shared/lib/utils';
 
 import { useSearchResults } from '../context/search-results-context';
+import { hasDistanceOrigin } from '@/app/(app)/shared/utils/getSortOption';
 import { sortLabel, sortOptionValues } from '../utils/sort-options';
 import { useMarkRefinement } from '../hooks/useNavFrom';
 import { sortHref } from '../utils/sortHref';
@@ -36,7 +37,7 @@ export function SortSelect({ isV2 = false }: { isV2?: boolean }) {
   const searchParams = useSearchParams();
   // Both come from the server-parsed URL so the label matches the order the
   // results were actually returned in, including during SSR.
-  const { sort: currentSort, hasSearchCoordinates } = useSearchResults();
+  const { sort: currentSort, coordinates, region } = useSearchResults();
   const showServiceName = useFlag('showSearchAndResourceServiceName');
   const { start } = useTopLoader();
   const markRefinement = useMarkRefinement();
@@ -54,7 +55,7 @@ export function SortSelect({ isV2 = false }: { isV2?: boolean }) {
   const sortOptions = sortOptionValues({
     isV2,
     showServiceName,
-    hasCoordinates: hasSearchCoordinates,
+    hasCoordinates: hasDistanceOrigin(coordinates, region, isV2),
   }).map((value) => ({ value, label: sortLabel(value, isV2) }));
 
   return (
