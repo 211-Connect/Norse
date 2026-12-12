@@ -62,6 +62,10 @@ export type FindResourcesQuery = {
   filters?: Record<string, string[]>;
   sort?: SortOption;
   age?: number;
+  needs?: string[];
+  passedNeeds?: string[];
+  urgency?: string;
+  other?: string;
 };
 
 type SearchResult = {
@@ -200,6 +204,12 @@ async function findResourcesOrigin({
       ...(query.sort && { sort: query.sort }),
       page,
       limit,
+      ...(query.needs?.length && { needs: query.needs.join(',') }),
+      ...(query.passedNeeds?.length && {
+        passed_needs: query.passedNeeds.join(','),
+      }),
+      ...(query.urgency && { urgency: query.urgency }),
+      ...(query.other?.trim() && { other: query.other.trim() }),
     });
 
     data = await fetchWrapper(`${API_URL}/search?${searchString}`, {

@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
-import { addAreaSettings } from '../src/app/(app)/features/search/utils/area-settings';
+import {
+  addAreaSettings,
+  areaSettingsOf,
+} from '../src/app/(app)/features/search/utils/area-settings';
 import { resolveV2HostTenant } from '../src/app/(app)/features/search/v2/v2-host-tenant';
 import { buildV2Url } from '../src/app/(app)/features/search/v2/v2-request';
 
@@ -64,4 +68,17 @@ test('the host-tenant check hands the tenant settings to the route; a config wit
   assert.ok(withSearch.ok && withSearch.search?.radiusMatch === 'serving');
   const without = await resolveV2HostTenant('en', deps());
   assert.ok(without.ok && without.search === undefined);
+});
+
+test('v2 reads radius match and unlocated; the page uses the shared v1 helper', () => {
+  assert.deepEqual(areaSettingsOf(settings), {
+    radiusMatch: 'serving',
+    unlocated: 'all',
+  });
+  const page = readFileSync(
+    'src/app/(app)/[locale]/(rest)/search/page.tsx',
+    'utf8',
+  );
+  assert.match(page, /withAreaSettings\(/);
+  assert.doesNotMatch(page, /radiusMatch: appConfig\.search\.radiusMatch/);
 });

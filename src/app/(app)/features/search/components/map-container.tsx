@@ -2,7 +2,7 @@
 
 import { type TFunction } from 'i18next';
 import { useAtomValue } from 'jotai';
-import { CSSProperties, useEffect, useMemo, useState } from 'react';
+import { CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ErrorBoundary } from '@/app/(app)/features/error/components/error-boundary';
@@ -94,9 +94,12 @@ const toMarker = (
   };
 };
 
-export function MapContainer() {
+const PHONE_PINNED_HEIGHT = 104;
+
+export function MapContainer({ phoneView = false }: { phoneView?: boolean }) {
   const appConfig = useAppConfig();
   const [headerHeight, setHeaderHeight] = useState(0);
+  const mapRef = useRef<HTMLDivElement>(null);
 
   const { t, i18n } = useTranslation('page-search');
   const { results, totalResults, pinsQuery, region, regionMiles } =
@@ -122,6 +125,12 @@ export function MapContainer() {
       setHeaderHeight(header.clientHeight);
     }
   }, []);
+
+  useEffect(() => {
+    if (!phoneView || !headerHeight || !mapRef.current) return;
+    const { top } = mapRef.current.getBoundingClientRect();
+    window.scrollTo(0, Math.max(top + window.scrollY - PHONE_PINNED_HEIGHT, 0));
+  }, [phoneView, headerHeight]);
 
   const pagePins = useMemo(() => results.map(toPin), [results]);
 
@@ -168,9 +177,11 @@ export function MapContainer() {
 
   return (
     <div
+      ref={mapRef}
       className={cn(
         'order-last h-[320px] w-full p-[10px] lg:sticky lg:top-[105px] lg:h-[var(--search-map-height)] lg:flex-1',
         appConfig.newLayout?.enabled && 'xl:top-[144px]',
+        phoneView && 'max-md:h-[calc(100dvh-6.5rem)]',
       )}
       style={
         {
