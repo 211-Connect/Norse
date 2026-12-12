@@ -81,6 +81,23 @@ export function isPlaceCenter(
 }
 
 /**
+ * A link with a distance is a "Within N miles" search: it stays a point and is never turned into its area.
+ */
+export function shouldResolvePlaceRegion(
+  searchQuery: Pick<
+    FindResourcesQuery,
+    'location' | 'coordinates' | 'region' | 'distance'
+  >,
+): boolean {
+  return Boolean(
+    searchQuery.location &&
+    searchQuery.coordinates &&
+    !searchQuery.region &&
+    !searchQuery.distance,
+  );
+}
+
+/**
  * Server-only: a link that names a place and carries that place's center as coords (`location=Seattle&coords=...`)
  * is the place itself, so it is searched as its area like a picked suggestion. Any other coords stay a point.
  */
@@ -90,8 +107,8 @@ export async function navigateToPlaceRegion(
   searchQuery: FindResourcesQuery,
   rawParams: RawSearchParams,
 ) {
-  if (!searchQuery.location || !searchQuery.coordinates) return;
-  const [place] = await forwardGeocode(searchQuery.location, {
+  if (!shouldResolvePlaceRegion(searchQuery)) return;
+  const [place] = await forwardGeocode(searchQuery.location as string, {
     locale,
     tenantId,
   });
