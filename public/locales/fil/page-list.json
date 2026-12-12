@@ -70,5 +70,13 @@
     "purge": "Burahin ang lahat ng paborito mula sa listahang ito",
     "delete": "Burahin ang listahang ito",
     "share": "Ibahagi ang listahang ito"
+  },
+  "unavailable": {
+    "title": "Hindi namin mabuksan ang listahang ito",
+    "description": "Pribado ang listahang ito, o nabura na ito.",
+    "hint_owner": "Kung ito ang iyong listahan, mag-sign in gamit ang account na ginamit mo para gawin ito.",
+    "hint_owner_signed_in": "Kung ito ang iyong listahan, siguraduhing naka-sign in ka gamit ang account na ginamit mo para gawin ito.",
+    "hint_shared": "Kung may nagbahagi ng link na ito sa iyo, hilingin sa kanila na tingnan kung umiiral pa rin ang listahan at nakatakda sa publiko.",
+    "sign_in": "Mag-sign in"
   }
 }

@@ -308,7 +308,8 @@
       "view_directory": "Nānā i ka papa kuhikuhi",
       "include_search_location_label": "E hoʻokomo i ka wahi huli o kēia manawa i loko o kēia nīnau",
       "preview_label": "Penei e mālama ʻia ai",
-      "location_conflict_warning": "He ʻokoʻa kēia wahi mai ka wahi paʻamau o ka papa kuhikuhi a e hoʻololi ia mea"
+      "location_conflict_warning": "He ʻokoʻa kēia wahi mai ka wahi paʻamau o ka papa kuhikuhi a e hoʻololi ia mea",
+      "add_to_section_description": "E hoʻohui ʻia kēia hulina i ka ʻāpana “{{section}}” o “{{directory}}”."
     },
     "save_list": {
       "open": "E mālama i ka papa inoa i ka papa kuhikuhi hiki ke paʻi ʻia",
@@ -326,7 +327,25 @@
       "create_section_option": "E hana i ka ʻāpana “{{heading}}”",
       "success": "Ua mālama ʻia ka nīnau i ka papa kuhikuhi hiki ke paʻi ʻia",
       "error": "ʻAʻole hiki ke mālama i ka nīnau i ka papa kuhikuhi"
+    },
+    "edit_source": {
+      "trigger": "Hoʻohou i ka huli",
+      "dialog_title": "Hoʻohou i ka huli ma ka papa kuhikuhi hiki ke paʻi ʻia",
+      "dialog_description": "Hoʻololi kēia i ka hulina {{index}} ma ka ʻāpana “{{section}}” o “{{directory}}”.",
+      "success": "Huli i hōʻano hou ʻia ma ka papa kuhikuhi hiki ke paʻi ʻia",
+      "error": "ʻAʻole hiki ke hoʻohou i ka hulina ma ka papa kuhikuhi"
+    },
+    "search_context": {
+      "editing": "Ke hoʻoponopono nei ʻoe i ka hulina {{index}} ma ka ʻāpana “{{section}}” o “{{directory}}”. E pani ʻia ia me kēia hulina ma ka mālama ʻana.",
+      "adding": "ʻO ka mālama ʻana e hoʻohui i kēia hulina i ka ʻāpana “{{section}}” o “{{directory}}”.",
+      "back_to_directory": "Hoʻi i ka papa kuhikuhi",
+      "dismiss": "E ho'ōki i ka hoʻoponopono ʻana i ka papa kuhikuhi hiki ke paʻi ʻia"
     }
   },
-  "alert_date": "Lā hoʻomaopopo"
+  "alert_date": "Lā hoʻomaopopo",
+  "map": {
+    "controls_label": "Hoʻonui palapala ʻāina",
+    "zoom_in": "Hoʻonui",
+    "zoom_out": "Hoʻonui i ka nui"
+  }
 }

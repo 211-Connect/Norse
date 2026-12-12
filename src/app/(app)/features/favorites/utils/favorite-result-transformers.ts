@@ -55,7 +55,7 @@ export function favoriteToResult(
     _id: favorite._id ?? '',
     id: getFavoriteResourceId(favorite),
     alert: translation?.alert ?? null,
-    alertDate: translation?.alertDate ?? null,
+    alertStartDate: translation?.alertStartDate ?? null,
     address: displayAddress ?? '',
     summary:
       translation?.serviceSummary ?? translation?.serviceDescription ?? '',
@@ -90,7 +90,7 @@ export function resourceToLocalFavoriteResult(
     _id: resource.id,
     id: resource.id,
     alert: resource.alert,
-    alertDate: resource.alertDate ?? null,
+    alertStartDate: resource.alertStartDate ?? null,
     address: resource.address ?? '',
     summary: resource.description ?? '',
     description: resource.description ?? '',
