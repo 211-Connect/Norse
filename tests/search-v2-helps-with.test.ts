@@ -40,3 +40,9 @@ test('with no top-level name, the child name stands for the need', () => {
     { key: 'N-FOD', name: 'Healthy food', highlight: true },
   ]);
 });
+
+test('a parent code matched for a picked child is highlighted', () => {
+  assert.deepEqual(helpsWithItems(['N-HOU'], ['N-HOU-04'], labels), [
+    { key: 'N-HOU', name: 'Housing', highlight: true },
+  ]);
+});
