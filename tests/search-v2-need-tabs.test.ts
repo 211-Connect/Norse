@@ -224,3 +224,17 @@ test('tier-1 name map names every tab without question labels', async () => {
     ['Helps with Food', 'Helps with Health'],
   );
 });
+
+test('resolveNeedTab: one picked area opens on that area tab (F15)', () => {
+  const tabs = needTabsOf(
+    [{ matched_needs: ['N-LEG-01'] }, { matched_needs: ['N-HOU-01'] }],
+    ['N-LEG'],
+    new Map([['N-LEG', 'Legal']]),
+  );
+  assert.deepEqual(
+    tabs.map((t) => t.key),
+    ['all', 'N-LEG'],
+  );
+  assert.equal(resolveNeedTab(tabs, null), 'N-LEG');
+  assert.equal(resolveNeedTab(tabs, 'all'), 'all');
+});
