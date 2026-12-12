@@ -7,6 +7,7 @@ import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 
 import { useSearchResults } from '../context/search-results-context';
 import { useMarkRefinement } from '../hooks/useNavFrom';
+import { useIsV2 } from './v2-results-bridge';
 import { tabTotalAtom } from '../v2/need-tab-state';
 import { ResultTotal } from './result-total';
 
@@ -19,8 +20,9 @@ export function ResultsPagination({ compact }: { compact?: boolean }) {
   const totalPages = Math.ceil(totalResults / limit);
 
   const tabTotal = useAtomValue(tabTotalAtom);
+  const isV2 = useIsV2();
 
-  if (appConfig.featureFlags.enableV2Api) {
+  if (isV2) {
     return compact ? <ResultTotal /> : null;
   }
 
