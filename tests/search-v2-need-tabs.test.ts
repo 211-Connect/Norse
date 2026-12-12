@@ -24,7 +24,7 @@ const hits = [
 test('needTabsOf: All, Matches all needs, then one Helps-with tab per tier-1 need, each with its count', () => {
   assert.deepEqual(needTabsOf(hits, picked, labels), [
     { key: 'all', label: 'All results', count: 3 },
-    { key: 'every', label: 'Matches all needs', count: 1 },
+    { key: 'every', label: 'Matches all needs', count: 1, default: true },
     { key: 'N-FOD', label: 'Helps with Food', count: 2 },
     { key: 'N-HLT', label: 'Helps with Health', count: 2 },
   ]);
@@ -37,7 +37,7 @@ test('needTabsOf: one confirmed need gives All plus its Helps-with tab and no Ma
   ];
   assert.deepEqual(needTabsOf(food, ['N-FOD-01'], labels), [
     { key: 'all', label: 'All results', count: 2 },
-    { key: 'N-FOD', label: 'Helps with Food', count: 1 },
+    { key: 'N-FOD', label: 'Helps with Food', count: 1, default: true },
   ]);
 });
 
@@ -81,7 +81,7 @@ test('needTabsOf: two picks in one tier-1 area make one tab and no Matches-all t
   ];
   assert.deepEqual(needTabsOf(cards, ['N-MON-01', 'N-MON-02'], money), [
     { key: 'all', label: 'All results', count: 3 },
-    { key: 'N-MON', label: 'Helps with Money', count: 3 },
+    { key: 'N-MON', label: 'Helps with Money', count: 3, default: true },
   ]);
 });
 
@@ -223,4 +223,18 @@ test('tier-1 name map names every tab without question labels', async () => {
     tabs.filter((t) => t.key.startsWith('N-')).map((t) => t.label),
     ['Helps with Food', 'Helps with Health'],
   );
+});
+
+test('resolveNeedTab: one picked area opens on that area tab (F15)', () => {
+  const tabs = needTabsOf(
+    [{ matched_needs: ['N-LEG-01'] }, { matched_needs: ['N-HOU-01'] }],
+    ['N-LEG'],
+    new Map([['N-LEG', 'Legal']]),
+  );
+  assert.deepEqual(
+    tabs.map((t) => t.key),
+    ['all', 'N-LEG'],
+  );
+  assert.equal(resolveNeedTab(tabs, null), 'N-LEG');
+  assert.equal(resolveNeedTab(tabs, 'all'), 'all');
 });
