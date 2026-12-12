@@ -46,3 +46,9 @@ test('a parent code matched for a picked child is highlighted', () => {
     { key: 'N-HOU', name: 'Housing', highlight: true },
   ]);
 });
+
+test('a sibling of a pick is not highlighted', () => {
+  assert.deepEqual(helpsWithItems(['N-HOU-01'], ['N-HOU-04'], labels), [
+    { key: 'N-HOU', name: 'Housing', highlight: false },
+  ]);
+});
