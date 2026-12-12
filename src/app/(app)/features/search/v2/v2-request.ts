@@ -1,6 +1,7 @@
 import { isSortOption } from '../../../shared/utils/getSortOption';
 import {
   addAreaSettings,
+  addDefaultDistance,
   type AreaSettingsSource,
 } from '../utils/area-settings';
 import { keepOneArea } from '../utils/radius';
@@ -152,6 +153,7 @@ export function buildV2Url(
     }
   }
   keepOneArea(outgoing);
+  addDefaultDistance(outgoing, areaSettings);
   addAreaSettings(outgoing, areaSettings);
   addGrouping(outgoing, areaSettings);
   addTown(outgoing, areaSettings);
