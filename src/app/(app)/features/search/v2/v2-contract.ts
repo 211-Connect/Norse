@@ -100,6 +100,7 @@ export type V2LocationNote = {
 export type V2Response = {
   location_used?: V2LocationUsed;
   location_note?: V2LocationNote;
+  corrected_query?: string;
   facets?: V2Facet[] | Record<string, never>;
 
   resolved_location?: V2ResolvedLocation;
@@ -284,9 +285,7 @@ export function hotlinesOf(q?: Pick<V2Question, 'hotlines'>): V2Hotline[] {
 }
 
 const needCovers = (pick: string, code: string) =>
-  code === pick ||
-  code.startsWith(`${pick}-`) ||
-  pick.startsWith(`${code}-`);
+  code === pick || code.startsWith(`${pick}-`) || pick.startsWith(`${code}-`);
 
 export type NeedsGroup = 'all' | 'some' | 'none';
 
@@ -398,6 +397,7 @@ const PER_QUERY = [
   'passed_needs',
   'asked',
   'town',
+  'autocorrect',
   'query_type',
   'query_label',
 ] as const;

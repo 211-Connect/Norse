@@ -3,6 +3,8 @@
   "typed_town_undo_saved": "Search near {{place}} instead",
   "typed_town_undo": "Do not use this place",
   "typed_town_offer": "Did you mean",
+  "spelling_corrected": "Showing results for “{{query}}”.",
+  "spelling_search_typed": "Search for “{{query}}” instead",
   "learn_more": "Learn More",
   "filter_results": "Filter results",
   "filters": "Filters",
