@@ -1,6 +1,7 @@
 import { urgencyTagOf } from '../src/app/(app)/features/search/v2/v2-contract';
 import { isSamePlace } from '../src/app/(app)/features/search/utils/fold-miles';
 import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
 import test from 'node:test';
 
 import { createElement } from 'react';
@@ -201,4 +202,27 @@ test('only an answered urgency level gets a tag', () => {
   for (const none of ['U-0', 'U-X', null, undefined, 'junk']) {
     assert.equal(urgencyTagOf(none), undefined, String(none));
   }
+});
+
+test('a cut leader with no followers on the page adds no locations note', async () => {
+  registerHooks({
+    resolve: (specifier, context, nextResolve) =>
+      specifier === 'next/font/google'
+        ? {
+            url: 'data:text/javascript,export const Open_Sans = () => ({})',
+            shortCircuit: true,
+          }
+        : nextResolve(specifier, context),
+  });
+  const { FoldLocations } =
+    await import('../src/app/(app)/features/search/components/fold-locations');
+  assert.equal(
+    renderToStaticMarkup(
+      createElement(FoldLocations, {
+        followers: [],
+        children: () => null,
+      }),
+    ),
+    '',
+  );
 });
