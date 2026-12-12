@@ -7,7 +7,10 @@ import {
 } from './v2-contract';
 import { useV2Navigate, useV2Search, useV2Url } from './use-v2-search';
 
-export const crisisDeclineChanges = () => ({ crisis: 'no' });
+export const crisisDeclineChanges = (urgency: string | null) => ({
+  crisis: 'no',
+  ...(urgency === 'U-0' && { urgency: null }),
+});
 
 export function useCrisis() {
   const { data, isPlaceholderData } = useV2Search();
@@ -17,6 +20,6 @@ export function useCrisis() {
   const urgency = params.get('urgency');
   const view = crisisViewOf(emergencyQ, urgency, crisis, isPlaceholderData);
   const left = crisisWasLeft(emergencyQ, crisis);
-  const leave = () => write(crisisDeclineChanges(), undefined, true);
+  const leave = () => write(crisisDeclineChanges(urgency), undefined, true);
   return { view, left, emergencyQ, leave };
 }
