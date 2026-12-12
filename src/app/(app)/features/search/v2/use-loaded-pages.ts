@@ -5,6 +5,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useMemo,
   useRef,
   useState,
 } from 'react';
@@ -42,6 +43,7 @@ export const LoadedPagesContext = createContext<LoadedPages>(NO_LOADED_PAGES);
 
 export const useLoadedPages = () => useContext(LoadedPagesContext);
 
+const NO_PAGES: LoadedPage[] = [];
 const REMEMBERED = new Map<string, LoadedPage[]>();
 const REMEMBER_LIMIT = 8;
 
@@ -63,18 +65,21 @@ export function useLoadMorePages(input: {
   tenantId: string | undefined;
   language: string;
   firstResults: readonly ResultType[];
+  tab?: string;
 }): LoadedPages {
-  const { enabled, params, currentPage, limit, total, cap, tenantId } = input;
+  const { enabled, params, currentPage, limit, total, cap, tenantId, tab } =
+    input;
   const locale = useV2Locale();
   const queryClient = useQueryClient();
   const withoutPage = new URLSearchParams(params.toString());
   withoutPage.delete('page');
-  const key = `${tenantId}|${locale}|${v2CallString(withoutPage)}|${currentPage}`;
+  const key = `${tenantId}|${locale}|${v2CallString(withoutPage)}|${currentPage}|${tab ?? ''}`;
 
   const [state, setState] = useState<{ key: string; pages: LoadedPage[] }>(
-    () => ({ key, pages: REMEMBERED.get(key) ?? [] }),
+    () => ({ key, pages: REMEMBERED.get(key) ?? NO_PAGES }),
   );
-  const pages = state.key === key ? state.pages : (REMEMBERED.get(key) ?? []);
+  const pages =
+    state.key === key ? state.pages : (REMEMBERED.get(key) ?? NO_PAGES);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
   const busy = useRef(false);
@@ -101,12 +106,22 @@ export function useLoadMorePages(input: {
         v2PrefetchOptions({
           tenantId,
           locale,
-          callString: v2CallString(call, cap),
+          callString: v2CallString(call, cap, tab),
           limit,
         }),
       )
       .then((data) => {
-        const parsed = v2Results(data, [], input.language);
+        const view = tab
+          ? {
+              ...data,
+              search: {
+                hits: {
+                  hits: data.need_tabs?.find((t) => t.key === tab)?.hits ?? [],
+                },
+              },
+            }
+          : data;
+        const parsed = v2Results(view, [], input.language);
         if (!parsed) throw new Error('no page');
         const earlier = [
           ...input.firstResults,
@@ -115,7 +130,7 @@ export function useLoadMorePages(input: {
         const added: LoadedPage = {
           page: next,
           results: appendNew(earlier, parsed.results),
-          hits: data.search.hits.hits,
+          hits: view.search.hits.hits,
         };
         const merged = [...pages, added];
         remember(key, merged);
@@ -133,16 +148,23 @@ export function useLoadMorePages(input: {
     tenantId,
     locale,
     cap,
+    tab,
     key,
     pages,
     input.language,
     input.firstResults,
   ]);
 
+  const extraResults = useMemo(
+    () => pages.flatMap((page) => page.results),
+    [pages],
+  );
+  const extraHits = useMemo(() => pages.flatMap((page) => page.hits), [pages]);
+
   return {
     pages,
-    extraResults: pages.flatMap((page) => page.results),
-    extraHits: pages.flatMap((page) => page.hits),
+    extraResults,
+    extraHits,
     hasMore: next !== null,
     loading,
     failed,

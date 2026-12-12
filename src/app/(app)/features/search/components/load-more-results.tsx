@@ -1,22 +1,17 @@
 'use client';
 
-import { useAtomValue } from 'jotai';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/app/(app)/shared/components/ui/button';
 
-import { needTabsAtom } from '../v2/need-tab-state';
 import { useLoadedPages } from '../v2/use-loaded-pages';
 
 const NEAR_END_PX = 600;
 
 export function LoadMoreResults() {
   const { t } = useTranslation('page-search');
-  const pages = useLoadedPages();
-  const { loading, failed, loadMore } = pages;
-  const tabHoldsOwnHits = useAtomValue(needTabsAtom).holdsOwnHits === true;
-  const hasMore = pages.hasMore && !tabHoldsOwnHits;
+  const { hasMore, loading, failed, loadMore } = useLoadedPages();
   const endRef = useRef<HTMLDivElement>(null);
   const loadRef = useRef(loadMore);
   loadRef.current = loadMore;

@@ -97,6 +97,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
         : [],
     [highlighted, currentPage, data, i18n.language, crisisIds],
   );
+  const { extraHits, extraResults } = useLoadedPages();
   const appConfig = useAppConfig();
   const v2 = appConfig?.featureFlags?.enableV2Api === true;
   const needLabels = useNeedLabels(data);
@@ -152,9 +153,10 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
   );
   const results = useMemo(
     () =>
-      apiTabResults ??
-      orderCrisisResults(fetched, crisisIds, highlighted ? 'high' : 'none'),
-    [apiTabResults, fetched, crisisIds, highlighted],
+      apiTabResults
+        ? [...apiTabResults, ...extraResults]
+        : orderCrisisResults(fetched, crisisIds, highlighted ? 'high' : 'none'),
+    [apiTabResults, extraResults, fetched, crisisIds, highlighted],
   );
   const { failed, retry, retrying } = useV2Failure();
   const navigating = useAtomValue(resultsNavigationsAtom) > 0;
@@ -175,7 +177,6 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     placeBlocked,
   });
 
-  const { extraHits } = useLoadedPages();
   const matchedById = useMemo(
     () =>
       new Map(

@@ -11,6 +11,7 @@ import {
   tabScopeOf,
 } from '../src/app/(app)/features/search/v2/v2-contract';
 import { v2CallString } from '../src/app/(app)/features/search/v2/v2-seed';
+import { validV2Value } from '../src/app/(app)/features/search/v2/v2-request';
 
 const labels = new Map([
   ['N-FOD', 'Food'],
@@ -318,4 +319,32 @@ test('v2CallString: tabs=need only on page 1 with picked needs', () => {
   assert.equal(call('query=a&needs=N-FOD-01&page=1').get('tabs'), 'need');
   assert.equal(call('query=a&needs=N-FOD-01&page=2').get('tabs'), null);
   assert.equal(call('query=a').get('tabs'), null);
+});
+
+test('paging inside an API tab: the call names the tab, asks no tabs, keeps the page', () => {
+  const params = new URLSearchParams(
+    'query=rent&needs=N-HOU-01&page=2&need_tab=N-HOU',
+  );
+  const call = new URLSearchParams(v2CallString(params, undefined, 'N-HOU'));
+  assert.equal(call.get('need_tab'), 'N-HOU');
+  assert.equal(call.get('tabs'), null);
+  assert.equal(call.get('page'), '2');
+});
+
+test('the Norse URL need_tab is client state: it is not sent unless the loader names the tab', () => {
+  const params = new URLSearchParams(
+    'query=rent&needs=N-HOU-01&need_tab=N-HOU',
+  );
+  const call = new URLSearchParams(v2CallString(params));
+  assert.equal(call.get('need_tab'), null);
+  assert.equal(call.get('tabs'), 'need');
+});
+
+test('need_tab is forwarded for a tab key and refused for anything else', () => {
+  for (const key of ['all', 'every', 'N-HOU', 'N-MHS']) {
+    assert.equal(validV2Value('need_tab', key, null), key);
+  }
+  for (const key of ['n-hou', 'N-HOU-01', 'x', '']) {
+    assert.equal(validV2Value('need_tab', key, null), null);
+  }
 });

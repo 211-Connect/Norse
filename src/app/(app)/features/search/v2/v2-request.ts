@@ -28,7 +28,10 @@ export const V2_FORWARD = [
   'limit',
   'include_pins',
   'tabs',
+  'need_tab',
 ] as const;
+
+const NEED_TAB_KEY = /^(all|every|N-[A-Z]{2,4})$/;
 
 export const V2_ROUTE_TIMEOUT_MS = 6000;
 
@@ -111,6 +114,8 @@ export function validV2Value(
       return raw === 'true' ? raw : null;
     case 'tabs':
       return raw === 'need' ? raw : null;
+    case 'need_tab':
+      return NEED_TAB_KEY.test(raw) ? raw : null;
     case 'distance':
       return WHOLE_NUMBER.test(raw) ? raw : null;
     case 'coords':

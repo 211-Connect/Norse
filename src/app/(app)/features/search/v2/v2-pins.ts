@@ -21,6 +21,7 @@ const PAGING_KEYS: readonly string[] = [
   'limit',
   'include_pins',
   'tabs',
+  'need_tab',
 ];
 
 const PINS_ONLY_KEYS = [
@@ -130,9 +131,7 @@ export function searchResponsePins(
   return response.pins
     .filter(
       (pin) =>
-        pin &&
-        typeof pin.id === 'string' &&
-        isCoordinate([pin.lng, pin.lat]),
+        pin && typeof pin.id === 'string' && isCoordinate([pin.lng, pin.lat]),
     )
     .map((pin) => ({
       id: pin.id,

@@ -16,6 +16,11 @@ export const needTabsAtom = atom<{
   active: 'all',
 });
 
+export const ownHitsTabAtom = atom((get) => {
+  const { active, holdsOwnHits } = get(needTabsAtom);
+  return holdsOwnHits === true ? active : null;
+});
+
 export const activeNeedTabAtom = atom((get) => get(needTabsAtom).active);
 
 export const tabScrollMemory: { leave: ((key: string) => void) | null } = {
