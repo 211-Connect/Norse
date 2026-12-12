@@ -11,7 +11,13 @@ import {
 
 import type { ResultType } from '@/app/(app)/shared/store/results';
 
-import { loadPagesThrough, nextPageOf } from './loaded-pages';
+import {
+  freshPages,
+  loadPagesThrough,
+  nextPageOf,
+  statusFor,
+  type LoadStatus,
+} from './loaded-pages';
 import { v2CallString, v2PageLoadOptions, useV2Locale } from './use-v2-search';
 import type { V2Hit } from './v2-contract';
 import { v2Results } from './v2-results';
@@ -44,12 +50,12 @@ export const LoadedPagesContext = createContext<LoadedPages>(NO_LOADED_PAGES);
 
 export const useLoadedPages = () => useContext(LoadedPagesContext);
 
-const REMEMBERED = new Map<string, LoadedPage[]>();
+const REMEMBERED = new Map<string, { pages: LoadedPage[]; at: number }>();
 const REMEMBER_LIMIT = 8;
 
 const remember = (key: string, pages: LoadedPage[]) => {
   REMEMBERED.delete(key);
-  REMEMBERED.set(key, pages);
+  REMEMBERED.set(key, { pages, at: Date.now() });
   if (REMEMBERED.size > REMEMBER_LIMIT) {
     REMEMBERED.delete(REMEMBERED.keys().next().value as string);
   }
@@ -74,13 +80,23 @@ export function useLoadMorePages(input: {
   const key = `${tenantId}|${locale}|${v2CallString(withoutPage)}|${currentPage}`;
 
   const [state, setState] = useState<{ key: string; pages: LoadedPage[] }>(
-    () => ({ key, pages: REMEMBERED.get(key) ?? [] }),
+    () => ({ key, pages: freshPages(REMEMBERED.get(key), Date.now()) }),
   );
-  const pages = state.key === key ? state.pages : (REMEMBERED.get(key) ?? []);
-  const [loading, setLoading] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const pending = useRef(0);
-  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const pages =
+    state.key === key
+      ? state.pages
+      : freshPages(REMEMBERED.get(key), Date.now());
+  const [status, setStatus] = useState<LoadStatus>({
+    key,
+    loading: false,
+    failed: false,
+  });
+  const { loading, failed } = statusFor(status, key);
+  const pending = useRef(new Map<string, number>());
+  const queue = useRef<{ key: string; tail: Promise<unknown> }>({
+    key,
+    tail: Promise.resolve(),
+  });
 
   const next = enabled
     ? nextPageOf({
@@ -92,10 +108,20 @@ export function useLoadMorePages(input: {
       })
     : null;
 
+  const settle = useCallback(
+    (change: Partial<LoadStatus>) =>
+      setStatus((prev) => (prev.key === key ? { ...prev, ...change } : prev)),
+    [key],
+  );
+
   const appendThrough = useCallback(
     async (target: number) => {
       if (!enabled || !limit) return false;
-      const loaded = REMEMBERED.get(key) ?? [];
+      const entry = REMEMBERED.get(key);
+      const shown = state.key === key ? state.pages : [];
+      const loaded = shown.length
+        ? (entry?.pages ?? shown)
+        : freshPages(entry, Date.now());
       const answer = await loadPagesThrough<LoadedPage>({
         loaded,
         first: input.firstResults,
@@ -122,7 +148,7 @@ export function useLoadMorePages(input: {
         remember(key, answer.pages);
         setState({ key, pages: answer.pages });
       }
-      if (answer.failed) setFailed(true);
+      if (answer.failed) settle({ failed: true });
       return target <= currentPage + answer.pages.length;
     },
     [
@@ -135,6 +161,8 @@ export function useLoadMorePages(input: {
       locale,
       cap,
       key,
+      state,
+      settle,
       input.language,
       input.firstResults,
     ],
@@ -142,29 +170,31 @@ export function useLoadMorePages(input: {
 
   const loadThrough = useCallback(
     (target: number) => {
-      pending.current += 1;
-      setLoading(true);
-      setFailed(false);
-      const run = queue.current
+      pending.current.set(key, (pending.current.get(key) ?? 0) + 1);
+      setStatus({ key, loading: true, failed: false });
+      const before =
+        queue.current.key === key ? queue.current.tail : Promise.resolve();
+      const run = before
         .then(() => appendThrough(target))
         .catch(() => {
-          setFailed(true);
+          settle({ failed: true });
           return false;
         })
         .finally(() => {
-          pending.current -= 1;
-          if (pending.current === 0) setLoading(false);
+          const left = (pending.current.get(key) ?? 1) - 1;
+          pending.current.set(key, left);
+          if (left === 0) settle({ loading: false });
         });
-      queue.current = run;
+      queue.current = { key, tail: run };
       return run;
     },
-    [appendThrough],
+    [key, appendThrough, settle],
   );
 
   const loadMore = useCallback(() => {
-    if (next === null || pending.current > 0) return;
+    if (next === null || pending.current.get(key)) return;
     void loadThrough(next);
-  }, [next, loadThrough]);
+  }, [next, key, loadThrough]);
 
   return {
     pages,

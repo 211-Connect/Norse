@@ -89,23 +89,42 @@ const expectSameBounds = (actual: number[], expected: number[]) => {
   });
 };
 
-/** Records every camera a reader could see, from before the page's first script. */
-async function recordCamera(page: Page) {
+/** Records every marker placement a reader could see, from before the page's first script. */
+async function recordFrames(page: Page) {
   await page.addInitScript(() => {
-    const seen: string[] = [];
-    (window as any).__cameras = seen;
-    setInterval(() => {
+    const JITTER = 8;
+    const seen: number[][] = [];
+    (window as any).__frames = seen;
+    const record = () => {
+      requestAnimationFrame(record);
       const map = document.querySelector<HTMLElement>(
         '[data-testid="search-map"]',
       );
-      if (!map || map.classList.contains('invisible')) return;
-      const { mapCenter, mapZoom } = map.dataset;
-      if (!mapCenter) return;
-      const camera = `${mapCenter}|${Number(mapZoom).toFixed(2)}`;
-      if (seen[seen.length - 1] !== camera) seen.push(camera);
-    }, 30);
+      if (!map || getComputedStyle(map).visibility === 'hidden') return;
+      const box = map.getBoundingClientRect();
+      if (!box.width) return;
+      const places = [...map.querySelectorAll('.custom-marker')]
+        .slice(0, 3)
+        .flatMap((marker) => {
+          const { x, y } = marker.getBoundingClientRect();
+          return [Math.round(x - box.x), Math.round(y - box.y)];
+        });
+      const last = seen[seen.length - 1];
+      const moved =
+        !last ||
+        last.length !== places.length ||
+        last.some((value, index) => Math.abs(value - places[index]) > JITTER);
+      if (moved) seen.push(places);
+    };
+    requestAnimationFrame(record);
   });
 }
+
+const framesOf = (page: Page) =>
+  page.evaluate(() => (window as any).__frames as number[][]);
+
+const REGION = { region: 'place:5363000' };
+const SLOW_OUTLINE_MS = 4000;
 
 for (const viewport of VIEWPORTS) {
   test.describe(`v2 map framing at ${viewport.width}px`, () => {
@@ -114,19 +133,68 @@ for (const viewport of VIEWPORTS) {
     const views: [string, Record<string, string>][] = [
       ['with a location', LOCATED],
       ['without a location', {}],
+      ['of a region', REGION],
     ];
     for (const [name, params] of views) {
       test(`the first load ${name} shows one frame`, async ({ page }) => {
-        await recordCamera(page);
+        await recordFrames(page);
         await openMap(page, params);
         await page.waitForTimeout(8000);
 
-        const cameras = await page.evaluate(
-          () => (window as any).__cameras as string[],
-        );
-        expect(cameras).toHaveLength(1);
+        const frames = await framesOf(page);
+        expect(frames).toHaveLength(1);
+        expect(frames[0].length).toBeGreaterThan(0);
       });
     }
+
+    test('a slow area outline never shows an unframed map', async ({
+      page,
+    }) => {
+      await page.route('**/api/region-area?*', async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, SLOW_OUTLINE_MS));
+        await route.continue();
+      });
+      await recordFrames(page);
+      await openMap(page, REGION);
+      await page.waitForTimeout(SLOW_OUTLINE_MS + 6000);
+
+      const frames = await framesOf(page);
+      expect(frames).toHaveLength(1);
+      expect(frames[0].length).toBeGreaterThan(0);
+      await expect(getSearchMap(page)).toHaveClass(/maplibregl-map/);
+    });
+
+    test('a slow result load never shows a map without its results', async ({
+      page,
+    }) => {
+      test.skip(viewport.width < 768, 'the phone map opens after the list');
+      await openMap(page, REGION);
+      await settledMap(page);
+      await page.route('**/api/v2-search?*', async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, SLOW_OUTLINE_MS));
+        await route.continue();
+      });
+      const box = page.locator('input:visible').first();
+      await box.fill('shelter in tacoma');
+      await box.press('Enter');
+      await page.waitForURL(/shelter/);
+      const frames: number[] = [];
+      for (let tick = 0; tick < 40; tick++) {
+        frames.push(
+          await page.evaluate(() => {
+            const map = document.querySelector<HTMLElement>(
+              '[data-testid="search-map"]',
+            );
+            if (!map || getComputedStyle(map).visibility === 'hidden')
+              return -1;
+            return map.querySelectorAll('.custom-marker').length;
+          }),
+        );
+        await page.waitForTimeout(250);
+      }
+      expect(frames).not.toContain(0);
+      expect(frames[frames.length - 1]).toBeGreaterThan(0);
+    });
 
     test('a located search frames the person and the near results', async ({
       page,

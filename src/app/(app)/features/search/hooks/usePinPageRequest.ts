@@ -14,7 +14,12 @@ import {
 
 import { useSearchResults } from '../context/search-results-context';
 import { useSearchPins } from './useSearchPins';
-import { cardShowing, findResultPage } from '../v2/find-result-page';
+import { useIsV2 } from '../components/v2-results-bridge';
+import {
+  cardShowing,
+  findResultPage,
+  serviceUrlOf,
+} from '../v2/find-result-page';
 import {
   useV2Locale,
   useV2Url,
@@ -45,6 +50,7 @@ export function usePinPageRequest() {
   const pathname = usePathname();
   const { pages: loadedPages, loadThrough } = useLoadedPages();
   const [arrivingCardId, setArrivingCardId] = useAtom(pinArrivalAtom);
+  const isV2 = useIsV2();
 
   useEffect(() => {
     if (!requestedId) return;
@@ -63,10 +69,18 @@ export function usePinPageRequest() {
 
     const pin = pins?.find((p) => p.id === requestedId);
     const groupKey = pin?.groupKey;
+    const openService = () => {
+      const url = serviceUrlOf(i18n.language, pin?.resourceId);
+      if (url) router.push(url);
+    };
     const onThisPage = cardShowing(results, requestedId, groupKey);
     if (onThisPage) {
       setPicked(onThisPage);
       scrollToResult(onThisPage, setPicked);
+      return;
+    }
+    if (!isV2) {
+      openService();
       return;
     }
 
@@ -90,7 +104,10 @@ export function usePinPageRequest() {
           )
           .catch(() => undefined),
     }).then((found) => {
-      if (!found) return;
+      if (!found) {
+        openService();
+        return;
+      }
       setArrivingCardId(found.cardId);
       if (found.page < currentPage) {
         router.push(`${pathname}?${urlFor(found.page).toString()}`, {

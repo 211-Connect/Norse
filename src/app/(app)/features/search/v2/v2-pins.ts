@@ -2,6 +2,7 @@ import { formatAddressForDisplay } from '@/app/(app)/shared/lib/utils';
 
 import {
   addAreaSettings,
+  addDefaultDistance,
   type AreaSettingsSource,
 } from '../utils/area-settings';
 import { keepOneArea } from '../utils/radius';
@@ -56,8 +57,8 @@ export function pinsCallString(
   return new URLSearchParams(picked).toString();
 }
 
-function dropInvalidPlace(params: URLSearchParams) {
-  for (const key of ['coords', 'distance'] as const) {
+function dropInvalid(params: URLSearchParams) {
+  for (const key of V2_FORWARD) {
     const raw = params.get(key);
     if (raw && !validV2Value(key, raw, null)) params.delete(key);
   }
@@ -70,8 +71,9 @@ export function buildPinsUrl(
   areaSettings?: (AreaSettingsSource & GroupingSource & TownSource) | null,
 ): string {
   const outgoing = new URLSearchParams(pinsCallString(incoming));
-  dropInvalidPlace(outgoing);
+  dropInvalid(outgoing);
   keepOneArea(outgoing);
+  addDefaultDistance(outgoing, areaSettings);
   addAreaSettings(outgoing, areaSettings);
   addGrouping(outgoing, areaSettings);
   addTown(outgoing, areaSettings);
@@ -124,8 +126,8 @@ export function toSearchPins(
 
 export function searchResponsePins(
   response: Pick<V2Response, 'pins'> | null | undefined,
-): SearchPin[] | null {
-  if (!Array.isArray(response?.pins)) return null;
+): SearchPin[] | undefined {
+  if (!Array.isArray(response?.pins)) return undefined;
   return response.pins
     .filter(
       (pin) =>
