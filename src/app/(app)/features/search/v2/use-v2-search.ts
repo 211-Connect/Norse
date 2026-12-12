@@ -70,6 +70,21 @@ export function useV2Url() {
   };
 }
 
+export class V2StatusError extends Error {
+  constructor(readonly status: number) {
+    super(`v2 search ${status}`);
+  }
+}
+
+const NOT_RETRIED = new Set([403, 429]);
+
+export function shouldRetryV2(failures: number, error: Error): boolean {
+  if (error instanceof V2StatusError && NOT_RETRIED.has(error.status)) {
+    return false;
+  }
+  return failures < V2_QUERY_RETRIES;
+}
+
 export async function fetchV2(
   tenantId: string | undefined,
   callString: string,
@@ -80,7 +95,7 @@ export async function fetchV2(
   const res = await fetch(v2ApiPath(tenantId, callString, limit, locale), {
     signal,
   });
-  if (!res.ok) throw new Error(`v2 search ${res.status}`);
+  if (!res.ok) throw new V2StatusError(res.status);
   const body: unknown = await res.json();
   if (!isV2Body(body)) throw new Error('v2 search: unusable body');
   return body;
@@ -99,7 +114,7 @@ export function v2SearchQueryOptions(input: {
   return {
     queryKey: ['v2-search', tenantId, locale, callString] as const,
     enabled,
-    retry: V2_QUERY_RETRIES,
+    retry: shouldRetryV2,
     staleTime: 60_000,
     refetchOnWindowFocus: false,
     queryFn: ({ signal }: { signal?: AbortSignal }) =>
