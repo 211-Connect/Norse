@@ -81,9 +81,9 @@ test('need labels also come from the question the person already answered', () =
   const labels = needLabelsOf(undefined, answered);
   assert.equal(labels.get('N-FOD-01'), 'Food');
   const response = { clarification: { questions: [answered] } } as never;
-  assert.equal(answeredNeedQuestionOf(response, ['q1']), answered);
-  assert.equal(answeredNeedQuestionOf(response, ['q2']), undefined);
-  assert.equal(answeredNeedQuestionOf(undefined, ['q1']), undefined);
+  assert.equal(answeredNeedQuestionOf(response, ['N-FOD-01']), answered);
+  assert.equal(answeredNeedQuestionOf(response, ['N-XX-99']), undefined);
+  assert.equal(answeredNeedQuestionOf(undefined, ['N-FOD-01']), undefined);
 });
 
 test('the no-match line names only needs with a label, never a raw code', () => {

@@ -1,4 +1,4 @@
-export type V2Parameter = 'needs' | 'passed_needs' | 'urgency';
+export type V2Parameter = 'needs' | 'not_needed' | 'passed_needs' | 'urgency';
 
 export type V2Option = {
   label: string;
@@ -217,16 +217,29 @@ export function withEmergencyAnswers(q: V2Question): V2Question {
 
 export type CrisisView = 'high' | 'medium' | 'none';
 
+export type CrisisAnswer = 'yes' | 'no' | 'unanswered';
+
+const CRISIS_ANSWERS = new Set<string>(['yes', 'no', 'unanswered']);
+
+export function crisisAnswerOf(
+  params: Pick<URLSearchParams, 'get'>,
+): CrisisAnswer | null {
+  const raw = params.get('crisis');
+  if (raw === 'declined') return 'no';
+  if (raw && CRISIS_ANSWERS.has(raw)) return raw as CrisisAnswer;
+  return params.get('urgency') === 'U-0' ? 'yes' : null;
+}
+
 export function crisisViewOf(
   q: (Pick<V2Question, 'id'> & PlacementInput) | undefined,
   urgency: string | null | undefined,
-  asked: readonly string[],
+  crisis: CrisisAnswer | null,
   stale = false,
 ): CrisisView {
-  if (urgency === 'U-0') return q && asked.includes(q.id) ? 'none' : 'high';
+  if (crisis === 'yes') return 'high';
+  if (crisis) return 'none';
   if (!q) return 'none';
   if (urgency && urgency !== 'U-X') return 'none';
-  if (asked.includes(q.id)) return 'none';
   if (!isSoftEmergency(q)) return 'high';
   return stale ? 'none' : 'medium';
 }
@@ -247,8 +260,8 @@ export function crisisPinsOf(
 
 export const crisisWasLeft = (
   q: Pick<V2Question, 'id'> | undefined,
-  asked: readonly string[],
-) => Boolean(q) && asked.includes(q!.id);
+  crisis: CrisisAnswer | null,
+) => Boolean(q) && (crisis === 'no' || crisis === 'unanswered');
 
 export function orderCrisisResults<T extends { _id: string }>(
   results: readonly T[],
@@ -410,6 +423,8 @@ const PER_QUERY = [
   'urgency',
   'crisis',
   'needs',
+  'not_needed',
+  'unanswered',
   'passed_needs',
   'asked',
   'town',
@@ -447,6 +462,8 @@ const ANSWER_KEYS = [
   'urgency',
   'crisis',
   'needs',
+  'not_needed',
+  'unanswered',
   'passed_needs',
   'asked',
 ] as const;
@@ -522,79 +539,124 @@ export function popTrail(
   return { prev: same.at(-steps), rest: same.slice(0, -steps) };
 }
 
-export function answerChanges(
-  question: V2Question,
-  picked: readonly string[],
-  state: { needs: string[]; passedNeeds: string[] },
-): V2Changes {
-  const chosen = question.options.filter((o) => picked.includes(o.value));
+export type NeedMarks = {
+  needs: string[];
+  notNeeded: string[];
+  unanswered: string[];
+};
+
+export type AnswerHow = 'skip' | 'none';
+
+const TIER1_LIST_IDS = new Set(['start', 'spread', NO_MATCH_ID]);
+
+export const isTier1ListQuestion = (q: Pick<V2Question, 'id'>) =>
+  TIER1_LIST_IDS.has(q.id);
+
+const GUESSED_AREA_ID = /^area:(N-[A-Z]{3})$/;
+
+const sameCodes = (a: readonly string[], b: readonly string[]) =>
+  a.length === b.length && a.every((code, i) => code === b[i]);
+
+function markChanges(before: NeedMarks, after: NeedMarks): V2Changes {
   const changes: V2Changes = {};
-  const needs = new Set(state.needs);
-  const passed = new Set(state.passedNeeds);
-  for (const option of chosen) {
-    if (option.parameter === 'needs') {
-      needs.add(option.value);
-      passed.delete(option.value);
-      if (option.urgency) changes.urgency = option.urgency;
-    }
-    if (option.parameter === 'passed_needs') passed.add(option.value);
-
-    if (option.parameter === 'urgency') {
-      changes.urgency = option.value;
-    }
+  if (!sameCodes(before.needs, after.needs)) changes.needs = after.needs;
+  if (!sameCodes(before.notNeeded, after.notNeeded)) {
+    changes.not_needed = after.notNeeded;
+    changes.passed_needs = null;
   }
-  const needOptions = question.options.filter((o) => o.parameter === 'needs');
-
-  const isNoMatch = question.id === NO_MATCH_ID;
-  if (!isNoMatch) {
-    for (const option of needOptions) {
-      if (!picked.includes(option.value)) passed.add(option.value);
-    }
-  }
-  const hasUrgency = question.options.some((o) => o.parameter === 'urgency');
-  if (hasUrgency && !('urgency' in changes) && chosen.length === 0) {
-    changes.urgency = 'U-X';
-  }
-  if (needOptions.length || chosen.some((o) => o.parameter === 'needs')) {
-    changes.needs = [...needs];
-  }
-  if (
-    (!isNoMatch && needOptions.length) ||
-    chosen.some((o) => o.parameter === 'passed_needs')
-  ) {
-    changes.passed_needs = [...passed];
+  if (!sameCodes(before.unanswered, after.unanswered)) {
+    changes.unanswered = after.unanswered;
   }
   return changes;
 }
 
-export function repickChanges(
+const EMERGENCY_URGENCY = new Set(['U-1', 'U-2']);
+
+function emergencyChanges(
+  picked: readonly string[],
+  options: readonly V2Option[],
+): V2Changes {
+  const urgency = options.find(
+    (o) => o.parameter === 'urgency' && picked.includes(o.value),
+  )?.value;
+  if (!urgency) return { crisis: 'unanswered' };
+  if (urgency === 'U-0') return { crisis: 'yes' };
+  return EMERGENCY_URGENCY.has(urgency)
+    ? { crisis: 'no', urgency }
+    : { urgency };
+}
+
+export function answerChanges(
   question: V2Question,
   picked: readonly string[],
-  state: { needs: string[]; passedNeeds: string[] },
+  state: NeedMarks,
+  how: AnswerHow = 'skip',
 ): V2Changes {
-  const own = new Set(question.options.map((o) => o.value));
-  const others = {
-    needs: state.needs.filter((need) => !own.has(need)),
-    passedNeeds: state.passedNeeds.filter((need) => !own.has(need)),
+  if (canonicalType(question.type) === 'emergency') {
+    return emergencyChanges(picked, question.options);
+  }
+  const chosen = question.options.filter((o) => picked.includes(o.value));
+  const changes: V2Changes = {};
+  const needs = new Set(state.needs);
+  const notNeeded = new Set(state.notNeeded);
+  const unanswered = new Set(state.unanswered);
+  const move = (to: Set<string>, code: string) => {
+    for (const set of [needs, notNeeded, unanswered]) set.delete(code);
+    to.add(code);
   };
-  if (picked.length) return answerChanges(question, picked, others);
-  return { needs: others.needs, passed_needs: others.passedNeeds };
+  const needOptions = question.options.filter((o) => o.parameter === 'needs');
+  const pickedNeeds = chosen.filter((o) => o.parameter === 'needs');
+  for (const option of chosen) {
+    if (option.parameter === 'needs') {
+      move(needs, option.value);
+      if (option.urgency) changes.urgency = option.urgency;
+    }
+    if (
+      option.parameter === 'not_needed' ||
+      option.parameter === 'passed_needs'
+    )
+      move(notNeeded, option.value);
+    if (option.parameter === 'urgency') changes.urgency = option.value;
+  }
+  const isNoMatch = question.id === NO_MATCH_ID;
+  const declineAll = how === 'none';
+  for (const option of needOptions) {
+    if (picked.includes(option.value)) continue;
+    if (isNoMatch && pickedNeeds.length) continue;
+    if (declineAll || pickedNeeds.length || option.preselected) {
+      move(notNeeded, option.value);
+    } else if (!notNeeded.has(option.value) && !needs.has(option.value)) {
+      move(unanswered, option.value);
+    }
+  }
+  const area = GUESSED_AREA_ID.exec(question.id)?.[1];
+  if (declineAll && area && !needs.has(area)) move(notNeeded, area);
+
+  const hasUrgency = question.options.some((o) => o.parameter === 'urgency');
+  if (hasUrgency && !('urgency' in changes) && chosen.length === 0) {
+    changes.urgency = 'U-X';
+  }
+  const marks = {
+    needs: [...needs],
+    notNeeded: [...notNeeded],
+    unanswered: [...unanswered],
+  };
+  return { ...markChanges(state, marks), ...changes };
 }
 
 export const answeredNeedQuestionOf = (
   response: V2Response | undefined,
-  asked: readonly string[],
+  picked: readonly string[],
 ) =>
-  response?.clarification.questions.find(
-    (q) =>
-      asked.includes(q.id) && q.options.some((o) => o.parameter === 'needs'),
+  response?.clarification.questions.find((q) =>
+    q.options.some((o) => o.parameter === 'needs' && picked.includes(o.value)),
   );
 
 export function otherChanges(
   question: V2Question | undefined,
   currentQuery: string | null,
   text: string,
-  state: { needs: string[]; passedNeeds: string[] },
+  state: NeedMarks,
 ): V2Changes {
   const keep: V2Changes = {
     query: [currentQuery?.trim(), text.trim()]
@@ -602,30 +664,40 @@ export function otherChanges(
       .join(FOLLOW_UP_JOIN),
     query_label: null,
     needs: [...state.needs],
-    passed_needs: [...state.passedNeeds],
+    not_needed: [...state.notNeeded],
+    unanswered: [...state.unanswered],
+    passed_needs: null,
   };
-  const cleared: V2Changes = { asked: null, urgency: null };
+  const cleared: V2Changes = { crisis: null, urgency: null };
   if (!question || question.id === NO_MATCH_ID) return { ...keep, ...cleared };
-  return { ...keep, ...answerChanges(question, [], state), ...cleared };
+  const optionCodes = new Set(
+    question.options.filter((o) => o.parameter === 'needs').map((o) => o.value),
+  );
+  const open = [...optionCodes].filter(
+    (c) => !state.needs.includes(c) && !state.notNeeded.includes(c),
+  );
+  return {
+    ...keep,
+    unanswered: [...new Set([...state.unanswered, ...open])],
+    ...cleared,
+  };
 }
 
 export const EMERGENCY_QUESTION_ID = 'emergency';
 
 export function followUpSafety(
   seen: {
-    emergencyId: string | undefined;
-    asked: readonly string[];
+    crisis: string | null;
     urgency: string | null;
     foreignUrgency?: boolean;
   },
   newTextIsCrisis: boolean,
-): Pick<V2Changes, 'asked' | 'urgency'> {
-  const { asked, urgency } = seen;
-  const emergencyId = seen.emergencyId ?? EMERGENCY_QUESTION_ID;
+): Pick<V2Changes, 'crisis' | 'urgency'> {
+  const { crisis, urgency } = seen;
   const sawPopup =
-    !seen.foreignUrgency && (Boolean(urgency) || asked.includes(emergencyId));
-  if (newTextIsCrisis || !sawPopup) return { asked: null, urgency: null };
-  return { asked: [emergencyId], urgency };
+    !seen.foreignUrgency && (Boolean(urgency) || Boolean(crisis));
+  if (newTextIsCrisis || !sawPopup) return { crisis: null, urgency: null };
+  return { crisis, urgency };
 }
 
 export async function newTextIsCrisis(
@@ -644,47 +716,38 @@ export async function newTextIsCrisis(
 
 export const nextQuestionOf = (
   response: V2Response | undefined,
-  asked: readonly string[],
-
   placements?: readonly V2Placement[],
 ) =>
   response?.clarification.questions.find(
-    (q) =>
-      !(canonicalType(q.type) === 'emergency' && asked.includes(q.id)) &&
-      (!placements || placements.includes(placementOf(q))),
+    (q) => !placements || placements.includes(placementOf(q)),
   );
 
 export const REFINE_PLACEMENTS: readonly V2Placement[] = ['with_results'];
 
 export function refineQuestionOf(
   response: V2Response | undefined,
-  asked: readonly string[],
   urgency: string | null | undefined,
+  crisis: CrisisAnswer | null,
 ): V2Question | undefined {
   const emergency = emergencyQuestionOf(response);
   if (
     emergency &&
     isSoftEmergency(emergency) &&
-    !asked.includes(emergency.id) &&
+    !crisis &&
     (!urgency || urgency === 'U-X')
   ) {
     return withEmergencyAnswers(emergency);
   }
   return (
-    unansweredHighNeedOf(response, asked) ??
-    nextQuestionOf(response, asked, REFINE_PLACEMENTS)
+    unansweredHighNeedOf(response) ??
+    nextQuestionOf(response, REFINE_PLACEMENTS)
   );
 }
 
-const unansweredHighNeedOf = (
-  response: V2Response | undefined,
-  asked: readonly string[],
-) =>
+const unansweredHighNeedOf = (response: V2Response | undefined) =>
   response?.clarification.questions.find(
     (q) =>
-      canonicalType(q.type) === 'need' &&
-      placementOf(q) === 'before_results' &&
-      !asked.includes(q.id),
+      canonicalType(q.type) === 'need' && placementOf(q) === 'before_results',
   );
 
 export const GUIDE_PLACEMENTS: readonly V2Placement[] = [
@@ -696,19 +759,21 @@ export const GUIDE_LIMIT = 3;
 
 export function guideQuestionOf(
   response: V2Response | undefined,
-  asked: readonly string[],
-  askedForNext: readonly string[],
+  answered: number,
 ): V2Question | undefined {
-  const full = new Set(asked).size >= GUIDE_LIMIT;
+  const full = answered >= GUIDE_LIMIT;
   return response?.clarification.questions.find((q) => {
     if (!GUIDE_PLACEMENTS.includes(placementOf(q))) return false;
-    if (canonicalType(q.type) === 'emergency') {
-      return !askedForNext.includes(q.id);
-    }
-    if (asked.includes(q.id)) return false;
+    if (canonicalType(q.type) === 'emergency') return true;
     return !full || q.id === NO_MATCH_ID;
   });
 }
+
+export const nothingFitsOf = (
+  question: V2Question | undefined,
+  needs: readonly string[],
+  notNeeded: readonly string[],
+) => !question && needs.length === 0 && notNeeded.length > 0;
 
 export const withoutNX = (needs: string | null) => {
   const kept = (needs ?? '')

@@ -13,7 +13,7 @@ import { crisisDeclineChanges } from '../src/app/(app)/features/search/v2/use-cr
 import { PINS_FORWARD } from '../src/app/(app)/features/search/v2/v2-pins';
 import { v2CallString } from '../src/app/(app)/features/search/v2/v2-seed';
 
-test('the API request forwards crisis=declined and drops any other crisis value', () => {
+test('the API request forwards the crisis answers and drops any other crisis value', () => {
   const sent = buildV2Url(
     'http://api',
     new URLSearchParams('query=help&crisis=declined'),
@@ -25,11 +25,13 @@ test('the API request forwards crisis=declined and drops any other crisis value'
   );
   const other = buildV2Url(
     'http://api',
-    new URLSearchParams('query=help&crisis=yes'),
+    new URLSearchParams('query=help&crisis=maybe'),
     'tenant',
   );
   assert.equal(new URLSearchParams(other.split('?')[1]).has('crisis'), false);
-  assert.equal(validV2Value('crisis', 'declined', null), 'declined');
+  for (const value of ['yes', 'no', 'unanswered', 'declined']) {
+    assert.equal(validV2Value('crisis', value, null), value);
+  }
   assert.equal(validV2Value('crisis', 'U-1', null), null);
 });
 
@@ -37,29 +39,21 @@ test('the map pins request carries crisis too, so pins and list share one member
   assert.ok(PINS_FORWARD.includes('crisis'));
 });
 
-test('declining the crisis writes crisis=declined, marks the emergency question asked, and leaves urgency alone', () => {
-  const changes = crisisDeclineChanges(['q1'], 'emergency');
-  assert.deepStrictEqual(changes, {
-    asked: ['q1', 'emergency'],
-    crisis: 'declined',
-  });
+test('declining the crisis writes crisis=no and leaves urgency alone', () => {
+  const changes = crisisDeclineChanges(null);
+  assert.deepStrictEqual(changes, { crisis: 'no' });
   assert.equal('urgency' in changes, false);
 });
 
 test('declining after "Yes, someone is in danger" clears urgency U-0, so the API drops the crisis pins', () => {
-  assert.deepStrictEqual(
-    crisisDeclineChanges(['emergency'], 'emergency', 'U-0'),
-    {
-      asked: ['emergency'],
-      crisis: 'declined',
-      urgency: null,
-    },
-  );
+  assert.deepStrictEqual(crisisDeclineChanges('U-0'), {
+    crisis: 'no',
+    urgency: null,
+  });
 });
 
 test('declining keeps a real urgency answer', () => {
-  const changes = crisisDeclineChanges([], 'emergency', 'U-2');
-  assert.equal('urgency' in changes, false);
+  assert.equal('urgency' in crisisDeclineChanges('U-2'), false);
 });
 
 test('new query text clears the crisis answer; the same text keeps it', () => {

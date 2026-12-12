@@ -55,11 +55,13 @@ import {
   newTextIsCrisis,
   answerChanges,
   answeredNeedQuestionOf,
+  crisisAnswerOf,
   nextV2Params,
   popTrail,
   dropNeedFromTrail,
   pushTrail,
   withoutNX,
+  type AnswerHow,
   type TrailEntry,
   type V2Changes,
   type V2Question,
@@ -86,7 +88,10 @@ export function useV2Url() {
   const chosenDistance = useAtomValue(searchDistanceAtom);
   const params = useMemo(() => {
     const own = new URLSearchParams(raw.toString());
-    if (foreignUrgency) own.delete('urgency');
+    if (foreignUrgency) {
+      own.delete('urgency');
+      own.delete('crisis');
+    }
     addChosenDistance(own, chosenDistance);
     return own.toString() === raw.toString() ? raw : own;
   }, [raw, foreignUrgency, chosenDistance]);
@@ -95,7 +100,14 @@ export function useV2Url() {
     foreignUrgency,
     query,
     needs: list(withoutNX(params.get('needs'))),
-    passedNeeds: list(params.get('passed_needs')),
+    notNeeded: [
+      ...new Set([
+        ...list(params.get('not_needed')),
+        ...list(params.get('passed_needs')),
+      ]),
+    ],
+    unanswered: list(params.get('unanswered')),
+    crisis: crisisAnswerOf(params),
     urgency: params.get('urgency') ?? undefined,
     refine: params.get('refine') === '1',
     asked: list(params.get('asked')),
@@ -314,12 +326,17 @@ export function useNeedLabels(
 }
 
 export function useAnsweredNeedQuestion() {
-  const { params, query, asked } = useV2Url();
+  const { params, query, needs } = useV2Url();
   const { tenantId, featureFlags, search } = useAppConfig();
   const locale = useV2Locale();
   const placeBlocked = useResultsBlockedWithoutPlace();
   const callString = v2CallString(
-    nextV2Params(params, { needs: null, passed_needs: null }),
+    nextV2Params(params, {
+      needs: null,
+      not_needed: null,
+      unanswered: null,
+      passed_needs: null,
+    }),
     v2PageCap(search, search.resultsLimit),
   );
   const { data } = useQuery(
@@ -330,11 +347,17 @@ export function useAnsweredNeedQuestion() {
       limit: search.resultsLimit,
       enabled:
         featureFlags.enableV2Api &&
-        Boolean(query && tenantId && asked.length) &&
+        Boolean(query && tenantId && needs.length) &&
         !placeBlocked,
     }),
   );
-  return answeredNeedQuestionOf(data, asked);
+  return answeredNeedQuestionOf(data, needs);
+}
+
+export function useAnswerCount(): number {
+  const { query } = useV2Url();
+  const trail = useAtomValue(answerTrailAtom);
+  return trail.filter((entry) => entry.query === query).length;
 }
 
 export function useAnswerBack(placement: 'results' | 'guide' = 'results') {
@@ -362,7 +385,11 @@ export function useAnswerBack(placement: 'results' | 'guide' = 'results') {
 }
 
 export function useV2Navigate(defaultHistory: 'push' | 'replace' = 'push') {
-  const { params, query, needs, passedNeeds, asked } = useV2Url();
+  const { params, query, needs, notNeeded, unanswered } = useV2Url();
+  const marks = useMemo(
+    () => ({ needs, notNeeded, unanswered }),
+    [needs, notNeeded, unanswered],
+  );
   const setTrail = useSetAtom(answerTrailAtom);
   const appConfig = useAppConfig();
   const pathname = usePathname();
@@ -371,10 +398,14 @@ export function useV2Navigate(defaultHistory: 'push' | 'replace' = 'push') {
   useReportResultsLoading(isPending);
 
   const write = useCallback(
-    (changes: V2Changes, history = defaultHistory) => {
+    (
+      changes: V2Changes,
+      history = defaultHistory,
+      answered = 'asked' in changes,
+    ) => {
       const next = nextV2Params(params, changes);
       rememberAnswer(changes, next);
-      if ('asked' in changes) {
+      if (answered) {
         const entry = { query, params: params.toString() };
         setTrail((trail) =>
           pushTrail(
@@ -403,14 +434,22 @@ export function useV2Navigate(defaultHistory: 'push' | 'replace' = 'push') {
   );
 
   const answer = useCallback(
-    (question: V2Question, picked: string[], extra: V2Changes = {}) => {
-      write({
-        asked: [...new Set([...asked, question.id])],
-        ...answerChanges(question, picked, { needs, passedNeeds }),
-        ...extra,
-      });
+    (
+      question: V2Question,
+      picked: string[],
+      extra: V2Changes = {},
+      how: AnswerHow = 'skip',
+    ) => {
+      write(
+        {
+          ...answerChanges(question, picked, marks, how),
+          ...extra,
+        },
+        defaultHistory,
+        true,
+      );
     },
-    [asked, needs, passedNeeds, write],
+    [marks, write, defaultHistory],
   );
 
   const toResults = useCallback(
@@ -429,11 +468,8 @@ export function useV2Navigate(defaultHistory: 'push' | 'replace' = 'push') {
 
   const answerToResults = useCallback(
     (question: V2Question, picked: string[]) =>
-      toResults({
-        asked: [...new Set([...asked, question.id])],
-        ...answerChanges(question, picked, { needs, passedNeeds }),
-      }),
-    [asked, needs, passedNeeds, toResults],
+      toResults(answerChanges(question, picked, marks)),
+    [marks, toResults],
   );
 
   return { write, answer, toResults, answerToResults, isPending };

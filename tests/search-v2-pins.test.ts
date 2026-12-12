@@ -148,7 +148,7 @@ test('buildPinsUrl: sends every param the list request sends, except paging', as
   const { buildV2Url, V2_FORWARD } =
     await import('../src/app/(app)/features/search/v2/v2-request');
   const incoming = new URLSearchParams(
-    'query=homless&needs=N-HOU&passed_needs=N-FOD&urgency=U-2&crisis=declined&clarify=never&location=Seattle&coords=-122.3,47.6&distance=10&town=off&taxonomy=BD-1800&page=2&sort=distance&limit=50&include_pins=true&filters[language][0]=es&locale=en',
+    'query=homless&needs=N-HOU&not_needed=N-FOD&unanswered=N-MON&passed_needs=N-FOD&urgency=U-2&crisis=declined&clarify=never&location=Seattle&coords=-122.3,47.6&distance=10&town=off&taxonomy=BD-1800&page=2&sort=distance&limit=50&include_pins=true&filters[language][0]=es&locale=en',
   );
   for (const key of V2_FORWARD) assert.ok(incoming.has(key), `fixture ${key}`);
   const list = new URL(buildV2Url('http://api', incoming, 'T-1')).searchParams;

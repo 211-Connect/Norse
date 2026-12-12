@@ -6,7 +6,6 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import { EmergencyPhone } from '../src/app/(app)/features/search/components/emergency-phone';
 import { preselectedLabels } from '../src/app/(app)/features/search/v2/question-types';
-import { skippedFor } from '../src/app/(app)/features/search/v2/skipped-questions';
 import { isUrgentQuestion } from '../src/app/(app)/features/search/v2/v2-contract';
 import { appConfigContext } from '../src/app/(app)/shared/context/app-config-context';
 
@@ -72,15 +71,13 @@ test('B4: the results column renders the urgent slot; the side panel the rest', 
   );
 });
 
-test('B6: skipped questions are remembered per query and never reach the URL', () => {
-  const state = { query: 'food', ids: ['area:N-FOD'] };
-  assert.deepEqual(skippedFor(state, 'food'), ['area:N-FOD']);
-  assert.deepEqual(skippedFor(state, 'housing'), []);
+test('B6: a skipped question is written to the URL as unanswered marks, not kept in memory', () => {
   const guide = read(`${APP}shared/components/search/search-guide.tsx`);
   assert.match(
     guide,
-    /const skipQuestion = \(\) => \{[^}]*skip\(question\.id\)/,
+    /const skipQuestion = \(\) => \{[^}]*writeAnswer\(question, \[\]\)/,
   );
+  assert.doesNotMatch(guide, /useSkippedQuestions/);
 });
 
 test('B7/B8: no pick-all hint, chevron, back arrow, counts or add-more line', () => {

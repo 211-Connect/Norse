@@ -14,6 +14,8 @@ import { addTown, type TownSource } from './v2-typed-town';
 export const V2_FORWARD = [
   'query',
   'needs',
+  'not_needed',
+  'unanswered',
   'passed_needs',
   'urgency',
   'crisis',
@@ -68,6 +70,7 @@ export function v2ApiPath(
 }
 
 const URGENCY = ['U-0', 'U-1', 'U-2', 'U-3', 'U-4', 'U-X'];
+const CRISIS = ['yes', 'no', 'unanswered', 'declined'];
 const CLARIFY = ['auto', 'never'];
 const DEFAULT_LIMIT = 25;
 const MAX_LIMIT = 300;
@@ -97,7 +100,7 @@ export function validV2Value(
     case 'urgency':
       return oneOf(URGENCY, raw);
     case 'crisis':
-      return raw === 'declined' ? raw : null;
+      return oneOf(CRISIS, raw);
     case 'clarify':
       return oneOf(CLARIFY, raw);
     case 'sort':
