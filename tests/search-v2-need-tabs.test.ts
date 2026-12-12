@@ -486,3 +486,31 @@ test('v2BodyOf: the server render and the browser fetch read the same body, so A
   );
   assert.equal(v2BodyOf({ search: {} }), null);
 });
+
+test('need_tabs_failed: the reader keeps the flag and the notice shows only then', async () => {
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const { createElement } = await import('react');
+  const { readFileSync } = await import('node:fs');
+  const { NeedTabsFailedNotice } =
+    await import('../src/app/(app)/features/search/components/need-tabs');
+  const body = readNeedTabs({
+    search: { hits: { hits: [] } },
+    need_tabs_failed: true,
+  } as unknown as Parameters<typeof readNeedTabs>[0]);
+  assert.equal(body.need_tabs_failed, true);
+  const html = (failed: boolean) =>
+    renderToStaticMarkup(createElement(NeedTabsFailedNotice, { failed }));
+  assert.match(html(true), /role="status"[^>]*>Some tabs could not load</);
+  assert.equal(html(false), '');
+  for (const locale of ['en', 'es']) {
+    const strings = JSON.parse(
+      readFileSync(`public/locales/${locale}/page-search.json`, 'utf8'),
+    );
+    assert.ok(strings.need_tabs_failed, locale);
+  }
+  const src = (name: string) =>
+    readFileSync(`src/app/(app)/features/search/components/${name}.tsx`, 'utf8');
+  for (const name of ['results-toolbar-v2', 'render-results-v2']) {
+    assert.match(src(name), /<NeedTabsFailedNotice/, name);
+  }
+});

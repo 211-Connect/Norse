@@ -12,6 +12,7 @@ export type NeedTabsState = {
   tabs: NeedTab[];
   active: string;
   holdsOwnHits?: boolean;
+  failed?: boolean;
   search?: string;
 };
 

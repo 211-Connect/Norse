@@ -33,7 +33,7 @@ import { emergencyLineHotlines } from '@/utils/emergency-hotlines';
 import { SearchRefineQuestion } from './search-follow-up';
 import { FoldLocations } from './fold-locations';
 import { NEED_TIER1_NAMES } from '../v2/need-tier1-names';
-import { NeedTabs } from './need-tabs';
+import { NeedTabs, NeedTabsFailedNotice } from './need-tabs';
 import {
   needTabPickAtom,
   needTabsAtom,
@@ -129,6 +129,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
         : [],
     [v2, highlighted, data, needs, tabNames, tSearch],
   );
+  const tabsFailed = v2 && !highlighted && data?.need_tabs_failed === true;
   const pick = useAtomValue(needTabPickAtom);
   const atomSearch = searchWithoutTab(params.toString());
   const pickedTab = pickedNeedTab(pick, atomSearch, params.get('need_tab'));
@@ -288,6 +289,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
           tabs,
           active: activeTab,
           holdsOwnHits: apiTabResults !== null,
+          failed: tabsFailed,
           search: atomSearch,
         },
         isPlaceholderData,
@@ -297,6 +299,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     tabs,
     activeTab,
     apiTabResults,
+    tabsFailed,
     setNeedTabs,
     isPlaceholderData,
     atomSearch,
@@ -413,6 +416,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
           services match your search words.
         </p>
       )}
+      <NeedTabsFailedNotice failed={tabsFailed} className="md:hidden" />
       {showsTabs && (
         <div className="md:hidden">
           <NeedTabs tabs={tabs} active={activeTab} onSelect={selectTab} />

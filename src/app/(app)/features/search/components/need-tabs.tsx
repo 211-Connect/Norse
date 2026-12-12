@@ -1,11 +1,32 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { cn } from '@/app/(app)/shared/lib/utils';
 import { TAP_AREA_BELOW_MD_CLASS } from '@/app/(app)/shared/lib/tap-area';
 
 import type { NeedTab } from '../v2/v2-contract';
+
+export function NeedTabsFailedNotice({
+  failed,
+  className,
+}: {
+  failed: boolean;
+  className?: string;
+}) {
+  const { t } = useTranslation('page-search');
+  if (!failed) return null;
+  return (
+    <p
+      role="status"
+      data-testid="need-tabs-failed"
+      className={cn('text-muted-foreground text-sm', className)}
+    >
+      {t('need_tabs_failed', { defaultValue: 'Some tabs could not load' })}
+    </p>
+  );
+}
 
 export function NeedTabs({
   tabs,

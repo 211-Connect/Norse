@@ -127,6 +127,7 @@ export type V2Response = {
     hits: { total?: { value: number } | number; hits: V2Hit[] };
   };
   need_tabs?: V2NeedTabResponse[];
+  need_tabs_failed?: true;
 
   crisis_more?: V2Hit[];
   weak_match?: boolean;
