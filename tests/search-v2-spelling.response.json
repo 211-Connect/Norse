@@ -1,0 +1,82 @@
+{
+  "search": {
+    "took": 43,
+    "timed_out": false,
+    "_shards": {
+      "total": 1,
+      "successful": 1,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 104,
+        "relation": "eq"
+      },
+      "max_score": null,
+      "hits": [
+        {
+          "_id": "f62f8134-f0e9-4285-a59a-b7bf623f6b14",
+          "_source": {
+            "name": "Homeless Shelter offered at Wenatchee Rescue Mission"
+          }
+        }
+      ]
+    }
+  },
+  "facets": [],
+  "relevance_cutoff": {
+    "applied": false,
+    "reason": "no_elbow",
+    "kept": 100,
+    "matched_before_cutoff": 100,
+    "cutoff_score": null,
+    "candidates_examined": 100
+  },
+  "grouped_by": "service",
+  "weak_match": false,
+  "location_used": {
+    "source": "none"
+  },
+  "corrected_query": "homeless",
+  "intent": {
+    "query": "homless",
+    "needs": [
+      {
+        "value": "N-HOU",
+        "source": "inferred",
+        "state": "use",
+        "confidence": 0.999333,
+        "description": "A safe, stable place to live that the person can keep and that is fit to live in.",
+        "urgency": {
+          "value": "U-X",
+          "source": "default",
+          "state": "drop"
+        }
+      },
+      {
+        "value": "N-HOU-01",
+        "source": "inferred",
+        "state": "use",
+        "confidence": 0.999333,
+        "description": "You don't have a safe place to stay. You may sleep outside, in a car, or in a shelter.",
+        "urgency": {
+          "value": "U-X",
+          "source": "default",
+          "state": "drop"
+        }
+      }
+    ],
+    "urgency": {
+      "value": "U-X",
+      "source": "default",
+      "state": "drop"
+    }
+  },
+  "clarification": {
+    "rules_version": "rules-2026-12-01.1",
+    "questions": []
+  },
+  "model_version": "r4ncal-d-emghn",
+  "rules_version": "rules-2026-12-01.1"
+}
