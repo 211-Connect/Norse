@@ -144,7 +144,9 @@ export function V2ResultsBridge({
                   filters: facets ?? base.filters,
                   pinsQuery: query ? v2PinsQuery : base.pinsQuery,
                   ...(query && {
-                    pins: isPlaceholderData ? null : searchResponsePins(data),
+                    pins: isPlaceholderData
+                      ? undefined
+                      : searchResponsePins(data),
                   }),
                 }
           }

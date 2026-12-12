@@ -103,6 +103,7 @@ export type V2ResponsePin = {
   lat: number;
   lng: number;
   name: string | null;
+  service_at_location_id?: string | null;
   group_key?: string;
   needs: string[];
 };

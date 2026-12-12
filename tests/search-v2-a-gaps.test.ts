@@ -23,7 +23,14 @@ import { searchResponsePins } from '../src/app/(app)/features/search/v2/v2-pins'
 import { appConfigContext } from '../src/app/(app)/shared/context/app-config-context';
 
 const API_PINS = [
-  { id: 'a', lat: 47.6, lng: -122.3, name: 'Pantry A', needs: ['N-FOD'] },
+  {
+    id: 'a',
+    lat: 47.6,
+    lng: -122.3,
+    name: 'Pantry A',
+    service_at_location_id: 'sal-a',
+    needs: ['N-FOD'],
+  },
   {
     id: 'b',
     lat: 47.7,
@@ -36,8 +43,18 @@ const API_PINS = [
 
 test('call string: a map search asks for pins, a page-only search does not', () => {
   const params = new URLSearchParams('query=food&page=2');
-  assert.match(v2CallString(params, 400), /include_pins=true/);
+  assert.match(
+    v2CallString(params, 400, { includePins: true }),
+    /include_pins=true/,
+  );
   assert.doesNotMatch(v2CallString(params), /include_pins/);
+});
+
+test('call string: a page clamp alone (prefetch, load more, page probe) asks for no pins', () => {
+  const params = new URLSearchParams('query=food&page=9');
+  const call = v2CallString(params, 3);
+  assert.doesNotMatch(call, /include_pins/);
+  assert.match(call, /page=3/);
 });
 
 test('route: include_pins is forwarded only as true', () => {
@@ -58,7 +75,7 @@ test('searchResponsePins: API pins become map pins, lng first', () => {
   assert.deepEqual(searchResponsePins({ pins: API_PINS }), [
     {
       id: 'a',
-      resourceId: null,
+      resourceId: 'sal-a',
       name: 'Pantry A',
       address: '',
       coordinates: [-122.3, 47.6],
@@ -75,8 +92,8 @@ test('searchResponsePins: API pins become map pins, lng first', () => {
 });
 
 test('searchResponsePins: absent pins and unusable pins are not zero pins', () => {
-  assert.equal(searchResponsePins({}), null);
-  assert.equal(searchResponsePins(null), null);
+  assert.equal(searchResponsePins({}), undefined);
+  assert.equal(searchResponsePins(null), undefined);
   const odd = [
     { id: 'x', lat: Number.NaN, lng: 1, name: null, needs: [] },
     API_PINS[0],
@@ -127,7 +144,7 @@ function pinsSeenByMap(data: unknown, search: string) {
       'v2-search',
       'T-1',
       'en',
-      v2CallString(new URLSearchParams(search), 400),
+      v2CallString(new URLSearchParams(search), 400, { includePins: true }),
     ],
     data,
   );
@@ -188,6 +205,6 @@ test('bridge: the map reads pins from the search response', () => {
   assert.equal((seen as unknown[]).length, 2);
 });
 
-test('bridge: a response without pins gives null, not an empty list', () => {
-  assert.equal(pinsSeenByMap(BODY(), 'query=food'), null);
+test('bridge: a response without pins leaves the /v2/search/pins fallback on', () => {
+  assert.equal(pinsSeenByMap(BODY(), 'query=food'), undefined);
 });
