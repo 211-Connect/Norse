@@ -98,6 +98,7 @@ import * as migration_20261130_100837_custom_menu_shared_links from './20261130_
 import * as migration_20261130_150000_v2_ai_flag_and_hotlines from './20261130_150000_v2_ai_flag_and_hotlines';
 import * as migration_20261201_180000_v2_group_by_service from './20261201_180000_v2_group_by_service';
 import * as migration_20261202_110203_landing_pages from './20261202_110203_landing_pages';
+import * as migration_20261203_130000_v2_typed_town from './20261203_130000_v2_typed_town';
 import * as migration_20261204_075539_tenant_bot_policy from './20261204_075539_tenant_bot_policy';
 import * as migration_20261208_075334_area_search_radius from './20261208_075334_area_search_radius';
 
@@ -601,6 +602,11 @@ export const migrations = [
     up: migration_20261202_110203_landing_pages.up,
     down: migration_20261202_110203_landing_pages.down,
     name: '20261202_110203_landing_pages',
+  },
+  {
+    up: migration_20261203_130000_v2_typed_town.up,
+    down: migration_20261203_130000_v2_typed_town.down,
+    name: '20261203_130000_v2_typed_town',
   },
   {
     up: migration_20261204_075539_tenant_bot_policy.up,

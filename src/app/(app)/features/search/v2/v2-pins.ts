@@ -7,6 +7,7 @@ import {
 
 import { DEFAULT_V2_LOCALE } from './v2-host-tenant';
 import { v2CallString } from './v2-seed';
+import { addTown, type TownSource } from './v2-typed-town';
 
 import type { SearchPin } from '../utils/map-pins';
 
@@ -18,6 +19,7 @@ export const PINS_FORWARD = [
   'location',
   'coords',
   'distance',
+  'town',
   'region',
   'radius_match',
   'unlocated',
@@ -52,10 +54,11 @@ export function buildPinsUrl(
   apiUrl: string,
   incoming: Pick<URLSearchParams, 'entries' | 'get'>,
   tenantId: string,
-  areaSettings?: AreaSettingsSource | null,
+  areaSettings?: (AreaSettingsSource & TownSource) | null,
 ): string {
   const outgoing = new URLSearchParams(pinsCallString(incoming));
   addAreaSettings(outgoing, areaSettings);
+  addTown(outgoing, areaSettings);
   outgoing.set('tenant_id', tenantId);
   outgoing.set('locale', incoming.get('locale') || DEFAULT_V2_LOCALE);
   return `${apiUrl}/v2/search/pins?${outgoing}`;

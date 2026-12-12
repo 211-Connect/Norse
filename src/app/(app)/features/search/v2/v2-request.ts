@@ -6,6 +6,7 @@ import {
 import { isV2Body, v2FilterPairs } from './v2-contract';
 import { DEFAULT_V2_LOCALE } from './v2-host-tenant';
 import { addGrouping, type GroupingSource } from './v2-grouping';
+import { addTown, type TownSource } from './v2-typed-town';
 
 export const V2_FORWARD = [
   'query',
@@ -16,6 +17,7 @@ export const V2_FORWARD = [
   'location',
   'coords',
   'distance',
+  'town',
   'taxonomy',
   'page',
   'sort',
@@ -94,6 +96,8 @@ function validV2Value(
       return oneOf(CLARIFY, raw);
     case 'sort':
       return isSortOption(raw) ? raw : null;
+    case 'town':
+      return raw === 'off' ? raw : null;
     case 'distance':
       return WHOLE_NUMBER.test(raw) ? raw : null;
     case 'coords':
@@ -125,7 +129,7 @@ export function buildV2Url(
     Partial<Pick<URLSearchParams, 'entries'>>,
   tenantId: string,
 
-  areaSettings?: (AreaSettingsSource & GroupingSource) | null,
+  areaSettings?: (AreaSettingsSource & GroupingSource & TownSource) | null,
 ): string {
   const outgoing = new URLSearchParams();
   const limit = validLimit(v2ParamValue(incoming, 'limit'));
@@ -144,6 +148,7 @@ export function buildV2Url(
   }
   addAreaSettings(outgoing, areaSettings);
   addGrouping(outgoing, areaSettings);
+  addTown(outgoing, areaSettings);
   outgoing.set('tenant_id', tenantId);
   outgoing.set('locale', incoming.get('locale') || DEFAULT_V2_LOCALE);
   return `${apiUrl}/v2/search?${outgoing}`;

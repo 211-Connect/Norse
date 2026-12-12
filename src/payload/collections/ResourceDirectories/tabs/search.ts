@@ -390,6 +390,20 @@ export const search: Tab = {
           },
         },
         {
+          name: 'typedTownV2',
+          type: 'checkbox',
+          label: 'v2 search: a town typed in the query sets the search area',
+          defaultValue: false,
+          admin: {
+            description:
+              'v2 search only. "food bank spokane" searches Spokane, whatever the saved location is. A line above the results says so and offers the saved location back. Off: the query place is ignored.',
+          },
+          access: {
+            create: superAdminOrSupportOrTenantAccess,
+            update: superAdminOrSupportOrTenantAccess,
+          },
+        },
+        {
           // Retired (ISS-2940): area searches list every resource serving or
           // located in the area. Hidden and unread; kept one release so an
           // older app or CMS still boots against this schema. Drop it next.

@@ -323,6 +323,33 @@ test('resultsNoteOf: page 2 and loading keep only the area note', () => {
   );
 });
 
+test('resultsNoteOf: an applied typed town is the one location line', () => {
+  const data = noteData({
+    location_used: { source: 'query', region: { id: 'p', name: 'Tacoma' } },
+  });
+  for (const state of [noteState, { ...noteState, weak: false }]) {
+    assert.deepEqual(resultsNoteOf(data, state), {
+      kind: 'town',
+      line: { kind: 'applied', place: 'Tacoma' },
+    });
+  }
+});
+
+test('resultsNoteOf: a typed-town offer wins, also while loading', () => {
+  const region = { id: 'p', name: 'Spokane' };
+  const data = noteData({
+    location_note: {
+      type: 'offer',
+      reason: 'weak_match',
+      options: [{ region, matched_text: 'spokane' }],
+    },
+  });
+  assert.equal(
+    resultsNoteOf(data, { ...noteState, loading: true })?.kind,
+    'town',
+  );
+});
+
 test('resultsNoteOf: crisis pins alone hide the weak note but keep the nearby note', () => {
   const pinsOnly = { ...noteState, resultCount: 1, matchCount: 0 };
   assert.equal(resultsNoteOf(noteData(), pinsOnly)?.kind, 'nearby');

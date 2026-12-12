@@ -13,6 +13,7 @@ import {
   groupByMatchedNeeds,
   isWeakMatch,
   type NeedsGroup,
+  useV2Navigate,
   useV2Search,
   useV2Url,
 } from '../v2/use-v2-search';
@@ -115,6 +116,8 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     groups.length > 0 &&
     groups.every((g) => g === 'none');
 
+  const savedPlace = params.get('location');
+  const { write } = useV2Navigate();
   const note = resultsNoteOf(data, {
     weak,
     resultCount: results.length,
@@ -170,7 +173,9 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
           />
         )
       )}
-      {note && <ResultsNoteView note={note} />}
+      {note && (
+        <ResultsNoteView note={note} savedPlace={savedPlace} onChange={write} />
+      )}
       {noMatch && (
         <p
           role="status"

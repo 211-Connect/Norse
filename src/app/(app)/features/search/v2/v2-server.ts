@@ -5,6 +5,7 @@ import { createLogger } from '@/lib/logger';
 
 import type { AreaSettingsSource } from '../utils/area-settings';
 import type { GroupingSource } from './v2-grouping';
+import type { TownSource } from './v2-typed-town';
 import { isV2Body, type V2Response } from './v2-contract';
 import { buildV2Headers, buildV2Url, withLocale } from './v2-request';
 import { recordV2Search, type V2SearchSettings } from './v2-telemetry';
@@ -20,7 +21,8 @@ export async function fetchV2Server(
   locale?: string,
 
   areaSettings?:
-    (AreaSettingsSource & V2SearchSettings & GroupingSource) | null,
+    | (AreaSettingsSource & V2SearchSettings & GroupingSource & TownSource)
+    | null,
 ): Promise<V2Response | null> {
   if (!API_URL) return null;
   try {

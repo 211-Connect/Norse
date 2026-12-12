@@ -311,6 +311,7 @@ export async function buildAppConfig(
         radiusMatch: DEFAULT_RADIUS_MATCH,
         unlocatedInAreaSearch: DEFAULT_UNLOCATED,
         groupV2ByService: true,
+        typedTownV2: false,
       },
       badges: [],
       suggestions: [],
@@ -595,6 +596,7 @@ export async function buildAppConfig(
         DEFAULT_UNLOCATED,
       groupV2ByService:
         resourceDirectory.search.searchSettings.groupV2ByService ?? true,
+      typedTownV2: resourceDirectory.search.searchSettings.typedTownV2 ?? false,
       texts: {
         locationInputPlaceholder:
           resourceDirectory.search.texts?.locationInputPlaceholder ?? undefined,

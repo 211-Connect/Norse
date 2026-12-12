@@ -10,6 +10,7 @@ import {
   type V2Hit,
   type V2Response,
 } from './v2-contract';
+import { typedTownLine, type TypedTownLine } from './v2-typed-town';
 
 const obj = (value: unknown): Record<string, any> =>
   value && typeof value === 'object' ? (value as Record<string, any>) : {};
@@ -204,7 +205,9 @@ export function nearbyNote({
     : undefined;
 }
 
-export type ResultsNote = { kind: 'weak' | 'nearby' | 'area'; text: string };
+export type ResultsNote =
+  | { kind: 'town'; line: TypedTownLine }
+  | { kind: 'weak' | 'nearby' | 'area'; text: string };
 
 export type ResultsNoteState = {
   weak: boolean;
@@ -216,7 +219,13 @@ export type ResultsNoteState = {
 };
 
 export function resultsNoteOf(
-  data: Pick<V2Response, 'nearby' | 'resolved_location'> | null | undefined,
+  data:
+    | Pick<
+        V2Response,
+        'nearby' | 'resolved_location' | 'location_used' | 'location_note'
+      >
+    | null
+    | undefined,
   {
     weak,
     resultCount,
@@ -226,6 +235,8 @@ export function resultsNoteOf(
     loading,
   }: ResultsNoteState,
 ): ResultsNote | undefined {
+  const line = typedTownLine(data);
+  if (line) return { kind: 'town', line };
   if (!loading) {
     const weakText =
       page === 1

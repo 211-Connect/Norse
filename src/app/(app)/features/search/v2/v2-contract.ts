@@ -73,7 +73,29 @@ export type V2ResolvedLocation = {
   unlocated: 'none' | 'virtual' | 'all';
 };
 
+export type V2LocationRegion = {
+  id: string;
+  name: string;
+  state?: string;
+  centroid?: { lat: number; lng: number };
+};
+
+export type V2LocationUsed = {
+  source: 'query' | 'request' | 'none';
+  region?: V2LocationRegion;
+  matched_text?: string;
+  town_lookup_failed?: true;
+};
+
+export type V2LocationNote = {
+  type: 'offer';
+  reason: 'weak_match' | 'several_places';
+  options: { region: V2LocationRegion; matched_text: string }[];
+};
+
 export type V2Response = {
+  location_used?: V2LocationUsed;
+  location_note?: V2LocationNote;
   facets?: V2Facet[] | Record<string, never>;
 
   resolved_location?: V2ResolvedLocation;
@@ -275,7 +297,13 @@ export function groupByMatchedNeeds(
   });
 }
 
-const PER_QUERY = ['urgency', 'needs', 'passed_needs', 'asked'] as const;
+const PER_QUERY = [
+  'urgency',
+  'needs',
+  'passed_needs',
+  'asked',
+  'town',
+] as const;
 
 export type V2Changes = Record<string, string | string[] | null>;
 

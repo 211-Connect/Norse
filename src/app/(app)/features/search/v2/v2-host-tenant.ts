@@ -9,6 +9,7 @@ export type V2HostConfig = {
     radiusMatch?: unknown;
     unlocatedInAreaSearch?: unknown;
     groupV2ByService?: unknown;
+    typedTownV2?: unknown;
 
     searchEngine?: 'classic' | 'hybrid' | 'ai_classification';
     resultsLimit?: number;

@@ -189,6 +189,8 @@ export type AppConfig = {
     unlocatedInAreaSearch: Unlocated;
     /** v2 only: `group_by=service` (default) or `location` on the v2 search call. */
     groupV2ByService: boolean;
+    /** v2 only: off sends `town=off`, so a place typed in the query is ignored. */
+    typedTownV2: boolean;
     texts?: {
       title?: string;
       queryInputPlaceholder?: string;
