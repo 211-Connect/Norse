@@ -1,13 +1,11 @@
 import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
 import test from 'node:test';
 
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import {
-  FoldToggle,
-  OtherLocationsNote,
-} from '../src/app/(app)/features/search/components/fold-toggle';
+import { FoldToggle } from '../src/app/(app)/features/search/components/fold-toggle';
 import { buildV2Url } from '../src/app/(app)/features/search/v2/v2-request';
 import { v2Results } from '../src/app/(app)/features/search/v2/v2-results';
 import {
@@ -175,13 +173,25 @@ test('the cut-group text has en and es keys', async () => {
       })
     ).default;
     assert.ok(file.fold_and_others, locale);
-    assert.ok(file.fold_other_locations, locale);
   }
 });
 
-test('a cut leader with no followers on the page still says it has other locations', () => {
-  assert.match(
-    renderToStaticMarkup(createElement(OtherLocationsNote)),
-    /Also at other locations/,
+test('a cut leader with no followers on the page adds no locations note', async () => {
+  registerHooks({
+    resolve: (specifier, context, nextResolve) =>
+      specifier === 'next/font/google'
+        ? {
+            url: 'data:text/javascript,export const Open_Sans = () => ({})',
+            shortCircuit: true,
+          }
+        : nextResolve(specifier, context),
+  });
+  const { FoldLocations } =
+    await import('../src/app/(app)/features/search/components/fold-locations');
+  assert.equal(
+    renderToStaticMarkup(
+      createElement(FoldLocations, { followers: [], moreLocations: true }),
+    ),
+    '',
   );
 });

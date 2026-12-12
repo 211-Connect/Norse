@@ -44,13 +44,3 @@ export function FoldToggle({
     </div>
   );
 }
-
-export function OtherLocationsNote() {
-  const { t } = useTranslation('page-search');
-
-  return (
-    <p className="text-muted-foreground text-sm" data-testid="fold-locations">
-      {t('fold_other_locations', { defaultValue: 'Also at other locations' })}
-    </p>
-  );
-}

@@ -49,7 +49,6 @@
   "fold_show_more_other": "Mostrar {{count}} ubicaciones más",
   "fold_show_more_many": "Mostrar {{count}} ubicaciones más",
   "fold_and_others": "y otras ubicaciones",
-  "fold_other_locations": "También en otras ubicaciones",
   "fold_hide": "Ocultar otras ubicaciones",
   "fold_miles": "{{miles}} mi",
   "map_pins_loading": "Cargando todas las ubicaciones…",

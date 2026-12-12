@@ -20,7 +20,6 @@
   "fold_show_more_one": "Show {{count}} more location",
   "fold_show_more_other": "Show {{count}} more locations",
   "fold_and_others": "and other locations",
-  "fold_other_locations": "Also at other locations",
   "fold_hide": "Hide other locations",
   "fold_miles": "{{miles}} mi",
   "map_pins_loading": "Loading all locations…",
