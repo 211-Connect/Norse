@@ -126,6 +126,9 @@ export function v2CallString(
   }
 
   for (const [key, value] of v2FilterPairs(params)) call.append(key, value);
+  if (call.get('needs') && (call.get('page') ?? '1') === '1') {
+    call.set('tabs', 'need');
+  }
   const mapNeedsPins = maxPage !== undefined;
   if (mapNeedsPins) call.set('include_pins', 'true');
   return call.toString();

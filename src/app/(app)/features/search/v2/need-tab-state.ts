@@ -7,7 +7,11 @@ import type { NeedTab } from './v2-contract';
 
 export const TAB_SWITCH_MS = 250;
 
-export const needTabsAtom = atom<{ tabs: NeedTab[]; active: string }>({
+export const needTabsAtom = atom<{
+  tabs: NeedTab[];
+  active: string;
+  holdsOwnHits?: boolean;
+}>({
   tabs: [],
   active: 'all',
 });

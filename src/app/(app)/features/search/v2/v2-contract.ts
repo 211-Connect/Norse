@@ -107,6 +107,13 @@ export type V2ResponsePin = {
   needs: string[];
 };
 
+export type V2NeedTabResponse = {
+  key: string;
+  covers_all: boolean;
+  total: number | null;
+  hits?: V2Hit[];
+};
+
 export type V2Response = {
   pins?: V2ResponsePin[];
   location_used?: V2LocationUsed;
@@ -117,6 +124,7 @@ export type V2Response = {
   search: {
     hits: { total?: { value: number } | number; hits: V2Hit[] };
   };
+  need_tabs?: V2NeedTabResponse[];
 
   crisis_more?: V2Hit[];
   weak_match?: boolean;
@@ -339,7 +347,12 @@ export function groupByMatchedNeeds(
 export const topNeedOf = (code: string) =>
   code.split('-').slice(0, 2).join('-');
 
-export type NeedTab = { key: string; label: string; count: number };
+export type NeedTab = {
+  key: string;
+  label: string;
+  count: number;
+  coversAll?: boolean;
+};
 
 type MatchedHit = { matched_needs?: readonly string[] };
 
@@ -379,6 +392,48 @@ const DEFAULT_TAB_TEXT: NeedTabText = {
   helps: (name) => `Helps with ${name}`,
 };
 
+const needAreaName = (
+  area: string,
+  confirmed: readonly string[],
+  labels: ReadonlyMap<string, string>,
+) =>
+  [area, ...confirmed.filter((c) => topNeedOf(c) === area)]
+    .map((c) => labels.get(c))
+    .find(Boolean);
+
+export function needTabsFromApi(
+  apiTabs: readonly V2NeedTabResponse[] | undefined,
+  confirmed: readonly string[],
+  labels: ReadonlyMap<string, string>,
+  text: NeedTabText = DEFAULT_TAB_TEXT,
+  allCount?: number,
+): NeedTab[] {
+  if (!apiTabs || apiTabs.length < 2 || apiTabs[0].key !== 'all') return [];
+  return apiTabs.flatMap((tab) => {
+    const count =
+      tab.key === 'all'
+        ? (allCount ?? tab.total)
+        : (tab.total ?? tab.hits?.length);
+    if (typeof count !== 'number') return [];
+    const coversAll = tab.covers_all;
+    if (tab.key === 'all')
+      return [{ key: 'all', label: text.all, count, coversAll }];
+    if (tab.key === 'every') {
+      return [{ key: 'every', label: text.every, count, coversAll }];
+    }
+    const name = needAreaName(tab.key, confirmed, labels);
+    return name
+      ? [{ key: tab.key, label: text.helps(name), count, coversAll }]
+      : [];
+  });
+}
+
+export const apiTabHitsOf = (
+  apiTabs: readonly V2NeedTabResponse[] | undefined,
+  key: string,
+): V2Hit[] | null =>
+  key === 'all' ? null : (apiTabs?.find((t) => t.key === key)?.hits ?? null);
+
 export function needTabsOf(
   hits: readonly MatchedHit[],
   confirmed: readonly string[],
@@ -393,10 +448,7 @@ export function needTabsOf(
   const count = (key: string) =>
     hits.filter((hit) => inNeedTab(hit, confirmed, key)).length;
   const everyCount = areas.length > 1 ? count('every') : 0;
-  const nameOf = (area: string) =>
-    [area, ...confirmed.filter((c) => topNeedOf(c) === area)]
-      .map((c) => labels.get(c))
-      .find(Boolean);
+  const nameOf = (area: string) => needAreaName(area, confirmed, labels);
   return [
     { key: 'all', label: text.all, count: allCount },
     ...(everyCount > 0

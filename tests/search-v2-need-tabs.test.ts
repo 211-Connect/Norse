@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
+  apiTabHitsOf,
   inNeedTab,
+  needTabsFromApi,
   needTabsOf,
   nextV2Params,
   resolveNeedTab,
@@ -223,4 +225,97 @@ test('tier-1 name map names every tab without question labels', async () => {
     tabs.filter((t) => t.key.startsWith('N-')).map((t) => t.label),
     ['Helps with Food', 'Helps with Health'],
   );
+});
+
+const apiTabs = [
+  { key: 'all', covers_all: false, total: 100 },
+  {
+    key: 'every',
+    covers_all: true,
+    total: 57,
+    hits: [{ _id: 'ecd6713b', matched_needs: ['N-HOU-01'] }],
+  },
+  {
+    key: 'N-MHS',
+    covers_all: false,
+    total: 77,
+    hits: [{ _id: '83e5036a', matched_needs: ['N-MHS-01'] }],
+  },
+  {
+    key: 'N-HOU',
+    covers_all: false,
+    total: 72,
+    hits: [{ _id: '3e5ce5fd', matched_needs: ['N-HOU-01'] }],
+  },
+];
+const apiLabels = new Map([
+  ['N-MHS', 'Mental health'],
+  ['N-HOU', 'Housing'],
+]);
+const apiPicked = ['N-MHS-01', 'N-HOU-01'];
+
+test('needTabsFromApi: tabs come from the API with its counts and covers_all (copy of the real tabs=need answer)', () => {
+  assert.deepEqual(needTabsFromApi(apiTabs as never, apiPicked, apiLabels), [
+    { key: 'all', label: 'All results', count: 100, coversAll: false },
+    { key: 'every', label: 'Matches all needs', count: 57, coversAll: true },
+    {
+      key: 'N-MHS',
+      label: 'Helps with Mental health',
+      count: 77,
+      coversAll: false,
+    },
+    { key: 'N-HOU', label: 'Helps with Housing', count: 72, coversAll: false },
+  ]);
+});
+
+test('needTabsFromApi: the All count can be the page total', () => {
+  assert.equal(
+    needTabsFromApi(apiTabs as never, apiPicked, apiLabels, undefined, 90)[0]
+      .count,
+    90,
+  );
+});
+
+test('needTabsFromApi: a missing, empty or All-only need_tabs gives no API tabs (the page falls back to today)', () => {
+  assert.deepEqual(needTabsFromApi(undefined, apiPicked, apiLabels), []);
+  assert.deepEqual(needTabsFromApi([], apiPicked, apiLabels), []);
+  assert.deepEqual(
+    needTabsFromApi([apiTabs[0]] as never, apiPicked, apiLabels),
+    [],
+  );
+});
+
+test('needTabsFromApi: an area with no name is left out', () => {
+  assert.deepEqual(
+    needTabsFromApi(apiTabs as never, apiPicked, new Map()).map((t) => t.key),
+    ['all', 'every'],
+  );
+});
+
+test('apiTabHitsOf: All has no own hits; a tab gives its hits; an unknown key gives none', () => {
+  assert.equal(apiTabHitsOf(apiTabs as never, 'all'), null);
+  assert.equal(apiTabHitsOf(apiTabs as never, 'N-HOU')?.length, 1);
+  assert.equal(apiTabHitsOf(apiTabs as never, 'N-XXX'), null);
+  assert.equal(apiTabHitsOf(undefined, 'N-HOU'), null);
+});
+
+test('resolveNeedTab: API tabs open on Matches all needs, else All results', () => {
+  const tabs = needTabsFromApi(apiTabs as never, apiPicked, apiLabels);
+  assert.equal(resolveNeedTab(tabs, null), 'every');
+  assert.equal(
+    resolveNeedTab(
+      tabs.filter((t) => t.key !== 'every'),
+      null,
+    ),
+    'all',
+  );
+});
+
+test('v2CallString: tabs=need only on page 1 with picked needs', () => {
+  const call = (q: string) =>
+    new URLSearchParams(v2CallString(new URLSearchParams(q)));
+  assert.equal(call('query=a&needs=N-FOD-01').get('tabs'), 'need');
+  assert.equal(call('query=a&needs=N-FOD-01&page=1').get('tabs'), 'need');
+  assert.equal(call('query=a&needs=N-FOD-01&page=2').get('tabs'), null);
+  assert.equal(call('query=a').get('tabs'), null);
 });
