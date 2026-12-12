@@ -3,6 +3,7 @@ import { test } from 'node:test';
 
 import {
   appendNew,
+  loadPagesThrough,
   freshPages,
   nextPageOf,
   statusFor,
@@ -35,6 +36,51 @@ test('appendNew: drops results that an earlier page already showed', () => {
   );
 });
 
+const pageOf = (page: number) => ({
+  page,
+  results: [{ _id: `p${page}` }, { _id: 'repeat' }],
+});
+
+const through = (target: number, failAt?: number, loaded = [pageOf(2)]) => {
+  const asked: number[] = [];
+  return loadPagesThrough({
+    loaded,
+    first: [{ _id: 'p1' }],
+    target,
+    nextPage: (extraPages) => nextPageOf({ ...base, total: 200, extraPages }),
+    fetchPage: async (page) => {
+      asked.push(page);
+      if (page === failAt) throw new Error('down');
+      return pageOf(page);
+    },
+  }).then((answer) => ({ ...answer, asked }));
+};
+
+test('loadPagesThrough: loads the missing pages in order and drops repeats', async () => {
+  const answer = await through(4);
+  assert.deepEqual(answer.asked, [3, 4]);
+  assert.deepEqual(
+    answer.pages.map((page) => page.page),
+    [2, 3, 4],
+  );
+  assert.deepEqual(answer.pages[1].results, [{ _id: 'p3' }]);
+  assert.equal(answer.failed, false);
+});
+
+test('loadPagesThrough: a loaded target asks nothing', async () => {
+  assert.deepEqual((await through(2)).asked, []);
+});
+
+test('loadPagesThrough: a failed page keeps the pages before it', async () => {
+  const answer = await through(5, 4);
+  assert.deepEqual(answer.asked, [3, 4]);
+  assert.deepEqual(
+    answer.pages.map((page) => page.page),
+    [2, 3],
+  );
+  assert.equal(answer.failed, true);
+});
+
 test('nextPageOf: stops at the last page inside the result window', () => {
   const wide = { ...base, total: 50_000 };
   assert.equal(nextPageOf({ ...wide, extraPages: 398 }), 400);
@@ -57,7 +103,10 @@ test('statusFor: a load state belongs to the search that started it', () => {
 
 test('freshPages: remembered pages older than the first page are dropped', () => {
   const pages = [{ page: 2 }];
-  assert.deepStrictEqual(freshPages({ pages, at: 1_000 }, 1_000 + 59_999), pages);
+  assert.deepStrictEqual(
+    freshPages({ pages, at: 1_000 }, 1_000 + 59_999),
+    pages,
+  );
   assert.deepStrictEqual(freshPages({ pages, at: 1_000 }, 1_000 + 60_000), []);
   assert.deepStrictEqual(freshPages(undefined, 5), []);
 });

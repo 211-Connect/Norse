@@ -25,20 +25,17 @@ export async function findResultPage({
   pinId,
   groupKey,
   pages,
-  skip,
   load,
   locale,
 }: {
   pinId: string;
   groupKey?: string;
   pages: readonly number[];
-  skip: number;
   load: (page: number) => Promise<V2Response | undefined>;
   locale: string;
 }): Promise<{ page: number; cardId: string } | null> {
-  const candidates = pages.filter((page) => page !== skip);
-  for (let at = 0; at < candidates.length; at += PAGES_PER_BATCH) {
-    const batch = candidates.slice(at, at + PAGES_PER_BATCH);
+  for (let at = 0; at < pages.length; at += PAGES_PER_BATCH) {
+    const batch = pages.slice(at, at + PAGES_PER_BATCH);
     const loaded = await Promise.all(batch.map((page) => load(page)));
     for (const [index, data] of loaded.entries()) {
       const cardId = cardShowing(

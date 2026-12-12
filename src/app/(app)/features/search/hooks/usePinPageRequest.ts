@@ -24,15 +24,17 @@ import {
   useV2Locale,
   useV2Url,
   v2CallString,
-  v2PrefetchOptions,
+  v2PageLoadOptions,
 } from '../v2/use-v2-search';
+import { useLoadedPages } from '../v2/use-loaded-pages';
 import { v2PageCap } from '../v2/v2-server-plan';
 
-const range = (last: number) => Array.from({ length: last }, (_, i) => i + 1);
+const range = (from: number, to: number) =>
+  Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => from + i);
 
 /**
- * A click on a map pin whose result is on another page: finds that page,
- * opens it, then scrolls to the card and outlines it.
+ * A click on a map pin whose result is not loaded: loads the list through its
+ * page (or opens that page when it is above the list), then scrolls to the card.
  */
 export function usePinPageRequest() {
   const [requestedId, setRequestedId] = useAtom(pinPageRequestAtom);
@@ -46,6 +48,7 @@ export function usePinPageRequest() {
   const queryClient = useQueryClient();
   const router = useRouter();
   const pathname = usePathname();
+  const { pages: loadedPages, loadThrough } = useLoadedPages();
   const [arrivingCardId, setArrivingCardId] = useAtom(pinArrivalAtom);
   const isV2 = useIsV2();
 
@@ -84,13 +87,15 @@ export function usePinPageRequest() {
     void findResultPage({
       pinId: requestedId,
       groupKey,
-      pages: range(last),
-      skip: currentPage,
+      pages: [
+        ...range(currentPage + loadedPages.length + 1, last),
+        ...range(1, currentPage - 1),
+      ],
       locale: i18n.language,
       load: (page) =>
         queryClient
           .fetchQuery(
-            v2PrefetchOptions({
+            v2PageLoadOptions({
               tenantId,
               locale,
               callString: v2CallString(urlFor(page), cap),
@@ -104,8 +109,16 @@ export function usePinPageRequest() {
         return;
       }
       setArrivingCardId(found.cardId);
-      router.push(`${pathname}?${urlFor(found.page).toString()}`, {
-        scroll: false,
+      if (found.page < currentPage) {
+        router.push(`${pathname}?${urlFor(found.page).toString()}`, {
+          scroll: false,
+        });
+        return;
+      }
+      void loadThrough(found.page).then((isLoaded) => {
+        if (isLoaded) return;
+        setArrivingCardId(null);
+        router.push(`${pathname}/${pin?.resourceId ?? requestedId}`);
       });
     });
   }, [requestedId]);

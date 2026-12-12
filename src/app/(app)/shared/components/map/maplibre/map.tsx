@@ -15,6 +15,7 @@ import { useAtomValue, useSetAtom } from 'jotai';
 import { useEffect, useRef, useState } from 'react';
 
 import { isInsidePadding, measureControlPadding } from './control-padding';
+import { flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
 import { MAPLIBRE_STYLE_URL } from '@/app/(app)/shared/lib/constants';
@@ -26,6 +27,7 @@ import {
   pinHoveredCardIdsAtom,
   pinPageRequestAtom,
 } from '@/app/(app)/shared/store/map-link';
+import { resultsViewAtom } from '@/app/(app)/shared/store/results';
 import { createLogger } from '@/lib/logger';
 import { isValidCoordinate } from '@/utils/isValidCoordinate';
 
@@ -162,6 +164,7 @@ export function Map({
   const setPickedCardId = useSetAtom(pickedCardIdAtom);
   const setPinHoveredCardIds = useSetAtom(pinHoveredCardIdsAtom);
   const setPinPageRequest = useSetAtom(pinPageRequestAtom);
+  const setResultsView = useSetAtom(resultsViewAtom);
   const hoveredCardId = useAtomValue(hoveredCardIdAtom);
   // A circle is known by its place: the uploaded locations outlive a page change.
   const pointsByPlaceRef = useRef(new globalThis.Map<string, MarkerDef>());
@@ -345,7 +348,13 @@ export function Map({
     };
   }, [center, zoom]);
 
-  const goToResult = (id: string) => {
+  const listsNames = (point: MarkerDef) => {
+    const names = point.label?.trim().split('\n') ?? [];
+    return names.length > 1 && point.labelCardIds?.length === names.length;
+  };
+
+  const goToResult = (id: string, showList = true) => {
+    if (isGated && showList) flushSync(() => setResultsView('list'));
     if (document.getElementById(id))
       scrollToResult(id, setPickedCardId, isGated ? Infinity : undefined);
     else setPinPageRequest(id);
@@ -375,8 +384,7 @@ export function Map({
     if (!text) return;
 
     const names = text.split('\n');
-    const interactive =
-      names.length > 1 && point.labelCardIds?.length === names.length;
+    const interactive = listsNames(point);
     pinLabelInteractiveRef.current = interactive;
     const element = document.createElement('div');
     element.className =
@@ -416,6 +424,13 @@ export function Map({
       : 'none';
   };
 
+  const openPin = (point: MarkerDef, coordinates?: [number, number]) => {
+    const showList = !listsNames(point);
+    if (showList) hidePinLabel(true);
+    else if (coordinates) showPinLabel(point, coordinates);
+    goToResult(point.cardId ?? point.memberIds?.[0] ?? point.id, showList);
+  };
+
   useEffect(() => {
     if (!mapLibreMap.current) return;
     const bounds = new LngLatBounds();
@@ -451,7 +466,7 @@ export function Map({
         });
         markerElement.addEventListener('mouseleave', () => hidePinLabel());
         markerElement.addEventListener('click', () => {
-          goToResult(m.cardId ?? m.memberIds?.[0] ?? m.id);
+          openPin(m, m.coordinates);
         });
         markerElement.addEventListener('keydown', (event) => {
           if (event.key === 'Enter' || event.key === ' ') {
@@ -786,12 +801,9 @@ export function Map({
 
     return bindPointEvents(
       map,
-      (placeKey) => {
+      (placeKey, coordinates) => {
         const point = pointsByPlaceRef.current.get(placeKey);
-        if (!point) return;
-
-        hidePinLabel(true);
-        goToResult(point.cardId ?? point.memberIds?.[0] ?? point.id);
+        if (point) openPin(point, coordinates);
       },
       (placeKey, coordinates) => {
         const point = placeKey
