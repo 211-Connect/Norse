@@ -49,7 +49,7 @@ import {
   nothingFitsOf,
 } from '../v2/v2-contract';
 
-import type { Answer } from '../v2/question-types';
+import { preselectedLabels, type Answer } from '../v2/question-types';
 
 export type Question = {
   id: string;
@@ -524,7 +524,7 @@ export function SearchRefineQuestion({
   }, [mine, v2?.id, view, isPlaceholderData]);
   const { picks, toggle } = useAnswerPicks(
     question.id,
-    question.answers.filter((a) => a.preselected).map((a) => a.label),
+    preselectedLabels(question),
   );
   const [showAll, setShowAll] = useState(false);
   useEffect(() => setShowAll(false), [question.id]);

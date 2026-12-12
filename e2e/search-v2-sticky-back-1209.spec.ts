@@ -7,9 +7,8 @@ import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 /**
  * Walk notes 12-09 (phone list view): the site header leaves the screen when
- * the question is pinned and returns on scroll up, never under the question;
- * the question's back control sits beside the title, also for a second
- * question in a row. Skips for tenants without v2.
+ * the question is pinned and returns on scroll up, never under the question.
+ * The back control left in 12-10 B7. Skips for tenants without v2.
  */
 
 const tenant = getCurrentTenant();
@@ -42,44 +41,6 @@ async function openQuestion(page: Page) {
     'query gives no clarifying question',
   );
   return question;
-}
-
-async function box(page: Page, testId: string) {
-  return page.getByTestId(testId).evaluate((el) => {
-    const r = el.getBoundingClientRect();
-    return { top: r.top, bottom: r.bottom, left: r.left, right: r.right };
-  });
-}
-
-for (const width of [390, 1280]) {
-  test.describe(`v2 question back control at ${width}px`, () => {
-    test.use({ viewport: { width, height: 844 } });
-
-    test('(b) back sits beside the title for a second question', async ({
-      page,
-    }) => {
-      const question = await openQuestion(page);
-      const first = question.getByRole('group').getByRole('button').first();
-      const proceed = page.getByTestId('refine-continue');
-      const back = page.getByTestId('refine-back');
-      await expect(async () => {
-        if ((await first.getAttribute('aria-pressed')) !== 'true') {
-          await first.click();
-        }
-        await expect(proceed.or(back).first()).toBeVisible({ timeout: 2000 });
-      }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
-      if (await proceed.isVisible()) await proceed.click();
-      await expect(back).toBeVisible({
-        timeout: SEARCH_NAV_TIMEOUT_MS,
-      });
-      await expect(page.getByTestId('refine-toggle')).toBeVisible();
-      const backBox = await box(page, 'refine-back');
-      const title = await box(page, 'refine-toggle');
-      expect(backBox.right).toBeLessThanOrEqual(title.left + 4);
-      expect(backBox.top).toBeLessThan(title.bottom);
-      expect(backBox.bottom).toBeGreaterThan(title.top);
-    });
-  });
 }
 
 test.describe('v2 sticky question at 390px', () => {

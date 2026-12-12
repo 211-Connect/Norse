@@ -13,6 +13,7 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { preselectedLabels } from '@/app/(app)/features/search/v2/question-types';
 import { useCrisis } from '@/app/(app)/features/search/v2/use-crisis';
 import {
   trackQuestionAnswered,
@@ -404,7 +405,10 @@ export function SearchGuideFromUrl({
   const style = card ? QUESTION_STYLES[card.type ?? 'subtle'] : undefined;
   const isPending = isFetching || isWriting;
   const busy = isPending || placeSaving;
-  const { picks, toggle, clear } = useAnswerPicks(question?.id);
+  const { picks, toggle, clear } = useAnswerPicks(
+    question?.id,
+    preselectedLabels(card),
+  );
   const [showAll, setShowAll] = useState(false);
   useEffect(() => setShowAll(false), [question?.id]);
   const { shown: shownAnswers, hidden: hiddenCount } = visibleOptions(
