@@ -308,7 +308,8 @@
       "view_directory": "ډایرکټرۍ وګورئ",
       "include_search_location_label": "په دې پوښتنه کې د لټون اوسنی ځای شامل کړئ",
       "preview_label": "دا به څنګه خوندي شي",
-      "location_conflict_warning": "دا ځای د ډایرکټرۍ د ډیفالټ موقعیت څخه توپیر لري او دا به له سره تنظیم کړي"
+      "location_conflict_warning": "دا ځای د ډایرکټرۍ د ډیفالټ موقعیت څخه توپیر لري او دا به له سره تنظیم کړي",
+      "add_to_section_description": "دا لټون به د “{{section}}” د “{{directory}}” برخې ته اضافه شي."
     },
     "save_list": {
       "open": "لیست د چاپ وړ ډایرکټرۍ کې خوندي کړئ",
@@ -326,7 +327,25 @@
       "create_section_option": "د “{{heading}}” برخه جوړه کړئ",
       "success": "پوښتنه د چاپ وړ ډایرکټرۍ ته خوندي شوه",
       "error": "په ډایرکټرۍ کې د پوښتنې د خوندي کولو توان نلري"
+    },
+    "edit_source": {
+      "trigger": "لټون تازه کړئ",
+      "dialog_title": "د چاپ وړ ډایرکټرۍ کې لټون تازه کړئ",
+      "dialog_description": "دا د \"{{index}}\" د \"{{section}}\" برخې کې د {{directory}} لټون ځای نیسي.",
+      "success": "په چاپ وړ ډایرکټرۍ کې لټون تازه شوی",
+      "error": "په ډایرکټرۍ کې د لټون تازه کولو توان نلري"
+    },
+    "search_context": {
+      "editing": "تاسو د \"{{index}}\" د \"{{section}}\" برخې کې د {{directory}} لټون ایډیټ کوئ. خوندي کول به یې د دې لټون سره بدل کړي.",
+      "adding": "خوندي کول به دا لټون د \"{{section}}\" د \"{{directory}}\" برخې ته اضافه کړي.",
+      "back_to_directory": "بیرته ډایرکټرۍ ته",
+      "dismiss": "د چاپ وړ ډایرکټرۍ سمول ودروئ"
     }
   },
-  "alert_date": "د خبرتیا نیټه"
+  "alert_date": "د خبرتیا نیټه",
+  "map": {
+    "controls_label": "د نقشې زوم",
+    "zoom_in": "زوم ان کړئ",
+    "zoom_out": "زوم کم کړئ"
+  }
 }

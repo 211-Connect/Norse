@@ -308,7 +308,8 @@
       "view_directory": "Wyświetl katalog",
       "include_search_location_label": "Uwzględnij bieżącą lokalizację wyszukiwania w tym zapytaniu",
       "preview_label": "Tak zostanie zapisane",
-      "location_conflict_warning": "Ta lokalizacja różni się od domyślnej lokalizacji katalogu i ją zastąpi"
+      "location_conflict_warning": "Ta lokalizacja różni się od domyślnej lokalizacji katalogu i ją zastąpi",
+      "add_to_section_description": "To wyszukiwanie zostanie dodane do sekcji „{{section}}” w „{{directory}}”."
     },
     "save_list": {
       "open": "Zapisz listę w katalogu do druku",
@@ -326,7 +327,25 @@
       "create_section_option": "Utwórz sekcję „{{heading}}”",
       "success": "Zapytanie zapisane w katalogu do druku",
       "error": "Nie można zapisać zapytania do katalogu"
+    },
+    "edit_source": {
+      "trigger": "Aktualizuj wyszukiwanie",
+      "dialog_title": "Zaktualizuj wyszukiwanie w katalogu do druku",
+      "dialog_description": "Zastępuje to wyszukiwanie {{index}} w sekcji „{{section}}” wyszukiwaniem „{{directory}}”.",
+      "success": "Zaktualizowano wyszukiwanie w katalogu do druku",
+      "error": "Nie można zaktualizować wyszukiwania w katalogu"
+    },
+    "search_context": {
+      "editing": "Edytujesz wyszukiwanie {{index}} w sekcji „{{section}}” wyszukiwania „{{directory}}”. Zapisanie spowoduje zastąpienie go tym wyszukiwaniem.",
+      "adding": "Zapisanie spowoduje dodanie tego wyszukiwania do sekcji „{{section}}” wyszukiwania „{{directory}}”.",
+      "back_to_directory": "Powrót do katalogu",
+      "dismiss": "Zatrzymaj edycję katalogu do druku"
     }
   },
-  "alert_date": "Data alertu"
+  "alert_date": "Data alertu",
+  "map": {
+    "controls_label": "Powiększenie mapy",
+    "zoom_in": "Powiększ",
+    "zoom_out": "Oddal"
+  }
 }

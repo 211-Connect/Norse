@@ -70,5 +70,13 @@
     "purge": "Tshem tawm txhua yam nyiam ntawm daim ntawv teev npe no",
     "delete": "Tshem daim ntawv teev npe no",
     "share": "Qhia daim ntawv teev npe no"
+  },
+  "unavailable": {
+    "title": "Peb tsis tuaj yeem qhib daim ntawv teev npe no",
+    "description": "Daim ntawv teev npe no yog tus kheej, lossis nws tau raug rho tawm lawm.",
+    "hint_owner": "Yog tias qhov no yog koj daim ntawv teev npe, nkag mus nrog tus account uas koj siv los tsim nws.",
+    "hint_owner_signed_in": "Yog tias qhov no yog koj daim ntawv teev npe, xyuas kom tseeb tias koj tau nkag mus nrog tus account uas koj siv los tsim nws.",
+    "hint_shared": "Yog tias muaj ib tug neeg qhia qhov txuas no rau koj, thov kom lawv xyuas seb daim ntawv teev npe puas tseem muaj thiab teeb tsa rau pej xeem.",
+    "sign_in": "Nkag mus rau hauv"
   }
 }

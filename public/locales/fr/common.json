@@ -308,7 +308,8 @@
       "view_directory": "Voir le répertoire",
       "include_search_location_label": "Incluez l'emplacement de recherche actuel dans cette requête.",
       "preview_label": "Voici comment il sera sauvegardé",
-      "location_conflict_warning": "Cet emplacement est différent de l'emplacement par défaut du répertoire et le remplacera."
+      "location_conflict_warning": "Cet emplacement est différent de l'emplacement par défaut du répertoire et le remplacera.",
+      "add_to_section_description": "Cette recherche sera ajoutée à la section « {{section}} » de « {{directory}} »."
     },
     "save_list": {
       "open": "Enregistrer la liste dans le répertoire imprimable",
@@ -326,7 +327,25 @@
       "create_section_option": "Créer une section « {{heading}} »",
       "success": "Requête enregistrée dans le répertoire imprimable",
       "error": "Impossible d'enregistrer la requête dans le répertoire"
+    },
+    "edit_source": {
+      "trigger": "Mettre à jour la recherche",
+      "dialog_title": "Mise à jour de la recherche dans le répertoire imprimable",
+      "dialog_description": "Cela remplace la recherche {{index}} dans la section « {{section}} » de « {{directory}} ».",
+      "success": "Recherche mise à jour dans le répertoire imprimable",
+      "error": "Impossible de mettre à jour la recherche dans le répertoire"
+    },
+    "search_context": {
+      "editing": "Vous modifiez la recherche {{index}} dans la section « {{section}} » de « {{directory}} ». L’enregistrement la remplacera par cette recherche.",
+      "adding": "L'enregistrement ajoutera cette recherche à la section « {{section}} » de « {{directory}} ».",
+      "back_to_directory": "Retour au répertoire",
+      "dismiss": "Arrêtez de modifier le répertoire imprimable"
     }
   },
-  "alert_date": "Date d'alerte"
+  "alert_date": "Date d'alerte",
+  "map": {
+    "controls_label": "Zoom sur la carte",
+    "zoom_in": "Zoomer",
+    "zoom_out": "Dézoomer"
+  }
 }

@@ -33,5 +33,13 @@
   "map_legend_reach": "Muri mayirometero {{miles}} uvuye kuri {{name}}",
   "radius_hint_area_only": "Kwerekana serivisi ziherereye muri aka gace cyangwa kuzitanga.",
   "radius_hint_located": "Kwerekana serivisi ziri mu mayirometero {{miles}} uvuye muri aka gace, cyangwa kuzitanga.",
-  "radius_hint_serving": "Kwerekana serivisi ziherereye muri aka gace, cyangwa gutanga serivisi ahantu hafi ya amayirometero {{miles}} uvuye aho hantu."
+  "radius_hint_serving": "Kwerekana serivisi ziherereye muri aka gace, cyangwa gutanga serivisi ahantu hafi ya amayirometero {{miles}} uvuye aho hantu.",
+  "map_site_title_other": "{{count}} ibikoresho biri aha hantu",
+  "map_legend_label": "Inkuru y'amakarita",
+  "map_legend_area": "Ahantu ho gushakisha: {{name}}",
+  "map_legend_list": "Kuri uru rupapuro",
+  "map_legend_user": "Aho uherereye",
+  "map_legend_other": "Ku rundi rupapuro",
+  "map_legend_site": "Ibikoresho kuri aderesi imwe (reba hafi)",
+  "map_pins_loading": "Irimo gupakira ahantu hose…"
 }
