@@ -339,7 +339,12 @@ export function groupByMatchedNeeds(
 export const topNeedOf = (code: string) =>
   code.split('-').slice(0, 2).join('-');
 
-export type NeedTab = { key: string; label: string; count: number };
+export type NeedTab = {
+  key: string;
+  label: string;
+  count: number;
+  default?: true;
+};
 
 type MatchedHit = { matched_needs?: readonly string[] };
 
@@ -393,6 +398,10 @@ export function needTabsOf(
   const count = (key: string) =>
     hits.filter((hit) => inNeedTab(hit, confirmed, key)).length;
   const everyCount = areas.length > 1 ? count('every') : 0;
+  const opensHere = (key: string) =>
+    key === (areas.length === 1 ? areas[0] : 'every')
+      ? { default: true as const }
+      : {};
   const nameOf = (area: string) =>
     [area, ...confirmed.filter((c) => topNeedOf(c) === area)]
       .map((c) => labels.get(c))
@@ -400,13 +409,20 @@ export function needTabsOf(
   return [
     { key: 'all', label: text.all, count: allCount },
     ...(everyCount > 0
-      ? [{ key: 'every', label: text.every, count: everyCount }]
+      ? [
+          {
+            key: 'every',
+            label: text.every,
+            count: everyCount,
+            ...opensHere('every'),
+          },
+        ]
       : []),
     ...areas.flatMap((area) => {
       const name = nameOf(area);
       const n = count(area);
       return name && n > 0
-        ? [{ key: area, label: text.helps(name), count: n }]
+        ? [{ key: area, label: text.helps(name), count: n, ...opensHere(area) }]
         : [];
     }),
   ];
@@ -417,7 +433,7 @@ export function resolveNeedTab(
   key: string | null,
 ): string {
   if (key && tabs.some((t) => t.key === key)) return key;
-  return tabs.find((t) => t.key === 'every')?.key ?? 'all';
+  return tabs.find((t) => t.default)?.key ?? 'all';
 }
 
 const PER_QUERY = [

@@ -24,7 +24,7 @@ const hits = [
 test('needTabsOf: All, Matches all needs, then one Helps-with tab per tier-1 need, each with its count', () => {
   assert.deepEqual(needTabsOf(hits, picked, labels), [
     { key: 'all', label: 'All results', count: 3 },
-    { key: 'every', label: 'Matches all needs', count: 1 },
+    { key: 'every', label: 'Matches all needs', count: 1, default: true },
     { key: 'N-FOD', label: 'Helps with Food', count: 2 },
     { key: 'N-HLT', label: 'Helps with Health', count: 2 },
   ]);
@@ -37,7 +37,7 @@ test('needTabsOf: one confirmed need gives All plus its Helps-with tab and no Ma
   ];
   assert.deepEqual(needTabsOf(food, ['N-FOD-01'], labels), [
     { key: 'all', label: 'All results', count: 2 },
-    { key: 'N-FOD', label: 'Helps with Food', count: 1 },
+    { key: 'N-FOD', label: 'Helps with Food', count: 1, default: true },
   ]);
 });
 
@@ -81,7 +81,7 @@ test('needTabsOf: two picks in one tier-1 area make one tab and no Matches-all t
   ];
   assert.deepEqual(needTabsOf(cards, ['N-MON-01', 'N-MON-02'], money), [
     { key: 'all', label: 'All results', count: 3 },
-    { key: 'N-MON', label: 'Helps with Money', count: 3 },
+    { key: 'N-MON', label: 'Helps with Money', count: 3, default: true },
   ]);
 });
 

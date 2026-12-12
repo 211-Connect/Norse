@@ -3,6 +3,7 @@
 import { atom, useSetAtom, useStore } from 'jotai';
 import { useCallback, useEffect, useRef } from 'react';
 
+import { useV2Url } from './use-v2-search';
 import type { NeedTab } from './v2-contract';
 
 export const TAB_SWITCH_MS = 250;
@@ -38,6 +39,7 @@ export function useSelectNeedTab() {
   const store = useStore();
   const setPick = useSetAtom(needTabPickAtom);
   const setSwitching = useSetAtom(needTabSwitchingAtom);
+  const { params } = useV2Url();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
 
@@ -45,7 +47,7 @@ export function useSelectNeedTab() {
     (key: string) => {
       tabScrollMemory.leave?.(store.get(needTabsAtom).active);
       const next = new URLSearchParams(window.location.search);
-      setPick({ key, search: searchWithoutTab(window.location.search) });
+      setPick({ key, search: searchWithoutTab(params.toString()) });
       next.set('need_tab', key);
       window.history.replaceState(
         window.history.state,
@@ -56,7 +58,7 @@ export function useSelectNeedTab() {
       clearTimeout(timer.current);
       timer.current = setTimeout(() => setSwitching(false), TAB_SWITCH_MS);
     },
-    [store, setPick, setSwitching],
+    [store, params, setPick, setSwitching],
   );
 }
 
