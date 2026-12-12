@@ -75,13 +75,22 @@ test('groupByMatchedNeeds: a broad pick counts as matched by its narrower tag', 
   );
 });
 
-test('groupByMatchedNeeds: a broad tag does not cover a narrower pick', () => {
+test('groupByMatchedNeeds: a parent matched for a picked child covers it (F22)', () => {
   assert.deepStrictEqual(
-    groupByMatchedNeeds([{ matched_needs: ['N-HOU', 'N-SAF-01'] }], [
-      'N-HOU-01',
-      'N-SAF-01',
-      'N-HOU',
-    ]),
+    groupByMatchedNeeds(
+      [{ matched_needs: ['N-HOU', 'N-FOD-01'] }],
+      ['N-HOU-04', 'N-FOD-01'],
+    ),
+    ['all'],
+  );
+});
+
+test('groupByMatchedNeeds: a sibling of a pick does not cover it', () => {
+  assert.deepStrictEqual(
+    groupByMatchedNeeds(
+      [{ matched_needs: ['N-HOU-01', 'N-FOD-01'] }],
+      ['N-HOU-04', 'N-FOD-01'],
+    ),
     ['some'],
   );
 });
