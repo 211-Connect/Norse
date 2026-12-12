@@ -118,7 +118,7 @@ export function usePinPageRequest() {
       void loadThrough(found.page).then((isLoaded) => {
         if (isLoaded) return;
         setArrivingCardId(null);
-        router.push(`${pathname}/${requestedId}`);
+        router.push(`${pathname}/${pin?.resourceId ?? requestedId}`);
       });
     });
   }, [requestedId]);
