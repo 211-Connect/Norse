@@ -1,5 +1,6 @@
 'use client';
 
+import { useAtomValue } from 'jotai';
 import { useSearchParams } from 'next/navigation';
 import {
   createContext,
@@ -15,11 +16,24 @@ import {
   SearchResultsProvider,
   useSearchResults,
 } from '../context/search-results-context';
-import { useV2Facets, useV2Search } from '../v2/use-v2-search';
-import { emergencyQuestionOf, type V2Response } from '../v2/v2-contract';
+import {
+  apiTabCountOf,
+  needTabPickAtom,
+  needTabsAtom,
+  ownHitsTabOf,
+  pickedNeedTab,
+  searchWithoutTab,
+} from '../v2/need-tab-state';
+import { useV2Url, useV2Facets, useV2Search } from '../v2/use-v2-search';
+import {
+  apiTabHitsOf,
+  emergencyQuestionOf,
+  type V2Response,
+} from '../v2/v2-contract';
 import { searchResponsePins, v2PinsPageQuery } from '../v2/v2-pins';
 import { cappedListTotal } from '../v2/v2-server-plan';
 import { v2CallFailed, v2Results } from '../v2/v2-results';
+import { listWithLoaded } from '../v2/loaded-pages';
 import { LoadedPagesContext, useLoadMorePages } from '../v2/use-loaded-pages';
 import { v2PageCap } from '../v2/v2-server-plan';
 import { ResultsEvents } from './results-events';
@@ -61,17 +75,38 @@ export function V2ResultsBridge({
   const capped = v2
     ? cappedListTotal(v2.totalResults, search.showAllResultsOnMap)
     : null;
+  const tabState = useAtomValue(needTabsAtom);
+  const pick = useAtomValue(needTabPickAtom);
+  const { params: v2Params } = useV2Url();
+  const tabSearch = searchWithoutTab(v2Params.toString());
+  const pickedTab = pickedNeedTab(pick, tabSearch, params.get('need_tab'));
+  const apiTabKey = ownHitsTabOf(tabState, tabSearch, pickedTab);
+  const apiTabCount = apiTabCountOf(tabState, tabSearch, pickedTab);
+  const apiTabFirst = useMemo(() => {
+    const hits = apiTabKey ? apiTabHitsOf(data?.need_tabs, apiTabKey) : null;
+    return data && hits
+      ? (v2Results({ ...data, search: { hits: { hits } } }, [], i18n.language)
+          ?.results ?? [])
+      : null;
+  }, [apiTabKey, data, i18n.language]);
   const loaded = useLoadMorePages({
     enabled: Boolean(v2) && !isPlaceholderData,
     params,
     currentPage: base.currentPage,
     limit: search.resultsLimit,
-    total: capped?.totalResults ?? 0,
+    total: apiTabFirst ? (apiTabCount ?? 0) : (capped?.totalResults ?? 0),
     cap: v2PageCap(search, search.resultsLimit),
     tenantId,
     language: i18n.language,
-    firstResults: v2?.results ?? [],
+    firstResults: apiTabFirst ?? v2?.results ?? [],
+    tab: apiTabFirst ? (apiTabKey ?? undefined) : undefined,
   });
+
+  const listedResults = useMemo(
+    () =>
+      v2 ? listWithLoaded(v2.results, apiTabFirst, loaded.extraResults) : null,
+    [v2, apiTabFirst, loaded.extraResults],
+  );
 
   const failed = v2CallFailed({
     v2On: featureFlags.enableV2Api,
@@ -129,9 +164,7 @@ export function V2ResultsBridge({
               : {
                   ...base,
                   region: areaFromWords(data) ?? base.region,
-                  results: v2
-                    ? [...v2.results, ...loaded.extraResults]
-                    : base.results,
+                  results: listedResults ?? base.results,
                   ...(v2
                     ? cappedListTotal(
                         v2.totalResults,

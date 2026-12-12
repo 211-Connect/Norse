@@ -40,9 +40,15 @@ export function v2ServerCall(
   settings?: { showAllResultsOnMap?: boolean },
 ) {
   const maxPage = v2PageCap(settings, limit);
-  const callString = v2CallString(rawToSearchParams(raw), maxPage, {
-    includePins: maxPage !== undefined,
-  });
+  const callString = v2CallString(
+    rawToSearchParams(raw),
+    maxPage,
+    undefined,
+    true,
+    {
+      includePins: maxPage !== undefined,
+    },
+  );
   const incoming = new URLSearchParams(callString);
   if (limit !== undefined && Number.isInteger(limit) && limit > 0) {
     incoming.set('limit', String(limit));

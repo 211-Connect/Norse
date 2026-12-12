@@ -44,7 +44,7 @@ const API_PINS = [
 test('call string: a map search asks for pins, a page-only search does not', () => {
   const params = new URLSearchParams('query=food&page=2');
   assert.match(
-    v2CallString(params, 400, { includePins: true }),
+    v2CallString(params, 400, undefined, true, { includePins: true }),
     /include_pins=true/,
   );
   assert.doesNotMatch(v2CallString(params), /include_pins/);
@@ -144,7 +144,9 @@ function pinsSeenByMap(data: unknown, search: string) {
       'v2-search',
       'T-1',
       'en',
-      v2CallString(new URLSearchParams(search), 400, { includePins: true }),
+      v2CallString(new URLSearchParams(search), 400, undefined, true, {
+        includePins: true,
+      }),
     ],
     data,
   );

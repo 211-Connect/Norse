@@ -49,3 +49,26 @@ export function freshPages<T>(
 ): T[] {
   return entry && now - entry.at < V2_PAGE_FRESH_MS ? entry.pages : [];
 }
+
+export function loadSlot() {
+  const busy = new Set<string>();
+  return {
+    start(key: string) {
+      if (busy.has(key)) return false;
+      busy.add(key);
+      return true;
+    },
+    end(key: string) {
+      busy.delete(key);
+    },
+    busyFor: (key: string) => busy.has(key),
+  };
+}
+
+export function listWithLoaded<T>(
+  firstPage: readonly T[],
+  tabFirstPage: readonly T[] | null,
+  loaded: readonly T[],
+): T[] {
+  return [...(tabFirstPage ?? firstPage), ...loaded];
+}
