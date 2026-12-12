@@ -47,9 +47,11 @@ import {
 import { LocationSearchBar } from './location-search-bar';
 import { needBoxTexts } from './need-texts';
 import { QueryLengthNote } from './query-length-note';
+import { scrollDistanceTracker } from './scroll-distance';
 import { useMainSearchLayoutContext } from './main-search-layout/main-search-layout-context';
 
 const COLLAPSE_SCROLL_PX = 40;
+const SCROLL_CAPTURE = { capture: true, passive: true } as const;
 
 export function SearchInlineBox({
   belowSearch,
@@ -117,27 +119,32 @@ export function SearchInlineBox({
     };
   }, [scrolledPast]);
   useEffect(() => {
-    let startY = 0;
-    const collapse = () => {
-      if (Math.abs(window.scrollY - startY) > COLLAPSE_SCROLL_PX) {
+    const tracker = scrollDistanceTracker(COLLAPSE_SCROLL_PX);
+    const collapse = (event: Event) => {
+      const scroller = event.target;
+      if (scroller instanceof Element && scroller.id === SEARCH_INPUT_ID)
+        return;
+      const position =
+        scroller instanceof Element ? scroller.scrollTop : window.scrollY;
+      if (tracker.passed(scroller ?? document, position)) {
         (document.activeElement as HTMLElement | null)?.blur();
       }
     };
     const onFocusIn = (event: FocusEvent) => {
       if ((event.target as HTMLElement).id !== SEARCH_INPUT_ID) return;
-      startY = window.scrollY;
-      window.addEventListener('scroll', collapse, { passive: true });
+      tracker.seed(document, window.scrollY);
+      document.addEventListener('scroll', collapse, SCROLL_CAPTURE);
     };
     const onFocusOut = (event: FocusEvent) => {
       if ((event.target as HTMLElement).id !== SEARCH_INPUT_ID) return;
-      window.removeEventListener('scroll', collapse);
+      document.removeEventListener('scroll', collapse, SCROLL_CAPTURE);
     };
     document.addEventListener('focusin', onFocusIn);
     document.addEventListener('focusout', onFocusOut);
     return () => {
       document.removeEventListener('focusin', onFocusIn);
       document.removeEventListener('focusout', onFocusOut);
-      window.removeEventListener('scroll', collapse);
+      document.removeEventListener('scroll', collapse, SCROLL_CAPTURE);
     };
   }, []);
   const uncommittedPlace = useRef(false);
