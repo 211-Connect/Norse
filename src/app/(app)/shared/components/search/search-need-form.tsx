@@ -3,6 +3,7 @@
 import { useAtomValue } from 'jotai';
 
 import { EmergencyLine } from '../../../features/search/components/emergency-line';
+import { useTrackV2Search } from '../../../features/search/v2/use-track-v2-search';
 import { useV2Navigate } from '../../../features/search/v2/use-v2-search';
 import { suggestionPickChanges } from '../../../features/search/v2/landing';
 import { searchTermAtom } from '../../store/search';
@@ -22,6 +23,7 @@ export function SearchNeedInput({
   const needTexts = needBoxTexts(useAppConfig().search.texts);
   const { setSearch } = useMainSearchLayoutContext();
   const { toResults } = useV2Navigate();
+  const track = useTrackV2Search();
 
   const onChange = (value: string) => {
     notifyChange?.();
@@ -50,7 +52,10 @@ export function SearchNeedInput({
         rows={4}
         autoFocus
         placeholder={needTexts.placeholder}
-        onPick={(option) => toResults(suggestionPickChanges(option))}
+        onPick={(option) => {
+          void track({ query: option.value, queryType: option.queryType });
+          toResults(suggestionPickChanges(option));
+        }}
         testId="search-need-input"
       />
     </div>

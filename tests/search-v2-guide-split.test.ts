@@ -141,3 +141,20 @@ test('F15a: the inline box blocks results when a required location is missing', 
     false,
   );
 });
+
+test('F13: the home page body, hero and header import no v2 module statically', () => {
+  const files = [
+    'src/app/(app)/features/home/components/home-page-body.tsx',
+    'src/app/(app)/features/home/components/hero-section.tsx',
+    'src/app/(app)/shared/components/header.tsx',
+  ];
+  const v2Import =
+    /from ['"][^'"]*(search\/v2\/|search-guide|search-inline-box|search-follow-up|use-v2-search|search-landing)[^'"]*['"]/;
+  const offenders = files.flatMap((file) =>
+    readFileSync(path.join(ROOT, file), 'utf8')
+      .split('\n')
+      .filter((line) => v2Import.test(line))
+      .map((line) => `${file}: ${line.trim()}`),
+  );
+  assert.deepEqual(offenders, []);
+});

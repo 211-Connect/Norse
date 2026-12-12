@@ -101,6 +101,10 @@ const ALLOWED_EDITS: Record<string, { count: number; why: string }> = {
     count: 1,
     why: 'dismissing the directory context removes pdid, pdsid and pdsrcid from the current URL (BUILDERS 11) and keeps the rest as received',
   },
+  'app/(app)/features/search/components/search-landing.tsx': {
+    count: 1,
+    why: 'the landing popup closes to the home page with a fixed path, no search URL built',
+  },
   'app/(app)/shared/components/header.tsx': {
     count: 3,
     why: 'favorites links, and the sign-in callback that round-trips the current URL (BUILDERS 23)',
