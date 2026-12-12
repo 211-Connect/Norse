@@ -88,11 +88,13 @@ export function useV2Url() {
     own.delete('crisis');
     return own;
   }, [raw, foreignUrgency]);
+  const needsParam = withoutNX(params.get('needs'));
+  const needs = useMemo(() => list(needsParam), [needsParam]);
   return {
     params,
     foreignUrgency,
     query,
-    needs: list(withoutNX(params.get('needs'))),
+    needs,
     notNeeded: [
       ...new Set([
         ...list(params.get('not_needed')),
