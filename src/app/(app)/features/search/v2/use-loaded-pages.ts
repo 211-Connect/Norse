@@ -111,15 +111,12 @@ export function useLoadMorePages(input: {
         }),
       )
       .then((data) => {
-        const view = tab
-          ? {
-              ...data,
-              search: {
-                hits: {
-                  hits: data.need_tabs?.find((t) => t.key === tab)?.hits ?? [],
-                },
-              },
-            }
+        const tabHits = tab
+          ? data.need_tabs?.find((t) => t.key === tab)?.hits
+          : undefined;
+        if (tab && !tabHits) throw new Error('no tab page');
+        const view = tabHits
+          ? { ...data, search: { hits: { hits: tabHits } } }
           : data;
         const parsed = v2Results(view, [], input.language);
         if (!parsed) throw new Error('no page');
