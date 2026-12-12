@@ -26,14 +26,22 @@ test('F9: card distance link shows rounded miles; the label has no miles', () =>
   assert.equal(roundedMilesText('0.4 mi'), '0.4 mi');
   assert.equal(roundedMilesText('0.0 mi'), '0.0 mi');
   const button = read('shared/components/get-directions-button.tsx');
-  assert.match(
-    button,
-    /const sharedAriaLabel = `\$\{t\('call_to_action.get_directions'\)\}/,
-  );
+  const label = "text || t('call_to_action.get_directions')";
+  assert.match(button, /\{distance \|\| text \|\| t\('call_to_action.get_directions'\)\}/);
+  assert.ok(button.includes(`const sharedAriaLabel = \`\${${label}}`));
+  assert.match(button, /\{text \|\| t\('call_to_action.get_directions'\)\}\s*<\/ReferralButton>/);
   const card = read(
     'features/search/components/search-card-components/action-buttons.tsx',
   );
-  assert.match(card, /text=\{compact \? roundedDistance : undefined\}/);
+  assert.match(card, /distance=\{compact \? roundedDistance : undefined\}/);
+  assert.doesNotMatch(card, /text=\{compact/);
+});
+
+test('F9: a caller label (resource page) still names the button and the dialog link', () => {
+  const page = read(
+    'features/resource/components/resource-components/get-directions.tsx',
+  );
+  assert.match(page, /text=\{t\('directions_button'\)\}/);
 });
 
 test('F12: the tab header bar has a bottom border and a soft shadow', () => {

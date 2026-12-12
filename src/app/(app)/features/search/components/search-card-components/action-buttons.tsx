@@ -172,7 +172,7 @@ export function ActionButtonsComponent({
           className={cn('min-h-8 py-2 whitespace-normal', compact && 'px-1')}
           data={result}
           coords={searchCoords}
-          text={compact ? roundedDistance : undefined}
+          distance={compact ? roundedDistance : undefined}
         />
         {compact && detailsLink}
       </div>
