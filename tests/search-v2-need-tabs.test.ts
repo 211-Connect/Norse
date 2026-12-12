@@ -312,13 +312,34 @@ test('resolveNeedTab: API tabs open on Matches all needs, else All results', () 
   );
 });
 
-test('v2CallString: tabs=need only on page 1 with picked needs', () => {
-  const call = (q: string) =>
-    new URLSearchParams(v2CallString(new URLSearchParams(q)));
+test('v2CallString: tabs=need on every page with picked needs, unless the caller is a load-more page', () => {
+  const call = (q: string, withTabs?: boolean) =>
+    new URLSearchParams(
+      v2CallString(new URLSearchParams(q), undefined, undefined, withTabs),
+    );
   assert.equal(call('query=a&needs=N-FOD-01').get('tabs'), 'need');
   assert.equal(call('query=a&needs=N-FOD-01&page=1').get('tabs'), 'need');
-  assert.equal(call('query=a&needs=N-FOD-01&page=2').get('tabs'), null);
+  assert.equal(call('query=a&needs=N-FOD-01&page=2').get('tabs'), 'need');
+  assert.equal(call('query=a&needs=N-FOD-01&page=2', false).get('tabs'), null);
   assert.equal(call('query=a').get('tabs'), null);
+});
+
+test('needTabsFromApi: a null total shows no count, never the page length', () => {
+  const tabs = needTabsFromApi(
+    [
+      { key: 'all', covers_all: false, total: null },
+      { key: 'N-HOU', covers_all: false, total: null, hits: [{}, {}] },
+    ] as never,
+    apiPicked,
+    apiLabels,
+  );
+  assert.deepEqual(
+    tabs.map((t) => [t.key, t.count]),
+    [
+      ['all', null],
+      ['N-HOU', null],
+    ],
+  );
 });
 
 test('paging inside an API tab: the call names the tab, asks no tabs, keeps the page', () => {

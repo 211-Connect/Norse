@@ -21,6 +21,7 @@ import {
   needTabPickAtom,
   needTabsAtom,
   ownHitsTabOf,
+  pickedNeedTab,
   searchWithoutTab,
 } from '../v2/need-tab-state';
 import { useV2Facets, useV2Search } from '../v2/use-v2-search';
@@ -77,8 +78,7 @@ export function V2ResultsBridge({
   const tabState = useAtomValue(needTabsAtom);
   const pick = useAtomValue(needTabPickAtom);
   const tabSearch = searchWithoutTab(params.toString());
-  const pickedTab =
-    pick && pick.search === tabSearch ? pick.key : params.get('need_tab');
+  const pickedTab = pickedNeedTab(pick, tabSearch, params.get('need_tab'));
   const apiTabKey = ownHitsTabOf(tabState, tabSearch, pickedTab);
   const apiTabCount = apiTabCountOf(tabState, tabSearch, pickedTab);
   const apiTabFirst = useMemo(() => {

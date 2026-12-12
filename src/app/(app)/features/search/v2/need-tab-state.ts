@@ -48,6 +48,12 @@ export const apiTabCountOf = (
     : (tabs.find((tab) => tab.key === active)?.count ?? null);
 };
 
+export const pickedNeedTab = (
+  pick: { key: string; search: string } | null,
+  rawSearch: string,
+  urlTab: string | null,
+) => (pick && pick.search === rawSearch ? pick.key : urlTab);
+
 export const activeNeedTabAtom = atom((get) => get(needTabsAtom).active);
 
 export const tabScrollMemory: { leave: ((key: string) => void) | null } = {

@@ -113,6 +113,7 @@ export function v2CallString(
   params: Pick<URLSearchParams, 'get' | 'entries'>,
   maxPage?: number,
   tab?: string,
+  withTabs = true,
 ): string {
   const call = new URLSearchParams();
   for (const key of CALL_KEYS) {
@@ -128,7 +129,7 @@ export function v2CallString(
 
   for (const [key, value] of v2FilterPairs(params)) call.append(key, value);
   if (tab) call.set('need_tab', tab);
-  else if (call.get('needs') && (call.get('page') ?? '1') === '1') {
+  else if (withTabs && call.get('needs')) {
     call.set('tabs', 'need');
   }
   const mapNeedsPins = maxPage !== undefined;

@@ -37,6 +37,7 @@ import {
   needTabPickAtom,
   needTabsAtom,
   nextNeedTabs,
+  pickedNeedTab,
   NO_NEED_TABS,
   tabTotalAtom,
   needTabSwitchingAtom,
@@ -134,10 +135,8 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     [v2, highlighted, data, needs, tabNames, totalResults, tSearch],
   );
   const pick = useAtomValue(needTabPickAtom);
-  const urlSearch = searchWithoutTab(params.toString());
   const atomSearch = searchWithoutTab(useSearchParams()!.toString());
-  const pickedTab =
-    pick && pick.search === urlSearch ? pick.key : params.get('need_tab');
+  const pickedTab = pickedNeedTab(pick, atomSearch, params.get('need_tab'));
   const apiActiveTab = resolveNeedTab(apiTabs, pickedTab);
   const apiTabHits = useMemo(
     () =>

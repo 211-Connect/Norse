@@ -350,7 +350,7 @@ export const topNeedOf = (code: string) =>
 export type NeedTab = {
   key: string;
   label: string;
-  count: number;
+  count: number | null;
   coversAll?: boolean;
 };
 
@@ -411,10 +411,7 @@ export function needTabsFromApi(
   if (!apiTabs || apiTabs.length < 2 || apiTabs[0].key !== 'all') return [];
   return apiTabs.flatMap((tab) => {
     const count =
-      tab.key === 'all'
-        ? (allCount ?? tab.total)
-        : (tab.total ?? tab.hits?.length);
-    if (typeof count !== 'number') return [];
+      (tab.key === 'all' ? (allCount ?? tab.total) : tab.total) ?? null;
     const coversAll = tab.covers_all;
     if (tab.key === 'all')
       return [{ key: 'all', label: text.all, count, coversAll }];

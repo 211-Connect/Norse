@@ -59,7 +59,7 @@ export function NeedTabs({
             )}
             onClick={() => onSelect(tab.key)}
           >
-            {tab.label} ({tab.count})
+            {tab.count === null ? tab.label : `${tab.label} (${tab.count})`}
           </button>
         );
       })}

@@ -4,6 +4,7 @@ import test from 'node:test';
 import {
   apiTabCountOf,
   nextNeedTabs,
+  pickedNeedTab,
   NO_NEED_TABS,
   ownHitsTabOf,
 } from '../src/app/(app)/features/search/v2/need-tab-state';
@@ -60,4 +61,15 @@ test('loadSlot: A -> B -> A mid-load keeps A busy, so no second fetch starts', (
   slot.end('A');
   assert.equal(slot.busyFor('A'), false);
   assert.equal(slot.busyFor('B'), true);
+});
+
+test('pickedNeedTab: a pick counts only for the same raw search; else the URL tab', () => {
+  const raw = 'query=food&needs=N-FOD-01&crisis=1';
+  const pick = { key: 'N-FOD', search: raw };
+  assert.equal(pickedNeedTab(pick, raw, 'every'), 'N-FOD');
+  assert.equal(
+    pickedNeedTab(pick, 'query=food&needs=N-FOD-01', 'every'),
+    'every',
+  );
+  assert.equal(pickedNeedTab(null, raw, null), null);
 });

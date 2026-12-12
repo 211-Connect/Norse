@@ -107,7 +107,7 @@ export function useLoadMorePages(input: {
         v2PrefetchOptions({
           tenantId,
           locale,
-          callString: v2CallString(call, cap, tab),
+          callString: v2CallString(call, cap, tab, false),
           limit,
         }),
       )
