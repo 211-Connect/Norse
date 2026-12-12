@@ -55,6 +55,7 @@ export function toFindResourcesQuery(
       // stays relevance (see getSortOption).
       queryType === QueryType.Text || isTaxonomySearch(queryType, query),
       v2,
+      isRegionId(region) ? region : undefined,
     ),
     age: valueOf(intent.age) || undefined,
     ...(v2 ? v2Slots(intent) : {}),

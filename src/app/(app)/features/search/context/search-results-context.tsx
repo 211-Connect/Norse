@@ -7,7 +7,6 @@ import { type ResultType } from '@/app/(app)/shared/store/results';
 import { type SearchPin } from '../utils/map-pins';
 import { type SortOption } from '@/app/(app)/shared/utils/getSortOption';
 import { type FiltersMap } from '@/types/search';
-import { isValidCoordinate } from '@/utils/isValidCoordinate';
 
 /**
  * Read-only result of the `/search` request, rendered by the server page.
@@ -52,36 +51,25 @@ export type SearchResultsData = {
   regionMiles: number;
 };
 
-export type SearchResultsContextValue = SearchResultsData & {
-  hasSearchCoordinates: boolean;
-};
-
-const SearchResultsContext = createContext<SearchResultsContextValue | null>(
-  null,
-);
+const SearchResultsContext = createContext<SearchResultsData | null>(null);
 
 export function SearchResultsProvider({
   value,
   children,
 }: PropsWithChildren<{ value: SearchResultsData }>) {
   return (
-    <SearchResultsContext.Provider
-      value={{
-        ...value,
-        hasSearchCoordinates: isValidCoordinate(value.coordinates),
-      }}
-    >
+    <SearchResultsContext.Provider value={value}>
       {children}
     </SearchResultsContext.Provider>
   );
 }
 
 /** The results context, or null outside a `SearchResultsProvider` (e.g. a card on the favorites page). */
-export function useOptionalSearchResults(): SearchResultsContextValue | null {
+export function useOptionalSearchResults(): SearchResultsData | null {
   return useContext(SearchResultsContext);
 }
 
-export function useSearchResults(): SearchResultsContextValue {
+export function useSearchResults(): SearchResultsData {
   const value = useContext(SearchResultsContext);
 
   if (!value) {
