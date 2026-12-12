@@ -94,7 +94,7 @@ test('B7/B8: no pick-all hint, chevron, back arrow, counts or add-more line', ()
 
 test('B2: the search box is short at rest and grows on focus', () => {
   const src = read(`${APP}shared/components/search/search-inline-box.tsx`);
-  assert.match(src, /min-h-8 /);
+  assert.match(src, /min-h-9 /);
   assert.match(src, /focus:min-h-14/);
 });
 

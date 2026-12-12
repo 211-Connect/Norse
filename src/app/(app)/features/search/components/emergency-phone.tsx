@@ -61,7 +61,7 @@ export function EmergencyPhone({
         aria-controls={panelId}
         aria-label={t('v2_emergency_region', 'Emergency')}
         data-testid="emergency-phone"
-        className="text-primary relative size-9 after:absolute after:-inset-1 after:content-['']"
+        className="relative size-9 rounded-full border-red-700 text-red-700 hover:bg-red-50 hover:text-red-700 after:absolute after:-inset-1 after:content-['']"
         onClick={() => setOpen((value) => !value)}
       >
         <Phone className="size-5" aria-hidden="true" />
@@ -71,7 +71,7 @@ export function EmergencyPhone({
         hidden={!open}
         aria-label={t('v2_emergency_region', 'Emergency')}
         data-testid="always-on-911"
-        className="bg-card absolute top-full right-0 z-40 mt-1 flex w-72 max-w-[calc(100vw-1.5rem)] flex-col gap-2 rounded-md border p-2 shadow-md"
+        className="bg-card absolute top-full right-0 z-40 mt-1 flex w-72 max-w-[calc(100vw-1.5rem)] flex-col gap-2 rounded-md border border-red-700 p-2 shadow-md"
       >
         {lines.map((line, i) => {
           const help = hotlineHelp(line);
