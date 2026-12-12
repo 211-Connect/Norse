@@ -509,8 +509,23 @@ test('need_tabs_failed: the reader keeps the flag and the notice shows only then
     assert.ok(strings.need_tabs_failed, locale);
   }
   const src = (name: string) =>
-    readFileSync(`src/app/(app)/features/search/components/${name}.tsx`, 'utf8');
+    readFileSync(
+      `src/app/(app)/features/search/components/${name}.tsx`,
+      'utf8',
+    );
   for (const name of ['results-toolbar-v2', 'render-results-v2']) {
     assert.match(src(name), /<NeedTabsFailedNotice/, name);
   }
+});
+
+test('the page groups cards itself only when the API sent no need_tabs', async () => {
+  const { readFileSync } = await import('node:fs');
+  const source = readFileSync(
+    'src/app/(app)/features/search/components/render-results-v2.tsx',
+    'utf8',
+  );
+  assert.match(
+    source,
+    /: v2 && \(highlighted \|\| !data\?\.need_tabs\)\s*\? needTabsOf\(/,
+  );
 });

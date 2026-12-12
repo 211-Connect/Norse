@@ -209,7 +209,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     () =>
       apiTabs.length > 0
         ? apiTabs
-        : v2
+        : v2 && (highlighted || !data?.need_tabs)
           ? needTabsOf(
               cardHits.filter((_, i) => !(highlighted && i < crisisIds.length)),
               needs,
@@ -221,6 +221,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     [
       apiTabs,
       v2,
+      data,
       cardHits,
       highlighted,
       crisisIds,
