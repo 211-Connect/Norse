@@ -125,15 +125,9 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
   const apiTabs = useMemo(
     () =>
       v2 && !highlighted
-        ? needTabsFromApi(
-            data?.need_tabs,
-            needs,
-            tabNames,
-            tabText,
-            totalResults,
-          )
+        ? needTabsFromApi(data?.need_tabs, needs, tabNames, tabText)
         : [],
-    [v2, highlighted, data, needs, tabNames, totalResults, tSearch],
+    [v2, highlighted, data, needs, tabNames, tSearch],
   );
   const pick = useAtomValue(needTabPickAtom);
   const atomSearch = searchWithoutTab(params.toString());

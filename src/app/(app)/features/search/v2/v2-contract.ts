@@ -415,14 +415,12 @@ export function needTabsFromApi(
   confirmed: readonly string[],
   labels: ReadonlyMap<string, string>,
   text: NeedTabText = DEFAULT_TAB_TEXT,
-  allCount?: number,
 ): NeedTab[] {
   if (!apiTabs || apiTabs.length < 2 || apiTabs[0].key !== ALL_RESULTS_TAB)
     return [];
   return apiTabs.flatMap((tab) => {
     const { key } = tab;
-    const count =
-      (key === ALL_RESULTS_TAB ? (allCount ?? tab.count) : tab.count) ?? null;
+    const { count } = tab;
     const opens = tab.default ? { default: true as const } : {};
     if (key === ALL_RESULTS_TAB)
       return [{ key, label: text.all, count, ...opens }];

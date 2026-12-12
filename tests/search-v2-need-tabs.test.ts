@@ -267,11 +267,10 @@ test('needTabsFromApi: tabs come from the API with its counts and covers_all (co
   ]);
 });
 
-test('needTabsFromApi: the All count can be the page total', () => {
+test('needTabsFromApi: every tab counts its cards, so folded locations never count on All results (copy of the real answer: 100 services, 136 hits)', () => {
   assert.equal(
-    needTabsFromApi(apiTabs as never, apiPicked, apiLabels, undefined, 90)[0]
-      .count,
-    90,
+    needTabsFromApi(apiTabs as never, apiPicked, apiLabels)[0].count,
+    100,
   );
 });
 
@@ -325,8 +324,8 @@ test('v2CallString: tabs=need on every page with picked needs, unless the caller
 test('needTabsFromApi: a null total shows no count, never the page length', () => {
   const tabs = needTabsFromApi(
     [
-      { key: 'all_results', covers_all: false, total: null },
-      { key: 'N-HOU', covers_all: false, total: null, hits: [{}, {}] },
+      { key: 'all_results', count: null, default: false },
+      { key: 'N-HOU', count: null, default: false, hits: [{}, {}] },
     ] as never,
     apiPicked,
     apiLabels,
