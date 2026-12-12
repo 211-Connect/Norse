@@ -41,6 +41,9 @@ type MapRendererProps = {
   hideUserLocation?: boolean;
   userPoint?: number[] | null;
   fitCentral?: boolean;
+  frameKey?: string;
+  frameReady?: boolean;
+  framePoints?: [number, number][];
 };
 
 const NO_LOCATION: [number, number][] = [];
@@ -90,6 +93,9 @@ const MapRenderer = (props: MapRendererProps) => {
           searchArea={props.searchArea}
           searchReach={props.searchReach}
           fitCentral={props.fitCentral}
+          frameKey={props.frameKey}
+          frameReady={props.frameReady}
+          framePoints={props.framePoints}
         />
       </div>
     </div>

@@ -20,12 +20,11 @@ test('cardShowing finds a leader by id and a follower by its leader', () => {
   assert.equal(cardShowing([lead], 'z'), null);
 });
 
-test('findResultPage returns the page and card and skips the current page', async () => {
+test('findResultPage returns the page and card, asking the pages in the order given', async () => {
   const asked: number[] = [];
   const found = await findResultPage({
     pinId: 'x',
-    pages: [1, 2, 3, 4, 5],
-    skip: 2,
+    pages: [3, 4, 5, 1],
     load: async (n) => {
       asked.push(n);
       return n === 4 ? page(hit('x')) : page(hit(`other-${n}`));
@@ -33,15 +32,13 @@ test('findResultPage returns the page and card and skips the current page', asyn
     locale: 'en',
   });
   assert.deepEqual(found, { page: 4, cardId: 'x' });
-  assert.ok(!asked.includes(2));
-  assert.ok(!asked.includes(5));
+  assert.deepEqual(asked, [3, 4, 5]);
 });
 
 test('findResultPage is null when no page has it, and a failed page does not stop the scan', async () => {
   const found = await findResultPage({
     pinId: 'x',
     pages: [1, 2, 3],
-    skip: 9,
     load: async (n) => (n === 1 ? undefined : page(hit(`o-${n}`))),
     locale: 'en',
   });
@@ -64,8 +61,7 @@ test('findResultPage opens the page of the leader when the pin is a hidden follo
   const found = await findResultPage({
     pinId: 'hidden',
     groupKey: 'g1',
-    pages: [1, 2, 3],
-    skip: 1,
+    pages: [2, 3],
     load: async (n) => (n === 3 ? page(lead as never) : page(hit(`o-${n}`))),
     locale: 'en',
   });
