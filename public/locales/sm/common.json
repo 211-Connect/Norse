@@ -308,7 +308,8 @@
       "view_directory": "Va'ai le fa'asinomaga",
       "include_search_location_label": "Fa'aofi le nofoaga o lo'o sailia nei i lenei fesili",
       "preview_label": "O le auala lea e faasaoina ai",
-      "location_conflict_warning": "E ese lenei nofoaga mai le nofoaga masani o le fa'asinomaga ma o le a suia ai."
+      "location_conflict_warning": "E ese lenei nofoaga mai le nofoaga masani o le fa'asinomaga ma o le a suia ai.",
+      "add_to_section_description": "O lenei sailiga o le a faaopoopo i le vaega “{{section}}” o le “{{directory}}”."
     },
     "save_list": {
       "open": "Seivi le lisi i le fa'asinomaga e mafai ona lolomiina",
@@ -326,7 +327,25 @@
       "create_section_option": "Fausia le vaega “{{heading}}”",
       "success": "Ua sefe le fesili i le fa'asinomaga e mafai ona lolomiina",
       "error": "E le mafai ona sefe le fesili i le fa'asinomaga"
+    },
+    "edit_source": {
+      "trigger": "Fa'afou le sailiga",
+      "dialog_title": "Fa'afou le sailiga i le fa'asinomaga e mafai ona lolomiina",
+      "dialog_description": "O lenei mea e sui ai le sailiga {{index}} i le vaega “{{section}}” o le “{{directory}}”.",
+      "success": "Su'esu'ega ua fa'afouina i le fa'asinomaga e mafai ona lolomiina",
+      "error": "E le mafai ona fa'afouina le sailiga i le fa'asinomaga"
+    },
+    "search_context": {
+      "editing": "O lo'o e fa'asa'oina le sailiga {{index}} i le vaega “{{section}}” o le “{{directory}}”. O le sefeina o le a suia ai i lenei sailiga.",
+      "adding": "O le sefeina o le a faʻaopoopoina ai lenei sailiga i le vaega “{{section}}” o le “{{directory}}”.",
+      "back_to_directory": "Toe foʻi i le faʻasinomaga",
+      "dismiss": "Taofi le fa'asa'oina o le fa'asinomaga e mafai ona lolomiina"
     }
   },
-  "alert_date": "Aso o le lapataiga"
+  "alert_date": "Aso o le lapataiga",
+  "map": {
+    "controls_label": "Fa'alautelega o le fa'afanua",
+    "zoom_in": "Fa'alautele",
+    "zoom_out": "Fa'aitiiti"
+  }
 }

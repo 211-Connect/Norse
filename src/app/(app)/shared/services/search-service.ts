@@ -1,6 +1,7 @@
 'use server';
 
 import qs from 'qs';
+import { v7 as uuidv7 } from 'uuid';
 
 import { createLogger } from '@/lib/logger';
 import { recordSearch } from '@/lib/telemetry/search';
@@ -19,6 +20,10 @@ import {
   withCache,
 } from '@/utilities/withCache';
 import { ensureUrlProtocol } from '@/utils';
+import {
+  normalizeUuidV7,
+  recordSearchCacheHit,
+} from '@/lib/analytics-events/search-cache-hit';
 
 import { API_URL } from '../lib/constants';
 import { FetchError } from '../lib/fetchError';
@@ -29,7 +34,9 @@ import { ResultType } from '../store/results';
 import { SortOption } from '../utils/getSortOption';
 import { transformFacetsToArray } from '../utils/toFacetsWithTranslation';
 import { getApiHeaders } from '@/lib/api';
-import { isCommonSearch } from '../lib/common-search';
+import { analyticsContextHeaders } from '@/lib/analytics-context/context-headers';
+import { isCacheableSearch } from '../lib/common-search';
+import { userCoordsHeaders } from '@/lib/analytics-context/context-headers';
 import {
   type RefinementNavFrom,
   searchNavHeaders,
@@ -66,6 +73,11 @@ type SearchResult = {
   totalResults: number;
   page: number;
   filters: FiltersMap;
+  /**
+   * The search these results came from: Norse-API's `x-search-id` (stored with the cached results), or on
+   * a Norse cache hit the new id Norse made for this showing. Absent when unknown.
+   */
+  searchId?: string;
 };
 
 /**
@@ -101,7 +113,7 @@ function transformSearchHits(
       _id: hit._id,
       id: hit?._source?.service_at_location_id ?? null,
       alert: hit?._source?.service?.alert ?? null,
-      alertDate: hit?._source?.service?.alertDate ?? null,
+      alertStartDate: hit?._source?.service?.alert_start_date ?? null,
       priority: hit?._source?.priority,
       serviceName: hit?._source?.service?.name ?? null,
       attribution: hit?._source?.attribution ?? null,
@@ -183,6 +195,7 @@ async function findResourcesOrigin({
   if (!limit || isNaN(limit)) limit = 25;
 
   let data: SearchApiResponse | null | undefined;
+  let searchId: string | undefined;
   try {
     const searchString = qs.stringify({
       ...toSearchParams({ query, locale, tenantId, searchEngine }),
@@ -202,9 +215,15 @@ async function findResourcesOrigin({
     data = await fetchWrapper(`${API_URL}/search?${searchString}`, {
       headers: {
         ...(await getApiHeaders(tenantId, locale)),
+        // Per visitor, so only here on a cache miss: never in the cache key (docs/analytics-context-headers.md).
+        ...(await analyticsContextHeaders(tenantId, locale)),
+        ...(await userCoordsHeaders()),
         ...searchNavHeaders(navFrom?.searchId, navFrom?.refinementType),
       },
       telemetry: { dependency: 'norse_api', operation: 'search_v1' },
+      onResponseHeaders: (headers) => {
+        searchId = normalizeUuidV7(headers.get('x-search-id'));
+      },
     });
   } catch (err) {
     log.error(
@@ -247,6 +266,7 @@ async function findResourcesOrigin({
     totalResults,
     page,
     filters,
+    ...(searchId && { searchId }),
   };
 }
 
@@ -262,17 +282,63 @@ export async function findResources(
     ttl?: Seconds;
     /** Fetch and rewrite the cached value (warm-up jobs only). */
     refresh?: boolean;
+    /**
+     * A landing page's own search: its first page is written to Redis
+     * whatever the topic's query type (`isCacheableSearch`).
+     */
+    landing?: boolean;
     /** Count the search in the search metrics; off for warm-up jobs. */
     record?: boolean;
     /**
-     * The page change or refinement this search follows (`nav-from`, docs/nav-from.md): sent to Norse-API
-     * as `x-parent-request-id` and `x-refinement-type`. Not part of the cache key; a cache hit sends nothing.
+     * The page change or refinement this search follows (`nav-from`, docs/nav-from.md): sent to
+     * Norse-API as `x-parent-request-id` and `x-refinement-type`. Not part of the cache key; on a
+     * cache hit it goes into the `search` event (`cacheHitEvent`).
      */
     navFrom?: RefinementNavFrom;
+    /**
+     * Post a `search` event when Norse's cache answers (docs/analytics-events.md). Only the search page
+     * sets it; `widgetId` is the page URL's.
+     */
+    cacheHitEvent?: { widgetId?: string };
   } = {},
 ) {
-  const { ttl = ONE_HOUR, refresh = false, record = true, navFrom } = options;
+  const {
+    ttl = ONE_HOUR,
+    refresh = false,
+    record = true,
+    navFrom,
+    landing = false,
+    cacheHitEvent,
+  } = options;
   let cacheHit = false;
+
+  /**
+   * A cache hit is a new showing of an earlier search. On the search page it gets a new searchId and one
+   * `search` event pointing to the search the results came from. With no event (another page, a bot, outside a request, an entry cached
+   * before searchIds were stored) they get no searchId: an id no event records would leave clicks pointing
+   * to an unknown search, and the stored one belongs to another visitor.
+   */
+  const showCachedSearch = async ({
+    searchId: resultsFromSearchId,
+    ...earlier
+  }: SearchResult): Promise<SearchResult> => {
+    if (!cacheHitEvent) return earlier;
+    const searchId = uuidv7();
+    const recorded = await recordSearchCacheHit(
+      {
+        tenantId,
+        searchId,
+        resultsFromSearchId,
+        page: earlier.page,
+        limit: !limit || Number.isNaN(limit) ? 25 : limit,
+        navFrom,
+        widgetId: cacheHitEvent.widgetId,
+      },
+      locale,
+    );
+    return recorded ? { ...earlier, searchId } : earlier;
+  };
+
   const result = await withCache(
     `search_results:${tenantId}:${locale}:${stableHash({ query, page, limit, searchEngine })}`,
     () =>
@@ -285,14 +351,25 @@ export async function findResources(
         searchEngine,
         navFrom,
       }),
-    { redis: true, memory: isCommonSearch(query, page), ttl, refresh },
+    // Every search reads Redis; only the ones likely to be asked for again
+    // are written to it (docs/caching.md). None are kept in memory: a page of
+    // results is large and a Redis read of it is cheap.
+    {
+      redis: true,
+      redisWrite: isCacheableSearch(query, page, searchEngine, { landing }),
+      memory: false,
+      ttl,
+      refresh,
+    },
     (value) => value.results.length > 0,
     (hit) => {
       cacheHit = hit;
     },
   );
 
-  if (!record) return result;
+  const shown = cacheHit && result ? await showCachedSearch(result) : result;
+
+  if (!record) return shown;
 
   // Only the shape of the search is recorded: never the query, location,
   // coordinates, taxonomy or filters (privacy rule 8).
@@ -306,5 +383,5 @@ export async function findResources(
     cacheHit,
   });
 
-  return result;
+  return shown;
 }

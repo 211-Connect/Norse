@@ -4,10 +4,10 @@
     "place": "{{name}}, {{state}}"
   },
   "defaults": {
-    "title": "{{location}}嘅{{topic}}",
-    "description": "搵{{location}}嘅{{topic}}：地址、開放時間同點樣搵人幫手，由{{name}}提供。",
-    "h1": "{{location}}嘅{{topic}}",
-    "intro": "{{location}}嘅{{topic}}服務同計劃。如果你需要幫手搵啱嘅服務，請打{{phone}}。"
+    "title": "{{topic}}嘅{{location}}",
+    "description": "搵{{topic}}嘅{{location}}：地址、開放時間同點樣搵人幫手，由{{name}}提供。",
+    "h1": "{{topic}}嘅{{location}}",
+    "intro": "{{topic}}嘅{{location}}服務同計劃。如果你需要幫手搵啱嘅服務，請打{{phone}}。"
   },
   "page": {
     "home": "首頁",
@@ -20,7 +20,7 @@
     "otherCities": "{{location}} 入面嘅其他城市",
     "byRegion": "按地區搜尋服務",
     "states": "州",
-    "lowResults": "我哋喺{{place}}搵唔到{{topic}}，所以顯示緊{{area}}嘅結果。",
+    "lowResults": "我哋喺{{topic}}搵唔到{{place}}，所以顯示緊{{area}}嘅結果。",
     "dismiss": "關閉"
   }
 }

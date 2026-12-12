@@ -43,6 +43,7 @@ src/app/(app)/
 │   ├── favorites/
 │   ├── printable-directories/
 │   ├── landing-pages/   SEO landing pages ([landing-pages.md](landing-pages.md))
+│   ├── resource-sitemap/ resource pages in the XML sitemap ([resource-sitemap.md](resource-sitemap.md))
 │   └── error/
 └── shared/           cross-feature code
 ```

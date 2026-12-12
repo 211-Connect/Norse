@@ -98,11 +98,11 @@ about counting each open, not about a cached page showing an old value. A page c
 (deep link, favorites) that is opened from results within 30 minutes is served from cache: the proxy never sees
 the cookie, nothing is forwarded, and the cookie expires on its own after 10 seconds.
 
-## Until ISS-2927
+## Where the searchId comes from
 
-Norse does not know the searchId of a search yet: `SearchResultsData.searchId` is never set, so no click sets
-the cookie and no request carries the headers. ISS-2927 puts Norse-API's `x-search-id` (ISS-2915), or Norse's
-own on a cache hit, into the search page's `SearchResultsProvider` value; everything else is in place.
+The search page puts Norse-API's `x-search-id` (ISS-2915), or Norse's own on a cache hit, into its
+`SearchResultsProvider` value (ISS-2927, [analytics-events.md](analytics-events.md#searchid)). While it is
+unknown (Norse-API sent none, or the search failed) no click sets the cookie.
 
 Not covered: map popups and pins (no rank), the search dialog (a new search, not a refinement),
 `answered_questions` (the AI-classification questions have no searchId in Norse yet), refinements on a landing

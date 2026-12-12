@@ -382,6 +382,27 @@ export class Analytics<
       ...params,
     });
   /**
+   * @description Requests from identified crawlers (blocked, logged on observe-only hosts, rate-limited, allowed) and load-limit 429s, counted by Norse with 1-hour resolution. Totals, top crawlers, and an hour or day series. Not from Umami.
+   *
+   * @tags Analytics
+   * @name AnalyticsControllerGetCrawlerTraffic
+   * @summary Get per-crawler request counts for the tenant
+   * @request GET:/analytics/crawler-traffic
+   * @secure
+   */
+  analyticsControllerGetCrawlerTraffic = (
+    query: AnalyticsControllerGetCrawlerTrafficParams,
+    params: RequestParams = {},
+  ) =>
+    this.request<AnalyticsControllerGetCrawlerTrafficData, any>({
+      path: `/analytics/crawler-traffic`,
+      method: "GET",
+      query: query,
+      secure: true,
+      format: "json",
+      ...params,
+    });
+  /**
    * No description
    *
    * @tags Analytics
@@ -422,27 +443,6 @@ export class Analytics<
       body: data,
       secure: true,
       type: "application/json",
-      format: "json",
-      ...params,
-    });
-  /**
-   * @description Requests from identified crawlers (blocked, logged on observe-only hosts, rate-limited, allowed) and load-limit 429s, counted by Norse with 1-hour resolution. Totals, top crawlers, and an hour or day series. Not from Umami.
-   *
-   * @tags Analytics
-   * @name AnalyticsControllerGetCrawlerTraffic
-   * @summary Get per-crawler request counts for the tenant
-   * @request GET:/analytics/crawler-traffic
-   * @secure
-   */
-  analyticsControllerGetCrawlerTraffic = (
-    query: AnalyticsControllerGetCrawlerTrafficParams,
-    params: RequestParams = {},
-  ) =>
-    this.request<AnalyticsControllerGetCrawlerTrafficData, any>({
-      path: `/analytics/crawler-traffic`,
-      method: "GET",
-      query: query,
-      secure: true,
       format: "json",
       ...params,
     });

@@ -24,6 +24,17 @@ export interface BotPolicyOutcome {
   otherRuleDenied: boolean;
 }
 
+/**
+ * Arcjet lists the allow-list categories a bot matched (`CATEGORY:AI`,
+ * `CATEGORY:SEARCH_ENGINE`, …) next to its name in `allowed`/`denied`.
+ * They describe the bot; they are not bots, so the policy skips them.
+ * Judged as labels they fall into "Other" (denied by default) and deny
+ * every bot that carries one, Googlebot and Bingbot included.
+ */
+export function isArcjetCategoryTag(label: string): boolean {
+  return label.startsWith('CATEGORY:');
+}
+
 export function applyBotPolicy(
   decision: ArcjetDecision,
   verdictOf: (bot: string) => BotVerdict = DEFAULT_BOT_VERDICT,
@@ -31,12 +42,17 @@ export function applyBotPolicy(
 ): BotPolicyOutcome {
   const identified = new Set<string>();
   let otherRuleDenied = false;
+  const addBots = (labels: readonly string[]) => {
+    for (const label of labels) {
+      if (!isArcjetCategoryTag(label)) identified.add(label);
+    }
+  };
 
   for (const result of decision.results) {
     if (result.state === 'DRY_RUN' || result.state === 'NOT_RUN') continue;
     if (result.reason.isBot()) {
-      for (const bot of result.reason.allowed) identified.add(bot);
-      for (const bot of result.reason.denied) identified.add(bot);
+      addBots(result.reason.allowed);
+      addBots(result.reason.denied);
     } else if (result.conclusion === 'DENY') {
       otherRuleDenied = true;
     }
@@ -45,8 +61,8 @@ export function applyBotPolicy(
   // The concluding reason too: a cached decision carries it but no per-rule
   // results.
   if (decision.reason.isBot()) {
-    for (const bot of decision.reason.allowed) identified.add(bot);
-    for (const bot of decision.reason.denied) identified.add(bot);
+    addBots(decision.reason.allowed);
+    addBots(decision.reason.denied);
   } else if (decision.results.length === 0 && decision.isDenied()) {
     otherRuleDenied = true;
   }
