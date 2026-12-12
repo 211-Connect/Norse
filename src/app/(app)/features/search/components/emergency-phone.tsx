@@ -25,6 +25,7 @@ export function EmergencyPhone({
   const tenant = useAppConfig()?.search?.hotlines;
   const { t } = useTranslation('common');
   const [open, setOpen] = useState(false);
+  const [hovered, setHovered] = useState(false);
   const panelId = useId();
   const root = useRef<HTMLDivElement>(null);
   const lines = emergencyLineHotlines(tenant, hotlinesOf(emergencyQ)).map(
@@ -54,24 +55,29 @@ export function EmergencyPhone({
   return (
     <div
       ref={root}
+      onPointerEnter={(event) => setHovered(event.pointerType === 'mouse')}
+      onPointerLeave={() => setHovered(false)}
       className="relative shrink-0 group-has-[textarea:focus]/bar:hidden print:hidden"
     >
       <Button
         type="button"
         variant="outline"
         size="icon"
-        aria-expanded={open}
+        aria-expanded={open || hovered}
         aria-controls={panelId}
         aria-label={t('v2_emergency_region', 'Emergency')}
         data-testid="emergency-phone"
         className="relative size-9 rounded-full border-red-700 text-red-700 hover:bg-red-50 hover:text-red-700 after:absolute after:-inset-1 after:content-['']"
-        onClick={() => setOpen((value) => !value)}
+        onClick={() => {
+          setHovered(false);
+          setOpen((value) => !value);
+        }}
       >
         <Phone className="size-5" aria-hidden="true" />
       </Button>
       <section
         id={panelId}
-        hidden={!open}
+        hidden={!open && !hovered}
         aria-label={t('v2_emergency_region', 'Emergency')}
         data-testid="always-on-911"
         className="bg-card absolute top-full right-0 z-40 mt-1 flex w-72 max-w-[calc(100vw-1.5rem)] flex-col gap-2 rounded-md border border-red-700 p-2 shadow-md"

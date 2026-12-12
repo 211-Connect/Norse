@@ -61,6 +61,7 @@ const COMPACT_MARKER_SCALE = 0.72;
 /** What a reader does to the map, as opposed to a fit or a popup moving it. */
 /** Waits out the gap between two cards so the map does not bounce back and forth. */
 const HOVER_RESTORE_DELAY_MS = 150;
+const HOVER_EASE_MS = 700;
 
 const INTERACTION_EVENTS = ['pointerdown', 'wheel', 'keydown'] as const;
 
@@ -552,7 +553,7 @@ export function Map({
           map.easeTo({
             center: origin.center,
             zoom: origin.zoom,
-            duration: 300,
+            duration: HOVER_EASE_MS,
           });
         } else {
           const reach = new LngLatBounds(
@@ -567,7 +568,7 @@ export function Map({
             map.easeTo({
               center: wider.center,
               zoom: wider.zoom,
-              duration: 300,
+              duration: HOVER_EASE_MS,
             });
           }
         }
@@ -620,7 +621,7 @@ export function Map({
       };
       map.on('moveend', finish);
       map.easeTo(
-        { center: origin.center, zoom: origin.zoom, duration: 300 },
+        { center: origin.center, zoom: origin.zoom, duration: HOVER_EASE_MS },
         { restoring: origin },
       );
     }, HOVER_RESTORE_DELAY_MS);

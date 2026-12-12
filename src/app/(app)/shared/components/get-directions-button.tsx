@@ -29,6 +29,7 @@ interface GetDirectionsButtonProps {
   text?: string;
   tooltip?: string;
   tooltipCopy?: string;
+  distance?: string;
 }
 
 function buildAddressString(data: Resource | ResultType): string {
@@ -69,6 +70,7 @@ export function GetDirectionsButton({
   text = '',
   tooltip,
   tooltipCopy,
+  distance,
 }: GetDirectionsButtonProps) {
   const { t } = useTranslation('common');
   const [open, setOpen] = useState(false);
@@ -114,7 +116,7 @@ export function GetDirectionsButton({
     <>
       <Map className="size-4 shrink-0" aria-hidden="true" />
       <span className="overflow-hidden break-words text-ellipsis">
-        {text || t('call_to_action.get_directions')}
+        {distance || text || t('call_to_action.get_directions')}
       </span>
     </>
   );

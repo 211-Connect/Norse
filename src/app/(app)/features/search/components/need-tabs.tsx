@@ -51,7 +51,7 @@ export function NeedTabs({
             role="tab"
             aria-selected={selected}
             className={cn(
-              'h-12 shrink-0 rounded-full border px-5 text-base font-medium whitespace-nowrap',
+              'h-10 shrink-0 rounded-full border px-4 text-sm font-medium whitespace-nowrap',
               TAP_AREA_BELOW_MD_CLASS,
               selected
                 ? 'border-primary bg-primary text-primary-foreground'

@@ -25,6 +25,7 @@ import { searchCoordinatesAtom } from '@/app/(app)/shared/store/search';
 
 import { useResultNavFromClick } from '../../hooks/useNavFrom';
 import { ActionTooltip, websiteHost } from './action-tooltip';
+import { roundedMilesText } from '../../utils/fold-miles';
 import { useCompactCard } from './compact-card-context';
 import { SearchCardComponentProps } from './types';
 import { useResourceCardEntry } from './use-resource-card-entry';
@@ -56,6 +57,8 @@ export function ActionButtonsComponent({
     appConfig.search.texts?.viewDetailsText || t('call_to_action.view_details');
   const viewDetailsButtonVariant =
     appConfig.search.texts?.viewDetailsButtonVariant ?? 'ghost';
+
+  const roundedDistance = roundedMilesText(distance);
 
   const detailsLink = (
     <Link
@@ -230,6 +233,7 @@ export function ActionButtonsComponent({
                 : undefined
             }
             tooltipCopy={compact ? result.address : undefined}
+            distance={compact ? roundedDistance : undefined}
           />
         )}
         {compact && seeMore}
