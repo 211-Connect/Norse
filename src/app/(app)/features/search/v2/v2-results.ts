@@ -4,9 +4,11 @@ import { transformFacetsToArray } from '@/app/(app)/shared/utils/toFacetsWithTra
 import { ensureUrlProtocol } from '@/utils';
 
 import {
+  crisisPinsOf,
   locationNote,
   totalOf,
   type V2Hit,
+  type V2Question,
   type V2Response,
 } from './v2-contract';
 import { typedTownLine, type TypedTownLine } from './v2-typed-town';
@@ -107,9 +109,11 @@ export function v2Results(
 
 export function needLabelsOf(
   data: V2Response | null | undefined,
+  answered?: V2Question,
 ): Map<string, string> {
   const labels = new Map<string, string>();
-  for (const question of data?.clarification?.questions ?? []) {
+  const questions = data?.clarification?.questions ?? [];
+  for (const question of answered ? [answered, ...questions] : questions) {
     for (const option of question.options ?? []) {
       if (option.parameter !== 'urgency' && option.label) {
         labels.set(option.value, option.label);
@@ -128,6 +132,14 @@ export function weakMatchText(
     text ||
     `No results found for your search. Need help? Call ${contactNumber ?? '211'}.`
   );
+}
+
+export function nonCrisisCount(
+  results: readonly Pick<ResultType, '_id'>[],
+  hits: Parameters<typeof crisisPinsOf>[0],
+): number {
+  const pins = new Set(crisisPinsOf(hits));
+  return results.filter((result) => !pins.has(result._id)).length;
 }
 
 export function weakNoteWithHits({
@@ -197,6 +209,7 @@ export type ResultsNote =
 export type ResultsNoteState = {
   weak: boolean;
   resultCount: number;
+  matchCount: number;
   page: number;
   contactNumber: string | undefined;
   loading: boolean;
@@ -210,13 +223,22 @@ export function resultsNoteOf(
       >
     | null
     | undefined,
-  { weak, resultCount, page, contactNumber, loading }: ResultsNoteState,
+  {
+    weak,
+    resultCount,
+    matchCount,
+    page,
+    contactNumber,
+    loading,
+  }: ResultsNoteState,
 ): ResultsNote | undefined {
   const line = typedTownLine(data);
   if (line?.kind === 'offer') return { kind: 'town', line };
   if (!loading) {
     const weakText =
-      page === 1 ? weakNoteWithHits({ weak, resultCount }) : undefined;
+      page === 1
+        ? weakNoteWithHits({ weak, resultCount: matchCount })
+        : undefined;
     if (weakText) {
       return { kind: 'weak', text: weakText, number: contactNumber ?? '211' };
     }

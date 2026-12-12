@@ -214,10 +214,11 @@ export function crisisViewOf(
 export const MAX_CRISIS_PINS = 3;
 
 export function crisisPinsOf(
-  hits: readonly Pick<V2Hit, '_id' | '_source' | 'crisis_pin'>[],
+  hits: readonly Pick<V2Hit, '_id' | '_source' | 'crisis_pin' | 'folded'>[],
 ): string[] {
   const ids: string[] = [];
   for (const hit of hits) {
+    if (hit.folded) continue;
     if (hit.crisis_pin !== true || ids.length >= MAX_CRISIS_PINS) break;
     ids.push(hit._id);
   }
@@ -338,6 +339,23 @@ export function pickedNeedChips(
     return label ? [{ code, label }] : [];
   });
 }
+
+export const needsNoMatchText = (
+  needs: readonly string[],
+  labels: ReadonlyMap<string, string>,
+): string => {
+  const names = pickedNeedChips(needs, labels).map((chip) => chip.label);
+  return names.length > 0 ? `for ${names.join(' or ')}` : 'for your answers';
+};
+
+export const answeredNeedQuestionOf = (
+  response: V2Response | undefined,
+  asked: readonly string[],
+) =>
+  response?.clarification.questions.find(
+    (q) =>
+      asked.includes(q.id) && q.options.some((o) => o.parameter === 'needs'),
+  );
 
 export const withoutNeed = (
   needs: readonly string[],
