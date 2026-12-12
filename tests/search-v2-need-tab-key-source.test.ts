@@ -16,3 +16,10 @@ test('the results page and the bridge key the tab pick on the same raw search', 
     assert.doesNotMatch(source, /urlSearch/, file);
   }
 });
+
+test('the bridge builds the shared result list once per input, not once per render', () => {
+  const source = read('components/v2-results-bridge.tsx');
+  assert.match(source, /useMemo\(\s*\(\) =>[\s\S]*?listWithLoaded\(/);
+  assert.equal(source.match(/listWithLoaded\(/g)?.length, 1);
+  assert.doesNotMatch(source, /results: v2\s*\?\s*listWithLoaded/);
+});

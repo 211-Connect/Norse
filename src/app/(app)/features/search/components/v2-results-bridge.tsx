@@ -101,6 +101,12 @@ export function V2ResultsBridge({
     tab: apiTabFirst ? (apiTabKey ?? undefined) : undefined,
   });
 
+  const listedResults = useMemo(
+    () =>
+      v2 ? listWithLoaded(v2.results, apiTabFirst, loaded.extraResults) : null,
+    [v2, apiTabFirst, loaded.extraResults],
+  );
+
   const failed = v2CallFailed({
     v2On: featureFlags.enableV2Api,
     query,
@@ -157,13 +163,7 @@ export function V2ResultsBridge({
               : {
                   ...base,
                   region: areaFromWords(data) ?? base.region,
-                  results: v2
-                    ? listWithLoaded(
-                        v2.results,
-                        apiTabFirst,
-                        loaded.extraResults,
-                      )
-                    : base.results,
+                  results: listedResults ?? base.results,
                   ...(v2
                     ? cappedListTotal(
                         v2.totalResults,
