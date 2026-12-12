@@ -106,7 +106,11 @@
     "location_name_placeholder": "سیټل، واشنګټن",
     "coords_placeholder": "-۱۲۲.۳۳۲۱،۴۷.۶۰۶۲",
     "radius_label": "ډیفالټ شعاع",
-    "radius_placeholder": "۲۵"
+    "radius_area_detail_label": "د سیمې هاخوا اضافي واټن",
+    "radius_placeholder": "۲۵",
+    "region_search_badge": "د سیمې لټون",
+    "radius_area_miles_label": "د سیمې هاخوا اضافي واټن، په میلونو کې",
+    "radius_area_help": "یوازې د سیمې لپاره خالي پریږدئ."
   },
   "query_params_label": "د پوښتنې پیرامیټونه",
   "query_param_overrides_default_location": "دا د پوښتنې پیرامیټر د ډیفالټ موقعیت ترتیب بدلوي",
@@ -262,5 +266,7 @@
   "scheduled_delivery_skipped_intro": "د {{title}} لپاره د {{date}} مهالویش شوی تحویلي نه ده لیږل شوې.",
   "scheduled_delivery_reason_empty": "ډایرکټرۍ هیڅ سرچینې نلري، نو د لیږلو لپاره هیڅ نه وو. برخې اضافه کړئ یا د دوی پوښتنې تنظیم کړئ.",
   "scheduled_delivery_test_rate_limited": "تاسو کولی شئ په یو ساعت کې تر {{max}} پورې ازموینې واستوئ. مهرباني وکړئ وروسته بیا هڅه وکړئ.",
-  "scheduled_delivery_test_empty": "دا ډایرکټرۍ لا تر اوسه سرچینې نلري، نو د لیږلو لپاره هیڅ شی نشته."
+  "scheduled_delivery_test_empty": "دا ډایرکټرۍ لا تر اوسه سرچینې نلري، نو د لیږلو لپاره هیڅ شی نشته.",
+  "image_unsupported_type": "مهرباني وکړئ د PNG، JPEG یا SVG انځور غوره کړئ.",
+  "edit_named": "{{name}} سمول"
 }

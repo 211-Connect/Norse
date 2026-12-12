@@ -43,6 +43,7 @@ src/app/(app)/
 │   ├── favorites/
 │   ├── printable-directories/
 │   ├── landing-pages/   SEO landing pages ([landing-pages.md](landing-pages.md))
+│   ├── resource-sitemap/ resource pages in the XML sitemap ([resource-sitemap.md](resource-sitemap.md))
 │   └── error/
 └── shared/           cross-feature code
 ```
@@ -78,7 +79,8 @@ successfully (since that instance started) gets default locales and **no
 login wall**.
 
 Every page is served with `Cache-Control: private, no-cache`, except resource
-detail pages (`private, max-age=1800`): all pages render per request (CSP
+detail pages (`private, max-age=1800`; `private, no-store` when the response
+consumed a `nav-from` cookie, see [nav-from.md](/docs/nav-from.md)): all pages render per request (CSP
 nonce, cookies), so none may sit in a shared cache. Cacheable HTML is
 ISS-2681 ([seo.md](/docs/seo.md)).
 

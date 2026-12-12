@@ -39,6 +39,7 @@
     "miles": "邁爾斯",
     "miles_short": "米",
     "any": "任何",
+    "area_only": "僅限區域",
     "taxonomies": "分類學",
     "suggestions": "建議",
     "use_my_location": "使用我的位置",
@@ -307,7 +308,8 @@
       "view_directory": "查看目錄",
       "include_search_location_label": "在此查詢中包含目前搜尋位置",
       "preview_label": "這樣就能保存它了。",
-      "location_conflict_warning": "此位置與目錄的預設位置不同，將會覆蓋預設位置。"
+      "location_conflict_warning": "此位置與目錄的預設位置不同，將會覆蓋預設位置。",
+      "add_to_section_description": "此搜尋將會新增至「{{section}}」的「{{directory}}」部分。"
     },
     "save_list": {
       "open": "將清單儲存到可列印目錄",
@@ -325,7 +327,25 @@
       "create_section_option": "建立“{{heading}}”部分",
       "success": "查詢結果已儲存至可列印目錄",
       "error": "無法將查詢儲存到目錄"
+    },
+    "edit_source": {
+      "trigger": "更新搜尋",
+      "dialog_title": "更新可列印目錄中的搜尋",
+      "dialog_description": "這將取代“{{index}}”部分中的“{{section}}”搜尋。 {{directory}}",
+      "success": "搜尋已在可列印目錄中更新",
+      "error": "無法更新目錄中的搜尋"
+    },
+    "search_context": {
+      "editing": "您正在編輯“{{index}}”部分中的搜尋“{{section}}”。保存後，它將被此搜尋替換。 {{directory}}",
+      "adding": "儲存後，此搜尋將會新增至「{{section}}」的「{{directory}}」部分。",
+      "back_to_directory": "回目錄",
+      "dismiss": "停止編輯可列印目錄"
     }
   },
-  "alert_date": "提醒日期"
+  "alert_date": "提醒日期",
+  "map": {
+    "controls_label": "地圖縮放",
+    "zoom_in": "放大",
+    "zoom_out": "縮小"
+  }
 }

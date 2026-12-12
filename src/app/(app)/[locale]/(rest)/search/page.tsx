@@ -1,3 +1,4 @@
+import { areaDistance } from '@/types/areaSearch';
 import { getCookies } from 'cookies-next/server';
 import { cookies, headers } from 'next/headers';
 import { Metadata } from 'next/types';
@@ -10,6 +11,8 @@ import { DEFAULT_SEARCH_CARD_LAYOUT } from '@/app/(app)/features/search/types/ca
 import { PageWrapper } from '@/app/(app)/shared/components/page-wrapper';
 import initTranslations from '@/app/(app)/shared/i18n/i18n';
 import { findResources } from '@/app/(app)/shared/services/search-service';
+import { readRefinementNavFrom } from '@/app/(app)/shared/lib/nav-from/nav-from-server';
+import type { RefinementNavFrom } from '@/app/(app)/shared/lib/nav-from/nav-from';
 import { type ResultType } from '@/app/(app)/shared/store/results';
 import { getAppConfigWithoutHost } from '@/app/(app)/shared/utils/appConfig';
 import { toPinsQuery } from '@/app/(app)/shared/lib/search-params';
@@ -38,6 +41,7 @@ const i18nNamespaces = ['page-search', 'page-resource', 'page-list', 'common'];
 const getPageData = cache(async function (
   locale: string,
   rawParams: RawSearchParams,
+  navFrom: RefinementNavFrom | undefined,
 ) {
   const appConfig = await getAppConfigWithoutHost(locale);
 
@@ -88,6 +92,7 @@ const getPageData = cache(async function (
   let results: ResultType[] = [];
   let totalResults = 0;
   let filters: FiltersMap = {};
+  let searchId: string | undefined;
 
   const searchResult = await findResources(
     searchQuery,
@@ -96,6 +101,7 @@ const getPageData = cache(async function (
     limit,
     appConfig.tenantId,
     appConfig.search.searchEngine,
+    { navFrom, cacheHitEvent: { widgetId } },
   );
 
   if (!searchResult) {
@@ -107,6 +113,7 @@ const getPageData = cache(async function (
     results = searchResult.results as ResultType[];
     totalResults = searchResult.totalResults;
     filters = searchResult.filters;
+    searchId = searchResult.searchId;
   }
 
   const { resources, t } = await initTranslations(
@@ -123,6 +130,7 @@ const getPageData = cache(async function (
     filters,
     results,
     totalResults,
+    searchId,
     pinsQuery,
     page,
     resources,
@@ -203,6 +211,7 @@ export default async function SearchPage({
     filters,
     results,
     totalResults,
+    searchId,
     resources,
     searchQuery,
     widgetId,
@@ -213,7 +222,12 @@ export default async function SearchPage({
     pinsQuery,
     page: currentPage,
     appConfig,
-  } = await getPageData(locale, searchParamsResult);
+  } = await getPageData(
+    locale,
+    searchParamsResult,
+    // The page change or refinement that led here, consumed by the proxy (docs/nav-from.md).
+    await readRefinementNavFrom(),
+  );
   const aiSearchAlert = envelope.a;
   const listTotal = appConfig.search.showAllResultsOnMap
     ? Math.min(totalResults, MAP_PINS_LIMIT)
@@ -247,10 +261,14 @@ export default async function SearchPage({
           isTotalCapped: listTotal < totalResults,
           pinsQuery,
           currentPage,
+          searchId,
           filters,
           sort: searchQuery.sort ?? 'relevance',
           coordinates: searchQuery.coordinates ?? null,
           region: searchQuery.region ?? null,
+          regionMiles: searchQuery.region
+            ? (areaDistance(searchQuery.distance) ?? 0)
+            : 0,
         }}
       >
         <SearchPageShell

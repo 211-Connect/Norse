@@ -39,6 +39,7 @@
     "miles": "Millas",
     "miles_short": "mi",
     "any": "Cualquier",
+    "area_only": "Solo en la zona",
     "taxonomies": "Taxonomías",
     "suggestions": "Sugerencias",
     "use_my_location": "Usar mi ubicación",
@@ -307,7 +308,8 @@
       "view_directory": "Ver directorio",
       "include_search_location_label": "Incluir la ubicación de búsqueda actual en esta consulta.",
       "preview_label": "Así es como se guardará",
-      "location_conflict_warning": "Esta ubicación es diferente de la ubicación predeterminada del directorio y la sobrescribirá."
+      "location_conflict_warning": "Esta ubicación es diferente de la ubicación predeterminada del directorio y la sobrescribirá.",
+      "add_to_section_description": "Esta búsqueda se agregará a la sección “{{section}}” de “{{directory}}”."
     },
     "save_list": {
       "open": "Guardar la lista en el directorio imprimible",
@@ -325,7 +327,25 @@
       "create_section_option": "Crear sección “{{heading}}”",
       "success": "Consulta guardada en el directorio imprimible",
       "error": "No se pudo guardar la consulta en el directorio."
+    },
+    "edit_source": {
+      "trigger": "Actualizar búsqueda",
+      "dialog_title": "Actualizar la búsqueda en el directorio imprimible",
+      "dialog_description": "Esto reemplaza la búsqueda {{index}} en la sección “{{section}}” de “{{directory}}”.",
+      "success": "Búsqueda actualizada en el directorio imprimible",
+      "error": "No se pudo actualizar la búsqueda en el directorio."
+    },
+    "search_context": {
+      "editing": "Estás editando la búsqueda {{index}} en la sección “{{section}}” de “{{directory}}”. Al guardar, se reemplazará con esta búsqueda.",
+      "adding": "Al guardar, se agregará esta búsqueda a la sección “{{section}}” de “{{directory}}”.",
+      "back_to_directory": "Volver al directorio",
+      "dismiss": "Deje de editar el directorio imprimible"
     }
   },
-  "alert_date": "Fecha de alerta"
+  "alert_date": "Fecha de alerta",
+  "map": {
+    "controls_label": "Zoom del mapa",
+    "zoom_in": "Dar un golpe de zoom",
+    "zoom_out": "Aleja la vista"
+  }
 }

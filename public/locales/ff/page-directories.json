@@ -106,7 +106,11 @@
     "location_name_placeholder": "Seatel, WA",
     "coords_placeholder": "-122,3321,47,6062",
     "radius_label": "Radiis gonɗo e mbaydi",
-    "radius_placeholder": "25"
+    "radius_area_detail_label": "Ɓeydagol woɗɗude caggal nokku oo",
+    "radius_placeholder": "25",
+    "region_search_badge": "Njiylawu diiwaan",
+    "radius_area_miles_label": "Ɓeydagol woɗɗude caggal nokku oo, e kilooji",
+    "radius_area_help": "Accu ko woodi ngam nokku oo tan."
   },
   "query_params_label": "Paraamuuji naamne",
   "query_param_overrides_default_location": "Ooɗoo parameeter naamnal ina fooɗa konfiguraasiyoŋ nokkuure gonnde",
@@ -262,5 +266,7 @@
   "scheduled_delivery_skipped_intro": "Ko jogori arde e {{title}} ngam {{date}} neldaaka.",
   "scheduled_delivery_reason_empty": "Reggindo ngoo alaa kaɓirɗe, ko ɗum waɗi alaa ko neldata. Ɓeydu taƴe walla njuɓɓin naamne mum en.",
   "scheduled_delivery_test_rate_limited": "Aɗa waawi neldude haa {{max}} jarribooji e waktu gooto. Tiiɗno, ƴeewto kadi caggal.",
-  "scheduled_delivery_test_empty": "Ooɗoo regginorde alaa tawo kaɓirɗe, ɗum noon alaa ko neldata."
+  "scheduled_delivery_test_empty": "Ooɗoo regginorde alaa tawo kaɓirɗe, ɗum noon alaa ko neldata.",
+  "image_unsupported_type": "Suɓo natal PNG, JPEG walla SVG",
+  "edit_named": "Waylu @@__PH_0_@@ {{name}}"
 }

@@ -322,6 +322,7 @@ name** is what you query.
 | `norse.response.parse.size` | `norse_response_parse_size_bytes` | histogram (By) | `dependency`, `operation` | `src/lib/telemetry/dependency.ts` |
 | `norse.arcjet.decisions` | `norse_arcjet_decisions_total` | counter | `conclusion`, `enforced`, `reason_type`, `route`, `host`, `aj_signals_present`, `client_class`, `signal_count` | `src/lib/telemetry/arcjet.ts` |
 | `norse.arcjet.request_signals` | `norse_arcjet_request_signals_total` | counter | `signal`, `host`, `route`, `served` | `src/lib/telemetry/arcjet.ts`; signals in `src/lib/arcjet/signals.ts`, see "Request signals" below |
+| `norse.arcjet.bot_identities` | `norse_arcjet_bot_identities_total` | counter | `kind`, `evidence`, `conclusion`, `enforced`, `host`, `route`, `aj_signals_present` | `src/lib/telemetry/arcjet.ts`; one sample per decision with an Arcjet bot identity (`identity` on the bot reason) |
 | `norse.arcjet.served_denied` | `norse_arcjet_served_denied_total` | counter | `host`, `route` | `src/lib/telemetry/arcjet.ts` (DENIED_NOT_ENFORCED that was still served) |
 | `norse.arcjet.burst_active` | `norse_arcjet_burst_active` | observable gauge | `host` | `src/lib/telemetry/arcjet.ts` (1 while this instance has the host in burst mode) |
 | `norse.arcjet.rule_results` | `norse_arcjet_rule_results_total` | counter | `rule`, `mode` (`LIVE`\|`DRY_RUN`), `outcome` (`match`\|`undetermined`\|`error`), `conclusion` (of the decision), `enforced`, `host`, `human_hint` (`signals`\|`returning`\|`same_origin`\|`none`) | `src/lib/telemetry/arcjet.ts`; rule names and outcomes in `src/lib/arcjet/rule-results.ts`, see [bot-protection.md](/docs/bot-protection.md) ("Rules") |
@@ -330,6 +331,9 @@ name** is what you query.
 | `norse.load_shed` | `norse_load_shed_total` | counter | `limit` (`concurrency`\|`minute`), `tenant` (id or `unknown`) | `src/lib/load-shed/report.ts` |
 | `norse.load_shed.in_flight` | `norse_load_shed_in_flight` | observable gauge | `tenant` (id or `unknown`) | `src/lib/load-shed/http-hook.ts` |
 | `norse.search.requests` | `norse_search_requests_total` | counter | `api`, `cache_hit`, `limit` | `src/lib/telemetry/search.ts` |
+| `norse.cache.requests` | `norse_cache_requests_total` | counter | `feature` (cache key prefix, e.g. `search_results`), `outcome` (`memory`\|`redis`\|`miss`\|`refresh`) | `src/lib/telemetry/cache.ts`, one per `withCache` call ([caching.md](/docs/caching.md#metrics)) |
+| `norse.cache.writes` | `norse_cache_writes_total` | counter | `feature`, `compressed` | `src/lib/telemetry/cache.ts`, one per Redis write |
+| `norse.cache.written_bytes` | `norse_cache_written_bytes_total` | counter (bytes) | `feature`, `compressed` | `src/lib/telemetry/cache.ts`, stored size after gzip |
 | `norse.jobs.runs` | `norse_jobs_runs_total` | counter | `task`, `result` | `src/lib/telemetry/jobs.ts` |
 | `norse.jobs.duration` | `norse_jobs_duration_seconds` | histogram (s) | `task`, `result` | `src/lib/telemetry/jobs.ts` |
 | `norse.jobs.last_success` | `norse_jobs_last_success_seconds` | observable gauge (s, unix time) | `task` | `src/lib/telemetry/jobs.ts` |
@@ -344,7 +348,7 @@ hosts, which is fine:
   `umami`, `ems`, `webhook`, `translation`, `other`
 - `operation`: per dependency, from the fixed list in
   `src/lib/telemetry/dependency.ts` (e.g. `search_v1`, `search_v2`,
-  `resource_get`, `decide`, `get`/`set`/`incr`/`del`, `tenant_basic_config`,
+  `resource_get`, `decide`, `get`/`set`/`incr`/`del`/`multi`, `tenant_basic_config`,
   `auth_session`, `token`, `share`, `alert`, `azure`); anything unknown maps to
   `other`
 - `outcome`: `ok` \| `timeout` \| `error`
@@ -358,6 +362,8 @@ hosts, which is fine:
   `other`
 - `reason_type`: Arcjet's reason (`BOT`, `FILTER`, `RATE_LIMIT`, `ERROR`, ...)
   or `THREW`, `NO_CLIENT_IP`, `none`
+- `kind` (bot identities): `AI_AGENT` \| `AI_CRAWLER` \| `AUTOMATION` \| `OTHER`
+- `evidence` (bot identities): `UNVERIFIED` \| `FINGERPRINT` (Advanced Signals browser checks failed) \| `IP` \| `SIGNATURE`
 - `limit`: `le25` \| `le50` \| `gt50` (page size; 25 is the default) on
   `norse_search_requests_total`; `concurrency` \| `minute` on
   `norse_load_shed_total`
@@ -537,7 +543,7 @@ the print action; don't change how its context is propagated.
 
 | Group | Fields |
 | --- | --- |
-| Decision | `decision_id`, `conclusion`, `enforced`, `reason_type`, `denied_bots`, `allowed_bots`, `bot_verified`, `bot_spoofed`, `ttl`, `rule_results` (`rule:mode:outcome`, comma-joined; matched, undetermined or failed rules only), `error_type`, `error_message`, `duration_ms`, `event_loop_utilization`, `burst`, `sampled_out_since_last` |
+| Decision | `decision_id`, `conclusion`, `enforced`, `reason_type`, `denied_bots`, `allowed_bots`, `bot_verified`, `bot_spoofed`, `bot_kind`, `bot_id`, `bot_operator`, `bot_evidence`, `bot_identity_spoofed`, `bot_delegated` (Arcjet's primary bot identity, SDK 1.16+; `bot_kind=AUTOMATION` with `bot_evidence=FINGERPRINT` is the Advanced Signals verdict, reported even while `ARCJET_SIGNALS` is allowed), `ttl`, `rule_results` (`rule:mode:outcome`, comma-joined; matched, undetermined or failed rules only), `error_type`, `error_message`, `duration_ms`, `event_loop_utilization`, `burst`, `sampled_out_since_last` |
 | Request | `host`, `tenant_id`, `route` (`search`, `resource`, `details`, `print`, `pins`), `method`, `url_path` (never the query), `locale`, `query_keys` (sorted key names only), `is_rsc`, `is_prefetch`, `is_server_action` |
 | Print only | `ids_requested`, `ids_unique` |
 | Client headers (values, ≤256 chars; `accept-language` ≤64) | `h_user_agent`, `h_accept`, `h_accept_language`, `h_accept_encoding`, `h_sec_ch_ua`, `h_sec_ch_ua_mobile`, `h_sec_ch_ua_platform`, `h_sec_fetch_site`, `h_sec_fetch_mode`, `h_sec_fetch_dest`, `h_sec_fetch_user`, `h_upgrade_insecure_requests`, `h_priority`, `h_dnt`, `h_sec_gpc`, `h_cache_control`, `h_pragma`, `h_via`, `h_x_requested_with`. Quality weights are written `q:0.9` (not `q=0.9`), because the collector's backstop redacts any `q=` value. The `h_` prefix keeps them clear of the collector's deleted keys |
@@ -562,6 +568,7 @@ order and TLS fingerprints (JA3/JA4) are not available in Next.
 | DENY / DENIED_NOT_ENFORCED | ≤ `ARCJET_LOG_DENY_PER_MIN` (default 5) per minute per (`reason_type`, `denied_bots`), with `sampled_out_since_last` |
 | ERROR / THREW / NO_CLIENT_IP | ≤ 20 per minute |
 | a DRY_RUN rule matched, or a rule was undetermined or failed (on an otherwise unlogged ALLOW) | ≤ 20 per minute per (route, rule, outcome) |
+| Advanced Signals flagged automation (`bot_kind=AUTOMATION`, `bot_evidence=FINGERPRINT`) on an otherwise unlogged decision | ≤ 20 per minute per route (key `<route>:signals:automation`); exact counts in `norse_arcjet_bot_identities_total` |
 | overall | hard cap `ARCJET_LOG_MAX_PER_MIN` (default 600) |
 
 Exact counts always come from `norse_arcjet_decisions_total`. Expected
@@ -584,7 +591,7 @@ Unchanged: `url.path`, `arcjet.enforced`, `arcjet.conclusion`,
 not personal): `arcjet.host`, `arcjet.tenant_id`, `arcjet.route`,
 `arcjet.method`, `arcjet.denied_bots`, `arcjet.ttl`,
 `arcjet.client.signature`, `arcjet.client.returning`,
-`arcjet.aj_signals_present`, `arcjet.burst`, `arcjet.ref_path_empty`,
+`arcjet.aj_signals_present`, `arcjet.bot.kind`, `arcjet.bot.evidence`, `arcjet.burst`, `arcjet.ref_path_empty`,
 `arcjet.checks`. No user agent or raw headers on spans: they are in the
 record, joined by `trace_id` / `decision_id`.
 
@@ -736,7 +743,8 @@ grafana :3001  (datasources: prometheus, loki, tempo)
   production dashboards use), with exemplar/`trace_id` → Tempo and Tempo →
   Loki/metrics links.
 
-1. `docker compose up` (or your usual local stack).
+1. `docker compose --profile observability up` (add the profiles of your usual
+   local stack, e.g. `--profile deps`).
 2. Exercise a code path that calls the Norse API (e.g. load the search page).
 3. Open Grafana (`http://localhost:3001`, `admin`/`admin`) → **Explore**:
    - **Tempo**: `{ resource.service.name = "norse-app" }` — a request root

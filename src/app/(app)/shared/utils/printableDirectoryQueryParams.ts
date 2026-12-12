@@ -1,5 +1,5 @@
 import { SearchQueryApiDto } from '@/lib/api/generated/data-contracts';
-import { isRegionId } from '@/types/areaSearch';
+import { areaDistance, isRegionId } from '@/types/areaSearch';
 
 import type { QueryType } from '../lib/search-utils';
 import type { FindResourcesQuery } from '../services/search-service';
@@ -31,9 +31,13 @@ export function toQuerySourceParams(
   if (rawParams.coords) {
     params.coords = String(rawParams.coords);
 
-    // An area is searched as its shape, so it has no radius.
+    // With an area the radius is miles past its outline, capped; "Area
+    // only" is stored as 0 so the source overrides the directory's default
+    // radius like it overrides its location (docs/area-search.md).
     if (isRegionId(rawParams.region)) {
       params.region = rawParams.region;
+      params.distance =
+        areaDistance(rawParams.distance as string | number) ?? 0;
     } else if (rawParams.distance) {
       params.distance = Number(rawParams.distance);
     }

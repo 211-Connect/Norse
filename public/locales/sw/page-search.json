@@ -29,5 +29,17 @@
   "age_filter_placeholder": "Ingiza umri",
   "ai_broadened_results_alert": "Tulionyesha matokeo mapana zaidi kwa sababu ombi lako linaweza kuhitaji maelezo zaidi. Unaweza kuboresha kwa kutumia mada au mapendekezo.",
   "ai_broadened_results_alert_low_info": "Tulionyesha matokeo mapana zaidi kwa sababu utafutaji wako unaweza kuhitaji maelezo zaidi. Unaweza kuboresha kwa kutumia mada au mapendekezo.",
-  "ai_broadened_results_alert_low_confidence": "Tulionyesha matokeo mapana zaidi kwa sababu hatukuwa na uhakika kuhusu ulinganifu bora. Unaweza kuboresha kwa kutumia mada au mapendekezo."
+  "ai_broadened_results_alert_low_confidence": "Tulionyesha matokeo mapana zaidi kwa sababu hatukuwa na uhakika kuhusu ulinganifu bora. Unaweza kuboresha kwa kutumia mada au mapendekezo.",
+  "map_legend_reach": "Ndani ya maili {{miles}} kutoka {{name}}",
+  "radius_hint_area_only": "Kuonyesha huduma zilizopo katika eneo hili au kuhudumia.",
+  "radius_hint_located": "Inaonyesha huduma zilizopo ndani ya maili {{miles}} kutoka eneo hili, au kuhudumia.",
+  "radius_hint_serving": "Inaonyesha huduma zilizopo katika eneo hili, au kuhudumia maeneo ndani ya maili {{miles}} kutoka humo.",
+  "map_site_title_other": "Rasilimali za {{count}} katika eneo hili",
+  "map_legend_label": "Hadithi ya ramani",
+  "map_legend_area": "Eneo la utafutaji: {{name}}",
+  "map_legend_list": "Kwenye ukurasa huu",
+  "map_legend_user": "Eneo lako",
+  "map_legend_other": "Kwenye ukurasa mwingine",
+  "map_legend_site": "Rasilimali katika anwani moja (kuza karibu)",
+  "map_pins_loading": "Inapakia maeneo yote…"
 }

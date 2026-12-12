@@ -1,4 +1,4 @@
-import type { AreaMatch, Unlocated } from './areaSearch';
+import type { RadiusMatch, Unlocated } from './areaSearch';
 import { ResourceDirectoryBadgeListItem } from '@/payload/collections/ResourceDirectories/types/badge';
 import { ResourceDirectory } from '@/payload/payload-types';
 
@@ -181,8 +181,8 @@ export type AppConfig = {
     resultsLimit: number;
     showAllResultsOnMap: boolean;
     pinnedResourcesMode: 'ignore' | 'boost' | 'top';
-    /** Sent as `area_match` with every area search (`region`). */
-    areaMatch: AreaMatch;
+    /** Sent as `radius_match` with every area search with a radius. */
+    radiusMatch: RadiusMatch;
     /** Sent as `unlocated` with every area search (`region`). */
     unlocatedInAreaSearch: Unlocated;
     texts?: {

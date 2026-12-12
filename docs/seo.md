@@ -1,8 +1,8 @@
 # Technical SEO on existing pages
 
 What Norse tells search engines about the pages it already serves. Today that is which URL is a resource page's
-own (its canonical). Landing pages, their sitemaps, hreflang and caching are in
-[landing-pages.md](landing-pages.md).
+own (its canonical) and the resource pages in the XML sitemap ([resource-sitemap.md](resource-sitemap.md)).
+Landing pages, their sitemaps, hreflang and caching are in [landing-pages.md](landing-pages.md).
 
 ## Resource detail pages (`/[locale]/search/[id]`, ISS-2678)
 
@@ -36,11 +36,16 @@ Tests: `tests/resource-seo.test.ts`.
 Old pagination links with a doubled locale prefix get a `301` to the single-prefix URL, so Search Console moves
 them from 404 to "Page with redirect". See [locale-routing.md](locale-routing.md#repeated-locale-prefix-eses).
 
+## Resource pages in the sitemap (ISS-2679)
+
+`/sitemaps/resources-{n}.xml`, listed in `/sitemap.xml`, name every resource page on the canonical host with
+`lastmod` from the record's `_sync.contentChangedAt`. Built nightly by a Payload job from a Norse-API listing and
+served only from Redis and memory: [resource-sitemap.md](resource-sitemap.md).
+
 ## Not built yet (sub-issues of ISS-2672)
 
 | Piece | Ticket | Blocked on |
 | --- | --- | --- |
-| Resource pages in the sitemap (`/sitemaps/resources-{n}.xml` in the landing-page index, [landing-pages.md](landing-pages.md#sitemaps)) | ISS-2679 | Norse-API has no endpoint that lists a tenant's resources; `/search` stops at 10,000 results |
 | Canonical on `/search` pages | ISS-2680 | the landing page → query → topic card design (`query_label` is part of the intent) |
 | Cacheable HTML for anonymous visitors | ISS-2681 | Arcjet bypass on cache hits, per-visitor HTML, first-visit cookies, Cloudflare rules |
 

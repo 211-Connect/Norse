@@ -40,6 +40,7 @@ test('a geocoder failure keeps the analytics payload, with an empty location', a
     searchMode: 'area',
     searchRegionId: 'county:17031',
     searchRegionType: 'county',
+    searchRadius: '0',
   });
 });
 

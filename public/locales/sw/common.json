@@ -39,6 +39,7 @@
     "miles": "Maili",
     "miles_short": "mi",
     "any": "Yoyote",
+    "area_only": "Eneo pekee",
     "taxonomies": "Taxonomies",
     "suggestions": "Mapendekezo",
     "use_my_location": "Tumia mahali pangu",
@@ -307,7 +308,8 @@
       "view_directory": "Tazama saraka",
       "include_search_location_label": "Jumuisha eneo la utafutaji la sasa katika hoja hii",
       "preview_label": "Hivi ndivyo itakavyookolewa",
-      "location_conflict_warning": "Eneo hili ni tofauti na eneo chaguo-msingi la saraka na litaibadilisha"
+      "location_conflict_warning": "Eneo hili ni tofauti na eneo chaguo-msingi la saraka na litaibadilisha",
+      "add_to_section_description": "Utafutaji huu utaongezwa kwenye sehemu ya “{{section}}” ya “{{directory}}”."
     },
     "save_list": {
       "open": "Hifadhi orodha kwenye saraka inayoweza kuchapishwa",
@@ -325,7 +327,25 @@
       "create_section_option": "Unda sehemu ya “{{heading}}”",
       "success": "Hoja imehifadhiwa kwenye saraka inayoweza kuchapishwa",
       "error": "Haiwezi kuhifadhi hoja kwenye saraka"
+    },
+    "edit_source": {
+      "trigger": "Sasisha utafutaji",
+      "dialog_title": "Sasisha utafutaji katika saraka inayoweza kuchapishwa",
+      "dialog_description": "Hii inachukua nafasi ya utafutaji {{index}} katika sehemu ya “{{section}}” ya “{{directory}}”.",
+      "success": "Utafutaji ulisasishwa katika saraka inayoweza kuchapishwa",
+      "error": "Haiwezi kusasisha utafutaji kwenye saraka"
+    },
+    "search_context": {
+      "editing": "Unahariri utafutaji {{index}} katika sehemu ya “{{section}}” ya “{{directory}}”. Kuhifadhi kutabadilisha utafutaji huu.",
+      "adding": "Kuhifadhi kutaongeza utafutaji huu kwenye sehemu ya “{{section}}” ya “{{directory}}”.",
+      "back_to_directory": "Rudi kwenye saraka",
+      "dismiss": "Acha kuhariri saraka inayoweza kuchapishwa"
     }
   },
-  "alert_date": "Tarehe ya tahadhari"
+  "alert_date": "Tarehe ya tahadhari",
+  "map": {
+    "controls_label": "Kuza ramani",
+    "zoom_in": "Kuza karibu",
+    "zoom_out": "Zoom nje"
+  }
 }

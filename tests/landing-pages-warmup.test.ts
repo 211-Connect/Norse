@@ -7,7 +7,7 @@ import { stableHash } from '../src/utilities/withCache';
 const appConfig = {
   search: {
     searchEngine: 'classic',
-    areaMatch: 'any',
+    radiusMatch: 'located',
     unlocatedInAreaSearch: 'virtual',
   },
 } as never;
@@ -40,7 +40,12 @@ describe('landing search builder', () => {
     assert.equal(query.region, 'county:53053');
     assert.equal(query.location, 'Pierce County');
     assert.equal(query.queryType, 'taxonomy');
-    assert.equal(query.areaMatch, 'any');
+    assert.equal(query.radiusMatch, 'located');
+    assert.equal(
+      query.distance,
+      undefined,
+      'the plain page searches the area only',
+    );
   });
 
   test('refinements change the key, other query keys do not', async () => {

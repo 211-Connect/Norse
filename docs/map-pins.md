@@ -51,7 +51,11 @@ MapContainer
   5 minutes after the last search that used it), the browser
   (`Cache-Control: private, max-age=3600`) and Redis for 6 hours under
   `search_pins:<tenant>:<locale>:<hash>`, an empty result included (a failure
-  is never cached). Search results stay in Redis for an hour, so after a data
+  is never cached). Redis is read for every request but written only for a
+  cacheable search: a category search with no filters or organization,
+  everywhere or in a region, or a landing page's own search
+  (`isCacheablePinsQuery`, [caching.md](caching.md#which-searches-are-written-to-redis)).
+  Values over 8 KB are gzipped. Search results stay in Redis for an hour, so after a data
   import the map can lag the list by up to 5 hours. An import can also give a
   resource a new `_id`, so the list's own results are dropped from the pins by
   `_id` or resource id (`omitPagePins`); otherwise each would count twice at
@@ -68,9 +72,10 @@ MapContainer
 - **AI classification.** It needs no special handling: results load through
   `GET /search`, so pins use the same request. Pins are skipped only when the
   clarify dialog opens over the page and hides the map.
-- **Area search.** Pins take the same `region`, `area_match` and
-  `unlocated` as the list, so they show the same resources; the map
-  draws the area's outline under them (see docs/area-search.md).
+- **Area search.** Pins take the same `region`, `distance`, `radius_match`
+  and `unlocated` as the list, so they show the same resources; the map
+  draws the area's outline, and any radius past it, under them (see
+  docs/area-search.md).
 
 ## Map behavior
 

@@ -106,7 +106,11 @@
     "location_name_placeholder": "华盛顿州西雅图",
     "coords_placeholder": "-122.3321,47.6062",
     "radius_label": "默认半径",
-    "radius_placeholder": "25"
+    "radius_area_detail_label": "超出该区域的额外距离",
+    "radius_placeholder": "25",
+    "region_search_badge": "区域搜索",
+    "radius_area_miles_label": "该区域以外的额外距离，以英里为单位",
+    "radius_area_help": "仅将该区域留空。"
   },
   "query_params_label": "查询参数",
   "query_param_overrides_default_location": "此查询参数会覆盖默认位置配置。",
@@ -262,5 +266,7 @@
   "scheduled_delivery_skipped_intro": "预定发送给 {{title}} 的邮件未发送。 {{date}}",
   "scheduled_delivery_reason_empty": "该目录没有任何资源，因此没有内容可以发送。请添加分类或调整查询语句。",
   "scheduled_delivery_test_rate_limited": "您每小时最多可以发送 {{max}} 次测试。请稍后再试。",
-  "scheduled_delivery_test_empty": "该目录目前没有任何资源，所以没有什么可以发送的。"
+  "scheduled_delivery_test_empty": "该目录目前没有任何资源，所以没有什么可以发送的。",
+  "image_unsupported_type": "请选择 PNG、JPEG 或 SVG 格式的图像。",
+  "edit_named": "编辑 {{name}}"
 }

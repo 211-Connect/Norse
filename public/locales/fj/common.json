@@ -39,6 +39,7 @@
     "miles": "Maile",
     "miles_short": "mi",
     "any": "Dua",
+    "area_only": "Vanua ga",
     "taxonomies": "Veimataqali",
     "suggestions": "Vakatutu",
     "use_my_location": "Vakayagataka na noqu vanua .",
@@ -307,7 +308,8 @@
       "view_directory": "Raica na dairekita",
       "include_search_location_label": "Vakacuruma na vanua ni vakasaqaqara ena gauna oqo ena taro oqo",
       "preview_label": "Oqo na sala ena vakabulai kina .",
-      "location_conflict_warning": "Na vanua oqo e duidui mai na vanua ni dairekita ni default ka na vakasuka sobu ."
+      "location_conflict_warning": "Na vanua oqo e duidui mai na vanua ni dairekita ni default ka na vakasuka sobu .",
+      "add_to_section_description": "Na vakasaqaqara oqo ena vakacurumi ki na “{{section}}” iwasewase ni “{{directory}}”."
     },
     "save_list": {
       "open": "Maroroya na lisi ki na dairekita ni tabaki",
@@ -325,7 +327,25 @@
       "create_section_option": "Cakava na iwasewase ni “@@__PH_0_@@” {{heading}}",
       "success": "Taro maroroi ki na dairekita ni tabaki",
       "error": "Sega ni rawa ni maroroi na taro ki na dairekita"
+    },
+    "edit_source": {
+      "trigger": "Vakavoutaka na vakasaqaqara",
+      "dialog_title": "Vakavoutaka na vakasaqaqara ena dairekita e rawa ni tabaki",
+      "dialog_description": "Oqo e sosomitaka na vakasaqaqara {{index}} ena “@@__PH_1_@@” iwasewase ni “@@__PH_2_@@”. {{section}} {{directory}}",
+      "success": "Vakasaqaqara vakavoutaki ena dairekita tabaki",
+      "error": "Sega ni rawa ni vakavoutaki na vakasaqaqara ena dairekita"
+    },
+    "search_context": {
+      "editing": "O sa vakadodonutaka tiko na vakasaqaqara @@__PH_0_@@ ena “@@__PH_1_@@” iwasewase ni “@@__PH_2_@@@”. Na maroroi ena sosomitaka na vakasaqaqara oqo. {{index}} {{section}} {{directory}}",
+      "adding": "Na vakabulai ena vakuria na vakasaqaqara oqo ki na “{{section}}” iwasewase ni “{{directory}}”.",
+      "back_to_directory": "Lesu tale ki na dairekita",
+      "dismiss": "Tarova na kena vakadodonutaki na dairekita e rawa ni tabaki ."
     }
   },
-  "alert_date": "Siga ni veivakaroti"
+  "alert_date": "Siga ni veivakaroti",
+  "map": {
+    "controls_label": "Vakalevutaka na mape",
+    "zoom_in": "Vakarabailevutaka",
+    "zoom_out": "Vakarabailevutaka"
+  }
 }

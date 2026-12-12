@@ -106,7 +106,11 @@
     "location_name_placeholder": "ワシントン州シアトル",
     "coords_placeholder": "-122.3321,47.6062",
     "radius_label": "デフォルトの半径",
-    "radius_placeholder": "25"
+    "radius_area_detail_label": "エリア外の追加距離",
+    "radius_placeholder": "25",
+    "region_search_badge": "地域検索",
+    "radius_area_miles_label": "エリア外の追加距離（マイル）",
+    "radius_area_help": "エリアのみを空欄にしてください。"
   },
   "query_params_label": "クエリパラメータ",
   "query_param_overrides_default_location": "このクエリパラメータは、デフォルトのロケーション設定を上書きします。",
@@ -262,5 +266,7 @@
   "scheduled_delivery_skipped_intro": "{{title}} から {{date}} への予定されていた配達は送信されませんでした。",
   "scheduled_delivery_reason_empty": "ディレクトリにリソースがないため、送信するものがありませんでした。セクションを追加するか、クエリを調整してください。",
   "scheduled_delivery_test_rate_limited": "1時間に最大{{max}}件のテストを送信できます。しばらくしてからもう一度お試しください。",
-  "scheduled_delivery_test_empty": "このディレクトリにはまだリソースがないので、送信するものはありません。"
+  "scheduled_delivery_test_empty": "このディレクトリにはまだリソースがないので、送信するものはありません。",
+  "image_unsupported_type": "PNG、JPEG、またはSVG画像を選択してください。",
+  "edit_named": "{{name}} を編集"
 }

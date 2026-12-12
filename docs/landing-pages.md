@@ -6,7 +6,7 @@ regions and topics in Payload. Norse generates a page for every region × topic
 pair, in every locale the tenant has enabled, and lists each page in the
 sitemaps so search engines find it.
 
-**Status: built; Playwright e2e tests come later.**
+**Status: built; Playwright e2e tests run in CI (see End-to-end tests).**
 
 | Piece | Ticket |
 | --- | --- |
@@ -23,12 +23,12 @@ sitemaps so search engines find it.
 | HTML sitemap and footer link | ISS-2300 |
 | Analytics | ISS-2301 |
 | Coverage: indexing and redirect minimums, bigger-area alert, coverage email | ISS-2892 (ISS-2893…2897) |
-| E2e tests (later) | ISS-2866 |
+| Feature doc and e2e tests | ISS-2866 |
 
 Out of scope: organization pages (ISS-2675), results chosen by SUNE need code
 (ISS-2668), pages made from any search intent (ISS-2686), the canonical tag on
-matching `/search` URLs (ISS-2671), and resource pages in the sitemap
-(ISS-2679). The sitemap index leaves room for resource pages.
+matching `/search` URLs (ISS-2671). Resource pages in the sitemap (ISS-2679)
+are their own feature: [resource-sitemap.md](resource-sitemap.md).
 
 ## Where it is configured
 
@@ -532,8 +532,9 @@ to add coordinates (an area search needs none).
 - **Location:** the location field shows the page's region. The page passes
   `fixedLocation` to `SearchStateSync`, so the visitor's location cookies
   are never changed.
-- **Refining:** only `page`, `sort`, `age` and `filters` are read from the
-  query string; anything else in it is ignored. `FixedSearchProvider`
+- **Refining:** only `page`, `sort`, `age`, `distance` (miles past the
+  region's outline; the plain page is "Area only") and `filters` are read
+  from the query string; anything else in it is ignored. `FixedSearchProvider`
   (`features/search/context/fixed-search-context.tsx`) gives the results'
   controls the page's search, and a control's `/search` URL comes back to
   the page as a query string while the search is still the page's own
@@ -597,13 +598,16 @@ builders in `features/landing-pages/lib/xmlSitemap.ts`).
   slug or copy changes, never changing results. Each file in the index has
   the latest `lastmod` of its URLs.
 - URLs are on the canonical host, like the pages' canonical tags.
-- Served (otherwise 404) when the host serves landing pages, search engines
-  may index it (`shouldBlockCrawlers`: the deployment allows them and the
-  Tenant is not `noindex`), and it has at least one live page. The CMS role
-  never serves them. Both paths skip the proxy, like `robots.txt`, so
-  `sitemaps` and `sitemap` are reserved topic slugs.
-- `robots.txt` adds a `Sitemap:` line when the host serves one.
-- `/sitemaps/resources-{n}.xml` is reserved for resource pages.
+- Landing files are served (otherwise 404) when the host serves landing
+  pages, search engines may index it (`shouldBlockCrawlers`: the deployment
+  allows them and the Tenant is not `noindex`), and it has at least one live
+  page. The CMS role never serves them. Both paths skip the proxy, like
+  `robots.txt`, so `sitemaps` and `sitemap` are reserved topic slugs.
+- The index also lists `/sitemaps/resources-{n}.xml`, the resource pages
+  ([resource-sitemap.md](resource-sitemap.md)), after the landing files. Those
+  do not need the landing-pages flag, so a host with resource files and no
+  landing pages still serves `/sitemap.xml`, listing only them.
+- `robots.txt` adds a `Sitemap:` line when the host serves an index.
 - Built per request from the cached page list (`landing_sitemap`, see
   Caching), with `Cache-Control: public, max-age=600`.
 
@@ -679,7 +683,9 @@ entry ([caching.md](caching.md)).
   map, the pins search. Both are written to the keys the page reads
   (`search_results:…`, `search_pins:…`) with `refresh` (no read first) and a
   24 h TTL (`LANDING_SEARCH_TTL`); the page itself also caches its searches
-  for 24 h. Then it warms each topic's hub (the topic with no region), the
+  for 24 h. Both pass `landing: true`, so the first page with no filters is
+  written even for a text topic, which other searches never write
+  ([caching.md](caching.md#which-searches-are-written-to-redis)). Then it warms each topic's hub (the topic with no region), the
   slowest search: tens of seconds uncached for WA211, against well under a
   second for a city. Other locales and later pages of results are not
   warmed, so a page's first visit in another locale waits for the search
@@ -867,7 +873,10 @@ topic-card subtopic, the 39 counties and about 30 cities.
   links to other regions); the topic crumb opens the hub; English asked for
   the Spanish slug is a 307 to the English page; a refined variant is
   `noindex` with its canonical on the plain URL; `?page=9999` and an
-  unknown topic are 404s.
+  unknown topic are 404s; `/sitemap.xml` is a 404 on dev hosts (no
+  `NEXT_PUBLIC_ALLOW_SEARCH_ENGINES`) and a sitemap index on prod. On dev
+  the tenant's `seo.noindex` must be off: the deployment already keeps dev
+  out of search engines, and the tenant flag would turn landing pages off.
 - `e2e/cms/landing-pages.spec.ts` (project `cms`, dev CMS only): finds pages
   through the admin REST API as the super-admin, then requests them on the
   public host: a retired city page is a 308 to a live page, an old address

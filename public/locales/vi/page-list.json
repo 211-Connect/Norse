@@ -70,5 +70,13 @@
     "purge": "Xóa tất cả mục yêu thích khỏi danh sách này",
     "delete": "Xóa danh sách này",
     "share": "Chia sẻ danh sách này"
+  },
+  "unavailable": {
+    "title": "Chúng tôi không thể mở danh sách này.",
+    "description": "Danh sách này là riêng tư hoặc đã bị xóa.",
+    "hint_owner": "Nếu đây là danh sách của bạn, hãy đăng nhập bằng tài khoản bạn đã sử dụng để tạo danh sách này.",
+    "hint_owner_signed_in": "Nếu đây là danh sách của bạn, hãy đảm bảo bạn đã đăng nhập bằng tài khoản mà bạn đã sử dụng để tạo danh sách này.",
+    "hint_shared": "Nếu ai đó đã chia sẻ liên kết này với bạn, hãy yêu cầu họ kiểm tra xem danh sách đó vẫn còn tồn tại và có được đặt ở chế độ công khai hay không.",
+    "sign_in": "Đăng nhập"
   }
 }

@@ -106,7 +106,11 @@
     "location_name_placeholder": "सिएटल, डब्ल्यूए",
     "coords_placeholder": "-122.3321,47.6062",
     "radius_label": "डिफ़ॉल्ट त्रिज्या",
-    "radius_placeholder": "25"
+    "radius_area_detail_label": "क्षेत्र से परे अतिरिक्त दूरी",
+    "radius_placeholder": "25",
+    "region_search_badge": "क्षेत्र खोज",
+    "radius_area_miles_label": "उस क्षेत्र से परे अतिरिक्त दूरी, मील में",
+    "radius_area_help": "इस क्षेत्र को खाली छोड़ दें।"
   },
   "query_params_label": "क्वेरी पैरामीटर",
   "query_param_overrides_default_location": "यह क्वेरी पैरामीटर डिफ़ॉल्ट स्थान कॉन्फ़िगरेशन को ओवरराइड करता है।",
@@ -262,5 +266,7 @@
   "scheduled_delivery_skipped_intro": "{{title}} की {{date}} के लिए निर्धारित डिलीवरी नहीं भेजी गई।",
   "scheduled_delivery_reason_empty": "इस डायरेक्टरी में कोई संसाधन नहीं हैं, इसलिए भेजने के लिए कुछ भी नहीं था। सेक्शन जोड़ें या उनकी क्वेरी में बदलाव करें।",
   "scheduled_delivery_test_rate_limited": "आप प्रति घंटे अधिकतम {{max}} परीक्षण भेज सकते हैं। कृपया बाद में पुनः प्रयास करें।",
-  "scheduled_delivery_test_empty": "इस डायरेक्टरी में अभी तक कोई संसाधन नहीं है, इसलिए भेजने के लिए कुछ भी नहीं है।"
+  "scheduled_delivery_test_empty": "इस डायरेक्टरी में अभी तक कोई संसाधन नहीं है, इसलिए भेजने के लिए कुछ भी नहीं है।",
+  "image_unsupported_type": "कृपया एक PNG, JPEG या SVG छवि चुनें।",
+  "edit_named": "{{name}} संपादित करें"
 }

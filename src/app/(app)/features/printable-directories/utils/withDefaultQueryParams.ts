@@ -1,4 +1,5 @@
 import { PrintableDirectoryDefaultQueryConfigDto } from '@/lib/api/generated/data-contracts';
+import { MAX_AREA_DISTANCE_MI } from '@/types/areaSearch';
 
 /**
  * A query source's search params with the directory's default location
@@ -21,7 +22,6 @@ export function withDefaultQueryParams(
 
   // An area default applies only to sources with no location of their own.
   if (regionId && merged.region == null && merged.coords == null) {
-    // `area_match` is left to the search page: the tenant's CMS setting.
     merged.region = regionId;
   }
 
@@ -33,9 +33,11 @@ export function withDefaultQueryParams(
     }
   }
 
-  // An area is searched as its shape: no radius.
-  if (merged.region == null && merged.distance == null && radius != null) {
-    merged.distance = radius;
+  // With an area the radius is miles past its outline (at most
+  // MAX_AREA_DISTANCE_MI); blank searches the area only.
+  if (merged.distance == null && radius != null) {
+    merged.distance =
+      merged.region == null ? radius : Math.min(radius, MAX_AREA_DISTANCE_MI);
   }
 
   return merged;

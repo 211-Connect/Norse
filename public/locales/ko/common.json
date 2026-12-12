@@ -39,6 +39,7 @@
     "miles": "마일리지",
     "miles_short": "마일",
     "any": "어떤",
+    "area_only": "해당 지역만 해당",
     "taxonomies": "분류",
     "suggestions": "제안",
     "use_my_location": "내 위치 사용",
@@ -307,7 +308,8 @@
       "view_directory": "디렉토리 보기",
       "include_search_location_label": "이 쿼리에 현재 검색 위치를 포함하세요.",
       "preview_label": "이렇게 저장됩니다.",
-      "location_conflict_warning": "이 위치는 디렉터리의 기본 위치와 다르므로 기본 위치를 덮어씁니다."
+      "location_conflict_warning": "이 위치는 디렉터리의 기본 위치와 다르므로 기본 위치를 덮어씁니다.",
+      "add_to_section_description": "이 검색은 \"{{section}}\" 섹션의 \"{{directory}}\" 부분에 추가됩니다."
     },
     "save_list": {
       "open": "인쇄 가능한 디렉토리에 목록을 저장하세요",
@@ -325,7 +327,25 @@
       "create_section_option": "“{{heading}}” 섹션을 생성하세요",
       "success": "쿼리가 인쇄 가능한 디렉토리에 저장되었습니다.",
       "error": "쿼리를 디렉터리에 저장할 수 없습니다."
+    },
+    "edit_source": {
+      "trigger": "업데이트 검색",
+      "dialog_title": "인쇄 가능한 디렉토리에서 검색 업데이트",
+      "dialog_description": "이는 \"{{index}}\"의 \"{{section}}\" 섹션에 있는 검색 {{directory}}을 대체합니다.",
+      "success": "인쇄 가능한 디렉토리에서 검색 결과가 업데이트되었습니다.",
+      "error": "디렉터리의 검색을 업데이트할 수 없습니다."
+    },
+    "search_context": {
+      "editing": "\"{{index}}\"의 \"{{section}}\" 섹션에서 검색어 \"{{directory}}\"를 편집하고 있습니다. 저장하면 이 검색어로 대체됩니다.",
+      "adding": "저장하면 이 검색 내용이 \"{{section}}\" 섹션의 \"{{directory}}\" 부분에 추가됩니다.",
+      "back_to_directory": "디렉토리로 돌아가기",
+      "dismiss": "인쇄 가능한 디렉토리 편집을 중지하세요"
     }
   },
-  "alert_date": "알림 날짜"
+  "alert_date": "알림 날짜",
+  "map": {
+    "controls_label": "지도 확대/축소",
+    "zoom_in": "확대",
+    "zoom_out": "축소하기"
+  }
 }

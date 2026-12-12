@@ -106,7 +106,11 @@
     "location_name_placeholder": "Seattle, WA",
     "coords_placeholder": "-122.3321,47.6062",
     "radius_label": "Lub vojvoog tsis tas li",
-    "radius_placeholder": "25"
+    "radius_area_detail_label": "Qhov deb ntxiv dhau ntawm thaj chaw",
+    "radius_placeholder": "25",
+    "region_search_badge": "Tshawb nrhiav cheeb tsam",
+    "radius_area_miles_label": "Qhov deb ntxiv dhau thaj chaw, hauv mais",
+    "radius_area_help": "Tso qhov chaw dawb paug rau thaj chaw ntawd xwb."
   },
   "query_params_label": "Cov lus nug parameters",
   "query_param_overrides_default_location": "Cov lus nug no hloov qhov chaw teeb tsa tsis siv neeg",
@@ -262,5 +266,7 @@
   "scheduled_delivery_skipped_intro": "Tsis tau xa daim ntawv xa khoom raws sijhawm ntawm {{title}} rau {{date}}.",
   "scheduled_delivery_reason_empty": "Daim nplaub tshev tsis muaj cov peev txheej, yog li tsis muaj dab tsi xa. Ntxiv cov ntu lossis kho lawv cov lus nug.",
   "scheduled_delivery_test_rate_limited": "Koj tuaj yeem xa mus txog {{max}} qhov kev kuaj ib teev. Thov sim dua tom qab.",
-  "scheduled_delivery_test_empty": "Daim nplaub tshev no tseem tsis tau muaj cov peev txheej, yog li tsis muaj dab tsi xa."
+  "scheduled_delivery_test_empty": "Daim nplaub tshev no tseem tsis tau muaj cov peev txheej, yog li tsis muaj dab tsi xa.",
+  "image_unsupported_type": "Thov xaiv ib daim duab PNG, JPEG lossis SVG",
+  "edit_named": "Kho kom raug {{name}}"
 }

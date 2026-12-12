@@ -106,7 +106,11 @@
     "location_name_placeholder": "Seattle, WA",
     "coords_placeholder": "-122.3321,47.6062",
     "radius_label": "Reyon defo",
-    "radius_placeholder": "25"
+    "radius_area_detail_label": "Distans siplemantè pi lwen pase zòn nan",
+    "radius_placeholder": "25",
+    "region_search_badge": "Rechèch rejyon",
+    "radius_area_miles_label": "Distans siplemantè pi lwen pase zòn nan, an mil",
+    "radius_area_help": "Kite espas vid pou zòn nan sèlman."
   },
   "query_params_label": "Paramèt rechèch yo",
   "query_param_overrides_default_location": "Paramèt rechèch sa a ranplase konfigirasyon kote defo a",
@@ -262,5 +266,7 @@
   "scheduled_delivery_skipped_intro": "Yo pa t voye livrezon {{title}} ki te pwograme pou {{date}}.",
   "scheduled_delivery_reason_empty": "Anyè a pa gen resous, kidonk pa t gen anyen pou voye. Ajoute seksyon oubyen ajiste demann yo.",
   "scheduled_delivery_test_rate_limited": "Ou ka voye jiska {{max}} tès pa èdtan. Tanpri eseye ankò pita.",
-  "scheduled_delivery_test_empty": "Anyè sa a poko gen resous, kidonk pa gen anyen pou voye."
+  "scheduled_delivery_test_empty": "Anyè sa a poko gen resous, kidonk pa gen anyen pou voye.",
+  "image_unsupported_type": "Tanpri chwazi yon imaj PNG, JPEG oswa SVG",
+  "edit_named": "Modifye {{name}}"
 }

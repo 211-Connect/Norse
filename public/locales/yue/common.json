@@ -39,6 +39,7 @@
     "miles": "里數",
     "miles_short": "米",
     "any": "任何",
+    "area_only": "只限區域",
     "taxonomies": "分類學",
     "suggestions": "建議",
     "use_my_location": "用我嘅位置",
@@ -307,7 +308,8 @@
       "view_directory": "睇目錄",
       "include_search_location_label": "喺呢個查詢入面加入目前嘅搜尋位置",
       "preview_label": "呢個係點樣儲存嘅",
-      "location_conflict_warning": "呢個位置同目錄嘅預設位置唔同，會覆寫佢"
+      "location_conflict_warning": "呢個位置同目錄嘅預設位置唔同，會覆寫佢",
+      "add_to_section_description": "呢個搜尋將會加入到「 @@__PH_1__ @@ 」嘅「 {{section}} 」部分。 {{directory}}"
     },
     "save_list": {
       "open": "將清單儲存去可列印嘅目錄",
@@ -325,7 +327,25 @@
       "create_section_option": "建立「 {{heading}} 」部分",
       "success": "查詢儲存到可列印目錄",
       "error": "儲存唔到查詢去目錄"
+    },
+    "edit_source": {
+      "trigger": "更新搜尋",
+      "dialog_title": "更新可列印目錄入面嘅搜尋",
+      "dialog_description": "呢個會取代「 @@__PH_2__ @@ 」嘅「 {{index}} 」部分入面嘅搜尋 {{section}} 。 {{directory}}",
+      "success": "喺可列印嘅目錄入面搜尋更新咗",
+      "error": "更新唔到目錄入面嘅搜尋"
+    },
+    "search_context": {
+      "editing": "你喺「 @@__PH_2__ @@ 」嘅「 @@__PH_1__ @@ 」部分編輯緊搜尋 {{index}} 。儲存會用呢個搜尋取代佢。 {{section}} {{directory}}",
+      "adding": "儲存會將呢個搜尋加入「 @@__PH_1__ @ @ 」嘅「 {{section}} 」部分。 {{directory}}",
+      "back_to_directory": "返去目錄",
+      "dismiss": "停止編輯可列印目錄"
     }
   },
-  "alert_date": "警示日期"
+  "alert_date": "警示日期",
+  "map": {
+    "controls_label": "地圖縮放",
+    "zoom_in": "放大",
+    "zoom_out": "放大"
+  }
 }

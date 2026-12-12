@@ -12,9 +12,12 @@ Payload analytics dashboard widgets:
 - **Crawler traffic**: a chart of the selected tenant's counted requests per
   hour or per day, stacked by outcome, and a table of the top crawlers.
 
-Neither widget is in the default layout (`ANALYTICS_DEFAULT_LAYOUT` in
-`src/payload/components/analytics/widgetInfo.ts`): a user adds them by
-editing the dashboard layout, and they then stay in that user's saved
+Crawler traffic is in the default layout (`ANALYTICS_DEFAULT_LAYOUT` in
+`src/payload/components/analytics/widgetInfo.ts`), full width below
+Resource clicks and Top search queries. Users with a saved layout only see
+it after adding it in the dashboard's edit-layout mode or resetting the
+layout. Blocked Bots is not in the default layout: a user adds it by
+editing the dashboard layout, and it then stays in that user's saved
 layout. Users whose layout was saved while Blocked Bots was a default keep
 it until they remove it or reset the layout.
 
@@ -33,11 +36,13 @@ e.g. `AHREFS_CRAWLER`) and one outcome:
 | `allowed` | bot protection allowed it and identified it as a crawler the tenant allows (Googlebot, Bingbot, link previews, monitors, AI assistants) | first allowed bot |
 | `rate_limited` | a per-minute load limit (tenant or bot bucket, Redis, all instances) answered 429 ([load-shedding.md](/docs/load-shedding.md)) | bot named by the User-Agent, or none |
 | `busy` | the in-flight limit of one instance (memory) answered 429 | bot named by the User-Agent, or none |
-| `shed` | before the busy/rate-limited split: any load-limit 429 | none |
 
-Old `shed` rows stay as they are. The load-limit crawler name is not verified
-(it runs before bot protection), so a client claiming to be Googlebot is
-counted as Googlebot there.
+Rows written before the busy/rate-limited split (outcome `shed`, from the
+load-limits release until the bot-policy release, #1285) could not be told
+apart and were deleted; Norse-API leaves any leftover `shed` row out of
+its totals. The load-limit crawler name is not verified (it runs before
+bot protection), so a client claiming to be Googlebot is counted as
+Googlebot there.
 
 Not counted:
 
@@ -110,7 +115,7 @@ Files:
 | `src/lib/load-shed/report.ts` | Counts a concurrency 429 as `busy` and a per-minute 429 as `rate_limited`, with the bot named by the User-Agent. |
 | `src/payload/endpoints/analyticsProxy.ts` | Proxies `/analytics/blocked-traffic` and `/analytics/crawler-traffic` with the tenant analytics key, like every widget (website selection does not apply). |
 | `src/payload/components/analytics/widgets/BlockedBotsWidget.tsx` | Stat card: `blocked` plus `ip_rate_limited` requests (Norse-API's `CRAWLER_TRAFFIC_ENFORCED_OUTCOMES`). Observe-only denials are left out, because those requests were served. No trend: the endpoint has no previous-period comparison. |
-| `src/payload/components/analytics/widgets/CrawlerTrafficWidget.tsx` | Chart by outcome, hourly or daily (hourly only for ranges up to 31 days), and the top 15 crawlers with their bot-policy category. Columns: Blocked · IP rate limited · Rate limited · Busy · Logged · Allowed · Total, each with a tooltip, and a legend under the table. A "Busy or rate limited (before the split)" column shows only when the range has old `shed` rows. |
+| `src/payload/components/analytics/widgets/CrawlerTrafficWidget.tsx` | Chart by outcome, hourly or daily (hourly only for ranges up to 31 days), and the top 15 crawlers with their bot-policy category. Columns: Blocked · IP rate limited · Rate limited · Busy · Logged · Allowed · Total, each with a tooltip, and a legend under the table. |
 
 Norse-API side (storage, endpoints, validation): `docs/crawler-traffic.md`
 in the Norse-API repo.
@@ -124,6 +129,15 @@ in the Norse-API repo.
 - Counts are best effort, not exact:
   - A failed push (`crawler_traffic_push_failed`) is added back and sent
     with the next flush. Buckets older than 24 h are dropped instead.
+  - A push Norse-API rejects for its content (a 4xx other than 408 and
+    429, logged with `rejected: true` and the push's first 50 crawler
+    names in push order) is dropped, not retried: it would be rejected
+    again, every minute, for 24 h.
+  - Crawler names are normalized before counting
+    (`normalizeCrawlerName`): upper case, anything outside `A-Z0-9_`
+    becomes `_`, at most 64 characters. Arcjet's service can return labels
+    its SDK does not list yet. The first time an instance renames a label
+    it logs `crawler_traffic_name_normalized` with the original.
   - A push that times out after Norse-API applied it is counted twice.
   - Up to one minute per instance is lost on a crash. On SIGTERM the
     instance tries one last push, which may not finish before exit.

@@ -35,6 +35,14 @@ export type SearchResultsData = {
   coordinates: number[] | null;
   /** Area the server filtered by (URL `region`), whose outline the map draws; null for a point search. */
   region: string | null;
+  /**
+   * The searchId of the search these results came from (Norse-API's `x-search-id`, or Norse's own on a
+   * cache hit). Result clicks, page changes and refinements put it in the `nav-from` cookie
+   * (docs/nav-from.md). Undefined when unknown: then no cookie is set.
+   */
+  searchId?: string;
+  /** Miles past `region`'s outline the server searched; 0 for "Area only". */
+  regionMiles: number;
 };
 
 export type SearchResultsContextValue = SearchResultsData & {
@@ -59,6 +67,11 @@ export function SearchResultsProvider({
       {children}
     </SearchResultsContext.Provider>
   );
+}
+
+/** The results context, or null outside a `SearchResultsProvider` (e.g. a card on the favorites page). */
+export function useOptionalSearchResults(): SearchResultsContextValue | null {
+  return useContext(SearchResultsContext);
 }
 
 export function useSearchResults(): SearchResultsContextValue {

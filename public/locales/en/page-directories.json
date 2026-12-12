@@ -132,9 +132,13 @@
   },
   "default_query_config": {
     "location_name_label": "Default location",
+    "region_search_badge": "Region search",
     "location_name_placeholder": "Seattle, WA",
     "coords_placeholder": "-122.3321,47.6062",
     "radius_label": "Default radius",
+    "radius_area_miles_label": "Extra distance beyond the area, in miles",
+    "radius_area_help": "Leave blank for the area only.",
+    "radius_area_detail_label": "Extra distance beyond the area",
     "radius_placeholder": "25"
   },
   "query_params_label": "Query params",

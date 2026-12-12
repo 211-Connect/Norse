@@ -106,7 +106,11 @@
     "location_name_placeholder": "Seattle, WA",
     "coords_placeholder": "-122.3321,47.6062",
     "radius_label": "Gacanka caadiga ah",
-    "radius_placeholder": "25"
+    "radius_area_detail_label": "Masaafada dheeraadka ah ee ka baxsan aagga",
+    "radius_placeholder": "25",
+    "region_search_badge": "Raadinta gobolka",
+    "radius_area_miles_label": "Masaafada dheeraadka ah ee ka baxsan aagga, mayl ahaan",
+    "radius_area_help": "Meesha oo keliya uga tag bannaan."
   },
   "query_params_label": "Qaybaha weydiinta",
   "query_param_overrides_default_location": "Xuddunta weydiintan waxay baabi'inaysaa habaynta goobta caadiga ah",
@@ -262,5 +266,7 @@
   "scheduled_delivery_skipped_intro": "Gaadiidkii loo qorsheeyay ee @@__PH_0__@ ee loogu talagalay {{title}} lama dirin. {{date}}",
   "scheduled_delivery_reason_empty": "Buuggu ma laha agab, sidaa darteed ma jirin wax la diro. Ku dar qaybo ama hagaaji su'aalahooda.",
   "scheduled_delivery_test_rate_limited": "Waxaad saacaddii diri kartaa ilaa imtixaano {{max}}. Fadlan isku day mar kale.",
-  "scheduled_delivery_test_empty": "Buuggan wali ma haysto agab, sidaa darteed ma jiraan wax la diro."
+  "scheduled_delivery_test_empty": "Buuggan wali ma haysto agab, sidaa darteed ma jiraan wax la diro.",
+  "image_unsupported_type": "Fadlan dooro sawir PNG, JPEG ama SVG ah",
+  "edit_named": "Wax ka beddel {{name}}"
 }
