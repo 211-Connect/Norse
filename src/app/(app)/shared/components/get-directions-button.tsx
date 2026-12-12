@@ -26,6 +26,7 @@ interface GetDirectionsButtonProps {
   data: Resource | ResultType;
   coords?: number[] | null;
   text?: string;
+  distance?: string;
 }
 
 function buildAddressString(data: Resource | ResultType): string {
@@ -64,6 +65,7 @@ export function GetDirectionsButton({
   data,
   coords,
   text = '',
+  distance,
 }: GetDirectionsButtonProps) {
   const { t } = useTranslation('common');
   const [open, setOpen] = useState(false);
@@ -109,12 +111,16 @@ export function GetDirectionsButton({
     <>
       <Map className="size-4 shrink-0" aria-hidden="true" />
       <span className="overflow-hidden break-words text-ellipsis">
-        {text || t('call_to_action.get_directions')}
+        {distance || text || t('call_to_action.get_directions')}
       </span>
     </>
   );
 
-  const sharedAriaLabel = `${text || t('call_to_action.get_directions')}${data.name ? ` ${data.name}` : ''} ${t('modal.share.opens_in_new_tab')}`;
+  const label = text || t('call_to_action.get_directions');
+  const spokenName = [label, distance, data.name]
+    .filter(Boolean)
+    .join(distance ? ', ' : ' ');
+  const sharedAriaLabel = `${spokenName} ${t('modal.share.opens_in_new_tab')}`;
 
   return (
     <>

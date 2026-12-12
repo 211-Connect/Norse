@@ -41,14 +41,23 @@ test('B1: the results panel shows one phone icon; the 911/988 chips show only wh
   assert.match(box, /group-has-\[textarea:focus\]\/bar:block/);
 });
 
-test('B3: no orange in the question components', () => {
+test('B3: orange only marks the crisis question (Lucas 12-11, F19)', () => {
   for (const file of [
     'features/search/components/search-follow-up.tsx',
-    'features/search/components/emergency-box.tsx',
     'shared/components/search/search-guide.tsx',
   ]) {
     assert.doesNotMatch(read(`${APP}${file}`), /orange/, file);
   }
+  const box = read(`${APP}features/search/components/emergency-box.tsx`);
+  const crisisPrompt = box.slice(
+    box.indexOf('data-testid="crisis-prompt"') - 300,
+    box.indexOf('data-testid="crisis-prompt"'),
+  );
+  assert.match(crisisPrompt, /border-orange-600 bg-orange-50/);
+  assert.doesNotMatch(
+    box.slice(box.indexOf('data-testid="search-emergency"') - 400),
+    /orange/,
+  );
 });
 
 test('B4/B5: only emergency and urgency questions are urgent; need questions stay beside', () => {

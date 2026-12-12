@@ -783,25 +783,28 @@ export function SearchRefineQuestion({
                 {picks.length > 0 ? `${picks.length} picked.` : ''}
               </p>
               {v2 && picks.length === 0 && (
-                <Button
-                  variant="link"
-                  type="button"
-                  className="text-muted-foreground h-auto min-h-11 self-start px-1 text-sm underline"
-                  onClick={() => answer()}
-                >
-                  Skip
-                </Button>
-              )}
-              {canSayNone && picks.length === 0 && (
-                <Button
-                  variant="link"
-                  type="button"
-                  className="text-muted-foreground h-auto min-h-11 self-start px-1 text-sm underline"
-                  data-testid="refine-none"
-                  onClick={() => answer([], 'none')}
-                >
-                  None of these
-                </Button>
+                <div className="flex items-center justify-between gap-2">
+                  <Button
+                    variant="link"
+                    type="button"
+                    className="text-muted-foreground h-auto min-h-11 px-1 text-sm underline"
+                    onClick={() => answer()}
+                  >
+                    Skip
+                  </Button>
+                  {canSayNone && (
+                    <Button
+                      variant="outline"
+                      type="button"
+                      disabled={isPending}
+                      className="border-control-border h-auto min-h-11 rounded-lg bg-white px-4 text-sm font-semibold"
+                      data-testid="refine-none"
+                      onClick={() => answer([], 'none')}
+                    >
+                      None of these
+                    </Button>
+                  )}
+                </div>
               )}
             </div>
             <p className="text-sm empty:hidden" role="status">

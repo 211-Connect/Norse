@@ -47,7 +47,11 @@ import {
 import { LocationSearchBar } from './location-search-bar';
 import { needBoxTexts } from './need-texts';
 import { QueryLengthNote } from './query-length-note';
+import { scrollDistanceTracker } from './scroll-distance';
 import { useMainSearchLayoutContext } from './main-search-layout/main-search-layout-context';
+
+const COLLAPSE_SCROLL_PX = 40;
+const SCROLL_CAPTURE = { capture: true, passive: true } as const;
 
 export function SearchInlineBox({
   belowSearch,
@@ -114,6 +118,35 @@ export function SearchInlineBox({
       style.scrollPaddingBottom = '';
     };
   }, [scrolledPast]);
+  useEffect(() => {
+    const tracker = scrollDistanceTracker(COLLAPSE_SCROLL_PX);
+    const collapse = (event: Event) => {
+      const scroller = event.target;
+      if (scroller instanceof Element && scroller.id === SEARCH_INPUT_ID)
+        return;
+      const position =
+        scroller instanceof Element ? scroller.scrollTop : window.scrollY;
+      if (tracker.passed(scroller ?? document, position)) {
+        (document.activeElement as HTMLElement | null)?.blur();
+      }
+    };
+    const onFocusIn = (event: FocusEvent) => {
+      if ((event.target as HTMLElement).id !== SEARCH_INPUT_ID) return;
+      tracker.seed(document, window.scrollY);
+      document.addEventListener('scroll', collapse, SCROLL_CAPTURE);
+    };
+    const onFocusOut = (event: FocusEvent) => {
+      if ((event.target as HTMLElement).id !== SEARCH_INPUT_ID) return;
+      document.removeEventListener('scroll', collapse, SCROLL_CAPTURE);
+    };
+    document.addEventListener('focusin', onFocusIn);
+    document.addEventListener('focusout', onFocusOut);
+    return () => {
+      document.removeEventListener('focusin', onFocusIn);
+      document.removeEventListener('focusout', onFocusOut);
+      document.removeEventListener('scroll', collapse, SCROLL_CAPTURE);
+    };
+  }, []);
   const uncommittedPlace = useRef(false);
   const awaitingPlace = useRef(false);
   const lastLocation = useRef(searchLocation);
@@ -280,7 +313,7 @@ export function SearchInlineBox({
               }
             }}
             style={{ fieldSizing: 'content' } as React.CSSProperties}
-            className="border-control-border focus-visible:ring-primary focus:border-primary block max-h-40 min-h-9 w-full resize-none rounded-lg border bg-white py-1 pr-9 pl-3 text-base shadow-sm outline-none focus:min-h-14 focus:py-3 focus:pr-14 focus:pl-4 focus:outline-none focus-visible:ring-2 focus-visible:outline-none md:focus:min-h-16"
+            className="border-control-border focus-visible:ring-primary focus:border-primary block max-h-9 min-h-9 w-full resize-none overflow-hidden rounded-lg border bg-white py-1 pr-9 pl-3 text-base leading-6 text-ellipsis whitespace-nowrap shadow-sm outline-none focus:max-h-40 focus:min-h-14 focus:overflow-y-auto focus:text-clip focus:whitespace-pre-wrap focus:py-3 focus:pr-14 focus:pl-4 focus:outline-none focus-visible:ring-2 focus-visible:outline-none md:focus:min-h-16"
             data-testid="search-inline-input"
           />
           <button

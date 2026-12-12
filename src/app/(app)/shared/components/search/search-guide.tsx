@@ -795,18 +795,6 @@ export function SearchGuideFromUrl({
               Skip question
             </Button>
           )}
-          {canSayNone && (
-            <Button
-              variant="outline"
-              type="button"
-              disabled={isPending}
-              className="border-control-border h-auto min-h-11 shrink-0 rounded-lg bg-white px-5 text-base font-semibold max-sm:px-4"
-              data-testid="guide-none-of-these"
-              onClick={noneOfThese}
-            >
-              None of these
-            </Button>
-          )}
           {canDeferLocation && (
             <Button
               variant="highlight"
@@ -830,19 +818,33 @@ export function SearchGuideFromUrl({
             </Button>
           )}
           {(canSkip || onPage) && picks.length === 0 && (
-            <Button
-              type="button"
-              disabled={isWriting}
-              className="ml-auto h-auto min-h-11 rounded-lg px-5 text-base font-semibold max-sm:px-3"
-              data-testid="guide-see-results"
-              onClick={seeResults}
-            >
-              {onPage
-                ? t('v2_show_results_now', 'Show results now')
-                : data
-                  ? `${skipToResults} (${totalOf(data)})`
-                  : skipToResults}
-            </Button>
+            <div className="ml-auto flex items-center gap-2 max-sm:gap-1.5">
+              {canSayNone && (
+                <Button
+                  variant="outline"
+                  type="button"
+                  disabled={isPending}
+                  className="border-control-border h-auto min-h-11 rounded-lg bg-white px-5 text-base font-semibold max-sm:px-3"
+                  data-testid="guide-none-of-these"
+                  onClick={noneOfThese}
+                >
+                  None of these
+                </Button>
+              )}
+              <Button
+                type="button"
+                disabled={isWriting}
+                className="h-auto min-h-11 rounded-lg px-5 text-base font-semibold max-sm:px-3"
+                data-testid="guide-see-results"
+                onClick={seeResults}
+              >
+                {onPage
+                  ? t('v2_show_results_now', 'Show results now')
+                  : data
+                    ? `${skipToResults} (${totalOf(data)})`
+                    : skipToResults}
+              </Button>
+            </div>
           )}
         </div>
       )}
