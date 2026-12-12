@@ -489,17 +489,28 @@ export function needTabsOf(
   const count = (key: string) =>
     hits.filter((hit) => inNeedTab(hit, confirmed, key)).length;
   const everyCount = areas.length > 1 ? count(ALL_NEEDS_TAB) : 0;
+  const opensHere = (key: string) =>
+    key === (areas.length === 1 ? areas[0] : ALL_NEEDS_TAB)
+      ? { default: true as const }
+      : {};
   const nameOf = (area: string) => needAreaName(area, confirmed, labels);
   return [
     { key: ALL_RESULTS_TAB, label: text.all, count: allCount },
     ...(everyCount > 0
-      ? [{ key: ALL_NEEDS_TAB, label: text.every, count: everyCount }]
+      ? [
+          {
+            key: ALL_NEEDS_TAB,
+            label: text.every,
+            count: everyCount,
+            ...opensHere(ALL_NEEDS_TAB),
+          },
+        ]
       : []),
     ...areas.flatMap((area) => {
       const name = nameOf(area);
       const n = count(area);
       return name && n > 0
-        ? [{ key: area, label: text.helps(name), count: n }]
+        ? [{ key: area, label: text.helps(name), count: n, ...opensHere(area) }]
         : [];
     }),
   ];

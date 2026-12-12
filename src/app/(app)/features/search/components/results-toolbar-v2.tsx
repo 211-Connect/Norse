@@ -2,7 +2,6 @@
 
 import { useAtomValue } from 'jotai';
 import dynamic from 'next/dynamic';
-import { useSearchParams } from 'next/navigation';
 import { Ellipsis } from 'lucide-react';
 import { type ReactNode, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -19,6 +18,7 @@ import {
 } from '../v2/need-tab-state';
 import { useTabScrollMemory } from '../v2/use-tab-scroll-memory';
 import { NeedTabs } from './need-tabs';
+import { useV2Url } from '../v2/use-v2-search';
 
 const ResultsSortV2 = dynamic(() =>
   import('./results-sort-v2').then((m) => m.ResultsSortV2),
@@ -30,10 +30,10 @@ export function ResultsToolbarV2({ tools }: { tools: ReactNode | null }) {
   const { t } = useTranslation('page-search');
   const [open, setOpen] = useState(false);
   const panelId = useId();
-  const params = useSearchParams();
+  const { params } = useV2Url();
   const { tabs, active } = needTabsFor(
     useAtomValue(needTabsAtom),
-    searchWithoutTab(params?.toString() ?? ''),
+    searchWithoutTab(params.toString()),
   );
   const selectTab = useSelectNeedTab();
   useTabScrollMemory();
