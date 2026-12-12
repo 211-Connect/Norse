@@ -44,6 +44,7 @@ export function CategoriesComponent({
   const [expanded, setExpanded] = useState(false);
   const [overflows, setOverflows] = useState(false);
   const chipsRef = useRef<HTMLDivElement>(null);
+  const overflowsRef = useRef(false);
   const { services, audiences } = grouped
     ? splitAudienceTerms(categories)
     : { services: categories, audiences: [] };
@@ -56,17 +57,22 @@ export function CategoriesComponent({
     ? overflows || expanded
     : grouped && (isLongList(services) || isLongList(audiences));
   const clipped = clampRows && !expanded;
+  const chipNames = services.map((el: Taxonomy) => el.name).join('\n');
 
   useEffect(() => {
     const chips = chipsRef.current;
     if (!clampRows || !chips || expanded) return;
-    const measure = () =>
-      setOverflows(chips.scrollHeight > chips.clientHeight + 1);
+    const measure = () => {
+      const next = chips.scrollHeight > chips.clientHeight + 1;
+      if (next === overflowsRef.current) return;
+      overflowsRef.current = next;
+      setOverflows(next);
+    };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(chips);
     return () => observer.disconnect();
-  }, [clampRows, expanded, services]);
+  }, [clampRows, expanded, chipNames]);
 
   if (categories.length === 0) {
     return null;
