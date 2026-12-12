@@ -127,6 +127,7 @@ export type V2Response = {
     hits: { total?: { value: number } | number; hits: V2Hit[] };
   };
   need_tabs?: V2NeedTabResponse[];
+  need_tabs_failed?: true;
 
   crisis_more?: V2Hit[];
   weak_match?: boolean;
@@ -301,6 +302,9 @@ export const isV2Body = (body: unknown): body is V2Response => {
   );
 };
 
+export const v2BodyOf = (body: unknown): V2Response | null =>
+  isV2Body(body) ? readNeedTabs(body) : null;
+
 export const emergencyQuestionOf = (response?: V2Response) =>
   response?.clarification.questions.find(
     (q) => canonicalType(q.type) === 'emergency',
@@ -412,14 +416,12 @@ export function needTabsFromApi(
   confirmed: readonly string[],
   labels: ReadonlyMap<string, string>,
   text: NeedTabText = DEFAULT_TAB_TEXT,
-  allCount?: number,
 ): NeedTab[] {
   if (!apiTabs || apiTabs.length < 2 || apiTabs[0].key !== ALL_RESULTS_TAB)
     return [];
   return apiTabs.flatMap((tab) => {
     const { key } = tab;
-    const count =
-      (key === ALL_RESULTS_TAB ? (allCount ?? tab.count) : tab.count) ?? null;
+    const { count } = tab;
     const opens = tab.default ? { default: true as const } : {};
     if (key === ALL_RESULTS_TAB)
       return [{ key, label: text.all, count, ...opens }];
@@ -489,17 +491,28 @@ export function needTabsOf(
   const count = (key: string) =>
     hits.filter((hit) => inNeedTab(hit, confirmed, key)).length;
   const everyCount = areas.length > 1 ? count(ALL_NEEDS_TAB) : 0;
+  const opensHere = (key: string) =>
+    key === (areas.length === 1 ? areas[0] : ALL_NEEDS_TAB)
+      ? { default: true as const }
+      : {};
   const nameOf = (area: string) => needAreaName(area, confirmed, labels);
   return [
     { key: ALL_RESULTS_TAB, label: text.all, count: allCount },
     ...(everyCount > 0
-      ? [{ key: ALL_NEEDS_TAB, label: text.every, count: everyCount }]
+      ? [
+          {
+            key: ALL_NEEDS_TAB,
+            label: text.every,
+            count: everyCount,
+            ...opensHere(ALL_NEEDS_TAB),
+          },
+        ]
       : []),
     ...areas.flatMap((area) => {
       const name = nameOf(area);
       const n = count(area);
       return name && n > 0
-        ? [{ key: area, label: text.helps(name), count: n }]
+        ? [{ key: area, label: text.helps(name), count: n, ...opensHere(area) }]
         : [];
     }),
   ];

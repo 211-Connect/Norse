@@ -8,6 +8,7 @@ import {
   needTabsOf,
   nextV2Params,
   readNeedTabs,
+  v2BodyOf,
   resolveNeedTab,
   tabScopeOf,
 } from '../src/app/(app)/features/search/v2/v2-contract';
@@ -28,7 +29,7 @@ const hits = [
 test('needTabsOf: All, Matches all needs, then one Helps-with tab per tier-1 need, each with its count', () => {
   assert.deepEqual(needTabsOf(hits, picked, labels), [
     { key: 'all_results', label: 'All results', count: 3 },
-    { key: 'all_needs', label: 'Matches all needs', count: 1 },
+    { key: 'all_needs', label: 'Matches all needs', count: 1, default: true },
     { key: 'N-FOD', label: 'Helps with Food', count: 2 },
     { key: 'N-HLT', label: 'Helps with Health', count: 2 },
   ]);
@@ -41,7 +42,7 @@ test('needTabsOf: one confirmed need gives All plus its Helps-with tab and no Ma
   ];
   assert.deepEqual(needTabsOf(food, ['N-FOD-01'], labels), [
     { key: 'all_results', label: 'All results', count: 2 },
-    { key: 'N-FOD', label: 'Helps with Food', count: 1 },
+    { key: 'N-FOD', label: 'Helps with Food', count: 1, default: true },
   ]);
 });
 
@@ -85,7 +86,7 @@ test('needTabsOf: two picks in one tier-1 area make one tab and no Matches-all t
   ];
   assert.deepEqual(needTabsOf(cards, ['N-MON-01', 'N-MON-02'], money), [
     { key: 'all_results', label: 'All results', count: 3 },
-    { key: 'N-MON', label: 'Helps with Money', count: 3 },
+    { key: 'N-MON', label: 'Helps with Money', count: 3, default: true },
   ]);
 });
 
@@ -281,11 +282,10 @@ test('needTabsFromApi: tabs come from the API with its counts and covers_all (co
   ]);
 });
 
-test('needTabsFromApi: the All count can be the page total', () => {
+test('needTabsFromApi: every tab counts its cards, so folded locations never count on All results (copy of the real answer: 100 services, 136 hits)', () => {
   assert.equal(
-    needTabsFromApi(apiTabs as never, apiPicked, apiLabels, undefined, 90)[0]
-      .count,
-    90,
+    needTabsFromApi(apiTabs as never, apiPicked, apiLabels)[0].count,
+    100,
   );
 });
 
@@ -339,8 +339,8 @@ test('v2CallString: tabs=need on every page with picked needs, unless the caller
 test('needTabsFromApi: a null total shows no count, never the page length', () => {
   const tabs = needTabsFromApi(
     [
-      { key: 'all_results', covers_all: false, total: null },
-      { key: 'N-HOU', covers_all: false, total: null, hits: [{}, {}] },
+      { key: 'all_results', count: null, default: false },
+      { key: 'N-HOU', count: null, default: false, hits: [{}, {}] },
     ] as never,
     apiPicked,
     apiLabels,
@@ -476,5 +476,71 @@ test('needTabsFromApi with a tab the API could not read keeps the read tabs (out
       producerLabels,
     ).map((tab) => tab.key),
     ['all_results', 'N-FOD', 'N-HOU'],
+  );
+});
+
+test('resolveNeedTab: one picked area opens on that area tab (F15)', () => {
+  const tabs = needTabsOf(
+    [{ matched_needs: ['N-LEG-01'] }, { matched_needs: ['N-HOU-01'] }],
+    ['N-LEG'],
+    new Map([['N-LEG', 'Legal']]),
+  );
+  assert.deepEqual(
+    tabs.map((t) => t.key),
+    ['all_results', 'N-LEG'],
+  );
+  assert.equal(resolveNeedTab(tabs, null), 'N-LEG');
+  assert.equal(resolveNeedTab(tabs, 'all_results'), 'all_results');
+});
+
+test('v2BodyOf: the server render and the browser fetch read the same body, so All results never holds the cards of other tabs', () => {
+  const body = { ...producerBody, clarification: { questions: [] } };
+  assert.deepEqual(
+    v2BodyOf(body)?.search.hits.hits.map((h) => h._id),
+    ['both', 'main'],
+  );
+  assert.equal(v2BodyOf({ search: {} }), null);
+});
+
+test('need_tabs_failed: the reader keeps the flag and the notice shows only then', async () => {
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const { createElement } = await import('react');
+  const { readFileSync } = await import('node:fs');
+  const { NeedTabsFailedNotice } =
+    await import('../src/app/(app)/features/search/components/need-tabs');
+  const body = readNeedTabs({
+    search: { hits: { hits: [] } },
+    need_tabs_failed: true,
+  } as unknown as Parameters<typeof readNeedTabs>[0]);
+  assert.equal(body.need_tabs_failed, true);
+  const html = (failed: boolean) =>
+    renderToStaticMarkup(createElement(NeedTabsFailedNotice, { failed }));
+  assert.match(html(true), /role="status"[^>]*>Some tabs could not load</);
+  assert.equal(html(false), '');
+  for (const locale of ['en', 'es']) {
+    const strings = JSON.parse(
+      readFileSync(`public/locales/${locale}/page-search.json`, 'utf8'),
+    );
+    assert.ok(strings.need_tabs_failed, locale);
+  }
+  const src = (name: string) =>
+    readFileSync(
+      `src/app/(app)/features/search/components/${name}.tsx`,
+      'utf8',
+    );
+  for (const name of ['results-toolbar-v2', 'render-results-v2']) {
+    assert.match(src(name), /<NeedTabsFailedNotice/, name);
+  }
+});
+
+test('the page groups cards itself only when the API sent no need_tabs', async () => {
+  const { readFileSync } = await import('node:fs');
+  const source = readFileSync(
+    'src/app/(app)/features/search/components/render-results-v2.tsx',
+    'utf8',
+  );
+  assert.match(
+    source,
+    /: v2 && \(highlighted \|\| !data\?\.need_tabs\)\s*\? needTabsOf\(/,
   );
 });

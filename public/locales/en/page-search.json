@@ -1,4 +1,5 @@
 {
+  "need_tabs_failed": "Some tabs could not load",
   "typed_town_applied": "Showing results in {{place}} from your search.",
   "typed_town_undo_saved": "Search near {{place}} instead",
   "typed_town_undo": "Do not use this place",
