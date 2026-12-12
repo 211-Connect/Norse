@@ -27,3 +27,29 @@ export function appendNew<T extends { _id: string }>(
   const seen = new Set(loaded.map((item) => item._id));
   return incoming.filter((item) => !seen.has(item._id));
 }
+
+export async function loadPagesThrough<
+  Page extends { results: readonly { _id: string }[] },
+>({
+  loaded,
+  first,
+  target,
+  nextPage,
+  fetchPage,
+}: {
+  loaded: readonly Page[];
+  first: readonly { _id: string }[];
+  target: number;
+  nextPage: (extraPages: number) => number | null;
+  fetchPage: (page: number) => Promise<Page>;
+}): Promise<{ pages: Page[]; failed: boolean }> {
+  const pages = [...loaded];
+  for (;;) {
+    const page = nextPage(pages.length);
+    if (page === null || page > target) return { pages, failed: false };
+    const answer = await fetchPage(page).catch(() => null);
+    if (!answer) return { pages, failed: true };
+    const earlier = [...first, ...pages.flatMap((entry) => entry.results)];
+    pages.push({ ...answer, results: appendNew(earlier, answer.results) });
+  }
+}

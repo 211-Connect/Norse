@@ -3,6 +3,7 @@ import { test } from 'node:test';
 
 import {
   appendNew,
+  loadPagesThrough,
   nextPageOf,
 } from '../src/app/(app)/features/search/v2/loaded-pages';
 
@@ -31,4 +32,49 @@ test('appendNew: drops results that an earlier page already showed', () => {
     appendNew([{ _id: 'a' }, { _id: 'b' }], [{ _id: 'b' }, { _id: 'c' }]),
     [{ _id: 'c' }],
   );
+});
+
+const pageOf = (page: number) => ({
+  page,
+  results: [{ _id: `p${page}` }, { _id: 'repeat' }],
+});
+
+const through = (target: number, failAt?: number, loaded = [pageOf(2)]) => {
+  const asked: number[] = [];
+  return loadPagesThrough({
+    loaded,
+    first: [{ _id: 'p1' }],
+    target,
+    nextPage: (extraPages) => nextPageOf({ ...base, total: 200, extraPages }),
+    fetchPage: async (page) => {
+      asked.push(page);
+      if (page === failAt) throw new Error('down');
+      return pageOf(page);
+    },
+  }).then((answer) => ({ ...answer, asked }));
+};
+
+test('loadPagesThrough: loads the missing pages in order and drops repeats', async () => {
+  const answer = await through(4);
+  assert.deepEqual(answer.asked, [3, 4]);
+  assert.deepEqual(
+    answer.pages.map((page) => page.page),
+    [2, 3, 4],
+  );
+  assert.deepEqual(answer.pages[1].results, [{ _id: 'p3' }]);
+  assert.equal(answer.failed, false);
+});
+
+test('loadPagesThrough: a loaded target asks nothing', async () => {
+  assert.deepEqual((await through(2)).asked, []);
+});
+
+test('loadPagesThrough: a failed page keeps the pages before it', async () => {
+  const answer = await through(5, 4);
+  assert.deepEqual(answer.asked, [3, 4]);
+  assert.deepEqual(
+    answer.pages.map((page) => page.page),
+    [2, 3],
+  );
+  assert.equal(answer.failed, true);
 });

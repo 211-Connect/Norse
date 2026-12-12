@@ -11,7 +11,7 @@ import {
 
 import type { ResultType } from '@/app/(app)/shared/store/results';
 
-import { appendNew, nextPageOf } from './loaded-pages';
+import { loadPagesThrough, nextPageOf } from './loaded-pages';
 import { v2CallString, v2PrefetchOptions, useV2Locale } from './use-v2-search';
 import type { V2Hit } from './v2-contract';
 import { v2Results } from './v2-results';
@@ -26,6 +26,7 @@ export type LoadedPages = {
   loading: boolean;
   failed: boolean;
   loadMore: () => void;
+  loadThrough: (page: number) => Promise<boolean>;
 };
 
 export const NO_LOADED_PAGES: LoadedPages = {
@@ -36,6 +37,7 @@ export const NO_LOADED_PAGES: LoadedPages = {
   loading: false,
   failed: false,
   loadMore: () => undefined,
+  loadThrough: () => Promise.resolve(false),
 };
 
 export const LoadedPagesContext = createContext<LoadedPages>(NO_LOADED_PAGES);
@@ -77,7 +79,8 @@ export function useLoadMorePages(input: {
   const pages = state.key === key ? state.pages : (REMEMBERED.get(key) ?? []);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
-  const busy = useRef(false);
+  const pending = useRef(0);
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
 
   const next = enabled
     ? nextPageOf({
@@ -89,55 +92,79 @@ export function useLoadMorePages(input: {
       })
     : null;
 
-  const loadMore = useCallback(() => {
-    if (next === null || busy.current || !limit) return;
-    busy.current = true;
-    setLoading(true);
-    setFailed(false);
-    const call = new URLSearchParams(withoutPage.toString());
-    call.set('page', String(next));
-    queryClient
-      .fetchQuery(
-        v2PrefetchOptions({
-          tenantId,
-          locale,
-          callString: v2CallString(call, cap),
-          limit,
-        }),
-      )
-      .then((data) => {
-        const parsed = v2Results(data, [], input.language);
-        if (!parsed) throw new Error('no page');
-        const earlier = [
-          ...input.firstResults,
-          ...pages.flatMap((page) => page.results),
-        ];
-        const added: LoadedPage = {
-          page: next,
-          results: appendNew(earlier, parsed.results),
-          hits: data.search.hits.hits,
-        };
-        const merged = [...pages, added];
-        remember(key, merged);
-        setState({ key, pages: merged });
-      })
-      .catch(() => setFailed(true))
-      .finally(() => {
-        busy.current = false;
-        setLoading(false);
+  const appendThrough = useCallback(
+    async (target: number) => {
+      if (!enabled || !limit) return false;
+      const loaded = REMEMBERED.get(key) ?? [];
+      const answer = await loadPagesThrough<LoadedPage>({
+        loaded,
+        first: input.firstResults,
+        target,
+        nextPage: (extraPages) =>
+          nextPageOf({ currentPage, extraPages, limit, total, cap }),
+        fetchPage: async (page) => {
+          const call = new URLSearchParams(withoutPage.toString());
+          call.set('page', String(page));
+          const data = await queryClient.fetchQuery(
+            v2PrefetchOptions({
+              tenantId,
+              locale,
+              callString: v2CallString(call, cap),
+              limit,
+            }),
+          );
+          const parsed = v2Results(data, [], input.language);
+          if (!parsed) throw new Error('no page');
+          return { page, results: parsed.results, hits: data.search.hits.hits };
+        },
       });
-  }, [
-    next,
-    limit,
-    queryClient,
-    tenantId,
-    locale,
-    cap,
-    key,
-    pages,
-    input.language,
-    input.firstResults,
-  ]);
+      if (answer.pages.length > loaded.length) {
+        remember(key, answer.pages);
+        setState({ key, pages: answer.pages });
+      }
+      if (answer.failed) setFailed(true);
+      return target <= currentPage + answer.pages.length;
+    },
+    [
+      enabled,
+      limit,
+      total,
+      currentPage,
+      queryClient,
+      tenantId,
+      locale,
+      cap,
+      key,
+      input.language,
+      input.firstResults,
+    ],
+  );
+
+  const loadThrough = useCallback(
+    (target: number) => {
+      pending.current += 1;
+      setLoading(true);
+      setFailed(false);
+      const run = queue.current
+        .then(() => appendThrough(target))
+        .catch(() => {
+          setFailed(true);
+          return false;
+        })
+        .finally(() => {
+          pending.current -= 1;
+          if (pending.current === 0) setLoading(false);
+        });
+      queue.current = run;
+      return run;
+    },
+    [appendThrough],
+  );
+
+  const loadMore = useCallback(() => {
+    if (next === null || pending.current > 0) return;
+    void loadThrough(next);
+  }, [next, loadThrough]);
 
   return {
     pages,
@@ -147,5 +174,6 @@ export function useLoadMorePages(input: {
     loading,
     failed,
     loadMore,
+    loadThrough,
   };
 }

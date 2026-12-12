@@ -154,6 +154,11 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      name: 'v2-pin-loads-below',
+      testMatch: ['**/search-v2-pin-loads-below.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       name: 'v2-mobile-map-1209',
       testMatch: ['**/search-v2-mobile-map-1209.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },
