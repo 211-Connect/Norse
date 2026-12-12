@@ -41,6 +41,7 @@ import {
   markUrgency,
   subscribeUrgencyMarks,
 } from './urgency-marks';
+import { V2_PAGE_FRESH_MS } from './loaded-pages';
 import { v2ApiPath } from './v2-request';
 import { v2PageCap } from './v2-server-plan';
 import { seededResult } from './v2-seed-result';
@@ -155,7 +156,7 @@ export function v2SearchQueryOptions(input: {
     queryKey: ['v2-search', tenantId, locale, callString] as const,
     enabled,
     retry: shouldRetryV2,
-    staleTime: 60_000,
+    staleTime: V2_PAGE_FRESH_MS,
     refetchOnWindowFocus: false,
     queryFn: ({ signal }: { signal?: AbortSignal }) =>
       fetchV2(tenantId, callString, limit, locale, signal),
