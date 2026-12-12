@@ -613,15 +613,18 @@ export function SearchRefineQuestion() {
         <EmergencyBox
           soft
           prompt={{
-            title: t('v2_crisis_prompt', 'Do you need help right now?'),
+            title: t(
+              'v2_crisis_prompt',
+              'Are you or someone else in danger right now?',
+            ),
             actions: [
               {
-                label: t('v2_crisis_yes_now', 'Yes, show me help now'),
+                label: t('v2_crisis_yes_now', 'Yes, someone is in danger'),
                 testId: 'crisis-yes-now',
                 onClick: yesNow,
               },
               {
-                label: t('v2_crisis_okay', 'No, show my results'),
+                label: t('v2_crisis_okay', 'No, show me normal results'),
                 testId: 'crisis-okay',
                 onClick: skipEmergency,
               },
