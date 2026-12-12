@@ -5,7 +5,6 @@ import test from 'node:test';
 import type { ResultType } from '../src/app/(app)/shared/store/results';
 import {
   hitToResult,
-  weakMatchText,
   nearbyNote,
   resultsNoteOf,
   nonCrisisCount,
@@ -118,24 +117,6 @@ test('a v2-only hit gets translated facets from the response facet list', () => 
 test('a hit with no facets has no facets key', () => {
   const out = hitToResult({ _id: 'a', _source: { name: 'A' } });
   assert.equal('facets' in out, false);
-});
-
-test('weakMatchText: the tenant text wins', () => {
-  assert.equal(weakMatchText('  Call us!  ', '555'), 'Call us!');
-});
-
-test('weakMatchText: empty or blank text falls back', () => {
-  const fallback = 'No results found for your search. Need help? Call 555.';
-  assert.equal(weakMatchText('', '555'), fallback);
-  assert.equal(weakMatchText('   ', '555'), fallback);
-  assert.equal(weakMatchText(undefined, '555'), fallback);
-});
-
-test('weakMatchText: the fallback uses 211 without a number', () => {
-  assert.equal(
-    weakMatchText(undefined, undefined),
-    'No results found for your search. Need help? Call 211.',
-  );
 });
 
 test('v2CallFailed: the table', () => {
@@ -285,16 +266,15 @@ const noteState = {
   loading: false,
 };
 
-test('resultsNoteOf: one note, weak before nearby before area', () => {
+test('resultsNoteOf: one note, weak before nearby, and no area note', () => {
   assert.equal(resultsNoteOf(noteData(), noteState)?.kind, 'weak');
   assert.equal(
     resultsNoteOf(noteData(), { ...noteState, weak: false })?.kind,
     'nearby',
   );
   assert.equal(
-    resultsNoteOf(noteData({ nearby: 'some' }), { ...noteState, weak: false })
-      ?.kind,
-    'area',
+    resultsNoteOf(noteData({ nearby: 'some' }), { ...noteState, weak: false }),
+    undefined,
   );
   assert.equal(resultsNoteOf(null, { ...noteState, weak: false }), undefined);
 });
@@ -311,15 +291,13 @@ test('resultsNoteOf: the weak note carries the number to call', () => {
   );
 });
 
-test('resultsNoteOf: page 2 and loading keep only the area note', () => {
-  assert.equal(
-    resultsNoteOf(noteData(), { ...noteState, page: 2 })?.kind,
-    'area',
-  );
-  assert.equal(
-    resultsNoteOf(noteData(), { ...noteState, loading: true })?.kind,
-    'area',
-  );
+test('resultsNoteOf: page 2 and loading show no note without a typed town', () => {
+  for (const state of [
+    { ...noteState, page: 2 },
+    { ...noteState, loading: true },
+  ]) {
+    assert.equal(resultsNoteOf(noteData(), state), undefined);
+  }
 });
 
 test('resultsNoteOf: an applied typed town leaves the slot to the other notes', () => {
@@ -354,8 +332,8 @@ test('resultsNoteOf: crisis pins alone hide the weak note but keep the nearby no
   const pinsOnly = { ...noteState, resultCount: 1, matchCount: 0 };
   assert.equal(resultsNoteOf(noteData(), pinsOnly)?.kind, 'nearby');
   assert.equal(
-    resultsNoteOf(noteData({ nearby: 'some' }), pinsOnly)?.kind,
-    'area',
+    resultsNoteOf(noteData({ nearby: 'some' }), pinsOnly),
+    undefined,
   );
 });
 

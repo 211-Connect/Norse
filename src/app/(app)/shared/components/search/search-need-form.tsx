@@ -15,14 +15,17 @@ import { useMainSearchLayoutContext } from './main-search-layout/main-search-lay
 export function SearchNeedInput({
   inputId,
   onChange: notifyChange,
+  busy = false,
 }: {
   inputId: string;
+  busy?: boolean;
   onChange?: () => void;
 }) {
   const searchTerm = useAtomValue(searchTermAtom);
   const needTexts = needBoxTexts(useAppConfig().search.texts);
   const { setSearch } = useMainSearchLayoutContext();
-  const { toResults } = useV2Navigate();
+  const { toResults, isPending } = useV2Navigate();
+  const loading = busy || isPending;
   const track = useTrackV2Search();
 
   const onChange = (value: string) => {
@@ -51,6 +54,8 @@ export function SearchNeedInput({
         onChange={onChange}
         rows={4}
         autoFocus
+        busy={loading}
+        disabled={loading}
         placeholder={needTexts.placeholder}
         onPick={(option) => {
           void track({ query: option.value, queryType: option.queryType });

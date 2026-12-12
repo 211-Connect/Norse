@@ -148,7 +148,7 @@ test('F4: bad URL values are dropped or clamped before Norse-API', () => {
 
 test('F4: good URL values pass unchanged', () => {
   const query =
-    'distance=99999&sort=organization&urgency=U-X&clarify=never&page=3&limit=25&coords=-76.1,43.0';
+    'distance=999&sort=organization&urgency=U-X&clarify=never&page=3&limit=25&coords=-76.1,43.0';
   const out = forwarded(query);
   for (const [key, value] of new URLSearchParams(query)) {
     assert.equal(out.get(key), value, key);

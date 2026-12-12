@@ -5,6 +5,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
+import { useReportResultsLoading } from './results-loading';
 import { atom, useAtom, useAtomValue, useSetAtom } from 'jotai';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -25,10 +26,12 @@ import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 
 import {
   searchCoordinatesAtom,
+  searchDistanceAtom,
   searchLocationAtom,
   searchRegionAtom,
 } from '@/app/(app)/shared/store/search';
 
+import { addChosenDistance } from '../utils/area-settings';
 import { v2QueryText } from '../utils/v2-query-text';
 import { resultsBlockedWithoutPlace } from './guide-rules';
 import { resultsUrlFor } from './landing';
@@ -78,12 +81,13 @@ export function useV2Url() {
     () => isForeignUrgency(query, raw.get('urgency')),
     () => false,
   );
+  const chosenDistance = useAtomValue(searchDistanceAtom);
   const params = useMemo(() => {
-    if (!foreignUrgency) return raw;
     const own = new URLSearchParams(raw.toString());
-    own.delete('urgency');
-    return own;
-  }, [raw, foreignUrgency]);
+    if (foreignUrgency) own.delete('urgency');
+    addChosenDistance(own, chosenDistance);
+    return own.toString() === raw.toString() ? raw : own;
+  }, [raw, foreignUrgency, chosenDistance]);
   return {
     params,
     foreignUrgency,
@@ -324,37 +328,44 @@ export function useAnsweredNeedQuestion() {
   return answeredNeedQuestionOf(data, asked);
 }
 
-export function useAnswerBack() {
+export function useAnswerBack(placement: 'results' | 'guide' = 'results') {
   const { query } = useV2Url();
   const pathname = usePathname();
   const router = useRouter();
   const [trail, setTrail] = useAtom(answerTrailAtom);
   const [, startTransition] = useTransition();
   const canGoBack = popTrail(trail, query).prev !== undefined;
-  const back = useCallback(() => {
-    const { prev, rest } = popTrail(trail, query);
-    if (!prev) return;
-    setTrail(rest);
-    startTransition(() => {
-      router.push(`${pathname}?${prev.params}`, { scroll: false });
-    });
-  }, [trail, query, pathname, router, setTrail]);
+  const back = useCallback(
+    (steps = 1) => {
+      const { prev, rest } = popTrail(trail, query, steps);
+      if (!prev) return;
+      setTrail(rest);
+      const params = new URLSearchParams(prev.params);
+      if (placement === 'results') params.delete('refine');
+      const history = placement === 'results' ? 'push' : 'replace';
+      startTransition(() => {
+        router[history](`${pathname}?${params.toString()}`, { scroll: false });
+      });
+    },
+    [trail, query, pathname, router, setTrail, placement],
+  );
   return { canGoBack, back };
 }
 
-export function useV2Navigate() {
+export function useV2Navigate(defaultHistory: 'push' | 'replace' = 'push') {
   const { params, query, needs, passedNeeds, asked } = useV2Url();
   const setTrail = useSetAtom(answerTrailAtom);
   const appConfig = useAppConfig();
   const pathname = usePathname();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  useReportResultsLoading(isPending);
 
   const write = useCallback(
-    (changes: V2Changes, history: 'push' | 'replace' = 'push') => {
+    (changes: V2Changes, history = defaultHistory) => {
       const next = nextV2Params(params, changes);
       rememberAnswer(changes, next);
-      if (history === 'push' && 'asked' in changes) {
+      if ('asked' in changes) {
         const entry = { query, params: params.toString() };
         setTrail((trail) =>
           pushTrail(
@@ -379,7 +390,7 @@ export function useV2Navigate() {
         router[history](`${pathname}?${next.toString()}`, { scroll: false });
       });
     },
-    [params, query, needs, pathname, router, setTrail],
+    [params, query, needs, pathname, router, setTrail, defaultHistory],
   );
 
   const answer = useCallback(
@@ -394,7 +405,7 @@ export function useV2Navigate() {
   );
 
   const toResults = useCallback(
-    (changes: V2Changes = {}, history: 'push' | 'replace' = 'push') => {
+    (changes: V2Changes = {}, history = defaultHistory) => {
       const next = nextV2Params(params, changes);
       rememberAnswer(changes, next);
       startTransition(() => {
@@ -404,7 +415,7 @@ export function useV2Navigate() {
         );
       });
     },
-    [appConfig.search.searchEngine, params, router],
+    [appConfig.search.searchEngine, params, router, defaultHistory],
   );
 
   const answerToResults = useCallback(

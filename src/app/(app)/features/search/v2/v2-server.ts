@@ -15,7 +15,7 @@ const log = createLogger('v2-server');
 const TIMEOUT_MS = 6000;
 
 export async function fetchV2Server(
-  incoming: URLSearchParams,
+  incoming: Pick<URLSearchParams, 'get' | 'entries'>,
   tenantId: string,
 
   locale?: string,

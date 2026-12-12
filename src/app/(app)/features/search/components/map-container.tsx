@@ -96,8 +96,6 @@ const toMarker = (
   };
 };
 
-const PHONE_PINNED_HEIGHT = 104;
-
 export function MapContainer({ phoneView = false }: { phoneView?: boolean }) {
   const appConfig = useAppConfig();
   const [headerHeight, setHeaderHeight] = useState(0);
@@ -133,7 +131,9 @@ export function MapContainer({ phoneView = false }: { phoneView?: boolean }) {
   );
   const userCoords = useAtomValue(userCoordinatesAtom);
   const v2 = appConfig.featureFlags.enableV2Api;
-  const urlCoords = useSearchParams()?.get('coords');
+  const urlParams = useSearchParams();
+  const urlCoords = urlParams?.get('coords');
+  const townSearch = Boolean(region || (v2 && urlParams?.get('region')));
   const typedPoint = useMemo(
     () => (v2 && !region ? searchPointOf(urlCoords) : null),
     [v2, region, urlCoords],
@@ -146,12 +146,6 @@ export function MapContainer({ phoneView = false }: { phoneView?: boolean }) {
       setHeaderHeight(header.clientHeight);
     }
   }, []);
-
-  useEffect(() => {
-    if (!phoneView || !headerHeight || !mapRef.current) return;
-    const { top } = mapRef.current.getBoundingClientRect();
-    window.scrollTo(0, Math.max(top + window.scrollY - PHONE_PINNED_HEIGHT, 0));
-  }, [phoneView, headerHeight]);
 
   // Memoize to prevent unecessary map re-renders
   const pageMarkers = useMemo(
@@ -178,6 +172,7 @@ export function MapContainer({ phoneView = false }: { phoneView?: boolean }) {
       const cardId = cardOfPin.get(site[0].id);
       return {
         ...toMarker(site, coords, t, { listIds: onPage, isLazy: true }),
+        memberIds: site.map((pin) => cardOfPin.get(pin.id) ?? pin.id),
         inList: onPage.has(site[0].id),
         ...(cardId && { cardId }),
       };
@@ -208,7 +203,7 @@ export function MapContainer({ phoneView = false }: { phoneView?: boolean }) {
       className={cn(
         'order-last h-[320px] w-full p-[10px] lg:sticky lg:top-[105px] lg:h-[var(--search-map-height)] lg:flex-1',
         appConfig.newLayout?.enabled && 'xl:top-[144px]',
-        phoneView && 'max-md:h-[calc(100dvh-6.5rem)]',
+        phoneView && 'max-md:h-full max-md:p-0',
         v2 && 'lg:static lg:h-full',
       )}
       style={
@@ -217,7 +212,12 @@ export function MapContainer({ phoneView = false }: { phoneView?: boolean }) {
         } as CSSProperties
       }
     >
-      <div className="relative h-full w-full rounded-lg">
+      <div
+        className={cn(
+          'relative h-full w-full rounded-lg',
+          phoneView && 'phone-map',
+        )}
+      >
         {/* A map that fails never costs the reader the list. It first drops
             what the flag added, then falls back to a message. */}
         <ErrorBoundary
@@ -233,7 +233,7 @@ export function MapContainer({ phoneView = false }: { phoneView?: boolean }) {
                 markers={pageMarkers}
                 searchArea={searchArea}
                 searchReach={searchReach}
-                hideUserLocation={Boolean(region)}
+                hideUserLocation={townSearch}
                 userPoint={typedPoint}
               />
             </ErrorBoundary>
@@ -244,14 +244,17 @@ export function MapContainer({ phoneView = false }: { phoneView?: boolean }) {
             points={mapPoints ?? undefined}
             searchArea={searchArea}
             searchReach={searchReach}
-            hideUserLocation={Boolean(region)}
+            hideUserLocation={townSearch}
             userPoint={typedPoint}
           />
           {((mapPoints && mapPoints.length > 0) || regionArea) && (
             <MapLegend
+              className={phoneView ? 'max-md:top-28' : undefined}
               rows={legendRows}
               showUserLocation={
-                Boolean(mapPoints?.length) && coords?.length === 2 && !region
+                Boolean(mapPoints?.length) &&
+                coords?.length === 2 &&
+                !townSearch
               }
               isLoadingPins={isLoadingPins}
               searchAreaName={regionArea?.name}

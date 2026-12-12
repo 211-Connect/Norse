@@ -4,9 +4,10 @@ import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/app/(app)/shared/components/ui/button';
 
-import type { V2Changes, V2LocationRegion } from '../v2/v2-contract';
+import type { V2Changes } from '../v2/v2-contract';
 import {
   pickTownChanges,
+  placeName,
   type TypedTownLine,
   undoTownChanges,
 } from '../v2/v2-typed-town';
@@ -23,17 +24,12 @@ export function TypedTownLineView({
   className?: string;
 }) {
   const { t } = useTranslation('page-search');
-  const name = (place: V2LocationRegion) =>
-    place.state && !place.name.includes(place.state)
-      ? `${place.name}, ${place.state}`
-      : place.name;
-
   return (
     <div className={className} data-testid="typed-town-line">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         {line.kind === 'applied' ? (
           <>
-            <span role="status">
+            <span role="status" className="sr-only">
               {t('typed_town_applied', {
                 place: line.place,
                 interpolation: { escapeValue: false },
@@ -72,7 +68,7 @@ export function TypedTownLineView({
                 onClick={() => onChange(pickTownChanges(place))}
                 data-testid="typed-town-pick"
               >
-                {name(place)}
+                {placeName(place)}
               </Button>
             ))}
           </>

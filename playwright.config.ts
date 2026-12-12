@@ -99,6 +99,56 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      name: 'v2-location-box',
+      testMatch: ['**/search-v2-location-box.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-map-card-link',
+      testMatch: ['**/search-v2-map-card-link.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-answered-question',
+      testMatch: ['**/search-v2-answered-question.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-mobile-toolbar',
+      testMatch: ['**/search-v2-mobile-toolbar.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-sticky-back-1209',
+      testMatch: ['**/search-v2-sticky-back-1209.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-walk-1209',
+      testMatch: ['**/search-v2-walk-1209.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-mobile-map-1209',
+      testMatch: ['**/search-v2-mobile-map-1209.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-sheet-1209',
+      testMatch: ['**/search-v2-sheet-1209.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-filter-speed',
+      testMatch: ['**/search-v2-filter-speed.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-break-it',
+      testMatch: ['**/search-v2-break-it*.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       name: 'search-dialog-location',
       testMatch: ['**/search-dialog-location.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },

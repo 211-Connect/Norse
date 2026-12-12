@@ -1,9 +1,10 @@
 'use client';
 
 import { useAtomValue, useSetAtom } from 'jotai';
-import { ArrowUp, MapPin, MapPinned, Search } from 'lucide-react';
+import { ArrowUp, Loader2, MapPin, MapPinned, Search } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { ReactNode, useEffect, useRef, useState, useTransition } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { searchClearedAtom } from '@/app/(app)/features/search/components/search-follow-up';
 import { useNavigateAiSearch } from '@/app/(app)/features/search/hooks';
@@ -12,11 +13,16 @@ import {
   canSubmitSearch,
   hasSavedLocation,
 } from '@/app/(app)/features/search/v2/guide-rules';
+import { CLEAR_LOCATION_CHANGES } from '@/app/(app)/features/search/v2/landing';
 import { TypedTownLineView } from '@/app/(app)/features/search/components/typed-town-line';
 import {
   useV2Navigate,
   useV2Search,
 } from '@/app/(app)/features/search/v2/use-v2-search';
+import {
+  resultsNavigationsAtom,
+  useReportResultsLoading,
+} from '@/app/(app)/features/search/v2/results-loading';
 import { typedTownLine } from '@/app/(app)/features/search/v2/v2-typed-town';
 import { V2_MAX_QUERY_LENGTH } from '@/app/(app)/features/search/v2/query-length';
 import { buildSearchLocationPayload } from '@/app/(app)/shared/lib/search-location-meta';
@@ -28,6 +34,7 @@ import {
   useOnPointerDownOutside,
 } from '../../hooks/use-on-pointer-down-outside';
 import { LOCATION_INPUT_ID, SEARCH_INPUT_ID } from '../../lib/constants';
+import { isEverywhereLocation } from '../../lib/search-utils';
 import { cn } from '../../lib/utils';
 import {
   searchCoordinatesAtom,
@@ -43,11 +50,14 @@ import { useMainSearchLayoutContext } from './main-search-layout/main-search-lay
 
 export function SearchInlineBox({
   belowSearch,
+  locationAside,
   className,
 }: {
   belowSearch?: ReactNode;
+  locationAside?: ReactNode;
   className?: string;
 }) {
+  const { t } = useTranslation('common');
   const appConfig = useAppConfig();
   const { setSearch } = useMainSearchLayoutContext();
   const searchTerm = useAtomValue(searchTermAtom);
@@ -55,7 +65,8 @@ export function SearchInlineBox({
   const searchCoordinates = useAtomValue(searchCoordinatesAtom);
   const searchRegion = useAtomValue(searchRegionAtom);
   const params = useSearchParams();
-  const { data } = useV2Search();
+  const { data, isFetching } = useV2Search();
+  const navigating = useAtomValue(resultsNavigationsAtom) > 0;
   const { write } = useV2Navigate();
   const town = typedTownLine(data);
   const appliedTown = town?.kind === 'applied' ? town : null;
@@ -63,7 +74,16 @@ export function SearchInlineBox({
   const requireLocation = useFlag('requireUserLocation');
   const [locationError, setLocationError] = useState(false);
   const userCoordinates = useAtomValue(userCoordinatesAtom);
+  const unknownPlace =
+    Boolean(searchLocation) &&
+    searchLocation !== params?.get('location') &&
+    !searchCoordinates?.length &&
+    !searchRegion &&
+    !isEverywhereLocation(searchLocation);
+  const [unknownPlaceError, setUnknownPlaceError] = useState(false);
   const [isPending, startTransition] = useTransition();
+  useReportResultsLoading(isPending, true);
+  const loading = isPending || navigating || isFetching;
   const [isBusy, setIsBusy] = useState(false);
   const [editingLocation, setEditingLocation] = useState(false);
   const [emptyError, setEmptyError] = useState(false);
@@ -89,7 +109,34 @@ export function SearchInlineBox({
       style.scrollPaddingBottom = '';
     };
   }, [scrolledPast]);
+  const uncommittedPlace = useRef(false);
+  const awaitingPlace = useRef(false);
+  const lastLocation = useRef(searchLocation);
+  const commitRef = useRef<(() => void) | null>(null);
+  const [placeRetry, setPlaceRetry] = useState(0);
+  const commitTypedPlace = () => {
+    if (!editingLocation || !uncommittedPlace.current) return false;
+    uncommittedPlace.current = false;
+    awaitingPlace.current = true;
+    commitRef.current?.();
+    return true;
+  };
+  const placeCommitted = (value: string) => {
+    if (!awaitingPlace.current) return;
+    awaitingPlace.current = false;
+    if (value === lastLocation.current) setPlaceRetry((tries) => tries + 1);
+  };
+  const dropClearedLocation = () => {
+    if (!searchLocation && params?.get('location')) {
+      write(CLEAR_LOCATION_CHANGES, 'replace');
+    }
+  };
+  const leaveLocation = () => {
+    dropClearedLocation();
+    setEditingLocation(false);
+  };
   const closeLocation = () => {
+    awaitingPlace.current = false;
     setEditingLocation(false);
     requestAnimationFrame(() => locationButtonRef.current?.focus());
   };
@@ -99,7 +146,7 @@ export function SearchInlineBox({
       document.getElementById(LOCATION_INPUT_ID)?.focus(),
     );
   };
-  useOnPointerDownOutside(locationRef, () => setEditingLocation(false), {
+  useOnPointerDownOutside(locationRef, leaveLocation, {
     active: editingLocation,
     events: POINTER_OR_SCROLL_EVENTS,
     keepSelector: '[data-dismiss-keep]',
@@ -122,16 +169,18 @@ export function SearchInlineBox({
     }));
   };
 
-  const submitted = useRef(false);
-  const urlQuery = params?.get('query') ?? null;
+  const submitted = useRef<string | null>(null);
+  const urlSearch = params?.toString() ?? '';
   useEffect(() => {
-    submitted.current = false;
-  }, [urlQuery]);
+    submitted.current = null;
+  }, [urlSearch]);
 
   const submit = async () => {
     const query = searchTerm.trim();
     if (!query) return setEmptyError(true);
-    if (!canSubmitSearch({ alreadySubmitted: submitted.current, isBusy })) {
+    const search = JSON.stringify([query, searchLocation]);
+    const alreadySubmitted = submitted.current === search;
+    if (!canSubmitSearch({ alreadySubmitted, isBusy })) {
       return;
     }
     const hasLocation = hasSavedLocation({
@@ -146,7 +195,9 @@ export function SearchInlineBox({
       return openLocation();
     }
     setLocationError(false);
-    submitted.current = true;
+    setUnknownPlaceError(unknownPlace);
+    if (unknownPlace) return openLocation();
+    submitted.current = search;
     setIsBusy(true);
     setCleared(false);
     navigate({
@@ -159,18 +210,25 @@ export function SearchInlineBox({
     setIsBusy(false);
   };
 
-  const lastLocation = useRef(searchLocation);
   useEffect(() => {
     if (lastLocation.current === searchLocation) return;
     lastLocation.current = searchLocation;
+    uncommittedPlace.current = false;
+    awaitingPlace.current = false;
     if (editingLocation) {
       closeLocation();
       void submit();
     }
   }, [searchLocation]);
 
+  useEffect(() => {
+    if (placeRetry === 0) return;
+    closeLocation();
+    void submit();
+  }, [placeRetry]);
+
   return (
-    <div className="flex w-full flex-col items-start gap-3">
+    <div className="flex w-full min-w-0 flex-col items-start gap-3">
       {scrolledPast && (
         <button
           type="button"
@@ -195,6 +253,7 @@ export function SearchInlineBox({
         className={cn('relative w-full', className)}
         onSubmit={(event) => {
           event.preventDefault();
+          if (awaitingPlace.current || commitTypedPlace()) return;
           void submit();
         }}
       >
@@ -221,9 +280,22 @@ export function SearchInlineBox({
           type="submit"
           aria-label="Search"
           disabled={isBusy || isPending}
-          className="bg-primary text-primary-foreground absolute right-2.5 bottom-2.5 flex size-9 cursor-pointer items-center justify-center rounded-lg after:absolute after:-inset-1 after:content-[''] disabled:opacity-60 md:right-3 md:bottom-3"
+          data-dismiss-keep
+          onPointerDown={commitTypedPlace}
+          aria-busy={loading}
+          className={cn(
+            "bg-primary text-primary-foreground absolute right-2.5 bottom-2.5 flex size-9 cursor-pointer items-center justify-center rounded-lg after:absolute after:-inset-1 after:content-[''] disabled:opacity-60 md:right-3 md:bottom-3",
+            loading && 'disabled:opacity-100',
+          )}
         >
-          <ArrowUp className="size-5" aria-hidden="true" />
+          {loading ? (
+            <Loader2
+              className="size-5 motion-safe:animate-spin"
+              aria-hidden="true"
+            />
+          ) : (
+            <ArrowUp className="size-5" aria-hidden="true" />
+          )}
         </button>
       </form>
       <QueryLengthNote value={searchTerm} />
@@ -238,35 +310,63 @@ export function SearchInlineBox({
           are.
         </p>
       )}
-      {belowSearch}
-      {editingLocation ? (
-        <div
-          className="w-full"
-          ref={locationRef}
-          onKeyDownCapture={(event) => {
-            if (event.key !== 'Escape') return;
-            event.stopPropagation();
-            closeLocation();
-          }}
-        >
-          <LocationSearchBar inputId={LOCATION_INPUT_ID} className="w-full" />
-        </div>
-      ) : (
-        <button
-          ref={locationButtonRef}
-          type="button"
-          aria-label={
-            shownPlace
-              ? `Change location, now ${shownPlace}`
-              : 'Add your location'
-          }
-          className="text-primary relative flex cursor-pointer items-center gap-1.5 text-sm font-medium text-left after:absolute after:inset-x-0 after:-inset-y-3 after:content-['']"
-          onClick={openLocation}
-        >
-          <MapPin className="size-4" aria-hidden="true" />
-          {shownPlace || 'Add your location'}
-        </button>
+      {unknownPlaceError && unknownPlace && (
+        <p role="alert" className="text-red-700 text-sm font-semibold">
+          {t('search.place_not_found')}
+        </p>
       )}
+      {belowSearch}
+      <div className="flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        {editingLocation ? (
+          <div
+            className="w-full"
+            ref={locationRef}
+            onInput={(event) => {
+              uncommittedPlace.current = Boolean(
+                (event.target as HTMLInputElement).value.trim(),
+              );
+            }}
+            onKeyDownCapture={(event) => {
+              if (event.key !== 'Escape') return;
+              event.stopPropagation();
+              dropClearedLocation();
+              closeLocation();
+            }}
+          >
+            <LocationSearchBar
+              inputId={LOCATION_INPUT_ID}
+              className="w-full"
+              anchorList="input"
+              commitAfterLoad
+              rankEverywhere
+              commitRef={commitRef}
+              onCommitted={placeCommitted}
+              onUncommitted={(typed) => {
+                lastLocation.current = typed;
+                uncommittedPlace.current = Boolean(typed.trim());
+              }}
+            />
+          </div>
+        ) : (
+          <button
+            ref={locationButtonRef}
+            type="button"
+            aria-label={
+              shownPlace
+                ? `Change location, now ${shownPlace}`
+                : 'Add your location'
+            }
+            className="text-primary relative flex min-w-0 flex-1 basis-0 cursor-pointer items-center gap-1.5 text-sm font-medium text-left after:absolute after:inset-x-0 after:-inset-y-3 after:content-['']"
+            onClick={openLocation}
+          >
+            <MapPin className="size-4 shrink-0" aria-hidden="true" />
+            <span className="truncate">
+              {shownPlace || 'Add your location'}
+            </span>
+          </button>
+        )}
+        {locationAside}
+      </div>
       {appliedTown && !editingLocation && (
         <div className="text-muted-foreground -mt-1 flex items-start gap-1.5 text-sm">
           <MapPinned className="mt-0.5 size-4 shrink-0" aria-hidden="true" />

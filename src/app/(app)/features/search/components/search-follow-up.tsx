@@ -1,7 +1,7 @@
 'use client';
 
 import { atom, useAtom, useAtomValue, useSetAtom } from 'jotai';
-import { ArrowLeft, ArrowUp, Check, ChevronDown, Info } from 'lucide-react';
+import { ArrowUp, Check, ChevronDown, ChevronLeft, Info } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
@@ -9,10 +9,16 @@ import { useTranslation } from 'react-i18next';
 import { useBreakpoint } from '@/app/(app)/shared/hooks/use-breakpoint';
 
 import { Button } from '@/app/(app)/shared/components/ui/button';
+import {
+  HEADER_ID,
+  HEADER_OUT_ATTRIBUTE,
+} from '@/app/(app)/shared/lib/constants';
 import { cn } from '@/app/(app)/shared/lib/utils';
 
 import { trackQuestionAnswered, trackQuestionShown } from '../v2/v2-analytics';
 import { NOT_CRISIS_BUTTON, EmergencyBox } from './emergency-box';
+import { QuestionSkeleton } from './question-skeleton';
+import { newSearchNavigationsAtom } from '../v2/results-loading';
 import { ResultsPlaceStep } from './results-place-step';
 import { hasSavedLocation } from '../v2/guide-rules';
 import { useCrisis } from '../v2/use-crisis';
@@ -305,7 +311,24 @@ export const valueOfLabel = (q: V2Question, label: string) =>
 const refineCollapsedAtom = atom(false);
 const PIN_TOP = 48;
 const PINNED =
-  'fixed inset-x-0 top-12 z-30 flex max-h-[calc(100dvh-8rem)] flex-col gap-1 overflow-y-auto overscroll-contain border-b bg-white px-2.5 py-1 shadow-sm print:hidden';
+  'fixed inset-x-0 z-30 flex max-h-[calc(100dvh-8rem)] flex-col gap-1 overflow-y-auto overscroll-contain border-b bg-white px-2.5 py-1 shadow-sm transition-[top] duration-200 print:hidden';
+
+function BackChevron({ onClick }: { onClick: () => void }) {
+  const { t } = useTranslation('common');
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      type="button"
+      aria-label={t('search.previous_question')}
+      className="text-primary hover:bg-primary/10 -ml-2 size-11 shrink-0 self-start rounded-full"
+      data-testid="refine-back"
+      onClick={onClick}
+    >
+      <ChevronLeft className="size-5" aria-hidden="true" />
+    </Button>
+  );
+}
 
 function AddMoreLine({
   noted,
@@ -324,20 +347,23 @@ function AddMoreLine({
       data-testid="search-refine-question"
       data-question="done"
     >
-      <Button
-        variant="link"
-        type="button"
-        aria-expanded={open}
-        aria-controls="add-more-box"
-        className="h-auto min-h-11 w-full justify-between gap-2 text-left text-sm font-semibold no-underline"
-        onClick={() => setOpen((v) => !v)}
-      >
-        {t('v2_add_more', 'Add more about your situation')}
-        <ChevronDown
-          className={cn('size-4 shrink-0', open && 'rotate-180')}
-          aria-hidden="true"
-        />
-      </Button>
+      <div className="flex items-center gap-1">
+        {onBack && <BackChevron onClick={() => onBack()} />}
+        <Button
+          variant="link"
+          type="button"
+          aria-expanded={open}
+          aria-controls="add-more-box"
+          className="h-auto min-h-11 min-w-0 flex-1 justify-between gap-2 px-0 text-left text-sm font-semibold whitespace-normal no-underline"
+          onClick={() => setOpen((v) => !v)}
+        >
+          {t('v2_add_more', 'Add more about your situation')}
+          <ChevronDown
+            className={cn('size-4 shrink-0', open && 'rotate-180')}
+            aria-hidden="true"
+          />
+        </Button>
+      </div>
       <div id="add-more-box" hidden={!open} className="pb-3">
         {open && (
           <OtherBox
@@ -347,18 +373,6 @@ function AddMoreLine({
           />
         )}
       </div>
-      {onBack && (
-        <Button
-          variant="link"
-          type="button"
-          className="h-auto min-h-11 self-start px-1 text-sm"
-          data-testid="refine-back"
-          onClick={onBack}
-        >
-          <ArrowLeft className="size-4" aria-hidden="true" />
-          Back
-        </Button>
-      )}
       <p className="pb-2 text-sm empty:hidden" role="status">
         {noted}
       </p>
@@ -367,6 +381,18 @@ function AddMoreLine({
 }
 
 const PHONE_QUERY = '(max-width: 767.98px)';
+const SCROLL_STEP = 4;
+
+function nextHeaderOut(
+  state: { scrollY: number; headerOut: boolean },
+  pinned: boolean,
+  scrollY: number,
+) {
+  if (!pinned) return false;
+  if (scrollY > state.scrollY + SCROLL_STEP) return true;
+  if (scrollY < state.scrollY - SCROLL_STEP) return false;
+  return state.headerOut;
+}
 
 function usePhonePin(
   collapsed: boolean,
@@ -375,7 +401,15 @@ function usePhonePin(
   const holderRef = useRef<HTMLDivElement>(null);
   const [pinned, setPinned] = useState(false);
   const [height, setHeight] = useState<number>();
-  const live = useRef({ pinned, collapsed, before: false, openedAt: 0 });
+  const [top, setTop] = useState(PIN_TOP);
+  const live = useRef({
+    pinned,
+    collapsed,
+    before: false,
+    openedAt: 0,
+    scrollY: 0,
+    headerOut: false,
+  });
   live.current.pinned = pinned;
   live.current.collapsed = collapsed;
 
@@ -386,8 +420,19 @@ function usePhonePin(
       if (!holder) return;
       const state = live.current;
       const next =
-        phone.matches &&
-        pinsToTop(holder.getBoundingClientRect(), window.innerHeight, PIN_TOP);
+        phone.matches && pinsToTop(holder.getBoundingClientRect(), PIN_TOP);
+      const headerOut = nextHeaderOut(state, next, window.scrollY);
+      state.scrollY = window.scrollY;
+      state.headerOut = headerOut;
+      document.documentElement.toggleAttribute(HEADER_OUT_ATTRIBUTE, headerOut);
+      setTop(
+        headerOut
+          ? PIN_TOP
+          : Math.max(
+              PIN_TOP,
+              document.getElementById(HEADER_ID)?.offsetHeight ?? 0,
+            ),
+      );
       if (next !== state.pinned) {
         state.pinned = next;
         if (next) {
@@ -419,6 +464,7 @@ function usePhonePin(
     return () => {
       window.removeEventListener('scroll', read);
       window.removeEventListener('resize', read);
+      document.documentElement.removeAttribute(HEADER_OUT_ATTRIBUTE);
     };
   }, [setCollapsed]);
 
@@ -426,7 +472,7 @@ function usePhonePin(
     live.current.openedAt = window.scrollY;
     setCollapsed(!collapsed);
   };
-  return { holderRef, pinned, height, toggle };
+  return { holderRef, pinned, height, top, toggle };
 }
 
 export function useFollowUpSafety() {
@@ -554,7 +600,18 @@ export function SearchRefineQuestion() {
     questionRef.current?.focus({ preventScroll: true });
   }, [question.id]);
 
-  if (!label || refine || !data) return null;
+  const newSearchPending = useAtomValue(newSearchNavigationsAtom) > 0;
+  const freshLabel = useRef(label);
+  if (data && !isPlaceholderData) freshLabel.current = label;
+
+  if (!label || refine) return null;
+  if (
+    newSearchPending ||
+    (isFetching &&
+      (!data || (isPlaceholderData && freshLabel.current !== label)))
+  )
+    return <QuestionSkeleton />;
+  if (!data) return null;
   const type: keyof typeof QUESTION_STYLES = v2 ? styleOf(v2) : 'none';
   const style = QUESTION_STYLES[type];
 
@@ -650,16 +707,19 @@ export function SearchRefineQuestion() {
   return (
     <div
       ref={pin.holderRef}
-      className="mt-3 flex flex-col gap-3"
+      className="mt-3 flex flex-col gap-3 lg:mt-0"
       style={{ height: pin.height }}
     >
-      <div className={cn(pin.pinned && PINNED)}>
+      <div
+        className={cn(pin.pinned && PINNED)}
+        style={pin.pinned ? { top: pin.top } : undefined}
+      >
         <section
           aria-label="Refine your search"
           aria-busy={isPending}
           className={cn(
             'flex flex-col gap-2 rounded-lg border p-3 md:gap-3 md:p-4',
-            collapsed && 'py-0',
+            collapsed && 'py-0 lg:pb-0',
             style.card,
             isPending && 'opacity-70',
           )}
@@ -667,13 +727,19 @@ export function SearchRefineQuestion() {
           data-question={question.id}
           data-testid="search-refine-question"
         >
-          <div className="lg:sticky lg:top-0 lg:z-20 lg:-mx-4 lg:-mt-4 lg:rounded-t-lg lg:border-b lg:bg-white lg:px-4 lg:py-1">
+          <div
+            className={cn(
+              'flex items-start gap-1 lg:sticky lg:top-0 lg:z-20 lg:-mx-[17px] lg:-mt-[17px] lg:rounded-t-lg lg:border lg:border-inherit lg:bg-white lg:px-[17px] lg:py-1',
+              collapsed && 'lg:rounded-b-lg lg:border-b-0',
+            )}
+          >
+            {canGoBack && <BackChevron onClick={() => back()} />}
             <h2
               ref={questionRef}
               id="refine-question"
               aria-describedby={question.multi ? 'refine-hint' : undefined}
               tabIndex={-1}
-              className="outline-none"
+              className="min-w-0 flex-1 outline-none"
             >
               <Button
                 variant="ghost"
@@ -686,7 +752,7 @@ export function SearchRefineQuestion() {
                 <span className="min-w-0 text-base font-semibold md:text-lg">
                   {question.text}
                 </span>
-                <span className="text-muted-foreground flex shrink-0 items-center gap-1 self-start pt-1 text-sm font-medium">
+                <span className="flex shrink-0 items-center gap-1 self-start pt-1 text-sm font-medium text-gray-700">
                   {collapsed ? 'Show' : 'Hide'}
                   <ChevronDown
                     className={cn('size-4', !collapsed && 'rotate-180')}
@@ -756,21 +822,12 @@ export function SearchRefineQuestion() {
                   Show more ({hiddenCount})
                 </Button>
               )}
-              {picks.length > 0 && (
-                <Button
-                  type="button"
-                  disabled={isPending}
-                  className="sticky bottom-[calc(max(1rem,env(safe-area-inset-bottom))+4.5rem)] z-10 h-auto shadow-md min-h-11 md:bottom-0 rounded-lg px-5 text-sm font-semibold"
-                  data-testid="refine-continue"
-                  onClick={() => answer(picks)}
-                >
-                  Continue
-                </Button>
-              )}
               {(!v2 || v2.allow_other) && (
                 <OtherBox
                   placeholder={
-                    v2 ? 'Other: type your own' : 'Tell us in your own words'
+                    v2
+                      ? t('v2_other_own', 'Other: type your own')
+                      : t('v2_tell_us', 'Tell us in your own words')
                   }
                   onSubmit={submitOther}
                 />
@@ -793,17 +850,24 @@ export function SearchRefineQuestion() {
               {noted}
             </p>
           </div>
-          {canGoBack && (
-            <Button
-              variant="link"
-              type="button"
-              className="h-auto min-h-11 self-start px-1 text-sm"
-              data-testid="refine-back"
-              onClick={back}
+          {picks.length > 0 && !collapsed && (
+            <div
+              className={cn(
+                'sticky bottom-[calc(max(1rem,env(safe-area-inset-bottom))+4.5rem)] z-20 -mx-3 -mb-3 rounded-b-lg border-t bg-white px-3 py-2 md:bottom-0 md:-mx-4 md:-mb-4 md:px-4',
+                pin.pinned && 'bottom-0',
+              )}
+              data-testid="refine-footer"
             >
-              <ArrowLeft className="size-4" aria-hidden="true" />
-              Back
-            </Button>
+              <Button
+                type="button"
+                disabled={isPending}
+                className="h-auto min-h-11 w-full rounded-lg px-5 text-sm font-semibold"
+                data-testid="refine-continue"
+                onClick={() => answer(picks)}
+              >
+                Continue
+              </Button>
+            </div>
           )}
         </section>
       </div>

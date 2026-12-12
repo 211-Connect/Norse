@@ -30,6 +30,7 @@ import {
   newTextIsCrisis,
   optionDescription,
   nextV2Params,
+  withKeptAnswers,
   styleOf,
   styleOfQuestion,
   placementOf,
@@ -724,14 +725,10 @@ test('visibleOptions: the no-match question shows 3 need areas, the rest behind 
   assert.equal(visibleOptions(q, areas, true).shown.length, 11);
 });
 
-test('pinsToTop: a box that fits pins at its top, a taller one only once it has passed', () => {
-  const pin = (top: number, height: number) =>
-    pinsToTop({ top, height, bottom: top + height }, 844, 48);
-  assert.equal(pin(100, 300), false);
-  assert.equal(pin(40, 300), true);
-  assert.equal(pin(40, 1300), false);
-  assert.equal(pin(-1200, 1300), false);
-  assert.equal(pin(-1260, 1300), true);
+test('pinsToTop: a question box pins only once it has scrolled past', () => {
+  assert.equal(pinsToTop({ bottom: 400 }, 48), false);
+  assert.equal(pinsToTop({ bottom: 48 }, 48), false);
+  assert.equal(pinsToTop({ bottom: 40 }, 48), true);
 });
 
 test('optionDescription gives the server text, and nothing for a missing or blank one', () => {
@@ -1153,4 +1150,47 @@ test('popTrail: drops entries of another query', () => {
   assert.deepEqual(popTrail([old], 'q'), { prev: undefined, rest: [] });
   const e1 = { query: 'q', params: 'query=q' };
   assert.deepEqual(popTrail([e1, old], 'q'), { prev: e1, rest: [] });
+});
+
+test('repickChanges replaces only the answered question picks', async () => {
+  const { repickChanges } =
+    await import('../src/app/(app)/features/search/v2/v2-contract');
+  const question = {
+    id: 'area:X',
+    options: ['a', 'b'].map((value) => ({ value, parameter: 'needs' })),
+  } as never;
+  const state = { needs: ['a', 'z'], passedNeeds: ['b', 'y'] };
+  assert.deepEqual(repickChanges(question, ['b'], state), {
+    needs: ['z', 'b'],
+    passed_needs: ['y', 'a'],
+  });
+  assert.deepEqual(repickChanges(question, [], state), {
+    needs: ['z'],
+    passed_needs: ['y'],
+  });
+});
+
+test('withKeptAnswers: a new place for the same query text keeps the answers', () => {
+  const current = new URLSearchParams(
+    `query=housing&needs=${RENT}&passed_needs=${FOOD}&asked=q1&urgency=U-1&location=Seattle`,
+  );
+  const url = withKeptAnswers(
+    '/en/search?query=housing&query_type=text&location=Yakima',
+    current,
+  );
+  const next = new URLSearchParams(url.split('?')[1]);
+  assert.equal(next.get('location'), 'Yakima');
+  assert.equal(next.get('needs'), RENT);
+  assert.equal(next.get('passed_needs'), FOOD);
+  assert.equal(next.get('asked'), 'q1');
+  assert.equal(next.get('urgency'), 'U-1');
+});
+
+test('withKeptAnswers: new query text, or no current query, keeps nothing', () => {
+  const current = new URLSearchParams(`query=housing&needs=${RENT}`);
+  const other = '/en/search?query=food&location=Yakima';
+  assert.equal(withKeptAnswers(other, current), other);
+  const fresh = '/en/search?query=housing';
+  assert.equal(withKeptAnswers(fresh, new URLSearchParams()), fresh);
+  assert.equal(withKeptAnswers(fresh, null), fresh);
 });

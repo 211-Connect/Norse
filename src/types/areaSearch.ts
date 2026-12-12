@@ -25,6 +25,23 @@ export function areaDistance(distance?: string | number | null) {
   return Math.min(miles, MAX_AREA_DISTANCE_MI);
 }
 
+/** The most miles an address search can reach (the radius control's limit). */
+export const MAX_ADDRESS_DISTANCE_MI = 999;
+
+/**
+ * The radius the control shows and the request sends: a whole number of miles
+ * from 1 up to the limit of the search kind, or `undefined` for none.
+ */
+export function searchDistance(
+  distance: string | number | null | undefined,
+  isArea: boolean,
+) {
+  const miles = Math.floor(Number(distance));
+  const max = isArea ? MAX_AREA_DISTANCE_MI : MAX_ADDRESS_DISTANCE_MI;
+  if (!Number.isFinite(miles) || miles <= 0 || miles > max) return undefined;
+  return miles;
+}
+
 /**
  * Which resources with neither an address nor a service area an area search
  * also lists, in every area: none, only virtual services, or all of them.

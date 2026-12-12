@@ -4,6 +4,6 @@ import { SearchCardCustomAttributeConfig } from '../../types/card-layout-config'
 
 export interface SearchCardComponentProps {
   result: ResultType;
+  distance?: string;
   customAttribute?: SearchCardCustomAttributeConfig | null;
-  hideDistance?: boolean;
 }

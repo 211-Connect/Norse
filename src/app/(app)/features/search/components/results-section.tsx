@@ -199,8 +199,8 @@ export function ResultsSection({
       id="search-container"
       aria-labelledby={SEARCH_RESULTS_HEADING_ID}
       className={cn(
-        'bg-muted/40 flex w-full flex-col gap-3 overflow-y-auto p-2.5 lg:max-w-100 xl:max-w-137.5 print:bg-transparent',
-        v2 && 'max-md:pb-24 lg:h-full lg:min-h-0 lg:overscroll-contain',
+        'bg-muted/40 relative flex w-full flex-col gap-3 overflow-y-auto p-2.5 lg:max-w-100 xl:max-w-137.5 print:bg-transparent',
+        v2 && 'lg:scroll-visible lg:h-full lg:min-h-0 lg:overscroll-contain',
         className,
       )}
     >
@@ -227,32 +227,48 @@ export function ResultsSection({
         )}
         {!failed && (
           <div className="flex flex-wrap items-center justify-between gap-x-2">
-            <div className="flex flex-wrap items-center gap-x-2">
-              <ResultTotal />
-              {v2 && <ResultsPagination compact />}
-            </div>
-            <div className="flex flex-wrap justify-end gap-2.5">
-              {resultsCount > 0 && (
-                <DirectoryPrintControl
-                  loadData={loadPrintableData}
-                  renderDocument={renderPdfDocument}
-                />
+            {v2 ? <ResultsPagination compact /> : <ResultTotal />}
+            <div
+              className={cn(
+                v2
+                  ? 'flex items-center gap-4 md:contents'
+                  : 'flex flex-wrap justify-end gap-2.5',
               )}
-              {/* When editing a source, allow saving a query that matches
+            >
+              {v2 && <ResultsSortV2 />}
+              <div
+                className={cn(
+                  'flex items-center gap-2',
+                  v2 ? 'md:gap-2.5' : 'contents',
+                )}
+              >
+                {resultsCount > 0 && (
+                  <DirectoryPrintControl
+                    variant={v2 ? 'icon-below-md' : undefined}
+                    loadData={loadPrintableData}
+                    renderDocument={renderPdfDocument}
+                  />
+                )}
+                {/* When editing a source, allow saving a query that matches
                   nothing yet — the user may be narrowing it on purpose. */}
-              {(resultsCount > 0 || directoryContext?.source) && (
-                <SaveQueryToDirectoryButton
-                  queryTitle={shareTitle}
-                  queryParams={serializedQueryParams}
-                  directoryContext={directoryContext}
-                  disabled={isDirectoryContextLoading}
+                {(resultsCount > 0 || directoryContext?.source) && (
+                  <SaveQueryToDirectoryButton
+                    queryTitle={shareTitle}
+                    queryParams={serializedQueryParams}
+                    directoryContext={directoryContext}
+                    disabled={isDirectoryContextLoading}
+                  />
+                )}
+                <ShareButton
+                  title={shareTitle}
+                  body={shareBody}
+                  variant={v2 ? 'icon-below-md' : undefined}
                 />
-              )}
-              <ShareButton title={shareTitle} body={shareBody} />
+              </div>
             </div>
           </div>
         )}
-        {v2 ? <ResultsSortV2 /> : showSort && <SortSelect />}
+        {!v2 && showSort && <SortSelect />}
       </div>
 
       <div className="flex flex-col gap-6">

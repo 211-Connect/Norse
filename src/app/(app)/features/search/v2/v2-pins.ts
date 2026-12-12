@@ -2,10 +2,13 @@ import { formatAddressForDisplay } from '@/app/(app)/shared/lib/utils';
 
 import {
   addAreaSettings,
+  addDefaultDistance,
   type AreaSettingsSource,
 } from '../utils/area-settings';
+import { keepOneArea } from '../utils/radius';
 
 import { DEFAULT_V2_LOCALE } from './v2-host-tenant';
+import { validV2Value } from './v2-request';
 import { v2CallString } from './v2-seed';
 import { addTown, type TownSource } from './v2-typed-town';
 
@@ -50,6 +53,13 @@ export function pinsCallString(
   return new URLSearchParams(picked).toString();
 }
 
+function dropInvalidPlace(params: URLSearchParams) {
+  for (const key of ['coords', 'distance'] as const) {
+    const raw = params.get(key);
+    if (raw && !validV2Value(key, raw, null)) params.delete(key);
+  }
+}
+
 export function buildPinsUrl(
   apiUrl: string,
   incoming: Pick<URLSearchParams, 'entries' | 'get'>,
@@ -57,6 +67,9 @@ export function buildPinsUrl(
   areaSettings?: (AreaSettingsSource & TownSource) | null,
 ): string {
   const outgoing = new URLSearchParams(pinsCallString(incoming));
+  dropInvalidPlace(outgoing);
+  keepOneArea(outgoing);
+  addDefaultDistance(outgoing, areaSettings);
   addAreaSettings(outgoing, areaSettings);
   addTown(outgoing, areaSettings);
   outgoing.set('tenant_id', tenantId);

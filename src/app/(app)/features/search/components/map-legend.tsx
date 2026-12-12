@@ -80,7 +80,9 @@ export function MapLegend({
   isLoadingPins,
   searchAreaName,
   searchReachMiles,
+  className,
 }: {
+  className?: string;
   rows: MapLegendRows;
   /** The area the search is filtered to, outlined on the map; absent for a point search. */
   searchAreaName?: string;
@@ -97,7 +99,12 @@ export function MapLegend({
   const label = t('map_legend_label', { defaultValue: 'Map legend' });
 
   return (
-    <div className="pointer-events-none absolute top-2 left-2 flex flex-col items-start gap-1 print:hidden">
+    <div
+      className={cn(
+        'pointer-events-none absolute top-2 left-2 flex flex-col items-start gap-1 print:hidden',
+        className,
+      )}
+    >
       <button
         type="button"
         aria-expanded={isOpen}

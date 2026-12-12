@@ -2,7 +2,14 @@
 
 import { useAtomValue } from 'jotai';
 import { MapPin } from 'lucide-react';
-import { useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import {
+  MutableRefObject,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { firstPlaceIndex, useLocations } from '../../hooks/api/use-locations';
@@ -40,6 +47,9 @@ type BaseProps = {
   anchorList?: 'form' | 'input';
   commitAfterLoad?: boolean;
   rankEverywhere?: boolean;
+  onUncommitted?: (typed: string) => void;
+  onCommitted?: (value: string) => void;
+  commitRef?: MutableRefObject<(() => void) | null>;
 };
 
 // Integrated mode - uses global atoms and context
@@ -72,6 +82,9 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
     anchorList = 'form',
     commitAfterLoad = false,
     rankEverywhere = false,
+    onUncommitted,
+    onCommitted,
+    commitRef,
   } = props;
   const mode = props.mode || 'integrated';
   const isStandalone = mode === 'standalone';
@@ -273,10 +286,12 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
                 region,
                 appConfig?.search?.defaultRadius,
               ),
+              searchRegionDistance: '',
             }),
           };
         });
       }
+      onCommitted?.(value);
     },
     [
       findCoords,
@@ -285,6 +300,7 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
       isStandalone,
       props,
       appConfig?.search?.defaultRadius,
+      onCommitted,
     ],
   );
 
@@ -316,6 +332,7 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
     (nextValue: string) => {
       clearLocationCookies();
       setIsTyping(nextValue.length > 0);
+      onUncommitted?.(nextValue);
 
       if (isStandalone && 'onLocationChange' in props) {
         setLocalSearchLocation(nextValue);
@@ -338,7 +355,13 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
         }));
       }
     },
-    [isStandalone, props, setSearch, appConfig?.search?.defaultRadius],
+    [
+      isStandalone,
+      props,
+      setSearch,
+      appConfig?.search?.defaultRadius,
+      onUncommitted,
+    ],
   );
 
   const handleClear = useCallback(() => {
@@ -432,6 +455,7 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
         }
         placement={anchorToInput ? 'below' : 'auto'}
         waitForOptions={commitAfterLoad}
+        commitRef={commitRef}
       />
       {validationError && (
         <p

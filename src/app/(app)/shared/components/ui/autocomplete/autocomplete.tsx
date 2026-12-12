@@ -111,6 +111,7 @@ export function Autocomplete({
   listboxClassName,
   placement = 'auto',
   waitForOptions = false,
+  commitRef,
 }: AutocompleteProps) {
   const { t } = useTranslation('common');
   const labelId = useId();
@@ -132,6 +133,7 @@ export function Autocomplete({
     onEscape,
     loading,
     waitForOptions,
+    commitRef,
   });
   const { open, activeIndex, inputText, listboxId, refs } = autocomplete;
 

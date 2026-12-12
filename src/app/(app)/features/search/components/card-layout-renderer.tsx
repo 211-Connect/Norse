@@ -10,6 +10,7 @@ import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import { ResultType } from '@/app/(app)/shared/store/results';
 import { cleanSeparators } from '@/app/(app)/shared/utils/layout-utils';
 
+import { useMapCardLink } from '../hooks/useMapCardLink';
 import { SearchCardComponentId } from '../types/card-component-ids';
 import { SearchCardLayoutConfig } from '../types/card-layout-config';
 import {
@@ -22,7 +23,7 @@ interface CardLayoutRendererProps {
   result: ResultType;
   footer?: ReactNode;
   highlight?: { label: string };
-  distance?: ReactNode;
+  distance?: string;
 }
 
 export function CardLayoutRenderer({
@@ -33,6 +34,7 @@ export function CardLayoutRenderer({
   distance,
 }: CardLayoutRendererProps) {
   const appConfig = useAppConfig();
+  const mapLink = useMapCardLink(result._id);
 
   if (!layout || layout.length === 0) {
     return null;
@@ -63,9 +65,8 @@ export function CardLayoutRenderer({
           <Component
             result={result}
             customAttribute={item.customAttribute}
-            hideDistance={Boolean(distance)}
+            distance={distance}
           />
-          {item.componentId === SearchCardComponentId.ADDRESS && distance}
         </div>
       ),
       isSeparator,
@@ -88,6 +89,7 @@ export function CardLayoutRenderer({
     <>
       <Card
         id={result._id}
+        {...mapLink}
         // The map scrolls a result here below a sticky header (see scrollToResult).
         className={cn(
           'flex scroll-mt-[var(--result-scroll-margin,0px)] flex-col overflow-hidden transition-[box-shadow,border-color] duration-200 ease-out hover:border-primary/30 hover:shadow-md sm:p-4 print:border-none print:shadow-none',
@@ -105,9 +107,17 @@ export function CardLayoutRenderer({
             </Badge>
           )}
           {renderedComponents}
-          {!itemsToRender.some(
-            (item) => item.componentId === SearchCardComponentId.ADDRESS,
-          ) && distance}
+          {distance &&
+            !itemsToRender.some(
+              (item) => item.componentId === SearchCardComponentId.ADDRESS,
+            ) && (
+              <p
+                className="text-muted-foreground text-sm"
+                data-testid="card-distance"
+              >
+                {distance}
+              </p>
+            )}
           {footer}
         </CardContent>
       </Card>

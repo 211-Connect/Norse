@@ -1,6 +1,7 @@
 'use client';
 
-import { Fragment, useMemo } from 'react';
+import { useAtomValue } from 'jotai';
+import { Fragment, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { LabeledLine } from '@/app/(app)/features/resource/components/resource-components/labeled-line';
@@ -21,19 +22,19 @@ import { CardLayoutRenderer } from './card-layout-renderer';
 import { CrisisCard } from './emergency-box';
 import { FoldLocations } from './fold-locations';
 import { NoResultsCard } from './no-results-card';
-import { PickedNeedsRow } from './picked-needs-row';
 import { ResultsNoteView } from './results-note';
 import { ResultsPlaceStep } from './results-place-step';
+import { ResultsSkeleton } from './results-skeleton';
 import { V2ErrorCard } from './v2-error-card';
 import { useV2Failure } from './v2-failure-context';
 import {
   helpsWithItems,
   v2ResultsPending,
-  weakMatchText,
   nonCrisisCount,
   resultsNoteOf,
 } from '../v2/v2-results';
 import { isV2QueryTooLong } from '../v2/query-length';
+import { resultsNavigationsAtom } from '../v2/results-loading';
 import { useCrisis } from '../v2/use-crisis';
 import {
   crisisPinsOf,
@@ -49,8 +50,13 @@ type RenderResultsV2Props = {
 export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
   const { t } = useTranslation('common');
   const { t: tSearch } = useTranslation('page-search');
-  const { results: fetched, currentPage, region } = useSearchResults();
-  const { data, placeBlocked, query } = useV2Search();
+  const {
+    results: fetched,
+    totalResults,
+    currentPage,
+    region,
+  } = useSearchResults();
+  const { data, placeBlocked, query, isPlaceholderData } = useV2Search();
   const { view, left, emergencyQ, leave } = useCrisis();
   const crisisIds = useMemo(
     () =>
@@ -72,9 +78,15 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
   const needLabels = useNeedLabels(data);
   const { needs, params } = useV2Url();
   const { failed, retry, retrying } = useV2Failure();
+  const navigating = useAtomValue(resultsNavigationsAtom) > 0;
   const appConfig = useAppConfig();
   const contactNumber = appConfig?.contact?.number;
-  const noResultsText = appConfig?.search?.texts?.noResultsFallbackText;
+  const { write } = useV2Navigate();
+  const pastLastPage =
+    totalResults > 0 && fetched.length === 0 && Boolean(params.get('page'));
+  useEffect(() => {
+    if (pastLastPage) write({}, 'replace');
+  }, [pastLastPage]);
 
   const v2 = appConfig?.featureFlags?.enableV2Api === true;
   const pending = v2ResultsPending({
@@ -112,14 +124,13 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     groups.every((g) => g === 'none');
 
   const savedPlace = params.get('location');
-  const { write } = useV2Navigate();
   const note = resultsNoteOf(data, {
     weak,
     resultCount: results.length,
     matchCount: nonCrisisCount(results, data?.search.hits.hits ?? []),
     page: currentPage,
     contactNumber,
-    loading: pending || failed,
+    loading: failed,
   });
   const searchPoint = region ? null : searchPointOf(params.get('coords'));
 
@@ -127,7 +138,11 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     <CrisisCard
       questionId={emergencyQ?.id ?? EMERGENCY_QUESTION_ID}
       onNotCrisis={leave}
-      locationStep={placeBlocked ? undefined : <ResultsPlaceStep />}
+      locationStep={
+        placeBlocked || region || params.get('coords') ? undefined : (
+          <ResultsPlaceStep />
+        )
+      }
     />
   );
 
@@ -140,17 +155,24 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     );
   }
 
+  if (!failed && (pending || isPlaceholderData || navigating)) {
+    return (
+      <>
+        {crisisCard}
+        <ResultsSkeleton />
+      </>
+    );
+  }
+
   const firstOther = highlighted ? crisisIds.length : -1;
-  const distanceLine = (result: (typeof results)[number]) => {
+  const distanceOf = (result: (typeof results)[number]) => {
     const miles = milesFrom(searchPoint, result);
-    return miles === undefined ? null : (
-      <p className="text-muted-foreground text-sm" data-testid="card-distance">
-        {tSearch('fold_miles', {
+    return miles === undefined
+      ? undefined
+      : tSearch('fold_miles', {
           miles: miles.toFixed(1),
           defaultValue: '{{miles}} mi',
-        })}
-      </p>
-    );
+        });
   };
 
   return (
@@ -162,24 +184,9 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
           busy={retrying}
           tooLong={isV2QueryTooLong(params)}
         />
-      ) : pending ? (
-        <p
-          role="status"
-          className="text-muted-foreground text-sm"
-          data-testid="v2-results-loading"
-        >
-          Loading results…
-        </p>
       ) : (
-        results.length === 0 && (
-          <NoResultsCard
-            text={
-              weak ? weakMatchText(noResultsText, contactNumber) : undefined
-            }
-          />
-        )
+        results.length === 0 && <NoResultsCard />
       )}
-      <PickedNeedsRow className="md:hidden" />
       {note && (
         <ResultsNoteView note={note} savedPlace={savedPlace} onChange={write} />
       )}
@@ -228,7 +235,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
                 <CardLayoutRenderer
                   result={result}
                   layout={cardLayout}
-                  distance={distanceLine(result)}
+                  distance={distanceOf(result)}
                   highlight={
                     isCrisis
                       ? {

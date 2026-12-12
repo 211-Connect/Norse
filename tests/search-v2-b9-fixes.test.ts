@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
+import { addChosenDistance } from '../src/app/(app)/features/search/utils/area-settings';
 import type { V2Question } from '../src/app/(app)/features/search/v2/v2-contract';
 import {
   answeredNeedQuestionOf,
@@ -15,16 +16,13 @@ const read = (path: string) => readFileSync(new URL(path, SRC), 'utf8');
 
 test('refine Continue sits above the phone bottom bar', () => {
   const source = read('search/components/search-follow-up.tsx');
-  const button = source.slice(
+  const footer = source.slice(
     source.indexOf(
       'className',
-      source.lastIndexOf(
-        '<Button',
-        source.indexOf('data-testid="refine-continue"'),
-      ),
+      source.lastIndexOf('<div', source.indexOf('data-testid="refine-footer"')),
     ),
   );
-  const classes = button.slice(0, button.indexOf('data-testid'));
+  const classes = footer.slice(0, footer.indexOf('data-testid'));
   assert.match(
     classes,
     /bottom-\[calc\(max\(1rem,env\(safe-area-inset-bottom\)\)\+4\.5rem\)\]/,
@@ -34,12 +32,11 @@ test('refine Continue sits above the phone bottom bar', () => {
 
 test('a v2 card with its own distance line hides the address distance', () => {
   const renderer = read('search/components/card-layout-renderer.tsx');
-  assert.match(renderer, /hideDistance=\{Boolean\(distance\)\}/);
+  assert.match(renderer, /distance=\{distance\}/);
   const card = read('search/components/search-card-components/address.tsx');
-  assert.match(card, /showDistance=\{!hideDistance\}/);
+  assert.match(card, /searchDistance=\{distance\}/);
   const address = read('resource/components/resource-components/address.tsx');
-  assert.match(address, /showDistance = true/);
-  assert.match(address, /showDistance && distance/);
+  assert.match(address, /!searchDistance && distance/);
 });
 
 test('removing a need chip also removes it from the answer trail', () => {
@@ -57,6 +54,20 @@ test('removing a need chip also removes it from the answer trail', () => {
       'query=food&asked=q1',
     ],
   );
+});
+
+test('the request carries the radius the control shows: URL first, then the chosen one', () => {
+  const point = (qs: string, chosen: string) => {
+    const params = new URLSearchParams(qs);
+    addChosenDistance(params, chosen);
+    return params.get('distance');
+  };
+  assert.equal(point('query=food&coords=1,2', '25'), '25');
+  assert.equal(point('query=food&coords=1,2&distance=5', '25'), '5');
+  assert.equal(point('query=food&coords=1,2', '0'), null);
+  assert.equal(point('query=food&coords=1,2', ''), null);
+  assert.equal(point('query=food', '25'), null);
+  assert.equal(point('query=food&coords=1,2&region=R-1', '25'), null);
 });
 
 const needQuestion = (id: string) =>

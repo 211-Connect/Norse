@@ -82,7 +82,12 @@ export function locationChanges(
   region: string | null | undefined,
 ): V2Changes {
   const text = Array.isArray(coords) ? coords.join(',') : (coords ?? '');
-  return { location, coords: text || null, region: region || null };
+  return {
+    location,
+    coords: text || null,
+    region: region || null,
+    ...(region ? { distance: null } : {}),
+  };
 }
 
 export function toLandingUrl(resultsUrl: string): string {
@@ -125,11 +130,15 @@ export function restorePlace<T extends object>(
 
 export function suggestionPickChanges(option: {
   value: string;
+  query?: string;
+  queryType?: string;
   organizationId?: string;
 }): V2Changes {
+  const code = option.queryType === 'taxonomy' ? option.query : undefined;
   return {
-    query: option.value,
-    query_label: null,
+    query: code || option.value,
+    query_type: code ? 'taxonomy' : null,
+    query_label: code ? option.value : null,
     asked: null,
     refine: null,
     needs: null,

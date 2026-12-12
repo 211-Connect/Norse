@@ -10,6 +10,7 @@ import mapLibreGl, {
 } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { Protocol } from 'pmtiles';
+import { useAtomValue, useSetAtom } from 'jotai';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -19,6 +20,10 @@ import {
   MAPLIBRE_STYLE_URL,
 } from '@/app/(app)/shared/lib/constants';
 import { cn } from '@/app/(app)/shared/lib/utils';
+import {
+  hoveredCardIdAtom,
+  pickedCardIdAtom,
+} from '@/app/(app)/shared/store/map-link';
 import { createLogger } from '@/lib/logger';
 import { isValidCoordinate } from '@/utils/isValidCoordinate';
 
@@ -45,6 +50,7 @@ import {
   getLowestPointsLayerId,
   removePointsLayer,
   setPointsData,
+  setLinkedPlace,
   setSelectedPlace,
 } from './points-layer';
 
@@ -97,17 +103,31 @@ const getHeaderOverlap = () => {
     : 0;
 };
 
-const scrollToResult = (id: string) => {
+const prefersReducedMotion = () =>
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Scrolls the list to a result, and tells `onPicked` when the result is on screen to pick. */
+const scrollToResult = (id: string, onPicked: (id: string) => void) => {
   setTimeout(() => {
     const result = document.getElementById(id);
     if (!result) return;
 
+    const behavior: ScrollBehavior = prefersReducedMotion()
+      ? 'instant'
+      : 'smooth';
+    const isShown = result.getClientRects().length > 0;
+    if (isShown) onPicked(id);
+
     const list = result.closest('#search-container');
     if (list && list.scrollHeight > list.clientHeight) {
-      list.scrollTop +=
-        result.getBoundingClientRect().top -
-        list.getBoundingClientRect().top -
-        RESULT_SCROLL_GAP_PX;
+      list.scrollTo({
+        top:
+          list.scrollTop +
+          result.getBoundingClientRect().top -
+          list.getBoundingClientRect().top -
+          RESULT_SCROLL_GAP_PX,
+        behavior,
+      });
       return;
     }
 
@@ -116,9 +136,14 @@ const scrollToResult = (id: string) => {
       '--result-scroll-margin',
       `${getHeaderOverlap() + RESULT_SCROLL_GAP_PX}px`,
     );
-    result.scrollIntoView();
+    result.scrollIntoView({ behavior });
   });
 };
+
+/** The point a result card stands for: its own pin, or the shared address it is at. */
+const findLinkedPoint = (points: MarkerDef[], cardId: string) =>
+  points.find((point) => (point.cardId ?? point.id) === cardId) ??
+  points.find((point) => point.memberIds?.includes(cardId));
 
 const getCoreBounds = (coordinates: [number, number][]) => {
   const extent = getCoreExtent(coordinates);
@@ -170,6 +195,9 @@ export function Map({
   const popupDialogRef = useRef<HTMLDivElement>(null);
   const restoreFocusOnCloseRef = useRef(true);
   const pointPopupRef = useRef<maplibregl.Popup | null>(null);
+  const linkedPopupRef = useRef<maplibregl.Popup | null>(null);
+  const setPickedCardId = useSetAtom(pickedCardIdAtom);
+  const hoveredCardId = useAtomValue(hoveredCardIdAtom);
   // A circle is known by its place: the uploaded locations outlive a page change.
   const pointsByPlaceRef = useRef(new globalThis.Map<string, MarkerDef>());
   const lastFitKeyRef = useRef<string | null>(null);
@@ -186,8 +214,12 @@ export function Map({
     popupId: string;
     label: string;
     closePopup: () => void;
-    fitInMap: () => void;
+    fitInMap: (pan?: boolean) => void;
+    /** Opened by a card, not a click: it neither moves the map nor takes focus. */
+    isLinked: boolean;
   } | null>(null);
+  const activePopupRef = useRef(activePopup);
+  activePopupRef.current = activePopup;
   const [mapError, setMapError] = useState<string | null>(null);
   const [isMapLoaded, setIsMapLoaded] = useState(false);
 
@@ -309,6 +341,11 @@ export function Map({
   useEffect(() => {
     if (!activePopup) return;
 
+    if (activePopup.isLinked) {
+      requestAnimationFrame(() => activePopup.fitInMap(false));
+      return;
+    }
+
     requestAnimationFrame(() => {
       activePopup.fitInMap();
       // Focus the dialog, not the close button: script focus on a button paints
@@ -317,7 +354,11 @@ export function Map({
     });
   }, [activePopup]);
 
-  const createResourcePopup = (m: MarkerDef, restoreFocus: () => void) => {
+  const createResourcePopup = (
+    m: MarkerDef,
+    restoreFocus: () => void,
+    isLinked = false,
+  ) => {
     const popupDiv = document.createElement('div');
     const popup = new Popup({
       focusAfterOpen: false,
@@ -326,10 +367,15 @@ export function Map({
     }).setDOMContent(popupDiv);
 
     popup.on('open', () => {
-      if (mapLibreMap.current && isValidCoordinate(m.coordinates)) {
+      if (
+        !isLinked &&
+        mapLibreMap.current &&
+        isValidCoordinate(m.coordinates)
+      ) {
         setSelectedPlace(mapLibreMap.current, toPlaceKey(m.coordinates!));
       }
       setActivePopup({
+        isLinked,
         element: popupDiv,
         popup: getPopupContent(m),
         popupId: `map-popup-${m.id}`,
@@ -338,7 +384,7 @@ export function Map({
           restoreFocusOnCloseRef.current = true;
           popup.remove();
         },
-        fitInMap: () => {
+        fitInMap: (pan = true) => {
           const map = mapLibreMap.current;
           if (!map) return;
 
@@ -370,15 +416,21 @@ export function Map({
             mapRect.bottom,
           );
 
-          if (overflowX || overflowY) map.panBy([overflowX, overflowY]);
+          if (pan && (overflowX || overflowY)) {
+            map.panBy([overflowX, overflowY]);
+          }
         },
       });
     });
 
     popup.on('close', () => {
-      if (mapLibreMap.current) setSelectedPlace(mapLibreMap.current, null);
-      setActivePopup(null);
-      if (restoreFocusOnCloseRef.current) {
+      if (mapLibreMap.current && !isLinked) {
+        setSelectedPlace(mapLibreMap.current, null);
+      }
+      setActivePopup((current) =>
+        current?.element === popupDiv ? null : current,
+      );
+      if (restoreFocusOnCloseRef.current && !isLinked) {
         requestAnimationFrame(restoreFocus);
       }
     });
@@ -439,8 +491,9 @@ export function Map({
             );
           }
 
-          scrollToResult(m.cardId ?? m.id);
+          scrollToResult(m.cardId ?? m.id, setPickedCardId);
           restoreFocusOnCloseRef.current = false;
+          linkedPopupRef.current?.remove();
           pointPopupRef.current?.remove();
           _markers.current?.forEach((otherMarker) => {
             if (otherMarker !== marker) {
@@ -583,14 +636,48 @@ export function Map({
 
   useEffect(() => {
     const map: maplibregl.Map | null = mapLibreMap.current;
+    if (!map || !isMapLoaded || !points) return;
+
+    const point = hoveredCardId
+      ? findLinkedPoint(points, hoveredCardId)
+      : undefined;
+    const placeKey =
+      point && isValidCoordinate(point.coordinates)
+        ? toPlaceKey(point.coordinates!)
+        : null;
+
+    setLinkedPlace(map, placeKey);
+    if (placeKey) {
+      mapContainer.current?.setAttribute('data-linked-place', placeKey);
+    }
+
+    const isOtherPopupOpen =
+      activePopupRef.current && !activePopupRef.current.isLinked;
+    if (point && placeKey && hasPopup(point) && !isOtherPopupOpen) {
+      linkedPopupRef.current = createResourcePopup(point, () => {}, true)
+        .setLngLat(point.coordinates!)
+        .addTo(map);
+    }
+
+    return () => {
+      linkedPopupRef.current?.remove();
+      linkedPopupRef.current = null;
+      mapContainer.current?.removeAttribute('data-linked-place');
+      setLinkedPlace(map, null);
+    };
+  }, [hoveredCardId, points, isMapLoaded]);
+
+  useEffect(() => {
+    const map: maplibregl.Map | null = mapLibreMap.current;
     if (!map) return;
 
     return bindPointEvents(map, (placeKey, coordinates) => {
       const point = pointsByPlaceRef.current.get(placeKey);
       if (!point || !hasPopup(point)) return;
 
-      scrollToResult(point.cardId ?? point.id);
+      scrollToResult(point.cardId ?? point.id, setPickedCardId);
       restoreFocusOnCloseRef.current = false;
+      linkedPopupRef.current?.remove();
       pointPopupRef.current?.remove();
       _markers.current.forEach((marker) => marker.getPopup()?.remove());
       restoreFocusOnCloseRef.current = true;

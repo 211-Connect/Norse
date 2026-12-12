@@ -1,8 +1,10 @@
 import { isSortOption } from '../../../shared/utils/getSortOption';
 import {
   addAreaSettings,
+  addDefaultDistance,
   type AreaSettingsSource,
 } from '../utils/area-settings';
+import { keepOneArea } from '../utils/radius';
 import { isV2Body, v2FilterPairs } from './v2-contract';
 import { DEFAULT_V2_LOCALE } from './v2-host-tenant';
 import { addGrouping, type GroupingSource } from './v2-grouping';
@@ -84,7 +86,7 @@ function validCoords(raw: string): string | null {
   return Math.abs(lon) <= 180 && Math.abs(lat) <= 90 ? raw : null;
 }
 
-function validV2Value(
+export function validV2Value(
   key: (typeof V2_FORWARD)[number],
   raw: string,
   limit: number | null,
@@ -115,12 +117,13 @@ function validV2Value(
 }
 
 export function withLocale(
-  incoming: URLSearchParams,
-  locale?: string,
-): URLSearchParams {
-  const params = new URLSearchParams(incoming);
-  if (locale) params.set('locale', locale);
-  return params;
+  incoming: Pick<URLSearchParams, 'get' | 'entries'>,
+  locale: string | undefined,
+): Pick<URLSearchParams, 'get' | 'entries'> {
+  return {
+    get: (key) => (key === 'locale' && locale ? locale : incoming.get(key)),
+    entries: () => incoming.entries(),
+  };
 }
 
 export function buildV2Url(
@@ -146,6 +149,8 @@ export function buildV2Url(
       outgoing.append(key, value);
     }
   }
+  keepOneArea(outgoing);
+  addDefaultDistance(outgoing, areaSettings);
   addAreaSettings(outgoing, areaSettings);
   addGrouping(outgoing, areaSettings);
   addTown(outgoing, areaSettings);

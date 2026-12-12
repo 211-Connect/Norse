@@ -5,7 +5,6 @@ import { ensureUrlProtocol } from '@/utils';
 
 import {
   crisisPinsOf,
-  locationNote,
   totalOf,
   type V2Hit,
   type V2Question,
@@ -123,17 +122,6 @@ export function needLabelsOf(
   return labels;
 }
 
-export function weakMatchText(
-  fallbackText: string | undefined,
-  contactNumber: string | undefined,
-): string {
-  const text = fallbackText?.trim();
-  return (
-    text ||
-    `No results found for your search. Need help? Call ${contactNumber ?? '211'}.`
-  );
-}
-
 export function nonCrisisCount(
   results: readonly Pick<ResultType, '_id'>[],
   hits: Parameters<typeof crisisPinsOf>[0],
@@ -204,7 +192,7 @@ export function nearbyNote({
 export type ResultsNote =
   | { kind: 'town'; line: TypedTownLine }
   | { kind: 'weak'; text: string; number: string }
-  | { kind: 'nearby' | 'area'; text: string };
+  | { kind: 'nearby'; text: string };
 
 export type ResultsNoteState = {
   weak: boolean;
@@ -217,10 +205,7 @@ export type ResultsNoteState = {
 
 export function resultsNoteOf(
   data:
-    | Pick<
-        V2Response,
-        'nearby' | 'resolved_location' | 'location_used' | 'location_note'
-      >
+    | Pick<V2Response, 'nearby' | 'location_used' | 'location_note'>
     | null
     | undefined,
   {
@@ -245,8 +230,7 @@ export function resultsNoteOf(
     const nearText = nearbyNote({ nearby: data?.nearby, resultCount, page });
     if (nearText) return { kind: 'nearby', text: nearText };
   }
-  const area = line ? undefined : locationNote(data?.resolved_location);
-  return area ? { kind: 'area', text: area } : undefined;
+  return undefined;
 }
 
 const topNeedOf = (code: string) => code.split('-').slice(0, 2).join('-');

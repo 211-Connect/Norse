@@ -37,6 +37,7 @@ import { useNavigateAiSearch } from '@/app/(app)/features/search/hooks';
 import {
   guideQuestionOf,
   totalOf,
+  useAnswerBack,
   useV2Navigate,
   useV2Search,
   useV2Url,
@@ -51,6 +52,10 @@ import {
   DialogTitle,
 } from '@/app/(app)/shared/components/ui/dialog';
 import { buildSearchLocationPayload } from '@/app/(app)/shared/lib/search-location-meta';
+import {
+  QUICK_EXIT_CLASSNAME,
+  SafeExitLink,
+} from '@/app/(app)/shared/components/safe-exit-link';
 import { searchGuideOpenAtom } from '@/app/(app)/shared/store/dialogs';
 import { useLockPageScroll } from '@/app/(app)/shared/hooks/use-lock-page-scroll';
 import {
@@ -81,6 +86,7 @@ import {
   SEARCH_DIALOG_ID,
   SEARCH_INPUT_ID,
 } from '../../lib/constants';
+import { releaseFocusProxy } from '../../lib/focus-proxy';
 import { cn } from '../../lib/utils';
 import {
   searchCoordinatesAtom,
@@ -151,7 +157,10 @@ export function GuideShell({
         }
         onOpenAutoFocus={(event) => {
           event.preventDefault();
-          if (focusId) document.getElementById(focusId)?.focus();
+          const guide = event.currentTarget as HTMLElement;
+          const target = focusId ? document.getElementById(focusId) : null;
+          (target ?? guide).focus();
+          releaseFocusProxy();
         }}
         onCloseAutoFocus={(event) => event.preventDefault()}
         onInteractOutside={(event) => {
@@ -179,6 +188,13 @@ export function GuideShell({
           <span className="sr-only max-sm:hidden">Close</span>
           <span className="sm:hidden">Back</span>
         </DialogClose>
+        <SafeExitLink
+          testId="guide-quick-exit"
+          className={cn(
+            'sr-only focus:not-sr-only focus:absolute focus:top-4 focus:right-16 focus:z-[61] focus:flex focus:h-9 focus:items-center focus:gap-1 focus:rounded-lg focus:px-3 focus:text-sm focus:font-semibold max-sm:focus:fixed max-sm:focus:top-2 max-sm:focus:right-2 max-sm:focus:h-11',
+            QUICK_EXIT_CLASSNAME,
+          )}
+        />
         {children}
       </DialogContent>
     </Dialog>
@@ -289,11 +305,12 @@ export function SearchGuide({
     >
       <form
         onSubmit={submitNeed}
-        className="flex flex-col gap-2 pt-8"
+        className="flex flex-col gap-2"
         aria-busy={isPending}
       >
         <SearchNeedInput
           inputId={SEARCH_INPUT_ID}
+          busy={isPending}
           onChange={() => setNeedError(false)}
         />
         {needError && (
@@ -322,7 +339,8 @@ export function SearchGuideFromUrl({
     toResults,
     write,
     isPending: isWriting,
-  } = useV2Navigate();
+  } = useV2Navigate('replace');
+  const { back: backToAnswer } = useAnswerBack('guide');
   const followUp = useFollowUpSafety();
   const writeAnswer: typeof answerWrite = (q, picked, extra) => {
     trackQuestionAnswered(q, picked);
@@ -473,7 +491,7 @@ export function SearchGuideFromUrl({
     locationStep: LOCATION_STEP,
     emergencyId,
   });
-  const goBack = () => window.history.go(-(asked.length - lastBackIdx));
+  const goBack = () => backToAnswer(asked.length - lastBackIdx);
   const skipQuestion = () => answerQuestion([]);
   const notNow = () => write({ asked: [...asked, LOCATION_STEP] });
   const answerQuestion = (labels: string[]) => {
@@ -599,7 +617,7 @@ export function SearchGuideFromUrl({
                 className="size-4 motion-safe:animate-spin"
                 aria-hidden="true"
               />
-              Looking at your search…
+              {t('search.looking_at_search')}
             </>
           )}
         </p>
@@ -656,7 +674,7 @@ export function SearchGuideFromUrl({
                         variant="ghost"
                         size="icon"
                         type="button"
-                        aria-label="Previous question"
+                        aria-label={t('search.previous_question')}
                         className="text-primary hover:bg-primary/10 -ml-2 size-9 shrink-0 rounded-full"
                         data-testid="guide-back"
                         onClick={goBack}
@@ -734,7 +752,7 @@ export function SearchGuideFromUrl({
                     {question.allow_other && (
                       <OtherBox
                         key={question.id}
-                        placeholder="Other: type your own"
+                        placeholder={t('v2_other_own', 'Other: type your own')}
                         onSubmit={submitOther}
                       />
                     )}

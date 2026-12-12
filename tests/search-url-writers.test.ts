@@ -59,10 +59,6 @@ const URL_EDIT =
 
 /** Where the current URL may be edited or navigated to, how many times, and why. */
 const ALLOWED_EDITS: Record<string, { count: number; why: string }> = {
-  'app/(app)/features/search/components/radius-select.tsx': {
-    count: 1,
-    why: 'v2 radius dropdown writes distance and page 1 into the current URL (Payload radiusSelectValues)',
-  },
   'app/(app)/features/search/components/sort-select.tsx': {
     count: 1,
     why: 'sort edits the current URL (BUILDERS 8, parity harness "sort")',
@@ -86,7 +82,7 @@ const ALLOWED_EDITS: Record<string, { count: number; why: string }> = {
   },
   'app/(app)/features/search/v2/use-v2-search.ts': {
     count: 2,
-    why: 'v2 guide: writes its answers into the current URL, and opens results through resultsUrlFor (the serializer); the answer-back step pushes the previous answer trail entry (popTrail)',
+    why: 'v2 guide: writes its answers into the current URL, and opens results through resultsUrlFor (the serializer); two hooks each take the router',
   },
   'app/(app)/features/search/hooks/useOnSearchSubmit.ts': {
     count: 2,
@@ -118,8 +114,8 @@ const ALLOWED_EDITS: Record<string, { count: number; why: string }> = {
     why: 'the sign-in callback that round-trips the current URL (BUILDERS 23)',
   },
   'app/(app)/shared/components/share-button.tsx': {
-    count: 1,
-    why: 'reads the current URL to shorten it (BUILDERS 25)',
+    count: 2,
+    why: 'reads the current URL to shorten it (BUILDERS 25), and copies it as the fallback when the short link fails',
   },
   'app/(app)/features/resource/hooks/use-resource-view-tracking.ts': {
     count: 2,

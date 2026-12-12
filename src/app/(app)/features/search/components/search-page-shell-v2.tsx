@@ -3,6 +3,8 @@
 import { useAtomValue } from 'jotai';
 import { type RefObject, useEffect, useRef } from 'react';
 
+import { cn } from '@/app/(app)/shared/lib/utils';
+
 import type { SearchIntent } from '@/app/(app)/features/search/intent';
 import type { LegacyAiClarifyState } from '@/app/(app)/features/search/intent';
 import { SearchCardLayoutConfig } from '@/app/(app)/features/search/types/card-layout-config';
@@ -12,6 +14,7 @@ import { resultsViewAtom } from '@/app/(app)/shared/store/results';
 import { useSearchResults } from '../context/search-results-context';
 import { FilterPanel } from './filter/filter-panel';
 import { MapContainer } from './map-container';
+import { PhoneMapBar } from './phone-map-bar';
 import { ResultsSection } from './results-section';
 import { ResultsViewToggle } from './results-view-toggle';
 
@@ -54,20 +57,37 @@ export function SearchPageShellV2({
   const mapChosen =
     useAtomValue(resultsViewAtom) === 'map' && results.length > 0;
 
+  const phoneMap = mapChosen && !wide;
+
   const shellRef = useRef<HTMLDivElement>(null);
   useShellTop(shellRef);
+
+  useEffect(() => {
+    if (!phoneMap) return;
+    const { style } = document.documentElement;
+    style.overflow = 'hidden';
+    return () => {
+      style.overflow = '';
+    };
+  }, [phoneMap]);
 
   return (
     <div
       ref={shellRef}
-      className="flex h-full w-full flex-col md:flex-row lg:h-[calc(100dvh-var(--shell-top,6.5rem)-var(--shell-bottom,0px))] lg:min-h-96 lg:overflow-hidden"
+      className={cn(
+        'flex h-full w-full flex-col md:flex-row lg:h-[calc(100dvh-var(--shell-top,6.5rem)-var(--shell-bottom,0px))] lg:-mb-10 lg:min-h-96 lg:overflow-hidden',
+        phoneMap && 'fixed inset-0 z-40 h-dvh bg-white',
+      )}
       data-testid="search-shell"
     >
-      <FilterPanel
-        legacyAiClarifyState={legacyAiClarifyState}
-        onLegacyAiClarifyAction={onLegacyAiClarifyAction}
-        searchIntent={searchIntent}
-      />
+      <div className={phoneMap ? 'hidden' : 'contents'}>
+        <FilterPanel
+          legacyAiClarifyState={legacyAiClarifyState}
+          onLegacyAiClarifyAction={onLegacyAiClarifyAction}
+          searchIntent={searchIntent}
+        />
+      </div>
+      {phoneMap && <PhoneMapBar />}
       {!hideSupplementaryContent && (
         <>
           <ResultsSection

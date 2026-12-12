@@ -19,6 +19,11 @@ export type TypedTownLine =
 
 const MAX_OFFERS = 3;
 
+export const placeName = (place: V2LocationRegion) =>
+  place.state && !place.name.includes(place.state)
+    ? `${place.name}, ${place.state}`
+    : place.name;
+
 export function typedTownLine(
   data: Pick<V2Response, 'location_used' | 'location_note'> | null | undefined,
 ): TypedTownLine | null {

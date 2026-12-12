@@ -222,7 +222,7 @@ const CRISIS_BUTTON =
   'flex min-h-14 w-full items-center justify-center gap-2 rounded-lg px-4 text-lg font-semibold no-underline md:flex-1';
 
 export const NOT_CRISIS_BUTTON =
-  'h-auto min-h-11 w-full whitespace-normal border-2 border-orange-500 bg-orange-300 px-4 text-sm font-semibold text-black hover:border-orange-600 hover:bg-orange-400 hover:text-black focus-visible:ring-orange-600';
+  'h-auto min-h-11 w-full whitespace-normal border-2 border-emerald-700 bg-emerald-50 px-4 text-sm font-semibold text-emerald-900 hover:bg-emerald-100 hover:text-emerald-900 focus-visible:ring-emerald-700';
 
 const CRISIS_LINK =
   'h-auto min-h-11 justify-start px-1 text-left text-sm font-semibold whitespace-normal text-red-700 underline';

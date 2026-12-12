@@ -5,6 +5,8 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/app/(app)/shared/components/ui/button';
+import { TAP_AREA_BELOW_MD_CLASS } from '@/app/(app)/shared/lib/tap-area';
+import { cn } from '@/app/(app)/shared/lib/utils';
 
 import { type PrintVariant } from './pdf-print-primitives';
 import {
@@ -14,7 +16,7 @@ import {
 } from './print-directory-dialog';
 
 type DirectoryPrintControlProps<TData> = {
-  variant?: 'icon' | 'icon-text';
+  variant?: 'icon' | 'icon-text' | 'icon-below-md';
   loadData: (locale: string) => Promise<TData>;
   testId?: string;
   initialVariant?: PrintVariant;
@@ -48,16 +50,24 @@ export function DirectoryPrintControl<TData>({
   return (
     <>
       <Button
-        size={variant === 'icon-text' ? 'default' : 'icon'}
+        size={variant === 'icon' ? 'icon' : 'default'}
         variant="outline"
         onClick={() => setOpen(true)}
         data-testid={testId}
         ref={triggerRef}
         aria-label={t('call_to_action.print')}
-        className="gap-2"
+        className={cn(
+          'gap-2',
+          variant === 'icon-below-md' &&
+            cn('max-md:size-9 max-md:px-0', TAP_AREA_BELOW_MD_CLASS),
+        )}
       >
         <Printer className="size-4" />
-        {variant === 'icon-text' && <span>{t('call_to_action.print')}</span>}
+        {variant !== 'icon' && (
+          <span className={cn(variant === 'icon-below-md' && 'max-md:sr-only')}>
+            {t('call_to_action.print')}
+          </span>
+        )}
       </Button>
 
       <PrintDirectoryDialog

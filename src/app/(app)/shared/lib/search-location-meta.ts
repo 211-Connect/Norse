@@ -18,12 +18,13 @@ const EMPTY_LOCATION_META: LocationMeta = {
   county: '',
 };
 
-async function getLocationMeta(
+const LOCATION_META_LIMIT = 20;
+const locationMetaByPoint = new Map<string, Promise<LocationMeta>>();
+
+async function reverseLocationMeta(
   coordinates: number[],
   tenantId: string,
 ): Promise<LocationMeta> {
-  if (coordinates.length !== 2) return EMPTY_LOCATION_META;
-
   const results = await reverseGeocode(coordinates.join(','), {
     locale: 'en',
     tenantId,
@@ -36,6 +37,26 @@ async function getLocationMeta(
     zipCode: hit?.postcode ?? '',
     county: hit?.district ?? '',
   };
+}
+
+function getLocationMeta(
+  coordinates: number[],
+  tenantId: string,
+): Promise<LocationMeta> {
+  if (coordinates.length !== 2) return Promise.resolve(EMPTY_LOCATION_META);
+
+  const key = `${tenantId}:${coordinates.join(',')}`;
+  const known = locationMetaByPoint.get(key);
+  if (known) return known;
+
+  const pending = reverseLocationMeta(coordinates, tenantId);
+  locationMetaByPoint.set(key, pending);
+  if (locationMetaByPoint.size > LOCATION_META_LIMIT) {
+    const oldest = locationMetaByPoint.keys().next().value;
+    if (oldest !== undefined) locationMetaByPoint.delete(oldest);
+  }
+  pending.catch(() => locationMetaByPoint.delete(key));
+  return pending;
 }
 
 export async function getSearchLocationMeta(

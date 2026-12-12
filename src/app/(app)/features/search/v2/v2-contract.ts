@@ -303,6 +303,8 @@ const PER_QUERY = [
   'passed_needs',
   'asked',
   'town',
+  'query_type',
+  'query_label',
 ] as const;
 
 export type V2Changes = Record<string, string | string[] | null>;
@@ -330,6 +332,25 @@ export function nextV2Params(
   return next;
 }
 
+const ANSWER_KEYS = ['urgency', 'needs', 'passed_needs', 'asked'] as const;
+
+export function withKeptAnswers(
+  url: string,
+  current: Pick<URLSearchParams, 'get'> | null,
+): string {
+  if (!current) return url;
+  const [path, query = ''] = url.split('?');
+  const built = new URLSearchParams(query);
+  const text = (params: Pick<URLSearchParams, 'get'>) =>
+    (params.get('query') ?? '').trim();
+  if (!text(current) || text(current) !== text(built)) return url;
+  for (const key of ANSWER_KEYS) {
+    const value = current.get(key);
+    if (value && !built.has(key)) built.set(key, value);
+  }
+  return `${path}?${built.toString()}`;
+}
+
 export function pickedNeedChips(
   needs: readonly string[],
   labels: ReadonlyMap<string, string>,
@@ -347,15 +368,6 @@ export const needsNoMatchText = (
   const names = pickedNeedChips(needs, labels).map((chip) => chip.label);
   return names.length > 0 ? `for ${names.join(' or ')}` : 'for your answers';
 };
-
-export const answeredNeedQuestionOf = (
-  response: V2Response | undefined,
-  asked: readonly string[],
-) =>
-  response?.clarification.questions.find(
-    (q) =>
-      asked.includes(q.id) && q.options.some((o) => o.parameter === 'needs'),
-  );
 
 export const withoutNeed = (
   needs: readonly string[],
@@ -387,9 +399,10 @@ export const pushTrail = (
 export function popTrail(
   trail: readonly TrailEntry[],
   query: string,
+  steps = 1,
 ): { prev: TrailEntry | undefined; rest: TrailEntry[] } {
   const same = trail.filter((entry) => entry.query === query);
-  return { prev: same.at(-1), rest: same.slice(0, -1) };
+  return { prev: same.at(-steps), rest: same.slice(0, -steps) };
 }
 
 export function answerChanges(
@@ -435,6 +448,29 @@ export function answerChanges(
   }
   return changes;
 }
+
+export function repickChanges(
+  question: V2Question,
+  picked: readonly string[],
+  state: { needs: string[]; passedNeeds: string[] },
+): V2Changes {
+  const own = new Set(question.options.map((o) => o.value));
+  const others = {
+    needs: state.needs.filter((need) => !own.has(need)),
+    passedNeeds: state.passedNeeds.filter((need) => !own.has(need)),
+  };
+  if (picked.length) return answerChanges(question, picked, others);
+  return { needs: others.needs, passed_needs: others.passedNeeds };
+}
+
+export const answeredNeedQuestionOf = (
+  response: V2Response | undefined,
+  asked: readonly string[],
+) =>
+  response?.clarification.questions.find(
+    (q) =>
+      asked.includes(q.id) && q.options.some((o) => o.parameter === 'needs'),
+  );
 
 export function otherChanges(
   question: V2Question | undefined,
@@ -643,18 +679,6 @@ export function activeFiltersOf(
   return out;
 }
 
-export function locationNote(resolved?: V2ResolvedLocation): string | null {
-  const names = (resolved?.regions ?? [])
-    .map((r) => r?.name?.trim())
-    .filter((n): n is string => Boolean(n));
-  if (names.length === 0) return null;
-  const list =
-    names.length <= 2
-      ? names.join(' and ')
-      : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
-  return `Showing results near ${list}`;
-}
-
 export const V2_PASSTHROUGH_KEYS = [
   'age',
   'organization_id',
@@ -684,11 +708,8 @@ export function v2FilterPairs(
   return [...other, ...filters.slice(0, MAX_FILTER_PAIRS)];
 }
 
-export const pinsToTop = (
-  box: { top: number; bottom: number; height: number },
-  viewportHeight: number,
-  pinTop: number,
-) => (box.height > viewportHeight - pinTop ? box.bottom : box.top) < pinTop;
+export const pinsToTop = (box: { bottom: number }, pinTop: number) =>
+  box.bottom < pinTop;
 
 export const OPTION_LIMIT = 4;
 export const NO_MATCH_OPTION_LIMIT = 3;

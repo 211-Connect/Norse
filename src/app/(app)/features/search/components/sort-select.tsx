@@ -1,5 +1,7 @@
 'use client';
 
+import { ArrowUpDown } from 'lucide-react';
+import { useTransition } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useTopLoader } from 'nextjs-toploader';
 import { useTranslation } from 'react-i18next';
@@ -13,12 +15,14 @@ import {
   SelectValue,
 } from '@/app/(app)/shared/components/ui/select';
 import { useFlag } from '@/app/(app)/shared/hooks/use-flag';
+import { TAP_AREA_BELOW_MD_CLASS } from '@/app/(app)/shared/lib/tap-area';
 import { cn } from '@/app/(app)/shared/lib/utils';
 
 import { useSearchResults } from '../context/search-results-context';
 import { sortLabel, sortOptionValues } from '../utils/sort-options';
 import { useMarkRefinement } from '../hooks/useNavFrom';
 import { sortHref } from '../utils/sortHref';
+import { useReportResultsLoading } from '../v2/results-loading';
 
 const SORT_SELECT_TRIGGER_ID = 'sort-select';
 const SORT_SELECT_CONTENT_ID = 'sort-select-content';
@@ -26,6 +30,8 @@ const SORT_SELECT_CONTENT_ID = 'sort-select-content';
 export function SortSelect({ isV2 = false }: { isV2?: boolean }) {
   const { t } = useTranslation('page-search');
   const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+  useReportResultsLoading(isPending);
   const pathname = usePathname();
   const searchParams = useSearchParams();
   // Both come from the server-parsed URL so the label matches the order the
@@ -39,7 +45,9 @@ export function SortSelect({ isV2 = false }: { isV2?: boolean }) {
     const href = sortHref(pathname, searchParams, value);
     markRefinement('refine', href);
     start();
-    router.push(href);
+    startTransition(() => {
+      router.push(href);
+    });
   };
 
   const labelKey = isV2 ? 'sort.v2_options' : 'sort.options';
@@ -55,7 +63,7 @@ export function SortSelect({ isV2 = false }: { isV2?: boolean }) {
         a11yLabel={
           <Label
             htmlFor={SORT_SELECT_TRIGGER_ID}
-            className="text-sm font-medium"
+            className={cn('text-sm font-medium', isV2 && 'max-md:sr-only')}
           >
             {t('sort.label', 'Sort by')}:
           </Label>
@@ -69,12 +77,22 @@ export function SortSelect({ isV2 = false }: { isV2?: boolean }) {
           className={cn(
             'h-8 bg-white',
             isV2 ? 'w-auto min-w-[180px] gap-2' : 'w-[180px]',
+            isV2 &&
+              cn(
+                'max-md:size-9 max-md:min-w-0 max-md:justify-center max-md:p-0 max-md:[&>svg:last-child]:hidden',
+                TAP_AREA_BELOW_MD_CLASS,
+              ),
           )}
         >
+          {isV2 && (
+            <ArrowUpDown className="size-4 md:hidden" aria-hidden="true" />
+          )}
           {/* Explicit children: Radix only fills SelectValue from the selected
               item after mount, which leaves the SSR trigger empty. */}
           <SelectValue>
-            {t(`${labelKey}.${currentSort}`, sortLabel(currentSort, isV2))}
+            <span className={cn(isV2 && 'max-md:sr-only')}>
+              {t(`${labelKey}.${currentSort}`, sortLabel(currentSort, isV2))}
+            </span>
           </SelectValue>
         </SelectTrigger>
         <SelectContent>

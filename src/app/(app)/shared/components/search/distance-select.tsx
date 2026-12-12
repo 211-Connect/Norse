@@ -1,10 +1,15 @@
 'use client';
 
 import { useAtomValue, useSetAtom } from 'jotai';
+import { Radius } from 'lucide-react';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { MAX_AREA_DISTANCE_MI } from '@/types/areaSearch';
+import {
+  MAX_ADDRESS_DISTANCE_MI,
+  MAX_AREA_DISTANCE_MI,
+  searchDistance,
+} from '@/types/areaSearch';
 
 import { useAppConfig } from '../../hooks/use-app-config';
 import {
@@ -18,6 +23,7 @@ import {
   searchCoordinatesAtom,
   searchRegionAtom,
   searchDistanceAtom,
+  searchLocationAtom,
 } from '../../store/search';
 import { Label } from '../ui/label';
 import {
@@ -33,12 +39,14 @@ export interface DistanceSelectProps {
   className?: string;
   disabled?: boolean;
   onValueChange?: (value: string) => void;
+  compact?: boolean;
 }
 
 export function DistanceSelect({
   className = '',
   disabled = false,
   onValueChange,
+  compact = false,
 }: DistanceSelectProps) {
   const { t } = useTranslation('common');
 
@@ -47,6 +55,7 @@ export function DistanceSelect({
   const coords = useAtomValue(searchCoordinatesAtom);
   const distance = useAtomValue(searchDistanceAtom);
   const region = useAtomValue(searchRegionAtom);
+  const location = useAtomValue(searchLocationAtom);
   const radiusOptions = useMemo(() => {
     const configuredRadiusOptions =
       appConfig?.search?.radiusOptions
@@ -59,27 +68,32 @@ export function DistanceSelect({
         : [15, 30, 45];
 
     // Past an area's outline the API reaches at most MAX_AREA_DISTANCE_MI.
-    const maxDistance = region ? MAX_AREA_DISTANCE_MI : 999;
+    const maxDistance = region ? MAX_AREA_DISTANCE_MI : MAX_ADDRESS_DISTANCE_MI;
     const options = baseOptions.filter((value) => value <= maxDistance);
-    const numericDistance = Number(distance);
-    const shouldAddCurrentDistance =
-      Number.isFinite(numericDistance) &&
-      numericDistance > 0 &&
-      numericDistance <= maxDistance &&
-      !options.includes(numericDistance);
+    const current = searchDistance(distance, Boolean(region));
 
-    return shouldAddCurrentDistance
-      ? [...options, numericDistance].sort((a, b) => a - b)
+    return current && !options.includes(current)
+      ? [...options, current].sort((a, b) => a - b)
       : options;
   }, [appConfig?.search?.radiusOptions, distance, region]);
 
   const hasLocation = coords?.length == 2 || Boolean(region);
+  const current = searchDistance(distance, Boolean(region));
+  const selected = current ? String(current) : '0';
 
   // In an area the radius is miles past its outline, so none is "Area only".
+  const formatNoDistance = () => {
+    if (!region) return t('search.any');
+    if (!compact) return t('search.area_only');
+    return t('search.in_place', {
+      place: location.split(',')[0],
+      defaultValue: 'In {{place}}',
+    });
+  };
   const formatDistance = (value: string) =>
     value === '0'
-      ? t(region ? 'search.area_only' : 'search.any')
-      : `${value} ${t('search.miles')}`;
+      ? formatNoDistance()
+      : `${value} ${t(compact ? 'search.miles_short' : 'search.miles')}`;
 
   const setDistance = (value: string) => {
     // Only an address search's radius is remembered for the next visit.
@@ -95,11 +109,14 @@ export function DistanceSelect({
 
   return (
     <div className={cn('flex items-center gap-2', className)}>
+      {compact && (
+        <Radius className="text-primary size-4 shrink-0" aria-hidden="true" />
+      )}
       <Select
         a11yLabel={
           <Label
             htmlFor={DISTANCE_SELECT_TRIGGER_ID}
-            className="text-sm font-medium"
+            className={cn('text-sm font-medium', compact && 'sr-only')}
           >
             {t('search.radius_placeholder')}:
           </Label>
@@ -107,13 +124,16 @@ export function DistanceSelect({
         contentId={DISTANCE_SELECT_CONTENT_ID}
         disabled={!hasLocation || disabled}
         onValueChange={setDistance}
-        value={distance}
+        value={selected}
       >
-        <SelectTrigger id={DISTANCE_SELECT_TRIGGER_ID} className="h-8 w-31.25">
+        <SelectTrigger
+          id={DISTANCE_SELECT_TRIGGER_ID}
+          className={cn('h-8', compact ? 'w-auto max-w-44 gap-1' : 'w-31.25')}
+        >
           {/* Explicit children: Radix only fills SelectValue from the selected
               item after mount, which leaves the SSR trigger empty. */}
           <SelectValue placeholder={t('search.radius_placeholder')}>
-            {distance ? formatDistance(distance) : undefined}
+            {selected ? formatDistance(selected) : undefined}
           </SelectValue>
         </SelectTrigger>
         <SelectContent>

@@ -31,6 +31,7 @@ export const DEFAULT_SEARCH_STATE = {
   // The Region id when the location is an area (state, county, city, ZIP):
   // searched as its shape, with no radius. Empty for an address or a point.
   searchRegion: '',
+  searchRegionDistance: '',
 };
 
 export const searchAtom = atom<SearchState>(DEFAULT_SEARCH_STATE);

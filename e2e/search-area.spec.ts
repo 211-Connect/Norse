@@ -71,9 +71,7 @@ async function expectAreaSearch(page: Page, area: AreaPick) {
     timeout: UI_SHELL_TIMEOUT_MS,
   });
   await expect(page.getByTestId('map-legend-reach')).toHaveCount(0);
-  await expect(page.getByTestId('radius-explainer')).toContainText(
-    'in this area or serving it',
-  );
+  await expect(page.getByTestId('radius-explainer')).toHaveCount(0);
 
   await expect(page.getByTestId('map-legend-area')).toContainText(
     area.legendName,

@@ -5,13 +5,13 @@ import { SearchCardComponentProps } from './types';
 
 export function AddressComponent({
   result,
-  hideDistance,
+  distance,
 }: SearchCardComponentProps) {
   return (
     <ResourceAddressComponent
       resource={result}
       withIcon
-      showDistance={!hideDistance}
+      searchDistance={distance}
     />
   );
 }

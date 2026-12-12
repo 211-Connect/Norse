@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 
 import { useAppConfig } from '../hooks/use-app-config';
 import { useClipboard } from '../hooks/use-clipboard';
+import { TAP_AREA_BELOW_MD_CLASS } from '../lib/tap-area';
 import { cn, withOptionalCustomBasePath } from '../lib/utils';
 import { shortenUrl } from '../serverActions/shortUrl/shortenUrl';
 import { Facebook } from './icons/facebook';
@@ -24,7 +25,7 @@ import {
 type ShareButtonProps = {
   title: string;
   body: string;
-  variant?: 'icon' | 'icon-text';
+  variant?: 'icon' | 'icon-text' | 'icon-below-md';
   testId?: string;
 };
 
@@ -78,11 +79,14 @@ export function ShareButton({
 
     async function getShortUrl() {
       setIsShortUrlLoading(true);
-      const id = await shortenUrl(window.location.href, appConfig.tenantId);
+      const id = await shortenUrl(
+        window.location.href,
+        appConfig.tenantId,
+      ).catch(() => null);
       if (isCancelled) return;
-      const url = withOptionalCustomBasePath(
-        `${window.location.origin}/share/${id}`,
-      );
+      const url = id
+        ? withOptionalCustomBasePath(`${window.location.origin}/share/${id}`)
+        : window.location.href;
       setShortUrl(url);
       setIsShortUrlLoading(false);
     }
@@ -99,7 +103,11 @@ export function ShareButton({
       <Button
         ref={triggerRef}
         size={variant === 'icon' ? 'icon' : 'default'}
-        className={variant === 'icon' ? undefined : 'flex gap-1'}
+        className={cn(
+          variant !== 'icon' && 'flex gap-1',
+          variant === 'icon-below-md' &&
+            cn('max-md:size-9 max-md:px-0', TAP_AREA_BELOW_MD_CLASS),
+        )}
         variant="outline"
         onClick={() => setOpen(true)}
         data-testid={testId}
@@ -112,7 +120,11 @@ export function ShareButton({
         }
       >
         <Share2 className="size-4" aria-hidden="true" />
-        {variant !== 'icon' && t('call_to_action.share')}
+        {variant !== 'icon' && (
+          <span className={cn(variant === 'icon-below-md' && 'max-md:sr-only')}>
+            {t('call_to_action.share')}
+          </span>
+        )}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
