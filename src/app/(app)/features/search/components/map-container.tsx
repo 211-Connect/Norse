@@ -7,7 +7,10 @@ import { useTranslation } from 'react-i18next';
 
 import { ErrorBoundary } from '@/app/(app)/features/error/components/error-boundary';
 import { MapErrorFallback } from '@/app/(app)/shared/components/map/map-error-fallback';
-import { type MarkerDef } from '@/app/(app)/shared/components/map/map-shared';
+import {
+  FRAME_RESULT_COUNT,
+  type MarkerDef,
+} from '@/app/(app)/shared/components/map/map-shared';
 import { MapRenderer } from '@/app/(app)/shared/components/map/map-renderer';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import { HEADER_ID } from '@/app/(app)/shared/lib/constants';
@@ -23,7 +26,7 @@ import {
   omitPagePins,
 } from '../utils/map-pins';
 import { useRegionArea } from '../hooks/useRegionArea';
-import { visibleCardIdsAtom } from '../v2/need-tab-state';
+import { needTabSwitchingAtom, visibleCardIdsAtom } from '../v2/need-tab-state';
 import { useSearchPins } from '../hooks/useSearchPins';
 import { searchPointOf } from '../utils/fold-miles';
 import { MapLegend } from './map-legend';
@@ -57,11 +60,22 @@ export function MapContainer({ phoneView = false }: { phoneView?: boolean }) {
   const mapRef = useRef<HTMLDivElement>(null);
 
   const { i18n } = useTranslation('page-search');
-  const { results, totalResults, pinsQuery, region, regionMiles } =
-    useSearchResults();
-  const regionArea = useRegionArea(region, i18n.language, String(regionMiles));
+  const {
+    results,
+    totalResults,
+    pinsQuery,
+    region,
+    regionMiles,
+    isLoadingResults,
+  } = useSearchResults();
+  const { area: regionArea, isLoading: isLoadingArea } = useRegionArea(
+    region,
+    i18n.language,
+    String(regionMiles),
+  );
   const searchArea = regionArea?.geometry;
   const visibleIds = useAtomValue(visibleCardIdsAtom);
+  const isSwitchingTab = useAtomValue(needTabSwitchingAtom);
   const { pagePins, cardOfPin } = useMemo(() => {
     const pagePins: SearchPin[] = [];
     const cardOfPin = new Map<string, string>();
@@ -97,6 +111,24 @@ export function MapContainer({ phoneView = false }: { phoneView?: boolean }) {
     [v2, region, urlCoords],
   );
   const coords = typedPoint ?? userCoords;
+  const frameKey = useMemo(() => {
+    const params = new URLSearchParams(urlParams?.toString());
+    params.delete('page');
+    return params.toString();
+  }, [urlParams]);
+  const framePoints = useMemo(
+    () =>
+      results
+        .filter((result) => !visibleIds || visibleIds.has(result._id))
+        .slice(0, FRAME_RESULT_COUNT)
+        .flatMap((result) => {
+          const coordinates = result.location?.coordinates;
+          return coordinates ? [coordinates as Coords] : [];
+        }),
+    [results, visibleIds],
+  );
+  const frameReady =
+    !isLoadingResults && !isLoadingPins && !isLoadingArea && !isSwitchingTab;
 
   useEffect(() => {
     const header = document.getElementById(HEADER_ID);
@@ -209,6 +241,7 @@ export function MapContainer({ phoneView = false }: { phoneView?: boolean }) {
             hideUserLocation={townSearch}
             userPoint={typedPoint}
             fitCentral={v2}
+            {...(v2 && { frameKey, frameReady, framePoints })}
           />
           {((mapPoints && mapPoints.length > 0) || regionArea) && (
             <MapLegend

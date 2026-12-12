@@ -689,6 +689,7 @@ export function SearchRefineQuestion({
           data-testid="search-refine-question"
         >
           <div
+            data-sticky-top
             className={cn(
               'flex items-start gap-1 lg:sticky lg:top-0 lg:z-20 lg:-mx-[17px] lg:-mt-[17px] lg:rounded-t-lg lg:border lg:border-inherit lg:bg-white lg:px-[17px] lg:py-1',
               folded && 'lg:rounded-b-lg lg:border-b-0',

@@ -33,6 +33,8 @@ export type SearchResultsData = {
    * null when it had none, undefined to fetch them with `pinsQuery`.
    */
   pins?: SearchPin[] | null;
+  /** True while `results` still belong to the previous search, or none has arrived. */
+  isLoadingResults?: boolean;
   /** 1-based page of `results`. */
   currentPage: number;
   filters: FiltersMap;

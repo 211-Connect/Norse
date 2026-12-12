@@ -1,3 +1,5 @@
+import { distanceBetweenCoordsInKm } from '../../lib/utils';
+
 // Shared types
 export type ServiceAreaGeoJSON = {
   type: 'Polygon' | 'MultiPolygon';
@@ -131,6 +133,54 @@ export function getCentralExtent(
   const keep = Math.max(3, Math.floor(ranked.length * CENTRAL_SHARE));
 
   return bboxOf(ranked.slice(0, keep).map(({ coordinate }) => coordinate));
+}
+
+export const FRAME_RESULT_COUNT = 10;
+
+const OUTLIER_FENCE_IQRS = 1.5;
+
+const quantile = (sorted: number[], share: number) => {
+  const position = (sorted.length - 1) * share;
+  const low = Math.floor(position);
+  const high = Math.ceil(position);
+
+  return sorted[low] + (sorted[high] - sorted[low]) * (position - low);
+};
+
+/**
+ * South-west and north-east corners of a box centred on the person that holds
+ * the given results, leaving out those past the upper Tukey fence (Q3 + 1.5 IQR)
+ * of their distances from the person.
+ */
+export function getPersonExtent(
+  person: [number, number],
+  coordinates: [number, number][],
+): [[number, number], [number, number]] | null {
+  if (coordinates.length === 0) return null;
+
+  const ranked = coordinates
+    .map((coordinate) => ({
+      coordinate,
+      distance: distanceBetweenCoordsInKm(person, coordinate),
+    }))
+    .sort((a, b) => a.distance - b.distance);
+  const distances = ranked.map(({ distance }) => distance);
+  const upper = quantile(distances, 0.75);
+  const fence =
+    upper + OUTLIER_FENCE_IQRS * (upper - quantile(distances, 0.25));
+  const kept = ranked.filter(({ distance }) => distance <= fence);
+  const reach = (axis: 0 | 1) =>
+    Math.max(
+      ...kept.map(({ coordinate }) =>
+        Math.abs(coordinate[axis] - person[axis]),
+      ),
+    );
+  const [lng, lat] = [reach(0), reach(1)];
+
+  return [
+    [person[0] - lng, person[1] - lat],
+    [person[0] + lng, person[1] + lat],
+  ];
 }
 
 export function normalizeServiceArea(
