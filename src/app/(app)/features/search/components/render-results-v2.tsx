@@ -48,6 +48,7 @@ import {
   crisisMoreResults,
   helpsWithItems,
   v2ResultsPending,
+  nonCrisisCount,
   resultsNoteOf,
 } from '../v2/v2-results';
 import { isV2QueryTooLong } from '../v2/query-length';
@@ -57,6 +58,7 @@ import { useLoadedPages } from '../v2/use-loaded-pages';
 import {
   crisisPinsOf,
   EMERGENCY_QUESTION_ID,
+  needsNoMatchText,
   orderCrisisResults,
 } from '../v2/v2-contract';
 
@@ -96,7 +98,6 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     [fetched, crisisIds, highlighted],
   );
   const needLabels = useNeedLabels(data);
-  const needLabel = (code: string) => needLabels.get(code) ?? code;
   const { needs, params } = useV2Url();
   const { failed, retry, retrying } = useV2Failure();
   const navigating = useAtomValue(resultsNavigationsAtom) > 0;
@@ -252,6 +253,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
   const note = resultsNoteOf(data, {
     weak,
     resultCount: results.length,
+    matchCount: nonCrisisCount(results, data?.search.hits.hits ?? []),
     page: currentPage,
     contactNumber,
     loading: failed,
@@ -325,7 +327,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
           className="bg-muted rounded-lg border p-3 text-sm"
           data-testid="needs-no-match"
         >
-          No services found for {needs.map(needLabel).join(' or ')}. These
+          No services found {needsNoMatchText(needs, needLabels)}. These
           services match your search words.
         </p>
       )}

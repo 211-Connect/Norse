@@ -75,13 +75,22 @@ test('groupByMatchedNeeds: a broad pick counts as matched by its narrower tag', 
   );
 });
 
-test('groupByMatchedNeeds: a broad tag does not cover a narrower pick', () => {
+test('groupByMatchedNeeds: a parent matched for a picked child covers it (F22)', () => {
   assert.deepStrictEqual(
-    groupByMatchedNeeds([{ matched_needs: ['N-HOU', 'N-SAF-01'] }], [
-      'N-HOU-01',
-      'N-SAF-01',
-      'N-HOU',
-    ]),
+    groupByMatchedNeeds(
+      [{ matched_needs: ['N-HOU', 'N-FOD-01'] }],
+      ['N-HOU-04', 'N-FOD-01'],
+    ),
+    ['all'],
+  );
+});
+
+test('groupByMatchedNeeds: a sibling of a pick does not cover it', () => {
+  assert.deepStrictEqual(
+    groupByMatchedNeeds(
+      [{ matched_needs: ['N-HOU-01', 'N-FOD-01'] }],
+      ['N-HOU-04', 'N-FOD-01'],
+    ),
     ['some'],
   );
 });
@@ -1120,6 +1129,16 @@ test('crisisPinsOf: reads crisis_pin from the Norse-API #408 hits', () => {
     { _id: 'n1', _source: { name: 'Pantry' } },
   ];
   assert.deepEqual(crisisPinsOf(hits), ['p1']);
+});
+
+test('crisisPinsOf: a folded follower does not end the leading crisis_pin run', () => {
+  const hits = [
+    { _id: 'a', crisis_pin: true as const },
+    { _id: 'a2', folded: true as const },
+    { _id: 'b', crisis_pin: true as const },
+    { _id: 'c' },
+  ];
+  assert.deepEqual(crisisPinsOf(hits), ['a', 'b']);
 });
 
 test('crisisPinsOf: a tenant-pinned service is not a crisis pin', () => {
