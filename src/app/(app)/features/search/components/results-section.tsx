@@ -109,6 +109,11 @@ export function ResultsSection({
   const { results, totalResults, currentPage } = useSearchResults();
   const { failed } = useV2Failure();
   const resultsCount = results.length;
+  const sectionRef = useRef<HTMLElement>(null);
+  const firstResultId = results[0]?._id;
+  useEffect(() => {
+    if (sectionRef.current) sectionRef.current.scrollTop = 0;
+  }, [currentPage, firstResultId]);
   const query = useAtomValue(queryAtom);
   const queryLabel = useAtomValue(queryLabelAtom);
   const queryType = useAtomValue(queryTypeAtom);
@@ -190,11 +195,12 @@ export function ResultsSection({
 
   return (
     <section
+      ref={sectionRef}
       id="search-container"
       aria-labelledby={SEARCH_RESULTS_HEADING_ID}
       className={cn(
         'bg-muted/40 flex w-full flex-col gap-3 overflow-y-auto p-2.5 lg:max-w-100 xl:max-w-137.5 print:bg-transparent',
-        v2 && 'max-md:pb-24',
+        v2 && 'max-md:pb-24 lg:h-full lg:min-h-0 lg:overscroll-contain',
         className,
       )}
     >
@@ -220,8 +226,11 @@ export function ResultsSection({
           </Alert>
         )}
         {!failed && (
-          <div className="flex items-center justify-between">
-            <ResultTotal />
+          <div className="flex flex-wrap items-center justify-between gap-x-2">
+            <div className="flex flex-wrap items-center gap-x-2">
+              <ResultTotal />
+              {v2 && <ResultsPagination compact />}
+            </div>
             <div className="flex flex-wrap justify-end gap-2.5">
               {resultsCount > 0 && (
                 <DirectoryPrintControl

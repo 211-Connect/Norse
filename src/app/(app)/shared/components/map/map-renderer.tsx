@@ -39,6 +39,7 @@ type MapRendererProps = {
   searchReach?: ServiceAreaGeoJSON;
   /** An area search: no user pin, even before its outline has loaded. */
   hideUserLocation?: boolean;
+  userPoint?: number[] | null;
 };
 
 const NO_LOCATION: [number, number][] = [];
@@ -81,7 +82,7 @@ const MapRenderer = (props: MapRendererProps) => {
           usersLocation={
             props.searchArea || props.hideUserLocation
               ? NO_LOCATION
-              : userCoords
+              : (props.userPoint ?? userCoords)
           }
           disableUserLocation={props.disableUserLocation}
           points={props.points}

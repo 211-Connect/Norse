@@ -384,7 +384,7 @@ export function SearchGuideFromUrl({
   const [showAll, setShowAll] = useState(false);
   useEffect(() => setShowAll(false), [question?.id]);
   const { shown: shownAnswers, hidden: hiddenCount } = visibleOptions(
-    { placement: question?.placement },
+    { id: question?.id, placement: question?.placement },
     (card?.answers ?? []).map((a) => ({ ...a, value: a.value ?? a.label })),
     showAll,
   );

@@ -1,7 +1,7 @@
 'use client';
 
 import { useAtomValue, useSetAtom } from 'jotai';
-import { ArrowUp, MapPin, Search } from 'lucide-react';
+import { ArrowUp, MapPin, MapPinned, Search } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { ReactNode, useEffect, useRef, useState, useTransition } from 'react';
 
@@ -12,6 +12,12 @@ import {
   canSubmitSearch,
   hasSavedLocation,
 } from '@/app/(app)/features/search/v2/guide-rules';
+import { TypedTownLineView } from '@/app/(app)/features/search/components/typed-town-line';
+import {
+  useV2Navigate,
+  useV2Search,
+} from '@/app/(app)/features/search/v2/use-v2-search';
+import { typedTownLine } from '@/app/(app)/features/search/v2/v2-typed-town';
 import { V2_MAX_QUERY_LENGTH } from '@/app/(app)/features/search/v2/query-length';
 import { buildSearchLocationPayload } from '@/app/(app)/shared/lib/search-location-meta';
 
@@ -49,6 +55,11 @@ export function SearchInlineBox({
   const searchCoordinates = useAtomValue(searchCoordinatesAtom);
   const searchRegion = useAtomValue(searchRegionAtom);
   const params = useSearchParams();
+  const { data } = useV2Search();
+  const { write } = useV2Navigate();
+  const town = typedTownLine(data);
+  const appliedTown = town?.kind === 'applied' ? town : null;
+  const shownPlace = appliedTown?.place ?? searchLocation;
   const requireLocation = useFlag('requireUserLocation');
   const [locationError, setLocationError] = useState(false);
   const userCoordinates = useAtomValue(userCoordinatesAtom);
@@ -245,16 +256,26 @@ export function SearchInlineBox({
           ref={locationButtonRef}
           type="button"
           aria-label={
-            searchLocation
-              ? `Change location, now ${searchLocation}`
+            shownPlace
+              ? `Change location, now ${shownPlace}`
               : 'Add your location'
           }
-          className="text-primary relative flex cursor-pointer items-center gap-1.5 text-sm font-medium after:absolute after:inset-x-0 after:-inset-y-3 after:content-['']"
+          className="text-primary relative flex cursor-pointer items-center gap-1.5 text-sm font-medium text-left after:absolute after:inset-x-0 after:-inset-y-3 after:content-['']"
           onClick={openLocation}
         >
           <MapPin className="size-4" aria-hidden="true" />
-          {searchLocation || 'Add your location'}
+          {shownPlace || 'Add your location'}
         </button>
+      )}
+      {appliedTown && !editingLocation && (
+        <div className="text-muted-foreground -mt-1 flex items-start gap-1.5 text-sm">
+          <MapPinned className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <TypedTownLineView
+            line={appliedTown}
+            savedPlace={params?.get('location')}
+            onChange={write}
+          />
+        </div>
       )}
     </div>
   );

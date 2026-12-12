@@ -27,7 +27,7 @@ export type ResultType = {
   hours: string | null;
   /** v2 folded results only: the other locations of this service on this page. */
   followers?: ResultType[];
-  moreLocations?: boolean;
+  virtual?: boolean;
   currentListId?: string;
   onRemoveFromList?: (listId: string, favoriteId: string) => void;
 };

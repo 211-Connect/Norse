@@ -8,6 +8,7 @@ import {
   locationNote,
   totalOf,
   type V2Hit,
+  type V2Question,
   type V2Response,
 } from './v2-contract';
 import { typedTownLine, type TypedTownLine } from './v2-typed-town';
@@ -46,6 +47,7 @@ export function hitToResult(
     website: ensureUrlProtocol(source.url as string | undefined),
     address: formatAddressForDisplay(location.physical_address),
     location: location.point ?? null,
+    virtual: obj(location.physical_address).type === 'virtual' || null,
     taxonomies: source.taxonomies ?? null,
     eligibility: service.eligibility ?? null,
     applicationProcess: service.application_process ?? null,
@@ -71,11 +73,7 @@ export function foldFollowers(
       leader.followers = [...(leader.followers ?? []), result];
       continue;
     }
-    const { followers: _kept, moreLocations: _stale, ...rest } = result;
-    const card: ResultType =
-      (hit.group_total ?? 0) > (hit.group_size ?? Infinity)
-        ? { ...rest, moreLocations: true }
-        : rest;
+    const { followers: _kept, ...card }: ResultType = result;
     if (key && !hit.folded) leaders.set(key, card);
     out.push(card);
   }
@@ -111,9 +109,11 @@ export function v2Results(
 
 export function needLabelsOf(
   data: V2Response | null | undefined,
+  answered?: V2Question,
 ): Map<string, string> {
   const labels = new Map<string, string>();
-  for (const question of data?.clarification?.questions ?? []) {
+  const questions = data?.clarification?.questions ?? [];
+  for (const question of answered ? [answered, ...questions] : questions) {
     for (const option of question.options ?? []) {
       if (option.parameter !== 'urgency' && option.label) {
         labels.set(option.value, option.label);
@@ -145,15 +145,11 @@ export function nonCrisisCount(
 export function weakNoteWithHits({
   weak,
   resultCount,
-  contactNumber,
 }: {
   weak: boolean;
   resultCount: number;
-  contactNumber: string | undefined;
 }): string | undefined {
-  return weak && resultCount > 0
-    ? `These results may not closely match your search. Need help? Call ${contactNumber ?? '211'}.`
-    : undefined;
+  return weak && resultCount > 0 ? 'Few good results.' : undefined;
 }
 
 export function v2CallFailed({
@@ -207,7 +203,8 @@ export function nearbyNote({
 
 export type ResultsNote =
   | { kind: 'town'; line: TypedTownLine }
-  | { kind: 'weak' | 'nearby' | 'area'; text: string };
+  | { kind: 'weak'; text: string; number: string }
+  | { kind: 'nearby' | 'area'; text: string };
 
 export type ResultsNoteState = {
   weak: boolean;
@@ -236,16 +233,37 @@ export function resultsNoteOf(
   }: ResultsNoteState,
 ): ResultsNote | undefined {
   const line = typedTownLine(data);
-  if (line) return { kind: 'town', line };
+  if (line?.kind === 'offer') return { kind: 'town', line };
   if (!loading) {
     const weakText =
       page === 1
-        ? weakNoteWithHits({ weak, resultCount: matchCount, contactNumber })
+        ? weakNoteWithHits({ weak, resultCount: matchCount })
         : undefined;
-    if (weakText) return { kind: 'weak', text: weakText };
+    if (weakText) {
+      return { kind: 'weak', text: weakText, number: contactNumber ?? '211' };
+    }
     const nearText = nearbyNote({ nearby: data?.nearby, resultCount, page });
     if (nearText) return { kind: 'nearby', text: nearText };
   }
-  const area = locationNote(data?.resolved_location);
+  const area = line ? undefined : locationNote(data?.resolved_location);
   return area ? { kind: 'area', text: area } : undefined;
+}
+
+const topNeedOf = (code: string) => code.split('-').slice(0, 2).join('-');
+
+export function helpsWithItems(
+  matched: readonly string[] | undefined,
+  picked: readonly string[],
+  labels: ReadonlyMap<string, string>,
+) {
+  const byTopNeed = new Map<string, string[]>();
+  for (const code of matched ?? []) {
+    const top = topNeedOf(code);
+    byTopNeed.set(top, [...(byTopNeed.get(top) ?? []), code]);
+  }
+  return [...byTopNeed].flatMap(([top, codes]) => {
+    const name = [top, ...codes].map((c) => labels.get(c)).find(Boolean);
+    const highlight = codes.some((c) => picked.includes(c));
+    return name ? [{ key: top, name, highlight }] : [];
+  });
 }

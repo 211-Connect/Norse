@@ -330,6 +330,68 @@ export function nextV2Params(
   return next;
 }
 
+export function pickedNeedChips(
+  needs: readonly string[],
+  labels: ReadonlyMap<string, string>,
+): { code: string; label: string }[] {
+  return needs.flatMap((code) => {
+    const label = labels.get(code);
+    return label ? [{ code, label }] : [];
+  });
+}
+
+export const needsNoMatchText = (
+  needs: readonly string[],
+  labels: ReadonlyMap<string, string>,
+): string => {
+  const names = pickedNeedChips(needs, labels).map((chip) => chip.label);
+  return names.length > 0 ? `for ${names.join(' or ')}` : 'for your answers';
+};
+
+export const answeredNeedQuestionOf = (
+  response: V2Response | undefined,
+  asked: readonly string[],
+) =>
+  response?.clarification.questions.find(
+    (q) =>
+      asked.includes(q.id) && q.options.some((o) => o.parameter === 'needs'),
+  );
+
+export const withoutNeed = (
+  needs: readonly string[],
+  code: string,
+): V2Changes => ({ needs: needs.filter((n) => n !== code) });
+
+export type TrailEntry = { query: string; params: string };
+
+export function dropNeedFromTrail(
+  trail: readonly TrailEntry[],
+  code: string,
+): TrailEntry[] {
+  return trail.map((entry) => {
+    const params = new URLSearchParams(entry.params);
+    const kept = (params.get('needs') ?? '')
+      .split(',')
+      .filter((need) => need && need !== code);
+    if (kept.length > 0) params.set('needs', kept.join(','));
+    else params.delete('needs');
+    return { ...entry, params: params.toString() };
+  });
+}
+
+export const pushTrail = (
+  trail: readonly TrailEntry[],
+  entry: TrailEntry,
+): TrailEntry[] => [...trail, entry];
+
+export function popTrail(
+  trail: readonly TrailEntry[],
+  query: string,
+): { prev: TrailEntry | undefined; rest: TrailEntry[] } {
+  const same = trail.filter((entry) => entry.query === query);
+  return { prev: same.at(-1), rest: same.slice(0, -1) };
+}
+
 export function answerChanges(
   question: V2Question,
   picked: readonly string[],
@@ -622,17 +684,24 @@ export function v2FilterPairs(
   return [...other, ...filters.slice(0, MAX_FILTER_PAIRS)];
 }
 
+export const pinsToTop = (
+  box: { top: number; bottom: number; height: number },
+  viewportHeight: number,
+  pinTop: number,
+) => (box.height > viewportHeight - pinTop ? box.bottom : box.top) < pinTop;
+
 export const OPTION_LIMIT = 4;
+export const NO_MATCH_OPTION_LIMIT = 3;
 
 export const isNoneOption = (o: Pick<V2Option, 'label' | 'value'>) =>
   /^none( of (these|the above))?$/i.test(o.label.trim()) ||
   /^(none|none_of_these|no_match)$/i.test(o.value);
 
 export function visibleOptions<T extends Pick<V2Option, 'label' | 'value'>>(
-  q: Pick<V2Question, 'placement'>,
+  q: Partial<Pick<V2Question, 'id' | 'placement'>>,
   options: T[],
   showAll: boolean,
-  limit: number = OPTION_LIMIT,
+  limit: number = q.id === NO_MATCH_ID ? NO_MATCH_OPTION_LIMIT : OPTION_LIMIT,
 ): { shown: T[]; hidden: number } {
   const real = isLegacyQuestion(q)
     ? options.filter((o) => !isNoneOption(o))
@@ -655,3 +724,14 @@ export const countTone = (
 export const optionDescription = (
   option: Pick<V2Option, 'description'>,
 ): string | undefined => option.description?.trim() || undefined;
+
+const URGENCY_TAGS: Record<string, string> = {
+  'U-1': 'Needed today',
+  'U-2': 'Deadline coming',
+  'U-3': 'Not urgent',
+  'U-4': 'Planning ahead',
+};
+
+export const urgencyTagOf = (
+  urgency: string | null | undefined,
+): string | undefined => URGENCY_TAGS[urgency ?? ''];

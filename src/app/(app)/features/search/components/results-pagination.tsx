@@ -6,7 +6,7 @@ import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import { useSearchResults } from '../context/search-results-context';
 import { useMarkRefinement } from '../hooks/useNavFrom';
 
-export function ResultsPagination() {
+export function ResultsPagination({ compact }: { compact?: boolean }) {
   const appConfig = useAppConfig();
   const { totalResults, currentPage } = useSearchResults();
   const markRefinement = useMarkRefinement();
@@ -27,6 +27,7 @@ export function ResultsPagination() {
         siblings={1}
         boundaries={1}
         focusTargetId="search-results-heading"
+        compact={compact}
         onNavigate={(link) => markRefinement('next_page', link)}
       />
     </div>

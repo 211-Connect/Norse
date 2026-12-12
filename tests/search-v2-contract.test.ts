@@ -3,6 +3,10 @@ import { test } from 'node:test';
 
 import {
   answerChanges,
+  pickedNeedChips,
+  withoutNeed,
+  pushTrail,
+  popTrail,
   cardWording,
   emergencyQuestionOf,
   groupByMatchedNeeds,
@@ -19,6 +23,8 @@ import {
   isNoneOption,
   OPTION_LIMIT,
   visibleOptions,
+  NO_MATCH_ID,
+  pinsToTop,
   otherChanges,
   followUpSafety,
   newTextIsCrisis,
@@ -706,6 +712,28 @@ test('visibleOptions: None of these comes only from the flag; a legacy question 
   assert.ok(!isNoneOption({ label: 'Housing', value: 'N-HOU' }));
 });
 
+test('visibleOptions: the no-match question shows 3 need areas, the rest behind Show more', () => {
+  const areas = Array.from({ length: 11 }, (_, i) => ({
+    label: `Need ${i}`,
+    value: `N-${i}`,
+  }));
+  const q = { id: NO_MATCH_ID, placement: 'before_results' as const };
+  const first = visibleOptions(q, areas, false);
+  assert.deepEqual(first.shown, areas.slice(0, 3));
+  assert.equal(first.hidden, 8);
+  assert.equal(visibleOptions(q, areas, true).shown.length, 11);
+});
+
+test('pinsToTop: a box that fits pins at its top, a taller one only once it has passed', () => {
+  const pin = (top: number, height: number) =>
+    pinsToTop({ top, height, bottom: top + height }, 844, 48);
+  assert.equal(pin(100, 300), false);
+  assert.equal(pin(40, 300), true);
+  assert.equal(pin(40, 1300), false);
+  assert.equal(pin(-1200, 1300), false);
+  assert.equal(pin(-1260, 1300), true);
+});
+
 test('optionDescription gives the server text, and nothing for a missing or blank one', () => {
   assert.equal(
     optionDescription({
@@ -1089,4 +1117,40 @@ test('orderCrisisResults: high keeps them first, left moves them last, none is u
 
 test('the not-in-a-crisis id is the emergency question id', () => {
   assert.equal(EMERGENCY_QUESTION_ID, 'emergency');
+});
+
+test('pickedNeedChips: keeps need order and drops codes without a label', () => {
+  const labels = new Map([
+    ['b', 'Food'],
+    ['a', 'Rent'],
+  ]);
+  assert.deepEqual(pickedNeedChips(['a', 'x', 'b'], labels), [
+    { code: 'a', label: 'Rent' },
+    { code: 'b', label: 'Food' },
+  ]);
+  assert.deepEqual(pickedNeedChips([], labels), []);
+});
+
+test('withoutNeed: removes one code and keeps the rest', () => {
+  assert.deepEqual(withoutNeed(['a', 'b', 'c'], 'b'), { needs: ['a', 'c'] });
+  assert.deepEqual(withoutNeed(['a'], 'a'), { needs: [] });
+});
+
+test('pushTrail: appends an entry', () => {
+  const e1 = { query: 'q', params: 'query=q' };
+  const e2 = { query: 'q', params: 'query=q&asked=x' };
+  assert.deepEqual(pushTrail([e1], e2), [e1, e2]);
+});
+
+test('popTrail: returns the last entry of the same query', () => {
+  const e1 = { query: 'q', params: 'query=q' };
+  const e2 = { query: 'q', params: 'query=q&asked=x' };
+  assert.deepEqual(popTrail([e1, e2], 'q'), { prev: e2, rest: [e1] });
+});
+
+test('popTrail: drops entries of another query', () => {
+  const old = { query: 'old', params: 'query=old' };
+  assert.deepEqual(popTrail([old], 'q'), { prev: undefined, rest: [] });
+  const e1 = { query: 'q', params: 'query=q' };
+  assert.deepEqual(popTrail([e1, old], 'q'), { prev: e1, rest: [] });
 });

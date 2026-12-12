@@ -30,9 +30,11 @@ import { Datum } from '../datum';
 export function AddressComponent({
   resource,
   withIcon = false,
+  showDistance = true,
 }: {
   resource: Resource | ResultType;
   withIcon?: boolean;
+  showDistance?: boolean;
 }) {
   const { t } = useTranslation('common');
   const coords = useAtomValue(userCoordinatesAtom);
@@ -53,13 +55,19 @@ export function AddressComponent({
     );
   }, [coords, resource.location?.coordinates]);
 
+  const isVirtual = 'virtual' in resource && resource.virtual === true;
+
   const addressDisplay =
     typeof address === 'string' ? address : formatAddressForDisplay(address);
+
+  const missingLabel = isVirtual
+    ? t('search.virtual', { defaultValue: 'Virtual' })
+    : t('search.address_unavailable');
 
   const AddressElement = withIcon ? (
     <Datum
       icon={MapPin}
-      description={address ? addressDisplay : t('search.address_unavailable')}
+      description={address ? addressDisplay : missingLabel}
       size="sm"
       iconColor="text-primary"
       singleLine
@@ -76,7 +84,7 @@ export function AddressComponent({
     </Typography>
   );
 
-  if (!address) {
+  if (!address && !isVirtual) {
     return (
       <TooltipProvider>
         <Tooltip>
@@ -99,7 +107,7 @@ export function AddressComponent({
     <div className="flex items-center justify-between gap-1">
       {!withIcon && <h3 className="sr-only">{t('address')}</h3>}
       {AddressElement}
-      {distance && (
+      {showDistance && distance && (
         <Typography variant="paragraph" size="sm" className="w-16 text-end">
           {distanceDisplay}
         </Typography>

@@ -9,38 +9,38 @@ export function FoldToggle({
   open,
   listId,
   onToggle,
-  moreLocations,
+  samePlace,
 }: {
   count: number;
   open: boolean;
   listId: string;
   onToggle: () => void;
-  moreLocations?: boolean;
+  samePlace?: boolean;
 }) {
   const { t } = useTranslation('page-search');
 
   return (
-    <div className="flex flex-wrap items-baseline gap-x-1">
+    <div>
       <Button
         type="button"
-        variant="link"
-        className="h-auto p-0 text-sm font-medium"
+        variant="outline"
+        className="border-primary text-primary hover:bg-primary/10 hover:text-primary h-auto min-h-11 rounded-full px-4 text-sm font-semibold"
         aria-expanded={open}
         aria-controls={listId}
         onClick={onToggle}
       >
         {open
-          ? t('fold_hide', { defaultValue: 'Hide other locations' })
-          : t('fold_show_more', {
-              count,
-              defaultValue: 'Show {{count}} more locations',
-            })}
+          ? t('fold_hide', { defaultValue: 'Hide' })
+          : samePlace
+            ? t('fold_more_here', {
+                count,
+                defaultValue: '+{{count}} more at this place',
+              })
+            : t('fold_more_locations', {
+                count,
+                defaultValue: '+{{count}} more locations',
+              })}
       </Button>
-      {moreLocations && (
-        <span className="text-muted-foreground text-sm">
-          {t('fold_and_others', { defaultValue: 'and other locations' })}
-        </span>
-      )}
     </div>
   );
 }

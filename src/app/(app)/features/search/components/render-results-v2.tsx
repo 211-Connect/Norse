@@ -1,10 +1,9 @@
 'use client';
 
-import { Check } from 'lucide-react';
 import { Fragment, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Badge } from '@/app/(app)/shared/components/ui/badge';
+import { LabeledLine } from '@/app/(app)/features/resource/components/resource-components/labeled-line';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 
 import { useSearchResults } from '../context/search-results-context';
@@ -12,22 +11,23 @@ import { SearchCardLayoutConfig } from '../types/card-layout-config';
 import {
   groupByMatchedNeeds,
   isWeakMatch,
-  type NeedsGroup,
+  useNeedLabels,
   useV2Navigate,
   useV2Search,
   useV2Url,
 } from '../v2/use-v2-search';
-import { searchPointOf } from '../utils/fold-miles';
+import { milesFrom, searchPointOf } from '../utils/fold-miles';
 import { CardLayoutRenderer } from './card-layout-renderer';
 import { CrisisCard } from './emergency-box';
 import { FoldLocations } from './fold-locations';
 import { NoResultsCard } from './no-results-card';
+import { PickedNeedsRow } from './picked-needs-row';
 import { ResultsNoteView } from './results-note';
 import { ResultsPlaceStep } from './results-place-step';
 import { V2ErrorCard } from './v2-error-card';
 import { useV2Failure } from './v2-failure-context';
 import {
-  needLabelsOf,
+  helpsWithItems,
   v2ResultsPending,
   weakMatchText,
   nonCrisisCount,
@@ -38,6 +38,7 @@ import { useCrisis } from '../v2/use-crisis';
 import {
   crisisPinsOf,
   EMERGENCY_QUESTION_ID,
+  needsNoMatchText,
   orderCrisisResults,
 } from '../v2/v2-contract';
 
@@ -45,14 +46,9 @@ type RenderResultsV2Props = {
   cardLayout: SearchCardLayoutConfig;
 };
 
-const DIVIDER: Record<NeedsGroup, string | null> = {
-  all: null,
-  some: 'Services that match some of your needs',
-  none: 'Other services that may help',
-};
-
 export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
   const { t } = useTranslation('common');
+  const { t: tSearch } = useTranslation('page-search');
   const { results: fetched, currentPage, region } = useSearchResults();
   const { data, placeBlocked, query } = useV2Search();
   const { view, left, emergencyQ, leave } = useCrisis();
@@ -73,8 +69,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
       ),
     [fetched, crisisIds, highlighted, left],
   );
-  const needLabels = useMemo(() => needLabelsOf(data), [data]);
-  const needLabel = (code: string) => needLabels.get(code) ?? code;
+  const needLabels = useNeedLabels(data);
   const { needs, params } = useV2Url();
   const { failed, retry, retrying } = useV2Failure();
   const appConfig = useAppConfig();
@@ -146,6 +141,17 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
   }
 
   const firstOther = highlighted ? crisisIds.length : -1;
+  const distanceLine = (result: (typeof results)[number]) => {
+    const miles = milesFrom(searchPoint, result);
+    return miles === undefined ? null : (
+      <p className="text-muted-foreground text-sm" data-testid="card-distance">
+        {tSearch('fold_miles', {
+          miles: miles.toFixed(1),
+          defaultValue: '{{miles}} mi',
+        })}
+      </p>
+    );
+  };
 
   return (
     <>
@@ -173,6 +179,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
           />
         )
       )}
+      <PickedNeedsRow className="md:hidden" />
       {note && (
         <ResultsNoteView note={note} savedPlace={savedPlace} onChange={write} />
       )}
@@ -182,23 +189,17 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
           className="bg-muted rounded-lg border p-3 text-sm"
           data-testid="needs-no-match"
         >
-          No services found for {needs.map(needLabel).join(' or ')}. These
+          No services found {needsNoMatchText(needs, needLabels)}. These
           services match your search words.
         </p>
       )}
       {results.map((result, i) => {
         const group = groups[i];
         const isCrisis = highlighted && i < crisisIds.length;
-        const divider =
-          i !== firstOther &&
-          group &&
-          i > 0 &&
-          groups[i - 1] &&
-          group !== groups[i - 1]
-            ? DIVIDER[group]
-            : null;
-        const matched = (matchedById.get(result._id) ?? []).filter((code) =>
-          needs.includes(code),
+        const helpsWith = helpsWithItems(
+          matchedById.get(result._id),
+          needs,
+          needLabels,
         );
         const card = (
           <>
@@ -218,53 +219,38 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
                 {t('v2_crisis_more_results', 'More results')}
               </h3>
             )}
-            {divider && (
-              <h3
-                className="text-muted-foreground border-t pt-3 text-sm font-semibold"
-                data-testid="needs-divider"
-              >
-                {divider}
-              </h3>
-            )}
-            <CardLayoutRenderer
-              result={result}
-              layout={cardLayout}
-              highlight={
-                isCrisis
-                  ? {
-                      label: t('v2_crisis_support_label', 'Crisis support'),
-                    }
-                  : undefined
-              }
-              footer={
-                <>
-                  <FoldLocations
-                    followers={result.followers}
-                    searchPoint={searchPoint}
-                    moreLocations={result.moreLocations}
-                  />
-                  {matched.length > 0 && (
-                    <ul
-                      aria-label="Matches your needs"
-                      className="flex flex-wrap gap-1.5"
-                      data-testid="matched-needs"
-                    >
-                      {matched.map((code) => (
-                        <li key={code}>
-                          <Badge
-                            variant="default"
-                            className="text-primary gap-1 rounded-full text-xs font-medium"
-                          >
-                            <Check className="size-3" aria-hidden="true" />
-                            {needLabel(code)}
-                          </Badge>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </>
-              }
-            />
+            <FoldLocations
+              followers={result.followers}
+              address={result.address}
+              searchPoint={searchPoint}
+            >
+              {(foldToggle) => (
+                <CardLayoutRenderer
+                  result={result}
+                  layout={cardLayout}
+                  distance={distanceLine(result)}
+                  highlight={
+                    isCrisis
+                      ? {
+                          label: t('v2_crisis_support_label', 'Crisis support'),
+                        }
+                      : undefined
+                  }
+                  footer={
+                    <>
+                      {foldToggle}
+                      {helpsWith.length > 0 && (
+                        <LabeledLine
+                          label={t('v2_helps_with', 'Helps with:')}
+                          items={helpsWith}
+                          testId="matched-needs"
+                        />
+                      )}
+                    </>
+                  }
+                />
+              )}
+            </FoldLocations>
           </>
         );
 

@@ -22,6 +22,7 @@ interface CardLayoutRendererProps {
   result: ResultType;
   footer?: ReactNode;
   highlight?: { label: string };
+  distance?: ReactNode;
 }
 
 export function CardLayoutRenderer({
@@ -29,6 +30,7 @@ export function CardLayoutRenderer({
   result,
   footer,
   highlight,
+  distance,
 }: CardLayoutRendererProps) {
   const appConfig = useAppConfig();
 
@@ -58,7 +60,12 @@ export function CardLayoutRenderer({
           }
           data-component-id={item.componentId}
         >
-          <Component result={result} customAttribute={item.customAttribute} />
+          <Component
+            result={result}
+            customAttribute={item.customAttribute}
+            hideDistance={Boolean(distance)}
+          />
+          {item.componentId === SearchCardComponentId.ADDRESS && distance}
         </div>
       ),
       isSeparator,
@@ -98,6 +105,9 @@ export function CardLayoutRenderer({
             </Badge>
           )}
           {renderedComponents}
+          {!itemsToRender.some(
+            (item) => item.componentId === SearchCardComponentId.ADDRESS,
+          ) && distance}
           {footer}
         </CardContent>
       </Card>

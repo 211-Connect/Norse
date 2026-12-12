@@ -1,7 +1,7 @@
 'use client';
 
 import { atom, useAtom, useAtomValue, useSetAtom } from 'jotai';
-import { ArrowUp, Check, ChevronDown, Info } from 'lucide-react';
+import { ArrowLeft, ArrowUp, Check, ChevronDown, Info } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
@@ -12,7 +12,7 @@ import { Button } from '@/app/(app)/shared/components/ui/button';
 import { cn } from '@/app/(app)/shared/lib/utils';
 
 import { trackQuestionAnswered, trackQuestionShown } from '../v2/v2-analytics';
-import { CRISIS_OUTLINE, EmergencyBox } from './emergency-box';
+import { NOT_CRISIS_BUTTON, EmergencyBox } from './emergency-box';
 import { ResultsPlaceStep } from './results-place-step';
 import { hasSavedLocation } from '../v2/guide-rules';
 import { useCrisis } from '../v2/use-crisis';
@@ -25,6 +25,7 @@ import {
 import {
   refineQuestionOf,
   styleOf,
+  useAnswerBack,
   useCrisisTextCheck,
   useV2Navigate,
   useV2Search,
@@ -37,6 +38,7 @@ import {
   followUpSafety,
   optionDescription,
   otherChanges,
+  pinsToTop,
   type V2Changes,
   visibleOptions,
   withEmergencyAnswers,
@@ -106,13 +108,11 @@ export function OtherBox({
 const ORANGE = {
   card: 'border-orange-400 bg-orange-50',
   label: 'text-orange-800',
-  title: '',
   button: 'border-orange-400 text-orange-900 bg-white',
 };
 const QUIET = {
   card: 'border-primary/30 bg-primary/10',
   label: 'text-primary',
-  title: 'Tell us more to get better results',
   button: 'border-control-border bg-white',
 };
 
@@ -310,9 +310,11 @@ const PINNED =
 function AddMoreLine({
   noted,
   onSubmit,
+  onBack,
 }: {
   noted: string;
   onSubmit: (text: string) => void;
+  onBack?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const { t } = useTranslation('common');
@@ -345,6 +347,18 @@ function AddMoreLine({
           />
         )}
       </div>
+      {onBack && (
+        <Button
+          variant="link"
+          type="button"
+          className="h-auto min-h-11 self-start px-1 text-sm"
+          data-testid="refine-back"
+          onClick={onBack}
+        >
+          <ArrowLeft className="size-4" aria-hidden="true" />
+          Back
+        </Button>
+      )}
       <p className="pb-2 text-sm empty:hidden" role="status">
         {noted}
       </p>
@@ -372,7 +386,8 @@ function usePhonePin(
       if (!holder) return;
       const state = live.current;
       const next =
-        phone.matches && holder.getBoundingClientRect().top < PIN_TOP;
+        phone.matches &&
+        pinsToTop(holder.getBoundingClientRect(), window.innerHeight, PIN_TOP);
       if (next !== state.pinned) {
         state.pinned = next;
         if (next) {
@@ -464,7 +479,7 @@ function CrisisSide({ onNotCrisis }: { onNotCrisis: () => void }) {
       <Button
         variant="outline"
         type="button"
-        className={CRISIS_OUTLINE}
+        className={NOT_CRISIS_BUTTON}
         data-testid="crisis-not-crisis-side"
         onClick={onNotCrisis}
       >
@@ -516,11 +531,12 @@ export function SearchRefineQuestion() {
   const [showAll, setShowAll] = useState(false);
   useEffect(() => setShowAll(false), [question.id]);
   const { shown: shownAnswers, hidden: hiddenCount } = visibleOptions(
-    { placement: v2?.placement },
+    { id: v2?.id, placement: v2?.placement },
     question.answers.map((a) => ({ ...a, value: a.value ?? a.label })),
     showAll,
   );
   const [noted, setNoted] = useState('');
+  const { canGoBack, back } = useAnswerBack();
   const pin = usePhonePin(collapsed, setCollapsed);
   const quiet = !v2 || QUESTION_STYLES[styleOf(v2)] === QUIET;
   useEffect(() => {
@@ -588,7 +604,6 @@ export function SearchRefineQuestion() {
       asked: asked.filter((id) => id !== emergency.id),
     });
   };
-  const cardTitle = style.title;
 
   if (view === 'high') return <CrisisSide onNotCrisis={leave} />;
 
@@ -598,18 +613,15 @@ export function SearchRefineQuestion() {
         <EmergencyBox
           soft
           prompt={{
-            title: t(
-              'v2_crisis_prompt',
-              'Going through a lot? Do you need help right now?',
-            ),
+            title: t('v2_crisis_prompt', 'Do you need help right now?'),
             actions: [
               {
-                label: t('v2_crisis_yes_now', 'Yes, now'),
+                label: t('v2_crisis_yes_now', 'Yes, show me help now'),
                 testId: 'crisis-yes-now',
                 onClick: yesNow,
               },
               {
-                label: t('v2_crisis_okay', "I'm okay"),
+                label: t('v2_crisis_okay', 'No, show my results'),
                 testId: 'crisis-okay',
                 onClick: skipEmergency,
               },
@@ -623,7 +635,11 @@ export function SearchRefineQuestion() {
   if (!v2) {
     return (
       <div className="mt-3 flex flex-col gap-3">
-        <AddMoreLine noted={noted} onSubmit={submitOther} />
+        <AddMoreLine
+          noted={noted}
+          onSubmit={submitOther}
+          onBack={canGoBack ? back : undefined}
+        />
       </div>
     );
   }
@@ -640,7 +656,7 @@ export function SearchRefineQuestion() {
           aria-busy={isPending}
           className={cn(
             'flex flex-col gap-2 rounded-lg border p-3 md:gap-3 md:p-4',
-            collapsed && 'max-md:py-0',
+            collapsed && 'py-0',
             style.card,
             isPending && 'opacity-70',
           )}
@@ -648,62 +664,50 @@ export function SearchRefineQuestion() {
           data-question={question.id}
           data-testid="search-refine-question"
         >
-          <Button
-            variant="ghost"
-            type="button"
-            aria-expanded={!collapsed}
-            className="h-auto min-h-11 justify-between gap-2 px-0 text-left font-normal whitespace-normal hover:bg-transparent md:hidden"
-            onClick={pin.toggle}
-          >
-            <span className={cn('text-sm font-semibold', style.label)}>
-              {cardTitle || 'Refine your search'}
-            </span>
-            <span className="text-muted-foreground flex shrink-0 items-center gap-1 text-sm font-medium">
-              {collapsed ? 'Show' : 'Hide'}
-              <ChevronDown
-                className={cn('size-4', !collapsed && 'rotate-180')}
-                aria-hidden="true"
-              />
-            </span>
-          </Button>
-          {cardTitle && (
-            <p
-              className={cn(
-                'hidden text-sm font-semibold md:block',
-                style.label,
-              )}
+          <div className="lg:sticky lg:top-0 lg:z-20 lg:-mx-4 lg:-mt-4 lg:rounded-t-lg lg:border-b lg:bg-white lg:px-4 lg:py-1">
+            <h2
+              ref={questionRef}
+              id="refine-question"
+              aria-describedby={question.multi ? 'refine-hint' : undefined}
+              tabIndex={-1}
+              className="outline-none"
             >
-              {cardTitle}
-            </p>
-          )}
+              <Button
+                variant="ghost"
+                type="button"
+                aria-expanded={!collapsed}
+                className="h-auto min-h-11 w-full justify-between gap-2 px-0 text-left whitespace-normal hover:bg-transparent"
+                data-testid="refine-toggle"
+                onClick={pin.toggle}
+              >
+                <span className="min-w-0 text-base font-semibold md:text-lg">
+                  {question.text}
+                </span>
+                <span className="text-muted-foreground flex shrink-0 items-center gap-1 self-start pt-1 text-sm font-medium">
+                  {collapsed ? 'Show' : 'Hide'}
+                  <ChevronDown
+                    className={cn('size-4', !collapsed && 'rotate-180')}
+                    aria-hidden="true"
+                  />
+                </span>
+              </Button>
+            </h2>
+          </div>
           <div
             className={cn(
               'flex flex-col gap-2 md:gap-3',
-              collapsed && 'hidden md:flex',
+              collapsed && 'hidden',
             )}
           >
-            <div className="flex flex-wrap items-start justify-between gap-x-2">
-              <div className="min-w-0 flex-1">
-                <h2
-                  ref={questionRef}
-                  id="refine-question"
-                  aria-describedby={question.multi ? 'refine-hint' : undefined}
-                  tabIndex={-1}
-                  className="text-base font-semibold outline-none md:text-xl"
-                >
-                  {question.text}
-                </h2>
-                {question.multi && (
-                  <p id="refine-hint" className="text-muted-foreground text-sm">
-                    Pick all that fit.
-                  </p>
-                )}
-              </div>
-            </div>
+            {question.multi && (
+              <p id="refine-hint" className="text-muted-foreground text-sm">
+                Pick all that fit.
+              </p>
+            )}
             <div
               role="group"
               aria-labelledby="refine-question"
-              className="grid grid-cols-2 gap-2 md:flex md:flex-wrap"
+              className="flex flex-col gap-2"
             >
               {shownAnswers.map((option) => {
                 const on = picks.includes(option.label);
@@ -742,16 +746,26 @@ export function SearchRefineQuestion() {
                 <Button
                   variant="link"
                   type="button"
-                  className="h-auto min-h-11 justify-self-start px-1 text-sm font-semibold underline"
+                  className="h-auto min-h-11 self-start px-1 text-sm font-semibold underline"
                   data-testid="show-more-options"
                   onClick={() => setShowAll(true)}
                 >
                   Show more ({hiddenCount})
                 </Button>
               )}
+              {picks.length > 0 && (
+                <Button
+                  type="button"
+                  disabled={isPending}
+                  className="sticky bottom-[calc(max(1rem,env(safe-area-inset-bottom))+4.5rem)] z-10 h-auto shadow-md min-h-11 md:bottom-0 rounded-lg px-5 text-sm font-semibold"
+                  data-testid="refine-continue"
+                  onClick={() => answer(picks)}
+                >
+                  Continue
+                </Button>
+              )}
               {(!v2 || v2.allow_other) && (
                 <OtherBox
-                  className="col-span-2"
                   placeholder={
                     v2 ? 'Other: type your own' : 'Tell us in your own words'
                   }
@@ -765,21 +779,10 @@ export function SearchRefineQuestion() {
                 <Button
                   variant="link"
                   type="button"
-                  className="text-muted-foreground h-auto min-h-11 justify-self-start px-1 text-sm underline"
+                  className="text-muted-foreground h-auto min-h-11 self-start px-1 text-sm underline"
                   onClick={() => answer()}
                 >
                   Skip
-                </Button>
-              )}
-              {picks.length > 0 && (
-                <Button
-                  type="button"
-                  disabled={isPending}
-                  className="col-span-2 h-auto min-h-11 rounded-lg px-5 text-sm font-semibold"
-                  data-testid="refine-continue"
-                  onClick={() => answer(picks)}
-                >
-                  Continue
                 </Button>
               )}
             </div>
@@ -787,6 +790,18 @@ export function SearchRefineQuestion() {
               {noted}
             </p>
           </div>
+          {canGoBack && (
+            <Button
+              variant="link"
+              type="button"
+              className="h-auto min-h-11 self-start px-1 text-sm"
+              data-testid="refine-back"
+              onClick={back}
+            >
+              <ArrowLeft className="size-4" aria-hidden="true" />
+              Back
+            </Button>
+          )}
         </section>
       </div>
     </div>

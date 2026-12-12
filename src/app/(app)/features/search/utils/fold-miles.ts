@@ -23,3 +23,10 @@ export const searchPointOf = (
   const [lng, lat] = parts.map(Number);
   return Number.isFinite(lng) && Number.isFinite(lat) ? [lng, lat] : null;
 };
+
+export const isSamePlace = (
+  address: string | null | undefined,
+  followers: readonly { address?: string | null }[],
+): boolean =>
+  Boolean(address) &&
+  followers.every((follower) => follower.address === address);
