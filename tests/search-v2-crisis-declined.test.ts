@@ -46,6 +46,22 @@ test('declining the crisis writes crisis=declined, marks the emergency question 
   assert.equal('urgency' in changes, false);
 });
 
+test('declining after "Yes, someone is in danger" clears urgency U-0, so the API drops the crisis pins', () => {
+  assert.deepStrictEqual(
+    crisisDeclineChanges(['emergency'], 'emergency', 'U-0'),
+    {
+      asked: ['emergency'],
+      crisis: 'declined',
+      urgency: null,
+    },
+  );
+});
+
+test('declining keeps a real urgency answer', () => {
+  const changes = crisisDeclineChanges([], 'emergency', 'U-2');
+  assert.equal('urgency' in changes, false);
+});
+
 test('new query text clears the crisis answer; the same text keeps it', () => {
   const current = new URLSearchParams(
     'query=help&crisis=declined&asked=emergency',
