@@ -1,9 +1,11 @@
 import { isSortOption } from '../../../shared/utils/getSortOption';
 import {
   addAreaSettings,
+  addDefaultDistance,
   type AreaSettingsSource,
 } from '../utils/area-settings';
 import { keepOneArea } from '../utils/radius';
+import { lastWindowPage } from './loaded-pages';
 import { isV2Body, v2FilterPairs } from './v2-contract';
 import { DEFAULT_V2_LOCALE } from './v2-host-tenant';
 import { addGrouping, type GroupingSource } from './v2-grouping';
@@ -69,7 +71,6 @@ const URGENCY = ['U-0', 'U-1', 'U-2', 'U-3', 'U-4', 'U-X'];
 const CLARIFY = ['auto', 'never'];
 const DEFAULT_LIMIT = 25;
 const MAX_LIMIT = 300;
-const RESULT_WINDOW = 10000;
 const WHOLE_NUMBER = /^\d+$/;
 
 const oneOf = (allowed: string[], value: string) =>
@@ -113,7 +114,7 @@ export function validV2Value(
       return limit === null ? null : String(limit);
     case 'page': {
       if (!WHOLE_NUMBER.test(raw) || Number(raw) < 1) return null;
-      const last = Math.floor(RESULT_WINDOW / (limit ?? DEFAULT_LIMIT));
+      const last = lastWindowPage(limit ?? DEFAULT_LIMIT);
       return String(Math.min(Number(raw), last));
     }
     default:
@@ -155,6 +156,7 @@ export function buildV2Url(
     }
   }
   keepOneArea(outgoing);
+  addDefaultDistance(outgoing, areaSettings);
   addAreaSettings(outgoing, areaSettings);
   addGrouping(outgoing, areaSettings);
   addTown(outgoing, areaSettings);

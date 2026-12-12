@@ -17,3 +17,16 @@ export const NEED_TIER1_NAMES: ReadonlyMap<string, string> = new Map([
   ['N-ACC', 'Access'],
   ['N-DIS', 'Disaster'],
 ]);
+
+const AREA_QUESTION_ID = /^(?:area|broaden):(N-[A-Z]{3})/;
+
+export function withShortAreaName(
+  question: { id: string; text: string },
+  displayName: (code: string) => string | undefined,
+): string {
+  const code = AREA_QUESTION_ID.exec(question.id)?.[1];
+  const short = code ? NEED_TIER1_NAMES.get(code) : undefined;
+  const full = code ? displayName(code) : undefined;
+  if (!short || !full || !question.text.includes(full)) return question.text;
+  return question.text.replace(full, () => short);
+}

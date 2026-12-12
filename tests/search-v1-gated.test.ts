@@ -75,3 +75,9 @@ test('results-section.tsx: v1 keeps Print, Share and its classes; v2 parts load 
   const hook = read('features/search/v2/use-v2-search.ts');
   assert.match(hook, /const query = v2On \? urlQuery : '';/);
 });
+
+test('results-pagination.tsx: the pager hides for a v2 search, not for every flag-on search', () => {
+  const s = read('features/search/components/results-pagination.tsx');
+  assert.match(s, /const isV2 = useIsV2\(\);\s*if \(isV2\) \{/);
+  assert.doesNotMatch(s, /if \(appConfig\.featureFlags\.enableV2Api\) \{/);
+});

@@ -556,8 +556,8 @@ export function Map({
           });
         } else {
           const reach = new LngLatBounds(
-            origin.bounds.getSouthWest(),
-            origin.bounds.getNorthEast(),
+            origin.visible.getSouthWest(),
+            origin.visible.getNorthEast(),
           ).extend(target);
           const wider = map.cameraForBounds(reach, {
             padding,
@@ -596,7 +596,11 @@ export function Map({
 
   useEffect(() => {
     const map: maplibregl.Map | null = mapLibreMap.current;
-    if (!map || !isMapLoaded || hoveredCardId) return;
+    if (!map || !isMapLoaded) return;
+    const hoveredPoint = hoveredCardId
+      ? findLinkedPoint(points ?? [], hoveredCardId)
+      : undefined;
+    if (hoveredPoint && isValidCoordinate(hoveredPoint.coordinates)) return;
 
     const timer = window.setTimeout(() => {
       const origin = hoverRestoreRef.current;
@@ -621,7 +625,7 @@ export function Map({
       );
     }, HOVER_RESTORE_DELAY_MS);
     return () => window.clearTimeout(timer);
-  }, [hoveredCardId, isMapLoaded]);
+  }, [hoveredCardId, points, isMapLoaded]);
 
   useEffect(() => {
     const map: maplibregl.Map | null = mapLibreMap.current;

@@ -5,6 +5,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { EmergencyPhone } from '../src/app/(app)/features/search/components/emergency-phone';
+import { preselectedLabels } from '../src/app/(app)/features/search/v2/question-types';
 import { skippedFor } from '../src/app/(app)/features/search/v2/skipped-questions';
 import { isUrgentQuestion } from '../src/app/(app)/features/search/v2/v2-contract';
 import { appConfigContext } from '../src/app/(app)/shared/context/app-config-context';
@@ -28,12 +29,17 @@ test('B1: the phone popup holds 911 and 988 as tel: links, one help line each', 
   assert.match(html, /always-on-988-help/);
 });
 
-test('B1: the results panel carries no 911/988 row on the left', () => {
+test('B1: the results panel shows one phone icon; the 911/988 chips show only while the search box has focus', () => {
   const panel = read(
     `${APP}features/search/components/filter/filter-panel-v2.tsx`,
   );
-  assert.doesNotMatch(panel, /EmergencyLine/);
   assert.match(panel, /EmergencyPhone/);
+  assert.equal(panel.match(/<EmergencyLine/g)?.length, 1);
+  assert.match(panel, /FilterPanelV2EmergencyChips/);
+  const phone = read(`${APP}features/search/components/emergency-phone.tsx`);
+  assert.match(phone, /group-has-\[textarea:focus\]\/bar:hidden/);
+  const box = read(`${APP}shared/components/search/search-inline-box.tsx`);
+  assert.match(box, /group-has-\[textarea:focus\]\/bar:block/);
 });
 
 test('B3: no orange in the question components', () => {
@@ -95,4 +101,21 @@ test('B2: the search box is short at rest and grows on focus', () => {
   const src = read(`${APP}shared/components/search/search-inline-box.tsx`);
   assert.match(src, /min-h-9 /);
   assert.match(src, /focus:min-h-14/);
+});
+
+test('preselected options start ticked on the results card and in the guide alike', () => {
+  const q = {
+    answers: [
+      { label: 'Rent', add: [], preselected: true },
+      { label: 'Shelter', add: [] },
+    ],
+  };
+  assert.deepStrictEqual(preselectedLabels(q), ['Rent']);
+  assert.deepStrictEqual(preselectedLabels(undefined), []);
+  for (const file of [
+    'features/search/components/search-follow-up.tsx',
+    'shared/components/search/search-guide.tsx',
+  ]) {
+    assert.match(read(`${APP}${file}`), /useAnswerPicks\(\s*question\??\.id,\s*preselectedLabels\(/, file);
+  }
 });

@@ -1,7 +1,7 @@
 'use client';
 
 import { useSetAtom } from 'jotai';
-import { Ellipsis, X } from 'lucide-react';
+import { Ellipsis } from 'lucide-react';
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -15,10 +15,30 @@ export function HeaderMoreTools({ myStuff }: { myStuff: ReactNode }) {
   const panelId = useId();
   const root = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
-  const [host, setHost] = useState<HTMLElement | null>(null);
   const setSlot = useSetAtom(moreToolsSlotAtom);
+  const [host, setHost] = useState<HTMLElement | null>(null);
+  const [anchor, setAnchor] = useState({ top: 0, right: 0 });
 
   useEffect(() => setHost(document.body), []);
+
+  useEffect(() => {
+    if (!open) return;
+    const place = () => {
+      const box = root.current?.getBoundingClientRect();
+      if (!box) return;
+      setAnchor({
+        top: box.bottom + 4,
+        right: Math.max(document.documentElement.clientWidth - box.right, 8),
+      });
+    };
+    place();
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', place, true);
+    return () => {
+      window.removeEventListener('resize', place);
+      window.removeEventListener('scroll', place, true);
+    };
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -57,47 +77,22 @@ export function HeaderMoreTools({ myStuff }: { myStuff: ReactNode }) {
       </Button>
       {host &&
         createPortal(
-          <>
-            {open && (
-              <div
-                aria-hidden="true"
-                data-testid="header-more-tools-backdrop"
-                className="fixed inset-0 z-30 bg-black/40"
-                onClick={() => setOpen(false)}
-              />
-            )}
+          <div
+            ref={panel}
+            id={panelId}
+            hidden={!open}
+            role="group"
+            aria-label={t('more_tools', 'More tools')}
+            data-testid="header-more-tools-panel"
+            style={{ top: anchor.top, right: anchor.right }}
+            className="bg-card fixed z-40 flex w-64 max-w-[calc(100vw-1.5rem)] flex-col items-stretch gap-2 rounded-lg border p-2 shadow-lg [&_button]:w-full [&_button]:justify-start"
+          >
+            {myStuff}
             <div
-              ref={panel}
-              id={panelId}
-              hidden={!open}
-              role="dialog"
-              aria-modal="true"
-              aria-label={t('more_tools', 'More tools')}
-              data-testid="header-more-tools-panel"
-              className="bg-card fixed top-1/2 left-1/2 z-40 flex w-72 max-w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col items-stretch gap-2 rounded-lg border p-3 shadow-2xl [&_button]:w-full [&_button]:justify-start"
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-base font-semibold">
-                  {t('more_tools', 'More tools')}
-                </span>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  aria-label={t('close', 'Close')}
-                  className="size-8 w-8! justify-center!"
-                  onClick={() => setOpen(false)}
-                >
-                  <X className="size-4" aria-hidden="true" />
-                </Button>
-              </div>
-              {myStuff}
-              <div
-                ref={setSlot}
-                className="flex flex-col items-stretch gap-2 empty:hidden"
-              />
-            </div>
-          </>,
+              ref={setSlot}
+              className="flex flex-col items-stretch gap-2 empty:hidden"
+            />
+          </div>,
           host,
         )}
     </div>

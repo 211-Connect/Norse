@@ -51,3 +51,8 @@ export async function findResultPage({
   }
   return null;
 }
+
+export const serviceUrlOf = (
+  locale: string,
+  resourceId: string | null | undefined,
+) => (resourceId ? `/${locale}/search/${encodeURIComponent(resourceId)}` : null);

@@ -21,11 +21,13 @@ import { newSearchNavigationsAtom } from '../v2/results-loading';
 import { useBreakpoint } from '@/app/(app)/shared/hooks/use-breakpoint';
 
 import { useCrisis } from '../v2/use-crisis';
+import { withShortAreaName } from '../v2/need-tier1-names';
 
 import {
   refineQuestionOf,
   styleOf,
   useCrisisTextCheck,
+  useNeedLabels,
   useV2Navigate,
   useV2Search,
   useV2Url,
@@ -44,7 +46,7 @@ import {
   withEmergencyAnswers,
 } from '../v2/v2-contract';
 
-import type { Answer } from '../v2/question-types';
+import { preselectedLabels, type Answer } from '../v2/question-types';
 
 export type Question = {
   id: string;
@@ -441,6 +443,7 @@ export function SearchRefineQuestion({
   const [collapsed, setCollapsed] = useAtom(refineCollapsedAtom);
   const setFlagged = useSetAtom(flaggedAtom);
   const { view, emergencyQ } = useCrisis();
+  const needLabels = useNeedLabels(data);
   const wide = useBreakpoint(CRISIS_SIDE_BREAKPOINT);
   const askedForNext =
     view !== 'medium' && emergencyQ ? [...asked, emergencyQ.id] : asked;
@@ -472,7 +475,7 @@ export function SearchRefineQuestion({
   }, [mine, v2?.id, view, isPlaceholderData]);
   const { picks, toggle } = useAnswerPicks(
     question.id,
-    question.answers.filter((a) => a.preselected).map((a) => a.label),
+    preselectedLabels(question),
   );
   const [showAll, setShowAll] = useState(false);
   useEffect(() => setShowAll(false), [question.id]);
@@ -582,7 +585,10 @@ export function SearchRefineQuestion({
         <EmergencyBox
           soft
           prompt={{
-            title: t('v2_crisis_prompt', 'Is anyone in danger right now?'),
+            title: t(
+              'v2_crisis_prompt',
+              'Are you or someone else in danger right now?',
+            ),
             actions: [
               {
                 label: t('v2_crisis_yes_now', 'Yes, someone is in danger'),
@@ -649,8 +655,8 @@ export function SearchRefineQuestion({
                 data-testid="refine-toggle"
                 onClick={pin.toggle}
               >
-                <span className="min-w-0 text-sm font-semibold">
-                  {question.text}
+                <span className="min-w-0 text-base font-semibold">
+                  {withShortAreaName(question, (code) => needLabels.get(code))}
                 </span>
               </Button>
             </h2>
@@ -676,7 +682,7 @@ export function SearchRefineQuestion({
                       disabled={isPending}
                       aria-pressed={question.multi ? on : undefined}
                       className={cn(
-                        'group flex min-h-11 w-full cursor-pointer rounded-lg bg-transparent py-2 pr-12 pl-2 text-left text-base font-medium',
+                        'group flex min-h-11 w-full cursor-pointer rounded-lg bg-transparent py-2 pr-12 pl-2 text-left text-sm font-medium',
                         question.multi
                           ? 'items-center gap-2'
                           : 'flex-col items-start justify-center',
@@ -737,7 +743,7 @@ export function SearchRefineQuestion({
           {picks.length > 0 && !folded && (
             <div
               className={cn(
-                'sticky bottom-20 z-20 -mx-3 -mb-3 rounded-b-lg border-t bg-white px-3 py-2 md:bottom-0 md:-mx-4 md:-mb-4 md:px-4',
+                'sticky bottom-[calc(max(1rem,env(safe-area-inset-bottom))+4.5rem)] z-20 -mx-3 -mb-3 rounded-b-lg border-t bg-white px-3 py-2 md:bottom-0 md:-mx-4 md:-mb-4 md:px-4',
                 pin.pinned && 'bottom-0',
               )}
               data-testid="refine-footer"

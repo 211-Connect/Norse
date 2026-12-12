@@ -11,9 +11,11 @@ import { useV2Navigate, useV2Search, useV2Url } from './use-v2-search';
 export const crisisDeclineChanges = (
   asked: readonly string[],
   emergencyId: string,
+  urgency?: string | null,
 ) => ({
   asked: [...new Set([...asked, emergencyId])],
   crisis: 'declined',
+  ...(urgency === 'U-0' && { urgency: null }),
 });
 
 export function useCrisis() {
@@ -28,6 +30,12 @@ export function useCrisis() {
   const view = crisisViewOf(emergencyQ, urgency, seen, isPlaceholderData);
   const left = crisisWasLeft(emergencyQ, seen);
   const leave = () =>
-    write(crisisDeclineChanges(asked, emergencyQ?.id ?? EMERGENCY_QUESTION_ID));
+    write(
+      crisisDeclineChanges(
+        asked,
+        emergencyQ?.id ?? EMERGENCY_QUESTION_ID,
+        urgency,
+      ),
+    );
   return { view, left, emergencyQ, leave };
 }
