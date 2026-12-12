@@ -65,7 +65,6 @@ const COMPACT_MARKER_SCALE = 0.72;
 const HOVER_RESTORE_DELAY_MS = 150;
 const HOVER_EASE_MS = 700;
 
-const FIRST_FRAME_WAIT_MS = 1500;
 const OFF_FRAME_ZOOM = 0.05;
 const OFF_FRAME_PX = 8;
 
@@ -183,11 +182,11 @@ export function Map({
   const framedKeyRef = useRef<string | null>(null);
   const lastFrameRef = useRef<Frame | null>(null);
   const [isFramed, setFramed] = useState(false);
-  const [isWaitOver, setWaitOver] = useState(false);
+  const [hasBeenReady, setBeenReady] = useState(false);
   const [isOffFrame, setOffFrame] = useState(false);
   const [sizeTick, setSizeTick] = useState(0);
   const isGated = frameKey !== undefined;
-  const isHidden = isGated && !isFramed && !isWaitOver;
+  const isHidden = isGated && !(isFramed && hasBeenReady);
   // With an area, the area frames the view, not the results.
   const hasSearchAreaRef = useRef(Boolean(searchArea));
 
@@ -196,12 +195,8 @@ export function Map({
   }, [frameKey]);
 
   useEffect(() => {
-    const timer = window.setTimeout(
-      () => setWaitOver(true),
-      FIRST_FRAME_WAIT_MS,
-    );
-    return () => window.clearTimeout(timer);
-  }, []);
+    if (frameReady) setBeenReady(true);
+  }, [frameReady]);
 
   const fitFrame = (
     bounds: LngLatBounds,
@@ -519,10 +514,9 @@ export function Map({
 
     if (hasSearchAreaRef.current) return;
     if (isGated) {
-      const isWaiting = !frameReady && !(isWaitOver && !framedKeyRef.current);
       const isFitted = framedKeyRef.current === frameKey;
       const container = mapContainer.current;
-      if (isWaiting || isFitted || !container?.clientWidth) return;
+      if (!frameReady || isFitted || !container?.clientWidth) return;
     } else if (isSameSet || keepsUserView) return;
 
     const fittedCount = _markers.current.length + (points?.length ?? 0);
@@ -554,7 +548,7 @@ export function Map({
       ? new LngLatBounds(aroundPerson[0], aroundPerson[1])
       : fitTarget;
     if (target.isEmpty()) {
-      if (isGated && frameReady) setFramed(true);
+      if (isGated) setFramed(true);
       return;
     }
 
@@ -569,7 +563,6 @@ export function Map({
       // Add maximum zoom constraint for fallback
       fitFrame(target, { padding: 0, zoom, maxZoom: 12 });
     }
-    if (!frameReady) framedKeyRef.current = null;
   }, [
     markers,
     points,
@@ -580,7 +573,6 @@ export function Map({
     frameKey,
     frameReady,
     framePoints,
-    isWaitOver,
     sizeTick,
   ]);
 
@@ -811,6 +803,21 @@ export function Map({
     );
   }, [center, zoom]);
 
+  const canFitArea = isGated || isMapLoaded;
+  useEffect(() => {
+    if (!mapLibreMap.current || !canFitArea || !searchArea) return;
+
+    const area =
+      (searchReach && normalizeServiceArea(structuredClone(searchReach))) ||
+      normalizeServiceArea(structuredClone(searchArea));
+    const bounds = area && getBoundsFromServiceArea(area);
+    if (bounds) {
+      fitFrame(new LngLatBounds(bounds[0], bounds[1]), { padding: 40 });
+    } else {
+      setFramed(true);
+    }
+  }, [searchArea, searchReach, center, zoom, canFitArea]);
+
   useEffect(() => {
     const map: maplibregl.Map | null = mapLibreMap.current;
     if (!map || !isMapLoaded) return;
@@ -909,10 +916,6 @@ export function Map({
         beforeId,
       );
 
-      const bounds = getBoundsFromServiceArea(reach ?? normalized);
-      if (bounds) {
-        fitFrame(new LngLatBounds(bounds[0], bounds[1]), { padding: 40 });
-      }
       // The canvas has no DOM: tests read that the outlines are drawn here.
       mapContainer.current?.setAttribute('data-search-area', 'shown');
       if (reach) {
@@ -1043,7 +1046,8 @@ export function Map({
           <div
             ref={mapContainer}
             data-testid="search-map"
-            className={cn('size-full', isHidden && 'invisible')}
+            className="size-full"
+            style={{ visibility: isHidden ? 'hidden' : undefined }}
           ></div>
           <div
             role="group"
