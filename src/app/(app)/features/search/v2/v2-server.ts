@@ -6,7 +6,7 @@ import { createLogger } from '@/lib/logger';
 import type { AreaSettingsSource } from '../utils/area-settings';
 import type { GroupingSource } from './v2-grouping';
 import type { TownSource } from './v2-typed-town';
-import { isV2Body, type V2Response } from './v2-contract';
+import { v2BodyOf, type V2Response } from './v2-contract';
 import { buildV2Headers, buildV2Url, withLocale } from './v2-request';
 import { recordV2Search, type V2SearchSettings } from './v2-telemetry';
 
@@ -40,7 +40,7 @@ export async function fetchV2Server(
       return null;
     }
     const body: unknown = await res.json();
-    const usable = isV2Body(body) ? body : null;
+    const usable = v2BodyOf(body);
     recordV2Search(usable, incoming, areaSettings);
     return usable;
   } catch (err) {

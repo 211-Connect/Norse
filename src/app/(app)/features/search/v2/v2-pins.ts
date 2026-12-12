@@ -21,6 +21,8 @@ const PAGING_KEYS: readonly string[] = [
   'sort',
   'limit',
   'include_pins',
+  'tabs',
+  'need_tab',
 ];
 
 const PINS_ONLY_KEYS = [

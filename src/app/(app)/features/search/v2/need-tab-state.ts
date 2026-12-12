@@ -4,14 +4,60 @@ import { atom, useSetAtom, useStore } from 'jotai';
 import { useCallback, useEffect, useRef } from 'react';
 
 import { useV2Url } from './use-v2-search';
-import type { NeedTab } from './v2-contract';
+import { ALL_RESULTS_TAB, resolveNeedTab, type NeedTab } from './v2-contract';
 
 export const TAB_SWITCH_MS = 250;
 
-export const needTabsAtom = atom<{ tabs: NeedTab[]; active: string }>({
+export type NeedTabsState = {
+  tabs: NeedTab[];
+  active: string;
+  holdsOwnHits?: boolean;
+  failed?: boolean;
+  search?: string;
+};
+
+export const NO_NEED_TABS: NeedTabsState = {
   tabs: [],
-  active: 'all',
-});
+  active: ALL_RESULTS_TAB,
+};
+
+export const needTabsFor = (state: NeedTabsState, search: string) =>
+  state.search === search ? state : NO_NEED_TABS;
+
+export const needTabsAtom = atom<NeedTabsState>(NO_NEED_TABS);
+
+export const nextNeedTabs = (
+  previous: NeedTabsState,
+  next: NeedTabsState,
+  isPlaceholderData: boolean,
+) => (isPlaceholderData ? previous : next);
+
+export const ownHitsTabOf = (
+  state: NeedTabsState,
+  search: string,
+  picked: string | null,
+) => {
+  const { tabs, holdsOwnHits } = needTabsFor(state, search);
+  return holdsOwnHits === true ? resolveNeedTab(tabs, picked) : null;
+};
+
+export const apiTabCountOf = (
+  state: NeedTabsState,
+  search: string,
+  picked: string | null,
+) => {
+  const { tabs } = needTabsFor(state, search);
+  const active = resolveNeedTab(tabs, picked);
+  return active === ALL_RESULTS_TAB
+    ? null
+    : (tabs.find((tab) => tab.key === active)?.count ?? null);
+};
+
+export const pickedNeedTab = (
+  pick: { key: string; search: string } | null,
+  rawSearch: string,
+  urlTab: string | null,
+) => (pick && pick.search === rawSearch ? pick.key : urlTab);
 
 export const activeNeedTabAtom = atom((get) => get(needTabsAtom).active);
 
@@ -64,6 +110,6 @@ export function useSelectNeedTab() {
 
 export const activeTabCountAtom = atom((get) => {
   const { tabs, active } = get(needTabsAtom);
-  if (active === 'all') return null;
+  if (active === ALL_RESULTS_TAB) return null;
   return tabs.find((tab) => tab.key === active)?.count ?? null;
 });

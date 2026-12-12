@@ -84,7 +84,7 @@ test('v2CallString keeps only call keys, drops N-X, in a stable order', () => {
   const p = new URLSearchParams(
     'refine=1&page=2&query=food&needs=N-X,N-FOD-01&locale=en',
   );
-  assert.equal(v2CallString(p), 'query=food&needs=N-FOD-01&page=2');
+  assert.equal(v2CallString(p), 'query=food&needs=N-FOD-01&page=2&tabs=need');
 });
 
 test('v2CallString and buildV2Url carry no asked=', () => {

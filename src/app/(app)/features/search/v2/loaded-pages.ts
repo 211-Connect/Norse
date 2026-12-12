@@ -34,12 +34,30 @@ export function appendNew<T extends { _id: string }>(
   return incoming.filter((item) => !seen.has(item._id));
 }
 
-export type LoadStatus = { key: string; loading: boolean; failed: boolean };
+export function loadSlot() {
+  const busy = new Set<string>();
+  return {
+    start(key: string) {
+      if (busy.has(key)) return false;
+      busy.add(key);
+      return true;
+    },
+    end(key: string) {
+      busy.delete(key);
+    },
+    busyFor: (key: string) => busy.has(key),
+  };
+}
 
-export const statusFor = (status: LoadStatus, key: string) =>
-  status.key === key
-    ? { loading: status.loading, failed: status.failed }
-    : { loading: false, failed: false };
+export function listWithLoaded<T>(
+  firstPage: readonly T[],
+  tabFirstPage: readonly T[] | null,
+  loaded: readonly T[],
+): T[] {
+  return [...(tabFirstPage ?? firstPage), ...loaded];
+}
+
+const NO_REMEMBERED: never[] = [];
 
 export const V2_PAGE_FRESH_MS = 60_000;
 
@@ -47,5 +65,7 @@ export function freshPages<T>(
   entry: { pages: T[]; at: number } | undefined,
   now: number,
 ): T[] {
-  return entry && now - entry.at < V2_PAGE_FRESH_MS ? entry.pages : [];
+  return entry && now - entry.at < V2_PAGE_FRESH_MS
+    ? entry.pages
+    : NO_REMEMBERED;
 }

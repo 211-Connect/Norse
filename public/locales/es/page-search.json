@@ -1,4 +1,5 @@
 {
+  "need_tabs_failed": "No se pudieron cargar algunas pestañas",
   "typed_town_applied": "Mostrando resultados en {{place}} según su búsqueda.",
   "typed_town_undo_saved": "Buscar cerca de {{place}} en su lugar",
   "typed_town_undo": "No usar este lugar",
