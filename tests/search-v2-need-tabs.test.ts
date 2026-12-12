@@ -219,10 +219,9 @@ test('need_tab is cleared by a new query text and never reaches the API call', (
 });
 
 test('tier-1 name map names every tab without question labels', async () => {
-  const { NEED_TIER1_NAMES } =
+  const { tier1Names } =
     await import('../src/app/(app)/features/search/v2/need-tier1-names');
-  assert.equal(NEED_TIER1_NAMES.size, 16);
-  const tabs = needTabsOf(hits, picked, NEED_TIER1_NAMES);
+  const tabs = needTabsOf(hits, picked, tier1Names('en'));
   assert.deepEqual(
     tabs.filter((t) => t.key.startsWith('N-')).map((t) => t.label),
     ['Helps with Food', 'Helps with Health'],

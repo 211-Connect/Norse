@@ -32,7 +32,7 @@ import { CrisisCard, HotlineNumbers } from './emergency-box';
 import { emergencyLineHotlines } from '@/utils/emergency-hotlines';
 import { SearchRefineQuestion } from './search-follow-up';
 import { FoldLocations } from './fold-locations';
-import { NEED_TIER1_NAMES } from '../v2/need-tier1-names';
+import { tier1Names } from '../v2/need-tier1-names';
 import { NeedTabs } from './need-tabs';
 import {
   needTabPickAtom,
@@ -109,8 +109,8 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
   const needLabel = (code: string) => needLabels.get(code) ?? code;
   const { needs, params } = useV2Url();
   const tabNames = useMemo(
-    () => new Map([...needLabels, ...NEED_TIER1_NAMES]),
-    [needLabels],
+    () => new Map([...needLabels, ...tier1Names(i18n.language)]),
+    [needLabels, i18n.language],
   );
   const tabText = {
     all: tSearch('need_tabs_all', { defaultValue: 'All results' }),
@@ -449,7 +449,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
         }
         const helpsWith = showsTabs
           ? []
-          : helpsWithItems(matchedById.get(result._id), needs, needLabels);
+          : helpsWithItems(matchedById.get(result._id), needs, tabNames);
         const card = (
           <>
             {highlighted && i === 0 && (
