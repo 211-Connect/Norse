@@ -308,7 +308,8 @@
       "view_directory": "Yiylo regginorde",
       "include_search_location_label": "Hawtin nokku njiylawu jooni oo e ndee naamndal",
       "preview_label": "Ko nii ɗum hisnirtee",
-      "location_conflict_warning": "Oo nokku ina seerti e nokku gonɗo e regginorde ndee, maa ɗum ustoy ɗum"
+      "location_conflict_warning": "Oo nokku ina seerti e nokku gonɗo e regginorde ndee, maa ɗum ustoy ɗum",
+      "add_to_section_description": "Ngal njiylawu maa ɓeyde e hello “{{section}}” to hello “{{directory}}”."
     },
     "save_list": {
       "open": "Hisnu doggol ngol e regginorde tappirde",
@@ -326,7 +327,25 @@
       "create_section_option": "Sos taƴre “{{heading}}”.",
       "success": "Naamnal hiisaama e regginorde tappirde",
       "error": "Waawaa hisnude naamnal e regginorde"
+    },
+    "edit_source": {
+      "trigger": "Hesɗitin njiylawu",
+      "dialog_title": "Hesɗitin njiylawu e nder regginorde tappirde",
+      "dialog_description": "Ɗuum lomtii njiylawu {{index}} e nder hello “{{section}}” he feccere “{{directory}}”.",
+      "success": "Njiylawu kesɗitinaama e nder regginorde tappirde",
+      "error": "Waawaa kesɗitinde njiylawu e nder regginorde"
+    },
+    "search_context": {
+      "editing": "Aɗa wayla njiylawu {{index}} e nder feccere “{{section}}” to “{{directory}}”. Hisnude maa lomto ɗum e ndee njiylawu.",
+      "adding": "Hisnude maa ɓeydu ndee njiylawu e feccere “{{section}}” nde “{{directory}}”.",
+      "back_to_directory": "Hoto ngartu e regginorde",
+      "dismiss": "Woppu waylude regginorde tappirde ndee"
     }
   },
-  "alert_date": "Ñalngu jeertinaango"
+  "alert_date": "Ñalngu jeertinaango",
+  "map": {
+    "controls_label": "Zoom kartal",
+    "zoom_in": "Zoom nder",
+    "zoom_out": "Zoom les"
+  }
 }

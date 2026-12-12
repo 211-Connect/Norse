@@ -20,7 +20,7 @@
     "otherCities": "نور ښارونه په {{location}} کې",
     "byRegion": "د سیمې له مخې د خدماتو لټون وکړئ",
     "states": "ایالتونه",
-    "lowResults": "موږ په {{place}} کې {{topic}} ونه موندل، نو موږ د {{area}} لپاره پایلې ښیو.",
+    "lowResults": "موږ په {{topic}} کې {{place}} ونه موندل، نو موږ د {{area}} لپاره پایلې ښیو.",
     "dismiss": "تړه"
   }
 }

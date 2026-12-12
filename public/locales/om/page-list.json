@@ -70,5 +70,13 @@
     "purge": "Tarree kana keessaa jaallatamtoota hunda qulqulleessi",
     "delete": "Tarree kana haqi",
     "share": "Tarree kana share godhaa"
+  },
+  "unavailable": {
+    "title": "Tarree kana banuun hin dandeenye",
+    "description": "Tarreen kun dhuunfaa dha, ykn haqameera.",
+    "hint_owner": "Yoo kun tarreen kee ta'e, akkaawuntii uumtee itti fayyadamteen seeni.",
+    "hint_owner_signed_in": "Yoo kun tarree kee ta'e, akkaawuntii uumtee itti fayyadamte waliin akka galte mirkaneessi.",
+    "hint_shared": "Yoo namni tokko hidhaa kana siif qoode, tarreen sun ammallee jiraachuu fi akka ummataaf saagame akka mirkaneessu gaafadhu.",
+    "sign_in": "Sign in"
   }
 }

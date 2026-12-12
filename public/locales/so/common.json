@@ -308,7 +308,8 @@
       "view_directory": "Fiiri buugga",
       "include_search_location_label": "Ku dar goobta raadinta hadda su'aashan",
       "preview_label": "Sidan ayaa loo badbaadin doonaa",
-      "location_conflict_warning": "Goobtani way ka duwan tahay goobta caadiga ah ee tusmada waana la beddeli doonaa"
+      "location_conflict_warning": "Goobtani way ka duwan tahay goobta caadiga ah ee tusmada waana la beddeli doonaa",
+      "add_to_section_description": "Raadintan waxaa lagu dari doonaa qaybta \"{{section}}\" ee \"{{directory}}\"."
     },
     "save_list": {
       "open": "Liiska ku kaydi galka la daabacan karo",
@@ -326,7 +327,25 @@
       "create_section_option": "Samee qaybta \"{{heading}}\"",
       "success": "Su'aasha waxaa lagu keydiyay galka la daabacan karo",
       "error": "Lama kaydin karo su'aasha buugga"
+    },
+    "edit_source": {
+      "trigger": "Cusboonaysii raadinta",
+      "dialog_title": "Ku cusbooneysii raadinta galka la daabacan karo",
+      "dialog_description": "Tani waxay beddeshaa raadinta {{index}} ee qaybta \"{{section}}\" ee \"{{directory}}\".",
+      "success": "Raadinta lagu cusboonaysiiyay galka la daabacan karo",
+      "error": "Lama cusbooneysiin karo raadinta buugga"
+    },
+    "search_context": {
+      "editing": "Waxaad wax ka beddelaysaa raadinta {{index}} qaybta \"{{section}}\" ee \"{{directory}}\". Kaydintu waxay ku beddeli doontaa raadintan.",
+      "adding": "Kaydintu waxay ku dari doontaa raadintan qaybta \"{{section}}\" ee \"{{directory}}\".",
+      "back_to_directory": "Ku laabo buugga",
+      "dismiss": "Jooji tafatirka tusaha la daabacan karo"
     }
   },
-  "alert_date": "Taariikhda digniinta"
+  "alert_date": "Taariikhda digniinta",
+  "map": {
+    "controls_label": "Khariidada weyneyn",
+    "zoom_in": "Ku dhawee",
+    "zoom_out": "Fogee meesha ugu sarreysa"
+  }
 }

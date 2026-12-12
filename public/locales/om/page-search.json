@@ -33,5 +33,13 @@
   "map_legend_reach": "{{miles}} maayilii {{name}} keessatti.",
   "radius_hint_area_only": "Tajaajila naannoo kana keessatti argamu agarsiisuu ykn tajaajiluu.",
   "radius_hint_located": "Tajaajiloota naannoo kana irraa maayilii {{miles}} keessatti argaman agarsiisuu, ykn tajaajiluu.",
-  "radius_hint_serving": "Tajaajiloota naannoo kana keessatti argaman agarsiisuu, ykn iddoowwan tajaajilaa {{miles}} maayilii irraa fagaatan."
+  "radius_hint_serving": "Tajaajiloota naannoo kana keessatti argaman agarsiisuu, ykn iddoowwan tajaajilaa {{miles}} maayilii irraa fagaatan.",
+  "map_site_title_other": "{{count}} qabeenya bakka kanatti argamu",
+  "map_legend_label": "Oduu durii kaartaa",
+  "map_legend_area": "Naannoo barbaacha: {{name}}",
+  "map_legend_list": "Fuula kana irratti",
+  "map_legend_user": "Bakki ati jirtu",
+  "map_legend_other": "Fuula biraa irratti",
+  "map_legend_site": "Qabeenya teessoo tokko irratti (guddisuu) .",
+  "map_pins_loading": "Bakkeewwan hunda fe'aa jira..."
 }

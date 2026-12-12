@@ -234,9 +234,15 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
     },
     hasFacets: true,
     directResourceId: '01fc1648-60db-59d0-b5fc-ba5027767fb1',
-    organizationSearchEnabled: { dev: false, prod: false },
+    organizationSearchEnabled: { dev: true, prod: true },
+    // No city: WA has `showOrganizationLocationBadge` off, so the badge test
+    // skips.
+    organization: {
+      id: '9152452b-4df5-5d35-aa80-29f8294e9cf9',
+      name: 'Northwest Harvest',
+    },
     mapPins: {
-      dev: { resultTotal: '1-25 of 10,000+' },
+      dev: { resultTotal: '1-100 of 10,000+' },
       prod: { resultTotal: '1-100 of 10,000' },
     },
     // Every topic-card subtopic, the 39 counties and about 30 cities.
@@ -461,7 +467,7 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
     taxonomy: { code: 'BD-1800.2000', label: 'Food Pantries' },
     testLocation: 'Warrenville',
     baseUrl: {
-      dev: 'https://dev-dupage.c211.io',
+      dev: 'https://dev-dupage211.c211.io',
       prod: 'https://search.211dupage.gov',
     },
     aiSearchEnabled: { dev: false, prod: false },

@@ -14,7 +14,7 @@ import { useOptionalSearchResults } from '../context/search-results-context';
 /**
  * Click handler for a link from a result card to its resource page: sets `nav-from` to
  * `<searchId>.result.<rank>` (docs/nav-from.md), rank being the card's 1-based position in the results on
- * screen. Does nothing outside a results page, or while the search's searchId is unknown (ISS-2927).
+ * screen. Does nothing outside a results page, or while the search's searchId is unknown.
  */
 export function useResultNavFromClick(
   result: Pick<ResultType, '_id'>,
