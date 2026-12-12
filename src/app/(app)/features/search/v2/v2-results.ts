@@ -4,6 +4,7 @@ import { transformFacetsToArray } from '@/app/(app)/shared/utils/toFacetsWithTra
 import { ensureUrlProtocol } from '@/utils';
 
 import {
+  crisisPinsOf,
   needCovers,
   totalOf,
   type V2Hit,
@@ -144,6 +145,14 @@ export function needLabelsOf(
     }
   }
   return labels;
+}
+
+export function nonCrisisCount(
+  results: readonly Pick<ResultType, '_id'>[],
+  hits: Parameters<typeof crisisPinsOf>[0],
+): number {
+  const pins = new Set(crisisPinsOf(hits));
+  return results.filter((result) => !pins.has(result._id)).length;
 }
 
 export function weakNoteWithHits({
