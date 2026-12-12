@@ -30,10 +30,10 @@ export function AlertComponent({
           <Typography variant="label" size="sm" className="text-destructive">
             {parseHtml(resource.alert)}
           </Typography>
-          {resource.alertDate && (
+          {resource.alertStartDate && (
             <Typography variant="label" size="sm" className="text-destructive">
               <strong>{t('alert_date')}:</strong>
-              {` ${resource.alertDate}`}
+              {` ${resource.alertStartDate}`}
             </Typography>
           )}
         </div>

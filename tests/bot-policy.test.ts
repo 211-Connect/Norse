@@ -3,6 +3,7 @@ import {
   ArcjetBotReason,
   ArcjetDenyDecision,
 } from '@arcjet/next';
+import { detectBot } from '@arcjet/analyze';
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
@@ -23,6 +24,7 @@ import {
   resolveBotVerdict,
   validateBotPolicy,
 } from '../src/lib/bot-policy';
+import { ARCJET_DETECT_BOT_ALLOW } from '../src/lib/bot-policy/catalog';
 import { createMinuteLimitDecider } from '../src/lib/load-shed/minute-limit';
 
 describe('bot policy: layers and presets', () => {
@@ -298,6 +300,142 @@ describe('applyBotPolicy', () => {
     assert.deepEqual(outcome.identified, []);
     assert.ok(!isPolicyDenied(outcome));
   });
+
+  // What Arcjet 1.16 returns with ARCJET_DETECT_BOT_ALLOW: the bot name plus
+  // every allow-list category it matched (recorded from @arcjet/analyze).
+  const ARCJET_ALLOWED = {
+    bing: ['BING_CRAWLER', 'CATEGORY:SEARCH_ENGINE', 'CATEGORY:MICROSOFT'],
+    google: ['CATEGORY:SEARCH_ENGINE', 'GOOGLE_CRAWLER', 'CATEGORY:GOOGLE'],
+    facebook: [
+      'FACEBOOK_SHARE_CRAWLER',
+      'CATEGORY:META',
+      'CATEGORY:PREVIEW',
+      'CATEGORY:AI',
+      'CATEGORY:SOCIAL',
+    ],
+    oaiSearch: [
+      'CATEGORY:AI',
+      'OPENAI_CRAWLER_SEARCH',
+      'CATEGORY:SEARCH_ENGINE',
+    ],
+  };
+
+  test('Arcjet category tags are not judged as bots', () => {
+    for (const [name, allowed] of Object.entries(ARCJET_ALLOWED)) {
+      const outcome = applyBotPolicy(botDecision(allowed, []));
+      assert.ok(!isPolicyDenied(outcome), `${name}: ${outcome.denied}`);
+      assert.ok(
+        outcome.identified.every((bot) => !bot.startsWith('CATEGORY:')),
+        `${name}: ${outcome.identified}`,
+      );
+    }
+    assert.deepEqual(
+      applyBotPolicy(botDecision(ARCJET_ALLOWED.google, [])).allowed,
+      ['GOOGLE_CRAWLER'],
+    );
+  });
+
+  test('a denied bot is still denied, and counted under its own name', () => {
+    const outcome = applyBotPolicy(
+      botDecision(['CATEGORY:AI', 'OPENAI_CRAWLER', 'CATEGORY:OPENAI'], []),
+    );
+    assert.deepEqual(outcome.denied, ['OPENAI_CRAWLER']);
+    assert.ok(isPolicyDenied(outcome));
+  });
+
+  test('print still allows a search engine that comes with its tags', () => {
+    const outcome = applyBotPolicy(
+      botDecision(ARCJET_ALLOWED.bing, []),
+      undefined,
+      'print',
+    );
+    assert.ok(!isPolicyDenied(outcome), String(outcome.denied));
+  });
+
+  test('a category tag allowed by name does not change the verdict', () => {
+    // Bot keys must look like labels, so a tag can never be stored as one;
+    // a tenant that allows everything in "other" still gets the bot's own
+    // verdict.
+    const verdict = createBotVerdict({ categories: { other: 'allow' } });
+    const outcome = applyBotPolicy(
+      botDecision(['CATEGORY:AI', 'GPTBOT_LIKE_UNKNOWN'], []),
+      verdict,
+    );
+    assert.deepEqual(outcome.allowed, ['GPTBOT_LIKE_UNKNOWN']);
+  });
+});
+
+describe('applyBotPolicy with Arcjet’s own bot detection', () => {
+  const USER_AGENTS: Record<string, { ua: string; allowed: boolean }> = {
+    bingbot: {
+      ua: 'Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)',
+      allowed: true,
+    },
+    googlebot: {
+      ua: 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
+      allowed: true,
+    },
+    facebook: {
+      ua: 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)',
+      allowed: true,
+    },
+    oaiSearch: {
+      ua: 'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; OAI-SearchBot/1.0; +https://openai.com/searchbot',
+      allowed: true,
+    },
+    gptbot: {
+      ua: 'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; GPTBot/1.2; +https://openai.com/gptbot',
+      allowed: false,
+    },
+    curl: { ua: 'curl/8.4.0', allowed: false },
+  };
+
+  for (const [name, { ua, allowed }] of Object.entries(USER_AGENTS)) {
+    test(`${name} is ${allowed ? 'allowed' : 'denied'} by the Default policy`, async () => {
+      const silent = () => {};
+      const result = await detectBot(
+        {
+          log: { debug: silent, info: silent, warn: silent, error: silent },
+          characteristics: [],
+        },
+        {
+          ip: '203.0.113.7',
+          method: 'GET',
+          host: 'example.org',
+          path: '/search',
+          headers: { 'user-agent': ua },
+        },
+        {
+          tag: 'allowed-bot-config',
+          val: {
+            entities: [...ARCJET_DETECT_BOT_ALLOW],
+            skipCustomDetect: true,
+          },
+        },
+      );
+      assert.ok(result, 'Arcjet WebAssembly bot detection ran');
+      const decision = (
+        result.denied.length ? ArcjetDenyDecision : ArcjetAllowDecision
+      ) as typeof ArcjetAllowDecision;
+      const outcome = applyBotPolicy(
+        new decision({
+          ttl: 0,
+          results: [],
+          reason: new ArcjetBotReason({
+            allowed: result.allowed,
+            denied: result.denied,
+            verified: false,
+            spoofed: false,
+          }),
+        }),
+      );
+      assert.equal(
+        !isPolicyDenied(outcome),
+        allowed,
+        `Arcjet allowed ${result.allowed}, denied ${result.denied}; policy denied ${outcome.denied}`,
+      );
+    });
+  }
 });
 
 describe('createMinuteLimitDecider', () => {

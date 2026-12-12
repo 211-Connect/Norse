@@ -106,9 +106,11 @@
     "location_name_placeholder": "Seattle, WA",
     "coords_placeholder": "-122.3321,47.6062",
     "radius_label": "La'asaga masani",
-    "radius_area_label": "Mamao fa'aopoopo i tua atu o le eria, i maila (tu'u avanoa mo na'o le eria)",
     "radius_area_detail_label": "Mamao fa'aopoopo i tua atu o le eria",
-    "radius_placeholder": "25"
+    "radius_placeholder": "25",
+    "region_search_badge": "Su'esu'ega o le itulagi",
+    "radius_area_miles_label": "Mamao fa'aopoopo i tua atu o le eria, i maila",
+    "radius_area_help": "Tu'u avanoa mo na'o le vaega."
   },
   "query_params_label": "Fa'amatalaga o fesili",
   "query_param_overrides_default_location": "O lenei parakalafa fesili e suia ai le fa'atulagaga o le nofoaga masani",
@@ -264,5 +266,7 @@
   "scheduled_delivery_skipped_intro": "E le'i auina mai le fa'atulagaga o le tilivaina o le {{title}} mo le {{date}}.",
   "scheduled_delivery_reason_empty": "E leai ni punaoa i le fa'asinomaga, o lea e leai se mea e lafo. Fa'aopoopo vaega pe fetu'una'i a latou fesili.",
   "scheduled_delivery_test_rate_limited": "E mafai ona e auina atu ni suega e oo atu i le {{max}} i le itula. Faamolemole toe taumafai mulimuli ane.",
-  "scheduled_delivery_test_empty": "E leai ni punaoa o lenei fa'asinomaga, o lea e leai se mea e lafo."
+  "scheduled_delivery_test_empty": "E leai ni punaoa o lenei fa'asinomaga, o lea e leai se mea e lafo.",
+  "image_unsupported_type": "Fa'amolemole filifili se ata PNG, JPEG po'o le SVG",
+  "edit_named": "Fa'asa'o {{name}}"
 }
