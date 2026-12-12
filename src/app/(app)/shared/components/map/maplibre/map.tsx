@@ -429,6 +429,13 @@ export function Map({
       : 'none';
   };
 
+  const openPin = (point: MarkerDef, coordinates?: [number, number]) => {
+    const showList = !listsNames(point);
+    if (showList) hidePinLabel(true);
+    else if (coordinates) showPinLabel(point, coordinates);
+    goToResult(point.cardId ?? point.memberIds?.[0] ?? point.id, showList);
+  };
+
   useEffect(() => {
     if (!mapLibreMap.current) return;
     const bounds = new LngLatBounds();
@@ -464,7 +471,7 @@ export function Map({
         });
         markerElement.addEventListener('mouseleave', () => hidePinLabel());
         markerElement.addEventListener('click', () => {
-          goToResult(m.cardId ?? m.memberIds?.[0] ?? m.id, !listsNames(m));
+          openPin(m, m.coordinates);
         });
         markerElement.addEventListener('keydown', (event) => {
           if (event.key === 'Enter' || event.key === ' ') {
@@ -802,15 +809,9 @@ export function Map({
 
     return bindPointEvents(
       map,
-      (placeKey) => {
+      (placeKey, coordinates) => {
         const point = pointsByPlaceRef.current.get(placeKey);
-        if (!point) return;
-
-        hidePinLabel(true);
-        goToResult(
-          point.cardId ?? point.memberIds?.[0] ?? point.id,
-          !listsNames(point),
-        );
+        if (point) openPin(point, coordinates);
       },
       (placeKey, coordinates) => {
         const point = placeKey
