@@ -8,6 +8,7 @@ import {
   needTabsOf,
   nextV2Params,
   readNeedTabs,
+  v2BodyOf,
   resolveNeedTab,
   tabScopeOf,
 } from '../src/app/(app)/features/search/v2/v2-contract';
@@ -476,4 +477,13 @@ test('resolveNeedTab: one picked area opens on that area tab (F15)', () => {
   );
   assert.equal(resolveNeedTab(tabs, null), 'N-LEG');
   assert.equal(resolveNeedTab(tabs, 'all_results'), 'all_results');
+});
+
+test('v2BodyOf: the server render and the browser fetch read the same body, so All results never holds the cards of other tabs', () => {
+  const body = { ...producerBody, clarification: { questions: [] } };
+  assert.deepEqual(
+    v2BodyOf(body)?.search.hits.hits.map((h) => h._id),
+    ['both', 'main'],
+  );
+  assert.equal(v2BodyOf({ search: {} }), null);
 });

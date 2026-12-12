@@ -48,8 +48,7 @@ import { seedMatches, v2CallString, type V2Seed } from './v2-seed';
 import {
   activeFiltersOf,
   facetsToFilters,
-  isV2Body,
-  readNeedTabs,
+  v2BodyOf,
   newTextIsCrisis,
   answerChanges,
   answeredNeedQuestionOf,
@@ -132,9 +131,9 @@ export async function fetchV2(
     signal,
   });
   if (!res.ok) throw new V2StatusError(res.status);
-  const body: unknown = await res.json();
-  if (!isV2Body(body)) throw new Error('v2 search: unusable body');
-  return readNeedTabs(body);
+  const body = v2BodyOf(await res.json());
+  if (!body) throw new Error('v2 search: unusable body');
+  return body;
 }
 
 export function useCrisisTextCheck() {

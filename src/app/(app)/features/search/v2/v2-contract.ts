@@ -301,6 +301,9 @@ export const isV2Body = (body: unknown): body is V2Response => {
   );
 };
 
+export const v2BodyOf = (body: unknown): V2Response | null =>
+  isV2Body(body) ? readNeedTabs(body) : null;
+
 export const emergencyQuestionOf = (response?: V2Response) =>
   response?.clarification.questions.find(
     (q) => canonicalType(q.type) === 'emergency',
