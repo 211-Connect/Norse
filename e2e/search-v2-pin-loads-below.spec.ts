@@ -22,11 +22,18 @@ const VIEWPORTS = [
   { width: 1280, height: 900 },
   { width: 390, height: 844 },
 ];
+const PAGE_SIZE = 25;
 const TARGET_PAGE = 3;
 const MIN_PIN_SPACING_PX = 14;
+const MAP_EDGE_PX = 60;
 const PERSON = [-122.3599, 47.6405];
 
-type Pin = { id: string; lat: number; lng: number };
+type Pin = {
+  id: string;
+  service_at_location_id?: string | null;
+  lat: number;
+  lng: number;
+};
 
 function searchUrl(): string {
   const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
@@ -84,7 +91,7 @@ async function openResultsWithTarget(page: Page) {
   const loaded = await openResults(page);
   const url = new URL('/api/v2-search', baseURL);
   url.search = new URL(searchUrl()).search;
-  url.searchParams.set('limit', '25');
+  url.searchParams.set('limit', String(PAGE_SIZE));
   url.searchParams.set('locale', 'en');
   url.searchParams.set('include_pins', 'true');
   url.searchParams.set('page', String(TARGET_PAGE));
@@ -130,17 +137,22 @@ async function placeOfTarget(page: Page, hitIds: string[], pins: Pin[]) {
     .filter((pin) => {
       const { x, y } = project(pin);
       return (
-        x > box.x + 70 &&
-        x < box.x + box.width - 70 &&
-        y > box.y + 140 &&
-        y < box.y + box.height - 90 &&
+        x > box.x + MAP_EDGE_PX &&
+        x < box.x + box.width - MAP_EDGE_PX &&
+        y > box.y + MAP_EDGE_PX &&
+        y < box.y + box.height - MAP_EDGE_PX &&
         pins.filter((o) => o.lat === pin.lat && o.lng === pin.lng).length === 1
       );
     })
     .sort((a, b) => spacing(b) - spacing(a));
   expect(clickable.length).toBeGreaterThan(0);
   expect(spacing(clickable[0])).toBeGreaterThan(MIN_PIN_SPACING_PX);
-  return { id: clickable[0].id, ...project(clickable[0]) };
+  const [chosen] = clickable;
+  return {
+    id: chosen.id,
+    pageId: chosen.service_at_location_id ?? chosen.id,
+    ...project(chosen),
+  };
 }
 
 async function expectBelowStickyBar(page: Page) {
@@ -203,7 +215,7 @@ for (const viewport of VIEWPORTS) {
 
       await page.mouse.click(target.x, target.y);
 
-      await expect(page).toHaveURL(new RegExp(`/search/${target.id}`), {
+      await expect(page).toHaveURL(new RegExp(`/search/${target.pageId}`), {
         timeout: UI_SHELL_TIMEOUT_MS,
       });
     });

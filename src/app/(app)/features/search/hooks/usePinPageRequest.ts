@@ -61,7 +61,8 @@ export function usePinPageRequest() {
       return next;
     };
 
-    const groupKey = pins?.find((pin) => pin.id === requestedId)?.groupKey;
+    const pin = pins?.find((p) => p.id === requestedId);
+    const groupKey = pin?.groupKey;
     const onThisPage = cardShowing(results, requestedId, groupKey);
     if (onThisPage) {
       setPicked(onThisPage);
@@ -100,7 +101,7 @@ export function usePinPageRequest() {
       void loadThrough(found.page).then((isLoaded) => {
         if (isLoaded) return;
         setArrivingCardId(null);
-        router.push(`${pathname}/${requestedId}`);
+        router.push(`${pathname}/${pin?.resourceId ?? requestedId}`);
       });
     });
   }, [requestedId]);
