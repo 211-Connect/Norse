@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
 import test from 'node:test';
 
 import { createElement } from 'react';
@@ -173,4 +174,24 @@ test('the cut-group text has en and es keys', async () => {
     ).default;
     assert.ok(file.fold_and_others, locale);
   }
+});
+
+test('a cut leader with no followers on the page adds no locations note', async () => {
+  registerHooks({
+    resolve: (specifier, context, nextResolve) =>
+      specifier === 'next/font/google'
+        ? {
+            url: 'data:text/javascript,export const Open_Sans = () => ({})',
+            shortCircuit: true,
+          }
+        : nextResolve(specifier, context),
+  });
+  const { FoldLocations } =
+    await import('../src/app/(app)/features/search/components/fold-locations');
+  assert.equal(
+    renderToStaticMarkup(
+      createElement(FoldLocations, { followers: [], moreLocations: true }),
+    ),
+    '',
+  );
 });
