@@ -31,7 +31,7 @@ export const getSortOption = (
   coords: number[] | null | undefined,
   rankableByDistance = false,
   isV2 = false,
-  region?: string,
+  region?: string | null,
 ): SortOption => {
   const located = isValidCoordinate(coords);
 

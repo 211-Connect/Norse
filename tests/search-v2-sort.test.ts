@@ -114,4 +114,10 @@ test('the parsed v2 search says nearest first for a region with no point', async
 
   assert.equal(toFindResourcesQuery(intent, { v2: true }).sort, 'distance');
   assert.equal(toFindResourcesQuery(intent).sort, 'relevance');
+
+  const browse = liftSearchRequest({
+    region: 'county:53053',
+    sort: 'distance',
+  }).intent;
+  assert.equal(toFindResourcesQuery(browse, { v2: true }).sort, 'relevance');
 });
