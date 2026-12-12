@@ -1,12 +1,14 @@
-import { NEED_DEFINITIONS } from './constants';
+import { NeedVocabulary } from './needVocabulary';
 
 type ScorecardWeightsTableProps = {
+  vocabulary: NeedVocabulary;
   weightInputs: Record<string, string>;
   validationErrors: Record<string, string>;
   onWeightChange: (needCode: string, value: string) => void;
 };
 
 export function ScorecardWeightsTable({
+  vocabulary,
   weightInputs,
   validationErrors,
   onWeightChange,
@@ -23,7 +25,7 @@ export function ScorecardWeightsTable({
         <thead>
           <tr>
             <th align="left" style={{ width: 120 }}>
-              UWWW Code
+              {vocabulary.codeLabel} Code
             </th>
             <th align="left" style={{ width: 280 }}>
               Name
@@ -37,7 +39,7 @@ export function ScorecardWeightsTable({
           </tr>
         </thead>
         <tbody>
-          {NEED_DEFINITIONS.map((need) => (
+          {vocabulary.needs.map((need) => (
             <tr key={need.code}>
               <td style={{ padding: '4px 6px' }}>{need.code}</td>
               <td style={{ padding: '4px 6px' }}>{need.name}</td>
