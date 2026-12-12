@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 import type { ResultType } from '../src/app/(app)/shared/store/results';
@@ -6,6 +7,7 @@ import {
   hitToResult,
   nearbyNote,
   resultsNoteOf,
+  nonCrisisCount,
   weakNoteWithHits,
   v2Results,
   v2CallFailed,
@@ -258,6 +260,7 @@ const noteData = (extra: Record<string, unknown> = {}) =>
 const noteState = {
   weak: true,
   resultCount: 3,
+  matchCount: 3,
   page: 1,
   contactNumber: '555',
   loading: false,
@@ -323,4 +326,30 @@ test('resultsNoteOf: a typed-town offer wins, also while loading', () => {
     resultsNoteOf(data, { ...noteState, loading: true })?.kind,
     'town',
   );
+});
+
+test('resultsNoteOf: crisis pins alone hide the weak note but keep the nearby note', () => {
+  const pinsOnly = { ...noteState, resultCount: 1, matchCount: 0 };
+  assert.equal(resultsNoteOf(noteData(), pinsOnly)?.kind, 'nearby');
+  assert.equal(
+    resultsNoteOf(noteData({ nearby: 'some' }), pinsOnly),
+    undefined,
+  );
+});
+
+test('wiring: the note gets all results and the non-crisis count', () => {
+  const render = readFileSync(
+    'src/app/(app)/features/search/components/render-results-v2.tsx',
+    'utf8',
+  );
+  assert.match(
+    render,
+    /resultCount: results\.length,\s*matchCount: nonCrisisCount\(/,
+  );
+});
+
+test('nonCrisisCount: crisis pins alone do not count as results for the weak note', () => {
+  const hits = [{ _id: 'p1', crisis_pin: true as const }, { _id: 'r1' }];
+  assert.equal(nonCrisisCount([{ _id: 'p1' }], hits), 0);
+  assert.equal(nonCrisisCount([{ _id: 'p1' }, { _id: 'r1' }], hits), 1);
 });
