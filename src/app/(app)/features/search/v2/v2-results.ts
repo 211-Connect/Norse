@@ -222,6 +222,7 @@ export type ResultsNote =
 export type ResultsNoteState = {
   weak: boolean;
   resultCount: number;
+  matchCount: number;
   page: number;
   contactNumber: string | undefined;
   loading: boolean;
@@ -232,13 +233,22 @@ export function resultsNoteOf(
     | Pick<V2Response, 'nearby' | 'location_used' | 'location_note'>
     | null
     | undefined,
-  { weak, resultCount, page, contactNumber, loading }: ResultsNoteState,
+  {
+    weak,
+    resultCount,
+    matchCount,
+    page,
+    contactNumber,
+    loading,
+  }: ResultsNoteState,
 ): ResultsNote | undefined {
   const line = typedTownLine(data);
   if (line?.kind === 'offer') return { kind: 'town', line };
   if (!loading) {
     const weakText =
-      page === 1 ? weakNoteWithHits({ weak, resultCount }) : undefined;
+      page === 1
+        ? weakNoteWithHits({ weak, resultCount: matchCount })
+        : undefined;
     if (weakText) {
       return { kind: 'weak', text: weakText, number: contactNumber ?? '211' };
     }
