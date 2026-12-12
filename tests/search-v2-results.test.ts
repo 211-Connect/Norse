@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 import type { ResultType } from '../src/app/(app)/shared/store/results';
 import {
   hitToResult,
   weakMatchText,
+  nearbyNote,
+  resultsNoteOf,
   nonCrisisCount,
   weakNoteWithHits,
   v2Results,
@@ -247,6 +250,96 @@ test('weakNoteWithHits: hits without weak_match show no note', () => {
   assert.equal(
     weakNoteWithHits({ weak: false, resultCount: 5, contactNumber: '555' }),
     undefined,
+  );
+});
+
+test('nearbyNote: none with hits on page 1 shows the note', () => {
+  assert.equal(
+    nearbyNote({ nearby: 'none', resultCount: 3, page: 1 }),
+    "We didn't find good matches nearby. These are the best matches for you.",
+  );
+});
+
+test('nearbyNote: some, absent or unknown values show no note', () => {
+  for (const nearby of ['some', undefined, 'None', '', 'other']) {
+    assert.equal(
+      nearbyNote({ nearby: nearby as 'some', resultCount: 3, page: 1 }),
+      undefined,
+    );
+  }
+});
+
+test('nearbyNote: no hits shows no note', () => {
+  assert.equal(
+    nearbyNote({ nearby: 'none', resultCount: 0, page: 1 }),
+    undefined,
+  );
+});
+
+test('nearbyNote: page 2 shows no note', () => {
+  assert.equal(
+    nearbyNote({ nearby: 'none', resultCount: 3, page: 2 }),
+    undefined,
+  );
+});
+
+const noteData = (extra: Record<string, unknown> = {}) =>
+  ({
+    nearby: 'none',
+    resolved_location: { regions: [{ name: 'Tacoma' }], unlocated: 'none' },
+    ...extra,
+  }) as never;
+const noteState = {
+  weak: true,
+  resultCount: 3,
+  matchCount: 3,
+  page: 1,
+  contactNumber: '555',
+  loading: false,
+};
+
+test('resultsNoteOf: one note, weak before nearby before area', () => {
+  assert.equal(resultsNoteOf(noteData(), noteState)?.kind, 'weak');
+  assert.equal(
+    resultsNoteOf(noteData(), { ...noteState, weak: false })?.kind,
+    'nearby',
+  );
+  assert.equal(
+    resultsNoteOf(noteData({ nearby: 'some' }), { ...noteState, weak: false })
+      ?.kind,
+    'area',
+  );
+  assert.equal(resultsNoteOf(null, { ...noteState, weak: false }), undefined);
+});
+
+test('resultsNoteOf: page 2 and loading keep only the area note', () => {
+  assert.equal(
+    resultsNoteOf(noteData(), { ...noteState, page: 2 })?.kind,
+    'area',
+  );
+  assert.equal(
+    resultsNoteOf(noteData(), { ...noteState, loading: true })?.kind,
+    'area',
+  );
+});
+
+test('resultsNoteOf: crisis pins alone hide the weak note but keep the nearby note', () => {
+  const pinsOnly = { ...noteState, resultCount: 1, matchCount: 0 };
+  assert.equal(resultsNoteOf(noteData(), pinsOnly)?.kind, 'nearby');
+  assert.equal(
+    resultsNoteOf(noteData({ nearby: 'some' }), pinsOnly)?.kind,
+    'area',
+  );
+});
+
+test('wiring: the note gets all results and the non-crisis count', () => {
+  const render = readFileSync(
+    'src/app/(app)/features/search/components/render-results-v2.tsx',
+    'utf8',
+  );
+  assert.match(
+    render,
+    /resultCount: results\.length,\s*matchCount: nonCrisisCount\(/,
   );
 });
 

@@ -82,6 +82,7 @@ export type V2Response = {
   };
 
   weak_match?: boolean;
+  nearby?: 'some' | 'none';
   grouped_by?: 'service' | 'location';
   intent: {
     query: string | null;

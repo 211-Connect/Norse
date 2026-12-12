@@ -5,6 +5,7 @@ import { ensureUrlProtocol } from '@/utils';
 
 import {
   crisisPinsOf,
+  locationNote,
   totalOf,
   type V2Hit,
   type V2Response,
@@ -187,4 +188,53 @@ export function v2ResultsPending({
 }): boolean {
   if (!v2On || !query || failed || placeBlocked) return false;
   return v2Results(data, []) === null;
+}
+
+export function nearbyNote({
+  nearby,
+  resultCount,
+  page,
+}: {
+  nearby: string | undefined;
+  resultCount: number;
+  page: number;
+}): string | undefined {
+  return nearby === 'none' && resultCount > 0 && page === 1
+    ? "We didn't find good matches nearby. These are the best matches for you."
+    : undefined;
+}
+
+export type ResultsNote = { kind: 'weak' | 'nearby' | 'area'; text: string };
+
+export type ResultsNoteState = {
+  weak: boolean;
+  resultCount: number;
+  matchCount: number;
+  page: number;
+  contactNumber: string | undefined;
+  loading: boolean;
+};
+
+export function resultsNoteOf(
+  data: Pick<V2Response, 'nearby' | 'resolved_location'> | null | undefined,
+  {
+    weak,
+    resultCount,
+    matchCount,
+    page,
+    contactNumber,
+    loading,
+  }: ResultsNoteState,
+): ResultsNote | undefined {
+  if (!loading) {
+    const weakText =
+      page === 1
+        ? weakNoteWithHits({ weak, resultCount: matchCount, contactNumber })
+        : undefined;
+    if (weakText) return { kind: 'weak', text: weakText };
+    const nearText = nearbyNote({ nearby: data?.nearby, resultCount, page });
+    if (nearText) return { kind: 'nearby', text: nearText };
+  }
+  const area = locationNote(data?.resolved_location);
+  return area ? { kind: 'area', text: area } : undefined;
 }
