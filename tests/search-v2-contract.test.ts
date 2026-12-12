@@ -64,6 +64,37 @@ test('groupByMatchedNeeds: all, some and none, in the order the hits came', () =
   assert.deepStrictEqual(groups, ['all', 'some', 'none', 'some']);
 });
 
+test('groupByMatchedNeeds: a broad pick counts as matched by its narrower tag', () => {
+  const picks = ['N-SAF-01', 'N-SAF-04', 'N-HOU-01', 'N-HOU'];
+  assert.deepStrictEqual(
+    groupByMatchedNeeds(
+      [{ matched_needs: ['N-SAF-01', 'N-SAF-04', 'N-HOU-01'] }],
+      picks,
+    ),
+    ['all'],
+  );
+});
+
+test('groupByMatchedNeeds: a parent matched for a picked child covers it (F22)', () => {
+  assert.deepStrictEqual(
+    groupByMatchedNeeds(
+      [{ matched_needs: ['N-HOU', 'N-FOD-01'] }],
+      ['N-HOU-04', 'N-FOD-01'],
+    ),
+    ['all'],
+  );
+});
+
+test('groupByMatchedNeeds: a sibling of a pick does not cover it', () => {
+  assert.deepStrictEqual(
+    groupByMatchedNeeds(
+      [{ matched_needs: ['N-HOU-01', 'N-FOD-01'] }],
+      ['N-HOU-04', 'N-FOD-01'],
+    ),
+    ['some'],
+  );
+});
+
 test('groupByMatchedNeeds: one selected need gives only all or none', () => {
   assert.deepStrictEqual(
     groupByMatchedNeeds(
@@ -153,6 +184,58 @@ test('answerChanges: each option writes its own parameter (Decision 55)', () => 
     needs: [RENT],
     passed_needs: [FOOD],
   });
+});
+
+test('answerChanges: a pre-selected guess applied untouched is sent as a pick', () => {
+  const q = question([
+    {
+      label: 'Food stamps',
+      parameter: 'needs',
+      value: 'N-FOD-02',
+      preselected: true,
+    },
+    { label: 'Money for food', parameter: 'needs', value: 'N-FOD-01' },
+  ]);
+  const picked = q.options.filter((o) => o.preselected).map((o) => o.value);
+  assert.deepStrictEqual(
+    answerChanges(q, picked, { needs: [], passedNeeds: [] }),
+    { needs: ['N-FOD-02'], passed_needs: ['N-FOD-01'] },
+  );
+});
+
+test('answerChanges: unticking a pre-selected guess sends it as passed', () => {
+  const q = question([
+    {
+      label: 'Food stamps',
+      parameter: 'needs',
+      value: 'N-FOD-02',
+      preselected: true,
+    },
+    { label: 'Money for food', parameter: 'needs', value: 'N-FOD-01' },
+  ]);
+  assert.deepStrictEqual(answerChanges(q, [], { needs: [], passedNeeds: [] }), {
+    needs: [],
+    passed_needs: ['N-FOD-02', 'N-FOD-01'],
+  });
+});
+
+test('answerChanges: a need option with urgency also sends urgency; an unpicked one does not', () => {
+  const q = question([
+    {
+      label: 'A place to sleep tonight',
+      parameter: 'needs',
+      value: 'N-HOU-01',
+      urgency: 'U-1',
+    },
+    { label: 'Rent help', parameter: 'needs', value: 'N-HOU-02' },
+  ]);
+  const state = { needs: [], passedNeeds: [] };
+  assert.deepStrictEqual(answerChanges(q, ['N-HOU-01'], state), {
+    needs: ['N-HOU-01'],
+    passed_needs: ['N-HOU-02'],
+    urgency: 'U-1',
+  });
+  assert.equal('urgency' in answerChanges(q, ['N-HOU-02'], state), false);
 });
 
 test('answerChanges: a passed_needs option and an urgency skip', () => {
@@ -1088,23 +1171,21 @@ test('crisisPinsOf: the leading crisis_pin run, at most 3', () => {
   assert.deepEqual(crisisPinsOf([]), []);
 });
 
-test('crisisWasLeft: only after "Not in a crisis" on a popup question', () => {
-  assert.equal(crisisWasLeft(crisisQ('popup'), null, ['emergency']), true);
-  assert.equal(crisisWasLeft(crisisQ('popup'), 'U-0', ['emergency']), true);
-  assert.equal(crisisWasLeft(crisisQ('popup'), null, []), false);
-  assert.equal(
-    crisisWasLeft(crisisQ('before_results'), null, ['emergency']),
-    false,
-  );
-  assert.equal(crisisWasLeft(undefined, null, ['emergency']), false);
+test('crisisWasLeft: after "Not in a crisis" on any emergency question', () => {
+  assert.equal(crisisWasLeft(crisisQ('popup'), ['emergency']), true);
+  assert.equal(crisisWasLeft(crisisQ('popup'), ['emergency']), true);
+  assert.equal(crisisWasLeft(crisisQ('popup'), []), false);
+  assert.equal(crisisWasLeft(crisisQ('before_results'), ['emergency']), true);
+  assert.equal(crisisWasLeft(crisisQ('before_results'), []), false);
+  assert.equal(crisisWasLeft(undefined, ['emergency']), false);
 });
 
-test('orderCrisisResults: high keeps them first, left moves them last, none is unchanged', () => {
+test('orderCrisisResults: high keeps them first, left and none keep every card in order', () => {
   const rows = ['a', 'x', 'b', 'y'].map((_id) => ({ _id }));
   const ids = (mode: 'high' | 'left' | 'none') =>
     orderCrisisResults(rows, ['a', 'b'], mode).map((r) => r._id);
   assert.deepEqual(ids('high'), ['a', 'b', 'x', 'y']);
-  assert.deepEqual(ids('left'), ['x', 'y', 'a', 'b']);
+  assert.deepEqual(ids('left'), ['a', 'x', 'b', 'y']);
   assert.deepEqual(ids('none'), ['a', 'x', 'b', 'y']);
   assert.deepEqual(
     orderCrisisResults(rows, [], 'left').map((r) => r._id),

@@ -4,13 +4,11 @@ import { getMapPinsFixtureForCurrentTenant } from './fixtures/tenants';
 import {
   clickMapPoint,
   expect,
-  expectPageUrl,
   getSearchMap,
   getSearchMapNumber,
   getSharedListMapPoints,
   getSingleListMapPoints,
   goHome,
-  isSearchResourceDetailUrl,
   performSearch,
   test,
   waitForMapPinsLoaded,
@@ -22,9 +20,8 @@ import { ASYNC_UI_TIMEOUT_MS, UI_SHELL_TIMEOUT_MS } from './timeouts';
 /**
  * Every result on the search map (`showAllResultsOnMap`, docs/map-pins.md):
  * an empty search shows the whole directory as circles, counts on shared
- * addresses appear only once zoomed in, and a list circle's popup leads to a
- * working resource page, from a shared address's list or a single resource's
- * button.
+ * addresses appear only once zoomed in, and a click on a list circle opens
+ * no popup.
  */
 test.describe('Search map: every result', () => {
   const fixture = getMapPinsFixtureForCurrentTenant();
@@ -84,22 +81,17 @@ test.describe('Search map: every result', () => {
     });
   }
 
-  /** Step 7: follows a popup's resource link to a working resource page. */
-  async function expectResourcePage(page: Page, link: Locator) {
-    await test.step('7. The resource link opens its page', async () => {
-      const href = (await link.getAttribute('href')) ?? '';
-      const resourceId = href.replace(/\/+$/, '').split('/').at(-1) ?? '';
-
-      await link.click();
-      await expectPageUrl(page, isSearchResourceDetailUrl);
-      expect(page.url()).toContain(resourceId);
-      await expect(page.getByTestId('favorite-btn').first()).toBeVisible({
-        timeout: UI_SHELL_TIMEOUT_MS,
-      });
+  /** Step 6: a click on a list circle opens no popup. */
+  async function expectNoPopup(page: Page, point: Locator) {
+    await test.step('6. A click on a list circle opens no popup', async () => {
+      await clickMapPoint(page, point);
+      await expect(page.getByTestId('map-site-popup')).toHaveCount(0);
+      await expect(page.getByTestId('map-popup')).toHaveCount(0);
+      await expect(getSearchMap(page).getByRole('dialog')).toHaveCount(0);
     });
   }
 
-  test('an empty search shows every result; a shared address lists its resources', async ({
+  test('an empty search shows every result; a shared address opens no popup', async ({
     page,
   }) => {
     await searchEverythingOnTheMap(page);
@@ -111,20 +103,10 @@ test.describe('Search map: every result', () => {
       'No address on the list page has several resources',
     );
 
-    const resources = Number(await shared.getAttribute('data-resources'));
-    const popup = page.getByTestId('map-site-popup');
-    const links = popup.getByTestId('map-site-popup-resource');
-
-    await test.step('6. A shared list address lists its resources', async () => {
-      await clickMapPoint(page, shared);
-      await expect(popup).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
-      await expect(links).toHaveCount(resources);
-    });
-
-    await expectResourcePage(page, links.first());
+    await expectNoPopup(page, shared);
   });
 
-  test('an empty search shows every result; a single resource opens from its button', async ({
+  test('an empty search shows every result; a single resource opens no popup', async ({
     page,
   }) => {
     await searchEverythingOnTheMap(page);
@@ -136,16 +118,6 @@ test.describe('Search map: every result', () => {
       'No address on the list page has a single resource',
     );
 
-    const popup = page.getByTestId('map-popup');
-    const button = popup.getByTestId('map-popup-resource');
-
-    await test.step('6. A single-resource list location shows its button', async () => {
-      await clickMapPoint(page, single);
-      await expect(popup).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
-      await expect(page.getByTestId('map-site-popup')).toHaveCount(0);
-      await expect(button).toBeVisible();
-    });
-
-    await expectResourcePage(page, button);
+    await expectNoPopup(page, single);
   });
 });

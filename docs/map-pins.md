@@ -107,7 +107,7 @@ MapContainer
 - **Several resources at one address** share a circle, whose popup lists them
   without scrolling, moving the map to fit, unless the list is taller than the map.
   Below zoom 10 the circle has a second one just behind it, so it reads as a
-  stack. From zoom 10 (city level) it shows its count instead, and is at least
+  stack. From zoom 8 (the fit of a county-wide search) it shows its count instead, and is at least
   9px in radius (11px for `99+`, above 99) so the digits fit. On a light circle
   the count is the primary nearly halfway to black (white there is only about
   2:1), on a list circle the primary's foreground colour. Larger counts stack

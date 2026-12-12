@@ -8,21 +8,17 @@ import {
 import { keepOneArea } from '../utils/radius';
 
 import { DEFAULT_V2_LOCALE } from './v2-host-tenant';
-import { validV2Value } from './v2-request';
+import { addGrouping, type GroupingSource } from './v2-grouping';
+import { V2_FORWARD, validV2Value } from './v2-request';
 import { v2CallString } from './v2-seed';
 import { addTown, type TownSource } from './v2-typed-town';
 
 import type { SearchPin } from '../utils/map-pins';
 
-export const PINS_FORWARD = [
-  'query',
+const PAGING_KEYS: readonly string[] = ['page', 'sort', 'limit'];
+
+const PINS_ONLY_KEYS = [
   'other',
-  'needs',
-  'taxonomy',
-  'location',
-  'coords',
-  'distance',
-  'town',
   'region',
   'radius_match',
   'unlocated',
@@ -31,6 +27,11 @@ export const PINS_FORWARD = [
   'geo_type',
   'relevance_cutoff',
 ] as const;
+
+export const PINS_FORWARD: readonly string[] = [
+  ...V2_FORWARD.filter((key) => !PAGING_KEYS.includes(key)),
+  ...PINS_ONLY_KEYS,
+];
 
 const FILTER_ROOT = 'filters';
 
@@ -42,10 +43,7 @@ export function pinsCallString(
   const picked: [string, string][] = [];
   for (const [key, value] of params.entries()) {
     if (!value) continue;
-    if (
-      (PINS_FORWARD as readonly string[]).includes(key) ||
-      rootOf(key) === FILTER_ROOT
-    ) {
+    if (PINS_FORWARD.includes(key) || rootOf(key) === FILTER_ROOT) {
       picked.push([key, value]);
     }
   }
@@ -53,8 +51,8 @@ export function pinsCallString(
   return new URLSearchParams(picked).toString();
 }
 
-function dropInvalidPlace(params: URLSearchParams) {
-  for (const key of ['coords', 'distance'] as const) {
+function dropInvalid(params: URLSearchParams) {
+  for (const key of V2_FORWARD) {
     const raw = params.get(key);
     if (raw && !validV2Value(key, raw, null)) params.delete(key);
   }
@@ -64,13 +62,14 @@ export function buildPinsUrl(
   apiUrl: string,
   incoming: Pick<URLSearchParams, 'entries' | 'get'>,
   tenantId: string,
-  areaSettings?: (AreaSettingsSource & TownSource) | null,
+  areaSettings?: (AreaSettingsSource & GroupingSource & TownSource) | null,
 ): string {
   const outgoing = new URLSearchParams(pinsCallString(incoming));
-  dropInvalidPlace(outgoing);
+  dropInvalid(outgoing);
   keepOneArea(outgoing);
   addDefaultDistance(outgoing, areaSettings);
   addAreaSettings(outgoing, areaSettings);
+  addGrouping(outgoing, areaSettings);
   addTown(outgoing, areaSettings);
   outgoing.set('tenant_id', tenantId);
   outgoing.set('locale', incoming.get('locale') || DEFAULT_V2_LOCALE);
@@ -83,6 +82,7 @@ export type V2Pin = {
   name: string | null;
   physical_address: Record<string, string | null | undefined> | null;
   coordinates: [number, number];
+  group_key?: string;
 };
 
 export type V2PinsResponse = {
@@ -114,6 +114,7 @@ export function toSearchPins(
     name: pin.name,
     address: formatAddressForDisplay(pin.physical_address),
     coordinates: pin.coordinates,
+    ...(pin.group_key && { groupKey: pin.group_key }),
   }));
 }
 

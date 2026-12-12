@@ -9,6 +9,7 @@ import {
   type V2Hit,
   type V2Question,
   type V2Response,
+  topNeedOf,
 } from './v2-contract';
 import { typedTownLine, type TypedTownLine } from './v2-typed-town';
 
@@ -73,7 +74,10 @@ export function foldFollowers(
       continue;
     }
     const { followers: _kept, ...card }: ResultType = result;
-    if (key && !hit.folded) leaders.set(key, card);
+    if (key && !hit.folded) {
+      card.groupKey = key;
+      leaders.set(key, card);
+    }
     out.push(card);
   }
   return out;
@@ -232,8 +236,6 @@ export function resultsNoteOf(
   }
   return undefined;
 }
-
-const topNeedOf = (code: string) => code.split('-').slice(0, 2).join('-');
 
 export function helpsWithItems(
   matched: readonly string[] | undefined,

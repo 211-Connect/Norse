@@ -7,6 +7,7 @@ import {
 } from '@tanstack/react-query';
 import { useReportResultsLoading } from './results-loading';
 import { atom, useAtom, useAtomValue, useSetAtom } from 'jotai';
+import { atomWithStorage, createJSONStorage } from 'jotai/utils';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
   createContext,
@@ -173,7 +174,7 @@ export function V2SeedProvider({
   return createElement(V2SeedContext.Provider, { value: seed }, children);
 }
 
-function useV2Locale(): string | undefined {
+export function useV2Locale(): string | undefined {
   const { i18n } = useTranslation();
   return i18n.language || undefined;
 }
@@ -280,7 +281,11 @@ function rememberAnswer(changes: V2Changes, next: URLSearchParams) {
   }
 }
 
-export const answerTrailAtom = atom<TrailEntry[]>([]);
+export const answerTrailAtom = atomWithStorage<TrailEntry[]>(
+  'v2-answer-trail',
+  [],
+  createJSONStorage<TrailEntry[]>(() => sessionStorage),
+);
 
 export const needLabelMemoryAtom = atom<Record<string, string>>({});
 

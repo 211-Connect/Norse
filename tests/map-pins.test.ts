@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
+  getCentralExtent,
   getCoreExtent,
   toPlacesSignature,
 } from '../src/app/(app)/shared/components/map/map-shared';
@@ -146,4 +147,41 @@ test('a page change keeps the signature of the same places', () => {
 test('a subtle circle is a solid colour halfway to white', () => {
   assert.equal(toSubtleColor('#000000'), '#808080');
   assert.equal(toSubtleColor('hsl(221, 83%, 53%)'), '#91B1F5');
+});
+
+test('central extent leaves one far pin out of the frame', () => {
+  const nearby: [number, number][] = Array.from({ length: 19 }, (_, i) => [
+    -122.3 + (i % 5) * 0.02,
+    47.6 + Math.floor(i / 5) * 0.02,
+  ]);
+  const extent = getCentralExtent([...nearby, [-117.4, 47.65]]);
+
+  assert.ok(extent);
+  assert.ok(extent[0][0] > -122.4 && extent[1][0] < -122.0);
+});
+
+test('central extent keeps every pin of a small set', () => {
+  assert.deepEqual(
+    getCentralExtent([
+      [-70, 25],
+      [-120, 47],
+      [-100, 40],
+    ]),
+    [
+      [-120, 25],
+      [-70, 47],
+    ],
+  );
+  assert.equal(getCentralExtent([]), null);
+});
+
+test('central extent drops the farthest tenth by distance from the centroid', () => {
+  const tight: [number, number][] = Array.from({ length: 18 }, (_, i) => [
+    i * 0.001,
+    0,
+  ]);
+  const extent = getCentralExtent([...tight, [5, 5], [-5, -5]]);
+
+  assert.ok(extent);
+  assert.ok(extent[1][0] < 1 && extent[0][0] > -1);
 });
