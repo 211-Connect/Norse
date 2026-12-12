@@ -7,6 +7,7 @@ const ONE_DAY = 24 * ONE_HOUR;
  * @type {import('next').NextConfig}
  **/
 const nextConfig = {
+  allowedDevOrigins: ['*.trycloudflare.com'],
   async headers() {
     const isProduction = process.env.NODE_ENV === 'production';
 
