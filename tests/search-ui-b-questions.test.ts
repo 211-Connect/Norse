@@ -29,12 +29,17 @@ test('B1: the phone popup holds 911 and 988 as tel: links, one help line each', 
   assert.match(html, /always-on-988-help/);
 });
 
-test('B1: the results panel carries no 911/988 row on the left', () => {
+test('B1: the results panel shows one phone icon; the 911/988 chips show only while the search box has focus', () => {
   const panel = read(
     `${APP}features/search/components/filter/filter-panel-v2.tsx`,
   );
-  assert.doesNotMatch(panel, /EmergencyLine/);
   assert.match(panel, /EmergencyPhone/);
+  assert.equal(panel.match(/<EmergencyLine/g)?.length, 1);
+  assert.match(panel, /FilterPanelV2EmergencyChips/);
+  const phone = read(`${APP}features/search/components/emergency-phone.tsx`);
+  assert.match(phone, /group-has-\[textarea:focus\]\/bar:hidden/);
+  const box = read(`${APP}shared/components/search/search-inline-box.tsx`);
+  assert.match(box, /group-has-\[textarea:focus\]\/bar:block/);
 });
 
 test('B3: no orange in the question components', () => {

@@ -51,11 +51,11 @@ export function NeedTabs({
             role="tab"
             aria-selected={selected}
             className={cn(
-              'h-7 shrink-0 rounded-full border px-2.5 text-xs font-medium whitespace-nowrap',
+              'h-12 shrink-0 rounded-full border px-5 text-base font-medium whitespace-nowrap',
               TAP_AREA_BELOW_MD_CLASS,
               selected
                 ? 'border-primary bg-primary text-primary-foreground'
-                : 'border-primary text-primary hover:bg-primary/10 bg-white',
+                : 'border-primary text-primary hover:bg-primary/10 bg-transparent',
             )}
             onClick={() => onSelect(tab.key)}
           >

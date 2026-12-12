@@ -45,9 +45,9 @@ const COUNT_RADIUS_PX = 9;
 const MAX_COUNT_RADIUS_PX = 11;
 
 /** How much larger a circle is while hovered, and while its popup is open. */
-const HOVER_GROWTH_PX = 2;
+const HOVER_SCALE = 1.5;
+const HOVER_MIN_RADIUS_PX = 7;
 const SELECTED_GROWTH_PX = 3;
-const LINKED_GROWTH_PX = 6;
 
 /** How far the circle behind a shared address sits, until its count shows. */
 const STACK_OFFSET_PX = 1.5;
@@ -128,18 +128,19 @@ const radiusAt = (zoom: number): ExpressionSpecification | number =>
       ]
     : valueAt(BASE_RADIUS, zoom);
 
-/** The active source's circles grow: a little on hover, more while selected. */
-const GROWTH: ExpressionSpecification = [
+/**
+ * The active source's circles grow: 1.5 times on hover (never under a minimum,
+ * so a hovered pin stays visible zoomed far out), more while selected.
+ */
+const activeRadiusAt = (zoom: number): ExpressionSpecification => [
   'case',
-  ['get', 'linked'],
-  LINKED_GROWTH_PX,
-  ['case', ['get', 'selected'], SELECTED_GROWTH_PX, HOVER_GROWTH_PX],
+  ['all', ['get', 'selected'], ['!', ['get', 'linked']]],
+  ['+', radiusAt(zoom), SELECTED_GROWTH_PX],
+  ['max', ['*', radiusAt(zoom), HOVER_SCALE], HOVER_MIN_RADIUS_PX],
 ];
 
 const toRadius = (tone: Tone) =>
-  byZoom((zoom) =>
-    tone === 'active' ? ['+', radiusAt(zoom), GROWTH] : radiusAt(zoom),
-  );
+  byZoom((zoom) => (tone === 'active' ? activeRadiusAt(zoom) : radiusAt(zoom)));
 
 /**
  * A count's image is drawn at its circle's radius at city level and scaled
@@ -150,19 +151,19 @@ const toCountIconSize = (tone: Tone) =>
     zoom >= COUNTS_MIN_ZOOM
       ? [
           '/',
-          tone === 'active' ? ['+', radiusAt(zoom), GROWTH] : radiusAt(zoom),
+          tone === 'active' ? activeRadiusAt(zoom) : radiusAt(zoom),
           COUNT_IMAGE_RADIUS,
         ]
       : 1,
   );
 
-const COUNT_ICON_IMAGE: ExpressionSpecification = [
+const toCountIconImage = (tone: Tone): ExpressionSpecification => [
   'image',
   [
     'concat',
     IMAGE_PREFIX,
     '/',
-    ['case', LINKED, 'linked', TONE],
+    tone === 'active' ? 'linked' : ['case', LINKED, 'linked', TONE],
     '/',
     ['case', ['>', RESOURCES, MAX_COUNT], 'many', ['to-string', RESOURCES]],
   ],
@@ -379,31 +380,11 @@ const addCircleLayers = (map: MapLibreMap, tone: Tone) => {
     layout: {
       // Higher keys draw later, so on top.
       'symbol-sort-key': STACK,
-      'icon-image': COUNT_ICON_IMAGE,
+      'icon-image': toCountIconImage(tone),
       'icon-size': toCountIconSize(tone),
       'icon-allow-overlap': true,
       'icon-ignore-placement': true,
       'icon-padding': 0,
-    },
-  });
-};
-
-const LINKED_RING_ID = 'result-points-linked-ring';
-const LINKED_RING_WIDTH_PX = 3;
-
-/** A blue ring round the linked circle, over its count too. */
-const addLinkedRing = (map: MapLibreMap) => {
-  map.addLayer({
-    id: LINKED_RING_ID,
-    type: 'circle',
-    source: ACTIVE_SOURCE_ID,
-    filter: ['get', 'linked'],
-    paint: {
-      'circle-color': getPalette().linked.fill,
-      'circle-opacity': 0,
-      'circle-stroke-color': getPalette().linked.fill,
-      'circle-stroke-width': LINKED_RING_WIDTH_PX,
-      'circle-radius': toRadius('active'),
     },
   });
 };
@@ -470,7 +451,6 @@ export const setPointsData = (map: MapLibreMap, points: MarkerDef[]) => {
   uploaded.set(map, signature);
 
   TONES.forEach((tone) => addCircleLayers(map, tone));
-  addLinkedRing(map);
 };
 
 /** The lowest result layer on the map, to draw an area under every circle; undefined before any. */
@@ -478,7 +458,6 @@ export const getLowestPointsLayerId = (map: MapLibreMap) =>
   TONES.map((tone) => layerIds(tone).stacks).find((id) => map.getLayer(id));
 
 export const removePointsLayer = (map: MapLibreMap) => {
-  if (map.getLayer(LINKED_RING_ID)) map.removeLayer(LINKED_RING_ID);
   [...TONES].reverse().forEach((tone) => {
     const ids = layerIds(tone);
     [ids.counts, ids.circles, ids.stacks].forEach((layer) => {

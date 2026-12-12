@@ -53,11 +53,13 @@ export function SearchInlineBox({
   belowSearch,
   locationAside,
   searchAside,
+  searchFocusAside,
   className,
 }: {
   belowSearch?: ReactNode;
   locationAside?: ReactNode;
   searchAside?: ReactNode;
+  searchFocusAside?: ReactNode;
   className?: string;
 }) {
   const { t } = useTranslation('common');
@@ -231,7 +233,7 @@ export function SearchInlineBox({
   }, [placeRetry]);
 
   return (
-    <div className="flex w-full min-w-0 flex-col items-start gap-3">
+    <div className="group/bar flex w-full min-w-0 flex-col items-start gap-3">
       {scrolledPast && (
         <button
           type="button"
@@ -278,7 +280,7 @@ export function SearchInlineBox({
               }
             }}
             style={{ fieldSizing: 'content' } as React.CSSProperties}
-            className="border-control-border focus-visible:ring-primary focus:border-primary block max-h-40 min-h-9 w-full resize-none rounded-lg border bg-white py-1 pr-12 pl-3 text-base shadow-sm outline-none focus:min-h-14 focus:py-3 focus:pr-14 focus:pl-4 focus:outline-none focus-visible:ring-2 focus-visible:outline-none md:focus:min-h-16"
+            className="border-control-border focus-visible:ring-primary focus:border-primary block max-h-40 min-h-9 w-full resize-none rounded-lg border bg-white py-1 pr-9 pl-3 text-base shadow-sm outline-none focus:min-h-14 focus:py-3 focus:pr-14 focus:pl-4 focus:outline-none focus-visible:ring-2 focus-visible:outline-none md:focus:min-h-16"
             data-testid="search-inline-input"
           />
           <button
@@ -290,18 +292,18 @@ export function SearchInlineBox({
             onMouseDown={(event) => event.preventDefault()}
             aria-busy={loading}
             className={cn(
-              "bg-primary text-primary-foreground absolute right-0.5 bottom-0.5 flex size-8 cursor-pointer items-center justify-center rounded-lg after:absolute after:-inset-1 after:content-[''] group-focus-within:right-2.5 group-focus-within:bottom-2.5 group-focus-within:size-9 disabled:opacity-60 md:group-focus-within:right-3 md:group-focus-within:bottom-3",
+              "bg-primary text-primary-foreground absolute right-1.5 bottom-[7px] flex size-5 cursor-pointer items-center justify-center rounded-full after:absolute after:-inset-2.5 after:content-[''] group-focus-within:right-2.5 group-focus-within:bottom-2.5 group-focus-within:size-9 group-focus-within:rounded-lg disabled:opacity-60 md:group-focus-within:right-3 md:group-focus-within:bottom-3",
               loading && 'disabled:opacity-100',
             )}
           >
             {loading ? (
               <Loader2
-                className="size-4 group-focus-within:size-5 motion-safe:animate-spin"
+                className="size-3 group-focus-within:size-5 motion-safe:animate-spin"
                 aria-hidden="true"
               />
             ) : (
               <ArrowUp
-                className="size-4 group-focus-within:size-5"
+                className="size-3 group-focus-within:size-5"
                 aria-hidden="true"
               />
             )}
@@ -309,6 +311,14 @@ export function SearchInlineBox({
         </form>
         {searchAside}
       </div>
+      {searchFocusAside && (
+        <div
+          className="hidden w-full group-has-[textarea:focus]/bar:block"
+          onMouseDown={(event) => event.preventDefault()}
+        >
+          {searchFocusAside}
+        </div>
+      )}
       <QueryLengthNote value={searchTerm} />
       {emptyError && (
         <p role="alert" className="text-red-700 text-sm font-semibold">
