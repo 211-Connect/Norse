@@ -31,6 +31,7 @@ export const OPERATIONS = {
   norse_api: [
     'search_v1',
     'search_v2',
+    'search_v2_pins',
     'search_predict',
     'search_rerank',
     'resource_get',
