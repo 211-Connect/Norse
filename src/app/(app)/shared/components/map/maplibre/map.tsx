@@ -569,6 +569,7 @@ export function Map({
       // Add maximum zoom constraint for fallback
       fitFrame(target, { padding: 0, zoom, maxZoom: 12 });
     }
+    if (!frameReady) framedKeyRef.current = null;
   }, [
     markers,
     points,
@@ -585,14 +586,14 @@ export function Map({
 
   useEffect(() => {
     const map: maplibregl.Map | null = mapLibreMap.current;
-    if (!map) return;
+    if (!map || !isGated) return;
 
     const onResize = () => setSizeTick((tick) => tick + 1);
     map.on('resize', onResize);
     return () => {
       map.off('resize', onResize);
     };
-  }, [center, zoom]);
+  }, [center, zoom, isGated]);
 
   useEffect(() => {
     const map: maplibregl.Map | null = mapLibreMap.current;

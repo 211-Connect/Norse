@@ -26,7 +26,11 @@ import {
   omitPagePins,
 } from '../utils/map-pins';
 import { useRegionArea } from '../hooks/useRegionArea';
-import { needTabSwitchingAtom, visibleCardIdsAtom } from '../v2/need-tab-state';
+import {
+  activeNeedTabAtom,
+  needTabSwitchingAtom,
+  visibleCardIdsAtom,
+} from '../v2/need-tab-state';
 import { useSearchPins } from '../hooks/useSearchPins';
 import { searchPointOf } from '../utils/fold-miles';
 import { MapLegend } from './map-legend';
@@ -76,6 +80,7 @@ export function MapContainer({ phoneView = false }: { phoneView?: boolean }) {
   const searchArea = regionArea?.geometry;
   const visibleIds = useAtomValue(visibleCardIdsAtom);
   const isSwitchingTab = useAtomValue(needTabSwitchingAtom);
+  const activeTab = useAtomValue(activeNeedTabAtom);
   const { pagePins, cardOfPin } = useMemo(() => {
     const pagePins: SearchPin[] = [];
     const cardOfPin = new Map<string, string>();
@@ -113,9 +118,10 @@ export function MapContainer({ phoneView = false }: { phoneView?: boolean }) {
   const coords = typedPoint ?? userCoords;
   const frameKey = useMemo(() => {
     const params = new URLSearchParams(urlParams?.toString());
-    params.delete('page');
+    if (pinsQuery) params.delete('page');
+    params.set('need_tab', activeTab);
     return params.toString();
-  }, [urlParams]);
+  }, [urlParams, pinsQuery, activeTab]);
   const framePoints = useMemo(
     () =>
       results
