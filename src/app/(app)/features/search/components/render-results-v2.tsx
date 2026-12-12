@@ -48,6 +48,7 @@ import {
 } from '../v2/need-tab-state';
 import { NoResultsCard } from './no-results-card';
 import { ResultsNoteView } from './results-note';
+import { SpellingLine } from './spelling-line';
 import { ResultsPlaceStep } from './results-place-step';
 import { ResultsSkeleton } from './results-skeleton';
 import { V2ErrorCard } from './v2-error-card';
@@ -404,6 +405,13 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
         ) : (
           <NoResultsCard />
         ))
+      )}
+      {data?.corrected_query && !isPlaceholderData && (
+        <SpellingLine
+          corrected={data.corrected_query}
+          typed={params.get('query') ?? ''}
+          onChange={write}
+        />
       )}
       {note && (
         <ResultsNoteView note={note} savedPlace={savedPlace} onChange={write} />
