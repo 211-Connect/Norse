@@ -1,0 +1,63 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import {
+  apiTabCountOf,
+  nextNeedTabs,
+  NO_NEED_TABS,
+  ownHitsTabOf,
+} from '../src/app/(app)/features/search/v2/need-tab-state';
+import { loadSlot } from '../src/app/(app)/features/search/v2/loaded-pages';
+
+const tabs = [
+  { key: 'all', label: 'All results', count: 9 },
+  { key: 'every', label: 'Matches all needs', count: 4 },
+  { key: 'N-FOD', label: 'Helps with Food', count: 7 },
+];
+const state = {
+  tabs,
+  active: 'every',
+  holdsOwnHits: true,
+  search: 'q=food',
+};
+
+test('nextNeedTabs: a refetch keeps the last tabs and the active tab', () => {
+  const fresh = { ...state, active: 'all' };
+  assert.equal(nextNeedTabs(state, fresh, true), state);
+  assert.equal(nextNeedTabs(state, fresh, false), fresh);
+  assert.equal(nextNeedTabs(NO_NEED_TABS, fresh, true), NO_NEED_TABS);
+});
+
+test('ownHitsTabOf: the pick wins at once, before the effect-written active', () => {
+  assert.equal(ownHitsTabOf(state, 'q=food', null), 'every');
+  assert.equal(ownHitsTabOf(state, 'q=food', 'N-FOD'), 'N-FOD');
+  assert.equal(ownHitsTabOf(state, 'q=food', 'N-GONE'), 'every');
+});
+
+test('ownHitsTabOf: nothing for another search or a state without own hits', () => {
+  assert.equal(ownHitsTabOf(state, 'q=rent', 'N-FOD'), null);
+  assert.equal(
+    ownHitsTabOf({ ...state, holdsOwnHits: false }, 'q=food', 'N-FOD'),
+    null,
+  );
+  assert.equal(ownHitsTabOf(NO_NEED_TABS, '', null), null);
+});
+
+test('apiTabCountOf: the count of the picked tab; null on All or another search', () => {
+  assert.equal(apiTabCountOf(state, 'q=food', 'N-FOD'), 7);
+  assert.equal(apiTabCountOf(state, 'q=food', null), 4);
+  assert.equal(apiTabCountOf({ ...state, tabs: [] }, 'q=food', 'all'), null);
+  assert.equal(apiTabCountOf(state, 'q=food', 'all'), null);
+  assert.equal(apiTabCountOf(state, 'q=rent', 'N-FOD'), null);
+});
+
+test('loadSlot: A -> B -> A mid-load keeps A busy, so no second fetch starts', () => {
+  const slot = loadSlot();
+  assert.equal(slot.start('A'), true);
+  assert.equal(slot.start('B'), true);
+  assert.equal(slot.busyFor('A'), true);
+  assert.equal(slot.start('A'), false);
+  slot.end('A');
+  assert.equal(slot.busyFor('A'), false);
+  assert.equal(slot.busyFor('B'), true);
+});

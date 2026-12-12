@@ -80,10 +80,10 @@ export function useLoadMorePages(input: {
   );
   const pages =
     state.key === key ? state.pages : (REMEMBERED.get(key) ?? NO_PAGES);
-  const [loadingKey, setLoadingKey] = useState<string | null>(null);
+  const [loadingKeys, setLoadingKeys] = useState<readonly string[]>([]);
   const [failedKey, setFailedKey] = useState<string | null>(null);
   const slot = useRef(loadSlot());
-  const loading = loadingKey === key;
+  const loading = loadingKeys.includes(key);
   const failed = failedKey === key;
 
   const next = enabled
@@ -98,7 +98,7 @@ export function useLoadMorePages(input: {
 
   const loadMore = useCallback(() => {
     if (next === null || !limit || !slot.current.start(key)) return;
-    setLoadingKey(key);
+    setLoadingKeys((current) => [...current, key]);
     setFailedKey(null);
     const call = new URLSearchParams(withoutPage.toString());
     call.set('page', String(next));
@@ -137,7 +137,7 @@ export function useLoadMorePages(input: {
       .catch(() => setFailedKey(key))
       .finally(() => {
         slot.current.end(key);
-        setLoadingKey((current) => (current === key ? null : current));
+        setLoadingKeys((current) => current.filter((k) => k !== key));
       });
   }, [
     next,

@@ -36,6 +36,7 @@ import { NeedTabs } from './need-tabs';
 import {
   needTabPickAtom,
   needTabsAtom,
+  nextNeedTabs,
   NO_NEED_TABS,
   tabTotalAtom,
   needTabSwitchingAtom,
@@ -286,15 +287,17 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     return () => setTabTotal(null);
   }, [scopedTotal, setTabTotal]);
   useEffect(() => {
-    setNeedTabs(
-      isPlaceholderData
-        ? NO_NEED_TABS
-        : {
-            tabs,
-            active: activeTab,
-            holdsOwnHits: apiTabResults !== null,
-            search: atomSearch,
-          },
+    setNeedTabs((previous) =>
+      nextNeedTabs(
+        previous,
+        {
+          tabs,
+          active: activeTab,
+          holdsOwnHits: apiTabResults !== null,
+          search: atomSearch,
+        },
+        isPlaceholderData,
+      ),
     );
   }, [
     tabs,

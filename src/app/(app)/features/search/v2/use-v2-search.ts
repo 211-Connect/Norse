@@ -64,14 +64,10 @@ import {
   type V2Response,
 } from './v2-contract';
 
+import { listOf as list, useStableList } from './stable-list';
+
 export * from './v2-contract';
 export { v2CallString };
-
-const list = (value: string | null) =>
-  (value ?? '')
-    .split(',')
-    .map((v) => v.trim())
-    .filter(Boolean);
 
 export function useV2Url() {
   const raw = useSearchParams()!;
@@ -89,7 +85,7 @@ export function useV2Url() {
     return own;
   }, [raw, foreignUrgency]);
   const needsParam = withoutNX(params.get('needs'));
-  const needs = useMemo(() => list(needsParam), [needsParam]);
+  const needs = useStableList(needsParam);
   return {
     params,
     foreignUrgency,

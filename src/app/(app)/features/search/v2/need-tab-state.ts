@@ -3,7 +3,7 @@
 import { atom, useSetAtom, useStore } from 'jotai';
 import { useCallback, useEffect, useRef } from 'react';
 
-import type { NeedTab } from './v2-contract';
+import { resolveNeedTab, type NeedTab } from './v2-contract';
 
 export const TAB_SWITCH_MS = 250;
 
@@ -21,9 +21,31 @@ export const needTabsFor = (state: NeedTabsState, search: string) =>
 
 export const needTabsAtom = atom<NeedTabsState>(NO_NEED_TABS);
 
-export const ownHitsTabOf = (state: NeedTabsState, search: string) => {
-  const { active, holdsOwnHits } = needTabsFor(state, search);
-  return holdsOwnHits === true ? active : null;
+export const nextNeedTabs = (
+  previous: NeedTabsState,
+  next: NeedTabsState,
+  isPlaceholderData: boolean,
+) => (isPlaceholderData ? previous : next);
+
+export const ownHitsTabOf = (
+  state: NeedTabsState,
+  search: string,
+  picked: string | null,
+) => {
+  const { tabs, holdsOwnHits } = needTabsFor(state, search);
+  return holdsOwnHits === true ? resolveNeedTab(tabs, picked) : null;
+};
+
+export const apiTabCountOf = (
+  state: NeedTabsState,
+  search: string,
+  picked: string | null,
+) => {
+  const { tabs } = needTabsFor(state, search);
+  const active = resolveNeedTab(tabs, picked);
+  return active === 'all'
+    ? null
+    : (tabs.find((tab) => tab.key === active)?.count ?? null);
 };
 
 export const activeNeedTabAtom = atom((get) => get(needTabsAtom).active);

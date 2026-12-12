@@ -17,8 +17,9 @@ import {
   useSearchResults,
 } from '../context/search-results-context';
 import {
+  apiTabCountOf,
+  needTabPickAtom,
   needTabsAtom,
-  needTabsFor,
   ownHitsTabOf,
   searchWithoutTab,
 } from '../v2/need-tab-state';
@@ -74,14 +75,12 @@ export function V2ResultsBridge({
     ? cappedListTotal(v2.totalResults, search.showAllResultsOnMap)
     : null;
   const tabState = useAtomValue(needTabsAtom);
+  const pick = useAtomValue(needTabPickAtom);
   const tabSearch = searchWithoutTab(params.toString());
-  const apiTabKey = ownHitsTabOf(tabState, tabSearch);
-  const apiTabCount = (() => {
-    const { tabs, active } = needTabsFor(tabState, tabSearch);
-    return active === 'all'
-      ? null
-      : (tabs.find((tab) => tab.key === active)?.count ?? null);
-  })();
+  const pickedTab =
+    pick && pick.search === tabSearch ? pick.key : params.get('need_tab');
+  const apiTabKey = ownHitsTabOf(tabState, tabSearch, pickedTab);
+  const apiTabCount = apiTabCountOf(tabState, tabSearch, pickedTab);
   const apiTabFirst = useMemo(() => {
     const hits = apiTabKey ? apiTabHitsOf(data?.need_tabs, apiTabKey) : null;
     return data && hits

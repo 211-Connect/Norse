@@ -29,17 +29,17 @@ export function appendNew<T extends { _id: string }>(
 }
 
 export function loadSlot() {
-  let owner: string | null = null;
+  const busy = new Set<string>();
   return {
     start(key: string) {
-      if (owner === key) return false;
-      owner = key;
+      if (busy.has(key)) return false;
+      busy.add(key);
       return true;
     },
     end(key: string) {
-      if (owner === key) owner = null;
+      busy.delete(key);
     },
-    busyFor: (key: string) => owner === key,
+    busyFor: (key: string) => busy.has(key),
   };
 }
 
