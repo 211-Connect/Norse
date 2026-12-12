@@ -32,3 +32,42 @@ test('appendNew: drops results that an earlier page already showed', () => {
     [{ _id: 'c' }],
   );
 });
+
+import {
+  listWithLoaded,
+  loadSlot,
+} from '../src/app/(app)/features/search/v2/loaded-pages';
+import {
+  needTabsFor,
+  NO_NEED_TABS,
+} from '../src/app/(app)/features/search/v2/need-tab-state';
+
+test('loadSlot: a tab change mid-load frees the slot for the new key', () => {
+  const slot = loadSlot();
+  assert.equal(slot.start('all|2'), true);
+  assert.equal(slot.start('all|2'), false);
+  assert.equal(slot.start('food|2'), true);
+  slot.end('all|2');
+  assert.equal(slot.busyFor('food|2'), true);
+  slot.end('food|2');
+  assert.equal(slot.busyFor('food|2'), false);
+});
+
+test('listWithLoaded: loaded tab pages follow the tab first page, never the All page', () => {
+  const all = [{ _id: 'a1' }, { _id: 'a2' }];
+  const tab = [{ _id: 't1' }];
+  const more = [{ _id: 't2' }];
+  assert.deepEqual(listWithLoaded(all, tab, more), [tab[0], more[0]]);
+  assert.deepEqual(listWithLoaded(all, null, more), [...all, ...more]);
+});
+
+test('needTabsFor: tab state from another search is empty', () => {
+  const state = {
+    tabs: [{ key: 'N-FOD', label: 'Food', count: 3 }],
+    active: 'N-FOD',
+    holdsOwnHits: true,
+    search: 'q=food',
+  };
+  assert.equal(needTabsFor(state, 'q=food'), state);
+  assert.equal(needTabsFor(state, 'q=rent'), NO_NEED_TABS);
+});

@@ -7,19 +7,24 @@ import type { NeedTab } from './v2-contract';
 
 export const TAB_SWITCH_MS = 250;
 
-export const needTabsAtom = atom<{
+export type NeedTabsState = {
   tabs: NeedTab[];
   active: string;
   holdsOwnHits?: boolean;
-}>({
-  tabs: [],
-  active: 'all',
-});
+  search?: string;
+};
 
-export const ownHitsTabAtom = atom((get) => {
-  const { active, holdsOwnHits } = get(needTabsAtom);
+export const NO_NEED_TABS: NeedTabsState = { tabs: [], active: 'all' };
+
+export const needTabsFor = (state: NeedTabsState, search: string) =>
+  state.search === search ? state : NO_NEED_TABS;
+
+export const needTabsAtom = atom<NeedTabsState>(NO_NEED_TABS);
+
+export const ownHitsTabOf = (state: NeedTabsState, search: string) => {
+  const { active, holdsOwnHits } = needTabsFor(state, search);
   return holdsOwnHits === true ? active : null;
-});
+};
 
 export const activeNeedTabAtom = atom((get) => get(needTabsAtom).active);
 

@@ -2,6 +2,7 @@
 
 import { useAtomValue, useSetAtom } from 'jotai';
 import { Fragment, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 
 import { LabeledLine } from '@/app/(app)/features/resource/components/resource-components/labeled-line';
@@ -35,6 +36,7 @@ import { NeedTabs } from './need-tabs';
 import {
   needTabPickAtom,
   needTabsAtom,
+  NO_NEED_TABS,
   tabTotalAtom,
   needTabSwitchingAtom,
   searchWithoutTab,
@@ -132,6 +134,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
   );
   const pick = useAtomValue(needTabPickAtom);
   const urlSearch = searchWithoutTab(params.toString());
+  const atomSearch = searchWithoutTab(useSearchParams()!.toString());
   const pickedTab =
     pick && pick.search === urlSearch ? pick.key : params.get('need_tab');
   const apiActiveTab = resolveNeedTab(apiTabs, pickedTab);
@@ -283,18 +286,30 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     return () => setTabTotal(null);
   }, [scopedTotal, setTabTotal]);
   useEffect(() => {
-    setNeedTabs({
-      tabs,
-      active: activeTab,
-      holdsOwnHits: apiTabResults !== null,
-    });
-  }, [tabs, activeTab, apiTabResults, setNeedTabs]);
+    setNeedTabs(
+      isPlaceholderData
+        ? NO_NEED_TABS
+        : {
+            tabs,
+            active: activeTab,
+            holdsOwnHits: apiTabResults !== null,
+            search: atomSearch,
+          },
+    );
+  }, [
+    tabs,
+    activeTab,
+    apiTabResults,
+    setNeedTabs,
+    isPlaceholderData,
+    atomSearch,
+  ]);
   useEffect(() => {
     setVisibleIds(visibleIds);
   }, [visibleIds, setVisibleIds]);
   useEffect(
     () => () => {
-      setNeedTabs({ tabs: [], active: 'all' });
+      setNeedTabs(NO_NEED_TABS);
       setVisibleIds(null);
     },
     [setNeedTabs, setVisibleIds],

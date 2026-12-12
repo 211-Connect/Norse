@@ -2,6 +2,7 @@
 
 import { useAtomValue } from 'jotai';
 import dynamic from 'next/dynamic';
+import { useSearchParams } from 'next/navigation';
 import { Ellipsis } from 'lucide-react';
 import { type ReactNode, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -10,7 +11,12 @@ import { Button } from '@/app/(app)/shared/components/ui/button';
 import { TAP_AREA_BELOW_MD_CLASS } from '@/app/(app)/shared/lib/tap-area';
 import { cn } from '@/app/(app)/shared/lib/utils';
 
-import { needTabsAtom, useSelectNeedTab } from '../v2/need-tab-state';
+import {
+  needTabsAtom,
+  needTabsFor,
+  searchWithoutTab,
+  useSelectNeedTab,
+} from '../v2/need-tab-state';
 import { useTabScrollMemory } from '../v2/use-tab-scroll-memory';
 import { NeedTabs } from './need-tabs';
 
@@ -24,7 +30,11 @@ export function ResultsToolbarV2({ tools }: { tools: ReactNode | null }) {
   const { t } = useTranslation('page-search');
   const [open, setOpen] = useState(false);
   const panelId = useId();
-  const { tabs, active } = useAtomValue(needTabsAtom);
+  const params = useSearchParams();
+  const { tabs, active } = needTabsFor(
+    useAtomValue(needTabsAtom),
+    searchWithoutTab(params?.toString() ?? ''),
+  );
   const selectTab = useSelectNeedTab();
   useTabScrollMemory();
   return (

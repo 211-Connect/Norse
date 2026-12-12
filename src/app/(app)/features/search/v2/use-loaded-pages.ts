@@ -12,7 +12,7 @@ import {
 
 import type { ResultType } from '@/app/(app)/shared/store/results';
 
-import { appendNew, nextPageOf } from './loaded-pages';
+import { appendNew, loadSlot, nextPageOf } from './loaded-pages';
 import { v2CallString, v2PrefetchOptions, useV2Locale } from './use-v2-search';
 import type { V2Hit } from './v2-contract';
 import { v2Results } from './v2-results';
@@ -80,9 +80,11 @@ export function useLoadMorePages(input: {
   );
   const pages =
     state.key === key ? state.pages : (REMEMBERED.get(key) ?? NO_PAGES);
-  const [loading, setLoading] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const busy = useRef(false);
+  const [loadingKey, setLoadingKey] = useState<string | null>(null);
+  const [failedKey, setFailedKey] = useState<string | null>(null);
+  const slot = useRef(loadSlot());
+  const loading = loadingKey === key;
+  const failed = failedKey === key;
 
   const next = enabled
     ? nextPageOf({
@@ -95,10 +97,9 @@ export function useLoadMorePages(input: {
     : null;
 
   const loadMore = useCallback(() => {
-    if (next === null || busy.current || !limit) return;
-    busy.current = true;
-    setLoading(true);
-    setFailed(false);
+    if (next === null || !limit || !slot.current.start(key)) return;
+    setLoadingKey(key);
+    setFailedKey(null);
     const call = new URLSearchParams(withoutPage.toString());
     call.set('page', String(next));
     queryClient
@@ -133,10 +134,10 @@ export function useLoadMorePages(input: {
         remember(key, merged);
         setState({ key, pages: merged });
       })
-      .catch(() => setFailed(true))
+      .catch(() => setFailedKey(key))
       .finally(() => {
-        busy.current = false;
-        setLoading(false);
+        slot.current.end(key);
+        setLoadingKey((current) => (current === key ? null : current));
       });
   }, [
     next,

@@ -16,7 +16,12 @@ import {
   SearchResultsProvider,
   useSearchResults,
 } from '../context/search-results-context';
-import { activeTabCountAtom, ownHitsTabAtom } from '../v2/need-tab-state';
+import {
+  needTabsAtom,
+  needTabsFor,
+  ownHitsTabOf,
+  searchWithoutTab,
+} from '../v2/need-tab-state';
 import { useV2Facets, useV2Search } from '../v2/use-v2-search';
 import {
   apiTabHitsOf,
@@ -26,6 +31,7 @@ import {
 import { searchResponsePins, v2PinsPageQuery } from '../v2/v2-pins';
 import { cappedListTotal } from '../v2/v2-server-plan';
 import { v2CallFailed, v2Results } from '../v2/v2-results';
+import { listWithLoaded } from '../v2/loaded-pages';
 import { LoadedPagesContext, useLoadMorePages } from '../v2/use-loaded-pages';
 import { v2PageCap } from '../v2/v2-server-plan';
 import { ResultsEvents } from './results-events';
@@ -67,8 +73,15 @@ export function V2ResultsBridge({
   const capped = v2
     ? cappedListTotal(v2.totalResults, search.showAllResultsOnMap)
     : null;
-  const apiTabKey = useAtomValue(ownHitsTabAtom);
-  const apiTabCount = useAtomValue(activeTabCountAtom);
+  const tabState = useAtomValue(needTabsAtom);
+  const tabSearch = searchWithoutTab(params.toString());
+  const apiTabKey = ownHitsTabOf(tabState, tabSearch);
+  const apiTabCount = (() => {
+    const { tabs, active } = needTabsFor(tabState, tabSearch);
+    return active === 'all'
+      ? null
+      : (tabs.find((tab) => tab.key === active)?.count ?? null);
+  })();
   const apiTabFirst = useMemo(() => {
     const hits = apiTabKey ? apiTabHitsOf(data?.need_tabs, apiTabKey) : null;
     return data && hits
@@ -146,7 +159,11 @@ export function V2ResultsBridge({
                   ...base,
                   region: areaFromWords(data) ?? base.region,
                   results: v2
-                    ? [...v2.results, ...loaded.extraResults]
+                    ? listWithLoaded(
+                        v2.results,
+                        apiTabFirst,
+                        loaded.extraResults,
+                      )
                     : base.results,
                   ...(v2
                     ? cappedListTotal(

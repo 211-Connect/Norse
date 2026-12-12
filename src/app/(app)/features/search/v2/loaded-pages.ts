@@ -27,3 +27,26 @@ export function appendNew<T extends { _id: string }>(
   const seen = new Set(loaded.map((item) => item._id));
   return incoming.filter((item) => !seen.has(item._id));
 }
+
+export function loadSlot() {
+  let owner: string | null = null;
+  return {
+    start(key: string) {
+      if (owner === key) return false;
+      owner = key;
+      return true;
+    },
+    end(key: string) {
+      if (owner === key) owner = null;
+    },
+    busyFor: (key: string) => owner === key,
+  };
+}
+
+export function listWithLoaded<T>(
+  firstPage: readonly T[],
+  tabFirstPage: readonly T[] | null,
+  loaded: readonly T[],
+): T[] {
+  return [...(tabFirstPage ?? firstPage), ...loaded];
+}
