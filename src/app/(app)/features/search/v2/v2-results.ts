@@ -62,6 +62,30 @@ export function hitToResult(
   ) as unknown as ResultType;
 }
 
+const facetDefinitionsOf = (
+  data: V2Response | null | undefined,
+  locale: string,
+) =>
+  Object.fromEntries(
+    (Array.isArray(data?.facets) ? data.facets : []).map((f) => [
+      f.key,
+      { [locale]: f.name?.locale, en: f.name?.en },
+    ]),
+  );
+
+export function crisisMoreResults(
+  data: V2Response | null | undefined,
+  locale = 'en',
+  exclude: readonly string[] = [],
+): ResultType[] {
+  const hits = data?.crisis_more;
+  if (!Array.isArray(hits)) return [];
+  const facetDefinitions = facetDefinitionsOf(data, locale);
+  return hits
+    .filter((hit) => !exclude.includes(hit._id))
+    .map((hit) => hitToResult(hit, facetDefinitions, locale));
+}
+
 export function foldFollowers(
   entries: readonly { hit: V2Hit; result: ResultType }[],
 ): ResultType[] {
@@ -93,12 +117,7 @@ export function v2Results(
   if (!data || !Array.isArray(hits)) return null;
   const v1ById = new Map(v1.map((result) => [result._id, result]));
 
-  const facetDefinitions = Object.fromEntries(
-    (Array.isArray(data.facets) ? data.facets : []).map((f) => [
-      f.key,
-      { [locale]: f.name?.locale, en: f.name?.en },
-    ]),
-  );
+  const facetDefinitions = facetDefinitionsOf(data, locale);
   return {
     results: foldFollowers(
       hits.map((hit) => ({

@@ -355,6 +355,8 @@
   "v2_your_answers": "Sus respuestas",
   "v2_crisis_support_label": "Apoyo en crisis",
   "v2_crisis_more_results": "Más resultados",
+  "v2_crisis_show_more": "Mostrar más líneas de crisis ({{count}})",
+  "v2_crisis_show_fewer": "Mostrar menos",
   "v2_crisis_prompt": "¿Usted u otra persona está en peligro en este momento?",
   "v2_crisis_yes_now": "Sí, alguien está en peligro",
   "v2_crisis_okay": "No, mostrar los resultados normales",

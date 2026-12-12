@@ -67,5 +67,5 @@ test('render-results: the card wrapper element exists only with the v2 switch on
     'utf8',
   );
   assert.match(s, /return v2 \? \(\s*<div[\s\S]*?data-search-result/);
-  assert.match(s, /<Fragment key=\{result\._id\}>\{card\}<\/Fragment>/);
+  assert.match(s, /<Fragment key=\{result\._id\}>\s*\{card\}\s*\{crisisMoreBlock\}\s*<\/Fragment>/);
 });

@@ -1,7 +1,7 @@
 'use client';
 
 import { useAtomValue, useSetAtom } from 'jotai';
-import { Fragment, useEffect, useMemo } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { LabeledLine } from '@/app/(app)/features/resource/components/resource-components/labeled-line';
@@ -45,6 +45,7 @@ import { ResultsSkeleton } from './results-skeleton';
 import { V2ErrorCard } from './v2-error-card';
 import { useV2Failure } from './v2-failure-context';
 import {
+  crisisMoreResults,
   helpsWithItems,
   v2ResultsPending,
   nonCrisisCount,
@@ -66,7 +67,7 @@ type RenderResultsV2Props = {
 };
 
 export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
-  const { t } = useTranslation('common');
+  const { t, i18n } = useTranslation('common');
   const { t: tSearch } = useTranslation('page-search');
   const {
     results: fetched,
@@ -84,6 +85,14 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     [view, currentPage, data],
   );
   const highlighted = view === 'high' && crisisIds.length > 0;
+  const [moreOpen, setMoreOpen] = useState(false);
+  const crisisMore = useMemo(
+    () =>
+      highlighted && currentPage === 1
+        ? crisisMoreResults(data, i18n.language, crisisIds)
+        : [],
+    [highlighted, currentPage, data, i18n.language, crisisIds],
+  );
   const results = useMemo(
     () => orderCrisisResults(fetched, crisisIds, highlighted ? 'high' : 'none'),
     [fetched, crisisIds, highlighted],
@@ -415,6 +424,43 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
           </>
         );
 
+        const crisisMoreBlock = highlighted &&
+          i === crisisIds.length - 1 &&
+          crisisMore.length > 0 && (
+            <div
+              data-testid="crisis-more-lines"
+              className="flex flex-col gap-3"
+            >
+              <button
+                type="button"
+                aria-expanded={moreOpen}
+                data-testid="crisis-more-toggle"
+                className="text-sm font-semibold text-red-700 underline"
+                onClick={() => setMoreOpen((open) => !open)}
+              >
+                {moreOpen
+                  ? t('v2_crisis_show_fewer', 'Show fewer')
+                  : t(
+                      'v2_crisis_show_more',
+                      'Show more crisis lines ({{count}})',
+                      { count: crisisMore.length },
+                    )}
+              </button>
+              {moreOpen &&
+                crisisMore.map((line) => (
+                  <CardLayoutRenderer
+                    key={line._id}
+                    result={line}
+                    layout={cardLayout}
+                    distance={distanceOf(line)}
+                    highlight={{
+                      label: t('v2_crisis_support_label', 'Crisis support'),
+                    }}
+                  />
+                ))}
+            </div>
+          );
+
         return v2 ? (
           <div
             key={result._id}
@@ -423,9 +469,13 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
             data-needs-group={group ?? undefined}
           >
             {card}
+            {crisisMoreBlock}
           </div>
         ) : (
-          <Fragment key={result._id}>{card}</Fragment>
+          <Fragment key={result._id}>
+            {card}
+            {crisisMoreBlock}
+          </Fragment>
         );
       })}
     </>

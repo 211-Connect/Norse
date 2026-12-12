@@ -371,6 +371,8 @@
   "v2_your_answers": "Your answers",
   "v2_crisis_support_label": "Crisis support",
   "v2_crisis_more_results": "More results",
+  "v2_crisis_show_more": "Show more crisis lines ({{count}})",
+  "v2_crisis_show_fewer": "Show fewer",
   "v2_crisis_prompt": "Are you or someone else in danger right now?",
   "v2_crisis_yes_now": "Yes, someone is in danger",
   "v2_crisis_okay": "No, show me normal results",

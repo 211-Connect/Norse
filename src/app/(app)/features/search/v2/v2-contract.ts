@@ -119,6 +119,7 @@ export type V2Response = {
     hits: { total?: { value: number } | number; hits: V2Hit[] };
   };
 
+  crisis_more?: V2Hit[];
   weak_match?: boolean;
   nearby?: 'some' | 'none';
   grouped_by?: 'service' | 'location';
@@ -407,6 +408,7 @@ export function resolveNeedTab(
 const PER_QUERY = [
   'need_tab',
   'urgency',
+  'crisis',
   'needs',
   'passed_needs',
   'asked',
@@ -441,7 +443,13 @@ export function nextV2Params(
   return next;
 }
 
-const ANSWER_KEYS = ['urgency', 'needs', 'passed_needs', 'asked'] as const;
+const ANSWER_KEYS = [
+  'urgency',
+  'crisis',
+  'needs',
+  'passed_needs',
+  'asked',
+] as const;
 
 export function withKeptAnswers(
   url: string,
