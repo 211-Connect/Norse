@@ -6,7 +6,11 @@ export function addTown(
   outgoing: URLSearchParams,
   search: TownSource | null | undefined,
 ): void {
-  if (search?.typedTownV2 !== true) outgoing.set('town', 'off');
+  if (search?.typedTownV2 !== true || outgoing.get('town') === 'off') {
+    outgoing.set('town', 'off');
+  } else {
+    outgoing.delete('town');
+  }
 }
 
 export type TypedTownLine =

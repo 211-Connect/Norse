@@ -38,6 +38,7 @@ test('setting on: no town param, except the undo town=off from the URL; junk val
   assert.equal(get(buildPinsUrl('http://api', undone, 't', on), 'town'), 'off');
   const junk = new URLSearchParams('query=food&town=../x');
   assert.equal(get(buildV2Url('http://api', junk, 't', on), 'town'), null);
+  assert.equal(get(buildPinsUrl('http://api', junk, 't', on), 'town'), null);
 });
 
 test('the call string (cache key) carries town', () => {
