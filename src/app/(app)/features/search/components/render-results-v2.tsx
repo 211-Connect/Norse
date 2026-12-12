@@ -29,6 +29,7 @@ import {
   needLabelsOf,
   v2ResultsPending,
   weakMatchText,
+  nonCrisisCount,
   weakNoteWithHits,
 } from '../v2/v2-results';
 import { isV2QueryTooLong } from '../v2/query-length';
@@ -113,7 +114,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
       ? undefined
       : weakNoteWithHits({
           weak,
-          resultCount: results.length,
+          resultCount: nonCrisisCount(results, data?.search.hits.hits ?? []),
           contactNumber,
         });
   const noMatch =

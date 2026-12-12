@@ -5,6 +5,7 @@ import type { ResultType } from '../src/app/(app)/shared/store/results';
 import {
   hitToResult,
   weakMatchText,
+  nonCrisisCount,
   weakNoteWithHits,
   v2Results,
   v2CallFailed,
@@ -247,4 +248,10 @@ test('weakNoteWithHits: hits without weak_match show no note', () => {
     weakNoteWithHits({ weak: false, resultCount: 5, contactNumber: '555' }),
     undefined,
   );
+});
+
+test('nonCrisisCount: crisis pins alone do not count as results for the weak note', () => {
+  const hits = [{ _id: 'p1', crisis_pin: true as const }, { _id: 'r1' }];
+  assert.equal(nonCrisisCount([{ _id: 'p1' }], hits), 0);
+  assert.equal(nonCrisisCount([{ _id: 'p1' }, { _id: 'r1' }], hits), 1);
 });

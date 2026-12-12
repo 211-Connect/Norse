@@ -3,7 +3,12 @@ import type { ResultType } from '@/app/(app)/shared/store/results';
 import { transformFacetsToArray } from '@/app/(app)/shared/utils/toFacetsWithTranslation';
 import { ensureUrlProtocol } from '@/utils';
 
-import { totalOf, type V2Hit, type V2Response } from './v2-contract';
+import {
+  crisisPinsOf,
+  totalOf,
+  type V2Hit,
+  type V2Response,
+} from './v2-contract';
 
 const obj = (value: unknown): Record<string, any> =>
   value && typeof value === 'object' ? (value as Record<string, any>) : {};
@@ -125,6 +130,14 @@ export function weakMatchText(
     text ||
     `No results found for your search. Need help? Call ${contactNumber ?? '211'}.`
   );
+}
+
+export function nonCrisisCount(
+  results: readonly Pick<ResultType, '_id'>[],
+  hits: Parameters<typeof crisisPinsOf>[0],
+): number {
+  const pins = new Set(crisisPinsOf(hits));
+  return results.filter((result) => !pins.has(result._id)).length;
 }
 
 export function weakNoteWithHits({
