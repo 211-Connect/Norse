@@ -107,7 +107,7 @@ export function V2ResultsBridge({
     retrying: isFetching,
   };
   return (
-    <IsV2Context.Provider value={Boolean(v2)}>
+    <IsV2Context.Provider value={Boolean(query)}>
       {events && (
         <ResultsEvents
           results={events.results}
@@ -156,7 +156,9 @@ export function V2ResultsBridge({
                   filters: facets ?? base.filters,
                   pinsQuery: query ? v2PinsQuery : base.pinsQuery,
                   ...(query && {
-                    pins: isPlaceholderData ? null : searchResponsePins(data),
+                    pins: isPlaceholderData
+                      ? undefined
+                      : searchResponsePins(data),
                   }),
                 }
           }

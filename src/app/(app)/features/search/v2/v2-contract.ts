@@ -103,6 +103,7 @@ export type V2ResponsePin = {
   lat: number;
   lng: number;
   name: string | null;
+  service_at_location_id?: string | null;
   group_key?: string;
   needs: string[];
 };
@@ -252,10 +253,11 @@ export const emptyShowsCrisisLines = (
 export const MAX_CRISIS_PINS = 3;
 
 export function crisisPinsOf(
-  hits: readonly Pick<V2Hit, '_id' | '_source' | 'crisis_pin'>[],
+  hits: readonly Pick<V2Hit, '_id' | '_source' | 'crisis_pin' | 'folded'>[],
 ): string[] {
   const ids: string[] = [];
   for (const hit of hits) {
+    if (hit.folded) continue;
     if (hit.crisis_pin !== true || ids.length >= MAX_CRISIS_PINS) break;
     ids.push(hit._id);
   }
@@ -315,7 +317,9 @@ export function hotlinesOf(q?: Pick<V2Question, 'hotlines'>): V2Hotline[] {
 }
 
 const needCovers = (pick: string, code: string) =>
-  code === pick || code.startsWith(`${pick}-`) || pick.startsWith(`${code}-`);
+  code === pick ||
+  code.startsWith(`${pick}-`) ||
+  pick.startsWith(`${code}-`);
 
 export type NeedsGroup = 'all' | 'some' | 'none';
 
@@ -497,12 +501,35 @@ export function pickedNeedChips(
   });
 }
 
+export const needsNoMatchText = (
+  needs: readonly string[],
+  labels: ReadonlyMap<string, string>,
+): string => {
+  const names = pickedNeedChips(needs, labels).map((chip) => chip.label);
+  return names.length > 0 ? `for ${names.join(' or ')}` : 'for your answers';
+};
+
 export const withoutNeed = (
   needs: readonly string[],
   code: string,
 ): V2Changes => ({ needs: needs.filter((n) => n !== code) });
 
 export type TrailEntry = { query: string; params: string };
+
+export function dropNeedFromTrail(
+  trail: readonly TrailEntry[],
+  code: string,
+): TrailEntry[] {
+  return trail.map((entry) => {
+    const params = new URLSearchParams(entry.params);
+    const kept = (params.get('needs') ?? '')
+      .split(',')
+      .filter((need) => need && need !== code);
+    if (kept.length > 0) params.set('needs', kept.join(','));
+    else params.delete('needs');
+    return { ...entry, params: params.toString() };
+  });
+}
 
 export const pushTrail = (
   trail: readonly TrailEntry[],
