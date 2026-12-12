@@ -164,17 +164,13 @@ export function getPersonExtent(
   const fence =
     upper + OUTLIER_FENCE_IQRS * (upper - quantile(distances, 0.25));
   const kept = ranked.filter(({ distance }) => distance <= fence);
-  const reach = (axis: 0 | 1) =>
-    Math.max(
-      ...kept.map(({ coordinate }) =>
-        Math.abs(coordinate[axis] - person[axis]),
-      ),
-    );
-  const [lng, lat] = [reach(0), reach(1)];
+  const points = [person, ...kept.map(({ coordinate }) => coordinate)];
+  const lngs = points.map(([lng]) => lng);
+  const lats = points.map(([, lat]) => lat);
 
   return [
-    [person[0] - lng, person[1] - lat],
-    [person[0] + lng, person[1] + lat],
+    [Math.min(...lngs), Math.min(...lats)],
+    [Math.max(...lngs), Math.max(...lats)],
   ];
 }
 

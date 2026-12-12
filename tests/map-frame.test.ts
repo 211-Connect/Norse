@@ -16,7 +16,7 @@ test('frames ten results by default', () => {
   assert.equal(FRAME_RESULT_COUNT, 10);
 });
 
-test('the frame is centred on the person and holds every near result', () => {
+test('the frame is the box of the person and every near result', () => {
   const extent = getPersonExtent(PERSON, [
     near(0.01, -0.01),
     near(0.02, -0.02),
@@ -25,8 +25,8 @@ test('the frame is centred on the person and holds every near result', () => {
   ])!;
   const [[west, south], [east, north]] = extent;
 
-  assert.ok(Math.abs((west + east) / 2 - PERSON[0]) < 1e-9);
-  assert.ok(Math.abs((south + north) / 2 - PERSON[1]) < 1e-9);
+  assert.ok(Math.abs(west - PERSON[0]) < 1e-9);
+  assert.ok(Math.abs(north - PERSON[1]) < 1e-9);
   assert.ok(Math.abs(east - (PERSON[0] + 0.02)) < 1e-9);
   assert.ok(Math.abs(south - (PERSON[1] - 0.02)) < 1e-9);
 });

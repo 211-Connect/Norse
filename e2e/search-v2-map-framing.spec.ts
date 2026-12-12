@@ -139,9 +139,6 @@ for (const viewport of VIEWPORTS) {
       expect(PERSON[0]).toBeLessThan(east);
       expect(PERSON[1]).toBeGreaterThan(south);
       expect(PERSON[1]).toBeLessThan(north);
-      expect(Math.abs((west + east) / 2 - PERSON[0])).toBeLessThan(
-        (east - west) * 0.15,
-      );
     });
 
     test('Recenter shows after a drag and returns to the frame', async ({
