@@ -120,7 +120,8 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
   const { write } = useV2Navigate();
   const note = resultsNoteOf(data, {
     weak,
-    resultCount: nonCrisisCount(results, data?.search.hits.hits ?? []),
+    resultCount: results.length,
+    matchCount: nonCrisisCount(results, data?.search.hits.hits ?? []),
     page: currentPage,
     contactNumber,
     loading: pending || failed,

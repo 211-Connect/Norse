@@ -212,6 +212,7 @@ export type ResultsNote =
 export type ResultsNoteState = {
   weak: boolean;
   resultCount: number;
+  matchCount: number;
   page: number;
   contactNumber: string | undefined;
   loading: boolean;
@@ -225,14 +226,21 @@ export function resultsNoteOf(
       >
     | null
     | undefined,
-  { weak, resultCount, page, contactNumber, loading }: ResultsNoteState,
+  {
+    weak,
+    resultCount,
+    matchCount,
+    page,
+    contactNumber,
+    loading,
+  }: ResultsNoteState,
 ): ResultsNote | undefined {
   const line = typedTownLine(data);
   if (line) return { kind: 'town', line };
   if (!loading) {
     const weakText =
       page === 1
-        ? weakNoteWithHits({ weak, resultCount, contactNumber })
+        ? weakNoteWithHits({ weak, resultCount: matchCount, contactNumber })
         : undefined;
     if (weakText) return { kind: 'weak', text: weakText };
     const nearText = nearbyNote({ nearby: data?.nearby, resultCount, page });
