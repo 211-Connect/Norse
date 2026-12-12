@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { categorySearchHref } from '@/app/(app)/features/search/utils/handBuiltSearchLinks';
@@ -23,9 +23,11 @@ import { LabeledLine } from './labeled-line';
 export function CategoriesComponent({
   resource,
   grouped = false,
+  clampRows = false,
 }: {
   resource: Pick<Resource, 'categories'>;
   grouped?: boolean;
+  clampRows?: boolean;
 }) {
   const { t } = useTranslation('page-resource');
   const appConfig = useAppConfig();
@@ -40,14 +42,37 @@ export function CategoriesComponent({
   }, [resource.categories]);
 
   const [expanded, setExpanded] = useState(false);
+  const [overflows, setOverflows] = useState(false);
+  const chipsRef = useRef<HTMLDivElement>(null);
+  const overflowsRef = useRef(false);
   const { services, audiences } = grouped
     ? splitAudienceTerms(categories)
     : { services: categories, audiences: [] };
-  const list = grouped
-    ? limitList(services, expanded)
-    : { shown: services, hidden: 0 };
+  const list =
+    grouped && !clampRows
+      ? limitList(services, expanded)
+      : { shown: services, hidden: 0 };
   const people = limitList(audiences, expanded);
-  const long = grouped && (isLongList(services) || isLongList(audiences));
+  const long = clampRows
+    ? overflows || expanded
+    : grouped && (isLongList(services) || isLongList(audiences));
+  const clipped = clampRows && !expanded;
+  const chipNames = services.map((el: Taxonomy) => el.name).join('\n');
+
+  useEffect(() => {
+    const chips = chipsRef.current;
+    if (!clampRows || !chips || expanded) return;
+    const measure = () => {
+      const next = chips.scrollHeight > chips.clientHeight + 1;
+      if (next === overflowsRef.current) return;
+      overflowsRef.current = next;
+      setOverflows(next);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(chips);
+    return () => observer.disconnect();
+  }, [clampRows, expanded, chipNames]);
 
   if (categories.length === 0) {
     return null;
@@ -58,7 +83,13 @@ export function CategoriesComponent({
       <Typography variant="label" size="sm" as="h3">
         {appConfig.resource.categoriesText || t('categories_title')}
       </Typography>
-      <div className="flex flex-wrap gap-1">
+      <div
+        ref={chipsRef}
+        className={cn(
+          'flex flex-wrap gap-1',
+          clipped && 'max-h-14 overflow-hidden',
+        )}
+      >
         {list.shown.map((el: Taxonomy) => {
           return turnResourceCardTaxonomiesIntoLinks && el.code && el.name ? (
             <Link

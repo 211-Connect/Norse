@@ -11,12 +11,14 @@ import { ResultType } from '@/app/(app)/shared/store/results';
 import { cleanSeparators } from '@/app/(app)/shared/utils/layout-utils';
 
 import { useMapCardLink } from '../hooks/useMapCardLink';
+import { isHiddenOnCompactCard } from '../utils/compact-card';
 import { SearchCardComponentId } from '../types/card-component-ids';
 import { SearchCardLayoutConfig } from '../types/card-layout-config';
 import {
   getSearchCardComponentById,
   shouldSearchCardComponentRender,
 } from './card-component-registry';
+import { CompactCardContext } from './search-card-components/compact-card-context';
 
 interface CardLayoutRendererProps {
   layout: SearchCardLayoutConfig;
@@ -24,6 +26,8 @@ interface CardLayoutRendererProps {
   footer?: ReactNode;
   highlight?: { label: string };
   distance?: string;
+  rank?: number;
+  compact?: boolean;
 }
 
 export function CardLayoutRenderer({
@@ -32,6 +36,8 @@ export function CardLayoutRenderer({
   footer,
   highlight,
   distance,
+  rank,
+  compact,
 }: CardLayoutRendererProps) {
   const appConfig = useAppConfig();
   const mapLink = useMapCardLink(result._id);
@@ -40,8 +46,11 @@ export function CardLayoutRenderer({
     return null;
   }
 
-  const itemsToRender = layout.filter((item) =>
-    shouldSearchCardComponentRender(item.componentId, result, appConfig),
+  const itemsToRender = layout.filter(
+    (item) =>
+      shouldSearchCardComponentRender(item.componentId, result, appConfig, {
+        compact,
+      }) && !(compact && isHiddenOnCompactCard(item.componentId)),
   );
 
   const allRenderedComponents = itemsToRender.map((item, itemIndex) => {
@@ -66,6 +75,7 @@ export function CardLayoutRenderer({
             result={result}
             customAttribute={item.customAttribute}
             distance={distance}
+            rank={rank}
           />
         </div>
       ),
@@ -86,7 +96,7 @@ export function CardLayoutRenderer({
   }
 
   return (
-    <>
+    <CompactCardContext.Provider value={Boolean(compact)}>
       <Card
         id={result._id}
         {...mapLink}
@@ -108,6 +118,7 @@ export function CardLayoutRenderer({
           )}
           {renderedComponents}
           {distance &&
+            !compact &&
             !itemsToRender.some(
               (item) => item.componentId === SearchCardComponentId.ADDRESS,
             ) && (
@@ -123,6 +134,6 @@ export function CardLayoutRenderer({
       </Card>
 
       <Separator className="hidden border-b border-black bg-none print:block" />
-    </>
+    </CompactCardContext.Provider>
   );
 }

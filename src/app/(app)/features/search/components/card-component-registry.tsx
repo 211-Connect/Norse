@@ -70,10 +70,17 @@ export function getSearchCardComponentById(
   return component;
 }
 
+export function isPinned(result: ResultType, appConfig: AppConfig): boolean {
+  return (
+    result.priority === 1 && appConfig.search.pinnedResourcesMode !== 'ignore'
+  );
+}
+
 export function shouldSearchCardComponentRender(
   componentId: SearchCardComponentId | string,
   result: ResultType,
   appConfig: AppConfig,
+  options?: { compact?: boolean },
 ): boolean {
   switch (componentId) {
     case SearchCardComponentId.SEPARATOR:
@@ -84,9 +91,7 @@ export function shouldSearchCardComponentRender(
         result.facets,
         result.taxonomies,
       );
-      const showPriority =
-        result.priority === 1 &&
-        appConfig.search.pinnedResourcesMode !== 'ignore';
+      const showPriority = !options?.compact && isPinned(result, appConfig);
       const showComponent = badges.length > 0 || showPriority;
 
       return showComponent;
