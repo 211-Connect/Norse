@@ -80,3 +80,44 @@ test('the v2 sort trigger is a chip with icon and the word Sort, like the need t
   assert.match(src, /rounded-full/);
   assert.match(src, /<span>\{t\('sort\.button', 'Sort'\)\}<\/span>/);
 });
+
+test('a region without coordinates keeps Nearest First on v2 only', async () => {
+  const { getSortOption, hasDistanceOrigin } =
+    await import('../src/app/(app)/shared/utils/getSortOption');
+  const region = 'county:53053';
+
+  assert.equal(
+    getSortOption('distance', null, false, true, region),
+    'distance',
+  );
+  assert.equal(
+    getSortOption('distance', null, false, false, region),
+    'relevance',
+  );
+  assert.equal(getSortOption('distance', null, false, true), 'relevance');
+  assert.equal(getSortOption(null, null, true, true, region), 'relevance');
+  assert.equal(hasDistanceOrigin(null, region, true), true);
+  assert.equal(hasDistanceOrigin(null, region, false), false);
+  assert.equal(hasDistanceOrigin(null, null, true), false);
+});
+
+test('the parsed v2 search says nearest first for a region with no point', async () => {
+  const { toFindResourcesQuery } =
+    await import('../src/app/(app)/features/search/intent/legacy');
+  const { liftSearchRequest } =
+    await import('../src/app/(app)/features/search/utils/liftSearchRequest');
+  const { intent } = liftSearchRequest({
+    query: 'food',
+    region: 'county:53053',
+    sort: 'distance',
+  });
+
+  assert.equal(toFindResourcesQuery(intent, { v2: true }).sort, 'distance');
+  assert.equal(toFindResourcesQuery(intent).sort, 'relevance');
+
+  const browse = liftSearchRequest({
+    region: 'county:53053',
+    sort: 'distance',
+  }).intent;
+  assert.equal(toFindResourcesQuery(browse, { v2: true }).sort, 'relevance');
+});
