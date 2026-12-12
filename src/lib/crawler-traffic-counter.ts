@@ -26,7 +26,7 @@ export const CRAWLER_TRAFFIC_MAX_BUCKETS_PER_PUSH = 1000;
 
 /**
  * Distinct buckets kept per instance between flushes. Crawler names come
- * from Arcjet's fixed list, so this is only reached if something goes
+ * from Arcjet's (nearly fixed) list, so this is only reached if something goes
  * wrong; further new buckets are dropped (and logged) rather than growing
  * memory without bound.
  */
@@ -35,6 +35,44 @@ export const CRAWLER_TRAFFIC_MAX_PENDING_BUCKETS = 20_000;
 export type CrawlerTrafficOutcome = CrawlerTrafficBucketDto['outcome'];
 
 const ONE_HOUR_MS = 60 * 60_000;
+
+/** Norse-API's limit on a crawler name. */
+export const CRAWLER_NAME_MAX_LENGTH = 64;
+
+/** Crawler names of a rejected push included in its log line. */
+const MAX_LOGGED_REJECTED_CRAWLERS = 50;
+
+/** Distinct renamed crawler names logged per process. */
+const MAX_LOGGED_RENAMES = 100;
+
+/**
+ * A crawler name in the form Norse-API stores (`AHREFS_CRAWLER`): upper
+ * case, anything outside `A-Z0-9_` turned into `_`, at most 64 characters.
+ * Arcjet's service can return labels its SDK does not list yet; one odd
+ * character must not get a whole tenant's push rejected.
+ */
+export function normalizeCrawlerName(name: string): string {
+  return name
+    .toUpperCase()
+    .replace(/[^A-Z0-9_]/g, '_')
+    .slice(0, CRAWLER_NAME_MAX_LENGTH);
+}
+
+/**
+ * A push Norse-API rejected for its content (4xx other than 408 and 429):
+ * the same buckets would be rejected again, so they are dropped, not
+ * requeued.
+ */
+function isRejected(error: unknown): boolean {
+  const status = (error as { status?: unknown } | null)?.status;
+  return (
+    typeof status === 'number' &&
+    status >= 400 &&
+    status < 500 &&
+    status !== 408 &&
+    status !== 429
+  );
+}
 
 function floorToHour(ms: number): number {
   return Math.floor(ms / ONE_HOUR_MS) * ONE_HOUR_MS;
@@ -71,7 +109,9 @@ export interface CrawlerTrafficCounter {
   record(event: CrawlerTrafficEvent): void;
   /**
    * Push everything counted so far. Failed tenants are added back for the
-   * next flush. Concurrent calls share one in-flight flush. Never rejects.
+   * next flush, unless Norse-API rejected the push for its content (a 4xx
+   * other than 408/429): those buckets are dropped. Concurrent calls share
+   * one in-flight flush. Never rejects.
    */
   flush(): Promise<void>;
   /** Requests counted and not yet pushed (tests, logs). */
@@ -101,6 +141,7 @@ export function createCrawlerTrafficCounter({
   let inFlight: Promise<void> | null = null;
   let scheduled = false;
   let droppedSinceLog = 0;
+  const loggedRenames = new Set<string>();
 
   function add(bucket: Bucket): void {
     const key = `${bucket.tenantId}|${bucket.hour}|${bucket.crawler}|${bucket.outcome}|${bucket.classification}`;
@@ -137,10 +178,11 @@ export function createCrawlerTrafficCounter({
         );
       } catch (error) {
         const oldest = floorToHour(now() - CRAWLER_TRAFFIC_MAX_RETAINED_MS);
+        const rejected = isRejected(error);
         let requeued = 0;
         let dropped = 0;
         for (const bucket of chunk) {
-          if (bucket.hour >= oldest) {
+          if (!rejected && bucket.hour >= oldest) {
             add(bucket);
             requeued += bucket.count;
           } else {
@@ -151,6 +193,13 @@ export function createCrawlerTrafficCounter({
           tenantId,
           requeued,
           dropped,
+          rejected,
+          // Push order, so Norse-API's `buckets.N.crawler` errors point at a name.
+          ...(rejected && {
+            crawlers: chunk
+              .slice(0, MAX_LOGGED_REJECTED_CRAWLERS)
+              .map((b) => b.crawler),
+          }),
           ...describeError(error),
         });
       }
@@ -197,7 +246,17 @@ export function createCrawlerTrafficCounter({
 
   function record(event: CrawlerTrafficEvent): void {
     try {
-      add({ ...event, hour: floorToHour(now()), count: 1 });
+      const crawler = normalizeCrawlerName(event.crawler);
+      if (crawler !== event.crawler && !loggedRenames.has(event.crawler)) {
+        if (loggedRenames.size < MAX_LOGGED_RENAMES) {
+          loggedRenames.add(event.crawler);
+          log('warn', 'crawler_traffic_name_normalized', {
+            crawler: event.crawler.slice(0, 200),
+            normalized: crawler,
+          });
+        }
+      }
+      add({ ...event, crawler, hour: floorToHour(now()), count: 1 });
       if (!scheduled) {
         scheduled = true;
         schedule(() => void flush());
