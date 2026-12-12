@@ -29,6 +29,7 @@ import {
   needLabelsOf,
   v2ResultsPending,
   weakMatchText,
+  nonCrisisCount,
   resultsNoteOf,
 } from '../v2/v2-results';
 import { isV2QueryTooLong } from '../v2/query-length';
@@ -116,7 +117,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
 
   const note = resultsNoteOf(data, {
     weak,
-    resultCount: results.length,
+    resultCount: nonCrisisCount(results, data?.search.hits.hits ?? []),
     page: currentPage,
     contactNumber,
     loading: pending || failed,

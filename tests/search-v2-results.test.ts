@@ -7,6 +7,7 @@ import {
   weakMatchText,
   nearbyNote,
   resultsNoteOf,
+  nonCrisisCount,
   weakNoteWithHits,
   v2Results,
   v2CallFailed,
@@ -318,4 +319,10 @@ test('resultsNoteOf: page 2 and loading keep only the area note', () => {
     resultsNoteOf(noteData(), { ...noteState, loading: true })?.kind,
     'area',
   );
+});
+
+test('nonCrisisCount: crisis pins alone do not count as results for the weak note', () => {
+  const hits = [{ _id: 'p1', crisis_pin: true as const }, { _id: 'r1' }];
+  assert.equal(nonCrisisCount([{ _id: 'p1' }], hits), 0);
+  assert.equal(nonCrisisCount([{ _id: 'p1' }, { _id: 'r1' }], hits), 1);
 });
