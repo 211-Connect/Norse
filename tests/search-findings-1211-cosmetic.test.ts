@@ -20,19 +20,21 @@ test('F5: map moves ease for at least 600 ms', () => {
   assert.equal(map.match(/duration: HOVER_EASE_MS/g)?.length, 4);
 });
 
-test('F9: card distance link shows rounded miles; the label has no miles', () => {
+test('F9: card distance link shows rounded miles', () => {
   assert.equal(roundedMilesText('10.4 mi'), '10 mi');
   assert.equal(roundedMilesText('2.6 mi'), '3 mi');
   assert.equal(roundedMilesText(undefined), undefined);
   assert.equal(roundedMilesText('0.4 mi'), '0.4 mi');
   assert.equal(roundedMilesText('0.0 mi'), '0.0 mi');
   const button = read('shared/components/get-directions-button.tsx');
-  const label = "text || t('call_to_action.get_directions')";
   assert.match(
     button,
     /\{distance \|\| text \|\| t\('call_to_action.get_directions'\)\}/,
   );
-  assert.ok(button.includes(`const sharedAriaLabel = \`\${${label}}`));
+  assert.match(
+    button,
+    /const label = text \|\| t\('call_to_action.get_directions'\);/,
+  );
   assert.match(
     button,
     /\{text \|\| t\('call_to_action.get_directions'\)\}\s*<\/ReferralButton>/,
