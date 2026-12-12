@@ -15,15 +15,20 @@ has its own LRU with an entry limit and a size limit
 
 | Feature | Max entries | Max size | Kept for |
 | --- | --- | --- | --- |
-| `tenant` | 1,000 | 4 MB | 1 min |
-| `tenant_basic_config` | 1,000 | 2 MB | 1 min |
-| `resource_directory` | 500 | 24 MB | 1 min |
-| `app_config` | 500 | 24 MB | 1 min |
-| `search_config` | 500 | 8 MB | 1 min |
-| `search_suggestions` | 2,000 | 8 MB | 1 min |
-| `search_results` (common searches only) | 500 | 24 MB | 15 min |
-| `region_area` (outline, and outline + radius per miles) | 200 | 16 MB | 1 min |
+| `tenant` | 256 | 16 MB | 1 min |
+| `tenant_basic_config` | 256 | 4 MB | 1 min |
+| `resource_directory` | 256 | 16 MB | 1 min |
+| `app_config` | 256 | 16 MB | 1 min |
+| `search_config` | 256 | 16 MB | 1 min |
+| `search_suggestions` | 1,024 | 64 MB | 1 min |
+| `region_area` (outline, and outline + radius per miles) | 2,048 | 64 MB | 1 min |
+| `landing_version` / `landing_page` / `landing_sitemap` / `landing_topic_slugs` | 256 / 4,096 / 64 / 256 | 1 / 32 / 64 / 4 MB | 1 min |
+| `resource_sitemap` (which resource-sitemap version is live) | 256 | 1 MB | 1 min |
+| `resource_sitemap_file` (one `resources-{n}.xml` file's ids, about 0.5 MB) | 64 | 32 MB | 15 min |
 | anything else | 500 | 4 MB | 1 min |
+
+Search results and map pins are never kept in memory: a page of results is
+large, and a Redis read of it costs a few milliseconds.
 
 Why per feature:
 
@@ -39,11 +44,10 @@ Why per feature:
 
 Shared rules for every memory entry:
 
-- It is kept for **1 minute** (common search results: **15 minutes**),
-  counted from when it was written in memory; reads don't extend it. Other
-  instances' memory can't be cleared, so this bounds stale data. A value
-  copied into memory from Redis can be up to the Redis TTL plus the memory
-  TTL old (search results: 1 h 15 min).
+- It is kept for **1 minute**, counted from when it was written in memory;
+  reads don't extend it. Other instances' memory can't be cleared, so this
+  bounds stale data. A value copied into memory from Redis can be up to the
+  Redis TTL plus a minute old.
 - `clearMemoryCache()` clears every feature on the instance it runs on
   (Payload save hooks, the clear-cache endpoint).
 - `memoryCacheStats()` returns the entries and bytes per feature.
@@ -53,19 +57,59 @@ Shared rules for every memory entry:
 | Value | Redis | Memory | Why |
 | --- | --- | --- | --- |
 | Tenant, app config, resource directory, search config, suggestions, area shapes | yes | yes | read on almost every request, small set of keys |
-| Search results, **common** searches | 1 h | 15 min | shared by many visitors |
-| Search results, other searches | 1 h | no | too many distinct keys for memory |
-| Map pins, geocoding | yes | no | |
+| Search results and map pins, **cacheable** searches (below) | 1 h (pins 6 h) | no | shared by many visitors |
+| Search results and map pins, other searches | read only, never written | no | almost every one is unique: 97% were never read again |
+| Geocoding | 7 days | no | |
 | A state's counties and places (landing-page region picker, `state_regions:<STATE>`) | 1 day | no | read only in the admin; the catalog changes only when Dagster publishes |
 | Landing pages: version (`landing_version`), resolved page (`landing_page`), live page list (`landing_sitemap`), topic slugs (`landing_topic_slugs`) | page and lists 1 day | yes (version 1 min) | keys carry the version, so an edit reaches pages within a minute ([landing-pages.md](landing-pages.md#caching)) |
-| Landing-page searches and pins (same `search_results` / `search_pins` keys) | 24 h, rewritten nightly by `warmLandingPages` | common searches only | [landing-pages.md](landing-pages.md#warm-up-and-count-job) |
+| Resource sitemap: manifest (`resource_sitemap`) and files (`resource_sitemap_file`, keyed by version) | 30 days, rewritten nightly by `refreshResourceSitemap`; a replaced version 1 h | yes | written only by the job, as plain JSON (not gzipped); the routes never fetch on a miss ([resource-sitemap.md](resource-sitemap.md)) |
+| Landing-page searches and pins (same `search_results` / `search_pins` keys) | 24 h, rewritten nightly by `warmLandingPages` | no | [landing-pages.md](landing-pages.md#warm-up-and-count-job) |
 | **Resources** (`/search/[id]`, `/details/original/[id]`, batch for favorites and printable directories) | **no** | **no** | almost every resource request is for a different id (bots crawl them one by one), so a cache only adds a Redis write and a round trip per request |
 
-A **common search** (`isCommonSearch`,
-`src/app/(app)/shared/lib/common-search.ts`) is:
+## Which searches are written to Redis
 
-- the first page of a category (`taxonomy`) search;
-- with no filter values, location, coordinates, region or organization.
+Every search and pins request reads Redis, but only a **cacheable** search
+is written to it (`isCacheableSearch` and `isCacheablePinsQuery`,
+`src/app/(app)/shared/lib/common-search.ts`, through `withCache`'s
+`redisWrite`):
+
+- a landing page's own search (`landing: true` from the page and the
+  warm-up job): its first page with no filters, text topics included;
+- otherwise the first page of a category (`taxonomy`) search, with no filter
+  values and no organization, searched everywhere or in a region. A location
+  or coordinates without a region (an address) is not cacheable.
+
+A cached search keeps the `searchId` of the Norse-API search that filled it;
+on the search page a hit gets a new one and posts a `search` event
+([analytics-events.md](analytics-events.md)).
+
+Text and hybrid searches, later pages, filtered, organization and address
+searches are fetched every time. Why: in a December 2026 scan of the shared
+Valkey, search results were 94% of its 2.4 GB
+and 97% of them were never read after being written; with memory full,
+those writes evicted keys that would have been read. Pins are cached only
+when their search is.
+
+## Compression
+
+A value of 8 KB or more (`COMPRESS_MIN_BYTES`) is gzipped (level 3, on the
+libuv thread pool) before it is written to Redis
+(`src/utilities/cacheCompression.ts`); smaller ones stay plain JSON. A read
+recognises gzip by its first two bytes, so plain entries written before and
+gzipped ones read the same way. Memory caches keep the plain JSON.
+
+## Metrics
+
+`withCache` counts every call as `norse_cache_requests_total` with
+`feature` (the key up to its first `:`) and `outcome` (`memory`, `redis`,
+`miss`, `refresh`), and every Redis write as `norse_cache_writes_total` and
+`norse_cache_written_bytes_total` with `feature` and `compressed`. Hit rate
+per feature:
+
+```promql
+sum by (feature) (rate(norse_cache_requests_total{outcome=~"memory|redis"}[5m]))
+  / sum by (feature) (rate(norse_cache_requests_total[5m]))
+```
 
 Within one request, React `cache()` still dedupes the resource a page and
 its `generateMetadata` both read.

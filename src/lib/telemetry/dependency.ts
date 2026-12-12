@@ -52,7 +52,7 @@ export const OPERATIONS = {
     'other',
   ],
   arcjet: ['decide'],
-  redis: ['get', 'set', 'incr', 'del'],
+  redis: ['get', 'set', 'incr', 'del', 'multi'],
   payload_api: ['tenant_basic_config', 'auth_session'],
   keycloak: [
     'token',

@@ -38,7 +38,7 @@ export type SearchResultsData = {
   /**
    * The searchId of the search these results came from (Norse-API's `x-search-id`, or Norse's own on a
    * cache hit). Result clicks, page changes and refinements put it in the `nav-from` cookie
-   * (docs/nav-from.md). Undefined while Norse does not know it (ISS-2927): then no cookie is set.
+   * (docs/nav-from.md). Undefined when unknown: then no cookie is set.
    */
   searchId?: string;
   /** Miles past `region`'s outline the server searched; 0 for "Area only". */

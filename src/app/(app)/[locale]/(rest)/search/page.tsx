@@ -110,6 +110,7 @@ const getPageData = cache(async function (
   let results: ResultType[] = [];
   let totalResults = 0;
   let filters: FiltersMap = {};
+  let searchId: string | undefined;
 
   const plan = serverSearchPlan(appConfig, rawParams);
   const { callString, incoming } = v2ServerCall(
@@ -131,7 +132,7 @@ const getPageData = cache(async function (
         limit,
         appConfig.tenantId,
         appConfig.search.searchEngine,
-        { navFrom },
+        { navFrom, cacheHitEvent: { widgetId } },
       ),
   });
 
@@ -157,6 +158,7 @@ const getPageData = cache(async function (
       results = searchResult.results as ResultType[];
       totalResults = searchResult.totalResults;
       filters = searchResult.filters;
+      searchId = searchResult.searchId;
     }
   }
 
@@ -174,6 +176,7 @@ const getPageData = cache(async function (
     filters,
     results,
     totalResults,
+    searchId,
     pinsQuery,
     page,
     resources,
@@ -258,6 +261,7 @@ export default async function SearchPage({
     filters,
     results,
     totalResults,
+    searchId,
     resources,
     searchQuery,
     widgetId,
@@ -329,6 +333,7 @@ export default async function SearchPage({
           isTotalCapped: listTotal < totalResults,
           pinsQuery,
           currentPage,
+          searchId,
           filters,
           sort: searchQuery.sort ?? 'relevance',
           coordinates: searchQuery.coordinates ?? null,
