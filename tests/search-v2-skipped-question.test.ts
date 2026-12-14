@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  isBroadening,
   refineQuestionOf,
   type V2Response,
 } from '../src/app/(app)/features/search/v2/v2-contract';
@@ -26,9 +25,4 @@ test('the question skipped to the results stays the sidebar question', () => {
 
 test('a skipped question the API no longer asks gives way', () => {
   assert.equal(shown('area:N-HOU'), 'area:N-FOD');
-});
-
-test('only a broadening question is compact', () => {
-  assert.equal(isBroadening({ id: 'broaden:N-HOU-02' }), true);
-  assert.equal(isBroadening({ id: 'area:N-FOD' }), false);
 });

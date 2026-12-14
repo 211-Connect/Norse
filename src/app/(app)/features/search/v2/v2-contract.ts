@@ -814,9 +814,6 @@ const skippedQuestionOf = (
     (q) => q.id === id && canonicalType(q.type) !== 'emergency',
   );
 
-export const isBroadening = (question: Pick<V2Question, 'id'> | undefined) =>
-  question?.id.startsWith('broaden:') ?? false;
-
 const unansweredHighNeedOf = (response: V2Response | undefined) =>
   response?.clarification.questions.find(
     (q) =>

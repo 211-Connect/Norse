@@ -87,7 +87,7 @@ for (const viewport of [DESKTOP, PHONE]) {
       ).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
     });
 
-    test('a broadening question starts without the Other box', async ({
+    test('a question beside the results starts without the Other box', async ({
       page,
     }) => {
       await open(page, 'search', {
@@ -107,6 +107,37 @@ for (const viewport of [DESKTOP, PHONE]) {
       await expect(box.getByRole('textbox')).toHaveCount(0);
       await box.getByTestId('show-more-options').click();
       await expect(box.getByRole('textbox')).toHaveCount(1);
+    });
+
+    test('the focused search box never covers the question', async ({
+      page,
+    }) => {
+      await open(page, 'search', RESULTS);
+      await skipUnlessV2(page);
+      const question = page
+        .locator('[data-question]')
+        .filter({ visible: true })
+        .first();
+      const input = page.getByTestId('search-inline-input');
+      await input.click();
+      await expect(input).toBeFocused();
+      const bottom = await page
+        .getByTestId('search-inline-input')
+        .locator('xpath=ancestor::form[1]')
+        .evaluate((form) =>
+          Math.max(
+            ...[...form.querySelectorAll('*')].map(
+              (el) => el.getBoundingClientRect().bottom,
+            ),
+          ),
+        );
+      expect((await question.boundingBox())!.y).toBeGreaterThanOrEqual(bottom);
+
+      const toggle = page
+        .getByTestId('show-more-options')
+        .filter({ visible: true });
+      await toggle.click();
+      await expect(toggle).toHaveCount(0);
     });
   });
 }

@@ -33,7 +33,6 @@ import { useCrisis } from '../v2/use-crisis';
 import { withShortAreaName } from '../v2/need-tier1-names';
 
 import {
-  isBroadening,
   refineQuestionOf,
   styleOf,
   useAnswerBack,
@@ -522,6 +521,7 @@ export function SearchRefineQuestion({
   );
   const isPending = isFetching || isWriting;
   const blocking = v2 !== undefined && goesAboveResults(v2, view !== 'none');
+  const beside = v2 !== undefined && !blocking;
   const aboveWhenWide = view === 'medium' || blocking;
   const above = wide !== false && aboveWhenWide;
   const unmeasured = wide === undefined && aboveWhenWide;
@@ -583,7 +583,7 @@ export function SearchRefineQuestion({
   );
   const [shownAllId, setShownAllId] = useAtom(refineShowAllAtom);
   const showAll = shownAllId === question.id;
-  const compactBroaden = isBroadening(v2) && v2?.allow_other && !showAll;
+  const foldsOther = beside && v2.allow_other && !showAll;
   const { shown: shownAnswers, hidden: hiddenCount } = visibleOptions(
     { id: v2?.id, placement: v2?.placement },
     question.answers.map((a) => ({ ...a, value: a.value ?? a.label })),
@@ -804,6 +804,7 @@ export function SearchRefineQuestion({
             aria-busy={isPending}
             className={cn(
               'flex flex-col gap-2 rounded-lg border px-2 py-3 md:gap-3 md:p-4',
+              beside && 'py-2 md:gap-2 md:py-3',
               folded && 'py-0 lg:pb-0',
               foldsOnPhone && 'max-md:py-0',
               style.card,
@@ -845,7 +846,12 @@ export function SearchRefineQuestion({
                   data-testid="refine-toggle"
                   onClick={pin.toggle}
                 >
-                  <span className="min-w-0 text-base font-semibold">
+                  <span
+                    className={cn(
+                      'min-w-0 text-base font-semibold',
+                      beside && 'text-sm',
+                    )}
+                  >
                     {title}
                   </span>
                 </Button>
@@ -898,7 +904,7 @@ export function SearchRefineQuestion({
                     </OptionCard>
                   );
                 })}
-                {(hiddenCount > 0 || compactBroaden) && (
+                {(hiddenCount > 0 || foldsOther) && (
                   <Button
                     variant="link"
                     type="button"
@@ -911,7 +917,7 @@ export function SearchRefineQuestion({
                       : 'Show more'}
                   </Button>
                 )}
-                {(!v2 || v2.allow_other) && !compactBroaden && (
+                {(!v2 || v2.allow_other) && !foldsOther && (
                   <OtherBox
                     placeholder={
                       v2
