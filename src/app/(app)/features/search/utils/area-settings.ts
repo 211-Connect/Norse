@@ -18,7 +18,8 @@ export function areaSettingsOf(search: AreaSettingsSource | null | undefined): {
   unlocated?: Unlocated;
 } {
   const settings: { radiusMatch?: RadiusMatch; unlocated?: Unlocated } = {};
-  if (isRadiusMatch(search?.radiusMatch)) settings.radiusMatch = search.radiusMatch;
+  if (isRadiusMatch(search?.radiusMatch))
+    settings.radiusMatch = search.radiusMatch;
   if (isUnlocated(search?.unlocatedInAreaSearch)) {
     settings.unlocated = search.unlocatedInAreaSearch;
   }
