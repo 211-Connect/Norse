@@ -184,8 +184,8 @@ test('guide actions: the row sticks to the bottom of the dialog and stays one ro
   assert.match(row.slice(0, 1200), /sticky -bottom-5/);
   assert.match(row.slice(0, 1200), /max-sm:flex-nowrap/);
   assert.match(row, /Skip question/);
-  assert.match(row, /'Show results now'/);
-  assert.doesNotMatch(row, /Skip this question|Show results now \(/);
+  assert.match(row, /'Skip to results'/);
+  assert.doesNotMatch(row, /Skip this question|Skip to results \(/);
 });
 
 test('landing close: focus goes to the home search box, after the path is home', () => {
