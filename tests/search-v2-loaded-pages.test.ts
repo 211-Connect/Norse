@@ -149,3 +149,11 @@ test('loadPagesThrough: a failed page keeps the pages before it', async () => {
   );
   assert.equal(answer.failed, true);
 });
+
+test('freshPages: no pages is the same list on every call, so a render cannot loop on it', () => {
+  assert.strictEqual(freshPages(undefined, 5), freshPages(undefined, 5));
+  assert.strictEqual(
+    freshPages({ pages: [{ page: 2 }], at: 0 }, 60_000),
+    freshPages(undefined, 5),
+  );
+});
