@@ -178,6 +178,7 @@ export type AppConfig = {
     }[];
     defaultRadius?: number;
     searchEngine: SearchEngine;
+    hotlines?: { label: string; number: string }[];
     resultsLimit: number;
     showAllResultsOnMap: boolean;
     pinnedResourcesMode: 'ignore' | 'boost' | 'top';
