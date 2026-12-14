@@ -32,7 +32,14 @@ for (const viewport of [
       const question = page.getByTestId('search-refine-question');
       await expect(question).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
       const firstId = await question.getAttribute('data-question');
-      await question.getByTestId('option-card').first().click();
+      const toggle = question.getByTestId('refine-toggle');
+      if ((await toggle.getAttribute('aria-expanded')) === 'false')
+        await toggle.click();
+      await question
+        .getByTestId('option-card')
+        .locator('button[aria-pressed="false"]')
+        .first()
+        .click();
       await page.evaluate(() => window.scrollTo(0, 400));
       await page.waitForTimeout(300);
       await page.getByTestId('refine-continue').click();

@@ -5,6 +5,7 @@ import {
   appendNew,
   freshPages,
   loadPagesThrough,
+  freshPages,
   nextPageOf,
   statusFor,
 } from '../src/app/(app)/features/search/v2/loaded-pages';

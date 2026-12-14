@@ -32,7 +32,7 @@ export type SearchResultsData = {
    * undefined when it had none (read failed, older API, placeholder data):
    * the map then fetches them with `pinsQuery`.
    */
-  pins?: SearchPin[] | null;
+  pins?: SearchPin[];
   isLoadingResults?: boolean;
   /** 1-based page of `results`. */
   currentPage: number;

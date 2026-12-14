@@ -108,6 +108,12 @@ export function useLoadMorePages(input: {
       })
     : null;
 
+  const settle = useCallback(
+    (change: Partial<LoadStatus>) =>
+      setStatus((prev) => (prev.key === key ? { ...prev, ...change } : prev)),
+    [key],
+  );
+
   const appendThrough = useCallback(
     async (target: number) => {
       if (!enabled || !limit) return false;
@@ -159,6 +165,8 @@ export function useLoadMorePages(input: {
       cap,
       tab,
       key,
+      state,
+      settle,
       input.language,
       input.firstResults,
     ],
@@ -182,7 +190,7 @@ export function useLoadMorePages(input: {
           counts.delete(key);
           setLoadingKeys((current) => current.filter((k) => k !== key));
         });
-      queue.current = run;
+      queue.current = { key, tail: run };
       return run;
     },
     [appendThrough, key],

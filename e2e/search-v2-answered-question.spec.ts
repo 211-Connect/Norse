@@ -44,6 +44,11 @@ async function answerTheQuestion(page: Page) {
   await group.getByRole('button').first().click();
   const proceed = page.getByTestId('guide-continue');
   if (await proceed.isVisible()) await proceed.click();
+  const seeResults = page.getByTestId('guide-see-results');
+  await expect(async () => {
+    if (await seeResults.isVisible()) await seeResults.click();
+    await expect(page).toHaveURL(/\/search\?/, { timeout: 2000 });
+  }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
   await expect(page).toHaveURL(/\/search\?.*needs=/, {
     timeout: SEARCH_NAV_TIMEOUT_MS,
   });
