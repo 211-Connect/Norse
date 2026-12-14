@@ -149,9 +149,14 @@ for (const viewport of [DESKTOP, PHONE]) {
         .first();
       test.skip(!(await box.isVisible()), 'no broadening question');
       const toggle = box.getByTestId('refine-toggle');
-      if ((await toggle.getAttribute('aria-expanded')) === 'false') {
-        await toggle.click();
-      }
+      await expect(async () => {
+        if ((await toggle.getAttribute('aria-expanded')) === 'false') {
+          await toggle.click();
+        }
+        await expect(box.getByTestId('show-more-options')).toBeVisible({
+          timeout: 1000,
+        });
+      }).toPass();
       await expect(box.getByRole('textbox')).toHaveCount(0);
       await box.getByTestId('show-more-options').click();
       await expect(box.getByRole('textbox')).toHaveCount(1);
