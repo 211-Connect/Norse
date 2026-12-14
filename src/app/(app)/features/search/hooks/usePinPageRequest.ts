@@ -20,6 +20,7 @@ import { useLoadedPages } from '../v2/use-loaded-pages';
 /**
  * A click on a map pin whose result is not loaded: loads the list through its
  * page (or opens that page when it is above the list), then scrolls to the card.
+ * With v2 a click never leaves the results for a service page.
  */
 export function usePinPageRequest() {
   const [requestedId, setRequestedId] = useAtom(pinPageRequestAtom);
@@ -41,10 +42,6 @@ export function usePinPageRequest() {
 
     const pin = pins?.find((p) => p.id === requestedId);
     const groupKey = pin?.groupKey;
-    const openService = () => {
-      const url = serviceUrlOf(i18n.language, pin?.resourceId);
-      if (url) router.push(url);
-    };
     const onThisPage = cardShowing(results, requestedId, groupKey);
     if (onThisPage) {
       setPicked(onThisPage);
@@ -52,15 +49,13 @@ export function usePinPageRequest() {
       return;
     }
     if (!isV2) {
-      openService();
+      const url = serviceUrlOf(i18n.language, pin?.resourceId);
+      if (url) router.push(url);
       return;
     }
 
     void find(requestedId, groupKey).then((found) => {
-      if (!found) {
-        openService();
-        return;
-      }
+      if (!found) return;
       setArrivingCardId(found.cardId);
       if (found.page < currentPage) {
         router.push(`${pathname}?${urlFor(found.page).toString()}`, {
@@ -69,9 +64,7 @@ export function usePinPageRequest() {
         return;
       }
       void loadThrough(found.page).then((isLoaded) => {
-        if (isLoaded) return;
-        setArrivingCardId(null);
-        router.push(`${pathname}/${pin?.resourceId ?? requestedId}`);
+        if (!isLoaded) setArrivingCardId(null);
       });
     });
   }, [requestedId]);
