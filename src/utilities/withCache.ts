@@ -201,10 +201,14 @@ export const withCache = async <T>(
   shouldCache: (value: T) => boolean = () => true,
   /**
    * Reports, exactly once per call, whether memory or Redis served the value
-   * without calling `fetchFunction` (`true`) or the value had to be fetched
-   * (`false`). Optional: existing callers behave unchanged.
+   * without calling `fetchFunction` (`hit` true) or the value had to be fetched
+   * (`hit` false). On a fetch, `shared` is true when this call joined another
+   * caller's fetch of the same key already in flight instead of starting its
+   * own: its value is that caller's, and so is whatever the fetch recorded
+   * upstream (a Norse-API search event, for one). Optional: existing callers
+   * behave unchanged.
    */
-  onResult?: (hit: boolean) => void,
+  onResult?: (hit: boolean, shared: boolean) => void,
 ): Promise<T | null> => {
   const {
     redis = DEFAULT_CACHE_CONFIG.redis,
@@ -215,9 +219,9 @@ export const withCache = async <T>(
   const feature = cacheFeatureOf(key);
 
   // Telemetry must never break the cache.
-  const report = (hit: boolean) => {
+  const report = (hit: boolean, shared = false) => {
     try {
-      onResult?.(hit);
+      onResult?.(hit, shared);
     } catch {
       // ignore: a caller's observer is not allowed to fail the read
     }
@@ -317,10 +321,10 @@ export const withCache = async <T>(
   } catch (error) {
     // The origin failed: still one report per call, then let the failure
     // propagate. `false` = the value was not served from cache.
-    report(false);
+    report(false, shared);
     throw error;
   }
-  report(false);
+  report(false, shared);
   // The caller that started the fetch keeps the original; joiners get their
   // own copy, like a cache hit.
   if (!shared || result.serialized === null) return result.value;
