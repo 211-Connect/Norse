@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import {
@@ -919,6 +920,25 @@ test('guideQuestionOf: GUIDE_LIMIT is 3 and the first question comes', () => {
   const r = respOf(guideNeed('a'), guideNeed('b'), guideNeed('c'));
   assert.equal(guideQuestionOf(r, 0)?.id, 'a');
   assert.equal(guideQuestionOf(r, 2)?.id, 'a');
+});
+
+const foodAndRent = JSON.parse(
+  readFileSync(
+    new URL('./fixtures/norse-api-food-and-rent-c3.json', import.meta.url),
+    'utf8',
+  ),
+) as {
+  first: V2Response['clarification'];
+  after_urgency: V2Response['clarification'];
+};
+
+test("B5 'food and rent' (Norse-API reply): the /find guide asks urgency, then the food question", () => {
+  const first = { clarification: foodAndRent.first } as V2Response;
+  const afterUrgency = {
+    clarification: foodAndRent.after_urgency,
+  } as V2Response;
+  assert.equal(guideQuestionOf(first, 0)?.id, 'urgency_ask');
+  assert.equal(guideQuestionOf(afterUrgency, 1)?.id, 'area:N-FOD');
 });
 
 test('guideQuestionOf: at the limit only emergency and no_match remain', () => {
