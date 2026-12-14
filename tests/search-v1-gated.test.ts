@@ -60,7 +60,7 @@ test('v1 and v2 tenants dial and text: no no-dial switch is left (Lucas 2026-11-
 test('results-section.tsx: v1 keeps Print, Share and its classes; v2 parts load only through next/dynamic', () => {
   const s = read('features/search/components/results-section.tsx');
   assert.match(s, /const v2 = appConfig\.featureFlags\.enableV2Api;/);
-  assert.match(s, /v2 && 'lg:scroll-visible lg:h-full/);
+  assert.match(s, /v2 &&\s*'[^']*\blg:scroll-visible lg:h-full/);
   assert.match(
     s,
     /\{!failed && v2 && \(\s*<ResultsToolbarV2 tools=\{toolsInHeader \? null : tools\} \/>\s*\)\}/,

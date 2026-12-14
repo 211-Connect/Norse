@@ -74,10 +74,8 @@ test('B4: the results column renders the urgent slot; the side panel the rest', 
   );
   assert.match(results, /<SearchRefineQuestion slot="above" \/>/);
   const card = read(`${APP}features/search/components/search-follow-up.tsx`);
-  assert.match(
-    card,
-    /slot === 'above' \? urgent && wide : !\(urgent && wide\)/,
-  );
+  assert.match(card, /const blocking = [^;]*goesAboveResults\(v2,/);
+  assert.match(card, /const mine = slot === 'above' \? above : sideSlotShows;/);
 });
 
 test('B6: a skipped question is written to the URL as unanswered marks, not kept in memory', () => {
@@ -122,6 +120,10 @@ test('preselected options start ticked on the results card and in the guide alik
     'features/search/components/search-follow-up.tsx',
     'shared/components/search/search-guide.tsx',
   ]) {
-    assert.match(read(`${APP}${file}`), /useAnswerPicks\(\s*question\??\.id,\s*preselectedLabels\(/, file);
+    assert.match(
+      read(`${APP}${file}`),
+      /useAnswerPicks\(\s*question\??\.id,\s*preselectedLabels\(/,
+      file,
+    );
   }
 });
