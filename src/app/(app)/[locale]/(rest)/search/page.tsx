@@ -40,10 +40,13 @@ import { createLogger } from '@/lib/logger';
 import { type FiltersMap } from '@/types/search';
 
 import {
+  serializeSearchUrl,
   toFindResourcesQuery,
   type RawSearchParams,
 } from '@/app/(app)/features/search/intent';
+import { landingOrigin } from '@/app/(app)/features/landing-pages/server/landing-page-data';
 import { handleLegacyDeepLinks } from '@/app/(app)/features/search/utils/handleLegacyDeepLinks';
+import { taxonomyCanonicalSearch } from '@/app/(app)/features/search/utils/taxonomyCanonical';
 import { withAreaSettings } from '@/app/(app)/features/search/utils/withAreaSettings';
 import { liftSearchRequest } from '@/app/(app)/features/search/utils/liftSearchRequest';
 import { navigateToSearchWithCoords } from '@/app/(app)/features/search/utils';
@@ -200,10 +203,10 @@ export const generateMetadata = async ({
 }): Promise<Metadata> => {
   const [{ locale }, rawParams] = await Promise.all([params, searchParams]);
   const appConfig = await getAppConfigWithoutHost(locale);
-  const searchQuery = toFindResourcesQuery(
-    liftSearchRequest(rawParams).intent,
-    { v2: appConfig.featureFlags.enableV2Api },
-  );
+  const { intent, envelope } = liftSearchRequest(rawParams);
+  const searchQuery = toFindResourcesQuery(intent, {
+    v2: appConfig.featureFlags.enableV2Api,
+  });
 
   const baseTitle = appConfig.meta.title || appConfig.brand.name || '';
   const parts = [
@@ -218,7 +221,23 @@ export const generateMetadata = async ({
   const title =
     parts.length > 0 ? `${parts.join(' - ')} | ${baseTitle}` : baseTitle;
 
+  const written = taxonomyCanonicalSearch(
+    intent,
+    envelope,
+    appConfig.search.searchEngine,
+  );
+  const canonical =
+    written && isV2Enabled(appConfig) && !appConfig.noindex
+      ? (await landingOrigin(appConfig)) +
+        serializeSearchUrl(
+          written.intent,
+          written.envelope,
+          locale === appConfig.i18n.defaultLocale ? '' : `/${locale}`,
+        )
+      : undefined;
+
   return {
+    ...(canonical && { alternates: { canonical } }),
     openGraph: {
       description,
       images: appConfig.brand.openGraphUrl

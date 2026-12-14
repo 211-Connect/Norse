@@ -24,7 +24,7 @@ export enum QueryType {
   MoreLikeThis = 'more_like_this',
 }
 
-const CODE_PATTERN = /^[a-zA-Z]{1,2}(-\d{1,4}([.-]\d{1,4}){0,3})?$/i;
+export const CODE_PATTERN = /^[a-zA-Z]{1,2}(-\d{1,4}([.-]\d{1,4}){0,3})?$/i;
 const JSON_PATTERN = /^\{.*\}$/;
 
 function isTaxonomyQuery(value: string | undefined): boolean {
