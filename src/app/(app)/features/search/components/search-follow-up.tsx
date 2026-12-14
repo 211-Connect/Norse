@@ -158,7 +158,7 @@ export function OtherBox({
 }
 
 const QUIET = {
-  card: 'border-primary/30 bg-primary/10',
+  card: 'border-primary/40 bg-primary/15',
   label: 'text-primary',
   button: 'border-control-border bg-white',
 };
@@ -732,7 +732,7 @@ export function SearchRefineQuestion({
             variant="ghost"
             type="button"
             className={cn(
-              'h-auto min-h-11 w-full justify-start rounded-lg border px-3 py-2 text-left text-sm font-semibold whitespace-normal shadow-sm',
+              'h-auto min-h-11 w-full justify-start rounded-lg border px-3 py-2 text-left text-base font-semibold whitespace-normal shadow-sm',
               style.card,
               'bg-white hover:bg-white',
             )}
@@ -798,9 +798,7 @@ export function SearchRefineQuestion({
                   data-testid="refine-toggle"
                   onClick={pin.toggle}
                 >
-                  <span className="min-w-0 text-base font-semibold">
-                    {title}
-                  </span>
+                  <span className="min-w-0 text-lg font-semibold">{title}</span>
                 </Button>
               </h2>
             </div>
@@ -831,7 +829,7 @@ export function SearchRefineQuestion({
                         disabled={isPending}
                         aria-pressed={question.multi ? on : undefined}
                         className={cn(
-                          'group flex min-h-11 w-full cursor-pointer rounded-lg bg-transparent py-2 pr-12 pl-2 text-left text-sm font-medium',
+                          'group flex min-h-11 w-full cursor-pointer rounded-lg bg-transparent py-2 pr-12 pl-2 text-left text-base font-medium',
                           question.multi
                             ? 'items-center gap-2'
                             : 'flex-col items-start justify-center',

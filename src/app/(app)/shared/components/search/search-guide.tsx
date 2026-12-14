@@ -418,9 +418,10 @@ export function SearchGuideFromUrl({
   );
   const canDeferLocation = showLocation && !requireLocation;
   const canSkip = !showLocation || !requireLocation;
-  const canSkipQuestion = onPage && Boolean(question) && picks.length === 0;
   const canSayNone =
-    canSkipQuestion &&
+    onPage &&
+    picks.length === 0 &&
+    Boolean(question) &&
     question!.none_of_these &&
     question!.options.some((o) => o.parameter === 'needs');
   const showBar = canSkip || canDeferLocation || onPage || picks.length > 0;
@@ -495,11 +496,6 @@ export function SearchGuideFromUrl({
   if (!query || finished) return null;
 
   const closeGuide = () => write({ refine: null });
-  const skipQuestion = () => {
-    if (!question) return;
-    clear();
-    writeAnswer(question, []);
-  };
   const noneOfThese = () => {
     if (!question) return;
     clear();
@@ -783,18 +779,6 @@ export function SearchGuideFromUrl({
               : 'sticky -bottom-5 z-10 -mx-5 -mb-5 border-t bg-white px-5 py-3 max-sm:flex-nowrap max-sm:gap-2 max-sm:-bottom-[calc(1.25rem+var(--exit-room))] max-sm:-mb-[calc(1.25rem+var(--exit-room))] max-sm:pb-[calc(0.75rem+var(--exit-room))]',
           )}
         >
-          {canSkipQuestion && (
-            <Button
-              variant="outline"
-              type="button"
-              disabled={isPending}
-              className="border-control-border h-auto min-h-11 shrink-0 rounded-lg bg-white px-5 text-base font-semibold max-sm:px-4"
-              data-testid="guide-skip-question"
-              onClick={skipQuestion}
-            >
-              Skip question
-            </Button>
-          )}
           {canDeferLocation && (
             <Button
               variant="highlight"
@@ -818,7 +802,7 @@ export function SearchGuideFromUrl({
             </Button>
           )}
           {(canSkip || onPage) && picks.length === 0 && (
-            <div className="ml-auto flex items-center gap-2 max-sm:gap-1.5">
+            <div className="flex w-full items-center gap-2 max-sm:gap-1.5">
               {canSayNone && (
                 <Button
                   variant="outline"
@@ -834,7 +818,7 @@ export function SearchGuideFromUrl({
               <Button
                 type="button"
                 disabled={isWriting}
-                className="h-auto min-h-11 rounded-lg px-5 text-base font-semibold max-sm:px-3"
+                className="ml-auto h-auto min-h-11 rounded-lg px-5 text-base font-semibold max-sm:px-3"
                 data-testid="guide-see-results"
                 onClick={seeResults}
               >

@@ -80,13 +80,9 @@ test('B4: the results column renders the urgent slot; the side panel the rest', 
   );
 });
 
-test('B6: a skipped question is written to the URL as unanswered marks, not kept in memory', () => {
+test('B6: /find has no Skip question and keeps no skipped list in memory', () => {
   const guide = read(`${APP}shared/components/search/search-guide.tsx`);
-  assert.match(
-    guide,
-    /const skipQuestion = \(\) => \{[^}]*writeAnswer\(question, \[\]\)/,
-  );
-  assert.doesNotMatch(guide, /useSkippedQuestions/);
+  assert.doesNotMatch(guide, /skipQuestion|useSkippedQuestions/);
 });
 
 test('B7/B8: no pick-all hint, chevron, back arrow, counts or add-more line', () => {
@@ -122,6 +118,10 @@ test('preselected options start ticked on the results card and in the guide alik
     'features/search/components/search-follow-up.tsx',
     'shared/components/search/search-guide.tsx',
   ]) {
-    assert.match(read(`${APP}${file}`), /useAnswerPicks\(\s*question\??\.id,\s*preselectedLabels\(/, file);
+    assert.match(
+      read(`${APP}${file}`),
+      /useAnswerPicks\(\s*question\??\.id,\s*preselectedLabels\(/,
+      file,
+    );
   }
 });
