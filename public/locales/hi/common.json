@@ -346,6 +346,7 @@
   "map": {
     "controls_label": "मानचित्र ज़ूम",
     "zoom_in": "ज़ूम इन",
-    "zoom_out": "ज़ूम आउट"
+    "zoom_out": "ज़ूम आउट",
+    "loading_area": "क्षेत्र लोड हो रहा है…"
   }
 }

@@ -346,6 +346,7 @@
   "map": {
     "controls_label": "地图缩放",
     "zoom_in": "放大",
-    "zoom_out": "缩小"
+    "zoom_out": "缩小",
+    "loading_area": "正在加载区域…"
   }
 }
