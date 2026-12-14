@@ -72,7 +72,7 @@ for (const viewport of [DESKTOP, PHONE]) {
       const first = question(page);
       await expect(first).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
       const firstId = await first.getAttribute('data-question');
-      await expect(first.getByTestId('question-back')).toBeDisabled();
+      await expect(first.getByTestId('question-back')).toBeEnabled();
       const card = (await first.boundingBox())!;
       const small = (await first.getByTestId('question-back').boundingBox())!;
       expect(small.width).toBeLessThanOrEqual(24);
@@ -84,7 +84,7 @@ for (const viewport of [DESKTOP, PHONE]) {
       await expect(question(page)).toHaveAttribute('data-question', firstId!, {
         timeout: SEARCH_NAV_TIMEOUT_MS,
       });
-      await expect(question(page).getByTestId('question-back')).toBeDisabled();
+      await expect(question(page).getByTestId('question-back')).toBeEnabled();
 
       await answerAll(page);
       const box = answersBox(page);
@@ -98,7 +98,7 @@ for (const viewport of [DESKTOP, PHONE]) {
       await expect(question(page)).toHaveAttribute('data-question', firstId!, {
         timeout: SEARCH_NAV_TIMEOUT_MS,
       });
-      await expect(question(page).getByTestId('question-back')).toBeDisabled();
+      await expect(question(page).getByTestId('question-back')).toBeEnabled();
       expect(new URL(page.url()).searchParams.get('needs')).toBeNull();
     });
   });

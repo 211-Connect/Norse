@@ -1,6 +1,6 @@
 'use client';
 
-import { useSetAtom } from 'jotai';
+import { useAtom, useSetAtom } from 'jotai';
 import {
   AlignJustifyIcon,
   BookOpen,
@@ -14,12 +14,11 @@ import { signOut, useSession } from 'next-auth/react';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTopLoader } from 'nextjs-toploader';
-import { useCallback, useMemo } from 'react';
+import { useEffect, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useAppConfig } from '../hooks/use-app-config';
 import { useBreakpoint } from '../hooks/use-breakpoint';
-import { useDisclosure } from '../hooks/use-disclosure';
 import {
   HEADER_DESKTOP_ID,
   HEADER_ID,
@@ -29,7 +28,7 @@ import {
 } from '../lib/constants';
 import { cn, withOptionalTrailingSlash } from '../lib/utils';
 import { QUICK_EXIT_CLASSNAME, SafeExitLink } from './safe-exit-link';
-import { dialogsAtom } from '../store/dialogs';
+import { dialogsAtom, mobileMenuOpenAtom } from '../store/dialogs';
 import { usePrintableDirectoryAccess } from '../hooks/use-printable-directory-capability';
 import { shouldShowPrintableDirectoriesLink } from '../utils/canAccessPrintableDirectories';
 import { FontSizeToggle } from './accessibility/font-size-toggle';
@@ -60,7 +59,8 @@ export function Header() {
 
   const session = useSession();
   const setDialogStore = useSetAtom(dialogsAtom);
-  const [opened, { toggle }] = useDisclosure(false);
+  const [opened, setOpened] = useAtom(mobileMenuOpenAtom);
+  useEffect(() => setOpened(false), [pathname, setOpened]);
 
   const requireAuthenticationForFavorites =
     appConfig.featureFlags.requireAuthenticationForFavorites;
@@ -416,7 +416,7 @@ export function Header() {
           id={HEADER_MOBILE_ID}
           className="flex w-full flex-1 justify-end xl:hidden"
         >
-          <Sheet open={opened} onOpenChange={toggle}>
+          <Sheet open={opened} onOpenChange={setOpened}>
             <SheetTrigger
               aria-label="Toggle navigation menu"
               className="focus-visible:ring-ring rounded-md focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"

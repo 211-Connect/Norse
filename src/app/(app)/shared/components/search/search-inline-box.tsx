@@ -49,6 +49,7 @@ import { needBoxTexts } from './need-texts';
 import { QueryLengthNote } from './query-length-note';
 import { scrollDistanceTracker } from './scroll-distance';
 import { useMainSearchLayoutContext } from './main-search-layout/main-search-layout-context';
+import { useHeldHeight } from './use-held-height';
 
 const COLLAPSE_SCROLL_PX = 40;
 const SCROLL_CAPTURE = { capture: true, passive: true } as const;
@@ -100,6 +101,7 @@ export function SearchInlineBox({
   const navigate = useNavigateAiSearch({ startTransition });
   const locationRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
+  useHeldHeight(formRef);
   const [scrolledPast, setScrolledPast] = useState(false);
   useEffect(() => {
     if (!formRef.current) return;
@@ -290,7 +292,10 @@ export function SearchInlineBox({
       <div className="relative flex w-full min-w-0 items-start gap-2">
         <form
           ref={formRef}
-          className={cn('group relative h-9 w-full min-w-0 flex-1', className)}
+          className={cn(
+            'group relative h-9 w-full min-w-0 flex-1 focus-within:h-auto',
+            className,
+          )}
           onSubmit={(event) => {
             event.preventDefault();
             if (awaitingPlace.current || commitTypedPlace()) return;
@@ -300,7 +305,7 @@ export function SearchInlineBox({
           <label htmlFor={SEARCH_INPUT_ID} className="sr-only">
             {needBoxTexts(appConfig.search.texts).title}
           </label>
-          <div className="absolute inset-x-0 top-0 z-20">
+          <div className="absolute inset-x-0 top-0 z-20 group-focus-within:static">
             <div className="relative">
               <textarea
                 id={SEARCH_INPUT_ID}

@@ -148,7 +148,11 @@ test('compact bar: one button with an accessible name, whole bar clickable', () 
   );
   assert.match(
     bar,
-    /onClick=\{\(\) => \{\s*primeKeyboard\(\);\s*setEditing\(true\);\s*\}\}[\s\S]*data-testid="landing-compact"/,
+    /onClick=\{editSearch\}[\s\S]*data-testid="landing-compact"/,
+  );
+  assert.match(
+    landing,
+    /const editSearch = \(\) => \{\s*primeKeyboard\(\);\s*setEditing\(true\);/,
   );
   assert.match(bar, /w-full/);
 });
@@ -199,8 +203,10 @@ test('guide actions: the row sticks to the bottom of the dialog and stays one ro
   const row = guide.slice(guide.indexOf('showBottomBar({'));
   assert.match(row.slice(0, 1200), /sticky -bottom-5/);
   assert.match(row.slice(0, 1200), /max-sm:flex-nowrap/);
-  assert.match(row, /'Show results now'/);
-  assert.doesNotMatch(row, /Skip this question|Show results now \(/);
+  assert.match(row, /Skip question/);
+  assert.match(guide, /'Skip to results'/);
+  assert.match(row, /skipToResults/);
+  assert.doesNotMatch(row, /Skip this question|Skip to results \(/);
 });
 
 test('landing close: focus goes to the home search box, after the path is home', () => {
