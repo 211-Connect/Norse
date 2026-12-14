@@ -141,6 +141,7 @@ with `isCmsRemote()`:
 | `tenant-media` `uploadTenantMedia`                 | `uploadPrintableDirectoryImage`                                                                                           | `payload/services/tenantMedia.ts`                 |
 | `translation` `translateBatch`                     | `autoTranslatePrintableDirectoryText` (printable directory auto-translation)                                              | `batchTranslate` (`payload/services/translationService.ts`) |
 | `printable-directory-deliveries` `sendDeliveryTest` | `sendPrintableDirectoryDeliveryTest` ("Send to me now")                                                                  | `scheduled-pdf-delivery/send-delivery-test.ts`    |
+| `dev-access` `sendDevAccessCode`                   | `api/dev-access/request-code` ([dev-access-gate.md](/docs/dev-access-gate.md))                                           | `payload/services/devAccessCode.ts`               |
 
 The proxy's tenant config lookup (`/api/getTenantBasicConfig`) does its own
 fetch to `PAYLOAD_CMS_URL` (see [architecture.md](/docs/architecture.md)).
@@ -175,6 +176,7 @@ log line on a throw.
 | `POST translation-usage/record`                       | `{ context, usage }`                            | `null`                                   |
 | `POST tenant-media`                                   | multipart `tenantId`, `file`                    | `{ url }`                                |
 | `POST printable-directory-deliveries/test`            | `DeliveryTestRequest`                           | `{ status }`                             |
+| `POST dev-access/send-code`                          | `DevAccessCodeRequest`                          | `{ sent }`                               |
 
 Plus, outside `/api/internal`: `GET /api/getTenantBasicConfig?host=` (same
 key) for the proxy, the Pages route `POST /api/internal/printable-directory-pdf`
@@ -197,6 +199,7 @@ hostname.
 | `/api/share/[tenantId]/[id]`             | deprecated short-URL redirect                          | Norse API                     |
 | `/api/resource-titles`                   | resource titles for ids                                | Norse API                     |
 | `/api/locale`                            | language switcher saves the chosen locale (cookie)     | —                             |
+| `/api/dev-access/*`                      | dev access gate: email a code, check it (cookie)       | `getTenantByHost`, `sendDevAccessCode` |
 | `/api/search-pins`                       | every result's map pin (`showAllResultsOnMap`)         | Norse API                     |
 | `/api/search-config/[tenantId]/[locale]` | widget search settings (CORS `*`)                      | `getSearchConfig`             |
 | `/api/keycloak/domain-check`             | Keycloak domain allow-list check (also on the CMS)     | `getTenantByRealmId`          |

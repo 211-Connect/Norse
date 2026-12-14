@@ -346,6 +346,7 @@
   "map": {
     "controls_label": "Kartan zoomaus",
     "zoom_in": "Lähennä",
-    "zoom_out": "Loitonna"
+    "zoom_out": "Loitonna",
+    "loading_area": "Ladataan aluetta…"
   }
 }

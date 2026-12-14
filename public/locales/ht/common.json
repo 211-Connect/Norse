@@ -346,6 +346,7 @@
   "map": {
     "controls_label": "Zoom sou kat la",
     "zoom_in": "Agrandi",
-    "zoom_out": "Zoom deyò"
+    "zoom_out": "Zoom deyò",
+    "loading_area": "N ap chaje zòn nan…"
   }
 }
