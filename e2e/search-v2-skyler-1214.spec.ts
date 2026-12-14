@@ -59,6 +59,34 @@ for (const viewport of [DESKTOP, PHONE]) {
       ).not.toContainText(/\d\s*mi\b/);
     });
 
+    test('card buttons stack on a narrow card and keep their labels', async ({
+      page,
+    }) => {
+      await open(page, 'search', RESULTS);
+      await skipUnlessV2(page);
+      const buttons = page
+        .locator('[data-component-id="actionButtons"] .grid > *')
+        .filter({ visible: true });
+      await expect(buttons.first()).toBeVisible();
+      const cells = await page
+        .locator('[data-component-id="actionButtons"] .grid')
+        .filter({ visible: true })
+        .first()
+        .evaluate((grid) =>
+          [...grid.children].map((cell) => ({
+            top: Math.round(cell.getBoundingClientRect().top),
+            cut: [cell, ...cell.querySelectorAll('span')].some(
+              (el) => el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1,
+            ),
+          })),
+        );
+      expect(cells.length).toBeGreaterThan(2);
+      expect(new Set(cells.map((cell) => cell.top)).size).toBe(
+        viewport.width === PHONE.width ? 2 : 1,
+      );
+      expect(cells.filter((cell) => cell.cut)).toEqual([]);
+    });
+
     test('find: payoff line, back on the first question, Skip to results keeps the question', async ({
       page,
     }) => {

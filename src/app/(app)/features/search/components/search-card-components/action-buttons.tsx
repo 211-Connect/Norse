@@ -27,6 +27,8 @@ import { useResourceCardEntry } from './use-resource-card-entry';
 
 const FULL_ROW_COLUMNS = 'grid-cols-3';
 const COMPACT_COLUMNS = ['grid-cols-2', 'grid-cols-3', 'grid-cols-4'] as const;
+const STACK_ON_NARROW_CARD =
+  '@max-md:grid-cols-2 @max-md:[&>*:last-child:nth-child(odd)]:col-span-2';
 
 const toColumns = (
   result: { phone?: string | null; website?: string | null },
@@ -81,12 +83,12 @@ export function ActionButtonsComponent({
   );
 
   return (
-    <div className="flex flex-col gap-2 print:hidden">
+    <div className="@container flex flex-col gap-2 print:hidden">
       <div
         className={cn(
           'grid w-full gap-2',
           toColumns(result, compact),
-          compact && 'max-sm:[&_svg]:hidden',
+          compact && STACK_ON_NARROW_CARD,
         )}
       >
         {compact && !result.phone ? null : result.phone ? (
