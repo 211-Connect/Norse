@@ -249,14 +249,20 @@ test.describe('Area search', () => {
   });
 
   test('an area link moves the map once, to the outline', async ({ page }) => {
+    // A real area link, as the search dialog and the widget write it: location,
+    // region and coords. The server geocodes a location-only link into one.
     await page.goto(
-      searchUrl({
-        ...broadSearch,
-        location: areas.county.suggestion,
-        region: areas.county.regionId,
-      }),
+      searchUrl({ ...broadSearch, location: areas.county.suggestion }),
       { waitUntil: 'domcontentloaded' },
     );
+    await expect
+      .poll(() => param(page, 'region'), { timeout: SEARCH_NAV_TIMEOUT_MS })
+      .toBe(areas.county.regionId);
+    const areaLink = page.url();
+    expect(param(page, 'coords')).not.toBeNull();
+
+    // Opened fresh, the map mounts once and must fit once.
+    await page.goto(areaLink, { waitUntil: 'domcontentloaded' });
     await waitForSearchResultsSettled(page);
     await expectAreaSearch(page, areas.county);
 
