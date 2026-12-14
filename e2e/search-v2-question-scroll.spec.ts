@@ -50,3 +50,39 @@ for (const viewport of [
     });
   });
 }
+
+test.describe('question above the results at 1280px', () => {
+  test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  test('scrolled past: compact header at top, options in the left column, one options set visible', async ({
+    page,
+  }) => {
+    await page.goto(searchUrl('food and rent'));
+    const question = page.getByTestId('search-refine-question');
+    const title = page.getByTestId('refine-question-title');
+    await expect(title).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+    await expect(question).toHaveCount(1);
+    await expect(page.getByTestId('refine-compact-header')).toHaveCount(0);
+
+    await question.evaluate((card) => {
+      let scroller = card.parentElement;
+      while (
+        scroller &&
+        !/auto|scroll/.test(getComputedStyle(scroller).overflowY)
+      )
+        scroller = scroller.parentElement;
+      scroller?.scrollBy(0, card.getBoundingClientRect().bottom + 200);
+    });
+
+    await expect(page.getByTestId('refine-compact-header')).toBeInViewport();
+    await expect(question).toHaveCount(1);
+    await expect(question.getByTestId('option-card').first()).toBeInViewport();
+    await expect(
+      page.getByTestId('option-card').filter({ visible: true }).first(),
+    ).toBeVisible();
+    expect(
+      await page.getByTestId('option-card').filter({ visible: true }).count(),
+    ).toBe(await question.getByTestId('option-card').count());
+  });
+});
