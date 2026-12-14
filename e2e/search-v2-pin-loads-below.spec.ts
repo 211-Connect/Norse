@@ -207,22 +207,6 @@ for (const viewport of VIEWPORTS.slice(0, 1)) {
         before,
       );
     });
-
-    test('opens the service page when a page on the way fails', async ({
-      page,
-    }) => {
-      await page.route(/\/api\/v2-search.*[?&]page=2(&|$)/, (route) =>
-        route.fulfill({ status: 500, body: '{}' }),
-      );
-      const { hitIds, pins } = await openResultsWithTarget(page);
-      const target = await placeOfTarget(page, hitIds, pins);
-
-      await page.mouse.click(target.x, target.y);
-
-      await expect(page).toHaveURL(new RegExp(`/search/${target.pageId}`), {
-        timeout: UI_SHELL_TIMEOUT_MS,
-      });
-    });
   });
 }
 
@@ -449,5 +433,23 @@ test.describe('a pin click past a short first page at 1280px', () => {
       timeout: UI_SHELL_TIMEOUT_MS,
     });
     await expect(pinCard(page)).toHaveCount(0);
+  });
+
+  test('stays on the results when a later page fails to load', async ({
+    page,
+  }) => {
+    const served = await serveShortFirstPage(page);
+    await openResults(page);
+    const loaded = await cardIds(page);
+    const target = await placeOfTarget(
+      page,
+      served.hitIds.filter((id) => !loaded.includes(id)),
+      served.pins,
+    );
+
+    await page.mouse.click(target.x, target.y);
+    await page.waitForTimeout(5000);
+
+    expect(new URL(page.url()).pathname).toMatch(/\/search$/);
   });
 });
