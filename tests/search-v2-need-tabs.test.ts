@@ -35,27 +35,21 @@ test('needTabsOf: All, Matches all needs, then one Helps-with tab per tier-1 nee
   ]);
 });
 
-test('needTabsOf: one confirmed need gives All plus its Helps-with tab and no Matches-all tab', () => {
+test('needTabsOf: one confirmed area gives no tabs', () => {
   const food = [
     { matched_needs: ['N-FOD-01'] },
     { matched_needs: ['N-FOD-02'] },
   ];
-  assert.deepEqual(needTabsOf(food, ['N-FOD-01'], labels), [
-    { key: 'all_results', label: 'All results', count: 2 },
-    { key: 'N-FOD', label: 'Helps with Food', count: 1, default: true },
-  ]);
+  assert.deepEqual(needTabsOf(food, ['N-FOD-01'], labels), []);
 });
 
 test('guess only -> no tabs: no picked need makes no tab', () => {
   assert.deepEqual(needTabsOf([{}, {}], [], labels), []);
 });
 
-test('needTabsOf: a tier-2 pick (food stamps) makes only its tier-1 tab', () => {
+test('needTabsOf: a tier-2 pick (food stamps) in one area gives no tabs', () => {
   const stamps = [{ matched_needs: ['N-FOD-06'] }];
-  assert.deepEqual(
-    needTabsOf(stamps, ['N-FOD-06'], labels).map((t) => t.key),
-    ['all_results', 'N-FOD'],
-  );
+  assert.deepEqual(needTabsOf(stamps, ['N-FOD-06'], labels), []);
 });
 
 test('needTabsOf: a plain search (no matched_needs) gives no tabs', () => {
@@ -77,17 +71,13 @@ test('needTabsOf: with picks in 2+ areas Matches all needs is hidden when no car
   );
 });
 
-test('needTabsOf: two picks in one tier-1 area make one tab and no Matches-all tab', () => {
+test('needTabsOf: two picks in one tier-1 area give no tabs', () => {
   const money = new Map([['N-MON', 'Money']]);
   const cards = [
     { matched_needs: ['N-MON-01'] },
     { matched_needs: ['N-MON-02'] },
-    { matched_needs: ['N-MON-01', 'N-MON-02'] },
   ];
-  assert.deepEqual(needTabsOf(cards, ['N-MON-01', 'N-MON-02'], money), [
-    { key: 'all_results', label: 'All results', count: 3 },
-    { key: 'N-MON', label: 'Helps with Money', count: 3, default: true },
-  ]);
+  assert.deepEqual(needTabsOf(cards, ['N-MON-01', 'N-MON-02'], money), []);
 });
 
 test('inNeedTab: an area tab keeps only cards that match a picked need of that area', () => {
@@ -324,16 +314,14 @@ test('resolveNeedTab: API tabs open on Matches all needs, else All results', () 
   );
 });
 
-test('v2CallString: tabs=need on every page with picked needs, unless the caller is a load-more page', () => {
+test('v2CallString: tabs=need only when the tab request asks for it, on any page', () => {
   const call = (q: string, withTabs?: boolean) =>
     new URLSearchParams(
       v2CallString(new URLSearchParams(q), undefined, { withTabs }),
     );
-  assert.equal(call('query=a&needs=N-FOD-01').get('tabs'), 'need');
-  assert.equal(call('query=a&needs=N-FOD-01&page=1').get('tabs'), 'need');
-  assert.equal(call('query=a&needs=N-FOD-01&page=2').get('tabs'), 'need');
-  assert.equal(call('query=a&needs=N-FOD-01&page=2', false).get('tabs'), null);
-  assert.equal(call('query=a').get('tabs'), null);
+  assert.equal(call('query=a&needs=N-FOD-01').get('tabs'), null);
+  assert.equal(call('query=a', true).get('tabs'), 'need');
+  assert.equal(call('query=a&page=2', true).get('tabs'), 'need');
 });
 
 test('needTabsFromApi: a null total shows no count, never the page length', () => {
@@ -372,7 +360,7 @@ test('the Norse URL need_tab is client state: it is not sent unless the loader n
   );
   const call = new URLSearchParams(v2CallString(params));
   assert.equal(call.get('need_tab'), null);
-  assert.equal(call.get('tabs'), 'need');
+  assert.equal(call.get('tabs'), null);
 });
 
 test('need_tab is forwarded for a tab key and refused for anything else', () => {
@@ -481,18 +469,14 @@ test('needTabsFromApi with a tab the API could not read keeps the read tabs (out
   );
 });
 
-test('resolveNeedTab: one picked area opens on that area tab (F15)', () => {
+test('resolveNeedTab: one picked area has no tabs and stays on All results (F15)', () => {
   const tabs = needTabsOf(
     [{ matched_needs: ['N-LEG-01'] }, { matched_needs: ['N-HOU-01'] }],
     ['N-LEG'],
     new Map([['N-LEG', 'Legal']]),
   );
-  assert.deepEqual(
-    tabs.map((t) => t.key),
-    ['all_results', 'N-LEG'],
-  );
-  assert.equal(resolveNeedTab(tabs, null), 'N-LEG');
-  assert.equal(resolveNeedTab(tabs, 'all_results'), 'all_results');
+  assert.deepEqual(tabs, []);
+  assert.equal(resolveNeedTab(tabs, null), 'all_results');
 });
 
 test('v2BodyOf: the server render and the browser fetch read the same body, so All results never holds the cards of other tabs', () => {
@@ -535,14 +519,11 @@ test('need_tabs_failed: the reader keeps the flag and the notice shows only then
   }
 });
 
-test('the page groups cards itself only when the API sent no need_tabs', async () => {
+test('the page groups cards itself only for crisis results', async () => {
   const { readFileSync } = await import('node:fs');
   const source = readFileSync(
     'src/app/(app)/features/search/components/render-results-v2.tsx',
     'utf8',
   );
-  assert.match(
-    source,
-    /: v2 && \(highlighted \|\| !data\?\.need_tabs\)\s*\? needTabsOf\(/,
-  );
+  assert.match(source, /: v2 && highlighted\s*\? needTabsOf\(/);
 });
