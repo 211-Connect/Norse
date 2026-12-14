@@ -1,0 +1,363 @@
+{
+  "source": "Norse-API PR #481 head 2dcc6333 on :8481 (real classifier, Seattle coords), 2026-12-14",
+  "soft": {
+    "rules_version": "rules-2026-12-11.1",
+    "questions": [
+      {
+        "id": "emergency",
+        "type": "emergency",
+        "placement": "with_results",
+        "stem": "Are you in danger right now?",
+        "options": [
+          {
+            "label": "Yes, I'm in danger right now",
+            "parameter": "urgency",
+            "value": "U-0",
+            "results_count": null
+          },
+          {
+            "label": "No, I'm safe, but I need help today",
+            "parameter": "urgency",
+            "value": "U-1",
+            "results_count": null
+          },
+          {
+            "label": "No, I'm safe, I need help soon (within a week)",
+            "parameter": "urgency",
+            "value": "U-2",
+            "results_count": null
+          }
+        ],
+        "multi_select": false,
+        "allow_other": false,
+        "none_of_these": false,
+        "hotlines": [
+          {
+            "label": "Crisis line",
+            "number": "988"
+          },
+          {
+            "label": "Emergency",
+            "number": "911"
+          }
+        ]
+      },
+      {
+        "id": "area:N-FOD",
+        "type": "need",
+        "placement": "with_results",
+        "stem": "What kind of help with Food & Water?",
+        "options": [
+          {
+            "label": "Money for Food",
+            "description": "You or your family don't have enough food because you can't pay for it.",
+            "parameter": "needs",
+            "value": "N-FOD-01",
+            "results_count": 31
+          },
+          {
+            "label": "Help Getting or Cooking Meals",
+            "description": "You can't get to the store or cook. It may be because of age, illness, or a disability.",
+            "parameter": "needs",
+            "value": "N-FOD-04",
+            "results_count": 20
+          },
+          {
+            "label": "Food Stamps and WIC",
+            "description": "You want food stamps (SNAP) or WIC. Or your food help stopped or got cut.",
+            "parameter": "needs",
+            "value": "N-FOD-02",
+            "results_count": 14
+          },
+          {
+            "label": "Healthy Food",
+            "description": "You have food to eat, but it is not healthy enough to keep you well.",
+            "parameter": "needs",
+            "value": "N-FOD-06",
+            "results_count": 6
+          },
+          {
+            "label": "Special Food or Baby Formula",
+            "description": "You need special food for a health problem. Or you need baby formula.",
+            "parameter": "needs",
+            "value": "N-FOD-03",
+            "results_count": 1
+          },
+          {
+            "label": "Safe Drinking Water",
+            "description": "You don't have clean water to drink. Or your water is not safe.",
+            "parameter": "needs",
+            "value": "N-FOD-05",
+            "results_count": 0
+          }
+        ],
+        "multi_select": true,
+        "allow_other": true,
+        "none_of_these": true
+      },
+      {
+        "id": "area:N-HOU",
+        "type": "need",
+        "placement": "with_results",
+        "stem": "What kind of help with Housing?",
+        "options": [
+          {
+            "label": "Keeping My Home",
+            "description": "You have a home, but you may lose it. You may be behind on rent, or you got an eviction notice.",
+            "parameter": "needs",
+            "value": "N-HOU-02",
+            "results_count": 35
+          },
+          {
+            "label": "Finding a Place to Live",
+            "description": "You need a new place you can pay for. You may need help to find one or pay the deposit.",
+            "parameter": "needs",
+            "value": "N-HOU-04",
+            "results_count": 37
+          },
+          {
+            "label": "My Home Needs Repairs",
+            "description": "Your home has a big problem. It may have no heat, mold, bugs, or broken pipes.",
+            "parameter": "needs",
+            "value": "N-HOU-03",
+            "results_count": 21
+          },
+          {
+            "label": "A Place to Sleep Tonight",
+            "description": "You don't have a safe place to stay. You may sleep outside, in a car, or in a shelter.",
+            "parameter": "needs",
+            "value": "N-HOU-01",
+            "results_count": 24,
+            "urgency": "U-1"
+          },
+          {
+            "label": "Keeping My Lights and Heat On",
+            "description": "You can't pay for power, heat, or water at home. It may be shut off soon, or it is off now.",
+            "parameter": "needs",
+            "value": "N-HOU-05",
+            "results_count": 13
+          }
+        ],
+        "multi_select": true,
+        "allow_other": true,
+        "none_of_these": true
+      }
+    ]
+  },
+  "soft_declined": {
+    "rules_version": "rules-2026-12-11.1",
+    "questions": [
+      {
+        "id": "area:N-FOD",
+        "type": "need",
+        "placement": "before_results",
+        "stem": "What kind of help with Food & Water?",
+        "options": [
+          {
+            "label": "Money for Food",
+            "description": "You or your family don't have enough food because you can't pay for it.",
+            "parameter": "needs",
+            "value": "N-FOD-01",
+            "results_count": 31
+          },
+          {
+            "label": "Help Getting or Cooking Meals",
+            "description": "You can't get to the store or cook. It may be because of age, illness, or a disability.",
+            "parameter": "needs",
+            "value": "N-FOD-04",
+            "results_count": 20
+          },
+          {
+            "label": "Food Stamps and WIC",
+            "description": "You want food stamps (SNAP) or WIC. Or your food help stopped or got cut.",
+            "parameter": "needs",
+            "value": "N-FOD-02",
+            "results_count": 14
+          },
+          {
+            "label": "Healthy Food",
+            "description": "You have food to eat, but it is not healthy enough to keep you well.",
+            "parameter": "needs",
+            "value": "N-FOD-06",
+            "results_count": 6
+          },
+          {
+            "label": "Special Food or Baby Formula",
+            "description": "You need special food for a health problem. Or you need baby formula.",
+            "parameter": "needs",
+            "value": "N-FOD-03",
+            "results_count": 1
+          },
+          {
+            "label": "Safe Drinking Water",
+            "description": "You don't have clean water to drink. Or your water is not safe.",
+            "parameter": "needs",
+            "value": "N-FOD-05",
+            "results_count": 0
+          }
+        ],
+        "multi_select": true,
+        "allow_other": true,
+        "none_of_these": true
+      },
+      {
+        "id": "urgency_ask",
+        "type": "urgency",
+        "placement": "before_results",
+        "stem": "How soon do you need help?",
+        "options": [
+          {
+            "label": "Today",
+            "parameter": "urgency",
+            "value": "U-1",
+            "results_count": null
+          },
+          {
+            "label": "This week",
+            "parameter": "urgency",
+            "value": "U-2",
+            "results_count": null
+          },
+          {
+            "label": "Later",
+            "parameter": "urgency",
+            "value": "U-3",
+            "results_count": null
+          },
+          {
+            "label": "Planning ahead",
+            "parameter": "urgency",
+            "value": "U-4",
+            "results_count": null
+          }
+        ],
+        "multi_select": false,
+        "allow_other": false,
+        "none_of_these": false
+      },
+      {
+        "id": "area:N-HOU",
+        "type": "need",
+        "placement": "with_results",
+        "stem": "What kind of help with Housing?",
+        "options": [
+          {
+            "label": "Keeping My Home",
+            "description": "You have a home, but you may lose it. You may be behind on rent, or you got an eviction notice.",
+            "parameter": "needs",
+            "value": "N-HOU-02",
+            "results_count": 35
+          },
+          {
+            "label": "Finding a Place to Live",
+            "description": "You need a new place you can pay for. You may need help to find one or pay the deposit.",
+            "parameter": "needs",
+            "value": "N-HOU-04",
+            "results_count": 37
+          },
+          {
+            "label": "My Home Needs Repairs",
+            "description": "Your home has a big problem. It may have no heat, mold, bugs, or broken pipes.",
+            "parameter": "needs",
+            "value": "N-HOU-03",
+            "results_count": 21
+          },
+          {
+            "label": "A Place to Sleep Tonight",
+            "description": "You don't have a safe place to stay. You may sleep outside, in a car, or in a shelter.",
+            "parameter": "needs",
+            "value": "N-HOU-01",
+            "results_count": 24,
+            "urgency": "U-1"
+          },
+          {
+            "label": "Keeping My Lights and Heat On",
+            "description": "You can't pay for power, heat, or water at home. It may be shut off soon, or it is off now.",
+            "parameter": "needs",
+            "value": "N-HOU-05",
+            "results_count": 13
+          }
+        ],
+        "multi_select": true,
+        "allow_other": true,
+        "none_of_these": true
+      }
+    ]
+  },
+  "strong": {
+    "rules_version": "rules-2026-12-11.1",
+    "questions": [
+      {
+        "id": "emergency",
+        "type": "emergency",
+        "placement": "popup",
+        "stem": "Are you in danger right now?",
+        "options": [
+          {
+            "label": "Yes, I'm in danger right now",
+            "parameter": "urgency",
+            "value": "U-0",
+            "results_count": null
+          },
+          {
+            "label": "No, I'm safe, but I need help today",
+            "parameter": "urgency",
+            "value": "U-1",
+            "results_count": null
+          },
+          {
+            "label": "No, I'm safe, I need help soon (within a week)",
+            "parameter": "urgency",
+            "value": "U-2",
+            "results_count": null
+          }
+        ],
+        "multi_select": false,
+        "allow_other": false,
+        "none_of_these": false,
+        "hotlines": [
+          {
+            "label": "Crisis line",
+            "number": "988"
+          },
+          {
+            "label": "Emergency",
+            "number": "911"
+          }
+        ]
+      },
+      {
+        "id": "area:N-MHS",
+        "type": "need",
+        "placement": "with_results",
+        "stem": "What kind of help with Mental Health & Addiction?",
+        "options": [
+          {
+            "label": "Mental Health Support",
+            "description": "You or someone you know is having a hard time with feelings. You may need a counselor.",
+            "parameter": "needs",
+            "value": "N-MHS-01",
+            "results_count": 65
+          },
+          {
+            "label": "Grief, Stress, and Hard Times",
+            "description": "Something hard happened, like a death or a breakup. You need support to get through it.",
+            "parameter": "needs",
+            "value": "N-MHS-02",
+            "results_count": 56
+          },
+          {
+            "label": "Alcohol and Drug Help",
+            "description": "You or someone you know has a problem with alcohol or drugs.",
+            "parameter": "needs",
+            "value": "N-MHS-03",
+            "results_count": 48
+          }
+        ],
+        "multi_select": true,
+        "allow_other": true,
+        "none_of_these": true
+      }
+    ]
+  }
+}

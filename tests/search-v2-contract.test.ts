@@ -41,6 +41,7 @@ import {
   ALSO_FIT_ONE,
   nextQuestionOf,
   refineQuestionOf,
+  goesAboveResults,
   guideQuestionOf,
   GUIDE_LIMIT,
   GUIDE_PLACEMENTS,
@@ -1213,4 +1214,35 @@ test('F2: an empty list under the crisis prompt shows the crisis lines, not "No 
   assert.equal(emptyShowsCrisisLines('none', 0, false), false);
   assert.equal(emptyShowsCrisisLines('high', 0, false), false);
   assert.equal(emptyShowsCrisisLines('medium', 0, true), false);
+});
+
+const crisisReplies = JSON.parse(
+  readFileSync(
+    new URL('./fixtures/norse-api-crisis-placement-c3.json', import.meta.url),
+    'utf8',
+  ),
+) as Record<'soft' | 'soft_declined' | 'strong', V2Response['clarification']>;
+
+const replyOf = (k: keyof typeof crisisReplies) =>
+  ({ clarification: crisisReplies[k] }) as V2Response;
+
+const needsAbove = (k: keyof typeof crisisReplies, inCrisis: boolean) =>
+  crisisReplies[k].questions
+    .filter((q) => q.type === 'need' && goesAboveResults(q, inCrisis))
+    .map((q) => q.id);
+
+test("crisis (Norse-API reply): soft danger + 'food and rent' keeps the food question beside the results", () => {
+  assert.equal(guideQuestionOf(replyOf('soft'), 0), undefined);
+  assert.deepEqual(needsAbove('soft', true), []);
+  assert.deepEqual(needsAbove('soft', false), []);
+});
+
+test("crisis (Norse-API reply): after 'I'm okay' the food question comes before the results", () => {
+  assert.equal(guideQuestionOf(replyOf('soft_declined'), 0)?.id, 'area:N-FOD');
+  assert.deepEqual(needsAbove('soft_declined', false), ['area:N-FOD']);
+});
+
+test('crisis (Norse-API reply): strong danger keeps every need question beside the results', () => {
+  assert.deepEqual(needsAbove('strong', true), []);
+  assert.deepEqual(needsAbove('strong', false), []);
 });
