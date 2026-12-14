@@ -31,7 +31,10 @@ test('findResultPage returns the page and card, asking the pages in the order gi
     },
     locale: 'en',
   });
-  assert.deepEqual(found, { page: 4, cardId: 'x' });
+  assert.equal(found?.page, 4);
+  assert.equal(found?.cardId, 'x');
+  assert.equal(found?.result._id, 'x');
+  assert.equal(found?.index, 0);
   assert.deepEqual(asked, [3, 4, 5]);
 });
 
@@ -65,7 +68,9 @@ test('findResultPage opens the page of the leader when the pin is a hidden follo
     load: async (n) => (n === 3 ? page(lead as never) : page(hit(`o-${n}`))),
     locale: 'en',
   });
-  assert.deepEqual(found, { page: 3, cardId: 'lead' });
+  assert.equal(found?.page, 3);
+  assert.equal(found?.cardId, 'lead');
+  assert.equal(found?.result._id, 'lead');
 });
 
 test('serviceUrlOf: a pin with no card to scroll to opens its service page', () => {
