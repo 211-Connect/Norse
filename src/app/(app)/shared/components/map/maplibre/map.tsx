@@ -66,6 +66,7 @@ const COMPACT_MARKER_SCALE = 0.72;
 /** Waits out the gap between two cards so the map does not bounce back and forth. */
 const HOVER_RESTORE_DELAY_MS = 150;
 const HOVER_EASE_MS = 700;
+const FIRST_FRAME_WAIT_MS = 4000;
 
 const OFF_FRAME_ZOOM = 0.05;
 const OFF_FRAME_PX = 8;
@@ -186,10 +187,11 @@ export function Map({
   const lastFrameRef = useRef<Frame | null>(null);
   const [isFramed, setFramed] = useState(false);
   const [hasBeenReady, setBeenReady] = useState(false);
+  const [isWaitOver, setWaitOver] = useState(false);
   const [isOffFrame, setOffFrame] = useState(false);
   const [sizeTick, setSizeTick] = useState(0);
   const isGated = frameKey !== undefined;
-  const isHidden = isGated && !(isFramed && hasBeenReady);
+  const isHidden = isGated && !isWaitOver && !(isFramed && hasBeenReady);
   // With an area, the area frames the view, not the results.
   const hasSearchAreaRef = useRef(Boolean(searchArea));
 
@@ -200,6 +202,14 @@ export function Map({
   useEffect(() => {
     if (frameReady) setBeenReady(true);
   }, [frameReady]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(
+      () => setWaitOver(true),
+      FIRST_FRAME_WAIT_MS,
+    );
+    return () => window.clearTimeout(timer);
+  }, []);
 
   const fitFrame = (
     bounds: LngLatBounds,
@@ -529,9 +539,10 @@ export function Map({
 
     if (hasSearchAreaRef.current) return;
     if (isGated) {
+      const isWaiting = !frameReady && !(isWaitOver && !framedKeyRef.current);
       const isFitted = framedKeyRef.current === frameKey;
       const container = mapContainer.current;
-      if (!frameReady || isFitted || !container?.clientWidth) return;
+      if (isWaiting || isFitted || !container?.clientWidth) return;
     } else if (isSameSet || keepsUserView) return;
 
     const fittedCount = _markers.current.length + (points?.length ?? 0);
@@ -578,6 +589,7 @@ export function Map({
       // Add maximum zoom constraint for fallback
       fitFrame(target, { padding: 0, zoom, maxZoom: 12 });
     }
+    if (!frameReady) framedKeyRef.current = null;
   }, [
     markers,
     points,
@@ -588,6 +600,7 @@ export function Map({
     frameKey,
     frameReady,
     framePoints,
+    isWaitOver,
     sizeTick,
   ]);
 
