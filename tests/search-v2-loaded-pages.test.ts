@@ -110,3 +110,11 @@ test('freshPages: remembered pages older than the first page are dropped', () =>
   assert.deepStrictEqual(freshPages({ pages, at: 1_000 }, 1_000 + 60_000), []);
   assert.deepStrictEqual(freshPages(undefined, 5), []);
 });
+
+test('freshPages: no pages is the same list on every call, so a render cannot loop on it', () => {
+  assert.strictEqual(freshPages(undefined, 5), freshPages(undefined, 5));
+  assert.strictEqual(
+    freshPages({ pages: [{ page: 2 }], at: 0 }, 60_000),
+    freshPages(undefined, 5),
+  );
+});
