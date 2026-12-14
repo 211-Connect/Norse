@@ -14,7 +14,7 @@ import { signOut, useSession } from 'next-auth/react';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTopLoader } from 'nextjs-toploader';
-import { useCallback, useMemo } from 'react';
+import { useEffect, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useAppConfig } from '../hooks/use-app-config';
@@ -60,6 +60,7 @@ export function Header() {
   const session = useSession();
   const setDialogStore = useSetAtom(dialogsAtom);
   const [opened, setOpened] = useAtom(mobileMenuOpenAtom);
+  useEffect(() => setOpened(false), [pathname, setOpened]);
 
   const requireAuthenticationForFavorites =
     appConfig.featureFlags.requireAuthenticationForFavorites;

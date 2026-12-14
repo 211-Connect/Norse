@@ -132,7 +132,11 @@ test('compact bar: one button with an accessible name, whole bar clickable', () 
   );
   assert.match(
     bar,
-    /onClick=\{\(\) => \{\s*primeKeyboard\(\);\s*setEditing\(true\);\s*\}\}[\s\S]*data-testid="landing-compact"/,
+    /onClick=\{editSearch\}[\s\S]*data-testid="landing-compact"/,
+  );
+  assert.match(
+    landing,
+    /const editSearch = \(\) => \{\s*primeKeyboard\(\);\s*setEditing\(true\);/,
   );
   assert.match(bar, /w-full/);
 });

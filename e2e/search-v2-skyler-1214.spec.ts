@@ -96,7 +96,7 @@ for (const viewport of [DESKTOP, PHONE]) {
       await expect(page.getByTestId('find-payoff')).toBeVisible();
       await expect(back).toBeEnabled();
       await back.click();
-      await expect(page).not.toHaveURL(/refine=1/);
+      await expect(page.getByTestId('landing-input')).toBeFocused();
 
       await open(page, 'find', { query: 'food and rent' });
       const results = page.getByTestId('guide-see-results');
@@ -179,8 +179,10 @@ test.describe('v2 sign-off fixes on the phone map', () => {
     await skipUnlessV2(page);
     await page.getByText('Map', { exact: true }).first().click();
     await page.getByTestId('map-menu-button').click();
-    await expect(
-      page.getByRole('navigation', { name: 'Mobile primary' }),
-    ).toBeVisible();
+    const menu = page.getByRole('navigation', { name: 'Mobile primary' });
+    await expect(menu).toBeVisible();
+    await menu.locator('a[href="/"]').click();
+    await page.waitForURL((url) => !url.pathname.endsWith('/search'));
+    await expect(menu).toHaveCount(0);
   });
 });

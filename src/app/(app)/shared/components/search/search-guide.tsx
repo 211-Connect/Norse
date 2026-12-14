@@ -329,8 +329,10 @@ export function SearchGuide({
 
 export function SearchGuideFromUrl({
   placement = 'dialog',
+  onBackToSearch,
 }: {
   placement?: 'dialog' | 'page';
+  onBackToSearch?: () => void;
 } = {}) {
   const onPage = placement === 'page';
   const { t } = useTranslation('common');
@@ -413,8 +415,11 @@ export function SearchGuideFromUrl({
   const backButton = (
     <BackButton
       className="-ml-2"
-      disabled={false}
-      onClick={() => (canGoBack ? back() : backToSearch())}
+      disabled={!canGoBack && !onBackToSearch && answered > 0}
+      onClick={() => {
+        if (canGoBack) return back();
+        (onBackToSearch ?? backToSearch)();
+      }}
     />
   );
   const { picks, toggle, clear } = useAnswerPicks(
