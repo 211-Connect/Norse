@@ -184,7 +184,8 @@ test('guide actions: the row sticks to the bottom of the dialog and stays one ro
   assert.match(row.slice(0, 1200), /sticky -bottom-5/);
   assert.match(row.slice(0, 1200), /max-sm:flex-nowrap/);
   assert.match(row, /Skip question/);
-  assert.match(row, /'Skip to results'/);
+  assert.match(guide, /'Skip to results'/);
+  assert.match(row, /skipToResults/);
   assert.doesNotMatch(row, /Skip this question|Skip to results \(/);
 });
 
