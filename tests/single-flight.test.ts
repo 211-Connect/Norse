@@ -176,3 +176,69 @@ test('withCache: after a fetch settles, the next miss fetches again', async () =
   await withCache('search_config:t4:en', fetchFn, config);
   assert.equal(calls, 2);
 });
+
+test('withCache: onResult tells the caller that started the fetch from the ones that joined it', async () => {
+  const gate = deferred<string>();
+  const reports: [string, boolean, boolean][] = [];
+  const config = { redis: false, memory: false };
+  const call = (name: string) =>
+    withCache(
+      'search_config:t5:en',
+      () => gate.promise,
+      config,
+      undefined,
+      (hit, shared) => reports.push([name, hit, shared]),
+    );
+
+  const first = call('first');
+  const second = call('second');
+  gate.resolve('value');
+  await Promise.all([first, second]);
+
+  assert.deepEqual(reports, [
+    ['first', false, false],
+    ['second', false, true],
+  ]);
+});
+
+test('withCache: a joiner of a failed fetch is reported as shared too', async () => {
+  const gate = deferred<string>();
+  const reports: boolean[] = [];
+  const config = { redis: false, memory: false };
+  const call = () =>
+    withCache(
+      'search_config:t6:en',
+      () => gate.promise,
+      config,
+      undefined,
+      (_hit, shared) => reports.push(shared),
+    );
+
+  const first = call();
+  const second = call();
+  gate.reject(new Error('upstream down'));
+
+  await assert.rejects(first, /upstream down/);
+  await assert.rejects(second, /upstream down/);
+  assert.deepEqual(reports, [false, true]);
+});
+
+test('withCache: a cache hit is never reported as shared', async () => {
+  const reports: [boolean, boolean][] = [];
+  const config = { redis: false, memory: true };
+  const call = () =>
+    withCache(
+      'search_config:t7:en',
+      async () => 'value',
+      config,
+      undefined,
+      (hit, shared) => reports.push([hit, shared]),
+    );
+
+  await call();
+  await call();
+  assert.deepEqual(reports, [
+    [false, false],
+    [true, false],
+  ]);
+});
