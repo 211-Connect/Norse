@@ -402,7 +402,7 @@ function usePhonePin(
     const phone = window.matchMedia(PHONE_QUERY);
     const read = () => {
       const holder = holderRef.current;
-      if (!holder) return;
+      if (!holder?.getClientRects().length) return;
       const state = live.current;
       const next =
         phone.matches && pinsToTop(holder.getBoundingClientRect(), PIN_TOP);
