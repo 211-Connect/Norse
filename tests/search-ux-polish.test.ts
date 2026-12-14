@@ -202,7 +202,7 @@ test('refine card: quiet questions start collapsed on a phone only', () => {
   assert.match(src, /const quiet = !v2 \|\| styleOf\(v2\) === 'subtle';/);
   assert.match(
     src,
-    /if \(quiet && window\.matchMedia\(PHONE_QUERY\)\.matches\) \{\s*setCollapsed\(true\);/,
+    /if \(quiet && !blocking && window\.matchMedia\(PHONE_QUERY\)\.matches\) \{\s*setCollapsed\(true\);/,
   );
 });
 

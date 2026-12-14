@@ -219,7 +219,10 @@ test('options host is side once the guide card leaves the view', () => {
 });
 
 test('options stay inline when no side slot shows the question (medium crisis, wide)', () => {
-  assert.equal(questionOptionsHostOf({ isIntersecting: false }, false), 'inline');
+  assert.equal(
+    questionOptionsHostOf({ isIntersecting: false }, false),
+    'inline',
+  );
 });
 
 test('a before_results need question goes above the results, except in a crisis', () => {
