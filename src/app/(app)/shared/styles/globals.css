@@ -6,7 +6,7 @@
 }
 
 .users-location-marker path {
-  fill: theme(colors.yellow.500);
+  fill: theme(colors.green.600);
 }
 
 a:not(:has(> button:only-child)):not([class*='bg-']):not(.border) {
@@ -162,4 +162,32 @@ a:not(:has(> button:only-child)):not([class*='bg-']):not(.border) {
   list-style-type: decimal;
   padding-left: 1.5rem;
   margin: 0.5rem 0;
+}
+
+/* The searched point on the map, yellow beside the visitor's green. */
+.search-location-marker path {
+  fill: theme(colors.yellow.500);
+}
+
+/* Location dots among result circles: larger, white-ringed, with a soft halo,
+   so neither reads as a result. */
+.location-dot {
+  width: 18px;
+  height: 18px;
+  border: 2px solid #ffffff;
+  border-radius: 9999px;
+}
+
+.location-dot-user {
+  background-color: theme(colors.green.600);
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.2),
+    0 0 0 5px rgb(22 163 74 / 0.25);
+}
+
+.location-dot-search {
+  background-color: theme(colors.yellow.400);
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.2),
+    0 0 0 5px rgb(250 204 21 / 0.3);
 }

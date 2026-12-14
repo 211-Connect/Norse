@@ -626,3 +626,37 @@ export function isOrganizationSearchEnabledForCurrentTenant(): boolean {
   const tenant = getCurrentTenant();
   return tenant.organizationSearchEnabled[getCurrentTenantEnv()];
 }
+
+/**
+ * The tenant's public site (the directory), for projects whose base URL is
+ * something else (the CMS): `E2E_BASE_URL`, else the fixture's base URL when
+ * a tenant or environment is selected, else localhost (same rule as
+ * `playwright.config.ts`).
+ */
+export function getPublicBaseUrl(): string {
+  if (process.env.E2E_BASE_URL) return process.env.E2E_BASE_URL;
+  if (process.env.E2E_TENANT_KEY || process.env.E2E_TENANT_ENV) {
+    return getBaseUrlForCurrentTenant();
+  }
+  return 'http://localhost:3000';
+}
+
+/**
+ * Whether the public site asks for an emailed code before every page
+ * (docs/dev-access-gate.md): every dev deployment does
+ * (`DEV_ACCESS_GATE_SECRET`), production and a local server do not.
+ * `E2E_DEV_ACCESS_GATE=1|0` overrides, e.g. for a local server run with the
+ * secret.
+ */
+export function isDevAccessGateExpected(): boolean {
+  const override = process.env.E2E_DEV_ACCESS_GATE?.trim().toLowerCase();
+  if (override === '1' || override === 'true') return true;
+  if (override === '0' || override === 'false') return false;
+  if (getCurrentTenantEnv() !== 'dev') return false;
+  const { hostname } = new URL(getPublicBaseUrl());
+  return !(
+    hostname === 'localhost' ||
+    hostname === '127.0.0.1' ||
+    hostname.endsWith('.localhost')
+  );
+}

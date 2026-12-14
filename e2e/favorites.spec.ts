@@ -16,6 +16,7 @@ import {
   goHome,
   goToFavorites,
   loginViaKeycloak,
+  newBypassContext,
   openFavoritesDialogForList,
   openFavoriteListByName,
   openFavoriteResourceFromListPage,
@@ -50,7 +51,9 @@ test.describe('Favorites Feature (Authenticated)', () => {
   });
 
   test.beforeAll(async ({ browser }) => {
-    const context = await browser.newContext({ storageState: undefined });
+    const context = await newBypassContext(browser, {
+      storageState: undefined,
+    });
     const page = await context.newPage();
     try {
       await loginViaKeycloak(page);
@@ -73,7 +76,7 @@ test.describe('Favorites Feature (Authenticated)', () => {
       );
     }
 
-    const context = await browser.newContext({
+    const context = await newBypassContext(browser, {
       storageState: AUTH_STORAGE_STATE_PATH,
     });
     const page = await context.newPage();
@@ -496,7 +499,7 @@ test.describe('Favorites Feature (Authenticated)', () => {
     // Verify from a completely anonymous browser context — no cookies, no
     // session — that the share link is actually publicly reachable and is
     // rendered as a non-owner would see it (no owner-only actions).
-    const anonymousContext = await browser.newContext({
+    const anonymousContext = await newBypassContext(browser, {
       storageState: undefined,
     });
     try {
@@ -533,7 +536,9 @@ test.describe('Favorites Feature (Authenticated)', () => {
   test('should sync local favorites into the account on sign-in', async ({
     browser,
   }) => {
-    const context = await browser.newContext({ storageState: undefined });
+    const context = await newBypassContext(browser, {
+      storageState: undefined,
+    });
     const page = await context.newPage();
 
     try {

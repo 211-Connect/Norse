@@ -12,9 +12,12 @@ import {
 import { areaDistance, DEFAULT_RADIUS_MATCH } from '@/types/areaSearch';
 
 /**
- * One line under the radius select on an area search, saying what the picked
- * radius adds, per the tenant's "Radius: what it reaches" setting
- * (`radiusMatch`) — see docs/area-search.md. Nothing for an address search.
+ * One line under the radius select, saying what the picked radius covers.
+ * An area search: what the radius adds, per the tenant's "Radius: what it
+ * reaches" setting (`radiusMatch`), see docs/area-search.md. A point search:
+ * results serve the searched point, and a radius only narrows them to those
+ * located near it, so "Any" lists more than "2 miles" (Norse-API's default
+ * `geo_type`).
  */
 export function RadiusExplainer({ className }: { className?: string }) {
   const { t } = useTranslation('page-search');
@@ -22,13 +25,15 @@ export function RadiusExplainer({ className }: { className?: string }) {
   const region = useAtomValue(searchRegionAtom);
   const distance = useAtomValue(searchDistanceAtom);
 
-  if (!region) return null;
-
   const miles = areaDistance(distance);
   const radiusMatch = appConfig?.search?.radiusMatch ?? DEFAULT_RADIUS_MATCH;
-  const text = miles
-    ? t(`radius_hint_${radiusMatch}`, { miles })
-    : t('radius_hint_area_only');
+  const text = region
+    ? miles
+      ? t(`radius_hint_${radiusMatch}`, { miles })
+      : t('radius_hint_area_only')
+    : miles
+      ? t('radius_hint_point', { miles })
+      : t('radius_hint_point_any');
 
   return (
     <p

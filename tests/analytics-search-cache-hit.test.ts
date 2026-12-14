@@ -1,9 +1,33 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 
+import { metrics } from '@opentelemetry/api';
+import {
+  AggregationTemporality,
+  InMemoryMetricExporter,
+  MeterProvider,
+  PeriodicExportingMetricReader,
+} from '@opentelemetry/sdk-metrics';
+
 import { cacheService } from '../src/cacheService';
 import type { SearchCacheHit } from '../src/lib/analytics-events/search-cache-hit';
+import { markTelemetryReady } from '../src/lib/telemetry/meter';
 import { withCache } from '../src/utilities/withCache';
+
+// Only the joined-search test records search metrics (`record: true`); it reads them from here.
+const metricExporter = new InMemoryMetricExporter(
+  AggregationTemporality.CUMULATIVE,
+);
+const meterProvider = new MeterProvider({
+  readers: [
+    new PeriodicExportingMetricReader({
+      exporter: metricExporter,
+      exportIntervalMillis: 60_000,
+    }),
+  ],
+});
+metrics.setGlobalMeterProvider(meterProvider);
+markTelemetryReady();
 
 // `constants.ts` reads API_URL at module load; the services are imported below.
 process.env.API_URL = 'https://services.test.invalid/norse-api/v1';
@@ -306,4 +330,75 @@ test('findResources: a hit with no event gets no searchId, never the stored one'
   assert.equal(result.searchId, undefined);
   assert.deepEqual(result.results, cached.results);
   assert.equal(requests.length, 0, 'no search call and no event post');
+});
+
+test('findResources: a search that joins another one in flight never gets its searchId', async () => {
+  cacheService.getBuffer = async () => null;
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let searchCalls = 0;
+  respond = (url) => {
+    if (url.includes('/search')) searchCalls += 1;
+    return new Response(searchBody, {
+      status: 200,
+      headers: {
+        'content-type': 'application/json',
+        'x-search-id': ORIGINAL_SEARCH_ID,
+      },
+    });
+  };
+  const search = () =>
+    findResources(
+      { queryType: 'text', query: 'food' },
+      'en',
+      1,
+      25,
+      TENANT,
+      'classic',
+      { record: true, cacheHitEvent: {} },
+    );
+
+  // Hold the first call's fetch open so the second one joins it.
+  const heldFetch = globalThis.fetch;
+  globalThis.fetch = (async (...args: Parameters<typeof fetch>) => {
+    await gate;
+    return heldFetch(...args);
+  }) as typeof fetch;
+  try {
+    const first = search();
+    const second = search();
+    release();
+    const [a, b] = await Promise.all([first, second]);
+
+    assert.equal(searchCalls, 1, 'one call to Norse-API for both');
+    assert.equal(
+      a?.searchId,
+      ORIGINAL_SEARCH_ID,
+      'the caller whose search it was',
+    );
+    // Outside a request no event can be recorded, so the joiner gets no searchId: never the first one's.
+    assert.ok(b);
+    assert.equal(b.searchId, undefined);
+    assert.deepEqual(b.results, a?.results);
+
+    // Metrics are unchanged by ISS-2955: the joined search still counts as a miss.
+    await meterProvider.forceFlush();
+    const requestsMetric = metricExporter
+      .getMetrics()
+      .flatMap((resource) => resource.scopeMetrics)
+      .flatMap((scope) => scope.metrics)
+      .find((metric) => metric.descriptor.name === 'norse.search.requests');
+    assert.ok(requestsMetric, 'norse.search.requests was exported');
+    assert.deepEqual(
+      requestsMetric.dataPoints.map((point) => [
+        point.attributes.cache_hit,
+        point.value,
+      ]),
+      [['false', 2]],
+    );
+  } finally {
+    globalThis.fetch = heldFetch;
+  }
 });

@@ -129,9 +129,10 @@ jobs:
       # Payload CMS test accounts (dev CMS only; the `cms` project skips on
       # prod because tenants have no prod `cmsBaseUrl`; see e2e/AGENTS.md).
       TEST_CMS_PASSWORD: ${{ secrets.TEST_CMS_PASSWORD }}
-      # Same name and value as on the production DO apps: lets
-      # the suite through Arcjet where the tenant enforces it
-      # (docs/bot-protection.md, "E2E bypass"). Unused on dev.
+      # Same name and value as on the DO apps: lets the suite through
+      # Arcjet where the tenant enforces it (docs/bot-protection.md, "E2E
+      # bypass") and through the dev access gate on dev
+      # (docs/dev-access-gate.md).
       ARCJET_E2E_BYPASS_TOKEN: ${{ secrets.ARCJET_E2E_BYPASS_TOKEN }}
 
     steps:
@@ -166,6 +167,7 @@ jobs:
             --project=landing-pages \
             --project=ai-classification \
             --project=mboa-qa-checklist \
+            --project=dev-access-gate \
             --project=cms
 
       # Last, and even when the suite failed: its rate-limit test leaves this

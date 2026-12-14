@@ -70,7 +70,7 @@ search page               toFindResourcesQuery → withAreaSettings
   GET /search/pins        same params (PINS_PARAMS)
 search map                useRegionArea(region, miles) → /api/region-area → GET /regions/:id?distance=
                           outline, plus the grown shape as a lighter dashed outline;
-                          view fits the grown shape, no user pin
+                          view fits the grown shape once, no location points
 ```
 
 - **Which hits are areas.** The API sets `region_id` on Mapbox `region`,
@@ -98,6 +98,17 @@ search map                useRegionArea(region, miles) → /api/region-area → 
   | Area only | Showing services located in this area or serving it.                 | same                                                                             |
   | N miles   | Showing services located within N miles of this area, or serving it. | Showing services located in this area, or serving places within N miles of it. |
 
+  A point search (an address) gets a line too, as its radius works the other
+  way round: Norse sends no `geo_type`, so Norse-API's default lists only
+  services whose service area contains the searched point, and a radius
+  narrows those to the ones located within it (services with no address
+  stay). "Any" therefore lists more than "2 miles":
+
+  | Radius  | Point search                                                                   |
+  | ------- | ------------------------------------------------------------------------------ |
+  | Any     | Showing services that serve this location, wherever they are based.           |
+  | N miles | Showing services that serve this location and are based within N miles of it. |
+
   Strings `radius_hint_*` in `page-search.json`.
 - **Deep links.** `?location=…` with no coords is geocoded on the server
   (`navigateToSearchWithCoords`); a hit with `region_id` also gets `region`. A
@@ -116,6 +127,16 @@ search map                useRegionArea(region, miles) → /api/region-area → 
   An answer with miles but no grown shape (an API without the radius, or a
   shape it could not build) is not cached, so deploying Norse before the API
   doesn't leave the radius undrawn for a day.
+- **One move to the area.** The outline loads after the results, so while a
+  region is in the URL and its outline is on its way the map does not fit the
+  results (`awaitSearchArea`): it stays where it was under a dark veil with white
+  "Loading area…" (`map-area-loading`, `data-shown`), then fits the outline
+  once and the veil fades. The veil fades in only after 150 ms, so an outline
+  from the cache never flashes it. If the outline request fails, the results
+  frame the view as for a point search. Every fit adds one to the map's
+  `data-fit-count`, which e2e reads (`an area link moves the map once`).
+- **No location points.** An area search shows neither the searched point nor
+  the visitor's device: the outline is the search's place (docs/map-pins.md).
   On failure the map frames the results as before.
 - **Landing pages.** A landing page reads `?distance=` in place (no redirect
   to `/search`); a page with it is `noindex`, with its canonical on the plain
