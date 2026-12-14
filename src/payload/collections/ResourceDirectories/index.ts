@@ -25,6 +25,7 @@ import { featureFlags } from './tabs/featureFlags';
 import { footer } from './tabs/footer';
 import { header } from './tabs/header';
 import { highlights } from './tabs/highlights';
+import { guides } from './tabs/guides';
 import { landingPages } from './tabs/landingPages';
 import { newLayout } from './tabs/newLayout';
 import { printableDirectories } from './tabs/printableDirectories';
@@ -167,6 +168,7 @@ export const ResourceDirectories: CollectionConfig = {
         featureFlags,
         printableDirectories,
         landingPages,
+        guides,
       ],
     },
   ],

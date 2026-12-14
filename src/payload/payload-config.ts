@@ -15,6 +15,7 @@ import {
   ANALYTICS_DEFAULT_LAYOUT,
   WidgetSlug,
 } from './components/analytics/widgetInfo';
+import { GuideTemplates } from './collections/Guides';
 import { HybridSearchConfig } from './collections/HybridSearchConfig';
 import {
   LandingPageSlugs,
@@ -59,6 +60,7 @@ import { warmCache } from './jobs/warmCache';
 import { generateLandingPages } from './jobs/generateLandingPages';
 import { sendLandingCoverageEmails } from './jobs/sendLandingCoverageEmails';
 import { warmLandingPages } from './jobs/warmLandingPages';
+import { translateGuideTemplate } from './jobs/translateGuideTemplate';
 import { translateLandingTopic } from './jobs/translateLandingTopic';
 import { refreshResourceSitemap } from './jobs/refreshResourceSitemap';
 import { addLocalAdminEndpoint, seedEndpoint } from './migrations';
@@ -104,6 +106,7 @@ const config = buildConfig({
     LandingPageTopics,
     LandingPages,
     LandingPageSlugs,
+    GuideTemplates,
   ],
   jobs: {
     tasks: [
@@ -114,6 +117,7 @@ const config = buildConfig({
       generateLandingPages,
       warmLandingPages,
       translateLandingTopic,
+      translateGuideTemplate,
       sendLandingCoverageEmails,
       refreshResourceSitemap,
     ].map(tracedTask),
@@ -564,6 +568,7 @@ const config = buildConfig({
         [LandingPageTopics.slug]: true,
         [LandingPages.slug]: true,
         [LandingPageSlugs.slug]: true,
+        [GuideTemplates.slug]: true,
         [ResourceDirectories.slug]: {
           isGlobal: true,
         },
