@@ -687,7 +687,13 @@ export function dropNeedFromTrail(
       .filter((need) => need && need !== code);
     if (kept.length > 0) params.set('needs', kept.join(','));
     else params.delete('needs');
-    return { ...entry, params: params.toString() };
+    return {
+      ...entry,
+      params: params.toString(),
+      ...(entry.answers && {
+        answers: entry.answers.filter((answer) => answer.value !== code),
+      }),
+    };
   });
 }
 
