@@ -346,6 +346,7 @@
   "map": {
     "controls_label": "Powiększenie mapy",
     "zoom_in": "Powiększ",
-    "zoom_out": "Oddal"
+    "zoom_out": "Oddal",
+    "loading_area": "Ładowanie obszaru…"
   }
 }

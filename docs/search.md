@@ -31,7 +31,12 @@ for every engine, so the field shows in the CMS whatever the engine:
 | `boost`  | adds to the relevance score; pinned need not lead  | pinned first (no score to add to)    |
 | `top`    | pinned first, then the chosen sort                 | pinned first, then the chosen sort   |
 
-"Pinned first" keeps pinned resources at the top even under `sort=distance`,
+A tenant with `enableV2Api` on is offered only `ignore` and `top` ("Pinned
+first"). Norse-API v2 treats a saved `boost` as `top`. The table above is v1: on
+v2 a typed search leads with a pinned resource only when it is a close match,
+and a sort the person picks wins (Norse-API `pinned-gate.ts`).
+
+On v1, `top` keeps pinned resources at the top even under `sort=distance`,
 so a pinned virtual service (no map point) does not drop to the bottom.
 
 ### Default sort
