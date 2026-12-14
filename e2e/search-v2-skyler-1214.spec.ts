@@ -87,6 +87,26 @@ for (const viewport of [DESKTOP, PHONE]) {
       expect(cells.filter((cell) => cell.cut)).toEqual([]);
     });
 
+    test('a virtual card says Virtual once', async ({ page }) => {
+      await open(page, 'search', { ...RESULTS, query: 'online counseling' });
+      await skipUnlessV2(page);
+      const cards = page
+        .locator('[data-component-id="actionButtons"]')
+        .filter({ visible: true })
+        .locator('xpath=..');
+      await expect(cards.first()).toBeVisible();
+      const counts = await cards.evaluateAll((items) =>
+        items.map(
+          (card) =>
+            [...card.querySelectorAll('*')].filter(
+              (el) =>
+                !el.children.length && el.textContent?.trim() === 'Virtual',
+            ).length,
+        ),
+      );
+      expect(Math.max(...counts)).toBe(1);
+    });
+
     test('find: payoff line, back on the first question, Skip to results keeps the question', async ({
       page,
     }) => {

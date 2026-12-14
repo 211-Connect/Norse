@@ -262,11 +262,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     loading: failed,
   });
   const tenantHotlines = appConfig?.search?.hotlines;
-  const showsCrisisLines = emptyShowsCrisisLines(
-    view,
-    results.length,
-    failed,
-  );
+  const showsCrisisLines = emptyShowsCrisisLines(view, results.length, failed);
   const searchPoint = region ? null : searchPointOf(params.get('coords'));
 
   const crisisCard = (
