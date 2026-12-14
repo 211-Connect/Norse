@@ -59,7 +59,7 @@ export function ResultsToolbarV2({ tools }: { tools: ReactNode | null }) {
             aria-controls={panelId}
             data-testid="more-tools"
             className={cn(
-              'ml-auto shrink-0 gap-1 max-md:size-9 max-md:px-0',
+              'ml-auto shrink-0 gap-1 max-md:size-9 max-md:px-0 xl:h-7',
               tabs.length > 0 && 'md:ml-0',
               TAP_AREA_BELOW_MD_CLASS,
             )}
