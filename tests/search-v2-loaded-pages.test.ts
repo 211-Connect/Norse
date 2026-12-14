@@ -57,7 +57,10 @@ test('statusFor: a load state belongs to the search that started it', () => {
 
 test('freshPages: remembered pages older than the first page are dropped', () => {
   const pages = [{ page: 2 }];
-  assert.deepStrictEqual(freshPages({ pages, at: 1_000 }, 1_000 + 59_999), pages);
+  assert.deepStrictEqual(
+    freshPages({ pages, at: 1_000 }, 1_000 + 59_999),
+    pages,
+  );
   assert.deepStrictEqual(freshPages({ pages, at: 1_000 }, 1_000 + 60_000), []);
   assert.deepStrictEqual(freshPages(undefined, 5), []);
 });
