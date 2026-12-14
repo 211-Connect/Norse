@@ -41,7 +41,7 @@ them from 404 to "Page with redirect". See [locale-routing.md](locale-routing.md
 | Piece | Ticket | Blocked on |
 | --- | --- | --- |
 | Resource pages in the sitemap (`/sitemaps/resources-{n}.xml` in the landing-page index, [landing-pages.md](landing-pages.md#sitemaps)) | ISS-2679 | Norse-API has no endpoint that lists a tenant's resources; `/search` stops at 10,000 results |
-| Canonical on `/search` pages | ISS-2680 | the landing page → query → topic card design (`query_label` is part of the intent) |
+| Canonical on `/search` pages beyond v2 taxonomy searches | ISS-2680 | the landing page → query → topic card design (`query_label` is part of the intent) |
 | Cacheable HTML for anonymous visitors | ISS-2681 | Arcjet bypass on cache hits, per-visitor HTML, first-visit cookies, Cloudflare rules |
 
 Structured data (schema.org JSON-LD) on resource pages was tried and removed from this effort on 2026-11-08: Google

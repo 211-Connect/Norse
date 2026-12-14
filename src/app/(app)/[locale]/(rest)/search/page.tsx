@@ -21,7 +21,6 @@ import { V2ResultsBridge } from '@/app/(app)/features/search/components/v2-resul
 import { ResultsEvents } from '@/app/(app)/features/search/components/results-events';
 import { DEFAULT_SEARCH_CARD_LAYOUT } from '@/app/(app)/features/search/types/card-layout-config';
 import { PageWrapper } from '@/app/(app)/shared/components/page-wrapper';
-import { parseCommaSeparatedValues } from '@/app/(app)/shared/utils/parseCommaSeparatedValues';
 import initTranslations from '@/app/(app)/shared/i18n/i18n';
 import {
   FindResourcesQuery,
@@ -41,14 +40,13 @@ import { createLogger } from '@/lib/logger';
 import { type FiltersMap } from '@/types/search';
 
 import {
-  applyWriterRules,
-  searchIntent,
   serializeSearchUrl,
   toFindResourcesQuery,
   type RawSearchParams,
 } from '@/app/(app)/features/search/intent';
 import { landingOrigin } from '@/app/(app)/features/landing-pages/server/landing-page-data';
 import { handleLegacyDeepLinks } from '@/app/(app)/features/search/utils/handleLegacyDeepLinks';
+import { taxonomyCanonicalSearch } from '@/app/(app)/features/search/utils/taxonomyCanonical';
 import { withAreaSettings } from '@/app/(app)/features/search/utils/withAreaSettings';
 import { liftSearchRequest } from '@/app/(app)/features/search/utils/liftSearchRequest';
 import { navigateToSearchWithCoords } from '@/app/(app)/features/search/utils';
@@ -202,7 +200,7 @@ export const generateMetadata = async ({
 }): Promise<Metadata> => {
   const [{ locale }, rawParams] = await Promise.all([params, searchParams]);
   const appConfig = await getAppConfigWithoutHost(locale);
-  const { intent } = liftSearchRequest(rawParams);
+  const { intent, envelope } = liftSearchRequest(rawParams);
   const searchQuery = toFindResourcesQuery(intent, {
     v2: appConfig.featureFlags.enableV2Api,
   });
@@ -220,30 +218,13 @@ export const generateMetadata = async ({
   const title =
     parts.length > 0 ? `${parts.join(' - ')} | ${baseTitle}` : baseTitle;
 
-  const codes = intent.taxonomy.stated
-    ? intent.taxonomy.value
-    : intent.queryType.stated &&
-        intent.queryType.value === 'taxonomy' &&
-        intent.query.stated
-      ? (parseCommaSeparatedValues(intent.query.value) ?? [])
-      : [];
-  const inRegion = intent.region.stated && intent.location.stated;
-  const pointSearch = intent.location.stated && !intent.region.stated;
-  const written = applyWriterRules(
-    searchIntent({
-      queryType: 'taxonomy',
-      taxonomy: [...new Set(codes)].sort(),
-      location: inRegion ? intent.location.value : null,
-      region: inRegion ? intent.region.value : null,
-    }),
-    { passThrough: [] },
-    { searchEngine: appConfig.search.searchEngine },
+  const written = taxonomyCanonicalSearch(
+    intent,
+    envelope,
+    appConfig.search.searchEngine,
   );
   const canonical =
-    isV2Enabled(appConfig) &&
-    !appConfig.noindex &&
-    !pointSearch &&
-    codes.length > 0
+    written && isV2Enabled(appConfig) && !appConfig.noindex
       ? (await landingOrigin(appConfig)) +
         serializeSearchUrl(
           written.intent,
