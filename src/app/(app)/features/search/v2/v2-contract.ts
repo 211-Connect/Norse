@@ -705,7 +705,9 @@ export function clearAnswersParams(
   current: Pick<URLSearchParams, 'toString'>,
 ): URLSearchParams {
   const next = new URLSearchParams(current.toString());
-  for (const key of [...ANSWER_KEYS, 'page', 'card']) next.delete(key);
+  for (const key of [...ANSWER_KEYS, 'need_tab', 'page', 'card']) {
+    next.delete(key);
+  }
   return next;
 }
 

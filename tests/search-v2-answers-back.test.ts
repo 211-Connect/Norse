@@ -68,7 +68,7 @@ test('back never reopens an answered crisis question', () => {
 test('clear answers drops every answer and keeps query, place and filters', () => {
   const next = clearAnswersParams(
     at(
-      'query=q&coords=1,2&distance=10&filters=f&needs=BD-1&not_needed=BH-3&unanswered=a&passed_needs=b&asked=c&urgency=U-1&crisis=no&page=3&card=x',
+      'query=q&coords=1,2&distance=10&filters=f&needs=BD-1&not_needed=BH-3&unanswered=a&passed_needs=b&asked=c&need_tab=N-FOD&urgency=U-1&crisis=no&page=3&card=x',
     ),
   );
   assert.equal(next.toString(), 'query=q&coords=1%2C2&distance=10&filters=f');
