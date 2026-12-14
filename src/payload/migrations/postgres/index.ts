@@ -616,6 +616,6 @@ export const migrations = [
   {
     up: migration_20261214_073324_dev_site_visitors.up,
     down: migration_20261214_073324_dev_site_visitors.down,
-    name: '20261214_073324_dev_site_visitors'
+    name: '20261214_073324_dev_site_visitors',
   },
 ];
