@@ -788,6 +788,7 @@ export function refineQuestionOf(
   response: V2Response | undefined,
   urgency: string | null | undefined,
   crisis: CrisisAnswer | null,
+  skippedId?: string,
 ): V2Question | undefined {
   const emergency = emergencyQuestionOf(response);
   if (
@@ -799,10 +800,22 @@ export function refineQuestionOf(
     return withEmergencyAnswers(emergency);
   }
   return (
+    skippedQuestionOf(response, skippedId) ??
     unansweredHighNeedOf(response) ??
     nextQuestionOf(response, REFINE_PLACEMENTS)
   );
 }
+
+const skippedQuestionOf = (
+  response: V2Response | undefined,
+  id: string | undefined,
+) =>
+  response?.clarification.questions.find(
+    (q) => q.id === id && canonicalType(q.type) !== 'emergency',
+  );
+
+export const isBroadening = (question: Pick<V2Question, 'id'> | undefined) =>
+  question?.id.startsWith('broaden:') ?? false;
 
 const unansweredHighNeedOf = (response: V2Response | undefined) =>
   response?.clarification.questions.find(

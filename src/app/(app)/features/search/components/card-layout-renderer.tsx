@@ -50,8 +50,18 @@ export function CardLayoutRenderer({
     (item) =>
       shouldSearchCardComponentRender(item.componentId, result, appConfig, {
         compact,
-      }) && !(compact && isHiddenOnCompactCard(item.componentId)),
+      }) && !(compact && isHiddenOnCompactCard(item.componentId, result)),
   );
+
+  const showsAddress = itemsToRender.some(
+    (item) => item.componentId === SearchCardComponentId.ADDRESS,
+  );
+  const distanceFor = (componentId: string) =>
+    compact &&
+    showsAddress &&
+    componentId === SearchCardComponentId.ACTION_BUTTONS
+      ? undefined
+      : distance;
 
   const allRenderedComponents = itemsToRender.map((item, itemIndex) => {
     const Component = getSearchCardComponentById(item.componentId);
@@ -74,7 +84,7 @@ export function CardLayoutRenderer({
           <Component
             result={result}
             customAttribute={item.customAttribute}
-            distance={distance}
+            distance={distanceFor(item.componentId)}
             rank={rank}
           />
         </div>
@@ -117,18 +127,14 @@ export function CardLayoutRenderer({
             </Badge>
           )}
           {renderedComponents}
-          {distance &&
-            !compact &&
-            !itemsToRender.some(
-              (item) => item.componentId === SearchCardComponentId.ADDRESS,
-            ) && (
-              <p
-                className="text-muted-foreground text-sm"
-                data-testid="card-distance"
-              >
-                {distance}
-              </p>
-            )}
+          {distance && !compact && !showsAddress && (
+            <p
+              className="text-muted-foreground text-sm"
+              data-testid="card-distance"
+            >
+              {distance}
+            </p>
+          )}
           {footer}
         </CardContent>
       </Card>

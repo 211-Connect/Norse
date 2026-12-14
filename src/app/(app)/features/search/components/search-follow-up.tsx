@@ -17,6 +17,7 @@ import {
   HEADER_ID,
   HEADER_OUT_ATTRIBUTE,
 } from '@/app/(app)/shared/lib/constants';
+import { SEARCH_INPUT_ID } from '@/app/(app)/shared/lib/constants';
 import { cn } from '@/app/(app)/shared/lib/utils';
 
 import { scrollToQuestionTop } from '../utils/scroll-to-question';
@@ -32,6 +33,7 @@ import { useCrisis } from '../v2/use-crisis';
 import { withShortAreaName } from '../v2/need-tier1-names';
 
 import {
+  isBroadening,
   refineQuestionOf,
   styleOf,
   useAnswerBack,
@@ -41,6 +43,7 @@ import {
   useV2Search,
   useV2Url,
   type V2Question,
+  skippedQuestionAtom,
 } from '../v2/use-v2-search';
 import { AnswersBox, BackButton } from './answer-back';
 import {
@@ -510,10 +513,12 @@ export function SearchRefineQuestion({
   const { view, emergencyQ } = useCrisis();
   const needLabels = useNeedLabels(data);
   const wide = useMeasuredBreakpoint(CRISIS_SIDE_BREAKPOINT);
+  const skipped = useAtomValue(skippedQuestionAtom);
   const v2 = refineQuestionOf(
     data,
     params.get('urgency'),
     view !== 'medium' && emergencyQ ? (crisis ?? 'unanswered') : crisis,
+    skipped && skipped.query === label ? skipped.id : undefined,
   );
   const isPending = isFetching || isWriting;
   const blocking = v2 !== undefined && goesAboveResults(v2, view !== 'none');
@@ -578,6 +583,7 @@ export function SearchRefineQuestion({
   );
   const [shownAllId, setShownAllId] = useAtom(refineShowAllAtom);
   const showAll = shownAllId === question.id;
+  const compactBroaden = isBroadening(v2) && v2?.allow_other && !showAll;
   const { shown: shownAnswers, hidden: hiddenCount } = visibleOptions(
     { id: v2?.id, placement: v2?.placement },
     question.answers.map((a) => ({ ...a, value: a.value ?? a.label })),
@@ -689,6 +695,10 @@ export function SearchRefineQuestion({
   };
 
   const goBack = () => {
+    if (!canGoBack) {
+      document.getElementById(SEARCH_INPUT_ID)?.focus();
+      return;
+    }
     moveFocus.current = true;
     back();
   };
@@ -816,7 +826,7 @@ export function SearchRefineQuestion({
             >
               <BackButton
                 className="mt-[11px] -ml-2 md:-ml-4"
-                disabled={!canGoBack}
+                disabled={false}
                 onClick={goBack}
               />
               <h2
@@ -888,7 +898,7 @@ export function SearchRefineQuestion({
                     </OptionCard>
                   );
                 })}
-                {hiddenCount > 0 && (
+                {(hiddenCount > 0 || compactBroaden) && (
                   <Button
                     variant="link"
                     type="button"
@@ -896,10 +906,12 @@ export function SearchRefineQuestion({
                     data-testid="show-more-options"
                     onClick={() => setShownAllId(question.id)}
                   >
-                    Show more ({hiddenCount})
+                    {hiddenCount > 0
+                      ? `Show more (${hiddenCount})`
+                      : 'Show more'}
                   </Button>
                 )}
-                {(!v2 || v2.allow_other) && (
+                {(!v2 || v2.allow_other) && !compactBroaden && (
                   <OtherBox
                     placeholder={
                       v2

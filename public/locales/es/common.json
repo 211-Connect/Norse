@@ -195,6 +195,7 @@
   "filter_results_count_one": "{{count}} resultado",
   "filter_results_count_other": "{{count}} resultados",
   "v2_skip_to_results": "Ir a los resultados",
+  "v2_answer_payoff": "Responder nos ayuda a encontrar los mejores resultados para usted",
   "autocomplete": {
     "results_available_one": "{{count}} resultado disponible",
     "results_available_other": "{{count}} resultados disponibles",
@@ -369,7 +370,6 @@
   "v2_emergency_help": "Ayuda de emergencia",
   "v2_hotline_emergency": "Emergencia: llame al 911",
   "v2_hotline_crisis": "Línea de crisis",
-  "v2_show_results_now": "Ver resultados ahora",
   "v2_guide_error": "No pudimos cargar la siguiente pregunta.",
   "v2_guide_retry": "Intentar de nuevo",
   "v2_add_more": "Agregue más sobre su situación",

@@ -44,6 +44,7 @@ import {
   useV2Navigate,
   useV2Search,
   useV2Url,
+  skippedQuestionAtom,
 } from '@/app/(app)/features/search/v2/use-v2-search';
 import { Button } from '@/app/(app)/shared/components/ui/button';
 import {
@@ -364,6 +365,7 @@ export function SearchGuideFromUrl({
   const searchCoordinates = useAtomValue(searchCoordinatesAtom);
   const searchRegion = useAtomValue(searchRegionAtom);
   const setFlagged = useSetAtom(flaggedAtom);
+  const setSkipped = useSetAtom(skippedQuestionAtom);
   const requireLocation = useFlag('requireUserLocation');
   const [locationError, setLocationError] = useState(false);
   const [placeSaving, setPlaceSaving] = useState(false);
@@ -409,7 +411,11 @@ export function SearchGuideFromUrl({
   const isPending = isFetching || isWriting;
   const busy = isPending || placeSaving;
   const backButton = (
-    <BackButton className="-ml-2" disabled={!canGoBack} onClick={back} />
+    <BackButton
+      className="-ml-2"
+      disabled={false}
+      onClick={() => (canGoBack ? back() : backToSearch())}
+    />
   );
   const { picks, toggle, clear } = useAnswerPicks(
     question?.id,
@@ -524,6 +530,9 @@ export function SearchGuideFromUrl({
     if (blocksResultsWithoutLocation({ requireLocation, hasLocation })) {
       return setLocationError(true);
     }
+    if (question && !picks.length) {
+      setSkipped({ query, id: question.id });
+    }
     if (onPage) {
       if (question && picks.length) {
         return answerToResults(
@@ -605,6 +614,18 @@ export function SearchGuideFromUrl({
             </>
           )}
         </div>
+
+        {onPage && (showLocation || card) && (
+          <p
+            className="text-muted-foreground text-sm"
+            data-testid="find-payoff"
+          >
+            {t(
+              'v2_answer_payoff',
+              'Answering helps us find the best results for you',
+            )}
+          </p>
+        )}
 
         {error && (
           <div className="flex flex-col items-start gap-2">
@@ -848,11 +869,9 @@ export function SearchGuideFromUrl({
                 data-testid="guide-see-results"
                 onClick={seeResults}
               >
-                {onPage
-                  ? t('v2_show_results_now', 'Show results now')
-                  : data
-                    ? `${skipToResults} (${totalOf(data)})`
-                    : skipToResults}
+                {!onPage && data
+                  ? `${skipToResults} (${totalOf(data)})`
+                  : skipToResults}
               </Button>
             </div>
           )}

@@ -1,0 +1,119 @@
+import type { Page } from '@playwright/test';
+
+import { baseURL } from '../playwright.config';
+import { expect, LOCALE, test } from './helpers';
+import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
+
+/** Skips for tenants without v2. */
+
+const PHONE = { width: 390, height: 844 };
+const DESKTOP = { width: 1280, height: 900 };
+const RESULTS = {
+  query: 'food and rent',
+  coords: '-122.33,47.60',
+  distance: '10',
+};
+
+async function open(page: Page, path: string, params: Record<string, string>) {
+  const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
+  const url = new URL(`${LOCALE}/${path}`, base);
+  for (const [key, value] of Object.entries(params)) {
+    url.searchParams.set(key, value);
+  }
+  await page.goto(url.href, { waitUntil: 'networkidle' });
+}
+
+const skipUnlessV2 = async (page: Page) =>
+  test.skip(
+    !(await page.getByTestId('search-inline-input').isVisible()),
+    'tenant has no v2 search',
+  );
+
+for (const viewport of [DESKTOP, PHONE]) {
+  test.describe(`v2 sign-off fixes at ${viewport.width}px`, () => {
+    test.use({ viewport });
+    test.setTimeout(120_000);
+
+    test('a card shows its address and states the distance once', async ({
+      page,
+    }) => {
+      await open(page, 'search', RESULTS);
+      await skipUnlessV2(page);
+      const card = page
+        .locator('[data-component-id="address"]')
+        .filter({ visible: true })
+        .first();
+      await expect(card).toContainText(/mi/);
+      await expect(
+        card
+          .locator('xpath=ancestor::*[@id][1]')
+          .locator('[data-component-id="actionButtons"]'),
+      ).not.toContainText(/\d\s*mi\b/);
+    });
+
+    test('find: payoff line, back on the first question, Skip to results keeps the question', async ({
+      page,
+    }) => {
+      await open(page, 'find', { query: 'food and rent' });
+      const back = page.getByTestId('question-back');
+      test.skip(!(await back.isVisible()), 'tenant has no v2 search');
+      await expect(page.getByTestId('find-payoff')).toBeVisible();
+      await expect(back).toBeEnabled();
+      await back.click();
+      await expect(page).not.toHaveURL(/refine=1/);
+
+      await open(page, 'find', { query: 'food and rent' });
+      const results = page.getByTestId('guide-see-results');
+      await expect(results).toHaveText('Skip to results');
+      await page.getByTestId('guide-location-not-now').click();
+      const heading = page.locator('#guide-question');
+      await expect(heading).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      const asked = await heading.innerText();
+      await results.click();
+      await page.waitForURL(/\/search/, { timeout: SEARCH_NAV_TIMEOUT_MS });
+      await expect(
+        page
+          .getByRole('heading', { name: asked })
+          .filter({ visible: true })
+          .first(),
+      ).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+    });
+
+    test('a broadening question starts without the Other box', async ({
+      page,
+    }) => {
+      await open(page, 'search', {
+        ...RESULTS,
+        unanswered: 'N-FOD-01,N-FOD-02,N-FOD-03,N-FOD-04,N-FOD-05,N-FOD-06',
+      });
+      await skipUnlessV2(page);
+      const box = page
+        .locator('[data-question^="broaden:"]')
+        .filter({ visible: true })
+        .first();
+      test.skip(!(await box.isVisible()), 'no broadening question');
+      const toggle = box.getByTestId('refine-toggle');
+      if ((await toggle.getAttribute('aria-expanded')) === 'false') {
+        await toggle.click();
+      }
+      await expect(box.getByRole('textbox')).toHaveCount(0);
+      await box.getByTestId('show-more-options').click();
+      await expect(box.getByRole('textbox')).toHaveCount(1);
+    });
+  });
+}
+
+test.describe('v2 sign-off fixes on the phone map', () => {
+  test.use({ viewport: PHONE });
+  test.setTimeout(120_000);
+
+  test('the map view has a menu button', async ({ page }) => {
+    await open(page, 'search', RESULTS);
+    await skipUnlessV2(page);
+    await page.getByText('Map', { exact: true }).first().click();
+    await page.getByTestId('map-menu-button').click();
+    await expect(
+      page.getByRole('navigation', { name: 'Mobile primary' }),
+    ).toBeVisible();
+  });
+});

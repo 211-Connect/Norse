@@ -310,6 +310,10 @@ function rememberAnswer(changes: V2Changes, next: URLSearchParams) {
   }
 }
 
+export const skippedQuestionAtom = atom<
+  { query: string; id: string } | undefined
+>(undefined);
+
 export const answerTrailAtom = atomWithStorage<TrailEntry[]>(
   'v2-answer-trail',
   [],
