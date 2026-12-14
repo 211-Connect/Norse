@@ -802,7 +802,7 @@ export function SearchGuideFromUrl({
             </Button>
           )}
           {(canSkip || onPage) && picks.length === 0 && (
-            <div className="flex w-full items-center gap-2 max-sm:gap-1.5">
+            <div className="flex flex-1 items-center gap-2 max-sm:gap-1.5">
               {canSayNone && (
                 <Button
                   variant="outline"
