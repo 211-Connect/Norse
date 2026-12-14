@@ -42,10 +42,6 @@ export function usePinPageRequest() {
 
     const pin = pins?.find((p) => p.id === requestedId);
     const groupKey = pin?.groupKey;
-    const openService = () => {
-      const url = serviceUrlOf(i18n.language, pin?.resourceId);
-      if (url) router.push(url);
-    };
     const onThisPage = cardShowing(results, requestedId, groupKey);
     if (onThisPage) {
       setPicked(onThisPage);
