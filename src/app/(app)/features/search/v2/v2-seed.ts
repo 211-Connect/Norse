@@ -115,7 +115,7 @@ export function v2CallString(
   {
     includePins = false,
     tab,
-    withTabs = true,
+    withTabs = false,
   }: { includePins?: boolean; tab?: string; withTabs?: boolean } = {},
 ): string {
   const call = new URLSearchParams();
@@ -132,9 +132,7 @@ export function v2CallString(
 
   for (const [key, value] of v2FilterPairs(params)) call.append(key, value);
   if (tab) call.set('need_tab', tab);
-  else if (withTabs && call.get('needs')) {
-    call.set('tabs', 'need');
-  }
+  else if (withTabs) call.set('tabs', 'need');
   if (includePins) call.set('include_pins', 'true');
   return call.toString();
 }

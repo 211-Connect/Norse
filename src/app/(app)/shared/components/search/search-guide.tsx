@@ -13,6 +13,7 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { BackChevron } from '@/app/(app)/features/search/components/answer-back';
 import { useCrisis } from '@/app/(app)/features/search/v2/use-crisis';
 import { preselectedLabels } from '@/app/(app)/features/search/v2/question-types';
 import {
@@ -38,6 +39,7 @@ import { useNavigateAiSearch } from '@/app/(app)/features/search/hooks';
 import {
   guideQuestionOf,
   totalOf,
+  useAnswerBack,
   useAnswerCount,
   useV2Navigate,
   useV2Search,
@@ -378,6 +380,7 @@ export function SearchGuideFromUrl({
 
   const { view, emergencyQ } = useCrisis();
   const answered = useAnswerCount();
+  const { canGoBack, back } = useAnswerBack('guide');
   const v2 = guideQuestionOf(data, answered);
   const hasLocation = hasSavedLocation({
     urlLocation: params.get('location'),
@@ -684,6 +687,9 @@ export function SearchGuideFromUrl({
               {card && style && question && (
                 <div className="flex flex-col gap-3" aria-busy={isPending}>
                   <div className="flex items-start gap-2">
+                    {canGoBack && (
+                      <BackChevron className="-ml-2" onClick={() => back()} />
+                    )}
                     <div className="flex min-w-0 flex-1 flex-wrap items-start justify-between gap-x-2">
                       <div className="min-w-0 flex-1">
                         <h2

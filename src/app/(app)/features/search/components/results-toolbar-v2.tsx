@@ -43,7 +43,7 @@ export function ResultsToolbarV2({ tools }: { tools: ReactNode | null }) {
       data-testid="results-bar"
     >
       <NeedTabsFailedNotice failed={failed === true} className="max-md:hidden" />
-      <div className="flex min-w-0 items-center gap-2">
+      <div className="flex min-w-0 items-center gap-2 md:min-h-10">
         <ResultsSortV2 />
         {tabs.length > 0 && (
           <>

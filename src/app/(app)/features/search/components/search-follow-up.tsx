@@ -29,11 +29,14 @@ import {
   styleOf,
   useCrisisTextCheck,
   useNeedLabels,
+  useAnswerBack,
+  useAnswerCount,
   useV2Navigate,
   useV2Search,
   useV2Url,
   type V2Question,
 } from '../v2/use-v2-search';
+import { AnswersBar, BackChevron } from './answer-back';
 import {
   cardWording,
   isUrgentQuestion,
@@ -487,6 +490,8 @@ export function SearchRefineQuestion({
     trackQuestionAnswered(q, picked);
     answerWrite(q, picked, extra, how);
   };
+  const answered = useAnswerCount();
+  const { canGoBack, back, clearAnswers } = useAnswerBack();
   const [collapsed, setCollapsed] = useAtom(refineCollapsedAtom);
   const setFlagged = useSetAtom(flaggedAtom);
   const { view, emergencyQ } = useCrisis();
@@ -660,11 +665,28 @@ export function SearchRefineQuestion({
     );
   }
 
-  if (!v2 && nothingFits) {
-    return <NothingFitsCard className="mt-3 lg:mt-0" onSubmit={submitOther} />;
-  }
+  const goBack = () => {
+    moveFocus.current = true;
+    back();
+  };
 
-  if (!v2) return null;
+  if (!v2) {
+    const bar = answered > 0 && (
+      <AnswersBar
+        className={cn('mt-3 lg:mt-0', QUESTION_STYLES.none.card)}
+        onBack={canGoBack ? goBack : undefined}
+        onClear={clearAnswers}
+      />
+    );
+    return (
+      <>
+        {bar}
+        {nothingFits && (
+          <NothingFitsCard className="mt-3 lg:mt-0" onSubmit={submitOther} />
+        )}
+      </>
+    );
+  }
 
   const folded = collapsed && !wide;
 
@@ -697,6 +719,7 @@ export function SearchRefineQuestion({
               folded && 'lg:rounded-b-lg lg:border-b-0',
             )}
           >
+            {canGoBack && <BackChevron onClick={goBack} />}
             <h2
               ref={questionRef}
               id="refine-question"

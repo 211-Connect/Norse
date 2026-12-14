@@ -86,7 +86,8 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     currentPage,
     region,
   } = useSearchResults();
-  const { data, placeBlocked, query, isPlaceholderData } = useV2Search();
+  const { data, placeBlocked, query, isPlaceholderData, tabsPending } =
+    useV2Search();
   const { view, emergencyQ, leave } = useCrisis();
   const crisisIds = useMemo(
     () =>
@@ -210,7 +211,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     () =>
       apiTabs.length > 0
         ? apiTabs
-        : v2 && (highlighted || !data?.need_tabs)
+        : v2 && highlighted
           ? needTabsOf(
               cardHits.filter((_, i) => !(highlighted && i < crisisIds.length)),
               needs,
@@ -222,7 +223,6 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     [
       apiTabs,
       v2,
-      data,
       cardHits,
       highlighted,
       crisisIds,
@@ -363,7 +363,12 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     );
   }
 
-  if (!failed && (pending || isPlaceholderData || navigating)) {
+  const awaitsNamedTab = tabsPending && Boolean(params.get('need_tab'));
+
+  if (
+    !failed &&
+    (pending || isPlaceholderData || navigating || awaitsNamedTab)
+  ) {
     return (
       <>
         {crisisCard}
@@ -420,10 +425,18 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
         </p>
       )}
       <NeedTabsFailedNotice failed={tabsFailed} className="md:hidden" />
-      {showsTabs && (
+      {showsTabs ? (
         <div className="md:hidden">
           <NeedTabs tabs={tabs} active={activeTab} onSelect={selectTab} />
         </div>
+      ) : (
+        tabsPending && (
+          <div
+            aria-hidden="true"
+            className="h-10 shrink-0 md:hidden"
+            data-testid="need-tabs-pending"
+          />
+        )
       )}
       {showsTabs &&
         !switching &&

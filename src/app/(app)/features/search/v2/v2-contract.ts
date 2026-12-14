@@ -331,9 +331,7 @@ export function hotlinesOf(q?: Pick<V2Question, 'hotlines'>): V2Hotline[] {
 }
 
 const needCovers = (pick: string, code: string) =>
-  code === pick ||
-  code.startsWith(`${pick}-`) ||
-  pick.startsWith(`${code}-`);
+  code === pick || code.startsWith(`${pick}-`) || pick.startsWith(`${code}-`);
 
 export type NeedsGroup = 'all' | 'some' | 'none';
 
@@ -489,16 +487,14 @@ export function needTabsOf(
   allCount: number = hits.length,
 ): NeedTab[] {
   const areas = [...new Set(confirmed.map(topNeedOf))];
-  if (areas.length < 1 || !hits.some((h) => Array.isArray(h.matched_needs))) {
+  if (areas.length < 2 || !hits.some((h) => Array.isArray(h.matched_needs))) {
     return [];
   }
   const count = (key: string) =>
     hits.filter((hit) => inNeedTab(hit, confirmed, key)).length;
-  const everyCount = areas.length > 1 ? count(ALL_NEEDS_TAB) : 0;
+  const everyCount = count(ALL_NEEDS_TAB);
   const opensHere = (key: string) =>
-    key === (areas.length === 1 ? areas[0] : ALL_NEEDS_TAB)
-      ? { default: true as const }
-      : {};
+    key === ALL_NEEDS_TAB ? { default: true as const } : {};
   const nameOf = (area: string) => needAreaName(area, confirmed, labels);
   return [
     { key: ALL_RESULTS_TAB, label: text.all, count: allCount },
@@ -520,6 +516,46 @@ export function needTabsOf(
         : [];
     }),
   ];
+}
+
+const areasOf = (codes: readonly string[]) => new Set(codes.map(topNeedOf));
+
+export function wantsNeedTabs(body: V2Response | null | undefined): boolean {
+  if (!body?.search.hits.hits.length) return false;
+  const used = (body.intent?.needs ?? [])
+    .filter((need) => need.state === 'use' && need.value !== 'N-X')
+    .map((need) => need.value);
+  return areasOf(used).size > 1;
+}
+
+export function withNeedTabs(first: V2Response, tabs?: V2Response): V2Response {
+  if (!tabs?.need_tabs && !tabs?.need_tabs_failed) return first;
+  return {
+    ...first,
+    need_tabs: tabs.need_tabs,
+    need_tabs_failed: tabs.need_tabs_failed,
+  };
+}
+
+const AREA_TAB_KEY = /^N-[A-Z]{3}$/;
+
+export function keptTabChange(
+  shown: { tabs: readonly { key: string }[]; active: string },
+  changes: V2Changes,
+): V2Changes {
+  const areas = shown.tabs
+    .map((tab) => tab.key)
+    .filter((key) => AREA_TAB_KEY.test(key));
+  if (areas.length === 0) return {};
+  const codes = (value: V2Changes[string] | undefined) =>
+    Array.isArray(value) ? value : [];
+  const adds = [...areasOf(codes(changes.needs))].some(
+    (area) => !areas.includes(area),
+  );
+  const removes = codes(changes.not_needed).some((code) =>
+    areas.includes(code),
+  );
+  return { need_tab: adds || removes ? null : shown.active };
 }
 
 export function resolveNeedTab(
@@ -581,6 +617,36 @@ const ANSWER_KEYS = [
   'passed_needs',
   'asked',
 ] as const;
+
+export function clearAnswersParams(
+  current: Pick<URLSearchParams, 'toString'>,
+): URLSearchParams {
+  const next = new URLSearchParams(current.toString());
+  for (const key of [...ANSWER_KEYS, 'need_tab', 'page', 'card']) {
+    next.delete(key);
+  }
+  return next;
+}
+
+export function backParams(
+  trail: readonly TrailEntry[],
+  query: string,
+  current: Pick<URLSearchParams, 'get' | 'toString'>,
+): { params: URLSearchParams; rest: TrailEntry[] } | null {
+  const { prev, rest } = popTrail(trail, query);
+  if (!prev) return null;
+  const before = new URLSearchParams(prev.params);
+  if (before.get('crisis') !== current.get('crisis')) return null;
+  const params = new URLSearchParams(current.toString());
+  for (const key of ANSWER_KEYS) {
+    params.delete(key);
+    const value = before.get(key);
+    if (value !== null) params.set(key, value);
+  }
+  params.delete('page');
+  params.delete('card');
+  return { params, rest };
+}
 
 export function withKeptAnswers(
   url: string,
@@ -647,10 +713,9 @@ export const pushTrail = (
 export function popTrail(
   trail: readonly TrailEntry[],
   query: string,
-  steps = 1,
 ): { prev: TrailEntry | undefined; rest: TrailEntry[] } {
   const same = trail.filter((entry) => entry.query === query);
-  return { prev: same.at(-steps), rest: same.slice(0, -steps) };
+  return { prev: same.at(-1), rest: same.slice(0, -1) };
 }
 
 export type NeedMarks = {

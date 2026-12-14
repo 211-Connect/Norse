@@ -6,7 +6,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { useReportResultsLoading } from './results-loading';
-import { atom, useAtom, useAtomValue, useSetAtom } from 'jotai';
+import { atom, useAtom, useAtomValue, useSetAtom, useStore } from 'jotai';
 import { atomWithStorage, createJSONStorage } from 'jotai/utils';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -54,10 +54,14 @@ import {
   v2BodyOf,
   newTextIsCrisis,
   answerChanges,
+  backParams,
+  clearAnswersParams,
+  keptTabChange,
+  wantsNeedTabs,
+  withNeedTabs,
   answeredNeedQuestionOf,
   crisisAnswerOf,
   nextV2Params,
-  popTrail,
   dropNeedFromTrail,
   pushTrail,
   withoutNX,
@@ -67,6 +71,7 @@ import {
   type V2Question,
   type V2Response,
 } from './v2-contract';
+import { needTabsAtom, needTabsFor, searchWithoutTab } from './need-tab-state';
 
 import { listOf as list, useStableList } from './stable-list';
 
@@ -229,6 +234,10 @@ export function useV2Search() {
   const seed = useContext(V2SeedContext);
   const seeded = v2On && seedMatches(seed, tenantId, callString) ? seed : null;
 
+  const tabsCallString = useMemo(
+    () => v2CallString(params, maxPage, { withTabs: true }),
+    [params, maxPage],
+  );
   const result = useQuery({
     initialData: seeded?.data,
     initialDataUpdatedAt: seeded?.fetchedAt,
@@ -241,8 +250,31 @@ export function useV2Search() {
     }),
     placeholderData: keepPreviousData,
   });
+  const first = seededResult(result, seeded, typeof window === 'undefined');
+  const tabsWanted =
+    Boolean(params.get('need_tab')) ||
+    (!first.isPlaceholderData && wantsNeedTabs(first.data));
+  const tabs = useQuery(
+    v2SearchQueryOptions({
+      tenantId,
+      locale,
+      callString: tabsCallString,
+      limit: search.resultsLimit,
+      enabled: tabsWanted && Boolean(query && tenantId) && !placeBlocked,
+    }),
+  );
+  const tabsFit = tabsWanted && !first.isPlaceholderData;
+  const tabsReply = tabsFit ? tabs.data : undefined;
+  const tabsFailed = tabsFit && tabs.isError;
+  const data = useMemo(() => {
+    if (!first.data) return first.data;
+    if (tabsFailed) return { ...first.data, need_tabs_failed: true as const };
+    return withNeedTabs(first.data, tabsReply);
+  }, [first.data, tabsReply, tabsFailed]);
   return {
-    ...seededResult(result, seeded, typeof window === 'undefined'),
+    ...first,
+    data,
+    tabsPending: tabsWanted && !tabs.data && !tabs.isError,
     query,
     placeBlocked,
   };
@@ -359,27 +391,32 @@ export function useAnswerCount(): number {
 }
 
 export function useAnswerBack(placement: 'results' | 'guide' = 'results') {
-  const { query } = useV2Url();
+  const { query, params } = useV2Url();
   const pathname = usePathname();
   const router = useRouter();
   const [trail, setTrail] = useAtom(answerTrailAtom);
   const [, startTransition] = useTransition();
-  const canGoBack = popTrail(trail, query).prev !== undefined;
-  const back = useCallback(
-    (steps = 1) => {
-      const { prev, rest } = popTrail(trail, query, steps);
-      if (!prev) return;
-      setTrail(rest);
-      const params = new URLSearchParams(prev.params);
-      if (placement === 'results') params.delete('refine');
+  const target = backParams(trail, query, params);
+  const go = useCallback(
+    (next: URLSearchParams) => {
+      if (placement === 'results') next.delete('refine');
       const history = placement === 'results' ? 'push' : 'replace';
       startTransition(() => {
-        router[history](`${pathname}?${params.toString()}`, { scroll: false });
+        router[history](`${pathname}?${next.toString()}`, { scroll: false });
       });
     },
-    [trail, query, pathname, router, setTrail, placement],
+    [pathname, router, placement],
   );
-  return { canGoBack, back };
+  const back = () => {
+    if (!target) return;
+    setTrail(target.rest);
+    go(target.params);
+  };
+  const clearAnswers = () => {
+    setTrail(trail.filter((entry) => entry.query !== query));
+    go(clearAnswersParams(params));
+  };
+  return { canGoBack: target !== null, back, clearAnswers };
 }
 
 export function useV2Navigate(defaultHistory: 'push' | 'replace' = 'push') {
@@ -389,6 +426,7 @@ export function useV2Navigate(defaultHistory: 'push' | 'replace' = 'push') {
     [needs, notNeeded, unanswered],
   );
   const setTrail = useSetAtom(answerTrailAtom);
+  const store = useStore();
   const appConfig = useAppConfig();
   const pathname = usePathname();
   const router = useRouter();
@@ -438,16 +476,21 @@ export function useV2Navigate(defaultHistory: 'push' | 'replace' = 'push') {
       extra: V2Changes = {},
       how: AnswerHow = 'skip',
     ) => {
+      const changes = {
+        ...answerChanges(question, picked, marks, how),
+        ...extra,
+      };
+      const shown = needTabsFor(
+        store.get(needTabsAtom),
+        searchWithoutTab(params.toString()),
+      );
       write(
-        {
-          ...answerChanges(question, picked, marks, how),
-          ...extra,
-        },
+        { ...changes, ...keptTabChange(shown, changes) },
         defaultHistory,
         true,
       );
     },
-    [marks, write, defaultHistory],
+    [marks, write, defaultHistory, params, store],
   );
 
   const toResults = useCallback(
