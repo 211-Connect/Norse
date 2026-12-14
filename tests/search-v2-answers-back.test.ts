@@ -6,7 +6,6 @@ import {
   backParams,
   clearAnswersParams,
   dropNeedFromTrail,
-  trailAnswers,
   type TrailEntry,
   type V2Question,
 } from '../src/app/(app)/features/search/v2/v2-contract';
@@ -72,16 +71,6 @@ test('clear answers drops every answer and keeps query, place and filters', () =
     ),
   );
   assert.equal(next.toString(), 'query=q&coords=1%2C2&distance=10&filters=f');
-});
-
-test('the answers list shows each answered question of this search in order', () => {
-  const trail = [
-    entry('query=other', [rent], 'other'),
-    entry('query=q', [food]),
-    entry('query=q'),
-    entry('query=q', [rent]),
-  ];
-  assert.deepEqual(trailAnswers(trail, 'q'), [food, rent]);
 });
 
 test('removing a need also removes its answer from the list', () => {

@@ -503,7 +503,7 @@ export function SearchRefineQuestion({
     trackQuestionAnswered(q, picked);
     answerWrite(q, picked, extra, how);
   };
-  const { canGoBack, answered, answers, back, clearAnswers } = useAnswerBack();
+  const { canGoBack, answered, back, clearAnswers } = useAnswerBack();
   const [fold, setCollapsed] = useAtom(refineCollapsedAtom);
   const collapsed = fold ?? false;
   const setFlagged = useSetAtom(flaggedAtom);
@@ -721,7 +721,6 @@ export function SearchRefineQuestion({
         {answered && (
           <AnswersBox
             className={cn('mt-3 lg:mt-0', QUESTION_STYLES.none.card)}
-            answers={answers}
             canGoBack={canGoBack}
             onBack={goBack}
             onClear={clearAll}
@@ -804,7 +803,11 @@ export function SearchRefineQuestion({
                 folded && 'lg:rounded-b-lg lg:border-b-0',
               )}
             >
-              <BackButton disabled={!canGoBack} onClick={goBack} />
+              <BackButton
+                className="mt-[11px] -ml-2 md:-ml-4"
+                disabled={!canGoBack}
+                onClick={goBack}
+              />
               <h2
                 ref={questionRef}
                 id={titleId}

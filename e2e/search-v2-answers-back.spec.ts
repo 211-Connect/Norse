@@ -73,6 +73,10 @@ for (const viewport of [DESKTOP, PHONE]) {
       await expect(first).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
       const firstId = await first.getAttribute('data-question');
       await expect(first.getByTestId('question-back')).toBeDisabled();
+      const card = (await first.boundingBox())!;
+      const small = (await first.getByTestId('question-back').boundingBox())!;
+      expect(small.width).toBeLessThanOrEqual(24);
+      expect(small.x - card.x).toBeLessThanOrEqual(2);
       await expect(page.getByTestId('clear-answers')).toHaveCount(0);
 
       await answerNext(page, true);
@@ -84,7 +88,11 @@ for (const viewport of [DESKTOP, PHONE]) {
 
       await answerAll(page);
       const box = answersBox(page);
-      await expect(box.locator('li').first()).toBeVisible();
+      await expect(box.locator('li')).toHaveCount(0);
+      const frame = (await box.boundingBox())!;
+      const arrow = (await box.getByTestId('question-back').boundingBox())!;
+      expect(arrow.width).toBeLessThanOrEqual(24);
+      expect(arrow.x - frame.x).toBeLessThanOrEqual(2);
       await expect(box.getByTestId('question-back')).toBeEnabled();
       await box.getByTestId('clear-answers').click();
       await expect(question(page)).toHaveAttribute('data-question', firstId!, {

@@ -60,7 +60,6 @@ import {
   answersOf,
   backParams,
   clearAnswersParams,
-  trailAnswers,
   dropNeedFromTrail,
   pushTrail,
   withoutForeignAnswers,
@@ -376,7 +375,6 @@ export function useAnswerBack(placement: 'results' | 'guide' = 'results') {
   const [trail, setTrail] = useAtom(answerTrailAtom);
   const [, startTransition] = useTransition();
   const target = backParams(trail, query, params);
-  const answers = trailAnswers(trail, query);
   const answered = trail.some((e) => e.query === query && e.answers);
   const go = (next: URLSearchParams) => {
     if (placement === 'results') next.delete('refine');
@@ -397,7 +395,6 @@ export function useAnswerBack(placement: 'results' | 'guide' = 'results') {
   return {
     canGoBack: target !== null,
     answered,
-    answers,
     back,
     clearAnswers,
   };
