@@ -522,7 +522,13 @@ export const withoutNeed = (
   code: string,
 ): V2Changes => ({ needs: needs.filter((n) => n !== code) });
 
-export type TrailEntry = { query: string; params: string };
+export type TrailAnswer = { value: string; label: string };
+
+export type TrailEntry = {
+  query: string;
+  params: string;
+  answers?: TrailAnswer[];
+};
 
 export function dropNeedFromTrail(
   trail: readonly TrailEntry[],
@@ -535,7 +541,13 @@ export function dropNeedFromTrail(
       .filter((need) => need && need !== code);
     if (kept.length > 0) params.set('needs', kept.join(','));
     else params.delete('needs');
-    return { ...entry, params: params.toString() };
+    return {
+      ...entry,
+      params: params.toString(),
+      ...(entry.answers && {
+        answers: entry.answers.filter((answer) => answer.value !== code),
+      }),
+    };
   });
 }
 
@@ -544,13 +556,53 @@ export const pushTrail = (
   entry: TrailEntry,
 ): TrailEntry[] => [...trail, entry];
 
-export function popTrail(
+export const trailAnswers = (
   trail: readonly TrailEntry[],
   query: string,
-  steps = 1,
-): { prev: TrailEntry | undefined; rest: TrailEntry[] } {
+): TrailAnswer[] =>
+  trail
+    .filter((entry) => entry.query === query)
+    .flatMap((entry) => entry.answers ?? []);
+
+export function answersOf(
+  question: V2Question,
+  picked: readonly string[],
+  how: AnswerHow,
+): TrailAnswer[] {
+  const chosen = question.options
+    .filter((option) => picked.includes(option.value))
+    .map(({ value, label }) => ({ value, label }));
+  if (chosen.length > 0 || how !== 'none') return chosen;
+  return [{ value: '', label: 'None of these' }];
+}
+
+export function clearAnswersParams(
+  current: Pick<URLSearchParams, 'toString'>,
+): URLSearchParams {
+  const next = new URLSearchParams(current.toString());
+  for (const key of [...ANSWER_KEYS, 'page', 'card']) next.delete(key);
+  return next;
+}
+
+export function backParams(
+  trail: readonly TrailEntry[],
+  query: string,
+  current: Pick<URLSearchParams, 'get' | 'toString'>,
+): { params: URLSearchParams; rest: TrailEntry[] } | null {
   const same = trail.filter((entry) => entry.query === query);
-  return { prev: same.at(-steps), rest: same.slice(0, -steps) };
+  const at = same.map((entry) => Boolean(entry.answers)).lastIndexOf(true);
+  if (at < 0) return null;
+  const before = new URLSearchParams(same[at].params);
+  if (before.get('crisis') !== current.get('crisis')) return null;
+  const params = new URLSearchParams(current.toString());
+  for (const key of ANSWER_KEYS) {
+    params.delete(key);
+    const value = before.get(key);
+    if (value !== null) params.set(key, value);
+  }
+  params.delete('page');
+  params.delete('card');
+  return { params, rest: same.slice(0, at) };
 }
 
 export type NeedMarks = {

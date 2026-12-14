@@ -7,7 +7,6 @@ import {
   pickedNeedChips,
   withoutNeed,
   pushTrail,
-  popTrail,
   cardWording,
   emergencyQuestionOf,
   groupByMatchedNeeds,
@@ -1168,19 +1167,6 @@ test('pushTrail: appends an entry', () => {
   const e1 = { query: 'q', params: 'query=q' };
   const e2 = { query: 'q', params: 'query=q&asked=x' };
   assert.deepEqual(pushTrail([e1], e2), [e1, e2]);
-});
-
-test('popTrail: returns the last entry of the same query', () => {
-  const e1 = { query: 'q', params: 'query=q' };
-  const e2 = { query: 'q', params: 'query=q&asked=x' };
-  assert.deepEqual(popTrail([e1, e2], 'q'), { prev: e2, rest: [e1] });
-});
-
-test('popTrail: drops entries of another query', () => {
-  const old = { query: 'old', params: 'query=old' };
-  assert.deepEqual(popTrail([old], 'q'), { prev: undefined, rest: [] });
-  const e1 = { query: 'q', params: 'query=q' };
-  assert.deepEqual(popTrail([e1, old], 'q'), { prev: e1, rest: [] });
 });
 
 test('withKeptAnswers: a new place for the same query text keeps the answers', () => {
