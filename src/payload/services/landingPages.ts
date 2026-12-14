@@ -465,5 +465,23 @@ export async function getLandingPagesVersion(
       return docs[0]?.updatedAt ?? '';
     }),
   );
+  // The translation job keeps a topic's `updatedAt` (translateLandingTopic,
+  // hideTranslationWrites) and stamps `translatedAt` instead.
+  const { docs: translated } = await payload.find({
+    collection: 'landing-page-topics',
+    where: {
+      and: [
+        { tenant: { equals: tenantId } },
+        { translatedAt: { exists: true } },
+      ],
+    },
+    sort: '-translatedAt',
+    limit: 1,
+    depth: 0,
+    pagination: false,
+    select: { translatedAt: true },
+    trash: true,
+  });
+  latest.push(translated[0]?.translatedAt ?? '');
   return latest.sort().at(-1) || 'empty';
 }

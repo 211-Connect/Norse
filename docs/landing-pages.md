@@ -182,6 +182,12 @@ don't keep the English slug in those locales (`/es/home-delivered-meals/…`
 → 308 `/es/comidas-a-domicilio/…`). The job's writes take no `req`: the
 jobs of one run share it, and a Local API call with a `locale` writes that
 locale onto it, so concurrent topics were saved into each other's locales.
+Afterwards it puts back the editor's `updatedAt`, stamps `translatedAt`
+(hidden field) and deletes the versions its updates created
+(`hideTranslationWrites`): otherwise an open edit view shows "Document
+modified" on its next edit (Payload compares `updatedAt`), and each save
+would use one version per locale of the 50 kept. If someone saved
+meanwhile, it leaves both alone (its `updatedAt` already moved the version).
 Slugs are lower-case ASCII: accents are
 dropped (`alimentación` → `alimentacion`). A name in a non-Latin script
 (Chinese, Arabic, Russian…) has no ASCII slug, so that locale's slug stays
@@ -259,10 +265,11 @@ The public app (`NORSE_ROLE=app`) has no Postgres. It reads through
 - resolve a path for a tenant and locale to a page or a redirect,
 - list live pages with their slugs in every locale (for the sitemaps),
 - the **version**: the latest `updatedAt` among the tenant's topics, pages
-  and slugs, so any change (the generation job, an admin edit) moves it.
-  Page and sitemap caches include it in their keys. Each of the three
-  tables has a `(tenant, updatedAt)` index, so reading it is one index
-  lookup per table whatever the number of tenants.
+  and slugs, and the latest topic `translatedAt`, so any change (the
+  generation job, an admin edit, a translation) moves it. Page and sitemap
+  caches include it in their keys. Each of the three tables has a
+  `(tenant, updatedAt)` index and topics also `(tenant, translatedAt)`, so
+  reading it is one index lookup per query whatever the number of tenants.
 
 The CMS side is `src/payload/services/landingPages.ts`, the bridge
 `src/lib/cms/landing-pages.ts`, the routes

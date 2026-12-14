@@ -179,8 +179,12 @@ const refuseDeleteWithPages: CollectionBeforeDeleteHook = async ({
 export const LandingPageTopics: CollectionConfig = {
   slug: 'landing-page-topics',
   dbName: 'lp_topics',
-  // `getLandingPagesVersion`: the tenant's latest `updatedAt` without a scan.
-  indexes: [{ fields: ['tenant', 'updatedAt'] }],
+  // `getLandingPagesVersion`: the tenant's latest `updatedAt` and
+  // `translatedAt` without a scan.
+  indexes: [
+    { fields: ['tenant', 'updatedAt'] },
+    { fields: ['tenant', 'translatedAt'] },
+  ],
   labels: { singular: 'Landing page topic', plural: 'Landing page topics' },
   access: {
     read: superAdminOrSupportOrTenantAccess,
@@ -204,6 +208,14 @@ export const LandingPageTopics: CollectionConfig = {
     defaultColumns: ['name', 'slug', 'search.queryType', 'updatedAt'],
   },
   fields: [
+    {
+      // When `translateLandingTopic` last wrote the topic. The job keeps the
+      // editor's `updatedAt` (so an open edit view doesn't go stale), and
+      // `getLandingPagesVersion` reads this instead to refresh caches.
+      name: 'translatedAt',
+      type: 'date',
+      admin: { hidden: true },
+    },
     {
       type: 'row',
       fields: [

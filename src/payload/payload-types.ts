@@ -1384,6 +1384,7 @@ export interface TranslationUsageAlert {
 export interface LandingPageTopic {
   id: number;
   tenant?: (string | null) | Tenant;
+  translatedAt?: string | null;
   /**
    * What the topic is called on its pages, in the words people search with.
    */
@@ -2452,6 +2453,7 @@ export interface TranslationUsageAlertsSelect<T extends boolean = true> {
  */
 export interface LandingPageTopicsSelect<T extends boolean = true> {
   tenant?: T;
+  translatedAt?: T;
   name?: T;
   slug?: T;
   search?:

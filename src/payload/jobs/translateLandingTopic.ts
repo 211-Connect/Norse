@@ -69,6 +69,48 @@ async function slugTaken(
 }
 
 /**
+ * Make the job's writes invisible to the editor: Payload stamps `updatedAt`
+ * and saves a version on every update, so an open edit view would show
+ * "Document modified" on its next edit, and each save would use one version
+ * per locale of the 50 kept. Puts back the editor's `updatedAt`, stamps
+ * `translatedAt` (which `getLandingPagesVersion` reads, so cached pages
+ * still get the translations) and deletes the job's versions, unless
+ * someone saved meanwhile: then the job's `updatedAt` already moved the
+ * version, and its versions stay.
+ */
+async function hideTranslationWrites(
+  payload: Payload,
+  id: number,
+  editorUpdatedAt: string,
+  jobUpdatedAt: string,
+  startedAt: string,
+): Promise<void> {
+  const current = await payload.findByID({
+    collection: 'landing-page-topics',
+    id,
+    depth: 0,
+    select: { updatedAt: true },
+    trash: true,
+  });
+  if (current.updatedAt !== jobUpdatedAt) return;
+  await payload.db.updateOne({
+    collection: 'landing-page-topics',
+    id,
+    data: { updatedAt: editorUpdatedAt, translatedAt: jobUpdatedAt },
+    returning: false,
+  });
+  await payload.db.deleteVersions({
+    collection: 'landing-page-topics',
+    where: {
+      and: [
+        { parent: { equals: id } },
+        { createdAt: { greater_than_equal: startedAt } },
+      ],
+    },
+  });
+}
+
+/**
  * Translates a landing-page topic's name and copy from English into every
  * other locale the tenant has, and sets each locale's slug from the
  * translated name unless someone edited it (docs/landing-pages.md, Topics).
@@ -91,13 +133,17 @@ export const translateLandingTopic: TaskConfig<'translateLandingTopic'> = {
   outputSchema: [{ name: 'translated', type: 'number', required: true }],
   handler: async ({ input, req }) => {
     const { payload } = req;
+    const startedAt = new Date().toISOString();
     const topic = (await payload.findByID({
       collection: 'landing-page-topics',
       id: input.topicId,
       locale: 'all',
       depth: 0,
       trash: true,
-    })) as unknown as Record<string, unknown> & { tenant: unknown };
+    })) as unknown as Record<string, unknown> & {
+      tenant: unknown;
+      updatedAt: string;
+    };
     const tenantId =
       typeof topic.tenant === 'object' && topic.tenant
         ? (topic.tenant as { id: string }).id
@@ -150,6 +196,7 @@ export const translateLandingTopic: TaskConfig<'translateLandingTopic'> = {
     const names = read(topic, 'name');
     const slugs = read(topic, 'slug');
     let slugChanged = false;
+    let lastUpdatedAt: string | undefined;
     for (const locale of targets) {
       const data: Record<string, unknown> = {};
       const copy: Record<string, string | null> = Object.fromEntries(
@@ -186,7 +233,7 @@ export const translateLandingTopic: TaskConfig<'translateLandingTopic'> = {
       // No `req`: jobs of one run share it, and a Local API call writes its
       // `locale` onto it, so concurrent topics would save into each other's
       // locales (one topic's Amharic name landing in Spanish).
-      await payload.update({
+      const updated = await payload.update({
         collection: 'landing-page-topics',
         id: input.topicId,
         locale: locale as never,
@@ -194,6 +241,17 @@ export const translateLandingTopic: TaskConfig<'translateLandingTopic'> = {
         context: { skipLandingTopicTranslation: true },
         trash: true,
       });
+      lastUpdatedAt = updated.updatedAt;
+    }
+
+    if (lastUpdatedAt) {
+      await hideTranslationWrites(
+        payload,
+        input.topicId,
+        topic.updatedAt,
+        lastUpdatedAt,
+        startedAt,
+      );
     }
 
     log.info(
