@@ -57,8 +57,8 @@ Shared rules for every memory entry:
 | Value | Redis | Memory | Why |
 | --- | --- | --- | --- |
 | Tenant, app config, resource directory, search config, suggestions, area shapes | yes | yes | read on almost every request, small set of keys |
-| Search results and map pins, **cacheable** searches (below) | 1 h (pins 6 h) | no | shared by many visitors |
-| Search results and map pins, other searches | read only, never written | no | almost every one is unique: 97% were never read again |
+| Search results, **cacheable** searches (below) | 1 h | no | shared by many visitors |
+| Search results, other searches; map pins outside landing pages | read only, never written | no | almost every one is unique: 97% of results and 98% of pins were never read again |
 | Geocoding | 7 days | no | |
 | A state's counties and places (landing-page region picker, `state_regions:<STATE>`) | 1 day | no | read only in the admin; the catalog changes only when Dagster publishes |
 | Landing pages: version (`landing_version`), resolved page (`landing_page`), live page list (`landing_sitemap`), topic slugs (`landing_topic_slugs`) | page and lists 1 day | yes (version 1 min) | keys carry the version, so an edit reaches pages within a minute ([landing-pages.md](landing-pages.md#caching)) |
@@ -69,7 +69,7 @@ Shared rules for every memory entry:
 ## Which searches are written to Redis
 
 Every search and pins request reads Redis, but only a **cacheable** search
-is written to it (`isCacheableSearch` and `isCacheablePinsQuery`,
+is written to it (`isCacheableSearch`,
 `src/app/(app)/shared/lib/common-search.ts`, through `withCache`'s
 `redisWrite`):
 
@@ -87,8 +87,9 @@ Text and hybrid searches, later pages, filtered, organization and address
 searches are fetched every time. Why: in a December 2026 scan of the shared
 Valkey, search results were 94% of its 2.4 GB
 and 97% of them were never read after being written; with memory full,
-those writes evicted keys that would have been read. Pins are cached only
-when their search is.
+those writes evicted keys that would have been read. Map pins are written
+only by the landing-pages warm-up: after the change above, a scan found 98%
+of the other searches' pins never read again within their 6 h.
 
 ## Compression
 

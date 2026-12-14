@@ -39,23 +39,6 @@ export function isCacheableSearch(
   );
 }
 
-/**
- * The same rule for a map pins request (`parsePinsQuery` params). Pins have
- * no page: every page of a search shares them.
- */
-export function isCacheablePinsQuery(
-  params: Record<string, unknown>,
-  { landing = false }: { landing?: boolean } = {},
-): boolean {
-  if (hasFilters(params.filters)) return false;
-  if (landing) return true;
-  return (
-    params.query_type === QueryType.Taxonomy &&
-    !params.organization_id &&
-    (Boolean(params.region) || !params.coords)
-  );
-}
-
 function hasFilters(filters: unknown): boolean {
   if (!filters || typeof filters !== 'object') return false;
   return Object.values(filters).some(
