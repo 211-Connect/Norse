@@ -1,4 +1,4 @@
-import { mayOpenDevSite } from '@/lib/dev-access/allowed';
+import { isDevSiteVisitor, mayOpenDevSite } from '@/lib/dev-access/allowed';
 import {
   DEV_ACCESS_CODE_TTL_SECONDS,
   assertDevAccessCodesCanBeEmailed,
@@ -18,7 +18,10 @@ export interface DevAccessCodeRequest {
   code: string;
 }
 
-/** `sent` is false when the address is not a CMS user of the tenant. */
+/**
+ * `sent` is false when the address is neither a CMS user of the tenant nor
+ * on its "Dev site visitors" list.
+ */
 export interface DevAccessCodeOutcome {
   sent: boolean;
 }
@@ -26,7 +29,8 @@ export interface DevAccessCodeOutcome {
 /**
  * Emails a dev access code (docs/dev-access-gate.md) to `email` when it
  * belongs to a CMS user who may open the tenant's dev site
- * (`mayOpenDevSite`). Runs in the CMS: Payload and SendGrid live there.
+ * (`mayOpenDevSite`) or is on the Site's "Dev site visitors" list
+ * (`isDevSiteVisitor`). Runs in the CMS: Payload and SendGrid live there.
  */
 export async function sendDevAccessCode({
   tenantId,
@@ -49,10 +53,26 @@ export async function sendDevAccessCode({
     overrideAccess: true,
   });
 
-  if (!user || !mayOpenDevSite(user, tenantId)) {
+  let via: 'cms_user' | 'visitor_list' | undefined =
+    user && mayOpenDevSite(user, tenantId) ? 'cms_user' : undefined;
+
+  if (!via) {
+    const site = await payload
+      .findByID({
+        collection: 'tenants',
+        id: tenantId,
+        depth: 0,
+        overrideAccess: true,
+        select: { devSiteAccess: true },
+      })
+      .catch(() => null);
+    if (isDevSiteVisitor(site, email)) via = 'visitor_list';
+  }
+
+  if (!via) {
     log.info(
       { event: 'dev_access_code_refused', host, tenantId, known: !!user },
-      'Dev access code not sent: not a CMS user of this tenant',
+      'Dev access code not sent: not a CMS user or a visitor of this tenant',
     );
     return { sent: false };
   }
@@ -81,7 +101,7 @@ export async function sendDevAccessCode({
   }
 
   log.info(
-    { event: 'dev_access_code_sent', host, tenantId },
+    { event: 'dev_access_code_sent', host, tenantId, via },
     'Dev access code sent',
   );
   return { sent: true };
