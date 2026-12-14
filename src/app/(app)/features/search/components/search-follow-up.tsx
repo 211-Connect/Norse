@@ -849,7 +849,6 @@ export function SearchRefineQuestion({
                 (folded || titleOnly) && 'hidden',
                 foldsOnPhone && 'max-md:hidden',
                 hiddenWhenWide && 'md:hidden',
-                foldsOnPhone && 'max-md:hidden',
                 movedToSide && 'invisible',
               )}
               inert={movedToSide || undefined}
@@ -951,7 +950,6 @@ export function SearchRefineQuestion({
                   pin.pinned && 'bottom-0',
                   foldsOnPhone && 'max-md:hidden',
                   hiddenWhenWide && 'md:hidden',
-                  foldsOnPhone && 'max-md:hidden',
                 )}
                 data-testid="refine-footer"
               >

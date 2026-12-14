@@ -676,27 +676,6 @@ export function dropNeedFromTrail(
   });
 }
 
-export function dropNeedFromTrail(
-  trail: readonly TrailEntry[],
-  code: string,
-): TrailEntry[] {
-  return trail.map((entry) => {
-    const params = new URLSearchParams(entry.params);
-    const kept = (params.get('needs') ?? '')
-      .split(',')
-      .filter((need) => need && need !== code);
-    if (kept.length > 0) params.set('needs', kept.join(','));
-    else params.delete('needs');
-    return {
-      ...entry,
-      params: params.toString(),
-      ...(entry.answers && {
-        answers: entry.answers.filter((answer) => answer.value !== code),
-      }),
-    };
-  });
-}
-
 export const pushTrail = (
   trail: readonly TrailEntry[],
   entry: TrailEntry,

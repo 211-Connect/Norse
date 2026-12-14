@@ -16,8 +16,6 @@ import { useTranslation } from 'react-i18next';
 import { BackButton } from '@/app/(app)/features/search/components/answer-back';
 import { preselectedLabels } from '@/app/(app)/features/search/v2/question-types';
 import { useCrisis } from '@/app/(app)/features/search/v2/use-crisis';
-import { preselectedLabels } from '@/app/(app)/features/search/v2/question-types';
-import { useCrisis } from '@/app/(app)/features/search/v2/use-crisis';
 import {
   trackQuestionAnswered,
   trackQuestionShown,
