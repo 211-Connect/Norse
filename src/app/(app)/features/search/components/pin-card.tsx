@@ -1,0 +1,103 @@
+'use client';
+
+import { useQuery } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+
+import { buttonVariants } from '@/app/(app)/shared/components/ui/button';
+import { cn } from '@/app/(app)/shared/lib/utils';
+
+import { Datum } from '../../resource/components/datum';
+import { useSearchResults } from '../context/search-results-context';
+import { useFindResultPage } from '../hooks/useFindResultPage';
+import { useSearchPins } from '../hooks/useSearchPins';
+import { cardShowing } from '../v2/find-result-page';
+import { resultRank } from '../utils/result-rank';
+import { useLoadedPages } from '../v2/use-loaded-pages';
+import { DetailsLink } from './search-card-components/details-link';
+
+const rankOnCard = (cardId: string) =>
+  document
+    .getElementById(cardId)
+    ?.querySelector('[data-testid="result-rank"]')
+    ?.textContent?.replace(/\D/g, '');
+
+/**
+ * What a phone map shows for a tapped pin: the result's number, name and
+ * description, and a way to its page. A result the list has not loaded is
+ * loaded into it, so both give it one number, without moving the list or map.
+ */
+export function PinCard({
+  cardId,
+  onLeave,
+}: {
+  cardId: string;
+  onLeave: () => void;
+}) {
+  const { results, currentPage, pinsQuery } = useSearchResults();
+  const { loadThrough } = useLoadedPages();
+  const { pins } = useSearchPins(pinsQuery);
+  const { find, urlFor, limit } = useFindResultPage();
+  const pin = pins?.find((p) => p.id === cardId);
+  const listedId = cardShowing(results, cardId, pin?.groupKey);
+  const { data: found, isFetching } = useQuery({
+    queryKey: ['pin-card', cardId, urlFor(1).toString()],
+    queryFn: () => find(cardId, pin?.groupKey),
+    enabled: !listedId,
+  });
+
+  const card = results.find((result) => result._id === listedId);
+  const result =
+    card?.followers?.find((follower) => follower._id === cardId) ??
+    card ??
+    found?.result;
+
+  const [listRank, setListRank] = useState<string>();
+  useEffect(() => {
+    setListRank(card && rankOnCard(card._id));
+  }, [card, results]);
+  const isAboveList = Boolean(found && found.page < currentPage);
+  useEffect(() => {
+    if (found && !listedId && !isAboveList) void loadThrough(found.page);
+  }, [found, listedId, isAboveList]);
+  const rank =
+    isAboveList && found && limit
+      ? resultRank(found.page, limit, found.index)
+      : listRank;
+  const name = result?.name ?? pin?.name;
+  const description = result?.summary ?? result?.description;
+  const target =
+    result ??
+    (pin?.resourceId
+      ? { _id: pin.id, id: pin.resourceId, name: pin.name ?? '' }
+      : null);
+
+  return (
+    <div
+      data-testid="pin-card"
+      aria-busy={isFetching}
+      className="bg-card text-card-foreground flex w-[min(14rem,55vw)] flex-col gap-1 rounded-md border p-3 text-left shadow-md"
+    >
+      <p className="line-clamp-2 text-sm font-semibold">
+        {rank && <span data-testid="pin-card-rank">#{rank}</span>} {name}
+      </p>
+      {description && (
+        <div
+          data-testid="pin-card-description"
+          className="text-xs [&_.parsed-html-content]:line-clamp-3"
+        >
+          <Datum description={description} className="py-0" />
+        </div>
+      )}
+      {target && (
+        <DetailsLink
+          result={target}
+          onNavigate={onLeave}
+          className={cn(
+            buttonVariants({ variant: 'outline' }),
+            'text-primary mt-1 min-h-11 w-full',
+          )}
+        />
+      )}
+    </div>
+  );
+}

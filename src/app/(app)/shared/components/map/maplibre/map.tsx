@@ -15,7 +15,7 @@ import { useAtomValue, useSetAtom } from 'jotai';
 import { useEffect, useRef, useState } from 'react';
 
 import { isInsidePadding, measureControlPadding } from './control-padding';
-import { flushSync } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
 import { MAPLIBRE_STYLE_URL } from '@/app/(app)/shared/lib/constants';
@@ -31,6 +31,7 @@ import { resultsViewAtom } from '@/app/(app)/shared/store/results';
 import { createLogger } from '@/lib/logger';
 import { isValidCoordinate } from '@/utils/isValidCoordinate';
 
+import { forgetCamera, keepCamera, keptCamera } from './kept-camera';
 import { MapErrorFallback } from '../map-error-fallback';
 import {
   MarkerDef,
@@ -125,6 +126,8 @@ type MapProps = {
   frameKey?: string;
   frameReady?: boolean;
   framePoints?: [number, number][];
+  /** Given, a tap on a pin opens this over the map and does not move to the list. */
+  renderPinCard?: (cardId: string, onLeave: () => void) => React.ReactNode;
 };
 
 const SEARCH_AREA_SOURCE_ID = 'search-area';
@@ -153,6 +156,7 @@ export function Map({
   frameKey,
   frameReady = true,
   framePoints,
+  renderPinCard,
 }: MapProps) {
   const { t } = useTranslation('common');
   const mapContainer = useRef<HTMLDivElement>(null);
@@ -161,6 +165,12 @@ export function Map({
   const pinLabelRef = useRef<maplibregl.Popup | null>(null);
   const pinLabelInteractiveRef = useRef(false);
   const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hasPinCardRef = useRef(Boolean(renderPinCard));
+  const pinCardRef = useRef<maplibregl.Popup | null>(null);
+  const [pinCard, setPinCard] = useState<{
+    cardId: string;
+    element: HTMLDivElement;
+  } | null>(null);
   const setPickedCardId = useSetAtom(pickedCardIdAtom);
   const setPinHoveredCardIds = useSetAtom(pinHoveredCardIdsAtom);
   const setPinPageRequest = useSetAtom(pinPageRequestAtom);
@@ -198,6 +208,11 @@ export function Map({
   }, [frameKey]);
 
   useEffect(() => {
+    hasPinCardRef.current = Boolean(renderPinCard);
+    if (!renderPinCard) pinCardRef.current?.remove();
+  }, [renderPinCard]);
+
+  useEffect(() => {
     if (frameReady) setBeenReady(true);
   }, [frameReady]);
 
@@ -216,6 +231,49 @@ export function Map({
       animate,
       ...(animate && { duration: HOVER_EASE_MS }),
     });
+    const kept = keptCamera(frameKeyRef.current ?? '');
+    if (kept) {
+      userInteractedRef.current = true;
+      mapLibreMap.current?.jumpTo(kept);
+    }
+  };
+
+  const leaveMap = () => {
+    const map = mapLibreMap.current;
+    if (!map) return;
+    const { lng, lat } = map.getCenter();
+    keepCamera(frameKeyRef.current ?? '', {
+      center: [lng, lat],
+      zoom: map.getZoom(),
+    });
+  };
+
+  const openPinCard = (cardId: string, coordinates: [number, number]) => {
+    const map = mapLibreMap.current;
+    if (!map) return;
+
+    pinCardRef.current?.remove();
+    const element = document.createElement('div');
+    const popup = new Popup({
+      closeButton: false,
+      focusAfterOpen: false,
+      offset: 14,
+      maxWidth: 'none',
+      className: 'pin-card-popup',
+      padding: measureControlPadding(mapContainer.current),
+    })
+      .setLngLat(coordinates)
+      .setDOMContent(element);
+    // The card draws after the popup opens: place it again once it has a size.
+    const resized = new ResizeObserver(() => popup.setLngLat(coordinates));
+    resized.observe(element);
+    popup.on('close', () => {
+      resized.disconnect();
+      setPinCard((current) => (current?.element === element ? null : current));
+    });
+    popup.addTo(map);
+    pinCardRef.current = popup;
+    setPinCard({ cardId, element });
   };
 
   const recenter = () => {
@@ -224,6 +282,7 @@ export function Map({
 
     hoverRestoreRef.current = null;
     restoringOriginRef.current = null;
+    forgetCamera();
     fitFrame(frame.bounds, frame.options, true);
   };
 
@@ -397,7 +456,9 @@ export function Map({
         row.setAttribute('type', 'button');
         row.addEventListener('click', () => {
           hidePinLabel(true);
-          goToResult(point.labelCardIds![index]);
+          const id = point.labelCardIds![index];
+          if (hasPinCardRef.current) openPinCard(id, coordinates);
+          else goToResult(id);
         });
       }
       element.appendChild(row);
@@ -425,10 +486,17 @@ export function Map({
   };
 
   const openPin = (point: MarkerDef, coordinates?: [number, number]) => {
+    const cardId = point.cardId ?? point.memberIds?.[0] ?? point.id;
+    if (hasPinCardRef.current && coordinates) {
+      pinCardRef.current?.remove();
+      if (listsNames(point)) showPinLabel(point, coordinates);
+      else openPinCard(cardId, coordinates);
+      return;
+    }
     const showList = !listsNames(point);
     if (showList) hidePinLabel(true);
     else if (coordinates) showPinLabel(point, coordinates);
-    goToResult(point.cardId ?? point.memberIds?.[0] ?? point.id, showList);
+    goToResult(cardId, showList);
   };
 
   useEffect(() => {
@@ -462,10 +530,16 @@ export function Map({
           markerElement.dataset.resources = String(m.count ?? 1);
         }
         markerElement.addEventListener('mouseenter', () => {
-          if (m.coordinates) showPinLabel(m, m.coordinates);
+          if (m.coordinates && !hasPinCardRef.current) {
+            showPinLabel(m, m.coordinates);
+          }
         });
-        markerElement.addEventListener('mouseleave', () => hidePinLabel());
-        markerElement.addEventListener('click', () => {
+        markerElement.addEventListener('mouseleave', () => {
+          if (!hasPinCardRef.current) hidePinLabel();
+        });
+        markerElement.addEventListener('click', (event) => {
+          // The map's own click would close the card this opens.
+          if (hasPinCardRef.current) event.stopPropagation();
           openPin(m, m.coordinates);
         });
         markerElement.addEventListener('keydown', (event) => {
@@ -806,6 +880,7 @@ export function Map({
         if (point) openPin(point, coordinates);
       },
       (placeKey, coordinates) => {
+        if (hasPinCardRef.current) return;
         const point = placeKey
           ? pointsByPlaceRef.current.get(placeKey)
           : undefined;
@@ -1101,6 +1176,12 @@ export function Map({
               </button>
             )}
           </div>
+          {pinCard &&
+            renderPinCard &&
+            createPortal(
+              renderPinCard(pinCard.cardId, leaveMap),
+              pinCard.element,
+            )}
         </>
       )}
     </div>

@@ -1,10 +1,8 @@
-import { useQueryClient } from '@tanstack/react-query';
 import { useAtom, useSetAtom } from 'jotai';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import { scrollToResult } from '@/app/(app)/shared/lib/scroll-to-result';
 import {
   pickedCardIdAtom,
@@ -13,24 +11,11 @@ import {
 } from '@/app/(app)/shared/store/map-link';
 
 import { useSearchResults } from '../context/search-results-context';
+import { useFindResultPage } from './useFindResultPage';
 import { useSearchPins } from './useSearchPins';
 import { useIsV2 } from '../components/v2-results-bridge';
-import {
-  cardShowing,
-  findResultPage,
-  serviceUrlOf,
-} from '../v2/find-result-page';
-import {
-  useV2Locale,
-  useV2Url,
-  v2CallString,
-  v2PageLoadOptions,
-} from '../v2/use-v2-search';
+import { cardShowing, serviceUrlOf } from '../v2/find-result-page';
 import { useLoadedPages } from '../v2/use-loaded-pages';
-import { v2PageCap } from '../v2/v2-server-plan';
-
-const range = (from: number, to: number) =>
-  Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => from + i);
 
 /**
  * A click on a map pin whose result is not loaded: loads the list through its
@@ -39,33 +24,20 @@ const range = (from: number, to: number) =>
 export function usePinPageRequest() {
   const [requestedId, setRequestedId] = useAtom(pinPageRequestAtom);
   const setPicked = useSetAtom(pickedCardIdAtom);
-  const { results, totalResults, currentPage, pinsQuery } = useSearchResults();
+  const { results, currentPage, pinsQuery } = useSearchResults();
   const { pins } = useSearchPins(pinsQuery);
-  const { params } = useV2Url();
-  const { tenantId, search } = useAppConfig();
+  const { find, urlFor, limit } = useFindResultPage();
   const { i18n } = useTranslation();
-  const locale = useV2Locale();
-  const queryClient = useQueryClient();
   const router = useRouter();
   const pathname = usePathname();
-  const { pages: loadedPages, loadThrough } = useLoadedPages();
+  const { loadThrough } = useLoadedPages();
   const [arrivingCardId, setArrivingCardId] = useAtom(pinArrivalAtom);
   const isV2 = useIsV2();
 
   useEffect(() => {
     if (!requestedId) return;
     setRequestedId(null);
-    const limit = search.resultsLimit;
     if (!limit) return;
-
-    const cap = v2PageCap(search, limit);
-    const last = Math.min(Math.ceil(totalResults / limit), cap ?? Infinity);
-    const urlFor = (page: number) => {
-      const next = new URLSearchParams(params.toString());
-      if (page > 1) next.set('page', String(page));
-      else next.delete('page');
-      return next;
-    };
 
     const pin = pins?.find((p) => p.id === requestedId);
     const groupKey = pin?.groupKey;
@@ -84,26 +56,7 @@ export function usePinPageRequest() {
       return;
     }
 
-    void findResultPage({
-      pinId: requestedId,
-      groupKey,
-      pages: [
-        ...range(currentPage + loadedPages.length + 1, last),
-        ...range(1, currentPage - 1),
-      ],
-      locale: i18n.language,
-      load: (page) =>
-        queryClient
-          .fetchQuery(
-            v2PageLoadOptions({
-              tenantId,
-              locale,
-              callString: v2CallString(urlFor(page), cap),
-              limit,
-            }),
-          )
-          .catch(() => undefined),
-    }).then((found) => {
+    void find(requestedId, groupKey).then((found) => {
       if (!found) {
         openService();
         return;

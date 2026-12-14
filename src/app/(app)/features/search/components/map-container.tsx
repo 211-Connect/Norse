@@ -33,9 +33,15 @@ import {
 } from '../v2/need-tab-state';
 import { useSearchPins } from '../hooks/useSearchPins';
 import { searchPointOf } from '../utils/fold-miles';
+import { CARD_PARAM, VIEW_PARAM } from '../v2/url-view-state';
 import { MapLegend } from './map-legend';
+import { PinCard } from './pin-card';
 
 const NO_PINS: SearchPin[] = [];
+
+const renderPinCard = (cardId: string, onLeave: () => void) => (
+  <PinCard key={cardId} cardId={cardId} onLeave={onLeave} />
+);
 
 const toPin = (result: ResultType): SearchPin => ({
   id: result._id,
@@ -124,6 +130,9 @@ export function MapContainer({
   const coords = typedPoint ?? userCoords;
   const frameKey = useMemo(() => {
     const params = new URLSearchParams(urlParams?.toString());
+    // How the search is looked at does not make it another search.
+    params.delete(VIEW_PARAM);
+    params.delete(CARD_PARAM);
     if (pinsQuery) params.delete('page');
     params.set('need_tab', activeTab);
     return params.toString();
@@ -255,6 +264,7 @@ export function MapContainer({
             userPoint={typedPoint}
             fitCentral={v2}
             {...(v2 && { frameKey, frameReady, framePoints })}
+            {...(v2 && phoneView && { renderPinCard })}
           />
           {((mapPoints && mapPoints.length > 0) || regionArea) && (
             <MapLegend
