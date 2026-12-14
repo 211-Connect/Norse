@@ -111,13 +111,29 @@ test('progress label: removed from the guide and the landing helpers', () => {
   );
 });
 
-test('skip: Skip question sits in the same row as Show results now', () => {
+test('find actions: no Skip button, None of these left, Show results right', () => {
   const guide = read(`${APP}shared/components/search/search-guide.tsx`);
-  const row = guide.slice(guide.indexOf('canSkipQuestion && ('));
+  assert.doesNotMatch(guide, /guide-skip-question|Skip question/);
+  const row = guide.slice(guide.indexOf('showBottomBar({'));
   assert.ok(
-    row.indexOf('guide-skip-question') < row.indexOf('guide-see-results'),
+    row.indexOf('guide-none-of-these') < row.indexOf('guide-see-results'),
   );
-  assert.equal(guide.match(/data-testid="guide-skip-question"/g)?.length, 1);
+  assert.match(
+    row,
+    /className="ml-auto [^"]*"\s+data-testid="guide-see-results"/,
+  );
+});
+
+test('question box: larger text and a stronger background', () => {
+  const card = read(`${APP}features/search/components/search-follow-up.tsx`);
+  assert.match(card, /card: 'border-primary\/40 bg-primary\/15'/);
+  assert.match(card, /<span className="min-w-0 text-lg font-semibold">/);
+});
+
+test('map legend: starts closed behind its button at every width', () => {
+  const legend = read(`${APP}features/search/components/map-legend.tsx`);
+  assert.doesNotMatch(legend, /lg:hidden|lg:flex/);
+  assert.match(legend, /isOpen \? 'flex' : 'hidden'/);
 });
 
 test('compact bar: one button with an accessible name, whole bar clickable', () => {
@@ -241,12 +257,11 @@ test('isUrgencyAnswered: only U-1 to U-4 count as answered', async () => {
   assert.equal(isUrgencyAnswered(null), false);
 });
 
-test('bottom bar: Continue replaces Skip and Show results now while options are picked; no Continue below the list', () => {
+test('bottom bar: Continue replaces Show results now while options are picked; no Continue below the list', () => {
   const guide = read(`${APP}shared/components/search/search-guide.tsx`);
   assert.equal(guide.match(/data-testid="guide-continue"/g)?.length, 1);
   const bar = guide.slice(guide.indexOf('showBottomBar({'));
   assert.ok(bar.includes('data-testid="guide-continue"'));
-  assert.match(bar, /\{canSkipQuestion && \(/);
   assert.match(bar, /picks\.length === 0 && \(/);
   assert.ok(
     guide.indexOf('data-testid="guide-continue"') >

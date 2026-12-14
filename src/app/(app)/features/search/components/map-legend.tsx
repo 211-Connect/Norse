@@ -90,7 +90,6 @@ export function MapLegend({
 }) {
   const { t } = useTranslation('page-search');
   const listId = useId();
-  // Below `lg` the map is 320px high, so the legend waits behind a button.
   const [isOpen, setIsOpen] = useState(false);
   const label = t('map_legend_label', { defaultValue: 'Map legend' });
 
@@ -107,7 +106,7 @@ export function MapLegend({
         aria-expanded={isOpen}
         aria-controls={listId}
         onClick={() => setIsOpen((open) => !open)}
-        className="bg-card/95 text-card-foreground hover:bg-accent focus-visible:ring-ring pointer-events-auto flex items-center gap-1.5 rounded-md border px-2 py-1.5 text-xs shadow-sm transition-colors focus-visible:ring-2 focus-visible:outline-none lg:hidden"
+        className="bg-card/95 text-card-foreground hover:bg-accent focus-visible:ring-ring pointer-events-auto flex items-center gap-1.5 rounded-md border px-2 py-1.5 text-xs shadow-sm transition-colors focus-visible:ring-2 focus-visible:outline-none"
       >
         {isLoadingPins ? (
           <Loader2 aria-hidden className="size-3.5 animate-spin" />
@@ -122,7 +121,7 @@ export function MapLegend({
         aria-label={label}
         className={cn(
           'bg-card/95 text-card-foreground flex-col gap-1 rounded-md border px-2 py-1.5 text-xs shadow-sm',
-          isOpen ? 'flex' : 'hidden lg:flex',
+          isOpen ? 'flex' : 'hidden',
         )}
       >
         {searchAreaName && (
