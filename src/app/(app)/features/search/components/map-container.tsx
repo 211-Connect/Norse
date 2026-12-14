@@ -168,6 +168,7 @@ export function MapContainer({ phoneView = false }: { phoneView?: boolean }) {
       const cardId = cardOfPin.get(site[0].id);
       return {
         ...toMarker(site),
+        pinIds: site.map((pin) => pin.id),
         memberIds: site.map((pin) => cardOfPin.get(pin.id) ?? pin.id),
         labelCardIds: site
           .filter((pin) => pin.name)

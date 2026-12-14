@@ -3,6 +3,9 @@ import { atom } from 'jotai';
 /** The result card the reader is hovering or has keyboard focus in. */
 export const hoveredCardIdAtom = atom<string | null>(null);
 
+/** Whether the mouse is over the result list, so the map waits to move back. */
+export const pointerOverResultsAtom = atom(false);
+
 /** The result card the reader last picked, by a click on its pin or on the card. */
 export const pickedCardIdAtom = atom<string | null>(null);
 

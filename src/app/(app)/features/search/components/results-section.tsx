@@ -1,6 +1,6 @@
 'use client';
 
-import { useAtomValue } from 'jotai';
+import { useAtomValue, useSetAtom } from 'jotai';
 import qs from 'qs';
 import {
   type ReactNode,
@@ -41,6 +41,7 @@ import { RenderResults } from './render-results';
 import { ResultTotal } from './result-total';
 import { createPortal } from 'react-dom';
 import { moreToolsSlotAtom } from '@/app/(app)/shared/store/more-tools';
+import { pointerOverResultsAtom } from '@/app/(app)/shared/store/map-link';
 import { useBreakpoint } from '@/app/(app)/shared/hooks/use-breakpoint';
 import { LoadMoreResults } from './load-more-results';
 import { ResultsPagination } from './results-pagination';
@@ -120,6 +121,7 @@ export function ResultsSection({
   const { results, totalResults, currentPage } = useSearchResults();
   const { failed } = useV2Failure();
   const resultsCount = results.length;
+  const setPointerOverResults = useSetAtom(pointerOverResultsAtom);
   const sectionRef = useRef<HTMLElement>(null);
   usePinPageRequest();
   const firstResultId = results[0]?._id;
@@ -310,7 +312,11 @@ export function ResultsSection({
         {!v2 && showSort && <SortSelect />}
       </div>
 
-      <div className="flex flex-col gap-6">
+      <div
+        className="flex flex-col gap-6"
+        onMouseEnter={() => setPointerOverResults(true)}
+        onMouseLeave={() => setPointerOverResults(false)}
+      >
         <RenderResults cardLayout={cardLayout} />
         {!failed && <ResultsPagination />}
         {v2 && !failed && <LoadMoreResults />}

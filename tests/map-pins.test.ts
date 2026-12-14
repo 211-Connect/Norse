@@ -19,6 +19,7 @@ import {
   omitPagePins,
 } from '../src/app/(app)/features/search/utils/map-pins';
 import { roundCoordinatesForPins } from '../src/app/(app)/shared/lib/search-params';
+import { findLinkedPoint } from '../src/app/(app)/shared/components/map/linked-point';
 
 const pin = (id: string, coordinates?: [number, number]): SearchPin => ({
   id,
@@ -184,4 +185,16 @@ test('central extent drops the farthest tenth by distance from the centroid', ()
 
   assert.ok(extent);
   assert.ok(extent[1][0] < 1 && extent[0][0] > -1);
+});
+
+test("a card's own site wins over its follower's site", () => {
+  const follower = { id: 'f1', cardId: 'lead', pinIds: ['f1'] };
+  const own = {
+    id: 'other',
+    cardId: 'other',
+    pinIds: ['other', 'lead'],
+    memberIds: ['other', 'lead'],
+  };
+
+  assert.equal(findLinkedPoint([follower, own], 'lead'), own);
 });

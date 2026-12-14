@@ -23,6 +23,7 @@ import { scrollToResult } from '@/app/(app)/shared/lib/scroll-to-result';
 import { cn } from '@/app/(app)/shared/lib/utils';
 import {
   hoveredCardIdAtom,
+  pointerOverResultsAtom,
   pickedCardIdAtom,
   pinHoveredCardIdsAtom,
   pinPageRequestAtom,
@@ -56,6 +57,7 @@ import {
   setPointsData,
   setLinkedPlace,
 } from './points-layer';
+import { findLinkedPoint } from '../linked-point';
 
 const log = createLogger('maplibre');
 
@@ -95,11 +97,6 @@ const createPointFocusTarget = () => {
 
 const ZOOM_BUTTON =
   'hover:bg-accent focus-visible:ring-ring flex size-8 items-center justify-center transition-colors focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset';
-
-/** The point a result card stands for: its own pin, or the shared address it is at. */
-const findLinkedPoint = (points: MarkerDef[], cardId: string) =>
-  points.find((point) => (point.cardId ?? point.id) === cardId) ??
-  points.find((point) => point.memberIds?.includes(cardId));
 
 const getCoreBounds = (coordinates: [number, number][], central: boolean) => {
   const extent = central
@@ -167,6 +164,7 @@ export function Map({
   const setPinPageRequest = useSetAtom(pinPageRequestAtom);
   const setResultsView = useSetAtom(resultsViewAtom);
   const hoveredCardId = useAtomValue(hoveredCardIdAtom);
+  const pointerOverResults = useAtomValue(pointerOverResultsAtom);
   // A circle is known by its place: the uploaded locations outlive a page change.
   const pointsByPlaceRef = useRef(new globalThis.Map<string, MarkerDef>());
   const lastFitKeyRef = useRef<string | null>(null);
@@ -754,6 +752,7 @@ export function Map({
     const hoveredPoint = hoveredCardId
       ? findLinkedPoint(points ?? [], hoveredCardId)
       : undefined;
+    if (pointerOverResults) return;
     if (hoveredPoint && isValidCoordinate(hoveredPoint.coordinates)) return;
 
     const timer = window.setTimeout(() => {
@@ -779,7 +778,7 @@ export function Map({
       );
     }, HOVER_RESTORE_DELAY_MS);
     return () => window.clearTimeout(timer);
-  }, [hoveredCardId, points, isMapLoaded]);
+  }, [hoveredCardId, points, isMapLoaded, pointerOverResults]);
 
   useEffect(() => {
     const map: maplibregl.Map | null = mapLibreMap.current;
