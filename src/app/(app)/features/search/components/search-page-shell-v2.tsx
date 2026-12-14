@@ -14,6 +14,7 @@ import { resultsViewAtom } from '@/app/(app)/shared/store/results';
 import { useSearchResults } from '../context/search-results-context';
 import { useUrlViewState } from '../hooks/useUrlViewState';
 import { FilterPanel } from './filter/filter-panel';
+import { FilterPanelV2Refine } from './filter/filter-panel-v2';
 import { MapContainer } from './map-container';
 import { PhoneMapBar } from './phone-map-bar';
 import { ResultsSection } from './results-section';
@@ -90,6 +91,7 @@ export function SearchPageShellV2({
           legacyAiClarifyState={legacyAiClarifyState}
           onLegacyAiClarifyAction={onLegacyAiClarifyAction}
           searchIntent={searchIntent}
+          refine={<FilterPanelV2Refine />}
         />
       </div>
       {phoneMap && <PhoneMapBar />}
