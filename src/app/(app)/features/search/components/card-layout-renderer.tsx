@@ -11,7 +11,6 @@ import { ResultType } from '@/app/(app)/shared/store/results';
 import { cleanSeparators } from '@/app/(app)/shared/utils/layout-utils';
 
 import { useMapCardLink } from '../hooks/useMapCardLink';
-import { isHiddenOnCompactCard } from '../utils/compact-card';
 import { SearchCardComponentId } from '../types/card-component-ids';
 import { SearchCardLayoutConfig } from '../types/card-layout-config';
 import {
@@ -46,11 +45,10 @@ export function CardLayoutRenderer({
     return null;
   }
 
-  const itemsToRender = layout.filter(
-    (item) =>
-      shouldSearchCardComponentRender(item.componentId, result, appConfig, {
-        compact,
-      }) && !(compact && isHiddenOnCompactCard(item.componentId, result)),
+  const itemsToRender = layout.filter((item) =>
+    shouldSearchCardComponentRender(item.componentId, result, appConfig, {
+      compact,
+    }),
   );
 
   const showsAddress = itemsToRender.some(

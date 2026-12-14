@@ -34,20 +34,28 @@ for (const viewport of [DESKTOP, PHONE]) {
     test.use({ viewport });
     test.setTimeout(120_000);
 
-    test('a card shows its address and states the distance once', async ({
+    test('a card follows the tenant card layout and states the distance once', async ({
       page,
     }) => {
       await open(page, 'search', RESULTS);
       await skipUnlessV2(page);
       const card = page
         .locator('[data-component-id="address"]')
-        .filter({ visible: true })
-        .first();
-      await expect(card).toContainText(/mi/);
+        .filter({ visible: true, hasText: /\d\s*mi\b/ })
+        .first()
+        .locator('xpath=ancestor::*[@id][1]');
+      const ids = await card
+        .locator('[data-component-id]')
+        .evaluateAll((items) =>
+          items.map((item) => item.getAttribute('data-component-id')),
+        );
+      const fields = ['resourceName', 'address', 'phone', 'website'];
+      expect(ids.filter((id) => fields.includes(id ?? ''))).toEqual(fields);
+      await expect(card.locator('[data-component-id="address"]')).toContainText(
+        /mi/,
+      );
       await expect(
-        card
-          .locator('xpath=ancestor::*[@id][1]')
-          .locator('[data-component-id="actionButtons"]'),
+        card.locator('[data-component-id="actionButtons"]'),
       ).not.toContainText(/\d\s*mi\b/);
     });
 

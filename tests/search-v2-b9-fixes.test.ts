@@ -32,7 +32,8 @@ test('refine Continue sits above the phone bottom bar', () => {
 
 test('a v2 card with its own distance line hides the address distance', () => {
   const renderer = read('search/components/card-layout-renderer.tsx');
-  assert.match(renderer, /distance=\{distance\}/);
+  assert.match(renderer, /distance=\{distanceFor\(item\.componentId\)\}/);
+  assert.match(renderer, /\? undefined\s*: distance;/);
   const card = read('search/components/search-card-components/address.tsx');
   assert.match(card, /searchDistance=\{distance\}/);
   const address = read('resource/components/resource-components/address.tsx');
