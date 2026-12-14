@@ -58,7 +58,7 @@ test.describe('question above the results at 1280px', () => {
   test('scrolled past: compact header at top, options in the left column, one options set visible', async ({
     page,
   }) => {
-    await page.goto(searchUrl('food and rent'));
+    await page.goto(searchUrl('food and rent'), { waitUntil: 'networkidle' });
     const question = page.getByTestId('search-refine-question');
     const title = page.getByTestId('refine-question-title');
     await expect(title).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
