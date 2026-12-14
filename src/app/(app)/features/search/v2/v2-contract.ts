@@ -185,9 +185,10 @@ export const goesAboveResults = (q: PlacementInput, inCrisis: boolean) =>
 
 export type OptionsHost = 'inline' | 'side';
 
-export const questionOptionsHostOf = (card: {
-  isIntersecting: boolean;
-}): OptionsHost => (card.isIntersecting ? 'inline' : 'side');
+export const questionOptionsHostOf = (
+  card: { isIntersecting: boolean },
+  sideSlotShows: boolean,
+): OptionsHost => (card.isIntersecting || !sideSlotShows ? 'inline' : 'side');
 
 export const isSoftEmergency = (q?: PlacementInput) =>
   Boolean(q) && placementOf(q!) !== 'popup';

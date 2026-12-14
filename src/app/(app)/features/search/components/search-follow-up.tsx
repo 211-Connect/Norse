@@ -515,7 +515,8 @@ export function SearchRefineQuestion({
   const blocking = v2 !== undefined && goesAboveResults(v2, view !== 'none');
   const above = wide && (view === 'medium' || blocking);
   const [host, setHost] = useAtom(questionOptionsHostAtom);
-  const mine = slot === 'above' ? above : !(view === 'medium' && wide);
+  const sideSlotShows = !(view === 'medium' && wide);
+  const mine = slot === 'above' ? above : sideSlotShows;
   const owner = slot === (above ? 'above' : 'side');
   const optionsHere =
     slot === 'above' ? host === 'inline' : !(above && host === 'inline');
@@ -525,14 +526,14 @@ export function SearchRefineQuestion({
   useEffect(() => {
     if (!card) return;
     const observer = new IntersectionObserver(([entry]) =>
-      setHost(questionOptionsHostOf(entry)),
+      setHost(questionOptionsHostOf(entry, sideSlotShows)),
     );
     observer.observe(card);
     return () => {
       observer.disconnect();
       setHost('inline');
     };
-  }, [card, setHost]);
+  }, [card, setHost, sideSlotShows]);
   const stickyHeader =
     useAppConfig()?.header?.position === 'sticky' ? 'top-26' : 'top-0';
   const question: Question = v2
