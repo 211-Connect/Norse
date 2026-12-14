@@ -41,5 +41,7 @@
   "map_legend_user": "Eneo lako",
   "map_legend_other": "Kwenye ukurasa mwingine",
   "map_legend_site": "Rasilimali katika anwani moja (kuza karibu)",
-  "map_pins_loading": "Inapakia maeneo yote…"
+  "map_pins_loading": "Inapakia maeneo yote…",
+  "widen_area_prompt": "Hukupata unachohitaji katika {{area}}?",
+  "widen_area_link": "Tafuta katika {{parent}} yote"
 }

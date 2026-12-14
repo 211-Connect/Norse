@@ -41,5 +41,7 @@
   "map_legend_user": "ستاسو ځای",
   "map_legend_other": "په بله پاڼه کې",
   "map_legend_site": "سرچینې په یوه پته (زوم ان)",
-  "map_pins_loading": "ټول ځایونه بارول کیږي…"
+  "map_pins_loading": "ټول ځایونه بارول کیږي…",
+  "widen_area_prompt": "په {{area}} کې مو هغه څه ونه موندل چې اړتیا ورته لرئ؟",
+  "widen_area_link": "په ټول {{parent}} کې ولټوئ"
 }

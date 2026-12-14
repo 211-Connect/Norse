@@ -31,6 +31,8 @@ export enum AnalyticsEvent {
   AlertClick = 'alert_click',
   /** A landing page with too few results sent the visitor to a bigger area. */
   LandingLowResultsRedirect = 'landing_low_results_redirect',
+  /** "Search all of {parent}" under area results (docs/area-search.md). */
+  SearchWidenArea = 'search_widen_area',
 }
 
 type PendingUmamiEvent = {

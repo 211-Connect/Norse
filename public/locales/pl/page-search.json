@@ -41,5 +41,7 @@
   "map_legend_user": "Twoja lokalizacja",
   "map_legend_other": "Na innej stronie",
   "map_legend_site": "Zasoby pod jednym adresem (powiększ)",
-  "map_pins_loading": "Ładowanie wszystkich lokalizacji…"
+  "map_pins_loading": "Ładowanie wszystkich lokalizacji…",
+  "widen_area_prompt": "Nie znalazłeś tego, czego potrzebujesz w {{area}}?",
+  "widen_area_link": "Szukaj w całym {{parent}}"
 }

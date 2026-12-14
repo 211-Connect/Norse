@@ -111,7 +111,7 @@ search map                useRegionArea(region, miles) → /api/region-area → 
   lighter blue, dashed (`SEARCH_REACH_*` in `map-shared.tsx`), the view fits
   it, and the legend adds "Within N mi of X" (`map-legend-reach`); the map
   sets `data-search-reach="shown"`. `/api/region-area` caches in Redis for a
-  day under `region_area:<id>` (outline only) or `region_area:<id>:<miles>`
+  day under `region_area:v2:<id>` (outline only) or `region_area:v2:<id>:<miles>`
   (boundaries are the same for every tenant), and in the browser for a day.
   An answer with miles but no grown shape (an API without the radius, or a
   shape it could not build) is not cached, so deploying Norse before the API
@@ -120,6 +120,48 @@ search map                useRegionArea(region, miles) → /api/region-area → 
 - **Landing pages.** A landing page reads `?distance=` in place (no redirect
   to `/search`); a page with it is `noindex`, with its canonical on the plain
   URL, which stays "Area only". Warm-up and coverage count the plain page.
+
+## Widening the area
+
+Under the results of a county, city or ZIP search, one line offers the next
+larger area: "Didn't find what you need in {area}? **Search all of
+{parent}**" (`WidenAreaLink`, `data-testid="widen-area"`). It shows on every
+page of results, above the pagination, whatever the count; with no results it
+is inside the no-results card instead. A state search shows nothing. No
+tenant setting.
+
+| Searched | Parent |
+| --- | --- |
+| city (`place`) | its county (the one containing its centroid), else its state |
+| county | its state |
+| ZIP | its state (a ZIP can cross county lines) |
+
+- **Where the parent comes from.** Norse API's `GET /regions/:id` returns
+  `parent: { id, type, name }` (Norse-API `docs/area-search.md`).
+  `getRegionArea` keeps it in `RegionArea.parent`, under the same day-long
+  cache as the outline (`region_area:v2:<id>`; `v2` since `parent`, so
+  entries cached before it are not read), and the search page reads it in
+  parallel with the search. An API without `parent`, or a failed lookup,
+  shows no line. Deploy Norse-API first: an answer from an API without
+  `parent` is cached for a day like any other.
+- **The link** (`widenedSearchHref`, `features/search/utils/widenArea.ts`) is
+  the same search with the parent's name as `location` and its id as
+  `region`: query, label, taxonomy and filters kept; no `coords` (an area
+  search needs none), "Area only", first page. It carries `rel="nofollow"`:
+  it is for visitors, not crawlers.
+- **Landing pages** show the same line, linking to the parent's landing page
+  when there is one (docs/landing-pages.md, "Bigger-area link").
+- **Strings** `widen_area_prompt` and `widen_area_link` in
+  `page-search.json`, every locale (machine-translated).
+- **Analytics.** A click sends Umami `search_widen_area`:
+
+  | Field | Value |
+  | --- | --- |
+  | `surface` | `search`, or `landing` on a landing page |
+  | `landingPageId` | the landing page's id (landing only) |
+  | `locale` | the page's locale |
+  | `fromRegionId`, `fromRegionType` | the area searched (`place`, `county`, `zip`) |
+  | `toRegionId`, `toRegionType` | the parent (`county`, `state`) |
 
 ## Search widget
 

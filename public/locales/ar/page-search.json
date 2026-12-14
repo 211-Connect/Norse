@@ -41,5 +41,7 @@
   "map_legend_user": "موقعك",
   "map_legend_other": "في صفحة أخرى",
   "map_legend_site": "الموارد في عنوان واحد (تكبير)",
-  "map_pins_loading": "جارٍ تحميل جميع المواقع..."
+  "map_pins_loading": "جارٍ تحميل جميع المواقع...",
+  "widen_area_prompt": "لم تجد ما تحتاجه في {{area}}؟",
+  "widen_area_link": "ابحث في كل {{parent}}"
 }

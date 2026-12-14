@@ -41,5 +41,7 @@
   "map_legend_user": "ଆପଣଙ୍କର ଅବସ୍ଥାନ",
   "map_legend_other": "ଅନ୍ୟ ଏକ ପୃଷ୍ଠାରେ",
   "map_legend_site": "ଗୋଟିଏ ଠିକଣାରେ ସମ୍ବଳ (ଜୁମ୍ ଇନ୍ କରନ୍ତୁ)",
-  "map_pins_loading": "ସମସ୍ତ ଲୋକେସନ୍ ଲୋଡ୍ ହେଉଛି…"
+  "map_pins_loading": "ସମସ୍ତ ଲୋକେସନ୍ ଲୋଡ୍ ହେଉଛି…",
+  "widen_area_prompt": "{{area}} ରେ ଆପଣଙ୍କୁ ଯାହା ଦରକାର ମିଳିଲା ନାହିଁ?",
+  "widen_area_link": "ସମଗ୍ର {{parent}} ରେ ଖୋଜନ୍ତୁ"
 }

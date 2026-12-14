@@ -11,6 +11,7 @@ import {
   getLandingContent,
   getLandingPage,
   getLandingResults,
+  getLandingWidenArea,
   getLowResultsNotice,
   landingOrigin,
 } from '@/app/(app)/features/landing-pages/server/landing-page-data';
@@ -86,6 +87,13 @@ export default async function LandingPage({ params, searchParams }: Props) {
       headers(),
       getLowResultsNotice(appConfig, page, locale, rawParams),
     ]);
+  const widenArea = await getLandingWidenArea(
+    appConfig,
+    page,
+    locale,
+    rawParams,
+    results.base,
+  );
 
   return (
     <LandingResultsPage
@@ -100,6 +108,7 @@ export default async function LandingPage({ params, searchParams }: Props) {
       )}
       crumbs={content.crumbs}
       results={results}
+      widenArea={widenArea}
       landingPageId={page.id}
       header={
         <LandingHeader

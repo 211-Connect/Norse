@@ -41,5 +41,7 @@
   "map_legend_user": "Vị trí của bạn",
   "map_legend_other": "Trên một trang khác",
   "map_legend_site": "Tài nguyên tại một địa chỉ (phóng to)",
-  "map_pins_loading": "Đang tải tất cả các địa điểm…"
+  "map_pins_loading": "Đang tải tất cả các địa điểm…",
+  "widen_area_prompt": "Không tìm thấy những gì bạn cần ở {{area}}?",
+  "widen_area_link": "Tìm kiếm trên toàn {{parent}}"
 }

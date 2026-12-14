@@ -41,5 +41,7 @@
   "map_legend_user": "ສະຖານທີ່ຂອງທ່ານ",
   "map_legend_other": "ໃນໜ້າອື່ນ",
   "map_legend_site": "ຊັບພະຍາກອນຢູ່ທີ່ຢູ່ດຽວ (ຊູມເຂົ້າ)",
-  "map_pins_loading": "ກຳລັງໂຫຼດສະຖານທີ່ທັງໝົດ…"
+  "map_pins_loading": "ກຳລັງໂຫຼດສະຖານທີ່ທັງໝົດ…",
+  "widen_area_prompt": "ບໍ່ພົບສິ່ງທີ່ທ່ານຕ້ອງການໃນ {{area}} ບໍ?",
+  "widen_area_link": "ຊອກຫາທົ່ວ {{parent}}"
 }

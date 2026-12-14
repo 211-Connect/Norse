@@ -9,6 +9,12 @@ import {
 } from '@/app/(app)/features/search/utils/map-pins';
 import { toPinsQuery } from '@/app/(app)/shared/lib/search-params';
 import { withOptionalCustomBasePath } from '@/app/(app)/shared/lib/utils';
+import {
+  type WidenArea,
+  localePrefix,
+  widenedSearchHref,
+} from '@/app/(app)/features/search/utils/widenArea';
+import { getRegionArea } from '@/app/(app)/shared/services/region-area-service';
 import { findResources } from '@/app/(app)/shared/services/search-service';
 import { type ResultType } from '@/app/(app)/shared/store/results';
 import { getAppConfigWithoutHost } from '@/app/(app)/shared/utils/appConfig';
@@ -22,7 +28,9 @@ import { type CopyField, fillCopy, regionDisplayName } from '../lib/copy';
 import { hubPages, topicSlugTarget } from '../lib/hub';
 import {
   LOW_RESULTS_PARAM,
+  landingSearchParams,
   lowResultsQuery,
+  parentPageLink,
   refinementQuery,
   requestedPage,
 } from '../lib/search';
@@ -288,6 +296,62 @@ export async function getLowResultsNotice(
       fromCount: low.fromCount === null ? '' : String(low.fromCount),
       minimum: String(appConfig.landingPages.redirectMinResults),
     },
+  };
+}
+
+/**
+ * "Search all of {parent}" under a city or county page's results
+ * (docs/landing-pages.md, "Bigger-area link"): the nearest parent page of
+ * the topic (its county, else its state; a redirected one forwards to its
+ * coverage target), with the visitor's filters, sort and age. With no
+ * parent page, the same search on `/search` in the parent Region. Null for a
+ * state page, or when the parent Region is unknown.
+ */
+export async function getLandingWidenArea(
+  appConfig: AppConfig,
+  page: LandingPageView,
+  locale: string,
+  searchParams: RawSearchParams,
+  /** The page's fixed search (`getLandingResults().base`). */
+  base: [string, string][],
+): Promise<WidenArea | null> {
+  if (page.region.type === 'state') return null;
+  const { defaultLocale } = appConfig.i18n;
+  const strings = await loadLandingStrings(locale);
+  const nameOf = (region: LandingRegion) =>
+    regionDisplayName(region, strings.region);
+  const event = (to: { id: string; type: string }) => ({
+    surface: 'landing',
+    landingPageId: page.id,
+    locale,
+    fromRegionId: page.region.id,
+    fromRegionType: page.region.type,
+    toRegionId: to.id,
+    toRegionType: to.type,
+  });
+
+  const parentPage = parentPageLink(page, searchParams, locale, defaultLocale);
+  if (parentPage) {
+    return {
+      areaName: nameOf(page.region),
+      parentName: nameOf(parentPage.link.region),
+      href: parentPage.href,
+      event: event(parentPage.link.region),
+    };
+  }
+
+  const parent = (await getRegionArea(page.region.id, appConfig.tenantId))
+    ?.parent;
+  if (!parent) return null;
+  return {
+    areaName: nameOf(page.region),
+    parentName: parent.name,
+    href: widenedSearchHref(
+      landingSearchParams(base, searchParams),
+      parent,
+      localePrefix(locale, defaultLocale),
+    ),
+    event: event(parent),
   };
 }
 

@@ -4,6 +4,7 @@ import { useSearchResults } from '../context/search-results-context';
 import { SearchCardLayoutConfig } from '../types/card-layout-config';
 import { CardLayoutRenderer } from './card-layout-renderer';
 import { NoResultsCard } from './no-results-card';
+import { WidenAreaLink } from './widen-area-link';
 
 type RenderResultsProps = {
   cardLayout: SearchCardLayoutConfig;
@@ -22,6 +23,8 @@ export function RenderResults({ cardLayout }: RenderResultsProps) {
           layout={cardLayout}
         />
       ))}
+      {/* With no results it is in the card instead. */}
+      {results.length > 0 && <WidenAreaLink />}
     </>
   );
 }

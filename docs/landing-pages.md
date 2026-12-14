@@ -785,6 +785,24 @@ locale; machine-translated, the placeholder order fixed by hand where it
 came out wrong). It is dismissible, and `from` is not a refinement, so the
 canonical leaves it out. See Analytics for the event.
 
+**Bigger-area link.** Under a city or county page's results (and inside
+the no-results card), "Didn't find what you need in {place}? **Search all of
+{area}**" (`getLandingWidenArea`, `server/landing-page-data.ts`; the
+component and strings are `/search`'s, docs/area-search.md, "Widening the
+area"). It shows whatever the result count, so a visitor seeing three
+results can look wider; state pages and topic hubs have none.
+
+- It links to the nearest parent page of the same topic: the county page,
+  else the state page (the last of `page.parents`), with the visitor's
+  filters, sort and age, but not `page` or `distance`. A parent that coverage
+  redirects answers its 307 to its own target, with the notice above.
+- With no parent page, it links to `/search` with the page's search in the
+  parent Region (`parent` from `getRegionArea`, as on `/search`).
+- `rel="nofollow"`, so it does not count as a link between pages: a
+  `noindex` parent is still linked for visitors.
+- A click sends `search_widen_area` with `surface: landing` and
+  `landingPageId` (see Analytics).
+
 **Impact line.** Under the minimums, `LandingCoverageImpact` shows how many
 live pages the typed values would leave unindexed or redirect, from the
 stored counts (`GET /api/landing-pages/admin/coverage-impact?tenantId=&index=&redirect=`).
@@ -855,6 +873,10 @@ then `from` is removed from the address so a reload does not count again:
 
 No tenant field (each tenant has its own Umami site) and nothing about the
 visitor.
+
+**Bigger-area link.** `search_widen_area` is sent when a visitor clicks
+"Search all of {area}" (fields in docs/area-search.md, "Widening the area";
+on a landing page `surface: landing` and `landingPageId`).
 
 Google Search numbers (impressions, clicks, position) are not imported; read
 them in Google Search Console.

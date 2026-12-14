@@ -41,5 +41,7 @@
   "map_legend_user": "የእርስዎ አካባቢ",
   "map_legend_other": "በሌላ ገጽ ላይ",
   "map_legend_site": "በአንድ አድራሻ የሚገኙ ግብዓቶች (አጉላ)",
-  "map_pins_loading": "ሁሉንም አካባቢዎች በመጫን ላይ…"
+  "map_pins_loading": "ሁሉንም አካባቢዎች በመጫን ላይ…",
+  "widen_area_prompt": "በ{{area}} የሚፈልጉትን አላገኙም?",
+  "widen_area_link": "በመላው {{parent}} ይፈልጉ"
 }

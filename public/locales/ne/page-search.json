@@ -41,5 +41,7 @@
   "map_legend_user": "तपाईंको स्थान",
   "map_legend_other": "अर्को पृष्ठमा",
   "map_legend_site": "एउटै ठेगानामा स्रोतहरू (जुम इन)",
-  "map_pins_loading": "सबै स्थानहरू लोड गर्दै..."
+  "map_pins_loading": "सबै स्थानहरू लोड गर्दै...",
+  "widen_area_prompt": "{{area}} मा तपाईंलाई चाहिएको कुरा फेला परेन?",
+  "widen_area_link": "सम्पूर्ण {{parent}} मा खोज्नुहोस्"
 }

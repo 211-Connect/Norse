@@ -41,5 +41,7 @@
   "map_legend_user": "Goobtaada",
   "map_legend_other": "Bog kale",
   "map_legend_site": "Kheyraadka hal cinwaan (ku soo dhawoow)",
-  "map_pins_loading": "Soo raraya dhammaan goobaha…"
+  "map_pins_loading": "Soo raraya dhammaan goobaha…",
+  "widen_area_prompt": "Miyaadan ka helin waxaad u baahan tahay {{area}}?",
+  "widen_area_link": "Ka raadi dhammaan {{parent}}"
 }

@@ -19,6 +19,7 @@ import { cn } from '@/app/(app)/shared/lib/utils';
 import { getImageUrl } from '@/app/(app)/shared/utils/getImageUrl';
 
 import { useEffectiveSearchParams } from '../context/fixed-search-context';
+import { WidenAreaLink } from './widen-area-link';
 
 export function NoResultsCard() {
   const { t } = useTranslation('page-search');
@@ -60,6 +61,7 @@ export function NoResultsCard() {
             <Phone className="size-4" /> {appConfig.contact.number}
           </LocalizedLink>
         )}
+        <WidenAreaLink inline />
       </CardFooter>
     </Card>
   );

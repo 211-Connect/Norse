@@ -5,6 +5,7 @@ import { type ReactNode } from 'react';
 import { ResultsEvents } from '@/app/(app)/features/search/components/results-events';
 import { SearchPageShell } from '@/app/(app)/features/search/components/search-page-shell';
 import { SearchResultsProvider } from '@/app/(app)/features/search/context/search-results-context';
+import { type WidenArea } from '@/app/(app)/features/search/utils/widenArea';
 import { PageWrapper } from '@/app/(app)/shared/components/page-wrapper';
 
 import { breadcrumbJsonLd } from '../lib/seo';
@@ -28,6 +29,7 @@ export function LandingResultsPage({
   path,
   crumbs,
   results,
+  widenArea,
   landingPageId,
   header,
   footer,
@@ -44,6 +46,8 @@ export function LandingResultsPage({
   path: string;
   crumbs: LandingCrumb[];
   results: Awaited<ReturnType<typeof getLandingResults>>;
+  /** "Search all of {parent}" under the results; none for a hub or a state page. */
+  widenArea?: WidenArea | null;
   /** A landing page's id, for analytics; none for a hub. */
   landingPageId?: string;
   header: ReactNode;
@@ -95,6 +99,7 @@ export function LandingResultsPage({
             regionMiles: searchQuery.region
               ? (areaDistance(searchQuery.distance) ?? 0)
               : 0,
+            widenArea,
           }}
         >
           <SearchPageShell

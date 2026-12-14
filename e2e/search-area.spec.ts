@@ -274,4 +274,75 @@ test.describe('Area search', () => {
     await waitForSearchResultsSettled(page);
     await expectAreaSearch(page, areas.county);
   });
+
+  test.describe('Search all of the bigger area', () => {
+    const areaLink = (area: AreaPick) =>
+      searchUrl({
+        ...broadSearch,
+        location: area.suggestion,
+        region: area.regionId,
+      });
+
+    test('a county links to its state, keeping the query', async ({ page }) => {
+      await page.goto(areaLink(areas.county), {
+        waitUntil: 'domcontentloaded',
+      });
+      await waitForSearchResultsSettled(page);
+
+      const widen = page.getByTestId('widen-area');
+      await expect(widen).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
+      const link = widen.getByRole('link');
+      await expect(link).toHaveAttribute('rel', 'nofollow');
+
+      await link.click();
+      await expect
+        .poll(() => param(page, 'region'), { timeout: SEARCH_NAV_TIMEOUT_MS })
+        .toBe(areas.state.regionId);
+      expect(param(page, 'query')).toBe(tenant.broadQuery);
+      expect(param(page, 'location')).toBe(areas.state.legendName);
+      expect(param(page, 'coords')).toBeNull();
+      expect(param(page, 'distance')).toBeNull();
+    });
+
+    test('a ZIP links to its state', async ({ page }) => {
+      await page.goto(areaLink(areas.zip), { waitUntil: 'domcontentloaded' });
+      await waitForSearchResultsSettled(page);
+
+      const href = await page
+        .getByTestId('widen-area')
+        .getByRole('link')
+        .getAttribute('href', { timeout: UI_SHELL_TIMEOUT_MS });
+      expect(new URL(href!, baseURL).searchParams.get('region')).toBe(
+        areas.state.regionId,
+      );
+    });
+
+    test('a city links to a county', async ({ page }) => {
+      test.skip(!areas.city, 'No city Regions seeded for this tenant');
+      await page.goto(areaLink(areas.city!), {
+        waitUntil: 'domcontentloaded',
+      });
+      await waitForSearchResultsSettled(page);
+
+      const href = await page
+        .getByTestId('widen-area')
+        .getByRole('link')
+        .getAttribute('href', { timeout: UI_SHELL_TIMEOUT_MS });
+      expect(new URL(href!, baseURL).searchParams.get('region')).toMatch(
+        /^county:\d{5}$/,
+      );
+    });
+
+    test('a state has no bigger area', async ({ page }) => {
+      await page.goto(areaLink(areas.state), {
+        waitUntil: 'domcontentloaded',
+      });
+      await waitForSearchResultsSettled(page);
+      await expect(page.getByTestId('map-legend-area')).toContainText(
+        areas.state.legendName,
+        { timeout: UI_SHELL_TIMEOUT_MS },
+      );
+      await expect(page.getByTestId('widen-area')).toHaveCount(0);
+    });
+  });
 });

@@ -41,5 +41,7 @@
   "map_legend_user": "موقعیت مکانی شما",
   "map_legend_other": "در صفحه دیگری",
   "map_legend_site": "منابع در یک آدرس (بزرگنمایی)",
-  "map_pins_loading": "در حال بارگذاری همه مکان‌ها…"
+  "map_pins_loading": "در حال بارگذاری همه مکان‌ها…",
+  "widen_area_prompt": "آنچه را نیاز داشتید در {{area}} پیدا نکردید؟",
+  "widen_area_link": "در تمام {{parent}} جستجو کنید"
 }

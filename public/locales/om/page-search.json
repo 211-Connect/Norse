@@ -41,5 +41,7 @@
   "map_legend_user": "Bakki ati jirtu",
   "map_legend_other": "Fuula biraa irratti",
   "map_legend_site": "Qabeenya teessoo tokko irratti (guddisuu) .",
-  "map_pins_loading": "Bakkeewwan hunda fe'aa jira..."
+  "map_pins_loading": "Bakkeewwan hunda fe'aa jira...",
+  "widen_area_prompt": "Waan barbaaddan {{area}} keessatti hin arganne?",
+  "widen_area_link": "{{parent}} guutuu keessa barbaadi"
 }

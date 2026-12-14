@@ -7,6 +7,8 @@ import { type SortOption } from '@/app/(app)/shared/utils/getSortOption';
 import { type FiltersMap } from '@/types/search';
 import { isValidCoordinate } from '@/utils/isValidCoordinate';
 
+import { type WidenArea } from '../utils/widenArea';
+
 /**
  * Read-only result of the `/search` request, rendered by the server page.
  *
@@ -43,6 +45,8 @@ export type SearchResultsData = {
   searchId?: string;
   /** Miles past `region`'s outline the server searched; 0 for "Area only". */
   regionMiles: number;
+  /** "Search all of {parent}" for an area search below state level; none otherwise. */
+  widenArea?: WidenArea | null;
 };
 
 export type SearchResultsContextValue = SearchResultsData & {

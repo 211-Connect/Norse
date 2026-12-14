@@ -861,6 +861,14 @@ export interface RegionAttributionDto {
   url?: string;
 }
 
+export interface RegionParentDto {
+  /** @example "county:53033" */
+  id: string;
+  type: "state" | "county";
+  /** @example "King County, WA" */
+  name: string;
+}
+
 export interface RegionDetailDto {
   /** @example "county:29095" */
   id: string;
@@ -889,6 +897,8 @@ export interface RegionDetailDto {
   reach_geometry?: Record<string, any> | null;
   /** Present when the source licence requires it; show it. */
   attribution?: RegionAttributionDto;
+  /** The next larger Region, to widen a search to: a place's county (the one containing its centroid, as `GET /regions` gives `county_id`) or its state when no county contains it; a county's or ZIP's state. `null` for a state, or when it could not be found. Only `GET /regions/:id` sets it. */
+  parent?: RegionParentDto | null;
 }
 
 export interface AnalyticsWebsiteName {

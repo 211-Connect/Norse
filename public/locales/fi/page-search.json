@@ -41,5 +41,7 @@
   "map_legend_user": "Sijaintisi",
   "map_legend_other": "Toisella sivulla",
   "map_legend_site": "Resurssit yhdessä osoitteessa (suurenna)",
-  "map_pins_loading": "Ladataan kaikkia sijainteja…"
+  "map_pins_loading": "Ladataan kaikkia sijainteja…",
+  "widen_area_prompt": "Etkö löytänyt tarvitsemaasi alueelta {{area}}?",
+  "widen_area_link": "Hae koko alueelta {{parent}}"
 }

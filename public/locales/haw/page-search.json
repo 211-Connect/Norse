@@ -41,5 +41,7 @@
   "map_legend_user": "Kou wahi",
   "map_legend_other": "Ma kekahi ʻaoʻao ʻē aʻe",
   "map_legend_site": "Nā kumuwaiwai ma kahi helu wahi hoʻokahi (hoʻonui)",
-  "map_pins_loading": "Ke hoʻouka nei i nā wahi āpau…"
+  "map_pins_loading": "Ke hoʻouka nei i nā wahi āpau…",
+  "widen_area_prompt": "ʻAʻole i loaʻa kāu mea e pono ai ma {{area}}?",
+  "widen_area_link": "E ʻimi ma {{parent}} holoʻokoʻa"
 }

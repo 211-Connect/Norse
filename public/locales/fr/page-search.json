@@ -41,5 +41,7 @@
   "map_legend_user": "Votre emplacement",
   "map_legend_other": "Sur une autre page",
   "map_legend_site": "Ressources à une seule adresse (zoom avant)",
-  "map_pins_loading": "Chargement de tous les emplacements…"
+  "map_pins_loading": "Chargement de tous les emplacements…",
+  "widen_area_prompt": "Vous n'avez pas trouvé ce dont vous avez besoin à {{area}} ?",
+  "widen_area_link": "Rechercher dans tout {{parent}}"
 }

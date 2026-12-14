@@ -1,4 +1,5 @@
 import { regionApiClient } from '@/lib/api/clients';
+import { type RegionParentDto } from '@/lib/api/generated/data-contracts';
 import { getApiHeaders } from '@/lib/api';
 import { createLogger } from '@/lib/logger';
 import { areaDistance, isRegionId } from '@/types/areaSearch';
@@ -19,6 +20,12 @@ export type RegionArea = {
    * could not be built.
    */
   reach?: { miles: number; geometry: ServiceAreaGeoJSON };
+  /**
+   * The next larger Region (a city's county, a county's or ZIP's state), for
+   * "Search all of {parent}"; null for a state, absent from an API older
+   * than it (docs/area-search.md, "Widening the area").
+   */
+  parent?: RegionParentDto | null;
 };
 
 async function getRegionAreaOrigin(
@@ -39,6 +46,7 @@ async function getRegionAreaOrigin(
     name:
       region.type === 'place' ? `${region.name}, ${region.state}` : region.name,
     geometry: region.geometry as ServiceAreaGeoJSON,
+    ...(region.parent !== undefined && { parent: region.parent }),
     ...(miles &&
       region.reach_geometry && {
         reach: {
@@ -66,7 +74,9 @@ export async function getRegionArea(
   const miles = areaDistance(distance);
 
   return withCache(
-    miles ? `region_area:${id}:${miles}` : `region_area:${id}`,
+    // v2: with `parent`. Entries cached before it would hide the bigger-area
+    // link for a day.
+    miles ? `region_area:v2:${id}:${miles}` : `region_area:v2:${id}`,
     () => getRegionAreaOrigin(id, tenantId, miles),
     { redis: true, memory: true, ttl: ONE_DAY },
     // With miles, an answer without the grown shape (an API older than the

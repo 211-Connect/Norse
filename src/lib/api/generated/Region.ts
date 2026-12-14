@@ -41,7 +41,7 @@ export class Region<
       ...params,
     });
   /**
-   * @description The id is what `GET /search` takes as `region` and returns in `resolved_location`, e.g. `county:53077`. With `distance`, also the outline grown by that many miles (`reach_geometry`), the shape a search with the same `region` and `distance` reaches: draw it next to the outline.
+   * @description The id is what `GET /search` takes as `region` and returns in `resolved_location`, e.g. `county:53077`. With `distance`, also the outline grown by that many miles (`reach_geometry`), the shape a search with the same `region` and `distance` reaches: draw it next to the outline. `parent` is the next larger Region, to widen a search to.
    *
    * @tags Region
    * @name RegionPublicControllerGet

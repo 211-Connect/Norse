@@ -41,5 +41,7 @@
   "map_legend_user": "Na nomu vanua .",
   "map_legend_other": "Ena dua tale na draunipepa .",
   "map_legend_site": "Na ivurevure ena dua ga na itikotiko (vakalevutaka)",
-  "map_pins_loading": "Vakavodoki tiko na veivanua kecega..."
+  "map_pins_loading": "Vakavodoki tiko na veivanua kecega...",
+  "widen_area_prompt": "O sega ni kunea na ka o vinakata e {{area}}?",
+  "widen_area_link": "Vakasaqara e {{parent}} taucoko"
 }

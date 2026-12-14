@@ -41,5 +41,7 @@
   "map_legend_user": "Ang iyong lokasyon",
   "map_legend_other": "Sa ibang pahina",
   "map_legend_site": "Mga mapagkukunan sa isang address (zoom in)",
-  "map_pins_loading": "Nilo-load ang lahat ng lokasyon…"
+  "map_pins_loading": "Nilo-load ang lahat ng lokasyon…",
+  "widen_area_prompt": "Hindi mo nahanap ang kailangan mo sa {{area}}?",
+  "widen_area_link": "Maghanap sa buong {{parent}}"
 }

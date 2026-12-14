@@ -41,5 +41,7 @@
   "map_legend_user": "Nokku maa",
   "map_legend_other": "E hello ngoɗngo",
   "map_legend_site": "Ngalu e adrees gooto (zoom in)",
-  "map_pins_loading": "Lowde nokkuuji ɗii fof..."
+  "map_pins_loading": "Lowde nokkuuji ɗii fof...",
+  "widen_area_prompt": "A yiiTaali ko njiɗ-ɗaa e {{area}}?",
+  "widen_area_link": "Yiylo e {{parent}} fof"
 }

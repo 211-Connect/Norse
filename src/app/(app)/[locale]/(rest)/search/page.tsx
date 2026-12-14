@@ -11,6 +11,8 @@ import { DEFAULT_SEARCH_CARD_LAYOUT } from '@/app/(app)/features/search/types/ca
 import { PageWrapper } from '@/app/(app)/shared/components/page-wrapper';
 import initTranslations from '@/app/(app)/shared/i18n/i18n';
 import { findResources } from '@/app/(app)/shared/services/search-service';
+import { getRegionArea } from '@/app/(app)/shared/services/region-area-service';
+import { searchWidenArea } from '@/app/(app)/features/search/utils/widenArea';
 import { readRefinementNavFrom } from '@/app/(app)/shared/lib/nav-from/nav-from-server';
 import type { RefinementNavFrom } from '@/app/(app)/shared/lib/nav-from/nav-from';
 import { type ResultType } from '@/app/(app)/shared/store/results';
@@ -89,6 +91,12 @@ const getPageData = cache(async function (
       ? toPinsQuery(searchQuery, locale, searchEngine)
       : null;
 
+  // In parallel with the search; cached a day, shared with the map's outline.
+  const regionArea =
+    searchQuery.region && !searchQuery.region.startsWith('state:')
+      ? getRegionArea(searchQuery.region, appConfig.tenantId)
+      : null;
+
   let results: ResultType[] = [];
   let totalResults = 0;
   let filters: FiltersMap = {};
@@ -125,7 +133,15 @@ const getPageData = cache(async function (
 
   const cardLayout = appConfig.search.cardLayout ?? DEFAULT_SEARCH_CARD_LAYOUT;
 
+  const widenArea = searchWidenArea({
+    params: rawParams,
+    area: await regionArea,
+    locale,
+    defaultLocale: appConfig.i18n.defaultLocale,
+  });
+
   return {
+    widenArea,
     appConfig,
     filters,
     results,
@@ -222,6 +238,7 @@ export default async function SearchPage({
     pinsQuery,
     page: currentPage,
     appConfig,
+    widenArea,
   } = await getPageData(
     locale,
     searchParamsResult,
@@ -269,6 +286,7 @@ export default async function SearchPage({
           regionMiles: searchQuery.region
             ? (areaDistance(searchQuery.distance) ?? 0)
             : 0,
+          widenArea,
         }}
       >
         <SearchPageShell

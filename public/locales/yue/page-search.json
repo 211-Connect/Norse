@@ -41,5 +41,7 @@
   "map_legend_user": "你嘅位置",
   "map_legend_other": "喺另一個頁面",
   "map_legend_site": "一個地址嘅資源（放大）",
-  "map_pins_loading": "載入緊所有位置 …"
+  "map_pins_loading": "載入緊所有位置 …",
+  "widen_area_prompt": "喺{{area}}搵唔到你需要嘅嘢？",
+  "widen_area_link": "喺成個{{parent}}搜尋"
 }

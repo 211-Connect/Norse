@@ -41,5 +41,7 @@
   "map_legend_user": "現在地",
   "map_legend_other": "別のページで",
   "map_legend_site": "1つのアドレスにリソースを集約（拡大表示）",
-  "map_pins_loading": "すべての場所を読み込んでいます…"
+  "map_pins_loading": "すべての場所を読み込んでいます…",
+  "widen_area_prompt": "{{area}}で必要なものが見つかりませんでしたか？",
+  "widen_area_link": "{{parent}}全体で検索"
 }

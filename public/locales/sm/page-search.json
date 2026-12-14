@@ -41,5 +41,7 @@
   "map_legend_user": "Lou nofoaga",
   "map_legend_other": "I se isi itulau",
   "map_legend_site": "Punaoa i le tuatusi e tasi (fa'alautele)",
-  "map_pins_loading": "O loʻo utaina nofoaga uma…"
+  "map_pins_loading": "O loʻo utaina nofoaga uma…",
+  "widen_area_prompt": "E leʻi maua le mea e te manaʻomia i {{area}}?",
+  "widen_area_link": "Suʻe i {{parent}} atoa"
 }

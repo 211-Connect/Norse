@@ -41,5 +41,7 @@
   "map_legend_user": "Koj qhov chaw nyob",
   "map_legend_other": "Nyob rau lwm nplooj ntawv",
   "map_legend_site": "Cov peev txheej ntawm ib qho chaw nyob (zoom rau hauv)",
-  "map_pins_loading": "Thauj khoom txhua qhov chaw…"
+  "map_pins_loading": "Thauj khoom txhua qhov chaw…",
+  "widen_area_prompt": "Tsis nrhiav tau yam koj xav tau hauv {{area}}?",
+  "widen_area_link": "Nrhiav thoob plaws {{parent}}"
 }

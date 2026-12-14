@@ -41,5 +41,7 @@
   "map_legend_user": "Vaša lokacija",
   "map_legend_other": "Na drugoj stranici",
   "map_legend_site": "Resursi na jednoj adresi (uvećaj)",
-  "map_pins_loading": "Učitavanje svih lokacija…"
+  "map_pins_loading": "Učitavanje svih lokacija…",
+  "widen_area_prompt": "Niste pronašli ono što trebate u {{area}}?",
+  "widen_area_link": "Pretraži cijeli {{parent}}"
 }

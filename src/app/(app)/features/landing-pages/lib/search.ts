@@ -8,7 +8,8 @@
 import { buildSearchUrl } from '@/app/(app)/features/search/utils/buildSearchUrl';
 import type { SearchEngine } from '@/types/appConfig';
 
-import type { LandingSearch } from './types';
+import { localizedLandingHref } from './slugs';
+import type { LandingLink, LandingPageView, LandingSearch } from './types';
 
 export type RawParams = Record<string, string | string[] | undefined>;
 
@@ -153,4 +154,30 @@ export function toLandingHref(
   if (!sameSearch) return searchUrl;
   const query = new URLSearchParams(rest).toString();
   return query ? `${path}?${query}` : path;
+}
+
+/**
+ * The nearest parent page of a city or county page (its county, else its
+ * state: `parents` lists the state page first) and its address with the
+ * visitor's filters, sort and age, but not the page number or `distance`
+ * (the plain page is "Area only"). Null for a state page or a page with no
+ * live parent page (docs/landing-pages.md, "Bigger-area link").
+ */
+export function parentPageLink(
+  page: Pick<LandingPageView, 'region' | 'parents'>,
+  requestParams: RawParams,
+  locale: string,
+  defaultLocale: string,
+): { link: LandingLink; href: string } | null {
+  if (page.region.type === 'state') return null;
+  const link = page.parents[page.parents.length - 1];
+  if (!link) return null;
+  const query = new URLSearchParams(refinementQuery(requestParams));
+  query.delete('page');
+  query.delete('distance');
+  const search = query.toString();
+  return {
+    link,
+    href: `${localizedLandingHref(link.path, locale, defaultLocale)}${search ? `?${search}` : ''}`,
+  };
 }

@@ -41,5 +41,7 @@
   "map_legend_user": "Kote ou ye a",
   "map_legend_other": "Sou yon lòt paj",
   "map_legend_site": "Resous nan yon sèl adrès (agrandi)",
-  "map_pins_loading": "Ap chaje tout kote yo..."
+  "map_pins_loading": "Ap chaje tout kote yo...",
+  "widen_area_prompt": "Ou pa jwenn sa ou bezwen nan {{area}}?",
+  "widen_area_link": "Chèche nan tout {{parent}}"
 }

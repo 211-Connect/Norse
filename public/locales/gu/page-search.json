@@ -41,5 +41,7 @@
   "map_legend_user": "તમારું સ્થાન",
   "map_legend_other": "બીજા પૃષ્ઠ પર",
   "map_legend_site": "એક સરનામાં પર સંસાધનો (ઝૂમ ઇન)",
-  "map_pins_loading": "બધા સ્થાનો લોડ કરી રહ્યું છે…"
+  "map_pins_loading": "બધા સ્થાનો લોડ કરી રહ્યું છે…",
+  "widen_area_prompt": "{{area}} માં તમને જે જોઈએ તે મળ્યું નથી?",
+  "widen_area_link": "સમગ્ર {{parent}} માં શોધો"
 }

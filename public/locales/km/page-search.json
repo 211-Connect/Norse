@@ -41,5 +41,7 @@
   "map_legend_user": "ទីតាំងរបស់អ្នក",
   "map_legend_other": "នៅលើទំព័រមួយទៀត",
   "map_legend_site": "ធនធាននៅអាសយដ្ឋានមួយ (ពង្រីក)",
-  "map_pins_loading": "កំពុងផ្ទុកទីតាំងទាំងអស់..."
+  "map_pins_loading": "កំពុងផ្ទុកទីតាំងទាំងអស់...",
+  "widen_area_prompt": "រកមិនឃើញអ្វីដែលអ្នកត្រូវការនៅ {{area}} ទេឬ?",
+  "widen_area_link": "ស្វែងរកនៅទូទាំង {{parent}}"
 }
