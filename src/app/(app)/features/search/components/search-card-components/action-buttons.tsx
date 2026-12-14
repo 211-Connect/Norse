@@ -25,6 +25,7 @@ import { searchCoordinatesAtom } from '@/app/(app)/shared/store/search';
 
 import { ActionTooltip, websiteHost } from './action-tooltip';
 import { useResultNavFromClick } from '../../hooks/useNavFrom';
+import { addressLineSaysVirtual } from '../../utils/virtual';
 import { roundedMilesText } from '../../utils/fold-miles';
 import { useCompactCard } from './compact-card-context';
 import { useResourceCardEntry } from './use-resource-card-entry';
@@ -59,7 +60,8 @@ export function ActionButtonsComponent({
   showsAddress,
 }: SearchCardComponentProps) {
   const compact = useCompactCard();
-  const repeatsAddress = compact && result.virtual && showsAddress;
+  const repeatsAddress =
+    compact && addressLineSaysVirtual(result, showsAddress);
   const { t } = useTranslation('common');
   const appConfig = useAppConfig();
   const searchCoords = useAtomValue(searchCoordinatesAtom);
@@ -119,7 +121,7 @@ export function ActionButtonsComponent({
       <div
         className={cn(
           'grid w-full gap-2',
-          toColumns(result, compact, Boolean(repeatsAddress)),
+          toColumns(result, compact, repeatsAddress),
           compact && STACK_ON_NARROW_CARD,
         )}
       >
