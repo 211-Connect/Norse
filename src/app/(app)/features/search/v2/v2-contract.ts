@@ -556,14 +556,6 @@ export const pushTrail = (
   entry: TrailEntry,
 ): TrailEntry[] => [...trail, entry];
 
-export const trailAnswers = (
-  trail: readonly TrailEntry[],
-  query: string,
-): TrailAnswer[] =>
-  trail
-    .filter((entry) => entry.query === query)
-    .flatMap((entry) => entry.answers ?? []);
-
 export function answersOf(
   question: V2Question,
   picked: readonly string[],
