@@ -26,7 +26,7 @@ import { EmergencyBox } from './emergency-box';
 import { QuestionSkeleton } from './question-skeleton';
 import { newSearchNavigationsAtom } from '../v2/results-loading';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
-import { useBreakpoint } from '@/app/(app)/shared/hooks/use-breakpoint';
+import { useMeasuredBreakpoint } from '@/app/(app)/shared/hooks/use-breakpoint';
 
 import { useCrisis } from '../v2/use-crisis';
 import { withShortAreaName } from '../v2/need-tier1-names';
@@ -509,7 +509,7 @@ export function SearchRefineQuestion({
   const setFlagged = useSetAtom(flaggedAtom);
   const { view, emergencyQ } = useCrisis();
   const needLabels = useNeedLabels(data);
-  const wide = useBreakpoint(CRISIS_SIDE_BREAKPOINT);
+  const wide = useMeasuredBreakpoint(CRISIS_SIDE_BREAKPOINT);
   const v2 = refineQuestionOf(
     data,
     params.get('urgency'),
@@ -517,13 +517,23 @@ export function SearchRefineQuestion({
   );
   const isPending = isFetching || isWriting;
   const blocking = v2 !== undefined && goesAboveResults(v2, view !== 'none');
-  const above = wide && (view === 'medium' || blocking);
+  const aboveWhenWide = view === 'medium' || blocking;
+  const above = wide !== false && aboveWhenWide;
+  const unmeasured = wide === undefined && aboveWhenWide;
+  const hiddenWhenWide = unmeasured && slot === 'side';
+  const cssSlot = unmeasured
+    ? slot === 'above'
+      ? 'max-md:hidden'
+      : 'md:hidden'
+    : undefined;
   const [host, setHost] = useAtom(questionOptionsHostAtom);
-  const sideSlotShows = !(view === 'medium' && wide);
+  const sideSlotShows = !(view === 'medium' && wide === true);
   const mine = slot === 'above' ? above : sideSlotShows;
-  const owner = slot === (above ? 'above' : 'side');
+  const owner = !unmeasured && slot === (above ? 'above' : 'side');
   const optionsHere =
-    slot === 'above' ? host === 'inline' : !(above && host === 'inline');
+    slot === 'above'
+      ? host === 'inline'
+      : !(wide && above && host === 'inline');
   const optionsHereRef = useRef(optionsHere);
   optionsHereRef.current = optionsHere;
   const [card, setCard] = useState<HTMLElement | null>(null);
@@ -577,7 +587,7 @@ export function SearchRefineQuestion({
   const pin = usePhonePin(collapsed, setCollapsed);
   const quiet = !v2 || styleOf(v2) === 'subtle';
   useEffect(() => {
-    if (!mine) return;
+    if (!mine || (unmeasured && slot === 'above')) return;
     if (quiet && !blocking && window.matchMedia(PHONE_QUERY).matches) {
       setCollapsed(true);
       return;
@@ -689,7 +699,7 @@ export function SearchRefineQuestion({
 
   if (view === 'medium') {
     return (
-      <div className="mt-3">
+      <div className={cn('mt-3', cssSlot)}>
         <EmergencyBox
           soft
           prompt={{
@@ -772,7 +782,10 @@ export function SearchRefineQuestion({
       )}
       <div
         ref={pin.holderRef}
-        className="mt-3 flex flex-col gap-3 lg:mt-0"
+        className={cn(
+          'mt-3 flex flex-col gap-3 lg:mt-0',
+          unmeasured && slot === 'above' && 'max-md:hidden',
+        )}
         style={{ height: pin.height }}
       >
         <div
@@ -793,7 +806,9 @@ export function SearchRefineQuestion({
             data-type={type}
             data-question={question.id}
             data-testid={
-              optionsHere ? 'search-refine-question' : 'refine-question-title'
+              optionsHere && !hiddenWhenWide
+                ? 'search-refine-question'
+                : 'refine-question-title'
             }
           >
             <div
@@ -833,6 +848,7 @@ export function SearchRefineQuestion({
                 'flex flex-col gap-2 md:gap-3',
                 (folded || titleOnly) && 'hidden',
                 foldsOnPhone && 'max-md:hidden',
+                hiddenWhenWide && 'md:hidden',
                 movedToSide && 'invisible',
               )}
               inert={movedToSide || undefined}
@@ -933,6 +949,7 @@ export function SearchRefineQuestion({
                   'sticky bottom-[calc(max(1rem,env(safe-area-inset-bottom))+4.5rem)] z-20 -mx-3 -mb-3 rounded-b-lg border-t bg-white px-3 py-2 md:bottom-0 md:-mx-4 md:-mb-4 md:px-4',
                   pin.pinned && 'bottom-0',
                   foldsOnPhone && 'max-md:hidden',
+                  hiddenWhenWide && 'md:hidden',
                 )}
                 data-testid="refine-footer"
               >
