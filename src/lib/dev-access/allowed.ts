@@ -17,6 +17,26 @@ export function mayOpenDevSite(
   });
 }
 
+/** The part of a Site (`Tenant`) the visitor check reads. */
+export interface DevSiteVisitors {
+  devSiteAccess?: {
+    visitors?: { email?: string | null }[] | null;
+  } | null;
+}
+
+/**
+ * Whether `email` (normalized) is on the Site's "Dev site visitors" list:
+ * people without a CMS account whom the tenant admins let in.
+ */
+export function isDevSiteVisitor(
+  site: DevSiteVisitors | null | undefined,
+  email: string,
+): boolean {
+  return (site?.devSiteAccess?.visitors ?? []).some(
+    (visitor) => normalizeEmail(visitor.email) === email,
+  );
+}
+
 /** Lower-cased, trimmed address, or null when it does not look like one. */
 export function normalizeEmail(value: unknown): string | null {
   if (typeof value !== 'string') return null;

@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { mayOpenDevSite, normalizeEmail } from '../src/lib/dev-access/allowed';
+import {
+  isDevSiteVisitor,
+  mayOpenDevSite,
+  normalizeEmail,
+} from '../src/lib/dev-access/allowed';
+import { tenantAdminOfThisSiteFieldAccess } from '../src/payload/collections/Tenants/access/tenantAdminField';
 import {
   type CodeStore,
   checkDevAccessCode,
@@ -207,5 +212,47 @@ describe('who may open a dev site', () => {
     assert.equal(normalizeEmail('not an email'), null);
     assert.equal(normalizeEmail(42), null);
     assert.equal(normalizeEmail(`${'a'.repeat(250)}@b.org`), null);
+  });
+});
+
+describe('dev site visitors', () => {
+  const site = {
+    devSiteAccess: {
+      visitors: [{ email: ' Partner@Example.org ' }, { email: null }],
+    },
+  };
+
+  test('a listed address may open the dev site, case and spaces aside', () => {
+    assert.equal(isDevSiteVisitor(site, 'partner@example.org'), true);
+    assert.equal(isDevSiteVisitor(site, 'other@example.org'), false);
+  });
+
+  test('no list, no visitors', () => {
+    assert.equal(isDevSiteVisitor(null, 'partner@example.org'), false);
+    assert.equal(isDevSiteVisitor({}, 'partner@example.org'), false);
+    assert.equal(
+      isDevSiteVisitor({ devSiteAccess: { visitors: null } }, 'a@b.org'),
+      false,
+    );
+  });
+
+  test("the list is for super-admins, support and the Site's tenant admins", () => {
+    const access = (user: unknown, siteId = 'site-1') =>
+      tenantAdminOfThisSiteFieldAccess({
+        req: { user } as never,
+        id: siteId,
+        doc: { id: siteId } as never,
+      } as never);
+    const member = (role: string) => ({
+      roles: ['tenant'],
+      tenants: [{ tenant: 'site-1', roles: [role] }],
+    });
+
+    assert.equal(access(null), false);
+    assert.equal(access({ roles: ['super-admin'], tenants: [] }), true);
+    assert.equal(access({ roles: ['support'], tenants: [] }), true);
+    assert.equal(access(member('tenant-admin')), true);
+    assert.equal(access(member('tenant-admin'), 'site-2'), false);
+    assert.equal(access(member('tenant-editor')), false);
   });
 });

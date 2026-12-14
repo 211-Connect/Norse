@@ -3,10 +3,13 @@
 ## Purpose
 
 Keeps development deployments private. With the gate on, no directory page
-renders until the visitor enters a code emailed to them, and only CMS users
-get a code: members of the host's tenant, plus super-admins and support (every
-tenant). There is no separate allow list: adding or removing a user's tenant
-in Payload (**Users**) is what gives or takes away access.
+renders until the visitor enters a code emailed to them. Who gets a code:
+
+- **CMS users** of the host's tenant, plus super-admins and support (every
+  tenant). Adding or removing a user's tenant in Payload (**Users**) gives or
+  takes away access.
+- **Dev site visitors**: people without a CMS account (partners, frontline
+  staff testing the site) listed on the Site. See below.
 
 Production never has the gate. It is per deployment, not per tenant.
 
@@ -18,6 +21,16 @@ Production never has the gate. It is per deployment, not per tenant.
 | `ARCJET_E2E_BYPASS_TOKEN` | the same apps, and the repository Actions secret                | Lets the e2e suite through (see "E2E tests"). Same value as on production.                                                                                                    |
 
 The CMS needs neither: it only sends the email (with `SENDGRID_API_KEY`).
+
+### Dev site visitors (Payload)
+
+**Sites → (a Site) → Development site access → Dev site visitors**: email
+addresses (and an optional note) of people outside the CMS who may open this
+Site's development site. Super-admins, support and the Site's tenant admins
+can see and edit it (`tenantAdminOfThisSiteFieldAccess` in
+`src/payload/collections/Tenants/access/tenantAdminField.ts`); tenant editors
+cannot. Addresses are stored lower-cased. The list does nothing on the live
+site, and a visitor gets no CMS account or CMS access.
 
 ## How it works
 
@@ -37,8 +50,10 @@ The CMS needs neither: it only sends the email (with `SENDGRID_API_KEY`).
    host (`getTenantByHost`), makes a code and asks the CMS to send it through
    `@/lib/cms/dev-access` → `POST /api/internal/dev-access/send-code`
    (`src/payload/services/devAccessCode.ts`). The CMS looks the address up in
-   **Users** and emails the code only when `mayOpenDevSite` allows it, then
-   answers `{ sent }`. The app keeps an HMAC of the code in Redis only when it
+   **Users** (`mayOpenDevSite`) and, failing that, in the Site's dev site
+   visitors (`isDevSiteVisitor`), emails the code only on a match, then
+   answers `{ sent }` (the log's `dev_access_code_sent` says `via`:
+   `cms_user` or `visitor_list`). The app keeps an HMAC of the code in Redis only when it
    was sent. The browser always gets the same `{ ok: true }`, so the form
    tells nobody who has access.
 4. **`POST /api/dev-access/verify-code`** `{ email, code }`. On a match, sets
@@ -61,8 +76,8 @@ both routes answer 503 and nobody new gets in; existing grants keep working.
 ### What it does not cover
 
 - **Removing access is not immediate.** A grant is not checked against
-  Payload again: someone removed from a tenant keeps access until the cookie
-  expires (7 days). To sign everyone out, change `DEV_ACCESS_GATE_SECRET`.
+  Payload again: someone removed from a tenant or from the visitors list
+  keeps access until the cookie expires (7 days). To sign everyone out, change `DEV_ACCESS_GATE_SECRET`.
 - **Not behind the gate**: everything the proxy matcher skips: `/api/*`
   (search pins, share, …), `/admin` (Payload's own login), `/_next/*`,
   `robots.txt`, `sitemap.xml` and `/sitemaps/*`. Norse-API is a separate
@@ -92,7 +107,7 @@ both routes answer 503 and nobody new gets in; existing grants keep working.
   refuses a cross-site request; and a context with the bypass gets the site.
   A real code is not tested: it is emailed and the suite has no inbox.
 - Unit tests: `tests/dev-access.test.ts` (cookie signing, code checks, paths,
-  who may open a site).
+  who may open a site, dev site visitors and who may edit them).
 
 ## Rollout
 
