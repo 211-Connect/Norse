@@ -120,3 +120,10 @@ Concurrent misses for the same key in one instance share one fetch
 (`createSingleFlight`, up to 30 s), so a burst on a cold key costs one
 upstream call per instance. Resources aren't cached, so they don't get
 this.
+
+`withCache` tells its caller (`onResult(hit, shared)`) when a call joined
+another caller's fetch. The search uses it for analytics: Norse-API saw only
+the first caller's search, so a joined search on the search page posts its
+own `search` event, as a cache hit does
+([analytics-events.md](analytics-events.md)). The `norse_cache_*` metrics
+still count a joined call as a miss.

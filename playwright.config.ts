@@ -182,6 +182,14 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      // The dev access gate (docs/dev-access-gate.md): pages without the e2e
+      // bypass go to the emailed-code page. Skips where the gate is not
+      // expected (`isDevAccessGateExpected`: production, a local server).
+      name: 'dev-access-gate',
+      testMatch: ['**/dev-access-gate.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       name: 'organization',
       testMatch: [
         '**/search-organization.spec.ts',
