@@ -87,6 +87,26 @@ for (const viewport of [DESKTOP, PHONE]) {
       expect(cells.filter((cell) => cell.cut)).toEqual([]);
     });
 
+    test('a virtual card says Virtual once', async ({ page }) => {
+      await open(page, 'search', { ...RESULTS, query: 'online counseling' });
+      await skipUnlessV2(page);
+      const cards = page
+        .locator('[data-component-id="actionButtons"]')
+        .filter({ visible: true })
+        .locator('xpath=..');
+      await expect(cards.first()).toBeVisible();
+      const counts = await cards.evaluateAll((items) =>
+        items.map(
+          (card) =>
+            [...card.querySelectorAll('*')].filter(
+              (el) =>
+                !el.children.length && el.textContent?.trim() === 'Virtual',
+            ).length,
+        ),
+      );
+      expect(Math.max(...counts)).toBe(1);
+    });
+
     test('find: payoff line, back on the first question, Skip to results keeps the question', async ({
       page,
     }) => {
@@ -129,9 +149,14 @@ for (const viewport of [DESKTOP, PHONE]) {
         .first();
       test.skip(!(await box.isVisible()), 'no broadening question');
       const toggle = box.getByTestId('refine-toggle');
-      if ((await toggle.getAttribute('aria-expanded')) === 'false') {
-        await toggle.click();
-      }
+      await expect(async () => {
+        if ((await toggle.getAttribute('aria-expanded')) === 'false') {
+          await toggle.click();
+        }
+        await expect(box.getByTestId('show-more-options')).toBeVisible({
+          timeout: 1000,
+        });
+      }).toPass();
       await expect(box.getByRole('textbox')).toHaveCount(0);
       await box.getByTestId('show-more-options').click();
       await expect(box.getByRole('textbox')).toHaveCount(1);

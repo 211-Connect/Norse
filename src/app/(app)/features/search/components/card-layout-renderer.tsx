@@ -84,6 +84,7 @@ export function CardLayoutRenderer({
             customAttribute={item.customAttribute}
             distance={distanceFor(item.componentId)}
             rank={rank}
+            showsAddress={showsAddress}
           />
         </div>
       ),

@@ -65,7 +65,7 @@ test('F13: None of these sits on the action row from the none_of_these flag, not
   assert.doesNotMatch(guide, /isNoneOption|noneAnswer/);
   assert.match(
     guide,
-    /flex w-full items-center[^"]*">\s*\{canSayNone && \([\s\S]*?data-testid="guide-none-of-these"/,
+    /flex flex-1 items-center[^"]*">\s*\{canSayNone && \([\s\S]*?data-testid="guide-none-of-these"/,
   );
   assert.equal(guide.match(/data-testid="guide-none-of-these"/g)?.length, 1);
   const refine = read('features/search/components/search-follow-up.tsx');

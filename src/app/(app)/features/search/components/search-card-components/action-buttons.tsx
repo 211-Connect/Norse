@@ -23,31 +23,43 @@ import {
 import { searchCoordinatesAtom } from '@/app/(app)/shared/store/search';
 
 import { ActionTooltip, websiteHost } from './action-tooltip';
+import { addressLineSaysVirtual } from '../../utils/virtual';
 import { roundedMilesText } from '../../utils/fold-miles';
 import { useCompactCard } from './compact-card-context';
 import { DetailsLink } from './details-link';
 import { SearchCardComponentProps } from './types';
 
 const FULL_ROW_COLUMNS = 'grid-cols-3';
-const COMPACT_COLUMNS = ['grid-cols-2', 'grid-cols-3', 'grid-cols-4'] as const;
+const COMPACT_COLUMNS = [
+  'grid-cols-1',
+  'grid-cols-2',
+  'grid-cols-3',
+  'grid-cols-4',
+] as const;
 const STACK_ON_NARROW_CARD =
   '@max-md:grid-cols-2 @max-md:[&>*:last-child:nth-child(odd)]:col-span-2';
 
 const toColumns = (
   result: { phone?: string | null; website?: string | null },
   compact: boolean,
+  repeatsAddress: boolean,
 ) =>
   compact
     ? COMPACT_COLUMNS[
-        Number(Boolean(result.phone)) + Number(Boolean(result.website))
+        Number(Boolean(result.phone)) +
+          Number(Boolean(result.website)) +
+          Number(!repeatsAddress)
       ]
     : FULL_ROW_COLUMNS;
 
 export function ActionButtonsComponent({
   result,
   distance,
+  showsAddress,
 }: SearchCardComponentProps) {
   const compact = useCompactCard();
+  const repeatsAddress =
+    compact && addressLineSaysVirtual(result, showsAddress);
   const { t } = useTranslation('common');
   const appConfig = useAppConfig();
   const searchCoords = useAtomValue(searchCoordinatesAtom);
@@ -91,7 +103,7 @@ export function ActionButtonsComponent({
       <div
         className={cn(
           'grid w-full gap-2',
-          toColumns(result, compact),
+          toColumns(result, compact, repeatsAddress),
           compact && STACK_ON_NARROW_CARD,
         )}
       >
@@ -188,7 +200,7 @@ export function ActionButtonsComponent({
           </ReferralButton>
         )}
 
-        {compact && result.virtual ? (
+        {repeatsAddress ? null : compact && result.virtual ? (
           <div
             className="border-primary/60 text-primary flex min-h-8 items-center justify-center gap-1 rounded-md border border-dashed px-1 py-2 text-xs"
             data-testid="virtual-service"

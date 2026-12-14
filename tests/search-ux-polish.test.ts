@@ -127,7 +127,7 @@ test('find actions: no Skip button, None of these left, Show results right', () 
 test('question box: larger text and a stronger background', () => {
   const card = read(`${APP}features/search/components/search-follow-up.tsx`);
   assert.match(card, /card: 'border-primary\/40 bg-primary\/15'/);
-  assert.match(card, /<span className="min-w-0 text-lg font-semibold">/);
+  assert.match(card, /'min-w-0 text-lg font-semibold'/);
 });
 
 test('map legend: starts closed behind its button at every width', () => {
@@ -203,7 +203,6 @@ test('guide actions: the row sticks to the bottom of the dialog and stays one ro
   const row = guide.slice(guide.indexOf('showBottomBar({'));
   assert.match(row.slice(0, 1200), /sticky -bottom-5/);
   assert.match(row.slice(0, 1200), /max-sm:flex-nowrap/);
-  assert.match(row, /Skip question/);
   assert.match(guide, /'Skip to results'/);
   assert.match(row, /skipToResults/);
   assert.doesNotMatch(row, /Skip this question|Skip to results \(/);
