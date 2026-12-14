@@ -58,7 +58,13 @@ const toMarker = (site: PinSite): MarkerDef => {
   };
 };
 
-export function MapContainer({ phoneView = false }: { phoneView?: boolean }) {
+export function MapContainer({
+  phoneView = false,
+  className,
+}: {
+  phoneView?: boolean;
+  className?: string;
+}) {
   const appConfig = useAppConfig();
   const [headerHeight, setHeaderHeight] = useState(0);
   const mapRef = useRef<HTMLDivElement>(null);
@@ -204,6 +210,7 @@ export function MapContainer({ phoneView = false }: { phoneView?: boolean }) {
         appConfig.newLayout?.enabled && 'xl:top-[144px]',
         phoneView && 'max-md:h-full max-md:p-0',
         v2 && 'lg:static lg:h-full',
+        className,
       )}
       style={
         {

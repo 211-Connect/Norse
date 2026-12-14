@@ -1,7 +1,7 @@
 'use client';
 
 import { useAtomValue } from 'jotai';
-import { type RefObject, useEffect, useRef } from 'react';
+import { type RefObject, useEffect, useRef, useState } from 'react';
 
 import { cn } from '@/app/(app)/shared/lib/utils';
 
@@ -61,6 +61,9 @@ export function SearchPageShellV2({
 
   const phoneMap = mapChosen && !wide;
 
+  const [mapOpened, setMapOpened] = useState(false);
+  if (mapChosen && !mapOpened) setMapOpened(true);
+
   const shellRef = useRef<HTMLDivElement>(null);
   useShellTop(shellRef);
 
@@ -97,8 +100,11 @@ export function SearchPageShellV2({
             aiSearchAlert={aiSearchAlert}
             className={mapChosen ? 'max-md:hidden' : undefined}
           />
-          {(wide || mapChosen) && (
-            <MapContainer phoneView={mapChosen && !wide} />
+          {(wide || mapOpened || mapChosen) && (
+            <MapContainer
+              phoneView={!wide}
+              className={mapChosen ? undefined : 'max-md:hidden'}
+            />
           )}
           <ResultsViewToggle />
         </>

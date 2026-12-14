@@ -176,10 +176,14 @@ export function V2SeedProvider({
   seed,
   children,
 }: {
-  seed: V2Seed;
+  seed: V2Seed | undefined;
   children: ReactNode;
 }) {
-  return createElement(V2SeedContext.Provider, { value: seed }, children);
+  return createElement(
+    V2SeedContext.Provider,
+    { value: seed ?? null },
+    children,
+  );
 }
 
 export function useV2Locale(): string | undefined {

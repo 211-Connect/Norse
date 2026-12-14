@@ -179,6 +179,11 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      name: 'v2-walk-bugs-1214',
+      testMatch: ['**/search-v2-walk-bugs-1214.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       name: 'v2-break-it',
       testMatch: ['**/search-v2-break-it*.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },
