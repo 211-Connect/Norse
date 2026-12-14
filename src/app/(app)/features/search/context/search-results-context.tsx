@@ -43,6 +43,8 @@ export type SearchResultsData = {
   searchId?: string;
   /** Miles past `region`'s outline the server searched; 0 for "Area only". */
   regionMiles: number;
+  /** A point search's radius in miles, drawn around `coordinates`; 0 for "Any" and area searches. */
+  pointMiles?: number;
 };
 
 export type SearchResultsContextValue = SearchResultsData & {

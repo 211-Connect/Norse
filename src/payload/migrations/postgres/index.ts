@@ -101,6 +101,7 @@ import * as migration_20261204_075539_tenant_bot_policy from './20261204_075539_
 import * as migration_20261208_075334_area_search_radius from './20261208_075334_area_search_radius';
 import * as migration_20261210_070132_payload_3_94_2 from './20261210_070132_payload_3_94_2';
 import * as migration_20261210_105908_resource_sitemap_job from './20261210_105908_resource_sitemap_job';
+import * as migration_20261214_073324_dev_site_visitors from './20261214_073324_dev_site_visitors';
 
 export const migrations = [
   {
@@ -617,5 +618,10 @@ export const migrations = [
     up: migration_20261210_105908_resource_sitemap_job.up,
     down: migration_20261210_105908_resource_sitemap_job.down,
     name: '20261210_105908_resource_sitemap_job',
+  },
+  {
+    up: migration_20261214_073324_dev_site_visitors.up,
+    down: migration_20261214_073324_dev_site_visitors.down,
+    name: '20261214_073324_dev_site_visitors',
   },
 ];

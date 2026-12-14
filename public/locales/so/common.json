@@ -346,6 +346,7 @@
   "map": {
     "controls_label": "Khariidada weyneyn",
     "zoom_in": "Ku dhawee",
-    "zoom_out": "Fogee meesha ugu sarreysa"
+    "zoom_out": "Fogee meesha ugu sarreysa",
+    "loading_area": "Waa la soo rarayaa aagga…"
   }
 }

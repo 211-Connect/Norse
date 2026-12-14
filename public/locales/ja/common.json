@@ -346,6 +346,7 @@
   "map": {
     "controls_label": "地図のズーム",
     "zoom_in": "ズームイン",
-    "zoom_out": "ズームアウト"
+    "zoom_out": "ズームアウト",
+    "loading_area": "エリアを読み込み中…"
   }
 }

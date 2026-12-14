@@ -18,9 +18,9 @@ export function Footer() {
   return (
     <footer className="mt-12 border-t px-3 py-5 print:mt-6">
       {appConfig.footer?.disclaimer && (
-        <p className="text-muted-foreground mb-4 max-w-prose text-sm">
+        <div className="text-muted-foreground mb-4 max-w-prose text-sm">
           {parseHtml(appConfig.footer.disclaimer)}
-        </p>
+        </div>
       )}
       <div className="flex flex-col items-center gap-x-6 gap-y-2 text-xs font-medium sm:flex-row">
         <p className="text-muted-foreground">

@@ -37,6 +37,7 @@ import { trackDependency } from './lib/telemetry/dependency';
 import { minuteLimitResponse } from './lib/load-shed/minute-limit';
 import { rememberTenant } from './lib/load-shed/tenant-registry';
 import { recordPageRequest } from './lib/telemetry/arcjet';
+import { devAccessGateResponse } from './lib/dev-access/gate';
 import {
   ARCJET_SIGNALS_CSP,
   clientHeaderNamesOf,
@@ -412,6 +413,12 @@ export async function proxy(request: NextRequest) {
   // it: docs/locale-routing.md, "Repeated locale prefix".
   const repeatedLocale = repeatedLocaleMiddleware(request);
   if (repeatedLocale) return repeatedLocale;
+
+  // Dev access gate (docs/dev-access-gate.md): on a deployment with
+  // `DEV_ACCESS_GATE_SECRET`, no page renders without an emailed code. Before
+  // the tenant lookup, so it needs no CMS call and holds when the CMS is down.
+  const devAccessGate = devAccessGateResponse(request);
+  if (devAccessGate) return devAccessGate;
 
   if (request.method === 'POST' && request.url.includes('/[locale]')) {
     edgeLog('warn', 'potentially_malicious_request_blocked', {

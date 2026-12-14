@@ -346,6 +346,7 @@
   "map": {
     "controls_label": "Zoom kartal",
     "zoom_in": "Zoom nder",
-    "zoom_out": "Zoom les"
+    "zoom_out": "Zoom les",
+    "loading_area": "Nana loowa diiwaan…"
   }
 }
