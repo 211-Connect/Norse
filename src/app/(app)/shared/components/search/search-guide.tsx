@@ -13,8 +13,9 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useCrisis } from '@/app/(app)/features/search/v2/use-crisis';
+import { BackButton } from '@/app/(app)/features/search/components/answer-back';
 import { preselectedLabels } from '@/app/(app)/features/search/v2/question-types';
+import { useCrisis } from '@/app/(app)/features/search/v2/use-crisis';
 import {
   trackQuestionAnswered,
   trackQuestionShown,
@@ -38,6 +39,7 @@ import { useNavigateAiSearch } from '@/app/(app)/features/search/hooks';
 import {
   guideQuestionOf,
   totalOf,
+  useAnswerBack,
   useAnswerCount,
   useV2Navigate,
   useV2Search,
@@ -378,6 +380,7 @@ export function SearchGuideFromUrl({
 
   const { view, emergencyQ } = useCrisis();
   const answered = useAnswerCount();
+  const { canGoBack, back } = useAnswerBack('guide');
   const v2 = guideQuestionOf(data, answered);
   const hasLocation = hasSavedLocation({
     urlLocation: params.get('location'),
@@ -405,6 +408,9 @@ export function SearchGuideFromUrl({
   const style = card ? QUESTION_STYLES[card.type ?? 'subtle'] : undefined;
   const isPending = isFetching || isWriting;
   const busy = isPending || placeSaving;
+  const backButton = (
+    <BackButton className="-ml-2" disabled={!canGoBack} onClick={back} />
+  );
   const { picks, toggle, clear } = useAnswerPicks(
     question?.id,
     preselectedLabels(card),
@@ -646,13 +652,16 @@ export function SearchGuideFromUrl({
             >
               {showLocation && (
                 <div className="flex flex-col gap-3">
-                  <h2
-                    ref={headingRef}
-                    tabIndex={-1}
-                    className="text-2xl font-semibold outline-none"
-                  >
-                    Where should we look?
-                  </h2>
+                  <div className="flex items-start gap-2">
+                    {backButton}
+                    <h2
+                      ref={headingRef}
+                      tabIndex={-1}
+                      className="min-w-0 flex-1 pt-1.5 text-2xl font-semibold outline-none"
+                    >
+                      Where should we look?
+                    </h2>
+                  </div>
                   {requireLocation && (
                     <p>We need your location to show services you can use.</p>
                   )}
@@ -680,6 +689,7 @@ export function SearchGuideFromUrl({
               {card && style && question && (
                 <div className="flex flex-col gap-3" aria-busy={isPending}>
                   <div className="flex items-start gap-2">
+                    {backButton}
                     <div className="flex min-w-0 flex-1 flex-wrap items-start justify-between gap-x-2">
                       <div className="min-w-0 flex-1">
                         <h2

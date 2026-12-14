@@ -34,6 +34,7 @@ import { withShortAreaName } from '../v2/need-tier1-names';
 import {
   refineQuestionOf,
   styleOf,
+  useAnswerBack,
   useCrisisTextCheck,
   useNeedLabels,
   useV2Navigate,
@@ -41,6 +42,7 @@ import {
   useV2Url,
   type V2Question,
 } from '../v2/use-v2-search';
+import { AnswersBox, BackButton } from './answer-back';
 import {
   cardWording,
   goesAboveResults,
@@ -357,7 +359,7 @@ export function toCardQuestion(q: V2Question): Question & { values: string[] } {
 export const valueOfLabel = (q: V2Question, label: string) =>
   q.options.find((o) => o.label === label)?.value ?? label;
 
-const refineCollapsedAtom = atom(false);
+const refineCollapsedAtom = atom<boolean | null>(null);
 const PIN_TOP = 48;
 const PINNED =
   'fixed inset-x-0 z-30 flex max-h-[calc(100dvh-8rem)] flex-col gap-1 overflow-y-auto overscroll-contain border-b bg-white px-2.5 py-1 shadow-sm transition-[top] duration-200 print:hidden';
@@ -501,7 +503,9 @@ export function SearchRefineQuestion({
     trackQuestionAnswered(q, picked);
     answerWrite(q, picked, extra, how);
   };
-  const [collapsed, setCollapsed] = useAtom(refineCollapsedAtom);
+  const { canGoBack, answered, back, clearAnswers } = useAnswerBack();
+  const [fold, setCollapsed] = useAtom(refineCollapsedAtom);
+  const collapsed = fold ?? false;
   const setFlagged = useSetAtom(flaggedAtom);
   const { view, emergencyQ } = useCrisis();
   const needLabels = useNeedLabels(data);
@@ -647,7 +651,9 @@ export function SearchRefineQuestion({
         setNoted('');
         return;
       }
-      write({ ...changes, ...safety });
+      write({ ...changes, ...safety }, undefined, undefined, [
+        { value: '', label: text },
+      ]);
     });
   };
   const answer = (labels: string[] = [], how: AnswerHow = 'skip') => {
@@ -666,17 +672,29 @@ export function SearchRefineQuestion({
     v2.none_of_these &&
     v2.options.some((o) => o.parameter === 'needs');
   const nothingFits = nothingFitsOf(v2, needs, notNeeded);
+  const noDangerLabel = t('v2_crisis_okay', 'No, show me normal results');
   const skipEmergency = () => {
     if (!emergencyQ) return;
     moveFocus.current = true;
     trackQuestionAnswered(emergencyQ, []);
-    write({ crisis: 'no' }, undefined, true);
+    write({ crisis: 'no' }, undefined, true, [
+      { value: '', label: noDangerLabel },
+    ]);
   };
   const yesNow = () => {
     if (!emergencyQ) return;
     moveFocus.current = true;
     const emergency = withEmergencyAnswers(emergencyQ);
     writeAnswer(emergency, ['U-0']);
+  };
+
+  const goBack = () => {
+    moveFocus.current = true;
+    back();
+  };
+  const clearAll = () => {
+    moveFocus.current = true;
+    clearAnswers();
   };
 
   if (view === 'medium') {
@@ -696,7 +714,7 @@ export function SearchRefineQuestion({
                 onClick: yesNow,
               },
               {
-                label: t('v2_crisis_okay', 'No, show me normal results'),
+                label: noDangerLabel,
                 testId: 'crisis-okay',
                 onClick: skipEmergency,
               },
@@ -707,17 +725,30 @@ export function SearchRefineQuestion({
     );
   }
 
-  if (!v2 && nothingFits) {
-    return <NothingFitsCard className="mt-3 lg:mt-0" onSubmit={submitOther} />;
+  if (!v2) {
+    return (
+      <>
+        {answered && (
+          <AnswersBox
+            className={cn('mt-3 lg:mt-0', QUESTION_STYLES.none.card)}
+            canGoBack={canGoBack}
+            onBack={goBack}
+            onClear={clearAll}
+          />
+        )}
+        {nothingFits && (
+          <NothingFitsCard className="mt-3 lg:mt-0" onSubmit={submitOther} />
+        )}
+      </>
+    );
   }
-
-  if (!v2) return null;
 
   const folded = collapsed && !wide;
   const titleOnly = slot === 'side' && !optionsHere;
   const movedToSide = slot === 'above' && !optionsHere;
   const title = withShortAreaName(question, (code) => needLabels.get(code));
   const titleId = `refine-question-${slot}`;
+  const foldsOnPhone = fold === null && quiet;
 
   return (
     <>
@@ -764,6 +795,7 @@ export function SearchRefineQuestion({
             className={cn(
               'flex flex-col gap-2 rounded-lg border px-2 py-3 md:gap-3 md:p-4',
               folded && 'py-0 lg:pb-0',
+              foldsOnPhone && 'max-md:py-0',
               style.card,
               isPending && 'opacity-70',
             )}
@@ -782,6 +814,11 @@ export function SearchRefineQuestion({
                 folded && 'lg:rounded-b-lg lg:border-b-0',
               )}
             >
+              <BackButton
+                className="mt-[11px] -ml-2 md:-ml-4"
+                disabled={!canGoBack}
+                onClick={goBack}
+              />
               <h2
                 ref={questionRef}
                 id={titleId}
@@ -807,6 +844,7 @@ export function SearchRefineQuestion({
                 'flex flex-col gap-2 md:gap-3',
                 (folded || titleOnly) && 'hidden',
                 hiddenWhenWide && 'md:hidden',
+                foldsOnPhone && 'max-md:hidden',
                 movedToSide && 'invisible',
               )}
               inert={movedToSide || undefined}
@@ -907,6 +945,7 @@ export function SearchRefineQuestion({
                   'sticky bottom-[calc(max(1rem,env(safe-area-inset-bottom))+4.5rem)] z-20 -mx-3 -mb-3 rounded-b-lg border-t bg-white px-3 py-2 md:bottom-0 md:-mx-4 md:-mb-4 md:px-4',
                   pin.pinned && 'bottom-0',
                   hiddenWhenWide && 'md:hidden',
+                  foldsOnPhone && 'max-md:hidden',
                 )}
                 data-testid="refine-footer"
               >

@@ -3,7 +3,7 @@
 import { useAtom } from 'jotai';
 import { Filter } from 'lucide-react';
 import dynamic from 'next/dynamic';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { MainSearchLayout } from '@/app/(app)/shared/components/search/main-search-layout/main-search-layout';
@@ -22,7 +22,6 @@ import type { SearchIntent } from '@/app/(app)/features/search/intent';
 import type { LegacyAiClarifyState } from '@/app/(app)/features/search/intent';
 
 import { useSearchResults } from '../../context/search-results-context';
-import { QuestionSkeleton } from '../question-skeleton';
 import { AgeFilter } from './age-filter';
 import { FilterPanelDistance } from './filter-panel-distance';
 import { Filters } from './filters';
@@ -36,21 +35,19 @@ const FilterPanelV2EmergencyChips = dynamic(() =>
 const FilterPanelV2Emergency = dynamic(() =>
   import('./filter-panel-v2').then((m) => m.FilterPanelV2Emergency),
 );
-const FilterPanelV2Refine = dynamic(
-  () => import('./filter-panel-v2').then((m) => m.FilterPanelV2Refine),
-  { loading: () => <QuestionSkeleton /> },
-);
 
 type FilterPanelProps = {
   legacyAiClarifyState?: LegacyAiClarifyState;
   onLegacyAiClarifyAction: () => void;
   searchIntent?: SearchIntent;
+  refine?: ReactNode;
 };
 
 export function FilterPanel({
   legacyAiClarifyState,
   onLegacyAiClarifyAction,
   searchIntent,
+  refine,
 }: FilterPanelProps) {
   const { t } = useTranslation();
   const appConfig = useAppConfig();
@@ -145,7 +142,7 @@ export function FilterPanel({
         }
         data-testid="filter-scroll"
       >
-        {v2 && <FilterPanelV2Refine />}
+        {refine}
         {!v2 && distanceControl}
         {showAgeFilter && (
           <div className="mt-3 print:hidden">
