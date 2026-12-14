@@ -1,0 +1,61 @@
+import {
+  AnalyticsEvent,
+  AnalyticsTools,
+  trackEvent,
+} from '@/app/(app)/shared/lib/analytics';
+
+export type HotlineSource = 'tenant' | '911' | '988' | 'other';
+export type HotlinePlace = 'popup' | 'box' | 'line' | 'card';
+
+export function dialDigits(number: string): string {
+  const digits = number.replace(/\D/g, '');
+  return digits.length === 11 && digits.startsWith('1')
+    ? digits.slice(1)
+    : digits;
+}
+
+export function hotlineSource(
+  number: string,
+  tenantHotlines?: readonly unknown[] | null,
+): HotlineSource {
+  const key = dialDigits(number);
+  if (
+    Array.isArray(tenantHotlines) &&
+    tenantHotlines.some((row) => {
+      const n = (row as { number?: unknown } | null)?.number;
+      return typeof n === 'string' && dialDigits(n) === key;
+    })
+  ) {
+    return 'tenant';
+  }
+  return key === '911' ? '911' : key === '988' ? '988' : 'other';
+}
+
+export const emergencyShownPayload = (
+  mode: 'popup' | 'box',
+  soft: boolean,
+) => ({ mode, soft: soft ? 'true' : 'false' });
+
+export const hotlineClickPayload = (
+  number: string,
+  place: HotlinePlace,
+  tenantHotlines?: readonly unknown[] | null,
+) => ({ source: hotlineSource(number, tenantHotlines), place });
+
+export const trackEmergencyShown = (mode: 'popup' | 'box', soft: boolean) =>
+  trackEvent(
+    AnalyticsEvent.V2EmergencyShown,
+    AnalyticsTools.Umami,
+    emergencyShownPayload(mode, soft),
+  );
+
+export const trackHotlineClick = (
+  number: string,
+  place: HotlinePlace,
+  tenantHotlines?: readonly unknown[] | null,
+) =>
+  trackEvent(
+    AnalyticsEvent.V2HotlineClick,
+    AnalyticsTools.Umami,
+    hotlineClickPayload(number, place, tenantHotlines),
+  );
