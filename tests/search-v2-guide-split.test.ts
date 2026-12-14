@@ -14,6 +14,10 @@ import {
   V2_QUERY_RETRIES,
   v2SearchQueryOptions,
 } from '../src/app/(app)/features/search/v2/use-v2-search';
+import {
+  goesAboveResults,
+  questionOptionsHostOf,
+} from '../src/app/(app)/features/search/v2/v2-contract';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SHARED_SEARCH = path.join(ROOT, 'src/app/(app)/shared/components/search');
@@ -207,4 +211,23 @@ test('F13 (results): shared v1 results components import v2 parts only through n
       file,
     );
   }
+});
+
+test('options host is side once the guide card leaves the view', () => {
+  assert.equal(questionOptionsHostOf({ isIntersecting: true }), 'inline');
+  assert.equal(questionOptionsHostOf({ isIntersecting: false }), 'side');
+});
+
+test('a before_results need question goes above the results, except in a crisis', () => {
+  const need = { type: 'need', placement: 'before_results' } as const;
+  assert.equal(goesAboveResults(need, false), true);
+  assert.equal(goesAboveResults(need, true), false);
+  assert.equal(
+    goesAboveResults({ type: 'need', placement: 'with_results' }, false),
+    false,
+  );
+  assert.equal(
+    goesAboveResults({ type: 'urgency', placement: 'with_results' }, true),
+    true,
+  );
 });

@@ -1,6 +1,12 @@
 'use client';
 
-import { atom, useAtom, useAtomValue, useSetAtom } from 'jotai';
+import {
+  atom,
+  type PrimitiveAtom,
+  useAtom,
+  useAtomValue,
+  useSetAtom,
+} from 'jotai';
 import { ArrowUp, Check, Info } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -19,6 +25,7 @@ import { DialButton } from './dial-button';
 import { EmergencyBox } from './emergency-box';
 import { QuestionSkeleton } from './question-skeleton';
 import { newSearchNavigationsAtom } from '../v2/results-loading';
+import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import { useBreakpoint } from '@/app/(app)/shared/hooks/use-breakpoint';
 
 import { useCrisis } from '../v2/use-crisis';
@@ -36,7 +43,9 @@ import {
 } from '../v2/use-v2-search';
 import {
   cardWording,
-  isUrgentQuestion,
+  goesAboveResults,
+  questionOptionsHostOf,
+  type OptionsHost,
   countTone,
   followUpSafety,
   optionDescription,
@@ -61,6 +70,7 @@ export type Question = {
 };
 export const searchClearedAtom = atom(false);
 export const flaggedAtom = atom<string[]>([]);
+export const questionOptionsHostAtom = atom<OptionsHost>('inline');
 
 export function NothingFitsCard({
   onSubmit,
@@ -267,13 +277,17 @@ export const QUESTION_STYLES = {
   none: QUIET,
 };
 
+type PickState = { id?: string; labels: string[] };
+const refinePicksAtom = atom<PickState>({ labels: [] });
+const refineShowAllAtom = atom<string | undefined>(undefined);
+
 export function useAnswerPicks(
   questionId?: string,
   initial: readonly string[] = [],
+  shared?: PrimitiveAtom<PickState>,
 ) {
-  const [state, setState] = useState<{ id?: string; labels: string[] }>({
-    labels: [],
-  });
+  const [own] = useState(() => atom<PickState>({ labels: [] }));
+  const [state, setState] = useAtom(shared ?? own);
   const picks = state.id === questionId ? state.labels : [...initial];
   const toggle = (label: string) =>
     setState((prev) => {
@@ -498,9 +512,29 @@ export function SearchRefineQuestion({
     view !== 'medium' && emergencyQ ? (crisis ?? 'unanswered') : crisis,
   );
   const isPending = isFetching || isWriting;
-  const urgent =
-    view === 'medium' || (v2 !== undefined && isUrgentQuestion(v2));
-  const mine = slot === 'above' ? urgent && wide : !(urgent && wide);
+  const blocking = v2 !== undefined && goesAboveResults(v2, view !== 'none');
+  const above = wide && (view === 'medium' || blocking);
+  const [host, setHost] = useAtom(questionOptionsHostAtom);
+  const mine = slot === 'above' ? above : !(view === 'medium' && wide);
+  const owner = slot === (above ? 'above' : 'side');
+  const optionsHere =
+    slot === 'above' ? host === 'inline' : !(above && host === 'inline');
+  const optionsHereRef = useRef(optionsHere);
+  optionsHereRef.current = optionsHere;
+  const [card, setCard] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!card) return;
+    const observer = new IntersectionObserver(([entry]) =>
+      setHost(questionOptionsHostOf(entry)),
+    );
+    observer.observe(card);
+    return () => {
+      observer.disconnect();
+      setHost('inline');
+    };
+  }, [card, setHost]);
+  const stickyHeader =
+    useAppConfig()?.header?.position === 'sticky' ? 'top-26' : 'top-0';
   const question: Question = v2
     ? toCardQuestion(v2)
     : {
@@ -512,7 +546,7 @@ export function SearchRefineQuestion({
   const shownIds = useRef(new Set<string>());
   useEffect(() => {
     if (
-      !mine ||
+      !owner ||
       !v2 ||
       view !== 'none' ||
       isPlaceholderData ||
@@ -521,13 +555,14 @@ export function SearchRefineQuestion({
       return;
     shownIds.current.add(v2.id);
     trackQuestionShown(v2);
-  }, [mine, v2?.id, view, isPlaceholderData]);
+  }, [owner, v2?.id, view, isPlaceholderData]);
   const { picks, toggle } = useAnswerPicks(
     question.id,
     preselectedLabels(question),
+    refinePicksAtom,
   );
-  const [showAll, setShowAll] = useState(false);
-  useEffect(() => setShowAll(false), [question.id]);
+  const [shownAllId, setShownAllId] = useAtom(refineShowAllAtom);
+  const showAll = shownAllId === question.id;
   const { shown: shownAnswers, hidden: hiddenCount } = visibleOptions(
     { id: v2?.id, placement: v2?.placement },
     question.answers.map((a) => ({ ...a, value: a.value ?? a.label })),
@@ -538,7 +573,7 @@ export function SearchRefineQuestion({
   const quiet = !v2 || styleOf(v2) === 'subtle';
   useEffect(() => {
     if (!mine) return;
-    if (quiet && window.matchMedia(PHONE_QUERY).matches) {
+    if (quiet && !blocking && window.matchMedia(PHONE_QUERY).matches) {
       setCollapsed(true);
       return;
     }
@@ -550,7 +585,7 @@ export function SearchRefineQuestion({
   useEffect(() => {
     if (lastQuestionId.current === question.id) return;
     lastQuestionId.current = question.id;
-    scrollToQuestionTop(pin.holderRef.current);
+    if (optionsHereRef.current) scrollToQuestionTop(pin.holderRef.current);
   }, [question.id]);
   useEffect(() => {
     if (!moveFocus.current) return;
@@ -571,6 +606,7 @@ export function SearchRefineQuestion({
   if (data && !isPlaceholderData) freshLabel.current = label;
 
   if (!label || refine || !mine) return null;
+  if (slot === 'side' && above && newSearchPending) return null;
   if (
     newSearchPending ||
     (isFetching &&
@@ -667,176 +703,215 @@ export function SearchRefineQuestion({
   if (!v2) return null;
 
   const folded = collapsed && !wide;
+  const titleOnly = slot === 'side' && !optionsHere;
+  const movedToSide = slot === 'above' && !optionsHere;
+  const title = withShortAreaName(
+    question,
+    (code) => needLabels.get(code),
+    i18n.language,
+  );
+  const titleId = `refine-question-${slot}`;
 
   return (
-    <div
-      ref={pin.holderRef}
-      className="mt-3 flex flex-col gap-3 lg:mt-0"
-      style={{ height: pin.height }}
-    >
-      <div
-        className={cn(pin.pinned && PINNED)}
-        style={pin.pinned ? { top: pin.top } : undefined}
-      >
-        <section
-          aria-label="Refine your search"
-          aria-busy={isPending}
+    <>
+      {movedToSide && (
+        <div
           className={cn(
-            'flex flex-col gap-2 rounded-lg border px-2 py-3 md:gap-3 md:p-4',
-            folded && 'py-0 lg:pb-0',
-            style.card,
-            isPending && 'opacity-70',
+            'sticky z-30 -mb-3 h-0 lg:top-0 print:hidden',
+            stickyHeader,
           )}
-          data-type={type}
-          data-question={question.id}
-          data-testid="search-refine-question"
         >
-          <div
-            data-sticky-top
+          <Button
+            variant="ghost"
+            type="button"
             className={cn(
-              'flex items-start gap-1 lg:sticky lg:top-0 lg:z-20 lg:-mx-[17px] lg:-mt-[17px] lg:rounded-t-lg lg:border lg:border-inherit lg:bg-white lg:px-[17px] lg:py-1',
-              folded && 'lg:rounded-b-lg lg:border-b-0',
+              'h-auto min-h-11 w-full justify-start rounded-lg border px-3 py-2 text-left text-sm font-semibold whitespace-normal shadow-sm',
+              style.card,
+              'bg-white hover:bg-white',
             )}
+            data-testid="refine-compact-header"
+            onClick={() =>
+              pin.holderRef.current?.scrollIntoView({ block: 'start' })
+            }
           >
-            <h2
-              ref={questionRef}
-              id="refine-question"
-              tabIndex={-1}
-              className="min-w-0 flex-1 outline-none"
-            >
-              <Button
-                variant="ghost"
-                type="button"
-                disabled={wide}
-                aria-expanded={wide ? undefined : !folded}
-                className="h-auto min-h-11 w-full justify-between gap-2 px-0 text-left whitespace-normal hover:bg-transparent disabled:opacity-100"
-                data-testid="refine-toggle"
-                onClick={pin.toggle}
-              >
-                <span className="min-w-0 text-base font-semibold">
-                  {withShortAreaName(
-                    question,
-                    (code) => needLabels.get(code),
-                    i18n.language,
-                  )}
-                </span>
-              </Button>
-            </h2>
-          </div>
-          <div
-            className={cn('flex flex-col gap-2 md:gap-3', folded && 'hidden')}
+            {title}
+          </Button>
+        </div>
+      )}
+      <div
+        ref={pin.holderRef}
+        className="mt-3 flex flex-col gap-3 lg:mt-0"
+        style={{ height: pin.height }}
+      >
+        <div
+          className={cn(pin.pinned && PINNED)}
+          style={pin.pinned ? { top: pin.top } : undefined}
+        >
+          <section
+            ref={slot === 'above' ? setCard : undefined}
+            aria-label="Refine your search"
+            aria-busy={isPending}
+            className={cn(
+              'flex flex-col gap-2 rounded-lg border px-2 py-3 md:gap-3 md:p-4',
+              folded && 'py-0 lg:pb-0',
+              style.card,
+              isPending && 'opacity-70',
+            )}
+            data-type={type}
+            data-question={question.id}
+            data-testid={
+              optionsHere ? 'search-refine-question' : 'refine-question-title'
+            }
           >
             <div
-              role="group"
-              aria-labelledby="refine-question"
-              className="flex flex-col gap-2"
+              data-sticky-top
+              className={cn(
+                'flex items-start gap-1 lg:sticky lg:top-0 lg:z-20 lg:-mx-[17px] lg:-mt-[17px] lg:rounded-t-lg lg:border lg:border-inherit lg:bg-white lg:px-[17px] lg:py-1',
+                folded && 'lg:rounded-b-lg lg:border-b-0',
+              )}
             >
-              {shownAnswers.map((option) => {
-                const on = picks.includes(option.label);
-                return (
-                  <OptionCard
-                    key={option.label}
-                    description={option.description}
-                    className={cn(style.button, on && PICKED)}
-                  >
-                    <button
-                      type="button"
-                      disabled={isPending}
-                      aria-pressed={question.multi ? on : undefined}
-                      className={cn(
-                        'group flex min-h-11 w-full cursor-pointer rounded-lg bg-transparent py-2 pr-12 pl-2 text-left text-sm font-medium',
-                        question.multi
-                          ? 'items-center gap-2'
-                          : 'flex-col items-start justify-center',
-                      )}
-                      onClick={() =>
-                        question.multi
-                          ? toggle(option.label)
-                          : answer([option.label])
-                      }
-                    >
-                      {question.multi && <PickMark on={on} />}
-                      <span className="flex min-w-0 flex-1 flex-col">
-                        {option.label}
-                      </span>
-                    </button>
-                  </OptionCard>
-                );
-              })}
-              {hiddenCount > 0 && (
+              <h2
+                ref={questionRef}
+                id={titleId}
+                tabIndex={-1}
+                className="min-w-0 flex-1 outline-none"
+              >
                 <Button
-                  variant="link"
+                  variant="ghost"
                   type="button"
-                  className="h-auto min-h-11 self-start px-1 text-sm font-semibold underline"
-                  data-testid="show-more-options"
-                  onClick={() => setShowAll(true)}
+                  disabled={wide}
+                  tabIndex={movedToSide ? -1 : undefined}
+                  aria-expanded={wide ? undefined : !folded}
+                  className="h-auto min-h-11 w-full justify-between gap-2 px-0 text-left whitespace-normal hover:bg-transparent disabled:opacity-100"
+                  data-testid="refine-toggle"
+                  onClick={pin.toggle}
                 >
-                  Show more ({hiddenCount})
+                  <span className="min-w-0 text-base font-semibold">
+                    {title}
+                  </span>
                 </Button>
+              </h2>
+            </div>
+            <div
+              className={cn(
+                'flex flex-col gap-2 md:gap-3',
+                (folded || titleOnly) && 'hidden',
+                movedToSide && 'invisible',
               )}
-              {(!v2 || v2.allow_other) && (
-                <OtherBox
-                  placeholder={
-                    v2
-                      ? t('v2_other_own', 'Other: type your own')
-                      : t('v2_tell_us', 'Tell us in your own words')
-                  }
-                  onSubmit={submitOther}
-                />
-              )}
-              <p className="sr-only" role="status">
-                {picks.length > 0 ? `${picks.length} picked.` : ''}
-              </p>
-              {v2 && picks.length === 0 && (
-                <div className="flex items-center justify-between gap-2">
+              inert={movedToSide || undefined}
+            >
+              <div
+                role="group"
+                aria-labelledby={titleId}
+                className="flex flex-col gap-2"
+              >
+                {shownAnswers.map((option) => {
+                  const on = picks.includes(option.label);
+                  return (
+                    <OptionCard
+                      key={option.label}
+                      description={option.description}
+                      className={cn(style.button, on && PICKED)}
+                    >
+                      <button
+                        type="button"
+                        disabled={isPending}
+                        aria-pressed={question.multi ? on : undefined}
+                        className={cn(
+                          'group flex min-h-11 w-full cursor-pointer rounded-lg bg-transparent py-2 pr-12 pl-2 text-left text-sm font-medium',
+                          question.multi
+                            ? 'items-center gap-2'
+                            : 'flex-col items-start justify-center',
+                        )}
+                        onClick={() =>
+                          question.multi
+                            ? toggle(option.label)
+                            : answer([option.label])
+                        }
+                      >
+                        {question.multi && <PickMark on={on} />}
+                        <span className="flex min-w-0 flex-1 flex-col">
+                          {option.label}
+                        </span>
+                      </button>
+                    </OptionCard>
+                  );
+                })}
+                {hiddenCount > 0 && (
                   <Button
                     variant="link"
                     type="button"
-                    className="text-muted-foreground h-auto min-h-11 px-1 text-sm underline"
-                    onClick={() => answer()}
+                    className="h-auto min-h-11 self-start px-1 text-sm font-semibold underline"
+                    data-testid="show-more-options"
+                    onClick={() => setShownAllId(question.id)}
                   >
-                    Skip
+                    Show more ({hiddenCount})
                   </Button>
-                  {canSayNone && (
+                )}
+                {(!v2 || v2.allow_other) && (
+                  <OtherBox
+                    placeholder={
+                      v2
+                        ? t('v2_other_own', 'Other: type your own')
+                        : t('v2_tell_us', 'Tell us in your own words')
+                    }
+                    onSubmit={submitOther}
+                  />
+                )}
+                <p className="sr-only" role="status">
+                  {picks.length > 0 ? `${picks.length} picked.` : ''}
+                </p>
+                {v2 && picks.length === 0 && (
+                  <div className="flex items-center justify-between gap-2">
                     <Button
-                      variant="outline"
+                      variant="link"
                       type="button"
-                      disabled={isPending}
-                      className="border-control-border h-auto min-h-11 rounded-lg bg-white px-4 text-sm font-semibold"
-                      data-testid="refine-none"
-                      onClick={() => answer([], 'none')}
+                      className="text-muted-foreground h-auto min-h-11 px-1 text-sm underline"
+                      onClick={() => answer()}
                     >
-                      None of these
+                      Skip
                     </Button>
-                  )}
-                </div>
-              )}
+                    {canSayNone && (
+                      <Button
+                        variant="outline"
+                        type="button"
+                        disabled={isPending}
+                        className="border-control-border h-auto min-h-11 rounded-lg bg-white px-4 text-sm font-semibold"
+                        data-testid="refine-none"
+                        onClick={() => answer([], 'none')}
+                      >
+                        None of these
+                      </Button>
+                    )}
+                  </div>
+                )}
+              </div>
+              <p className="text-sm empty:hidden" role="status">
+                {noted}
+              </p>
             </div>
-            <p className="text-sm empty:hidden" role="status">
-              {noted}
-            </p>
-          </div>
-          {picks.length > 0 && !folded && (
-            <div
-              className={cn(
-                'sticky bottom-20 z-20 -mx-3 -mb-3 rounded-b-lg border-t bg-white px-3 py-2 md:bottom-0 md:-mx-4 md:-mb-4 md:px-4',
-                pin.pinned && 'bottom-0',
-              )}
-              data-testid="refine-footer"
-            >
-              <Button
-                type="button"
-                disabled={isPending}
-                className="h-auto min-h-11 w-full rounded-lg px-5 text-sm font-semibold"
-                data-testid="refine-continue"
-                onClick={() => answer(picks)}
+            {picks.length > 0 && !folded && optionsHere && (
+              <div
+                className={cn(
+                  'sticky bottom-[calc(max(1rem,env(safe-area-inset-bottom))+4.5rem)] z-20 -mx-3 -mb-3 rounded-b-lg border-t bg-white px-3 py-2 md:bottom-0 md:-mx-4 md:-mb-4 md:px-4',
+                  pin.pinned && 'bottom-0',
+                )}
+                data-testid="refine-footer"
               >
-                Continue
-              </Button>
-            </div>
-          )}
-        </section>
+                <Button
+                  type="button"
+                  disabled={isPending}
+                  className="h-auto min-h-11 w-full rounded-lg px-5 text-sm font-semibold"
+                  data-testid="refine-continue"
+                  onClick={() => answer(picks)}
+                >
+                  Continue
+                </Button>
+              </div>
+            )}
+          </section>
+        </div>
       </div>
-    </div>
+    </>
   );
 }

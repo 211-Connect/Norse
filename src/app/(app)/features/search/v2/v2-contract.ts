@@ -192,6 +192,15 @@ export const styleOf = (q: PlacementInput): QuestionStyle =>
 export const isUrgentQuestion = (q: Pick<V2Question, 'type'>) =>
   canonicalType(q.type) !== 'need';
 
+export const goesAboveResults = (q: PlacementInput, inCrisis: boolean) =>
+  isUrgentQuestion(q) || (!inCrisis && placementOf(q) === 'before_results');
+
+export type OptionsHost = 'inline' | 'side';
+
+export const questionOptionsHostOf = (card: {
+  isIntersecting: boolean;
+}): OptionsHost => (card.isIntersecting ? 'inline' : 'side');
+
 export const isSoftEmergency = (q?: PlacementInput) =>
   Boolean(q) && placementOf(q!) !== 'popup';
 
