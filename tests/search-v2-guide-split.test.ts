@@ -214,8 +214,12 @@ test('F13 (results): shared v1 results components import v2 parts only through n
 });
 
 test('options host is side once the guide card leaves the view', () => {
-  assert.equal(questionOptionsHostOf({ isIntersecting: true }), 'inline');
-  assert.equal(questionOptionsHostOf({ isIntersecting: false }), 'side');
+  assert.equal(questionOptionsHostOf({ isIntersecting: true }, true), 'inline');
+  assert.equal(questionOptionsHostOf({ isIntersecting: false }, true), 'side');
+});
+
+test('options stay inline when no side slot shows the question (medium crisis, wide)', () => {
+  assert.equal(questionOptionsHostOf({ isIntersecting: false }, false), 'inline');
 });
 
 test('a before_results need question goes above the results, except in a crisis', () => {
