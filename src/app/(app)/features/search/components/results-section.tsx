@@ -270,7 +270,8 @@ export function ResultsSection({
       aria-labelledby={SEARCH_RESULTS_HEADING_ID}
       className={cn(
         'bg-muted/40 relative flex w-full flex-col gap-3 overflow-y-auto p-2.5 lg:max-w-100 xl:max-w-137.5 print:bg-transparent',
-        v2 && 'lg:scroll-visible lg:h-full lg:min-h-0 lg:overscroll-contain',
+        v2 &&
+          'md:max-lg:overflow-visible lg:scroll-visible lg:h-full lg:min-h-0 lg:overscroll-contain',
         className,
       )}
     >
