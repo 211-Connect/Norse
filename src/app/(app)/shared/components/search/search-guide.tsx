@@ -106,7 +106,6 @@ import {
 import { LocationSearchBar } from './location-search-bar';
 import { SearchNeedInput } from './search-need-form';
 
-
 const CARD_SCROLL_CLASS = 'overflow-y-auto overscroll-contain scroll-pb-24';
 const CARD_INNER_SCROLL_CLASS = 'overflow-hidden';
 

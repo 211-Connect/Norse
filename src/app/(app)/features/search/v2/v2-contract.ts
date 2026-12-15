@@ -557,7 +557,9 @@ export function defaultNeedTabOf(
       : ALL_RESULTS_TAB;
   }
   if (areas.length < 2) return ALL_RESULTS_TAB;
-  const matchesAll = hits.map((hit) => inNeedTab(hit, confirmed, ALL_NEEDS_TAB));
+  const matchesAll = hits.map((hit) =>
+    inNeedTab(hit, confirmed, ALL_NEEDS_TAB),
+  );
   const topRank = matchesAll.indexOf(true) + 1;
   return matchesAll.filter(Boolean).length > ALL_NEEDS_MIN &&
     topRank <= ALL_NEEDS_TOP_RANK

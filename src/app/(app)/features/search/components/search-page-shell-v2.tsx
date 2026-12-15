@@ -1,7 +1,13 @@
 'use client';
 
 import { useAtomValue } from 'jotai';
-import { type ReactNode, type RefObject, useEffect, useRef, useState } from 'react';
+import {
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 
 import { cn } from '@/app/(app)/shared/lib/utils';
 

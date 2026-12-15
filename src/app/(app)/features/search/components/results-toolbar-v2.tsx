@@ -6,8 +6,6 @@ import { type ReactNode, useEffect, useRef } from 'react';
 
 import {
   needTabsAtom,
-  needTabsFor,
-  searchWithoutTab,
   useSelectNeedTab,
 } from '../v2/need-tab-state';
 import { useTabScrollMemory } from '../v2/use-tab-scroll-memory';
