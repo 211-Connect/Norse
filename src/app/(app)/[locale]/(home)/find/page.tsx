@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { Metadata } from 'next/types';
 
 import { HomePageBody } from '@/app/(app)/features/home/components/home-page-body';
+import { noindexWhen } from '@/app/(app)/features/landing-pages/server/landing-metadata';
 import { SearchLanding } from '@/app/(app)/features/search/components/search-landing';
 import {
   liftQueryString,
@@ -41,6 +42,7 @@ export const generateMetadata = async ({ params }): Promise<Metadata> => {
   return {
     title: `Find help | ${appConfig.meta.title || appConfig.brand.name || ''}`,
     description: appConfig.meta.description,
+    ...noindexWhen(true),
   };
 };
 

@@ -12,6 +12,7 @@ import {
   canSubmitSearch,
   hasSavedLocation,
 } from '@/app/(app)/features/search/v2/guide-rules';
+import { V2_MAX_QUERY_LENGTH } from '@/app/(app)/features/search/v2/query-length';
 import { buildSearchLocationPayload } from '@/app/(app)/shared/lib/search-location-meta';
 
 import { useAppConfig } from '../../hooks/use-app-config';
@@ -31,6 +32,7 @@ import {
 } from '../../store/search';
 import { LocationSearchBar } from './location-search-bar';
 import { needBoxTexts } from './need-texts';
+import { QueryLengthNote } from './query-length-note';
 import { useMainSearchLayoutContext } from './main-search-layout/main-search-layout-context';
 
 export function SearchInlineBox({
@@ -192,6 +194,7 @@ export function SearchInlineBox({
           id={SEARCH_INPUT_ID}
           rows={1}
           value={searchTerm}
+          maxLength={V2_MAX_QUERY_LENGTH}
           onChange={(event) => onChange(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === 'Enter' && !event.shiftKey) {
@@ -212,6 +215,7 @@ export function SearchInlineBox({
           <ArrowUp className="size-5" aria-hidden="true" />
         </button>
       </form>
+      <QueryLengthNote value={searchTerm} />
       {emptyError && (
         <p role="alert" className="text-red-700 text-sm font-semibold">
           Tell us what you need help with first.

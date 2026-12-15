@@ -5,21 +5,42 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
+import { useAtomValue } from 'jotai';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useCallback, useMemo, useTransition } from 'react';
+import {
+  createContext,
+  createElement,
+  useCallback,
+  useContext,
+  useMemo,
+  useTransition,
+  type ReactNode,
+} from 'react';
 
 import { useTranslation } from 'react-i18next';
 
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 
+import {
+  searchCoordinatesAtom,
+  searchLocationAtom,
+  searchRegionAtom,
+} from '@/app/(app)/shared/store/search';
+
+import { v2QueryText } from '../utils/v2-query-text';
+import { resultsBlockedWithoutPlace } from './guide-rules';
 import { resultsUrlFor } from './landing';
-import { v2ApiPath, v2ParamValue } from './v2-request';
+import { v2ApiPath } from './v2-request';
+import { v2PageCap } from './v2-server-plan';
+import { seededResult } from './v2-seed-result';
+import { seedMatches, v2CallString, type V2Seed } from './v2-seed';
 
 import {
+  activeFiltersOf,
+  facetsToFilters,
   isV2Body,
   answerChanges,
   nextV2Params,
-  v2FilterPairs,
   withoutNX,
   type V2Changes,
   type V2Question,
@@ -27,6 +48,7 @@ import {
 } from './v2-contract';
 
 export * from './v2-contract';
+export { v2CallString };
 
 const list = (value: string | null) =>
   (value ?? '')
@@ -36,7 +58,7 @@ const list = (value: string | null) =>
 
 export function useV2Url() {
   const params = useSearchParams()!;
-  const query = (params.get('query_label') ?? params.get('query') ?? '').trim();
+  const query = v2QueryText(params);
   return {
     params,
     query,
@@ -64,33 +86,6 @@ export async function fetchV2(
   return body;
 }
 
-const CALL_KEYS = [
-  'query',
-  'needs',
-  'passed_needs',
-  'urgency',
-  'clarify',
-  'taxonomy',
-  'location',
-  'coords',
-  'distance',
-  'page',
-  'sort',
-] as const;
-
-export function v2CallString(
-  params: Pick<URLSearchParams, 'get' | 'entries'>,
-): string {
-  const call = new URLSearchParams();
-  for (const key of CALL_KEYS) {
-    const raw = v2ParamValue(params, key);
-    const value = key === 'needs' ? withoutNX(raw) : raw;
-    if (value) call.set(key, value);
-  }
-  for (const [key, value] of v2FilterPairs(params)) call.append(key, value);
-  return call.toString();
-}
-
 export const V2_QUERY_RETRIES = 1;
 
 export function v2SearchQueryOptions(input: {
@@ -112,9 +107,42 @@ export function v2SearchQueryOptions(input: {
   };
 }
 
+const V2SeedContext = createContext<V2Seed | null>(null);
+
+export function V2SeedProvider({
+  seed,
+  children,
+}: {
+  seed: V2Seed;
+  children: ReactNode;
+}) {
+  return createElement(V2SeedContext.Provider, { value: seed }, children);
+}
+
 function useV2Locale(): string | undefined {
   const { i18n } = useTranslation();
   return i18n.language || undefined;
+}
+
+const RESULTS_PATH = /(^|\/)search$/;
+
+function useResultsBlockedWithoutPlace(): boolean {
+  const { params } = useV2Url();
+  const pathname = usePathname();
+  const { featureFlags } = useAppConfig();
+  const searchLocation = useAtomValue(searchLocationAtom);
+  const searchCoordinates = useAtomValue(searchCoordinatesAtom);
+  const searchRegion = useAtomValue(searchRegionAtom);
+  if (!RESULTS_PATH.test(pathname ?? '') || params.get('refine') === '1')
+    return false;
+  return resultsBlockedWithoutPlace({
+    requireLocation: featureFlags.requireUserLocation === true,
+    urlLocation: params.get('location'),
+    urlCoords: params.get('coords'),
+    searchLocation,
+    searchCoordinates,
+    searchRegion: searchRegion ?? params.get('region'),
+  });
 }
 
 export function useV2Search() {
@@ -123,19 +151,41 @@ export function useV2Search() {
   const locale = useV2Locale();
   const v2On = featureFlags.enableV2Api;
   const query = v2On ? urlQuery : '';
-  const callString = useMemo(() => v2CallString(params), [params]);
+  const maxPage = v2PageCap(search, search.resultsLimit);
+  const callString = useMemo(
+    () => v2CallString(params, maxPage),
+    [params, maxPage],
+  );
+  const placeBlocked = useResultsBlockedWithoutPlace();
+  const seed = useContext(V2SeedContext);
+  const seeded = v2On && seedMatches(seed, tenantId, callString) ? seed : null;
 
   const result = useQuery({
+    initialData: seeded?.data,
+    initialDataUpdatedAt: seeded?.fetchedAt,
     ...v2SearchQueryOptions({
       tenantId,
       locale,
       callString,
       limit: search.resultsLimit,
-      enabled: Boolean(query && tenantId),
+      enabled: Boolean(query && tenantId) && !placeBlocked,
     }),
     placeholderData: keepPreviousData,
   });
-  return { ...result, query };
+  return {
+    ...seededResult(result, seeded, typeof window === 'undefined'),
+    query,
+    placeBlocked,
+  };
+}
+
+export function useV2Facets() {
+  const { data } = useV2Search();
+  const params = useSearchParams()!;
+  return useMemo(
+    () => facetsToFilters(data?.facets, activeFiltersOf(params)),
+    [data, params],
+  );
 }
 
 export function v2PrefetchOptions(
@@ -151,7 +201,10 @@ export function useV2Prefetch() {
   const queryClient = useQueryClient();
   return useCallback(
     async (changes: V2Changes) => {
-      const callString = v2CallString(nextV2Params(params, changes));
+      const callString = v2CallString(
+        nextV2Params(params, changes),
+        v2PageCap(search, search.resultsLimit),
+      );
       await queryClient
         .fetchQuery(
           v2PrefetchOptions({
@@ -163,7 +216,7 @@ export function useV2Prefetch() {
         )
         .catch(() => undefined);
     },
-    [params, queryClient, tenantId, search.resultsLimit, locale],
+    [params, queryClient, tenantId, search, locale],
   );
 }
 

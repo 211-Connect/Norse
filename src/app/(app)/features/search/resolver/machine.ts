@@ -57,6 +57,7 @@ export type ResolverInput = {
   loopGuard: boolean;
   policy: SearchPolicy;
   searchEngine: SearchEngine;
+  v2: boolean;
 };
 
 export type ResolverContext = ResolverInput & {
@@ -164,6 +165,7 @@ export const searchResolverMachine = setup({
     organizationScoped: ({ context }) =>
       Boolean(context.searchQuery.organizationId),
     noQuery: ({ context }) => !context.searchQuery.query,
+    v2Engine: ({ context }) => context.v2,
     clarifyStated: ({ context }) => context.clarify !== null,
     predictionMissing: ({ event }) =>
       event.type === 'PREDICTION_RESOLVED' && !event.prediction,
@@ -208,7 +210,7 @@ export const searchResolverMachine = setup({
     const clarify = toLegacyAiClarifyState(input.intent);
     return {
       ...input,
-      searchQuery: toFindResourcesQuery(input.intent),
+      searchQuery: toFindResourcesQuery(input.intent, { v2: input.v2 }),
       clarify,
       origin: 'url',
       clarifyOptions: clarify?.options.length ? clarify.options : null,
@@ -250,6 +252,7 @@ export const searchResolverMachine = setup({
         { guard: 'taxonomySearch', target: 'settled' },
         { guard: 'organizationScoped', target: 'settled' },
         { guard: 'noQuery', target: 'settled' },
+        { guard: 'v2Engine', target: 'settled' },
         // Gate cases B (hybrid without taxonomy) and D (text, or no query type).
         { target: 'needs_prediction' },
       ],

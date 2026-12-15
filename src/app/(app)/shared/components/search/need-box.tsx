@@ -4,12 +4,15 @@ import { ArrowUp, Loader2 } from 'lucide-react';
 import { ReactNode, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { V2_MAX_QUERY_LENGTH } from '@/app/(app)/features/search/v2/query-length';
+
 import { useBreakpoint } from '../../hooks/use-breakpoint';
 import { cn } from '../../lib/utils';
 import { AutocompleteOption } from '../ui/autocomplete';
 import { AutocompleteListbox } from '../ui/autocomplete/autocomplete-listbox';
 import { groupAutocompleteOptions } from '../ui/autocomplete/group-options';
 import { SUGGESTION_MAX_WORDS } from './need-suggestions';
+import { QueryLengthNote } from './query-length-note';
 import { useSearchBarOptions } from './search-bar';
 
 const GROUPS_FROM_PX = 768;
@@ -81,6 +84,7 @@ export function NeedBox({
           autoFocus={autoFocus}
           rows={rows}
           value={value}
+          maxLength={V2_MAX_QUERY_LENGTH}
           aria-describedby={describedBy}
           onChange={(event) => onChange(event.target.value)}
           role="combobox"
@@ -134,6 +138,7 @@ export function NeedBox({
           )}
         </button>
       </div>
+      <QueryLengthNote value={value} />
       <p className="sr-only" role="status">
         {flatOptions.length > 0
           ? `${flatOptions.length} suggestions below the search box.`

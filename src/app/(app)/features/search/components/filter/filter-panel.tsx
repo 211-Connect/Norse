@@ -1,12 +1,12 @@
 'use client';
 
-import { useAtom, useAtomValue } from 'jotai';
+import { useAtom } from 'jotai';
 import { Filter } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { MainSearchLayout } from '@/app/(app)/shared/components/search/main-search-layout/main-search-layout';
-import { SearchLocationActions } from '@/app/(app)/shared/components/search/search-location-actions';
 import { Button } from '@/app/(app)/shared/components/ui/button';
 import { ScrollArea } from '@/app/(app)/shared/components/ui/scroll-area';
 import {
@@ -18,20 +18,23 @@ import {
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import { cn } from '@/app/(app)/shared/lib/utils';
 import { filtersOpenAtom } from '@/app/(app)/shared/store/results';
-import {
-  searchCoordinatesAtom,
-  searchRegionAtom,
-} from '@/app/(app)/shared/store/search';
 import type { SearchIntent } from '@/app/(app)/features/search/intent';
 import type { LegacyAiClarifyState } from '@/app/(app)/features/search/intent';
 
 import { useSearchResults } from '../../context/search-results-context';
 import { AgeFilter } from './age-filter';
-import { RadiusExplainer } from './radius-explainer';
+import { FilterPanelDistance } from './filter-panel-distance';
 import { Filters } from './filters';
 import { useFacetUiConfig } from './use-facet-ui-config';
 import { useScrollOffset } from './use-scroll-offset';
 import { useSearchResultsNavigation } from './use-search-results-navigation';
+
+const FilterPanelV2Emergency = dynamic(() =>
+  import('./filter-panel-v2').then((m) => m.FilterPanelV2Emergency),
+);
+const FilterPanelV2Refine = dynamic(() =>
+  import('./filter-panel-v2').then((m) => m.FilterPanelV2Refine),
+);
 
 type FilterPanelProps = {
   legacyAiClarifyState?: LegacyAiClarifyState;
@@ -46,19 +49,15 @@ export function FilterPanel({
 }: FilterPanelProps) {
   const { t } = useTranslation();
   const appConfig = useAppConfig();
+  const v2 = appConfig.featureFlags.enableV2Api;
   const showAgeFilter = appConfig.featureFlags.showAgeFilter;
   const { filters } = useSearchResults();
-  const searchCoordinates = useAtomValue(searchCoordinatesAtom);
   const [filtersOpen, setFiltersOpen] = useAtom(filtersOpenAtom);
 
   const filterKeys = useMemo(() => Object.keys(filters), [filters]);
   const hasFilterControls = filterKeys.length > 0 || showAgeFilter;
 
   const facetUiConfig = useFacetUiConfig(appConfig.search.facets);
-  const searchRegion = useAtomValue(searchRegionAtom);
-  // An area search shows the radius too (miles past its outline), even
-  // without coordinates, as on a landing page.
-  const showRadius = searchCoordinates.length === 2 || Boolean(searchRegion);
 
   useScrollOffset();
   const { isPending, updateSearch } = useSearchResultsNavigation();
@@ -97,9 +96,11 @@ export function FilterPanel({
       )}
       id="filter-panel"
     >
+      {v2 && <FilterPanelV2Emergency />}
       <div className="flex items-center print:hidden">
         <MainSearchLayout
           className="flex-1"
+          inlineSearch={v2}
           legacyAiClarifyState={legacyAiClarifyState}
           onLegacyAiClarifyAction={onLegacyAiClarifyAction}
           searchIntent={searchIntent}
@@ -117,18 +118,12 @@ export function FilterPanel({
           {t('search.filter', 'Filter')}
         </Button>
       </div>
-      {showRadius && (
-        <SearchLocationActions
-          className="mt-3 print:hidden"
-          showUseMyLocationButton={false}
-          distanceSelectProps={{
-            className: '',
-            disabled: isPending,
-            onValueChange: handleDistanceChange,
-          }}
-        />
-      )}
-      {showRadius && <RadiusExplainer className="mt-1.5 print:hidden" />}
+      {v2 && <FilterPanelV2Refine />}
+      <FilterPanelDistance
+        className="mt-3"
+        disabled={isPending}
+        onValueChange={handleDistanceChange}
+      />
       {showAgeFilter && (
         <div className="mt-3 print:hidden">
           <AgeFilter />

@@ -1,8 +1,8 @@
 'use client';
 
 import { useLockPageScroll } from '@/app/(app)/shared/hooks/use-lock-page-scroll';
-import { atom, useSetAtom } from 'jotai';
-import { ArrowUp, Check, Info, Phone } from 'lucide-react';
+import { atom, useAtom, useAtomValue, useSetAtom } from 'jotai';
+import { ArrowUp, Check, ChevronDown, Info, Phone } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -17,13 +17,39 @@ import {
 import { emergencyPopupOpenAtom } from '@/app/(app)/shared/store/dialogs';
 import { cn } from '@/app/(app)/shared/lib/utils';
 
-import { trackEmergencyShown } from '../v2/v2-analytics';
+import {
+  trackEmergencyShown,
+  trackQuestionAnswered,
+  trackQuestionShown,
+} from '../v2/v2-analytics';
 import { DialButton } from './dial-button';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
-import { popupHotlines } from './emergency-line';
+import { emergencyLineHotlines, popupHotlines } from './emergency-line';
+import { EmergencyBox, PinnedNumbers } from './emergency-box';
 
-import { styleOf, type V2Hotline, type V2Question } from '../v2/use-v2-search';
-import { cardWording, countTone, optionDescription } from '../v2/v2-contract';
+import {
+  emergencyQuestionOf,
+  hotlinesOf,
+  isDangerDismissed,
+  isSoftEmergency,
+  refineQuestionOf,
+  styleOf,
+  useV2Navigate,
+  useV2Search,
+  useV2Url,
+  type V2Hotline,
+  type V2Question,
+} from '../v2/use-v2-search';
+import {
+  cardWording,
+  countTone,
+  emergencyPopupMode,
+  isUrgencyAnswered,
+  optionDescription,
+  otherChanges,
+  visibleOptions,
+  withEmergencyAnswers,
+} from '../v2/v2-contract';
 
 import type { Answer } from '../v2/question-types';
 
@@ -431,3 +457,457 @@ export function toCardQuestion(q: V2Question): Question & { values: string[] } {
 
 export const valueOfLabel = (q: V2Question, label: string) =>
   q.options.find((o) => o.label === label)?.value ?? label;
+
+const refineCollapsedAtom = atom(false);
+const PIN_TOP = 48;
+const PINNED =
+  'fixed inset-x-0 top-12 z-30 flex max-h-[calc(100dvh-8rem)] flex-col gap-1 overflow-y-auto overscroll-contain border-b bg-white px-2.5 py-1 shadow-sm print:hidden';
+
+function AddMoreLine({
+  noted,
+  onSubmit,
+}: {
+  noted: string;
+  onSubmit: (text: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div
+      className="border-primary/30 bg-primary/10 flex flex-col gap-2 rounded-lg border px-3"
+      data-testid="search-refine-question"
+      data-question="done"
+    >
+      <Button
+        variant="link"
+        type="button"
+        aria-expanded={open}
+        aria-controls="add-more-box"
+        className="h-auto min-h-11 w-full justify-between gap-2 text-left text-sm font-semibold no-underline"
+        onClick={() => setOpen((v) => !v)}
+      >
+        Add more about your situation
+        <ChevronDown
+          className={cn('size-4 shrink-0', open && 'rotate-180')}
+          aria-hidden="true"
+        />
+      </Button>
+      <div id="add-more-box" hidden={!open} className="pb-3">
+        {open && (
+          <OtherBox
+            autoFocus
+            placeholder="Tell us in your own words"
+            onSubmit={onSubmit}
+          />
+        )}
+      </div>
+      <p className="pb-2 text-sm empty:hidden" role="status">
+        {noted}
+      </p>
+    </div>
+  );
+}
+
+const PHONE_QUERY = '(max-width: 767.98px)';
+
+function usePhonePin(
+  collapsed: boolean,
+  setCollapsed: (next: boolean) => void,
+) {
+  const holderRef = useRef<HTMLDivElement>(null);
+  const [pinned, setPinned] = useState(false);
+  const [height, setHeight] = useState<number>();
+  const live = useRef({ pinned, collapsed, before: false, openedAt: 0 });
+  live.current.pinned = pinned;
+  live.current.collapsed = collapsed;
+
+  useEffect(() => {
+    const phone = window.matchMedia(PHONE_QUERY);
+    const read = () => {
+      const holder = holderRef.current;
+      if (!holder) return;
+      const state = live.current;
+      const next =
+        phone.matches && holder.getBoundingClientRect().top < PIN_TOP;
+      if (next !== state.pinned) {
+        state.pinned = next;
+        if (next) {
+          state.before = state.collapsed;
+          setHeight(holder.offsetHeight);
+          setCollapsed(true);
+        } else {
+          setHeight(undefined);
+          setCollapsed(state.before);
+        }
+        setPinned(next);
+        return;
+      }
+      const typing =
+        holder.contains(document.activeElement) &&
+        /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName ?? '');
+      if (
+        state.pinned &&
+        !state.collapsed &&
+        !typing &&
+        Math.abs(window.scrollY - state.openedAt) > PIN_TOP
+      ) {
+        setCollapsed(true);
+      }
+    };
+    read();
+    window.addEventListener('scroll', read, { passive: true });
+    window.addEventListener('resize', read);
+    return () => {
+      window.removeEventListener('scroll', read);
+      window.removeEventListener('resize', read);
+    };
+  }, [setCollapsed]);
+
+  const toggle = () => {
+    live.current.openedAt = window.scrollY;
+    setCollapsed(!collapsed);
+  };
+  return { holderRef, pinned, height, toggle };
+}
+
+export function SearchRefineQuestion() {
+  const tenantHotlines = useAppConfig()?.search?.hotlines;
+  const { data, isFetching, isPlaceholderData, query: label } = useV2Search();
+  const { refine, params, asked, needs, passedNeeds } = useV2Url();
+  const { answer: answerWrite, write, isPending: isWriting } = useV2Navigate();
+  const writeAnswer: typeof answerWrite = (q, picked, extra) => {
+    trackQuestionAnswered(q, picked);
+    answerWrite(q, picked, extra);
+  };
+  const [collapsed, setCollapsed] = useAtom(refineCollapsedAtom);
+  const setFlagged = useSetAtom(flaggedAtom);
+  const emergencyQ = emergencyQuestionOf(data);
+  const dismissed = isDangerDismissed(
+    useAtomValue(emergencyPopupDismissedAtom),
+    label,
+    params.get('urgency'),
+  );
+  const setDismissed = useSetAtom(emergencyPopupDismissedAtom);
+  const popupMode = dismissed
+    ? null
+    : emergencyPopupMode(
+        emergencyQ,
+        params.get('urgency'),
+        asked,
+        isPlaceholderData,
+      );
+  const askedForNext = !emergencyQ
+    ? asked
+    : dismissed
+      ? [...asked, emergencyQ.id]
+      : popupMode === 'danger'
+        ? asked.filter((id) => id !== emergencyQ.id)
+        : asked;
+  const v2 = refineQuestionOf(data, askedForNext, params.get('urgency'));
+  const isPending = isFetching || isWriting;
+  const question: Question = v2
+    ? toCardQuestion(v2)
+    : {
+        id: 'done',
+        text: 'Is there anything else we should know?',
+        why: 'Every question that changes the results is answered.',
+        answers: [],
+      };
+  const shownIds = useRef(new Set<string>());
+  useEffect(() => {
+    if (!v2 || popupMode || isPlaceholderData || shownIds.current.has(v2.id))
+      return;
+    shownIds.current.add(v2.id);
+    trackQuestionShown(v2);
+  }, [v2?.id, popupMode, isPlaceholderData]);
+  const { picks, toggle } = useAnswerPicks(question.id);
+  const [showAll, setShowAll] = useState(false);
+  useEffect(() => setShowAll(false), [question.id]);
+  const { shown: shownAnswers, hidden: hiddenCount } = visibleOptions(
+    { placement: v2?.placement },
+    question.answers.map((a) => ({ ...a, value: a.value ?? a.label })),
+    showAll,
+  );
+  const [noted, setNoted] = useState('');
+  const pin = usePhonePin(collapsed, setCollapsed);
+  const quiet = !v2 || QUESTION_STYLES[styleOf(v2)] === QUIET;
+  useEffect(() => {
+    if (quiet && window.matchMedia(PHONE_QUERY).matches) {
+      setCollapsed(true);
+      return;
+    }
+    if (!pin.pinned) setCollapsed(false);
+  }, [question.id]);
+  const questionRef = useRef<HTMLHeadingElement>(null);
+  const moveFocus = useRef(false);
+  useEffect(() => {
+    if (!moveFocus.current) return;
+    moveFocus.current = false;
+    questionRef.current?.focus({ preventScroll: true });
+  }, [question.id]);
+
+  if (!label || refine || !data) return null;
+  const type: keyof typeof QUESTION_STYLES = v2 ? styleOf(v2) : 'none';
+  const style = QUESTION_STYLES[type];
+  const hotlines = emergencyLineHotlines(
+    tenantHotlines,
+    hotlinesOf(emergencyQ),
+  );
+  const soft = isSoftEmergency(emergencyQ);
+
+  const submitOther = (text: string) => {
+    setNoted('Thank you. We added that to your search.');
+    setFlagged((prev) => [...prev, text]);
+    moveFocus.current = true;
+    write({
+      ...otherChanges(
+        isPlaceholderData ? undefined : v2,
+        params.get('query'),
+        text,
+        { needs, passedNeeds },
+      ),
+    });
+  };
+  const answer = (labels: string[] = []) => {
+    if (!v2) return;
+    setNoted('');
+    moveFocus.current = true;
+    writeAnswer(
+      v2,
+      labels.map((l) => valueOfLabel(v2, l)),
+    );
+  };
+  const skipEmergency = () => {
+    if (!emergencyQ) return;
+    moveFocus.current = true;
+    trackQuestionAnswered(emergencyQ, []);
+    write({ asked: [...new Set([...asked, emergencyQ.id])] });
+  };
+  const onPopupAnswer = (value: string) => {
+    if (!emergencyQ) return;
+    moveFocus.current = true;
+    writeAnswer(withEmergencyAnswers(emergencyQ), [value]);
+  };
+  const popup = emergencyQ && popupMode && (
+    <EmergencyPopup
+      key={label}
+      mode={popupMode}
+      question={withEmergencyAnswers(emergencyQ)}
+      hotlines={hotlines}
+      busy={isPending}
+      onAnswer={onPopupAnswer}
+      onContinue={() => setDismissed(label)}
+    />
+  );
+  const cardTitle = style.title;
+
+  if (popup || (v2 && type === 'emergency')) {
+    return (
+      <div ref={pin.holderRef} className="mt-3">
+        {popup}
+        {!popup && (
+          <EmergencyBox
+            question={soft ? question : undefined}
+            hotlines={hotlines}
+            soft={soft}
+            busy={isPending}
+            onAnswer={(option) => answer([option.label])}
+            onSkip={soft ? skipEmergency : undefined}
+          />
+        )}
+        {pin.pinned && !popup && (
+          <div className={PINNED}>
+            <PinnedNumbers hotlines={hotlines} />
+            {soft && (
+              <Button
+                variant="link"
+                type="button"
+                className="h-auto min-h-11 justify-start text-left text-sm font-semibold whitespace-normal text-red-700 underline"
+                data-testid="pinned-emergency-question"
+                onClick={() => window.scrollTo({ top: 0 })}
+              >
+                {question.text}
+              </Button>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  }
+  const hotline =
+    Boolean(emergencyQ) && !isUrgencyAnswered(params.get('urgency'));
+
+  if (!v2) {
+    return (
+      <div className="mt-3 flex flex-col gap-3">
+        {hotline && <EmergencyBox hotlines={hotlines} soft={soft} />}
+        <AddMoreLine noted={noted} onSubmit={submitOther} />
+      </div>
+    );
+  }
+
+  return (
+    <div
+      ref={pin.holderRef}
+      className="mt-3 flex flex-col gap-3"
+      style={{ height: pin.height }}
+    >
+      {hotline && <EmergencyBox hotlines={hotlines} soft={soft} />}
+      <div className={cn(pin.pinned && PINNED)}>
+        {pin.pinned && hotline && <PinnedNumbers hotlines={hotlines} />}
+        <section
+          aria-label="Refine your search"
+          aria-busy={isPending}
+          className={cn(
+            'flex flex-col gap-2 rounded-lg border p-3 md:gap-3 md:p-4',
+            collapsed && 'max-md:py-0',
+            style.card,
+            isPending && 'opacity-70',
+          )}
+          data-type={type}
+          data-question={question.id}
+          data-testid="search-refine-question"
+        >
+          <Button
+            variant="ghost"
+            type="button"
+            aria-expanded={!collapsed}
+            className="h-auto min-h-11 justify-between gap-2 px-0 text-left font-normal whitespace-normal hover:bg-transparent md:hidden"
+            onClick={pin.toggle}
+          >
+            <span className={cn('text-sm font-semibold', style.label)}>
+              {cardTitle || 'Refine your search'}
+            </span>
+            <span className="text-muted-foreground flex shrink-0 items-center gap-1 text-sm font-medium">
+              {collapsed ? 'Show' : 'Hide'}
+              <ChevronDown
+                className={cn('size-4', !collapsed && 'rotate-180')}
+                aria-hidden="true"
+              />
+            </span>
+          </Button>
+          {cardTitle && (
+            <p
+              className={cn(
+                'hidden text-sm font-semibold md:block',
+                style.label,
+              )}
+            >
+              {cardTitle}
+            </p>
+          )}
+          <div
+            className={cn(
+              'flex flex-col gap-2 md:gap-3',
+              collapsed && 'hidden md:flex',
+            )}
+          >
+            <div className="flex flex-wrap items-start justify-between gap-x-2">
+              <div className="min-w-0 flex-1">
+                <h2
+                  ref={questionRef}
+                  id="refine-question"
+                  aria-describedby={question.multi ? 'refine-hint' : undefined}
+                  tabIndex={-1}
+                  className="text-base font-semibold outline-none md:text-xl"
+                >
+                  {question.text}
+                </h2>
+                {question.multi && (
+                  <p id="refine-hint" className="text-muted-foreground text-sm">
+                    Pick all that fit.
+                  </p>
+                )}
+              </div>
+            </div>
+            <div
+              role="group"
+              aria-labelledby="refine-question"
+              className="grid grid-cols-2 gap-2 md:flex md:flex-wrap"
+            >
+              {shownAnswers.map((option) => {
+                const on = picks.includes(option.label);
+                return (
+                  <OptionCard
+                    key={option.label}
+                    description={option.description}
+                    className={cn(style.button, on && PICKED)}
+                  >
+                    <button
+                      type="button"
+                      disabled={isPending}
+                      aria-pressed={question.multi ? on : undefined}
+                      className={cn(
+                        'group flex min-h-11 w-full cursor-pointer rounded-lg bg-transparent py-2 pr-12 pl-3 text-left text-sm font-medium',
+                        question.multi
+                          ? 'items-center gap-2'
+                          : 'flex-col items-start justify-center',
+                      )}
+                      onClick={() =>
+                        question.multi
+                          ? toggle(option.label)
+                          : answer([option.label])
+                      }
+                    >
+                      {question.multi && <PickMark on={on} />}
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        {option.label}
+                        <OptionCount count={option.keeps} />
+                      </span>
+                    </button>
+                  </OptionCard>
+                );
+              })}
+              {hiddenCount > 0 && (
+                <Button
+                  variant="link"
+                  type="button"
+                  className="h-auto min-h-11 justify-self-start px-1 text-sm font-semibold underline"
+                  data-testid="show-more-options"
+                  onClick={() => setShowAll(true)}
+                >
+                  Show more ({hiddenCount})
+                </Button>
+              )}
+              {(!v2 || v2.allow_other) && (
+                <OtherBox
+                  className="col-span-2"
+                  placeholder={
+                    v2 ? 'Other: type your own' : 'Tell us in your own words'
+                  }
+                  onSubmit={submitOther}
+                />
+              )}
+              <p className="sr-only" role="status">
+                {picks.length > 0 ? `${picks.length} picked.` : ''}
+              </p>
+              {v2 && picks.length === 0 && (
+                <Button
+                  variant="link"
+                  type="button"
+                  className="text-muted-foreground h-auto min-h-11 justify-self-start px-1 text-sm underline"
+                  onClick={() => answer()}
+                >
+                  Skip
+                </Button>
+              )}
+              {picks.length > 0 && (
+                <Button
+                  type="button"
+                  disabled={isPending}
+                  className="col-span-2 h-auto min-h-11 rounded-lg px-5 text-sm font-semibold"
+                  data-testid="refine-continue"
+                  onClick={() => answer(picks)}
+                >
+                  Continue
+                </Button>
+              )}
+            </div>
+            <p className="text-sm empty:hidden" role="status">
+              {noted}
+            </p>
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}

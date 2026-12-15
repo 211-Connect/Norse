@@ -158,3 +158,53 @@ test('F13: the home page body, hero and header import no v2 module statically', 
   );
   assert.deepEqual(offenders, []);
 });
+
+const RESULTS_COMPONENTS = path.join(
+  ROOT,
+  'src/app/(app)/features/search/components',
+);
+const V2_RESULTS_MODULES =
+  /from ['"][^'"]*(search-follow-up|use-v2-search|v2-results-bridge|render-results-v2|results-sort-v2|search-page-shell-v2|filter-panel-v2|results-view-toggle|results-place-step|v2-seed|v2-server)['"]/;
+
+test('F13 (results): shared v1 results components import v2 parts only through next/dynamic', () => {
+  const files = [
+    'results-section.tsx',
+    'search-page-shell.tsx',
+    'render-results.tsx',
+    'sort-select.tsx',
+    'filter/filter-panel.tsx',
+  ];
+  for (const file of files) {
+    const source = readFileSync(path.join(RESULTS_COMPONENTS, file), 'utf8');
+    const offenders = source
+      .split('\n')
+      .filter((line) => /^\s*(import|\} from|export .* from)/.test(line))
+      .filter((line) => V2_RESULTS_MODULES.test(line));
+    assert.deepEqual(offenders, [], file);
+  }
+  const expectations: [string, RegExp][] = [
+    [
+      'results-section.tsx',
+      /dynamic\(\(\) =>\s*import\('\.\/results-sort-v2'\)/,
+    ],
+    [
+      'search-page-shell.tsx',
+      /dynamic\(\(\) =>\s*import\('\.\/search-page-shell-v2'\)/,
+    ],
+    [
+      'render-results.tsx',
+      /dynamic\(\(\) =>\s*import\('\.\/render-results-v2'\)/,
+    ],
+    [
+      'filter/filter-panel.tsx',
+      /dynamic\(\(\) =>\s*import\('\.\/filter-panel-v2'\)/,
+    ],
+  ];
+  for (const [file, pattern] of expectations) {
+    assert.match(
+      readFileSync(path.join(RESULTS_COMPONENTS, file), 'utf8'),
+      pattern,
+      file,
+    );
+  }
+});

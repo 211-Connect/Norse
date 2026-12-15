@@ -92,3 +92,45 @@ test('a stated sort always wins', () => {
     );
   }
 });
+
+const v2SortFor = (query: string) =>
+  toFindResourcesQuery(liftQueryString(query).intent, { v2: true }).sort;
+
+test('v2: a located search with no stated sort is relevance (Most Relevant), for text and taxonomy', () => {
+  assert.equal(
+    v2SortFor(`query=food&query_type=text&${SAINT_PAUL}`),
+    'relevance',
+  );
+  assert.equal(
+    v2SortFor(`query=PH-7000&query_type=taxonomy&${SAINT_PAUL}`),
+    'relevance',
+  );
+  assert.equal(v2SortFor(`query=food&${SAINT_PAUL}`), 'relevance');
+});
+
+test('v2: a stated sort still wins, and distance needs valid coords', () => {
+  assert.equal(
+    v2SortFor(`query=food&query_type=text&sort=distance&${SAINT_PAUL}`),
+    'distance',
+  );
+  assert.equal(v2SortFor('query=food&sort=distance'), 'relevance');
+  assert.equal(
+    v2SortFor(`query=food&query_type=text&sort=name&${SAINT_PAUL}`),
+    'name',
+  );
+});
+
+test('v1: a located text or taxonomy search with no stated sort stays nearest first', () => {
+  assert.equal(sortFor(`query=food&query_type=text&${SAINT_PAUL}`), 'distance');
+  assert.equal(
+    sortFor(`query=PH-7000&query_type=taxonomy&${SAINT_PAUL}`),
+    'distance',
+  );
+  assert.equal(
+    toFindResourcesQuery(
+      liftQueryString(`query=food&query_type=text&${SAINT_PAUL}`).intent,
+      { v2: false },
+    ).sort,
+    'distance',
+  );
+});

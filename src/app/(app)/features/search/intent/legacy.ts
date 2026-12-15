@@ -27,7 +27,10 @@ const nonEmpty = (slot: Slot<string>) => valueOf(slot) || undefined;
  * sort falls back to distance for a located text or taxonomy search and to relevance otherwise (and to relevance
  * from distance without valid coords).
  */
-export function toFindResourcesQuery(intent: SearchIntent): FindResourcesQuery {
+export function toFindResourcesQuery(
+  intent: SearchIntent,
+  { v2 = false }: { v2?: boolean } = {},
+): FindResourcesQuery {
   const coordinates = valueOf(intent.coords);
   const location = nonEmpty(intent.location);
   const region = nonEmpty(intent.region)?.trim();
@@ -51,8 +54,23 @@ export function toFindResourcesQuery(intent: SearchIntent): FindResourcesQuery {
       // Text and taxonomy only: an unstated type may be hybrid (the tenant's engine decides it), and hybrid
       // stays relevance (see getSortOption).
       queryType === QueryType.Text || isTaxonomySearch(queryType, query),
+      v2,
     ),
     age: valueOf(intent.age) || undefined,
+    ...(v2 ? v2Slots(intent) : {}),
+  };
+}
+
+function v2Slots(
+  intent: SearchIntent,
+): Pick<FindResourcesQuery, 'needs' | 'passedNeeds' | 'urgency' | 'other'> {
+  return {
+    needs: valueOf(intent.needs)?.length ? valueOf(intent.needs) : undefined,
+    passedNeeds: valueOf(intent.passedNeeds)?.length
+      ? valueOf(intent.passedNeeds)
+      : undefined,
+    urgency: valueOf(intent.urgency),
+    other: nonEmpty(intent.other),
   };
 }
 
