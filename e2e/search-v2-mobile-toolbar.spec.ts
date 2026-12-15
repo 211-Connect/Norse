@@ -6,8 +6,8 @@ import { expect, LOCALE, test } from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 /**
- * v2 results toolbar at 390: one row, pagination, then Sort and Filter, a
- * small gap, then Print and Share. Icons only, each with an aria-label, a
+ * v2 results toolbar at 390: one row, pagination, then Sort, Matches and
+ * Filter, a small gap, then Print and Share. Icons only, each with an aria-label, a
  * visible button of about 36 px and a 44 px tap area. At 1280 the toolbar
  * keeps its labelled Sort and has no toolbar Filter button. Skips for
  * tenants without v2.
@@ -78,7 +78,6 @@ test.describe('v2 results toolbar at 390px', () => {
     }
     const gap = (a: number, b: number) =>
       boxes[b].x - (boxes[a].x + boxes[a].width);
-    expect(gap(1, 2)).toBeGreaterThan(gap(0, 1));
     expect(gap(1, 2)).toBeGreaterThan(gap(2, 3));
   });
 

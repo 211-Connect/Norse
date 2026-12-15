@@ -1,6 +1,12 @@
 'use client';
 
-import { LocateFixed, Minus, Plus } from 'lucide-react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  LocateFixed,
+  Minus,
+  Plus,
+} from 'lucide-react';
 import mapLibreGl, {
   AttributionControl,
   LngLatBounds,
@@ -31,6 +37,7 @@ import { resultsViewAtom } from '@/app/(app)/shared/store/results';
 import { createLogger } from '@/lib/logger';
 import { isValidCoordinate } from '@/utils/isValidCoordinate';
 
+import { pagerCardIds, pagerLabel, stepPager } from './pin-pager';
 import { forgetCamera, keepCamera, keptCamera } from './kept-camera';
 import { MapErrorFallback } from '../map-error-fallback';
 import {
@@ -169,7 +176,8 @@ export function Map({
   const hasPinCardRef = useRef(Boolean(renderPinCard));
   const pinCardRef = useRef<maplibregl.Popup | null>(null);
   const [pinCard, setPinCard] = useState<{
-    cardId: string;
+    cardIds: string[];
+    index: number;
     element: HTMLDivElement;
   } | null>(null);
   const setPickedCardId = useSetAtom(pickedCardIdAtom);
@@ -258,7 +266,11 @@ export function Map({
     });
   };
 
-  const openPinCard = (cardId: string, coordinates: [number, number]) => {
+  const openPinCard = (
+    cardId: string,
+    coordinates: [number, number],
+    cardIds: string[] | null = null,
+  ) => {
     const map = mapLibreMap.current;
     if (!map) return;
 
@@ -283,8 +295,22 @@ export function Map({
     });
     popup.addTo(map);
     pinCardRef.current = popup;
-    setPinCard({ cardId, element });
+    setPinCard({
+      cardIds: cardIds ?? [cardId],
+      index: Math.max(0, cardIds?.indexOf(cardId) ?? 0),
+      element,
+    });
   };
+
+  const stepPinCard = (delta: 1 | -1) =>
+    setPinCard((current) =>
+      current
+        ? {
+            ...current,
+            index: stepPager(current.index, current.cardIds.length, delta),
+          }
+        : current,
+    );
 
   const recenter = () => {
     const frame = lastFrameRef.current;
@@ -499,8 +525,7 @@ export function Map({
     const cardId = point.cardId ?? point.memberIds?.[0] ?? point.id;
     if (hasPinCardRef.current && coordinates) {
       pinCardRef.current?.remove();
-      if (listsNames(point)) showPinLabel(point, coordinates);
-      else openPinCard(cardId, coordinates);
+      openPinCard(cardId, coordinates, pagerCardIds(point));
       return;
     }
     const showList = !listsNames(point);
@@ -1192,7 +1217,41 @@ export function Map({
           {pinCard &&
             renderPinCard &&
             createPortal(
-              renderPinCard(pinCard.cardId, leaveMap),
+              <>
+                {pinCard.cardIds.length > 1 && (
+                  <div
+                    data-testid="pin-pager"
+                    className="bg-card text-card-foreground mb-1 flex w-[min(14rem,55vw)] items-center justify-between rounded-md border px-1 text-xs font-medium shadow-md"
+                  >
+                    <button
+                      type="button"
+                      data-testid="pin-pager-prev"
+                      aria-label={t('map.previousService', {
+                        defaultValue: 'Previous service at this address',
+                      })}
+                      className="flex size-11 items-center justify-center"
+                      onClick={() => stepPinCard(-1)}
+                    >
+                      <ChevronLeft aria-hidden className="size-4" />
+                    </button>
+                    <span data-testid="pin-pager-label" className="text-center">
+                      {pagerLabel(pinCard.index, pinCard.cardIds.length)}
+                    </span>
+                    <button
+                      type="button"
+                      data-testid="pin-pager-next"
+                      aria-label={t('map.nextService', {
+                        defaultValue: 'Next service at this address',
+                      })}
+                      className="flex size-11 items-center justify-center"
+                      onClick={() => stepPinCard(1)}
+                    >
+                      <ChevronRight aria-hidden className="size-4" />
+                    </button>
+                  </div>
+                )}
+                {renderPinCard(pinCard.cardIds[pinCard.index], leaveMap)}
+              </>,
               pinCard.element,
             )}
         </>

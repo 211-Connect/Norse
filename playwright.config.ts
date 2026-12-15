@@ -135,7 +135,10 @@ export default defineConfig({
     },
     {
       name: 'v2-sign-off',
-      testMatch: ['**/search-v2-skyler-1214.spec.ts'],
+      testMatch: [
+        '**/search-v2-skyler-1214.spec.ts',
+        '**/search-v2-skyler-walk2.spec.ts',
+      ],
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {

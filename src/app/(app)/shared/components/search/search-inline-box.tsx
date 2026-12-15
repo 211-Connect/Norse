@@ -34,7 +34,11 @@ import {
   POINTER_OR_SCROLL_EVENTS,
   useOnPointerDownOutside,
 } from '../../hooks/use-on-pointer-down-outside';
-import { LOCATION_INPUT_ID, SEARCH_INPUT_ID } from '../../lib/constants';
+import {
+  LOCATION_INPUT_ID,
+  SEARCH_INPUT_ID,
+  SEARCH_STUCK_ATTRIBUTE,
+} from '../../lib/constants';
 import { isEverywhereLocation } from '../../lib/search-utils';
 import { cn } from '../../lib/utils';
 import {
@@ -111,6 +115,47 @@ export function SearchInlineBox({
     observer.observe(formRef.current);
     return () => observer.disconnect();
   }, []);
+  useEffect(() => {
+    const form = formRef.current;
+    if (!form) return;
+    let frame = 0;
+    const onFocusOut = (event: FocusEvent) => {
+      if (form.contains(event.relatedTarget as Node | null)) return;
+      form.style.height = `${form.getBoundingClientRect().height}px`;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(() => {
+          form.style.height = '';
+        });
+      });
+    };
+    const onFocusIn = () => {
+      cancelAnimationFrame(frame);
+      form.style.height = '';
+    };
+    form.addEventListener('focusout', onFocusOut);
+    form.addEventListener('focusin', onFocusIn);
+    return () => {
+      cancelAnimationFrame(frame);
+      form.removeEventListener('focusout', onFocusOut);
+      form.removeEventListener('focusin', onFocusIn);
+    };
+  }, []);
+  useEffect(() => {
+    const root = document.documentElement;
+    const phone = window.matchMedia('(max-width: 767.98px)');
+    const mark = () =>
+      root.toggleAttribute(
+        SEARCH_STUCK_ATTRIBUTE,
+        scrolledPast && phone.matches,
+      );
+    mark();
+    phone.addEventListener('change', mark);
+    return () => {
+      phone.removeEventListener('change', mark);
+      root.removeAttribute(SEARCH_STUCK_ATTRIBUTE);
+    };
+  }, [scrolledPast]);
   useEffect(() => {
     const { style } = document.documentElement;
     style.scrollPaddingTop = scrolledPast ? '7rem' : '';
@@ -275,7 +320,7 @@ export function SearchInlineBox({
           aria-label={
             searchTerm ? `Edit your search: ${searchTerm}` : 'Search again'
           }
-          className="border-control-border fixed inset-x-0 top-0 z-30 flex h-12 cursor-pointer items-center gap-2 border-b bg-white px-4 text-left text-sm shadow-sm print:hidden"
+          className="border-control-border fixed inset-x-0 top-0 z-30 flex h-12 max-md:top-[39px] cursor-pointer items-center gap-2 border-b bg-white px-4 text-left text-sm shadow-sm print:hidden"
           data-testid="search-sticky-bar"
           onClick={() => {
             primeKeyboard();
@@ -293,7 +338,7 @@ export function SearchInlineBox({
         <form
           ref={formRef}
           className={cn(
-            'group relative h-9 w-full min-w-0 flex-1 focus-within:h-auto',
+            'group relative h-9 w-full min-w-0 flex-1 overflow-clip [overflow-clip-margin:4px] transition-[height] duration-300 ease-out focus-within:h-auto motion-reduce:transition-none',
             className,
           )}
           onSubmit={(event) => {
@@ -320,7 +365,7 @@ export function SearchInlineBox({
                   }
                 }}
                 style={{ fieldSizing: 'content' } as React.CSSProperties}
-                className="border-control-border focus-visible:ring-primary focus:border-primary block max-h-9 min-h-9 w-full resize-none overflow-hidden rounded-lg border bg-white py-1 pr-9 pl-3 text-base leading-6 text-ellipsis whitespace-nowrap shadow-sm outline-none focus:max-h-40 focus:min-h-14 focus:overflow-y-auto focus:text-clip focus:whitespace-pre-wrap focus:py-3 focus:pr-14 focus:pl-4 focus:outline-none focus-visible:ring-2 focus-visible:outline-none md:focus:min-h-16"
+                className="border-control-border focus-visible:ring-primary focus:border-primary block max-h-9 min-h-9 w-full resize-none transition-[min-height,max-height] duration-300 ease-out motion-reduce:transition-none overflow-hidden rounded-lg border bg-white py-1 pr-9 pl-3 text-base leading-6 text-ellipsis whitespace-nowrap shadow-sm outline-none focus:max-h-40 focus:min-h-14 focus:overflow-y-auto focus:text-clip focus:whitespace-pre-wrap focus:py-3 focus:pr-14 focus:pl-4 focus:outline-none focus-visible:ring-2 focus-visible:outline-none md:focus:min-h-16"
                 data-testid="search-inline-input"
               />
               <button
@@ -351,7 +396,7 @@ export function SearchInlineBox({
             </div>
             {searchFocusAside && (
               <div
-                className="hidden w-full bg-white pt-3 group-has-[textarea:focus]/bar:block"
+                className="invisible w-full pt-3 transition-[visibility] duration-300 group-has-[textarea:focus]/bar:visible"
                 onMouseDown={(event) => event.preventDefault()}
               >
                 {searchFocusAside}

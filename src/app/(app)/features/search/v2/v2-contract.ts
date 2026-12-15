@@ -576,12 +576,10 @@ export function defaultNeedTabOf(
   if (areas.length === 1) {
     return confirmed.some((code) => code.split('-').length > 2)
       ? areas[0]
-      : ALL_RESULTS_TAB;
+      : 'all';
   }
-  if (areas.length < 2) return ALL_RESULTS_TAB;
-  const matchesAll = hits.map((hit) =>
-    inNeedTab(hit, confirmed, ALL_NEEDS_TAB),
-  );
+  if (areas.length < 2) return 'all';
+  const matchesAll = hits.map((hit) => inNeedTab(hit, confirmed, 'every'));
   const topRank = matchesAll.indexOf(true) + 1;
   return matchesAll.filter(Boolean).length > ALL_NEEDS_MIN &&
     topRank <= ALL_NEEDS_TOP_RANK

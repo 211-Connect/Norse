@@ -39,12 +39,8 @@ async function answerTheQuestion(page: Page) {
     await page.getByTestId('landing-submit').click();
     await expect(popup).toBeVisible();
   }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
-  const notNow = page.getByTestId('guide-location-not-now');
   const group = popup.getByRole('group');
-  await expect(notNow.or(group).first()).toBeVisible({
-    timeout: SEARCH_NAV_TIMEOUT_MS,
-  });
-  if (await notNow.isVisible()) await notNow.click();
+  await expect(group).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
   await group.getByRole('button').first().click();
   const proceed = page.getByTestId('guide-continue');
   if (await proceed.isVisible()) await proceed.click();

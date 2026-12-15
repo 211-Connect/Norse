@@ -31,6 +31,25 @@ for (const viewport of [
       await page.goto(searchUrl('homeless'));
       const question = page.getByTestId('search-refine-question');
       await expect(question).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      const multiOption = question.locator('button[aria-pressed]');
+      for (let step = 0; step < 4; step++) {
+        if ((await multiOption.count()) > 0) break;
+        const current = await question.getAttribute('data-question');
+        const single = question
+          .getByTestId('option-card')
+          .locator('button')
+          .first();
+        if (!(await single.isVisible())) {
+          await question.getByTestId('refine-toggle').click();
+        }
+        await single.click();
+        await expect(question).not.toHaveAttribute('data-question', current!, {
+          timeout: SEARCH_NAV_TIMEOUT_MS,
+        });
+      }
+      await expect(multiOption.first()).toBeAttached({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
       const firstId = await question.getAttribute('data-question');
       const toggle = question.getByTestId('refine-toggle');
       const option = question
@@ -111,15 +130,15 @@ test.describe('question at 390px', () => {
   });
 });
 
-for (const place of ['a', 'b'] as const) {
-  test.describe(`question place ${place} at 1280px`, () => {
+{
+  test.describe('question place at 1280px', () => {
     test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
     test.use({ viewport: { width: 1280, height: 800 } });
 
     test('no jump: results stay put, one question, a small bar under the header', async ({
       page,
     }) => {
-      await page.goto(`${searchUrl('food and rent')}&qplace=${place}`, {
+      await page.goto(searchUrl('food and rent'), {
         waitUntil: 'networkidle',
       });
       const question = page
@@ -129,9 +148,7 @@ for (const place of ['a', 'b'] as const) {
       const firstCard = page.getByTestId('result-rank').first();
       await expect(firstCard).toBeInViewport();
       await expect(page.locator('#filter-panel')).toBeInViewport();
-      await expect(page.getByTestId('question-placeholder')).toHaveCount(
-        place === 'a' ? 1 : 0,
-      );
+      await expect(page.getByTestId('question-placeholder')).toHaveCount(1);
 
       const cardTop = () =>
         firstCard.evaluate((el) => {
@@ -155,7 +172,10 @@ for (const place of ['a', 'b'] as const) {
         scroller?.scrollBy(0, card.getBoundingClientRect().bottom + 200);
       });
 
-      await expect(page.getByTestId('question-dock')).toBeVisible();
+      await expect(page.getByTestId('question-dock')).toHaveCount(0);
+      await expect(
+        page.locator('#filter-panel').getByTestId('refine-toggle'),
+      ).toBeVisible();
       await expect(
         page.locator('#filter-panel').getByTestId('search-refine-question'),
       ).toBeVisible();
