@@ -1,15 +1,28 @@
 'use client';
 
-import { atom, useAtom, useAtomValue, useSetAtom } from 'jotai';
+import {
+  atom,
+  type PrimitiveAtom,
+  useAtom,
+  useAtomValue,
+  useSetAtom,
+} from 'jotai';
 import { ArrowUp, Check, Info } from 'lucide-react';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import {
+  type MutableRefObject,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/app/(app)/shared/components/ui/button';
 import {
-  HEADER_ID,
-  HEADER_OUT_ATTRIBUTE,
+  PHONE_COMPACT_HEADER_PX,
+  SEARCH_STICKY_BAR_PX,
 } from '@/app/(app)/shared/lib/constants';
 import { cn } from '@/app/(app)/shared/lib/utils';
 
@@ -19,7 +32,7 @@ import { DialButton } from './dial-button';
 import { EmergencyBox } from './emergency-box';
 import { QuestionSkeleton } from './question-skeleton';
 import { newSearchNavigationsAtom } from '../v2/results-loading';
-import { useBreakpoint } from '@/app/(app)/shared/hooks/use-breakpoint';
+import { useMeasuredBreakpoint } from '@/app/(app)/shared/hooks/use-breakpoint';
 
 import { useCrisis } from '../v2/use-crisis';
 import { withShortAreaName } from '../v2/need-tier1-names';
@@ -27,16 +40,22 @@ import { withShortAreaName } from '../v2/need-tier1-names';
 import {
   refineQuestionOf,
   styleOf,
+  useAnswerBack,
   useCrisisTextCheck,
   useNeedLabels,
   useV2Navigate,
   useV2Search,
   useV2Url,
   type V2Question,
+  skippedQuestionAtom,
 } from '../v2/use-v2-search';
+import { AnswersBox, BackButton } from './answer-back';
 import {
   cardWording,
-  isUrgentQuestion,
+  goesAboveResults,
+  questionSlotOf,
+  type QuestionSlot,
+  BLOCKING_OPTION_LIMIT,
   countTone,
   followUpSafety,
   optionDescription,
@@ -49,7 +68,11 @@ import {
   nothingFitsOf,
 } from '../v2/v2-contract';
 
-import { preselectedLabels, type Answer } from '../v2/question-types';
+import {
+  preselectedLabels,
+  sameLabels,
+  type Answer,
+} from '../v2/question-types';
 
 export type Question = {
   id: string;
@@ -61,6 +84,7 @@ export type Question = {
 };
 export const searchClearedAtom = atom(false);
 export const flaggedAtom = atom<string[]>([]);
+const questionScrolledPastAtom = atom(false);
 
 export function NothingFitsCard({
   onSubmit,
@@ -147,8 +171,10 @@ export function OtherBox({
   );
 }
 
+const BLOCKING_CARD = 'border-blue-600 bg-blue-200';
+
 const QUIET = {
-  card: 'border-primary/30 bg-primary/10',
+  card: 'border-blue-200 bg-blue-50',
   label: 'text-primary',
   button: 'border-control-border bg-white',
 };
@@ -267,13 +293,17 @@ export const QUESTION_STYLES = {
   none: QUIET,
 };
 
+type PickState = { id?: string; labels: string[] };
+const refinePicksAtom = atom<PickState>({ labels: [] });
+const refineShowAllAtom = atom<string | undefined>(undefined);
+
 export function useAnswerPicks(
   questionId?: string,
   initial: readonly string[] = [],
+  shared?: PrimitiveAtom<PickState>,
 ) {
-  const [state, setState] = useState<{ id?: string; labels: string[] }>({
-    labels: [],
-  });
+  const [own] = useState(() => atom<PickState>({ labels: [] }));
+  const [state, setState] = useAtom(shared ?? own);
   const picks = state.id === questionId ? state.labels : [...initial];
   const toggle = (label: string) =>
     setState((prev) => {
@@ -343,25 +373,13 @@ export function toCardQuestion(q: V2Question): Question & { values: string[] } {
 export const valueOfLabel = (q: V2Question, label: string) =>
   q.options.find((o) => o.label === label)?.value ?? label;
 
-const refineCollapsedAtom = atom(false);
-const PIN_TOP = 48;
+const refineCollapsedAtom = atom<boolean | null>(null);
+const PIN_TOP = PHONE_COMPACT_HEADER_PX + SEARCH_STICKY_BAR_PX;
 const PINNED =
   'fixed inset-x-0 z-30 flex max-h-[calc(100dvh-8rem)] flex-col gap-1 overflow-y-auto overscroll-contain border-b bg-white px-2.5 py-1 shadow-sm transition-[top] duration-200 print:hidden';
 
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 const PHONE_QUERY = '(max-width: 767.98px)';
-const SCROLL_STEP = 4;
-
-function nextHeaderOut(
-  state: { scrollY: number; headerOut: boolean },
-  pinned: boolean,
-  scrollY: number,
-) {
-  if (!pinned) return false;
-  if (scrollY > state.scrollY + SCROLL_STEP) return true;
-  if (scrollY < state.scrollY - SCROLL_STEP) return false;
-  return state.headerOut;
-}
 
 function usePhonePin(
   collapsed: boolean,
@@ -370,14 +388,11 @@ function usePhonePin(
   const holderRef = useRef<HTMLDivElement>(null);
   const [pinned, setPinned] = useState(false);
   const [height, setHeight] = useState<number>();
-  const [top, setTop] = useState(PIN_TOP);
   const live = useRef({
     pinned,
     collapsed,
     before: false,
     openedAt: 0,
-    scrollY: 0,
-    headerOut: false,
   });
   live.current.pinned = pinned;
   live.current.collapsed = collapsed;
@@ -386,22 +401,10 @@ function usePhonePin(
     const phone = window.matchMedia(PHONE_QUERY);
     const read = () => {
       const holder = holderRef.current;
-      if (!holder) return;
+      if (!holder?.getClientRects().length) return;
       const state = live.current;
       const next =
         phone.matches && pinsToTop(holder.getBoundingClientRect(), PIN_TOP);
-      const headerOut = nextHeaderOut(state, next, window.scrollY);
-      state.scrollY = window.scrollY;
-      state.headerOut = headerOut;
-      document.documentElement.toggleAttribute(HEADER_OUT_ATTRIBUTE, headerOut);
-      setTop(
-        headerOut
-          ? PIN_TOP
-          : Math.max(
-              PIN_TOP,
-              document.getElementById(HEADER_ID)?.offsetHeight ?? 0,
-            ),
-      );
       if (next !== state.pinned) {
         state.pinned = next;
         if (next) {
@@ -433,7 +436,6 @@ function usePhonePin(
     return () => {
       window.removeEventListener('scroll', read);
       window.removeEventListener('resize', read);
-      document.documentElement.removeAttribute(HEADER_OUT_ATTRIBUTE);
     };
   }, [setCollapsed]);
 
@@ -441,7 +443,7 @@ function usePhonePin(
     live.current.openedAt = window.scrollY;
     setCollapsed(!collapsed);
   };
-  return { holderRef, pinned, height, top, toggle };
+  return { holderRef, pinned, height, toggle };
 }
 
 export function useFollowUpSafety() {
@@ -463,7 +465,56 @@ export function useFollowUpSafety() {
 
 const CRISIS_SIDE_BREAKPOINT = 768;
 
-type QuestionSlot = 'side' | 'above';
+function useScrolledPast(holderRef: MutableRefObject<HTMLDivElement | null>) {
+  const [scrolledPast, setScrolledPast] = useAtom(questionScrolledPastAtom);
+  const [holder, setHolder] = useState<HTMLDivElement | null>(null);
+  const [keptHeight, setKeptHeight] = useState<number>();
+  const ref = useCallback(
+    (element: HTMLDivElement | null) => {
+      holderRef.current = element;
+      setHolder(element);
+    },
+    [holderRef],
+  );
+  const watch = useCallback(
+    (watching: boolean) => {
+      if (!holder || !watching) return;
+      let past = false;
+      const observer = new IntersectionObserver(([entry]) => {
+        const next = !entry.isIntersecting;
+        if (next === past) return;
+        past = next;
+        if (next) setKeptHeight(holder.offsetHeight);
+        setScrolledPast(next);
+      });
+      observer.observe(holder);
+      return () => {
+        observer.disconnect();
+        setScrolledPast(false);
+      };
+    },
+    [holder, setScrolledPast],
+  );
+  return { ref, watch, scrolledPast, keptHeight };
+}
+
+function QuestionPlaceholder({ fromHeight }: { fromHeight?: number }) {
+  return (
+    <div
+      aria-hidden
+      data-testid="question-placeholder"
+      className={cn(
+        'h-11 rounded-lg border border-dashed border-slate-300 lg:mt-0',
+        fromHeight && 'question-contract',
+      )}
+      style={
+        fromHeight
+          ? ({ '--question-from': `${fromHeight}px` } as React.CSSProperties)
+          : undefined
+      }
+    />
+  );
+}
 
 export function SearchRefineQuestion({
   slot = 'side',
@@ -487,20 +538,53 @@ export function SearchRefineQuestion({
     trackQuestionAnswered(q, picked);
     answerWrite(q, picked, extra, how);
   };
-  const [collapsed, setCollapsed] = useAtom(refineCollapsedAtom);
+  const { canGoBack, answered, back, clearAnswers } = useAnswerBack();
+  const [fold, setCollapsed] = useAtom(refineCollapsedAtom);
+  const collapsed = fold ?? false;
   const setFlagged = useSetAtom(flaggedAtom);
   const { view, emergencyQ } = useCrisis();
   const needLabels = useNeedLabels(data);
-  const wide = useBreakpoint(CRISIS_SIDE_BREAKPOINT);
+  const wide = useMeasuredBreakpoint(CRISIS_SIDE_BREAKPOINT);
+  const skipped = useAtomValue(skippedQuestionAtom);
   const v2 = refineQuestionOf(
     data,
     params.get('urgency'),
     view !== 'medium' && emergencyQ ? (crisis ?? 'unanswered') : crisis,
+    skipped && skipped.query === label ? skipped.id : undefined,
   );
   const isPending = isFetching || isWriting;
-  const urgent =
-    view === 'medium' || (v2 !== undefined && isUrgentQuestion(v2));
-  const mine = slot === 'above' ? urgent && wide : !(urgent && wide);
+  const blocking = v2 !== undefined && goesAboveResults(v2, view !== 'none');
+  const beside = v2 !== undefined && !blocking;
+  const aboveWhenWide = view === 'medium' || blocking;
+  const above = wide !== false && aboveWhenWide;
+  const pin = usePhonePin(collapsed, setCollapsed);
+  const {
+    ref: holderRef,
+    watch,
+    scrolledPast,
+    keptHeight,
+  } = useScrolledPast(pin.holderRef);
+  const current = questionSlotOf({
+    blocking,
+    crisisPrompt: view === 'medium',
+    scrolledPast,
+    wide,
+  });
+  const unmeasured = wide === undefined && aboveWhenWide;
+  const hiddenWhenWide = unmeasured && slot === 'side';
+  const cssSlot = unmeasured
+    ? slot === 'above'
+      ? 'max-md:hidden'
+      : 'md:hidden'
+    : undefined;
+  const mine = slot === 'above' ? above : !(wide && current === 'above');
+  const owner = !unmeasured && slot === (above ? 'above' : 'side');
+  const movedAway = slot === 'above' && wide === true && current === 'side';
+  const shownHere = mine && !movedAway;
+  const shownHereRef = useRef(shownHere);
+  shownHereRef.current = shownHere;
+  const watching = slot === 'above' && mine;
+  useEffect(() => watch(watching), [watch, watching]);
   const question: Question = v2
     ? toCardQuestion(v2)
     : {
@@ -512,7 +596,7 @@ export function SearchRefineQuestion({
   const shownIds = useRef(new Set<string>());
   useEffect(() => {
     if (
-      !mine ||
+      !owner ||
       !v2 ||
       view !== 'none' ||
       isPlaceholderData ||
@@ -521,24 +605,26 @@ export function SearchRefineQuestion({
       return;
     shownIds.current.add(v2.id);
     trackQuestionShown(v2);
-  }, [mine, v2?.id, view, isPlaceholderData]);
+  }, [owner, v2?.id, view, isPlaceholderData]);
   const { picks, toggle } = useAnswerPicks(
     question.id,
     preselectedLabels(question),
+    refinePicksAtom,
   );
-  const [showAll, setShowAll] = useState(false);
-  useEffect(() => setShowAll(false), [question.id]);
+  const [shownAllId, setShownAllId] = useAtom(refineShowAllAtom);
+  const showAll = shownAllId === question.id;
+  const foldsOther = Boolean(v2?.allow_other) && !showAll;
   const { shown: shownAnswers, hidden: hiddenCount } = visibleOptions(
     { id: v2?.id, placement: v2?.placement },
     question.answers.map((a) => ({ ...a, value: a.value ?? a.label })),
     showAll,
+    BLOCKING_OPTION_LIMIT,
   );
   const [noted, setNoted] = useState('');
-  const pin = usePhonePin(collapsed, setCollapsed);
   const quiet = !v2 || styleOf(v2) === 'subtle';
   useEffect(() => {
-    if (!mine) return;
-    if (quiet && window.matchMedia(PHONE_QUERY).matches) {
+    if (!mine || (unmeasured && slot === 'above')) return;
+    if (quiet && !blocking && window.matchMedia(PHONE_QUERY).matches) {
       setCollapsed(true);
       return;
     }
@@ -550,7 +636,7 @@ export function SearchRefineQuestion({
   useEffect(() => {
     if (lastQuestionId.current === question.id) return;
     lastQuestionId.current = question.id;
-    scrollToQuestionTop(pin.holderRef.current);
+    if (shownHereRef.current) scrollToQuestionTop(pin.holderRef.current);
   }, [question.id]);
   useEffect(() => {
     if (!moveFocus.current) return;
@@ -570,7 +656,29 @@ export function SearchRefineQuestion({
   const freshLabel = useRef(label);
   if (data && !isPlaceholderData) freshLabel.current = label;
 
-  if (!label || refine || !mine) return null;
+  const docked = slot === 'side' && wide === true && blocking && mine;
+  const railIn = slot === 'side' && wide === true && mine;
+  const dockedHeight = useRef<number | undefined>(undefined);
+  const dockedSection = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const element = dockedSection.current;
+    if (!docked || !element) return;
+    const observer = new ResizeObserver(() => {
+      dockedHeight.current = element.offsetHeight;
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [docked, question.id]);
+  const reserved =
+    slot === 'side' && wide === true && blocking && !mine && view !== 'medium';
+
+  if (!label || refine) return null;
+  if (reserved)
+    return data ? (
+      <QuestionPlaceholder fromHeight={dockedHeight.current} />
+    ) : null;
+  if (!mine) return null;
+  if (slot === 'side' && above && newSearchPending) return null;
   if (
     newSearchPending ||
     (isFetching &&
@@ -600,7 +708,9 @@ export function SearchRefineQuestion({
         setNoted('');
         return;
       }
-      write({ ...changes, ...safety });
+      write({ ...changes, ...safety }, undefined, undefined, [
+        { value: '', label: text },
+      ]);
     });
   };
   const answer = (labels: string[] = [], how: AnswerHow = 'skip') => {
@@ -619,11 +729,14 @@ export function SearchRefineQuestion({
     v2.none_of_these &&
     v2.options.some((o) => o.parameter === 'needs');
   const nothingFits = nothingFitsOf(v2, needs, notNeeded);
+  const noDangerLabel = t('v2_crisis_okay', 'No, show me normal results');
   const skipEmergency = () => {
     if (!emergencyQ) return;
     moveFocus.current = true;
     trackQuestionAnswered(emergencyQ, []);
-    write({ crisis: 'no' }, undefined, true);
+    write({ crisis: 'no' }, undefined, true, [
+      { value: '', label: noDangerLabel },
+    ]);
   };
   const yesNow = () => {
     if (!emergencyQ) return;
@@ -632,9 +745,28 @@ export function SearchRefineQuestion({
     writeAnswer(emergency, ['U-0']);
   };
 
+  const goBack = () => {
+    moveFocus.current = true;
+    back();
+  };
+  const clearAll = () => {
+    moveFocus.current = true;
+    clearAnswers();
+  };
+
+  if (movedAway) {
+    return (
+      <div
+        ref={holderRef}
+        className="mt-3 lg:mt-0"
+        style={{ height: keptHeight }}
+      />
+    );
+  }
+
   if (view === 'medium') {
     return (
-      <div className="mt-3">
+      <div className={cn('mt-3', cssSlot)}>
         <EmergencyBox
           soft
           prompt={{
@@ -649,7 +781,7 @@ export function SearchRefineQuestion({
                 onClick: yesNow,
               },
               {
-                label: t('v2_crisis_okay', 'No, show me normal results'),
+                label: noDangerLabel,
                 testId: 'crisis-okay',
                 onClick: skipEmergency,
               },
@@ -660,47 +792,77 @@ export function SearchRefineQuestion({
     );
   }
 
-  if (!v2 && nothingFits) {
-    return <NothingFitsCard className="mt-3 lg:mt-0" onSubmit={submitOther} />;
+  if (!v2) {
+    return (
+      <>
+        {answered && (
+          <AnswersBox
+            className={cn('mt-3 lg:mt-0', QUESTION_STYLES.none.card)}
+            canGoBack={canGoBack}
+            onBack={goBack}
+            onClear={clearAll}
+          />
+        )}
+        {nothingFits && (
+          <NothingFitsCard className="mt-3 lg:mt-0" onSubmit={submitOther} />
+        )}
+      </>
+    );
   }
 
-  if (!v2) return null;
-
   const folded = collapsed && !wide;
+  const title = withShortAreaName(question, (code) => needLabels.get(code));
+  const titleId = `refine-question-${slot}`;
+  const foldsOnPhone = fold === null && quiet;
 
   return (
     <div
-      ref={pin.holderRef}
-      className="mt-3 flex flex-col gap-3 lg:mt-0"
+      ref={holderRef}
+      className={cn('mt-3 flex flex-col gap-3 lg:mt-0', cssSlot)}
       style={{ height: pin.height }}
     >
       <div
         className={cn(pin.pinned && PINNED)}
-        style={pin.pinned ? { top: pin.top } : undefined}
+        style={pin.pinned ? { top: PIN_TOP } : undefined}
       >
         <section
+          key={railIn ? question.id : undefined}
+          ref={dockedSection}
           aria-label="Refine your search"
           aria-busy={isPending}
           className={cn(
             'flex flex-col gap-2 rounded-lg border px-2 py-3 md:gap-3 md:p-4',
+            (docked || railIn) && 'question-expand',
+            docked && '[--question-from:2.75rem]',
+            beside && 'py-2 md:gap-2 md:py-3',
             folded && 'py-0 lg:pb-0',
-            style.card,
+            foldsOnPhone && 'max-md:py-0',
+            type === 'emergency' || beside ? style.card : BLOCKING_CARD,
             isPending && 'opacity-70',
           )}
           data-type={type}
           data-question={question.id}
-          data-testid="search-refine-question"
+          data-testid={
+            hiddenWhenWide ? 'refine-question-title' : 'search-refine-question'
+          }
         >
           <div
             data-sticky-top
             className={cn(
-              'flex items-start gap-1 lg:sticky lg:top-0 lg:z-20 lg:-mx-[17px] lg:-mt-[17px] lg:rounded-t-lg lg:border lg:border-inherit lg:bg-white lg:px-[17px] lg:py-1',
+              'flex items-start gap-1 lg:sticky lg:top-[var(--results-bar-bottom,0px)] lg:z-10 lg:-mx-[17px] lg:-mt-[17px] lg:rounded-t-lg lg:border lg:border-inherit lg:bg-white lg:px-[17px] lg:py-1',
               folded && 'lg:rounded-b-lg lg:border-b-0',
             )}
           >
+            {canGoBack && (
+              <BackButton
+                className="mt-[11px] -ml-2 md:-ml-4"
+                disabled={false}
+                onClick={goBack}
+              />
+            )}
             <h2
               ref={questionRef}
-              id="refine-question"
+              id={titleId}
               tabIndex={-1}
               className="min-w-0 flex-1 outline-none"
             >
@@ -713,18 +875,23 @@ export function SearchRefineQuestion({
                 data-testid="refine-toggle"
                 onClick={pin.toggle}
               >
-                <span className="min-w-0 text-base font-semibold">
-                  {withShortAreaName(question, (code) => needLabels.get(code))}
+                <span className={cn('min-w-0 text-lg font-semibold')}>
+                  {title}
                 </span>
               </Button>
             </h2>
           </div>
           <div
-            className={cn('flex flex-col gap-2 md:gap-3', folded && 'hidden')}
+            className={cn(
+              'flex flex-col gap-2 md:gap-3',
+              folded && 'hidden',
+              hiddenWhenWide && 'md:hidden',
+              foldsOnPhone && 'max-md:hidden',
+            )}
           >
             <div
               role="group"
-              aria-labelledby="refine-question"
+              aria-labelledby={titleId}
               className="flex flex-col gap-2"
             >
               {shownAnswers.map((option) => {
@@ -740,7 +907,7 @@ export function SearchRefineQuestion({
                       disabled={isPending}
                       aria-pressed={question.multi ? on : undefined}
                       className={cn(
-                        'group flex min-h-11 w-full cursor-pointer rounded-lg bg-transparent py-2 pr-12 pl-2 text-left text-sm font-medium',
+                        'group flex min-h-11 w-full cursor-pointer rounded-lg bg-transparent py-2 pr-12 pl-2 text-left text-base font-medium',
                         question.multi
                           ? 'items-center gap-2'
                           : 'flex-col items-start justify-center',
@@ -759,18 +926,18 @@ export function SearchRefineQuestion({
                   </OptionCard>
                 );
               })}
-              {hiddenCount > 0 && (
+              {(hiddenCount > 0 || foldsOther) && (
                 <Button
                   variant="link"
                   type="button"
                   className="h-auto min-h-11 self-start px-1 text-sm font-semibold underline"
                   data-testid="show-more-options"
-                  onClick={() => setShowAll(true)}
+                  onClick={() => setShownAllId(question.id)}
                 >
-                  Show more ({hiddenCount})
+                  {hiddenCount > 0 ? `Show more (${hiddenCount})` : 'Show more'}
                 </Button>
               )}
-              {(!v2 || v2.allow_other) && (
+              {(!v2 || v2.allow_other) && !foldsOther && (
                 <OtherBox
                   placeholder={
                     v2
@@ -817,6 +984,8 @@ export function SearchRefineQuestion({
               className={cn(
                 'sticky bottom-[calc(max(1rem,env(safe-area-inset-bottom))+4.5rem)] z-20 -mx-3 -mb-3 rounded-b-lg border-t bg-white px-3 py-2 md:bottom-0 md:-mx-4 md:-mb-4 md:px-4',
                 pin.pinned && 'bottom-0',
+                hiddenWhenWide && 'md:hidden',
+                foldsOnPhone && 'max-md:hidden',
               )}
               data-testid="refine-footer"
             >
@@ -827,7 +996,9 @@ export function SearchRefineQuestion({
                 data-testid="refine-continue"
                 onClick={() => answer(picks)}
               >
-                Continue
+                {sameLabels(picks, preselectedLabels(question))
+                  ? t('v2_looks_good', 'Looks good')
+                  : 'Continue'}
               </Button>
             </div>
           )}

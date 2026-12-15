@@ -21,6 +21,14 @@ export const cardShowing = (
     : undefined) ??
   null;
 
+export type FoundResult = {
+  page: number;
+  cardId: string;
+  /** The card's place on its page. */
+  index: number;
+  result: ResultType;
+};
+
 export async function findResultPage({
   pinId,
   groupKey,
@@ -33,17 +41,16 @@ export async function findResultPage({
   pages: readonly number[];
   load: (page: number) => Promise<V2Response | undefined>;
   locale: string;
-}): Promise<{ page: number; cardId: string } | null> {
+}): Promise<FoundResult | null> {
   for (let at = 0; at < pages.length; at += PAGES_PER_BATCH) {
     const batch = pages.slice(at, at + PAGES_PER_BATCH);
     const loaded = await Promise.all(batch.map((page) => load(page)));
     for (const [index, data] of loaded.entries()) {
-      const cardId = cardShowing(
-        v2Results(data, [], locale)?.results ?? [],
-        pinId,
-        groupKey,
-      );
-      if (cardId) return { page: batch[index], cardId };
+      const results = v2Results(data, [], locale)?.results ?? [];
+      const cardId = cardShowing(results, pinId, groupKey);
+      if (!cardId) continue;
+      const at = results.findIndex((result) => result._id === cardId);
+      return { page: batch[index], cardId, index: at, result: results[at] };
     }
   }
   return null;

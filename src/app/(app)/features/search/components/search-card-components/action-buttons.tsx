@@ -13,7 +13,6 @@ import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import {
   AnalyticsEvent,
   AnalyticsTools,
-  setPendingResourceEntry,
   trackEvent,
 } from '@/app/(app)/shared/lib/analytics';
 import { cn } from '@/app/(app)/shared/lib/utils';
@@ -23,45 +22,55 @@ import {
 } from '@/app/(app)/shared/utils/phone';
 import { searchCoordinatesAtom } from '@/app/(app)/shared/store/search';
 
-import { useResultNavFromClick } from '../../hooks/useNavFrom';
 import { roundedMilesText } from '../../utils/fold-miles';
+import { addressLineSaysVirtual } from '../../utils/virtual';
 import { ActionTooltip, websiteHost } from './action-tooltip';
 import { useCompactCard } from './compact-card-context';
+import { DetailsLink } from './details-link';
 import { SearchCardComponentProps } from './types';
-import { useResourceCardEntry } from './use-resource-card-entry';
 
 const FULL_ROW_COLUMNS = 'grid-cols-3';
-const COMPACT_COLUMNS = ['grid-cols-2', 'grid-cols-3', 'grid-cols-4'] as const;
+const COMPACT_COLUMNS = [
+  'grid-cols-1',
+  'grid-cols-2',
+  'grid-cols-3',
+  'grid-cols-4',
+] as const;
+const STACK_ON_NARROW_CARD =
+  '@max-md:grid-cols-2 @max-md:[&>*:last-child:nth-child(odd)]:col-span-2';
 
 const toColumns = (
   result: { phone?: string | null; website?: string | null },
   compact: boolean,
+  repeatsAddress: boolean,
 ) =>
   compact
     ? COMPACT_COLUMNS[
-        Number(Boolean(result.phone)) + Number(Boolean(result.website))
+        Number(Boolean(result.phone)) +
+          Number(Boolean(result.website)) +
+          Number(!repeatsAddress)
       ]
     : FULL_ROW_COLUMNS;
 
 export function ActionButtonsComponent({
   result,
   distance,
+  showsAddress,
 }: SearchCardComponentProps) {
   const compact = useCompactCard();
+  const repeatsAddress =
+    compact && addressLineSaysVirtual(result, showsAddress);
   const { t } = useTranslation('common');
   const appConfig = useAppConfig();
   const searchCoords = useAtomValue(searchCoordinatesAtom);
-  const entry = useResourceCardEntry();
-  const setNavFrom = useResultNavFromClick(result);
-  const viewDetailsText =
-    appConfig.search.texts?.viewDetailsText || t('call_to_action.view_details');
   const viewDetailsButtonVariant =
     appConfig.search.texts?.viewDetailsButtonVariant ?? 'ghost';
 
   const roundedDistance = roundedMilesText(distance);
 
   const detailsLink = (
-    <Link
+    <DetailsLink
+      result={result}
       className={cn(
         compact ? 'min-h-8 w-full gap-1 px-1 py-2' : 'flex-1 gap-1',
         'text-primary',
@@ -69,20 +78,7 @@ export function ActionButtonsComponent({
           variant: compact ? 'highlight' : viewDetailsButtonVariant,
         }),
       )}
-      href={`/search/${result.id}`}
-      onClick={(event) => {
-        setNavFrom(event);
-        setPendingResourceEntry(result.id, entry);
-        trackEvent(AnalyticsEvent.ResourceDetailsClick, AnalyticsTools.Matomo, {
-          resourceId: String(result.id),
-          entry,
-        });
-      }}
-      aria-label={`${viewDetailsText}: ${result.name}`}
-      prefetch={false}
-    >
-      {viewDetailsText}
-    </Link>
+    />
   );
 
   const withTooltip = (text: string, node: ReactNode, copyValue?: string) =>
@@ -103,12 +99,12 @@ export function ActionButtonsComponent({
   );
 
   return (
-    <div className="flex flex-col gap-2 print:hidden">
+    <div className="@container flex flex-col gap-2 print:hidden">
       <div
         className={cn(
           'grid w-full gap-2',
-          toColumns(result, compact),
-          compact && 'max-sm:[&_svg]:hidden',
+          toColumns(result, compact, repeatsAddress),
+          compact && STACK_ON_NARROW_CARD,
         )}
       >
         {compact && !result.phone ? null : result.phone ? (
@@ -204,7 +200,7 @@ export function ActionButtonsComponent({
           </ReferralButton>
         )}
 
-        {compact && result.virtual ? (
+        {repeatsAddress ? null : compact && result.virtual ? (
           <div
             className="border-primary/60 text-primary flex min-h-8 items-center justify-center gap-1 rounded-md border border-dashed px-1 py-2 text-xs"
             data-testid="virtual-service"

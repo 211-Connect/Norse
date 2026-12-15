@@ -35,7 +35,7 @@ export function hitToResult(
     _id: hit._id,
     id: source.service_at_location_id ?? null,
     alert: service.alert ?? null,
-    alertDate: service.alertDate ?? null,
+    alertStartDate: service.alert_start_date ?? null,
     priority: source.priority,
     serviceName: service.name ?? null,
     attribution: source.attribution ?? null,

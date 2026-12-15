@@ -129,6 +129,24 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      name: 'v2-answers-back',
+      testMatch: ['**/search-v2-answers-back.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-skip-to-results-label',
+      testMatch: ['**/search-v2-skip-to-results-label.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-sign-off',
+      testMatch: [
+        '**/search-v2-skyler-1214.spec.ts',
+        '**/search-v2-skyler-walk2.spec.ts',
+      ],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       name: 'v2-question-scroll',
       testMatch: ['**/search-v2-question-scroll.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },
@@ -176,6 +194,16 @@ export default defineConfig({
     {
       name: 'v2-filter-speed',
       testMatch: ['**/search-v2-filter-speed.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-walk-bugs-1214',
+      testMatch: ['**/search-v2-walk-bugs-1214.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-load-jump',
+      testMatch: ['**/search-v2-load-jump.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {

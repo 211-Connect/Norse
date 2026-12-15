@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import {
@@ -6,7 +7,6 @@ import {
   pickedNeedChips,
   withoutNeed,
   pushTrail,
-  popTrail,
   cardWording,
   emergencyQuestionOf,
   groupByMatchedNeeds,
@@ -40,6 +40,7 @@ import {
   ALSO_FIT_ONE,
   nextQuestionOf,
   refineQuestionOf,
+  goesAboveResults,
   guideQuestionOf,
   GUIDE_LIMIT,
   GUIDE_PLACEMENTS,
@@ -921,6 +922,25 @@ test('guideQuestionOf: GUIDE_LIMIT is 3 and the first question comes', () => {
   assert.equal(guideQuestionOf(r, 2)?.id, 'a');
 });
 
+const foodAndRent = JSON.parse(
+  readFileSync(
+    new URL('./fixtures/norse-api-food-and-rent-c3.json', import.meta.url),
+    'utf8',
+  ),
+) as {
+  first: V2Response['clarification'];
+  after_urgency: V2Response['clarification'];
+};
+
+test("B5 'food and rent' (Norse-API reply): the /find guide asks urgency, then the food question", () => {
+  const first = { clarification: foodAndRent.first } as V2Response;
+  const afterUrgency = {
+    clarification: foodAndRent.after_urgency,
+  } as V2Response;
+  assert.equal(guideQuestionOf(first, 0)?.id, 'urgency_ask');
+  assert.equal(guideQuestionOf(afterUrgency, 1)?.id, 'area:N-FOD');
+});
+
 test('guideQuestionOf: at the limit only emergency and no_match remain', () => {
   const r = respOf(guideNeed('d'), guideNeed('no_match'));
   assert.equal(guideQuestionOf(r, 2)?.id, 'd');
@@ -1149,19 +1169,6 @@ test('pushTrail: appends an entry', () => {
   assert.deepEqual(pushTrail([e1], e2), [e1, e2]);
 });
 
-test('popTrail: returns the last entry of the same query', () => {
-  const e1 = { query: 'q', params: 'query=q' };
-  const e2 = { query: 'q', params: 'query=q&asked=x' };
-  assert.deepEqual(popTrail([e1, e2], 'q'), { prev: e2, rest: [e1] });
-});
-
-test('popTrail: drops entries of another query', () => {
-  const old = { query: 'old', params: 'query=old' };
-  assert.deepEqual(popTrail([old], 'q'), { prev: undefined, rest: [] });
-  const e1 = { query: 'q', params: 'query=q' };
-  assert.deepEqual(popTrail([e1, old], 'q'), { prev: e1, rest: [] });
-});
-
 test('withKeptAnswers: a new place for the same query text keeps the answers', () => {
   const current = new URLSearchParams(
     `query=housing&needs=${RENT}&passed_needs=${FOOD}&asked=q1&urgency=U-1&location=Seattle`,
@@ -1193,4 +1200,72 @@ test('F2: an empty list under the crisis prompt shows the crisis lines, not "No 
   assert.equal(emptyShowsCrisisLines('none', 0, false), false);
   assert.equal(emptyShowsCrisisLines('high', 0, false), false);
   assert.equal(emptyShowsCrisisLines('medium', 0, true), false);
+});
+
+const crisisReplies = JSON.parse(
+  readFileSync(
+    new URL('./fixtures/norse-api-crisis-placement-c3.json', import.meta.url),
+    'utf8',
+  ),
+) as Record<'soft' | 'soft_declined' | 'strong', V2Response['clarification']>;
+
+const replyOf = (k: keyof typeof crisisReplies) =>
+  ({ clarification: crisisReplies[k] }) as V2Response;
+
+const needsAbove = (k: keyof typeof crisisReplies, inCrisis: boolean) =>
+  crisisReplies[k].questions
+    .filter((q) => q.type === 'need' && goesAboveResults(q, inCrisis))
+    .map((q) => q.id);
+
+test("crisis (Norse-API reply): soft danger + 'food and rent' keeps the food question beside the results", () => {
+  assert.equal(guideQuestionOf(replyOf('soft'), 0), undefined);
+  assert.deepEqual(needsAbove('soft', true), []);
+  assert.deepEqual(needsAbove('soft', false), []);
+});
+
+test("crisis (Norse-API reply): after 'I'm okay' the food question comes before the results", () => {
+  assert.equal(guideQuestionOf(replyOf('soft_declined'), 0)?.id, 'area:N-FOD');
+  assert.deepEqual(needsAbove('soft_declined', false), ['area:N-FOD']);
+});
+
+test('crisis (Norse-API reply): strong danger keeps every need question beside the results', () => {
+  assert.deepEqual(needsAbove('strong', true), []);
+  assert.deepEqual(needsAbove('strong', false), []);
+});
+
+const optionsNamed = (...specs: [string, boolean?, boolean?][]) =>
+  specs.map(([value, secondary, preselected]) => ({
+    label: value,
+    value,
+    secondary,
+    preselected,
+  }));
+const areaQ = { id: 'area:N-REL', placement: 'with_results' } as const;
+
+test('visibleOptions: secondary options hide behind Show more and are counted', () => {
+  const options = optionsNamed(['a'], ['b'], ['c', true], ['d', true]);
+  const folded = visibleOptions(areaQ, options, false);
+  assert.deepEqual(
+    folded.shown.map((o) => o.value),
+    ['a', 'b'],
+  );
+  assert.equal(folded.hidden, 2);
+  assert.equal(visibleOptions(areaQ, options, true).shown.length, 4);
+});
+
+test('visibleOptions: a pre-ticked secondary option still shows', () => {
+  const options = optionsNamed(['a'], ['b', true, true], ['c', true]);
+  const folded = visibleOptions(areaQ, options, false);
+  assert.deepEqual(
+    folded.shown.map((o) => o.value),
+    ['a', 'b'],
+  );
+  assert.equal(folded.hidden, 1);
+});
+
+test('visibleOptions: with no secondary flag the first 4 show, as before', () => {
+  const options = optionsNamed(['a'], ['b'], ['c'], ['d'], ['e']);
+  const folded = visibleOptions(areaQ, options, false);
+  assert.equal(folded.shown.length, 4);
+  assert.equal(folded.hidden, 1);
 });

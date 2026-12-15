@@ -1,7 +1,13 @@
 'use client';
 
 import { useAtomValue } from 'jotai';
-import { type ReactNode, type RefObject, useEffect, useRef } from 'react';
+import {
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 
 import { cn } from '@/app/(app)/shared/lib/utils';
 
@@ -14,6 +20,7 @@ import { resultsViewAtom } from '@/app/(app)/shared/store/results';
 import { useSearchResults } from '../context/search-results-context';
 import { useUrlViewState } from '../hooks/useUrlViewState';
 import { FilterPanel } from './filter/filter-panel';
+import { FilterPanelV2Refine } from './filter/filter-panel-v2';
 import { MapContainer } from './map-container';
 import { PhoneMapBar } from './phone-map-bar';
 import { ResultsSection } from './results-section';
@@ -65,6 +72,9 @@ export function SearchPageShellV2({
 
   const phoneMap = mapChosen && !wide;
 
+  const [mapOpened, setMapOpened] = useState(false);
+  if (mapChosen && !mapOpened) setMapOpened(true);
+
   const shellRef = useRef<HTMLDivElement>(null);
   useShellTop(shellRef);
 
@@ -91,6 +101,7 @@ export function SearchPageShellV2({
           legacyAiClarifyState={legacyAiClarifyState}
           onLegacyAiClarifyAction={onLegacyAiClarifyAction}
           searchIntent={searchIntent}
+          refine={<FilterPanelV2Refine />}
         />
       </div>
       {phoneMap && <PhoneMapBar />}
@@ -103,8 +114,11 @@ export function SearchPageShellV2({
             footer={resultsFooter}
             className={mapChosen ? 'max-md:hidden' : undefined}
           />
-          {(wide || mapChosen) && (
-            <MapContainer phoneView={mapChosen && !wide} />
+          {(wide || mapOpened || mapChosen) && (
+            <MapContainer
+              phoneView={!wide}
+              className={mapChosen ? undefined : 'max-md:hidden'}
+            />
           )}
           <ResultsViewToggle />
         </>

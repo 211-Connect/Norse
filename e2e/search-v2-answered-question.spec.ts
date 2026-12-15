@@ -20,7 +20,9 @@ function findUrl(): string {
 const popup = (page: Page) => page.getByTestId('landing-guide');
 
 async function answerTheQuestion(page: Page) {
-  await page.goto(findUrl(), { waitUntil: 'domcontentloaded' });
+  await page.goto(`${findUrl()}?asked=location`, {
+    waitUntil: 'domcontentloaded',
+  });
   const input = page.getByTestId('landing-input');
   test.skip(
     !(await input
@@ -35,15 +37,16 @@ async function answerTheQuestion(page: Page) {
     await expect(popup(page)).toBeVisible();
   }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
 
-  const notNow = page.getByTestId('guide-location-not-now');
   const group = popup(page).getByRole('group');
-  await expect(notNow.or(group).first()).toBeVisible({
-    timeout: SEARCH_NAV_TIMEOUT_MS,
-  });
-  if (await notNow.isVisible()) await notNow.click();
+  await expect(group).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
   await group.getByRole('button').first().click();
   const proceed = page.getByTestId('guide-continue');
   if (await proceed.isVisible()) await proceed.click();
+  const seeResults = page.getByTestId('guide-see-results');
+  await expect(async () => {
+    if (await seeResults.isVisible()) await seeResults.click();
+    await expect(page).toHaveURL(/\/search\?/, { timeout: 2000 });
+  }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
   await expect(page).toHaveURL(/\/search\?.*needs=/, {
     timeout: SEARCH_NAV_TIMEOUT_MS,
   });

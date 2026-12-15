@@ -51,6 +51,7 @@ type MapRendererProps = {
   frameKey?: string;
   frameReady?: boolean;
   framePoints?: [number, number][];
+  renderPinCard?: (cardId: string, onLeave: () => void) => React.ReactNode;
 };
 
 const MapRenderer = (props: MapRendererProps) => {
@@ -105,6 +106,7 @@ const MapRenderer = (props: MapRendererProps) => {
           frameKey={props.frameKey}
           frameReady={props.frameReady}
           framePoints={props.framePoints}
+          renderPinCard={props.renderPinCard}
           framePerson={props.framePerson}
         />
       </div>

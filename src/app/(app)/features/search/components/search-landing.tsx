@@ -65,6 +65,11 @@ export function SearchLanding() {
     setTimeout(() => document.getElementById('landing-edit')?.focus(), 0);
   };
 
+  const editSearch = () => {
+    primeKeyboard();
+    setEditing(true);
+  };
+
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const next = text.trim();
@@ -130,10 +135,7 @@ export function SearchLanding() {
                 type="button"
                 id="landing-edit"
                 aria-label={`Edit your search: ${query}`}
-                onClick={() => {
-                  primeKeyboard();
-                  setEditing(true);
-                }}
+                onClick={editSearch}
                 className="border-control-border flex min-h-12 w-full cursor-pointer items-center gap-2 rounded-lg border bg-white pl-4 text-left shadow-sm"
                 data-testid="landing-compact"
               >

@@ -27,9 +27,9 @@ interface GetDirectionsButtonProps {
   data: Resource | ResultType;
   coords?: number[] | null;
   text?: string;
-  distance?: string;
   tooltip?: string;
   tooltipCopy?: string;
+  distance?: string;
 }
 
 function buildAddressString(data: Resource | ResultType): string {
@@ -68,9 +68,9 @@ export function GetDirectionsButton({
   data,
   coords,
   text = '',
-  distance,
   tooltip,
   tooltipCopy,
+  distance,
 }: GetDirectionsButtonProps) {
   const { t } = useTranslation('common');
   const [open, setOpen] = useState(false);

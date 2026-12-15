@@ -11,7 +11,6 @@ import { ResultType } from '@/app/(app)/shared/store/results';
 import { cleanSeparators } from '@/app/(app)/shared/utils/layout-utils';
 
 import { useMapCardLink } from '../hooks/useMapCardLink';
-import { isHiddenOnCompactCard } from '../utils/compact-card';
 import { SearchCardComponentId } from '../types/card-component-ids';
 import { SearchCardLayoutConfig } from '../types/card-layout-config';
 import {
@@ -46,12 +45,21 @@ export function CardLayoutRenderer({
     return null;
   }
 
-  const itemsToRender = layout.filter(
-    (item) =>
-      shouldSearchCardComponentRender(item.componentId, result, appConfig, {
-        compact,
-      }) && !(compact && isHiddenOnCompactCard(item.componentId)),
+  const itemsToRender = layout.filter((item) =>
+    shouldSearchCardComponentRender(item.componentId, result, appConfig, {
+      compact,
+    }),
   );
+
+  const showsAddress = itemsToRender.some(
+    (item) => item.componentId === SearchCardComponentId.ADDRESS,
+  );
+  const distanceFor = (componentId: string) =>
+    compact &&
+    showsAddress &&
+    componentId === SearchCardComponentId.ACTION_BUTTONS
+      ? undefined
+      : distance;
 
   const allRenderedComponents = itemsToRender.map((item, itemIndex) => {
     const Component = getSearchCardComponentById(item.componentId);
@@ -74,8 +82,9 @@ export function CardLayoutRenderer({
           <Component
             result={result}
             customAttribute={item.customAttribute}
-            distance={distance}
+            distance={distanceFor(item.componentId)}
             rank={rank}
+            showsAddress={showsAddress}
           />
         </div>
       ),
@@ -117,18 +126,14 @@ export function CardLayoutRenderer({
             </Badge>
           )}
           {renderedComponents}
-          {distance &&
-            !compact &&
-            !itemsToRender.some(
-              (item) => item.componentId === SearchCardComponentId.ADDRESS,
-            ) && (
-              <p
-                className="text-muted-foreground text-sm"
-                data-testid="card-distance"
-              >
-                {distance}
-              </p>
-            )}
+          {distance && !compact && !showsAddress && (
+            <p
+              className="text-muted-foreground text-sm"
+              data-testid="card-distance"
+            >
+              {distance}
+            </p>
+          )}
           {footer}
         </CardContent>
       </Card>

@@ -37,8 +37,8 @@ export const ownHitsTabOf = (
   search: string,
   picked: string | null,
 ) => {
-  const { tabs, holdsOwnHits } = needTabsFor(state, search);
-  return holdsOwnHits === true ? resolveNeedTab(tabs, picked) : null;
+  const { tabs, active, holdsOwnHits } = needTabsFor(state, search);
+  return holdsOwnHits === true ? resolveNeedTab(tabs, picked, active) : null;
 };
 
 export const apiTabCountOf = (
@@ -46,8 +46,8 @@ export const apiTabCountOf = (
   search: string,
   picked: string | null,
 ) => {
-  const { tabs } = needTabsFor(state, search);
-  const active = resolveNeedTab(tabs, picked);
+  const { tabs, active: held } = needTabsFor(state, search);
+  const active = resolveNeedTab(tabs, picked, held);
   return active === ALL_RESULTS_TAB
     ? null
     : (tabs.find((tab) => tab.key === active)?.count ?? null);

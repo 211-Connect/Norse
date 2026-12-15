@@ -57,11 +57,14 @@ import {
   answeredNeedQuestionOf,
   crisisAnswerOf,
   nextV2Params,
-  popTrail,
+  answersOf,
+  backParams,
+  clearAnswersParams,
   dropNeedFromTrail,
   pushTrail,
   withoutNX,
   type AnswerHow,
+  type TrailAnswer,
   type TrailEntry,
   type V2Changes,
   type V2Question,
@@ -179,10 +182,14 @@ export function V2SeedProvider({
   seed,
   children,
 }: {
-  seed: V2Seed;
+  seed: V2Seed | undefined;
   children: ReactNode;
 }) {
-  return createElement(V2SeedContext.Provider, { value: seed }, children);
+  return createElement(
+    V2SeedContext.Provider,
+    { value: seed ?? null },
+    children,
+  );
 }
 
 export function useV2Locale(): string | undefined {
@@ -301,6 +308,10 @@ function rememberAnswer(changes: V2Changes, next: URLSearchParams) {
   }
 }
 
+export const skippedQuestionAtom = atom<
+  { query: string; id: string } | undefined
+>(undefined);
+
 export const answerTrailAtom = atomWithStorage<TrailEntry[]>(
   'v2-answer-trail',
   [],
@@ -365,27 +376,35 @@ export function useAnswerCount(): number {
 }
 
 export function useAnswerBack(placement: 'results' | 'guide' = 'results') {
-  const { query } = useV2Url();
+  const { query, params } = useV2Url();
   const pathname = usePathname();
   const router = useRouter();
   const [trail, setTrail] = useAtom(answerTrailAtom);
   const [, startTransition] = useTransition();
-  const canGoBack = popTrail(trail, query).prev !== undefined;
-  const back = useCallback(
-    (steps = 1) => {
-      const { prev, rest } = popTrail(trail, query, steps);
-      if (!prev) return;
-      setTrail(rest);
-      const params = new URLSearchParams(prev.params);
-      if (placement === 'results') params.delete('refine');
-      const history = placement === 'results' ? 'push' : 'replace';
-      startTransition(() => {
-        router[history](`${pathname}?${params.toString()}`, { scroll: false });
-      });
-    },
-    [trail, query, pathname, router, setTrail, placement],
-  );
-  return { canGoBack, back };
+  const target = backParams(trail, query, params);
+  const answered = trail.some((e) => e.query === query && e.answers);
+  const go = (next: URLSearchParams) => {
+    if (placement === 'results') next.delete('refine');
+    const history = placement === 'results' ? 'push' : 'replace';
+    startTransition(() => {
+      router[history](`${pathname}?${next.toString()}`, { scroll: false });
+    });
+  };
+  const back = () => {
+    if (!target) return;
+    setTrail(target.rest);
+    go(target.params);
+  };
+  const clearAnswers = () => {
+    setTrail(trail.filter((entry) => entry.query !== query));
+    go(clearAnswersParams(params));
+  };
+  return {
+    canGoBack: target !== null,
+    answered,
+    back,
+    clearAnswers,
+  };
 }
 
 export function useV2Navigate(defaultHistory: 'push' | 'replace' = 'push') {
@@ -406,11 +425,12 @@ export function useV2Navigate(defaultHistory: 'push' | 'replace' = 'push') {
       changes: V2Changes,
       history = defaultHistory,
       answered = 'asked' in changes,
+      answers?: TrailAnswer[],
     ) => {
       const next = nextV2Params(params, changes);
       rememberAnswer(changes, next);
       if (answered) {
-        const entry = { query, params: params.toString() };
+        const entry = { query, params: params.toString(), answers };
         setTrail((trail) =>
           pushTrail(
             trail.filter((e) => e.query === query),
@@ -451,6 +471,7 @@ export function useV2Navigate(defaultHistory: 'push' | 'replace' = 'push') {
         },
         defaultHistory,
         true,
+        answersOf(question, picked, how),
       );
     },
     [marks, write, defaultHistory],

@@ -11,9 +11,7 @@ import { useSearchResults } from '../context/search-results-context';
 import { SearchCardLayoutConfig } from '../types/card-layout-config';
 import {
   groupByMatchedNeeds,
-  ALL_NEEDS_TAB,
-  ALL_RESULTS_TAB,
-  apiTabHitsOf,
+  defaultNeedTabOf,
   inNeedTab,
   isWeakMatch,
   needTabsFromApi,
@@ -33,7 +31,6 @@ import { emergencyLineHotlines } from '@/utils/emergency-hotlines';
 import { SearchRefineQuestion } from './search-follow-up';
 import { FoldLocations } from './fold-locations';
 import { NEED_TIER1_NAMES } from '../v2/need-tier1-names';
-import { NeedTabs, NeedTabsFailedNotice } from './need-tabs';
 import {
   needTabPickAtom,
   needTabsAtom,
@@ -43,7 +40,6 @@ import {
   tabTotalAtom,
   needTabSwitchingAtom,
   searchWithoutTab,
-  useSelectNeedTab,
   visibleCardIdsAtom,
 } from '../v2/need-tab-state';
 import { NoResultsCard } from './no-results-card';
@@ -72,6 +68,9 @@ import {
   hotlinesOf,
   needsNoMatchText,
   orderCrisisResults,
+  ALL_NEEDS_TAB,
+  ALL_RESULTS_TAB,
+  apiTabHitsOf,
 } from '../v2/v2-contract';
 
 type RenderResultsV2Props = {
@@ -116,13 +115,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
   );
   const tabText = {
     all: tSearch('need_tabs_all', { defaultValue: 'All results' }),
-    every: tSearch('need_tabs_every', { defaultValue: 'Matches all needs' }),
-    helps: (name: string) =>
-      tSearch('need_tabs_helps', {
-        name,
-        defaultValue: 'Helps with {{name}}',
-        interpolation: { escapeValue: false },
-      }),
+    every: tSearch('need_tabs_every', { defaultValue: 'All needs' }),
   };
   const apiTabs = useMemo(
     () =>
@@ -135,7 +128,14 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
   const pick = useAtomValue(needTabPickAtom);
   const atomSearch = searchWithoutTab(params.toString());
   const pickedTab = pickedNeedTab(pick, atomSearch, params.get('need_tab'));
-  const apiActiveTab = resolveNeedTab(apiTabs, pickedTab);
+  const defaultTab = useMemo(() => {
+    const firstPage = data?.search.hits.hits ?? [];
+    return defaultNeedTabOf(
+      firstPage.filter((hit) => !crisisIds.includes(hit._id)),
+      needs,
+    );
+  }, [data, crisisIds, needs]);
+  const apiActiveTab = resolveNeedTab(apiTabs, pickedTab, defaultTab);
   const apiTabHits = useMemo(
     () =>
       apiTabs.length > 0 ? apiTabHitsOf(data?.need_tabs, apiActiveTab) : null,
@@ -233,8 +233,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
       totalResults,
     ],
   );
-  const activeTab = resolveNeedTab(tabs, pickedTab);
-  const selectTab = useSelectNeedTab();
+  const activeTab = resolveNeedTab(tabs, pickedTab, defaultTab);
   const switching = useAtomValue(needTabSwitchingAtom);
   const setNeedTabs = useSetAtom(needTabsAtom);
   const setVisibleIds = useSetAtom(visibleCardIdsAtom);
@@ -427,12 +426,6 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
           services match your search words.
         </p>
       )}
-      <NeedTabsFailedNotice failed={tabsFailed} className="md:hidden" />
-      {showsTabs && (
-        <div className="md:hidden">
-          <NeedTabs tabs={tabs} active={activeTab} onSelect={selectTab} />
-        </div>
-      )}
       {showsTabs &&
         !switching &&
         activeTab === ALL_NEEDS_TAB &&
@@ -521,6 +514,22 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
           </>
         );
 
+        const crisisMoreToggle = (
+          <button
+            type="button"
+            aria-expanded={moreOpen}
+            data-testid="crisis-more-toggle"
+            className="text-sm font-semibold text-red-700 underline"
+            onClick={() => setMoreOpen((open) => !open)}
+          >
+            {moreOpen
+              ? t('v2_crisis_show_fewer', 'Show fewer')
+              : t('v2_crisis_show_more', 'Show more crisis lines ({{count}})', {
+                  count: crisisMore.length,
+                })}
+          </button>
+        );
+
         const crisisMoreBlock = highlighted &&
           i === crisisIds.length - 1 &&
           crisisMore.length > 0 && (
@@ -528,21 +537,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
               data-testid="crisis-more-lines"
               className="flex flex-col gap-3"
             >
-              <button
-                type="button"
-                aria-expanded={moreOpen}
-                data-testid="crisis-more-toggle"
-                className="text-sm font-semibold text-red-700 underline"
-                onClick={() => setMoreOpen((open) => !open)}
-              >
-                {moreOpen
-                  ? t('v2_crisis_show_fewer', 'Show fewer')
-                  : t(
-                      'v2_crisis_show_more',
-                      'Show more crisis lines ({{count}})',
-                      { count: crisisMore.length },
-                    )}
-              </button>
+              {!moreOpen && crisisMoreToggle}
               {moreOpen &&
                 crisisMore.map((line) => (
                   <CardLayoutRenderer
@@ -555,6 +550,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
                     }}
                   />
                 ))}
+              {moreOpen && crisisMoreToggle}
             </div>
           );
 

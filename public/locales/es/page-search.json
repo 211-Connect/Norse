@@ -74,6 +74,8 @@
   "first_page": "Ir a la primera página",
   "first_page_short": "Primera página",
   "map_legend_pin": "Resultado",
+  "need_tabs_every": "Todas las necesidades",
+  "matches_label": "Coincidencias",
   "radius_hint_point_any": "Se muestran servicios que atienden esta ubicación, estén donde estén.",
   "radius_hint_point": "Se muestran servicios que atienden esta ubicación y están a menos de {{miles}} millas de ella.",
   "map_legend_search_location": "Ubicación de búsqueda"

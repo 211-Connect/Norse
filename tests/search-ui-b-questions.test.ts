@@ -38,7 +38,7 @@ test('B1: the results panel shows one phone icon; the 911/988 chips show only wh
   const phone = read(`${APP}features/search/components/emergency-phone.tsx`);
   assert.match(phone, /group-has-\[textarea:focus\]\/bar:hidden/);
   const box = read(`${APP}shared/components/search/search-inline-box.tsx`);
-  assert.match(box, /group-has-\[textarea:focus\]\/bar:block/);
+  assert.match(box, /group-has-\[textarea:focus\]\/bar:visible/);
 });
 
 test('B3: orange only marks the crisis question (Lucas 12-11, F19)', () => {
@@ -74,19 +74,13 @@ test('B4: the results column renders the urgent slot; the side panel the rest', 
   );
   assert.match(results, /<SearchRefineQuestion slot="above" \/>/);
   const card = read(`${APP}features/search/components/search-follow-up.tsx`);
-  assert.match(
-    card,
-    /slot === 'above' \? urgent && wide : !\(urgent && wide\)/,
-  );
+  assert.match(card, /const blocking = [^;]*goesAboveResults\(v2,/);
+  assert.match(card, /const current = questionSlotOf\(\{/);
 });
 
-test('B6: a skipped question is written to the URL as unanswered marks, not kept in memory', () => {
+test('B6: /find has no Skip question and keeps no skipped list in memory', () => {
   const guide = read(`${APP}shared/components/search/search-guide.tsx`);
-  assert.match(
-    guide,
-    /const skipQuestion = \(\) => \{[^}]*writeAnswer\(question, \[\]\)/,
-  );
-  assert.doesNotMatch(guide, /useSkippedQuestions/);
+  assert.doesNotMatch(guide, /skipQuestion|useSkippedQuestions/);
 });
 
 test('B7/B8: no pick-all hint, chevron, back arrow, counts or add-more line', () => {

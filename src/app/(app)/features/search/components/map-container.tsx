@@ -41,9 +41,15 @@ import {
 } from '../v2/need-tab-state';
 import { useSearchPins } from '../hooks/useSearchPins';
 import { searchPointOf } from '../utils/fold-miles';
+import { CARD_PARAM, VIEW_PARAM } from '../v2/url-view-state';
 import { MapLegend } from './map-legend';
+import { PinCard } from './pin-card';
 
 const NO_PINS: SearchPin[] = [];
+
+const renderPinCard = (cardId: string, onLeave: () => void) => (
+  <PinCard key={cardId} cardId={cardId} onLeave={onLeave} />
+);
 
 /** About 100 m: a searched point this close to the device is the device. */
 const SAME_PLACE_MILES = 0.062;
@@ -69,7 +75,13 @@ const toMarker = (site: PinSite): MarkerDef => {
   };
 };
 
-export function MapContainer({ phoneView = false }: { phoneView?: boolean }) {
+export function MapContainer({
+  phoneView = false,
+  className,
+}: {
+  phoneView?: boolean;
+  className?: string;
+}) {
   const appConfig = useAppConfig();
   const [headerHeight, setHeaderHeight] = useState(0);
   const mapRef = useRef<HTMLDivElement>(null);
@@ -135,6 +147,9 @@ export function MapContainer({ phoneView = false }: { phoneView?: boolean }) {
   const framePerson = v2 && !townSearch ? (typedPoint ?? userCoords) : null;
   const frameKey = useMemo(() => {
     const params = new URLSearchParams(urlParams?.toString());
+    // How the search is looked at does not make it another search.
+    params.delete(VIEW_PARAM);
+    params.delete(CARD_PARAM);
     if (pinsQuery) params.delete('page');
     params.set('need_tab', activeTab);
     return params.toString();
@@ -250,6 +265,7 @@ export function MapContainer({ phoneView = false }: { phoneView?: boolean }) {
         appConfig.newLayout?.enabled && 'xl:top-[144px]',
         phoneView && 'max-md:h-full max-md:p-0',
         v2 && 'lg:static lg:h-full',
+        className,
       )}
       style={
         {
@@ -302,6 +318,7 @@ export function MapContainer({ phoneView = false }: { phoneView?: boolean }) {
             framePerson={framePerson}
             fitCentral={v2}
             {...(v2 && { frameKey, frameReady, framePoints })}
+            {...(v2 && phoneView && { renderPinCard })}
           />
           {((mapPoints && mapPoints.length > 0) ||
             regionArea ||
@@ -309,7 +326,11 @@ export function MapContainer({ phoneView = false }: { phoneView?: boolean }) {
             userLocation ||
             searchLocation) && (
             <MapLegend
-              className={phoneView ? 'max-md:top-28' : undefined}
+              className={
+                phoneView
+                  ? 'max-md:top-14 max-md:right-2 max-md:left-auto max-md:items-end'
+                  : undefined
+              }
               rows={legendRows}
               locations={{
                 user: Boolean(userLocation),

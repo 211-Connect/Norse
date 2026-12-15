@@ -616,10 +616,13 @@ const pointAt = (
     { layers: HIT_LAYERS },
   );
 
-  return (
-    features.find((feature) => feature.layer.id === HIT_LAYERS[0]) ??
-    features[0]
-  );
+  const distanceTo = ({ geometry }: MapGeoJSONFeature) => {
+    if (geometry.type !== 'Point') return Infinity;
+    const center = map.project(geometry.coordinates as [number, number]);
+    return Math.hypot(center.x - x, center.y - y);
+  };
+
+  return features.sort((a, b) => distanceTo(a) - distanceTo(b))[0];
 };
 
 /**

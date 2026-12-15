@@ -332,13 +332,10 @@ export default async function SearchPage({
       />
     );
     if (!v2) return page;
-    const bridge = (
-      <V2ResultsBridge widgetId={widgetId}>{page}</V2ResultsBridge>
-    );
-    return v2Seed ? (
-      <V2SeedProvider seed={v2Seed}>{bridge}</V2SeedProvider>
-    ) : (
-      bridge
+    return (
+      <V2SeedProvider seed={v2Seed}>
+        <V2ResultsBridge widgetId={widgetId}>{page}</V2ResultsBridge>
+      </V2SeedProvider>
     );
   };
   const listTotal = appConfig.search.showAllResultsOnMap

@@ -1,6 +1,6 @@
 'use client';
 
-import { useSetAtom } from 'jotai';
+import { useAtom, useSetAtom } from 'jotai';
 import {
   AlignJustifyIcon,
   BookOpen,
@@ -14,12 +14,10 @@ import { signOut, useSession } from 'next-auth/react';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTopLoader } from 'nextjs-toploader';
-import { useCallback, useMemo } from 'react';
+import { useEffect, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useAppConfig } from '../hooks/use-app-config';
-import { useBreakpoint } from '../hooks/use-breakpoint';
-import { useDisclosure } from '../hooks/use-disclosure';
 import {
   HEADER_DESKTOP_ID,
   HEADER_ID,
@@ -29,12 +27,11 @@ import {
 } from '../lib/constants';
 import { cn, withOptionalTrailingSlash } from '../lib/utils';
 import { QUICK_EXIT_CLASSNAME, SafeExitLink } from './safe-exit-link';
-import { dialogsAtom } from '../store/dialogs';
+import { dialogsAtom, mobileMenuOpenAtom } from '../store/dialogs';
 import { usePrintableDirectoryAccess } from '../hooks/use-printable-directory-capability';
 import { shouldShowPrintableDirectoriesLink } from '../utils/canAccessPrintableDirectories';
 import { FontSizeToggle } from './accessibility/font-size-toggle';
 import { LanguageSwitcher } from './language-switcher';
-import { HeaderMoreTools } from './header-more-tools';
 import { Link } from './link';
 import { ReportButton } from './report-button';
 import { Button, buttonVariants } from './ui/button';
@@ -56,11 +53,11 @@ export function Header() {
   const router = useRouter();
   const pathname = usePathname();
   const { start } = useTopLoader();
-  const isDesktop = useBreakpoint(1280);
 
   const session = useSession();
   const setDialogStore = useSetAtom(dialogsAtom);
-  const [opened, { toggle }] = useDisclosure(false);
+  const [opened, setOpened] = useAtom(mobileMenuOpenAtom);
+  useEffect(() => setOpened(false), [pathname, setOpened]);
 
   const requireAuthenticationForFavorites =
     appConfig.featureFlags.requireAuthenticationForFavorites;
@@ -241,13 +238,7 @@ export function Header() {
             </li>
           )),
         <LanguageSwitcher key="item-language-5" />,
-        <li key="item-favorites-6">
-          {v2 && isDesktop ? (
-            <HeaderMoreTools myStuff={myStuffButton} />
-          ) : (
-            myStuffButton
-          )}
-        </li>,
+        <li key="item-favorites-6">{myStuffButton}</li>,
         showPrintableDirectoriesLink ? (
           <li key="item-printable-directories-7">
             <Link
@@ -330,7 +321,6 @@ export function Header() {
       t,
       myStuffButton,
       v2,
-      isDesktop,
       showPrintableDirectoriesLink,
       feedbackButtonLabel,
       getAriaCurrent,
@@ -366,7 +356,7 @@ export function Header() {
       className={cn(
         'z-[3] px-3 print:hidden',
         appConfig.header?.position === 'sticky' && 'sticky top-0',
-        'max-md:transition-[transform,visibility] max-md:duration-200 max-md:[html[data-header-out]_&]:invisible max-md:[html[data-header-out]_&]:-translate-y-full',
+        'max-md:[html[data-search-stuck]_&]:mb-[38px] max-md:[html[data-search-stuck]_&]:h-[39px] max-md:[html[data-search-stuck]_&]:overflow-hidden',
         newLayoutEnabled
           ? 'py-[18px] lg:p-8'
           : 'border-b bg-white/95 shadow-xs backdrop-blur supports-[backdrop-filter]:bg-white/85',
@@ -375,7 +365,7 @@ export function Header() {
       <div
         className={cn(
           v2
-            ? 'relative flex h-[76px] items-center justify-between gap-16 px-4 py-1.5 sm:gap-4 sm:px-6 sm:py-2'
+            ? 'relative flex h-[76px] items-center justify-between gap-16 px-4 py-1.5 sm:gap-4 sm:px-6 sm:py-2 max-md:[html[data-search-stuck]_&]:h-[38px] max-md:[html[data-search-stuck]_&]:py-0'
             : 'relative flex h-[104px] items-center justify-between gap-16 px-4 py-2 sm:gap-4 sm:px-6 sm:py-3',
           newLayoutEnabled &&
             'from-header-start to-header-end rounded-xl bg-gradient-to-r',
@@ -416,7 +406,7 @@ export function Header() {
           id={HEADER_MOBILE_ID}
           className="flex w-full flex-1 justify-end xl:hidden"
         >
-          <Sheet open={opened} onOpenChange={toggle}>
+          <Sheet open={opened} onOpenChange={setOpened}>
             <SheetTrigger
               aria-label="Toggle navigation menu"
               className="focus-visible:ring-ring rounded-md focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"

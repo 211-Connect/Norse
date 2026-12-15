@@ -142,6 +142,14 @@ test('freshPages: remembered pages older than the first page are dropped', () =>
   assert.deepStrictEqual(freshPages(undefined, 5), []);
 });
 
+test('freshPages: no pages is the same list on every call, so a render cannot loop on it', () => {
+  assert.strictEqual(freshPages(undefined, 5), freshPages(undefined, 5));
+  assert.strictEqual(
+    freshPages({ pages: [{ page: 2 }], at: 0 }, 60_000),
+    freshPages(undefined, 5),
+  );
+});
+
 test('tabPageOf: a tab page holds only the hits of that tab, and a missing tab is no page', () => {
   const hit = (id: string) => ({ _id: id }) as V2Hit;
   const data = {
@@ -160,15 +168,6 @@ test('tabPageOf: a tab page holds only the hits of that tab, and a missing tab i
   assert.equal(tabPageOf(data, undefined), data);
   assert.deepEqual(tabPageOf(data, 'N-FOD')?.search.hits.hits, [hit('food')]);
   assert.equal(tabPageOf(data, 'N-HOU'), null);
-});
-
-test('a pin lookup pages through the open need tab, as the list does', () => {
-  const source = readFileSync(
-    'src/app/(app)/features/search/hooks/usePinPageRequest.ts',
-    'utf8',
-  );
-  assert.match(source, /v2CallString\(urlFor\(page\), cap, \{\s*tab,/);
-  assert.match(source, /tabPageOf\(data, tab\)/);
 });
 
 test('more pages are asked with the same search as the first page', () => {

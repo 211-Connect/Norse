@@ -11,6 +11,8 @@ export type V2Option = {
 
   preselected?: boolean;
 
+  secondary?: boolean;
+
   urgency?: 'U-1';
 };
 
@@ -191,6 +193,25 @@ export const styleOf = (q: PlacementInput): QuestionStyle =>
 
 export const isUrgentQuestion = (q: Pick<V2Question, 'type'>) =>
   canonicalType(q.type) !== 'need';
+
+export const goesAboveResults = (q: PlacementInput, inCrisis: boolean) =>
+  canonicalType(q.type) === 'emergency' ||
+  (!inCrisis && placementOf(q) === 'before_results');
+
+export type QuestionSlot = 'above' | 'side';
+
+export const questionSlotOf = ({
+  blocking,
+  crisisPrompt,
+  scrolledPast,
+  wide,
+}: {
+  blocking: boolean;
+  crisisPrompt: boolean;
+  scrolledPast: boolean;
+  wide: boolean | undefined;
+}): QuestionSlot =>
+  wide && (crisisPrompt || (blocking && !scrolledPast)) ? 'above' : 'side';
 
 export const isSoftEmergency = (q?: PlacementInput) =>
   Boolean(q) && placementOf(q!) !== 'popup';
@@ -396,13 +417,11 @@ export function tabScopeOf(
 type NeedTabText = {
   all: string;
   every: string;
-  helps: (name: string) => string;
 };
 
 const DEFAULT_TAB_TEXT: NeedTabText = {
   all: 'All results',
-  every: 'Matches all needs',
-  helps: (name) => `Helps with ${name}`,
+  every: 'All needs',
 };
 
 const needAreaName = (
@@ -431,7 +450,7 @@ export function needTabsFromApi(
     if (key === ALL_NEEDS_TAB)
       return [{ key, label: text.every, count, ...opens }];
     const name = needAreaName(tab.key, confirmed, labels);
-    return name ? [{ key, label: text.helps(name), count, ...opens }] : [];
+    return name ? [{ key, label: name, count, ...opens }] : [];
   });
 }
 
@@ -494,10 +513,6 @@ export function needTabsOf(
   const count = (key: string) =>
     hits.filter((hit) => inNeedTab(hit, confirmed, key)).length;
   const everyCount = areas.length > 1 ? count(ALL_NEEDS_TAB) : 0;
-  const opensHere = (key: string) =>
-    key === (areas.length === 1 ? areas[0] : ALL_NEEDS_TAB)
-      ? { default: true as const }
-      : {};
   const nameOf = (area: string) => needAreaName(area, confirmed, labels);
   return [
     { key: ALL_RESULTS_TAB, label: text.all, count: allCount },
@@ -507,16 +522,13 @@ export function needTabsOf(
             key: ALL_NEEDS_TAB,
             label: text.every,
             count: everyCount,
-            ...opensHere(ALL_NEEDS_TAB),
           },
         ]
       : []),
     ...areas.flatMap((area) => {
       const name = nameOf(area);
       const n = count(area);
-      return name && n > 0
-        ? [{ key: area, label: text.helps(name), count: n, ...opensHere(area) }]
-        : [];
+      return name && n > 0 ? [{ key: area, label: name, count: n }] : [];
     }),
   ];
 }
@@ -524,11 +536,35 @@ export function needTabsOf(
 export function resolveNeedTab(
   tabs: readonly NeedTab[],
   key: string | null,
+  fallback: string = ALL_RESULTS_TAB,
 ): string {
-  if (key && tabs.some((t) => t.key === key)) return key;
-  const opens =
-    tabs.find((t) => t.default) ?? tabs.find((t) => t.key === ALL_NEEDS_TAB);
-  return opens?.key ?? ALL_RESULTS_TAB;
+  const offered = (wanted: string) => tabs.some((t) => t.key === wanted);
+  if (key && offered(key)) return key;
+  return offered(fallback) ? fallback : ALL_RESULTS_TAB;
+}
+
+const ALL_NEEDS_MIN = 10;
+const ALL_NEEDS_TOP_RANK = 5;
+
+export function defaultNeedTabOf(
+  hits: readonly MatchedHit[],
+  confirmed: readonly string[],
+): string {
+  const areas = [...new Set(confirmed.map(topNeedOf))];
+  if (areas.length === 1) {
+    return confirmed.some((code) => code.split('-').length > 2)
+      ? areas[0]
+      : ALL_RESULTS_TAB;
+  }
+  if (areas.length < 2) return ALL_RESULTS_TAB;
+  const matchesAll = hits.map((hit) =>
+    inNeedTab(hit, confirmed, ALL_NEEDS_TAB),
+  );
+  const topRank = matchesAll.indexOf(true) + 1;
+  return matchesAll.filter(Boolean).length > ALL_NEEDS_MIN &&
+    topRank <= ALL_NEEDS_TOP_RANK
+    ? ALL_NEEDS_TAB
+    : ALL_RESULTS_TAB;
 }
 
 const PER_QUERY = [
@@ -622,7 +658,13 @@ export const withoutNeed = (
   code: string,
 ): V2Changes => ({ needs: needs.filter((n) => n !== code) });
 
-export type TrailEntry = { query: string; params: string };
+export type TrailAnswer = { value: string; label: string };
+
+export type TrailEntry = {
+  query: string;
+  params: string;
+  answers?: TrailAnswer[];
+};
 
 export function dropNeedFromTrail(
   trail: readonly TrailEntry[],
@@ -635,7 +677,13 @@ export function dropNeedFromTrail(
       .filter((need) => need && need !== code);
     if (kept.length > 0) params.set('needs', kept.join(','));
     else params.delete('needs');
-    return { ...entry, params: params.toString() };
+    return {
+      ...entry,
+      params: params.toString(),
+      ...(entry.answers && {
+        answers: entry.answers.filter((answer) => answer.value !== code),
+      }),
+    };
   });
 }
 
@@ -644,13 +692,51 @@ export const pushTrail = (
   entry: TrailEntry,
 ): TrailEntry[] => [...trail, entry];
 
-export function popTrail(
+export function answersOf(
+  question: V2Question,
+  picked: readonly string[],
+  how: AnswerHow,
+): TrailAnswer[] {
+  const chosen = question.options
+    .filter((option) => picked.includes(option.value))
+    .map(({ value, label }) => ({ value, label }));
+  if (chosen.length > 0 || how !== 'none') return chosen;
+  return [{ value: '', label: 'None of these' }];
+}
+
+export function clearAnswersParams(
+  current: Pick<URLSearchParams, 'toString'>,
+): URLSearchParams {
+  const next = new URLSearchParams(current.toString());
+  for (const key of [...ANSWER_KEYS, 'need_tab', 'page', 'card']) {
+    next.delete(key);
+  }
+  return next;
+}
+
+export function backParams(
   trail: readonly TrailEntry[],
   query: string,
-  steps = 1,
-): { prev: TrailEntry | undefined; rest: TrailEntry[] } {
+  current: Pick<URLSearchParams, 'get' | 'toString'>,
+): { params: URLSearchParams; rest: TrailEntry[] } | null {
+  const hasAnswer = ANSWER_KEYS.some(
+    (key) => key !== 'asked' && current.get(key),
+  );
+  if (!hasAnswer) return null;
   const same = trail.filter((entry) => entry.query === query);
-  return { prev: same.at(-steps), rest: same.slice(0, -steps) };
+  const at = same.map((entry) => Boolean(entry.answers)).lastIndexOf(true);
+  if (at < 0) return null;
+  const before = new URLSearchParams(same[at].params);
+  if (before.get('crisis') !== current.get('crisis')) return null;
+  const params = new URLSearchParams(current.toString());
+  for (const key of ANSWER_KEYS) {
+    params.delete(key);
+    const value = before.get(key);
+    if (value !== null) params.set(key, value);
+  }
+  params.delete('page');
+  params.delete('card');
+  return { params, rest: same.slice(0, at) };
 }
 
 export type NeedMarks = {
@@ -842,6 +928,7 @@ export function refineQuestionOf(
   response: V2Response | undefined,
   urgency: string | null | undefined,
   crisis: CrisisAnswer | null,
+  skippedId?: string,
 ): V2Question | undefined {
   const emergency = emergencyQuestionOf(response);
   if (
@@ -853,10 +940,19 @@ export function refineQuestionOf(
     return withEmergencyAnswers(emergency);
   }
   return (
+    skippedQuestionOf(response, skippedId) ??
     unansweredHighNeedOf(response) ??
     nextQuestionOf(response, REFINE_PLACEMENTS)
   );
 }
+
+const skippedQuestionOf = (
+  response: V2Response | undefined,
+  id: string | undefined,
+) =>
+  response?.clarification.questions.find(
+    (q) => q.id === id && canonicalType(q.type) !== 'emergency',
+  );
 
 const unansweredHighNeedOf = (response: V2Response | undefined) =>
   response?.clarification.questions.find(
@@ -1010,24 +1106,37 @@ export const pinsToTop = (box: { bottom: number }, pinTop: number) =>
 
 export const OPTION_LIMIT = 4;
 export const NO_MATCH_OPTION_LIMIT = 3;
+export const BLOCKING_OPTION_LIMIT = 3;
 
 export const isNoneOption = (o: Pick<V2Option, 'label' | 'value'>) =>
   /^none( of (these|the above))?$/i.test(o.label.trim()) ||
   /^(none|none_of_these|no_match)$/i.test(o.value);
 
-export function visibleOptions<T extends Pick<V2Option, 'label' | 'value'>>(
+type FoldableOption = Pick<V2Option, 'label' | 'value'> &
+  Partial<Pick<V2Option, 'secondary' | 'preselected'>>;
+
+export function visibleOptions<T extends FoldableOption>(
   q: Partial<Pick<V2Question, 'id' | 'placement'>>,
   options: T[],
   showAll: boolean,
-  limit: number = q.id === NO_MATCH_ID ? NO_MATCH_OPTION_LIMIT : OPTION_LIMIT,
+  explicitLimit?: number,
 ): { shown: T[]; hidden: number } {
+  const limit =
+    explicitLimit ??
+    (q.id === NO_MATCH_ID ? NO_MATCH_OPTION_LIMIT : OPTION_LIMIT);
   const real = isLegacyQuestion(q)
     ? options.filter((o) => !isNoneOption(o))
     : options;
-  if (showAll || real.length <= limit) {
-    return { shown: real, hidden: 0 };
-  }
-  return { shown: real.slice(0, limit), hidden: real.length - limit };
+  if (showAll) return { shown: real, hidden: 0 };
+  const confident = real.some((o) => o.secondary)
+    ? real.filter((o) => !o.secondary || o.preselected)
+    : null;
+  const shown = confident
+    ? explicitLimit === undefined
+      ? confident
+      : confident.filter((o, i) => i < limit || o.preselected)
+    : real.slice(0, limit);
+  return { shown, hidden: real.length - shown.length };
 }
 
 export const countTone = (

@@ -15,8 +15,8 @@ import {
 
 const tabs = [
   { key: 'all_results', label: 'All results', count: 9 },
-  { key: 'all_needs', label: 'Matches all needs', count: 4 },
-  { key: 'N-FOD', label: 'Helps with Food', count: 7 },
+  { key: 'all_needs', label: 'All needs', count: 4 },
+  { key: 'N-FOD', label: 'Food', count: 7 },
 ];
 const state = {
   tabs,
