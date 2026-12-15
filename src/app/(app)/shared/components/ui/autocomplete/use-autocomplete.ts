@@ -15,8 +15,11 @@ import {
 } from 'react';
 
 import { useOnPointerDownOutside } from '../../../hooks/use-on-pointer-down-outside';
+import { enterAction } from './enter-action';
 import { groupAutocompleteOptions } from './group-options';
 import { AutocompleteOption, AutocompleteProps } from './types';
+
+export const SKIP_BLUR_PICK_SELECTOR = '[data-skip-blur-pick]';
 
 /** No option highlighted: the input shows what the user typed. */
 const NONE = -1;
@@ -31,11 +34,14 @@ type UseAutocompleteParams = Pick<
   | 'blockMode'
   | 'autoSelectIndex'
   | 'autoSelectOnBlurIndex'
+  | 'skipBlurPickWhenEmpty'
   | 'onInputChange'
   | 'onCommit'
   | 'onClear'
   | 'onDecommit'
   | 'onEscape'
+  | 'loading'
+  | 'waitForOptions'
 > & { options: AutocompleteOption[] };
 
 /**
@@ -61,11 +67,14 @@ export function useAutocomplete({
   blockMode = false,
   autoSelectIndex,
   autoSelectOnBlurIndex,
+  skipBlurPickWhenEmpty,
   onInputChange,
   onCommit,
   onClear,
   onDecommit,
   onEscape,
+  loading = false,
+  waitForOptions = false,
 }: UseAutocompleteParams) {
   const listboxId = useId();
   const { groups, flatOptions } = useMemo(
@@ -85,9 +94,13 @@ export function useAutocomplete({
   const isComposingRef = useRef(false);
   /** The user is touching/scrolling the list itself: keep it open on blur. */
   const keepOpenOnBlurRef = useRef(false);
+  const skipBlurPickRef = useRef(false);
   /** Focus is being restored programmatically (after clearing): don't open. */
   const skipNextFocusOpenRef = useRef(false);
   const openOnFocusTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const pendingCommitRef = useRef<{ form: HTMLFormElement | null } | null>(
+    null,
+  );
 
   // The caller owns the committed value; mirror outside changes into the
   // field (e.g. "Everywhere" after clearing, or "use my location").
@@ -161,7 +174,22 @@ export function useAutocomplete({
     commit(option?.value ?? inputText, option);
   };
 
+  const mustWait = () => enterAction({ waitForOptions, loading }) === 'wait';
+
+  useEffect(() => {
+    const pending = pendingCommitRef.current;
+    if (!pending || loading) return;
+    pendingCommitRef.current = null;
+    closeList();
+    commitFromKeyboard();
+    if (pending.form) {
+      const { form } = pending;
+      setTimeout(() => form.requestSubmit(), 0);
+    }
+  }, [loading, flatOptions]);
+
   const type = (text: string) => {
+    pendingCommitRef.current = null;
     setActiveIndex(NONE);
     setTypedText(text);
     setInputText(text);
@@ -171,6 +199,7 @@ export function useAutocomplete({
 
   /** blockMode: a keypress replaces the whole committed value. */
   const replaceCommittedValue = (text: string) => {
+    pendingCommitRef.current = null;
     onDecommit?.(text);
     setActiveIndex(NONE);
     setTypedText(text);
@@ -256,6 +285,10 @@ export function useAutocomplete({
       case 'Tab':
         // Not prevented: focus still moves on (e.g. to the clear button).
         if (open) {
+          if (mustWait()) {
+            pendingCommitRef.current = { form: null };
+            return;
+          }
           closeList();
           commitFromKeyboard();
         }
@@ -266,6 +299,12 @@ export function useAutocomplete({
           return; // The browser submits the form natively.
         }
         event.preventDefault();
+        if (mustWait()) {
+          pendingCommitRef.current = {
+            form: event.currentTarget.closest('form'),
+          };
+          return;
+        }
         closeList();
         commitFromKeyboard();
 
@@ -333,10 +372,20 @@ export function useAutocomplete({
       keepOpenOnBlurRef.current ||
       Boolean(nextFocus && listboxRef.current?.contains(nextFocus));
 
+    const leavingToSkipPick =
+      skipBlurPickRef.current ||
+      (nextFocus instanceof Element &&
+        nextFocus.closest(SKIP_BLUR_PICK_SELECTOR) != null);
+    skipBlurPickRef.current = false;
+
     if (
       autoSelectOnBlurIndex != null &&
+      !leavingToSkipPick &&
+      !(skipBlurPickWhenEmpty && inputText.trim() === '') &&
       !selectedOption &&
-      !isInteractingWithList
+      !isInteractingWithList &&
+      !mustWait() &&
+      !pendingCommitRef.current
     ) {
       const option = flatOptions[autoSelectOnBlurIndex];
       if (option) {
@@ -409,7 +458,11 @@ export function useAutocomplete({
     setOpen(false);
     setActiveIndex(NONE);
     keepOpenOnBlurRef.current = false;
+    skipBlurPickRef.current =
+      event.target instanceof Element &&
+      event.target.closest(SKIP_BLUR_PICK_SELECTOR) != null;
     inputRef.current?.blur();
+    skipBlurPickRef.current = false;
   }, []);
 
   useOnPointerDownOutside(wrapperRef, handlePointerDownOutside);

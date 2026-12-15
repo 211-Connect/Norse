@@ -4,6 +4,8 @@ import {
   trackEvent,
 } from '@/app/(app)/shared/lib/analytics';
 
+import { canonicalType, type V2Question } from './v2-contract';
+
 export type HotlineSource = 'tenant' | '911' | '988' | 'other';
 export type HotlinePlace = 'popup' | 'box' | 'line' | 'card';
 
@@ -31,6 +33,23 @@ export function hotlineSource(
   return key === '911' ? '911' : key === '988' ? '988' : 'other';
 }
 
+type QuestionRef = Pick<V2Question, 'id' | 'type'>;
+
+export const questionShownPayload = (q: QuestionRef) => ({
+  question_id: q.id,
+  type: canonicalType(q.type),
+});
+
+export const questionAnsweredPayload = (
+  q: QuestionRef,
+  answers: readonly string[],
+) => ({
+  question_id: q.id,
+  type: canonicalType(q.type),
+  answers: answers.join(','),
+  skipped: answers.length === 0 ? 'true' : 'false',
+});
+
 export const emergencyShownPayload = (
   mode: 'popup' | 'box',
   soft: boolean,
@@ -41,6 +60,23 @@ export const hotlineClickPayload = (
   place: HotlinePlace,
   tenantHotlines?: readonly unknown[] | null,
 ) => ({ source: hotlineSource(number, tenantHotlines), place });
+
+export const trackQuestionShown = (q: QuestionRef) =>
+  trackEvent(
+    AnalyticsEvent.V2QuestionShown,
+    AnalyticsTools.Umami,
+    questionShownPayload(q),
+  );
+
+export const trackQuestionAnswered = (
+  q: QuestionRef,
+  answers: readonly string[],
+) =>
+  trackEvent(
+    AnalyticsEvent.V2QuestionAnswered,
+    AnalyticsTools.Umami,
+    questionAnsweredPayload(q, answers),
+  );
 
 export const trackEmergencyShown = (mode: 'popup' | 'box', soft: boolean) =>
   trackEvent(
