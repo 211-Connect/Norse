@@ -70,9 +70,11 @@ import {
   keepsGuideOpen,
   asksLocationStep,
   blocksResultsWithoutLocation,
+  LOCATION_STEP,
   MIN_PLACE_LOADING_MS,
   placeWriteStillValid,
   showBottomBar,
+  skipLocationChanges,
 } from '@/app/(app)/features/search/v2/guide-rules';
 import {
   CLEAR_LOCATION_CHANGES,
@@ -104,7 +106,6 @@ import {
 import { LocationSearchBar } from './location-search-bar';
 import { SearchNeedInput } from './search-need-form';
 
-const LOCATION_STEP = 'location';
 
 const CARD_SCROLL_CLASS = 'overflow-y-auto overscroll-contain scroll-pb-24';
 const CARD_INNER_SCROLL_CLASS = 'overflow-hidden';
@@ -429,7 +430,6 @@ export function SearchGuideFromUrl({
     showAll,
   );
   const foldsOther = Boolean(question?.allow_other) && !showAll;
-  const canDeferLocation = showLocation && !requireLocation;
   const canSkip = !showLocation || !requireLocation;
   const canSayNone =
     onPage &&
@@ -437,7 +437,7 @@ export function SearchGuideFromUrl({
     Boolean(question) &&
     question!.none_of_these &&
     question!.options.some((o) => o.parameter === 'needs');
-  const showBar = canSkip || canDeferLocation || onPage || picks.length > 0;
+  const showBar = canSkip || onPage || picks.length > 0;
   const nothingFits = nothingFitsOf(v2, needs, notNeeded);
   const finished =
     Boolean(data) &&
@@ -514,7 +514,6 @@ export function SearchGuideFromUrl({
     clear();
     writeAnswer(question, [], {}, 'none');
   };
-  const notNow = () => write({ asked: [...asked, LOCATION_STEP] });
   const answerQuestion = (labels: string[]) => {
     if (!question) return;
     clear();
@@ -527,6 +526,7 @@ export function SearchGuideFromUrl({
     if (blocksResultsWithoutLocation({ requireLocation, hasLocation })) {
       return setLocationError(true);
     }
+    if (showLocation) return toResults(skipLocationChanges(asked));
     if (question && !picks.length && onPage) {
       setSkipped({ query, id: question.id });
     }
@@ -826,17 +826,6 @@ export function SearchGuideFromUrl({
               : 'sticky -bottom-5 z-10 -mx-5 -mb-5 border-t bg-white px-5 py-3 max-sm:flex-nowrap max-sm:gap-2 max-sm:-bottom-[calc(1.25rem+var(--exit-room))] max-sm:-mb-[calc(1.25rem+var(--exit-room))] max-sm:pb-[calc(0.75rem+var(--exit-room))]',
           )}
         >
-          {canDeferLocation && (
-            <Button
-              variant="highlight"
-              type="button"
-              className="h-auto min-h-11 rounded-lg bg-white px-5 text-base font-semibold"
-              data-testid="guide-location-not-now"
-              onClick={notNow}
-            >
-              Not now
-            </Button>
-          )}
           {picks.length > 0 && question && (
             <Button
               type="button"
