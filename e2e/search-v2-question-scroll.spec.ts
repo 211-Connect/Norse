@@ -33,13 +33,15 @@ for (const viewport of [
       await expect(question).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
       const firstId = await question.getAttribute('data-question');
       const toggle = question.getByTestId('refine-toggle');
-      if ((await toggle.getAttribute('aria-expanded')) === 'false')
-        await toggle.click();
-      await question
+      const option = question
         .getByTestId('option-card')
         .locator('button[aria-pressed="false"]')
-        .first()
-        .click();
+        .first();
+      await expect(async () => {
+        if (!(await option.isVisible())) await toggle.click();
+        await expect(option).toBeVisible({ timeout: 2000 });
+      }).toPass();
+      await option.click();
       await page.evaluate(() => window.scrollTo(0, 400));
       await page.waitForTimeout(300);
       await page.getByTestId('refine-continue').click();
@@ -74,9 +76,7 @@ test.describe('question above the results at 1280px', () => {
     await expect(leftColumn.getByTestId('search-refine-question')).toHaveCount(
       0,
     );
-    await expect(
-      page.getByTestId('result-rank').first(),
-    ).toBeInViewport();
+    await expect(page.getByTestId('result-rank').first()).toBeInViewport();
 
     await question.evaluate((card) => {
       let scroller = card.parentElement;
@@ -107,8 +107,6 @@ test.describe('question at 390px', () => {
     await expect(
       page.getByTestId('search-refine-question').filter({ visible: true }),
     ).toHaveCount(1, { timeout: SEARCH_NAV_TIMEOUT_MS });
-    await expect(
-      page.getByTestId('result-rank').first(),
-    ).toBeInViewport();
+    await expect(page.getByTestId('result-rank').first()).toBeInViewport();
   });
 });
