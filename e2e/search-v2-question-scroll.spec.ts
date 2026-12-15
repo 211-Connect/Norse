@@ -153,7 +153,10 @@ test.describe('question at 390px', () => {
         scroller?.scrollBy(0, card.getBoundingClientRect().bottom + 200);
       });
 
-      await expect(page.getByTestId('question-dock')).toBeVisible();
+      await expect(page.getByTestId('question-dock')).toHaveCount(0);
+      await expect(
+        page.locator('#filter-panel').getByTestId('refine-toggle'),
+      ).toBeVisible();
       await expect(
         page.locator('#filter-panel').getByTestId('search-refine-question'),
       ).toBeVisible();
