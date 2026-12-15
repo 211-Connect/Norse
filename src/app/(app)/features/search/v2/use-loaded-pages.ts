@@ -17,6 +17,7 @@ import {
   loadPagesThrough,
   nextPageOf,
   statusFor,
+  tabPageOf,
   withStatus,
   type LoadStatus,
   type LoadStatuses,
@@ -36,6 +37,7 @@ export type LoadedPages = {
   failed: boolean;
   loadMore: () => void;
   loadThrough: (page: number) => Promise<boolean>;
+  tab?: string;
 };
 
 export const NO_LOADED_PAGES: LoadedPages = {
@@ -140,13 +142,8 @@ export function useLoadMorePages(input: {
               limit,
             }),
           );
-          const tabHits = tab
-            ? data.need_tabs?.find((t) => t.key === tab)?.hits
-            : undefined;
-          if (tab && !tabHits) throw new Error('no tab page');
-          const view = tabHits
-            ? { ...data, search: { hits: { hits: tabHits } } }
-            : data;
+          const view = tabPageOf(data, tab);
+          if (!view) throw new Error('no tab page');
           const parsed = v2Results(view, [], input.language);
           if (!parsed) throw new Error('no page');
           return { page, results: parsed.results, hits: view.search.hits.hits };
@@ -220,5 +217,6 @@ export function useLoadMorePages(input: {
     failed,
     loadMore,
     loadThrough,
+    tab,
   };
 }

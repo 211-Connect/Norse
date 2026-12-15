@@ -26,6 +26,7 @@ import {
   v2CallString,
   v2PageLoadOptions,
 } from '../v2/use-v2-search';
+import { tabPageOf } from '../v2/loaded-pages';
 import { useLoadedPages } from '../v2/use-loaded-pages';
 import { v2PageCap } from '../v2/v2-server-plan';
 
@@ -48,7 +49,7 @@ export function usePinPageRequest() {
   const queryClient = useQueryClient();
   const router = useRouter();
   const pathname = usePathname();
-  const { pages: loadedPages, loadThrough } = useLoadedPages();
+  const { pages: loadedPages, loadThrough, tab } = useLoadedPages();
   const [arrivingCardId, setArrivingCardId] = useAtom(pinArrivalAtom);
   const isV2 = useIsV2();
 
@@ -98,10 +99,14 @@ export function usePinPageRequest() {
             v2PageLoadOptions({
               tenantId,
               locale,
-              callString: v2CallString(urlFor(page), cap),
+              callString: v2CallString(urlFor(page), cap, {
+                tab,
+                withTabs: false,
+              }),
               limit,
             }),
           )
+          .then((data) => tabPageOf(data, tab) ?? undefined)
           .catch(() => undefined),
     }).then((found) => {
       if (!found) {

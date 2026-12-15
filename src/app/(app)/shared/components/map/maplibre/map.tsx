@@ -253,12 +253,13 @@ export function Map({
   }, [frameReady]);
 
   useEffect(() => {
+    if (!isGated) return;
     const timer = window.setTimeout(
       () => setWaitOver(true),
       FIRST_FRAME_WAIT_MS,
     );
     return () => window.clearTimeout(timer);
-  }, []);
+  }, [isGated]);
 
   const fitFrame = (
     bounds: LngLatBounds,

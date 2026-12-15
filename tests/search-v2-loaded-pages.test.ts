@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import {
@@ -6,6 +7,7 @@ import {
   loadPagesThrough,
   freshPages,
   listWithLoaded,
+  tabPageOf,
   nextPageOf,
   statusFor,
 } from '../src/app/(app)/features/search/v2/loaded-pages';
@@ -13,6 +15,11 @@ import {
   needTabsFor,
   NO_NEED_TABS,
 } from '../src/app/(app)/features/search/v2/need-tab-state';
+
+import type {
+  V2Hit,
+  V2Response,
+} from '../src/app/(app)/features/search/v2/v2-contract';
 
 const base = { currentPage: 1, extraPages: 0, limit: 25, total: 118 };
 
@@ -133,4 +140,41 @@ test('freshPages: remembered pages older than the first page are dropped', () =>
   );
   assert.deepStrictEqual(freshPages({ pages, at: 1_000 }, 1_000 + 60_000), []);
   assert.deepStrictEqual(freshPages(undefined, 5), []);
+});
+
+test('tabPageOf: a tab page holds only the hits of that tab, and a missing tab is no page', () => {
+  const hit = (id: string) => ({ _id: id }) as V2Hit;
+  const data = {
+    search: { hits: { hits: [hit('all')] } },
+    need_tabs: [
+      {
+        key: 'N-FOD',
+        count: 1,
+        areas: [],
+        ids: ['food'],
+        default: false,
+        hits: [hit('food')],
+      },
+    ],
+  } as unknown as V2Response;
+  assert.equal(tabPageOf(data, undefined), data);
+  assert.deepEqual(tabPageOf(data, 'N-FOD')?.search.hits.hits, [hit('food')]);
+  assert.equal(tabPageOf(data, 'N-HOU'), null);
+});
+
+test('a pin lookup pages through the open need tab, as the list does', () => {
+  const source = readFileSync(
+    'src/app/(app)/features/search/hooks/usePinPageRequest.ts',
+    'utf8',
+  );
+  assert.match(source, /v2CallString\(urlFor\(page\), cap, \{\s*tab,/);
+  assert.match(source, /tabPageOf\(data, tab\)/);
+});
+
+test('more pages are asked with the same search as the first page', () => {
+  const source = readFileSync(
+    'src/app/(app)/features/search/components/v2-results-bridge.tsx',
+    'utf8',
+  );
+  assert.match(source, /useLoadMorePages\(\{[^}]*params: v2Params,/);
 });

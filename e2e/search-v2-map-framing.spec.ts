@@ -323,3 +323,22 @@ test.describe('v2 map card links', () => {
     }
   });
 });
+
+test('a resource page map fits once and keeps the view after that', async ({
+  page,
+}) => {
+  await page.goto(searchUrl(LOCATED), { waitUntil: 'domcontentloaded' });
+  await waitForSearchResultsSettled(page);
+  const href = await page
+    .locator('[data-search-result] a[href*="/search/"]')
+    .first()
+    .getAttribute('href');
+  await page.goto(new URL(href!, baseURL).href);
+  const map = page.getByTestId('search-map');
+  await expect(map).toHaveAttribute('data-fit-count', /\d/, {
+    timeout: UI_SHELL_TIMEOUT_MS,
+  });
+  const fits = await map.getAttribute('data-fit-count');
+  await page.waitForTimeout(5000);
+  await expect(map).toHaveAttribute('data-fit-count', fits!);
+});

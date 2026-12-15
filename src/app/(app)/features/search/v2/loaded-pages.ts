@@ -1,3 +1,5 @@
+import type { V2Response } from './v2-contract';
+
 export type NextPageInput = {
   currentPage: number;
   extraPages: number;
@@ -40,6 +42,15 @@ export function listWithLoaded<T>(
   loaded: readonly T[],
 ): T[] {
   return [...(tabFirstPage ?? firstPage), ...loaded];
+}
+
+export function tabPageOf(
+  data: V2Response,
+  tab: string | undefined,
+): V2Response | null {
+  if (!tab) return data;
+  const hits = data.need_tabs?.find((entry) => entry.key === tab)?.hits;
+  return hits ? { ...data, search: { hits: { hits } } } : null;
 }
 
 export async function loadPagesThrough<

@@ -91,7 +91,7 @@ export function V2ResultsBridge({
   }, [apiTabKey, data, i18n.language]);
   const loaded = useLoadMorePages({
     enabled: Boolean(v2) && !isPlaceholderData,
-    params,
+    params: v2Params,
     currentPage: base.currentPage,
     limit: search.resultsLimit,
     total: apiTabFirst ? (apiTabCount ?? 0) : (capped?.totalResults ?? 0),

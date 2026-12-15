@@ -203,7 +203,7 @@ const COUNT_DARKEN_STEP = 0.05;
 const MAX_COUNT_DARKEN = 0.6;
 
 /**
- * A count's colour on a light circle: the primary, as its ring, darkened only
+ * A count's colour on a light circle: the primary, darkened only
  * as far as it takes to read 3:1 against the circle, for a light primary.
  */
 export const toCountOnSubtleColor = (color: string) => {
