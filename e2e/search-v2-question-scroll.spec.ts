@@ -111,15 +111,15 @@ test.describe('question at 390px', () => {
   });
 });
 
-for (const place of ['a', 'b'] as const) {
-  test.describe(`question place ${place} at 1280px`, () => {
+{
+  test.describe('question place at 1280px', () => {
     test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
     test.use({ viewport: { width: 1280, height: 800 } });
 
     test('no jump: results stay put, one question, a small bar under the header', async ({
       page,
     }) => {
-      await page.goto(`${searchUrl('food and rent')}&qplace=${place}`, {
+      await page.goto(searchUrl('food and rent'), {
         waitUntil: 'networkidle',
       });
       const question = page
@@ -129,9 +129,7 @@ for (const place of ['a', 'b'] as const) {
       const firstCard = page.getByTestId('result-rank').first();
       await expect(firstCard).toBeInViewport();
       await expect(page.locator('#filter-panel')).toBeInViewport();
-      await expect(page.getByTestId('question-placeholder')).toHaveCount(
-        place === 'a' ? 1 : 0,
-      );
+      await expect(page.getByTestId('question-placeholder')).toHaveCount(1);
 
       const cardTop = () =>
         firstCard.evaluate((el) => {

@@ -526,15 +526,6 @@ function useScrolledPast(holderRef: MutableRefObject<HTMLDivElement | null>) {
   return { ref, watch, scrolledPast, keptHeight };
 }
 
-type QuestionPlace = 'a' | 'b';
-let chosenPlace: QuestionPlace = 'a';
-
-function questionPlaceOf(requested: string | null): QuestionPlace {
-  if (typeof window !== 'undefined' && (requested === 'a' || requested === 'b'))
-    chosenPlace = requested;
-  return chosenPlace;
-}
-
 function dockTopOf(anchor: HTMLElement) {
   for (let el = anchor.parentElement; el; el = el.parentElement) {
     const { overflowY } = getComputedStyle(el);
@@ -738,15 +729,9 @@ export function SearchRefineQuestion({
   const freshLabel = useRef(label);
   if (data && !isPlaceholderData) freshLabel.current = label;
 
-  const place = questionPlaceOf(params.get('qplace'));
   const docked = slot === 'side' && wide === true && blocking && mine;
   const reserved =
-    slot === 'side' &&
-    wide === true &&
-    blocking &&
-    !mine &&
-    view !== 'medium' &&
-    place === 'a';
+    slot === 'side' && wide === true && blocking && !mine && view !== 'medium';
 
   if (!label || refine) return null;
   if (reserved) return data ? <QuestionPlaceholder /> : null;
@@ -913,7 +898,7 @@ export function SearchRefineQuestion({
           className={cn(
             'flex flex-col gap-2 rounded-lg border px-2 py-3 md:gap-3 md:p-4',
             docked && 'question-expand',
-            docked && place === 'a' && '[--question-from:2.75rem]',
+            docked && '[--question-from:2.75rem]',
             beside && 'py-2 md:gap-2 md:py-3',
             folded && 'py-0 lg:pb-0',
             foldsOnPhone && 'max-md:py-0',
