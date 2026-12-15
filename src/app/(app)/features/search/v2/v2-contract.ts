@@ -572,7 +572,13 @@ export function defaultNeedTabOf(
   hits: readonly MatchedHit[],
   confirmed: readonly string[],
 ): string {
-  if (new Set(confirmed.map(topNeedOf)).size < 2) return ALL_RESULTS_TAB;
+  const areas = [...new Set(confirmed.map(topNeedOf))];
+  if (areas.length === 1) {
+    return confirmed.some((code) => code.split('-').length > 2)
+      ? areas[0]
+      : ALL_RESULTS_TAB;
+  }
+  if (areas.length < 2) return ALL_RESULTS_TAB;
   const matchesAll = hits.map((hit) =>
     inNeedTab(hit, confirmed, ALL_NEEDS_TAB),
   );

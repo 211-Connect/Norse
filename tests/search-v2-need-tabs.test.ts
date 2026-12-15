@@ -10,6 +10,7 @@ import {
   readNeedTabs,
   v2BodyOf,
   resolveNeedTab,
+  defaultNeedTabOf,
   tabScopeOf,
 } from '../src/app/(app)/features/search/v2/v2-contract';
 import { v2CallString } from '../src/app/(app)/features/search/v2/v2-seed';
@@ -187,6 +188,35 @@ test('resolveNeedTab: the default is Matches all needs, else All results', () =>
   const one = needTabsOf([{ matched_needs: ['N-FOD-01'] }], picked, labels);
   assert.equal(resolveNeedTab(one, null), 'all_results');
   assert.equal(resolveNeedTab([], 'N-FOD'), 'all_results');
+});
+
+const both = { matched_needs: ['N-FOD-01', 'N-HLT-01'] };
+const foodOnly = { matched_needs: ['N-FOD-01'] };
+const ranked = (bothCount: number, topRank: number) => [
+  ...Array(topRank - 1).fill(foodOnly),
+  ...Array(bothCount).fill(both),
+];
+
+test('defaultNeedTabOf: 6 services that match all needs open All results (Yakima)', () => {
+  assert.equal(defaultNeedTabOf(ranked(6, 1), picked), 'all_results');
+});
+
+test('defaultNeedTabOf: 14 such services whose first is rank 14 open All results (Seattle)', () => {
+  assert.equal(defaultNeedTabOf(ranked(14, 14), picked), 'all_results');
+});
+
+test('defaultNeedTabOf: more than 10 with the first in the top 5 opens All needs', () => {
+  assert.equal(defaultNeedTabOf(ranked(12, 2), picked), 'all_needs');
+  assert.equal(defaultNeedTabOf(ranked(11, 5), picked), 'all_needs');
+});
+
+test('defaultNeedTabOf: the edges, 10 services or rank 6, open All results', () => {
+  assert.equal(defaultNeedTabOf(ranked(10, 1), picked), 'all_results');
+  assert.equal(defaultNeedTabOf(ranked(11, 6), picked), 'all_results');
+});
+
+test('defaultNeedTabOf: one area picked without an answer inside it never opens a need view', () => {
+  assert.equal(defaultNeedTabOf(Array(20).fill(foodOnly), ['N-FOD']), 'all_results');
 });
 
 test('need_tab is cleared by a new query text and never reaches the API call', () => {
@@ -526,4 +556,29 @@ test('the page groups cards itself only when the API sent no need_tabs', async (
     source,
     /: v2 && \(highlighted \|\| !data\?\.need_tabs\)\s*\? needTabsOf\(/,
   );
+});
+
+test('defaultNeedTabOf: one area with an answer inside it opens that area (single-need switch)', () => {
+  const food = [
+    { matched_needs: ['N-FOD-01'] },
+    { matched_needs: ['N-FOD-02'] },
+  ];
+  assert.equal(defaultNeedTabOf(food, ['N-FOD-01']), 'N-FOD');
+  assert.equal(defaultNeedTabOf(food, ['N-FOD-01', 'N-FOD-02']), 'N-FOD');
+});
+
+test('defaultNeedTabOf: one area picked without an answer inside it stays on All results', () => {
+  const food = [{ matched_needs: ['N-FOD-01'] }];
+  assert.equal(defaultNeedTabOf(food, ['N-FOD']), 'all_results');
+  assert.equal(defaultNeedTabOf(food, []), 'all_results');
+});
+
+test('single-need switch resolves to the area tab when offered and falls back to All results when not', () => {
+  const food = [{ matched_needs: ['N-FOD-01'] }];
+  const tabs = needTabsOf(food, ['N-FOD-01'], labels);
+  assert.equal(
+    resolveNeedTab(tabs, null, defaultNeedTabOf(food, ['N-FOD-01'])),
+    'N-FOD',
+  );
+  assert.equal(resolveNeedTab([tabs[0]], null, 'N-FOD'), 'all_results');
 });
