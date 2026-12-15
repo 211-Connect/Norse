@@ -70,9 +70,11 @@ import {
   keepsGuideOpen,
   asksLocationStep,
   blocksResultsWithoutLocation,
+  LOCATION_STEP,
   MIN_PLACE_LOADING_MS,
   placeWriteStillValid,
   showBottomBar,
+  skipLocationChanges,
 } from '@/app/(app)/features/search/v2/guide-rules';
 import {
   CLEAR_LOCATION_CHANGES,
@@ -104,7 +106,6 @@ import {
 import { LocationSearchBar } from './location-search-bar';
 import { SearchNeedInput } from './search-need-form';
 
-const LOCATION_STEP = 'location';
 
 const CARD_SCROLL_CLASS = 'overflow-y-auto overscroll-contain scroll-pb-24';
 const CARD_INNER_SCROLL_CLASS = 'overflow-hidden';
@@ -525,6 +526,7 @@ export function SearchGuideFromUrl({
     if (blocksResultsWithoutLocation({ requireLocation, hasLocation })) {
       return setLocationError(true);
     }
+    if (showLocation) return toResults(skipLocationChanges(asked));
     if (question && !picks.length && onPage) {
       setSkipped({ query, id: question.id });
     }

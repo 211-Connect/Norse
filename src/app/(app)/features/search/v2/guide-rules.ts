@@ -4,6 +4,11 @@ import { isPickedPlace } from './landing';
 import { GUIDE_LIMIT } from './v2-contract';
 
 export const MIN_PLACE_LOADING_MS = 800;
+export const LOCATION_STEP = 'location';
+
+export function skipLocationChanges(asked: string[]): { asked: string[] } {
+  return { asked: [...asked, LOCATION_STEP] };
+}
 
 export function showBottomBar({
   waiting,
