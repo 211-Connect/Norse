@@ -62,15 +62,21 @@ test.describe('question above the results at 1280px', () => {
   test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
   test.use({ viewport: { width: 1280, height: 800 } });
 
-  test('scrolled past: compact header at top, options in the left column, one options set visible', async ({
+  test('one question on the page: above the results, then in the left column once scrolled past', async ({
     page,
   }) => {
     await page.goto(searchUrl('food and rent'), { waitUntil: 'networkidle' });
-    const question = page.getByTestId('search-refine-question');
-    const title = page.getByTestId('refine-question-title');
-    await expect(title).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
-    await expect(question).toHaveCount(1);
-    await expect(page.getByTestId('refine-compact-header')).toHaveCount(0);
+    const question = page
+      .getByTestId('search-refine-question')
+      .filter({ visible: true });
+    const leftColumn = page.locator('#filter-panel');
+    await expect(question).toHaveCount(1, { timeout: SEARCH_NAV_TIMEOUT_MS });
+    await expect(leftColumn.getByTestId('search-refine-question')).toHaveCount(
+      0,
+    );
+    await expect(
+      page.getByTestId('result-rank').first(),
+    ).toBeInViewport();
 
     await question.evaluate((card) => {
       let scroller = card.parentElement;
@@ -82,14 +88,27 @@ test.describe('question above the results at 1280px', () => {
       scroller?.scrollBy(0, card.getBoundingClientRect().bottom + 200);
     });
 
-    await expect(page.getByTestId('refine-compact-header')).toBeInViewport();
+    await expect(
+      leftColumn.getByTestId('search-refine-question'),
+    ).toBeVisible();
     await expect(question).toHaveCount(1);
     await expect(question.getByTestId('option-card').first()).toBeInViewport();
+  });
+});
+
+test.describe('question at 390px', () => {
+  test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('one question, and the first result starts in the first screen', async ({
+    page,
+  }) => {
+    await page.goto(searchUrl('food and rent'), { waitUntil: 'networkidle' });
     await expect(
-      page.getByTestId('option-card').filter({ visible: true }).first(),
-    ).toBeVisible();
-    expect(
-      await page.getByTestId('option-card').filter({ visible: true }).count(),
-    ).toBe(await question.getByTestId('option-card').count());
+      page.getByTestId('search-refine-question').filter({ visible: true }),
+    ).toHaveCount(1, { timeout: SEARCH_NAV_TIMEOUT_MS });
+    await expect(
+      page.getByTestId('result-rank').first(),
+    ).toBeInViewport();
   });
 });

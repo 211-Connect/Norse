@@ -181,3 +181,7 @@ a:not(:has(> button:only-child)):not([class*='bg-']):not(.border) {
     scrollbar-color: hsl(0 0% 45%) hsl(var(--border));
   }
 }
+
+html[data-question-moving] {
+  view-transition-name: none;
+}

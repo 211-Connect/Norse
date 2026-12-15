@@ -75,7 +75,7 @@ test('B4: the results column renders the urgent slot; the side panel the rest', 
   assert.match(results, /<SearchRefineQuestion slot="above" \/>/);
   const card = read(`${APP}features/search/components/search-follow-up.tsx`);
   assert.match(card, /const blocking = [^;]*goesAboveResults\(v2,/);
-  assert.match(card, /const mine = slot === 'above' \? above : sideSlotShows;/);
+  assert.match(card, /const current = questionSlotOf\(\{/);
 });
 
 test('B6: /find has no Skip question and keeps no skipped list in memory', () => {

@@ -183,12 +183,20 @@ export const isUrgentQuestion = (q: Pick<V2Question, 'type'>) =>
 export const goesAboveResults = (q: PlacementInput, inCrisis: boolean) =>
   isUrgentQuestion(q) || (!inCrisis && placementOf(q) === 'before_results');
 
-export type OptionsHost = 'inline' | 'side';
+export type QuestionSlot = 'above' | 'side';
 
-export const questionOptionsHostOf = (
-  card: { isIntersecting: boolean },
-  sideSlotShows: boolean,
-): OptionsHost => (card.isIntersecting || !sideSlotShows ? 'inline' : 'side');
+export const questionSlotOf = ({
+  blocking,
+  crisisPrompt,
+  scrolledPast,
+  wide,
+}: {
+  blocking: boolean;
+  crisisPrompt: boolean;
+  scrolledPast: boolean;
+  wide: boolean | undefined;
+}): QuestionSlot =>
+  wide && (crisisPrompt || (blocking && !scrolledPast)) ? 'above' : 'side';
 
 export const isSoftEmergency = (q?: PlacementInput) =>
   Boolean(q) && placementOf(q!) !== 'popup';
@@ -966,6 +974,7 @@ export const pinsToTop = (box: { bottom: number }, pinTop: number) =>
 
 export const OPTION_LIMIT = 4;
 export const NO_MATCH_OPTION_LIMIT = 3;
+export const BLOCKING_OPTION_LIMIT = 3;
 
 export const isNoneOption = (o: Pick<V2Option, 'label' | 'value'>) =>
   /^none( of (these|the above))?$/i.test(o.label.trim()) ||
