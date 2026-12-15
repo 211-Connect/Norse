@@ -5,6 +5,7 @@ import { ensureUrlProtocol } from '@/utils';
 
 import {
   crisisPinsOf,
+  needCovers,
   totalOf,
   type V2Hit,
   type V2Question,
@@ -34,7 +35,7 @@ export function hitToResult(
     _id: hit._id,
     id: source.service_at_location_id ?? null,
     alert: service.alert ?? null,
-    alertDate: service.alert_start_date ?? null,
+    alertStartDate: service.alert_start_date ?? null,
     priority: source.priority,
     serviceName: service.name ?? null,
     attribution: source.attribution ?? null,
@@ -269,7 +270,9 @@ export function helpsWithItems(
   }
   return [...byTopNeed].flatMap(([top, codes]) => {
     const name = [top, ...codes].map((c) => labels.get(c)).find(Boolean);
-    const highlight = codes.some((c) => picked.includes(c));
+    const highlight = codes.some((c) =>
+      picked.some((pick) => needCovers(pick, c)),
+    );
     return name ? [{ key: top, name, highlight }] : [];
   });
 }

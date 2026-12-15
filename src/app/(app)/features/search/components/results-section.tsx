@@ -156,9 +156,10 @@ export function ResultsSection({
       coords: toSingleString(parsedParams.coords),
       location: toSingleString(parsedParams.location),
       region: toSingleString(parsedParams.region),
+      town: toSingleString(parsedParams.town),
     };
 
-    if (parsedDistance !== undefined && !nextParams.region) {
+    if (parsedDistance !== undefined) {
       nextParams.distance = parsedDistance;
     }
 

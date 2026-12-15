@@ -3,7 +3,7 @@ import { headers } from 'next/headers';
 
 import { parseHost } from '@/app/(app)/shared/utils/parseHost';
 import { shouldBlockCrawlers } from '@/app/(app)/shared/utils/shouldBlockCrawlers';
-import { getSitemapUrls } from '@/app/(app)/features/landing-pages/server/sitemaps';
+import { getSitemapIndex } from '@/app/(app)/features/landing-pages/server/sitemaps';
 import { getTenantByHost } from '@/lib/cms/tenants';
 import { createLogger } from '@/lib/logger';
 
@@ -14,7 +14,7 @@ const log = createLogger('robots');
 /** `https://host/sitemap.xml` when the host serves a sitemap. */
 async function sitemapUrl(): Promise<string | undefined> {
   try {
-    const sitemap = await getSitemapUrls();
+    const sitemap = await getSitemapIndex();
     return sitemap ? `${sitemap.origin}/sitemap.xml` : undefined;
   } catch (err) {
     log.warn({ err }, 'Sitemap lookup failed; robots.txt names no sitemap');

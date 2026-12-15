@@ -27,7 +27,9 @@ test.describe('Search guide close button', () => {
 
       const hitTestId = await page.evaluate(
         ({ px, py }) =>
-          document.elementFromPoint(px, py)?.closest('[data-testid]')
+          document
+            .elementFromPoint(px, py)
+            ?.closest('[data-testid]')
             ?.getAttribute('data-testid') ?? null,
         { px: x, py: y },
       );

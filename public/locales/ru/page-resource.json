@@ -33,5 +33,6 @@
   "quality": "Информация о качестве",
   "contacts": "Дополнительная контактная информация",
   "quality_others": "Другие",
-  "organization_alternate_name": "Альтернативное название организации"
+  "organization_alternate_name": "Альтернативное название организации",
+  "textphone": "Текстофон"
 }

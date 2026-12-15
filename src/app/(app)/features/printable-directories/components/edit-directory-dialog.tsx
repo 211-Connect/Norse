@@ -28,6 +28,8 @@ import { usePrintableDirectoryCapability } from '@/app/(app)/shared/hooks/use-pr
 import { PrintableDirectoryDefaultQueryConfigDto } from '@/lib/api/generated/data-contracts';
 import { AccessPolicy } from '@/types/printableDirectories';
 
+import { RegionSearchBadge } from './region-search-badge';
+
 import { Checkbox } from '@/app/(app)/shared/components/ui/checkbox';
 
 import { getLanguageName } from '@/app/(app)/shared/lib/language-names';
@@ -347,11 +349,14 @@ export function EditDirectoryDialog({
         )}
 
         <div className="space-y-2">
-          <Label htmlFor="edit-directory-default-location-name">
-            {t('default_query_config.location_name_label', {
-              ns: 'page-directories',
-            })}
-          </Label>
+          <div className="flex items-center gap-2">
+            <Label htmlFor="edit-directory-default-location-name">
+              {t('default_query_config.location_name_label', {
+                ns: 'page-directories',
+              })}
+            </Label>
+            {regionId ? <RegionSearchBadge /> : null}
+          </div>
           <LocationSearchBar
             mode="standalone"
             inputId="edit-directory-default-location-name"
@@ -376,9 +381,8 @@ export function EditDirectoryDialog({
         <div className="space-y-2">
           <Label htmlFor="edit-directory-default-radius">
             {regionId
-              ? t('default_query_config.radius_area_label', {
+              ? t('default_query_config.radius_area_miles_label', {
                   ns: 'page-directories',
-                  defaultValue: 'Miles past the area (blank = Area only)',
                 })
               : t('default_query_config.radius_label', {
                   ns: 'page-directories',
@@ -393,7 +397,20 @@ export function EditDirectoryDialog({
             max={regionId ? MAX_AREA_DISTANCE_MI : 1000}
             value={defaultRadius}
             onChange={(event) => setDefaultRadius(event.target.value)}
+            aria-describedby={
+              regionId ? 'edit-directory-default-radius-help' : undefined
+            }
           />
+          {regionId ? (
+            <p
+              id="edit-directory-default-radius-help"
+              className="text-muted-foreground text-xs"
+            >
+              {t('default_query_config.radius_area_help', {
+                ns: 'page-directories',
+              })}
+            </p>
+          ) : null}
         </div>
 
         {canUploadLogo && (

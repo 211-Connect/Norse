@@ -110,16 +110,28 @@ export type V2ResponsePin = {
   needs: string[];
 };
 
+export type V2NeedTabResponse = {
+  key: string;
+  count: number | null;
+  areas: string[];
+  ids: string[];
+  default: boolean;
+  hits?: V2Hit[];
+};
+
 export type V2Response = {
   pins?: V2ResponsePin[];
   location_used?: V2LocationUsed;
   location_note?: V2LocationNote;
+  corrected_query?: string;
   facets?: V2Facet[] | Record<string, never>;
 
   resolved_location?: V2ResolvedLocation;
   search: {
     hits: { total?: { value: number } | number; hits: V2Hit[] };
   };
+  need_tabs?: V2NeedTabResponse[];
+  need_tabs_failed?: true;
 
   crisis_more?: V2Hit[];
   weak_match?: boolean;
@@ -314,6 +326,9 @@ export const isV2Body = (body: unknown): body is V2Response => {
   );
 };
 
+export const v2BodyOf = (body: unknown): V2Response | null =>
+  isV2Body(body) ? readNeedTabs(body) : null;
+
 export const emergencyQuestionOf = (response?: V2Response) =>
   response?.clarification.questions.find(
     (q) => canonicalType(q.type) === 'emergency',
@@ -337,7 +352,7 @@ export function hotlinesOf(q?: Pick<V2Question, 'hotlines'>): V2Hotline[] {
   return kept;
 }
 
-const needCovers = (pick: string, code: string) =>
+export const needCovers = (pick: string, code: string) =>
   code === pick || code.startsWith(`${pick}-`) || pick.startsWith(`${code}-`);
 
 export type NeedsGroup = 'all' | 'some' | 'none';
@@ -362,7 +377,15 @@ export function groupByMatchedNeeds(
 export const topNeedOf = (code: string) =>
   code.split('-').slice(0, 2).join('-');
 
-export type NeedTab = { key: string; label: string; count: number };
+export const ALL_RESULTS_TAB = 'all_results';
+export const ALL_NEEDS_TAB = 'all_needs';
+
+export type NeedTab = {
+  key: string;
+  label: string;
+  count: number | null;
+  default?: true;
+};
 
 type MatchedHit = { matched_needs?: readonly string[] };
 
@@ -371,8 +394,9 @@ export function inNeedTab(
   picked: readonly string[],
   key: string,
 ): boolean {
-  if (key === 'all') return true;
-  if (key === 'every') return groupByMatchedNeeds([hit], picked)[0] === 'all';
+  if (key === ALL_RESULTS_TAB) return true;
+  if (key === ALL_NEEDS_TAB)
+    return groupByMatchedNeeds([hit], picked)[0] === 'all';
   const pickedHere = picked.filter((code) => topNeedOf(code) === key);
   return (hit.matched_needs ?? []).some((code) =>
     pickedHere.some((pick) => needCovers(pick, code)),
@@ -400,6 +424,81 @@ const DEFAULT_TAB_TEXT: NeedTabText = {
   every: 'All needs',
 };
 
+const needAreaName = (
+  area: string,
+  confirmed: readonly string[],
+  labels: ReadonlyMap<string, string>,
+) =>
+  [area, ...confirmed.filter((c) => topNeedOf(c) === area)]
+    .map((c) => labels.get(c))
+    .find(Boolean);
+
+export function needTabsFromApi(
+  apiTabs: readonly V2NeedTabResponse[] | undefined,
+  confirmed: readonly string[],
+  labels: ReadonlyMap<string, string>,
+  text: NeedTabText = DEFAULT_TAB_TEXT,
+): NeedTab[] {
+  if (!apiTabs || apiTabs.length < 2 || apiTabs[0].key !== ALL_RESULTS_TAB)
+    return [];
+  return apiTabs.flatMap((tab) => {
+    const { key } = tab;
+    const { count } = tab;
+    const opens = tab.default ? { default: true as const } : {};
+    if (key === ALL_RESULTS_TAB)
+      return [{ key, label: text.all, count, ...opens }];
+    if (key === ALL_NEEDS_TAB)
+      return [{ key, label: text.every, count, ...opens }];
+    const name = needAreaName(tab.key, confirmed, labels);
+    return name ? [{ key, label: name, count, ...opens }] : [];
+  });
+}
+
+export const apiTabHitsOf = (
+  apiTabs: readonly V2NeedTabResponse[] | undefined,
+  key: string,
+): V2Hit[] | null =>
+  key === ALL_RESULTS_TAB
+    ? null
+    : (apiTabs?.find((t) => t.key === key)?.hits ?? null);
+
+function hitsByIds(
+  byId: ReadonlyMap<string, V2Hit>,
+  ids: readonly string[],
+): V2Hit[] {
+  const groups = new Set<string>();
+  return ids.flatMap((id) => {
+    const held = byId.get(id);
+    if (!held) return [];
+    const { folded: _folded, ...hit } = held;
+    const key = hit.group_key;
+    if (!key) return [hit];
+    const follows = groups.has(key);
+    groups.add(key);
+    return [follows ? { ...hit, folded: true as const } : hit];
+  });
+}
+
+export function readNeedTabs(body: V2Response): V2Response {
+  if (!body.need_tabs) return body;
+  const byId = new Map(body.search.hits.hits.map((hit) => [hit._id, hit]));
+  const needTabs = body.need_tabs.map((tab) => ({
+    ...tab,
+    hits: hitsByIds(byId, tab.ids),
+  }));
+  const main = needTabs.find((tab) => tab.key === ALL_RESULTS_TAB);
+  return {
+    ...body,
+    need_tabs: needTabs,
+    ...(main && {
+      search: {
+        ...body.search,
+        hits: { ...body.search.hits, hits: main.hits },
+      },
+    }),
+  };
+}
+
 export function needTabsOf(
   hits: readonly MatchedHit[],
   confirmed: readonly string[],
@@ -413,15 +512,18 @@ export function needTabsOf(
   }
   const count = (key: string) =>
     hits.filter((hit) => inNeedTab(hit, confirmed, key)).length;
-  const everyCount = areas.length > 1 ? count('every') : 0;
-  const nameOf = (area: string) =>
-    [area, ...confirmed.filter((c) => topNeedOf(c) === area)]
-      .map((c) => labels.get(c))
-      .find(Boolean);
+  const everyCount = areas.length > 1 ? count(ALL_NEEDS_TAB) : 0;
+  const nameOf = (area: string) => needAreaName(area, confirmed, labels);
   return [
-    { key: 'all', label: text.all, count: allCount },
+    { key: ALL_RESULTS_TAB, label: text.all, count: allCount },
     ...(everyCount > 0
-      ? [{ key: 'every', label: text.every, count: everyCount }]
+      ? [
+          {
+            key: ALL_NEEDS_TAB,
+            label: text.every,
+            count: everyCount,
+          },
+        ]
       : []),
     ...areas.flatMap((area) => {
       const name = nameOf(area);
@@ -434,11 +536,11 @@ export function needTabsOf(
 export function resolveNeedTab(
   tabs: readonly NeedTab[],
   key: string | null,
-  fallback: string = 'all',
+  fallback: string = ALL_RESULTS_TAB,
 ): string {
   const offered = (wanted: string) => tabs.some((t) => t.key === wanted);
   if (key && offered(key)) return key;
-  return offered(fallback) ? fallback : 'all';
+  return offered(fallback) ? fallback : ALL_RESULTS_TAB;
 }
 
 const ALL_NEEDS_MIN = 10;
@@ -452,15 +554,15 @@ export function defaultNeedTabOf(
   if (areas.length === 1) {
     return confirmed.some((code) => code.split('-').length > 2)
       ? areas[0]
-      : 'all';
+      : ALL_RESULTS_TAB;
   }
-  if (areas.length < 2) return 'all';
-  const matchesAll = hits.map((hit) => inNeedTab(hit, confirmed, 'every'));
+  if (areas.length < 2) return ALL_RESULTS_TAB;
+  const matchesAll = hits.map((hit) => inNeedTab(hit, confirmed, ALL_NEEDS_TAB));
   const topRank = matchesAll.indexOf(true) + 1;
   return matchesAll.filter(Boolean).length > ALL_NEEDS_MIN &&
     topRank <= ALL_NEEDS_TOP_RANK
-    ? 'every'
-    : 'all';
+    ? ALL_NEEDS_TAB
+    : ALL_RESULTS_TAB;
 }
 
 const PER_QUERY = [
@@ -473,6 +575,7 @@ const PER_QUERY = [
   'passed_needs',
   'asked',
   'town',
+  'autocorrect',
   'query_type',
   'query_label',
 ] as const;

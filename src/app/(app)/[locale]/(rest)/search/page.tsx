@@ -39,10 +39,13 @@ import { createLogger } from '@/lib/logger';
 import { type FiltersMap } from '@/types/search';
 
 import {
+  serializeSearchUrl,
   toFindResourcesQuery,
   type RawSearchParams,
 } from '@/app/(app)/features/search/intent';
+import { landingOrigin } from '@/app/(app)/features/landing-pages/server/landing-page-data';
 import { handleLegacyDeepLinks } from '@/app/(app)/features/search/utils/handleLegacyDeepLinks';
+import { taxonomyCanonicalSearch } from '@/app/(app)/features/search/utils/taxonomyCanonical';
 import { liftSearchRequest } from '@/app/(app)/features/search/utils/liftSearchRequest';
 import {
   navigateToPlaceRegion,
@@ -129,6 +132,7 @@ const getPageData = cache(async function (
   let results: ResultType[] = [];
   let totalResults = 0;
   let filters: FiltersMap = {};
+  let searchId: string | undefined;
 
   const plan = serverSearchPlan(appConfig, rawParams);
   const { callString, incoming } = v2ServerCall(
@@ -150,7 +154,7 @@ const getPageData = cache(async function (
         limit,
         appConfig.tenantId,
         appConfig.search.searchEngine,
-        { navFrom },
+        { navFrom, cacheHitEvent: { widgetId } },
       ),
   });
 
@@ -176,6 +180,7 @@ const getPageData = cache(async function (
       results = searchResult.results as ResultType[];
       totalResults = searchResult.totalResults;
       filters = searchResult.filters;
+      searchId = searchResult.searchId;
     }
   }
 
@@ -193,6 +198,7 @@ const getPageData = cache(async function (
     filters,
     results,
     totalResults,
+    searchId,
     pinsQuery,
     page,
     resources,
@@ -216,8 +222,9 @@ export const generateMetadata = async ({
 }): Promise<Metadata> => {
   const [{ locale }, rawParams] = await Promise.all([params, searchParams]);
   const appConfig = await getAppConfigWithoutHost(locale);
+  const { intent, envelope } = liftSearchRequest(rawParams);
   const searchQuery = withAppLabel(
-    toFindResourcesQuery(liftSearchRequest(rawParams).intent, {
+    toFindResourcesQuery(intent, {
       v2: appConfig.featureFlags.enableV2Api,
     }),
     appConfig.featureFlags.enableV2Api === true,
@@ -236,7 +243,23 @@ export const generateMetadata = async ({
   const title =
     parts.length > 0 ? `${parts.join(' - ')} | ${baseTitle}` : baseTitle;
 
+  const written = taxonomyCanonicalSearch(
+    intent,
+    envelope,
+    appConfig.search.searchEngine,
+  );
+  const canonical =
+    written && isV2Enabled(appConfig) && !appConfig.noindex
+      ? (await landingOrigin(appConfig)) +
+        serializeSearchUrl(
+          written.intent,
+          written.envelope,
+          locale === appConfig.i18n.defaultLocale ? '' : `/${locale}`,
+        )
+      : undefined;
+
   return {
+    ...(canonical && { alternates: { canonical } }),
     openGraph: {
       description,
       images: appConfig.brand.openGraphUrl
@@ -279,6 +302,7 @@ export default async function SearchPage({
     filters,
     results,
     totalResults,
+    searchId,
     resources,
     searchQuery,
     widgetId,
@@ -352,6 +376,7 @@ export default async function SearchPage({
           isTotalCapped: listTotal < totalResults,
           pinsQuery,
           currentPage,
+          searchId,
           filters,
           sort: searchQuery.sort ?? 'relevance',
           coordinates: searchQuery.coordinates ?? null,
@@ -359,6 +384,9 @@ export default async function SearchPage({
           regionMiles: searchQuery.region
             ? (areaDistance(searchQuery.distance) ?? 0)
             : 0,
+          pointMiles: searchQuery.region
+            ? 0
+            : Math.max(0, Number(searchQuery.distance) || 0),
         }}
       >
         {shell(isV2Enabled(appConfig))}

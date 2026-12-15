@@ -23,6 +23,8 @@ interface FetchWrapperOptions extends Omit<RequestInit, 'body'> {
   parseResponse?: boolean;
   body?: unknown; // Object bodies are stringified automatically
   telemetry?: { dependency: Dependency; operation: Operation };
+  /** Called with the headers of a 2xx response, before its body is read. */
+  onResponseHeaders?: (headers: Headers) => void;
 }
 
 const tracer = trace.getTracer('norse-app');
@@ -62,7 +64,13 @@ export async function fetchWrapper<T = any>(
   url: string,
   options: FetchWrapperOptions = {},
 ): Promise<T | null> {
-  const { parseResponse = true, body, telemetry, ...fetchOptions } = options;
+  const {
+    parseResponse = true,
+    body,
+    telemetry,
+    onResponseHeaders,
+    ...fetchOptions
+  } = options;
   const dependency = telemetry?.dependency ?? 'other';
   const operation = toOperation(dependency, telemetry?.operation ?? 'other');
   const method = (fetchOptions.method ?? 'GET').toString().toUpperCase();
@@ -104,6 +112,8 @@ export async function fetchWrapper<T = any>(
         url,
       });
     }
+
+    onResponseHeaders?.(response.headers);
 
     if (!parseResponse) {
       return response as T;

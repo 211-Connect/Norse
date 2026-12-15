@@ -37,8 +37,6 @@ interface OutcomeColumn {
   color: string;
   /** Tooltip and legend text (docs/blocked-traffic-analytics.md). */
   description: string;
-  /** Shown only when the range has counts (recorded before the split). */
-  legacy?: boolean;
 }
 
 const OUTCOMES: OutcomeColumn[] = [
@@ -80,21 +78,7 @@ const OUTCOMES: OutcomeColumn[] = [
     color: '#15803d',
     description: 'An identified bot this site allows; served.',
   },
-  {
-    key: 'shed',
-    label: 'Busy or rate limited (before the split)',
-    color: '#a78bfa',
-    description:
-      'Either load limit (429), counted before Busy and Rate limited were told apart.',
-    legacy: true,
-  },
 ];
-
-function visibleOutcomes(
-  totals: CrawlerTrafficCountsDto | undefined,
-): OutcomeColumn[] {
-  return OUTCOMES.filter((o) => !o.legacy || (totals?.[o.key] ?? 0) > 0);
-}
 
 /** Our catalog category of a crawler (docs/bot-policy.md). */
 function categoryLabel(crawler: string): string {
@@ -258,7 +242,7 @@ export default function CrawlerTrafficWidget() {
   const { loading, error, data, refetch } =
     useAnalyticsCrawlerTraffic(granularity);
 
-  const outcomes = useMemo(() => visibleOutcomes(data?.totals), [data]);
+  const outcomes = OUTCOMES;
 
   const series = useMemo(
     () =>

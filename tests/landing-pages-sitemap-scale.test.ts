@@ -18,6 +18,7 @@ import {
   SITEMAP_PAGE_SIZE,
   landingSitemapNumber,
   landingSitemapUrls,
+  landingSitemapIndexFiles,
   sitemapIndexXml,
   sitemapPage,
   sitemapPageCount,
@@ -102,7 +103,7 @@ describe(`sitemaps with ${PAGES.toLocaleString('en')} pages`, () => {
   test('the index lists every file, each within the limits', () => {
     const files = sitemapPageCount(urls);
     assert.equal(files, Math.ceil((PAGES * 2) / SITEMAP_PAGE_SIZE));
-    const index = sitemapIndexXml(urls, origin);
+    const index = sitemapIndexXml(landingSitemapIndexFiles(urls, origin));
     const locs = [...index.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
     assert.equal(locs.length, files);
     locs.forEach((loc, i) =>

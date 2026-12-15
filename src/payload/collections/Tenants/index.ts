@@ -7,6 +7,7 @@ import {
   superAdminAccess,
   superAdminOrSupportAccess,
 } from '../Users/access/roles';
+import { tenantAdminOfThisSiteFieldAccess } from './access/tenantAdminField';
 import { updateAndDeleteAccess } from './access/updateAndDelete';
 import { createUmamiWebsite } from './hooks/createUmamiWebsite';
 import { pushEnabledLocalesToCacheAfterChangeHook } from './hooks/pushEnabledLocalesToCache';
@@ -279,6 +280,57 @@ export const Tenants: CollectionConfig = {
                 condition: (data, siblingData) =>
                   siblingData?.requiresLogin || data?.auth?.requiresLogin,
               },
+            },
+          ],
+        },
+      ],
+    },
+    {
+      // docs/dev-access-gate.md: people outside the CMS who may open this
+      // Site's development site. Read by the CMS when it emails a code.
+      name: 'devSiteAccess',
+      type: 'group',
+      label: 'Development site access',
+      access: {
+        create: tenantAdminOfThisSiteFieldAccess,
+        read: tenantAdminOfThisSiteFieldAccess,
+        update: tenantAdminOfThisSiteFieldAccess,
+      },
+      admin: {
+        description:
+          "The development (test) version of this site asks visitors for a code sent to their email. This site's CMS users always get one. Add anyone else who should see it, such as partners or frontline staff testing it. Has no effect on the live site.",
+      },
+      fields: [
+        {
+          name: 'visitors',
+          label: 'Dev site visitors',
+          type: 'array',
+          labels: { singular: 'Visitor', plural: 'Visitors' },
+          fields: [
+            {
+              type: 'row',
+              fields: [
+                {
+                  name: 'email',
+                  type: 'email',
+                  required: true,
+                  hooks: {
+                    beforeValidate: [
+                      ({ value }) =>
+                        typeof value === 'string'
+                          ? value.trim().toLowerCase()
+                          : value,
+                    ],
+                  },
+                },
+                {
+                  name: 'note',
+                  type: 'text',
+                  admin: {
+                    description: 'Who they are, for your own reference.',
+                  },
+                },
+              ],
             },
           ],
         },

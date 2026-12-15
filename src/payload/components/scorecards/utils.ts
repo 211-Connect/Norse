@@ -2,14 +2,15 @@ import {
   ScorecardVersionEntryResponseDto,
   UpdateTaxonomyScorecardDto,
 } from '@/lib/api/generated/data-contracts';
-import { NEED_DEFINITIONS } from './constants';
+import { NeedDefinition } from './needVocabulary';
 
 export function buildInitialWeights(
   weights: UpdateTaxonomyScorecardDto['weights'] | undefined,
+  needs: NeedDefinition[],
 ): Record<string, string> {
   const state: Record<string, string> = {};
 
-  for (const need of NEED_DEFINITIONS) {
+  for (const need of needs) {
     const value = weights?.[need.code];
     state[need.code] =
       typeof value === 'number' && Number.isFinite(value) ? String(value) : '';

@@ -6,6 +6,7 @@ import { ScorecardVersionHistory } from './ScorecardVersionHistory';
 import { ScorecardVersionPreview } from './ScorecardVersionPreview';
 import { ScorecardWeightsTable } from './ScorecardWeightsTable';
 import { useScorecardEditor } from './useScorecardEditor';
+import { isSeedScorecard } from './needVocabulary';
 
 const formatVersionLabel = (value: string | null | undefined): string => {
   if (!value) {
@@ -37,15 +38,18 @@ const formatDateTime = (value: string | null | undefined): string => {
 
 type ScorecardEditorModalProps = {
   selectedTaxonomy: ScorecardTaxonomyItemDto;
+  v2ApiEnabled: boolean;
   onClose: () => void;
 };
 
 export function ScorecardEditorModal({
   selectedTaxonomy,
+  v2ApiEnabled,
   onClose,
 }: ScorecardEditorModalProps) {
   const {
     scorecardState,
+    vocabulary,
     weightInputs,
     validationErrors,
     applyToChildren,
@@ -63,6 +67,7 @@ export function ScorecardEditorModal({
     handleEnable,
   } = useScorecardEditor({
     selectedTaxonomy,
+    v2ApiEnabled,
   });
 
   const taxonomyCode = selectedTaxonomy.code;
@@ -123,7 +128,7 @@ export function ScorecardEditorModal({
             >
               <p style={{ margin: 0 }}>
                 <strong>Resolved from:</strong>{' '}
-                {scorecardState.response.source?.owner === 'default'
+                {isSeedScorecard(scorecardState.response.source?.owner)
                   ? 'default'
                   : 'tenant'}
               </p>
@@ -149,7 +154,7 @@ export function ScorecardEditorModal({
               </p>
             </div>
 
-            {scorecardState.response.source?.owner === 'default' && (
+            {isSeedScorecard(scorecardState.response.source?.owner) && (
               <div
                 style={{
                   border: '1px solid var(--theme-warning-400)',
@@ -164,6 +169,7 @@ export function ScorecardEditorModal({
             )}
 
             <ScorecardWeightsTable
+              vocabulary={vocabulary}
               weightInputs={weightInputs}
               validationErrors={validationErrors}
               onWeightChange={(needCode, value) =>
@@ -201,6 +207,7 @@ export function ScorecardEditorModal({
 
             {previewVersion && (
               <ScorecardVersionPreview
+                vocabulary={vocabulary}
                 previewVersion={previewVersion}
                 onClosePreview={() => setPreviewVersion(null)}
               />

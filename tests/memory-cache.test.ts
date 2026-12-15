@@ -1,8 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { isCommonSearch } from '../src/app/(app)/shared/lib/common-search';
-import type { FindResourcesQuery } from '../src/app/(app)/shared/services/search-service';
 import {
   MEMORY_CACHE_LIMITS,
   cacheFeatureOf,
@@ -45,17 +43,17 @@ test('filling one feature never evicts another', async () => {
   clearMemoryCache();
   await withCache('tenant:keep', async () => ({ id: 'keep' }), memoryOnly);
 
-  const max = MEMORY_CACHE_LIMITS.search_results!.maxEntries;
+  const max = MEMORY_CACHE_LIMITS.search_suggestions!.maxEntries;
   for (let i = 0; i < max + 50; i += 1) {
     await withCache(
-      `search_results:t:en:${i}`,
+      `search_suggestions:t:en:${i}`,
       async () => ({ results: [i] }),
       memoryOnly,
     );
   }
 
   const stats = memoryCacheStats();
-  assert.equal(stats.search_results.entries, max);
+  assert.equal(stats.search_suggestions.entries, max);
   assert.equal(stats.tenant.entries, 1);
 });
 
@@ -97,36 +95,7 @@ test('clearMemoryCache empties every feature', async () => {
   }
 });
 
-test('isCommonSearch: first page of a plain category search', () => {
-  const common = { queryType: 'taxonomy', query: 'BD-1800' };
-  assert.equal(isCommonSearch(common, 1), true);
-  assert.equal(isCommonSearch({ ...common, filters: {} }, 1), true);
-  assert.equal(
-    isCommonSearch({ ...common, filters: { lang: [] } }, 1),
-    true,
-    'an empty filter list is no filter',
-  );
-});
-
-test('isCommonSearch: anything narrower is not common', () => {
-  const common: FindResourcesQuery = {
-    queryType: 'taxonomy',
-    query: 'BD-1800',
-  };
-  const cases: [string, FindResourcesQuery, number][] = [
-    ['page 2', common, 2],
-    ['text search', { ...common, queryType: 'text' }, 1],
-    ['filters', { ...common, filters: { lang: ['es'] } }, 1],
-    ['location', { ...common, location: 'Seattle' }, 1],
-    ['coordinates', { ...common, coordinates: [-122.3, 47.6] }, 1],
-    ['region', { ...common, region: 'county:53033' }, 1],
-    ['organization', { ...common, organizationId: 'org-1' }, 1],
-  ];
-  for (const [label, query, page] of cases) {
-    assert.equal(isCommonSearch(query, page), false, label);
-  }
-});
-
-test('common search results stay in memory for 15 minutes', () => {
-  assert.equal(MEMORY_CACHE_LIMITS.search_results?.ttlSeconds, 15 * 60);
+test('search results and pins are never kept in memory', () => {
+  assert.equal(MEMORY_CACHE_LIMITS.search_results, undefined);
+  assert.equal(MEMORY_CACHE_LIMITS.search_pins, undefined);
 });

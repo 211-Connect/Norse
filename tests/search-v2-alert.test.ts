@@ -12,5 +12,5 @@ test('a v2 result keeps the service alert and its start date', () => {
   } as unknown as Parameters<typeof hitToResult>[0]);
 
   assert.equal(result.alert, 'Closed Friday');
-  assert.equal(result.alertDate, '2026-09-08');
+  assert.equal(result.alertStartDate, '2026-09-08');
 });

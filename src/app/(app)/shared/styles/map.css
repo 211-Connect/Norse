@@ -33,7 +33,7 @@
 }
 
 @media (width < 48rem) {
-  .phone-map [data-testid="map-zoom-controls"] {
-    top: 5.75rem;
+  .phone-map [data-testid='map-zoom-controls'] {
+    top: 6rem;
   }
 }

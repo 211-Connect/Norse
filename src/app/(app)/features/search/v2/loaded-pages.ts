@@ -1,3 +1,5 @@
+import type { V2Response } from './v2-contract';
+
 export type NextPageInput = {
   currentPage: number;
   extraPages: number;
@@ -34,6 +36,23 @@ export function appendNew<T extends { _id: string }>(
   return incoming.filter((item) => !seen.has(item._id));
 }
 
+export function listWithLoaded<T>(
+  firstPage: readonly T[],
+  tabFirstPage: readonly T[] | null,
+  loaded: readonly T[],
+): T[] {
+  return [...(tabFirstPage ?? firstPage), ...loaded];
+}
+
+export function tabPageOf(
+  data: V2Response,
+  tab: string | undefined,
+): V2Response | null {
+  if (!tab) return data;
+  const hits = data.need_tabs?.find((entry) => entry.key === tab)?.hits;
+  return hits ? { ...data, search: { hits: { hits } } } : null;
+}
+
 export async function loadPagesThrough<
   Page extends { results: readonly { _id: string }[] },
 >({
@@ -60,12 +79,22 @@ export async function loadPagesThrough<
   }
 }
 
-export type LoadStatus = { key: string; loading: boolean; failed: boolean };
+export type LoadStatus = { loading: boolean; failed: boolean };
+export type LoadStatuses = Readonly<Record<string, LoadStatus>>;
 
-export const statusFor = (status: LoadStatus, key: string) =>
-  status.key === key
-    ? { loading: status.loading, failed: status.failed }
-    : { loading: false, failed: false };
+const IDLE: LoadStatus = { loading: false, failed: false };
+
+export const statusFor = (statuses: LoadStatuses, key: string) =>
+  statuses[key] ?? IDLE;
+
+export const withStatus = (
+  statuses: LoadStatuses,
+  key: string,
+  change: Partial<LoadStatus>,
+): LoadStatuses => ({
+  ...statuses,
+  [key]: { ...statusFor(statuses, key), ...change },
+});
 
 const NO_REMEMBERED: never[] = [];
 

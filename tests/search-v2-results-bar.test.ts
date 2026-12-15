@@ -8,7 +8,7 @@ test('the results bar has the Matches select and the tools, with no More tools m
   const bar = read('features/search/components/results-toolbar-v2.tsx');
   assert.match(bar, /<MatchesSelect/);
   assert.match(bar, /\{tools\}/);
-  assert.doesNotMatch(bar, /more-tools|more_tools|NeedTabs/);
+  assert.doesNotMatch(bar, /more-tools|more_tools|NeedTabs(?!FailedNotice)/);
 });
 
 test('Print and Share stay in the results bar at every width, not in the header', () => {

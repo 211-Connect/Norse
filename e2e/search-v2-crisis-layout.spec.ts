@@ -45,7 +45,9 @@ for (const viewport of [
       const call988 = await page.getByTestId('crisis-call-988').boundingBox();
       const button = await notCrisis.boundingBox();
       expect(button!.y).toBeGreaterThan(call988!.y + call988!.height - 1);
-      await expect(page.getByTestId('search-refine-question')).toBeVisible({
+      await expect(
+        page.getByTestId('search-refine-question').filter({ visible: true }),
+      ).toBeVisible({
         timeout: SEARCH_NAV_TIMEOUT_MS,
       });
       await expect(card).toBeVisible();
@@ -64,7 +66,9 @@ for (const viewport of [
           timeout: 4000,
         });
       }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
-      await expect(page.getByTestId('search-refine-question')).toBeVisible();
+      await expect(
+        page.getByTestId('search-refine-question').filter({ visible: true }),
+      ).toBeVisible();
     });
 
     test('a normal query shows no crisis card', async ({ page }) => {

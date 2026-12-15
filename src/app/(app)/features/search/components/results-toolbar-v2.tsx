@@ -4,10 +4,16 @@ import { useAtomValue } from 'jotai';
 import dynamic from 'next/dynamic';
 import { type ReactNode, useEffect, useRef } from 'react';
 
-import { needTabsAtom, useSelectNeedTab } from '../v2/need-tab-state';
+import {
+  needTabsAtom,
+  needTabsFor,
+  searchWithoutTab,
+  useSelectNeedTab,
+} from '../v2/need-tab-state';
 import { useTabScrollMemory } from '../v2/use-tab-scroll-memory';
 import { RESULTS_BAR_BOTTOM_VAR } from '../v2/results-bar-offset';
 import { MatchesSelect } from './matches-select';
+import { NeedTabsFailedNotice } from './need-tabs-failed-notice';
 import { ToolbarFilterButton } from './toolbar-filter-button';
 
 const ResultsSortV2 = dynamic(() =>
@@ -17,7 +23,7 @@ const ResultsSortV2 = dynamic(() =>
 const BAR_RAISE_PX = 10;
 
 export function ResultsToolbarV2({ tools }: { tools: ReactNode }) {
-  const { tabs, active } = useAtomValue(needTabsAtom);
+  const { tabs, active, failed } = useAtomValue(needTabsAtom);
   const selectTab = useSelectNeedTab();
   useTabScrollMemory();
   const barRef = useRef<HTMLDivElement>(null);
@@ -45,6 +51,7 @@ export function ResultsToolbarV2({ tools }: { tools: ReactNode }) {
       className="bg-background isolate before:absolute before:inset-0 before:-z-10 before:bg-primary/5 after:absolute after:inset-0 after:-z-10 after:bg-muted/40 -mx-2.5 flex min-w-0 flex-col gap-2 relative border-b px-2.5 py-1.5 shadow-sm lg:sticky lg:-top-2.5 lg:-mt-2.5 lg:z-20"
       data-testid="results-bar"
     >
+      <NeedTabsFailedNotice failed={failed === true} />
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
         <ResultsSortV2 />
         {tabs.length > 0 && (

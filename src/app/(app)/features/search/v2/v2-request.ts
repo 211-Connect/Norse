@@ -24,12 +24,17 @@ export const V2_FORWARD = [
   'coords',
   'distance',
   'town',
+  'autocorrect',
   'taxonomy',
   'page',
   'sort',
   'limit',
   'include_pins',
+  'tabs',
+  'need_tab',
 ] as const;
+
+const NEED_TAB_KEY = /^(all_results|all_needs|N-[A-Z]{2,4})$/;
 
 export const V2_ROUTE_TIMEOUT_MS = 6000;
 
@@ -106,9 +111,14 @@ export function validV2Value(
     case 'sort':
       return isSortOption(raw) ? raw : null;
     case 'town':
+    case 'autocorrect':
       return raw === 'off' ? raw : null;
     case 'include_pins':
       return raw === 'true' ? raw : null;
+    case 'tabs':
+      return raw === 'need' ? raw : null;
+    case 'need_tab':
+      return NEED_TAB_KEY.test(raw) ? raw : null;
     case 'distance':
       return WHOLE_NUMBER.test(raw) ? raw : null;
     case 'coords':

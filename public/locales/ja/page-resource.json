@@ -33,5 +33,6 @@
   "quality": "品質情報",
   "contacts": "その他の連絡先情報",
   "quality_others": "その他",
-  "organization_alternate_name": "組織の別名"
+  "organization_alternate_name": "組織の別名",
+  "textphone": "テキスト電話"
 }

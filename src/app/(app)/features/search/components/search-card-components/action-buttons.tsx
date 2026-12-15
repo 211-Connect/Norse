@@ -22,9 +22,9 @@ import {
 } from '@/app/(app)/shared/utils/phone';
 import { searchCoordinatesAtom } from '@/app/(app)/shared/store/search';
 
-import { ActionTooltip, websiteHost } from './action-tooltip';
-import { addressLineSaysVirtual } from '../../utils/virtual';
 import { roundedMilesText } from '../../utils/fold-miles';
+import { addressLineSaysVirtual } from '../../utils/virtual';
+import { ActionTooltip, websiteHost } from './action-tooltip';
 import { useCompactCard } from './compact-card-context';
 import { DetailsLink } from './details-link';
 import { SearchCardComponentProps } from './types';
@@ -215,6 +215,7 @@ export function ActionButtonsComponent({
             className={cn('min-h-8 py-2 whitespace-normal', compact && 'px-1')}
             data={result}
             coords={searchCoords}
+            distance={compact ? roundedDistance : undefined}
             tooltip={
               compact
                 ? [
@@ -229,7 +230,6 @@ export function ActionButtonsComponent({
                 : undefined
             }
             tooltipCopy={compact ? result.address : undefined}
-            distance={compact ? roundedDistance : undefined}
           />
         )}
         {compact && seeMore}

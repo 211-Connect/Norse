@@ -70,5 +70,13 @@
     "purge": "Futa vipendwa vyote kutoka kwenye orodha hii",
     "delete": "Futa orodha hii",
     "share": "Shiriki orodha hii"
+  },
+  "unavailable": {
+    "title": "Hatukuweza kufungua orodha hii",
+    "description": "Orodha hii ni ya faragha, au imefutwa.",
+    "hint_owner": "Ikiwa hii ndiyo orodha yako, ingia ukitumia akaunti uliyotumia kuiunda.",
+    "hint_owner_signed_in": "Ikiwa hii ndiyo orodha yako, hakikisha umeingia ukitumia akaunti uliyotumia kuiunda.",
+    "hint_shared": "Ikiwa mtu alishiriki kiungo hiki nawe, mwombe ahakikishe kwamba orodha bado ipo na imewekwa hadharani.",
+    "sign_in": "Ingia"
   }
 }

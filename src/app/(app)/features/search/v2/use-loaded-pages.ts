@@ -5,6 +5,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useMemo,
   useRef,
   useState,
 } from 'react';
@@ -16,7 +17,10 @@ import {
   loadPagesThrough,
   nextPageOf,
   statusFor,
+  tabPageOf,
+  withStatus,
   type LoadStatus,
+  type LoadStatuses,
 } from './loaded-pages';
 import { v2CallString, v2PageLoadOptions, useV2Locale } from './use-v2-search';
 import type { V2Hit } from './v2-contract';
@@ -33,6 +37,7 @@ export type LoadedPages = {
   failed: boolean;
   loadMore: () => void;
   loadThrough: (page: number) => Promise<boolean>;
+  tab?: string;
 };
 
 export const NO_LOADED_PAGES: LoadedPages = {
@@ -71,13 +76,15 @@ export function useLoadMorePages(input: {
   tenantId: string | undefined;
   language: string;
   firstResults: readonly ResultType[];
+  tab?: string;
 }): LoadedPages {
-  const { enabled, params, currentPage, limit, total, cap, tenantId } = input;
+  const { enabled, params, currentPage, limit, total, cap, tenantId, tab } =
+    input;
   const locale = useV2Locale();
   const queryClient = useQueryClient();
   const withoutPage = new URLSearchParams(params.toString());
   withoutPage.delete('page');
-  const key = `${tenantId}|${locale}|${v2CallString(withoutPage)}|${currentPage}`;
+  const key = `${tenantId}|${locale}|${v2CallString(withoutPage)}|${currentPage}|${tab ?? ''}`;
 
   const [state, setState] = useState<{ key: string; pages: LoadedPage[] }>(
     () => ({ key, pages: freshPages(REMEMBERED.get(key), Date.now()) }),
@@ -86,12 +93,8 @@ export function useLoadMorePages(input: {
     state.key === key
       ? state.pages
       : freshPages(REMEMBERED.get(key), Date.now());
-  const [status, setStatus] = useState<LoadStatus>({
-    key,
-    loading: false,
-    failed: false,
-  });
-  const { loading, failed } = statusFor(status, key);
+  const [statuses, setStatuses] = useState<LoadStatuses>({});
+  const { loading, failed } = statusFor(statuses, key);
   const pending = useRef(new Map<string, number>());
   const queue = useRef<{ key: string; tail: Promise<unknown> }>({
     key,
@@ -110,7 +113,7 @@ export function useLoadMorePages(input: {
 
   const settle = useCallback(
     (change: Partial<LoadStatus>) =>
-      setStatus((prev) => (prev.key === key ? { ...prev, ...change } : prev)),
+      setStatuses((prev) => withStatus(prev, key, change)),
     [key],
   );
 
@@ -135,13 +138,15 @@ export function useLoadMorePages(input: {
             v2PageLoadOptions({
               tenantId,
               locale,
-              callString: v2CallString(call, cap),
+              callString: v2CallString(call, cap, { tab, withTabs: false }),
               limit,
             }),
           );
-          const parsed = v2Results(data, [], input.language);
+          const view = tabPageOf(data, tab);
+          if (!view) throw new Error('no tab page');
+          const parsed = v2Results(view, [], input.language);
           if (!parsed) throw new Error('no page');
-          return { page, results: parsed.results, hits: data.search.hits.hits };
+          return { page, results: parsed.results, hits: view.search.hits.hits };
         },
       });
       if (answer.pages.length > loaded.length) {
@@ -160,6 +165,7 @@ export function useLoadMorePages(input: {
       tenantId,
       locale,
       cap,
+      tab,
       key,
       state,
       settle,
@@ -171,7 +177,7 @@ export function useLoadMorePages(input: {
   const loadThrough = useCallback(
     (target: number) => {
       pending.current.set(key, (pending.current.get(key) ?? 0) + 1);
-      setStatus({ key, loading: true, failed: false });
+      settle({ loading: true, failed: false });
       const before =
         queue.current.key === key ? queue.current.tail : Promise.resolve();
       const run = before
@@ -196,14 +202,21 @@ export function useLoadMorePages(input: {
     void loadThrough(next);
   }, [next, key, loadThrough]);
 
+  const extraResults = useMemo(
+    () => pages.flatMap((page) => page.results),
+    [pages],
+  );
+  const extraHits = useMemo(() => pages.flatMap((page) => page.hits), [pages]);
+
   return {
     pages,
-    extraResults: pages.flatMap((page) => page.results),
-    extraHits: pages.flatMap((page) => page.hits),
+    extraResults,
+    extraHits,
     hasMore: next !== null,
     loading,
     failed,
     loadMore,
     loadThrough,
+    tab,
   };
 }

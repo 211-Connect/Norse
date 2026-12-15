@@ -22,7 +22,9 @@ function pageHeaders(req: NextRequest) {
   const value = response.headers.get(
     `x-middleware-request-${CLIENT_NAVIGATION_HEADER}`,
   );
-  return new Headers(value === null ? {} : { [CLIENT_NAVIGATION_HEADER]: value });
+  return new Headers(
+    value === null ? {} : { [CLIENT_NAVIGATION_HEADER]: value },
+  );
 }
 
 describe('client navigation header', () => {

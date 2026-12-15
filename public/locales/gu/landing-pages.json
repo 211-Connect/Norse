@@ -4,10 +4,10 @@
     "place": "{{name}}, {{state}}"
   },
   "defaults": {
-    "title": "{{location}} માં {{topic}}",
-    "description": "{{location}} માં {{topic}} શોધો: સરનામાં, સમય અને મદદ કેવી રીતે મેળવવી, {{name}} તરફથી.",
-    "h1": "{{location}} માં {{topic}}",
-    "intro": "{{location}} માં {{topic}} માટે કાર્યક્રમો અને સેવાઓ. યોગ્ય સેવા શોધવામાં મદદની જરૂર હોય તો {{phone}} પર કૉલ કરો."
+    "title": "{{topic}} માં {{location}}",
+    "description": "{{topic}} માં {{location}} શોધો: સરનામાં, સમય અને મદદ કેવી રીતે મેળવવી, {{name}} તરફથી.",
+    "h1": "{{topic}} માં {{location}}",
+    "intro": "{{topic}} માં {{location}} માટે કાર્યક્રમો અને સેવાઓ. યોગ્ય સેવા શોધવામાં મદદની જરૂર હોય તો {{phone}} પર કૉલ કરો."
   },
   "page": {
     "home": "હોમ પેજ",
@@ -20,7 +20,7 @@
     "otherCities": "{{location}} માં અન્ય શહેરો",
     "byRegion": "પ્રદેશ પ્રમાણે સેવાઓ શોધો",
     "states": "રાજ્યો",
-    "lowResults": "અમને {{place}} માં {{topic}} મળ્યું નથી, તેથી અમે {{area}} માટે પરિણામો બતાવી રહ્યા છીએ.",
+    "lowResults": "અમને {{topic}} માં {{place}} મળ્યું નથી, તેથી અમે {{area}} માટે પરિણામો બતાવી રહ્યા છીએ.",
     "dismiss": "બંધ"
   }
 }

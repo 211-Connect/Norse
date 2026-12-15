@@ -8,8 +8,9 @@ const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * The outline of the area a search is filtered to, and with a radius the
- * outline grown by it, for the map. `area` is null without a Region, while loading and
- * when it fails: the map then frames the results.
+ * outline grown by it, for the map. `area` is null without a Region, while
+ * loading and when it fails; `isError` says it failed, so the map frames the
+ * results instead of waiting for it.
  */
 export function useRegionArea(
   regionId: string | null | undefined,
@@ -18,7 +19,7 @@ export function useRegionArea(
 ) {
   const enabled = isRegionId(regionId);
   const miles = areaDistance(distance);
-  const { data, isLoading } = useQuery<RegionArea>({
+  const { data, isError, isLoading } = useQuery<RegionArea>({
     queryKey: ['region-area', regionId, miles ?? 0],
     // Keep the outline drawn while a new radius loads.
     placeholderData: (previous?: RegionArea) =>
@@ -46,5 +47,9 @@ export function useRegionArea(
     refetchOnWindowFocus: false,
   });
 
-  return { area: enabled ? (data ?? null) : null, isLoading };
+  return {
+    area: enabled ? (data ?? null) : null,
+    isError: enabled && isError && !data,
+    isLoading,
+  };
 }

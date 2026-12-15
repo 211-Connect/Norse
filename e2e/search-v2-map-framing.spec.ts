@@ -46,8 +46,11 @@ async function openMap(page: Page, params: Record<string, string>) {
   const toggle = page.getByTestId('results-view-toggle');
   await expect(toggle).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
   await expect(async () => {
-    await toggle.getByRole('button', { name: 'Map' }).click();
-    await expect(getSearchMap(page)).toBeVisible({ timeout: 3000 });
+    const button = toggle.getByRole('button', { name: 'Map' });
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'true', {
+      timeout: 3000,
+    });
   }).toPass({ timeout: UI_SHELL_TIMEOUT_MS });
 }
 
@@ -124,7 +127,9 @@ const framesOf = (page: Page) =>
   page.evaluate(() => (window as any).__frames as number[][]);
 
 const REGION = { region: 'place:5363000' };
-const SLOW_OUTLINE_MS = 4000;
+const QUICK_LOAD_MS = 2000;
+const SHOW_ANYWAY_MS = 4000;
+const LOAD_SLACK_MS = 3000;
 
 for (const viewport of VIEWPORTS) {
   test.describe(`v2 map framing at ${viewport.width}px`, () => {
@@ -147,16 +152,16 @@ for (const viewport of VIEWPORTS) {
       });
     }
 
-    test('a slow area outline never shows an unframed map', async ({
+    test('a 2 s area outline opens the map on its final frame', async ({
       page,
     }) => {
       await page.route('**/api/region-area?*', async (route) => {
-        await new Promise((resolve) => setTimeout(resolve, SLOW_OUTLINE_MS));
+        await new Promise((resolve) => setTimeout(resolve, QUICK_LOAD_MS));
         await route.continue();
       });
       await recordFrames(page);
       await openMap(page, REGION);
-      await page.waitForTimeout(SLOW_OUTLINE_MS + 6000);
+      await page.waitForTimeout(SHOW_ANYWAY_MS + 6000);
 
       const frames = await framesOf(page);
       expect(frames).toHaveLength(1);
@@ -164,14 +169,29 @@ for (const viewport of VIEWPORTS) {
       await expect(getSearchMap(page)).toHaveClass(/maplibregl-map/);
     });
 
-    test('a slow result load never shows a map without its results', async ({
+    test('a map search that never returns shows the map after 4 s', async ({
+      page,
+    }) => {
+      await page.route('**/api/region-area?*', () => {});
+      await openMap(page, REGION);
+      const map = page.getByTestId('search-map');
+      await map.waitFor({ state: 'attached', timeout: UI_SHELL_TIMEOUT_MS });
+      await expect(map).toBeHidden();
+
+      await expect(map).toBeVisible({
+        timeout: SHOW_ANYWAY_MS + LOAD_SLACK_MS,
+      });
+      await expect(map).toHaveAttribute('data-map-bounds', /,/);
+    });
+
+    test('a 2 s result load never shows a map without its results', async ({
       page,
     }) => {
       test.skip(viewport.width < 768, 'the phone map opens after the list');
       await openMap(page, REGION);
       await settledMap(page);
       await page.route('**/api/v2-search?*', async (route) => {
-        await new Promise((resolve) => setTimeout(resolve, SLOW_OUTLINE_MS));
+        await new Promise((resolve) => setTimeout(resolve, QUICK_LOAD_MS));
         await route.continue();
       });
       const box = page.locator('input:visible').first();
@@ -302,4 +322,23 @@ test.describe('v2 map card links', () => {
       expect(gap!).toBeGreaterThanOrEqual(0);
     }
   });
+});
+
+test('a resource page map fits once and keeps the view after that', async ({
+  page,
+}) => {
+  await page.goto(searchUrl(LOCATED), { waitUntil: 'domcontentloaded' });
+  await waitForSearchResultsSettled(page);
+  const href = await page
+    .locator('[data-search-result] a[href*="/search/"]')
+    .first()
+    .getAttribute('href');
+  await page.goto(new URL(href!, baseURL).href);
+  const map = page.getByTestId('search-map');
+  await expect(map).toHaveAttribute('data-fit-count', /\d/, {
+    timeout: UI_SHELL_TIMEOUT_MS,
+  });
+  const fits = await map.getAttribute('data-fit-count');
+  await page.waitForTimeout(5000);
+  await expect(map).toHaveAttribute('data-fit-count', fits!);
 });

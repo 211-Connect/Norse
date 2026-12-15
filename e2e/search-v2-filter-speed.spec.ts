@@ -29,7 +29,8 @@ function countRequests(page: Page) {
     const url = new URL(request.url());
     if (url.pathname.endsWith('/api/v2-search')) counts.v2 += 1;
     if (url.pathname.endsWith('/api/search-pins')) {
-      if (/filters/.test(decodeURIComponent(url.search))) counts.pinsFiltered += 1;
+      if (/filters/.test(decodeURIComponent(url.search)))
+        counts.pinsFiltered += 1;
       else counts.pinsUnfiltered += 1;
     }
     if (request.method() === 'POST' && request.headers()['next-action']) {
@@ -84,9 +85,18 @@ for (const viewport of [
       console.log(
         `FILTER-SPEED width=${viewport.width} ms=${ms} v2Api=${counts.v2} pinsUnfiltered=${counts.pinsUnfiltered} pinsFiltered=${counts.pinsFiltered} serverActions=${counts.actions}`,
       );
-      expect(counts.v2, 'the browser fetches the filtered search').toBeGreaterThan(0);
-      expect(counts.pinsUnfiltered, 'unfiltered pins are not fetched again').toBe(0);
-      expect(counts.actions, 'reverse geocode runs at most once').toBeLessThanOrEqual(1);
+      expect(
+        counts.v2,
+        'the browser fetches the filtered search',
+      ).toBeGreaterThan(0);
+      expect(
+        counts.pinsUnfiltered,
+        'unfiltered pins are not fetched again',
+      ).toBe(0);
+      expect(
+        counts.actions,
+        'reverse geocode runs at most once',
+      ).toBeLessThanOrEqual(1);
     });
   });
 }

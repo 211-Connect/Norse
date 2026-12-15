@@ -106,9 +106,11 @@
     "location_name_placeholder": "Seattle, WA",
     "coords_placeholder": "-122.3321,47.6062",
     "radius_label": "Default na radius",
-    "radius_area_label": "Dagdag na distansya lampas sa lugar, sa milya (iwang blangko para sa lugar lamang)",
     "radius_area_detail_label": "Dagdag na distansya lampas sa lugar",
-    "radius_placeholder": "25"
+    "radius_placeholder": "25",
+    "region_search_badge": "Paghahanap sa rehiyon",
+    "radius_area_miles_label": "Dagdag na distansya lampas sa lugar, sa milya",
+    "radius_area_help": "Iwanang blangko para sa lugar lamang."
   },
   "query_params_label": "Mga parameter ng query",
   "query_param_overrides_default_location": "Pinapalitan ng parameter ng query na ito ang default na configuration ng lokasyon",
@@ -264,5 +266,7 @@
   "scheduled_delivery_skipped_intro": "Hindi naipadala ang nakatakdang paghahatid ng {{title}} para sa {{date}}.",
   "scheduled_delivery_reason_empty": "Walang mga mapagkukunan ang direktoryo, kaya walang maipadala. Magdagdag ng mga seksyon o ayusin ang kanilang mga query.",
   "scheduled_delivery_test_rate_limited": "Maaari kang magpadala ng hanggang {{max}} na mga pagsusulit kada oras. Pakisubukang muli mamaya.",
-  "scheduled_delivery_test_empty": "Wala pang mga mapagkukunan ang direktoryong ito, kaya wala pang maipapadala."
+  "scheduled_delivery_test_empty": "Wala pang mga mapagkukunan ang direktoryong ito, kaya wala pang maipapadala.",
+  "image_unsupported_type": "Pumili ng larawang PNG, JPEG o SVG",
+  "edit_named": "I-edit {{name}}"
 }

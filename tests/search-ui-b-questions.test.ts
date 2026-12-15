@@ -38,7 +38,7 @@ test('B1: the results panel shows one phone icon; the 911/988 chips show only wh
   const phone = read(`${APP}features/search/components/emergency-phone.tsx`);
   assert.match(phone, /group-has-\[textarea:focus\]\/bar:hidden/);
   const box = read(`${APP}shared/components/search/search-inline-box.tsx`);
-  assert.match(box, /group-has-\[textarea:focus\]\/bar:block/);
+  assert.match(box, /group-has-\[textarea:focus\]\/bar:visible/);
 });
 
 test('B3: orange only marks the crisis question (Lucas 12-11, F19)', () => {

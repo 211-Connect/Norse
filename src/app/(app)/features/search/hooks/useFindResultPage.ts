@@ -6,6 +6,7 @@ import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 
 import { useSearchResults } from '../context/search-results-context';
 import { findResultPage } from '../v2/find-result-page';
+import { tabPageOf } from '../v2/loaded-pages';
 import { useLoadedPages } from '../v2/use-loaded-pages';
 import {
   useV2Locale,
@@ -29,7 +30,7 @@ export function useFindResultPage() {
   const { i18n } = useTranslation();
   const locale = useV2Locale();
   const queryClient = useQueryClient();
-  const { pages: loadedPages } = useLoadedPages();
+  const { pages: loadedPages, tab } = useLoadedPages();
   const limit = search.resultsLimit;
   const cap = limit ? v2PageCap(search, limit) : undefined;
 
@@ -61,15 +62,20 @@ export function useFindResultPage() {
               v2PageLoadOptions({
                 tenantId,
                 locale,
-                callString: v2CallString(urlFor(page), cap),
+                callString: v2CallString(urlFor(page), cap, {
+                  tab,
+                  withTabs: false,
+                }),
                 limit,
               }),
             )
+            .then((data) => tabPageOf(data, tab) ?? undefined)
             .catch(() => undefined),
       });
     },
     [
       limit,
+      tab,
       totalResults,
       cap,
       currentPage,

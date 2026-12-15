@@ -59,6 +59,10 @@ const URL_EDIT =
 
 /** Where the current URL may be edited or navigated to, how many times, and why. */
 const ALLOWED_EDITS: Record<string, { count: number; why: string }> = {
+  'app/(app)/[locale]/(rest)/dev-access/dev-access-form.tsx': {
+    count: 1,
+    why: 'after the code is accepted, a full load of the page the dev access gate stopped (docs/dev-access-gate.md); never a search URL it builds',
+  },
   'app/(app)/features/search/hooks/useUrlViewState.ts': {
     count: 2,
     why: 'view=map and card=<id> mirror client state with history.replaceState; no search key, never sent to the API (url-view-state tests)',
@@ -68,7 +72,7 @@ const ALLOWED_EDITS: Record<string, { count: number; why: string }> = {
     why: 'a pin on another page opens that page: router.push of the current search with only page changed',
   },
   'app/(app)/features/search/v2/need-tab-state.ts': {
-    count: 4,
+    count: 3,
     why: 'a need-tab click rewrites only need_tab on the current URL with replaceState; no navigation, no search',
   },
   'app/(app)/features/search/components/sort-select.tsx': {

@@ -1,13 +1,25 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import {
   appendNew,
   loadPagesThrough,
   freshPages,
+  listWithLoaded,
+  tabPageOf,
   nextPageOf,
   statusFor,
 } from '../src/app/(app)/features/search/v2/loaded-pages';
+import {
+  needTabsFor,
+  NO_NEED_TABS,
+} from '../src/app/(app)/features/search/v2/need-tab-state';
+
+import type {
+  V2Hit,
+  V2Response,
+} from '../src/app/(app)/features/search/v2/v2-contract';
 
 const base = { currentPage: 1, extraPages: 0, limit: 25, total: 118 };
 
@@ -81,6 +93,25 @@ test('loadPagesThrough: a failed page keeps the pages before it', async () => {
   assert.equal(answer.failed, true);
 });
 
+test('listWithLoaded: loaded tab pages follow the tab first page, never the All page', () => {
+  const all = [{ _id: 'a1' }, { _id: 'a2' }];
+  const tab = [{ _id: 't1' }];
+  const more = [{ _id: 't2' }];
+  assert.deepEqual(listWithLoaded(all, tab, more), [tab[0], more[0]]);
+  assert.deepEqual(listWithLoaded(all, null, more), [...all, ...more]);
+});
+
+test('needTabsFor: tab state from another search is empty', () => {
+  const state = {
+    tabs: [{ key: 'N-FOD', label: 'Food', count: 3 }],
+    active: 'N-FOD',
+    holdsOwnHits: true,
+    search: 'q=food',
+  };
+  assert.equal(needTabsFor(state, 'q=food'), state);
+  assert.equal(needTabsFor(state, 'q=rent'), NO_NEED_TABS);
+});
+
 test('nextPageOf: stops at the last page inside the result window', () => {
   const wide = { ...base, total: 50_000 };
   assert.equal(nextPageOf({ ...wide, extraPages: 398 }), 400);
@@ -90,7 +121,7 @@ test('nextPageOf: stops at the last page inside the result window', () => {
 });
 
 test('statusFor: a load state belongs to the search that started it', () => {
-  const status = { key: 'a', loading: true, failed: true };
+  const status = { a: { loading: true, failed: true } };
   assert.deepStrictEqual(statusFor(status, 'a'), {
     loading: true,
     failed: true,
@@ -117,4 +148,32 @@ test('freshPages: no pages is the same list on every call, so a render cannot lo
     freshPages({ pages: [{ page: 2 }], at: 0 }, 60_000),
     freshPages(undefined, 5),
   );
+});
+
+test('tabPageOf: a tab page holds only the hits of that tab, and a missing tab is no page', () => {
+  const hit = (id: string) => ({ _id: id }) as V2Hit;
+  const data = {
+    search: { hits: { hits: [hit('all')] } },
+    need_tabs: [
+      {
+        key: 'N-FOD',
+        count: 1,
+        areas: [],
+        ids: ['food'],
+        default: false,
+        hits: [hit('food')],
+      },
+    ],
+  } as unknown as V2Response;
+  assert.equal(tabPageOf(data, undefined), data);
+  assert.deepEqual(tabPageOf(data, 'N-FOD')?.search.hits.hits, [hit('food')]);
+  assert.equal(tabPageOf(data, 'N-HOU'), null);
+});
+
+test('more pages are asked with the same search as the first page', () => {
+  const source = readFileSync(
+    'src/app/(app)/features/search/components/v2-results-bridge.tsx',
+    'utf8',
+  );
+  assert.match(source, /useLoadMorePages\(\{[^}]*params: v2Params,/);
 });

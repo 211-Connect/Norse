@@ -27,14 +27,14 @@ export function Footer() {
       )}
     >
       {appConfig.footer?.disclaimer && (
-        <p
+        <div
           className={cn(
             'text-muted-foreground mb-4 max-w-prose text-sm',
             v2 && 'mb-1 text-xs',
           )}
         >
           {parseHtml(appConfig.footer.disclaimer)}
-        </p>
+        </div>
       )}
       <div
         className={cn(
