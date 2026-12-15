@@ -18,7 +18,6 @@ import { useEffect, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useAppConfig } from '../hooks/use-app-config';
-import { useBreakpoint } from '../hooks/use-breakpoint';
 import {
   HEADER_DESKTOP_ID,
   HEADER_ID,
@@ -33,7 +32,6 @@ import { usePrintableDirectoryAccess } from '../hooks/use-printable-directory-ca
 import { shouldShowPrintableDirectoriesLink } from '../utils/canAccessPrintableDirectories';
 import { FontSizeToggle } from './accessibility/font-size-toggle';
 import { LanguageSwitcher } from './language-switcher';
-import { HeaderMoreTools } from './header-more-tools';
 import { Link } from './link';
 import { ReportButton } from './report-button';
 import { Button, buttonVariants } from './ui/button';
@@ -55,7 +53,6 @@ export function Header() {
   const router = useRouter();
   const pathname = usePathname();
   const { start } = useTopLoader();
-  const isDesktop = useBreakpoint(1280);
 
   const session = useSession();
   const setDialogStore = useSetAtom(dialogsAtom);
@@ -241,13 +238,7 @@ export function Header() {
             </li>
           )),
         <LanguageSwitcher key="item-language-5" />,
-        <li key="item-favorites-6">
-          {v2 && isDesktop ? (
-            <HeaderMoreTools myStuff={myStuffButton} />
-          ) : (
-            myStuffButton
-          )}
-        </li>,
+        <li key="item-favorites-6">{myStuffButton}</li>,
         showPrintableDirectoriesLink ? (
           <li key="item-printable-directories-7">
             <Link
@@ -330,7 +321,6 @@ export function Header() {
       t,
       myStuffButton,
       v2,
-      isDesktop,
       showPrintableDirectoriesLink,
       feedbackButtonLabel,
       getAriaCurrent,

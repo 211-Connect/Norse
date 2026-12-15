@@ -1232,3 +1232,40 @@ test('crisis (Norse-API reply): strong danger keeps every need question beside t
   assert.deepEqual(needsAbove('strong', true), []);
   assert.deepEqual(needsAbove('strong', false), []);
 });
+
+const optionsNamed = (...specs: [string, boolean?, boolean?][]) =>
+  specs.map(([value, secondary, preselected]) => ({
+    label: value,
+    value,
+    secondary,
+    preselected,
+  }));
+const areaQ = { id: 'area:N-REL', placement: 'with_results' } as const;
+
+test('visibleOptions: secondary options hide behind Show more and are counted', () => {
+  const options = optionsNamed(['a'], ['b'], ['c', true], ['d', true]);
+  const folded = visibleOptions(areaQ, options, false);
+  assert.deepEqual(
+    folded.shown.map((o) => o.value),
+    ['a', 'b'],
+  );
+  assert.equal(folded.hidden, 2);
+  assert.equal(visibleOptions(areaQ, options, true).shown.length, 4);
+});
+
+test('visibleOptions: a pre-ticked secondary option still shows', () => {
+  const options = optionsNamed(['a'], ['b', true, true], ['c', true]);
+  const folded = visibleOptions(areaQ, options, false);
+  assert.deepEqual(
+    folded.shown.map((o) => o.value),
+    ['a', 'b'],
+  );
+  assert.equal(folded.hidden, 1);
+});
+
+test('visibleOptions: with no secondary flag the first 4 show, as before', () => {
+  const options = optionsNamed(['a'], ['b'], ['c'], ['d'], ['e']);
+  const folded = visibleOptions(areaQ, options, false);
+  assert.equal(folded.shown.length, 4);
+  assert.equal(folded.hidden, 1);
+});

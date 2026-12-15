@@ -35,6 +35,8 @@ import {
   QuerySourceParams,
   toQuerySourceParams,
 } from '@/app/(app)/shared/utils/printableDirectoryQueryParams';
+import { cn } from '@/app/(app)/shared/lib/utils';
+import { TAP_AREA_BELOW_MD_CLASS } from '@/app/(app)/shared/lib/tap-area';
 import { PRINTABLE_DIRECTORY_CONTEXT_PARAMS } from '@/app/(app)/shared/utils/printableDirectorySearchContext';
 import { PrintableDirectorySearchContext } from '@/app/(app)/shared/hooks/use-printable-directory-search-context';
 import { createPrintableDirectorySection } from '@/app/(app)/shared/serverActions/printableDirectories/createPrintableDirectorySection';
@@ -64,6 +66,7 @@ type SaveSourceToDirectoryButtonProps = {
   triggerAriaLabel?: string;
   triggerDisabled?: boolean;
   triggerMode?: 'button' | 'icon';
+  compactBelowMd?: boolean;
   /**
    * The directory section (and source) the user came from. When set, Save
    * targets it directly — updating the source, or adding to the section —
@@ -104,6 +107,7 @@ export function SaveSourceToDirectoryButton({
   triggerAriaLabel,
   triggerDisabled,
   triggerMode = 'button',
+  compactBelowMd,
   directoryContext,
 }: SaveSourceToDirectoryButtonProps) {
   const { t, i18n } = useTranslation(['common']);
@@ -464,13 +468,19 @@ export function SaveSourceToDirectoryButton({
         <Button
           size="default"
           variant="outline"
-          className="gap-2"
+          className={cn(
+            'gap-2',
+            compactBelowMd &&
+              cn('max-md:size-9 max-md:px-0', TAP_AREA_BELOW_MD_CLASS),
+          )}
           onClick={openDialog}
           disabled={isSaving || triggerDisabled}
           aria-label={triggerAriaLabel}
         >
           <BookPlus className="size-4" />
-          <span>{resolvedTriggerLabel}</span>
+          <span className={cn(compactBelowMd && 'max-md:sr-only')}>
+            {resolvedTriggerLabel}
+          </span>
         </Button>
       )}
 

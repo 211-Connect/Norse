@@ -8,6 +8,7 @@ type SaveQueryToDirectoryButtonProps = {
   queryParams: Record<string, unknown>;
   directoryContext: PrintableDirectorySearchContext | null;
   disabled?: boolean;
+  compactBelowMd?: boolean;
 };
 
 export function SaveQueryToDirectoryButton({
@@ -15,11 +16,13 @@ export function SaveQueryToDirectoryButton({
   queryParams,
   directoryContext,
   disabled,
+  compactBelowMd,
 }: SaveQueryToDirectoryButtonProps) {
   return (
     <SaveSourceToDirectoryButton
       kind="query"
       triggerMode="button"
+      compactBelowMd={compactBelowMd}
       triggerDisabled={disabled}
       directoryContext={directoryContext}
       sourcePayload={{

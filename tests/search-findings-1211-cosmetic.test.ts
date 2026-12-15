@@ -5,7 +5,6 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { EmergencyBox } from '../src/app/(app)/features/search/components/emergency-box';
-import { NeedTabs } from '../src/app/(app)/features/search/components/need-tabs';
 import { roundedMilesText } from '../src/app/(app)/features/search/utils/fold-miles';
 import { scrollDistanceTracker } from '../src/app/(app)/shared/components/search/scroll-distance';
 
@@ -81,19 +80,6 @@ test('F14: the emergency phone icon opens its panel on mouse hover', () => {
   const phone = read('features/search/components/emergency-phone.tsx');
   assert.match(phone, /event\.pointerType === 'mouse'/);
   assert.match(phone, /hidden=\{!open && !hovered\}/);
-});
-
-test('F16: need tabs are h-10 text-sm and keep the 44 px tap area on phones', () => {
-  const html = renderToStaticMarkup(
-    createElement(NeedTabs, {
-      tabs: [{ key: 'all', label: 'All results', count: 3 }] as never,
-      active: 'all',
-      onSelect: () => undefined,
-    }),
-  );
-  assert.match(html, /h-10[^"]*px-4 text-sm/);
-  assert.doesNotMatch(html, /h-12|text-base/);
-  assert.match(html, /max-md:after:-inset-1/);
 });
 
 test('F18: unfocused search text is one line with an ellipsis', () => {

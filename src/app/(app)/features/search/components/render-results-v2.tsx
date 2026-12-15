@@ -14,6 +14,7 @@ import {
   ALL_NEEDS_TAB,
   ALL_RESULTS_TAB,
   apiTabHitsOf,
+  defaultNeedTabOf,
   inNeedTab,
   isWeakMatch,
   needTabsFromApi,
@@ -33,7 +34,7 @@ import { emergencyLineHotlines } from '@/utils/emergency-hotlines';
 import { SearchRefineQuestion } from './search-follow-up';
 import { FoldLocations } from './fold-locations';
 import { tier1Names } from '../v2/need-tier1-names';
-import { NeedTabs, NeedTabsFailedNotice } from './need-tabs';
+import { NeedTabsFailedNotice } from './need-tabs';
 import {
   needTabPickAtom,
   needTabsAtom,
@@ -43,7 +44,6 @@ import {
   tabTotalAtom,
   needTabSwitchingAtom,
   searchWithoutTab,
-  useSelectNeedTab,
   visibleCardIdsAtom,
 } from '../v2/need-tab-state';
 import { NoResultsCard } from './no-results-card';
@@ -116,13 +116,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
   );
   const tabText = {
     all: tSearch('need_tabs_all', { defaultValue: 'All results' }),
-    every: tSearch('need_tabs_every', { defaultValue: 'Matches all needs' }),
-    helps: (name: string) =>
-      tSearch('need_tabs_helps', {
-        name,
-        defaultValue: 'Helps with {{name}}',
-        interpolation: { escapeValue: false },
-      }),
+    every: tSearch('need_tabs_every', { defaultValue: 'All needs' }),
   };
   const apiTabs = useMemo(
     () =>
@@ -135,7 +129,14 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
   const pick = useAtomValue(needTabPickAtom);
   const atomSearch = searchWithoutTab(params.toString());
   const pickedTab = pickedNeedTab(pick, atomSearch, params.get('need_tab'));
-  const apiActiveTab = resolveNeedTab(apiTabs, pickedTab);
+  const defaultTab = useMemo(() => {
+    const firstPage = data?.search.hits.hits ?? [];
+    return defaultNeedTabOf(
+      firstPage.filter((hit) => !crisisIds.includes(hit._id)),
+      needs,
+    );
+  }, [data, crisisIds, needs]);
+  const apiActiveTab = resolveNeedTab(apiTabs, pickedTab, defaultTab);
   const apiTabHits = useMemo(
     () =>
       apiTabs.length > 0 ? apiTabHitsOf(data?.need_tabs, apiActiveTab) : null,
@@ -233,8 +234,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
       totalResults,
     ],
   );
-  const activeTab = resolveNeedTab(tabs, pickedTab);
-  const selectTab = useSelectNeedTab();
+  const activeTab = resolveNeedTab(tabs, pickedTab, defaultTab);
   const switching = useAtomValue(needTabSwitchingAtom);
   const setNeedTabs = useSetAtom(needTabsAtom);
   const setVisibleIds = useSetAtom(visibleCardIdsAtom);
@@ -428,11 +428,6 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
         </p>
       )}
       <NeedTabsFailedNotice failed={tabsFailed} className="md:hidden" />
-      {showsTabs && (
-        <div className="md:hidden">
-          <NeedTabs tabs={tabs} active={activeTab} onSelect={selectTab} />
-        </div>
-      )}
       {showsTabs &&
         !switching &&
         activeTab === ALL_NEEDS_TAB &&

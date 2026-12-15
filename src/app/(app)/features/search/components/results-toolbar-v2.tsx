@@ -2,13 +2,7 @@
 
 import { useAtomValue } from 'jotai';
 import dynamic from 'next/dynamic';
-import { Ellipsis } from 'lucide-react';
-import { type ReactNode, useId, useState } from 'react';
-import { useTranslation } from 'react-i18next';
-
-import { Button } from '@/app/(app)/shared/components/ui/button';
-import { TAP_AREA_BELOW_MD_CLASS } from '@/app/(app)/shared/lib/tap-area';
-import { cn } from '@/app/(app)/shared/lib/utils';
+import { type ReactNode } from 'react';
 
 import {
   needTabsAtom,
@@ -17,19 +11,15 @@ import {
   useSelectNeedTab,
 } from '../v2/need-tab-state';
 import { useTabScrollMemory } from '../v2/use-tab-scroll-memory';
-import { NeedTabs, NeedTabsFailedNotice } from './need-tabs';
+import { NeedTabsFailedNotice } from './need-tabs';
 import { useV2Url } from '../v2/use-v2-search';
+import { MatchesSelect } from './matches-select';
 
 const ResultsSortV2 = dynamic(() =>
   import('./results-sort-v2').then((m) => m.ResultsSortV2),
 );
 
-const DIVIDER = 'bg-control-border h-5 w-px shrink-0';
-
-export function ResultsToolbarV2({ tools }: { tools: ReactNode | null }) {
-  const { t } = useTranslation('page-search');
-  const [open, setOpen] = useState(false);
-  const panelId = useId();
+export function ResultsToolbarV2({ tools }: { tools: ReactNode }) {
   const { params } = useV2Url();
   const { tabs, active, failed } = needTabsFor(
     useAtomValue(needTabsAtom),
@@ -47,55 +37,15 @@ export function ResultsToolbarV2({ tools }: { tools: ReactNode | null }) {
         failed={failed === true}
         className="max-md:hidden"
       />
-      <div className="flex min-w-0 items-center gap-2">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
         <ResultsSortV2 />
         {tabs.length > 0 && (
-          <>
-            <span className={cn(DIVIDER, 'max-md:hidden')} aria-hidden="true" />
-            <div
-              className="flex min-w-0 flex-1 max-md:hidden"
-              data-testid="need-tabs-row"
-            >
-              <NeedTabs
-                tabs={tabs}
-                active={active}
-                onSelect={selectTab}
-                className="flex-1"
-              />
-            </div>
-          </>
+          <MatchesSelect tabs={tabs} active={active} onSelect={selectTab} />
         )}
-        {tools !== null && (
-          <Button
-            type="button"
-            variant="outline"
-            aria-expanded={open}
-            aria-controls={panelId}
-            data-testid="more-tools"
-            className={cn(
-              'ml-auto shrink-0 gap-1 max-md:size-9 max-md:px-0 xl:h-7',
-              tabs.length > 0 && 'md:ml-0',
-              TAP_AREA_BELOW_MD_CLASS,
-            )}
-            onClick={() => setOpen((value) => !value)}
-          >
-            <Ellipsis className="size-4" aria-hidden="true" />
-            <span className="max-md:sr-only">
-              {t('more_tools', 'More tools')}
-            </span>
-          </Button>
-        )}
-      </div>
-      {tools !== null && (
-        <div
-          id={panelId}
-          hidden={!open}
-          data-testid="more-tools-panel"
-          className="bg-card absolute top-full right-2.5 z-30 flex max-w-[calc(100vw-1.5rem)] flex-wrap items-center justify-end gap-2.5 rounded-lg border p-2 shadow-lg"
-        >
+        <div className="ml-auto flex shrink-0 items-center gap-1.5 md:gap-2">
           {tools}
         </div>
-      )}
+      </div>
     </div>
   );
 }

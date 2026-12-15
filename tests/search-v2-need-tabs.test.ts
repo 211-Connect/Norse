@@ -29,9 +29,9 @@ const hits = [
 test('needTabsOf: All, Matches all needs, then one Helps-with tab per tier-1 need, each with its count', () => {
   assert.deepEqual(needTabsOf(hits, picked, labels), [
     { key: 'all_results', label: 'All results', count: 3 },
-    { key: 'all_needs', label: 'Matches all needs', count: 1, default: true },
-    { key: 'N-FOD', label: 'Helps with Food', count: 2 },
-    { key: 'N-HLT', label: 'Helps with Health', count: 2 },
+    { key: 'all_needs', label: 'All needs', count: 1, default: true },
+    { key: 'N-FOD', label: 'Food', count: 2 },
+    { key: 'N-HLT', label: 'Health', count: 2 },
   ]);
 });
 
@@ -42,7 +42,7 @@ test('needTabsOf: one confirmed need gives All plus its Helps-with tab and no Ma
   ];
   assert.deepEqual(needTabsOf(food, ['N-FOD-01'], labels), [
     { key: 'all_results', label: 'All results', count: 2 },
-    { key: 'N-FOD', label: 'Helps with Food', count: 1, default: true },
+    { key: 'N-FOD', label: 'Food', count: 1, default: true },
   ]);
 });
 
@@ -86,7 +86,7 @@ test('needTabsOf: two picks in one tier-1 area make one tab and no Matches-all t
   ];
   assert.deepEqual(needTabsOf(cards, ['N-MON-01', 'N-MON-02'], money), [
     { key: 'all_results', label: 'All results', count: 3 },
-    { key: 'N-MON', label: 'Helps with Money', count: 3, default: true },
+    { key: 'N-MON', label: 'Money', count: 3, default: true },
   ]);
 });
 
@@ -126,23 +126,6 @@ test('needTabsOf: the All tab count can be the full result total, not only the h
   const tabs = needTabsOf(hits, picked, labels, undefined, 40);
   assert.equal(tabs[0].count, 40);
   assert.equal(tabs.find((t) => t.key === 'all_needs')?.count, 1);
-});
-
-test('NeedTabs: each tab label shows its service count', async () => {
-  const { renderToStaticMarkup } = await import('react-dom/server');
-  const { createElement } = await import('react');
-  const { NeedTabs } =
-    await import('../src/app/(app)/features/search/components/need-tabs');
-  const html = renderToStaticMarkup(
-    createElement(NeedTabs, {
-      tabs: needTabsOf(hits, picked, labels),
-      active: 'all_results',
-      onSelect: () => {},
-    }),
-  );
-  assert.match(html, /All results[^<]*(<[^>]+>)*\s*\(?3\)?/);
-  assert.match(html, /Helps with Food[^<]*(<[^>]+>)*\s*\(?2\)?/);
-  assert.match(html, /Matches all needs[^<]*(<[^>]+>)*\s*\(?1\)?/);
 });
 
 test('tabScopeOf: inside a tab the count and the card numbers restart at 1', () => {
@@ -225,7 +208,7 @@ test('tier-1 name map names every tab without question labels', async () => {
   const tabs = needTabsOf(hits, picked, tier1Names('en'));
   assert.deepEqual(
     tabs.filter((t) => t.key.startsWith('N-')).map((t) => t.label),
-    ['Helps with Food', 'Helps with Health'],
+    ['Food', 'Health'],
   );
 });
 
@@ -269,7 +252,7 @@ test('needTabsFromApi: tabs come from the API with its counts and covers_all (co
     { key: 'all_results', label: 'All results', count: 100 },
     {
       key: 'all_needs',
-      label: 'Matches all needs',
+      label: 'All needs',
       count: 57,
       default: true,
     },
