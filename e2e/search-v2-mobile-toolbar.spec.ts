@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import { baseURL } from '../playwright.config';
 import { getCurrentTenant } from './fixtures/tenants';
 import { expect, LOCALE, test } from './helpers';
-import { SEARCH_NAV_TIMEOUT_MS, UI_SHELL_TIMEOUT_MS } from './timeouts';
+import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 /**
  * v2 results toolbar at 390: one row, pagination, then Sort and Filter, a
@@ -18,35 +18,21 @@ const TAP_TARGET_PX = 44;
 
 async function openResults(page: Page) {
   const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
-  await page.goto(new URL(`${LOCALE}/find`, base).href, {
+  const query = new URLSearchParams({
+    query: tenant.broadQuery,
+    needs: 'N-FOD-01',
+  });
+  await page.goto(new URL(`${LOCALE}/search?${query}`, base).href, {
     waitUntil: 'domcontentloaded',
   });
-  const input = page.getByTestId('landing-input');
   test.skip(
-    !(await input
-      .waitFor({ timeout: UI_SHELL_TIMEOUT_MS })
+    !(await page
+      .getByTestId('results-bar')
+      .waitFor({ timeout: SEARCH_NAV_TIMEOUT_MS })
       .then(() => true)
       .catch(() => false)),
     'tenant has no v2 search',
   );
-  const popup = page.getByTestId('landing-guide');
-  await expect(async () => {
-    await input.fill(tenant.broadQuery);
-    await page.getByTestId('landing-submit').click();
-    await expect(popup).toBeVisible();
-  }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
-  const notNow = page.getByTestId('guide-location-not-now');
-  const group = popup.getByRole('group');
-  await expect(notNow.or(group).first()).toBeVisible({
-    timeout: SEARCH_NAV_TIMEOUT_MS,
-  });
-  if (await notNow.isVisible()) await notNow.click();
-  await group.getByRole('button').first().click();
-  const proceed = page.getByTestId('guide-continue');
-  if (await proceed.isVisible()) await proceed.click();
-  await expect(page).toHaveURL(/\/search\?.*needs=/, {
-    timeout: SEARCH_NAV_TIMEOUT_MS,
-  });
 }
 
 const toolbar = (page: Page) => page.locator('#search-container');
@@ -77,6 +63,10 @@ test.describe('v2 results toolbar at 390px', () => {
       shareButton(page),
     ];
     for (const control of controls) await expect(control).toBeVisible();
+    await expect(
+      toolbar(page).getByRole('combobox', { name: /matches/i }),
+    ).toBeVisible();
+    await expect(page.getByTestId('more-tools')).toHaveCount(0);
 
     const boxes = await Promise.all(controls.map(box));
     const centers = boxes.map((b) => b.y + b.height / 2);
@@ -92,12 +82,12 @@ test.describe('v2 results toolbar at 390px', () => {
     expect(gap(1, 2)).toBeGreaterThan(gap(2, 3));
   });
 
-  test('icons only, labelled, 36 px visible with a 44 px tap area', async ({
+  test('Filter, Print and Share: icons only, labelled, 36 px visible with a 44 px tap area', async ({
     page,
   }) => {
     await openResults(page);
+    await expect(sortButton(page)).toHaveAccessibleName(/sort by/i);
     const named = [
-      { control: sortButton(page), name: /sort by/i },
       { control: filterButton(page), name: /filter/i },
       { control: printButton(page), name: /print/i },
       { control: shareButton(page), name: /share/i },
