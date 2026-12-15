@@ -657,6 +657,7 @@ export function SearchRefineQuestion({
   if (data && !isPlaceholderData) freshLabel.current = label;
 
   const docked = slot === 'side' && wide === true && blocking && mine;
+  const railIn = slot === 'side' && wide === true && mine;
   const dockedHeight = useRef<number | undefined>(undefined);
   const dockedSection = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -821,10 +822,7 @@ export function SearchRefineQuestion({
   return (
     <div
       ref={holderRef}
-      className={cn(
-        'mt-3 flex flex-col gap-3 lg:mt-0',
-        unmeasured && slot === 'above' && 'max-md:hidden',
-      )}
+      className={cn('mt-3 flex flex-col gap-3 lg:mt-0', cssSlot)}
       style={{ height: pin.height }}
     >
       <div
@@ -832,12 +830,13 @@ export function SearchRefineQuestion({
         style={pin.pinned ? { top: PIN_TOP } : undefined}
       >
         <section
+          key={railIn ? question.id : undefined}
           ref={dockedSection}
           aria-label="Refine your search"
           aria-busy={isPending}
           className={cn(
             'flex flex-col gap-2 rounded-lg border px-2 py-3 md:gap-3 md:p-4',
-            docked && 'question-expand',
+            (docked || railIn) && 'question-expand',
             docked && '[--question-from:2.75rem]',
             beside && 'py-2 md:gap-2 md:py-3',
             folded && 'py-0 lg:pb-0',
@@ -854,7 +853,7 @@ export function SearchRefineQuestion({
           <div
             data-sticky-top
             className={cn(
-              'flex items-start gap-1 lg:sticky lg:top-[var(--results-bar-bottom,0px)] lg:z-20 lg:-mx-[17px] lg:-mt-[17px] lg:rounded-t-lg lg:border lg:border-inherit lg:bg-white lg:px-[17px] lg:py-1',
+              'flex items-start gap-1 lg:sticky lg:top-[var(--results-bar-bottom,0px)] lg:z-10 lg:-mx-[17px] lg:-mt-[17px] lg:rounded-t-lg lg:border lg:border-inherit lg:bg-white lg:px-[17px] lg:py-1',
               folded && 'lg:rounded-b-lg lg:border-b-0',
             )}
           >

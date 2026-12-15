@@ -102,3 +102,23 @@ export async function loadPagesThrough<
     pages.push({ ...answer, results: appendNew(earlier, answer.results) });
   }
 }
+
+export type LoadStatus = { key: string; loading: boolean; failed: boolean };
+
+export const statusFor = (status: LoadStatus, key: string) =>
+  status.key === key
+    ? { loading: status.loading, failed: status.failed }
+    : { loading: false, failed: false };
+
+const NO_REMEMBERED: never[] = [];
+
+export const V2_PAGE_FRESH_MS = 60_000;
+
+export function freshPages<T>(
+  entry: { pages: T[]; at: number } | undefined,
+  now: number,
+): T[] {
+  return entry && now - entry.at < V2_PAGE_FRESH_MS
+    ? entry.pages
+    : NO_REMEMBERED;
+}
