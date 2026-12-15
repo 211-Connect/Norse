@@ -835,7 +835,11 @@ export function SearchRefineQuestion({
         style={{ height: keptHeight }}
       >
         <DockedQuestionBar
-          title={withShortAreaName(question, (code) => needLabels.get(code))}
+          title={withShortAreaName(
+            question,
+            (code) => needLabels.get(code),
+            i18n.language,
+          )}
           anchorRef={pin.holderRef}
           onBack={goBack}
         />
