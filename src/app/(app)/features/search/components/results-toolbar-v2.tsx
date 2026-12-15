@@ -11,6 +11,8 @@ import {
   useSelectNeedTab,
 } from '../v2/need-tab-state';
 import { useTabScrollMemory } from '../v2/use-tab-scroll-memory';
+import { NeedTabsFailedNotice } from './need-tabs';
+import { useV2Url } from '../v2/use-v2-search';
 import { RESULTS_BAR_BOTTOM_VAR } from '../v2/results-bar-offset';
 import { MatchesSelect } from './matches-select';
 import { ToolbarFilterButton } from './toolbar-filter-button';
