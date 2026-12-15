@@ -1004,14 +1004,22 @@ export function visibleOptions<T extends FoldableOption>(
   q: Partial<Pick<V2Question, 'id' | 'placement'>>,
   options: T[],
   showAll: boolean,
-  limit: number = q.id === NO_MATCH_ID ? NO_MATCH_OPTION_LIMIT : OPTION_LIMIT,
+  explicitLimit?: number,
 ): { shown: T[]; hidden: number } {
+  const limit =
+    explicitLimit ??
+    (q.id === NO_MATCH_ID ? NO_MATCH_OPTION_LIMIT : OPTION_LIMIT);
   const real = isLegacyQuestion(q)
     ? options.filter((o) => !isNoneOption(o))
     : options;
   if (showAll) return { shown: real, hidden: 0 };
-  const shown = real.some((o) => o.secondary)
+  const confident = real.some((o) => o.secondary)
     ? real.filter((o) => !o.secondary || o.preselected)
+    : null;
+  const shown = confident
+    ? explicitLimit === undefined
+      ? confident
+      : confident.filter((o, i) => i < limit || o.preselected)
     : real.slice(0, limit);
   return { shown, hidden: real.length - shown.length };
 }

@@ -195,7 +195,7 @@ export function SearchLanding() {
             <LandingLocation />
           </div>
           {query && !editing ? (
-            <SearchGuideFromUrl placement="page" onBackToSearch={editSearch} />
+            <SearchGuideFromUrl placement="page" />
           ) : (
             <>
               <p className="text-muted-foreground text-sm" role="status">
