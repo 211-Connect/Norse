@@ -93,4 +93,28 @@ export async function submitKeycloakCredentials(page: Page) {
     }),
     page.locator('#kc-login').click(),
   ]);
+
+  await leaveDevAccessGate(page);
+}
+
+/**
+ * Keycloak's redirect back to the app starts from a request to the IdP host,
+ * which the e2e bypass route does not touch (it only adds the header to the
+ * tenant's own origin, and Playwright does not route the redirects that
+ * follow), so on a dev host the dev access gate stops it at
+ * `<base>/dev-access/?redirect=<path>` (docs/dev-access-gate.md). The
+ * session cookie is already set by then: opening the `redirect` target as a
+ * new navigation (which does carry the bypass) lands where a visitor would.
+ * The target has no base path, so it is put back from the gate's own URL.
+ */
+async function leaveDevAccessGate(page: Page) {
+  const gateUrl = new URL(page.url());
+  const gate = /^(.*)\/dev-access\/?$/.exec(gateUrl.pathname);
+  if (!gate) return;
+
+  const basePath = gate[1];
+  const target = gateUrl.searchParams.get('redirect') || '/';
+  await page.goto(new URL(`${basePath}${target}`, gateUrl.origin).href, {
+    waitUntil: 'domcontentloaded',
+  });
 }

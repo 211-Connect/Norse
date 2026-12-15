@@ -44,7 +44,7 @@ Scope: `e2e/**`. Read this before adding or editing Playwright specs or helpers.
 
 The full suite (`search-taxonomy`, `translations`, `search-geocode`, `area-search`,
 `favorites`, `accessibility`, `ai-classification`, `resource-direct-link`,
-`organization`, `mboa-qa-checklist`, `map-pins`, `landing-pages`, `cms`, then `arcjet-protection`) runs against the 7 tenants' dev hosts in CI — see
+`organization`, `mboa-qa-checklist`, `map-pins`, `landing-pages`, `dev-access-gate`, `cms`, then `arcjet-protection`) runs against the 7 tenants' dev hosts in CI — see
 `.github/workflows/e2e-tests.yaml` for the matrix (tenant + environment only).
 Pushes to `main` run dev only. Production runs are ad hoc: start the workflow
 by hand (Actions → Run E2E Test → `environment: prod`, optionally one
@@ -77,6 +77,16 @@ host. Keep it in step with `ARCJET_ENFORCED_HOSTS` on the DO apps.
   The rate-limit test leaves your IP denied on that host for a while, so
   CI runs it in its own step after the suite; locally, run only the bot test
   (`--grep "bot user agent"`) unless you mean to.
+- **Dev access gate.** Every dev host asks for an emailed code before any
+  page ([docs/dev-access-gate.md](/docs/dev-access-gate.md)). The same header
+  and token get through it, so on dev the `test` sends the bypass too
+  (`isDevAccessGateExpected` in `e2e/fixtures/tenants.ts`; not production,
+  not a local server; `E2E_DEV_ACCESS_GATE=1|0` overrides), from its browser
+  context and from its `request` fixture. A spec that opens its own context
+  uses `newBypassContext(browser, options)`; a `page.request` call or a
+  `playwright.request.newContext()` gets no bypass. `dev-access-gate.spec.ts`
+  (project `dev-access-gate`) checks the gate itself with contexts that have
+  no bypass.
 - **MBOA prod** is not enforced by Arcjet, but mn.gov puts its own bot wall
   (ShieldSquare) in front, which the bypass does not get through.
 

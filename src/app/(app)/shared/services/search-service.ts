@@ -292,12 +292,13 @@ export async function findResources(
     /**
      * The page change or refinement this search follows (`nav-from`, docs/nav-from.md): sent to
      * Norse-API as `x-parent-request-id` and `x-refinement-type`. Not part of the cache key; on a
-     * cache hit it goes into the `search` event (`cacheHitEvent`).
+     * cache hit or a shared fetch it goes into the `search` event (`cacheHitEvent`).
      */
     navFrom?: RefinementNavFrom;
     /**
-     * Post a `search` event when Norse's cache answers (docs/analytics-events.md). Only the search page
-     * sets it; `widgetId` is the page URL's.
+     * Post a `search` event when Norse's cache answers, or when the search joined another visitor's
+     * identical search in flight (docs/analytics-events.md). Only the search page sets it; `widgetId` is
+     * the page URL's.
      */
     cacheHitEvent?: { widgetId?: string };
   } = {},
@@ -311,12 +312,15 @@ export async function findResources(
     cacheHitEvent,
   } = options;
   let cacheHit = false;
+  /** Joined another visitor's identical search already on its way to Norse-API (`withCache` single-flight). */
+  let sharedFetch = false;
 
   /**
-   * A cache hit is a new showing of an earlier search. On the search page it gets a new searchId and one
-   * `search` event pointing to the search the results came from. With no event (another page, a bot, outside a request, an entry cached
-   * before searchIds were stored) they get no searchId: an id no event records would leave clicks pointing
-   * to an unknown search, and the stored one belongs to another visitor.
+   * A cache hit is a new showing of an earlier search, and so is a search that joined another visitor's
+   * fetch: Norse-API recorded only that visitor's search. On the search page it gets a new searchId and one
+   * `search` event pointing to the search the results came from. With no event (another page, a bot,
+   * outside a request, an entry cached before searchIds were stored) they get no searchId: an id no event
+   * records would leave clicks pointing to an unknown search, and the stored one belongs to another visitor.
    */
   const showCachedSearch = async ({
     searchId: resultsFromSearchId,
@@ -362,12 +366,16 @@ export async function findResources(
       refresh,
     },
     (value) => value.results.length > 0,
-    (hit) => {
+    (hit, shared) => {
       cacheHit = hit;
+      sharedFetch = shared;
     },
   );
 
-  const shown = cacheHit && result ? await showCachedSearch(result) : result;
+  // Results Norse-API returned to another call: this search is not the one it recorded.
+  const servedWithoutOwnCall = cacheHit || sharedFetch;
+  const shown =
+    servedWithoutOwnCall && result ? await showCachedSearch(result) : result;
 
   if (!record) return shown;
 

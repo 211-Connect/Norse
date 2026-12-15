@@ -346,6 +346,7 @@
   "map": {
     "controls_label": "Kuza ramani",
     "zoom_in": "Kuza karibu",
-    "zoom_out": "Zoom nje"
+    "zoom_out": "Zoom nje",
+    "loading_area": "Inapakia eneo…"
   }
 }

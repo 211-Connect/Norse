@@ -346,6 +346,7 @@
   "map": {
     "controls_label": "Kaartaa guddisuu",
     "zoom_in": "Zoom in godhaa",
-    "zoom_out": "Xiqqeessaa"
+    "zoom_out": "Xiqqeessaa",
+    "loading_area": "Naannoo fe’aa jira…"
   }
 }

@@ -476,6 +476,21 @@ export interface Tenant {
         }[]
       | null;
   };
+  /**
+   * The development (test) version of this site asks visitors for a code sent to their email. This site's CMS users always get one. Add anyone else who should see it, such as partners or frontline staff testing it. Has no effect on the live site.
+   */
+  devSiteAccess?: {
+    visitors?:
+      | {
+          email: string;
+          /**
+           * Who they are, for your own reference.
+           */
+          note?: string | null;
+          id?: string | null;
+        }[]
+      | null;
+  };
   api?: {
     /**
      * Used to authenticate this tenant's requests to the Norse API (sent as the x-api-key header).
@@ -1803,6 +1818,17 @@ export interface TenantsSelect<T extends boolean = true> {
           | T
           | {
               domain?: T;
+              id?: T;
+            };
+      };
+  devSiteAccess?:
+    | T
+    | {
+        visitors?:
+          | T
+          | {
+              email?: T;
+              note?: T;
               id?: T;
             };
       };

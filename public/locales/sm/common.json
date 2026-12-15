@@ -346,6 +346,7 @@
   "map": {
     "controls_label": "Fa'alautelega o le fa'afanua",
     "zoom_in": "Fa'alautele",
-    "zoom_out": "Fa'aitiiti"
+    "zoom_out": "Fa'aitiiti",
+    "loading_area": "O loʻo utaina le eria…"
   }
 }

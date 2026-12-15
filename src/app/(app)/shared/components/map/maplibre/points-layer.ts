@@ -207,12 +207,29 @@ export const toFeatureCollection = (
 export const toSubtleColor = (color: string) =>
   Color(color).mix(Color('#ffffff'), 0.5).hex();
 
+/** The least a count on a light circle may contrast with it. */
+const MIN_COUNT_CONTRAST = 3;
+const COUNT_DARKEN_STEP = 0.05;
+const MAX_COUNT_DARKEN = 0.6;
+
 /**
- * A count's colour on a light circle: the primary, nearly halfway to black.
- * White reads about 2:1 there; this about 4.5:1 or better.
+ * A count's colour on a light circle: the primary, as its ring, darkened only
+ * as far as it takes to read 3:1 against the circle, for a light primary.
  */
-export const toCountOnSubtleColor = (color: string) =>
-  Color(color).mix(Color('#000000'), 0.45).hex();
+export const toCountOnSubtleColor = (color: string) => {
+  const primary = Color(color);
+  const circle = Color(toSubtleColor(color));
+  let darken = 0;
+  let text = primary;
+  while (
+    text.contrast(circle) < MIN_COUNT_CONTRAST &&
+    darken < MAX_COUNT_DARKEN
+  ) {
+    darken += COUNT_DARKEN_STEP;
+    text = primary.mix(Color('#000000'), darken);
+  }
+  return text.hex();
+};
 
 /** A theme colour, in the comma form MapLibre's parser reads. */
 const getThemeColor = (variable: string, fallback: string) => {
@@ -231,6 +248,8 @@ type ToneStyle = {
   ring: string;
   ringWidth: number;
   text: string;
+  /** The count's font weight: bold on a light circle, where it's the primary. */
+  textWeight: number;
 };
 type Palette = Record<Exclude<Tone, 'active'>, ToneStyle>;
 
@@ -244,12 +263,14 @@ const getPalette = (): Palette => {
       ring: primary,
       ringWidth: SUBTLE_RING_WIDTH_PX,
       text: toCountOnSubtleColor(primary),
+      textWeight: 700,
     },
     list: {
       fill: primary,
       ring: '#ffffff',
       ringWidth: LIST_RING_WIDTH_PX,
       text: getThemeColor('--primary-foreground', '#ffffff'),
+      textWeight: 600,
     },
   };
 };
@@ -284,7 +305,7 @@ const drawCountImage = (style: ToneStyle, kind: string) => {
 
   const text = isMany ? `${MAX_COUNT}+` : kind;
   const fontFamily = getComputedStyle(document.body).fontFamily;
-  context.font = `600 ${isMany ? MAX_COUNT_FONT_PX : COUNT_FONT_PX}px ${fontFamily}`;
+  context.font = `${style.textWeight} ${isMany ? MAX_COUNT_FONT_PX : COUNT_FONT_PX}px ${fontFamily}`;
   context.textAlign = 'center';
   context.textBaseline = 'alphabetic';
   context.fillStyle = style.text;
