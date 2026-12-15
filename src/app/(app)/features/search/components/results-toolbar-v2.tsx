@@ -4,10 +4,7 @@ import { useAtomValue } from 'jotai';
 import dynamic from 'next/dynamic';
 import { type ReactNode, useEffect, useRef } from 'react';
 
-import {
-  needTabsAtom,
-  useSelectNeedTab,
-} from '../v2/need-tab-state';
+import { needTabsAtom, useSelectNeedTab } from '../v2/need-tab-state';
 import { useTabScrollMemory } from '../v2/use-tab-scroll-memory';
 import { RESULTS_BAR_BOTTOM_VAR } from '../v2/results-bar-offset';
 import { MatchesSelect } from './matches-select';
