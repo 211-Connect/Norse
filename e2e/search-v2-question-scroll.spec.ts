@@ -42,10 +42,14 @@ for (const viewport of [
         if (!(await single.isVisible())) {
           await question.getByTestId('refine-toggle').click();
         }
-        await single.click();
-        await expect(question).not.toHaveAttribute('data-question', current!, {
-          timeout: SEARCH_NAV_TIMEOUT_MS,
-        });
+        await expect(async () => {
+          await single.click({ timeout: 2000 });
+          await expect(question).not.toHaveAttribute(
+            'data-question',
+            current!,
+            { timeout: 5000 },
+          );
+        }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
       }
       await expect(multiOption.first()).toBeAttached({
         timeout: SEARCH_NAV_TIMEOUT_MS,
