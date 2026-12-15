@@ -18,12 +18,16 @@ export type V2SearchDeps = {
   getApiKey: (tenantId: string) => Promise<string | null | undefined>;
   apiUrl: string | undefined;
   timeoutMs?: number;
+  isDenied: () => Promise<boolean>;
 };
 
 export async function handleV2SearchRequest(
   request: { nextUrl: { searchParams: URLSearchParams } },
   deps: V2SearchDeps,
 ): Promise<Response> {
+  if (await deps.isDenied()) {
+    return Response.json({ error: 'Forbidden' }, { status: 403 });
+  }
   const incoming = request.nextUrl.searchParams;
   const host = await resolveV2HostTenant(incoming.get('locale'), {
     getConfig: deps.getConfig,
