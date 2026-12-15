@@ -16,7 +16,8 @@ import {
 } from '../src/app/(app)/features/search/v2/use-v2-search';
 import {
   goesAboveResults,
-  questionOptionsHostOf,
+  BLOCKING_OPTION_LIMIT,
+  questionSlotOf,
 } from '../src/app/(app)/features/search/v2/v2-contract';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -213,13 +214,35 @@ test('F13 (results): shared v1 results components import v2 parts only through n
   }
 });
 
-test('options host is side once the guide card leaves the view', () => {
-  assert.equal(questionOptionsHostOf({ isIntersecting: true }, true), 'inline');
-  assert.equal(questionOptionsHostOf({ isIntersecting: false }, true), 'side');
+const slot = (over: Partial<Parameters<typeof questionSlotOf>[0]>) =>
+  questionSlotOf({
+    blocking: true,
+    crisisPrompt: false,
+    scrolledPast: false,
+    wide: true,
+    ...over,
+  });
+
+test('a blocking question sits above the results until scrolled past', () => {
+  assert.equal(slot({}), 'above');
+  assert.equal(slot({ scrolledPast: true }), 'side');
 });
 
-test('options stay inline when no side slot shows the question (medium crisis, wide)', () => {
-  assert.equal(questionOptionsHostOf({ isIntersecting: false }, false), 'inline');
+test('a beside question and a phone use the side slot', () => {
+  assert.equal(slot({ blocking: false }), 'side');
+  assert.equal(slot({ wide: false }), 'side');
+  assert.equal(slot({ wide: undefined }), 'side');
+});
+
+test('the crisis prompt stays above on wide screens, even scrolled past', () => {
+  assert.equal(
+    slot({ blocking: false, crisisPrompt: true, scrolledPast: true }),
+    'above',
+  );
+});
+
+test('a blocking question shows 3 options before Show more', () => {
+  assert.equal(BLOCKING_OPTION_LIMIT, 3);
 });
 
 test('a before_results need question goes above the results, except in a crisis', () => {
