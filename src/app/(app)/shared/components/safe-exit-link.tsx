@@ -7,6 +7,9 @@ import { AnalyticsEvent, AnalyticsTools, trackEvent } from '../lib/analytics';
 import { NEW_TAB_WARNING } from '../lib/constants';
 import { Link } from './link';
 
+export const QUICK_EXIT_CLASSNAME =
+  'border-red-700 bg-red-700 text-white hover:bg-red-800 hover:text-white';
+
 export function SafeExitLink({
   className,
   testId,
@@ -28,6 +31,7 @@ export function SafeExitLink({
       aria-label={newTab ? `${safeExit.text}${NEW_TAB_WARNING}` : safeExit.text}
       className={className}
       data-testid={testId}
+      {...{ 'data-quick-exit': '' }}
     >
       {safeExit.text}
       <LogOut className="size-4" aria-hidden="true" />

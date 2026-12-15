@@ -41,7 +41,7 @@ export function hasSavedLocation({
 }
 
 export const KEEPS_GUIDE_OPEN_SELECTOR =
-  'header, [role="dialog"], [data-slot="sheet-overlay"]';
+  'header, [role="dialog"], [data-slot="sheet-overlay"], [data-quick-exit]';
 
 export function keepsGuideOpen(target: EventTarget | null): boolean {
   const element = target as { closest?: (selector: string) => unknown } | null;

@@ -32,6 +32,7 @@ export const RESERVED_TOPIC_SLUGS: ReadonlySet<string> = new Set([
   'dev-access',
   'directories',
   'favorites',
+  'find',
   'legal',
   'search',
   'share',

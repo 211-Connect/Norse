@@ -26,8 +26,8 @@ import {
   MAIN_CONTENT_ID,
   NEW_TAB_WARNING,
 } from '../lib/constants';
-import { AnalyticsEvent, AnalyticsTools, trackEvent } from '../lib/analytics';
 import { cn, withOptionalTrailingSlash } from '../lib/utils';
+import { QUICK_EXIT_CLASSNAME, SafeExitLink } from './safe-exit-link';
 import { dialogsAtom } from '../store/dialogs';
 import { usePrintableDirectoryAccess } from '../hooks/use-printable-directory-capability';
 import { shouldShowPrintableDirectoriesLink } from '../utils/canAccessPrintableDirectories';
@@ -45,8 +45,11 @@ import {
   SheetTrigger,
 } from './ui/sheet';
 
+const SAFE_EXIT_KEY = 'item-safe-exit-8';
+
 export function Header() {
   const appConfig = useAppConfig();
+  const v2 = appConfig.featureFlags.enableV2Api;
   const { t, i18n } = useTranslation('common');
   const router = useRouter();
   const pathname = usePathname();
@@ -297,29 +300,14 @@ export function Header() {
           </li>
         ) : null,
         appConfig.header.safeExit?.enabled ? (
-          <li key="item-safe-exit-8">
-            <Link
-              target={appConfig.header.safeExit.target}
-              href={appConfig.header.safeExit?.url ?? '#'}
-              onClick={() => {
-                trackEvent(AnalyticsEvent.SafeExitClick, AnalyticsTools.Umami);
-              }}
-              aria-label={
-                appConfig.header.safeExit.target === '_blank'
-                  ? `${appConfig.header.safeExit?.text}${NEW_TAB_WARNING}`
-                  : appConfig.header.safeExit?.text
-              }
+          <li key={SAFE_EXIT_KEY}>
+            <SafeExitLink
               className={cn(
                 buttonVariants({ variant: 'outline' }),
                 'flex items-center gap-1',
+                v2 && QUICK_EXIT_CLASSNAME,
               )}
-            >
-              {appConfig.header.safeExit?.text}
-              <LogOut className="size-4" aria-hidden="true" />
-              {appConfig.header.safeExit.target === '_blank' && (
-                <span className="sr-only">{NEW_TAB_WARNING}</span>
-              )}
-            </Link>
+            />
           </li>
         ) : null,
       ].filter(Boolean),
@@ -340,6 +328,24 @@ export function Header() {
       start,
     ],
   );
+
+  const mobileSitemap = v2
+    ? sitemap.map((item) =>
+        (item as { key?: string } | null)?.key === SAFE_EXIT_KEY ? (
+          <li key={SAFE_EXIT_KEY} className="sr-only focus-within:not-sr-only">
+            <SafeExitLink
+              className={cn(
+                buttonVariants({ variant: 'outline' }),
+                'flex items-center gap-1',
+                QUICK_EXIT_CLASSNAME,
+              )}
+            />
+          </li>
+        ) : (
+          item
+        ),
+      )
+    : sitemap;
 
   return (
     <header
@@ -404,7 +410,7 @@ export function Header() {
                 aria-hidden="true"
               />
             </SheetTrigger>
-            <SheetContent side="left">
+            <SheetContent side={v2 ? 'right' : 'left'}>
               <SheetHeader>
                 <SheetTitle>
                   <Link
@@ -432,7 +438,7 @@ export function Header() {
                   Skip to content
                 </a>
                 <ul className="flex flex-col items-stretch gap-2 pt-4 [&>li>a]:h-11 [&>li>a]:w-full [&>li>a]:justify-start [&>li>a]:px-4 [&>li>a]:text-sm [&>li>a[aria-current=page]]:border-primary [&>li>a[aria-current=page]]:bg-primary/5 [&>li>button]:h-11 [&>li>button]:w-full [&>li>button]:justify-start [&>li>button]:px-4 [&>li>button]:text-sm">
-                  {sitemap}
+                  {mobileSitemap}
                 </ul>
               </nav>
             </SheetContent>
