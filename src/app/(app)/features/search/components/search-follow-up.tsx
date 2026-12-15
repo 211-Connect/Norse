@@ -171,8 +171,10 @@ export function OtherBox({
   );
 }
 
+const BLOCKING_CARD = 'border-blue-600 bg-blue-200';
+
 const QUIET = {
-  card: 'border-primary/40 bg-primary/15',
+  card: 'border-blue-200 bg-blue-50',
   label: 'text-primary',
   button: 'border-control-border bg-white',
 };
@@ -915,7 +917,7 @@ export function SearchRefineQuestion({
             beside && 'py-2 md:gap-2 md:py-3',
             folded && 'py-0 lg:pb-0',
             foldsOnPhone && 'max-md:py-0',
-            style.card,
+            type === 'emergency' || beside ? style.card : BLOCKING_CARD,
             isPending && 'opacity-70',
           )}
           data-type={type}
