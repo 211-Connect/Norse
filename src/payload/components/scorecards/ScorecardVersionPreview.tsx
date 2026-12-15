@@ -1,14 +1,16 @@
 import { Button } from '@payloadcms/ui';
 
 import { ScorecardVersionEntryResponseDto } from '@/lib/api/generated/data-contracts';
-import { NEED_DEFINITIONS } from './constants';
+import { NeedVocabulary } from './needVocabulary';
 
 type ScorecardVersionPreviewProps = {
+  vocabulary: NeedVocabulary;
   previewVersion: ScorecardVersionEntryResponseDto;
   onClosePreview: () => void;
 };
 
 export function ScorecardVersionPreview({
+  vocabulary,
   previewVersion,
   onClosePreview,
 }: ScorecardVersionPreviewProps) {
@@ -46,7 +48,7 @@ export function ScorecardVersionPreview({
           <thead>
             <tr>
               <th align="left" style={{ width: '30%' }}>
-                UWWW Need Code
+                {vocabulary.codeLabel} Need Code
               </th>
               <th align="left" style={{ width: '40%' }}>
                 Need Name
@@ -57,7 +59,7 @@ export function ScorecardVersionPreview({
             </tr>
           </thead>
           <tbody>
-            {NEED_DEFINITIONS.map((need) => (
+            {vocabulary.needs.map((need) => (
               <tr key={need.code}>
                 <td>{need.code}</td>
                 <td>{need.name}</td>
