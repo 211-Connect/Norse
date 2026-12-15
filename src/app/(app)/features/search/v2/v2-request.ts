@@ -24,6 +24,7 @@ export const V2_FORWARD = [
   'coords',
   'distance',
   'town',
+  'autocorrect',
   'taxonomy',
   'page',
   'sort',
@@ -110,6 +111,7 @@ export function validV2Value(
     case 'sort':
       return isSortOption(raw) ? raw : null;
     case 'town':
+    case 'autocorrect':
       return raw === 'off' ? raw : null;
     case 'include_pins':
       return raw === 'true' ? raw : null;

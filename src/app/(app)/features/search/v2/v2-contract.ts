@@ -121,6 +121,7 @@ export type V2Response = {
   pins?: V2ResponsePin[];
   location_used?: V2LocationUsed;
   location_note?: V2LocationNote;
+  corrected_query?: string;
   facets?: V2Facet[] | Record<string, never>;
 
   resolved_location?: V2ResolvedLocation;
@@ -540,6 +541,7 @@ const PER_QUERY = [
   'passed_needs',
   'asked',
   'town',
+  'autocorrect',
   'query_type',
   'query_label',
 ] as const;
