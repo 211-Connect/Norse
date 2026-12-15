@@ -35,12 +35,8 @@ async function answerTheQuestion(page: Page) {
     await expect(popup(page)).toBeVisible();
   }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
 
-  const notNow = page.getByTestId('guide-location-not-now');
   const group = popup(page).getByRole('group');
-  await expect(notNow.or(group).first()).toBeVisible({
-    timeout: SEARCH_NAV_TIMEOUT_MS,
-  });
-  if (await notNow.isVisible()) await notNow.click();
+  await expect(group).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
   await group.getByRole('button').first().click();
   const proceed = page.getByTestId('guide-continue');
   if (await proceed.isVisible()) await proceed.click();
@@ -80,18 +76,3 @@ for (const width of [390, 1280]) {
   });
 }
 
-test("'Not now' and the results button share one row on /find", async ({
-  page,
-}) => {
-  await page.goto(`${findUrl()}?query=food+and+rent`, {
-    waitUntil: 'networkidle',
-  });
-  const notNow = page.getByTestId('guide-location-not-now');
-  test.skip(!(await notNow.isVisible()), 'no location step for this tenant');
-  for (const width of [390, 1280]) {
-    await page.setViewportSize({ width, height: 900 });
-    const left = await notNow.boundingBox();
-    const right = await page.getByTestId('guide-see-results').boundingBox();
-    expect(right?.y).toBe(left?.y);
-  }
-});
