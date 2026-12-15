@@ -1,3 +1,4 @@
+import { baseURL } from '../playwright.config';
 import { isV2SearchEnabledForCurrentTenant } from './fixtures/tenants';
 import { expect, test } from './helpers';
 
@@ -20,7 +21,8 @@ test.describe('Search guide close button', () => {
         width: viewport.width,
         height: viewport.height,
       });
-      await page.goto('/find');
+      const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
+      await page.goto(new URL('find', base).href);
       await page.getByTestId('landing-input').click();
 
       const close = page.getByTestId('guide-close');
