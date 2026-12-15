@@ -129,3 +129,10 @@ test('/find folds Other inside Show more, like the beside-results question', () 
   );
   assert.match(src, /question\.allow_other && !foldsOther/);
 });
+
+test('every results-page question folds Other inside Show more, not only beside the results', () => {
+  assert.match(
+    read('search-follow-up.tsx'),
+    /const foldsOther = Boolean\(v2\?\.allow_other\) && !showAll;/,
+  );
+});
