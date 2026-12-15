@@ -43,6 +43,7 @@ describe('servesPath', () => {
     '/api/resource-titles',
     '/api/search-config/t1/en',
     '/api/search-pins',
+    '/api/v2-search',
     '/api/webhook',
   ];
   const cmsPaths = [
