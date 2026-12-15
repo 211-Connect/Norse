@@ -3701,6 +3701,90 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.rds_search_search_settings_hotlines": {
+      "name": "rds_search_search_settings_hotlines",
+      "schema": "",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "varchar",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "label": {
+          "name": "label",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "number": {
+          "name": "number",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "rds_search_search_settings_hotlines_order_idx": {
+          "name": "rds_search_search_settings_hotlines_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "rds_search_search_settings_hotlines_parent_id_idx": {
+          "name": "rds_search_search_settings_hotlines_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "rds_search_search_settings_hotlines_parent_id_fk": {
+          "name": "rds_search_search_settings_hotlines_parent_id_fk",
+          "tableFrom": "rds_search_search_settings_hotlines",
+          "tableTo": "rds",
+          "columnsFrom": ["_parent_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.rds_search_facets_value_order": {
       "name": "rds_search_facets_value_order",
       "schema": "",
@@ -5459,6 +5543,13 @@
           "notNull": false,
           "default": false
         },
+        "feature_flags_enable_v2_ai": {
+          "name": "feature_flags_enable_v2_ai",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": true
+        },
         "feature_flags_enable_landing_pages": {
           "name": "feature_flags_enable_landing_pages",
           "type": "boolean",
@@ -5547,6 +5638,14 @@
           "primaryKey": false,
           "notNull": false,
           "default": "'below_topics'"
+        },
+        "guides_home_layout": {
+          "name": "guides_home_layout",
+          "type": "enum_rds_guides_home_layout",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'carousel'"
         },
         "guides_home_limit": {
           "name": "guides_home_limit",
@@ -8475,6 +8574,96 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public._rds_v_version_search_search_settings_hotlines": {
+      "name": "_rds_v_version_search_search_settings_hotlines",
+      "schema": "",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "label": {
+          "name": "label",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "number": {
+          "name": "number",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_uuid": {
+          "name": "_uuid",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "_rds_v_version_search_search_settings_hotlines_order_idx": {
+          "name": "_rds_v_version_search_search_settings_hotlines_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_rds_v_version_search_search_settings_hotlines_parent_id_idx": {
+          "name": "_rds_v_version_search_search_settings_hotlines_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "_rds_v_version_search_search_settings_hotlines_parent_id_fk": {
+          "name": "_rds_v_version_search_search_settings_hotlines_parent_id_fk",
+          "tableFrom": "_rds_v_version_search_search_settings_hotlines",
+          "tableTo": "_rds_v",
+          "columnsFrom": ["_parent_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public._rds_v_version_search_facets_value_order": {
       "name": "_rds_v_version_search_facets_value_order",
       "schema": "",
@@ -10305,6 +10494,13 @@
           "notNull": false,
           "default": false
         },
+        "version_feature_flags_enable_v2_ai": {
+          "name": "version_feature_flags_enable_v2_ai",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": true
+        },
         "version_feature_flags_enable_landing_pages": {
           "name": "version_feature_flags_enable_landing_pages",
           "type": "boolean",
@@ -10393,6 +10589,14 @@
           "primaryKey": false,
           "notNull": false,
           "default": "'below_topics'"
+        },
+        "version_guides_home_layout": {
+          "name": "version_guides_home_layout",
+          "type": "enum__rds_v_version_guides_home_layout",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'carousel'"
         },
         "version_guides_home_limit": {
           "name": "version_guides_home_limit",
@@ -17204,6 +17408,11 @@
       "schema": "public",
       "values": ["below_topics", "above_topics", "hidden"]
     },
+    "public.enum_rds_guides_home_layout": {
+      "name": "enum_rds_guides_home_layout",
+      "schema": "public",
+      "values": ["carousel", "grid"]
+    },
     "public.enum_rds_guides_region_source": {
       "name": "enum_rds_guides_region_source",
       "schema": "public",
@@ -17404,6 +17613,11 @@
       "schema": "public",
       "values": ["below_topics", "above_topics", "hidden"]
     },
+    "public.enum__rds_v_version_guides_home_layout": {
+      "name": "enum__rds_v_version_guides_home_layout",
+      "schema": "public",
+      "values": ["carousel", "grid"]
+    },
     "public.enum__rds_v_version_guides_region_source": {
       "name": "enum__rds_v_version_guides_region_source",
       "schema": "public",
@@ -17549,6 +17763,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "61cd1461-369d-484f-85c1-1aab2861d44f",
+  "id": "4fd6da9d-ff76-46c1-83b8-99d7f60cec4a",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

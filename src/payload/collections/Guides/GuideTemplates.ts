@@ -1,11 +1,13 @@
 import type {
   CollectionAfterChangeHook,
+  CollectionAfterDeleteHook,
   CollectionConfig,
   Field,
 } from 'payload';
 
 import { createLogger } from '@/lib/logger';
 import { defaultLocale } from '@/payload/i18n/locales';
+import { clearGuidesCache } from '@/payload/services/guidesCache';
 import {
   type GuideTemplateTexts,
   changedGuideTexts,
@@ -17,6 +19,28 @@ import { superAdminOrSupportOrTenantAccess } from '../Users/access/roles';
 const log = createLogger('guide-templates');
 
 const COMPONENTS = '@/payload/collections/Guides/components';
+
+function tenantIdOf(doc: { tenant?: unknown }): string | null {
+  const tenant = doc?.tenant;
+  if (typeof tenant === 'string') return tenant;
+  if (tenant && typeof tenant === 'object' && 'id' in tenant) {
+    return String((tenant as { id: unknown }).id);
+  }
+  return null;
+}
+
+/** The public app's cached guide list and searches go stale on any change. */
+const clearCacheAfterChange: CollectionAfterChangeHook = async ({ doc }) => {
+  const tenantId = tenantIdOf(doc);
+  if (tenantId) await clearGuidesCache(tenantId);
+  return doc;
+};
+
+const clearCacheAfterDelete: CollectionAfterDeleteHook = async ({ doc }) => {
+  const tenantId = tenantIdOf(doc);
+  if (tenantId) await clearGuidesCache(tenantId);
+  return doc;
+};
 
 /**
  * Translates the name, description and section texts into the tenant's
@@ -147,7 +171,8 @@ export const GuideTemplates: CollectionConfig = {
   },
   versions: { drafts: false, maxPerDoc: 50 },
   hooks: {
-    afterChange: [queueTranslation],
+    afterChange: [queueTranslation, clearCacheAfterChange],
+    afterDelete: [clearCacheAfterDelete],
   },
   admin: {
     useAsTitle: 'name',

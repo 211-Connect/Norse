@@ -1308,6 +1308,10 @@ export interface ResourceDirectory {
      */
     homePlacement: 'below_topics' | 'above_topics' | 'hidden';
     /**
+     * Carousel: picture cards, three at a time, with arrows. Grid: compact cards, all at once.
+     */
+    homeLayout?: ('carousel' | 'grid') | null;
+    /**
      * The guides ticked "Show on home page", else the first ones in order. "See all guides" links to the rest.
      */
     homeLimit?: number | null;
@@ -2572,6 +2576,7 @@ export interface ResourceDirectoriesSelect<T extends boolean = true> {
     | T
     | {
         homePlacement?: T;
+        homeLayout?: T;
         homeLimit?: T;
         showInHeaderMenu?: T;
         texts?:

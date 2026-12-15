@@ -23,6 +23,7 @@ has its own LRU with an entry limit and a size limit
 | `search_suggestions` | 1,024 | 64 MB | 1 min |
 | `region_area` (outline, and outline + radius per miles) | 2,048 | 64 MB | 1 min |
 | `landing_version` / `landing_page` / `landing_sitemap` / `landing_topic_slugs` / `landing_nearby` | 256 / 4,096 / 64 / 256 / 512 | 1 / 32 / 64 / 4 / 32 MB | 1 min |
+| `guides` / `guide_template` (printable guides list, a guide's searches) | 512 / 512 | 8 / 4 MB | 1 min |
 | `resource_sitemap` (which resource-sitemap version is live) | 256 | 1 MB | 1 min |
 | `resource_sitemap_file` (one `resources-{n}.xml` file's ids, about 0.5 MB) | 64 | 32 MB | 15 min |
 | anything else | 500 | 4 MB | 1 min |
@@ -63,6 +64,7 @@ Shared rules for every memory entry:
 | Geocoding | 7 days | no | |
 | A state's counties and places (landing-page region picker, `state_regions:<STATE>`) | 1 day | no | read only in the admin; the catalog changes only when Dagster publishes |
 | Landing pages: version (`landing_version`), resolved page (`landing_page`), live page list (`landing_sitemap`), topic slugs (`landing_topic_slugs`), a topic's pages in a state (`landing_nearby`, in the CMS) | page and lists 1 day | yes (version 1 min) | keys carry the version, so an edit reaches pages within a minute ([landing-pages.md](landing-pages.md#caching)) |
+| Printable guides: list and areas (`guides`), a guide's searches (`guide_template`), a made guide (`guide_content`) | 1 h (made guide 6 h) | list and searches, 1 min | cleared on save; made guides keyed by their searches ([guides.md](guides.md#caching)) |
 | Resource sitemap: manifest (`resource_sitemap`) and files (`resource_sitemap_file`, keyed by version) | 30 days, rewritten nightly by `refreshResourceSitemap`; a replaced version 1 h | yes | written only by the job, as plain JSON (not gzipped); the routes never fetch on a miss ([resource-sitemap.md](resource-sitemap.md)) |
 | Landing-page searches (same `search_results` keys) | 24 h, written by the page; the count job (`warmLandingPages`) reads them but never writes | no | [landing-pages.md](landing-pages.md#count-job) |
 | **Resources** (`/search/[id]`, `/details/original/[id]`, batch for favorites and printable directories) | **no** | **no** | almost every resource request is for a different id (bots crawl them one by one), so a cache only adds a Redis write and a round trip per request |

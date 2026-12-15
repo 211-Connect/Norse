@@ -108,6 +108,7 @@ import * as migration_20261217_074357_remove_show_all_results_on_map from './202
 import * as migration_20261217_084156_iss_2981_no_results_title from './20261217_084156_iss_2981_no_results_title';
 import * as migration_20261217_174139_landing_indexed_locales from './20261217_174139_landing_indexed_locales';
 import * as migration_20261214_132824_printable_guides from './20261214_132824_printable_guides';
+import * as migration_20261215_075400_printable_guides from './20261215_075400_printable_guides';
 
 export const migrations = [
   {
@@ -659,5 +660,10 @@ export const migrations = [
     up: migration_20261214_132824_printable_guides.up,
     down: migration_20261214_132824_printable_guides.down,
     name: '20261214_132824_printable_guides',
+  },
+  {
+    up: migration_20261215_075400_printable_guides.up,
+    down: migration_20261215_075400_printable_guides.down,
+    name: '20261215_075400_printable_guides',
   },
 ];

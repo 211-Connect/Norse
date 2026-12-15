@@ -60,9 +60,28 @@ export const guides: Tab = {
                 },
               ],
               admin: {
-                width: '50%',
+                width: '34%',
                 description:
                   'Where the short guides section sits on the home page. The Guides page is always there.',
+              },
+            },
+            {
+              name: 'homeLayout',
+              label: 'Home page layout',
+              type: 'select',
+              required: true,
+              defaultValue: 'carousel',
+              access: tenantEditable,
+              options: [
+                { label: 'Carousel', value: 'carousel' },
+                { label: 'Grid', value: 'grid' },
+              ],
+              admin: {
+                width: '33%',
+                condition: (data) =>
+                  guidesOn(data) && data?.guides?.homePlacement !== 'hidden',
+                description:
+                  'Carousel: picture cards, three at a time, with arrows. Grid: compact cards, all at once.',
               },
             },
             {
@@ -76,7 +95,7 @@ export const guides: Tab = {
               access: tenantEditable,
               admin: {
                 step: 1,
-                width: '50%',
+                width: '33%',
                 condition: (data) =>
                   guidesOn(data) && data?.guides?.homePlacement !== 'hidden',
                 description:

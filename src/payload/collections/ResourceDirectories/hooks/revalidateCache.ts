@@ -2,6 +2,7 @@ import { parseHost } from '@/app/(app)/shared/utils/parseHost';
 import { cacheService } from '@/cacheService';
 import { createLogger } from '@/lib/logger';
 import { ResourceDirectory } from '@/payload/payload-types';
+import { clearGuidesCache } from '@/payload/services/guidesCache';
 import { CacheKey, clearMemoryCache } from '@/utilities/withCache';
 
 import { findTenantById } from '../../Tenants/actions';
@@ -33,6 +34,8 @@ export async function revalidateCache({ doc }): Promise<ResourceDirectory> {
           await cacheService.delPattern(key);
         }
       }
+      // The guides' areas and on/off flag live on the Resource Directory.
+      await clearGuidesCache(tenantId);
     } catch (error) {
       log.error(
         { err: error, tenantId },

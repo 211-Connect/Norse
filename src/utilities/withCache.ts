@@ -44,6 +44,9 @@ export type CacheKey =
   | `landing_sitemap:${TenantId}:${Hash}`
   | `landing_topic_slugs:${TenantId}:${Hash}`
   | `landing_nearby:${TenantId}:${Locale}:${Hash}`
+  | `guides:${TenantId}:${Locale}`
+  | `guide_template:${TenantId}:${Locale}:${number}`
+  | `guide_content:${TenantId}:${Locale}:${Hash}`
   | `resource_sitemap:${TenantId}`
   | `resource_sitemap_file:${TenantId}:${Hash}:${number}`;
 
@@ -112,6 +115,11 @@ export const MEMORY_CACHE_LIMITS: Partial<Record<CacheFeature, MemoryLimit>> = {
   // One topic's live pages in one state with their paths in one locale (the
   // "other regions" links), shared by every page of that topic and state.
   landing_nearby: { maxEntries: 512, maxBytes: 32 * MB },
+  // Printable guides (docs/guides.md): read on every home and Guides page
+  // view of a tenant with guides on; cleared on save. Made guides
+  // (`guide_content`) are Redis only.
+  guides: { maxEntries: 512, maxBytes: 8 * MB },
+  guide_template: { maxEntries: 512, maxBytes: 4 * MB },
   // Resource sitemap (docs/resource-sitemap.md): the manifest says which
   // version is live; a file (up to 10,000 ids, about 0.6 MB) never changes
   // under its version, so it may stay longer.

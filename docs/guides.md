@@ -9,9 +9,10 @@ Guides are not printable directories (`docs/printable-directories.md`):
 those are built and branded by an organisation's signed-in user. Guides are
 the 211's own and need no account.
 
-Status: the CMS part and the Norse-API endpoint are built. The public Guides
-page, home page section, guide dialog and ready-made guides job come next;
-the UX proposal is in the "Printable Guides — UX Proposal" doc.
+Status: the CMS part, the Norse-API endpoint and the public app (Guides
+page, home page section, guide dialog, share links) are built. The
+ready-made guides job comes next; the UX proposal is in the "Printable
+Guides — UX Proposal" doc.
 
 ## Resolving a guide
 
@@ -35,6 +36,7 @@ Everything is hidden until a super-admin or support user turns on
 | Field                                        | Default         | Meaning                                                                                          |
 | -------------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------ |
 | `guides.homePlacement`                       | `below_topics`  | `below_topics`, `above_topics`, or `hidden` (Guides page and menu link only).                    |
+| `guides.homeLayout`                          | `carousel`      | `carousel` (picture cards, three at a time, arrows and swipe) or `grid` (compact cards, all at once). |
 | `guides.homeLimit`                           | 4               | Guides in the home page section: the ones ticked "Show on home page", else the first in order.   |
 | `guides.showInHeaderMenu`                    | on              | Adds "Guides" to the header menu.                                                                |
 | `guides.texts.heading` / `intro`             | empty           | Localized; the Guides page and home section use built-in text when empty.                        |
@@ -99,6 +101,66 @@ edit, and every save would use one version per locale of the 50 kept.
 So a template's `updatedAt` does not move when translations land: caches of
 guide data must not use it alone as their key.
 
+## Public app
+
+Everything here needs `featureFlags.enableGuides`; `AppConfig.guides`
+(`buildGuidesConfig` in `shared/utils/buildAppConfig.ts`) carries the flag,
+the tab's settings and the texts in the page's locale, else English.
+
+- **Guides page** `/{locale}/guides` (`[locale]/(rest)/guides/page.tsx`, 404
+  when guides are off): heading, intro, every published guide as a picture
+  card in the collection's order, and the organization link. `guides` is a
+  reserved landing topic slug.
+- **Home page**: `GuidesHomeSection`, above or below the topics
+  (`homePlacement`; the new home layout has no topics, so it goes below the
+  hero), as a carousel or a grid (`homeLayout`). It shows the guides ticked
+  "Show on home page", else the first ones, up to `homeLimit`, and "See all
+  guides" when there are more.
+- **Header**: a "Guides" link when `showInHeaderMenu` is on.
+- **Guide dialog** (`GuideDialog`): the visitor picks an area from the
+  tenant's list (states, then counties and cities; remembered in
+  `localStorage` as `guide-area`) and downloads the PDF. "Customize" shows
+  the sections (all ticked) and the language of the guide (the page's by
+  default). Making a guide takes a few seconds, shown as a loading state;
+  then the dialog offers Download again, Print and Copy link. Print is only
+  offered once the guide is made: a print window opened after the wait
+  would be blocked as a popup.
+- **Share links**: `/guides?guide=<template id>&area=<region id>` (any page
+  with the provider) opens the dialog with that area; closing it drops the
+  params.
+
+`makeGuide` (`shared/serverActions/guides/makeGuide.ts`) makes a guide. It
+runs `protectAction` with the `print` route (bot policy and the per-visitor
+print rate limit) and takes the tenant from the request host, never from
+the browser. It accepts only a published template of that tenant and one of
+its listed areas, then calls Norse-API with the template's searches in the
+chosen locale. The PDF is rendered in the browser with the printable
+directory components (`PDFPrintableDirectory`, line listing): the guide
+name and area on the cover and in the header, the site and date in the
+footer, and empty sections left out (`guideToPdfData`).
+
+Guide data reaches the app through the CMS bridge (`@/lib/cms/guides`,
+`getGuides` and `getGuideTemplateForPreview`), served by the CMS internal
+routes `/api/internal/guides/list` and `/api/internal/guides/template`
+(`src/payload/services/guides.ts`). Searches never reach the browser.
+Both read with `fallbackLocale: 'en'` (the CMS has fallback off), so a
+guide whose translation hasn't landed yet shows and makes in English: an
+empty section heading would make Norse-API answer 400.
+
+## Caching
+
+| Key                                         | Where                | How long | Cleared                                       |
+| ------------------------------------------- | -------------------- | -------- | --------------------------------------------- |
+| `guides:<tenant>:<locale>` (list and areas) | memory 1 min + Redis | 1 h      | on any guide template or Resource Directory save |
+| `guide_template:<tenant>:<locale>:<id>`     | memory 1 min + Redis | 1 h      | same                                          |
+| `guide_content:<tenant>:<locale>:<hash>`    | Redis                | 6 h      | never: the hash covers the searches, area and sections, so an edit makes a new key |
+
+`clearGuidesCache` (`src/payload/services/guidesCache.ts`) runs from the
+guide templates' `afterChange`/`afterDelete` hooks and the Resource
+Directory's `revalidateCache`. Translations are saved through
+`payload.update`, so they clear it too, even though they put back the
+template's `updatedAt`.
+
 ## Code
 
 - `src/payload/collections/ResourceDirectories/tabs/guides.ts` — the tab.
@@ -106,4 +168,13 @@ guide data must not use it alone as their key.
 - `src/payload/jobs/translateGuideTemplate.ts` — the translation task.
 - `src/payload/utilities/validateRegions.ts` — region list validation shared
   with the Landing Pages tab.
-- Migration `20261214_110326_printable_guides`.
+- `src/app/(app)/features/guides/` — the public app: components, view
+  models (`lib/types.ts`), PDF data (`lib/guide-pdf-data.ts`), cached reads
+  (`server/guides-data.ts`).
+- `src/app/(app)/shared/serverActions/guides/makeGuide.ts` — makes a guide.
+- `src/lib/cms/guides.ts`, `src/payload/services/guides.ts`,
+  `src/app/(payload)/api/internal/guides/` — the CMS bridge.
+- `public/locales/*/guides.json` — the strings (`npm run sync-translations`
+  translates new English ones).
+- `tests/guides-pdf-data.test.ts`.
+- Migration `20261215_075400_printable_guides`.

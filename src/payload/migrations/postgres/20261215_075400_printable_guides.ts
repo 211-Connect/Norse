@@ -4,9 +4,13 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
     CREATE TYPE "public"."enum_rds_guides_home_placement" AS ENUM('below_topics', 'above_topics', 'hidden');
 
+    CREATE TYPE "public"."enum_rds_guides_home_layout" AS ENUM('carousel', 'grid');
+
     CREATE TYPE "public"."enum_rds_guides_region_source" AS ENUM('landing_pages', 'custom');
 
     CREATE TYPE "public"."enum__rds_v_version_guides_home_placement" AS ENUM('below_topics', 'above_topics', 'hidden');
+
+    CREATE TYPE "public"."enum__rds_v_version_guides_home_layout" AS ENUM('carousel', 'grid');
 
     CREATE TYPE "public"."enum__rds_v_version_guides_region_source" AS ENUM('landing_pages', 'custom');
 
@@ -136,6 +140,9 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
     ADD COLUMN "guides_home_placement" "enum_rds_guides_home_placement" DEFAULT 'below_topics';
 
     ALTER TABLE "rds"
+    ADD COLUMN "guides_home_layout" "enum_rds_guides_home_layout" DEFAULT 'carousel';
+
+    ALTER TABLE "rds"
     ADD COLUMN "guides_home_limit" numeric DEFAULT 4;
 
     ALTER TABLE "rds"
@@ -164,6 +171,9 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
 
     ALTER TABLE "_rds_v"
     ADD COLUMN "version_guides_home_placement" "enum__rds_v_version_guides_home_placement" DEFAULT 'below_topics';
+
+    ALTER TABLE "_rds_v"
+    ADD COLUMN "version_guides_home_layout" "enum__rds_v_version_guides_home_layout" DEFAULT 'carousel';
 
     ALTER TABLE "_rds_v"
     ADD COLUMN "version_guides_home_limit" numeric DEFAULT 4;
@@ -404,6 +414,9 @@ export async function down({
     DROP COLUMN "guides_home_placement";
 
     ALTER TABLE "rds"
+    DROP COLUMN "guides_home_layout";
+
+    ALTER TABLE "rds"
     DROP COLUMN "guides_home_limit";
 
     ALTER TABLE "rds"
@@ -434,6 +447,9 @@ export async function down({
     DROP COLUMN "version_guides_home_placement";
 
     ALTER TABLE "_rds_v"
+    DROP COLUMN "version_guides_home_layout";
+
+    ALTER TABLE "_rds_v"
     DROP COLUMN "version_guides_home_limit";
 
     ALTER TABLE "_rds_v"
@@ -462,9 +478,13 @@ export async function down({
 
     DROP TYPE "public"."enum_rds_guides_home_placement";
 
+    DROP TYPE "public"."enum_rds_guides_home_layout";
+
     DROP TYPE "public"."enum_rds_guides_region_source";
 
     DROP TYPE "public"."enum__rds_v_version_guides_home_placement";
+
+    DROP TYPE "public"."enum__rds_v_version_guides_home_layout";
 
     DROP TYPE "public"."enum__rds_v_version_guides_region_source";
 

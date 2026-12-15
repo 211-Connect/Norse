@@ -252,7 +252,7 @@ export function resultsToPrintableDirectory(
 // NOTE: `ResourceTranslationOpenApiDto` (used by the preview endpoint) does
 // not currently expose `transportation`, `accessibility`, `eligibilities` or
 // `requiredDocuments` - these render as empty strings until the API adds them.
-function previewResourceToItemData(
+export function previewResourceToItemData(
   entry: PrintableDirectoryPreviewSectionResourceDto,
 ): PrintableDirectoryItemData {
   const { resource } = entry;
