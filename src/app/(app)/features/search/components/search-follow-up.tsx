@@ -16,7 +16,6 @@ import {
   useRef,
   useState,
 } from 'react';
-import { flushSync } from 'react-dom';
 import { useSearchParams } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 
@@ -380,7 +379,6 @@ const PINNED =
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 const PHONE_QUERY = '(max-width: 767.98px)';
 const SCROLL_STEP = 4;
-const QUESTION_MOVING_ATTRIBUTE = 'data-question-moving';
 
 function nextHeaderOut(
   state: { scrollY: number; headerOut: boolean },
@@ -513,7 +511,7 @@ function useScrolledPast(holderRef: MutableRefObject<HTMLDivElement | null>) {
         if (next === past) return;
         past = next;
         if (next) setKeptHeight(holder.offsetHeight);
-        moveQuestion(() => setScrolledPast(next));
+        setScrolledPast(next);
       });
       observer.observe(holder);
       return () => {
@@ -526,19 +524,75 @@ function useScrolledPast(holderRef: MutableRefObject<HTMLDivElement | null>) {
   return { ref, watch, scrolledPast, keptHeight };
 }
 
-function moveQuestion(update: () => void) {
-  if (
-    !document.startViewTransition ||
-    window.matchMedia(REDUCED_MOTION_QUERY).matches
-  ) {
-    update();
-    return;
+type QuestionPlace = 'a' | 'b';
+let chosenPlace: QuestionPlace = 'a';
+
+function questionPlaceOf(requested: string | null): QuestionPlace {
+  if (typeof window !== 'undefined' && (requested === 'a' || requested === 'b'))
+    chosenPlace = requested;
+  return chosenPlace;
+}
+
+function dockTopOf(anchor: HTMLElement) {
+  for (let el = anchor.parentElement; el; el = el.parentElement) {
+    const { overflowY } = getComputedStyle(el);
+    if (overflowY === 'auto' || overflowY === 'scroll')
+      return el.getBoundingClientRect().top;
   }
-  const root = document.documentElement;
-  root.toggleAttribute(QUESTION_MOVING_ATTRIBUTE, true);
-  const transition = document.startViewTransition(() => flushSync(update));
-  void transition.finished.finally(() =>
-    root.removeAttribute(QUESTION_MOVING_ATTRIBUTE),
+  return (
+    document.getElementById(HEADER_ID)?.getBoundingClientRect().bottom ?? 0
+  );
+}
+
+function QuestionPlaceholder() {
+  return (
+    <div
+      aria-hidden
+      data-testid="question-placeholder"
+      className="h-11 rounded-lg border border-dashed border-slate-300 lg:mt-0"
+    />
+  );
+}
+
+function DockedQuestionBar({
+  title,
+  anchorRef,
+  onBack,
+}: {
+  title: string;
+  anchorRef: MutableRefObject<HTMLDivElement | null>;
+  onBack: () => void;
+}) {
+  const [box, setBox] = useState({ top: 0, left: 0, width: 0 });
+  useEffect(() => {
+    const read = () => {
+      const anchor = anchorRef.current;
+      if (!anchor) return;
+      const { left, width } = anchor.getBoundingClientRect();
+      const top = Math.max(0, dockTopOf(anchor));
+      setBox((prev) =>
+        prev.top === top && prev.left === left && prev.width === width
+          ? prev
+          : { top, left, width },
+      );
+    };
+    read();
+    window.addEventListener('scroll', read, { passive: true, capture: true });
+    window.addEventListener('resize', read);
+    return () => {
+      window.removeEventListener('scroll', read, { capture: true });
+      window.removeEventListener('resize', read);
+    };
+  }, [anchorRef]);
+  return (
+    <div
+      data-testid="question-dock"
+      className="fixed z-30 flex items-center gap-1 rounded-lg border bg-white px-2 shadow-sm print:hidden"
+      style={box}
+    >
+      <BackButton disabled={false} onClick={onBack} />
+      <p className="min-w-0 flex-1 truncate text-sm font-semibold">{title}</p>
+    </div>
   );
 }
 
@@ -682,7 +736,19 @@ export function SearchRefineQuestion({
   const freshLabel = useRef(label);
   if (data && !isPlaceholderData) freshLabel.current = label;
 
-  if (!label || refine || !mine) return null;
+  const place = questionPlaceOf(params.get('qplace'));
+  const docked = slot === 'side' && wide === true && blocking && mine;
+  const reserved =
+    slot === 'side' &&
+    wide === true &&
+    blocking &&
+    !mine &&
+    view !== 'medium' &&
+    place === 'a';
+
+  if (!label || refine) return null;
+  if (reserved) return data ? <QuestionPlaceholder /> : null;
+  if (!mine) return null;
   if (slot === 'side' && above && newSearchPending) return null;
   if (
     newSearchPending ||
@@ -691,15 +757,6 @@ export function SearchRefineQuestion({
   )
     return <QuestionSkeleton />;
   if (!data) return null;
-  if (movedAway) {
-    return (
-      <div
-        ref={holderRef}
-        className="mt-3 lg:mt-0"
-        style={{ height: keptHeight }}
-      />
-    );
-  }
   const type: keyof typeof QUESTION_STYLES = v2 ? styleOf(v2) : 'none';
   const style = QUESTION_STYLES[type];
 
@@ -767,6 +824,22 @@ export function SearchRefineQuestion({
     moveFocus.current = true;
     clearAnswers();
   };
+
+  if (movedAway) {
+    return (
+      <div
+        ref={holderRef}
+        className="mt-3 lg:mt-0"
+        style={{ height: keptHeight }}
+      >
+        <DockedQuestionBar
+          title={withShortAreaName(question, (code) => needLabels.get(code))}
+          anchorRef={pin.holderRef}
+          onBack={goBack}
+        />
+      </div>
+    );
+  }
 
   if (view === 'medium') {
     return (
@@ -837,6 +910,8 @@ export function SearchRefineQuestion({
           aria-busy={isPending}
           className={cn(
             'flex flex-col gap-2 rounded-lg border px-2 py-3 md:gap-3 md:p-4',
+            docked && 'question-expand',
+            docked && place === 'a' && '[--question-from:2.75rem]',
             beside && 'py-2 md:gap-2 md:py-3',
             folded && 'py-0 lg:pb-0',
             foldsOnPhone && 'max-md:py-0',
@@ -848,13 +923,14 @@ export function SearchRefineQuestion({
           data-testid={
             hiddenWhenWide ? 'refine-question-title' : 'search-refine-question'
           }
-          style={{ viewTransitionName: 'v2-question' }}
         >
           <div
             data-sticky-top
             className={cn(
-              'flex items-start gap-1 lg:sticky lg:top-0 lg:z-20 lg:-mx-[17px] lg:-mt-[17px] lg:rounded-t-lg lg:border lg:border-inherit lg:bg-white lg:px-[17px] lg:py-1',
-              folded && 'lg:rounded-b-lg lg:border-b-0',
+              docked
+                ? 'sr-only'
+                : 'flex items-start gap-1 lg:sticky lg:top-0 lg:z-20 lg:-mx-[17px] lg:-mt-[17px] lg:rounded-t-lg lg:border lg:border-inherit lg:bg-white lg:px-[17px] lg:py-1',
+              folded && !docked && 'lg:rounded-b-lg lg:border-b-0',
             )}
           >
             {canGoBack && (
