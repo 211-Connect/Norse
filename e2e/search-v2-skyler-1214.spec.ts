@@ -238,8 +238,137 @@ for (const viewport of [DESKTOP, PHONE]) {
       await toggle.click();
       await expect(toggle).toHaveCount(0);
     });
+
+    test('the search box contracts from its open height, never from zero', async ({
+      page,
+    }) => {
+      await open(page, 'search', RESULTS);
+      await skipUnlessV2(page);
+      const input = page.getByTestId('search-inline-input');
+      await input.click();
+      await input.fill(
+        'food and rent and housing and more words to wrap the box',
+      );
+      await page.waitForTimeout(500);
+      const heights = await input.evaluate(async (el) => {
+        const form = el.closest('form')!;
+        const open = form.getBoundingClientRect().height;
+        const seen: number[] = [];
+        const sample = () => seen.push(form.getBoundingClientRect().height);
+        (document.activeElement as HTMLElement).blur();
+        for (let frame = 0; frame < 30; frame++) {
+          sample();
+          await new Promise((resolve) => requestAnimationFrame(resolve));
+        }
+        return { open, seen };
+      });
+      expect(Math.min(...heights.seen)).toBeGreaterThan(heights.open / 4);
+      expect(heights.seen[0]).toBeGreaterThan(heights.open * 0.9);
+    });
   });
 }
+
+test.describe('v2 question motion at 1280px', () => {
+  test.use({ viewport: DESKTOP });
+  test.setTimeout(120_000);
+
+  test('the question never shows in two places while the page loads', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      const frames: number[] = [];
+      (
+        window as unknown as { __visibleQuestions: number[] }
+      ).__visibleQuestions = frames;
+      const sample = () => {
+        const visible = [
+          ...document.querySelectorAll('[data-question]'),
+        ].filter((el) => el.getBoundingClientRect().height > 0);
+        frames.push(visible.length);
+        requestAnimationFrame(sample);
+      };
+      requestAnimationFrame(sample);
+    });
+    await open(page, 'search', RESULTS);
+    await skipUnlessV2(page);
+    await page.waitForTimeout(1500);
+    const frames = await page.evaluate(
+      () =>
+        (window as unknown as { __visibleQuestions: number[] })
+          .__visibleQuestions,
+    );
+    expect(Math.max(...frames)).toBeLessThanOrEqual(1);
+  });
+
+  test('the sticky question header slides under the results bar', async ({
+    page,
+  }) => {
+    await open(page, 'search', RESULTS);
+    await skipUnlessV2(page);
+    const covered = await page.evaluate(async () => {
+      let node: HTMLElement | null = document.querySelector(
+        '[data-component-id="resourceName"]',
+      );
+      while (
+        node &&
+        !(
+          node.scrollHeight > node.clientHeight + 5 &&
+          /auto|scroll/.test(getComputedStyle(node).overflowY)
+        )
+      )
+        node = node.parentElement;
+      const bar = document.querySelector('[data-testid="results-bar"]');
+      if (!node || !bar) return ['missing'];
+      const bad: number[] = [];
+      for (let top = 0; top <= 500; top += 10) {
+        node.scrollTop = top;
+        await new Promise((resolve) => setTimeout(resolve, 40));
+        const box = bar.getBoundingClientRect();
+        const hit = document.elementFromPoint(
+          box.x + box.width / 2,
+          box.y + box.height / 2,
+        );
+        if (!hit || !bar.contains(hit)) bad.push(top);
+      }
+      return bad;
+    });
+    expect(covered).toEqual([]);
+  });
+
+  test('a question that arrives in the left column animates in', async ({
+    page,
+  }) => {
+    await open(page, 'search', RESULTS);
+    await skipUnlessV2(page);
+    await page.evaluate(() => {
+      const names: Record<string, string[]> = {};
+      (window as unknown as { __railIn: typeof names }).__railIn = names;
+      new MutationObserver(() => {
+        for (const el of document.querySelectorAll('[data-question]')) {
+          const id = el.getAttribute('data-question')!;
+          if (el.getBoundingClientRect().x > 340) continue;
+          names[id] ??= [];
+          for (const animation of el.getAnimations())
+            names[id].push((animation as CSSAnimation).animationName);
+        }
+      }).observe(document.body, { childList: true, subtree: true });
+    });
+    const first = page
+      .locator('[data-question]')
+      .filter({ visible: true })
+      .first();
+    await first.getByText('Money for Food').click();
+    await page.getByTestId('refine-continue').first().click();
+    await page.waitForTimeout(3000);
+    const seen = await page.evaluate(
+      () =>
+        (window as unknown as { __railIn: Record<string, string[]> }).__railIn,
+    );
+    const arrived = Object.values(seen);
+    test.skip(arrived.length === 0, 'no question arrived in the left column');
+    expect(arrived.flat()).toContain('question-expand');
+  });
+});
 
 test.describe('v2 sign-off fixes on the phone map', () => {
   test.use({ viewport: PHONE });
