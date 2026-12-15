@@ -129,6 +129,11 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      name: 'v2-skip-to-results-label',
+      testMatch: ['**/search-v2-skip-to-results-label.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       name: 'v2-sign-off',
       testMatch: ['**/search-v2-skyler-1214.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },

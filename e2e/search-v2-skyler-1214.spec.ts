@@ -118,14 +118,10 @@ for (const viewport of [DESKTOP, PHONE]) {
       await back.click();
       await expect(page.getByTestId('landing-input')).toBeFocused();
 
-      await open(page, 'find', { query: 'food and rent' });
+      await open(page, 'find', { query: 'food and rent', asked: 'location' });
       const results = page.getByTestId('guide-see-results');
       await expect(results).toHaveText('Skip to results');
       const heading = page.locator('#guide-question');
-      test.skip(
-        !(await heading.isVisible()),
-        'the location step comes first for this tenant',
-      );
       await expect(heading).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
       const asked = await heading.innerText();
       await results.click();
@@ -141,15 +137,11 @@ for (const viewport of [DESKTOP, PHONE]) {
     test('find: Skip to results sends no skip and the results page asks the question', async ({
       page,
     }) => {
-      await open(page, 'find', { query: 'food and rent' });
+      await open(page, 'find', { query: 'food and rent', asked: 'location' });
       const results = page.getByTestId('guide-see-results');
       await expect(results).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
       await expect(results).toHaveText('Skip to results');
       const heading = page.locator('#guide-question');
-      test.skip(
-        !(await heading.isVisible()),
-        'the location step comes first for this tenant',
-      );
       await expect(heading).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
       const asked = await heading.innerText();
       await results.click();

@@ -31,13 +31,17 @@ for (const width of [390, 1280]) {
       const skip = page.getByTestId('guide-see-results');
       await expect(skip).toHaveText('Skip to results');
       await skip.click();
-      await page.waitForURL(/\/search/, { timeout: SEARCH_NAV_TIMEOUT_MS });
-      await expect(
-        page.getByRole('heading', { name: LOCATION_HEADING }),
-      ).toHaveCount(0);
+      await page.waitForURL(/\/search\?.*asked=location/, {
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
       await expect(page.locator('#search-results-heading')).toBeVisible({
         timeout: SEARCH_NAV_TIMEOUT_MS,
       });
+      await page.waitForLoadState('networkidle');
+      await page.waitForTimeout(1500);
+      await expect(
+        page.getByRole('heading', { name: LOCATION_HEADING }),
+      ).toHaveCount(0);
     });
   });
 }

@@ -24,7 +24,9 @@ function pageUrl(path: string, params: Record<string, string> = {}): string {
 }
 
 async function answerTheQuestion(page: Page) {
-  await page.goto(pageUrl('find'), { waitUntil: 'domcontentloaded' });
+  await page.goto(`${pageUrl('find')}?asked=location`, {
+    waitUntil: 'domcontentloaded',
+  });
   const input = page.getByTestId('landing-input');
   test.skip(
     !(await input
