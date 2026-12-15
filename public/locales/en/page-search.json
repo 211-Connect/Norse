@@ -67,5 +67,7 @@
   "jump_to_top": "Jump to top",
   "first_page": "Go to first page",
   "first_page_short": "First page",
-  "map_legend_pin": "Result"
+  "map_legend_pin": "Result",
+  "need_tabs_every": "All needs",
+  "matches_label": "Matches"
 }

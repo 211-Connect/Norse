@@ -233,8 +233,19 @@ test('a before_results need question goes above the results, except in a crisis'
     goesAboveResults({ type: 'need', placement: 'with_results' }, false),
     false,
   );
-  assert.equal(
-    goesAboveResults({ type: 'urgency', placement: 'with_results' }, true),
-    true,
-  );
+});
+
+test('an urgency question goes where the API places it', () => {
+  const beside = { type: 'urgency', placement: 'with_results' } as const;
+  assert.equal(goesAboveResults(beside, false), false);
+  assert.equal(goesAboveResults(beside, true), false);
+  const before = { type: 'urgency', placement: 'before_results' } as const;
+  assert.equal(goesAboveResults(before, false), true);
+  assert.equal(goesAboveResults(before, true), false);
+});
+
+test('an emergency question stays above the results, crisis or not', () => {
+  const emergency = { type: 'emergency', placement: 'popup' } as const;
+  assert.equal(goesAboveResults(emergency, false), true);
+  assert.equal(goesAboveResults(emergency, true), true);
 });

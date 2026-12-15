@@ -11,6 +11,8 @@ export type V2Option = {
 
   preselected?: boolean;
 
+  secondary?: boolean;
+
   urgency?: 'U-1';
 };
 
@@ -181,7 +183,8 @@ export const isUrgentQuestion = (q: Pick<V2Question, 'type'>) =>
   canonicalType(q.type) !== 'need';
 
 export const goesAboveResults = (q: PlacementInput, inCrisis: boolean) =>
-  isUrgentQuestion(q) || (!inCrisis && placementOf(q) === 'before_results');
+  canonicalType(q.type) === 'emergency' ||
+  (!inCrisis && placementOf(q) === 'before_results');
 
 export type OptionsHost = 'inline' | 'side';
 
@@ -382,13 +385,11 @@ export function tabScopeOf(
 type NeedTabText = {
   all: string;
   every: string;
-  helps: (name: string) => string;
 };
 
 const DEFAULT_TAB_TEXT: NeedTabText = {
   all: 'All results',
-  every: 'Matches all needs',
-  helps: (name) => `Helps with ${name}`,
+  every: 'All needs',
 };
 
 export function needTabsOf(
@@ -417,9 +418,7 @@ export function needTabsOf(
     ...areas.flatMap((area) => {
       const name = nameOf(area);
       const n = count(area);
-      return name && n > 0
-        ? [{ key: area, label: text.helps(name), count: n }]
-        : [];
+      return name && n > 0 ? [{ key: area, label: name, count: n }] : [];
     }),
   ];
 }
@@ -427,9 +426,27 @@ export function needTabsOf(
 export function resolveNeedTab(
   tabs: readonly NeedTab[],
   key: string | null,
+  fallback: string = 'all',
 ): string {
-  if (key && tabs.some((t) => t.key === key)) return key;
-  return tabs.find((t) => t.key === 'every')?.key ?? 'all';
+  const offered = (wanted: string) => tabs.some((t) => t.key === wanted);
+  if (key && offered(key)) return key;
+  return offered(fallback) ? fallback : 'all';
+}
+
+const ALL_NEEDS_MIN = 10;
+const ALL_NEEDS_TOP_RANK = 5;
+
+export function defaultNeedTabOf(
+  hits: readonly MatchedHit[],
+  confirmed: readonly string[],
+): 'every' | 'all' {
+  if (new Set(confirmed.map(topNeedOf)).size < 2) return 'all';
+  const matchesAll = hits.map((hit) => inNeedTab(hit, confirmed, 'every'));
+  const topRank = matchesAll.indexOf(true) + 1;
+  return matchesAll.filter(Boolean).length > ALL_NEEDS_MIN &&
+    topRank <= ALL_NEEDS_TOP_RANK
+    ? 'every'
+    : 'all';
 }
 
 const PER_QUERY = [
@@ -971,7 +988,10 @@ export const isNoneOption = (o: Pick<V2Option, 'label' | 'value'>) =>
   /^none( of (these|the above))?$/i.test(o.label.trim()) ||
   /^(none|none_of_these|no_match)$/i.test(o.value);
 
-export function visibleOptions<T extends Pick<V2Option, 'label' | 'value'>>(
+type FoldableOption = Pick<V2Option, 'label' | 'value'> &
+  Partial<Pick<V2Option, 'secondary' | 'preselected'>>;
+
+export function visibleOptions<T extends FoldableOption>(
   q: Partial<Pick<V2Question, 'id' | 'placement'>>,
   options: T[],
   showAll: boolean,
@@ -980,10 +1000,11 @@ export function visibleOptions<T extends Pick<V2Option, 'label' | 'value'>>(
   const real = isLegacyQuestion(q)
     ? options.filter((o) => !isNoneOption(o))
     : options;
-  if (showAll || real.length <= limit) {
-    return { shown: real, hidden: 0 };
-  }
-  return { shown: real.slice(0, limit), hidden: real.length - limit };
+  if (showAll) return { shown: real, hidden: 0 };
+  const shown = real.some((o) => o.secondary)
+    ? real.filter((o) => !o.secondary || o.preselected)
+    : real.slice(0, limit);
+  return { shown, hidden: real.length - shown.length };
 }
 
 export const countTone = (

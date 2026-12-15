@@ -11,6 +11,7 @@ import { useSearchResults } from '../context/search-results-context';
 import { SearchCardLayoutConfig } from '../types/card-layout-config';
 import {
   groupByMatchedNeeds,
+  defaultNeedTabOf,
   inNeedTab,
   isWeakMatch,
   needTabsOf,
@@ -29,14 +30,12 @@ import { emergencyLineHotlines } from '@/utils/emergency-hotlines';
 import { SearchRefineQuestion } from './search-follow-up';
 import { FoldLocations } from './fold-locations';
 import { NEED_TIER1_NAMES } from '../v2/need-tier1-names';
-import { NeedTabs } from './need-tabs';
 import {
   needTabPickAtom,
   needTabsAtom,
   tabTotalAtom,
   needTabSwitchingAtom,
   searchWithoutTab,
-  useSelectNeedTab,
   visibleCardIdsAtom,
 } from '../v2/need-tab-state';
 import { NoResultsCard } from './no-results-card';
@@ -166,15 +165,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
             tabNames,
             {
               all: tSearch('need_tabs_all', { defaultValue: 'All results' }),
-              every: tSearch('need_tabs_every', {
-                defaultValue: 'Matches all needs',
-              }),
-              helps: (name) =>
-                tSearch('need_tabs_helps', {
-                  name,
-                  defaultValue: 'Helps with {{name}}',
-                  interpolation: { escapeValue: false },
-                }),
+              every: tSearch('need_tabs_every', { defaultValue: 'All needs' }),
             },
             totalResults,
           )
@@ -194,8 +185,14 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
   const urlSearch = searchWithoutTab(params.toString());
   const pickedTab =
     pick && pick.search === urlSearch ? pick.key : params.get('need_tab');
-  const activeTab = resolveNeedTab(tabs, pickedTab);
-  const selectTab = useSelectNeedTab();
+  const defaultTab = useMemo(() => {
+    const firstPage = data?.search.hits.hits ?? [];
+    return defaultNeedTabOf(
+      firstPage.filter((hit) => !crisisIds.includes(hit._id)),
+      needs,
+    );
+  }, [data, crisisIds, needs]);
+  const activeTab = resolveNeedTab(tabs, pickedTab, defaultTab);
   const switching = useAtomValue(needTabSwitchingAtom);
   const setNeedTabs = useSetAtom(needTabsAtom);
   const setVisibleIds = useSetAtom(visibleCardIdsAtom);
@@ -346,11 +343,6 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
           No services found {needsNoMatchText(needs, needLabels)}. These
           services match your search words.
         </p>
-      )}
-      {showsTabs && (
-        <div className="md:hidden">
-          <NeedTabs tabs={tabs} active={activeTab} onSelect={selectTab} />
-        </div>
       )}
       {showsTabs &&
         !switching &&
