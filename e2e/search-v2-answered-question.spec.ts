@@ -20,7 +20,9 @@ function findUrl(): string {
 const popup = (page: Page) => page.getByTestId('landing-guide');
 
 async function answerTheQuestion(page: Page) {
-  await page.goto(findUrl(), { waitUntil: 'domcontentloaded' });
+  await page.goto(`${findUrl()}?asked=location`, {
+    waitUntil: 'domcontentloaded',
+  });
   const input = page.getByTestId('landing-input');
   test.skip(
     !(await input
@@ -75,4 +77,3 @@ for (const width of [390, 1280]) {
     });
   });
 }
-
