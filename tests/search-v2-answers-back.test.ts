@@ -48,6 +48,14 @@ test('back has nowhere to go before the first answered question', () => {
   );
 });
 
+test('back is hidden on the first question when an older search left answers in the trail', () => {
+  const trail = [entry('query=q', [food])];
+  assert.equal(backParams(trail, 'q', at('query=q')), null);
+  assert.equal(backParams(trail, 'q', at('query=q&distance=10')), null);
+  assert.equal(backParams(trail, 'q', at('query=q&asked=location')), null);
+  assert.notEqual(backParams(trail, 'q', at('query=q&needs=BD-1')), null);
+});
+
 test('back steps over a later entry that answered no question', () => {
   const trail = [entry('query=q', [food]), entry('query=q&needs=BD-1')];
   const back = backParams(trail, 'q', at('query=q&needs=BD-1&asked=location'));

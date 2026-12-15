@@ -735,6 +735,10 @@ export function backParams(
   query: string,
   current: Pick<URLSearchParams, 'get' | 'toString'>,
 ): { params: URLSearchParams; rest: TrailEntry[] } | null {
+  const hasAnswer = ANSWER_KEYS.some(
+    (key) => key !== 'asked' && current.get(key),
+  );
+  if (!hasAnswer) return null;
   const same = trail.filter((entry) => entry.query === query);
   const at = same.map((entry) => Boolean(entry.answers)).lastIndexOf(true);
   if (at < 0) return null;
