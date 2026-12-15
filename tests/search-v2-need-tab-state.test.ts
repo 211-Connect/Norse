@@ -8,7 +8,10 @@ import {
   NO_NEED_TABS,
   ownHitsTabOf,
 } from '../src/app/(app)/features/search/v2/need-tab-state';
-import { loadSlot } from '../src/app/(app)/features/search/v2/loaded-pages';
+import {
+  statusFor,
+  withStatus,
+} from '../src/app/(app)/features/search/v2/loaded-pages';
 
 const tabs = [
   { key: 'all_results', label: 'All results', count: 9 },
@@ -55,15 +58,14 @@ test('apiTabCountOf: the count of the picked tab; null on All or another search'
   assert.equal(apiTabCountOf(state, 'q=rent', 'N-FOD'), null);
 });
 
-test('loadSlot: A -> B -> A mid-load keeps A busy, so no second fetch starts', () => {
-  const slot = loadSlot();
-  assert.equal(slot.start('A'), true);
-  assert.equal(slot.start('B'), true);
-  assert.equal(slot.busyFor('A'), true);
-  assert.equal(slot.start('A'), false);
-  slot.end('A');
-  assert.equal(slot.busyFor('A'), false);
-  assert.equal(slot.busyFor('B'), true);
+test('statusFor: A -> B -> A mid-load keeps A busy, and each key settles alone', () => {
+  const a = withStatus({}, 'A', { loading: true });
+  const both = withStatus(a, 'B', { loading: true });
+  assert.equal(statusFor(both, 'A').loading, true);
+  const settled = withStatus(both, 'A', { loading: false });
+  assert.equal(statusFor(settled, 'A').loading, false);
+  assert.equal(statusFor(settled, 'B').loading, true);
+  assert.equal(statusFor(settled, 'C').loading, false);
 });
 
 test('pickedNeedTab: a pick counts only for the same raw search; else the URL tab', () => {

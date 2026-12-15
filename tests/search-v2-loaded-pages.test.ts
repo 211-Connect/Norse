@@ -114,7 +114,7 @@ test('nextPageOf: stops at the last page inside the result window', () => {
 });
 
 test('statusFor: a load state belongs to the search that started it', () => {
-  const status = { key: 'a', loading: true, failed: true };
+  const status = { a: { loading: true, failed: true } };
   assert.deepStrictEqual(statusFor(status, 'a'), {
     loading: true,
     failed: true,

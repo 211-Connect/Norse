@@ -68,12 +68,22 @@ export async function loadPagesThrough<
   }
 }
 
-export type LoadStatus = { key: string; loading: boolean; failed: boolean };
+export type LoadStatus = { loading: boolean; failed: boolean };
+export type LoadStatuses = Readonly<Record<string, LoadStatus>>;
 
-export const statusFor = (status: LoadStatus, key: string) =>
-  status.key === key
-    ? { loading: status.loading, failed: status.failed }
-    : { loading: false, failed: false };
+const IDLE: LoadStatus = { loading: false, failed: false };
+
+export const statusFor = (statuses: LoadStatuses, key: string) =>
+  statuses[key] ?? IDLE;
+
+export const withStatus = (
+  statuses: LoadStatuses,
+  key: string,
+  change: Partial<LoadStatus>,
+): LoadStatuses => ({
+  ...statuses,
+  [key]: { ...statusFor(statuses, key), ...change },
+});
 
 const NO_REMEMBERED: never[] = [];
 

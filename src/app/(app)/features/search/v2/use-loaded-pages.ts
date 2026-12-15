@@ -17,7 +17,9 @@ import {
   loadPagesThrough,
   nextPageOf,
   statusFor,
+  withStatus,
   type LoadStatus,
+  type LoadStatuses,
 } from './loaded-pages';
 import { v2CallString, v2PageLoadOptions, useV2Locale } from './use-v2-search';
 import type { V2Hit } from './v2-contract';
@@ -89,12 +91,8 @@ export function useLoadMorePages(input: {
     state.key === key
       ? state.pages
       : freshPages(REMEMBERED.get(key), Date.now());
-  const [status, setStatus] = useState<LoadStatus>({
-    key,
-    loading: false,
-    failed: false,
-  });
-  const { loading, failed } = statusFor(status, key);
+  const [statuses, setStatuses] = useState<LoadStatuses>({});
+  const { loading, failed } = statusFor(statuses, key);
   const pending = useRef(new Map<string, number>());
   const queue = useRef<{ key: string; tail: Promise<unknown> }>({
     key,
@@ -113,7 +111,7 @@ export function useLoadMorePages(input: {
 
   const settle = useCallback(
     (change: Partial<LoadStatus>) =>
-      setStatus((prev) => (prev.key === key ? { ...prev, ...change } : prev)),
+      setStatuses((prev) => withStatus(prev, key, change)),
     [key],
   );
 
@@ -182,7 +180,7 @@ export function useLoadMorePages(input: {
   const loadThrough = useCallback(
     (target: number) => {
       pending.current.set(key, (pending.current.get(key) ?? 0) + 1);
-      setStatus({ key, loading: true, failed: false });
+      settle({ loading: true, failed: false });
       const before =
         queue.current.key === key ? queue.current.tail : Promise.resolve();
       const run = before
