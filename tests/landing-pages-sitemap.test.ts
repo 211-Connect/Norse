@@ -5,6 +5,7 @@ import {
   SITEMAP_PAGE_SIZE,
   landingSitemapNumber,
   landingSitemapUrls,
+  landingSitemapIndexFiles,
   sitemapIndexXml,
   sitemapPage,
   sitemapPageCount,
@@ -87,7 +88,7 @@ describe('sitemap files', () => {
 
   test('index names each file with its latest lastmod', () => {
     const urls = landingSitemapUrls(sitemap, { origin, defaultLocale: 'en' });
-    const xml = sitemapIndexXml(urls, origin);
+    const xml = sitemapIndexXml(landingSitemapIndexFiles(urls, origin));
     assert.match(
       xml,
       /^<\?xml version="1.0" encoding="UTF-8"\?>\n<sitemapindex /,

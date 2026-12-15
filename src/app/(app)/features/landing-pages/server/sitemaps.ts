@@ -3,46 +3,99 @@ import { getAppConfigWithoutHost } from '@/app/(app)/shared/utils/appConfig';
 import { getNorseRole, servesPath } from '@/lib/norse-role';
 import { type AppConfig } from '@/types/appConfig';
 
-import { type SitemapUrl, landingSitemapUrls } from '../lib/xmlSitemap';
+import {
+  type ResourceSitemapManifest,
+  resourceSitemapIndexFiles,
+} from '../../resource-sitemap/lib/resourceSitemap';
+import { getResourceSitemapManifest } from '../../resource-sitemap/server/resource-sitemap-data';
+import {
+  type SitemapIndexFile,
+  type SitemapUrl,
+  landingSitemapIndexFiles,
+  landingSitemapUrls,
+} from '../lib/xmlSitemap';
 import { getLandingSitemap } from './landing-data';
 import { landingOrigin, servesLandingPages } from './landing-page-data';
 
 /**
- * Whether the host serves sitemaps: it serves landing pages and search
- * engines may index it (the deployment allows them and the tenant is not
- * `noindex`).
+ * The request host's app config and sitemap origin when it may serve XML
+ * sitemaps at all: not the CMS role, and search engines may index it
+ * (`shouldBlockCrawlers`: the deployment allows them and the tenant is not
+ * `noindex`). `/sitemap.xml` and `/sitemaps/*` skip the proxy (like
+ * `robots.txt`), so the role is checked here.
  */
-export function servesSitemaps(appConfig: AppConfig): boolean {
-  return (
-    servesLandingPages(appConfig) &&
-    !shouldBlockCrawlers(appConfig.noindex ?? false)
-  );
+async function sitemapContext(): Promise<{
+  appConfig: AppConfig;
+  origin: string;
+} | null> {
+  if (!servesPath(getNorseRole(), '/sitemap.xml')) return null;
+  // Any locale reads the tenant's flags; the paths carry their own.
+  const appConfig = await getAppConfigWithoutHost('en');
+  if (shouldBlockCrawlers(appConfig.noindex ?? false)) return null;
+  return { appConfig, origin: await landingOrigin(appConfig) };
 }
 
 /**
- * The request host's sitemap URLs and origin, or null when it serves no
- * sitemap. `/sitemap.xml` and `/sitemaps/*` skip the proxy (like
- * `robots.txt`), so the role is checked here. The page list is cached under
- * the tenant's landing-pages version (`getLandingSitemap`); the XML is built
- * from it per request.
+ * The host's landing-page sitemap URLs and origin, or null when it serves
+ * none: the landing-pages flag is off or it has no live page. The page list
+ * is cached under the tenant's landing-pages version (`getLandingSitemap`);
+ * the XML is built from it per request.
  */
 export async function getSitemapUrls(): Promise<{
   origin: string;
   urls: SitemapUrl[];
 } | null> {
-  if (!servesPath(getNorseRole(), '/sitemap.xml')) return null;
-  // Any locale reads the tenant's flags; the paths carry their own.
-  const appConfig = await getAppConfigWithoutHost('en');
-  if (!servesSitemaps(appConfig)) return null;
-  const [sitemap, origin] = await Promise.all([
-    getLandingSitemap(appConfig.tenantId),
-    landingOrigin(appConfig),
-  ]);
+  const context = await sitemapContext();
+  if (!context || !servesLandingPages(context.appConfig)) return null;
+  const { appConfig, origin } = context;
+  const sitemap = await getLandingSitemap(appConfig.tenantId);
   const urls = landingSitemapUrls(sitemap, {
     origin,
     defaultLocale: appConfig.i18n.defaultLocale,
   });
   return urls.length > 0 ? { origin, urls } : null;
+}
+
+/**
+ * The host's resource sitemap (docs/resource-sitemap.md), or null when it
+ * has none yet. Independent of the landing-pages flag.
+ */
+export async function getResourceSitemap(): Promise<{
+  origin: string;
+  tenantId: string;
+  manifest: ResourceSitemapManifest;
+} | null> {
+  const context = await sitemapContext();
+  if (!context) return null;
+  const { tenantId } = context.appConfig;
+  const manifest = await getResourceSitemapManifest(tenantId);
+  if (!manifest || manifest.files.length === 0) return null;
+  return { origin: context.origin, tenantId, manifest };
+}
+
+/**
+ * `/sitemap.xml`'s files: the landing files, then the resource files; null
+ * when the host has neither.
+ */
+export async function getSitemapIndex(): Promise<{
+  origin: string;
+  files: SitemapIndexFile[];
+} | null> {
+  const [landing, resources] = await Promise.all([
+    getSitemapUrls(),
+    getResourceSitemap(),
+  ]);
+  const origin = landing?.origin ?? resources?.origin;
+  if (!origin) return null;
+  return {
+    origin,
+    files: [
+      ...(landing ? landingSitemapIndexFiles(landing.urls, origin) : []),
+      ...(resources
+        ? resourceSitemapIndexFiles(resources.manifest, origin)
+        : []),
+    ],
+  };
 }
 
 export const SITEMAP_HEADERS = {

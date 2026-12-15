@@ -3617,6 +3617,90 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.rds_search_search_settings_hotlines": {
+      "name": "rds_search_search_settings_hotlines",
+      "schema": "",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "varchar",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "label": {
+          "name": "label",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "number": {
+          "name": "number",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "rds_search_search_settings_hotlines_order_idx": {
+          "name": "rds_search_search_settings_hotlines_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "rds_search_search_settings_hotlines_parent_id_idx": {
+          "name": "rds_search_search_settings_hotlines_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "rds_search_search_settings_hotlines_parent_id_fk": {
+          "name": "rds_search_search_settings_hotlines_parent_id_fk",
+          "tableFrom": "rds_search_search_settings_hotlines",
+          "tableTo": "rds",
+          "columnsFrom": ["_parent_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.rds_search_facets_value_order": {
       "name": "rds_search_facets_value_order",
       "schema": "",
@@ -5381,6 +5465,13 @@
           "primaryKey": false,
           "notNull": false,
           "default": false
+        },
+        "feature_flags_enable_v2_ai": {
+          "name": "feature_flags_enable_v2_ai",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": true
         },
         "printable_directories_access_mode": {
           "name": "printable_directories_access_mode",
@@ -8323,6 +8414,96 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public._rds_v_version_search_search_settings_hotlines": {
+      "name": "_rds_v_version_search_search_settings_hotlines",
+      "schema": "",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "label": {
+          "name": "label",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "number": {
+          "name": "number",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_uuid": {
+          "name": "_uuid",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "_rds_v_version_search_search_settings_hotlines_order_idx": {
+          "name": "_rds_v_version_search_search_settings_hotlines_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_rds_v_version_search_search_settings_hotlines_parent_id_idx": {
+          "name": "_rds_v_version_search_search_settings_hotlines_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "_rds_v_version_search_search_settings_hotlines_parent_id_fk": {
+          "name": "_rds_v_version_search_search_settings_hotlines_parent_id_fk",
+          "tableFrom": "_rds_v_version_search_search_settings_hotlines",
+          "tableTo": "_rds_v",
+          "columnsFrom": ["_parent_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public._rds_v_version_search_facets_value_order": {
       "name": "_rds_v_version_search_facets_value_order",
       "schema": "",
@@ -10159,6 +10340,13 @@
           "primaryKey": false,
           "notNull": false,
           "default": false
+        },
+        "version_feature_flags_enable_v2_ai": {
+          "name": "version_feature_flags_enable_v2_ai",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": true
         },
         "version_printable_directories_access_mode": {
           "name": "version_printable_directories_access_mode",

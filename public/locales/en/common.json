@@ -346,7 +346,8 @@
   "map": {
     "controls_label": "Map zoom",
     "zoom_in": "Zoom in",
-    "zoom_out": "Zoom out"
+    "zoom_out": "Zoom out",
+    "loading_area": "Loading area…"
   },
   "v2_popup_title_fallback": "Are you in danger right now?",
   "v2_popup_choose": "Choose the answer that fits. Your answer changes the search.",

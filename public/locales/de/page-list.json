@@ -70,5 +70,13 @@
     "purge": "Alle Favoriten aus dieser Liste entfernen",
     "delete": "Diese Liste löschen",
     "share": "Diese Liste teilen"
+  },
+  "unavailable": {
+    "title": "Diese Liste konnte nicht geöffnet werden.",
+    "description": "Diese Liste ist privat oder wurde gelöscht.",
+    "hint_owner": "Wenn dies Ihre Liste ist, melden Sie sich mit dem Konto an, mit dem Sie sie erstellt haben.",
+    "hint_owner_signed_in": "Falls dies Ihre Liste ist, stellen Sie sicher, dass Sie mit dem Konto angemeldet sind, mit dem Sie sie erstellt haben.",
+    "hint_shared": "Falls Ihnen jemand diesen Link weitergeleitet hat, bitten Sie ihn, zu überprüfen, ob die Liste noch existiert und auf öffentlich eingestellt ist.",
+    "sign_in": "anmelden"
   }
 }

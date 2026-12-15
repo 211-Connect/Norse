@@ -284,6 +284,7 @@ export interface Config {
       warmLandingPages: TaskWarmLandingPages;
       translateLandingTopic: TaskTranslateLandingTopic;
       sendLandingCoverageEmails: TaskSendLandingCoverageEmails;
+      refreshResourceSitemap: TaskRefreshResourceSitemap;
       inline: {
         input: unknown;
         output: unknown;
@@ -471,6 +472,21 @@ export interface Tenant {
     allowedEmailDomains?:
       | {
           domain: string;
+          id?: string | null;
+        }[]
+      | null;
+  };
+  /**
+   * The development (test) version of this site asks visitors for a code sent to their email. This site's CMS users always get one. Add anyone else who should see it, such as partners or frontline staff testing it. Has no effect on the live site.
+   */
+  devSiteAccess?: {
+    visitors?:
+      | {
+          email: string;
+          /**
+           * Who they are, for your own reference.
+           */
+          note?: string | null;
           id?: string | null;
         }[]
       | null;
@@ -1577,7 +1593,8 @@ export interface PayloadJob {
           | 'generateLandingPages'
           | 'warmLandingPages'
           | 'translateLandingTopic'
-          | 'sendLandingCoverageEmails';
+          | 'sendLandingCoverageEmails'
+          | 'refreshResourceSitemap';
         taskID: string;
         input?:
           | {
@@ -1621,6 +1638,7 @@ export interface PayloadJob {
         | 'warmLandingPages'
         | 'translateLandingTopic'
         | 'sendLandingCoverageEmails'
+        | 'refreshResourceSitemap'
       )
     | null;
   queue?: string | null;
@@ -1800,6 +1818,17 @@ export interface TenantsSelect<T extends boolean = true> {
           | T
           | {
               domain?: T;
+              id?: T;
+            };
+      };
+  devSiteAccess?:
+    | T
+    | {
+        visitors?:
+          | T
+          | {
+              email?: T;
+              note?: T;
               id?: T;
             };
       };
@@ -3091,6 +3120,22 @@ export interface TaskSendLandingCoverageEmails {
     due: number;
     sent: number;
     failed: number;
+  };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskRefreshResourceSitemap".
+ */
+export interface TaskRefreshResourceSitemap {
+  input: {
+    tenantId?: string | null;
+  };
+  output: {
+    tenants: number;
+    published: number;
+    unchanged: number;
+    failed: number;
+    resources: number;
   };
 }
 /**

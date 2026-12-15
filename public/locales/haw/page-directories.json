@@ -106,9 +106,11 @@
     "location_name_placeholder": "Seattle, WA",
     "coords_placeholder": "-122.3321,47.6062",
     "radius_label": "Ka radius paʻamau",
-    "radius_area_label": "Ka mamao keu ma ʻō aku o ka ʻāpana, ma nā mile (e waiho hakahaka no ka ʻāpana wale nō)",
     "radius_area_detail_label": "Ka mamao keu ma ʻō aku o ka wahi",
-    "radius_placeholder": "25"
+    "radius_placeholder": "25",
+    "region_search_badge": "Huli ʻāpana",
+    "radius_area_miles_label": "Ka mamao keu ma ʻō aku o ka ʻāpana, ma nā mile",
+    "radius_area_help": "E waiho hakahaka no ka wahi wale nō."
   },
   "query_params_label": "Nā palena nīnau",
   "query_param_overrides_default_location": "Hoʻololi kēia palena nīnau i ka hoʻonohonoho wahi paʻamau",
@@ -264,5 +266,7 @@
   "scheduled_delivery_skipped_intro": "ʻAʻole i hoʻouna ʻia ka hoʻouna ʻana o {{title}} no {{date}}.",
   "scheduled_delivery_reason_empty": "ʻAʻohe kumuwaiwai o ka papa kuhikuhi, no laila ʻaʻohe mea e hoʻouna aku ai. E hoʻohui i nā ʻāpana a hoʻoponopono paha i kā lākou mau nīnau.",
   "scheduled_delivery_test_rate_limited": "Hiki iā ʻoe ke hoʻouna aku i nā hoʻokolohua a hiki i ka {{max}} i hoʻokahi hola. E ʻoluʻolu e hoʻāʻo hou ma hope.",
-  "scheduled_delivery_test_empty": "ʻAʻohe kumuwaiwai o kēia papa kuhikuhi, no laila ʻaʻohe mea e hoʻouna aku ai."
+  "scheduled_delivery_test_empty": "ʻAʻohe kumuwaiwai o kēia papa kuhikuhi, no laila ʻaʻohe mea e hoʻouna aku ai.",
+  "image_unsupported_type": "E koho i kahi kiʻi PNG, JPEG a i ʻole SVG",
+  "edit_named": "Hoʻoponopono {{name}}"
 }

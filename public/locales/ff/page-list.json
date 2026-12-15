@@ -70,5 +70,13 @@
     "purge": "Laɓɓin denndaangal ɓurɓe yiɗeede e ndee doggol",
     "delete": "Mumtu ndee doggol",
     "share": "Renndinde ndee doggol"
+  },
+  "unavailable": {
+    "title": "Min mbaawaa udditaade ndee doggol",
+    "description": "Ndee doggol ko keeringol, walla ngol momtaama.",
+    "hint_owner": "So tawii ko doggol maa, naataa e konte ɗe kuutorto-ɗaa ngam sosde ɗe.",
+    "hint_owner_signed_in": "So tawii ko doggol maa, ƴeewto so a naatii e konte ɗe kuutorto-ɗaa ngam sosde ɗe.",
+    "hint_shared": "So tawii won renndinɗo ma ndee jokkorde, naamndo-ɗee yo ɓe ƴeewto so tawii doggol ngol ina woodi haa jooni, tee ngol waɗaama e renndo.",
+    "sign_in": "Naat"
   }
 }

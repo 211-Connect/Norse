@@ -30,6 +30,7 @@ export class TenantConfig<
    * @name TenantConfigControllerGetTopics
    * @summary Get tenant topics configuration
    * @request GET:/tenant-config/{tenantId}/topics
+   * @secure
    */
   tenantConfigControllerGetTopics = (
     { tenantId }: TenantConfigControllerGetTopicsParams,
@@ -38,6 +39,7 @@ export class TenantConfig<
     this.request<TenantConfigControllerGetTopicsData, void>({
       path: `/tenant-config/${tenantId}/topics`,
       method: "GET",
+      secure: true,
       format: "json",
       ...params,
     });
@@ -48,6 +50,7 @@ export class TenantConfig<
    * @name TenantConfigControllerGetSuggestions
    * @summary Get tenant suggestions configuration
    * @request GET:/tenant-config/{tenantId}/suggestions
+   * @secure
    */
   tenantConfigControllerGetSuggestions = (
     { tenantId }: TenantConfigControllerGetSuggestionsParams,
@@ -56,6 +59,7 @@ export class TenantConfig<
     this.request<TenantConfigControllerGetSuggestionsData, void>({
       path: `/tenant-config/${tenantId}/suggestions`,
       method: "GET",
+      secure: true,
       format: "json",
       ...params,
     });
@@ -66,6 +70,7 @@ export class TenantConfig<
    * @name TenantConfigControllerGetAllTenantConfig
    * @summary Get full tenant configuration aggregate
    * @request GET:/tenant-config/{tenantId}
+   * @secure
    */
   tenantConfigControllerGetAllTenantConfig = (
     { tenantId }: TenantConfigControllerGetAllTenantConfigParams,
@@ -74,6 +79,7 @@ export class TenantConfig<
     this.request<TenantConfigControllerGetAllTenantConfigData, void>({
       path: `/tenant-config/${tenantId}`,
       method: "GET",
+      secure: true,
       format: "json",
       ...params,
     });

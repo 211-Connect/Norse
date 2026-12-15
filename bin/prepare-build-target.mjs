@@ -24,6 +24,7 @@ const PRUNE = {
     'src/app/(app)/[locale]',
     'src/app/(app)/api/auth',
     'src/app/(app)/api/cms-admin-redirect',
+    'src/app/(app)/api/dev-access',
     'src/app/(app)/api/resource-titles',
     'src/app/(app)/api/search-config',
     'src/app/(app)/api/share',

@@ -161,6 +161,7 @@ const API_ROUTES: readonly ApiRoute[] = [
     operation: 'analytics',
   },
   { method: 'POST', template: '/analytics/events', operation: 'analytics' },
+  { method: 'POST', template: '/analytics/v2/events', operation: 'analytics' },
   { method: 'GET', template: '/analytics/{endpoint}', operation: 'analytics' },
   {
     method: 'POST',

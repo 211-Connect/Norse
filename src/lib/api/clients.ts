@@ -12,6 +12,7 @@ import { PrintableDirectoryDeliveries } from './generated/PrintableDirectoryDeli
 import { PrintableDirectoryDeliveriesInternal } from './generated/PrintableDirectoryDeliveriesInternal';
 import { Region } from './generated/Region';
 import { Resource } from './generated/Resource';
+import { ResourceIdsInternal } from './generated/ResourceIdsInternal';
 import { Search } from './generated/Search';
 import { ShortUrl } from './generated/ShortUrl';
 import { Suggestion } from './generated/Suggestion';
@@ -74,5 +75,9 @@ export const favoriteApiClient = new Favorite(clientArgs('favorite'));
 export const regionApiClient = new Region(clientArgs('region'));
 
 export const resourceApiClient = new Resource(clientArgs('resource'));
+
+export const resourceIdsInternalApiClient = new ResourceIdsInternal(
+  clientArgs('resource-ids-internal'),
+);
 
 export const suggestionApiClient = new Suggestion(clientArgs('suggestion'));

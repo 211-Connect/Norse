@@ -33,5 +33,6 @@
   "quality": "Informacije o kvaliteti",
   "contacts": "Dodatne kontaktne informacije",
   "quality_others": "Drugi",
-  "organization_alternate_name": "Alternativni naziv organizacije"
+  "organization_alternate_name": "Alternativni naziv organizacije",
+  "textphone": "Tekst telefon"
 }

@@ -59,6 +59,10 @@ const URL_EDIT =
 
 /** Where the current URL may be edited or navigated to, how many times, and why. */
 const ALLOWED_EDITS: Record<string, { count: number; why: string }> = {
+  'app/(app)/[locale]/(rest)/dev-access/dev-access-form.tsx': {
+    count: 1,
+    why: 'after the code is accepted, a full load of the page the dev access gate stopped (docs/dev-access-gate.md); never a search URL it builds',
+  },
   'app/(app)/features/search/components/radius-select.tsx': {
     count: 1,
     why: 'v2 radius dropdown writes distance and page 1 into the current URL (Payload radiusSelectValues)',

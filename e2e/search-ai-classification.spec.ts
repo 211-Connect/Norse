@@ -103,6 +103,17 @@ async function waitForHybridAlertUrl(page: Page, alert: string) {
  * impossible to satisfy. Button DOM order is stable across toggles, so a
  * positional `.nth(index)` locator is used instead.
  */
+/**
+ * The results page's AI notice ("We showed broader results…", every
+ * `aiSearchAlert` type). Not every `alert`: result cards carry service alerts
+ * and Next.js adds an empty route announcer.
+ */
+function getAiNotice(page: Page): Locator {
+  return page
+    .getByRole('alert')
+    .filter({ hasText: /we showed broader results/i });
+}
+
 async function getFirstUnselectedOption(optionsContainer: Locator) {
   const allOptions = optionsContainer.getByRole('button');
   await expect(allOptions.first()).toBeVisible({
@@ -190,7 +201,7 @@ test.describe('AI classification search flow (real data, no mocks)', () => {
       timeout: UI_SHELL_TIMEOUT_MS,
     });
     await expect(page.getByTestId('ai-classification-options')).toHaveCount(0);
-    await expect(page.getByRole('alert')).toHaveCount(0);
+    await expect(getAiNotice(page)).toHaveCount(0);
   });
 
   test('Case B/D "search_and_notify_low_info" scenario with results: redirects to the canonical URL, shows the notice banner, and returns results', async ({
@@ -206,7 +217,7 @@ test.describe('AI classification search flow (real data, no mocks)', () => {
     await page.goto(url, { waitUntil: 'domcontentloaded' });
     await waitForHybridAlertUrl(page, 'low_info');
 
-    await expect(page.getByRole('alert')).toContainText(/broader results/i, {
+    await expect(getAiNotice(page)).toBeVisible({
       timeout: UI_SHELL_TIMEOUT_MS,
     });
     expect(await getResultTotalNumber(page)).toBeGreaterThan(0);

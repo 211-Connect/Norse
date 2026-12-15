@@ -48,6 +48,7 @@ import {
   MIN_DIRECTORY_NAME_LENGTH,
   withUniqueSlugRetry,
 } from '../utils';
+import { RegionSearchBadge } from './region-search-badge';
 
 const DEFAULT_ACCESS_POLICY: AccessPolicy = 'private';
 /** Per suggestion group, like the main search dialog. */
@@ -509,9 +510,12 @@ export function CreateDirectoryWizard({
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="wizard-location">
-                  {t('wizard_location_label', { ns: 'page-directories' })}
-                </Label>
+                <div className="flex items-center gap-2">
+                  <Label htmlFor="wizard-location">
+                    {t('wizard_location_label', { ns: 'page-directories' })}
+                  </Label>
+                  {regionId ? <RegionSearchBadge /> : null}
+                </div>
                 <LocationSearchBar
                   mode="standalone"
                   inputId="wizard-location"

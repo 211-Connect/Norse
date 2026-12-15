@@ -1,7 +1,8 @@
 /**
  * XML sitemaps of landing pages (docs/landing-pages.md, "Sitemaps"): an
  * index at `/sitemap.xml` and `/sitemaps/landing-{n}.xml` files of up to
- * 10,000 URLs, each URL with its language versions. Pure.
+ * 10,000 URLs, each URL with its language versions. The index also lists
+ * the resource files (docs/resource-sitemap.md). Pure.
  */
 import { localizedLandingHref } from './slugs';
 import type { LandingSitemap } from './types';
@@ -76,28 +77,40 @@ const w3cDate = (iso: string) => iso.slice(0, 10);
 const latest = (urls: readonly SitemapUrl[]) =>
   urls.reduce((max, url) => (url.lastmod > max ? url.lastmod : max), '');
 
+/** One child sitemap in the index. */
+export type SitemapIndexFile = { loc: string; lastmod?: string | null };
+
 /**
- * `/sitemap.xml`: one `landing-{n}.xml` per page of URLs, each with the
- * latest `lastmod` of its URLs. `/sitemaps/resources-{n}.xml` will join
- * them for resource pages.
+ * The index entries for the landing files: one `landing-{n}.xml` per page of
+ * URLs, each with the latest `lastmod` of its URLs.
  */
-export function sitemapIndexXml(
+export function landingSitemapIndexFiles(
   urls: readonly SitemapUrl[],
   origin: string,
-): string {
-  const files = Array.from({ length: sitemapPageCount(urls) }, (_, i) => {
-    const lastmod = latest(sitemapPage(urls, i + 1));
-    return [
+): SitemapIndexFile[] {
+  return Array.from({ length: sitemapPageCount(urls) }, (_, i) => ({
+    loc: `${origin}/sitemaps/landing-${i + 1}.xml`,
+    lastmod: latest(sitemapPage(urls, i + 1)),
+  }));
+}
+
+/**
+ * `/sitemap.xml`: the landing files (`landingSitemapIndexFiles`) and the
+ * resource files (docs/resource-sitemap.md), in that order.
+ */
+export function sitemapIndexXml(files: readonly SitemapIndexFile[]): string {
+  const entries = files.map(({ loc, lastmod }) =>
+    [
       '  <sitemap>',
-      `    <loc>${escapeXml(`${origin}/sitemaps/landing-${i + 1}.xml`)}</loc>`,
+      `    <loc>${escapeXml(loc)}</loc>`,
       ...(lastmod ? [`    <lastmod>${w3cDate(lastmod)}</lastmod>`] : []),
       '  </sitemap>',
-    ].join('\n');
-  });
+    ].join('\n'),
+  );
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-    ...files,
+    ...entries,
     '</sitemapindex>',
     '',
   ].join('\n');

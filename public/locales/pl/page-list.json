@@ -70,5 +70,13 @@
     "purge": "Wyczyść wszystkie ulubione z tej listy",
     "delete": "Usuń tę listę",
     "share": "Udostępnij tę listę"
+  },
+  "unavailable": {
+    "title": "Nie mogliśmy otworzyć tej listy",
+    "description": "Ta lista jest prywatna lub została usunięta.",
+    "hint_owner": "Jeśli to Twoja lista, zaloguj się na konto, którego użyłeś do jej utworzenia.",
+    "hint_owner_signed_in": "Jeśli to Twoja lista, upewnij się, że jesteś zalogowany na koncie, którego użyłeś do jej utworzenia.",
+    "hint_shared": "Jeśli ktoś udostępnił Ci ten link, poproś tę osobę o sprawdzenie, czy lista nadal istnieje i jest ustawiona jako publiczna.",
+    "sign_in": "Zalogować się"
   }
 }

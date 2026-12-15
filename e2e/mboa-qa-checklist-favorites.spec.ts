@@ -38,6 +38,7 @@ import {
   goHome,
   goToFavorites,
   goToLocalFavorites,
+  newBypassContext,
   isSearchResourceDetailUrl,
   loginViaKeycloak,
   openFavoriteListByName,
@@ -97,7 +98,9 @@ test.describe('MBOA QA checklist (authenticated favorites)', () => {
   const ownedLists = [syncedListRenamed, headerLinksList, detailsPageList];
 
   test.beforeAll(async ({ browser }) => {
-    const context = await browser.newContext({ storageState: undefined });
+    const context = await newBypassContext(browser, {
+      storageState: undefined,
+    });
     const page = await context.newPage();
     try {
       await loginViaKeycloak(page);
@@ -117,7 +120,9 @@ test.describe('MBOA QA checklist (authenticated favorites)', () => {
 
   test.afterAll(async ({ browser }) => {
     // The last test signs the shared session out, so sweep with a new login.
-    const context = await browser.newContext({ storageState: undefined });
+    const context = await newBypassContext(browser, {
+      storageState: undefined,
+    });
     const page = await context.newPage();
     try {
       await loginViaKeycloak(page);
@@ -135,7 +140,9 @@ test.describe('MBOA QA checklist (authenticated favorites)', () => {
   test('Anonymous User Lists — sign in keeps local favorites', async ({
     browser,
   }) => {
-    const context = await browser.newContext({ storageState: undefined });
+    const context = await newBypassContext(browser, {
+      storageState: undefined,
+    });
     const page = await context.newPage();
     try {
       await goHome(page);
