@@ -370,6 +370,104 @@ test.describe('v2 question motion at 1280px', () => {
   });
 });
 
+test.describe('v2 question bar motion at 1280', () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+  test.setTimeout(120_000);
+
+  async function sample(page: Page) {
+    return page.evaluate(async () => {
+      const card = () =>
+        [
+          ...document.querySelectorAll('[data-component-id="resourceName"]'),
+        ].find((el) => el.getClientRects().length);
+      let scroller: HTMLElement | null = card() as HTMLElement | null;
+      while (
+        scroller &&
+        !(
+          scroller.scrollHeight > scroller.clientHeight + 5 &&
+          /auto|scroll/.test(getComputedStyle(scroller).overflowY)
+        )
+      )
+        scroller = scroller.parentElement;
+      const root = scroller ?? document.documentElement;
+      const rail = () =>
+        [
+          ...document.querySelectorAll(
+            'section[aria-label="Refine your search"]',
+          ),
+        ].find(
+          (el) =>
+            el.getClientRects().length && el.getBoundingClientRect().left < 300,
+        );
+      const frames: {
+        scroll: number;
+        cardTop: number;
+        railHeight: number;
+        headerOffset: number;
+      }[] = [];
+      let running = true;
+      const tick = () => {
+        const c = card();
+        const r = rail();
+        const header = r?.querySelector('[data-sticky-top]');
+        if (c && r && header) {
+          frames.push({
+            scroll: root.scrollTop,
+            cardTop: c.getBoundingClientRect().top,
+            railHeight: r.getBoundingClientRect().height,
+            headerOffset:
+              header.getBoundingClientRect().top -
+              r.getBoundingClientRect().top,
+          });
+        }
+        if (running) requestAnimationFrame(tick);
+      };
+      tick();
+      const wait = (ms: number) =>
+        new Promise((resolve) => setTimeout(resolve, ms));
+      root.scrollTop = 500;
+      await wait(1200);
+      root.scrollTop = 0;
+      await wait(1200);
+      running = false;
+      return frames;
+    });
+  }
+
+  test('collapse and expand never move the results against the change', async ({
+    page,
+  }) => {
+    await open(page, 'search', RESULTS);
+    await skipUnlessV2(page);
+    await page.waitForTimeout(1500);
+    const frames = await sample(page);
+    test.skip(frames.length === 0, 'no question in the left column');
+    const shifts = frames
+      .slice(1)
+      .map(
+        (frame, i) =>
+          frame.cardTop + frame.scroll - (frames[i].cardTop + frames[i].scroll),
+      );
+    expect(shifts.filter((shift) => Math.abs(shift) > 1)).toEqual([]);
+  });
+
+  test('the left column question grows smoothly with no gap above it', async ({
+    page,
+  }) => {
+    await open(page, 'search', RESULTS);
+    await skipUnlessV2(page);
+    await page.waitForTimeout(1500);
+    const frames = await sample(page);
+    test.skip(frames.length === 0, 'no question in the left column');
+    expect(frames.filter((frame) => frame.headerOffset !== 0)).toEqual([]);
+    const final = Math.max(...frames.map((frame) => frame.railHeight));
+    const growing = frames.filter(
+      (frame) => frame.railHeight > 48 && frame.railHeight < final - 4,
+    );
+    expect(growing.length).toBeGreaterThan(6);
+  });
+});
+
 test.describe('v2 sign-off fixes on the phone map', () => {
   test.use({ viewport: PHONE });
   test.setTimeout(120_000);
