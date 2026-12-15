@@ -221,8 +221,14 @@ test('emergency popup: popup only, three urgency answers, Quick exit inside the 
   assert.doesNotMatch(card, /DialogPrimitive/);
   assert.match(card, /<PopupQuickExit \/>/);
   assert.match(guide, /<EmergencyPopup/);
-  assert.match(guide, /question=\{soft \? card : undefined\}/);
-  assert.match(card, /question=\{soft \? question : undefined\}/);
+  assert.match(
+    guide,
+    /question=\{soft && !isPlaceholderData \? card : undefined\}/,
+  );
+  assert.match(
+    card,
+    /question=\{soft && !isPlaceholderData \? question : undefined\}/,
+  );
 });
 
 test('guide back: small arrow beside the title, never back to the emergency question', () => {
@@ -423,7 +429,10 @@ test('popup title is the question stem, the skip text a t() key, with no strings
   const popup = read(`${APP}features/search/components/search-follow-up.tsx`);
   const box = read(`${APP}features/search/components/emergency-box.tsx`);
   const guide = read(`${APP}shared/components/search/search-guide.tsx`);
-  assert.match(popup, /question\.stem\.trim\(\) \|\| POPUP_TITLE_FALLBACK/);
+  assert.match(
+    popup,
+    /question\.stem\.trim\(\) \|\|\s+t\('v2_popup_title_fallback', POPUP_TITLE_FALLBACK\)/,
+  );
   assert.doesNotMatch(popup, /popupTitle|skipLabel|stringsOf|alsoFitOne/);
   assert.match(box, /t\('v2_skip_to_results', 'Skip to results'\)/);
   assert.match(guide, /t\('v2_skip_to_results', 'Skip to results'\)/);

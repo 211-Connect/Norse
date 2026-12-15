@@ -1,2 +1,19 @@
-export const v2QueryText = (params: Pick<URLSearchParams, 'get'>): string =>
-  (params.get('query_label') ?? params.get('query') ?? '').trim();
+type Params = Pick<URLSearchParams, 'get'>;
+
+export const appQueryLabel = (params: Params): string | null => {
+  const ownLink =
+    params.get('query_type') === 'taxonomy' || !params.get('query')?.trim();
+  return ownLink ? params.get('query_label') : null;
+};
+
+export const v2QueryText = (params: Params): string =>
+  (appQueryLabel(params) ?? params.get('query') ?? '').trim();
+
+export function withAppLabel<
+  T extends { query?: unknown; queryType?: string; queryLabel?: string },
+>(search: T, v2: boolean): T {
+  if (!v2) return search;
+  const ownLink =
+    search.queryType === 'taxonomy' || !String(search.query ?? '').trim();
+  return ownLink ? search : { ...search, queryLabel: undefined };
+}

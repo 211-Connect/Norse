@@ -4,17 +4,14 @@ import {
   trackEvent,
 } from '@/app/(app)/shared/lib/analytics';
 
+import { dialDigits } from '@/utils/emergency-hotlines';
+
 import { canonicalType, type V2Question } from './v2-contract';
 
 export type HotlineSource = 'tenant' | '911' | '988' | 'other';
 export type HotlinePlace = 'popup' | 'box' | 'line' | 'card';
 
-export function dialDigits(number: string): string {
-  const digits = number.replace(/\D/g, '');
-  return digits.length === 11 && digits.startsWith('1')
-    ? digits.slice(1)
-    : digits;
-}
+export { dialDigits };
 
 export function hotlineSource(
   number: string,

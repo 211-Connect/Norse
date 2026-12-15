@@ -6,6 +6,7 @@ import { queryTypeAtom } from '@/app/(app)/shared/store/search';
 
 import { showsSort } from '../utils/sort-options';
 import { useV2Search } from '../v2/use-v2-search';
+import { RadiusSelect } from './radius-select';
 import { SortSelect } from './sort-select';
 
 export function ResultsSortV2() {
@@ -16,6 +17,7 @@ export function ResultsSortV2() {
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
       <SortSelect isV2={isV2} />
+      <RadiusSelect />
     </div>
   );
 }

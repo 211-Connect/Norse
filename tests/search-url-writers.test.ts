@@ -63,6 +63,10 @@ const ALLOWED_EDITS: Record<string, { count: number; why: string }> = {
     count: 1,
     why: 'after the code is accepted, a full load of the page the dev access gate stopped (docs/dev-access-gate.md); never a search URL it builds',
   },
+  'app/(app)/features/search/components/radius-select.tsx': {
+    count: 1,
+    why: 'v2 radius dropdown writes distance and page 1 into the current URL (Payload radiusSelectValues)',
+  },
   'app/(app)/features/search/components/sort-select.tsx': {
     count: 1,
     why: 'sort edits the current URL (BUILDERS 8, parity harness "sort")',

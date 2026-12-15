@@ -18,6 +18,7 @@ import {
   trackQuestionShown,
 } from '@/app/(app)/features/search/v2/v2-analytics';
 import { EmergencyBox } from '@/app/(app)/features/search/components/emergency-box';
+import { isV2QueryTooLong } from '@/app/(app)/features/search/v2/query-length';
 import { guideHotlines } from '@/app/(app)/features/search/components/emergency-line';
 import {
   EmergencyPopup,
@@ -323,8 +324,9 @@ export function SearchGuideFromUrl({
   const { t } = useTranslation('common');
   const skipToResults = t('v2_skip_to_results', 'Skip to results');
   const tenantHotlines = useAppConfig()?.search?.hotlines;
-  const { data, isFetching, isPlaceholderData, error, query } = useV2Search();
-  const { params, asked, needs, passedNeeds } = useV2Url();
+  const { data, isFetching, isPlaceholderData, error, query, refetch } =
+    useV2Search();
+  const { params, asked, needs, passedNeeds, foreignUrgency } = useV2Url();
   const {
     answer: answerWrite,
     answerToResults: answerToResultsWrite,
@@ -372,7 +374,7 @@ export function SearchGuideFromUrl({
     : emergencyPopupMode(
         emergencyQ,
         params.get('urgency'),
-        asked,
+        foreignUrgency ? asked.filter((id) => id !== emergencyQ?.id) : asked,
         isPlaceholderData,
       );
   const askedForNext = !emergencyQ
@@ -607,9 +609,22 @@ export function SearchGuideFromUrl({
         </div>
 
         {error && (
-          <p role="alert" className="font-semibold text-red-700">
-            We could not load the next question.
-          </p>
+          <div className="flex flex-col items-start gap-2">
+            <p role="alert" className="font-semibold text-red-700">
+              {t('v2_guide_error', 'We could not load the next question.')}
+            </p>
+            {!isV2QueryTooLong(params) && (
+              <Button
+                type="button"
+                className="h-auto min-h-11 rounded-lg px-5 text-base font-semibold"
+                data-testid="guide-retry"
+                disabled={isFetching}
+                onClick={() => void refetch()}
+              >
+                {t('v2_guide_retry', 'Try again')}
+              </Button>
+            )}
+          </div>
         )}
         <p
           role="status"
@@ -660,15 +675,15 @@ export function SearchGuideFromUrl({
         {card && isEmergency && question && !popupMode && (
           <>
             <h2 ref={headingRef} tabIndex={-1} className="sr-only">
-              {card.text}
+              {isPlaceholderData ? '' : card.text}
             </h2>
             <EmergencyBox
-              question={soft ? card : undefined}
+              question={soft && !isPlaceholderData ? card : undefined}
               hotlines={hotlines}
               soft={soft}
               busy={isPending}
               onAnswer={(option) => answerQuestion([option.label])}
-              onSkip={soft ? skipEmergency : undefined}
+              onSkip={soft && !isPlaceholderData ? skipEmergency : undefined}
             />
           </>
         )}
@@ -880,7 +895,7 @@ export function SearchGuideFromUrl({
               onClick={seeResults}
             >
               {onPage
-                ? 'Show results now'
+                ? t('v2_show_results_now', 'Show results now')
                 : data
                   ? `${skipToResults} (${totalOf(data)})`
                   : skipToResults}
