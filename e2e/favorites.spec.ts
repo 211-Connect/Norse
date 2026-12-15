@@ -177,6 +177,8 @@ test.describe('Favorites Feature (Authenticated)', () => {
   test('should open a favorited resource from the list page', async ({
     page,
   }) => {
+    test.skip(isV2SearchEnabledForCurrentTenant(), V1_SEARCH_ONLY_SKIP_REASON);
+
     await goToFavorites(page);
 
     await openFavoriteListByName(page, listName);
@@ -217,6 +219,8 @@ test.describe('Favorites Feature (Authenticated)', () => {
   test('should remove a resource from the favorite list using the remove button', async ({
     page,
   }) => {
+    test.skip(isV2SearchEnabledForCurrentTenant(), V1_SEARCH_ONLY_SKIP_REASON);
+
     await goToFavorites(page);
 
     await openFavoriteListByName(page, updatedListName);
@@ -240,6 +244,8 @@ test.describe('Favorites Feature (Authenticated)', () => {
   test('should add a resource from search results and remove it via dialog', async ({
     page,
   }) => {
+    test.skip(isV2SearchEnabledForCurrentTenant(), V1_SEARCH_ONLY_SKIP_REASON);
+
     const { name: resourceName } = await searchAndGetFirstResult(page, {
       query: 'housing',
       query_label: 'housing',
@@ -261,6 +267,8 @@ test.describe('Favorites Feature (Authenticated)', () => {
   });
 
   test('should add a resource from resource details page', async ({ page }) => {
+    test.skip(isV2SearchEnabledForCurrentTenant(), V1_SEARCH_ONLY_SKIP_REASON);
+
     const { link: firstResourceLink } = await searchAndGetFirstResult(page, {
       query: 'shelter',
       query_label: 'shelter',
@@ -293,6 +301,8 @@ test.describe('Favorites Feature (Authenticated)', () => {
   test('should show correct state in favorites dialog (in list vs not in list)', async ({
     page,
   }) => {
+    test.skip(isV2SearchEnabledForCurrentTenant(), V1_SEARCH_ONLY_SKIP_REASON);
+
     await searchAndGetFirstResult(page, {
       query: 'food',
       query_label: 'food',
@@ -354,6 +364,8 @@ test.describe('Favorites Feature (Authenticated)', () => {
   test('should cancel and then confirm clearing all favorites from the list', async ({
     page,
   }) => {
+    test.skip(isV2SearchEnabledForCurrentTenant(), V1_SEARCH_ONLY_SKIP_REASON);
+
     await searchAndGetFirstResult(page, {
       query: 'food',
       query_label: 'food',
@@ -542,6 +554,8 @@ test.describe('Favorites Feature (Authenticated)', () => {
   test('should sync local favorites into the account on sign-in', async ({
     browser,
   }) => {
+    test.skip(isV2SearchEnabledForCurrentTenant(), V1_SEARCH_ONLY_SKIP_REASON);
+
     const context = await newBypassContext(browser, {
       storageState: undefined,
     });

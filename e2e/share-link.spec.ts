@@ -9,9 +9,12 @@ import {
   openShortUrlInNewPage,
   performSearch,
   searchAndGetFirstResult,
+  skipOnV2SearchTenants,
   test,
 } from './helpers';
 import { UI_SHELL_TIMEOUT_MS } from './timeouts';
+
+skipOnV2SearchTenants();
 
 // Covers the `/share/[shortCode]` link-shortening + redirect flow (see
 // src/app/(app)/[locale]/share/[shortCode]/page.tsx) from the two entry

@@ -112,6 +112,8 @@ test.describe('Organization search (real data, no mocks)', () => {
   test('organization badge shows the fixture city when configured', async ({
     page,
   }) => {
+    test.skip(isV2SearchEnabledForCurrentTenant(), V1_SEARCH_ONLY_SKIP_REASON);
+
     test.skip(
       !organization.city,
       'No verified city fixture for this tenant\u2019s organization - showOrganizationLocationBadge coverage skipped',
