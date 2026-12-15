@@ -377,6 +377,7 @@
   "v2_question_back": "Volver a la pregunta anterior",
   "v2_clear_answers": "Borrar respuestas",
   "v2_other_own": "Otro: escriba el suyo",
+  "v2_looks_good": "Se ve bien",
   "map": {
     "controls_label": "Zoom del mapa",
     "zoom_in": "Acercar",

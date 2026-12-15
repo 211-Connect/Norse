@@ -45,13 +45,9 @@ export function CardLayoutRenderer({
     return null;
   }
 
-  const hasActionButtons = layout.some(
-    (item) => item.componentId === SearchCardComponentId.ACTION_BUTTONS,
-  );
   const itemsToRender = layout.filter((item) =>
     shouldSearchCardComponentRender(item.componentId, result, appConfig, {
       compact,
-      hasActionButtons,
     }),
   );
 

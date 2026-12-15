@@ -69,7 +69,11 @@ import {
   nothingFitsOf,
 } from '../v2/v2-contract';
 
-import { preselectedLabels, type Answer } from '../v2/question-types';
+import {
+  preselectedLabels,
+  sameLabels,
+  type Answer,
+} from '../v2/question-types';
 
 export type Question = {
   id: string;
@@ -996,7 +1000,9 @@ export function SearchRefineQuestion({
                 data-testid="refine-continue"
                 onClick={() => answer(picks)}
               >
-                Continue
+                {sameLabels(picks, preselectedLabels(question))
+                  ? t('v2_looks_good', 'Looks good')
+                  : 'Continue'}
               </Button>
             </div>
           )}

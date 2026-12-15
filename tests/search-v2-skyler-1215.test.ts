@@ -10,19 +10,13 @@ const guideSrc = () =>
     'utf8',
   );
 
-test('v2 card hides the website text line when the Website button shows; phone line stays', () => {
+test('v2 card shows the website line whenever the layout lists it', () => {
   const registry = read('card-component-registry.tsx');
   assert.match(
     registry,
-    /case SearchCardComponentId\.WEBSITE:\s*return \(\s*Boolean\(result\.website\) &&\s*!\(options\?\.compact && options\?\.hasActionButtons\)/,
+    /case SearchCardComponentId\.WEBSITE:\s*return Boolean\(result\.website\);/,
   );
-  assert.match(
-    registry,
-    /case SearchCardComponentId\.PHONE:\s*return Boolean\(result\.phone\);/,
-  );
-  const renderer = read('card-layout-renderer.tsx');
-  assert.match(renderer, /hasActionButtons/);
-  assert.match(renderer, /SearchCardComponentId\.ACTION_BUTTONS/);
+  assert.doesNotMatch(read('card-layout-renderer.tsx'), /hasActionButtons/);
 });
 
 import { visibleOptions } from '../src/app/(app)/features/search/v2/v2-contract';
@@ -107,4 +101,31 @@ test('phone map: zoom buttons keep one width when Recenter appears', () => {
   );
   assert.match(src, /size-8 max-md:size-11/);
   assert.doesNotMatch(src, /'border-t max-md:size-11'/);
+});
+
+import { sameLabels } from '../src/app/(app)/features/search/v2/question-types';
+
+test('the confirm button reads Looks good only while the picks equal the pre-ticks', () => {
+  assert.equal(sameLabels(['a', 'b'], ['b', 'a']), true);
+  assert.equal(sameLabels(['a'], ['a', 'b']), false);
+  assert.equal(sameLabels(['a'], []), false);
+  assert.match(guideSrc(), /t\('v2_looks_good', 'Looks good'\)/);
+  assert.match(
+    read('search-follow-up.tsx'),
+    /t\('v2_looks_good', 'Looks good'\)/,
+  );
+  for (const l of ['en', 'es'])
+    assert.match(
+      readFileSync(`public/locales/${l}/common.json`, 'utf8'),
+      /"v2_looks_good"/,
+    );
+});
+
+test('/find folds Other inside Show more, like the beside-results question', () => {
+  const src = guideSrc();
+  assert.match(
+    src,
+    /const foldsOther = Boolean\(question\?\.allow_other\) && !showAll;/,
+  );
+  assert.match(src, /question\.allow_other && !foldsOther/);
 });

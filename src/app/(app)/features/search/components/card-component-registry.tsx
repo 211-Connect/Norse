@@ -80,7 +80,7 @@ export function shouldSearchCardComponentRender(
   componentId: SearchCardComponentId | string,
   result: ResultType,
   appConfig: AppConfig,
-  options?: { compact?: boolean; hasActionButtons?: boolean },
+  options?: { compact?: boolean },
 ): boolean {
   switch (componentId) {
     case SearchCardComponentId.SEPARATOR:
@@ -123,10 +123,7 @@ export function shouldSearchCardComponentRender(
     case SearchCardComponentId.PHONE:
       return Boolean(result.phone);
     case SearchCardComponentId.WEBSITE:
-      return (
-        Boolean(result.website) &&
-        !(options?.compact && options?.hasActionButtons)
-      );
+      return Boolean(result.website);
     case SearchCardComponentId.DESCRIPTION:
       return Boolean(result.summary || result.description);
     case SearchCardComponentId.CATEGORIES:

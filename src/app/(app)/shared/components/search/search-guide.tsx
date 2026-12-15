@@ -14,7 +14,10 @@ import {
 import { useTranslation } from 'react-i18next';
 
 import { BackButton } from '@/app/(app)/features/search/components/answer-back';
-import { preselectedLabels } from '@/app/(app)/features/search/v2/question-types';
+import {
+  preselectedLabels,
+  sameLabels,
+} from '@/app/(app)/features/search/v2/question-types';
 import { useCrisis } from '@/app/(app)/features/search/v2/use-crisis';
 import {
   trackQuestionAnswered,
@@ -419,11 +422,13 @@ export function SearchGuideFromUrl({
   );
   const [showAll, setShowAll] = useState(false);
   useEffect(() => setShowAll(false), [question?.id]);
+  const confirmsPreticks = sameLabels(picks, preselectedLabels(card));
   const { shown: shownAnswers, hidden: hiddenCount } = visibleOptions(
     { id: question?.id, placement: question?.placement },
     (card?.answers ?? []).map((a) => ({ ...a, value: a.value ?? a.label })),
     showAll,
   );
+  const foldsOther = Boolean(question?.allow_other) && !showAll;
   const canDeferLocation = showLocation && !requireLocation;
   const canSkip = !showLocation || !requireLocation;
   const canSayNone =
@@ -766,7 +771,7 @@ export function SearchGuideFromUrl({
                         </OptionCard>
                       );
                     })}
-                    {hiddenCount > 0 && (
+                    {(hiddenCount > 0 || foldsOther) && (
                       <Button
                         variant="link"
                         type="button"
@@ -774,10 +779,12 @@ export function SearchGuideFromUrl({
                         data-testid="show-more-options"
                         onClick={() => setShowAll(true)}
                       >
-                        Show more ({hiddenCount})
+                        {hiddenCount > 0
+                          ? `Show more (${hiddenCount})`
+                          : 'Show more'}
                       </Button>
                     )}
-                    {question.allow_other && (
+                    {question.allow_other && !foldsOther && (
                       <OtherBox
                         key={question.id}
                         placeholder={t('v2_other_own', 'Other: type your own')}
@@ -837,7 +844,7 @@ export function SearchGuideFromUrl({
               data-testid="guide-continue"
               onClick={() => answerQuestion(picks)}
             >
-              Continue
+              {confirmsPreticks ? t('v2_looks_good', 'Looks good') : 'Continue'}
             </Button>
           )}
           {(canSkip || onPage) && picks.length === 0 && (
