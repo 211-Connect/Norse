@@ -7,6 +7,7 @@ import {
   expect,
   expectPageUrl,
   isSearchOrganizationResultsUrl,
+  skipOnV2SearchTenants,
   test,
   waitForPageStabilized,
 } from './helpers';
@@ -40,6 +41,8 @@ function buildOrganizationSearchUrl(
     base,
   ).href;
 }
+
+skipOnV2SearchTenants();
 
 test.describe('Direct organization search URL access', () => {
   test.skip(

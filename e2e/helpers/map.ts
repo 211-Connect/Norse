@@ -26,6 +26,17 @@ export async function getSearchMapNumber(
   return Number((await getSearchMap(page).getAttribute(attribute)) ?? 0);
 }
 
+/** The legend list is collapsed behind its button until the button is pressed. */
+export async function openMapLegend(page: Page) {
+  const toggle = page.locator(
+    'button[aria-expanded]:has(+ [data-testid="map-legend"])',
+  );
+  if ((await toggle.getAttribute('aria-expanded')) !== 'true') {
+    await toggle.click();
+  }
+  await expect(page.getByTestId('map-legend')).toBeVisible();
+}
+
 /**
  * Waits for the legend, then for its "Loading all locations…" row to go: all
  * of the search's pins have arrived within `MAP_PINS_LOAD_TIMEOUT_MS`.

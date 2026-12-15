@@ -8,6 +8,7 @@ import {
   expectPageUrl,
   getResultTotalNumber,
   LOCALE,
+  openMapLegend,
   skipOnV2SearchTenants,
   submitSearchDialog,
   test,
@@ -119,6 +120,7 @@ async function expectPointSearch(page: Page) {
   await expect(page.getByTestId('map-search-location')).toBeAttached({
     timeout: UI_SHELL_TIMEOUT_MS,
   });
+  await openMapLegend(page);
   await expect(page.getByTestId('map-legend-search-location')).toBeVisible();
 }
 
@@ -396,6 +398,7 @@ test.describe('Search map location points', () => {
       timeout: UI_SHELL_TIMEOUT_MS,
     });
     await expect(page.getByTestId('map-search-location')).toBeAttached();
+    await openMapLegend(page);
     await expect(page.getByTestId('map-legend-user-location')).toBeVisible();
     await expect(page.getByTestId('map-legend-search-location')).toBeVisible();
   });
