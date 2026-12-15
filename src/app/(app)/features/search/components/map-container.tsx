@@ -268,7 +268,11 @@ export function MapContainer({
           />
           {((mapPoints && mapPoints.length > 0) || regionArea) && (
             <MapLegend
-              className={phoneView ? 'max-md:top-28' : undefined}
+              className={
+                phoneView
+                  ? 'max-md:top-14 max-md:right-2 max-md:left-auto max-md:items-end'
+                  : undefined
+              }
               rows={legendRows}
               showUserLocation={
                 Boolean(mapPoints?.length) &&

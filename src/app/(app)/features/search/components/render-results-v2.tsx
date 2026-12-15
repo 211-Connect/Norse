@@ -516,6 +516,22 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
           </>
         );
 
+        const crisisMoreToggle = (
+          <button
+            type="button"
+            aria-expanded={moreOpen}
+            data-testid="crisis-more-toggle"
+            className="text-sm font-semibold text-red-700 underline"
+            onClick={() => setMoreOpen((open) => !open)}
+          >
+            {moreOpen
+              ? t('v2_crisis_show_fewer', 'Show fewer')
+              : t('v2_crisis_show_more', 'Show more crisis lines ({{count}})', {
+                  count: crisisMore.length,
+                })}
+          </button>
+        );
+
         const crisisMoreBlock = highlighted &&
           i === crisisIds.length - 1 &&
           crisisMore.length > 0 && (
@@ -523,21 +539,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
               data-testid="crisis-more-lines"
               className="flex flex-col gap-3"
             >
-              <button
-                type="button"
-                aria-expanded={moreOpen}
-                data-testid="crisis-more-toggle"
-                className="text-sm font-semibold text-red-700 underline"
-                onClick={() => setMoreOpen((open) => !open)}
-              >
-                {moreOpen
-                  ? t('v2_crisis_show_fewer', 'Show fewer')
-                  : t(
-                      'v2_crisis_show_more',
-                      'Show more crisis lines ({{count}})',
-                      { count: crisisMore.length },
-                    )}
-              </button>
+              {!moreOpen && crisisMoreToggle}
               {moreOpen &&
                 crisisMore.map((line) => (
                   <CardLayoutRenderer
@@ -550,6 +552,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
                     }}
                   />
                 ))}
+              {moreOpen && crisisMoreToggle}
             </div>
           );
 

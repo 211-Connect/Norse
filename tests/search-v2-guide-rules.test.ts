@@ -10,6 +10,7 @@ import {
   canSubmitSearch,
   hasSavedLocation,
   keepsGuideOpen,
+  KEEPS_GUIDE_OPEN_SELECTOR,
   placeWriteStillValid,
 } from '../src/app/(app)/features/search/v2/guide-rules';
 import {
@@ -206,4 +207,8 @@ test('isDirectResultsLink needs a taxonomy, organization, or needs without a que
   assert.equal(link('needs=N-ABC'), true);
   assert.equal(link('query=food&needs=N-ABC'), false);
   assert.equal(link('query=food'), false);
+});
+
+test('the keyboard focus proxy, which Edit creates outside the popup, keeps the guide open', () => {
+  assert.match(KEEPS_GUIDE_OPEN_SELECTOR, /\[data-focus-proxy\]/);
 });

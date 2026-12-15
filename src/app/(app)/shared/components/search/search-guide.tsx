@@ -14,7 +14,10 @@ import {
 import { useTranslation } from 'react-i18next';
 
 import { BackButton } from '@/app/(app)/features/search/components/answer-back';
-import { preselectedLabels } from '@/app/(app)/features/search/v2/question-types';
+import {
+  preselectedLabels,
+  sameLabels,
+} from '@/app/(app)/features/search/v2/question-types';
 import { useCrisis } from '@/app/(app)/features/search/v2/use-crisis';
 import {
   trackQuestionAnswered,
@@ -329,10 +332,8 @@ export function SearchGuide({
 
 export function SearchGuideFromUrl({
   placement = 'dialog',
-  onBackToSearch,
 }: {
   placement?: 'dialog' | 'page';
-  onBackToSearch?: () => void;
 } = {}) {
   const onPage = placement === 'page';
   const { t } = useTranslation('common');
@@ -412,27 +413,22 @@ export function SearchGuideFromUrl({
   const style = card ? QUESTION_STYLES[card.type ?? 'subtle'] : undefined;
   const isPending = isFetching || isWriting;
   const busy = isPending || placeSaving;
-  const backButton = (
-    <BackButton
-      className="-ml-2"
-      disabled={!canGoBack && !onBackToSearch && answered > 0}
-      onClick={() => {
-        if (canGoBack) return back();
-        (onBackToSearch ?? backToSearch)();
-      }}
-    />
-  );
+  const backButton = canGoBack ? (
+    <BackButton className="mt-[5px] -ml-2" disabled={false} onClick={back} />
+  ) : null;
   const { picks, toggle, clear } = useAnswerPicks(
     question?.id,
     preselectedLabels(card),
   );
   const [showAll, setShowAll] = useState(false);
   useEffect(() => setShowAll(false), [question?.id]);
+  const confirmsPreticks = sameLabels(picks, preselectedLabels(card));
   const { shown: shownAnswers, hidden: hiddenCount } = visibleOptions(
     { id: question?.id, placement: question?.placement },
     (card?.answers ?? []).map((a) => ({ ...a, value: a.value ?? a.label })),
     showAll,
   );
+  const foldsOther = Boolean(question?.allow_other) && !showAll;
   const canDeferLocation = showLocation && !requireLocation;
   const canSkip = !showLocation || !requireLocation;
   const canSayNone =
@@ -616,18 +612,6 @@ export function SearchGuideFromUrl({
           )}
         </div>
 
-        {onPage && (showLocation || card) && (
-          <p
-            className="text-muted-foreground text-sm"
-            data-testid="find-payoff"
-          >
-            {t(
-              'v2_answer_payoff',
-              'Answering helps us find the best results for you',
-            )}
-          </p>
-        )}
-
         {error && (
           <div className="flex flex-col items-start gap-2">
             <p role="alert" className="font-semibold text-red-700">
@@ -680,13 +664,26 @@ export function SearchGuideFromUrl({
                 <div className="flex flex-col gap-3">
                   <div className="flex items-start gap-2">
                     {backButton}
-                    <h2
-                      ref={headingRef}
-                      tabIndex={-1}
-                      className="min-w-0 flex-1 pt-1.5 text-2xl font-semibold outline-none"
-                    >
-                      Where should we look?
-                    </h2>
+                    <div className="min-w-0 flex-1">
+                      <h2
+                        ref={headingRef}
+                        tabIndex={-1}
+                        className="text-2xl font-semibold outline-none"
+                      >
+                        Where should we look?
+                      </h2>
+                      {onPage && (
+                        <p
+                          className="text-muted-foreground text-sm"
+                          data-testid="find-payoff"
+                        >
+                          {t(
+                            'v2_answer_payoff',
+                            'Answering helps us find the best results for you',
+                          )}
+                        </p>
+                      )}
+                    </div>
                   </div>
                   {requireLocation && (
                     <p>We need your location to show services you can use.</p>
@@ -726,6 +723,17 @@ export function SearchGuideFromUrl({
                         >
                           {card.text}
                         </h2>
+                        {onPage && (
+                          <p
+                            className="text-muted-foreground text-sm"
+                            data-testid="find-payoff"
+                          >
+                            {t(
+                              'v2_answer_payoff',
+                              'Answering helps us find the best results for you',
+                            )}
+                          </p>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -763,7 +771,7 @@ export function SearchGuideFromUrl({
                         </OptionCard>
                       );
                     })}
-                    {hiddenCount > 0 && (
+                    {(hiddenCount > 0 || foldsOther) && (
                       <Button
                         variant="link"
                         type="button"
@@ -771,10 +779,12 @@ export function SearchGuideFromUrl({
                         data-testid="show-more-options"
                         onClick={() => setShowAll(true)}
                       >
-                        Show more ({hiddenCount})
+                        {hiddenCount > 0
+                          ? `Show more (${hiddenCount})`
+                          : 'Show more'}
                       </Button>
                     )}
-                    {question.allow_other && (
+                    {question.allow_other && !foldsOther && (
                       <OtherBox
                         key={question.id}
                         placeholder={t('v2_other_own', 'Other: type your own')}
@@ -834,7 +844,7 @@ export function SearchGuideFromUrl({
               data-testid="guide-continue"
               onClick={() => answerQuestion(picks)}
             >
-              Continue
+              {confirmsPreticks ? t('v2_looks_good', 'Looks good') : 'Continue'}
             </Button>
           )}
           {(canSkip || onPage) && picks.length === 0 && (

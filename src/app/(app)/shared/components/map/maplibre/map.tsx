@@ -95,7 +95,7 @@ const createPointFocusTarget = () => {
 };
 
 const ZOOM_BUTTON =
-  'hover:bg-accent focus-visible:ring-ring flex size-8 items-center justify-center transition-colors focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset';
+  'hover:bg-accent focus-visible:ring-ring flex size-8 max-md:size-11 items-center justify-center transition-colors focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset';
 
 /** The point a result card stands for: its own pin, or the shared address it is at. */
 const findLinkedPoint = (points: MarkerDef[], cardId: string) =>
@@ -1183,7 +1183,7 @@ export function Map({
                   defaultValue: 'Recenter map',
                 })}
                 title={t('map.recenter', { defaultValue: 'Recenter map' })}
-                className={cn(ZOOM_BUTTON, 'border-t max-md:size-11')}
+                className={cn(ZOOM_BUTTON, 'border-t')}
               >
                 <LocateFixed aria-hidden className="size-4" />
               </button>

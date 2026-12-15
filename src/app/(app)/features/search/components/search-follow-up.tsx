@@ -25,7 +25,6 @@ import {
   HEADER_ID,
   HEADER_OUT_ATTRIBUTE,
 } from '@/app/(app)/shared/lib/constants';
-import { SEARCH_INPUT_ID } from '@/app/(app)/shared/lib/constants';
 import { cn } from '@/app/(app)/shared/lib/utils';
 
 import { scrollToQuestionTop } from '../utils/scroll-to-question';
@@ -70,7 +69,11 @@ import {
   nothingFitsOf,
 } from '../v2/v2-contract';
 
-import { preselectedLabels, type Answer } from '../v2/question-types';
+import {
+  preselectedLabels,
+  sameLabels,
+  type Answer,
+} from '../v2/question-types';
 
 export type Question = {
   id: string;
@@ -641,7 +644,7 @@ export function SearchRefineQuestion({
     { id: v2?.id, placement: v2?.placement },
     question.answers.map((a) => ({ ...a, value: a.value ?? a.label })),
     showAll,
-    blocking ? BLOCKING_OPTION_LIMIT : undefined,
+    BLOCKING_OPTION_LIMIT,
   );
   const [noted, setNoted] = useState('');
   const quiet = !v2 || styleOf(v2) === 'subtle';
@@ -757,10 +760,6 @@ export function SearchRefineQuestion({
   };
 
   const goBack = () => {
-    if (!canGoBack) {
-      document.getElementById(SEARCH_INPUT_ID)?.focus();
-      return;
-    }
     moveFocus.current = true;
     back();
   };
@@ -862,11 +861,13 @@ export function SearchRefineQuestion({
               folded && 'lg:rounded-b-lg lg:border-b-0',
             )}
           >
-            <BackButton
-              className="mt-[11px] -ml-2 md:-ml-4"
-              disabled={false}
-              onClick={goBack}
-            />
+            {canGoBack && (
+              <BackButton
+                className="mt-[11px] -ml-2 md:-ml-4"
+                disabled={false}
+                onClick={goBack}
+              />
+            )}
             <h2
               ref={questionRef}
               id={titleId}
@@ -882,12 +883,7 @@ export function SearchRefineQuestion({
                 data-testid="refine-toggle"
                 onClick={pin.toggle}
               >
-                <span
-                  className={cn(
-                    'min-w-0 text-lg font-semibold',
-                    beside && 'text-sm',
-                  )}
-                >
+                <span className={cn('min-w-0 text-lg font-semibold')}>
                   {title}
                 </span>
               </Button>
@@ -1008,7 +1004,9 @@ export function SearchRefineQuestion({
                 data-testid="refine-continue"
                 onClick={() => answer(picks)}
               >
-                Continue
+                {sameLabels(picks, preselectedLabels(question))
+                  ? t('v2_looks_good', 'Looks good')
+                  : 'Continue'}
               </Button>
             </div>
           )}
