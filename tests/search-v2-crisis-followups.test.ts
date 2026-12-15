@@ -1,3 +1,4 @@
+import { v2BodyOf } from '../src/app/(app)/features/search/v2/v2-contract';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, test } from 'node:test';
@@ -154,7 +155,8 @@ test('F4: good URL values pass unchanged', () => {
 
 test('F9: the server seed rejects a body without clarification', async () => {
   const source = read('features/search/v2/v2-server.ts');
-  assert.match(source, /isV2Body\(body\) \? body : null/);
+  assert.match(source, /v2BodyOf\(body\)/);
+  assert.equal(v2BodyOf({ search: { hits: { hits: [] } } }), null);
   assert.equal(typeof fetchV2Server, 'function');
 });
 

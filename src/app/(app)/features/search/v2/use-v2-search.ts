@@ -51,7 +51,7 @@ import { seedMatches, v2CallString, type V2Seed } from './v2-seed';
 import {
   activeFiltersOf,
   facetsToFilters,
-  isV2Body,
+  v2BodyOf,
   newTextIsCrisis,
   answerChanges,
   answeredNeedQuestionOf,
@@ -68,14 +68,10 @@ import {
   type V2Response,
 } from './v2-contract';
 
+import { listOf as list, useStableList } from './stable-list';
+
 export * from './v2-contract';
 export { v2CallString };
-
-const list = (value: string | null) =>
-  (value ?? '')
-    .split(',')
-    .map((v) => v.trim())
-    .filter(Boolean);
 
 export function useV2Url() {
   const raw = useSearchParams()!;
@@ -95,11 +91,13 @@ export function useV2Url() {
     addChosenDistance(own, chosenDistance);
     return own.toString() === raw.toString() ? raw : own;
   }, [raw, foreignUrgency, chosenDistance]);
+  const needsParam = withoutNX(params.get('needs'));
+  const needs = useStableList(needsParam);
   return {
     params,
     foreignUrgency,
     query,
-    needs: list(withoutNX(params.get('needs'))),
+    needs,
     notNeeded: [
       ...new Set([
         ...list(params.get('not_needed')),
@@ -140,8 +138,8 @@ export async function fetchV2(
     signal,
   });
   if (!res.ok) throw new V2StatusError(res.status);
-  const body: unknown = await res.json();
-  if (!isV2Body(body)) throw new Error('v2 search: unusable body');
+  const body = v2BodyOf(await res.json());
+  if (!body) throw new Error('v2 search: unusable body');
   return body;
 }
 
