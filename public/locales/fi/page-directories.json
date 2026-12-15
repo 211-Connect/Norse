@@ -106,9 +106,11 @@
     "location_name_placeholder": "Seattle, Washington",
     "coords_placeholder": "-122,3321,47,6062",
     "radius_label": "Oletussäde",
-    "radius_area_label": "Alueen ulkopuolinen lisäetäisyys maileina (jätä tyhjäksi vain alue)",
     "radius_area_detail_label": "Ylimääräinen etäisyys alueen ulkopuolella",
-    "radius_placeholder": "25"
+    "radius_placeholder": "25",
+    "region_search_badge": "Aluehaku",
+    "radius_area_miles_label": "Alueen ulkopuolella oleva lisäetäisyys maileina",
+    "radius_area_help": "Jätä tyhjäksi vain aluetta varten."
   },
   "query_params_label": "Kyselyparametrit",
   "query_param_overrides_default_location": "Tämä kyselyparametri ohittaa oletussijaintimääritykset",
@@ -264,5 +266,7 @@
   "scheduled_delivery_skipped_intro": "Ajoitettua toimitusta osoitteeseen {{title}} ei lähetetty. {{date}}",
   "scheduled_delivery_reason_empty": "Hakemistolla ei ole resursseja, joten lähetettävää ei ollut. Lisää osioita tai muokkaa niiden kyselyitä.",
   "scheduled_delivery_test_rate_limited": "Voit lähettää enintään {{max}} testiä tunnissa. Yritä myöhemmin uudelleen.",
-  "scheduled_delivery_test_empty": "Tässä hakemistossa ei ole vielä resursseja, joten ei ole mitään lähetettävää."
+  "scheduled_delivery_test_empty": "Tässä hakemistossa ei ole vielä resursseja, joten ei ole mitään lähetettävää.",
+  "image_unsupported_type": "Valitse PNG-, JPEG- tai SVG-kuva",
+  "edit_named": "Muokkaa {{name}}"
 }

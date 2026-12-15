@@ -1,10 +1,9 @@
 'use client';
 
-import { LocateFixed, Minus, Plus } from 'lucide-react';
+import { Loader2, LocateFixed, Minus, Plus } from 'lucide-react';
 import mapLibreGl, {
   AttributionControl,
   LngLatBounds,
-  LngLatLike,
   Marker,
   PaddingOptions,
   Popup,
@@ -36,6 +35,9 @@ import {
   MarkerDef,
   SEARCH_AREA_COLOR,
   SEARCH_AREA_FILL_OPACITY,
+  SEARCH_RADIUS_COLOR,
+  SEARCH_RADIUS_FILL_OPACITY,
+  SEARCH_RADIUS_LINE_OPACITY,
   SEARCH_REACH_COLOR,
   SEARCH_REACH_DASH,
   SEARCH_REACH_FILL_OPACITY,
@@ -59,8 +61,32 @@ import {
 
 const log = createLogger('maplibre');
 
-/** The user's pin next to result circles: smaller, so it doesn't hide them. */
-const COMPACT_MARKER_SCALE = 0.72;
+type LocationKind = 'user' | 'search';
+
+/**
+ * The visitor's device (green) or the searched point (yellow), in the results'
+ * own shape: a dot among result circles, a pin among result pins.
+ */
+const createLocationMarker = (kind: LocationKind, asDot: boolean) => {
+  const testId = kind === 'user' ? 'map-user-location' : 'map-search-location';
+
+  if (asDot) {
+    const element = document.createElement('div');
+    element.className = `location-dot location-dot-${kind}`;
+    element.dataset.testid = testId;
+    element.dataset.shape = 'dot';
+    return new Marker({ element });
+  }
+
+  const marker = new Marker();
+  const element = marker.getElement();
+  element.classList.add(
+    kind === 'user' ? 'users-location-marker' : 'search-location-marker',
+  );
+  element.dataset.testid = testId;
+  element.dataset.shape = 'pin';
+  return marker;
+};
 
 /** What a reader does to the map, as opposed to a fit or a popup moving it. */
 /** Waits out the gap between two cards so the map does not bounce back and forth. */
@@ -113,12 +139,26 @@ type MapProps = {
   center?: [number, number];
   zoom?: number;
   markers: MarkerDef[];
-  usersLocation: any[];
+  /** The visitor's device, when they have allowed it. */
+  usersLocation?: [number, number] | null;
+  /** Leave the device out of the fit: the search map, as it can be far away. */
   disableUserLocation?: boolean;
+  /** The point the search was made from: shown, and part of the first fit. */
+  searchLocation?: [number, number] | null;
+  /**
+   * An area search whose outline is still loading: the view waits for it, so
+   * it moves once, to the area, under a veil.
+   */
+  awaitSearchArea?: boolean;
   serviceArea?: ServiceAreaGeoJSON;
   points?: MarkerDef[];
   /** Outline of the area the search is filtered to: drawn under the results, and the view fits it. */
   searchArea?: ServiceAreaGeoJSON;
+  /**
+   * What `searchArea` is: a Region's outline (blue), or the circle a point
+   * search's radius covers (yellow, as its point). Either frames the view.
+   */
+  searchAreaKind?: 'region' | 'radius';
   /** The area grown by the search radius: drawn lighter under the area, and the view fits it instead. */
   searchReach?: ServiceAreaGeoJSON;
   /** Frame the view on the results nearest their centre, leaving far outliers out. */
@@ -126,6 +166,8 @@ type MapProps = {
   frameKey?: string;
   frameReady?: boolean;
   framePoints?: [number, number][];
+  /** Where the person searches from: kept in the framed view. */
+  framePerson?: number[] | null;
 };
 
 const SEARCH_AREA_SOURCE_ID = 'search-area';
@@ -146,14 +188,18 @@ export function Map({
   markers,
   usersLocation,
   disableUserLocation,
+  searchLocation,
+  awaitSearchArea = false,
   serviceArea,
   points,
   searchArea,
+  searchAreaKind = 'region',
   searchReach,
   fitCentral = false,
   frameKey,
   frameReady = true,
   framePoints,
+  framePerson,
 }: MapProps) {
   const { t } = useTranslation('common');
   const mapContainer = useRef<HTMLDivElement>(null);
@@ -193,7 +239,10 @@ export function Map({
   const isGated = frameKey !== undefined;
   const isHidden = isGated && !isWaitOver && !(isFramed && hasBeenReady);
   // With an area, the area frames the view, not the results.
-  const hasSearchAreaRef = useRef(Boolean(searchArea));
+  // A gated map frames its top results, so a radius outline is only drawn.
+  const framedArea =
+    isGated && searchAreaKind === 'radius' ? undefined : searchArea;
+  const hasSearchAreaRef = useRef(Boolean(framedArea));
 
   useEffect(() => {
     frameKeyRef.current = frameKey;
@@ -226,6 +275,12 @@ export function Map({
       animate,
       ...(animate && { duration: HOVER_EASE_MS }),
     });
+    const element = mapContainer.current;
+    if (element) {
+      element.dataset.fitCount = String(
+        Number(element.dataset.fitCount ?? 0) + 1,
+      );
+    }
   };
 
   const recenter = () => {
@@ -239,11 +294,15 @@ export function Map({
 
   const [mapError, setMapError] = useState<string | null>(null);
   const [isMapLoaded, setIsMapLoaded] = useState(false);
+  // The outline the view last moved to: until the current one, a veil.
+  const [fittedArea, setFittedArea] = useState<ServiceAreaGeoJSON | null>(null);
+  const isAreaVeilShown =
+    awaitSearchArea || Boolean(searchArea && fittedArea !== searchArea);
 
   // Declared before the markers' effect, which reads it in the same commit.
   useEffect(() => {
-    hasSearchAreaRef.current = Boolean(searchArea);
-  }, [searchArea]);
+    hasSearchAreaRef.current = Boolean(framedArea);
+  }, [framedArea]);
 
   const patchAttributionToggleAccessibility = () => {
     const attributionToggle = mapContainer.current?.querySelector<HTMLElement>(
@@ -278,6 +337,8 @@ export function Map({
   };
 
   useEffect(() => {
+    // Fits are counted per map: a new one starts again.
+    delete mapContainer.current?.dataset.fitCount;
     try {
       mapLibreMap.current = new mapLibreGl.Map({
         container: mapContainer.current || '',
@@ -441,6 +502,9 @@ export function Map({
     goToResult(point.cardId ?? point.memberIds?.[0] ?? point.id, showList);
   };
 
+  // Only a device that frames the view reruns the fit when it arrives.
+  const fittedUsersLocation = disableUserLocation ? null : usersLocation;
+
   useEffect(() => {
     if (!mapLibreMap.current) return;
     const bounds = new LngLatBounds();
@@ -492,39 +556,19 @@ export function Map({
       return marker;
     });
 
-    let userMarker: maplibregl.Marker | null = null;
-
-    // Add users location as a map pin
-    if (
-      usersLocation?.length > 0 &&
-      !isNaN(usersLocation[0]) &&
-      !isNaN(usersLocation[1])
-    ) {
-      const marker = new Marker(
-        points ? { scale: COMPACT_MARKER_SCALE } : undefined,
-      );
-
-      marker.setLngLat(usersLocation as LngLatLike);
-
-      const markerElement = marker.getElement();
-      markerElement.classList.add('users-location-marker');
-      applyMarkerSemantics(markerElement, false);
-      marker.addTo(mapLibreMap.current);
-
-      userMarker = marker;
-      _markers.current.push(marker);
-
-      if (!disableUserLocation) {
-        bounds.extend(usersLocation as LngLatLike);
-      }
-    }
+    // The searched point frames the view with the results, and the device on
+    // maps that don't leave it out.
+    const hasSearchLocation = isValidCoordinate(searchLocation);
+    if (hasSearchLocation) bounds.extend(searchLocation!);
+    const hasFittedUser = isValidCoordinate(fittedUsersLocation);
+    if (hasFittedUser) bounds.extend(fittedUsersLocation!);
 
     // Points hold every result, so turning the list's page only swaps which of
     // them are dark: the same places, which must not move the map under the
     // reader. Compared by place, as a shared address's id changes with the page,
     // and by signature, as sorting 10,000 places on every change is too slow.
     const fitKey = points
-      ? `${toPlacesSignature(points)}|${usersLocation?.join() ?? ''}`
+      ? `${toPlacesSignature(points)}|${searchLocation?.join() ?? ''}|${fittedUsersLocation?.join() ?? ''}`
       : null;
     const isSameSet = fitKey !== null && fitKey === lastFitKeyRef.current;
     lastFitKeyRef.current = fitKey;
@@ -537,6 +581,13 @@ export function Map({
       userInteractedRef.current;
     lastMarkersKeyRef.current = markersKey;
 
+    // The area's outline frames an area search: fitting the results first
+    // would move the map twice. Forgotten, so a failed outline still fits them.
+    if (awaitSearchArea) {
+      lastFitKeyRef.current = null;
+      return;
+    }
+
     if (hasSearchAreaRef.current) return;
     if (isGated) {
       const isWaiting = !frameReady && !(isWaitOver && !framedKeyRef.current);
@@ -545,7 +596,11 @@ export function Map({
       if (isWaiting || isFitted || !container?.clientWidth) return;
     } else if (isSameSet || keepsUserView) return;
 
-    const fittedCount = _markers.current.length + (points?.length ?? 0);
+    const fittedCount =
+      _markers.current.length +
+      (points?.length ?? 0) +
+      (hasSearchLocation ? 1 : 0) +
+      (hasFittedUser ? 1 : 0);
 
     // A few distant results shouldn't zoom every search out to the continent.
     // The list's markers are among the points, so the points alone frame them.
@@ -559,16 +614,16 @@ export function Map({
         )
       : bounds;
 
-    if (framed && userMarker && !disableUserLocation) {
-      fitTarget.extend(usersLocation as LngLatLike);
-    }
+    const person = isValidCoordinate(framePerson)
+      ? (framePerson as [number, number])
+      : null;
+    if (framed && person) fitTarget.extend(person);
+    if (points && hasSearchLocation) fitTarget.extend(searchLocation!);
+    if (points && hasFittedUser) fitTarget.extend(fittedUsersLocation!);
 
     const aroundPerson =
-      fitCentral && userMarker && !disableUserLocation && framePoints
-        ? getPersonExtent(
-            usersLocation as [number, number],
-            framePoints.filter(isValidCoordinate),
-          )
+      person && framePoints
+        ? getPersonExtent(person, framePoints.filter(isValidCoordinate))
         : null;
     const target = aroundPerson
       ? new LngLatBounds(aroundPerson[0], aroundPerson[1])
@@ -593,13 +648,15 @@ export function Map({
   }, [
     markers,
     points,
-    usersLocation,
-    disableUserLocation,
+    searchLocation,
+    fittedUsersLocation,
+    awaitSearchArea,
     zoom,
     fitCentral,
     frameKey,
     frameReady,
     framePoints,
+    framePerson,
     isWaitOver,
     sizeTick,
   ]);
@@ -642,6 +699,31 @@ export function Map({
       map.off('moveend', check);
     };
   }, [isMapLoaded]);
+
+  // Their own markers, so the device's position, which arrives on its own
+  // time, adds its dot without redrawing or refitting the results.
+  const hasPoints = Boolean(points);
+  useEffect(() => {
+    const map: maplibregl.Map | null = mapLibreMap.current;
+    if (!map) return;
+
+    const locations: [LocationKind, [number, number] | null | undefined][] = [
+      ['search', searchLocation],
+      // Added last, so it sits above the searched point.
+      ['user', usersLocation],
+    ];
+    const added = locations.flatMap(([kind, coordinates]) => {
+      if (!isValidCoordinate(coordinates)) return [];
+
+      const marker = createLocationMarker(kind, hasPoints)
+        .setLngLat(coordinates)
+        .addTo(map);
+      applyMarkerSemantics(marker.getElement(), false);
+      return [marker];
+    });
+
+    return () => added.forEach((marker) => marker.remove());
+  }, [searchLocation, usersLocation, hasPoints, center, zoom]);
 
   useEffect(() => {
     pointsByPlaceRef.current = new globalThis.Map(
@@ -830,18 +912,18 @@ export function Map({
 
   const canFitArea = isGated || isMapLoaded;
   useEffect(() => {
-    if (!mapLibreMap.current || !canFitArea || !searchArea) return;
+    if (!mapLibreMap.current || !canFitArea || !framedArea) return;
 
     const area =
       (searchReach && normalizeServiceArea(structuredClone(searchReach))) ||
-      normalizeServiceArea(structuredClone(searchArea));
+      normalizeServiceArea(structuredClone(framedArea));
     const bounds = area && getBoundsFromServiceArea(area);
     if (bounds) {
       fitFrame(new LngLatBounds(bounds[0], bounds[1]), { padding: 40 });
     } else {
       setFramed(true);
     }
-  }, [searchArea, searchReach, center, zoom, canFitArea]);
+  }, [framedArea, searchReach, center, zoom, canFitArea]);
 
   useEffect(() => {
     const map: maplibregl.Map | null = mapLibreMap.current;
@@ -849,6 +931,7 @@ export function Map({
 
     const cleanup = () => {
       mapContainer.current?.removeAttribute('data-search-area');
+      mapContainer.current?.removeAttribute('data-search-radius');
       mapContainer.current?.removeAttribute('data-search-reach');
       try {
         for (const layer of [
@@ -871,10 +954,18 @@ export function Map({
     if (!searchArea) return;
 
     const normalized = normalizeServiceArea(structuredClone(searchArea));
-    if (!normalized) return;
+    if (!normalized) {
+      setFittedArea(searchArea);
+      return;
+    }
     const reach = searchReach
       ? normalizeServiceArea(structuredClone(searchReach))
       : null;
+    const isRadius = searchAreaKind === 'radius';
+    const areaColor = isRadius ? SEARCH_RADIUS_COLOR : SEARCH_AREA_COLOR;
+    const areaFillOpacity = isRadius
+      ? SEARCH_RADIUS_FILL_OPACITY
+      : SEARCH_AREA_FILL_OPACITY;
 
     try {
       // Under the result circles, so the area never hides a result.
@@ -921,8 +1012,8 @@ export function Map({
           type: 'fill',
           source: SEARCH_AREA_SOURCE_ID,
           paint: {
-            'fill-color': SEARCH_AREA_COLOR,
-            'fill-opacity': SEARCH_AREA_FILL_OPACITY,
+            'fill-color': areaColor,
+            'fill-opacity': areaFillOpacity,
           },
         },
         beforeId,
@@ -933,25 +1024,31 @@ export function Map({
           type: 'line',
           source: SEARCH_AREA_SOURCE_ID,
           paint: {
-            'line-color': SEARCH_AREA_COLOR,
+            'line-color': areaColor,
             'line-width': 2,
-            'line-opacity': 0.8,
+            'line-opacity': isRadius ? SEARCH_RADIUS_LINE_OPACITY : 0.8,
+            ...(isRadius && { 'line-dasharray': SEARCH_REACH_DASH }),
           },
         },
         beforeId,
       );
 
       // The canvas has no DOM: tests read that the outlines are drawn here.
-      mapContainer.current?.setAttribute('data-search-area', 'shown');
+      mapContainer.current?.setAttribute(
+        isRadius ? 'data-search-radius' : 'data-search-area',
+        'shown',
+      );
       if (reach) {
         mapContainer.current?.setAttribute('data-search-reach', 'shown');
       }
     } catch (err) {
       log.warn({ err }, 'Failed to draw the search area');
     }
+    // Drawn or not, the view won't move for it again: the veil can go.
+    setFittedArea(searchArea);
 
     return cleanup;
-  }, [searchArea, searchReach, isMapLoaded]);
+  }, [searchArea, searchReach, searchAreaKind, isMapLoaded]);
 
   // The map component displays a service area polygon when there are no valid markers.
   // normalizeServiceArea: Ensures all polygon rings are closed and supports Polygon, MultiPolygon, and GeometryCollection types. It modifies the geometry so it is valid for rendering.
@@ -1074,6 +1171,26 @@ export function Map({
             className="size-full"
             style={{ visibility: isHidden ? 'hidden' : undefined }}
           ></div>
+          {/* Hides the one move to a searched area, so it isn't a surprise. It
+              fades in late, so an outline from the cache never flashes it. */}
+          <div
+            data-testid="map-area-loading"
+            data-shown={isAreaVeilShown}
+            aria-hidden={!isAreaVeilShown}
+            className={cn(
+              'pointer-events-none absolute inset-0 flex items-center justify-center rounded-[inherit] bg-black/45 transition-opacity duration-200',
+              isAreaVeilShown ? 'opacity-100 delay-150' : 'opacity-0',
+            )}
+          >
+            <span
+              role="status"
+              className="flex flex-col items-center gap-3 text-lg font-medium text-white drop-shadow"
+            >
+              <Loader2 aria-hidden className="size-10 animate-spin" />
+              {isAreaVeilShown &&
+                t('map.loading_area', { defaultValue: 'Loading area…' })}
+            </span>
+          </div>
           <div
             role="group"
             aria-label={t('map.controls_label', { defaultValue: 'Map zoom' })}

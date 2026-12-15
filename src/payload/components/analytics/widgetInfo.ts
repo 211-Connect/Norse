@@ -36,8 +36,8 @@ export enum WidgetSlug {
 // Default layout for the analytics dashboard. Used both to sanitize the
 // real Payload config (so the server-side "Reset Layout" action restores
 // this layout) and by AnalyticsView when rendering the dashboard.
-// Blocked Bots and Crawler traffic are left out on purpose: they are still
-// registered, so users can add them from the dashboard's edit-layout mode.
+// Blocked Bots is left out on purpose: it is still registered, so users can
+// add it from the dashboard's edit-layout mode.
 export const ANALYTICS_DEFAULT_LAYOUT = [
   { widgetSlug: WidgetSlug.TotalUsers, width: 'x-small' as const },
   { widgetSlug: WidgetSlug.Searches, width: 'x-small' as const },
@@ -51,6 +51,7 @@ export const ANALYTICS_DEFAULT_LAYOUT = [
   { widgetSlug: WidgetSlug.PageviewsChart, width: 'full' as const },
   { widgetSlug: WidgetSlug.ResourceTitles, width: 'medium' as const },
   { widgetSlug: WidgetSlug.SearchQueries, width: 'medium' as const },
+  { widgetSlug: WidgetSlug.CrawlerTraffic, width: 'full' as const },
 ];
 
 export const WIDGET_INFO: Record<WidgetSlug, string> = {

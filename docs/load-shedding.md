@@ -146,8 +146,7 @@ after a restart, the hook keys it by host and the busy page is generic.
 - Analytics ([blocked-traffic-analytics.md](/docs/blocked-traffic-analytics.md)):
   a concurrency 429 is outcome `busy`, a per-minute 429 (tenant or bot) is
   `rate_limited`. The crawler is the bot named by the User-Agent (not
-  verified: this runs before bot protection), or none. Rows written before
-  this split say `shed`.
+  verified: this runs before bot protection), or none.
 
 ## Limits and known gaps
 

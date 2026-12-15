@@ -33,5 +33,6 @@
   "quality": "Informations sur la qualité",
   "contacts": "Informations de contact supplémentaires",
   "quality_others": "Autres",
-  "organization_alternate_name": "Nom alternatif de l'organisation"
+  "organization_alternate_name": "Nom alternatif de l'organisation",
+  "textphone": "Téléphone texte"
 }

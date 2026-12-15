@@ -70,5 +70,13 @@
     "purge": "Efase tout favoris yo nan lis sa a",
     "delete": "Efase lis sa a",
     "share": "Pataje lis sa a"
+  },
+  "unavailable": {
+    "title": "Nou pa t kapab louvri lis sa a",
+    "description": "Lis sa a prive, oubyen li efase.",
+    "hint_owner": "Si lis sa a se pa w la, konekte ak kont ou te itilize pou kreye l la.",
+    "hint_owner_signed_in": "Si lis sa a se pou ou, asire w ou konekte ak kont ou te itilize pou kreye l la.",
+    "hint_shared": "Si yon moun pataje lyen sa a avèk ou, mande yo pou verifye si lis la toujou egziste epi li mete pou piblik.",
+    "sign_in": "Konekte"
   }
 }

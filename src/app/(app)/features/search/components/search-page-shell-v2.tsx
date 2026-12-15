@@ -1,7 +1,7 @@
 'use client';
 
 import { useAtomValue } from 'jotai';
-import { type RefObject, useEffect, useRef } from 'react';
+import { type ReactNode, type RefObject, useEffect, useRef } from 'react';
 
 import { cn } from '@/app/(app)/shared/lib/utils';
 
@@ -43,6 +43,8 @@ type SearchPageShellV2Props = {
   legacyAiClarifyState?: LegacyAiClarifyState;
   onLegacyAiClarifyAction: () => void;
   searchIntent?: SearchIntent;
+  resultsHeader?: ReactNode;
+  resultsFooter?: ReactNode;
 };
 
 export function SearchPageShellV2({
@@ -52,6 +54,8 @@ export function SearchPageShellV2({
   legacyAiClarifyState,
   onLegacyAiClarifyAction,
   searchIntent,
+  resultsHeader,
+  resultsFooter,
 }: SearchPageShellV2Props) {
   useUrlViewState();
   const wide = useBreakpoint(768);
@@ -95,6 +99,8 @@ export function SearchPageShellV2({
           <ResultsSection
             cardLayout={cardLayout}
             aiSearchAlert={aiSearchAlert}
+            header={resultsHeader}
+            footer={resultsFooter}
             className={mapChosen ? 'max-md:hidden' : undefined}
           />
           {(wide || mapChosen) && (

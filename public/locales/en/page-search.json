@@ -20,8 +20,10 @@
   "map_legend_label": "Map legend",
   "map_legend_area": "Search area: {{name}}",
   "map_legend_reach": "Within {{miles}} miles of {{name}}",
+  "map_legend_radius": "Within {{miles}} miles",
   "map_legend_list": "On this page",
   "map_legend_user": "Your location",
+  "map_legend_search_location": "Search location",
   "map_legend_other": "On another page",
   "map_legend_site": "Resources at one address (zoom in)",
   "fold_more_locations_one": "+{{count}} more location",
@@ -70,5 +72,7 @@
   "jump_to_top": "Jump to top",
   "first_page": "Go to first page",
   "first_page_short": "First page",
-  "map_legend_pin": "Result"
+  "map_legend_pin": "Result",
+  "radius_hint_point_any": "Showing services that serve this location, wherever they are based.",
+  "radius_hint_point": "Showing services that serve this location and are based within {{miles}} miles of it."
 }

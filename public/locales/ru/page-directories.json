@@ -106,9 +106,11 @@
     "location_name_placeholder": "Сиэтл, штат Вашингтон",
     "coords_placeholder": "-122.3321,47.6062",
     "radius_label": "Радиус по умолчанию",
-    "radius_area_label": "Дополнительное расстояние за пределами указанного района, в милях (оставьте поле пустым только для указания района).",
     "radius_area_detail_label": "Дополнительное расстояние за пределами зоны",
-    "radius_placeholder": "25"
+    "radius_placeholder": "25",
+    "region_search_badge": "Поиск по региону",
+    "radius_area_miles_label": "Дополнительное расстояние за пределами района, в милях.",
+    "radius_area_help": "Оставьте поле пустым."
   },
   "query_params_label": "Параметры запроса",
   "query_param_overrides_default_location": "Этот параметр запроса переопределяет конфигурацию местоположения по умолчанию.",
@@ -264,5 +266,7 @@
   "scheduled_delivery_skipped_intro": "Запланированная доставка {{title}} для {{date}} не была отправлена.",
   "scheduled_delivery_reason_empty": "В каталоге отсутствуют ресурсы, поэтому отправлять нечего. Добавьте разделы или скорректируйте их запросы.",
   "scheduled_delivery_test_rate_limited": "Вы можете отправлять до {{max}} тестов в час. Пожалуйста, попробуйте позже.",
-  "scheduled_delivery_test_empty": "В этой директории пока нет ресурсов, поэтому отправлять нечего."
+  "scheduled_delivery_test_empty": "В этой директории пока нет ресурсов, поэтому отправлять нечего.",
+  "image_unsupported_type": "Пожалуйста, выберите изображение в формате PNG, JPEG или SVG.",
+  "edit_named": "Редактировать {{name}}"
 }

@@ -65,6 +65,7 @@
   "page_of": "Página {{page}} de {{total}}",
   "pages_top": "Páginas",
   "map_legend_reach": "A una distancia de {{miles}} millas de {{name}}",
+  "map_legend_radius": "A menos de {{miles}} millas",
   "radius_hint_area_only": "Mostrar servicios ubicados en esta zona o que la presten.",
   "radius_hint_located": "Mostrando servicios ubicados a una distancia de {{miles}} millas de esta área, o que la atienden.",
   "radius_hint_serving": "Mostrando servicios ubicados en esta área, o que prestan servicios a lugares dentro de un radio de {{miles}} millas de la misma.",
@@ -72,5 +73,8 @@
   "jump_to_top": "Volver arriba",
   "first_page": "Ir a la primera página",
   "first_page_short": "Primera página",
-  "map_legend_pin": "Resultado"
+  "map_legend_pin": "Resultado",
+  "radius_hint_point_any": "Se muestran servicios que atienden esta ubicación, estén donde estén.",
+  "radius_hint_point": "Se muestran servicios que atienden esta ubicación y están a menos de {{miles}} millas de ella.",
+  "map_legend_search_location": "Ubicación de búsqueda"
 }

@@ -106,9 +106,11 @@
     "location_name_placeholder": "Siyaatil, WA",
     "coords_placeholder": "-122.3321,47.6062 ta’uu ibsameera",
     "radius_label": "Raadiyaasii durtii",
-    "radius_area_label": "Fageenya dabalataa naannoo sana bira darbee, maayilii keessatti (naannoo sanaaf qofa duwwaa dhiisi) .",
     "radius_area_detail_label": "Fageenya dabalataa naannoo sana bira darbee",
-    "radius_placeholder": "25. 25."
+    "radius_placeholder": "25. 25.",
+    "region_search_badge": "Naannoo barbaacha",
+    "radius_area_miles_label": "Fageenya dabalataa naannoo sana bira darbee, maayilii keessatti",
+    "radius_area_help": "Naannoo sana qofaaf duwwaa dhiisi."
   },
   "query_params_label": "Params gaaffii",
   "query_param_overrides_default_location": "Qabduu gaaffii kun qindeessaa iddoo durtii irra darba",
@@ -264,5 +266,7 @@
   "scheduled_delivery_skipped_intro": "Geejjibni {{title}} {{date}}'f beellamame hin ergamne.",
   "scheduled_delivery_reason_empty": "Galmeen qabeenya hin qabu, kanaaf wanti ergamu hin turre. Kutaalee dabaluu ykn gaaffii isaanii sirreessuu.",
   "scheduled_delivery_test_rate_limited": "Sa'aatii tokkotti hanga qormaata {{max}} erguu dandeessu. Mee booda irra deebi'ii yaalaa.",
-  "scheduled_delivery_test_empty": "Galmeen kun hanga ammaatti qabeenya hin qabu, kanaaf wanti ergamu hin jiru."
+  "scheduled_delivery_test_empty": "Galmeen kun hanga ammaatti qabeenya hin qabu, kanaaf wanti ergamu hin jiru.",
+  "image_unsupported_type": "Maaloo fakkii PNG, JPEG ykn SVG filadhu",
+  "edit_named": "Gulaali {{name}}"
 }

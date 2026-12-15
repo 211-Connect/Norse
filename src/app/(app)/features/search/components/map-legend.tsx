@@ -1,12 +1,14 @@
 import { Info, Loader2 } from 'lucide-react';
-import { type ReactNode, useId, useState } from 'react';
+import { type ReactNode, useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
   SEARCH_AREA_COLOR,
   SEARCH_AREA_FILL_OPACITY,
+  SEARCH_RADIUS_COLOR,
   SEARCH_REACH_COLOR,
 } from '@/app/(app)/shared/components/map/map-shared';
+import { toCountOnSubtleColor } from '@/app/(app)/shared/components/map/maplibre/points-layer';
 import { cn } from '@/app/(app)/shared/lib/utils';
 
 function LegendPin({ className }: { className: string }) {
@@ -25,8 +27,52 @@ function LegendPin({ className }: { className: string }) {
   );
 }
 
+/** As on the map: a location dot, larger than a result circle, with a white ring. */
+function LegendDot({ className }: { className: string }) {
+  return (
+    <span
+      className={cn(
+        'size-3 shrink-0 rounded-full shadow-[0_0_0_1px_rgba(0,0,0,0.15)] ring-2 ring-white',
+        className,
+      )}
+    />
+  );
+}
+
+/** The location points the map shows, in the results' shape. */
+export type MapLegendLocations = {
+  /** The visitor's device, green. */
+  user: boolean;
+  /** The point searched from, yellow. */
+  search: boolean;
+  shape: 'dot' | 'pin';
+};
+
 /** As on the map: the primary halfway to white with a white ring. */
-const PIN_DOT = 'bg-primary/50 text-foreground ring-[1.5px] ring-white';
+const PIN_DOT = 'bg-primary/50 ring-[1.5px] ring-white';
+/**
+ * A count on a light circle, as on the map: the primary, darkened only as far
+ * as 3:1 needs. Read from the theme once mounted; the primary until then.
+ */
+function useCountOnSubtleColor() {
+  const [color, setColor] = useState<string>();
+
+  useEffect(() => {
+    const [hue, saturation, lightness] = getComputedStyle(
+      document.documentElement,
+    )
+      .getPropertyValue('--primary')
+      .trim()
+      .split(/\s+/);
+    if (lightness) {
+      setColor(
+        toCountOnSubtleColor(`hsl(${hue}, ${saturation}, ${lightness})`),
+      );
+    }
+  }, []);
+
+  return color;
+}
 
 /** Wide enough for the numbered dot, so every label starts at the same place. */
 function LegendSymbol({ children }: { children: ReactNode }) {
@@ -55,6 +101,19 @@ function LegendArea() {
   );
 }
 
+/** As on the map: the point search's radius, a dashed yellow circle over a faint fill. */
+function LegendRadius() {
+  return (
+    <span
+      className="size-3 shrink-0 rounded-full border-2 border-dashed"
+      style={{
+        borderColor: SEARCH_RADIUS_COLOR,
+        backgroundColor: `color-mix(in srgb, ${SEARCH_RADIUS_COLOR} 15%, transparent)`,
+      }}
+    />
+  );
+}
+
 /** As on the map: the radius past the area, a lighter dashed outline. */
 function LegendReach() {
   return (
@@ -72,11 +131,12 @@ const ROW = 'flex items-center gap-1.5';
 
 export function MapLegend({
   rows,
-  showUserLocation,
+  locations,
   isLoadingPins,
   searchAreaName,
   searchReachMiles,
   className,
+  searchRadiusMiles,
 }: {
   className?: string;
   rows: MapLegendRows;
@@ -84,7 +144,9 @@ export function MapLegend({
   searchAreaName?: string;
   /** Miles past the area the search reaches, drawn as a lighter outline; absent for "Area only". */
   searchReachMiles?: number;
-  showUserLocation: boolean;
+  /** Miles around the search point a point search reaches, outlined; absent for "Any". */
+  searchRadiusMiles?: number;
+  locations: MapLegendLocations;
   /** The rest of the search's circles are on their way: says so as the last row. */
   isLoadingPins: boolean;
 }) {
@@ -93,6 +155,7 @@ export function MapLegend({
   // Below `lg` the map is 320px high, so the legend waits behind a button.
   const [isOpen, setIsOpen] = useState(false);
   const label = t('map_legend_label', { defaultValue: 'Map legend' });
+  const countColor = useCountOnSubtleColor();
 
   return (
     <div
@@ -148,6 +211,43 @@ export function MapLegend({
             })}
           </li>
         ) : null}
+        {locations.search && (
+          <li className={ROW} data-testid="map-legend-search-location">
+            <LegendSymbol>
+              {locations.shape === 'dot' ? (
+                <LegendDot className="bg-yellow-400" />
+              ) : (
+                <LegendPin className="text-yellow-500" />
+              )}
+            </LegendSymbol>
+            {t('map_legend_search_location', {
+              defaultValue: 'Search location',
+            })}
+          </li>
+        )}
+        {searchRadiusMiles ? (
+          <li className={ROW} data-testid="map-legend-radius">
+            <LegendSymbol>
+              <LegendRadius />
+            </LegendSymbol>
+            {t('map_legend_radius', {
+              miles: searchRadiusMiles,
+              defaultValue: 'Within {{miles}} miles',
+            })}
+          </li>
+        ) : null}
+        {locations.user && (
+          <li className={ROW} data-testid="map-legend-user-location">
+            <LegendSymbol>
+              {locations.shape === 'dot' ? (
+                <LegendDot className="bg-green-600" />
+              ) : (
+                <LegendPin className="text-green-600" />
+              )}
+            </LegendSymbol>
+            {t('map_legend_user', { defaultValue: 'Your location' })}
+          </li>
+        )}
         {(rows.inList || rows.other) && (
           <li className={ROW} data-testid="map-legend-pin">
             <LegendSymbol>
@@ -161,9 +261,10 @@ export function MapLegend({
             <LegendSymbol>
               <span
                 className={cn(
-                  'flex size-4 items-center justify-center rounded-full text-[9px] leading-none font-semibold',
+                  'text-primary flex size-4 items-center justify-center rounded-full text-[9px] leading-none font-bold',
                   PIN_DOT,
                 )}
+                style={countColor ? { color: countColor } : undefined}
               >
                 2
               </span>
@@ -171,14 +272,6 @@ export function MapLegend({
             {t('map_legend_site', {
               defaultValue: 'Resources at one address (zoom in)',
             })}
-          </li>
-        )}
-        {showUserLocation && (
-          <li className={ROW}>
-            <LegendSymbol>
-              <LegendPin className="text-primary" />
-            </LegendSymbol>
-            {t('map_legend_user', { defaultValue: 'Your location' })}
           </li>
         )}
         {isLoadingPins && (

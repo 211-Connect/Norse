@@ -70,5 +70,13 @@
     "purge": "Tyhjennä kaikki suosikit tästä listasta",
     "delete": "Poista tämä lista",
     "share": "Jaa tämä lista"
+  },
+  "unavailable": {
+    "title": "Emme voineet avata tätä listaa",
+    "description": "Tämä lista on yksityinen tai se on poistettu.",
+    "hint_owner": "Jos tämä on sinun listasi, kirjaudu sisään tilillä, jolla loit sen.",
+    "hint_owner_signed_in": "Jos tämä on sinun listasi, varmista, että olet kirjautunut sisään tilillä, jolla loit sen.",
+    "hint_shared": "Jos joku jakoi tämän linkin kanssasi, pyydä häntä tarkistamaan, että lista on edelleen olemassa ja että se on asetettu julkiseksi.",
+    "sign_in": "Kirjaudu sisään"
   }
 }

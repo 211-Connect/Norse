@@ -33,5 +33,6 @@
   "quality": "معلومات عالية الجودة",
   "contacts": "معلومات اتصال إضافية",
   "quality_others": "آحرون",
-  "organization_alternate_name": "الاسم البديل للمنظمة"
+  "organization_alternate_name": "الاسم البديل للمنظمة",
+  "textphone": "هاتف نصي"
 }

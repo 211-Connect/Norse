@@ -8,6 +8,7 @@ import {
   CRAWLER_TRAFFIC_MAX_RETAINED_MS,
   type CrawlerTrafficEvent,
   createCrawlerTrafficCounter,
+  normalizeCrawlerName,
 } from '../src/lib/crawler-traffic-counter';
 
 const TENANT_A = 'tenant-a';
@@ -21,7 +22,12 @@ const blockedAhrefs = (tenantId = TENANT_A): CrawlerTrafficEvent => ({
   classification: 'seo',
 });
 
-function setup(options: { fail?: (tenantId: string) => boolean } = {}) {
+function setup(
+  options: {
+    fail?: (tenantId: string) => boolean;
+    failWith?: () => unknown;
+  } = {},
+) {
   let clock = HOUR + 25 * 60_000;
   const pushes: { tenantId: string; buckets: CrawlerTrafficBucketDto[] }[] = [];
   const logs: { event: string; data: Record<string, unknown> }[] = [];
@@ -37,7 +43,9 @@ function setup(options: { fail?: (tenantId: string) => boolean } = {}) {
       scheduledFlush = flush;
     },
     push: async (tenantId, buckets) => {
-      if (options.fail?.(tenantId)) throw new Error('Norse-API down');
+      if (options.fail?.(tenantId)) {
+        throw options.failWith?.() ?? new Error('Norse-API down');
+      }
       pushes.push({ tenantId, buckets });
     },
   });
@@ -179,6 +187,67 @@ describe('crawler traffic counter', () => {
     const failed = logs.find((l) => l.event === 'crawler_traffic_push_failed');
     assert.equal(failed?.data.requeued, 1);
     assert.equal(failed?.data.dropped, 1);
+  });
+
+  test('a push Norse-API rejects (400) is dropped, not requeued', async () => {
+    const { counter, logs } = setup({
+      fail: () => true,
+      failWith: () => new Response('bad', { status: 400 }),
+    });
+    counter.record(blockedAhrefs());
+
+    await counter.flush();
+
+    assert.equal(counter.pendingCount(), 0);
+    const failed = logs.find((l) => l.event === 'crawler_traffic_push_failed');
+    assert.equal(failed?.data.rejected, true);
+    assert.deepEqual(failed?.data.crawlers, ['AHREFS_CRAWLER']);
+    assert.equal(failed?.data.requeued, 0);
+    assert.equal(failed?.data.dropped, 1);
+  });
+
+  test('a 429 or 5xx push is requeued', async () => {
+    for (const status of [429, 503]) {
+      const { counter } = setup({
+        fail: () => true,
+        failWith: () => new Response('later', { status }),
+      });
+      counter.record(blockedAhrefs());
+      await counter.flush();
+      assert.equal(counter.pendingCount(), 1, `status ${status}`);
+    }
+  });
+
+  test('crawler names are normalized to the form Norse-API stores', async () => {
+    const { counter, pushes, logs } = setup();
+    counter.record({ ...blockedAhrefs(), crawler: 'Some-New.Bot' });
+    counter.record({ ...blockedAhrefs(), crawler: 'Some-New.Bot' });
+    counter.record({ ...blockedAhrefs(), crawler: 'SOME_NEW_BOT' });
+
+    await counter.flush();
+
+    assert.deepEqual(
+      pushes[0].buckets.map((b) => [b.crawler, b.count]),
+      [['SOME_NEW_BOT', 3]],
+    );
+    const renames = logs.filter(
+      (l) => l.event === 'crawler_traffic_name_normalized',
+    );
+    assert.equal(renames.length, 1);
+    assert.deepEqual(renames[0].data, {
+      crawler: 'Some-New.Bot',
+      normalized: 'SOME_NEW_BOT',
+    });
+  });
+
+  test('normalizeCrawlerName', () => {
+    assert.equal(normalizeCrawlerName(''), '');
+    assert.equal(normalizeCrawlerName('AHREFS_CRAWLER'), 'AHREFS_CRAWLER');
+    assert.equal(
+      normalizeCrawlerName('CATEGORY:SEARCH_ENGINE'),
+      'CATEGORY_SEARCH_ENGINE',
+    );
+    assert.equal(normalizeCrawlerName('x'.repeat(80)), 'X'.repeat(64));
   });
 
   test('splits a tenant with more buckets than one push allows', async () => {

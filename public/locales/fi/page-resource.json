@@ -33,5 +33,6 @@
   "quality": "Laadukas tieto",
   "contacts": "Lisätietoja yhteystiedoista",
   "quality_others": "Muut",
-  "organization_alternate_name": "Organisaation vaihtoehtoinen nimi"
+  "organization_alternate_name": "Organisaation vaihtoehtoinen nimi",
+  "textphone": "Tekstipuhelin"
 }

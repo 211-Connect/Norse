@@ -13,6 +13,8 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 import { ARCJET_DETECT_BOT_ALLOW } from '../src/lib/bot-policy';
+import { classifyBot } from '../src/lib/arcjet-classification';
+import { crawlerTrafficOf } from '../src/lib/crawler-traffic';
 
 import {
   arcjetClientFor,
@@ -265,6 +267,62 @@ describe('allowed crawlers', () => {
       result.conclusion === 'ALLOW' ? result.allowedBots : undefined,
       ['GOOGLE_CRAWLER'],
     );
+  });
+
+  // Arcjet's real answer lists the matched allow-list categories next to the
+  // bot (recorded from @arcjet/analyze 1.16 with ARCJET_DETECT_BOT_ALLOW).
+  const arcjetAllowed = (allowed: string[]) =>
+    new ArcjetAllowDecision({
+      ttl: 0,
+      results: [],
+      reason: new ArcjetBotReason({
+        allowed,
+        denied: [],
+        verified: true,
+        spoofed: false,
+      }),
+    });
+
+  test('Bingbot with its category tags is served and counted as allowed', async () => {
+    const protect = createProtect(
+      clientReturning(
+        arcjetAllowed([
+          'CATEGORY:SEARCH_ENGINE',
+          'BING_CRAWLER',
+          'CATEGORY:MICROSOFT',
+        ]),
+      ),
+    );
+    const { log } = captureLog();
+    const result = await protect(makeRequest(), PATH, log);
+    assert.equal(result.conclusion, 'ALLOW');
+    assert.equal(result.denied, false);
+    assert.deepEqual(
+      result.conclusion === 'ALLOW' ? result.allowedBots : undefined,
+      ['BING_CRAWLER'],
+    );
+    assert.deepEqual(crawlerTrafficOf(result), {
+      crawler: 'BING_CRAWLER',
+      outcome: 'allowed',
+      classification: classifyBot('BING_CRAWLER').classification,
+    });
+  });
+
+  test('an AI training crawler with its tags is still blocked, under its own name', async () => {
+    const protect = createProtect(
+      clientReturning(
+        arcjetAllowed(['CATEGORY:AI', 'OPENAI_CRAWLER', 'CATEGORY:OPENAI']),
+      ),
+    );
+    const { log } = captureLog();
+    const result = await protect(makeRequest(), PATH, log);
+    assert.equal(result.conclusion, 'DENY');
+    assert.deepEqual(
+      result.conclusion === 'DENY' ? result.deniedBots : undefined,
+      ['OPENAI_CRAWLER'],
+    );
+    assert.equal(crawlerTrafficOf(result)?.crawler, 'OPENAI_CRAWLER');
+    assert.equal(crawlerTrafficOf(result)?.outcome, 'blocked');
   });
 });
 

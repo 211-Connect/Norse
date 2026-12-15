@@ -20,8 +20,9 @@ the analytics CSV export). Umami counts its own sessions and does not use it.
   `setSessionIdCookie` then puts the same ID on the response.
 
 So on a first visit the render (`getAppConfig` → `appConfig.sessionId`), the
-Norse-API calls (`getAuthHeaders` → `x-session-id`) and the `Set-Cookie` all
-carry one ID. Before this, the first render saw no cookie and sent none.
+Norse-API calls (`getAuthHeaders` → `x-session-id`; on search and resource
+calls `analyticsContextHeaders`, docs/analytics-context-headers.md) and the
+`Set-Cookie` all carry one ID. Before this, the first render saw no cookie and sent none.
 
 When `i18nRouter` answers with a redirect (e.g. `/en/…` → `/…`, or a
 non-default locale detected for an unprefixed path), the cookie goes on the

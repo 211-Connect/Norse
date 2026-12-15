@@ -33,5 +33,6 @@
   "quality": "품질 정보",
   "contacts": "추가 연락처 정보",
   "quality_others": "기타",
-  "organization_alternate_name": "조직 대체 명칭"
+  "organization_alternate_name": "조직 대체 명칭",
+  "textphone": "문자 전화"
 }

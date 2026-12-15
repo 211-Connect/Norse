@@ -234,9 +234,15 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
     },
     hasFacets: true,
     directResourceId: '01fc1648-60db-59d0-b5fc-ba5027767fb1',
-    organizationSearchEnabled: { dev: false, prod: false },
+    organizationSearchEnabled: { dev: true, prod: true },
+    // No city: WA has `showOrganizationLocationBadge` off, so the badge test
+    // skips.
+    organization: {
+      id: '9152452b-4df5-5d35-aa80-29f8294e9cf9',
+      name: 'Northwest Harvest',
+    },
     mapPins: {
-      dev: { resultTotal: '1-25 of 10,000+' },
+      dev: { resultTotal: '1-100 of 10,000+' },
       prod: { resultTotal: '1-100 of 10,000' },
     },
     // Every topic-card subtopic, the 39 counties and about 30 cities.
@@ -461,7 +467,7 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
     taxonomy: { code: 'BD-1800.2000', label: 'Food Pantries' },
     testLocation: 'Warrenville',
     baseUrl: {
-      dev: 'https://dev-dupage.c211.io',
+      dev: 'https://dev-dupage211.c211.io',
       prod: 'https://search.211dupage.gov',
     },
     aiSearchEnabled: { dev: false, prod: false },
@@ -619,4 +625,38 @@ export function isArcjetEnforcedForCurrentTenant(): boolean {
 export function isOrganizationSearchEnabledForCurrentTenant(): boolean {
   const tenant = getCurrentTenant();
   return tenant.organizationSearchEnabled[getCurrentTenantEnv()];
+}
+
+/**
+ * The tenant's public site (the directory), for projects whose base URL is
+ * something else (the CMS): `E2E_BASE_URL`, else the fixture's base URL when
+ * a tenant or environment is selected, else localhost (same rule as
+ * `playwright.config.ts`).
+ */
+export function getPublicBaseUrl(): string {
+  if (process.env.E2E_BASE_URL) return process.env.E2E_BASE_URL;
+  if (process.env.E2E_TENANT_KEY || process.env.E2E_TENANT_ENV) {
+    return getBaseUrlForCurrentTenant();
+  }
+  return 'http://localhost:3000';
+}
+
+/**
+ * Whether the public site asks for an emailed code before every page
+ * (docs/dev-access-gate.md): every dev deployment does
+ * (`DEV_ACCESS_GATE_SECRET`), production and a local server do not.
+ * `E2E_DEV_ACCESS_GATE=1|0` overrides, e.g. for a local server run with the
+ * secret.
+ */
+export function isDevAccessGateExpected(): boolean {
+  const override = process.env.E2E_DEV_ACCESS_GATE?.trim().toLowerCase();
+  if (override === '1' || override === 'true') return true;
+  if (override === '0' || override === 'false') return false;
+  if (getCurrentTenantEnv() !== 'dev') return false;
+  const { hostname } = new URL(getPublicBaseUrl());
+  return !(
+    hostname === 'localhost' ||
+    hostname === '127.0.0.1' ||
+    hostname.endsWith('.localhost')
+  );
 }

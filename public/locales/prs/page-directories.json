@@ -106,9 +106,11 @@
     "location_name_placeholder": "سیاتل، واشنگتن",
     "coords_placeholder": "‎-۱۲۲.۳۳۲۱،۴۷.۶۰۶۲",
     "radius_label": "شعاع پیش‌فرض",
-    "radius_area_label": "مسافت اضافی فراتر از منطقه، بر حسب مایل (فقط برای منطقه خالی بگذارید)",
     "radius_area_detail_label": "فاصله اضافی فراتر از منطقه",
-    "radius_placeholder": "۲۵"
+    "radius_placeholder": "۲۵",
+    "region_search_badge": "جستجوی منطقه",
+    "radius_area_miles_label": "مسافت اضافی فراتر از منطقه، بر حسب مایل",
+    "radius_area_help": "فقط برای ناحیه مورد نظر خالی بگذارید."
   },
   "query_params_label": "پارامترهای پرس و جو",
   "query_param_overrides_default_location": "این پارامتر پرس و جو، پیکربندی پیش‌فرض مکان را لغو می‌کند.",
@@ -264,5 +266,7 @@
   "scheduled_delivery_skipped_intro": "تحویل برنامه‌ریزی‌شده‌ی {{title}} برای {{date}} ارسال نشد.",
   "scheduled_delivery_reason_empty": "این دایرکتوری هیچ منبعی ندارد، بنابراین چیزی برای ارسال وجود ندارد. بخش‌هایی را اضافه کنید یا درخواست‌های آنها را تنظیم کنید.",
   "scheduled_delivery_test_rate_limited": "شما می‌توانید تا سقف {{max}} در ساعت تست ارسال کنید. لطفاً بعداً دوباره امتحان کنید.",
-  "scheduled_delivery_test_empty": "این دایرکتوری هنوز هیچ منبعی ندارد، بنابراین چیزی برای ارسال وجود ندارد."
+  "scheduled_delivery_test_empty": "این دایرکتوری هنوز هیچ منبعی ندارد، بنابراین چیزی برای ارسال وجود ندارد.",
+  "image_unsupported_type": "لطفا یک تصویر PNG، JPEG یا SVG انتخاب کنید",
+  "edit_named": "ویرایش {{name}}"
 }

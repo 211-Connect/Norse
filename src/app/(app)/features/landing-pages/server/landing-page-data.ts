@@ -414,7 +414,7 @@ export async function getLandingResults(
     limit,
     appConfig.tenantId,
     searchEngine,
-    { ttl: LANDING_SEARCH_TTL },
+    { ttl: LANDING_SEARCH_TTL, landing: true },
   );
   if (!result) {
     log.warn(

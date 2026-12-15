@@ -25,8 +25,8 @@ import { UI_SHELL_TIMEOUT_MS } from './timeouts';
  * this exercises, including the accepted same-name-collision limitation.
  *
  * Only runs when the active tenant/env fixture has
- * `organizationSearchEnabled` (see `e2e/fixtures/tenants.ts`) - currently no
- * tenant. Flip the fixture flag on (and add a verified, name-unique
+ * `organizationSearchEnabled` (see `e2e/fixtures/tenants.ts`) - currently DUPAGE,
+ * SCC and WA. Flip the fixture flag on (and add a verified, name-unique
  * `organization` fixture) for a tenant/env once `enableOrganizationSearch`
  * is on there and this suite picks it up automatically.
  */

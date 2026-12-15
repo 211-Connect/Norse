@@ -106,9 +106,11 @@
     "location_name_placeholder": "西雅圖，華盛頓州",
     "coords_placeholder": "-122.3321，47.6062",
     "radius_label": "預設半徑",
-    "radius_area_label": "超出區域嘅額外距離，以英里計（只留空區域）",
     "radius_area_detail_label": "超出區域嘅額外距離",
-    "radius_placeholder": "25"
+    "radius_placeholder": "25",
+    "region_search_badge": "地區搜尋",
+    "radius_area_miles_label": "超出區域嘅額外距離，以英里計",
+    "radius_area_help": "只留空嗰個區域。"
   },
   "query_params_label": "查詢參數",
   "query_param_overrides_default_location": "呢個查詢參數會覆寫預設位置設定",
@@ -264,5 +266,7 @@
   "scheduled_delivery_skipped_intro": "未傳送 {{title}} 嘅 {{date}} 嘅預定交付。",
   "scheduled_delivery_reason_empty": "個目錄冇資源，所以冇嘢可以發送。加入部分或者調整佢哋嘅查詢。",
   "scheduled_delivery_test_rate_limited": "你最多可以發送一個鐘 {{max}} 測試。請遲啲再試一次。",
-  "scheduled_delivery_test_empty": "呢個目錄仲未有資源，所以冇嘢可以傳送。"
+  "scheduled_delivery_test_empty": "呢個目錄仲未有資源，所以冇嘢可以傳送。",
+  "image_unsupported_type": "請揀一張 PNG 、 JPEG 或者 SVG 圖片",
+  "edit_named": "編輯 {{name}}"
 }

@@ -1,0 +1,452 @@
+[
+  {
+    "code": "N-ACC",
+    "name": "Access & Navigation",
+    "description": "Being understood by, and able to get through, the services the person is trying to use."
+  },
+  {
+    "code": "N-ACC-01",
+    "name": "Language Access",
+    "description": "You need someone who speaks your language, or a translator."
+  },
+  {
+    "code": "N-ACC-02",
+    "name": "Navigation Support",
+    "description": "You want a person to help you fill out forms and get what you need."
+  },
+  {
+    "code": "N-COM",
+    "name": "Phone & Internet",
+    "description": "A working phone, an internet connection and a device to use it on."
+  },
+  {
+    "code": "N-COM-01",
+    "name": "Phone Access",
+    "description": "You don't have a phone that works, or you can't pay the phone bill."
+  },
+  {
+    "code": "N-COM-02",
+    "name": "Internet Access",
+    "description": "You don't have internet you can count on, or you can't pay for it."
+  },
+  {
+    "code": "N-COM-03",
+    "name": "Computer Access",
+    "description": "You don't have a computer or tablet. You need one to fill out forms or do school."
+  },
+  {
+    "code": "N-DIS",
+    "name": "Disaster & Community Emergency",
+    "description": "Needs arising because a community-level emergency has struck or is expected."
+  },
+  {
+    "code": "N-DIS-01",
+    "name": "Community Emergency Impact",
+    "description": "A disaster is coming or just happened, like a storm, flood, or fire. You need help."
+  },
+  {
+    "code": "N-DLC",
+    "name": "Daily Living & Care",
+    "description": "Hands-on help with daily life for a person of any age: in-home help, supervision, a home with care on site, equipment, support for caregivers, and care of animals."
+  },
+  {
+    "code": "N-DLC-01",
+    "name": "Assistance With Daily Activities",
+    "description": "You or someone you care for needs help with daily tasks. This may be bathing, dressing, or taking medicine."
+  },
+  {
+    "code": "N-DLC-02",
+    "name": "Supervision and Day Care",
+    "description": "You need someone to watch your child or an adult in your care. You may need to work, go to school, or rest."
+  },
+  {
+    "code": "N-DLC-03",
+    "name": "Supportive Living",
+    "description": "You or someone you care for needs a home that comes with care. It may be a group home or assisted living."
+  },
+  {
+    "code": "N-DLC-04",
+    "name": "Equipment for Daily Living",
+    "description": "You need a wheelchair, a walker, or other gear to get around at home."
+  },
+  {
+    "code": "N-DLC-05",
+    "name": "Caregiver Support",
+    "description": "You take care of someone, and it is a lot. You need a break, some help, or training."
+  },
+  {
+    "code": "N-DLC-06",
+    "name": "Animal Care",
+    "description": "You need help with a pet, like pet food, a vet bill, or a place for your pet to stay."
+  },
+  {
+    "code": "N-ESS",
+    "name": "Household Essentials",
+    "description": "Clothing, furnishings, appliances and personal care items a household needs."
+  },
+  {
+    "code": "N-ESS-01",
+    "name": "Clothing",
+    "description": "You need clothes or shoes, like a warm coat, work clothes, or clothes for your kids."
+  },
+  {
+    "code": "N-ESS-02",
+    "name": "Household Furnishings and Appliances",
+    "description": "You need things for your home, like a bed or a fridge. Or you need baby things, like a crib."
+  },
+  {
+    "code": "N-ESS-03",
+    "name": "Hygiene Supplies",
+    "description": "You need things to keep clean, like soap, toothpaste, diapers, or pads and tampons."
+  },
+  {
+    "code": "N-ESS-04",
+    "name": "School, Work and Holiday Supplies",
+    "description": "You need school supplies, work tools, or a uniform. Or you need gifts for the holidays."
+  },
+  {
+    "code": "N-FOD",
+    "name": "Food & Water",
+    "description": "Enough food and safe water, and a way to get or prepare it."
+  },
+  {
+    "code": "N-FOD-01",
+    "name": "Cannot Afford Enough Food",
+    "description": "You or your family don't have enough food because you can't pay for it."
+  },
+  {
+    "code": "N-FOD-02",
+    "name": "Food Benefit Access",
+    "description": "You want food stamps (SNAP) or WIC. Or your food help stopped or got cut."
+  },
+  {
+    "code": "N-FOD-03",
+    "name": "Special Dietary Needs",
+    "description": "You need special food for a health problem. Or you need baby formula."
+  },
+  {
+    "code": "N-FOD-04",
+    "name": "Meal Access",
+    "description": "You can't get to the store or cook. It may be because of age, illness, or a disability."
+  },
+  {
+    "code": "N-FOD-05",
+    "name": "Drinking Water Access",
+    "description": "You don't have clean water to drink. Or your water is not safe."
+  },
+  {
+    "code": "N-FOD-06",
+    "name": "Lack of Nutritious Food",
+    "description": "You have food to eat, but it is not healthy enough to keep you well."
+  },
+  {
+    "code": "N-HLT",
+    "name": "Health",
+    "description": "Medical, dental, vision, hearing and reproductive care, the medicine and supplies it requires, and care at the end of life."
+  },
+  {
+    "code": "N-HLT-01",
+    "name": "Medical Care Access",
+    "description": "You need to see a doctor or nurse, or find a clinic that will see you."
+  },
+  {
+    "code": "N-HLT-02",
+    "name": "Health Coverage Access",
+    "description": "You don't have health insurance. Or you need help to sign up for it or use it."
+  },
+  {
+    "code": "N-HLT-03",
+    "name": "Medication and Medical Supplies",
+    "description": "You need medicine or medical supplies. You may be out of insulin or test strips."
+  },
+  {
+    "code": "N-HLT-04",
+    "name": "Unaffordable Medical Bills",
+    "description": "You have a doctor or hospital bill you can't pay."
+  },
+  {
+    "code": "N-HLT-05",
+    "name": "Dental, Vision and Hearing Care",
+    "description": "You need a dentist, glasses or an eye doctor, or help with hearing."
+  },
+  {
+    "code": "N-HLT-06",
+    "name": "Reproductive Health Care",
+    "description": "You are pregnant or might be, you just had a baby, or you need birth control."
+  },
+  {
+    "code": "N-HLT-07",
+    "name": "Preventive Care",
+    "description": "You need a shot, a checkup, or a health test to stay healthy."
+  },
+  {
+    "code": "N-HLT-08",
+    "name": "End of Life Care",
+    "description": "Someone is near the end of life and needs comfort care, like hospice."
+  },
+  {
+    "code": "N-HLT-09",
+    "name": "Health Information Access",
+    "description": "You want help to understand your health or your medicine."
+  },
+  {
+    "code": "N-HOU",
+    "name": "Housing",
+    "description": "A safe, stable place to live that the person can keep and that is fit to live in."
+  },
+  {
+    "code": "N-HOU-01",
+    "name": "Lack of Safe Shelter",
+    "description": "You don't have a safe place to stay. You may sleep outside, in a car, or in a shelter."
+  },
+  {
+    "code": "N-HOU-02",
+    "name": "Housing Instability",
+    "description": "You have a home, but you may lose it. You may be behind on rent, or you got an eviction notice."
+  },
+  {
+    "code": "N-HOU-03",
+    "name": "Unsafe Housing Conditions",
+    "description": "Your home has a big problem. It may have no heat, mold, bugs, or broken pipes."
+  },
+  {
+    "code": "N-HOU-04",
+    "name": "Lack of Permanent Housing",
+    "description": "You need a new place you can pay for. You may need help to find one or pay the deposit."
+  },
+  {
+    "code": "N-HOU-05",
+    "name": "Utility Service Problems",
+    "description": "You can't pay for power, heat, or water at home. It may be shut off soon, or it is off now."
+  },
+  {
+    "code": "N-LEG",
+    "name": "Legal Standing, Records & Justice",
+    "description": "The person's standing with courts and government: legal disputes, identity and estate documents, immigration status, the justice system, and civic life: voting, jury duty, and complaints or reports to a government office."
+  },
+  {
+    "code": "N-LEG-01",
+    "name": "Civil Legal Problem",
+    "description": "You have a legal problem and can't pay a lawyer. It may be a court case or debt."
+  },
+  {
+    "code": "N-LEG-02",
+    "name": "Housing Legal Dispute",
+    "description": "You got an eviction notice. Or your landlord is not following the rules."
+  },
+  {
+    "code": "N-LEG-03",
+    "name": "Discrimination",
+    "description": "You were treated unfairly because of who you are. It may be your race, gender, age, or religion."
+  },
+  {
+    "code": "N-LEG-04",
+    "name": "Immigration Status Problem",
+    "description": "You need help with immigration papers or your status in this country."
+  },
+  {
+    "code": "N-LEG-05",
+    "name": "Justice System Involvement",
+    "description": "You or someone you know was arrested, is in jail, or just got out."
+  },
+  {
+    "code": "N-LEG-06",
+    "name": "Identity Documents",
+    "description": "You need an ID, a birth certificate, or a Social Security card."
+  },
+  {
+    "code": "N-LEG-07",
+    "name": "Guardianship and Estate Documents",
+    "description": "You need papers like a will, or papers to make choices for someone else."
+  },
+  {
+    "code": "N-LEG-08",
+    "name": "Civic Matters",
+    "description": "You need help to vote or answer a jury notice. Or you want to report a problem to the government."
+  },
+  {
+    "code": "N-LRN",
+    "name": "Learning",
+    "description": "Gaining schooling or a skill at any age."
+  },
+  {
+    "code": "N-LRN-01",
+    "name": "K-12 Education Problems",
+    "description": "Your child needs help at school. It may be tutoring, special classes, or bullying."
+  },
+  {
+    "code": "N-LRN-02",
+    "name": "Basic Literacy and Numeracy",
+    "description": "You want to read or do math better, or get your GED or high school diploma."
+  },
+  {
+    "code": "N-LRN-03",
+    "name": "English Language Learning",
+    "description": "You want to learn English or get better at it."
+  },
+  {
+    "code": "N-LRN-04",
+    "name": "Postsecondary Education and Training",
+    "description": "You want to go to college or trade school. Or you want training for a better job."
+  },
+  {
+    "code": "N-LRN-05",
+    "name": "Digital Literacy",
+    "description": "You want to learn to use a computer, a phone, or the internet."
+  },
+  {
+    "code": "N-MHS",
+    "name": "Mental Health & Substance Use",
+    "description": "Emotional and psychological wellbeing, and recovery from substance use."
+  },
+  {
+    "code": "N-MHS-01",
+    "name": "Mental Health Condition",
+    "description": "You or someone you know is having a hard time with feelings. You may need a counselor."
+  },
+  {
+    "code": "N-MHS-02",
+    "name": "Grief and Life Transitions",
+    "description": "Something hard happened, like a death or a breakup. You need support to get through it."
+  },
+  {
+    "code": "N-MHS-03",
+    "name": "Substance Use",
+    "description": "You or someone you know has a problem with alcohol or drugs."
+  },
+  {
+    "code": "N-MON",
+    "name": "Money, Income & Benefits",
+    "description": "Enough money for living costs when the need is not tied to one specific thing, including income that is lost or missing, and the public benefits the person is entitled to."
+  },
+  {
+    "code": "N-MON-01",
+    "name": "Financial Hardship",
+    "description": "You don't have enough money for the basics. It may be bills or a big cost, like a funeral."
+  },
+  {
+    "code": "N-MON-02",
+    "name": "Loss of Income",
+    "description": "You lost your pay, or you can't work. You may need money to get by until you can."
+  },
+  {
+    "code": "N-MON-03",
+    "name": "Public Benefit Access",
+    "description": "You want help from a government program, like Medicaid or SSI. Or you were turned down."
+  },
+  {
+    "code": "N-MON-04",
+    "name": "Debt and Credit Problems",
+    "description": "You have debt or credit problems. Or you want help making a budget."
+  },
+  {
+    "code": "N-MON-05",
+    "name": "Tax Problems",
+    "description": "You need help with your taxes. You may need to file, get money back, or pay what you owe."
+  },
+  {
+    "code": "N-REL",
+    "name": "Relationships & Community",
+    "description": "Family relationships, parenting, connection with other people, and community life: recreation, fitness, arts and culture, and a faith community."
+  },
+  {
+    "code": "N-REL-01",
+    "name": "Family Conflict or Separation",
+    "description": "You are going through a divorce or a breakup. Or you need help with custody or family fights."
+  },
+  {
+    "code": "N-REL-02",
+    "name": "Parenting Support",
+    "description": "You want help raising your child. You may feel like you are doing it alone."
+  },
+  {
+    "code": "N-REL-03",
+    "name": "Social Isolation",
+    "description": "You feel lonely. You want someone to talk to or a group to join."
+  },
+  {
+    "code": "N-REL-04",
+    "name": "Recreation and Community Activities",
+    "description": "You want things to do, like sports, camps, or a community center. They may be for you, a child, or an older adult."
+  },
+  {
+    "code": "N-SAF",
+    "name": "Safety",
+    "description": "Protection from abuse, violence, exploitation, crime and fraud, including scams, identity theft and unfair treatment by a business."
+  },
+  {
+    "code": "N-SAF-01",
+    "name": "Intimate Partner and Family Violence",
+    "description": "Someone close to you is hurting you or scaring you. It may be a partner, an ex, or family."
+  },
+  {
+    "code": "N-SAF-02",
+    "name": "Child Abuse and Neglect",
+    "description": "A child may be hurt, neglected, or not safe at home."
+  },
+  {
+    "code": "N-SAF-03",
+    "name": "Elder and Dependent Adult Abuse",
+    "description": "Someone is hurting an older adult or a disabled adult. It may be someone they count on."
+  },
+  {
+    "code": "N-SAF-04",
+    "name": "Sexual Assault and Trafficking",
+    "description": "You or someone you know was sexually assaulted. Or someone is forcing you to work or have sex."
+  },
+  {
+    "code": "N-SAF-05",
+    "name": "Crime Victimization",
+    "description": "You were the victim of a crime. Or someone is stalking you or threatening you."
+  },
+  {
+    "code": "N-SAF-06",
+    "name": "Fraud and Scams",
+    "description": "You were scammed or cheated. Or someone stole your identity."
+  },
+  {
+    "code": "N-TRN",
+    "name": "Transportation",
+    "description": "A way to get where other needs are met, when the trip itself is what is missing."
+  },
+  {
+    "code": "N-TRN-01",
+    "name": "No Way to Make the Trip",
+    "description": "You don't have a way to get where you need to go, like work, the doctor, or the store."
+  },
+  {
+    "code": "N-TRN-02",
+    "name": "Vehicle Cannot Be Used",
+    "description": "You have a car, but you can't use it. It may be broken, uninsured, or out of gas."
+  },
+  {
+    "code": "N-TRN-03",
+    "name": "Return Transportation",
+    "description": "You are stuck far from home and need a way to get back, like a bus ticket."
+  },
+  {
+    "code": "N-TRN-04",
+    "name": "Moving Assistance",
+    "description": "You have to move and need help moving your things or paying for the move."
+  },
+  {
+    "code": "N-WRK",
+    "name": "Work",
+    "description": "Finding, keeping or creating work."
+  },
+  {
+    "code": "N-WRK-01",
+    "name": "Unemployment",
+    "description": "You need a job. You may need help to find one or write a résumé."
+  },
+  {
+    "code": "N-WRK-02",
+    "name": "Workplace Problems",
+    "description": "You have a problem at work. You may not get paid, or you may get hurt or treated unfairly."
+  },
+  {
+    "code": "N-WRK-03",
+    "name": "Business Startup",
+    "description": "You want to start, keep, or grow a small business or farm."
+  }
+]

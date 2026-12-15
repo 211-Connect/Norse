@@ -8,11 +8,14 @@ import {
 } from '../src/payload/components/analytics/widgetInfo';
 
 describe('Blocked Bots widget (ISS-2366)', () => {
-  test('bot widgets are not in the default layout', () => {
+  test('Blocked Bots is not in the default layout; Crawler traffic is, full width last', () => {
     const slugs = ANALYTICS_DEFAULT_LAYOUT.map((w) => w.widgetSlug);
     assert.ok(slugs.includes(WidgetSlug.PageViews));
     assert.ok(!slugs.includes(WidgetSlug.BlockedBots));
-    assert.ok(!slugs.includes(WidgetSlug.CrawlerTraffic));
+    assert.deepEqual(ANALYTICS_DEFAULT_LAYOUT.at(-1), {
+      widgetSlug: WidgetSlug.CrawlerTraffic,
+      width: 'full',
+    });
     assert.equal(WidgetSlug.BlockedBots, 'analytics-blocked-bots');
   });
 

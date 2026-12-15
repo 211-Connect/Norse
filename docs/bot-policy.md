@@ -131,7 +131,13 @@ seeded category, or in Other.
 `detectBot` allows every Arcjet category (`ARCJET_DETECT_BOT_ALLOW`), so it
 only names bots. `applyBotPolicy` (`src/lib/arcjet/bot-policy.ts`) reads the
 labels of every live bot result (and of the decision's own reason) and
-denies the request when any label is denied for the tenant. Arcjet's own
+denies the request when any label is denied for the tenant. Arcjet lists
+the allow-list categories a bot matched next to its name (Bingbot comes back
+as `BING_CRAWLER`, `CATEGORY:SEARCH_ENGINE`, `CATEGORY:MICROSOFT`); those
+`CATEGORY:` tags are skipped (`isArcjetCategoryTag`), because judged as
+labels they land in Other, which is denied by default, and would deny every
+bot that carries one. `tests/bot-policy.test.ts` runs Arcjet's own
+detection on real crawler User-Agents to keep this true. Arcjet's own
 denials (`UNKNOWN_BOT`, labels in no category) are re-decided the same way,
 which is what lets a tenant allow them. A denial from another live rule
 (rate limit, filter, shield) still stands. The tenant's verdict function is

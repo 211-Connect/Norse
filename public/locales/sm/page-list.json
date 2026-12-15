@@ -70,5 +70,13 @@
     "purge": "Tape ese mea uma e fiafia i ai mai lenei lisi",
     "delete": "Tape ese lenei lisi",
     "share": "Faasoa atu lenei lisi"
+  },
+  "unavailable": {
+    "title": "Matou te le mafai ona tatalaina lenei lisi",
+    "description": "E patino lenei lisi, pe ua tapeina.",
+    "hint_owner": "Afai o lau lisi lea, saini i totonu i le teugatupe na e faʻaaogaina e fatu ai.",
+    "hint_owner_signed_in": "Afai o lau lisi lea, ia mautinoa ua e saini i totonu i le teugatupe na e faʻaaogaina e fatu ai.",
+    "hint_shared": "Afai na fa'asoa atu e se tasi lenei so'otaga ia te oe, fai i ai e siaki pe o iai pea le lisi ma ua seti mo le lautele.",
+    "sign_in": "Saini ese j"
   }
 }

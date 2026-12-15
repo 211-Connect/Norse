@@ -106,9 +106,11 @@
     "location_name_placeholder": "ຊີແອດເທິລ, ວໍຊິງຕັນ",
     "coords_placeholder": "-122.3321,47.6062",
     "radius_label": "ລັດສະໝີເລີ່ມຕົ້ນ",
-    "radius_area_label": "ໄລຍະທາງເພີ່ມເຕີມນອກເໜືອຈາກພື້ນທີ່, ເປັນໄມ (ປະໄວ້ໃຫ້ວ່າງໄວ້ສຳລັບພື້ນທີ່ເທົ່ານັ້ນ)",
     "radius_area_detail_label": "ໄລຍະທາງເພີ່ມເຕີມນອກເໜືອຈາກພື້ນທີ່",
-    "radius_placeholder": "25"
+    "radius_placeholder": "25",
+    "region_search_badge": "ຄົ້ນຫາພາກພື້ນ",
+    "radius_area_miles_label": "ໄລຍະທາງເພີ່ມເຕີມນອກເໜືອຈາກພື້ນທີ່, ເປັນໄມລ໌",
+    "radius_area_help": "ປະໄວ້ໃຫ້ວ່າງໄວ້ສຳລັບພື້ນທີ່ເທົ່ານັ້ນ."
   },
   "query_params_label": "ພາລາມິເຕີການສອບຖາມ",
   "query_param_overrides_default_location": "ພາລາມິເຕີຄຳຖາມນີ້ຍົກເລີກການຕັ້ງຄ່າສະຖານທີ່ເລີ່ມຕົ້ນ",
@@ -264,5 +266,7 @@
   "scheduled_delivery_skipped_intro": "ການຈັດສົ່ງຕາມກຳນົດເວລາຂອງ {{title}} ສຳລັບ {{date}} ຍັງບໍ່ໄດ້ຖືກສົ່ງ.",
   "scheduled_delivery_reason_empty": "ໄດເລກະທໍລີບໍ່ມີຊັບພະຍາກອນ, ສະນັ້ນບໍ່ມີຫຍັງທີ່ຈະສົ່ງ. ໃຫ້ເພີ່ມພາກສ່ວນຕ່າງໆ ຫຼື ປັບປ່ຽນຄຳຖາມຂອງພວກມັນ.",
   "scheduled_delivery_test_rate_limited": "ທ່ານສາມາດສົ່ງການທົດສອບໄດ້ເຖິງ {{max}} ຕໍ່ຊົ່ວໂມງ. ກະລຸນາລອງໃໝ່ໃນພາຍຫຼັງ.",
-  "scheduled_delivery_test_empty": "ໄດເລກະທໍລີນີ້ຍັງບໍ່ມີຊັບພະຍາກອນເທື່ອ, ສະນັ້ນຈຶ່ງບໍ່ມີຫຍັງທີ່ຈະສົ່ງ."
+  "scheduled_delivery_test_empty": "ໄດເລກະທໍລີນີ້ຍັງບໍ່ມີຊັບພະຍາກອນເທື່ອ, ສະນັ້ນຈຶ່ງບໍ່ມີຫຍັງທີ່ຈະສົ່ງ.",
+  "image_unsupported_type": "ກະລຸນາເລືອກຮູບພາບ PNG, JPEG ຫຼື SVG",
+  "edit_named": "ແກ້ໄຂ {{name}}"
 }
