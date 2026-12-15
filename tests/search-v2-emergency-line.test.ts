@@ -10,6 +10,7 @@ import {
   emergencyLineHotlines,
 } from '../src/app/(app)/features/search/components/emergency-line';
 import { appConfigContext } from '../src/app/(app)/shared/context/app-config-context';
+import { hotlineHelp } from '../src/utils/emergency-hotlines';
 import { searchHotlinesFor } from '../src/utils/hotlines';
 
 const numbers = (list: { number: string }[]) => list.map((h) => h.number);
@@ -251,4 +252,79 @@ test('the always-on chip name starts with "Call" and contains its visible text (
   assert.match(source, /'Call \{\{label\}\}: \{\{number\}\}'/);
   assert.match(source, /'Call \{\{label\}\}'/);
   assert.match(source, /\{hotlineText\(line\)\}/);
+});
+
+test('EmergencyLine: 911 and 988 each carry one plain help line, tenant lines do not', () => {
+  const html = renderToStaticMarkup(
+    createElement(
+      appConfigContext.Provider,
+      {
+        value: {
+          search: { hotlines: [{ label: 'Local line', number: '555-0100' }] },
+        } as never,
+      },
+      createElement(EmergencyLine),
+    ),
+  );
+  assert.match(html, /data-testid="always-on-911-link"/);
+  assert.match(html, /data-testid="always-on-988-link"/);
+  assert.match(html, /data-testid="always-on-555-0100-link"/);
+  assert.equal(html.match(/data-state="closed"/g)?.length, 2);
+  assert.equal(
+    hotlineHelp({ label: 'Emergency', number: '911' })?.text,
+    '911: police, fire or ambulance, now.',
+  );
+  assert.equal(
+    hotlineHelp({ label: 'Crisis line', number: '988' })?.text,
+    '988: call or text if you feel unsafe or in emotional crisis.',
+  );
+  assert.equal(
+    hotlineHelp({ label: 'Local line', number: '555-0100' }),
+    undefined,
+  );
+});
+
+test('EmergencyLine: help lines are portal tooltips on desktop only, opened by hover and focus', () => {
+  const html = renderToStaticMarkup(createElement(EmergencyLine));
+  assert.doesNotMatch(html, /role="tooltip"/);
+  assert.doesNotMatch(html, /police, fire or ambulance/);
+  const source = readFileSync(
+    'src/app/(app)/features/search/components/emergency-line.tsx',
+    'utf8',
+  );
+  assert.match(source, /<TooltipTrigger asChild>\{button\}<\/TooltipTrigger>/);
+  assert.match(source, /data-testid=\{`always-on-\$\{line\.number\}-help`\}/);
+  assert.match(source, /className="hidden [^"]*\bmd:block"/);
+});
+
+test('the crisis popup adds a short label per default line, in English and Spanish', () => {
+  const source = readFileSync(
+    'src/app/(app)/features/search/components/emergency-box.tsx',
+    'utf8',
+  );
+  assert.ok(source.includes('hotline-${line.number}-label'));
+  assert.equal(source.match(/<ShortLabel line=/g)?.length, 3);
+  for (const [lang, a, b] of [
+    ['en', 'Emergency', 'Emotional crisis'],
+    ['es', 'Emergencia', 'Crisis emocional'],
+  ]) {
+    const strings = JSON.parse(
+      readFileSync(`public/locales/${lang}/common.json`, 'utf8'),
+    );
+    assert.equal(strings.v2_hotline_short_911, a);
+    assert.equal(strings.v2_hotline_short_988, b);
+  }
+});
+
+test('help lines exist in English and Spanish', () => {
+  for (const [lang, expect] of [
+    ['en', /^911: police/],
+    ['es', /^911: /],
+  ] as const) {
+    const strings = JSON.parse(
+      readFileSync(`public/locales/${lang}/common.json`, 'utf8'),
+    );
+    assert.match(strings.v2_hotline_help_911, expect);
+    assert.ok(strings.v2_hotline_help_988.startsWith('988: '));
+  }
 });

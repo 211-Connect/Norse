@@ -1,9 +1,11 @@
 'use client';
 
+import { primeKeyboard } from '@/app/(app)/shared/lib/prime-keyboard';
 import { useAtomValue } from 'jotai';
 import { Pencil } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { FormEvent, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { MainSearchLayoutContextProvider } from '@/app/(app)/shared/components/search/main-search-layout/main-search-layout-context';
 import { NeedBox } from '@/app/(app)/shared/components/search/need-box';
@@ -11,6 +13,7 @@ import { needBoxTexts } from '@/app/(app)/shared/components/search/need-texts';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import { useFlag } from '@/app/(app)/shared/hooks/use-flag';
 import {
+  GuideSkeleton,
   GuideShell,
   SearchGuideFromUrl,
 } from '@/app/(app)/shared/components/search/search-guide';
@@ -33,6 +36,7 @@ import { EmergencyLine } from './emergency-line';
 import { LandingLocation } from './landing-location';
 
 export function SearchLanding() {
+  const { t } = useTranslation('common');
   const { query, params } = useV2Url();
   const needTexts = needBoxTexts(useAppConfig().search.texts);
   const { write, toResults, isPending: isWriting } = useV2Navigate();
@@ -126,7 +130,10 @@ export function SearchLanding() {
                 type="button"
                 id="landing-edit"
                 aria-label={`Edit your search: ${query}`}
-                onClick={() => setEditing(true)}
+                onClick={() => {
+                  primeKeyboard();
+                  setEditing(true);
+                }}
                 className="border-control-border flex min-h-12 w-full cursor-pointer items-center gap-2 rounded-lg border bg-white pl-4 text-left shadow-sm"
                 data-testid="landing-compact"
               >
@@ -188,11 +195,14 @@ export function SearchLanding() {
           {query && !editing ? (
             <SearchGuideFromUrl placement="page" />
           ) : (
-            <p className="text-muted-foreground text-sm" role="status">
-              {isPending
-                ? 'Looking at your search…'
-                : 'We ask up to 3 short questions, so your results fit. You can skip any of them.'}
-            </p>
+            <>
+              <p className="text-muted-foreground text-sm" role="status">
+                {isPending
+                  ? t('search.looking_at_search')
+                  : 'We ask up to 3 short questions, so your results fit. You can skip any of them.'}
+              </p>
+              {isPending && <GuideSkeleton />}
+            </>
           )}
         </div>
       </GuideShell>

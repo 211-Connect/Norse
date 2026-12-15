@@ -7,7 +7,6 @@ import {
 } from '../src/app/(app)/features/search/intent';
 import {
   asksLocationStep,
-  canGoBackFrom,
   canSubmitSearch,
   hasSavedLocation,
   keepsGuideOpen,
@@ -172,23 +171,6 @@ test('asksLocationStep follows the location rules', () => {
   assert.equal(asksLocationStep({ ...base, requireLocation: true }), true);
   assert.equal(asksLocationStep({ ...base, onPage: false }), true);
   assert.equal(asksLocationStep(base), false);
-});
-
-test('canGoBackFrom blocks back over the location and emergency steps', () => {
-  const base = {
-    onPage: true,
-    asked: ['housing', 'urgency'],
-    lastBackIdx: 1,
-    locationStep: 'location',
-    emergencyId: 'emergency',
-  };
-  assert.equal(canGoBackFrom(base), true);
-  assert.equal(canGoBackFrom({ ...base, onPage: false }), false);
-  assert.equal(canGoBackFrom({ ...base, lastBackIdx: -1 }), false);
-  assert.equal(
-    canGoBackFrom({ ...base, asked: ['housing', 'location'] }),
-    false,
-  );
 });
 
 test('keepsGuideOpen is true only inside header, dialog or sheet overlay', () => {

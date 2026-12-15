@@ -68,7 +68,7 @@ async function getCenter(point: Locator) {
  * City level, from where a shared address shows its count (`COUNTS_MIN_ZOOM`
  * in the map's points layer).
  */
-const COUNTS_MIN_ZOOM = 10;
+const COUNTS_MIN_ZOOM = 8;
 
 /**
  * One wheel step. MapLibre zooms at most one level per wheel event; a delta

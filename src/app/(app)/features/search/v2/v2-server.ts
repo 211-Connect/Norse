@@ -4,7 +4,9 @@ import { instrumentedApiFetch } from '@/lib/telemetry/api-fetch';
 import { createLogger } from '@/lib/logger';
 
 import type { AreaSettingsSource } from '../utils/area-settings';
-import { isV2Body, type V2Response } from './v2-contract';
+import type { GroupingSource } from './v2-grouping';
+import type { TownSource } from './v2-typed-town';
+import { v2BodyOf, type V2Response } from './v2-contract';
 import { buildV2Headers, buildV2Url, withLocale } from './v2-request';
 import { recordV2Search, type V2SearchSettings } from './v2-telemetry';
 
@@ -13,12 +15,14 @@ const log = createLogger('v2-server');
 const TIMEOUT_MS = 6000;
 
 export async function fetchV2Server(
-  incoming: URLSearchParams,
+  incoming: Pick<URLSearchParams, 'get' | 'entries'>,
   tenantId: string,
 
   locale?: string,
 
-  areaSettings?: (AreaSettingsSource & V2SearchSettings) | null,
+  areaSettings?:
+    | (AreaSettingsSource & V2SearchSettings & GroupingSource & TownSource)
+    | null,
 ): Promise<V2Response | null> {
   if (!API_URL) return null;
   try {
@@ -36,7 +40,7 @@ export async function fetchV2Server(
       return null;
     }
     const body: unknown = await res.json();
-    const usable = isV2Body(body) ? body : null;
+    const usable = v2BodyOf(body);
     recordV2Search(usable, incoming, areaSettings);
     return usable;
   } catch (err) {

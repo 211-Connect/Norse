@@ -63,9 +63,17 @@ const ALLOWED_EDITS: Record<string, { count: number; why: string }> = {
     count: 1,
     why: 'after the code is accepted, a full load of the page the dev access gate stopped (docs/dev-access-gate.md); never a search URL it builds',
   },
-  'app/(app)/features/search/components/radius-select.tsx': {
+  'app/(app)/features/search/hooks/useUrlViewState.ts': {
+    count: 2,
+    why: 'view=map and card=<id> mirror client state with history.replaceState; no search key, never sent to the API (url-view-state tests)',
+  },
+  'app/(app)/features/search/hooks/usePinPageRequest.ts': {
     count: 1,
-    why: 'v2 radius dropdown writes distance and page 1 into the current URL (Payload radiusSelectValues)',
+    why: 'a pin on another page opens that page: router.push of the current search with only page changed',
+  },
+  'app/(app)/features/search/v2/need-tab-state.ts': {
+    count: 3,
+    why: 'a need-tab click rewrites only need_tab on the current URL with replaceState; no navigation, no search',
   },
   'app/(app)/features/search/components/sort-select.tsx': {
     count: 1,
@@ -89,8 +97,8 @@ const ALLOWED_EDITS: Record<string, { count: number; why: string }> = {
     why: 'pushes what buildSearchUrl wrote (BUILDERS 2)',
   },
   'app/(app)/features/search/v2/use-v2-search.ts': {
-    count: 1,
-    why: 'v2 guide: writes its answers into the current URL, and opens results through resultsUrlFor (the serializer)',
+    count: 2,
+    why: 'v2 guide: writes its answers into the current URL, and opens results through resultsUrlFor (the serializer); two hooks each take the router',
   },
   'app/(app)/features/search/hooks/useOnSearchSubmit.ts': {
     count: 2,
@@ -122,8 +130,8 @@ const ALLOWED_EDITS: Record<string, { count: number; why: string }> = {
     why: 'the sign-in callback that round-trips the current URL (BUILDERS 23)',
   },
   'app/(app)/shared/components/share-button.tsx': {
-    count: 1,
-    why: 'reads the current URL to shorten it (BUILDERS 25)',
+    count: 2,
+    why: 'reads the current URL to shorten it (BUILDERS 25), and copies it as the fallback when the short link fails',
   },
   'app/(app)/features/resource/hooks/use-resource-view-tracking.ts': {
     count: 2,

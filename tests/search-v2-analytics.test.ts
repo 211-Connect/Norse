@@ -26,8 +26,8 @@ test('hotlineSource: tenant first, then 911, 988, else other', () => {
 });
 
 test('payload builders send ids, codes and flags only', () => {
-  assert.deepEqual(emergencyShownPayload('popup', true), {
-    mode: 'popup',
+  assert.deepEqual(emergencyShownPayload('card', true), {
+    mode: 'card',
     soft: 'true',
   });
   assert.deepEqual(hotlineClickPayload('911', 'box', undefined), {

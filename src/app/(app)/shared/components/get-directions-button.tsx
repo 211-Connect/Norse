@@ -16,6 +16,7 @@ import {
   DialogTitle,
 } from '@/app/(app)/shared/components/ui/dialog';
 import { ResultType } from '@/app/(app)/shared/store/results';
+import { ActionTooltip } from '@/app/(app)/features/search/components/search-card-components/action-tooltip';
 import { Address, Resource } from '@/types/resource';
 
 import { AnalyticsEvent, AnalyticsTools, trackEvent } from '../lib/analytics';
@@ -26,6 +27,9 @@ interface GetDirectionsButtonProps {
   data: Resource | ResultType;
   coords?: number[] | null;
   text?: string;
+  distance?: string;
+  tooltip?: string;
+  tooltipCopy?: string;
 }
 
 function buildAddressString(data: Resource | ResultType): string {
@@ -64,6 +68,9 @@ export function GetDirectionsButton({
   data,
   coords,
   text = '',
+  distance,
+  tooltip,
+  tooltipCopy,
 }: GetDirectionsButtonProps) {
   const { t } = useTranslation('common');
   const [open, setOpen] = useState(false);
@@ -109,37 +116,51 @@ export function GetDirectionsButton({
     <>
       <Map className="size-4 shrink-0" aria-hidden="true" />
       <span className="overflow-hidden break-words text-ellipsis">
-        {text || t('call_to_action.get_directions')}
+        {distance || text || t('call_to_action.get_directions')}
       </span>
     </>
   );
 
-  const sharedAriaLabel = `${text || t('call_to_action.get_directions')}${data.name ? ` ${data.name}` : ''} ${t('modal.share.opens_in_new_tab')}`;
+  const label = text || t('call_to_action.get_directions');
+  const spokenName = [label, distance, data.name]
+    .filter(Boolean)
+    .join(distance ? ', ' : ' ');
+  const sharedAriaLabel = `${spokenName} ${t('modal.share.opens_in_new_tab')}`;
+
+  const trigger = (
+    <ReferralButton
+      ref={needsOrigin ? triggerRef : undefined}
+      size="sm"
+      className={cn('flex-1 gap-1 print:hidden', className)}
+      referralType="directions_referral"
+      resourceId={data.id}
+      resourceData={data}
+      variant="highlight"
+      aria-controls={needsOrigin ? dialogId : undefined}
+      aria-haspopup={needsOrigin ? 'dialog' : undefined}
+      aria-label={sharedAriaLabel}
+      asChild={!needsOrigin}
+      onClick={needsOrigin ? onButtonClick : trackDirectionsClick}
+    >
+      {needsOrigin ? (
+        buttonContent
+      ) : (
+        <a href={mapsUrl} target="_blank" rel="noopener noreferrer">
+          {buttonContent}
+        </a>
+      )}
+    </ReferralButton>
+  );
 
   return (
     <>
-      <ReferralButton
-        ref={needsOrigin ? triggerRef : undefined}
-        size="sm"
-        className={cn('flex-1 gap-1 print:hidden', className)}
-        referralType="directions_referral"
-        resourceId={data.id}
-        resourceData={data}
-        variant="highlight"
-        aria-controls={needsOrigin ? dialogId : undefined}
-        aria-haspopup={needsOrigin ? 'dialog' : undefined}
-        aria-label={sharedAriaLabel}
-        asChild={!needsOrigin}
-        onClick={needsOrigin ? onButtonClick : trackDirectionsClick}
-      >
-        {needsOrigin ? (
-          buttonContent
-        ) : (
-          <a href={mapsUrl} target="_blank" rel="noopener noreferrer">
-            {buttonContent}
-          </a>
-        )}
-      </ReferralButton>
+      {tooltip ? (
+        <ActionTooltip text={tooltip} copyValue={tooltipCopy}>
+          {trigger}
+        </ActionTooltip>
+      ) : (
+        trigger
+      )}
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent

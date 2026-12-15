@@ -45,6 +45,12 @@ type MapRendererProps = {
   searchReach?: ServiceAreaGeoJSON;
   /** An area search whose outline is still loading: the view waits for it. */
   awaitSearchArea?: boolean;
+  /** Where the person searches from: with `framePoints`, the view is framed around it. */
+  framePerson?: number[] | null;
+  fitCentral?: boolean;
+  frameKey?: string;
+  frameReady?: boolean;
+  framePoints?: [number, number][];
 };
 
 const MapRenderer = (props: MapRendererProps) => {
@@ -95,6 +101,11 @@ const MapRenderer = (props: MapRendererProps) => {
           searchArea={props.searchArea}
           searchAreaKind={props.searchAreaKind}
           searchReach={props.searchReach}
+          fitCentral={props.fitCentral}
+          frameKey={props.frameKey}
+          frameReady={props.frameReady}
+          framePoints={props.framePoints}
+          framePerson={props.framePerson}
         />
       </div>
     </div>

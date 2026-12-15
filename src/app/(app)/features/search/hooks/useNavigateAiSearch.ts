@@ -9,6 +9,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback } from 'react';
 import { withPrintableDirectoryContext } from '@/app/(app)/shared/utils/printableDirectorySearchContext';
 import { isResultsPath, toLandingUrl } from '../v2/landing';
+import { withKeptAnswers } from '../v2/v2-contract';
 import { useTrackV2Search } from '../v2/use-track-v2-search';
 import { buildSearchUrl } from '../utils/buildSearchUrl';
 import {
@@ -59,18 +60,23 @@ export const useNavigateAiSearch = ({
       }
 
       const built = withPrintableDirectoryContext(
-        buildSearchUrl({
-          aiScenario: scenario,
-          query,
-          queryLabel: search.queryLabel,
-          taxonomies,
-          location: search.searchLocation,
-          coordinates: search.searchCoordinates,
-          region: search.searchRegion,
-          distance: search.searchDistance,
-          searchEngine: appConfig.search.searchEngine,
-          skipLegacyLinkCheck: true,
-        }),
+        withKeptAnswers(
+          buildSearchUrl({
+            aiScenario: scenario,
+            query,
+            queryLabel: search.queryLabel,
+            taxonomies,
+            location: search.searchLocation,
+            coordinates: search.searchCoordinates,
+            region: search.searchRegion,
+            distance: search.searchRegion
+              ? search.searchRegionDistance
+              : search.searchDistance,
+            searchEngine: appConfig.search.searchEngine,
+            skipLegacyLinkCheck: true,
+          }),
+          searchParams,
+        ),
         searchParams,
       );
       const extra = new URLSearchParams(extraParams ?? {}).toString();
@@ -131,6 +137,7 @@ export const useNavigateAiSearch = ({
       search.searchCoordinates,
       search.searchRegion,
       search.searchDistance,
+      search.searchRegionDistance,
       searchParams,
       pathname,
       appConfig.search.searchEngine,

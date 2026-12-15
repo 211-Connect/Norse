@@ -5,6 +5,7 @@ export type Answer = {
   keeps?: number;
   value?: string;
   description?: string;
+  preselected?: boolean;
 };
 
 export type Question = {
@@ -15,3 +16,8 @@ export type Question = {
   multi?: boolean;
   answers: Answer[];
 };
+
+export const preselectedLabels = (
+  question: Pick<Question, 'answers'> | undefined,
+): string[] =>
+  (question?.answers ?? []).filter((a) => a.preselected).map((a) => a.label);

@@ -1,6 +1,12 @@
 'use client';
 
-import { useCallback } from 'react';
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  DoubleArrowLeftIcon,
+} from '@radix-ui/react-icons';
+import { type ReactNode, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { useClientSearchParams } from '../hooks/use-client-search-params';
 import {
@@ -20,6 +26,60 @@ function range(start: number, end: number) {
   return Array.from({ length }, (_, index) => index + start);
 }
 
+function PageStepper({
+  activePage,
+  total,
+  hrefFor,
+  onPageClick,
+  label: rangeLabel,
+  showFirstPage,
+}: {
+  label?: ReactNode;
+  showFirstPage?: boolean;
+  activePage: number;
+  total: number;
+  hrefFor: (page: number) => string;
+  onPageClick: (page: number) => React.MouseEventHandler<HTMLAnchorElement>;
+}) {
+  const { t } = useTranslation('page-search');
+  const arrow = (page: number, label: string, Icon: typeof ChevronLeftIcon) =>
+    page < 1 || page > total ? (
+      <span className="text-muted-foreground/40 flex size-11 items-center justify-center">
+        <Icon className="size-4" aria-hidden />
+      </span>
+    ) : (
+      <PaginationLink
+        href={hrefFor(page)}
+        prefetch={false}
+        aria-label={label}
+        className="size-11"
+        variant="ghost"
+        onClick={onPageClick(page)}
+      >
+        <Icon className="size-4" />
+      </PaginationLink>
+    );
+
+  return (
+    <nav
+      aria-label={t('pages_top', { defaultValue: 'Pages' })}
+      className="flex items-center whitespace-nowrap text-sm"
+      data-testid="page-stepper"
+    >
+      {showFirstPage &&
+        activePage > 1 &&
+        arrow(
+          1,
+          t('first_page', { defaultValue: 'Go to first page' }),
+          DoubleArrowLeftIcon,
+        )}
+      {arrow(activePage - 1, 'Go to previous page', ChevronLeftIcon)}
+      {rangeLabel}
+      {arrow(activePage + 1, 'Go to next page', ChevronRightIcon)}
+    </nav>
+  );
+}
+
 interface CustomPaginationProps {
   total: number;
   siblings: number;
@@ -30,6 +90,9 @@ interface CustomPaginationProps {
   /** Called with the clicked page link just before it navigates (not with `onPageChange`). */
   onNavigate?: (link: HTMLAnchorElement) => void;
   focusTargetId?: string;
+  compact?: boolean;
+  stepperLabel?: ReactNode;
+  showFirstPage?: boolean;
 }
 
 export function CustomPagination({
@@ -41,7 +104,11 @@ export function CustomPagination({
   onPageChange,
   onNavigate,
   focusTargetId,
+  compact,
+  stepperLabel,
+  showFirstPage,
 }: CustomPaginationProps) {
+  const { t } = useTranslation('page-search');
   const { stringifiedSearchParams, stringifySearchParams } =
     useClientSearchParams();
 
@@ -112,25 +179,57 @@ export function CustomPagination({
     ];
   }, [total, activePage, boundaries, siblings]);
 
+  const onPageClick =
+    (page: number) => (e: React.MouseEvent<HTMLAnchorElement>) => {
+      if (onPageChange) {
+        e.preventDefault();
+        changePage(page);
+        return;
+      }
+
+      if (page !== activePage) onNavigate?.(e.currentTarget);
+      queueFocus(focusTargetId);
+    };
+
+  if (compact && total > 1) {
+    return (
+      <PageStepper
+        activePage={activePage}
+        total={total}
+        hrefFor={createPageHref}
+        onPageClick={onPageClick}
+        label={stepperLabel}
+        showFirstPage={showFirstPage}
+      />
+    );
+  }
+
   return (
     total > 1 && (
       <Pagination>
-        <PaginationContent>
+        <PaginationContent className="flex-wrap justify-center">
+          {showFirstPage && activePage > 1 && (
+            <PaginationItem>
+              <PaginationLink
+                href={createPageHref(1)}
+                prefetch={false}
+                aria-label={t('first_page', {
+                  defaultValue: 'Go to first page',
+                })}
+                className="h-[30px] px-2"
+                onClick={onPageClick(1)}
+                data-testid="first-page"
+              >
+                {t('first_page_short', { defaultValue: 'First page' })}
+              </PaginationLink>
+            </PaginationItem>
+          )}
           {activePage > 1 && (
             <PaginationItem>
               <PaginationPrevious
                 href={createPageHref(activePage - 1)}
                 prefetch={false}
-                onClick={(e) => {
-                  if (onPageChange) {
-                    e.preventDefault();
-                    changePage(activePage - 1);
-                    return;
-                  }
-
-                  onNavigate?.(e.currentTarget);
-                  queueFocus(focusTargetId);
-                }}
+                onClick={onPageClick(activePage - 1)}
               />
             </PaginationItem>
           )}
@@ -155,16 +254,7 @@ export function CustomPagination({
                       ? `Page ${val}, current page`
                       : `Go to page ${val}`
                   }
-                  onClick={(e) => {
-                    if (onPageChange) {
-                      e.preventDefault();
-                      changePage(Number(val));
-                      return;
-                    }
-
-                    if (val !== activePage) onNavigate?.(e.currentTarget);
-                    queueFocus(focusTargetId);
-                  }}
+                  onClick={onPageClick(Number(val))}
                   isActive={val === activePage}
                 >
                   {val}
@@ -178,16 +268,7 @@ export function CustomPagination({
               <PaginationNext
                 href={createPageHref(activePage + 1)}
                 prefetch={false}
-                onClick={(e) => {
-                  if (onPageChange) {
-                    e.preventDefault();
-                    changePage(activePage + 1);
-                    return;
-                  }
-
-                  onNavigate?.(e.currentTarget);
-                  queueFocus(focusTargetId);
-                }}
+                onClick={onPageClick(activePage + 1)}
               />
             </PaginationItem>
           )}

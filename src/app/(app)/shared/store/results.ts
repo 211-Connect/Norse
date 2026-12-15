@@ -11,6 +11,8 @@ export type ResultType = {
   summary: string;
   description: string;
   location: Location | null;
+  /** v2 area search: miles from the service's map point to the area's outline. */
+  distanceMiles?: number;
   name: string;
   locationName: string | null;
   organizationAlternateName: string | null;
@@ -25,6 +27,10 @@ export type ResultType = {
   eligibility: string | null;
   applicationProcess: string | null;
   hours: string | null;
+  /** v2 folded results only: the other locations of this service on this page. */
+  followers?: ResultType[];
+  groupKey?: string;
+  virtual?: boolean;
   currentListId?: string;
   onRemoveFromList?: (listId: string, favoriteId: string) => void;
 };

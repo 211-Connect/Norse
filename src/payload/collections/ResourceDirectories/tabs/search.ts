@@ -400,6 +400,20 @@ export const search: Tab = {
           },
         },
         {
+          name: 'typedTownV2',
+          type: 'checkbox',
+          label: 'v2 search: a town typed in the query sets the search area',
+          defaultValue: false,
+          admin: {
+            description:
+              'v2 search only. "food bank spokane" searches Spokane, whatever the saved location is. A line above the results says so and offers the saved location back. Off: the query place is ignored.',
+          },
+          access: {
+            create: superAdminOrSupportOrTenantAccess,
+            update: superAdminOrSupportOrTenantAccess,
+          },
+        },
+        {
           // Retired (ISS-2940): area searches list every resource serving or
           // located in the area. Hidden and unread; kept one release so an
           // older app or CMS still boots against this schema. Drop it next.
@@ -438,6 +452,20 @@ export const search: Tab = {
           admin: {
             description:
               'They cannot be placed in any area, so each one is listed in every area search or in none. A virtual service with no service area usually serves everyone. "All" also lists physical services that are missing their address.',
+          },
+          access: {
+            create: superAdminOrSupportOrTenantAccess,
+            update: superAdminOrSupportOrTenantAccess,
+          },
+        },
+        {
+          name: 'groupV2ByService',
+          type: 'checkbox',
+          label: 'v2 results: one card per service',
+          defaultValue: true,
+          admin: {
+            description:
+              'v2 search only. Shows each service once, at its nearest location, with its other locations behind a "show more" button. Off: one card per location.',
           },
           access: {
             create: superAdminOrSupportOrTenantAccess,

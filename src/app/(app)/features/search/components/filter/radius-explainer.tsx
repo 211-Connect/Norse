@@ -26,6 +26,8 @@ export function RadiusExplainer({ className }: { className?: string }) {
   const distance = useAtomValue(searchDistanceAtom);
 
   const miles = areaDistance(distance);
+  if (appConfig?.featureFlags?.enableV2Api) return null;
+
   const radiusMatch = appConfig?.search?.radiusMatch ?? DEFAULT_RADIUS_MATCH;
   const text = region
     ? miles

@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 import type { ResultType } from '../src/app/(app)/shared/store/results';
 import {
   hitToResult,
-  weakMatchText,
+  nearbyNote,
+  resultsNoteOf,
+  nonCrisisCount,
+  weakNoteWithHits,
   v2Results,
   v2CallFailed,
   v2ResultsPending,
@@ -115,24 +119,6 @@ test('a hit with no facets has no facets key', () => {
   assert.equal('facets' in out, false);
 });
 
-test('weakMatchText: the tenant text wins', () => {
-  assert.equal(weakMatchText('  Call us!  ', '555'), 'Call us!');
-});
-
-test('weakMatchText: empty or blank text falls back', () => {
-  const fallback = 'No results found for your search. Need help? Call 555.';
-  assert.equal(weakMatchText('', '555'), fallback);
-  assert.equal(weakMatchText('   ', '555'), fallback);
-  assert.equal(weakMatchText(undefined, '555'), fallback);
-});
-
-test('weakMatchText: the fallback uses 211 without a number', () => {
-  assert.equal(
-    weakMatchText(undefined, undefined),
-    'No results found for your search. Need help? Call 211.',
-  );
-});
-
 test('v2CallFailed: the table', () => {
   const ok = response(['a']);
   const base = {
@@ -218,4 +204,152 @@ test('v2Results: English facet name survives when the locale is en', () => {
   const out = v2Results(data, [], 'en');
   assert.ok(out);
   assert.match(JSON.stringify(out.results[0].facets), /"Kind"/);
+});
+
+test('weakNoteWithHits: weak match with hits shows its own note', () => {
+  assert.equal(
+    weakNoteWithHits({ weak: true, resultCount: 3 }),
+    'Few good results.',
+  );
+});
+
+test('weakNoteWithHits: no hits leaves the note to the no-results card', () => {
+  assert.equal(weakNoteWithHits({ weak: true, resultCount: 0 }), undefined);
+});
+
+test('weakNoteWithHits: hits without weak_match show no note', () => {
+  assert.equal(weakNoteWithHits({ weak: false, resultCount: 5 }), undefined);
+});
+
+test('nearbyNote: none with hits on page 1 shows the note', () => {
+  assert.equal(
+    nearbyNote({ nearby: 'none', resultCount: 3, page: 1 }),
+    "We didn't find good matches nearby. These are the best matches for you.",
+  );
+});
+
+test('nearbyNote: some, absent or unknown values show no note', () => {
+  for (const nearby of ['some', undefined, 'None', '', 'other']) {
+    assert.equal(
+      nearbyNote({ nearby: nearby as 'some', resultCount: 3, page: 1 }),
+      undefined,
+    );
+  }
+});
+
+test('nearbyNote: no hits shows no note', () => {
+  assert.equal(
+    nearbyNote({ nearby: 'none', resultCount: 0, page: 1 }),
+    undefined,
+  );
+});
+
+test('nearbyNote: page 2 shows no note', () => {
+  assert.equal(
+    nearbyNote({ nearby: 'none', resultCount: 3, page: 2 }),
+    undefined,
+  );
+});
+
+const noteData = (extra: Record<string, unknown> = {}) =>
+  ({
+    nearby: 'none',
+    resolved_location: { regions: [{ name: 'Tacoma' }], unlocated: 'none' },
+    ...extra,
+  }) as never;
+const noteState = {
+  weak: true,
+  resultCount: 3,
+  matchCount: 3,
+  page: 1,
+  contactNumber: '555',
+  loading: false,
+};
+
+test('resultsNoteOf: one note, weak before nearby, and no area note', () => {
+  assert.equal(resultsNoteOf(noteData(), noteState)?.kind, 'weak');
+  assert.equal(
+    resultsNoteOf(noteData(), { ...noteState, weak: false })?.kind,
+    'nearby',
+  );
+  assert.equal(
+    resultsNoteOf(noteData({ nearby: 'some' }), { ...noteState, weak: false }),
+    undefined,
+  );
+  assert.equal(resultsNoteOf(null, { ...noteState, weak: false }), undefined);
+});
+
+test('resultsNoteOf: the weak note carries the number to call', () => {
+  assert.deepEqual(resultsNoteOf(noteData(), noteState), {
+    kind: 'weak',
+    text: 'Few good results.',
+    number: '555',
+  });
+  assert.deepEqual(
+    resultsNoteOf(noteData(), { ...noteState, contactNumber: undefined }),
+    { kind: 'weak', text: 'Few good results.', number: '211' },
+  );
+});
+
+test('resultsNoteOf: page 2 and loading show no note without a typed town', () => {
+  for (const state of [
+    { ...noteState, page: 2 },
+    { ...noteState, loading: true },
+  ]) {
+    assert.equal(resultsNoteOf(noteData(), state), undefined);
+  }
+});
+
+test('resultsNoteOf: an applied typed town leaves the slot to the other notes', () => {
+  const data = noteData({
+    location_used: { source: 'query', region: { id: 'p', name: 'Tacoma' } },
+  });
+  assert.equal(resultsNoteOf(data, noteState)?.kind, 'weak');
+  for (const state of [
+    { ...noteState, page: 2 },
+    { ...noteState, loading: true },
+  ]) {
+    assert.equal(resultsNoteOf(data, state), undefined);
+  }
+});
+
+test('resultsNoteOf: a typed-town offer wins, also while loading', () => {
+  const region = { id: 'p', name: 'Spokane' };
+  const data = noteData({
+    location_note: {
+      type: 'offer',
+      reason: 'weak_match',
+      options: [{ region, matched_text: 'spokane' }],
+    },
+  });
+  assert.equal(
+    resultsNoteOf(data, { ...noteState, loading: true })?.kind,
+    'town',
+  );
+});
+
+test('resultsNoteOf: crisis pins alone hide the weak note but keep the nearby note', () => {
+  const pinsOnly = { ...noteState, resultCount: 1, matchCount: 0 };
+  assert.equal(resultsNoteOf(noteData(), pinsOnly)?.kind, 'nearby');
+  assert.equal(
+    resultsNoteOf(noteData({ nearby: 'some' }), pinsOnly),
+    undefined,
+  );
+});
+
+test('wiring: the note gets all results and the non-crisis count', () => {
+  const render = readFileSync(
+    'src/app/(app)/features/search/components/render-results-v2.tsx',
+    'utf8',
+  );
+  assert.match(
+    render,
+    /resultCount: results\.length,\s*matchCount: nonCrisisCount\(/,
+  );
+});
+
+test('nonCrisisCount: crisis pins alone do not count as results for the weak note', () => {
+  const hits = [{ _id: 'p1', crisis_pin: true as const }, { _id: 'r1' }];
+  assert.equal(nonCrisisCount([{ _id: 'p1' }], hits), 0);
+  assert.equal(nonCrisisCount([{ _id: 'p1' }, { _id: 'r1' }], hits), 1);
 });

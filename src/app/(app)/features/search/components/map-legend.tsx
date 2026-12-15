@@ -48,9 +48,8 @@ export type MapLegendLocations = {
   shape: 'dot' | 'pin';
 };
 
-/** As on the map: the primary halfway to white, with a primary ring. */
-const SUBTLE_DOT =
-  'bg-[color-mix(in_srgb,hsl(var(--primary))_50%,white)] ring-1 ring-primary';
+/** As on the map: the primary halfway to white with a white ring. */
+const PIN_DOT = 'bg-primary/50 ring-[1.5px] ring-white';
 /**
  * A count on a light circle, as on the map: the primary, darkened only as far
  * as 3:1 needs. Read from the theme once mounted; the primary until then.
@@ -136,8 +135,10 @@ export function MapLegend({
   isLoadingPins,
   searchAreaName,
   searchReachMiles,
+  className,
   searchRadiusMiles,
 }: {
+  className?: string;
   rows: MapLegendRows;
   /** The area the search is filtered to, outlined on the map; absent for a point search. */
   searchAreaName?: string;
@@ -157,7 +158,13 @@ export function MapLegend({
   const countColor = useCountOnSubtleColor();
 
   return (
-    <div className="pointer-events-none absolute top-2 left-2 flex flex-col items-start gap-1 print:hidden">
+    <div
+      data-map-control=""
+      className={cn(
+        'pointer-events-none absolute top-2 left-2 flex flex-col items-start gap-1 print:hidden',
+        className,
+      )}
+    >
       <button
         type="button"
         aria-expanded={isOpen}
@@ -241,20 +248,12 @@ export function MapLegend({
             {t('map_legend_user', { defaultValue: 'Your location' })}
           </li>
         )}
-        {rows.inList && (
-          <li className={ROW}>
+        {(rows.inList || rows.other) && (
+          <li className={ROW} data-testid="map-legend-pin">
             <LegendSymbol>
-              <span className="bg-primary size-2.5 rounded-full ring-[1.5px] ring-white" />
+              <span className="bg-primary/50 size-2.5 rounded-full ring-[1.5px] ring-white" />
             </LegendSymbol>
-            {t('map_legend_list', { defaultValue: 'On this page' })}
-          </li>
-        )}
-        {rows.other && (
-          <li className={ROW}>
-            <LegendSymbol>
-              <span className={cn('size-2.5 rounded-full', SUBTLE_DOT)} />
-            </LegendSymbol>
-            {t('map_legend_other', { defaultValue: 'On another page' })}
+            {t('map_legend_pin', { defaultValue: 'Result' })}
           </li>
         )}
         {rows.site && (
@@ -263,7 +262,7 @@ export function MapLegend({
               <span
                 className={cn(
                   'text-primary flex size-4 items-center justify-center rounded-full text-[9px] leading-none font-bold',
-                  SUBTLE_DOT,
+                  PIN_DOT,
                 )}
                 style={countColor ? { color: countColor } : undefined}
               >

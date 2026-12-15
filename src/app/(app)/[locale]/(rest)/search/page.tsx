@@ -6,6 +6,7 @@ import { cache } from 'react';
 
 import { SearchPageShell } from '@/app/(app)/features/search/components/search-page-shell';
 import { SearchResultsProvider } from '@/app/(app)/features/search/context/search-results-context';
+import { isClientNavigationRequest } from '@/lib/client-navigation';
 import { isV2Enabled } from '@/app/(app)/features/search/v2/enabled';
 import { V2SeedProvider } from '@/app/(app)/features/search/v2/use-v2-search';
 import { v2Results } from '@/app/(app)/features/search/v2/v2-results';
@@ -46,7 +47,10 @@ import { landingOrigin } from '@/app/(app)/features/landing-pages/server/landing
 import { handleLegacyDeepLinks } from '@/app/(app)/features/search/utils/handleLegacyDeepLinks';
 import { taxonomyCanonicalSearch } from '@/app/(app)/features/search/utils/taxonomyCanonical';
 import { liftSearchRequest } from '@/app/(app)/features/search/utils/liftSearchRequest';
-import { navigateToSearchWithCoords } from '@/app/(app)/features/search/utils';
+import {
+  navigateToPlaceRegion,
+  navigateToSearchWithCoords,
+} from '@/app/(app)/features/search/utils';
 import { withAreaSettings } from '@/app/(app)/features/search/utils/withAreaSettings';
 import { getPrintableDirectoryContextParams } from '@/app/(app)/shared/utils/printableDirectorySearchContext';
 
@@ -86,6 +90,20 @@ const getPageData = cache(async function (
     );
   }
 
+  if (
+    appConfig.featureFlags.enableV2Api === true &&
+    searchQuery.location &&
+    searchQuery.coordinates &&
+    !searchQuery.region
+  ) {
+    await navigateToPlaceRegion(
+      locale,
+      appConfig.tenantId,
+      searchQuery,
+      rawParams,
+    );
+  }
+
   // Resolve before the search executes: a redirect here would discard a real search.
   const clarify = await handleLegacyDeepLinks({
     appConfig,
@@ -99,7 +117,7 @@ const getPageData = cache(async function (
   const limit = appConfig.search.resultsLimit;
   const { showAllResultsOnMap, searchEngine } = appConfig.search;
   const requestedPage =
-    envelope.page !== undefined ? parseInt(envelope.page) || 1 : 1;
+    envelope.page !== undefined ? Math.max(parseInt(envelope.page) || 1, 1) : 1;
   const page = showAllResultsOnMap
     ? Math.min(requestedPage, lastPageWithinPinLimit(limit))
     : requestedPage;
@@ -124,7 +142,7 @@ const getPageData = cache(async function (
   );
   const outcome = await serverSearch({
     plan,
-    isClientNavigation: (await headers()).get('rsc') === '1',
+    isClientNavigation: isClientNavigationRequest(await headers()),
     placeMissing: serverPlaceMissing(appConfig, rawParams),
     runV2: () =>
       fetchV2Server(incoming, appConfig.tenantId, locale, appConfig.search),

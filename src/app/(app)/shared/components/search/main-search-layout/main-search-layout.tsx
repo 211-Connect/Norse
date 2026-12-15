@@ -1,5 +1,6 @@
 'use client';
 
+import { primeKeyboard } from '@/app/(app)/shared/lib/prime-keyboard';
 import { useAtomValue } from 'jotai';
 import { ArrowUp, SearchIcon } from 'lucide-react';
 import dynamic from 'next/dynamic';
@@ -23,6 +24,7 @@ import {
   AddMyLocationButton,
   AddMyLocationButtonProps,
 } from '../add-my-location-button';
+import { focusProxyInput } from '../../../lib/focus-proxy';
 import { SearchDialog, type SearchDialogProps } from '../search-dialog';
 import { MainSearchLayoutContextProvider } from './main-search-layout-context';
 import type { SearchIntent } from '@/app/(app)/features/search/intent';
@@ -42,6 +44,9 @@ interface MainSearchLayoutProps {
   belowSearch?: ReactNode;
   className?: string;
   inlineSearch?: boolean;
+  locationAside?: ReactNode;
+  searchAside?: ReactNode;
+  searchFocusAside?: ReactNode;
   legacyAiClarifyState?: LegacyAiClarifyState;
   onLegacyAiClarifyAction?: () => void;
   searchTriggerRef?: Ref<HTMLButtonElement>;
@@ -54,6 +59,9 @@ export function MainSearchLayout({
   belowSearch,
   className = '',
   inlineSearch = false,
+  locationAside,
+  searchAside,
+  searchFocusAside,
   legacyAiClarifyState,
   onLegacyAiClarifyAction,
   searchTriggerRef: externalSearchTriggerRef,
@@ -96,10 +104,11 @@ export function MainSearchLayout({
 
   const openSearchDialog = useCallback(
     (location: SearchDialogProps['focusByDefault']) => {
+      if (v2) focusProxyInput();
       setFocusByDefault(location);
       setDialogOpened(true);
     },
-    [],
+    [v2],
   );
 
   const searchTriggerText = useMemo(() => {
@@ -116,7 +125,13 @@ export function MainSearchLayout({
   if (v2 && inlineSearch) {
     return (
       <MainSearchLayoutContextProvider>
-        <SearchInlineBox belowSearch={belowSearch} className={className} />
+        <SearchInlineBox
+          belowSearch={belowSearch}
+          locationAside={locationAside}
+          searchAside={searchAside}
+          searchFocusAside={searchFocusAside}
+          className={className}
+        />
       </MainSearchLayoutContextProvider>
     );
   }
@@ -133,7 +148,10 @@ export function MainSearchLayout({
             aria-haspopup="dialog"
             aria-label={t('search.open_search_dialog', { ns: 'common' })}
             data-testid="search-trigger"
-            onClick={() => openSearchDialog('search')}
+            onClick={() => {
+              primeKeyboard();
+              openSearchDialog('search');
+            }}
             className={cn(
               'search-box flex h-auto w-full justify-start rounded-lg border-[#00000080] bg-white text-left font-normal shadow-sm hover:bg-white',
               v2
@@ -167,12 +185,14 @@ export function MainSearchLayout({
           )}
         </div>
         {belowSearch}
-        <AddMyLocationButton
-          buttonRef={addMyLocationButtonRef}
-          variant={addMyLocationButtonVariant}
-          location={searchLocation}
-          onClick={() => openSearchDialog('location')}
-        />
+        {!v2 && (
+          <AddMyLocationButton
+            buttonRef={addMyLocationButtonRef}
+            variant={addMyLocationButtonVariant}
+            location={searchLocation}
+            onClick={() => openSearchDialog('location')}
+          />
+        )}
       </div>
       {!v2 && (
         <SearchDialog

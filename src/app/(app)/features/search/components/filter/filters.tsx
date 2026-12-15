@@ -14,6 +14,7 @@ export function Filters({
   filters,
   filterKeys,
   facetUiConfig,
+  collapsible,
 }: FiltersProps) {
   const { t } = useTranslation();
   const { isPending, activeFilters, applyFilters, toggleFilter } =
@@ -47,10 +48,10 @@ export function Filters({
             buckets={filters[key].buckets}
             excludedForKey={facetUiConfig.excludedValues.get(key)}
             currentFilters={activeFilters}
-            isPending={isPending}
             onToggle={toggleFilter}
             sortMode={facetUiConfig.sortModes.get(key) ?? 'count'}
             customValueOrder={facetUiConfig.customValueOrders.get(key)}
+            collapsible={collapsible}
           />
         ))}
       </div>

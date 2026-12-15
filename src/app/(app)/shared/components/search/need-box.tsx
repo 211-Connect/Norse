@@ -55,13 +55,14 @@ export function NeedBox({
   });
   const shown = useMemo(() => {
     const typed = value.trim().toLowerCase();
-    const list = typed
-      ? options.filter((option) => option.value.toLowerCase() !== typed)
-      : [];
+    const list =
+      typed && !busy
+        ? options.filter((option) => option.value.toLowerCase() !== typed)
+        : [];
     return grouped
       ? list
       : list.map((option) => ({ ...option, group: undefined }));
-  }, [grouped, options, value]);
+  }, [busy, grouped, options, value]);
   const { groups, flatOptions } = useMemo(
     () => groupAutocompleteOptions(shown),
     [shown],
@@ -113,7 +114,7 @@ export function NeedBox({
           }}
           placeholder={placeholder}
           className={cn(
-            'border-control-border focus-visible:ring-primary focus:border-primary block w-full resize-none rounded-lg border bg-white p-3 pr-14 text-base shadow-sm outline-none focus:outline-none focus-visible:ring-2 focus-visible:outline-none',
+            'border-control-border focus-visible:ring-primary focus:border-primary block w-full resize-none rounded-lg border bg-white p-3 pr-14 text-base max-sm:min-h-40 shadow-sm outline-none focus:outline-none focus-visible:ring-2 focus-visible:outline-none',
             inputClassName,
           )}
           data-testid={testId}
@@ -125,6 +126,7 @@ export function NeedBox({
           className={cn(
             "bg-primary text-primary-foreground absolute right-3 bottom-3 flex size-9 cursor-pointer items-center justify-center rounded-lg after:absolute after:-inset-1 after:content-[''] disabled:opacity-60",
             buttonClassName,
+            busy && 'disabled:opacity-100',
           )}
           data-testid={submitTestId}
         >
@@ -144,7 +146,7 @@ export function NeedBox({
           ? `${flatOptions.length} suggestions below the search box.`
           : ''}
       </p>
-      {(flatOptions.length > 0 || (isLoading && value.trim())) && (
+      {(flatOptions.length > 0 || (!busy && isLoading && value.trim())) && (
         <div data-testid="search-need-suggestions">
           <AutocompleteListbox
             id={listId}

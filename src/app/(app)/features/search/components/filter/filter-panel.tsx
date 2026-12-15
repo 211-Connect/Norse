@@ -22,6 +22,7 @@ import type { SearchIntent } from '@/app/(app)/features/search/intent';
 import type { LegacyAiClarifyState } from '@/app/(app)/features/search/intent';
 
 import { useSearchResults } from '../../context/search-results-context';
+import { QuestionSkeleton } from '../question-skeleton';
 import { AgeFilter } from './age-filter';
 import { FilterPanelDistance } from './filter-panel-distance';
 import { Filters } from './filters';
@@ -29,11 +30,15 @@ import { useFacetUiConfig } from './use-facet-ui-config';
 import { useScrollOffset } from './use-scroll-offset';
 import { useSearchResultsNavigation } from './use-search-results-navigation';
 
+const FilterPanelV2EmergencyChips = dynamic(() =>
+  import('./filter-panel-v2').then((m) => m.FilterPanelV2EmergencyChips),
+);
 const FilterPanelV2Emergency = dynamic(() =>
   import('./filter-panel-v2').then((m) => m.FilterPanelV2Emergency),
 );
-const FilterPanelV2Refine = dynamic(() =>
-  import('./filter-panel-v2').then((m) => m.FilterPanelV2Refine),
+const FilterPanelV2Refine = dynamic(
+  () => import('./filter-panel-v2').then((m) => m.FilterPanelV2Refine),
+  { loading: () => <QuestionSkeleton /> },
 );
 
 type FilterPanelProps = {
@@ -72,6 +77,15 @@ export function FilterPanel({
     [updateSearch],
   );
 
+  const distanceControl = (
+    <FilterPanelDistance
+      disabled={isPending}
+      onValueChange={handleDistanceChange}
+      className={v2 ? 'ml-auto' : 'mt-3'}
+      compact={v2}
+    />
+  );
+
   const renderFilters = useCallback(
     (idPrefix: string) =>
       filterKeys.length > 0 ? (
@@ -80,27 +94,32 @@ export function FilterPanel({
           filters={filters}
           filterKeys={filterKeys}
           facetUiConfig={facetUiConfig}
+          collapsible={v2 && idPrefix === 'desktop'}
         />
       ) : null,
-    [facetUiConfig, filterKeys, filters],
+    [facetUiConfig, filterKeys, filters, v2],
   );
 
   return (
     <div
       className={cn(
-        'w-full self-start overflow-auto p-2.5 lg:max-w-75 lg:pl-5 xl:max-w-85',
+        'w-full self-start p-2.5 md:overflow-auto lg:max-w-75 lg:pl-5 xl:max-w-85',
         appConfig.header?.position === 'sticky' && 'md:sticky md:top-26',
         appConfig.header?.position === 'sticky' &&
           appConfig.newLayout?.enabled &&
           'md:top-38',
+        v2 &&
+          'lg:static lg:flex lg:h-full lg:min-h-0 lg:flex-col lg:self-stretch lg:overflow-hidden',
       )}
       id="filter-panel"
     >
-      {v2 && <FilterPanelV2Emergency />}
       <div className="flex items-center print:hidden">
         <MainSearchLayout
           className="flex-1"
           inlineSearch={v2}
+          locationAside={v2 ? distanceControl : undefined}
+          searchAside={v2 ? <FilterPanelV2Emergency /> : undefined}
+          searchFocusAside={v2 ? <FilterPanelV2EmergencyChips /> : undefined}
           legacyAiClarifyState={legacyAiClarifyState}
           onLegacyAiClarifyAction={onLegacyAiClarifyAction}
           searchIntent={searchIntent}
@@ -109,7 +128,7 @@ export function FilterPanel({
           size="sm"
           variant="ghost"
           className={cn(
-            hasFilterControls ? 'flex md:hidden' : 'hidden',
+            hasFilterControls && !v2 ? 'flex md:hidden' : 'hidden',
             'mt-1 gap-1 self-start',
           )}
           onClick={() => setFiltersOpen(true)}
@@ -118,36 +137,42 @@ export function FilterPanel({
           {t('search.filter', 'Filter')}
         </Button>
       </div>
-      {v2 && <FilterPanelV2Refine />}
-      <FilterPanelDistance
-        disabled={isPending}
-        onValueChange={handleDistanceChange}
-      />
-      {showAgeFilter && (
-        <div className="mt-3 print:hidden">
-          <AgeFilter />
-        </div>
-      )}
-      {hasFilterControls && (
-        <>
-          <div className="hidden w-full md:block print:hidden">
-            {renderFilters('desktop')}
+      <div
+        className={
+          v2
+            ? 'contents lg:scroll-visible lg:relative lg:mt-3 lg:block lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain lg:pr-1'
+            : 'contents'
+        }
+        data-testid="filter-scroll"
+      >
+        {v2 && <FilterPanelV2Refine />}
+        {!v2 && distanceControl}
+        {showAgeFilter && (
+          <div className="mt-3 print:hidden">
+            <AgeFilter />
           </div>
-          <Sheet onOpenChange={setFiltersOpen} open={filtersOpen}>
-            <SheetContent
-              side="left"
-              className="max-h-screen overflow-y-scroll"
-            >
-              <SheetHeader>
-                <SheetTitle className="sr-only">
-                  {t('filters', 'Filters')}
-                </SheetTitle>
-              </SheetHeader>
-              <ScrollArea>{renderFilters('sheet')}</ScrollArea>
-            </SheetContent>
-          </Sheet>
-        </>
-      )}
+        )}
+        {hasFilterControls && (
+          <>
+            <div className="hidden w-full md:block print:hidden">
+              {renderFilters('desktop')}
+            </div>
+            <Sheet onOpenChange={setFiltersOpen} open={filtersOpen}>
+              <SheetContent
+                side="left"
+                className="max-h-screen overflow-y-scroll"
+              >
+                <SheetHeader>
+                  <SheetTitle className="sr-only">
+                    {t('filters', 'Filters')}
+                  </SheetTitle>
+                </SheetHeader>
+                <ScrollArea>{renderFilters('sheet')}</ScrollArea>
+              </SheetContent>
+            </Sheet>
+          </>
+        )}
+      </div>
     </div>
   );
 }
