@@ -116,6 +116,32 @@ export function SearchInlineBox({
     return () => observer.disconnect();
   }, []);
   useEffect(() => {
+    const form = formRef.current;
+    if (!form) return;
+    let frame = 0;
+    const onFocusOut = (event: FocusEvent) => {
+      if (form.contains(event.relatedTarget as Node | null)) return;
+      form.style.height = `${form.getBoundingClientRect().height}px`;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(() => {
+          form.style.height = '';
+        });
+      });
+    };
+    const onFocusIn = () => {
+      cancelAnimationFrame(frame);
+      form.style.height = '';
+    };
+    form.addEventListener('focusout', onFocusOut);
+    form.addEventListener('focusin', onFocusIn);
+    return () => {
+      cancelAnimationFrame(frame);
+      form.removeEventListener('focusout', onFocusOut);
+      form.removeEventListener('focusin', onFocusIn);
+    };
+  }, []);
+  useEffect(() => {
     const root = document.documentElement;
     const phone = window.matchMedia('(max-width: 767.98px)');
     const mark = () =>
@@ -370,7 +396,7 @@ export function SearchInlineBox({
             </div>
             {searchFocusAside && (
               <div
-                className="hidden w-full pt-3 group-has-[textarea:focus]/bar:block"
+                className="invisible w-full pt-3 transition-[visibility] duration-300 group-has-[textarea:focus]/bar:visible"
                 onMouseDown={(event) => event.preventDefault()}
               >
                 {searchFocusAside}

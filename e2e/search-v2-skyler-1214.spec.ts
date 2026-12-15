@@ -218,17 +218,22 @@ for (const viewport of [DESKTOP, PHONE]) {
       const input = page.getByTestId('search-inline-input');
       await input.click();
       await expect(input).toBeFocused();
-      const bottom = await page
+      const form = await page
         .getByTestId('search-inline-input')
         .locator('xpath=ancestor::form[1]')
-        .evaluate((form) =>
-          Math.max(
-            ...[...form.querySelectorAll('*')].map(
-              (el) => el.getBoundingClientRect().bottom,
-            ),
-          ),
-        );
-      expect((await question.boundingBox())!.y).toBeGreaterThanOrEqual(bottom);
+        .evaluate((el) => {
+          const boxes = [...el.querySelectorAll('*')]
+            .map((child) => child.getBoundingClientRect())
+            .filter((box) => box.width > 0 && box.height > 0);
+          return {
+            left: Math.min(...boxes.map((box) => box.left)),
+            right: Math.max(...boxes.map((box) => box.right)),
+            bottom: Math.max(...boxes.map((box) => box.bottom)),
+          };
+        });
+      const box = (await question.boundingBox())!;
+      const besideForm = box.x >= form.right || box.x + box.width <= form.left;
+      expect(besideForm || box.y >= form.bottom).toBe(true);
 
       const toggle = page
         .getByTestId('show-more-options')

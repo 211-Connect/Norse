@@ -31,6 +31,25 @@ for (const viewport of [
       await page.goto(searchUrl('homeless'));
       const question = page.getByTestId('search-refine-question');
       await expect(question).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      const multiOption = question.locator('button[aria-pressed]');
+      for (let step = 0; step < 4; step++) {
+        if ((await multiOption.count()) > 0) break;
+        const current = await question.getAttribute('data-question');
+        const single = question
+          .getByTestId('option-card')
+          .locator('button')
+          .first();
+        if (!(await single.isVisible())) {
+          await question.getByTestId('refine-toggle').click();
+        }
+        await single.click();
+        await expect(question).not.toHaveAttribute('data-question', current!, {
+          timeout: SEARCH_NAV_TIMEOUT_MS,
+        });
+      }
+      await expect(multiOption.first()).toBeAttached({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
       const firstId = await question.getAttribute('data-question');
       const toggle = question.getByTestId('refine-toggle');
       const option = question
