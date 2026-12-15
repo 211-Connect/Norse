@@ -49,14 +49,15 @@ MapContainer
 - **Cache.** Three levels, all keyed without `page`, `limit` and `sort`, so every
   page of a search shares them: React Query in memory (fresh for an hour, kept
   5 minutes after the last search that used it), the browser
-  (`Cache-Control: private, max-age=3600`) and Redis for 6 hours under
+  (`Cache-Control: private, max-age=3600`) and Redis under
   `search_pins:<tenant>:<locale>:<hash>`, an empty result included (a failure
-  is never cached). Redis is read for every request but written only for a
-  cacheable search: a category search with no filters or organization,
-  everywhere or in a region, or a landing page's own search
-  (`isCacheablePinsQuery`, [caching.md](caching.md#which-searches-are-written-to-redis)).
-  Values over 8 KB are gzipped. Search results stay in Redis for an hour, so after a data
-  import the map can lag the list by up to 5 hours. An import can also give a
+  is never cached). Redis is read for every request but written only by the
+  landing-pages warm-up (`landing: true`, 24 hours, rewritten with the page's
+  results), for a landing page's own search; other searches' pins were
+  almost never read again
+  ([caching.md](caching.md#which-searches-are-written-to-redis)).
+  Values over 8 KB are gzipped. The browser and React Query keep pins up to
+  an hour, so after a data import the map can lag the list by that long. An import can also give a
   resource a new `_id`, so the list's own results are dropped from the pins by
   `_id` or resource id (`omitPagePins`); otherwise each would count twice at
   its address. Turning the list's page sends no pins
