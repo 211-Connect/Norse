@@ -639,7 +639,7 @@ export function SearchRefineQuestion({
   );
   const [shownAllId, setShownAllId] = useAtom(refineShowAllAtom);
   const showAll = shownAllId === question.id;
-  const foldsOther = beside && v2.allow_other && !showAll;
+  const foldsOther = Boolean(v2?.allow_other) && !showAll;
   const { shown: shownAnswers, hidden: hiddenCount } = visibleOptions(
     { id: v2?.id, placement: v2?.placement },
     question.answers.map((a) => ({ ...a, value: a.value ?? a.label })),
