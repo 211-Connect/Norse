@@ -527,7 +527,7 @@ export function SearchGuideFromUrl({
     if (blocksResultsWithoutLocation({ requireLocation, hasLocation })) {
       return setLocationError(true);
     }
-    if (question && !picks.length) {
+    if (question && !picks.length && onPage) {
       setSkipped({ query, id: question.id });
     }
     if (onPage) {
@@ -539,7 +539,8 @@ export function SearchGuideFromUrl({
       }
       return toResults();
     }
-    if (question && picks.length) {
+    if (question) {
+      setSkipped(undefined);
       return writeAnswer(
         question,
         picks.map((l) => valueOfLabel(question, l)),
