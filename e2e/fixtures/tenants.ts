@@ -487,7 +487,7 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
     hasFacets: false,
     directResourceId: '041a0d9f-d907-5f9d-a7bf-76854c7afbbf',
     organizationSearchEnabled: { dev: true, prod: true },
-    v2SearchEnabled: { dev: false, prod: false },
+    v2SearchEnabled: { dev: true, prod: false },
     organization: {
       id: 'd37a6453-e5b4-56a9-ba6f-22e7e7c7b2f6',
       name: 'Interfaith Food Pantry',

@@ -1,5 +1,5 @@
 import { baseURL } from '../playwright.config';
-import { expect, LOCALE, test } from './helpers';
+import { expect, LOCALE, skipOnV2SearchTenants, test } from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS, UI_SHELL_TIMEOUT_MS } from './timeouts';
 
 /**
@@ -25,6 +25,8 @@ function buildSearchDeepLinkUrl(params: Record<string, string>): string {
 function getCoordsParam(pageUrl: string): string | null {
   return new URL(pageUrl).searchParams.get('coords');
 }
+
+skipOnV2SearchTenants();
 
 test.describe('Search deep link geocoding', () => {
   test('a deep link with a location but no coords is auto-geocoded and results load', async ({
