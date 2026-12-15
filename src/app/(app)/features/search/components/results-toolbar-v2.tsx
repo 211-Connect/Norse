@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import { type ReactNode, useEffect, useRef } from 'react';
 
 import { needTabsAtom, useSelectNeedTab } from '../v2/need-tab-state';
+import { useV2Url } from '../v2/use-v2-search';
 import { useTabScrollMemory } from '../v2/use-tab-scroll-memory';
 import { RESULTS_BAR_BOTTOM_VAR } from '../v2/results-bar-offset';
 import { MatchesSelect } from './matches-select';
@@ -18,7 +19,11 @@ const ResultsSortV2 = dynamic(() =>
 const BAR_RAISE_PX = 10;
 
 export function ResultsToolbarV2({ tools }: { tools: ReactNode }) {
-  const { tabs, active, failed } = useAtomValue(needTabsAtom);
+  const { params } = useV2Url();
+  const { tabs, active, failed } = needTabsFor(
+    useAtomValue(needTabsAtom),
+    searchWithoutTab(params.toString()),
+  );
   const selectTab = useSelectNeedTab();
   useTabScrollMemory();
   const barRef = useRef<HTMLDivElement>(null);
