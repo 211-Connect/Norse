@@ -11,7 +11,6 @@ import {
   withCache,
 } from '@/utilities/withCache';
 
-import { isCacheablePinsQuery } from '../lib/common-search';
 import { API_URL } from '../lib/constants';
 import { fetchWrapper } from '../lib/fetchWrapper';
 import { formatAddressForDisplay } from '../lib/utils';
@@ -64,7 +63,7 @@ export async function findResourcePins(
   tenantId: string,
   /**
    * Redis TTL (default 6 h), refresh and `landing` (a landing page's own
-   * search, always written) for the landing-pages warm-up.
+   * search) for the landing-pages warm-up. Only `landing` pins are written.
    */
   options: { ttl?: Seconds; refresh?: boolean; landing?: boolean } = {},
 ): Promise<SearchPin[] | null> {
@@ -79,11 +78,12 @@ export async function findResourcePins(
     `search_pins:${tenantId}:${locale}:${stableHash(request)}`,
     () => findResourcePinsOrigin(request, locale, tenantId),
     // An empty list is cached too: a search with no located results stays one.
-    // A failure is null, which is never cached. Every request reads Redis;
-    // only the searches likely to be asked for again are written to it.
+    // A failure is null, which is never cached. Every request reads Redis,
+    // but only the landing-pages warm-up writes: 98% of other searches' pins
+    // were never read again, even for searches whose results are cached.
     {
       redis: true,
-      redisWrite: isCacheablePinsQuery(params, { landing }),
+      redisWrite: landing,
       memory: false,
       ttl,
       refresh,

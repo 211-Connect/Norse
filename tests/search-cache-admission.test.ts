@@ -1,10 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import {
-  isCacheablePinsQuery,
-  isCacheableSearch,
-} from '../src/app/(app)/shared/lib/common-search';
+import { isCacheableSearch } from '../src/app/(app)/shared/lib/common-search';
 import type { FindResourcesQuery } from '../src/app/(app)/shared/services/search-service';
 import { SearchEngine } from '../src/types/appConfig';
 import {
@@ -69,27 +66,6 @@ test('isCacheableSearch: a landing page caches its first page, text topics too',
       landing: true,
     }),
     false,
-  );
-});
-
-test('isCacheablePinsQuery: the same rule for pins params', () => {
-  const pins = { query: 'BD-1800', query_type: 'taxonomy', locale: 'en' };
-  assert.equal(isCacheablePinsQuery(pins), true);
-  assert.equal(
-    isCacheablePinsQuery({ ...pins, region: 'county:53033', coords: '1,2' }),
-    true,
-  );
-  assert.equal(isCacheablePinsQuery({ ...pins, coords: '1,2' }), false);
-  assert.equal(isCacheablePinsQuery({ ...pins, query_type: 'text' }), false);
-  assert.equal(isCacheablePinsQuery({ ...pins, query_type: 'hybrid' }), false);
-  assert.equal(
-    isCacheablePinsQuery({ ...pins, filters: { lang: ['es'] } }),
-    false,
-  );
-  assert.equal(isCacheablePinsQuery({ ...pins, organization_id: 'o' }), false);
-  assert.equal(
-    isCacheablePinsQuery({ ...pins, query_type: 'text' }, { landing: true }),
-    true,
   );
 });
 
