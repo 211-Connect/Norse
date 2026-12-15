@@ -34,6 +34,7 @@ export type SearchResultsData = {
    * the map then fetches them with `pinsQuery`.
    */
   pins?: SearchPin[];
+  isLoadingResults?: boolean;
   /** 1-based page of `results`. */
   currentPage: number;
   filters: FiltersMap;

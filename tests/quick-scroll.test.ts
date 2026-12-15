@@ -24,3 +24,11 @@ test('reduced motion is instant at any distance', () => {
 test('the quick duration sits between the 3x speed (about 133 ms) and the browser smooth scroll (about 400 ms)', () => {
   assert.ok(QUICK_SCROLL_MS > 400 / 3 && QUICK_SCROLL_MS < 400);
 });
+
+test('a caller can ask a far scroll to animate', () => {
+  assert.equal(
+    scrollDurationMs(INSTANT_SCROLL_DISTANCE_PX + 1, false, Infinity),
+    QUICK_SCROLL_MS,
+  );
+  assert.equal(scrollDurationMs(100, true, Infinity), 0);
+});

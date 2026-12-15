@@ -4,10 +4,9 @@ export const INSTANT_SCROLL_DISTANCE_PX = 2500;
 export const scrollDurationMs = (
   distancePx: number,
   reducedMotion: boolean,
+  instantBeyondPx = INSTANT_SCROLL_DISTANCE_PX,
 ): number =>
-  reducedMotion || Math.abs(distancePx) > INSTANT_SCROLL_DISTANCE_PX
-    ? 0
-    : QUICK_SCROLL_MS;
+  reducedMotion || Math.abs(distancePx) > instantBeyondPx ? 0 : QUICK_SCROLL_MS;
 
 const easeOut = (progress: number) => 1 - (1 - progress) ** 3;
 
@@ -26,9 +25,17 @@ const setTop = (scroller: Scroller, top: number) => {
   else scroller.scrollTop = top;
 };
 
-export function quickScrollTo(scroller: Scroller, top: number) {
+export function quickScrollTo(
+  scroller: Scroller,
+  top: number,
+  instantBeyondPx?: number,
+) {
   const from = topOf(scroller);
-  const duration = scrollDurationMs(top - from, prefersReducedMotion());
+  const duration = scrollDurationMs(
+    top - from,
+    prefersReducedMotion(),
+    instantBeyondPx,
+  );
   if (duration === 0) {
     setTop(scroller, top);
     return;

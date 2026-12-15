@@ -17,7 +17,7 @@ test('F5: map moves ease for at least 600 ms', () => {
   const ease = Number(/const HOVER_EASE_MS = (\d+);/.exec(map)?.[1]);
   assert.ok(ease >= 600);
   assert.doesNotMatch(map, /duration: 300\b/);
-  assert.equal(map.match(/duration: HOVER_EASE_MS/g)?.length, 3);
+  assert.equal(map.match(/duration: HOVER_EASE_MS/g)?.length, 4);
 });
 
 test('F9: card distance link shows rounded miles', () => {

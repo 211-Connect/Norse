@@ -163,6 +163,10 @@ export function V2ResultsBridge({
                 }
               : {
                   ...base,
+                  isLoadingResults:
+                    Boolean(query) &&
+                    !placeBlocked &&
+                    (isPlaceholderData || (!data && !isError)),
                   region: areaFromWords(data) ?? base.region,
                   results: listedResults ?? base.results,
                   ...(v2

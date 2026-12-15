@@ -15,8 +15,26 @@ const getHeaderOverlap = () => {
     : 0;
 };
 
+const getStickyOverlap = (scroller: ParentNode) =>
+  Math.max(
+    0,
+    ...Array.from(
+      scroller.querySelectorAll<HTMLElement>('[data-sticky-top]'),
+      (bar) => {
+        const { position, top } = getComputedStyle(bar);
+        return position === 'sticky'
+          ? bar.getBoundingClientRect().height + (parseFloat(top) || 0)
+          : 0;
+      },
+    ),
+  );
+
 /** Scrolls the list to a result, and tells `onPicked` when the result is on screen to pick. */
-export const scrollToResult = (id: string, onPicked: (id: string) => void) => {
+export const scrollToResult = (
+  id: string,
+  onPicked: (id: string) => void,
+  instantBeyondPx?: number,
+) => {
   setTimeout(() => {
     const result = document.getElementById(id);
     if (!result) return;
@@ -31,7 +49,9 @@ export const scrollToResult = (id: string, onPicked: (id: string) => void) => {
         list.scrollTop +
           result.getBoundingClientRect().top -
           list.getBoundingClientRect().top -
+          getStickyOverlap(list) -
           RESULT_SCROLL_GAP_PX,
+        instantBeyondPx,
       );
       return;
     }
@@ -40,8 +60,9 @@ export const scrollToResult = (id: string, onPicked: (id: string) => void) => {
       window,
       window.scrollY +
         result.getBoundingClientRect().top -
-        getHeaderOverlap() -
+        Math.max(getHeaderOverlap(), getStickyOverlap(document)) -
         RESULT_SCROLL_GAP_PX,
+      instantBeyondPx,
     );
   });
 };

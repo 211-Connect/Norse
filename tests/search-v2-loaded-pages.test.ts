@@ -3,9 +3,16 @@ import { test } from 'node:test';
 
 import {
   appendNew,
+  loadPagesThrough,
   freshPages,
+  listWithLoaded,
   nextPageOf,
+  statusFor,
 } from '../src/app/(app)/features/search/v2/loaded-pages';
+import {
+  needTabsFor,
+  NO_NEED_TABS,
+} from '../src/app/(app)/features/search/v2/need-tab-state';
 
 const base = { currentPage: 1, extraPages: 0, limit: 25, total: 118 };
 
@@ -34,24 +41,49 @@ test('appendNew: drops results that an earlier page already showed', () => {
   );
 });
 
-import {
-  listWithLoaded,
-  loadSlot,
-} from '../src/app/(app)/features/search/v2/loaded-pages';
-import {
-  needTabsFor,
-  NO_NEED_TABS,
-} from '../src/app/(app)/features/search/v2/need-tab-state';
+const pageOf = (page: number) => ({
+  page,
+  results: [{ _id: `p${page}` }, { _id: 'repeat' }],
+});
 
-test('loadSlot: a tab change mid-load frees the slot for the new key', () => {
-  const slot = loadSlot();
-  assert.equal(slot.start('all|2'), true);
-  assert.equal(slot.start('all|2'), false);
-  assert.equal(slot.start('food|2'), true);
-  slot.end('all|2');
-  assert.equal(slot.busyFor('food|2'), true);
-  slot.end('food|2');
-  assert.equal(slot.busyFor('food|2'), false);
+const through = (target: number, failAt?: number, loaded = [pageOf(2)]) => {
+  const asked: number[] = [];
+  return loadPagesThrough({
+    loaded,
+    first: [{ _id: 'p1' }],
+    target,
+    nextPage: (extraPages) => nextPageOf({ ...base, total: 200, extraPages }),
+    fetchPage: async (page) => {
+      asked.push(page);
+      if (page === failAt) throw new Error('down');
+      return pageOf(page);
+    },
+  }).then((answer) => ({ ...answer, asked }));
+};
+
+test('loadPagesThrough: loads the missing pages in order and drops repeats', async () => {
+  const answer = await through(4);
+  assert.deepEqual(answer.asked, [3, 4]);
+  assert.deepEqual(
+    answer.pages.map((page) => page.page),
+    [2, 3, 4],
+  );
+  assert.deepEqual(answer.pages[1].results, [{ _id: 'p3' }]);
+  assert.equal(answer.failed, false);
+});
+
+test('loadPagesThrough: a loaded target asks nothing', async () => {
+  assert.deepEqual((await through(2)).asked, []);
+});
+
+test('loadPagesThrough: a failed page keeps the pages before it', async () => {
+  const answer = await through(5, 4);
+  assert.deepEqual(answer.asked, [3, 4]);
+  assert.deepEqual(
+    answer.pages.map((page) => page.page),
+    [2, 3],
+  );
+  assert.equal(answer.failed, true);
 });
 
 test('listWithLoaded: loaded tab pages follow the tab first page, never the All page', () => {
@@ -79,6 +111,18 @@ test('nextPageOf: stops at the last page inside the result window', () => {
   assert.equal(nextPageOf({ ...wide, extraPages: 399 }), null);
   assert.equal(nextPageOf({ ...wide, limit: 30, extraPages: 331 }), 333);
   assert.equal(nextPageOf({ ...wide, limit: 30, extraPages: 332 }), null);
+});
+
+test('statusFor: a load state belongs to the search that started it', () => {
+  const status = { key: 'a', loading: true, failed: true };
+  assert.deepStrictEqual(statusFor(status, 'a'), {
+    loading: true,
+    failed: true,
+  });
+  assert.deepStrictEqual(statusFor(status, 'b'), {
+    loading: false,
+    failed: false,
+  });
 });
 
 test('freshPages: remembered pages older than the first page are dropped', () => {
