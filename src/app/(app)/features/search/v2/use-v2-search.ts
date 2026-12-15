@@ -220,35 +220,6 @@ export function useV2Prefetch() {
   );
 }
 
-export function v2PrefetchOptions(
-  input: Omit<Parameters<typeof v2SearchQueryOptions>[0], 'enabled'>,
-) {
-  return { ...v2SearchQueryOptions({ ...input, enabled: true }), retry: false };
-}
-
-export function useV2Prefetch() {
-  const { params } = useV2Url();
-  const { tenantId, search } = useAppConfig();
-  const locale = useV2Locale();
-  const queryClient = useQueryClient();
-  return useCallback(
-    async (changes: V2Changes) => {
-      const callString = v2CallString(nextV2Params(params, changes));
-      await queryClient
-        .fetchQuery(
-          v2PrefetchOptions({
-            tenantId,
-            locale,
-            callString,
-            limit: search.resultsLimit,
-          }),
-        )
-        .catch(() => undefined);
-    },
-    [params, queryClient, tenantId, search.resultsLimit, locale],
-  );
-}
-
 export function useV2Navigate() {
   const { params, needs, passedNeeds, asked } = useV2Url();
   const appConfig = useAppConfig();
