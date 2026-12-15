@@ -110,3 +110,58 @@ test.describe('question at 390px', () => {
     await expect(page.getByTestId('result-rank').first()).toBeInViewport();
   });
 });
+
+for (const place of ['a', 'b'] as const) {
+  test.describe(`question place ${place} at 1280px`, () => {
+    test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
+    test.use({ viewport: { width: 1280, height: 800 } });
+
+    test('no jump: results stay put, one question, a small bar under the header', async ({
+      page,
+    }) => {
+      await page.goto(`${searchUrl('food and rent')}&qplace=${place}`, {
+        waitUntil: 'networkidle',
+      });
+      const question = page
+        .getByTestId('search-refine-question')
+        .filter({ visible: true });
+      await expect(question).toHaveCount(1, { timeout: SEARCH_NAV_TIMEOUT_MS });
+      const firstCard = page.getByTestId('result-rank').first();
+      await expect(firstCard).toBeInViewport();
+      await expect(page.locator('#filter-panel')).toBeInViewport();
+      await expect(page.getByTestId('question-placeholder')).toHaveCount(
+        place === 'a' ? 1 : 0,
+      );
+
+      const cardTop = () =>
+        firstCard.evaluate((el) => {
+          let scroller = el.parentElement;
+          while (
+            scroller &&
+            !/auto|scroll/.test(getComputedStyle(scroller).overflowY)
+          )
+            scroller = scroller.parentElement;
+          return el.getBoundingClientRect().top + (scroller?.scrollTop ?? 0);
+        });
+      const before = await cardTop();
+
+      await question.evaluate((card) => {
+        let scroller = card.parentElement;
+        while (
+          scroller &&
+          !/auto|scroll/.test(getComputedStyle(scroller).overflowY)
+        )
+          scroller = scroller.parentElement;
+        scroller?.scrollBy(0, card.getBoundingClientRect().bottom + 200);
+      });
+
+      await expect(page.getByTestId('question-dock')).toBeVisible();
+      await expect(
+        page.locator('#filter-panel').getByTestId('search-refine-question'),
+      ).toBeVisible();
+      await expect(question).toHaveCount(1);
+      await expect(page.getByTestId('question-placeholder')).toHaveCount(0);
+      expect(await cardTop()).toBe(before);
+    });
+  });
+}

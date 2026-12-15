@@ -182,6 +182,25 @@ a:not(:has(> button:only-child)):not([class*='bg-']):not(.border) {
   }
 }
 
-html[data-question-moving] {
-  view-transition-name: none;
+@keyframes question-expand {
+  from {
+    max-height: var(--question-from, 0);
+    opacity: 0.4;
+    overflow: hidden;
+  }
+  to {
+    max-height: 80rem;
+    opacity: 1;
+    overflow: hidden;
+  }
+}
+
+.question-expand {
+  animation: question-expand 220ms ease-out backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .question-expand {
+    animation: none;
+  }
 }
