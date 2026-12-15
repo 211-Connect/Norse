@@ -74,7 +74,7 @@ export function MapContainer({ phoneView = false }: { phoneView?: boolean }) {
   const [headerHeight, setHeaderHeight] = useState(0);
   const mapRef = useRef<HTMLDivElement>(null);
 
-  const { t, i18n } = useTranslation('page-search');
+  const { i18n } = useTranslation('page-search');
   const {
     results,
     totalResults,

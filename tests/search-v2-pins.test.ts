@@ -168,7 +168,8 @@ test('buildPinsUrl: drops a value the list request drops, so a bad link still ge
   const incoming = new URLSearchParams(
     'query=food&urgency=U-9&clarify=maybe&distance=ten&coords=-76.1,43.0',
   );
-  const pins = new URL(buildPinsUrl('http://api', incoming, 'T-1')).searchParams;
+  const pins = new URL(buildPinsUrl('http://api', incoming, 'T-1'))
+    .searchParams;
   assert.equal(pins.has('urgency'), false);
   assert.equal(pins.has('clarify'), false);
   assert.equal(pins.get('distance'), '0');

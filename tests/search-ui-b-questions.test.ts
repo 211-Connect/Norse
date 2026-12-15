@@ -122,6 +122,10 @@ test('preselected options start ticked on the results card and in the guide alik
     'features/search/components/search-follow-up.tsx',
     'shared/components/search/search-guide.tsx',
   ]) {
-    assert.match(read(`${APP}${file}`), /useAnswerPicks\(\s*question\??\.id,\s*preselectedLabels\(/, file);
+    assert.match(
+      read(`${APP}${file}`),
+      /useAnswerPicks\(\s*question\??\.id,\s*preselectedLabels\(/,
+      file,
+    );
   }
 });

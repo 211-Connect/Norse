@@ -43,7 +43,10 @@ export function ResultsToolbarV2({ tools }: { tools: ReactNode | null }) {
       className="bg-background isolate before:absolute before:inset-0 before:-z-10 before:bg-primary/5 after:absolute after:inset-0 after:-z-10 after:bg-muted/40 -mx-2.5 flex min-w-0 flex-col gap-2 relative border-b px-2.5 py-1.5 shadow-sm lg:sticky lg:-top-2.5 lg:-mt-2.5 lg:z-20"
       data-testid="results-bar"
     >
-      <NeedTabsFailedNotice failed={failed === true} className="max-md:hidden" />
+      <NeedTabsFailedNotice
+        failed={failed === true}
+        className="max-md:hidden"
+      />
       <div className="flex min-w-0 items-center gap-2">
         <ResultsSortV2 />
         {tabs.length > 0 && (

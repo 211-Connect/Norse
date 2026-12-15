@@ -60,7 +60,8 @@ const HELP: Record<string, HelpText> = {
   },
 };
 
-export const hotlineHelp = (line: Hotline): HelpText | undefined => HELP[dialDigits(line.number)];
+export const hotlineHelp = (line: Hotline): HelpText | undefined =>
+  HELP[dialDigits(line.number)];
 
 const DEFAULT_LABEL_KEYS: Record<string, string> = {
   'Emergency: call 911': 'v2_hotline_emergency',
