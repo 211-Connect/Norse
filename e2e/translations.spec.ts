@@ -12,6 +12,7 @@ import {
   markFirstNEnabledFilters,
   openTopicSearch,
   performSearch,
+  skipOnV2SearchTenants,
   switchLanguage,
   test,
   waitForSearchResultsSettled,
@@ -22,6 +23,8 @@ import {
 } from './fixtures/tenants';
 import { UI_SHELL_TIMEOUT_MS } from './timeouts';
 import { baseURL } from '../playwright.config';
+
+skipOnV2SearchTenants();
 
 test.describe('Language Persistence And Results Button', () => {
   test.beforeEach(async ({ page }) => {

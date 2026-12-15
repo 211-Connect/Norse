@@ -8,6 +8,7 @@ import {
   expectSearchDialogDismissed,
   goHome,
   isSearchResultsListUrl,
+  skipOnV2SearchTenants,
   test,
 } from './helpers';
 import {
@@ -17,6 +18,8 @@ import {
   KEYBOARD_UI_STABILITY_MS,
   UI_SHELL_TIMEOUT_MS,
 } from './timeouts';
+
+skipOnV2SearchTenants();
 
 // A real place within the current tenant's service area (see
 // `TenantFixture.testLocation`) - not a single shared city, since a location

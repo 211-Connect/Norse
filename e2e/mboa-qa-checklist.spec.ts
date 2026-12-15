@@ -30,6 +30,7 @@ import {
   chooseLocationFromSearchPage,
   clickHeaderHome,
   expect,
+  expectLocalFavorites,
   expectLocationBelowSearch,
   expectNoLocationBelowSearch,
   expectOnHomePage,
@@ -38,7 +39,6 @@ import {
   expectSearchBarText,
   expectSortLabel,
   favoriteTopResultsLocally,
-  expectLocalFavorites,
   getAutocompleteOptionInGroup,
   getFilterCheckboxByLabel,
   getFilterOptionCount,
@@ -54,6 +54,7 @@ import {
   openSearchDialog,
   resetLocalFavoritesStorage,
   selectSortOption,
+  skipOnV2SearchTenants,
   submitSearchDialog,
   switchLanguage,
   test,
@@ -65,6 +66,8 @@ import {
   PAGE_LOAD_TIMEOUT_MS,
   UI_SHELL_TIMEOUT_MS,
 } from './timeouts';
+
+skipOnV2SearchTenants();
 
 test.skip(
   getCurrentTenantKey() !== 'MBOA',

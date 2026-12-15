@@ -1,6 +1,8 @@
 import {
+  V1_SEARCH_ONLY_SKIP_REASON,
   getRequiredOrganizationFixture,
   isOrganizationSearchEnabledForCurrentTenant,
+  isV2SearchEnabledForCurrentTenant,
 } from './fixtures/tenants';
 import {
   expect,
@@ -49,6 +51,8 @@ test.describe('Organization search (real data, no mocks)', () => {
   test('selecting an organization from the autocomplete searches by name and returns results', async ({
     page,
   }) => {
+    test.skip(isV2SearchEnabledForCurrentTenant(), V1_SEARCH_ONLY_SKIP_REASON);
+
     await goHome(page);
 
     const trigger = page.getByTestId('search-trigger').first();

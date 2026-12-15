@@ -12,12 +12,15 @@ import {
   goHome,
   isSearchResourceDetailUrl,
   performSearch,
+  skipOnV2SearchTenants,
   test,
   waitForMapPinsLoaded,
   waitForSearchResultsSettled,
   zoomInUntilCountsShow,
 } from './helpers';
 import { ASYNC_UI_TIMEOUT_MS, UI_SHELL_TIMEOUT_MS } from './timeouts';
+
+skipOnV2SearchTenants();
 
 /**
  * Every result on the search map (`showAllResultsOnMap`, docs/map-pins.md):

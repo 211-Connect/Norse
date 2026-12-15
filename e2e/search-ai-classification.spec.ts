@@ -5,12 +5,19 @@ import {
   getRequiredAiScenarioQueries,
   isAiSearchEnabledForCurrentTenant,
 } from './fixtures/tenants';
-import { getResultTotalNumber, goHome, test } from './helpers';
+import {
+  getResultTotalNumber,
+  goHome,
+  skipOnV2SearchTenants,
+  test,
+} from './helpers';
 import {
   ASYNC_UI_TIMEOUT_MS,
   SEARCH_NAV_TIMEOUT_MS,
   UI_SHELL_TIMEOUT_MS,
 } from './timeouts';
+
+skipOnV2SearchTenants();
 
 /**
  * Real, unmocked coverage of the AI classification search flow (Decision

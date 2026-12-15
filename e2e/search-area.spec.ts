@@ -8,11 +8,14 @@ import {
   expectPageUrl,
   getResultTotalNumber,
   LOCALE,
+  skipOnV2SearchTenants,
   submitSearchDialog,
   test,
   waitForSearchResultsSettled,
 } from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS, UI_SHELL_TIMEOUT_MS } from './timeouts';
+
+skipOnV2SearchTenants();
 
 /**
  * Area search (docs/area-search.md): a state, county, city or ZIP picked in

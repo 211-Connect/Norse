@@ -1,6 +1,10 @@
 import { test as playwrightTest, expect } from '@playwright/test';
 
-import { getPublicBaseUrl } from '../fixtures/tenants';
+import {
+  V1_SEARCH_ONLY_SKIP_REASON,
+  getPublicBaseUrl,
+  isV2SearchEnabledForCurrentTenant,
+} from '../fixtures/tenants';
 import { applyE2eBypass, e2eBypassHeaders } from './e2e-bypass';
 
 export * from './auth';
@@ -40,5 +44,10 @@ const test = playwrightTest.extend({
     await request.dispose();
   },
 });
+
+/** File-level skip for specs that drive the v1 search UI. */
+export function skipOnV2SearchTenants() {
+  test.skip(isV2SearchEnabledForCurrentTenant(), V1_SEARCH_ONLY_SKIP_REASON);
+}
 
 export { test, expect };

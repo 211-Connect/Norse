@@ -33,6 +33,10 @@ import {
   waitForFavoriteOnListPage,
   waitForFavoriteToBeAbsentOnListPage,
 } from './helpers';
+import {
+  V1_SEARCH_ONLY_SKIP_REASON,
+  isV2SearchEnabledForCurrentTenant,
+} from './fixtures/tenants';
 import { AUTH_STORAGE_STATE_PATH, hasTestCredentials } from './env';
 import { ASYNC_UI_TIMEOUT_MS, UI_SHELL_TIMEOUT_MS } from './timeouts';
 
@@ -147,6 +151,8 @@ test.describe('Favorites Feature (Authenticated)', () => {
   test('should add a resource to the favorite list from search results', async ({
     page,
   }) => {
+    test.skip(isV2SearchEnabledForCurrentTenant(), V1_SEARCH_ONLY_SKIP_REASON);
+
     const { link, name } = await searchAndGetFirstResult(page, {
       query: 'food',
       query_label: 'food',

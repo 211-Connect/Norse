@@ -583,6 +583,9 @@ export function isV2SearchEnabledForCurrentTenant(): boolean {
   return getCurrentTenant().v2SearchEnabled[getCurrentTenantEnv()];
 }
 
+export const V1_SEARCH_ONLY_SKIP_REASON =
+  'V1 search flow; this tenant has v2 search on (enableV2Api)';
+
 export function hasFacetsForCurrentTenant(): boolean {
   return getCurrentTenant().hasFacets;
 }

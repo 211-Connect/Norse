@@ -38,25 +38,28 @@ import {
   goHome,
   goToFavorites,
   goToLocalFavorites,
-  newBypassContext,
   isSearchResourceDetailUrl,
   loginViaKeycloak,
+  newBypassContext,
   openFavoriteListByName,
   openGuidedSearchTopic,
   resetLocalFavoritesStorage,
+  skipOnV2SearchTenants,
   submitKeycloakCredentials,
   test,
   toSingleRegexLiteral,
   waitForFavoriteListPage,
   waitForFavoriteOnListPage,
-  waitForFavoriteToBeAbsentOnListPage,
   waitForFavoritesDialogReady,
+  waitForFavoriteToBeAbsentOnListPage,
 } from './helpers';
 import {
   ASYNC_UI_TIMEOUT_MS,
   FAVORITES_PERSISTENCE_TIMEOUT_MS,
   UI_SHELL_TIMEOUT_MS,
 } from './timeouts';
+
+skipOnV2SearchTenants();
 
 /**
  * Name the API gives the list it creates from synced local favorites

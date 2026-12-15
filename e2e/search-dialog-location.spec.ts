@@ -12,6 +12,7 @@ import {
   goHome,
   LOCALE,
   openTopicSearch,
+  skipOnV2SearchTenants,
   switchLanguage,
   test,
   waitForSearchResultsSettled,
@@ -21,6 +22,8 @@ import {
   SEARCH_NAV_TIMEOUT_MS,
   UI_SHELL_TIMEOUT_MS,
 } from './timeouts';
+
+skipOnV2SearchTenants();
 
 /**
  * Regression coverage for the search-dialog location bugs:

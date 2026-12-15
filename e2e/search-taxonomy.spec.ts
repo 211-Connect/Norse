@@ -17,6 +17,7 @@ import {
   parseTotalFromResultText,
   performSearch,
   searchAndGetFirstResult,
+  skipOnV2SearchTenants,
   switchLanguage,
   test,
   waitForFilterPanelInteractive,
@@ -26,6 +27,8 @@ import {
   SEARCH_NAV_TIMEOUT_MS,
   UI_SHELL_TIMEOUT_MS,
 } from './timeouts';
+
+skipOnV2SearchTenants();
 
 const BROAD_QUERIES = ['food', 'housing', 'health', 'shelter'];
 

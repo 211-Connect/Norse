@@ -8,9 +8,12 @@ import {
   performSearch,
   resetLocalFavoritesStorage,
   searchAndGetFirstResult,
+  skipOnV2SearchTenants,
   test,
 } from './helpers';
 import { ASYNC_UI_TIMEOUT_MS, UI_SHELL_TIMEOUT_MS } from './timeouts';
+
+skipOnV2SearchTenants();
 
 /**
  * Favorites the search result at `index` in the currently rendered results

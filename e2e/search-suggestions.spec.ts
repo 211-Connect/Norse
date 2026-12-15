@@ -1,5 +1,13 @@
-import { expect, goHome, openSearchDialog, test } from './helpers';
+import {
+  expect,
+  goHome,
+  openSearchDialog,
+  skipOnV2SearchTenants,
+  test,
+} from './helpers';
 import { ASYNC_UI_TIMEOUT_MS, AUTOCOMPLETE_TIMEOUT_MS } from './timeouts';
+
+skipOnV2SearchTenants();
 
 function normalizeOptionText(text: string): string {
   return text.replace(/\s+/g, ' ').trim();
