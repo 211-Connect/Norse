@@ -87,19 +87,23 @@ function trackPageRequests(page: Page) {
   return asked;
 }
 
-async function openResultsWithTarget(page: Page) {
-  const loaded = await openResults(page);
+async function searchPage(page: Page, number: number) {
   const url = new URL('/api/v2-search', baseURL);
   url.search = new URL(searchUrl()).search;
   url.searchParams.set('limit', String(PAGE_SIZE));
   url.searchParams.set('locale', 'en');
   url.searchParams.set('include_pins', 'true');
-  url.searchParams.set('page', String(TARGET_PAGE));
+  url.searchParams.set('page', String(number));
   const body = await (await page.request.get(url.href)).json();
   const hitIds: string[] = body.search.hits.hits.map(
     (hit: { _id: string }) => hit._id,
   );
-  return { loaded, hitIds, pins: body.pins as Pin[] };
+  return { hitIds, pins: body.pins as Pin[] };
+}
+
+async function openResultsWithTarget(page: Page) {
+  const loaded = await openResults(page);
+  return { loaded, ...(await searchPage(page, TARGET_PAGE)) };
 }
 
 const mercatorY = (lat: number) =>
@@ -166,7 +170,7 @@ async function expectBelowStickyBar(page: Page) {
   expect(gap).toBeGreaterThanOrEqual(0);
 }
 
-for (const viewport of VIEWPORTS) {
+for (const viewport of VIEWPORTS.slice(0, 1)) {
   test.describe(`v2 pin click past the loaded results at ${viewport.width}px`, () => {
     test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
     test.use({ viewport });
@@ -203,24 +207,143 @@ for (const viewport of VIEWPORTS) {
         before,
       );
     });
-
-    test('opens the service page when a page on the way fails', async ({
-      page,
-    }) => {
-      await page.route(/\/api\/v2-search.*[?&]page=2(&|$)/, (route) =>
-        route.fulfill({ status: 500, body: '{}' }),
-      );
-      const { hitIds, pins } = await openResultsWithTarget(page);
-      const target = await placeOfTarget(page, hitIds, pins);
-
-      await page.mouse.click(target.x, target.y);
-
-      await expect(page).toHaveURL(new RegExp(`/search/${target.pageId}`), {
-        timeout: UI_SHELL_TIMEOUT_MS,
-      });
-    });
   });
 }
+
+const pinCard = (page: Page) => page.getByTestId('pin-card');
+
+async function mapBounds(page: Page) {
+  await page.waitForTimeout(1000);
+  return getSearchMap(page).getAttribute('data-map-bounds');
+}
+
+const SHORT_PAGE = 5;
+
+async function serveShortFirstPage(page: Page) {
+  const served = {
+    hitIds: [] as string[],
+    pins: [] as Pin[],
+    limit: 0,
+    holdsBack: true,
+    releaseLaterPages: () => {
+      served.holdsBack = false;
+    },
+  };
+  await page.route(/\/api\/v2-search/, async (route) => {
+    const url = new URL(route.request().url());
+    const isLater = url.searchParams.has('page');
+    if (isLater && served.holdsBack) return route.abort();
+    url.searchParams.delete('page');
+    const response = await route.fetch({ url: url.href });
+    const body = await response.json();
+    served.limit = Number(url.searchParams.get('limit'));
+    served.pins = body.pins;
+    served.hitIds = body.search.hits.hits.map(
+      (hit: { _id: string }) => hit._id,
+    );
+    if (!isLater) {
+      body.search.hits.hits = body.search.hits.hits.slice(0, SHORT_PAGE);
+      body.search.hits.total = { value: served.limit + served.hitIds.length };
+    }
+    return route.fulfill({ response, json: body });
+  });
+  return served;
+}
+
+async function rankOnCard(page: Page, id: string) {
+  const text = await page
+    .locator(`[id="${id}"] [data-testid="result-rank"]`)
+    .textContent();
+  return text!.replace(/\D/g, '');
+}
+
+async function expectPinCard(page: Page, rank: string) {
+  const card = pinCard(page);
+  await expect(card).toBeInViewport({ timeout: UI_SHELL_TIMEOUT_MS });
+  await expect(card.getByTestId('pin-card-rank')).toHaveText(`#${rank}`);
+  await expect(card.getByTestId('pin-card-description')).not.toBeEmpty();
+  await expect(card.getByRole('button')).toHaveCount(0);
+  await expect(card.getByRole('link')).toHaveCount(1);
+  await expect(card.getByRole('link', { name: 'See more' })).toBeVisible();
+}
+
+test.describe('a tap on a phone pin at 390px', () => {
+  test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
+  test.use({ viewport: VIEWPORTS[1], hasTouch: true });
+
+  test('opens a popup on the map, and Back from See more keeps the view', async ({
+    page,
+  }) => {
+    const { pins } = await openResultsWithTarget(page);
+    await expect(cards(page).first()).toBeAttached();
+    const loaded = await cardIds(page);
+    const target = await placeOfTarget(page, loaded, pins);
+    const rank = await rankOnCard(page, target.id);
+
+    await page.touchscreen.tap(target.x, target.y);
+
+    await expectPinCard(page, rank);
+    await expect(getSearchMap(page)).toBeVisible();
+    const box = (await pinCard(page).boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(VIEWPORTS[1].width);
+    const framed = await mapBounds(page);
+
+    const popup = (await pinCard(page).boundingBox())!;
+    const from = popup.y > 250 ? 220 : popup.y + popup.height + 40;
+    await page.mouse.move(200, from);
+    await page.mouse.down();
+    await page.mouse.move(150, from - 40, { steps: 8 });
+    await page.mouse.up();
+    const panned = await mapBounds(page);
+    expect(panned).not.toBe(framed);
+    await pinCard(page).getByRole('link', { name: 'See more' }).tap();
+    await expect(page).toHaveURL(new RegExp(`/search/${target.pageId}`), {
+      timeout: UI_SHELL_TIMEOUT_MS,
+    });
+
+    await page.goBack();
+
+    await expect(getSearchMap(page)).toBeVisible({
+      timeout: UI_SHELL_TIMEOUT_MS,
+    });
+    await expect(getSearchMap(page)).toHaveAttribute('data-map-bounds', /,/, {
+      timeout: UI_SHELL_TIMEOUT_MS,
+    });
+    await page.waitForTimeout(3000);
+    expect(await mapBounds(page)).toBe(panned);
+  });
+
+  test('numbers a result the list has not loaded, and stays on the map', async ({
+    page,
+  }) => {
+    const served = await serveShortFirstPage(page);
+    await openResults(page);
+    await expect(cards(page).first()).toBeAttached();
+    const loaded = await cardIds(page);
+    const target = await placeOfTarget(
+      page,
+      served.hitIds.filter((id) => !loaded.includes(id)),
+      served.pins,
+    );
+    served.releaseLaterPages();
+
+    await page.touchscreen.tap(target.x, target.y);
+
+    const number = pinCard(page).getByTestId('pin-card-rank');
+    await expect(number).toBeInViewport({ timeout: UI_SHELL_TIMEOUT_MS });
+    const rank = (await number.textContent())!.slice(1);
+    expect(Number(rank)).toBeGreaterThan(SHORT_PAGE);
+    await expectPinCard(page, rank);
+    await expect(getSearchMap(page)).toBeVisible();
+
+    await page
+      .getByTestId('results-view-toggle')
+      .getByRole('button', { name: 'List' })
+      .tap();
+    expect(await rankOnCard(page, target.id)).toBe(rank);
+  });
+});
 
 test.describe('a tap on a pin with several names at 390px', () => {
   test.use({ viewport: VIEWPORTS[1], hasTouch: true });
@@ -275,8 +398,58 @@ test.describe('a tap on a pin with several names at 390px', () => {
     await page.touchscreen.tap(spot!.x, spot!.y);
     await page.waitForTimeout(1500);
 
-    await expect(map.locator('.maplibregl-popup button')).toHaveCount(
-      spot!.names,
+    const names = map.locator('.maplibregl-popup button');
+    await expect(names).toHaveCount(spot!.names);
+    const name = (await names.first().textContent())!;
+    await names.first().tap();
+
+    const card = page.getByTestId('pin-card');
+    await expect(card).toContainText(name, { timeout: UI_SHELL_TIMEOUT_MS });
+    await expect(card.getByRole('link', { name: 'See more' })).toBeVisible();
+    await expect(map).toBeVisible();
+  });
+});
+
+test.describe('a pin click past a short first page at 1280px', () => {
+  test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
+  test.use({ viewport: VIEWPORTS[0] });
+
+  test('loads the list through the result and picks its card', async ({
+    page,
+  }) => {
+    const served = await serveShortFirstPage(page);
+    await openResults(page);
+    const loaded = await cardIds(page);
+    const target = await placeOfTarget(
+      page,
+      served.hitIds.filter((id) => !loaded.includes(id)),
+      served.pins,
     );
+    served.releaseLaterPages();
+
+    await page.mouse.click(target.x, target.y);
+
+    await expect(picked(page)).toHaveAttribute('id', target.id, {
+      timeout: UI_SHELL_TIMEOUT_MS,
+    });
+    await expect(pinCard(page)).toHaveCount(0);
+  });
+
+  test('stays on the results when a later page fails to load', async ({
+    page,
+  }) => {
+    const served = await serveShortFirstPage(page);
+    await openResults(page);
+    const loaded = await cardIds(page);
+    const target = await placeOfTarget(
+      page,
+      served.hitIds.filter((id) => !loaded.includes(id)),
+      served.pins,
+    );
+
+    await page.mouse.click(target.x, target.y);
+    await page.waitForTimeout(5000);
+
+    expect(new URL(page.url()).pathname).toMatch(/\/search$/);
   });
 });

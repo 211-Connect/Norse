@@ -13,7 +13,6 @@ import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import {
   AnalyticsEvent,
   AnalyticsTools,
-  setPendingResourceEntry,
   trackEvent,
 } from '@/app/(app)/shared/lib/analytics';
 import { cn } from '@/app/(app)/shared/lib/utils';
@@ -24,11 +23,10 @@ import {
 import { searchCoordinatesAtom } from '@/app/(app)/shared/store/search';
 
 import { ActionTooltip, websiteHost } from './action-tooltip';
-import { useResultNavFromClick } from '../../hooks/useNavFrom';
 import { addressLineSaysVirtual } from '../../utils/virtual';
 import { roundedMilesText } from '../../utils/fold-miles';
 import { useCompactCard } from './compact-card-context';
-import { useResourceCardEntry } from './use-resource-card-entry';
+import { DetailsLink } from './details-link';
 import { SearchCardComponentProps } from './types';
 
 const FULL_ROW_COLUMNS = 'grid-cols-3';
@@ -65,17 +63,14 @@ export function ActionButtonsComponent({
   const { t } = useTranslation('common');
   const appConfig = useAppConfig();
   const searchCoords = useAtomValue(searchCoordinatesAtom);
-  const entry = useResourceCardEntry();
-  const setNavFrom = useResultNavFromClick(result);
-  const viewDetailsText =
-    appConfig.search.texts?.viewDetailsText || t('call_to_action.view_details');
   const viewDetailsButtonVariant =
     appConfig.search.texts?.viewDetailsButtonVariant ?? 'ghost';
 
   const roundedDistance = roundedMilesText(distance);
 
   const detailsLink = (
-    <Link
+    <DetailsLink
+      result={result}
       className={cn(
         compact ? 'min-h-8 w-full gap-1 px-1 py-2' : 'flex-1 gap-1',
         'text-primary',
@@ -83,20 +78,7 @@ export function ActionButtonsComponent({
           variant: compact ? 'highlight' : viewDetailsButtonVariant,
         }),
       )}
-      href={`/search/${result.id}`}
-      onClick={(event) => {
-        setNavFrom(event);
-        setPendingResourceEntry(result.id, entry);
-        trackEvent(AnalyticsEvent.ResourceDetailsClick, AnalyticsTools.Matomo, {
-          resourceId: String(result.id),
-          entry,
-        });
-      }}
-      aria-label={`${viewDetailsText}: ${result.name}`}
-      prefetch={false}
-    >
-      {viewDetailsText}
-    </Link>
+    />
   );
 
   const withTooltip = (text: string, node: ReactNode, copyValue?: string) =>
