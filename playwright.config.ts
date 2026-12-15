@@ -99,6 +99,119 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      name: 'v2-location-box',
+      testMatch: ['**/search-v2-location-box.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-map-card-link',
+      testMatch: ['**/search-v2-map-card-link.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-need-tab-switch',
+      testMatch: ['**/search-v2-need-tab-switch.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-shared-pin-counts',
+      testMatch: ['**/search-v2-shared-pin-counts.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-walk-1209am',
+      testMatch: ['**/search-v2-walk-1209am.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-answered-question',
+      testMatch: ['**/search-v2-answered-question.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-answers-back',
+      testMatch: ['**/search-v2-answers-back.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-skip-to-results-label',
+      testMatch: ['**/search-v2-skip-to-results-label.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-sign-off',
+      testMatch: [
+        '**/search-v2-skyler-1214.spec.ts',
+        '**/search-v2-skyler-walk2.spec.ts',
+      ],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-question-scroll',
+      testMatch: ['**/search-v2-question-scroll.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-crisis-layout',
+      testMatch: ['**/search-v2-crisis-layout.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-mobile-toolbar',
+      testMatch: ['**/search-v2-mobile-toolbar.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-sticky-back-1209',
+      testMatch: ['**/search-v2-sticky-back-1209.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-walk-1209',
+      testMatch: ['**/search-v2-walk-1209.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-map-framing',
+      testMatch: ['**/search-v2-map-framing.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-pin-loads-below',
+      testMatch: ['**/search-v2-pin-loads-below.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-mobile-map-1209',
+      testMatch: ['**/search-v2-mobile-map-1209.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-sheet-1209',
+      testMatch: ['**/search-v2-sheet-1209.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-filter-speed',
+      testMatch: ['**/search-v2-filter-speed.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-walk-bugs-1214',
+      testMatch: ['**/search-v2-walk-bugs-1214.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-load-jump',
+      testMatch: ['**/search-v2-load-jump.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-break-it',
+      testMatch: ['**/search-v2-break-it*.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       name: 'search-dialog-location',
       testMatch: ['**/search-dialog-location.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },

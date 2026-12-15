@@ -1,0 +1,29 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import {
+  requestStillOpen,
+  type RequestedFilters,
+} from '../src/app/(app)/features/search/components/filter/filter-request';
+
+const before = JSON.stringify({ focus_population: ['Hispanic'] });
+const after = JSON.stringify({
+  focus_population: ['Hispanic', 'Veterans'],
+});
+const click: RequestedFilters = {
+  onUrl: before,
+  filters: { focus_population: ['Hispanic', 'Veterans'] },
+};
+
+test('a filter click shows its filters while the URL has not moved', () => {
+  assert.equal(requestStillOpen(click, before), click);
+});
+
+test('the request closes once the URL moves', () => {
+  assert.equal(requestStillOpen(click, after), null);
+});
+
+test('Back to the URL before the click shows the URL filters, not the old click', () => {
+  const kept = requestStillOpen(click, after);
+  assert.equal(requestStillOpen(kept, before), null);
+});

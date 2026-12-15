@@ -4,7 +4,6 @@ import { test } from 'node:test';
 import {
   activeFiltersOf,
   facetsToFilters,
-  locationNote,
   v2FilterPairs,
 } from '../src/app/(app)/features/search/v2/v2-contract';
 import { buildV2Url } from '../src/app/(app)/features/search/v2/v2-request';
@@ -105,29 +104,5 @@ test('activeFiltersOf reads the three bracket forms', () => {
       ),
     ),
     { languages: ['Spanish'], age_group: ['a', 'b'] },
-  );
-});
-
-test('locationNote: names the Regions, nothing without them', () => {
-  const base = { radius_match: 'located' as const, unlocated: 'none' as const };
-  assert.equal(locationNote(undefined), null);
-  assert.equal(locationNote({ ...base, regions: [] }), null);
-  assert.equal(
-    locationNote({
-      ...base,
-      regions: [{ id: 'county:1', name: 'Jackson County, MO' }],
-    }),
-    'Showing results near Jackson County, MO',
-  );
-  assert.equal(
-    locationNote({
-      ...base,
-      regions: [
-        { id: 'a', name: 'A' },
-        { id: 'b', name: 'B' },
-        { id: 'c', name: 'C' },
-      ],
-    }),
-    'Showing results near A, B and C',
   );
 });

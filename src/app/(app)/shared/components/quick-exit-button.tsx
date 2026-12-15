@@ -4,15 +4,14 @@ import { useAtomValue } from 'jotai';
 
 import { useAppConfig } from '../hooks/use-app-config';
 import { cn } from '../lib/utils';
-import { emergencyPopupOpenAtom, searchGuideOpenAtom } from '../store/dialogs';
+import { searchGuideOpenAtom } from '../store/dialogs';
 import { QUICK_EXIT_CLASSNAME, SafeExitLink } from './safe-exit-link';
 
 export function QuickExitButton() {
   const safeExit = useAppConfig().header.safeExit;
-  const popupOpen = useAtomValue(emergencyPopupOpenAtom);
   const guideOpen = useAtomValue(searchGuideOpenAtom);
 
-  if (!safeExit?.enabled || popupOpen) return null;
+  if (!safeExit?.enabled) return null;
 
   return (
     <SafeExitLink

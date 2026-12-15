@@ -65,3 +65,48 @@ export async function navigateToSearchWithCoords(
     );
   }
 }
+
+const PLACE_CENTER_TOLERANCE_DEGREES = 0.01;
+
+export function isPlaceCenter(
+  coordinates: readonly number[] | null | undefined,
+  center: readonly number[] | null | undefined,
+): boolean {
+  if (!coordinates || !center || coordinates.length < 2 || center.length < 2)
+    return false;
+  return (
+    Math.abs(coordinates[0] - center[0]) <= PLACE_CENTER_TOLERANCE_DEGREES &&
+    Math.abs(coordinates[1] - center[1]) <= PLACE_CENTER_TOLERANCE_DEGREES
+  );
+}
+
+/**
+ * Server-only: a link that names a place and carries that place's center as coords (`location=Seattle&coords=...`)
+ * is the place itself, so it is searched as its area like a picked suggestion. Any other coords stay a point.
+ */
+export async function navigateToPlaceRegion(
+  locale: string,
+  tenantId: string,
+  searchQuery: FindResourcesQuery,
+  rawParams: RawSearchParams,
+) {
+  if (!searchQuery.location || !searchQuery.coordinates) return;
+  const [place] = await forwardGeocode(searchQuery.location, {
+    locale,
+    tenantId,
+  });
+  const regionId = place?.region_id;
+  if (!regionId) return;
+  if (!isPlaceCenter(searchQuery.coordinates, place.coordinates)) return;
+  redirect(
+    rewriteSearchUrl(
+      rawParams,
+      (intent) => ({
+        ...intent,
+        region: { stated: true, value: regionId },
+        distance: { stated: false },
+      }),
+      { newSearch: false, basePath: `/${locale}` },
+    ),
+  );
+}

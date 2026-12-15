@@ -29,13 +29,12 @@ test('option count label: the wording does not say "results" (a pick does not sh
   assert.doesNotMatch(t(KEY, { count: 12 }), /result/i);
 });
 
-test('both cards draw the option count through the i18n key, not a hard-coded word', () => {
+test('neither question card draws the option count any more (B7)', () => {
   for (const file of [
     'src/app/(app)/features/search/components/search-follow-up.tsx',
     'src/app/(app)/shared/components/search/search-guide.tsx',
   ]) {
     const source = readFileSync(file, 'utf8');
-    assert.match(source, /v2_option_services_count|<OptionCount/, file);
-    assert.doesNotMatch(source, /resultCount\(option\.keeps\)/, file);
+    assert.doesNotMatch(source, /<OptionCount|Pick all that fit/, file);
   }
 });

@@ -6,11 +6,13 @@ import { cache } from 'react';
 
 import { SearchPageShell } from '@/app/(app)/features/search/components/search-page-shell';
 import { SearchResultsProvider } from '@/app/(app)/features/search/context/search-results-context';
+import { isClientNavigationRequest } from '@/lib/client-navigation';
 import { isV2Enabled } from '@/app/(app)/features/search/v2/enabled';
 import { V2SeedProvider } from '@/app/(app)/features/search/v2/use-v2-search';
 import { v2Results } from '@/app/(app)/features/search/v2/v2-results';
 import type { V2Seed } from '@/app/(app)/features/search/v2/v2-seed';
 import { fetchV2Server } from '@/app/(app)/features/search/v2/v2-server';
+import { withAppLabel } from '@/app/(app)/features/search/utils/v2-query-text';
 import {
   serverPlaceMissing,
   serverSearch,
@@ -22,10 +24,7 @@ import { ResultsEvents } from '@/app/(app)/features/search/components/results-ev
 import { DEFAULT_SEARCH_CARD_LAYOUT } from '@/app/(app)/features/search/types/card-layout-config';
 import { PageWrapper } from '@/app/(app)/shared/components/page-wrapper';
 import initTranslations from '@/app/(app)/shared/i18n/i18n';
-import {
-  FindResourcesQuery,
-  findResources,
-} from '@/app/(app)/shared/services/search-service';
+import { findResources } from '@/app/(app)/shared/services/search-service';
 import { readRefinementNavFrom } from '@/app/(app)/shared/lib/nav-from/nav-from-server';
 import type { RefinementNavFrom } from '@/app/(app)/shared/lib/nav-from/nav-from';
 import { type ResultType } from '@/app/(app)/shared/store/results';
@@ -47,9 +46,12 @@ import {
 import { landingOrigin } from '@/app/(app)/features/landing-pages/server/landing-page-data';
 import { handleLegacyDeepLinks } from '@/app/(app)/features/search/utils/handleLegacyDeepLinks';
 import { taxonomyCanonicalSearch } from '@/app/(app)/features/search/utils/taxonomyCanonical';
-import { withAreaSettings } from '@/app/(app)/features/search/utils/withAreaSettings';
 import { liftSearchRequest } from '@/app/(app)/features/search/utils/liftSearchRequest';
-import { navigateToSearchWithCoords } from '@/app/(app)/features/search/utils';
+import {
+  navigateToPlaceRegion,
+  navigateToSearchWithCoords,
+} from '@/app/(app)/features/search/utils';
+import { withAreaSettings } from '@/app/(app)/features/search/utils/withAreaSettings';
 import { getPrintableDirectoryContextParams } from '@/app/(app)/shared/utils/printableDirectorySearchContext';
 
 const log = createLogger('search-page');
@@ -64,9 +66,12 @@ const getPageData = cache(async function (
   const appConfig = await getAppConfigWithoutHost(locale);
 
   const { intent, envelope } = liftSearchRequest(rawParams);
-  const searchQuery = withAreaSettings(
-    toFindResourcesQuery(intent, { v2: appConfig.featureFlags.enableV2Api }),
-    appConfig,
+  const searchQuery = withAppLabel(
+    withAreaSettings(
+      toFindResourcesQuery(intent, { v2: appConfig.featureFlags.enableV2Api }),
+      appConfig,
+    ),
+    appConfig.featureFlags.enableV2Api === true,
   );
   const widgetId = (
     Array.isArray(rawParams.widgetId)
@@ -78,6 +83,20 @@ const getPageData = cache(async function (
   if (searchQuery.location && !searchQuery.coordinates && !searchQuery.region) {
     // The redirect re-serialises the URL as received; moving it onto the serializer is ISS-2376.
     await navigateToSearchWithCoords(
+      locale,
+      appConfig.tenantId,
+      searchQuery,
+      rawParams,
+    );
+  }
+
+  if (
+    appConfig.featureFlags.enableV2Api === true &&
+    searchQuery.location &&
+    searchQuery.coordinates &&
+    !searchQuery.region
+  ) {
+    await navigateToPlaceRegion(
       locale,
       appConfig.tenantId,
       searchQuery,
@@ -98,7 +117,7 @@ const getPageData = cache(async function (
   const limit = appConfig.search.resultsLimit;
   const { showAllResultsOnMap, searchEngine } = appConfig.search;
   const requestedPage =
-    envelope.page !== undefined ? parseInt(envelope.page) || 1 : 1;
+    envelope.page !== undefined ? Math.max(parseInt(envelope.page) || 1, 1) : 1;
   const page = showAllResultsOnMap
     ? Math.min(requestedPage, lastPageWithinPinLimit(limit))
     : requestedPage;
@@ -123,7 +142,7 @@ const getPageData = cache(async function (
   );
   const outcome = await serverSearch({
     plan,
-    isClientNavigation: (await headers()).get('rsc') === '1',
+    isClientNavigation: isClientNavigationRequest(await headers()),
     placeMissing: serverPlaceMissing(appConfig, rawParams),
     runV2: () =>
       fetchV2Server(incoming, appConfig.tenantId, locale, appConfig.search),
@@ -204,9 +223,12 @@ export const generateMetadata = async ({
   const [{ locale }, rawParams] = await Promise.all([params, searchParams]);
   const appConfig = await getAppConfigWithoutHost(locale);
   const { intent, envelope } = liftSearchRequest(rawParams);
-  const searchQuery = toFindResourcesQuery(intent, {
-    v2: appConfig.featureFlags.enableV2Api,
-  });
+  const searchQuery = withAppLabel(
+    toFindResourcesQuery(intent, {
+      v2: appConfig.featureFlags.enableV2Api,
+    }),
+    appConfig.featureFlags.enableV2Api === true,
+  );
 
   const baseTitle = appConfig.meta.title || appConfig.brand.name || '';
   const parts = [
@@ -292,6 +314,7 @@ export default async function SearchPage({
     page: currentPage,
     appConfig,
     v2Seed,
+    t,
   } = await getPageData(
     locale,
     searchParamsResult,
@@ -309,13 +332,10 @@ export default async function SearchPage({
       />
     );
     if (!v2) return page;
-    const bridge = (
-      <V2ResultsBridge widgetId={widgetId}>{page}</V2ResultsBridge>
-    );
-    return v2Seed ? (
-      <V2SeedProvider seed={v2Seed}>{bridge}</V2SeedProvider>
-    ) : (
-      bridge
+    return (
+      <V2SeedProvider seed={v2Seed}>
+        <V2ResultsBridge widgetId={widgetId}>{page}</V2ResultsBridge>
+      </V2SeedProvider>
     );
   };
   const listTotal = appConfig.search.showAllResultsOnMap
@@ -337,7 +357,11 @@ export default async function SearchPage({
       }}
       nonce={nonce}
     >
-      <h1 className="sr-only">View Search Results</h1>
+      <h1 className="sr-only">
+        {isV2Enabled(appConfig)
+          ? t('page-search:v2_results_heading', 'View Search Results')
+          : 'View Search Results'}
+      </h1>
       {!isV2Enabled(appConfig) && (
         <ResultsEvents
           results={results}

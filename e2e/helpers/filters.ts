@@ -12,6 +12,17 @@ export async function waitForFilterPanelInteractive(page: Page) {
   await expect(first).toBeEnabled({ timeout: UI_SHELL_TIMEOUT_MS });
 }
 
+export async function openFilterGroups(page: Page) {
+  const closed = page.locator(
+    '#filter-panel [data-testid="filter-group-toggle"][aria-expanded="false"]',
+  );
+  while ((await closed.count()) > 0) {
+    const toggle = closed.first();
+    if (!(await toggle.isVisible().catch(() => false))) break;
+    await toggle.click();
+  }
+}
+
 export type AppliedFilter = {
   id: string;
   expectedCount: number;
@@ -54,6 +65,7 @@ export async function getSelectedFilterIds(page: Page): Promise<string[]> {
 export async function markFiltersByIds(page: Page, filterIds: string[]) {
   const panel = page.locator('#filter-panel');
   await expect(panel).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
+  await openFilterGroups(page);
 
   for (const filterId of filterIds) {
     const checkbox = getFilterCheckboxById(page, filterId);
@@ -83,6 +95,7 @@ export async function markFirstNEnabledFilters(
 ): Promise<void> {
   const panel = page.locator('#filter-panel');
   await expect(panel).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
+  await openFilterGroups(page);
   await waitForFilterPanelInteractive(page);
   let applied = 0;
 
@@ -181,6 +194,14 @@ export async function getFilterCheckboxByLabel(
     .locator('#filter-panel')
     .getByRole('group', { name: group, exact: true });
   await expect(fieldset).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
+
+  const toggle = fieldset.getByTestId('filter-group-toggle');
+  if (
+    (await toggle.count()) > 0 &&
+    (await toggle.getAttribute('aria-expanded')) === 'false'
+  ) {
+    await toggle.click();
+  }
 
   const checkbox = fieldset.getByRole('checkbox', { name: label, exact: true });
   if ((await checkbox.count()) === 0) {

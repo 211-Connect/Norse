@@ -10,6 +10,9 @@ export interface LoadShedTenant {
   name?: string;
   logoUrl?: string;
   primaryColor?: string;
+  v2?: boolean;
+  hotlines?: { label: string; number: string }[];
+  contactNumber?: string;
 }
 
 /** Hosts are only added once resolved to a tenant; this is a safety cap. */

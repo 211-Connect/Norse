@@ -16,7 +16,11 @@ export function FilterPanelDistance({
   disabled,
   onValueChange,
   className,
-}: Pick<DistanceSelectProps, 'className' | 'disabled' | 'onValueChange'>) {
+  compact,
+}: Pick<
+  DistanceSelectProps,
+  'className' | 'disabled' | 'onValueChange' | 'compact'
+>) {
   const searchCoordinates = useAtomValue(searchCoordinatesAtom);
   const searchRegion = useAtomValue(searchRegionAtom);
   // An area search shows the radius too (miles past its outline), even
@@ -27,7 +31,12 @@ export function FilterPanelDistance({
       <SearchLocationActions
         className={cn('print:hidden', className)}
         showUseMyLocationButton={false}
-        distanceSelectProps={{ className: '', disabled, onValueChange }}
+        distanceSelectProps={{
+          className: '',
+          disabled,
+          onValueChange,
+          compact,
+        }}
       />
       <RadiusExplainer className="basis-full print:hidden" />
     </>

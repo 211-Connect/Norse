@@ -1,5 +1,6 @@
 'use client';
 
+import { useAtomValue } from 'jotai';
 import { useSearchParams } from 'next/navigation';
 import {
   createContext,
@@ -15,12 +16,33 @@ import {
   SearchResultsProvider,
   useSearchResults,
 } from '../context/search-results-context';
-import { useV2Facets, useV2Search } from '../v2/use-v2-search';
-import { v2PinsPageQuery } from '../v2/v2-pins';
+import {
+  apiTabCountOf,
+  needTabPickAtom,
+  needTabsAtom,
+  ownHitsTabOf,
+  pickedNeedTab,
+  searchWithoutTab,
+} from '../v2/need-tab-state';
+import { useV2Url, useV2Facets, useV2Search } from '../v2/use-v2-search';
+import {
+  apiTabHitsOf,
+  emergencyQuestionOf,
+  type V2Response,
+} from '../v2/v2-contract';
+import { searchResponsePins, v2PinsPageQuery } from '../v2/v2-pins';
 import { cappedListTotal } from '../v2/v2-server-plan';
 import { v2CallFailed, v2Results } from '../v2/v2-results';
+import { listWithLoaded } from '../v2/loaded-pages';
+import { LoadedPagesContext, useLoadMorePages } from '../v2/use-loaded-pages';
+import { v2PageCap } from '../v2/v2-server-plan';
 import { ResultsEvents } from './results-events';
 import { V2FailureProvider } from './v2-failure-context';
+
+const areaFromWords = (data: V2Response | null | undefined) =>
+  data?.location_used?.source === 'query'
+    ? data.location_used.region?.id
+    : undefined;
 
 const IsV2Context = createContext(false);
 
@@ -48,6 +70,42 @@ export function V2ResultsBridge({
   const v2 = useMemo(
     () => v2Results(data, base.results, i18n.language),
     [data, base.results, i18n.language],
+  );
+
+  const capped = v2
+    ? cappedListTotal(v2.totalResults, search.showAllResultsOnMap)
+    : null;
+  const tabState = useAtomValue(needTabsAtom);
+  const pick = useAtomValue(needTabPickAtom);
+  const { params: v2Params } = useV2Url();
+  const tabSearch = searchWithoutTab(v2Params.toString());
+  const pickedTab = pickedNeedTab(pick, tabSearch, params.get('need_tab'));
+  const apiTabKey = ownHitsTabOf(tabState, tabSearch, pickedTab);
+  const apiTabCount = apiTabCountOf(tabState, tabSearch, pickedTab);
+  const apiTabFirst = useMemo(() => {
+    const hits = apiTabKey ? apiTabHitsOf(data?.need_tabs, apiTabKey) : null;
+    return data && hits
+      ? (v2Results({ ...data, search: { hits: { hits } } }, [], i18n.language)
+          ?.results ?? [])
+      : null;
+  }, [apiTabKey, data, i18n.language]);
+  const loaded = useLoadMorePages({
+    enabled: Boolean(v2) && !isPlaceholderData,
+    params: v2Params,
+    currentPage: base.currentPage,
+    limit: search.resultsLimit,
+    total: apiTabFirst ? (apiTabCount ?? 0) : (capped?.totalResults ?? 0),
+    cap: v2PageCap(search, search.resultsLimit),
+    tenantId,
+    language: i18n.language,
+    firstResults: apiTabFirst ?? v2?.results ?? [],
+    tab: apiTabFirst ? (apiTabKey ?? undefined) : undefined,
+  });
+
+  const listedResults = useMemo(
+    () =>
+      v2 ? listWithLoaded(v2.results, apiTabFirst, loaded.extraResults) : null,
+    [v2, apiTabFirst, loaded.extraResults],
   );
 
   const failed = v2CallFailed({
@@ -81,12 +139,15 @@ export function V2ResultsBridge({
     retrying: isFetching,
   };
   return (
-    <IsV2Context.Provider value={Boolean(v2)}>
+    <IsV2Context.Provider value={Boolean(query)}>
       {events && (
         <ResultsEvents
           results={events.results}
           totalResults={events.totalResults}
           widgetId={widgetId}
+          crisis={
+            Boolean(emergencyQuestionOf(data)) || Boolean(params.get('urgency'))
+          }
         />
       )}
       <V2FailureProvider value={failure}>
@@ -102,7 +163,12 @@ export function V2ResultsBridge({
                 }
               : {
                   ...base,
-                  results: v2?.results ?? base.results,
+                  isLoadingResults:
+                    Boolean(query) &&
+                    !placeBlocked &&
+                    (isPlaceholderData || (!data && !isError)),
+                  region: areaFromWords(data) ?? base.region,
+                  results: listedResults ?? base.results,
                   ...(v2
                     ? cappedListTotal(
                         v2.totalResults,
@@ -114,10 +180,17 @@ export function V2ResultsBridge({
                       }),
                   filters: facets ?? base.filters,
                   pinsQuery: query ? v2PinsQuery : base.pinsQuery,
+                  ...(query && {
+                    pins: isPlaceholderData
+                      ? undefined
+                      : searchResponsePins(data),
+                  }),
                 }
           }
         >
-          {children}
+          <LoadedPagesContext.Provider value={loaded}>
+            {children}
+          </LoadedPagesContext.Provider>
         </SearchResultsProvider>
       </V2FailureProvider>
     </IsV2Context.Provider>

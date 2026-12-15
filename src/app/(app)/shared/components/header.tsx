@@ -1,6 +1,6 @@
 'use client';
 
-import { useSetAtom } from 'jotai';
+import { useAtom, useSetAtom } from 'jotai';
 import {
   AlignJustifyIcon,
   BookOpen,
@@ -14,11 +14,10 @@ import { signOut, useSession } from 'next-auth/react';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTopLoader } from 'nextjs-toploader';
-import { useCallback, useMemo } from 'react';
+import { useEffect, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useAppConfig } from '../hooks/use-app-config';
-import { useDisclosure } from '../hooks/use-disclosure';
 import {
   HEADER_DESKTOP_ID,
   HEADER_ID,
@@ -28,7 +27,7 @@ import {
 } from '../lib/constants';
 import { cn, withOptionalTrailingSlash } from '../lib/utils';
 import { QUICK_EXIT_CLASSNAME, SafeExitLink } from './safe-exit-link';
-import { dialogsAtom } from '../store/dialogs';
+import { dialogsAtom, mobileMenuOpenAtom } from '../store/dialogs';
 import { usePrintableDirectoryAccess } from '../hooks/use-printable-directory-capability';
 import { shouldShowPrintableDirectoriesLink } from '../utils/canAccessPrintableDirectories';
 import { FontSizeToggle } from './accessibility/font-size-toggle';
@@ -57,7 +56,8 @@ export function Header() {
 
   const session = useSession();
   const setDialogStore = useSetAtom(dialogsAtom);
-  const [opened, { toggle }] = useDisclosure(false);
+  const [opened, setOpened] = useAtom(mobileMenuOpenAtom);
+  useEffect(() => setOpened(false), [pathname, setOpened]);
 
   const requireAuthenticationForFavorites =
     appConfig.featureFlags.requireAuthenticationForFavorites;
@@ -127,6 +127,43 @@ export function Header() {
   const showPrintableDirectoriesLink = shouldShowPrintableDirectoriesLink(
     hasPrintableDirectoriesAccess,
     appConfig,
+  );
+
+  const myStuffButton = (
+    <Button
+      className={cn(
+        'flex items-center gap-[5px] hover:cursor-pointer',
+        newLayoutEnabled && '!bg-white',
+      )}
+      variant="outline"
+      data-testid="favorites-btn"
+      onClick={(event) => {
+        if (session.status === 'unauthenticated') {
+          if (!requireAuthenticationForFavorites) {
+            start();
+            router.push(withOptionalTrailingSlash('/favorites/local'));
+          } else {
+            const trigger = event.currentTarget as HTMLElement;
+            setTimeout(() => {
+              setDialogStore((prev) => ({
+                ...prev,
+                promptAuth: {
+                  ...prev.promptAuth,
+                  open: true,
+                  returnFocusTo: trigger,
+                },
+              }));
+            });
+          }
+        } else {
+          start();
+          router.push(withOptionalTrailingSlash('/favorites'));
+        }
+      }}
+    >
+      <Heart className="size-4" aria-hidden="true" />
+      {favoritesButtonLabel}
+    </Button>
   );
 
   const sitemap = useMemo(
@@ -201,42 +238,7 @@ export function Header() {
             </li>
           )),
         <LanguageSwitcher key="item-language-5" />,
-        <li key="item-favorites-6">
-          <Button
-            className={cn(
-              'flex items-center gap-[5px] hover:cursor-pointer',
-              newLayoutEnabled && '!bg-white',
-            )}
-            variant="outline"
-            data-testid="favorites-btn"
-            onClick={(event) => {
-              if (session.status === 'unauthenticated') {
-                if (!requireAuthenticationForFavorites) {
-                  start();
-                  router.push(withOptionalTrailingSlash('/favorites/local'));
-                } else {
-                  const trigger = event.currentTarget as HTMLElement;
-                  setTimeout(() => {
-                    setDialogStore((prev) => ({
-                      ...prev,
-                      promptAuth: {
-                        ...prev.promptAuth,
-                        open: true,
-                        returnFocusTo: trigger,
-                      },
-                    }));
-                  });
-                }
-              } else {
-                start();
-                router.push(withOptionalTrailingSlash('/favorites'));
-              }
-            }}
-          >
-            <Heart className="size-4" aria-hidden="true" />
-            {favoritesButtonLabel}
-          </Button>
-        </li>,
+        <li key="item-favorites-6">{myStuffButton}</li>,
         showPrintableDirectoriesLink ? (
           <li key="item-printable-directories-7">
             <Link
@@ -317,7 +319,8 @@ export function Header() {
       appConfig.featureFlags.showFeedbackButtonGlobal,
       newLayoutEnabled,
       t,
-      favoritesButtonLabel,
+      myStuffButton,
+      v2,
       showPrintableDirectoriesLink,
       feedbackButtonLabel,
       getAriaCurrent,
@@ -353,6 +356,7 @@ export function Header() {
       className={cn(
         'z-[3] px-3 print:hidden',
         appConfig.header?.position === 'sticky' && 'sticky top-0',
+        'max-md:[html[data-search-stuck]_&]:mb-[38px] max-md:[html[data-search-stuck]_&]:h-[39px] max-md:[html[data-search-stuck]_&]:overflow-hidden',
         newLayoutEnabled
           ? 'py-[18px] lg:p-8'
           : 'border-b bg-white/95 shadow-xs backdrop-blur supports-[backdrop-filter]:bg-white/85',
@@ -360,7 +364,9 @@ export function Header() {
     >
       <div
         className={cn(
-          'relative flex h-[104px] items-center justify-between gap-16 px-4 py-2 sm:gap-4 sm:px-6 sm:py-3',
+          v2
+            ? 'relative flex h-[76px] items-center justify-between gap-16 px-4 py-1.5 sm:gap-4 sm:px-6 sm:py-2 max-md:[html[data-search-stuck]_&]:h-[38px] max-md:[html[data-search-stuck]_&]:py-0'
+            : 'relative flex h-[104px] items-center justify-between gap-16 px-4 py-2 sm:gap-4 sm:px-6 sm:py-3',
           newLayoutEnabled &&
             'from-header-start to-header-end rounded-xl bg-gradient-to-r',
         )}
@@ -400,7 +406,7 @@ export function Header() {
           id={HEADER_MOBILE_ID}
           className="flex w-full flex-1 justify-end xl:hidden"
         >
-          <Sheet open={opened} onOpenChange={toggle}>
+          <Sheet open={opened} onOpenChange={setOpened}>
             <SheetTrigger
               aria-label="Toggle navigation menu"
               className="focus-visible:ring-ring rounded-md focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"

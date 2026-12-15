@@ -1,0 +1,47 @@
+[
+  {
+    "domain": "search.wa211.org",
+    "tenantId": "bad518d2-c4f3-4e41-9692-17b48f2f384e",
+    "engine": "ai_classification"
+  },
+  {
+    "domain": "search.ne211.org",
+    "tenantId": "c26d30f6-1070-4f9a-a00e-c94c60da0704",
+    "engine": "ai_classification"
+  },
+  {
+    "domain": "dakotaathome.sd.gov",
+    "tenantId": "fcef8ec5-8c54-472a-8f62-817a1453743d",
+    "engine": "ai_classification"
+  },
+  {
+    "domain": "search.211iowa.org",
+    "tenantId": "ff3786dc-288c-4443-a57c-eec448853042",
+    "engine": "ai_classification"
+  },
+  {
+    "domain": "adrcri.org",
+    "tenantId": "4e908af8-a608-4299-894f-08c358c3168a",
+    "engine": "ai_classification"
+  },
+  {
+    "domain": "search.211santacruzcounty.org",
+    "tenantId": "303ba4e4-1f54-4381-a453-b4b71300ad95",
+    "engine": "ai_classification"
+  },
+  {
+    "domain": "icarol-scc211.c211.io",
+    "tenantId": "04ac373c-4235-4a4b-8179-5114f642a8a1",
+    "engine": "ai_classification"
+  },
+  {
+    "domain": "treatment.warecoveryhelpline.org",
+    "tenantId": "234a8b37-0537-482c-ab62-258054fa7d70",
+    "engine": "ai_classification"
+  },
+  {
+    "domain": "wrhltl.c211.io",
+    "tenantId": "234a8b37-0537-482c-ab62-258054fa7d70",
+    "engine": "ai_classification"
+  }
+]

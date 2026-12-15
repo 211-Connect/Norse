@@ -4,6 +4,11 @@ import { isPickedPlace } from './landing';
 import { GUIDE_LIMIT } from './v2-contract';
 
 export const MIN_PLACE_LOADING_MS = 800;
+export const LOCATION_STEP = 'location';
+
+export function skipLocationChanges(asked: string[]): { asked: string[] } {
+  return { asked: [...asked, LOCATION_STEP] };
+}
 
 export function showBottomBar({
   waiting,
@@ -41,30 +46,12 @@ export function hasSavedLocation({
 }
 
 export const KEEPS_GUIDE_OPEN_SELECTOR =
-  'header, [role="dialog"], [data-slot="sheet-overlay"], [data-quick-exit]';
+  'header, [role="dialog"], [data-slot="sheet-overlay"], [data-quick-exit], [data-focus-proxy]';
 
 export function keepsGuideOpen(target: EventTarget | null): boolean {
   const element = target as { closest?: (selector: string) => unknown } | null;
   if (!element || typeof element.closest !== 'function') return false;
   return Boolean(element.closest(KEEPS_GUIDE_OPEN_SELECTOR));
-}
-
-export function canGoBackFrom({
-  onPage,
-  asked,
-  lastBackIdx,
-  locationStep,
-  emergencyId,
-}: {
-  onPage: boolean;
-  asked: string[];
-  lastBackIdx: number;
-  locationStep: string;
-  emergencyId: string;
-}): boolean {
-  if (!onPage || lastBackIdx < 0) return false;
-  const previous = asked[asked.length - 1];
-  return previous !== locationStep && previous !== emergencyId;
 }
 
 export function asksLocationStep({

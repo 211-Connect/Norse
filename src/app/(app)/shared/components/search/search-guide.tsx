@@ -13,18 +13,21 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { BackButton } from '@/app/(app)/features/search/components/answer-back';
+import {
+  preselectedLabels,
+  sameLabels,
+} from '@/app/(app)/features/search/v2/question-types';
+import { useCrisis } from '@/app/(app)/features/search/v2/use-crisis';
 import {
   trackQuestionAnswered,
   trackQuestionShown,
 } from '@/app/(app)/features/search/v2/v2-analytics';
-import { EmergencyBox } from '@/app/(app)/features/search/components/emergency-box';
-import { guideHotlines } from '@/app/(app)/features/search/components/emergency-line';
+import { isV2QueryTooLong } from '@/app/(app)/features/search/v2/query-length';
 import {
-  EmergencyPopup,
-  emergencyPopupDismissedAtom,
   flaggedAtom,
   OptionCard,
-  OptionCount,
+  NothingFitsCard,
   OtherBox,
   PICKED,
   PickMark,
@@ -32,19 +35,19 @@ import {
   resultCount,
   toCardQuestion,
   useAnswerPicks,
+  useFollowUpSafety,
   valueOfLabel,
 } from '@/app/(app)/features/search/components/search-follow-up';
 import { useNavigateAiSearch } from '@/app/(app)/features/search/hooks';
 import {
-  emergencyQuestionOf,
-  isSoftEmergency,
-  canonicalType,
   guideQuestionOf,
-  isDangerDismissed,
   totalOf,
+  useAnswerBack,
+  useAnswerCount,
   useV2Navigate,
   useV2Search,
   useV2Url,
+  skippedQuestionAtom,
 } from '@/app/(app)/features/search/v2/use-v2-search';
 import { Button } from '@/app/(app)/shared/components/ui/button';
 import {
@@ -56,17 +59,22 @@ import {
   DialogTitle,
 } from '@/app/(app)/shared/components/ui/dialog';
 import { buildSearchLocationPayload } from '@/app/(app)/shared/lib/search-location-meta';
+import {
+  QUICK_EXIT_CLASSNAME,
+  SafeExitLink,
+} from '@/app/(app)/shared/components/safe-exit-link';
 import { searchGuideOpenAtom } from '@/app/(app)/shared/store/dialogs';
 import { useLockPageScroll } from '@/app/(app)/shared/hooks/use-lock-page-scroll';
 import {
-  canGoBackFrom,
   hasSavedLocation,
   keepsGuideOpen,
   asksLocationStep,
   blocksResultsWithoutLocation,
+  LOCATION_STEP,
   MIN_PLACE_LOADING_MS,
   placeWriteStillValid,
   showBottomBar,
+  skipLocationChanges,
 } from '@/app/(app)/features/search/v2/guide-rules';
 import {
   CLEAR_LOCATION_CHANGES,
@@ -74,12 +82,10 @@ import {
 } from '@/app/(app)/features/search/v2/landing';
 import { isEverywhereLocation } from '@/app/(app)/shared/lib/search-utils';
 import {
-  emergencyPopupMode,
-  isUrgencyAnswered,
+  nothingFitsOf,
   otherChanges,
   type V2Changes,
   visibleOptions,
-  withEmergencyAnswers,
 } from '@/app/(app)/features/search/v2/v2-contract';
 
 import { useAppConfig } from '../../hooks/use-app-config';
@@ -89,6 +95,7 @@ import {
   SEARCH_DIALOG_ID,
   SEARCH_INPUT_ID,
 } from '../../lib/constants';
+import { releaseFocusProxy } from '../../lib/focus-proxy';
 import { cn } from '../../lib/utils';
 import {
   searchCoordinatesAtom,
@@ -98,8 +105,6 @@ import {
 } from '../../store/search';
 import { LocationSearchBar } from './location-search-bar';
 import { SearchNeedInput } from './search-need-form';
-
-const LOCATION_STEP = 'location';
 
 const CARD_SCROLL_CLASS = 'overflow-y-auto overscroll-contain scroll-pb-24';
 const CARD_INNER_SCROLL_CLASS = 'overflow-hidden';
@@ -159,7 +164,10 @@ export function GuideShell({
         }
         onOpenAutoFocus={(event) => {
           event.preventDefault();
-          if (focusId) document.getElementById(focusId)?.focus();
+          const guide = event.currentTarget as HTMLElement;
+          const target = focusId ? document.getElementById(focusId) : null;
+          (target ?? guide).focus();
+          releaseFocusProxy();
         }}
         onCloseAutoFocus={(event) => event.preventDefault()}
         onInteractOutside={(event) => {
@@ -187,6 +195,13 @@ export function GuideShell({
           <span className="sr-only max-sm:hidden">Close</span>
           <span className="sm:hidden">Back</span>
         </DialogClose>
+        <SafeExitLink
+          testId="guide-quick-exit"
+          className={cn(
+            'sr-only focus:not-sr-only focus:absolute focus:top-4 focus:right-16 focus:z-[61] focus:flex focus:h-9 focus:items-center focus:gap-1 focus:rounded-lg focus:px-3 focus:text-sm focus:font-semibold max-sm:focus:fixed max-sm:focus:top-2 max-sm:focus:right-2 max-sm:focus:h-11',
+            QUICK_EXIT_CLASSNAME,
+          )}
+        />
         {children}
       </DialogContent>
     </Dialog>
@@ -297,11 +312,12 @@ export function SearchGuide({
     >
       <form
         onSubmit={submitNeed}
-        className="flex flex-col gap-2 pt-8"
+        className="flex flex-col gap-2"
         aria-busy={isPending}
       >
         <SearchNeedInput
           inputId={SEARCH_INPUT_ID}
+          busy={isPending}
           onChange={() => setNeedError(false)}
         />
         {needError && (
@@ -322,31 +338,37 @@ export function SearchGuideFromUrl({
   const onPage = placement === 'page';
   const { t } = useTranslation('common');
   const skipToResults = t('v2_skip_to_results', 'Skip to results');
-  const tenantHotlines = useAppConfig()?.search?.hotlines;
-  const { data, isFetching, isPlaceholderData, error, query } = useV2Search();
-  const { params, asked, needs, passedNeeds } = useV2Url();
+  const { data, isFetching, error, query, refetch } = useV2Search();
+  const {
+    params,
+    asked,
+    crisis,
+    needs,
+    notNeeded,
+    unanswered,
+    foreignUrgency,
+  } = useV2Url();
   const {
     answer: answerWrite,
     answerToResults: answerToResultsWrite,
     toResults,
     write,
     isPending: isWriting,
-  } = useV2Navigate();
-  const writeAnswer: typeof answerWrite = (q, picked, extra) => {
+  } = useV2Navigate('replace');
+  const followUp = useFollowUpSafety();
+  const writeAnswer: typeof answerWrite = (q, picked, extra, how) => {
     trackQuestionAnswered(q, picked);
-    answerWrite(q, picked, extra);
+    answerWrite(q, picked, extra, how);
   };
   const answerToResults: typeof answerToResultsWrite = (q, picked) => {
     trackQuestionAnswered(q, picked);
     answerToResultsWrite(q, picked);
   };
-  const dismissedFor = useAtomValue(emergencyPopupDismissedAtom);
-  const setDismissed = useSetAtom(emergencyPopupDismissedAtom);
-  const askedAtStart = useRef(asked.length);
   const searchLocation = useAtomValue(searchLocationAtom);
   const searchCoordinates = useAtomValue(searchCoordinatesAtom);
   const searchRegion = useAtomValue(searchRegionAtom);
   const setFlagged = useSetAtom(flaggedAtom);
+  const setSkipped = useSetAtom(skippedQuestionAtom);
   const requireLocation = useFlag('requireUserLocation');
   const [locationError, setLocationError] = useState(false);
   const [placeSaving, setPlaceSaving] = useState(false);
@@ -361,34 +383,10 @@ export function SearchGuideFromUrl({
   }, [paramsKey]);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
-  const emergencyQ = emergencyQuestionOf(data);
-  const dismissed = isDangerDismissed(
-    dismissedFor,
-    query,
-    params.get('urgency'),
-  );
-  const popupMode = dismissed
-    ? null
-    : emergencyPopupMode(
-        emergencyQ,
-        params.get('urgency'),
-        asked,
-        isPlaceholderData,
-      );
-  const askedForNext = !emergencyQ
-    ? asked
-    : dismissed
-      ? [...asked, emergencyQ.id]
-      : popupMode === 'danger'
-        ? asked.filter((id) => id !== emergencyQ.id)
-        : asked;
-  const guideNext = guideQuestionOf(data, asked, askedForNext);
-  const v2 =
-    guideNext &&
-    canonicalType(guideNext.type) === 'emergency' &&
-    isSoftEmergency(guideNext)
-      ? withEmergencyAnswers(guideNext)
-      : guideNext;
+  const { view, emergencyQ } = useCrisis();
+  const answered = useAnswerCount();
+  const { canGoBack, back } = useAnswerBack('guide');
+  const v2 = guideQuestionOf(data, answered);
   const hasLocation = hasSavedLocation({
     urlLocation: params.get('location'),
     urlCoords: params.get('coords'),
@@ -397,49 +395,53 @@ export function SearchGuideFromUrl({
     searchRegion,
   });
   const locationDone = hasLocation || asked.includes(LOCATION_STEP);
-  const used = new Set(asked).size;
+  const used = answered;
   const hasQuestions = (data?.clarification.questions.length ?? 0) > 0;
   const showLocation =
     placeSaving ||
-    asksLocationStep({
-      locationDone,
-      isEmergency: v2 ? canonicalType(v2.type) === 'emergency' : false,
-      used,
-      onPage,
-      hasQuestions,
-      requireLocation,
-    });
-  const question =
-    v2 && (canonicalType(v2.type) === 'emergency' || !showLocation)
-      ? v2
-      : undefined;
+    (!emergencyQ &&
+      asksLocationStep({
+        locationDone,
+        isEmergency: false,
+        used,
+        onPage,
+        hasQuestions,
+        requireLocation,
+      }));
+  const question = v2 && !showLocation ? v2 : undefined;
   const card = question ? toCardQuestion(question) : undefined;
   const style = card ? QUESTION_STYLES[card.type ?? 'subtle'] : undefined;
-  const isEmergency = question
-    ? canonicalType(question.type) === 'emergency'
-    : false;
-  const hotline =
-    Boolean(emergencyQ) &&
-    !popupMode &&
-    !isUrgencyAnswered(params.get('urgency'));
-  const hotlines = guideHotlines(tenantHotlines, emergencyQ);
-  const soft = isSoftEmergency(emergencyQ);
   const isPending = isFetching || isWriting;
   const busy = isPending || placeSaving;
-  const { picks, toggle, clear } = useAnswerPicks(question?.id);
+  const backButton = canGoBack ? (
+    <BackButton className="mt-[5px] -ml-2" disabled={false} onClick={back} />
+  ) : null;
+  const { picks, toggle, clear } = useAnswerPicks(
+    question?.id,
+    preselectedLabels(card),
+  );
   const [showAll, setShowAll] = useState(false);
   useEffect(() => setShowAll(false), [question?.id]);
+  const confirmsPreticks = sameLabels(picks, preselectedLabels(card));
   const { shown: shownAnswers, hidden: hiddenCount } = visibleOptions(
-    { placement: question?.placement },
+    { id: question?.id, placement: question?.placement },
     (card?.answers ?? []).map((a) => ({ ...a, value: a.value ?? a.label })),
     showAll,
   );
-  const canDeferLocation = showLocation && !requireLocation;
+  const foldsOther = Boolean(question?.allow_other) && !showAll;
   const canSkip = !showLocation || !requireLocation;
-  const canSkipQuestion =
-    onPage && Boolean(question) && !isEmergency && picks.length === 0;
-  const showBar = canSkip || canDeferLocation || onPage || picks.length > 0;
-  const finished = Boolean(data) && !isPending && !showLocation && !question;
+  const canSayNone =
+    onPage &&
+    picks.length === 0 &&
+    Boolean(question) &&
+    question!.none_of_these &&
+    question!.options.some((o) => o.parameter === 'needs');
+  const showBar = canSkip || onPage || picks.length > 0;
+  const nothingFits = nothingFitsOf(v2, needs, notNeeded);
+  const finished =
+    Boolean(data) &&
+    !isPending &&
+    (view !== 'none' || (!nothingFits && !showLocation && !question));
   const waiting = (!data && !error) || finished;
 
   useEffect(() => {
@@ -450,10 +452,10 @@ export function SearchGuideFromUrl({
 
   const shownIds = useRef(new Set<string>());
   useEffect(() => {
-    if (!question || popupMode || shownIds.current.has(question.id)) return;
+    if (!question || shownIds.current.has(question.id)) return;
     shownIds.current.add(question.id);
     trackQuestionShown(question);
-  }, [question?.id, popupMode]);
+  }, [question?.id]);
 
   const stepKey = showLocation ? LOCATION_STEP : (question?.id ?? 'none');
   useEffect(() => {
@@ -506,20 +508,11 @@ export function SearchGuideFromUrl({
   if (!query || finished) return null;
 
   const closeGuide = () => write({ refine: null });
-  const emergencyId = emergencyQ?.id ?? 'emergency';
-  const lastBackIdx = asked.findLastIndex(
-    (id, i) => id !== emergencyId && i >= askedAtStart.current,
-  );
-  const canGoBack = canGoBackFrom({
-    onPage,
-    asked: askedForNext,
-    lastBackIdx,
-    locationStep: LOCATION_STEP,
-    emergencyId,
-  });
-  const goBack = () => window.history.go(-(asked.length - lastBackIdx));
-  const skipQuestion = () => answerQuestion([]);
-  const notNow = () => write({ asked: [...asked, LOCATION_STEP] });
+  const noneOfThese = () => {
+    if (!question) return;
+    clear();
+    writeAnswer(question, [], {}, 'none');
+  };
   const answerQuestion = (labels: string[]) => {
     if (!question) return;
     clear();
@@ -528,13 +521,13 @@ export function SearchGuideFromUrl({
       labels.map((l) => valueOfLabel(question, l)),
     );
   };
-  const skipEmergency = () => {
-    if (emergencyQ) trackQuestionAnswered(emergencyQ, []);
-    if (emergencyQ) write({ asked: [...new Set([...asked, emergencyQ.id])] });
-  };
   const seeResults = () => {
     if (blocksResultsWithoutLocation({ requireLocation, hasLocation })) {
       return setLocationError(true);
+    }
+    if (showLocation) return toResults(skipLocationChanges(asked));
+    if (question && !picks.length && onPage) {
+      setSkipped({ query, id: question.id });
     }
     if (onPage) {
       if (question && picks.length) {
@@ -545,7 +538,8 @@ export function SearchGuideFromUrl({
       }
       return toResults();
     }
-    if (question && picks.length) {
+    if (question) {
+      setSkipped(undefined);
       return writeAnswer(
         question,
         picks.map((l) => valueOfLabel(question, l)),
@@ -558,20 +552,32 @@ export function SearchGuideFromUrl({
     write({
       refine: null,
       needs: null,
+      not_needed: null,
+      unanswered: null,
       passed_needs: null,
       urgency: null,
+      crisis: null,
       asked: null,
     });
     setTimeout(() => document.getElementById(SEARCH_INPUT_ID)?.focus(), 0);
   };
   const submitOther = (text: string) => {
-    if (!question) return;
     setFlagged((prev) => [...prev, text]);
-    writeAnswer(
-      question,
-      picks.map((l) => valueOfLabel(question, l)),
-      otherChanges(question, params.get('query'), text, { needs, passedNeeds }),
-    );
+    const picked = question ? picks.map((l) => valueOfLabel(question, l)) : [];
+    const changes = otherChanges(question, params.get('query'), text, {
+      needs,
+      notNeeded,
+      unanswered,
+    });
+    void followUp(text, {
+      crisis,
+      urgency: params.get('urgency'),
+      foreignUrgency,
+    }).then((safety) => {
+      if (!safety) return;
+      if (question) writeAnswer(question, picked, { ...changes, ...safety });
+      else write({ ...changes, ...safety });
+    });
   };
 
   const Shell = onPage ? PageShell : GuideShell;
@@ -607,9 +613,22 @@ export function SearchGuideFromUrl({
         </div>
 
         {error && (
-          <p role="alert" className="font-semibold text-red-700">
-            We could not load the next question.
-          </p>
+          <div className="flex flex-col items-start gap-2">
+            <p role="alert" className="font-semibold text-red-700">
+              {t('v2_guide_error', 'We could not load the next question.')}
+            </p>
+            {!isV2QueryTooLong(params) && (
+              <Button
+                type="button"
+                className="h-auto min-h-11 rounded-lg px-5 text-base font-semibold"
+                data-testid="guide-retry"
+                disabled={isFetching}
+                onClick={() => void refetch()}
+              >
+                {t('v2_guide_retry', 'Try again')}
+              </Button>
+            )}
+          </div>
         )}
         <p
           role="status"
@@ -625,55 +644,12 @@ export function SearchGuideFromUrl({
                 className="size-4 motion-safe:animate-spin"
                 aria-hidden="true"
               />
-              Looking at your search…
+              {t('search.looking_at_search')}
             </>
           )}
         </p>
 
-        {hotline && !isEmergency && (
-          <EmergencyBox hotlines={hotlines} soft={soft} />
-        )}
-
-        {emergencyQ && popupMode && (
-          <EmergencyPopup
-            key={query}
-            mode={popupMode}
-            question={withEmergencyAnswers(emergencyQ)}
-            hotlines={hotlines}
-            busy={isPending}
-            onAnswer={(value) => {
-              const q = withEmergencyAnswers(emergencyQ);
-              writeAnswer(q, [value]);
-            }}
-            onContinue={() => {
-              setDismissed(query);
-              if (
-                onPage &&
-                !blocksResultsWithoutLocation({ requireLocation, hasLocation })
-              ) {
-                toResults();
-              }
-            }}
-          />
-        )}
-
-        {card && isEmergency && question && !popupMode && (
-          <>
-            <h2 ref={headingRef} tabIndex={-1} className="sr-only">
-              {card.text}
-            </h2>
-            <EmergencyBox
-              question={soft ? card : undefined}
-              hotlines={hotlines}
-              soft={soft}
-              busy={isPending}
-              onAnswer={(option) => answerQuestion([option.label])}
-              onSkip={soft ? skipEmergency : undefined}
-            />
-          </>
-        )}
-
-        {data && (showLocation || (card && !isEmergency)) && (
+        {data && (showLocation || card) && (
           <div className="relative" data-testid="guide-step-body">
             {data && busy && (
               <div className="absolute inset-0 z-10 bg-white">
@@ -686,13 +662,29 @@ export function SearchGuideFromUrl({
             >
               {showLocation && (
                 <div className="flex flex-col gap-3">
-                  <h2
-                    ref={headingRef}
-                    tabIndex={-1}
-                    className="text-2xl font-semibold outline-none"
-                  >
-                    Where should we look?
-                  </h2>
+                  <div className="flex items-start gap-2">
+                    {backButton}
+                    <div className="min-w-0 flex-1">
+                      <h2
+                        ref={headingRef}
+                        tabIndex={-1}
+                        className="text-2xl font-semibold outline-none"
+                      >
+                        Where should we look?
+                      </h2>
+                      {onPage && (
+                        <p
+                          className="text-muted-foreground text-sm"
+                          data-testid="find-payoff"
+                        >
+                          {t(
+                            'v2_answer_payoff',
+                            'Answering helps us find the best results for you',
+                          )}
+                        </p>
+                      )}
+                    </div>
+                  </div>
                   {requireLocation && (
                     <p>We need your location to show services you can use.</p>
                   )}
@@ -717,38 +709,29 @@ export function SearchGuideFromUrl({
                 </div>
               )}
 
-              {card && !isEmergency && style && question && (
+              {card && style && question && (
                 <div className="flex flex-col gap-3" aria-busy={isPending}>
                   <div className="flex items-start gap-2">
-                    {canGoBack && (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        type="button"
-                        aria-label="Previous question"
-                        className="text-primary hover:bg-primary/10 -ml-2 size-9 shrink-0 rounded-full"
-                        data-testid="guide-back"
-                        onClick={goBack}
-                      >
-                        <ArrowLeft className="size-5" aria-hidden="true" />
-                      </Button>
-                    )}
+                    {backButton}
                     <div className="flex min-w-0 flex-1 flex-wrap items-start justify-between gap-x-2">
                       <div className="min-w-0 flex-1">
                         <h2
                           ref={headingRef}
                           id="guide-question"
-                          aria-describedby={
-                            card.multi ? 'guide-hint' : undefined
-                          }
                           tabIndex={-1}
                           className="text-2xl font-semibold outline-none"
                         >
                           {card.text}
                         </h2>
-                        {card.multi && (
-                          <p id="guide-hint" className="text-muted-foreground">
-                            Pick all that fit.
+                        {onPage && (
+                          <p
+                            className="text-muted-foreground text-sm"
+                            data-testid="find-payoff"
+                          >
+                            {t(
+                              'v2_answer_payoff',
+                              'Answering helps us find the best results for you',
+                            )}
                           </p>
                         )}
                       </div>
@@ -783,13 +766,12 @@ export function SearchGuideFromUrl({
                             {card.multi && <PickMark on={on} />}
                             <span className="flex flex-1 flex-col">
                               {option.label}
-                              <OptionCount count={option.keeps} />
                             </span>
                           </button>
                         </OptionCard>
                       );
                     })}
-                    {hiddenCount > 0 && (
+                    {(hiddenCount > 0 || foldsOther) && (
                       <Button
                         variant="link"
                         type="button"
@@ -797,13 +779,15 @@ export function SearchGuideFromUrl({
                         data-testid="show-more-options"
                         onClick={() => setShowAll(true)}
                       >
-                        Show more ({hiddenCount})
+                        {hiddenCount > 0
+                          ? `Show more (${hiddenCount})`
+                          : 'Show more'}
                       </Button>
                     )}
-                    {question.allow_other && (
+                    {question.allow_other && !foldsOther && (
                       <OtherBox
                         key={question.id}
-                        placeholder="Other: type your own"
+                        placeholder={t('v2_other_own', 'Other: type your own')}
                         onSubmit={submitOther}
                       />
                     )}
@@ -815,6 +799,10 @@ export function SearchGuideFromUrl({
               )}
             </div>
           </div>
+        )}
+
+        {nothingFits && !showLocation && !busy && (
+          <NothingFitsCard onSubmit={submitOther} />
         )}
 
         {data && (
@@ -837,29 +825,6 @@ export function SearchGuideFromUrl({
               : 'sticky -bottom-5 z-10 -mx-5 -mb-5 border-t bg-white px-5 py-3 max-sm:flex-nowrap max-sm:gap-2 max-sm:-bottom-[calc(1.25rem+var(--exit-room))] max-sm:-mb-[calc(1.25rem+var(--exit-room))] max-sm:pb-[calc(0.75rem+var(--exit-room))]',
           )}
         >
-          {canSkipQuestion && (
-            <Button
-              variant="outline"
-              type="button"
-              disabled={isPending}
-              className="border-control-border h-auto min-h-11 shrink-0 rounded-lg bg-white px-5 text-base font-semibold max-sm:px-4"
-              data-testid="guide-skip-question"
-              onClick={skipQuestion}
-            >
-              Skip question
-            </Button>
-          )}
-          {canDeferLocation && (
-            <Button
-              variant="highlight"
-              type="button"
-              className="h-auto min-h-11 rounded-lg bg-white px-5 text-base font-semibold"
-              data-testid="guide-location-not-now"
-              onClick={notNow}
-            >
-              Not now
-            </Button>
-          )}
           {picks.length > 0 && question && (
             <Button
               type="button"
@@ -868,23 +833,35 @@ export function SearchGuideFromUrl({
               data-testid="guide-continue"
               onClick={() => answerQuestion(picks)}
             >
-              Continue
+              {confirmsPreticks ? t('v2_looks_good', 'Looks good') : 'Continue'}
             </Button>
           )}
           {(canSkip || onPage) && picks.length === 0 && (
-            <Button
-              type="button"
-              disabled={isWriting}
-              className="ml-auto h-auto min-h-11 rounded-lg px-5 text-base font-semibold max-sm:px-3"
-              data-testid="guide-see-results"
-              onClick={seeResults}
-            >
-              {onPage
-                ? 'Show results now'
-                : data
+            <div className="flex flex-1 items-center gap-2 max-sm:gap-1.5">
+              {canSayNone && (
+                <Button
+                  variant="outline"
+                  type="button"
+                  disabled={isPending}
+                  className="border-control-border h-auto min-h-11 rounded-lg bg-white px-5 text-base font-semibold max-sm:px-3"
+                  data-testid="guide-none-of-these"
+                  onClick={noneOfThese}
+                >
+                  None of these
+                </Button>
+              )}
+              <Button
+                type="button"
+                disabled={isWriting}
+                className="ml-auto h-auto min-h-11 rounded-lg px-5 text-base font-semibold max-sm:px-3"
+                data-testid="guide-see-results"
+                onClick={seeResults}
+              >
+                {!onPage && data
                   ? `${skipToResults} (${totalOf(data)})`
                   : skipToResults}
-            </Button>
+              </Button>
+            </div>
           )}
         </div>
       )}

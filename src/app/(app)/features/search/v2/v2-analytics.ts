@@ -4,17 +4,14 @@ import {
   trackEvent,
 } from '@/app/(app)/shared/lib/analytics';
 
+import { dialDigits } from '@/utils/emergency-hotlines';
+
 import { canonicalType, type V2Question } from './v2-contract';
 
 export type HotlineSource = 'tenant' | '911' | '988' | 'other';
 export type HotlinePlace = 'popup' | 'box' | 'line' | 'card';
 
-export function dialDigits(number: string): string {
-  const digits = number.replace(/\D/g, '');
-  return digits.length === 11 && digits.startsWith('1')
-    ? digits.slice(1)
-    : digits;
-}
+export { dialDigits };
 
 export function hotlineSource(
   number: string,
@@ -51,7 +48,7 @@ export const questionAnsweredPayload = (
 });
 
 export const emergencyShownPayload = (
-  mode: 'popup' | 'box',
+  mode: 'box' | 'card' | 'prompt',
   soft: boolean,
 ) => ({ mode, soft: soft ? 'true' : 'false' });
 
@@ -78,7 +75,10 @@ export const trackQuestionAnswered = (
     questionAnsweredPayload(q, answers),
   );
 
-export const trackEmergencyShown = (mode: 'popup' | 'box', soft: boolean) =>
+export const trackEmergencyShown = (
+  mode: 'box' | 'card' | 'prompt',
+  soft: boolean,
+) =>
   trackEvent(
     AnalyticsEvent.V2EmergencyShown,
     AnalyticsTools.Umami,
