@@ -117,6 +117,12 @@ export type TenantFixture = {
    */
   organizationSearchEnabled: Record<TenantEnv, boolean>;
   /**
+   * Whether the v2 search UI (`featureFlags.enableV2Api`) is on, per
+   * environment. Read from each tenant's public app config. v1-only specs
+   * skip on tenants where it is true; v2-only specs skip where it is false.
+   */
+  v2SearchEnabled: Record<TenantEnv, boolean>;
+  /**
    * A real organization id, name (+ optional city, for badge assertions)
    * known to exist on this tenant, and verified NOT to collide with another
    * organization of the exact same name in that tenant - see
@@ -184,6 +190,7 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
     hasFacets: true,
     directResourceId: '98e5490a-8468-5673-afe3-8baffef6a236',
     organizationSearchEnabled: { dev: false, prod: false },
+    v2SearchEnabled: { dev: true, prod: false },
     areaSearch: {
       state: {
         typed: 'Minnesota',
@@ -235,6 +242,7 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
     hasFacets: true,
     directResourceId: '01fc1648-60db-59d0-b5fc-ba5027767fb1',
     organizationSearchEnabled: { dev: true, prod: true },
+    v2SearchEnabled: { dev: true, prod: false },
     // No city: WA has `showOrganizationLocationBadge` off, so the badge test
     // skips.
     organization: {
@@ -301,6 +309,7 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
     hasFacets: false,
     directResourceId: 'd87e8f4e-9995-546d-b57a-f38cde595304',
     organizationSearchEnabled: { dev: false, prod: false },
+    v2SearchEnabled: { dev: true, prod: false },
     areaSearch: {
       state: {
         typed: 'Virginia',
@@ -342,6 +351,7 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
     hasFacets: true,
     directResourceId: 'aa3e3bb5-b065-5996-9019-e52b75b9a8e8',
     organizationSearchEnabled: { dev: false, prod: false },
+    v2SearchEnabled: { dev: false, prod: false },
     areaSearch: {
       state: {
         typed: 'Pennsylvania',
@@ -383,6 +393,7 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
     hasFacets: false,
     directResourceId: '0470d494-2311-5dd5-b3d7-584371f872af',
     organizationSearchEnabled: { dev: false, prod: false },
+    v2SearchEnabled: { dev: false, prod: false },
     areaSearch: {
       state: {
         typed: 'Arizona',
@@ -429,6 +440,7 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
     hasFacets: false,
     directResourceId: '21d6b142-6dde-57dd-bbbf-e65139c6ff99',
     organizationSearchEnabled: { dev: true, prod: true },
+    v2SearchEnabled: { dev: false, prod: false },
     organization: {
       id: 'acc5576b-b1ff-5cd6-ad7f-befff6912601',
       name: 'COMMUNITY BRIDGES',
@@ -475,6 +487,7 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
     hasFacets: false,
     directResourceId: '041a0d9f-d907-5f9d-a7bf-76854c7afbbf',
     organizationSearchEnabled: { dev: true, prod: true },
+    v2SearchEnabled: { dev: false, prod: false },
     organization: {
       id: 'd37a6453-e5b4-56a9-ba6f-22e7e7c7b2f6',
       name: 'Interfaith Food Pantry',
@@ -564,6 +577,10 @@ export function getCmsTestEmailsForCurrentTenant(): {
 export function isAiSearchEnabledForCurrentTenant(): boolean {
   const tenant = getCurrentTenant();
   return tenant.aiSearchEnabled[getCurrentTenantEnv()];
+}
+
+export function isV2SearchEnabledForCurrentTenant(): boolean {
+  return getCurrentTenant().v2SearchEnabled[getCurrentTenantEnv()];
 }
 
 export function hasFacetsForCurrentTenant(): boolean {

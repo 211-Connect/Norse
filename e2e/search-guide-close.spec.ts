@@ -1,3 +1,4 @@
+import { isV2SearchEnabledForCurrentTenant } from './fixtures/tenants';
 import { expect, test } from './helpers';
 
 const VIEWPORTS = [
@@ -6,6 +7,11 @@ const VIEWPORTS = [
 ];
 
 test.describe('Search guide close button', () => {
+  test.skip(
+    !isV2SearchEnabledForCurrentTenant(),
+    'The search guide is a v2 search feature; this tenant has v2 off',
+  );
+
   for (const viewport of VIEWPORTS) {
     test(`receives the mouse click and closes the guide at ${viewport.name}`, async ({
       page,
