@@ -447,8 +447,14 @@ const ALL_NEEDS_TOP_RANK = 5;
 export function defaultNeedTabOf(
   hits: readonly MatchedHit[],
   confirmed: readonly string[],
-): 'every' | 'all' {
-  if (new Set(confirmed.map(topNeedOf)).size < 2) return 'all';
+): string {
+  const areas = [...new Set(confirmed.map(topNeedOf))];
+  if (areas.length === 1) {
+    return confirmed.some((code) => code.split('-').length > 2)
+      ? areas[0]
+      : 'all';
+  }
+  if (areas.length < 2) return 'all';
   const matchesAll = hits.map((hit) => inNeedTab(hit, confirmed, 'every'));
   const topRank = matchesAll.indexOf(true) + 1;
   return matchesAll.filter(Boolean).length > ALL_NEEDS_MIN &&
