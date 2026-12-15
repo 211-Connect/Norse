@@ -346,6 +346,7 @@
   "map": {
     "controls_label": "Zoom sur la carte",
     "zoom_in": "Zoomer",
-    "zoom_out": "Dézoomer"
+    "zoom_out": "Dézoomer",
+    "loading_area": "Chargement de la zone…"
   }
 }

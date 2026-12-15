@@ -346,6 +346,7 @@
   "map": {
     "controls_label": "ຊູມແຜນທີ່",
     "zoom_in": "ຊູມເຂົ້າ",
-    "zoom_out": "ຊູມອອກ"
+    "zoom_out": "ຊູມອອກ",
+    "loading_area": "ກຳລັງໂຫຼດພື້ນທີ່…"
   }
 }

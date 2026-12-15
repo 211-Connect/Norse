@@ -346,6 +346,7 @@
   "map": {
     "controls_label": "Zumiranje karte",
     "zoom_in": "Uvećaj",
-    "zoom_out": "Smanji"
+    "zoom_out": "Smanji",
+    "loading_area": "Učitavanje područja…"
   }
 }
