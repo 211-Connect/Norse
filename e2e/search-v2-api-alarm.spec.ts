@@ -27,7 +27,9 @@ test.describe('v2 search API alarm', () => {
       proxy.state.active = null;
       await check.run(proxy.url, site);
       proxy.state.active = broken;
-      await expect(check.run(proxy.url, site)).rejects.toThrow();
+      await expect(check.run(proxy.url, site)).rejects.toHaveProperty(
+        'matcherResult',
+      );
     });
   }
 });

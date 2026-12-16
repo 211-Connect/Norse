@@ -49,6 +49,30 @@ export const BREAKS: Break[] = [
       }),
   },
   {
+    name: 'crisis pins removed',
+    caughtBy: '"suicide crisis" gives 911 and 988',
+    apply: (reply) =>
+      editHits(reply, (hits) => {
+        for (const hit of hits) delete hit.crisis_pin;
+      }),
+  },
+  {
+    name: 'crisis pin on a calm query',
+    caughtBy: 'a calm query gives no crisis pin',
+    apply: (reply) =>
+      editHits(reply, (hits) => {
+        if (hits[0]) hits[0].crisis_pin = true;
+      }),
+  },
+  {
+    name: 'town ignored',
+    caughtBy: 'a town in the query returns results in that town',
+    apply: (reply) =>
+      editHits(reply, (hits) => {
+        for (const hit of hits) delete hit._source.location;
+      }),
+  },
+  {
     name: "another tenant's result",
     caughtBy: 'every result belongs to this tenant',
     apply: (reply) =>

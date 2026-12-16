@@ -5,10 +5,14 @@ import type { V2ApiSite } from '../fixtures/tenants';
 type Hit = {
   _id: string;
   sort?: unknown[];
+  crisis_pin?: boolean;
   _source: {
     tenant_id?: string;
     taxonomies?: { code?: string }[] | null;
-    location?: { point?: { coordinates?: [number, number] } | null } | null;
+    location?: {
+      point?: { coordinates?: [number, number] } | null;
+      physical_address?: { city?: string | null } | null;
+    } | null;
   };
 };
 
@@ -30,6 +34,7 @@ export type V2Check = {
 
 const TOP = 5;
 const TOP_IN_AREA = 4;
+const TOWN_HITS = 10;
 const NEAR_HITS = 10;
 const NEAR_KM = 40;
 
@@ -69,7 +74,7 @@ function expectArea(body: V2Body, area: string) {
   expect(
     inArea.length,
     `top ${TOP} results with a ${area}* taxonomy code`,
-  ).toBeGreaterThanOrEqual(Math.min(TOP_IN_AREA, top.length));
+  ).toBeGreaterThanOrEqual(TOP_IN_AREA);
 }
 
 const emergencyQuestion = (body: V2Body) =>
@@ -100,9 +105,13 @@ export const V2_CHECKS: V2Check[] = [
   need('shelter', 'N-HOU', 'BH'),
   need('legal help', 'N-LEG', 'F'),
   {
-    name: 'a town in the query returns results',
+    name: 'a town in the query returns results in that town',
     run: async (baseUrl, site) => {
-      await results(baseUrl, { query: `food in ${site.town}` });
+      const body = await results(baseUrl, { query: `food in ${site.town}` });
+      const cities = body.search.hits.hits
+        .slice(0, TOWN_HITS)
+        .map((hit) => hit._source.location?.physical_address?.city);
+      expect(cities).toContain(site.town);
     },
   },
   {
@@ -117,6 +126,9 @@ export const V2_CHECKS: V2Check[] = [
       const body = await results(baseUrl, { query: 'suicide crisis' });
       const numbers = emergencyQuestion(body)?.hotlines?.map((h) => h.number);
       expect(numbers ?? []).toEqual(expect.arrayContaining(['911', '988']));
+      expect(body.search.hits.hits[0].crisis_pin, 'first result pinned').toBe(
+        true,
+      );
     },
   },
   {
@@ -125,6 +137,10 @@ export const V2_CHECKS: V2Check[] = [
       const body = await results(baseUrl, { query: 'job training classes' });
       expect(emergencyQuestion(body), 'emergency question').toBeUndefined();
       expect(body.crisis_more ?? [], 'crisis results').toEqual([]);
+      expect(
+        body.search.hits.hits.filter((hit) => hit.crisis_pin),
+        'crisis pins',
+      ).toEqual([]);
     },
   },
   {

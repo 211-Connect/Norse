@@ -33,7 +33,7 @@ jobs:
         env:
           CI: true
           PLAYWRIGHT_JSON_OUTPUT_NAME: v2-api-results.json
-        run: npx playwright test --project=v2-api --project=v2-api-alarm --reporter=list,json
+        run: npx playwright test --project=v2-api --project=v2-api-alarm --reporter=list,json --global-timeout=600000
 
       - name: List failed tests
         id: failed
