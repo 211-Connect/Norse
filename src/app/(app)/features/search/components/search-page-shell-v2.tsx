@@ -106,7 +106,7 @@ export function SearchPageShellV2({
             : cn(
                 'max-md:contents md:relative md:z-30 md:flex md:items-start md:gap-2 md:border-b md:bg-white md:px-2.5 md:py-2 print:hidden',
                 !hideSupplementaryContent &&
-                  'md:[&_[data-slot=place-controls]]:hidden',
+                  'max-md:[&_[data-slot=place-controls]:not([data-open])]:hidden md:[&_[data-slot=place-controls]]:hidden',
               )
         }
         data-testid="search-toolbar-row"
@@ -116,7 +116,7 @@ export function SearchPageShellV2({
           onLegacyAiClarifyAction={onLegacyAiClarifyAction}
           searchIntent={searchIntent}
           refine={<FilterPanelV2Refine />}
-          toolbar={wide}
+          toolbar
         />
         {wide && <div ref={setToolbarHost} className="min-w-0 flex-1" />}
       </div>

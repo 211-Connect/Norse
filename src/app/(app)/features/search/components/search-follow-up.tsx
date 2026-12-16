@@ -20,8 +20,6 @@ import {
   DialogTrigger,
 } from '@/app/(app)/shared/components/ui/dialog';
 import {
-  PHONE_COMPACT_HEADER_PX,
-  SEARCH_STICKY_BAR_PX,
 } from '@/app/(app)/shared/lib/constants';
 import { cn } from '@/app/(app)/shared/lib/utils';
 
@@ -69,6 +67,10 @@ import {
   withEmergencyAnswers,
   nothingFitsOf,
 } from '../v2/v2-contract';
+import {
+  phoneStackBottom,
+  questionDock,
+} from '@/app/(app)/shared/lib/sticky-stack';
 
 import {
   preselectedLabels,
@@ -367,9 +369,16 @@ export const valueOfLabel = (q: V2Question, label: string) =>
   q.options.find((o) => o.label === label)?.value ?? label;
 
 const refineCollapsedAtom = atom<boolean | null>(null);
-const PIN_TOP = PHONE_COMPACT_HEADER_PX + SEARCH_STICKY_BAR_PX;
 const PINNED =
   'fixed inset-x-0 z-30 flex max-h-[calc(100dvh-8rem)] flex-col gap-1 overflow-y-auto overscroll-contain border-b bg-white px-2.5 py-1 shadow-sm transition-[top] duration-200 print:hidden';
+
+const DOCKED =
+  'fixed inset-x-0 z-30 overflow-hidden bg-white px-2.5 print:hidden';
+const SLIM_PADDING_PX = 10;
+
+const slimHeightOf = (holder: HTMLElement) =>
+  (holder.querySelector<HTMLElement>('[data-sticky-top]')?.offsetHeight ?? 0) +
+  SLIM_PADDING_PX;
 
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 const PHONE_QUERY = '(max-width: 767.98px)';
@@ -398,6 +407,7 @@ function useQuestionPin(
   const [pinned, setPinned] = useState(false);
   const [height, setHeight] = useState<number>();
   const [box, setBox] = useState<PinBox>();
+  const [dock, setDock] = useState<{ top: number; maxHeight: number }>();
   const live = useRef({
     pinned,
     collapsed,
@@ -409,6 +419,7 @@ function useQuestionPin(
   live.current.collapsed = collapsed;
   live.current.pinsOnComputer = pinsOnComputer;
   const readRef = useRef(() => {});
+  const [phoneLine, setPhoneLine] = useState(0);
 
   useEffect(() => {
     const phone = window.matchMedia(PHONE_QUERY);
@@ -417,9 +428,26 @@ function useQuestionPin(
       if (!holder?.getClientRects().length) return;
       const state = live.current;
       const rect = holder.getBoundingClientRect();
-      const line = phone.matches ? PIN_TOP : pinLineOf(holder);
-      const next =
-        (phone.matches || state.pinsOnComputer) && pinsToTop(rect, line);
+      const line = phone.matches ? phoneStackBottom() : pinLineOf(holder);
+      const phoneDock = phone.matches
+        ? questionDock(rect, line, slimHeightOf(holder))
+        : undefined;
+      const next = phoneDock
+        ? phoneDock === 'pinned'
+        : state.pinsOnComputer && pinsToTop(rect, line);
+      const maxHeight = rect.bottom - line;
+      if (phone.matches) setPhoneLine(line);
+      setDock((prev) => {
+        if (phoneDock !== 'docked') return undefined;
+        return prev?.top === line && prev.maxHeight === maxHeight
+          ? prev
+          : { top: line, maxHeight };
+      });
+      if (phoneDock === 'docked') {
+        setHeight((prev) => prev ?? holder.offsetHeight);
+      } else if (!next && !state.pinned) {
+        setHeight(undefined);
+      }
       const nextBox =
         next && !phone.matches
           ? { top: line, left: rect.left, width: rect.width }
@@ -435,10 +463,10 @@ function useQuestionPin(
         state.pinned = next;
         if (next) {
           state.before = state.collapsed;
-          setHeight(holder.offsetHeight);
+          setHeight((prev) => prev ?? holder.offsetHeight);
           setCollapsed(true);
         } else {
-          setHeight(undefined);
+          if (phoneDock !== 'docked') setHeight(undefined);
           setCollapsed(state.before);
         }
         setPinned(next);
@@ -451,7 +479,7 @@ function useQuestionPin(
         state.pinned &&
         !state.collapsed &&
         !typing &&
-        Math.abs(rect.top - state.openedAt) > PIN_TOP
+        Math.abs(rect.top - state.openedAt) > line
       ) {
         setCollapsed(true);
       }
@@ -461,7 +489,15 @@ function useQuestionPin(
     const options = { passive: true, capture: true };
     window.addEventListener('scroll', read, options);
     window.addEventListener('resize', read);
+    let frame = 0;
+    const readAfterPaint = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(read);
+    };
+    window.addEventListener('scroll', readAfterPaint, options);
     return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', readAfterPaint, options);
       window.removeEventListener('scroll', read, options);
       window.removeEventListener('resize', read);
     };
@@ -473,8 +509,9 @@ function useQuestionPin(
     live.current.openedAt = holderRef.current?.getBoundingClientRect().top ?? 0;
     setCollapsed(!collapsed);
   };
-  const style = pinned ? (box ?? { top: PIN_TOP }) : undefined;
-  return { holderRef, pinned, height, style, toggle };
+  const style = pinned ? (box ?? { top: phoneLine }) : dock;
+  const className = pinned ? PINNED : dock ? DOCKED : undefined;
+  return { holderRef, pinned, height, style, className, toggle };
 }
 
 export function useFollowUpSafety() {
@@ -717,7 +754,7 @@ export function SearchRefineQuestion({
         style={{ height: pin.height }}
       >
         <div
-          className={cn(pin.pinned && PINNED)}
+          className={pin.className}
           style={pin.style}
           data-pinned={pin.pinned || undefined}
         >
@@ -807,7 +844,7 @@ export function SearchRefineQuestion({
       style={{ height: pin.height }}
     >
       <div
-        className={cn(pin.pinned && PINNED)}
+        className={pin.className}
         style={pin.style}
         data-pinned={pin.pinned || undefined}
       >

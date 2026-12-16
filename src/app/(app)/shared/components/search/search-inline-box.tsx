@@ -4,7 +4,14 @@ import { primeKeyboard } from '@/app/(app)/shared/lib/prime-keyboard';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { ArrowUp, Loader2, MapPin, MapPinned, Search } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
-import { ReactNode, useEffect, useRef, useState, useTransition } from 'react';
+import {
+  ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
@@ -37,11 +44,17 @@ import {
   useOnPointerDownOutside,
 } from '../../hooks/use-on-pointer-down-outside';
 import {
+  HEADER_ID,
   LOCATION_INPUT_ID,
   SEARCH_INPUT_ID,
   SEARCH_STUCK_ATTRIBUTE,
 } from '../../lib/constants';
 import { isEverywhereLocation } from '../../lib/search-utils';
+import {
+  headerBottom,
+  phoneStackBottom,
+  searchBarSticks,
+} from '../../lib/sticky-stack';
 import { cn } from '../../lib/utils';
 import {
   searchCoordinatesAtom,
@@ -109,32 +122,50 @@ export function SearchInlineBox({
   const formRef = useRef<HTMLFormElement>(null);
   useHeldHeight(formRef);
   const [scrolledPast, setScrolledPast] = useState(false);
+  const [barTop, setBarTop] = useState(0);
+  const [searchOpened, setSearchOpened] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const closeSearch = useCallback(() => setSearchOpened(false), []);
+  useOnPointerDownOutside(rootRef, closeSearch, {
+    active: searchOpened,
+    keepSelector: '[data-dismiss-keep], [role="listbox"]',
+  });
   useEffect(() => {
-    if (!formRef.current) return;
-    const observer = new IntersectionObserver(([entry]) =>
-      setScrolledPast(entry.boundingClientRect.bottom < 0),
-    );
-    observer.observe(formRef.current);
-    return () => observer.disconnect();
-  }, []);
-  useEffect(() => {
-    const root = document.documentElement;
     const phone = window.matchMedia('(max-width: 767.98px)');
-    const mark = () =>
+    const root = document.documentElement;
+    const read = () => {
       root.toggleAttribute(
         SEARCH_STUCK_ATTRIBUTE,
-        scrolledPast && phone.matches,
+        phone.matches && window.scrollY > 0,
       );
-    mark();
-    phone.addEventListener('change', mark);
+      const form = formRef.current;
+      if (!form?.getClientRects().length) return setScrolledPast(false);
+      const top = headerBottom();
+      setBarTop(top);
+      setScrolledPast(searchBarSticks(form.getBoundingClientRect().top, top));
+    };
+    read();
+    const options = { passive: true, capture: true };
+    document.addEventListener('scroll', read, options);
+    window.addEventListener('resize', read);
+    phone.addEventListener('change', read);
+    const observer = new ResizeObserver(read);
+    const header = document.getElementById(HEADER_ID);
+    if (header) observer.observe(header);
+    observer.observe(document.body);
     return () => {
-      phone.removeEventListener('change', mark);
+      document.removeEventListener('scroll', read, options);
+      window.removeEventListener('resize', read);
+      phone.removeEventListener('change', read);
+      observer.disconnect();
       root.removeAttribute(SEARCH_STUCK_ATTRIBUTE);
     };
-  }, [scrolledPast]);
+  }, []);
   useEffect(() => {
     const { style } = document.documentElement;
-    style.scrollPaddingTop = scrolledPast ? '7rem' : '';
+    style.scrollPaddingTop = scrolledPast
+      ? `calc(${phoneStackBottom()}px + 1.5rem)`
+      : '';
     style.scrollPaddingBottom = '5rem';
     return () => {
       style.scrollPaddingTop = '';
@@ -367,15 +398,23 @@ export function SearchInlineBox({
   );
 
   return (
-    <div className="group/bar flex w-full min-w-0 flex-col items-start gap-3">
+    <div
+      ref={rootRef}
+      className="group/bar flex w-full min-w-0 flex-col items-start gap-3"
+      onFocus={(event) => {
+        if (event.target.id === SEARCH_INPUT_ID) setSearchOpened(true);
+      }}
+    >
       {scrolledPast && (
         <button
           type="button"
           aria-label={
             searchTerm ? `Edit your search: ${searchTerm}` : 'Search again'
           }
-          className="border-control-border fixed inset-x-0 top-0 z-30 flex h-12 max-md:top-[39px] cursor-pointer items-center gap-2 border-b bg-white px-4 text-left text-sm shadow-sm print:hidden"
+          className="border-control-border fixed inset-x-0 z-30 flex min-h-12 cursor-pointer items-center gap-2 border-b bg-white px-4 text-left text-sm shadow-sm print:hidden"
           data-testid="search-sticky-bar"
+          data-sticky-search
+          style={{ top: barTop }}
           onClick={() => {
             primeKeyboard();
             window.scrollTo({ top: 0 });
@@ -478,7 +517,17 @@ export function SearchInlineBox({
           cardHost,
         )
       ) : (
-        <div className="contents" data-slot="place-controls">
+        <div
+          className="contents"
+          data-slot="place-controls"
+          data-open={
+            searchOpened ||
+            editingLocation ||
+            locationError ||
+            unknownPlaceError ||
+            undefined
+          }
+        >
           {placeControls}
         </div>
       )}

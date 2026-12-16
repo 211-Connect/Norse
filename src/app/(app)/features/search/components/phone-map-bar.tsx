@@ -18,6 +18,7 @@ import {
 } from '@/app/(app)/shared/store/search';
 
 import { useNavigateAiSearch } from '../hooks';
+import { locationCardHostAtom } from '../v2/desktop-slots';
 
 function UseMyLocationOnMap() {
   const appConfig = useAppConfig();
@@ -56,6 +57,8 @@ export function PhoneMapBar() {
   const searchTerm = useAtomValue(searchTermAtom);
   const setView = useSetAtom(resultsViewAtom);
   const openMenu = useSetAtom(mobileMenuOpenAtom);
+  const setLocationCardHost = useSetAtom(locationCardHostAtom);
+  useEffect(() => () => setLocationCardHost(null), [setLocationCardHost]);
 
   const editSearch = () => {
     flushSync(() => setView('list'));
@@ -87,6 +90,11 @@ export function PhoneMapBar() {
           <AlignJustifyIcon className="size-6" aria-hidden="true" />
         </button>
       </div>
+      <div
+        ref={setLocationCardHost}
+        className="pointer-events-auto mx-2.5 self-stretch empty:hidden"
+        data-testid="map-location-card"
+      />
       <div className="ml-2.5">
         <UseMyLocationOnMap />
       </div>

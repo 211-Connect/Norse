@@ -16,6 +16,7 @@ import { ArrowUp } from 'lucide-react';
 import { DirectoryPrintControl } from '@/app/(app)/shared/components/directory-print/directory-print-control';
 import { useDefaultDirectoryPdfDocument } from '@/app/(app)/shared/components/directory-print/use-default-directory-pdf-document';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
+import { useBreakpoint } from '@/app/(app)/shared/hooks/use-breakpoint';
 import { quickScrollTo } from '@/app/(app)/shared/lib/quick-scroll';
 import { cn } from '@/app/(app)/shared/lib/utils';
 import { usePrintableDirectorySearchContext } from '@/app/(app)/shared/hooks/use-printable-directory-search-context';
@@ -111,6 +112,7 @@ export function ResultsSection({
   const { t } = useTranslation('page-search');
   const appConfig = useAppConfig();
   const v2 = appConfig.featureFlags.enableV2Api;
+  const wide = useBreakpoint(768);
   // On a landing page, the page's own search is not in the query string.
   const searchParams = useEffectiveSearchParams();
   const resultsHeadingRef = useRef<HTMLHeadingElement>(null);
@@ -236,6 +238,7 @@ export function ResultsSection({
   }, [currentPage, resultsCount, totalResults]);
 
   const toolVariant = v2 ? 'icon-below-md' : undefined;
+  const variant = wide ? toolVariant : undefined;
 
   const tools = (
     <>
@@ -243,7 +246,7 @@ export function ResultsSection({
         <DirectoryPrintControl
           loadData={loadPrintableData}
           renderDocument={renderPdfDocument}
-          variant={toolVariant}
+          variant={variant}
         />
       )}
       {/* When editing a source, allow saving a query that matches
@@ -254,10 +257,10 @@ export function ResultsSection({
           queryParams={serializedQueryParams}
           directoryContext={directoryContext}
           disabled={isDirectoryContextLoading}
-          compactBelowMd={v2}
+          compactBelowMd={v2 && wide}
         />
       )}
-      <ShareButton title={shareTitle} body={shareBody} variant={toolVariant} />
+      <ShareButton title={shareTitle} body={shareBody} variant={variant} />
     </>
   );
 

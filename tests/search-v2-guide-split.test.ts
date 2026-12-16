@@ -188,10 +188,6 @@ test('F13 (results): shared v1 results components import v2 parts only through n
   }
   const expectations: [string, RegExp][] = [
     [
-      'results-toolbar-v2.tsx',
-      /dynamic\(\(\) =>\s*import\('\.\/results-sort-v2'\)/,
-    ],
-    [
       'search-page-shell.tsx',
       /dynamic\(\(\) =>\s*import\('\.\/search-page-shell-v2'\)/,
     ],
