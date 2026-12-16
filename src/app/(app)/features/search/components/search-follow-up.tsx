@@ -888,7 +888,7 @@ export function SearchRefineQuestion({
               !closed && 'relative',
               strip && 'mr-auto max-md:w-full',
               line && 'shrink-0 items-center',
-              line && blocking && 'mr-auto max-w-full',
+              line && blocking && 'basis-full',
             )}
           >
             {canGoBack && (
