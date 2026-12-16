@@ -384,7 +384,8 @@ site in `V2_API_SITES` (`fixtures/tenants.ts`). No browser and no key. A listed
 site that answers 404 or an empty body fails; nothing skips.
 `search-v2-api-alarm.spec.ts` (project `v2-api-alarm`) runs the same checks
 through a local proxy that breaks one thing at a time, and proves that a check
-fails. `.github/workflows/v2-search-api-tests.yaml` runs both after each
+fails at the intended assertion. Every check needs a break in
+`v2-api/break-proxy.ts`, or the run fails. `.github/workflows/v2-search-api-tests.yaml` runs both after each
 development deploy, once a day and by hand, and posts failures to Slack.
 
 ```bash

@@ -50,10 +50,12 @@ async function search(
   const url = `${baseUrl}/api/v2-search?${query}`;
   const response = await fetch(url, { signal: AbortSignal.timeout(30_000) });
   const text = await response.text();
-  expect(response.status, `${url} status`).toBe(200);
-  expect(text, `${url} body`).not.toBe('');
+  expect(response.status, `status for ${url}`).toBe(200);
+  expect(text, `body for ${url}`).not.toBe('');
   const body = JSON.parse(text) as V2Body;
-  expect(Array.isArray(body.search?.hits?.hits), `${url} hits`).toBe(true);
+  expect(Array.isArray(body.search?.hits?.hits), `hits list for ${url}`).toBe(
+    true,
+  );
   return body;
 }
 
@@ -94,7 +96,10 @@ const need = (query: string, needId: string, area: string): V2Check => ({
   name: `"${query}" returns ${needId} results`,
   run: async (baseUrl) => {
     const body = await results(baseUrl, { query });
-    expect(body.intent?.needs?.map((n) => n.value)).toContain(needId);
+    expect(
+      body.intent?.needs?.map((n) => n.value),
+      `detected need for "${query}"`,
+    ).toContain(needId);
     expectArea(body, area);
   },
 });
@@ -111,7 +116,9 @@ export const V2_CHECKS: V2Check[] = [
       const cities = body.search.hits.hits
         .slice(0, TOWN_HITS)
         .map((hit) => hit._source.location?.physical_address?.city);
-      expect(cities).toContain(site.town);
+      expect(cities, `town results in the top ${TOWN_HITS}`).toContain(
+        site.town,
+      );
     },
   },
   {
@@ -125,7 +132,9 @@ export const V2_CHECKS: V2Check[] = [
     run: async (baseUrl) => {
       const body = await results(baseUrl, { query: 'suicide crisis' });
       const numbers = emergencyQuestion(body)?.hotlines?.map((h) => h.number);
-      expect(numbers ?? []).toEqual(expect.arrayContaining(['911', '988']));
+      expect(numbers ?? [], 'emergency hotlines').toEqual(
+        expect.arrayContaining(['911', '988']),
+      );
       expect(body.search.hits.hits[0].crisis_pin, 'first result pinned').toBe(
         true,
       );
@@ -151,17 +160,22 @@ export const V2_CHECKS: V2Check[] = [
         coords: site.coords.join(','),
         sort: 'distance',
       });
-      expect(body.location_used?.source).toBe('request');
+      expect(body.location_used?.source, 'location used').toBe('request');
       const hits = body.search.hits.hits;
       const distances = hits.map((hit) => Number(hit.sort?.[0]));
       expect(distances.every(Number.isFinite), 'every hit has a distance').toBe(
         true,
       );
-      expect(distances).toEqual([...distances].sort((a, b) => a - b));
+      expect(distances, 'hits ordered by distance').toEqual(
+        [...distances].sort((a, b) => a - b),
+      );
       for (const hit of hits.slice(0, NEAR_HITS)) {
         const point = hit._source.location?.point?.coordinates;
-        expect(point, `${hit._id} has a point`).toBeDefined();
-        expect(kmBetween(site.coords, point!)).toBeLessThan(NEAR_KM);
+        expect(point, `point for ${hit._id}`).toBeDefined();
+        expect(
+          kmBetween(site.coords, point!),
+          `km from the search point for ${hit._id}`,
+        ).toBeLessThan(NEAR_KM);
       }
     },
   },
@@ -174,7 +188,7 @@ export const V2_CHECKS: V2Check[] = [
       };
       const first = new Set(await ids('1'));
       const repeated = (await ids('2')).filter((id) => first.has(id));
-      expect(repeated).toEqual([]);
+      expect(repeated, 'page 2 ids also on page 1').toEqual([]);
     },
   },
   {
@@ -195,7 +209,9 @@ export const V2_CHECKS: V2Check[] = [
           ...body.search.hits.hits,
           ...(body.crisis_more ?? []),
         ].map((hit) => hit._source.tenant_id);
-        expect([...new Set(tenants)]).toEqual([site.tenantId]);
+        expect([...new Set(tenants)], 'tenants in results').toEqual([
+          site.tenantId,
+        ]);
       }
     },
   },
@@ -203,8 +219,8 @@ export const V2_CHECKS: V2Check[] = [
     name: 'nonsense text returns the no-match path',
     run: async (baseUrl) => {
       const body = await search(baseUrl, { query: 'qzxv blorf wibble' });
-      expect(body.search.hits.hits).toEqual([]);
-      expect(body.weak_match).toBe(true);
+      expect(body.search.hits.hits, 'no results for nonsense').toEqual([]);
+      expect(body.weak_match, 'weak match for nonsense').toBe(true);
     },
   },
 ];

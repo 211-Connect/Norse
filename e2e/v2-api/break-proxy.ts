@@ -9,7 +9,8 @@ const REPEAT_PAGE = 'page 2 repeats page 1';
 
 export type Break = {
   name: string;
-  caughtBy: string;
+  check: string;
+  assertion: string;
   apply: (reply: Reply) => Reply;
 };
 
@@ -24,25 +25,72 @@ const editHits = (
   change: (hits: V2Body['search']['hits']['hits']) => void,
 ) => edit(reply, (body) => change(body.search.hits.hits));
 
+const wrongArea = (check: string, area: string): Break => ({
+  name: 'wrong need area',
+  check,
+  assertion: `top 5 results with a ${area}* taxonomy code`,
+  apply: (reply) =>
+    editHits(reply, (hits) => {
+      for (const hit of hits) hit._source.taxonomies = [{ code: 'ZZ' }];
+    }),
+});
+
+const FOOD = '"food" returns N-FOD results';
+const ZIP = 'a ZIP code alone returns results';
+const CRISIS = '"suicide crisis" gives 911 and 988';
+const CALM = 'a calm query gives no crisis pin';
+const TOWN = 'a town in the query returns results in that town';
+const NEARBY = 'a location search returns near results ordered by distance';
+const PAGING = 'page 2 does not repeat page 1';
+const TENANT = 'every result belongs to this tenant';
+const NONSENSE = 'nonsense text returns the no-match path';
+
 export const BREAKS: Break[] = [
   {
     name: 'empty results',
-    caughtBy: '"food" returns N-FOD results',
+    check: FOOD,
+    assertion: 'results for "food"',
     apply: (reply) => editHits(reply, (hits) => hits.splice(0)),
   },
   {
     name: '404',
-    caughtBy: '"food" returns N-FOD results',
+    check: FOOD,
+    assertion: 'status for',
     apply: () => ({ status: 404, body: '{"error":"Not found"}' }),
   },
   {
-    name: 'empty body',
-    caughtBy: 'nonsense text returns the no-match path',
-    apply: () => ({ status: 200, body: '' }),
+    name: 'need not detected',
+    check: FOOD,
+    assertion: 'detected need for "food"',
+    apply: (reply) =>
+      edit(reply, (body) => {
+        body.intent = { needs: [] };
+      }),
+  },
+  wrongArea(FOOD, 'BD'),
+  wrongArea('"help paying rent" returns N-HOU results', 'BH'),
+  wrongArea('"shelter" returns N-HOU results', 'BH'),
+  wrongArea('"legal help" returns N-LEG results', 'F'),
+  wrongArea('a Spanish query returns food results', 'BD'),
+  {
+    name: 'town ignored',
+    check: TOWN,
+    assertion: 'town results in the top 10',
+    apply: (reply) =>
+      editHits(reply, (hits) => {
+        for (const hit of hits) delete hit._source.location;
+      }),
+  },
+  {
+    name: 'empty results',
+    check: ZIP,
+    assertion: 'results for',
+    apply: (reply) => editHits(reply, (hits) => hits.splice(0)),
   },
   {
     name: 'crisis hotlines removed',
-    caughtBy: '"suicide crisis" gives 911 and 988',
+    check: CRISIS,
+    assertion: 'emergency hotlines',
     apply: (reply) =>
       edit(reply, (body) => {
         for (const q of body.clarification?.questions ?? []) delete q.hotlines;
@@ -50,53 +98,122 @@ export const BREAKS: Break[] = [
   },
   {
     name: 'crisis pins removed',
-    caughtBy: '"suicide crisis" gives 911 and 988',
+    check: CRISIS,
+    assertion: 'first result pinned',
     apply: (reply) =>
       editHits(reply, (hits) => {
         for (const hit of hits) delete hit.crisis_pin;
       }),
   },
   {
-    name: 'crisis pin on a calm query',
-    caughtBy: 'a calm query gives no crisis pin',
+    name: 'emergency question',
+    check: CALM,
+    assertion: 'emergency question',
+    apply: (reply) =>
+      edit(reply, (body) => {
+        body.clarification = { questions: [{ type: 'emergency' }] };
+      }),
+  },
+  {
+    name: 'crisis results added',
+    check: CALM,
+    assertion: 'crisis results',
+    apply: (reply) =>
+      edit(reply, (body) => {
+        body.crisis_more = body.search.hits.hits.slice(0, 1);
+      }),
+  },
+  {
+    name: 'crisis pin',
+    check: CALM,
+    assertion: 'crisis pins',
     apply: (reply) =>
       editHits(reply, (hits) => {
         if (hits[0]) hits[0].crisis_pin = true;
       }),
   },
   {
-    name: 'town ignored',
-    caughtBy: 'a town in the query returns results in that town',
+    name: 'request location ignored',
+    check: NEARBY,
+    assertion: 'location used',
+    apply: (reply) =>
+      edit(reply, (body) => {
+        delete body.location_used;
+      }),
+  },
+  {
+    name: 'distances removed',
+    check: NEARBY,
+    assertion: 'every hit has a distance',
+    apply: (reply) =>
+      editHits(reply, (hits) => {
+        for (const hit of hits) delete hit.sort;
+      }),
+  },
+  {
+    name: 'shuffled distance order',
+    check: NEARBY,
+    assertion: 'hits ordered by distance',
+    apply: (reply) => editHits(reply, (hits) => hits.reverse()),
+  },
+  {
+    name: 'points removed',
+    check: NEARBY,
+    assertion: 'point for',
     apply: (reply) =>
       editHits(reply, (hits) => {
         for (const hit of hits) delete hit._source.location;
       }),
   },
   {
+    name: 'far results',
+    check: NEARBY,
+    assertion: 'km from the search point',
+    apply: (reply) =>
+      editHits(reply, (hits) => {
+        for (const hit of hits) {
+          hit._source.location = { point: { coordinates: [0, 0] } };
+        }
+      }),
+  },
+  {
+    name: REPEAT_PAGE,
+    check: PAGING,
+    assertion: 'page 2 ids also on page 1',
+    apply: (reply) => reply,
+  },
+  {
     name: "another tenant's result",
-    caughtBy: 'every result belongs to this tenant',
+    check: TENANT,
+    assertion: 'tenants in results',
     apply: (reply) =>
       editHits(reply, (hits) => {
         if (hits[0]) hits[0]._source.tenant_id = 'another-tenant';
       }),
   },
   {
-    name: 'shuffled distance order',
-    caughtBy: 'a location search returns near results ordered by distance',
-    apply: (reply) => editHits(reply, (hits) => hits.reverse()),
+    name: 'empty body',
+    check: NONSENSE,
+    assertion: 'body for',
+    apply: () => ({ status: 200, body: '' }),
   },
   {
-    name: 'wrong need area',
-    caughtBy: '"food" returns N-FOD results',
+    name: 'nonsense matches',
+    check: NONSENSE,
+    assertion: 'no results for nonsense',
     apply: (reply) =>
       editHits(reply, (hits) => {
-        for (const hit of hits) hit._source.taxonomies = [{ code: 'ZZ' }];
+        hits.push({ _id: 'any', _source: {} });
       }),
   },
   {
-    name: REPEAT_PAGE,
-    caughtBy: 'page 2 does not repeat page 1',
-    apply: (reply) => reply,
+    name: 'weak match flag removed',
+    check: NONSENSE,
+    assertion: 'weak match for nonsense',
+    apply: (reply) =>
+      edit(reply, (body) => {
+        delete body.weak_match;
+      }),
   },
 ];
 

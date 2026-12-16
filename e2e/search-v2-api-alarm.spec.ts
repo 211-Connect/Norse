@@ -21,14 +21,26 @@ test.describe('v2 search API alarm', () => {
     await proxy.close();
   });
 
+  test('every check has a break', () => {
+    const broken = new Set(BREAKS.map((b) => b.check));
+    const unproven = V2_CHECKS.map((c) => c.name).filter((n) => !broken.has(n));
+    expect(unproven, 'checks without a break').toEqual([]);
+  });
+
   for (const broken of BREAKS) {
-    test(`${site.key}: ${broken.name} fails ${broken.caughtBy}`, async () => {
-      const check = checkNamed(broken.caughtBy);
+    const title = `${site.key}: ${broken.name} fails ${broken.check}`;
+    test(title, async () => {
+      const check = checkNamed(broken.check);
       proxy.state.active = null;
       await check.run(proxy.url, site);
       proxy.state.active = broken;
-      await expect(check.run(proxy.url, site)).rejects.toHaveProperty(
-        'matcherResult',
+      const failure: unknown = await check.run(proxy.url, site).then(
+        () => null,
+        (error) => error,
+      );
+      expect(failure, 'the broken check failed').toBeInstanceOf(Error);
+      expect((failure as Error).message.split('\n')[0]).toContain(
+        broken.assertion,
       );
     });
   }
