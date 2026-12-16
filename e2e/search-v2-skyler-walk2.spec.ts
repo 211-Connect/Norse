@@ -64,26 +64,6 @@ test.describe('Skyler walk 2 at 1280px', () => {
     );
   });
 
-  test('a scrolled-past question shows its title in the left rail, not above the results', async ({
-    page,
-  }) => {
-    await page.goto(searchUrl('food and rent'), { waitUntil: 'networkidle' });
-    await expect(
-      page.getByTestId('search-refine-question').filter({ visible: true }),
-    ).toHaveCount(1, { timeout: SEARCH_NAV_TIMEOUT_MS });
-    await scrollResults(page, 400);
-    const rail = page.locator('#filter-panel');
-    await expect(rail.getByTestId('refine-toggle')).toBeVisible();
-    await expect(rail.getByTestId('refine-toggle')).toHaveText(/\w/);
-    await expect(page.getByTestId('question-dock')).toHaveCount(0);
-    await expect(
-      page
-        .locator('#search-container')
-        .getByTestId('search-refine-question')
-        .filter({ visible: true }),
-    ).toHaveCount(0);
-  });
-
   test('the crisis and emergency line row has no white background when the search box is focused', async ({
     page,
   }) => {

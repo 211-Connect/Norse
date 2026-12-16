@@ -8,12 +8,7 @@ import {
   useSetAtom,
 } from 'jotai';
 import { ArrowUp, Check, Info } from 'lucide-react';
-import {
-  type ReactNode,
-  useEffect,
-  useRef,
-  useState,
-} from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 
@@ -501,14 +496,8 @@ export function SearchRefineQuestion({
   const blocking = v2 !== undefined && goesAboveResults(v2, view !== 'none');
   const beside = v2 !== undefined && !blocking;
   const pin = usePhonePin(collapsed, setCollapsed);
-  const unmeasured = wide === undefined;
-  const mine = unmeasured || (slot === 'above') === wide;
-  const cssSlot = unmeasured
-    ? slot === 'above'
-      ? 'max-md:hidden'
-      : 'md:hidden'
-    : undefined;
-  const owner = !unmeasured && mine;
+  const mine = slot === 'above' ? wide === true : wide !== true;
+  const cssSlot = slot === 'side' && wide === undefined && 'md:hidden';
   const mineRef = useRef(mine);
   mineRef.current = mine;
   const question: Question = v2
@@ -522,7 +511,7 @@ export function SearchRefineQuestion({
   const shownIds = useRef(new Set<string>());
   useEffect(() => {
     if (
-      !owner ||
+      !mine ||
       !v2 ||
       view !== 'none' ||
       isPlaceholderData ||
@@ -531,7 +520,7 @@ export function SearchRefineQuestion({
       return;
     shownIds.current.add(v2.id);
     trackQuestionShown(v2);
-  }, [owner, v2?.id, view, isPlaceholderData]);
+  }, [mine, v2?.id, view, isPlaceholderData]);
   const { picks, toggle } = useAnswerPicks(
     question.id,
     preselectedLabels(question),
@@ -549,13 +538,13 @@ export function SearchRefineQuestion({
   const [noted, setNoted] = useState('');
   const quiet = !v2 || styleOf(v2) === 'subtle';
   useEffect(() => {
-    if (!mine || (unmeasured && slot === 'above')) return;
+    if (!mine) return;
     if (quiet && !blocking && window.matchMedia(PHONE_QUERY).matches) {
       setCollapsed(true);
       return;
     }
     if (!pin.pinned) setCollapsed(false);
-  }, [question.id]);
+  }, [question.id, mine]);
   const questionRef = useRef<HTMLHeadingElement>(null);
   const moveFocus = useRef(false);
   const lastQuestionId = useRef(question.id);
@@ -735,9 +724,20 @@ export function SearchRefineQuestion({
           )}
           data-type={type}
           data-question={question.id}
-          data-testid="search-refine-question"
+          data-testid={
+            cssSlot ? 'refine-question-title' : 'search-refine-question'
+          }
         >
-          <div className={cn('flex items-start gap-1', strip && 'mr-auto')}>
+          <div
+            data-sticky-top
+            className={cn(
+              'flex items-start gap-1',
+              strip
+                ? 'mr-auto'
+                : 'lg:sticky lg:top-[var(--results-bar-bottom,0px)] lg:z-10 lg:-mx-[17px] lg:-mt-[17px] lg:rounded-t-lg lg:border lg:border-inherit lg:bg-white lg:px-[17px] lg:py-1',
+              folded && 'lg:rounded-b-lg lg:border-b-0',
+            )}
+          >
             {canGoBack && (
               <BackButton
                 className="mt-[11px] -ml-2 md:-ml-4"

@@ -130,6 +130,7 @@ export function FilterPanel({
     return (
       <div className="w-72 shrink-0 lg:w-96" id="filter-panel">
         {search}
+        {refine}
         {sheet(
           <div className="flex flex-col gap-3 pt-2">
             <ResultsSortV2 />

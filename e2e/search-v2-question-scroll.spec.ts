@@ -83,42 +83,6 @@ for (const viewport of [
   });
 }
 
-test.describe('question above the results at 1280px', () => {
-  test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
-  test.use({ viewport: { width: 1280, height: 800 } });
-
-  test('one question on the page: above the results, then in the left column once scrolled past', async ({
-    page,
-  }) => {
-    await page.goto(searchUrl('food and rent'), { waitUntil: 'networkidle' });
-    const question = page
-      .getByTestId('search-refine-question')
-      .filter({ visible: true });
-    const leftColumn = page.locator('#filter-panel');
-    await expect(question).toHaveCount(1, { timeout: SEARCH_NAV_TIMEOUT_MS });
-    await expect(leftColumn.getByTestId('search-refine-question')).toHaveCount(
-      0,
-    );
-    await expect(page.getByTestId('result-rank').first()).toBeInViewport();
-
-    await question.evaluate((card) => {
-      let scroller = card.parentElement;
-      while (
-        scroller &&
-        !/auto|scroll/.test(getComputedStyle(scroller).overflowY)
-      )
-        scroller = scroller.parentElement;
-      scroller?.scrollBy(0, card.getBoundingClientRect().bottom + 200);
-    });
-
-    await expect(
-      leftColumn.getByTestId('search-refine-question'),
-    ).toBeVisible();
-    await expect(question).toHaveCount(1);
-    await expect(question.getByTestId('option-card').first()).toBeInViewport();
-  });
-});
-
 test.describe('question at 390px', () => {
   test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
   test.use({ viewport: { width: 390, height: 844 } });
@@ -139,7 +103,7 @@ test.describe('question at 390px', () => {
     test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
     test.use({ viewport: { width: 1280, height: 800 } });
 
-    test('no jump: results stay put, one question, a small bar under the header', async ({
+    test('one question in the results column; scrolling past it moves nothing', async ({
       page,
     }) => {
       await page.goto(searchUrl('food and rent'), {
@@ -151,8 +115,9 @@ test.describe('question at 390px', () => {
       await expect(question).toHaveCount(1, { timeout: SEARCH_NAV_TIMEOUT_MS });
       const firstCard = page.getByTestId('result-rank').first();
       await expect(firstCard).toBeInViewport();
-      await expect(page.locator('#filter-panel')).toBeInViewport();
-      await expect(page.getByTestId('question-placeholder')).toHaveCount(1);
+      await expect(
+        page.locator('#filter-panel').getByTestId('search-refine-question'),
+      ).toHaveCount(0);
 
       const cardTop = () =>
         firstCard.evaluate((el) => {
@@ -176,15 +141,9 @@ test.describe('question at 390px', () => {
         scroller?.scrollBy(0, card.getBoundingClientRect().bottom + 200);
       });
 
-      await expect(page.getByTestId('question-dock')).toHaveCount(0);
       await expect(
-        page.locator('#filter-panel').getByTestId('refine-toggle'),
-      ).toBeVisible();
-      await expect(
-        page.locator('#filter-panel').getByTestId('search-refine-question'),
-      ).toBeVisible();
-      await expect(question).toHaveCount(1);
-      await expect(page.getByTestId('question-placeholder')).toHaveCount(0);
+        page.locator('#search-container').getByTestId('search-refine-question'),
+      ).toHaveCount(1);
       expect(await cardTop()).toBe(before);
     });
   });

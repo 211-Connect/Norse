@@ -334,40 +334,6 @@ test.describe('v2 question motion at 1280px', () => {
     });
     expect(covered).toEqual([]);
   });
-
-  test('a question that arrives in the left column animates in', async ({
-    page,
-  }) => {
-    await open(page, 'search', RESULTS);
-    await skipUnlessV2(page);
-    await page.evaluate(() => {
-      const names: Record<string, string[]> = {};
-      (window as unknown as { __railIn: typeof names }).__railIn = names;
-      new MutationObserver(() => {
-        for (const el of document.querySelectorAll('[data-question]')) {
-          const id = el.getAttribute('data-question')!;
-          if (el.getBoundingClientRect().x > 340) continue;
-          names[id] ??= [];
-          for (const animation of el.getAnimations())
-            names[id].push((animation as CSSAnimation).animationName);
-        }
-      }).observe(document.body, { childList: true, subtree: true });
-    });
-    const first = page
-      .locator('[data-question]')
-      .filter({ visible: true })
-      .first();
-    await first.getByText('Money for Food').click();
-    await page.getByTestId('refine-continue').first().click();
-    await page.waitForTimeout(3000);
-    const seen = await page.evaluate(
-      () =>
-        (window as unknown as { __railIn: Record<string, string[]> }).__railIn,
-    );
-    const arrived = Object.values(seen);
-    test.skip(arrived.length === 0, 'no question arrived in the left column');
-    expect(arrived.flat()).toContain('question-expand');
-  });
 });
 
 test.describe('v2 question bar motion at 1280', () => {
@@ -449,22 +415,6 @@ test.describe('v2 question bar motion at 1280', () => {
           frame.cardTop + frame.scroll - (frames[i].cardTop + frames[i].scroll),
       );
     expect(shifts.filter((shift) => Math.abs(shift) > 1)).toEqual([]);
-  });
-
-  test('the left column question grows smoothly with no gap above it', async ({
-    page,
-  }) => {
-    await open(page, 'search', RESULTS);
-    await skipUnlessV2(page);
-    await page.waitForTimeout(1500);
-    const frames = await sample(page);
-    test.skip(frames.length === 0, 'no question in the left column');
-    expect(frames.filter((frame) => frame.headerOffset !== 0)).toEqual([]);
-    const final = Math.max(...frames.map((frame) => frame.railHeight));
-    const growing = frames.filter(
-      (frame) => frame.railHeight > 48 && frame.railHeight < final - 4,
-    );
-    expect(growing.length).toBeGreaterThan(6);
   });
 });
 
