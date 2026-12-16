@@ -43,6 +43,7 @@ import { createLogger } from '@/lib/logger';
 import { isValidCoordinate } from '@/utils/isValidCoordinate';
 
 import { pagerCardIds, pagerLabel, stepPager } from './pin-pager';
+import { useRestedValue } from './use-rested-value';
 import { forgetCamera, keepCamera, keptCamera } from './kept-camera';
 import { MapErrorFallback } from '../map-error-fallback';
 import {
@@ -241,6 +242,7 @@ export function Map({
   const setPinPageRequest = useSetAtom(pinPageRequestAtom);
   const setResultsView = useSetAtom(resultsViewAtom);
   const hoveredCardId = useAtomValue(hoveredCardIdAtom);
+  const restedCardId = useRestedValue(hoveredCardId);
   // A circle is known by its place: the uploaded locations outlive a page change.
   const pointsByPlaceRef = useRef(new globalThis.Map<string, MarkerDef>());
   const lastFitKeyRef = useRef<string | null>(null);
@@ -921,9 +923,10 @@ export function Map({
       mapContainer.current?.setAttribute('data-linked-place', placeKey);
     }
 
-    if (hoveredCardId) restoringOriginRef.current = null;
+    const isRested = hoveredCardId === restedCardId;
+    if (isRested && hoveredCardId) restoringOriginRef.current = null;
 
-    if (point && isValidCoordinate(point.coordinates)) {
+    if (isRested && point && isValidCoordinate(point.coordinates)) {
       const [targetLng, targetLat] = point.coordinates as [number, number];
       const target: [number, number] = [targetLng, targetLat];
       const padding = measureControlPadding(mapContainer.current);
@@ -989,13 +992,13 @@ export function Map({
       mapContainer.current?.removeAttribute('data-linked-place');
       setLinkedPlace(map, null);
     };
-  }, [hoveredCardId, points, isMapLoaded, isFramed]);
+  }, [hoveredCardId, restedCardId, points, isMapLoaded, isFramed]);
 
   useEffect(() => {
     const map: maplibregl.Map | null = mapLibreMap.current;
     if (!map || !isMapLoaded) return;
-    const hoveredPoint = hoveredCardId
-      ? findLinkedPoint(points ?? [], hoveredCardId)
+    const hoveredPoint = restedCardId
+      ? findLinkedPoint(points ?? [], restedCardId)
       : undefined;
     if (hoveredPoint && isValidCoordinate(hoveredPoint.coordinates)) return;
 
@@ -1026,7 +1029,7 @@ export function Map({
       );
     }, HOVER_RESTORE_DELAY_MS);
     return () => window.clearTimeout(timer);
-  }, [hoveredCardId, points, isMapLoaded]);
+  }, [restedCardId, points, isMapLoaded]);
 
   useEffect(() => {
     const map: maplibregl.Map | null = mapLibreMap.current;

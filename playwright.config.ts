@@ -109,6 +109,11 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      name: 'v2-matches-calm-map',
+      testMatch: ['**/search-v2-matches-calm-map.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       name: 'v2-need-tab-switch',
       testMatch: ['**/search-v2-need-tab-switch.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },

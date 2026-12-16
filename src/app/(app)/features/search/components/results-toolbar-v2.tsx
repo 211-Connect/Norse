@@ -52,7 +52,7 @@ export function ResultsToolbarV2({ tools }: { tools: ReactNode }) {
       scroller.style.removeProperty(RESULTS_BAR_BOTTOM_VAR);
     };
   }, [host]);
-  const matches = tabs.length > 0 && (
+  const matches = (
     <MatchesSelect tabs={tabs} active={active} onSelect={selectTab} />
   );
   if (host) {
@@ -62,7 +62,7 @@ export function ResultsToolbarV2({ tools }: { tools: ReactNode }) {
         data-testid="results-bar"
       >
         <NeedTabsFailedNotice failed={failed === true} />
-        {matches && <div className="flex min-w-0">{matches}</div>}
+        <div className="flex min-w-0">{matches}</div>
         <ToolbarFilterButton labelled />
         <div className="ml-auto flex shrink-0 items-center gap-2">{tools}</div>
       </div>,
@@ -77,7 +77,7 @@ export function ResultsToolbarV2({ tools }: { tools: ReactNode }) {
       data-testid="results-bar"
     >
       <NeedTabsFailedNotice failed={failed === true} />
-      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5 max-md:gap-x-1.5">
         <ResultsSortV2 />
         {matches}
         <span
