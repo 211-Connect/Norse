@@ -282,11 +282,13 @@ export function Map({
   const [sizeTick, setSizeTick] = useState(0);
   const isGated = frameKey !== undefined;
   const isHidden = isGated && !isWaitOver && !(isFramed && hasBeenReady);
-  // With an area, the area frames the view, not the results.
-  // A gated map frames its top results, so a radius outline is only drawn.
+  // Ungated, an area frames the view, not the results. A gated map frames its
+  // top results with the area's outline; a radius outline is only drawn.
   const framedArea =
     isGated && searchAreaKind === 'radius' ? undefined : searchArea;
   const hasSearchAreaRef = useRef(Boolean(framedArea));
+  const framedOutline = framedArea && (searchReach ?? framedArea);
+  const framedOutlineRef = useRef<ServiceAreaGeoJSON | undefined>(undefined);
 
   useEffect(() => {
     frameKeyRef.current = frameKey;
@@ -819,10 +821,12 @@ export function Map({
       return;
     }
 
-    if (hasSearchAreaRef.current) return;
+    if (!isGated && hasSearchAreaRef.current) return;
     if (isGated) {
       const isWaiting = !frameReady && !(isWaitOver && !framedKeyRef.current);
-      const isFitted = framedKeyRef.current === frameKey;
+      const isFitted =
+        framedKeyRef.current === frameKey &&
+        framedOutlineRef.current === framedOutline;
       const container = mapContainer.current;
       if (isWaiting || isFitted || !container?.clientWidth) return;
     } else if (isSameSet || keepsUserView) return;
@@ -852,12 +856,20 @@ export function Map({
     if (points && hasSearchLocation) fitTarget.extend(searchLocation!);
     if (points && hasFittedUser) fitTarget.extend(fittedUsersLocation!);
 
-    const aroundPerson =
-      person && framePoints
-        ? getPersonExtent(person, framePoints.filter(isValidCoordinate))
+    const outline =
+      isGated && framedOutline
+        ? normalizeServiceArea(structuredClone(framedOutline))
         : null;
-    const target = aroundPerson
-      ? new LngLatBounds(aroundPerson[0], aroundPerson[1])
+    const areaExtent = outline ? getBoundsFromServiceArea(outline) : null;
+    const topExtent = framePoints
+      ? getPersonExtent(
+          person,
+          framePoints.filter(isValidCoordinate),
+          areaExtent,
+        )
+      : null;
+    const target = topExtent
+      ? new LngLatBounds(topExtent[0], topExtent[1])
       : fitTarget;
     if (target.isEmpty()) {
       if (isGated) setFramed(true);
@@ -867,13 +879,14 @@ export function Map({
     if (fittedCount > 0 && fittedCount <= 2) {
       // Zoom level for single or two markers
       fitFrame(target, { padding: framePadding(), maxZoom: 15 });
-    } else if (fittedCount > 0) {
+    } else if (fittedCount > 0 || areaExtent) {
       // Add maximum zoom constraint for multiple locations
       fitFrame(target, { padding: framePadding(), maxZoom: 13 });
     } else {
       // Add maximum zoom constraint for fallback
       fitFrame(target, { padding: 0, zoom, maxZoom: 12 });
     }
+    framedOutlineRef.current = framedOutline;
     if (!frameReady) framedKeyRef.current = null;
   }, [
     markers,
@@ -887,6 +900,7 @@ export function Map({
     frameReady,
     framePoints,
     framePerson,
+    framedOutline,
     isWaitOver,
     sizeTick,
   ]);
@@ -1146,9 +1160,9 @@ export function Map({
     );
   }, [center, zoom]);
 
-  const canFitArea = isGated || isMapLoaded;
+  const canFitArea = isMapLoaded;
   useEffect(() => {
-    if (!mapLibreMap.current || !canFitArea || !framedArea) return;
+    if (isGated || !mapLibreMap.current || !canFitArea || !framedArea) return;
 
     const area =
       (searchReach && normalizeServiceArea(structuredClone(searchReach))) ||
