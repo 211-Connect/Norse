@@ -28,7 +28,7 @@ test('the results-page footer holds Show more before and after a pick', () => {
   assert.equal(refine.match(/data-testid="show-more-options"/g)?.length, 1);
 });
 
-test('the find-page location input and its button are 56 px high with 18 px text', () => {
+test('the find-page location input is 56 px with 18 px text, and its button matches on a computer', () => {
   assert.match(guide, /large=\{onPage\}/);
   assert.match(locationBar, /large && 'h-14 text-lg'/);
   assert.match(locationBar, /large && 'sm:h-14'/);

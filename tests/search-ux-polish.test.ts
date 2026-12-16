@@ -198,7 +198,7 @@ test('landing wait: one status line, no skeleton and no buttons before the first
   assert.match(guide, /\{data && \(showLocation \|\| card\) && \(/);
 });
 
-test('guide actions: the row sticks to the bottom of the dialog and stays one row on a phone', () => {
+test('guide actions: the dialog row sticks to the bottom and stays one row on a phone', () => {
   const guide = read(`${APP}shared/components/search/search-guide.tsx`);
   const row = guide.slice(guide.indexOf('showBottomBar({'));
   assert.match(row.slice(0, 1200), /sticky -bottom-5/);
