@@ -326,6 +326,7 @@ export function MapContainer({
             userLocation ||
             searchLocation) && (
             <MapLegend
+              startsClosed={v2}
               className={
                 phoneView
                   ? 'max-md:top-14 max-md:right-2 max-md:left-auto max-md:items-end'
