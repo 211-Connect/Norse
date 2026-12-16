@@ -44,6 +44,7 @@ type BaseProps = {
   placeholder?: string;
   listClassName?: string;
   myLocationInline?: boolean;
+  large?: boolean;
   anchorList?: 'form' | 'input';
   commitAfterLoad?: boolean;
   rankEverywhere?: boolean;
@@ -79,6 +80,7 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
     showIcon = true,
     placeholder,
     myLocationInline = false,
+    large = false,
     anchorList = 'form',
     commitAfterLoad = false,
     rankEverywhere = false,
@@ -406,6 +408,7 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
           className,
           !isStandalone && 'search-box',
           inline && 'min-w-0 flex-1',
+          large && '[&_.lucide-map-pin]:top-5',
         )}
         wrapperTestId="location-field"
         readerLabel={t('search.location_input_label')}
@@ -417,6 +420,7 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
               (showIcon
                 ? 'h-9 rounded-md px-3 pl-9 py-1 text-sm shadow-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'
                 : 'h-9 rounded-md px-3 py-1 text-sm shadow-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'),
+            large && 'h-14 text-lg',
             validationError ? '!border-red-500' : undefined,
           ),
           placeholder:
@@ -469,7 +473,12 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
       )}
       {showInlineMyLocation && (
         <div className="shrink-0">
-          <UseMyLocationButton className="h-[34px] min-h-0 py-0 whitespace-nowrap" />
+          <UseMyLocationButton
+            className={cn(
+              'h-[34px] min-h-0 py-0 whitespace-nowrap',
+              large && 'sm:h-14',
+            )}
+          />
         </div>
       )}
       {!isStandalone && !inline && (

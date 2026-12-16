@@ -810,6 +810,18 @@ export function SearchRefineQuestion({
     );
   }
 
+  const showMore = (hiddenCount > 0 || foldsOther) && (
+    <Button
+      variant="link"
+      type="button"
+      className="h-auto min-h-11 shrink-0 px-1 text-sm font-semibold underline"
+      data-testid="show-more-options"
+      onClick={() => setShownAllId(question.id)}
+    >
+      {hiddenCount > 0 ? `Show more (${hiddenCount})` : 'Show more'}
+    </Button>
+  );
+
   const folded = collapsed && !wide;
   const title = withShortAreaName(question, (code) => needLabels.get(code));
   const titleId = `refine-question-${slot}`;
@@ -926,17 +938,6 @@ export function SearchRefineQuestion({
                   </OptionCard>
                 );
               })}
-              {(hiddenCount > 0 || foldsOther) && (
-                <Button
-                  variant="link"
-                  type="button"
-                  className="h-auto min-h-11 self-start px-1 text-sm font-semibold underline"
-                  data-testid="show-more-options"
-                  onClick={() => setShownAllId(question.id)}
-                >
-                  {hiddenCount > 0 ? `Show more (${hiddenCount})` : 'Show more'}
-                </Button>
-              )}
               {(!v2 || v2.allow_other) && !foldsOther && (
                 <OtherBox
                   placeholder={
@@ -950,22 +951,15 @@ export function SearchRefineQuestion({
               <p className="sr-only" role="status">
                 {picks.length > 0 ? `${picks.length} picked.` : ''}
               </p>
-              {v2 && picks.length === 0 && (
+              {picks.length === 0 && (showMore || canSayNone) && (
                 <div className="flex items-center justify-between gap-2">
-                  <Button
-                    variant="link"
-                    type="button"
-                    className="text-muted-foreground h-auto min-h-11 px-1 text-sm underline"
-                    onClick={() => answer()}
-                  >
-                    Skip
-                  </Button>
+                  {showMore}
                   {canSayNone && (
                     <Button
                       variant="outline"
                       type="button"
                       disabled={isPending}
-                      className="border-control-border h-auto min-h-11 rounded-lg bg-white px-4 text-sm font-semibold"
+                      className="border-control-border ml-auto h-auto min-h-11 rounded-lg bg-white px-4 text-sm font-semibold"
                       data-testid="refine-none"
                       onClick={() => answer([], 'none')}
                     >
@@ -982,17 +976,18 @@ export function SearchRefineQuestion({
           {picks.length > 0 && !folded && (
             <div
               className={cn(
-                'sticky bottom-[calc(max(1rem,env(safe-area-inset-bottom))+4.5rem)] z-20 -mx-3 -mb-3 rounded-b-lg border-t bg-white px-3 py-2 md:bottom-0 md:-mx-4 md:-mb-4 md:px-4',
+                'sticky bottom-[calc(max(1rem,env(safe-area-inset-bottom))+4.5rem)] z-20 flex items-center gap-2 -mx-3 -mb-3 rounded-b-lg border-t bg-white px-3 py-2 md:bottom-0 md:-mx-4 md:-mb-4 md:px-4',
                 pin.pinned && 'bottom-0',
                 hiddenWhenWide && 'md:hidden',
                 foldsOnPhone && 'max-md:hidden',
               )}
               data-testid="refine-footer"
             >
+              {showMore}
               <Button
                 type="button"
                 disabled={isPending}
-                className="h-auto min-h-11 w-full rounded-lg px-5 text-sm font-semibold"
+                className="h-auto min-h-11 flex-1 rounded-lg px-5 text-sm font-semibold"
                 data-testid="refine-continue"
                 onClick={() => answer(picks)}
               >

@@ -437,6 +437,17 @@ export function SearchGuideFromUrl({
     question!.none_of_these &&
     question!.options.some((o) => o.parameter === 'needs');
   const showBar = canSkip || onPage || picks.length > 0;
+  const showMore = question && (hiddenCount > 0 || foldsOther) && (
+    <Button
+      variant="link"
+      type="button"
+      className="h-auto min-h-11 shrink-0 px-1 text-base font-semibold underline max-sm:text-sm"
+      data-testid="show-more-options"
+      onClick={() => setShowAll(true)}
+    >
+      {hiddenCount > 0 ? `Show more (${hiddenCount})` : 'Show more'}
+    </Button>
+  );
   const nothingFits = nothingFitsOf(v2, needs, notNeeded);
   const finished =
     Boolean(data) &&
@@ -695,6 +706,7 @@ export function SearchGuideFromUrl({
                     anchorList="input"
                     commitAfterLoad
                     rankEverywhere
+                    large={onPage}
                     className="w-full"
                   />
                   {locationError && (
@@ -771,19 +783,6 @@ export function SearchGuideFromUrl({
                         </OptionCard>
                       );
                     })}
-                    {(hiddenCount > 0 || foldsOther) && (
-                      <Button
-                        variant="link"
-                        type="button"
-                        className="h-auto min-h-11 self-start px-1 text-base font-semibold underline"
-                        data-testid="show-more-options"
-                        onClick={() => setShowAll(true)}
-                      >
-                        {hiddenCount > 0
-                          ? `Show more (${hiddenCount})`
-                          : 'Show more'}
-                      </Button>
-                    )}
                     {question.allow_other && !foldsOther && (
                       <OtherBox
                         key={question.id}
@@ -825,11 +824,12 @@ export function SearchGuideFromUrl({
               : 'sticky -bottom-5 z-10 -mx-5 -mb-5 border-t bg-white px-5 py-3 max-sm:flex-nowrap max-sm:gap-2 max-sm:-bottom-[calc(1.25rem+var(--exit-room))] max-sm:-mb-[calc(1.25rem+var(--exit-room))] max-sm:pb-[calc(0.75rem+var(--exit-room))]',
           )}
         >
+          {showMore}
           {picks.length > 0 && question && (
             <Button
               type="button"
               disabled={isPending}
-              className="h-auto min-h-11 w-full rounded-lg px-5 text-base font-semibold"
+              className="h-auto min-h-11 flex-1 rounded-lg px-5 text-base font-semibold"
               data-testid="guide-continue"
               onClick={() => answerQuestion(picks)}
             >
