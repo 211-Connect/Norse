@@ -120,7 +120,7 @@ test('F18: the box listens to scroll from any scroller, not only the window', ()
   assert.doesNotMatch(box, /window\.addEventListener\('scroll'/);
 });
 
-test('F19: the crisis question band is orange', () => {
+test('F19: the crisis question has a soft red outline, not slate or orange', () => {
   const html = renderToStaticMarkup(
     createElement(EmergencyBox, {
       prompt: {
@@ -129,8 +129,8 @@ test('F19: the crisis question band is orange', () => {
       },
     }),
   );
-  assert.match(html, /border-orange-600 bg-orange-50/);
-  assert.doesNotMatch(html, /\bslate-/);
+  assert.match(html, /border-\[#d98c8c\] bg-white/);
+  assert.doesNotMatch(html, /\bslate-|orange/);
 });
 
 test('F12: the sticky results bar covers the results section padding above it', () => {
