@@ -17,7 +17,7 @@ const optionCard = refine.slice(
 );
 
 test('question cards carry a slight tint of the tenant color', () => {
-  assert.match(refine, /color-mix\(in_srgb,var\(--color-primary\)_6%,white\)/);
+  assert.match(refine, /color-mix\(in_srgb,hsl\(var\(--primary\)\)_6%,white\)/);
   assert.match(
     refine,
     /const BLOCKING_CARD = `border-primary \$\{QUESTION_TINT\}`/,

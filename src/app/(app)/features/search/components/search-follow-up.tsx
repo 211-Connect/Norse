@@ -178,7 +178,7 @@ export function OtherBox({
 }
 
 export const QUESTION_TINT =
-  'bg-[color-mix(in_srgb,var(--color-primary)_6%,white)]';
+  'bg-[color-mix(in_srgb,hsl(var(--primary))_6%,white)]';
 
 const BLOCKING_CARD = `border-primary ${QUESTION_TINT}`;
 
