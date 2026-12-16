@@ -27,7 +27,11 @@ import {
 } from '../lib/constants';
 import { cn, withOptionalTrailingSlash } from '../lib/utils';
 import { QUICK_EXIT_CLASSNAME, SafeExitLink } from './safe-exit-link';
-import { dialogsAtom, mobileMenuOpenAtom } from '../store/dialogs';
+import {
+  dialogsAtom,
+  menuToolsHostAtom,
+  mobileMenuOpenAtom,
+} from '../store/dialogs';
 import { usePrintableDirectoryAccess } from '../hooks/use-printable-directory-capability';
 import { shouldShowPrintableDirectoriesLink } from '../utils/canAccessPrintableDirectories';
 import { FontSizeToggle } from './accessibility/font-size-toggle';
@@ -56,6 +60,7 @@ export function Header() {
 
   const session = useSession();
   const setDialogStore = useSetAtom(dialogsAtom);
+  const setMenuToolsHost = useSetAtom(menuToolsHostAtom);
   const [opened, setOpened] = useAtom(mobileMenuOpenAtom);
   useEffect(() => setOpened(false), [pathname, setOpened]);
 
@@ -356,7 +361,7 @@ export function Header() {
       className={cn(
         'z-[3] px-3 print:hidden',
         appConfig.header?.position === 'sticky' && 'sticky top-0',
-        'max-md:[html[data-search-stuck]_&]:mb-[38px] max-md:[html[data-search-stuck]_&]:h-[39px] max-md:[html[data-search-stuck]_&]:overflow-hidden',
+        'max-md:[html[data-search-stuck]_&]:sticky max-md:[html[data-search-stuck]_&]:top-0 max-md:[html[data-search-stuck]_&]:z-40 max-md:[html[data-search-stuck]_&]:mb-[38px] max-md:[html[data-search-stuck]_&]:h-[39px] max-md:[html[data-search-stuck]_&]:overflow-hidden',
         newLayoutEnabled
           ? 'py-[18px] lg:p-8'
           : 'border-b bg-white/95 shadow-xs backdrop-blur supports-[backdrop-filter]:bg-white/85',
@@ -446,6 +451,11 @@ export function Header() {
                 <ul className="flex flex-col items-stretch gap-2 pt-4 [&>li>a]:h-11 [&>li>a]:w-full [&>li>a]:justify-start [&>li>a]:px-4 [&>li>a]:text-sm [&>li>a[aria-current=page]]:border-primary [&>li>a[aria-current=page]]:bg-primary/5 [&>li>button]:h-11 [&>li>button]:w-full [&>li>button]:justify-start [&>li>button]:px-4 [&>li>button]:text-sm">
                   {mobileSitemap}
                 </ul>
+                <div
+                  ref={setMenuToolsHost}
+                  className="mt-4 flex flex-wrap gap-2 border-t pt-4 empty:hidden print:hidden"
+                  data-testid="menu-tools"
+                />
               </nav>
             </SheetContent>
           </Sheet>

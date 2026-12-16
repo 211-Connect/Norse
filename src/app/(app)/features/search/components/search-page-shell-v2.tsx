@@ -94,7 +94,7 @@ export function SearchPageShellV2({
     <div
       ref={shellRef}
       className={cn(
-        'flex h-full w-full flex-col lg:h-[calc(100dvh-var(--shell-top,6.5rem)-var(--shell-bottom,0px))] lg:min-h-96 lg:overflow-hidden',
+        'flex h-full w-full flex-col md:max-lg:relative md:max-lg:isolate md:max-lg:z-0 lg:h-[calc(100dvh-var(--shell-top,6.5rem)-var(--shell-bottom,0px))] lg:min-h-96 lg:overflow-hidden',
         phoneMap && 'fixed inset-0 z-40 h-dvh bg-white',
       )}
       data-testid="search-shell"
@@ -106,7 +106,7 @@ export function SearchPageShellV2({
             : cn(
                 'max-md:contents md:relative md:z-30 md:flex md:items-start md:gap-2 md:border-b md:bg-white md:px-2.5 md:py-2 print:hidden',
                 !hideSupplementaryContent &&
-                  'md:[&_[data-slot=place-controls]]:hidden',
+                  'max-md:[&_[data-slot=place-controls]:not([data-open])]:hidden md:[&_[data-slot=place-controls]]:hidden',
               )
         }
         data-testid="search-toolbar-row"
@@ -116,7 +116,7 @@ export function SearchPageShellV2({
           onLegacyAiClarifyAction={onLegacyAiClarifyAction}
           searchIntent={searchIntent}
           refine={<FilterPanelV2Refine />}
-          toolbar={wide}
+          toolbar
         />
         {wide && <div ref={setToolbarHost} className="min-w-0 flex-1" />}
       </div>

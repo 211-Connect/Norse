@@ -1,7 +1,6 @@
 'use client';
 
 import { useAtomValue } from 'jotai';
-import dynamic from 'next/dynamic';
 import { type ReactNode, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -11,6 +10,7 @@ import {
   searchWithoutTab,
   useSelectNeedTab,
 } from '../v2/need-tab-state';
+import { menuToolsHostAtom } from '@/app/(app)/shared/store/dialogs';
 import { toolbarHostAtom } from '../v2/desktop-slots';
 import { useV2Url } from '../v2/use-v2-search';
 import { useTabScrollMemory } from '../v2/use-tab-scroll-memory';
@@ -18,10 +18,6 @@ import { RESULTS_BAR_BOTTOM_VAR } from '../v2/results-bar-offset';
 import { MatchesSelect } from './matches-select';
 import { NeedTabsFailedNotice } from './need-tabs-failed-notice';
 import { ToolbarFilterButton } from './toolbar-filter-button';
-
-const ResultsSortV2 = dynamic(() =>
-  import('./results-sort-v2').then((m) => m.ResultsSortV2),
-);
 
 const BAR_RAISE_PX = 10;
 
@@ -33,6 +29,7 @@ export function ResultsToolbarV2({ tools }: { tools: ReactNode }) {
   );
   const selectTab = useSelectNeedTab();
   const host = useAtomValue(toolbarHostAtom);
+  const menuHost = useAtomValue(menuToolsHostAtom);
   useTabScrollMemory();
   const barRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -77,18 +74,11 @@ export function ResultsToolbarV2({ tools }: { tools: ReactNode }) {
       data-testid="results-bar"
     >
       <NeedTabsFailedNotice failed={failed === true} />
-      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5 max-md:gap-x-1.5">
-        <ResultsSortV2 />
-        {matches}
-        <span
-          className="bg-control-border h-5 w-px shrink-0 md:hidden"
-          aria-hidden="true"
-        />
-        <ToolbarFilterButton />
-        <div className="ml-auto flex shrink-0 items-center gap-1.5 md:gap-2">
-          {tools}
-        </div>
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
+        <div className="flex min-w-0 flex-1">{matches}</div>
+        <ToolbarFilterButton labelled />
       </div>
+      {menuHost && createPortal(tools, menuHost)}
     </div>
   );
 }

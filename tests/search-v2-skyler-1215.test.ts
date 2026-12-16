@@ -72,9 +72,10 @@ test('crisis results: Show fewer sits after the extra lines', () => {
   assert.match(src, /\{moreOpen && crisisMoreToggle\}/);
 });
 
-test('the Matches select sits in the Sort row at every width', () => {
+test('the Matches select shares its row with Sort and filter on a phone', () => {
   const src = read('results-toolbar-v2.tsx');
-  assert.match(src, /<ResultsSortV2 \/>\s*\{matches\}/);
+  assert.match(src, /\{matches\}<\/div>\s*<ToolbarFilterButton labelled \/>/);
+  assert.doesNotMatch(src, /ResultsSortV2/);
   assert.doesNotMatch(
     read('matches-select.tsx'),
     /max-md:hidden"\s+data-testid="matches-select"|hidden md:/,
