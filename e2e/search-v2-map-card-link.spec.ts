@@ -237,16 +237,19 @@ test.describe('v2 results: map pin and result card', () => {
     await zoomIn.click();
     await zoomIn.click();
     await zoomIn.click();
-    let last = '';
-    await expect
-      .poll(async () => {
-        const now = JSON.stringify(await view());
-        const settled = now === last;
-        last = now;
-        await page.waitForTimeout(500);
-        return settled;
-      })
-      .toBe(true);
+    const settle = async () => {
+      let last = '';
+      await expect
+        .poll(async () => {
+          const now = JSON.stringify(await view());
+          const settled = now === last;
+          last = now;
+          await page.waitForTimeout(500);
+          return settled;
+        })
+        .toBe(true);
+    };
+    await settle();
     const first = await view();
     const box = (await map.boundingBox())!;
 
@@ -260,7 +263,7 @@ test.describe('v2 results: map pin and result card', () => {
       await page.mouse.move(5, 5);
       await card.hover();
       await expect(map).toHaveAttribute('data-linked-place', /.+/);
-      await page.waitForTimeout(700);
+      await settle();
       const during = await view();
       if (during.zoom < first.zoom - 0.01) {
         widened++;
@@ -287,7 +290,7 @@ test.describe('v2 results: map pin and result card', () => {
       }
       await page.mouse.move(2, 2);
       await expect(map).not.toHaveAttribute('data-linked-place', /.+/);
-      await page.waitForTimeout(800);
+      await settle();
       expectView(await view(), first);
     }
     expect(widened).toBeGreaterThan(0);
