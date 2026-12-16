@@ -287,6 +287,7 @@ export function SearchInlineBox({
       return;
     }
     const hasLocation = hasSavedLocation({
+      requireLocation,
       urlLocation: params?.get('location') ?? null,
       urlCoords: params?.get('coords') ?? null,
       searchLocation,

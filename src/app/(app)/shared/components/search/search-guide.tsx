@@ -351,7 +351,6 @@ export function SearchGuideFromUrl({
   } = useV2Url();
   const {
     answer: answerWrite,
-    answerToResults: answerToResultsWrite,
     toResults,
     write,
     isPending: isWriting,
@@ -360,10 +359,6 @@ export function SearchGuideFromUrl({
   const writeAnswer: typeof answerWrite = (q, picked, extra, how) => {
     trackQuestionAnswered(q, picked);
     answerWrite(q, picked, extra, how);
-  };
-  const answerToResults: typeof answerToResultsWrite = (q, picked) => {
-    trackQuestionAnswered(q, picked);
-    answerToResultsWrite(q, picked);
   };
   const searchLocation = useAtomValue(searchLocationAtom);
   const searchCoordinates = useAtomValue(searchCoordinatesAtom);
@@ -389,6 +384,7 @@ export function SearchGuideFromUrl({
   const { canGoBack, back } = useAnswerBack('guide');
   const v2 = guideQuestionOf(data, answered);
   const hasLocation = hasSavedLocation({
+    requireLocation,
     urlLocation: params.get('location'),
     urlCoords: params.get('coords'),
     searchLocation,
@@ -437,7 +433,7 @@ export function SearchGuideFromUrl({
     Boolean(question) &&
     question!.none_of_these &&
     question!.options.some((o) => o.parameter === 'needs');
-  const showBar = canSkip || onPage || picks.length > 0;
+  const showBar = picks.length > 0 || (onPage && canSkip);
   const showMore = question &&
     (hiddenCount > 0 || foldsOther) &&
     (picks.length === 0 || confirmsPreticks) && (
@@ -540,27 +536,8 @@ export function SearchGuideFromUrl({
       return setLocationError(true);
     }
     if (showLocation) return toResults(skipLocationChanges(asked));
-    if (question && !picks.length && onPage) {
-      setSkipped({ query, id: question.id });
-    }
-    if (onPage) {
-      if (question && picks.length) {
-        return answerToResults(
-          question,
-          picks.map((l) => valueOfLabel(question, l)),
-        );
-      }
-      return toResults();
-    }
-    if (question) {
-      setSkipped(undefined);
-      return writeAnswer(
-        question,
-        picks.map((l) => valueOfLabel(question, l)),
-        { refine: null },
-      );
-    }
-    closeGuide();
+    if (question) setSkipped({ query, id: question.id });
+    return toResults();
   };
   const backToSearch = () => {
     write({
@@ -830,7 +807,7 @@ export function SearchGuideFromUrl({
               {confirmsPreticks ? t('v2_looks_good', 'Looks good') : 'Continue'}
             </Button>
           )}
-          {(canSkip || onPage) && picks.length === 0 && (
+          {onPage && canSkip && picks.length === 0 && (
             <div className="flex flex-1 items-center gap-2 max-sm:gap-1.5">
               {canSayNone && (
                 <Button
@@ -851,9 +828,7 @@ export function SearchGuideFromUrl({
                 data-testid="guide-see-results"
                 onClick={seeResults}
               >
-                {!onPage && data
-                  ? `${skipToResults} (${totalOf(data)})`
-                  : skipToResults}
+                {skipToResults}
               </Button>
             </div>
           )}

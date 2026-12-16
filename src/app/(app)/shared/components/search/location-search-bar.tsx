@@ -13,6 +13,7 @@ import {
 import { useTranslation } from 'react-i18next';
 
 import { firstPlaceIndex, useLocations } from '../../hooks/api/use-locations';
+import { excludesEverywhere } from '@/app/(app)/features/search/v2/guide-rules';
 import { useAppConfig } from '../../hooks/use-app-config';
 import { useDebounce } from '../../hooks/use-debounce';
 import { LOCATION_SEARCH_DEBOUNCE_DELAY } from '../../lib/constants';
@@ -154,7 +155,11 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
       : isEverywhere(prevSearchLocation)
         ? ''
         : prevSearchLocation,
-    isStandalone, // Exclude additional locations in standalone mode
+    excludesEverywhere({
+      isStandalone,
+      rankEverywhere,
+      requireLocation: appConfig?.featureFlags?.requireUserLocation === true,
+    }),
     { rankEverywhere: rankEverywhere && !isStandalone },
   );
 

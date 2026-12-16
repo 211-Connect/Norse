@@ -93,6 +93,7 @@ export function SearchLanding() {
     void track({ query: option.value, queryType: option.queryType });
     const changes = suggestionPickChanges(option);
     const hasLocation = hasSavedLocation({
+      requireLocation,
       urlLocation: params.get('location'),
       urlCoords: params.get('coords'),
       searchLocation,
