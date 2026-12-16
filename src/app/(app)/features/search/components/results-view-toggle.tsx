@@ -51,7 +51,7 @@ export function ResultsViewToggle() {
             type="button"
             aria-pressed={view === id}
             className={cn(
-              'flex min-h-12 cursor-pointer items-center gap-2 rounded-md px-5 text-base font-semibold',
+              'flex min-h-12 cursor-pointer items-center gap-1.5 rounded-md px-3 text-base font-semibold min-[23rem]:px-5',
               view === id
                 ? 'bg-primary text-primary-foreground'
                 : 'bg-primary/10 text-foreground',
