@@ -26,10 +26,10 @@ import {
 import { isV2QueryTooLong } from '@/app/(app)/features/search/v2/query-length';
 import {
   flaggedAtom,
+  AnswersInfo,
   OptionCard,
   NothingFitsCard,
   OtherBox,
-  PICKED,
   PickMark,
   QUESTION_STYLES,
   resultCount,
@@ -683,17 +683,6 @@ export function SearchGuideFromUrl({
                       >
                         Where should we look?
                       </h2>
-                      {onPage && (
-                        <p
-                          className="text-muted-foreground text-sm"
-                          data-testid="find-payoff"
-                        >
-                          {t(
-                            'v2_answer_payoff',
-                            'Answering helps us find the best results for you',
-                          )}
-                        </p>
-                      )}
                     </div>
                   </div>
                   {requireLocation && (
@@ -735,39 +724,29 @@ export function SearchGuideFromUrl({
                         >
                           {card.text}
                         </h2>
-                        {onPage && (
-                          <p
-                            className="text-muted-foreground text-sm"
-                            data-testid="find-payoff"
-                          >
-                            {t(
-                              'v2_answer_payoff',
-                              'Answering helps us find the best results for you',
-                            )}
-                          </p>
-                        )}
                       </div>
+                      <AnswersInfo key={question.id} answers={card.answers} />
                     </div>
                   </div>
                   <div
                     role="group"
                     aria-labelledby="guide-question"
-                    className="flex flex-col gap-2"
+                    className={
+                      onPage
+                        ? 'grid grid-cols-2 gap-2 [&>:not([data-testid=option-card])]:col-span-2'
+                        : 'flex flex-col gap-2'
+                    }
                   >
                     {shownAnswers.map((option) => {
                       const on = picks.includes(option.label);
                       return (
-                        <OptionCard
-                          key={option.label}
-                          description={option.description}
-                          className={cn(style.button, on && PICKED)}
-                        >
+                        <OptionCard key={option.label} className={style.button}>
                           <button
                             type="button"
                             disabled={isPending}
                             aria-pressed={card.multi ? on : undefined}
                             className={cn(
-                              'group flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-lg bg-transparent py-2 pr-12 pl-4 text-left font-medium disabled:opacity-60',
+                              'group flex min-h-12 w-full grow cursor-pointer items-start gap-3 rounded-lg bg-transparent px-3 py-3 text-left font-medium disabled:opacity-60',
                             )}
                             onClick={() =>
                               card.multi

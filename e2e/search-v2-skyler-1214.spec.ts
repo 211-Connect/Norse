@@ -107,13 +107,12 @@ for (const viewport of [DESKTOP, PHONE]) {
       expect(Math.max(...counts)).toBe(1);
     });
 
-    test('find: payoff line, back on the first question, Skip to results keeps the question', async ({
+    test('find: back on the first question, Skip to results keeps the question', async ({
       page,
     }) => {
       await open(page, 'find', { query: 'food and rent' });
       const back = page.getByTestId('question-back');
       test.skip(!(await back.isVisible()), 'tenant has no v2 search');
-      await expect(page.getByTestId('find-payoff')).toBeVisible();
       await expect(back).toBeEnabled();
       await back.click();
       await expect(page.getByTestId('landing-input')).toBeFocused();
