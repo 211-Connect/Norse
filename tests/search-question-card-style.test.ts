@@ -16,14 +16,12 @@ const optionCard = refine.slice(
   refine.indexOf('export const QUESTION_STYLES'),
 );
 
-test('question cards are white, and only a blocking one has an outline', () => {
+test('question boxes share the result card surface', () => {
   assert.match(refine, /export const QUESTION_TINT = 'bg-white';/);
-  assert.match(
-    refine,
-    /const BLOCKING_CARD = `border-primary \$\{QUESTION_TINT\}`/,
-  );
-  assert.match(refine, /card: `border-transparent \$\{QUESTION_TINT\}`/);
-  assert.match(refine, /card: 'border-red-700 bg-white'/);
+  assert.match(refine, /CARD_SURFACE,\s*'flex flex-col gap-2 px-2 py-3/);
+  assert.match(guide, /CARD_SURFACE,\s*'flex flex-col gap-3 p-3'/);
+  assert.doesNotMatch(refine + guide, /border-primary\/25|BLOCKING_CARD/);
+  assert.match(refine, /card: 'border-red-700'/);
   assert.match(guide, /data-testid="guide-question-box"/);
 });
 

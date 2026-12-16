@@ -19,6 +19,7 @@ import {
 import { useSearchParams } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 
+import { CARD_SURFACE } from '@/app/(app)/shared/components/ui/card';
 import { Button } from '@/app/(app)/shared/components/ui/button';
 import {
   Dialog,
@@ -106,10 +107,7 @@ export function NothingFitsCard({
   const { t } = useTranslation('common');
   return (
     <div
-      className={cn(
-        'flex flex-col gap-2 rounded-lg border bg-white px-3 py-3',
-        className,
-      )}
+      className={cn(CARD_SURFACE, 'flex flex-col gap-2 px-3 py-3', className)}
       data-testid="refine-nothing-fits"
     >
       <p className="text-sm font-semibold">
@@ -183,10 +181,8 @@ export function OtherBox({
 
 export const QUESTION_TINT = 'bg-white';
 
-const BLOCKING_CARD = `border-primary ${QUESTION_TINT}`;
-
 const QUIET = {
-  card: `border-transparent ${QUESTION_TINT}`,
+  card: '',
   label: 'text-primary',
   button: '',
 };
@@ -291,7 +287,7 @@ export function OptionCard({
 
 export const QUESTION_STYLES = {
   emergency: {
-    card: 'border-red-700 bg-white',
+    card: 'border-red-700',
     label: 'text-red-700',
     title: '',
     button: 'text-red-700',
@@ -382,7 +378,7 @@ export const valueOfLabel = (q: V2Question, label: string) =>
 
 const refineCollapsedAtom = atom<boolean | null>(null);
 const PINNED =
-  'fixed inset-x-0 z-[29] flex max-h-[calc(100dvh-8rem)] flex-col overflow-y-auto overscroll-contain rounded-b-xl bg-white shadow-md animate-in slide-in-from-top-4 fade-in duration-200 motion-reduce:animate-none print:hidden';
+  'fixed inset-x-0 z-[29] flex max-h-[calc(100dvh-8rem)] flex-col overflow-y-auto overscroll-contain rounded-b-lg border border-t-0 bg-white shadow-md animate-in slide-in-from-top-4 fade-in duration-200 motion-reduce:animate-none print:hidden';
 
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 const PHONE_QUERY = '(max-width: 767.98px)';
@@ -851,12 +847,7 @@ export function SearchRefineQuestion({
       style={{ height: pin.height }}
     >
       <div
-        className={cn(
-          pin.pinned && [
-            PINNED,
-            blocking && 'border-primary border border-t-0',
-          ],
-        )}
+        className={cn(pin.pinned && PINNED)}
         style={pin.style}
         data-pinned={pin.pinned || undefined}
       >
@@ -864,12 +855,13 @@ export function SearchRefineQuestion({
           aria-label="Refine your search"
           aria-busy={isPending}
           className={cn(
-            'flex flex-col gap-2 rounded-lg border px-2 py-3 md:gap-3 md:p-4',
+            CARD_SURFACE,
+            'flex flex-col gap-2 px-2 py-3 md:gap-3 md:p-4',
             beside && 'py-2 md:gap-2 md:py-3',
             strip && 'flex-row flex-wrap items-center md:py-2',
             folded && 'py-0 lg:pb-0',
-            type === 'emergency' || beside ? style.card : BLOCKING_CARD,
-            pin.pinned && 'rounded-none border-0 bg-white py-1.5 md:py-2',
+            style.card,
+            pin.pinned && 'rounded-none border-0 py-1.5 shadow-none md:py-2',
             line && 'flex-row items-center md:gap-2',
             line && blocking && 'flex-wrap',
             closed && 'relative',
@@ -924,9 +916,7 @@ export function SearchRefineQuestion({
                       'font-semibold',
                       pin.pinned
                         ? 'text-lg max-md:text-base'
-                        : blocking
-                          ? 'text-[1.375rem] leading-snug'
-                          : 'text-xl',
+                        : 'text-[1.375rem] leading-snug',
                     )}
                   >
                     {title}
@@ -934,7 +924,7 @@ export function SearchRefineQuestion({
                   {expandable && (
                     <span
                       aria-hidden="true"
-                      className="text-muted-foreground text-xs font-normal"
+                      className="text-muted-foreground text-[0.6875rem] font-normal"
                       data-testid="refine-expand"
                     >
                       {expanded
@@ -974,7 +964,10 @@ export function SearchRefineQuestion({
                 closedForm && '[&>*]:relative [&>*]:z-10',
               )}
             >
-              {shownAnswers.map((option) => {
+              {(line && question.id.startsWith('broaden:')
+                ? question.answers
+                : shownAnswers
+              ).map((option) => {
                 const on = picks.includes(option.label);
                 return (
                   <OptionCard key={option.label} className={style.button}>

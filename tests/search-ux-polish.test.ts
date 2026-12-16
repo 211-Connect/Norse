@@ -124,11 +124,11 @@ test('find actions: no Skip button, None of these left, Show results right', () 
   );
 });
 
-test('question box: larger text, larger still while it blocks', () => {
+test('question box: a large title in the page, smaller once pinned', () => {
   const card = read(`${APP}features/search/components/search-follow-up.tsx`);
   assert.match(
     card,
-    /pin\.pinned\s*\? 'text-lg max-md:text-base'\s*: blocking\s*\? 'text-\[1\.375rem\] leading-snug'\s*: 'text-xl'/,
+    /pin\.pinned\s*\? 'text-lg max-md:text-base'\s*: 'text-\[1\.375rem\] leading-snug'/,
   );
 });
 

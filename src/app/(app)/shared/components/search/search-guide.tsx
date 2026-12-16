@@ -1,5 +1,6 @@
 'use client';
 
+import { CARD_SURFACE } from '@/app/(app)/shared/components/ui/card';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { ArrowLeft, Loader2, X } from 'lucide-react';
 import {
@@ -654,7 +655,8 @@ export function SearchGuideFromUrl({
               {showLocation && (
                 <div
                   className={cn(
-                    'border-primary/25 flex flex-col gap-3 rounded-lg border p-3',
+                    CARD_SURFACE,
+                    'flex flex-col gap-3 p-3',
                     QUESTION_TINT,
                   )}
                 >
@@ -698,7 +700,8 @@ export function SearchGuideFromUrl({
               {card && style && question && (
                 <div
                   className={cn(
-                    'border-primary/25 flex flex-col gap-3 rounded-lg border p-3',
+                    CARD_SURFACE,
+                    'flex flex-col gap-3 p-3',
                     QUESTION_TINT,
                   )}
                   aria-busy={isPending}

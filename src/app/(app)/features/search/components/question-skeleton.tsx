@@ -1,5 +1,8 @@
 import { Loader2 } from 'lucide-react';
+import { CARD_SURFACE } from '@/app/(app)/shared/components/ui/card';
 import { useTranslation } from 'react-i18next';
+
+import { cn } from '@/app/(app)/shared/lib/utils';
 
 import { Skeleton } from '@/app/(app)/shared/components/ui/skeleton';
 
@@ -17,7 +20,10 @@ export function QuestionSkeleton({
       aria-live="polite"
       aria-busy="true"
       aria-label={improving ? undefined : 'Loading questions'}
-      className="mt-3 flex flex-col gap-2 rounded-lg border border-primary/25 bg-white p-3 max-md:py-2.5 md:gap-3 md:p-4 lg:mt-0 print:hidden"
+      className={cn(
+        CARD_SURFACE,
+        'mt-3 flex flex-col gap-2 p-3 max-md:py-2.5 md:gap-3 md:p-4 lg:mt-0 print:hidden',
+      )}
       style={improving && height ? { minHeight: height } : undefined}
       data-testid={improving ? 'question-improving' : 'question-skeleton'}
     >
