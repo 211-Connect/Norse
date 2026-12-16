@@ -19,7 +19,7 @@ export function useRegionArea(
 ) {
   const enabled = isRegionId(regionId);
   const miles = areaDistance(distance);
-  const { data, isError } = useQuery<RegionArea>({
+  const { data, isError, isLoading } = useQuery<RegionArea>({
     queryKey: ['region-area', regionId, miles ?? 0],
     // Keep the outline drawn while a new radius loads.
     placeholderData: (previous?: RegionArea) =>
@@ -50,5 +50,6 @@ export function useRegionArea(
   return {
     area: enabled ? (data ?? null) : null,
     isError: enabled && isError && !data,
+    isLoading,
   };
 }

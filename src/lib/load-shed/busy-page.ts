@@ -1,3 +1,8 @@
+import { getPhoneHref } from '../../app/(app)/shared/utils/phone';
+import {
+  emergencyLineHotlines,
+  hotlineText,
+} from '../../utils/emergency-hotlines';
 import { LOAD_SHED_RETRY_AFTER_SECONDS } from './config';
 import type { LoadShedTenant } from './tenant-registry';
 
@@ -40,6 +45,25 @@ function safeLogoUrl(value: string | undefined): string | undefined {
   }
 }
 
+function helpLines(tenant: LoadShedTenant | undefined): string {
+  if (!tenant?.v2) return '';
+  const contact = tenant.contactNumber
+    ? [
+        {
+          label: tenant.name || 'Local help line',
+          number: tenant.contactNumber,
+        },
+      ]
+    : [];
+  const links = emergencyLineHotlines(tenant.hotlines, contact)
+    .map(
+      (line) =>
+        `<li><a href="${escapeHtml(getPhoneHref(line.number))}">${escapeHtml(hotlineText(line))}</a></li>`,
+    )
+    .join('');
+  return `<nav class="help" aria-label="Emergency"><p>Need help now?</p><ul>${links}</ul></nav>`;
+}
+
 export function renderBusyPage(tenant: LoadShedTenant | undefined): string {
   const name = tenant?.name ? escapeHtml(tenant.name) : '';
   const color = safeColor(tenant?.primaryColor);
@@ -65,12 +89,17 @@ export function renderBusyPage(tenant: LoadShedTenant | undefined): string {
   p { margin: 0 0 1.5rem; color: #4a5568; }
   a.button { display: inline-block; padding: .75rem 1.5rem; border-radius: 8px; background: ${color}; color: #fff; font-weight: 600; text-decoration: none; }
   a.button:focus-visible { outline: 3px solid #1d2433; outline-offset: 2px; }
+  .help { margin: 0 0 1.5rem; }
+  .help p { margin: 0 0 .5rem; color: #1d2433; font-weight: 600; }
+  .help ul { list-style: none; margin: 0; padding: 0; }
+  .help a { display: block; margin-top: .5rem; padding: .75rem 1rem; border: 2px solid #b91c1c; border-radius: 8px; color: #b91c1c; font-weight: 700; text-decoration: none; overflow-wrap: anywhere; }
 </style>
 </head>
 <body>
 <main>
 ${logo}
 <h1>We're busy right now</h1>
+${helpLines(tenant)}
 <p>A lot of people are searching${site} at the moment. Please wait a few seconds and try again.</p>
 <a class="button" href="">Refresh</a>
 </main>

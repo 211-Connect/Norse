@@ -7,20 +7,13 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import { QuickExitButton } from '../src/app/(app)/shared/components/quick-exit-button';
 import { appConfigContext } from '../src/app/(app)/shared/context/app-config-context';
-import {
-  emergencyPopupOpenAtom,
-  searchGuideOpenAtom,
-} from '../src/app/(app)/shared/store/dialogs';
+import { searchGuideOpenAtom } from '../src/app/(app)/shared/store/dialogs';
 import { KEEPS_GUIDE_OPEN_SELECTOR } from '../src/app/(app)/features/search/v2/guide-rules';
 
 const SHARED = 'src/app/(app)/shared/components/';
 const read = (name: string) => readFileSync(`${SHARED}${name}`, 'utf8');
 
-function render(
-  { enabled = true, popup = false, guide = false } = {},
-  store = createStore(),
-) {
-  store.set(emergencyPopupOpenAtom, popup);
+function render({ enabled = true, guide = false } = {}, store = createStore()) {
   store.set(searchGuideOpenAtom, guide);
   const config = {
     i18n: { defaultLocale: 'en', locales: ['en'] },
@@ -61,8 +54,7 @@ test('floating Quick exit: moves to the top right while the phone question layer
   assert.match(render({ guide: true }), /max-sm:top-2 max-sm:right-2/);
 });
 
-test('floating Quick exit: steps aside for the emergency popup and a tenant without Quick exit', () => {
-  assert.equal(render({ popup: true }), '');
+test('floating Quick exit: steps aside for a tenant without Quick exit', () => {
   assert.equal(render({ enabled: false }), '');
 });
 

@@ -1,0 +1,134 @@
+import type { Locator, Page } from '@playwright/test';
+
+import { baseURL } from '../playwright.config';
+import { expect, LOCALE, test } from './helpers';
+import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
+
+/**
+ * Back button on the question box and the answers box with Clear answers.
+ * Skips for tenants without v2.
+ */
+
+const PHONE = { width: 390, height: 844 };
+const DESKTOP = { width: 1280, height: 900 };
+const MAX_QUESTIONS = 8;
+
+const question = (page: Page) =>
+  page.getByTestId('search-refine-question').filter({ visible: true });
+const answersBox = (page: Page) =>
+  page.getByTestId('answers-box').filter({ visible: true });
+
+async function open(page: Page) {
+  const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
+  const url = new URL(`${LOCALE}/search`, base);
+  url.searchParams.set('query', 'food and rent');
+  url.searchParams.set('coords', '-122.33,47.60');
+  url.searchParams.set('distance', '10');
+  await page.goto(url.href, { waitUntil: 'networkidle' });
+  test.skip(
+    !(await page.getByTestId('search-inline-input').isVisible()),
+    'tenant has no v2 search',
+  );
+}
+
+async function unfold(box: Locator) {
+  const toggle = box.getByTestId('refine-toggle');
+  if ((await toggle.getAttribute('aria-expanded')) === 'false') {
+    await toggle.click();
+  }
+}
+
+async function answerNext(page: Page, pickFirst: boolean) {
+  const box = question(page);
+  await unfold(box);
+  const id = await box.getAttribute('data-question');
+  if (pickFirst) {
+    await box.locator('[role=group] button').first().click();
+  }
+  const submit = box.getByRole('button', { name: /^(skip|continue)$/i });
+  if (await submit.first().isVisible()) await submit.first().click();
+  await expect(
+    page.locator(`[data-question="${id}"]`).filter({ visible: true }),
+  ).toHaveCount(0, { timeout: SEARCH_NAV_TIMEOUT_MS });
+  await expect(question(page).or(answersBox(page)).first()).toBeVisible({
+    timeout: SEARCH_NAV_TIMEOUT_MS,
+  });
+}
+
+async function answerAll(page: Page) {
+  for (let i = 0; i < MAX_QUESTIONS; i++) {
+    if (await answersBox(page).count()) return;
+    await answerNext(page, i === 0);
+  }
+}
+
+for (const viewport of [DESKTOP, PHONE]) {
+  test.describe(`v2 back and Clear answers at ${viewport.width}px`, () => {
+    test.use({ viewport });
+    test.setTimeout(120_000);
+
+    test('back, then the answers box, then Clear answers', async ({ page }) => {
+      await open(page);
+      const first = question(page);
+      await expect(first).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      const firstId = await first.getAttribute('data-question');
+      await expect(first.getByTestId('question-back')).toBeEnabled();
+      const card = (await first.boundingBox())!;
+      const small = (await first.getByTestId('question-back').boundingBox())!;
+      expect(small.width).toBeLessThanOrEqual(24);
+      expect(small.x - card.x).toBeLessThanOrEqual(2);
+      await expect(page.getByTestId('clear-answers')).toHaveCount(0);
+
+      await answerNext(page, true);
+      await question(page).getByTestId('question-back').click();
+      await expect(question(page)).toHaveAttribute('data-question', firstId!, {
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await expect(question(page).getByTestId('question-back')).toBeEnabled();
+
+      await answerAll(page);
+      const box = answersBox(page);
+      await expect(box.locator('li')).toHaveCount(0);
+      const frame = (await box.boundingBox())!;
+      const arrow = (await box.getByTestId('question-back').boundingBox())!;
+      expect(arrow.width).toBeLessThanOrEqual(24);
+      expect(arrow.x - frame.x).toBeLessThanOrEqual(2);
+      await expect(box.getByTestId('question-back')).toBeEnabled();
+      await box.getByTestId('clear-answers').click();
+      await expect(question(page)).toHaveAttribute('data-question', firstId!, {
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await expect(question(page).getByTestId('question-back')).toBeEnabled();
+      expect(new URL(page.url()).searchParams.get('needs')).toBeNull();
+    });
+  });
+}
+
+test.describe('v2 quiet question at 390px', () => {
+  test.use({ viewport: PHONE });
+
+  test('is folded from the first paint, so the cards do not jump', async ({
+    page,
+  }) => {
+    await open(page);
+    const card = page.locator('[data-search-result] [id]').first();
+    await expect(card).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+    await page.addInitScript(() => {
+      const tops = new Set<number>();
+      Object.assign(window, { cardTops: tops });
+      const read = () => {
+        const first = document.querySelector('[data-search-result] [id]');
+        if (first && document.styleSheets.length > 0) {
+          tops.add(Math.round(first.getBoundingClientRect().top + scrollY));
+        }
+        requestAnimationFrame(read);
+      };
+      requestAnimationFrame(read);
+    });
+    await page.reload({ waitUntil: 'networkidle' });
+    const tops = await page.evaluate(() => [
+      ...(window as unknown as { cardTops: Set<number> }).cardTops,
+    ]);
+    expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(20);
+  });
+});

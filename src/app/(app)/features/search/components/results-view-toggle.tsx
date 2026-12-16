@@ -32,11 +32,13 @@ export function ResultsViewToggle() {
 
   return (
     <>
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-x-0 bottom-0 z-20 h-[calc(max(1rem,env(safe-area-inset-bottom))+3.9rem)] border-t bg-white md:hidden print:hidden"
-        data-testid="phone-bottom-bar"
-      />
+      {view === 'list' && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-x-0 bottom-0 z-20 h-[calc(max(1rem,env(safe-area-inset-bottom))+3.9rem)] border-t bg-white md:hidden print:hidden"
+          data-testid="phone-bottom-bar"
+        />
+      )}
       <div
         role="group"
         aria-label="Show results as"

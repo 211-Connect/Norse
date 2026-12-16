@@ -17,14 +17,14 @@ type Direction = 'col' | 'row';
 
 const getDirectionClass = (direction: Direction | undefined): string => {
   if (direction === 'col') {
-    return 'flex-col';
+    return 'flex-col items-start';
   }
 
   if (direction === 'row') {
-    return 'flex-row';
+    return 'flex-row items-center';
   }
 
-  return 'flex-col sm:flex-row';
+  return 'flex-col items-start sm:flex-row sm:items-center';
 };
 
 type AlertProps = {
@@ -55,16 +55,23 @@ export default function Alert({ itemsDirection }: AlertProps) {
             key={`${alert.text}-${alert.url ?? ''}-${index}`}
             className="flex items-center justify-center"
           >
-            <AlertComponent variant={variant} className="flex w-auto">
+            <AlertComponent variant={variant} className="flex w-full max-w-3xl">
               <div
                 className={cn(
-                  'flex items-center justify-center gap-4',
+                  'flex w-full gap-x-4 gap-y-3',
                   getDirectionClass(itemsDirection),
                 )}
               >
-                <AlertCircle className="size-8 shrink-0" aria-hidden="true" />
+                <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
+                  <AlertCircle
+                    className="size-6 shrink-0 sm:size-8"
+                    aria-hidden="true"
+                  />
 
-                <p className="text-lg font-semibold">{alert.text}</p>
+                  <p className="min-w-0 text-left text-base font-semibold sm:text-lg">
+                    {alert.text}
+                  </p>
+                </div>
 
                 {alert.buttonText != null && alert.url != null && (
                   <LocalizedLink

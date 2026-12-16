@@ -9,6 +9,6 @@ export const dialogsAtom = atom({
 
 export const promptAuthAtom = atom((get) => get(dialogsAtom).promptAuth);
 
-export const emergencyPopupOpenAtom = atom(false);
-
 export const searchGuideOpenAtom = atom(false);
+
+export const mobileMenuOpenAtom = atom(false);

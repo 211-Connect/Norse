@@ -1,0 +1,54 @@
+'use client';
+
+import { useTranslation } from 'react-i18next';
+
+import { Link } from '@/app/(app)/shared/components/link';
+import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
+import {
+  AnalyticsEvent,
+  AnalyticsTools,
+  setPendingResourceEntry,
+  trackEvent,
+} from '@/app/(app)/shared/lib/analytics';
+import type { ResultType } from '@/app/(app)/shared/store/results';
+
+import { useResultNavFromClick } from '../../hooks/useNavFrom';
+import { useResourceCardEntry } from './use-resource-card-entry';
+
+/** A result's link to its resource page, as its card offers it. */
+export function DetailsLink({
+  result,
+  className,
+  onNavigate,
+}: {
+  result: Pick<ResultType, '_id' | 'id' | 'name'>;
+  className?: string;
+  onNavigate?: () => void;
+}) {
+  const { t } = useTranslation('common');
+  const appConfig = useAppConfig();
+  const entry = useResourceCardEntry();
+  const setNavFrom = useResultNavFromClick(result);
+  const text =
+    appConfig.search.texts?.viewDetailsText || t('call_to_action.view_details');
+
+  return (
+    <Link
+      className={className}
+      href={`/search/${result.id}`}
+      onClick={(event) => {
+        onNavigate?.();
+        setNavFrom(event);
+        setPendingResourceEntry(result.id, entry);
+        trackEvent(AnalyticsEvent.ResourceDetailsClick, AnalyticsTools.Matomo, {
+          resourceId: String(result.id),
+          entry,
+        });
+      }}
+      aria-label={`${text}: ${result.name}`}
+      prefetch={false}
+    >
+      {text}
+    </Link>
+  );
+}

@@ -35,8 +35,8 @@ const SOURCES: Record<Tone, string> = {
 };
 const TONES: Tone[] = ['subtle', 'list', 'active'];
 
-/** City level: from here a shared address shows its number of resources. */
-const COUNTS_MIN_ZOOM = 10;
+/** Fit level of a county-wide search: from here a shared address shows its number of resources. */
+const COUNTS_MIN_ZOOM = 8;
 /** Counts above this read `99+`. */
 const MAX_COUNT = 99;
 
@@ -45,7 +45,8 @@ const COUNT_RADIUS_PX = 9;
 const MAX_COUNT_RADIUS_PX = 11;
 
 /** How much larger a circle is while hovered, and while its popup is open. */
-const HOVER_GROWTH_PX = 2;
+const HOVER_SCALE = 1.5;
+const HOVER_MIN_RADIUS_PX = 7;
 const SELECTED_GROWTH_PX = 3;
 
 /** How far the circle behind a shared address sits, until its count shows. */
@@ -54,9 +55,8 @@ const STACK_OFFSET_PX = 1.5;
 /** Extra reach around the cursor, because a circle is smaller than a fingertip. */
 const HIT_TOLERANCE_PX = 8;
 
-/** The list's white ring, and a light circle's primary ring once zoomed in. */
+/** The white ring round every circle. */
 const LIST_RING_WIDTH_PX = 1.5;
-const SUBTLE_RING_WIDTH_PX = 1;
 
 /** Count digits: 10px in a 9px circle, smaller for `99+`. */
 const COUNT_FONT_PX = 10;
@@ -67,6 +67,7 @@ const IMAGE_PREFIX = 'result-point';
 const STACK: ExpressionSpecification = ['get', 'stack'];
 const RESOURCES: ExpressionSpecification = ['get', 'resources'];
 const TONE: ExpressionSpecification = ['get', 'tone'];
+const LINKED: ExpressionSpecification = ['to-boolean', ['get', 'linked']];
 const IS_SHARED: ExpressionSpecification = ['>', RESOURCES, 1];
 
 /** Circle radius by zoom: small when zoomed out, so density shows instead of a blot. */
@@ -77,28 +78,16 @@ const BASE_RADIUS: [number, number][] = [
   [14, 10],
 ];
 
-/**
- * Light circles are see-through when zoomed out, so where they overlap reads
- * darker, and solid from region level up.
- */
-const SUBTLE_OPACITY: [number, number][] = [
-  [5, 0.55],
-  [9, 1],
-];
 const SOLID_OPACITY: [number, number][] = [[5, 1]];
-
-/** A light circle's primary ring, thin while circles are tiny. */
-const SUBTLE_RING_WIDTH: [number, number][] = [
-  [5, 0.5],
-  [8, SUBTLE_RING_WIDTH_PX],
-];
 
 /**
  * Zoom levels where a style's value is read. Just below the count threshold
  * too, so a circle grows the moment its count appears rather than over a whole
  * zoom level.
  */
-const ZOOM_STOPS = [5, 8, 9, COUNTS_MIN_ZOOM - 0.01, COUNTS_MIN_ZOOM, 11, 14];
+const ZOOM_STOPS = [
+  ...new Set([5, 8, 9, 10, COUNTS_MIN_ZOOM - 0.01, COUNTS_MIN_ZOOM, 11, 14]),
+].sort((a, b) => a - b);
 
 /** A piecewise-linear value at `zoom`, held flat past the ends. */
 const valueAt = (stops: [number, number][], zoom: number) => {
@@ -139,18 +128,19 @@ const radiusAt = (zoom: number): ExpressionSpecification | number =>
       ]
     : valueAt(BASE_RADIUS, zoom);
 
-/** The active source's circles grow: a little on hover, more while selected. */
-const GROWTH: ExpressionSpecification = [
+/**
+ * The active source's circles grow: 1.5 times on hover (never under a minimum,
+ * so a hovered pin stays visible zoomed far out), more while selected.
+ */
+const activeRadiusAt = (zoom: number): ExpressionSpecification => [
   'case',
-  ['get', 'selected'],
-  SELECTED_GROWTH_PX,
-  HOVER_GROWTH_PX,
+  ['all', ['get', 'selected'], ['!', ['get', 'linked']]],
+  ['+', radiusAt(zoom), SELECTED_GROWTH_PX],
+  ['max', ['*', radiusAt(zoom), HOVER_SCALE], HOVER_MIN_RADIUS_PX],
 ];
 
 const toRadius = (tone: Tone) =>
-  byZoom((zoom) =>
-    tone === 'active' ? ['+', radiusAt(zoom), GROWTH] : radiusAt(zoom),
-  );
+  byZoom((zoom) => (tone === 'active' ? activeRadiusAt(zoom) : radiusAt(zoom)));
 
 /**
  * A count's image is drawn at its circle's radius at city level and scaled
@@ -161,19 +151,19 @@ const toCountIconSize = (tone: Tone) =>
     zoom >= COUNTS_MIN_ZOOM
       ? [
           '/',
-          tone === 'active' ? ['+', radiusAt(zoom), GROWTH] : radiusAt(zoom),
+          tone === 'active' ? activeRadiusAt(zoom) : radiusAt(zoom),
           COUNT_IMAGE_RADIUS,
         ]
       : 1,
   );
 
-const COUNT_ICON_IMAGE: ExpressionSpecification = [
+const toCountIconImage = (tone: Tone): ExpressionSpecification => [
   'image',
   [
     'concat',
     IMAGE_PREFIX,
     '/',
-    TONE,
+    tone === 'active' ? 'linked' : ['case', LINKED, 'linked', TONE],
     '/',
     ['case', ['>', RESOURCES, MAX_COUNT], 'many', ['to-string', RESOURCES]],
   ],
@@ -213,7 +203,7 @@ const COUNT_DARKEN_STEP = 0.05;
 const MAX_COUNT_DARKEN = 0.6;
 
 /**
- * A count's colour on a light circle: the primary, as its ring, darkened only
+ * A count's colour on a light circle: the primary, darkened only
  * as far as it takes to read 3:1 against the circle, for a light primary.
  */
 export const toCountOnSubtleColor = (color: string) => {
@@ -251,28 +241,26 @@ type ToneStyle = {
   /** The count's font weight: bold on a light circle, where it's the primary. */
   textWeight: number;
 };
-type Palette = Record<Exclude<Tone, 'active'>, ToneStyle>;
+type Palette = Record<Exclude<Tone, 'active'> | 'linked', ToneStyle>;
 
 const getPalette = (): Palette => {
   const primary = getThemeColor('--primary', '#2563eb');
 
-  return {
-    // The primary ring keeps a light circle visible on a light basemap.
-    subtle: {
-      fill: toSubtleColor(primary),
-      ring: primary,
-      ringWidth: SUBTLE_RING_WIDTH_PX,
-      text: toCountOnSubtleColor(primary),
-      textWeight: 700,
-    },
-    list: {
-      fill: primary,
-      ring: '#ffffff',
-      ringWidth: LIST_RING_WIDTH_PX,
-      text: getThemeColor('--primary-foreground', '#ffffff'),
-      textWeight: 600,
-    },
+  const linked: ToneStyle = {
+    fill: primary,
+    ring: '#ffffff',
+    ringWidth: LIST_RING_WIDTH_PX,
+    text: getThemeColor('--primary-foreground', '#ffffff'),
+    textWeight: 600,
   };
+  const pin: ToneStyle = {
+    ...linked,
+    fill: toSubtleColor(primary),
+    text: toCountOnSubtleColor(primary),
+    textWeight: 700,
+  };
+
+  return { subtle: pin, list: pin, linked };
 };
 
 /**
@@ -347,18 +335,12 @@ const byTone = (tone: Tone, pick: (style: ToneStyle) => string) => {
     : pick(palette[tone]);
 };
 
-const toRingWidth = (tone: Tone): ExpressionSpecification | number =>
-  tone === 'list'
-    ? LIST_RING_WIDTH_PX
-    : tone === 'subtle'
-      ? byZoom((zoom) => valueAt(SUBTLE_RING_WIDTH, zoom))
-      : byZoom((zoom) => [
-          'match',
-          TONE,
-          'list',
-          LIST_RING_WIDTH_PX,
-          valueAt(SUBTLE_RING_WIDTH, zoom),
-        ]);
+const toFill = (tone: Tone): ExpressionSpecification | string =>
+  tone === 'active'
+    ? getPalette().linked.fill
+    : byTone(tone, (style) => style.fill);
+
+const toRingWidth = (): number => LIST_RING_WIDTH_PX;
 
 /**
  * Circles are drawn by the GPU at their own size, so their edges stay smooth
@@ -368,11 +350,11 @@ const toRingWidth = (tone: Tone): ExpressionSpecification | number =>
 const addCircleLayers = (map: MapLibreMap, tone: Tone) => {
   const ids = layerIds(tone);
   const source = SOURCES[tone];
-  const opacity = tone === 'subtle' ? SUBTLE_OPACITY : SOLID_OPACITY;
+  const opacity = SOLID_OPACITY;
   const circlePaint = {
-    'circle-color': byTone(tone, (style) => style.fill),
+    'circle-color': toFill(tone),
     'circle-stroke-color': byTone(tone, (style) => style.ring),
-    'circle-stroke-width': toRingWidth(tone),
+    'circle-stroke-width': toRingWidth(),
     'circle-radius': toRadius(tone),
   };
 
@@ -419,7 +401,7 @@ const addCircleLayers = (map: MapLibreMap, tone: Tone) => {
     layout: {
       // Higher keys draw later, so on top.
       'symbol-sort-key': STACK,
-      'icon-image': COUNT_ICON_IMAGE,
+      'icon-image': toCountIconImage(tone),
       'icon-size': toCountIconSize(tone),
       'icon-allow-overlap': true,
       'icon-ignore-placement': true,
@@ -510,6 +492,7 @@ export const removePointsLayer = (map: MapLibreMap) => {
 };
 
 const HIT_LAYERS = [layerIds('list').circles, layerIds('subtle').circles];
+const COUNT_LAYERS = [layerIds('list').counts, layerIds('subtle').counts];
 
 /**
  * What the map shows now, for tests to read from the page (the canvas has no
@@ -520,36 +503,36 @@ export const describeShownPoints = (map: MapLibreMap) => {
     return { places: 0, counts: 0 };
   }
 
-  // A shared address's circle is still there, transparent, under its count.
-  const shown = map.queryRenderedFeatures({ layers: HIT_LAYERS });
-  const keys = (keep: (feature: MapGeoJSONFeature) => boolean) =>
-    new Set(shown.filter(keep).map((feature) => feature.properties.key)).size;
+  const places = (layers: string[]) =>
+    new Set(
+      map
+        .queryRenderedFeatures({ layers })
+        .map((feature) => feature.properties.key),
+    ).size;
 
+  // The count layer holds only counts whose image was drawn: a shared
+  // address's circle is still there, transparent, under a count that failed.
   return {
-    places: keys(() => true),
-    counts:
-      map.getZoom() >= COUNTS_MIN_ZOOM
-        ? keys((feature) => feature.properties.resources > 1)
-        : 0,
+    places: places(HIT_LAYERS),
+    counts: map.getZoom() >= COUNTS_MIN_ZOOM ? places(COUNT_LAYERS) : 0,
   };
 };
 
 type ActivePlace = Place & { key: string };
 
 /** The hovered circle and the one whose popup is open, per map. */
-const active = new WeakMap<
-  MapLibreMap,
-  { hovered?: ActivePlace; selected?: ActivePlace }
->();
+type ActiveState = {
+  hovered?: ActivePlace;
+  selected?: ActivePlace;
+  linked?: ActivePlace;
+};
+const active = new WeakMap<MapLibreMap, ActiveState>();
 
 /** Draws the hovered and selected circles above all others, larger. */
-const drawActive = (
-  map: MapLibreMap,
-  next: { hovered?: ActivePlace; selected?: ActivePlace },
-) => {
+const drawActive = (map: MapLibreMap, next: ActiveState) => {
   active.set(map, next);
 
-  const features = (['hovered', 'selected'] as const).flatMap(
+  const features = (['hovered', 'selected', 'linked'] as const).flatMap(
     (state, stack) => {
       const place = next[state];
       if (!place) return [];
@@ -561,7 +544,8 @@ const drawActive = (
             key: place.key,
             resources: place.resources,
             tone: place.tone,
-            selected: state === 'selected',
+            selected: state !== 'hovered',
+            linked: state === 'linked',
             stack,
           },
           geometry: { type: 'Point' as const, coordinates: place.coordinates },
@@ -597,6 +581,26 @@ export const setSelectedPlace = (map: MapLibreMap, placeKey: string | null) => {
   });
 };
 
+/**
+ * Marks the circle of the result card the reader is on, larger, on top of
+ * everything and ringed in blue. `null` clears it.
+ */
+export const setLinkedPlace = (map: MapLibreMap, placeKey: string | null) => {
+  if (!map.style) {
+    active.delete(map);
+    return;
+  }
+
+  const current = active.get(map) ?? {};
+  if ((current.linked?.key ?? null) === placeKey) return;
+
+  const place = placeKey ? places.get(map)?.get(placeKey) : undefined;
+  drawActive(map, {
+    ...current,
+    linked: place && placeKey ? { ...place, key: placeKey } : undefined,
+  });
+};
+
 /** The topmost circle under a point: the list's, where it covers another. */
 const pointAt = (
   map: MapLibreMap,
@@ -612,10 +616,13 @@ const pointAt = (
     { layers: HIT_LAYERS },
   );
 
-  return (
-    features.find((feature) => feature.layer.id === HIT_LAYERS[0]) ??
-    features[0]
-  );
+  const distanceTo = ({ geometry }: MapGeoJSONFeature) => {
+    if (geometry.type !== 'Point') return Infinity;
+    const center = map.project(geometry.coordinates as [number, number]);
+    return Math.hypot(center.x - x, center.y - y);
+  };
+
+  return features.sort((a, b) => distanceTo(a) - distanceTo(b))[0];
 };
 
 /**
@@ -625,11 +632,19 @@ const pointAt = (
 export const bindPointEvents = (
   map: MapLibreMap,
   onClick: (placeKey: string, coordinates: [number, number]) => void,
+  onHover?: (placeKey: string | null, coordinates?: [number, number]) => void,
 ) => {
   const setHovered = (feature: MapGeoJSONFeature | undefined) => {
     const current = active.get(map) ?? {};
     const key: string | undefined = feature?.properties.key;
     if (current.hovered?.key === key) return;
+
+    onHover?.(
+      key ?? null,
+      feature?.geometry.type === 'Point'
+        ? (feature.geometry.coordinates as [number, number])
+        : undefined,
+    );
 
     drawActive(map, {
       ...current,
@@ -660,11 +675,15 @@ export const bindPointEvents = (
     );
   };
 
+  const handleLeave = () => setHovered(undefined);
+
   map.on('mousemove', handleMove);
+  map.on('mouseout', handleLeave);
   map.on('click', handleClick);
 
   return () => {
     map.off('mousemove', handleMove);
+    map.off('mouseout', handleLeave);
     map.off('click', handleClick);
     map.getCanvas().style.cursor = '';
   };

@@ -8,7 +8,7 @@ const read = (f: string) =>
 test('results-section: Print and Share are rendered, with no v2 condition', () => {
   const s = read('results-section.tsx');
   assert.match(s, /<DirectoryPrintControl/);
-  assert.match(s, /<ShareButton title=\{shareTitle\} body=\{shareBody\} \/>/);
+  assert.match(s, /<ShareButton\s+title=\{shareTitle\}\s+body=\{shareBody\}/);
   const before = s.slice(0, s.indexOf('<ShareButton'));
   assert.doesNotMatch(before.slice(-300), /isV2|useIsV2/);
 });

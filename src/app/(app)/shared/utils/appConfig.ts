@@ -82,6 +82,9 @@ const getCachedAppConfig = cache(async function (
     name: cached.brand?.name,
     logoUrl: cached.brand?.logoUrl,
     primaryColor: cached.brand?.theme?.primaryColor,
+    v2: cached.featureFlags?.enableV2Api === true,
+    hotlines: cached.search?.hotlines ?? [],
+    contactNumber: cached.contact?.number ?? '',
   });
 
   return cached;

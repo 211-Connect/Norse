@@ -1,3 +1,5 @@
+import { distanceBetweenCoordsInKm } from '../../lib/utils';
+
 // Shared types
 export type ServiceAreaGeoJSON = {
   type: 'Polygon' | 'MultiPolygon';
@@ -15,6 +17,12 @@ export type MarkerDef = {
   count?: number;
   /** Whether the list's current page shows this location. */
   inList?: boolean;
+  /** The list card a click scrolls to, when it is not the marker's own `id`. */
+  cardId?: string;
+  /** Ids of every resource at this location, for a card to find its pin. */
+  memberIds?: string[];
+  /** The list card of each line of `label`, so a group pin's popup can link its names. */
+  labelCardIds?: string[];
 };
 
 // Shared helpers
@@ -77,6 +85,92 @@ export function getCoreExtent(
   return [
     [west, south],
     [east, north],
+  ];
+}
+
+/** Share of locations, nearest the centroid, a v2 map is framed on. */
+export const CENTRAL_SHARE = 0.9;
+
+const bboxOf = (
+  coordinates: [number, number][],
+): [[number, number], [number, number]] => [
+  [
+    Math.min(...coordinates.map(([lng]) => lng)),
+    Math.min(...coordinates.map(([, lat]) => lat)),
+  ],
+  [
+    Math.max(...coordinates.map(([lng]) => lng)),
+    Math.max(...coordinates.map(([, lat]) => lat)),
+  ],
+];
+
+/**
+ * South-west and north-east corners around the locations within the 90th
+ * percentile of distance from their centroid, so a far outlier does not widen
+ * the frame. Up to three locations are all kept.
+ */
+export function getCentralExtent(
+  coordinates: [number, number][],
+): [[number, number], [number, number]] | null {
+  if (coordinates.length === 0) return null;
+  if (coordinates.length <= 3) return bboxOf(coordinates);
+
+  const lng =
+    coordinates.reduce((sum, coordinate) => sum + coordinate[0], 0) /
+    coordinates.length;
+  const lat =
+    coordinates.reduce((sum, coordinate) => sum + coordinate[1], 0) /
+    coordinates.length;
+  const ranked = coordinates
+    .map((coordinate) => ({
+      coordinate,
+      distance: Math.hypot(
+        (coordinate[0] - lng) * Math.cos((lat * Math.PI) / 180),
+        coordinate[1] - lat,
+      ),
+    }))
+    .sort((a, b) => a.distance - b.distance);
+  const keep = Math.max(3, Math.floor(ranked.length * CENTRAL_SHARE));
+
+  return bboxOf(ranked.slice(0, keep).map(({ coordinate }) => coordinate));
+}
+
+export const FRAME_RESULT_COUNT = 10;
+
+const OUTLIER_FENCE_IQRS = 1.5;
+
+const quantile = (sorted: number[], share: number) => {
+  const position = (sorted.length - 1) * share;
+  const low = Math.floor(position);
+  const high = Math.ceil(position);
+
+  return sorted[low] + (sorted[high] - sorted[low]) * (position - low);
+};
+
+export function getPersonExtent(
+  person: [number, number],
+  coordinates: [number, number][],
+): [[number, number], [number, number]] | null {
+  if (coordinates.length === 0) return null;
+
+  const ranked = coordinates
+    .map((coordinate) => ({
+      coordinate,
+      distance: distanceBetweenCoordsInKm(person, coordinate),
+    }))
+    .sort((a, b) => a.distance - b.distance);
+  const distances = ranked.map(({ distance }) => distance);
+  const upper = quantile(distances, 0.75);
+  const fence =
+    upper + OUTLIER_FENCE_IQRS * (upper - quantile(distances, 0.25));
+  const kept = ranked.filter(({ distance }) => distance <= fence);
+  const points = [person, ...kept.map(({ coordinate }) => coordinate)];
+  const lngs = points.map(([lng]) => lng);
+  const lats = points.map(([, lat]) => lat);
+
+  return [
+    [Math.min(...lngs), Math.min(...lats)],
+    [Math.max(...lngs), Math.max(...lats)],
   ];
 }
 

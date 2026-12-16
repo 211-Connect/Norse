@@ -48,7 +48,7 @@ test('row 16, sort-select.tsx + sort-options.ts: v1 keeps labels, order, hybrid 
   assert.equal(sortLabel('organization', false), 'Provider Name');
   assert.equal(sortLabel('distance', false), 'Nearest First');
   const s = read('features/search/components/sort-select.tsx');
-  assert.match(s, /isV2 \? 'w-auto min-w-\[180px\] gap-2' : 'w-\[180px\]'/);
+  assert.match(s, /: 'w-\[180px\]'/);
   assert.match(s, /isV2 \? 'sort\.v2_options' : 'sort\.options'/);
 });
 
@@ -60,11 +60,22 @@ test('v1 and v2 tenants dial and text: no no-dial switch is left (Lucas 2026-11-
 test('results-section.tsx: v1 keeps Print, Share and its classes; v2 parts load only through next/dynamic', () => {
   const s = read('features/search/components/results-section.tsx');
   assert.match(s, /const v2 = appConfig\.featureFlags\.enableV2Api;/);
-  assert.match(s, /v2 && 'max-md:pb-24'/);
-  assert.match(s, /\{v2 \? <ResultsSortV2 \/> : showSort && <SortSelect \/>\}/);
+  assert.match(s, /v2 &&\s*'[^']*\blg:scroll-visible lg:h-full/);
+  assert.match(s, /\{!failed && v2 && <ResultsToolbarV2 tools=\{tools\} \/>\}/);
+  assert.match(s, /const toolVariant = v2 \? 'icon-below-md' : undefined;/);
+  assert.match(s, /\{!failed && !v2 && \(/);
+  assert.match(s, /\{!v2 && showSort && <SortSelect \/>\}/);
   assert.match(s, /<DirectoryPrintControl/);
   assert.match(s, /<ShareButton/);
-  assert.match(s, /dynamic\(\(\) =>\s*import\('\.\/results-sort-v2'\)/);
+  assert.doesNotMatch(s, /from '\.\/results-sort-v2'/);
+  const toolbar = read('features/search/components/results-toolbar-v2.tsx');
+  assert.match(toolbar, /dynamic\(\(\) =>\s*import\('\.\/results-sort-v2'\)/);
   const hook = read('features/search/v2/use-v2-search.ts');
   assert.match(hook, /const query = v2On \? urlQuery : '';/);
+});
+
+test('results-pagination.tsx: the pager hides for a v2 search, not for every flag-on search', () => {
+  const s = read('features/search/components/results-pagination.tsx');
+  assert.match(s, /const isV2 = useIsV2\(\);\s*if \(isV2\) \{/);
+  assert.doesNotMatch(s, /if \(appConfig\.featureFlags\.enableV2Api\) \{/);
 });

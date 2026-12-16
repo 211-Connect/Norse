@@ -9,6 +9,8 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback } from 'react';
 import { withPrintableDirectoryContext } from '@/app/(app)/shared/utils/printableDirectorySearchContext';
 import { isResultsPath, toLandingUrl } from '../v2/landing';
+import { withKeptAnswers } from '../v2/v2-contract';
+import { useTrackV2Search } from '../v2/use-track-v2-search';
 import { buildSearchUrl } from '../utils/buildSearchUrl';
 import {
   searchAtom,
@@ -35,6 +37,7 @@ export const useNavigateAiSearch = ({
   const search = useAtomValue(searchAtom);
   const distance = useAtomValue(searchDistanceAtom);
   const setSearchEntry = useSetAtom(searchEntryAtom);
+  const trackV2 = useTrackV2Search();
   const surface = useSearchSurface();
 
   return useCallback(
@@ -57,18 +60,23 @@ export const useNavigateAiSearch = ({
       }
 
       const built = withPrintableDirectoryContext(
-        buildSearchUrl({
-          aiScenario: scenario,
-          query,
-          queryLabel: search.queryLabel,
-          taxonomies,
-          location: search.searchLocation,
-          coordinates: search.searchCoordinates,
-          region: search.searchRegion,
-          distance: search.searchDistance,
-          searchEngine: appConfig.search.searchEngine,
-          skipLegacyLinkCheck: true,
-        }),
+        withKeptAnswers(
+          buildSearchUrl({
+            aiScenario: scenario,
+            query,
+            queryLabel: search.queryLabel,
+            taxonomies,
+            location: search.searchLocation,
+            coordinates: search.searchCoordinates,
+            region: search.searchRegion,
+            distance: search.searchRegion
+              ? search.searchRegionDistance
+              : search.searchDistance,
+            searchEngine: appConfig.search.searchEngine,
+            skipLegacyLinkCheck: true,
+          }),
+          searchParams,
+        ),
         searchParams,
       );
       const extra = new URLSearchParams(extraParams ?? {}).toString();
@@ -84,27 +92,36 @@ export const useNavigateAiSearch = ({
       startTransition(() => {
         setDialogOpen?.(false);
         setSearchEntry(ResourceEntry.SearchCard);
-        void locationPayload.then(
-          (resolvedLocationPayload) => {
-            trackSearchEvent(
-              'hybrid',
-              {
-                query,
-                queryLabel: String(search.queryLabel ?? ''),
-                tenantId: appConfig.tenantId ?? '',
-                ...surface,
-                ...resolvedLocationPayload,
-              },
-              appConfig.sessionId,
-            );
-          },
-          (error) => {
-            console.error(
-              'Failed to resolve search location for analytics',
-              error,
-            );
-          },
-        );
+        if (appConfig.featureFlags.enableV2Api) {
+          void trackV2({
+            query,
+            queryLabel: String(search.queryLabel ?? ''),
+            eventType: 'hybrid',
+            locationPayload,
+          });
+        } else {
+          void locationPayload.then(
+            (resolvedLocationPayload) => {
+              trackSearchEvent(
+                'hybrid',
+                {
+                  query,
+                  queryLabel: String(search.queryLabel ?? ''),
+                  tenantId: appConfig.tenantId ?? '',
+                  ...surface,
+                  ...resolvedLocationPayload,
+                },
+                appConfig.sessionId,
+              );
+            },
+            (error) => {
+              console.error(
+                'Failed to resolve search location for analytics',
+                error,
+              );
+            },
+          );
+        }
         router.push(url);
       });
 
@@ -120,11 +137,14 @@ export const useNavigateAiSearch = ({
       search.searchCoordinates,
       search.searchRegion,
       search.searchDistance,
+      search.searchRegionDistance,
       searchParams,
       pathname,
       appConfig.search.searchEngine,
       appConfig.sessionId,
       appConfig.tenantId,
+      appConfig.featureFlags.enableV2Api,
+      trackV2,
       setDialogOpen,
       setSearchEntry,
       startTransition,

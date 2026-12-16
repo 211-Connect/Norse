@@ -14,6 +14,11 @@ import {
   V2_QUERY_RETRIES,
   v2SearchQueryOptions,
 } from '../src/app/(app)/features/search/v2/use-v2-search';
+import {
+  goesAboveResults,
+  BLOCKING_OPTION_LIMIT,
+  questionSlotOf,
+} from '../src/app/(app)/features/search/v2/v2-contract';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SHARED_SEARCH = path.join(ROOT, 'src/app/(app)/shared/components/search');
@@ -184,7 +189,7 @@ test('F13 (results): shared v1 results components import v2 parts only through n
   }
   const expectations: [string, RegExp][] = [
     [
-      'results-section.tsx',
+      'results-toolbar-v2.tsx',
       /dynamic\(\(\) =>\s*import\('\.\/results-sort-v2'\)/,
     ],
     [
@@ -207,4 +212,60 @@ test('F13 (results): shared v1 results components import v2 parts only through n
       file,
     );
   }
+});
+
+const slot = (over: Partial<Parameters<typeof questionSlotOf>[0]>) =>
+  questionSlotOf({
+    blocking: true,
+    crisisPrompt: false,
+    scrolledPast: false,
+    wide: true,
+    ...over,
+  });
+
+test('a blocking question sits above the results until scrolled past', () => {
+  assert.equal(slot({}), 'above');
+  assert.equal(slot({ scrolledPast: true }), 'side');
+});
+
+test('a beside question and a phone use the side slot', () => {
+  assert.equal(slot({ blocking: false }), 'side');
+  assert.equal(slot({ wide: false }), 'side');
+  assert.equal(slot({ wide: undefined }), 'side');
+});
+
+test('the crisis prompt stays above on wide screens, even scrolled past', () => {
+  assert.equal(
+    slot({ blocking: false, crisisPrompt: true, scrolledPast: true }),
+    'above',
+  );
+});
+
+test('a blocking question shows 3 options before Show more', () => {
+  assert.equal(BLOCKING_OPTION_LIMIT, 3);
+});
+
+test('a before_results need question goes above the results, except in a crisis', () => {
+  const need = { type: 'need', placement: 'before_results' } as const;
+  assert.equal(goesAboveResults(need, false), true);
+  assert.equal(goesAboveResults(need, true), false);
+  assert.equal(
+    goesAboveResults({ type: 'need', placement: 'with_results' }, false),
+    false,
+  );
+});
+
+test('an urgency question goes where the API places it', () => {
+  const beside = { type: 'urgency', placement: 'with_results' } as const;
+  assert.equal(goesAboveResults(beside, false), false);
+  assert.equal(goesAboveResults(beside, true), false);
+  const before = { type: 'urgency', placement: 'before_results' } as const;
+  assert.equal(goesAboveResults(before, false), true);
+  assert.equal(goesAboveResults(before, true), false);
+});
+
+test('an emergency question stays above the results, crisis or not', () => {
+  const emergency = { type: 'emergency', placement: 'popup' } as const;
+  assert.equal(goesAboveResults(emergency, false), true);
+  assert.equal(goesAboveResults(emergency, true), true);
 });

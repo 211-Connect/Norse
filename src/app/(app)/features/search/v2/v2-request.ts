@@ -1,24 +1,40 @@
+import { isSortOption } from '../../../shared/utils/getSortOption';
 import {
   addAreaSettings,
+  addDefaultDistance,
   type AreaSettingsSource,
 } from '../utils/area-settings';
+import { keepOneArea } from '../utils/radius';
+import { lastWindowPage } from './loaded-pages';
 import { isV2Body, v2FilterPairs } from './v2-contract';
 import { DEFAULT_V2_LOCALE } from './v2-host-tenant';
+import { addGrouping, type GroupingSource } from './v2-grouping';
+import { addTown, type TownSource } from './v2-typed-town';
 
 export const V2_FORWARD = [
   'query',
   'needs',
+  'not_needed',
+  'unanswered',
   'passed_needs',
   'urgency',
+  'crisis',
   'clarify',
   'location',
   'coords',
   'distance',
+  'town',
+  'autocorrect',
   'taxonomy',
   'page',
   'sort',
   'limit',
+  'include_pins',
+  'tabs',
+  'need_tab',
 ] as const;
+
+const NEED_TAB_KEY = /^(all_results|all_needs|N-[A-Z]{2,4})$/;
 
 export const V2_ROUTE_TIMEOUT_MS = 6000;
 
@@ -58,13 +74,75 @@ export function v2ApiPath(
   return path;
 }
 
+const URGENCY = ['U-0', 'U-1', 'U-2', 'U-3', 'U-4', 'U-X'];
+const CRISIS = ['yes', 'no', 'unanswered', 'declined'];
+const CLARIFY = ['auto', 'never'];
+const DEFAULT_LIMIT = 25;
+const MAX_LIMIT = 300;
+const WHOLE_NUMBER = /^\d+$/;
+
+const oneOf = (allowed: string[], value: string) =>
+  allowed.includes(value) ? value : null;
+
+function validLimit(raw: string | null): number | null {
+  if (!raw || !WHOLE_NUMBER.test(raw) || Number(raw) < 1) return null;
+  return Math.min(Number(raw), MAX_LIMIT);
+}
+
+function validCoords(raw: string): string | null {
+  const parts = raw.split(',');
+  if (parts.length !== 2 || parts.some((p) => p.trim() === '')) return null;
+  const [lon, lat] = parts.map(Number);
+  return Math.abs(lon) <= 180 && Math.abs(lat) <= 90 ? raw : null;
+}
+
+export function validV2Value(
+  key: (typeof V2_FORWARD)[number],
+  raw: string,
+  limit: number | null,
+): string | null {
+  switch (key) {
+    case 'urgency':
+      return oneOf(URGENCY, raw);
+    case 'crisis':
+      return oneOf(CRISIS, raw);
+    case 'clarify':
+      return oneOf(CLARIFY, raw);
+    case 'sort':
+      return isSortOption(raw) ? raw : null;
+    case 'town':
+    case 'autocorrect':
+      return raw === 'off' ? raw : null;
+    case 'include_pins':
+      return raw === 'true' ? raw : null;
+    case 'tabs':
+      return raw === 'need' ? raw : null;
+    case 'need_tab':
+      return NEED_TAB_KEY.test(raw) ? raw : null;
+    case 'distance':
+      return WHOLE_NUMBER.test(raw) ? raw : null;
+    case 'coords':
+      return validCoords(raw);
+    case 'limit':
+      return limit === null ? null : String(limit);
+    case 'page': {
+      if (!WHOLE_NUMBER.test(raw) || Number(raw) < 1) return null;
+      const last = lastWindowPage(limit ?? DEFAULT_LIMIT);
+      return String(Math.min(Number(raw), last));
+    }
+    default:
+      return raw;
+  }
+}
+
 export function withLocale(
-  incoming: URLSearchParams,
-  locale?: string,
-): URLSearchParams {
-  const params = new URLSearchParams(incoming);
-  if (locale) params.set('locale', locale);
-  return params;
+  incoming: Pick<URLSearchParams, 'get' | 'entries'>,
+  locale: string | undefined,
+): Pick<URLSearchParams, 'get' | 'entries'> {
+  return {
+    get: (key) => (key === 'locale' && locale ? locale : incoming.get(key)),
+    entries: () => incoming.entries(),
+  };
 }
 
 export function buildV2Url(
@@ -73,11 +151,13 @@ export function buildV2Url(
     Partial<Pick<URLSearchParams, 'entries'>>,
   tenantId: string,
 
-  areaSettings?: AreaSettingsSource | null,
+  areaSettings?: (AreaSettingsSource & GroupingSource & TownSource) | null,
 ): string {
   const outgoing = new URLSearchParams();
+  const limit = validLimit(v2ParamValue(incoming, 'limit'));
   for (const key of V2_FORWARD) {
-    const value = v2ParamValue(incoming, key);
+    const raw = v2ParamValue(incoming, key);
+    const value = raw ? validV2Value(key, raw, limit) : null;
     if (value) outgoing.set(key, value);
   }
 
@@ -88,7 +168,11 @@ export function buildV2Url(
       outgoing.append(key, value);
     }
   }
+  keepOneArea(outgoing);
+  addDefaultDistance(outgoing, areaSettings);
   addAreaSettings(outgoing, areaSettings);
+  addGrouping(outgoing, areaSettings);
+  addTown(outgoing, areaSettings);
   outgoing.set('tenant_id', tenantId);
   outgoing.set('locale', incoming.get('locale') || DEFAULT_V2_LOCALE);
   return `${apiUrl}/v2/search?${outgoing}`;
