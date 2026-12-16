@@ -1,5 +1,21 @@
-import { MigrateDownArgs, MigrateUpArgs } from '@payloadcms/db-postgres';
+import { MigrateDownArgs, MigrateUpArgs, sql } from '@payloadcms/db-postgres';
 
-export async function up(_args: MigrateUpArgs): Promise<void> {}
+export async function up({ db }: MigrateUpArgs): Promise<void> {
+  await db.execute(sql`
+    ALTER TABLE "rds"
+    DROP COLUMN IF EXISTS "search_search_settings_typed_town_v2";
 
-export async function down(_args: MigrateDownArgs): Promise<void> {}
+    ALTER TABLE "_rds_v"
+    DROP COLUMN IF EXISTS "version_search_search_settings_typed_town_v2";
+  `);
+}
+
+export async function down({ db }: MigrateDownArgs): Promise<void> {
+  await db.execute(sql`
+    ALTER TABLE "rds"
+    ADD COLUMN IF NOT EXISTS "search_search_settings_typed_town_v2" boolean DEFAULT FALSE;
+
+    ALTER TABLE "_rds_v"
+    ADD COLUMN IF NOT EXISTS "version_search_search_settings_typed_town_v2" boolean DEFAULT FALSE;
+  `);
+}
