@@ -100,11 +100,31 @@ const TOWN_POINT = 'a town search differs from a point search in it';
 const FAR = 'two far places give different top results';
 const TOPIC = 'a topic pick gives results and asks no question';
 const DESCRIPTIONS = 'every answer of a need question has a description';
+const TIER1 = 'a Tier 1 need name asks a blocking question first';
+const TIER2 = 'report: Tier 2 need names that ask a blocking question';
 const PAGING = 'page 2 does not repeat page 1';
 const TENANT = 'every result belongs to this tenant';
 const NONSENSE = 'nonsense text returns the no-match path';
 
 export const BREAKS: Break[] = [
+  {
+    name: 'question moved beside the results',
+    check: TIER1,
+    assertion: 'searches with no blocking question',
+    apply: (reply) =>
+      edit(reply, (body) => {
+        for (const q of body.clarification?.questions ?? []) {
+          q.type = 'need';
+          q.placement = 'with_results';
+        }
+      }),
+  },
+  {
+    name: '404',
+    check: TIER2,
+    assertion: 'status for',
+    apply: () => ({ status: 404, body: '{"error":"Not found"}' }),
+  },
   {
     name: 'empty results',
     check: FOOD,

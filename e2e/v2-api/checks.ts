@@ -1,4 +1,11 @@
-import { expect } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+
+import {
+  goesAboveResults,
+  type V2Placement,
+  type V2QuestionType,
+} from '../../src/app/(app)/features/search/v2/v2-contract';
+import needNames from '../../src/payload/components/scorecards/sune-v1-needs.json' with { type: 'json' };
 
 import type { V2ApiSite, V2Place } from '../fixtures/tenants';
 import { type LonLat, milesBetween, milesToOutline, type Outline } from './geo';
@@ -24,8 +31,8 @@ export type V2Body = {
   intent?: { needs?: { value: string }[] };
   clarification?: {
     questions?: {
-      type: string;
-      placement?: string;
+      type: V2QuestionType;
+      placement?: V2Placement;
       hotlines?: { number: string }[];
       options?: { label: string; description?: string | null }[];
     }[];
@@ -53,6 +60,13 @@ const RADIUS_MILES = 10;
 const SMALL_RADIUS = '5';
 const LARGE_RADIUS = '25';
 const TOLERANCE_MILES = 0.05;
+const PARALLEL_SEARCHES = 5;
+const TIER1_CODE_LENGTH = 'N-FOD'.length;
+const DISASTER_CODE = 'N-DIS';
+const TIER1_NEEDS = needNames.filter(
+  (n) => n.code.length === TIER1_CODE_LENGTH && n.code !== DISASTER_CODE,
+);
+const TIER2_NEEDS = needNames.filter((n) => n.code.length > TIER1_CODE_LENGTH);
 
 async function search(
   baseUrl: string,
@@ -434,6 +448,58 @@ const descriptionCheck: V2Check = {
   },
 };
 
+const blockingQuestions = (body: V2Body) =>
+  (body.clarification?.questions ?? []).filter((q) =>
+    goesAboveResults(q, false),
+  );
+
+const tier1QuestionCheck: V2Check = {
+  name: 'a Tier 1 need name asks a blocking question first',
+  places: () => TIER1_NEEDS.map((n) => ({ label: n.name })),
+  run: async (baseUrl, site, place) => {
+    const query = place?.label ?? TIER1_NEEDS[0].name;
+    const locations: [string, Record<string, string>][] = [
+      ['no location', {}],
+      [site.points[0].label, { coords: coordsParam(site.points[0]) }],
+    ];
+    const silent: string[] = [];
+    for (const [label, location] of locations) {
+      const body = await search(baseUrl, { query, ...location });
+      if (blockingQuestions(body).length === 0) silent.push(label);
+    }
+    expect(silent, `"${query}": searches with no blocking question`).toEqual(
+      [],
+    );
+  },
+};
+
+const tier2QuestionReport: V2Check = {
+  name: 'report: Tier 2 need names that ask a blocking question',
+  run: async (baseUrl, site) => {
+    const needAsking: string[] = [];
+    const safetyAsking: string[] = [];
+    for (let i = 0; i < TIER2_NEEDS.length; i += PARALLEL_SEARCHES) {
+      await Promise.all(
+        TIER2_NEEDS.slice(i, i + PARALLEL_SEARCHES).map(async ({ name }) => {
+          const body = await search(baseUrl, { query: name });
+          const types = blockingQuestions(body).map((q) => q.type);
+          if (types.includes('need')) needAsking.push(name);
+          if (types.includes('emergency')) safetyAsking.push(name);
+        }),
+      );
+    }
+    const line = (kind: string, names: string[]) =>
+      `${site.key}: ${names.length} of ${TIER2_NEEDS.length} Tier 2 names ask a blocking ${kind} question: ${names.sort().join('; ')}`;
+    for (const description of [
+      line('need', needAsking),
+      line('safety', safetyAsking),
+    ]) {
+      test.info().annotations.push({ type: 'tier2', description });
+      console.log(description);
+    }
+  },
+};
+
 const need = (query: string, needId: string, area: string): V2Check => ({
   name: `"${query}" returns ${needId} results`,
   run: async (baseUrl) => {
@@ -487,6 +553,8 @@ export const V2_CHECKS: V2Check[] = [
   farPairCheck,
   topicCheck,
   descriptionCheck,
+  tier1QuestionCheck,
+  tier2QuestionReport,
   {
     name: 'page 2 does not repeat page 1',
     run: async (baseUrl) => {
