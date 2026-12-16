@@ -11,7 +11,6 @@ import { DEFAULT_V2_LOCALE } from './v2-host-tenant';
 import { addGrouping, type GroupingSource } from './v2-grouping';
 import { V2_FORWARD, validV2Value } from './v2-request';
 import { v2CallString } from './v2-seed';
-import { addTown, type TownSource } from './v2-typed-town';
 
 import type { V2Response } from './v2-contract';
 import type { SearchPin } from '../utils/map-pins';
@@ -70,7 +69,7 @@ export function buildPinsUrl(
   apiUrl: string,
   incoming: Pick<URLSearchParams, 'entries' | 'get'>,
   tenantId: string,
-  areaSettings?: (AreaSettingsSource & GroupingSource & TownSource) | null,
+  areaSettings?: (AreaSettingsSource & GroupingSource) | null,
 ): string {
   const outgoing = new URLSearchParams(pinsCallString(incoming));
   dropInvalid(outgoing);
@@ -78,7 +77,6 @@ export function buildPinsUrl(
   addDefaultDistance(outgoing, areaSettings);
   addAreaSettings(outgoing, areaSettings);
   addGrouping(outgoing, areaSettings);
-  addTown(outgoing, areaSettings);
   outgoing.set('tenant_id', tenantId);
   outgoing.set('locale', incoming.get('locale') || DEFAULT_V2_LOCALE);
   return `${apiUrl}/v2/search/pins?${outgoing}`;

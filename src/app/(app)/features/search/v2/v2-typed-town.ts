@@ -1,18 +1,5 @@
 import type { V2Changes, V2LocationRegion, V2Response } from './v2-contract';
 
-export type TownSource = { typedTownV2?: unknown };
-
-export function addTown(
-  outgoing: URLSearchParams,
-  search: TownSource | null | undefined,
-): void {
-  if (search?.typedTownV2 !== true || outgoing.get('town') === 'off') {
-    outgoing.set('town', 'off');
-  } else {
-    outgoing.delete('town');
-  }
-}
-
 export type TypedTownLine =
   | { kind: 'applied'; place: string }
   | { kind: 'offer'; places: V2LocationRegion[] };
