@@ -974,10 +974,10 @@ export function SearchRefineQuestion({
                     <button
                       type="button"
                       disabled={isPending}
-                      aria-pressed={question.multi ? on : undefined}
+                      aria-pressed={question.multi || on ? on : undefined}
                       className={cn(
                         'group flex min-h-11 w-full cursor-pointer rounded-lg bg-transparent px-2 py-2.5 text-left text-base font-medium',
-                        question.multi
+                        question.multi || on
                           ? 'items-start gap-2'
                           : 'flex-col items-start justify-center',
                       )}
@@ -987,7 +987,7 @@ export function SearchRefineQuestion({
                           : answer([option.label])
                       }
                     >
-                      {question.multi && (on || !closedForm) && (
+                      {(on || (question.multi && !closedForm)) && (
                         <PickMark on={on} />
                       )}
                       <span className="flex min-w-0 flex-1 flex-col">
