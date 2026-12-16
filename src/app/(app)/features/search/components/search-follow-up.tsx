@@ -31,7 +31,10 @@ import { trackQuestionAnswered, trackQuestionShown } from '../v2/v2-analytics';
 import { DialButton } from './dial-button';
 import { EmergencyBox } from './emergency-box';
 import { QuestionSkeleton } from './question-skeleton';
-import { newSearchNavigationsAtom } from '../v2/results-loading';
+import {
+  newSearchNavigationsAtom,
+  useWaitSkeleton,
+} from '../v2/results-loading';
 import { useMeasuredBreakpoint } from '@/app/(app)/shared/hooks/use-breakpoint';
 
 import { useCrisis } from '../v2/use-crisis';
@@ -655,6 +658,22 @@ export function SearchRefineQuestion({
   const newSearchPending = useAtomValue(newSearchNavigationsAtom) > 0;
   const freshLabel = useRef(label);
   if (data && !isPlaceholderData) freshLabel.current = label;
+  const improving = useWaitSkeleton(
+    Boolean(data) &&
+      !newSearchPending &&
+      (isWriting || (isFetching && isPlaceholderData)),
+  );
+  const keptHolderHeight = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    const element = pin.holderRef.current;
+    if (!element || improving) return;
+    const observer = new ResizeObserver(() => {
+      if (element.offsetHeight > 0)
+        keptHolderHeight.current = element.offsetHeight;
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [question.id, improving, shownHere]);
 
   const docked = slot === 'side' && wide === true && blocking && mine;
   const railIn = slot === 'side' && wide === true && mine;
@@ -673,6 +692,8 @@ export function SearchRefineQuestion({
     slot === 'side' && wide === true && blocking && !mine && view !== 'medium';
 
   if (!label || refine) return null;
+  if (improving && mine && !movedAway)
+    return <QuestionSkeleton improving height={keptHolderHeight.current} />;
   if (reserved)
     return data ? (
       <QuestionPlaceholder fromHeight={dockedHeight.current} />
@@ -838,7 +859,6 @@ export function SearchRefineQuestion({
             folded && 'py-0 lg:pb-0',
             foldsOnPhone && 'max-md:py-0',
             type === 'emergency' || beside ? style.card : BLOCKING_CARD,
-            isPending && 'opacity-70',
           )}
           data-type={type}
           data-question={question.id}
