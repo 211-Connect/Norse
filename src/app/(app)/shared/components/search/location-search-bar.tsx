@@ -417,6 +417,7 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
               (showIcon
                 ? 'h-9 rounded-md px-3 pl-9 py-1 text-sm shadow-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'
                 : 'h-9 rounded-md px-3 py-1 text-sm shadow-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'),
+            appConfig.featureFlags.enableV2Api && 'max-md:text-base',
             validationError ? '!border-red-500' : undefined,
           ),
           placeholder:

@@ -20,6 +20,7 @@ import { Protocol } from 'pmtiles';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { useEffect, useRef, useState } from 'react';
 
+import { cameraDuration } from './camera-duration';
 import { isInsidePadding, measureControlPadding } from './control-padding';
 import { createPortal, flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -102,6 +103,7 @@ const createLocationMarker = (kind: LocationKind, asDot: boolean) => {
 const HOVER_RESTORE_DELAY_MS = 150;
 const HOVER_EASE_MS = 700;
 const FIRST_FRAME_WAIT_MS = 4000;
+const ATTRIBUTION_OPEN_MS = 5000;
 
 const OFF_FRAME_ZOOM = 0.05;
 const OFF_FRAME_PX = 8;
@@ -179,6 +181,8 @@ type MapProps = {
   renderPinCard?: (cardId: string, onLeave: () => void) => React.ReactNode;
   /** Where the person searches from: kept in the framed view. */
   framePerson?: number[] | null;
+  /** v2 search: slower camera moves over long distances, and credits that fold away. */
+  isV2?: boolean;
 };
 
 const SEARCH_AREA_SOURCE_ID = 'search-area';
@@ -212,6 +216,7 @@ export function Map({
   framePoints,
   renderPinCard,
   framePerson,
+  isV2 = false,
 }: MapProps) {
   const { t } = useTranslation('common');
   const mapContainer = useRef<HTMLDivElement>(null);
@@ -285,6 +290,22 @@ export function Map({
     return () => window.clearTimeout(timer);
   }, [isGated]);
 
+  const moveDuration = (
+    center: maplibregl.LngLatLike | undefined,
+    zoomTo: number | undefined,
+  ) => {
+    const map: maplibregl.Map | null = mapLibreMap.current;
+    if (!isV2 || !map || !center) return HOVER_EASE_MS;
+    const from = map.project(map.getCenter());
+    const to = map.project(center);
+    const { clientWidth, clientHeight } = map.getContainer();
+    const screen = Math.max(clientWidth, clientHeight) || 1;
+    return cameraDuration(
+      Math.hypot(to.x - from.x, to.y - from.y) / screen,
+      (zoomTo ?? map.getZoom()) - map.getZoom(),
+    );
+  };
+
   const fitFrame = (
     bounds: LngLatBounds,
     options: Frame['options'],
@@ -295,10 +316,15 @@ export function Map({
     framedKeyRef.current = frameKeyRef.current ?? null;
     setOffFrame(false);
     setFramed(true);
+    const camera = animate
+      ? mapLibreMap.current?.cameraForBounds(bounds, options)
+      : undefined;
     mapLibreMap.current?.fitBounds(bounds, {
       ...options,
       animate,
-      ...(animate && { duration: HOVER_EASE_MS }),
+      ...(animate && {
+        duration: moveDuration(camera?.center, camera?.zoom),
+      }),
     });
     const element = mapContainer.current;
     if (element) {
@@ -407,6 +433,26 @@ export function Map({
     screenReaderLabel.textContent = 'Toggle attribution';
     attributionToggle.append(screenReaderLabel);
   };
+
+  useEffect(() => {
+    if (!isV2 || !isMapLoaded) return;
+    const credits = mapContainer.current?.querySelector(
+      '.maplibregl-ctrl-attrib',
+    );
+    if (!credits) return;
+    const timer = window.setTimeout(() => {
+      credits.classList.remove('maplibregl-compact-show');
+      credits.removeAttribute('open');
+    }, ATTRIBUTION_OPEN_MS);
+    const keepOpen = () => window.clearTimeout(timer);
+    credits.addEventListener('pointerdown', keepOpen, { once: true });
+    credits.addEventListener('keydown', keepOpen, { once: true });
+    return () => {
+      window.clearTimeout(timer);
+      credits.removeEventListener('pointerdown', keepOpen);
+      credits.removeEventListener('keydown', keepOpen);
+    };
+  }, [isV2, isMapLoaded]);
 
   const applyMarkerSemantics = (
     markerElement: HTMLElement,
@@ -889,7 +935,7 @@ export function Map({
           map.easeTo({
             center: origin.center,
             zoom: origin.zoom,
-            duration: HOVER_EASE_MS,
+            duration: moveDuration(origin.center, origin.zoom),
           });
         } else {
           const reach = new LngLatBounds(
@@ -904,7 +950,7 @@ export function Map({
             map.easeTo({
               center: wider.center,
               zoom: wider.zoom,
-              duration: HOVER_EASE_MS,
+              duration: moveDuration(wider.center, wider.zoom),
             });
           }
         }
@@ -957,7 +1003,11 @@ export function Map({
       };
       map.on('moveend', finish);
       map.easeTo(
-        { center: origin.center, zoom: origin.zoom, duration: HOVER_EASE_MS },
+        {
+          center: origin.center,
+          zoom: origin.zoom,
+          duration: moveDuration(origin.center, origin.zoom),
+        },
         { restoring: origin },
       );
     }, HOVER_RESTORE_DELAY_MS);
@@ -1270,7 +1320,10 @@ export function Map({
           <div
             ref={mapContainer}
             data-testid="search-map"
-            className="size-full"
+            className={cn(
+              'size-full',
+              isV2 && '[&_.maplibregl-ctrl-attrib]:text-[10px]',
+            )}
             style={{ visibility: isHidden ? 'hidden' : undefined }}
           ></div>
           {/* Hides the one move to a searched area, so it isn't a surprise. It

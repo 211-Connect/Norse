@@ -130,10 +130,10 @@ test('question box: larger text and a stronger background', () => {
   assert.match(card, /'min-w-0 text-lg font-semibold'/);
 });
 
-test('map legend: starts closed behind its button at every width', () => {
+test('map legend: open on a desktop map, behind its button below lg', () => {
   const legend = read(`${APP}features/search/components/map-legend.tsx`);
-  assert.doesNotMatch(legend, /lg:hidden|lg:flex/);
-  assert.match(legend, /isOpen \? 'flex' : 'hidden'/);
+  assert.match(legend, /focus-visible:outline-none lg:hidden/);
+  assert.match(legend, /isOpen \? 'flex' : 'hidden lg:flex'/);
 });
 
 test('compact bar: one button with an accessible name, whole bar clickable', () => {

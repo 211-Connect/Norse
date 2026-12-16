@@ -183,7 +183,7 @@ test('fold control says what is folded, then "Hide" when open', () => {
         samePlace,
       }),
     );
-  assert.match(render(false), />\+\S+ more locations</);
+  assert.match(render(false), />Plus \S+ more services at different locations</);
   assert.match(render(false, true), />\+\S+ more at this place</);
   assert.match(render(true), />Hide</);
 });
