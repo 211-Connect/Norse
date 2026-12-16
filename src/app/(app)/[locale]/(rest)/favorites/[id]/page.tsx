@@ -68,11 +68,11 @@ export default async function FavoritesDetailsPage({ params }) {
     appConfig.i18n.defaultLocale,
   );
 
-  if (session?.error) {
-    redirect(
-      `/${locale}/auth/signin?redirect=${encodeURIComponent('/favorites')}`,
-    );
-  }
+  // An expired sign-in (refresh token gone, `session.error` set) counts as
+  // signed out here: a public list must open for anyone, so only ask for a
+  // sign-in once the list turns out not to load (ISS-3066).
+  const activeSession = session && !session.error ? session : null;
+  const signInUrl = `/${locale}/auth/signin?redirect=${encodeURIComponent(`/favorites/${id}`)}`;
 
   const result = await fetchFavoriteList(id, locale, appConfig.tenantId);
   if (!result.ok) {
@@ -88,7 +88,12 @@ export default async function FavoritesDetailsPage({ params }) {
       );
     }
 
-    if (!session) {
+    if (session?.error) {
+      // Their sign-in expired: the list may be their own private one.
+      redirect(signInUrl);
+    }
+
+    if (!activeSession) {
       // A logged-out visitor may be the list's own owner, just not signed in
       // right now (this route is reachable without auth when `favorites-list`
       // is one of the tenant's public-page exceptions). Give them a chance to
@@ -100,9 +105,7 @@ export default async function FavoritesDetailsPage({ params }) {
       const tenant = await getTenantByHost(parseHost(host));
 
       if (tenant?.auth?.requiresLogin) {
-        redirect(
-          `/${locale}/auth/signin?redirect=${encodeURIComponent(`/favorites/${id}`)}`,
-        );
+        redirect(signInUrl);
       }
     }
 
@@ -112,7 +115,11 @@ export default async function FavoritesDetailsPage({ params }) {
   }
 
   const favoriteList = result.data;
-  const viewingAsOwner = session?.user?.id === favoriteList.ownerId;
+  // Only a live session may edit: with an expired one every change would be
+  // rejected by Norse-API, so the owner sees the list as anyone else does.
+  const viewingAsOwner = Boolean(
+    activeSession?.user?.id && activeSession.user.id === favoriteList.ownerId,
+  );
 
   const cardLayout = appConfig.search.cardLayout ?? DEFAULT_SEARCH_CARD_LAYOUT;
 

@@ -16,22 +16,22 @@ import { PurgeFavoriteListButton } from './purge-favorite-list-button';
 import { SaveFavoriteListToDirectoryButton } from './save-favorite-list-to-directory';
 import { TooltipIconButton } from './tooltip-icon-button';
 import { UpdateFavoriteListButton } from './update-favorite-list-button';
-import { useSession } from 'next-auth/react';
 
 type FavoriteListActionsProps = {
   favoriteList: FavoriteListItemDto;
+  /** Decided once on the server (`favorites/[id]/page.tsx`), see there. */
+  viewingAsOwner: boolean;
   onPurge: () => void;
 };
 
 export function FavoriteListActions({
   favoriteList,
+  viewingAsOwner,
   onPurge,
 }: FavoriteListActionsProps) {
   const { t } = useTranslation('page-list');
   const appConfig = useAppConfig();
   const renderPdfDocument = useDefaultDirectoryPdfDocument();
-  const session = useSession();
-  const viewingAsOwner = session?.data?.user?.id === favoriteList.ownerId;
 
   const loadPrintableData = useCallback(
     async (locale: string) => {
