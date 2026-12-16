@@ -922,7 +922,9 @@ export function SearchRefineQuestion({
                   <span
                     className={cn(
                       'font-semibold',
-                      pin.pinned ? 'text-lg' : 'text-[1.375rem] leading-snug',
+                      pin.pinned
+                        ? 'text-lg max-md:text-base'
+                        : 'text-[1.375rem] leading-snug',
                     )}
                   >
                     {title}
@@ -961,7 +963,10 @@ export function SearchRefineQuestion({
               className={cn(
                 'flex flex-col gap-2',
                 closedForm && 'flex-row flex-wrap items-center',
-                line && !wraps && 'h-11 overflow-hidden',
+                line &&
+                  !wraps &&
+                  'h-11 overflow-hidden [&_button]:whitespace-nowrap',
+                line && 'max-md:[&_button]:text-sm',
                 !closedForm &&
                   'grid grid-cols-2 [&>:not([data-testid=option-card])]:col-span-2',
                 closedForm && '[&>*]:relative [&>*]:z-10',
@@ -1046,7 +1051,10 @@ export function SearchRefineQuestion({
               <Button
                 type="button"
                 disabled={isPending}
-                className="relative z-10 h-auto min-h-11 flex-1 rounded-lg px-5 text-sm font-semibold"
+                className={cn(
+                  'relative z-10 h-auto min-h-11 flex-1 rounded-lg px-5 text-sm font-semibold',
+                  line && 'max-md:px-3',
+                )}
                 data-testid="refine-continue"
                 onClick={() => answer(picks)}
               >
