@@ -124,9 +124,12 @@ test('find actions: no Skip button, None of these left, Show results right', () 
   );
 });
 
-test('question box: larger text, larger still while it blocks', () => {
+test('question box: large title in the page, smaller once pinned', () => {
   const card = read(`${APP}features/search/components/search-follow-up.tsx`);
-  assert.match(card, /blocking && !pin\.pinned \? 'text-xl' : 'text-lg'/);
+  assert.match(
+    card,
+    /pin\.pinned\s*\? 'text-lg max-md:text-base'\s*: 'text-\[1\.375rem\] leading-snug'/,
+  );
 });
 
 test('map legend: open on a desktop map, behind its button below lg', () => {

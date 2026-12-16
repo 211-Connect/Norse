@@ -16,13 +16,13 @@ const optionCard = refine.slice(
   refine.indexOf('export const QUESTION_STYLES'),
 );
 
-test('question cards carry a slight tint of the tenant color', () => {
-  assert.match(refine, /color-mix\(in_srgb,hsl\(var\(--primary\)\)_6%,white\)/);
+test('question cards are white, and only a blocking one has an outline', () => {
+  assert.match(refine, /export const QUESTION_TINT = 'bg-white';/);
   assert.match(
     refine,
     /const BLOCKING_CARD = `border-primary \$\{QUESTION_TINT\}`/,
   );
-  assert.match(refine, /card: `border-primary\/25 \$\{QUESTION_TINT\}`/);
+  assert.match(refine, /card: `border-transparent \$\{QUESTION_TINT\}`/);
   assert.match(refine, /card: 'border-red-700 bg-white'/);
   assert.match(guide, /data-testid="guide-question-box"/);
 });
