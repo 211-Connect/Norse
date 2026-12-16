@@ -924,7 +924,9 @@ export function SearchRefineQuestion({
                       'font-semibold',
                       pin.pinned
                         ? 'text-lg max-md:text-base'
-                        : 'text-[1.375rem] leading-snug',
+                        : blocking
+                          ? 'text-[1.375rem] leading-snug'
+                          : 'text-xl',
                     )}
                   >
                     {title}
