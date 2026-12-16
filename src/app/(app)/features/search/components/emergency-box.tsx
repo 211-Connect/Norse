@@ -155,7 +155,7 @@ export function EmergencyBox({
               variant="outline"
               key={action.testId}
               type="button"
-              className="border-control-border h-auto min-h-12 min-w-0 rounded-md bg-white px-3 py-2 text-base whitespace-normal"
+              className="h-auto min-h-12 min-w-0 rounded-md border-0 bg-gray-100 px-3 py-2 text-base whitespace-normal shadow-none hover:bg-gray-200"
               data-testid={action.testId}
               onClick={action.onClick}
             >
