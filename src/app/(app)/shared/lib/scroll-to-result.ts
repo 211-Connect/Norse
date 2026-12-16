@@ -1,5 +1,5 @@
 import { HEADER_ID } from '@/app/(app)/shared/lib/constants';
-import { quickScrollTo } from './quick-scroll';
+import { QUICK_SCROLL_MS, quickScrollTo } from './quick-scroll';
 
 /** Space between a result scrolled to and the header above it. */
 const RESULT_SCROLL_GAP_PX = 12;
@@ -29,6 +29,19 @@ const getStickyOverlap = (scroller: ParentNode) =>
     ),
   );
 
+/** A pinned bar is fixed, not sticky: what it covers is its bottom edge. */
+const getPinnedOverlap = (scroller: ParentNode, top: number) =>
+  Math.max(
+    0,
+    ...Array.from(
+      scroller.querySelectorAll<HTMLElement>('[data-pinned]'),
+      (bar) => bar.getBoundingClientRect().bottom - top,
+    ),
+  );
+
+/** A bar can pin during the scroll, so the position is read once more after it. */
+const REALIGN_AFTER_MS = QUICK_SCROLL_MS + 100;
+
 /** Scrolls the list to a result, and tells `onPicked` when the result is on screen to pick. */
 export const scrollToResult = (
   id: string,
@@ -42,27 +55,36 @@ export const scrollToResult = (
     const isShown = result.getClientRects().length > 0;
     if (isShown) onPicked(id);
 
-    const list = result.closest('#search-container');
-    if (list && list.scrollHeight > list.clientHeight) {
+    const align = () => {
+      const list = result.closest('#search-container');
+      if (list && list.scrollHeight > list.clientHeight) {
+        const listTop = list.getBoundingClientRect().top;
+        quickScrollTo(
+          list,
+          list.scrollTop +
+            result.getBoundingClientRect().top -
+            listTop -
+            Math.max(getStickyOverlap(list), getPinnedOverlap(list, listTop)) -
+            RESULT_SCROLL_GAP_PX,
+          instantBeyondPx,
+        );
+        return;
+      }
+
       quickScrollTo(
-        list,
-        list.scrollTop +
+        window,
+        window.scrollY +
           result.getBoundingClientRect().top -
-          list.getBoundingClientRect().top -
-          getStickyOverlap(list) -
+          Math.max(
+            getHeaderOverlap(),
+            getStickyOverlap(document),
+            getPinnedOverlap(document, 0),
+          ) -
           RESULT_SCROLL_GAP_PX,
         instantBeyondPx,
       );
-      return;
-    }
-
-    quickScrollTo(
-      window,
-      window.scrollY +
-        result.getBoundingClientRect().top -
-        Math.max(getHeaderOverlap(), getStickyOverlap(document)) -
-        RESULT_SCROLL_GAP_PX,
-      instantBeyondPx,
-    );
+    };
+    align();
+    setTimeout(align, REALIGN_AFTER_MS);
   });
 };

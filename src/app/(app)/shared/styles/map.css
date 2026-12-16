@@ -42,6 +42,7 @@
   }
 }
 
-.map-location-card:not(:empty) ~ * .map-zoom {
+.map-location-card:not(:empty) ~ * .map-zoom,
+.map-location-card:not(:empty) ~ * .map-legend {
   top: 4.75rem;
 }

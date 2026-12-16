@@ -926,7 +926,7 @@ export function Map({
     if (point && isValidCoordinate(point.coordinates)) {
       const [targetLng, targetLat] = point.coordinates as [number, number];
       const target: [number, number] = [targetLng, targetLat];
-      const padding = pinPadding();
+      const padding = measureControlPadding(mapContainer.current);
       const { clientWidth: width, clientHeight: height } = map.getContainer();
       if (
         !hoverRestoreRef.current &&
@@ -957,7 +957,7 @@ export function Map({
             origin.visible.getNorthEast(),
           ).extend(target);
           const wider = map.cameraForBounds(reach, {
-            padding,
+            padding: pinPadding(),
             maxZoom: origin.zoom,
           });
           if (wider?.zoom !== undefined && wider.center) {

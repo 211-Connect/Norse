@@ -19,7 +19,6 @@ import { ASYNC_UI_TIMEOUT_MS, UI_SHELL_TIMEOUT_MS } from './timeouts';
  */
 
 const tenant = getCurrentTenant();
-const YELLOW = 'rgb(250, 204, 21)';
 
 function searchUrl(): string {
   const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
@@ -46,7 +45,7 @@ async function openResults(page: Page) {
   });
 }
 
-async function clickPin(page: Page, pin: Locator) {
+async function waitForPinToRest(page: Page, pin: Locator) {
   let last = '';
   await expect
     .poll(
@@ -60,6 +59,10 @@ async function clickPin(page: Page, pin: Locator) {
       { timeout: ASYNC_UI_TIMEOUT_MS },
     )
     .toBe(true);
+}
+
+async function clickPin(page: Page, pin: Locator) {
+  await waitForPinToRest(page, pin);
   await clickMapPoint(page, pin);
 }
 
@@ -87,6 +90,32 @@ async function pinCardId(page: Page, pin: Locator) {
   return label;
 }
 
+async function pinOnScreen(page: Page, list: Locator, from = 0) {
+  const count = await list.count();
+  for (let step = 0; step < count; step++) {
+    const pin = list.nth((from + step) % count);
+    const box = await pin.boundingBox();
+    if (!box) continue;
+    const onCanvas = await page.evaluate(
+      ([x, y]) => document.elementFromPoint(x, y)?.tagName === 'CANVAS',
+      [box.x + box.width / 2, box.y + box.height / 2],
+    );
+    if (onCanvas) return pin;
+  }
+  throw new Error('No pin is on screen');
+}
+
+async function primaryColor(page: Page) {
+  return page.evaluate(() => {
+    const probe = document.createElement('i');
+    probe.style.color = 'hsl(var(--primary))';
+    document.body.append(probe);
+    const { color } = getComputedStyle(probe);
+    probe.remove();
+    return color;
+  });
+}
+
 async function outlineColor(card: Locator) {
   return card.evaluate((el) => getComputedStyle(el).outlineColor);
 }
@@ -94,19 +123,18 @@ async function outlineColor(card: Locator) {
 test.describe('v2 results: map pin and result card', () => {
   test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
 
-  test('a click on a pin scrolls the list quickly and outlines its card in yellow', async ({
+  test('a click on a pin scrolls the list quickly and outlines its card in the tenant colour', async ({
     page,
   }) => {
     await openResults(page);
     await logScrollBehaviors(page);
-    const count = await pins(page).count();
-    const pin = pins(page).nth(Math.min(count - 1, 6));
+    const pin = await pinOnScreen(page, pins(page), 6);
     await clickPin(page, pin);
 
     const picked = page.locator('[data-map-link="picked"]');
     await expect(picked).toHaveCount(1, { timeout: ASYNC_UI_TIMEOUT_MS });
     await expect(picked).toBeInViewport();
-    expect(await outlineColor(picked)).toBe(YELLOW);
+    expect(await outlineColor(picked)).toBe(await primaryColor(page));
     const calls = await page.evaluate(() => (window as any).__scrolls);
     expect(calls.some((c: string) => c.endsWith(':smooth'))).toBe(false);
 
@@ -138,11 +166,11 @@ test.describe('v2 results: map pin and result card', () => {
       '[data-testid="map-point"]:not([data-resources="1"])',
     );
     test.skip((await shared.count()) === 0, 'No shared address in this search');
-    const resources = Number(
-      await shared.first().getAttribute('data-resources'),
-    );
+    await waitForPinToRest(page, shared.first());
+    const pin = await pinOnScreen(page, shared);
+    const resources = Number(await pin.getAttribute('data-resources'));
 
-    const box = (await shared.first().boundingBox())!;
+    const box = (await pin.boundingBox())!;
     await page.mouse.move(box.x + box.width / 2 - 3, box.y + box.height / 2);
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, {
       steps: 5,
@@ -173,8 +201,7 @@ test.describe('v2 results: map pin and result card', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await openResults(page);
     await logScrollBehaviors(page);
-    const count = await pins(page).count();
-    await clickPin(page, pins(page).nth(Math.min(count - 1, 6)));
+    await clickPin(page, await pinOnScreen(page, pins(page), 6));
     await expect(page.locator('[data-map-link="picked"]')).toHaveCount(1, {
       timeout: ASYNC_UI_TIMEOUT_MS,
     });
@@ -187,8 +214,9 @@ test.describe('v2 results: map pin and result card', () => {
   }) => {
     await openResults(page);
     const map = getSearchMap(page);
-    const card = cards(page).nth(2);
+    const card = cards(page).nth(3);
     await card.scrollIntoViewIfNeeded();
+    await waitForPinToRest(page, pins(page).first());
     const before = await pins(page).first().boundingBox();
 
     await card.hover();

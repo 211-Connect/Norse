@@ -535,7 +535,11 @@ export function SearchRefineQuestion({
   const isPending = isFetching || isWriting;
   const blocking = v2 !== undefined && goesAboveResults(v2, view !== 'none');
   const beside = v2 !== undefined && !blocking;
-  const pin = useQuestionPin(collapsed, setCollapsed, blocking);
+  const pin = useQuestionPin(
+    collapsed,
+    setCollapsed,
+    blocking || view === 'medium',
+  );
   const [openStripId, setOpenStripId] = useState<string>();
   const measured = wide !== undefined;
   const inSlot = slot === 'above' ? wide === true : wide !== true;
@@ -707,28 +711,39 @@ export function SearchRefineQuestion({
 
   if (view === 'medium') {
     return (
-      <div className={cn('mt-3', cssSlot)}>
-        <EmergencyBox
-          soft
-          prompt={{
-            title: t(
-              'v2_crisis_prompt',
-              'Are you or someone else in danger right now?',
-            ),
-            actions: [
-              {
-                label: t('v2_crisis_yes_now', 'Yes'),
-                testId: 'crisis-yes-now',
-                onClick: yesNow,
-              },
-              {
-                label: t('v2_crisis_no', 'No'),
-                testId: 'crisis-okay',
-                onClick: skipEmergency,
-              },
-            ],
-          }}
-        />
+      <div
+        ref={pin.holderRef}
+        className={cn('mt-3', cssSlot)}
+        style={{ height: pin.height }}
+      >
+        <div
+          className={cn(pin.pinned && PINNED)}
+          style={pin.style}
+          data-pinned={pin.pinned || undefined}
+        >
+          <EmergencyBox
+            soft
+            slim={pin.pinned}
+            prompt={{
+              title: t(
+                'v2_crisis_prompt',
+                'Are you or someone else in danger right now?',
+              ),
+              actions: [
+                {
+                  label: t('v2_crisis_yes_now', 'Yes'),
+                  testId: 'crisis-yes-now',
+                  onClick: yesNow,
+                },
+                {
+                  label: t('v2_crisis_no', 'No'),
+                  testId: 'crisis-okay',
+                  onClick: skipEmergency,
+                },
+              ],
+            }}
+          />
+        </div>
       </div>
     );
   }
@@ -791,7 +806,11 @@ export function SearchRefineQuestion({
       className={cn('mt-3 flex flex-col gap-3 lg:mt-0', cssSlot)}
       style={{ height: pin.height }}
     >
-      <div className={cn(pin.pinned && PINNED)} style={pin.style}>
+      <div
+        className={cn(pin.pinned && PINNED)}
+        style={pin.style}
+        data-pinned={pin.pinned || undefined}
+      >
         <section
           aria-label="Refine your search"
           aria-busy={isPending}
