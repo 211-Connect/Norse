@@ -35,6 +35,8 @@ const cards = (page: Page) => page.locator('[data-search-result] [id]:visible');
 const pins = (page: Page) =>
   getSearchMap(page).locator('[data-testid="map-point"]');
 
+const CAMERA_MOVE_MS = 3000;
+
 async function openResults(page: Page) {
   await page.goto(searchUrl());
   await waitForSearchResultsSettled(page);
@@ -216,6 +218,7 @@ test.describe('v2 results: map pin and result card', () => {
   test('hovering a card whose pin is off the map widens the map, and leaving restores the exact view', async ({
     page,
   }) => {
+    test.slow();
     await openResults(page);
     const map = getSearchMap(page);
     const view = async () => ({
@@ -260,7 +263,7 @@ test.describe('v2 results: map pin and result card', () => {
       await page.mouse.move(5, 5);
       await card.hover();
       await expect(map).toHaveAttribute('data-linked-place', /.+/);
-      await page.waitForTimeout(700);
+      await page.waitForTimeout(CAMERA_MOVE_MS);
       const during = await view();
       if (during.zoom < first.zoom - 0.01) {
         widened++;
@@ -287,7 +290,7 @@ test.describe('v2 results: map pin and result card', () => {
       }
       await page.mouse.move(2, 2);
       await expect(map).not.toHaveAttribute('data-linked-place', /.+/);
-      await page.waitForTimeout(800);
+      await page.waitForTimeout(CAMERA_MOVE_MS);
       expectView(await view(), first);
     }
     expect(widened).toBeGreaterThan(0);

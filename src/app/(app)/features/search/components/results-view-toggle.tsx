@@ -35,14 +35,14 @@ export function ResultsViewToggle() {
       {view === 'list' && (
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed inset-x-0 bottom-0 z-20 h-[calc(max(1rem,env(safe-area-inset-bottom))+3.9rem)] border-t bg-white md:hidden print:hidden"
+          className="pointer-events-none fixed inset-x-0 bottom-0 z-20 h-[calc(max(1rem,env(safe-area-inset-bottom))+4.4rem)] border-t-2 border-slate-300 bg-slate-100 shadow-[0_-4px_12px_rgba(0,0,0,0.12)] md:hidden print:hidden"
           data-testid="phone-bottom-bar"
         />
       )}
       <div
         role="group"
         aria-label="Show results as"
-        className="fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 flex rounded-lg border bg-white p-0.5 shadow-lg md:hidden print:hidden"
+        className="fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 flex gap-1 rounded-lg border-2 border-primary bg-white p-0.5 shadow-lg md:hidden print:hidden"
         data-testid="results-view-toggle"
       >
         {VIEWS.map(({ id, label, Icon }) => (
@@ -51,14 +51,14 @@ export function ResultsViewToggle() {
             type="button"
             aria-pressed={view === id}
             className={cn(
-              'flex min-h-11 cursor-pointer items-center gap-1.5 rounded-md px-3 text-sm font-semibold',
+              'flex min-h-12 cursor-pointer items-center gap-1.5 rounded-md px-3 text-base font-semibold min-[23rem]:px-5',
               view === id
                 ? 'bg-primary text-primary-foreground'
-                : 'text-foreground',
+                : 'bg-primary/10 text-foreground',
             )}
             onClick={() => choose(id)}
           >
-            <Icon className="size-4" aria-hidden="true" />
+            <Icon className="size-5" aria-hidden="true" />
             {label}
           </button>
         ))}

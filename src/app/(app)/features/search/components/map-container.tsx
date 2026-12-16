@@ -301,6 +301,7 @@ export function MapContainer({
                 awaitSearchArea={awaitSearchArea}
                 framePerson={framePerson}
                 fitCentral={v2}
+                isV2={v2}
               />
             </ErrorBoundary>
           }
@@ -317,6 +318,7 @@ export function MapContainer({
             awaitSearchArea={awaitSearchArea}
             framePerson={framePerson}
             fitCentral={v2}
+            isV2={v2}
             {...(v2 && { frameKey, frameReady, framePoints })}
             {...(v2 && phoneView && { renderPinCard })}
           />

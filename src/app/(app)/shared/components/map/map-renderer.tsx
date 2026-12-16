@@ -48,6 +48,7 @@ type MapRendererProps = {
   /** Where the person searches from: with `framePoints`, the view is framed around it. */
   framePerson?: number[] | null;
   fitCentral?: boolean;
+  isV2?: boolean;
   frameKey?: string;
   frameReady?: boolean;
   framePoints?: [number, number][];
@@ -103,6 +104,7 @@ const MapRenderer = (props: MapRendererProps) => {
           searchAreaKind={props.searchAreaKind}
           searchReach={props.searchReach}
           fitCentral={props.fitCentral}
+          isV2={props.isV2}
           frameKey={props.frameKey}
           frameReady={props.frameReady}
           framePoints={props.framePoints}

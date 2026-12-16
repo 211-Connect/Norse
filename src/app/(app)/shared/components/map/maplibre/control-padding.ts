@@ -5,6 +5,7 @@ export const MAP_CONTROL_ATTRIBUTE = 'data-map-control';
 const BASE_PADDING = 40;
 const CLEARANCE = 12;
 const MAX_SHARE_PER_AXIS = 0.8;
+const INNER_MARGIN_SHARE = 0.2;
 const CONTROL_SELECTOR = `[${MAP_CONTROL_ATTRIBUTE}], .maplibregl-ctrl-attrib`;
 
 type Box = Pick<DOMRect, 'top' | 'bottom' | 'left' | 'right'>;
@@ -34,6 +35,19 @@ export function paddingForControls(
   [padding.top, padding.bottom] = room(height, padding.top, padding.bottom);
   [padding.left, padding.right] = room(width, padding.left, padding.right);
   return padding;
+}
+
+export function withInnerMargin(
+  padding: PaddingOptions,
+  { width, height }: { width: number; height: number },
+): PaddingOptions {
+  const { top = 0, bottom = 0, left = 0, right = 0 } = padding;
+  return {
+    top: Math.max(top, height * INNER_MARGIN_SHARE),
+    bottom: Math.max(bottom, height * INNER_MARGIN_SHARE),
+    left: Math.max(left, width * INNER_MARGIN_SHARE),
+    right: Math.max(right, width * INNER_MARGIN_SHARE),
+  };
 }
 
 export function measureControlPadding(

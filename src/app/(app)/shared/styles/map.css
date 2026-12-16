@@ -36,4 +36,8 @@
   .phone-map [data-testid='map-zoom-controls'] {
     top: 6rem;
   }
+
+  .phone-map .maplibregl-ctrl-bottom-right {
+    bottom: calc(max(1rem, env(safe-area-inset-bottom)) + 3.75rem);
+  }
 }
