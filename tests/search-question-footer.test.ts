@@ -16,7 +16,7 @@ test('Show more sits under the answers and leaves once one is picked', () => {
   const footer = guide.slice(guide.indexOf('{showBottomBar('));
   assert.doesNotMatch(footer, /\{showMore\}/);
   assert.match(footer, /\(canSkip \|\| onPage\) && picks\.length === 0/);
-  assert.match(guide, /sameLabels\(picks, preselectedLabels\(card\)\) && \(/);
+  assert.match(guide, /\(picks\.length === 0 \|\| confirmsPreticks\) && \(/);
   assert.match(refine, /&& !touched && \(/);
   assert.equal(guide.match(/data-testid="show-more-options"/g)?.length, 1);
 });

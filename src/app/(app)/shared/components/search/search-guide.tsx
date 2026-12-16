@@ -440,7 +440,7 @@ export function SearchGuideFromUrl({
   const showBar = canSkip || onPage || picks.length > 0;
   const showMore = question &&
     (hiddenCount > 0 || foldsOther) &&
-    sameLabels(picks, preselectedLabels(card)) && (
+    (picks.length === 0 || confirmsPreticks) && (
       <Button
         variant="link"
         type="button"

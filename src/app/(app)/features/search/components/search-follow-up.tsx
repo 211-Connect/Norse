@@ -778,7 +778,8 @@ export function SearchRefineQuestion({
     );
   }
 
-  const touched = !sameLabels(picks, preselectedLabels(question));
+  const touched =
+    picks.length > 0 && !sameLabels(picks, preselectedLabels(question));
   const showMore = (hiddenCount > 0 || foldsOther) && !touched && (
     <Button
       variant="link"
@@ -873,7 +874,8 @@ export function SearchRefineQuestion({
                 }
                 className={cn(
                   'static h-auto min-h-11 w-full justify-between gap-2 px-0 text-left whitespace-normal hover:bg-transparent disabled:opacity-100',
-                  expandable && 'after:absolute after:inset-0',
+                  expandable &&
+                    'after:absolute after:inset-0 active:translate-none!',
                 )}
                 data-testid="refine-toggle"
                 onClick={expandable ? toggleExpanded : pin.toggle}
