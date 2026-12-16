@@ -168,6 +168,41 @@ export const AUTH_NAV_TIMEOUT_MS = parseEnvMs(
 );
 
 /**
+ * After an access token's `exp`, how long the app may take to notice that the
+ * refresh failed and flag its session (`error` on `/api/auth/session`). The
+ * wait before that comes from the token itself, so it follows the realm's
+ * access token lifespan.
+ *
+ * @see E2E_ACCESS_TOKEN_EXPIRY_MARGIN_MS
+ */
+export const ACCESS_TOKEN_EXPIRY_MARGIN_MS = parseEnvMs(
+  process.env.E2E_ACCESS_TOKEN_EXPIRY_MARGIN_MS,
+  60_000,
+);
+
+/**
+ * How often to read `/api/auth/session` while waiting for an access token to
+ * expire: each read past `exp` costs the app a refresh call to Keycloak.
+ *
+ * @see E2E_SESSION_EXPIRY_POLL_INTERVAL_MS
+ */
+export const SESSION_EXPIRY_POLL_INTERVAL_MS = parseEnvMs(
+  process.env.E2E_SESSION_EXPIRY_POLL_INTERVAL_MS,
+  10_000,
+);
+
+/**
+ * Longest access token lifespan the expired-sign-in test will wait out. A
+ * realm with longer tokens skips that test instead of holding the run.
+ *
+ * @see E2E_SESSION_EXPIRY_MAX_WAIT_MS
+ */
+export const SESSION_EXPIRY_MAX_WAIT_MS = parseEnvMs(
+  process.env.E2E_SESSION_EXPIRY_MAX_WAIT_MS,
+  15 * 60_000,
+);
+
+/**
  * Playwright per-test ceiling only: must exceed (number of steps × per-action
  * timeouts) in the longest test. Per-step waits use SEARCH_NAV / PAGE_LOAD /
  * UI_SHELL, not this value.
