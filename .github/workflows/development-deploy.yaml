@@ -40,6 +40,12 @@ jobs:
       MULTITENANT_APP_ID: ${{ secrets.DO_MULTITENANT_DEV_APP_ID }}
       MBOA_APP_ID: ${{ secrets.DO_MBOA_DEV_APP_ID }}
 
+  v2-search-api-tests:
+    needs: deploy
+    uses: ./.github/workflows/v2-search-api-tests.yaml
+    secrets:
+      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+
   e2e-tests:
     needs: deploy
     uses: ./.github/workflows/e2e-tests.yaml

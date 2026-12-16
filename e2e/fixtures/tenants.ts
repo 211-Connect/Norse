@@ -660,3 +660,39 @@ export function isDevAccessGateExpected(): boolean {
     hostname.endsWith('.localhost')
   );
 }
+
+export type V2ApiSite = {
+  key: TenantKey;
+  tenantId: string;
+  town: string;
+  zip: string;
+  coords: [longitude: number, latitude: number];
+};
+
+/**
+ * Every dev site that serves v2 search. A site listed here must answer:
+ * `search-v2-api.spec.ts` fails on a 404 or an empty body, it never skips.
+ */
+export const V2_API_SITES: V2ApiSite[] = [
+  {
+    key: 'WA',
+    tenantId: 'bad518d2-c4f3-4e41-9692-17b48f2f384e',
+    town: 'Seattle',
+    zip: '98101',
+    coords: [-122.3321, 47.6062],
+  },
+  {
+    key: 'DUPAGE',
+    tenantId: '53fe1d2f-7366-4535-be92-400f701f0ab9',
+    town: 'Wheaton',
+    zip: '60187',
+    coords: [-88.107, 41.8661],
+  },
+  {
+    key: 'VA',
+    tenantId: '06f86a2b-c060-4374-8aca-3d70b280cb24',
+    town: 'Richmond',
+    zip: '23219',
+    coords: [-77.436, 37.5407],
+  },
+];

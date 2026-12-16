@@ -376,3 +376,17 @@ only, never production**, so customers never see test-account activity.
   fixture.
 - All `E2E_*_TIMEOUT_MS` env vars in `timeouts.ts` are overridable per-run —
   use them to debug flakiness on a slow environment before assuming a bug.
+
+## v2 search API tests
+
+`search-v2-api.spec.ts` (project `v2-api`) calls `/api/v2-search` on every dev
+site in `V2_API_SITES` (`fixtures/tenants.ts`). No browser and no key. A listed
+site that answers 404 or an empty body fails; nothing skips.
+`search-v2-api-alarm.spec.ts` (project `v2-api-alarm`) runs the same checks
+through a local proxy that breaks one thing at a time, and proves that a check
+fails. `.github/workflows/v2-search-api-tests.yaml` runs both after each
+development deploy, once a day and by hand, and posts failures to Slack.
+
+```bash
+npx playwright test --project=v2-api --project=v2-api-alarm
+```

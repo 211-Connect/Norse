@@ -1,0 +1,66 @@
+name: V2 Search API Tests
+
+permissions:
+  contents: read
+
+on:
+  workflow_call:
+    secrets:
+      SLACK_WEBHOOK_URL:
+        required: true
+  schedule:
+    - cron: '17 12 * * *'
+  workflow_dispatch:
+
+jobs:
+  v2-search-api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run v2 search API tests
+        env:
+          CI: true
+          PLAYWRIGHT_JSON_OUTPUT_NAME: v2-api-results.json
+        run: npx playwright test --project=v2-api --project=v2-api-alarm --reporter=list,json
+
+      - name: List failed tests
+        id: failed
+        if: failure()
+        run: |
+          {
+            echo 'list<<FAILED'
+            jq -r '[.. | objects | select(has("tests") and .ok == false) | "• " + .title] | .[:20] | join("\n")' v2-api-results.json || true
+            echo 'FAILED'
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Build Slack payload
+        if: failure()
+        env:
+          FAILED: ${{ steps.failed.outputs.list }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          jq -n --arg failed "${FAILED:-The run failed before any test reported.}" --arg url "$RUN_URL" '{
+            text: ":rotating_light: *V2 Search API Tests Failed*",
+            blocks: [{type: "section", text: {type: "mrkdwn",
+              text: ":rotating_light: *Development V2 Search API Tests Failed*\n\($failed)\n<\($url)|Open the run>"}}]
+          }' > slack-payload.json
+
+      - name: Send Slack notification - v2 search API tests failed
+        if: failure()
+        uses: slackapi/slack-github-action@v2.1.0
+        with:
+          webhook: ${{ secrets.SLACK_WEBHOOK_URL }}
+          webhook-type: incoming-webhook
+          payload-file-path: slack-payload.json
