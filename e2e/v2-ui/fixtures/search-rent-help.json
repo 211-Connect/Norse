@@ -1,0 +1,954 @@
+{
+  "search": {
+    "took": 22,
+    "timed_out": false,
+    "_shards": {
+      "total": 1,
+      "successful": 1,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 116,
+        "relation": "eq"
+      },
+      "max_score": null,
+      "hits": [
+        {
+          "_index": "hybrid_search_resources_en_v1",
+          "_id": "27dc405d-1b2b-45af-8914-6939763a1930",
+          "_score": null,
+          "_source": {
+            "tenant_id": "bad518d2-c4f3-4e41-9692-17b48f2f384e",
+            "summary": "Case managers help HIV/AIDS-affected individuals find housing and related resources.",
+            "pinned": false,
+            "taxonomy_names": {
+              "focus_population": {
+                "en": "Focus Population"
+              },
+              "disabilities_&_health_conditions": {
+                "en": "Disabilities & Health Conditions"
+              },
+              "languages": {
+                "en": "Languages"
+              },
+              "call_centers": {
+                "en": "Call Centers"
+              },
+              "days_of_the_week": {
+                "en": "Days Of The Week"
+              },
+              "payment_options": {
+                "en": "Payment Options"
+              }
+            },
+            "service_at_location_id": "ed78218b-7a30-5137-9494-6a39ed2f2152",
+            "description": "Provides case management assistance to help individuals living with HIV/AIDS find housing and related resources. Services include short and long-term housing search assistance, one-time emergency rental assistance for security deposits or to prevent evictions.",
+            "priority": 0,
+            "url": "https://www.capnw.org/housing#housing-sw-washington",
+            "facets": {
+              "focus_population": {
+                "en": [
+                  "LGBTQ Individuals"
+                ]
+              },
+              "disabilities_&_health_conditions": {
+                "en": [
+                  "AIDS/HIV"
+                ]
+              },
+              "languages": {
+                "en": [
+                  "Spanish"
+                ]
+              },
+              "call_centers": {
+                "en": [
+                  "WA211"
+                ]
+              },
+              "days_of_the_week": {
+                "en": [
+                  "Wednesday"
+                ]
+              },
+              "payment_options": {
+                "en": [
+                  "Free"
+                ]
+              }
+            },
+            "schedule": "W, 1-4pm.",
+            "service_area_id": "4265547e-9626-5e76-9394-8e8ed5ccf443",
+            "minimum_age": null,
+            "phone": "555-555-0100",
+            "taxonomies": [
+              {
+                "code": "BH-3800.7250",
+                "old_codes": [
+                  "BH-380.725",
+                  "BR-300.725"
+                ],
+                "name": "Rental Deposit Assistance",
+                "description": "Programs that provide cash grants or loans for people who are in the process of acquiring rental housing and who can handle the monthly rental payments, but who do not have the assets to pay the first month's rent, in some cases, the last month's rent, and any security deposits required to move in."
+              },
+              {
+                "code": "BH-3800.5000",
+                "old_codes": [
+                  "BH-380.500",
+                  "BR-300.500"
+                ],
+                "name": "Mortgage Payment Assistance",
+                "description": "Programs that make mortgage payments for people who are at risk of losing their homes without assistance. Mortgage payment assistance programs may have age, income, disability, need or other eligibility requirements. Some of these programs may also provide assistance for people who have a mobile home sales contract or land contract and need help making a payment that is due. Land contracts are written legal agreements that are used to purchase real estate (e.g., vacant land), a house, an apartment building, a commercial building or other real property but are negotiated with the property owner rather than borrowing money from a bank or other lender."
+              },
+              {
+                "code": "BH-3800.7000",
+                "old_codes": [
+                  "BH-380.700",
+                  "BR-300.700"
+                ],
+                "name": "Rent Payment Assistance",
+                "description": "Programs that make rental payments for people who are at risk of eviction without assistance. Also included are rent supplement programs that provide assistance with ongoing monthly rental costs. Rent payment assistance programs may have age, income, disability, need or other eligibility requirements."
+              },
+              {
+                "code": "FT-4500.1800",
+                "old_codes": [
+                  "FT-450.180"
+                ],
+                "name": "Eviction Prevention Assistance",
+                "description": "Programs that provide assistance for people who are being evicted from their apartments or other rental property either wrongfully or with reason, e.g. nonpayment of rent. Included are programs that provide legal support in the form of information on tenants' rights, help to navigate the eviction process, and/or mediation services to negotiate a compromise between the individual and the landlord. Eviction prevention programs can also provide a Housing First approach and include various strategies designed to maintain individuals and families in their current housing, such as rent payment assistance, financial assistance with the cost of utilities, assistance securing other types of income support, third-party money management programs, and referrals to other types of community support."
+              },
+              {
+                "code": "BH-3700.8500",
+                "name": "Tenant Readiness Education Programs",
+                "description": "Programs that offer classes which help prospective renters acquire and keep decent housing. Many programs are tailored for people who have been denied housing because of poor or no credit, bad references, past evictions, criminal history or other screening barriers. These classes help participants learn how to take responsibility for past rental issues, improve their credit, manage their money, understand the application and rental process, find affordable housing, develop a positive relationship with their landlord and neighbors, and be responsible tenants. Specifics may include information about credit reports and how they are used in the tenant screening process; resources for evaluating an available rental unit and their prospective landlord; the tenant screening process and their rights under fair housing regulations; rental agreements and typical legal (and illegal) provisions; maintenance responsibilities (who is responsible for maintenance and repair of rental unit features); and moving out including notice, security deposits and evictions. Some programs issue a certificate of completion that can be presented to landlords upon application for tenancy. Also included are tenant education programs for high school or college/university students or others who lack experience as a tenant and want to begin their rental experience on a positive note."
+              },
+              {
+                "code": "BH-8600",
+                "old_codes": [
+                  "BH-180.650",
+                  "BH-180.850-45",
+                  "BH-180.900",
+                  "BH-180.950",
+                  "BH-1800.9500"
+                ],
+                "name": "Transitional Housing/Shelter",
+                "description": "Programs that provide extended shelter and supportive services primarily for homeless individuals and/or families with the goal of helping them live independently and transition into permanent housing. Some programs require that the individual/family be transitioning from a short-term emergency shelter. The length of stay varies considerably by program. It is generally longer than two weeks but typically 60 days or more and, in many cases, up to two years or more. The supportive services may be provided directly by the organization managing the housing or may be coordinated by them and provided by other public or private agencies. Transitional housing/shelter is generally provided in apartment style facilities with a higher degree of privacy than short-term homeless shelters; may be provided at no cost to the resident; and may be configured for specialized groups within the homeless population such as people with substance use disorders, a mental illness, AIDS/HIV, who have experienced domestic violence and/or veterans. In some cases, a \"transition in place\" option allows families to continue living in the same complex (if not the same unit) where their transitional housing unit is located when they are ready to move to permanent housing. In other cases, the permanent housing option is either public housing or private rental housing supported by a tenant-based voucher subsidy. Included are post-domestic violence shelter housing programs that make affordable rental housing (or other accommodations) available to women, generally those who are coming directly out of a domestic violence shelter or other crisis shelter, often in apartment complexes owned by the shelter; and programs that provide transitional housing and support services for other targeted groups such as military and veteran families and others who need a temporary supportive living environment to maintain stability and begin to thrive."
+              },
+              {
+                "code": "BH-3900.3100",
+                "old_codes": [
+                  "BH-390.310"
+                ],
+                "name": "Housing Search Assistance",
+                "description": "Programs that assign a staff member to assist people who are looking for housing to survey the available residences and to choose and obtain the most suitable option."
+              },
+              {
+                "code": "BV-8900.9300-180",
+                "old_codes": [
+                  "BH-890.910-18",
+                  "BH-8900.9100-180",
+                  "BR-900.910-18"
+                ],
+                "name": "Electric Service Payment Assistance",
+                "description": "Programs that pay all or a portion of the electric service expenses of people whose electricity has been or is at risk of being shut off including any reconnection fees that may apply. Also included are non-emergency programs like those funded through the federal Low Income Home Energy Assistance Program (LIHEAP), also referred to as LIEAP or HEAP in some states, that provide home energy assistance, generally in the form of a credit, for low-income households that apply. The assistance is usually available once per calendar year (or heating season). Electric service payment assistance programs may have age, income, disability, need or other eligibility requirements."
+              }
+            ],
+            "service": {
+              "summary": "Case managers help HIV/AIDS-affected individuals find housing and related resources.",
+              "alternate_name": "Housing Services, Cascade Aids Project",
+              "alert": null,
+              "name": "Housing Services",
+              "description": "Provides case management assistance to help individuals living with HIV/AIDS find housing and related resources. Services include short and long-term housing search assistance, one-time emergency rental assistance for security deposits or to prevent evictions.",
+              "eligibility": "Individuals living with HIV/AIDS.",
+              "application_process": "Call for information or visit website to download housing application form.",
+              "alert_start_date": null
+            },
+            "service_id": "f5e40ec6-6c59-5f42-9df8-45d9d43ccbd9",
+            "attribute_values": {
+              "service system name": {
+                "label": "display name",
+                "value": "Housing Services Offered by Cascade AIDS Project at Longview Office"
+              }
+            },
+            "organization": {
+              "summary": null,
+              "alternate_name": null,
+              "name": "Cascade AIDS Project",
+              "description": "Provides support, education, counseling, and information to individuals living with HIV or AIDS, their family members, and the general community. Provides free HIV testing and assists with housing for HIV/AIDS-affected individuals and their families.",
+              "id": "780e0da9-c1fb-55d8-8451-33af5473924e"
+            },
+            "attribution": "Washington 211",
+            "name": "Housing Services Offered by Cascade AIDS Project at Longview Office",
+            "location": {
+              "summary": null,
+              "physical_address": {
+                "country": "US",
+                "city": "Longview",
+                "address_1": "1338 Commerce Avenue",
+                "address_2": "Suite 204",
+                "state": "WA",
+                "postal_code": "98632",
+                "type": "physical"
+              },
+              "alternate_name": null,
+              "name": "Cascade AIDS Project at Longview Office",
+              "description": null,
+              "point": {
+                "coordinates": [
+                  -122.933698,
+                  46.137855
+                ],
+                "type": "Point"
+              }
+            },
+            "id": "27dc405d-1b2b-45af-8914-6939763a1930",
+            "email": null,
+            "maximum_age": null
+          },
+          "group_key": "4531d28ee456",
+          "group_size": 1,
+          "also_at_count": 0
+        },
+        {
+          "_index": "hybrid_search_resources_en_v1",
+          "_id": "a0e2e551-fd28-4c74-9658-2742dbbcf62f",
+          "_score": null,
+          "_source": {
+            "tenant_id": "bad518d2-c4f3-4e41-9692-17b48f2f384e",
+            "summary": "Offers rental assistance, case management and eviction prevention.",
+            "pinned": false,
+            "taxonomy_names": {
+              "languages": {
+                "en": "Languages"
+              },
+              "call_centers": {
+                "en": "Call Centers"
+              },
+              "days_of_the_week": {
+                "en": "Days Of The Week"
+              }
+            },
+            "service_at_location_id": "aace4b38-e2d3-5206-9ef3-246cfd826959",
+            "description": "Assists African diaspora immigrant and refugee households to prevent evictions by negotiating with landlords. Works directly with the Housing Justice Project, helping to interpret, translate, and navigate any cultural differences that may arise between them and immigrant clients. Also provides legal referrals.",
+            "priority": 0,
+            "url": "https://www.achdo.org/",
+            "facets": {
+              "languages": {
+                "en": [
+                  "Amharic",
+                  "Arabic",
+                  "Dari",
+                  "Farsi",
+                  "Oromo",
+                  "Somali",
+                  "Spanish",
+                  "Swahili",
+                  "Tigrigna"
+                ]
+              },
+              "call_centers": {
+                "en": [
+                  "KC211"
+                ]
+              },
+              "days_of_the_week": {
+                "en": [
+                  "Friday",
+                  "Monday",
+                  "Saturday",
+                  "Sunday",
+                  "Thursday",
+                  "Tuesday",
+                  "Wednesday"
+                ]
+              }
+            },
+            "schedule": "Daily, 9am-5pm.",
+            "service_area_id": "60c498f1-799c-53ca-a728-35218afc815e",
+            "minimum_age": null,
+            "phone": "555-555-0100",
+            "taxonomies": [
+              {
+                "code": "BH-3800.7200",
+                "old_codes": [
+                  "BH-380.850",
+                  "BH-3800.8500"
+                ],
+                "name": "Rental Application Fee Payment Assistance",
+                "description": "Programs that provide financial assistance to help people pay the processing fee(s) that individuals in search of rental housing must submit with their application form. The fee may cover criminal background checks, rental history checks, reference checks, employment verification, income and asset verification, and/or credit reports that some landlords require and use as a screening tool for potential tenants."
+              },
+              {
+                "code": "BH-3800.7000",
+                "old_codes": [
+                  "BH-380.700",
+                  "BR-300.700"
+                ],
+                "name": "Rent Payment Assistance",
+                "description": "Programs that make rental payments for people who are at risk of eviction without assistance. Also included are rent supplement programs that provide assistance with ongoing monthly rental costs. Rent payment assistance programs may have age, income, disability, need or other eligibility requirements."
+              },
+              {
+                "code": "FT-4500.1800",
+                "old_codes": [
+                  "FT-450.180"
+                ],
+                "name": "Eviction Prevention Assistance",
+                "description": "Programs that provide assistance for people who are being evicted from their apartments or other rental property either wrongfully or with reason, e.g. nonpayment of rent. Included are programs that provide legal support in the form of information on tenants' rights, help to navigate the eviction process, and/or mediation services to negotiate a compromise between the individual and the landlord. Eviction prevention programs can also provide a Housing First approach and include various strategies designed to maintain individuals and families in their current housing, such as rent payment assistance, financial assistance with the cost of utilities, assistance securing other types of income support, third-party money management programs, and referrals to other types of community support."
+              },
+              {
+                "code": "BH-3800.7250",
+                "old_codes": [
+                  "BH-380.725",
+                  "BR-300.725"
+                ],
+                "name": "Rental Deposit Assistance",
+                "description": "Programs that provide cash grants or loans for people who are in the process of acquiring rental housing and who can handle the monthly rental payments, but who do not have the assets to pay the first month's rent, in some cases, the last month's rent, and any security deposits required to move in."
+              },
+              {
+                "code": "PH-1000",
+                "old_codes": [
+                  "PH-100"
+                ],
+                "name": "Case/Care Management",
+                "description": "Programs that develop plans for the evaluation, treatment and/or care of individuals who, because of age, illness, disability or other difficulties, need assistance in planning and arranging for services; which assess the individual's needs; coordinate the delivery of needed services; ensure that services are obtained in accordance with the case plan; and follow up and monitor progress to ensure that services are having a beneficial impact on the individual. Case management is a collaborative process characterized by communication, advocacy and resource management to promote high quality, cost-effective interventions and outcomes."
+              }
+            ],
+            "service": {
+              "summary": "Offers rental assistance, case management and eviction prevention.",
+              "alternate_name": "Housing Support, African Community Housing & Development",
+              "alert": null,
+              "name": "Housing Support",
+              "description": "Assists African diaspora immigrant and refugee households to prevent evictions by negotiating with landlords. Works directly with the Housing Justice Project, helping to interpret, translate, and navigate any cultural differences that may arise between them and immigrant clients. Also provides legal referrals.",
+              "eligibility": "African immigrants and other refugees in King County.",
+              "application_process": "Call or visit in person for more information.",
+              "alert_start_date": null
+            },
+            "service_id": "c268f057-d024-5ee5-85b0-31d1a4781e32",
+            "attribute_values": {
+              "service system name": {
+                "label": "display name",
+                "value": "Housing Support offered by African Community Housing & Development"
+              }
+            },
+            "organization": {
+              "summary": null,
+              "alternate_name": null,
+              "name": "African Community Housing & Development",
+              "description": "ACHD (African Community Housing & Development) is a Black-women-led nonprofit based in SeaTac, WA, providing culturally responsive housing, social services, economic development, and food access to empower African Diaspora communities across the Puget Sound region.",
+              "id": "81c23dcb-27e3-59db-bdf2-5ebbbd5f165b"
+            },
+            "attribution": "Washington 211",
+            "name": "Housing Support offered by African Community Housing & Development",
+            "location": {
+              "summary": null,
+              "physical_address": {
+                "country": "US",
+                "city": "SeaTac",
+                "address_1": "16256 Military Road South",
+                "address_2": "Suite 206",
+                "state": "WA",
+                "postal_code": "98188",
+                "type": "physical"
+              },
+              "alternate_name": null,
+              "name": "African Community Housing & Development",
+              "description": null,
+              "point": {
+                "coordinates": [
+                  -122.282148,
+                  47.45735
+                ],
+                "type": "Point"
+              }
+            },
+            "id": "a0e2e551-fd28-4c74-9658-2742dbbcf62f",
+            "email": null,
+            "maximum_age": null
+          },
+          "group_key": "57bcbb65c739",
+          "group_size": 1,
+          "also_at_count": 0
+        },
+        {
+          "_index": "hybrid_search_resources_en_v1",
+          "_id": "f9de80c9-3b07-4e4b-bae2-2c6404dea4e9",
+          "_score": null,
+          "_source": {
+            "tenant_id": "bad518d2-c4f3-4e41-9692-17b48f2f384e",
+            "summary": "Assists HIV/AIDS-affected individuals and families find temporary and permanent housing. Helps families to prevent evictions. Provides short-term financial assistance with housing-related expenses, including emergency rental assistance.",
+            "pinned": false,
+            "taxonomy_names": {
+              "focus_population": {
+                "en": "Focus Population"
+              },
+              "disabilities_&_health_conditions": {
+                "en": "Disabilities & Health Conditions"
+              },
+              "languages": {
+                "en": "Languages"
+              },
+              "call_centers": {
+                "en": "Call Centers"
+              },
+              "days_of_the_week": {
+                "en": "Days Of The Week"
+              },
+              "payment_options": {
+                "en": "Payment Options"
+              }
+            },
+            "service_at_location_id": "dda9d984-9c51-5bc8-a8fa-79a641e9eddc",
+            "description": "Provides case management assistance to help individuals living with HIV/AIDS find housing and related resources. Services include short and long-term housing search assistance, one-time emergency rental assistance for security deposits or to prevent evictions.",
+            "priority": 0,
+            "url": "https://www.capnw.org/housing",
+            "facets": {
+              "focus_population": {
+                "en": [
+                  "LGBTQ Individuals"
+                ]
+              },
+              "disabilities_&_health_conditions": {
+                "en": [
+                  "AIDS/HIV"
+                ]
+              },
+              "languages": {
+                "en": [
+                  "Spanish"
+                ]
+              },
+              "call_centers": {
+                "en": [
+                  "WA211"
+                ]
+              },
+              "days_of_the_week": {
+                "en": [
+                  "Monday",
+                  "Thursday",
+                  "Tuesday",
+                  "Wednesday"
+                ]
+              },
+              "payment_options": {
+                "en": [
+                  "Free"
+                ]
+              }
+            },
+            "schedule": "M-Th, 9am-5pm.",
+            "service_area_id": "00937977-682b-5686-9e0f-726f22a3a3f2",
+            "minimum_age": null,
+            "phone": "555-555-0100",
+            "taxonomies": [
+              {
+                "code": "BH-8600",
+                "old_codes": [
+                  "BH-180.650",
+                  "BH-180.850-45",
+                  "BH-180.900",
+                  "BH-180.950",
+                  "BH-1800.9500"
+                ],
+                "name": "Transitional Housing/Shelter",
+                "description": "Programs that provide extended shelter and supportive services primarily for homeless individuals and/or families with the goal of helping them live independently and transition into permanent housing. Some programs require that the individual/family be transitioning from a short-term emergency shelter. The length of stay varies considerably by program. It is generally longer than two weeks but typically 60 days or more and, in many cases, up to two years or more. The supportive services may be provided directly by the organization managing the housing or may be coordinated by them and provided by other public or private agencies. Transitional housing/shelter is generally provided in apartment style facilities with a higher degree of privacy than short-term homeless shelters; may be provided at no cost to the resident; and may be configured for specialized groups within the homeless population such as people with substance use disorders, a mental illness, AIDS/HIV, who have experienced domestic violence and/or veterans. In some cases, a \"transition in place\" option allows families to continue living in the same complex (if not the same unit) where their transitional housing unit is located when they are ready to move to permanent housing. In other cases, the permanent housing option is either public housing or private rental housing supported by a tenant-based voucher subsidy. Included are post-domestic violence shelter housing programs that make affordable rental housing (or other accommodations) available to women, generally those who are coming directly out of a domestic violence shelter or other crisis shelter, often in apartment complexes owned by the shelter; and programs that provide transitional housing and support services for other targeted groups such as military and veteran families and others who need a temporary supportive living environment to maintain stability and begin to thrive."
+              },
+              {
+                "code": "BH-3700.8500",
+                "name": "Tenant Readiness Education Programs",
+                "description": "Programs that offer classes which help prospective renters acquire and keep decent housing. Many programs are tailored for people who have been denied housing because of poor or no credit, bad references, past evictions, criminal history or other screening barriers. These classes help participants learn how to take responsibility for past rental issues, improve their credit, manage their money, understand the application and rental process, find affordable housing, develop a positive relationship with their landlord and neighbors, and be responsible tenants. Specifics may include information about credit reports and how they are used in the tenant screening process; resources for evaluating an available rental unit and their prospective landlord; the tenant screening process and their rights under fair housing regulations; rental agreements and typical legal (and illegal) provisions; maintenance responsibilities (who is responsible for maintenance and repair of rental unit features); and moving out including notice, security deposits and evictions. Some programs issue a certificate of completion that can be presented to landlords upon application for tenancy. Also included are tenant education programs for high school or college/university students or others who lack experience as a tenant and want to begin their rental experience on a positive note."
+              },
+              {
+                "code": "BH-3800.7250",
+                "old_codes": [
+                  "BH-380.725",
+                  "BR-300.725"
+                ],
+                "name": "Rental Deposit Assistance",
+                "description": "Programs that provide cash grants or loans for people who are in the process of acquiring rental housing and who can handle the monthly rental payments, but who do not have the assets to pay the first month's rent, in some cases, the last month's rent, and any security deposits required to move in."
+              },
+              {
+                "code": "BV-8900.9300-180",
+                "old_codes": [
+                  "BH-890.910-18",
+                  "BH-8900.9100-180",
+                  "BR-900.910-18"
+                ],
+                "name": "Electric Service Payment Assistance",
+                "description": "Programs that pay all or a portion of the electric service expenses of people whose electricity has been or is at risk of being shut off including any reconnection fees that may apply. Also included are non-emergency programs like those funded through the federal Low Income Home Energy Assistance Program (LIHEAP), also referred to as LIEAP or HEAP in some states, that provide home energy assistance, generally in the form of a credit, for low-income households that apply. The assistance is usually available once per calendar year (or heating season). Electric service payment assistance programs may have age, income, disability, need or other eligibility requirements."
+              },
+              {
+                "code": "BH-3800.7000",
+                "old_codes": [
+                  "BH-380.700",
+                  "BR-300.700"
+                ],
+                "name": "Rent Payment Assistance",
+                "description": "Programs that make rental payments for people who are at risk of eviction without assistance. Also included are rent supplement programs that provide assistance with ongoing monthly rental costs. Rent payment assistance programs may have age, income, disability, need or other eligibility requirements."
+              },
+              {
+                "code": "BH-3800.5000",
+                "old_codes": [
+                  "BH-380.500",
+                  "BR-300.500"
+                ],
+                "name": "Mortgage Payment Assistance",
+                "description": "Programs that make mortgage payments for people who are at risk of losing their homes without assistance. Mortgage payment assistance programs may have age, income, disability, need or other eligibility requirements. Some of these programs may also provide assistance for people who have a mobile home sales contract or land contract and need help making a payment that is due. Land contracts are written legal agreements that are used to purchase real estate (e.g., vacant land), a house, an apartment building, a commercial building or other real property but are negotiated with the property owner rather than borrowing money from a bank or other lender."
+              },
+              {
+                "code": "BH-3900.3100",
+                "old_codes": [
+                  "BH-390.310"
+                ],
+                "name": "Housing Search Assistance",
+                "description": "Programs that assign a staff member to assist people who are looking for housing to survey the available residences and to choose and obtain the most suitable option."
+              },
+              {
+                "code": "FT-4500.1800",
+                "old_codes": [
+                  "FT-450.180"
+                ],
+                "name": "Eviction Prevention Assistance",
+                "description": "Programs that provide assistance for people who are being evicted from their apartments or other rental property either wrongfully or with reason, e.g. nonpayment of rent. Included are programs that provide legal support in the form of information on tenants' rights, help to navigate the eviction process, and/or mediation services to negotiate a compromise between the individual and the landlord. Eviction prevention programs can also provide a Housing First approach and include various strategies designed to maintain individuals and families in their current housing, such as rent payment assistance, financial assistance with the cost of utilities, assistance securing other types of income support, third-party money management programs, and referrals to other types of community support."
+              }
+            ],
+            "service": {
+              "summary": "Assists HIV/AIDS-affected individuals and families find temporary and permanent housing. Helps families to prevent evictions. Provides short-term financial assistance with housing-related expenses, including emergency rental assistance.",
+              "alternate_name": "Cascade Aids Project, CAP, Housing Services, Cascade Aids Project at SW Washington",
+              "alert": null,
+              "name": "Housing Services",
+              "description": "Provides case management assistance to help individuals living with HIV/AIDS find housing and related resources. Services include short and long-term housing search assistance, one-time emergency rental assistance for security deposits or to prevent evictions.",
+              "eligibility": "Individuals living with HIV/AIDS.",
+              "application_process": "Call for information or visit website to download housing application form.",
+              "alert_start_date": null
+            },
+            "service_id": "8c9b55b9-9e99-5d3d-9741-67f4f79fd51d",
+            "attribute_values": {
+              "service system name": {
+                "label": "display name",
+                "value": "Housing Services offered by Cascade AIDS Project at Vancouver Office"
+              }
+            },
+            "organization": {
+              "summary": null,
+              "alternate_name": null,
+              "name": "Cascade AIDS Project",
+              "description": "Provides support, education, counseling, and information to individuals living with HIV or AIDS, their family members, and the general community. Provides free HIV testing and assists with housing for HIV/AIDS-affected individuals and their families.",
+              "id": "780e0da9-c1fb-55d8-8451-33af5473924e"
+            },
+            "attribution": "Washington 211",
+            "name": "Housing Services offered by Cascade AIDS Project at Vancouver Office",
+            "location": {
+              "summary": null,
+              "physical_address": {
+                "country": "US",
+                "city": "Vancouver",
+                "address_1": "100 E 33rd Street",
+                "address_2": "Suite 201A",
+                "state": "WA",
+                "postal_code": "98663",
+                "type": "physical"
+              },
+              "alternate_name": null,
+              "name": "Cascade AIDS Project at Vancouver Office",
+              "description": "",
+              "point": {
+                "coordinates": [
+                  -122.670414,
+                  45.646147
+                ],
+                "type": "Point"
+              }
+            },
+            "id": "f9de80c9-3b07-4e4b-bae2-2c6404dea4e9",
+            "email": "person@example.org",
+            "maximum_age": null
+          },
+          "group_key": "5d31a0602f0f",
+          "group_size": 1,
+          "also_at_count": 0
+        }
+      ]
+    }
+  },
+  "facets": [
+    {
+      "key": "focus_population",
+      "name": {
+        "en": "Focus Population",
+        "locale": "Focus Population"
+      },
+      "values": [
+        {
+          "en": "General",
+          "locale": "General",
+          "doc_count": 50
+        },
+        {
+          "en": "Veterans/Families",
+          "locale": "Veterans/Families",
+          "doc_count": 21
+        },
+        {
+          "en": "Homeless",
+          "locale": "Homeless",
+          "doc_count": 9
+        },
+        {
+          "en": "Immigrant",
+          "locale": "Immigrant",
+          "doc_count": 3
+        },
+        {
+          "en": "Veterans Without Honorable Discharge",
+          "locale": "Veterans Without Honorable Discharge",
+          "doc_count": 3
+        },
+        {
+          "en": "LGBTQ Individuals",
+          "locale": "LGBTQ Individuals",
+          "doc_count": 2
+        },
+        {
+          "en": "Pregnant/Post Partum Women",
+          "locale": "Pregnant/Post Partum Women",
+          "doc_count": 2
+        },
+        {
+          "en": "Single Parent Families Headed by Fathers",
+          "locale": "Single Parent Families Headed by Fathers",
+          "doc_count": 1
+        },
+        {
+          "en": "Single Parent Families Headed by Mothers",
+          "locale": "Single Parent Families Headed by Mothers",
+          "doc_count": 1
+        },
+        {
+          "en": "Two-Parent Families",
+          "locale": "Two-Parent Families",
+          "doc_count": 1
+        }
+      ]
+    },
+    {
+      "key": "age_group",
+      "name": {
+        "en": "Age Group",
+        "locale": "Age Group"
+      },
+      "values": [
+        {
+          "en": "Adults (25-64)",
+          "locale": "Adults (25-64)",
+          "doc_count": 5
+        },
+        {
+          "en": "Older Adults (65+)",
+          "locale": "Older Adults (65+)",
+          "doc_count": 5
+        },
+        {
+          "en": "Young Adults (18-24)",
+          "locale": "Young Adults (18-24)",
+          "doc_count": 5
+        }
+      ]
+    },
+    {
+      "key": "languages",
+      "name": {
+        "en": "Languages",
+        "locale": "Languages"
+      },
+      "values": [
+        {
+          "en": "Spanish",
+          "locale": "Spanish",
+          "doc_count": 35
+        },
+        {
+          "en": "Interpreter services",
+          "locale": "Interpreter services",
+          "doc_count": 21
+        },
+        {
+          "en": "American Sign Language",
+          "locale": "American Sign Language",
+          "doc_count": 5
+        },
+        {
+          "en": "Multi-lingual materials",
+          "locale": "Multi-lingual materials",
+          "doc_count": 3
+        },
+        {
+          "en": "Amharic",
+          "locale": "Amharic",
+          "doc_count": 2
+        },
+        {
+          "en": "Russian",
+          "locale": "Russian",
+          "doc_count": 2
+        },
+        {
+          "en": "Somali",
+          "locale": "Somali",
+          "doc_count": 2
+        },
+        {
+          "en": "Ukrainian",
+          "locale": "Ukrainian",
+          "doc_count": 2
+        },
+        {
+          "en": "Arabic",
+          "locale": "Arabic",
+          "doc_count": 1
+        },
+        {
+          "en": "Dari",
+          "locale": "Dari",
+          "doc_count": 1
+        },
+        {
+          "en": "Farsi",
+          "locale": "Farsi",
+          "doc_count": 1
+        },
+        {
+          "en": "French",
+          "locale": "French",
+          "doc_count": 1
+        },
+        {
+          "en": "Mandarin",
+          "locale": "Mandarin",
+          "doc_count": 1
+        },
+        {
+          "en": "Oromo",
+          "locale": "Oromo",
+          "doc_count": 1
+        },
+        {
+          "en": "Portuguese",
+          "locale": "Portuguese",
+          "doc_count": 1
+        },
+        {
+          "en": "Swahili",
+          "locale": "Swahili",
+          "doc_count": 1
+        },
+        {
+          "en": "Tigrigna",
+          "locale": "Tigrigna",
+          "doc_count": 1
+        }
+      ]
+    },
+    {
+      "key": "payment_options",
+      "name": {
+        "en": "Payment Options",
+        "locale": "Payment Options"
+      },
+      "values": [
+        {
+          "en": "Free",
+          "locale": "Free",
+          "doc_count": 23
+        },
+        {
+          "en": "Low-Cost/Sliding Scale",
+          "locale": "Low-Cost/Sliding Scale",
+          "doc_count": 5
+        }
+      ]
+    },
+    {
+      "key": "days_of_the_week",
+      "name": {
+        "en": "Days Of The Week",
+        "locale": "Days Of The Week"
+      },
+      "values": [
+        {
+          "en": "Wednesday",
+          "locale": "Wednesday",
+          "doc_count": 119
+        },
+        {
+          "en": "Tuesday",
+          "locale": "Tuesday",
+          "doc_count": 117
+        },
+        {
+          "en": "Thursday",
+          "locale": "Thursday",
+          "doc_count": 115
+        },
+        {
+          "en": "Monday",
+          "locale": "Monday",
+          "doc_count": 114
+        },
+        {
+          "en": "Friday",
+          "locale": "Friday",
+          "doc_count": 95
+        },
+        {
+          "en": "Saturday",
+          "locale": "Saturday",
+          "doc_count": 11
+        },
+        {
+          "en": "Sunday",
+          "locale": "Sunday",
+          "doc_count": 9
+        }
+      ]
+    }
+  ],
+  "relevance_cutoff": {
+    "applied": false,
+    "reason": "no_elbow",
+    "kept": 100,
+    "matched_before_cutoff": 100,
+    "cutoff_score": null,
+    "candidates_examined": 100
+  },
+  "grouped_by": "service",
+  "weak_match": false,
+  "location_used": {
+    "source": "none"
+  },
+  "intent": {
+    "query": "rent help",
+    "needs": [
+      {
+        "value": "N-HOU",
+        "source": "inferred",
+        "state": "use",
+        "confidence": 0.999479,
+        "description": "A safe, stable place to live that the person can keep and that is fit to live in.",
+        "urgency": {
+          "value": "U-X",
+          "source": "default",
+          "state": "drop"
+        }
+      },
+      {
+        "value": "N-HOU-02",
+        "source": "inferred",
+        "state": "use",
+        "confidence": 0.999479,
+        "description": "You have a home, but you may lose it. You may be behind on rent, or you got an eviction notice.",
+        "urgency": {
+          "value": "U-X",
+          "source": "default",
+          "state": "drop"
+        }
+      }
+    ],
+    "urgency": {
+      "value": "U-X",
+      "source": "default",
+      "state": "drop"
+    }
+  },
+  "clarification": {
+    "rules_version": "rules-2026-12-14.1",
+    "questions": [
+      {
+        "id": "broaden:N-HOU-02",
+        "type": "need",
+        "placement": "with_results",
+        "stem": "Need other Housing help too?",
+        "options": [
+          {
+            "label": "Keeping My Home",
+            "description": "You have a home, but you may lose it. You may be behind on rent, or you got an eviction notice.",
+            "parameter": "needs",
+            "value": "N-HOU-02",
+            "results_count": 100,
+            "preselected": true
+          },
+          {
+            "label": "Keeping My Lights and Heat On",
+            "description": "You can't pay for power, heat, or water at home. It may be shut off soon, or it is off now.",
+            "parameter": "needs",
+            "value": "N-HOU-05",
+            "results_count": 55
+          },
+          {
+            "label": "Finding a Place to Live",
+            "description": "You need a new place you can pay for. You may need help to find one or pay the deposit.",
+            "parameter": "needs",
+            "value": "N-HOU-04",
+            "results_count": 56
+          },
+          {
+            "label": "A Place to Sleep Tonight",
+            "description": "You don't have a safe place to stay. You may sleep outside, in a car, or in a shelter.",
+            "parameter": "needs",
+            "value": "N-HOU-01",
+            "results_count": 13,
+            "urgency": "U-1"
+          },
+          {
+            "label": "My Home Needs Repairs",
+            "description": "Your home has a big problem. It may have no heat, mold, bugs, or broken pipes.",
+            "parameter": "needs",
+            "value": "N-HOU-03",
+            "results_count": 0
+          }
+        ],
+        "multi_select": true,
+        "allow_other": true,
+        "none_of_these": true
+      },
+      {
+        "id": "urgency_ask",
+        "type": "urgency",
+        "placement": "with_results",
+        "stem": "How soon do you need help?",
+        "options": [
+          {
+            "label": "Today",
+            "parameter": "urgency",
+            "value": "U-1",
+            "results_count": null
+          },
+          {
+            "label": "This week",
+            "parameter": "urgency",
+            "value": "U-2",
+            "results_count": null
+          },
+          {
+            "label": "Later",
+            "parameter": "urgency",
+            "value": "U-3",
+            "results_count": null
+          },
+          {
+            "label": "Planning ahead",
+            "parameter": "urgency",
+            "value": "U-4",
+            "results_count": null
+          }
+        ],
+        "multi_select": false,
+        "allow_other": false,
+        "none_of_these": false
+      }
+    ]
+  },
+  "model_version": "r4ncal-d-emghn",
+  "rules_version": "rules-2026-12-14.1"
+}

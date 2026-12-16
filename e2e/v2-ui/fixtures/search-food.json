@@ -1,0 +1,978 @@
+{
+  "search": {
+    "took": 20,
+    "timed_out": false,
+    "_shards": {
+      "total": 1,
+      "successful": 1,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 107,
+        "relation": "eq"
+      },
+      "max_score": null,
+      "hits": [
+        {
+          "_index": "hybrid_search_resources_en_v1",
+          "_id": "f47e7c1e-7a58-4301-9eb7-d837df29bf34",
+          "_score": null,
+          "_source": {
+            "tenant_id": "bad518d2-c4f3-4e41-9692-17b48f2f384e",
+            "summary": "Provides perishable and non-perishable food items to residents of Seattle. Shoppers may choose from displays stocked with healthy foods and non-grocery essentials. Home delivery available via waitlist. Occasionally provides pet food. Visit the pantry once per week.",
+            "pinned": false,
+            "taxonomy_names": {
+              "disabilities_&_health_conditions": {
+                "en": "Disabilities & Health Conditions"
+              },
+              "call_centers": {
+                "en": "Call Centers"
+              },
+              "days_of_the_week": {
+                "en": "Days Of The Week"
+              }
+            },
+            "service_at_location_id": "58ef417e-2809-5b2c-a218-376b5bf30c15",
+            "description": "Provides perishable and non-perishable food items, as well as commodities of government surplus food such as cheese and peanut butter. Sometimes offers a limited supply of pet food. The market resembles a grocery store where shoppers may choose from displays stocked with healthy foods and non-grocery essentials.  Many items are provided by local growers and grocers. \nRegularly stocked items include: \n-  Fresh produce \n-  Cultural staples \n-  Meat \n-  Dairy products \n-  Bread \n-  Canned and other nonperishable goods \n-  Formula and baby supplies may also be available.\nDelivers groceries to those who cannot make it to the food pantry, but service is waitlisted.",
+            "priority": 0,
+            "url": "https://byrdbarrplace.org/programming/food-bank",
+            "facets": {
+              "disabilities_&_health_conditions": {
+                "en": [
+                  "General Disabilities"
+                ]
+              },
+              "call_centers": {
+                "en": [
+                  "KC211"
+                ]
+              },
+              "days_of_the_week": {
+                "en": [
+                  "Thursday",
+                  "Tuesday",
+                  "Wednesday"
+                ]
+              }
+            },
+            "schedule": "Tu, 11am-4pm; W, noon-4pm; Th, 10am-2pm.",
+            "service_area_id": "06bcaf00-d42c-5e94-8ac3-cdbd25e52e59",
+            "minimum_age": null,
+            "phone": "555-555-0100",
+            "taxonomies": [
+              {
+                "code": "BD-2400.2590",
+                "old_codes": [
+                  "BD-290",
+                  "BD-2900",
+                  "PH-330.250"
+                ],
+                "name": "Grocery Ordering/Delivery",
+                "description": "Food markets that accept online and/or telephone orders and deliver food and household supplies to the homes of people who are unable to go out and shop on their own behalf or who prefer to have their groceries delivered. Also included are food pantries that deliver the food to people with illnesses, disabilities, transportation issues or other extenuating circumstances which prevent them from picking it up; and programs that place online orders for older adults, people with disabilities and individuals who struggle with using a computer or have no Internet access."
+              },
+              {
+                "code": "PD-6250.6600",
+                "old_codes": [
+                  "JB-625.660",
+                  "JB-6250.6600",
+                  "JB-660"
+                ],
+                "name": "Pet Food",
+                "description": "Programs that supply dried or canned dog or cat food, bird seed, fodder or other types of sustenance for animals and other creatures that people keep as pets. Also included are programs that provide financial assistance that enables owners to purchase food for their pets."
+              },
+              {
+                "code": "BM-6500.6500-650",
+                "old_codes": [
+                  "BM-650.650-65"
+                ],
+                "name": "Personal/Grooming Supplies",
+                "description": "Programs that pay for or provide soap, shampoo, toothbrushes, toothpaste, mouthwash, combs, brushes, cotton swabs, deodorant, facial tissue, toilet paper and other personal hygiene/grooming supplies for homeless people and other individuals who need them."
+              },
+              {
+                "code": "BD-1800.2000",
+                "old_codes": [
+                  "BD-180.200"
+                ],
+                "name": "Food Pantries",
+                "description": "Programs that acquire food products through donations, canned food drives, food bank programs or direct purchase and distribute the food to people who are in emergency situations. Some pantries deliver food to people whose disabilities or illnesses make it difficult for them to leave home."
+              },
+              {
+                "code": "BM-3000.1500",
+                "old_codes": [
+                  "BM-300.150"
+                ],
+                "name": "Cleaning Products",
+                "description": "Programs that pay for or provide brooms, mops, dust pans, cleansing powder, dish washing soap, paper towels, window cleaner, furniture polish, trash bags and other cleaning equipment and/or supplies for people to use to clean their homes."
+              },
+              {
+                "code": "BD-1800.8200-250",
+                "old_codes": [
+                  "BD-180.200-25",
+                  "BD-180.820-25"
+                ],
+                "name": "Formula/Baby Food",
+                "description": "Programs that supply infant formula and/or baby food, usually in addition to other groceries."
+              },
+              {
+                "code": "BD-1800.1500",
+                "old_codes": [
+                  "BD-180.250",
+                  "BD-1800.2500"
+                ],
+                "name": "Commodity Supplemental Food Program",
+                "description": "A federally funded program that works to improve the health of elderly people age 60 and older who meet income eligibility requirements by supplementing their diets with nutritious USDA commodity foods. The program provides food and administrative funds to states, typically departments of health, social services, education or agriculture. The state agencies store CSFP food and distribute it to local public and private, nonprofit organizations that determine the eligibility of applicants, distribute the food, and provide nutrition education."
+              },
+              {
+                "code": "BD-1800.8200-255",
+                "name": "Fresh Food",
+                "description": "Food distribution programs that provide fruits, vegetables, baked goods, deli items, dairy products and other perishables. Some programs offer locally grown fresh foods as a part of a movement toward locally based food sustainability."
+              }
+            ],
+            "service": {
+              "summary": "Provides perishable and non-perishable food items to residents of Seattle. Shoppers may choose from displays stocked with healthy foods and non-grocery essentials. Home delivery available via waitlist. Occasionally provides pet food. Visit the pantry once per week.",
+              "alternate_name": "Byrd Barr Place, bird bar place, Byrd Barr Place, CAMP, Center Stone, Centerstone, Centerstone Food Bank, Centerstone Food Pantry, Central Area Motivation Program, Central Area Motivational Program, Food Pantry, Byrd Barr Place",
+              "alert": null,
+              "name": "Food Pantry",
+              "description": "Provides perishable and non-perishable food items, as well as commodities of government surplus food such as cheese and peanut butter. Sometimes offers a limited supply of pet food. The market resembles a grocery store where shoppers may choose from displays stocked with healthy foods and non-grocery essentials.  Many items are provided by local growers and grocers. \nRegularly stocked items include: \n-  Fresh produce \n-  Cultural staples \n-  Meat \n-  Dairy products \n-  Bread \n-  Canned and other nonperishable goods \n-  Formula and baby supplies may also be available.\nDelivers groceries to those who cannot make it to the food pantry, but service is waitlisted.",
+              "eligibility": "Residents of the city of Seattle as well as people who are experiencing homelessness. \nRefers clients from out of the area to their local food pantry if possible but will not turn anyone away. \nClients may visit once per week.\nDelivers to all of ZIP code 98122 but only partially to 98102, 98122, and 98144.",
+              "application_process": "Visit in person. For Clients who arrive before the Market opens, tickets will be distributed at random 30 minutes before opening. Encourages clients to arrive no earlier than 30 minutes before doors open. \nDuring Market hours, tickets will be distributed as clients arrive.\nVisit website to be added to the waitlist for home delivery.",
+              "alert_start_date": null
+            },
+            "service_id": "aae54f35-c9b2-55af-bd7a-ee5aff6484d5",
+            "attribute_values": {
+              "service system name": {
+                "label": "display name",
+                "value": "Food Pantry offered at Byrd Barr Place"
+              }
+            },
+            "organization": {
+              "summary": null,
+              "alternate_name": null,
+              "name": "Byrd Barr Place",
+              "description": "Provides financial assistance for home heating bills, rent assistance and a food pantry for Seattle residents. May offer limited food for pets. Government commodities and home delivery service for elderly and verifiably home-bound individuals in select Capitol Hill Zip Codes.",
+              "id": "881c84d8-98a4-5c30-852d-3a7523a6f580"
+            },
+            "attribution": "Washington 211",
+            "name": "Food Pantry offered at Byrd Barr Place",
+            "location": {
+              "summary": null,
+              "physical_address": {
+                "country": "US",
+                "city": "Seattle",
+                "address_1": "722 18th Avenue",
+                "address_2": null,
+                "state": "WA",
+                "postal_code": "98122",
+                "type": "physical"
+              },
+              "alternate_name": null,
+              "name": "Byrd Barr Place",
+              "description": "",
+              "point": {
+                "coordinates": [
+                  -122.308536,
+                  47.608753
+                ],
+                "type": "Point"
+              }
+            },
+            "id": "f47e7c1e-7a58-4301-9eb7-d837df29bf34",
+            "email": "person@example.org",
+            "maximum_age": null
+          },
+          "group_key": "67b3b29e4c5e",
+          "group_size": 1,
+          "also_at_count": 0
+        },
+        {
+          "_index": "hybrid_search_resources_en_v1",
+          "_id": "d7c3f7a2-fd00-4efa-83b7-83b3e7fad2f0",
+          "_score": null,
+          "_source": {
+            "tenant_id": "bad518d2-c4f3-4e41-9692-17b48f2f384e",
+            "summary": "Provides food assistance through local neighborhood chapters via food pantries or through a voucher for food at participating grocery stores. Some restrictions and/or limits may apply.",
+            "pinned": true,
+            "taxonomy_names": {
+              "languages": {
+                "en": "Languages"
+              },
+              "call_centers": {
+                "en": "Call Centers"
+              },
+              "days_of_the_week": {
+                "en": "Days Of The Week"
+              }
+            },
+            "service_at_location_id": "2ed20be0-7f06-56bf-b1a4-0cade873885e",
+            "description": "Provides food assistance through local neighborhood chapters via food pantries or through a gift card at grocery store.  \nNot all areas of King County are served by a chapter, and not all existing neighborhood chapters provide help with food.",
+            "priority": 1,
+            "url": "https://www.svdpseattle.org",
+            "facets": {
+              "languages": {
+                "en": [
+                  "Spanish"
+                ]
+              },
+              "call_centers": {
+                "en": [
+                  "KC211"
+                ]
+              },
+              "days_of_the_week": {
+                "en": [
+                  "Friday",
+                  "Monday",
+                  "Thursday",
+                  "Tuesday",
+                  "Wednesday"
+                ]
+              }
+            },
+            "schedule": "Help Line: M-F, 8am-3pm.",
+            "service_area_id": "5b7a8e0c-20f5-5046-9df7-e5e0e41a78a4",
+            "minimum_age": null,
+            "phone": "555-555-0100",
+            "taxonomies": [
+              {
+                "code": "BD-1800.2250",
+                "old_codes": [
+                  "BD-180.225"
+                ],
+                "name": "Food Vouchers",
+                "description": "Programs that supply food coupons which can be exchanged in designated grocery stores, supermarkets and/or farmers markets for food products. The vouchers are generally provided to low income individuals and families on an occasional or ongoing basis, but may also be available to other specified populations; and may be issued in paper or electronic formats."
+              }
+            ],
+            "service": {
+              "summary": "Provides food assistance through local neighborhood chapters via food pantries or through a voucher for food at participating grocery stores. Some restrictions and/or limits may apply.",
+              "alternate_name": "St. Vincent de Paul of Seattle King County, Saint Vincent de Paul, Society of Saint Vincent de Paul - Council of Seattle Area, St Vincent De Paul - Council of Seattle Area, St. Vincent De Paul - Council of Seattle Area, SVdP, Food, St. Vincent de Paul of Seattle King County",
+              "alert": null,
+              "name": "Food",
+              "description": "Provides food assistance through local neighborhood chapters via food pantries or through a gift card at grocery store.  \nNot all areas of King County are served by a chapter, and not all existing neighborhood chapters provide help with food.",
+              "eligibility": "King County residents. \nType of assistance available depends on neighborhood chapter.",
+              "application_process": "Call the Help Line Center or fill out the Helpline Referral Request Form online. \nIntake specialists send callers' requests to the appropriate chapter. \nChapter makes final determination of assistance they can offer. \nNo in person services.",
+              "alert_start_date": null
+            },
+            "service_id": "0679f4fb-2f44-51c7-96d0-1c5991872fa9",
+            "attribute_values": {
+              "service system name": {
+                "label": "display name",
+                "value": "Food offered by St. Vincent de Paul of Seattle King County"
+              }
+            },
+            "organization": {
+              "summary": null,
+              "alternate_name": null,
+              "name": "St. Vincent de Paul of Seattle King County",
+              "description": "Works with a network of neighborhood-based parish conferences to assist families and individuals with a variety of basic needs and services.",
+              "id": "e54b29bf-5e81-5d41-b22d-3358779f53e8"
+            },
+            "attribution": "Washington 211",
+            "name": "Food offered by St. Vincent de Paul of Seattle King County",
+            "location": {
+              "summary": null,
+              "physical_address": {
+                "country": "US",
+                "city": "Seattle",
+                "address_1": "5972 4th Avenue South",
+                "address_2": null,
+                "state": "WA",
+                "postal_code": "98108",
+                "type": "physical"
+              },
+              "alternate_name": null,
+              "name": "St. Vincent de Paul of Seattle King County",
+              "description": "",
+              "point": {
+                "coordinates": [
+                  -122.329183,
+                  47.54853
+                ],
+                "type": "Point"
+              }
+            },
+            "id": "d7c3f7a2-fd00-4efa-83b7-83b3e7fad2f0",
+            "email": "person@example.org",
+            "maximum_age": null
+          },
+          "group_key": "733590bbe5e1",
+          "group_size": 1,
+          "also_at_count": 0
+        },
+        {
+          "_index": "hybrid_search_resources_en_v1",
+          "_id": "a29f7013-d7f8-4255-ab1d-e787bdb4452d",
+          "_score": null,
+          "_source": {
+            "tenant_id": "bad518d2-c4f3-4e41-9692-17b48f2f384e",
+            "summary": "Operates a market with grocery-store style shopping for residents of Maple Valley, Black Diamond, and the Tahoma School District as well as curbside pickup and limited home delivery. Fresh produce, meat, and dairy is available. Provides a baby cupboard as well as diapers.",
+            "pinned": false,
+            "taxonomy_names": {
+              "disabilities_&_health_conditions": {
+                "en": "Disabilities & Health Conditions"
+              },
+              "languages": {
+                "en": "Languages"
+              },
+              "call_centers": {
+                "en": "Call Centers"
+              },
+              "days_of_the_week": {
+                "en": "Days Of The Week"
+              }
+            },
+            "service_at_location_id": "7e20ba75-d75a-5560-bcb3-1d4fe8ad764b",
+            "description": "Operates a market with grocery-store style shopping for residents of Maple Valley, Black Diamond, and the Tahoma School District as well as curbside pickup and limited home delivery. Fresh produce, meat, and dairy is available. Offers vegan, vegetarian, and culturally specific foods when possible.\nProvides a baby cupboard as well as diapers.",
+            "priority": 0,
+            "url": "https://maplevalleyfoodbank.org",
+            "facets": {
+              "disabilities_&_health_conditions": {
+                "en": [
+                  "General Disabilities"
+                ]
+              },
+              "languages": {
+                "en": [
+                  "Russian",
+                  "Spanish",
+                  "Ukrainian"
+                ]
+              },
+              "call_centers": {
+                "en": [
+                  "KC211"
+                ]
+              },
+              "days_of_the_week": {
+                "en": [
+                  "Tuesday",
+                  "Wednesday"
+                ]
+              }
+            },
+            "schedule": "Tu, 10:30am-6pm; W, 10:30am-1pm.",
+            "service_area_id": "783cc885-c917-5d35-94e7-ebe3d8017224",
+            "minimum_age": null,
+            "phone": "555-555-0100",
+            "taxonomies": [
+              {
+                "code": "BD-1800.2000",
+                "old_codes": [
+                  "BD-180.200"
+                ],
+                "name": "Food Pantries",
+                "description": "Programs that acquire food products through donations, canned food drives, food bank programs or direct purchase and distribute the food to people who are in emergency situations. Some pantries deliver food to people whose disabilities or illnesses make it difficult for them to leave home."
+              },
+              {
+                "code": "BD-1800.8200-255",
+                "name": "Fresh Food",
+                "description": "Food distribution programs that provide fruits, vegetables, baked goods, deli items, dairy products and other perishables. Some programs offer locally grown fresh foods as a part of a movement toward locally based food sustainability."
+              },
+              {
+                "code": "BD-2400.2590",
+                "old_codes": [
+                  "BD-290",
+                  "BD-2900",
+                  "PH-330.250"
+                ],
+                "name": "Grocery Ordering/Delivery",
+                "description": "Food markets that accept online and/or telephone orders and deliver food and household supplies to the homes of people who are unable to go out and shop on their own behalf or who prefer to have their groceries delivered. Also included are food pantries that deliver the food to people with illnesses, disabilities, transportation issues or other extenuating circumstances which prevent them from picking it up; and programs that place online orders for older adults, people with disabilities and individuals who struggle with using a computer or have no Internet access."
+              },
+              {
+                "code": "BM-6500.1500-150",
+                "old_codes": [
+                  "BM-650.150-15"
+                ],
+                "name": "Diapers",
+                "description": "Programs that pay for or provide cloth or disposable diapers."
+              },
+              {
+                "code": "BD-1800.8200-250",
+                "old_codes": [
+                  "BD-180.200-25",
+                  "BD-180.820-25"
+                ],
+                "name": "Formula/Baby Food",
+                "description": "Programs that supply infant formula and/or baby food, usually in addition to other groceries."
+              }
+            ],
+            "service": {
+              "summary": "Operates a market with grocery-store style shopping for residents of Maple Valley, Black Diamond, and the Tahoma School District as well as curbside pickup and limited home delivery. Fresh produce, meat, and dairy is available. Provides a baby cupboard as well as diapers.",
+              "alternate_name": "Maple Valley Food Bank and Emergency Services, Black Diamond Food Bank, Covington Food Bank, Hobart Food Bank, Ravensdale Food Bank, Food Pantry, Maple Valley Food Bank & Emergency Services, Food Market offered at Maple Valley Food Bank & Emergency Services",
+              "alert": null,
+              "name": "Food Market",
+              "description": "Operates a market with grocery-store style shopping for residents of Maple Valley, Black Diamond, and the Tahoma School District as well as curbside pickup and limited home delivery. Fresh produce, meat, and dairy is available. Offers vegan, vegetarian, and culturally specific foods when possible.\nProvides a baby cupboard as well as diapers.",
+              "eligibility": "Focuses on serving residents of Maple Valley, Black Diamond, and the Tahoma School District but does not turn anyone away. Clients may visit one time per week. \nHome delivery is available for residents who cannot leave their home without assistance and live in Maple Valley or within the Tahoma School District boundaries.\nDiapers and baby cupboard are for families who have opted for address verification and have children ages 3 and younger.",
+              "application_process": "Visit in person. Bring reusable bags if possible.",
+              "alert_start_date": null
+            },
+            "service_id": "0a158317-417c-52d3-9bf3-0158f236e6a2",
+            "attribute_values": {
+              "service system name": {
+                "label": "display name",
+                "value": "Food Market offered at Maple Valley Food Bank & Emergency Services"
+              }
+            },
+            "organization": {
+              "summary": null,
+              "alternate_name": null,
+              "name": "Maple Valley Food Bank & Emergency Services",
+              "description": "Operates a grocery-style food bank. Provides holiday food, case-by-case home delivery, school supplies, and rent and utility assistance to residents of Maple Valley, Selleck, or those within the Tahoma School District that are registered with the food bank.",
+              "id": "8762b760-e7b5-5de3-afe6-4c6dbe8c4d2c"
+            },
+            "attribution": "Washington 211",
+            "name": "Food Market offered at Maple Valley Food Bank & Emergency Services",
+            "location": {
+              "summary": null,
+              "physical_address": {
+                "country": "US",
+                "city": "Maple Valley",
+                "address_1": "21415 Renton-Maple Valley Road",
+                "address_2": null,
+                "state": "WA",
+                "postal_code": "98038",
+                "type": "physical"
+              },
+              "alternate_name": null,
+              "name": "Maple Valley Food Bank & Emergency Services",
+              "description": "",
+              "point": {
+                "coordinates": [
+                  -122.03954,
+                  47.409389
+                ],
+                "type": "Point"
+              }
+            },
+            "id": "a29f7013-d7f8-4255-ab1d-e787bdb4452d",
+            "email": "person@example.org",
+            "maximum_age": null
+          },
+          "group_key": "38c4952ab69d",
+          "group_size": 1,
+          "also_at_count": 0
+        }
+      ]
+    }
+  },
+  "facets": [
+    {
+      "key": "focus_population",
+      "name": {
+        "en": "Focus Population",
+        "locale": "Focus Population"
+      },
+      "values": [
+        {
+          "en": "College Students",
+          "locale": "College Students",
+          "doc_count": 2
+        },
+        {
+          "en": "American Indian/Alaska Natives",
+          "locale": "American Indian/Alaska Natives",
+          "doc_count": 1
+        },
+        {
+          "en": "Formerly Incarcerated",
+          "locale": "Formerly Incarcerated",
+          "doc_count": 1
+        },
+        {
+          "en": "Pregnant/Post Partum Women",
+          "locale": "Pregnant/Post Partum Women",
+          "doc_count": 1
+        }
+      ]
+    },
+    {
+      "key": "age_group",
+      "name": {
+        "en": "Age Group",
+        "locale": "Age Group"
+      },
+      "values": [
+        {
+          "en": "Older Adults (65+)",
+          "locale": "Older Adults (65+)",
+          "doc_count": 1
+        }
+      ]
+    },
+    {
+      "key": "languages",
+      "name": {
+        "en": "Languages",
+        "locale": "Languages"
+      },
+      "values": [
+        {
+          "en": "Spanish",
+          "locale": "Spanish",
+          "doc_count": 34
+        },
+        {
+          "en": "Interpreter services",
+          "locale": "Interpreter services",
+          "doc_count": 13
+        },
+        {
+          "en": "Russian",
+          "locale": "Russian",
+          "doc_count": 12
+        },
+        {
+          "en": "Ukrainian",
+          "locale": "Ukrainian",
+          "doc_count": 7
+        },
+        {
+          "en": "Mandarin",
+          "locale": "Mandarin",
+          "doc_count": 6
+        },
+        {
+          "en": "Arabic",
+          "locale": "Arabic",
+          "doc_count": 4
+        },
+        {
+          "en": "Cantonese",
+          "locale": "Cantonese",
+          "doc_count": 4
+        },
+        {
+          "en": "Multi-lingual materials",
+          "locale": "Multi-lingual materials",
+          "doc_count": 4
+        },
+        {
+          "en": "Vietnamese",
+          "locale": "Vietnamese",
+          "doc_count": 4
+        },
+        {
+          "en": "Hindi",
+          "locale": "Hindi",
+          "doc_count": 3
+        },
+        {
+          "en": "Korean",
+          "locale": "Korean",
+          "doc_count": 3
+        },
+        {
+          "en": "Swahili",
+          "locale": "Swahili",
+          "doc_count": 3
+        },
+        {
+          "en": "Tigrigna",
+          "locale": "Tigrigna",
+          "doc_count": 3
+        },
+        {
+          "en": "Amharic",
+          "locale": "Amharic",
+          "doc_count": 2
+        },
+        {
+          "en": "Cambodian",
+          "locale": "Cambodian",
+          "doc_count": 2
+        },
+        {
+          "en": "Cebuano",
+          "locale": "Cebuano",
+          "doc_count": 2
+        },
+        {
+          "en": "Dari",
+          "locale": "Dari",
+          "doc_count": 2
+        },
+        {
+          "en": "French",
+          "locale": "French",
+          "doc_count": 2
+        },
+        {
+          "en": "Japanese",
+          "locale": "Japanese",
+          "doc_count": 2
+        },
+        {
+          "en": "Punjabi",
+          "locale": "Punjabi",
+          "doc_count": 2
+        },
+        {
+          "en": "Somali",
+          "locale": "Somali",
+          "doc_count": 2
+        },
+        {
+          "en": "Tagalog",
+          "locale": "Tagalog",
+          "doc_count": 2
+        },
+        {
+          "en": "Toishanese",
+          "locale": "Toishanese",
+          "doc_count": 2
+        },
+        {
+          "en": "Urdu",
+          "locale": "Urdu",
+          "doc_count": 2
+        },
+        {
+          "en": "American Sign Language",
+          "locale": "American Sign Language",
+          "doc_count": 1
+        },
+        {
+          "en": "Asian languages",
+          "locale": "Asian languages",
+          "doc_count": 1
+        },
+        {
+          "en": "Bengali",
+          "locale": "Bengali",
+          "doc_count": 1
+        },
+        {
+          "en": "Bhutanese",
+          "locale": "Bhutanese",
+          "doc_count": 1
+        },
+        {
+          "en": "Bicol",
+          "locale": "Bicol",
+          "doc_count": 1
+        },
+        {
+          "en": "Burmese",
+          "locale": "Burmese",
+          "doc_count": 1
+        },
+        {
+          "en": "Cham",
+          "locale": "Cham",
+          "doc_count": 1
+        },
+        {
+          "en": "Czech",
+          "locale": "Czech",
+          "doc_count": 1
+        },
+        {
+          "en": "Farsi",
+          "locale": "Farsi",
+          "doc_count": 1
+        },
+        {
+          "en": "German",
+          "locale": "German",
+          "doc_count": 1
+        },
+        {
+          "en": "Hmong",
+          "locale": "Hmong",
+          "doc_count": 1
+        },
+        {
+          "en": "Ilocano",
+          "locale": "Ilocano",
+          "doc_count": 1
+        },
+        {
+          "en": "Karenni",
+          "locale": "Karenni",
+          "doc_count": 1
+        },
+        {
+          "en": "Khmer",
+          "locale": "Khmer",
+          "doc_count": 1
+        },
+        {
+          "en": "Khmu",
+          "locale": "Khmu",
+          "doc_count": 1
+        },
+        {
+          "en": "Lao",
+          "locale": "Lao",
+          "doc_count": 1
+        },
+        {
+          "en": "Laomong",
+          "locale": "Laomong",
+          "doc_count": 1
+        },
+        {
+          "en": "Laotian",
+          "locale": "Laotian",
+          "doc_count": 1
+        },
+        {
+          "en": "Malay",
+          "locale": "Malay",
+          "doc_count": 1
+        },
+        {
+          "en": "Mien",
+          "locale": "Mien",
+          "doc_count": 1
+        },
+        {
+          "en": "Mon",
+          "locale": "Mon",
+          "doc_count": 1
+        },
+        {
+          "en": "Nepali",
+          "locale": "Nepali",
+          "doc_count": 1
+        },
+        {
+          "en": "Oromo",
+          "locale": "Oromo",
+          "doc_count": 1
+        },
+        {
+          "en": "Pashto",
+          "locale": "Pashto",
+          "doc_count": 1
+        },
+        {
+          "en": "Polish",
+          "locale": "Polish",
+          "doc_count": 1
+        },
+        {
+          "en": "Samoan",
+          "locale": "Samoan",
+          "doc_count": 1
+        },
+        {
+          "en": "Shanghainese",
+          "locale": "Shanghainese",
+          "doc_count": 1
+        },
+        {
+          "en": "Taiwanese",
+          "locale": "Taiwanese",
+          "doc_count": 1
+        },
+        {
+          "en": "Teochew",
+          "locale": "Teochew",
+          "doc_count": 1
+        },
+        {
+          "en": "Thai",
+          "locale": "Thai",
+          "doc_count": 1
+        },
+        {
+          "en": "Tongan",
+          "locale": "Tongan",
+          "doc_count": 1
+        }
+      ]
+    },
+    {
+      "key": "payment_options",
+      "name": {
+        "en": "Payment Options",
+        "locale": "Payment Options"
+      },
+      "values": [
+        {
+          "en": "Free",
+          "locale": "Free",
+          "doc_count": 1
+        }
+      ]
+    },
+    {
+      "key": "days_of_the_week",
+      "name": {
+        "en": "Days Of The Week",
+        "locale": "Days Of The Week"
+      },
+      "values": [
+        {
+          "en": "Wednesday",
+          "locale": "Wednesday",
+          "doc_count": 63
+        },
+        {
+          "en": "Tuesday",
+          "locale": "Tuesday",
+          "doc_count": 55
+        },
+        {
+          "en": "Thursday",
+          "locale": "Thursday",
+          "doc_count": 50
+        },
+        {
+          "en": "Monday",
+          "locale": "Monday",
+          "doc_count": 49
+        },
+        {
+          "en": "Friday",
+          "locale": "Friday",
+          "doc_count": 36
+        },
+        {
+          "en": "Saturday",
+          "locale": "Saturday",
+          "doc_count": 17
+        },
+        {
+          "en": "Sunday",
+          "locale": "Sunday",
+          "doc_count": 8
+        }
+      ]
+    }
+  ],
+  "relevance_cutoff": {
+    "applied": false,
+    "reason": "no_elbow",
+    "kept": 100,
+    "matched_before_cutoff": 100,
+    "cutoff_score": null,
+    "candidates_examined": 100
+  },
+  "grouped_by": "service",
+  "weak_match": false,
+  "location_used": {
+    "source": "none"
+  },
+  "intent": {
+    "query": "food",
+    "needs": [
+      {
+        "value": "N-FOD",
+        "source": "inferred",
+        "state": "use",
+        "confidence": 0.850796,
+        "description": "Enough food and safe water, and a way to get or prepare it.",
+        "urgency": {
+          "value": "U-X",
+          "source": "default",
+          "state": "drop"
+        }
+      }
+    ],
+    "urgency": {
+      "value": "U-X",
+      "source": "default",
+      "state": "drop"
+    }
+  },
+  "clarification": {
+    "rules_version": "rules-2026-12-14.1",
+    "questions": [
+      {
+        "id": "area:N-FOD",
+        "type": "need",
+        "placement": "before_results",
+        "stem": "What kind of help with Food & Water?",
+        "options": [
+          {
+            "label": "Money for Food",
+            "description": "You or your family don't have enough food because you can't pay for it.",
+            "parameter": "needs",
+            "value": "N-FOD-01",
+            "results_count": 98
+          },
+          {
+            "label": "Healthy Food",
+            "description": "You have food to eat, but it is not healthy enough to keep you well.",
+            "parameter": "needs",
+            "value": "N-FOD-06",
+            "results_count": 49
+          },
+          {
+            "label": "Help Getting or Cooking Meals",
+            "description": "You can't get to the store or cook. It may be because of age, illness, or a disability.",
+            "parameter": "needs",
+            "value": "N-FOD-04",
+            "results_count": 43
+          },
+          {
+            "label": "Special Food or Baby Formula",
+            "description": "You need special food for a health problem. Or you need baby formula.",
+            "parameter": "needs",
+            "value": "N-FOD-03",
+            "results_count": 16
+          },
+          {
+            "label": "Food Stamps and WIC",
+            "description": "You want food stamps (SNAP) or WIC. Or your food help stopped or got cut.",
+            "parameter": "needs",
+            "value": "N-FOD-02",
+            "results_count": 1,
+            "secondary": true
+          },
+          {
+            "label": "Safe Drinking Water",
+            "description": "You don't have clean water to drink. Or your water is not safe.",
+            "parameter": "needs",
+            "value": "N-FOD-05",
+            "results_count": 0,
+            "secondary": true
+          }
+        ],
+        "multi_select": true,
+        "allow_other": true,
+        "none_of_these": true
+      },
+      {
+        "id": "urgency_ask",
+        "type": "urgency",
+        "placement": "with_results",
+        "stem": "How soon do you need help?",
+        "options": [
+          {
+            "label": "Today",
+            "parameter": "urgency",
+            "value": "U-1",
+            "results_count": null
+          },
+          {
+            "label": "This week",
+            "parameter": "urgency",
+            "value": "U-2",
+            "results_count": null
+          },
+          {
+            "label": "Later",
+            "parameter": "urgency",
+            "value": "U-3",
+            "results_count": null
+          },
+          {
+            "label": "Planning ahead",
+            "parameter": "urgency",
+            "value": "U-4",
+            "results_count": null
+          }
+        ],
+        "multi_select": false,
+        "allow_other": false,
+        "none_of_these": false
+      }
+    ]
+  },
+  "model_version": "r4ncal-d-emghn",
+  "rules_version": "rules-2026-12-14.1"
+}
