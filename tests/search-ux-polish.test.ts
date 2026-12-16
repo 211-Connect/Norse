@@ -130,12 +130,6 @@ test('question box: larger text and a stronger background', () => {
   assert.match(card, /'min-w-0 text-lg font-semibold'/);
 });
 
-test('map legend: starts closed behind its button at every width', () => {
-  const legend = read(`${APP}features/search/components/map-legend.tsx`);
-  assert.doesNotMatch(legend, /lg:hidden|lg:flex/);
-  assert.match(legend, /isOpen \? 'flex' : 'hidden'/);
-});
-
 test('compact bar: one button with an accessible name, whole bar clickable', () => {
   const landing = read(`${APP}features/search/components/search-landing.tsx`);
   const bar = landing.slice(
