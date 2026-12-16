@@ -248,6 +248,7 @@
   },
   "filter_results_count_one": "{{count}} result",
   "filter_results_count_other": "{{count}} results",
+  "v2_about_answers": "About these answers",
   "v2_skip_to_results": "Skip to results",
   "v2_answer_payoff": "Answering helps us find the best results for you",
   "autocomplete": {

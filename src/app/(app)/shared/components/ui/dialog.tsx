@@ -35,6 +35,7 @@ const DialogContent = forwardRef<
     withClose?: boolean;
     closeLabel?: string;
     overlay?: boolean;
+    overlayClassName?: string;
     bare?: boolean;
     restoreFocusElement?: HTMLElement | null;
   }
@@ -46,6 +47,7 @@ const DialogContent = forwardRef<
       withClose = true,
       closeLabel = 'Close',
       overlay = true,
+      overlayClassName,
       bare = false,
       restoreFocusElement,
       onCloseAutoFocus,
@@ -59,7 +61,7 @@ const DialogContent = forwardRef<
 
     return (
       <DialogPortal>
-        {overlay && <DialogOverlay />}
+        {overlay && <DialogOverlay className={overlayClassName} />}
         <DialogPrimitive.Content
           ref={ref}
           id={dialogId}

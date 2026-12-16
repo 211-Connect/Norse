@@ -194,6 +194,7 @@
   },
   "filter_results_count_one": "{{count}} resultado",
   "filter_results_count_other": "{{count}} resultados",
+  "v2_about_answers": "Sobre estas respuestas",
   "v2_skip_to_results": "Ir a los resultados",
   "v2_answer_payoff": "Responder nos ayuda a encontrar los mejores resultados para usted",
   "autocomplete": {

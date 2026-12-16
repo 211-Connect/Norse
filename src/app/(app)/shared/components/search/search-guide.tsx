@@ -26,10 +26,10 @@ import {
 import { isV2QueryTooLong } from '@/app/(app)/features/search/v2/query-length';
 import {
   flaggedAtom,
+  AnswersInfo,
   OptionCard,
   NothingFitsCard,
   OtherBox,
-  PICKED,
   PickMark,
   QUESTION_STYLES,
   resultCount,
@@ -747,6 +747,7 @@ export function SearchGuideFromUrl({
                           </p>
                         )}
                       </div>
+                      <AnswersInfo key={question.id} answers={card.answers} />
                     </div>
                   </div>
                   <div
@@ -757,17 +758,13 @@ export function SearchGuideFromUrl({
                     {shownAnswers.map((option) => {
                       const on = picks.includes(option.label);
                       return (
-                        <OptionCard
-                          key={option.label}
-                          description={option.description}
-                          className={cn(style.button, on && PICKED)}
-                        >
+                        <OptionCard key={option.label} className={style.button}>
                           <button
                             type="button"
                             disabled={isPending}
                             aria-pressed={card.multi ? on : undefined}
                             className={cn(
-                              'group flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-lg bg-transparent py-2 pr-12 pl-4 text-left font-medium disabled:opacity-60',
+                              'group flex min-h-12 w-full cursor-pointer items-start gap-3 rounded-lg bg-transparent px-3 py-3 text-left font-medium disabled:opacity-60',
                             )}
                             onClick={() =>
                               card.multi

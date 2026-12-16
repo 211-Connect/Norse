@@ -21,6 +21,12 @@ import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/app/(app)/shared/components/ui/button';
 import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogTrigger,
+} from '@/app/(app)/shared/components/ui/dialog';
+import {
   PHONE_COMPACT_HEADER_PX,
   SEARCH_STICKY_BAR_PX,
 } from '@/app/(app)/shared/lib/constants';
@@ -171,12 +177,12 @@ export function OtherBox({
   );
 }
 
-const BLOCKING_CARD = 'border-blue-600 bg-blue-200';
+const BLOCKING_CARD = 'border-blue-600 bg-white';
 
 const QUIET = {
-  card: 'border-blue-200 bg-blue-50',
+  card: 'border-blue-200 bg-white',
   label: 'text-primary',
-  button: 'border-control-border bg-white',
+  button: '',
 };
 
 export function OptionCount({
@@ -206,87 +212,82 @@ export function OptionCount({
   );
 }
 
-export function InfoToggle({
-  label,
+export function AnswersInfo({
+  answers,
   className,
-  testId,
-  textClassName,
-  children,
 }: {
-  label: string;
+  answers: readonly Pick<Answer, 'label' | 'description'>[];
   className?: string;
-  testId: string;
-  textClassName?: string;
-  children: ReactNode;
 }) {
-  const [open, setOpen] = useState(false);
+  const { t } = useTranslation('common');
+  const title = t('v2_about_answers', 'About these answers');
+  if (!answers.some((a) => a.description)) return null;
   return (
-    <>
-      <Button
-        variant="ghost"
-        size="icon"
-        type="button"
-        aria-label={label}
-        aria-expanded={open}
-        data-testid={testId}
-        className={cn(
-          'text-muted-foreground hover:text-foreground size-11 shrink-0 rounded-full',
-          className,
-        )}
-        onClick={() => setOpen((v) => !v)}
-      >
-        <Info className="size-6" aria-hidden="true" />
-      </Button>
-      {open && (
-        <p
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon"
+          type="button"
+          aria-label={title}
+          data-testid="answers-info"
           className={cn(
-            'text-muted-foreground bg-muted/50 order-last w-full basis-full rounded-lg px-3 py-2 text-sm',
-            textClassName,
+            'text-muted-foreground hover:text-foreground size-11 shrink-0 rounded-full print:hidden',
+            className,
           )}
-          data-testid={`${testId}-text`}
         >
-          {children}
-        </p>
-      )}
-    </>
+          <Info className="size-6" aria-hidden="true" />
+        </Button>
+      </DialogTrigger>
+      <DialogContent
+        aria-describedby={undefined}
+        closeLabel={t('call_to_action.close', 'Close')}
+        overlayClassName="bg-black/20 backdrop-blur-none"
+        className="max-w-sm gap-2 bg-white p-4"
+        data-testid="answers-info-popover"
+      >
+        <DialogTitle className="pr-10 text-base">{title}</DialogTitle>
+        <dl className="text-sm">
+          {answers.map((answer) => (
+            <div key={answer.label} className="py-1.5">
+              <dt className="font-semibold">{answer.label}</dt>
+              {answer.description && (
+                <dd className="text-muted-foreground">{answer.description}</dd>
+              )}
+            </div>
+          ))}
+        </dl>
+      </DialogContent>
+    </Dialog>
   );
 }
 
 export function OptionCard({
-  description,
   className,
   children,
 }: {
-  description?: string;
   className?: string;
   children: ReactNode;
 }) {
   return (
     <div
-      className={cn('relative flex flex-col rounded-lg border', className)}
+      className={cn(
+        'flex flex-col rounded-lg bg-white shadow-[0_1px_4px_rgba(0,0,0,0.2)]',
+        className,
+      )}
       data-testid="option-card"
     >
       {children}
-      {description && (
-        <InfoToggle
-          label="More about this option"
-          testId="option-info"
-          className="absolute top-0 right-0"
-          textClassName="bg-transparent pt-0 pr-12 pl-4"
-        >
-          {description}
-        </InfoToggle>
-      )}
     </div>
   );
 }
 
 export const QUESTION_STYLES = {
   emergency: {
-    card: 'border-red-700 bg-red-50',
+    card: 'border-red-700 bg-white',
     label: 'text-red-700',
     title: '',
-    button: 'border-red-700 text-red-700 bg-white',
+    button: 'text-red-700',
   },
   standard: QUIET,
   subtle: QUIET,
@@ -349,7 +350,6 @@ export function PicksStatus({
   );
 }
 
-export const PICKED = 'border-primary bg-primary/10 text-foreground';
 export const resultCount = (count: number) =>
   `${count} ${count === 1 ? 'result' : 'results'}`;
 
@@ -892,6 +892,7 @@ export function SearchRefineQuestion({
                 </span>
               </Button>
             </h2>
+            <AnswersInfo key={question.id} answers={question.answers} />
           </div>
           <div
             className={cn(
@@ -909,19 +910,15 @@ export function SearchRefineQuestion({
               {shownAnswers.map((option) => {
                 const on = picks.includes(option.label);
                 return (
-                  <OptionCard
-                    key={option.label}
-                    description={option.description}
-                    className={cn(style.button, on && PICKED)}
-                  >
+                  <OptionCard key={option.label} className={style.button}>
                     <button
                       type="button"
                       disabled={isPending}
                       aria-pressed={question.multi ? on : undefined}
                       className={cn(
-                        'group flex min-h-11 w-full cursor-pointer rounded-lg bg-transparent py-2 pr-12 pl-2 text-left text-base font-medium',
+                        'group flex min-h-11 w-full cursor-pointer rounded-lg bg-transparent px-2 py-2.5 text-left text-base font-medium',
                         question.multi
-                          ? 'items-center gap-2'
+                          ? 'items-start gap-2'
                           : 'flex-col items-start justify-center',
                       )}
                       onClick={() =>
@@ -976,7 +973,7 @@ export function SearchRefineQuestion({
           {picks.length > 0 && !folded && (
             <div
               className={cn(
-                'sticky bottom-[calc(max(1rem,env(safe-area-inset-bottom))+4.5rem)] z-20 flex items-center gap-2 -mx-3 -mb-3 rounded-b-lg border-t bg-white px-3 py-2 md:bottom-0 md:-mx-4 md:-mb-4 md:px-4',
+                'sticky bottom-[calc(max(1rem,env(safe-area-inset-bottom))+4.5rem)] z-20 flex items-center gap-2 -mx-2 -mb-3 rounded-b-lg border-t bg-white px-3 py-2 md:bottom-0 md:-mx-4 md:-mb-4 md:px-4',
                 pin.pinned && 'bottom-0',
                 hiddenWhenWide && 'md:hidden',
                 foldsOnPhone && 'max-md:hidden',
