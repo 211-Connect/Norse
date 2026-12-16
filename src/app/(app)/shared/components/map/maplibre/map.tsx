@@ -18,7 +18,7 @@ import mapLibreGl, {
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { Protocol } from 'pmtiles';
 import { useAtomValue, useSetAtom } from 'jotai';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { cameraDuration } from './camera-duration';
 import {
@@ -204,6 +204,8 @@ const SEARCH_REACH_OUTLINE_ID = 'search-reach-outline';
 // https://docs.protomaps.com/pmtiles/maplibre
 const STYLE_RETRY_LIMIT = 3;
 const STYLE_RETRY_MS = 1000;
+const MAP_RETRY_LIMIT = 2;
+const MAP_RETRY_MS = 2000;
 
 const protocol = new Protocol();
 mapLibreGl.addProtocol('pmtiles', protocol.tile);
@@ -430,6 +432,23 @@ export function Map({
 
   const [mapError, setMapError] = useState<string | null>(null);
   const [isMapLoaded, setIsMapLoaded] = useState(false);
+  const [mapAttempt, setMapAttempt] = useState(0);
+  const autoRetries = useRef(0);
+  const retryMap = useCallback(() => {
+    setMapError(null);
+    setMapAttempt((attempt) => attempt + 1);
+  }, []);
+  useEffect(() => {
+    if (!isV2 || !mapError || autoRetries.current >= MAP_RETRY_LIMIT) return;
+    const timer = window.setTimeout(
+      () => {
+        autoRetries.current += 1;
+        retryMap();
+      },
+      MAP_RETRY_MS * (autoRetries.current + 1),
+    );
+    return () => window.clearTimeout(timer);
+  }, [isV2, mapError, retryMap]);
   // The outline the view last moved to: until the current one, a veil.
   const [fittedArea, setFittedArea] = useState<ServiceAreaGeoJSON | null>(null);
   const isAreaVeilShown =
@@ -594,7 +613,7 @@ export function Map({
       userInteractedRef.current = false;
       setIsMapLoaded(false);
     };
-  }, [center, zoom]);
+  }, [center, zoom, mapAttempt]);
 
   const listsNames = (point: MarkerDef) => {
     const names = point.label?.trim().split('\n') ?? [];
@@ -1363,7 +1382,11 @@ export function Map({
   return (
     <div className="relative size-full">
       {mapError ? (
-        <MapErrorFallback error={mapError} />
+        <MapErrorFallback
+          error={mapError}
+          onRetry={isV2 ? retryMap : undefined}
+          retryLabel={t('v2_guide_retry', 'Try again')}
+        />
       ) : (
         <>
           <div

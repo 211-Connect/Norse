@@ -8,17 +8,6 @@ export const searchBarSticks = (formTop: number, headerBottom: number) =>
 export const stackBottom = (headerBottom: number, barHeight: number) =>
   Math.max(headerBottom, 0) + barHeight;
 
-export type QuestionDock = 'flow' | 'docked' | 'pinned';
-
-export function questionDock(
-  box: { top: number; bottom: number },
-  line: number,
-  slimHeight: number,
-): QuestionDock {
-  if (box.top >= line) return 'flow';
-  return box.bottom - line > slimHeight ? 'docked' : 'pinned';
-}
-
 export const headerBottom = () =>
   Math.max(
     document.getElementById(HEADER_ID)?.getBoundingClientRect().bottom ?? 0,

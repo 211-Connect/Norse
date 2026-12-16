@@ -50,17 +50,15 @@ export function ResultsViewToggle() {
 
   return (
     <>
-      {view === 'list' && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none fixed inset-x-0 bottom-0 z-20 h-[calc(max(1rem,env(safe-area-inset-bottom))+4.4rem)] border-t-2 border-slate-300 bg-slate-100 shadow-[0_-4px_12px_rgba(0,0,0,0.12)] md:hidden print:hidden"
-          data-testid="phone-bottom-bar"
-        />
-      )}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-20 h-[calc(max(0.5rem,env(safe-area-inset-bottom))+3.75rem)] border-t bg-white md:hidden print:hidden"
+        data-testid="phone-bottom-bar"
+      />
       <div
         role="group"
         aria-label="Show results as"
-        className="fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 z-30 flex gap-1 rounded-lg border-2 border-primary bg-white p-0.5 shadow-lg md:hidden print:hidden"
+        className="fixed right-4 bottom-[max(0.5rem,env(safe-area-inset-bottom))] left-4 z-30 flex gap-2 md:hidden print:hidden"
         style={{ left: exitRight || undefined }}
         data-testid="results-view-toggle"
       >
@@ -70,10 +68,10 @@ export function ResultsViewToggle() {
             type="button"
             aria-pressed={view === id}
             className={cn(
-              'flex min-h-12 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-md px-3 text-base font-semibold',
+              'border-primary flex h-11 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-3 text-base font-semibold',
               view === id
                 ? 'bg-primary text-primary-foreground'
-                : 'bg-primary/10 text-foreground',
+                : 'text-primary bg-white',
             )}
             onClick={() => choose(id)}
           >

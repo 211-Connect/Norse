@@ -16,7 +16,7 @@ export function QuickExitButton() {
   return (
     <SafeExitLink
       className={cn(
-        'pointer-events-auto fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 z-[60] flex min-h-11 items-center gap-1 rounded-lg px-4 text-sm font-semibold shadow-lg print:hidden',
+        'pointer-events-auto fixed bottom-[max(0.5rem,env(safe-area-inset-bottom))] left-4 z-[60] flex h-11 items-center gap-1 rounded-lg px-4 text-sm font-semibold shadow-lg max-md:shadow-none md:bottom-[max(1rem,env(safe-area-inset-bottom))] print:hidden',
         QUICK_EXIT_CLASSNAME,
         'xl:hidden',
         guideOpen &&

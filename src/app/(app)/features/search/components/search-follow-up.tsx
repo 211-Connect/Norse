@@ -1,5 +1,6 @@
 'use client';
 
+import { QUESTION_PINNED_ATTRIBUTE } from '@/app/(app)/shared/lib/constants';
 import {
   atom,
   type PrimitiveAtom,
@@ -7,8 +8,14 @@ import {
   useAtomValue,
   useSetAtom,
 } from 'jotai';
-import { ArrowUp, Check, ChevronDown, Info } from 'lucide-react';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { ArrowUp, Check, Info } from 'lucide-react';
+import {
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 
@@ -70,10 +77,7 @@ import {
   withEmergencyAnswers,
   nothingFitsOf,
 } from '../v2/v2-contract';
-import {
-  phoneStackBottom,
-  questionDock,
-} from '@/app/(app)/shared/lib/sticky-stack';
+import { phoneStackBottom } from '@/app/(app)/shared/lib/sticky-stack';
 
 import {
   preselectedLabels,
@@ -379,15 +383,7 @@ export const valueOfLabel = (q: V2Question, label: string) =>
 
 const refineCollapsedAtom = atom<boolean | null>(null);
 const PINNED =
-  'fixed inset-x-0 z-30 flex max-h-[calc(100dvh-8rem)] flex-col gap-1 overflow-y-auto overscroll-contain border-b bg-white px-2.5 py-1 shadow-sm transition-[top] duration-200 print:hidden';
-
-const DOCKED =
-  'fixed inset-x-0 z-30 overflow-hidden bg-white px-2.5 print:hidden';
-const SLIM_PADDING_PX = 10;
-
-const slimHeightOf = (holder: HTMLElement) =>
-  (holder.querySelector<HTMLElement>('[data-sticky-top]')?.offsetHeight ?? 0) +
-  SLIM_PADDING_PX;
+  'fixed inset-x-0 z-[29] flex max-h-[calc(100dvh-8rem)] flex-col overflow-y-auto overscroll-contain rounded-b-xl bg-white shadow-md animate-in slide-in-from-top-4 fade-in duration-200 motion-reduce:animate-none print:hidden';
 
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 const PHONE_QUERY = '(max-width: 767.98px)';
@@ -410,23 +406,14 @@ function pinLineOf(element: HTMLElement) {
 function useQuestionPin(
   collapsed: boolean,
   setCollapsed: (next: boolean) => void,
-  pinsOnComputer: boolean,
 ) {
   const holderRef = useRef<HTMLDivElement>(null);
   const [pinned, setPinned] = useState(false);
   const [height, setHeight] = useState<number>();
   const [box, setBox] = useState<PinBox>();
-  const [dock, setDock] = useState<{ top: number; maxHeight: number }>();
-  const live = useRef({
-    pinned,
-    collapsed,
-    pinsOnComputer,
-    before: false,
-    openedAt: 0,
-  });
+  const live = useRef({ pinned, collapsed, before: false, openedAt: 0 });
   live.current.pinned = pinned;
   live.current.collapsed = collapsed;
-  live.current.pinsOnComputer = pinsOnComputer;
   const readRef = useRef(() => {});
   const [phoneLine, setPhoneLine] = useState(0);
 
@@ -438,25 +425,9 @@ function useQuestionPin(
       const state = live.current;
       const rect = holder.getBoundingClientRect();
       const line = phone.matches ? phoneStackBottom() : pinLineOf(holder);
-      const phoneDock = phone.matches
-        ? questionDock(rect, line, slimHeightOf(holder))
-        : undefined;
-      const next = phoneDock
-        ? phoneDock === 'pinned'
-        : state.pinsOnComputer && pinsToTop(rect, line);
-      const maxHeight = rect.bottom - line;
+      const next = pinsToTop(rect, line);
       if (phone.matches) setPhoneLine(line);
-      setDock((prev) => {
-        if (phoneDock !== 'docked') return undefined;
-        return prev?.top === line && prev.maxHeight === maxHeight
-          ? prev
-          : { top: line, maxHeight };
-      });
-      if (phoneDock === 'docked') {
-        setHeight((prev) => prev ?? holder.offsetHeight);
-      } else if (!next && !state.pinned) {
-        setHeight(undefined);
-      }
+      if (!next && !state.pinned) setHeight(undefined);
       const nextBox =
         next && !phone.matches
           ? { top: line, left: rect.left, width: rect.width }
@@ -475,7 +446,7 @@ function useQuestionPin(
           setHeight((prev) => prev ?? holder.offsetHeight);
           setCollapsed(true);
         } else {
-          if (phoneDock !== 'docked') setHeight(undefined);
+          setHeight(undefined);
           setCollapsed(state.before);
         }
         setPinned(next);
@@ -518,9 +489,36 @@ function useQuestionPin(
     live.current.openedAt = holderRef.current?.getBoundingClientRect().top ?? 0;
     setCollapsed(!collapsed);
   };
-  const style = pinned ? (box ?? { top: phoneLine }) : dock;
-  const className = pinned ? PINNED : dock ? DOCKED : undefined;
-  return { holderRef, pinned, height, style, className, toggle };
+  useEffect(() => {
+    if (!pinned) return;
+    const root = document.documentElement;
+    root.setAttribute(QUESTION_PINNED_ATTRIBUTE, '');
+    return () => root.removeAttribute(QUESTION_PINNED_ATTRIBUTE);
+  }, [pinned]);
+
+  const style = pinned ? (box ?? { top: phoneLine }) : undefined;
+  return { holderRef, pinned, height, style, toggle };
+}
+
+function useClippedInert() {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const group = ref.current;
+    if (!group) return;
+    const mark = () => {
+      const items = Array.from(group.children) as HTMLElement[];
+      const clips = getComputedStyle(group).overflowY === 'hidden';
+      const firstTop = items[0]?.offsetTop ?? 0;
+      for (const item of items) {
+        item.inert = clips && item.offsetTop > firstTop + item.offsetHeight / 2;
+      }
+    };
+    mark();
+    const observer = new ResizeObserver(mark);
+    observer.observe(group);
+    return () => observer.disconnect();
+  });
+  return ref;
 }
 
 export function useFollowUpSafety() {
@@ -581,13 +579,7 @@ export function SearchRefineQuestion({
   const isPending = isFetching || isWriting;
   const blocking = v2 !== undefined && goesAboveResults(v2, view !== 'none');
   const beside = v2 !== undefined && !blocking;
-  const pin = useQuestionPin(
-    collapsed,
-    setCollapsed,
-    blocking ||
-      view === 'medium' ||
-      (v2 !== undefined && canonicalType(v2.type) === 'urgency'),
-  );
+  const pin = useQuestionPin(collapsed, setCollapsed);
   const [openStripId, setOpenStripId] = useState<string>();
   const measured = wide !== undefined;
   const inSlot = slot === 'above' ? wide === true : wide !== true;
@@ -636,6 +628,7 @@ export function SearchRefineQuestion({
   useEffect(() => {
     if (mine && !pin.pinned) setCollapsed(false);
   }, [question.id, mine]);
+  const optionsRef = useClippedInert();
   const questionRef = useRef<HTMLHeadingElement>(null);
   const moveFocus = useRef(false);
   const lastQuestionId = useRef(question.id);
@@ -765,7 +758,7 @@ export function SearchRefineQuestion({
         style={{ height: pin.height }}
       >
         <div
-          className={pin.className}
+          className={cn(pin.pinned && [PINNED, 'px-2.5 py-1'])}
           style={pin.style}
           data-pinned={pin.pinned || undefined}
         >
@@ -828,29 +821,29 @@ export function SearchRefineQuestion({
     </Button>
   );
 
-  const slim = pin.pinned && wide === true;
-  const compact = pin.pinned && blocking;
-  const folded = collapsed && (!wide || pin.pinned);
   const strip = beside && !pin.pinned && openStripId !== question.id;
+  const line = pin.pinned && collapsed;
+  const closedForm = strip || line;
+  const folded = collapsed && !pin.pinned && !wide;
   const expandable = beside || pin.pinned;
-  const expanded = pin.pinned ? !folded : !strip;
+  const expanded = pin.pinned ? !collapsed : !strip;
   const toggleExpanded = () => {
     if (pin.pinned) pin.toggle();
     else setOpenStripId(strip ? question.id : undefined);
   };
-  const short =
-    strip || compact || (slim && folded)
-      ? shortTitleOf(
-          question.id,
-          canonicalType(v2.type) === 'urgency',
-          i18n.language,
-        )
-      : undefined;
+  const short = closedForm
+    ? shortTitleOf(
+        question.id,
+        canonicalType(v2.type) === 'urgency',
+        i18n.language,
+      )
+    : undefined;
   const title = short
     ? t(short.key, short.fallback, { area: short.area })
     : withShortAreaName(question, (code) => needLabels.get(code));
   const titleId = `refine-question-${slot}`;
   const closed = expandable && !expanded;
+  const wraps = blocking || strip;
 
   return (
     <div
@@ -859,7 +852,12 @@ export function SearchRefineQuestion({
       style={{ height: pin.height }}
     >
       <div
-        className={pin.className}
+        className={cn(
+          pin.pinned && [
+            PINNED,
+            blocking && 'border-primary border border-t-0',
+          ],
+        )}
         style={pin.style}
         data-pinned={pin.pinned || undefined}
       >
@@ -872,6 +870,9 @@ export function SearchRefineQuestion({
             strip && 'flex-row flex-wrap items-center md:py-2',
             folded && 'py-0 lg:pb-0',
             type === 'emergency' || beside ? style.card : BLOCKING_CARD,
+            pin.pinned && 'rounded-none border-0 bg-white py-1.5 md:py-2',
+            line && 'flex-row items-center md:gap-2',
+            line && blocking && 'flex-wrap',
             closed && 'relative',
           )}
           data-type={type}
@@ -886,11 +887,13 @@ export function SearchRefineQuestion({
               'flex items-start gap-1',
               !closed && 'relative',
               strip && 'mr-auto max-md:w-full',
+              line && 'shrink-0 items-center',
+              line && blocking && 'mr-auto max-w-full',
             )}
           >
             {canGoBack && (
               <BackButton
-                className="z-10 mt-[11px] md:-ml-2"
+                className={cn('z-10 md:-ml-2', !line && 'mt-[11px]')}
                 disabled={false}
                 onClick={goBack}
               />
@@ -916,49 +919,53 @@ export function SearchRefineQuestion({
                 data-testid="refine-toggle"
                 onClick={expandable ? toggleExpanded : pin.toggle}
               >
-                <span
-                  className={cn(
-                    'min-w-0 font-semibold',
-                    blocking && !pin.pinned ? 'text-xl' : 'text-lg',
+                <span className="flex min-w-0 flex-col items-start">
+                  <span
+                    className={cn(
+                      'font-semibold',
+                      pin.pinned || beside ? 'text-lg' : 'text-xl',
+                    )}
+                  >
+                    {title}
+                  </span>
+                  {expandable && (
+                    <span
+                      aria-hidden="true"
+                      className="text-muted-foreground text-xs font-normal"
+                      data-testid="refine-expand"
+                    >
+                      {expanded
+                        ? t('v2_collapse', 'Collapse')
+                        : t('v2_click_to_expand', 'Click to expand')}
+                    </span>
                   )}
-                >
-                  {title}
                 </span>
               </Button>
             </h2>
-            {!pin.pinned && (
+            {!closed && (
               <span className="relative z-10">
                 <AnswersInfo key={question.id} answers={question.answers} />
               </span>
             )}
-            {expandable && (
-              <span
-                aria-hidden="true"
-                className="text-primary flex min-h-11 shrink-0 items-center gap-1 text-xs font-semibold"
-                data-testid="refine-expand"
-              >
-                {expanded
-                  ? t('v2_collapse', 'Collapse')
-                  : t('v2_click_to_expand', 'Click to expand')}
-                <ChevronDown
-                  className={cn('size-4', expanded && 'rotate-180')}
-                />
-              </span>
-            )}
           </div>
           <div
-            className={cn('flex flex-col gap-2 md:gap-3', folded && 'hidden')}
+            className={cn(
+              'flex flex-col gap-2 md:gap-3',
+              folded && 'hidden',
+              line && 'min-w-0 flex-1',
+            )}
           >
             <div
+              ref={optionsRef}
               role="group"
               aria-labelledby={titleId}
               className={cn(
                 'flex flex-col gap-2',
-                (strip || compact) && 'flex-row flex-wrap items-center',
-                !strip &&
-                  !compact &&
+                closedForm && 'flex-row flex-wrap items-center',
+                line && !wraps && 'h-11 overflow-hidden',
+                !closedForm &&
                   'grid grid-cols-2 [&>:not([data-testid=option-card])]:col-span-2',
-                strip && '[&>*]:relative [&>*]:z-10',
+                closedForm && '[&>*]:relative [&>*]:z-10',
               )}
             >
               {shownAnswers.map((option) => {
@@ -981,11 +988,11 @@ export function SearchRefineQuestion({
                           : answer([option.label])
                       }
                     >
-                      {question.multi && (on || !compact) && (
+                      {question.multi && (on || !closedForm) && (
                         <PickMark on={on} />
                       )}
                       <span className="flex min-w-0 flex-1 flex-col">
-                        {compact
+                        {line
                           ? shortOptionName(option, i18n.language)
                           : option.label}
                       </span>
@@ -993,8 +1000,8 @@ export function SearchRefineQuestion({
                   </OptionCard>
                 );
               })}
-              {!strip && showMore}
-              {(!v2 || v2.allow_other) && !foldsOther && !strip && !compact && (
+              {!closedForm && showMore}
+              {(!v2 || v2.allow_other) && !foldsOther && !closedForm && (
                 <OtherBox
                   placeholder={
                     v2
@@ -1007,7 +1014,7 @@ export function SearchRefineQuestion({
               <p className="sr-only" role="status">
                 {picks.length > 0 ? `${picks.length} picked.` : ''}
               </p>
-              {!strip && picks.length === 0 && canSayNone && (
+              {!closedForm && picks.length === 0 && canSayNone && (
                 <div className="flex w-full">
                   <Button
                     variant="outline"
@@ -1032,7 +1039,8 @@ export function SearchRefineQuestion({
                 'sticky bottom-[calc(max(1rem,env(safe-area-inset-bottom))+4.5rem)] z-20 flex items-center gap-2 -mx-2 -mb-3 rounded-b-lg border-t px-3 py-2 md:bottom-0 md:-mx-4 md:-mb-4 md:px-4',
                 QUESTION_TINT,
                 pin.pinned && 'bottom-0',
-                strip && 'static m-0 border-0 p-0 md:static md:m-0 md:p-0',
+                closedForm &&
+                  'static m-0 shrink-0 border-0 bg-transparent p-0 md:static md:m-0 md:p-0',
               )}
               data-testid="refine-footer"
             >

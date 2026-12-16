@@ -1088,8 +1088,12 @@ export function v2FilterPairs(
   return [...other, ...filters.slice(0, MAX_FILTER_PAIRS)];
 }
 
-export const pinsToTop = (box: { bottom: number }, pinTop: number) =>
-  box.bottom < pinTop;
+const PIN_VISIBLE_SHARE = 0.15;
+
+export const pinsToTop = (
+  box: { top: number; bottom: number },
+  pinTop: number,
+) => box.bottom - pinTop < (box.bottom - box.top) * PIN_VISIBLE_SHARE;
 
 export const OPTION_LIMIT = 4;
 export const NO_MATCH_OPTION_LIMIT = 3;
