@@ -126,18 +126,30 @@ export function FilterPanel({
     </Sheet>
   );
 
-  if (toolbar) {
+  const ageFilter = showAgeFilter && <AgeFilter />;
+
+  if (v2) {
     return (
-      <div className="w-72 shrink-0 lg:w-96" id="filter-panel">
-        {search}
-        {refine}
-        {sheet(
-          <div className="flex flex-col gap-3 pt-2">
-            <ResultsSortV2 />
-            {showAgeFilter && <AgeFilter />}
-            {renderFilters('sheet')}
-          </div>,
-        )}
+      <div
+        className="w-full self-start p-2.5 md:w-72 md:shrink-0 md:p-0 lg:w-96"
+        id="filter-panel"
+      >
+        <div className="print:hidden">{search}</div>
+        <div className="contents" data-testid="filter-scroll">
+          {refine}
+          {ageFilter && (
+            <div className="mt-3 md:hidden print:hidden">{ageFilter}</div>
+          )}
+        </div>
+        {toolbar
+          ? sheet(
+              <div className="flex flex-col gap-3 pt-2">
+                <ResultsSortV2 />
+                {ageFilter}
+                {renderFilters('sheet')}
+              </div>,
+            )
+          : hasFilterControls && sheet(renderFilters('sheet'))}
       </div>
     );
   }
@@ -150,8 +162,6 @@ export function FilterPanel({
         appConfig.header?.position === 'sticky' &&
           appConfig.newLayout?.enabled &&
           'md:top-38',
-        v2 &&
-          'lg:static lg:flex lg:h-full lg:min-h-0 lg:flex-col lg:self-stretch lg:overflow-hidden',
       )}
       id="filter-panel"
     >
@@ -161,7 +171,7 @@ export function FilterPanel({
           size="sm"
           variant="ghost"
           className={cn(
-            hasFilterControls && !v2 ? 'flex md:hidden' : 'hidden',
+            hasFilterControls ? 'flex md:hidden' : 'hidden',
             'mt-1 gap-1 self-start',
           )}
           onClick={() => setFiltersOpen(true)}
@@ -170,21 +180,10 @@ export function FilterPanel({
           {t('search.filter', 'Filter')}
         </Button>
       </div>
-      <div
-        className={
-          v2
-            ? 'contents lg:scroll-visible lg:relative lg:mt-3 lg:block lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain lg:pr-1'
-            : 'contents'
-        }
-        data-testid="filter-scroll"
-      >
+      <div className="contents" data-testid="filter-scroll">
         {refine}
-        {!v2 && distanceControl}
-        {showAgeFilter && (
-          <div className="mt-3 print:hidden">
-            <AgeFilter />
-          </div>
-        )}
+        {distanceControl}
+        {ageFilter && <div className="mt-3 print:hidden">{ageFilter}</div>}
         {hasFilterControls && (
           <>
             <div className="hidden w-full md:block print:hidden">

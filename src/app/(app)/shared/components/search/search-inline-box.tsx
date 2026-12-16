@@ -470,14 +470,18 @@ export function SearchInlineBox({
         {searchAside}
       </div>
       {belowSearch}
-      {cardHost
-        ? createPortal(
-            <div className="flex flex-col items-start gap-2 rounded-lg border bg-white p-3 shadow-md">
-              {placeControls}
-            </div>,
-            cardHost,
-          )
-        : placeControls}
+      {cardHost ? (
+        createPortal(
+          <div className="flex flex-col items-start gap-2 rounded-lg border bg-white p-3 shadow-md">
+            {placeControls}
+          </div>,
+          cardHost,
+        )
+      ) : (
+        <div className="contents" data-slot="place-controls">
+          {placeControls}
+        </div>
+      )}
     </div>
   );
 }

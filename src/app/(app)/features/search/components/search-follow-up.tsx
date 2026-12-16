@@ -537,8 +537,11 @@ export function SearchRefineQuestion({
   const beside = v2 !== undefined && !blocking;
   const pin = useQuestionPin(collapsed, setCollapsed, blocking);
   const [openStripId, setOpenStripId] = useState<string>();
-  const mine = slot === 'above' ? wide === true : wide !== true;
-  const cssSlot = slot === 'side' && wide === undefined && 'md:hidden';
+  const measured = wide !== undefined;
+  const inSlot = slot === 'above' ? wide === true : wide !== true;
+  const mine = !measured || inSlot;
+  const cssSlot =
+    !measured && (slot === 'above' ? 'max-md:hidden' : 'md:hidden');
   const mineRef = useRef(mine);
   mineRef.current = mine;
   const question: Question = v2
@@ -553,6 +556,7 @@ export function SearchRefineQuestion({
   useEffect(() => {
     if (
       !mine ||
+      !measured ||
       !v2 ||
       view !== 'none' ||
       isPlaceholderData ||
@@ -561,7 +565,7 @@ export function SearchRefineQuestion({
       return;
     shownIds.current.add(v2.id);
     trackQuestionShown(v2);
-  }, [mine, v2?.id, view, isPlaceholderData]);
+  }, [mine, measured, v2?.id, view, isPlaceholderData]);
   const { picks, toggle } = useAnswerPicks(
     question.id,
     preselectedLabels(question),

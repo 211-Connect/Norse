@@ -103,7 +103,11 @@ export function SearchPageShellV2({
         className={
           phoneMap
             ? 'hidden'
-            : 'max-md:contents md:relative md:z-30 md:flex md:items-start md:gap-2 md:border-b md:bg-white md:px-2.5 md:py-2 print:hidden'
+            : cn(
+                'max-md:contents md:relative md:z-30 md:flex md:items-start md:gap-2 md:border-b md:bg-white md:px-2.5 md:py-2 print:hidden',
+                !hideSupplementaryContent &&
+                  'md:[&_[data-slot=place-controls]]:hidden',
+              )
         }
         data-testid="search-toolbar-row"
       >
