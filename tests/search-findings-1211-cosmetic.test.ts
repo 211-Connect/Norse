@@ -55,7 +55,10 @@ test('F9: a caller label (resource page) still names the button and the dialog l
 
 test('F12: the tab header bar has a bottom border and a soft shadow', () => {
   const bar = read('features/search/components/results-toolbar-v2.tsx');
-  const head = bar.slice(0, bar.indexOf('data-testid="results-bar"'));
+  const head = bar.slice(
+    bar.indexOf('ref={barRef}'),
+    bar.lastIndexOf('data-testid="results-bar"'),
+  );
   assert.match(head, /border-b/);
   assert.match(head, /shadow-sm/);
 });

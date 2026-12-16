@@ -24,7 +24,7 @@ test('the results-page question has no Skip button', () => {
 });
 
 test('the results-page footer holds Show more before and after a pick', () => {
-  assert.equal(refine.match(/\{showMore\}/g)?.length, 2);
+  assert.equal(refine.match(/\{showMore\}|&& showMore\}/g)?.length, 2);
   assert.equal(refine.match(/data-testid="show-more-options"/g)?.length, 1);
 });
 

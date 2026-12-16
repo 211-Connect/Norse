@@ -392,6 +392,11 @@
   "v2_question_back": "Volver a la pregunta anterior",
   "v2_clear_answers": "Borrar respuestas",
   "v2_other_own": "Otro: escriba el suyo",
+  "v2_expand": "Ampliar",
+  "v2_collapse": "Contraer",
+  "v2_strip_how_soon": "¿Para cuándo?",
+  "v2_strip_anything_else": "¿Algo más?",
+  "v2_strip_which_help": "¿Qué ayuda de {{area}}?",
   "v2_looks_good": "Se ve bien",
   "map": {
     "controls_label": "Zoom del mapa",

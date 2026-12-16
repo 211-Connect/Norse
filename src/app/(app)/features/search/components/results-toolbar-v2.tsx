@@ -3,6 +3,7 @@
 import { useAtomValue } from 'jotai';
 import dynamic from 'next/dynamic';
 import { type ReactNode, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 
 import {
   needTabsAtom,
@@ -10,6 +11,7 @@ import {
   searchWithoutTab,
   useSelectNeedTab,
 } from '../v2/need-tab-state';
+import { toolbarHostAtom } from '../v2/desktop-slots';
 import { useV2Url } from '../v2/use-v2-search';
 import { useTabScrollMemory } from '../v2/use-tab-scroll-memory';
 import { RESULTS_BAR_BOTTOM_VAR } from '../v2/results-bar-offset';
@@ -30,6 +32,7 @@ export function ResultsToolbarV2({ tools }: { tools: ReactNode }) {
     searchWithoutTab(params.toString()),
   );
   const selectTab = useSelectNeedTab();
+  const host = useAtomValue(toolbarHostAtom);
   useTabScrollMemory();
   const barRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -48,7 +51,24 @@ export function ResultsToolbarV2({ tools }: { tools: ReactNode }) {
       observer.disconnect();
       scroller.style.removeProperty(RESULTS_BAR_BOTTOM_VAR);
     };
-  }, []);
+  }, [host]);
+  const matches = tabs.length > 0 && (
+    <MatchesSelect tabs={tabs} active={active} onSelect={selectTab} />
+  );
+  if (host) {
+    return createPortal(
+      <div
+        className="flex min-w-0 flex-wrap items-center gap-2"
+        data-testid="results-bar"
+      >
+        <NeedTabsFailedNotice failed={failed === true} />
+        {matches && <div className="flex min-w-0">{matches}</div>}
+        <ToolbarFilterButton labelled />
+        <div className="ml-auto flex shrink-0 items-center gap-2">{tools}</div>
+      </div>,
+      host,
+    );
+  }
   return (
     <div
       ref={barRef}
@@ -59,9 +79,7 @@ export function ResultsToolbarV2({ tools }: { tools: ReactNode }) {
       <NeedTabsFailedNotice failed={failed === true} />
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
         <ResultsSortV2 />
-        {tabs.length > 0 && (
-          <MatchesSelect tabs={tabs} active={active} onSelect={selectTab} />
-        )}
+        {matches}
         <span
           className="bg-control-border h-5 w-px shrink-0 md:hidden"
           aria-hidden="true"

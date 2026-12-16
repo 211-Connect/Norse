@@ -17,7 +17,6 @@ import {
 import {
   goesAboveResults,
   BLOCKING_OPTION_LIMIT,
-  questionSlotOf,
 } from '../src/app/(app)/features/search/v2/v2-contract';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -212,33 +211,6 @@ test('F13 (results): shared v1 results components import v2 parts only through n
       file,
     );
   }
-});
-
-const slot = (over: Partial<Parameters<typeof questionSlotOf>[0]>) =>
-  questionSlotOf({
-    blocking: true,
-    crisisPrompt: false,
-    scrolledPast: false,
-    wide: true,
-    ...over,
-  });
-
-test('a blocking question sits above the results until scrolled past', () => {
-  assert.equal(slot({}), 'above');
-  assert.equal(slot({ scrolledPast: true }), 'side');
-});
-
-test('a beside question and a phone use the side slot', () => {
-  assert.equal(slot({ blocking: false }), 'side');
-  assert.equal(slot({ wide: false }), 'side');
-  assert.equal(slot({ wide: undefined }), 'side');
-});
-
-test('the crisis prompt stays above on wide screens, even scrolled past', () => {
-  assert.equal(
-    slot({ blocking: false, crisisPrompt: true, scrolledPast: true }),
-    'above',
-  );
 });
 
 test('a blocking question shows 3 options before Show more', () => {

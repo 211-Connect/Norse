@@ -41,3 +41,7 @@
     bottom: calc(max(1rem, env(safe-area-inset-bottom)) + 3.75rem);
   }
 }
+
+.map-location-card:not(:empty) ~ * .map-zoom {
+  top: 4.75rem;
+}

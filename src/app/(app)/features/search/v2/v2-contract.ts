@@ -200,19 +200,6 @@ export const goesAboveResults = (q: PlacementInput, inCrisis: boolean) =>
 
 export type QuestionSlot = 'above' | 'side';
 
-export const questionSlotOf = ({
-  blocking,
-  crisisPrompt,
-  scrolledPast,
-  wide,
-}: {
-  blocking: boolean;
-  crisisPrompt: boolean;
-  scrolledPast: boolean;
-  wide: boolean | undefined;
-}): QuestionSlot =>
-  wide && (crisisPrompt || (blocking && !scrolledPast)) ? 'above' : 'side';
-
 export const isSoftEmergency = (q?: PlacementInput) =>
   Boolean(q) && placementOf(q!) !== 'popup';
 

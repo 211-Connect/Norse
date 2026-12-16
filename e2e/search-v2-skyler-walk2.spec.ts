@@ -46,7 +46,7 @@ test.describe('Skyler walk 2 at 1280px', () => {
   test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
   test.use({ viewport: { width: 1280, height: 800 } });
 
-  test('the sticky question header sticks under the results bar, never over it', async ({
+  test('a question scrolled past pins as a slim bar under the results bar, with Expand', async ({
     page,
   }) => {
     await page.goto(searchUrl('food and rent'), { waitUntil: 'networkidle' });
@@ -54,34 +54,20 @@ test.describe('Skyler walk 2 at 1280px', () => {
       .getByTestId('search-refine-question')
       .filter({ visible: true });
     await expect(question).toHaveCount(1, { timeout: SEARCH_NAV_TIMEOUT_MS });
-    await scrollResults(page, 150);
-    const header = question.locator('[data-sticky-top]').first();
-    const headerTop = await header.evaluate(
-      (el) => el.getBoundingClientRect().top,
-    );
-    expect(headerTop).toBeGreaterThanOrEqual(
+    const expand = question.getByTestId('refine-expand');
+    await expect(expand).toHaveCount(0);
+    await scrollResults(page, 900);
+    await expect(expand).toBeVisible();
+    const top = () => question.evaluate((el) => el.getBoundingClientRect().top);
+    expect(await top()).toBeGreaterThanOrEqual(
       (await bottom(page, 'results-bar')) - 1,
     );
-  });
-
-  test('a scrolled-past question shows its title in the left rail, not above the results', async ({
-    page,
-  }) => {
-    await page.goto(searchUrl('food and rent'), { waitUntil: 'networkidle' });
-    await expect(
-      page.getByTestId('search-refine-question').filter({ visible: true }),
-    ).toHaveCount(1, { timeout: SEARCH_NAV_TIMEOUT_MS });
-    await scrollResults(page, 400);
-    const rail = page.locator('#filter-panel');
-    await expect(rail.getByTestId('refine-toggle')).toBeVisible();
-    await expect(rail.getByTestId('refine-toggle')).toHaveText(/\w/);
-    await expect(page.getByTestId('question-dock')).toHaveCount(0);
-    await expect(
-      page
-        .locator('#search-container')
-        .getByTestId('search-refine-question')
-        .filter({ visible: true }),
-    ).toHaveCount(0);
+    const slim = (await question.boundingBox())!.height;
+    await expand.click();
+    await expect(question.getByTestId('option-card').first()).toBeVisible();
+    expect((await question.boundingBox())!.height).toBeGreaterThan(slim);
+    await scrollResults(page, 0);
+    await expect(expand).toHaveCount(0);
   });
 
   test('the crisis and emergency line row has no white background when the search box is focused', async ({

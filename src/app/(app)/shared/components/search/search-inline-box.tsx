@@ -5,10 +5,12 @@ import { useAtomValue, useSetAtom } from 'jotai';
 import { ArrowUp, Loader2, MapPin, MapPinned, Search } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { ReactNode, useEffect, useRef, useState, useTransition } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
 import { searchClearedAtom } from '@/app/(app)/features/search/components/search-follow-up';
 import { useNavigateAiSearch } from '@/app/(app)/features/search/hooks';
+import { locationCardHostAtom } from '@/app/(app)/features/search/v2/desktop-slots';
 import {
   blocksResultsWithoutLocation,
   canSubmitSearch,
@@ -212,6 +214,7 @@ export function SearchInlineBox({
   });
 
   const setCleared = useSetAtom(searchClearedAtom);
+  const cardHost = useAtomValue(locationCardHostAtom);
 
   const onChange = (value: string) => {
     if (!value.trim()) setCleared(true);
@@ -285,6 +288,83 @@ export function SearchInlineBox({
     closeLocation();
     void submit();
   }, [placeRetry]);
+
+  const placeControls = (
+    <>
+      {locationError && (
+        <p role="alert" className="text-red-700 text-sm font-semibold">
+          Add your location to continue. We can only show services where you
+          are.
+        </p>
+      )}
+      {unknownPlaceError && unknownPlace && (
+        <p role="alert" className="text-red-700 text-sm font-semibold">
+          {t('search.place_not_found')}
+        </p>
+      )}
+      <div className="flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        {editingLocation ? (
+          <div
+            className="w-full"
+            ref={locationRef}
+            onInput={(event) => {
+              uncommittedPlace.current = Boolean(
+                (event.target as HTMLInputElement).value.trim(),
+              );
+            }}
+            onKeyDownCapture={(event) => {
+              if (event.key !== 'Escape') return;
+              event.stopPropagation();
+              dropClearedLocation();
+              closeLocation();
+            }}
+          >
+            <LocationSearchBar
+              inputId={LOCATION_INPUT_ID}
+              className="w-full"
+              anchorList="input"
+              commitAfterLoad
+              rankEverywhere
+              commitRef={commitRef}
+              onCommitted={placeCommitted}
+              onUncommitted={(typed) => {
+                lastLocation.current = typed;
+                uncommittedPlace.current = Boolean(typed.trim());
+              }}
+            />
+          </div>
+        ) : (
+          <button
+            ref={locationButtonRef}
+            type="button"
+            aria-label={
+              shownPlace
+                ? `Change location, now ${shownPlace}`
+                : 'Add your location'
+            }
+            className="text-primary relative flex min-w-0 flex-1 basis-0 cursor-pointer items-center gap-1.5 text-sm font-medium text-left after:absolute after:inset-x-0 after:-inset-y-3 after:content-['']"
+            onClick={openLocation}
+          >
+            <MapPin className="size-4 shrink-0" aria-hidden="true" />
+            <span className="truncate">
+              {shownPlace || 'Add your location'}
+            </span>
+          </button>
+        )}
+        {locationAside}
+      </div>
+      {appliedTown && !editingLocation && (
+        <div className="text-muted-foreground -mt-1 flex items-start gap-1.5 text-sm">
+          <MapPinned className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <TypedTownLineView
+            line={appliedTown}
+            savedPlace={params?.get('location')}
+            onChange={write}
+          />
+        </div>
+      )}
+    </>
+  );
 
   return (
     <div className="group/bar flex w-full min-w-0 flex-col items-start gap-3">
@@ -389,79 +469,15 @@ export function SearchInlineBox({
         </form>
         {searchAside}
       </div>
-      {locationError && (
-        <p role="alert" className="text-red-700 text-sm font-semibold">
-          Add your location to continue. We can only show services where you
-          are.
-        </p>
-      )}
-      {unknownPlaceError && unknownPlace && (
-        <p role="alert" className="text-red-700 text-sm font-semibold">
-          {t('search.place_not_found')}
-        </p>
-      )}
       {belowSearch}
-      <div className="flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        {editingLocation ? (
-          <div
-            className="w-full"
-            ref={locationRef}
-            onInput={(event) => {
-              uncommittedPlace.current = Boolean(
-                (event.target as HTMLInputElement).value.trim(),
-              );
-            }}
-            onKeyDownCapture={(event) => {
-              if (event.key !== 'Escape') return;
-              event.stopPropagation();
-              dropClearedLocation();
-              closeLocation();
-            }}
-          >
-            <LocationSearchBar
-              inputId={LOCATION_INPUT_ID}
-              className="w-full"
-              anchorList="input"
-              commitAfterLoad
-              rankEverywhere
-              commitRef={commitRef}
-              onCommitted={placeCommitted}
-              onUncommitted={(typed) => {
-                lastLocation.current = typed;
-                uncommittedPlace.current = Boolean(typed.trim());
-              }}
-            />
-          </div>
-        ) : (
-          <button
-            ref={locationButtonRef}
-            type="button"
-            aria-label={
-              shownPlace
-                ? `Change location, now ${shownPlace}`
-                : 'Add your location'
-            }
-            className="text-primary relative flex min-w-0 flex-1 basis-0 cursor-pointer items-center gap-1.5 text-sm font-medium text-left after:absolute after:inset-x-0 after:-inset-y-3 after:content-['']"
-            onClick={openLocation}
-          >
-            <MapPin className="size-4 shrink-0" aria-hidden="true" />
-            <span className="truncate">
-              {shownPlace || 'Add your location'}
-            </span>
-          </button>
-        )}
-        {locationAside}
-      </div>
-      {appliedTown && !editingLocation && (
-        <div className="text-muted-foreground -mt-1 flex items-start gap-1.5 text-sm">
-          <MapPinned className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-          <TypedTownLineView
-            line={appliedTown}
-            savedPlace={params?.get('location')}
-            onChange={write}
-          />
-        </div>
-      )}
+      {cardHost
+        ? createPortal(
+            <div className="flex flex-col items-start gap-2 rounded-lg border bg-white p-3 shadow-md">
+              {placeControls}
+            </div>,
+            cardHost,
+          )
+        : placeControls}
     </div>
   );
 }

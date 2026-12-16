@@ -59,14 +59,14 @@ test('B4/B5: only emergency and urgency questions are urgent; need questions sta
   assert.equal(isUrgentQuestion({ type: undefined as never }), false);
 });
 
-test('B4: the results column renders the urgent slot; the side panel the rest', () => {
+test('B4: a computer renders every question in the results column, a phone in the panel', () => {
   const results = read(
     `${APP}features/search/components/render-results-v2.tsx`,
   );
   assert.match(results, /<SearchRefineQuestion slot="above" \/>/);
   const card = read(`${APP}features/search/components/search-follow-up.tsx`);
   assert.match(card, /const blocking = [^;]*goesAboveResults\(v2,/);
-  assert.match(card, /const current = questionSlotOf\(\{/);
+  assert.match(card, /slot === 'above' \? wide === true : wide !== true/);
 });
 
 test('B6: /find has no Skip question and keeps no skipped list in memory', () => {
@@ -82,7 +82,7 @@ test('B7/B8: no pick-all hint, chevron, back arrow, counts or add-more line', ()
     const src = read(`${APP}${file}`);
     assert.doesNotMatch(
       src,
-      /Pick all that fit|ChevronDown|ChevronLeft|<OptionCount|refine-back|guide-back"|Add more about your situation/,
+      /Pick all that fit|ChevronLeft|<OptionCount|refine-back|guide-back"|Add more about your situation/,
       file,
     );
   }

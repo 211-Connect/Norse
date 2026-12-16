@@ -217,13 +217,10 @@ test('landing close: focus goes to the home search box, after the path is home',
   assert.match(landing, /new URL\(document\.URL\)\.pathname === path/);
 });
 
-test('refine card: quiet questions start collapsed on a phone only', () => {
+test('refine card: a beside-results question is a short strip with Expand', () => {
   const src = read(`${APP}features/search/components/search-follow-up.tsx`);
-  assert.match(src, /const quiet = !v2 \|\| styleOf\(v2\) === 'subtle';/);
-  assert.match(
-    src,
-    /if \(quiet && !blocking && window\.matchMedia\(PHONE_QUERY\)\.matches\) \{\s*setCollapsed\(true\);/,
-  );
+  assert.match(src, /const strip = beside && !pin\.pinned/);
+  assert.match(src, /data-testid="refine-expand"/);
 });
 
 test('the emergency popup is gone: the guide and refine card use the crisis view', () => {

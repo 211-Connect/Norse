@@ -74,10 +74,7 @@ test('crisis results: Show fewer sits after the extra lines', () => {
 
 test('the Matches select sits in the Sort row at every width', () => {
   const src = read('results-toolbar-v2.tsx');
-  assert.match(
-    src,
-    /<ResultsSortV2 \/>\s*\{tabs\.length > 0 && \(\s*<MatchesSelect/,
-  );
+  assert.match(src, /<ResultsSortV2 \/>\s*\{matches\}/);
   assert.doesNotMatch(
     read('matches-select.tsx'),
     /max-md:hidden"\s+data-testid="matches-select"|hidden md:/,

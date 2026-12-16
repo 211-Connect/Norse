@@ -1365,7 +1365,7 @@ export function Map({
             aria-label={t('map.controls_label', { defaultValue: 'Map zoom' })}
             data-testid="map-zoom-controls"
             data-map-control=""
-            className="bg-card/95 text-card-foreground absolute top-2 right-2 flex flex-col overflow-hidden rounded-md border shadow-sm print:hidden"
+            className="map-zoom bg-card/95 text-card-foreground absolute top-2 right-2 flex flex-col overflow-hidden rounded-md border shadow-sm print:hidden"
           >
             <button
               type="button"
