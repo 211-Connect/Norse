@@ -243,6 +243,7 @@ export function AnswersInfo({
         aria-describedby={undefined}
         closeLabel={t('call_to_action.close', 'Close')}
         overlayClassName="bg-black/20 backdrop-blur-none"
+        flyIn={false}
         className="max-w-sm gap-2 bg-white p-4"
         data-testid="answers-info-popover"
       >
@@ -271,10 +272,7 @@ export function OptionCard({
 }) {
   return (
     <div
-      className={cn(
-        'flex flex-col rounded-lg bg-white shadow-[0_1px_4px_rgba(0,0,0,0.2)]',
-        className,
-      )}
+      className={cn('flex flex-col rounded-lg bg-gray-100', className)}
       data-testid="option-card"
     >
       {children}

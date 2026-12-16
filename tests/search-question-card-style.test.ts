@@ -22,10 +22,18 @@ test('question cards are white', () => {
   assert.match(refine, /card: 'border-red-700 bg-white'/);
 });
 
-test('an answer is borderless on white with a small shadow', () => {
-  assert.match(optionCard, /bg-white/);
-  assert.match(optionCard, /shadow-\[/);
+test('an answer is borderless light grey with no shadow', () => {
+  assert.match(optionCard, /bg-gray-100/);
+  assert.doesNotMatch(optionCard, /shadow/);
   assert.doesNotMatch(optionCard, /\bborder\b/);
+});
+
+test('/find shows the answers in two columns', () => {
+  assert.match(guide, /onPage\s*\?\s*'grid grid-cols-2 /);
+});
+
+test('/find has no payoff line', () => {
+  assert.doesNotMatch(guide, /find-payoff|v2_answer_payoff/);
 });
 
 test('a tick changes only the check box', () => {
@@ -45,4 +53,10 @@ test('one info button per question explains every answer', () => {
 
 test('the info popover dims the page only a little', () => {
   assert.match(refine, /overlayClassName="bg-black\/20 backdrop-blur-none"/);
+});
+
+test('the info popover appears centred, with no fly-in', () => {
+  assert.match(refine, /flyIn=\{false\}/);
+  const dialog = read('shared/components/ui/dialog.tsx');
+  assert.match(dialog, /flyIn &&\s*'[^']*slide-in-from-top/);
 });
