@@ -126,7 +126,7 @@ test('find actions: no Skip button, None of these left, Show results right', () 
 
 test('question box: larger text and a stronger background', () => {
   const card = read(`${APP}features/search/components/search-follow-up.tsx`);
-  assert.match(card, /card: 'border-blue-200 bg-blue-50'/);
+  assert.match(card, /card: 'border-primary\/25 bg-primary\/5'/);
   assert.match(card, /'min-w-0 text-lg font-semibold'/);
 });
 

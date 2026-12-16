@@ -171,10 +171,10 @@ export function OtherBox({
   );
 }
 
-const BLOCKING_CARD = 'border-blue-600 bg-blue-200';
+const BLOCKING_CARD = 'border-primary bg-primary/25';
 
 const QUIET = {
-  card: 'border-blue-200 bg-blue-50',
+  card: 'border-primary/25 bg-primary/5',
   label: 'text-primary',
   button: 'border-control-border bg-white',
 };

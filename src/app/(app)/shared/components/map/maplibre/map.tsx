@@ -21,7 +21,11 @@ import { useAtomValue, useSetAtom } from 'jotai';
 import { useEffect, useRef, useState } from 'react';
 
 import { cameraDuration } from './camera-duration';
-import { isInsidePadding, measureControlPadding } from './control-padding';
+import {
+  isInsidePadding,
+  measureControlPadding,
+  withInnerMargin,
+} from './control-padding';
 import { createPortal, flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
@@ -304,6 +308,16 @@ export function Map({
       Math.hypot(to.x - from.x, to.y - from.y) / screen,
       (zoomTo ?? map.getZoom()) - map.getZoom(),
     );
+  };
+
+  const pinPadding = () => {
+    const controls = measureControlPadding(mapContainer.current);
+    const element = mapContainer.current;
+    if (!isV2 || !element) return controls;
+    return withInnerMargin(controls, {
+      width: element.clientWidth,
+      height: element.clientHeight,
+    });
   };
 
   const fitFrame = (
@@ -783,7 +797,7 @@ export function Map({
     const padding = measureControlPadding(mapContainer.current);
     if (fittedCount > 0 && fittedCount <= 2) {
       // Zoom level for single or two markers
-      fitFrame(target, { padding, maxZoom: 15 });
+      fitFrame(target, { padding: pinPadding(), maxZoom: 15 });
     } else if (fittedCount > 0) {
       // Add maximum zoom constraint for multiple locations
       fitFrame(target, { padding, maxZoom: 13 });
@@ -912,7 +926,7 @@ export function Map({
     if (point && isValidCoordinate(point.coordinates)) {
       const [targetLng, targetLat] = point.coordinates as [number, number];
       const target: [number, number] = [targetLng, targetLat];
-      const padding = measureControlPadding(mapContainer.current);
+      const padding = pinPadding();
       const { clientWidth: width, clientHeight: height } = map.getContainer();
       if (
         !hoverRestoreRef.current &&
