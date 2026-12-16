@@ -25,6 +25,7 @@ export interface ServiceAreaGeoJSON {
 }
 
 type MapRendererProps = {
+  onAddLocation?: (coordinates: [number, number]) => void;
   markers?: MarkerDef[]; // made optional; component will default to []
   serviceArea?: ServiceAreaGeoJSON;
   /** The visitor's device, green. Omitted: the one the search dialog read. */
@@ -110,6 +111,7 @@ const MapRenderer = (props: MapRendererProps) => {
           framePoints={props.framePoints}
           renderPinCard={props.renderPinCard}
           framePerson={props.framePerson}
+          onAddLocation={props.onAddLocation}
         />
       </div>
     </div>

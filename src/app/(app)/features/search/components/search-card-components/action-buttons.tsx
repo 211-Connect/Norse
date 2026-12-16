@@ -26,6 +26,7 @@ import { roundedMilesText } from '../../utils/fold-miles';
 import { addressLineSaysVirtual } from '../../utils/virtual';
 import { ActionTooltip, websiteHost } from './action-tooltip';
 import { useCompactCard } from './compact-card-context';
+import { CardOpenButton } from './card-open-button';
 import { DetailsLink } from './details-link';
 import { SearchCardComponentProps } from './types';
 
@@ -68,17 +69,21 @@ export function ActionButtonsComponent({
 
   const roundedDistance = roundedMilesText(distance);
 
-  const detailsLink = (
-    <DetailsLink
-      result={result}
-      className={cn(
-        compact ? 'min-h-8 w-full gap-1 px-1 py-2' : 'flex-1 gap-1',
-        'text-primary',
-        buttonVariants({
-          variant: compact ? 'highlight' : viewDetailsButtonVariant,
-        }),
-      )}
+  const detailsClassName = cn(
+    compact ? 'min-h-8 w-full gap-1 px-1 py-2' : 'flex-1 gap-1',
+    'text-primary',
+    buttonVariants({
+      variant: compact ? 'highlight' : viewDetailsButtonVariant,
+    }),
+  );
+  const detailsLink = compact ? (
+    <CardOpenButton
+      cardId={result._id}
+      name={result.name}
+      className={detailsClassName}
     />
+  ) : (
+    <DetailsLink result={result} className={detailsClassName} />
   );
 
   const withTooltip = (text: string, node: ReactNode, copyValue?: string) =>

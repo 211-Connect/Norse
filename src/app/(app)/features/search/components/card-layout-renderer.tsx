@@ -17,6 +17,7 @@ import {
   getSearchCardComponentById,
   shouldSearchCardComponentRender,
 } from './card-component-registry';
+import { CardDetails } from './card-details';
 import { CompactCardContext } from './search-card-components/compact-card-context';
 
 interface CardLayoutRendererProps {
@@ -133,6 +134,12 @@ export function CardLayoutRenderer({
             >
               {distance}
             </p>
+          )}
+          {compact && (
+            <CardDetails
+              result={result}
+              shownIds={itemsToRender.map((item) => item.componentId)}
+            />
           )}
           {footer}
         </CardContent>

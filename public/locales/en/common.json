@@ -42,6 +42,8 @@
     "radius_based_within_one": "based within {{count}} mile of it",
     "radius_based_within_other": "based within {{count}} miles of it",
     "radius_any_distance": "from any distance",
+    "no_address_here": "No address found there. Try another place.",
+    "add_location_here": "Add your location here",
     "add_my_location": "Add my location",
     "back": "Back",
     "hero_title": "Search for resources",
@@ -92,6 +94,8 @@
     "query_at_limit": "You reached the limit of 500 characters."
   },
   "call_to_action": {
+    "open_full_page": "Open full page",
+    "see_less": "See less",
     "call": "Call",
     "view_website": "Website",
     "get_directions": "Directions",
