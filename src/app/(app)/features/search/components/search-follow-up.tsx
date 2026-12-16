@@ -19,8 +19,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/app/(app)/shared/components/ui/dialog';
-import {
-} from '@/app/(app)/shared/lib/constants';
+import {} from '@/app/(app)/shared/lib/constants';
 import { cn } from '@/app/(app)/shared/lib/utils';
 
 import { scrollToQuestionTop } from '../utils/scroll-to-question';
