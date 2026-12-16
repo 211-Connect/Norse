@@ -146,7 +146,8 @@ const ZOOM_BUTTON =
 /** The point a result card stands for: its own pin, or the shared address it is at. */
 const findLinkedPoint = (points: MarkerDef[], cardId: string) =>
   points.find((point) => (point.cardId ?? point.id) === cardId) ??
-  points.find((point) => point.memberIds?.includes(cardId));
+  points.find((point) => point.memberIds?.includes(cardId)) ??
+  points.find((point) => point.id === cardId);
 
 const getCoreBounds = (coordinates: [number, number][], central: boolean) => {
   const extent = central
