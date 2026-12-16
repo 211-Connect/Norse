@@ -76,6 +76,8 @@
   "map_legend_pin": "Resultado",
   "need_tabs_every": "Todas las necesidades",
   "sort_and_filter": "Ordenar y filtrar",
+  "matches_count_one": "{{formatted}} resultado",
+  "matches_count_other": "{{formatted}} resultados",
   "matches_label": "Coincidencias",
   "radius_hint_point_any": "Se muestran servicios que atienden esta ubicación, estén donde estén.",
   "radius_hint_point": "Se muestran servicios que atienden esta ubicación y están a menos de {{miles}} millas de ella.",

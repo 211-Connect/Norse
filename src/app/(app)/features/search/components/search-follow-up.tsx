@@ -181,13 +181,12 @@ export function OtherBox({
   );
 }
 
-export const QUESTION_TINT =
-  'bg-[color-mix(in_srgb,hsl(var(--primary))_6%,white)]';
+export const QUESTION_TINT = 'bg-white';
 
 const BLOCKING_CARD = `border-primary ${QUESTION_TINT}`;
 
 const QUIET = {
-  card: `border-primary/25 ${QUESTION_TINT}`,
+  card: `border-transparent ${QUESTION_TINT}`,
   label: 'text-primary',
   button: '',
 };

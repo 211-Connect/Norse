@@ -47,7 +47,7 @@ test('the radius wording stays true for each kind of place', () => {
   assert.equal(say('county:53033', 0), 'within county lines');
   assert.equal(say('zip:98101', 0), 'within this ZIP code');
   assert.equal(say('state:WA', 0), 'within the state');
-  assert.equal(say('zip:98101', 2), 'and {{count}} miles around it');
+  assert.equal(say('zip:98101', 2), 'within {{count}} miles');
   assert.equal(say(null, 2), 'based within {{count}} miles of it');
   assert.equal(say(null, 0), 'from any distance');
 });

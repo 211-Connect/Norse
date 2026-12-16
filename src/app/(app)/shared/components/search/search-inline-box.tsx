@@ -75,6 +75,11 @@ const SCROLL_CAPTURE = { capture: true, passive: true } as const;
 
 const PHONE_BAR_PADDING_PX = 6;
 
+const COUNTRY_SUFFIX = /,\s*(United States( of America)?|USA|Estados Unidos)$/i;
+
+const withoutCountry = <T extends string | null | undefined>(place: T) =>
+  place?.replace(COUNTRY_SUFFIX, '') as T;
+
 export function SearchInlineBox({
   belowSearch,
   locationAside,
@@ -101,7 +106,7 @@ export function SearchInlineBox({
   const { write } = useV2Navigate();
   const town = typedTownLine(data);
   const appliedTown = town?.kind === 'applied' ? town : null;
-  const shownPlace = appliedTown?.place ?? searchLocation;
+  const shownPlace = withoutCountry(appliedTown?.place ?? searchLocation);
   const requireLocation = useFlag('requireUserLocation');
   const [locationError, setLocationError] = useState(false);
   const userCoordinates = useAtomValue(userCoordinatesAtom);
@@ -388,10 +393,13 @@ export function SearchInlineBox({
                   ? `Change location, now ${shownPlace}`
                   : 'Add your location'
               }
-              className="text-primary relative min-w-0 cursor-pointer text-left font-medium underline after:absolute after:inset-x-0 after:-inset-y-3 after:content-['']"
+              className="text-primary relative max-w-full min-w-0 cursor-pointer text-left font-medium underline after:absolute after:inset-x-0 after:-inset-y-3 after:content-['']"
+              title={shownPlace || undefined}
               onClick={openLocation}
             >
-              {shownPlace || 'Add your location'}
+              <span className="block truncate">
+                {shownPlace || 'Add your location'}
+              </span>
             </button>
           </>
         )}

@@ -36,7 +36,7 @@ export function MatchesSelect({
   const { t } = useTranslation('page-search');
   const label = t('matches_label', 'Matches');
   const selected = tabs.find((tab) => tab.key === active);
-  const { start, end, total, totalText } = useResultRange();
+  const { total, totalText } = useResultRange();
   if (total <= 0) return null;
   const name =
     selected?.label ?? t('need_tabs_all', { defaultValue: 'All results' });
@@ -48,8 +48,15 @@ export function MatchesSelect({
   const summary = (
     <span className="flex min-w-0 items-center gap-1 whitespace-nowrap">
       <span className="truncate">{name}</span>
-      <span className="shrink-0">
-        · {end - start + 1} {t('of')} {totalText}
+      <span className="shrink-0" aria-hidden="true">
+        · {totalText}
+      </span>
+      <span className="sr-only">
+        {t('matches_count', {
+          count: total,
+          formatted: totalText,
+          defaultValue: '{{formatted}} results',
+        })}
       </span>
     </span>
   );

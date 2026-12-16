@@ -17,7 +17,7 @@ export function radiusPhrase(
     if (miles > 0) {
       return {
         key: 'search.radius_around',
-        fallback: 'and {{count}} miles around it',
+        fallback: 'within {{count}} miles',
         count: miles,
       };
     }
@@ -32,4 +32,18 @@ export function radiusPhrase(
         count: miles,
       }
     : { key: 'search.radius_any_distance', fallback: 'from any distance' };
+}
+
+export function radiusLead(
+  region: string | null | undefined,
+  miles: number,
+): RadiusPhrase {
+  if (isRegionId(region)) {
+    return miles > 0
+      ? { key: 'search.lead_and_places', fallback: 'and places' }
+      : { key: 'search.lead_searching', fallback: 'searching' };
+  }
+  return miles > 0
+    ? { key: 'search.lead_and_are', fallback: 'and are' }
+    : { key: 'search.lead_and_come', fallback: 'and come' };
 }

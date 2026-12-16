@@ -15,7 +15,7 @@ import {
   DISTANCE_SELECT_CONTENT_ID,
   DISTANCE_SELECT_TRIGGER_ID,
 } from '../../lib/aria-constants';
-import { radiusPhrase } from '../../lib/radius-phrase';
+import { radiusLead, radiusPhrase } from '../../lib/radius-phrase';
 import { persistSearchDistancePreference } from '../../lib/search-distance-preference';
 import { cn } from '../../lib/utils';
 import {
@@ -94,6 +94,7 @@ export function DistanceSelect({
     const { key, fallback, count } = radiusPhrase(region, current ?? 0);
     return t(key, { defaultValue: fallback, count });
   };
+  const lead = radiusLead(region, current ?? 0);
   const formatDistance = (value: string) =>
     value === '0'
       ? formatNoDistance()
@@ -112,7 +113,16 @@ export function DistanceSelect({
   };
 
   return (
-    <div className={cn('flex items-center gap-2', className)}>
+    <div
+      className={cn(
+        'flex items-center gap-2',
+        compact && 'flex-wrap gap-x-1',
+        className,
+      )}
+    >
+      {compact && hasLocation && (
+        <span>{t(lead.key, { defaultValue: lead.fallback })}</span>
+      )}
       <Select
         a11yLabel={
           <Label
