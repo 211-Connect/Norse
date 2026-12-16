@@ -11,7 +11,7 @@ export type Break = {
   name: string;
   check: string;
   assertion: string;
-  apply: (reply: Reply) => Reply;
+  apply: (reply: Reply, url: URL) => Reply;
 };
 
 const edit = (reply: Reply, change: (body: V2Body) => void): Reply => {
@@ -35,12 +35,71 @@ const wrongArea = (check: string, area: string): Break => ({
     }),
 });
 
+type Hits = V2Body['search']['hits']['hits'];
+
+const when =
+  (
+    matches: (url: URL) => boolean,
+    change: (hits: Hits) => void,
+  ): Break['apply'] =>
+  (reply, url) =>
+    matches(url) ? editHits(reply, change) : reply;
+
+const param = (url: URL, key: string) => url.searchParams.get(key);
+const isSearch = (url: URL) => url.pathname === '/api/v2-search';
+const isPage = (url: URL) => isSearch(url) && param(url, 'limit') !== '300';
+const isDistanceSort = (url: URL) => param(url, 'sort') === 'distance';
+
+const positionIds = (hits: Hits) =>
+  hits.forEach((hit, i) => {
+    hit._id = `position-${i}`;
+  });
+
+const movedFarAway = (hits: Hits) => {
+  for (const hit of hits) {
+    hit._source.location = { point: { coordinates: [0, 0] } };
+  }
+};
+
+const noPointFirst = (hits: Hits) => {
+  if (hits[0]) {
+    hits.unshift({
+      _id: 'no-point',
+      _source: { ...hits[0]._source, location: null },
+    });
+  }
+};
+
+const reversedKeepingNoPointLast = (hits: Hits) => {
+  hits.reverse();
+  hits.sort(
+    (a, b) =>
+      Number(!a._source.location?.point) - Number(!b._source.location?.point),
+  );
+};
+
+const withoutNearest = (hits: Hits) => {
+  const nearest = String(hits[0]?._source.location?.point?.coordinates);
+  const rest = hits.filter(
+    (hit) => String(hit._source.location?.point?.coordinates) !== nearest,
+  );
+  hits.splice(0, hits.length, ...rest);
+};
+
 const FOOD = '"food" returns N-FOD results';
 const ZIP = 'a ZIP code alone returns results';
 const CRISIS = '"suicide crisis" gives 911 and 988';
 const CALM = 'a calm query gives no crisis pin';
 const TOWN = 'a town in the query returns results in that town';
-const NEARBY = 'a location search returns near results ordered by distance';
+const RADIUS = 'a radius holds only results inside it';
+const SUBSET = 'a smaller radius holds nothing the larger one lacks';
+const NEAREST = 'nearest first from a point, over three pages';
+const SORT_SET = 'nearest first adds no result that best match lacks';
+const AREA = 'nearest first in an area counts from its outline';
+const TOWN_POINT = 'a town search differs from a point search in it';
+const FAR = 'two far places give different top results';
+const TOPIC = 'a topic pick gives results and asks no question';
+const DESCRIPTIONS = 'every answer of a need question has a description';
 const PAGING = 'page 2 does not repeat page 1';
 const TENANT = 'every result belongs to this tenant';
 const NONSENSE = 'nonsense text returns the no-match path';
@@ -76,10 +135,12 @@ export const BREAKS: Break[] = [
     name: 'town ignored',
     check: TOWN,
     assertion: 'town results in the top 10',
-    apply: (reply) =>
-      editHits(reply, (hits) => {
+    apply: when(
+      (url) => param(url, 'query')?.startsWith('food in ') === true,
+      (hits) => {
         for (const hit of hits) delete hit._source.location;
-      }),
+      },
+    ),
   },
   {
     name: 'empty results',
@@ -133,8 +194,23 @@ export const BREAKS: Break[] = [
       }),
   },
   {
+    name: 'result outside the radius',
+    check: RADIUS,
+    assertion: 'results farther than 10 miles',
+    apply: when(isSearch, movedFarAway),
+  },
+  {
+    name: 'result dropped from the larger radius',
+    check: SUBSET,
+    assertion: 'results within 5 miles missing within 25 miles',
+    apply: when(
+      (url) => param(url, 'distance') === '25',
+      (hits) => hits.splice(0, 1),
+    ),
+  },
+  {
     name: 'request location ignored',
-    check: NEARBY,
+    check: NEAREST,
     assertion: 'location used',
     apply: (reply) =>
       edit(reply, (body) => {
@@ -142,37 +218,115 @@ export const BREAKS: Break[] = [
       }),
   },
   {
-    name: 'distances removed',
-    check: NEARBY,
-    assertion: 'every hit has a distance',
-    apply: (reply) =>
-      editHits(reply, (hits) => {
-        for (const hit of hits) delete hit.sort;
-      }),
+    name: 'result with no map point first',
+    check: NEAREST,
+    assertion: 'results with no map point are last',
+    apply: when(isPage, noPointFirst),
   },
   {
     name: 'shuffled distance order',
-    check: NEARBY,
-    assertion: 'hits ordered by distance',
-    apply: (reply) => editHits(reply, (hits) => hits.reverse()),
+    check: NEAREST,
+    assertion: 'distances in order',
+    apply: when(isPage, reversedKeepingNoPointLast),
   },
   {
-    name: 'points removed',
-    check: NEARBY,
-    assertion: 'point for',
+    name: 'pages repeat',
+    check: NEAREST,
+    assertion: 'repeated results over pages',
+    apply: when(isPage, (hits) => {
+      if (hits.length) hits.push(hits[hits.length - 1]);
+    }),
+  },
+  {
+    name: 'nearest result missing from the pages',
+    check: NEAREST,
+    assertion: 'first result is the nearest in the full set',
+    apply: when(isPage, withoutNearest),
+  },
+  {
+    name: 'page cut short',
+    check: NEAREST,
+    assertion: 'cover the full set',
+    apply: when(isPage, (hits) => hits.splice(-1)),
+  },
+  {
+    name: 'leaders out of order',
+    check: NEAREST,
+    assertion: 'service leaders nearest first',
+    apply: when(
+      (url) => isDistanceSort(url) && param(url, 'group_by') === null,
+      (hits) => hits.reverse(),
+    ),
+  },
+  {
+    name: 'result only in nearest first',
+    check: SORT_SET,
+    assertion: 'nearest results that best match does not have',
+    apply: when(isDistanceSort, (hits) => {
+      if (hits[0]) hits.push({ ...hits[0], _id: 'only-nearest' });
+    }),
+  },
+  {
+    name: 'totals differ by sort',
+    check: SORT_SET,
+    assertion: 'same number of results in both sorts',
+    apply: (reply, url) =>
+      isDistanceSort(url)
+        ? edit(reply, (body) => {
+            body.search.hits.total.value += 1;
+          })
+        : reply,
+  },
+  {
+    name: 'outline order ignored',
+    check: AREA,
+    assertion: 'distances in order',
+    apply: when(isPage, reversedKeepingNoPointLast),
+  },
+  {
+    name: 'town search answers like a point search',
+    check: TOWN_POINT,
+    assertion: 'town search differs from point search',
+    apply: when(isSearch, positionIds),
+  },
+  {
+    name: 'point changes the town search',
+    check: TOWN_POINT,
+    assertion: 'a town search ignores the point',
+    apply: when(
+      (url) => url.searchParams.has('region') && url.searchParams.has('coords'),
+      (hits) => hits.reverse(),
+    ),
+  },
+  {
+    name: 'same results everywhere',
+    check: FAR,
+    assertion: 'top results differ',
+    apply: when(isSearch, positionIds),
+  },
+  {
+    name: 'every result at one spot',
+    check: FAR,
+    assertion: 'top results are closer to their own place',
+    apply: when(isSearch, movedFarAway),
+  },
+  {
+    name: 'topic question added',
+    check: TOPIC,
+    assertion: 'questions for topic',
     apply: (reply) =>
-      editHits(reply, (hits) => {
-        for (const hit of hits) delete hit._source.location;
+      edit(reply, (body) => {
+        body.clarification = { questions: [{ type: 'need' }] };
       }),
   },
   {
-    name: 'far results',
-    check: NEARBY,
-    assertion: 'km from the search point',
+    name: 'descriptions removed',
+    check: DESCRIPTIONS,
+    assertion: 'answers with no description',
     apply: (reply) =>
-      editHits(reply, (hits) => {
-        for (const hit of hits) {
-          hit._source.location = { point: { coordinates: [0, 0] } };
+      edit(reply, (body) => {
+        for (const q of body.clarification?.questions ?? []) {
+          for (const option of q.options ?? []) delete option.description;
         }
       }),
   },
@@ -239,7 +393,9 @@ export async function startBreakProxy(upstream: string) {
         url.searchParams.delete('page');
       }
       let reply = await fetchUpstream(`${url.pathname}${url.search}`);
-      if (state.active) reply = state.active.apply(reply);
+      if (state.active && isSearch(url)) {
+        reply = state.active.apply(reply, url);
+      }
       response.writeHead(reply.status, { 'content-type': 'application/json' });
       response.end(reply.body);
     } catch (error) {

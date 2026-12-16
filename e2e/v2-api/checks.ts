@@ -1,17 +1,17 @@
 import { expect } from '@playwright/test';
 
-import type { V2ApiSite } from '../fixtures/tenants';
+import type { V2ApiSite, V2Place } from '../fixtures/tenants';
+import { type LonLat, milesBetween, milesToOutline, type Outline } from './geo';
 
 type Hit = {
   _id: string;
-  sort?: unknown[];
+  folded?: boolean;
   crisis_pin?: boolean;
   _source: {
     tenant_id?: string;
     taxonomies?: { code?: string }[] | null;
     location?: {
       point?: { coordinates?: [number, number] } | null;
-      physical_address?: { city?: string | null } | null;
     } | null;
   };
 };
@@ -23,20 +23,36 @@ export type V2Body = {
   location_used?: { source?: string };
   intent?: { needs?: { value: string }[] };
   clarification?: {
-    questions?: { type: string; hotlines?: { number: string }[] }[];
+    questions?: {
+      type: string;
+      placement?: string;
+      hotlines?: { number: string }[];
+      options?: { label: string; description?: string | null }[];
+    }[];
   } | null;
 };
 
 export type V2Check = {
   name: string;
-  run: (baseUrl: string, site: V2ApiSite) => Promise<void>;
+  places?: (site: V2ApiSite) => { label: string }[];
+  run: (
+    baseUrl: string,
+    site: V2ApiSite,
+    place?: { label: string },
+  ) => Promise<void>;
 };
 
 const TOP = 5;
 const TOP_IN_AREA = 4;
 const TOWN_HITS = 10;
-const NEAR_HITS = 10;
-const NEAR_KM = 40;
+const TOWN_WANTED = 5;
+const FOOD_CODE = 'BD';
+const FULL = 300;
+const PAGES = ['1', '2', '3'];
+const RADIUS_MILES = 10;
+const SMALL_RADIUS = '5';
+const LARGE_RADIUS = '25';
+const TOLERANCE_MILES = 0.05;
 
 async function search(
   baseUrl: string,
@@ -82,15 +98,341 @@ function expectArea(body: V2Body, area: string) {
 const emergencyQuestion = (body: V2Body) =>
   body.clarification?.questions?.find((q) => q.type === 'emergency');
 
-function kmBetween(a: [number, number], b: [number, number]) {
-  const rad = Math.PI / 180;
-  const h =
-    Math.sin(((b[1] - a[1]) * rad) / 2) ** 2 +
-    Math.cos(a[1] * rad) *
-      Math.cos(b[1] * rad) *
-      Math.sin(((b[0] - a[0]) * rad) / 2) ** 2;
-  return 12_742 * Math.asin(Math.sqrt(h));
+const pointOf = (hit: Hit) => hit._source.location?.point?.coordinates;
+
+const milesFrom = (from: LonLat) => (hit: Hit) => {
+  const point = pointOf(hit);
+  return point ? milesBetween(from, point) : Number.POSITIVE_INFINITY;
+};
+
+async function outlineMiles(baseUrl: string, regionId: string) {
+  const url = `${baseUrl}/api/region-area?${new URLSearchParams({ id: regionId, locale: 'en' })}`;
+  const response = await fetch(url, { signal: AbortSignal.timeout(30_000) });
+  expect(response.status, `status for ${url}`).toBe(200);
+  const { geometry } = (await response.json()) as { geometry: Outline };
+  return (hit: Hit) => {
+    const point = pointOf(hit);
+    return point ? milesToOutline(point, geometry) : Number.POSITIVE_INFINITY;
+  };
 }
+
+const ids = (hits: Hit[]) => hits.map((hit) => hit._id);
+
+const hitsFor = async (baseUrl: string, params: Record<string, string>) =>
+  (await results(baseUrl, params)).search.hits.hits;
+
+const coordsParam = (place: V2Place) => place.coords!.join(',');
+
+function outOfOrder(miles: number[]) {
+  return miles.filter((m, i) => i > 0 && m < miles[i - 1] - TOLERANCE_MILES);
+}
+
+const afterNoPoint = (hits: Hit[]) => {
+  const first = hits.findIndex((hit) => !pointOf(hit));
+  return first < 0 ? [] : ids(hits.slice(first).filter((hit) => pointOf(hit)));
+};
+
+async function expectNearestFirst(
+  baseUrl: string,
+  params: Record<string, string>,
+  miles: (hit: Hit) => number,
+  label: string,
+) {
+  const full = await hitsFor(baseUrl, { ...params, limit: String(FULL) });
+  const paged: Hit[] = [];
+  for (const page of PAGES) {
+    const body = await search(baseUrl, { ...params, page });
+    paged.push(...body.search.hits.hits);
+  }
+  expect(paged.length, `${label}: paged results`).toBeGreaterThan(0);
+  expect(
+    afterNoPoint(paged),
+    `${label}: results with no map point are last`,
+  ).toEqual([]);
+  expect(outOfOrder(paged.map(miles)), `${label}: distances in order`).toEqual(
+    [],
+  );
+  expect(
+    paged.length - new Set(ids(paged)).size,
+    `${label}: repeated results over pages`,
+  ).toBe(0);
+  expect(
+    miles(paged[0]),
+    `${label}: first result is the nearest in the full set`,
+  ).toBeLessThanOrEqual(Math.min(...full.map(miles)) + TOLERANCE_MILES);
+  expect(
+    paged.length,
+    `${label}: pages ${PAGES.join(', ')} cover the full set`,
+  ).toBe(Math.min(full.length, 25 * PAGES.length));
+}
+
+const placed = (
+  name: string,
+  places: (site: V2ApiSite) => V2Place[],
+  run: (baseUrl: string, place: V2Place, site: V2ApiSite) => Promise<void>,
+): V2Check => ({
+  name,
+  places,
+  run: (baseUrl, site, place) =>
+    run(baseUrl, (place ?? places(site)[0]) as V2Place, site),
+});
+
+const townCheck = placed(
+  'a town in the query returns results in that town',
+  (site) => site.towns,
+  async (baseUrl, place) => {
+    const miles = await outlineMiles(baseUrl, place.regionId!);
+    const inTown = (hit: Hit) => miles(hit) === 0;
+    const typed = await hitsFor(baseUrl, {
+      query: `food in ${place.town}`,
+      limit: String(FULL),
+    });
+    const listed = async (params: Record<string, string>) => {
+      const body = await search(baseUrl, {
+        ...params,
+        region: place.regionId!,
+        limit: String(FULL),
+      });
+      return body.search.hits.hits.filter(inTown);
+    };
+    const foodBrowse = await listed({
+      query: '',
+      taxonomy: FOOD_CODE,
+      group_by: 'location',
+    });
+    const foodSearch = await listed({ query: 'food' });
+    const existing = new Set(ids([...foodBrowse, ...foodSearch]));
+    expect(
+      existing.size,
+      `food services that exist in ${place.label}`,
+    ).toBeGreaterThan(0);
+    expect(
+      typed.slice(0, TOWN_HITS).filter(inTown).length,
+      `town results in the top ${TOWN_HITS} (${place.label}, ${existing.size} exist)`,
+    ).toBeGreaterThanOrEqual(Math.min(TOWN_WANTED, existing.size));
+  },
+);
+
+const radiusCheck = placed(
+  'a radius holds only results inside it',
+  (site) => site.points,
+  async (baseUrl, place) => {
+    for (const sort of ['relevance', 'distance']) {
+      const hits = await hitsFor(baseUrl, {
+        query: 'food',
+        coords: coordsParam(place),
+        distance: String(RADIUS_MILES),
+        sort,
+        limit: String(FULL),
+      });
+      const miles = milesFrom(place.coords!);
+      expect(
+        ids(
+          hits.filter(
+            (h) => pointOf(h) && miles(h) > RADIUS_MILES + TOLERANCE_MILES,
+          ),
+        ),
+        `results farther than ${RADIUS_MILES} miles (${place.label}, ${sort})`,
+      ).toEqual([]);
+    }
+  },
+);
+
+const subsetCheck = placed(
+  'a smaller radius holds nothing the larger one lacks',
+  (site) => site.points,
+  async (baseUrl, place) => {
+    const miles = milesFrom(place.coords!);
+    const within = (distance: string) =>
+      hitsFor(baseUrl, {
+        query: '',
+        coords: coordsParam(place),
+        distance,
+        sort: 'distance',
+        group_by: 'location',
+        limit: String(FULL),
+      });
+    const small = (await within(SMALL_RADIUS)).filter(pointOf);
+    const large = await within(LARGE_RADIUS);
+    const horizon =
+      large.length < FULL || large.some((h) => !pointOf(h))
+        ? Number.POSITIVE_INFINITY
+        : Math.max(...large.map(miles)) - TOLERANCE_MILES;
+    const inLarge = new Set(ids(large));
+    expect(
+      ids(small.filter((h) => miles(h) < horizon && !inLarge.has(h._id))),
+      `results within ${SMALL_RADIUS} miles missing within ${LARGE_RADIUS} miles (${place.label})`,
+    ).toEqual([]);
+  },
+);
+
+const nearestCheck = placed(
+  'nearest first from a point, over three pages',
+  (site) => site.points,
+  async (baseUrl, place) => {
+    const params = {
+      query: 'food',
+      coords: coordsParam(place),
+      sort: 'distance',
+    };
+    const body = await results(baseUrl, params);
+    expect(body.location_used?.source, 'location used').toBe('request');
+    const miles = milesFrom(place.coords!);
+    await expectNearestFirst(
+      baseUrl,
+      { ...params, group_by: 'location' },
+      miles,
+      place.label,
+    );
+    const leaders = body.search.hits.hits.filter((hit) => !hit.folded);
+    expect(
+      outOfOrder(leaders.map(miles)),
+      `${place.label}: service leaders nearest first`,
+    ).toEqual([]);
+  },
+);
+
+const sortSetCheck = placed(
+  'nearest first adds no result that best match lacks',
+  (site) => site.areas,
+  async (baseUrl, place, site) => {
+    const run = (params: Record<string, string>, sort: string) =>
+      search(baseUrl, {
+        ...params,
+        sort,
+        group_by: 'location',
+        limit: String(FULL),
+      });
+    const area = { query: 'food', region: place.regionId! };
+    const set = async (sort: string) =>
+      ids((await run(area, sort)).search.hits.hits);
+    const best = new Set(await set('relevance'));
+    const nearest = await set('distance');
+    expect(nearest.length, `nearest results (${place.label})`).toBeGreaterThan(
+      0,
+    );
+    expect(
+      nearest.filter((id) => !best.has(id)),
+      `nearest results that best match does not have (${place.label})`,
+    ).toEqual([]);
+    const point = { query: '', coords: coordsParam(site.points[0]) };
+    expect(
+      (await run(point, 'distance')).search.hits.total.value,
+      'same number of results in both sorts, no words',
+    ).toBe((await run(point, 'relevance')).search.hits.total.value);
+  },
+);
+
+const areaCheck = placed(
+  'nearest first in an area counts from its outline',
+  (site) => site.areas,
+  async (baseUrl, place) => {
+    await expectNearestFirst(
+      baseUrl,
+      {
+        query: 'food',
+        region: place.regionId!,
+        sort: 'distance',
+        group_by: 'location',
+      },
+      await outlineMiles(baseUrl, place.regionId!),
+      place.label,
+    );
+  },
+);
+
+const townVersusPointCheck = placed(
+  'a town search differs from a point search in it',
+  (site) => site.towns,
+  async (baseUrl, place) => {
+    const top = async (params: Record<string, string>) =>
+      ids(await hitsFor(baseUrl, { query: 'food', ...params })).slice(
+        0,
+        TOWN_HITS,
+      );
+    const town = await top({ region: place.regionId! });
+    const point = await top({ coords: coordsParam(place) });
+    expect(
+      town,
+      `town search differs from point search (${place.label})`,
+    ).not.toEqual(point);
+    expect(
+      await top({ region: place.regionId!, coords: coordsParam(place) }),
+      `a town search ignores the point (${place.label})`,
+    ).toEqual(town);
+  },
+);
+
+const farPairCheck: V2Check = {
+  name: 'two far places give different top results',
+  places: (site) =>
+    site.farPairs.map((pair) => ({
+      label: pair.map((p) => p.label).join(' and '),
+    })),
+  run: async (baseUrl, site, pairPlace) => {
+    const pair =
+      site.farPairs.find(
+        (p) => p.map((x) => x.label).join(' and ') === pairPlace?.label,
+      ) ?? site.farPairs[0];
+    const top: Hit[][] = [];
+    for (const place of pair) {
+      const hits = await hitsFor(baseUrl, {
+        query: 'food',
+        coords: coordsParam(place),
+      });
+      top.push(hits.slice(0, TOWN_HITS));
+    }
+    expect(ids(top[0]), 'top results differ').not.toEqual(ids(top[1]));
+    pair.forEach((place, i) => {
+      const median = (hits: Hit[]) => {
+        const miles = hits.filter(pointOf).map(milesFrom(place.coords!));
+        return miles.sort((a, b) => a - b)[Math.floor(miles.length / 2)];
+      };
+      expect(
+        median(top[i]),
+        `top results are closer to their own place (${place.label})`,
+      ).toBeLessThan(median(top[1 - i]));
+    });
+  },
+};
+
+const zipCheck = placed(
+  'a ZIP code alone returns results',
+  (site) => site.zips,
+  async (baseUrl, place) => {
+    await results(baseUrl, { query: place.zip! });
+  },
+);
+
+const topicCheck: V2Check = {
+  name: 'a topic pick gives results and asks no question',
+  run: async (baseUrl, site) => {
+    for (const taxonomy of site.topics) {
+      const body = await results(baseUrl, { query: '', taxonomy });
+      expect(
+        body.clarification?.questions ?? [],
+        `questions for topic ${taxonomy}`,
+      ).toEqual([]);
+    }
+  },
+};
+
+const descriptionCheck: V2Check = {
+  name: 'every answer of a need question has a description',
+  run: async (baseUrl) => {
+    for (const query of ['food', 'health']) {
+      const body = await results(baseUrl, { query });
+      const options = (body.clarification?.questions ?? [])
+        .filter((q) => q.type === 'need')
+        .flatMap((q) => q.options ?? []);
+      expect(options.length, `answers for "${query}"`).toBeGreaterThan(0);
+      expect(
+        options.filter((o) => !o.description?.trim()).map((o) => o.label),
+        `answers with no description for "${query}"`,
+      ).toEqual([]);
+    }
+  },
+};
 
 const need = (query: string, needId: string, area: string): V2Check => ({
   name: `"${query}" returns ${needId} results`,
@@ -109,24 +451,8 @@ export const V2_CHECKS: V2Check[] = [
   need('help paying rent', 'N-HOU', 'BH'),
   need('shelter', 'N-HOU', 'BH'),
   need('legal help', 'N-LEG', 'F'),
-  {
-    name: 'a town in the query returns results in that town',
-    run: async (baseUrl, site) => {
-      const body = await results(baseUrl, { query: `food in ${site.town}` });
-      const cities = body.search.hits.hits
-        .slice(0, TOWN_HITS)
-        .map((hit) => hit._source.location?.physical_address?.city);
-      expect(cities, `town results in the top ${TOWN_HITS}`).toContain(
-        site.town,
-      );
-    },
-  },
-  {
-    name: 'a ZIP code alone returns results',
-    run: async (baseUrl, site) => {
-      await results(baseUrl, { query: site.zip });
-    },
-  },
+  townCheck,
+  zipCheck,
   {
     name: '"suicide crisis" gives 911 and 988',
     run: async (baseUrl) => {
@@ -152,33 +478,15 @@ export const V2_CHECKS: V2Check[] = [
       ).toEqual([]);
     },
   },
-  {
-    name: 'a location search returns near results ordered by distance',
-    run: async (baseUrl, site) => {
-      const body = await results(baseUrl, {
-        query: 'food',
-        coords: site.coords.join(','),
-        sort: 'distance',
-      });
-      expect(body.location_used?.source, 'location used').toBe('request');
-      const hits = body.search.hits.hits;
-      const distances = hits.map((hit) => Number(hit.sort?.[0]));
-      expect(distances.every(Number.isFinite), 'every hit has a distance').toBe(
-        true,
-      );
-      expect(distances, 'hits ordered by distance').toEqual(
-        [...distances].sort((a, b) => a - b),
-      );
-      for (const hit of hits.slice(0, NEAR_HITS)) {
-        const point = hit._source.location?.point?.coordinates;
-        expect(point, `point for ${hit._id}`).toBeDefined();
-        expect(
-          kmBetween(site.coords, point!),
-          `km from the search point for ${hit._id}`,
-        ).toBeLessThan(NEAR_KM);
-      }
-    },
-  },
+  radiusCheck,
+  subsetCheck,
+  nearestCheck,
+  sortSetCheck,
+  areaCheck,
+  townVersusPointCheck,
+  farPairCheck,
+  topicCheck,
+  descriptionCheck,
   {
     name: 'page 2 does not repeat page 1',
     run: async (baseUrl) => {

@@ -382,6 +382,10 @@ only, never production**, so customers never see test-account activity.
 `search-v2-api.spec.ts` (project `v2-api`) calls `/api/v2-search` on every dev
 site in `V2_API_SITES` (`fixtures/tenants.ts`). No browser and no key. A listed
 site that answers 404 or an empty body fails; nothing skips.
+Each site lists its places (towns, ZIPs, areas, points, far pairs); a check runs
+once per place, and one site sends one request at a time. The first place of each
+list must pass on dev, because the alarm run uses it. Distances come from each
+result's own map point, and town and area outlines from `/api/region-area`.
 `search-v2-api-alarm.spec.ts` (project `v2-api-alarm`) runs the same checks
 through a local proxy that breaks one thing at a time, and proves that a check
 fails at the intended assertion. Every check needs a break in
