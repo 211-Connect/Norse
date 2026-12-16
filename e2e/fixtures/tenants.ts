@@ -119,7 +119,7 @@ export type TenantFixture = {
   /**
    * Whether the v2 search UI (`featureFlags.enableV2Api`) is on, per
    * environment. Read from each tenant's public app config. v1-only specs
-   * skip on tenants where it is true; v2-only specs skip where it is false.
+   * skip on tenants where it is true; search-guide-close skips where it is false.
    */
   v2SearchEnabled: Record<TenantEnv, boolean>;
   /**
