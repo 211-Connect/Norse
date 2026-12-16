@@ -922,7 +922,7 @@ export function SearchRefineQuestion({
                   <span
                     className={cn(
                       'font-semibold',
-                      pin.pinned || beside ? 'text-lg' : 'text-xl',
+                      pin.pinned ? 'text-lg' : 'text-[1.375rem] leading-snug',
                     )}
                   >
                     {title}

@@ -33,6 +33,7 @@ export const HEADER_ID = 'app-header';
 export const SEARCH_STUCK_ATTRIBUTE = 'data-search-stuck';
 export const QUESTION_PINNED_ATTRIBUTE = 'data-question-pinned';
 export const PHONE_LOGO_BAR_STAYS = false;
+export const MAP_TAP_THROUGH_EVENT = 'map-tap-through';
 export const HEADER_DESKTOP_ID = 'app-header-desktop';
 export const HEADER_MOBILE_ID = 'app-header-mobile';
 export const MAIN_CONTENT_ID = 'main-content';

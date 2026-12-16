@@ -1,4 +1,5 @@
 import { Info, Loader2 } from 'lucide-react';
+import { MAP_TAP_THROUGH_EVENT } from '@/app/(app)/shared/lib/constants';
 import { type ReactNode, useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -129,11 +130,14 @@ function LegendReach() {
 
 const ROW = 'flex items-center gap-1.5';
 
-const pinUnder = (x: number, y: number) =>
-  document
-    .elementsFromPoint(x, y)
-    .find((element) => element.closest('.maplibregl-marker'))
-    ?.closest<HTMLElement>('.maplibregl-marker');
+const tappedPinUnder = (from: Element, x: number, y: number) =>
+  !from.dispatchEvent(
+    new CustomEvent(MAP_TAP_THROUGH_EVENT, {
+      bubbles: true,
+      cancelable: true,
+      detail: { x, y },
+    }),
+  );
 
 export function MapLegend({
   rows,
@@ -174,9 +178,8 @@ export function MapLegend({
         type="button"
         aria-expanded={isOpen}
         aria-controls={listId}
-        onClick={({ clientX, clientY }) => {
-          const pin = pinUnder(clientX, clientY);
-          if (pin) return pin.click();
+        onClick={({ currentTarget, clientX, clientY }) => {
+          if (tappedPinUnder(currentTarget, clientX, clientY)) return;
           setIsOpen((open) => !open);
         }}
         className="bg-card/95 text-card-foreground hover:bg-accent focus-visible:ring-ring pointer-events-auto flex items-center gap-1.5 rounded-md border px-2 py-1.5 text-xs shadow-sm transition-colors focus-visible:ring-2 focus-visible:outline-none lg:hidden"

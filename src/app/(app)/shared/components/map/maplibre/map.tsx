@@ -1,5 +1,6 @@
 'use client';
 
+import { MAP_TAP_THROUGH_EVENT } from '@/app/(app)/shared/lib/constants';
 import {
   ChevronLeft,
   ChevronRight,
@@ -13,6 +14,7 @@ import mapLibreGl, {
   LngLatBounds,
   Marker,
   PaddingOptions,
+  Point,
   Popup,
 } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -74,6 +76,7 @@ import {
   removePointsLayer,
   setPointsData,
   setLinkedPlace,
+  pointAt,
 } from './points-layer';
 
 const log = createLogger('maplibre');
@@ -460,6 +463,22 @@ export function Map({
     pinCardRef,
     onAddLocation,
   );
+
+  useEffect(() => {
+    const map = mapLibreMap.current;
+    if (!map || !isMapLoaded) return;
+    const tapThrough = (event: Event) => {
+      const { x, y } = (event as CustomEvent<{ x: number; y: number }>).detail;
+      const box = map.getCanvas().getBoundingClientRect();
+      const point = new Point(x - box.left, y - box.top);
+      if (!pointAt(map, point)) return;
+      event.preventDefault();
+      map.fire('click', { point, lngLat: map.unproject(point) });
+    };
+    document.addEventListener(MAP_TAP_THROUGH_EVENT, tapThrough);
+    return () =>
+      document.removeEventListener(MAP_TAP_THROUGH_EVENT, tapThrough);
+  }, [isMapLoaded]);
 
   // Declared before the markers' effect, which reads it in the same commit.
   useEffect(() => {
