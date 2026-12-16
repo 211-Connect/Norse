@@ -72,7 +72,7 @@ test('F13: None of these sits on the action row from the none_of_these flag, not
   assert.doesNotMatch(refine, /isNoneOption|noneAnswer/);
   assert.match(
     refine,
-    /justify-between[\s\S]*?Skip[\s\S]*?\{canSayNone && \([\s\S]*?data-testid="refine-none"/,
+    /\{showMore\}[\s\S]*?\{canSayNone && \([\s\S]*?data-testid="refine-none"/,
   );
   assert.equal(refine.match(/data-testid="refine-none"/g)?.length, 1);
 });
