@@ -820,7 +820,7 @@ export function SearchGuideFromUrl({
           className={cn(
             'flex min-h-11 flex-wrap items-center justify-between gap-3',
             onPage
-              ? 'shrink-0 -mx-5 border-t bg-white px-5 pt-3 max-sm:flex-nowrap max-sm:gap-2'
+              ? 'shrink-0 -mx-5 border-t bg-white px-5 pt-3 max-sm:gap-2'
               : 'sticky -bottom-5 z-10 -mx-5 -mb-5 border-t bg-white px-5 py-3 max-sm:flex-nowrap max-sm:gap-2 max-sm:-bottom-[calc(1.25rem+var(--exit-room))] max-sm:-mb-[calc(1.25rem+var(--exit-room))] max-sm:pb-[calc(0.75rem+var(--exit-room))]',
           )}
         >

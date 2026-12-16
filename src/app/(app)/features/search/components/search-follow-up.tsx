@@ -952,7 +952,7 @@ export function SearchRefineQuestion({
                 {picks.length > 0 ? `${picks.length} picked.` : ''}
               </p>
               {picks.length === 0 && (showMore || canSayNone) && (
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   {showMore}
                   {canSayNone && (
                     <Button
