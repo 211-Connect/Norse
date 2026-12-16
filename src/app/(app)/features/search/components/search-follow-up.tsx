@@ -776,12 +776,12 @@ export function SearchRefineQuestion({
             ),
             actions: [
               {
-                label: t('v2_crisis_yes_now', 'Yes, someone is in danger'),
+                label: t('v2_crisis_yes_now', 'Yes'),
                 testId: 'crisis-yes-now',
                 onClick: yesNow,
               },
               {
-                label: noDangerLabel,
+                label: t('v2_crisis_no', 'No'),
                 testId: 'crisis-okay',
                 onClick: skipEmergency,
               },

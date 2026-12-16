@@ -259,6 +259,12 @@ test('EmergencyBox prompt: two buttons, no hotlines, status role, tracked as pro
   const box = host.querySelector('[data-testid="crisis-prompt"]')!;
   assert.equal(box.getAttribute('role'), 'status');
   assert.equal(host.querySelector('[data-testid="search-hotline"]'), null);
+  assert.match(box.className, /border-\[#d98c8c\]/);
+  assert.match(box.className, /\bbg-white\b/);
+  assert.doesNotMatch(
+    box.innerHTML + box.className,
+    /orange|blue|text-primary/,
+  );
   await act(async () => clickTestId(host, 'crisis-yes-now'));
   await act(async () => clickTestId(host, 'crisis-okay'));
   assert.deepEqual(picked, ['yes', 'okay']);

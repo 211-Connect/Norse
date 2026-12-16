@@ -456,10 +456,8 @@ test('possible-crisis question: copy in the card fallbacks, en and es', () => {
       'Are you or someone else in danger right now?',
       '¿Usted u otra persona está en peligro en este momento?',
     ],
-    v2_crisis_yes_now: [
-      'Yes, someone is in danger',
-      'Sí, alguien está en peligro',
-    ],
+    v2_crisis_yes_now: ['Yes', 'Sí'],
+    v2_crisis_no: ['No', 'No'],
     v2_crisis_okay: [
       'No, show me normal results',
       'No, mostrar los resultados normales',
