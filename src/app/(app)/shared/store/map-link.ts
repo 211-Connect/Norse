@@ -14,3 +14,5 @@ export const pinPageRequestAtom = atom<string | null>(null);
 
 /** The card to scroll to and pick once the page a pin's result is on has loaded. */
 export const pinArrivalAtom = atom<string | null>(null);
+
+export const openCardIdAtom = atom<string | null>(null);

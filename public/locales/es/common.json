@@ -30,6 +30,8 @@
     "remove_from_list_description": "Este recurso se eliminará de esta lista. Si es necesario, puede volver a agregarlo más adelante."
   },
   "search": {
+    "no_address_here": "No se encontró una dirección allí. Pruebe otro lugar.",
+    "add_location_here": "Agregue su ubicación aquí",
     "add_my_location": "Agregar mi ubicación",
     "back": "Atrás",
     "hero_title": "Búsqueda de recursos",
@@ -82,6 +84,8 @@
     "query_at_limit": "Llegó al límite de 500 caracteres."
   },
   "call_to_action": {
+    "open_full_page": "Abrir página completa",
+    "see_less": "Ver menos",
     "call": "Llamar",
     "view_website": "Sitio web",
     "get_directions": "Direcciones",

@@ -602,7 +602,7 @@ export const setLinkedPlace = (map: MapLibreMap, placeKey: string | null) => {
 };
 
 /** The topmost circle under a point: the list's, where it covers another. */
-const pointAt = (
+export const pointAt = (
   map: MapLibreMap,
   { x, y }: { x: number; y: number },
 ): MapGeoJSONFeature | undefined => {

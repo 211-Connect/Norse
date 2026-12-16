@@ -34,6 +34,7 @@ import { scrollToResult } from '@/app/(app)/shared/lib/scroll-to-result';
 import { cn } from '@/app/(app)/shared/lib/utils';
 import {
   hoveredCardIdAtom,
+  openCardIdAtom,
   pickedCardIdAtom,
   pinHoveredCardIdsAtom,
   pinPageRequestAtom,
@@ -43,6 +44,7 @@ import { createLogger } from '@/lib/logger';
 import { isValidCoordinate } from '@/utils/isValidCoordinate';
 
 import { pagerCardIds, pagerLabel, stepPager } from './pin-pager';
+import { useLocationBubble } from './use-location-bubble';
 import { useRestedValue } from './use-rested-value';
 import { forgetCamera, keepCamera, keptCamera } from './kept-camera';
 import { MapErrorFallback } from '../map-error-fallback';
@@ -188,6 +190,7 @@ type MapProps = {
   framePerson?: number[] | null;
   /** v2 search: slower camera moves over long distances, and credits that fold away. */
   isV2?: boolean;
+  onAddLocation?: (coordinates: [number, number]) => void;
 };
 
 const SEARCH_AREA_SOURCE_ID = 'search-area';
@@ -222,6 +225,7 @@ export function Map({
   renderPinCard,
   framePerson,
   isV2 = false,
+  onAddLocation,
 }: MapProps) {
   const { t } = useTranslation('common');
   const mapContainer = useRef<HTMLDivElement>(null);
@@ -238,6 +242,7 @@ export function Map({
     element: HTMLDivElement;
   } | null>(null);
   const setPickedCardId = useSetAtom(pickedCardIdAtom);
+  const setOpenCardId = useSetAtom(openCardIdAtom);
   const setPinHoveredCardIds = useSetAtom(pinHoveredCardIdsAtom);
   const setPinPageRequest = useSetAtom(pinPageRequestAtom);
   const setResultsView = useSetAtom(resultsViewAtom);
@@ -428,6 +433,13 @@ export function Map({
   const isAreaVeilShown =
     awaitSearchArea || Boolean(searchArea && fittedArea !== searchArea);
 
+  const locationBubble = useLocationBubble(
+    mapLibreMap,
+    isMapLoaded,
+    pinCardRef,
+    onAddLocation,
+  );
+
   // Declared before the markers' effect, which reads it in the same commit.
   useEffect(() => {
     hasSearchAreaRef.current = Boolean(framedArea);
@@ -574,6 +586,7 @@ export function Map({
   };
 
   const goToResult = (id: string, showList = true) => {
+    flushSync(() => setOpenCardId(id));
     if (isGated && showList) flushSync(() => setResultsView('list'));
     if (document.getElementById(id))
       scrollToResult(id, setPickedCardId, isGated ? Infinity : undefined);
@@ -1403,6 +1416,7 @@ export function Map({
               </button>
             )}
           </div>
+          {locationBubble}
           {pinCard &&
             renderPinCard &&
             createPortal(
