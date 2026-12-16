@@ -5,7 +5,7 @@ export const MAP_CONTROL_ATTRIBUTE = 'data-map-control';
 const BASE_PADDING = 40;
 const CLEARANCE = 12;
 const MAX_SHARE_PER_AXIS = 0.8;
-const INNER_MARGIN_SHARE = 0.2;
+const CLEAR_BORDER_SHARE = 0.25;
 const CONTROL_SELECTOR = `[${MAP_CONTROL_ATTRIBUTE}], .maplibregl-ctrl-attrib`;
 
 type Box = Pick<DOMRect, 'top' | 'bottom' | 'left' | 'right'>;
@@ -37,21 +37,24 @@ export function paddingForControls(
   return padding;
 }
 
-export function withInnerMargin(
-  padding: PaddingOptions,
+export function withClearBorder(
+  overlays: PaddingOptions,
   { width, height }: { width: number; height: number },
 ): PaddingOptions {
-  const { top = 0, bottom = 0, left = 0, right = 0 } = padding;
+  const { top = 0, bottom = 0, left = 0, right = 0 } = overlays;
+  const down = Math.max(0, height - top - bottom) * CLEAR_BORDER_SHARE;
+  const across = Math.max(0, width - left - right) * CLEAR_BORDER_SHARE;
   return {
-    top: Math.max(top, height * INNER_MARGIN_SHARE),
-    bottom: Math.max(bottom, height * INNER_MARGIN_SHARE),
-    left: Math.max(left, width * INNER_MARGIN_SHARE),
-    right: Math.max(right, width * INNER_MARGIN_SHARE),
+    top: top + down,
+    bottom: bottom + down,
+    left: left + across,
+    right: right + across,
   };
 }
 
 export function measureControlPadding(
   mapElement: HTMLElement | null,
+  base = BASE_PADDING,
 ): PaddingOptions {
   if (!mapElement) {
     return {
@@ -61,11 +64,14 @@ export function measureControlPadding(
       right: BASE_PADDING,
     };
   }
-  const scope = mapElement.parentElement?.parentElement ?? mapElement;
+  const scope =
+    mapElement.closest('[data-testid="search-shell"]') ??
+    mapElement.parentElement?.parentElement ??
+    mapElement;
   const boxes = [...scope.querySelectorAll(CONTROL_SELECTOR)].map((element) =>
     element.getBoundingClientRect(),
   );
-  return paddingForControls(mapElement.getBoundingClientRect(), boxes);
+  return paddingForControls(mapElement.getBoundingClientRect(), boxes, base);
 }
 
 export function isInsidePadding(

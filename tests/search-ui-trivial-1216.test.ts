@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 import {
   isInsidePadding,
-  withInnerMargin,
+  withClearBorder,
 } from '../src/app/(app)/shared/components/map/maplibre/control-padding';
 import { cameraDuration } from '../src/app/(app)/shared/components/map/maplibre/camera-duration';
 
@@ -24,15 +24,12 @@ test('the location input is 16px on a phone, so iOS does not zoom the page', () 
   );
 });
 
-test('a pin the map moves to stays in the inner 60% of the map', () => {
+test('the framed area keeps a clear quarter of the visible map on each side', () => {
   const size = { width: 400, height: 600 };
-  const padding = withInnerMargin(
-    { top: 40, bottom: 200, left: 40, right: 40 },
-    size,
-  );
-  assert.deepEqual(padding, { top: 120, bottom: 200, left: 80, right: 80 });
-  assert.equal(isInsidePadding({ x: 60, y: 300 }, size, padding), false);
-  assert.equal(isInsidePadding({ x: 200, y: 300 }, size, padding), true);
+  const padding = withClearBorder({ top: 120, bottom: 0 }, size);
+  assert.deepEqual(padding, { top: 240, bottom: 120, left: 100, right: 100 });
+  assert.equal(isInsidePadding({ x: 200, y: 200 }, size, padding), false);
+  assert.equal(isInsidePadding({ x: 200, y: 360 }, size, padding), true);
 });
 
 test('the question box takes the tenant theme colour', () => {

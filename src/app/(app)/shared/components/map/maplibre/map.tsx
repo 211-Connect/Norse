@@ -24,7 +24,7 @@ import { cameraDuration } from './camera-duration';
 import {
   isInsidePadding,
   measureControlPadding,
-  withInnerMargin,
+  withClearBorder,
 } from './control-padding';
 import { createPortal, flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -315,13 +315,12 @@ export function Map({
     );
   };
 
-  const pinPadding = () => {
-    const controls = measureControlPadding(mapContainer.current);
+  const framePadding = () => {
     const element = mapContainer.current;
-    if (!isV2 || !element) return controls;
-    return withInnerMargin(controls, {
-      width: element.clientWidth,
-      height: element.clientHeight,
+    if (!isV2) return measureControlPadding(element);
+    return withClearBorder(measureControlPadding(element, 0), {
+      width: element?.clientWidth ?? 0,
+      height: element?.clientHeight ?? 0,
     });
   };
 
@@ -813,13 +812,12 @@ export function Map({
       return;
     }
 
-    const padding = measureControlPadding(mapContainer.current);
     if (fittedCount > 0 && fittedCount <= 2) {
       // Zoom level for single or two markers
-      fitFrame(target, { padding: pinPadding(), maxZoom: 15 });
+      fitFrame(target, { padding: framePadding(), maxZoom: 15 });
     } else if (fittedCount > 0) {
       // Add maximum zoom constraint for multiple locations
-      fitFrame(target, { padding, maxZoom: 13 });
+      fitFrame(target, { padding: framePadding(), maxZoom: 13 });
     } else {
       // Add maximum zoom constraint for fallback
       fitFrame(target, { padding: 0, zoom, maxZoom: 12 });
@@ -977,7 +975,7 @@ export function Map({
             origin.visible.getNorthEast(),
           ).extend(target);
           const wider = map.cameraForBounds(reach, {
-            padding: pinPadding(),
+            padding: framePadding(),
             maxZoom: origin.zoom,
           });
           if (wider?.zoom !== undefined && wider.center) {
@@ -1105,7 +1103,9 @@ export function Map({
       normalizeServiceArea(structuredClone(framedArea));
     const bounds = area && getBoundsFromServiceArea(area);
     if (bounds) {
-      fitFrame(new LngLatBounds(bounds[0], bounds[1]), { padding: 40 });
+      fitFrame(new LngLatBounds(bounds[0], bounds[1]), {
+        padding: isV2 ? framePadding() : 40,
+      });
     } else {
       setFramed(true);
     }
@@ -1310,7 +1310,9 @@ export function Map({
         });
         const b = getBoundsFromServiceArea(normalized);
         if (b && !cancelled) {
-          fitFrame(new LngLatBounds(b[0], b[1]), { padding: 40 });
+          fitFrame(new LngLatBounds(b[0], b[1]), {
+            padding: isV2 ? framePadding() : 40,
+          });
         }
       } catch {
         // ignore race condition errors

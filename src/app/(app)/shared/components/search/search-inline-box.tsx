@@ -480,7 +480,10 @@ export function SearchInlineBox({
       {belowSearch}
       {cardHost ? (
         createPortal(
-          <div className="flex flex-col items-start gap-1 rounded-lg border bg-white px-3 py-2 shadow-md">
+          <div
+            className="flex flex-col items-start gap-1 rounded-lg border bg-white px-3 py-2 shadow-md"
+            data-map-control=""
+          >
             {placeControls}
           </div>,
           cardHost,

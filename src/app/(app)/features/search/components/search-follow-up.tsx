@@ -784,7 +784,7 @@ export function SearchRefineQuestion({
     <Button
       variant="link"
       type="button"
-      className="h-auto min-h-11 shrink-0 px-1 text-sm font-semibold underline"
+      className="h-auto min-h-11 shrink-0 justify-self-start px-1 text-sm font-semibold underline"
       data-testid="show-more-options"
       onClick={() => setShownAllId(question.id)}
     >
@@ -919,6 +919,9 @@ export function SearchRefineQuestion({
               className={cn(
                 'flex flex-col gap-2',
                 (strip || compact) && 'flex-row flex-wrap items-center',
+                !strip &&
+                  !compact &&
+                  'grid grid-cols-2 [&>:not([data-testid=option-card])]:col-span-2',
                 strip && '[&>*]:relative [&>*]:z-10',
               )}
             >
