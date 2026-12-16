@@ -32,6 +32,7 @@ import {
   OtherBox,
   PickMark,
   QUESTION_STYLES,
+  QUESTION_TINT,
   resultCount,
   toCardQuestion,
   useAnswerPicks,
@@ -437,17 +438,19 @@ export function SearchGuideFromUrl({
     question!.none_of_these &&
     question!.options.some((o) => o.parameter === 'needs');
   const showBar = canSkip || onPage || picks.length > 0;
-  const showMore = question && (hiddenCount > 0 || foldsOther) && (
-    <Button
-      variant="link"
-      type="button"
-      className="h-auto min-h-11 shrink-0 px-1 text-base font-semibold underline max-sm:text-sm"
-      data-testid="show-more-options"
-      onClick={() => setShowAll(true)}
-    >
-      {hiddenCount > 0 ? `Show more (${hiddenCount})` : 'Show more'}
-    </Button>
-  );
+  const showMore = question &&
+    (hiddenCount > 0 || foldsOther) &&
+    sameLabels(picks, preselectedLabels(card)) && (
+      <Button
+        variant="link"
+        type="button"
+        className="h-auto min-h-11 shrink-0 justify-self-start self-start px-1 text-base font-semibold underline max-sm:text-sm"
+        data-testid="show-more-options"
+        onClick={() => setShowAll(true)}
+      >
+        {hiddenCount > 0 ? `Show more (${hiddenCount})` : 'Show more'}
+      </Button>
+    );
   const nothingFits = nothingFitsOf(v2, needs, notNeeded);
   const finished =
     Boolean(data) &&
@@ -672,7 +675,12 @@ export function SearchGuideFromUrl({
               inert={data && busy ? true : undefined}
             >
               {showLocation && (
-                <div className="flex flex-col gap-3">
+                <div
+                  className={cn(
+                    'border-primary/25 flex flex-col gap-3 rounded-lg border p-3',
+                    QUESTION_TINT,
+                  )}
+                >
                   <div className="flex items-start gap-2">
                     {backButton}
                     <div className="min-w-0 flex-1">
@@ -711,7 +719,14 @@ export function SearchGuideFromUrl({
               )}
 
               {card && style && question && (
-                <div className="flex flex-col gap-3" aria-busy={isPending}>
+                <div
+                  className={cn(
+                    'border-primary/25 flex flex-col gap-3 rounded-lg border p-3',
+                    QUESTION_TINT,
+                  )}
+                  aria-busy={isPending}
+                  data-testid="guide-question-box"
+                >
                   <div className="flex items-start gap-2">
                     {backButton}
                     <div className="flex min-w-0 flex-1 flex-wrap items-start justify-between gap-x-2">
@@ -762,6 +777,7 @@ export function SearchGuideFromUrl({
                         </OptionCard>
                       );
                     })}
+                    {showMore}
                     {question.allow_other && !foldsOther && (
                       <OtherBox
                         key={question.id}
@@ -803,7 +819,6 @@ export function SearchGuideFromUrl({
               : 'sticky -bottom-5 z-10 -mx-5 -mb-5 border-t bg-white px-5 py-3 max-sm:flex-nowrap max-sm:gap-2 max-sm:-bottom-[calc(1.25rem+var(--exit-room))] max-sm:-mb-[calc(1.25rem+var(--exit-room))] max-sm:pb-[calc(0.75rem+var(--exit-room))]',
           )}
         >
-          {showMore}
           {picks.length > 0 && question && (
             <Button
               type="button"

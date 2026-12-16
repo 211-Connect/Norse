@@ -37,7 +37,7 @@ export function ToolbarFilterButton({
       className={cn(
         'shrink-0',
         labelled
-          ? 'border-primary text-primary h-9 gap-1.5 rounded-full'
+          ? 'border-primary text-primary h-7 gap-1 rounded-full px-2.5 text-xs'
           : 'md:hidden',
         TAP_AREA_CLASS,
       )}

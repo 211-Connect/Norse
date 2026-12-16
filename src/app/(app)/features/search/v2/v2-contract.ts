@@ -1102,6 +1102,11 @@ export const isNoneOption = (o: Pick<V2Option, 'label' | 'value'>) =>
 type FoldableOption = Pick<V2Option, 'label' | 'value'> &
   Partial<Pick<V2Option, 'secondary' | 'preselected'>>;
 
+const FOLDED_URGENCY_VALUE = 'U-3';
+
+const isFolded = (o: FoldableOption) =>
+  Boolean(o.secondary) || o.value === FOLDED_URGENCY_VALUE;
+
 export function visibleOptions<T extends FoldableOption>(
   q: Partial<Pick<V2Question, 'id' | 'placement'>>,
   options: T[],
@@ -1115,8 +1120,8 @@ export function visibleOptions<T extends FoldableOption>(
     ? options.filter((o) => !isNoneOption(o))
     : options;
   if (showAll) return { shown: real, hidden: 0 };
-  const confident = real.some((o) => o.secondary)
-    ? real.filter((o) => !o.secondary || o.preselected)
+  const confident = real.some(isFolded)
+    ? real.filter((o) => !isFolded(o) || o.preselected)
     : null;
   const shown = confident
     ? explicitLimit === undefined

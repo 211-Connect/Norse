@@ -83,7 +83,7 @@ export function FilterPanel({
     <FilterPanelDistance
       disabled={isPending}
       onValueChange={handleDistanceChange}
-      className={v2 ? 'ml-auto' : 'mt-3'}
+      className={v2 ? 'contents' : 'mt-3'}
       compact={v2}
     />
   );

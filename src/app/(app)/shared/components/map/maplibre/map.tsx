@@ -199,6 +199,9 @@ const SEARCH_REACH_OUTLINE_ID = 'search-reach-outline';
 
 // Allows maplibre to load pmtiles from a single hosted file
 // https://docs.protomaps.com/pmtiles/maplibre
+const STYLE_RETRY_LIMIT = 3;
+const STYLE_RETRY_MS = 1000;
+
 const protocol = new Protocol();
 mapLibreGl.addProtocol('pmtiles', protocol.tile);
 
@@ -488,6 +491,7 @@ export function Map({
   useEffect(() => {
     // Fits are counted per map: a new one starts again.
     delete mapContainer.current?.dataset.fitCount;
+    let styleRetryTimer: ReturnType<typeof setTimeout> | undefined;
     try {
       mapLibreMap.current = new mapLibreGl.Map({
         container: mapContainer.current || '',
@@ -526,8 +530,20 @@ export function Map({
         element.dataset.shownCounts = String(counts);
       });
 
+      let styleRetries = 0;
       mapLibreMap.current.on('error', (e: any) => {
         log.error({ err: e.error ?? e }, 'MapLibre error');
+        if (e.error?.url === MAPLIBRE_STYLE_URL) {
+          if (styleRetries === STYLE_RETRY_LIMIT) {
+            setMapError('Failed to load map');
+            return;
+          }
+          styleRetries += 1;
+          styleRetryTimer = setTimeout(
+            () => map.setStyle(MAPLIBRE_STYLE_URL, { diff: false }),
+            STYLE_RETRY_MS * styleRetries,
+          );
+        }
         if (e.error?.message?.includes('WebGL')) {
           setMapError('WebGL is not supported on this device');
         }
@@ -557,6 +573,7 @@ export function Map({
         container?.removeEventListener(type, markInteraction);
       }
       // Remove and clear ref so other effects don't act on a torn-down map
+      clearTimeout(styleRetryTimer);
       mapLibreMap.current?.remove();
       mapLibreMap.current = null;
       lastFitKeyRef.current = null;

@@ -37,7 +37,11 @@ import {
 import { useMeasuredBreakpoint } from '@/app/(app)/shared/hooks/use-breakpoint';
 
 import { useCrisis } from '../v2/use-crisis';
-import { shortTitleOf, withShortAreaName } from '../v2/need-tier1-names';
+import {
+  shortOptionName,
+  shortTitleOf,
+  withShortAreaName,
+} from '../v2/need-tier1-names';
 
 import {
   refineQuestionOf,
@@ -172,10 +176,13 @@ export function OtherBox({
   );
 }
 
-const BLOCKING_CARD = 'border-primary bg-white';
+export const QUESTION_TINT =
+  'bg-[color-mix(in_srgb,var(--color-primary)_6%,white)]';
+
+const BLOCKING_CARD = `border-primary ${QUESTION_TINT}`;
 
 const QUIET = {
-  card: 'border-primary/25 bg-white',
+  card: `border-primary/25 ${QUESTION_TINT}`,
   label: 'text-primary',
   button: '',
 };
@@ -267,7 +274,10 @@ export function OptionCard({
 }) {
   return (
     <div
-      className={cn('flex flex-col rounded-lg bg-gray-100', className)}
+      className={cn(
+        'flex flex-col rounded-lg border border-gray-300 bg-gray-100 hover:bg-gray-200',
+        className,
+      )}
       data-testid="option-card"
     >
       {children}
@@ -538,7 +548,9 @@ export function SearchRefineQuestion({
   const pin = useQuestionPin(
     collapsed,
     setCollapsed,
-    blocking || view === 'medium',
+    blocking ||
+      view === 'medium' ||
+      (v2 !== undefined && canonicalType(v2.type) === 'urgency'),
   );
   const [openStripId, setOpenStripId] = useState<string>();
   const measured = wide !== undefined;
@@ -766,7 +778,8 @@ export function SearchRefineQuestion({
     );
   }
 
-  const showMore = (hiddenCount > 0 || foldsOther) && (
+  const touched = !sameLabels(picks, preselectedLabels(question));
+  const showMore = (hiddenCount > 0 || foldsOther) && !touched && (
     <Button
       variant="link"
       type="button"
@@ -779,16 +792,17 @@ export function SearchRefineQuestion({
   );
 
   const slim = pin.pinned && wide === true;
+  const compact = pin.pinned && blocking;
   const folded = collapsed && (!wide || pin.pinned);
   const strip = beside && !pin.pinned && openStripId !== question.id;
-  const expandable = beside || slim;
+  const expandable = beside || pin.pinned;
   const expanded = pin.pinned ? !folded : !strip;
   const toggleExpanded = () => {
     if (pin.pinned) pin.toggle();
     else setOpenStripId(strip ? question.id : undefined);
   };
   const short =
-    strip || (slim && folded)
+    strip || compact || (slim && folded)
       ? shortTitleOf(
           question.id,
           canonicalType(v2.type) === 'urgency',
@@ -799,6 +813,7 @@ export function SearchRefineQuestion({
     ? t(short.key, short.fallback, { area: short.area })
     : withShortAreaName(question, (code) => needLabels.get(code));
   const titleId = `refine-question-${slot}`;
+  const closed = expandable && !expanded;
 
   return (
     <div
@@ -820,6 +835,7 @@ export function SearchRefineQuestion({
             strip && 'flex-row flex-wrap items-center md:py-2',
             folded && 'py-0 lg:pb-0',
             type === 'emergency' || beside ? style.card : BLOCKING_CARD,
+            closed && 'relative',
           )}
           data-type={type}
           data-question={question.id}
@@ -831,12 +847,13 @@ export function SearchRefineQuestion({
             data-sticky-top
             className={cn(
               'flex items-start gap-1',
+              !closed && 'relative',
               strip && 'mr-auto max-md:w-full',
             )}
           >
             {canGoBack && (
               <BackButton
-                className="mt-[11px] -ml-2 md:-ml-4"
+                className="z-10 mt-[11px] md:-ml-2"
                 disabled={false}
                 onClick={goBack}
               />
@@ -854,33 +871,41 @@ export function SearchRefineQuestion({
                 aria-expanded={
                   expandable ? expanded : wide ? undefined : !folded
                 }
-                className="h-auto min-h-11 w-full justify-between gap-2 px-0 text-left whitespace-normal hover:bg-transparent disabled:opacity-100"
+                className={cn(
+                  'static h-auto min-h-11 w-full justify-between gap-2 px-0 text-left whitespace-normal hover:bg-transparent disabled:opacity-100',
+                  expandable && 'after:absolute after:inset-0',
+                )}
                 data-testid="refine-toggle"
                 onClick={expandable ? toggleExpanded : pin.toggle}
               >
-                <span className={cn('min-w-0 text-lg font-semibold')}>
+                <span
+                  className={cn(
+                    'min-w-0 font-semibold',
+                    blocking && !pin.pinned ? 'text-xl' : 'text-lg',
+                  )}
+                >
                   {title}
                 </span>
               </Button>
             </h2>
-            <AnswersInfo key={question.id} answers={question.answers} />
+            {!pin.pinned && (
+              <span className="relative z-10">
+                <AnswersInfo key={question.id} answers={question.answers} />
+              </span>
+            )}
             {expandable && (
-              <Button
-                variant="ghost"
-                type="button"
-                aria-expanded={expanded}
-                className="text-primary h-auto min-h-11 shrink-0 gap-1 px-2 text-sm font-semibold"
+              <span
+                aria-hidden="true"
+                className="text-primary flex min-h-11 shrink-0 items-center gap-1 text-xs font-semibold"
                 data-testid="refine-expand"
-                onClick={toggleExpanded}
               >
                 {expanded
                   ? t('v2_collapse', 'Collapse')
-                  : t('v2_expand', 'Expand')}
+                  : t('v2_click_to_expand', 'Click to expand')}
                 <ChevronDown
-                  aria-hidden="true"
                   className={cn('size-4', expanded && 'rotate-180')}
                 />
-              </Button>
+              </span>
             )}
           </div>
           <div
@@ -891,7 +916,8 @@ export function SearchRefineQuestion({
               aria-labelledby={titleId}
               className={cn(
                 'flex flex-col gap-2',
-                strip && 'flex-row flex-wrap items-center',
+                (strip || compact) && 'flex-row flex-wrap items-center',
+                strip && '[&>*]:relative [&>*]:z-10',
               )}
             >
               {shownAnswers.map((option) => {
@@ -914,15 +940,20 @@ export function SearchRefineQuestion({
                           : answer([option.label])
                       }
                     >
-                      {question.multi && <PickMark on={on} />}
+                      {question.multi && (on || !compact) && (
+                        <PickMark on={on} />
+                      )}
                       <span className="flex min-w-0 flex-1 flex-col">
-                        {option.label}
+                        {compact
+                          ? shortOptionName(option, i18n.language)
+                          : option.label}
                       </span>
                     </button>
                   </OptionCard>
                 );
               })}
-              {(!v2 || v2.allow_other) && !foldsOther && !strip && (
+              {!strip && showMore}
+              {(!v2 || v2.allow_other) && !foldsOther && !strip && !compact && (
                 <OtherBox
                   placeholder={
                     v2
@@ -935,21 +966,18 @@ export function SearchRefineQuestion({
               <p className="sr-only" role="status">
                 {picks.length > 0 ? `${picks.length} picked.` : ''}
               </p>
-              {!strip && picks.length === 0 && (showMore || canSayNone) && (
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  {showMore}
-                  {canSayNone && (
-                    <Button
-                      variant="outline"
-                      type="button"
-                      disabled={isPending}
-                      className="border-control-border ml-auto h-auto min-h-11 rounded-lg bg-white px-4 text-sm font-semibold"
-                      data-testid="refine-none"
-                      onClick={() => answer([], 'none')}
-                    >
-                      None of these
-                    </Button>
-                  )}
+              {!strip && picks.length === 0 && canSayNone && (
+                <div className="flex w-full">
+                  <Button
+                    variant="outline"
+                    type="button"
+                    disabled={isPending}
+                    className="border-control-border h-auto min-h-11 rounded-lg bg-white px-4 text-sm font-semibold"
+                    data-testid="refine-none"
+                    onClick={() => answer([], 'none')}
+                  >
+                    None of these
+                  </Button>
                 </div>
               )}
             </div>
@@ -960,17 +988,17 @@ export function SearchRefineQuestion({
           {picks.length > 0 && !folded && (
             <div
               className={cn(
-                'sticky bottom-[calc(max(1rem,env(safe-area-inset-bottom))+4.5rem)] z-20 flex items-center gap-2 -mx-2 -mb-3 rounded-b-lg border-t bg-white px-3 py-2 md:bottom-0 md:-mx-4 md:-mb-4 md:px-4',
+                'sticky bottom-[calc(max(1rem,env(safe-area-inset-bottom))+4.5rem)] z-20 flex items-center gap-2 -mx-2 -mb-3 rounded-b-lg border-t px-3 py-2 md:bottom-0 md:-mx-4 md:-mb-4 md:px-4',
+                QUESTION_TINT,
                 pin.pinned && 'bottom-0',
                 strip && 'static m-0 border-0 p-0 md:static md:m-0 md:p-0',
               )}
               data-testid="refine-footer"
             >
-              {!strip && showMore}
               <Button
                 type="button"
                 disabled={isPending}
-                className="h-auto min-h-11 flex-1 rounded-lg px-5 text-sm font-semibold"
+                className="relative z-10 h-auto min-h-11 flex-1 rounded-lg px-5 text-sm font-semibold"
                 data-testid="refine-continue"
                 onClick={() => answer(picks)}
               >

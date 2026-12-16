@@ -16,16 +16,23 @@ const optionCard = refine.slice(
   refine.indexOf('export const QUESTION_STYLES'),
 );
 
-test('question cards are white', () => {
-  assert.match(refine, /const BLOCKING_CARD = 'border-primary bg-white'/);
-  assert.match(refine, /card: 'border-primary\/25 bg-white'/);
+test('question cards carry a slight tint of the tenant color', () => {
+  assert.match(refine, /color-mix\(in_srgb,var\(--color-primary\)_6%,white\)/);
+  assert.match(
+    refine,
+    /const BLOCKING_CARD = `border-primary \$\{QUESTION_TINT\}`/,
+  );
+  assert.match(refine, /card: `border-primary\/25 \$\{QUESTION_TINT\}`/);
   assert.match(refine, /card: 'border-red-700 bg-white'/);
+  assert.match(guide, /data-testid="guide-question-box"/);
 });
 
-test('an answer is borderless light grey with no shadow', () => {
-  assert.match(optionCard, /bg-gray-100/);
+test('an answer is light grey with a slightly darker border and a hover', () => {
+  assert.match(
+    optionCard,
+    /border border-gray-300 bg-gray-100 hover:bg-gray-200/,
+  );
   assert.doesNotMatch(optionCard, /shadow/);
-  assert.doesNotMatch(optionCard, /\bborder\b/);
 });
 
 test('/find shows the answers in two columns', () => {

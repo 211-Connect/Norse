@@ -2,7 +2,7 @@
 
 import { primeKeyboard } from '@/app/(app)/shared/lib/prime-keyboard';
 import { useAtomValue, useSetAtom } from 'jotai';
-import { ArrowUp, Loader2, MapPin, MapPinned, Search } from 'lucide-react';
+import { ArrowUp, Loader2, MapPinned, Search } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { ReactNode, useEffect, useRef, useState, useTransition } from 'react';
 import { createPortal } from 'react-dom';
@@ -302,7 +302,10 @@ export function SearchInlineBox({
           {t('search.place_not_found')}
         </p>
       )}
-      <div className="flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-2">
+      <div
+        className="flex w-full flex-wrap items-baseline gap-x-1 gap-y-1 text-sm"
+        data-testid="search-serving-sentence"
+      >
         {editingLocation ? (
           <div
             className="w-full"
@@ -334,22 +337,27 @@ export function SearchInlineBox({
             />
           </div>
         ) : (
-          <button
-            ref={locationButtonRef}
-            type="button"
-            aria-label={
-              shownPlace
-                ? `Change location, now ${shownPlace}`
-                : 'Add your location'
-            }
-            className="text-primary relative flex min-w-0 flex-1 basis-0 cursor-pointer items-center gap-1.5 text-sm font-medium text-left after:absolute after:inset-x-0 after:-inset-y-3 after:content-['']"
-            onClick={openLocation}
-          >
-            <MapPin className="size-4 shrink-0" aria-hidden="true" />
-            <span className="truncate">
-              {shownPlace || 'Add your location'}
+          <>
+            <span>
+              {shownPlace && !isEverywhereLocation(shownPlace)
+                ? t('search.serving_lead', 'Showing results that serve')
+                : t('search.from_lead', 'Showing results from')}
+              {!shownPlace && ` ${t('search.everywhere_word', 'everywhere')}.`}
             </span>
-          </button>
+            <button
+              ref={locationButtonRef}
+              type="button"
+              aria-label={
+                shownPlace
+                  ? `Change location, now ${shownPlace}`
+                  : 'Add your location'
+              }
+              className="text-primary relative min-w-0 cursor-pointer text-left font-medium underline after:absolute after:inset-x-0 after:-inset-y-3 after:content-['']"
+              onClick={openLocation}
+            >
+              {shownPlace || 'Add your location'}
+            </button>
+          </>
         )}
         {locationAside}
       </div>
