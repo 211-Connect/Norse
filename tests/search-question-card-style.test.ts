@@ -17,8 +17,8 @@ const optionCard = refine.slice(
 );
 
 test('question cards are white', () => {
-  assert.match(refine, /const BLOCKING_CARD = 'border-blue-600 bg-white'/);
-  assert.match(refine, /card: 'border-blue-200 bg-white'/);
+  assert.match(refine, /const BLOCKING_CARD = 'border-primary bg-white'/);
+  assert.match(refine, /card: 'border-primary\/25 bg-white'/);
   assert.match(refine, /card: 'border-red-700 bg-white'/);
 });
 

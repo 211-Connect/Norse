@@ -17,7 +17,7 @@ export function QuestionSkeleton({
       aria-live="polite"
       aria-busy="true"
       aria-label={improving ? undefined : 'Loading questions'}
-      className="border-primary/30 bg-primary/10 mt-3 flex flex-col gap-2 rounded-lg border p-3 max-md:py-2.5 md:gap-3 md:p-4 lg:mt-0 print:hidden"
+      className="mt-3 flex flex-col gap-2 rounded-lg border border-primary/25 bg-white p-3 max-md:py-2.5 md:gap-3 md:p-4 lg:mt-0 print:hidden"
       style={improving && height ? { minHeight: height } : undefined}
       data-testid={improving ? 'question-improving' : 'question-skeleton'}
     >
@@ -37,8 +37,8 @@ export function QuestionSkeleton({
           key={row}
           className={
             improving
-              ? 'h-13 w-full rounded-lg bg-white'
-              : 'h-13 w-full rounded-lg bg-white max-md:hidden'
+              ? 'h-13 w-full rounded-lg bg-gray-100'
+              : 'h-13 w-full rounded-lg bg-gray-100 max-md:hidden'
           }
         />
       ))}

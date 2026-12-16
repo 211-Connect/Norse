@@ -246,7 +246,7 @@ function GuideRegion({
   );
 }
 
-export function GuideSkeleton() {
+export function GuideSkeleton({ grid = false }: { grid?: boolean }) {
   const bar = 'rounded-lg bg-gray-200 motion-safe:animate-pulse';
   return (
     <div
@@ -255,10 +255,10 @@ export function GuideSkeleton() {
       data-testid="guide-skeleton"
     >
       <div className={cn(bar, 'h-8 w-3/4')} />
-      <div className="flex flex-col gap-2">
-        <div className={cn(bar, 'h-12 w-full')} />
-        <div className={cn(bar, 'h-12 w-full')} />
-        <div className={cn(bar, 'h-12 w-full')} />
+      <div className={grid ? 'grid grid-cols-2 gap-2' : 'flex flex-col gap-2'}>
+        {Array.from({ length: grid ? 4 : 3 }, (_, i) => (
+          <div key={i} className={cn(bar, 'h-12 w-full')} />
+        ))}
       </div>
     </div>
   );
@@ -664,7 +664,7 @@ export function SearchGuideFromUrl({
           <div className="relative" data-testid="guide-step-body">
             {data && busy && (
               <div className="absolute inset-0 z-10 bg-white">
-                <GuideSkeleton />
+                <GuideSkeleton grid={onPage} />
               </div>
             )}
             <div

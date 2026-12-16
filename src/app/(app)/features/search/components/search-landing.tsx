@@ -203,7 +203,7 @@ export function SearchLanding() {
                   ? t('search.looking_at_search')
                   : 'We ask up to 3 short questions, so your results fit. You can skip any of them.'}
               </p>
-              {isPending && <GuideSkeleton />}
+              {isPending && <GuideSkeleton grid />}
             </>
           )}
         </div>

@@ -180,10 +180,10 @@ export function OtherBox({
   );
 }
 
-const BLOCKING_CARD = 'border-blue-600 bg-white';
+const BLOCKING_CARD = 'border-primary bg-white';
 
 const QUIET = {
-  card: 'border-blue-200 bg-white',
+  card: 'border-primary/25 bg-white',
   label: 'text-primary',
   button: '',
 };
