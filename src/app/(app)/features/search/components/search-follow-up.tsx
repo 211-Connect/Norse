@@ -9,9 +9,7 @@ import {
 } from 'jotai';
 import { ArrowUp, Check, Info } from 'lucide-react';
 import {
-  type MutableRefObject,
   type ReactNode,
-  useCallback,
   useEffect,
   useRef,
   useState,
@@ -53,7 +51,6 @@ import { AnswersBox, BackButton } from './answer-back';
 import {
   cardWording,
   goesAboveResults,
-  questionSlotOf,
   type QuestionSlot,
   BLOCKING_OPTION_LIMIT,
   countTone,
@@ -84,7 +81,6 @@ export type Question = {
 };
 export const searchClearedAtom = atom(false);
 export const flaggedAtom = atom<string[]>([]);
-const questionScrolledPastAtom = atom(false);
 
 export function NothingFitsCard({
   onSubmit,
@@ -465,57 +461,6 @@ export function useFollowUpSafety() {
 
 const CRISIS_SIDE_BREAKPOINT = 768;
 
-function useScrolledPast(holderRef: MutableRefObject<HTMLDivElement | null>) {
-  const [scrolledPast, setScrolledPast] = useAtom(questionScrolledPastAtom);
-  const [holder, setHolder] = useState<HTMLDivElement | null>(null);
-  const [keptHeight, setKeptHeight] = useState<number>();
-  const ref = useCallback(
-    (element: HTMLDivElement | null) => {
-      holderRef.current = element;
-      setHolder(element);
-    },
-    [holderRef],
-  );
-  const watch = useCallback(
-    (watching: boolean) => {
-      if (!holder || !watching) return;
-      let past = false;
-      const observer = new IntersectionObserver(([entry]) => {
-        const next = !entry.isIntersecting;
-        if (next === past) return;
-        past = next;
-        if (next) setKeptHeight(holder.offsetHeight);
-        setScrolledPast(next);
-      });
-      observer.observe(holder);
-      return () => {
-        observer.disconnect();
-        setScrolledPast(false);
-      };
-    },
-    [holder, setScrolledPast],
-  );
-  return { ref, watch, scrolledPast, keptHeight };
-}
-
-function QuestionPlaceholder({ fromHeight }: { fromHeight?: number }) {
-  return (
-    <div
-      aria-hidden
-      data-testid="question-placeholder"
-      className={cn(
-        'h-11 rounded-lg border border-dashed border-slate-300 lg:mt-0',
-        fromHeight && 'question-contract',
-      )}
-      style={
-        fromHeight
-          ? ({ '--question-from': `${fromHeight}px` } as React.CSSProperties)
-          : undefined
-      }
-    />
-  );
-}
-
 export function SearchRefineQuestion({
   slot = 'side',
 }: {
@@ -555,36 +500,17 @@ export function SearchRefineQuestion({
   const isPending = isFetching || isWriting;
   const blocking = v2 !== undefined && goesAboveResults(v2, view !== 'none');
   const beside = v2 !== undefined && !blocking;
-  const aboveWhenWide = view === 'medium' || blocking;
-  const above = wide !== false && aboveWhenWide;
   const pin = usePhonePin(collapsed, setCollapsed);
-  const {
-    ref: holderRef,
-    watch,
-    scrolledPast,
-    keptHeight,
-  } = useScrolledPast(pin.holderRef);
-  const current = questionSlotOf({
-    blocking,
-    crisisPrompt: view === 'medium',
-    scrolledPast,
-    wide,
-  });
-  const unmeasured = wide === undefined && aboveWhenWide;
-  const hiddenWhenWide = unmeasured && slot === 'side';
+  const unmeasured = wide === undefined;
+  const mine = unmeasured || (slot === 'above') === wide;
   const cssSlot = unmeasured
     ? slot === 'above'
       ? 'max-md:hidden'
       : 'md:hidden'
     : undefined;
-  const mine = slot === 'above' ? above : !(wide && current === 'above');
-  const owner = !unmeasured && slot === (above ? 'above' : 'side');
-  const movedAway = slot === 'above' && wide === true && current === 'side';
-  const shownHere = mine && !movedAway;
-  const shownHereRef = useRef(shownHere);
-  shownHereRef.current = shownHere;
-  const watching = slot === 'above' && mine;
-  useEffect(() => watch(watching), [watch, watching]);
+  const owner = !unmeasured && mine;
+  const mineRef = useRef(mine);
+  mineRef.current = mine;
   const question: Question = v2
     ? toCardQuestion(v2)
     : {
@@ -636,7 +562,7 @@ export function SearchRefineQuestion({
   useEffect(() => {
     if (lastQuestionId.current === question.id) return;
     lastQuestionId.current = question.id;
-    if (shownHereRef.current) scrollToQuestionTop(pin.holderRef.current);
+    if (mineRef.current) scrollToQuestionTop(pin.holderRef.current);
   }, [question.id]);
   useEffect(() => {
     if (!moveFocus.current) return;
@@ -656,29 +582,8 @@ export function SearchRefineQuestion({
   const freshLabel = useRef(label);
   if (data && !isPlaceholderData) freshLabel.current = label;
 
-  const docked = slot === 'side' && wide === true && blocking && mine;
-  const railIn = slot === 'side' && wide === true && mine;
-  const dockedHeight = useRef<number | undefined>(undefined);
-  const dockedSection = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const element = dockedSection.current;
-    if (!docked || !element) return;
-    const observer = new ResizeObserver(() => {
-      dockedHeight.current = element.offsetHeight;
-    });
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [docked, question.id]);
-  const reserved =
-    slot === 'side' && wide === true && blocking && !mine && view !== 'medium';
-
   if (!label || refine) return null;
-  if (reserved)
-    return data ? (
-      <QuestionPlaceholder fromHeight={dockedHeight.current} />
-    ) : null;
   if (!mine) return null;
-  if (slot === 'side' && above && newSearchPending) return null;
   if (
     newSearchPending ||
     (isFetching &&
@@ -754,16 +659,6 @@ export function SearchRefineQuestion({
     clearAnswers();
   };
 
-  if (movedAway) {
-    return (
-      <div
-        ref={holderRef}
-        className="mt-3 lg:mt-0"
-        style={{ height: keptHeight }}
-      />
-    );
-  }
-
   if (view === 'medium') {
     return (
       <div className={cn('mt-3', cssSlot)}>
@@ -811,13 +706,14 @@ export function SearchRefineQuestion({
   }
 
   const folded = collapsed && !wide;
+  const strip = wide === true && beside;
   const title = withShortAreaName(question, (code) => needLabels.get(code));
   const titleId = `refine-question-${slot}`;
   const foldsOnPhone = fold === null && quiet;
 
   return (
     <div
-      ref={holderRef}
+      ref={pin.holderRef}
       className={cn('mt-3 flex flex-col gap-3 lg:mt-0', cssSlot)}
       style={{ height: pin.height }}
     >
@@ -826,15 +722,12 @@ export function SearchRefineQuestion({
         style={pin.pinned ? { top: PIN_TOP } : undefined}
       >
         <section
-          key={railIn ? question.id : undefined}
-          ref={dockedSection}
           aria-label="Refine your search"
           aria-busy={isPending}
           className={cn(
             'flex flex-col gap-2 rounded-lg border px-2 py-3 md:gap-3 md:p-4',
-            (docked || railIn) && 'question-expand',
-            docked && '[--question-from:2.75rem]',
             beside && 'py-2 md:gap-2 md:py-3',
+            strip && 'md:flex-row md:flex-wrap md:items-center md:py-2',
             folded && 'py-0 lg:pb-0',
             foldsOnPhone && 'max-md:py-0',
             type === 'emergency' || beside ? style.card : BLOCKING_CARD,
@@ -842,17 +735,9 @@ export function SearchRefineQuestion({
           )}
           data-type={type}
           data-question={question.id}
-          data-testid={
-            hiddenWhenWide ? 'refine-question-title' : 'search-refine-question'
-          }
+          data-testid="search-refine-question"
         >
-          <div
-            data-sticky-top
-            className={cn(
-              'flex items-start gap-1 lg:sticky lg:top-[var(--results-bar-bottom,0px)] lg:z-10 lg:-mx-[17px] lg:-mt-[17px] lg:rounded-t-lg lg:border lg:border-inherit lg:bg-white lg:px-[17px] lg:py-1',
-              folded && 'lg:rounded-b-lg lg:border-b-0',
-            )}
-          >
+          <div className={cn('flex items-start gap-1', strip && 'mr-auto')}>
             {canGoBack && (
               <BackButton
                 className="mt-[11px] -ml-2 md:-ml-4"
@@ -885,14 +770,16 @@ export function SearchRefineQuestion({
             className={cn(
               'flex flex-col gap-2 md:gap-3',
               folded && 'hidden',
-              hiddenWhenWide && 'md:hidden',
               foldsOnPhone && 'max-md:hidden',
             )}
           >
             <div
               role="group"
               aria-labelledby={titleId}
-              className="flex flex-col gap-2"
+              className={cn(
+                'flex flex-col gap-2',
+                strip && 'flex-row flex-wrap items-center',
+              )}
             >
               {shownAnswers.map((option) => {
                 const on = picks.includes(option.label);
@@ -984,7 +871,7 @@ export function SearchRefineQuestion({
               className={cn(
                 'sticky bottom-[calc(max(1rem,env(safe-area-inset-bottom))+4.5rem)] z-20 -mx-3 -mb-3 rounded-b-lg border-t bg-white px-3 py-2 md:bottom-0 md:-mx-4 md:-mb-4 md:px-4',
                 pin.pinned && 'bottom-0',
-                hiddenWhenWide && 'md:hidden',
+                strip && 'md:static md:m-0 md:border-0 md:p-0',
                 foldsOnPhone && 'max-md:hidden',
               )}
               data-testid="refine-footer"

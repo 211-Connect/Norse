@@ -68,14 +68,14 @@ test('B4/B5: only emergency and urgency questions are urgent; need questions sta
   assert.equal(isUrgentQuestion({ type: undefined as never }), false);
 });
 
-test('B4: the results column renders the urgent slot; the side panel the rest', () => {
+test('B4: a computer renders every question in the results column, a phone in the panel', () => {
   const results = read(
     `${APP}features/search/components/render-results-v2.tsx`,
   );
   assert.match(results, /<SearchRefineQuestion slot="above" \/>/);
   const card = read(`${APP}features/search/components/search-follow-up.tsx`);
   assert.match(card, /const blocking = [^;]*goesAboveResults\(v2,/);
-  assert.match(card, /const current = questionSlotOf\(\{/);
+  assert.match(card, /\(slot === 'above'\) === wide/);
 });
 
 test('B6: /find has no Skip question and keeps no skipped list in memory', () => {
