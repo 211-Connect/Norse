@@ -396,7 +396,7 @@ test.describe('Search map location points', () => {
       timeout: UI_SHELL_TIMEOUT_MS,
     });
     await expect(page.getByTestId('map-search-location')).toBeAttached();
-      await expect(page.getByTestId('map-legend-user-location')).toBeVisible();
+    await expect(page.getByTestId('map-legend-user-location')).toBeVisible();
     await expect(page.getByTestId('map-legend-search-location')).toBeVisible();
   });
 
