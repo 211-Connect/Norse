@@ -7,6 +7,8 @@ import { Button } from '@/app/(app)/shared/components/ui/button';
 import type { V2Changes } from '../v2/v2-contract';
 import { RESULTS_NOTE_BOX } from './results-note';
 
+const PHRASE_SLOT = '\u0000';
+
 export function SpellingLine({
   corrected,
   typed,
@@ -17,31 +19,40 @@ export function SpellingLine({
   onChange: (changes: V2Changes) => void;
 }) {
   const { t } = useTranslation('page-search');
-  const values = { interpolation: { escapeValue: false } };
+  const phraseIn = (key: string, fallback: string) =>
+    t(key, {
+      query: PHRASE_SLOT,
+      interpolation: { escapeValue: false },
+      defaultValue: fallback,
+    }).split(PHRASE_SLOT);
+  const [shownLead, shownTail] = phraseIn(
+    'spelling_corrected',
+    'Showing results for {{query}}',
+  );
+  const [typedLead, typedTail] = phraseIn(
+    'spelling_search_typed',
+    'Search instead for {{query}}',
+  );
   return (
     <div className={RESULTS_NOTE_BOX} data-testid="spelling-line">
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span role="status">
-          {t('spelling_corrected', {
-            ...values,
-            query: corrected,
-            defaultValue: 'Showing results for “{{query}}”.',
-          })}
-        </span>
+      <p role="status" className="text-base">
+        {shownLead}
+        <b className="text-primary font-semibold break-all">{corrected}</b>
+        {shownTail}
+      </p>
+      <p className="text-muted-foreground text-xs">
+        {typedLead}
         <Button
           type="button"
           variant="link"
-          className="h-auto p-0 text-left whitespace-normal break-all"
+          className="h-auto min-h-6 p-0 text-left text-xs break-all whitespace-normal underline"
           onClick={() => onChange({ autocorrect: 'off', page: null })}
           data-testid="spelling-search-typed"
         >
-          {t('spelling_search_typed', {
-            ...values,
-            query: typed,
-            defaultValue: 'Search for “{{query}}” instead',
-          })}
+          {typed}
         </Button>
-      </div>
+        {typedTail}
+      </p>
     </div>
   );
 }

@@ -2,7 +2,7 @@
 
 import { primeKeyboard } from '@/app/(app)/shared/lib/prime-keyboard';
 import { useAtomValue, useSetAtom } from 'jotai';
-import { ArrowUp, Loader2, MapPinned, Search } from 'lucide-react';
+import { ArrowUp, Loader2, Search } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import {
   ReactNode,
@@ -407,14 +407,12 @@ export function SearchInlineBox({
         {locationAside}
       </div>
       {appliedTown && !editingLocation && (
-        <div className="text-muted-foreground -mt-1 flex items-start gap-1.5 text-sm">
-          <MapPinned className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-          <TypedTownLineView
-            line={appliedTown}
-            savedPlace={params?.get('location')}
-            onChange={write}
-          />
-        </div>
+        <TypedTownLineView
+          line={appliedTown}
+          savedPlace={params?.get('location')}
+          onChange={write}
+          className="text-sm"
+        />
       )}
     </>
   );
