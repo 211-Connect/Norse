@@ -20,7 +20,6 @@ import {
   MBOA_FILTERS,
   MBOA_GUIDED_TOPICS,
   MBOA_LANGUAGES,
-  MBOA_LOGO_LINK_NAME,
   MBOA_RESOURCES,
   MBOA_SEARCHES,
   MBOA_ST_PAUL_ADDRESS,
@@ -30,6 +29,7 @@ import {
   chooseLocationFromSearchPage,
   clickHeaderHome,
   expect,
+  expectEmptySearchBar,
   expectLocationBelowSearch,
   expectNoLocationBelowSearch,
   expectOnHomePage,
@@ -75,9 +75,7 @@ test.skip(
 async function openFreshHomePage(page: Page) {
   await goHome(page);
   await expectOnHomePage(page);
-  await expect(page.getByTestId('search-trigger').first()).toHaveText(
-    /food, clothing, shelter/i,
-  );
+  await expectEmptySearchBar(page);
 }
 
 /** "Click on the Search Bar" → the search dialog opens with its input focused. */
@@ -737,7 +735,8 @@ test.describe('MBOA QA checklist', () => {
       await test.step('9. Logo → home page in the selected language', async () => {
         await page
           .locator('#app-header')
-          .getByRole('link', { name: MBOA_LOGO_LINK_NAME })
+          .getByRole('link')
+          .filter({ has: page.getByRole('img') })
           .first()
           .click();
         await expectOnHomePage(page);
@@ -947,7 +946,8 @@ async function expectDocumentLanguage(page: Page, lang: string) {
 async function expectFeedbackLinkForCurrentPage(page: Page) {
   const feedback = page
     .locator('#app-header')
-    .getByRole('link', { name: /^Feedback/ });
+    .getByRole('link')
+    .and(page.locator('[href*="data-problem"]'));
   await expect(feedback).toHaveAttribute('target', '_blank');
   await expect
     .poll(
@@ -959,9 +959,6 @@ async function expectFeedbackLinkForCurrentPage(page: Page) {
       { timeout: ASYNC_UI_TIMEOUT_MS },
     )
     .toBe(normalizeComparableUrl(page.url()));
-
-  const href = (await feedback.getAttribute('href')) ?? '';
-  expect(href).toMatch(/data-problem/);
 }
 
 /**

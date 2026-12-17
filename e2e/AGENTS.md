@@ -28,6 +28,8 @@ Scope: `e2e/**`. Read this before adding or editing Playwright specs or helpers.
 
 ## Selectors
 
+- The search box text is set per site in the CMS. Assert an empty box with
+  `expectEmptySearchBar`, which reads the site's live text.
 - Prefer `data-testid` and ARIA roles. Treat XPath sibling/ancestor traversal
   and Tailwind-class-based selectors as a known liability, not a pattern to
   copy (see `getFavoritesDialogListActionButton` and
