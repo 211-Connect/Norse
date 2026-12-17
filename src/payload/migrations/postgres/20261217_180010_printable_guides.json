@@ -5018,6 +5018,85 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.rds_landing_pages_indexed_locales": {
+      "name": "rds_landing_pages_indexed_locales",
+      "schema": "",
+      "columns": {
+        "order": {
+          "name": "order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "parent_id": {
+          "name": "parent_id",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "value": {
+          "name": "value",
+          "type": "enum_rds_landing_pages_indexed_locales",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "rds_landing_pages_indexed_locales_order_idx": {
+          "name": "rds_landing_pages_indexed_locales_order_idx",
+          "columns": [
+            {
+              "expression": "order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "rds_landing_pages_indexed_locales_parent_idx": {
+          "name": "rds_landing_pages_indexed_locales_parent_idx",
+          "columns": [
+            {
+              "expression": "parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "rds_landing_pages_indexed_locales_parent_fk": {
+          "name": "rds_landing_pages_indexed_locales_parent_fk",
+          "tableFrom": "rds_landing_pages_indexed_locales",
+          "tableTo": "rds",
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.rds_lp_email_recipients": {
       "name": "rds_lp_email_recipients",
       "schema": "",
@@ -5293,13 +5372,6 @@
           "notNull": true,
           "default": 25
         },
-        "search_search_settings_show_all_results_on_map": {
-          "name": "search_search_settings_show_all_results_on_map",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false,
-          "default": false
-        },
         "search_search_settings_default_radius": {
           "name": "search_search_settings_default_radius",
           "type": "numeric",
@@ -5313,6 +5385,13 @@
           "primaryKey": false,
           "notNull": false,
           "default": "'located'"
+        },
+        "search_search_settings_typed_town_v2": {
+          "name": "search_search_settings_typed_town_v2",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
         },
         "search_search_settings_area_match_mode": {
           "name": "search_search_settings_area_match_mode",
@@ -5329,6 +5408,13 @@
           "primaryKey": false,
           "notNull": false,
           "default": "'virtual'"
+        },
+        "search_search_settings_group_v2_by_service": {
+          "name": "search_search_settings_group_v2_by_service",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": true
         },
         "search_use_custom_card_layout": {
           "name": "search_use_custom_card_layout",
@@ -6058,6 +6144,12 @@
         },
         "search_texts_view_details_text": {
           "name": "search_texts_view_details_text",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "search_texts_no_results_title": {
+          "name": "search_texts_no_results_title",
           "type": "varchar",
           "primaryKey": false,
           "notNull": false
@@ -9957,6 +10049,85 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public._rds_v_version_landing_pages_indexed_locales": {
+      "name": "_rds_v_version_landing_pages_indexed_locales",
+      "schema": "",
+      "columns": {
+        "order": {
+          "name": "order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "parent_id": {
+          "name": "parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "value": {
+          "name": "value",
+          "type": "enum__rds_v_version_landing_pages_indexed_locales",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "_rds_v_version_landing_pages_indexed_locales_order_idx": {
+          "name": "_rds_v_version_landing_pages_indexed_locales_order_idx",
+          "columns": [
+            {
+              "expression": "order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_rds_v_version_landing_pages_indexed_locales_parent_idx": {
+          "name": "_rds_v_version_landing_pages_indexed_locales_parent_idx",
+          "columns": [
+            {
+              "expression": "parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "_rds_v_version_landing_pages_indexed_locales_parent_fk": {
+          "name": "_rds_v_version_landing_pages_indexed_locales_parent_fk",
+          "tableFrom": "_rds_v_version_landing_pages_indexed_locales",
+          "tableTo": "_rds_v",
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public._rds_lp_email_recipients_v": {
       "name": "_rds_lp_email_recipients_v",
       "schema": "",
@@ -10244,13 +10415,6 @@
           "notNull": true,
           "default": 25
         },
-        "version_search_search_settings_show_all_results_on_map": {
-          "name": "version_search_search_settings_show_all_results_on_map",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false,
-          "default": false
-        },
         "version_search_search_settings_default_radius": {
           "name": "version_search_search_settings_default_radius",
           "type": "numeric",
@@ -10264,6 +10428,13 @@
           "primaryKey": false,
           "notNull": false,
           "default": "'located'"
+        },
+        "version_search_search_settings_typed_town_v2": {
+          "name": "version_search_search_settings_typed_town_v2",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
         },
         "version_search_search_settings_area_match_mode": {
           "name": "version_search_search_settings_area_match_mode",
@@ -10280,6 +10451,13 @@
           "primaryKey": false,
           "notNull": false,
           "default": "'virtual'"
+        },
+        "version_search_search_settings_group_v2_by_service": {
+          "name": "version_search_search_settings_group_v2_by_service",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": true
         },
         "version_search_use_custom_card_layout": {
           "name": "version_search_use_custom_card_layout",
@@ -11075,6 +11253,12 @@
         },
         "version_search_texts_view_details_text": {
           "name": "version_search_texts_view_details_text",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_search_texts_no_results_title": {
+          "name": "version_search_texts_no_results_title",
           "type": "varchar",
           "primaryKey": false,
           "notNull": false
@@ -17338,6 +17522,51 @@
         "scheduledPdfDelivery"
       ]
     },
+    "public.enum_rds_landing_pages_indexed_locales": {
+      "name": "enum_rds_landing_pages_indexed_locales",
+      "schema": "public",
+      "values": [
+        "am",
+        "ar",
+        "de",
+        "en",
+        "es",
+        "fa",
+        "fj",
+        "fi",
+        "fil",
+        "ff",
+        "fr",
+        "gu",
+        "hi",
+        "hr",
+        "ht",
+        "haw",
+        "ja",
+        "ko",
+        "km",
+        "lo",
+        "mww",
+        "ne",
+        "om",
+        "or",
+        "pl",
+        "ps",
+        "prs",
+        "pt",
+        "rw",
+        "ru",
+        "sm",
+        "so",
+        "sw",
+        "tl",
+        "uk",
+        "vi",
+        "yue",
+        "zh-Hans",
+        "zh-Hant"
+      ]
+    },
     "public.enum_rds__translationmeta_translated_by": {
       "name": "enum_rds__translationmeta_translated_by",
       "schema": "public",
@@ -17568,6 +17797,51 @@
         "scheduledPdfDelivery"
       ]
     },
+    "public.enum__rds_v_version_landing_pages_indexed_locales": {
+      "name": "enum__rds_v_version_landing_pages_indexed_locales",
+      "schema": "public",
+      "values": [
+        "am",
+        "ar",
+        "de",
+        "en",
+        "es",
+        "fa",
+        "fj",
+        "fi",
+        "fil",
+        "ff",
+        "fr",
+        "gu",
+        "hi",
+        "hr",
+        "ht",
+        "haw",
+        "ja",
+        "ko",
+        "km",
+        "lo",
+        "mww",
+        "ne",
+        "om",
+        "or",
+        "pl",
+        "ps",
+        "prs",
+        "pt",
+        "rw",
+        "ru",
+        "sm",
+        "so",
+        "sw",
+        "tl",
+        "uk",
+        "vi",
+        "yue",
+        "zh-Hans",
+        "zh-Hant"
+      ]
+    },
     "public.enum__rds_v_version__translationmeta_translated_by": {
       "name": "enum__rds_v_version__translationmeta_translated_by",
       "schema": "public",
@@ -17765,6 +18039,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "104d4202-0626-498b-835c-e12cc62cc17a",
+  "id": "935d58d6-582e-43db-b477-a0934c198dac",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

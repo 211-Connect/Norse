@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
+  type GuidePdfTranslate,
   guideFileName,
   guideToPdfData,
 } from '../src/app/(app)/features/guides/lib/guide-pdf-data';
@@ -13,8 +14,12 @@ const resource = (id: string) =>
     resource: { _id: id, name: `Place ${id}`, addresses: [], translation: {} },
   }) as unknown as MadeGuide['sections'][number]['resources'][number];
 
+const t = ((key: string, options?: { count: number }) =>
+  options ? `${key}:${options.count}` : key) as GuidePdfTranslate;
+
 const guide: MadeGuide = {
   name: 'Comida y Ayuda',
+  description: 'Food near you',
   area: {
     id: 'county:53053',
     type: 'county',
@@ -41,15 +46,25 @@ const guide: MadeGuide = {
 };
 
 test('the cover and header name the guide and the area', () => {
-  const data = guideToPdfData(guide);
+  const data = guideToPdfData(guide, t);
   assert.equal(data.cover.title, 'Comida y Ayuda');
   assert.equal(data.cover.description, 'Pierce County, WA');
   assert.match(data.header.text, /Comida y Ayuda · Pierce County, WA/);
   assert.equal(data.cover.coverImageUrlFront, undefined);
 });
 
+test('the cover lists the sections with places and their counts', () => {
+  const data = guideToPdfData(guide, t);
+  assert.equal(data.cover.intro, 'Food near you');
+  assert.deepEqual(data.cover.contents, {
+    label: 'pdf.contents',
+    items: [{ heading: 'Food banks', detail: 'pdf.places:2' }],
+  });
+  assert.equal(data.cover.note, 'pdf.note');
+});
+
 test('sections with no places are left out', () => {
-  const data = guideToPdfData(guide);
+  const data = guideToPdfData(guide, t);
   assert.deepEqual(
     data.sections.map((section) => [section.id, section.items.length]),
     [['a', 2]],

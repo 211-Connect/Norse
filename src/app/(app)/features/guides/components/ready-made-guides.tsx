@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronRight, FileDown } from 'lucide-react';
+import { FileDown } from 'lucide-react';
 import { useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -18,16 +18,29 @@ import { useGuides } from './guides-provider';
 export const READY_MADE_ANCHOR = 'ready-made';
 
 const fold = (text: string) =>
-  text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+  text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
 
-/** A guide's share link; a click makes and downloads it at once. */
+/** A ready-made guide as a pill with a download icon. */
+const CHIP =
+  'border-primary/30 bg-background hover:bg-primary/5 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm no-underline transition-colors';
+
+/**
+ * A guide's share link; a click makes and downloads it at once. `chip`: a
+ * pill with a download icon, for lists; else an inline text link.
+ */
 export function ReadyMadeGuideLink({
   guideId,
   areaId,
+  chip = false,
   className,
 }: {
   guideId: number;
   areaId: string;
+  chip?: boolean;
   className?: string;
 }) {
   const { data, openGuide } = useGuides();
@@ -40,7 +53,11 @@ export function ReadyMadeGuideLink({
   return (
     <Link
       href={`/guides?${params}`}
-      className={cn('text-primary font-semibold underline', className)}
+      className={cn(
+        'text-primary font-semibold underline',
+        chip && CHIP,
+        className,
+      )}
       scroll={false}
       data-testid="ready-made-guide"
       data-guide={guideId}
@@ -49,8 +66,47 @@ export function ReadyMadeGuideLink({
         openGuide(guideId, areaId, { start: true });
       }}
     >
+      {chip && <FileDown className="size-4 shrink-0" aria-hidden="true" />}
       {guide.name}
     </Link>
+  );
+}
+
+/**
+ * The visitor's area's ready-made guides, for the top of the Guides page.
+ * Nothing when their saved location has none.
+ */
+export function ReadyMadeForVisitor() {
+  const { t } = useTranslation('guides');
+  const { data, readyMade, visitorAreaId } = useGuides();
+  const mine = readyMadeFor(readyMade, data.areas, visitorAreaId);
+  if (!mine) return null;
+  return (
+    <section
+      className="border-primary/30 bg-primary/5 mx-auto flex w-full max-w-3xl flex-col gap-3 rounded-lg border p-4 sm:p-5"
+      aria-labelledby="ready-made-visitor-heading"
+      data-testid="ready-made-visitor"
+      data-area={mine.area.id}
+    >
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 id="ready-made-visitor-heading" className="text-lg font-semibold">
+          {t('ready_made.visitor_heading', { area: mine.area.name })}
+        </h2>
+        <a
+          href={`#${READY_MADE_ANCHOR}`}
+          className="text-primary text-sm underline"
+        >
+          {t('ready_made.other_areas')}
+        </a>
+      </div>
+      <ul className="flex flex-wrap gap-2">
+        {mine.guideIds.map((guideId) => (
+          <li key={guideId}>
+            <ReadyMadeGuideLink guideId={guideId} areaId={mine.area.id} chip />
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -75,8 +131,9 @@ function inCountyOrder(areas: ReadyMadeArea[]): ReadyMadeArea[] {
 
 /**
  * The Guides page's ready-made guides (docs/guides.md, "Ready-made
- * guides"): the areas with ready-made guides by state, county and city, a
- * filter, the visitor's area open first. Hidden when there are none.
+ * guides"): each area with ready-made guides, by state, county and city,
+ * with its guides as one-click links; a filter from seven areas; the
+ * visitor's area marked. Hidden when there are none.
  */
 export function ReadyMadeGuides() {
   const { t } = useTranslation('guides');
@@ -110,12 +167,14 @@ export function ReadyMadeGuides() {
     }))
     .filter(({ areas }) => areas.length > 0);
   const manyStates = states.length > 1;
+  // Area names sit under the state's heading when there is more than one.
+  const AreaHeading = manyStates ? 'h4' : 'h3';
 
   return (
     <section
       id={READY_MADE_ANCHOR}
       aria-labelledby={`${filterId}-heading`}
-      className="mx-auto flex w-full max-w-3xl scroll-mt-24 flex-col gap-4"
+      className="mx-auto flex w-full max-w-4xl scroll-mt-24 flex-col gap-4"
       data-testid="ready-made-guides"
     >
       <div className="text-center">
@@ -167,44 +226,41 @@ export function ReadyMadeGuides() {
                       : undefined,
                   )}
                 >
-                  <details
-                    className="group bg-card rounded-md border"
-                    open={area.id === mine?.area.id || undefined}
+                  <div
+                    className={cn(
+                      'bg-card flex flex-col gap-x-6 gap-y-2 rounded-md border p-3 sm:flex-row sm:items-center',
+                      area.id === mine?.area.id &&
+                        'border-primary ring-primary/20 ring-2',
+                    )}
                     data-testid="ready-made-area"
                     data-area={area.id}
+                    data-yours={area.id === mine?.area.id || undefined}
                   >
-                    <summary className="flex cursor-pointer list-none items-center gap-2 p-3 [&::-webkit-details-marker]:hidden">
-                      <ChevronRight
-                        className="size-4 shrink-0 transition-transform group-open:rotate-90 rtl:rotate-180 rtl:group-open:rotate-90"
-                        aria-hidden="true"
-                      />
-                      <span className="font-semibold">{area.name}</span>
+                    <AreaHeading className="flex shrink-0 flex-wrap items-center gap-2 font-semibold sm:w-52">
+                      {area.name}
                       {area.id === mine?.area.id && (
                         <span className="bg-primary/10 text-primary rounded-sm px-1.5 py-0.5 text-xs font-semibold">
                           {t('ready_made.your_area')}
                         </span>
                       )}
-                      <span className="text-muted-foreground ms-auto text-sm">
-                        {t('ready_made.guides_count', {
-                          count: guideIds.length,
-                        })}
-                      </span>
-                    </summary>
-                    <ul className="flex flex-col gap-2 border-t p-3 ps-9">
+                    </AreaHeading>
+                    <ul
+                      className="flex flex-wrap gap-2"
+                      aria-label={t('ready_made.guides_for', {
+                        area: area.name,
+                      })}
+                    >
                       {guideIds.map((guideId) => (
-                        <li key={guideId} className="flex items-center gap-2">
-                          <FileDown
-                            className="text-primary size-4 shrink-0"
-                            aria-hidden="true"
-                          />
+                        <li key={guideId}>
                           <ReadyMadeGuideLink
                             guideId={guideId}
                             areaId={area.id}
+                            chip
                           />
                         </li>
                       ))}
                     </ul>
-                  </details>
+                  </div>
                 </li>
               ))}
             </ul>

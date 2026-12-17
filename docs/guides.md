@@ -22,6 +22,9 @@ directory preview shape. It stores nothing: templates stay in Payload. Every
 source runs as a search in the area, sections are filled in order, a
 resource is kept only in the first section that has it when
 `removeDuplicates` is on, and each section's limit applies after that.
+Results come nearest first: from the area's centroid (Norse-API's region
+summary), after the tenant's pinned resources (unless its pinned mode is
+`ignore`).
 Client: `printableGuidesPublicApiClient` in `src/lib/api/clients.ts`.
 
 ## Where it's configured
@@ -109,7 +112,10 @@ the tab's settings and the texts in the page's locale, else English.
 - **Guides page** `/{locale}/guides` (`[locale]/(rest)/guides/page.tsx`, 404
   when guides are off): heading, intro, every published guide as a picture
   card in the collection's order, and the organization link. `guides` is a
-  reserved landing topic slug.
+  reserved landing topic slug. A card's image is drawn whole as an icon on
+  a tinted band when it is an SVG or at most 256 px wide (a topic icon),
+  else as a cover photo (`GuideImage.icon`, `guideImage()` in
+  `src/payload/services/guides.ts`).
 - **Home page**: `GuidesHomeSection`, above or below the topics
   (`homePlacement`; the new home layout has no topics, so it goes below the
   hero), as a carousel or a grid (`homeLayout`). It shows the guides ticked
@@ -136,10 +142,26 @@ runs `protectAction` with the `print` route (bot policy and the per-visitor
 print rate limit) and takes the tenant from the request host, never from
 the browser. It accepts only a published template of that tenant and one of
 its listed areas, then calls Norse-API with the template's searches in the
-chosen locale. The PDF is rendered in the browser with the printable
-directory components (`PDFPrintableDirectory`, line listing): the guide
-name and area on the cover and in the header, the site and date in the
-footer, and empty sections left out (`guideToPdfData`).
+chosen locale. Norse-API lists each section nearest first (see "Resolving a
+guide").
+
+The PDF is rendered in the browser with the printable directory components
+(`PDFPrintableDirectory`, line listing, `guideToPdfData`):
+
+- **Cover:** the tenant logo, the guide name, the area, the guide's
+  description, "In this guide" with each section and how many places it
+  lists, and a reminder to call before going. The cover's words come from
+  `guides.json` `pdf.*` in the guide's language.
+- **Header and footer:** the guide and area in the header, the site and
+  date in the footer.
+- **Sections:** empty ones are left out. Two columns fill row by row
+  (`columnFlow="rows"`; printable directories keep `columns`, the first
+  half down the left), so every page keeps the nearest-first order and a
+  row never splits across pages.
+
+The renderer (`components/guide-pdf.tsx`, with `@react-pdf/renderer`) is
+loaded only when a visitor makes a guide; it starts loading while the
+guide is made. The Guides page's first load carries none of it.
 
 Guide data reaches the app through the CMS bridge (`@/lib/cms/guides`,
 `getGuides` and `getGuideTemplateForPreview`), served by the CMS internal
@@ -195,13 +217,18 @@ doesn't name a listed area.
 **Guides page.** Below the cards, "Ready-made guides"
 (`ReadyMadeGuides`, `#ready-made`) lists the areas with ready-made guides:
 by state (headings only with several), each county followed by its cities,
-then cities whose county has none. Each area is a `<details>` with its
-guides; the visitor's area (or its county's, for a city without its own)
-is open and marked "Your area". From seven areas on, a filter narrows them
-by name. Hidden when there are none.
+then cities whose county has none (indented under it). Each area is a row
+with its name and its guides as download chips; the visitor's area (or its
+county's, for a city without its own) is outlined and marked "Your area".
+From seven areas on, a filter narrows them by name. Hidden when there are
+none.
+
+Above the cards, `ReadyMadeForVisitor` repeats the visitor's area's guides
+as chips under "Ready-made for <area>", with "Other areas" to
+`#ready-made`, so a visitor with a saved location downloads in one click.
 
 **Home page.** Under the cards: "Ready-made for Pierce County, WA:" and the
-area's guides, for the visitor's area (or its county); else "Browse guides
+area's guides as chips, for the visitor's area (or its county); else "Browse guides
 by area" to `/guides#ready-made` when the tenant has any.
 
 A ready-made link is the guide's share link (`/guides?guide=&area=`); a
@@ -232,8 +259,8 @@ template's `updatedAt`.
 - `src/payload/utilities/validateRegions.ts` — region list validation shared
   with the Landing Pages tab.
 - `src/app/(app)/features/guides/` — the public app: components, view
-  models (`lib/types.ts`), PDF data (`lib/guide-pdf-data.ts`), cached reads
-  (`server/guides-data.ts`).
+  models (`lib/types.ts`), PDF data (`lib/guide-pdf-data.ts`) and renderer
+  (`components/guide-pdf.tsx`), cached reads (`server/guides-data.ts`).
 - `src/app/(app)/shared/serverActions/guides/makeGuide.ts` — makes a guide
   (`features/guides/server/resolve-guide.ts`, shared with the job).
 - `src/payload/jobs/checkReadyMadeGuides.ts`,
@@ -249,6 +276,8 @@ template's `updatedAt`.
   guides, for tenants with a `guides` fixture (`e2e/AGENTS.md`). Test ids:
   `guide-card` (`data-guide`), `guide-dialog`, `guide-area` (`data-area`),
   `guide-download`, `guide-making`, `guide-ready` (`data-places`),
-  `guide-error`, `home-guides`, `home-ready-made`, `ready-made-guides`,
-  `ready-made-area` (`data-area`), `ready-made-guide` (`data-guide`).
-- Migration `20261215_121234_printable_guides`.
+  `guide-error`, `home-guides`, `home-ready-made` (`data-area`),
+  `ready-made-guides`, `ready-made-visitor` (`data-area`),
+  `ready-made-area` (`data-area`, `data-yours`), `ready-made-guide`
+  (`data-guide`).
+- Migration `20261217_180010_printable_guides`.

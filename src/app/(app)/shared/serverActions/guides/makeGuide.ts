@@ -17,6 +17,7 @@ const log = createLogger('make-guide');
 
 export type MadeGuide = {
   name: string;
+  description: string;
   area: GuideArea;
   sections: GuidePreviewSectionResponseDto[];
   generatedAt: string;
@@ -64,6 +65,8 @@ export async function makeGuide(
       ok: true,
       guide: {
         name: template.name,
+        // Absent in a template cached before the field existed.
+        description: template.description ?? '',
         area,
         sections: preview.sections,
         generatedAt: preview.generatedAt,

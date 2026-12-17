@@ -8,12 +8,18 @@ import type { LandingRegion } from '@/app/(app)/features/landing-pages/lib/types
 /** A county, city or whole state a guide can be made for. */
 export type GuideArea = LandingRegion;
 
+/**
+ * A guide card's picture. `icon`: an SVG or a small image (up to
+ * 256 px wide), shown at icon size instead of filling the card.
+ */
+export type GuideImage = { url: string; icon: boolean };
+
 /** A published guide, as cards and the guide dialog show it. */
 export type GuideSummary = {
   id: number;
   name: string;
   description: string;
-  imageUrl: string | null;
+  image: GuideImage | null;
   showOnHome: boolean;
   sections: { id: string; heading: string }[];
 };
@@ -29,6 +35,7 @@ export type GuidesData = {
 export type GuideTemplateForPreview = {
   id: number;
   name: string;
+  description: string;
   removeDuplicates: boolean;
   sections: {
     id: string;

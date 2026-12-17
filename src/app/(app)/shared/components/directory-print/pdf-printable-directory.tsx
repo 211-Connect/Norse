@@ -19,6 +19,7 @@ import {
   getFontScale,
   itemStyles,
   renderVariantItem,
+  pairItems,
   splitItemsIntoColumns,
   useDatumLabels,
   type FontSizeMode,
@@ -55,6 +56,53 @@ const styles = StyleSheet.create({
   },
   coverDescription: {
     fontSize: BASE_FONT.heading,
+    color: COLORS.secondary,
+    textAlign: 'center',
+  },
+  coverLogo: {
+    position: 'absolute',
+    top: 60,
+    height: 56,
+    objectFit: 'contain',
+  },
+  coverIntro: {
+    fontSize: BASE_FONT.subtitle,
+    color: COLORS.secondary,
+    textAlign: 'center',
+    marginTop: 12,
+    maxWidth: 380,
+    lineHeight: 1.4,
+  },
+  coverContents: {
+    marginTop: 40,
+    width: 360,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.tertiary,
+    paddingTop: 12,
+  },
+  coverContentsLabel: {
+    fontSize: BASE_FONT.small,
+    color: COLORS.tertiary,
+    textTransform: 'uppercase',
+    letterSpacing: 1,
+    marginBottom: 8,
+  },
+  coverContentsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 12,
+    fontSize: BASE_FONT.body,
+    paddingVertical: 3,
+  },
+  coverContentsDetail: {
+    color: COLORS.secondary,
+  },
+  coverNote: {
+    position: 'absolute',
+    bottom: 60,
+    left: 60,
+    right: 60,
+    fontSize: BASE_FONT.small,
     color: COLORS.secondary,
     textAlign: 'center',
   },
@@ -267,6 +315,13 @@ type PDFPrintableDirectoryProps = {
   currentDate: string;
   brandLogoUrl?: string;
   isBookletLayout?: boolean;
+  /**
+   * How two columns fill. `columns` (default): the first half of a section
+   * down the left, the rest down the right. `rows`: pairs side by side, so
+   * every page keeps the list's order (a ranked list, e.g. nearest first,
+   * that runs over several pages).
+   */
+  columnFlow?: 'columns' | 'rows';
 };
 
 export function PDFPrintableDirectory({
@@ -277,6 +332,7 @@ export function PDFPrintableDirectory({
   currentDate,
   brandLogoUrl,
   isBookletLayout = false,
+  columnFlow = 'columns',
 }: PDFPrintableDirectoryProps) {
   const fontScale = getFontScale(fontSizeMode);
   const datumLabels = useDatumLabels();
@@ -296,11 +352,33 @@ export function PDFPrintableDirectory({
       size="LETTER"
       style={[styles.coverPage, { fontFamily: regular }]}
     >
+      {data.cover.showLogo && brandLogoUrl && (
+        <Image style={styles.coverLogo} src={brandLogoUrl} />
+      )}
       <Text style={[styles.coverTitle, { fontFamily: bold }]}>
         {data.cover.title}
       </Text>
       {data.cover.description && (
         <Text style={styles.coverDescription}>{data.cover.description}</Text>
+      )}
+      {data.cover.intro && (
+        <Text style={styles.coverIntro}>{data.cover.intro}</Text>
+      )}
+      {data.cover.contents && data.cover.contents.items.length > 0 && (
+        <View style={styles.coverContents}>
+          <Text style={[styles.coverContentsLabel, { fontFamily: bold }]}>
+            {data.cover.contents.label}
+          </Text>
+          {data.cover.contents.items.map((item) => (
+            <View key={item.heading} style={styles.coverContentsRow}>
+              <Text>{item.heading}</Text>
+              <Text style={styles.coverContentsDetail}>{item.detail}</Text>
+            </View>
+          ))}
+        </View>
+      )}
+      {data.cover.note && (
+        <Text style={styles.coverNote}>{data.cover.note}</Text>
       )}
     </Page>
   );
@@ -343,7 +421,10 @@ export function PDFPrintableDirectory({
 
             return (
               <View key={section.id}>
-                <Text style={[styles.sectionHeading, { fontFamily: bold }]}>
+                <Text
+                  style={[styles.sectionHeading, { fontFamily: bold }]}
+                  minPresenceAhead={80}
+                >
                   {section.heading}
                 </Text>
                 {section.description && (
@@ -352,7 +433,33 @@ export function PDFPrintableDirectory({
                   </Text>
                 )}
 
-                {isTwoColumn ? (
+                {isTwoColumn && columnFlow === 'rows' ? (
+                  pairItems(section.items).map(([left, right]) => (
+                    <View
+                      key={left.id}
+                      style={itemStyles.resourceGridTwoColumns}
+                      wrap={false}
+                    >
+                      <View
+                        style={[
+                          itemStyles.resourceColumn,
+                          itemStyles.resourceColumnLeft,
+                        ]}
+                      >
+                        {renderItem(left)}
+                      </View>
+                      <View style={itemStyles.resourceColumnSeparator} />
+                      <View
+                        style={[
+                          itemStyles.resourceColumn,
+                          itemStyles.resourceColumnRight,
+                        ]}
+                      >
+                        {right && renderItem(right)}
+                      </View>
+                    </View>
+                  ))
+                ) : isTwoColumn ? (
                   <View style={itemStyles.resourceGridTwoColumns}>
                     <View
                       style={[

@@ -93,10 +93,6 @@ test.describe('Printable guides', () => {
       const area = page.locator(
         `[data-testid="ready-made-area"][data-area="${areaId}"]`,
       );
-      // Areas are <details>; the visitor's own starts open.
-      if ((await area.getAttribute('open')) === null) {
-        await area.locator('summary').click();
-      }
       const link = area.getByTestId('ready-made-guide').first();
 
       const { download, places } = await makeGuideAndDownload(page, () =>
@@ -118,9 +114,13 @@ test.describe('Printable guides', () => {
       ]);
 
       await gotoGuidesPage(page);
+      await expect(page.getByTestId('ready-made-visitor')).toHaveAttribute(
+        'data-area',
+        areaId,
+      );
       await expect(
         page.locator(`[data-testid="ready-made-area"][data-area="${areaId}"]`),
-      ).toHaveAttribute('open', '');
+      ).toHaveAttribute('data-yours', 'true');
 
       test.skip(!fixture?.onHome, 'The home page section is hidden here');
       await goHome(page);

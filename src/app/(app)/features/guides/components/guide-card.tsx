@@ -38,10 +38,20 @@ export function GuideCard({
         data-testid="guide-card"
         data-guide={guide.id}
       >
-        <BookOpen
-          className="text-primary mt-0.5 size-6 shrink-0"
-          aria-hidden="true"
-        />
+        {guide.image?.icon ? (
+          <Image
+            src={guide.image.url}
+            alt=""
+            width={32}
+            height={32}
+            className="size-8 shrink-0 object-contain"
+          />
+        ) : (
+          <BookOpen
+            className="text-primary mt-0.5 size-6 shrink-0"
+            aria-hidden="true"
+          />
+        )}
         <span className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="font-semibold">{guide.name}</span>
           {guide.description && (
@@ -70,10 +80,24 @@ export function GuideCard({
       data-testid="guide-card"
       data-guide={guide.id}
     >
-      <span className="bg-primary/10 flex aspect-[16/9] w-full items-center justify-center overflow-hidden">
-        {guide.imageUrl ? (
+      <span
+        className={cn(
+          'bg-primary/10 flex w-full items-center justify-center overflow-hidden',
+          // Icons sit on a short band; photos and the fallback fill 16:9.
+          guide.image?.icon ? 'h-28' : 'aspect-[16/9]',
+        )}
+      >
+        {guide.image?.icon ? (
           <Image
-            src={guide.imageUrl}
+            src={guide.image.url}
+            alt=""
+            width={64}
+            height={64}
+            className="size-16 object-contain transition-transform group-hover:scale-105"
+          />
+        ) : guide.image ? (
+          <Image
+            src={guide.image.url}
             alt=""
             width={640}
             height={360}

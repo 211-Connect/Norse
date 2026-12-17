@@ -39,14 +39,21 @@
   },
   "ready_made": {
     "heading": "Ready-made guides",
-    "intro": "Choose your area, then a guide: it downloads at once.",
+    "intro": "Click a guide to download it for that area.",
     "filter": "Find your area",
     "filter_placeholder": "County or city",
     "no_match": "No area matches “{{query}}”.",
-    "guides_count_one": "{{count}} guide",
-    "guides_count_other": "{{count}} guides",
     "your_area": "Your area",
     "for_area": "Ready-made for {{area}}:",
-    "browse": "Browse guides by area"
+    "browse": "Browse guides by area",
+    "visitor_heading": "Ready-made for {{area}}",
+    "other_areas": "Other areas",
+    "guides_for": "Guides for {{area}}"
+  },
+  "pdf": {
+    "contents": "In this guide",
+    "places_one": "{{count}} place",
+    "places_other": "{{count}} places",
+    "note": "Services, hours and rules change. Please call before you go."
   }
 }

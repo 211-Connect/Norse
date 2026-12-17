@@ -1,6 +1,7 @@
 import type {
   GuideArea,
   GuidesData,
+  GuideImage,
   GuideSummary,
   GuideTemplateForPreview,
 } from '@/app/(app)/features/guides/lib/types';
@@ -43,10 +44,17 @@ function toAreas(value: unknown): GuideArea[] {
     );
 }
 
-function imageUrl(image: GuideTemplate['image']): string | null {
-  return image && typeof image === 'object'
-    ? ((image as TenantMedia).url ?? null)
-    : null;
+/** Wider images fill the card; SVGs and smaller ones are icons. */
+const GUIDE_ICON_MAX_PX = 256;
+
+function guideImage(image: GuideTemplate['image']): GuideImage | null {
+  if (!image || typeof image !== 'object') return null;
+  const media = image as TenantMedia;
+  if (!media.url) return null;
+  const icon =
+    media.mimeType === 'image/svg+xml' ||
+    (media.width ?? 0) <= GUIDE_ICON_MAX_PX;
+  return { url: media.url, icon };
 }
 
 /** The tenant's published guides and choosable areas, in `locale`. */
@@ -90,7 +98,7 @@ export async function getGuides(
     id: template.id,
     name: template.name,
     description: template.description ?? '',
-    imageUrl: imageUrl(template.image),
+    image: guideImage(template.image),
     showOnHome: template.showOnHome ?? false,
     sections: (template.sections ?? []).map((section) => ({
       id: section.id ?? '',
@@ -134,6 +142,7 @@ export async function getGuideTemplateForPreview(
   return {
     id: template.id,
     name: template.name,
+    description: template.description ?? '',
     removeDuplicates: template.removeDuplicates ?? true,
     sections: (template.sections ?? []).map((section) => ({
       id: section.id ?? '',

@@ -49,6 +49,14 @@ export type PrintableDirectoryPdfCoverData = {
   primaryColor?: string | null;
   coverImageUrlFront?: string | null;
   coverImageUrlBack?: string | null;
+  /**
+   * Printable guides only (docs/guides.md): the brand logo at the top, a
+   * short intro under the title, a contents list and a note at the foot.
+   */
+  showLogo?: boolean;
+  intro?: string;
+  contents?: { label: string; items: { heading: string; detail: string }[] };
+  note?: string;
 };
 
 /**

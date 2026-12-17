@@ -8,9 +8,12 @@ import { Separator } from '@/app/(app)/shared/components/ui/separator';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 
 import { GuideCard } from './guide-card';
-import { ReadyMadeGuides } from './ready-made-guides';
+import { ReadyMadeForVisitor, ReadyMadeGuides } from './ready-made-guides';
 
-/** The Guides page: heading, intro, every guide as a picture card. */
+/**
+ * The Guides page: heading, intro, the visitor's ready-made guides, every
+ * guide as a picture card, then ready-made guides by area.
+ */
 export function GuidesPage({ data }: { data: GuidesData }) {
   const { t } = useTranslation('guides');
   const { guides: settings } = useAppConfig();
@@ -27,10 +30,12 @@ export function GuidesPage({ data }: { data: GuidesData }) {
         </p>
       </header>
 
+      <ReadyMadeForVisitor />
+
       {data.guides.length === 0 ? (
         <p className="text-muted-foreground text-center">{t('none')}</p>
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="mx-auto grid w-full max-w-6xl gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {data.guides.map((guide) => (
             <li key={guide.id}>
               <GuideCard guide={guide} variant="picture" />

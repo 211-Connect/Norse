@@ -2,25 +2,13 @@
 
 import { AlertCircle, CheckCircle2, LoaderCircle } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
-import { I18nextProvider, useTranslation } from 'react-i18next';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
-import {
-  guideFileName,
-  guideToPdfData,
-} from '@/app/(app)/features/guides/lib/guide-pdf-data';
 import type {
   GuideArea,
   GuideSummary,
 } from '@/app/(app)/features/guides/lib/types';
-import {
-  downloadPdfDocument,
-  openPdfDocument,
-} from '@/app/(app)/shared/components/directory-print/openPdfDocument';
-import { PdfFontProvider } from '@/app/(app)/shared/components/directory-print/pdf-fonts';
-import { PDFPrintableDirectory } from '@/app/(app)/shared/components/directory-print/pdf-printable-directory';
-import { type PdfDocumentElement } from '@/app/(app)/shared/components/directory-print/print-directory-dialog';
-import { createPrintI18nInstance } from '@/app/(app)/shared/components/directory-print/print-i18n';
 import { Button } from '@/app/(app)/shared/components/ui/button';
 import { Checkbox } from '@/app/(app)/shared/components/ui/checkbox';
 import {
@@ -41,7 +29,6 @@ import {
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import { useLocalePrefix } from '@/app/(app)/shared/hooks/use-locale-prefix';
 import { getLanguageName } from '@/app/(app)/shared/lib/language-names';
-import { withCustomBasePathAppendedToDomain } from '@/app/(app)/shared/lib/utils';
 import {
   makeGuide,
   type MadeGuide,
@@ -56,7 +43,11 @@ type Step =
   | { name: 'done'; guide: MadeGuide; places: number }
   | { name: 'error'; message: string };
 
-type Output = 'download' | 'print';
+/**
+ * The PDF renderer, loaded on first use: `@react-pdf/renderer` is large and
+ * most visitors never make a guide. Starts loading while the guide is made.
+ */
+const loadGuidePdf = () => import('./guide-pdf');
 
 type GuideDialogProps = {
   guide: GuideSummary | null;
@@ -146,40 +137,21 @@ export function GuideDialog({
   const languages = appConfig.i18n.locales;
   const allSections = sectionIds.length === guide.sections.length;
 
-  const renderPdf = async (made: MadeGuide, output: Output) => {
-    const document = (
-      <PDFPrintableDirectory
-        data={guideToPdfData(made)}
-        variant="line-listing"
-        fontSizeMode="default"
-        currentDomain={withCustomBasePathAppendedToDomain(
-          window.location.hostname,
-        )}
-        currentDate={new Date().toLocaleDateString(language, {
-          month: '2-digit',
-          day: '2-digit',
-          year: 'numeric',
-        })}
-        brandLogoUrl={appConfig.brand.logoUrl ?? undefined}
-      />
-    );
-    const printI18n = await createPrintI18nInstance(
+  const renderPdf = async (
+    made: MadeGuide,
+    output: 'download' | 'print',
+  ): Promise<boolean> => {
+    const { outputGuidePdf } = await loadGuidePdf();
+    const result = await outputGuidePdf(made, output, {
       language,
-      appConfig.i18n.defaultLocale,
-    );
-    const element: PdfDocumentElement = (
-      <PdfFontProvider locale={language}>
-        <I18nextProvider i18n={printI18n}>{document}</I18nextProvider>
-      </PdfFontProvider>
-    );
-    if (output === 'print') {
-      const result = await openPdfDocument(element);
-      if (!result.ok && result.reason === 'popup_blocked') {
-        toast.error(t('dialog.popup_blocked'));
-      }
-      return result.ok || result.reason === 'popup_blocked';
+      defaultLocale: appConfig.i18n.defaultLocale,
+      logoUrl: appConfig.brand.logoUrl ?? undefined,
+    });
+    if (!result.ok && result.reason === 'popup_blocked') {
+      toast.error(t('dialog.popup_blocked'));
+      return true;
     }
-    return (await downloadPdfDocument(element, guideFileName(made))).ok;
+    return result.ok;
   };
 
   /** Makes the guide and downloads it; Print is offered once it's made. */
@@ -194,6 +166,7 @@ export function GuideDialog({
     }
     storeAreaId(area.id);
     setStep({ name: 'making' });
+    void loadGuidePdf();
 
     const result = await makeGuide(
       guide.id,

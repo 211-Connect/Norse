@@ -66,28 +66,23 @@ export function GuidesHomeSection({ className }: { className?: string }) {
       )}
 
       {mine ? (
-        <p
-          className="mt-4 text-center"
+        <div
+          className="mt-6 flex flex-wrap items-center justify-center gap-2"
           data-testid="home-ready-made"
           data-area={mine.area.id}
         >
-          <span className="me-1">
+          <span className="font-semibold">
             {t('ready_made.for_area', { area: mine.area.name })}
           </span>
-          {mine.guideIds.map((guideId, i) => (
-            <span key={guideId}>
-              {i > 0 && (
-                <span
-                  className="text-muted-foreground mx-1.5"
-                  aria-hidden="true"
-                >
-                  ·
-                </span>
-              )}
-              <ReadyMadeGuideLink guideId={guideId} areaId={mine.area.id} />
-            </span>
+          {mine.guideIds.map((guideId) => (
+            <ReadyMadeGuideLink
+              key={guideId}
+              guideId={guideId}
+              areaId={mine.area.id}
+              chip
+            />
           ))}
-        </p>
+        </div>
       ) : (
         readyMade.length > 0 && (
           <p className="mt-4 text-center" data-testid="home-ready-made">
