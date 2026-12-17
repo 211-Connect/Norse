@@ -5,6 +5,7 @@ import { getCurrentTenant } from './fixtures/tenants';
 import {
   cardIds,
   expect,
+  expectWalkStateKept,
   fetchV2Answer,
   LOCALE,
   openV2Results,
@@ -291,6 +292,17 @@ test.describe('v2 results: cards and toolbar (walk 6)', () => {
         expect.soft(params.get('query')).toBe('food');
         expect.soft(params.get('needs')).toBe('N-FOD-01');
         expect.soft(params.get('coords')).toBe('-122.330286,47.603243');
+      });
+
+      test('results with everything set survive reload, Back, Forward and the link', async ({
+        page,
+      }) => {
+        await openV2Results(page, 'food', {
+          needs: 'N-FOD-01',
+          urgency: 'U-1',
+          sort: 'distance',
+        });
+        await expectWalkStateKept(page);
       });
 
       test('6.9 a heart survives a reload and can be taken back', async ({
