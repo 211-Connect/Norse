@@ -334,6 +334,21 @@ export const emergencyQuestionOf = (response?: V2Response) =>
     (q) => canonicalType(q.type) === 'emergency',
   );
 
+export function crisisOnlyOf(
+  response: V2Response | undefined,
+): V2Response | undefined {
+  const emergency = emergencyQuestionOf(response);
+  if (!response || !emergency) return undefined;
+  const { intent, clarification, model_version, rules_version } = response;
+  return {
+    search: { hits: { total: 0, hits: [] } },
+    intent,
+    clarification: { ...clarification, questions: [emergency] },
+    model_version,
+    rules_version,
+  };
+}
+
 const MAX_HOTLINES = 4;
 
 export function hotlinesOf(q?: Pick<V2Question, 'hotlines'>): V2Hotline[] {

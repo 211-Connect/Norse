@@ -117,7 +117,7 @@ export function V2ResultsBridge({
   const events = failed
     ? null
     : v2
-      ? isPlaceholderData
+      ? isPlaceholderData || placeBlocked
         ? null
         : v2
       : query
