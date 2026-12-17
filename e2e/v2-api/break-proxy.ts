@@ -136,6 +136,15 @@ export const BREAKS: Break[] = [
       }),
   },
   {
+    name: 'question removed',
+    check: TIER1,
+    assertion: 'searches with no need question',
+    apply: (reply) =>
+      edit(reply, (body) => {
+        body.clarification = null;
+      }),
+  },
+  {
     name: '404',
     check: TIER2,
     assertion: 'status for',
@@ -355,6 +364,25 @@ export const BREAKS: Break[] = [
     apply: when(isTownWithPoint, (hits) => {
       if (hits.length > 1) [hits[0], hits[1]] = [hits[1], hits[0]];
     }),
+  },
+  {
+    name: 'town dropped from the town search',
+    check: TOWN_POINT,
+    assertion: 'a town search ignores the town',
+    apply: when(
+      (url) =>
+        url.searchParams.has('region') || !url.searchParams.has('coords'),
+      positionIds,
+    ),
+  },
+  {
+    name: 'point search returns few results',
+    check: TOWN_POINT,
+    assertion: 'searches with fewer than',
+    apply: when(
+      (url) => !url.searchParams.has('region'),
+      (hits) => hits.splice(3),
+    ),
   },
   {
     name: 'same results everywhere',

@@ -403,6 +403,14 @@ const townVersusPointCheck = placed(
       `town search differs from point search (${place.label})`,
     ).not.toContainEqual(town);
     expect(
+      [town, nowhere, ...atPoint].filter((list) => list.length < TOWN_HITS),
+      `searches with fewer than ${TOWN_HITS} results (${place.label})`,
+    ).toEqual([]);
+    expect(
+      shared(town, nowhere),
+      `a town search ignores the town (${place.label})`,
+    ).toBeLessThan(SAME_RESULTS);
+    expect(
       points.filter((_, i) => shared(atPoint[i], nowhere) >= SAME_RESULTS),
       `points that a point search ignores (${place.label})`,
     ).toEqual([]);
@@ -506,10 +514,15 @@ const tier1QuestionCheck: V2Check = {
       [site.points[0].label, { coords: coordsParam(site.points[0]) }],
     ];
     const silent: string[] = [];
+    const unasked: string[] = [];
     for (const [label, location] of locations) {
       const body = await search(baseUrl, { query, ...location });
-      if (blockingQuestions(body).length === 0) silent.push(label);
+      if (blockingQuestions(body).length > 0) continue;
+      silent.push(label);
+      const questions = body.clarification?.questions ?? [];
+      if (!questions.some((q) => q.type === 'need')) unasked.push(label);
     }
+    expect(unasked, `"${query}": searches with no need question`).toEqual([]);
     expect(silent, `"${query}": searches with no blocking question`).toEqual(
       [],
     );
