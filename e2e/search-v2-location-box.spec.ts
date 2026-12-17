@@ -143,3 +143,82 @@ test.describe('v2 location box', () => {
     ).toBeLessThanOrEqual(390);
   });
 });
+
+test.describe('v2 location question and popup', () => {
+  test.skip(!areas?.city, 'needs WA-style area fixtures');
+
+  function urlOf(path: 'search' | 'find', params: Record<string, string>) {
+    const url = new URL(searchUrl());
+    url.pathname = url.pathname.replace(/search$/, path);
+    url.search = new URLSearchParams(params).toString();
+    return url.href;
+  }
+
+  test('the results question suggests places and takes a pick', async ({
+    page,
+  }) => {
+    await page.goto(
+      urlOf('search', { query: tenant.broadQuery, query_type: 'text' }),
+    );
+    const question = page.getByTestId('results-place-step');
+    const shown = await question
+      .waitFor({ timeout: UI_SHELL_TIMEOUT_MS })
+      .then(() => true)
+      .catch(() => false);
+    test.skip(!shown, 'tenant does not require a location');
+
+    const { typed, suggestion } = areas!.city!;
+    const input = question.getByRole('combobox');
+    await page.waitForTimeout(KEYBOARD_UI_STABILITY_MS);
+    await input.click();
+    await input.pressSequentially(typed, { delay: 100 });
+    await expect(
+      page.getByRole('option', { name: suggestion, exact: true }),
+    ).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+    await expect(
+      page.getByRole('option', { name: 'Everywhere', exact: true }),
+    ).toHaveCount(0);
+    await page.getByRole('option', { name: suggestion, exact: true }).click();
+    await expect
+      .poll(() => param(page, 'location'), { timeout: SEARCH_NAV_TIMEOUT_MS })
+      .toBe(suggestion);
+    expect(param(page, 'coords')).not.toBeNull();
+  });
+
+  test('Everywhere in the search popup searches at once', async ({ page }) => {
+    await page.goto(
+      urlOf('find', { location: START.location, coords: START.coords }),
+    );
+    const change = page.getByTestId('landing-location-change');
+    const shown = await change
+      .waitFor({ timeout: UI_SHELL_TIMEOUT_MS })
+      .then(() => true)
+      .catch(() => false);
+    test.skip(!shown, 'tenant has no v2 search');
+
+    await page.getByTestId('landing-input').fill(tenant.broadQuery);
+    await change.click();
+    const input = page.getByTestId('landing-location').getByRole('combobox');
+    await expect(input).toBeFocused();
+    await input.press('ControlOrMeta+a');
+    await input.press('Backspace');
+    const everywhere = page.getByRole('option', {
+      name: 'Everywhere',
+      exact: true,
+    });
+    await expect(input).toHaveValue('');
+    const offered = await everywhere
+      .waitFor({ timeout: KEYBOARD_UI_STABILITY_MS * 4 })
+      .then(() => true)
+      .catch(() => false);
+    test.skip(!offered, 'tenant requires a location');
+
+    await everywhere.click();
+    await expect
+      .poll(() => param(page, 'query'), { timeout: SEARCH_NAV_TIMEOUT_MS })
+      .toBe(tenant.broadQuery);
+    expect(param(page, 'location')).toBeNull();
+    await waitForSearchResultsSettled(page);
+    await expect(page.getByTestId('landing-popup')).toHaveCount(0);
+  });
+});

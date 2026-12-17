@@ -492,7 +492,8 @@ export function SearchGuideFromUrl({
           currentParams: currentParams.current,
         })
       ) {
-        write(changes);
+        if (everywhere) toResults(changes);
+        else write(changes);
       }
       setPlaceSaving(false);
     }, MIN_PLACE_LOADING_MS);
@@ -695,6 +696,7 @@ export function SearchGuideFromUrl({
                     anchorList="input"
                     commitAfterLoad
                     rankEverywhere
+                    excludeEverywhere={requireLocation}
                     className="w-full"
                   />
                   {locationError && (
