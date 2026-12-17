@@ -1,6 +1,12 @@
 import { baseURL } from '../playwright.config';
 import { getCurrentTenant } from './fixtures/tenants';
-import { expect, LOCALE, test, waitForSearchResultsSettled } from './helpers';
+import {
+  expect,
+  expectWalkStateKept,
+  LOCALE,
+  test,
+  waitForSearchResultsSettled,
+} from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 /** Crisis layout: 911 and 988, the Not a crisis button under them, and the refine questions at once. */
@@ -51,6 +57,7 @@ for (const viewport of [
         timeout: SEARCH_NAV_TIMEOUT_MS,
       });
       await expect(card).toBeVisible();
+      await expectWalkStateKept(page);
     });
 
     test('Not a crisis leaves the crisis card and keeps the questions', async ({
