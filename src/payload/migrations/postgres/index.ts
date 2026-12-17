@@ -652,6 +652,6 @@ export const migrations = [
   {
     up: migration_20261217_174139_landing_indexed_locales.up,
     down: migration_20261217_174139_landing_indexed_locales.down,
-    name: '20261217_174139_landing_indexed_locales'
+    name: '20261217_174139_landing_indexed_locales',
   },
 ];
