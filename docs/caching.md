@@ -64,7 +64,7 @@ Shared rules for every memory entry:
 | A state's counties and places (landing-page region picker, `state_regions:<STATE>`) | 1 day | no | read only in the admin; the catalog changes only when Dagster publishes |
 | Landing pages: version (`landing_version`), resolved page (`landing_page`), live page list (`landing_sitemap`), topic slugs (`landing_topic_slugs`) | page and lists 1 day | yes (version 1 min) | keys carry the version, so an edit reaches pages within a minute ([landing-pages.md](landing-pages.md#caching)) |
 | Resource sitemap: manifest (`resource_sitemap`) and files (`resource_sitemap_file`, keyed by version) | 30 days, rewritten nightly by `refreshResourceSitemap`; a replaced version 1 h | yes | written only by the job, as plain JSON (not gzipped); the routes never fetch on a miss ([resource-sitemap.md](resource-sitemap.md)) |
-| Landing-page searches and pins (same `search_results` / `search_pins` keys) | 24 h, rewritten nightly by `warmLandingPages` | no | [landing-pages.md](landing-pages.md#warm-up-and-count-job) |
+| Landing-page searches (same `search_results` keys) | 24 h, written by the page and by `warmLandingPages` for the pages it counts | no | [landing-pages.md](landing-pages.md#warm-up-and-count-job) |
 | **Resources** (`/search/[id]`, `/details/original/[id]`, batch for favorites and printable directories) | **no** | **no** | almost every resource request is for a different id (bots crawl them one by one), so a cache only adds a Redis write and a round trip per request |
 
 ## Which searches are written to Redis
@@ -75,7 +75,7 @@ is written to it (`isCacheableSearch`,
 `redisWrite`):
 
 - a landing page's own search (`landing: true` from the page and the
-  warm-up job): its first page with no filters, text topics included;
+  count job): its first page with no filters, text topics included;
 - otherwise the first page of a category (`taxonomy`) search, with no filter
   values and no organization, searched everywhere or in a region. A location
   or coordinates without a region (an address) is not cacheable.
@@ -89,7 +89,7 @@ searches are fetched every time. Why: in a December 2026 scan of the shared
 Valkey, search results were 94% of its 2.4 GB
 and 97% of them were never read after being written; with memory full,
 those writes evicted keys that would have been read. Map pins are written
-only by the landing-pages warm-up and for the empty search: after the
+only for the empty search (landing pages' pins included): after the
 change above, a scan found 98% of the other searches' pins never read again
 within their 6 h. The empty search's pins (no query, category,
 organization, area, coordinates, filters or age; `isWholeDirectoryPins` in

@@ -512,7 +512,7 @@ to add coordinates (an area search needs none).
   its cache keys. From there it is the `/search` pipeline:
   `liftSearchRequest` → `toFindResourcesQuery` → `withAreaSettings` →
   `findResources`, then `SearchResultsProvider` and `SearchPageShell`, with
-  map pins as on `/search`. The warm-up job builds the search the same way.
+  map pins as on `/search`. The count job builds the search the same way.
   `?page=n` paginates, and each page has its own canonical (`?page=n`). A
   page past the last one (`?page=9999`) is a 404, so an empty page is never
   indexed; when the search itself fails, the page renders with no results
@@ -656,8 +656,8 @@ sitemap lists all that topic's pages: about 12,000 links in the test.
 | Resolved page | Redis + memory | `landing_page:<tenant>:<locale>:<hash of version and path>` | 1 day; a new version is a new key |
 | Live pages per locale (hub, sitemaps) | Redis + memory | `landing_sitemap:<tenant>:<hash of version>` | 1 day; a new version is a new key |
 | Topic slugs ever used, per locale, with their topic (unknown-path check, old hub slugs) | Redis + memory | `landing_topic_slugs:<tenant>:<hash of version>` | 1 day; a new version is a new key |
-| Landing-page search results | Redis | `search_results:…` (shared builder) | 24 h, refreshed by the warm-up job |
-| Landing-page map pins | Redis | `search_pins:…` | 24 h, refreshed by the warm-up job |
+| Landing-page search results | Redis | `search_results:…` (shared builder) | 24 h, written by the page and by the count job for the pages it counts |
+| Landing-page map pins | not written (read only, like other pins) | `search_pins:…` | |
 | XML and HTML sitemaps | built per request from the page list above | | XML: HTTP `max-age` 10 min |
 | Region lists for the picker | Redis | state, type | 1 day |
 
@@ -676,39 +676,51 @@ entry ([caching.md](caching.md)).
   admin presses **Recount results**. Norse-API has no import-finished signal
   (the data is published by Dagster), so there is no automatic run after an
   import: Recount results is how to pick up new resources before the night.
-- **What:** for every live page it builds the page's search with
+- **Which pages** (`pagesToCount`, `features/landing-pages/lib/recount.ts`,
+  tested in `tests/landing-pages-warmup.test.ts`): every count is a search
+  on Norse-API and Elasticsearch, which serve visitors too, so a run counts
+  only what it needs.
+
+  | Run | Pages counted | Cached searches |
+  | --- | --- | --- |
+  | Nightly | a slice per tenant: every page never counted, then the pages counted longest ago, up to `1 / LANDING_RECOUNT_DAYS` of the tenant's live pages (default 7: each page again within a week, about the same load every night) | refreshed |
+  | After Apply changes (`cached: true`) | only pages never counted; the others keep their stored count | read when present |
+  | Recount results | every live page | refreshed |
+
+- **What:** for each page it builds the page's search with
   `landingSearch` (`features/landing-pages/server/landing-search.ts`), the one
-  builder the route uses too, in the tenant's default locale. Then it runs
-  the first page of results and the pins search. Both are written to the keys the page reads
-  (`search_results:…`, `search_pins:…`) with `refresh` (no read first) and a
-  24 h TTL (`LANDING_SEARCH_TTL`); the page itself also caches its searches
-  for 24 h. Both pass `landing: true`, so the first page with no filters is
-  written even for a text topic, which other searches never write
-  ([caching.md](caching.md#which-searches-are-written-to-redis)). Then it warms each topic's hub (the topic with no region), the
-  slowest search: tens of seconds uncached for WA211, against well under a
-  second for a city. Other locales and later pages of results are not
-  warmed, so a page's first visit in another locale waits for the search
-  (locally, about 4 s for a city and 25 s for a state).
-- **Load:** 10 pages at a time (`WARMUP_CONCURRENCY`). Each page runs its search and then its
-  pins search, so a run keeps at most 10 requests on Norse-API and
-  Elasticsearch, which serve visitors too. Tenants run one after another.
-  At about 300 ms a search, 30,000 pages take about half an hour.
+  builder the route uses too, in the tenant's default locale, and runs its
+  first page of results. That is written to the key the page reads
+  (`search_results:…`) with a 24 h TTL (`LANDING_SEARCH_TTL`); the page
+  itself also caches its searches for 24 h. It passes `landing: true`, so
+  the first page with no filters is written even for a text topic, which
+  other searches never write
+  ([caching.md](caching.md#which-searches-are-written-to-redis)).
+- **Not warmed:** map pins, topic hubs (the topic with no region), other
+  locales and later pages of results. None is needed for a count. A hub's
+  search is the slowest (tens of seconds uncached for WA211, against well
+  under a second for a city) and hubs are not in the sitemaps, so its first
+  visitor waits instead; the same for a page's map pins and for a page's
+  first visit in another locale (locally, about 4 s for a city and 25 s for
+  a state). Since only a slice is counted each night, most pages' searches
+  are not warm either: a page's first visit of the day runs its search.
+- **Load:** `LANDING_WARMUP_CONCURRENCY` pages at a time (default 10), one
+  search each, so a run keeps at most that many requests on Norse-API and
+  Elasticsearch. Tenants run one after another. At about 300 ms a search,
+  30,000 pages take about half an hour at 10; the nightly slice is a
+  seventh of that by default.
 - **Count:** `resultCount` and `countedAt` are written straight to `lp_pages`,
   not through Payload. A Payload update would bump `updatedAt`, which would
   move the sitemap `lastmod` and the cache version every night. Counts never
   change a page's status or copy. After counting, the job stores the pages'
-  coverage decisions (`updateLandingCoverage`, see Coverage).
-- **After Apply changes** it runs with `cached: true`: it reads the cached
-  searches instead of refreshing them, so only new pages and pages whose
-  cache expired reach the search; the others are counted from Redis.
-  **Recount results** runs with `cached: false`, like the nightly run: every
-  page's search runs again. It is queued only when none of the tenant's
-  count runs is waiting or running (`queueLandingRecount`), so pressing it
-  twice runs one count.
+  coverage decisions (`updateLandingCoverage`, see Coverage) from the stored
+  counts of every live page, counted in this run or before.
+- **Recount results** is queued only when none of the tenant's count runs
+  is waiting or running (`queueLandingRecount`), so pressing it twice runs
+  one count.
 - **Failures:** a failing page is logged (`Landing page warm-up failed`) and
-  skipped (`Landing hub warm-up failed` for a hub); the run goes on. The
-  output has `tenants`, `pages`, `warmed`, `zeroResults`, `failed` and
-  `hubs`.
+  skipped; the run goes on. The output has `tenants`, `pages` (counted in
+  this run), `warmed`, `zeroResults` and `failed`.
 - Warm-up searches are not counted in the search metrics.
 
 The page list shows **Results** and **Counted** as sortable columns. **0
