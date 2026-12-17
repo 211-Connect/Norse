@@ -82,14 +82,12 @@ export async function landingSearchContext(
 }
 
 /**
- * Counts one tenant's live landing pages (docs/landing-pages.md, "Warm-up
- * and count job"): picks the pages `mode` asks for (`pagesToCount`), runs
- * each one's first page of results in the tenant's default locale through
- * the same builder as the page, writing the key the page reads with a
- * fresh 24 h TTL, and saves `resultCount` and `countedAt`. Map pins and
- * topic hubs are not warmed: neither is needed for a count, and both cost
- * far more than they save (their first visitor waits instead). A failing
- * page is logged and skipped. Then stores the pages' coverage decisions
+ * Counts one tenant's live landing pages (docs/landing-pages.md, "Count
+ * job"): picks the pages `mode` asks for (`pagesToCount`), runs each one's
+ * first page of results in the tenant's default locale through the same
+ * builder as the page (reading the page's cached search when a visitor
+ * filled it, never writing it), and saves `resultCount` and `countedAt`.
+ * A failing page is logged and skipped. Then stores the pages' coverage decisions
  * from the stored counts (`updateLandingCoverage`); counts never change a
  * page's status or copy.
  */
@@ -137,13 +135,15 @@ export async function warmTenantLandingPages(
   summary.pages = pages.length;
 
   const { searchEngine, resultsLimit } = appConfig.search;
-  // After Apply changes (`new`), a search another page or visitor already
-  // cached is read; a count run otherwise refreshes the key.
+  // Counting only: a search a visitor already cached is read, but nothing is
+  // written (warming pages that nobody may visit that day cost searches and
+  // saved little). Recount results (`all`) searches again for fresh counts.
   const cache = {
     ttl: LANDING_SEARCH_TTL,
-    refresh: mode !== 'new',
+    refresh: mode === 'all',
     landing: true,
     record: false,
+    cacheWrite: false,
   };
 
   await mapWithLimit(pages, warmupConcurrency(), async (page) => {
@@ -195,7 +195,11 @@ export async function warmTenantLandingPages(
   });
 
   log.info({ tenantId, locale, mode, ...summary }, 'Landing pages counted');
-  await updateLandingCoverage(tenantId);
+  // The nightly slice keeps the tenant's caches (see `updateLandingCoverage`);
+  // Apply changes and Recount results show their decisions within a minute.
+  await updateLandingCoverage(tenantId, undefined, {
+    touch: mode !== 'slice',
+  });
   return summary;
 }
 

@@ -20,7 +20,8 @@ const log = createLogger('landing-pages-coverage');
  * after counts change (warm-up), pages change (Apply changes) and the
  * minimums change (Resource Directory save). Changed rows get a new
  * `updated_at`, which moves the cache version, so the public pages follow
- * within a minute.
+ * within a minute; except after the nightly count, which keeps the caches
+ * (`touch: false`).
  */
 
 /** The tenant's saved minimums. */
@@ -107,11 +108,15 @@ export const coverageOf = (
 /**
  * Recomputes and stores the tenant's coverage decisions; returns how many
  * pages changed. `settings` when the caller has them (a save not committed
- * yet), else the saved ones.
+ * yet), else the saved ones. `touch: false` (the nightly count) leaves
+ * `updated_at` alone, so the cache version does not move and the tenant's
+ * cached pages and sitemaps are kept: the new decisions reach them when
+ * those entries expire (a day at most) or at the next real change.
  */
 export async function updateLandingCoverage(
   tenantId: string,
   settings?: CoverageSettings,
+  { touch = true }: { touch?: boolean } = {},
 ): Promise<number> {
   const payload = await getPayloadSingleton();
   const minimums = settings ?? (await readCoverageSettings(tenantId));
@@ -136,7 +141,7 @@ export async function updateLandingCoverage(
           visibility = v.visibility::enum_lp_pages_visibility,
           coverage_target_id = v.target,
           coverage_hops = v.hops,
-          updated_at = clock_timestamp()
+          updated_at = ${touch ? sql`clock_timestamp()` : sql`p.updated_at`}
         FROM
           (
             VALUES

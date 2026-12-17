@@ -6,8 +6,8 @@ import {
 } from '../services/landingPagesWarmup';
 
 /**
- * Counts live landing pages and warms their first page of results in Redis
- * (docs/landing-pages.md, "Warm-up and count job"). Nightly for every
+ * Counts live landing pages, reading a cached search but never writing one
+ * (docs/landing-pages.md, "Count job"). Nightly for every
  * tenant with landing pages on, a slice of each tenant's pages; queued for
  * one tenant after each generation run (its new pages) and by Recount
  * results (every page).

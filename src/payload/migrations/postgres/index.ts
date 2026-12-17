@@ -106,6 +106,7 @@ import * as migration_20261210_105908_resource_sitemap_job from './20261210_1059
 import * as migration_20261214_073324_dev_site_visitors from './20261214_073324_dev_site_visitors';
 import * as migration_20261217_074357_remove_show_all_results_on_map from './20261217_074357_remove_show_all_results_on_map';
 import * as migration_20261217_084156_iss_2981_no_results_title from './20261217_084156_iss_2981_no_results_title';
+import * as migration_20261217_174139_landing_indexed_locales from './20261217_174139_landing_indexed_locales';
 
 export const migrations = [
   {
@@ -647,5 +648,10 @@ export const migrations = [
     up: migration_20261217_084156_iss_2981_no_results_title.up,
     down: migration_20261217_084156_iss_2981_no_results_title.down,
     name: '20261217_084156_iss_2981_no_results_title',
+  },
+  {
+    up: migration_20261217_174139_landing_indexed_locales.up,
+    down: migration_20261217_174139_landing_indexed_locales.down,
+    name: '20261217_174139_landing_indexed_locales',
   },
 ];

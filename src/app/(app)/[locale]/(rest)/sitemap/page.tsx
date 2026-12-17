@@ -50,6 +50,7 @@ export const generateMetadata = async ({
         sitemapLocales(sitemap).map((l) => [l, 'sitemap']),
       ),
       page: 1,
+      indexedLocales: appConfig.landingPages.indexedLocales,
     }),
   };
 };
