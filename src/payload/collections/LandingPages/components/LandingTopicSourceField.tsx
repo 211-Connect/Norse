@@ -11,6 +11,7 @@ import {
 } from '@/app/(app)/features/landing-pages/lib/topicSources';
 
 import './LandingTopicFields.css';
+import { withOptionalCustomBasePath } from '@/app/(app)/shared/lib/utils';
 
 const value = (fields: Record<string, { value?: unknown }>, path: string) =>
   fields[path]?.value as string | null | undefined;
@@ -42,7 +43,9 @@ const LandingTopicSourceField = () => {
     if (!tenantId || !form.kind || form.kind === 'custom') return;
     let cancelled = false;
     fetch(
-      `/api/resource-directories?where[tenant][equals]=${encodeURIComponent(tenantId)}&limit=1&depth=0&locale=en`,
+      withOptionalCustomBasePath(
+        `/api/resource-directories?where[tenant][equals]=${encodeURIComponent(tenantId)}&limit=1&depth=0&locale=en`,
+      ),
       { credentials: 'include' },
     )
       .then((response) => (response.ok ? response.json() : { docs: [] }))

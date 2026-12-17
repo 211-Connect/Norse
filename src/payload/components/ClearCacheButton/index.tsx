@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { fetchWrapper } from '@/app/(app)/shared/lib/fetchWrapper';
 
 import './styles.css';
+import { withOptionalCustomBasePath } from '@/app/(app)/shared/lib/utils';
 
 const ClearCacheButton = () => {
   const [loading, setLoading] = useState(false);
@@ -18,7 +19,7 @@ const ClearCacheButton = () => {
   async function onClick() {
     setLoading(true);
     try {
-      await fetchWrapper('/api/clear-cache', {
+      await fetchWrapper(withOptionalCustomBasePath('/api/clear-cache'), {
         parseResponse: false,
         credentials: 'include',
       });

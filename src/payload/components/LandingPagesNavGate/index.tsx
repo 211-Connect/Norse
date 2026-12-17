@@ -3,6 +3,7 @@
 import { useTenantSelection } from '@payloadcms/plugin-multi-tenant/client';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { withOptionalCustomBasePath } from '@/app/(app)/shared/lib/utils';
 
 /**
  * Hides the "Landing pages" nav group unless the selected tenant's Resource
@@ -29,7 +30,7 @@ export default function LandingPagesNavGate() {
       limit: '1',
       'select[featureFlags][enableLandingPages]': 'true',
     });
-    fetch(`/api/resource-directories?${query}`, {
+    fetch(withOptionalCustomBasePath(`/api/resource-directories?${query}`), {
       credentials: 'include',
       signal: controller.signal,
     })
