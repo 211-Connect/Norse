@@ -233,10 +233,6 @@ export function GuideDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
         className="sm:max-w-lg"
-        // Escape closes the open area list first, not the dialog.
-        onEscapeKeyDown={(event) => {
-          if (pickingArea) event.preventDefault();
-        }}
         data-testid="guide-dialog"
         aria-busy={step.name === 'making'}
       >
