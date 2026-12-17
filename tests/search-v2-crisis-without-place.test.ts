@@ -34,7 +34,7 @@ const EMERGENCY = {
   allow_other: false,
   none_of_these: false,
 };
-const NEED = { ...EMERGENCY, id: 'need', type: 'need', placement: 'beside' };
+const NEED = { ...EMERGENCY, id: 'need', type: 'need', placement: 'with_results' };
 
 const answerWith = (questions: unknown[]) => ({
   search: {
@@ -127,6 +127,23 @@ test('without the required place, a crisis answer shows the crisis and no servic
   assert.deepEqual(list.results, []);
   assert.equal(list.totalResults, 0);
   assert.equal(list.pins?.length ?? 0, 0);
+});
+
+test('without the required place, a soft crisis signal still asks about danger', () => {
+  const soft = { ...EMERGENCY, placement: 'with_results' };
+  const { crisis, list } = pageState('query=hopeless', {
+    answer: answerWith([soft, NEED]),
+  });
+  assert.equal(crisis, 'medium');
+  assert.deepEqual(list.results, []);
+});
+
+test('without the required place, a declined crisis does not come back', () => {
+  const { crisis, list } = pageState('query=kill+myself&crisis=no', {
+    answer: answerWith([EMERGENCY, NEED]),
+  });
+  assert.equal(crisis, 'none');
+  assert.deepEqual(list.results, []);
 });
 
 test('without the required place, an ordinary answer stays off the page', () => {
