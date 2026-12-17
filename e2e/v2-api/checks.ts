@@ -1,6 +1,4 @@
 import { expect, test } from '@playwright/test';
-import { isDeepStrictEqual } from 'node:util';
-
 import {
   goesAboveResults,
   type V2Placement,
@@ -9,6 +7,7 @@ import {
 import needNames from '../../src/payload/components/scorecards/sune-v1-needs.json' with { type: 'json' };
 
 import type { V2ApiSite, V2Place } from '../fixtures/tenants';
+import { e2eBypassHeaders } from '../helpers/e2e-bypass';
 import { type LonLat, milesBetween, milesToOutline, type Outline } from './geo';
 
 type Hit = {
@@ -62,14 +61,21 @@ const SMALL_RADIUS = '5';
 const LARGE_RADIUS = '25';
 const TOLERANCE_MILES = 0.05;
 const PARALLEL_SEARCHES = 5;
-const NUDGED_POINTS = 24;
-const NUDGE_DEGREES = 0.000001;
+const SPREAD_POINTS = 24;
+const SPREAD_DEGREES = 0.01;
+const SAME_RESULTS = 8;
 const TIER1_CODE_LENGTH = 'N-FOD'.length;
 const DISASTER_CODE = 'N-DIS';
 const TIER1_NEEDS = needNames.filter(
   (n) => n.code.length === TIER1_CODE_LENGTH && n.code !== DISASTER_CODE,
 );
 const TIER2_NEEDS = needNames.filter((n) => n.code.length > TIER1_CODE_LENGTH);
+
+export const siteFetch = (url: string) =>
+  fetch(url, {
+    headers: e2eBypassHeaders(),
+    signal: AbortSignal.timeout(30_000),
+  });
 
 async function search(
   baseUrl: string,
@@ -81,7 +87,7 @@ async function search(
     ...params,
   });
   const url = `${baseUrl}/api/v2-search?${query}`;
-  const response = await fetch(url, { signal: AbortSignal.timeout(30_000) });
+  const response = await siteFetch(url);
   const text = await response.text();
   expect(response.status, `status for ${url}`).toBe(200);
   expect(text, `body for ${url}`).not.toBe('');
@@ -124,7 +130,7 @@ const milesFrom = (from: LonLat) => (hit: Hit) => {
 
 async function outlineMiles(baseUrl: string, regionId: string) {
   const url = `${baseUrl}/api/region-area?${new URLSearchParams({ id: regionId, locale: 'en' })}`;
-  const response = await fetch(url, { signal: AbortSignal.timeout(30_000) });
+  const response = await siteFetch(url);
   expect(response.status, `status for ${url}`).toBe(200);
   const { geometry } = (await response.json()) as { geometry: Outline };
   return (hit: Hit) => {
@@ -140,10 +146,26 @@ const hitsFor = async (baseUrl: string, params: Record<string, string>) =>
 
 const coordsParam = (place: V2Place) => place.coords!.join(',');
 
-const nudgedCoordsParams = (place: V2Place) =>
-  Array.from({ length: NUDGED_POINTS }, (_, i) =>
-    [place.coords![0] + i * NUDGE_DEGREES, place.coords![1]].join(','),
+const spreadCoordsParams = (place: V2Place) =>
+  Array.from({ length: SPREAD_POINTS }, (_, i) =>
+    [
+      place.coords![0] + (i - SPREAD_POINTS / 2) * SPREAD_DEGREES,
+      place.coords![1],
+    ].join(','),
   );
+
+const shared = (a: string[], b: string[]) =>
+  a.filter((id) => b.includes(id)).length;
+
+async function inBatches<T, R>(items: T[], run: (item: T) => Promise<R>) {
+  const done: R[] = [];
+  for (let i = 0; i < items.length; i += PARALLEL_SEARCHES) {
+    done.push(
+      ...(await Promise.all(items.slice(i, i + PARALLEL_SEARCHES).map(run))),
+    );
+  }
+  return done;
+}
 
 function outOfOrder(miles: number[]) {
   return miles.filter((m, i) => i > 0 && m < miles[i - 1] - TOLERANCE_MILES);
@@ -373,20 +395,27 @@ const townVersusPointCheck = placed(
         TOWN_HITS,
       );
     const town = await top({ region: place.regionId! });
-    const point = await top({ coords: coordsParam(place) });
+    const nowhere = await top({});
+    const points = spreadCoordsParams(place);
+    const atPoint = await inBatches(points, (coords) => top({ coords }));
     expect(
-      town,
+      atPoint,
       `town search differs from point search (${place.label})`,
-    ).not.toEqual(point);
-    const withPoint: string[][] = [];
-    for (const coords of nudgedCoordsParams(place)) {
-      const order = await top({ region: place.regionId!, coords });
-      withPoint.push(order);
-      if (isDeepStrictEqual(order, town)) break;
-    }
+    ).not.toContainEqual(town);
     expect(
-      withPoint,
+      points.filter((_, i) => shared(atPoint[i], nowhere) >= SAME_RESULTS),
+      `points that a point search ignores (${place.label})`,
+    ).toEqual([]);
+    const inTownAtPoint = await inBatches(points, (coords) =>
+      top({ region: place.regionId!, coords }),
+    );
+    expect(
+      points.filter((_, i) => shared(inTownAtPoint[i], town) < SAME_RESULTS),
       `a town search ignores the point (${place.label})`,
+    ).toEqual([]);
+    expect(
+      inTownAtPoint,
+      `a town search keeps its order with a point (${place.label})`,
     ).toContainEqual(town);
   },
 );

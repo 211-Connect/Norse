@@ -21,12 +21,6 @@ test.describe('v2 search API alarm', () => {
     await proxy.close();
   });
 
-  test('every check has a break', () => {
-    const broken = new Set(BREAKS.map((b) => b.check));
-    const unproven = V2_CHECKS.map((c) => c.name).filter((n) => !broken.has(n));
-    expect(unproven, 'checks without a break').toEqual([]);
-  });
-
   for (const broken of BREAKS) {
     const title = `${site.key}: ${broken.name} fails ${broken.check}`;
     test(title, async () => {

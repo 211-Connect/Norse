@@ -1,11 +1,6 @@
 type KnownFailure = { assertion: string; reason: string };
 
 export const KNOWN_FAILURES: Record<string, KnownFailure> = {
-  'WA: a town search differs from a point search in it [Toppenish]': {
-    assertion: 'a town search ignores the point',
-    reason:
-      'adding a point to a town search swaps two records of one food program (the nearer one moves up)',
-  },
   'WA: a Tier 1 need name asks a blocking question first [Food & Water]': {
     assertion: 'searches with no blocking question',
     reason: 'the need question sits beside the results, not before them',

@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
-import type { V2Body } from './checks';
+import { siteFetch, type V2Body } from './checks';
 
 type Reply = { status: number; body: string };
 
@@ -49,6 +49,22 @@ const param = (url: URL, key: string) => url.searchParams.get(key);
 const isSearch = (url: URL) => url.pathname === '/api/v2-search';
 const isPage = (url: URL) => isSearch(url) && param(url, 'limit') !== '300';
 const isDistanceSort = (url: URL) => param(url, 'sort') === 'distance';
+
+const isTownWithPoint = (url: URL) =>
+  url.searchParams.has('region') && url.searchParams.has('coords');
+
+const everyNth = (
+  n: number,
+  counted: (url: URL) => boolean,
+  change: (hits: Hits) => void,
+  always: (url: URL) => boolean = () => false,
+): Break['apply'] => {
+  let seen = 0;
+  return when(
+    (url) => counted(url) && (always(url) || seen++ % n === 0),
+    change,
+  );
+};
 
 const positionIds = (hits: Hits) =>
   hits.forEach((hit, i) => {
@@ -313,10 +329,32 @@ export const BREAKS: Break[] = [
     name: 'point changes the town search',
     check: TOWN_POINT,
     assertion: 'a town search ignores the point',
-    apply: when(
-      (url) => url.searchParams.has('region') && url.searchParams.has('coords'),
-      (hits) => hits.reverse(),
+    apply: when(isTownWithPoint, (hits) => hits.reverse()),
+  },
+  {
+    name: 'point search sometimes ignores the point',
+    check: TOWN_POINT,
+    assertion: 'points that a point search ignores',
+    apply: everyNth(
+      5,
+      (url) => !url.searchParams.has('region'),
+      positionIds,
+      (url) => !url.searchParams.has('coords'),
     ),
+  },
+  {
+    name: 'point sometimes changes the town search',
+    check: TOWN_POINT,
+    assertion: 'a town search ignores the point',
+    apply: everyNth(5, isTownWithPoint, positionIds),
+  },
+  {
+    name: 'point always swaps two town results',
+    check: TOWN_POINT,
+    assertion: 'a town search keeps its order with a point',
+    apply: when(isTownWithPoint, (hits) => {
+      if (hits.length > 1) [hits[0], hits[1]] = [hits[1], hits[0]];
+    }),
   },
   {
     name: 'same results everywhere',
@@ -398,9 +436,10 @@ export async function startBreakProxy(upstream: string) {
   const fetchUpstream = (path: string) => {
     let reply = cache.get(path);
     if (!reply) {
-      reply = fetch(`${upstream}${path}`, {
-        signal: AbortSignal.timeout(30_000),
-      }).then(async (r) => ({ status: r.status, body: await r.text() }));
+      reply = siteFetch(`${upstream}${path}`).then(async (r) => ({
+        status: r.status,
+        body: await r.text(),
+      }));
       cache.set(path, reply);
     }
     return reply;

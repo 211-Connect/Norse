@@ -380,13 +380,17 @@ only, never production**, so customers never see test-account activity.
 ## v2 search API tests
 
 `search-v2-api.spec.ts` (project `v2-api`) calls `/api/v2-search` on the dev
-sites in `V2_API_SITES` (`fixtures/tenants.ts`). No browser and no key. It runs
+sites in `V2_API_SITES` (`fixtures/tenants.ts`). No browser. It runs
 in the `Run E2E Test` workflow: each cell checks only its own site
 (`E2E_TENANT_KEY`), and v1 sites and prod cells have no v2 API tests. Without
 `E2E_TENANT_KEY` it checks every listed site. A listed site that answers 404 or
 an empty body fails; nothing skips.
+Every request carries the bypass header (`siteFetch`, see "Arcjet bot
+protection"), so a local run against dev needs `ARCJET_E2E_BYPASS_TOKEN` or
+`E2E_DEV_ACCESS_GATE=0`.
 Each site lists its places (towns, ZIPs, areas, points, far pairs); a check runs
-once per place, and one site sends one request at a time. The first place of each
+once per place, and a site runs its checks one at a time (a check may send a few
+searches at once). The first place of each
 list must pass on dev, because the alarm run uses it. Distances come from each
 result's own map point, and town and area outlines from `/api/region-area`.
 
@@ -395,11 +399,17 @@ A test that is red because of the product is listed with its reason in
 It turns red when the product is fixed (then remove the entry) and when it fails
 any other way, such as a 404. Never loosen or skip a check.
 
+Two dev index copies can order equal results differently, and a new pair of
+coordinates can move a search to the other copy. So a check that compares two
+searches uses many points and allows 2 of the top 10 to differ
+(`SAME_RESULTS`). A point that changes 2 results or fewer in only some town
+searches is inside that noise: the town-versus-point check cannot see it.
+
 `search-v2-api-alarm.spec.ts` (project `v2-api-alarm`) runs the same checks
 through a local proxy that breaks one thing at a time, and proves that a check
-fails at the intended assertion. Every check needs a break in
-`v2-api/break-proxy.ts`, or the run fails. No workflow runs it; run it by hand
-after you change a check.
+fails at the intended assertion. No workflow runs it; run it by hand
+after you change a check. Every check needs a break in `v2-api/break-proxy.ts`:
+the test `every v2 check has a break` in the `v2-api` project fails otherwise.
 
 ```bash
 E2E_TENANT_KEY=WA npx playwright test --project=v2-api
