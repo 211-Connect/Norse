@@ -379,19 +379,28 @@ only, never production**, so customers never see test-account activity.
 
 ## v2 search API tests
 
-`search-v2-api.spec.ts` (project `v2-api`) calls `/api/v2-search` on every dev
-site in `V2_API_SITES` (`fixtures/tenants.ts`). No browser and no key. A listed
-site that answers 404 or an empty body fails; nothing skips.
+`search-v2-api.spec.ts` (project `v2-api`) calls `/api/v2-search` on the dev
+sites in `V2_API_SITES` (`fixtures/tenants.ts`). No browser and no key. It runs
+in the `Run E2E Test` workflow: each cell checks only its own site
+(`E2E_TENANT_KEY`), and v1 sites and prod cells have no v2 API tests. Without
+`E2E_TENANT_KEY` it checks every listed site. A listed site that answers 404 or
+an empty body fails; nothing skips.
 Each site lists its places (towns, ZIPs, areas, points, far pairs); a check runs
 once per place, and one site sends one request at a time. The first place of each
 list must pass on dev, because the alarm run uses it. Distances come from each
 result's own map point, and town and area outlines from `/api/region-area`.
+
+A test that is red because of the product is listed with its reason in
+`v2-api/known-failures.ts` and marked `test.fail`. It turns red when the product
+is fixed: then remove the line. Never loosen or skip a check.
+
 `search-v2-api-alarm.spec.ts` (project `v2-api-alarm`) runs the same checks
 through a local proxy that breaks one thing at a time, and proves that a check
 fails at the intended assertion. Every check needs a break in
-`v2-api/break-proxy.ts`, or the run fails. `.github/workflows/v2-search-api-tests.yaml` runs both after each
-development deploy, once a day and by hand, and posts failures to Slack.
+`v2-api/break-proxy.ts`, or the run fails. No workflow runs it; run it by hand
+after you change a check.
 
 ```bash
-npx playwright test --project=v2-api --project=v2-api-alarm
+E2E_TENANT_KEY=WA npx playwright test --project=v2-api
+npx playwright test --project=v2-api-alarm
 ```
