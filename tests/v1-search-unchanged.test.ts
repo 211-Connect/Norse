@@ -36,6 +36,7 @@ const listClasses = (html: string) =>
 test('the desktop legend is open and needs no button', () => {
   for (const v2 of [false, true]) {
     assert.ok(listClasses(legend(v2)).includes('lg:flex'));
+    assert.ok(listClasses(legend(v2)).includes('hidden'));
     assert.match(legend(v2), /<button[^>]*class="[^"]*\blg:hidden\b/);
   }
 });
