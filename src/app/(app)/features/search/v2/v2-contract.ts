@@ -200,19 +200,6 @@ export const goesAboveResults = (q: PlacementInput, inCrisis: boolean) =>
 
 export type QuestionSlot = 'above' | 'side';
 
-export const questionSlotOf = ({
-  blocking,
-  crisisPrompt,
-  scrolledPast,
-  wide,
-}: {
-  blocking: boolean;
-  crisisPrompt: boolean;
-  scrolledPast: boolean;
-  wide: boolean | undefined;
-}): QuestionSlot =>
-  wide && (crisisPrompt || (blocking && !scrolledPast)) ? 'above' : 'side';
-
 export const isSoftEmergency = (q?: PlacementInput) =>
   Boolean(q) && placementOf(q!) !== 'popup';
 
@@ -1116,8 +1103,12 @@ export function v2FilterPairs(
   return [...other, ...filters.slice(0, MAX_FILTER_PAIRS)];
 }
 
-export const pinsToTop = (box: { bottom: number }, pinTop: number) =>
-  box.bottom < pinTop;
+const PIN_VISIBLE_SHARE = 0.15;
+
+export const pinsToTop = (
+  box: { top: number; bottom: number },
+  pinTop: number,
+) => box.bottom - pinTop < (box.bottom - box.top) * PIN_VISIBLE_SHARE;
 
 export const OPTION_LIMIT = 4;
 export const NO_MATCH_OPTION_LIMIT = 3;
@@ -1129,6 +1120,11 @@ export const isNoneOption = (o: Pick<V2Option, 'label' | 'value'>) =>
 
 type FoldableOption = Pick<V2Option, 'label' | 'value'> &
   Partial<Pick<V2Option, 'secondary' | 'preselected'>>;
+
+const FOLDED_URGENCY_VALUE = 'U-3';
+
+const isFolded = (o: FoldableOption) =>
+  Boolean(o.secondary) || o.value === FOLDED_URGENCY_VALUE;
 
 export function visibleOptions<T extends FoldableOption>(
   q: Partial<Pick<V2Question, 'id' | 'placement'>>,
@@ -1143,8 +1139,8 @@ export function visibleOptions<T extends FoldableOption>(
     ? options.filter((o) => !isNoneOption(o))
     : options;
   if (showAll) return { shown: real, hidden: 0 };
-  const confident = real.some((o) => o.secondary)
-    ? real.filter((o) => !o.secondary || o.preselected)
+  const confident = real.some(isFolded)
+    ? real.filter((o) => !isFolded(o) || o.preselected)
     : null;
   const shown = confident
     ? explicitLimit === undefined

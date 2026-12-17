@@ -101,6 +101,7 @@ export function SearchLanding() {
     void track({ query: option.value, queryType: option.queryType });
     const changes = suggestionPickChanges(option);
     const hasLocation = hasSavedLocation({
+      requireLocation,
       urlLocation: params.get('location'),
       urlCoords: params.get('coords'),
       searchLocation,
@@ -211,7 +212,7 @@ export function SearchLanding() {
                   ? t('search.looking_at_search')
                   : 'We ask up to 3 short questions, so your results fit. You can skip any of them.'}
               </p>
-              {isPending && <GuideSkeleton />}
+              {isPending && <GuideSkeleton grid />}
             </>
           )}
         </div>

@@ -58,7 +58,7 @@ import {
   resultsNoteOf,
 } from '../v2/v2-results';
 import { isV2QueryTooLong } from '../v2/query-length';
-import { resultsNavigationsAtom } from '../v2/results-loading';
+import { resultsNavigationsAtom, useWaitSkeleton } from '../v2/results-loading';
 import { useCrisis } from '../v2/use-crisis';
 import { useLoadedPages } from '../v2/use-loaded-pages';
 import {
@@ -181,6 +181,9 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     failed,
     placeBlocked,
   });
+  const staleSkeleton = useWaitSkeleton(
+    !failed && !pending && (isPlaceholderData || navigating),
+  );
 
   const matchedById = useMemo(
     () =>
@@ -367,7 +370,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     );
   }
 
-  if (!failed && (pending || isPlaceholderData || navigating)) {
+  if (!failed && (pending || staleSkeleton)) {
     return (
       <>
         {crisisCard}

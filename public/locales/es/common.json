@@ -30,6 +30,22 @@
     "remove_from_list_description": "Este recurso se eliminará de esta lista. Si es necesario, puede volver a agregarlo más adelante."
   },
   "search": {
+    "serving_lead": "Resultados que atienden",
+    "from_lead": "Resultados de",
+    "everywhere_word": "todas partes",
+    "within_city": "dentro de los límites de la ciudad",
+    "within_county": "dentro del condado",
+    "within_zip": "dentro de este código postal",
+    "within_state": "dentro del estado",
+    "radius_around_one": "a menos de {{count}} milla",
+    "radius_around_other": "a menos de {{count}} millas",
+    "radius_based_within_one": "ubicados a menos de {{count}} milla",
+    "radius_based_within_other": "ubicados a menos de {{count}} millas",
+    "lead_and_places": "y lugares",
+    "lead_and": "y",
+    "radius_any_distance": "sin importar la distancia",
+    "no_address_here": "No se encontró una dirección allí. Pruebe otro lugar.",
+    "add_location_here": "Agregue su ubicación aquí",
     "add_my_location": "Agregar mi ubicación",
     "back": "Atrás",
     "hero_title": "Búsqueda de recursos",
@@ -82,6 +98,12 @@
     "query_at_limit": "Llegó al límite de 500 caracteres."
   },
   "call_to_action": {
+    "click_for_more": "Haga clic para ver más",
+    "tap_for_more": "Toque para ver más",
+    "click_to_collapse": "Haga clic para contraer",
+    "tap_to_collapse": "Toque para contraer",
+    "visit_page": "Visitar página",
+    "open_full_page": "Abrir página completa",
     "call": "Llamar",
     "view_website": "Sitio web",
     "get_directions": "Direcciones",
@@ -194,8 +216,8 @@
   },
   "filter_results_count_one": "{{count}} resultado",
   "filter_results_count_other": "{{count}} resultados",
+  "v2_about_answers": "Sobre estas respuestas",
   "v2_skip_to_results": "Ir a los resultados",
-  "v2_answer_payoff": "Responder nos ayuda a encontrar los mejores resultados para usted",
   "autocomplete": {
     "results_available_one": "{{count}} resultado disponible",
     "results_available_other": "{{count}} resultados disponibles",
@@ -373,7 +395,8 @@
   "v2_crisis_show_more": "Mostrar más líneas de crisis ({{count}})",
   "v2_crisis_show_fewer": "Mostrar menos",
   "v2_crisis_prompt": "¿Usted u otra persona está en peligro en este momento?",
-  "v2_crisis_yes_now": "Sí, alguien está en peligro",
+  "v2_crisis_yes_now": "Sí",
+  "v2_crisis_no": "No",
   "v2_crisis_okay": "No, mostrar los resultados normales",
   "v2_call_number": "Llamar al {{number}}",
   "v2_call_label": "Llamar al {{number}}, {{label}}",
@@ -391,6 +414,12 @@
   "v2_question_back": "Volver a la pregunta anterior",
   "v2_clear_answers": "Borrar respuestas",
   "v2_other_own": "Otro: escriba el suyo",
+  "v2_click_to_expand": "Haga clic para ampliar",
+  "v2_expand": "Ampliar",
+  "v2_collapse": "Haga clic para contraer",
+  "v2_strip_how_soon": "¿Para cuándo?",
+  "v2_strip_anything_else": "¿Algo más?",
+  "v2_strip_which_help": "¿Qué ayuda de {{area}}?",
   "v2_looks_good": "Se ve bien",
   "map": {
     "controls_label": "Zoom del mapa",
@@ -402,5 +431,6 @@
   "v2_hotline_help_911": "911: policía, bomberos o ambulancia, de inmediato.",
   "v2_hotline_help_988": "988: llame o envíe un texto si no se siente seguro o está en una crisis emocional.",
   "v2_hotline_short_911": "Emergencia",
-  "v2_hotline_short_988": "Crisis emocional"
+  "v2_hotline_short_988": "Crisis emocional",
+  "v2_improving_results": "Mejorando sus resultados"
 }
