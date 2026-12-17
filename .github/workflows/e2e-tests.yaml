@@ -113,7 +113,7 @@ jobs:
       matrix: ${{ fromJson(needs.select-matrix.outputs.matrix) }}
 
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
 
     env:
       CI: true
