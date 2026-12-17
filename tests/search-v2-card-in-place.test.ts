@@ -15,7 +15,7 @@ test('compact cards open by a disclosure button; Visit page is a link', () => {
 });
 
 test('an open card closes on a click away or Escape, never on scroll', () => {
-  const s = read('card-details.tsx');
+  const s = read('../hooks/useCloseOnClickAway.ts');
   assert.match(s, /addEventListener\('click'/);
   assert.match(s, /'Escape'/);
   assert.doesNotMatch(s, /'scroll'/);
