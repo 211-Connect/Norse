@@ -16,6 +16,12 @@ export function landingSitemapNumber(file: string): number | null {
   return match ? Number(match[1]) : null;
 }
 
+/** `guides-2.xml` → 2 (docs/guides.md, "Guide pages"); anything else → null. */
+export function guidesSitemapNumber(file: string): number | null {
+  const match = /^guides-([1-9]\d{0,5})\.xml$/.exec(file);
+  return match ? Number(match[1]) : null;
+}
+
 export type SitemapUrl = {
   loc: string;
   /** ISO date. */
@@ -32,7 +38,12 @@ export type SitemapUrl = {
  * between builds.
  */
 export function landingSitemapUrls(
-  sitemap: LandingSitemap,
+  sitemap: {
+    entries: readonly Pick<
+      LandingSitemap['entries'][number],
+      'id' | 'paths' | 'lastModified'
+    >[];
+  },
   {
     origin,
     defaultLocale,
@@ -99,9 +110,10 @@ export type SitemapIndexFile = { loc: string; lastmod?: string | null };
 export function landingSitemapIndexFiles(
   urls: readonly SitemapUrl[],
   origin: string,
+  prefix: 'landing' | 'guides' = 'landing',
 ): SitemapIndexFile[] {
   return Array.from({ length: sitemapPageCount(urls) }, (_, i) => ({
-    loc: `${origin}/sitemaps/landing-${i + 1}.xml`,
+    loc: `${origin}/sitemaps/${prefix}-${i + 1}.xml`,
     lastmod: latest(sitemapPage(urls, i + 1)),
   }));
 }

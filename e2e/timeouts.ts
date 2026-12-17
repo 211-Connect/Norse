@@ -123,6 +123,18 @@ export const MAP_ZOOM_TO_CITY_TIMEOUT_MS = parseEnvMs(
 );
 
 /**
+ * Making a printable guide: the guide dialog's server action runs every
+ * section's searches in Norse-API, then the browser renders the PDF. A few
+ * seconds uncached; ready-made guides come from the cache (docs/guides.md).
+ *
+ * @see E2E_GUIDE_MAKE_TIMEOUT_MS
+ */
+export const GUIDE_MAKE_TIMEOUT_MS = parseEnvMs(
+  process.env.E2E_GUIDE_MAKE_TIMEOUT_MS,
+  60_000,
+);
+
+/**
  * Cross-page favorites propagation after add/remove mutations. The write has
  * succeeded once the toast appears, but the server-rendered `/favorites/:id`
  * page may require one or more reloads before it reflects the new state.

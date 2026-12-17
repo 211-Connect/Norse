@@ -15,6 +15,7 @@ import {
   ANALYTICS_DEFAULT_LAYOUT,
   WidgetSlug,
 } from './components/analytics/widgetInfo';
+import { GuideTemplates } from './collections/Guides';
 import { HybridSearchConfig } from './collections/HybridSearchConfig';
 import {
   LandingPageSlugs,
@@ -58,7 +59,9 @@ import { tracedTask } from './jobs/tracedTask';
 import { warmCache } from './jobs/warmCache';
 import { generateLandingPages } from './jobs/generateLandingPages';
 import { sendLandingCoverageEmails } from './jobs/sendLandingCoverageEmails';
+import { checkReadyMadeGuides } from './jobs/checkReadyMadeGuides';
 import { warmLandingPages } from './jobs/warmLandingPages';
+import { translateGuideTemplate } from './jobs/translateGuideTemplate';
 import { translateLandingTopic } from './jobs/translateLandingTopic';
 import { refreshResourceSitemap } from './jobs/refreshResourceSitemap';
 import { addLocalAdminEndpoint, seedEndpoint } from './migrations';
@@ -104,6 +107,7 @@ const config = buildConfig({
     LandingPageTopics,
     LandingPages,
     LandingPageSlugs,
+    GuideTemplates,
   ],
   jobs: {
     tasks: [
@@ -114,8 +118,10 @@ const config = buildConfig({
       generateLandingPages,
       warmLandingPages,
       translateLandingTopic,
+      translateGuideTemplate,
       sendLandingCoverageEmails,
       refreshResourceSitemap,
+      checkReadyMadeGuides,
     ].map(tracedTask),
     // Jobs run on the CMS only, never in the public app (NORSE_ROLE=app).
     shouldAutoRun: () => runsPayload(),
@@ -138,6 +144,10 @@ const config = buildConfig({
       },
       {
         queue: 'sitemaps',
+        cron: '* * * * *',
+      },
+      {
+        queue: 'guides',
         cron: '* * * * *',
       },
     ],
@@ -564,6 +574,7 @@ const config = buildConfig({
         [LandingPageTopics.slug]: true,
         [LandingPages.slug]: true,
         [LandingPageSlugs.slug]: true,
+        [GuideTemplates.slug]: true,
         [ResourceDirectories.slug]: {
           isGlobal: true,
         },

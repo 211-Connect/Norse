@@ -32,6 +32,7 @@ import { default as default_14ca5363171c41e2c3143625017bea08 } from '@/payload/c
 import { default as default_ea7afe848f48f4bd01ca738f07f023dc } from '@/payload/collections/LandingPages/components/LandingCopyNote'
 import { default as default_4b68ea80bfebf94ea951cc90237c4fdc } from '@/payload/collections/LandingPages/components/LandingCopyField'
 import { default as default_3cd5372ecf188ab20aa65286f4829865 } from '@/payload/collections/LandingPages/components/LandingCopyPreview'
+import { default as default_f7b72779dc3f413ce06f4d3504993df1 } from '@/payload/collections/Guides/components/GuideTemplatesSummary'
 import { default as default_76ffa28dff37b978c6ada354e1e9e67c } from '@/payload/collections/ResourceDirectories/components/EditViewWrapper'
 import { default as default_7a8b15e24786becdbc27798cd6643e36 } from '@/payload/collections/OrchestrationConfig/components/TenantHeader'
 import { default as default_251fd09bbd0b103ad0dcec7022f13978 } from '@/payload/collections/OrchestrationConfig/components/CustomAttributesRowLabel'
@@ -42,6 +43,10 @@ import { default as default_18869ce1423567d6ca3883d76611dd66 } from '@/payload/c
 import { default as default_bacbc016606547cce7b0c617fdd3161d } from '@/payload/collections/LandingPages/components/LandingPageAddressesCell'
 import { default as default_4ef383c0ad197c3d743b7b22ba0ac795 } from '@/payload/collections/LandingPages/components/LandingPageAddressesField'
 import { default as default_5d97f8d74893d92027a79d31271389d7 } from '@/payload/collections/LandingPages/components/LandingPagesExport'
+import { default as default_459310ab81d3571967b1931bb68398b2 } from '@/payload/collections/Guides/components/GuideSourceStatus'
+import { GuideSourceRowLabel as GuideSourceRowLabel_3ee623e35dcaac60b250c997e5721501 } from '@/payload/collections/Guides/components/GuideRowLabels'
+import { default as default_96c4f28c5667aff2ffa690036ba8f7cb } from '@/payload/collections/Guides/components/GuideSourcePicker'
+import { GuideSectionRowLabel as GuideSectionRowLabel_3ee623e35dcaac60b250c997e5721501 } from '@/payload/collections/Guides/components/GuideRowLabels'
 import { GlobalViewRedirect as GlobalViewRedirect_d6d5f193a167989e2ee7d14202901e62 } from '@payloadcms/plugin-multi-tenant/rsc'
 import { default as default_f4855407f4109e46fff942e4b3f7606f } from '@/payload/components/ScorecardsNavLink'
 import { default as default_516dbf33cc3b162579335bb6874ed173 } from '@/payload/components/PopulateApiConfigCacheButton'
@@ -125,6 +130,7 @@ export const importMap = {
   "@/payload/collections/LandingPages/components/LandingCopyNote#default": default_ea7afe848f48f4bd01ca738f07f023dc,
   "@/payload/collections/LandingPages/components/LandingCopyField#default": default_4b68ea80bfebf94ea951cc90237c4fdc,
   "@/payload/collections/LandingPages/components/LandingCopyPreview#default": default_3cd5372ecf188ab20aa65286f4829865,
+  "@/payload/collections/Guides/components/GuideTemplatesSummary#default": default_f7b72779dc3f413ce06f4d3504993df1,
   "@/payload/collections/ResourceDirectories/components/EditViewWrapper#default": default_76ffa28dff37b978c6ada354e1e9e67c,
   "@/payload/collections/OrchestrationConfig/components/TenantHeader#default": default_7a8b15e24786becdbc27798cd6643e36,
   "@/payload/collections/OrchestrationConfig/components/CustomAttributesRowLabel#default": default_251fd09bbd0b103ad0dcec7022f13978,
@@ -135,6 +141,10 @@ export const importMap = {
   "@/payload/collections/LandingPages/components/LandingPageAddressesCell#default": default_bacbc016606547cce7b0c617fdd3161d,
   "@/payload/collections/LandingPages/components/LandingPageAddressesField#default": default_4ef383c0ad197c3d743b7b22ba0ac795,
   "@/payload/collections/LandingPages/components/LandingPagesExport#default": default_5d97f8d74893d92027a79d31271389d7,
+  "@/payload/collections/Guides/components/GuideSourceStatus#default": default_459310ab81d3571967b1931bb68398b2,
+  "@/payload/collections/Guides/components/GuideRowLabels#GuideSourceRowLabel": GuideSourceRowLabel_3ee623e35dcaac60b250c997e5721501,
+  "@/payload/collections/Guides/components/GuideSourcePicker#default": default_96c4f28c5667aff2ffa690036ba8f7cb,
+  "@/payload/collections/Guides/components/GuideRowLabels#GuideSectionRowLabel": GuideSectionRowLabel_3ee623e35dcaac60b250c997e5721501,
   "@payloadcms/plugin-multi-tenant/rsc#GlobalViewRedirect": GlobalViewRedirect_d6d5f193a167989e2ee7d14202901e62,
   "@/payload/components/ScorecardsNavLink#default": default_f4855407f4109e46fff942e4b3f7606f,
   "@/payload/components/PopulateApiConfigCacheButton#default": default_516dbf33cc3b162579335bb6874ed173,

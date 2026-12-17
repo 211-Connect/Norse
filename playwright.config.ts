@@ -272,6 +272,14 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      // Printable guides (docs/guides.md): making and downloading, share
+      // links, home section, ready-made guides. Skips for tenants without a
+      // `guides` fixture.
+      name: 'guides',
+      testMatch: ['**/guides.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL, acceptDownloads: true },
+    },
+    {
       // Payload CMS admin, per role. Dev CMS only, never production: the
       // tenant's `cmsBaseUrl` (e2e/fixtures/tenants.ts) has no prod key, and
       // the spec skips without it or without TEST_CMS_PASSWORD.

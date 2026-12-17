@@ -108,6 +108,21 @@ export type AppConfig = {
       intro?: string | null;
     };
   };
+  /** Printable guides (docs/guides.md); `enabled` is the feature flag. */
+  guides: {
+    enabled: boolean;
+    homePlacement: 'below_topics' | 'above_topics' | 'hidden';
+    homeLayout: 'carousel' | 'grid';
+    homeLimit: number;
+    showInHeaderMenu: boolean;
+    showOrganizationLink: boolean;
+    /** In this locale, else English; null means the built-in text. */
+    texts: {
+      heading: string | null;
+      intro: string | null;
+      organizationLink: string | null;
+    };
+  };
   printableDirectories: {
     accessMode: 'everyone' | 'allowlist';
     allowedEmails: string[];

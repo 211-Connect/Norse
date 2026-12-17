@@ -4,6 +4,7 @@ import { useAtom, useSetAtom } from 'jotai';
 import {
   AlignJustifyIcon,
   BookOpen,
+  FileDown,
   Heart,
   HomeIcon,
   LogIn,
@@ -130,6 +131,8 @@ export function Header() {
     appConfig.header.feedbackButtonLabel?.trim() || t('header.report');
   const { canAccess: hasPrintableDirectoriesAccess } =
     usePrintableDirectoryAccess();
+  const showGuidesLink =
+    appConfig.guides.enabled && appConfig.guides.showInHeaderMenu;
   const showPrintableDirectoriesLink = shouldShowPrintableDirectoriesLink(
     hasPrintableDirectoriesAccess,
     appConfig,
@@ -243,6 +246,23 @@ export function Header() {
               </Link>
             </li>
           )),
+        showGuidesLink ? (
+          <li key="item-guides-4">
+            <Link
+              href={withOptionalTrailingSlash('/guides')}
+              aria-current={getAriaCurrent('/guides')}
+              className={cn(
+                buttonVariants({ variant: 'outline' }),
+                'flex items-center gap-[5px]',
+                newLayoutEnabled && '!bg-white',
+              )}
+              data-testid="guides-link"
+            >
+              <FileDown className="size-4" aria-hidden="true" />
+              {t('header.guides')}
+            </Link>
+          </li>
+        ) : null,
         <LanguageSwitcher key="item-language-5" />,
         <li key="item-favorites-6">{myStuffButton}</li>,
         showPrintableDirectoriesLink ? (
@@ -328,6 +348,7 @@ export function Header() {
       myStuffButton,
       v2,
       showPrintableDirectoriesLink,
+      showGuidesLink,
       feedbackButtonLabel,
       getAriaCurrent,
       session.status,
