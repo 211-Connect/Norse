@@ -28,32 +28,11 @@ for (const viewport of [
     test('Continue on a scrolled question scrolls to the next question top', async ({
       page,
     }) => {
-      await page.goto(searchUrl('homeless'));
-      const question = page.getByTestId('search-refine-question');
+      await page.goto(searchUrl('food and rent'));
+      const question = page
+        .getByTestId('search-refine-question')
+        .filter({ visible: true });
       await expect(question).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
-      const multiOption = question.locator('button[aria-pressed]');
-      for (let step = 0; step < 4; step++) {
-        if ((await multiOption.count()) > 0) break;
-        const current = await question.getAttribute('data-question');
-        const single = question
-          .getByTestId('option-card')
-          .locator('button')
-          .first();
-        if (!(await single.isVisible())) {
-          await question.getByTestId('refine-toggle').click();
-        }
-        await expect(async () => {
-          await single.click({ timeout: 2000 });
-          await expect(question).not.toHaveAttribute(
-            'data-question',
-            current!,
-            { timeout: 5000 },
-          );
-        }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
-      }
-      await expect(multiOption.first()).toBeAttached({
-        timeout: SEARCH_NAV_TIMEOUT_MS,
-      });
       const firstId = await question.getAttribute('data-question');
       const toggle = question.getByTestId('refine-toggle');
       const option = question
@@ -147,6 +126,63 @@ test.describe('question at 390px', () => {
         page.locator('#search-container').getByTestId('search-refine-question'),
       ).toHaveCount(1);
       expect(await cardTop()).toBe(before);
+    });
+  });
+}
+
+for (const viewport of [
+  { width: 390, height: 844 },
+  { width: 1280, height: 800 },
+]) {
+  test.describe(`question scrolled past at ${viewport.width}px`, () => {
+    test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
+    test.use({ viewport });
+
+    test('2.20 it never covers the first result, then stays as one row', async ({
+      page,
+    }) => {
+      await page.goto(searchUrl('food'), { waitUntil: 'networkidle' });
+      const question = page
+        .getByTestId('search-refine-question')
+        .filter({ visible: true });
+      await expect(question).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      const card = (await question.boundingBox())!;
+      const first = (await page
+        .getByTestId('result-rank')
+        .first()
+        .boundingBox())!;
+      expect(card.y + card.height).toBeLessThanOrEqual(first.y + 1);
+
+      const pinned = page.locator('[data-pinned]');
+      await expect(async () => {
+        await page.mouse.move(viewport.width / 4, viewport.height - 100);
+        await page.mouse.wheel(0, 900);
+        await expect(pinned).toBeVisible({ timeout: 1_000 });
+      }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      await page.mouse.wheel(0, 3000);
+      await expect(pinned).toBeInViewport();
+
+      await expect
+        .poll(() =>
+          pinned
+            .getByRole('group')
+            .first()
+            .evaluate((group) => {
+              const frame = group.getBoundingClientRect();
+              return [...group.querySelectorAll('button[aria-pressed]')].filter(
+                (button) => {
+                  const box = button.getBoundingClientRect();
+                  const inRow = box.top < frame.bottom - 1;
+                  return (
+                    inRow &&
+                    (box.bottom > frame.bottom + 1 ||
+                      box.right > frame.right + 1)
+                  );
+                },
+              ).length;
+            }),
+        )
+        .toBe(0);
     });
   });
 }

@@ -75,7 +75,7 @@ for (const width of [390, 1280]) {
         row.parentElement!.appendChild(copy);
       });
       const boxes = await page
-        .getByRole('alert')
+        .locator('[role=alert]:has(p)')
         .evaluateAll((nodes) =>
           nodes.map((node) => Math.round(node.getBoundingClientRect().width)),
         );

@@ -45,3 +45,45 @@ for (const width of [390, 1280]) {
     });
   });
 }
+
+test.describe('location question suggestions', () => {
+  test.use({ viewport: { width: 1280, height: 844 } });
+  test.setTimeout(150_000);
+
+  for (const typed of ['Tacoma', '98101', '400 Broad St Seattle']) {
+    test(`2.4 ${typed} gets the same suggestions as the results-page box`, async ({
+      page,
+    }) => {
+      const suggestions = async () => {
+        const options = page.getByRole('option').filter({ visible: true });
+        await expect(options.first()).toContainText(typed.split(' ')[0]!, {
+          timeout: SEARCH_NAV_TIMEOUT_MS,
+        });
+        return (await options.allInnerTexts())
+          .map((text) => text.trim())
+          .filter((text) => text !== 'Everywhere')
+          .slice(0, 3);
+      };
+      await openFind(page, 'food');
+      await page
+        .getByTestId('location-field')
+        .getByRole('combobox')
+        .fill(typed);
+      const inQuestion = await suggestions();
+
+      await page.goto(
+        `${baseURL.replace(/\/$/, '')}/${LOCALE}/search?query=food&query_type=text`,
+      );
+      await page
+        .getByRole('button', { name: 'Add your location' })
+        .first()
+        .click();
+      await page
+        .getByRole('combobox')
+        .filter({ visible: true })
+        .last()
+        .fill(typed);
+      await expect.poll(suggestions).toEqual(inQuestion);
+    });
+  }
+});
