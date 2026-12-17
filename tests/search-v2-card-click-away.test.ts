@@ -12,7 +12,7 @@ import { openCardIdAtom } from '../src/app/(app)/shared/store/map-link';
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 10));
 
-test('the pin click that opens a card does not close it, the next click does', async () => {
+test('the pin click that opens a card does not close it, the next click does, mouse or keyboard', async () => {
   const win = new Window();
   Object.assign(globalThis, { window: win, document: win.document });
   win.document.body.innerHTML =
@@ -61,5 +61,12 @@ test('the pin click that opens a card does not close it, the next click does', a
   assert.equal(await click('pin-b'), 'b');
   assert.equal(await click('b'), 'b');
   assert.equal(await click('pin-a'), 'a');
+  store.set(openCardIdAtom, null);
+  await settle();
+  (
+    win.document.getElementById('pin-b') as unknown as { click: () => void }
+  ).click();
+  await settle();
+  assert.equal(store.get(openCardIdAtom), 'b');
   root.unmount();
 });

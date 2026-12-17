@@ -21,13 +21,12 @@ export function useCloseOnClickAway(cardId: string) {
     };
     const clickAway = (event: MouseEvent) => {
       const target = event.target as Element;
-      const isDragOrOpeningClick =
+      const wasDrag =
         event.detail > 0 &&
-        (!pressed ||
-          Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) >
-            DRAG_PX);
-      if (isDragOrOpeningClick || !target.isConnected || card.contains(target))
-        return;
+        pressed &&
+        Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) >
+          DRAG_PX;
+      if (wasDrag || !target.isConnected || card.contains(target)) return;
       if (target.closest(KEEPS_CARD_OPEN)) return;
       close();
     };
@@ -42,9 +41,12 @@ export function useCloseOnClickAway(cardId: string) {
       close();
     };
     document.addEventListener('pointerdown', press, true);
-    document.addEventListener('click', clickAway);
+    const armAfterOpeningClick = setTimeout(() =>
+      document.addEventListener('click', clickAway),
+    );
     document.addEventListener('keydown', escape);
     return () => {
+      clearTimeout(armAfterOpeningClick);
       document.removeEventListener('pointerdown', press, true);
       document.removeEventListener('click', clickAway);
       document.removeEventListener('keydown', escape);
