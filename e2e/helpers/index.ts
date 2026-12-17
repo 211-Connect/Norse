@@ -11,6 +11,7 @@ export * from './favorites';
 export * from './filters';
 export * from './i18n';
 export * from './landing';
+export * from './live-config';
 export * from './map';
 export * from './navigation';
 export * from './search';

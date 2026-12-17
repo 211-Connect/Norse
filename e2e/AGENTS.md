@@ -53,6 +53,13 @@ prod (no prod `cmsBaseUrl`). See `e2e/fixtures/tenants.ts` for the per-tenant
 data (base URLs, taxonomy codes/labels, broad queries, test-account emails,
 `aiSearchEnabled`, `organizationSearchEnabled`, `arcjetEnforced`).
 
+### Site settings come from the live site
+
+Global setup (`e2e/global-setup.ts`) reads the feature flags from the public
+config of the site under test, once per run. A site that does not answer fails
+the run. Use `isV2SearchEnabled()` from `e2e/helpers` to tell v2 from v1; do
+not add a setting the site publishes to the fixture.
+
 ### Arcjet bot protection
 
 Some hosts enforce Arcjet (a 403 for headless Chromium and for a client over
