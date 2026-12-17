@@ -3096,7 +3096,6 @@ export interface TaskWarmLandingPages {
     warmed: number;
     zeroResults: number;
     failed: number;
-    hubs: number;
   };
 }
 /**
