@@ -63,16 +63,21 @@ const jobWritten = {
   ttl: ONE_DAY,
 };
 
+/** The ready-made job's last result for the tenant, or null. */
+export const getReadyMadeCheck = cache(
+  async (tenantId: string): Promise<GuideReadyMadeCheck | null> =>
+    (await withCache<GuideReadyMadeCheck | null>(
+      `guide_ready:${tenantId}`,
+      async () => null,
+      jobWritten,
+    )) ?? null,
+);
+
 /** The tenant's listed areas that have ready-made guides. */
 export const getReadyMadeAreas = cache(
   async (tenantId: string, data: GuidesData): Promise<ReadyMadeArea[]> => {
     if (data.guides.length === 0) return [];
-    const check = await withCache<GuideReadyMadeCheck | null>(
-      `guide_ready:${tenantId}`,
-      async () => null,
-      jobWritten,
-    );
-    return readyMadeAreas(check, data);
+    return readyMadeAreas(await getReadyMadeCheck(tenantId), data);
   },
 );
 

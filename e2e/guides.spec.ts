@@ -12,6 +12,9 @@ import {
 } from './helpers';
 import { PAGE_LOAD_TIMEOUT_MS, UI_SHELL_TIMEOUT_MS } from './timeouts';
 
+const escapeRegExp = (text: string) =>
+  text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 /** The saved search location cookie the guides read (docs/guides.md). */
 const REGION_ID_COOKIE = 'user-pref-region-id';
 
@@ -102,6 +105,48 @@ test.describe('Printable guides', () => {
       expect(places).toBeGreaterThan(0);
       // Downloaded in place: the link's own address is never followed.
       await expect(page).toHaveURL(/\/guides(#ready-made)?$/);
+    });
+
+    test('a ready-made guide has its own page that downloads the PDF', async ({
+      page,
+    }) => {
+      const link = page
+        .locator(`[data-testid="ready-made-area"][data-area="${areaId}"]`)
+        .getByTestId('ready-made-guide')
+        .first();
+      // Search engines follow the link: /guides/{id}-{name}/{area}.
+      const href = (await link.getAttribute('href')) ?? '';
+      expect(href).toMatch(/\/guides\/\d+(-[a-z0-9-]+)?\/[a-z0-9-]+$/);
+
+      await page.goto(href, { timeout: PAGE_LOAD_TIMEOUT_MS });
+      await expect(page.locator('h1')).toBeVisible();
+      await expect(page.getByTestId('guide-page-place').first()).toBeVisible();
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+        'href',
+        new RegExp(`${escapeRegExp(href)}$`),
+      );
+
+      const { download, places } = await makeGuideAndDownload(page, () =>
+        page.getByTestId('guide-page-download').click(),
+      );
+      await expectPdfDownload(download);
+      expect(places).toBeGreaterThan(0);
+    });
+
+    test('a guide page under an old name redirects to the current one', async ({
+      page,
+    }) => {
+      const href =
+        (await page
+          .locator(`[data-testid="ready-made-area"][data-area="${areaId}"]`)
+          .getByTestId('ready-made-guide')
+          .first()
+          .getAttribute('href')) ?? '';
+      // `/guides/1-food-help/tacoma-wa` → `/guides/1-old-name/tacoma-wa`.
+      const oldHref = href.replace(/(\/guides\/\d+)[^/]*/, '$1-old-name');
+
+      await page.goto(oldHref, { timeout: PAGE_LOAD_TIMEOUT_MS });
+      await expect(page).toHaveURL(new RegExp(`${escapeRegExp(href)}$`));
     });
 
     test("the visitor's saved area gets its ready-made guides", async ({

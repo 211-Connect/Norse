@@ -640,6 +640,9 @@ builders in `features/landing-pages/lib/xmlSitemap.ts`).
   ([resource-sitemap.md](resource-sitemap.md)), after the landing files. Those
   do not need the landing-pages flag, so a host with resource files and no
   landing pages still serves `/sitemap.xml`, listing only them.
+- Between them, `/sitemaps/guides-{n}.xml`: the ready-made guide pages
+  ([guides.md](guides.md#guide-pages)), in the same languages for search
+  engines. They need the guides flag, not the landing-pages one.
 - `robots.txt` adds a `Sitemap:` line when the host serves an index.
 - Built per request from the cached page list (`landing_sitemap`, see
   Caching), with `Cache-Control: public, max-age=21600` (six hours: they

@@ -11,7 +11,8 @@ the 211's own and need no account.
 
 Status: the CMS part, the Norse-API endpoint, the public app (Guides
 page, home page section, guide dialog, share links) and ready-made guides
-are built. The UX proposal is in the "Printable Guides — UX Proposal" doc.
+are built, with an indexable page per ready-made guide. The UX proposal is
+in the "Printable Guides — UX Proposal" doc.
 
 ## Resolving a guide
 
@@ -233,9 +234,61 @@ as chips under "Ready-made for <area>", with "Other areas" to
 area's guides as chips, for the visitor's area (or its county); else "Browse guides
 by area" to `/guides#ready-made` when the tenant has any.
 
-A ready-made link is the guide's share link (`/guides?guide=&area=`); a
-click opens the dialog with that area and makes and downloads the guide at
-once (`openGuide(id, area, { start: true })`).
+A ready-made link points to the guide's page (see "Guide pages"), so search
+engines and a new tab reach it; a click opens the dialog with that area and
+makes and downloads the guide at once (`openGuide(id, area, { start: true })`).
+
+## Guide pages
+
+Every ready-made guide with places has a web page that search engines
+index, listed in the XML sitemap:
+
+```text
+/guides/{id}-{name-slug}/{area-slug}            default locale
+/{locale}/guides/{id}-{name-slug}/{area-slug}   other locales
+/guides/1-food-help/tacoma-wa
+/es/guides/1-ayuda-alimentaria/tacoma-wa
+```
+
+**Addresses** (`features/guides/lib/guide-pages.ts`). The id finds the
+guide; the words are its name in the page's locale (just the id when the
+name has no Latin letters). The area slug is the landing pages' region
+slug (`placeSlug`: `washington`, `pierce-county-wa`, `tacoma-wa`). There is
+no slug field or slug table: a renamed guide, a translated name or a
+bare id answers 308 to the current address. Anything else 404s: guides
+off, an unknown guide or area, or a pair that is not ready-made with
+places in the last check (`guide_ready`).
+
+**The page** (`[locale]/(rest)/guides/[guide]/[area]/page.tsx`,
+`GuideAreaPage`, data in `server/guide-page-data.ts`) is rendered on the
+server: "Food help in Tacoma", the guide's description, the date it was
+made and the call-first note, Download PDF (makes and downloads at once)
+and "Choose sections or language" (the dialog on that area), the sections
+with their place counts, then each section's places as cards (name linking
+to the resource page, address, phone, website). Under them, the area's
+other ready-made guides and the guide's other ready-made areas, so every
+guide page is reachable from the Guides page and from each other. Arcjet
+checks it first (`protectPage`), as landing pages.
+
+**Content and cost.** The page shows the same made guide a download gets
+(every section, `getGuidePageContent` → `resolveGuide`), so in the default
+locale it reads what the nightly ready-made job cached (26 h); another
+locale makes it on the first visit and keeps it 6 h.
+
+**Search engines.** Canonical and hreflang on the canonical host
+(`landingMetadata`). The locales are the landing pages' "Languages for
+search engines" (Landing Pages tab; the default locale when none is
+picked): only those get hreflang and sitemap URLs, other locales are
+`noindex, nofollow`. `/sitemap.xml` lists `/sitemaps/guides-{n}.xml`
+between the landing and resource files (`getGuideSitemapUrls` in
+`features/landing-pages/server/sitemaps.ts`), with the ready-made check's
+time as `lastmod`. Like every sitemap it is served only where crawlers are
+allowed (`shouldBlockCrawlers`: production with
+`NEXT_PUBLIC_ALLOW_SEARCH_ENGINES=true`, tenant not `noindex`); elsewhere
+the pages carry the deployment's `noindex, nofollow`.
+
+Not done: guide pages in the HTML sitemap (`/sitemap`), and links between
+a guide page and the landing pages of the same area.
 
 ## Caching
 
@@ -272,7 +325,11 @@ template's `updatedAt`.
   `src/app/(payload)/api/internal/guides/` — the CMS bridge.
 - `public/locales/*/guides.json` — the strings (`npm run sync-translations`
   translates new English ones).
-- `tests/guides-pdf-data.test.ts`, `tests/guides-ready-made.test.ts`.
+- `features/guides/lib/guide-pages.ts`, `server/guide-page-data.ts`,
+  `components/guide-area-page.tsx`, `[locale]/(rest)/guides/[guide]/[area]/`
+  — guide pages; `sitemaps/[file]/route.ts` serves `guides-{n}.xml`.
+- `tests/guides-pdf-data.test.ts`, `tests/guides-ready-made.test.ts`,
+  `tests/guides-pages.test.ts`.
 - `e2e/guides.spec.ts` (project `guides`, helpers `e2e/helpers/guides.ts`):
   making and downloading, share links, the home section and ready-made
   guides, for tenants with a `guides` fixture (`e2e/AGENTS.md`). Test ids:
@@ -282,5 +339,6 @@ template's `updatedAt`.
   `guide-error`, `home-guides`, `home-ready-made` (`data-area`),
   `ready-made-guides`, `ready-made-visitor` (`data-area`),
   `ready-made-area` (`data-area`, `data-yours`), `ready-made-guide`
-  (`data-guide`).
+  (`data-guide`), `guide-page-section`, `guide-page-place`,
+  `guide-page-download`.
 - Migration `20261217_180010_printable_guides`.

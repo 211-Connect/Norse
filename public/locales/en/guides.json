@@ -60,5 +60,14 @@
     "places_one": "{{count}} place",
     "places_other": "{{count}} places",
     "note": "Services, hours and rules change. Please call before you go."
+  },
+  "page": {
+    "title": "{{guide}} in {{area}}",
+    "meta_description": "{{guide}} in {{area}}: a free printable list of local services. {{description}}",
+    "breadcrumb": "Breadcrumb",
+    "updated": "Updated {{date}}",
+    "customize": "Choose sections or language",
+    "other_guides": "More guides for {{area}}",
+    "other_areas": "{{guide}} in other areas"
   }
 }

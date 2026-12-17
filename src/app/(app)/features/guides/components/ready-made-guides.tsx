@@ -4,6 +4,11 @@ import { FileDown } from 'lucide-react';
 import { useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import {
+  areaSlugs,
+  guidePagePath,
+  guideSlug,
+} from '@/app/(app)/features/guides/lib/guide-pages';
 import { readyMadeFor } from '@/app/(app)/features/guides/lib/ready-made';
 import type { ReadyMadeArea } from '@/app/(app)/features/guides/lib/types';
 import { stateName } from '@/app/(app)/features/landing-pages/lib/slugs';
@@ -23,8 +28,10 @@ const CHIP =
   'border-primary/30 bg-background hover:bg-primary/5 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm no-underline transition-colors';
 
 /**
- * A guide's share link; a click makes and downloads it at once. `chip`: a
- * pill with a download icon, for lists; else an inline text link.
+ * A ready-made guide: links to its page (docs/guides.md, "Guide pages"),
+ * so search engines and new tabs reach it, while a click makes and
+ * downloads the PDF at once. `chip`: a pill with a download icon, for
+ * lists; else an inline text link.
  */
 export function ReadyMadeGuideLink({
   guideId,
@@ -38,15 +45,13 @@ export function ReadyMadeGuideLink({
   className?: string;
 }) {
   const { data, openGuide } = useGuides();
+  const slugs = useMemo(() => areaSlugs(data.areas), [data.areas]);
   const guide = data.guides.find(({ id }) => id === guideId);
-  if (!guide) return null;
-  const params = new URLSearchParams({
-    guide: String(guideId),
-    area: areaId,
-  });
+  const areaSlug = slugs.get(areaId);
+  if (!guide || !areaSlug) return null;
   return (
     <Link
-      href={`/guides?${params}`}
+      href={`/${guidePagePath(guideSlug(guide.id, guide.name), areaSlug)}`}
       className={cn(
         'text-primary font-semibold underline',
         chip && CHIP,
