@@ -119,3 +119,33 @@ describe('sitemap files', () => {
     );
   });
 });
+
+describe('landing sitemap URLs in the languages for search engines', () => {
+  test('only the selected locales, as URLs and as alternates', () => {
+    const urls = landingSitemapUrls(sitemap, {
+      origin,
+      defaultLocale: 'en',
+      indexedLocales: ['en'],
+    });
+    assert.deepEqual(
+      urls.map((url) => url.loc),
+      ['https://search.example.org/food/tacoma-wa'],
+    );
+    assert.deepEqual(urls[0].alternates, {
+      en: 'https://search.example.org/food/tacoma-wa',
+      'x-default': 'https://search.example.org/food/tacoma-wa',
+    });
+  });
+
+  test('no x-default when the default locale is not selected', () => {
+    const urls = landingSitemapUrls(sitemap, {
+      origin,
+      defaultLocale: 'en',
+      indexedLocales: ['es'],
+    });
+    assert.equal(urls.length, 2);
+    for (const url of urls) {
+      assert.deepEqual(Object.keys(url.alternates), ['es']);
+    }
+  });
+});

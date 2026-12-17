@@ -23,6 +23,7 @@ import {
 import { useTenantId } from './useTenantId';
 
 import './RegionPickerField.css';
+import { withOptionalCustomBasePath } from '@/app/(app)/shared/lib/utils';
 
 type Props = { path: string };
 
@@ -51,7 +52,9 @@ function StatePanel({
     setItems(null);
     setError(null);
     fetch(
-      `/api/landing-pages/admin/regions?tenantId=${encodeURIComponent(tenantId)}&state=${state}`,
+      withOptionalCustomBasePath(
+        `/api/landing-pages/admin/regions?tenantId=${encodeURIComponent(tenantId)}&state=${state}`,
+      ),
       { credentials: 'include' },
     )
       .then(async (response) => {

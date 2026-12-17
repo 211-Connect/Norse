@@ -1,5 +1,6 @@
 import { type Page, expect } from '@playwright/test';
 
+import { baseURL } from '../../playwright.config';
 import { getTestEmailForCurrentTenant } from '../fixtures/tenants';
 import { AUTH_NAV_TIMEOUT_MS, UI_SHELL_TIMEOUT_MS } from '../timeouts';
 import { isVisible } from './internal';
@@ -116,5 +117,55 @@ async function leaveDevAccessGate(page: Page) {
   const target = gateUrl.searchParams.get('redirect') || '/';
   await page.goto(new URL(`${basePath}${target}`, gateUrl.origin).href, {
     waitUntil: 'domcontentloaded',
+  });
+}
+
+/** The fields of NextAuth's `/api/auth/session` the specs read. */
+export type AppSession = {
+  accessToken?: string;
+  error?: string | null;
+  user?: { id?: string };
+};
+
+/**
+ * Reads the app's NextAuth session from inside the page, so the request
+ * carries the page's cookies (and the Arcjet bypass route) and any refreshed
+ * session cookie lands back in the browser. The page must be on the app.
+ */
+export async function readAppSession(page: Page): Promise<AppSession> {
+  const sessionUrl = new URL(
+    'api/auth/session',
+    `${baseURL.replace(/\/+$/, '')}/`,
+  ).href;
+  return page.evaluate(async (url) => {
+    const response = await fetch(url, { cache: 'no-store' });
+    return response.json();
+  }, sessionUrl);
+}
+
+/** The `iss` and `exp` (seconds) claims of a JWT, without verifying it. */
+export function readJwtClaims(jwt: string): { iss: string; exp: number } {
+  const payload = jwt.split('.')[1] ?? '';
+  return JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+}
+
+/**
+ * Ends the browser's Keycloak SSO session at `issuer` (the realm URL, the
+ * access token's `iss`) without touching the app's own session cookie. The
+ * app's refresh token dies with it, so once the access token expires the
+ * app's session carries `error` (`RefreshTokenExpired`), as it does for a
+ * visitor who signed in days ago.
+ */
+export async function endKeycloakSession(page: Page, issuer: string) {
+  await page.goto(`${issuer}/protocol/openid-connect/logout`, {
+    waitUntil: 'domcontentloaded',
+    timeout: AUTH_NAV_TIMEOUT_MS,
+  });
+  // Keycloak asks "Do you want to log out?" when no id_token_hint is sent.
+  const confirm = page.locator('#kc-logout');
+  await confirm.waitFor({ state: 'visible', timeout: UI_SHELL_TIMEOUT_MS });
+  await confirm.click();
+  await page.waitForLoadState('domcontentloaded', {
+    timeout: AUTH_NAV_TIMEOUT_MS,
   });
 }

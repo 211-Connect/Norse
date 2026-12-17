@@ -5293,13 +5293,6 @@
           "notNull": true,
           "default": 25
         },
-        "search_search_settings_show_all_results_on_map": {
-          "name": "search_search_settings_show_all_results_on_map",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false,
-          "default": false
-        },
         "search_search_settings_default_radius": {
           "name": "search_search_settings_default_radius",
           "type": "numeric",
@@ -5313,6 +5306,13 @@
           "primaryKey": false,
           "notNull": false,
           "default": "'located'"
+        },
+        "search_search_settings_typed_town_v2": {
+          "name": "search_search_settings_typed_town_v2",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
         },
         "search_search_settings_area_match_mode": {
           "name": "search_search_settings_area_match_mode",
@@ -5550,19 +5550,19 @@
           "notNull": false,
           "default": false
         },
-        "feature_flags_enable_landing_pages": {
-          "name": "feature_flags_enable_landing_pages",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false,
-          "default": false
-        },
         "feature_flags_enable_v2_ai": {
           "name": "feature_flags_enable_v2_ai",
           "type": "boolean",
           "primaryKey": false,
           "notNull": false,
           "default": true
+        },
+        "feature_flags_enable_landing_pages": {
+          "name": "feature_flags_enable_landing_pages",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
         },
         "printable_directories_access_mode": {
           "name": "printable_directories_access_mode",
@@ -6007,6 +6007,12 @@
         },
         "search_texts_view_details_text": {
           "name": "search_texts_view_details_text",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "search_texts_no_results_title": {
+          "name": "search_texts_no_results_title",
           "type": "varchar",
           "primaryKey": false,
           "notNull": false
@@ -8547,8 +8553,8 @@
         }
       },
       "indexes": {
-        "_rds_v_version_search_search_settings_radius_selec_72c6414d_idx": {
-          "name": "_rds_v_version_search_search_settings_radius_selec_72c6414d_idx",
+        "_rds_v_version_search_search_settings_hotlines_order_idx": {
+          "name": "_rds_v_version_search_search_settings_hotlines_order_idx",
           "columns": [
             {
               "expression": "_order",
@@ -8562,8 +8568,8 @@
           "method": "btree",
           "with": {}
         },
-        "_rds_v_version_search_search_settings_radius_selec_447c0049_idx": {
-          "name": "_rds_v_version_search_search_settings_radius_selec_447c0049_idx",
+        "_rds_v_version_search_search_settings_hotlines_parent_id_idx": {
+          "name": "_rds_v_version_search_search_settings_hotlines_parent_id_idx",
           "columns": [
             {
               "expression": "_parent_id",
@@ -8579,8 +8585,8 @@
         }
       },
       "foreignKeys": {
-        "_rds_v_version_search_search_settings_radius_select_c57d4d81_fk": {
-          "name": "_rds_v_version_search_search_settings_radius_select_c57d4d81_fk",
+        "_rds_v_version_search_search_settings_hotlines_parent_id_fk": {
+          "name": "_rds_v_version_search_search_settings_hotlines_parent_id_fk",
           "tableFrom": "_rds_v_version_search_search_settings_hotlines",
           "tableTo": "_rds_v",
           "columnsFrom": ["_parent_id"],
@@ -10175,13 +10181,6 @@
           "notNull": true,
           "default": 25
         },
-        "version_search_search_settings_show_all_results_on_map": {
-          "name": "version_search_search_settings_show_all_results_on_map",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false,
-          "default": false
-        },
         "version_search_search_settings_default_radius": {
           "name": "version_search_search_settings_default_radius",
           "type": "numeric",
@@ -10195,6 +10194,13 @@
           "primaryKey": false,
           "notNull": false,
           "default": "'located'"
+        },
+        "version_search_search_settings_typed_town_v2": {
+          "name": "version_search_search_settings_typed_town_v2",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
         },
         "version_search_search_settings_area_match_mode": {
           "name": "version_search_search_settings_area_match_mode",
@@ -10432,19 +10438,19 @@
           "notNull": false,
           "default": false
         },
-        "version_feature_flags_enable_landing_pages": {
-          "name": "version_feature_flags_enable_landing_pages",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false,
-          "default": false
-        },
         "version_feature_flags_enable_v2_ai": {
           "name": "version_feature_flags_enable_v2_ai",
           "type": "boolean",
           "primaryKey": false,
           "notNull": false,
           "default": true
+        },
+        "version_feature_flags_enable_landing_pages": {
+          "name": "version_feature_flags_enable_landing_pages",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
         },
         "version_printable_directories_access_mode": {
           "name": "version_printable_directories_access_mode",
@@ -10955,6 +10961,12 @@
         },
         "version_search_texts_view_details_text": {
           "name": "version_search_texts_view_details_text",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_search_texts_no_results_title": {
+          "name": "version_search_texts_no_results_title",
           "type": "varchar",
           "primaryKey": false,
           "notNull": false
@@ -16325,6 +16337,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "b965f5e7-2593-4d2a-9ee7-37d04655d66f",
+  "id": "95d3ee12-1652-42b6-b381-fc7be918a382",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

@@ -3,6 +3,7 @@ import { tenantCanonicalHost } from '@/utils/canonicalHost';
 import { TypedLocale } from 'payload';
 
 import { findResourceDirectoryByHost } from '@/payload/collections/ResourceDirectories/actions';
+import { indexedLandingLocales } from '@/app/(app)/features/landing-pages/lib/seo';
 import { defaultLocale } from '@/payload/i18n/locales';
 import {
   ResourceDirectory,
@@ -258,6 +259,7 @@ export async function buildAppConfig(
       landingPages: {
         indexMinResults: -1,
         redirectMinResults: -1,
+        indexedLocales: [defaultLocale],
         templates: {},
       },
       printableDirectories: {
@@ -306,7 +308,6 @@ export async function buildAppConfig(
         radiusOptions: [],
         searchEngine: 'classic',
         resultsLimit: 25,
-        showAllResultsOnMap: false,
         pinnedResourcesMode: 'boost',
         radiusMatch: DEFAULT_RADIUS_MATCH,
         unlocatedInAreaSearch: DEFAULT_UNLOCATED,
@@ -444,6 +445,10 @@ export async function buildAppConfig(
       indexMinResults: resourceDirectory.landingPages?.indexMinResults ?? 0,
       redirectMinResults:
         resourceDirectory.landingPages?.redirectMinResults ?? 0,
+      indexedLocales: indexedLandingLocales(
+        resourceDirectory.landingPages?.indexedLocales,
+        i18n.defaultLocale,
+      ),
       templates: resourceDirectory.landingPages?.templates ?? {},
     },
     printableDirectories: {
@@ -583,8 +588,6 @@ export async function buildAppConfig(
         resourceDirectory.search.searchSettings.hotlines,
       ),
       resultsLimit: resourceDirectory.search.searchSettings.resultsLimit ?? 25,
-      showAllResultsOnMap:
-        resourceDirectory.search.searchSettings.showAllResultsOnMap ?? false,
       pinnedResourcesMode:
         resourceDirectory.search.searchSettings.pinnedResourcesMode ?? 'boost',
       radiusMatch:
@@ -598,6 +601,8 @@ export async function buildAppConfig(
       texts: {
         locationInputPlaceholder:
           resourceDirectory.search.texts?.locationInputPlaceholder ?? undefined,
+        noResultsTitle:
+          resourceDirectory.search.texts?.noResultsTitle ?? undefined,
         noResultsFallbackText:
           resourceDirectory.search.texts?.noResultsFallbackText ?? undefined,
         queryInputPlaceholder:

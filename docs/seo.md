@@ -42,6 +42,22 @@ them from 404 to "Page with redirect". See [locale-routing.md](locale-routing.md
 `lastmod` from the record's `_sync.contentChangedAt`. Built nightly by a Payload job from a Norse-API listing and
 served only from Redis and memory: [resource-sitemap.md](resource-sitemap.md).
 
+## SEO Settings in the CMS
+
+**Sites → (site) → SEO Settings** holds "Hide this site from search engines" (`seo.noindex`) and "Bots and
+crawlers" (`seo.botPolicy`, [bot-policy.md](bot-policy.md)). Both only matter where search engines are let in at
+all: `shouldBlockCrawlers` (`src/app/(app)/shared/utils/shouldBlockCrawlers.ts`) blocks every page unless the build
+has `NEXT_PUBLIC_ALLOW_SEARCH_ENGINES=true`, which only the production deploy sets.
+
+So the group is shown only when that variable is `true` (`seoSettingsAvailable` in
+`src/payload/collections/Tenants/utils/seoSettingsAvailable.ts`, used as the group's `admin.condition`). Otherwise
+a `ui` field (`SeoSettingsUnavailable`) takes its place: "SEO settings are available in production only; dev sites
+are protected by email one-time code authorization." The variable, not `DEV_ACCESS_GATE_SECRET`, decides it: the
+gate's secret is set on `norse-app` only, while `NEXT_PUBLIC_ALLOW_SEARCH_ENGINES` is baked into the CMS image as
+well (`deploy-images.yaml`), and as a `NEXT_PUBLIC_` value it can be read where field conditions run, in the
+browser. Hiding the group does not clear what is stored: the form still sends its values, Payload only skips their
+validation. Locally, set the variable to `true` and restart to see the group.
+
 ## Not built yet (sub-issues of ISS-2672)
 
 | Piece | Ticket | Blocked on |

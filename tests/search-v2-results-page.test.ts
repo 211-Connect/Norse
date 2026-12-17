@@ -213,30 +213,26 @@ test('F15a: the results page makes 0 v2 calls until a place is set, then 1', asy
   }
 });
 
-test('F15c: with showAllResultsOnMap the v2 total is capped at the pin limit and flagged', () => {
-  assert.deepEqual(cappedListTotal(MAP_PINS_LIMIT + 5, true), {
+test('F15c: the v2 total is capped at the pin limit and flagged', () => {
+  assert.deepEqual(cappedListTotal(MAP_PINS_LIMIT + 5), {
     totalResults: MAP_PINS_LIMIT,
     isTotalCapped: true,
   });
-  assert.deepEqual(cappedListTotal(MAP_PINS_LIMIT, true), {
+  assert.deepEqual(cappedListTotal(MAP_PINS_LIMIT), {
     totalResults: MAP_PINS_LIMIT,
-    isTotalCapped: false,
-  });
-  assert.deepEqual(cappedListTotal(MAP_PINS_LIMIT + 5, false), {
-    totalResults: MAP_PINS_LIMIT + 5,
     isTotalCapped: false,
   });
 });
 
-test('F15c: with showAllResultsOnMap the v2 call asks for no page past the pin limit page', () => {
+test('F15c: the v2 call asks for no page past the pin limit page', () => {
   const lastPage = lastPageWithinPinLimit(25);
   const raw = { query: 'food', page: String(lastPage + 50) };
   assert.match(
-    v2ServerCall(raw, 25, { showAllResultsOnMap: true }).callString,
+    v2ServerCall(raw, 25).callString,
     new RegExp(`page=${lastPage}(&|$)`),
   );
   assert.match(
-    v2ServerCall(raw, 25, { showAllResultsOnMap: false }).callString,
+    v2ServerCall(raw).callString,
     new RegExp(`page=${lastPage + 50}(&|$)`),
   );
   assert.match(
@@ -244,9 +240,7 @@ test('F15c: with showAllResultsOnMap the v2 call asks for no page past the pin l
     new RegExp(`page=${lastPage}(&|$)`),
   );
   assert.match(
-    v2ServerCall({ query: 'food', page: '3' }, 25, {
-      showAllResultsOnMap: true,
-    }).callString,
+    v2ServerCall({ query: 'food', page: '3' }, 25).callString,
     /page=3(&|$)/,
   );
 });

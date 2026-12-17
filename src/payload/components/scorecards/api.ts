@@ -15,13 +15,17 @@ type UpdateTaxonomyScorecardRequest = UpdateTaxonomyScorecardDto & {
 
 function buildStatusPath(tenantId: string): string {
   return withOptionalCustomBasePath(
-    `/api/taxonomy-scorecards/status?tenantId=${encodeURIComponent(tenantId)}`,
+    withOptionalCustomBasePath(
+      `/api/taxonomy-scorecards/status?tenantId=${encodeURIComponent(tenantId)}`,
+    ),
   );
 }
 
 function buildTaxonomySearchPath(tenantId: string, query: string): string {
   return withOptionalCustomBasePath(
-    `/api/taxonomy-scorecards/taxonomies?tenantId=${encodeURIComponent(tenantId)}&query=${encodeURIComponent(query)}&page=1&limit=100`,
+    withOptionalCustomBasePath(
+      `/api/taxonomy-scorecards/taxonomies?tenantId=${encodeURIComponent(tenantId)}&query=${encodeURIComponent(query)}&page=1&limit=100`,
+    ),
   );
 }
 
@@ -30,7 +34,9 @@ function buildTaxonomyScorecardPath(
   hsisCode: string,
 ): string {
   return withOptionalCustomBasePath(
-    `/api/taxonomy-scorecards/tenants/${encodeURIComponent(tenantId)}/taxonomies/${encodeURIComponent(hsisCode)}`,
+    withOptionalCustomBasePath(
+      `/api/taxonomy-scorecards/tenants/${encodeURIComponent(tenantId)}/taxonomies/${encodeURIComponent(hsisCode)}`,
+    ),
   );
 }
 
@@ -39,7 +45,9 @@ function buildTaxonomyScorecardEnablePath(
   hsisCode: string,
 ): string {
   return withOptionalCustomBasePath(
-    `/api/taxonomy-scorecards/tenants/${encodeURIComponent(tenantId)}/taxonomies/${encodeURIComponent(hsisCode)}/enable`,
+    withOptionalCustomBasePath(
+      `/api/taxonomy-scorecards/tenants/${encodeURIComponent(tenantId)}/taxonomies/${encodeURIComponent(hsisCode)}/enable`,
+    ),
   );
 }
 

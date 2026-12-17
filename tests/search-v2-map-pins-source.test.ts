@@ -29,7 +29,6 @@ i18n.use(initReactI18next).init({ lng: 'en', resources: {}, initAsync: false });
 function mapPinsQuery({
   page = PAGE,
   v2 = true,
-  showAllResultsOnMap = true,
   requireUserLocation = false,
 } = {}) {
   let seen: string | null | undefined;
@@ -40,13 +39,13 @@ function mapPinsQuery({
   const config = {
     tenantId: 'tenant-a',
     featureFlags: { enableV2Api: v2, requireUserLocation },
-    search: { showAllResultsOnMap, resultsLimit: 25 },
+    search: { resultsLimit: 25 },
   };
   const base = {
     results: [],
     totalResults: 0,
     isTotalCapped: false,
-    pinsQuery: showAllResultsOnMap ? V1_PINS_QUERY : null,
+    pinsQuery: V1_PINS_QUERY,
     currentPage: 1,
     filters: {},
     sort: 'relevance',
@@ -116,8 +115,7 @@ test('v2 map pins: a taxonomy link sends the code the list sends, not the text',
   assert.equal(pins.has('query'), false);
 });
 
-test('v2 map pins: none when the tenant maps the page only, or before the required place', () => {
-  assert.equal(mapPinsQuery({ showAllResultsOnMap: false }), null);
+test('v2 map pins: none before the required place', () => {
   assert.equal(
     mapPinsQuery({ page: 'query=food', requireUserLocation: true }),
     null,
@@ -147,7 +145,7 @@ test('one map load on v2 calls /v2/search/pins once and v1 pins zero times', asy
         ({
           tenantId: 'tenant-a',
           featureFlags: { enableV2Api: true },
-          search: { showAllResultsOnMap: true },
+          search: {},
           i18n: { locales: ['en'], defaultLocale: 'en' },
         }) as never,
       findV1Pins: async () => {

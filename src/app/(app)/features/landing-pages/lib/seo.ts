@@ -33,8 +33,32 @@ export function redirectHref(
 }
 
 /**
+ * The locales search engines are pointed to (Landing Pages tab, "Languages
+ * for search engines"): the selection, else the default locale.
+ */
+export function indexedLandingLocales(
+  selected: readonly string[] | null | undefined,
+  defaultLocale: string,
+): string[] {
+  const locales = [...new Set(selected ?? [])];
+  return locales.length > 0 ? locales : [defaultLocale];
+}
+
+/** `alternates` without the locales search engines are not pointed to. */
+export function indexedAlternates(
+  alternates: Record<string, string>,
+  indexedLocales: readonly string[],
+): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(alternates).filter(([locale]) =>
+      indexedLocales.includes(locale),
+    ),
+  );
+}
+
+/**
  * The page's canonical URL and its language versions (`x-default` is the
- * default locale's), on the canonical host. Page 2 onwards keeps `?page=n`,
+ * default locale's, when it is listed), on the canonical host. Page 2 onwards keeps `?page=n`,
  * so each page of results is its own canonical page.
  */
 export function landingAlternates({
@@ -43,6 +67,7 @@ export function landingAlternates({
   defaultLocale,
   alternates,
   page,
+  indexedLocales,
 }: {
   /** `https://search.example.org`. */
   origin: string;
@@ -51,15 +76,25 @@ export function landingAlternates({
   /** Locale → current path without prefix. */
   alternates: Record<string, string>;
   page: number;
+  /**
+   * Only these locales are listed as language versions, and none at all on
+   * a page in another locale (it is `noindex`). Every locale when unset.
+   */
+  indexedLocales?: readonly string[];
 }): { canonical: string; languages: Record<string, string> } {
   const suffix = page > 1 ? `?page=${page}` : '';
   const url = (pathLocale: string, path: string) =>
     `${origin}${localizedLandingHref(path, pathLocale, defaultLocale)}${suffix}`;
+  const listed = !indexedLocales
+    ? alternates
+    : indexedLocales.includes(locale)
+      ? indexedAlternates(alternates, indexedLocales)
+      : {};
   const languages: Record<string, string> = {};
-  for (const [pathLocale, path] of Object.entries(alternates)) {
+  for (const [pathLocale, path] of Object.entries(listed)) {
     languages[pathLocale] = url(pathLocale, path);
   }
-  const fallback = alternates[defaultLocale];
+  const fallback = listed[defaultLocale];
   if (fallback) languages['x-default'] = url(defaultLocale, fallback);
   return {
     canonical: url(locale, alternates[locale] ?? Object.values(alternates)[0]),

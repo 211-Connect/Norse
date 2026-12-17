@@ -26,20 +26,13 @@ export function serverSearchPlan(
     : 'v1';
 }
 
-export function v2PageCap(
-  settings: { showAllResultsOnMap?: boolean } | undefined,
-  limit: number | undefined,
-): number | undefined {
-  if (!settings?.showAllResultsOnMap || !limit || limit <= 0) return undefined;
+export function v2PageCap(limit: number | undefined): number | undefined {
+  if (!limit || limit <= 0) return undefined;
   return lastPageWithinPinLimit(limit);
 }
 
-export function v2ServerCall(
-  raw: RawParams,
-  limit?: number,
-  settings?: { showAllResultsOnMap?: boolean },
-) {
-  const maxPage = v2PageCap(settings, limit);
+export function v2ServerCall(raw: RawParams, limit?: number) {
+  const maxPage = v2PageCap(limit);
   const callString = v2CallString(rawToSearchParams(raw), maxPage, {
     includePins: maxPage !== undefined,
   });
@@ -50,13 +43,11 @@ export function v2ServerCall(
   return { callString, incoming };
 }
 
-export function cappedListTotal(
-  total: number,
-  showAllResultsOnMap: boolean | undefined,
-): { totalResults: number; isTotalCapped: boolean } {
-  const totalResults = showAllResultsOnMap
-    ? Math.min(total, MAP_PINS_LIMIT)
-    : total;
+export function cappedListTotal(total: number): {
+  totalResults: number;
+  isTotalCapped: boolean;
+} {
+  const totalResults = Math.min(total, MAP_PINS_LIMIT);
   return { totalResults, isTotalCapped: totalResults < total };
 }
 

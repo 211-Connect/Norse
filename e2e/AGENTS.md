@@ -152,14 +152,15 @@ host. Keep it in step with `ARCJET_ENFORCED_HOSTS` on the DO apps.
   suggestions in `tenant.areaSearch`; `city`/`unseededCity` are optional and
   skip where missing.
 - `search-map-pins.spec.ts` (project `map-pins`) covers every result on the
-  search map ([docs/map-pins.md](/docs/map-pins.md)): an empty search's
-  result total and legend, all pins loaded within `MAP_PINS_LOAD_TIMEOUT_MS`,
-  no counts on the whole-directory view and counts after zooming in, then two
-  endings: a shared list address's popup lists its resources, or a
-  single-resource list location's popup shows its "Learn more" button; either
-  link leads to a working resource page. It runs only where
-  `tenant.mapPins[env]` is set (the flag is per tenant), whose `resultTotal`
-  is the exact `#result-total` text of an empty search. The canvas has no
+  search map ([docs/map-pins.md](/docs/map-pins.md)) on every tenant: an
+  empty search opened by URL (v2 tenants' dialog has no empty submit), all
+  pins loaded within `MAP_PINS_LOAD_TIMEOUT_MS` (it opens the folded legend
+  to read its loading row), more places on the map than the list holds, the
+  result total where the page shows one (`1-N of T`, T at most 10,000,
+  `10,000+` past the cap; the v2 page shows none), no counts on the
+  whole-directory view unless it already fits at city level (SCC), counts
+  after zooming in, then a click on a list circle (a shared address in one
+  test, a single resource in the other) opens no popup. The canvas has no
   DOM, so the map writes `data-zoom`, `data-shown-places` and
   `data-shown-counts` on `search-map` each time it settles, and each list
   circle's focus target (`map-point`) carries `data-resources`. Popups are
@@ -264,6 +265,20 @@ test account/tenant — it has no bearing on cleanup. Lists are deleted by id
 via `deleteFavoriteList(page, listName)` (`helpers/favorites.ts`), called
 directly in the test that owns the list, not from a broad `beforeAll`/
 `afterAll` sweep.
+
+## Public list as a visitor and with an expired sign-in
+
+Three serial tests in `favorites.spec.ts` share one public list with one
+resource on it. A visitor (fresh context) sees the list and the resource
+with no hearts (`remove-from-list-btn`, `favorite-btn`) and no owner
+actions. "Expired sign-in" signs in from its own context (so the shared
+session is untouched), ends that Keycloak session with `endKeycloakSession`
+and polls `/api/auth/session` until it reports `error`: this only happens
+once the access token expires, so the test waits out the realm's access
+token lifespan (`SESSION_EXPIRY_*` and `ACCESS_TOKEN_EXPIRY_MARGIN_MS` in
+`timeouts.ts`; it skips past `SESSION_EXPIRY_MAX_WAIT_MS`). It then opens
+the list's address and its share link and expects the list, not the
+sign-in page. The third test deletes the list.
 
 ## MBOA QA checklist (`mboa-qa-checklist*.spec.ts`)
 

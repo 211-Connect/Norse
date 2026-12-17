@@ -146,13 +146,11 @@ export function searchResponsePins(
 export function pinsCallEnabled({
   query,
   tenantId,
-  showAllResultsOnMap,
 }: {
   query: string;
   tenantId: string | undefined;
-  showAllResultsOnMap: boolean;
 }): boolean {
-  return Boolean(query && tenantId && showAllResultsOnMap);
+  return Boolean(query && tenantId);
 }
 
 export function v2PinsPageQuery(
@@ -161,15 +159,13 @@ export function v2PinsPageQuery(
     query,
     tenantId,
     locale,
-    showAllResultsOnMap,
   }: {
     query: string;
     tenantId: string | undefined;
     locale: string;
-    showAllResultsOnMap: boolean;
   },
 ): string | null {
-  if (!pinsCallEnabled({ query, tenantId, showAllResultsOnMap })) return null;
+  if (!pinsCallEnabled({ query, tenantId })) return null;
   const call = pinsCallString(new URLSearchParams(v2CallString(params)));
   return `v2=1&${call}&locale=${encodeURIComponent(locale)}`;
 }

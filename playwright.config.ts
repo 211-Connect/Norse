@@ -252,8 +252,7 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
-      // Every result on the search map (`showAllResultsOnMap`). Skips for
-      // tenants without a `mapPins` fixture.
+      // Every result on the search map, on every tenant.
       name: 'map-pins',
       testMatch: ['**/search-map-pins.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },

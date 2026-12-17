@@ -327,10 +327,10 @@ name** is what you query.
 | `norse.arcjet.burst_active` | `norse_arcjet_burst_active` | observable gauge | `host` | `src/lib/telemetry/arcjet.ts` (1 while this instance has the host in burst mode) |
 | `norse.arcjet.rule_results` | `norse_arcjet_rule_results_total` | counter | `rule`, `mode` (`LIVE`\|`DRY_RUN`), `outcome` (`match`\|`undetermined`\|`error`), `conclusion` (of the decision), `enforced`, `host`, `human_hint` (`signals`\|`returning`\|`same_origin`\|`none`) | `src/lib/telemetry/arcjet.ts`; rule names and outcomes in `src/lib/arcjet/rule-results.ts`, see [bot-protection.md](/docs/bot-protection.md) ("Rules") |
 | `norse.print.requests` | `norse_print_requests_total` | counter | `host`, `conclusion`, `enforced` | `src/lib/telemetry/arcjet.ts` |
-| `norse.page.requests` | `norse_page_requests_total` | counter | `host`, `route_group`, `returning` | `src/proxy.ts` |
+| `norse.page.requests` | `norse_page_requests_total` | counter | `host`, `route_group` (Arcjet's routes plus `landing`, `pageRouteGroup` in `src/lib/telemetry/page-route.ts`), `returning` | `src/proxy.ts` |
 | `norse.load_shed` | `norse_load_shed_total` | counter | `limit` (`concurrency`\|`minute`), `tenant` (id or `unknown`) | `src/lib/load-shed/report.ts` |
 | `norse.load_shed.in_flight` | `norse_load_shed_in_flight` | observable gauge | `tenant` (id or `unknown`) | `src/lib/load-shed/http-hook.ts` |
-| `norse.search.requests` | `norse_search_requests_total` | counter | `api`, `cache_hit`, `limit` | `src/lib/telemetry/search.ts` |
+| `norse.search.requests` | `norse_search_requests_total` | counter | `api`, `surface` (`landing` for a landing page's own search, else `search`), `cache_hit`, `limit` | `src/lib/telemetry/search.ts` |
 | `norse.cache.requests` | `norse_cache_requests_total` | counter | `feature` (cache key prefix, e.g. `search_results`), `outcome` (`memory`\|`redis`\|`miss`\|`refresh`) | `src/lib/telemetry/cache.ts`, one per `withCache` call ([caching.md](/docs/caching.md#metrics)) |
 | `norse.cache.writes` | `norse_cache_writes_total` | counter | `feature`, `compressed` | `src/lib/telemetry/cache.ts`, one per Redis write |
 | `norse.cache.written_bytes` | `norse_cache_written_bytes_total` | counter (bytes) | `feature`, `compressed` | `src/lib/telemetry/cache.ts`, stored size after gzip |
@@ -359,7 +359,10 @@ hosts, which is fine:
 - `signal_count`: `0` \| `1` \| `2` \| `3+`
 - `signal`: the 12 names in `REQUEST_SIGNALS` (`src/lib/arcjet/signals.ts`)
 - `route` / `route_group`: `search`, `resource`, `details`, `print`, `pins`,
-  `other`
+  `other`; `route_group` of `norse_page_requests_total` also has `landing`
+  (a `/{topic}/{place}` path with or without a locale prefix, the topic not
+  a reserved first segment; shape only, so an unknown two-segment path
+  counts too). Topic hubs stay `other`.
 - `reason_type`: Arcjet's reason (`BOT`, `FILTER`, `RATE_LIMIT`, `ERROR`, ...)
   or `THREW`, `NO_CLIENT_IP`, `none`
 - `kind` (bot identities): `AI_AGENT` \| `AI_CRAWLER` \| `AUTOMATION` \| `OTHER`

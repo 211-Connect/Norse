@@ -73,6 +73,7 @@ export function FavoritesSection({ cardLayout }: FavoritesSectionProps) {
 
         <FavoriteListActions
           favoriteList={favoriteList}
+          viewingAsOwner={favoriteList.viewingAsOwner}
           onPurge={handlePurge}
         />
       </div>
@@ -105,7 +106,9 @@ export function FavoritesSection({ cardLayout }: FavoritesSectionProps) {
               data={list}
               cardLayout={cardLayout}
               currentListId={favoriteList.id}
-              onRemoveFromList={handleRemoveFromList}
+              onRemoveFromList={
+                favoriteList.viewingAsOwner ? handleRemoveFromList : undefined
+              }
             />
           );
         })}

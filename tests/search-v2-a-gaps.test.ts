@@ -134,7 +134,7 @@ function pinsSeenByMap(data: unknown, search: string) {
   const config = {
     tenantId: 'T-1',
     featureFlags: { enableV2Api: true },
-    search: { showAllResultsOnMap: true, resultsLimit: 25 },
+    search: { resultsLimit: 25 },
   };
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },

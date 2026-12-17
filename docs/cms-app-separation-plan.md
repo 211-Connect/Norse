@@ -200,7 +200,7 @@ hostname.
 | `/api/resource-titles`                   | resource titles for ids                                | Norse API                     |
 | `/api/locale`                            | language switcher saves the chosen locale (cookie)     | —                             |
 | `/api/dev-access/*`                      | dev access gate: email a code, check it (cookie)       | `getTenantByHost`, `sendDevAccessCode` |
-| `/api/search-pins`                       | every result's map pin (`showAllResultsOnMap`)         | Norse API                     |
+| `/api/search-pins`                       | every result's map pin                                 | Norse API                     |
 | `/api/search-config/[tenantId]/[locale]` | widget search settings (CORS `*`)                      | `getSearchConfig`             |
 | `/api/keycloak/domain-check`             | Keycloak domain allow-list check (also on the CMS)     | `getTenantByRealmId`          |
 | `/api/webhook`                           | client error alerts                                    | —                             |

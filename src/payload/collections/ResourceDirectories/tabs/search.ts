@@ -242,11 +242,26 @@ export const search: Tab = {
               type: 'row',
               fields: [
                 {
+                  name: 'noResultsTitle',
+                  label: 'No Results Heading',
+                  type: 'text',
+                  localized: true,
+                  admin: {
+                    placeholder: 'No results found matching your search',
+                    description:
+                      'Heading of the card shown when a search returns no results.',
+                  },
+                  access: {
+                    create: superAdminOrSupportOrTenantAccess,
+                    update: superAdminOrSupportOrTenantAccess,
+                  },
+                },
+                {
                   name: 'noResultsFallbackText',
                   type: 'textarea',
                   localized: true,
                   admin: {
-                    placeholder: 'Try a different query or filter',
+                    placeholder: 'Try a different search or filter',
                   },
                   access: {
                     create: superAdminOrSupportOrTenantAccess,
@@ -329,20 +344,6 @@ export const search: Tab = {
           defaultValue: 25,
           min: 25,
           required: true,
-          access: {
-            create: superAdminOrSupportOrTenantAccess,
-            update: superAdminOrSupportOrTenantAccess,
-          },
-        },
-        {
-          name: 'showAllResultsOnMap',
-          type: 'checkbox',
-          label: 'Show all results on the map',
-          defaultValue: false,
-          admin: {
-            description:
-              'Plots up to 10,000 results of a search on the map as small circles, with the current page in the brand colour, instead of only the current page. The results list is capped at the same 10,000.',
-          },
           access: {
             create: superAdminOrSupportOrTenantAccess,
             update: superAdminOrSupportOrTenantAccess,

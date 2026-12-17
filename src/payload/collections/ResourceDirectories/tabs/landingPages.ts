@@ -1,5 +1,7 @@
 import type { JSONFieldValidation, Tab } from 'payload';
 
+import { defaultLocale, locales } from '@/payload/i18n/locales';
+
 import { landingCopyFields } from '../../LandingPages/copyFields';
 import {
   superAdminOrSupportAccess,
@@ -83,6 +85,20 @@ export const landingPages: Tab = {
           Field:
             '@/payload/collections/LandingPages/components/LandingTopicsField',
         },
+      },
+    },
+    {
+      name: 'indexedLocales',
+      label: 'Languages for search engines',
+      type: 'select',
+      hasMany: true,
+      options: locales,
+      defaultValue: [defaultLocale],
+      access: minimumAccess,
+      admin: {
+        condition: (data) => Boolean(data?.featureFlags?.enableLandingPages),
+        description:
+          'Only these languages are in sitemap.xml, the HTML sitemap and the pages’ hreflang links. Landing pages in other languages still work for visitors, with noindex, nofollow. Empty: the default language only.',
       },
     },
     {

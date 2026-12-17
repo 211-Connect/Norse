@@ -27,7 +27,7 @@ const config = (enableV2Api: boolean) => async () => ({
   tenantId: HOST_TENANT,
   featureFlags: { enableV2Api },
   i18n: { locales: ['en'] },
-  search: { showAllResultsOnMap: true },
+  search: {},
 });
 
 const neverResolves = (init: RequestInit | undefined) =>
@@ -291,7 +291,7 @@ test('response headers: 400, 404 and 502 carry none', async () => {
   const hidden = makeDeps(true, ok);
   hidden.deps.getConfig = async () => ({
     ...(await config(true)()),
-    search: { showAllResultsOnMap: false },
+    i18n: { locales: ['es'] },
   });
   const notFound = await handlePinsRequest(
     request('locale=en&query=x'),

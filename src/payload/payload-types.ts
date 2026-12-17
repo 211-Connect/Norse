@@ -951,19 +951,19 @@ export interface ResourceDirectory {
        * Choose how the View Details action is displayed on search result cards.
        */
       viewDetailsButtonVariant?: ('default' | 'secondary' | 'ghost' | 'link') | null;
+      /**
+       * Heading of the card shown when a search returns no results.
+       */
+      noResultsTitle?: string | null;
       noResultsFallbackText?: string | null;
     };
     searchSettings: {
       searchEngine?: ('classic' | 'hybrid' | 'ai_classification') | null;
       /**
-       * How pinned resources are ranked, for every sort order. Ignore: pinned status is not used. Top: pinned resources come first. Boost: with the Hybrid and AI Classification engines, pinned status adds to the relevance score, so pinned resources rank higher but do not always lead; the Classic engine has no score to add to, so Boost works like Top there.
+       * How pinned resources are ranked, for every sort order. Ignore: pinned status is not used. Pinned first: pinned resources come first. Boost: with the Hybrid and AI Classification engines, pinned status adds to the relevance score, so pinned resources rank higher but do not always lead; the Classic engine has no score to add to, so Boost works like Pinned first there. On the v2 search API, Boost and Pinned first work the same: for a typed search a pinned resource leads only when it is a close match, and a sort the person picks wins.
        */
       pinnedResourcesMode?: ('ignore' | 'boost' | 'top') | null;
       resultsLimit: number;
-      /**
-       * Plots up to 10,000 results of a search on the map as small circles, with the current page in the brand colour, instead of only the current page. The results list is capped at the same 10,000.
-       */
-      showAllResultsOnMap?: boolean | null;
       radiusSelectValues?:
         | {
             value: number;
@@ -984,9 +984,6 @@ export interface ResourceDirectory {
        * v2 search only. Shows each service once, at its nearest location, with its other locations behind a "show more" button. Off: one card per location.
        */
       groupV2ByService?: boolean | null;
-      /**
-       * v2 search only. "food bank spokane" searches Spokane, whatever the saved location is. A line above the results says so and offers the saved location back. Off: the query place is ignored.
-       */
       /**
        * Shown, in this order, only when a search looks like an emergency. Leave empty to use 988 (Crisis line) and 911 (Emergency). On the emergency question a list replaces both (the always-on line keeps 911 and 988): add 988 or 911 yourself if you want them shown.
        */
@@ -1206,6 +1203,52 @@ export interface ResourceDirectory {
       | string
       | number
       | boolean
+      | null;
+    /**
+     * Only these languages are in sitemap.xml, the HTML sitemap and the pages’ hreflang links. Landing pages in other languages still work for visitors, with noindex, nofollow. Empty: the default language only.
+     */
+    indexedLocales?:
+      | (
+          | 'am'
+          | 'ar'
+          | 'de'
+          | 'en'
+          | 'es'
+          | 'fa'
+          | 'fj'
+          | 'fi'
+          | 'fil'
+          | 'ff'
+          | 'fr'
+          | 'gu'
+          | 'hi'
+          | 'hr'
+          | 'ht'
+          | 'haw'
+          | 'ja'
+          | 'ko'
+          | 'km'
+          | 'lo'
+          | 'mww'
+          | 'ne'
+          | 'om'
+          | 'or'
+          | 'pl'
+          | 'ps'
+          | 'prs'
+          | 'pt'
+          | 'rw'
+          | 'ru'
+          | 'sm'
+          | 'so'
+          | 'sw'
+          | 'tl'
+          | 'uk'
+          | 'vi'
+          | 'yue'
+          | 'zh-Hans'
+          | 'zh-Hant'
+        )[]
       | null;
     /**
      * Pages with fewer results get noindex and are left out of sitemaps and links. 1: only pages with at least one result are indexed.
@@ -2176,6 +2219,7 @@ export interface ResourceDirectoriesSelect<T extends boolean = true> {
                   };
               viewDetailsText?: T;
               viewDetailsButtonVariant?: T;
+              noResultsTitle?: T;
               noResultsFallbackText?: T;
             };
         searchSettings?:
@@ -2184,7 +2228,6 @@ export interface ResourceDirectoriesSelect<T extends boolean = true> {
               searchEngine?: T;
               pinnedResourcesMode?: T;
               resultsLimit?: T;
-              showAllResultsOnMap?: T;
               radiusSelectValues?:
                 | T
                 | {
@@ -2366,6 +2409,7 @@ export interface ResourceDirectoriesSelect<T extends boolean = true> {
     | T
     | {
         regions?: T;
+        indexedLocales?: T;
         indexMinResults?: T;
         redirectMinResults?: T;
         coverageEmail?:
@@ -3099,7 +3143,6 @@ export interface TaskWarmLandingPages {
     warmed: number;
     zeroResults: number;
     failed: number;
-    hubs: number;
   };
 }
 /**
