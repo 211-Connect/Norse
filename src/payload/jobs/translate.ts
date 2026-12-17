@@ -38,6 +38,7 @@ const SEARCH_TEXT_FIELDS = [
   'queryInputPlaceholder',
   'locationInputPlaceholder',
   'viewDetailsText',
+  'noResultsTitle',
   'noResultsFallbackText',
 ] as const;
 

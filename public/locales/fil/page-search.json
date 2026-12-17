@@ -6,9 +6,9 @@
   "results_for": "mga resultang natagpuan para sa query",
   "of": "ng",
   "no_results": {
-    "title": "Walang nakitang resulta na tumutugma sa iyong query",
+    "title": "Walang nakitang resulta na tumutugma sa iyong paghahanap",
     "subtitle": "Nagbigay kami ng ilang katulad na resulta sa ibaba",
-    "alt_subtitle": "Subukan ang ibang query o filter",
+    "alt_subtitle": "Subukan ang ibang paghahanap o filter",
     "need_help": "Kailangan mo ba ng tulong? May mga taong nakaabang."
   },
   "pinned": "Naka-pin",

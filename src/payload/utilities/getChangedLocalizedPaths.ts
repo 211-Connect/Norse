@@ -54,6 +54,7 @@ export const AUTO_TRANSLATED_STRING_PATHS = [
   'search.texts.suggestionHeaders.suggestions',
   'search.texts.suggestionHeaders.taxonomies',
   'search.texts.viewDetailsText',
+  'search.texts.noResultsTitle',
   'search.texts.noResultsFallbackText',
   'header.favoritesButtonLabel',
   'header.feedbackButtonLabel',

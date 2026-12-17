@@ -13,9 +13,9 @@
   "results_for": "Resultados encontrados para la consulta",
   "of": "de",
   "no_results": {
-    "title": "No se han encontrado resultados que coincidan con su consulta",
+    "title": "No se han encontrado resultados que coincidan con su búsqueda",
     "subtitle": "A continuación, proporcionamos algunos resultados similares",
-    "alt_subtitle": "Pruebe con una consulta o filtro diferente",
+    "alt_subtitle": "Pruebe con una búsqueda o filtro diferente",
     "need_help": "¿Necesitas ayuda? Tenemos gente a la espera."
   },
   "pinned": "Fijado",
