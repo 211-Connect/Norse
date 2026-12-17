@@ -657,11 +657,11 @@ landing pages, and links between the landing pages lead to the rest.
   whose pages close the sitemap: [guides.md](guides.md#guide-pages)) is on
   and the Tenant is not `noindex`. Its label is `footer.sitemap` in `common.json`, not the CMS
   footer menu.
-- **Layout:** one collapsible section (`<details>`) per topic, A–Z. Each
-  section lists its states, then counties A–Z with their cities indented
-  under them. Collapsed sections stay in the HTML, so crawlers see every
-  link. A state without a page is a heading without a link. Cities whose
-  county has no page come last.
+- **Layout:** each topic, A–Z, as a heading over its places, every link
+  visible (no collapsed sections): its states, then counties A–Z with their
+  cities indented under them, as on a topic's own sitemap page. A state
+  without a page is a heading without a link. Cities whose county has no
+  page come last.
 - **Size:** past 2,000 links in a locale (`HTML_SITEMAP_LINK_LIMIT`),
   `/sitemap` lists the topics only, and each topic gets
   `/sitemap/{topic-slug}`. Those pages always exist, but they are only

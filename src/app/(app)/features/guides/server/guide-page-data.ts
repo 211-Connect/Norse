@@ -13,9 +13,13 @@ import {
 import type {
   GuideArea,
   GuidePageContent,
+  GuideTemplateForPreview,
   GuideSummary,
 } from '@/app/(app)/features/guides/lib/types';
+import { regionDisplayName } from '@/app/(app)/features/landing-pages/lib/copy';
 import { indexedLandingLocales } from '@/app/(app)/features/landing-pages/lib/seo';
+import { loadLandingStrings } from '@/app/(app)/features/landing-pages/lib/strings';
+import { buildSearchUrl } from '@/app/(app)/features/search/utils/buildSearchUrl';
 import { previewResourceToItemData } from '@/app/(app)/shared/utils/printable-directory-transformers';
 import type { GuidePreviewResponseDto } from '@/lib/api/generated/data-contracts';
 import type { AppConfig } from '@/types/appConfig';
@@ -145,7 +149,11 @@ const GUIDE_PAGE_TTL = GUIDE_CONTENT_TTL;
 /** A made guide as its page shows it: sections with places, slim places. */
 export function guidePageContent(
   guide: GuidePreviewResponseDto,
+  template: Pick<GuideTemplateForPreview, 'sections'>,
 ): GuidePageContent {
+  const sources = new Map(
+    template.sections.map((section) => [section.id, section.sources]),
+  );
   return {
     generatedAt: guide.generatedAt,
     sections: guide.sections
@@ -154,6 +162,12 @@ export function guidePageContent(
         id: section.id,
         heading: section.heading,
         description: section.description || null,
+        search: (() => {
+          const own = sources.get(section.id) ?? [];
+          return own.length === 1
+            ? { queryType: own[0].queryType, query: own[0].query }
+            : null;
+        })(),
         places: section.resources.map((entry) => {
           const item = previewResourceToItemData(entry);
           return {
@@ -190,7 +204,7 @@ export const getGuidePageContent = cache(
       `guide_page:${tenantId}:${locale}:${stableHash(body)}`,
       async () => {
         const guide = await resolveGuide(tenantId, locale, body);
-        return guide ? guidePageContent(guide) : null;
+        return guide ? guidePageContent(guide, template) : null;
       },
       { redis: true, memory: true, ttl: GUIDE_PAGE_TTL },
     );
@@ -248,7 +262,14 @@ export async function getGuideSitemapEntries(
 export type GuideSitemapGroup = {
   id: number;
   name: string;
-  areas: { id: string; name: string; path: string }[];
+  areas: {
+    id: string;
+    name: string;
+    path: string;
+    type: GuideArea['type'];
+    /** A city's county, for nesting it under the county's link. */
+    countyId: string | null;
+  }[];
 };
 
 /**
@@ -265,7 +286,7 @@ export async function getGuideSitemapGroups(
     getGuidesData(appConfig.tenantId, locale),
   ]);
   if (!sitemap) return [];
-  const areaNames = new Map(data.areas.map((area) => [area.id, area.name]));
+  const areaById = new Map(data.areas.map((area) => [area.id, area]));
   const { defaultLocale } = appConfig.i18n;
   return data.guides
     .map((guide) => ({
@@ -273,13 +294,54 @@ export async function getGuideSitemapGroups(
       name: guide.name,
       areas: sitemap.entries
         .filter((entry) => entry.guideId === guide.id)
-        .map((entry) => ({
-          id: entry.areaId,
-          name: areaNames.get(entry.areaId) ?? entry.areaId,
-          path: entry.paths[locale] ?? entry.paths[defaultLocale],
-        }))
+        .map((entry) => {
+          const area = areaById.get(entry.areaId);
+          return {
+            id: entry.areaId,
+            name: area?.name ?? entry.areaId,
+            path: entry.paths[locale] ?? entry.paths[defaultLocale],
+            type: area?.type ?? 'place',
+            countyId: area?.countyId ?? null,
+          };
+        })
         .filter((area) => area.path)
         .sort((a, b) => a.name.localeCompare(b.name, locale)),
     }))
     .filter((guide) => guide.areas.length > 0);
+}
+
+/**
+ * "See more" links of a guide page's one-search sections: the section's
+ * search on the page's area, as a visitor's search would be written (like a
+ * landing page's search), keyed by section id.
+ */
+export async function guideSectionSearchHrefs(
+  appConfig: Pick<AppConfig, 'search'>,
+  locale: string,
+  area: GuideArea,
+  content: GuidePageContent,
+): Promise<Record<string, string>> {
+  const location = regionDisplayName(
+    area,
+    (await loadLandingStrings(locale)).region,
+  );
+  return Object.fromEntries(
+    content.sections.flatMap((section) =>
+      section.search
+        ? [
+            [
+              section.id,
+              buildSearchUrl({
+                query: section.search.query,
+                queryType: section.search.queryType,
+                queryLabel: section.heading,
+                location,
+                region: area.id,
+                searchEngine: appConfig.search.searchEngine,
+              }),
+            ],
+          ]
+        : [],
+    ),
+  );
 }

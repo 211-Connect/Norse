@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next';
-import { ChevronRight, Globe, MapPin, Phone } from 'lucide-react';
+import { ArrowRight, ChevronRight, Globe, MapPin, Phone } from 'lucide-react';
 
 import type {
   GuideArea,
@@ -7,6 +7,8 @@ import type {
   GuideSummary,
 } from '@/app/(app)/features/guides/lib/types';
 import { Link } from '@/app/(app)/shared/components/link';
+import { buttonVariants } from '@/app/(app)/shared/components/ui/button';
+import { cn } from '@/app/(app)/shared/lib/utils';
 
 import { GuidePageActions } from './guide-page-actions';
 
@@ -15,6 +17,8 @@ type GuideAreaPageProps = {
   guide: GuideSummary;
   area: GuideArea;
   content: GuidePageContent;
+  /** Section id → its search on this area, for one-search sections. */
+  searchHrefs: Record<string, string>;
   /** The made guide's date, in the page's language. */
   updated: string;
   otherGuides: { guide: GuideSummary; path: string }[];
@@ -70,6 +74,7 @@ export function GuideAreaPage({
   guide,
   area,
   content,
+  searchHrefs,
   updated,
   otherGuides,
   otherAreas,
@@ -201,6 +206,23 @@ export function GuideAreaPage({
               );
             })}
           </ul>
+          {searchHrefs[section.id] && (
+            <Link
+              href={searchHrefs[section.id]}
+              className={cn(
+                buttonVariants({ variant: 'outline' }),
+                'self-start',
+              )}
+              aria-label={t('page.see_more_label', {
+                section: section.heading,
+                area: area.name,
+              })}
+              data-testid="guide-page-see-more"
+            >
+              {t('page.see_more')}
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </Link>
+          )}
         </section>
       ))}
 

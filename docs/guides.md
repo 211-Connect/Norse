@@ -285,7 +285,12 @@ server: "Food help in Tacoma", the guide's description, the date it was
 made and the call-first note, Download PDF (makes and downloads at once)
 and "Choose sections or language" (the dialog on that area), the sections
 with their place counts, then each section's places as cards (name linking
-to the resource page, address, phone, website). Under them, the area's
+to the resource page, address, phone, website). A section with exactly one
+search ends with "See more": that search on `/search` for the page's area,
+written as a landing page writes its search (`guideSectionSearchHrefs`:
+query, the section heading as the query label, the area as location and
+`region`). Sections combining several searches have none: no single search
+shows what they list. Under them, the area's
 other ready-made guides and the guide's other ready-made areas, so every
 guide page is reachable from the Guides page and from each other. Arcjet
 checks it first (`protectPage`), as landing pages.
@@ -314,12 +319,14 @@ the pages carry the deployment's `noindex, nofollow`.
 
 **HTML sitemap.** `/sitemap` ends with a "Guides" section
 (`GuidesSitemap`, data from `getGuideSitemapGroups`): a link to the Guides
-page, then each guide as a collapsible section with its ready-made areas
-A–Z. It uses the landing pages' locale rule (a locale search engines are
-not pointed to lists the default locale's pages and is `noindex`). With
-guides on, `/sitemap` and its footer link exist even without landing
-pages (`getHtmlSitemap` in `features/landing-pages/server/html-sitemap.ts`);
-`/sitemap/{topic}` still needs landing pages.
+page, then each guide's ready-made areas laid out like a topic's sitemap
+page (counties A–Z, their cities indented under them, cities whose county
+has no page last), every link visible. It uses the landing pages' locale
+rule (a locale search engines are not pointed to lists the default
+locale's pages and is `noindex`). With guides on, `/sitemap` and its footer
+link exist even without landing pages (`getHtmlSitemap` in
+`features/landing-pages/server/html-sitemap.ts`); `/sitemap/{topic}` still
+needs landing pages.
 
 Not done: links between a guide page and the landing pages of the same
 area.

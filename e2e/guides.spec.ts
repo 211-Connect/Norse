@@ -156,10 +156,33 @@ test.describe('Printable guides', () => {
           .first()
           .getAttribute('href')) ?? '';
       await page.goto('/sitemap', { timeout: PAGE_LOAD_TIMEOUT_MS });
-      // Collapsed sections stay in the HTML: the link is there, hidden.
       await expect(
         page.getByTestId('sitemap-guides').locator(`a[href="${href}"]`),
-      ).toHaveCount(1);
+      ).toBeVisible();
+    });
+
+    test("a one-search section's See more opens that search on the area", async ({
+      page,
+    }) => {
+      const href =
+        (await page
+          .locator(`[data-testid="ready-made-area"][data-area="${areaId}"]`)
+          .getByTestId('ready-made-guide')
+          .first()
+          .getAttribute('href')) ?? '';
+      await page.goto(href, { timeout: PAGE_LOAD_TIMEOUT_MS });
+      const seeMore = page.getByTestId('guide-page-see-more');
+      test.skip(
+        (await seeMore.count()) === 0,
+        'This guide has no one-search section',
+      );
+      const target = new URL(
+        (await seeMore.first().getAttribute('href')) ?? '',
+        'http://x',
+      );
+      expect(target.pathname).toMatch(/\/search$/);
+      expect(target.searchParams.get('query')).toBeTruthy();
+      expect(target.searchParams.get('region')).toBe(areaId);
     });
 
     test('an unknown guide slug is not found', async ({ page }) => {

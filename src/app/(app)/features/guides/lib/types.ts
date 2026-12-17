@@ -115,5 +115,7 @@ export type GuidePageContent = {
     heading: string;
     description: string | null;
     places: GuidePagePlace[];
+    /** The section's search when it has exactly one: "See more" runs it. */
+    search: { queryType: 'taxonomy' | 'text'; query: string } | null;
   }[];
 };

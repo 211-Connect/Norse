@@ -8,6 +8,7 @@ import { GuidesProvider } from '@/app/(app)/features/guides/components/guides-pr
 import { guidePageHref } from '@/app/(app)/features/guides/lib/guide-pages';
 import {
   getGuidePageContent,
+  guideSectionSearchHrefs,
   resolveGuidePage,
 } from '@/app/(app)/features/guides/server/guide-page-data';
 import {
@@ -99,6 +100,12 @@ export default async function GuideAreaRoute({ params }: Props) {
     getGuidesData(tenantId, locale),
   ]);
   if (!content) notFound();
+  const searchHrefs = await guideSectionSearchHrefs(
+    appConfig,
+    locale,
+    page.area,
+    content,
+  );
   const readyMade = await getReadyMadeAreas(tenantId, data);
 
   return (
@@ -117,6 +124,7 @@ export default async function GuideAreaRoute({ params }: Props) {
           guide={page.guide}
           area={page.area}
           content={content}
+          searchHrefs={searchHrefs}
           updated={new Date(content.generatedAt).toLocaleDateString(locale, {
             dateStyle: 'long',
           })}

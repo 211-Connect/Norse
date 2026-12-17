@@ -74,6 +74,8 @@
     "updated": "Updated {{date}}",
     "customize": "Choose sections, language or layout",
     "other_guides": "More guides for {{area}}",
-    "other_areas": "{{guide}} in other areas"
+    "other_areas": "{{guide}} in other areas",
+    "see_more": "See more",
+    "see_more_label": "See more {{section}} in {{area}}"
   }
 }
