@@ -866,6 +866,7 @@ export function SearchRefineQuestion({
             style.card,
             pin.pinned && 'rounded-none border-0 py-1.5 shadow-none md:py-2',
             line && 'flex-row items-center md:gap-2',
+            line && 'py-1 md:py-[7px]',
             line && blocking && 'flex-wrap',
             closed && 'relative',
           )}
@@ -907,6 +908,7 @@ export function SearchRefineQuestion({
                 }
                 className={cn(
                   'static h-auto min-h-11 w-full justify-between gap-2 px-0 text-left whitespace-normal hover:bg-transparent disabled:opacity-100',
+                  line && 'min-h-0 py-0',
                   expandable &&
                     'after:absolute after:inset-0 active:translate-none!',
                 )}
@@ -920,6 +922,7 @@ export function SearchRefineQuestion({
                       pin.pinned
                         ? 'text-lg max-md:text-base'
                         : 'text-[1.375rem] leading-snug',
+                      line && 'leading-tight max-md:leading-[1.125rem]',
                     )}
                   >
                     {title}
@@ -927,7 +930,10 @@ export function SearchRefineQuestion({
                   {expandable && (
                     <span
                       aria-hidden="true"
-                      className="text-muted-foreground text-[0.6875rem] font-normal"
+                      className={cn(
+                        'text-muted-foreground text-[0.6875rem] font-normal',
+                        line && 'leading-[0.875rem]',
+                      )}
                       data-testid="refine-expand"
                     >
                       {expanded
@@ -961,6 +967,7 @@ export function SearchRefineQuestion({
                   'flex flex-col gap-2',
                   closedForm &&
                     'relative h-11 min-w-0 flex-1 flex-row flex-wrap items-center overflow-hidden [&_button]:whitespace-nowrap',
+                  line && 'h-[34px]',
                   line && 'max-md:[&_button]:text-sm',
                   !closedForm &&
                     'grid grid-cols-2 [&>:not([data-testid=option-card])]:col-span-2',
@@ -983,6 +990,7 @@ export function SearchRefineQuestion({
                           question.multi || on
                             ? 'items-start gap-2'
                             : 'flex-col items-start justify-center',
+                          line && 'h-8 min-h-8 items-center py-0',
                         )}
                         onClick={() =>
                           question.multi

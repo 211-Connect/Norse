@@ -17,7 +17,7 @@ import {
   getSearchCardComponentById,
   shouldSearchCardComponentRender,
 } from './card-component-registry';
-import { useCardClickOpen } from '../hooks/useCardClickOpen';
+import { useCardClickToggle } from '../hooks/useCardClickToggle';
 import { CardDetails } from './card-details';
 import { CompactCardContext } from './search-card-components/compact-card-context';
 
@@ -42,7 +42,7 @@ export function CardLayoutRenderer({
 }: CardLayoutRendererProps) {
   const appConfig = useAppConfig();
   const mapLink = useMapCardLink(result._id);
-  const openOnClick = useCardClickOpen(result._id);
+  const openOnClick = useCardClickToggle(result._id);
 
   if (!layout || layout.length === 0) {
     return null;
@@ -87,7 +87,6 @@ export function CardLayoutRenderer({
             customAttribute={item.customAttribute}
             distance={distanceFor(item.componentId)}
             rank={rank}
-            showsAddress={showsAddress}
           />
         </div>
       ),

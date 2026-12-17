@@ -30,8 +30,8 @@
     "unable_to_create_list_message": "Your list could not be created."
   },
   "search": {
-    "serving_lead": "Showing results that serve",
-    "from_lead": "Showing results from",
+    "serving_lead": "Results serving",
+    "from_lead": "Results from",
     "everywhere_word": "everywhere",
     "within_city": "within city limits",
     "within_county": "within county lines",
@@ -42,9 +42,7 @@
     "radius_based_within_one": "based within {{count}} mile of it",
     "radius_based_within_other": "based within {{count}} miles of it",
     "lead_and_places": "and places",
-    "lead_searching": "searching",
-    "lead_and_are": "and are",
-    "lead_and_come": "and come",
+    "lead_and": "and",
     "radius_any_distance": "from any distance",
     "no_address_here": "No address found there. Try another place.",
     "add_location_here": "Add your location here",
@@ -100,9 +98,10 @@
   "call_to_action": {
     "click_for_more": "Click to show more",
     "tap_for_more": "Tap to show more",
+    "click_to_collapse": "Click to collapse",
+    "tap_to_collapse": "Tap to collapse",
     "visit_page": "Visit page",
     "open_full_page": "Open full page",
-    "see_less": "See less",
     "call": "Call",
     "view_website": "Website",
     "get_directions": "Directions",

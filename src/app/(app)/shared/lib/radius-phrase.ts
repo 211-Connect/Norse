@@ -37,13 +37,9 @@ export function radiusPhrase(
 export function radiusLead(
   region: string | null | undefined,
   miles: number,
-): RadiusPhrase {
-  if (isRegionId(region)) {
-    return miles > 0
-      ? { key: 'search.lead_and_places', fallback: 'and places' }
-      : { key: 'search.lead_searching', fallback: 'searching' };
-  }
-  return miles > 0
-    ? { key: 'search.lead_and_are', fallback: 'and are' }
-    : { key: 'search.lead_and_come', fallback: 'and come' };
+): RadiusPhrase | null {
+  if (miles <= 0) return null;
+  return isRegionId(region)
+    ? { key: 'search.lead_and_places', fallback: 'and places' }
+    : { key: 'search.lead_and', fallback: 'and' };
 }

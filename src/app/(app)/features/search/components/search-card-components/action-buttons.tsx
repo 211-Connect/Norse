@@ -23,7 +23,6 @@ import {
 import { searchCoordinatesAtom } from '@/app/(app)/shared/store/search';
 
 import { roundedMilesText } from '../../utils/fold-miles';
-import { addressLineSaysVirtual } from '../../utils/virtual';
 import { ActionTooltip, websiteHost } from './action-tooltip';
 import { useCompactCard } from './compact-card-context';
 import { CardOpenButton } from './card-open-button';
@@ -43,24 +42,18 @@ const STACK_ON_NARROW_CARD =
 const toColumns = (
   result: { phone?: string | null; website?: string | null },
   compact: boolean,
-  repeatsAddress: boolean,
 ) =>
   compact
     ? COMPACT_COLUMNS[
-        Number(Boolean(result.phone)) +
-          Number(Boolean(result.website)) +
-          Number(!repeatsAddress)
+        Number(Boolean(result.phone)) + Number(Boolean(result.website)) + 1
       ]
     : FULL_ROW_COLUMNS;
 
 export function ActionButtonsComponent({
   result,
   distance,
-  showsAddress,
 }: SearchCardComponentProps) {
   const compact = useCompactCard();
-  const repeatsAddress =
-    compact && addressLineSaysVirtual(result, showsAddress);
   const { t } = useTranslation('common');
   const appConfig = useAppConfig();
   const searchCoords = useAtomValue(searchCoordinatesAtom);
@@ -112,7 +105,7 @@ export function ActionButtonsComponent({
       <div
         className={cn(
           'grid w-full gap-2',
-          toColumns(result, compact, repeatsAddress),
+          toColumns(result, compact),
           compact && STACK_ON_NARROW_CARD,
         )}
       >
@@ -209,7 +202,7 @@ export function ActionButtonsComponent({
           </ReferralButton>
         )}
 
-        {repeatsAddress ? null : compact && result.virtual ? (
+        {compact && result.virtual ? (
           <div
             className="border-primary/60 text-primary flex min-h-8 items-center justify-center gap-1 rounded-md border border-dashed px-1 py-2 text-xs"
             data-testid="virtual-service"

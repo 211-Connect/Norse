@@ -349,7 +349,7 @@ export function SearchInlineBox({
           'flex w-full items-baseline gap-x-1 gap-y-1 text-sm',
           editingLocation
             ? 'flex-wrap'
-            : 'whitespace-nowrap [&>*]:shrink-0 [&>button]:shrink',
+            : 'whitespace-nowrap max-md:flex-wrap [&>*]:shrink-0 [&>button]:shrink',
         )}
         data-testid="search-serving-sentence"
       >
@@ -387,8 +387,8 @@ export function SearchInlineBox({
           <>
             <span>
               {shownPlace && !isEverywhereLocation(shownPlace)
-                ? t('search.serving_lead', 'Showing results that serve')
-                : t('search.from_lead', 'Showing results from')}
+                ? t('search.serving_lead', 'Results serving')
+                : t('search.from_lead', 'Results from')}
               {!shownPlace && ` ${t('search.everywhere_word', 'everywhere')}.`}
             </span>
             <button

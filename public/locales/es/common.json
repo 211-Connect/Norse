@@ -30,8 +30,8 @@
     "remove_from_list_description": "Este recurso se eliminará de esta lista. Si es necesario, puede volver a agregarlo más adelante."
   },
   "search": {
-    "serving_lead": "Mostrando resultados que atienden",
-    "from_lead": "Mostrando resultados de",
+    "serving_lead": "Resultados que atienden",
+    "from_lead": "Resultados de",
     "everywhere_word": "todas partes",
     "within_city": "dentro de los límites de la ciudad",
     "within_county": "dentro del condado",
@@ -42,9 +42,7 @@
     "radius_based_within_one": "ubicados a menos de {{count}} milla",
     "radius_based_within_other": "ubicados a menos de {{count}} millas",
     "lead_and_places": "y lugares",
-    "lead_searching": "buscando",
-    "lead_and_are": "y están",
-    "lead_and_come": "y vienen",
+    "lead_and": "y",
     "radius_any_distance": "sin importar la distancia",
     "no_address_here": "No se encontró una dirección allí. Pruebe otro lugar.",
     "add_location_here": "Agregue su ubicación aquí",
@@ -102,9 +100,10 @@
   "call_to_action": {
     "click_for_more": "Haga clic para ver más",
     "tap_for_more": "Toque para ver más",
+    "click_to_collapse": "Haga clic para contraer",
+    "tap_to_collapse": "Toque para contraer",
     "visit_page": "Visitar página",
     "open_full_page": "Abrir página completa",
-    "see_less": "Ver menos",
     "call": "Llamar",
     "view_website": "Sitio web",
     "get_directions": "Direcciones",
