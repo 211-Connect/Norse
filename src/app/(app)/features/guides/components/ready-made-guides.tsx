@@ -12,17 +12,11 @@ import { Input } from '@/app/(app)/shared/components/ui/input';
 import { Label } from '@/app/(app)/shared/components/ui/label';
 import { cn } from '@/app/(app)/shared/lib/utils';
 
+import { foldText } from './area-picker';
 import { useGuides } from './guides-provider';
 
 /** The anchor "Browse guides by area" links to. */
 export const READY_MADE_ANCHOR = 'ready-made';
-
-const fold = (text: string) =>
-  text
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .trim();
 
 /** A ready-made guide as a pill with a download icon. */
 const CHIP =
@@ -157,12 +151,12 @@ export function ReadyMadeGuides() {
 
   if (readyMade.length === 0) return null;
 
-  const needle = fold(query);
+  const needle = foldText(query);
   const shown = states
     .map(({ state, areas }) => ({
       state,
       areas: needle
-        ? areas.filter(({ area }) => fold(area.name).includes(needle))
+        ? areas.filter(({ area }) => foldText(area.name).includes(needle))
         : areas,
     }))
     .filter(({ areas }) => areas.length > 0);

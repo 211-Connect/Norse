@@ -63,8 +63,10 @@ export type PrintableDirectoryPdfCoverData = {
  * Resolved header/footer content for a sectioned printable directory PDF
  */
 export type PrintableDirectoryPdfHeaderFooterData = {
-  layout: ('text' | 'logo' | 'domain' | 'date')[];
+  layout: ('text' | 'logo' | 'domain' | 'date' | 'endText')[];
   text: string;
+  /** `endText` piece: a second text, e.g. a guide's area at the right. */
+  endText?: string;
   logoUrl?: string | null;
 };
 

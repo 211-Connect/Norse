@@ -123,8 +123,9 @@ the tab's settings and the texts in the page's locale, else English.
   guides" when there are more.
 - **Header**: a "Guides" link when `showInHeaderMenu` is on.
 - **Guide dialog** (`GuideDialog`): the visitor picks an area from the
-  tenant's list (states, then counties and cities; remembered in
-  `localStorage` as `guide-area`) and downloads the PDF. "Customize" shows
+  tenant's list (`AreaPicker`: a search field over the areas grouped as
+  states, counties and cities, filtered in the browser, accents ignored;
+  remembered in `localStorage` as `guide-area`) and downloads the PDF. "Customize" shows
   the sections (all ticked) and the language of the guide (the page's by
   default). Making a guide takes a few seconds, shown as a loading state;
   then the dialog offers Download again, Print and Copy link. Print is only
@@ -152,7 +153,8 @@ The PDF is rendered in the browser with the printable directory components
   description, "In this guide" with each section and how many places it
   lists, and a reminder to call before going. The cover's words come from
   `guides.json` `pdf.*` in the guide's language.
-- **Header and footer:** the guide and area in the header, the site and
+- **Header and footer:** the logo, the guide name in the centre and the
+  area at the right (the shared header's `endText` piece), the site and
   date in the footer.
 - **Sections:** empty ones are left out. Two columns fill row by row
   (`columnFlow="rows"`; printable directories keep `columns`, the first
@@ -275,6 +277,7 @@ template's `updatedAt`.
   making and downloading, share links, the home section and ready-made
   guides, for tenants with a `guides` fixture (`e2e/AGENTS.md`). Test ids:
   `guide-card` (`data-guide`), `guide-dialog`, `guide-area` (`data-area`),
+  `guide-area-picker`, `guide-area-search`,
   `guide-download`, `guide-making`, `guide-ready` (`data-places`),
   `guide-error`, `home-guides`, `home-ready-made` (`data-area`),
   `ready-made-guides`, `ready-made-visitor` (`data-area`),

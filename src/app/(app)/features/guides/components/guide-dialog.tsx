@@ -19,6 +19,7 @@ import {
   DialogTitle,
 } from '@/app/(app)/shared/components/ui/dialog';
 import { Label } from '@/app/(app)/shared/components/ui/label';
+import { AreaPicker } from './area-picker';
 import {
   Select,
   SelectContent,
@@ -96,6 +97,7 @@ export function GuideDialog({
 
   const [areaId, setAreaId] = useState('');
   const [customizing, setCustomizing] = useState(false);
+  const [pickingArea, setPickingArea] = useState(false);
   const [sectionIds, setSectionIds] = useState<string[]>([]);
   const [language, setLanguage] = useState(i18n.language);
   const [step, setStep] = useState<Step>({ name: 'form' });
@@ -231,6 +233,10 @@ export function GuideDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
         className="sm:max-w-lg"
+        // Escape closes the open area list first, not the dialog.
+        onEscapeKeyDown={(event) => {
+          if (pickingArea) event.preventDefault();
+        }}
         data-testid="guide-dialog"
         aria-busy={step.name === 'making'}
       >
@@ -306,37 +312,20 @@ export function GuideDialog({
         {(step.name === 'form' || step.name === 'error') && (
           <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
-              <Select
-                a11yLabel={
-                  <Label htmlFor={areaLabelId} className="font-semibold">
-                    {t('dialog.area')}
-                  </Label>
-                }
-                contentId={`${areaLabelId}-content`}
-                value={areaId}
-                onValueChange={(value) => {
+              <Label htmlFor={areaLabelId} className="font-semibold">
+                {t('dialog.area')}
+              </Label>
+              <AreaPicker
+                id={areaLabelId}
+                areas={areas}
+                value={areaId || undefined}
+                open={pickingArea}
+                onOpenChange={setPickingArea}
+                onChange={(value) => {
                   setAreaId(value);
                   setStep({ name: 'form' });
                 }}
-              >
-                <SelectTrigger
-                  id={areaLabelId}
-                  className="w-full"
-                  data-testid="guide-area"
-                  data-area={areaId ?? ''}
-                >
-                  <SelectValue placeholder={t('dialog.area_placeholder')}>
-                    {area?.name}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent className="max-h-72">
-                  {areas.map((option) => (
-                    <SelectItem key={option.id} value={option.id}>
-                      {option.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              />
             </div>
 
             {customizing && (
@@ -411,18 +400,11 @@ export function GuideDialog({
             )}
 
             <div className="flex flex-wrap items-center gap-2">
-              <Button
-                type="button"
-                onClick={() => void make()}
-                data-testid="guide-download"
-              >
-                {t('dialog.download')}
-              </Button>
               {(guide.sections.length > 1 || languages.length > 1) && (
                 <Button
                   type="button"
                   variant="link"
-                  className="ml-auto"
+                  className="px-0"
                   aria-expanded={customizing}
                   onClick={() => setCustomizing(!customizing)}
                 >
@@ -431,6 +413,14 @@ export function GuideDialog({
                     : t('dialog.customize')}
                 </Button>
               )}
+              <Button
+                type="button"
+                className="ml-auto"
+                onClick={() => void make()}
+                data-testid="guide-download"
+              >
+                {t('dialog.download')}
+              </Button>
             </div>
           </div>
         )}

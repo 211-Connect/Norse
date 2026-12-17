@@ -32,7 +32,7 @@ export function GuideCard({
         type="button"
         onClick={() => openGuide(guide.id)}
         className={cn(
-          'hover:border-primary focus-visible:ring-ring flex w-full items-start gap-3 rounded-md border bg-white p-4 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none',
+          'hover:border-primary focus-visible:ring-ring flex w-full cursor-pointer items-start gap-3 rounded-md border bg-white p-4 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none',
           className,
         )}
         data-testid="guide-card"
@@ -74,7 +74,7 @@ export function GuideCard({
       type="button"
       onClick={() => openGuide(guide.id)}
       className={cn(
-        'group hover:border-primary focus-visible:ring-ring flex h-full w-full flex-col overflow-hidden rounded-md border bg-white text-left transition-colors focus-visible:ring-2 focus-visible:outline-none',
+        'group hover:border-primary focus-visible:ring-ring flex h-full w-full cursor-pointer flex-col overflow-hidden rounded-md border bg-white text-left transition-colors focus-visible:ring-2 focus-visible:outline-none',
         className,
       )}
       data-testid="guide-card"

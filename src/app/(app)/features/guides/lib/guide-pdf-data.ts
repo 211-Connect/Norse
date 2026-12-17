@@ -41,8 +41,9 @@ export function guideToPdfData(
       note: t('pdf.note'),
     },
     header: {
-      layout: ['logo', 'text'],
-      text: `${guide.name} · ${guide.area.name}`,
+      layout: ['logo', 'text', 'endText'],
+      text: guide.name,
+      endText: guide.area.name,
     },
     footer: { layout: ['domain', 'date'], text: '' },
     sections: sections.map((section) => ({

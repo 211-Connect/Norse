@@ -49,7 +49,9 @@ test('the cover and header name the guide and the area', () => {
   const data = guideToPdfData(guide, t);
   assert.equal(data.cover.title, 'Comida y Ayuda');
   assert.equal(data.cover.description, 'Pierce County, WA');
-  assert.match(data.header.text, /Comida y Ayuda · Pierce County, WA/);
+  assert.deepEqual(data.header.layout, ['logo', 'text', 'endText']);
+  assert.equal(data.header.text, 'Comida y Ayuda');
+  assert.equal(data.header.endText, 'Pierce County, WA');
   assert.equal(data.cover.coverImageUrlFront, undefined);
 });
 

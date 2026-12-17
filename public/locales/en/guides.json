@@ -35,7 +35,12 @@
     "not_found": "This guide is no longer available.",
     "invalid_area": "This area isn't available for guides.",
     "empty": "We found no services for this guide in {{area}}.",
-    "popup_blocked": "Your browser blocked the print window. Use Download PDF instead."
+    "popup_blocked": "Your browser blocked the print window. Use Download PDF instead.",
+    "area_search": "Type a county or city",
+    "area_no_match": "No area matches “{{query}}”.",
+    "area_states": "States",
+    "area_counties": "Counties",
+    "area_cities": "Cities"
   },
   "ready_made": {
     "heading": "Ready-made guides",

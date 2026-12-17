@@ -81,11 +81,9 @@ const styles = StyleSheet.create({
     paddingTop: 12,
   },
   coverContentsLabel: {
-    fontSize: BASE_FONT.small,
-    color: COLORS.tertiary,
-    textTransform: 'uppercase',
-    letterSpacing: 1,
-    marginBottom: 8,
+    fontSize: BASE_FONT.subtitle,
+    color: COLORS.primary,
+    marginBottom: 6,
   },
   coverContentsRow: {
     flexDirection: 'row',
@@ -105,6 +103,9 @@ const styles = StyleSheet.create({
     fontSize: BASE_FONT.small,
     color: COLORS.secondary,
     textAlign: 'center',
+  },
+  headerFooterTextEnd: {
+    textAlign: 'right',
   },
   headerFooterRow: {
     flexDirection: 'row',
@@ -237,6 +238,17 @@ function HeaderFooterRow({
       );
     }
 
+    if (piece === 'endText' && config.endText) {
+      return (
+        <Text
+          key={piece}
+          style={[styles.headerFooterText, styles.headerFooterTextEnd]}
+        >
+          {config.endText}
+        </Text>
+      );
+    }
+
     if (piece === 'domain') {
       return (
         <Text key={piece} style={styles.headerFooterText}>
@@ -262,7 +274,13 @@ function HeaderFooterRow({
 
   // Pieces that actually render (no logo or empty text leaves a gap).
   const pieces = config.layout.filter((piece) =>
-    piece === 'text' ? !!config.text : piece === 'logo' ? !!logoUrl : true,
+    piece === 'text'
+      ? !!config.text
+      : piece === 'endText'
+        ? !!config.endText
+        : piece === 'logo'
+          ? !!logoUrl
+          : true,
   );
   // The piece that belongs at the page center: the text when present,
   // otherwise the middle one of three (e.g. website · logo · date).
