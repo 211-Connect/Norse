@@ -70,18 +70,17 @@ export function SearchLanding() {
     setEditing(true);
   };
 
+  const typedQueryChanges = (next: string) => {
+    void track({ query: next });
+    return { query: next, query_label: null, asked: null };
+  };
+
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const next = text.trim();
     if (!next) return setEmptyError(true);
     if (next === query) return closeEdit();
-    const changes = {
-      query: next,
-      query_label: null,
-      asked: null,
-      refine: '1',
-    };
-    void track({ query: next });
+    const changes = { ...typedQueryChanges(next), refine: '1' };
     setLoading(true);
     await prefetch(changes);
     setLoading(false);
@@ -92,10 +91,9 @@ export function SearchLanding() {
   const searchEverywhere = () => {
     const next = text.trim();
     if (!next) return write(CLEAR_LOCATION_CHANGES);
-    if (next !== query) void track({ query: next });
     toResults({
       ...CLEAR_LOCATION_CHANGES,
-      ...(next !== query && { query: next, query_label: null, asked: null }),
+      ...(next !== query && typedQueryChanges(next)),
     });
   };
 
