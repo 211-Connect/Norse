@@ -244,4 +244,11 @@ template's `updatedAt`.
 - `public/locales/*/guides.json` — the strings (`npm run sync-translations`
   translates new English ones).
 - `tests/guides-pdf-data.test.ts`, `tests/guides-ready-made.test.ts`.
+- `e2e/guides.spec.ts` (project `guides`, helpers `e2e/helpers/guides.ts`):
+  making and downloading, share links, the home section and ready-made
+  guides, for tenants with a `guides` fixture (`e2e/AGENTS.md`). Test ids:
+  `guide-card` (`data-guide`), `guide-dialog`, `guide-area` (`data-area`),
+  `guide-download`, `guide-making`, `guide-ready` (`data-places`),
+  `guide-error`, `home-guides`, `home-ready-made`, `ready-made-guides`,
+  `ready-made-area` (`data-area`), `ready-made-guide` (`data-guide`).
 - Migration `20261215_121234_printable_guides`.

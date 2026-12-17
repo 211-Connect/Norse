@@ -9,6 +9,7 @@ export * from './dev-access';
 export * from './e2e-bypass';
 export * from './favorites';
 export * from './filters';
+export * from './guides';
 export * from './i18n';
 export * from './landing';
 export * from './map';

@@ -36,6 +36,7 @@ export function GuideCard({
           className,
         )}
         data-testid="guide-card"
+        data-guide={guide.id}
       >
         <BookOpen
           className="text-primary mt-0.5 size-6 shrink-0"
@@ -67,6 +68,7 @@ export function GuideCard({
         className,
       )}
       data-testid="guide-card"
+      data-guide={guide.id}
     >
       <span className="bg-primary/10 flex aspect-[16/9] w-full items-center justify-center overflow-hidden">
         {guide.imageUrl ? (

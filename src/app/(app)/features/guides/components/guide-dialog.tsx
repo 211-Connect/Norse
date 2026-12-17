@@ -272,6 +272,7 @@ export function GuideDialog({
           <div
             className="flex flex-col items-center gap-2 py-6 text-center"
             role="status"
+            data-testid="guide-making"
           >
             <LoaderCircle
               className="text-primary size-8 animate-spin"
@@ -287,7 +288,12 @@ export function GuideDialog({
         )}
 
         {step.name === 'done' && (
-          <div className="flex flex-col gap-4 py-2" role="status">
+          <div
+            className="flex flex-col gap-4 py-2"
+            role="status"
+            data-testid="guide-ready"
+            data-places={step.places}
+          >
             <p className="flex items-center gap-2 font-semibold">
               <CheckCircle2
                 className="size-5 text-green-700"
@@ -344,6 +350,7 @@ export function GuideDialog({
                   id={areaLabelId}
                   className="w-full"
                   data-testid="guide-area"
+                  data-area={areaId ?? ''}
                 >
                   <SelectValue placeholder={t('dialog.area_placeholder')}>
                     {area?.name}
@@ -423,6 +430,7 @@ export function GuideDialog({
               <p
                 className="text-destructive flex items-center gap-2 text-sm"
                 role="alert"
+                data-testid="guide-error"
               >
                 <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
                 {step.message}

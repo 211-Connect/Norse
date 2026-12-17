@@ -136,6 +136,14 @@ export type TenantFixture = {
   landingPages?: Partial<
     Record<TenantEnv, { topicSlug: string; state: string }>
   >;
+  /**
+   * Set only where printable guides are on (docs/guides.md), per
+   * environment, with at least one published guide. `onHome` is whether the
+   * home page shows the guides section (Guides tab → Home page placement is
+   * not "Hidden"). The `guides` project skips where it is missing; guides
+   * and areas are found on the live Guides page.
+   */
+  guides?: Partial<Record<TenantEnv, { onHome: boolean }>>;
   /** Area search picks; see `AreaSearchFixture`. */
   areaSearch: AreaSearchFixture;
   /**
@@ -235,6 +243,8 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
     },
     // Every topic-card subtopic, the 39 counties and about 30 cities.
     landingPages: { dev: { topicSlug: 'food-pantries-banks', state: 'WA' } },
+    // The starter guides (docs/guides.md), with ready-made areas.
+    guides: { dev: { onHome: true } },
     areaSearch: {
       state: {
         typed: 'Washington',
@@ -597,6 +607,12 @@ export function getRequiredOrganizationFixture(): {
 export function getLandingPagesFixtureForCurrentTenant():
   { topicSlug: string; state: string } | undefined {
   return getCurrentTenant().landingPages?.[getCurrentTenantEnv()];
+}
+
+/** The guides fixture for the current tenant and environment, if guides are on there. */
+export function getGuidesFixtureForCurrentTenant():
+  { onHome: boolean } | undefined {
+  return getCurrentTenant().guides?.[getCurrentTenantEnv()];
 }
 
 /** Whether Arcjet enforces (403) on the current tenant's host; see `arcjetEnforced`. */

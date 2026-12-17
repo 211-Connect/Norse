@@ -42,6 +42,8 @@ export function ReadyMadeGuideLink({
       href={`/guides?${params}`}
       className={cn('text-primary font-semibold underline', className)}
       scroll={false}
+      data-testid="ready-made-guide"
+      data-guide={guideId}
       onClick={(event: React.MouseEvent) => {
         event.preventDefault();
         openGuide(guideId, areaId, { start: true });
