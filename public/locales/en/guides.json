@@ -36,5 +36,17 @@
     "invalid_area": "This area isn't available for guides.",
     "empty": "We found no services for this guide in {{area}}.",
     "popup_blocked": "Your browser blocked the print window. Use Download PDF instead."
+  },
+  "ready_made": {
+    "heading": "Ready-made guides",
+    "intro": "Choose your area, then a guide: it downloads at once.",
+    "filter": "Find your area",
+    "filter_placeholder": "County or city",
+    "no_match": "No area matches “{{query}}”.",
+    "guides_count_one": "{{count}} guide",
+    "guides_count_other": "{{count}} guides",
+    "your_area": "Your area",
+    "for_area": "Ready-made for {{area}}:",
+    "browse": "Browse guides by area"
   }
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import { AlertCircle, CheckCircle2, LoaderCircle } from 'lucide-react';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { I18nextProvider, useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
@@ -61,8 +61,12 @@ type Output = 'download' | 'print';
 type GuideDialogProps = {
   guide: GuideSummary | null;
   areas: GuideArea[];
-  /** From a share link (`?area=`); else the visitor's last area. */
+  /** From a share or ready-made link (`?area=`); else the visitor's last area. */
   initialAreaId?: string | null;
+  /** The area of the visitor's saved search location, when they chose none here. */
+  visitorAreaId?: string | null;
+  /** Make and download at once, without the form (a ready-made link). */
+  start?: boolean;
   onClose: () => void;
 };
 
@@ -90,6 +94,8 @@ export function GuideDialog({
   guide,
   areas,
   initialAreaId,
+  visitorAreaId,
+  start = false,
   onClose,
 }: GuideDialogProps) {
   const { t, i18n } = useTranslation('guides');
@@ -102,22 +108,37 @@ export function GuideDialog({
   const [sectionIds, setSectionIds] = useState<string[]>([]);
   const [language, setLanguage] = useState(i18n.language);
   const [step, setStep] = useState<Step>({ name: 'form' });
+  /** Counts fresh forms, so a start waits for the render of its own. */
+  const [formId, setFormId] = useState(0);
+  /** The form a guide opened with `start` made, until it starts. */
+  const startPending = useRef<number | null>(null);
 
   // A fresh form whenever another guide opens.
   useEffect(() => {
     if (!guide) return;
     const known = (id: string | null | undefined) =>
       id && areas.some((area) => area.id === id) ? id : null;
-    setAreaId(
+    const firstArea =
       known(initialAreaId) ??
-        known(storedAreaId()) ??
-        (areas.length === 1 ? areas[0].id : ''),
-    );
+      known(storedAreaId()) ??
+      known(visitorAreaId) ??
+      (areas.length === 1 ? areas[0].id : '');
+    setAreaId(firstArea);
     setCustomizing(false);
     setSectionIds(guide.sections.map((section) => section.id));
     setLanguage(i18n.language);
     setStep({ name: 'form' });
-  }, [guide?.id]);
+    const next = formId + 1;
+    setFormId(next);
+    startPending.current = start && firstArea ? next : null;
+  }, [guide?.id, start, initialAreaId]);
+
+  // A ready-made link: make it once the fresh form holds its area.
+  useEffect(() => {
+    if (!guide || startPending.current !== formId) return;
+    startPending.current = null;
+    void make();
+  });
 
   if (!guide) return null;
 

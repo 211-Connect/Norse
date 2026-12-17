@@ -5,16 +5,15 @@ import {
   getGuideTemplate,
 } from '@/app/(app)/features/guides/server/guides-data';
 import type { GuideArea } from '@/app/(app)/features/guides/lib/types';
-import { getApiHeaders, printableGuidesPublicApiClient } from '@/lib/api';
+import {
+  guidePreviewBody,
+  resolveGuide,
+} from '@/app/(app)/features/guides/server/resolve-guide';
 import type { GuidePreviewSectionResponseDto } from '@/lib/api/generated/data-contracts';
 import { protectAction } from '@/lib/arcjet-page';
 import { createLogger } from '@/lib/logger';
-import { ONE_HOUR, stableHash, withCache } from '@/utilities/withCache';
 
 const log = createLogger('make-guide');
-
-/** A made guide stays cached this long; resources change slowly. */
-const GUIDE_CONTENT_TTL = 6 * ONE_HOUR;
 
 export type MadeGuide = {
   name: string;
@@ -55,42 +54,10 @@ export async function makeGuide(
     const area = areas.find(({ id }) => id === areaId);
     if (!area) return { ok: false, error: 'invalid_area' };
 
-    const wanted = new Set(sectionIds ?? []);
-    const sections = template.sections.filter(
-      (section) =>
-        section.sources.length > 0 &&
-        (wanted.size === 0 || wanted.has(section.id)),
-    );
-    if (sections.length === 0) return { ok: false, error: 'not_found' };
+    const body = guidePreviewBody(template, area, sectionIds);
+    if (!body) return { ok: false, error: 'not_found' };
 
-    const body = {
-      region: area.id,
-      removeDuplicates: template.removeDuplicates,
-      sections: sections.map((section) => ({
-        id: section.id,
-        heading: section.heading,
-        description: section.description || undefined,
-        maxResources: section.maxResources,
-        sources: section.sources,
-      })),
-    };
-
-    const preview = await withCache(
-      `guide_content:${tenantId}:${locale}:${stableHash(body)}`,
-      async () => {
-        const response =
-          await printableGuidesPublicApiClient.printableGuidePublicControllerPreview(
-            { locale, tenant_id: tenantId },
-            body,
-            {
-              headers: await getApiHeaders(tenantId, locale),
-              cache: 'no-store',
-            },
-          );
-        return response.data;
-      },
-      { redis: true, memory: false, ttl: GUIDE_CONTENT_TTL },
-    );
+    const preview = await resolveGuide(tenantId, locale, body);
     if (!preview) return { ok: false, error: 'failed' };
 
     return {

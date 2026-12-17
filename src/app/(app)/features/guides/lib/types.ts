@@ -38,3 +38,44 @@ export type GuideTemplateForPreview = {
     sources: { queryType: 'taxonomy' | 'text'; query: string }[];
   }[];
 };
+
+/**
+ * Which ready-made guides have places (docs/guides.md, "Ready-made
+ * guides"), written by the `checkReadyMadeGuides` job in the tenant's
+ * default locale. The app keeps only pairs whose guide is still published
+ * and whose area is still listed.
+ */
+export type GuideReadyMadeCheck = {
+  checkedAt: string;
+  locale: string;
+  /** Pairs with at least one place. */
+  items: { guideId: number; areaId: string; places: number }[];
+};
+
+/**
+ * The closest listed area for every county and city of the tenant's states
+ * (the area itself, a city's county, else the state), so a visitor's saved
+ * search location picks their guide area. Written by the same job.
+ */
+export type GuideAreaLookup = {
+  /** `place:5370000` → `county:53053`. Listed areas are not repeated. */
+  byId: Record<string, string>;
+  /** `WA|place|tacoma`, `WA|county|pierce county` → area id. */
+  byName: Record<string, string>;
+};
+
+/** A listed area and its ready-made guides, in the Guides page's order. */
+export type ReadyMadeArea = {
+  area: GuideArea;
+  guideIds: number[];
+};
+
+/** The visitor's saved search location, from the `user-pref-*` cookies. */
+export type SavedLocation = {
+  /** `user-pref-region-id`: set when the visitor picked an area. */
+  regionId?: string | null;
+  /** Mapbox names after an address search: city, county, state. */
+  place?: string | null;
+  district?: string | null;
+  region?: string | null;
+};

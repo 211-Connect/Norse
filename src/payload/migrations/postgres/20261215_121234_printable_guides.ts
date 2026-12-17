@@ -29,8 +29,14 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
     ALTER TYPE "public"."enum_payload_jobs_log_task_slug"
     ADD VALUE 'translateGuideTemplate' BEFORE 'sendLandingCoverageEmails';
 
+    ALTER TYPE "public"."enum_payload_jobs_log_task_slug"
+    ADD VALUE 'checkReadyMadeGuides';
+
     ALTER TYPE "public"."enum_payload_jobs_task_slug"
     ADD VALUE 'translateGuideTemplate' BEFORE 'sendLandingCoverageEmails';
+
+    ALTER TYPE "public"."enum_payload_jobs_task_slug"
+    ADD VALUE 'checkReadyMadeGuides';
 
     CREATE TABLE "guide_templates_sources" (
       "_order" integer NOT NULL,

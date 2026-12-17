@@ -8,6 +8,7 @@ import { Separator } from '@/app/(app)/shared/components/ui/separator';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 
 import { GuideCard } from './guide-card';
+import { ReadyMadeGuides } from './ready-made-guides';
 
 /** The Guides page: heading, intro, every guide as a picture card. */
 export function GuidesPage({ data }: { data: GuidesData }) {
@@ -37,6 +38,8 @@ export function GuidesPage({ data }: { data: GuidesData }) {
           ))}
         </ul>
       )}
+
+      <ReadyMadeGuides />
 
       {settings.showOrganizationLink && (
         <p className="text-center text-sm">

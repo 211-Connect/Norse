@@ -17727,7 +17727,8 @@
         "translateLandingTopic",
         "translateGuideTemplate",
         "sendLandingCoverageEmails",
-        "refreshResourceSitemap"
+        "refreshResourceSitemap",
+        "checkReadyMadeGuides"
       ]
     },
     "public.enum_payload_jobs_log_state": {
@@ -17749,7 +17750,8 @@
         "translateLandingTopic",
         "translateGuideTemplate",
         "sendLandingCoverageEmails",
-        "refreshResourceSitemap"
+        "refreshResourceSitemap",
+        "checkReadyMadeGuides"
       ]
     }
   },
@@ -17763,6 +17765,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "4fd6da9d-ff76-46c1-83b8-99d7f60cec4a",
+  "id": "104d4202-0626-498b-835c-e12cc62cc17a",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

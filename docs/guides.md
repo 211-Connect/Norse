@@ -9,10 +9,9 @@ Guides are not printable directories (`docs/printable-directories.md`):
 those are built and branded by an organisation's signed-in user. Guides are
 the 211's own and need no account.
 
-Status: the CMS part, the Norse-API endpoint and the public app (Guides
-page, home page section, guide dialog, share links) are built. The
-ready-made guides job comes next; the UX proposal is in the "Printable
-Guides — UX Proposal" doc.
+Status: the CMS part, the Norse-API endpoint, the public app (Guides
+page, home page section, guide dialog, share links) and ready-made guides
+are built. The UX proposal is in the "Printable Guides — UX Proposal" doc.
 
 ## Resolving a guide
 
@@ -128,6 +127,9 @@ the tab's settings and the texts in the page's locale, else English.
 - **Share links**: `/guides?guide=<template id>&area=<region id>` (any page
   with the provider) opens the dialog with that area; closing it drops the
   params.
+- **Default area**: the share link's, else the visitor's last pick in the
+  dialog, else the area of their saved search location (see "Ready-made
+  guides"), else the only area.
 
 `makeGuide` (`shared/serverActions/guides/makeGuide.ts`) makes a guide. It
 runs `protectAction` with the `print` route (bot policy and the per-visitor
@@ -147,13 +149,74 @@ Both read with `fallbackLocale: 'en'` (the CMS has fallback off), so a
 guide whose translation hasn't landed yet shows and makes in English: an
 empty section heading would make Norse-API answer 400.
 
+## Ready-made guides
+
+A template's **Ready-made areas** (counties and cities from the tenant's
+area list) are where it is offered as a one-click download, as Helpline
+Center lists its regional guides.
+
+**Job.** `checkReadyMadeGuides` (`src/payload/jobs/`, logic in
+`src/payload/services/guidesReadyMade.ts`, queue `guides`) runs nightly at
+04:00 for every tenant with guides on. For each published guide and each of
+its ready-made areas still in the area list, it makes the guide in the
+tenant's default locale with every section, through the same
+`resolveGuide` as a visitor (`features/guides/server/resolve-guide.ts`).
+So the made guide sits under the visitor's `guide_content` key, kept 26 h,
+and a ready-made download in that locale never waits for the search. It
+stores the pairs with at least one place in `guide_ready:<tenant>`; a pair
+that fails keeps its last result. Pairs run three at a time: each runs
+every source of the guide as a Norse-API search.
+
+Then it stores `guide_area_lookup:<tenant>`: for every county and city of
+the states in the tenant's area list (Norse-API `GET /regions`, cached a
+day as `state_regions:<state>`), the closest listed area: the region
+itself, a city's county, else the state; by id, and by state, kind and
+name (a name two regions of a state share with different answers is left
+out). Both keys live 3 days, so a missed night changes nothing.
+
+A guide template save that changes its status, ready-made areas or
+searches, a template delete, and a Resource Directory save that turns
+guides on or changes their areas, queue a run for that tenant with
+`cached` on (made guides are reused; only new or expired pairs search),
+unless one is already waiting. Translations change only texts, so they
+queue nothing.
+
+**Visitor's area.** The home page and the Guides page read the
+`user-pref-*` location cookies the search saves (`getGuidesExtras` in
+`features/guides/server/guides-data.ts`, logic in
+`features/guides/lib/ready-made.ts`): the picked area
+(`user-pref-region-id`) when it is listed, else its lookup entry (a city
+not listed gives its county or state); after an address search, which
+saves no region id, the city (`user-pref-place`) and then the county
+(`user-pref-district`) by name in the saved state (`user-pref-region`).
+ZIP areas aren't in the lookup. The lookup is read only when the cookie
+doesn't name a listed area.
+
+**Guides page.** Below the cards, "Ready-made guides"
+(`ReadyMadeGuides`, `#ready-made`) lists the areas with ready-made guides:
+by state (headings only with several), each county followed by its cities,
+then cities whose county has none. Each area is a `<details>` with its
+guides; the visitor's area (or its county's, for a city without its own)
+is open and marked "Your area". From seven areas on, a filter narrows them
+by name. Hidden when there are none.
+
+**Home page.** Under the cards: "Ready-made for Pierce County, WA:" and the
+area's guides, for the visitor's area (or its county); else "Browse guides
+by area" to `/guides#ready-made` when the tenant has any.
+
+A ready-made link is the guide's share link (`/guides?guide=&area=`); a
+click opens the dialog with that area and makes and downloads the guide at
+once (`openGuide(id, area, { start: true })`).
+
 ## Caching
 
 | Key                                         | Where                | How long | Cleared                                       |
 | ------------------------------------------- | -------------------- | -------- | --------------------------------------------- |
 | `guides:<tenant>:<locale>` (list and areas) | memory 1 min + Redis | 1 h      | on any guide template or Resource Directory save |
 | `guide_template:<tenant>:<locale>:<id>`     | memory 1 min + Redis | 1 h      | same                                          |
-| `guide_content:<tenant>:<locale>:<hash>`    | Redis                | 6 h      | never: the hash covers the searches, area and sections, so an edit makes a new key |
+| `guide_content:<tenant>:<locale>:<hash>`    | Redis                | 6 h (ready-made 26 h) | never: the hash covers the searches, area and sections, so an edit makes a new key |
+| `guide_ready:<tenant>`                      | memory 1 min + Redis | 3 days   | replaced by each ready-made check; the app never writes it |
+| `guide_area_lookup:<tenant>`                | memory 1 min + Redis | 3 days   | same                                          |
 
 `clearGuidesCache` (`src/payload/services/guidesCache.ts`) runs from the
 guide templates' `afterChange`/`afterDelete` hooks and the Resource
@@ -171,10 +234,14 @@ template's `updatedAt`.
 - `src/app/(app)/features/guides/` — the public app: components, view
   models (`lib/types.ts`), PDF data (`lib/guide-pdf-data.ts`), cached reads
   (`server/guides-data.ts`).
-- `src/app/(app)/shared/serverActions/guides/makeGuide.ts` — makes a guide.
+- `src/app/(app)/shared/serverActions/guides/makeGuide.ts` — makes a guide
+  (`features/guides/server/resolve-guide.ts`, shared with the job).
+- `src/payload/jobs/checkReadyMadeGuides.ts`,
+  `src/payload/services/guidesReadyMade.ts` — the ready-made job;
+  `features/guides/lib/ready-made.ts` — area lookup and ready-made lists.
 - `src/lib/cms/guides.ts`, `src/payload/services/guides.ts`,
   `src/app/(payload)/api/internal/guides/` — the CMS bridge.
 - `public/locales/*/guides.json` — the strings (`npm run sync-translations`
   translates new English ones).
-- `tests/guides-pdf-data.test.ts`.
-- Migration `20261215_075400_printable_guides`.
+- `tests/guides-pdf-data.test.ts`, `tests/guides-ready-made.test.ts`.
+- Migration `20261215_121234_printable_guides`.

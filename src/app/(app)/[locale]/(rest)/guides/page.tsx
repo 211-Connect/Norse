@@ -5,7 +5,10 @@ import { Metadata } from 'next/types';
 
 import { GuidesPage } from '@/app/(app)/features/guides/components/guides-page';
 import { GuidesProvider } from '@/app/(app)/features/guides/components/guides-provider';
-import { getGuidesData } from '@/app/(app)/features/guides/server/guides-data';
+import {
+  getGuidesData,
+  getGuidesExtras,
+} from '@/app/(app)/features/guides/server/guides-data';
 import { PageWrapper } from '@/app/(app)/shared/components/page-wrapper';
 import initTranslations from '@/app/(app)/shared/i18n/i18n';
 import { getAppConfigWithoutHost } from '@/app/(app)/shared/utils/appConfig';
@@ -52,13 +55,15 @@ export default async function GuidesRoute({ params }: GuidesRouteProps) {
     headers(),
   ]);
 
+  const extras = await getGuidesExtras(appConfig.tenantId, data, cookieList);
+
   return (
     <PageWrapper
       cookies={cookieList}
       translationData={{ i18nNamespaces, locale, resources }}
       nonce={headersList.get('x-nonce') ?? ''}
     >
-      <GuidesProvider data={data}>
+      <GuidesProvider data={data} {...extras}>
         <GuidesPage data={data} />
       </GuidesProvider>
     </PageWrapper>

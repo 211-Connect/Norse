@@ -288,6 +288,7 @@ export interface Config {
       translateGuideTemplate: TaskTranslateGuideTemplate;
       sendLandingCoverageEmails: TaskSendLandingCoverageEmails;
       refreshResourceSitemap: TaskRefreshResourceSitemap;
+      checkReadyMadeGuides: TaskCheckReadyMadeGuides;
       inline: {
         input: unknown;
         output: unknown;
@@ -1775,7 +1776,8 @@ export interface PayloadJob {
           | 'translateLandingTopic'
           | 'translateGuideTemplate'
           | 'sendLandingCoverageEmails'
-          | 'refreshResourceSitemap';
+          | 'refreshResourceSitemap'
+          | 'checkReadyMadeGuides';
         taskID: string;
         input?:
           | {
@@ -1821,6 +1823,7 @@ export interface PayloadJob {
         | 'translateGuideTemplate'
         | 'sendLandingCoverageEmails'
         | 'refreshResourceSitemap'
+        | 'checkReadyMadeGuides'
       )
     | null;
   queue?: string | null;
@@ -3400,6 +3403,22 @@ export interface TaskRefreshResourceSitemap {
     unchanged: number;
     failed: number;
     resources: number;
+  };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskCheckReadyMadeGuides".
+ */
+export interface TaskCheckReadyMadeGuides {
+  input: {
+    tenantId?: string | null;
+    cached?: boolean | null;
+  };
+  output: {
+    tenants: number;
+    pairs: number;
+    ready: number;
+    failed: number;
   };
 }
 /**

@@ -8,6 +8,7 @@ import type {
 import { createLogger } from '@/lib/logger';
 import { defaultLocale } from '@/payload/i18n/locales';
 import { clearGuidesCache } from '@/payload/services/guidesCache';
+import { queueReadyMadeCheck } from '@/payload/services/guidesReadyMade';
 import {
   type GuideTemplateTexts,
   changedGuideTexts,
@@ -29,16 +30,49 @@ function tenantIdOf(doc: { tenant?: unknown }): string | null {
   return null;
 }
 
-/** The public app's cached guide list and searches go stale on any change. */
-const clearCacheAfterChange: CollectionAfterChangeHook = async ({ doc }) => {
+/**
+ * What the ready-made check depends on: status, ready-made areas and the
+ * searches. Texts (and so translations) are left out.
+ */
+function readyMadeInputs(doc: Record<string, unknown> | undefined): string {
+  if (!doc) return '';
+  const sections =
+    (doc.sections as Record<string, unknown>[] | undefined) ?? [];
+  return JSON.stringify([
+    doc.status,
+    doc.readyMadeAreas,
+    doc.removeDuplicates,
+    doc.defaultMaxPerSection,
+    sections.map((section) => [
+      section.id,
+      section.maxResources,
+      section.sources,
+    ]),
+  ]);
+}
+
+/**
+ * The public app's cached guide list and searches go stale on any change;
+ * the ready-made guides only when their inputs changed.
+ */
+const clearCacheAfterChange: CollectionAfterChangeHook = async ({
+  doc,
+  previousDoc,
+}) => {
   const tenantId = tenantIdOf(doc);
-  if (tenantId) await clearGuidesCache(tenantId);
+  if (!tenantId) return doc;
+  await clearGuidesCache(tenantId);
+  if (readyMadeInputs(doc) !== readyMadeInputs(previousDoc)) {
+    await queueReadyMadeCheck(tenantId);
+  }
   return doc;
 };
 
 const clearCacheAfterDelete: CollectionAfterDeleteHook = async ({ doc }) => {
   const tenantId = tenantIdOf(doc);
-  if (tenantId) await clearGuidesCache(tenantId);
+  if (!tenantId) return doc;
+  await clearGuidesCache(tenantId);
+  await queueReadyMadeCheck(tenantId);
   return doc;
 };
 

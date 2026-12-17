@@ -12,7 +12,10 @@ import {
   useState,
 } from 'react';
 
-import type { GuidesData } from '@/app/(app)/features/guides/lib/types';
+import type {
+  GuidesData,
+  ReadyMadeArea,
+} from '@/app/(app)/features/guides/lib/types';
 
 import { GuideDialog } from './guide-dialog';
 
@@ -20,9 +23,20 @@ import { GuideDialog } from './guide-dialog';
 export const GUIDE_PARAM = 'guide';
 export const GUIDE_AREA_PARAM = 'area';
 
+type OpenGuide = (
+  id: number,
+  areaId?: string | null,
+  /** Make and download at once (a ready-made link). */
+  options?: { start?: boolean },
+) => void;
+
 type GuidesContextValue = {
   data: GuidesData;
-  openGuide: (id: number, areaId?: string | null) => void;
+  /** Listed areas with ready-made guides (docs/guides.md, "Ready-made guides"). */
+  readyMade: ReadyMadeArea[];
+  /** The listed area of the visitor's saved search location, if any. */
+  visitorAreaId: string | null;
+  openGuide: OpenGuide;
 };
 
 const GuidesContext = createContext<GuidesContextValue | null>(null);
@@ -57,9 +71,13 @@ function ShareLinkOpener({
  */
 export function GuidesProvider({
   data,
+  readyMade = [],
+  visitorAreaId = null,
   children,
 }: {
   data: GuidesData;
+  readyMade?: ReadyMadeArea[];
+  visitorAreaId?: string | null;
   children: ReactNode;
 }) {
   const router = useRouter();
@@ -67,12 +85,13 @@ export function GuidesProvider({
   const [open, setOpen] = useState<{
     id: number;
     areaId: string | null;
+    start: boolean;
   } | null>(null);
 
-  const openGuide = useCallback(
-    (id: number, areaId: string | null = null) => {
+  const openGuide = useCallback<OpenGuide>(
+    (id, areaId = null, options) => {
       if (data.guides.some((guide) => guide.id === id)) {
-        setOpen({ id, areaId });
+        setOpen({ id, areaId, start: Boolean(options?.start) });
       }
     },
     [data.guides],
@@ -90,7 +109,10 @@ export function GuidesProvider({
     });
   }, [router, pathname]);
 
-  const value = useMemo(() => ({ data, openGuide }), [data, openGuide]);
+  const value = useMemo(
+    () => ({ data, readyMade, visitorAreaId, openGuide }),
+    [data, readyMade, visitorAreaId, openGuide],
+  );
   const guide = data.guides.find(({ id }) => id === open?.id) ?? null;
 
   return (
@@ -103,6 +125,8 @@ export function GuidesProvider({
         guide={guide}
         areas={data.areas}
         initialAreaId={open?.areaId}
+        visitorAreaId={visitorAreaId}
+        start={open?.start}
         onClose={close}
       />
     </GuidesContext.Provider>

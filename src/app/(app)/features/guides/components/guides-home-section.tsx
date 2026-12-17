@@ -5,11 +5,13 @@ import { useTranslation } from 'react-i18next';
 import { Link } from '@/app/(app)/shared/components/link';
 import { Separator } from '@/app/(app)/shared/components/ui/separator';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
+import { readyMadeFor } from '@/app/(app)/features/guides/lib/ready-made';
 import { cn } from '@/app/(app)/shared/lib/utils';
 
 import { GuideCard } from './guide-card';
 import { GuidesCarousel } from './guides-carousel';
 import { useGuides } from './guides-provider';
+import { READY_MADE_ANCHOR, ReadyMadeGuideLink } from './ready-made-guides';
 
 /**
  * The home page's guides (docs/guides.md, "Home page"): the guides ticked
@@ -19,7 +21,7 @@ import { useGuides } from './guides-provider';
 export function GuidesHomeSection({ className }: { className?: string }) {
   const { t } = useTranslation('guides');
   const { guides: settings } = useAppConfig();
-  const { data } = useGuides();
+  const { data, readyMade, visitorAreaId } = useGuides();
 
   const ticked = data.guides.filter((guide) => guide.showOnHome);
   const shown = (ticked.length > 0 ? ticked : data.guides).slice(
@@ -28,6 +30,7 @@ export function GuidesHomeSection({ className }: { className?: string }) {
   );
   if (shown.length === 0) return null;
   const more = data.guides.length > shown.length;
+  const mine = readyMadeFor(readyMade, data.areas, visitorAreaId);
 
   return (
     <section
@@ -60,6 +63,42 @@ export function GuidesHomeSection({ className }: { className?: string }) {
         </ul>
       ) : (
         <GuidesCarousel guides={shown} />
+      )}
+
+      {mine ? (
+        <p
+          className="mt-4 text-center"
+          data-testid="home-ready-made"
+          data-area={mine.area.id}
+        >
+          <span className="me-1">
+            {t('ready_made.for_area', { area: mine.area.name })}
+          </span>
+          {mine.guideIds.map((guideId, i) => (
+            <span key={guideId}>
+              {i > 0 && (
+                <span
+                  className="text-muted-foreground mx-1.5"
+                  aria-hidden="true"
+                >
+                  ·
+                </span>
+              )}
+              <ReadyMadeGuideLink guideId={guideId} areaId={mine.area.id} />
+            </span>
+          ))}
+        </p>
+      ) : (
+        readyMade.length > 0 && (
+          <p className="mt-4 text-center" data-testid="home-ready-made">
+            <Link
+              href={`/guides#${READY_MADE_ANCHOR}`}
+              className="text-primary underline"
+            >
+              {t('ready_made.browse')}
+            </Link>
+          </p>
+        )
       )}
 
       {more && (
