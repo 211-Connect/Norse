@@ -11,6 +11,7 @@ import {
 } from '@/app/(app)/features/landing-pages/lib/topicSources';
 
 import './LandingTopicsField.css';
+import { withOptionalCustomBasePath } from '@/app/(app)/shared/lib/utils';
 
 type TopicRow = {
   id: number;
@@ -38,12 +39,15 @@ async function getJson<T>(url: string): Promise<T> {
 }
 
 async function createTopic(body: Record<string, unknown>): Promise<void> {
-  const response = await fetch('/api/landing-page-topics?locale=en', {
-    method: 'POST',
-    credentials: 'include',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(body),
-  });
+  const response = await fetch(
+    withOptionalCustomBasePath('/api/landing-page-topics?locale=en'),
+    {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    },
+  );
   if (!response.ok) {
     const payload = (await response.json().catch(() => null)) as {
       errors?: {
@@ -94,10 +98,14 @@ const LandingTopicsField = () => {
     try {
       const [directory, list] = await Promise.all([
         getJson<DirectorySources>(
-          `/api/resource-directories/${directoryId}?depth=0&locale=en`,
+          withOptionalCustomBasePath(
+            `/api/resource-directories/${directoryId}?depth=0&locale=en`,
+          ),
         ),
         getJson<{ docs: TopicRow[] }>(
-          `/api/landing-page-topics?where[tenant][equals]=${encodeURIComponent(tenantId)}&limit=0&depth=0&locale=en&sort=name&trash=true`,
+          withOptionalCustomBasePath(
+            `/api/landing-page-topics?where[tenant][equals]=${encodeURIComponent(tenantId)}&limit=0&depth=0&locale=en&sort=name&trash=true`,
+          ),
         ),
       ]);
       setSources(listTopicSources(directory));
@@ -258,7 +266,9 @@ const LandingTopicsField = () => {
               >
                 <td>
                   <a
-                    href={`/admin/collections/landing-page-topics/${topic.deletedAt ? 'trash/' : ''}${topic.id}`}
+                    href={withOptionalCustomBasePath(
+                      `/admin/collections/landing-page-topics/${topic.deletedAt ? 'trash/' : ''}${topic.id}`,
+                    )}
                   >
                     {topic.name}
                   </a>

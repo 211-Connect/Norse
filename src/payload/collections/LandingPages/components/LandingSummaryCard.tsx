@@ -11,6 +11,7 @@ import type { LandingGenerationStatus } from '@/payload/services/landingPagesGen
 import { useTenantId } from './useTenantId';
 
 import './LandingSummaryCard.css';
+import { withOptionalCustomBasePath } from '@/app/(app)/shared/lib/utils';
 
 type Status = {
   livePages: number;
@@ -33,11 +34,14 @@ const plural = (n: number, one: string, many = `${one}s`) =>
   `${n.toLocaleString()} ${n === 1 ? one : many}`;
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`/api/landing-pages/admin/${path}`, {
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    ...init,
-  });
+  const response = await fetch(
+    withOptionalCustomBasePath(`/api/landing-pages/admin/${path}`),
+    {
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      ...init,
+    },
+  );
   const body = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(body.message ?? `HTTP ${response.status}`);
   return body as T;
