@@ -105,6 +105,7 @@ import * as migration_20261210_070132_payload_3_94_2 from './20261210_070132_pay
 import * as migration_20261210_105908_resource_sitemap_job from './20261210_105908_resource_sitemap_job';
 import * as migration_20261214_073324_dev_site_visitors from './20261214_073324_dev_site_visitors';
 import * as migration_20261217_074357_remove_show_all_results_on_map from './20261217_074357_remove_show_all_results_on_map';
+import * as migration_20261217_084156_iss_2981_no_results_title from './20261217_084156_iss_2981_no_results_title';
 
 export const migrations = [
   {
@@ -641,5 +642,10 @@ export const migrations = [
     up: migration_20261217_074357_remove_show_all_results_on_map.up,
     down: migration_20261217_074357_remove_show_all_results_on_map.down,
     name: '20261217_074357_remove_show_all_results_on_map',
+  },
+  {
+    up: migration_20261217_084156_iss_2981_no_results_title.up,
+    down: migration_20261217_084156_iss_2981_no_results_title.down,
+    name: '20261217_084156_iss_2981_no_results_title',
   },
 ];

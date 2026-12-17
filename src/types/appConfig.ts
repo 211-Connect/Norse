@@ -202,6 +202,7 @@ export type AppConfig = {
       };
       viewDetailsText?: string;
       viewDetailsButtonVariant?: 'default' | 'secondary' | 'ghost' | 'link';
+      noResultsTitle?: string;
       noResultsFallbackText?: string;
     };
     cardLayout?: NonNullable<ResourceDirectory['search']['cardLayout']>;

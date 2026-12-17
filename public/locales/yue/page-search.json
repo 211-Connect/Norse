@@ -6,9 +6,9 @@
   "results_for": "搵到查詢嘅結果",
   "of": "嘅",
   "no_results": {
-    "title": "搵唔到同你查詢相符嘅結果",
+    "title": "搵唔到同你搜尋相符嘅結果",
     "subtitle": "我哋喺下面提供咗一啲類似嘅結果",
-    "alt_subtitle": "試下用唔同嘅查詢或者篩選器",
+    "alt_subtitle": "試下用唔同嘅搜尋或者篩選器",
     "need_help": "需要幫手？我哋有人企喺度。"
   },
   "pinned": "固定咗",

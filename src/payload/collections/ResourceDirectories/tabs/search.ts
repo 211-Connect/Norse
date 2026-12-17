@@ -242,11 +242,26 @@ export const search: Tab = {
               type: 'row',
               fields: [
                 {
+                  name: 'noResultsTitle',
+                  label: 'No Results Heading',
+                  type: 'text',
+                  localized: true,
+                  admin: {
+                    placeholder: 'No results found matching your search',
+                    description:
+                      'Heading of the card shown when a search returns no results.',
+                  },
+                  access: {
+                    create: superAdminOrSupportOrTenantAccess,
+                    update: superAdminOrSupportOrTenantAccess,
+                  },
+                },
+                {
                   name: 'noResultsFallbackText',
                   type: 'textarea',
                   localized: true,
                   admin: {
-                    placeholder: 'Try a different query or filter',
+                    placeholder: 'Try a different search or filter',
                   },
                   access: {
                     create: superAdminOrSupportOrTenantAccess,

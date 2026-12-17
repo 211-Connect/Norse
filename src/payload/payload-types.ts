@@ -951,6 +951,10 @@ export interface ResourceDirectory {
        * Choose how the View Details action is displayed on search result cards.
        */
       viewDetailsButtonVariant?: ('default' | 'secondary' | 'ghost' | 'link') | null;
+      /**
+       * Heading of the card shown when a search returns no results.
+       */
+      noResultsTitle?: string | null;
       noResultsFallbackText?: string | null;
     };
     searchSettings: {
@@ -2173,6 +2177,7 @@ export interface ResourceDirectoriesSelect<T extends boolean = true> {
                   };
               viewDetailsText?: T;
               viewDetailsButtonVariant?: T;
+              noResultsTitle?: T;
               noResultsFallbackText?: T;
             };
         searchSettings?:

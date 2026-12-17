@@ -597,6 +597,8 @@ export async function buildAppConfig(
       texts: {
         locationInputPlaceholder:
           resourceDirectory.search.texts?.locationInputPlaceholder ?? undefined,
+        noResultsTitle:
+          resourceDirectory.search.texts?.noResultsTitle ?? undefined,
         noResultsFallbackText:
           resourceDirectory.search.texts?.noResultsFallbackText ?? undefined,
         queryInputPlaceholder:
