@@ -509,6 +509,7 @@ test.describe('Favorites Feature (Authenticated)', () => {
 
     // A resource on the list, so there is a card whose heart a visitor
     // must not get.
+    await goHome(page);
     const { name } = await searchAndGetFirstResult(page, {
       query: 'food',
       query_label: 'food',
