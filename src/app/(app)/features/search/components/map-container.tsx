@@ -331,6 +331,7 @@ export function MapContainer({
             userLocation ||
             searchLocation) && (
             <MapLegend
+              v2={v2}
               rows={legendRows}
               locations={{
                 user: Boolean(userLocation),

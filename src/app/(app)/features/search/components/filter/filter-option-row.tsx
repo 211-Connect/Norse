@@ -12,6 +12,7 @@ export function FilterOptionRow({
   checkboxId,
   countId,
   checked,
+  disabled,
   onToggle,
   checkboxRef,
 }: FilterOptionRowProps) {
@@ -24,6 +25,7 @@ export function FilterOptionRow({
           ref={checkboxRef}
           aria-describedby={countId}
           id={checkboxId}
+          disabled={disabled}
           checked={checked}
           onCheckedChange={(nextChecked) => onToggle(!!nextChecked)}
         />

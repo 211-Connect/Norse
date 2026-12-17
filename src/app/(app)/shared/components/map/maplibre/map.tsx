@@ -49,7 +49,7 @@ import {
   MarkerDef,
   SEARCH_AREA_COLOR,
   SEARCH_AREA_FILL_OPACITY,
-  SEARCH_RADIUS_COLOR,
+  searchRadiusColor,
   SEARCH_RADIUS_FILL_OPACITY,
   SEARCH_RADIUS_LINE_OPACITY,
   SEARCH_REACH_COLOR,
@@ -1023,7 +1023,7 @@ export function Map({
 
   useEffect(() => {
     const map: maplibregl.Map | null = mapLibreMap.current;
-    if (!map || !isMapLoaded || (isGated && !isFramed)) return;
+    if (!isV2 || !map || !isMapLoaded || (isGated && !isFramed)) return;
     const point = openCardId
       ? findLinkedPoint(points ?? [], openCardId)
       : undefined;
@@ -1182,7 +1182,7 @@ export function Map({
       ? normalizeServiceArea(structuredClone(searchReach))
       : null;
     const isRadius = searchAreaKind === 'radius';
-    const areaColor = isRadius ? SEARCH_RADIUS_COLOR : SEARCH_AREA_COLOR;
+    const areaColor = isRadius ? searchRadiusColor(isV2) : SEARCH_AREA_COLOR;
     const areaFillOpacity = isRadius
       ? SEARCH_RADIUS_FILL_OPACITY
       : SEARCH_AREA_FILL_OPACITY;

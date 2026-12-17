@@ -85,6 +85,8 @@ export const scrollToResult = (
       );
     };
     align();
-    setTimeout(align, REALIGN_AFTER_MS);
+    setTimeout(() => {
+      if (document.querySelector('[data-pinned]')) align();
+    }, REALIGN_AFTER_MS);
   });
 };

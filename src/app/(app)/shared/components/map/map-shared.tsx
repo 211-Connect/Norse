@@ -306,7 +306,9 @@ export const SEARCH_REACH_DASH = [2, 2];
  * A point search's radius: yellow, as its search point (yellow-500), and
  * subtle like a Region's reach: a dashed, see-through outline, a faint fill.
  */
-export const SEARCH_RADIUS_COLOR = SEARCH_REACH_COLOR;
+export const SEARCH_RADIUS_COLOR = '#eab308';
+export const searchRadiusColor = (v2: boolean) =>
+  v2 ? SEARCH_REACH_COLOR : SEARCH_RADIUS_COLOR;
 export const SEARCH_RADIUS_FILL_OPACITY = 0.04;
 export const SEARCH_RADIUS_LINE_OPACITY = 0.6;
 
