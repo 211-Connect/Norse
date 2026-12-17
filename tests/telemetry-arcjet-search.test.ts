@@ -272,7 +272,7 @@ describe('arcjet decision counter', () => {
 });
 
 describe('search request counter', () => {
-  it('records api, cache_hit and the limit bucket', async () => {
+  it('records api, surface, cache_hit and the limit bucket', async () => {
     const base = {
       engine: 'classic',
       page: 1,
@@ -281,7 +281,13 @@ describe('search request counter', () => {
     } satisfies Omit<SearchObservation, 'api' | 'limit' | 'cacheHit'>;
 
     recordSearch({ ...base, api: 'v2', limit: 30, cacheHit: false });
-    recordSearch({ ...base, api: 'v1', limit: 25, cacheHit: true });
+    recordSearch({
+      ...base,
+      api: 'v1',
+      limit: 25,
+      cacheHit: true,
+      surface: 'landing',
+    });
 
     await meterProvider.forceFlush();
 
@@ -292,10 +298,23 @@ describe('search request counter', () => {
     }));
     assert.deepEqual(points, [
       {
-        attributes: { api: 'v2', cache_hit: 'false', limit: 'le50' },
+        attributes: {
+          api: 'v2',
+          surface: 'search',
+          cache_hit: 'false',
+          limit: 'le50',
+        },
         value: 1,
       },
-      { attributes: { api: 'v1', cache_hit: 'true', limit: 'le25' }, value: 1 },
+      {
+        attributes: {
+          api: 'v1',
+          surface: 'landing',
+          cache_hit: 'true',
+          limit: 'le25',
+        },
+        value: 1,
+      },
     ]);
   });
 });
@@ -346,6 +365,7 @@ describe('search span privacy', () => {
       'search.results': 10,
       'search.total_results': 480,
       'search.cache_hit': true,
+      'search.surface': 'search',
     });
   });
 

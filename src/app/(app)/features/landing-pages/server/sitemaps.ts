@@ -52,6 +52,7 @@ export async function getSitemapUrls(): Promise<{
   const urls = landingSitemapUrls(sitemap, {
     origin,
     defaultLocale: appConfig.i18n.defaultLocale,
+    indexedLocales: appConfig.landingPages.indexedLocales,
   });
   return urls.length > 0 ? { origin, urls } : null;
 }
@@ -100,6 +101,8 @@ export async function getSitemapIndex(): Promise<{
 
 export const SITEMAP_HEADERS = {
   'Content-Type': 'application/xml; charset=utf-8',
-  // Edits reach the version within a minute; crawlers read sitemaps rarely.
-  'Cache-Control': 'public, max-age=600',
+  // Six hours: sitemaps change only on Apply changes, an admin edit or the
+  // nightly resource refresh, and crawlers read them rarely; a shared cache
+  // in front then answers repeat reads without rebuilding the XML.
+  'Cache-Control': 'public, max-age=21600',
 };

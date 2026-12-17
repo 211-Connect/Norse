@@ -50,8 +50,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 /**
  * Top of the Landing Pages tab: what is live; Apply changes, which previews
  * the diff of the saved settings and then queues the generation job; and
- * Recount results (docs/landing-pages.md, "Generating pages", "Warm-up and
- * count job").
+ * Recount results (docs/landing-pages.md, "Generating pages", "Count job").
  */
 const LandingSummaryCard = () => {
   const tenantId = useTenantId();

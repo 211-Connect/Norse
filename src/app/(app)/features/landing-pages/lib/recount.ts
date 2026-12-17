@@ -1,6 +1,6 @@
 /**
  * Which live landing pages a count run searches (docs/landing-pages.md,
- * "Warm-up and count job"). Every count is a search on Norse-API and
+ * "Count job"). Every count is a search on Norse-API and
  * Elasticsearch, which serve visitors too, so a run searches only what it
  * needs:
  *

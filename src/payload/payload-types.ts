@@ -1209,6 +1209,52 @@ export interface ResourceDirectory {
       | boolean
       | null;
     /**
+     * Only these languages are in sitemap.xml, the HTML sitemap and the pages’ hreflang links. Landing pages in other languages still work for visitors, with noindex, nofollow. Empty: the default language only.
+     */
+    indexedLocales?:
+      | (
+          | 'am'
+          | 'ar'
+          | 'de'
+          | 'en'
+          | 'es'
+          | 'fa'
+          | 'fj'
+          | 'fi'
+          | 'fil'
+          | 'ff'
+          | 'fr'
+          | 'gu'
+          | 'hi'
+          | 'hr'
+          | 'ht'
+          | 'haw'
+          | 'ja'
+          | 'ko'
+          | 'km'
+          | 'lo'
+          | 'mww'
+          | 'ne'
+          | 'om'
+          | 'or'
+          | 'pl'
+          | 'ps'
+          | 'prs'
+          | 'pt'
+          | 'rw'
+          | 'ru'
+          | 'sm'
+          | 'so'
+          | 'sw'
+          | 'tl'
+          | 'uk'
+          | 'vi'
+          | 'yue'
+          | 'zh-Hans'
+          | 'zh-Hant'
+        )[]
+      | null;
+    /**
      * Pages with fewer results get noindex and are left out of sitemaps and links. 1: only pages with at least one result are indexed.
      */
     indexMinResults?: number | null;
@@ -2368,6 +2414,7 @@ export interface ResourceDirectoriesSelect<T extends boolean = true> {
     | T
     | {
         regions?: T;
+        indexedLocales?: T;
         indexMinResults?: T;
         redirectMinResults?: T;
         coverageEmail?:

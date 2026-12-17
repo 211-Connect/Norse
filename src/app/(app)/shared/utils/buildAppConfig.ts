@@ -3,6 +3,7 @@ import { tenantCanonicalHost } from '@/utils/canonicalHost';
 import { TypedLocale } from 'payload';
 
 import { findResourceDirectoryByHost } from '@/payload/collections/ResourceDirectories/actions';
+import { indexedLandingLocales } from '@/app/(app)/features/landing-pages/lib/seo';
 import { defaultLocale } from '@/payload/i18n/locales';
 import {
   ResourceDirectory,
@@ -258,6 +259,7 @@ export async function buildAppConfig(
       landingPages: {
         indexMinResults: -1,
         redirectMinResults: -1,
+        indexedLocales: [defaultLocale],
         templates: {},
       },
       printableDirectories: {
@@ -444,6 +446,10 @@ export async function buildAppConfig(
       indexMinResults: resourceDirectory.landingPages?.indexMinResults ?? 0,
       redirectMinResults:
         resourceDirectory.landingPages?.redirectMinResults ?? 0,
+      indexedLocales: indexedLandingLocales(
+        resourceDirectory.landingPages?.indexedLocales,
+        i18n.defaultLocale,
+      ),
       templates: resourceDirectory.landingPages?.templates ?? {},
     },
     printableDirectories: {

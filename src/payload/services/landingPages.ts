@@ -20,6 +20,12 @@ import { getPayloadSingleton } from '@/payload/getPayloadSingleton';
 import { defaultLocale } from '@/payload/i18n/locales';
 import type { LandingPage, LandingPageTopic } from '@/payload/payload-types';
 import { relationId } from '@/payload/utilities/relationId';
+import {
+  ONE_DAY,
+  ONE_MINUTE,
+  stableHash,
+  withCache,
+} from '@/utilities/withCache';
 
 import { landingDb } from './landingPagesDb';
 
@@ -203,9 +209,28 @@ class PayloadLandingStore implements LandingStore {
 
   /**
    * The topic's live pages in `state` and its live state pages elsewhere,
-   * as links in a locale: two queries, whatever the page's level.
+   * as links in a locale. The same for every page of that topic and state,
+   * so it is cached once for them all (Redis and memory, keyed on the
+   * landing-pages version like the resolved pages): a crawler walking a
+   * state's pages reads it once instead of once per page.
    */
   private async nearby(
+    topicId: number,
+    state: string,
+    locale: string,
+  ): Promise<LandingLink[]> {
+    const version = await cachedLandingPagesVersion(this.tenantId);
+    return (
+      (await withCache(
+        `landing_nearby:${this.tenantId}:${locale}:${stableHash({ version, topicId, state })}`,
+        () => this.readNearby(topicId, state, locale),
+        { redis: true, memory: true, ttl: ONE_DAY },
+      )) ?? []
+    );
+  }
+
+  /** `nearby` uncached: two queries, whatever the page's level. */
+  private async readNearby(
     topicId: number,
     state: string,
     locale: string,
@@ -436,6 +461,20 @@ export async function listLandingTopicSlugs(
     );
   }
   return slugs;
+}
+
+/**
+ * `getLandingPagesVersion`, kept in this process's memory for a minute like
+ * the public app's copy (`getLandingVersion`).
+ */
+async function cachedLandingPagesVersion(tenantId: string): Promise<string> {
+  return (
+    (await withCache(
+      `landing_version:${tenantId}`,
+      () => getLandingPagesVersion(tenantId),
+      { redis: false, memory: true, ttl: ONE_MINUTE },
+    )) ?? 'unknown'
+  );
 }
 
 /**

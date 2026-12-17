@@ -95,6 +95,12 @@ export type AppConfig = {
     /** Coverage minimums (docs/landing-pages.md, "Coverage"); -1 or 0 is off. */
     indexMinResults: number;
     redirectMinResults: number;
+    /**
+     * Locales search engines are pointed to: sitemaps, hreflang and the
+     * indexable HTML sitemap. Pages in other locales get `noindex, nofollow`.
+     * Never empty (the default locale when nothing is selected).
+     */
+    indexedLocales: string[];
     templates: {
       title?: string | null;
       description?: string | null;
