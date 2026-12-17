@@ -1,3 +1,4 @@
+import type { Where } from 'payload';
 import type {
   GuideArea,
   GuidesData,
@@ -5,6 +6,7 @@ import type {
   GuideSummary,
   GuideTemplateForPreview,
 } from '@/app/(app)/features/guides/lib/types';
+import { autoGuideSlug } from '@/app/(app)/features/guides/lib/guide-pages';
 import { getPayloadSingleton } from '@/payload/getPayloadSingleton';
 import { defaultLocale } from '@/payload/i18n/locales';
 import type { GuideTemplate, TenantMedia } from '@/payload/payload-types';
@@ -63,48 +65,82 @@ export async function getGuides(
   locale: string,
 ): Promise<GuidesData> {
   const payload = await getPayloadSingleton();
-  const [{ docs: directories }, { docs: templates }] = await Promise.all([
-    payload.find({
-      collection: 'resource-directories',
-      where: { tenant: { equals: tenantId } },
-      limit: 1,
-      depth: 0,
-      pagination: false,
-      select: { featureFlags: true, guides: true, landingPages: true },
+  const where: Where = {
+    and: [
+      { tenant: { equals: tenantId } },
+      { status: { equals: 'published' } },
+    ],
+  };
+  const [{ docs: directories }, { docs: templates }, { docs: allSlugs }] =
+    await Promise.all([
+      payload.find({
+        collection: 'resource-directories',
+        where: { tenant: { equals: tenantId } },
+        limit: 1,
+        depth: 0,
+        pagination: false,
+        select: { featureFlags: true, guides: true, landingPages: true },
+      }),
+      payload.find({
+        collection: 'guide-templates',
+        where,
+        sort: '_order',
+        limit: MAX_GUIDES,
+        depth: 1,
+        locale: locale as never,
+        // Texts not translated yet (or emptied) read as English.
+        fallbackLocale: defaultLocale as never,
+        pagination: false,
+      }),
+      // Every locale's slugs and the old ones, which redirect to `slug`.
+      payload.find({
+        collection: 'guide-templates',
+        where,
+        limit: MAX_GUIDES,
+        depth: 0,
+        locale: 'all',
+        pagination: false,
+        select: { slug: true, oldSlugs: true },
+      }),
+    ]);
+  const otherSlugs = new Map(
+    allSlugs.map((doc) => {
+      const slugs = doc.slug as unknown as Record<string, string | null> | null;
+      return [
+        doc.id,
+        [
+          ...Object.values(slugs ?? {}),
+          ...((doc.oldSlugs as string[] | null) ?? []),
+        ].filter((slug): slug is string => Boolean(slug)),
+      ] as const;
     }),
-    payload.find({
-      collection: 'guide-templates',
-      where: {
-        and: [
-          { tenant: { equals: tenantId } },
-          { status: { equals: 'published' } },
-        ],
-      },
-      sort: '_order',
-      limit: MAX_GUIDES,
-      depth: 1,
-      locale: locale as never,
-      // Texts not translated yet (or emptied) read as English.
-      fallbackLocale: defaultLocale as never,
-      pagination: false,
-    }),
-  ]);
+  );
   const directory = directories[0];
   if (!directory?.featureFlags?.enableGuides) {
     return { guides: [], areas: [] };
   }
 
-  const guides: GuideSummary[] = templates.map((template) => ({
-    id: template.id,
-    name: template.name,
-    description: template.description ?? '',
-    image: guideImage(template.image),
-    showOnHome: template.showOnHome ?? false,
-    sections: (template.sections ?? []).map((section) => ({
-      id: section.id ?? '',
-      heading: section.heading,
-    })),
-  }));
+  const guides: GuideSummary[] = templates.map((template) => {
+    // Saved before slugs existed, or a name with no Latin letters: the
+    // default locale's slug comes through the fallback.
+    const slug =
+      template.slug || autoGuideSlug(template.name) || `guide-${template.id}`;
+    return {
+      id: template.id,
+      name: template.name,
+      slug,
+      aliases: [...new Set(otherSlugs.get(template.id) ?? [])].filter(
+        (alias) => alias !== slug,
+      ),
+      description: template.description ?? '',
+      image: guideImage(template.image),
+      showOnHome: template.showOnHome ?? false,
+      sections: (template.sections ?? []).map((section) => ({
+        id: section.id ?? '',
+        heading: section.heading,
+      })),
+    };
+  });
   const areas = toAreas(
     directory.guides?.regionSource === 'custom'
       ? directory.guides?.regions

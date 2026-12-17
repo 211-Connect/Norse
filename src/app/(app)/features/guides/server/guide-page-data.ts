@@ -4,19 +4,22 @@ import {
   areaForSlug,
   areaSlugs,
   type GuidePageEntry,
-  guideIdFromSlug,
+  guideForSlug,
   guidePageEntries,
   guidePagePath,
-  guideSlug,
+  guideSlugProblem,
   isReadyMade,
 } from '@/app/(app)/features/guides/lib/guide-pages';
 import type {
   GuideArea,
+  GuidePageContent,
   GuideSummary,
 } from '@/app/(app)/features/guides/lib/types';
 import { indexedLandingLocales } from '@/app/(app)/features/landing-pages/lib/seo';
+import { previewResourceToItemData } from '@/app/(app)/shared/utils/printable-directory-transformers';
 import type { GuidePreviewResponseDto } from '@/lib/api/generated/data-contracts';
 import type { AppConfig } from '@/types/appConfig';
+import { stableHash, withCache } from '@/utilities/withCache';
 
 import {
   getGuideTemplate,
@@ -24,7 +27,11 @@ import {
   getReadyMadeAreas,
   getReadyMadeCheck,
 } from './guides-data';
-import { guidePreviewBody, resolveGuide } from './resolve-guide';
+import {
+  GUIDE_CONTENT_TTL,
+  guidePreviewBody,
+  resolveGuide,
+} from './resolve-guide';
 
 export type GuidePage =
   | {
@@ -43,8 +50,8 @@ export type GuidePage =
 
 /**
  * The ready-made guide page a path names (docs/guides.md, "Guide pages"):
- * the page, a redirect when the guide part is not the guide's current
- * name, or not found (guides off, unknown guide or area, or a pair that is
+ * the page, a redirect when the guide part is another locale's or an old
+ * slug of the guide, or not found (guides off, unknown guide or area, or a pair that is
  * not ready-made with places). Cached per request, so the metadata and the
  * page share one lookup.
  */
@@ -56,14 +63,14 @@ export const resolveGuidePage = cache(
     areaPart: string,
   ): Promise<GuidePage> => {
     if (!appConfig.guides.enabled) return { kind: 'not_found' };
-    const guideId = guideIdFromSlug(guidePart);
-    if (!guideId) return { kind: 'not_found' };
+    if (guideSlugProblem(guidePart)) return { kind: 'not_found' };
 
     const { tenantId } = appConfig;
     const data = await getGuidesData(tenantId, locale);
-    const guide = data.guides.find(({ id }) => id === guideId);
+    const found = guideForSlug(data.guides, guidePart);
     const area = areaForSlug(data.areas, areaPart);
-    if (!guide || !area) return { kind: 'not_found' };
+    if (!found || !area) return { kind: 'not_found' };
+    const { guide } = found;
 
     const readyMade = await getReadyMadeAreas(tenantId, data);
     if (!isReadyMade(readyMade, guide.id, area.id)) {
@@ -71,9 +78,8 @@ export const resolveGuidePage = cache(
     }
 
     const slugs = areaSlugs(data.areas);
-    const canonical = guideSlug(guide.id, guide.name);
-    if (guidePart !== canonical) {
-      return { kind: 'redirect', path: guidePagePath(canonical, areaPart) };
+    if (!found.current) {
+      return { kind: 'redirect', path: guidePagePath(guide.slug, areaPart) };
     }
 
     const alternates = await guidePageAlternates(appConfig, guide.id, area);
@@ -86,7 +92,7 @@ export const resolveGuidePage = cache(
         const other = byId.get(id)!;
         return {
           guide: other,
-          path: guidePagePath(guideSlug(other.id, other.name), areaPart),
+          path: guidePagePath(other.slug, areaPart),
         };
       });
     const otherAreas = readyMade
@@ -96,7 +102,7 @@ export const resolveGuidePage = cache(
       )
       .map((entry) => ({
         area: entry.area,
-        path: guidePagePath(canonical, slugs.get(entry.area.id)!),
+        path: guidePagePath(guide.slug, slugs.get(entry.area.id)!),
       }));
 
     return { kind: 'page', guide, area, alternates, otherGuides, otherAreas };
@@ -105,7 +111,7 @@ export const resolveGuidePage = cache(
 
 /**
  * The page's path in each locale search engines are pointed to (Landing
- * Pages tab, "Languages for search engines"), from the guide's name there.
+ * Pages tab, "Languages for search engines"), from the guide's slug there.
  */
 async function guidePageAlternates(
   appConfig: AppConfig,
@@ -126,20 +132,48 @@ async function guidePageAlternates(
       const data = await getGuidesData(appConfig.tenantId, locale);
       const guide = data.guides.find(({ id }) => id === guideId);
       return guide
-        ? ([
-            locale,
-            guidePagePath(guideSlug(guide.id, guide.name), areaSlug),
-          ] as const)
+        ? ([locale, guidePagePath(guide.slug, areaSlug)] as const)
         : null;
     }),
   );
   return Object.fromEntries(entries.filter((entry) => entry !== null));
 }
 
+/** How long a page's places stay in Redis: as long as a made guide. */
+const GUIDE_PAGE_TTL = GUIDE_CONTENT_TTL;
+
+/** A made guide as its page shows it: sections with places, slim places. */
+export function guidePageContent(
+  guide: GuidePreviewResponseDto,
+): GuidePageContent {
+  return {
+    generatedAt: guide.generatedAt,
+    sections: guide.sections
+      .filter((section) => section.resources.length > 0)
+      .map((section) => ({
+        id: section.id,
+        heading: section.heading,
+        description: section.description || null,
+        places: section.resources.map((entry) => {
+          const item = previewResourceToItemData(entry);
+          return {
+            id: item.id,
+            name: item.displayName,
+            address: item.address || null,
+            phone: item.phone || null,
+            website: item.website || null,
+          };
+        }),
+      })),
+  };
+}
+
 /**
- * The page's sections and places: the same made guide (every section) a
- * download of this guide for this area gets, so the default locale reads
- * what the nightly ready-made job cached. Null when it can't be made.
+ * The page's sections and places (docs/guides.md, "Guide pages"): the same
+ * made guide (every section) a download of this guide for this area gets,
+ * kept slim in memory and Redis (`guide_page`), keyed by its searches like
+ * the made guide. The first view makes it, or reads the made guide a
+ * download cached. Null when it can't be made or has no places.
  */
 export const getGuidePageContent = cache(
   async (
@@ -147,11 +181,20 @@ export const getGuidePageContent = cache(
     locale: string,
     guideId: number,
     area: GuideArea,
-  ): Promise<GuidePreviewResponseDto | null> => {
+  ): Promise<GuidePageContent | null> => {
     const template = await getGuideTemplate(tenantId, locale, guideId);
     if (!template) return null;
     const body = guidePreviewBody(template, area);
-    return body ? resolveGuide(tenantId, locale, body) : null;
+    if (!body) return null;
+    const content = await withCache(
+      `guide_page:${tenantId}:${locale}:${stableHash(body)}`,
+      async () => {
+        const guide = await resolveGuide(tenantId, locale, body);
+        return guide ? guidePageContent(guide) : null;
+      },
+      { redis: true, memory: true, ttl: GUIDE_PAGE_TTL },
+    );
+    return content && content.sections.length > 0 ? content : null;
   },
 );
 
@@ -176,7 +219,7 @@ export async function getGuideSitemapEntries(
   ]);
   const readyMade = await getReadyMadeAreas(tenantId, data);
   if (!check || readyMade.length === 0) return null;
-  const names = Object.fromEntries(
+  const slugs = Object.fromEntries(
     await Promise.all(
       [...new Set([defaultLocale, ...locales])].map(
         async (locale) =>
@@ -184,7 +227,7 @@ export async function getGuideSitemapEntries(
             locale,
             new Map(
               (await getGuidesData(tenantId, locale)).guides.map(
-                ({ id, name }) => [id, name] as const,
+                ({ id, slug }) => [id, slug] as const,
               ),
             ),
           ] as const,
@@ -194,9 +237,49 @@ export async function getGuideSitemapEntries(
   const entries = guidePageEntries({
     readyMade,
     areas: data.areas,
-    names,
+    slugs,
     locales,
     defaultLocale,
   });
   return entries.length > 0 ? { entries, lastModified: check.checkedAt } : null;
+}
+
+/** A guide in the HTML sitemap with its ready-made area pages. */
+export type GuideSitemapGroup = {
+  id: number;
+  name: string;
+  areas: { id: string; name: string; path: string }[];
+};
+
+/**
+ * The ready-made guide pages for the HTML sitemap (docs/guides.md, "Guide
+ * pages"), in `locale` (one search engines are pointed to), in the guides'
+ * order, each guide's areas by name. Empty when there are none.
+ */
+export async function getGuideSitemapGroups(
+  appConfig: AppConfig,
+  locale: string,
+): Promise<GuideSitemapGroup[]> {
+  const [sitemap, data] = await Promise.all([
+    getGuideSitemapEntries(appConfig),
+    getGuidesData(appConfig.tenantId, locale),
+  ]);
+  if (!sitemap) return [];
+  const areaNames = new Map(data.areas.map((area) => [area.id, area.name]));
+  const { defaultLocale } = appConfig.i18n;
+  return data.guides
+    .map((guide) => ({
+      id: guide.id,
+      name: guide.name,
+      areas: sitemap.entries
+        .filter((entry) => entry.guideId === guide.id)
+        .map((entry) => ({
+          id: entry.areaId,
+          name: areaNames.get(entry.areaId) ?? entry.areaId,
+          path: entry.paths[locale] ?? entry.paths[defaultLocale],
+        }))
+        .filter((area) => area.path)
+        .sort((a, b) => a.name.localeCompare(b.name, locale)),
+    }))
+    .filter((guide) => guide.areas.length > 0);
 }

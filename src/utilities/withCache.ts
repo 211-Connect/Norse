@@ -47,6 +47,7 @@ export type CacheKey =
   | `guides:${TenantId}:${Locale}`
   | `guide_template:${TenantId}:${Locale}:${number}`
   | `guide_content:${TenantId}:${Locale}:${Hash}`
+  | `guide_page:${TenantId}:${Locale}:${Hash}`
   | `guide_ready:${TenantId}`
   | `guide_area_lookup:${TenantId}`
   | `resource_sitemap:${TenantId}`
@@ -122,6 +123,13 @@ export const MEMORY_CACHE_LIMITS: Partial<Record<CacheFeature, MemoryLimit>> = {
   // (`guide_content`) are Redis only.
   guides: { maxEntries: 512, maxBytes: 8 * MB },
   guide_template: { maxEntries: 512, maxBytes: 4 * MB },
+  // A guide page's places (about 10–40 KB), read on every guide page view;
+  // keyed by the guide's searches, so it never goes stale in memory.
+  guide_page: {
+    maxEntries: 512,
+    maxBytes: 32 * MB,
+    ttlSeconds: FIFTEEN_MINUTES,
+  },
   // Written by the ready-made job, read by the home and Guides pages.
   guide_ready: { maxEntries: 256, maxBytes: 4 * MB },
   // A state's counties and cities (about 50 KB for Washington).

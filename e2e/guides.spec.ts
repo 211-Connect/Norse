@@ -44,6 +44,21 @@ test.describe('Printable guides', () => {
     expect(places).toBeGreaterThan(0);
   });
 
+  test('Customize offers the three layouts, phone book first', async ({
+    page,
+  }) => {
+    await gotoGuidesPage(page);
+    await openGuideFromCard(page, page.getByTestId('guide-card').first());
+    const dialog = getGuideDialog(page);
+    await dialog.getByRole('button', { name: /customi[sz]e/i }).click();
+    const layout = dialog.getByTestId('guide-layout');
+    await expect(layout).toHaveAttribute('data-layout', 'line-listing');
+    await layout.click();
+    await expect(page.getByRole('option')).toHaveCount(3);
+    await page.getByRole('option').last().click();
+    await expect(layout).toHaveAttribute('data-layout', 'full-listing');
+  });
+
   test('a share link opens the guide on its area; closing drops the link', async ({
     page,
   }) => {
@@ -114,9 +129,9 @@ test.describe('Printable guides', () => {
         .locator(`[data-testid="ready-made-area"][data-area="${areaId}"]`)
         .getByTestId('ready-made-guide')
         .first();
-      // Search engines follow the link: /guides/{id}-{name}/{area}.
+      // Search engines follow the link: /guides/{guide-slug}/{area-slug}.
       const href = (await link.getAttribute('href')) ?? '';
-      expect(href).toMatch(/\/guides\/\d+(-[a-z0-9-]+)?\/[a-z0-9-]+$/);
+      expect(href).toMatch(/\/guides\/[a-z0-9-]+\/[a-z0-9-]+$/);
 
       await page.goto(href, { timeout: PAGE_LOAD_TIMEOUT_MS });
       await expect(page.locator('h1')).toBeVisible();
@@ -133,20 +148,32 @@ test.describe('Printable guides', () => {
       expect(places).toBeGreaterThan(0);
     });
 
-    test('a guide page under an old name redirects to the current one', async ({
-      page,
-    }) => {
+    test('the HTML sitemap lists the guide pages', async ({ page }) => {
       const href =
         (await page
           .locator(`[data-testid="ready-made-area"][data-area="${areaId}"]`)
           .getByTestId('ready-made-guide')
           .first()
           .getAttribute('href')) ?? '';
-      // `/guides/1-food-help/tacoma-wa` → `/guides/1-old-name/tacoma-wa`.
-      const oldHref = href.replace(/(\/guides\/\d+)[^/]*/, '$1-old-name');
+      await page.goto('/sitemap', { timeout: PAGE_LOAD_TIMEOUT_MS });
+      // Collapsed sections stay in the HTML: the link is there, hidden.
+      await expect(
+        page.getByTestId('sitemap-guides').locator(`a[href="${href}"]`),
+      ).toHaveCount(1);
+    });
 
-      await page.goto(oldHref, { timeout: PAGE_LOAD_TIMEOUT_MS });
-      await expect(page).toHaveURL(new RegExp(`${escapeRegExp(href)}$`));
+    test('an unknown guide slug is not found', async ({ page }) => {
+      const href =
+        (await page
+          .locator(`[data-testid="ready-made-area"][data-area="${areaId}"]`)
+          .getByTestId('ready-made-guide')
+          .first()
+          .getAttribute('href')) ?? '';
+      const response = await page.goto(
+        href.replace(/(\/guides\/)[^/]+/, '$1no-such-guide-e2e'),
+        { timeout: PAGE_LOAD_TIMEOUT_MS },
+      );
+      expect(response?.status()).toBe(404);
     });
 
     test("the visitor's saved area gets its ready-made guides", async ({

@@ -653,8 +653,9 @@ builders in `features/landing-pages/lib/xmlSitemap.ts`).
 tree in `lib/htmlSitemap.ts`). This page is how crawlers and people find the
 landing pages, and links between the landing pages lead to the rest.
 
-- **Footer link** on every page while the flag is on and the Tenant is not
-  `noindex`. Its label is `footer.sitemap` in `common.json`, not the CMS
+- **Footer link** on every page while the flag (or printable guides,
+  whose pages close the sitemap: [guides.md](guides.md#guide-pages)) is on
+  and the Tenant is not `noindex`. Its label is `footer.sitemap` in `common.json`, not the CMS
   footer menu.
 - **Layout:** one collapsible section (`<details>`) per topic, A–Z. Each
   section lists its states, then counties A–Z with their cities indented

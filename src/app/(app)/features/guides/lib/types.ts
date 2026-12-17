@@ -18,6 +18,13 @@ export type GuideImage = { url: string; icon: boolean };
 export type GuideSummary = {
   id: number;
   name: string;
+  /** The guide's pages' address part in this locale (`food-help`). */
+  slug: string;
+  /**
+   * Other slugs that redirect to `slug`: the guide's slugs in other
+   * locales and its old ones (docs/guides.md, "Guide pages").
+   */
+  aliases: string[];
   description: string;
   image: GuideImage | null;
   showOnHome: boolean;
@@ -85,4 +92,28 @@ export type SavedLocation = {
   place?: string | null;
   district?: string | null;
   region?: string | null;
+};
+
+/** One place on a guide page: only what the page shows. */
+export type GuidePagePlace = {
+  id: string;
+  name: string;
+  address: string | null;
+  phone: string | null;
+  website: string | null;
+};
+
+/**
+ * A made guide as its page shows it (docs/guides.md, "Guide pages"): the
+ * sections with places, without the full resources a PDF needs, so it is
+ * small enough to keep in memory.
+ */
+export type GuidePageContent = {
+  generatedAt: string;
+  sections: {
+    id: string;
+    heading: string;
+    description: string | null;
+    places: GuidePagePlace[];
+  }[];
 };

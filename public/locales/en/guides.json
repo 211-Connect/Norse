@@ -19,6 +19,12 @@
     "hide_options": "Hide options",
     "sections": "Sections",
     "language": "Language of the guide",
+    "layout": "Layout",
+    "layouts": {
+      "line-listing": "Phone book: address and phone",
+      "summary-listing": "Contact card: hours, phone, address, website and email",
+      "full-listing": "Full profile: description and service details"
+    },
     "download": "Download PDF",
     "print": "Print",
     "making": "Making your guide for {{area}}…",
@@ -66,7 +72,7 @@
     "meta_description": "{{guide}} in {{area}}: a free printable list of local services. {{description}}",
     "breadcrumb": "Breadcrumb",
     "updated": "Updated {{date}}",
-    "customize": "Choose sections or language",
+    "customize": "Choose sections, language or layout",
     "other_guides": "More guides for {{area}}",
     "other_areas": "{{guide}} in other areas"
   }

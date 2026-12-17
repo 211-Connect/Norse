@@ -7,7 +7,6 @@ import { useTranslation } from 'react-i18next';
 import {
   areaSlugs,
   guidePagePath,
-  guideSlug,
 } from '@/app/(app)/features/guides/lib/guide-pages';
 import { readyMadeFor } from '@/app/(app)/features/guides/lib/ready-made';
 import type { ReadyMadeArea } from '@/app/(app)/features/guides/lib/types';
@@ -51,7 +50,7 @@ export function ReadyMadeGuideLink({
   if (!guide || !areaSlug) return null;
   return (
     <Link
-      href={`/${guidePagePath(guideSlug(guide.id, guide.name), areaSlug)}`}
+      href={`/${guidePagePath(guide.slug, areaSlug)}`}
       className={cn(
         'text-primary font-semibold underline',
         chip && CHIP,

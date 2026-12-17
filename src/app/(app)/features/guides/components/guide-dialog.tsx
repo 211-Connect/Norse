@@ -1,5 +1,9 @@
 'use client';
 
+import {
+  PRINT_VARIANTS,
+  type PrintVariant,
+} from '@/app/(app)/shared/components/directory-print/print-options';
 import { AlertCircle, CheckCircle2, LoaderCircle } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -100,6 +104,7 @@ export function GuideDialog({
   const [pickingArea, setPickingArea] = useState(false);
   const [sectionIds, setSectionIds] = useState<string[]>([]);
   const [language, setLanguage] = useState(i18n.language);
+  const [layout, setLayout] = useState<PrintVariant>('line-listing');
   const [step, setStep] = useState<Step>({ name: 'form' });
   /** Counts fresh forms, so a start waits for the render of its own. */
   const [formId, setFormId] = useState(0);
@@ -111,15 +116,19 @@ export function GuideDialog({
     if (!guide) return;
     const known = (id: string | null | undefined) =>
       id && areas.some((area) => area.id === id) ? id : null;
+    // No saved location: the tenant's state, when its areas are in one.
+    const states = areas.filter((area) => area.type === 'state');
     const firstArea =
       known(initialAreaId) ??
       known(storedAreaId()) ??
       known(visitorAreaId) ??
+      (states.length === 1 ? states[0].id : null) ??
       (areas.length === 1 ? areas[0].id : '');
     setAreaId(firstArea);
     setCustomizing(false);
     setSectionIds(guide.sections.map((section) => section.id));
     setLanguage(i18n.language);
+    setLayout('line-listing');
     setStep({ name: 'form' });
     const next = formId + 1;
     setFormId(next);
@@ -148,6 +157,7 @@ export function GuideDialog({
       language,
       defaultLocale: appConfig.i18n.defaultLocale,
       logoUrl: appConfig.brand.logoUrl ?? undefined,
+      layout,
     });
     if (!result.ok && result.reason === 'popup_blocked') {
       toast.error(t('dialog.popup_blocked'));
@@ -228,6 +238,7 @@ export function GuideDialog({
 
   const areaLabelId = `${ids}-area`;
   const languageLabelId = `${ids}-language`;
+  const layoutLabelId = `${ids}-layout`;
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -381,6 +392,34 @@ export function GuideDialog({
                     </Select>
                   </div>
                 )}
+                <div className="flex flex-col gap-2">
+                  <Select
+                    a11yLabel={
+                      <Label htmlFor={layoutLabelId} className="font-semibold">
+                        {t('dialog.layout')}
+                      </Label>
+                    }
+                    contentId={`${layoutLabelId}-content`}
+                    value={layout}
+                    onValueChange={(value) => setLayout(value as PrintVariant)}
+                  >
+                    <SelectTrigger
+                      id={layoutLabelId}
+                      className="w-full"
+                      data-testid="guide-layout"
+                      data-layout={layout}
+                    >
+                      <SelectValue>{t(`dialog.layouts.${layout}`)}</SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {PRINT_VARIANTS.map((variant) => (
+                        <SelectItem key={variant} value={variant}>
+                          {t(`dialog.layouts.${variant}`)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
             )}
 
@@ -396,19 +435,15 @@ export function GuideDialog({
             )}
 
             <div className="flex flex-wrap items-center gap-2">
-              {(guide.sections.length > 1 || languages.length > 1) && (
-                <Button
-                  type="button"
-                  variant="link"
-                  className="px-0"
-                  aria-expanded={customizing}
-                  onClick={() => setCustomizing(!customizing)}
-                >
-                  {customizing
-                    ? t('dialog.hide_options')
-                    : t('dialog.customize')}
-                </Button>
-              )}
+              <Button
+                type="button"
+                variant="link"
+                className="px-0"
+                aria-expanded={customizing}
+                onClick={() => setCustomizing(!customizing)}
+              >
+                {customizing ? t('dialog.hide_options') : t('dialog.customize')}
+              </Button>
               <Button
                 type="button"
                 className="ml-auto"

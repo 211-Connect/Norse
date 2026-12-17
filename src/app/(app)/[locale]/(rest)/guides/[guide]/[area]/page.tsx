@@ -98,9 +98,7 @@ export default async function GuideAreaRoute({ params }: Props) {
     getGuidePageContent(tenantId, locale, page.guide.id, page.area),
     getGuidesData(tenantId, locale),
   ]);
-  if (!content?.sections.some((section) => section.resources.length > 0)) {
-    notFound();
-  }
+  if (!content) notFound();
   const readyMade = await getReadyMadeAreas(tenantId, data);
 
   return (

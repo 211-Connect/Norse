@@ -70,6 +70,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
       "tenant_id" varchar,
       "status" "enum_guide_templates_status" DEFAULT 'draft' NOT NULL,
       "show_on_home" boolean DEFAULT FALSE,
+      "old_slugs" jsonb,
       "image_id" integer,
       "remove_duplicates" boolean DEFAULT TRUE,
       "default_max_per_section" numeric DEFAULT 25 NOT NULL,
@@ -80,6 +81,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
 
     CREATE TABLE "guide_templates_locales" (
       "name" varchar NOT NULL,
+      "slug" varchar,
       "description" varchar,
       "id" serial PRIMARY KEY NOT NULL,
       "_locale" "_locales" NOT NULL,
@@ -121,6 +123,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
       "version_tenant_id" varchar,
       "version_status" "enum__guide_templates_v_version_status" DEFAULT 'draft' NOT NULL,
       "version_show_on_home" boolean DEFAULT FALSE,
+      "version_old_slugs" jsonb,
       "version_image_id" integer,
       "version_remove_duplicates" boolean DEFAULT TRUE,
       "version_default_max_per_section" numeric DEFAULT 25 NOT NULL,
@@ -133,6 +136,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
 
     CREATE TABLE "_guide_templates_v_locales" (
       "version_name" varchar NOT NULL,
+      "version_slug" varchar,
       "version_description" varchar,
       "id" serial PRIMARY KEY NOT NULL,
       "_locale" "_locales" NOT NULL,
@@ -271,6 +275,8 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
 
     CREATE INDEX "guide_templates_created_at_idx" ON "guide_templates" USING btree ("created_at");
 
+    CREATE INDEX "guide_templates_slug_idx" ON "guide_templates_locales" USING btree ("slug", "_locale");
+
     CREATE UNIQUE INDEX "guide_templates_locales_locale_parent_id_unique" ON "guide_templates_locales" USING btree ("_locale", "_parent_id");
 
     CREATE INDEX "guide_templates_locales_parent_id_idx" ON "guide_templates_locales" USING btree ("_parent_id");
@@ -304,6 +310,8 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
     CREATE INDEX "_guide_templates_v_created_at_idx" ON "_guide_templates_v" USING btree ("created_at");
 
     CREATE INDEX "_guide_templates_v_updated_at_idx" ON "_guide_templates_v" USING btree ("updated_at");
+
+    CREATE INDEX "_guide_templates_v_version_version_slug_idx" ON "_guide_templates_v_locales" USING btree ("version_slug", "_locale");
 
     CREATE UNIQUE INDEX "_guide_templates_v_locales_locale_parent_id_unique" ON "_guide_templates_v_locales" USING btree ("_locale", "_parent_id");
 

@@ -3,11 +3,10 @@ import { ChevronRight, Globe, MapPin, Phone } from 'lucide-react';
 
 import type {
   GuideArea,
+  GuidePageContent,
   GuideSummary,
 } from '@/app/(app)/features/guides/lib/types';
 import { Link } from '@/app/(app)/shared/components/link';
-import { previewResourceToItemData } from '@/app/(app)/shared/utils/printable-directory-transformers';
-import type { GuidePreviewResponseDto } from '@/lib/api/generated/data-contracts';
 
 import { GuidePageActions } from './guide-page-actions';
 
@@ -15,12 +14,45 @@ type GuideAreaPageProps = {
   t: TFunction;
   guide: GuideSummary;
   area: GuideArea;
-  content: GuidePreviewResponseDto;
+  content: GuidePageContent;
   /** The made guide's date, in the page's language. */
   updated: string;
   otherGuides: { guide: GuideSummary; path: string }[];
   otherAreas: { area: GuideArea; path: string }[];
 };
+
+/**
+ * The place cards' icons, drawn once per page and referenced by each card
+ * (`PlaceIcon`), so a guide with 60 places doesn't repeat 180 inline SVGs
+ * in both the HTML and the React payload.
+ */
+const PLACE_ICONS = { pin: MapPin, phone: Phone, web: Globe } as const;
+
+function PlaceIconSymbols() {
+  return (
+    <svg width="0" height="0" className="absolute" aria-hidden="true">
+      {Object.entries(PLACE_ICONS).map(([name, Icon]) => (
+        <symbol key={name} id={`guide-icon-${name}`} viewBox="0 0 24 24">
+          <Icon />
+        </symbol>
+      ))}
+    </svg>
+  );
+}
+
+function PlaceIcon({
+  name,
+  className,
+}: {
+  name: keyof typeof PLACE_ICONS;
+  className: string;
+}) {
+  return (
+    <svg className={className} aria-hidden="true">
+      <use href={`#guide-icon-${name}`} />
+    </svg>
+  );
+}
 
 /** `tel:` digits of a displayed phone number, extension dropped. */
 const telHref = (phone: string) =>
@@ -42,12 +74,11 @@ export function GuideAreaPage({
   otherGuides,
   otherAreas,
 }: GuideAreaPageProps) {
-  const sections = content.sections.filter(
-    (section) => section.resources.length > 0,
-  );
+  const { sections } = content;
 
   return (
     <div className="container mx-auto flex max-w-4xl flex-col gap-8 px-4 py-8 sm:py-12">
+      <PlaceIconSymbols />
       <nav aria-label={t('page.breadcrumb')}>
         <ol className="text-muted-foreground flex flex-wrap items-center gap-1 text-sm">
           <li>
@@ -91,7 +122,7 @@ export function GuideAreaPage({
                   {section.heading}
                 </a>
                 <span className="text-muted-foreground shrink-0 text-sm whitespace-nowrap">
-                  {t('pdf.places', { count: section.resources.length })}
+                  {t('pdf.places', { count: section.places.length })}
                 </span>
               </li>
             ))}
@@ -121,11 +152,10 @@ export function GuideAreaPage({
             )}
           </div>
           <ul className="grid gap-3 sm:grid-cols-2">
-            {section.resources.map((entry) => {
-              const item = previewResourceToItemData(entry);
+            {section.places.map((item) => {
               return (
                 <li
-                  key={entry.id}
+                  key={item.id}
                   className="flex min-w-0 flex-col gap-1.5 rounded-md border bg-white p-4"
                   data-testid="guide-page-place"
                 >
@@ -134,21 +164,21 @@ export function GuideAreaPage({
                       href={`/search/${encodeURIComponent(item.id)}`}
                       className="text-primary underline"
                     >
-                      {item.displayName}
+                      {item.name}
                     </Link>
                   </h3>
                   {item.address && (
                     <p className="text-muted-foreground flex items-start gap-1.5 text-sm">
-                      <MapPin
+                      <PlaceIcon
+                        name="pin"
                         className="mt-0.5 size-4 shrink-0"
-                        aria-hidden="true"
                       />
                       {item.address}
                     </p>
                   )}
                   {item.phone && (
                     <p className="flex items-center gap-1.5 text-sm">
-                      <Phone className="size-4 shrink-0" aria-hidden="true" />
+                      <PlaceIcon name="phone" className="size-4 shrink-0" />
                       <a href={telHref(item.phone)} className="underline">
                         {item.phone}
                       </a>
@@ -156,7 +186,7 @@ export function GuideAreaPage({
                   )}
                   {item.website && (
                     <p className="flex min-w-0 items-center gap-1.5 text-sm">
-                      <Globe className="size-4 shrink-0" aria-hidden="true" />
+                      <PlaceIcon name="web" className="size-4 shrink-0" />
                       <a
                         href={item.website}
                         className="min-w-0 truncate underline"

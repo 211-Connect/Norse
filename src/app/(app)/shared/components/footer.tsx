@@ -95,8 +95,10 @@ export function Footer() {
                 </li>
               )}
 
-              {/* The way into the SEO landing pages (docs/landing-pages.md). */}
-              {appConfig.featureFlags.enableLandingPages &&
+              {/* The way into the SEO landing pages and guide pages
+                  (docs/landing-pages.md, docs/guides.md). */}
+              {(appConfig.featureFlags.enableLandingPages ||
+                appConfig.guides.enabled) &&
                 !appConfig.noindex && (
                   <li>
                     <Link

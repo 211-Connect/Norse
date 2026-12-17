@@ -49,15 +49,15 @@ export function guidePreviewBody(
 
 /**
  * A guide's sections and resources from Norse-API, cached in Redis by its
- * searches, area and locale (`guide_content`), so a visitor's download and
- * the ready-made job (docs/guides.md, "Ready-made guides") share one key.
- * `refresh` searches again and writes a fresh TTL (jobs only).
+ * searches, area and locale (`guide_content`) when a visitor makes it.
+ * `store: false` (the ready-made check) reads a visitor's cached guide but
+ * never writes one; with `refresh` it skips the read too.
  */
 export async function resolveGuide(
   tenantId: string,
   locale: string,
   body: GuidePreviewRequestDto,
-  { ttl = GUIDE_CONTENT_TTL, refresh = false } = {},
+  { ttl = GUIDE_CONTENT_TTL, refresh = false, store = true } = {},
 ): Promise<GuidePreviewResponseDto | null> {
   if (!tenantId) throw new Error('resolveGuide: tenant id is required');
   return withCache(
@@ -74,7 +74,7 @@ export async function resolveGuide(
         );
       return response.data;
     },
-    { redis: true, memory: false, ttl, refresh },
+    { redis: true, redisWrite: store, memory: false, ttl, refresh },
   );
 }
 

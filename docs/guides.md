@@ -66,6 +66,8 @@ multi-tenant plugin, `orderable` (drag rows in the list; the order is the
 | Field                  | Notes                                                                                         |
 | ---------------------- | --------------------------------------------------------------------------------------------- |
 | `name`                 | Localized, required. Built around a situation or audience, e.g. "Keeping your home".          |
+| `slug`                 | Localized. The guide part of its pages' addresses (`food-help`); filled from the name, editable, unique per tenant and locale. See "Guide pages". |
+| `oldSlugs`             | Hidden. Slugs the guide had before, in any locale; they redirect. |
 | `status`               | `draft` / `published`; only published guides are shown.                                      |
 | `showOnHome`           | Picks the guides in the home page section.                                                    |
 | `description`          | Localized, one line on the card.                                                              |
@@ -127,8 +129,14 @@ the tab's settings and the texts in the page's locale, else English.
   tenant's list (`AreaPicker`: a search field over the areas grouped as
   states, counties and cities, filtered in the browser, accents ignored;
   remembered in `localStorage` as `guide-area`) and downloads the PDF. "Customize" shows
-  the sections (all ticked) and the language of the guide (the page's by
-  default). Making a guide takes a few seconds, shown as a loading state;
+  the sections (all ticked), the language of the guide (the page's by
+  default) and the layout: the printable directories' templates, phone book
+  (`line-listing`, default: address and phone, two columns), contact card
+  (`summary-listing`: hours, phone, address, website and email, two
+  columns) or full profile (`full-listing`: description and service details,
+  one column). The layout only changes the PDF, so Download again and Print
+  use the current one without making the guide again; a share link, a
+  ready-made chip and a guide page's Download use the phone book. Making a guide takes a few seconds, shown as a loading state;
   then the dialog offers Download again, Print and Copy link. Print is only
   offered once the guide is made: a print window opened after the wait
   would be blocked as a popup.
@@ -137,7 +145,8 @@ the tab's settings and the texts in the page's locale, else English.
   params.
 - **Default area**: the share link's, else the visitor's last pick in the
   dialog, else the area of their saved search location (see "Ready-made
-  guides"), else the only area.
+  guides"), else the state when the tenant's areas are in exactly one
+  (Washington for WA211), else the only area.
 
 `makeGuide` (`shared/serverActions/guides/makeGuide.ts`) makes a guide. It
 runs `protectAction` with the `print` route (bot policy and the per-visitor
@@ -185,10 +194,12 @@ Center lists its regional guides.
 04:00 for every tenant with guides on. For each published guide and each of
 its ready-made areas still in the area list, it makes the guide in the
 tenant's default locale with every section, through the same
-`resolveGuide` as a visitor (`features/guides/server/resolve-guide.ts`).
-So the made guide sits under the visitor's `guide_content` key, kept 26 h,
-and a ready-made download in that locale never waits for the search. It
-stores the pairs with at least one place in `guide_ready:<tenant>`; a pair
+`resolveGuide` as a visitor (`features/guides/server/resolve-guide.ts`),
+but never caches it (`store: false`): with many tenants, guides and areas,
+most made guides would never be asked for. The first download or page
+view of a guide makes and caches it (6 h); a check after a save reuses
+guides visitors cached. It stores the pairs with at least one place in
+`guide_ready:<tenant>`, a few bytes per pair; a pair
 that fails keeps its last result. Pairs run three at a time: each runs
 every source of the guide as a Norse-API search.
 
@@ -202,7 +213,7 @@ out). Both keys live 3 days, so a missed night changes nothing.
 A guide template save that changes its status, ready-made areas or
 searches, a template delete, and a Resource Directory save that turns
 guides on or changes their areas, queue a run for that tenant with
-`cached` on (made guides are reused; only new or expired pairs search),
+`cached` on (guides visitors cached are reused; only the others search),
 unless one is already waiting. Translations change only texts, so they
 queue nothing.
 
@@ -244,20 +255,29 @@ Every ready-made guide with places has a web page that search engines
 index, listed in the XML sitemap:
 
 ```text
-/guides/{id}-{name-slug}/{area-slug}            default locale
-/{locale}/guides/{id}-{name-slug}/{area-slug}   other locales
-/guides/1-food-help/tacoma-wa
-/es/guides/1-ayuda-alimentaria/tacoma-wa
+/guides/{guide-slug}/{area-slug}            default locale
+/{locale}/guides/{guide-slug}/{area-slug}   other locales
+/guides/food-help/tacoma-wa
+/es/guides/ayuda-alimentaria/tacoma-wa
 ```
 
-**Addresses** (`features/guides/lib/guide-pages.ts`). The id finds the
-guide; the words are its name in the page's locale (just the id when the
-name has no Latin letters). The area slug is the landing pages' region
-slug (`placeSlug`: `washington`, `pierce-county-wa`, `tacoma-wa`). There is
-no slug field or slug table: a renamed guide, a translated name or a
-bare id answers 308 to the current address. Anything else 404s: guides
-off, an unknown guide or area, or a pair that is not ready-made with
-places in the last check (`guide_ready`).
+**Addresses** (`features/guides/lib/guide-pages.ts`). The guide slug is the
+template's `slug` field in the page's locale. It is filled from the name
+the first time a locale is saved (a new guide, or the translation job's
+first save there), made unique among the tenant's guides with `-2`, `-3`;
+an editor may change it (lowercase words and single hyphens, unique per
+tenant and locale). Renaming a guide keeps its slug, so its addresses stay.
+A locale without one (a name with no Latin letters: Amharic, Korean,
+Russian, Chinese) uses the default locale's slug. A changed slug joins the
+hidden `oldSlugs` field (all locales together). The page answers 308 to
+the current address for a guide's slug in another locale or an old slug;
+a current slug wins over another guide's old one. The area slug is the
+landing pages' region slug (`placeSlug`: `washington`, `pierce-county-wa`,
+`tacoma-wa`). Anything else 404s: guides off, an unknown guide or area, or
+a pair that is not ready-made with places in the last check
+(`guide_ready`). The guide list (`getGuides`, cached as `guides:`) carries
+each guide's `slug` and `aliases` (its other locales' and old slugs), so a
+page view needs no other lookup.
 
 **The page** (`[locale]/(rest)/guides/[guide]/[area]/page.tsx`,
 `GuideAreaPage`, data in `server/guide-page-data.ts`) is rendered on the
@@ -271,9 +291,14 @@ guide page is reachable from the Guides page and from each other. Arcjet
 checks it first (`protectPage`), as landing pages.
 
 **Content and cost.** The page shows the same made guide a download gets
-(every section, `getGuidePageContent` → `resolveGuide`), so in the default
-locale it reads what the nightly ready-made job cached (26 h); another
-locale makes it on the first visit and keeps it 6 h.
+(every section, `getGuidePageContent` → `resolveGuide`), but keeps only
+what it shows: each place's id, name, address, phone and website
+(`guide_page:<tenant>:<locale>:<hash>`, about 4–8 KB gzipped instead of
+75–475 KB for the full guide), in memory for 15 minutes and in Redis for 6
+hours, keyed by the guide's searches like `guide_content`. A view reads it
+from memory, else Redis; the first view in 6 h reads the made guide a
+download cached, or makes it (about 4 s). The place cards' icons are SVG
+symbols drawn once per page.
 
 **Search engines.** Canonical and hreflang on the canonical host
 (`landingMetadata`). The locales are the landing pages' "Languages for
@@ -287,8 +312,17 @@ allowed (`shouldBlockCrawlers`: production with
 `NEXT_PUBLIC_ALLOW_SEARCH_ENGINES=true`, tenant not `noindex`); elsewhere
 the pages carry the deployment's `noindex, nofollow`.
 
-Not done: guide pages in the HTML sitemap (`/sitemap`), and links between
-a guide page and the landing pages of the same area.
+**HTML sitemap.** `/sitemap` ends with a "Guides" section
+(`GuidesSitemap`, data from `getGuideSitemapGroups`): a link to the Guides
+page, then each guide as a collapsible section with its ready-made areas
+A–Z. It uses the landing pages' locale rule (a locale search engines are
+not pointed to lists the default locale's pages and is `noindex`). With
+guides on, `/sitemap` and its footer link exist even without landing
+pages (`getHtmlSitemap` in `features/landing-pages/server/html-sitemap.ts`);
+`/sitemap/{topic}` still needs landing pages.
+
+Not done: links between a guide page and the landing pages of the same
+area.
 
 ## Caching
 
@@ -296,7 +330,8 @@ a guide page and the landing pages of the same area.
 | ------------------------------------------- | -------------------- | -------- | --------------------------------------------- |
 | `guides:<tenant>:<locale>` (list and areas) | memory 1 min + Redis | 1 h      | on any guide template or Resource Directory save |
 | `guide_template:<tenant>:<locale>:<id>`     | memory 1 min + Redis | 1 h      | same                                          |
-| `guide_content:<tenant>:<locale>:<hash>`    | Redis                | 6 h (ready-made 26 h) | never: the hash covers the searches, area and sections, so an edit makes a new key |
+| `guide_content:<tenant>:<locale>:<hash>`    | Redis                | 6 h      | never: the hash covers the searches, area and sections, so an edit makes a new key; written by visitors only |
+| `guide_page:<tenant>:<locale>:<hash>`       | memory 15 min + Redis | 6 h     | same; a guide page's places |
 | `guide_ready:<tenant>`                      | memory 1 min + Redis | 3 days   | replaced by each ready-made check; the app never writes it |
 | `guide_area_lookup:<tenant>`                | memory 1 min + Redis | 3 days   | same                                          |
 
@@ -341,4 +376,4 @@ template's `updatedAt`.
   `ready-made-area` (`data-area`, `data-yours`), `ready-made-guide`
   (`data-guide`), `guide-page-section`, `guide-page-place`,
   `guide-page-download`.
-- Migration `20261217_180010_printable_guides`.
+- Migration `20261217_200112_printable_guides`.

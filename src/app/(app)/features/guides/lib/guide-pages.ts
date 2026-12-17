@@ -1,8 +1,8 @@
 /**
  * Addresses of ready-made guide pages (docs/guides.md, "Guide pages"):
- * `/guides/{id}-{name-slug}/{area-slug}`, the default locale unprefixed.
- * The id finds the guide, so a renamed guide keeps working: the page
- * redirects a path whose words are not the current ones. Pure.
+ * `/guides/{guide-slug}/{area-slug}`, the default locale unprefixed. The
+ * guide slug is the template's `slug` field in the page's locale; its other
+ * locales' slugs and old slugs redirect to it. Pure.
  */
 import {
   localizedLandingHref,
@@ -12,19 +12,40 @@ import {
 
 import type { GuideArea, ReadyMadeArea } from './types';
 
+/** Most characters in a guide slug. */
+export const GUIDE_SLUG_MAX = 80;
+
 /**
- * `3-food-help` from the guide's name in the page's locale; just `3` when
- * the name has no Latin letters (Chinese, Russian…).
+ * Why `slug` can't be a guide slug, or null when it can: lowercase Latin
+ * letters and digits in words joined by single hyphens.
  */
-export function guideSlug(id: number, name: string): string {
-  const words = slugify(name);
-  return words ? `${id}-${words}` : String(id);
+export function guideSlugProblem(slug: string): string | null {
+  if (slug.length > GUIDE_SLUG_MAX) {
+    return `At most ${GUIDE_SLUG_MAX} characters.`;
+  }
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
+    return 'Use lowercase letters, digits and single hyphens, e.g. food-help.';
+  }
+  return null;
 }
 
-/** The guide id in a path's guide part (`3-food-help` → 3), else null. */
-export function guideIdFromSlug(slug: string): number | null {
-  const match = /^([1-9]\d{0,9})(?:-[a-z0-9-]*)?$/.exec(slug);
-  return match ? Number(match[1]) : null;
+/** A slug from a guide's name, cut to fit; empty when it has no Latin letters. */
+export const autoGuideSlug = (name: string) =>
+  slugify(name).slice(0, GUIDE_SLUG_MAX).replace(/-+$/, '');
+
+/**
+ * The guide a path's guide part names: `current` when it is the guide's
+ * slug in this locale, else (one of its aliases) the page redirects. A
+ * current slug wins over another guide's alias.
+ */
+export function guideForSlug<T extends { slug: string; aliases: string[] }>(
+  guides: readonly T[],
+  slug: string,
+): { guide: T; current: boolean } | null {
+  const current = guides.find((guide) => guide.slug === slug);
+  if (current) return { guide: current, current: true };
+  const alias = guides.find((guide) => guide.aliases.includes(slug));
+  return alias ? { guide: alias, current: false } : null;
 }
 
 /**
@@ -46,9 +67,9 @@ export function areaForSlug(
   return null;
 }
 
-/** `guides/3-food-help/tacoma-wa`, without a locale prefix. */
-export const guidePagePath = (guideSlugValue: string, areaSlug: string) =>
-  `guides/${guideSlugValue}/${areaSlug}`;
+/** `guides/food-help/tacoma-wa`, without a locale prefix. */
+export const guidePagePath = (guideSlug: string, areaSlug: string) =>
+  `guides/${guideSlug}/${areaSlug}`;
 
 /** A guide page's href in a locale: no prefix on the default locale. */
 export const guidePageHref = (
@@ -78,35 +99,35 @@ export type GuidePageEntry = {
 /**
  * Every ready-made guide page with its path in each of `locales`, ordered
  * by guide, then area, so sitemap files stay stable between builds.
- * `names` maps locale → guide id → name; a locale missing a name uses the
- * default locale's.
+ * `slugs` maps locale → guide id → slug; a locale missing a guide uses the
+ * default locale's slug.
  */
 export function guidePageEntries({
   readyMade,
   areas,
-  names,
+  slugs: guideSlugs,
   locales,
   defaultLocale,
 }: {
   readyMade: readonly ReadyMadeArea[];
   areas: readonly GuideArea[];
-  names: Record<string, ReadonlyMap<number, string>>;
+  slugs: Record<string, ReadonlyMap<number, string>>;
   locales: readonly string[];
   defaultLocale: string;
 }): GuidePageEntry[] {
   const slugs = areaSlugs(areas);
-  const defaultNames = names[defaultLocale] ?? new Map<number, string>();
+  const defaultSlugs = guideSlugs[defaultLocale] ?? new Map<number, string>();
   const entries: GuidePageEntry[] = [];
   for (const { area, guideIds } of readyMade) {
     const areaSlug = slugs.get(area.id);
     if (!areaSlug) continue;
     for (const guideId of guideIds) {
-      const defaultName = defaultNames.get(guideId);
-      if (defaultName === undefined) continue;
+      const defaultSlug = defaultSlugs.get(guideId);
+      if (defaultSlug === undefined) continue;
       const paths: Record<string, string> = {};
       for (const locale of locales) {
-        const name = names[locale]?.get(guideId) ?? defaultName;
-        paths[locale] = guidePagePath(guideSlug(guideId, name), areaSlug);
+        const slug = guideSlugs[locale]?.get(guideId) ?? defaultSlug;
+        paths[locale] = guidePagePath(slug, areaSlug);
       }
       entries.push({ guideId, areaId: area.id, paths });
     }

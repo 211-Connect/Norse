@@ -1643,6 +1643,19 @@ export interface GuideTemplate {
    */
   showOnHome?: boolean | null;
   /**
+   * The guide part of its web pages, e.g. food-help in /guides/food-help/tacoma-wa. Filled from the name; a changed one keeps redirecting.
+   */
+  slug?: string | null;
+  oldSlugs?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
    * One line on the guide card, e.g. "For renters behind on rent or bills."
    */
   description?: string | null;
@@ -2761,6 +2774,8 @@ export interface GuideTemplatesSelect<T extends boolean = true> {
   name?: T;
   status?: T;
   showOnHome?: T;
+  slug?: T;
+  oldSlugs?: T;
   description?: T;
   image?: T;
   removeDuplicates?: T;

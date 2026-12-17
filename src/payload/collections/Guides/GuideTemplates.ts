@@ -1,9 +1,18 @@
 import type {
   CollectionAfterChangeHook,
   CollectionAfterDeleteHook,
+  CollectionBeforeChangeHook,
+  CollectionBeforeValidateHook,
   CollectionConfig,
   Field,
+  PayloadRequest,
+  TextFieldSingleValidation,
 } from 'payload';
+
+import {
+  autoGuideSlug,
+  guideSlugProblem,
+} from '@/app/(app)/features/guides/lib/guide-pages';
 
 import { createLogger } from '@/lib/logger';
 import { defaultLocale } from '@/payload/i18n/locales';
@@ -29,6 +38,91 @@ function tenantIdOf(doc: { tenant?: unknown }): string | null {
   }
   return null;
 }
+
+/** Another of the tenant's guides with `slug` in the request's locale. */
+async function guideWithSlug(
+  req: PayloadRequest,
+  tenant: string,
+  slug: string,
+  id: number | string | undefined,
+): Promise<{ name: string } | null> {
+  const { docs } = await req.payload.find({
+    collection: 'guide-templates',
+    where: {
+      and: [
+        { tenant: { equals: tenant } },
+        { slug: { equals: slug } },
+        ...(id ? [{ id: { not_equals: id } }] : []),
+      ],
+    },
+    locale: (req.locale ?? defaultLocale) as never,
+    limit: 1,
+    depth: 0,
+    pagination: false,
+    select: { name: true },
+    req,
+  });
+  return docs[0] ?? null;
+}
+
+/** Well formed and not another guide's slug in this locale. */
+const validateGuideSlug: TextFieldSingleValidation = async (
+  value,
+  { data, id, req },
+) => {
+  if (!value) return true; // filled from the name
+  const problem = guideSlugProblem(value);
+  if (problem) return problem;
+  const tenant = tenantIdOf(data as { tenant?: unknown });
+  if (!tenant) return true;
+  const other = await guideWithSlug(req, tenant, value, id);
+  return other
+    ? `Another guide (${other.name}) already uses "${value}" in this language.`
+    : true;
+};
+
+/**
+ * A slug from the name when this locale has none (a new guide, or a
+ * translation saved for the first time), made unique among the tenant's
+ * guides with `-2`, `-3`… Left empty for a name without Latin letters: its
+ * pages then use the default locale's slug.
+ */
+const fillSlug: CollectionBeforeValidateHook = async ({
+  data,
+  originalDoc,
+  req,
+}) => {
+  if (!data || data.slug || originalDoc?.slug) return data;
+  const name = (data.name ?? originalDoc?.name) as string | undefined;
+  const base = name ? autoGuideSlug(name) : '';
+  const tenant = tenantIdOf(data.tenant ? data : (originalDoc ?? {}));
+  if (!base || !tenant) return data;
+  let slug = base;
+  for (
+    let n = 2;
+    await guideWithSlug(req, tenant, slug, originalDoc?.id);
+    n++
+  ) {
+    slug = `${base.slice(0, 76)}-${n}`;
+  }
+  data.slug = slug;
+  return data;
+};
+
+/**
+ * A changed slug keeps redirecting: the slug it replaces joins `oldSlugs`
+ * (every locale's together), read by the public app (docs/guides.md,
+ * "Guide pages").
+ */
+const keepOldSlug: CollectionBeforeChangeHook = ({ data, originalDoc }) => {
+  const before = originalDoc?.slug as string | null | undefined;
+  if (!before || data.slug === undefined || data.slug === before) return data;
+  const old = (originalDoc?.oldSlugs as string[] | null | undefined) ?? [];
+  data.oldSlugs = [...new Set([...old, before])].filter(
+    (slug) => slug !== data.slug,
+  );
+  return data;
+};
 
 /**
  * What the ready-made check depends on: status, ready-made areas and the
@@ -205,6 +299,8 @@ export const GuideTemplates: CollectionConfig = {
   },
   versions: { drafts: false, maxPerDoc: 50 },
   hooks: {
+    beforeValidate: [fillSlug],
+    beforeChange: [keepOldSlug],
     afterChange: [queueTranslation, clearCacheAfterChange],
     afterDelete: [clearCacheAfterDelete],
   },
@@ -257,6 +353,23 @@ export const GuideTemplates: CollectionConfig = {
           },
         },
       ],
+    },
+    {
+      name: 'slug',
+      type: 'text',
+      localized: true,
+      index: true,
+      validate: validateGuideSlug,
+      admin: {
+        description:
+          'The guide part of its web pages, e.g. food-help in /guides/food-help/tacoma-wa. Filled from the name; a changed one keeps redirecting.',
+      },
+    },
+    {
+      // Slugs the guide had before, in any language: they redirect.
+      name: 'oldSlugs',
+      type: 'json',
+      admin: { hidden: true },
     },
     {
       name: 'description',

@@ -15041,6 +15041,12 @@
           "notNull": false,
           "default": false
         },
+        "old_slugs": {
+          "name": "old_slugs",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
         "image_id": {
           "name": "image_id",
           "type": "integer",
@@ -15210,6 +15216,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "slug": {
+          "name": "slug",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
         "description": {
           "name": "description",
           "type": "varchar",
@@ -15237,6 +15249,27 @@
         }
       },
       "indexes": {
+        "guide_templates_slug_idx": {
+          "name": "guide_templates_slug_idx",
+          "columns": [
+            {
+              "expression": "slug",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "_locale",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "guide_templates_locales_locale_parent_id_unique": {
           "name": "guide_templates_locales_locale_parent_id_unique",
           "columns": [
@@ -15621,6 +15654,12 @@
           "notNull": false,
           "default": false
         },
+        "version_old_slugs": {
+          "name": "version_old_slugs",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
         "version_image_id": {
           "name": "version_image_id",
           "type": "integer",
@@ -15856,6 +15895,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "version_slug": {
+          "name": "version_slug",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
         "version_description": {
           "name": "version_description",
           "type": "varchar",
@@ -15883,6 +15928,27 @@
         }
       },
       "indexes": {
+        "_guide_templates_v_version_version_slug_idx": {
+          "name": "_guide_templates_v_version_version_slug_idx",
+          "columns": [
+            {
+              "expression": "version_slug",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "_locale",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "_guide_templates_v_locales_locale_parent_id_unique": {
           "name": "_guide_templates_v_locales_locale_parent_id_unique",
           "columns": [
@@ -18039,6 +18105,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "935d58d6-582e-43db-b477-a0934c198dac",
+  "id": "b1f1dd64-f9ea-4db2-a5f5-4f98defe0455",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

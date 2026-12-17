@@ -1,5 +1,6 @@
 'use client';
 
+import type { PrintVariant } from '@/app/(app)/shared/components/directory-print/print-options';
 import { I18nextProvider } from 'react-i18next';
 
 import {
@@ -33,9 +34,15 @@ export type GuidePdfResult =
 export async function outputGuidePdf(
   made: MadeGuide,
   output: GuidePdfOutput,
-  options: { language: string; defaultLocale: string; logoUrl?: string },
+  options: {
+    language: string;
+    defaultLocale: string;
+    logoUrl?: string;
+    /** The print template; default the phone book (`line-listing`). */
+    layout?: PrintVariant;
+  },
 ): Promise<GuidePdfResult> {
-  const { language, defaultLocale, logoUrl } = options;
+  const { language, defaultLocale, logoUrl, layout = 'line-listing' } = options;
   const printI18n = await createPrintI18nInstance(language, defaultLocale, [
     'page-list',
     'guides',
@@ -48,7 +55,7 @@ export async function outputGuidePdf(
             made,
             printI18n.getFixedT(language, 'guides') as GuidePdfTranslate,
           )}
-          variant="line-listing"
+          variant={layout}
           columnFlow="rows"
           fontSizeMode="default"
           currentDomain={withCustomBasePathAppendedToDomain(

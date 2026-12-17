@@ -21,7 +21,7 @@ import {
 } from '@/payload/services/guides';
 import { getStateRegions } from '@/payload/services/stateRegions';
 import { mapWithLimit } from '@/utilities/mapWithLimit';
-import { ONE_DAY, ONE_HOUR, withCache } from '@/utilities/withCache';
+import { ONE_DAY, withCache } from '@/utilities/withCache';
 
 import {
   CHECK_READY_MADE_GUIDES_TASK,
@@ -38,12 +38,6 @@ const READY_MADE_CONCURRENCY = 3;
 
 /** Outlives a missed night; the next run replaces it. */
 const READY_TTL = 3 * ONE_DAY;
-
-/**
- * Made ready-made guides stay until after the next nightly run, so a
- * ready-made download in the default locale never waits for the search.
- */
-const READY_CONTENT_TTL = 26 * ONE_HOUR;
 
 export type ReadyMadeSummary = {
   tenants: number;
@@ -78,15 +72,15 @@ async function store(
 /**
  * Checks one tenant's ready-made guides (docs/guides.md, "Ready-made
  * guides"): makes each published guide for each of its ready-made areas in
- * the tenant's default locale, keeping the made guide cached
- * (`guide_content`, 26 h) and storing which pairs have places
- * (`guide_ready:<tenant>`). Then stores the area lookup for the tenant's
+ * the tenant's default locale and stores which pairs have places
+ * (`guide_ready:<tenant>`). The made guides are not cached: visitors'
+ * downloads and guide pages cache what they make. Then stores the area lookup for the tenant's
  * states (`guide_area_lookup:<tenant>`). A failing pair keeps its last
  * result; a failing state is left out of the lookup.
  */
 export async function checkTenantReadyMadeGuides(
   tenantId: string,
-  /** After a save: reuse made guides, search only new or expired pairs. */
+  /** After a save: reuse guides visitors made, search only the others. */
   cached = false,
 ): Promise<Omit<ReadyMadeSummary, 'tenants'>> {
   const payload = await getPayloadSingleton();
@@ -159,7 +153,7 @@ export async function checkTenantReadyMadeGuides(
         : null;
       if (!body) return;
       const guide = await resolveGuide(tenantId, locale, body, {
-        ttl: READY_CONTENT_TTL,
+        store: false,
         refresh: !cached,
       });
       if (!guide) throw new Error('Norse-API returned no guide');

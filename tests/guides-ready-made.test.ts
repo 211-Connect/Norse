@@ -157,6 +157,8 @@ const data: GuidesData = {
       description: '',
       image: null,
       showOnHome: true,
+      slug: 'guide',
+      aliases: [],
       sections: [],
     },
     {
@@ -165,6 +167,8 @@ const data: GuidesData = {
       description: '',
       image: null,
       showOnHome: true,
+      slug: 'guide',
+      aliases: [],
       sections: [],
     },
   ],
