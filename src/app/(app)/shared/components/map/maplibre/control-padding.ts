@@ -5,7 +5,7 @@ export const MAP_CONTROL_ATTRIBUTE = 'data-map-control';
 const BASE_PADDING = 40;
 const CLEARANCE = 12;
 const MAX_SHARE_PER_AXIS = 0.8;
-const CLEAR_BORDER_SHARE = 0.25;
+const CLEAR_BORDER_SHARE = 0.09;
 const CONTROL_SELECTOR = `[${MAP_CONTROL_ATTRIBUTE}], .maplibregl-ctrl-attrib`;
 
 type Box = Pick<DOMRect, 'top' | 'bottom' | 'left' | 'right'>;

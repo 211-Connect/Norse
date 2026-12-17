@@ -51,7 +51,7 @@ test('the call string (cache key) carries town', () => {
 test('line: applied from location_used, offer from location_note, none otherwise', () => {
   assert.deepEqual(
     typedTownLine({ location_used: { source: 'query', region: spokane } }),
-    { kind: 'applied', place: 'Spokane' },
+    { kind: 'applied', place: 'Spokane', state: 'WA' },
   );
   const offer = typedTownLine({
     location_note: {

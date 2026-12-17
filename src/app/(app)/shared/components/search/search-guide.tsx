@@ -435,19 +435,17 @@ export function SearchGuideFromUrl({
     question!.none_of_these &&
     question!.options.some((o) => o.parameter === 'needs');
   const showBar = picks.length > 0 || (onPage && canSkip);
-  const showMore = question &&
-    (hiddenCount > 0 || foldsOther) &&
-    (picks.length === 0 || confirmsPreticks) && (
-      <Button
-        variant="link"
-        type="button"
-        className="h-auto min-h-11 shrink-0 justify-self-start self-start px-1 text-base font-semibold underline max-sm:text-sm"
-        data-testid="show-more-options"
-        onClick={() => setShowAll(true)}
-      >
-        {hiddenCount > 0 ? `Show more (${hiddenCount})` : 'Show more'}
-      </Button>
-    );
+  const showMore = question && (hiddenCount > 0 || foldsOther) && (
+    <Button
+      variant="link"
+      type="button"
+      className="h-auto min-h-11 shrink-0 justify-self-start self-start px-1 text-base font-semibold underline max-sm:text-sm"
+      data-testid="show-more-options"
+      onClick={() => setShowAll(true)}
+    >
+      {hiddenCount > 0 ? `Show more (${hiddenCount})` : 'Show more'}
+    </Button>
+  );
   const nothingFits = nothingFitsOf(v2, needs, notNeeded);
   const finished =
     Boolean(data) &&

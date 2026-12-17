@@ -178,14 +178,14 @@ test.describe('v2 results: walk notes 12-09', () => {
     });
   }
 
-  test('12-16 no left column: desktop filters sit behind Sort and filter', async ({
+  test('12-16 no left column: desktop filters sit behind Filter', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(searchUrl());
     await waitForSearchResultsSettled(page);
     await expect(page.getByTestId('filter-group-toggle')).toHaveCount(0);
-    await page.getByRole('button', { name: /^sort and filter$/i }).click();
+    await page.getByRole('button', { name: /^filter$/i }).click();
     await expect(
       page.locator('button[role=checkbox]:visible').first(),
     ).toBeAttached();

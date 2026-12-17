@@ -75,7 +75,10 @@ test('crisis results: Show fewer sits after the extra lines', () => {
 test('the Matches select shares its row with Sort and filter on a phone', () => {
   const src = read('results-toolbar-v2.tsx');
   assert.match(src, /\{matches\}<\/div>\s*<ToolbarFilterButton labelled \/>/);
-  assert.doesNotMatch(src, /ResultsSortV2/);
+  assert.doesNotMatch(
+    src.slice(src.indexOf('data-sticky-top')),
+    /ResultsSortV2|filterOnly/,
+  );
   assert.doesNotMatch(
     read('matches-select.tsx'),
     /max-md:hidden"\s+data-testid="matches-select"|hidden md:/,

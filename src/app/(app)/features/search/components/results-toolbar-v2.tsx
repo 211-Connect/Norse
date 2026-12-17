@@ -17,6 +17,7 @@ import { useTabScrollMemory } from '../v2/use-tab-scroll-memory';
 import { RESULTS_BAR_BOTTOM_VAR } from '../v2/results-bar-offset';
 import { MatchesSelect } from './matches-select';
 import { NeedTabsFailedNotice } from './need-tabs-failed-notice';
+import { ResultsSortV2 } from './results-sort-v2';
 import { ToolbarFilterButton } from './toolbar-filter-button';
 
 const BAR_RAISE_PX = 10;
@@ -60,7 +61,8 @@ export function ResultsToolbarV2({ tools }: { tools: ReactNode }) {
       >
         <NeedTabsFailedNotice failed={failed === true} />
         <div className="flex min-w-0">{matches}</div>
-        <ToolbarFilterButton labelled />
+        <ResultsSortV2 />
+        <ToolbarFilterButton labelled filterOnly />
         <div className="ml-auto flex shrink-0 items-center gap-2">{tools}</div>
       </div>,
       host,

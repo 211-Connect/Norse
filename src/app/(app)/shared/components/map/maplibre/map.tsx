@@ -23,11 +23,7 @@ import { useAtomValue, useSetAtom } from 'jotai';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { cameraDuration } from './camera-duration';
-import {
-  isInsidePadding,
-  measureControlPadding,
-  withClearBorder,
-} from './control-padding';
+import { measureControlPadding, withClearBorder } from './control-padding';
 import { createPortal, flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
@@ -47,7 +43,6 @@ import { isValidCoordinate } from '@/utils/isValidCoordinate';
 
 import { pagerCardIds, pagerLabel, stepPager } from './pin-pager';
 import { useLocationBubble } from './use-location-bubble';
-import { useRestedValue } from './use-rested-value';
 import { forgetCamera, keepCamera, keptCamera } from './kept-camera';
 import { MapErrorFallback } from '../map-error-fallback';
 import {
@@ -110,8 +105,7 @@ const createLocationMarker = (kind: LocationKind, asDot: boolean) => {
 
 /** What a reader does to the map, as opposed to a fit or a popup moving it. */
 /** Waits out the gap between two cards so the map does not bounce back and forth. */
-const HOVER_RESTORE_DELAY_MS = 150;
-const HOVER_EASE_MS = 700;
+const CARD_EASE_MS = 700;
 const FIRST_FRAME_WAIT_MS = 4000;
 const ATTRIBUTION_OPEN_MS = 5000;
 
@@ -256,7 +250,8 @@ export function Map({
   const setPinPageRequest = useSetAtom(pinPageRequestAtom);
   const setResultsView = useSetAtom(resultsViewAtom);
   const hoveredCardId = useAtomValue(hoveredCardIdAtom);
-  const restedCardId = useRestedValue(hoveredCardId);
+  const openCardId = useAtomValue(openCardIdAtom);
+  const shownCardIdRef = useRef<string | null>(null);
   // A circle is known by its place: the uploaded locations outlive a page change.
   const pointsByPlaceRef = useRef(new globalThis.Map<string, MarkerDef>());
   const lastFitKeyRef = useRef<string | null>(null);
@@ -264,13 +259,11 @@ export function Map({
   // the map by then keeps their view.
   const lastMarkersKeyRef = useRef<string | null>(null);
   const userInteractedRef = useRef(false);
-  const movedDuringHoverRef = useRef(false);
+  const movedWhileOpenRef = useRef(false);
   const restoringOriginRef = useRef<unknown>(null);
-  const hoverRestoreRef = useRef<{
+  const cardRestoreRef = useRef<{
     center: maplibregl.LngLat;
     zoom: number;
-    bounds: maplibregl.LngLatBounds;
-    visible: maplibregl.LngLatBounds;
   } | null>(null);
   const frameKeyRef = useRef(frameKey);
   const framedKeyRef = useRef<string | null>(null);
@@ -317,7 +310,7 @@ export function Map({
     zoomTo: number | undefined,
   ) => {
     const map: maplibregl.Map | null = mapLibreMap.current;
-    if (!isV2 || !map || !center) return HOVER_EASE_MS;
+    if (!isV2 || !map || !center) return CARD_EASE_MS;
     const from = map.project(map.getCenter());
     const to = map.project(center);
     const { clientWidth, clientHeight } = map.getContainer();
@@ -430,7 +423,7 @@ export function Map({
     const frame = lastFrameRef.current;
     if (!frame) return;
 
-    hoverRestoreRef.current = null;
+    cardRestoreRef.current = null;
     restoringOriginRef.current = null;
     forgetCamera();
     fitFrame(frame.bounds, frame.options, true);
@@ -614,7 +607,7 @@ export function Map({
     const container = mapContainer.current;
     const markInteraction = () => {
       userInteractedRef.current = true;
-      movedDuringHoverRef.current = true;
+      movedWhileOpenRef.current = true;
     };
     for (const type of INTERACTION_EVENTS) {
       container?.addEventListener(type, markInteraction, { passive: true });
@@ -926,8 +919,8 @@ export function Map({
         if (!frame || !map.style) return;
 
         const camera = map.cameraForBounds(frame.bounds, frame.options);
-        const isHoverMove = Boolean(
-          hoverRestoreRef.current || restoringOriginRef.current,
+        const isCardMove = Boolean(
+          cardRestoreRef.current || restoringOriginRef.current,
         );
         if (!camera?.center || camera.zoom === undefined) return;
 
@@ -936,7 +929,7 @@ export function Map({
         const isMoved =
           Math.abs(map.getZoom() - camera.zoom) > OFF_FRAME_ZOOM ||
           Math.hypot(home.x - here.x, home.y - here.y) > OFF_FRAME_PX;
-        setOffFrame(userInteractedRef.current && !isHoverMove && isMoved);
+        setOffFrame(userInteractedRef.current && !isCardMove && isMoved);
       });
     map.on('moveend', check);
     return () => {
@@ -1004,57 +997,6 @@ export function Map({
       mapContainer.current?.setAttribute('data-linked-place', placeKey);
     }
 
-    const isRested = hoveredCardId === restedCardId;
-    if (isRested && hoveredCardId) restoringOriginRef.current = null;
-
-    if (isRested && point && isValidCoordinate(point.coordinates)) {
-      const [targetLng, targetLat] = point.coordinates as [number, number];
-      const target: [number, number] = [targetLng, targetLat];
-      const padding = measureControlPadding(mapContainer.current);
-      const { clientWidth: width, clientHeight: height } = map.getContainer();
-      if (
-        !hoverRestoreRef.current &&
-        !isInsidePadding(map.project(target), { width, height }, padding)
-      ) {
-        movedDuringHoverRef.current = false;
-        hoverRestoreRef.current = {
-          center: map.getCenter(),
-          zoom: map.getZoom(),
-          bounds: map.getBounds(),
-          visible: new LngLatBounds(
-            map.unproject([padding.left ?? 0, height - (padding.bottom ?? 0)]),
-            map.unproject([width - (padding.right ?? 0), padding.top ?? 0]),
-          ),
-        };
-      }
-      const origin = hoverRestoreRef.current;
-      if (origin) {
-        if (origin.visible.contains(target)) {
-          map.easeTo({
-            center: origin.center,
-            zoom: origin.zoom,
-            duration: moveDuration(origin.center, origin.zoom),
-          });
-        } else {
-          const reach = new LngLatBounds(
-            origin.visible.getSouthWest(),
-            origin.visible.getNorthEast(),
-          ).extend(target);
-          const wider = map.cameraForBounds(reach, {
-            padding: framePadding(),
-            maxZoom: origin.zoom,
-          });
-          if (wider?.zoom !== undefined && wider.center) {
-            map.easeTo({
-              center: wider.center,
-              zoom: wider.zoom,
-              duration: moveDuration(wider.center, wider.zoom),
-            });
-          }
-        }
-      }
-    }
-
     const container = mapContainer.current;
     const publishPixel = () => {
       if (!point || !isValidCoordinate(point.coordinates)) return;
@@ -1073,44 +1015,66 @@ export function Map({
       mapContainer.current?.removeAttribute('data-linked-place');
       setLinkedPlace(map, null);
     };
-  }, [hoveredCardId, restedCardId, points, isMapLoaded, isFramed]);
+  }, [hoveredCardId, points, isMapLoaded, isFramed]);
 
   useEffect(() => {
     const map: maplibregl.Map | null = mapLibreMap.current;
-    if (!map || !isMapLoaded) return;
-    const hoveredPoint = restedCardId
-      ? findLinkedPoint(points ?? [], restedCardId)
+    if (!map || !isMapLoaded || (isGated && !isFramed)) return;
+    const point = openCardId
+      ? findLinkedPoint(points ?? [], openCardId)
       : undefined;
-    if (hoveredPoint && isValidCoordinate(hoveredPoint.coordinates)) return;
 
-    const timer = window.setTimeout(() => {
-      const origin = hoverRestoreRef.current;
-      if (!origin) return;
-
-      if (movedDuringHoverRef.current) {
-        hoverRestoreRef.current = null;
-        return;
+    if (point && isValidCoordinate(point.coordinates)) {
+      if (shownCardIdRef.current === openCardId) return;
+      shownCardIdRef.current = openCardId;
+      restoringOriginRef.current = null;
+      if (!cardRestoreRef.current) {
+        movedWhileOpenRef.current = false;
+        cardRestoreRef.current = {
+          center: map.getCenter(),
+          zoom: map.getZoom(),
+        };
       }
-      restoringOriginRef.current = origin;
-      const finish = (event: { restoring?: unknown }) => {
-        if (event.restoring !== origin) return;
-        map.off('moveend', finish);
-        if (restoringOriginRef.current !== origin) return;
-        restoringOriginRef.current = null;
-        hoverRestoreRef.current = null;
-      };
-      map.on('moveend', finish);
-      map.easeTo(
-        {
-          center: origin.center,
-          zoom: origin.zoom,
-          duration: moveDuration(origin.center, origin.zoom),
-        },
-        { restoring: origin },
-      );
-    }, HOVER_RESTORE_DELAY_MS);
-    return () => window.clearTimeout(timer);
-  }, [restedCardId, points, isMapLoaded]);
+      const target = point.coordinates as [number, number];
+      const camera = map.cameraForBounds(new LngLatBounds(target, target), {
+        padding: framePadding(),
+        maxZoom: map.getZoom(),
+      });
+      if (camera?.center) {
+        map.easeTo({
+          center: camera.center,
+          zoom: map.getZoom(),
+          duration: moveDuration(camera.center, map.getZoom()),
+        });
+      }
+      return;
+    }
+
+    shownCardIdRef.current = null;
+    const origin = cardRestoreRef.current;
+    if (!origin) return;
+    if (movedWhileOpenRef.current) {
+      cardRestoreRef.current = null;
+      return;
+    }
+    restoringOriginRef.current = origin;
+    const finish = (event: { restoring?: unknown }) => {
+      if (event.restoring !== origin) return;
+      map.off('moveend', finish);
+      if (restoringOriginRef.current !== origin) return;
+      restoringOriginRef.current = null;
+      cardRestoreRef.current = null;
+    };
+    map.on('moveend', finish);
+    map.easeTo(
+      {
+        center: origin.center,
+        zoom: origin.zoom,
+        duration: moveDuration(origin.center, origin.zoom),
+      },
+      { restoring: origin },
+    );
+  }, [openCardId, points, isMapLoaded, isFramed]);
 
   useEffect(() => {
     const map: maplibregl.Map | null = mapLibreMap.current;
@@ -1256,7 +1220,11 @@ export function Map({
       }
       map.addSource(SEARCH_AREA_SOURCE_ID, {
         type: 'geojson',
-        data: { type: 'Feature', geometry: normalized as any, properties: {} },
+        data: {
+          type: 'Feature',
+          geometry: normalized as any,
+          properties: {},
+        },
       });
       map.addLayer(
         {

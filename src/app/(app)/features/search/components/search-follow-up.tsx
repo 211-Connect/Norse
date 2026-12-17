@@ -378,7 +378,7 @@ export const valueOfLabel = (q: V2Question, label: string) =>
 
 const refineCollapsedAtom = atom<boolean | null>(null);
 const PINNED =
-  'fixed inset-x-0 z-[29] flex max-h-[calc(100dvh-8rem)] flex-col overflow-y-auto overscroll-contain rounded-b-lg border border-t-0 bg-white shadow-md animate-in slide-in-from-top-4 fade-in duration-200 motion-reduce:animate-none print:hidden';
+  'fixed inset-x-0 z-[29] flex flex-col rounded-b-lg [@media(max-height:560px)]:max-h-[calc(100dvh-8rem)] [@media(max-height:560px)]:overflow-y-auto border border-t-0 bg-white shadow-md animate-in slide-in-from-top-4 fade-in duration-200 motion-reduce:animate-none print:hidden';
 
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 const PHONE_QUERY = '(max-width: 767.98px)';
@@ -497,6 +497,7 @@ function useQuestionPin(
 
 function useClippedInert() {
   const ref = useRef<HTMLDivElement>(null);
+  const [clippedCount, setClippedCount] = useState(0);
   useLayoutEffect(() => {
     const group = ref.current;
     if (!group) return;
@@ -504,16 +505,19 @@ function useClippedInert() {
       const items = Array.from(group.children) as HTMLElement[];
       const clips = getComputedStyle(group).overflowY === 'hidden';
       const firstTop = items[0]?.offsetTop ?? 0;
+      let clipped = 0;
       for (const item of items) {
         item.inert = clips && item.offsetTop > firstTop + item.offsetHeight / 2;
+        if (item.inert && item.dataset.testid === 'option-card') clipped += 1;
       }
+      setClippedCount(clipped);
     };
     mark();
     const observer = new ResizeObserver(mark);
     observer.observe(group);
     return () => observer.disconnect();
   });
-  return ref;
+  return [ref, clippedCount] as const;
 }
 
 export function useFollowUpSafety() {
@@ -623,7 +627,7 @@ export function SearchRefineQuestion({
   useEffect(() => {
     if (mine && !pin.pinned) setCollapsed(false);
   }, [question.id, mine]);
-  const optionsRef = useClippedInert();
+  const [optionsRef, clippedCount] = useClippedInert();
   const questionRef = useRef<HTMLHeadingElement>(null);
   const moveFocus = useRef(false);
   const lastQuestionId = useRef(question.id);
@@ -838,7 +842,6 @@ export function SearchRefineQuestion({
     : withShortAreaName(question, (code) => needLabels.get(code));
   const titleId = `refine-question-${slot}`;
   const closed = expandable && !expanded;
-  const wraps = blocking || strip;
 
   return (
     <div
@@ -928,7 +931,7 @@ export function SearchRefineQuestion({
                       data-testid="refine-expand"
                     >
                       {expanded
-                        ? t('v2_collapse', 'Collapse')
+                        ? t('v2_collapse', 'Click to collapse')
                         : t('v2_click_to_expand', 'Click to expand')}
                     </span>
                   )}
@@ -945,87 +948,96 @@ export function SearchRefineQuestion({
             className={cn(
               'flex flex-col gap-2 md:gap-3',
               folded && 'hidden',
-              line && 'min-w-0 flex-1',
+              closedForm && 'min-w-0 flex-1',
+              strip && 'max-md:basis-full',
             )}
           >
-            <div
-              ref={optionsRef}
-              role="group"
-              aria-labelledby={titleId}
-              className={cn(
-                'flex flex-col gap-2',
-                closedForm && 'flex-row flex-wrap items-center',
-                line &&
-                  !wraps &&
-                  'h-11 overflow-hidden [&_button]:whitespace-nowrap',
-                line && 'max-md:[&_button]:text-sm',
-                !closedForm &&
-                  'grid grid-cols-2 [&>:not([data-testid=option-card])]:col-span-2',
-                closedForm && '[&>*]:relative [&>*]:z-10',
-              )}
-            >
-              {(line && question.id.startsWith('broaden:')
-                ? question.answers
-                : shownAnswers
-              ).map((option) => {
-                const on = picks.includes(option.label);
-                return (
-                  <OptionCard key={option.label} className={style.button}>
-                    <button
+            <div className={cn(closedForm && 'flex items-center gap-2')}>
+              <div
+                ref={optionsRef}
+                role="group"
+                aria-labelledby={titleId}
+                className={cn(
+                  'flex flex-col gap-2',
+                  closedForm &&
+                    'relative h-11 min-w-0 flex-1 flex-row flex-wrap items-center overflow-hidden [&_button]:whitespace-nowrap',
+                  line && 'max-md:[&_button]:text-sm',
+                  !closedForm &&
+                    'grid grid-cols-2 [&>:not([data-testid=option-card])]:col-span-2',
+                  closedForm && '[&>*]:relative [&>*]:z-10',
+                )}
+              >
+                {(line && question.id.startsWith('broaden:')
+                  ? question.answers
+                  : shownAnswers
+                ).map((option) => {
+                  const on = picks.includes(option.label);
+                  return (
+                    <OptionCard key={option.label} className={style.button}>
+                      <button
+                        type="button"
+                        disabled={isPending}
+                        aria-pressed={question.multi || on ? on : undefined}
+                        className={cn(
+                          'group flex min-h-11 w-full cursor-pointer rounded-lg bg-transparent px-2 py-2.5 text-left text-base font-medium',
+                          question.multi || on
+                            ? 'items-start gap-2'
+                            : 'flex-col items-start justify-center',
+                        )}
+                        onClick={() =>
+                          question.multi
+                            ? toggle(option.label)
+                            : answer([option.label])
+                        }
+                      >
+                        {(on || (question.multi && !closedForm)) && (
+                          <PickMark on={on} />
+                        )}
+                        <span className="flex min-w-0 flex-1 flex-col">
+                          {line
+                            ? shortOptionName(option, i18n.language)
+                            : option.label}
+                        </span>
+                      </button>
+                    </OptionCard>
+                  );
+                })}
+                {!closedForm && showMore}
+                {(!v2 || v2.allow_other) && !foldsOther && !closedForm && (
+                  <OtherBox
+                    placeholder={
+                      v2
+                        ? t('v2_other_own', 'Other: type your own')
+                        : t('v2_tell_us', 'Tell us in your own words')
+                    }
+                    onSubmit={submitOther}
+                  />
+                )}
+                <p className="sr-only" role="status">
+                  {picks.length > 0 ? `${picks.length} picked.` : ''}
+                </p>
+                {!closedForm && picks.length === 0 && canSayNone && (
+                  <div className="flex w-full">
+                    <Button
+                      variant="outline"
                       type="button"
                       disabled={isPending}
-                      aria-pressed={question.multi || on ? on : undefined}
-                      className={cn(
-                        'group flex min-h-11 w-full cursor-pointer rounded-lg bg-transparent px-2 py-2.5 text-left text-base font-medium',
-                        question.multi || on
-                          ? 'items-start gap-2'
-                          : 'flex-col items-start justify-center',
-                      )}
-                      onClick={() =>
-                        question.multi
-                          ? toggle(option.label)
-                          : answer([option.label])
-                      }
+                      className="border-control-border h-auto min-h-11 rounded-lg bg-white px-4 text-sm font-semibold"
+                      data-testid="refine-none"
+                      onClick={() => answer([], 'none')}
                     >
-                      {(on || (question.multi && !closedForm)) && (
-                        <PickMark on={on} />
-                      )}
-                      <span className="flex min-w-0 flex-1 flex-col">
-                        {line
-                          ? shortOptionName(option, i18n.language)
-                          : option.label}
-                      </span>
-                    </button>
-                  </OptionCard>
-                );
-              })}
-              {!closedForm && showMore}
-              {(!v2 || v2.allow_other) && !foldsOther && !closedForm && (
-                <OtherBox
-                  placeholder={
-                    v2
-                      ? t('v2_other_own', 'Other: type your own')
-                      : t('v2_tell_us', 'Tell us in your own words')
-                  }
-                  onSubmit={submitOther}
-                />
-              )}
-              <p className="sr-only" role="status">
-                {picks.length > 0 ? `${picks.length} picked.` : ''}
-              </p>
-              {!closedForm && picks.length === 0 && canSayNone && (
-                <div className="flex w-full">
-                  <Button
-                    variant="outline"
-                    type="button"
-                    disabled={isPending}
-                    className="border-control-border h-auto min-h-11 rounded-lg bg-white px-4 text-sm font-semibold"
-                    data-testid="refine-none"
-                    onClick={() => answer([], 'none')}
-                  >
-                    None of these
-                  </Button>
-                </div>
+                      None of these
+                    </Button>
+                  </div>
+                )}
+              </div>
+              {closedForm && clippedCount > 0 && (
+                <span
+                  className="shrink-0 text-sm font-semibold"
+                  data-testid="refine-more-count"
+                >
+                  +{clippedCount}
+                </span>
               )}
             </div>
             <p className="text-sm empty:hidden" role="status">

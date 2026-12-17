@@ -132,7 +132,7 @@ test.describe('Skyler walk 2 at 390px', () => {
     }
   });
 
-  test('results bar order: Sort, Matches, Filter', async ({ page }) => {
+  test('results bar order: Matches, Sort, Filter', async ({ page }) => {
     await page.goto(searchUrl('food and rent'), { waitUntil: 'networkidle' });
     const bar = page.getByTestId('results-bar');
     await expect(bar).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
@@ -151,7 +151,7 @@ test.describe('Skyler walk 2 at 390px', () => {
       await x(matches),
       await x(filter),
     ];
-    expect(sortX).toBeLessThan(matchesX);
-    expect(matchesX).toBeLessThan(filterX);
+    expect(matchesX).toBeLessThan(sortX);
+    expect(sortX).toBeLessThan(filterX);
   });
 });

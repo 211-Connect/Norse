@@ -15,8 +15,10 @@ import { useFilterActions } from './filter/use-filter-actions';
 
 export function ToolbarFilterButton({
   labelled = false,
+  filterOnly = false,
 }: {
   labelled?: boolean;
+  filterOnly?: boolean;
 }) {
   const { t } = useTranslation();
   const { t: tSearch } = useTranslation('page-search');
@@ -46,7 +48,9 @@ export function ToolbarFilterButton({
       <Filter className="size-4" aria-hidden="true" />
       {labelled && (
         <span>
-          {tSearch('sort_and_filter', 'Sort and filter')}
+          {filterOnly
+            ? t('search.filter', 'Filter')
+            : tSearch('sort_and_filter', 'Sort and filter')}
           {activeCount > 0 && ` (${activeCount})`}
         </span>
       )}

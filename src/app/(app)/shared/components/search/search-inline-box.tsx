@@ -345,7 +345,12 @@ export function SearchInlineBox({
         </p>
       )}
       <div
-        className="flex w-full flex-wrap items-baseline gap-x-1 gap-y-1 text-sm"
+        className={cn(
+          'flex w-full items-baseline gap-x-1 gap-y-1 text-sm',
+          editingLocation
+            ? 'flex-wrap'
+            : 'whitespace-nowrap [&>*]:shrink-0 [&>button]:shrink',
+        )}
         data-testid="search-serving-sentence"
       >
         {editingLocation ? (

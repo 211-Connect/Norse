@@ -1,8 +1,10 @@
 {
   "need_tabs_failed": "Some tabs could not load",
-  "typed_town_applied": "We used {{place}} from your search.",
-  "typed_town_confirm": "Yes, that is right",
-  "typed_town_undo_saved": "Use {{place}} instead",
+  "typed_town_searching": "We're searching in {{place}}.",
+  "typed_town_searching_short": "Searching in {{place}}.",
+  "typed_town_confirm": "Yes, that's right",
+  "typed_town_yes_short": "Yes",
+  "typed_town_use": "Use {{place}}",
   "typed_town_undo": "Do not use this place",
   "typed_town_offer": "Did you mean",
   "spelling_corrected": "Showing results for {{query}}",

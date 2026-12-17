@@ -37,7 +37,21 @@ export function SpellingLine({
     <div className={RESULTS_NOTE_BOX} data-testid="spelling-line">
       <p role="status" className="text-base">
         {shownLead}
-        <b className="text-primary font-semibold break-all">{corrected}</b>
+        <Button
+          type="button"
+          variant="link"
+          className="text-primary h-auto min-h-6 p-0 text-left text-base font-bold break-all whitespace-normal underline"
+          onClick={() =>
+            onChange({
+              query: corrected,
+              query_label: corrected,
+              page: null,
+            })
+          }
+          data-testid="spelling-search-corrected"
+        >
+          {corrected}
+        </Button>
         {shownTail}
       </p>
       <p className="text-muted-foreground text-xs">

@@ -24,11 +24,11 @@ test('the location input is 16px on a phone, so iOS does not zoom the page', () 
   );
 });
 
-test('the framed area keeps a clear quarter of the visible map on each side', () => {
+test('the framed area keeps a narrow clear border of the visible map on each side', () => {
   const size = { width: 400, height: 600 };
   const padding = withClearBorder({ top: 120, bottom: 0 }, size);
-  assert.deepEqual(padding, { top: 240, bottom: 120, left: 100, right: 100 });
-  assert.equal(isInsidePadding({ x: 200, y: 200 }, size, padding), false);
+  assert.deepEqual(Object.values(padding).map(Math.round), [163, 43, 36, 36]);
+  assert.equal(isInsidePadding({ x: 200, y: 150 }, size, padding), false);
   assert.equal(isInsidePadding({ x: 200, y: 360 }, size, padding), true);
 });
 

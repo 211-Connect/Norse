@@ -98,6 +98,9 @@
     "query_at_limit": "You reached the limit of 500 characters."
   },
   "call_to_action": {
+    "click_for_more": "Click to show more",
+    "tap_for_more": "Tap to show more",
+    "visit_page": "Visit page",
     "open_full_page": "Open full page",
     "see_less": "See less",
     "call": "Call",
@@ -418,7 +421,7 @@
   "v2_other_own": "Other: type your own",
   "v2_click_to_expand": "Click to expand",
   "v2_expand": "Expand",
-  "v2_collapse": "Collapse",
+  "v2_collapse": "Click to collapse",
   "v2_strip_how_soon": "How soon?",
   "v2_strip_anything_else": "Anything else?",
   "v2_strip_which_help": "Which {{area}} help?",

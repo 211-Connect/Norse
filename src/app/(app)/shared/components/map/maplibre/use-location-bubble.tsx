@@ -1,5 +1,5 @@
-import { MapPin } from 'lucide-react';
-import { Popup } from 'maplibre-gl';
+import { Plus } from 'lucide-react';
+import { Marker, Popup } from 'maplibre-gl';
 import type { Map as MapLibreMap, MapMouseEvent } from 'maplibre-gl';
 import { useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
@@ -46,13 +46,23 @@ export function useLocationBubble(
         closeOnClick: false,
         focusAfterOpen: false,
         maxWidth: 'none',
+        anchor: 'bottom',
+        offset: 12,
         className: 'pin-card-popup',
       })
         .setLngLat(coordinates)
         .setDOMContent(element);
       const resized = new ResizeObserver(() => popup.setLngLat(coordinates));
       resized.observe(element);
+      const dot = document.createElement('div');
+      dot.className =
+        'bg-primary size-3.5 rounded-full border-2 border-white shadow';
+      dot.dataset.testid = 'location-dot';
+      const marker = new Marker({ element: dot })
+        .setLngLat(coordinates)
+        .addTo(map);
       popup.on('close', () => {
+        marker.remove();
         resized.disconnect();
         setBubble((current) => (current?.popup === popup ? null : current));
       });
@@ -66,10 +76,12 @@ export function useLocationBubble(
 
     map.on('click', offer);
     map.on('dblclick', remove);
+    map.on('movestart', remove);
     document.addEventListener('keydown', onKeyDown);
     return () => {
       map.off('click', offer);
       map.off('dblclick', remove);
+      map.off('movestart', remove);
       document.removeEventListener('keydown', onKeyDown);
       remove();
     };
@@ -80,14 +92,15 @@ export function useLocationBubble(
     createPortal(
       <Button
         type="button"
+        variant="outline"
         data-testid="location-bubble"
-        className="min-h-11 gap-1 shadow-md"
+        className="text-primary min-h-11 gap-1 rounded-full bg-white font-semibold shadow-md"
         onClick={() => {
           bubble.popup.remove();
           onAdd?.(bubble.coordinates);
         }}
       >
-        <MapPin className="size-4" aria-hidden="true" />
+        <Plus className="size-4" aria-hidden="true" />
         {t('search.add_location_here', {
           defaultValue: 'Add your location here',
         })}

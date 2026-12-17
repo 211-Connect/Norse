@@ -243,85 +243,18 @@ test.describe('v2 results: map pin and result card', () => {
     await expect(map).not.toHaveAttribute('data-linked-place', /.+/);
   });
 
-  test('hovering a card whose pin is off the map widens the map, and leaving restores the exact view', async ({
-    page,
-  }) => {
-    test.slow();
+  test('hovering a card never moves the map', async ({ page }) => {
     await openResults(page);
     const map = getSearchMap(page);
-    const view = async () => ({
-      center: await map.getAttribute('data-map-center'),
-      zoom: Number(await map.getAttribute('data-map-zoom')),
-    });
-    const expectView = (
-      actual: Awaited<ReturnType<typeof view>>,
-      expected: typeof actual,
-    ) => {
-      const [lng0, lat0] = expected.center!.split(',').map(Number);
-      const [lng1, lat1] = actual.center!.split(',').map(Number);
-      expect(Math.abs(lng1 - lng0)).toBeLessThan(1e-9);
-      expect(Math.abs(lat1 - lat0)).toBeLessThan(1e-9);
-      expect(Math.abs(actual.zoom - expected.zoom)).toBeLessThan(1e-9);
-    };
-    const zoomIn = page.getByRole('button', { name: 'Zoom in' });
     await expect(map).toHaveAttribute('data-map-center', /.+/);
-    await zoomIn.click();
-    await zoomIn.click();
-    await zoomIn.click();
-    let last = '';
-    await expect
-      .poll(async () => {
-        const now = JSON.stringify(await view());
-        const settled = now === last;
-        last = now;
-        await page.waitForTimeout(500);
-        return settled;
-      })
-      .toBe(true);
+    const view = async () =>
+      `${await map.getAttribute('data-map-center')} ${await map.getAttribute('data-map-zoom')}`;
     const first = await view();
-    const box = (await map.boundingBox())!;
-
-    const total = await cards(page).count();
-    let widened = 0;
-    let stayed = 0;
-    for (let i = 0; i < Math.min(total, 14); i++) {
-      const card = cards(page).nth(i);
-      await card.scrollIntoViewIfNeeded();
-      await card.hover();
-      await page.mouse.move(5, 5);
-      await card.hover();
-      await expect(map).toHaveAttribute('data-linked-place', /.+/);
+    for (let i = 0; i < 6; i++) {
+      await cards(page).nth(i).scrollIntoViewIfNeeded();
+      await cards(page).nth(i).hover();
       await page.waitForTimeout(CAMERA_MOVE_MS);
-      const during = await view();
-      if (during.zoom < first.zoom - 0.01) {
-        widened++;
-        const [lng0, lat0] = first.center!.split(',').map(Number);
-        const [lng1, lat1] = during.center!.split(',').map(Number);
-        const place = await map.getAttribute('data-linked-place');
-        const [pinLng, pinLat] = place!.split(',').map(Number);
-        const scale = 512 * 2 ** during.zoom;
-        const mercatorY = (lat: number) =>
-          Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
-        const dx = ((pinLng - lng1) / 360) * scale;
-        const dy =
-          ((mercatorY(lat1) - mercatorY(pinLat)) / (2 * Math.PI)) * scale;
-        expect(Math.abs(dx)).toBeLessThan(box.width / 2);
-        expect(Math.abs(dy)).toBeLessThan(box.height / 2);
-        const originDx = ((lng0 - lng1) / 360) * scale;
-        const originDy =
-          ((mercatorY(lat1) - mercatorY(lat0)) / (2 * Math.PI)) * scale;
-        expect(Math.abs(originDx)).toBeLessThan(box.width / 2);
-        expect(Math.abs(originDy)).toBeLessThan(box.height / 2);
-      } else {
-        stayed++;
-        expectView(during, first);
-      }
-      await page.mouse.move(2, 2);
-      await expect(map).not.toHaveAttribute('data-linked-place', /.+/);
-      await page.waitForTimeout(CAMERA_MOVE_MS);
-      expectView(await view(), first);
+      expect(await view()).toBe(first);
     }
-    expect(widened).toBeGreaterThan(0);
-    expect(stayed).toBeGreaterThan(0);
   });
 });

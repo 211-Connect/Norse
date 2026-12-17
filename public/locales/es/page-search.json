@@ -1,8 +1,10 @@
 {
   "need_tabs_failed": "No se pudieron cargar algunas pestañas",
-  "typed_town_applied": "Usamos {{place}} de su búsqueda.",
+  "typed_town_searching": "Estamos buscando en {{place}}.",
+  "typed_town_searching_short": "Buscando en {{place}}.",
   "typed_town_confirm": "Sí, es correcto",
-  "typed_town_undo_saved": "Usar {{place}} en su lugar",
+  "typed_town_yes_short": "Sí",
+  "typed_town_use": "Usar {{place}}",
   "typed_town_undo": "No usar este lugar",
   "typed_town_offer": "¿Quiso decir",
   "spelling_corrected": "Mostrando resultados de {{query}}",

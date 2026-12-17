@@ -144,7 +144,9 @@ export function FilterPanel({
         {toolbar
           ? sheet(
               <div className="flex flex-col gap-3 pt-2">
-                <ResultsSortV2 />
+                <div className="md:hidden">
+                  <ResultsSortV2 />
+                </div>
                 {ageFilter}
                 {renderFilters('sheet')}
               </div>,

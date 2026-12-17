@@ -102,7 +102,7 @@ function LegendArea() {
   );
 }
 
-/** As on the map: the point search's radius, a dashed yellow circle over a faint fill. */
+/** As on the map: the point search's radius, a dashed light blue circle over a faint fill. */
 function LegendRadius() {
   return (
     <span

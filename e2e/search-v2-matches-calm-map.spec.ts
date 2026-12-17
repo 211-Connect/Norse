@@ -109,25 +109,16 @@ test.describe('v2 results: Matches count and calm map', () => {
     expect(await moves(page)).toBe(0);
   });
 
-  test('a short hover does not move the map and a rest does', async ({
+  test('a resting hover does not move the map and a card click does', async ({
     page,
   }) => {
     await openMappedResults(page);
-    let index = SCROLLED_CARDS;
-    for (; index > 10; index--) {
-      await cards(page).nth(index).hover();
-      await page.waitForTimeout(LONGER_THAN_REST_MS);
-      if ((await moves(page)) > 0) break;
-    }
-    expect(await moves(page)).toBeGreaterThan(0);
-
-    await getSearchMap(page).hover();
-    await page.waitForTimeout(LONGER_THAN_REST_MS * 2);
-    const before = await moves(page);
-    await cards(page).nth(index).hover();
-    await page.waitForTimeout(150);
-    await getSearchMap(page).hover();
+    await cards(page).nth(SCROLLED_CARDS).hover();
     await page.waitForTimeout(LONGER_THAN_REST_MS);
-    expect(await moves(page)).toBe(before);
+    expect(await moves(page)).toBe(0);
+    await cards(page)
+      .nth(SCROLLED_CARDS)
+      .click({ position: { x: 4, y: 4 } });
+    await expect.poll(() => moves(page)).toBeGreaterThan(0);
   });
 });

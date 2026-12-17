@@ -100,6 +100,9 @@
     "query_at_limit": "Llegó al límite de 500 caracteres."
   },
   "call_to_action": {
+    "click_for_more": "Haga clic para ver más",
+    "tap_for_more": "Toque para ver más",
+    "visit_page": "Visitar página",
     "open_full_page": "Abrir página completa",
     "see_less": "Ver menos",
     "call": "Llamar",
@@ -414,7 +417,7 @@
   "v2_other_own": "Otro: escriba el suyo",
   "v2_click_to_expand": "Haga clic para ampliar",
   "v2_expand": "Ampliar",
-  "v2_collapse": "Contraer",
+  "v2_collapse": "Haga clic para contraer",
   "v2_strip_how_soon": "¿Para cuándo?",
   "v2_strip_anything_else": "¿Algo más?",
   "v2_strip_which_help": "¿Qué ayuda de {{area}}?",

@@ -76,14 +76,17 @@ export function ActionButtonsComponent({
       variant: compact ? 'highlight' : viewDetailsButtonVariant,
     }),
   );
-  const detailsLink = compact ? (
-    <CardOpenButton
-      cardId={result._id}
-      name={result.name}
+  const detailsLink = (
+    <DetailsLink
+      result={result}
       className={detailsClassName}
+      text={
+        compact
+          ? appConfig.search.texts?.viewDetailsText ||
+            t('call_to_action.visit_page', { defaultValue: 'Visit page' })
+          : undefined
+      }
     />
-  ) : (
-    <DetailsLink result={result} className={detailsClassName} />
   );
 
   const withTooltip = (text: string, node: ReactNode, copyValue?: string) =>
@@ -105,6 +108,7 @@ export function ActionButtonsComponent({
 
   return (
     <div className="@container flex flex-col gap-2 print:hidden">
+      {compact && <CardOpenButton cardId={result._id} name={result.name} />}
       <div
         className={cn(
           'grid w-full gap-2',

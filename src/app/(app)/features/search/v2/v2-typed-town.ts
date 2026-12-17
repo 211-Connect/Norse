@@ -14,7 +14,7 @@ export function addTown(
 }
 
 export type TypedTownLine =
-  | { kind: 'applied'; place: string }
+  | { kind: 'applied'; place: string; state?: string }
   | { kind: 'offer'; places: V2LocationRegion[] };
 
 const MAX_OFFERS = 3;
@@ -38,7 +38,8 @@ export function typedTownLine(
     !used.town_lookup_failed &&
     used.region?.name
   ) {
-    return { kind: 'applied', place: used.region.name };
+    const { name, state } = used.region;
+    return { kind: 'applied', place: name, ...(state && { state }) };
   }
   return null;
 }
