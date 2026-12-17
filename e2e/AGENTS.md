@@ -60,6 +60,11 @@ config of the site under test, once per run. A site that does not answer fails
 the run. Use `isV2SearchEnabled()` from `e2e/helpers` to tell v2 from v1; do
 not add a setting the site publishes to the fixture.
 
+The helpers hide the v1/v2 differences, so one spec serves both: run a search
+with `submitSearch` (v2 runs a picked suggestion at once and asks guide
+questions, which it skips), open the facets with `openFilters`, read the total
+through `getResultTotalLocator` and page with `loadNextResults`.
+
 ### Arcjet bot protection
 
 Some hosts enforce Arcjet (a 403 for headless Chromium and for a client over
