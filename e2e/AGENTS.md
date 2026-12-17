@@ -391,8 +391,9 @@ list must pass on dev, because the alarm run uses it. Distances come from each
 result's own map point, and town and area outlines from `/api/region-area`.
 
 A test that is red because of the product is listed with its reason in
-`v2-api/known-failures.ts` and marked `test.fail`. It turns red when the product
-is fixed: then remove the line. Never loosen or skip a check.
+`v2-api/known-failures.ts` with the assertion it breaks, and marked `test.fail`.
+It turns red when the product is fixed (then remove the entry) and when it fails
+any other way, such as a 404. Never loosen or skip a check.
 
 `search-v2-api-alarm.spec.ts` (project `v2-api-alarm`) runs the same checks
 through a local proxy that breaks one thing at a time, and proves that a check

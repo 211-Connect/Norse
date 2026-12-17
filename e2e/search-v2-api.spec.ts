@@ -19,9 +19,20 @@ for (const site of sites) {
         const suffix = place ? ` [${place.label}]` : '';
         const title = `${site.key}: ${check.name}${suffix}`;
         test(title, async () => {
-          const reason = KNOWN_FAILURES[title];
-          test.fail(reason !== undefined, reason);
-          await check.run(TENANT_FIXTURES[site.key].baseUrl.dev, site, place);
+          const known = KNOWN_FAILURES[title];
+          test.fail(known !== undefined, known?.reason);
+          const run = check.run(
+            TENANT_FIXTURES[site.key].baseUrl.dev,
+            site,
+            place,
+          );
+          if (!known) return run;
+          const error = await run.then(
+            () => undefined,
+            (thrown: Error) => thrown,
+          );
+          if (error?.message.includes(known.assertion)) throw error;
+          if (error) console.error(`not the known failure: ${error.message}`);
         });
       }
     }
