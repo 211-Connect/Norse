@@ -137,8 +137,11 @@ export function MapLegend({
   searchReachMiles,
   className,
   searchRadiusMiles,
+  startsClosed,
 }: {
   className?: string;
+  /** Closed behind its button at every width; otherwise open from `lg` up. */
+  startsClosed: boolean;
   rows: MapLegendRows;
   /** The area the search is filtered to, outlined on the map; absent for a point search. */
   searchAreaName?: string;
@@ -169,7 +172,10 @@ export function MapLegend({
         aria-expanded={isOpen}
         aria-controls={listId}
         onClick={() => setIsOpen((open) => !open)}
-        className="bg-card/95 text-card-foreground hover:bg-accent focus-visible:ring-ring pointer-events-auto flex items-center gap-1.5 rounded-md border px-2 py-1.5 text-xs shadow-sm transition-colors focus-visible:ring-2 focus-visible:outline-none"
+        className={cn(
+          'bg-card/95 text-card-foreground hover:bg-accent focus-visible:ring-ring pointer-events-auto flex items-center gap-1.5 rounded-md border px-2 py-1.5 text-xs shadow-sm transition-colors focus-visible:ring-2 focus-visible:outline-none',
+          !startsClosed && 'lg:hidden',
+        )}
       >
         {isLoadingPins ? (
           <Loader2 aria-hidden className="size-3.5 animate-spin" />
@@ -185,6 +191,7 @@ export function MapLegend({
         className={cn(
           'bg-card/95 text-card-foreground flex-col gap-1 rounded-md border px-2 py-1.5 text-xs shadow-sm',
           isOpen ? 'flex' : 'hidden',
+          !startsClosed && 'lg:flex',
         )}
       >
         {searchAreaName && (

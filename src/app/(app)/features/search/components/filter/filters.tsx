@@ -17,8 +17,13 @@ export function Filters({
   collapsible,
 }: FiltersProps) {
   const { t } = useTranslation();
-  const { isPending, activeFilters, applyFilters, toggleFilter } =
-    useFilterActions();
+  const {
+    isPending,
+    activeFilters,
+    optionsLocked,
+    applyFilters,
+    toggleFilter,
+  } = useFilterActions();
 
   if (filterKeys.length === 0) return null;
 
@@ -48,6 +53,7 @@ export function Filters({
             buckets={filters[key].buckets}
             excludedForKey={facetUiConfig.excludedValues.get(key)}
             currentFilters={activeFilters}
+            disabled={optionsLocked}
             onToggle={toggleFilter}
             sortMode={facetUiConfig.sortModes.get(key) ?? 'count'}
             customValueOrder={facetUiConfig.customValueOrders.get(key)}
