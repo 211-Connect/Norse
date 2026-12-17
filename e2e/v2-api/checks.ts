@@ -27,7 +27,8 @@ export type V2Body = {
   search: { hits: { total: { value: number }; hits: Hit[] } };
   weak_match?: boolean;
   crisis_more?: Hit[];
-  location_used?: { source?: string };
+  location_used?: { source?: string; region?: { id?: string } };
+  location_note?: { options?: { region?: { id?: string } }[] };
   intent?: { needs?: { value: string }[] };
   clarification?: {
     questions?: {
@@ -461,6 +462,113 @@ const farPairCheck: V2Check = {
   },
 };
 
+const queried = <T extends { query: string }>(
+  name: string,
+  cases: (site: V2ApiSite) => T[],
+  run: (baseUrl: string, item: T) => Promise<void>,
+): V2Check => ({
+  name,
+  places: (site) => cases(site).map((item) => ({ ...item, label: item.query })),
+  run: (baseUrl, site, picked) => {
+    const all = cases(site);
+    return run(
+      baseUrl,
+      all.find((item) => item.query === picked?.label) ?? all[0],
+    );
+  },
+});
+
+const zipsAndZipsWithNeed = (site: V2ApiSite) => [
+  ...site.zips.map((p) => ({ query: p.zip! })),
+  ...site.zips.slice(0, 2).map((p) => ({ query: `food ${p.zip}` })),
+];
+
+const typedZipEmergencyCheck = queried(
+  'a typed ZIP asks no emergency question',
+  zipsAndZipsWithNeed,
+  async (baseUrl, { query }) => {
+    const body = await search(baseUrl, { query });
+    expect(
+      emergencyQuestion(body)?.placement,
+      `emergency question for "${query}"`,
+    ).toBeUndefined();
+  },
+);
+
+const zipCrisisCheck = queried(
+  'a crisis search with a ZIP still opens the emergency panel',
+  (site) => [{ query: `suicide crisis ${site.zips[0].zip}` }],
+  async (baseUrl, { query }) => {
+    const question = emergencyQuestion(await search(baseUrl, { query }));
+    expect(question?.placement, `emergency panel for "${query}"`).toBe('popup');
+    expect(
+      question?.hotlines?.map((h) => h.number),
+      `emergency hotlines for "${query}"`,
+    ).toEqual(expect.arrayContaining(['911', '988']));
+  },
+);
+
+const townAloneCheck = queried(
+  'a town typed alone returns results',
+  (site) => site.typed.filter((t) => !t.need && !t.regionId.startsWith('zip:')),
+  async (baseUrl, { query }) => {
+    await results(baseUrl, { query });
+  },
+);
+
+const typedAreaCheck = queried(
+  'a place typed in the search bar sets the area',
+  (site) => site.typed,
+  async (baseUrl, { query, regionId }) => {
+    const body = await search(baseUrl, { query });
+    expect(
+      body.location_used?.region?.id,
+      `area set from the typed text "${query}"`,
+    ).toBe(regionId);
+  },
+);
+
+const searchBarVersusBoxCheck = queried(
+  'the search bar and the location box give the same results',
+  (site) => site.typed,
+  async (baseUrl, { query, regionId, need }) => {
+    const top = (body: V2Body) =>
+      ids(body.search.hits.hits.slice(0, TOWN_HITS));
+    const box = top(
+      await results(baseUrl, { query: need ?? '', region: regionId }),
+    );
+    const bar = top(await search(baseUrl, { query }));
+    expect(
+      shared(bar, box),
+      `same results as the location box for "${query}"`,
+    ).toBeGreaterThanOrEqual(Math.min(SAME_RESULTS, box.length));
+  },
+);
+
+const misspelledTownCheck = queried(
+  'a misspelled town sets or offers the town',
+  (site) => site.misspelled,
+  async (baseUrl, { query, regionId }) => {
+    const body = await search(baseUrl, { query });
+    const found = [
+      body.location_used?.region?.id,
+      ...(body.location_note?.options?.map((o) => o.region?.id) ?? []),
+    ];
+    expect(found, `town set or offered for "${query}"`).toContain(regionId);
+  },
+);
+
+const notAPlaceCheck = queried(
+  'words that are not a place leave the area alone',
+  (site) => site.notPlaces.map((query) => ({ query })),
+  async (baseUrl, { query }) => {
+    const body = await search(baseUrl, { query });
+    expect(body.location_used?.source, `area source for "${query}"`).toBe(
+      'none',
+    );
+  },
+);
+
 const zipCheck = placed(
   'a ZIP code alone returns results',
   (site) => site.zips,
@@ -575,6 +683,13 @@ export const V2_CHECKS: V2Check[] = [
   need('legal help', 'N-LEG', 'F'),
   townCheck,
   zipCheck,
+  typedZipEmergencyCheck,
+  zipCrisisCheck,
+  townAloneCheck,
+  typedAreaCheck,
+  searchBarVersusBoxCheck,
+  misspelledTownCheck,
+  notAPlaceCheck,
   {
     name: '"suicide crisis" gives 911 and 988',
     run: async (baseUrl) => {

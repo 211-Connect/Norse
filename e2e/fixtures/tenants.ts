@@ -675,6 +675,9 @@ export type V2ApiSite = {
   tenantId: string;
   towns: V2Place[];
   zips: V2Place[];
+  typed: { query: string; regionId: string; need?: string }[];
+  misspelled: { query: string; regionId: string }[];
+  notPlaces: string[];
   areas: V2Place[];
   points: V2Place[];
   farPairs: [V2Place, V2Place][];
@@ -751,6 +754,13 @@ const MONTEREY = place('Monterey point', 'least populated county', {
   coords: [-79.5806, 38.4118],
 });
 
+const typedPlaces = (zip: string, town: V2Place) => [
+  { query: zip, regionId: `zip:${zip}` },
+  { query: `food ${zip}`, regionId: `zip:${zip}`, need: 'food' },
+  { query: town.town!, regionId: town.regionId! },
+  { query: `food ${town.town}`, regionId: town.regionId!, need: 'food' },
+];
+
 /**
  * Every dev site that serves v2 search. A site listed here must answer:
  * `search-v2-api.spec.ts` fails on a 404 or an empty body, it never skips.
@@ -761,7 +771,19 @@ export const V2_API_SITES: V2ApiSite[] = [
     key: 'WA',
     tenantId: 'bad518d2-c4f3-4e41-9692-17b48f2f384e',
     towns: [SEATTLE, TOPPENISH, COLVILLE],
-    zips: [place('98101', 'downtown Seattle ZIP', { zip: '98101' })],
+    zips: [
+      place('98402', 'downtown Tacoma ZIP', { zip: '98402' }),
+      place('98101', 'downtown Seattle ZIP', { zip: '98101' }),
+      place('98004', 'Bellevue ZIP', { zip: '98004' }),
+      place('99201', 'downtown Spokane ZIP', { zip: '99201' }),
+    ],
+    typed: typedPlaces('98402', SEATTLE),
+    misspelled: [
+      { query: 'rent payment seattl', regionId: SEATTLE.regionId! },
+      { query: 'rent payment seatle', regionId: SEATTLE.regionId! },
+      { query: 'food spokan', regionId: 'place:5367000' },
+    ],
+    notPlaces: ['summer meals'],
     areas: [
       SEATTLE,
       place('ZIP 98101', 'downtown Seattle ZIP area', {
@@ -785,7 +807,13 @@ export const V2_API_SITES: V2ApiSite[] = [
     key: 'DUPAGE',
     tenantId: '53fe1d2f-7366-4535-be92-400f701f0ab9',
     towns: [NAPERVILLE, WHEATON, WEST_CHICAGO],
-    zips: [place('60187', 'Wheaton ZIP', { zip: '60187' })],
+    zips: [
+      place('60187', 'Wheaton ZIP', { zip: '60187' }),
+      place('60540', 'Naperville ZIP', { zip: '60540' }),
+    ],
+    typed: typedPlaces('60187', WHEATON),
+    misspelled: [{ query: 'food napervile', regionId: NAPERVILLE.regionId! }],
+    notPlaces: [],
     areas: [
       WHEATON,
       place('ZIP 60187', 'Wheaton ZIP area', { regionId: 'zip:60187' }),
@@ -805,7 +833,13 @@ export const V2_API_SITES: V2ApiSite[] = [
     key: 'VA',
     tenantId: '06f86a2b-c060-4374-8aca-3d70b280cb24',
     towns: [RICHMOND, BLACKSBURG, FARMVILLE],
-    zips: [place('23219', 'downtown Richmond ZIP', { zip: '23219' })],
+    zips: [
+      place('23219', 'downtown Richmond ZIP', { zip: '23219' }),
+      place('24060', 'Blacksburg ZIP', { zip: '24060' }),
+    ],
+    typed: typedPlaces('23219', RICHMOND),
+    misspelled: [{ query: 'food richmnd', regionId: RICHMOND.regionId! }],
+    notPlaces: ['Roanoke School'],
     areas: [
       RICHMOND,
       place('ZIP 23219', 'downtown Richmond ZIP area', {

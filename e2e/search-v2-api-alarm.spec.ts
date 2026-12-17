@@ -26,6 +26,7 @@ test.describe('v2 search API alarm', () => {
     test(title, async () => {
       const check = checkNamed(broken.check);
       proxy.state.active = null;
+      proxy.state.given = broken.given ?? null;
       await check.run(proxy.url, site);
       proxy.state.active = broken;
       const failure: unknown = await check.run(proxy.url, site).then(

@@ -394,6 +394,11 @@ searches at once). The first place of each
 list must pass on dev, because the alarm run uses it. Distances come from each
 result's own map point, and town and area outlines from `/api/region-area`.
 
+Each site also lists `typed` places (a ZIP and a town, alone and with a need),
+`misspelled` towns and `notPlaces` (words that must not set an area). A break
+may set `given`: the reply a fixed product would send, so that a check that is
+a known failure today still shows that it can pass and fail.
+
 A test that is red because of the product is listed with its reason in
 `v2-api/known-failures.ts` with the assertion it breaks, and marked `test.fail`.
 It turns red when the product is fixed (then remove the entry) and when it fails

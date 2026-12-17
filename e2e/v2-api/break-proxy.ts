@@ -11,6 +11,7 @@ export type Break = {
   name: string;
   check: string;
   assertion: string;
+  given?: (reply: Reply, url: URL) => Reply;
   apply: (reply: Reply, url: URL) => Reply;
 };
 
@@ -102,7 +103,29 @@ const withoutNearest = (hits: Hits) => {
   hits.splice(0, hits.length, ...rest);
 };
 
+const emergencyAdded: Break['apply'] = (reply) =>
+  edit(reply, (body) => {
+    body.clarification = {
+      questions: [{ type: 'emergency', placement: 'popup' }],
+    };
+  });
+
+const areaSet =
+  (id: string): Break['apply'] =>
+  (reply) =>
+    edit(reply, (body) => {
+      body.location_used = { source: 'query', region: { id } };
+    });
+
 const FOOD = '"food" returns N-FOD results';
+const ZIP_EMERGENCY = 'a typed ZIP asks no emergency question';
+const ZIP_CRISIS = 'a crisis search with a ZIP still opens the emergency panel';
+const TOWN_ALONE = 'a town typed alone returns results';
+const TYPED_AREA = 'a place typed in the search bar sets the area';
+const BAR_VERSUS_BOX =
+  'the search bar and the location box give the same results';
+const MISSPELLED = 'a misspelled town sets or offers the town';
+const NOT_A_PLACE = 'words that are not a place leave the area alone';
 const ZIP = 'a ZIP code alone returns results';
 const CRISIS = '"suicide crisis" gives 911 and 988';
 const CALM = 'a calm query gives no crisis pin';
@@ -123,6 +146,57 @@ const TENANT = 'every result belongs to this tenant';
 const NONSENSE = 'nonsense text returns the no-match path';
 
 export const BREAKS: Break[] = [
+  {
+    name: 'emergency question on a ZIP',
+    check: ZIP_EMERGENCY,
+    assertion: 'emergency question for',
+    apply: emergencyAdded,
+  },
+  {
+    name: 'no emergency panel for a crisis with a ZIP',
+    check: ZIP_CRISIS,
+    assertion: 'emergency panel for',
+    apply: (reply) =>
+      edit(reply, (body) => {
+        delete body.clarification;
+      }),
+  },
+  {
+    name: 'town alone gives nothing',
+    check: TOWN_ALONE,
+    assertion: 'results for',
+    apply: (reply) => editHits(reply, (hits) => hits.splice(0)),
+  },
+  {
+    name: 'wrong area from the typed text',
+    check: TYPED_AREA,
+    assertion: 'area set from the typed text',
+    given: areaSet('zip:98402'),
+    apply: areaSet('zip:00000'),
+  },
+  {
+    name: 'search bar differs from the location box',
+    check: BAR_VERSUS_BOX,
+    assertion: 'same results as the location box',
+    given: when(isSearch, positionIds),
+    apply: when(
+      (url) => isSearch(url) && !url.searchParams.has('region'),
+      (hits) => hits.forEach((hit) => (hit._id = `other-${hit._id}`)),
+    ),
+  },
+  {
+    name: 'wrong town for a misspelling',
+    check: MISSPELLED,
+    assertion: 'town set or offered for',
+    given: areaSet('place:5363000'),
+    apply: areaSet('place:0000000'),
+  },
+  {
+    name: 'words move the area',
+    check: NOT_A_PLACE,
+    assertion: 'area source for',
+    apply: areaSet('place:0000000'),
+  },
   {
     name: 'question moved beside the results',
     check: TIER1,
@@ -459,7 +533,10 @@ export const BREAKS: Break[] = [
 
 export async function startBreakProxy(upstream: string) {
   const cache = new Map<string, Promise<Reply>>();
-  const state: { active: Break | null } = { active: null };
+  const state: { active: Break | null; given: Break['given'] | null } = {
+    active: null,
+    given: null,
+  };
 
   const fetchUpstream = (path: string) => {
     let reply = cache.get(path);
@@ -480,6 +557,7 @@ export async function startBreakProxy(upstream: string) {
         url.searchParams.delete('page');
       }
       let reply = await fetchUpstream(`${url.pathname}${url.search}`);
+      if (state.given && isSearch(url)) reply = state.given(reply, url);
       if (state.active && isSearch(url)) {
         reply = state.active.apply(reply, url);
       }
