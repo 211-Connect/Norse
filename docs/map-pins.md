@@ -184,14 +184,17 @@ MapContainer
 ## Testing
 
 `e2e/search-map-pins.spec.ts` (project `map-pins`) runs an empty search on
-tenants whose fixture has `mapPins` set (the expected result total). The canvas has no DOM, so each time the
+every tenant and, where the page shows a total (not on v2), checks it reads
+`1-N of T` with T at most 10,000 (`10,000+` past the cap). The canvas has no DOM, so each time the
 map settles (`idle`) it writes `data-zoom`, `data-shown-places` and
 `data-shown-counts` (`describeShownPoints`) on its `search-map` container, and
 each list circle's focus target is a `map-point` with `data-resources`. The
 legend is `map-legend`, its loading row `map-legend-loading`, a shared address's
 popup `map-site-popup` with `map-site-popup-resource` links, a single
-resource's popup `map-popup` with its `map-popup-resource` button. One scenario
-ends on a shared address's list, the other on a single resource's button.
+resource's popup `map-popup` with its `map-popup-resource` button. Both
+scenarios zoom in until counts show, then click a list circle (a shared
+address, a single resource) and expect no popup: list circles scroll the
+list instead.
 
 The location points are covered in `e2e/search-area.spec.ts` (project
 `area-search`): a point search shows `map-search-location` and its legend row;
