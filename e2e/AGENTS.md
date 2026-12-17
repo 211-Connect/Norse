@@ -265,6 +265,20 @@ via `deleteFavoriteList(page, listName)` (`helpers/favorites.ts`), called
 directly in the test that owns the list, not from a broad `beforeAll`/
 `afterAll` sweep.
 
+## Public list as a visitor and with an expired sign-in
+
+Three serial tests in `favorites.spec.ts` share one public list with one
+resource on it. A visitor (fresh context) sees the list and the resource
+with no hearts (`remove-from-list-btn`, `favorite-btn`) and no owner
+actions. "Expired sign-in" signs in from its own context (so the shared
+session is untouched), ends that Keycloak session with `endKeycloakSession`
+and polls `/api/auth/session` until it reports `error`: this only happens
+once the access token expires, so the test waits out the realm's access
+token lifespan (`SESSION_EXPIRY_*` and `ACCESS_TOKEN_EXPIRY_MARGIN_MS` in
+`timeouts.ts`; it skips past `SESSION_EXPIRY_MAX_WAIT_MS`). It then opens
+the list's address and its share link and expects the list, not the
+sign-in page. The third test deletes the list.
+
 ## MBOA QA checklist (`mboa-qa-checklist*.spec.ts`)
 
 Project `mboa-qa-checklist` automates the MBOA team's weekly manual QA
