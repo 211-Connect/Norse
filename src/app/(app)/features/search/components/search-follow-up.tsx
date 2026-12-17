@@ -378,7 +378,7 @@ export const valueOfLabel = (q: V2Question, label: string) =>
 
 const refineCollapsedAtom = atom<boolean | null>(null);
 const PINNED =
-  'fixed inset-x-0 z-[29] flex flex-col rounded-b-lg [@media(max-height:560px)]:max-h-[calc(100dvh-8rem)] [@media(max-height:560px)]:overflow-y-auto border border-t-0 bg-white shadow-md animate-in slide-in-from-top-4 fade-in duration-200 motion-reduce:animate-none print:hidden';
+  'fixed inset-x-0 z-[29] flex flex-col rounded-b-lg [@media(max-height:560px)]:max-h-[calc(100dvh-8rem)] [@media(max-height:560px)]:overflow-y-auto border border-t-0 bg-white shadow-md animate-in slide-in-from-top-4 fade-in [animation-duration:200ms] motion-reduce:animate-none print:hidden';
 
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 const PHONE_QUERY = '(max-width: 767.98px)';

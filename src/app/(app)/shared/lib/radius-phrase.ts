@@ -38,8 +38,10 @@ export function radiusLead(
   region: string | null | undefined,
   miles: number,
 ): RadiusPhrase | null {
-  if (miles <= 0) return null;
-  return isRegionId(region)
-    ? { key: 'search.lead_and_places', fallback: 'and places' }
-    : { key: 'search.lead_and', fallback: 'and' };
+  if (isRegionId(region) && miles > 0) {
+    return { key: 'search.lead_and_places', fallback: 'and places' };
+  }
+  return isRegionId(region) || miles > 0
+    ? { key: 'search.lead_and', fallback: 'and' }
+    : null;
 }

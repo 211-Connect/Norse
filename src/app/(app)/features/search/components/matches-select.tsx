@@ -60,13 +60,11 @@ export function MatchesSelect({
       </span>
     </span>
   );
-  if (tabs.length === 0) {
+  if (tabs.length < 2) {
     return (
       <div className="flex min-w-0 flex-1" data-testid="matches-select">
-        <p className={cn(PILL_CLASS, 'flex items-center')}>
-          <span className="sr-only">{label}: </span>
-          {prefix}
-          {summary}
+        <p className="text-foreground min-w-0 truncate text-xs font-medium">
+          {name}: {totalText}
         </p>
       </div>
     );
