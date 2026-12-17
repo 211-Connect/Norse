@@ -2,10 +2,22 @@ import type { Page } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
 import { getCurrentTenant } from './fixtures/tenants';
-import { expect, LOCALE, test } from './helpers';
-import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
+import {
+  expect,
+  expectWalkStateKept,
+  LOCALE,
+  newBypassContext,
+  openFilterGroups,
+  openShareDialogAndGetShortUrl,
+  openShortUrlInNewPage,
+  test,
+  waitForSearchResultsSettled,
+} from './helpers';
+import { AUTOCOMPLETE_TIMEOUT_MS, SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 /**
+ * Back, reload and share keep what the visitor set (walk 7).
+ *
  * Walk notes 12-09 (phone list view): the site header leaves the screen when
  * the question is pinned and returns on scroll up, never under the question.
  * The back control left in 12-10 B7. Skips for tenants without v2.
@@ -95,5 +107,230 @@ test.describe('v2 sticky question at 390px', () => {
         (up.header?.bottom ?? 0) - 1,
       );
     }
+  });
+});
+
+const DEEP_RESULT_NUMBER = 30;
+const PLACE = 'location=Seattle&coords=-122.3321,47.6062';
+const SHARED_KEYS = /^(query|needs|sort|distance|coords|region|filters)/;
+
+function resultsUrl(params: string): string {
+  const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
+  return new URL(`${LOCALE}/search?${params}`, base).href;
+}
+
+const visibleResults = (page: Page) =>
+  page.getByTestId('resource-link').filter({ visible: true });
+const visibleQuestion = (page: Page) =>
+  page.getByTestId('search-refine-question').filter({ visible: true });
+
+function sharedParams(url: string) {
+  return [...new URL(url).searchParams]
+    .filter(([key]) => SHARED_KEYS.test(key))
+    .map(([key, value]) => `${key}=${value}`)
+    .sort();
+}
+
+async function openResults(page: Page, params: string) {
+  await page.goto(resultsUrl(params));
+  await expect(visibleResults(page).first()).toBeVisible({
+    timeout: SEARCH_NAV_TIMEOUT_MS,
+  });
+  await waitForSearchResultsSettled(page);
+}
+
+async function expectParams(page: Page, expected: string[]) {
+  await expect
+    .poll(() => sharedParams(page.url()), { timeout: SEARCH_NAV_TIMEOUT_MS })
+    .toEqual(expected);
+}
+
+async function paramsAfter(page: Page, action: () => Promise<void>) {
+  const before = sharedParams(page.url()).join('&');
+  await action();
+  await expect
+    .poll(() => sharedParams(page.url()).join('&'), {
+      timeout: SEARCH_NAV_TIMEOUT_MS,
+    })
+    .not.toBe(before);
+  await waitForSearchResultsSettled(page);
+  return sharedParams(page.url());
+}
+
+async function tickFirstFilter(page: Page) {
+  await page.getByTestId('toolbar-filter').click();
+  await openFilterGroups(page);
+  await page.locator('button[role=checkbox]:visible').first().click();
+}
+
+async function closeFilters(page: Page) {
+  await page.keyboard.press('Escape');
+  await expect(page.locator('button[role=checkbox]:visible')).toHaveCount(0);
+}
+
+async function changePlace(page: Page, place: string) {
+  const toggle = page.getByTestId('results-view-toggle');
+  const onPhone = await toggle.isVisible();
+  if (onPhone) await toggle.getByRole('button', { name: 'Map' }).click();
+  const field = page.getByTestId('location-field').locator('input');
+  const option = page
+    .getByTestId('autocomplete-option')
+    .filter({ hasText: place })
+    .first();
+  await expect(async () => {
+    if (!(await field.isVisible())) {
+      await page.getByRole('button', { name: /change location/i }).click();
+    }
+    await field.fill('', { timeout: AUTOCOMPLETE_TIMEOUT_MS });
+    await field.pressSequentially(place);
+    await option.click({ timeout: AUTOCOMPLETE_TIMEOUT_MS });
+  }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
+  await expect(page).toHaveURL(new RegExp(`location=${place}`), {
+    timeout: SEARCH_NAV_TIMEOUT_MS,
+  });
+  if (onPhone) await toggle.getByRole('button', { name: 'List' }).click();
+}
+
+async function expectNothingPopsUp(page: Page) {
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByTestId('landing-popup')).toHaveCount(0);
+  await expect(page.getByTestId('search-inline-input')).not.toBeFocused();
+}
+
+for (const viewport of [
+  { width: 1280, height: 900 },
+  { width: 390, height: 844 },
+]) {
+  test.describe(`v2 back at ${viewport.width}px`, () => {
+    test.use({ viewport });
+
+    test('Back from a result far down returns to the same card', async ({
+      page,
+    }) => {
+      await openResults(page, `query=food&needs=N-FOD-01&${PLACE}`);
+      const results = visibleResults(page);
+      await expect(async () => {
+        await results.last().scrollIntoViewIfNeeded();
+        await page.mouse.wheel(0, 2000);
+        expect(await results.count()).toBeGreaterThanOrEqual(
+          DEEP_RESULT_NUMBER,
+        );
+      }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
+
+      const card = results.nth(DEEP_RESULT_NUMBER - 1);
+      const title = await card.innerText();
+      await card.scrollIntoViewIfNeeded();
+      const kept = sharedParams(page.url());
+
+      await card.click();
+      await expect(page).toHaveURL(/\/search\/[^?]+/, {
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await page.goBack();
+
+      await expectParams(page, kept);
+      await expect(results.filter({ hasText: title }).first()).toBeInViewport({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+    });
+
+    test('Back and Forward move one change at a time', async ({ page }) => {
+      await openResults(page, `query=food&${PLACE}`);
+      const question = visibleQuestion(page).first();
+      const questionId = await question.getAttribute('data-question');
+      const start = sharedParams(page.url());
+
+      const answered = await paramsAfter(page, async () => {
+        await question.locator('[role=group] button').first().click();
+        await question.getByRole('button', { name: /^continue$/i }).click();
+      });
+      const filtered = await paramsAfter(page, () => tickFirstFilter(page));
+      await closeFilters(page);
+      const moved = await paramsAfter(page, () => changePlace(page, 'Tacoma'));
+
+      for (const expected of [filtered, answered, start]) {
+        await page.goBack();
+        await expectParams(page, expected);
+        await expectNothingPopsUp(page);
+      }
+      await expect(
+        page.locator(`[data-question="${questionId}"]`).filter({
+          visible: true,
+        }),
+      ).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+
+      await page.goForward();
+      await expectParams(page, answered);
+      await expectNothingPopsUp(page);
+      expect(moved).not.toEqual(filtered);
+    });
+  });
+}
+
+test.describe('v2 share and bad links at 1280px', () => {
+  test.use({ viewport: { width: 1280, height: 900 } });
+
+  test('a shared link keeps the answer, filter, place and sort', async ({
+    page,
+    browser,
+  }) => {
+    await openResults(
+      page,
+      `query=food&needs=N-FOD-01&sort=distance&distance=10&${PLACE}`,
+    );
+    const kept = await paramsAfter(page, () => tickFirstFilter(page));
+    await closeFilters(page);
+    await expect(visibleResults(page).first()).toBeVisible({
+      timeout: SEARCH_NAV_TIMEOUT_MS,
+    });
+    const titles = (await visibleResults(page).allInnerTexts()).slice(0, 3);
+
+    const shortUrl = await openShareDialogAndGetShortUrl(page);
+    const context = await newBypassContext(browser, {
+      viewport: page.viewportSize(),
+    });
+    const other = await openShortUrlInNewPage(context, shortUrl);
+    await expectParams(other, kept);
+    await expect
+      .poll(
+        async () => (await visibleResults(other).allInnerTexts()).slice(0, 3),
+        { timeout: SEARCH_NAV_TIMEOUT_MS },
+      )
+      .toEqual(titles);
+    await context.close();
+
+    await page.keyboard.press('Escape');
+    await expectWalkStateKept(page);
+  });
+
+  async function expectLinkLoads(page: Page, params: string) {
+    const response = await page.goto(resultsUrl(params));
+    expect(response?.status()).toBe(200);
+    await expect(
+      visibleResults(page).first().or(page.getByTestId('no-results-card')),
+    ).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+    await expect(page.getByTestId('v2-search-error')).toHaveCount(0);
+  }
+
+  test('a link with a bad page, radius, answer, sort or view still loads', async ({
+    page,
+  }) => {
+    await expectLinkLoads(
+      page,
+      `query=food&page=-3&distance=abc&needs=NOPE&sort=zzz&view=zzz&${PLACE}`,
+    );
+  });
+
+  test('a link with a bad place still loads', async ({ page }) => {
+    await expectLinkLoads(page, 'query=food&location=Nowhere&coords=999,999');
+  });
+
+  test('known failure: a link with a bad place and a bad answer still loads', async ({
+    page,
+  }) => {
+    await expectLinkLoads(
+      page,
+      'query=food&location=Nowhere&coords=999,999&needs=NOPE',
+    );
   });
 });
