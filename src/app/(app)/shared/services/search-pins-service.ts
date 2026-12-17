@@ -12,6 +12,7 @@ import {
 } from '@/utilities/withCache';
 
 import { API_URL } from '../lib/constants';
+import { isWholeDirectoryPins } from '../lib/search-params';
 import { fetchWrapper } from '../lib/fetchWrapper';
 import { formatAddressForDisplay } from '../lib/utils';
 
@@ -63,7 +64,8 @@ export async function findResourcePins(
   tenantId: string,
   /**
    * Redis TTL (default 6 h), refresh and `landing` (a landing page's own
-   * search) for the landing-pages warm-up. Only `landing` pins are written.
+   * search) for the landing-pages warm-up. Only `landing` pins and the whole
+   * directory's (`isWholeDirectoryPins`) are written.
    */
   options: { ttl?: Seconds; refresh?: boolean; landing?: boolean } = {},
 ): Promise<SearchPin[] | null> {
@@ -79,11 +81,12 @@ export async function findResourcePins(
     () => findResourcePinsOrigin(request, locale, tenantId),
     // An empty list is cached too: a search with no located results stays one.
     // A failure is null, which is never cached. Every request reads Redis,
-    // but only the landing-pages warm-up writes: 98% of other searches' pins
-    // were never read again, even for searches whose results are cached.
+    // but only the landing-pages warm-up and the whole directory write: 98%
+    // of other searches' pins were never read again, even for searches whose
+    // results are cached.
     {
       redis: true,
-      redisWrite: landing,
+      redisWrite: landing || isWholeDirectoryPins(params),
       memory: false,
       ttl,
       refresh,

@@ -53,10 +53,12 @@ MapContainer
   5 minutes after the last search that used it), the browser
   (`Cache-Control: private, max-age=3600`) and Redis under
   `search_pins:<tenant>:<locale>:<hash>`, an empty result included (a failure
-  is never cached). Redis is read for every request but written only by the
-  landing-pages warm-up (`landing: true`, 24 hours, rewritten with the page's
-  results), for a landing page's own search; other searches' pins were
-  almost never read again
+  is never cached). Redis is read for every request but written only for
+  the empty search (the whole directory, 6 hours: the same for every
+  visitor, and 4–10 s to build uncached) and by the landing-pages warm-up
+  (`landing: true`, 24 hours, rewritten with the page's results), for a
+  landing page's own search; other searches' pins were almost never read
+  again
   ([caching.md](caching.md#which-searches-are-written-to-redis)).
   Values over 8 KB are gzipped. The browser and React Query keep pins up to
   an hour, so after a data import the map can lag the list by that long. An import can also give a
