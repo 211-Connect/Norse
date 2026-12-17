@@ -3,9 +3,18 @@ import type { Page } from '@playwright/test';
 import { baseURL } from '../playwright.config';
 import { getCurrentTenant } from './fixtures/tenants';
 import {
+  answerFirstOption,
+  cardIds,
+  chooseView,
   expect,
+  fetchV2Answer,
   getSearchMap,
   LOCALE,
+  matchesControl,
+  openV2Results,
+  readMatches,
+  readViewOptions,
+  SEATTLE_ADDRESS,
   test,
   waitForMapPinsLoaded,
   waitForSearchResultsSettled,
@@ -32,15 +41,6 @@ async function openResults(page: Page) {
 }
 
 const cards = (page: Page) => page.locator('[data-search-result] [id]:visible');
-
-async function countOf(page: Page) {
-  const text = await page
-    .locator('[data-testid="matches-select"]:visible')
-    .innerText();
-  const found = /·\s*([\d,]+) of ([\d,]+)/.exec(text);
-  const number = (value?: string) => Number(value?.replaceAll(',', ''));
-  return { loaded: number(found?.[1]), total: number(found?.[2]) };
-}
 
 async function watchMapMoves(page: Page) {
   await getSearchMap(page).evaluate((root) => {
@@ -71,31 +71,8 @@ async function openMappedResults(page: Page) {
   await watchMapMoves(page);
 }
 
-test.describe('v2 results: Matches count and calm map', () => {
+test.describe('v2 results: calm map', () => {
   test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
-
-  for (const size of WIDTHS) {
-    test(`Matches shows the loaded and total counts at ${size.width}`, async ({
-      page,
-    }) => {
-      await page.setViewportSize(size);
-      await openResults(page);
-      await expect
-        .poll(async () => (await countOf(page)).total, {
-          timeout: ASYNC_UI_TIMEOUT_MS,
-        })
-        .toBeGreaterThan(0);
-      const first = await countOf(page);
-      expect(first.loaded).toBeLessThan(first.total);
-
-      await cards(page).last().scrollIntoViewIfNeeded();
-      await expect
-        .poll(async () => (await countOf(page)).loaded, {
-          timeout: ASYNC_UI_TIMEOUT_MS,
-        })
-        .toBeGreaterThan(first.loaded);
-    });
-  }
 
   test('a fast scroll over the cards never moves the map', async ({ page }) => {
     await openMappedResults(page);
@@ -120,5 +97,184 @@ test.describe('v2 results: Matches count and calm map', () => {
       .nth(SCROLLED_CARDS)
       .click({ position: { x: 4, y: 4 } });
     await expect.poll(() => moves(page)).toBeGreaterThan(0);
+  });
+});
+
+const TWO_KINDS = { needs: 'N-FOD-01,N-HOU-02' };
+const ALL_NEEDS_MIN = 10;
+const ALL_NEEDS_TOP_RANK = 5;
+
+const inArea = (needs: string[] | undefined, area: string) =>
+  !!needs?.some((code) => code === area || code.startsWith(`${area}-`));
+
+test.describe('v2 results: Matches and counts (walk 5)', () => {
+  test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
+
+  for (const size of WIDTHS) {
+    test.describe(`at ${size.width}`, () => {
+      test.use({ viewport: size });
+
+      test('5.1 one view is plain text with the API total', async ({
+        page,
+      }) => {
+        await openV2Results(page, 'food');
+        const answer = await fetchV2Answer(page);
+        await expect(matchesControl(page).getByRole('combobox')).toHaveCount(0);
+        await expect
+          .poll(() => readMatches(page))
+          .toEqual({
+            view: 'All results',
+            number: answer.search.hits.total.value,
+          });
+      });
+
+      test('5.2 two needs list All results, All needs, then each need', async ({
+        page,
+      }) => {
+        await openV2Results(page, 'food and rent', TWO_KINDS);
+        const options = await readViewOptions(page);
+        expect(options.map((option) => option.name)).toEqual([
+          'All results',
+          'All needs',
+          'Food',
+          'Housing',
+        ]);
+      });
+    });
+  }
+
+  test.describe('at 1280 only', () => {
+    test.use({ viewport: WIDTHS[1] });
+
+    test('5.3 each need view shows its own count and only its services', async ({
+      page,
+    }) => {
+      await openV2Results(page, 'food and rent', TWO_KINDS);
+      const hits = (await fetchV2Answer(page)).search.hits.hits;
+      const options = await readViewOptions(page);
+      const views = [
+        { name: 'All needs', areas: ['N-FOD', 'N-HOU'] },
+        { name: 'Food', areas: ['N-FOD'] },
+        { name: 'Housing', areas: ['N-HOU'] },
+      ];
+      for (const { name, areas } of views) {
+        await test.step(name, async () => {
+          const wanted = hits
+            .filter((hit) =>
+              areas.every((area) => inArea(hit.matched_needs, area)),
+            )
+            .map((hit) => hit._id);
+          await chooseView(page, name);
+          const count = options.find((option) => option.name === name)!.count;
+          expect.soft((await readMatches(page)).number).toBe(count);
+          await expect
+            .poll(async () => (await cardIds(page)).length, {
+              message: `${name}: cards against the option count`,
+            })
+            .toBe(count);
+          const shown = await cardIds(page);
+          expect(shown.filter((id) => !wanted.includes(id))).toEqual([]);
+        });
+      }
+    });
+
+    test('5.3b All results shows one number on the control and its option', async ({
+      page,
+    }) => {
+      await openV2Results(page, 'food and rent', TWO_KINDS);
+      const total = (await fetchV2Answer(page)).search.hits.total.value;
+      const [all] = await readViewOptions(page);
+      expect(total, 'needs a search with more than one page').toBeGreaterThan(
+        100,
+      );
+      const { number } = await readMatches(page);
+      expect(number).toBe(total);
+      expect(all.count).toBeGreaterThan(0);
+      test.fail(
+        true,
+        'Product: the control shows the API total, the All results option shows the loaded count (plan finding 2)',
+      );
+      expect(all.count, 'All results option against the control').toBe(number);
+    });
+
+    test('5.4 the view that opens follows the All needs rule', async ({
+      page,
+    }) => {
+      await openV2Results(page, 'food and rent', TWO_KINDS);
+      const hits = (await fetchV2Answer(page)).search.hits.hits;
+      const both = hits.map(
+        (hit) =>
+          inArea(hit.matched_needs, 'N-FOD') &&
+          inArea(hit.matched_needs, 'N-HOU'),
+      );
+      const opensAllNeeds =
+        both.filter(Boolean).length > ALL_NEEDS_MIN &&
+        both.indexOf(true) < ALL_NEEDS_TOP_RANK;
+      await expect
+        .poll(async () => (await readMatches(page)).view)
+        .toBe(opensAllNeeds ? 'All needs' : 'All results');
+    });
+
+    test('5.5 one need: an answered kind switches the view to that need', async ({
+      page,
+    }) => {
+      await openV2Results(page, 'food');
+      await answerFirstOption(page);
+      await expect
+        .poll(async () => (await readMatches(page)).view)
+        .toBe('Food');
+    });
+
+    test('5.5b two needs: answering only Food does not switch to Food', async ({
+      page,
+    }) => {
+      await openV2Results(page, 'food and rent');
+      await answerFirstOption(page);
+      await expect(page).toHaveURL(/needs=N-FOD/);
+      const answer = await fetchV2Answer(page);
+      expect(answer.search.hits.total.value).toBeGreaterThan(0);
+      await expect
+        .poll(async () => (await readMatches(page)).number)
+        .toBeGreaterThan(0);
+      test.fail(
+        true,
+        'Product: answering only Food on "food and rent" switches the view to Food, against the 12-14 rule',
+      );
+      expect((await readMatches(page)).view).toBe('All results');
+    });
+
+    test('5.6 a new query drops answers and urgency and keeps the place', async ({
+      page,
+    }) => {
+      await openV2Results(page, 'food', { needs: 'N-FOD-01', urgency: 'U-1' });
+      const box = page.getByRole('textbox').filter({ visible: true }).first();
+      await box.click();
+      await page.keyboard.press('ControlOrMeta+a');
+      await page.keyboard.type('diapers');
+      await page.keyboard.press('Enter');
+      await expect(page).toHaveURL(/query=diapers/, {
+        timeout: ASYNC_UI_TIMEOUT_MS,
+      });
+      const params = new URL(page.url()).searchParams;
+      expect.soft(params.get('needs')).toBeNull();
+      expect.soft(params.get('urgency')).toBeNull();
+      expect.soft(params.get('need_tab')).toBeNull();
+      expect.soft(params.get('coords')).toBe('-122.330286,47.603243');
+    });
+
+    test('5.8 nearest first with an address is not empty when best match is not', async ({
+      page,
+    }) => {
+      await openV2Results(page, 'food', {}, SEATTLE_ADDRESS);
+      const best = (await fetchV2Answer(page)).search.hits.total.value;
+      expect(best).toBeGreaterThan(0);
+      await openV2Results(page, 'food', { sort: 'distance' }, SEATTLE_ADDRESS);
+      await expect
+        .poll(async () => (await readMatches(page)).number)
+        .toBeGreaterThan(0);
+      await expect
+        .poll(async () => (await cardIds(page)).length)
+        .toBeGreaterThan(0);
+    });
   });
 });

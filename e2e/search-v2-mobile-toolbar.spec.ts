@@ -2,8 +2,23 @@ import type { Page } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
 import { getCurrentTenant } from './fixtures/tenants';
-import { expect, LOCALE, test } from './helpers';
-import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
+import {
+  cardIds,
+  expect,
+  fetchV2Answer,
+  LOCALE,
+  openV2Results,
+  readMatches,
+  resultCards,
+  SEATTLE_ADDRESS,
+  test,
+  type V2Hit,
+} from './helpers';
+import {
+  ASYNC_UI_TIMEOUT_MS,
+  KEYBOARD_UI_STABILITY_MS,
+  SEARCH_NAV_TIMEOUT_MS,
+} from './timeouts';
 
 /**
  * v2 results toolbar at 390: one row, pagination, then Sort, Matches and
@@ -132,5 +147,298 @@ test.describe('v2 results toolbar at 1280px', () => {
     await expect(
       page.getByRole('dialog').getByRole('combobox', { name: /sort by/i }),
     ).toBeVisible();
+  });
+});
+
+const WIDTHS = [
+  { width: 390, height: 844 },
+  { width: 1280, height: 844 },
+];
+const DISTANCE = /\d(\.\d+)?\s*mi/i;
+
+const firstCard = (page: Page) => resultCards(page).first();
+const openDetails = (page: Page) =>
+  page.getByTestId('card-details').filter({ visible: true });
+const filterPanel = (page: Page) => page.getByRole('dialog');
+const cardText = (page: Page) =>
+  firstCard(page).getByTestId('card-description');
+const digits = (text: string) => text.replace(/\D/g, '');
+
+async function firstHit(page: Page): Promise<V2Hit> {
+  const id = await firstCard(page).getAttribute('id');
+  const hit = (await fetchV2Answer(page)).search.hits.hits.find(
+    (candidate) => candidate._id === id,
+  );
+  expect(hit, 'the first card is in the API answer').toBeDefined();
+  return hit!;
+}
+
+async function openFirstCard(page: Page) {
+  await cardText(page).click();
+  await expect(openDetails(page)).toHaveCount(1);
+}
+
+async function tickFirstFilter(page: Page) {
+  await filterButton(page).click();
+  const box = filterPanel(page).getByRole('checkbox').first();
+  const described = await box.getAttribute('aria-describedby');
+  const count = Number(
+    digits(
+      await page
+        .locator(`[id="${described}"] [aria-hidden="true"]`)
+        .innerText(),
+    ),
+  );
+  await box.click();
+  await expect(box).toBeChecked();
+  return { box, count };
+}
+
+test.describe('v2 results: cards and toolbar (walk 6)', () => {
+  test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
+
+  for (const size of WIDTHS) {
+    test.describe(`at ${size.width}`, () => {
+      test.use({ viewport: size });
+
+      test('6.1 a card opens in place, stays open on scroll and closes on a click', async ({
+        page,
+      }) => {
+        await openV2Results(page, 'food');
+        const path = new URL(page.url()).pathname;
+        await openFirstCard(page);
+        await page.mouse.wheel(0, 600);
+        await expect(openDetails(page)).toHaveCount(1);
+        await cardText(page).click();
+        await expect(openDetails(page)).toHaveCount(0);
+        await openFirstCard(page);
+        await expect(page).toHaveURL(/card=/);
+        await page.mouse.click(2, size.height / 2);
+        await expect(openDetails(page)).toHaveCount(0);
+        expect(new URL(page.url()).pathname).toBe(path);
+      });
+
+      test('6.3 the card links carry the data of that service', async ({
+        page,
+      }) => {
+        await openV2Results(page, 'food', {}, SEATTLE_ADDRESS);
+        const hit = await firstHit(page);
+        await openFirstCard(page);
+        const link = (name: RegExp) =>
+          firstCard(page).getByRole('link', { name }).first();
+        const call = await link(/^call /i).getAttribute('href');
+        expect.soft(call).toMatch(/^tel:/);
+        expect
+          .soft(digits(hit._source.phone ?? ''))
+          .toContain(digits(call ?? '').slice(-10));
+        const directions = await link(/^directions /i).getAttribute('href');
+        expect
+          .soft(new URL(directions!).searchParams.get('destination'))
+          .toContain(hit._source.location?.physical_address?.address_1);
+        if (hit._source.url) {
+          await expect
+            .soft(link(/^website /i))
+            .toHaveAttribute('href', hit._source.url);
+        }
+        const visit = await link(/^visit page/i).getAttribute('href');
+        expect.soft(visit).toMatch(/^\/search\/.+/);
+        await link(/^visit page/i).click();
+        await expect(page).toHaveURL(new RegExp(visit!), {
+          timeout: SEARCH_NAV_TIMEOUT_MS,
+        });
+        await expect(page.getByText(hit._source.name!).first()).toBeVisible({
+          timeout: ASYNC_UI_TIMEOUT_MS,
+        });
+      });
+
+      test('6.6 filters close both ways, narrow the list and clear', async ({
+        page,
+      }) => {
+        await openV2Results(page, 'food', { needs: 'N-FOD-01' });
+        await expect
+          .poll(async () => (await readMatches(page)).view)
+          .toBe('Food');
+        const total = (await readMatches(page)).number;
+        await filterButton(page).click();
+        await filterPanel(page)
+          .getByRole('button', { name: /^close$/i })
+          .click();
+        await expect(filterPanel(page)).toHaveCount(0);
+        await filterButton(page).click();
+        await expect(filterPanel(page)).toBeVisible();
+        if (size.width > 640) {
+          await page.mouse.click(size.width - 2, size.height / 2);
+        } else {
+          await page.keyboard.press('Escape');
+        }
+        await expect(filterPanel(page)).toHaveCount(0);
+        const { count } = await tickFirstFilter(page);
+        expect(count, 'needs a filter that narrows').toBeLessThan(total);
+        await expect
+          .poll(async () => (await readMatches(page)).number, {
+            timeout: ASYNC_UI_TIMEOUT_MS,
+          })
+          .toBe(count);
+        await filterPanel(page)
+          .getByRole('button', { name: /clear filters/i })
+          .click();
+        await expect
+          .poll(async () => (await readMatches(page)).number, {
+            timeout: ASYNC_UI_TIMEOUT_MS,
+          })
+          .toBe(total);
+        const params = new URL(page.url()).searchParams;
+        expect.soft(params.get('query')).toBe('food');
+        expect.soft(params.get('needs')).toBe('N-FOD-01');
+        expect.soft(params.get('coords')).toBe('-122.330286,47.603243');
+      });
+
+      test('6.9 a heart survives a reload and can be taken back', async ({
+        page,
+      }) => {
+        await openV2Results(page, 'food');
+        const name = (await firstHit(page))._source.name!;
+        const heart = () => firstCard(page).getByTestId('favorite-btn');
+        await expect(heart()).toBeEnabled();
+        await heart().click();
+        await page.reload();
+        await page.goto(`/${LOCALE}/favorites/local`);
+        await expect(page.getByText(name).first()).toBeVisible({
+          timeout: ASYNC_UI_TIMEOUT_MS,
+        });
+        await page.getByTestId('remove-from-list-btn').first().click();
+        await page.getByTestId('remove-from-current-list-confirm-btn').click();
+        await expect(page.getByText(name)).toHaveCount(0, {
+          timeout: ASYNC_UI_TIMEOUT_MS,
+        });
+      });
+    });
+  }
+
+  test.describe('at 1280 only', () => {
+    test.use({ viewport: WIDTHS[1] });
+
+    test('6.2 a click on card text or the phone number does not leave the page', async ({
+      page,
+      context,
+    }) => {
+      await openV2Results(page, 'food');
+      const card = firstCard(page);
+      const path = new URL(page.url()).pathname;
+      await card.getByTestId('card-description').click();
+      await card.locator('a[href^="tel:"]').first().click();
+      await page.waitForTimeout(KEYBOARD_UI_STABILITY_MS);
+      await expect(page).toHaveURL(new RegExp(`${path}\\?`));
+      expect(context.pages()).toHaveLength(1);
+    });
+
+    test('6.2b a click on the website text does not leave the page', async ({
+      page,
+      context,
+    }) => {
+      await openV2Results(page, 'food');
+      await context.route(/^https?:\/\/(?!localhost)/, (route) =>
+        route.abort(),
+      );
+      const text = firstCard(page).getByRole('link', { name: /^website: /i });
+      await expect(text).toBeVisible();
+      const opened = context
+        .waitForEvent('page', { timeout: 3000 })
+        .then(() => true)
+        .catch(() => false);
+      await text.click();
+      const left = await opened;
+      test.fail(
+        true,
+        'Product or plan question: the website text on a card is a link that opens a new tab (N29, row 6.2)',
+      );
+      expect(left, 'website text opened a new tab').toBe(false);
+    });
+
+    test('6.4 every card with an address shows its distance', async ({
+      page,
+    }) => {
+      await openV2Results(page, 'food', {}, SEATTLE_ADDRESS);
+      const hits = (await fetchV2Answer(page)).search.hits.hits;
+      const ids = await cardIds(page);
+      expect(ids.length).toBeGreaterThan(0);
+      for (const id of ids) {
+        const hit = hits.find((candidate) => candidate._id === id);
+        if (!hit) continue;
+        const card = page.locator(`[id="${id}"]`);
+        if (!hit._source.location?.point) {
+          await expect.soft(card).not.toContainText(DISTANCE);
+        } else {
+          await expect.soft(card, hit._source.name).toContainText(DISTANCE);
+        }
+      }
+      expect(
+        ids.filter((id) => hits.some((hit) => hit._id === id)).length,
+      ).toBeGreaterThan(10);
+    });
+
+    test('6.5 a folded card opens as many rows as it says', async ({
+      page,
+    }) => {
+      await openV2Results(page, 'food');
+      const fold = page.getByTestId('fold-locations').first();
+      const toggle = fold.getByRole('button');
+      const said = Number(digits(await toggle.innerText()));
+      expect(said).toBeGreaterThan(0);
+      await toggle.click();
+      const list = await toggle.getAttribute('aria-controls');
+      await expect(page.locator(`[id="${list}"] > li`)).toHaveCount(said);
+    });
+
+    test('6.7 a filter that leaves nothing says so and one click clears it', async ({
+      page,
+    }) => {
+      await openV2Results(page, 'food', { needs: 'N-FOD-01' });
+      const answer = await fetchV2Answer(page);
+      await filterButton(page).click();
+      const box = filterPanel(page).getByRole('checkbox').first();
+      await expect(box).toBeVisible();
+      let emptied = 0;
+      await page.route('**/api/v2-search?*', async (route) => {
+        emptied += 1;
+        await route.fulfill({
+          json: {
+            ...answer,
+            search: {
+              ...answer.search,
+              hits: { ...answer.search.hits, total: { value: 0 }, hits: [] },
+            },
+          },
+        });
+      });
+      await box.click();
+      await page.keyboard.press('Escape');
+      const empty = page.getByTestId('no-results-card');
+      await expect(empty).toBeVisible({ timeout: ASYNC_UI_TIMEOUT_MS });
+      expect(emptied).toBeGreaterThan(0);
+      test.fail(
+        true,
+        'Product: the empty state after a filter has no control that clears the filter (row 6.7)',
+      );
+      await expect(
+        page.getByRole('button', { name: /clear/i }).first(),
+        'one click clears the filter',
+      ).toBeVisible();
+    });
+
+    test('6.8 Print offers its formats and opens a document', async ({
+      page,
+      context,
+    }) => {
+      await openV2Results(page, 'food');
+      await printButton(page).click();
+      const dialog = page.getByRole('dialog');
+      await expect(dialog).toBeVisible();
+      const opened = context.waitForEvent('page', {
+        timeout: ASYNC_UI_TIMEOUT_MS,
+      });
+      await dialog.getByRole('button', { name: /print/i }).last().click();
+      await opened;
+    });
   });
 });
