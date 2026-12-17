@@ -5,7 +5,6 @@ import { MapPin } from 'lucide-react';
 import {
   MutableRefObject,
   useCallback,
-  useContext,
   useEffect,
   useMemo,
   useState,
@@ -15,6 +14,7 @@ import { useTranslation } from 'react-i18next';
 import { firstPlaceIndex, useLocations } from '../../hooks/api/use-locations';
 import { useAppConfig } from '../../hooks/use-app-config';
 import { useDebounce } from '../../hooks/use-debounce';
+import { useSearchResources } from '../../hooks/use-search-resources';
 import { LOCATION_SEARCH_DEBOUNCE_DELAY } from '../../lib/constants';
 import {
   clearLocationCookies,
@@ -33,7 +33,6 @@ import {
   searchLocationValidationErrorAtom,
 } from '../../store/search';
 import { Autocomplete, FLOATING_LISTBOX_CLASSNAME } from '../ui/autocomplete';
-import { MainSearchLayoutContext } from './main-search-layout/main-search-layout-context';
 import { UseMyLocationButton } from './use-my-location-button';
 
 type BaseProps = {
@@ -47,6 +46,7 @@ type BaseProps = {
   anchorList?: 'form' | 'input';
   commitAfterLoad?: boolean;
   rankEverywhere?: boolean;
+  excludeEverywhere?: boolean;
   onUncommitted?: (typed: string) => void;
   onCommitted?: (value: string) => void;
   commitRef?: MutableRefObject<(() => void) | null>;
@@ -82,6 +82,7 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
     anchorList = 'form',
     commitAfterLoad = false,
     rankEverywhere = false,
+    excludeEverywhere = false,
     onUncommitted,
     onCommitted,
     commitRef,
@@ -152,7 +153,7 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
       : isEverywhere(prevSearchLocation)
         ? ''
         : prevSearchLocation,
-    isStandalone, // Exclude additional locations in standalone mode
+    isStandalone || excludeEverywhere,
     { rankEverywhere: rankEverywhere && !isStandalone },
   );
 
@@ -197,9 +198,7 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
               ? firstPlaceIndex(everywhereIsFirst)
               : 1;
 
-  // Use context only if available (for main search integration)
-  const context = useContext(MainSearchLayoutContext);
-  const setSearch = context?.setSearch;
+  const { setSearch } = useSearchResources();
 
   const findCoords = useCallback(
     (value: string) => {
@@ -251,7 +250,7 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
           coords.type === 'coordinates' ? (coords.region_id ?? null) : null,
         );
       } else {
-        setSearch?.((prev) => {
+        setSearch((prev) => {
           // Update coordinates only when the committed search point changed.
           const coordinates = coords.coordinates;
           // An area (state, county, city, ZIP) is searched as its shape;
@@ -315,7 +314,7 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
         setLocalSearchLocation(value);
         setLocalPrevSearchLocation(value);
       } else {
-        setSearch?.((prev) => ({
+        setSearch((prev) => ({
           ...prev,
           prevSearchLocation: value,
         }));
@@ -338,7 +337,7 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
         setLocalSearchLocation(nextValue);
         setLocalPrevSearchLocation(nextValue);
       } else {
-        setSearch?.((prev) => ({
+        setSearch((prev) => ({
           ...prev,
           searchCoordinates: [],
           searchLocationGeocode: null,
@@ -373,7 +372,7 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
     if (isStandalone) {
       setLocalPrevSearchLocation('');
     } else {
-      setSearch?.((prev) => ({ ...prev, prevSearchLocation: '' }));
+      setSearch((prev) => ({ ...prev, prevSearchLocation: '' }));
     }
   }, [
     isStandalone,

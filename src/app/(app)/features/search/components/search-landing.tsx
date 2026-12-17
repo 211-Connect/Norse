@@ -29,7 +29,7 @@ import {
   blocksResultsWithoutLocation,
   hasSavedLocation,
 } from '../v2/guide-rules';
-import { suggestionPickChanges } from '../v2/landing';
+import { CLEAR_LOCATION_CHANGES, suggestionPickChanges } from '../v2/landing';
 import { useTrackV2Search } from '../v2/use-track-v2-search';
 import { useV2Navigate, useV2Prefetch, useV2Url } from '../v2/use-v2-search';
 import { EmergencyLine } from './emergency-line';
@@ -87,6 +87,16 @@ export function SearchLanding() {
     setLoading(false);
     setEditing(false);
     write(changes);
+  };
+
+  const searchEverywhere = () => {
+    const next = text.trim();
+    if (!next) return write(CLEAR_LOCATION_CHANGES);
+    if (next !== query) void track({ query: next });
+    toResults({
+      ...CLEAR_LOCATION_CHANGES,
+      ...(next !== query && { query: next, query_label: null, asked: null }),
+    });
   };
 
   const pick = (option: AutocompleteOption) => {
@@ -192,7 +202,7 @@ export function SearchLanding() {
                 </p>
               )}
             </form>
-            <LandingLocation />
+            <LandingLocation onEverywhere={searchEverywhere} />
           </div>
           {query && !editing ? (
             <SearchGuideFromUrl placement="page" />
