@@ -35,8 +35,10 @@ const BUTTON =
 
 export function LandingLocation({
   onEverywhere,
+  onReplacing,
 }: {
   onEverywhere: () => void;
+  onReplacing: (place: PlaceBeforeChange | null) => void;
 }) {
   const searchLocation = useAtomValue(searchLocationAtom);
   const searchCoordinates = useAtomValue(searchCoordinatesAtom);
@@ -91,6 +93,10 @@ export function LandingLocation({
     if (!saved) return;
     restoreLocationCookies(saved.cookies);
     setSearch?.((prev) => restorePlace(prev, saved));
+  }, [changing]);
+
+  useEffect(() => {
+    onReplacing(changing ? before.current : null);
   }, [changing]);
 
   if (!label && !changing) return null;

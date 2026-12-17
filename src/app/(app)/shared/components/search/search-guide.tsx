@@ -81,6 +81,7 @@ import {
 import {
   CLEAR_LOCATION_CHANGES,
   isPickedPlace,
+  type PlaceBeforeChange,
 } from '@/app/(app)/features/search/v2/landing';
 import { isEverywhereLocation } from '@/app/(app)/shared/lib/search-utils';
 import {
@@ -334,8 +335,10 @@ export function SearchGuide({
 
 export function SearchGuideFromUrl({
   placement = 'dialog',
+  replacedPlace,
 }: {
   placement?: 'dialog' | 'page';
+  replacedPlace?: PlaceBeforeChange | null;
 } = {}) {
   const onPage = placement === 'page';
   const { t } = useTranslation('common');
@@ -386,6 +389,7 @@ export function SearchGuideFromUrl({
   const v2 = guideQuestionOf(data, answered);
   const hasLocation = hasSavedLocation({
     requireLocation,
+    replacedPlace,
     urlLocation: params.get('location'),
     urlCoords: params.get('coords'),
     searchLocation,
@@ -468,7 +472,7 @@ export function SearchGuideFromUrl({
 
   const stepKey = showLocation ? LOCATION_STEP : (question?.id ?? 'none');
   useEffect(() => {
-    headingRef.current?.focus({ preventScroll: true });
+    if (!replacedPlace) headingRef.current?.focus({ preventScroll: true });
   }, [stepKey]);
 
   const lastLocation = useRef(searchLocation);
