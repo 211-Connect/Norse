@@ -956,14 +956,10 @@ export interface ResourceDirectory {
     searchSettings: {
       searchEngine?: ('classic' | 'hybrid' | 'ai_classification') | null;
       /**
-       * How pinned resources are ranked, for every sort order. Ignore: pinned status is not used. Top: pinned resources come first. Boost: with the Hybrid and AI Classification engines, pinned status adds to the relevance score, so pinned resources rank higher but do not always lead; the Classic engine has no score to add to, so Boost works like Top there.
+       * How pinned resources are ranked, for every sort order. Ignore: pinned status is not used. Pinned first: pinned resources come first. Boost: with the Hybrid and AI Classification engines, pinned status adds to the relevance score, so pinned resources rank higher but do not always lead; the Classic engine has no score to add to, so Boost works like Pinned first there. On the v2 search API, Boost and Pinned first work the same: for a typed search a pinned resource leads only when it is a close match, and a sort the person picks wins.
        */
       pinnedResourcesMode?: ('ignore' | 'boost' | 'top') | null;
       resultsLimit: number;
-      /**
-       * Plots up to 10,000 results of a search on the map as small circles, with the current page in the brand colour, instead of only the current page. The results list is capped at the same 10,000.
-       */
-      showAllResultsOnMap?: boolean | null;
       radiusSelectValues?:
         | {
             value: number;
@@ -975,6 +971,10 @@ export interface ResourceDirectory {
        */
       defaultRadius?: number | null;
       radiusMatch?: ('located' | 'serving') | null;
+      /**
+       * v2 search only. "food bank spokane" searches Spokane, whatever the saved location is. A line above the results says so and offers the saved location back. Off: the query place is ignored.
+       */
+      typedTownV2?: boolean | null;
       areaMatchMode?: ('located' | 'located_or_serving' | 'serving') | null;
       /**
        * They cannot be placed in any area, so each one is listed in every area search or in none. A virtual service with no service area usually serves everyone. "All" also lists physical services that are missing their address.
@@ -984,10 +984,6 @@ export interface ResourceDirectory {
        * v2 search only. Shows each service once, at its nearest location, with its other locations behind a "show more" button. Off: one card per location.
        */
       groupV2ByService?: boolean | null;
-      /**
-       * v2 search only. "food bank spokane" searches Spokane, whatever the saved location is. A line above the results says so and offers the saved location back. Off: the query place is ignored.
-       */
-      typedTownV2?: boolean | null;
       /**
        * Shown, in this order, only when a search looks like an emergency. Leave empty to use 988 (Crisis line) and 911 (Emergency). On the emergency question a list replaces both (the always-on line keeps 911 and 988): add 988 or 911 yourself if you want them shown.
        */
@@ -2185,7 +2181,6 @@ export interface ResourceDirectoriesSelect<T extends boolean = true> {
               searchEngine?: T;
               pinnedResourcesMode?: T;
               resultsLimit?: T;
-              showAllResultsOnMap?: T;
               radiusSelectValues?:
                 | T
                 | {
@@ -2194,10 +2189,10 @@ export interface ResourceDirectoriesSelect<T extends boolean = true> {
                   };
               defaultRadius?: T;
               radiusMatch?: T;
+              typedTownV2?: T;
               areaMatchMode?: T;
               unlocatedInAreaSearch?: T;
               groupV2ByService?: T;
-              typedTownV2?: T;
               hotlines?:
                 | T
                 | {

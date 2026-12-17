@@ -58,7 +58,8 @@ Shared rules for every memory entry:
 | --- | --- | --- | --- |
 | Tenant, app config, resource directory, search config, suggestions, area shapes | yes | yes | read on almost every request, small set of keys |
 | Search results, **cacheable** searches (below) | 1 h | no | shared by many visitors |
-| Search results, other searches; map pins outside landing pages | read only, never written | no | almost every one is unique: 97% of results and 98% of pins were never read again |
+| Map pins of the empty search (the whole directory, `isWholeDirectoryPins`) | 6 h | no | one key per tenant and locale, read by every empty search; up to 10,000 pins that take 4–10 s to build (Dec 2026) |
+| Search results, other searches; other map pins outside landing pages | read only, never written | no | almost every one is unique: 97% of results and 98% of pins were never read again |
 | Geocoding | 7 days | no | |
 | A state's counties and places (landing-page region picker, `state_regions:<STATE>`) | 1 day | no | read only in the admin; the catalog changes only when Dagster publishes |
 | Landing pages: version (`landing_version`), resolved page (`landing_page`), live page list (`landing_sitemap`), topic slugs (`landing_topic_slugs`) | page and lists 1 day | yes (version 1 min) | keys carry the version, so an edit reaches pages within a minute ([landing-pages.md](landing-pages.md#caching)) |
@@ -88,8 +89,12 @@ searches are fetched every time. Why: in a December 2026 scan of the shared
 Valkey, search results were 94% of its 2.4 GB
 and 97% of them were never read after being written; with memory full,
 those writes evicted keys that would have been read. Map pins are written
-only by the landing-pages warm-up: after the change above, a scan found 98%
-of the other searches' pins never read again within their 6 h.
+only by the landing-pages warm-up and for the empty search: after the
+change above, a scan found 98% of the other searches' pins never read again
+within their 6 h. The empty search's pins (no query, category,
+organization, area, coordinates, filters or age; `isWholeDirectoryPins` in
+`src/app/(app)/shared/lib/search-params.ts`) are the same for every visitor,
+so they make one key per tenant and locale, and are the slowest to build.
 
 ## Compression
 

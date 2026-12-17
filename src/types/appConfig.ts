@@ -181,7 +181,6 @@ export type AppConfig = {
     searchEngine: SearchEngine;
     hotlines?: { label: string; number: string }[];
     resultsLimit: number;
-    showAllResultsOnMap: boolean;
     pinnedResourcesMode: 'ignore' | 'boost' | 'top';
     /** Sent as `radius_match` with every area search with a radius. */
     radiusMatch: RadiusMatch;

@@ -27,13 +27,20 @@ export async function getSearchMapNumber(
 }
 
 /**
- * Waits for the legend, then for its "Loading all locations…" row to go: all
- * of the search's pins have arrived within `MAP_PINS_LOAD_TIMEOUT_MS`.
+ * Opens the legend (folded behind its "Map legend" button), then waits for
+ * its "Loading all locations…" row to go: all of the search's pins have
+ * arrived within `MAP_PINS_LOAD_TIMEOUT_MS`.
  */
 export async function waitForMapPinsLoaded(page: Page) {
-  await expect(page.getByTestId('map-legend')).toBeVisible({
-    timeout: UI_SHELL_TIMEOUT_MS,
-  });
+  const legend = page.getByTestId('map-legend');
+  await expect(legend).toBeAttached({ timeout: UI_SHELL_TIMEOUT_MS });
+  const toggle = page.locator(
+    `button[aria-controls="${await legend.getAttribute('id')}"]`,
+  );
+  if ((await toggle.getAttribute('aria-expanded')) !== 'true') {
+    await toggle.click();
+  }
+  await expect(legend).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
   await expect(page.getByTestId('map-legend-loading')).toBeHidden({
     timeout: MAP_PINS_LOAD_TIMEOUT_MS,
   });
@@ -68,7 +75,7 @@ async function getCenter(point: Locator) {
  * City level, from where a shared address shows its count (`COUNTS_MIN_ZOOM`
  * in the map's points layer).
  */
-const COUNTS_MIN_ZOOM = 8;
+export const COUNTS_MIN_ZOOM = 8;
 
 /**
  * One wheel step. MapLibre zooms at most one level per wheel event; a delta

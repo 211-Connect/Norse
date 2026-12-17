@@ -115,19 +115,16 @@ const getPageData = cache(async function (
   });
 
   const limit = appConfig.search.resultsLimit;
-  const { showAllResultsOnMap, searchEngine } = appConfig.search;
+  const { searchEngine } = appConfig.search;
   const requestedPage =
     envelope.page !== undefined ? Math.max(parseInt(envelope.page) || 1, 1) : 1;
-  const page = showAllResultsOnMap
-    ? Math.min(requestedPage, lastPageWithinPinLimit(limit))
-    : requestedPage;
+  const page = Math.min(requestedPage, lastPageWithinPinLimit(limit));
 
   // The map fetches its pins once the list is on screen, so they never delay it.
   // The dialog that opens over a clarify URL hides the map, so nobody would see them.
-  const pinsQuery =
-    showAllResultsOnMap && !clarify?.autoOpenDialog
-      ? toPinsQuery(searchQuery, locale, searchEngine)
-      : null;
+  const pinsQuery = clarify?.autoOpenDialog
+    ? null
+    : toPinsQuery(searchQuery, locale, searchEngine);
 
   let results: ResultType[] = [];
   let totalResults = 0;
@@ -135,11 +132,7 @@ const getPageData = cache(async function (
   let searchId: string | undefined;
 
   const plan = serverSearchPlan(appConfig, rawParams);
-  const { callString, incoming } = v2ServerCall(
-    rawParams,
-    limit,
-    appConfig.search,
-  );
+  const { callString, incoming } = v2ServerCall(rawParams, limit);
   const outcome = await serverSearch({
     plan,
     isClientNavigation: isClientNavigationRequest(await headers()),
@@ -338,9 +331,7 @@ export default async function SearchPage({
       </V2SeedProvider>
     );
   };
-  const listTotal = appConfig.search.showAllResultsOnMap
-    ? Math.min(totalResults, MAP_PINS_LIMIT)
-    : totalResults;
+  const listTotal = Math.min(totalResults, MAP_PINS_LIMIT);
 
   return (
     <PageWrapper

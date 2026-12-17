@@ -4,6 +4,8 @@ import path from 'node:path';
 import test from 'node:test';
 
 const DIR = path.join(process.cwd(), 'src/payload/migrations/postgres');
+/** Run by hand after a release (see its README); their drops are intended. */
+const DESTRUCTIVE_DIR = path.join(DIR, 'destructive');
 
 const migrationNames = () =>
   readdirSync(DIR)
@@ -57,8 +59,14 @@ test('the newest snapshot holds every migration table and column', () => {
   const missing: string[] = [];
   const gone = new Set<string>();
   const goneTables = new Set<string>();
-  for (const name of names) {
-    const sql = upBody(readFileSync(path.join(DIR, `${name}.ts`), 'utf8'));
+  const dropping = [
+    ...names.map((name) => path.join(DIR, `${name}.ts`)),
+    ...readdirSync(DESTRUCTIVE_DIR)
+      .filter((file) => file.endsWith('.ts'))
+      .map((file) => path.join(DESTRUCTIVE_DIR, file)),
+  ];
+  for (const file of dropping) {
+    const sql = upBody(readFileSync(file, 'utf8'));
     droppedColumns(sql).forEach((entry) => gone.add(entry));
     droppedTables(sql).forEach((table) => goneTables.add(table));
   }

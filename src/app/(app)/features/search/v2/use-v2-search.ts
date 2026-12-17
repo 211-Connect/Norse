@@ -224,7 +224,7 @@ export function useV2Search() {
   const locale = useV2Locale();
   const v2On = featureFlags.enableV2Api;
   const query = v2On ? urlQuery : '';
-  const maxPage = v2PageCap(search, search.resultsLimit);
+  const maxPage = v2PageCap(search.resultsLimit);
   const callString = useMemo(
     () =>
       v2CallString(params, maxPage, {
@@ -285,7 +285,7 @@ export function useV2Prefetch() {
     async (changes: V2Changes) => {
       const callString = v2CallString(
         nextV2Params(params, changes),
-        v2PageCap(search, search.resultsLimit),
+        v2PageCap(search.resultsLimit),
       );
       await queryClient
         .fetchQuery(
@@ -352,7 +352,7 @@ export function useAnsweredNeedQuestion() {
       unanswered: null,
       passed_needs: null,
     }),
-    v2PageCap(search, search.resultsLimit),
+    v2PageCap(search.resultsLimit),
   );
   const { data } = useQuery(
     v2SearchQueryOptions({

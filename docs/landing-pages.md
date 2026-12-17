@@ -679,8 +679,7 @@ entry ([caching.md](caching.md)).
 - **What:** for every live page it builds the page's search with
   `landingSearch` (`features/landing-pages/server/landing-search.ts`), the one
   builder the route uses too, in the tenant's default locale. Then it runs
-  the first page of results and, when the tenant shows every result on the
-  map, the pins search. Both are written to the keys the page reads
+  the first page of results and the pins search. Both are written to the keys the page reads
   (`search_results:…`, `search_pins:…`) with `refresh` (no read first) and a
   24 h TTL (`LANDING_SEARCH_TTL`); the page itself also caches its searches
   for 24 h. Both pass `landing: true`, so the first page with no filters is

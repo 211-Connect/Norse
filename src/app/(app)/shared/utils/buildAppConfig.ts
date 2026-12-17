@@ -306,7 +306,6 @@ export async function buildAppConfig(
         radiusOptions: [],
         searchEngine: 'classic',
         resultsLimit: 25,
-        showAllResultsOnMap: false,
         pinnedResourcesMode: 'boost',
         radiusMatch: DEFAULT_RADIUS_MATCH,
         unlocatedInAreaSearch: DEFAULT_UNLOCATED,
@@ -584,8 +583,6 @@ export async function buildAppConfig(
         resourceDirectory.search.searchSettings.hotlines,
       ),
       resultsLimit: resourceDirectory.search.searchSettings.resultsLimit ?? 25,
-      showAllResultsOnMap:
-        resourceDirectory.search.searchSettings.showAllResultsOnMap ?? false,
       pinnedResourcesMode:
         resourceDirectory.search.searchSettings.pinnedResourcesMode ?? 'boost',
       radiusMatch:
