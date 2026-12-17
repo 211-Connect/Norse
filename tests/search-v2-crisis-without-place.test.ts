@@ -34,7 +34,12 @@ const EMERGENCY = {
   allow_other: false,
   none_of_these: false,
 };
-const NEED = { ...EMERGENCY, id: 'need', type: 'need', placement: 'with_results' };
+const NEED = {
+  ...EMERGENCY,
+  id: 'need',
+  type: 'need',
+  placement: 'with_results',
+};
 
 const answerWith = (questions: unknown[]) => ({
   search: {
