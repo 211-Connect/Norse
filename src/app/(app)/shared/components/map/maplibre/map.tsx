@@ -239,6 +239,7 @@ export function Map({
   const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hasPinCardRef = useRef(Boolean(renderPinCard));
   const pinCardRef = useRef<maplibregl.Popup | null>(null);
+  const openedPinIdRef = useRef<string | null>(null);
   const [pinCard, setPinCard] = useState<{
     cardIds: string[];
     index: number;
@@ -712,8 +713,11 @@ export function Map({
   const openPin = (point: MarkerDef, coordinates?: [number, number]) => {
     const cardId = point.cardId ?? point.memberIds?.[0] ?? point.id;
     if (hasPinCardRef.current && coordinates) {
+      const isSecondTap =
+        pinCardRef.current?.isOpen() && openedPinIdRef.current === point.id;
       pinCardRef.current?.remove();
-      openPinCard(cardId, coordinates, pagerCardIds(point));
+      openedPinIdRef.current = point.id;
+      if (!isSecondTap) openPinCard(cardId, coordinates, pagerCardIds(point));
       return;
     }
     const showList = !listsNames(point);
