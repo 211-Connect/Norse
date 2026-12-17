@@ -79,7 +79,6 @@ export async function getSelectedFilterIds(page: Page): Promise<string[]> {
 }
 
 export async function markFiltersByIds(page: Page, filterIds: string[]) {
-  const panel = await openFilters(page);
   await openFilterGroups(page);
 
   for (const filterId of filterIds) {
