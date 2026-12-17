@@ -47,21 +47,38 @@ export function useAskedPlaceWrite(asking: boolean) {
   const writePlace = usePlaceWriter();
   const lastLocation = useRef(searchLocation);
   const wasAsking = useRef(asking);
+  const inQuestion = useRef(false);
+
+  useEffect(() => {
+    const leave = () => {
+      inQuestion.current = false;
+    };
+    const events = ['pointerdown', 'focusin'] as const;
+    events.forEach((name) => window.addEventListener(name, leave, true));
+    return () =>
+      events.forEach((name) => window.removeEventListener(name, leave, true));
+  }, []);
 
   useEffect(() => {
     if (lastLocation.current === searchLocation) return;
     lastLocation.current = searchLocation;
-    if (wasAsking.current) writePlace();
+    if (wasAsking.current && inQuestion.current) writePlace();
   }, [searchLocation]);
   useEffect(() => {
     wasAsking.current = asking;
   });
+
+  return () => {
+    inQuestion.current = true;
+  };
 }
 
 export function ResultsPlaceStep({
+  onUse,
   heading = DEFAULT_HEADING,
   description = DEFAULT_DESCRIPTION,
 }: {
+  onUse: () => void;
   heading?: string;
   description?: string | null;
 }) {
@@ -71,7 +88,12 @@ export function ResultsPlaceStep({
   useEffect(writePlace, []);
 
   return (
-    <div className="flex flex-col gap-3" data-testid="results-place-step">
+    <div
+      className="flex flex-col gap-3"
+      data-testid="results-place-step"
+      onPointerDownCapture={onUse}
+      onFocusCapture={onUse}
+    >
       <h2 tabIndex={-1} className="text-2xl font-semibold outline-none">
         {heading}
       </h2>

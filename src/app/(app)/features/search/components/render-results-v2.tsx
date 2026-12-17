@@ -165,7 +165,9 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
   const pageSize = appConfig?.search?.resultsLimit ?? results.length;
   const { write } = useV2Navigate();
   const asksPlaceInCrisis = view === 'high' && !region && !params.get('coords');
-  useAskedPlaceWrite(placeBlocked || asksPlaceInCrisis);
+  const markQuestionUsed = useAskedPlaceWrite(
+    placeBlocked || asksPlaceInCrisis,
+  );
   const pastLastPage =
     totalResults > 0 && fetched.length === 0 && Boolean(params.get('page'));
   useEffect(() => {
@@ -347,7 +349,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
           onNotCrisis={leave}
           locationStep={
             !placeBlocked && asksPlaceInCrisis ? (
-              <ResultsPlaceStep />
+              <ResultsPlaceStep onUse={markQuestionUsed} />
             ) : undefined
           }
         />
@@ -360,7 +362,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     return (
       <>
         {crisisCard}
-        <ResultsPlaceStep />
+        <ResultsPlaceStep onUse={markQuestionUsed} />
       </>
     );
   }

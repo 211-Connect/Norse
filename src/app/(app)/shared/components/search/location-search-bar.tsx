@@ -229,6 +229,7 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
   // Escape-with-highlight, blur-autoselect) — never on raw typing.
   const handleCommit = useCallback(
     (value) => {
+      if (excludeEverywhere && isEverywhere(value)) return;
       const coords = findCoords(value);
 
       // Only persist a location preference when we have confirmed coordinates.
@@ -294,6 +295,7 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
     },
     [
       findCoords,
+      excludeEverywhere,
       isEverywhere,
       setSearch,
       isStandalone,
