@@ -4,6 +4,7 @@ import {
   clickMapPoint,
   COUNTS_MIN_ZOOM,
   expect,
+  getMapPointInView,
   getSearchMap,
   getSearchMapNumber,
   getSharedListMapPoints,
@@ -80,11 +81,8 @@ test.describe('Search map: every result', () => {
   }
 
   /** Step 5: zooms in around `point` until counts show. */
-  async function zoomInAround(page: Page, point: Locator, missing: string) {
+  async function zoomInAround(page: Page, point: Locator) {
     await test.step('5. Zooming in shows counts', async () => {
-      await expect(point, missing).toBeAttached({
-        timeout: UI_SHELL_TIMEOUT_MS,
-      });
       await zoomInUntilCountsShow(page, point);
     });
   }
@@ -105,12 +103,8 @@ test.describe('Search map: every result', () => {
   }) => {
     await searchEverythingOnTheMap(page, baseURL!);
 
-    const shared = getSharedListMapPoints(page).first();
-    await zoomInAround(
-      page,
-      shared,
-      'No address on the list page has several resources',
-    );
+    const shared = await getMapPointInView(page, getSharedListMapPoints(page));
+    await zoomInAround(page, shared);
 
     await expectNoPopup(page, shared);
   });
@@ -121,12 +115,8 @@ test.describe('Search map: every result', () => {
   }) => {
     await searchEverythingOnTheMap(page, baseURL!);
 
-    const single = getSingleListMapPoints(page).first();
-    await zoomInAround(
-      page,
-      single,
-      'No address on the list page has a single resource',
-    );
+    const single = await getMapPointInView(page, getSingleListMapPoints(page));
+    await zoomInAround(page, single);
 
     await expectNoPopup(page, single);
   });
