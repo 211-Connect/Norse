@@ -29,6 +29,7 @@ export function FilterGroup({
   buckets,
   excludedForKey,
   currentFilters,
+  disabled,
   onToggle,
   sortMode,
   customValueOrder,
@@ -105,7 +106,7 @@ export function FilterGroup({
     <fieldset className="flex flex-col gap-1">
       <legend className="sr-only">{heading}</legend>
       {collapsible ? (
-        <h3 className="font-medium">
+        <h3 className="text-sm font-medium">
           <button
             type="button"
             className="flex w-full items-center justify-between gap-2 py-1 text-left font-medium"
@@ -146,6 +147,7 @@ export function FilterGroup({
             checkboxId={`${checkboxIdBase}-${index}`}
             countId={`${idPrefix}-filter-count-${sanitizedKey}-${index}`}
             checked={currentFilters[facetKey]?.includes(bucket.key) ?? false}
+            disabled={disabled}
             onToggle={(checked) => onToggle(facetKey, bucket.key, checked)}
           />
         ))}
@@ -164,6 +166,7 @@ export function FilterGroup({
                   checked={
                     currentFilters[facetKey]?.includes(bucket.key) ?? false
                   }
+                  disabled={disabled}
                   onToggle={(checked) =>
                     onToggle(facetKey, bucket.key, checked)
                   }

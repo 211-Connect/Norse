@@ -5,7 +5,6 @@ import { MapPin } from 'lucide-react';
 import {
   MutableRefObject,
   useCallback,
-  useContext,
   useEffect,
   useMemo,
   useState,
@@ -13,8 +12,10 @@ import {
 import { useTranslation } from 'react-i18next';
 
 import { firstPlaceIndex, useLocations } from '../../hooks/api/use-locations';
+import { excludesEverywhere } from '@/app/(app)/features/search/v2/guide-rules';
 import { useAppConfig } from '../../hooks/use-app-config';
 import { useDebounce } from '../../hooks/use-debounce';
+import { useSearchResources } from '../../hooks/use-search-resources';
 import { LOCATION_SEARCH_DEBOUNCE_DELAY } from '../../lib/constants';
 import {
   clearLocationCookies,
@@ -33,7 +34,6 @@ import {
   searchLocationValidationErrorAtom,
 } from '../../store/search';
 import { Autocomplete, FLOATING_LISTBOX_CLASSNAME } from '../ui/autocomplete';
-import { MainSearchLayoutContext } from './main-search-layout/main-search-layout-context';
 import { UseMyLocationButton } from './use-my-location-button';
 
 type BaseProps = {
@@ -44,9 +44,11 @@ type BaseProps = {
   placeholder?: string;
   listClassName?: string;
   myLocationInline?: boolean;
+  large?: boolean;
   anchorList?: 'form' | 'input';
   commitAfterLoad?: boolean;
   rankEverywhere?: boolean;
+  excludeEverywhere?: boolean;
   onUncommitted?: (typed: string) => void;
   onCommitted?: (value: string) => void;
   commitRef?: MutableRefObject<(() => void) | null>;
@@ -79,9 +81,11 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
     showIcon = true,
     placeholder,
     myLocationInline = false,
+    large = false,
     anchorList = 'form',
     commitAfterLoad = false,
     rankEverywhere = false,
+    excludeEverywhere = false,
     onUncommitted,
     onCommitted,
     commitRef,
@@ -152,7 +156,12 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
       : isEverywhere(prevSearchLocation)
         ? ''
         : prevSearchLocation,
-    isStandalone, // Exclude additional locations in standalone mode
+    excludeEverywhere ||
+      excludesEverywhere({
+        isStandalone,
+        rankEverywhere,
+        requireLocation: appConfig?.featureFlags?.requireUserLocation === true,
+      }),
     { rankEverywhere: rankEverywhere && !isStandalone },
   );
 
@@ -197,9 +206,7 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
               ? firstPlaceIndex(everywhereIsFirst)
               : 1;
 
-  // Use context only if available (for main search integration)
-  const context = useContext(MainSearchLayoutContext);
-  const setSearch = context?.setSearch;
+  const { setSearch } = useSearchResources();
 
   const findCoords = useCallback(
     (value: string) => {
@@ -230,6 +237,7 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
   // Escape-with-highlight, blur-autoselect) — never on raw typing.
   const handleCommit = useCallback(
     (value) => {
+      if (excludeEverywhere && isEverywhere(value)) return;
       const coords = findCoords(value);
 
       // Only persist a location preference when we have confirmed coordinates.
@@ -251,7 +259,7 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
           coords.type === 'coordinates' ? (coords.region_id ?? null) : null,
         );
       } else {
-        setSearch?.((prev) => {
+        setSearch((prev) => {
           // Update coordinates only when the committed search point changed.
           const coordinates = coords.coordinates;
           // An area (state, county, city, ZIP) is searched as its shape;
@@ -295,6 +303,7 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
     },
     [
       findCoords,
+      excludeEverywhere,
       isEverywhere,
       setSearch,
       isStandalone,
@@ -315,7 +324,7 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
         setLocalSearchLocation(value);
         setLocalPrevSearchLocation(value);
       } else {
-        setSearch?.((prev) => ({
+        setSearch((prev) => ({
           ...prev,
           prevSearchLocation: value,
         }));
@@ -338,7 +347,7 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
         setLocalSearchLocation(nextValue);
         setLocalPrevSearchLocation(nextValue);
       } else {
-        setSearch?.((prev) => ({
+        setSearch((prev) => ({
           ...prev,
           searchCoordinates: [],
           searchLocationGeocode: null,
@@ -373,7 +382,7 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
     if (isStandalone) {
       setLocalPrevSearchLocation('');
     } else {
-      setSearch?.((prev) => ({ ...prev, prevSearchLocation: '' }));
+      setSearch((prev) => ({ ...prev, prevSearchLocation: '' }));
     }
   }, [
     isStandalone,
@@ -406,6 +415,7 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
           className,
           !isStandalone && 'search-box',
           inline && 'min-w-0 flex-1',
+          large && '[&_.lucide-map-pin]:top-5',
         )}
         wrapperTestId="location-field"
         readerLabel={t('search.location_input_label')}
@@ -417,6 +427,9 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
               (showIcon
                 ? 'h-9 rounded-md px-3 pl-9 py-1 text-sm shadow-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'
                 : 'h-9 rounded-md px-3 py-1 text-sm shadow-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'),
+            appConfig.featureFlags.enableV2Api && 'max-md:text-base',
+            large && 'h-14 text-lg',
+            large && 'max-md:text-lg',
             validationError ? '!border-red-500' : undefined,
           ),
           placeholder:
@@ -469,7 +482,12 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
       )}
       {showInlineMyLocation && (
         <div className="shrink-0">
-          <UseMyLocationButton className="h-[34px] min-h-0 py-0 whitespace-nowrap" />
+          <UseMyLocationButton
+            className={cn(
+              'h-[34px] min-h-0 py-0 whitespace-nowrap',
+              large && 'sm:h-14',
+            )}
+          />
         </div>
       )}
       {!isStandalone && !inline && (

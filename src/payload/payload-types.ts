@@ -979,10 +979,6 @@ export interface ResourceDirectory {
        */
       defaultRadius?: number | null;
       radiusMatch?: ('located' | 'serving') | null;
-      /**
-       * v2 search only. "food bank spokane" searches Spokane, whatever the saved location is. A line above the results says so and offers the saved location back. Off: the query place is ignored.
-       */
-      typedTownV2?: boolean | null;
       areaMatchMode?: ('located' | 'located_or_serving' | 'serving') | null;
       /**
        * They cannot be placed in any area, so each one is listed in every area search or in none. A virtual service with no service area usually serves everyone. "All" also lists physical services that are missing their address.
@@ -2388,7 +2384,6 @@ export interface ResourceDirectoriesSelect<T extends boolean = true> {
                   };
               defaultRadius?: T;
               radiusMatch?: T;
-              typedTownV2?: T;
               areaMatchMode?: T;
               unlocatedInAreaSearch?: T;
               groupV2ByService?: T;

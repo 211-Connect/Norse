@@ -1,5 +1,6 @@
 'use client';
 
+import { QUESTION_PINNED_ATTRIBUTE } from '@/app/(app)/shared/lib/constants';
 import {
   atom,
   type PrimitiveAtom,
@@ -9,21 +10,24 @@ import {
 } from 'jotai';
 import { ArrowUp, Check, Info } from 'lucide-react';
 import {
-  type MutableRefObject,
   type ReactNode,
-  useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 
+import { CARD_SURFACE } from '@/app/(app)/shared/components/ui/card';
 import { Button } from '@/app/(app)/shared/components/ui/button';
 import {
-  PHONE_COMPACT_HEADER_PX,
-  SEARCH_STICKY_BAR_PX,
-} from '@/app/(app)/shared/lib/constants';
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogTrigger,
+} from '@/app/(app)/shared/components/ui/dialog';
+import {} from '@/app/(app)/shared/lib/constants';
 import { cn } from '@/app/(app)/shared/lib/utils';
 
 import { scrollToQuestionTop } from '../utils/scroll-to-question';
@@ -31,11 +35,18 @@ import { trackQuestionAnswered, trackQuestionShown } from '../v2/v2-analytics';
 import { DialButton } from './dial-button';
 import { EmergencyBox } from './emergency-box';
 import { QuestionSkeleton } from './question-skeleton';
-import { newSearchNavigationsAtom } from '../v2/results-loading';
+import {
+  newSearchNavigationsAtom,
+  useWaitSkeleton,
+} from '../v2/results-loading';
 import { useMeasuredBreakpoint } from '@/app/(app)/shared/hooks/use-breakpoint';
 
 import { useCrisis } from '../v2/use-crisis';
-import { withShortAreaName } from '../v2/need-tier1-names';
+import {
+  shortOptionName,
+  shortTitleOf,
+  withShortAreaName,
+} from '../v2/need-tier1-names';
 
 import {
   refineQuestionOf,
@@ -53,9 +64,9 @@ import { AnswersBox, BackButton } from './answer-back';
 import {
   cardWording,
   goesAboveResults,
-  questionSlotOf,
   type QuestionSlot,
   BLOCKING_OPTION_LIMIT,
+  canonicalType,
   countTone,
   followUpSafety,
   optionDescription,
@@ -67,6 +78,7 @@ import {
   withEmergencyAnswers,
   nothingFitsOf,
 } from '../v2/v2-contract';
+import { phoneStackBottom } from '@/app/(app)/shared/lib/sticky-stack';
 
 import {
   preselectedLabels,
@@ -84,7 +96,6 @@ export type Question = {
 };
 export const searchClearedAtom = atom(false);
 export const flaggedAtom = atom<string[]>([]);
-const questionScrolledPastAtom = atom(false);
 
 export function NothingFitsCard({
   onSubmit,
@@ -96,10 +107,7 @@ export function NothingFitsCard({
   const { t } = useTranslation('common');
   return (
     <div
-      className={cn(
-        'flex flex-col gap-2 rounded-lg border bg-white px-3 py-3',
-        className,
-      )}
+      className={cn(CARD_SURFACE, 'flex flex-col gap-2 px-3 py-3', className)}
       data-testid="refine-nothing-fits"
     >
       <p className="text-sm font-semibold">
@@ -171,12 +179,12 @@ export function OtherBox({
   );
 }
 
-const BLOCKING_CARD = 'border-blue-600 bg-blue-200';
+export const QUESTION_TINT = 'bg-white';
 
 const QUIET = {
-  card: 'border-blue-200 bg-blue-50',
+  card: '',
   label: 'text-primary',
-  button: 'border-control-border bg-white',
+  button: '',
 };
 
 export function OptionCount({
@@ -206,87 +214,83 @@ export function OptionCount({
   );
 }
 
-export function InfoToggle({
-  label,
+export function AnswersInfo({
+  answers,
   className,
-  testId,
-  textClassName,
-  children,
 }: {
-  label: string;
+  answers: readonly Pick<Answer, 'label' | 'description'>[];
   className?: string;
-  testId: string;
-  textClassName?: string;
-  children: ReactNode;
 }) {
-  const [open, setOpen] = useState(false);
+  const { t } = useTranslation('common');
+  const title = t('v2_about_answers', 'About these answers');
+  if (!answers.some((a) => a.description)) return null;
   return (
-    <>
-      <Button
-        variant="ghost"
-        size="icon"
-        type="button"
-        aria-label={label}
-        aria-expanded={open}
-        data-testid={testId}
-        className={cn(
-          'text-muted-foreground hover:text-foreground size-11 shrink-0 rounded-full',
-          className,
-        )}
-        onClick={() => setOpen((v) => !v)}
-      >
-        <Info className="size-6" aria-hidden="true" />
-      </Button>
-      {open && (
-        <p
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon"
+          type="button"
+          aria-label={title}
+          data-testid="answers-info"
           className={cn(
-            'text-muted-foreground bg-muted/50 order-last w-full basis-full rounded-lg px-3 py-2 text-sm',
-            textClassName,
+            'text-muted-foreground hover:text-foreground size-11 shrink-0 rounded-full print:hidden',
+            className,
           )}
-          data-testid={`${testId}-text`}
         >
-          {children}
-        </p>
-      )}
-    </>
+          <Info className="size-6" aria-hidden="true" />
+        </Button>
+      </DialogTrigger>
+      <DialogContent
+        aria-describedby={undefined}
+        closeLabel={t('call_to_action.close', 'Close')}
+        overlayClassName="bg-black/20 backdrop-blur-none"
+        flyIn={false}
+        className="max-w-sm gap-2 bg-white p-4"
+        data-testid="answers-info-popover"
+      >
+        <DialogTitle className="pr-10 text-base">{title}</DialogTitle>
+        <dl className="text-sm">
+          {answers.map((answer) => (
+            <div key={answer.label} className="py-1.5">
+              <dt className="font-semibold">{answer.label}</dt>
+              {answer.description && (
+                <dd className="text-muted-foreground">{answer.description}</dd>
+              )}
+            </div>
+          ))}
+        </dl>
+      </DialogContent>
+    </Dialog>
   );
 }
 
 export function OptionCard({
-  description,
   className,
   children,
 }: {
-  description?: string;
   className?: string;
   children: ReactNode;
 }) {
   return (
     <div
-      className={cn('relative flex flex-col rounded-lg border', className)}
+      className={cn(
+        'flex flex-col rounded-lg border border-gray-300 bg-gray-100 hover:bg-gray-200',
+        className,
+      )}
       data-testid="option-card"
     >
       {children}
-      {description && (
-        <InfoToggle
-          label="More about this option"
-          testId="option-info"
-          className="absolute top-0 right-0"
-          textClassName="bg-transparent pt-0 pr-12 pl-4"
-        >
-          {description}
-        </InfoToggle>
-      )}
     </div>
   );
 }
 
 export const QUESTION_STYLES = {
   emergency: {
-    card: 'border-red-700 bg-red-50',
+    card: 'border-red-700',
     label: 'text-red-700',
     title: '',
-    button: 'border-red-700 text-red-700 bg-white',
+    button: 'text-red-700',
   },
   standard: QUIET,
   subtle: QUIET,
@@ -349,7 +353,6 @@ export function PicksStatus({
   );
 }
 
-export const PICKED = 'border-primary bg-primary/10 text-foreground';
 export const resultCount = (count: number) =>
   `${count} ${count === 1 ? 'result' : 'results'}`;
 
@@ -374,28 +377,40 @@ export const valueOfLabel = (q: V2Question, label: string) =>
   q.options.find((o) => o.label === label)?.value ?? label;
 
 const refineCollapsedAtom = atom<boolean | null>(null);
-const PIN_TOP = PHONE_COMPACT_HEADER_PX + SEARCH_STICKY_BAR_PX;
 const PINNED =
-  'fixed inset-x-0 z-30 flex max-h-[calc(100dvh-8rem)] flex-col gap-1 overflow-y-auto overscroll-contain border-b bg-white px-2.5 py-1 shadow-sm transition-[top] duration-200 print:hidden';
+  'fixed inset-x-0 z-[29] flex flex-col rounded-b-lg [@media(max-height:560px)]:max-h-[calc(100dvh-8rem)] [@media(max-height:560px)]:overflow-y-auto border border-t-0 bg-white shadow-md animate-in slide-in-from-top-4 fade-in [animation-duration:200ms] motion-reduce:animate-none print:hidden';
 
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 const PHONE_QUERY = '(max-width: 767.98px)';
 
-function usePhonePin(
+type PinBox = { top: number; left: number; width: number };
+
+function pinLineOf(element: HTMLElement) {
+  for (let node = element.parentElement; node; node = node.parentElement) {
+    const { overflowY } = getComputedStyle(node);
+    if (
+      /auto|scroll/.test(overflowY) &&
+      node.scrollHeight > node.clientHeight
+    ) {
+      return node.getBoundingClientRect().top;
+    }
+  }
+  return 0;
+}
+
+function useQuestionPin(
   collapsed: boolean,
   setCollapsed: (next: boolean) => void,
 ) {
   const holderRef = useRef<HTMLDivElement>(null);
   const [pinned, setPinned] = useState(false);
   const [height, setHeight] = useState<number>();
-  const live = useRef({
-    pinned,
-    collapsed,
-    before: false,
-    openedAt: 0,
-  });
+  const [box, setBox] = useState<PinBox>();
+  const live = useRef({ pinned, collapsed, before: false, openedAt: 0 });
   live.current.pinned = pinned;
   live.current.collapsed = collapsed;
+  const readRef = useRef(() => {});
+  const [phoneLine, setPhoneLine] = useState(0);
 
   useEffect(() => {
     const phone = window.matchMedia(PHONE_QUERY);
@@ -403,13 +418,27 @@ function usePhonePin(
       const holder = holderRef.current;
       if (!holder?.getClientRects().length) return;
       const state = live.current;
-      const next =
-        phone.matches && pinsToTop(holder.getBoundingClientRect(), PIN_TOP);
+      const rect = holder.getBoundingClientRect();
+      const line = phone.matches ? phoneStackBottom() : pinLineOf(holder);
+      const next = pinsToTop(rect, line);
+      if (phone.matches) setPhoneLine(line);
+      if (!next && !state.pinned) setHeight(undefined);
+      const nextBox =
+        next && !phone.matches
+          ? { top: line, left: rect.left, width: rect.width }
+          : undefined;
+      setBox((prev) =>
+        prev?.top === nextBox?.top &&
+        prev?.left === nextBox?.left &&
+        prev?.width === nextBox?.width
+          ? prev
+          : nextBox,
+      );
       if (next !== state.pinned) {
         state.pinned = next;
         if (next) {
           state.before = state.collapsed;
-          setHeight(holder.offsetHeight);
+          setHeight((prev) => prev ?? holder.offsetHeight);
           setCollapsed(true);
         } else {
           setHeight(undefined);
@@ -425,25 +454,70 @@ function usePhonePin(
         state.pinned &&
         !state.collapsed &&
         !typing &&
-        Math.abs(window.scrollY - state.openedAt) > PIN_TOP
+        Math.abs(rect.top - state.openedAt) > line
       ) {
         setCollapsed(true);
       }
     };
+    readRef.current = read;
     read();
-    window.addEventListener('scroll', read, { passive: true });
+    const options = { passive: true, capture: true };
+    window.addEventListener('scroll', read, options);
     window.addEventListener('resize', read);
+    let frame = 0;
+    const readAfterPaint = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(read);
+    };
+    window.addEventListener('scroll', readAfterPaint, options);
     return () => {
-      window.removeEventListener('scroll', read);
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', readAfterPaint, options);
+      window.removeEventListener('scroll', read, options);
       window.removeEventListener('resize', read);
     };
   }, [setCollapsed]);
 
+  useEffect(() => readRef.current());
+
   const toggle = () => {
-    live.current.openedAt = window.scrollY;
+    live.current.openedAt = holderRef.current?.getBoundingClientRect().top ?? 0;
     setCollapsed(!collapsed);
   };
-  return { holderRef, pinned, height, toggle };
+  useEffect(() => {
+    if (!pinned) return;
+    const root = document.documentElement;
+    root.setAttribute(QUESTION_PINNED_ATTRIBUTE, '');
+    return () => root.removeAttribute(QUESTION_PINNED_ATTRIBUTE);
+  }, [pinned]);
+
+  const style = pinned ? (box ?? { top: phoneLine }) : undefined;
+  return { holderRef, pinned, height, style, toggle };
+}
+
+function useClippedInert() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [clippedCount, setClippedCount] = useState(0);
+  useLayoutEffect(() => {
+    const group = ref.current;
+    if (!group) return;
+    const mark = () => {
+      const items = Array.from(group.children) as HTMLElement[];
+      const clips = getComputedStyle(group).overflowY === 'hidden';
+      const firstTop = items[0]?.offsetTop ?? 0;
+      let clipped = 0;
+      for (const item of items) {
+        item.inert = clips && item.offsetTop > firstTop + item.offsetHeight / 2;
+        if (item.inert && item.dataset.testid === 'option-card') clipped += 1;
+      }
+      setClippedCount(clipped);
+    };
+    mark();
+    const observer = new ResizeObserver(mark);
+    observer.observe(group);
+    return () => observer.disconnect();
+  });
+  return [ref, clippedCount] as const;
 }
 
 export function useFollowUpSafety() {
@@ -465,57 +539,6 @@ export function useFollowUpSafety() {
 
 const CRISIS_SIDE_BREAKPOINT = 768;
 
-function useScrolledPast(holderRef: MutableRefObject<HTMLDivElement | null>) {
-  const [scrolledPast, setScrolledPast] = useAtom(questionScrolledPastAtom);
-  const [holder, setHolder] = useState<HTMLDivElement | null>(null);
-  const [keptHeight, setKeptHeight] = useState<number>();
-  const ref = useCallback(
-    (element: HTMLDivElement | null) => {
-      holderRef.current = element;
-      setHolder(element);
-    },
-    [holderRef],
-  );
-  const watch = useCallback(
-    (watching: boolean) => {
-      if (!holder || !watching) return;
-      let past = false;
-      const observer = new IntersectionObserver(([entry]) => {
-        const next = !entry.isIntersecting;
-        if (next === past) return;
-        past = next;
-        if (next) setKeptHeight(holder.offsetHeight);
-        setScrolledPast(next);
-      });
-      observer.observe(holder);
-      return () => {
-        observer.disconnect();
-        setScrolledPast(false);
-      };
-    },
-    [holder, setScrolledPast],
-  );
-  return { ref, watch, scrolledPast, keptHeight };
-}
-
-function QuestionPlaceholder({ fromHeight }: { fromHeight?: number }) {
-  return (
-    <div
-      aria-hidden
-      data-testid="question-placeholder"
-      className={cn(
-        'h-11 rounded-lg border border-dashed border-slate-300 lg:mt-0',
-        fromHeight && 'question-contract',
-      )}
-      style={
-        fromHeight
-          ? ({ '--question-from': `${fromHeight}px` } as React.CSSProperties)
-          : undefined
-      }
-    />
-  );
-}
-
 export function SearchRefineQuestion({
   slot = 'side',
 }: {
@@ -531,7 +554,7 @@ export function SearchRefineQuestion({
     unanswered,
     foreignUrgency,
   } = useV2Url();
-  const { t } = useTranslation('common');
+  const { t, i18n } = useTranslation('common');
   const { answer: answerWrite, write, isPending: isWriting } = useV2Navigate();
   const followUp = useFollowUpSafety();
   const writeAnswer: typeof answerWrite = (q, picked, extra, how) => {
@@ -555,36 +578,15 @@ export function SearchRefineQuestion({
   const isPending = isFetching || isWriting;
   const blocking = v2 !== undefined && goesAboveResults(v2, view !== 'none');
   const beside = v2 !== undefined && !blocking;
-  const aboveWhenWide = view === 'medium' || blocking;
-  const above = wide !== false && aboveWhenWide;
-  const pin = usePhonePin(collapsed, setCollapsed);
-  const {
-    ref: holderRef,
-    watch,
-    scrolledPast,
-    keptHeight,
-  } = useScrolledPast(pin.holderRef);
-  const current = questionSlotOf({
-    blocking,
-    crisisPrompt: view === 'medium',
-    scrolledPast,
-    wide,
-  });
-  const unmeasured = wide === undefined && aboveWhenWide;
-  const hiddenWhenWide = unmeasured && slot === 'side';
-  const cssSlot = unmeasured
-    ? slot === 'above'
-      ? 'max-md:hidden'
-      : 'md:hidden'
-    : undefined;
-  const mine = slot === 'above' ? above : !(wide && current === 'above');
-  const owner = !unmeasured && slot === (above ? 'above' : 'side');
-  const movedAway = slot === 'above' && wide === true && current === 'side';
-  const shownHere = mine && !movedAway;
-  const shownHereRef = useRef(shownHere);
-  shownHereRef.current = shownHere;
-  const watching = slot === 'above' && mine;
-  useEffect(() => watch(watching), [watch, watching]);
+  const pin = useQuestionPin(collapsed, setCollapsed);
+  const [openStripId, setOpenStripId] = useState<string>();
+  const measured = wide !== undefined;
+  const inSlot = slot === 'above' ? wide === true : wide !== true;
+  const mine = !measured || inSlot;
+  const cssSlot =
+    !measured && (slot === 'above' ? 'max-md:hidden' : 'md:hidden');
+  const mineRef = useRef(mine);
+  mineRef.current = mine;
   const question: Question = v2
     ? toCardQuestion(v2)
     : {
@@ -596,7 +598,8 @@ export function SearchRefineQuestion({
   const shownIds = useRef(new Set<string>());
   useEffect(() => {
     if (
-      !owner ||
+      !mine ||
+      !measured ||
       !v2 ||
       view !== 'none' ||
       isPlaceholderData ||
@@ -605,7 +608,7 @@ export function SearchRefineQuestion({
       return;
     shownIds.current.add(v2.id);
     trackQuestionShown(v2);
-  }, [owner, v2?.id, view, isPlaceholderData]);
+  }, [mine, measured, v2?.id, view, isPlaceholderData]);
   const { picks, toggle } = useAnswerPicks(
     question.id,
     preselectedLabels(question),
@@ -621,22 +624,17 @@ export function SearchRefineQuestion({
     BLOCKING_OPTION_LIMIT,
   );
   const [noted, setNoted] = useState('');
-  const quiet = !v2 || styleOf(v2) === 'subtle';
   useEffect(() => {
-    if (!mine || (unmeasured && slot === 'above')) return;
-    if (quiet && !blocking && window.matchMedia(PHONE_QUERY).matches) {
-      setCollapsed(true);
-      return;
-    }
-    if (!pin.pinned) setCollapsed(false);
-  }, [question.id]);
+    if (mine && !pin.pinned) setCollapsed(false);
+  }, [question.id, mine]);
+  const [optionsRef, clippedCount] = useClippedInert();
   const questionRef = useRef<HTMLHeadingElement>(null);
   const moveFocus = useRef(false);
   const lastQuestionId = useRef(question.id);
   useEffect(() => {
     if (lastQuestionId.current === question.id) return;
     lastQuestionId.current = question.id;
-    if (shownHereRef.current) scrollToQuestionTop(pin.holderRef.current);
+    if (mineRef.current) scrollToQuestionTop(pin.holderRef.current);
   }, [question.id]);
   useEffect(() => {
     if (!moveFocus.current) return;
@@ -655,30 +653,27 @@ export function SearchRefineQuestion({
   const newSearchPending = useAtomValue(newSearchNavigationsAtom) > 0;
   const freshLabel = useRef(label);
   if (data && !isPlaceholderData) freshLabel.current = label;
-
-  const docked = slot === 'side' && wide === true && blocking && mine;
-  const railIn = slot === 'side' && wide === true && mine;
-  const dockedHeight = useRef<number | undefined>(undefined);
-  const dockedSection = useRef<HTMLElement>(null);
+  const improving = useWaitSkeleton(
+    Boolean(data) &&
+      !newSearchPending &&
+      (isWriting || (isFetching && isPlaceholderData)),
+  );
+  const keptHolderHeight = useRef<number | undefined>(undefined);
   useEffect(() => {
-    const element = dockedSection.current;
-    if (!docked || !element) return;
+    const element = pin.holderRef.current;
+    if (!element || improving) return;
     const observer = new ResizeObserver(() => {
-      dockedHeight.current = element.offsetHeight;
+      if (element.offsetHeight > 0)
+        keptHolderHeight.current = element.offsetHeight;
     });
     observer.observe(element);
     return () => observer.disconnect();
-  }, [docked, question.id]);
-  const reserved =
-    slot === 'side' && wide === true && blocking && !mine && view !== 'medium';
+  }, [question.id, improving, mine]);
 
   if (!label || refine) return null;
-  if (reserved)
-    return data ? (
-      <QuestionPlaceholder fromHeight={dockedHeight.current} />
-    ) : null;
+  if (improving && mine)
+    return <QuestionSkeleton improving height={keptHolderHeight.current} />;
   if (!mine) return null;
-  if (slot === 'side' && above && newSearchPending) return null;
   if (
     newSearchPending ||
     (isFetching &&
@@ -754,40 +749,41 @@ export function SearchRefineQuestion({
     clearAnswers();
   };
 
-  if (movedAway) {
-    return (
-      <div
-        ref={holderRef}
-        className="mt-3 lg:mt-0"
-        style={{ height: keptHeight }}
-      />
-    );
-  }
-
   if (view === 'medium') {
     return (
-      <div className={cn('mt-3', cssSlot)}>
-        <EmergencyBox
-          soft
-          prompt={{
-            title: t(
-              'v2_crisis_prompt',
-              'Are you or someone else in danger right now?',
-            ),
-            actions: [
-              {
-                label: t('v2_crisis_yes_now', 'Yes, someone is in danger'),
-                testId: 'crisis-yes-now',
-                onClick: yesNow,
-              },
-              {
-                label: noDangerLabel,
-                testId: 'crisis-okay',
-                onClick: skipEmergency,
-              },
-            ],
-          }}
-        />
+      <div
+        ref={pin.holderRef}
+        className={cn('mt-3', cssSlot)}
+        style={{ height: pin.height }}
+      >
+        <div
+          className={cn(pin.pinned && [PINNED, 'px-2.5 py-1'])}
+          style={pin.style}
+          data-pinned={pin.pinned || undefined}
+        >
+          <EmergencyBox
+            soft
+            slim={pin.pinned}
+            prompt={{
+              title: t(
+                'v2_crisis_prompt',
+                'Are you or someone else in danger right now?',
+              ),
+              actions: [
+                {
+                  label: t('v2_crisis_yes_now', 'Yes'),
+                  testId: 'crisis-yes-now',
+                  onClick: yesNow,
+                },
+                {
+                  label: t('v2_crisis_no', 'No'),
+                  testId: 'crisis-okay',
+                  onClick: skipEmergency,
+                },
+              ],
+            }}
+          />
+        </div>
       </div>
     );
   }
@@ -810,52 +806,89 @@ export function SearchRefineQuestion({
     );
   }
 
-  const folded = collapsed && !wide;
-  const title = withShortAreaName(question, (code) => needLabels.get(code));
+  const touched =
+    picks.length > 0 && !sameLabels(picks, preselectedLabels(question));
+  const showMore = (hiddenCount > 0 || foldsOther) && !touched && (
+    <Button
+      variant="link"
+      type="button"
+      className="h-auto min-h-11 shrink-0 justify-self-start px-1 text-sm font-semibold underline"
+      data-testid="show-more-options"
+      onClick={() => setShownAllId(question.id)}
+    >
+      {hiddenCount > 0 ? `Show more (${hiddenCount})` : 'Show more'}
+    </Button>
+  );
+
+  const strip = beside && !pin.pinned && openStripId !== question.id;
+  const line = pin.pinned && collapsed;
+  const closedForm = strip || line;
+  const folded = collapsed && !pin.pinned && !wide;
+  const expandable = beside || pin.pinned;
+  const expanded = pin.pinned ? !collapsed : !strip;
+  const toggleExpanded = () => {
+    if (pin.pinned) pin.toggle();
+    else setOpenStripId(strip ? question.id : undefined);
+  };
+  const short = closedForm
+    ? shortTitleOf(
+        question.id,
+        canonicalType(v2.type) === 'urgency',
+        i18n.language,
+      )
+    : undefined;
+  const title = short
+    ? t(short.key, short.fallback, { area: short.area })
+    : withShortAreaName(question, (code) => needLabels.get(code));
   const titleId = `refine-question-${slot}`;
-  const foldsOnPhone = fold === null && quiet;
+  const closed = expandable && !expanded;
 
   return (
     <div
-      ref={holderRef}
+      ref={pin.holderRef}
       className={cn('mt-3 flex flex-col gap-3 lg:mt-0', cssSlot)}
       style={{ height: pin.height }}
     >
       <div
         className={cn(pin.pinned && PINNED)}
-        style={pin.pinned ? { top: PIN_TOP } : undefined}
+        style={pin.style}
+        data-pinned={pin.pinned || undefined}
       >
         <section
-          key={railIn ? question.id : undefined}
-          ref={dockedSection}
           aria-label="Refine your search"
           aria-busy={isPending}
           className={cn(
-            'flex flex-col gap-2 rounded-lg border px-2 py-3 md:gap-3 md:p-4',
-            (docked || railIn) && 'question-expand',
-            docked && '[--question-from:2.75rem]',
+            CARD_SURFACE,
+            'flex flex-col gap-2 px-2 py-3 md:gap-3 md:p-4',
             beside && 'py-2 md:gap-2 md:py-3',
+            strip && 'flex-row flex-wrap items-center md:py-2',
             folded && 'py-0 lg:pb-0',
-            foldsOnPhone && 'max-md:py-0',
-            type === 'emergency' || beside ? style.card : BLOCKING_CARD,
-            isPending && 'opacity-70',
+            style.card,
+            pin.pinned && 'rounded-none border-0 py-1.5 shadow-none md:py-2',
+            line && 'flex-row items-center md:gap-2',
+            line && 'py-1 md:py-[7px]',
+            line && blocking && 'flex-wrap',
+            closed && 'relative',
           )}
           data-type={type}
           data-question={question.id}
           data-testid={
-            hiddenWhenWide ? 'refine-question-title' : 'search-refine-question'
+            cssSlot ? 'refine-question-title' : 'search-refine-question'
           }
         >
           <div
             data-sticky-top
             className={cn(
-              'flex items-start gap-1 lg:sticky lg:top-[var(--results-bar-bottom,0px)] lg:z-10 lg:-mx-[17px] lg:-mt-[17px] lg:rounded-t-lg lg:border lg:border-inherit lg:bg-white lg:px-[17px] lg:py-1',
-              folded && 'lg:rounded-b-lg lg:border-b-0',
+              'flex items-start gap-1',
+              !closed && 'relative',
+              strip && 'mr-auto max-md:w-full',
+              line && 'shrink-0 items-center',
+              line && blocking && 'basis-full',
             )}
           >
             {canGoBack && (
               <BackButton
-                className="mt-[11px] -ml-2 md:-ml-4"
+                className={cn('z-10 md:-ml-2', !line && 'mt-[11px]')}
                 disabled={false}
                 onClick={goBack}
               />
@@ -869,98 +902,130 @@ export function SearchRefineQuestion({
               <Button
                 variant="ghost"
                 type="button"
-                disabled={wide}
-                aria-expanded={wide ? undefined : !folded}
-                className="h-auto min-h-11 w-full justify-between gap-2 px-0 text-left whitespace-normal hover:bg-transparent disabled:opacity-100"
+                disabled={wide && !expandable}
+                aria-expanded={
+                  expandable ? expanded : wide ? undefined : !folded
+                }
+                className={cn(
+                  'static h-auto min-h-11 w-full justify-between gap-2 px-0 text-left whitespace-normal hover:bg-transparent disabled:opacity-100',
+                  line && 'min-h-0 py-0',
+                  expandable &&
+                    'after:absolute after:inset-0 active:translate-none!',
+                )}
                 data-testid="refine-toggle"
-                onClick={pin.toggle}
+                onClick={expandable ? toggleExpanded : pin.toggle}
               >
-                <span className={cn('min-w-0 text-lg font-semibold')}>
-                  {title}
+                <span className="flex min-w-0 flex-col items-start">
+                  <span
+                    className={cn(
+                      'font-semibold',
+                      pin.pinned
+                        ? 'text-lg max-md:text-base'
+                        : 'text-[1.375rem] leading-snug',
+                      line && 'leading-tight max-md:leading-[1.125rem]',
+                    )}
+                  >
+                    {title}
+                  </span>
+                  {expandable && (
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        'text-muted-foreground text-[0.6875rem] font-normal',
+                        line && 'leading-[0.875rem]',
+                      )}
+                      data-testid="refine-expand"
+                    >
+                      {expanded
+                        ? t('v2_collapse', 'Click to collapse')
+                        : t('v2_click_to_expand', 'Click to expand')}
+                    </span>
+                  )}
                 </span>
               </Button>
             </h2>
+            {!closed && (
+              <span className="relative z-10">
+                <AnswersInfo key={question.id} answers={question.answers} />
+              </span>
+            )}
           </div>
           <div
             className={cn(
               'flex flex-col gap-2 md:gap-3',
               folded && 'hidden',
-              hiddenWhenWide && 'md:hidden',
-              foldsOnPhone && 'max-md:hidden',
+              closedForm && 'min-w-0 flex-1',
+              strip && 'max-md:basis-full',
             )}
           >
-            <div
-              role="group"
-              aria-labelledby={titleId}
-              className="flex flex-col gap-2"
-            >
-              {shownAnswers.map((option) => {
-                const on = picks.includes(option.label);
-                return (
-                  <OptionCard
-                    key={option.label}
-                    description={option.description}
-                    className={cn(style.button, on && PICKED)}
-                  >
-                    <button
-                      type="button"
-                      disabled={isPending}
-                      aria-pressed={question.multi ? on : undefined}
-                      className={cn(
-                        'group flex min-h-11 w-full cursor-pointer rounded-lg bg-transparent py-2 pr-12 pl-2 text-left text-base font-medium',
-                        question.multi
-                          ? 'items-center gap-2'
-                          : 'flex-col items-start justify-center',
-                      )}
-                      onClick={() =>
-                        question.multi
-                          ? toggle(option.label)
-                          : answer([option.label])
-                      }
-                    >
-                      {question.multi && <PickMark on={on} />}
-                      <span className="flex min-w-0 flex-1 flex-col">
-                        {option.label}
-                      </span>
-                    </button>
-                  </OptionCard>
-                );
-              })}
-              {(hiddenCount > 0 || foldsOther) && (
-                <Button
-                  variant="link"
-                  type="button"
-                  className="h-auto min-h-11 self-start px-1 text-sm font-semibold underline"
-                  data-testid="show-more-options"
-                  onClick={() => setShownAllId(question.id)}
-                >
-                  {hiddenCount > 0 ? `Show more (${hiddenCount})` : 'Show more'}
-                </Button>
-              )}
-              {(!v2 || v2.allow_other) && !foldsOther && (
-                <OtherBox
-                  placeholder={
-                    v2
-                      ? t('v2_other_own', 'Other: type your own')
-                      : t('v2_tell_us', 'Tell us in your own words')
-                  }
-                  onSubmit={submitOther}
-                />
-              )}
-              <p className="sr-only" role="status">
-                {picks.length > 0 ? `${picks.length} picked.` : ''}
-              </p>
-              {v2 && picks.length === 0 && (
-                <div className="flex items-center justify-between gap-2">
-                  <Button
-                    variant="link"
-                    type="button"
-                    className="text-muted-foreground h-auto min-h-11 px-1 text-sm underline"
-                    onClick={() => answer()}
-                  >
-                    Skip
-                  </Button>
-                  {canSayNone && (
+            <div className={cn(closedForm && 'flex items-center gap-2')}>
+              <div
+                ref={optionsRef}
+                role="group"
+                aria-labelledby={titleId}
+                className={cn(
+                  'flex flex-col gap-2',
+                  closedForm &&
+                    'relative h-11 min-w-0 flex-1 flex-row flex-wrap items-center overflow-hidden [&_button]:whitespace-nowrap',
+                  line && 'h-[34px]',
+                  line && 'max-md:[&_button]:text-sm',
+                  !closedForm &&
+                    'grid grid-cols-2 [&>:not([data-testid=option-card])]:col-span-2',
+                  closedForm && '[&>*]:relative [&>*]:z-10',
+                )}
+              >
+                {(line && question.id.startsWith('broaden:')
+                  ? question.answers
+                  : shownAnswers
+                ).map((option) => {
+                  const on = picks.includes(option.label);
+                  return (
+                    <OptionCard key={option.label} className={style.button}>
+                      <button
+                        type="button"
+                        disabled={isPending}
+                        aria-pressed={question.multi || on ? on : undefined}
+                        className={cn(
+                          'group flex min-h-11 w-full cursor-pointer rounded-lg bg-transparent px-2 py-2.5 text-left text-base font-medium',
+                          question.multi || on
+                            ? 'items-start gap-2'
+                            : 'flex-col items-start justify-center',
+                          line && 'h-8 min-h-8 items-center py-0',
+                        )}
+                        onClick={() =>
+                          question.multi
+                            ? toggle(option.label)
+                            : answer([option.label])
+                        }
+                      >
+                        {(on || (question.multi && !closedForm)) && (
+                          <PickMark on={on} />
+                        )}
+                        <span className="flex min-w-0 flex-1 flex-col">
+                          {line
+                            ? shortOptionName(option, i18n.language)
+                            : option.label}
+                        </span>
+                      </button>
+                    </OptionCard>
+                  );
+                })}
+                {!closedForm && showMore}
+                {(!v2 || v2.allow_other) && !foldsOther && !closedForm && (
+                  <OtherBox
+                    placeholder={
+                      v2
+                        ? t('v2_other_own', 'Other: type your own')
+                        : t('v2_tell_us', 'Tell us in your own words')
+                    }
+                    onSubmit={submitOther}
+                  />
+                )}
+                <p className="sr-only" role="status">
+                  {picks.length > 0 ? `${picks.length} picked.` : ''}
+                </p>
+                {!closedForm && picks.length === 0 && canSayNone && (
+                  <div className="flex w-full">
                     <Button
                       variant="outline"
                       type="button"
@@ -971,8 +1036,16 @@ export function SearchRefineQuestion({
                     >
                       None of these
                     </Button>
-                  )}
-                </div>
+                  </div>
+                )}
+              </div>
+              {closedForm && clippedCount > 0 && (
+                <span
+                  className="shrink-0 text-sm font-semibold"
+                  data-testid="refine-more-count"
+                >
+                  +{clippedCount}
+                </span>
               )}
             </div>
             <p className="text-sm empty:hidden" role="status">
@@ -982,17 +1055,21 @@ export function SearchRefineQuestion({
           {picks.length > 0 && !folded && (
             <div
               className={cn(
-                'sticky bottom-[calc(max(1rem,env(safe-area-inset-bottom))+4.5rem)] z-20 -mx-3 -mb-3 rounded-b-lg border-t bg-white px-3 py-2 md:bottom-0 md:-mx-4 md:-mb-4 md:px-4',
+                'sticky bottom-[calc(max(1rem,env(safe-area-inset-bottom))+4.5rem)] z-20 flex items-center gap-2 -mx-2 -mb-3 rounded-b-lg border-t px-3 py-2 md:bottom-0 md:-mx-4 md:-mb-4 md:px-4',
+                QUESTION_TINT,
                 pin.pinned && 'bottom-0',
-                hiddenWhenWide && 'md:hidden',
-                foldsOnPhone && 'max-md:hidden',
+                closedForm &&
+                  'static m-0 shrink-0 border-0 bg-transparent p-0 md:static md:m-0 md:p-0',
               )}
               data-testid="refine-footer"
             >
               <Button
                 type="button"
                 disabled={isPending}
-                className="h-auto min-h-11 w-full rounded-lg px-5 text-sm font-semibold"
+                className={cn(
+                  'relative z-10 h-auto min-h-11 flex-1 rounded-lg px-5 text-sm font-semibold',
+                  line && 'max-md:px-3',
+                )}
                 data-testid="refine-continue"
                 onClick={() => answer(picks)}
               >

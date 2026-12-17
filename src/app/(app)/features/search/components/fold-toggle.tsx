@@ -35,7 +35,8 @@ export function FoldToggle({
               })
             : t('fold_more_locations', {
                 count,
-                defaultValue: '+{{count}} more locations',
+                defaultValue:
+                  'Plus {{count}} more services at different locations',
               })}
       </button>
     </div>

@@ -2,6 +2,8 @@
 
 import { useTranslation } from 'react-i18next';
 
+import { cn } from '@/app/(app)/shared/lib/utils';
+
 import { Button } from '@/app/(app)/shared/components/ui/button';
 import { Separator } from '@/app/(app)/shared/components/ui/separator';
 
@@ -17,15 +19,27 @@ export function Filters({
   collapsible,
 }: FiltersProps) {
   const { t } = useTranslation();
-  const { isPending, activeFilters, applyFilters, toggleFilter } =
-    useFilterActions();
+  const {
+    isPending,
+    activeFilters,
+    optionsLocked,
+    applyFilters,
+    toggleFilter,
+  } = useFilterActions();
 
   if (filterKeys.length === 0) return null;
 
   return (
-    <div className="py-5">
+    <div
+      className={cn(
+        'py-5',
+        collapsible && 'text-foreground/75 [&_label]:text-[13px]',
+      )}
+    >
       <div className="flex items-center justify-between">
-        <h2 className="font-bold">{t('filters', 'Filters')}</h2>
+        <h2 className={cn('font-bold', collapsible && 'text-sm')}>
+          {t('filters', 'Filters')}
+        </h2>
         <Button
           variant="ghost"
           size="sm"
@@ -48,6 +62,7 @@ export function Filters({
             buckets={filters[key].buckets}
             excludedForKey={facetUiConfig.excludedValues.get(key)}
             currentFilters={activeFilters}
+            disabled={optionsLocked}
             onToggle={toggleFilter}
             sortMode={facetUiConfig.sortModes.get(key) ?? 'count'}
             customValueOrder={facetUiConfig.customValueOrders.get(key)}

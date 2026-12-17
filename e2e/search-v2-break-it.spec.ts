@@ -29,7 +29,9 @@ test.describe('at 1280px', () => {
   test('the page never scrolls the exit and crisis row away', async ({
     page,
   }) => {
-    await expect(page.getByTestId('filter-scroll')).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: /^sort and filter$/i }),
+    ).toBeVisible();
     await expect(async () => {
       await page.evaluate(() => window.scrollTo(0, 100000));
       expect(await page.evaluate(() => window.scrollY)).toBe(0);
@@ -245,7 +247,9 @@ for (const viewport of [
         }
         await route.fallback();
       });
-      const openFilters = page.getByRole('button', { name: /^filter$/i });
+      const openFilters = page.getByRole('button', {
+        name: /^(sort and )?filter$/i,
+      });
       const options = page.locator('button[role=checkbox]:visible');
       await expect(async () => {
         if (await openFilters.isVisible()) await openFilters.click();
@@ -287,7 +291,9 @@ for (const viewport of [
     test('Back after a second filter click unticks only the second', async ({
       page,
     }) => {
-      const openFilters = page.getByRole('button', { name: /^filter$/i });
+      const openFilters = page.getByRole('button', {
+        name: /^(sort and )?filter$/i,
+      });
       const options = page.locator('button[role=checkbox]:visible');
       const groupToggle = page
         .locator('[data-testid="filter-group-toggle"]:visible')
