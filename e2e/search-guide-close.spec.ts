@@ -1,4 +1,4 @@
-import { expect, test } from './helpers';
+import { expect, isV2SearchEnabled, test } from './helpers';
 
 const VIEWPORTS = [
   { name: 'desktop 1280', width: 1280, height: 800 },
@@ -6,6 +6,8 @@ const VIEWPORTS = [
 ];
 
 test.describe('Search guide close button', () => {
+  test.skip(() => !isV2SearchEnabled(), 'v2 search is off on this site');
+
   for (const viewport of VIEWPORTS) {
     test(`receives the mouse click and closes the guide at ${viewport.name}`, async ({
       page,
