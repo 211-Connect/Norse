@@ -126,10 +126,9 @@ export type TenantFixture = {
    */
   organization?: { id: string; name: string; city?: string };
   /**
-   * Set only for tenants/environments with "Show all results on the map"
-   * (`showAllResultsOnMap`) on, per environment. `resultTotal` is the
-   * `#result-total` text an empty search shows, e.g. `1-100 of 10,000+`: the
-   * page size and the total (capped at 10,000) with the flag on. The
+   * The search map's expected empty search, per environment. `resultTotal`
+   * is the `#result-total` text an empty search shows, e.g.
+   * `1-100 of 10,000+`: the page size and the total (capped at 10,000). The
    * `map-pins` spec skips where it is missing.
    */
   mapPins?: Partial<Record<TenantEnv, { resultTotal: string }>>;
@@ -605,7 +604,7 @@ export function getRequiredOrganizationFixture(): {
   return tenant.organization;
 }
 
-/** The map-pins fixture for the current tenant and environment, if the flag is on there. */
+/** The map-pins fixture for the current tenant and environment, if one is set. */
 export function getMapPinsFixtureForCurrentTenant():
   { resultTotal: string } | undefined {
   return getCurrentTenant().mapPins?.[getCurrentTenantEnv()];

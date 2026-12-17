@@ -18,7 +18,7 @@ import {
 import { ASYNC_UI_TIMEOUT_MS, UI_SHELL_TIMEOUT_MS } from './timeouts';
 
 /**
- * Every result on the search map (`showAllResultsOnMap`, docs/map-pins.md):
+ * Every result on the search map (docs/map-pins.md):
  * an empty search shows the whole directory as circles, counts on shared
  * addresses appear only once zoomed in, and a click on a list circle opens
  * no popup.
@@ -28,7 +28,7 @@ test.describe('Search map: every result', () => {
 
   test.skip(
     !fixture,
-    'Show all results on the map is not on for this tenant/environment (no mapPins in e2e/fixtures/tenants.ts)',
+    'No expected result total for this tenant/environment (no mapPins in e2e/fixtures/tenants.ts)',
   );
 
   test.beforeEach(async ({ page }) => {

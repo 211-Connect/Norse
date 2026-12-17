@@ -158,7 +158,7 @@ host. Keep it in step with `ARCJET_ENFORCED_HOSTS` on the DO apps.
   endings: a shared list address's popup lists its resources, or a
   single-resource list location's popup shows its "Learn more" button; either
   link leads to a working resource page. It runs only where
-  `tenant.mapPins[env]` is set (the flag is per tenant), whose `resultTotal`
+  `tenant.mapPins[env]` is set, whose `resultTotal`
   is the exact `#result-total` text of an empty search. The canvas has no
   DOM, so the map writes `data-zoom`, `data-shown-places` and
   `data-shown-counts` on `search-map` each time it settles, and each list

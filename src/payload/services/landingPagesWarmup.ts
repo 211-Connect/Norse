@@ -130,14 +130,14 @@ export async function warmTenantLandingPages(
   );
   summary.pages = pages.length;
 
-  const { searchEngine, resultsLimit, showAllResultsOnMap } = appConfig.search;
+  const { searchEngine, resultsLimit } = appConfig.search;
   const cache = { ttl: LANDING_SEARCH_TTL, refresh: !cached, landing: true };
   const topicOf = (topic: LandingPageTopic): LandingSearchPage['topic'] => ({
     name: topic.name ?? '',
     search: topic.search,
   });
 
-  /** The page's first page of results and, when shown, its map pins. */
+  /** The page's first page of results and its map pins. */
   const warm = async (page: LandingSearchPage) => {
     const { query } = await landingSearch(appConfig, page, locale);
     const result = await findResources(
@@ -150,14 +150,12 @@ export async function warmTenantLandingPages(
       { ...cache, record: false },
     );
     if (!result) throw new Error('Search returned no result');
-    if (showAllResultsOnMap) {
-      await findResourcePins(
-        parsePinsQuery(toPinsQuery(query, locale, searchEngine)),
-        locale,
-        tenantId,
-        cache,
-      );
-    }
+    await findResourcePins(
+      parsePinsQuery(toPinsQuery(query, locale, searchEngine)),
+      locale,
+      tenantId,
+      cache,
+    );
     return result;
   };
 

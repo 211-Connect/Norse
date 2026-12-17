@@ -72,14 +72,8 @@ export async function fetchV2Pins(
   return sent > 0 && pins.length === 0 ? null : pins;
 }
 
-type PinsAppConfig = V2HostConfig & {
-  search: NonNullable<V2HostConfig['search']> & {
-    showAllResultsOnMap: boolean;
-  };
-};
-
 export type PinsHandlerDeps = V2PinsUpstreamDeps & {
-  getConfig: (locale: string) => Promise<PinsAppConfig>;
+  getConfig: (locale: string) => Promise<V2HostConfig>;
   findV1Pins: (
     params: Record<string, unknown>,
     locale: string,
@@ -116,10 +110,7 @@ export async function handlePinsRequest(
 
   const appConfig = await deps.getConfig(locale);
 
-  if (
-    !appConfig.search.showAllResultsOnMap ||
-    !appConfig.i18n.locales.includes(locale)
-  ) {
+  if (!appConfig.i18n.locales.includes(locale)) {
     return { status: 404, body: { error: 'Not found' } };
   }
 

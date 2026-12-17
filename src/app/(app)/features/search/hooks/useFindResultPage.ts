@@ -32,7 +32,7 @@ export function useFindResultPage() {
   const queryClient = useQueryClient();
   const { pages: loadedPages, tab } = useLoadedPages();
   const limit = search.resultsLimit;
-  const cap = limit ? v2PageCap(search, limit) : undefined;
+  const cap = limit ? v2PageCap(limit) : undefined;
 
   const urlFor = useCallback(
     (page: number) => {
