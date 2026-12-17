@@ -36,7 +36,9 @@ export function NoResultsCard({ text: textOverride }: { text?: string } = {}) {
   return (
     <Card data-testid="no-results-card">
       <CardHeader className="text-center">
-        <CardTitle>{t('no_results.title')}</CardTitle>
+        <CardTitle>
+          {appConfig.search.texts?.noResultsTitle || t('no_results.title')}
+        </CardTitle>
         <CardDescription>
           {appConfig.featureFlags?.enableV2Api === true && searchParams
             ? v2QueryText(searchParams)

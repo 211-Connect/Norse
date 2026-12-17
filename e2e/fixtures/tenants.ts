@@ -126,14 +126,6 @@ export type TenantFixture = {
    */
   organization?: { id: string; name: string; city?: string };
   /**
-   * Set only for tenants/environments with "Show all results on the map"
-   * (`showAllResultsOnMap`) on, per environment. `resultTotal` is the
-   * `#result-total` text an empty search shows, e.g. `1-100 of 10,000+`: the
-   * page size and the total (capped at 10,000) with the flag on. The
-   * `map-pins` spec skips where it is missing.
-   */
-  mapPins?: Partial<Record<TenantEnv, { resultTotal: string }>>;
-  /**
    * Set only where SEO landing pages are on (docs/landing-pages.md), per
    * environment. `topicSlug` is the English slug of a topic whose state,
    * county and city pages are listed in the HTML sitemap (`/sitemap/<slug>`)
@@ -240,10 +232,6 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
     organization: {
       id: '9152452b-4df5-5d35-aa80-29f8294e9cf9',
       name: 'Northwest Harvest',
-    },
-    mapPins: {
-      dev: { resultTotal: '1-100 of 10,000+' },
-      prod: { resultTotal: '1-100 of 10,000' },
     },
     // Every topic-card subtopic, the 39 counties and about 30 cities.
     landingPages: { dev: { topicSlug: 'food-pantries-banks', state: 'WA' } },
@@ -603,12 +591,6 @@ export function getRequiredOrganizationFixture(): {
     );
   }
   return tenant.organization;
-}
-
-/** The map-pins fixture for the current tenant and environment, if the flag is on there. */
-export function getMapPinsFixtureForCurrentTenant():
-  { resultTotal: string } | undefined {
-  return getCurrentTenant().mapPins?.[getCurrentTenantEnv()];
 }
 
 /** The landing-pages fixture for the current tenant and environment, if they are on there. */

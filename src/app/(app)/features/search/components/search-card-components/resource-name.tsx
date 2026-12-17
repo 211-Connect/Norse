@@ -37,10 +37,12 @@ export function ResourceNameComponent({
 
   const url = withOptionalTrailingSlash(`/search/${result.id}`);
 
-  // Render RemoveFromFavoriteListButton when viewing a specific favorite list
-  const isInFavoriteListContext = Boolean(
-    result.currentListId && result.onRemoveFromList,
-  );
+  // On a favorite list page (`currentListId` set) the heart removes the
+  // resource from that list, and only the list's owner gets a remove handler
+  // (`favorites-section.tsx`). Anyone else viewing a shared list sees no heart.
+  const isInFavoriteList = Boolean(result.currentListId);
+  const canRemoveFromList =
+    isInFavoriteList && Boolean(result.onRemoveFromList);
 
   return (
     <div className="flex flex-row justify-between gap-2">
@@ -81,14 +83,14 @@ export function ResourceNameComponent({
         </Badge>
       )}
       <div className="flex flex-shrink-0 items-center print:hidden">
-        {isInFavoriteListContext ? (
+        {canRemoveFromList ? (
           <RemoveFromFavoriteListButton
             serviceAtLocationId={result.id}
             resourceName={name}
             currentListId={result.currentListId!}
             onRemoveFromList={result.onRemoveFromList!}
           />
-        ) : (
+        ) : isInFavoriteList ? null : (
           <AddToFavoritesButton
             size="icon"
             serviceAtLocationId={result.id}

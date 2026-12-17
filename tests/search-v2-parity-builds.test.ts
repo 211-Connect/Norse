@@ -59,22 +59,10 @@ test('need box tenant text wins over the v2 default, field by field', () => {
   });
 });
 
-test('pins call runs only when the tenant shows all results on the map', () => {
-  const base = { query: 'food', tenantId: 't1' };
-  assert.equal(pinsCallEnabled({ ...base, showAllResultsOnMap: true }), true);
-  assert.equal(pinsCallEnabled({ ...base, showAllResultsOnMap: false }), false);
-  assert.equal(
-    pinsCallEnabled({ query: '', tenantId: 't1', showAllResultsOnMap: true }),
-    false,
-  );
-  assert.equal(
-    pinsCallEnabled({
-      query: 'food',
-      tenantId: undefined,
-      showAllResultsOnMap: true,
-    }),
-    false,
-  );
+test('pins call runs only with a query and a tenant', () => {
+  assert.equal(pinsCallEnabled({ query: 'food', tenantId: 't1' }), true);
+  assert.equal(pinsCallEnabled({ query: '', tenantId: 't1' }), false);
+  assert.equal(pinsCallEnabled({ query: 'food', tenantId: undefined }), false);
 });
 
 const step = {

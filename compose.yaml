@@ -192,47 +192,6 @@ services:
     profiles:
       - umami
 
-  analytics-redis:
-    image: valkey/valkey:8.1
-    restart: always
-    ports:
-      - ${ANALYTICS_REDIS_PORT:-6380}:6379
-    environment:
-      # Read by valkey-cli in the healthcheck.
-      REDISCLI_AUTH: ${ANALYTICS_REDIS_PASSWORD:-analytics}
-    volumes:
-      - analytics_redis_data:/data
-    healthcheck:
-      test: ['CMD', 'valkey-cli', 'ping']
-      interval: 5s
-      timeout: 3s
-      retries: 5
-    command: >-
-      valkey-server --appendonly yes --appendfsync everysec
-      --maxmemory 1gb --maxmemory-policy noeviction
-      --requirepass ${ANALYTICS_REDIS_PASSWORD:-analytics}
-    profiles:
-      - analytics
-
-  analytics-db:
-    image: postgres:17
-    restart: always
-    ports:
-      - ${ANALYTICS_DB_PORT:-5433}:5432
-    environment:
-      POSTGRES_USER: analytics_admin
-      POSTGRES_PASSWORD: ${ANALYTICS_DB_ADMIN_PASSWORD:-analytics}
-      POSTGRES_DB: analytics
-    volumes:
-      - analytics_db_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U analytics_admin -d analytics']
-      interval: 5s
-      timeout: 3s
-      retries: 5
-    profiles:
-      - analytics
-
 volumes:
   postgres_data:
   valkey_data:
@@ -242,5 +201,3 @@ volumes:
   grafana_data:
   umami-db-data:
   tempo_data:
-  analytics_redis_data:
-  analytics_db_data:

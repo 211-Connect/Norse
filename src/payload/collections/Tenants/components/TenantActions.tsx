@@ -6,6 +6,7 @@ import { FC, useState } from 'react';
 
 import { fetchWrapper } from '@/app/(app)/shared/lib/fetchWrapper';
 import { createLogger } from '@/lib/logger';
+import { withOptionalCustomBasePath } from '@/app/(app)/shared/lib/utils';
 
 const log = createLogger('tenant-actions');
 
@@ -27,13 +28,16 @@ const TenantActions: FC = () => {
 
     setIsLoading(true);
     try {
-      const data = await fetchWrapper('/api/duplicate-tenant', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
+      const data = await fetchWrapper(
+        withOptionalCustomBasePath('/api/duplicate-tenant'),
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: { tenantId: id },
         },
-        body: { tenantId: id },
-      });
+      );
 
       if (data?.tenant) {
         toast.success(`Tenant duplicated successfully: ${data.tenant.name}`);

@@ -70,6 +70,7 @@ export const generateMetadata = async ({
         ),
       ),
       page: 1,
+      indexedLocales: appConfig.landingPages.indexedLocales,
     }),
   };
 };

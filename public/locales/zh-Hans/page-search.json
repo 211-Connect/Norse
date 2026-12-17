@@ -6,9 +6,9 @@
   "results_for": "找到查询结果",
   "of": "之",
   "no_results": {
-    "title": "未找到与查询匹配的结果",
+    "title": "未找到与搜索匹配的结果",
     "subtitle": "我们在下面提供了一些类似的结果",
-    "alt_subtitle": "尝试其他查询或筛选器",
+    "alt_subtitle": "尝试其他搜索或筛选器",
     "need_help": "需要帮助？我们有人在旁边待命。"
   },
   "pinned": "已固定",

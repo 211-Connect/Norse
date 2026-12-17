@@ -25,24 +25,36 @@ export type SitemapUrl = {
 };
 
 /**
- * One URL per page and locale, each listing every locale version of its
- * page plus `x-default` (the default locale's). Ordered by page, then
- * locale, so a page's files stay stable between builds.
+ * One URL per page and locale search engines are pointed to
+ * (`indexedLocales`, every locale when unset), each listing those locale
+ * versions of its page plus `x-default` (the default locale's, when it is
+ * one of them). Ordered by page, then locale, so a page's files stay stable
+ * between builds.
  */
 export function landingSitemapUrls(
   sitemap: LandingSitemap,
-  { origin, defaultLocale }: { origin: string; defaultLocale: string },
+  {
+    origin,
+    defaultLocale,
+    indexedLocales,
+  }: {
+    origin: string;
+    defaultLocale: string;
+    indexedLocales?: readonly string[];
+  },
 ): SitemapUrl[] {
   const entries = [...sitemap.entries].sort((a, b) =>
     a.id.localeCompare(b.id, 'en', { numeric: true }),
   );
   return entries.flatMap((entry) => {
-    const locales = Object.keys(entry.paths).sort();
+    const locales = Object.keys(entry.paths)
+      .filter((locale) => !indexedLocales || indexedLocales.includes(locale))
+      .sort();
     const url = (locale: string) =>
       `${origin}${localizedLandingHref(entry.paths[locale], locale, defaultLocale)}`;
     const alternates: Record<string, string> = {};
     for (const locale of locales) alternates[locale] = url(locale);
-    if (entry.paths[defaultLocale]) {
+    if (entry.paths[defaultLocale] && locales.includes(defaultLocale)) {
       alternates['x-default'] = url(defaultLocale);
     }
     return locales.map((locale) => ({

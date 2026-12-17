@@ -15,6 +15,7 @@ import {
 } from '../src/app/(app)/features/landing-pages/lib/search';
 import {
   breadcrumbJsonLd,
+  indexedLandingLocales,
   landingAlternates,
   redirectHref,
 } from '../src/app/(app)/features/landing-pages/lib/seo';
@@ -161,6 +162,45 @@ describe('landing page SEO', () => {
       third.canonical,
       'https://search.example.org/food/tacoma-wa?page=3',
     );
+  });
+
+  test('hreflang lists only the languages for search engines', () => {
+    const alternates = { en: 'food/tacoma-wa', es: 'comida/tacoma-wa' };
+    const indexed = landingAlternates({
+      origin: 'https://search.example.org',
+      locale: 'en',
+      defaultLocale: 'en',
+      alternates,
+      page: 1,
+      indexedLocales: ['en'],
+    });
+    assert.deepEqual(indexed.languages, {
+      en: 'https://search.example.org/food/tacoma-wa',
+      'x-default': 'https://search.example.org/food/tacoma-wa',
+    });
+    // A page in another locale keeps its own canonical and lists none.
+    const other = landingAlternates({
+      origin: 'https://search.example.org',
+      locale: 'es',
+      defaultLocale: 'en',
+      alternates,
+      page: 1,
+      indexedLocales: ['en'],
+    });
+    assert.equal(
+      other.canonical,
+      'https://search.example.org/es/comida/tacoma-wa',
+    );
+    assert.deepEqual(other.languages, {});
+  });
+
+  test('the languages for search engines default to the default locale', () => {
+    assert.deepEqual(indexedLandingLocales(undefined, 'en'), ['en']);
+    assert.deepEqual(indexedLandingLocales([], 'es'), ['es']);
+    assert.deepEqual(indexedLandingLocales(['en', 'fr', 'en'], 'en'), [
+      'en',
+      'fr',
+    ]);
   });
 
   test('breadcrumb JSON-LD links every crumb and cannot close the script', () => {

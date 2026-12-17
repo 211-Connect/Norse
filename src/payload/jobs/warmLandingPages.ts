@@ -6,10 +6,11 @@ import {
 } from '../services/landingPagesWarmup';
 
 /**
- * Warms every live landing page's search and map pins in Redis and records
- * its result count (docs/landing-pages.md, "Warm-up and count job").
- * Nightly for every tenant with landing pages on, and queued for one tenant
- * after each generation run.
+ * Counts live landing pages, reading a cached search but never writing one
+ * (docs/landing-pages.md, "Count job"). Nightly for every
+ * tenant with landing pages on, a slice of each tenant's pages; queued for
+ * one tenant after each generation run (its new pages) and by Recount
+ * results (every page).
  */
 export const warmLandingPages: TaskConfig<'warmLandingPages'> = {
   slug: WARM_LANDING_PAGES_TASK,
@@ -20,7 +21,7 @@ export const warmLandingPages: TaskConfig<'warmLandingPages'> = {
   ],
   inputSchema: [
     { name: 'tenantId', type: 'text' },
-    // After Apply changes: reuse cached searches, search only new pages.
+    // After Apply changes: count only new pages, reusing cached searches.
     { name: 'cached', type: 'checkbox' },
   ],
   outputSchema: [
@@ -29,7 +30,6 @@ export const warmLandingPages: TaskConfig<'warmLandingPages'> = {
     { name: 'warmed', type: 'number', required: true },
     { name: 'zeroResults', type: 'number', required: true },
     { name: 'failed', type: 'number', required: true },
-    { name: 'hubs', type: 'number', required: true },
   ],
   handler: async ({ input }) => ({
     output: await run(input?.tenantId, Boolean(input?.cached)),

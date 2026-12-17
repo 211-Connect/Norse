@@ -95,6 +95,12 @@ export type AppConfig = {
     /** Coverage minimums (docs/landing-pages.md, "Coverage"); -1 or 0 is off. */
     indexMinResults: number;
     redirectMinResults: number;
+    /**
+     * Locales search engines are pointed to: sitemaps, hreflang and the
+     * indexable HTML sitemap. Pages in other locales get `noindex, nofollow`.
+     * Never empty (the default locale when nothing is selected).
+     */
+    indexedLocales: string[];
     templates: {
       title?: string | null;
       description?: string | null;
@@ -181,7 +187,6 @@ export type AppConfig = {
     searchEngine: SearchEngine;
     hotlines?: { label: string; number: string }[];
     resultsLimit: number;
-    showAllResultsOnMap: boolean;
     pinnedResourcesMode: 'ignore' | 'boost' | 'top';
     /** Sent as `radius_match` with every area search with a radius. */
     radiusMatch: RadiusMatch;
@@ -203,6 +208,7 @@ export type AppConfig = {
       };
       viewDetailsText?: string;
       viewDetailsButtonVariant?: 'default' | 'secondary' | 'ghost' | 'link';
+      noResultsTitle?: string;
       noResultsFallbackText?: string;
     };
     cardLayout?: NonNullable<ResourceDirectory['search']['cardLayout']>;
