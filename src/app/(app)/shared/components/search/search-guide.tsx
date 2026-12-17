@@ -94,6 +94,7 @@ import {
 import { useAppConfig } from '../../hooks/use-app-config';
 import { useFlag } from '../../hooks/use-flag';
 import {
+  CHANGE_PLACE_INPUT_ID,
   LOCATION_INPUT_ID,
   SEARCH_DIALOG_ID,
   SEARCH_INPUT_ID,
@@ -387,16 +388,21 @@ export function SearchGuideFromUrl({
   const answered = useAnswerCount();
   const { canGoBack, back } = useAnswerBack('guide');
   const v2 = guideQuestionOf(data, answered);
-  const hasLocation = hasSavedLocation({
+  const place = {
     requireLocation,
-    replacedPlace,
     urlLocation: params.get('location'),
     urlCoords: params.get('coords'),
     searchLocation,
     searchCoordinates,
     searchRegion,
-  });
-  const locationDone = hasLocation || asked.includes(LOCATION_STEP);
+  };
+  const hasLocation = hasSavedLocation(place);
+  const locationDone =
+    hasSavedLocation({ ...place, replacedPlace }) ||
+    asked.includes(LOCATION_STEP);
+  const awaitsNewPlace =
+    Boolean(replacedPlace) &&
+    blocksResultsWithoutLocation({ requireLocation, hasLocation });
   const used = answered;
   const hasQuestions = (data?.clarification.questions.length ?? 0) > 0;
   const showLocation =
@@ -454,6 +460,7 @@ export function SearchGuideFromUrl({
   const finished =
     Boolean(data) &&
     !isPending &&
+    !awaitsNewPlace &&
     (view !== 'none' || (!nothingFits && !showLocation && !question));
   const waiting = (!data && !error) || finished;
 
@@ -536,6 +543,9 @@ export function SearchGuideFromUrl({
     );
   };
   const seeResults = () => {
+    if (awaitsNewPlace) {
+      return document.getElementById(CHANGE_PLACE_INPUT_ID)?.focus();
+    }
     if (blocksResultsWithoutLocation({ requireLocation, hasLocation })) {
       return setLocationError(true);
     }

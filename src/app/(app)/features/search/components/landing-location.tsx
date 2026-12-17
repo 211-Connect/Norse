@@ -12,6 +12,7 @@ import {
   snapshotLocationCookies,
 } from '@/app/(app)/shared/lib/location-cookies';
 import { useFlag } from '@/app/(app)/shared/hooks/use-flag';
+import { CHANGE_PLACE_INPUT_ID } from '@/app/(app)/shared/lib/constants';
 import { isEverywhereLocation } from '@/app/(app)/shared/lib/search-utils';
 import { cn } from '@/app/(app)/shared/lib/utils';
 import {
@@ -29,7 +30,6 @@ import {
 } from '../v2/landing';
 import { useV2Navigate } from '../v2/use-v2-search';
 
-const INPUT_ID = 'landing-location-input';
 const BUTTON =
   'text-primary flex min-h-11 min-w-11 cursor-pointer items-center justify-center px-2 text-sm font-semibold';
 
@@ -85,7 +85,7 @@ export function LandingLocation({
 
   useEffect(() => {
     if (changing) {
-      document.getElementById(INPUT_ID)?.focus();
+      document.getElementById(CHANGE_PLACE_INPUT_ID)?.focus();
       return;
     }
     const saved = restoreAfterClose.current;
@@ -109,7 +109,7 @@ export function LandingLocation({
       >
         <div className="min-w-0 flex-1">
           <LocationSearchBar
-            inputId={INPUT_ID}
+            inputId={CHANGE_PLACE_INPUT_ID}
             className="w-full"
             listClassName="z-30 rounded-md border border-gray-300 shadow-lg"
             myLocationInline
