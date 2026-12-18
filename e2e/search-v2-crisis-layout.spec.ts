@@ -3,6 +3,7 @@ import { getCurrentTenant } from './fixtures/tenants';
 import {
   expect,
   expectWalkStateKept,
+  isV2SearchEnabled,
   LOCALE,
   test,
   waitForSearchResultsSettled,
@@ -29,7 +30,7 @@ for (const viewport of [
   { width: 1280, height: 800 },
 ]) {
   test.describe(`at ${viewport.width}px`, () => {
-    test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
+    test.skip(!isV2SearchEnabled(), 'This site runs v1 search');
     test.use({ viewport });
 
     test('a crisis query shows 911, 988, Not a crisis under them and the questions together', async ({
