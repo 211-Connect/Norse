@@ -1,3 +1,4 @@
+import en from '../../public/locales/en/common.json' with { type: 'json' };
 import {
   getPublicBaseUrl,
   isV2SearchEnabledForCurrentTenant,
@@ -9,6 +10,7 @@ import { publicSiteUrl } from './dev-access';
 import { e2eBypassToken, E2E_BYPASS_HEADER } from './e2e-bypass';
 
 const FEATURE_FLAGS_ENV = 'E2E_SITE_FEATURE_FLAGS';
+const QUERY_PLACEHOLDER_ENV = 'E2E_SITE_QUERY_PLACEHOLDER';
 
 export type FeatureFlags = Record<string, unknown>;
 
@@ -18,7 +20,23 @@ export function parseFeatureFlags(html: string): FeatureFlags {
   return JSON.parse(serialized.replaceAll('\\"', '"'));
 }
 
-async function fetchFeatureFlags(): Promise<FeatureFlags> {
+export function parseQueryPlaceholder(html: string): string {
+  const flight = [
+    ...html.matchAll(/__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)/g),
+  ]
+    .map(([, chunk]) => JSON.parse(chunk))
+    .join('');
+  if (!/"texts":\{/.test(flight)) throw new Error('No site texts in the page');
+  const literal = /"queryInputPlaceholder":("(?:[^"\\]|\\.)*")/.exec(
+    flight,
+  )?.[1];
+  const configured: string = literal ? JSON.parse(literal) : '';
+  return configured && configured !== '$undefined'
+    ? configured
+    : en.search.query_placeholder;
+}
+
+async function fetchHomePage(): Promise<string> {
   const url = publicSiteUrl('en');
   const token = e2eBypassToken();
   try {
@@ -27,7 +45,7 @@ async function fetchFeatureFlags(): Promise<FeatureFlags> {
       signal: AbortSignal.timeout(PAGE_LOAD_TIMEOUT_MS),
     });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    return parseFeatureFlags(await response.text());
+    return await response.text();
   } catch (cause) {
     throw new Error(
       `Could not read the site config of ${getPublicBaseUrl()} from ${url}`,
@@ -36,14 +54,21 @@ async function fetchFeatureFlags(): Promise<FeatureFlags> {
   }
 }
 
-export async function loadSiteFeatureFlags(): Promise<void> {
-  process.env[FEATURE_FLAGS_ENV] = JSON.stringify(await fetchFeatureFlags());
+export async function loadSiteConfig(): Promise<void> {
+  const html = await fetchHomePage();
+  process.env[FEATURE_FLAGS_ENV] = JSON.stringify(parseFeatureFlags(html));
+  process.env[QUERY_PLACEHOLDER_ENV] = parseQueryPlaceholder(html);
+}
+
+function readLoadedConfig(name: string): string {
+  const value = process.env[name];
+  if (!value) throw new Error('The site config is read in global setup only');
+  return value;
 }
 
 function liveFeatureFlag(name: string): boolean {
-  const flags = process.env[FEATURE_FLAGS_ENV];
-  if (!flags) throw new Error('The site config is read in global setup only');
-  return (JSON.parse(flags) as FeatureFlags)[name] === true;
+  const flags: FeatureFlags = JSON.parse(readLoadedConfig(FEATURE_FLAGS_ENV));
+  return flags[name] === true;
 }
 
 export function isV2SearchLive(): boolean {
@@ -66,4 +91,8 @@ export async function expectV2SearchShown(page: Page) {
       .first(),
     'v2 search box or guide on a site with version2Enabled',
   ).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+}
+
+export function siteQueryPlaceholder(): string {
+  return readLoadedConfig(QUERY_PLACEHOLDER_ENV);
 }

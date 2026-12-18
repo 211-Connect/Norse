@@ -70,6 +70,45 @@ export function getSingleListMapPoints(page: Page) {
   );
 }
 
+/**
+ * The first of `points` whose target lies inside the map's box. A v2 map
+ * frames only part of the results, so a circle outside the frame has a DOM
+ * target off the map, where a wheel step would hit the page, not the map.
+ */
+export async function findPointInMapView(page: Page, points: Locator) {
+  const map = getSearchMap(page);
+  let found: Locator | undefined;
+  await expect
+    .poll(
+      async () => {
+        const mapBox = await map.boundingBox();
+        if (!mapBox) return false;
+        const total = await points.count();
+        for (let i = 0; i < total; i += 1) {
+          const candidate = points.nth(i);
+          const box = await candidate.boundingBox();
+          if (
+            box &&
+            box.x >= mapBox.x &&
+            box.y >= mapBox.y &&
+            box.x + box.width <= mapBox.x + mapBox.width &&
+            box.y + box.height <= mapBox.y + mapBox.height
+          ) {
+            found = candidate;
+            return true;
+          }
+        }
+        return false;
+      },
+      {
+        message: 'No matching circle lies inside the map box',
+        timeout: UI_SHELL_TIMEOUT_MS,
+      },
+    )
+    .toBe(true);
+  return found!;
+}
+
 /** The centre of a list circle's target, which is the circle's centre on the canvas. */
 async function getCenter(point: Locator) {
   const box = await point.boundingBox();
