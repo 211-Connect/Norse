@@ -2,14 +2,20 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
-import { expect, LOCALE, test, waitForSearchResultsSettled } from './helpers';
+import {
+  expect,
+  isV2SearchEnabled,
+  LOCALE,
+  test,
+  waitForSearchResultsSettled,
+} from './helpers';
 import { readSiteConfig, type SiteConfig } from './helpers/site-config';
 import { SEARCH_NAV_TIMEOUT_MS, UI_SHELL_TIMEOUT_MS } from './timeouts';
 
 /**
  * Walk 9 of notes/e2e-walk-plans-1217.md: Safe exit, keyboard and the
- * accessibility scan on the v2 pages. Tests skip where the site's own config
- * says v2 search is off.
+ * accessibility scan on the v2 pages. Tests skip where version2Enabled in
+ * e2e/fixtures/tenants.ts is false.
  */
 
 const PLACE = 'location=Seattle&coords=-122.3321,47.6062';
@@ -41,8 +47,8 @@ function url(path: string, locale = LOCALE): string {
 let siteConfig: SiteConfig;
 
 test.beforeEach(async ({ request }) => {
+  test.skip(!isV2SearchEnabled(), 'v2 search is off on this site');
   siteConfig = await readSiteConfig(request, LOCALE);
-  test.skip(!siteConfig.v2SearchEnabled, 'v2 search is off on this site');
 });
 
 const siteExit = () => siteConfig.safeExit;

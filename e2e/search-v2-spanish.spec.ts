@@ -6,18 +6,18 @@ import type { Locator, Page } from '@playwright/test';
 import { baseURL } from '../playwright.config';
 import {
   expect,
+  isV2SearchEnabled,
   openFilterGroups,
   test,
   waitForSearchResultsSettled,
 } from './helpers';
-import { readSiteConfig } from './helpers/site-config';
 import { SEARCH_NAV_TIMEOUT_MS, UI_SHELL_TIMEOUT_MS } from './timeouts';
 
 /**
  * Walk 10 of notes/e2e-walk-plans-1217.md: the v2 pages in Spanish. The Spanish
  * text file is the source of truth for known labels; the page's own API answer
  * (read again with a separate request) is the source for questions and cards.
- * Tests skip where the site's own config says v2 search is off.
+ * Tests skip where version2Enabled in e2e/fixtures/tenants.ts is false.
  */
 
 const SPANISH = 'es';
@@ -71,9 +71,8 @@ function placeParams(): string {
   return `location=${PLACE.location}&coords=${PLACE.coords}`;
 }
 
-test.beforeEach(async ({ request }) => {
-  const config = await readSiteConfig(request, SPANISH);
-  test.skip(!config.v2SearchEnabled, 'v2 search is off on this site');
+test.beforeEach(() => {
+  test.skip(!isV2SearchEnabled(), 'v2 search is off on this site');
 });
 
 const question = (page: Page) =>

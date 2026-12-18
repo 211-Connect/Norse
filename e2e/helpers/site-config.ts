@@ -10,7 +10,7 @@ export type SafeExitConfig = {
   target?: string;
 };
 
-export type SiteConfig = { safeExit: SafeExitConfig; v2SearchEnabled: boolean };
+export type SiteConfig = { safeExit: SafeExitConfig };
 
 function readJsonAfter(html: string, key: string): Record<string, unknown> {
   const serialized = new RegExp(`${key}\\\\?":(\\{[^{}]*\\})`).exec(html)?.[1];
@@ -36,6 +36,5 @@ export async function readSiteConfig(
   const html = await response.text();
   return {
     safeExit: readJsonAfter(html, 'safeExit') as SafeExitConfig,
-    v2SearchEnabled: readJsonAfter(html, 'featureFlags').enableV2Api === true,
   };
 }
