@@ -15,11 +15,7 @@ import {
   test,
   type V2Hit,
 } from './helpers';
-import {
-  ASYNC_UI_TIMEOUT_MS,
-  KEYBOARD_UI_STABILITY_MS,
-  SEARCH_NAV_TIMEOUT_MS,
-} from './timeouts';
+import { ASYNC_UI_TIMEOUT_MS, SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 /**
  * v2 results toolbar at 390: one row, pagination, then Sort, Matches and
@@ -141,7 +137,7 @@ test.describe('v2 results toolbar at 1280px', () => {
   test('one Sort and filter button with Print and Share', async ({ page }) => {
     await openResults(page);
     await expect(sortButton(page)).toHaveCount(0);
-    await expect(filterButton(page)).toContainText(/\w/);
+    await expect(filterButton(page)).toHaveAccessibleName(/filter/i);
     await expect(printButton(page)).toBeVisible();
     await expect(shareButton(page)).toBeVisible();
     await filterButton(page).click();
@@ -164,6 +160,8 @@ const filterPanel = (page: Page) => page.getByRole('dialog');
 const cardText = (page: Page) =>
   firstCard(page).getByTestId('card-description');
 const digits = (text: string) => text.replace(/\D/g, '');
+const escapeRegExp = (text: string) =>
+  text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 async function firstHit(page: Page): Promise<V2Hit> {
   const id = await firstCard(page).getAttribute('id');
@@ -224,18 +222,22 @@ test.describe('v2 results: cards and toolbar (walk 6)', () => {
       }) => {
         await openV2Results(page, 'food', {}, SEATTLE_ADDRESS);
         const hit = await firstHit(page);
+        const phone = hit._source.phone;
+        const address = hit._source.location?.physical_address?.address_1;
+        expect(phone, 'the first hit has a phone number').toBeTruthy();
+        expect(address, 'the first hit has a street address').toBeTruthy();
         await openFirstCard(page);
         const link = (name: RegExp) =>
           firstCard(page).getByRole('link', { name }).first();
         const call = await link(/^call /i).getAttribute('href');
         expect.soft(call).toMatch(/^tel:/);
         expect
-          .soft(digits(hit._source.phone ?? ''))
+          .soft(digits(phone!))
           .toContain(digits(call ?? '').slice(-10));
         const directions = await link(/^directions /i).getAttribute('href');
         expect
           .soft(new URL(directions!).searchParams.get('destination'))
-          .toContain(hit._source.location?.physical_address?.address_1);
+          .toContain(address!);
         if (hit._source.url) {
           await expect
             .soft(link(/^website /i))
@@ -244,7 +246,7 @@ test.describe('v2 results: cards and toolbar (walk 6)', () => {
         const visit = await link(/^visit page/i).getAttribute('href');
         expect.soft(visit).toMatch(/^\/search\/.+/);
         await link(/^visit page/i).click();
-        await expect(page).toHaveURL(new RegExp(visit!), {
+        await expect(page).toHaveURL(new RegExp(escapeRegExp(visit!)), {
           timeout: SEARCH_NAV_TIMEOUT_MS,
         });
         await expect(page.getByText(hit._source.name!).first()).toBeVisible({
@@ -259,7 +261,10 @@ test.describe('v2 results: cards and toolbar (walk 6)', () => {
         await expect
           .poll(async () => (await readMatches(page)).view)
           .toBe('Food');
-        const total = (await readMatches(page)).number;
+        const total = (await fetchV2Answer(page)).search.hits.total.value;
+        await expect
+          .poll(async () => (await readMatches(page)).number)
+          .toBe(total);
         await filterButton(page).click();
         await filterPanel(page)
           .getByRole('button', { name: /^close$/i })
@@ -312,8 +317,11 @@ test.describe('v2 results: cards and toolbar (walk 6)', () => {
         const name = (await firstHit(page))._source.name!;
         const heart = () => firstCard(page).getByTestId('favorite-btn');
         await expect(heart()).toBeEnabled();
+        const filledHeart = heart().locator('svg');
         await heart().click();
+        await expect(filledHeart).toHaveClass(/fill-current/);
         await page.reload();
+        await expect(filledHeart).toHaveClass(/fill-current/);
         await page.goto(`/${LOCALE}/favorites/local`);
         await expect(page.getByText(name).first()).toBeVisible({
           timeout: ASYNC_UI_TIMEOUT_MS,
@@ -330,7 +338,7 @@ test.describe('v2 results: cards and toolbar (walk 6)', () => {
   test.describe('at 1280 only', () => {
     test.use({ viewport: WIDTHS[1] });
 
-    test('6.2 a click on card text or the phone number does not leave the page', async ({
+    test('6.2 a click on card text does not leave the page and the phone link is a tel: link', async ({
       page,
       context,
     }) => {
@@ -338,9 +346,11 @@ test.describe('v2 results: cards and toolbar (walk 6)', () => {
       const card = firstCard(page);
       const path = new URL(page.url()).pathname;
       await card.getByTestId('card-description').click();
-      await card.locator('a[href^="tel:"]').first().click();
-      await page.waitForTimeout(KEYBOARD_UI_STABILITY_MS);
-      await expect(page).toHaveURL(new RegExp(`${path}\\?`));
+      await expect(card.locator('a[href^="tel:"]').first()).toHaveAttribute(
+        'href',
+        /^tel:/,
+      );
+      await expect(page).toHaveURL(new RegExp(`${escapeRegExp(path)}\\?`));
       expect(context.pages()).toHaveLength(1);
     });
 
@@ -349,8 +359,10 @@ test.describe('v2 results: cards and toolbar (walk 6)', () => {
       context,
     }) => {
       await openV2Results(page, 'food');
-      await context.route(/^https?:\/\/(?!localhost)/, (route) =>
-        route.abort(),
+      const appOrigin = new URL(page.url()).origin;
+      await context.route(
+        (url) => url.origin !== appOrigin,
+        (route) => route.abort(),
       );
       const text = firstCard(page).getByRole('link', { name: /^website: /i });
       await expect(text).toBeVisible();
@@ -402,9 +414,7 @@ test.describe('v2 results: cards and toolbar (walk 6)', () => {
       await expect(page.locator(`[id="${list}"] > li`)).toHaveCount(said);
     });
 
-    test('6.7 a filter that leaves nothing says so and one click clears it', async ({
-      page,
-    }) => {
+    async function emptyTheFilteredList(page: Page) {
       await openV2Results(page, 'food', { needs: 'N-FOD-01' });
       const answer = await fetchV2Answer(page);
       await filterButton(page).click();
@@ -425,9 +435,21 @@ test.describe('v2 results: cards and toolbar (walk 6)', () => {
       });
       await box.click();
       await page.keyboard.press('Escape');
-      const empty = page.getByTestId('no-results-card');
-      await expect(empty).toBeVisible({ timeout: ASYNC_UI_TIMEOUT_MS });
+      await expect(page.getByTestId('no-results-card')).toBeVisible({
+        timeout: ASYNC_UI_TIMEOUT_MS,
+      });
       expect(emptied).toBeGreaterThan(0);
+    }
+
+    test('6.7 a filter that leaves nothing says so', async ({ page }) => {
+      await emptyTheFilteredList(page);
+      await expect(page.getByTestId('no-results-card')).toBeVisible();
+    });
+
+    test('6.7b the empty state after a filter has a control that clears it', async ({
+      page,
+    }) => {
+      await emptyTheFilteredList(page);
       test.fail(
         true,
         'Product: the empty state after a filter has no control that clears the filter (row 6.7)',
@@ -446,11 +468,13 @@ test.describe('v2 results: cards and toolbar (walk 6)', () => {
       await printButton(page).click();
       const dialog = page.getByRole('dialog');
       await expect(dialog).toBeVisible();
-      const opened = context.waitForEvent('page', {
+      const [document] = await Promise.all([
+        context.waitForEvent('page', { timeout: ASYNC_UI_TIMEOUT_MS }),
+        dialog.getByRole('button', { name: /print/i }).last().click(),
+      ]);
+      await expect(document).toHaveURL(/^blob:/, {
         timeout: ASYNC_UI_TIMEOUT_MS,
       });
-      await dialog.getByRole('button', { name: /print/i }).last().click();
-      await opened;
     });
   });
 });

@@ -1,6 +1,5 @@
 import type { Page } from '@playwright/test';
 
-import { baseURL } from '../playwright.config';
 import { getCurrentTenant } from './fixtures/tenants';
 import {
   answerFirstOption,
@@ -9,7 +8,6 @@ import {
   expect,
   fetchV2Answer,
   getSearchMap,
-  LOCALE,
   matchesControl,
   openV2Results,
   readMatches,
@@ -17,7 +15,7 @@ import {
   SEATTLE_ADDRESS,
   test,
   waitForMapPinsLoaded,
-  waitForSearchResultsSettled,
+  resultCards,
 } from './helpers';
 import { ASYNC_UI_TIMEOUT_MS } from './timeouts';
 
@@ -27,20 +25,7 @@ const WIDTHS = [
   { width: 1280, height: 800 },
 ];
 const SCROLLED_CARDS = 20;
-const LONGER_THAN_REST_MS = 1500;
-
-async function openResults(page: Page) {
-  const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
-  const url = new URL(`${LOCALE}/search`, base);
-  url.searchParams.set('query', tenant.broadQuery);
-  url.searchParams.set('query_type', 'text');
-  url.searchParams.set('location', 'Seattle');
-  url.searchParams.set('coords', '-122.3321,47.6062');
-  await page.goto(url.href);
-  await waitForSearchResultsSettled(page);
-}
-
-const cards = (page: Page) => page.locator('[data-search-result] [id]:visible');
+const MAP_STAYS_STILL_MS = 1500;
 
 async function watchMapMoves(page: Page) {
   await getSearchMap(page).evaluate((root) => {
@@ -65,9 +50,8 @@ const moves = (page: Page) =>
 
 async function openMappedResults(page: Page) {
   await page.setViewportSize(WIDTHS[1]);
-  await openResults(page);
+  await openV2Results(page, tenant.broadQuery);
   await waitForMapPinsLoaded(page);
-  await page.waitForTimeout(LONGER_THAN_REST_MS);
   await watchMapMoves(page);
 }
 
@@ -76,13 +60,13 @@ test.describe('v2 results: calm map', () => {
 
   test('a fast scroll over the cards never moves the map', async ({ page }) => {
     await openMappedResults(page);
-    const box = (await cards(page).first().boundingBox())!;
+    await expect(resultCards(page).first()).toBeVisible();
+    const box = (await resultCards(page).first().boundingBox())!;
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     for (let step = 0; step < SCROLLED_CARDS; step++) {
       await page.mouse.wheel(0, box.height);
-      await page.waitForTimeout(80);
     }
-    await page.waitForTimeout(LONGER_THAN_REST_MS);
+    await page.waitForTimeout(MAP_STAYS_STILL_MS);
     expect(await moves(page)).toBe(0);
   });
 
@@ -90,10 +74,15 @@ test.describe('v2 results: calm map', () => {
     page,
   }) => {
     await openMappedResults(page);
-    await cards(page).nth(SCROLLED_CARDS).hover();
-    await page.waitForTimeout(LONGER_THAN_REST_MS);
+    await expect
+      .poll(() => resultCards(page).count(), {
+        message: `needs more than ${SCROLLED_CARDS} cards`,
+      })
+      .toBeGreaterThan(SCROLLED_CARDS);
+    await resultCards(page).nth(SCROLLED_CARDS).hover();
+    await page.waitForTimeout(MAP_STAYS_STILL_MS);
     expect(await moves(page)).toBe(0);
-    await cards(page)
+    await resultCards(page)
       .nth(SCROLLED_CARDS)
       .click({ position: { x: 4, y: 4 } });
     await expect.poll(() => moves(page)).toBeGreaterThan(0);
@@ -119,6 +108,10 @@ test.describe('v2 results: Matches and counts (walk 5)', () => {
       }) => {
         await openV2Results(page, 'food');
         const answer = await fetchV2Answer(page);
+        expect(
+          answer.search.hits.total.value,
+          'live search for food has results',
+        ).toBeGreaterThan(0);
         await expect(matchesControl(page).getByRole('combobox')).toHaveCount(0);
         await expect
           .poll(() => readMatches(page))
@@ -151,6 +144,7 @@ test.describe('v2 results: Matches and counts (walk 5)', () => {
     }) => {
       await openV2Results(page, 'food and rent', TWO_KINDS);
       const hits = (await fetchV2Answer(page)).search.hits.hits;
+      expect(hits.length, 'live search has hits').toBeGreaterThan(0);
       const options = await readViewOptions(page);
       const views = [
         { name: 'All needs', areas: ['N-FOD', 'N-HOU'] },
@@ -166,7 +160,12 @@ test.describe('v2 results: Matches and counts (walk 5)', () => {
             .map((hit) => hit._id);
           await chooseView(page, name);
           const count = options.find((option) => option.name === name)!.count;
-          expect.soft((await readMatches(page)).number).toBe(count);
+          expect(count, `${name}: option count`).toBeGreaterThan(0);
+          await expect
+            .poll(async () => (await readMatches(page)).number, {
+              message: `${name}: control against the option count`,
+            })
+            .toBe(count);
           await expect
             .poll(async () => (await cardIds(page)).length, {
               message: `${name}: cards against the option count`,
@@ -178,18 +177,24 @@ test.describe('v2 results: Matches and counts (walk 5)', () => {
       }
     });
 
-    test('5.3b All results shows one number on the control and its option', async ({
-      page,
-    }) => {
+    test('5.3b the control shows the API total', async ({ page }) => {
       await openV2Results(page, 'food and rent', TWO_KINDS);
       const total = (await fetchV2Answer(page)).search.hits.total.value;
-      const [all] = await readViewOptions(page);
       expect(total, 'needs a search with more than one page').toBeGreaterThan(
         100,
       );
+      await expect
+        .poll(async () => (await readMatches(page)).number)
+        .toBe(total);
+    });
+
+    test('5.3c the All results option shows the same number as the control', async ({
+      page,
+    }) => {
+      await openV2Results(page, 'food and rent', TWO_KINDS);
       const { number } = await readMatches(page);
-      expect(number).toBe(total);
-      expect(all.count).toBeGreaterThan(0);
+      const [all] = await readViewOptions(page);
+      expect(all.count, 'All results option has a count').toBeGreaterThan(0);
       test.fail(
         true,
         'Product: the control shows the API total, the All results option shows the loaded count (plan finding 2)',
@@ -202,6 +207,7 @@ test.describe('v2 results: Matches and counts (walk 5)', () => {
     }) => {
       await openV2Results(page, 'food and rent', TWO_KINDS);
       const hits = (await fetchV2Answer(page)).search.hits.hits;
+      expect(hits.length, 'live search has hits').toBeGreaterThan(0);
       const both = hits.map(
         (hit) =>
           inArea(hit.matched_needs, 'N-FOD') &&
@@ -225,7 +231,7 @@ test.describe('v2 results: Matches and counts (walk 5)', () => {
         .toBe('Food');
     });
 
-    test('5.5b two needs: answering only Food does not switch to Food', async ({
+    test('5.5b two needs: answering only Food narrows the search', async ({
       page,
     }) => {
       await openV2Results(page, 'food and rent');
@@ -233,6 +239,17 @@ test.describe('v2 results: Matches and counts (walk 5)', () => {
       await expect(page).toHaveURL(/needs=N-FOD/);
       const answer = await fetchV2Answer(page);
       expect(answer.search.hits.total.value).toBeGreaterThan(0);
+      await expect
+        .poll(async () => (await readMatches(page)).number)
+        .toBeGreaterThan(0);
+    });
+
+    test('5.5c two needs: answering only Food does not switch to Food', async ({
+      page,
+    }) => {
+      await openV2Results(page, 'food and rent');
+      await answerFirstOption(page);
+      await expect(page).toHaveURL(/needs=N-FOD/);
       await expect
         .poll(async () => (await readMatches(page)).number)
         .toBeGreaterThan(0);
@@ -267,7 +284,7 @@ test.describe('v2 results: Matches and counts (walk 5)', () => {
     }) => {
       await openV2Results(page, 'food', {}, SEATTLE_ADDRESS);
       const best = (await fetchV2Answer(page)).search.hits.total.value;
-      expect(best).toBeGreaterThan(0);
+      expect(best, 'live search for food has results').toBeGreaterThan(0);
       await openV2Results(page, 'food', { sort: 'distance' }, SEATTLE_ADDRESS);
       await expect
         .poll(async () => (await readMatches(page)).number)

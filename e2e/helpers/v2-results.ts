@@ -81,9 +81,11 @@ export async function readMatches(page: Page) {
 
 export async function readViewOptions(page: Page) {
   await matchesControl(page).getByRole('combobox').click();
-  const texts = await page.getByRole('option').allInnerTexts();
+  const options = page.getByRole('listbox').getByRole('option');
+  await expect(options.first()).toBeVisible();
+  const texts = await options.allInnerTexts();
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('option')).toHaveCount(0);
+  await expect(options).toHaveCount(0);
   return texts.map((text) => {
     const found = /^(.*) \(([\d,]+)\)$/.exec(text.trim());
     return {
