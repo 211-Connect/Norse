@@ -142,10 +142,7 @@ test.describe('Search map: every result', () => {
       getSingleListMapPoints(page).first(),
       'No address on the list page has a single resource',
     ).toBeAttached({ timeout: UI_SHELL_TIMEOUT_MS });
-    const single = await findPointInMapView(
-      page,
-      getSingleListMapPoints(page),
-    );
+    const single = await findPointInMapView(page, getSingleListMapPoints(page));
 
     await expectClickResult(page, single, {
       testId: 'map-popup',
