@@ -750,6 +750,7 @@ test.describe('Favorites Feature (Authenticated, large synced lists)', () => {
           }
         });
 
+        let bodyPassed = false;
         try {
           await goHome(page);
           await resetLocalFavoritesStorage(page);
@@ -831,10 +832,13 @@ test.describe('Favorites Feature (Authenticated, large synced lists)', () => {
           });
 
           expect(serverErrors, 'no request answered with a 5xx').toEqual([]);
+          bodyPassed = true;
         } finally {
           try {
             await goToFavorites(page);
             await deleteFavoriteList(page, largeListName);
+          } catch (cleanupError) {
+            if (bodyPassed) throw cleanupError;
           } finally {
             await context.close();
           }
