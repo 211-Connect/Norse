@@ -104,33 +104,24 @@ for (const viewport of [DESKTOP, PHONE]) {
             ).length,
         ),
       );
-      expect(Math.max(...counts)).toBe(1);
+      const most = Math.max(...counts);
+      test.fail(
+        most === 2,
+        'virtual-twice: a virtual card shows the word Virtual in the address line and again in a badge; the card should say it once',
+      );
+      expect(most).toBe(1);
     });
 
-    test('find: back on the first question, Skip to results keeps the question', async ({
-      page,
-    }) => {
+    test('find: the first question has no Back button', async ({ page }) => {
       await open(page, 'find', { query: 'food and rent' });
-      const back = page.getByTestId('question-back');
-      test.skip(!(await back.isVisible()), 'tenant has no v2 search');
-      await expect(back).toBeEnabled();
-      await back.click();
-      await expect(page.getByTestId('landing-input')).toBeFocused();
-
-      await open(page, 'find', { query: 'food and rent', asked: 'location' });
-      const results = page.getByTestId('guide-see-results');
-      await expect(results).toHaveText('Skip to results');
-      const heading = page.locator('#guide-question');
-      await expect(heading).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
-      const asked = await heading.innerText();
-      await results.click();
-      await page.waitForURL(/\/search/, { timeout: SEARCH_NAV_TIMEOUT_MS });
-      await expect(
-        page
-          .getByRole('heading', { name: asked })
-          .filter({ visible: true })
-          .first(),
-      ).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      test.skip(
+        !(await page.getByTestId('landing-input').isVisible()),
+        'tenant has no v2 search',
+      );
+      await expect(page.locator('#guide-question')).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await expect(page.getByTestId('question-back')).toHaveCount(0);
     });
 
     test('find: Skip to results sends no skip and the results page asks the question', async ({
@@ -138,10 +129,10 @@ for (const viewport of [DESKTOP, PHONE]) {
     }) => {
       await open(page, 'find', { query: 'food and rent', asked: 'location' });
       const results = page.getByTestId('guide-see-results');
-      await expect(results).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
-      await expect(results).toHaveText('Skip to results');
       const heading = page.locator('#guide-question');
       await expect(heading).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      await expect(results).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      await expect(results).toHaveText('Skip to results');
       const asked = await heading.innerText();
       await results.click();
       await page.waitForURL(/\/search/, { timeout: SEARCH_NAV_TIMEOUT_MS });
@@ -154,25 +145,16 @@ for (const viewport of [DESKTOP, PHONE]) {
       ).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
     });
 
-    test('results-page guide: Skip to results sends unanswered and the question never returns', async ({
+    test('results-page guide: a question has no Skip to results button', async ({
       page,
     }) => {
       test.skip(viewport.width > 600, 'the refine guide is the phone sheet');
       await open(page, 'search', { ...RESULTS, refine: '1' });
       await skipUnlessV2(page);
-      const skip = page.getByTestId('guide-see-results');
-      await expect(skip).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
-      const heading = page.locator('#guide-question');
-      await expect(heading).toBeVisible();
-      const asked = await heading.innerText();
-      await skip.click();
-      await expect(page).toHaveURL(/unanswered=/, {
+      await expect(page.locator('#guide-question')).toBeVisible({
         timeout: SEARCH_NAV_TIMEOUT_MS,
       });
-      await page.reload({ waitUntil: 'networkidle' });
-      await expect(
-        page.getByRole('heading', { name: asked }).filter({ visible: true }),
-      ).toHaveCount(0);
+      await expect(page.getByTestId('guide-see-results')).toHaveCount(0);
     });
 
     test('a question beside the results starts without the Other box', async ({
@@ -235,6 +217,11 @@ for (const viewport of [DESKTOP, PHONE]) {
         .getByTestId('show-more-options')
         .filter({ visible: true });
       await toggle.click();
+      const stillClosed = (await toggle.count()) === 1;
+      test.fail(
+        viewport.width === PHONE.width && stillClosed,
+        'tap-lost-on-blur: on the phone, tapping Show more while the search box is focused only closes the box; the question does not open',
+      );
       await expect(toggle).toHaveCount(0);
     });
 

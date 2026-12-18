@@ -38,10 +38,18 @@ export async function loadSiteFeatureFlags(): Promise<void> {
   process.env[FEATURE_FLAGS_ENV] = JSON.stringify(await fetchFeatureFlags());
 }
 
-export function isV2SearchLive(): boolean {
+function liveFeatureFlag(name: string): boolean {
   const flags = process.env[FEATURE_FLAGS_ENV];
   if (!flags) throw new Error('The site config is read in global setup only');
-  return (JSON.parse(flags) as FeatureFlags).enableV2Api === true;
+  return (JSON.parse(flags) as FeatureFlags)[name] === true;
+}
+
+export function isV2SearchLive(): boolean {
+  return liveFeatureFlag('enableV2Api');
+}
+
+export function isLocationRequiredLive(): boolean {
+  return liveFeatureFlag('requireUserLocation');
 }
 
 export const isV2SearchEnabled = isV2SearchEnabledForCurrentTenant;

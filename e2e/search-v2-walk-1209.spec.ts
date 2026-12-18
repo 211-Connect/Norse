@@ -24,9 +24,12 @@ function pageUrl(path: string, params: Record<string, string> = {}): string {
 }
 
 async function answerTheQuestion(page: Page) {
-  await page.goto(`${pageUrl('find')}?asked=location`, {
-    waitUntil: 'domcontentloaded',
-  });
+  await page.goto(
+    `${pageUrl('find')}?asked=location&location=Seattle&coords=-122.3321,47.6062`,
+    {
+      waitUntil: 'domcontentloaded',
+    },
+  );
   const input = page.getByTestId('landing-input');
   test.skip(
     !(await input

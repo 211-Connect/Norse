@@ -46,6 +46,29 @@ test.describe('Skyler walk 2 at 1280px', () => {
   test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
   test.use({ viewport: { width: 1280, height: 800 } });
 
+  test('results bar order: Matches, Sort, Filter', async ({ page }) => {
+    await page.goto(searchUrl('food and rent'), { waitUntil: 'networkidle' });
+    const bar = page.getByTestId('results-bar');
+    await expect(bar).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+    const sort = bar.getByRole('combobox', { name: /sort by/i });
+    const matches = bar.getByTestId('matches-select');
+    const filter = bar.getByTestId('toolbar-filter');
+    await page.waitForLoadState('networkidle');
+    test.skip(
+      (await matches.count()) === 0,
+      'The search API returned no need tabs, so there is no Matches control',
+    );
+    await expect(matches).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+    const x = async (locator: typeof sort) => (await locator.boundingBox())!.x;
+    const [sortX, matchesX, filterX] = [
+      await x(sort),
+      await x(matches),
+      await x(filter),
+    ];
+    expect(matchesX).toBeLessThan(sortX);
+    expect(sortX).toBeLessThan(filterX);
+  });
+
   test('a question scrolled past pins as a slim bar under the results bar, with Expand', async ({
     page,
   }) => {
@@ -132,11 +155,12 @@ test.describe('Skyler walk 2 at 390px', () => {
     }
   });
 
-  test('results bar order: Matches, Sort, Filter', async ({ page }) => {
+  test('results bar order: Matches, then one Sort and filter button', async ({
+    page,
+  }) => {
     await page.goto(searchUrl('food and rent'), { waitUntil: 'networkidle' });
     const bar = page.getByTestId('results-bar');
     await expect(bar).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
-    const sort = bar.getByRole('combobox', { name: /sort by/i });
     const matches = bar.getByTestId('matches-select');
     const filter = bar.getByTestId('toolbar-filter');
     await page.waitForLoadState('networkidle');
@@ -145,13 +169,12 @@ test.describe('Skyler walk 2 at 390px', () => {
       'The search API returned no need tabs, so there is no Matches control',
     );
     await expect(matches).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
-    const x = async (locator: typeof sort) => (await locator.boundingBox())!.x;
-    const [sortX, matchesX, filterX] = [
-      await x(sort),
-      await x(matches),
-      await x(filter),
-    ];
-    expect(matchesX).toBeLessThan(sortX);
-    expect(sortX).toBeLessThan(filterX);
+    await expect(filter).toHaveText(/sort and filter/i);
+    await expect(bar.getByRole('combobox', { name: /sort by/i })).toHaveCount(
+      0,
+    );
+    const x = async (locator: typeof matches) =>
+      (await locator.boundingBox())!.x;
+    expect(await x(matches)).toBeLessThan(await x(filter));
   });
 });

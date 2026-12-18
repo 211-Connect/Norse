@@ -100,14 +100,16 @@ test.describe('v2 results: walk notes 12-09', () => {
     expect(hits).toEqual([true, true]);
   });
 
-  test('first page returns from a later page', async ({ page }) => {
+  test('a deep link to a later page shows no paging control (infinite scroll)', async ({
+    page,
+  }) => {
     await page.goto(searchUrl(2));
     await waitForSearchResultsSettled(page);
-    await page
-      .getByRole('link', { name: /first page/i })
-      .first()
-      .click();
-    await expect(page).not.toHaveURL(/page=[2-9]/);
+    const first = await page.getByTestId('result-rank').first().innerText();
+    expect(Number.parseInt(first, 10)).toBeGreaterThan(1);
+    await expect(
+      page.getByRole('link', { name: /first page|next page|previous page/i }),
+    ).toHaveCount(0);
   });
 
   for (const [width, label] of [
@@ -127,7 +129,9 @@ test.describe('v2 results: walk notes 12-09', () => {
           /988: call or text if you feel unsafe or in emotional crisis\./,
         ],
       ] as const) {
-        const link = page.getByTestId(`always-on-${number}-link`);
+        const link = page
+          .getByTestId(`always-on-${number}-link`)
+          .filter({ visible: true });
         const help = page.getByTestId(`always-on-${number}-help`);
         await expect(help).toBeHidden();
         if (width < 768) continue;

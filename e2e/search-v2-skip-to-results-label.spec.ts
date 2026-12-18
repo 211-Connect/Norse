@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
-import { expect, LOCALE, test } from './helpers';
+import { expect, isLocationRequiredLive, LOCALE, test } from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 /** Skips for tenants without v2 search or without the location step. */
@@ -29,6 +29,10 @@ for (const width of [390, 1280]) {
       await expect(page.getByText('Not now', { exact: true })).toHaveCount(0);
       await expect(page.getByText('Skip question')).toHaveCount(0);
       const skip = page.getByTestId('guide-see-results');
+      if (isLocationRequiredLive()) {
+        await expect(skip).toHaveCount(0);
+        return;
+      }
       await expect(skip).toHaveText('Skip to results');
       await skip.click();
       await page.waitForURL(/\/search\?.*asked=location/, {

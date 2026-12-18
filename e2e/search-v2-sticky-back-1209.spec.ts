@@ -18,6 +18,8 @@ function searchUrl(): string {
   const url = new URL(`${LOCALE}/search`, base);
   url.searchParams.set('query', tenant.broadQuery);
   url.searchParams.set('query_type', 'hybrid');
+  url.searchParams.set('location', 'Seattle');
+  url.searchParams.set('coords', '-122.3321,47.6062');
   return url.href;
 }
 
