@@ -52,6 +52,18 @@ const clearButton = (page: Page) =>
   page.getByTestId('location-field').getByTestId('search-clear-btn');
 const radius = (page: Page) => page.locator('#distance-select-trigger');
 
+async function showMapTab(page: Page) {
+  if (page.viewportSize()!.width >= 768) return;
+  const toggle = page.getByTestId('results-view-toggle');
+  await expect(async () => {
+    const button = toggle.getByRole('button', { name: 'Map' });
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'true', {
+      timeout: KEYBOARD_UI_STABILITY_MS,
+    });
+  }).toPass({ timeout: UI_SHELL_TIMEOUT_MS });
+}
+
 async function openLocationBox(page: Page) {
   const quick = { timeout: KEYBOARD_UI_STABILITY_MS };
   await expect(async () => {
@@ -176,87 +188,99 @@ test.describe('v2 location box', () => {
     await expect(map).not.toHaveAttribute('data-search-radius', 'shown');
   });
 
-  test('4.4 a town typed in the search moves the map there; undo brings the old place back', async ({
-    page,
-    request,
-  }) => {
-    const box = page.getByTestId('search-inline-input');
-    const asked = page.waitForResponse(
-      (response) => response.url().includes('/api/v2-search'),
-      { timeout: SEARCH_NAV_TIMEOUT_MS },
-    );
-    await expect(async () => {
-      await box.click();
-      await box.fill('food in tacoma');
-      await expect(box).toHaveValue('food in tacoma', {
-        timeout: KEYBOARD_UI_STABILITY_MS,
+  for (const viewport of [
+    { width: 1280, height: 900 },
+    { width: 390, height: 844 },
+  ]) {
+    test.describe(`at ${viewport.width}px`, () => {
+      test.use({ viewport });
+      test('4.4 a town typed in the search moves the map there; undo brings the old place back', async ({
+        page,
+        request,
+      }) => {
+        const box = page.getByTestId('search-inline-input');
+        const asked = page.waitForResponse(
+          (response) => response.url().includes('/api/v2-search'),
+          { timeout: SEARCH_NAV_TIMEOUT_MS },
+        );
+        await expect(async () => {
+          await box.click();
+          await box.fill('food in tacoma');
+          await expect(box).toHaveValue('food in tacoma', {
+            timeout: KEYBOARD_UI_STABILITY_MS,
+          });
+        }).toPass({ timeout: UI_SHELL_TIMEOUT_MS });
+        await box.press('Enter');
+        const own = await asked;
+        const again = await (await request.get(own.url())).json();
+        expect(again.location_used.region.name).toBe('Tacoma');
+
+        await showMapTab(page);
+        const line = page.getByTestId('typed-town-line');
+        await expect(line).toContainText('Tacoma');
+        await inView(page, TACOMA);
+        const first = again.search.hits.hits[0]._source.name;
+        await expect(page.getByTestId('resource-link').first()).toContainText(
+          first,
+        );
+
+        await page.getByTestId('typed-town-undo').click();
+        await expect(sentence(page)).toContainText(START.location, {
+          timeout: SEARCH_NAV_TIMEOUT_MS,
+        });
+        await inView(page, START.coords.split(',').map(Number));
+        await expect(line).toHaveCount(0);
       });
-    }).toPass({ timeout: UI_SHELL_TIMEOUT_MS });
-    await box.press('Enter');
-    const own = await asked;
-    const again = await (await request.get(own.url())).json();
-    expect(again.location_used.region.name).toBe('Tacoma');
 
-    const line = page.getByTestId('typed-town-line');
-    await expect(line).toContainText('Tacoma');
-    await inView(page, TACOMA);
-    const first = again.search.hits.hits[0]._source.name;
-    await expect(page.getByTestId('resource-link').first()).toContainText(
-      first,
-    );
+      test('4.5 the first click selects all; X clears, Enter gives no place', async ({
+        page,
+      }) => {
+        await showMapTab(page);
+        await openButton(page).click();
+        await field(page).click();
+        const selected = await field(page).evaluate((input: HTMLInputElement) =>
+          input.value.slice(input.selectionStart!, input.selectionEnd!),
+        );
+        expect(selected).toBe(START.location);
+        await clearButton(page).click();
+        await expect(field(page)).toHaveValue('');
+        await field(page).press('Enter');
+        test.fail(
+          true,
+          'Known failure 4.5: after the X, Enter on the empty box keeps the old place instead of searching anywhere',
+        );
+        await expect
+          .poll(() => param(page, 'coords'), { timeout: SEARCH_NAV_TIMEOUT_MS })
+          .toBeNull();
+      });
 
-    await page.getByTestId('typed-town-undo').click();
-    await expect(sentence(page)).toContainText(START.location, {
-      timeout: SEARCH_NAV_TIMEOUT_MS,
+      test('4.5 a search with no place offers "Add your location" on the map', async ({
+        page,
+      }) => {
+        const url = new URL(searchUrl());
+        url.searchParams.delete('location');
+        url.searchParams.delete('coords');
+        await page.goto(url.href);
+        await waitForSearchResultsSettled(page);
+        await showMapTab(page);
+        await expect(openButton(page)).toHaveText('Add your location');
+      });
+
+      test('4.16 picking Everywhere shows it where the place shows', async ({
+        page,
+      }) => {
+        await showMapTab(page);
+        await openLocationBox(page);
+        await page.getByRole('option', { name: 'Everywhere' }).click();
+        await expect
+          .poll(() => param(page, 'coords'), { timeout: SEARCH_NAV_TIMEOUT_MS })
+          .toBeNull();
+        await expect(page.getByTestId('map-location-card')).toContainText(
+          /everywhere/i,
+        );
+      });
     });
-    await inView(page, START.coords.split(',').map(Number));
-    await expect(line).toHaveCount(0);
-  });
-
-  test('4.5 the first click selects all; X clears, Enter gives no place', async ({
-    page,
-  }) => {
-    await openButton(page).click();
-    await field(page).click();
-    const selected = await field(page).evaluate((input: HTMLInputElement) =>
-      input.value.slice(input.selectionStart!, input.selectionEnd!),
-    );
-    expect(selected).toBe(START.location);
-    await clearButton(page).click();
-    await expect(field(page)).toHaveValue('');
-    await field(page).press('Enter');
-    test.fail(
-      true,
-      'Known failure 4.5: after the X, Enter on the empty box keeps the old place instead of searching anywhere',
-    );
-    await expect
-      .poll(() => param(page, 'coords'), { timeout: SEARCH_NAV_TIMEOUT_MS })
-      .toBeNull();
-  });
-
-  test('4.5 a search with no place offers "Add your location" on the map', async ({
-    page,
-  }) => {
-    const url = new URL(searchUrl());
-    url.searchParams.delete('location');
-    url.searchParams.delete('coords');
-    await page.goto(url.href);
-    await waitForSearchResultsSettled(page);
-    await expect(openButton(page)).toHaveText('Add your location');
-  });
-
-  test('4.16 picking Everywhere shows it where the place shows', async ({
-    page,
-  }) => {
-    await openLocationBox(page);
-    await page.getByRole('option', { name: 'Everywhere' }).click();
-    await expect
-      .poll(() => param(page, 'coords'), { timeout: SEARCH_NAV_TIMEOUT_MS })
-      .toBeNull();
-    await expect(page.getByTestId('map-location-card')).toContainText(
-      /everywhere/i,
-    );
-  });
+  }
 
   test('the X has no "Remove" button under it', async ({ page }) => {
     await openLocationBox(page);
