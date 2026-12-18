@@ -394,7 +394,7 @@ export function SearchGuideFromUrl({
   });
   const locationDone = hasLocation || asked.includes(LOCATION_STEP);
   const used = answered;
-  const hasQuestions = (data?.clarification.questions.length ?? 0) > 0;
+  const hasGuideQuestion = v2 !== undefined;
   const showLocation =
     placeSaving ||
     (!emergencyQ &&
@@ -403,7 +403,7 @@ export function SearchGuideFromUrl({
         isEmergency: false,
         used,
         onPage,
-        hasQuestions,
+        hasGuideQuestion,
         requireLocation,
       }));
   const question = v2 && !showLocation ? v2 : undefined;

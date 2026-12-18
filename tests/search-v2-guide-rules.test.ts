@@ -13,6 +13,7 @@ import {
   KEEPS_GUIDE_OPEN_SELECTOR,
   placeWriteStillValid,
 } from '../src/app/(app)/features/search/v2/guide-rules';
+import { guideQuestionOf } from '../src/app/(app)/features/search/v2/v2-contract';
 import {
   isDirectResultsLink,
   resultsUrlFor,
@@ -164,7 +165,7 @@ test('asksLocationStep follows the location rules', () => {
     isEmergency: false,
     used: 0,
     onPage: true,
-    hasQuestions: false,
+    hasGuideQuestion: false,
     requireLocation: false,
   };
   assert.equal(asksLocationStep({ ...base, locationDone: true }), false);
@@ -211,4 +212,24 @@ test('isDirectResultsLink needs a taxonomy, organization, or needs without a que
 
 test('the keyboard focus proxy, which Edit creates outside the popup, keeps the guide open', () => {
   assert.match(KEEPS_GUIDE_OPEN_SELECTOR, /\[data-focus-proxy\]/);
+});
+
+test('a response with only beside-results questions asks no location step on the page', () => {
+  const response = (placement: string) =>
+    ({
+      clarification: {
+        questions: [{ id: 'start', type: 'need', placement }],
+      },
+    }) as unknown as Parameters<typeof guideQuestionOf>[0];
+  const step = (placement: string) =>
+    asksLocationStep({
+      locationDone: false,
+      isEmergency: false,
+      used: 0,
+      onPage: true,
+      hasGuideQuestion: guideQuestionOf(response(placement), 0) !== undefined,
+      requireLocation: false,
+    });
+  assert.equal(step('with_results'), false);
+  assert.equal(step('before_results'), true);
 });
