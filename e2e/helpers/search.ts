@@ -1,4 +1,4 @@
-import { type Locator, type Page, expect } from '@playwright/test';
+import { type Locator, type Page, expect, test } from '@playwright/test';
 
 import {
   ASYNC_UI_TIMEOUT_MS,
@@ -539,9 +539,28 @@ export async function expectResultsDisplayed(page: Page) {
 }
 
 export async function hasSecondResultsPage(page: Page, total: number) {
-  return isV2SearchEnabled()
-    ? total > (await page.getByTestId('resource-link').count())
-    : total > 10;
+  if (!isV2SearchEnabled()) return total > 10;
+  return page
+    .getByTestId('load-more')
+    .getByRole('button')
+    .waitFor({ state: 'visible', timeout: ASYNC_UI_TIMEOUT_MS })
+    .then(
+      () => true,
+      () => false,
+    );
+}
+
+/**
+ * A v2 site must offer a second page for the broad queries: when it does not,
+ * the test fails. A v1 site with too few results skips.
+ */
+export function requireSecondResultsPage(paged: boolean, total: number) {
+  const reason = `Expected a second page of results, got ${total}`;
+  if (isV2SearchEnabled()) {
+    expect(paged, reason).toBe(true);
+    return;
+  }
+  test.skip(!paged, reason);
 }
 
 export async function expectNextResultsOffered(page: Page) {
