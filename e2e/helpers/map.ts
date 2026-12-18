@@ -69,37 +69,6 @@ export function getSingleListMapPoints(page: Page) {
   );
 }
 
-/**
- * The first of `points` that lies inside the map. The map frames the
- * best-ranked results, so other list circles can be outside the view, where
- * neither the wheel nor a click reaches them.
- */
-export async function getMapPointInView(page: Page, points: Locator) {
-  let index = -1;
-  await expect
-    .poll(
-      async () => {
-        const map = await getSearchMap(page).boundingBox();
-        const boxes = await Promise.all(
-          (await points.all()).map((point) => point.boundingBox()),
-        );
-        index = boxes.findIndex((box) => {
-          if (!map || !box) return false;
-          const x = box.x + box.width / 2 - map.x;
-          const y = box.y + box.height / 2 - map.y;
-          return x >= 0 && y >= 0 && x <= map.width && y <= map.height;
-        });
-        return index;
-      },
-      {
-        message: 'no such list circle in the map view',
-        timeout: ASYNC_UI_TIMEOUT_MS,
-      },
-    )
-    .toBeGreaterThanOrEqual(0);
-  return points.nth(index);
-}
-
 /** The centre of a list circle's target, which is the circle's centre on the canvas. */
 async function getCenter(point: Locator) {
   const box = await point.boundingBox();
