@@ -36,6 +36,13 @@ describe('createLastKnown', () => {
     assert.equal(await createLastKnown({ store })('k', down), 'v1');
   });
 
+  test('a hanging store does not delay a good fetch', async () => {
+    const hang = () => new Promise<never>(() => {});
+    const lastKnown = createLastKnown({ store: { get: hang, set: hang } });
+    assert.equal(await lastKnown('k', async () => 'v1'), 'v1');
+    assert.equal(await lastKnown('k', down), 'v1');
+  });
+
   test('with nothing known the error is thrown, per key', async () => {
     const lastKnown = createLastKnown({ store: memoryStore() });
     await lastKnown('other', async () => 'v1');

@@ -29,7 +29,7 @@ export function parseLimit(
 
 /**
  * Named bots never use the tenants' limits, they have lanes of their own:
- * Google and Bing in one, every other named bot in the other, so neither can
+ * Google, Bing and link previews in one, every other named bot in the other, so neither can
  * use up the other's slots.
  */
 export type BotLane = 'search_engine' | 'bot';
@@ -137,8 +137,15 @@ export function loadShedRouteOf(
  * build assets a crawler needs to render a page, and robots.txt and the
  * sitemaps (a 429 on robots.txt makes Google stop crawling the site).
  */
-const BOT_EXEMPT =
-  /^\/(?:admin|api|_next|images|fonts|sitemaps)(?:\/|$)|\/[^/]*\.[^/]*$/;
+const BOT_EXEMPT = /^\/(?:admin|api|_next|images|fonts|sitemaps)(?:\/|$)/;
+
+/**
+ * The last segment has a dot (`/robots.txt`). Not a regex: it runs on every
+ * request, and one for this takes quadratic time on a long run of dots.
+ */
+function isFilePath(path: string): boolean {
+  return path.lastIndexOf('.') > path.lastIndexOf('/');
+}
 
 /**
  * Which route a named bot's request is limited as, or null when it is not:
@@ -151,7 +158,8 @@ export function botRouteOf(
 ): LoadShedRoute | null {
   const limited = loadShedRouteOf(pathname, basePath);
   if (limited) return limited;
-  return BOT_EXEMPT.test(stripBasePath(pathname, basePath)) ? null : 'page';
+  const path = stripBasePath(pathname, basePath);
+  return BOT_EXEMPT.test(path) || isFilePath(path) ? null : 'page';
 }
 
 /** Only reads are limited; a POST (server action) is left alone. */

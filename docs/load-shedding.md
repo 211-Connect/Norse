@@ -19,7 +19,7 @@ mode). Above any of them, the request gets a **429** and a small branded
 | Who | In flight, per instance (memory) | Per calendar minute, all instances (Redis) | Pages |
 | --- | --- | --- | --- |
 | People and unnamed clients | 20 per tenant | 600 per tenant | directory pages (below) |
-| Google and Bing | 4 for the lane, all tenants | 300 per crawler, all tenants | every page |
+| Google, Bing and link previews (Facebook, WhatsApp, Slack, …) | 4 for the lane, all tenants | 300 per crawler, all tenants | every page |
 | Every other named bot | 4 for the lane, all tenants | 60 per bot, all tenants | every page |
 
 In flight is counted by an HTTP-level hook (`src/lib/load-shed/http-hook.ts`),

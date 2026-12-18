@@ -38,8 +38,8 @@ export function createLastKnown({ store, onFallback }: LastKnownOptions) {
     }
     if (value) {
       memory.set(key, value);
-      // The store is only a copy for other instances: never fail on it.
-      await store.set(key, value).catch(() => {});
+      // Only a copy for other instances: never wait for it or fail on it.
+      void store.set(key, value).catch(() => {});
     }
     return value;
   };

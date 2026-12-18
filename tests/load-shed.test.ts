@@ -13,6 +13,7 @@ import {
   parseLimit,
   readLoadShedLimits,
 } from '../src/lib/load-shed/config';
+import { botLaneOf } from '../src/lib/load-shed/bot-lane';
 import {
   createLoadShedHandler,
   isRscRequest,
@@ -119,6 +120,33 @@ describe('load-shed config', () => {
     }
     assert.equal(botRouteOf('/mboa/robots.txt', '/mboa'), null);
     assert.equal(botRouteOf('/mboa', '/mboa'), 'page');
+  });
+
+  test('search engines and link previews get the gentler lane', () => {
+    for (const bot of [
+      'GOOGLE_CRAWLER',
+      'BING_CRAWLER',
+      'META_EXTERNALHIT',
+      'FACEBOOK_CRAWLER',
+      'SLACK_CRAWLER',
+    ]) {
+      assert.equal(botLaneOf(bot), 'search_engine', bot);
+    }
+    for (const bot of ['META_CRAWLER', 'PERPLEXITY_CRAWLER', 'NOT_A_BOT']) {
+      assert.equal(botLaneOf(bot), 'bot', bot);
+    }
+  });
+
+  test('a hostile URL does not block the event loop', () => {
+    const started = performance.now();
+    for (const path of [
+      `/${'.'.repeat(15_000)}/x`,
+      '/a.b'.repeat(4_000) + '/x',
+      `/${'a-'.repeat(7_500)}/x`,
+    ]) {
+      assert.equal(botRouteOf(path, ''), 'page');
+    }
+    assert.ok(performance.now() - started < 50);
   });
 
   test('strips the custom base path', () => {

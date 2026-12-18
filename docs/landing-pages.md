@@ -715,7 +715,9 @@ instance. If that fails, the last known one is used (`withLastKnownVersion`,
 `landing_version_last:<tenant>` for a day), so every page, sitemap and topic
 list already in Redis keeps working, and the CMS is asked again a minute
 later. A page not in Redis yet still needs the CMS and answers a 500, which
-crawlers retry.
+crawlers retry. This covers an outage of up to about an hour: the app config
+and tenant every page needs are cached for an hour, and once they expire all
+pages fail until the CMS is back.
 
 ## Count job
 
