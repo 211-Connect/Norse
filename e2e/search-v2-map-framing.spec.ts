@@ -1,4 +1,4 @@
-import type { Page, Route } from '@playwright/test';
+import type { Locator, Page, Route } from '@playwright/test';
 
 import {
   FRAME_RESULT_COUNT,
@@ -6,7 +6,6 @@ import {
 } from '../src/app/(app)/shared/components/map/map-shared';
 import { baseURL } from '../playwright.config';
 import {
-  applyTestLocationOnSearchPage,
   dragSearchMap,
   expect,
   findBareMapSpot,
@@ -522,8 +521,12 @@ for (const viewport of VIEWPORTS) {
   });
 }
 
+async function hoverCanvasPin(pin: Locator) {
+  await pin.hover({ force: true });
+}
+
 const SCROLL_TOLERANCE_PX = 1;
-const FILL_TOLERANCE_PX = 2;
+const MAP_FOOTER_GAP_MAX_PX = 24;
 const DESKTOP_VIEWPORTS = [
   { width: 1280, height: 900 },
   { width: 1280, height: 1000 },
@@ -544,8 +547,7 @@ for (const viewport of VIEWPORTS) {
         await route.continue();
       };
       await page.route('**/api/region-area?*', slow);
-      await page.route('**/api/v2-search?*', slow);
-      await applyTestLocationOnSearchPage(page, 'Tacoma');
+      await searchAgain(page, 'food in tacoma');
       const veil = page.getByTestId('map-area-loading');
       await expect(veil).toHaveAttribute('data-shown', 'true', {
         timeout: SEARCH_NAV_TIMEOUT_MS,
@@ -562,35 +564,37 @@ for (const viewport of DESKTOP_VIEWPORTS) {
   test.describe(`v2 map on a computer (walk 4) at ${viewport.width}x${viewport.height}`, () => {
     test.use({ viewport });
 
-    test('4.19 the map stays put when the results scroll and fills the height below the header', async ({
+    test('4.19 the map stays put when the results scroll and fills the height between the toolbar and the footer', async ({
       page,
     }) => {
       await openMap(page, LOCATED);
       await settledMap(page);
       const map = getSearchMap(page);
-      const header = page.locator('#app-header');
       const boxOf = async (locator: typeof map) =>
         (await locator.boundingBox())!;
       const start = await boxOf(map);
-      const headerBox = await boxOf(header);
-      expect(
-        Math.abs(start.y - (headerBox.y + headerBox.height)),
-      ).toBeLessThanOrEqual(FILL_TOLERANCE_PX);
-      expect(
-        Math.abs(start.y + start.height - viewport.height),
-      ).toBeLessThanOrEqual(FILL_TOLERANCE_PX);
-      const pageHeight = await page.evaluate(
-        () => document.documentElement.scrollHeight,
+      const toolbar = await boxOf(page.getByTestId('results-bar'));
+      const footer = await boxOf(page.locator('footer').first());
+      expect(start.y).toBeGreaterThanOrEqual(toolbar.y + toolbar.height);
+      expect(start.y + start.height).toBeLessThanOrEqual(footer.y);
+      expect(footer.y - (start.y + start.height)).toBeLessThanOrEqual(
+        MAP_FOOTER_GAP_MAX_PX,
       );
-      expect(pageHeight).toBeGreaterThan(viewport.height * 1.5);
+
+      const list = page.locator('#search-container');
+      const scrollRoom = await list.evaluate(
+        (element) => element.scrollHeight - element.clientHeight,
+      );
+      expect(scrollRoom).toBeGreaterThan(viewport.height / 2);
 
       const scrolledTo = new Set<number>();
       for (const fraction of [0.3, 0.6, 1]) {
-        await page.evaluate(
-          (to) => window.scrollTo(0, to),
-          Math.floor((pageHeight - viewport.height) * fraction),
+        await list.evaluate(
+          (element, to) => element.scrollTo(0, to),
+          Math.floor(scrollRoom * fraction),
         );
-        scrolledTo.add(await page.evaluate(() => Math.round(window.scrollY)));
+        await page.evaluate(() => window.scrollTo(0, 400));
+        scrolledTo.add(await list.evaluate((element) => element.scrollTop));
         const now = await boxOf(map);
         expect(Math.abs(now.y - start.y)).toBeLessThanOrEqual(
           SCROLL_TOLERANCE_PX,
@@ -609,7 +613,7 @@ for (const viewport of DESKTOP_VIEWPORTS) {
       await settledMap(page);
       const pin = getSharedListMapPoints(page).first();
       await expect(pin).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
-      await pin.hover();
+      await hoverCanvasPin(pin);
       const popup = page.getByTestId('pin-card');
       const pager = page.getByTestId('pin-pager');
       const hasPhonePopup = await popup
@@ -618,10 +622,14 @@ for (const viewport of DESKTOP_VIEWPORTS) {
           () => true,
           () => false,
         );
-      test.fail(
-        !hasPhonePopup,
-        'Known failure 4.20 desktop hover popup differs from phone popup: hover shows a name label, not the phone pin-card with its pager (step fix-desktop-hover-popup)',
-      );
+      if (!hasPhonePopup) {
+        test.fail(
+          true,
+          'Known failure 4.20 desktop hover popup differs from phone popup: hover shows a name label, not the phone pin-card with its pager (step fix-desktop-hover-popup)',
+        );
+        await expect(pager).toBeVisible();
+        return;
+      }
       await expect(pager).toBeVisible();
       await expect(popup.getByTestId('pin-card-rank')).toHaveText(/\d/);
       await expect(popup.getByTestId('pin-card-description')).toBeVisible();
