@@ -24,7 +24,9 @@ export async function loginViaKeycloak(page: Page) {
   await goHome(page);
 
   const logoutButton = page.getByRole('button', { name: /log out/i });
-  const headerSignInButton = page.getByTestId('header-sign-in-btn');
+  const headerSignInButton = page.locator(
+    '[data-testid="header-sign-in-btn"]:visible',
+  );
 
   // The header can render in a loading state after goto. Wait for one of the
   // auth-specific states instead of relying on an immediate isVisible probe,

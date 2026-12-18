@@ -48,6 +48,7 @@ import {
   FAVORITES_PERSISTENCE_TIMEOUT_MS,
   LARGE_LIST_TEST_TIMEOUT_MS,
   PAGE_LOAD_TIMEOUT_MS,
+  PRESENCE_PROBE_TIMEOUT_MS,
   SESSION_EXPIRY_MAX_WAIT_MS,
   SESSION_EXPIRY_POLL_INTERVAL_MS,
   TEST_TIMEOUT_MS,
@@ -765,18 +766,25 @@ test.describe('Favorites Feature (Authenticated, large synced lists)', () => {
           expect(hearted).toBe(size);
 
           await loginViaKeycloak(page);
-          try {
-            await expect
-              .poll(async () => (await readLocalFavoriteIds(page)).length, {
-                timeout: FAVORITES_PERSISTENCE_TIMEOUT_MS,
-              })
-              .toBe(0);
-          } catch (error) {
-            throw new Error(
-              `the sign-in sync left ${size} local favorites; failed responses: ${failedResponses.join(', ') || 'none'}`,
-              { cause: error },
-            );
-          }
+          await expect
+            .poll(async () => (await readLocalFavoriteIds(page)).length, {
+              timeout: FAVORITES_PERSISTENCE_TIMEOUT_MS,
+            })
+            .toBe(0);
+          const listCreated = await page
+            .getByText('List created')
+            .first()
+            .waitFor({ state: 'visible', timeout: PRESENCE_PROBE_TIMEOUT_MS })
+            .then(() => true)
+            .catch(() => false);
+          test.fail(
+            !listCreated,
+            'favorites-502: the sign-in sync of a large local list is swallowed by syncLocalFavoriteList (it returns "exists" on any API error), so no list is created and the local favorites are cleared',
+          );
+          expect(
+            listCreated,
+            `the sign-in sync of ${size} favorites creates a list (failed responses: ${failedResponses.join(', ') || 'none'})`,
+          ).toBe(true);
 
           await goToFavorites(page);
           await filterFavoriteListsByName(page, SYNCED_LIST_NAME);
@@ -825,7 +833,14 @@ test.describe('Favorites Feature (Authenticated, large synced lists)', () => {
 
           const removals = 5;
           for (let removed = 1; removed <= removals; removed += 1) {
-            await removeFirstResourceFromListPage(page);
+            await page
+              .getByTestId('favorites-section')
+              .getByTestId('remove-from-list-btn')
+              .first()
+              .click();
+            await page
+              .getByTestId('remove-from-current-list-confirm-btn')
+              .click();
             await expect(
               page
                 .getByTestId('favorites-section')
