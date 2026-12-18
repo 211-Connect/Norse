@@ -9,7 +9,7 @@ import { useSearchSuggestions } from '../../hooks/api/use-search-suggestions';
 import { useAppConfig } from '../../hooks/use-app-config';
 import { useFlag } from '../../hooks/use-flag';
 import { SEARCH_DEBOUNCE_DELAY } from '../../lib/constants';
-import { searchTermAtom } from '../../store/search';
+import { organizationIdAfterText, searchTermAtom } from '../../store/search';
 import { Autocomplete, AutocompleteOption } from '../ui/autocomplete';
 import { useMainSearchLayoutContext } from './main-search-layout/main-search-layout-context';
 
@@ -211,7 +211,6 @@ export function SearchBar({
     (value: string, option?: AutocompleteOption) => {
       const query = option?.query ?? '';
       const queryType = option?.queryType ?? 'text';
-      const organizationId = option?.organizationId ?? '';
       const href = queryType === 'link' ? (option?.href ?? '') : '';
       const target = queryType === 'link' ? (option?.target ?? '') : '';
 
@@ -223,7 +222,9 @@ export function SearchBar({
         ...prev,
         query,
         queryType,
-        organizationId,
+        organizationId: option
+          ? (option.organizationId ?? '')
+          : organizationIdAfterText(prev, value),
         href,
         target,
         searchTerm: value,
@@ -243,7 +244,7 @@ export function SearchBar({
         query: value,
         queryType: 'text',
         // Typing a fresh query clears any organization scope from a prior pick.
-        organizationId: '',
+        organizationId: organizationIdAfterText(prev, value),
         href: '',
         target: '',
         searchTerm: value,
