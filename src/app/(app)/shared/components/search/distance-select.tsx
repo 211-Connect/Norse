@@ -37,6 +37,7 @@ import {
 
 export interface DistanceSelectProps {
   className?: string;
+  triggerClassName?: string;
   disabled?: boolean;
   onValueChange?: (value: string) => void;
   compact?: boolean;
@@ -44,6 +45,7 @@ export interface DistanceSelectProps {
 
 export function DistanceSelect({
   className = '',
+  triggerClassName,
   disabled = false,
   onValueChange,
   compact = false,
@@ -141,8 +143,9 @@ export function DistanceSelect({
           id={DISTANCE_SELECT_TRIGGER_ID}
           className={cn(
             compact
-              ? 'text-primary relative h-auto w-auto justify-start gap-0 border-0 bg-transparent p-0 text-sm font-medium whitespace-nowrap text-left underline shadow-none after:absolute after:inset-x-0 after:-inset-y-3 [&>svg]:hidden'
+              ? 'text-primary relative h-auto w-auto justify-start gap-0 border-0 bg-transparent p-0 hover:bg-transparent text-sm font-medium whitespace-nowrap text-left underline shadow-none after:absolute after:inset-x-0 after:-inset-y-3 [&>svg]:hidden'
               : 'h-8 w-31.25',
+            triggerClassName,
           )}
         >
           {/* Explicit children: Radix only fills SelectValue from the selected

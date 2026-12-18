@@ -6,9 +6,11 @@ import dynamic from 'next/dynamic';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import { userCoordinatesAtom } from '@/app/(app)/shared/store/search';
 
+/** v1 and v2 search each have their own map, so a change to one can't reach the other. */
 const renderers = {
   mapbox: dynamic(() => import('./mapbox/map').then((mod) => mod.Map)),
   maplibre: dynamic(() => import('./maplibre/map').then((mod) => mod.Map)),
+  maplibreV1: dynamic(() => import('./maplibre-v1/map').then((mod) => mod.Map)),
 };
 
 export interface MarkerDef {
@@ -58,8 +60,7 @@ type MapRendererProps = {
 
 const MapRenderer = (props: MapRendererProps) => {
   const appConfig = useAppConfig();
-  const adapterName = 'maplibre';
-  const Map = renderers[adapterName];
+  const v2 = appConfig.featureFlags.enableV2Api;
   const dialogCoords = useAtomValue(userCoordinatesAtom);
   const usersLocation =
     props.usersLocation !== undefined
@@ -68,51 +69,39 @@ const MapRenderer = (props: MapRendererProps) => {
         ? (dialogCoords as [number, number])
         : null;
 
-  if (!Map) {
-    return (
-      <div
-        id="map-container"
-        className="flex h-full w-full items-center justify-center"
-      >
-        <div className="rounded-md bg-white p-6 shadow-md">
-          <h3 className="mb-2 text-lg font-medium text-red-600">
-            Map Adapter Error
-          </h3>
-          <p className="text-gray-600">
-            The requested map adapter &apos;{adapterName}&apos; is not
-            available.
-          </p>
-        </div>
-      </div>
-    );
-  }
+  const shared = {
+    center: appConfig.search.map.center,
+    zoom: appConfig.search.map.zoom,
+    markers: props.markers ?? [],
+    serviceArea: props.serviceArea,
+    usersLocation,
+    disableUserLocation: props.disableUserLocation,
+    searchLocation: props.searchLocation,
+    awaitSearchArea: props.awaitSearchArea,
+    points: props.points,
+    searchArea: props.searchArea,
+    searchAreaKind: props.searchAreaKind,
+    searchReach: props.searchReach,
+  };
 
-  const markers = props.markers ?? [];
   return (
     <div id="map-container" className="h-full w-full">
       <div className="relative h-full w-full">
-        <Map
-          center={appConfig.search.map.center}
-          zoom={appConfig.search.map.zoom}
-          markers={markers}
-          serviceArea={props.serviceArea}
-          usersLocation={usersLocation}
-          disableUserLocation={props.disableUserLocation}
-          searchLocation={props.searchLocation}
-          awaitSearchArea={props.awaitSearchArea}
-          points={props.points}
-          searchArea={props.searchArea}
-          searchAreaKind={props.searchAreaKind}
-          searchReach={props.searchReach}
-          fitCentral={props.fitCentral}
-          isV2={props.isV2}
-          frameKey={props.frameKey}
-          frameReady={props.frameReady}
-          framePoints={props.framePoints}
-          renderPinCard={props.renderPinCard}
-          framePerson={props.framePerson}
-          onAddLocation={props.onAddLocation}
-        />
+        {v2 ? (
+          <renderers.maplibre
+            {...shared}
+            fitCentral={props.fitCentral}
+            isV2={props.isV2}
+            frameKey={props.frameKey}
+            frameReady={props.frameReady}
+            framePoints={props.framePoints}
+            renderPinCard={props.renderPinCard}
+            framePerson={props.framePerson}
+            onAddLocation={props.onAddLocation}
+          />
+        ) : (
+          <renderers.maplibreV1 {...shared} />
+        )}
       </div>
     </div>
   );

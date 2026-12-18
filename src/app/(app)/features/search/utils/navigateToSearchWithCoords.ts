@@ -2,6 +2,7 @@
 // imports it, and a `'use server'` export is a public POST endpoint (tests/search-server-actions.test.ts).
 import { redirect } from 'next/navigation';
 import { createLogger } from '@/lib/logger';
+import { geocodeProximity } from '@/app/(app)/shared/lib/geocode-proximity';
 import { forwardGeocode } from '@/app/(app)/shared/serverActions/geocoding/forwardGeocode';
 import { FindResourcesQuery } from '@/app/(app)/shared/services/search-service';
 import {
@@ -21,6 +22,7 @@ export async function navigateToSearchWithCoords(
   tenantId: string,
   searchQuery: FindResourcesQuery,
   rawParams: RawSearchParams,
+  mapCenter?: readonly number[],
 ) {
   log.debug(
     { searchQuery, locale },
@@ -38,6 +40,7 @@ export async function navigateToSearchWithCoords(
   const [placeMetadata] = await forwardGeocode(searchQuery.location, {
     locale,
     tenantId,
+    proximity: geocodeProximity(mapCenter),
   });
 
   if (placeMetadata) {
@@ -89,11 +92,13 @@ export async function navigateToPlaceRegion(
   tenantId: string,
   searchQuery: FindResourcesQuery,
   rawParams: RawSearchParams,
+  mapCenter?: readonly number[],
 ) {
   if (!searchQuery.location || !searchQuery.coordinates) return;
   const [place] = await forwardGeocode(searchQuery.location, {
     locale,
     tenantId,
+    proximity: geocodeProximity(mapCenter),
   });
   const regionId = place?.region_id;
   if (!regionId) return;

@@ -9,7 +9,7 @@ import type { LegacyAiClarifyState } from '@/app/(app)/features/search/intent';
 import { useFlag } from '@/app/(app)/shared/hooks/use-flag';
 
 import { FilterPanel } from './filter/filter-panel';
-import { MapContainer } from './map-container';
+import { MapContainerV1 } from './map-container-v1';
 import { ResultsSection } from './results-section';
 
 const SearchPageShellV2 = dynamic(() =>
@@ -76,7 +76,7 @@ export function SearchPageShell({
             header={resultsHeader}
             footer={resultsFooter}
           />
-          <MapContainer />
+          <MapContainerV1 />
         </>
       )}
     </div>
