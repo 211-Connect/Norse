@@ -264,7 +264,7 @@ for (const viewport of VIEWPORTS) {
     test.skip(!isV2SearchEnabled(), 'v2 search is off on this site');
     test.use({ viewport });
 
-    test('4.11 a second click elsewhere on the map closes the bubble', async ({
+    test('4.11 a second click elsewhere on the map moves the bubble to the new spot', async ({
       page,
     }) => {
       await openMap(page, 'food');
@@ -278,12 +278,21 @@ for (const viewport of VIEWPORTS) {
 
       await page.mouse.click(first.x, first.y);
       await expect(bubble).toHaveCount(1);
+      const before = (await bubble.boundingBox())!;
       await page.mouse.click(second.x, second.y);
-      test.fail(
-        true,
-        'Fault: a second click on the map moves the bubble to the new spot instead of closing it',
-      );
-      await expect(bubble, 'bubble after a second click').toHaveCount(0);
+      // Decision d2612-ae28: a second click moves the bubble, it does not close it.
+      await expect(bubble, 'bubble after a second click').toHaveCount(1);
+      await expect
+        .poll(
+          async () => {
+            const after = await bubble.boundingBox();
+            return after
+              ? Math.hypot(after.x - before.x, after.y - before.y)
+              : 0;
+          },
+          { message: 'distance the bubble moved after a second click' },
+        )
+        .toBeGreaterThan(50);
     });
 
     test('4.11 a click beside the map, on bare page space, closes the bubble', async ({
