@@ -2,7 +2,7 @@
 
 import { useAtomValue } from 'jotai';
 import type { ReactNode } from 'react';
-import { Globe, LinkIcon, Phone } from 'lucide-react';
+import { LinkIcon, Phone } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { GetDirectionsButton } from '@/app/(app)/shared/components/get-directions-button';
@@ -31,6 +31,7 @@ import { SearchCardComponentProps } from './types';
 
 /** One per row until the card itself (not the screen) has room for three. */
 const FULL_ROW_COLUMNS = 'grid-cols-1 @xs:grid-cols-3';
+const FULL_ROW_COLUMNS_VIRTUAL = 'grid-cols-1 @xs:grid-cols-2';
 const COMPACT_COLUMNS = [
   'grid-cols-1',
   'grid-cols-2',
@@ -41,14 +42,22 @@ const STACK_ON_NARROW_CARD =
   '@max-md:grid-cols-2 @max-md:[&>*:last-child:nth-child(odd)]:col-span-2';
 
 const toColumns = (
-  result: { phone?: string | null; website?: string | null },
+  result: {
+    phone?: string | null;
+    website?: string | null;
+    virtual?: boolean | null;
+  },
   compact: boolean,
 ) =>
   compact
     ? COMPACT_COLUMNS[
-        Number(Boolean(result.phone)) + Number(Boolean(result.website)) + 1
+        Number(Boolean(result.phone)) +
+          Number(Boolean(result.website)) +
+          Number(!result.virtual)
       ]
-    : FULL_ROW_COLUMNS;
+    : result.virtual
+      ? FULL_ROW_COLUMNS_VIRTUAL
+      : FULL_ROW_COLUMNS;
 
 export function ActionButtonsComponent({
   result,
@@ -203,17 +212,7 @@ export function ActionButtonsComponent({
           </ReferralButton>
         )}
 
-        {compact && result.virtual ? (
-          <div
-            className="border-primary/60 text-primary flex min-h-8 items-center justify-center gap-1 rounded-md border border-dashed px-1 py-2 text-xs"
-            data-testid="virtual-service"
-          >
-            <Globe className="size-4 shrink-0" aria-hidden="true" />
-            <span className="truncate">
-              {t('search.virtual', { defaultValue: 'Virtual' })}
-            </span>
-          </div>
-        ) : (
+        {!result.virtual && (
           <GetDirectionsButton
             className={cn(
               'min-h-8 py-2 whitespace-normal',

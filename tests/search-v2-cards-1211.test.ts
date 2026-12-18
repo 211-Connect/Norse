@@ -17,10 +17,17 @@ test('compact See more uses the same highlight outline as Call, Website and Dire
   assert.match(s, /variant: compact \? 'highlight' : viewDetailsButtonVariant/);
 });
 
-test('a virtual compact card shows a dashed Virtual item instead of Directions', () => {
+test('a virtual card has no Directions button and the address row shows a globe and Virtual', () => {
   const s = read('search-card-components/action-buttons.tsx');
-  assert.match(s, /compact && result\.virtual \?/);
-  assert.match(s, /border-dashed/);
+  assert.match(s, /\{!result\.virtual && \(\s*<GetDirectionsButton/);
+  assert.doesNotMatch(s, /border-dashed/);
+  assert.match(s, /Number\(!result\.virtual\)/);
+  const a = readFileSync(
+    'src/app/(app)/features/resource/components/resource-components/address.tsx',
+    'utf8',
+  );
+  assert.match(a, /icon=\{isVirtual \? Globe : MapPin\}/);
+  assert.match(a, /isVirtual \|\| !address \? missingLabel/);
 });
 
 test('the Directions label carries no miles; miles live only in the tooltip', () => {
