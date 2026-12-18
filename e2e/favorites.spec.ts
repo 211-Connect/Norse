@@ -749,7 +749,6 @@ test.describe('Favorites Feature (Authenticated, large synced lists)', () => {
           }
         });
 
-        let bodyPassed = false;
         let cleanupError: unknown;
         try {
           await goHome(page);
@@ -832,7 +831,6 @@ test.describe('Favorites Feature (Authenticated, large synced lists)', () => {
           });
 
           expect(serverErrors, 'no request answered with a 5xx').toEqual([]);
-          bodyPassed = true;
         } finally {
           try {
             await goToFavorites(page);
@@ -843,7 +841,7 @@ test.describe('Favorites Feature (Authenticated, large synced lists)', () => {
             await context.close();
           }
         }
-        if (bodyPassed && cleanupError) throw cleanupError;
+        if (cleanupError && test.info().errors.length === 0) throw cleanupError;
       });
     }
   }
