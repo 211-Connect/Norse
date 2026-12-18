@@ -67,7 +67,8 @@
     "ai_show_more_categories": "Prikaži više kategorija",
     "ai_validation_select_or_skip": "Odaberite barem jednu opciju ili preskočite.",
     "ai_option_results_count_one": "{{count}} povezani resurs",
-    "ai_option_results_count_other": "{{count}} povezani resursi",
+    "ai_option_results_count_few": "{{count}} povezana resursa",
+    "ai_option_results_count_other": "{{count}} povezanih resursa",
     "organizations": "Organizacije"
   },
   "call_to_action": {
@@ -182,9 +183,11 @@
     "go_to": "Idi na"
   },
   "filter_results_count_one": "{{count}} rezultat",
+  "filter_results_count_few": "{{count}} rezultata",
   "filter_results_count_other": "{{count}} rezultata",
   "autocomplete": {
     "results_available_one": "Dostupan je {{count}} rezultat",
+    "results_available_few": "Dostupna su {{count}} rezultata",
     "results_available_other": "Dostupno je {{count}} rezultata",
     "no_results": "Nema rezultata",
     "loading": "Učitavanje prijedloga…"

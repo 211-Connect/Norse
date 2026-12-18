@@ -8,6 +8,7 @@ import { fileURLToPath } from 'url';
 import { defaultLocale, locales } from '../src/payload/i18n/locales';
 import { batchTranslate } from '../src/payload/services/translationService';
 import type { BatchTranslationInput } from '../src/payload/services/translationService';
+import { missingPluralForms } from './plural-forms';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -224,7 +225,15 @@ async function syncTranslationFile(
     // Find missing keys
     const missingKeys = findMissingKeys(flatEnData, flatExistingData);
 
-    if (missingKeys.length === 0 && placeholdersFixed === 0) {
+    const formsMissing = Object.keys(
+      missingPluralForms(flatEnData, flatExistingData, locale),
+    ).length;
+
+    if (
+      missingKeys.length === 0 &&
+      placeholdersFixed === 0 &&
+      formsMissing === 0
+    ) {
       console.log(`   ✅ ${locale}: Already complete`);
       stats.push({
         locale,
@@ -241,7 +250,7 @@ async function syncTranslationFile(
       console.log(
         `   🔄 ${locale}: Translating ${missingKeys.length} missing keys...`,
       );
-    } else {
+    } else if (placeholdersFixed > 0) {
       console.log(
         `   🔧 ${locale}: Fixing ${placeholdersFixed} placeholder value(s)...`,
       );
@@ -305,6 +314,19 @@ async function syncTranslationFile(
       if (!(key in flatExistingData)) {
         flatExistingData[key] = flatEnData[key]; // Fallback to English
       }
+    }
+
+    // Plural forms English does not have (few, many...), from `_other`
+    const pluralForms = missingPluralForms(
+      flatEnData,
+      flatExistingData,
+      locale,
+    );
+    Object.assign(flatExistingData, pluralForms);
+    if (Object.keys(pluralForms).length > 0) {
+      console.log(
+        `   ➕ ${locale}: Copied ${Object.keys(pluralForms).length} plural form(s) from "_other"; check their grammar`,
+      );
     }
 
     // Write updated file

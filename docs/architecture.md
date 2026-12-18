@@ -226,6 +226,11 @@ Don't conflate these:
    `npm run sync-translations` (`bin/sync-translations.ts`, Azure/Google
    Translate). `categories.json`/`dynamic.json`/`suggestions.json` are
    excluded from this sync (generated separately, gitignored).
+   Counted strings need every plural form of the language, or i18next shows
+   English for the missing ones (Russian "5 results"). The sync copies the
+   forms English lacks (`_few`, `_many`…, `bin/plural-forms.ts`) from
+   `_other`, to be corrected by hand; `tests/plural-forms.test.ts` fails when
+   one is missing.
 2. **Tenant CMS content** (localized Payload fields on `ResourceDirectories`,
    e.g. brand copy, search text) — auto-translated per tenant by the Payload
    jobs queue (`src/payload/jobs/translate.ts`) on save. See the "Payload
