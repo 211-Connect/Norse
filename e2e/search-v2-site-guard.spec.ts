@@ -37,7 +37,7 @@ test.describe('a site with v2 search on', () => {
   test('shows the v2 search box', async ({ page }) => {
     const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
     await page.goto(new URL(`${LOCALE}/search?query=food`, base).href);
-    await expect(page.getByTestId('search-inline-input')).toBeVisible({
+    await expect(page.getByTestId('search-inline-input-missing')).toBeVisible({
       timeout: SEARCH_NAV_TIMEOUT_MS,
     });
   });
