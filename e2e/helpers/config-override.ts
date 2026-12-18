@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { baseURL } from '../../playwright.config';
+import { e2eBypassHeaders } from './e2e-bypass';
 import { getSiteConfig, type SiteConfig } from './live-config';
 
 const PUSH_PATTERN =
@@ -124,7 +125,9 @@ export async function overrideSiteConfig(
       const isFlight = request.headers()['rsc'] === '1';
       if (!isDocument && !isFlight) return route.fallback();
       try {
-        const response = await route.fetch();
+        const response = await route.fetch({
+          headers: { ...request.headers(), ...e2eBypassHeaders() },
+        });
         const type = response.headers()['content-type'] ?? '';
         const changedLayout = cardLayoutOf();
         if (isDocument && type.includes('text/html')) {
@@ -146,6 +149,7 @@ export async function overrideSiteConfig(
       } catch (error) {
         const ended = /disposed|closed|Test ended/i.test(String(error));
         if (page.isClosed() || ended) return;
+        await route.abort('failed').catch(() => undefined);
         throw error;
       }
     },
