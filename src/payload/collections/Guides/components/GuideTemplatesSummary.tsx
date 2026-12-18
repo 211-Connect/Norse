@@ -11,7 +11,6 @@ type TemplateRow = {
   id: number;
   name: string;
   status: 'draft' | 'published';
-  showOnHome?: boolean | null;
   sections?: unknown[] | null;
 };
 
@@ -28,7 +27,7 @@ const GuideTemplatesSummary = () => {
     if (!tenantId) return;
     let cancelled = false;
     fetch(
-      `/api/guide-templates?where[tenant][equals]=${encodeURIComponent(tenantId)}&limit=0&depth=0&locale=en&sort=_order&select[name]=true&select[status]=true&select[showOnHome]=true&select[sections]=true`,
+      `/api/guide-templates?where[tenant][equals]=${encodeURIComponent(tenantId)}&limit=0&depth=0&locale=en&sort=_order&select[name]=true&select[status]=true&select[sections]=true`,
       { credentials: 'include' },
     )
       .then(async (response) => {
@@ -45,13 +44,7 @@ const GuideTemplatesSummary = () => {
   return (
     <section className="landing-topics">
       <header className="landing-topics__header">
-        <div>
-          <h3 className="landing-topics__title">Guide templates</h3>
-          <p className="landing-topics__muted">
-            Guides visitors print for their area, in the order they appear on
-            the Guides page. Drag rows in the list to reorder.
-          </p>
-        </div>
+        <h3 className="landing-topics__title">Guide templates</h3>
       </header>
       {error && <p className="landing-topics__error">{error}</p>}
       {templates === null ? (
@@ -76,9 +69,6 @@ const GuideTemplatesSummary = () => {
                   >
                     {template.name}
                   </Link>
-                  {template.showOnHome && (
-                    <span className="landing-topics__muted"> · home page</span>
-                  )}
                 </td>
                 <td>
                   {template.status === 'published' ? 'Published' : 'Draft'}

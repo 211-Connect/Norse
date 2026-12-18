@@ -40,7 +40,7 @@ Everything is hidden until a super-admin or support user turns on
 | -------------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------ |
 | `guides.homePlacement`                       | `below_topics`  | `below_topics`, `above_topics`, or `hidden` (Guides page and menu link only).                    |
 | `guides.homeLayout`                          | `carousel`      | `carousel` (picture cards, three at a time, arrows and swipe) or `grid` (compact cards, all at once). |
-| `guides.homeLimit`                           | 4               | Guides in the home page section: the ones ticked "Show on home page", else the first in order.   |
+| `guides.homeLimit`                           | 4               | Guides in the home page section: the first ones in order.                                        |
 | `guides.showInHeaderMenu`                    | on              | Adds "Guides" to the header menu.                                                                |
 | `guides.texts.heading` / `intro`             | empty           | Localized; the Guides page and home section use built-in text when empty.                        |
 | `guides.texts.organizationLink`              | empty           | Localized text of the link to printable directories.                                             |
@@ -62,6 +62,9 @@ emptied in every locale.
 `guide-templates` (admin group "Guides"), scoped to a tenant by the
 multi-tenant plugin, `orderable` (drag rows in the list; the order is the
 `_order` field). Access: super-admin, support and the tenant's admins.
+The former "Show on home page" checkbox is gone; its columns are dropped
+after release by
+`migrations/postgres/destructive/20261218_074446_remove_guide_show_on_home_destructive.ts`.
 
 | Field                  | Notes                                                                                         |
 | ---------------------- | --------------------------------------------------------------------------------------------- |
@@ -69,7 +72,6 @@ multi-tenant plugin, `orderable` (drag rows in the list; the order is the
 | `slug`                 | Localized. The guide part of its pages' addresses (`food-help`); filled from the name, editable, unique per tenant and locale. See "Guide pages". |
 | `oldSlugs`             | Hidden. Slugs the guide had before, in any locale; they redirect. |
 | `status`               | `draft` / `published`; only published guides are shown.                                      |
-| `showOnHome`           | Picks the guides in the home page section.                                                    |
 | `description`          | Localized, one line on the card.                                                              |
 | `image`                | Optional `tenant-media` upload for the Guides page card.                                      |
 | `removeDuplicates`     | On: a resource is listed only in the first section that has it.                              |
@@ -121,9 +123,9 @@ the tab's settings and the texts in the page's locale, else English.
   `src/payload/services/guides.ts`).
 - **Home page**: `GuidesHomeSection`, above or below the topics
   (`homePlacement`; the new home layout has no topics, so it goes below the
-  hero), as a carousel or a grid (`homeLayout`). It shows the guides ticked
-  "Show on home page", else the first ones, up to `homeLimit`, and "See all
-  guides" when there are more.
+  hero), as a carousel or a grid (`homeLayout`). It shows the first
+  guides in the collection's order, up to `homeLimit`, and "See all guides"
+  when there are more.
 - **Header**: a "Guides" link when `showInHeaderMenu` is on.
 - **Guide dialog** (`GuideDialog`): the visitor picks an area from the
   tenant's list (`AreaPicker`: a search field over the areas grouped as

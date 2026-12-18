@@ -134,7 +134,6 @@ export async function getGuides(
       ),
       description: template.description ?? '',
       image: guideImage(template.image),
-      showOnHome: template.showOnHome ?? false,
       sections: (template.sections ?? []).map((section) => ({
         id: section.id ?? '',
         heading: section.heading,

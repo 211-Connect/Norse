@@ -307,9 +307,9 @@ export const GuideTemplates: CollectionConfig = {
   admin: {
     useAsTitle: 'name',
     group: 'Guides',
-    defaultColumns: ['name', 'status', 'showOnHome', 'updatedAt'],
+    defaultColumns: ['name', 'status', 'updatedAt'],
     description:
-      'Printable guides visitors download for their area. Drag rows to set the order on the Guides page. Turn guides on in Resource Directory → Feature Flags.',
+      'Printable guides visitors download for their area. Drag rows to set the order on the Guides page and the home page. Turn guides on in Resource Directory → Feature Flags.',
   },
   fields: [
     {
@@ -339,17 +339,6 @@ export const GuideTemplates: CollectionConfig = {
           admin: {
             width: '20%',
             description: 'Only published guides are shown.',
-          },
-        },
-        {
-          name: 'showOnHome',
-          label: 'Show on home page',
-          type: 'checkbox',
-          defaultValue: false,
-          admin: {
-            width: '20%',
-            description:
-              'When none is ticked, the home page shows the first guides in order.',
           },
         },
       ],

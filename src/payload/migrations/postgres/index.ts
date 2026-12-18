@@ -109,6 +109,7 @@ import * as migration_20261217_084156_iss_2981_no_results_title from './20261217
 import * as migration_20261217_174139_landing_indexed_locales from './20261217_174139_landing_indexed_locales';
 import * as migration_20261217_180000_v2_typed_town_removed from './20261217_180000_v2_typed_town_removed';
 import * as migration_20261217_200112_printable_guides from './20261217_200112_printable_guides';
+import * as migration_20261218_074446_remove_guide_show_on_home from './20261218_074446_remove_guide_show_on_home';
 
 export const migrations = [
   {
@@ -665,5 +666,10 @@ export const migrations = [
     up: migration_20261217_200112_printable_guides.up,
     down: migration_20261217_200112_printable_guides.down,
     name: '20261217_200112_printable_guides',
+  },
+  {
+    up: migration_20261218_074446_remove_guide_show_on_home.up,
+    down: migration_20261218_074446_remove_guide_show_on_home.down,
+    name: '20261218_074446_remove_guide_show_on_home',
   },
 ];
