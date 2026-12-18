@@ -28,6 +28,7 @@ import {
   checkFilterByLabel,
   chooseLocationFromSearchPage,
   clickHeaderHome,
+  countCheckedFilters,
   expect,
   expectEmptySearchBar,
   expectKnownProductFault,
@@ -602,9 +603,7 @@ test.describe('MBOA QA checklist', () => {
         await submitSearchDialog(page);
         await expectLocationBelowSearch(page, MBOA_DULUTH_ADDRESS.suggestion);
         expect(await getResultTotalNumber(page)).toBeLessThan(unfilteredTotal);
-        await expect(
-          page.locator('#filter-panel [role="checkbox"][data-state="checked"]'),
-        ).toHaveCount(0);
+        expect(await countCheckedFilters(page)).toBe(0);
         await expect(
           getResultCards(page).first().locator('[data-component-id="address"]'),
         ).toContainText(MBOA_DULUTH_ADDRESS.city.split(',')[0]);

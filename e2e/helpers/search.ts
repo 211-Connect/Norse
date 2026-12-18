@@ -143,6 +143,24 @@ export async function performSearch(page: Page, params: SearchParams) {
  * name. Centralizes the "search → wait for `#search-container` → grab the
  * first `resource-link`" sequence repeated across favorites specs.
  */
+/** A result link's resource name: the link text without the v2 rank prefix ("3. "). */
+export async function getResourceName(link: Locator): Promise<string> {
+  const name = await link.evaluate((element) =>
+    Array.from(element.childNodes)
+      .filter(
+        (node) =>
+          !(
+            node instanceof HTMLElement && node.dataset.testid === 'result-rank'
+          ),
+      )
+      .map((node) => node.textContent)
+      .join(''),
+  );
+  const trimmed = name.trim();
+  expect(trimmed, 'the result link has a name').not.toBe('');
+  return trimmed;
+}
+
 export async function searchAndGetFirstResult(
   page: Page,
   params: SearchParams,
@@ -155,7 +173,7 @@ export async function searchAndGetFirstResult(
 
   const link = page.getByTestId('resource-link').first();
   await expect(link).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
-  const name = ((await link.textContent()) ?? '').trim();
+  const name = await getResourceName(link);
 
   return { link, name };
 }

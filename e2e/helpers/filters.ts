@@ -19,6 +19,36 @@ export async function openFilters(page: Page) {
   return container;
 }
 
+export async function closeFilters(page: Page) {
+  if (!isV2SearchEnabled()) return;
+  const container = getFilterContainer(page);
+  if (!(await container.isVisible())) return;
+  await page.keyboard.press('Escape');
+  await expect(container).toBeHidden({ timeout: UI_SHELL_TIMEOUT_MS });
+}
+
+export async function countCheckedFilters(page: Page) {
+  const filters = await openFilters(page);
+  await expect(filters.locator('[role="checkbox"]').first()).toBeVisible({
+    timeout: UI_SHELL_TIMEOUT_MS,
+  });
+  const count = await filters
+    .locator('[role="checkbox"][data-state="checked"]')
+    .count();
+  await closeFilters(page);
+  return count;
+}
+
+/** Counts the filter checkboxes once the facets have loaded; 0 when there are none. */
+export async function countFilterCheckboxes(page: Page) {
+  const checkboxes = (await openFilters(page)).locator('[role="checkbox"]');
+  await checkboxes
+    .first()
+    .waitFor({ state: 'visible', timeout: UI_SHELL_TIMEOUT_MS })
+    .catch(() => undefined);
+  return checkboxes.count();
+}
+
 /**
  * Filter checkboxes are `disabled` while a search navigation is in-flight
  * (`isPending` in filter-panel). Wait until the panel is interactive.
