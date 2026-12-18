@@ -1,10 +1,14 @@
 import type { Page } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
-import { expect, LOCALE, test } from './helpers';
+import {
+  expect,
+  expectV2SearchShown,
+  isV2SearchEnabled,
+  LOCALE,
+  test,
+} from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
-
-/** Skips for tenants without v2. */
 
 const PHONE = { width: 390, height: 844 };
 const DESKTOP = { width: 1280, height: 900 };
@@ -23,11 +27,7 @@ async function open(page: Page, path: string, params: Record<string, string>) {
   await page.goto(url.href, { waitUntil: 'networkidle' });
 }
 
-const skipUnlessV2 = async (page: Page) =>
-  test.skip(
-    !(await page.getByTestId('search-inline-input').isVisible()),
-    'tenant has no v2 search',
-  );
+test.skip(!isV2SearchEnabled(), 'v2 search is off on this site');
 
 for (const viewport of [DESKTOP, PHONE]) {
   test.describe(`v2 sign-off fixes at ${viewport.width}px`, () => {
@@ -38,7 +38,7 @@ for (const viewport of [DESKTOP, PHONE]) {
       page,
     }) => {
       await open(page, 'search', RESULTS);
-      await skipUnlessV2(page);
+      await expectV2SearchShown(page);
       const card = page
         .locator('[data-component-id="address"]')
         .filter({ visible: true, hasText: /\d\s*mi\b/ })
@@ -63,7 +63,7 @@ for (const viewport of [DESKTOP, PHONE]) {
       page,
     }) => {
       await open(page, 'search', RESULTS);
-      await skipUnlessV2(page);
+      await expectV2SearchShown(page);
       const buttons = page
         .locator('[data-component-id="actionButtons"] .grid > *')
         .filter({ visible: true });
@@ -89,7 +89,7 @@ for (const viewport of [DESKTOP, PHONE]) {
 
     test('a virtual card says Virtual once', async ({ page }) => {
       await open(page, 'search', { ...RESULTS, query: 'online counseling' });
-      await skipUnlessV2(page);
+      await expectV2SearchShown(page);
       const cards = page
         .locator('[data-component-id="actionButtons"]')
         .filter({ visible: true })
@@ -105,19 +105,17 @@ for (const viewport of [DESKTOP, PHONE]) {
         ),
       );
       const most = Math.max(...counts);
+      expect(most, 'a virtual card on the page').toBeGreaterThan(0);
       test.fail(
-        most === 2,
+        true,
         'virtual-twice: a virtual card shows the word Virtual in the address line and again in a badge; the card should say it once',
       );
       expect(most).toBe(1);
     });
 
     test('find: the first question has no Back button', async ({ page }) => {
-      await open(page, 'find', { query: 'food and rent' });
-      test.skip(
-        !(await page.getByTestId('landing-input').isVisible()),
-        'tenant has no v2 search',
-      );
+      await open(page, 'find', { query: 'food and rent', asked: 'location' });
+      await expectV2SearchShown(page);
       await expect(page.locator('#guide-question')).toBeVisible({
         timeout: SEARCH_NAV_TIMEOUT_MS,
       });
@@ -150,7 +148,7 @@ for (const viewport of [DESKTOP, PHONE]) {
     }) => {
       test.skip(viewport.width > 600, 'the refine guide is the phone sheet');
       await open(page, 'search', { ...RESULTS, refine: '1' });
-      await skipUnlessV2(page);
+      await expectV2SearchShown(page);
       await expect(page.locator('#guide-question')).toBeVisible({
         timeout: SEARCH_NAV_TIMEOUT_MS,
       });
@@ -164,12 +162,17 @@ for (const viewport of [DESKTOP, PHONE]) {
         ...RESULTS,
         unanswered: 'N-FOD-01,N-FOD-02,N-FOD-03,N-FOD-04,N-FOD-05,N-FOD-06',
       });
-      await skipUnlessV2(page);
+      await expectV2SearchShown(page);
       const box = page
         .locator('[data-question^="broaden:"]')
         .filter({ visible: true })
         .first();
-      test.skip(!(await box.isVisible()), 'no broadening question');
+      await expect(
+        box,
+        'broadening question for the unanswered needs',
+      ).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
       const toggle = box.getByTestId('refine-toggle');
       await expect(async () => {
         if ((await toggle.getAttribute('aria-expanded')) === 'false') {
@@ -188,7 +191,7 @@ for (const viewport of [DESKTOP, PHONE]) {
       page,
     }) => {
       await open(page, 'search', RESULTS);
-      await skipUnlessV2(page);
+      await expectV2SearchShown(page);
       const question = page
         .locator('[data-question]')
         .filter({ visible: true })
@@ -216,10 +219,10 @@ for (const viewport of [DESKTOP, PHONE]) {
       const toggle = page
         .getByTestId('show-more-options')
         .filter({ visible: true });
+      await expect(toggle).toBeVisible();
       await toggle.click();
-      const stillClosed = (await toggle.count()) === 1;
       test.fail(
-        viewport.width === PHONE.width && stillClosed,
+        viewport.width === PHONE.width,
         'tap-lost-on-blur: on the phone, tapping Show more while the search box is focused only closes the box; the question does not open',
       );
       await expect(toggle).toHaveCount(0);
@@ -229,7 +232,7 @@ for (const viewport of [DESKTOP, PHONE]) {
       page,
     }) => {
       await open(page, 'search', RESULTS);
-      await skipUnlessV2(page);
+      await expectV2SearchShown(page);
       const input = page.getByTestId('search-inline-input');
       await input.click();
       await input.fill(
@@ -276,7 +279,7 @@ test.describe('v2 question motion at 1280px', () => {
       requestAnimationFrame(sample);
     });
     await open(page, 'search', RESULTS);
-    await skipUnlessV2(page);
+    await expectV2SearchShown(page);
     await page.waitForTimeout(1500);
     const frames = await page.evaluate(
       () =>
@@ -290,7 +293,7 @@ test.describe('v2 question motion at 1280px', () => {
     page,
   }) => {
     await open(page, 'search', RESULTS);
-    await skipUnlessV2(page);
+    await expectV2SearchShown(page);
     const covered = await page.evaluate(async () => {
       let node: HTMLElement | null = document.querySelector(
         '[data-component-id="resourceName"]',
@@ -390,7 +393,7 @@ test.describe('v2 question bar motion at 1280', () => {
     page,
   }) => {
     await open(page, 'search', RESULTS);
-    await skipUnlessV2(page);
+    await expectV2SearchShown(page);
     await page.waitForTimeout(1500);
     const frames = await sample(page);
     test.skip(frames.length === 0, 'no question in the left column');
@@ -410,7 +413,7 @@ test.describe('v2 sign-off fixes on the phone map', () => {
 
   test('the map view has a menu button', async ({ page }) => {
     await open(page, 'search', RESULTS);
-    await skipUnlessV2(page);
+    await expectV2SearchShown(page);
     await page.getByText('Map', { exact: true }).first().click();
     await page.getByTestId('map-menu-button').click();
     const menu = page.getByRole('navigation', { name: 'Mobile primary' });

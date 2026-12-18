@@ -1,11 +1,9 @@
 import type { Page } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
-import { getCurrentTenant } from './fixtures/tenants';
-import { expect, LOCALE, test } from './helpers';
+import { expect, isV2SearchEnabled, LOCALE, test } from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
-const tenant = getCurrentTenant();
 const STUCK_QUESTION_MAX_PX = 100;
 
 function searchUrl(query: string): string {
@@ -43,7 +41,7 @@ async function scrollResults(page: Page, y: number) {
 }
 
 test.describe('Skyler walk 2 at 1280px', () => {
-  test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
+  test.skip(!isV2SearchEnabled(), 'v2 search is off on this site');
   test.use({ viewport: { width: 1280, height: 800 } });
 
   test('results bar order: Matches, Sort, Filter', async ({ page }) => {
@@ -53,11 +51,6 @@ test.describe('Skyler walk 2 at 1280px', () => {
     const sort = bar.getByRole('combobox', { name: /sort by/i });
     const matches = bar.getByTestId('matches-select');
     const filter = bar.getByTestId('toolbar-filter');
-    await page.waitForLoadState('networkidle');
-    test.skip(
-      (await matches.count()) === 0,
-      'The search API returned no need tabs, so there is no Matches control',
-    );
     await expect(matches).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
     const x = async (locator: typeof sort) => (await locator.boundingBox())!.x;
     const [sortX, matchesX, filterX] = [
@@ -121,7 +114,7 @@ test.describe('Skyler walk 2 at 1280px', () => {
 });
 
 test.describe('Skyler walk 2 at 390px', () => {
-  test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
+  test.skip(!isV2SearchEnabled(), 'v2 search is off on this site');
   test.use({ viewport: { width: 390, height: 844 } });
 
   test('scrolled: header is half height, search bar under it, question under the bar, no overlap', async ({
@@ -163,11 +156,6 @@ test.describe('Skyler walk 2 at 390px', () => {
     await expect(bar).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
     const matches = bar.getByTestId('matches-select');
     const filter = bar.getByTestId('toolbar-filter');
-    await page.waitForLoadState('networkidle');
-    test.skip(
-      (await matches.count()) === 0,
-      'The search API returned no need tabs, so there is no Matches control',
-    );
     await expect(matches).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
     await expect(filter).toHaveText(/sort and filter/i);
     await expect(bar.getByRole('combobox', { name: /sort by/i })).toHaveCount(

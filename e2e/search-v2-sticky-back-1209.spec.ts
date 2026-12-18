@@ -2,7 +2,13 @@ import type { Page } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
 import { getCurrentTenant } from './fixtures/tenants';
-import { expect, LOCALE, test } from './helpers';
+import {
+  expect,
+  expectV2SearchShown,
+  isV2SearchEnabled,
+  LOCALE,
+  test,
+} from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 /**
@@ -42,6 +48,7 @@ async function keepAskingTheQuestion(page: Page) {
 async function openQuestion(page: Page) {
   await keepAskingTheQuestion(page);
   await page.goto(searchUrl(), { waitUntil: 'domcontentloaded' });
+  await expectV2SearchShown(page);
   const question = page.getByTestId('search-refine-question');
   await question.waitFor({ timeout: SEARCH_NAV_TIMEOUT_MS });
   test.skip(
@@ -50,6 +57,8 @@ async function openQuestion(page: Page) {
   );
   return question;
 }
+
+test.skip(!isV2SearchEnabled(), 'v2 search is off on this site');
 
 test.describe('v2 sticky question at 390px', () => {
   test.use({ viewport: { width: 390, height: 844 } });

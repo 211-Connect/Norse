@@ -2,7 +2,13 @@ import type { Page } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
 import { getCurrentTenant } from './fixtures/tenants';
-import { expect, LOCALE, test } from './helpers';
+import {
+  expect,
+  expectV2SearchShown,
+  isV2SearchEnabled,
+  LOCALE,
+  test,
+} from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS, UI_SHELL_TIMEOUT_MS } from './timeouts';
 
 /**
@@ -13,6 +19,8 @@ import { SEARCH_NAV_TIMEOUT_MS, UI_SHELL_TIMEOUT_MS } from './timeouts';
  */
 
 const tenant = getCurrentTenant();
+
+test.skip(!isV2SearchEnabled(), 'v2 search is off on this site');
 
 function pageUrl(path: string, params: Record<string, string> = {}): string {
   const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
@@ -31,13 +39,7 @@ async function answerTheQuestion(page: Page) {
     },
   );
   const input = page.getByTestId('landing-input');
-  test.skip(
-    !(await input
-      .waitFor({ timeout: UI_SHELL_TIMEOUT_MS })
-      .then(() => true)
-      .catch(() => false)),
-    'tenant has no v2 search',
-  );
+  await expectV2SearchShown(page);
   const popup = page.getByTestId('landing-guide');
   await expect(async () => {
     await input.fill(tenant.broadQuery);
@@ -119,6 +121,7 @@ test.describe('v2 walk 12-09 left column scroll', () => {
         waitUntil: 'domcontentloaded',
       },
     );
+    await expectV2SearchShown(page);
     const question = page.getByTestId('search-refine-question');
     test.skip(
       !(await question

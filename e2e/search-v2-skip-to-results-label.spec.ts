@@ -1,18 +1,32 @@
 import type { Page } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
-import { expect, isLocationRequiredLive, LOCALE, test } from './helpers';
+import {
+  expect,
+  expectV2SearchShown,
+  isLocationRequiredLive,
+  isV2SearchEnabled,
+  LOCALE,
+  test,
+  waitForSearchResultsSettled,
+} from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
-/** Skips for tenants without v2 search or without the location step. */
+test.skip(!isV2SearchEnabled(), 'v2 search is off on this site');
 
-const LOCATION_HEADING = 'Where should we look?';
-
-async function openFind(page: Page, query: string) {
+async function openLocationStep(page: Page, query: string) {
   const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
   const url = new URL(`${LOCALE}/find`, base);
   url.searchParams.set('query', query);
-  await page.goto(url.href, { waitUntil: 'networkidle' });
+  await page.goto(url.href, { waitUntil: 'domcontentloaded' });
+  await expectV2SearchShown(page);
+  const step = page.locator('[data-step="location"]');
+  await expect(step, 'location step on /find with no place').toBeVisible({
+    timeout: SEARCH_NAV_TIMEOUT_MS,
+  });
+  await expect(page.getByText('Not now', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Skip question')).toHaveCount(0);
+  return step;
 }
 
 for (const width of [390, 1280]) {
@@ -23,16 +37,9 @@ for (const width of [390, 1280]) {
     test('one label, goes straight to results, location is not asked again', async ({
       page,
     }) => {
-      await openFind(page, 'food and rent');
-      const location = page.getByRole('heading', { name: LOCATION_HEADING });
-      test.skip(!(await location.isVisible()), 'no location step');
-      await expect(page.getByText('Not now', { exact: true })).toHaveCount(0);
-      await expect(page.getByText('Skip question')).toHaveCount(0);
+      test.skip(isLocationRequiredLive(), 'this site requires a location');
+      const step = await openLocationStep(page, 'food and rent');
       const skip = page.getByTestId('guide-see-results');
-      if (isLocationRequiredLive()) {
-        await expect(skip).toHaveCount(0);
-        return;
-      }
       await expect(skip).toHaveText('Skip to results');
       await skip.click();
       await page.waitForURL(/\/search\?.*asked=location/, {
@@ -41,11 +48,20 @@ for (const width of [390, 1280]) {
       await expect(page.locator('#search-results-heading')).toBeVisible({
         timeout: SEARCH_NAV_TIMEOUT_MS,
       });
-      await page.waitForLoadState('networkidle');
-      await page.waitForTimeout(1500);
-      await expect(
-        page.getByRole('heading', { name: LOCATION_HEADING }),
-      ).toHaveCount(0);
+      await waitForSearchResultsSettled(page);
+      await expect(step).toHaveCount(0);
+      await expect(page.getByTestId('results-place-step')).toHaveCount(0);
+    });
+
+    test('a site that requires a location offers no Skip to results', async ({
+      page,
+    }) => {
+      test.skip(
+        !isLocationRequiredLive(),
+        'this site does not require a location',
+      );
+      await openLocationStep(page, 'food and rent');
+      await expect(page.getByTestId('guide-see-results')).toHaveCount(0);
     });
   });
 }
