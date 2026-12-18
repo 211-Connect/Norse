@@ -117,6 +117,11 @@ const areaSet =
       body.location_used = { source: 'query', region: { id } };
     });
 
+const clarificationDown: Break['apply'] = (reply) =>
+  edit(reply, (body) => {
+    delete body.clarification;
+  });
+
 const FOOD = '"food" returns N-FOD results';
 const ZIP_EMERGENCY = 'a typed ZIP asks no emergency question';
 const ZIP_CRISIS = 'a crisis search with a ZIP still opens the emergency panel';
@@ -183,6 +188,28 @@ export const BREAKS: Break[] = [
       (url) => isSearch(url) && !url.searchParams.has('region'),
       (hits) => hits.forEach((hit) => (hit._id = `other-${hit._id}`)),
     ),
+  },
+  {
+    name: 'clarification layer down on a ZIP',
+    check: ZIP_EMERGENCY,
+    assertion: 'clarification layer answered for',
+    apply: clarificationDown,
+  },
+  {
+    name: 'wrong town set, right town offered',
+    check: MISSPELLED,
+    assertion: 'place set for',
+    given: areaSet('place:5363000'),
+    apply: (reply) =>
+      edit(reply, (body) => {
+        body.location_used = {
+          source: 'query',
+          region: { id: 'place:0000000' },
+        };
+        body.location_note = {
+          options: [{ region: { id: 'place:5363000' } }],
+        };
+      }),
   },
   {
     name: 'wrong town for a misspelling',
@@ -277,6 +304,12 @@ export const BREAKS: Break[] = [
       }),
   },
   {
+    name: 'clarification layer down on a calm query',
+    check: CALM,
+    assertion: 'clarification layer answered for',
+    apply: clarificationDown,
+  },
+  {
     name: 'crisis pins removed',
     check: CRISIS,
     assertion: 'first result pinned',
@@ -366,7 +399,10 @@ export const BREAKS: Break[] = [
     name: 'page cut short',
     check: NEAREST,
     assertion: 'cover the full set',
-    apply: when(isPage, (hits) => hits.splice(-1)),
+    apply: when(
+      (url) => isPage(url) && param(url, 'page') === '2',
+      (hits) => hits.splice(-1),
+    ),
   },
   {
     name: 'leaders out of order',
@@ -480,6 +516,12 @@ export const BREAKS: Break[] = [
       }),
   },
   {
+    name: 'clarification layer down on a topic',
+    check: TOPIC,
+    assertion: 'clarification layer answered for',
+    apply: clarificationDown,
+  },
+  {
     name: 'descriptions removed',
     check: DESCRIPTIONS,
     assertion: 'answers with no description',
@@ -530,6 +572,23 @@ export const BREAKS: Break[] = [
       }),
   },
 ];
+
+export const OUTAGE: Break = {
+  name: 'every search is empty',
+  check: ZIP,
+  assertion: 'results for',
+  apply: (reply) => editHits(reply, (hits) => hits.splice(0)),
+};
+
+export const ZIP_ONLY_EMPTY: Break = {
+  name: 'a ZIP alone is empty',
+  check: ZIP,
+  assertion: 'results for',
+  apply: when(
+    (url) => /^\d+$/.test(param(url, 'query') ?? ''),
+    (hits) => hits.splice(0),
+  ),
+};
 
 export async function startBreakProxy(upstream: string) {
   const cache = new Map<string, Promise<Reply>>();

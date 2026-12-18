@@ -1,8 +1,13 @@
 import { expect, test } from '@playwright/test';
 
 import { TENANT_FIXTURES, V2_API_SITES } from './fixtures/tenants';
-import { BREAKS, startBreakProxy } from './v2-api/break-proxy';
-import { V2_CHECKS } from './v2-api/checks';
+import {
+  BREAKS,
+  OUTAGE,
+  startBreakProxy,
+  ZIP_ONLY_EMPTY,
+} from './v2-api/break-proxy';
+import { knownFailure, V2_CHECKS } from './v2-api/checks';
 
 const site = V2_API_SITES[0];
 let proxy: Awaited<ReturnType<typeof startBreakProxy>>;
@@ -39,4 +44,25 @@ test.describe('v2 search API alarm', () => {
       );
     });
   }
+
+  const knownZipFailure = async (broken: typeof OUTAGE) => {
+    proxy.state.active = broken;
+    proxy.state.given = null;
+    return knownFailure(
+      proxy.url,
+      broken.assertion,
+      checkNamed(broken.check).run(proxy.url, site),
+    ).then(
+      () => 'passed',
+      () => 'known failure',
+    );
+  };
+
+  test('an empty ZIP search is a known failure while the API answers', async () => {
+    expect(await knownZipFailure(ZIP_ONLY_EMPTY)).toBe('known failure');
+  });
+
+  test('an outage is not taken for a known failure', async () => {
+    expect(await knownZipFailure(OUTAGE)).toBe('passed');
+  });
 });

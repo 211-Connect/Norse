@@ -402,7 +402,9 @@ a known failure today still shows that it can pass and fail.
 A test that is red because of the product is listed with its reason in
 `v2-api/known-failures.ts` with the assertion it breaks, and marked `test.fail`.
 It turns red when the product is fixed (then remove the entry) and when it fails
-any other way, such as a 404. Never loosen or skip a check.
+any other way, such as a 404. A known failure counts only when a control
+search (`food`, no place) still returns results, so an outage turns it red.
+Never loosen or skip a check.
 
 Two dev index copies can order equal results differently, and a new pair of
 coordinates can move a search to the other copy. So a check that compares two

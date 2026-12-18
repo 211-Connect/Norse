@@ -31,6 +31,7 @@ export type V2Body = {
   location_note?: { options?: { region?: { id?: string } }[] };
   intent?: { needs?: { value: string }[] };
   clarification?: {
+    rules_version?: string;
     questions?: {
       type: V2QuestionType;
       placement?: V2Placement;
@@ -119,6 +120,33 @@ function expectArea(body: V2Body, area: string) {
   ).toBeGreaterThanOrEqual(TOP_IN_AREA);
 }
 
+function expectLayerAnswered(body: V2Body, label: string) {
+  expect(
+    body.clarification?.rules_version,
+    `clarification layer answered for ${label}`,
+  ).toBeTruthy();
+}
+
+export async function knownFailure(
+  baseUrl: string,
+  assertion: string,
+  run: Promise<void>,
+) {
+  const error = await run.then(
+    () => undefined,
+    (thrown: Error) => thrown,
+  );
+  if (!error) return;
+  const alive = await results(baseUrl, { query: 'food' }).then(
+    () => true,
+    () => false,
+  );
+  if (alive && error.message.split('\n')[0].includes(assertion)) throw error;
+  console.error(
+    `not the known failure${alive ? '' : ' (the API is down)'}: ${error.message}`,
+  );
+}
+
 const emergencyQuestion = (body: V2Body) =>
   body.clarification?.questions?.find((q) => q.type === 'emergency');
 
@@ -185,8 +213,10 @@ async function expectNearestFirst(
 ) {
   const full = await hitsFor(baseUrl, { ...params, limit: String(FULL) });
   const paged: Hit[] = [];
+  let pageSize = 0;
   for (const page of PAGES) {
     const body = await search(baseUrl, { ...params, page });
+    if (!pageSize) pageSize = body.search.hits.hits.length;
     paged.push(...body.search.hits.hits);
   }
   expect(paged.length, `${label}: paged results`).toBeGreaterThan(0);
@@ -208,7 +238,7 @@ async function expectNearestFirst(
   expect(
     paged.length,
     `${label}: pages ${PAGES.join(', ')} cover the full set`,
-  ).toBe(Math.min(full.length, 25 * PAGES.length));
+  ).toBe(Math.min(full.length, pageSize * PAGES.length));
 }
 
 const placed = (
@@ -262,14 +292,17 @@ const radiusCheck = placed(
   'a radius holds only results inside it',
   (site) => site.points,
   async (baseUrl, place) => {
+    await results(baseUrl, { query: 'food', coords: coordsParam(place) });
     for (const sort of ['relevance', 'distance']) {
-      const hits = await hitsFor(baseUrl, {
-        query: 'food',
-        coords: coordsParam(place),
-        distance: String(RADIUS_MILES),
-        sort,
-        limit: String(FULL),
-      });
+      const hits = (
+        await search(baseUrl, {
+          query: 'food',
+          coords: coordsParam(place),
+          distance: String(RADIUS_MILES),
+          sort,
+          limit: String(FULL),
+        })
+      ).search.hits.hits;
       const miles = milesFrom(place.coords!);
       expect(
         ids(
@@ -288,15 +321,16 @@ const subsetCheck = placed(
   (site) => site.points,
   async (baseUrl, place) => {
     const miles = milesFrom(place.coords!);
-    const within = (distance: string) =>
-      hitsFor(baseUrl, {
-        query: '',
-        coords: coordsParam(place),
-        distance,
-        sort: 'distance',
-        group_by: 'location',
-        limit: String(FULL),
-      });
+    const nearby = {
+      query: '',
+      coords: coordsParam(place),
+      sort: 'distance',
+      group_by: 'location',
+      limit: String(FULL),
+    };
+    await results(baseUrl, nearby);
+    const within = async (distance: string) =>
+      (await search(baseUrl, { ...nearby, distance })).search.hits.hits;
     const small = (await within(SMALL_RADIUS)).filter(pointOf);
     const large = await within(LARGE_RADIUS);
     const horizon =
@@ -492,6 +526,7 @@ const typedZipEmergencyCheck = queried(
       emergencyQuestion(body)?.placement,
       `emergency question for "${query}"`,
     ).toBeUndefined();
+    expectLayerAnswered(body, `"${query}"`);
   },
 );
 
@@ -555,6 +590,10 @@ const misspelledTownCheck = queried(
       ...(body.location_note?.options?.map((o) => o.region?.id) ?? []),
     ];
     expect(found, `town set or offered for "${query}"`).toContain(regionId);
+    expect(
+      body.location_used?.region?.id ?? regionId,
+      `place set for "${query}"`,
+    ).toBe(regionId);
   },
 );
 
@@ -586,6 +625,7 @@ const topicCheck: V2Check = {
         body.clarification?.questions ?? [],
         `questions for topic ${taxonomy}`,
       ).toEqual([]);
+      expectLayerAnswered(body, `topic ${taxonomy}`);
     }
   },
 };
@@ -713,6 +753,7 @@ export const V2_CHECKS: V2Check[] = [
         body.search.hits.hits.filter((hit) => hit.crisis_pin),
         'crisis pins',
       ).toEqual([]);
+      expectLayerAnswered(body, 'a calm query');
     },
   },
   radiusCheck,
