@@ -365,8 +365,12 @@ template's `updatedAt`.
   `features/guides/lib/ready-made.ts` — area lookup and ready-made lists.
 - `src/lib/cms/guides.ts`, `src/payload/services/guides.ts`,
   `src/app/(payload)/api/internal/guides/` — the CMS bridge.
-- `public/locales/*/guides.json` — the strings (`npm run sync-translations`
-  translates new English ones).
+- `public/locales/*/guides.json` — the strings (`npm run sync-translations --
+  guides.json` translates new English ones). Machine-translated, with the
+  wrong readings found for WA211's languages corrected by hand; the sync
+  keeps existing strings. Counted strings need every plural form of the
+  language (`_few`, `_many`… in Russian, Ukrainian, Polish, Croatian and
+  Arabic), which the sync does not add: a missing form shows in English.
 - `features/guides/lib/guide-pages.ts`, `server/guide-page-data.ts`,
   `components/guide-area-page.tsx`, `[locale]/(rest)/guides/[guide]/[area]/`
   — guide pages; `sitemaps/[file]/route.ts` serves `guides-{n}.xml`.

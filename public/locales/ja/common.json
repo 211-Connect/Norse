@@ -6,7 +6,8 @@
     "my_stuff": "私の持ち物",
     "search": "検索",
     "report": "フィードバックを送信",
-    "printable_directories": "印刷可能なディレクトリ"
+    "printable_directories": "印刷可能なディレクトリ",
+    "guides": "ガイド"
   },
   "favorites": {
     "added_to_list": "リストに追加されました",

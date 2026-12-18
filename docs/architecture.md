@@ -224,7 +224,8 @@ Don't conflate these:
 1. **Static UI copy** (`public/locales/<lang>/*.json`, i18next namespaces) —
    English source files are machine-translated into the other locales via
    `npm run sync-translations` (`bin/sync-translations.ts`, Azure/Google
-   Translate). `categories.json`/`dynamic.json`/`suggestions.json` are
+   Translate; `-- guides.json common.json:header.guides` limits it to files
+   or single keys). `categories.json`/`dynamic.json`/`suggestions.json` are
    excluded from this sync (generated separately, gitignored).
 2. **Tenant CMS content** (localized Payload fields on `ResourceDirectories`,
    e.g. brand copy, search text) — auto-translated per tenant by the Payload

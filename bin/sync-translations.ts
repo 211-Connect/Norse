@@ -54,15 +54,20 @@ function maskPlaceholders(text: string): MaskedText {
 }
 
 /**
- * Restore sentinel values to original placeholders after translation.
+ * Restore sentinel values to original placeholders after translation. Some
+ * languages come back with an "@" or "_" lost or spaced out
+ * ("@__PH_0__@@", "@@__PH_0__ @ @").
  */
 function unmaskPlaceholders(text: string, placeholders: string[]): string {
-  return text.replace(/@@__PH_(\d+)__@@/g, (match, rawIndex) => {
-    const index = Number(rawIndex);
-    return Number.isInteger(index) && placeholders[index]
-      ? placeholders[index]
-      : match;
-  });
+  return text.replace(
+    /@\s*@?\s*_*PH_(\d+)_*\s*@(?:\s*@)?/g,
+    (match, rawIndex) => {
+      const index = Number(rawIndex);
+      return Number.isInteger(index) && placeholders[index]
+        ? placeholders[index]
+        : match;
+    },
+  );
 }
 
 /**
@@ -78,6 +83,16 @@ function alignPlaceholders(source: string, target: string): string {
   const normalizedTarget = target
     .replace(/\{\s+\{/g, '{{')
     .replace(/\}\s+\}/g, '}}');
+
+  // All there: keep the translation's own order. Many languages put the
+  // area before the guide ("{{guide}} in {{area}}").
+  const targetPlaceholders = extractPlaceholders(normalizedTarget);
+  if (
+    [...targetPlaceholders].sort().join() ===
+    [...sourcePlaceholders].sort().join()
+  ) {
+    return normalizedTarget;
+  }
 
   let index = 0;
 
@@ -183,6 +198,7 @@ async function syncTranslationFile(
   fileName: string,
   localesDir: string,
   targetLocales: string[],
+  onlyKey?: string,
 ): Promise<TranslationStats[]> {
   const stats: TranslationStats[] = [];
 
@@ -194,7 +210,14 @@ async function syncTranslationFile(
   }
 
   const enData = loadJsonFile(enPath);
-  const flatEnData = flatten(enData);
+  const flatEnData = Object.fromEntries(
+    Object.entries(flatten(enData)).filter(
+      ([key]) => !onlyKey || key === onlyKey,
+    ),
+  );
+  if (onlyKey && Object.keys(flatEnData).length === 0) {
+    throw new Error(`${fileName} has no English key "${onlyKey}"`);
+  }
 
   console.log(`\n📄 Processing ${fileName}...`);
   console.log(`   Found ${Object.keys(flatEnData).length} keys in English`);
@@ -343,7 +366,8 @@ async function syncTranslationFile(
 }
 
 /**
- * Main sync function
+ * Main sync function. Arguments limit it to files or single keys:
+ * `npm run sync-translations -- guides.json common.json:header.search`
  */
 async function syncAllTranslations() {
   const localesDir = path.resolve(__dirname, '../public/locales');
@@ -354,18 +378,33 @@ async function syncAllTranslations() {
     .readdirSync(enDir)
     .filter((file) => file.endsWith('.json') && !FILE_BLACKLIST.has(file));
 
+  const only = process.argv.slice(2).map((arg) => {
+    const [file, key] = arg.split(':');
+    if (!enFiles.includes(file)) {
+      throw new Error(`No English file to sync: ${file}`);
+    }
+    return { file, key };
+  });
+  const targets: { file: string; key?: string }[] =
+    only.length > 0 ? only : enFiles.map((file) => ({ file }));
+
   // Get target locales (exclude English)
   const targetLocales = locales.filter((locale) => locale !== defaultLocale);
 
   console.log('🌍 Starting translation sync...');
-  console.log(`📁 Source: ${enFiles.length} files in English`);
+  console.log(`📁 Source: ${targets.length} files in English`);
   console.log(`🎯 Target: ${targetLocales.length} locales`);
 
   const allStats: TranslationStats[] = [];
 
   // Process each file
-  for (const file of enFiles) {
-    const stats = await syncTranslationFile(file, localesDir, targetLocales);
+  for (const { file, key } of targets) {
+    const stats = await syncTranslationFile(
+      file,
+      localesDir,
+      targetLocales,
+      key,
+    );
     allStats.push(...stats);
   }
 
