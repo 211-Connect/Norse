@@ -125,7 +125,12 @@ for (const viewport of [DESKTOP, PHONE]) {
     test('find: Skip to results sends no skip and the results page asks the question', async ({
       page,
     }) => {
-      await open(page, 'find', { query: 'food and rent', asked: 'location' });
+      await open(page, 'find', {
+        query: 'food and rent',
+        asked: 'location',
+        coords: RESULTS.coords,
+        distance: RESULTS.distance,
+      });
       const results = page.getByTestId('guide-see-results');
       const heading = page.locator('#guide-question');
       await expect(heading).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
