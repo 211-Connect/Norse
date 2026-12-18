@@ -27,6 +27,11 @@ export function useReportCardMore(
         ? all
         : { ...all, [cardId]: { ...all[cardId], [source]: hasMore } },
     );
+    return () =>
+      setCardMore((all) => {
+        const { [source]: _removed, ...rest } = all[cardId] ?? {};
+        return { ...all, [cardId]: rest };
+      });
   }, [cardId, source, hasMore, setCardMore]);
 }
 

@@ -23,6 +23,7 @@ export function DescriptionComponent({ result }: SearchCardComponentProps) {
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(text);
+    if (text.firstElementChild) observer.observe(text.firstElementChild);
     return () => observer.disconnect();
   }, [compact, isCardOpen, description]);
 
