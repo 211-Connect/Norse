@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 import { baseURL } from '../playwright.config';
 import {
   expect,
+  isV2SearchEnabled,
   LOCALE,
   locationField,
   locationHeading,
@@ -10,7 +11,9 @@ import {
 } from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
-/** Skips for tenants without v2 search or without the location step. */
+/** Skips on sites that run v1 search. */
+
+test.skip(!isV2SearchEnabled(), 'This site runs v1 search');
 
 async function openFind(page: Page, query: string) {
   const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
@@ -28,13 +31,9 @@ for (const width of [390, 1280]) {
       page,
     }) => {
       await openFind(page, 'food and rent');
-      test.skip(
-        !(await locationHeading(page)
-          .waitFor({ timeout: SEARCH_NAV_TIMEOUT_MS })
-          .then(() => true)
-          .catch(() => false)),
-        'no location step',
-      );
+      await expect(locationHeading(page)).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
       await expect(page.getByText('Not now', { exact: true })).toHaveCount(0);
       await expect(page.getByText('Skip question')).toHaveCount(0);
       const skip = page.getByTestId('guide-see-results');

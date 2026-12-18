@@ -4,6 +4,7 @@ import { baseURL } from '../playwright.config';
 import {
   answerShownQuestion,
   expect,
+  isV2SearchEnabled,
   LOCALE,
   test,
   visibleQuestion,
@@ -13,8 +14,10 @@ import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 /**
  * Back button on the question box and the answers box with Clear answers.
- * Skips for tenants without v2.
+ * Skips on sites that run v1 search.
  */
+
+test.skip(!isV2SearchEnabled(), 'This site runs v1 search');
 
 const PHONE = { width: 390, height: 844 };
 const DESKTOP = { width: 1280, height: 900 };
@@ -31,14 +34,6 @@ async function open(page: Page, query = 'food and rent') {
   url.searchParams.set('coords', '-122.33,47.60');
   url.searchParams.set('distance', '10');
   await page.goto(url.href);
-  test.skip(
-    !(await page
-      .getByTestId('search-inline-input')
-      .waitFor({ timeout: SEARCH_NAV_TIMEOUT_MS })
-      .then(() => true)
-      .catch(() => false)),
-    'tenant has no v2 search',
-  );
 }
 
 async function answerNext(page: Page) {

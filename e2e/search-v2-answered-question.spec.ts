@@ -1,6 +1,5 @@
 import type { Page } from '@playwright/test';
 
-import { getCurrentTenant } from './fixtures/tenants';
 import {
   answerButtons,
   expandQuestion,
@@ -8,6 +7,7 @@ import {
   expectQuestionToChange,
   expectWalkStateKept,
   guide,
+  isV2SearchEnabled,
   listParam,
   LOCALE,
   locationField,
@@ -25,7 +25,6 @@ import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 /** v2 questions: which one comes, what each answer does, and that it stays answered. */
 
-const tenant = getCurrentTenant();
 const nav = { timeout: SEARCH_NAV_TIMEOUT_MS };
 
 const guideOptions = (page: Page) =>
@@ -49,7 +48,7 @@ async function toFindQuestion(page: Page, query: string) {
 }
 
 test.describe('v2 questions', () => {
-  test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
+  test.skip(!isV2SearchEnabled(), 'This site runs v1 search');
   test.setTimeout(150_000);
 
   for (const width of WIDTHS) {

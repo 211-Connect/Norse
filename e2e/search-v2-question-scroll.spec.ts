@@ -1,10 +1,16 @@
-import { getCurrentTenant } from './fixtures/tenants';
-import { expandQuestion, expect, openResults, test } from './helpers';
+import {
+  expandQuestion,
+  expect,
+  isV2SearchEnabled,
+  openResults,
+  test,
+} from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 /** After Continue on a scrolled question, the next question's top is in view. */
 
-const tenant = getCurrentTenant();
+test.skip(!isV2SearchEnabled(), 'This site runs v1 search');
+
 const nav = { timeout: SEARCH_NAV_TIMEOUT_MS };
 
 for (const viewport of [
@@ -12,7 +18,6 @@ for (const viewport of [
   { width: 1280, height: 800 },
 ]) {
   test.describe(`question scroll at ${viewport.width}px`, () => {
-    test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
     test.use({ viewport });
 
     test('Continue on a scrolled question scrolls to the next question top', async ({
@@ -52,7 +57,6 @@ for (const viewport of [
 }
 
 test.describe('question at 390px', () => {
-  test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
   test.use({ viewport: { width: 390, height: 844 } });
 
   test('one question, and the first result starts in the first screen', async ({
@@ -68,7 +72,6 @@ test.describe('question at 390px', () => {
 
 {
   test.describe('question place at 1280px', () => {
-    test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
     test.use({ viewport: { width: 1280, height: 800 } });
 
     test('one question in the results column; scrolling past it moves nothing', async ({
@@ -120,7 +123,6 @@ for (const viewport of [
   { width: 1280, height: 800 },
 ]) {
   test.describe(`question scrolled past at ${viewport.width}px`, () => {
-    test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
     test.use({ viewport });
 
     test('2.20 it never covers the first result, then stays as one row', async ({
