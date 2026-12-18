@@ -127,7 +127,7 @@ export function SearchPageShellV2({
           {wide && (
             <div
               ref={setLocationCardHost}
-              className="map-location-card absolute top-4 right-4 z-20 w-[calc(50%-2rem)] lg:w-[calc(100%-var(--filter-col)-min(50%,560px)-2rem)] print:hidden"
+              className="map-location-card absolute top-4 left-[calc(var(--filter-col)+50%+1rem)] z-20 w-fit max-w-[calc(50%-2rem)] lg:left-[calc(var(--filter-col)+min(50%,560px)+1rem)] lg:max-w-[calc(100%-var(--filter-col)-min(50%,560px)-2rem)] print:hidden"
               data-testid="map-location-card"
             />
           )}

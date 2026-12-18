@@ -1,7 +1,7 @@
 'use client';
 
 import { useAtomValue } from 'jotai';
-import { MapPin } from 'lucide-react';
+import { Globe, MapPin } from 'lucide-react';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -66,8 +66,11 @@ export function AddressComponent({
 
   const AddressElement = withIcon ? (
     <Datum
-      icon={MapPin}
-      description={[address ? addressDisplay : missingLabel, searchDistance]
+      icon={isVirtual ? Globe : MapPin}
+      description={[
+        isVirtual || !address ? missingLabel : addressDisplay,
+        searchDistance,
+      ]
         .filter(Boolean)
         .join(' · ')}
       size="sm"

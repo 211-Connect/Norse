@@ -31,6 +31,7 @@ import { SearchCardComponentProps } from './types';
 
 /** One per row until the card itself (not the screen) has room for three. */
 const FULL_ROW_COLUMNS = 'grid-cols-1 @xs:grid-cols-3';
+const FULL_ROW_COLUMNS_VIRTUAL = 'grid-cols-1 @xs:grid-cols-2';
 const COMPACT_COLUMNS = [
   'grid-cols-1',
   'grid-cols-2',
@@ -54,7 +55,9 @@ const toColumns = (
           Number(Boolean(result.website)) +
           Number(!result.virtual)
       ]
-    : FULL_ROW_COLUMNS;
+    : result.virtual
+      ? FULL_ROW_COLUMNS_VIRTUAL
+      : FULL_ROW_COLUMNS;
 
 export function ActionButtonsComponent({
   result,
