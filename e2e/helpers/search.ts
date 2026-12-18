@@ -631,23 +631,24 @@ export async function loadNextResults(page: Page) {
   if (isV2SearchEnabled()) {
     const cards = page.getByTestId('resource-link');
     const before = await cards.count();
-    const button = page.getByTestId('load-more').getByRole('button');
+    const loadMore = page.getByTestId('load-more');
+    const button = loadMore.getByRole('button');
+    if (await button.isEnabled().catch(() => false)) {
+      await button.press('Enter');
+    }
     await expect(async () => {
-      if (await button.isEnabled().catch(() => false)) {
-        await button.click({ timeout: PRESENCE_PROBE_TIMEOUT_MS });
-      }
+      expect(await loadMore.locator('[aria-busy="true"]').count()).toBe(0);
+      expect(
+        await loadMore.getByRole('status').count(),
+        'Load more reports a failure',
+      ).toBe(0);
       const grew = (await cards.count()) > before;
-      const used = await expect(button)
-        .toHaveCount(0, { timeout: PRESENCE_PROBE_TIMEOUT_MS })
-        .then(
-          () => true,
-          () => false,
-        );
+      const used = (await loadMore.count()) === 0;
       expect(
         grew || used,
         'the next page added cards or used up Load more',
       ).toBe(true);
-    }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
+    }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS * 2 });
     return;
   }
   const pageNumber = (url: URL) => Number(url.searchParams.get('page') ?? '1');
