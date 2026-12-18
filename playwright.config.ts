@@ -105,6 +105,11 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      name: 'v2-card-text-size',
+      testMatch: ['**/search-v2-card-text-size.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       name: 'v2-map-card-link',
       testMatch: ['**/search-v2-map-card-link.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },
