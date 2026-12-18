@@ -48,7 +48,8 @@ export function getSearchSubmitButton(page: Page) {
     : page.getByTestId('search-submit-btn');
 }
 
-async function skipGuideToResults(page: Page) {
+/** v2 guide: skips the remaining questions, unless it went to results itself. */
+export async function skipGuideToResults(page: Page) {
   const skip = page.getByTestId('guide-see-results');
   await expect
     .poll(
@@ -318,9 +319,9 @@ export async function applyTestLocationOnSearchPage(
   location: string,
 ) {
   const addOrChange = page.getByRole('button', {
-    name: /add my location|change location|cambiar ubicación|agregar mi ubicación/i,
+    name: /add (my|your) location|change location|cambiar ubicación|agregar mi ubicación/i,
   });
-  await clickUntilSearchDialogOpens(page, addOrChange.first());
+  await openLocationInput(page, addOrChange.first());
   const locationInput = page.locator('#location-input');
   await expect(locationInput).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
   await locationInput.fill(location);
@@ -361,11 +362,49 @@ export async function expectEmptySearchBar(page: Page) {
 }
 
 /**
+ * Opens the results page's location box: v1 opens the search dialog, v2 an
+ * inline box in place of the button.
+ */
+export async function openLocationInput(page: Page, button: Locator) {
+  if (!isV2SearchEnabled()) {
+    await clickUntilSearchDialogOpens(page, button);
+    return;
+  }
+  const locationInput = page.locator('#location-input');
+  await expect(async () => {
+    if (!(await locationInput.isVisible())) {
+      await button.click({ timeout: PRESENCE_PROBE_TIMEOUT_MS });
+    }
+    await expect(locationInput).toBeVisible({
+      timeout: PRESENCE_PROBE_TIMEOUT_MS,
+    });
+  }).toPass({ timeout: UI_SHELL_TIMEOUT_MS });
+}
+
+/**
+ * The home page's location entry: in the v1 search dialog from the start, in
+ * v2 the guide's location step, reached by sending a need.
+ */
+export async function openDialogLocationStep(page: Page, need: string) {
+  const searchInput = await openSearchDialog(page);
+  await searchInput.fill(need);
+  if (isV2SearchEnabled()) await getSearchSubmitButton(page).click();
+  await expect(page.locator('#location-input')).toBeVisible({
+    timeout: UI_SHELL_TIMEOUT_MS,
+  });
+}
+
+/**
  * The "Add my location" / current-location button directly below the search
  * bar on the results page. Its visible text is the active location, or
  * "Add my location" when none is set (`AddMyLocationButton`).
  */
 export function getLocationBelowSearch(page: Page) {
+  if (isV2SearchEnabled()) {
+    return page
+      .getByRole('button', { name: /^(add your location|change location)/i })
+      .first();
+  }
   return page
     .locator('#filter-panel')
     .getByRole('button', { name: /^(add my location|change location:)/i })
@@ -395,7 +434,7 @@ export async function clickUntilSearchDialogOpens(page: Page, button: Locator) {
 export async function expectNoLocationBelowSearch(page: Page) {
   const button = getLocationBelowSearch(page);
   await expect(button).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
-  await expect(button).toHaveText(/^\s*add my location\s*$/i);
+  await expect(button).toHaveText(/^\s*add (my|your) location\s*$/i);
   expect(new URL(page.url()).searchParams.get('location')).toBeNull();
 }
 
@@ -468,14 +507,14 @@ export async function submitSearchDialog(page: Page) {
 
 /**
  * From the results page: clicks "Add my location", types `typed` into the
- * location box, picks the exact `suggestion` from the dropdown and asserts it
- * populated the box. Leaves the dialog open so callers submit explicitly.
+ * location box and picks the exact `suggestion` from the dropdown. v1 leaves
+ * the dialog open so callers submit explicitly; in v2 the pick runs the search.
  */
 export async function chooseLocationFromSearchPage(
   page: Page,
   { typed, suggestion }: { typed: string; suggestion: string },
 ) {
-  await clickUntilSearchDialogOpens(page, getLocationBelowSearch(page));
+  await openLocationInput(page, getLocationBelowSearch(page));
 
   const locationInput = page.locator('#location-input');
   await expect(locationInput).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
@@ -492,6 +531,13 @@ export async function chooseLocationFromSearchPage(
   });
   await option.first().click();
 
+  if (isV2SearchEnabled()) {
+    await expectPageUrl(
+      page,
+      (url) => url.searchParams.get('location') === suggestion,
+    );
+    return;
+  }
   await expect(locationInput).toHaveValue(suggestion, {
     timeout: UI_SHELL_TIMEOUT_MS,
   });
