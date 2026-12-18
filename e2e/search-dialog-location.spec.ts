@@ -1,17 +1,24 @@
-import type { Page } from '@playwright/test';
+import type { Locator } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
 import esCommon from '../public/locales/es/common.json' with { type: 'json' };
 import { getCurrentTenant } from './fixtures/tenants';
 import {
   applyTestLocationOnSearchPage,
-  clickUntilSearchDialogOpens,
   expect,
+  expectPageUrl,
   expectSearchDialogDismissed,
+  getLocationBelowSearch,
   getResultTotalNumber,
   goHome,
+  isV2SearchEnabled,
   LOCALE,
+  openDialogLocationStep,
+  openLocationInput,
   openTopicSearch,
+  skipGuideToResults,
+  submitSearch,
+  toSingleRegexLiteral,
   switchLanguage,
   test,
   waitForSearchResultsSettled,
@@ -58,12 +65,18 @@ import {
 // outside a tenant's coverage isn't guaranteed to geocode/behave the same way.
 const testLocation = getCurrentTenant().testLocation;
 
-async function openDialogFromSearchTrigger(page: Page) {
-  const trigger = page.getByTestId('search-trigger').first();
-  await trigger.click();
-  const dialog = page.getByTestId('search-dialog');
-  await expect(dialog).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
-  return dialog;
+// The list also offers "Everywhere", which is not a place.
+function getPlaceOption(listbox: Locator) {
+  return listbox
+    .getByTestId('autocomplete-option')
+    .filter({ hasText: new RegExp(toSingleRegexLiteral(testLocation), 'i') })
+    .first();
+}
+
+function expectTypedLocation(pageUrl: string) {
+  expect(new URL(pageUrl).searchParams.get('location')).toMatch(
+    new RegExp(toSingleRegexLiteral(testLocation), 'i'),
+  );
 }
 
 function isSearchRequest(url: string): boolean {
@@ -95,7 +108,7 @@ test.describe('Search dialog location: navigation params + Enter-while-pending',
     page,
   }) => {
     await goHome(page);
-    await openDialogFromSearchTrigger(page);
+    await openDialogLocationStep(page, 'food');
 
     const locationInput = page.locator('#location-input');
     await locationInput.click();
@@ -139,9 +152,7 @@ test.describe('Search dialog location: navigation params + Enter-while-pending',
     page,
   }) => {
     await goHome(page);
-    await openDialogFromSearchTrigger(page);
-
-    await page.locator('#search-input').fill('food');
+    await openDialogLocationStep(page, 'food');
 
     const locationInput = page.locator('#location-input');
     const listbox = page
@@ -154,20 +165,15 @@ test.describe('Search dialog location: navigation params + Enter-while-pending',
       timeout: AUTOCOMPLETE_TIMEOUT_MS,
     });
 
-    const options = listbox.getByTestId('autocomplete-option');
-    // Index 0 is always the "Everywhere" placeholder (see useLocations) -
-    // wait for a real geocode result after it and pick that one.
-    await expect
-      .poll(() => options.count(), { timeout: AUTOCOMPLETE_TIMEOUT_MS })
-      .toBeGreaterThan(1);
-    await options.nth(1).click();
+    const option = getPlaceOption(listbox);
+    await expect(option).toBeVisible({ timeout: AUTOCOMPLETE_TIMEOUT_MS });
 
     const [searchRequest] = await Promise.all([
       page.waitForRequest(
         (req) => req.method() === 'GET' && isSearchRequest(req.url()),
         { timeout: SEARCH_NAV_TIMEOUT_MS },
       ),
-      page.getByTestId('search-submit-btn').click(),
+      submitSearch(page, option),
     ]);
 
     const requestUrl = new URL(searchRequest.url());
@@ -184,33 +190,39 @@ test.describe('Search dialog location: navigation params + Enter-while-pending',
     page,
   }) => {
     await goHome(page);
-    await openDialogFromSearchTrigger(page);
-
-    await page.locator('#search-input').fill('food');
+    await openDialogLocationStep(page, 'food');
     const locationInput = page.locator('#location-input');
 
     // Deliberately do NOT wait for suggestions to load before pressing Enter
-    // - that's the race under test. Whatever the field holds gets submitted
-    // as-is, without waiting for a geocode match.
-    const [firstSearchRequest] = await Promise.all([
-      page.waitForRequest(
-        (req) => req.method() === 'GET' && isSearchRequest(req.url()),
-        { timeout: SEARCH_NAV_TIMEOUT_MS },
-      ),
-      (async () => {
-        await locationInput.fill(testLocation);
-        await locationInput.press('Enter');
-      })(),
-    ]);
+    // - that's the race under test.
+    const pressEnterAtOnce = async () => {
+      await locationInput.fill(testLocation);
+      await locationInput.press('Enter');
+    };
 
-    // The very first request the dialog fires must carry the typed location
-    // text even though it hasn't been geocoded client-side yet - it must
-    // never be silently dropped in favor of an implicit "everywhere" search.
-    const firstUrl = new URL(firstSearchRequest.url());
-    expect(firstUrl.searchParams.get('location')).toBeTruthy();
-    expect(firstUrl.searchParams.get('location')?.toLowerCase()).not.toBe(
-      'everywhere',
-    );
+    if (isV2SearchEnabled()) {
+      // v2 saves the typed place on the guide's URL, then offers the results.
+      await pressEnterAtOnce();
+      await expectPageUrl(page, (url) => url.searchParams.has('coords'));
+      expectTypedLocation(page.url());
+      await skipGuideToResults(page);
+    } else {
+      // The very first request the dialog fires must carry the typed location
+      // text even though it hasn't been geocoded client-side yet - it must
+      // never be silently dropped in favor of an implicit "everywhere" search.
+      const [firstSearchRequest] = await Promise.all([
+        page.waitForRequest(
+          (req) => req.method() === 'GET' && isSearchRequest(req.url()),
+          { timeout: SEARCH_NAV_TIMEOUT_MS },
+        ),
+        pressEnterAtOnce(),
+      ]);
+      const firstUrl = new URL(firstSearchRequest.url());
+      expect(firstUrl.searchParams.get('location')).toBeTruthy();
+      expect(firstUrl.searchParams.get('location')?.toLowerCase()).not.toBe(
+        'everywhere',
+      );
+    }
 
     await expectSearchDialogDismissed(page);
 
@@ -224,11 +236,7 @@ test.describe('Search dialog location: navigation params + Enter-while-pending',
       })
       .not.toBeNull();
 
-    const finalUrl = new URL(page.url());
-    expect(finalUrl.searchParams.get('location')).toBeTruthy();
-    expect(finalUrl.searchParams.get('location')?.toLowerCase()).not.toBe(
-      'everywhere',
-    );
+    expectTypedLocation(page.url());
     await expect(page.locator('#search-container')).toBeVisible({
       timeout: UI_SHELL_TIMEOUT_MS,
     });
@@ -263,10 +271,7 @@ test.describe('Search dialog location: navigation params + Enter-while-pending',
     await waitForSearchResultsSettled(page);
 
     // The trigger reflects the seeded stale location before we touch anything.
-    const changeLocation = page
-      .getByRole('button', { name: /change location/i })
-      .first();
-    await clickUntilSearchDialogOpens(page, changeLocation);
+    await openLocationInput(page, getLocationBelowSearch(page));
     const locationInput = page.locator('#location-input');
     await expect(locationInput).toHaveValue(staleLocation);
 
@@ -314,10 +319,7 @@ test.describe('Search dialog location: navigation params + Enter-while-pending',
     );
     await waitForSearchResultsSettled(page);
 
-    const changeLocation = page
-      .getByRole('button', { name: /change location/i })
-      .first();
-    await clickUntilSearchDialogOpens(page, changeLocation);
+    await openLocationInput(page, getLocationBelowSearch(page));
 
     const locationInput = page.locator('#location-input');
     await expect(locationInput).toHaveValue(staleLocation);
@@ -331,21 +333,18 @@ test.describe('Search dialog location: navigation params + Enter-while-pending',
       timeout: AUTOCOMPLETE_TIMEOUT_MS,
     });
 
-    const options = listbox.getByTestId('autocomplete-option');
-    await expect
-      .poll(() => options.count(), { timeout: AUTOCOMPLETE_TIMEOUT_MS })
-      .toBeGreaterThan(1);
-    await options.nth(1).click();
+    const option = getPlaceOption(listbox);
+    await expect(option).toBeVisible({ timeout: AUTOCOMPLETE_TIMEOUT_MS });
+    await option.click();
+    if (!isV2SearchEnabled())
+      await page.getByTestId('search-submit-btn').click();
 
-    await Promise.all([
-      expect
-        .poll(() => getCoordsParam(page.url()), {
-          timeout: SEARCH_NAV_TIMEOUT_MS,
-          intervals: [250, 500, 1_000],
-        })
-        .not.toBe(staleCoords),
-      page.getByTestId('search-submit-btn').click(),
-    ]);
+    await expect
+      .poll(() => getCoordsParam(page.url()), {
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+        intervals: [250, 500, 1_000],
+      })
+      .not.toBe(staleCoords);
 
     await expectSearchDialogDismissed(page);
 
@@ -377,22 +376,29 @@ test.describe('Search dialog location: navigation params + Enter-while-pending',
 
     await applyTestLocationOnSearchPage(page, testLocation);
 
-    await page
-      .getByRole('button', { name: /cambiar ubicación/i })
-      .first()
-      .click();
+    await openLocationInput(
+      page,
+      page
+        .getByRole('button', { name: /cambiar ubicación|change location/i })
+        .first(),
+    );
     const locationInput = page.locator('#location-input');
     const clearButton = page
       .getByTestId('location-field')
       .getByTestId('search-clear-btn');
     await expect(clearButton).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
     await clearButton.click();
-    await expect(locationInput).toHaveValue(esCommon.search.everywhere, {
-      timeout: UI_SHELL_TIMEOUT_MS,
-    });
-
-    await page.getByTestId('search-submit-btn').click();
-    await expectSearchDialogDismissed(page);
+    if (isV2SearchEnabled()) {
+      // v2 clears the box to blank, not to "Everywhere" (search-v2-location-box).
+      await expect(locationInput).toHaveValue('');
+      await locationInput.press('Escape');
+    } else {
+      await expect(locationInput).toHaveValue(esCommon.search.everywhere, {
+        timeout: UI_SHELL_TIMEOUT_MS,
+      });
+      await page.getByTestId('search-submit-btn').click();
+      await expectSearchDialogDismissed(page);
+    }
 
     await expect
       .poll(() => new URL(page.url()).searchParams.has('location'), {

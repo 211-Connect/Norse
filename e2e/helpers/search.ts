@@ -411,6 +411,39 @@ export async function openDialogLocationStep(page: Page, need: string) {
 }
 
 /**
+ * Opens the results page's location box: v1 opens the search dialog, v2 an
+ * inline box in place of the button.
+ */
+export async function openLocationInput(page: Page, button: Locator) {
+  if (!isV2SearchEnabled()) {
+    await clickUntilSearchDialogOpens(page, button);
+    return;
+  }
+  const locationInput = page.locator('#location-input');
+  await expect(async () => {
+    if (!(await locationInput.isVisible())) {
+      await button.click({ timeout: PRESENCE_PROBE_TIMEOUT_MS });
+    }
+    await expect(locationInput).toBeVisible({
+      timeout: PRESENCE_PROBE_TIMEOUT_MS,
+    });
+  }).toPass({ timeout: UI_SHELL_TIMEOUT_MS });
+}
+
+/**
+ * The home page's location entry: in the v1 search dialog from the start, in
+ * v2 the guide's location step, reached by sending a need.
+ */
+export async function openDialogLocationStep(page: Page, need: string) {
+  const searchInput = await openSearchDialog(page);
+  await searchInput.fill(need);
+  if (isV2SearchEnabled()) await getSearchSubmitButton(page).click();
+  await expect(page.locator('#location-input')).toBeVisible({
+    timeout: UI_SHELL_TIMEOUT_MS,
+  });
+}
+
+/**
  * The "Add my location" / current-location button directly below the search
  * bar on the results page. Its visible text is the active location, or
  * "Add my location" when none is set (`AddMyLocationButton`).
