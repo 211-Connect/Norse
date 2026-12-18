@@ -125,11 +125,8 @@ export function DistanceSelect({
       {compact && hasLocation && lead && (
         <span>{t(lead.key, { defaultValue: lead.fallback })}</span>
       )}
-      {compact && hasLocation && !lead && (
-        <span aria-hidden="true" className="-ml-1">
-          ,
-        </span>
-      )}
+      {compact && hasLocation && !lead && <span aria-hidden="true">·</span>}
+      {compact && ' '}
       <Select
         a11yLabel={
           <Label
