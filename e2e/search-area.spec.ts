@@ -48,8 +48,7 @@ async function pickLocation(
   pick: { typed: string; suggestion: string },
 ) {
   await chooseLocationFromSearchPage(page, pick);
-  if (isV2SearchEnabled()) await waitForSearchResultsSettled(page);
-  else await submitSearchDialog(page);
+  await submitSearchDialog(page);
 }
 
 const param = (page: Page, key: string) =>
@@ -57,18 +56,6 @@ const param = (page: Page, key: string) =>
 
 function getDistanceSelect(page: Page) {
   return page.locator('#distance-select-trigger');
-}
-
-/**
- * v1 names the radius-free state "Area only"; v2 words it after the place
- * (Lucas 12-17, map sentence "Results serving <place> and <limit>"), so v2 is
- * checked for having no mileage.
- */
-async function expectNoRadius(page: Page) {
-  const select = getDistanceSelect(page);
-  await expect(select).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
-  if (isV2SearchEnabled()) await expect(select).not.toContainText(/\d/);
-  else await expect(select).toContainText('Area only');
 }
 
 async function expectAreaSearch(page: Page, area: AreaPick) {
@@ -81,7 +68,9 @@ async function expectAreaSearch(page: Page, area: AreaPick) {
   expect(param(page, 'coords')).not.toBeNull();
 
   expect(await getResultTotalNumber(page)).toBeGreaterThan(0);
-  await expectNoRadius(page);
+  await expect(getDistanceSelect(page)).toContainText('Area only', {
+    timeout: UI_SHELL_TIMEOUT_MS,
+  });
   await expect(page.getByTestId('map-legend-reach')).toHaveCount(0);
   if (isV2SearchEnabled()) {
     await expect(page.getByTestId('radius-explainer')).toHaveCount(0);
@@ -120,13 +109,10 @@ async function expectPointSearch(page: Page) {
     timeout: UI_SHELL_TIMEOUT_MS,
   });
   await expect(page.getByTestId('map-legend-area')).toHaveCount(0);
-  // v1 says the results serve the point, so "Any" listing more isn't a
-  // surprise; v2 has no radius explainer.
-  if (!isV2SearchEnabled()) {
-    await expect(page.getByTestId('radius-explainer')).toContainText(
-      'serve this location',
-    );
-  }
+  // Says the results serve the point, so "Any" listing more isn't a surprise.
+  await expect(page.getByTestId('radius-explainer')).toContainText(
+    'serve this location',
+  );
   await expect(page.getByTestId('search-map')).not.toHaveAttribute(
     'data-search-area',
     'shown',
@@ -175,31 +161,20 @@ test.describe('Area search', () => {
     );
     expect(param(page, 'region')).toBe(areas.county.regionId);
     await waitForSearchResultsSettled(page);
+    // Adding miles never removes results.
+    expect(await total()).toBeGreaterThanOrEqual(areaOnly);
     await expect(page.getByTestId('map-legend-reach')).toContainText(
       `${miles} miles`,
       { timeout: UI_SHELL_TIMEOUT_MS },
     );
-    if (!isV2SearchEnabled()) {
-      await expect(page.getByTestId('radius-explainer')).toContainText(
-        `within ${miles} miles of this area, or serving it`,
-      );
-    }
+    await expect(page.getByTestId('radius-explainer')).toContainText(
+      `within ${miles} miles of this area, or serving it`,
+    );
     await expect(page.getByTestId('search-map')).toHaveAttribute(
       'data-search-reach',
       'shown',
       { timeout: UI_SHELL_TIMEOUT_MS },
     );
-
-    const withRadius = await total();
-    // Everything above must pass: only the count below is the known failure.
-    test.fail(
-      isV2SearchEnabled(),
-      'Known product fault on v2: a radius past an area removes results (WA "health", King County: 207, with miles fewer)',
-    );
-    expect(
-      withRadius,
-      'adding miles never removes results',
-    ).toBeGreaterThanOrEqual(areaOnly);
   });
 
   test('picking an address stays a point search with a radius', async ({
