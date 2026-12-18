@@ -276,8 +276,9 @@ export function SearchInlineBox({
     submitted.current = null;
   }, [urlSearch]);
 
-  const submit = async () => {
+  const submit = async (typed = false) => {
     const query = searchTerm.trim();
+    if (!query && !typed) return;
     const search = JSON.stringify([query, searchLocation]);
     const alreadySubmitted = submitted.current === search;
     if (!canSubmitSearch({ alreadySubmitted, isBusy })) {
@@ -302,7 +303,7 @@ export function SearchInlineBox({
     setIsBusy(true);
     setCleared(false);
     navigate({
-      allowEmpty: true,
+      allowEmpty: !query,
       locationPayload: buildSearchLocationPayload(
         searchCoordinates,
         userCoordinates,
@@ -474,7 +475,7 @@ export function SearchInlineBox({
           onSubmit={(event) => {
             event.preventDefault();
             if (awaitingPlace.current || commitTypedPlace()) return;
-            void submit();
+            void submit(true);
           }}
         >
           <label htmlFor={SEARCH_INPUT_ID} className="sr-only">

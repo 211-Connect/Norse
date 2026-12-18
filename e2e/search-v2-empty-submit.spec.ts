@@ -26,6 +26,7 @@ for (const width of [390, 1280]) {
       await expect(page.locator('#search-results-heading')).toBeVisible({
         timeout: SEARCH_NAV_TIMEOUT_MS,
       });
+      expect(new URL(page.url()).searchParams.has('query')).toBe(false);
       await expect(page.getByRole('alert')).toHaveCount(0);
     });
   });

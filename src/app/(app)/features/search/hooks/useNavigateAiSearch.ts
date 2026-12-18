@@ -94,6 +94,10 @@ export const useNavigateAiSearch = ({
       startTransition(() => {
         setDialogOpen?.(false);
         setSearchEntry(ResourceEntry.SearchCard);
+        if (!query) {
+          router.push(url);
+          return;
+        }
         if (appConfig.featureFlags.enableV2Api) {
           void trackV2({
             query,

@@ -81,7 +81,20 @@ export function SearchLanding() {
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const next = text.trim();
-    if (!next) return toResults(EMPTY_QUERY_CHANGES);
+    if (!next) {
+      const hasLocation = hasSavedLocation({
+        requireLocation,
+        urlLocation: params.get('location'),
+        urlCoords: params.get('coords'),
+        searchLocation,
+        searchCoordinates,
+        searchRegion,
+      });
+      if (blocksResultsWithoutLocation({ requireLocation, hasLocation })) {
+        return write({ ...EMPTY_QUERY_CHANGES, refine: '1' });
+      }
+      return toResults(EMPTY_QUERY_CHANGES);
+    }
     if (next === query) return closeEdit();
     const changes = { ...typedQueryChanges(next), refine: '1' };
     setLoading(true);
