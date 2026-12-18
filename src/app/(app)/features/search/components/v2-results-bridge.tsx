@@ -72,9 +72,7 @@ export function V2ResultsBridge({
     [data, base.results, i18n.language],
   );
 
-  const capped = v2
-    ? cappedListTotal(v2.totalResults, search.showAllResultsOnMap)
-    : null;
+  const capped = v2 ? cappedListTotal(v2.totalResults) : null;
   const tabState = useAtomValue(needTabsAtom);
   const pick = useAtomValue(needTabPickAtom);
   const { params: v2Params } = useV2Url();
@@ -95,7 +93,7 @@ export function V2ResultsBridge({
     currentPage: base.currentPage,
     limit: search.resultsLimit,
     total: apiTabFirst ? (apiTabCount ?? 0) : (capped?.totalResults ?? 0),
-    cap: v2PageCap(search, search.resultsLimit),
+    cap: v2PageCap(search.resultsLimit),
     tenantId,
     language: i18n.language,
     firstResults: apiTabFirst ?? v2?.results ?? [],
@@ -119,7 +117,7 @@ export function V2ResultsBridge({
   const events = failed
     ? null
     : v2
-      ? isPlaceholderData
+      ? isPlaceholderData || placeBlocked
         ? null
         : v2
       : query
@@ -131,7 +129,6 @@ export function V2ResultsBridge({
         query,
         tenantId,
         locale: i18n.language,
-        showAllResultsOnMap: search.showAllResultsOnMap,
       });
   const failure = {
     failed,
@@ -170,10 +167,7 @@ export function V2ResultsBridge({
                   region: areaFromWords(data) ?? base.region,
                   results: listedResults ?? base.results,
                   ...(v2
-                    ? cappedListTotal(
-                        v2.totalResults,
-                        search.showAllResultsOnMap,
-                      )
+                    ? cappedListTotal(v2.totalResults)
                     : {
                         totalResults: base.totalResults,
                         isTotalCapped: base.isTotalCapped,

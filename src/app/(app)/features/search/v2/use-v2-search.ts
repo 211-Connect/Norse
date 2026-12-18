@@ -56,6 +56,7 @@ import {
   answerChanges,
   answeredNeedQuestionOf,
   crisisAnswerOf,
+  crisisOnlyOf,
   nextV2Params,
   answersOf,
   backParams,
@@ -224,7 +225,7 @@ export function useV2Search() {
   const locale = useV2Locale();
   const v2On = featureFlags.enableV2Api;
   const query = v2On ? urlQuery : '';
-  const maxPage = v2PageCap(search, search.resultsLimit);
+  const maxPage = v2PageCap(search.resultsLimit);
   const callString = useMemo(
     () =>
       v2CallString(params, maxPage, {
@@ -244,12 +245,19 @@ export function useV2Search() {
       locale,
       callString,
       limit: search.resultsLimit,
-      enabled: Boolean(query && tenantId) && !placeBlocked,
+      enabled: Boolean(query && tenantId),
     }),
     placeholderData: keepPreviousData,
   });
+  const answer = seededResult(result, seeded, typeof window === 'undefined');
+  const data = useMemo(
+    () => (placeBlocked ? crisisOnlyOf(answer.data) : answer.data),
+    [placeBlocked, answer.data],
+  );
   return {
-    ...seededResult(result, seeded, typeof window === 'undefined'),
+    ...answer,
+    data,
+    isFetching: answer.isFetching && !placeBlocked,
     query,
     placeBlocked,
   };
@@ -285,7 +293,7 @@ export function useV2Prefetch() {
     async (changes: V2Changes) => {
       const callString = v2CallString(
         nextV2Params(params, changes),
-        v2PageCap(search, search.resultsLimit),
+        v2PageCap(search.resultsLimit),
       );
       await queryClient
         .fetchQuery(
@@ -352,7 +360,7 @@ export function useAnsweredNeedQuestion() {
       unanswered: null,
       passed_needs: null,
     }),
-    v2PageCap(search, search.resultsLimit),
+    v2PageCap(search.resultsLimit),
   );
   const { data } = useQuery(
     v2SearchQueryOptions({

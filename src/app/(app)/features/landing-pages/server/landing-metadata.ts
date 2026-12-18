@@ -11,15 +11,27 @@ import { landingAlternates } from '../lib/seo';
  * blocks crawlers keeps the layout's `noindex, nofollow`, which an explicit
  * `robots` would replace.
  */
-export const noindexWhen = (when: boolean): Pick<Metadata, 'robots'> =>
+export const noindexWhen = (
+  when: boolean,
+  { follow = true }: { follow?: boolean } = {},
+): Pick<Metadata, 'robots'> =>
   when && !shouldBlockCrawlers(false)
-    ? { robots: { index: false, follow: true } }
+    ? { robots: { index: false, follow } }
     : {};
+
+/**
+ * True when search engines are not pointed to `locale`'s landing pages
+ * (Landing Pages tab, "Languages for search engines"): those pages get
+ * `noindex, nofollow` and no hreflang.
+ */
+export const isUnindexedLocale = (appConfig: AppConfig, locale: string) =>
+  !appConfig.landingPages.indexedLocales.includes(locale);
 
 /**
  * Metadata of a landing page or topic hub: canonical and hreflang on the
  * canonical host, `noindex` for a refined variant (which points to the plain
- * page), Open Graph.
+ * page), `noindex, nofollow` in a locale search engines are not pointed to,
+ * Open Graph.
  */
 export function landingMetadata({
   appConfig,
@@ -49,12 +61,16 @@ export function landingMetadata({
     defaultLocale: appConfig.i18n.defaultLocale,
     alternates,
     page: refined ? 1 : requestedPage(searchParams),
+    indexedLocales: appConfig.landingPages.indexedLocales,
   });
+  const unindexed = isUnindexedLocale(appConfig, locale);
   return {
     title,
     description,
     alternates: { canonical, languages },
-    ...noindexWhen(refined || noindex),
+    ...(unindexed
+      ? noindexWhen(true, { follow: false })
+      : noindexWhen(refined || noindex)),
     openGraph: {
       title,
       description,

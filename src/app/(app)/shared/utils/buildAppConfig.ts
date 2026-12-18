@@ -3,6 +3,7 @@ import { tenantCanonicalHost } from '@/utils/canonicalHost';
 import { TypedLocale } from 'payload';
 
 import { findResourceDirectoryByHost } from '@/payload/collections/ResourceDirectories/actions';
+import { indexedLandingLocales } from '@/app/(app)/features/landing-pages/lib/seo';
 import { defaultLocale } from '@/payload/i18n/locales';
 import {
   ResourceDirectory,
@@ -84,6 +85,32 @@ function getSmsConfig(resourceDirectory: ResourceDirectory): AppConfig['sms'] {
   const hasEmsConfig = Boolean(ems?.apiKey || ems?.shortCode || ems?.keyword);
 
   return hasEmsConfig ? { provider: sms.smsProvider } : null;
+}
+
+/** Printable guides settings (docs/guides.md); texts fall back to English. */
+function buildGuidesConfig(
+  resourceDirectory: ResourceDirectory,
+  englishResourceDirectory: ResourceDirectory | null | undefined,
+): AppConfig['guides'] {
+  const guides = resourceDirectory.guides;
+  const english = englishResourceDirectory?.guides?.texts;
+  const text = (key: keyof AppConfig['guides']['texts']): string | null =>
+    guides?.texts?.[key]?.trim() || english?.[key]?.trim() || null;
+  return {
+    enabled: resourceDirectory.featureFlags?.enableGuides ?? false,
+    homePlacement: guides?.homePlacement ?? 'below_topics',
+    homeLayout: guides?.homeLayout ?? 'carousel',
+    homeLimit: guides?.homeLimit ?? 4,
+    showInHeaderMenu: guides?.showInHeaderMenu ?? true,
+    showOrganizationLink:
+      (guides?.showOrganizationLink ?? false) &&
+      (resourceDirectory.featureFlags?.enablePrintableDirectories ?? false),
+    texts: {
+      heading: text('heading'),
+      intro: text('intro'),
+      organizationLink: text('organizationLink'),
+    },
+  };
 }
 
 function getTenantI18n(resourceDirectory: ResourceDirectory): {
@@ -258,7 +285,17 @@ export async function buildAppConfig(
       landingPages: {
         indexMinResults: -1,
         redirectMinResults: -1,
+        indexedLocales: [defaultLocale],
         templates: {},
+      },
+      guides: {
+        enabled: false,
+        homePlacement: 'hidden',
+        homeLayout: 'carousel',
+        homeLimit: 4,
+        showInHeaderMenu: false,
+        showOrganizationLink: false,
+        texts: { heading: null, intro: null, organizationLink: null },
       },
       printableDirectories: {
         accessMode: 'allowlist',
@@ -306,12 +343,10 @@ export async function buildAppConfig(
         radiusOptions: [],
         searchEngine: 'classic',
         resultsLimit: 25,
-        showAllResultsOnMap: false,
         pinnedResourcesMode: 'boost',
         radiusMatch: DEFAULT_RADIUS_MATCH,
         unlocatedInAreaSearch: DEFAULT_UNLOCATED,
         groupV2ByService: true,
-        typedTownV2: false,
       },
       badges: [],
       suggestions: [],
@@ -445,8 +480,13 @@ export async function buildAppConfig(
       indexMinResults: resourceDirectory.landingPages?.indexMinResults ?? 0,
       redirectMinResults:
         resourceDirectory.landingPages?.redirectMinResults ?? 0,
+      indexedLocales: indexedLandingLocales(
+        resourceDirectory.landingPages?.indexedLocales,
+        i18n.defaultLocale,
+      ),
       templates: resourceDirectory.landingPages?.templates ?? {},
     },
+    guides: buildGuidesConfig(resourceDirectory, englishResourceDirectory),
     printableDirectories: {
       accessMode:
         resourceDirectory.printableDirectories?.accessMode ?? 'allowlist',
@@ -584,8 +624,6 @@ export async function buildAppConfig(
         resourceDirectory.search.searchSettings.hotlines,
       ),
       resultsLimit: resourceDirectory.search.searchSettings.resultsLimit ?? 25,
-      showAllResultsOnMap:
-        resourceDirectory.search.searchSettings.showAllResultsOnMap ?? false,
       pinnedResourcesMode:
         resourceDirectory.search.searchSettings.pinnedResourcesMode ?? 'boost',
       radiusMatch:
@@ -596,10 +634,11 @@ export async function buildAppConfig(
         DEFAULT_UNLOCATED,
       groupV2ByService:
         resourceDirectory.search.searchSettings.groupV2ByService ?? true,
-      typedTownV2: resourceDirectory.search.searchSettings.typedTownV2 ?? false,
       texts: {
         locationInputPlaceholder:
           resourceDirectory.search.texts?.locationInputPlaceholder ?? undefined,
+        noResultsTitle:
+          resourceDirectory.search.texts?.noResultsTitle ?? undefined,
         noResultsFallbackText:
           resourceDirectory.search.texts?.noResultsFallbackText ?? undefined,
         queryInputPlaceholder:

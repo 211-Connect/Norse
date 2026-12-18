@@ -23,6 +23,7 @@ test('a block-level footer disclaimer is not nested in a <p>, which breaks hydra
       accessibilityPage: page,
     },
     featureFlags: {},
+    guides: { enabled: false },
   } as unknown as AppConfig;
 
   const html = renderToStaticMarkup(

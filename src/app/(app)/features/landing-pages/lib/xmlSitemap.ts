@@ -16,6 +16,12 @@ export function landingSitemapNumber(file: string): number | null {
   return match ? Number(match[1]) : null;
 }
 
+/** `guides-2.xml` → 2 (docs/guides.md, "Guide pages"); anything else → null. */
+export function guidesSitemapNumber(file: string): number | null {
+  const match = /^guides-([1-9]\d{0,5})\.xml$/.exec(file);
+  return match ? Number(match[1]) : null;
+}
+
 export type SitemapUrl = {
   loc: string;
   /** ISO date. */
@@ -25,24 +31,41 @@ export type SitemapUrl = {
 };
 
 /**
- * One URL per page and locale, each listing every locale version of its
- * page plus `x-default` (the default locale's). Ordered by page, then
- * locale, so a page's files stay stable between builds.
+ * One URL per page and locale search engines are pointed to
+ * (`indexedLocales`, every locale when unset), each listing those locale
+ * versions of its page plus `x-default` (the default locale's, when it is
+ * one of them). Ordered by page, then locale, so a page's files stay stable
+ * between builds.
  */
 export function landingSitemapUrls(
-  sitemap: LandingSitemap,
-  { origin, defaultLocale }: { origin: string; defaultLocale: string },
+  sitemap: {
+    entries: readonly Pick<
+      LandingSitemap['entries'][number],
+      'id' | 'paths' | 'lastModified'
+    >[];
+  },
+  {
+    origin,
+    defaultLocale,
+    indexedLocales,
+  }: {
+    origin: string;
+    defaultLocale: string;
+    indexedLocales?: readonly string[];
+  },
 ): SitemapUrl[] {
   const entries = [...sitemap.entries].sort((a, b) =>
     a.id.localeCompare(b.id, 'en', { numeric: true }),
   );
   return entries.flatMap((entry) => {
-    const locales = Object.keys(entry.paths).sort();
+    const locales = Object.keys(entry.paths)
+      .filter((locale) => !indexedLocales || indexedLocales.includes(locale))
+      .sort();
     const url = (locale: string) =>
       `${origin}${localizedLandingHref(entry.paths[locale], locale, defaultLocale)}`;
     const alternates: Record<string, string> = {};
     for (const locale of locales) alternates[locale] = url(locale);
-    if (entry.paths[defaultLocale]) {
+    if (entry.paths[defaultLocale] && locales.includes(defaultLocale)) {
       alternates['x-default'] = url(defaultLocale);
     }
     return locales.map((locale) => ({
@@ -87,9 +110,10 @@ export type SitemapIndexFile = { loc: string; lastmod?: string | null };
 export function landingSitemapIndexFiles(
   urls: readonly SitemapUrl[],
   origin: string,
+  prefix: 'landing' | 'guides' = 'landing',
 ): SitemapIndexFile[] {
   return Array.from({ length: sitemapPageCount(urls) }, (_, i) => ({
-    loc: `${origin}/sitemaps/landing-${i + 1}.xml`,
+    loc: `${origin}/sitemaps/${prefix}-${i + 1}.xml`,
     lastmod: latest(sitemapPage(urls, i + 1)),
   }));
 }

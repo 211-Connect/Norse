@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
+  isWholeDirectoryPins,
   parsePinsQuery,
   toPinsQuery,
 } from '../src/app/(app)/shared/lib/search-params';
@@ -50,4 +51,36 @@ test('parsing drops params a pins request may not carry', () => {
   );
 
   assert.deepEqual(params, { query: 'food', locale: 'en' });
+});
+
+test('the empty search is the whole directory, written to Redis', () => {
+  const pins = (search: Record<string, unknown>) =>
+    parsePinsQuery(toPinsQuery({ query: '', ...search }, 'en', 'classic'));
+
+  assert.equal(isWholeDirectoryPins(pins({})), true);
+  assert.equal(isWholeDirectoryPins(pins({ queryType: 'text' })), true);
+  assert.equal(isWholeDirectoryPins(pins({ filters: {} })), true);
+  assert.equal(isWholeDirectoryPins(parsePinsQuery('locale=es&query=')), true);
+  assert.equal(
+    isWholeDirectoryPins(parsePinsQuery('locale=en&filters[languages][]=')),
+    true,
+  );
+});
+
+test('a search that narrows the directory is not written', () => {
+  for (const search of [
+    'query=food',
+    'query_type=taxonomy&taxonomy=BD-1800',
+    'organization_id=org-1',
+    'region=place:3673000&unlocated=all',
+    'coords=-77.44,37.54&distance=0',
+    'filters[languages][]=es',
+    'age=12',
+  ]) {
+    assert.equal(
+      isWholeDirectoryPins(parsePinsQuery(`locale=en&${search}`)),
+      false,
+      search,
+    );
+  }
 });

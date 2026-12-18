@@ -42,6 +42,7 @@ export const baseURL = resolveBaseURL();
  */
 export default defineConfig({
   testDir: './e2e',
+  globalSetup: './e2e/global-setup.ts',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   workers: process.env.CI ? 1 : undefined,
@@ -84,6 +85,11 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      name: 'site-version',
+      testMatch: ['**/site-version.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       name: 'translations',
       testMatch: ['**/translations.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },
@@ -106,6 +112,11 @@ export default defineConfig({
     {
       name: 'v2-map-card-link',
       testMatch: ['**/search-v2-map-card-link.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-matches-calm-map',
+      testMatch: ['**/search-v2-matches-calm-map.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
@@ -261,8 +272,7 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
-      // Every result on the search map (`showAllResultsOnMap`). Skips for
-      // tenants without a `mapPins` fixture.
+      // Every result on the search map, on every tenant.
       name: 'map-pins',
       testMatch: ['**/search-map-pins.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },
@@ -275,6 +285,14 @@ export default defineConfig({
       testMatch: ['**/landing-pages.spec.ts'],
       testIgnore: ['**/cms/**'],
       use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      // Printable guides (docs/guides.md): making and downloading, share
+      // links, home section, ready-made guides. Skips for tenants without a
+      // `guides` fixture.
+      name: 'guides',
+      testMatch: ['**/guides.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL, acceptDownloads: true },
     },
     {
       // Payload CMS admin, per role. Dev CMS only, never production: the

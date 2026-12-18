@@ -6,9 +6,9 @@
   "results_for": "Ergebnisse für die Anfrage gefunden",
   "of": "von",
   "no_results": {
-    "title": "Für Ihre Anfrage wurden keine Ergebnisse gefunden.",
+    "title": "Für Ihre Suche wurden keine Ergebnisse gefunden.",
     "subtitle": "Wir haben unten einige ähnliche Ergebnisse aufgeführt.",
-    "alt_subtitle": "Versuchen Sie eine andere Abfrage oder einen anderen Filter.",
+    "alt_subtitle": "Versuchen Sie eine andere Suche oder einen anderen Filter.",
     "need_help": "Brauchen Sie Hilfe? Wir haben Helfer bereitstehen."
   },
   "pinned": "Angepinnt",

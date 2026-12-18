@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { existsSync } from 'node:fs';
 
 import {
@@ -7,6 +8,7 @@ import {
   deleteFavoriteList,
   dialogHasButton,
   editFavoriteList,
+  endKeycloakSession,
   expect,
   expectAuthenticatedShell,
   expectPageUrl,
@@ -22,6 +24,8 @@ import {
   openFavoriteResourceFromListPage,
   openShareDialogAndGetShortUrl,
   openShortUrlInNewPage,
+  readAppSession,
+  readJwtClaims,
   removeAllResourcesFromListPage,
   removeFirstResourceFromListPage,
   removeFromListViaDialog,
@@ -34,7 +38,15 @@ import {
   waitForFavoriteToBeAbsentOnListPage,
 } from './helpers';
 import { AUTH_STORAGE_STATE_PATH, hasTestCredentials } from './env';
-import { ASYNC_UI_TIMEOUT_MS, UI_SHELL_TIMEOUT_MS } from './timeouts';
+import {
+  ACCESS_TOKEN_EXPIRY_MARGIN_MS,
+  ASYNC_UI_TIMEOUT_MS,
+  PAGE_LOAD_TIMEOUT_MS,
+  SESSION_EXPIRY_MAX_WAIT_MS,
+  SESSION_EXPIRY_POLL_INTERVAL_MS,
+  TEST_TIMEOUT_MS,
+  UI_SHELL_TIMEOUT_MS,
+} from './timeouts';
 
 const hasAuth = hasTestCredentials;
 
@@ -462,13 +474,18 @@ test.describe('Favorites Feature (Authenticated)', () => {
     });
   });
 
+  // The public list the next three tests share: created with one resource,
+  // opened by an anonymous visitor and by an expired sign-in, then deleted.
+  const publicListName = `E2E Public Share List ${runId}`;
+  let publicResourceName = '';
+  let publicListUrl = '';
+  let publicShortUrl = '';
+
   test('should allow anonymous access to a public favorite list via its share link', async ({
     page,
     browser,
   }) => {
     await goToFavorites(page);
-
-    const publicListName = `E2E Public Share List ${runId}`;
 
     const createListBtn = page.getByTestId('create-list-btn');
     await expect(createListBtn).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
@@ -490,10 +507,30 @@ test.describe('Favorites Feature (Authenticated)', () => {
       timeout: ASYNC_UI_TIMEOUT_MS,
     });
 
+    // A resource on the list, so there is a card whose heart a visitor
+    // must not get. The favorites page has no search box on v1.
+    await goHome(page);
+    const { name } = await searchAndGetFirstResult(page, {
+      query: 'food',
+      query_label: 'food',
+      query_type: 'text',
+    });
+    publicResourceName = name;
+    await addFirstResultToList(page, publicListName);
+    await closeFavoritesDialog(page);
+
+    await goToFavorites(page);
     await openFavoriteListByName(page, publicListName);
     await waitForFavoriteListPage(page);
+    await waitForFavoriteOnListPage(page, publicResourceName);
+    publicListUrl = page.url();
 
-    const shortUrl = await openShareDialogAndGetShortUrl(page);
+    // The owner gets the remove heart on each card.
+    await expect(
+      page.getByTestId('favorites-section').getByTestId('remove-from-list-btn'),
+    ).not.toHaveCount(0);
+
+    publicShortUrl = await openShareDialogAndGetShortUrl(page);
     await closeShareDialog(page);
 
     // Verify from a completely anonymous browser context — no cookies, no
@@ -505,24 +542,81 @@ test.describe('Favorites Feature (Authenticated)', () => {
     try {
       const anonymousPage = await openShortUrlInNewPage(
         anonymousContext,
-        shortUrl,
+        publicShortUrl,
       );
       try {
         await waitForFavoriteListPage(anonymousPage, { asOwner: false });
-        await expect(
-          anonymousPage.getByText(publicListName).first(),
-        ).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
-        await expect(anonymousPage.getByTestId('edit-list-btn')).toHaveCount(0);
-        await expect(
-          anonymousPage.getByTestId('back-to-favorites'),
-        ).toHaveCount(0);
+        await expectPublicListAsVisitor(anonymousPage);
       } finally {
         await anonymousPage.close();
       }
     } finally {
       await anonymousContext.close();
     }
+  });
 
+  test('should open a public favorite list with an expired sign-in', async ({
+    browser,
+  }) => {
+    expect(
+      publicListUrl,
+      'the public list test above must pass first',
+    ).not.toBe('');
+
+    // A sign-in of its own, so ending it leaves the suite's shared session
+    // alone.
+    const context = await newBypassContext(browser, {
+      storageState: undefined,
+    });
+    try {
+      const page = await context.newPage();
+      await loginViaKeycloak(page);
+
+      const { accessToken } = await readAppSession(page);
+      expect(
+        accessToken,
+        'the signed-in session has an access token',
+      ).toBeTruthy();
+      const { iss, exp } = readJwtClaims(accessToken!);
+
+      const untilExpiryMs = Math.max(0, exp * 1000 - Date.now());
+      test.skip(
+        untilExpiryMs > SESSION_EXPIRY_MAX_WAIT_MS,
+        `Access token lives ${Math.round(untilExpiryMs / 1000)}s, longer than ` +
+          `E2E_SESSION_EXPIRY_MAX_WAIT_MS; not waiting it out.`,
+      );
+      const waitMs = untilExpiryMs + ACCESS_TOKEN_EXPIRY_MARGIN_MS;
+      test.setTimeout(TEST_TIMEOUT_MS + waitMs);
+
+      // Keycloak forgets the sign-in; the app's cookie still holds it. Once
+      // the access token expires the refresh fails and the session carries
+      // an error: the state of a visitor who signed in days ago.
+      await endKeycloakSession(page, iss);
+      await goHome(page);
+      await expect
+        .poll(async () => (await readAppSession(page)).error ?? null, {
+          message: 'the app session reports the failed refresh',
+          timeout: waitMs,
+          intervals: [SESSION_EXPIRY_POLL_INTERVAL_MS],
+        })
+        .not.toBeNull();
+
+      // The list's own address and its share link both open the list; no
+      // sign-in page, and no owner hearts for a sign-in that can't edit.
+      for (const url of [publicListUrl, publicShortUrl]) {
+        await page.goto(url, {
+          waitUntil: 'domcontentloaded',
+          timeout: PAGE_LOAD_TIMEOUT_MS,
+        });
+        await waitForFavoriteListPage(page, { asOwner: false });
+        await expectPublicListAsVisitor(page);
+      }
+    } finally {
+      await context.close();
+    }
+  });
+
+  test('should delete the public favorite list', async ({ page }) => {
     await goToFavorites(page);
     await deleteFavoriteList(page, publicListName);
     await expect(favoriteListCardByExactName(page, publicListName)).toHaveCount(
@@ -532,6 +626,21 @@ test.describe('Favorites Feature (Authenticated)', () => {
       },
     );
   });
+
+  /** A non-owner sees the list and its resources, but nothing to change. */
+  async function expectPublicListAsVisitor(visitorPage: Page) {
+    const section = visitorPage.getByTestId('favorites-section');
+    await expect(section.getByText(publicListName).first()).toBeVisible({
+      timeout: UI_SHELL_TIMEOUT_MS,
+    });
+    await expect(section.getByText(publicResourceName).first()).toBeVisible({
+      timeout: UI_SHELL_TIMEOUT_MS,
+    });
+    await expect(section.getByTestId('remove-from-list-btn')).toHaveCount(0);
+    await expect(section.getByTestId('favorite-btn')).toHaveCount(0);
+    await expect(visitorPage.getByTestId('edit-list-btn')).toHaveCount(0);
+    await expect(visitorPage.getByTestId('back-to-favorites')).toHaveCount(0);
+  }
 
   test('should sync local favorites into the account on sign-in', async ({
     browser,

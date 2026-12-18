@@ -1,20 +1,36 @@
 import { type Page, expect } from '@playwright/test';
 
 import { UI_SHELL_TIMEOUT_MS } from '../timeouts';
+import { isV2SearchEnabled } from './live-config';
 import { parseTrailingInteger } from './url';
+
+export function getFilterContainer(page: Page) {
+  return isV2SearchEnabled()
+    ? page.getByRole('dialog', { name: /^(filters|filtros)$/i })
+    : page.locator('#filter-panel');
+}
+
+export async function openFilters(page: Page) {
+  const container = getFilterContainer(page);
+  if (isV2SearchEnabled() && !(await container.isVisible())) {
+    await page.getByTestId('toolbar-filter').click();
+  }
+  await expect(container).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
+  return container;
+}
 
 /**
  * Filter checkboxes are `disabled` while a search navigation is in-flight
  * (`isPending` in filter-panel). Wait until the panel is interactive.
  */
 export async function waitForFilterPanelInteractive(page: Page) {
-  const first = page.locator('#filter-panel [role="checkbox"]').first();
+  const first = (await openFilters(page)).locator('[role="checkbox"]').first();
   await expect(first).toBeEnabled({ timeout: UI_SHELL_TIMEOUT_MS });
 }
 
 export async function openFilterGroups(page: Page) {
-  const closed = page.locator(
-    '#filter-panel [data-testid="filter-group-toggle"][aria-expanded="false"]',
+  const closed = (await openFilters(page)).locator(
+    '[data-testid="filter-group-toggle"][aria-expanded="false"]',
   );
   while ((await closed.count()) > 0) {
     const toggle = closed.first();
@@ -35,16 +51,16 @@ function escapeCssAttributeValue(value: string): string {
 
 function getFilterCheckboxById(page: Page, filterId: string) {
   const escaped = escapeCssAttributeValue(filterId);
-  return page
+  return getFilterContainer(page)
     .locator(
-      `#filter-panel [role="checkbox"][aria-label="${escaped}"], #filter-panel [role="checkbox"][id="${escaped}"]`,
+      `[role="checkbox"][aria-label="${escaped}"], [role="checkbox"][id="${escaped}"]`,
     )
     .first();
 }
 
 export async function getSelectedFilterIds(page: Page): Promise<string[]> {
-  const selected = page.locator(
-    '#filter-panel [role="checkbox"][data-state="checked"]',
+  const selected = (await openFilters(page)).locator(
+    '[role="checkbox"][data-state="checked"]',
   );
   const count = await selected.count();
   const ids: string[] = [];
@@ -63,8 +79,6 @@ export async function getSelectedFilterIds(page: Page): Promise<string[]> {
 }
 
 export async function markFiltersByIds(page: Page, filterIds: string[]) {
-  const panel = page.locator('#filter-panel');
-  await expect(panel).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
   await openFilterGroups(page);
 
   for (const filterId of filterIds) {
@@ -93,8 +107,7 @@ export async function markFirstNEnabledFilters(
   page: Page,
   count: number,
 ): Promise<void> {
-  const panel = page.locator('#filter-panel');
-  await expect(panel).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
+  const panel = await openFilters(page);
   await openFilterGroups(page);
   await waitForFilterPanelInteractive(page);
   let applied = 0;
@@ -162,24 +175,6 @@ export async function markFirstNEnabledFilters(
   }
 }
 
-export async function getCheckedFilterDisplayedCount(
-  page: Page,
-  filterId: string,
-): Promise<number> {
-  const checkbox = page.locator(
-    `#filter-panel [role="checkbox"][aria-label="${filterId}"]`,
-  );
-  await expect(checkbox).toHaveAttribute('data-state', 'checked', {
-    timeout: UI_SHELL_TIMEOUT_MS,
-  });
-
-  const row = checkbox.locator(
-    'xpath=ancestor::div[contains(@class,"items-center") and contains(@class,"justify-between")][1]',
-  );
-  const rowText = ((await row.textContent()) ?? '').trim();
-  return parseTrailingInteger(rowText);
-}
-
 /**
  * A filter checkbox by its visible label inside a facet group (the group's
  * `fieldset`/`legend`, e.g. "Payment"). Expands the group's "Show all" first
@@ -190,9 +185,10 @@ export async function getFilterCheckboxByLabel(
   group: string,
   label: string,
 ) {
-  const fieldset = page
-    .locator('#filter-panel')
-    .getByRole('group', { name: group, exact: true });
+  const fieldset = (await openFilters(page)).getByRole('group', {
+    name: group,
+    exact: true,
+  });
   await expect(fieldset).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
 
   const toggle = fieldset.getByTestId('filter-group-toggle');

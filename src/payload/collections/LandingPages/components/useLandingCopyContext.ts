@@ -9,6 +9,7 @@ import type {
 } from '@/app/(app)/features/landing-pages/lib/copy';
 
 import type { CopyScope } from '../copyFields';
+import { withOptionalCustomBasePath } from '@/app/(app)/shared/lib/utils';
 
 export type CopyContext = {
   layers: CopyLayers;
@@ -53,9 +54,11 @@ export function useLandingCopyContext(scope: CopyScope) {
     const params = new URLSearchParams({ tenantId, locale });
     if (scope === 'topic' && id) params.set('topicId', String(id));
     let cancelled = false;
-    void load(`/api/landing-pages/admin/copy-context?${params}`).then(
-      (value) => !cancelled && setContext(value),
-    );
+    void load(
+      withOptionalCustomBasePath(
+        `/api/landing-pages/admin/copy-context?${params}`,
+      ),
+    ).then((value) => !cancelled && setContext(value));
     return () => {
       cancelled = true;
     };

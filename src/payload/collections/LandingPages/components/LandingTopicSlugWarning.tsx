@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 
 import './LandingTopicFields.css';
 import { useLandingCopyContext } from './useLandingCopyContext';
+import { withOptionalCustomBasePath } from '@/app/(app)/shared/lib/utils';
 
 /** `/food/tacoma-wa` or `/es/comida/tacoma-wa` → the topic segment. */
 const topicSegment = (path: string | null | undefined) => {
@@ -29,7 +30,9 @@ const LandingTopicSlugWarning = () => {
     if (!id) return;
     let cancelled = false;
     fetch(
-      `/api/landing-pages?where[topic][equals]=${id}&where[status][equals]=live&limit=1&depth=0`,
+      withOptionalCustomBasePath(
+        `/api/landing-pages?where[topic][equals]=${id}&where[status][equals]=live&limit=1&depth=0`,
+      ),
       { credentials: 'include' },
     )
       .then((response) => (response.ok ? response.json() : { totalDocs: 0 }))

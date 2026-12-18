@@ -26,7 +26,7 @@ test('a virtual compact card shows a dashed Virtual item instead of Directions',
 test('the Directions label carries no miles; miles live only in the tooltip', () => {
   const s = read('search-card-components/action-buttons.tsx');
   assert.doesNotMatch(s, /get_directions'\)\} · \$\{distance\}/);
-  assert.doesNotMatch(s, /text=\{\s*compact/);
+  assert.doesNotMatch(s, /<GetDirectionsButton(?:(?!\/>)[\s\S])*text=/);
   assert.match(s, /directions_tooltip/);
 });
 

@@ -38,11 +38,11 @@ import { trackDependency } from './lib/telemetry/dependency';
 import { minuteLimitResponse } from './lib/load-shed/minute-limit';
 import { rememberTenant } from './lib/load-shed/tenant-registry';
 import { recordPageRequest } from './lib/telemetry/arcjet';
+import { pageRouteGroup } from './lib/telemetry/page-route';
 import { devAccessGateResponse } from './lib/dev-access/gate';
 import {
   ARCJET_SIGNALS_CSP,
   clientHeaderNamesOf,
-  routeOfPath,
   setClientRequestHeaders,
 } from './lib/arcjet/request';
 
@@ -609,7 +609,7 @@ export async function proxy(request: NextRequest) {
     returning,
     search: request.nextUrl.search,
   });
-  recordPageRequest(host, routeOfPath(pathname), returning);
+  recordPageRequest(host, pageRouteGroup(pathname), returning);
 
   if (
     tenantConfig?.auth?.requiresLogin &&

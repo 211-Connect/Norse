@@ -14,31 +14,19 @@ import {
 const get = (url: string, key: string) => new URL(url).searchParams.get(key);
 const spokane = { id: 'place:1', name: 'Spokane', state: 'WA' };
 
-test('setting off or unset: every search call sends town=off, even if the URL asks for nothing', () => {
-  for (const search of [undefined, null, {}, { typedTownV2: false }]) {
-    const page = new URLSearchParams('query=food+bank+spokane');
-    assert.equal(
-      get(buildV2Url('http://api', page, 't', search), 'town'),
-      'off',
-    );
-    assert.equal(
-      get(buildPinsUrl('http://api', page, 't', search), 'town'),
-      'off',
-    );
+test('typed town is always on: no town param, except the undo town=off from the URL; junk values are dropped', () => {
+  for (const query of [
+    'query=food',
+    'query=food&town=../x',
+    'query=food&town=auto',
+  ]) {
+    const page = new URLSearchParams(query);
+    assert.equal(get(buildV2Url('http://api', page, 't'), 'town'), null);
+    assert.equal(get(buildPinsUrl('http://api', page, 't'), 'town'), null);
   }
-});
-
-test('setting on: no town param, except the undo town=off from the URL; junk values are dropped', () => {
-  const on = { typedTownV2: true };
-  const plain = new URLSearchParams('query=food');
-  assert.equal(get(buildV2Url('http://api', plain, 't', on), 'town'), null);
-  assert.equal(get(buildPinsUrl('http://api', plain, 't', on), 'town'), null);
   const undone = new URLSearchParams('query=food&town=off');
-  assert.equal(get(buildV2Url('http://api', undone, 't', on), 'town'), 'off');
-  assert.equal(get(buildPinsUrl('http://api', undone, 't', on), 'town'), 'off');
-  const junk = new URLSearchParams('query=food&town=../x');
-  assert.equal(get(buildV2Url('http://api', junk, 't', on), 'town'), null);
-  assert.equal(get(buildPinsUrl('http://api', junk, 't', on), 'town'), null);
+  assert.equal(get(buildV2Url('http://api', undone, 't'), 'town'), 'off');
+  assert.equal(get(buildPinsUrl('http://api', undone, 't'), 'town'), 'off');
 });
 
 test('the call string (cache key) carries town', () => {
@@ -51,7 +39,7 @@ test('the call string (cache key) carries town', () => {
 test('line: applied from location_used, offer from location_note, none otherwise', () => {
   assert.deepEqual(
     typedTownLine({ location_used: { source: 'query', region: spokane } }),
-    { kind: 'applied', place: 'Spokane' },
+    { kind: 'applied', place: 'Spokane', state: 'WA' },
   );
   const offer = typedTownLine({
     location_note: {
@@ -105,8 +93,5 @@ test('pick sends the place id as region, drops the old point, and sets town=off'
   assert.equal(next.get('region'), 'place:9');
   assert.equal(next.get('coords'), null);
   assert.equal(next.get('town'), 'off');
-  assert.equal(
-    get(buildV2Url('http://api', next, 't', { typedTownV2: true }), 'region'),
-    'place:9',
-  );
+  assert.equal(get(buildV2Url('http://api', next, 't'), 'region'), 'place:9');
 });

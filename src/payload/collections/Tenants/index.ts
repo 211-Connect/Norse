@@ -15,6 +15,7 @@ import { pushRealmIdToCacheAfterChangeHook } from './hooks/pushRealmIdToCache';
 import { pushAnalyticsConfigToCacheAfterChangeHook } from './hooks/pushAnalyticsConfig';
 import { removeRelatedResources } from './hooks/removeRelatedResources';
 import { revalidateCache } from './hooks/revalidateCache';
+import { seoSettingsAvailable } from './utils/seoSettingsAvailable';
 import { hasResourceDirectory } from './validators/hasResourceDirectory';
 import { validateBotPolicyField } from './validators/validateBotPolicy';
 import { bulkSetTenantApiKeys } from '@/payload/endpoints/bulkSetTenantApiKeys';
@@ -155,9 +156,25 @@ export const Tenants: CollectionConfig = {
       ],
     },
     {
+      // Shown instead of the group below when search engines are shut out of
+      // the whole deployment (dev): there the SEO choices have no effect.
+      name: 'seoUnavailable',
+      type: 'ui',
+      admin: {
+        condition: () => !seoSettingsAvailable(),
+        components: {
+          Field:
+            '@/payload/collections/Tenants/components/SeoSettingsUnavailable',
+        },
+      },
+    },
+    {
       name: 'seo',
       label: 'SEO Settings',
       type: 'group',
+      admin: {
+        condition: () => seoSettingsAvailable(),
+      },
       access: {
         create: superAdminOrSupportAccess,
         read: () => true,

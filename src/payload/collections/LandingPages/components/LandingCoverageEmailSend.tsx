@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { useTenantId } from './useTenantId';
 
 import './LandingSummaryCard.css';
+import { withOptionalCustomBasePath } from '@/app/(app)/shared/lib/utils';
 
 /**
  * Sends the coverage email to the saved recipients now, whatever the
@@ -27,12 +28,15 @@ const LandingCoverageEmailSend = () => {
     if (!tenantId) return;
     setSending(true);
     try {
-      const response = await fetch('/api/landing-pages/admin/coverage-email', {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tenantId }),
-      });
+      const response = await fetch(
+        withOptionalCustomBasePath('/api/landing-pages/admin/coverage-email'),
+        {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ tenantId }),
+        },
+      );
       const body = (await response.json().catch(() => ({}))) as {
         message?: string;
         listed?: number;

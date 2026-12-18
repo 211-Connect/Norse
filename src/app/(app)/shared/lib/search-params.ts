@@ -117,3 +117,33 @@ export function parsePinsQuery(search: string): Record<string, unknown> {
     ]),
   );
 }
+
+/** Params that narrow a search below the whole directory. */
+const NARROWING_PARAMS = [
+  'query',
+  'taxonomy',
+  'organization_id',
+  'region',
+  'coords',
+  'filters',
+  'age',
+] as const;
+
+const isSet = (value: unknown): boolean =>
+  value !== undefined &&
+  value !== null &&
+  (typeof value === 'object'
+    ? Object.values(value).some(isSet)
+    : String(value).trim() !== '');
+
+/**
+ * Pins of the empty search, the whole directory: the same for every visitor
+ * of a tenant and locale, up to 10,000 pins that take seconds to build, so
+ * they are written to Redis. Other searches' pins rarely repeat
+ * (docs/caching.md).
+ *
+ * @param params  From `parsePinsQuery`.
+ */
+export function isWholeDirectoryPins(params: Record<string, unknown>): boolean {
+  return NARROWING_PARAMS.every((key) => !isSet(params[key]));
+}

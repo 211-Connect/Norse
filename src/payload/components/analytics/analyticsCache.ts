@@ -23,6 +23,7 @@ import type {
 } from '../../../lib/api/generated/data-contracts';
 import type { DateRange } from './types';
 import { buildAnalyticsQuery, getUtcDayEnd, getUtcDayStart } from './utils';
+import { withOptionalCustomBasePath } from '@/app/(app)/shared/lib/utils';
 
 const TTL_MS = 30 * 1000;
 
@@ -159,7 +160,9 @@ export const fetchAnalyticsInfo = (() => {
       if (cached) return cached;
     }
     const promise = fetchWrapper<AnalyticsInfoResponse>(
-      `/api/analytics/info?tenantId=${encodeURIComponent(tenantId)}`,
+      withOptionalCustomBasePath(
+        `/api/analytics/info?tenantId=${encodeURIComponent(tenantId)}`,
+      ),
     ).then((data) => {
       if (!data) throw new Error('No info data returned');
       return data;
@@ -417,7 +420,9 @@ export const fetchAnalyticsEventCatalog = (() => {
       if (cached) return cached;
     }
     const promise = fetchWrapper<EventCatalogEntryResponse[]>(
-      `/api/analytics/event-catalog?tenantId=${encodeURIComponent(tenantId)}`,
+      withOptionalCustomBasePath(
+        `/api/analytics/event-catalog?tenantId=${encodeURIComponent(tenantId)}`,
+      ),
     ).then((data) => {
       if (!data) throw new Error('No event catalog data returned');
       return data;

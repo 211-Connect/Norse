@@ -242,11 +242,26 @@ export const search: Tab = {
               type: 'row',
               fields: [
                 {
+                  name: 'noResultsTitle',
+                  label: 'No Results Heading',
+                  type: 'text',
+                  localized: true,
+                  admin: {
+                    placeholder: 'No results found matching your search',
+                    description:
+                      'Heading of the card shown when a search returns no results.',
+                  },
+                  access: {
+                    create: superAdminOrSupportOrTenantAccess,
+                    update: superAdminOrSupportOrTenantAccess,
+                  },
+                },
+                {
                   name: 'noResultsFallbackText',
                   type: 'textarea',
                   localized: true,
                   admin: {
-                    placeholder: 'Try a different query or filter',
+                    placeholder: 'Try a different search or filter',
                   },
                   access: {
                     create: superAdminOrSupportOrTenantAccess,
@@ -335,20 +350,6 @@ export const search: Tab = {
           },
         },
         {
-          name: 'showAllResultsOnMap',
-          type: 'checkbox',
-          label: 'Show all results on the map',
-          defaultValue: false,
-          admin: {
-            description:
-              'Plots up to 10,000 results of a search on the map as small circles, with the current page in the brand colour, instead of only the current page. The results list is capped at the same 10,000.',
-          },
-          access: {
-            create: superAdminOrSupportOrTenantAccess,
-            update: superAdminOrSupportOrTenantAccess,
-          },
-        },
-        {
           name: 'radiusSelectValues',
           type: 'array',
           labels: {
@@ -394,20 +395,6 @@ export const search: Tab = {
               value: 'serving',
             },
           ],
-          access: {
-            create: superAdminOrSupportOrTenantAccess,
-            update: superAdminOrSupportOrTenantAccess,
-          },
-        },
-        {
-          name: 'typedTownV2',
-          type: 'checkbox',
-          label: 'v2 search: a town typed in the query sets the search area',
-          defaultValue: false,
-          admin: {
-            description:
-              'v2 search only. "food bank spokane" searches Spokane, whatever the saved location is. A line above the results says so and offers the saved location back. Off: the query place is ignored.',
-          },
           access: {
             create: superAdminOrSupportOrTenantAccess,
             update: superAdminOrSupportOrTenantAccess,

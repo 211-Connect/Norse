@@ -17,6 +17,14 @@ Payload: **Sites → (site) → SEO Settings → Bots and crawlers**
 `src/payload/components/BotPolicyField`). Who can edit it: the same roles
 as "Hide this site from search engines" (super admin and support).
 
+The whole **SEO Settings** group is shown only when the CMS was built with
+`NEXT_PUBLIC_ALLOW_SEARCH_ENGINES=true` (production). Dev builds set it to
+`false`, so search engines are shut out of every page anyway and the sites sit
+behind the dev access gate ([dev-access-gate.md](dev-access-gate.md)); there
+the group is replaced by a note ("SEO settings are available in production
+only …"). Stored values are kept. To work on the editor locally, set the
+variable to `true` and restart. See [seo.md](seo.md#seo-settings-in-the-cms).
+
 The editor has:
 
 - **Starting point**: a preset (below).
@@ -186,9 +194,9 @@ additive; until a site saves a policy it is `null`, the Default.
 
 - **Per-bot minute limit** ([load-shedding.md](/docs/load-shedding.md)): a
   request whose User-Agent names a catalog bot (`botOfUserAgent`, longest
-  token wins) is counted in that bot's own Redis bucket per tenant
-  (`LOAD_SHED_MAX_PER_MINUTE_PER_BOT`, 600), capped at twice that for all
-  bots together, and not in the tenant's bucket.
+  token wins) is counted in that bot's own Redis bucket across all tenants
+  (300 a minute for Google, Bing and link previews, 60 for the rest), on every page, and
+  not in the tenant's bucket. Denied bots are limited too, before their 403.
 - **Analytics** ([blocked-traffic-analytics.md](/docs/blocked-traffic-analytics.md)):
   outcomes `busy` (instance concurrency), `rate_limited` (Redis minute
   limit) and `ip_rate_limited` (Arcjet per-IP). The Crawler traffic widget

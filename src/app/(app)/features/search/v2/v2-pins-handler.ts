@@ -2,7 +2,6 @@ import { isValidLocale } from '@/payload/i18n/locales';
 
 import type { AreaSettingsSource } from '../utils/area-settings';
 import type { GroupingSource } from './v2-grouping';
-import type { TownSource } from './v2-typed-town';
 
 import { resolveV2HostTenant, type V2HostConfig } from './v2-host-tenant';
 import { buildPinsUrl, isPinsBody, toSearchPins } from './v2-pins';
@@ -29,7 +28,7 @@ export async function fetchV2Pins(
   incoming: URLSearchParams,
   tenant: {
     tenantId: string;
-    search?: (AreaSettingsSource & GroupingSource & TownSource) | null;
+    search?: (AreaSettingsSource & GroupingSource) | null;
   },
   deps: V2PinsUpstreamDeps,
 ) {
@@ -72,14 +71,8 @@ export async function fetchV2Pins(
   return sent > 0 && pins.length === 0 ? null : pins;
 }
 
-type PinsAppConfig = V2HostConfig & {
-  search: NonNullable<V2HostConfig['search']> & {
-    showAllResultsOnMap: boolean;
-  };
-};
-
 export type PinsHandlerDeps = V2PinsUpstreamDeps & {
-  getConfig: (locale: string) => Promise<PinsAppConfig>;
+  getConfig: (locale: string) => Promise<V2HostConfig>;
   findV1Pins: (
     params: Record<string, unknown>,
     locale: string,
@@ -116,10 +109,7 @@ export async function handlePinsRequest(
 
   const appConfig = await deps.getConfig(locale);
 
-  if (
-    !appConfig.search.showAllResultsOnMap ||
-    !appConfig.i18n.locales.includes(locale)
-  ) {
+  if (!appConfig.i18n.locales.includes(locale)) {
     return { status: 404, body: { error: 'Not found' } };
   }
 

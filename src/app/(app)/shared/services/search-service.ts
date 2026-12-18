@@ -298,6 +298,11 @@ export async function findResources(
     /** Count the search in the search metrics; off for warm-up jobs. */
     record?: boolean;
     /**
+     * Write the result to Redis when it is cacheable (default). The landing
+     * count job reads the cache but never writes it.
+     */
+    cacheWrite?: boolean;
+    /**
      * The page change or refinement this search follows (`nav-from`, docs/nav-from.md): sent to
      * Norse-API as `x-parent-request-id` and `x-refinement-type`. Not part of the cache key; on a
      * cache hit or a shared fetch it goes into the `search` event (`cacheHitEvent`).
@@ -315,6 +320,7 @@ export async function findResources(
     ttl = ONE_HOUR,
     refresh = false,
     record = true,
+    cacheWrite = true,
     navFrom,
     landing = false,
     cacheHitEvent,
@@ -368,7 +374,8 @@ export async function findResources(
     // results is large and a Redis read of it is cheap.
     {
       redis: true,
-      redisWrite: isCacheableSearch(query, page, searchEngine, { landing }),
+      redisWrite:
+        cacheWrite && isCacheableSearch(query, page, searchEngine, { landing }),
       memory: false,
       ttl,
       refresh,
@@ -397,6 +404,7 @@ export async function findResources(
     results: result?.results.length ?? 0,
     totalResults: result?.totalResults ?? 0,
     cacheHit,
+    surface: landing ? 'landing' : 'search',
   });
 
   return shown;

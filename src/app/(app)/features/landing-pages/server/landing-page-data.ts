@@ -391,11 +391,7 @@ export async function getLandingResults(
   locale: string,
   searchParams: RawSearchParams,
 ) {
-  const {
-    searchEngine,
-    showAllResultsOnMap,
-    resultsLimit: limit,
-  } = appConfig.search;
+  const { searchEngine, resultsLimit: limit } = appConfig.search;
   const {
     base,
     intent,
@@ -403,9 +399,7 @@ export async function getLandingResults(
   } = await landingSearch(appConfig, page, locale, searchParams);
 
   const wanted = requestedPage(searchParams);
-  const currentPage = showAllResultsOnMap
-    ? Math.min(wanted, lastPageWithinPinLimit(limit))
-    : wanted;
+  const currentPage = Math.min(wanted, lastPageWithinPinLimit(limit));
 
   const result = await findResources(
     searchQuery,
@@ -425,9 +419,7 @@ export async function getLandingResults(
   const results = (result?.results ?? []) as ResultType[];
   const totalResults = result?.totalResults ?? 0;
   const filters: FiltersMap = result?.filters ?? {};
-  const listTotal = showAllResultsOnMap
-    ? Math.min(totalResults, MAP_PINS_LIMIT)
-    : totalResults;
+  const listTotal = Math.min(totalResults, MAP_PINS_LIMIT);
   // A page past the last one has no results to index or show: 404, so a
   // crawler does not keep `?page=9999` as an empty page of the site.
   if (result && wanted > Math.max(1, Math.ceil(listTotal / limit))) {
@@ -443,9 +435,7 @@ export async function getLandingResults(
     listTotal,
     filters,
     currentPage,
-    pinsQuery: showAllResultsOnMap
-      ? toPinsQuery(searchQuery, locale, searchEngine)
-      : null,
+    pinsQuery: toPinsQuery(searchQuery, locale, searchEngine),
     cardLayout: appConfig.search.cardLayout ?? DEFAULT_SEARCH_CARD_LAYOUT,
   };
 }

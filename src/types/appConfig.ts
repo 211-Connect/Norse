@@ -95,11 +95,32 @@ export type AppConfig = {
     /** Coverage minimums (docs/landing-pages.md, "Coverage"); -1 or 0 is off. */
     indexMinResults: number;
     redirectMinResults: number;
+    /**
+     * Locales search engines are pointed to: sitemaps, hreflang and the
+     * indexable HTML sitemap. Pages in other locales get `noindex, nofollow`.
+     * Never empty (the default locale when nothing is selected).
+     */
+    indexedLocales: string[];
     templates: {
       title?: string | null;
       description?: string | null;
       h1?: string | null;
       intro?: string | null;
+    };
+  };
+  /** Printable guides (docs/guides.md); `enabled` is the feature flag. */
+  guides: {
+    enabled: boolean;
+    homePlacement: 'below_topics' | 'above_topics' | 'hidden';
+    homeLayout: 'carousel' | 'grid';
+    homeLimit: number;
+    showInHeaderMenu: boolean;
+    showOrganizationLink: boolean;
+    /** In this locale, else English; null means the built-in text. */
+    texts: {
+      heading: string | null;
+      intro: string | null;
+      organizationLink: string | null;
     };
   };
   printableDirectories: {
@@ -181,7 +202,6 @@ export type AppConfig = {
     searchEngine: SearchEngine;
     hotlines?: { label: string; number: string }[];
     resultsLimit: number;
-    showAllResultsOnMap: boolean;
     pinnedResourcesMode: 'ignore' | 'boost' | 'top';
     /** Sent as `radius_match` with every area search with a radius. */
     radiusMatch: RadiusMatch;
@@ -189,8 +209,6 @@ export type AppConfig = {
     unlocatedInAreaSearch: Unlocated;
     /** v2 only: `group_by=service` (default) or `location` on the v2 search call. */
     groupV2ByService: boolean;
-    /** v2 only: off sends `town=off`, so a place typed in the query is ignored. */
-    typedTownV2: boolean;
     texts?: {
       title?: string;
       queryInputPlaceholder?: string;
@@ -203,6 +221,7 @@ export type AppConfig = {
       };
       viewDetailsText?: string;
       viewDetailsButtonVariant?: 'default' | 'secondary' | 'ghost' | 'link';
+      noResultsTitle?: string;
       noResultsFallbackText?: string;
     };
     cardLayout?: NonNullable<ResourceDirectory['search']['cardLayout']>;

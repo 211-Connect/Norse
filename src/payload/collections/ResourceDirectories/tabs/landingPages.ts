@@ -1,30 +1,14 @@
-import type { JSONFieldValidation, Tab } from 'payload';
+import type { Tab } from 'payload';
+
+import { validateRegions } from '@/payload/utilities/validateRegions';
+
+import { defaultLocale, locales } from '@/payload/i18n/locales';
 
 import { landingCopyFields } from '../../LandingPages/copyFields';
 import {
   superAdminOrSupportAccess,
   superAdminOrSupportOrTenantAccess,
 } from '../../Users/access/roles';
-
-const REGION_ID = /^(state:[A-Z]{2}|county:\d{5}|place:\d{7})$/;
-
-/** The stored selection must be a list of regions the planner can read. */
-const validateRegions: JSONFieldValidation = (value) => {
-  if (value === null || value === undefined) return true;
-  if (!Array.isArray(value)) return 'Regions must be a list.';
-  for (const region of value as Record<string, unknown>[]) {
-    if (
-      typeof region?.id !== 'string' ||
-      !REGION_ID.test(region.id) ||
-      !['state', 'county', 'place'].includes(region.type as string) ||
-      typeof region.name !== 'string' ||
-      typeof region.state !== 'string'
-    ) {
-      return `Invalid region: ${JSON.stringify(region)}`;
-    }
-  }
-  return true;
-};
 
 /**
  * The coverage minimums change what search engines see: Connect211 sets
@@ -83,6 +67,25 @@ export const landingPages: Tab = {
           Field:
             '@/payload/collections/LandingPages/components/LandingTopicsField',
         },
+      },
+    },
+    {
+      name: 'indexedLocales',
+      label: 'Languages for search engines',
+      type: 'select',
+      hasMany: true,
+      options: locales,
+      defaultValue: [defaultLocale],
+      access: minimumAccess,
+      admin: {
+        condition: (data) => Boolean(data?.featureFlags?.enableLandingPages),
+        components: {
+          // Offers the tenant's enabled locales only.
+          Field:
+            '@/payload/collections/LandingPages/components/IndexedLocalesField',
+        },
+        description:
+          'Only these languages are in sitemap.xml, the HTML sitemap and the pages’ hreflang links. Landing pages in other languages still work for visitors, with noindex, nofollow. Empty: the default language only.',
       },
     },
     {

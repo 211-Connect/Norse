@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AsyncData } from '../useAnalyticsData';
 import { SingleStatCardWidget } from './SingleStatCardWidget';
 import { WIDGET_INFO, WidgetSlug } from '../widgetInfo';
+import { withOptionalCustomBasePath } from '@/app/(app)/shared/lib/utils';
 
 type VerifiedUsersData = {
   verifiedUsers: number;
@@ -35,7 +36,9 @@ function useVerifiedUsersData(): AsyncData<VerifiedUsersData> {
     setState({ loading: true, error: null, data: null });
 
     fetch(
-      `/api/keycloak-verified-users?tenantId=${encodeURIComponent(String(selectedTenantID))}`,
+      withOptionalCustomBasePath(
+        `/api/keycloak-verified-users?tenantId=${encodeURIComponent(String(selectedTenantID))}`,
+      ),
     )
       .then(async (response) => {
         if (!response.ok) {

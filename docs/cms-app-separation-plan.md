@@ -142,6 +142,7 @@ with `isCmsRemote()`:
 | `translation` `translateBatch`                     | `autoTranslatePrintableDirectoryText` (printable directory auto-translation)                                              | `batchTranslate` (`payload/services/translationService.ts`) |
 | `printable-directory-deliveries` `sendDeliveryTest` | `sendPrintableDirectoryDeliveryTest` ("Send to me now")                                                                  | `scheduled-pdf-delivery/send-delivery-test.ts`    |
 | `dev-access` `sendDevAccessCode`                   | `api/dev-access/request-code` ([dev-access-gate.md](/docs/dev-access-gate.md))                                           | `payload/services/devAccessCode.ts`               |
+| `guides` `getGuides`, `getGuideTemplateForPreview`  | the Guides page, the home page, `makeGuide` ([guides.md](/docs/guides.md))                                                | `payload/services/guides.ts`                      |
 
 The proxy's tenant config lookup (`/api/getTenantBasicConfig`) does its own
 fetch to `PAYLOAD_CMS_URL` (see [architecture.md](/docs/architecture.md)).
@@ -200,7 +201,7 @@ hostname.
 | `/api/resource-titles`                   | resource titles for ids                                | Norse API                     |
 | `/api/locale`                            | language switcher saves the chosen locale (cookie)     | —                             |
 | `/api/dev-access/*`                      | dev access gate: email a code, check it (cookie)       | `getTenantByHost`, `sendDevAccessCode` |
-| `/api/search-pins`                       | every result's map pin (`showAllResultsOnMap`)         | Norse API                     |
+| `/api/search-pins`                       | every result's map pin                                 | Norse API                     |
 | `/api/search-config/[tenantId]/[locale]` | widget search settings (CORS `*`)                      | `getSearchConfig`             |
 | `/api/keycloak/domain-check`             | Keycloak domain allow-list check (also on the CMS)     | `getTenantByRealmId`          |
 | `/api/webhook`                           | client error alerts                                    | —                             |

@@ -7,6 +7,7 @@ import {
   v2ServerCall,
 } from '../src/app/(app)/features/search/v2/v2-server-plan';
 import { v2CallString } from '../src/app/(app)/features/search/v2/v2-seed';
+import { lastPageWithinPinLimit } from '../src/app/(app)/features/search/utils/map-pins';
 
 const on = { featureFlags: { enableV2Api: true } };
 const off = { featureFlags: { enableV2Api: false } };
@@ -35,8 +36,16 @@ test('server and client build the same callString for a sample URL', () => {
     const prev = raw[k];
     raw[k] = prev === undefined ? v : [...[prev].flat(), v];
   }
-  assert.equal(v2ServerCall(raw, 25).callString, client);
+  assert.equal(v2ServerCall(raw).callString, client);
   assert.equal(v2CallString(rawToSearchParams(raw)), client);
+  assert.equal(
+    v2ServerCall(raw, 25).callString,
+    v2CallString(
+      new URL(url, 'https://x').searchParams,
+      lastPageWithinPinLimit(25),
+      { includePins: true },
+    ),
+  );
 });
 
 test('v2ServerCall: the incoming params carry the call, and the limit', () => {

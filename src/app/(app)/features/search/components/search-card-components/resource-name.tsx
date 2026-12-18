@@ -11,7 +11,7 @@ import {
   setPendingResourceEntry,
   trackEvent,
 } from '@/app/(app)/shared/lib/analytics';
-import { withOptionalTrailingSlash } from '@/app/(app)/shared/lib/utils';
+import { cn, withOptionalTrailingSlash } from '@/app/(app)/shared/lib/utils';
 
 import { Badge } from '@/app/(app)/shared/components/ui/badge';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
@@ -37,10 +37,12 @@ export function ResourceNameComponent({
 
   const url = withOptionalTrailingSlash(`/search/${result.id}`);
 
-  // Render RemoveFromFavoriteListButton when viewing a specific favorite list
-  const isInFavoriteListContext = Boolean(
-    result.currentListId && result.onRemoveFromList,
-  );
+  // On a favorite list page (`currentListId` set) the heart removes the
+  // resource from that list, and only the list's owner gets a remove handler
+  // (`favorites-section.tsx`). Anyone else viewing a shared list sees no heart.
+  const isInFavoriteList = Boolean(result.currentListId);
+  const canRemoveFromList =
+    isInFavoriteList && Boolean(result.onRemoveFromList);
 
   return (
     <div className="flex flex-row justify-between gap-2">
@@ -62,7 +64,10 @@ export function ResourceNameComponent({
           );
         }}
         data-testid="resource-link"
-        className="min-w-0 flex-1 self-center"
+        className={cn(
+          'min-w-0 flex-1 self-center',
+          appConfig.featureFlags.enableV2Api && 'text-[1.4375rem] leading-snug',
+        )}
       >
         {rank !== undefined && <span data-testid="result-rank">{rank}. </span>}
         {name}
@@ -78,14 +83,14 @@ export function ResourceNameComponent({
         </Badge>
       )}
       <div className="flex flex-shrink-0 items-center print:hidden">
-        {isInFavoriteListContext ? (
+        {canRemoveFromList ? (
           <RemoveFromFavoriteListButton
             serviceAtLocationId={result.id}
             resourceName={name}
             currentListId={result.currentListId!}
             onRemoveFromList={result.onRemoveFromList!}
           />
-        ) : (
+        ) : isInFavoriteList ? null : (
           <AddToFavoritesButton
             size="icon"
             serviceAtLocationId={result.id}

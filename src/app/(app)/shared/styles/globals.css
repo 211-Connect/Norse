@@ -16,6 +16,10 @@ a:not(:has(> button:only-child)):not([class*='bg-']):not(.border) {
   transition: text-decoration-color 150ms ease;
 }
 
+a:not(:has(> button:only-child)):not([class*='bg-']):not(.border):hover {
+  text-decoration-thickness: 2px;
+}
+
 .reactour__popover.home-tour-popover {
   /* Right padding reserves space for the 44px close button at 8px from the edge. */
   padding: 1.5rem 3.5rem 1rem 1.5rem;
@@ -138,6 +142,12 @@ a:not(:has(> button:only-child)):not([class*='bg-']):not(.border) {
   p {
     text-wrap: pretty;
   }
+  /* Tailwind resets buttons to the arrow; a `cursor-*` class still wins. */
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  summary {
+    cursor: pointer;
+  }
 }
 
 /* Every hover lift, press and entrance rests for people who ask for less motion. */
@@ -184,43 +194,6 @@ a:not(:has(> button:only-child)):not([class*='bg-']):not(.border) {
 
 html {
   interpolate-size: allow-keywords;
-}
-
-@keyframes question-contract {
-  from {
-    height: var(--question-from, 2.75rem);
-  }
-  to {
-    height: 2.75rem;
-  }
-}
-
-@keyframes question-expand {
-  from {
-    height: var(--question-from, 0px);
-    opacity: 0.4;
-  }
-  to {
-    height: auto;
-    opacity: 1;
-  }
-}
-
-.question-contract {
-  overflow: clip;
-  animation: question-contract 360ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.question-expand {
-  overflow: clip;
-  animation: question-expand 360ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .question-expand,
-  .question-contract {
-    animation: none;
-  }
 }
 
 /* The searched point on the map, yellow beside the visitor's green. */

@@ -10,7 +10,11 @@ import {
   sitemapLocales,
   splitsByTopic,
 } from '@/app/(app)/features/landing-pages/lib/htmlSitemap';
-import { landingAlternates } from '@/app/(app)/features/landing-pages/lib/seo';
+import { GuidesSitemap } from '@/app/(app)/features/guides/components/guides-sitemap';
+import {
+  indexedLandingLocales,
+  landingAlternates,
+} from '@/app/(app)/features/landing-pages/lib/seo';
 import { localizedLandingHref } from '@/app/(app)/features/landing-pages/lib/slugs';
 import { getHtmlSitemap } from '@/app/(app)/features/landing-pages/server/html-sitemap';
 import { PageWrapper } from '@/app/(app)/shared/components/page-wrapper';
@@ -22,7 +26,10 @@ const i18nNamespaces = ['common'];
 
 type Props = { params: Promise<{ locale: string }> };
 
-/** The landing pages' HTML sitemap (docs/landing-pages.md, "Sitemaps"). */
+/**
+ * The HTML sitemap: landing pages (docs/landing-pages.md, "Sitemaps") and
+ * ready-made guide pages (docs/guides.md, "Guide pages").
+ */
 export const generateMetadata = async ({
   params,
 }: Props): Promise<Metadata> => {
@@ -30,6 +37,12 @@ export const generateMetadata = async ({
   await protectPage(`/${locale}/sitemap`);
   const { appConfig, sitemap, origin, linkLocale } =
     await getHtmlSitemap(locale);
+  const locales = sitemap
+    ? sitemapLocales(sitemap)
+    : indexedLandingLocales(
+        appConfig.landingPages.indexedLocales,
+        appConfig.i18n.defaultLocale,
+      );
   const { t } = await initTranslations(
     locale,
     i18nNamespaces,
@@ -46,10 +59,9 @@ export const generateMetadata = async ({
       origin,
       locale,
       defaultLocale: appConfig.i18n.defaultLocale,
-      alternates: Object.fromEntries(
-        sitemapLocales(sitemap).map((l) => [l, 'sitemap']),
-      ),
+      alternates: Object.fromEntries(locales.map((l) => [l, 'sitemap'])),
       page: 1,
+      indexedLocales: appConfig.landingPages.indexedLocales,
     }),
   };
 };
@@ -61,7 +73,8 @@ export default async function SitemapPage({ params }: Props) {
     headers(),
   ]);
   await protectPage(`/${locale}/sitemap`);
-  const { appConfig, topics, linkLocale } = await getHtmlSitemap(locale);
+  const { appConfig, topics, guides, linkLocale } =
+    await getHtmlSitemap(locale);
   const { t, resources } = await initTranslations(
     locale,
     i18nNamespaces,
@@ -79,10 +92,18 @@ export default async function SitemapPage({ params }: Props) {
     >
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8">
         <h1 className="text-2xl font-semibold">{t('footer.sitemap')}</h1>
-        {splitsByTopic(topics) ? (
-          <SitemapTopicList topics={topics} href={href} />
-        ) : (
-          <HtmlSitemap topics={topics} href={href} />
+        {topics.length > 0 &&
+          (splitsByTopic(topics) ? (
+            <SitemapTopicList topics={topics} href={href} />
+          ) : (
+            <HtmlSitemap topics={topics} href={href} />
+          ))}
+        {appConfig.guides.enabled && (
+          <GuidesSitemap
+            heading={t('header.guides')}
+            guides={guides}
+            href={href}
+          />
         )}
       </div>
     </PageWrapper>
