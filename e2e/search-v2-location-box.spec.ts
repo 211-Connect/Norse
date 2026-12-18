@@ -8,6 +8,8 @@ import {
   getSearchMapBounds,
   isPlaceInMapView,
   LOCALE,
+  restingView,
+  showMapTab,
   test,
   waitForSearchResultsSettled,
 } from './helpers';
@@ -24,7 +26,6 @@ import {
 
 const tenant = getCurrentTenant();
 const areas = tenant.areaSearch;
-const CAMERA_SETTLE_MS = 1500;
 const WITHIN_CITY = 'within city limits';
 const PHONE_USER_AGENT =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
@@ -51,18 +52,6 @@ const field = (page: Page) =>
 const clearButton = (page: Page) =>
   page.getByTestId('location-field').getByTestId('search-clear-btn');
 const radius = (page: Page) => page.locator('#distance-select-trigger');
-
-async function showMapTab(page: Page) {
-  if (page.viewportSize()!.width >= 768) return;
-  const toggle = page.getByTestId('results-view-toggle');
-  await expect(async () => {
-    const button = toggle.getByRole('button', { name: 'Map' });
-    await button.click();
-    await expect(button).toHaveAttribute('aria-pressed', 'true', {
-      timeout: KEYBOARD_UI_STABILITY_MS,
-    });
-  }).toPass({ timeout: UI_SHELL_TIMEOUT_MS });
-}
 
 async function openLocationBox(page: Page) {
   const quick = { timeout: KEYBOARD_UI_STABILITY_MS };
@@ -115,11 +104,11 @@ test.describe('v2 location box', () => {
         { timeout: SEARCH_NAV_TIMEOUT_MS },
       );
       await pick(page, area);
-      const outline = JSON.stringify(await (await answered).json());
-      const places = [...outline.matchAll(/\[(-1\d\d\.\d+),(4\d\.\d+)\]/g)];
-      expect(places.length).toBeGreaterThan(3);
-      const lngs = places.map((place) => Number(place[1]));
-      const lats = places.map((place) => Number(place[2]));
+      const { geometry } = await (await answered).json();
+      const numbers: number[] = geometry.coordinates.flat(Infinity);
+      expect(numbers.length).toBeGreaterThan(6);
+      const lngs = numbers.filter((_, index) => index % 2 === 0);
+      const lats = numbers.filter((_, index) => index % 2 === 1);
 
       await expect(getSearchMap(page)).toHaveAttribute(
         'data-search-area',
@@ -130,13 +119,15 @@ test.describe('v2 location box', () => {
       await expect(page.getByTestId('map-search-location')).toHaveCount(0);
       await expect(sentence(page).getByRole('button')).toHaveCount(1);
       await expect(sentence(page).getByRole('combobox')).toHaveCount(1);
-      const lines = await sentence(page).evaluate((element) => {
-        const tops = [...element.querySelectorAll('button')].map((control) =>
-          Math.round(control.getBoundingClientRect().top / 10),
+      const otherLines = await sentence(page).evaluate((element) => {
+        const boxes = [...element.querySelectorAll('button')].map((control) =>
+          control.getBoundingClientRect(),
         );
-        return new Set(tops).size;
+        return boxes.filter(
+          (box) => Math.abs(box.top - boxes[0].top) >= box.height / 2,
+        ).length;
       });
-      expect(lines).toBe(1);
+      expect(otherLines).toBe(0);
     });
   }
 
@@ -170,7 +161,7 @@ test.describe('v2 location box', () => {
         'data-search-radius',
         'shown',
       );
-      await page.waitForTimeout(CAMERA_SETTLE_MS);
+      await restingView(page);
       const [, south, , north] = await getSearchMapBounds(page);
       widths.push(north - south);
     }
@@ -200,7 +191,9 @@ test.describe('v2 location box', () => {
       }) => {
         const box = page.getByTestId('search-inline-input');
         const asked = page.waitForResponse(
-          (response) => response.url().includes('/api/v2-search'),
+          (response) =>
+            response.url().includes('/api/v2-search') &&
+            decodeURIComponent(response.url()).toLowerCase().includes('tacoma'),
           { timeout: SEARCH_NAV_TIMEOUT_MS },
         );
         await expect(async () => {

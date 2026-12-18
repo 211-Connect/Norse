@@ -10,9 +10,12 @@ import {
   expect,
   findBareMapSpot,
   getSearchMap,
+  getSearchMapBounds,
   getSearchMapView,
   isPlaceInMapView,
   LOCALE,
+  restingView,
+  showMapTab,
   test,
   waitForMapPinsLoaded,
   waitForSearchResultsSettled,
@@ -50,20 +53,7 @@ const LOCATED = { location: '2453 1st Ave W', coords: PERSON.join() };
 
 async function openMap(page: Page, params: Record<string, string>) {
   await page.goto(searchUrl(params), { waitUntil: 'domcontentloaded' });
-  await showMap(page);
-}
-
-async function showMap(page: Page) {
-  if (page.viewportSize()!.width >= 768) return;
-  const toggle = page.getByTestId('results-view-toggle');
-  await expect(toggle).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
-  await expect(async () => {
-    const button = toggle.getByRole('button', { name: 'Map' });
-    await button.click();
-    await expect(button).toHaveAttribute('aria-pressed', 'true', {
-      timeout: 3000,
-    });
-  }).toPass({ timeout: UI_SHELL_TIMEOUT_MS });
+  await showMapTab(page);
 }
 
 async function settledMap(page: Page) {
@@ -74,7 +64,7 @@ async function settledMap(page: Page) {
   await expect(getSearchMap(page)).toHaveAttribute('data-map-bounds', /,/, {
     timeout: UI_SHELL_TIMEOUT_MS,
   });
-  await page.waitForTimeout(1500);
+  await restingView(page);
 }
 
 async function topResultPlaces(page: Page) {
@@ -88,11 +78,6 @@ async function topResultPlaces(page: Page) {
   }
   return places;
 }
-
-const boundsOf = async (page: Page) =>
-  (await getSearchMap(page).getAttribute('data-map-bounds'))!
-    .split(',')
-    .map(Number);
 
 const expectSameBounds = (actual: number[], expected: number[]) => {
   const width = expected[2] - expected[0];
@@ -233,7 +218,7 @@ for (const viewport of VIEWPORTS) {
     }) => {
       await openMap(page, LOCATED);
       await settledMap(page);
-      const [west, south, east, north] = await boundsOf(page);
+      const [west, south, east, north] = await getSearchMapBounds(page);
 
       expect(PERSON[0]).toBeGreaterThan(west);
       expect(PERSON[0]).toBeLessThan(east);
@@ -246,7 +231,7 @@ for (const viewport of VIEWPORTS) {
     }) => {
       await openMap(page, LOCATED);
       await settledMap(page);
-      const frame = await boundsOf(page);
+      const frame = await getSearchMapBounds(page);
       const recenter = page.getByTestId('map-recenter');
       await expect(recenter).toBeHidden();
 
@@ -261,7 +246,7 @@ for (const viewport of VIEWPORTS) {
       await recenter.click();
       await expect(recenter).toBeHidden();
       await page.waitForTimeout(1500);
-      expectSameBounds(await boundsOf(page), frame);
+      expectSameBounds(await getSearchMapBounds(page), frame);
     });
   });
 }
@@ -274,7 +259,7 @@ test.describe('v2 map card links', () => {
   }) => {
     await openMap(page, LOCATED);
     await settledMap(page);
-    const [west, south, east, north] = await boundsOf(page);
+    const [west, south, east, north] = await getSearchMapBounds(page);
     const places = await topResultPlaces(page);
     expect(places.length).toBeGreaterThan(5);
     const [[minLng, minLat], [maxLng, maxLat]] = getPersonExtent(
@@ -353,12 +338,14 @@ test('a resource page map fits once and keeps the view after that', async ({
     timeout: UI_SHELL_TIMEOUT_MS,
   });
   const fits = await map.getAttribute('data-fit-count');
-  await page.waitForTimeout(5000);
+  await page.waitForTimeout(FIT_COUNT_STILL_MS);
   await expect(map).toHaveAttribute('data-fit-count', fits!);
 });
 
+const FIT_COUNT_STILL_MS = 5000;
 const SPOKANE = [-117.426, 47.6588];
 const SLOW_SEARCH_MS = 6000;
+const MAP_KEPT_WAIT_MS = SLOW_SEARCH_MS / 2;
 
 async function searchAgain(page: Page, query: string) {
   if (page.viewportSize()!.width < 768) {
@@ -378,6 +365,8 @@ for (const viewport of VIEWPORTS) {
     }) => {
       await openMap(page, LOCATED);
       await settledMap(page);
+      const map = getSearchMap(page);
+      const fitsBefore = await map.getAttribute('data-fit-count');
       let farName = '';
       await page.route('**/api/v2-search?*', async (route) => {
         const response = await route.fetch();
@@ -395,7 +384,12 @@ for (const viewport of VIEWPORTS) {
         farName,
         { timeout: SEARCH_NAV_TIMEOUT_MS },
       );
-      await page.waitForTimeout(3000);
+      await expect
+        .poll(() => map.getAttribute('data-fit-count'), {
+          timeout: SEARCH_NAV_TIMEOUT_MS,
+        })
+        .not.toBe(fitsBefore);
+      await restingView(page);
       expect(await isPlaceInMapView(page, SPOKANE)).toBe(false);
       expect(await isPlaceInMapView(page, PERSON)).toBe(true);
     });
@@ -405,7 +399,7 @@ for (const viewport of VIEWPORTS) {
     }) => {
       await openMap(page, LOCATED);
       await settledMap(page);
-      const frame = await boundsOf(page);
+      const frame = await getSearchMapBounds(page);
       const recenter = page.getByTestId('map-recenter');
       for (const name of ['Zoom in', 'Zoom out']) {
         await page.getByRole('button', { name }).click();
@@ -435,8 +429,8 @@ for (const viewport of VIEWPORTS) {
         }
         await recenter.click();
         await expect(recenter).toBeHidden();
-        await page.waitForTimeout(1500);
-        expectSameBounds(await boundsOf(page), frame);
+        await restingView(page);
+        expectSameBounds(await getSearchMapBounds(page), frame);
       }
     });
 
@@ -517,7 +511,7 @@ for (const viewport of VIEWPORTS) {
       });
       await searchAgain(page, 'food in tacoma');
       await expect(page.getByTestId('v2-results-loading')).toBeVisible();
-      await page.waitForTimeout(SLOW_SEARCH_MS / 2);
+      await page.waitForTimeout(MAP_KEPT_WAIT_MS);
       expect(await getSearchMapView(page)).toBe(view);
     });
   });

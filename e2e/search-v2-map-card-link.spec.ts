@@ -10,6 +10,7 @@ import {
   getSearchMapView,
   isPlaceInMapView,
   LOCALE,
+  restingView,
   test,
   waitForMapPinsLoaded,
   waitForSearchResultsSettled,
@@ -37,7 +38,7 @@ const cards = (page: Page) => page.locator('[data-search-result] [id]:visible');
 const pins = (page: Page) =>
   getSearchMap(page).locator('[data-testid="map-point"]');
 
-const CAMERA_MOVE_MS = 3000;
+const MAP_STAYS_STILL_MS = 3000;
 
 async function openResults(page: Page) {
   await page.goto(searchUrl());
@@ -256,7 +257,7 @@ test.describe('v2 results: map pin and result card', () => {
     for (let i = 0; i < 6; i++) {
       await cards(page).nth(i).scrollIntoViewIfNeeded();
       await cards(page).nth(i).hover();
-      await page.waitForTimeout(CAMERA_MOVE_MS);
+      await page.waitForTimeout(MAP_STAYS_STILL_MS);
       expect(await view()).toBe(first);
     }
   });
@@ -272,23 +273,6 @@ test.describe('v2 map and cards: hover, click, bare map (walk 4)', () => {
       .split(',')
       .map(Number);
   const description = (card: Locator) => card.getByTestId('card-description');
-
-  async function restingView(page: Page) {
-    let last = '';
-    await expect
-      .poll(
-        async () => {
-          const now = await getSearchMapView(page);
-          const isSettled = now === last;
-          last = now;
-          await page.waitForTimeout(500);
-          return isSettled;
-        },
-        { timeout: ASYNC_UI_TIMEOUT_MS },
-      )
-      .toBe(true);
-    return last;
-  }
 
   async function dragPinOutOfView(page: Page, card: Locator) {
     await description(card).hover();
@@ -313,11 +297,15 @@ test.describe('v2 map and cards: hover, click, bare map (walk 4)', () => {
 
     await description(card).hover();
     await expect(page.locator('[data-map-link]')).toHaveCount(1);
-    await page.waitForTimeout(CAMERA_MOVE_MS);
+    await page.waitForTimeout(MAP_STAYS_STILL_MS);
     expect(await getSearchMapView(page)).toBe(view);
 
+    const scrolledFrom = await page.evaluate(() => window.scrollY);
     for (let turn = 0; turn < 15; turn++) await page.mouse.wheel(0, 500);
-    await page.waitForTimeout(CAMERA_MOVE_MS);
+    await expect
+      .poll(() => page.evaluate(() => window.scrollY))
+      .toBeGreaterThan(scrolledFrom);
+    await page.waitForTimeout(MAP_STAYS_STILL_MS);
     expect(await getSearchMapView(page)).toBe(view);
 
     await page.mouse.move(2, 2);
@@ -384,7 +372,7 @@ test.describe('v2 map and cards: hover, click, bare map (walk 4)', () => {
     await expect
       .poll(async () => String(await linkedPlace(page)))
       .not.toBe(main);
-    await page.waitForTimeout(CAMERA_MOVE_MS);
+    await page.waitForTimeout(MAP_STAYS_STILL_MS);
     expect(await getSearchMapView(page)).toBe(view);
   });
 });

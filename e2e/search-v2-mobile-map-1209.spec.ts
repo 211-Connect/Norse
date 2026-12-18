@@ -9,9 +9,14 @@ import {
   getSearchMap,
   getSearchMapView,
   LOCALE,
+  restingView,
   test,
 } from './helpers';
-import { SEARCH_NAV_TIMEOUT_MS, UI_SHELL_TIMEOUT_MS } from './timeouts';
+import {
+  ASYNC_UI_TIMEOUT_MS,
+  SEARCH_NAV_TIMEOUT_MS,
+  UI_SHELL_TIMEOUT_MS,
+} from './timeouts';
 
 /**
  * Walk notes 12-09 (mobile map view): at 390 the map view shows only the map,
@@ -21,7 +26,7 @@ import { SEARCH_NAV_TIMEOUT_MS, UI_SHELL_TIMEOUT_MS } from './timeouts';
 
 const tenant = getCurrentTenant();
 
-const MAP_REST_MS = 2500;
+const LIST_PLACE_TOLERANCE_PX = 5;
 const TWO_LINES_PX = 56;
 const ONE_ROW_PX = 56;
 
@@ -140,8 +145,25 @@ test.describe('v2 mobile map view at 390px', () => {
       .getByRole('button', { name: 'Map' })
       .click();
 
+  async function zoomInOnce(page: Page) {
+    const initial = await restingView(page);
+    await page.getByRole('button', { name: 'Zoom in' }).click();
+    await expect.poll(() => view(page)).not.toBe(initial);
+    return restingView(page);
+  }
+
+  async function restingTop(card: Locator) {
+    let last = Number.NaN;
+    await expect(async () => {
+      const previous = last;
+      last = (await card.boundingBox())!.y;
+      expect(last).toBe(previous);
+    }).toPass({ intervals: [500], timeout: ASYNC_UI_TIMEOUT_MS });
+    return last;
+  }
+
   async function tapPin(page: Page, selector: Locator) {
-    await page.waitForTimeout(MAP_REST_MS);
+    await restingView(page);
     const count = await selector.count();
     for (let index = 0; index < count; index++) {
       const box = await selector.nth(index).boundingBox();
@@ -163,26 +185,21 @@ test.describe('v2 mobile map view at 390px', () => {
     page,
   }) => {
     await openMapView(page);
-    await page.waitForTimeout(MAP_REST_MS);
-    await page.getByRole('button', { name: 'Zoom in' }).click();
-    await page.waitForTimeout(MAP_REST_MS);
-    const moved = await view(page);
+    const moved = await zoomInOnce(page);
     await toList(page);
     const card = page.getByTestId('result-rank').nth(8);
     await card.scrollIntoViewIfNeeded();
-    await page.waitForTimeout(MAP_REST_MS);
-    const place = (await card.boundingBox())!.y;
+    const place = await restingTop(card);
     await toMap(page);
-    await page.waitForTimeout(MAP_REST_MS);
-    expect(await view(page)).toBe(moved);
+    expect(await restingView(page)).toBe(moved);
     await toList(page);
     await expect(card).toBeAttached();
-    await page.waitForTimeout(MAP_REST_MS);
+    const placeAfter = await restingTop(card);
     test.fail(
       true,
       'Known failure 11.1: List, Map, List moves the list place down the page',
     );
-    expect(Math.abs((await card.boundingBox())!.y - place)).toBeLessThan(5);
+    expect(Math.abs(placeAfter - place)).toBeLessThan(LIST_PLACE_TOLERANCE_PX);
   });
 
   test('11.2 a tapped pin shows one popup with number, name, text and See more; tap off closes it', async ({
@@ -198,6 +215,7 @@ test.describe('v2 mobile map view at 390px', () => {
     await expect(
       popup(page).getByRole('link').or(popup(page).getByRole('button')),
     ).toHaveCount(1);
+    await restingView(page);
     const spot = await findBareMapSpot(page);
     await page.touchscreen.tap(spot.x, spot.y);
     await expect(popup(page)).toHaveCount(0);
@@ -221,13 +239,17 @@ test.describe('v2 mobile map view at 390px', () => {
     await expect(label).toBeVisible();
     const total = Number((await label.innerText()).match(/(\d+)\D*$/)![1]);
     expect(total).toBeGreaterThan(1);
-    await page.waitForTimeout(MAP_REST_MS);
+    await restingView(page);
     const next = page.getByTestId('pin-pager-next');
     const start = (await next.boundingBox())!;
-    const seen = new Set<string>();
-    for (let step = 0; step < total; step++) {
-      seen.add(await popup(page).getByTestId('pin-card-rank').innerText());
+    const rank = popup(page).getByTestId('pin-card-rank');
+    let current = await rank.innerText();
+    const seen = new Set<string>([current]);
+    for (let step = 1; step < total; step++) {
       await next.tap();
+      await expect(rank).not.toHaveText(current);
+      current = await rank.innerText();
+      seen.add(current);
       const now = (await next.boundingBox())!;
       expect(Math.abs(now.x - start.x)).toBeLessThan(2);
     }
@@ -238,12 +260,9 @@ test.describe('v2 mobile map view at 390px', () => {
     page,
   }) => {
     await openMapView(page);
-    await page.waitForTimeout(MAP_REST_MS);
-    await page.getByRole('button', { name: 'Zoom in' }).click();
-    await page.waitForTimeout(MAP_REST_MS);
+    await zoomInOnce(page);
     await tapPin(page, pinPoints(page));
-    await page.waitForTimeout(MAP_REST_MS);
-    const before = await view(page);
+    const before = await restingView(page);
     await popup(page)
       .getByRole('link')
       .or(popup(page).getByRole('button'))
@@ -255,19 +274,21 @@ test.describe('v2 mobile map view at 390px', () => {
     await expect(getSearchMap(page)).toBeVisible({
       timeout: SEARCH_NAV_TIMEOUT_MS,
     });
-    await page.waitForTimeout(MAP_REST_MS);
-    expect(await view(page)).toBe(before);
+    await expect
+      .poll(() => view(page), { timeout: ASYNC_UI_TIMEOUT_MS })
+      .toBe(before);
   });
 
-  test('11.5 scrolling keeps the search bar on top, a one-row question under it, and the header', async ({
+  const PAGE_SCROLL_STEPS = [200, 200, 1500, 3000, -400];
+
+  test('11.5 scrolling keeps the search bar on top and a one-row question under it', async ({
     page,
   }) => {
     await openMapView(page);
     await toList(page);
-    const header = page.locator('#app-header');
     const bar = page.getByTestId('search-sticky-bar');
     const question = page.getByTestId('refine-toggle').first();
-    for (const delta of [200, 200, 1500, 3000, -400]) {
+    for (const delta of PAGE_SCROLL_STEPS) {
       await page.evaluate((by) => window.scrollBy(0, by), delta);
       await expect(bar).toBeInViewport();
       await expect(question).toBeInViewport();
@@ -281,11 +302,19 @@ test.describe('v2 mobile map view at 390px', () => {
         })
         .toBeGreaterThanOrEqual(-1);
     }
+  });
+
+  test('11.5 scrolling keeps the header in view', async ({ page }) => {
+    await openMapView(page);
+    await toList(page);
+    for (const delta of PAGE_SCROLL_STEPS) {
+      await page.evaluate((by) => window.scrollBy(0, by), delta);
+    }
     test.fail(
       true,
       'Known failure 11.5: the phone header scrolls away (PHONE_LOGO_BAR_STAYS is false); rule d2612-b8b4 says it shrinks and stays',
     );
-    await expect(header).toBeInViewport();
+    await expect(page.locator('#app-header')).toBeInViewport();
   });
 
   test('11.7 the location row is one line on Map and in the search box, and not on List', async ({
