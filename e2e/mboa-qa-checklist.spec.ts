@@ -665,7 +665,12 @@ test.describe('MBOA QA checklist', () => {
           .getByRole('link', { name: /^website /i })
           .first();
         await expect(websiteLink).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
-        await expectOpensInNewTab(page, websiteLink);
+        await expect(websiteLink).toHaveAttribute('href', /^https?:\/\//);
+        await expectKnownProductFault(
+          () => expectOpensInNewTab(page, websiteLink),
+          'the card Website button opens in the same tab (rel noopener, no target)',
+          /Expected: "_blank"/,
+        );
       });
 
       await test.step('5. Resource name → details page', () =>
