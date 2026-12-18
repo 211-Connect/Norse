@@ -51,7 +51,9 @@ type BaseProps = {
   excludeEverywhere?: boolean;
   onUncommitted?: (typed: string) => void;
   onCommitted?: (value: string) => void;
-  commitRef?: MutableRefObject<(() => void) | null>;
+  commitRef?: MutableRefObject<((form?: HTMLFormElement) => void) | null>;
+  /** Kept true while the field holds typed text that is not a picked place yet. */
+  uncommittedRef?: MutableRefObject<boolean>;
 };
 
 // Integrated mode - uses global atoms and context
@@ -89,6 +91,7 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
     onUncommitted,
     onCommitted,
     commitRef,
+    uncommittedRef,
   } = props;
   const mode = props.mode || 'integrated';
   const isStandalone = mode === 'standalone';
@@ -200,7 +203,7 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
         ? firstPlaceIndex(everywhereIsFirst)
         : isStandalone
           ? 0
-          : globalCoords?.length === 2
+          : globalCoords?.length === 2 && !isTyping
             ? undefined
             : rankEverywhere
               ? firstPlaceIndex(everywhereIsFirst)
@@ -399,6 +402,9 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
       ? searchLocation
       : prevSearchLocation
     : searchLocation;
+  if (uncommittedRef) {
+    uncommittedRef.current = isTyping && shownText.trim().length > 0;
+  }
   const showInlineMyLocation = inline && !shownText.trim();
   const anchorToInput = !isStandalone && anchorList === 'input';
 
@@ -468,6 +474,12 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
         }
         placement={anchorToInput ? 'below' : 'auto'}
         waitForOptions={commitAfterLoad}
+        valueCommitted={
+          !isStandalone &&
+          !isTyping &&
+          Boolean(searchLocation) &&
+          globalCoords?.length === 2
+        }
         commitRef={commitRef}
       />
       {validationError && (

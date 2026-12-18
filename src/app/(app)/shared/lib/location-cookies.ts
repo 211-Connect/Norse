@@ -55,6 +55,32 @@ export function setLocationCookies(address: string, result: GeocodeResult) {
   setOptionalLocationCookie(USER_PREF_REGION_ID, result.region_id);
 }
 
+/**
+ * Saves the place a results URL names. The city, ZIP, county and country saved
+ * with the last picked place are dropped when the URL (back, forward, a shared
+ * link) names another one: they would describe the wrong place.
+ */
+export function syncUrlLocationCookies({
+  location,
+  coordinates,
+  region,
+}: {
+  location: string;
+  coordinates: number[];
+  region: string;
+}) {
+  const coords = coordinates.length === 2 ? coordinates.join(',') : '';
+  const isSavedPlace =
+    coords !== '' &&
+    getCookie(USER_PREF_COORDS, COOKIE_OPTIONS) === coords &&
+    (getCookie(USER_PREF_REGION_ID, COOKIE_OPTIONS) ?? '') === region;
+
+  if (!isSavedPlace) clearLocationCookies();
+  setOptionalLocationCookie(USER_PREF_COORDS, coords);
+  setCookie(USER_PREF_LOCATION, location, COOKIE_OPTIONS);
+  setOptionalLocationCookie(USER_PREF_REGION_ID, region);
+}
+
 export type LocationCookieSnapshot = Partial<
   Record<(typeof LOCATION_COOKIE_KEYS)[number], string>
 >;
