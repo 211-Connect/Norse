@@ -123,6 +123,17 @@ export const MAP_ZOOM_TO_CITY_TIMEOUT_MS = parseEnvMs(
 );
 
 /**
+ * Wheel-zooming the search map on to street level (zoom 15): from a whole
+ * state that is nine or more steps, at about 4 seconds each on a CI runner.
+ *
+ * @see E2E_MAP_ZOOM_TO_STREET_TIMEOUT_MS
+ */
+export const MAP_ZOOM_TO_STREET_TIMEOUT_MS = parseEnvMs(
+  process.env.E2E_MAP_ZOOM_TO_STREET_TIMEOUT_MS,
+  90_000,
+);
+
+/**
  * Making a printable guide: the guide dialog's server action runs every
  * section's searches in Norse-API, then the browser renders the PDF. A few
  * seconds uncached; ready-made guides come from the cache (docs/guides.md).

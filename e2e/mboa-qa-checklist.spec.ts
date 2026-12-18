@@ -610,22 +610,22 @@ test.describe('MBOA QA checklist', () => {
         ).toContainText(MBOA_DULUTH_ADDRESS.city.split(',')[0]);
       });
 
-      await test.step('14. Check "Community Alternative Care (CAC) Waiver"', async () => {
+      await test.step('14. Check "Some waiver payments accepted" (Payment)', async () => {
         const total = await getResultTotalNumber(page);
         await applyFilterAndExpectCountMatches(
           page,
-          MBOA_FILTERS.cacWaiver,
+          MBOA_FILTERS.waiverPayments,
           total,
         );
       });
 
-      await test.step('15. Open the result → CAC Waiver under "Other Information"', async () => {
+      await test.step('15. Open the result → waiver payments under "Other Information"', async () => {
         await openResultDetails(
           page,
           page.getByTestId('resource-link').first(),
         );
         await expect(page.locator('main')).toContainText(
-          /Other Information[\s\S]*Community Alternative Care \(CAC\) Waiver/,
+          /Other Information[\s\S]*Some waiver payments accepted/,
         );
       });
     });
@@ -645,19 +645,19 @@ test.describe('MBOA QA checklist', () => {
       await test.step('3. First result → a "What\'s Here" taxonomy link', () =>
         followTaxonomyLink(page, firstCardTaxonomyLinks(page).first()));
 
-      await test.step("4. A result's website URL opens in a new tab", async () => {
-        const websiteLink = page
-          .locator('[data-component-id="website"] a[href^="http"]')
-          .first();
+      await test.step("4. A result's Website button links to its site", async () => {
+        // Opens in the same tab; the details page's website link (step 6)
+        // is the one that opens a new one.
+        const websiteLink = getCardWebsiteLinks(page).first();
         await expect(websiteLink).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
-        await expectOpensInNewTab(page, websiteLink);
+        await expect(websiteLink).toHaveAttribute('href', /^https?:\/\//);
       });
 
       await test.step('5. Resource name → details page', () =>
         openResultDetails(
           page,
           getResultCards(page)
-            .filter({ has: page.locator('[data-component-id="website"] a') })
+            .filter({ has: getCardWebsiteLinks(page) })
             .first()
             .getByTestId('resource-link'),
         ));
@@ -846,7 +846,6 @@ test.describe('MBOA QA checklist', () => {
           'serviceName',
           'address',
           'phone',
-          'website',
           'description',
           'categories',
           'actionButtons',
@@ -929,6 +928,16 @@ async function applyFilterAndExpectCountMatches(
   const total = await getResultTotalNumber(page);
   expect(total).toBe(shownCount);
   expect(total).toBeLessThan(previousTotal);
+}
+
+/**
+ * The cards' "Website" buttons that have a link. MBOA's card layout has no
+ * website line; the details page does.
+ */
+function getCardWebsiteLinks(page: Page) {
+  return page
+    .locator('[data-component-id="actionButtons"]')
+    .getByRole('link', { name: /^Website/ });
 }
 
 /** Asserts `<html lang>` reflects the selected language. */

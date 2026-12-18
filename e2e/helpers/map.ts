@@ -4,6 +4,7 @@ import {
   ASYNC_UI_TIMEOUT_MS,
   MAP_PINS_LOAD_TIMEOUT_MS,
   MAP_ZOOM_TO_CITY_TIMEOUT_MS,
+  MAP_ZOOM_TO_STREET_TIMEOUT_MS,
   PRESENCE_PROBE_TIMEOUT_MS,
   UI_SHELL_TIMEOUT_MS,
 } from '../timeouts';
@@ -96,7 +97,12 @@ const WHEEL_STEP_PX = 2000;
  * around zoom 5, so it takes several steps. Each step waits only for the map
  * to settle at a higher zoom (a step the map drops is simply repeated).
  */
-async function zoomInTo(page: Page, point: Locator, minZoom: number) {
+async function zoomInTo(
+  page: Page,
+  point: Locator,
+  minZoom: number,
+  timeout: number,
+) {
   await expect(async () => {
     const zoom = await getSearchMapNumber(page, 'data-zoom');
     if (zoom >= minZoom) return;
@@ -114,7 +120,8 @@ async function zoomInTo(page: Page, point: Locator, minZoom: number) {
     expect(await getSearchMapNumber(page, 'data-zoom')).toBeGreaterThanOrEqual(
       minZoom,
     );
-  }).toPass({ timeout: MAP_ZOOM_TO_CITY_TIMEOUT_MS });
+    // No pause between steps: each one already waits for the map to settle.
+  }).toPass({ timeout, intervals: [0] });
 }
 
 /**
@@ -122,7 +129,7 @@ async function zoomInTo(page: Page, point: Locator, minZoom: number) {
  * show its count.
  */
 export async function zoomInUntilCountsShow(page: Page, point: Locator) {
-  await zoomInTo(page, point, getCountsMinZoom());
+  await zoomInTo(page, point, getCountsMinZoom(), MAP_ZOOM_TO_CITY_TIMEOUT_MS);
 
   await expect
     .poll(() => getSearchMapNumber(page, 'data-shown-counts'), {
@@ -139,7 +146,7 @@ const STREET_ZOOM = 15;
 
 /** Zooms in over `point` until no neighbouring circle covers it. */
 export async function zoomInToStreet(page: Page, point: Locator) {
-  await zoomInTo(page, point, STREET_ZOOM);
+  await zoomInTo(page, point, STREET_ZOOM, MAP_ZOOM_TO_STREET_TIMEOUT_MS);
 }
 
 /**
