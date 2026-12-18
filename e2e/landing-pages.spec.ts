@@ -67,7 +67,9 @@ test.describe('Landing pages', () => {
       expect(new URL((await getCanonicalHref(page))!).pathname).toBe(path);
       const hreflang = await getHreflangHrefs(page);
       expect(new URL(hreflang['x-default']).pathname).toBe(path);
-      expect(Object.keys(hreflang).length).toBeGreaterThan(2);
+      // `x-default` plus each of the tenant's languages for search engines,
+      // which may be English alone (docs/landing-pages.md).
+      expect(Object.keys(hreflang).length).toBeGreaterThanOrEqual(2);
 
       await expect(page.locator('#search-container')).toBeVisible({
         timeout: UI_SHELL_TIMEOUT_MS,
