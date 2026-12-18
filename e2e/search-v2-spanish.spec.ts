@@ -60,7 +60,7 @@ function textKey(locale: string, file: string, key: string): string {
 const SPANISH_TEXTS = allTexts(SPANISH);
 const ENGLISH_TEXTS = allTexts('en');
 
-const KNOWN_ENGLISH_LEFTOVERS = ['Accessibility', 'Close', 'Edit'];
+const KNOWN_ENGLISH_LEFTOVERS = ['Accessibility', 'Close', 'Edit', 'List'];
 
 function url(path: string, locale = SPANISH): string {
   const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
@@ -175,9 +175,32 @@ async function apiAnswer(
   return response.json();
 }
 
-function expectLeftoversOnly(found: string[], known: string[]) {
+const MIN_SPANISH_ANCHORS = 3;
+
+async function expectSpanishAnchor(page: Page) {
+  await expect
+    .poll(
+      async () =>
+        new Set(
+          (await visibleTexts(page)).filter(
+            (text) => SPANISH_TEXTS.has(text) && !ENGLISH_TEXTS.has(text),
+          ),
+        ).size,
+      {
+        message:
+          'visible texts that exist only in the Spanish text file (the page is in Spanish and not empty)',
+        timeout: UI_SHELL_TIMEOUT_MS,
+      },
+    )
+    .toBeGreaterThanOrEqual(MIN_SPANISH_ANCHORS);
+}
+
+async function expectNoEnglishLeftover(page: Page) {
+  await expectSpanishAnchor(page);
   expect(
-    found.filter((text) => !known.includes(text)),
+    (await englishLeftovers(page)).filter(
+      (text) => !KNOWN_ENGLISH_LEFTOVERS.includes(text),
+    ),
     'visible English text that the Spanish text file has in Spanish',
   ).toEqual([]);
 }
@@ -187,6 +210,10 @@ async function expectKnownLeftoverGone(
   text: string,
   reason: string,
 ) {
+  await expectSpanishAnchor(page);
+  expect(await visibleTexts(page), 'the English text is on the page').toContain(
+    text,
+  );
   test.fail(true, `Known failure (product): ${reason}`);
   expect(await visibleTexts(page)).not.toContain(text);
 }
@@ -201,7 +228,7 @@ test.describe('10.1 /es comida at 1280px', () => {
     await page.goto(url(''));
     await waitForSpanishPage(page);
     await expect(page.getByTestId('search-trigger').first()).toBeVisible();
-    expectLeftoversOnly(await englishLeftovers(page), KNOWN_ENGLISH_LEFTOVERS);
+    await expectNoEnglishLeftover(page);
   });
 
   test('results: labels equal the Spanish text file; question and cards equal the API answer', async ({
@@ -283,10 +310,7 @@ test.describe('10.1 /es comida at 1280px', () => {
     });
 
     await test.step('no English leftover from the text files', async () => {
-      expectLeftoversOnly(
-        await englishLeftovers(page),
-        KNOWN_ENGLISH_LEFTOVERS,
-      );
+      await expectNoEnglishLeftover(page);
     });
   });
 
@@ -307,7 +331,7 @@ test.describe('10.1 /es comida at 1280px', () => {
         })
         .first(),
     ).toBeVisible();
-    expectLeftoversOnly(await englishLeftovers(page), KNOWN_ENGLISH_LEFTOVERS);
+    await expectNoEnglishLeftover(page);
   });
 
   test('question on /find: Ir a los resultados from the text file and the API stem', async ({
@@ -322,7 +346,7 @@ test.describe('10.1 /es comida at 1280px', () => {
         name: textKey(SPANISH, 'common', 'v2_skip_to_results'),
       }),
     ).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
-    expectLeftoversOnly(await englishLeftovers(page), KNOWN_ENGLISH_LEFTOVERS);
+    await expectNoEnglishLeftover(page);
   });
 });
 
@@ -387,6 +411,24 @@ test.describe('10.1 known failures: English on the Spanish pages', () => {
       'Known failure (product): the question shows the English "Show more (N)" and "None of these"; both strings are in the code, not in a text file',
     );
     await expect(box).not.toContainText(/show more|none of these/i);
+  });
+});
+
+test.describe('10.1 known failure on the phone: English List on the Spanish results', () => {
+  test.use({ viewport: PHONE });
+  test.setTimeout(120_000);
+
+  test('results: the List view switch is Spanish', async ({ page }) => {
+    await page.goto(url(`search?query=comida&${placeParams()}`));
+    await waitForSearchResultsSettled(page);
+    await expect(page.getByTestId('resource-link').first()).toBeVisible({
+      timeout: SEARCH_NAV_TIMEOUT_MS,
+    });
+    await expectKnownLeftoverGone(
+      page,
+      'List',
+      'the phone view switch shows the English word List on a Spanish page',
+    );
   });
 });
 
@@ -458,9 +500,11 @@ for (const viewport of [PHONE, DESKTOP]) {
           before.get(key),
         );
       }
-      const answer = await apiAnswer(page, 'comida', SPANISH);
-      expect(answer.clarification.questions.length).toBeGreaterThan(0);
       await expect(page.locator('html')).toHaveAttribute('lang', /^es/);
+      await expect(question(page).first()).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await expectNoEnglishLeftover(page);
     });
   });
 }
@@ -485,9 +529,14 @@ test.describe('10.3 /es crisis at 390px', () => {
     await expect(card).toContainText(
       textKey(SPANISH, 'common', 'v2_crisis_card_title'),
     );
+    expect(
+      textKey(SPANISH, 'common', 'v2_crisis_card_title'),
+      'the Spanish crisis title differs from the English one',
+    ).not.toBe(textKey('en', 'common', 'v2_crisis_card_title'));
     const english: Locator = card.getByText(
       textKey('en', 'common', 'v2_crisis_card_title'),
     );
     await expect(english).toHaveCount(0);
+    await expectSpanishAnchor(page);
   });
 });
