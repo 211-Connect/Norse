@@ -385,10 +385,14 @@ test.describe('Search Filters', () => {
       const selectedFilterIds = await getSelectedFilterIds(page);
       expect(selectedFilterIds.length).toBeGreaterThan(0);
 
+      await expect
+        .poll(() => decodeURIComponent(page.url()), {
+          timeout: SEARCH_NAV_TIMEOUT_MS,
+        })
+        .toContain('filters[');
+
       const resultsAfter = await getResultTotalNumber(page);
       expect(resultsAfter).toBeLessThanOrEqual(resultsBefore);
-
-      expect(decodeURIComponent(page.url())).toContain('filters[');
     });
   }
 });

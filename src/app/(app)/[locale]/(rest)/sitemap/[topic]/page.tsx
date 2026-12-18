@@ -24,12 +24,14 @@ type Props = { params: Promise<{ locale: string; topic: string }> };
 /** One topic's part of the HTML sitemap, for `/sitemap` past the link limit. */
 const getTopicSitemap = cache(async (locale: string, slug: string) => {
   const data = await getHtmlSitemap(locale);
+  const { sitemap } = data;
+  if (!sitemap) notFound();
   const topic = data.topics.find((t) => t.slug === slug);
   if (!topic) {
     // An old slug (308) or another locale's (307, the language switcher
     // keeps the path).
     const target = topicSlugTarget(
-      data.sitemap,
+      sitemap,
       await getLandingTopicSlugs(data.appConfig.tenantId),
       slug,
       data.linkLocale,
@@ -45,7 +47,7 @@ const getTopicSitemap = cache(async (locale: string, slug: string) => {
     }
     notFound();
   }
-  return { ...data, topic };
+  return { ...data, sitemap, topic };
 });
 
 export const generateMetadata = async ({

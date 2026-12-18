@@ -3,12 +3,18 @@
 import { useCallback, useMemo, useState } from 'react';
 
 import { UNSTATED } from '@/app/(app)/features/search/intent';
+import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 
-import { type RequestedFilters, requestStillOpen } from './filter-request';
+import {
+  filterView,
+  type RequestedFilters,
+  requestStillOpen,
+} from './filter-request';
 import { ActiveFilters } from './types';
 import { useSearchResultsNavigation } from './use-search-results-navigation';
 
 export function useFilterActions() {
+  const v2 = useAppConfig().featureFlags.enableV2Api;
   const { isPending, searchParamsObject, updateSearch } =
     useSearchResultsNavigation();
 
@@ -21,7 +27,12 @@ export function useFilterActions() {
 
   const open = requestStillOpen(requested, urlKey);
   if (open !== requested) setRequested(open);
-  const activeFilters = open ? open.filters : urlFilters;
+  const { activeFilters, optionsLocked } = filterView({
+    v2,
+    open,
+    urlFilters,
+    isPending,
+  });
 
   const applyFilters = useCallback(
     (newFilters?: ActiveFilters) => {
@@ -54,6 +65,7 @@ export function useFilterActions() {
   return {
     isPending,
     activeFilters,
+    optionsLocked,
     applyFilters,
     toggleFilter,
   };

@@ -108,6 +108,7 @@ export function EmergencyBox({
   question,
   hotlines,
   soft = false,
+  slim = false,
   busy = false,
   onAnswer,
   onSkip,
@@ -117,6 +118,7 @@ export function EmergencyBox({
   question?: Question;
   hotlines?: V2Hotline[];
   soft?: boolean;
+  slim?: boolean;
   busy?: boolean;
   onAnswer?: (answer: Answer) => void;
   onSkip?: () => void;
@@ -134,28 +136,39 @@ export function EmergencyBox({
     return (
       <section
         aria-label={t('v2_emergency_help', 'Emergency help')}
-        className="flex flex-col gap-2 rounded-lg border border-orange-600 bg-orange-50 p-3 md:gap-3 md:p-4"
+        className={cn(
+          'flex rounded-lg border-[1.5px] border-[#d98c8c] bg-white px-2',
+          slim
+            ? 'items-center gap-2 py-1'
+            : 'flex-col gap-2 py-3 md:gap-3 md:p-4',
+        )}
         data-testid="crisis-prompt"
         role="status"
       >
         <h2
           id={headingId}
           tabIndex={-1}
-          className="text-base font-semibold text-orange-900 outline-none md:text-xl"
+          className={cn(
+            'font-semibold outline-none',
+            slim ? 'mr-auto text-sm' : 'text-lg',
+          )}
         >
           {prompt.title}
         </h2>
         <div
           role="group"
           aria-labelledby={headingId}
-          className="grid grid-cols-2 gap-2 md:flex md:flex-wrap"
+          className={cn(slim ? 'flex gap-2' : 'grid grid-cols-2 gap-2')}
         >
           {prompt.actions.map((action) => (
             <Button
               variant="outline"
               key={action.testId}
               type="button"
-              className="h-auto min-h-11 min-w-0 justify-start rounded-lg border-orange-600 bg-white px-3 py-2 text-left text-sm whitespace-normal text-orange-900 hover:bg-orange-100 hover:text-orange-900"
+              className={cn(
+                'h-auto min-w-0 rounded-md border-0 bg-gray-100 px-3 py-2 text-base whitespace-normal shadow-none hover:bg-gray-200',
+                slim ? 'min-h-11' : 'min-h-12',
+              )}
               data-testid={action.testId}
               onClick={action.onClick}
             >

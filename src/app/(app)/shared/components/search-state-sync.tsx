@@ -1,6 +1,6 @@
 'use client';
 
-import { deleteCookie, setCookie } from 'cookies-next';
+import { deleteCookie } from 'cookies-next';
 import { useEffect, useMemo } from 'react';
 
 import { useHydrateAndSyncAtoms } from '../hooks/use-hydrate-and-sync-atoms';
@@ -15,6 +15,7 @@ import {
   USER_PREF_REGION_ID,
 } from '../lib/constants';
 import { isRegionId } from '@/types/areaSearch';
+import { syncUrlLocationCookies } from '../lib/location-cookies';
 import { searchTermFromUrl } from '../lib/search-term-from-url';
 import { validateCoordsString } from '../lib/validators';
 import { DEFAULT_SEARCH_STATE, searchAtom } from '../store/search';
@@ -131,28 +132,16 @@ export function SearchStateSync({ cookies, search }: SearchStateSyncProps) {
   ]);
 
   useEffect(() => {
-    if (urlCoords) {
-      const parsed = parseCoords(decodeURIComponent(urlCoords));
-      if (parsed.length) {
-        setCookie(USER_PREF_COORDS, parsed.join(','), { path: '/' });
-      }
+    if (urlLocation && !fixedLocation) {
+      syncUrlLocationCookies({
+        location: decodeURIComponent(urlLocation),
+        coordinates: parseCoords(decodeURIComponent(urlCoords)),
+        region: urlRegion,
+      });
     } else if (cookieCoords && !validateCoordsString(cookieCoords)) {
       deleteCookie(USER_PREF_COORDS, { path: '/' });
     }
-  }, [urlCoords, cookieCoords]);
-
-  useEffect(() => {
-    if (urlLocation && !fixedLocation) {
-      setCookie(USER_PREF_LOCATION, decodeURIComponent(urlLocation), {
-        path: '/',
-      });
-      if (urlRegion) {
-        setCookie(USER_PREF_REGION_ID, urlRegion, { path: '/' });
-      } else {
-        deleteCookie(USER_PREF_REGION_ID, { path: '/' });
-      }
-    }
-  }, [urlLocation, urlRegion, fixedLocation]);
+  }, [urlLocation, urlCoords, urlRegion, fixedLocation, cookieCoords]);
 
   const atomValues = useMemo(
     () =>

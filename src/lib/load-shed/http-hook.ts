@@ -4,20 +4,31 @@ import http from 'node:http';
 import { parseHost } from '@/app/(app)/shared/utils/parseHost';
 import { botOfUserAgent } from '@/lib/bot-policy/user-agent';
 import { isTelemetryReady, norseMeter } from '@/lib/telemetry/meter';
+import { pageRouteGroup } from '@/lib/telemetry/page-route';
+import {
+  type RequestRecord,
+  recordRequest,
+  requestOutcomeOf,
+} from '@/lib/telemetry/requests';
 
+import { botLaneOf } from './bot-lane';
 import { BUSY_TEXT, busyHeaders, renderBusyPage } from './busy-page';
 import {
+  type BotLane,
+  botRouteOf,
   isLimitedMethod,
   loadShedRouteOf,
   normalizedBasePath,
   readLoadShedLimits,
+  stripBasePath,
 } from './config';
 import { type ConcurrencyLimiter, createConcurrencyLimiter } from './limiters';
 import { type LoadShedLimit, reportLoadShed } from './report';
 import { type LoadShedTenant, tenantForHost } from './tenant-registry';
 
 /**
- * The per-tenant concurrency limit, at the HTTP level: the only place that
+ * The concurrency limits (per tenant for people, per lane for named bots)
+ * and the request counts, at the HTTP level: the only place that
  * sees both when a request arrives and when its response is finished
  * (`close`), whether it ends normally, errors or the client goes away.
  * Installed once per process from `register()` (instrumentation.ts), only
@@ -25,7 +36,13 @@ import { type LoadShedTenant, tenantForHost } from './tenant-registry';
  */
 
 export interface LoadShedHandlerOptions {
-  limiter: ConcurrencyLimiter;
+  /** People and unnamed clients, per tenant; absent = off. */
+  limiter?: ConcurrencyLimiter;
+  /**
+   * Named bots, one key per lane across all tenants. They take no tenant
+   * slot; a lane without a limiter is off and its bots count as people.
+   */
+  botLimiters?: Partial<Record<BotLane, ConcurrencyLimiter>>;
   tenantForHost: (host: string) => LoadShedTenant | undefined;
   onShed: (
     limit: LoadShedLimit,
@@ -34,6 +51,8 @@ export interface LoadShedHandlerOptions {
     crawler?: string,
   ) => void;
   basePath: string;
+  /** Called once per page or search API request, when its response closes. */
+  onRequest?: (record: RequestRecord) => void;
 }
 
 /** True for client-side navigations and prefetches (React Server Components). */
@@ -64,31 +83,64 @@ export function writeBusyResponse(
  */
 export function createLoadShedHandler({
   limiter,
+  botLimiters = {},
   tenantForHost: lookup,
   onShed,
   basePath,
+  onRequest,
 }: LoadShedHandlerOptions) {
   return function handle(req: IncomingMessage, res: ServerResponse): boolean {
     try {
       if (!isLimitedMethod(req.method)) return false;
       const pathname = (req.url ?? '/').split('?', 1)[0];
-      const route = loadShedRouteOf(pathname, basePath);
-      if (!route) return false;
+      // Cheap exit for assets and API calls, before reading the User-Agent.
+      const botRoute = botRouteOf(pathname, basePath);
+      if (!botRoute) return false;
 
+      const userAgent = req.headers['user-agent'];
+      const bot = botOfUserAgent(
+        typeof userAgent === 'string' ? userAgent : undefined,
+      );
       const host = parseHost(String(req.headers.host ?? ''));
-      const tenant = lookup(host);
-      const key = tenant?.tenantId ?? `host:${host}`;
 
-      const release = limiter.tryAcquire(key);
+      // Before any limit, so a refused request is counted too.
+      let busy = false;
+      if (onRequest) {
+        res.once('close', () => {
+          // Looked up now: the proxy may have resolved the tenant meanwhile.
+          const tenantId = lookup(host)?.tenantId;
+          onRequest({
+            crawler: bot,
+            tenant: tenantId ? { id: tenantId, host } : undefined,
+            routeGroup: pageRouteGroup(stripBasePath(pathname, basePath)),
+            outcome: requestOutcomeOf(res.statusCode, {
+              busy,
+              finished: res.writableFinished,
+            }),
+          });
+        });
+      }
+
+      const lane = bot ? botLaneOf(bot) : undefined;
+      const laneLimiter = lane && botLimiters[lane];
+      const route = laneLimiter
+        ? botRoute
+        : loadShedRouteOf(pathname, basePath);
+      const active = laneLimiter ?? limiter;
+      if (!route || !active) return false;
+
+      const tenant = lookup(host);
+      const key =
+        laneLimiter && lane ? lane : (tenant?.tenantId ?? `host:${host}`);
+
+      const release = active.tryAcquire(key);
       if (!release) {
-        // The bot is only named for the "Busy" counts: the concurrency
-        // limit itself is shared by everyone on the tenant.
-        const userAgent = req.headers['user-agent'];
+        busy = true;
         onShed(
-          'concurrency',
+          laneLimiter ? 'bot_concurrency' : 'concurrency',
           tenant?.tenantId,
           host,
-          botOfUserAgent(typeof userAgent === 'string' ? userAgent : undefined),
+          bot,
         );
         writeBusyResponse(
           req,
@@ -110,7 +162,10 @@ export function createLoadShedHandler({
 const INSTALLED_KEY = Symbol.for('norse.loadShed.httpHookInstalled');
 type GlobalWithHook = typeof globalThis & { [INSTALLED_KEY]?: boolean };
 
-function observeInFlight(limiter: ConcurrencyLimiter): () => void {
+function observeInFlight(
+  limiter: ConcurrencyLimiter | undefined,
+  botLimiters: Partial<Record<BotLane, ConcurrencyLimiter>>,
+): () => void {
   let registered = false;
   return () => {
     if (registered || !isTelemetryReady()) return;
@@ -122,10 +177,19 @@ function observeInFlight(limiter: ConcurrencyLimiter): () => void {
             'Limited page requests in flight per tenant on this instance',
         })
         .addCallback((result) => {
-          for (const [tenant, count] of limiter.inFlight()) {
+          for (const [tenant, count] of limiter?.inFlight() ?? []) {
             result.observe(count, {
               tenant: tenant.startsWith('host:') ? 'unknown' : tenant,
             });
+          }
+        });
+      norseMeter()
+        .createObservableGauge('norse.load_shed.bots_in_flight', {
+          description: 'Named bot requests in flight per lane on this instance',
+        })
+        .addCallback((result) => {
+          for (const [lane, laneLimiter] of Object.entries(botLimiters)) {
+            result.observe(laneLimiter.inFlight().get(lane) ?? 0, { lane });
           }
         });
     } catch {
@@ -136,23 +200,33 @@ function observeInFlight(limiter: ConcurrencyLimiter): () => void {
 
 /**
  * Wraps `http.Server.prototype.emit` so every `request` event passes the
- * concurrency limit first. Idempotent. Does nothing when the limit is 0.
+ * concurrency limits first, and is counted when it ends. Idempotent. Still
+ * counts when every limit is 0.
  */
 export function installLoadShedHook(): void {
   const store = globalThis as GlobalWithHook;
   if (store[INSTALLED_KEY]) return;
   store[INSTALLED_KEY] = true;
 
-  const { maxConcurrentPerTenant } = readLoadShedLimits();
-  if (maxConcurrentPerTenant <= 0) return;
+  const { maxConcurrentPerTenant, botLanes } = readLoadShedLimits();
+  const limiterFor = (max: number) =>
+    max > 0 ? createConcurrencyLimiter(max) : undefined;
+  const limiter = limiterFor(maxConcurrentPerTenant);
+  const searchEngine = limiterFor(botLanes.search_engine.maxConcurrent);
+  const otherBots = limiterFor(botLanes.bot.maxConcurrent);
 
-  const limiter = createConcurrencyLimiter(maxConcurrentPerTenant);
-  const ensureGauge = observeInFlight(limiter);
+  const botLimiters = {
+    ...(searchEngine && { search_engine: searchEngine }),
+    ...(otherBots && { bot: otherBots }),
+  };
+  const ensureGauge = observeInFlight(limiter, botLimiters);
   const handle = createLoadShedHandler({
     limiter,
+    botLimiters,
     tenantForHost,
     onShed: reportLoadShed,
     basePath: normalizedBasePath(),
+    onRequest: recordRequest,
   });
 
   const originalEmit = http.Server.prototype.emit;

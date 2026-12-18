@@ -422,7 +422,7 @@ export function getLocationBelowSearch(page: Page) {
       .first();
   }
   return page
-    .locator('#filter-panel')
+    .locator('#filter-panel, [data-testid="map-location-card"]')
     .getByRole('button', { name: /^(add my location|change location:)/i })
     .first();
 }
