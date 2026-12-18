@@ -714,7 +714,15 @@ test.describe('Favorites Feature (Authenticated)', () => {
       await context.close();
     }
   });
+});
 
+test.describe('Favorites Feature (Authenticated, large synced lists)', () => {
+  test.skip(
+    !hasAuth,
+    'Skipped — no test credentials (set TEST_USER_PASSWORD; TEST_USER_EMAIL is derived from fixtures when E2E_TENANT_KEY/E2E_TENANT_ENV are set)',
+  );
+
+  const runId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   const SYNCED_LIST_NAME = 'My New List';
   const LARGE_SYNC_SIZES = [50, 100];
   const MORE_QUERIES = ['housing', 'shelter', 'health', 'clothing', 'legal'];
