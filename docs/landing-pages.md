@@ -709,6 +709,14 @@ The HTML of a page is not cached by a CDN, because a page served from the CDN
 would skip the Arcjet check. New memory caches need a `MEMORY_CACHE_LIMITS`
 entry ([caching.md](caching.md)).
 
+**When the CMS fails.** The version is asked from the CMS once a minute per
+instance. If that fails, the last known one is used (`withLastKnownVersion`,
+`server/landing-data.ts`; kept in memory and in Redis as
+`landing_version_last:<tenant>` for a day), so every page, sitemap and topic
+list already in Redis keeps working, and the CMS is asked again a minute
+later. A page not in Redis yet still needs the CMS and answers a 500, which
+crawlers retry.
+
 ## Count job
 
 `warmLandingPages` (`src/payload/jobs/warmLandingPages.ts`, service
