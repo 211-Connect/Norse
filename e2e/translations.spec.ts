@@ -73,6 +73,13 @@ test.describe('Language Persistence And Results Button', () => {
     expect(r2TitlesEnglish.length).toBeGreaterThan(0);
 
     const selectedInEnglish = await getSelectedFilterIds(page);
+    const filtersInEnglish = selectedFilterParams(page);
+    if (isV2SearchEnabled()) {
+      expect(
+        filtersInEnglish.length,
+        'the URL carries the selected filters',
+      ).toBeGreaterThan(0);
+    }
     test.skip(
       selectedInEnglish.length < 2,
       'Need at least two selected filters for persistence checks in this environment.',
@@ -98,8 +105,13 @@ test.describe('Language Persistence And Results Button', () => {
     }
 
     const selectedInSpanish = await getSelectedFilterIds(page);
+    const filtersInSpanish = selectedFilterParams(page);
     await closeFilters(page);
-    expect(selectedInSpanish).toEqual(selectedInEnglish);
+    if (isV2SearchEnabled()) {
+      expect(filtersInSpanish).toEqual(filtersInEnglish);
+    } else {
+      expect(selectedInSpanish).toEqual(selectedInEnglish);
+    }
 
     const resultTotalTextEs = await getResultTotalText(page);
     await expectTotalTextInLocale(resultTotalTextEs, 'es');
@@ -116,8 +128,13 @@ test.describe('Language Persistence And Results Button', () => {
     expect(r2BackInEnglish).toBe(r2);
 
     const selectedBackInEnglish = await getSelectedFilterIds(page);
+    const filtersBackInEnglish = selectedFilterParams(page);
     await closeFilters(page);
-    expect(selectedBackInEnglish).toEqual(selectedInEnglish);
+    if (isV2SearchEnabled()) {
+      expect(filtersBackInEnglish).toEqual(filtersInEnglish);
+    } else {
+      expect(selectedBackInEnglish).toEqual(selectedInEnglish);
+    }
 
     const resultTotalTextEnAgain = await getResultTotalText(page);
     await expectTotalTextInLocale(resultTotalTextEnAgain, 'en');
@@ -241,6 +258,13 @@ test.describe('Language Persistence And Results Button', () => {
 });
 
 /** Number of path segments equal to `locale` (base-path agnostic). */
+function selectedFilterParams(page: Page): string[] {
+  return [...new URL(page.url()).searchParams.entries()]
+    .filter(([key]) => key.startsWith('filters['))
+    .map(([key, value]) => `${key}=${value}`)
+    .sort();
+}
+
 async function searchWithFacets(page: Page) {
   const { taxonomy, broadQuery } = getCurrentTenant();
   await performSearch(
