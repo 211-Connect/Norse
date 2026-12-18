@@ -1,9 +1,13 @@
 import { baseURL } from '../playwright.config';
+import { getCurrentTenant } from './fixtures/tenants';
 import {
-  getCurrentTenant,
-  isV2SearchEnabledForCurrentTenant,
-} from './fixtures/tenants';
-import { expect, LOCALE, test, waitForSearchResultsSettled } from './helpers';
+  expect,
+  expectWalkStateKept,
+  isV2SearchEnabled,
+  LOCALE,
+  test,
+  waitForSearchResultsSettled,
+} from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 /** Crisis layout: 911 and 988, the Not a crisis button under them, and the refine questions at once. */
@@ -26,10 +30,7 @@ for (const viewport of [
   { width: 1280, height: 800 },
 ]) {
   test.describe(`at ${viewport.width}px`, () => {
-    test.skip(
-      !isV2SearchEnabledForCurrentTenant(),
-      'Needs a tenant with version2Enabled',
-    );
+    test.skip(!isV2SearchEnabled(), 'This site runs v1 search');
     test.use({ viewport });
 
     test('a crisis query shows 911, 988, Not a crisis under them and the questions together', async ({
@@ -57,6 +58,7 @@ for (const viewport of [
         timeout: SEARCH_NAV_TIMEOUT_MS,
       });
       await expect(card).toBeVisible();
+      await expectWalkStateKept(page);
     });
 
     test('Not a crisis leaves the crisis card and keeps the questions', async ({
