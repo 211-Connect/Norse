@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 import {
+  parseAppConfig,
   parseFeatureFlags,
   parseQueryPlaceholder,
 } from '../e2e/helpers/live-config';
@@ -53,5 +54,22 @@ describe('search box placeholder', () => {
         'Food, housing, etc...',
       );
     }
+  });
+});
+
+describe('app config', () => {
+  const flightPage = (value: unknown) =>
+    `<script>self.__next_f.push([1,${JSON.stringify(JSON.stringify(value))}])</script>`;
+
+  test('keeps quotes and braces inside text values', () => {
+    const appConfig = { a: 'say "hi" {x}', nested: { b: 1 } };
+    assert.deepEqual(
+      parseAppConfig(flightPage({ appConfig, y: 2 })),
+      appConfig,
+    );
+  });
+
+  test('a page without the config fails instead of guessing', () => {
+    assert.throws(() => parseAppConfig('<h1>Busy</h1>'), /appConfig/);
   });
 });

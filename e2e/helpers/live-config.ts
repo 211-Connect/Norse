@@ -21,8 +21,14 @@ export function parseFeatureFlags(html: string): FeatureFlags {
 
 export type SiteConfig = Record<string, any>;
 
+function readFlight(html: string): string {
+  return [...html.matchAll(/__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)/g)]
+    .map(([, chunk]) => JSON.parse(chunk))
+    .join('');
+}
+
 export function parseAppConfig(html: string): SiteConfig {
-  const text = html.replaceAll('\\"', '"');
+  const text = readFlight(html);
   const marker = '"appConfig":';
   const start = text.indexOf(marker);
   if (start < 0) throw new Error('No appConfig in the page');
@@ -44,11 +50,7 @@ export function parseAppConfig(html: string): SiteConfig {
 }
 
 export function parseQueryPlaceholder(html: string): string {
-  const flight = [
-    ...html.matchAll(/__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)/g),
-  ]
-    .map(([, chunk]) => JSON.parse(chunk))
-    .join('');
+  const flight = readFlight(html);
   if (!/"texts":\{/.test(flight)) throw new Error('No site texts in the page');
   const literal = /"queryInputPlaceholder":("(?:[^"\\]|\\.)*")/.exec(
     flight,
