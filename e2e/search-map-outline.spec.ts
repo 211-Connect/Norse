@@ -212,7 +212,7 @@ async function openLegend(page: Page) {
 }
 
 async function drawnZoom(page: Page) {
-  return Number((await searchMap(page).getAttribute('data-map-zoom')) ?? NaN);
+  return Number((await searchMap(page).getAttribute('data-zoom')) ?? NaN);
 }
 
 test.describe('Map outline of a radius around the visitor’s location', () => {
