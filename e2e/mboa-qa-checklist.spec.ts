@@ -187,7 +187,6 @@ async function expectOpensInNewTab(
   } finally {
     await popup.close();
   }
-  return href;
 }
 
 /** Opens a result's details page from the results list by clicking its name. */
