@@ -85,6 +85,11 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      name: 'site-settings',
+      testMatch: ['**/site-settings.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       name: 'translations',
       testMatch: ['**/translations.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },
