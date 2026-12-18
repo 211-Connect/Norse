@@ -72,10 +72,6 @@ test.describe('v2 questions', () => {
         await searchFromFind(page, 'food');
         await locationField(page).fill('Every');
         await guide(page).getByRole('option', { name: 'Everywhere' }).click();
-        test.fail(
-          true,
-          'Known failure: the popup stays open. Fixed by Norse PR #1422, not merged',
-        );
         await expect(page).toHaveURL(/\/search\?/, nav);
       });
 
@@ -218,20 +214,25 @@ test.describe('v2 questions', () => {
       await expect(locationHeading(page)).toHaveCount(0);
     });
 
-    test('2.3 United Way: today the location question comes first (open: should a named organization skip it?)', async ({
-      page,
-    }) => {
-      await searchFromFind(page, 'United Way');
-      await expect(locationHeading(page)).toBeVisible(nav);
-      await guide(page).getByTestId('guide-see-results').click();
-      await expect(page).toHaveURL(/\/search\?/, nav);
-      await expect(page.getByTestId('resource-link').first()).toBeVisible(nav);
-      await expect(visibleQuestion(page)).toHaveAttribute(
-        'data-question',
-        'start',
-        nav,
-      );
-    });
+    for (const name of ['United Way', 'Goodwill', 'Salvation Army']) {
+      test(`2.3 ${name}: a named organization shows results first, no place question`, async ({
+        page,
+      }) => {
+        await page.goto(`/${LOCALE}/find`);
+        await page.getByTestId('landing-input').fill(name);
+        await page.getByTestId('landing-submit').click();
+        await expect(page).toHaveURL(/\/search\?/, nav);
+        await expect(locationHeading(page)).toHaveCount(0);
+        await expect(page.getByTestId('resource-link').first()).toBeVisible(
+          nav,
+        );
+        await expect(visibleQuestion(page)).toHaveAttribute(
+          'data-question',
+          'start',
+          nav,
+        );
+      });
+    }
 
     test('2.8 every ticked need is kept after Show more', async ({ page }) => {
       const asked = waitForV2Answer(page, 'food');
