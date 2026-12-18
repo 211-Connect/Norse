@@ -156,7 +156,9 @@ export async function getResourceName(link: Locator): Promise<string> {
       .map((node) => node.textContent)
       .join(''),
   );
-  return name.trim();
+  const trimmed = name.trim();
+  expect(trimmed, 'the result link has a name').not.toBe('');
+  return trimmed;
 }
 
 export async function searchAndGetFirstResult(

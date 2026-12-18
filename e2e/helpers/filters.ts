@@ -28,10 +28,13 @@ export async function closeFilters(page: Page) {
 }
 
 export async function countCheckedFilters(page: Page) {
-  const checked = (await openFilters(page)).locator(
-    '[role="checkbox"][data-state="checked"]',
-  );
-  const count = await checked.count();
+  const filters = await openFilters(page);
+  await expect(filters.locator('[role="checkbox"]').first()).toBeVisible({
+    timeout: UI_SHELL_TIMEOUT_MS,
+  });
+  const count = await filters
+    .locator('[role="checkbox"][data-state="checked"]')
+    .count();
   await closeFilters(page);
   return count;
 }
