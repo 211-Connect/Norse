@@ -1,11 +1,13 @@
 import { cacheService } from '@/cacheService';
 import { botOfUserAgent } from '@/lib/bot-policy/user-agent';
 
+import { botLaneOf } from './bot-lane';
 import { BUSY_TEXT, busyHeaders, renderBusyPage } from './busy-page';
 import {
-  LOAD_SHED_BOTS_TOTAL_FACTOR,
+  type BotLane,
   LOAD_SHED_REDIS_TIMEOUT_MS,
   type LoadShedLimits,
+  botRouteOf,
   isLimitedMethod,
   loadShedRouteOf,
   readLoadShedLimits,
@@ -20,9 +22,9 @@ import { tenantForHost } from './tenant-registry';
  * Counted in Redis across every instance. See docs/load-shedding.md.
  *
  * A request whose User-Agent names a catalog bot counts in that bot's own
- * bucket for the tenant (`<tenant>:bot:<label>`), capped also by all bot
- * buckets of the tenant together (`<tenant>:bots`), and not in the tenant's
- * bucket: a busy crawler can't use up the budget people need.
+ * bucket across all tenants (`bot:<label>`), on every page, and not in the
+ * tenant's bucket: a busy crawler can't use up the budget people need, nor
+ * multiply its own by crawling many tenants.
  */
 
 export interface MinuteLimitDecision {
@@ -31,49 +33,50 @@ export interface MinuteLimitDecision {
   limit?: Extract<LoadShedLimit, 'minute' | 'bot_minute'>;
 }
 
+export interface MinuteLimitQuery {
+  /** Tenant id, else `host:<host>`. */
+  key: string;
+  /** The bot the User-Agent names. */
+  bot: string | undefined;
+  /** True on the pages limited for people (`loadShedRouteOf`). */
+  limitedForPeople: boolean;
+}
+
 export type MinuteLimitDecider = (
-  key: string,
-  bot: string | undefined,
+  query: MinuteLimitQuery,
 ) => Promise<MinuteLimitDecision>;
 
 /** Pure: Redis is injected (tests). */
 export function createMinuteLimitDecider(options: {
-  limits: Pick<LoadShedLimits, 'maxPerMinutePerTenant' | 'maxPerMinutePerBot'>;
+  limits: Pick<LoadShedLimits, 'maxPerMinutePerTenant' | 'botLanes'>;
   increment: WindowIncrement;
   timeoutMs: number;
   now?: () => number;
 }): MinuteLimitDecider {
-  const { limits, increment, timeoutMs, now } = options;
+  const { limits, ...shared } = options;
   const tenant = createMinuteLimiter({
+    ...shared,
     max: limits.maxPerMinutePerTenant,
-    increment,
-    timeoutMs,
-    now,
   });
-  const perBot = createMinuteLimiter({
-    max: limits.maxPerMinutePerBot,
-    increment,
-    timeoutMs,
-    now,
-  });
-  const allBots = createMinuteLimiter({
-    max: limits.maxPerMinutePerBot * LOAD_SHED_BOTS_TOTAL_FACTOR,
-    increment,
-    timeoutMs,
-    now,
-  });
+  const lanes: Record<BotLane, ReturnType<typeof createMinuteLimiter>> = {
+    search_engine: createMinuteLimiter({
+      ...shared,
+      max: limits.botLanes.search_engine.maxPerMinute,
+    }),
+    bot: createMinuteLimiter({
+      ...shared,
+      max: limits.botLanes.bot.maxPerMinute,
+    }),
+  };
 
-  return async (key, bot) => {
-    if (bot && limits.maxPerMinutePerBot > 0) {
-      // The bot's own bucket first: a bot already over its limit must not
-      // use up the all-bots budget the others share. (Once over, the
-      // limiter answers from memory, so this costs no Redis call.)
-      const allowed =
-        (await perBot(`${key}:bot:${bot}`)) && (await allBots(`${key}:bots`));
-      return allowed
+  return async ({ key, bot, limitedForPeople }) => {
+    const lane = bot ? botLaneOf(bot) : undefined;
+    if (lane && limits.botLanes[lane].maxPerMinute > 0) {
+      return (await lanes[lane](`bot:${bot}`))
         ? { allowed: true }
         : { allowed: false, limit: 'bot_minute' };
     }
+    if (!limitedForPeople) return { allowed: true };
     return (await tenant(key))
       ? { allowed: true }
       : { allowed: false, limit: 'minute' };
@@ -107,7 +110,8 @@ export interface MinuteLimitRequest {
 
 /**
  * The 429 for a request over a per-minute limit, or undefined to carry on.
- * Only full-page routes are counted (the proxy never sees `/api`). Never
+ * Only pages are counted (the proxy never sees `/api`): the directory pages
+ * for people, every page for named bots. Never
  * throws: on any error the request goes through.
  */
 export async function minuteLimitResponse(
@@ -116,11 +120,15 @@ export async function minuteLimitResponse(
 ): Promise<Response | undefined> {
   try {
     if (!isLimitedMethod(request.method)) return undefined;
-    if (loadShedRouteOf(request.pathname, '') !== 'page') return undefined;
+    if (botRouteOf(request.pathname, '') !== 'page') return undefined;
 
     const key = tenantId ?? `host:${request.host}`;
     const bot = botOfUserAgent(request.userAgent);
-    const decision = await decider()(key, bot);
+    const decision = await decider()({
+      key,
+      bot,
+      limitedForPeople: loadShedRouteOf(request.pathname, '') === 'page',
+    });
     if (decision.allowed) return undefined;
 
     reportLoadShed(decision.limit ?? 'minute', tenantId, request.host, bot);

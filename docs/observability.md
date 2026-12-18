@@ -328,8 +328,9 @@ name** is what you query.
 | `norse.arcjet.rule_results` | `norse_arcjet_rule_results_total` | counter | `rule`, `mode` (`LIVE`\|`DRY_RUN`), `outcome` (`match`\|`undetermined`\|`error`), `conclusion` (of the decision), `enforced`, `host`, `human_hint` (`signals`\|`returning`\|`same_origin`\|`none`) | `src/lib/telemetry/arcjet.ts`; rule names and outcomes in `src/lib/arcjet/rule-results.ts`, see [bot-protection.md](/docs/bot-protection.md) ("Rules") |
 | `norse.print.requests` | `norse_print_requests_total` | counter | `host`, `conclusion`, `enforced` | `src/lib/telemetry/arcjet.ts` |
 | `norse.page.requests` | `norse_page_requests_total` | counter | `host`, `route_group` (Arcjet's routes plus `landing`, `pageRouteGroup` in `src/lib/telemetry/page-route.ts`), `returning` | `src/proxy.ts` |
-| `norse.load_shed` | `norse_load_shed_total` | counter | `limit` (`concurrency`\|`minute`), `tenant` (id or `unknown`) | `src/lib/load-shed/report.ts` |
+| `norse.load_shed` | `norse_load_shed_total` | counter | `limit` (`concurrency`\|`minute`\|`bot_concurrency`\|`bot_minute`), `tenant` (id or `unknown`) | `src/lib/load-shed/report.ts` |
 | `norse.load_shed.in_flight` | `norse_load_shed_in_flight` | observable gauge | `tenant` (id or `unknown`) | `src/lib/load-shed/http-hook.ts` |
+| `norse.load_shed.bots_in_flight` | `norse_load_shed_bots_in_flight` | observable gauge | `lane` (`search_engine`\|`bot`) | `src/lib/load-shed/http-hook.ts` |
 | `norse.search.requests` | `norse_search_requests_total` | counter | `api`, `surface` (`landing` for a landing page's own search, else `search`), `cache_hit`, `limit` | `src/lib/telemetry/search.ts` |
 | `norse.cache.requests` | `norse_cache_requests_total` | counter | `feature` (cache key prefix, e.g. `search_results`), `outcome` (`memory`\|`redis`\|`miss`\|`refresh`) | `src/lib/telemetry/cache.ts`, one per `withCache` call ([caching.md](/docs/caching.md#metrics)) |
 | `norse.cache.writes` | `norse_cache_writes_total` | counter | `feature`, `compressed` | `src/lib/telemetry/cache.ts`, one per Redis write |
@@ -368,8 +369,8 @@ hosts, which is fine:
 - `kind` (bot identities): `AI_AGENT` \| `AI_CRAWLER` \| `AUTOMATION` \| `OTHER`
 - `evidence` (bot identities): `UNVERIFIED` \| `FINGERPRINT` (Advanced Signals browser checks failed) \| `IP` \| `SIGNATURE`
 - `limit`: `le25` \| `le50` \| `gt50` (page size; 25 is the default) on
-  `norse_search_requests_total`; `concurrency` \| `minute` on
-  `norse_load_shed_total`
+  `norse_search_requests_total`; `concurrency` \| `minute` \|
+  `bot_concurrency` \| `bot_minute` on `norse_load_shed_total`
 - `tenant` (load-shed metrics only): the tenant id the proxy resolved, or
   `unknown`. Another exception to the rule above: it is bounded by the number
   of tenants (an unresolved host is never a label), and per-tenant shedding is
