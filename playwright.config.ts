@@ -99,6 +99,11 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      name: 'location-line-separate',
+      testMatch: ['**/search-location-line-separate.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       name: 'v2-location-box',
       testMatch: ['**/search-v2-location-box.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },

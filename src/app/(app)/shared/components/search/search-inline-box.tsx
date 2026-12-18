@@ -407,6 +407,7 @@ export function SearchInlineBox({
                 {shownPlace || 'Add your location'}
               </span>
             </button>
+            {' '}
           </>
         )}
         {locationAside}
