@@ -65,6 +65,7 @@ import {
   cardWording,
   goesAboveResults,
   type QuestionSlot,
+  questionSlotOf,
   BLOCKING_OPTION_LIMIT,
   canonicalType,
   countTone,
@@ -581,10 +582,11 @@ export function SearchRefineQuestion({
   const pin = useQuestionPin(collapsed, setCollapsed);
   const [openStripId, setOpenStripId] = useState<string>();
   const measured = wide !== undefined;
-  const inSlot = slot === 'above' ? wide === true : wide !== true;
-  const mine = !measured || inSlot;
+  const homeSlot = questionSlotOf(wide, view === 'high');
+  const mine = homeSlot === undefined || homeSlot === slot;
   const cssSlot =
-    !measured && (slot === 'above' ? 'max-md:hidden' : 'md:hidden');
+    homeSlot === undefined &&
+    (slot === 'above' ? 'max-md:hidden' : 'md:hidden');
   const mineRef = useRef(mine);
   mineRef.current = mine;
   const question: Question = v2
