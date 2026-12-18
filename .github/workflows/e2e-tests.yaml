@@ -160,6 +160,7 @@ jobs:
             --project=search-geocode \
             --project=search-dialog-location \
             --project=area-search \
+            --project=map-outline \
             --project=favorites \
             --project=accessibility \
             --project=resource-direct-link \
