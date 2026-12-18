@@ -31,7 +31,7 @@ e.g. `AHREFS_CRAWLER`) and one outcome:
 | Outcome | When | Crawler name |
 | --- | --- | --- |
 | `blocked` | bot protection denied it on an enforced host (403): the tenant's bot policy ([bot-policy.md](/docs/bot-policy.md)) or another live rule | first denied bot |
-| `ip_rate_limited` | Arcjet's per-IP rate limit denied it on an enforced host (403) | usually none |
+| `ip_rate_limited` | Arcjet's per-IP rate limit denied it on an enforced host (403) | bot named by the User-Agent, or none |
 | `logged` | bot protection denied it on an observe-only host (not in `ARCJET_ENFORCED_HOSTS`, or in `ARCJET_UNENFORCED_HOSTS`, e.g. MBOA); the page was served | first denied bot |
 | `allowed` | bot protection allowed it and identified it as a crawler the tenant allows (Googlebot, Bingbot, link previews, monitors, AI assistants) | first allowed bot |
 | `rate_limited` | a per-minute load limit (tenant or bot bucket, Redis, all instances) answered 429 ([load-shedding.md](/docs/load-shedding.md)) | bot named by the User-Agent, or none |
@@ -43,6 +43,13 @@ apart and were deleted; Norse-API leaves any leftover `shed` row out of
 its totals. The load-limit crawler name is not verified (it runs before
 bot protection), so a client claiming to be Googlebot is counted as
 Googlebot there.
+
+A denial in which Arcjet names no bot (the per-IP limit stops before the bot
+rule) is counted under the bot its User-Agent names, also not verified.
+
+Minute resolution, pages without bot protection and every other outcome are
+in the `norse_requests_total` metric
+([observability.md](/docs/observability.md#who-requests-what)).
 
 Not counted:
 

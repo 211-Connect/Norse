@@ -170,6 +170,10 @@ after a restart, the hook keys it by host and the busy page is generic.
   `minute`, `bot_concurrency` or `bot_minute`) and the gauges
   `norse_load_shed_in_flight{tenant}` and
   `norse_load_shed_bots_in_flight{lane}` (`search_engine` or `bot`).
+- Which bot was refused, when and on which tenant:
+  `norse_requests_total{crawler, tenant, host, outcome}`, with `outcome`
+  `busy` or `rate_limited`
+  ([observability.md](/docs/observability.md#who-requests-what)).
 - Logs: one `load_shed` warn per tenant per limit per minute, with
   `shedSinceLastLog` and the last `crawler` (not one line per request).
 - Analytics ([blocked-traffic-analytics.md](/docs/blocked-traffic-analytics.md)):

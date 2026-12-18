@@ -4,6 +4,12 @@ import http from 'node:http';
 import { parseHost } from '@/app/(app)/shared/utils/parseHost';
 import { botOfUserAgent } from '@/lib/bot-policy/user-agent';
 import { isTelemetryReady, norseMeter } from '@/lib/telemetry/meter';
+import { pageRouteGroup } from '@/lib/telemetry/page-route';
+import {
+  type RequestRecord,
+  recordRequest,
+  requestOutcomeOf,
+} from '@/lib/telemetry/requests';
 
 import { botLaneOf } from './bot-lane';
 import { BUSY_TEXT, busyHeaders, renderBusyPage } from './busy-page';
@@ -14,13 +20,15 @@ import {
   loadShedRouteOf,
   normalizedBasePath,
   readLoadShedLimits,
+  stripBasePath,
 } from './config';
 import { type ConcurrencyLimiter, createConcurrencyLimiter } from './limiters';
 import { type LoadShedLimit, reportLoadShed } from './report';
 import { type LoadShedTenant, tenantForHost } from './tenant-registry';
 
 /**
- * The concurrency limits (per tenant for people, per lane for named bots), at the HTTP level: the only place that
+ * The concurrency limits (per tenant for people, per lane for named bots)
+ * and the request counts, at the HTTP level: the only place that
  * sees both when a request arrives and when its response is finished
  * (`close`), whether it ends normally, errors or the client goes away.
  * Installed once per process from `register()` (instrumentation.ts), only
@@ -43,6 +51,8 @@ export interface LoadShedHandlerOptions {
     crawler?: string,
   ) => void;
   basePath: string;
+  /** Called once per page or search API request, when its response closes. */
+  onRequest?: (record: RequestRecord) => void;
 }
 
 /** True for client-side navigations and prefetches (React Server Components). */
@@ -77,6 +87,7 @@ export function createLoadShedHandler({
   tenantForHost: lookup,
   onShed,
   basePath,
+  onRequest,
 }: LoadShedHandlerOptions) {
   return function handle(req: IncomingMessage, res: ServerResponse): boolean {
     try {
@@ -90,6 +101,26 @@ export function createLoadShedHandler({
       const bot = botOfUserAgent(
         typeof userAgent === 'string' ? userAgent : undefined,
       );
+      const host = parseHost(String(req.headers.host ?? ''));
+
+      // Before any limit, so a refused request is counted too.
+      let busy = false;
+      if (onRequest) {
+        res.once('close', () => {
+          // Looked up now: the proxy may have resolved the tenant meanwhile.
+          const tenantId = lookup(host)?.tenantId;
+          onRequest({
+            crawler: bot,
+            tenant: tenantId ? { id: tenantId, host } : undefined,
+            routeGroup: pageRouteGroup(stripBasePath(pathname, basePath)),
+            outcome: requestOutcomeOf(res.statusCode, {
+              busy,
+              finished: res.writableFinished,
+            }),
+          });
+        });
+      }
+
       const lane = bot ? botLaneOf(bot) : undefined;
       const laneLimiter = lane && botLimiters[lane];
       const route = laneLimiter
@@ -98,13 +129,13 @@ export function createLoadShedHandler({
       const active = laneLimiter ?? limiter;
       if (!route || !active) return false;
 
-      const host = parseHost(String(req.headers.host ?? ''));
       const tenant = lookup(host);
       const key =
         laneLimiter && lane ? lane : (tenant?.tenantId ?? `host:${host}`);
 
       const release = active.tryAcquire(key);
       if (!release) {
+        busy = true;
         onShed(
           laneLimiter ? 'bot_concurrency' : 'concurrency',
           tenant?.tenantId,
@@ -169,7 +200,8 @@ function observeInFlight(
 
 /**
  * Wraps `http.Server.prototype.emit` so every `request` event passes the
- * concurrency limits first. Idempotent. Does nothing when all are 0.
+ * concurrency limits first, and is counted when it ends. Idempotent. Still
+ * counts when every limit is 0.
  */
 export function installLoadShedHook(): void {
   const store = globalThis as GlobalWithHook;
@@ -182,7 +214,6 @@ export function installLoadShedHook(): void {
   const limiter = limiterFor(maxConcurrentPerTenant);
   const searchEngine = limiterFor(botLanes.search_engine.maxConcurrent);
   const otherBots = limiterFor(botLanes.bot.maxConcurrent);
-  if (!limiter && !searchEngine && !otherBots) return;
 
   const botLimiters = {
     ...(searchEngine && { search_engine: searchEngine }),
@@ -195,6 +226,7 @@ export function installLoadShedHook(): void {
     tenantForHost,
     onShed: reportLoadShed,
     basePath: normalizedBasePath(),
+    onRequest: recordRequest,
   });
 
   const originalEmit = http.Server.prototype.emit;
