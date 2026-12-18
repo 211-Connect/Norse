@@ -22,10 +22,6 @@ export const KNOWN_FAILURES: Record<string, KnownFailure> = {
     assertion: 'searches with no blocking question',
     reason: NEED_BESIDE,
   },
-  'DUPAGE: a town in the query returns results in that town [Naperville]': {
-    assertion: 'town results in the top',
-    reason: TOWN_TOO_FEW,
-  },
   'WA: a ZIP code alone returns results [99201]': {
     assertion: 'results for',
     reason: ZIP_ALONE_EMPTY,
