@@ -1,10 +1,10 @@
 import type { Locator, Page } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
-import { getCurrentTenant } from './fixtures/tenants';
 import {
   expect,
   getSearchMap,
+  isV2SearchEnabled,
   LOCALE,
   test,
   waitForSearchResultsSettled,
@@ -18,7 +18,6 @@ import { SEARCH_NAV_TIMEOUT_MS, UI_SHELL_TIMEOUT_MS } from './timeouts';
  * (6) the place line over the map is always in view.
  */
 
-const tenant = getCurrentTenant();
 const SEATTLE = {
   location: 'Seattle, Washington, United States',
   coords: '-122.330286,47.603243',
@@ -94,7 +93,7 @@ const QUESTION_CASES = [
 
 for (const viewport of VIEWPORTS) {
   test.describe(`gap 1: pinned question is one row at ${viewport.width}px`, () => {
-    test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
+    test.skip(!isV2SearchEnabled(), 'v2 search is off on this site');
     test.use({ viewport });
 
     for (const { query, kind, red } of QUESTION_CASES) {
@@ -150,7 +149,7 @@ for (const viewport of VIEWPORTS) {
 
 for (const viewport of VIEWPORTS) {
   test.describe(`gap 2: the location bubble closes at ${viewport.width}px`, () => {
-    test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
+    test.skip(!isV2SearchEnabled(), 'v2 search is off on this site');
     test.use({ viewport });
 
     test('4.11 a second click elsewhere on the map closes the bubble', async ({
@@ -213,7 +212,7 @@ for (const viewport of VIEWPORTS) {
 }
 
 test.describe('gap 3: the Matches number holds when the control is used', () => {
-  test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
+  test.skip(!isV2SearchEnabled(), 'v2 search is off on this site');
 
   for (const viewport of VIEWPORTS) {
     test(`5.3c number is the same before, open, closed and after picking All results at ${viewport.width}px`, async ({
@@ -302,7 +301,7 @@ async function scrollPastQuestion(page: Page) {
 for (const viewport of VIEWPORTS) {
   const isPhone = viewport.width < 768;
   test.describe(`gap 6: the place line is always in view at ${viewport.width}px`, () => {
-    test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
+    test.skip(!isV2SearchEnabled(), 'v2 search is off on this site');
     test.use({ viewport });
 
     test('11.8 load, scrolls, popup, new search, resize and Back keep the place line in view', async ({
@@ -387,7 +386,7 @@ async function pickFirstAnswer(question: Locator) {
 
 for (const viewport of VIEWPORTS) {
   test.describe(`gap 5: the question card and its pinned chip at ${viewport.width}px`, () => {
-    test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
+    test.skip(!isV2SearchEnabled(), 'v2 search is off on this site');
     test.use({ viewport });
 
     test('5a Show more stays after an answer is ticked', async ({ page }) => {
