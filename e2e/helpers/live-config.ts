@@ -24,6 +24,7 @@ export function parseQueryPlaceholder(html: string): string {
   ]
     .map(([, chunk]) => JSON.parse(chunk))
     .join('');
+  if (!/"texts":\{/.test(flight)) throw new Error('No site texts in the page');
   const literal = /"queryInputPlaceholder":("(?:[^"\\]|\\.)*")/.exec(
     flight,
   )?.[1];
