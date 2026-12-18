@@ -2,8 +2,10 @@ import type { Page } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
 import { getCurrentTenant } from './fixtures/tenants';
-import { expect, LOCALE, test } from './helpers';
+import { expect, LOCALE, test, isV2SearchEnabled } from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS, UI_SHELL_TIMEOUT_MS } from './timeouts';
+
+test.skip(!isV2SearchEnabled(), 'This site runs v1 search');
 
 /**
  * Walk notes 12-09 (v2 results page, left column): an answered question

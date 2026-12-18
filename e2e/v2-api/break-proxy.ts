@@ -606,7 +606,7 @@ export const BREAKS: Break[] = [
   {
     name: 'point always swaps two town results',
     check: TOWN_POINT,
-    assertion: 'a town search keeps its order with a point',
+    assertion: 'a town search keeps its leading order with a point',
     apply: when(isTownWithPoint, (hits) => {
       if (hits.length > 1) [hits[0], hits[1]] = [hits[1], hits[0]];
     }),

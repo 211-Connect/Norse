@@ -1,8 +1,10 @@
 import type { Page } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
-import { expect, LOCALE, test } from './helpers';
+import { expect, LOCALE, test, isV2SearchEnabled } from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
+
+test.skip(!isV2SearchEnabled(), 'This site runs v1 search');
 
 /** Skips for tenants without v2. */
 

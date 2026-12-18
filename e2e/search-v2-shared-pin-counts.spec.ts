@@ -7,8 +7,11 @@ import {
   test,
   waitForMapPinsLoaded,
   waitForSearchResultsSettled,
+  isV2SearchEnabled,
 } from './helpers';
 import { ASYNC_UI_TIMEOUT_MS } from './timeouts';
+
+test.skip(!isV2SearchEnabled(), 'This site runs v1 search');
 
 /**
  * Lucas's walk path: 'homeless' near Seattle, then the Housing question with

@@ -1,7 +1,6 @@
 import type { Page } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
-import { getCurrentTenant } from './fixtures/tenants';
 import {
   expect,
   getSearchMap,
@@ -9,15 +8,17 @@ import {
   test,
   waitForMapPinsLoaded,
   waitForSearchResultsSettled,
+  isV2SearchEnabled,
 } from './helpers';
 import { UI_SHELL_TIMEOUT_MS } from './timeouts';
+
+test.skip(!isV2SearchEnabled(), 'This site runs v1 search');
 
 /**
  * A pin click on a result the list has not loaded yet loads the list through it,
  * without paging, and scrolls to its card.
  */
 
-const tenant = getCurrentTenant();
 const VIEWPORTS = [
   { width: 1280, height: 900 },
   { width: 390, height: 844 },
@@ -177,7 +178,6 @@ async function expectBelowStickyBar(page: Page) {
 
 for (const viewport of VIEWPORTS.slice(0, 1)) {
   test.describe(`v2 pin click past the loaded results at ${viewport.width}px`, () => {
-    test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
     test.use({ viewport });
 
     test('loads the list through the result and scrolls to it, without paging', async ({
@@ -273,7 +273,6 @@ async function expectPinCard(page: Page, rank: string) {
 }
 
 test.describe('a tap on a phone pin at 390px', () => {
-  test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
   test.use({ viewport: VIEWPORTS[1], hasTouch: true });
 
   test('opens a popup on the map, and Back from See more keeps the view', async ({
@@ -416,7 +415,6 @@ test.describe('a tap on a pin with several names at 390px', () => {
 });
 
 test.describe('a pin click past a short first page at 1280px', () => {
-  test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
   test.use({ viewport: VIEWPORTS[0] });
 
   test('loads the list through the result and picks its card', async ({

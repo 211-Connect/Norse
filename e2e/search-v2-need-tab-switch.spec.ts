@@ -1,8 +1,10 @@
 import type { Page } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
-import { expect, LOCALE, test } from './helpers';
+import { expect, LOCALE, test, isV2SearchEnabled } from './helpers';
 import { ASYNC_UI_TIMEOUT_MS, SEARCH_NAV_TIMEOUT_MS } from './timeouts';
+
+test.skip(!isV2SearchEnabled(), 'This site runs v1 search');
 
 const SEATTLE =
   'location=Seattle%2C+Washington%2C+United+States&coords=-122.330286%2C47.603243&region=place%3A5363000&sllc=1';
