@@ -29,7 +29,10 @@ async function openHome(page: import('@playwright/test').Page) {
 }
 
 async function firstAlert(page: import('@playwright/test').Page) {
-  const alert = page.locator('[role=alert]:has(p)').first();
+  const alert = page
+    .getByRole('alert')
+    .filter({ has: page.locator('p') })
+    .first();
   test.skip(
     !(await alert
       .waitFor({ timeout: UI_SHELL_TIMEOUT_MS })
@@ -75,7 +78,8 @@ for (const width of [390, 1280]) {
         row.parentElement!.appendChild(copy);
       });
       const boxes = await page
-        .locator('[role=alert]:has(p)')
+        .getByRole('alert')
+        .filter({ has: page.locator('p') })
         .evaluateAll((nodes) =>
           nodes.map((node) => Math.round(node.getBoundingClientRect().width)),
         );
@@ -114,7 +118,8 @@ test.describe('v2 sheet 12-09 mobile sheet', () => {
     page,
   }) => {
     await openHome(page);
-    await page.waitForTimeout(1500);
+    await expect(page.getByTestId('search-trigger')).toBeEnabled();
+    await page.waitForLoadState('load');
     const during = await page.evaluate(() => {
       document
         .querySelector<HTMLElement>('[data-testid=search-trigger]')!

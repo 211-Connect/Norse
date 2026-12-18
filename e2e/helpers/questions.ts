@@ -65,6 +65,9 @@ export async function expandQuestion(box: Locator) {
     ) {
       await toggle.click({ timeout: 2_000 });
     }
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true', {
+      timeout: 2_000,
+    });
   }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
 }
 
@@ -82,17 +85,28 @@ export async function answerShownQuestion(page: Page): Promise<string> {
   const box = visibleQuestion(page);
   await expandQuestion(box);
   const id = (await box.getAttribute('data-question'))!;
-  const proceed = box.getByTestId('refine-continue');
+  const current = page
+    .locator(`[data-question="${id}"]`)
+    .filter({ visible: true });
+  const proceed = current.getByTestId('refine-continue');
   if (!(await proceed.isVisible())) await answerButtons(box).first().click();
-  if (await proceed.isVisible()) await proceed.click();
-  await expectQuestionToChange(page, id);
+  await expect(async () => {
+    if (await proceed.isVisible()) await proceed.click({ timeout: 2_000 });
+    await expect(current).toHaveCount(0, { timeout: 2_000 });
+  }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
   return id;
 }
 
-export function waitForV2Answer(page: Page) {
+export function waitForV2Answer(page: Page, query?: string) {
   return page
     .waitForResponse(
-      (response) => response.url().includes('/api/v2-search?') && response.ok(),
+      (response) =>
+        response.url().includes('/api/v2-search?') &&
+        response.ok() &&
+        (query === undefined ||
+          (new URL(response.url()).searchParams.get('query') ?? '').includes(
+            query,
+          )),
       { timeout: SEARCH_NAV_TIMEOUT_MS },
     )
     .then((response) => response.json());

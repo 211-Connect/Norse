@@ -1,21 +1,11 @@
-import { baseURL } from '../playwright.config';
 import { getCurrentTenant } from './fixtures/tenants';
-import { expect, LOCALE, test } from './helpers';
+import { expandQuestion, expect, openResults, test } from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 /** After Continue on a scrolled question, the next question's top is in view. */
 
 const tenant = getCurrentTenant();
-
-function searchUrl(query: string): string {
-  const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
-  const url = new URL(`${LOCALE}/search`, base);
-  url.searchParams.set('query', query);
-  url.searchParams.set('query_type', 'text');
-  url.searchParams.set('location', 'Seattle');
-  url.searchParams.set('coords', '-122.3321,47.6062');
-  return url.href;
-}
+const nav = { timeout: SEARCH_NAV_TIMEOUT_MS };
 
 for (const viewport of [
   { width: 390, height: 844 },
@@ -28,26 +18,23 @@ for (const viewport of [
     test('Continue on a scrolled question scrolls to the next question top', async ({
       page,
     }) => {
-      await page.goto(searchUrl('food and rent'));
+      await openResults(page, 'food and rent');
       const question = page
         .getByTestId('search-refine-question')
         .filter({ visible: true });
       await expect(question).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
       const firstId = await question.getAttribute('data-question');
-      const toggle = question.getByTestId('refine-toggle');
+      await expandQuestion(question);
       const option = question
         .getByTestId('option-card')
         .locator('button[aria-pressed="false"]')
         .first();
-      await expect(async () => {
-        if (!(await option.isVisible())) await toggle.click();
-        await expect(option).toBeVisible({ timeout: 2000 });
-      }).toPass();
+      await expect(option).toBeVisible(nav);
       await option.click();
       await page.evaluate(() => window.scrollTo(0, 400));
-      await page.waitForTimeout(300);
-      const proceed = page.getByTestId('refine-continue');
-      if (!(await proceed.isVisible())) await toggle.click();
+      await expandQuestion(question);
+      const proceed = question.getByTestId('refine-continue');
+      await expect(proceed).toBeVisible(nav);
       await proceed.click();
       await expect(question).not.toHaveAttribute('data-question', firstId!, {
         timeout: SEARCH_NAV_TIMEOUT_MS,
@@ -71,7 +58,7 @@ test.describe('question at 390px', () => {
   test('one question, and the first result starts in the first screen', async ({
     page,
   }) => {
-    await page.goto(searchUrl('food and rent'), { waitUntil: 'networkidle' });
+    await openResults(page, 'food and rent');
     await expect(
       page.getByTestId('search-refine-question').filter({ visible: true }),
     ).toHaveCount(1, { timeout: SEARCH_NAV_TIMEOUT_MS });
@@ -87,9 +74,7 @@ test.describe('question at 390px', () => {
     test('one question in the results column; scrolling past it moves nothing', async ({
       page,
     }) => {
-      await page.goto(searchUrl('food and rent'), {
-        waitUntil: 'networkidle',
-      });
+      await openResults(page, 'food and rent');
       const question = page
         .getByTestId('search-refine-question')
         .filter({ visible: true });
@@ -141,11 +126,12 @@ for (const viewport of [
     test('2.20 it never covers the first result, then stays as one row', async ({
       page,
     }) => {
-      await page.goto(searchUrl('food'), { waitUntil: 'networkidle' });
+      await openResults(page, 'food');
       const question = page
         .getByTestId('search-refine-question')
         .filter({ visible: true });
       await expect(question).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      await expect(page.getByTestId('result-rank').first()).toBeVisible(nav);
       const card = (await question.boundingBox())!;
       const first = (await page
         .getByTestId('result-rank')

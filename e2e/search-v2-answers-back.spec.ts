@@ -1,7 +1,14 @@
 import type { Page } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
-import { answerShownQuestion, expect, LOCALE, test } from './helpers';
+import {
+  answerShownQuestion,
+  expect,
+  LOCALE,
+  test,
+  visibleQuestion,
+  waitForSearchResultsSettled,
+} from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 /**
@@ -13,8 +20,7 @@ const PHONE = { width: 390, height: 844 };
 const DESKTOP = { width: 1280, height: 900 };
 const MAX_QUESTIONS = 8;
 
-const question = (page: Page) =>
-  page.getByTestId('search-refine-question').filter({ visible: true });
+const question = visibleQuestion;
 const answersBox = (page: Page) =>
   page.getByTestId('answers-box').filter({ visible: true });
 
@@ -24,9 +30,13 @@ async function open(page: Page, query = 'food and rent') {
   url.searchParams.set('query', query);
   url.searchParams.set('coords', '-122.33,47.60');
   url.searchParams.set('distance', '10');
-  await page.goto(url.href, { waitUntil: 'networkidle' });
+  await page.goto(url.href);
   test.skip(
-    !(await page.getByTestId('search-inline-input').isVisible()),
+    !(await page
+      .getByTestId('search-inline-input')
+      .waitFor({ timeout: SEARCH_NAV_TIMEOUT_MS })
+      .then(() => true)
+      .catch(() => false)),
     'tenant has no v2 search',
   );
 }
@@ -99,10 +109,6 @@ for (const viewport of [DESKTOP, PHONE]) {
     test('the back button is small and has no left padding', async ({
       page,
     }) => {
-      test.fail(
-        true,
-        'Known failure, cause unknown: 9px from the card edge; 12-14 rule says no left padding, the 12-16 card design may replace it',
-      );
       await open(page);
       await expect(question(page)).toBeVisible({
         timeout: SEARCH_NAV_TIMEOUT_MS,
@@ -113,6 +119,10 @@ for (const viewport of [DESKTOP, PHONE]) {
         .getByTestId('question-back')
         .boundingBox())!;
       expect(small.width).toBeLessThanOrEqual(24);
+      test.fail(
+        true,
+        'Known failure, cause not yet named: 9px from the card edge; 12-14 rule says no left padding, the 12-16 card design may replace it',
+      );
       expect(small.x - card.x).toBeLessThanOrEqual(2);
     });
   });
@@ -158,7 +168,8 @@ test.describe('v2 quiet question at 390px', () => {
       };
       requestAnimationFrame(read);
     });
-    await page.reload({ waitUntil: 'networkidle' });
+    await page.reload();
+    await waitForSearchResultsSettled(page);
     const tops = await page.evaluate(() => [
       ...(window as unknown as { cardTops: Set<number> }).cardTops,
     ]);
