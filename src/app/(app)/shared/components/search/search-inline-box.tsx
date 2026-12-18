@@ -278,7 +278,7 @@ export function SearchInlineBox({
     submitted.current = null;
   }, [urlSearch]);
 
-  const submit = async () => {
+  const submit = async ({ ignoreUrlPlace = false } = {}) => {
     const query = searchTerm.trim();
     if (!query) return setEmptyError(true);
     const search = JSON.stringify([query, searchLocation]);
@@ -288,8 +288,8 @@ export function SearchInlineBox({
     }
     const hasLocation = hasSavedLocation({
       requireLocation,
-      urlLocation: params?.get('location') ?? null,
-      urlCoords: params?.get('coords') ?? null,
+      urlLocation: ignoreUrlPlace ? null : (params?.get('location') ?? null),
+      urlCoords: ignoreUrlPlace ? null : (params?.get('coords') ?? null),
       searchLocation,
       searchCoordinates,
       searchRegion,
@@ -363,6 +363,20 @@ export function SearchInlineBox({
               );
             }}
             onKeyDownCapture={(event) => {
+              const emptyPlaceEnter =
+                event.key === 'Enter' &&
+                event.target instanceof HTMLInputElement &&
+                event.target.id === LOCATION_INPUT_ID &&
+                !event.target.value.trim() &&
+                !event.nativeEvent.isComposing;
+              if (emptyPlaceEnter) {
+                event.preventDefault();
+                event.stopPropagation();
+                dropClearedLocation();
+                closeLocation();
+                void submit({ ignoreUrlPlace: true });
+                return;
+              }
               if (event.key !== 'Escape') return;
               event.stopPropagation();
               dropClearedLocation();
