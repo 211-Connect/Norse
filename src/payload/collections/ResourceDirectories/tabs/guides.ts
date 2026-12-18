@@ -99,7 +99,7 @@ export const guides: Tab = {
                 condition: (data) =>
                   guidesOn(data) && data?.guides?.homePlacement !== 'hidden',
                 description:
-                  'The guides ticked "Show on home page", else the first ones in order. "See all guides" links to the rest.',
+                  'The first guides in order, up to this number. "See all guides" links to the rest.',
               },
             },
           ],

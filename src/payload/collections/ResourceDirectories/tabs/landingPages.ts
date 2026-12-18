@@ -79,6 +79,11 @@ export const landingPages: Tab = {
       access: minimumAccess,
       admin: {
         condition: (data) => Boolean(data?.featureFlags?.enableLandingPages),
+        components: {
+          // Offers the tenant's enabled locales only.
+          Field:
+            '@/payload/collections/LandingPages/components/IndexedLocalesField',
+        },
         description:
           'Only these languages are in sitemap.xml, the HTML sitemap and the pages’ hreflang links. Landing pages in other languages still work for visitors, with noindex, nofollow. Empty: the default language only.',
       },

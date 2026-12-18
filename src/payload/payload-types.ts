@@ -1138,9 +1138,6 @@ export interface ResourceDirectory {
     enableV2Api?: boolean | null;
     enableV2Ai?: boolean | null;
     enableLandingPages?: boolean | null;
-    /**
-     * Printable guides visitors download for their area: the Guides page, the home page section and Settings → Guides.
-     */
     enableGuides?: boolean | null;
   };
   printableDirectories?: {
@@ -1309,7 +1306,7 @@ export interface ResourceDirectory {
      */
     homeLayout?: ('carousel' | 'grid') | null;
     /**
-     * The guides ticked "Show on home page", else the first ones in order. "See all guides" links to the rest.
+     * The first guides in order, up to this number. "See all guides" links to the rest.
      */
     homeLimit?: number | null;
     showInHeaderMenu?: boolean | null;
@@ -1617,7 +1614,7 @@ export interface LandingPageSlug {
   createdAt: string;
 }
 /**
- * Printable guides visitors download for their area. Drag rows to set the order on the Guides page. Turn guides on in Resource Directory → Feature Flags.
+ * Printable guides visitors download for their area. Drag rows to set the order on the Guides page and the home page. Turn guides on in Resource Directory → Feature Flags.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "guide-templates".
@@ -1634,10 +1631,6 @@ export interface GuideTemplate {
    * Only published guides are shown.
    */
   status: 'draft' | 'published';
-  /**
-   * When none is ticked, the home page shows the first guides in order.
-   */
-  showOnHome?: boolean | null;
   /**
    * The guide part of its web pages, e.g. food-help in /guides/food-help/tacoma-wa. Filled from the name; a changed one keeps redirecting.
    */
@@ -2768,7 +2761,6 @@ export interface GuideTemplatesSelect<T extends boolean = true> {
   tenant?: T;
   name?: T;
   status?: T;
-  showOnHome?: T;
   slug?: T;
   oldSlugs?: T;
   description?: T;

@@ -27,6 +27,7 @@ import { default as default_b88409986c301af77c1522dd3c50f441 } from '@/payload/c
 import { default as default_d1907b411e61eb2b098302e326d9cb1d } from '@/payload/collections/LandingPages/components/LandingSummaryCard'
 import { default as default_d2de56ec110b559959019647ddf54fff } from '@/payload/collections/LandingPages/components/RegionPickerField'
 import { default as default_a28901f6ad4d6c62b637653f799d516b } from '@/payload/collections/LandingPages/components/LandingTopicsField'
+import { default as default_681e227d23c663f4c9ce5990c21cea81 } from '@/payload/collections/LandingPages/components/IndexedLocalesField'
 import { default as default_4734233a929d8a0ace7582c49dccd7bb } from '@/payload/collections/LandingPages/components/LandingCoverageImpact'
 import { default as default_14ca5363171c41e2c3143625017bea08 } from '@/payload/collections/LandingPages/components/LandingCoverageEmailSend'
 import { default as default_ea7afe848f48f4bd01ca738f07f023dc } from '@/payload/collections/LandingPages/components/LandingCopyNote'
@@ -125,6 +126,7 @@ export const importMap = {
   "@/payload/collections/LandingPages/components/LandingSummaryCard#default": default_d1907b411e61eb2b098302e326d9cb1d,
   "@/payload/collections/LandingPages/components/RegionPickerField#default": default_d2de56ec110b559959019647ddf54fff,
   "@/payload/collections/LandingPages/components/LandingTopicsField#default": default_a28901f6ad4d6c62b637653f799d516b,
+  "@/payload/collections/LandingPages/components/IndexedLocalesField#default": default_681e227d23c663f4c9ce5990c21cea81,
   "@/payload/collections/LandingPages/components/LandingCoverageImpact#default": default_4734233a929d8a0ace7582c49dccd7bb,
   "@/payload/collections/LandingPages/components/LandingCoverageEmailSend#default": default_14ca5363171c41e2c3143625017bea08,
   "@/payload/collections/LandingPages/components/LandingCopyNote#default": default_ea7afe848f48f4bd01ca738f07f023dc,

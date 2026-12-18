@@ -62,9 +62,11 @@ Each tenant has its own Resource Directory.
 - Regions (`RegionPickerField` on the `landingPages.regions` JSON field): a
   state › county › city tree.
 - Topics: the `landing-page-topics` records.
-- Languages for search engines (`landingPages.indexedLocales`, a multiselect
-  of every locale; super-admins and support edit it): the locales search
-  engines are pointed to. Default English; empty means the tenant's default
+- Languages for search engines (`IndexedLocalesField` on
+  `landingPages.indexedLocales`, a multiselect of the tenant's enabled
+  locales; super-admins and support edit it): the locales search engines are
+  pointed to. A selected locale the tenant later turns off stays selected
+  until it is removed. Default English; empty means the tenant's default
   locale (`indexedLandingLocales`, exposed as
   `appConfig.landingPages.indexedLocales`). See Languages for search engines.
 - Coverage (a collapsible section): the two coverage minimums (super-admins

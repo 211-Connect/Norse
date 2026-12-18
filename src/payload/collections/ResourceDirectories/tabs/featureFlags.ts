@@ -174,10 +174,6 @@ export const featureFlags: Tab = {
       type: 'checkbox',
       label: 'Enable Printable Guides',
       defaultValue: false,
-      admin: {
-        description:
-          'Printable guides visitors download for their area: the Guides page, the home page section and Settings → Guides.',
-      },
       access: {
         create: superAdminOrSupportAccess,
         update: superAdminOrSupportAccess,

@@ -27,7 +27,6 @@ export type GuideSummary = {
   aliases: string[];
   description: string;
   image: GuideImage | null;
-  showOnHome: boolean;
   sections: { id: string; heading: string }[];
 };
 

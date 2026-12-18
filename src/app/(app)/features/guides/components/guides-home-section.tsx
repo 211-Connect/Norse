@@ -14,20 +14,16 @@ import { useGuides } from './guides-provider';
 import { READY_MADE_ANCHOR, ReadyMadeGuideLink } from './ready-made-guides';
 
 /**
- * The home page's guides (docs/guides.md, "Home page"): the guides ticked
- * "Show on home page", else the first ones, up to the limit; as a carousel
- * or a grid; "See all guides" when there are more.
+ * The home page's guides (docs/guides.md, "Home page"): the first ones
+ * in order, up to the limit; as a carousel or a grid; "See all guides" when
+ * there are more.
  */
 export function GuidesHomeSection({ className }: { className?: string }) {
   const { t } = useTranslation('guides');
   const { guides: settings } = useAppConfig();
   const { data, readyMade, visitorAreaId } = useGuides();
 
-  const ticked = data.guides.filter((guide) => guide.showOnHome);
-  const shown = (ticked.length > 0 ? ticked : data.guides).slice(
-    0,
-    settings.homeLimit,
-  );
+  const shown = data.guides.slice(0, settings.homeLimit);
   if (shown.length === 0) return null;
   const more = data.guides.length > shown.length;
   const mine = readyMadeFor(readyMade, data.areas, visitorAreaId);
