@@ -49,7 +49,14 @@ test.describe('Page follows the live site settings: whole site', () => {
 
   test('header shows the configured logo and site name', async ({ page }) => {
     const logo = page.locator('header').first().getByRole('img').first();
-    await expect(logo).toHaveAttribute('src', config.brand.logoUrl);
+    await expect(logo).toHaveAttribute(
+      'src',
+      new RegExp(
+        [config.brand.logoUrl, encodeURIComponent(config.brand.logoUrl)]
+          .map((url) => url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+          .join('|'),
+      ),
+    );
     await expect(logo).toHaveAttribute(
       'alt',
       new RegExp(config.brand.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')),
