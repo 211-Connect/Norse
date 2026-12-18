@@ -20,17 +20,21 @@ export function DetailsLink({
   result,
   className,
   onNavigate,
+  text: label,
 }: {
   result: Pick<ResultType, '_id' | 'id' | 'name'>;
   className?: string;
   onNavigate?: () => void;
+  text?: string;
 }) {
   const { t } = useTranslation('common');
   const appConfig = useAppConfig();
   const entry = useResourceCardEntry();
   const setNavFrom = useResultNavFromClick(result);
   const text =
-    appConfig.search.texts?.viewDetailsText || t('call_to_action.view_details');
+    label ||
+    appConfig.search.texts?.viewDetailsText ||
+    t('call_to_action.view_details');
 
   return (
     <Link

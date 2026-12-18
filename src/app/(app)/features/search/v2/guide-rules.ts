@@ -24,13 +24,27 @@ export function showBottomBar({
   return !waiting && showBar && !isPending && !placeSaving;
 }
 
+export function excludesEverywhere({
+  isStandalone,
+  rankEverywhere,
+  requireLocation,
+}: {
+  isStandalone: boolean;
+  rankEverywhere: boolean;
+  requireLocation: boolean;
+}): boolean {
+  return isStandalone || (rankEverywhere && requireLocation);
+}
+
 export function hasSavedLocation({
   urlLocation,
   urlCoords,
   searchLocation,
   searchCoordinates,
   searchRegion,
+  requireLocation = false,
 }: {
+  requireLocation?: boolean;
   urlLocation: string | null;
   urlCoords: string | null;
   searchLocation: string | null | undefined;
@@ -39,10 +53,8 @@ export function hasSavedLocation({
 }): boolean {
   if (urlLocation || urlCoords) return true;
   if (!searchLocation) return false;
-  return (
-    isEverywhereLocation(searchLocation) ||
-    isPickedPlace(searchCoordinates, searchRegion)
-  );
+  if (isEverywhereLocation(searchLocation)) return !requireLocation;
+  return isPickedPlace(searchCoordinates, searchRegion);
 }
 
 export const KEEPS_GUIDE_OPEN_SELECTOR =
@@ -112,6 +124,6 @@ export function resultsBlockedWithoutPlace({
 >[0]): boolean {
   return blocksResultsWithoutLocation({
     requireLocation,
-    hasLocation: hasSavedLocation(place),
+    hasLocation: hasSavedLocation({ ...place, requireLocation }),
   });
 }

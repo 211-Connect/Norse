@@ -49,14 +49,24 @@ export type PrintableDirectoryPdfCoverData = {
   primaryColor?: string | null;
   coverImageUrlFront?: string | null;
   coverImageUrlBack?: string | null;
+  /**
+   * Printable guides only (docs/guides.md): the brand logo at the top, a
+   * short intro under the title, a contents list and a note at the foot.
+   */
+  showLogo?: boolean;
+  intro?: string;
+  contents?: { label: string; items: { heading: string; detail: string }[] };
+  note?: string;
 };
 
 /**
  * Resolved header/footer content for a sectioned printable directory PDF
  */
 export type PrintableDirectoryPdfHeaderFooterData = {
-  layout: ('text' | 'logo' | 'domain' | 'date')[];
+  layout: ('text' | 'logo' | 'domain' | 'date' | 'endText')[];
   text: string;
+  /** `endText` piece: a second text, e.g. a guide's area at the right. */
+  endText?: string;
   logoUrl?: string | null;
 };
 
@@ -252,7 +262,7 @@ export function resultsToPrintableDirectory(
 // NOTE: `ResourceTranslationOpenApiDto` (used by the preview endpoint) does
 // not currently expose `transportation`, `accessibility`, `eligibilities` or
 // `requiredDocuments` - these render as empty strings until the API adds them.
-function previewResourceToItemData(
+export function previewResourceToItemData(
   entry: PrintableDirectoryPreviewSectionResourceDto,
 ): PrintableDirectoryItemData {
   const { resource } = entry;

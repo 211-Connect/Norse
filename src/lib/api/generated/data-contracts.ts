@@ -3972,3 +3972,94 @@ export interface ServiceControllerGetServiceByIdParams {
 }
 
 export type ServiceControllerGetServiceByIdData = ServiceDetailResponseDto;
+
+export interface GuidePreviewCoordsDto {
+  /** @example 47.2529 */
+  latitude: number;
+  /** @example -122.4443 */
+  longitude: number;
+}
+
+export interface GuidePreviewSourceDto {
+  /** @example "taxonomy" */
+  queryType: "taxonomy" | "text";
+  /**
+   * Comma-separated taxonomy codes, or the text to search for
+   * @example "BH-3800.7000"
+   */
+  query: string;
+}
+
+export interface GuidePreviewSectionDto {
+  /**
+   * The template's section id, echoed in the response
+   * @example "6b1fe009b5ef9b3ccf4fa0b9"
+   */
+  id: string;
+  /**
+   * Heading in the requested locale
+   * @example "Rent help"
+   */
+  heading: string;
+  /** Description in the requested locale */
+  description?: string;
+  /**
+   * @min 1
+   * @max 100
+   */
+  maxResources: number;
+  sources: GuidePreviewSourceDto[];
+}
+
+export interface GuidePreviewRequestDto {
+  /**
+   * Area to search, as a Region id. Its shape is searched with the tenant's area-match settings, as on the search page.
+   * @example "county:53053"
+   */
+  region?: string;
+  /** A point in the area: the origin for distances. Without a region, a radius search around it. */
+  coords?: GuidePreviewCoordsDto;
+  /**
+   * Miles around coords when there is no region
+   * @min 1
+   * @max 200
+   */
+  distance?: number;
+  /**
+   * List a resource only in the first section, in order, that has it
+   * @default true
+   */
+  removeDuplicates?: boolean;
+  sections: GuidePreviewSectionDto[];
+}
+
+export interface GuidePreviewSectionResponseDto {
+  /** The request's section id */
+  id: string;
+  /** @example "Rent help" */
+  heading: string;
+  /** @example "" */
+  description: string;
+  maxResources: number;
+  /** At most maxResources, in search relevance order, sources in order; without resources an earlier section has when removeDuplicates is on */
+  resources: PrintableDirectoryPreviewSectionResourceDto[];
+}
+
+export interface GuidePreviewResponseDto {
+  /** @example "en" */
+  locale: string;
+  /** @example "county:53053" */
+  region?: string;
+  sections: GuidePreviewSectionResponseDto[];
+  /** @example "2026-12-14T10:00:00.000Z" */
+  generatedAt: string;
+}
+
+export interface PrintableGuidePublicControllerPreviewParams {
+  /** Optional mirror of the resolved accept-language locale, used as a CDN cache-key workaround for edges that ignore Vary headers. If provided, must exactly match the resolved accept-language value or the request is rejected with 400. */
+  locale?: string;
+  /** Optional mirror of the x-tenant-id header, used as a CDN cache-key workaround for edges that ignore Vary headers. If provided, must exactly match x-tenant-id or the request is rejected with 400. */
+  tenant_id?: string;
+}
+
+export type PrintableGuidePublicControllerPreviewData = GuidePreviewResponseDto;

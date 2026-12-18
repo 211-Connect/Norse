@@ -194,7 +194,7 @@ for (const viewport of VIEWPORTS) {
         await new Promise((resolve) => setTimeout(resolve, QUICK_LOAD_MS));
         await route.continue();
       });
-      const box = page.locator('input:visible').first();
+      const box = page.getByTestId('search-inline-input');
       await box.fill('shelter in tacoma');
       await box.press('Enter');
       await page.waitForURL(/shelter/);
@@ -310,13 +310,15 @@ test.describe('v2 map card links', () => {
         const card = document.querySelector<HTMLElement>(
           '[data-map-link="picked"]',
         );
-        const bar = list.querySelector<HTMLElement>(
-          '[data-testid="results-bar"]',
+        if (!card) return null;
+        const bars = list.querySelectorAll(
+          '[data-testid="results-bar"], [data-pinned]',
         );
-        if (!card || !bar) return null;
-        return (
-          card.getBoundingClientRect().top - bar.getBoundingClientRect().bottom
+        const covered = Math.max(
+          list.getBoundingClientRect().top,
+          ...[...bars].map((bar) => bar.getBoundingClientRect().bottom),
         );
+        return card.getBoundingClientRect().top - covered;
       });
       expect(gap).not.toBeNull();
       expect(gap!).toBeGreaterThanOrEqual(0);

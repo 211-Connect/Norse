@@ -1,11 +1,12 @@
 import { Info, Loader2 } from 'lucide-react';
+import { MAP_TAP_THROUGH_EVENT } from '@/app/(app)/shared/lib/constants';
 import { type ReactNode, useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
   SEARCH_AREA_COLOR,
   SEARCH_AREA_FILL_OPACITY,
-  SEARCH_RADIUS_COLOR,
+  searchRadiusColor,
   SEARCH_REACH_COLOR,
 } from '@/app/(app)/shared/components/map/map-shared';
 import { toCountOnSubtleColor } from '@/app/(app)/shared/components/map/maplibre/points-layer';
@@ -101,14 +102,14 @@ function LegendArea() {
   );
 }
 
-/** As on the map: the point search's radius, a dashed yellow circle over a faint fill. */
-function LegendRadius() {
+/** As on the map: the point search's radius, a dashed circle over a faint fill. */
+function LegendRadius({ color }: { color: string }) {
   return (
     <span
       className="size-3 shrink-0 rounded-full border-2 border-dashed"
       style={{
-        borderColor: SEARCH_RADIUS_COLOR,
-        backgroundColor: `color-mix(in srgb, ${SEARCH_RADIUS_COLOR} 15%, transparent)`,
+        borderColor: color,
+        backgroundColor: `color-mix(in srgb, ${color} 15%, transparent)`,
       }}
     />
   );
@@ -129,6 +130,15 @@ function LegendReach() {
 
 const ROW = 'flex items-center gap-1.5';
 
+const tappedPinUnder = (from: Element, x: number, y: number) =>
+  !from.dispatchEvent(
+    new CustomEvent(MAP_TAP_THROUGH_EVENT, {
+      bubbles: true,
+      cancelable: true,
+      detail: { x, y },
+    }),
+  );
+
 export function MapLegend({
   rows,
   locations,
@@ -137,8 +147,10 @@ export function MapLegend({
   searchReachMiles,
   className,
   searchRadiusMiles,
+  v2,
 }: {
   className?: string;
+  v2: boolean;
   rows: MapLegendRows;
   /** The area the search is filtered to, outlined on the map; absent for a point search. */
   searchAreaName?: string;
@@ -160,7 +172,8 @@ export function MapLegend({
     <div
       data-map-control=""
       className={cn(
-        'pointer-events-none absolute top-2 left-2 flex flex-col items-start gap-1 print:hidden',
+        'map-legend pointer-events-none absolute left-2 flex items-start gap-1 print:hidden',
+        v2 ? 'bottom-2 flex-col-reverse' : 'top-2 flex-col',
         className,
       )}
     >
@@ -168,8 +181,11 @@ export function MapLegend({
         type="button"
         aria-expanded={isOpen}
         aria-controls={listId}
-        onClick={() => setIsOpen((open) => !open)}
-        className="bg-card/95 text-card-foreground hover:bg-accent focus-visible:ring-ring pointer-events-auto flex items-center gap-1.5 rounded-md border px-2 py-1.5 text-xs shadow-sm transition-colors focus-visible:ring-2 focus-visible:outline-none"
+        onClick={({ currentTarget, clientX, clientY }) => {
+          if (v2 && tappedPinUnder(currentTarget, clientX, clientY)) return;
+          setIsOpen((open) => !open);
+        }}
+        className="bg-card/95 text-card-foreground hover:bg-accent focus-visible:ring-ring pointer-events-auto flex items-center gap-1.5 rounded-md border px-2 py-1.5 text-xs shadow-sm transition-colors focus-visible:ring-2 focus-visible:outline-none lg:hidden"
       >
         {isLoadingPins ? (
           <Loader2 aria-hidden className="size-3.5 animate-spin" />
@@ -184,7 +200,7 @@ export function MapLegend({
         aria-label={label}
         className={cn(
           'bg-card/95 text-card-foreground flex-col gap-1 rounded-md border px-2 py-1.5 text-xs shadow-sm',
-          isOpen ? 'flex' : 'hidden',
+          isOpen ? 'flex' : 'hidden lg:flex',
         )}
       >
         {searchAreaName && (
@@ -227,7 +243,7 @@ export function MapLegend({
         {searchRadiusMiles ? (
           <li className={ROW} data-testid="map-legend-radius">
             <LegendSymbol>
-              <LegendRadius />
+              <LegendRadius color={searchRadiusColor(v2)} />
             </LegendSymbol>
             {t('map_legend_radius', {
               miles: searchRadiusMiles,

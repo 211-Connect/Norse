@@ -87,6 +87,7 @@ const getPageData = cache(async function (
       appConfig.tenantId,
       searchQuery,
       rawParams,
+      appConfig.search.map.center,
     );
   }
 
@@ -101,6 +102,7 @@ const getPageData = cache(async function (
       appConfig.tenantId,
       searchQuery,
       rawParams,
+      appConfig.search.map.center,
     );
   }
 

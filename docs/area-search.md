@@ -86,9 +86,11 @@ search map                useRegionArea(region, miles) → /api/region-area → 
   going back to an address restores the visitor's saved radius or the tenant
   default (`startingDistance`). The `user-pref-distance` cookie holds an
   address search's radius only, so a shared area link never picks up a
-  visitor's radius. `areaDistance` (`types/areaSearch.ts`) is the one place
+  visitor's radius, and searching an area leaves the saved radius alone.
+  `areaDistance` (`types/areaSearch.ts`) is the one place
   that reads an area radius (whole miles, 1–100).
-- **Radius explainer.** Under the select on the search page, an area search
+- **Radius explainer.** Under the select on the v1 search page (they share one
+  card; v2 doesn't show it), an area search
   shows one line (`RadiusExplainer`, `data-testid="radius-explainer"`) saying
   everything the search lists, not only what the radius adds, per the
   tenant's `radiusMatch`:
@@ -116,6 +118,20 @@ search map                useRegionArea(region, miles) → /api/region-area → 
 - **Returning visitors.** `user-pref-region-id` is restored with the location
   by `searchLinkCorrectionMiddleware` and `search-state-sync`, and only with
   it: a URL with its own location never takes the cookie's region.
+- **Suggestions.** The geocoder gets the tenant's map center as `proximity`
+  (`geocodeProximity`, one decimal), so "Rochester" on a Minnesota site lists
+  Rochester, Minnesota first; links geocoded on the server use it too. It only
+  ranks, it never filters, and an exact name elsewhere can still come first
+  ("Erie County" lists New York's before Pennsylvania's). A center that is not
+  a valid `[lng, lat]` pair sends none.
+- **Typed, not picked.** In the v1 search dialog, Search or Enter on a typed
+  place waits for the suggestions and searches the first one
+  (`commitAfterLoad`, `uncommittedRef`). An emptied field offers no places, so
+  it searches everywhere. A saved place is cleared whole by the first key, even
+  before its suggestions have loaded (`valueCommitted`).
+- **Leaving the dialog.** On a results page, Back or Escape puts back the place
+  and radius the results are for (`locationState`, location cookies). On the
+  home page a picked place stays saved.
 - **Map.** `region` and `regionMiles` come from the search results context
   (what the server searched), not the atoms (what is typed). With miles the
   grown shape (`reach_geometry` from the API) is drawn under the outline in a
@@ -160,7 +176,8 @@ selected forward-geocode result is retained with the search state and saved in
 the `USER_PREF_*` location cookies. Matching coordinates reuse its city,
 postcode and district; missing metadata falls back to reverse geocoding. The
 results page restores that metadata from cookies only when the URL coordinates
-and region match the saved location. The region is the `searchRegion` atom
+and region match the saved location; a URL naming another place (back, forward,
+a shared link) drops the saved metadata (`syncUrlLocationCookies`). The region is the `searchRegion` atom
 when the search is submitted, and the URL's `region` (what the server searched)
 for the results events.
 

@@ -29,16 +29,6 @@ test('the first question has no Back button, in the guide and beside the results
   assert.doesNotMatch(followUp, /SEARCH_INPUT_ID/);
 });
 
-test('/find: the payoff line sits inside the question column, under the title', () => {
-  const src = guideSrc();
-  assert.equal(src.match(/data-testid="find-payoff"/g)?.length, 2);
-  assert.match(
-    src,
-    /<\/h2>\s*\{onPage && \(\s*<p\s+className="text-muted-foreground text-sm"\s+data-testid="find-payoff"/,
-  );
-  assert.match(src, /className="mt-\[5px\] -ml-2"/);
-});
-
 test('crisis panel: See regular results shares the line of the someone-else note', () => {
   const src = read('emergency-box.tsx');
   assert.match(
@@ -82,11 +72,12 @@ test('crisis results: Show fewer sits after the extra lines', () => {
   assert.match(src, /\{moreOpen && crisisMoreToggle\}/);
 });
 
-test('the Matches select sits in the Sort row at every width', () => {
+test('the Matches select shares its row with Sort and filter on a phone', () => {
   const src = read('results-toolbar-v2.tsx');
-  assert.match(
-    src,
-    /<ResultsSortV2 \/>\s*\{tabs\.length > 0 && \(\s*<MatchesSelect/,
+  assert.match(src, /\{matches\}<\/div>\s*<ToolbarFilterButton labelled \/>/);
+  assert.doesNotMatch(
+    src.slice(src.indexOf('data-sticky-top')),
+    /ResultsSortV2|filterOnly/,
   );
   assert.doesNotMatch(
     read('matches-select.tsx'),

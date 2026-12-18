@@ -62,9 +62,11 @@ Each tenant has its own Resource Directory.
 - Regions (`RegionPickerField` on the `landingPages.regions` JSON field): a
   state › county › city tree.
 - Topics: the `landing-page-topics` records.
-- Languages for search engines (`landingPages.indexedLocales`, a multiselect
-  of every locale; super-admins and support edit it): the locales search
-  engines are pointed to. Default English; empty means the tenant's default
+- Languages for search engines (`IndexedLocalesField` on
+  `landingPages.indexedLocales`, a multiselect of the tenant's enabled
+  locales; super-admins and support edit it): the locales search engines are
+  pointed to. A selected locale the tenant later turns off stays selected
+  until it is removed. Default English; empty means the tenant's default
   locale (`indexedLandingLocales`, exposed as
   `appConfig.landingPages.indexedLocales`). See Languages for search engines.
 - Coverage (a collapsible section): the two coverage minimums (super-admins
@@ -117,7 +119,9 @@ until it does.
   `tests/landing-pages-region-selection.test.ts`. A ticked region the index
   later drops stays selected, and its pages stay live: the picker lists it
   apart, under "No longer in the regions index", ticked, so it can be
-  unticked (`missingRegions`).
+  unticked (`missingRegions`). A list saved outside the picker with
+  counties or cities but no entry for their state still shows that state
+  (`selectedStates`); the next edit of the state adds the entry.
 
 The tab's admin calls are custom endpoints on the `landing-pages` collection
 (`src/payload/endpoints/landingPages.ts`). Each takes `tenantId` and allows
@@ -640,6 +644,9 @@ builders in `features/landing-pages/lib/xmlSitemap.ts`).
   ([resource-sitemap.md](resource-sitemap.md)), after the landing files. Those
   do not need the landing-pages flag, so a host with resource files and no
   landing pages still serves `/sitemap.xml`, listing only them.
+- Between them, `/sitemaps/guides-{n}.xml`: the ready-made guide pages
+  ([guides.md](guides.md#guide-pages)), in the same languages for search
+  engines. They need the guides flag, not the landing-pages one.
 - `robots.txt` adds a `Sitemap:` line when the host serves an index.
 - Built per request from the cached page list (`landing_sitemap`, see
   Caching), with `Cache-Control: public, max-age=21600` (six hours: they
@@ -650,14 +657,15 @@ builders in `features/landing-pages/lib/xmlSitemap.ts`).
 tree in `lib/htmlSitemap.ts`). This page is how crawlers and people find the
 landing pages, and links between the landing pages lead to the rest.
 
-- **Footer link** on every page while the flag is on and the Tenant is not
-  `noindex`. Its label is `footer.sitemap` in `common.json`, not the CMS
+- **Footer link** on every page while the flag (or printable guides,
+  whose pages close the sitemap: [guides.md](guides.md#guide-pages)) is on
+  and the Tenant is not `noindex`. Its label is `footer.sitemap` in `common.json`, not the CMS
   footer menu.
-- **Layout:** one collapsible section (`<details>`) per topic, A–Z. Each
-  section lists its states, then counties A–Z with their cities indented
-  under them. Collapsed sections stay in the HTML, so crawlers see every
-  link. A state without a page is a heading without a link. Cities whose
-  county has no page come last.
+- **Layout:** each topic, A–Z, as a heading over its places, every link
+  visible (no collapsed sections): its states, then counties A–Z with their
+  cities indented under them, as on a topic's own sitemap page. A state
+  without a page is a heading without a link. Cities whose county has no
+  page come last.
 - **Size:** past 2,000 links in a locale (`HTML_SITEMAP_LINK_LIMIT`),
   `/sitemap` lists the topics only, and each topic gets
   `/sitemap/{topic-slug}`. Those pages always exist, but they are only
@@ -702,6 +710,16 @@ sitemap lists all that topic's pages: about 12,000 links in the test.
 The HTML of a page is not cached by a CDN, because a page served from the CDN
 would skip the Arcjet check. New memory caches need a `MEMORY_CACHE_LIMITS`
 entry ([caching.md](caching.md)).
+
+**When the CMS fails.** The version is asked from the CMS once a minute per
+instance. If that fails, the last known one is used (`withLastKnownVersion`,
+`server/landing-data.ts`; kept in memory and in Redis as
+`landing_version_last:<tenant>` for a day), so every page, sitemap and topic
+list already in Redis keeps working, and the CMS is asked again a minute
+later. A page not in Redis yet still needs the CMS and answers a 500, which
+crawlers retry. This covers an outage of up to about an hour: the app config
+and tenant every page needs are cached for an hour, and once they expire all
+pages fail until the CMS is back.
 
 ## Count job
 

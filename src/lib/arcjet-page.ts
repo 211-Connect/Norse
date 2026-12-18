@@ -353,7 +353,13 @@ async function decideAndCount(
   if (!afterResponse) setRequestBotVerdict(botVerdictOf(result));
   if (isArcjetDeniedResult(result) || result.allowedBots?.length) {
     const host = prepared.built.context.host;
-    const count = () => recordArcjetTraffic(host, result, log);
+    const count = () =>
+      recordArcjetTraffic(
+        host,
+        result,
+        log,
+        prepared.built.request.headers.get('user-agent'),
+      );
     if (afterResponse) await count();
     else after(count);
   }
