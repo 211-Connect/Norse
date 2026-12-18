@@ -4,8 +4,12 @@ import { baseURL } from '../playwright.config';
 import { getCurrentTenant } from './fixtures/tenants';
 import {
   clickMapPoint,
+  dragSearchMap,
   expect,
+  findBareMapSpot,
   getSearchMap,
+  getSearchMapView,
+  isPlaceInMapView,
   LOCALE,
   test,
   waitForMapPinsLoaded,
@@ -256,5 +260,168 @@ test.describe('v2 results: map pin and result card', () => {
       await page.waitForTimeout(CAMERA_MOVE_MS);
       expect(await view()).toBe(first);
     }
+  });
+});
+
+test.describe('v2 map and cards: hover, click, bare map (walk 4)', () => {
+  test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
+
+  const SEARCHED = [-122.3321, 47.6062];
+  const bubble = (page: Page) => page.getByTestId('location-bubble');
+  const linkedPlace = async (page: Page) =>
+    ((await getSearchMap(page).getAttribute('data-linked-place')) ?? '')
+      .split(',')
+      .map(Number);
+  const description = (card: Locator) => card.getByTestId('card-description');
+
+  async function restingView(page: Page) {
+    let last = '';
+    await expect
+      .poll(
+        async () => {
+          const now = await getSearchMapView(page);
+          const isSettled = now === last;
+          last = now;
+          await page.waitForTimeout(500);
+          return isSettled;
+        },
+        { timeout: ASYNC_UI_TIMEOUT_MS },
+      )
+      .toBe(true);
+    return last;
+  }
+
+  async function dragPinOutOfView(page: Page, card: Locator) {
+    await description(card).hover();
+    await expect.poll(async () => (await linkedPlace(page)).length).toBe(2);
+    const place = await linkedPlace(page);
+    await page.mouse.move(2, 2);
+    await expect(async () => {
+      await dragSearchMap(page, 250, 200);
+      await restingView(page);
+      expect(await isPlaceInMapView(page, place)).toBe(false);
+    }).toPass({ timeout: ASYNC_UI_TIMEOUT_MS });
+    return place;
+  }
+
+  test('4.7 hover lights one card, never moves the map, also for a pin out of view; a fast scroll neither', async ({
+    page,
+  }) => {
+    await openResults(page);
+    const card = cards(page).nth(2);
+    await dragPinOutOfView(page, card);
+    const view = await restingView(page);
+
+    await description(card).hover();
+    await expect(page.locator('[data-map-link]')).toHaveCount(1);
+    await page.waitForTimeout(CAMERA_MOVE_MS);
+    expect(await getSearchMapView(page)).toBe(view);
+
+    for (let turn = 0; turn < 15; turn++) await page.mouse.wheel(0, 500);
+    await page.waitForTimeout(CAMERA_MOVE_MS);
+    expect(await getSearchMapView(page)).toBe(view);
+
+    await page.mouse.move(2, 2);
+    await expect(page.locator('[data-map-link]')).toHaveCount(0);
+  });
+
+  test('4.8 a card click brings its pin and the searched place into view; a click off brings the map back', async ({
+    page,
+  }) => {
+    await openResults(page);
+    const card = cards(page).nth(2);
+    const place = await dragPinOutOfView(page, card);
+    const before = await restingView(page);
+
+    await description(card).click();
+    for (const [name, spot] of [
+      ['clicked pin', place],
+      ['searched place', SEARCHED],
+    ] as const) {
+      await expect
+        .poll(() => isPlaceInMapView(page, [...spot]), {
+          message: `${name} in view`,
+          timeout: ASYNC_UI_TIMEOUT_MS,
+        })
+        .toBe(true);
+    }
+    await restingView(page);
+
+    await page.getByTestId('results-bar').click({ position: { x: 2, y: 2 } });
+    await expect
+      .poll(() => getSearchMapView(page), { timeout: ASYNC_UI_TIMEOUT_MS })
+      .toBe(before);
+  });
+
+  test('4.11 a click on bare map offers "add your location"; moving the map takes it away; taking it sets the place', async ({
+    page,
+  }) => {
+    await openResults(page);
+    await restingView(page);
+    const offer = async () => {
+      const spot = await findBareMapSpot(page);
+      await page.mouse.click(spot.x, spot.y);
+      await expect(bubble(page)).toHaveCount(1);
+      return spot;
+    };
+
+    await offer();
+    await dragSearchMap(page, 60, 40);
+    await expect(bubble(page)).toHaveCount(0);
+
+    await restingView(page);
+    const spot = await offer();
+    await page.mouse.move(spot.x, spot.y + 30);
+    await page.mouse.wheel(0, -400);
+    await expect(bubble(page)).toHaveCount(0);
+
+    await restingView(page);
+    await page.getByRole('button', { name: 'Zoom out' }).click();
+    await restingView(page);
+    await offer();
+    await offer();
+    const coords = new URL(page.url()).searchParams.get('coords');
+    await bubble(page).click();
+    await expect
+      .poll(() => new URL(page.url()).searchParams.get('coords'), {
+        timeout: ASYNC_UI_TIMEOUT_MS,
+      })
+      .not.toBe(coords);
+  });
+
+  test('4.12 a click just beside a pin opens the pin, not "add your location"', async ({
+    page,
+  }) => {
+    await openResults(page);
+    await restingView(page);
+    const pin = await pinOnScreen(page, pins(page), 0);
+    const box = (await pin.boundingBox())!;
+    await page.mouse.click(box.x + box.width / 2 + 6, box.y + box.height / 2);
+    await expect(page.locator('[data-map-link="picked"]')).toHaveCount(1, {
+      timeout: ASYNC_UI_TIMEOUT_MS,
+    });
+    await expect(bubble(page)).toHaveCount(0);
+  });
+
+  test('4.17 an extra site of a card lights its own pin and the map stays still', async ({
+    page,
+  }) => {
+    await openResults(page);
+    const card = cards(page)
+      .filter({ has: page.getByTestId('fold-locations') })
+      .first();
+    await card.getByTestId('fold-locations').getByRole('button').click();
+    const site = page.getByTestId('fold-row').filter({ visible: true }).last();
+    await description(card).hover();
+    await expect.poll(async () => (await linkedPlace(page)).length).toBe(2);
+    const main = String(await linkedPlace(page));
+    const view = await restingView(page);
+
+    await site.hover();
+    await expect
+      .poll(async () => String(await linkedPlace(page)))
+      .not.toBe(main);
+    await page.waitForTimeout(CAMERA_MOVE_MS);
+    expect(await getSearchMapView(page)).toBe(view);
   });
 });

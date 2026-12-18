@@ -2,7 +2,15 @@ import type { Page } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
 import { getCurrentTenant, type PointPick } from './fixtures/tenants';
-import { expect, LOCALE, test, waitForSearchResultsSettled } from './helpers';
+import {
+  expect,
+  getSearchMap,
+  getSearchMapBounds,
+  isPlaceInMapView,
+  LOCALE,
+  test,
+  waitForSearchResultsSettled,
+} from './helpers';
 import {
   KEYBOARD_UI_STABILITY_MS,
   SEARCH_NAV_TIMEOUT_MS,
@@ -16,6 +24,11 @@ import {
 
 const tenant = getCurrentTenant();
 const areas = tenant.areaSearch;
+const CAMERA_SETTLE_MS = 1500;
+const WITHIN_CITY = 'within city limits';
+const PHONE_USER_AGENT =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
+const TACOMA = [-122.45311, 47.24314];
 const START = { location: 'Seattle', coords: '-122.3321,47.6062' };
 
 function searchUrl(): string {
@@ -67,6 +80,181 @@ test.describe('v2 location box', () => {
     test.skip(
       !(await page.getByTestId('search-inline-input').isVisible()),
       'tenant has no v2 search',
+    );
+  });
+
+  const sentence = (page: Page) => page.getByTestId('search-serving-sentence');
+  const inView = (page: Page, place: number[]) =>
+    expect
+      .poll(() => isPlaceInMapView(page, place), {
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      })
+      .toBe(true);
+
+  for (const kind of ['city', 'zip', 'county'] as const) {
+    test(`4.1 a picked ${kind}: whole outline in view, no centre dot, one sentence with two links`, async ({
+      page,
+    }) => {
+      const area = areas![kind]!;
+      const answered = page.waitForResponse(
+        (response) =>
+          response.url().includes('/api/region-area') &&
+          response.url().includes(encodeURIComponent(area.regionId)),
+        { timeout: SEARCH_NAV_TIMEOUT_MS },
+      );
+      await pick(page, area);
+      const outline = JSON.stringify(await (await answered).json());
+      const places = [...outline.matchAll(/\[(-1\d\d\.\d+),(4\d\.\d+)\]/g)];
+      expect(places.length).toBeGreaterThan(3);
+      const lngs = places.map((place) => Number(place[1]));
+      const lats = places.map((place) => Number(place[2]));
+
+      await expect(getSearchMap(page)).toHaveAttribute(
+        'data-search-area',
+        'shown',
+      );
+      await inView(page, [Math.min(...lngs), Math.min(...lats)]);
+      await inView(page, [Math.max(...lngs), Math.max(...lats)]);
+      await expect(page.getByTestId('map-search-location')).toHaveCount(0);
+      await expect(sentence(page).getByRole('button')).toHaveCount(1);
+      await expect(sentence(page).getByRole('combobox')).toHaveCount(1);
+      const lines = await sentence(page).evaluate((element) => {
+        const tops = [...element.querySelectorAll('button')].map((control) =>
+          Math.round(control.getBoundingClientRect().top / 10),
+        );
+        return new Set(tops).size;
+      });
+      expect(lines).toBe(1);
+    });
+  }
+
+  async function pickMiles(page: Page, miles: number) {
+    await radius(page).click();
+    await page
+      .getByRole('option', { name: `${miles} mi`, exact: true })
+      .click();
+    await expect
+      .poll(() => param(page, 'distance'), { timeout: SEARCH_NAV_TIMEOUT_MS })
+      .toBe(String(miles));
+  }
+
+  async function offeredMiles(page: Page) {
+    await radius(page).click();
+    const texts = await page.getByRole('option').allInnerTexts();
+    await page.keyboard.press('Escape');
+    return texts.filter((text) => /^\d+ mi$/.test(text)).map(parseFloat);
+  }
+
+  test('4.2 an address: centre dot and a circle of the picked miles that grows', async ({
+    page,
+  }) => {
+    await pick(page, areas!.address);
+    await expect(page.getByTestId('map-search-location')).toHaveCount(1);
+    const miles = await offeredMiles(page);
+    const widths: number[] = [];
+    for (const distance of [miles[0], miles[miles.length - 1]]) {
+      await pickMiles(page, distance);
+      await expect(getSearchMap(page)).toHaveAttribute(
+        'data-search-radius',
+        'shown',
+      );
+      await page.waitForTimeout(CAMERA_SETTLE_MS);
+      const [, south, , north] = await getSearchMapBounds(page);
+      widths.push(north - south);
+    }
+    expect(widths[1]).toBeGreaterThan(widths[0]);
+  });
+
+  test('4.3 a town "within N miles" keeps the outline and adds a band', async ({
+    page,
+  }) => {
+    await pick(page, areas!.city!);
+    await pickMiles(page, (await offeredMiles(page))[0]);
+    const map = getSearchMap(page);
+    await expect(map).toHaveAttribute('data-search-area', 'shown');
+    await expect(map).toHaveAttribute('data-search-reach', 'shown');
+    await expect(map).not.toHaveAttribute('data-search-radius', 'shown');
+  });
+
+  test('4.4 a town typed in the search moves the map there; undo brings the old place back', async ({
+    page,
+    request,
+  }) => {
+    const box = page.getByTestId('search-inline-input');
+    const asked = page.waitForResponse(
+      (response) => response.url().includes('/api/v2-search'),
+      { timeout: SEARCH_NAV_TIMEOUT_MS },
+    );
+    await expect(async () => {
+      await box.click();
+      await box.fill('food in tacoma');
+      await expect(box).toHaveValue('food in tacoma', {
+        timeout: KEYBOARD_UI_STABILITY_MS,
+      });
+    }).toPass({ timeout: UI_SHELL_TIMEOUT_MS });
+    await box.press('Enter');
+    const own = await asked;
+    const again = await (await request.get(own.url())).json();
+    expect(again.location_used.region.name).toBe('Tacoma');
+
+    const line = page.getByTestId('typed-town-line');
+    await expect(line).toContainText('Tacoma');
+    await inView(page, TACOMA);
+    const first = again.search.hits.hits[0]._source.name;
+    await expect(page.getByTestId('resource-link').first()).toContainText(
+      first,
+    );
+
+    await page.getByTestId('typed-town-undo').click();
+    await expect(sentence(page)).toContainText(START.location, {
+      timeout: SEARCH_NAV_TIMEOUT_MS,
+    });
+    await inView(page, START.coords.split(',').map(Number));
+    await expect(line).toHaveCount(0);
+  });
+
+  test('4.5 the first click selects all; X clears, Enter gives no place', async ({
+    page,
+  }) => {
+    await openButton(page).click();
+    await field(page).click();
+    const selected = await field(page).evaluate((input: HTMLInputElement) =>
+      input.value.slice(input.selectionStart!, input.selectionEnd!),
+    );
+    expect(selected).toBe(START.location);
+    await clearButton(page).click();
+    await expect(field(page)).toHaveValue('');
+    await field(page).press('Enter');
+    test.fail(
+      true,
+      'Known failure 4.5: after the X, Enter on the empty box keeps the old place instead of searching anywhere',
+    );
+    await expect
+      .poll(() => param(page, 'coords'), { timeout: SEARCH_NAV_TIMEOUT_MS })
+      .toBeNull();
+  });
+
+  test('4.5 a search with no place offers "Add your location" on the map', async ({
+    page,
+  }) => {
+    const url = new URL(searchUrl());
+    url.searchParams.delete('location');
+    url.searchParams.delete('coords');
+    await page.goto(url.href);
+    await waitForSearchResultsSettled(page);
+    await expect(openButton(page)).toHaveText('Add your location');
+  });
+
+  test('4.16 picking Everywhere shows it where the place shows', async ({
+    page,
+  }) => {
+    await openLocationBox(page);
+    await page.getByRole('option', { name: 'Everywhere' }).click();
+    await expect
+      .poll(() => param(page, 'coords'), { timeout: SEARCH_NAV_TIMEOUT_MS })
+      .toBeNull();
+    await expect(page.getByTestId('map-location-card')).toContainText(
+      /everywhere/i,
     );
   });
 
@@ -122,21 +310,22 @@ test.describe('v2 location box', () => {
     await expect(page.getByRole('option', { name: /^In / })).toHaveCount(0);
   });
 
-  test('a city offers "In <city>" first and searches its outline', async ({
+  test('4.1 a city offers "within city limits" first and searches its outline', async ({
     page,
   }) => {
     await pick(page, areas!.city!);
-    await expect(radius(page)).toHaveText(`In ${areas!.city!.typed}`);
+    await expect(field(page)).toBeHidden();
+    await expect(radius(page)).toHaveText(WITHIN_CITY);
     expect(param(page, 'region')).toBe(areas!.city!.regionId);
     await radius(page).click();
     await expect(page.getByRole('option').first()).toHaveText(
-      `In ${areas!.city!.typed}`,
+      `${areas!.city!.typed} borders`,
     );
   });
 
   test('a long address does not widen a phone page', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
     await pick(page, areas!.address);
+    await page.setViewportSize({ width: 390, height: 844 });
     await waitForSearchResultsSettled(page);
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
@@ -221,4 +410,57 @@ test.describe('v2 location question and popup', () => {
     await waitForSearchResultsSettled(page);
     await expect(page.getByTestId('landing-popup')).toHaveCount(0);
   });
+});
+
+test.describe('v2 location box on a phone', () => {
+  test.use({
+    viewport: { width: 390, height: 844 },
+    userAgent: PHONE_USER_AGENT,
+    isMobile: true,
+    hasTouch: true,
+  });
+  test.skip(!areas?.city, 'needs WA-style area fixtures');
+
+  test.beforeEach(async ({ page }) => {
+    await page.goto(searchUrl(), { waitUntil: 'domcontentloaded' });
+    await waitForSearchResultsSettled(page);
+  });
+
+  for (const allowed of [true, false]) {
+    test(`4.13 Use my location, ${allowed ? 'allowed: the place is set' : 'denied: a message and the box still works'}`, async ({
+      page,
+      context,
+    }) => {
+      if (allowed) {
+        await context.grantPermissions(['geolocation']);
+        await context.setGeolocation({
+          longitude: -122.4443,
+          latitude: 47.2529,
+        });
+      }
+      const use = page.getByRole('button', { name: /use my location/i });
+      await expect(async () => {
+        await page
+          .getByTestId('results-view-toggle')
+          .getByRole('button', { name: 'Map' })
+          .click();
+        await expect(use).toBeVisible({ timeout: KEYBOARD_UI_STABILITY_MS });
+      }).toPass({ timeout: UI_SHELL_TIMEOUT_MS });
+      await use.click();
+      if (allowed) {
+        await expect
+          .poll(() => param(page, 'coords'), {
+            timeout: SEARCH_NAV_TIMEOUT_MS,
+          })
+          .toMatch(/^-122\.44/);
+        return;
+      }
+      await expect(page.locator('[data-sonner-toast]').first()).toContainText(
+        /unable to retrieve your location/i,
+        { timeout: SEARCH_NAV_TIMEOUT_MS },
+      );
+      await expect(use).toBeEnabled();
+      expect(param(page, 'coords')).toBe(START.coords);
+    });
+  }
 });

@@ -8,12 +8,14 @@ import { baseURL } from '../playwright.config';
 import {
   expect,
   getSearchMap,
+  getSearchMapView,
+  isPlaceInMapView,
   LOCALE,
   test,
   waitForMapPinsLoaded,
   waitForSearchResultsSettled,
 } from './helpers';
-import { UI_SHELL_TIMEOUT_MS } from './timeouts';
+import { SEARCH_NAV_TIMEOUT_MS, UI_SHELL_TIMEOUT_MS } from './timeouts';
 
 /**
  * The v2 results map frames the person and their top results once per search,
@@ -343,4 +345,107 @@ test('a resource page map fits once and keeps the view after that', async ({
   const fits = await map.getAttribute('data-fit-count');
   await page.waitForTimeout(5000);
   await expect(map).toHaveAttribute('data-fit-count', fits!);
+});
+
+const SPOKANE = [-117.426, 47.6588];
+const SLOW_SEARCH_MS = 6000;
+
+async function searchAgain(page: Page, query: string) {
+  const box = page.getByTestId('search-inline-input');
+  await box.fill(query);
+  await box.press('Enter');
+}
+
+test.describe('v2 map with faked answers and moves (walk 4)', () => {
+  test.use({ viewport: VIEWPORTS[0] });
+
+  test('4.9 one far result among the top ten stays in the list and out of the first view', async ({
+    page,
+  }) => {
+    await openMap(page, LOCATED);
+    await settledMap(page);
+    let farName = '';
+    await page.route('**/api/v2-search?*', async (route) => {
+      const response = await route.fetch();
+      const body = await response.json();
+      const hit = body.search.hits.hits[2]._source;
+      farName = hit.name;
+      hit.location.point.coordinates = SPOKANE;
+      await route.fulfill({ response, json: body });
+    });
+    await searchAgain(page, 'shelter');
+    await expect
+      .poll(() => farName, { timeout: SEARCH_NAV_TIMEOUT_MS })
+      .not.toBe('');
+    await expect(page.getByTestId('resource-link').nth(2)).toContainText(
+      farName,
+      { timeout: SEARCH_NAV_TIMEOUT_MS },
+    );
+    await page.waitForTimeout(3000);
+    expect(await isPlaceInMapView(page, SPOKANE)).toBe(false);
+    expect(await isPlaceInMapView(page, PERSON)).toBe(true);
+  });
+
+  test('4.10 Recenter shows after zooming in or out and goes back; it does not cover the legend', async ({
+    page,
+  }) => {
+    await openMap(page, LOCATED);
+    await settledMap(page);
+    const frame = await boundsOf(page);
+    const recenter = page.getByTestId('map-recenter');
+    for (const name of ['Zoom in', 'Zoom out']) {
+      await page.getByRole('button', { name }).click();
+      await expect(recenter).toBeVisible();
+      const legend = (await page.getByTestId('map-legend').boundingBox())!;
+      const button = (await recenter.boundingBox())!;
+      expect(
+        button.x + button.width <= legend.x ||
+          legend.x + legend.width <= button.x ||
+          button.y + button.height <= legend.y ||
+          legend.y + legend.height <= button.y,
+        'Recenter covers the legend',
+      ).toBe(true);
+      await recenter.click();
+      await expect(recenter).toBeHidden();
+      await page.waitForTimeout(1500);
+      expectSameBounds(await boundsOf(page), frame);
+    }
+  });
+
+  test('4.14 a place with no services says so and gives a way out', async ({
+    page,
+  }) => {
+    await openMap(page, LOCATED);
+    await settledMap(page);
+    await page.route('**/api/v2-search?*', async (route) => {
+      const response = await route.fetch();
+      const body = await response.json();
+      body.search.hits.hits = [];
+      body.search.hits.total = { value: 0, relation: 'eq' };
+      body.pins = [];
+      await route.fulfill({ response, json: body });
+    });
+    await searchAgain(page, 'shelter');
+    const none = page.getByTestId('no-results-card');
+    await expect(none).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+    await expect(
+      none.getByRole('link').or(none.getByRole('button')).first(),
+    ).toBeVisible();
+  });
+
+  test('4.15 a slow search for a new place shows loading and keeps the view until the answer', async ({
+    page,
+  }) => {
+    await openMap(page, LOCATED);
+    await settledMap(page);
+    const view = await getSearchMapView(page);
+    await page.route('**/api/v2-search?*', async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, SLOW_SEARCH_MS));
+      await route.continue();
+    });
+    await searchAgain(page, 'food in tacoma');
+    await expect(page.getByTestId('v2-results-loading')).toBeVisible();
+    await page.waitForTimeout(SLOW_SEARCH_MS / 2);
+    expect(await getSearchMapView(page)).toBe(view);
+  });
 });
