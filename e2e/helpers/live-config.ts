@@ -8,6 +8,7 @@ import { publicSiteUrl } from './dev-access';
 import { e2eBypassToken, E2E_BYPASS_HEADER } from './e2e-bypass';
 
 const FEATURE_FLAGS_ENV = 'E2E_SITE_FEATURE_FLAGS';
+const APP_CONFIG_ENV = 'E2E_SITE_APP_CONFIG';
 const QUERY_PLACEHOLDER_ENV = 'E2E_SITE_QUERY_PLACEHOLDER';
 
 export type FeatureFlags = Record<string, unknown>;
@@ -16,6 +17,30 @@ export function parseFeatureFlags(html: string): FeatureFlags {
   const serialized = /featureFlags\\?":(\{[^{}]*\})/.exec(html)?.[1];
   if (!serialized) throw new Error('No featureFlags in the page');
   return JSON.parse(serialized.replaceAll('\\"', '"'));
+}
+
+export type SiteConfig = Record<string, any>;
+
+export function parseAppConfig(html: string): SiteConfig {
+  const text = html.replaceAll('\\"', '"');
+  const marker = '"appConfig":';
+  const start = text.indexOf(marker);
+  if (start < 0) throw new Error('No appConfig in the page');
+  const from = start + marker.length;
+  let depth = 0;
+  let inString = false;
+  for (let i = from; i < text.length; i += 1) {
+    const char = text[i];
+    if (inString) {
+      if (char === '\\') i += 1;
+      else if (char === '"') inString = false;
+    } else if (char === '"') inString = true;
+    else if (char === '{') depth += 1;
+    else if (char === '}' && (depth -= 1) === 0) {
+      return JSON.parse(text.slice(from, i + 1));
+    }
+  }
+  throw new Error('The appConfig in the page does not end');
 }
 
 export function parseQueryPlaceholder(html: string): string {
@@ -56,12 +81,17 @@ export async function loadSiteConfig(): Promise<void> {
   const html = await fetchHomePage();
   process.env[FEATURE_FLAGS_ENV] = JSON.stringify(parseFeatureFlags(html));
   process.env[QUERY_PLACEHOLDER_ENV] = parseQueryPlaceholder(html);
+  process.env[APP_CONFIG_ENV] = JSON.stringify(parseAppConfig(html));
 }
 
 function readLoadedConfig(name: string): string {
   const value = process.env[name];
   if (!value) throw new Error('The site config is read in global setup only');
   return value;
+}
+
+export function getSiteConfig(): SiteConfig {
+  return JSON.parse(readLoadedConfig(APP_CONFIG_ENV)) as SiteConfig;
 }
 
 export function siteQueryPlaceholder(): string {

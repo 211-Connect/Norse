@@ -595,15 +595,32 @@ test.describe('Page follows a changed setting: results page', () => {
     });
     await openResults(page);
     const panel = await openFilters(page);
-    const age = panel.getByLabel(/age/i);
     await expect(getResultCards(page).first()).toBeVisible({
       timeout: SEARCH_NAV_TIMEOUT_MS,
     });
+    await expect(panel.getByRole('spinbutton').first()).toBeVisible();
+  });
+
+  test('row 31: the age field in the open filters has the accessible name "Filter by age"', async ({
+    page,
+  }) => {
     test.fail(
-      (await age.count()) === 0,
-      'Known failure: the v2 filter dialog has no age field (filter-panel-v2 never renders AgeFilter), yet the flag shows the filter button',
+      true,
+      'Known failure: the age input in the filter dialog has no accessible name on dev WA (its label with htmlFor does not name it)',
     );
-    await expect(age.first()).toBeVisible();
+    await page.setViewportSize(WIDE);
+    await overrideSiteConfig(page, (c) => {
+      c.featureFlags.showAgeFilter = true;
+    });
+    await openResults(page);
+    const panel = await openFilters(page);
+    await expect(getResultCards(page).first()).toBeVisible({
+      timeout: SEARCH_NAV_TIMEOUT_MS,
+    });
+    await expect(panel.getByRole('spinbutton').first()).toBeVisible();
+    await expect(
+      panel.getByRole('spinbutton', { name: /filter by age|filtrar por edad/i }),
+    ).toBeVisible();
   });
 
   test('row 64: the share menu enables SMS when a provider is set and disables it when not', async ({
