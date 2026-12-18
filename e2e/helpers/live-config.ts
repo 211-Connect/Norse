@@ -3,7 +3,9 @@ import {
   getPublicBaseUrl,
   isV2SearchEnabledForCurrentTenant,
 } from '../fixtures/tenants';
-import { PAGE_LOAD_TIMEOUT_MS } from '../timeouts';
+import { expect, type Page } from '@playwright/test';
+
+import { PAGE_LOAD_TIMEOUT_MS, SEARCH_NAV_TIMEOUT_MS } from '../timeouts';
 import { publicSiteUrl } from './dev-access';
 import { e2eBypassToken, E2E_BYPASS_HEADER } from './e2e-bypass';
 
@@ -64,13 +66,33 @@ function readLoadedConfig(name: string): string {
   return value;
 }
 
-export function siteQueryPlaceholder(): string {
-  return readLoadedConfig(QUERY_PLACEHOLDER_ENV);
+function liveFeatureFlag(name: string): boolean {
+  const flags: FeatureFlags = JSON.parse(readLoadedConfig(FEATURE_FLAGS_ENV));
+  return flags[name] === true;
 }
 
 export function isV2SearchLive(): boolean {
-  const flags: FeatureFlags = JSON.parse(readLoadedConfig(FEATURE_FLAGS_ENV));
-  return flags.enableV2Api === true;
+  return liveFeatureFlag('enableV2Api');
+}
+
+export function isLocationRequiredLive(): boolean {
+  return liveFeatureFlag('requireUserLocation');
 }
 
 export const isV2SearchEnabled = isV2SearchEnabledForCurrentTenant;
+
+export async function expectV2SearchShown(page: Page) {
+  await expect(
+    page
+      .getByTestId('search-inline-input')
+      .or(page.getByTestId('landing-input'))
+      .or(page.locator('[data-step]'))
+      .filter({ visible: true })
+      .first(),
+    'v2 search box or guide on a site with version2Enabled',
+  ).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+}
+
+export function siteQueryPlaceholder(): string {
+  return readLoadedConfig(QUERY_PLACEHOLDER_ENV);
+}

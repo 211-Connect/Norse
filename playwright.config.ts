@@ -130,6 +130,11 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      name: 'v2-gaps-1218',
+      testMatch: ['**/search-v2-gaps-1218.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       name: 'v2-walk-1209am',
       testMatch: ['**/search-v2-walk-1209am.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },
@@ -215,6 +220,11 @@ export default defineConfig({
     {
       name: 'v2-load-jump',
       testMatch: ['**/search-v2-load-jump.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-spanish',
+      testMatch: ['**/search-v2-spanish.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {

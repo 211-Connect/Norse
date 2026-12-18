@@ -1,13 +1,12 @@
 import type { Page } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
-import { getCurrentTenant } from './fixtures/tenants';
+import { isV2SearchEnabledForCurrentTenant } from './fixtures/tenants';
 import { expect, LOCALE, test } from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 /** A question above the results is in the server render: no card moves on load. */
 
-const tenant = getCurrentTenant();
 const SETTLE_MS = 3000;
 
 function searchUrl(query: string): string {
@@ -39,7 +38,10 @@ for (const viewport of [
   { width: 1280, height: 800 },
 ]) {
   test.describe(`results load at ${viewport.width}px`, () => {
-    test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
+    test.skip(
+      !isV2SearchEnabledForCurrentTenant(),
+      'Needs a tenant with version2Enabled',
+    );
     test.use({ viewport });
 
     for (const query of ['food and rent', 'I feel unsafe']) {
