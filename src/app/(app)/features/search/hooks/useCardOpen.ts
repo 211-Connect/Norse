@@ -13,7 +13,7 @@ export function useCardOpen(cardId: string) {
   return [useAtomValue(isOpenAtom), useSetAtom(openCardIdAtom)] as const;
 }
 
-const cardMoreAtom = atom<Record<string, Record<string, boolean>>>({});
+export const cardMoreAtom = atom<Record<string, Record<string, boolean>>>({});
 
 export function useReportCardMore(
   cardId: string,
