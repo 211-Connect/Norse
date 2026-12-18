@@ -100,12 +100,23 @@ async function tabTo(page: Page, target: Locator) {
 
 const hasFocusRing = (target: Locator) =>
   target.evaluate((el) => {
-    const style = getComputedStyle(el);
-    const outline =
-      style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0;
-    return (
-      el.matches(':focus-visible') && (outline || style.boxShadow !== 'none')
-    );
+    const signature = (node: Element) => {
+      const style = getComputedStyle(node);
+      return [
+        style.outlineStyle,
+        style.outlineWidth,
+        style.outlineColor,
+        style.boxShadow,
+        style.borderColor,
+        style.backgroundColor,
+        style.textDecorationLine,
+      ].join('|');
+    };
+    const unfocused = el.cloneNode(true) as Element;
+    el.parentElement!.insertBefore(unfocused, el);
+    const same = signature(unfocused) === signature(el);
+    unfocused.remove();
+    return el.matches(':focus-visible') && !same;
   });
 
 const logo = (page: Page) => page.locator('#app-header a:has(img)').first();
@@ -297,6 +308,9 @@ for (const viewport of [PHONE, DESKTOP]) {
       const scan = async (name: string, where: () => Promise<void>) => {
         await test.step(name, async () => {
           await where();
+          await expect(page).toHaveTitle(/\S/, {
+            timeout: SEARCH_NAV_TIMEOUT_MS,
+          });
           const result = await new AxeBuilder({ page })
             .withTags(WCAG_TAGS)
             .disableRules(Object.values(KNOWN_AXE_RULES))
