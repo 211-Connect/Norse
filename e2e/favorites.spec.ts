@@ -592,10 +592,22 @@ test.describe('Favorites Feature (Authenticated)', () => {
       // Keycloak forgets the sign-in; the app's cookie still holds it. Once
       // the access token expires the refresh fails and the session carries
       // an error: the state of a visitor who signed in days ago.
+      const ck = async (tag: string) => {
+        const names = (await context.cookies(iss)).map((c) => c.name).sort();
+        console.log(`DIAG ${tag} iss=${iss} cookies=${names.join(',')} exp=${exp} now=${Math.floor(Date.now() / 1000)}`);
+      };
+      await ck('before-logout');
       await endKeycloakSession(page, iss);
+      console.log(`DIAG after-logout url=${page.url()}`);
+      await ck('after-logout');
       await goHome(page);
       await expect
-        .poll(async () => (await readAppSession(page)).error ?? null, {
+        .poll(async () => {
+          const sess = await readAppSession(page);
+          const c = sess.accessToken ? readJwtClaims(sess.accessToken) : null;
+          console.log(`DIAG poll t=${Math.floor(Date.now() / 1000)} error=${sess.error ?? 'none'} tokenExp=${c?.exp ?? 'none'}`);
+          return sess.error ?? null;
+        }, {
           message: 'the app session reports the failed refresh',
           timeout: waitMs,
           intervals: [SESSION_EXPIRY_POLL_INTERVAL_MS],
