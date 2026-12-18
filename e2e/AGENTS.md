@@ -30,11 +30,9 @@ Scope: `e2e/**`. Read this before adding or editing Playwright specs or helpers.
 
 - Prefer `data-testid` and ARIA roles. Treat XPath sibling/ancestor traversal
   and Tailwind-class-based selectors as a known liability, not a pattern to
-  copy (see `getFavoritesDialogListActionButton` and
-  `getCheckedFilterDisplayedCount` in `helpers/favorites.ts` /
-  `helpers/filters.ts` — both still use them; hardening these to testids
-  requires editing app components and is intentionally out of scope for
-  helper-only refactors).
+  copy (see `getFavoritesDialogListActionButton` in `helpers/favorites.ts`,
+  which still uses them; hardening it to a testid requires editing app
+  components and is intentionally out of scope for helper-only refactors).
 - Text-based assertions on user-facing copy (`getByText('Added to list')`,
   `/nothing here yet/i`, etc.) are fragile to copywriting changes and only
   exercise English. Known, accepted risk — not blocking, but don't add more
@@ -161,13 +159,15 @@ host. Keep it in step with `ARCJET_ENFORCED_HOSTS` on the DO apps.
 - `search-map-pins.spec.ts` (project `map-pins`) covers every result on the
   search map ([docs/map-pins.md](/docs/map-pins.md)) on every tenant: an
   empty search opened by URL (v2 tenants' dialog has no empty submit), all
-  pins loaded within `MAP_PINS_LOAD_TIMEOUT_MS` (it opens the folded legend
-  to read its loading row), more places on the map than the list holds, the
+  pins loaded within `MAP_PINS_LOAD_TIMEOUT_MS` (it opens the legend where it
+  is folded, to read its loading row), more places on the map than the list holds, the
   result total where the page shows one (`1-N of T`, T at most 10,000,
   `10,000+` past the cap; the v2 page shows none), no counts on the
   whole-directory view unless it already fits at city level (SCC), counts
-  after zooming in, then a click on a list circle (a shared address in one
-  test, a single resource in the other) opens no popup. The canvas has no
+  after zooming in on a shared address (from zoom 10 on v1, 8 on v2), then,
+  at street level where circles no longer overlap, a click on a list circle
+  (a shared address in one test, a single resource in the other) opens its
+  popup on v1 and none on v2. The canvas has no
   DOM, so the map writes `data-zoom`, `data-shown-places` and
   `data-shown-counts` on `search-map` each time it settles, and each list
   circle's focus target (`map-point`) carries `data-resources`. Popups are
