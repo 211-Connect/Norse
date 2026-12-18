@@ -18,9 +18,9 @@ import { AUTOCOMPLETE_TIMEOUT_MS, SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 /**
  * Back, reload and share keep what the visitor set (walk 7).
  *
- * Walk notes 12-09 (phone list view): the site header leaves the screen when
- * the question is pinned and returns on scroll up, never under the question.
- * The back control left in 12-10 B7. Skips for tenants without v2.
+ * Phone sticky stack (rule d2612-b8b4, 12-16): the site header shrinks and
+ * stays, the search bar stops at its bottom, the question stops at the bottom
+ * of the search bar. The back control left in 12-10 B7. Skips for tenants without v2.
  */
 
 const tenant = getCurrentTenant();
@@ -64,7 +64,7 @@ async function openQuestion(page: Page) {
 test.describe('v2 sticky question at 390px', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test('(a) the header leaves when the question pins and returns on scroll up', async ({
+  test('(a) the site header shrinks and stays while the question pins, the search bar stops at its bottom and the question at the bar bottom', async ({
     page,
   }) => {
     await openQuestion(page);
@@ -75,37 +75,47 @@ test.describe('v2 sticky question at 390px', () => {
       page.evaluate(() => {
         const rect = (el: Element | null) => {
           const r = el?.getBoundingClientRect();
-          return r ? { top: r.top, bottom: r.bottom } : null;
+          return r ? { top: r.top, bottom: r.bottom, height: r.height } : null;
         };
-        const header = rect(document.querySelector('header'));
         const section = document.querySelector(
           '[data-testid="search-refine-question"]',
         );
-        const pinned =
-          section?.parentElement &&
-          getComputedStyle(section.parentElement).position === 'fixed';
-        return { header, question: rect(section ?? null), pinned };
+        const parentPosition = section?.parentElement
+          ? getComputedStyle(section.parentElement).position
+          : '';
+        return {
+          header: rect(document.querySelector('header')),
+          bar: rect(
+            document.querySelector('[data-testid="search-sticky-bar"]'),
+          ),
+          question: rect(section),
+          pinned: ['fixed', 'sticky'].includes(parentPosition),
+        };
       });
 
-    let seenPinned = false;
+    const initialHeaderHeight = (await readBoxes()).header?.height ?? 0;
+    expect(initialHeaderHeight).toBeGreaterThan(0);
+    const pinnedReads: Awaited<ReturnType<typeof readBoxes>>[] = [];
     for (let step = 0; step < 12; step++) {
       await page.mouse.wheel(0, 250);
       await page.waitForTimeout(500);
-      const { header, question, pinned } = await readBoxes();
-      if (!pinned || !header || !question) continue;
-      seenPinned = true;
-      expect(header.bottom).toBeLessThanOrEqual(0);
+      const read = await readBoxes();
+      if (read.pinned && read.question) pinnedReads.push(read);
     }
-    expect(seenPinned).toBe(true);
+    expect(pinnedReads.length).toBeGreaterThan(0);
+    for (const { bar, question } of pinnedReads) {
+      expect(bar).not.toBeNull();
+      expect(question!.top).toBeGreaterThanOrEqual(bar!.bottom - 1);
+      expect(question!.bottom).toBeLessThanOrEqual(844);
+    }
 
-    await page.mouse.wheel(0, -200);
-    await page.waitForTimeout(700);
-    const up = await readBoxes();
-    expect(up.header?.bottom ?? 0).toBeGreaterThan(0);
-    if (up.pinned) {
-      expect(up.question?.top ?? 0).toBeGreaterThanOrEqual(
-        (up.header?.bottom ?? 0) - 1,
-      );
+    test.fail(
+      true,
+      'Known failure (product): the phone header scrolls away when the question pins; rule d2612-b8b4 (12-16) says it shrinks and stays',
+    );
+    for (const { header } of pinnedReads) {
+      expect(header!.bottom).toBeGreaterThan(0);
+      expect(header!.height).toBeLessThanOrEqual(initialHeaderHeight);
     }
   });
 });

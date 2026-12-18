@@ -34,12 +34,14 @@ test.beforeEach(async ({ page }) => {
 test.describe('at 1280px', () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
-  test('the page never scrolls the exit and crisis row away', async ({
+  test('the toolbar has Sort and Filter as two controls and the page never scrolls away', async ({
     page,
   }) => {
+    await expect(page.getByRole('combobox', { name: /sort/i })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^filter$/i })).toBeVisible();
     await expect(
       page.getByRole('button', { name: /^sort and filter$/i }),
-    ).toBeVisible();
+    ).toHaveCount(0);
     await expect(async () => {
       await page.evaluate(() => window.scrollTo(0, 100000));
       expect(await page.evaluate(() => window.scrollY)).toBe(0);
@@ -164,13 +166,23 @@ test('every phone link on the results page is a well-formed tel: link', async ({
   }
 });
 
-test('a reloaded answered search says which need each card helps with', async ({
+test('a reloaded answered search names the answered need in Matches, never its code', async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(searchUrl(`query=food&needs=N-FOD-01&${PLACE}`));
-  await expect(page.getByTestId('matched-needs').first()).toBeVisible({
+  const matches = page.locator('[data-testid="matches-select"]:visible');
+  await expect(matches).toContainText(/Food\s*·\s*\d+/, {
     timeout: SEARCH_NAV_TIMEOUT_MS,
   });
+  await matches.getByRole('combobox').click();
+  await expect(
+    page.getByRole('option', { name: /^All results/ }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('option', { name: /^Food \(\d+\)/ }),
+  ).toBeVisible();
+  await expect(page.getByText('N-FOD-01')).toHaveCount(0);
 });
 
 test('share still gives a link when the short link service fails', async ({
@@ -189,23 +201,52 @@ test('share still gives a link when the short link service fails', async ({
   );
 });
 
-test('card actions share one row on a phone', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(searchUrl(`query=food&${PLACE}`));
-  const call = page.getByRole('link', { name: /^Call Food/ }).first();
-  const directions = page.getByRole('link', { name: /directions/i }).first();
-  await expect(call).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
-  expect((await directions.boundingBox())?.y).toBe(
-    (await call.boundingBox())?.y,
-  );
-});
-
-test('a radius that is not a distance is not shown as one', async ({
+test('card actions stack in at most two readable rows on a phone', async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(searchUrl(`query=food&${PLACE}`));
+  const card = page.locator('[data-search-result]:visible').first();
+  const call = card.getByRole('link', { name: /^Call\b/ });
+  await expect(call).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+  const boxes: { x: number; y: number; width: number; height: number }[] = [];
+  for (const link of await card
+    .getByRole('link')
+    .filter({ hasText: /^\s*(Call|Website|Directions|See more)(\s|$)/ })
+    .all()) {
+    boxes.push((await link.boundingBox())!);
+  }
+  expect(boxes.length).toBeGreaterThanOrEqual(3);
+  expect(
+    new Set(boxes.map((box) => Math.round(box.y))).size,
+  ).toBeLessThanOrEqual(2);
+  for (const box of boxes) {
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(390);
+    expect(box.height).toBeGreaterThanOrEqual(24);
+  }
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+});
+
+test('a radius that is not a distance is shown as any distance, never as a number', async ({
+  page,
+}) => {
+  const trigger = page.locator('#distance-select-trigger');
+  const address = `location=${encodeURIComponent('5622 16th Ave NW, Seattle')}&coords=-122.375843,47.669925`;
+  await page.goto(searchUrl(`query=food&distance=25&${address}`));
+  await expect(trigger).toContainText(/25 miles/, {
+    timeout: SEARCH_NAV_TIMEOUT_MS,
+  });
   for (const distance of ['-5', '99999']) {
-    await page.goto(searchUrl(`query=food&distance=${distance}&${PLACE}`));
-    await expect(page.locator('#distance-select-trigger')).toHaveText('Any');
+    await page.goto(searchUrl(`query=food&distance=${distance}&${address}`));
+    await expect(trigger).toContainText(/any distance/i, {
+      timeout: SEARCH_NAV_TIMEOUT_MS,
+    });
+    expect(await trigger.innerText()).not.toContain(distance);
   }
 });
 
