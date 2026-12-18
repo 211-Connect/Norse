@@ -59,6 +59,11 @@ to tell v2 from v1. `site-version.spec.ts` reads the live site config (global
 setup, `e2e/global-setup.ts`) and fails with a clear message when the field
 differs: change the field in the PR that turns v2 on or off for a site.
 
+The helpers hide the v1/v2 differences, so one spec serves both: run a search
+with `submitSearch` (v2 runs a picked suggestion at once and asks guide
+questions, which it skips), open the facets with `openFilters`, read the total
+through `getResultTotalLocator` and page with `loadNextResults`.
+
 ### Arcjet bot protection
 
 Some hosts enforce Arcjet (a 403 for headless Chromium and for a client over
