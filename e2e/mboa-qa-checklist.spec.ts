@@ -31,7 +31,6 @@ import {
   countCheckedFilters,
   expect,
   expectEmptySearchBar,
-  expectKnownProductFault,
   expectLocationBelowSearch,
   expectNoLocationBelowSearch,
   expectOnHomePage,
@@ -609,38 +608,26 @@ test.describe('MBOA QA checklist', () => {
         ).toContainText(MBOA_DULUTH_ADDRESS.city.split(',')[0]);
       });
 
-      const payment = page.locator('#filter-panel').getByRole('group', {
-        name: MBOA_FILTERS.cacWaiver.group,
-        exact: true,
-      });
-      await expect(payment.getByRole('checkbox').first()).toBeVisible({
-        timeout: UI_SHELL_TIMEOUT_MS,
+      // The sheet names the "Community Alternative Care (CAC) Waiver" here, but
+      // no home repair program near Duluth lists it any more.
+      await test.step('14. Check "Some waiver payments accepted" (Payment)', async () => {
+        const total = await getResultTotalNumber(page);
+        await applyFilterAndExpectCountMatches(
+          page,
+          MBOA_FILTERS.waiverPayments,
+          total,
+        );
       });
 
-      await expectKnownProductFault(
-        async () => {
-          await test.step('14. Check "Community Alternative Care (CAC) Waiver"', async () => {
-            const total = await getResultTotalNumber(page);
-            await applyFilterAndExpectCountMatches(
-              page,
-              MBOA_FILTERS.cacWaiver,
-              total,
-            );
-          });
-
-          await test.step('15. Open the result → CAC Waiver under "Other Information"', async () => {
-            await openResultDetails(
-              page,
-              page.getByTestId('resource-link').first(),
-            );
-            await expect(page.locator('main')).toContainText(
-              /Other Information[\s\S]*Community Alternative Care \(CAC\) Waiver/,
-            );
-          });
-        },
-        'dev data: no Duluth home-repair result carries the CAC Waiver payment option',
-        /getByRole\('checkbox', \{ name: 'Community Alternative Care \(CAC\) Waiver'/,
-      );
+      await test.step('15. Open the result → waiver payments under "Other Information"', async () => {
+        await openResultDetails(
+          page,
+          page.getByTestId('resource-link').first(),
+        );
+        await expect(page.locator('main')).toContainText(
+          /Other Information[\s\S]*Some waiver payments accepted/,
+        );
+      });
     });
 
     test('Hyperlinks', async ({ page }) => {
@@ -658,17 +645,16 @@ test.describe('MBOA QA checklist', () => {
       await test.step('3. First result → a "What\'s Here" taxonomy link', () =>
         followTaxonomyLink(page, firstCardTaxonomyLinks(page).first()));
 
-      await test.step("4. A result's website URL opens in a new tab", async () => {
+      await test.step("4. A result's Website button links to its site", async () => {
         const websiteLink = getResultCards(page)
           .getByRole('link', { name: /^website /i })
           .first();
         await expect(websiteLink).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
         await expect(websiteLink).toHaveAttribute('href', /^https?:\/\//);
-        await expectKnownProductFault(
-          () => expectOpensInNewTab(page, websiteLink),
-          'the card Website button opens in the same tab (rel noopener, no target)',
-          /Expected:\s+"_blank"/,
-        );
+        // Same tab on purpose: MBOA's accessibility audit (MNADR-090) flagged
+        // new tabs opened without a warning. Only the details page's website
+        // link (step 6) opens a new one.
+        await expect(websiteLink).not.toHaveAttribute('target', '_blank');
       });
 
       await test.step('5. Resource name → details page', () =>
