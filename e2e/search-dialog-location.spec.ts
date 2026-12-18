@@ -385,9 +385,11 @@ test.describe('Search dialog location: navigation params + Enter-while-pending',
 
     await openLocationInput(
       page,
-      page
-        .getByRole('button', { name: /cambiar ubicación|change location/i })
-        .first(),
+      isV2SearchEnabled()
+        ? getLocationBelowSearch(page)
+        : page
+            .getByRole('button', { name: /cambiar ubicación|change location/i })
+            .first(),
     );
     const locationInput = page.locator('#location-input');
     const clearButton = page

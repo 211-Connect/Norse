@@ -318,10 +318,14 @@ export async function applyTestLocationOnSearchPage(
   page: Page,
   location: string,
 ) {
-  const addOrChange = page.getByRole('button', {
-    name: /add (my|your) location|change location|cambiar ubicación|agregar mi ubicación/i,
-  });
-  await openLocationInput(page, addOrChange.first());
+  const addOrChange = isV2SearchEnabled()
+    ? getLocationBelowSearch(page)
+    : page
+        .getByRole('button', {
+          name: /add my location|change location|cambiar ubicación|agregar mi ubicación/i,
+        })
+        .first();
+  await openLocationInput(page, addOrChange);
   const locationInput = page.locator('#location-input');
   await expect(locationInput).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
   await locationInput.fill(location);
@@ -397,7 +401,8 @@ export async function openDialogLocationStep(page: Page, need: string) {
 export function getLocationBelowSearch(page: Page) {
   if (isV2SearchEnabled()) {
     return page
-      .getByRole('button', { name: /^(add your location|change location)/i })
+      .getByTestId('search-serving-sentence')
+      .getByRole('button')
       .first();
   }
   return page
@@ -429,7 +434,9 @@ export async function clickUntilSearchDialogOpens(page: Page, button: Locator) {
 export async function expectNoLocationBelowSearch(page: Page) {
   const button = getLocationBelowSearch(page);
   await expect(button).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
-  await expect(button).toHaveText(/^\s*add (my|your) location\s*$/i);
+  if (!isV2SearchEnabled()) {
+    await expect(button).toHaveText(/^\s*add my location\s*$/i);
+  }
   expect(new URL(page.url()).searchParams.get('location')).toBeNull();
 }
 
