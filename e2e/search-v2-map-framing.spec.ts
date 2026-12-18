@@ -124,6 +124,8 @@ async function recordFrames(page: Page) {
 const framesOf = (page: Page) =>
   page.evaluate(() => (window as any).__frames as number[][]);
 
+test.skip(!isV2SearchEnabled(), 'This site runs v1 search');
+
 const REGION = { region: 'place:5363000' };
 const QUICK_LOAD_MS = 2000;
 const SHOW_ANYWAY_MS = 4000;
@@ -359,7 +361,6 @@ async function searchAgain(page: Page, query: string) {
 
 for (const viewport of VIEWPORTS) {
   test.describe(`v2 map with faked answers and moves (walk 4) at ${viewport.width}px`, () => {
-    test.skip(!isV2SearchEnabled(), 'This site runs v1 search');
     test.use({ viewport });
 
     test('4.9 one far result among the top ten stays in the list and out of the first view', async ({
