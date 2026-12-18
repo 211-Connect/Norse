@@ -195,6 +195,7 @@ Barrel `index.ts` re-exports everything plus the customized `test`/`expect`
 | `url.ts`        | URL predicates, `expectPageUrl`, integer/text parsing, regex-escaping utils                                                                               |
 | `navigation.ts` | `goHome`, `waitForPageStabilized`, `expectAuthenticatedShell`                                                                                             |
 | `search.ts`     | Search dialog, `performSearch`, `searchAndGetFirstResult`, `waitForSearchResultsSettled`, result-total/title getters, topic search, location filter setup |
+| `questions.ts`  | v2 questions and the guided popup: open a search, pick a place, answer a question, read the page's `/api/v2-search` answer |
 | `filters.ts`    | Filter-panel helpers (`markFiltersByIds`, `markFirstNEnabledFilters`, etc.)                                                                               |
 | `favorites.ts`  | Favorites navigation, list-page waits, dialog add/remove flows                                                                                            |
 | `auth.ts`       | `loginViaKeycloak`                                                                                                                                        |
