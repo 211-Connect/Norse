@@ -42,6 +42,7 @@ type UseAutocompleteParams = Pick<
   | 'onEscape'
   | 'loading'
   | 'waitForOptions'
+  | 'valueCommitted'
   | 'commitRef'
 > & { options: AutocompleteOption[] };
 
@@ -76,6 +77,7 @@ export function useAutocomplete({
   onEscape,
   loading = false,
   waitForOptions = false,
+  valueCommitted = false,
   commitRef,
 }: UseAutocompleteParams) {
   const listboxId = useId();
@@ -118,7 +120,9 @@ export function useAutocomplete({
     [flatOptions, value],
   );
   const isBlockCommitted =
-    blockMode && Boolean(selectedOption) && activeIndex === NONE;
+    blockMode &&
+    (valueCommitted || Boolean(selectedOption)) &&
+    activeIndex === NONE;
 
   const optionId = (index: number) => `${listboxId}-option-${index}`;
 
@@ -179,13 +183,16 @@ export function useAutocomplete({
   const mustWait = () => enterAction({ waitForOptions, loading }) === 'wait';
 
   if (commitRef) {
-    commitRef.current = () => {
+    commitRef.current = (form) => {
       if (mustWait()) {
-        pendingCommitRef.current = { form: null };
+        pendingCommitRef.current = { form: form ?? null };
         return;
       }
       closeList();
       commitFromKeyboard();
+      if (form) {
+        setTimeout(() => form.requestSubmit(), 0);
+      }
     };
   }
 

@@ -7,6 +7,7 @@ import {
   PRESENCE_PROBE_TIMEOUT_MS,
   UI_SHELL_TIMEOUT_MS,
 } from '../timeouts';
+import { isV2SearchEnabled } from './live-config';
 
 /**
  * The search map's container. Its circles are drawn on a canvas, so the map
@@ -27,9 +28,10 @@ export async function getSearchMapNumber(
 }
 
 /**
- * Opens the legend (folded behind its "Map legend" button), then waits for
- * its "Loading all locations…" row to go: all of the search's pins have
- * arrived within `MAP_PINS_LOAD_TIMEOUT_MS`.
+ * Opens the legend where it is folded behind its "Map legend" button (v2, and
+ * v1 below `lg`; on a v1 desktop it is always open and the button is hidden),
+ * then waits for its "Loading all locations…" row to go: all of the search's
+ * pins have arrived within `MAP_PINS_LOAD_TIMEOUT_MS`.
  */
 export async function waitForMapPinsLoaded(page: Page) {
   const legend = page.getByTestId('map-legend');
@@ -107,9 +109,9 @@ async function getCenter(point: Locator) {
 
 /**
  * City level, from where a shared address shows its count (`COUNTS_MIN_ZOOM`
- * in the map's points layer).
+ * in each map's points layer: `maplibre-v1` and `maplibre`).
  */
-export const COUNTS_MIN_ZOOM = 8;
+export const getCountsMinZoom = () => (isV2SearchEnabled() ? 8 : 10);
 
 /**
  * One wheel step. MapLibre zooms at most one level per wheel event; a delta
@@ -118,23 +120,22 @@ export const COUNTS_MIN_ZOOM = 8;
 const WHEEL_STEP_PX = 2000;
 
 /**
- * Zooms the map in with the mouse wheel over `point`, which stays under the
- * cursor, until it reaches city level, then waits for some circle in view to
- * show its count.
+ * Zooms the map in with the mouse wheel over `point` until it reaches
+ * `minZoom`.
  *
  * A wheel step zooms in by at most one level and a whole state starts
  * around zoom 5, so it takes several steps. Each step waits only for the map
- * to settle at a higher zoom (a step the map drops is simply repeated), not
- * for counts that can't show below city level.
+ * to settle at a higher zoom (a step the map drops is simply repeated).
  */
-export async function zoomInUntilCountsShow(page: Page, point: Locator) {
-  const { x, y } = await getCenter(point);
-  await page.mouse.move(x, y);
-
+async function zoomInTo(page: Page, point: Locator, minZoom: number) {
   await expect(async () => {
     const zoom = await getSearchMapNumber(page, 'data-zoom');
-    if (zoom >= COUNTS_MIN_ZOOM) return;
+    if (zoom >= minZoom) return;
 
+    // Aimed again at every step: each level doubles a sub-pixel miss, which
+    // would carry the point out of the map by street level.
+    const { x, y } = await getCenter(point);
+    await page.mouse.move(x, y);
     await page.mouse.wheel(0, -WHEEL_STEP_PX);
     await expect
       .poll(() => getSearchMapNumber(page, 'data-zoom'), {
@@ -142,15 +143,34 @@ export async function zoomInUntilCountsShow(page: Page, point: Locator) {
       })
       .toBeGreaterThan(zoom);
     expect(await getSearchMapNumber(page, 'data-zoom')).toBeGreaterThanOrEqual(
-      COUNTS_MIN_ZOOM,
+      minZoom,
     );
   }).toPass({ timeout: MAP_ZOOM_TO_CITY_TIMEOUT_MS });
+}
+
+/**
+ * Zooms in over `point` to city level, then waits for some circle in view to
+ * show its count.
+ */
+export async function zoomInUntilCountsShow(page: Page, point: Locator) {
+  await zoomInTo(page, point, getCountsMinZoom());
 
   await expect
     .poll(() => getSearchMapNumber(page, 'data-shown-counts'), {
       timeout: ASYNC_UI_TIMEOUT_MS,
     })
     .toBeGreaterThan(0);
+}
+
+/**
+ * Street level: circles of neighbouring addresses, which overlap at city
+ * level in a dense town, are apart, so a click reaches the one it aims at.
+ */
+const STREET_ZOOM = 15;
+
+/** Zooms in over `point` until no neighbouring circle covers it. */
+export async function zoomInToStreet(page: Page, point: Locator) {
+  await zoomInTo(page, point, STREET_ZOOM);
 }
 
 /**

@@ -1,5 +1,6 @@
 'use client';
 
+import { CARD_SURFACE } from '@/app/(app)/shared/components/ui/card';
 import { ChevronLeft } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
@@ -49,7 +50,8 @@ export function AnswersBox({
   return (
     <div
       className={cn(
-        'flex items-center gap-2 rounded-lg border py-1 pr-2 md:pr-3',
+        CARD_SURFACE,
+        'flex items-center gap-2 py-1 pr-2 md:pr-3',
         className,
       )}
       data-testid="answers-box"

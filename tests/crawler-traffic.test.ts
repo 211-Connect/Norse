@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
+import type { ArcjetProtectResult } from '../src/lib/arcjet';
 import { crawlerTrafficOf } from '../src/lib/crawler-traffic';
 
 describe('crawlerTrafficOf', () => {
@@ -29,6 +30,33 @@ describe('crawlerTrafficOf', () => {
         reasonType: 'RATE_LIMIT',
       }),
       { crawler: '', outcome: 'ip_rate_limited', classification: 'unknown' },
+    );
+  });
+
+  test('a denial that names no bot is counted under the User-Agent one', () => {
+    const rateLimited: ArcjetProtectResult & { denied: true } = {
+      denied: true,
+      conclusion: 'DENY',
+      deniedBots: [],
+      reasonType: 'RATE_LIMIT',
+    };
+    const semrush = 'Mozilla/5.0 (compatible; SemrushBot/7~bl)';
+    assert.deepEqual(crawlerTrafficOf({ ...rateLimited }, semrush), {
+      crawler: 'SEMRUSH_CRAWLER',
+      outcome: 'ip_rate_limited',
+      classification: 'seo',
+    });
+    assert.equal(
+      crawlerTrafficOf({ ...rateLimited }, 'Mozilla/5.0 Chrome/143.0')?.crawler,
+      '',
+    );
+    assert.equal(
+      crawlerTrafficOf(
+        { ...rateLimited, deniedBots: ['CURL'], reasonType: 'BOT' },
+        semrush,
+      )?.crawler,
+      'CURL',
+      "Arcjet's own name wins",
     );
   });
 

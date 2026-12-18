@@ -88,7 +88,7 @@ export const useNavigateAiSearch = ({
           ? toLandingUrl(withExtra)
           : withExtra;
 
-      persistSearchDistancePreference(distance);
+      if (!search.searchRegion) persistSearchDistancePreference(distance);
       startTransition(() => {
         setDialogOpen?.(false);
         setSearchEntry(ResourceEntry.SearchCard);

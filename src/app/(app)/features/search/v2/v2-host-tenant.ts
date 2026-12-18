@@ -10,7 +10,6 @@ export type V2HostConfig = {
     unlocatedInAreaSearch?: unknown;
     defaultRadius?: unknown;
     groupV2ByService?: unknown;
-    typedTownV2?: unknown;
 
     searchEngine?: 'classic' | 'hybrid' | 'ai_classification';
     resultsLimit?: number;

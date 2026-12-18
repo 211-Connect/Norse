@@ -175,24 +175,6 @@ export async function markFirstNEnabledFilters(
   }
 }
 
-export async function getCheckedFilterDisplayedCount(
-  page: Page,
-  filterId: string,
-): Promise<number> {
-  const checkbox = (await openFilters(page)).locator(
-    `[role="checkbox"][aria-label="${filterId}"]`,
-  );
-  await expect(checkbox).toHaveAttribute('data-state', 'checked', {
-    timeout: UI_SHELL_TIMEOUT_MS,
-  });
-
-  const row = checkbox.locator(
-    'xpath=ancestor::div[contains(@class,"items-center") and contains(@class,"justify-between")][1]',
-  );
-  const rowText = ((await row.textContent()) ?? '').trim();
-  return parseTrailingInteger(rowText);
-}
-
 /**
  * A filter checkbox by its visible label inside a facet group (the group's
  * `fieldset`/`legend`, e.g. "Payment"). Expands the group's "Show all" first

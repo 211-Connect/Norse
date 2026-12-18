@@ -124,16 +124,18 @@ test('find actions: no Skip button, None of these left, Show results right', () 
   );
 });
 
-test('question box: larger text and a stronger background', () => {
+test('question box: a large title in the page, smaller once pinned', () => {
   const card = read(`${APP}features/search/components/search-follow-up.tsx`);
-  assert.match(card, /card: 'border-blue-200 bg-blue-50'/);
-  assert.match(card, /'min-w-0 text-lg font-semibold'/);
+  assert.match(
+    card,
+    /pin\.pinned\s*\? 'text-lg max-md:text-base'\s*: 'text-\[1\.375rem\] leading-snug'/,
+  );
 });
 
-test('map legend: starts closed behind its button at every width', () => {
+test('map legend: open on a desktop map, behind its button below lg', () => {
   const legend = read(`${APP}features/search/components/map-legend.tsx`);
-  assert.doesNotMatch(legend, /lg:hidden|lg:flex/);
-  assert.match(legend, /isOpen \? 'flex' : 'hidden'/);
+  assert.match(legend, /focus-visible:outline-none lg:hidden/);
+  assert.match(legend, /isOpen \? 'flex' : 'hidden lg:flex'/);
 });
 
 test('compact bar: one button with an accessible name, whole bar clickable', () => {
@@ -198,7 +200,7 @@ test('landing wait: one status line, no skeleton and no buttons before the first
   assert.match(guide, /\{data && \(showLocation \|\| card\) && \(/);
 });
 
-test('guide actions: the row sticks to the bottom of the dialog and stays one row on a phone', () => {
+test('guide actions: the dialog row sticks to the bottom and stays one row on a phone', () => {
   const guide = read(`${APP}shared/components/search/search-guide.tsx`);
   const row = guide.slice(guide.indexOf('showBottomBar({'));
   assert.match(row.slice(0, 1200), /sticky -bottom-5/);
@@ -217,13 +219,10 @@ test('landing close: focus goes to the home search box, after the path is home',
   assert.match(landing, /new URL\(document\.URL\)\.pathname === path/);
 });
 
-test('refine card: quiet questions start collapsed on a phone only', () => {
+test('refine card: a beside-results question is a short strip with Expand', () => {
   const src = read(`${APP}features/search/components/search-follow-up.tsx`);
-  assert.match(src, /const quiet = !v2 \|\| styleOf\(v2\) === 'subtle';/);
-  assert.match(
-    src,
-    /if \(quiet && !blocking && window\.matchMedia\(PHONE_QUERY\)\.matches\) \{\s*setCollapsed\(true\);/,
-  );
+  assert.match(src, /const strip = beside && !pin\.pinned/);
+  assert.match(src, /data-testid="refine-expand"/);
 });
 
 test('the emergency popup is gone: the guide and refine card use the crisis view', () => {
@@ -456,10 +455,8 @@ test('possible-crisis question: copy in the card fallbacks, en and es', () => {
       'Are you or someone else in danger right now?',
       '¿Usted u otra persona está en peligro en este momento?',
     ],
-    v2_crisis_yes_now: [
-      'Yes, someone is in danger',
-      'Sí, alguien está en peligro',
-    ],
+    v2_crisis_yes_now: ['Yes', 'Sí'],
+    v2_crisis_no: ['No', 'No'],
     v2_crisis_okay: [
       'No, show me normal results',
       'No, mostrar los resultados normales',

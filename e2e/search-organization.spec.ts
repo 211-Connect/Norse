@@ -4,10 +4,10 @@ import {
 } from './fixtures/tenants';
 import {
   expect,
-  expectPageUrl,
   getResultTotalNumber,
   goHome,
-  isSearchResultsListUrl,
+  isV2SearchEnabled,
+  submitSearch,
   test,
 } from './helpers';
 import { UI_SHELL_TIMEOUT_MS } from './timeouts';
@@ -30,6 +30,9 @@ import { UI_SHELL_TIMEOUT_MS } from './timeouts';
  * `organization` fixture) for a tenant/env once `enableOrganizationSearch`
  * is on there and this suite picks it up automatically.
  */
+const V2_NO_ORGANIZATION_SUGGESTIONS =
+  'Known failure (product): the v2 search box offers no Organizations group, so a typed organization name gives no suggestion. No Lucas rule drops it; needs a fix step or a decision.';
+
 test.describe('Organization search (real data, no mocks)', () => {
   test.skip(
     !isOrganizationSearchEnabledForCurrentTenant(),
@@ -49,6 +52,7 @@ test.describe('Organization search (real data, no mocks)', () => {
   test('selecting an organization from the autocomplete searches by name and returns results', async ({
     page,
   }) => {
+    test.fail(isV2SearchEnabled(), V2_NO_ORGANIZATION_SUGGESTIONS);
     await goHome(page);
 
     const trigger = page.getByTestId('search-trigger').first();
@@ -67,16 +71,8 @@ test.describe('Organization search (real data, no mocks)', () => {
       .getByTestId('autocomplete-option')
       .filter({ hasText: organization.name });
     await expect(organizationOption.first()).toBeVisible();
-    await organizationOption.first().click();
 
-    const submitButton = page.getByTestId('search-submit-btn');
-    await expect(submitButton).toBeEnabled({ timeout: UI_SHELL_TIMEOUT_MS });
-
-    // Start URL assertion in parallel with submit so the navigation is not missed
-    await Promise.all([
-      expectPageUrl(page, isSearchResultsListUrl),
-      submitButton.click(),
-    ]);
+    await submitSearch(page, organizationOption.first());
 
     await expect(page.getByTestId('search-dialog')).toBeHidden({
       timeout: UI_SHELL_TIMEOUT_MS,
@@ -108,6 +104,7 @@ test.describe('Organization search (real data, no mocks)', () => {
   test('organization badge shows the fixture city when configured', async ({
     page,
   }) => {
+    test.fail(isV2SearchEnabled(), V2_NO_ORGANIZATION_SUGGESTIONS);
     test.skip(
       !organization.city,
       'No verified city fixture for this tenant\u2019s organization - showOrganizationLocationBadge coverage skipped',

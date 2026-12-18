@@ -78,6 +78,7 @@ export interface Config {
     'landing-page-topics': LandingPageTopic;
     'landing-pages': LandingPage;
     'landing-page-slugs': LandingPageSlug;
+    'guide-templates': GuideTemplate;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
     'payload-locked-documents': PayloadLockedDocument;
@@ -97,6 +98,7 @@ export interface Config {
     'landing-page-topics': LandingPageTopicsSelect<false> | LandingPageTopicsSelect<true>;
     'landing-pages': LandingPagesSelect<false> | LandingPagesSelect<true>;
     'landing-page-slugs': LandingPageSlugsSelect<false> | LandingPageSlugsSelect<true>;
+    'guide-templates': GuideTemplatesSelect<false> | GuideTemplatesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -283,8 +285,10 @@ export interface Config {
       generateLandingPages: TaskGenerateLandingPages;
       warmLandingPages: TaskWarmLandingPages;
       translateLandingTopic: TaskTranslateLandingTopic;
+      translateGuideTemplate: TaskTranslateGuideTemplate;
       sendLandingCoverageEmails: TaskSendLandingCoverageEmails;
       refreshResourceSitemap: TaskRefreshResourceSitemap;
+      checkReadyMadeGuides: TaskCheckReadyMadeGuides;
       inline: {
         input: unknown;
         output: unknown;
@@ -975,10 +979,6 @@ export interface ResourceDirectory {
        */
       defaultRadius?: number | null;
       radiusMatch?: ('located' | 'serving') | null;
-      /**
-       * v2 search only. "food bank spokane" searches Spokane, whatever the saved location is. A line above the results says so and offers the saved location back. Off: the query place is ignored.
-       */
-      typedTownV2?: boolean | null;
       areaMatchMode?: ('located' | 'located_or_serving' | 'serving') | null;
       /**
        * They cannot be placed in any area, so each one is listed in every area search or in none. A virtual service with no service area usually serves everyone. "All" also lists physical services that are missing their address.
@@ -1138,6 +1138,7 @@ export interface ResourceDirectory {
     enableV2Api?: boolean | null;
     enableV2Ai?: boolean | null;
     enableLandingPages?: boolean | null;
+    enableGuides?: boolean | null;
   };
   printableDirectories?: {
     /**
@@ -1294,6 +1295,49 @@ export interface ResourceDirectory {
        */
       intro?: string | null;
     };
+  };
+  guides?: {
+    /**
+     * Where the short guides section sits on the home page. The Guides page is always there.
+     */
+    homePlacement: 'below_topics' | 'above_topics' | 'hidden';
+    /**
+     * Carousel: picture cards, three at a time, with arrows. Grid: compact cards, all at once.
+     */
+    homeLayout?: ('carousel' | 'grid') | null;
+    /**
+     * The first guides in order, up to this number. "See all guides" links to the rest.
+     */
+    homeLimit?: number | null;
+    showInHeaderMenu?: boolean | null;
+    /**
+     * Shown on the Guides page and above the home page section. Written in English and translated automatically.
+     */
+    texts?: {
+      heading?: string | null;
+      intro?: string | null;
+      /**
+       * Leads to printable directories. Shown only when "Show the link for organizations" is on.
+       */
+      organizationLink?: string | null;
+    };
+    /**
+     * Needs Printable Directories turned on for this Resource Directory.
+     */
+    showOrganizationLink?: boolean | null;
+    /**
+     * The states, counties and cities offered in the guide dialog, and from which ready-made guides are picked.
+     */
+    regionSource: 'landing_pages' | 'custom';
+    regions?:
+      | {
+          [k: string]: unknown;
+        }
+      | unknown[]
+      | string
+      | number
+      | boolean
+      | null;
   };
   updatedAt: string;
   createdAt: string;
@@ -1570,6 +1614,91 @@ export interface LandingPageSlug {
   createdAt: string;
 }
 /**
+ * Printable guides visitors download for their area. Drag rows to set the order on the Guides page and the home page. Turn guides on in Resource Directory → Feature Flags.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "guide-templates".
+ */
+export interface GuideTemplate {
+  id: number;
+  _order?: string | null;
+  tenant?: (string | null) | Tenant;
+  /**
+   * Built around a situation or audience, e.g. "Keeping your home". Written in English and translated automatically.
+   */
+  name: string;
+  /**
+   * Only published guides are shown.
+   */
+  status: 'draft' | 'published';
+  /**
+   * The guide part of its web pages, e.g. food-help in /guides/food-help/tacoma-wa. Filled from the name; a changed one keeps redirecting.
+   */
+  slug?: string | null;
+  oldSlugs?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * One line on the guide card, e.g. "For renters behind on rent or bills."
+   */
+  description?: string | null;
+  /**
+   * Optional picture or icon for the Guides page card.
+   */
+  image?: (number | null) | TenantMedia;
+  /**
+   * A resource is listed only in the first section that has it.
+   */
+  removeDuplicates?: boolean | null;
+  /**
+   * A section can set its own.
+   */
+  defaultMaxPerSection: number;
+  sections: {
+    heading: string;
+    /**
+     * Empty: the default max.
+     */
+    maxResources?: number | null;
+    /**
+     * Optional, printed under the heading.
+     */
+    description?: string | null;
+    sources: {
+      /**
+       * For editors only; not printed.
+       */
+      label: string;
+      queryType: 'taxonomy' | 'text';
+      /**
+       * Comma-separated taxonomy codes, or the text to search for.
+       */
+      query: string;
+      kind: 'subtopic' | 'suggestion' | 'custom';
+      ref?: string | null;
+      id?: string | null;
+    }[];
+    id?: string | null;
+  }[];
+  readyMadeAreas?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -1647,8 +1776,10 @@ export interface PayloadJob {
           | 'generateLandingPages'
           | 'warmLandingPages'
           | 'translateLandingTopic'
+          | 'translateGuideTemplate'
           | 'sendLandingCoverageEmails'
-          | 'refreshResourceSitemap';
+          | 'refreshResourceSitemap'
+          | 'checkReadyMadeGuides';
         taskID: string;
         input?:
           | {
@@ -1691,8 +1822,10 @@ export interface PayloadJob {
         | 'generateLandingPages'
         | 'warmLandingPages'
         | 'translateLandingTopic'
+        | 'translateGuideTemplate'
         | 'sendLandingCoverageEmails'
         | 'refreshResourceSitemap'
+        | 'checkReadyMadeGuides'
       )
     | null;
   queue?: string | null;
@@ -1760,6 +1893,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'landing-page-slugs';
         value: number | LandingPageSlug;
+      } | null)
+    | ({
+        relationTo: 'guide-templates';
+        value: number | GuideTemplate;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -2240,7 +2377,6 @@ export interface ResourceDirectoriesSelect<T extends boolean = true> {
                   };
               defaultRadius?: T;
               radiusMatch?: T;
-              typedTownV2?: T;
               areaMatchMode?: T;
               unlocatedInAreaSearch?: T;
               groupV2ByService?: T;
@@ -2366,6 +2502,7 @@ export interface ResourceDirectoriesSelect<T extends boolean = true> {
         enableV2Api?: T;
         enableV2Ai?: T;
         enableLandingPages?: T;
+        enableGuides?: T;
       };
   printableDirectories?:
     | T
@@ -2438,6 +2575,24 @@ export interface ResourceDirectoriesSelect<T extends boolean = true> {
               h1?: T;
               intro?: T;
             };
+      };
+  guides?:
+    | T
+    | {
+        homePlacement?: T;
+        homeLayout?: T;
+        homeLimit?: T;
+        showInHeaderMenu?: T;
+        texts?:
+          | T
+          | {
+              heading?: T;
+              intro?: T;
+              organizationLink?: T;
+            };
+        showOrganizationLink?: T;
+        regionSource?: T;
+        regions?: T;
       };
   updatedAt?: T;
   createdAt?: T;
@@ -2594,6 +2749,43 @@ export interface LandingPageSlugsSelect<T extends boolean = true> {
   path?: T;
   current?: T;
   page?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "guide-templates_select".
+ */
+export interface GuideTemplatesSelect<T extends boolean = true> {
+  _order?: T;
+  tenant?: T;
+  name?: T;
+  status?: T;
+  slug?: T;
+  oldSlugs?: T;
+  description?: T;
+  image?: T;
+  removeDuplicates?: T;
+  defaultMaxPerSection?: T;
+  sections?:
+    | T
+    | {
+        heading?: T;
+        maxResources?: T;
+        description?: T;
+        sources?:
+          | T
+          | {
+              label?: T;
+              queryType?: T;
+              query?: T;
+              kind?: T;
+              ref?: T;
+              id?: T;
+            };
+        id?: T;
+      };
+  readyMadeAreas?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -3165,6 +3357,27 @@ export interface TaskTranslateLandingTopic {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskTranslateGuideTemplate".
+ */
+export interface TaskTranslateGuideTemplate {
+  input: {
+    templateId: number;
+    paths:
+      | {
+          [k: string]: unknown;
+        }
+      | unknown[]
+      | string
+      | number
+      | boolean
+      | null;
+  };
+  output: {
+    translated: number;
+  };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "TaskSendLandingCoverageEmails".
  */
 export interface TaskSendLandingCoverageEmails {
@@ -3192,6 +3405,22 @@ export interface TaskRefreshResourceSitemap {
     unchanged: number;
     failed: number;
     resources: number;
+  };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskCheckReadyMadeGuides".
+ */
+export interface TaskCheckReadyMadeGuides {
+  input: {
+    tenantId?: string | null;
+    cached?: boolean | null;
+  };
+  output: {
+    tenants: number;
+    pairs: number;
+    ready: number;
+    failed: number;
   };
 }
 /**

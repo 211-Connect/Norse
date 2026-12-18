@@ -8,6 +8,7 @@ import { Favorite } from './generated/Favorite';
 import { Geocoding } from './generated/Geocoding';
 import { PrintableDirectories } from './generated/PrintableDirectories';
 import { PrintableDirectoriesPublic } from './generated/PrintableDirectoriesPublic';
+import { PrintableGuidesPublic } from './generated/PrintableGuidesPublic';
 import { PrintableDirectoryDeliveries } from './generated/PrintableDirectoryDeliveries';
 import { PrintableDirectoryDeliveriesInternal } from './generated/PrintableDirectoryDeliveriesInternal';
 import { Region } from './generated/Region';
@@ -51,6 +52,11 @@ export const printableDirectoriesApiClient = new PrintableDirectories(
 
 export const printableDirectoriesPublicApiClient =
   new PrintableDirectoriesPublic(clientArgs('printable-directories-public'));
+
+/** Printable guides (docs/guides.md): resolves a guide template for an area. */
+export const printableGuidesPublicApiClient = new PrintableGuidesPublic(
+  clientArgs('printable-guides-public'),
+);
 
 export const printableDirectoryDeliveriesApiClient =
   new PrintableDirectoryDeliveries(
