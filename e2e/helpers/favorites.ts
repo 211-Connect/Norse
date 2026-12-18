@@ -8,15 +8,34 @@ import {
   expectVisibleEventually,
 } from '../timeouts';
 import { isVisible } from './internal';
+import { goHome } from './navigation';
+import { isV2SearchEnabled } from './live-config';
+import {
+  expectNextResultsOffered,
+  loadNextResults,
+  performSearch,
+} from './search';
 import { expectPageUrl } from './url';
+
+/**
+ * The header's favorites button, visible. Below the desktop width it sits in
+ * the navigation sheet, so the sheet is opened first.
+ */
+async function openFavoritesNavButton(page: Page) {
+  const favoritesButton = page.locator('[data-testid="favorites-btn"]:visible');
+  if (!(await isVisible(favoritesButton))) {
+    await page.getByRole('button', { name: 'Toggle navigation menu' }).click();
+  }
+  await expect(favoritesButton).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
+  return favoritesButton;
+}
 
 export async function goToFavorites(page: Page) {
   // In client-side routing, URL can update without a new document "load".
   // Assert URL state directly and fail fast if auth gating opens a modal instead.
-  const favoritesButton = page.getByTestId('favorites-btn');
+  const favoritesButton = await openFavoritesNavButton(page);
   const authPrompt = page.getByRole('dialog', { name: /sign in required/i });
 
-  await expect(favoritesButton).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
   await favoritesButton.click();
 
   await expect
@@ -53,10 +72,9 @@ export async function resetLocalFavoritesStorage(page: Page) {
 }
 
 export async function goToLocalFavorites(page: Page) {
-  const favoritesButton = page.getByTestId('favorites-btn');
+  const favoritesButton = await openFavoritesNavButton(page);
   const authPrompt = page.getByRole('dialog', { name: /sign in required/i });
 
-  await expect(favoritesButton).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
   await favoritesButton.click();
 
   await expect
@@ -534,4 +552,91 @@ export async function expectLocalFavorites(page: Page, names: string[]) {
       page.getByTestId('resource-link').filter({ hasText: name }).first(),
     ).toBeVisible();
   }
+}
+
+/**
+ * The most favorites an anonymous visitor can keep (`MAX_LOCAL_FAVORITES` in
+ * `use-local-favorites.ts`). A heart past it is ignored by the app.
+ */
+export const LOCAL_FAVORITES_CAP = 100;
+
+/** The resource ids in the browser's local favorites, in the order stored. */
+export async function readLocalFavoriteIds(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const raw = window.localStorage.getItem('local-favorites');
+    return raw ? (JSON.parse(raw) as string[]) : [];
+  });
+}
+
+/**
+ * Anonymous favoriting at scale: hearts `count` distinct search results,
+ * loading further result pages as needed. Each heart is confirmed by the
+ * stored list growing by one, except past `LOCAL_FAVORITES_CAP`, where the
+ * app ignores the heart and only the click is made.
+ */
+export async function heartSearchResults(
+  page: Page,
+  count: number,
+  queries: string[] = [],
+) {
+  const moreQueries = [...queries];
+  let hearted = 0;
+  let handledOnPage = 0;
+  const keepsCards = isV2SearchEnabled();
+  const firstHeart = page.getByTestId('favorite-btn').first();
+  await expect(firstHeart).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
+
+  while (hearted < count) {
+    const buttons = page.getByTestId('favorite-btn');
+    if (handledOnPage >= (await buttons.count())) {
+      const nextQuery = moreQueries.shift();
+      if (nextQuery && !(await hasNextResults(page))) {
+        await goHome(page);
+        await performSearch(page, {
+          query: nextQuery,
+          query_label: nextQuery,
+          query_type: 'text',
+        });
+        handledOnPage = 0;
+        await expect(firstHeart).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
+        continue;
+      }
+      await expectNextResultsOffered(page);
+      await loadNextResults(page);
+      if (!keepsCards) handledOnPage = 0;
+      continue;
+    }
+
+    const button = buttons.nth(handledOnPage);
+    handledOnPage += 1;
+    await expect(button).toHaveAttribute(
+      'data-session-status',
+      'unauthenticated',
+      { timeout: UI_SHELL_TIMEOUT_MS },
+    );
+    if (
+      ((await button.locator('svg').getAttribute('class')) ?? '').includes(
+        'fill-current',
+      )
+    ) {
+      continue;
+    }
+
+    const stored = (await readLocalFavoriteIds(page)).length;
+    await button.click();
+    hearted += 1;
+    if (stored < LOCAL_FAVORITES_CAP) {
+      await expect
+        .poll(async () => (await readLocalFavoriteIds(page)).length, {
+          timeout: UI_SHELL_TIMEOUT_MS,
+        })
+        .toBe(stored + 1);
+    }
+  }
+}
+
+async function hasNextResults(page: Page) {
+  return isV2SearchEnabled()
+    ? isVisible(page.getByTestId('load-more').getByRole('button'))
+    : isVisible(page.getByTestId('pagination-next'));
 }

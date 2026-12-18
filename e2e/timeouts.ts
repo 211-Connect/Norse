@@ -229,3 +229,12 @@ export async function expectVisibleEventually(
     })
     .toBe(true);
 }
+
+/**
+ * Per-test ceiling for a test that hearts, reloads and removes up to 150
+ * results one click at a time (`local-favorites.spec.ts`, many hearts).
+ */
+export const LARGE_LIST_TEST_TIMEOUT_MS = parseEnvMs(
+  process.env.E2E_LARGE_LIST_TEST_TIMEOUT_MS,
+  900_000,
+);

@@ -17,6 +17,7 @@ import {
   getFavoritesDialogListActionButton,
   goHome,
   goToFavorites,
+  heartSearchResults,
   loginViaKeycloak,
   newBypassContext,
   openFavoritesDialogForList,
@@ -24,8 +25,10 @@ import {
   openFavoriteResourceFromListPage,
   openShareDialogAndGetShortUrl,
   openShortUrlInNewPage,
+  performSearch,
   readAppSession,
   readJwtClaims,
+  readLocalFavoriteIds,
   removeAllResourcesFromListPage,
   removeFirstResourceFromListPage,
   removeFromListViaDialog,
@@ -42,6 +45,8 @@ import { AUTH_STORAGE_STATE_PATH, hasTestCredentials } from './env';
 import {
   ACCESS_TOKEN_EXPIRY_MARGIN_MS,
   ASYNC_UI_TIMEOUT_MS,
+  FAVORITES_PERSISTENCE_TIMEOUT_MS,
+  LARGE_LIST_TEST_TIMEOUT_MS,
   PAGE_LOAD_TIMEOUT_MS,
   SESSION_EXPIRY_MAX_WAIT_MS,
   SESSION_EXPIRY_POLL_INTERVAL_MS,
@@ -708,4 +713,124 @@ test.describe('Favorites Feature (Authenticated)', () => {
       await context.close();
     }
   });
+
+  const SYNCED_LIST_NAME = 'My New List';
+  const LARGE_SYNC_SIZES = [50, 100];
+  const MORE_QUERIES = ['housing', 'shelter', 'health', 'clothing', 'legal'];
+  const LARGE_SYNC_VIEWPORTS = [
+    { name: 'phone 390', width: 390, height: 844 },
+    { name: 'desktop 1280', width: 1280, height: 800 },
+  ];
+
+  for (const viewport of LARGE_SYNC_VIEWPORTS) {
+    for (const size of LARGE_SYNC_SIZES) {
+      test(`should keep, share and trim a ${size}-favorite list made on sign-in at ${viewport.name}`, async ({
+        browser,
+      }) => {
+        test.setTimeout(LARGE_LIST_TEST_TIMEOUT_MS);
+        const largeListName = `E2E Large List ${size} ${viewport.width} ${runId}`;
+        const context = await newBypassContext(browser, {
+          storageState: undefined,
+          viewport: { width: viewport.width, height: viewport.height },
+        });
+        const page = await context.newPage();
+        const serverErrors: string[] = [];
+        page.on('response', (response) => {
+          if (response.status() >= 500) {
+            serverErrors.push(`${response.status()} ${response.url()}`);
+          }
+        });
+
+        try {
+          await goHome(page);
+          await resetLocalFavoritesStorage(page);
+          await performSearch(page, {
+            query: 'food',
+            query_label: 'food',
+            query_type: 'text',
+          });
+          await heartSearchResults(page, size, MORE_QUERIES);
+          const hearted = (await readLocalFavoriteIds(page)).length;
+          expect(hearted).toBe(size);
+
+          await loginViaKeycloak(page);
+          await expect(page.getByText('List created')).toBeVisible({
+            timeout: FAVORITES_PERSISTENCE_TIMEOUT_MS,
+          });
+
+          await goToFavorites(page);
+          await filterFavoriteListsByName(page, SYNCED_LIST_NAME);
+          await openFavoriteListByName(page, SYNCED_LIST_NAME);
+          await waitForFavoriteListPage(page);
+          await expect(
+            page.getByTestId('favorites-section').getByTestId('resource-link'),
+            'the new list holds every hearted result',
+          ).toHaveCount(size, { timeout: FAVORITES_PERSISTENCE_TIMEOUT_MS });
+
+          await page.getByTestId('edit-list-btn').click();
+          await page.locator('#name').fill(largeListName);
+          await page.locator('#public').click();
+          await page.getByTestId('update-list-submit-btn').click();
+          await expect(page.getByText(largeListName).first()).toBeVisible({
+            timeout: ASYNC_UI_TIMEOUT_MS,
+          });
+
+          const shortUrl = await openShareDialogAndGetShortUrl(page);
+          await closeShareDialog(page);
+          const visitorContext = await newBypassContext(browser, {
+            storageState: undefined,
+            viewport: { width: viewport.width, height: viewport.height },
+          });
+          try {
+            const visitorPage = await openShortUrlInNewPage(
+              visitorContext,
+              shortUrl,
+            );
+            try {
+              await waitForFavoriteListPage(visitorPage, { asOwner: false });
+              await expect(
+                visitorPage
+                  .getByTestId('favorites-section')
+                  .getByTestId('resource-link'),
+                'a visitor sees the whole shared list',
+              ).toHaveCount(size, {
+                timeout: FAVORITES_PERSISTENCE_TIMEOUT_MS,
+              });
+            } finally {
+              await visitorPage.close();
+            }
+          } finally {
+            await visitorContext.close();
+          }
+
+          const removals = 5;
+          for (let removed = 1; removed <= removals; removed += 1) {
+            await removeFirstResourceFromListPage(page);
+            await expect(
+              page
+                .getByTestId('favorites-section')
+                .getByTestId('resource-link'),
+            ).toHaveCount(size - removed, { timeout: ASYNC_UI_TIMEOUT_MS });
+          }
+          await page.reload({ waitUntil: 'domcontentloaded' });
+          await waitForFavoriteListPage(page);
+          await expect(
+            page.getByTestId('favorites-section').getByTestId('resource-link'),
+            'the removals are kept after a reload',
+          ).toHaveCount(size - removals, {
+            timeout: FAVORITES_PERSISTENCE_TIMEOUT_MS,
+          });
+
+          expect(serverErrors, 'no request answered with a 5xx').toEqual([]);
+        } finally {
+          try {
+            await goToFavorites(page);
+            await deleteFavoriteList(page, largeListName);
+          } finally {
+            await context.close();
+          }
+        }
+      });
+    }
+  }
 });
