@@ -1,11 +1,14 @@
 import { cache } from 'react';
 
+import { cacheService } from '@/cacheService';
 import {
   getLandingPagesVersion,
   listLandingSitemap,
   listLandingTopicSlugs,
   resolveLandingPage,
 } from '@/lib/cms/landing-pages';
+import { createLogger } from '@/lib/logger';
+import { createLastKnown } from '@/utilities/lastKnown';
 import {
   ONE_DAY,
   ONE_MINUTE,
@@ -20,6 +23,25 @@ import type {
   LandingTopicSlugs,
 } from '../lib/types';
 
+const log = createLogger('landing-data');
+
+/**
+ * The last version the CMS answered. When the CMS is down, pages already in
+ * Redis (their keys carry the version) keep working with it. Kept as long as
+ * those entries.
+ */
+const withLastKnownVersion = createLastKnown({
+  store: {
+    get: (key) => cacheService.get(key),
+    set: (key, value) => cacheService.set(key, value, ONE_DAY),
+  },
+  onFallback: (key, error) =>
+    log.warn(
+      { err: error, key },
+      'Landing pages version lookup failed; using the last known version',
+    ),
+});
+
 /**
  * Landing-page data for the public app, cached (docs/landing-pages.md,
  * "Caching"). The version changes on any change to the tenant's topics,
@@ -31,7 +53,12 @@ export const getLandingVersion = cache(
   async (tenantId: string): Promise<string> =>
     (await withCache(
       `landing_version:${tenantId}`,
-      () => getLandingPagesVersion(tenantId),
+      // A fallback is kept for the same minute, so a CMS that is down is
+      // asked once a minute per instance, not on every request.
+      () =>
+        withLastKnownVersion(`landing_version_last:${tenantId}`, () =>
+          getLandingPagesVersion(tenantId),
+        ),
       { redis: false, memory: true, ttl: ONE_MINUTE },
     )) ?? 'unknown',
 );

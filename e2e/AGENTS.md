@@ -30,11 +30,9 @@ Scope: `e2e/**`. Read this before adding or editing Playwright specs or helpers.
 
 - Prefer `data-testid` and ARIA roles. Treat XPath sibling/ancestor traversal
   and Tailwind-class-based selectors as a known liability, not a pattern to
-  copy (see `getFavoritesDialogListActionButton` and
-  `getCheckedFilterDisplayedCount` in `helpers/favorites.ts` /
-  `helpers/filters.ts` — both still use them; hardening these to testids
-  requires editing app components and is intentionally out of scope for
-  helper-only refactors).
+  copy (see `getFavoritesDialogListActionButton` in `helpers/favorites.ts`,
+  which still uses them; hardening it to a testid requires editing app
+  components and is intentionally out of scope for helper-only refactors).
 - Text-based assertions on user-facing copy (`getByText('Added to list')`,
   `/nothing here yet/i`, etc.) are fragile to copywriting changes and only
   exercise English. Known, accepted risk — not blocking, but don't add more
@@ -44,7 +42,7 @@ Scope: `e2e/**`. Read this before adding or editing Playwright specs or helpers.
 
 The full suite (`search-taxonomy`, `translations`, `search-geocode`, `area-search`,
 `favorites`, `accessibility`, `ai-classification`, `resource-direct-link`,
-`organization`, `mboa-qa-checklist`, `map-pins`, `landing-pages`, `dev-access-gate`, `cms`, then `arcjet-protection`) runs against the 7 tenants' dev hosts in CI — see
+`organization`, `mboa-qa-checklist`, `map-pins`, `landing-pages`, `guides`, `dev-access-gate`, `cms`, then `arcjet-protection`) runs against the 7 tenants' dev hosts in CI — see
 `.github/workflows/e2e-tests.yaml` for the matrix (tenant + environment only).
 Pushes to `main` run dev only. Production runs are ad hoc: start the workflow
 by hand (Actions → Run E2E Test → `environment: prod`, optionally one
@@ -166,18 +164,30 @@ host. Keep it in step with `ARCJET_ENFORCED_HOSTS` on the DO apps.
 - `search-map-pins.spec.ts` (project `map-pins`) covers every result on the
   search map ([docs/map-pins.md](/docs/map-pins.md)) on every tenant: an
   empty search opened by URL (v2 tenants' dialog has no empty submit), all
-  pins loaded within `MAP_PINS_LOAD_TIMEOUT_MS` (it opens the folded legend
-  to read its loading row), more places on the map than the list holds, the
+  pins loaded within `MAP_PINS_LOAD_TIMEOUT_MS` (it opens the legend where it
+  is folded, to read its loading row), more places on the map than the list holds, the
   result total where the page shows one (`1-N of T`, T at most 10,000,
   `10,000+` past the cap; the v2 page shows none), no counts on the
   whole-directory view unless it already fits at city level (SCC), counts
-  after zooming in, then a click on a list circle (a shared address in one
-  test, a single resource in the other) opens no popup. The canvas has no
+  after zooming in on a shared address (from zoom 10 on v1, 8 on v2), then,
+  at street level where circles no longer overlap, a click on a list circle
+  (a shared address in one test, a single resource in the other) opens its
+  popup on v1 and none on v2. The canvas has no
   DOM, so the map writes `data-zoom`, `data-shown-places` and
   `data-shown-counts` on `search-map` each time it settles, and each list
   circle's focus target (`map-point`) carries `data-resources`. Popups are
   `map-site-popup` (with `map-site-popup-resource` links) and `map-popup` (with
   its `map-popup-resource` button).
+
+- `guides.spec.ts` (project `guides`) covers printable guides
+  ([docs/guides.md](/docs/guides.md)): a guide made and downloaded as a PDF
+  for the dialog's first area, a share link opening on its area and closing
+  back to `/guides`, the home section (where `onHome`), a ready-made guide
+  downloading in one click, and the saved-area cookie opening the visitor's
+  area. It runs only where `tenant.guides[env]` is set, and reads guides and
+  areas from the live Guides page; the ready-made tests skip until the
+  nightly check has listed some. Downloads are asserted on the `download`
+  event and the file's `%PDF-` header, within `GUIDE_MAKE_TIMEOUT_MS`.
 
 ## Helper module map (`e2e/helpers/`)
 
@@ -193,6 +203,7 @@ Barrel `index.ts` re-exports everything plus the customized `test`/`expect`
 | `favorites.ts`  | Favorites navigation, list-page waits, dialog add/remove flows                                                                                            |
 | `auth.ts`       | `loginViaKeycloak`                                                                                                                                        |
 | `i18n.ts`       | `switchLanguage`                                                                                                                                          |
+| `guides.ts`     | Guides page, guide dialog (open, first area), making a guide and checking its PDF download                                                                |
 | `map.ts`        | Search map: its `data-*` readings, `waitForMapPinsLoaded`, shared list circles, wheel zoom and canvas clicks                                              |
 | `cms.ts`        | Payload CMS admin: `loginToCms` (REST login), `gotoCms` (waits for the hydrated sidebar), `clickCmsNavLink`, `getCmsNavLinks`, Settings-view assertions   |
 | `internal.ts`   | Non-exported-from-barrel internals (e.g. `isVisible` for branching logic)                                                                                 |
@@ -393,7 +404,7 @@ only, never production**, so customers never see test-account activity.
 - `npm run test:e2e:<project>` — one project (`accessibility`, `favorites`,
   `translations`, `search-geocode`, `area-search`, `search-taxonomy`, `share-link`,
   `resource-direct-link`, `organization`, `mboa-qa-checklist`, `map-pins`,
-  `cms`).
+  `guides`, `cms`).
 - Requires a running app server; `baseURL` defaults to `http://localhost:3000`
   when no tenant/env is selected, otherwise it is derived from
   `e2e/fixtures/tenants.ts`. Override with `E2E_BASE_URL` at any time.

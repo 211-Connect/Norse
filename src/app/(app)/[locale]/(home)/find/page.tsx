@@ -26,6 +26,7 @@ const i18nNamespaces = [
   'common',
   'page-home',
   'page-directories',
+  'guides',
 ];
 
 const toQueryString = (raw: Raw) =>

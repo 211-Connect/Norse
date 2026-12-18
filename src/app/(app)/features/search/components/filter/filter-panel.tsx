@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 
 import { MainSearchLayout } from '@/app/(app)/shared/components/search/main-search-layout/main-search-layout';
 import { Button } from '@/app/(app)/shared/components/ui/button';
+import { CARD_SURFACE } from '@/app/(app)/shared/components/ui/card';
 import { ScrollArea } from '@/app/(app)/shared/components/ui/scroll-area';
 import {
   Sheet,
@@ -32,6 +33,9 @@ import { useSearchResultsNavigation } from './use-search-results-navigation';
 const FilterPanelV2EmergencyChips = dynamic(() =>
   import('./filter-panel-v2').then((m) => m.FilterPanelV2EmergencyChips),
 );
+const ResultsSortV2 = dynamic(() =>
+  import('../results-sort-v2').then((m) => m.ResultsSortV2),
+);
 const FilterPanelV2Emergency = dynamic(() =>
   import('./filter-panel-v2').then((m) => m.FilterPanelV2Emergency),
 );
@@ -41,6 +45,7 @@ type FilterPanelProps = {
   onLegacyAiClarifyAction: () => void;
   searchIntent?: SearchIntent;
   refine?: ReactNode;
+  toolbar?: boolean;
 };
 
 export function FilterPanel({
@@ -48,6 +53,7 @@ export function FilterPanel({
   onLegacyAiClarifyAction,
   searchIntent,
   refine,
+  toolbar = false,
 }: FilterPanelProps) {
   const { t } = useTranslation();
   const appConfig = useAppConfig();
@@ -78,7 +84,7 @@ export function FilterPanel({
     <FilterPanelDistance
       disabled={isPending}
       onValueChange={handleDistanceChange}
-      className={v2 ? 'ml-auto' : 'mt-3'}
+      className={v2 ? 'contents' : undefined}
       compact={v2}
     />
   );
@@ -97,6 +103,60 @@ export function FilterPanel({
     [facetUiConfig, filterKeys, filters, v2],
   );
 
+  const search = (
+    <MainSearchLayout
+      className="flex-1"
+      inlineSearch={v2}
+      locationAside={v2 ? distanceControl : undefined}
+      searchAside={v2 ? <FilterPanelV2Emergency /> : undefined}
+      searchFocusAside={v2 ? <FilterPanelV2EmergencyChips /> : undefined}
+      legacyAiClarifyState={legacyAiClarifyState}
+      onLegacyAiClarifyAction={onLegacyAiClarifyAction}
+      searchIntent={searchIntent}
+    />
+  );
+
+  const sheet = (content: ReactNode) => (
+    <Sheet onOpenChange={setFiltersOpen} open={filtersOpen}>
+      <SheetContent side="left" className="max-h-screen overflow-y-scroll">
+        <SheetHeader>
+          <SheetTitle className="sr-only">{t('filters', 'Filters')}</SheetTitle>
+        </SheetHeader>
+        <ScrollArea>{content}</ScrollArea>
+      </SheetContent>
+    </Sheet>
+  );
+
+  const ageFilter = showAgeFilter && <AgeFilter />;
+
+  if (v2) {
+    return (
+      <div
+        className="w-full self-start p-2.5 md:w-72 md:shrink-0 md:p-0 lg:w-96"
+        id="filter-panel"
+      >
+        <div className="print:hidden">{search}</div>
+        <div className="contents" data-testid="filter-scroll">
+          {refine}
+          {ageFilter && (
+            <div className="mt-3 md:hidden print:hidden">{ageFilter}</div>
+          )}
+        </div>
+        {toolbar
+          ? sheet(
+              <div className="flex flex-col gap-3 pt-2">
+                <div className="md:hidden">
+                  <ResultsSortV2 />
+                </div>
+                {ageFilter}
+                {renderFilters('sheet')}
+              </div>,
+            )
+          : hasFilterControls && sheet(renderFilters('sheet'))}
+      </div>
+    );
+  }
+
   return (
     <div
       className={cn(
@@ -105,28 +165,17 @@ export function FilterPanel({
         appConfig.header?.position === 'sticky' &&
           appConfig.newLayout?.enabled &&
           'md:top-38',
-        v2 &&
-          'lg:static lg:flex lg:h-full lg:min-h-0 lg:flex-col lg:self-stretch lg:overflow-hidden',
       )}
       id="filter-panel"
     >
       <div className="flex items-center print:hidden">
-        <MainSearchLayout
-          className="flex-1"
-          inlineSearch={v2}
-          locationAside={v2 ? distanceControl : undefined}
-          searchAside={v2 ? <FilterPanelV2Emergency /> : undefined}
-          searchFocusAside={v2 ? <FilterPanelV2EmergencyChips /> : undefined}
-          legacyAiClarifyState={legacyAiClarifyState}
-          onLegacyAiClarifyAction={onLegacyAiClarifyAction}
-          searchIntent={searchIntent}
-        />
+        {search}
         <Button
           size="sm"
-          variant="ghost"
+          variant="outline"
           className={cn(
-            hasFilterControls && !v2 ? 'flex md:hidden' : 'hidden',
-            'mt-1 gap-1 self-start',
+            hasFilterControls ? 'flex md:hidden' : 'hidden',
+            'ml-2 h-10 gap-1.5 self-start',
           )}
           onClick={() => setFiltersOpen(true)}
         >
@@ -134,39 +183,30 @@ export function FilterPanel({
           {t('search.filter', 'Filter')}
         </Button>
       </div>
-      <div
-        className={
-          v2
-            ? 'contents lg:scroll-visible lg:relative lg:mt-3 lg:block lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain lg:pr-1'
-            : 'contents'
-        }
-        data-testid="filter-scroll"
-      >
+      <div className="contents" data-testid="filter-scroll">
         {refine}
-        {!v2 && distanceControl}
-        {showAgeFilter && (
-          <div className="mt-3 print:hidden">
-            <AgeFilter />
-          </div>
-        )}
+        <div
+          className={cn(
+            CARD_SURFACE,
+            'mt-3 flex flex-col gap-2 p-3 empty:hidden print:hidden',
+          )}
+        >
+          {distanceControl}
+          {ageFilter}
+        </div>
         {hasFilterControls && (
           <>
-            <div className="hidden w-full md:block print:hidden">
-              {renderFilters('desktop')}
-            </div>
-            <Sheet onOpenChange={setFiltersOpen} open={filtersOpen}>
-              <SheetContent
-                side="left"
-                className="max-h-screen overflow-y-scroll"
+            {filterKeys.length > 0 && (
+              <div
+                className={cn(
+                  CARD_SURFACE,
+                  'mt-3 hidden w-full p-3 md:block print:hidden',
+                )}
               >
-                <SheetHeader>
-                  <SheetTitle className="sr-only">
-                    {t('filters', 'Filters')}
-                  </SheetTitle>
-                </SheetHeader>
-                <ScrollArea>{renderFilters('sheet')}</ScrollArea>
-              </SheetContent>
-            </Sheet>
+                {renderFilters('desktop')}
+              </div>
+            )}
+            {sheet(renderFilters('sheet'))}
           </>
         )}
       </div>

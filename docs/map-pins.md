@@ -80,6 +80,23 @@ MapContainer
   draws the area's outline, and any radius past it, under them (see
   docs/area-search.md).
 
+## Two maps: v1 and v2
+
+Tenants on the v1 search and tenants on v2 (`featureFlags.enableV2Api`) have
+separate map components, so that a change to one can't alter the other:
+
+| | v1 | v2 |
+| --- | --- | --- |
+| Map | `map/maplibre-v1/` | `map/maplibre/` |
+| Search page container | `map-container-v1.tsx` | `map-container.tsx` |
+| Legend | `map-legend-v1.tsx` | `map-legend.tsx` |
+| Popup | `map-popup.tsx` | none |
+
+`map-renderer.tsx` picks the map by the flag, also for the resource and
+favorites pages. `search-page-shell.tsx` (v1) and `search-page-shell-v2.tsx`
+render their own container. The pins request, its cache and the 10,000 cap are
+shared. The rest of this page describes v1, unless it says v2.
+
 ## Map behavior
 
 - **Circles** are MapLibre `circle` layers (`maplibre/points-layer.ts`),
@@ -114,7 +131,7 @@ MapContainer
 - **Several resources at one address** share a circle, whose popup lists them
   without scrolling, moving the map to fit, unless the list is taller than the map.
   Below zoom 10 the circle has a second one just behind it, so it reads as a
-  stack. From zoom 8 (the fit of a county-wide search) it shows its count instead, and is at least
+  stack. From zoom 10 (city level; on v2 from 8, the fit of a county-wide search) it shows its count instead, and is at least
   9px in radius (11px for `99+`, above 99) so the digits fit. On a light circle
   the count is the primary in bold, the same colour as the circle's ring,
   darkened only as far as it takes to read 3:1 against the circle
@@ -126,7 +143,9 @@ MapContainer
   marks those resources with the same dark dot and a faint tint, listing them
   first.
 - **Clicking a circle in the list** scrolls the list to that result, just below
-  the header when the tenant's header is sticky.
+  the header when the tenant's header is sticky, and opens its popup. Clicking
+  any other circle opens its popup only. On v2 there are no popups: a list circle scrolls the list, and any other
+  circle loads the list through that result's page (`usePinPageRequest`).
 - **A legend** in the map's corner explains the two circles ("On this page" and
   "On another page", so a light circle reads as a result still in the search,
   just not on the list's current page), the count on a shared
@@ -194,7 +213,8 @@ popup `map-site-popup` with `map-site-popup-resource` links, a single
 resource's popup `map-popup` with its `map-popup-resource` button. Both
 scenarios zoom in until counts show, then click a list circle (a shared
 address, a single resource) and expect no popup: list circles scroll the
-list instead.
+list instead. That is the v2 behaviour: on a v1 tenant the popup opens, so these
+two scenarios need adjusting per tenant.
 
 The location points are covered in `e2e/search-area.spec.ts` (project
 `area-search`): a point search shows `map-search-location` and its legend row;

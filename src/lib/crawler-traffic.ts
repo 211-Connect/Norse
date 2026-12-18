@@ -11,6 +11,7 @@ import {
   type CrawlerTrafficEvent,
   createCrawlerTrafficCounter,
 } from '@/lib/crawler-traffic-counter';
+import { botOfUserAgent } from '@/lib/bot-policy/user-agent';
 import { describeError } from '@/lib/describe-error';
 import { createLogger } from '@/lib/logger';
 
@@ -113,22 +114,34 @@ export function classificationOfCrawler(
  * - allowed with an identified crawler (e.g. Googlebot) → `allowed`.
  *
  * A request carrying several crawler names is counted once, under the
- * first denied (or, when allowed, the first allowed) name.
+ * first denied (or, when allowed, the first allowed) name. A denial that
+ * names no bot (the per-IP rate limit stops before the bot rule) is counted
+ * under the one its User-Agent names, so a search engine over that limit can
+ * be seen.
  */
 export function crawlerTrafficOf(
   result: ArcjetProtectResult,
+  userAgent?: string | null,
 ): Omit<CrawlerTrafficEvent, 'tenantId'> | null {
   if (
     result.conclusion === 'DENY' ||
     result.conclusion === 'DENIED_NOT_ENFORCED'
   ) {
     const { classification, bot } = classifyBlockedTraffic(result);
+    const named = bot || botOfUserAgent(userAgent);
     let outcome: CrawlerTrafficEvent['outcome'] = 'logged';
     if (result.conclusion === 'DENY') {
       outcome =
         result.reasonType === 'RATE_LIMIT' ? 'ip_rate_limited' : 'blocked';
     }
-    return { crawler: bot, outcome, classification };
+    return {
+      crawler: named ?? '',
+      outcome,
+      classification:
+        !bot && classification === 'unknown'
+          ? classificationOfCrawler(named)
+          : classification,
+    };
   }
 
   if (
@@ -158,9 +171,10 @@ export async function recordArcjetTraffic(
   rawHost: string,
   result: ArcjetProtectResult,
   log: ArcjetLog = defaultLog,
+  userAgent?: string | null,
 ): Promise<void> {
   try {
-    const event = crawlerTrafficOf(result);
+    const event = crawlerTrafficOf(result, userAgent);
     if (!event) return;
 
     const tenant = await getTenantByHost(parseHost(rawHost));

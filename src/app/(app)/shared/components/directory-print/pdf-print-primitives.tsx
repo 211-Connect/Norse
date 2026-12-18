@@ -554,6 +554,14 @@ export function FullListingItem({
   );
 }
 
+/** Items two by two, for rows of two columns; the last pair may be one. */
+export function pairItems<T>(items: T[]): [T, T | undefined][] {
+  const pairs: [T, T | undefined][] = [];
+  for (let i = 0; i < items.length; i += 2)
+    pairs.push([items[i], items[i + 1]]);
+  return pairs;
+}
+
 export function splitItemsIntoColumns<T>(items: T[]): [T[], T[]] {
   const leftCount = Math.ceil(items.length / 2);
   return [items.slice(0, leftCount), items.slice(leftCount)];
