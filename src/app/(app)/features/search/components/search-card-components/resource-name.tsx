@@ -66,7 +66,8 @@ export function ResourceNameComponent({
         data-testid="resource-link"
         className={cn(
           'min-w-0 flex-1 self-center',
-          appConfig.featureFlags.enableV2Api && 'text-[1.4375rem] leading-snug',
+          appConfig.featureFlags.enableV2Api &&
+            'text-[1.4375rem] leading-snug lg:text-lg',
         )}
       >
         {rank !== undefined && <span data-testid="result-rank">{rank}. </span>}
