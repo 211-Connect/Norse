@@ -233,6 +233,15 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      name: 'v2-api',
+      testMatch: ['**/search-v2-api.spec.ts'],
+    },
+    {
+      name: 'v2-api-alarm',
+      testMatch: ['**/search-v2-api-alarm.spec.ts'],
+      workers: 1,
+    },
+    {
       name: 'search-dialog-location',
       testMatch: ['**/search-dialog-location.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },

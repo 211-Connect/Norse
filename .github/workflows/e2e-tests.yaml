@@ -113,7 +113,7 @@ jobs:
       matrix: ${{ fromJson(needs.select-matrix.outputs.matrix) }}
 
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
 
     env:
       CI: true
@@ -170,7 +170,8 @@ jobs:
             --project=ai-classification \
             --project=mboa-qa-checklist \
             --project=dev-access-gate \
-            --project=cms
+            --project=cms \
+            --project=v2-api
 
       # Last, and even when the suite failed: its rate-limit test leaves this
       # runner's IP denied for a while (the suite itself bypasses Arcjet, so
