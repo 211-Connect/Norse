@@ -27,6 +27,15 @@ export async function closeFilters(page: Page) {
   await expect(container).toBeHidden({ timeout: UI_SHELL_TIMEOUT_MS });
 }
 
+export async function countCheckedFilters(page: Page) {
+  const checked = (await openFilters(page)).locator(
+    '[role="checkbox"][data-state="checked"]',
+  );
+  const count = await checked.count();
+  await closeFilters(page);
+  return count;
+}
+
 /** Counts the filter checkboxes once the facets have loaded; 0 when there are none. */
 export async function countFilterCheckboxes(page: Page) {
   const checkboxes = (await openFilters(page)).locator('[role="checkbox"]');
