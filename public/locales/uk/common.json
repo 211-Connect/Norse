@@ -68,7 +68,9 @@
     "ai_show_more_categories": "Показати більше категорій",
     "ai_validation_select_or_skip": "Виберіть хоча б один варіант або пропустіть.",
     "ai_option_results_count_one": "{{count}} пов'язаний ресурс",
-    "ai_option_results_count_other": "{{count}} пов'язані ресурси",
+    "ai_option_results_count_few": "{{count}} пов'язані ресурси",
+    "ai_option_results_count_many": "{{count}} пов'язаних ресурсів",
+    "ai_option_results_count_other": "{{count}} пов'язаного ресурсу",
     "organizations": "Організації"
   },
   "call_to_action": {
@@ -182,11 +184,15 @@
     "next": "Далі",
     "go_to": "Перейти до"
   },
-  "filter_results_count_one": "результат {{count}}",
-  "filter_results_count_other": "{{count}} результатів",
+  "filter_results_count_one": "{{count}} результат",
+  "filter_results_count_few": "{{count}} результати",
+  "filter_results_count_many": "{{count}} результатів",
+  "filter_results_count_other": "{{count}} результату",
   "autocomplete": {
-    "results_available_one": "Доступний результат: {{count}}",
-    "results_available_other": "Доступно {{count}} результатів",
+    "results_available_one": "Доступний {{count}} результат",
+    "results_available_few": "Доступні {{count}} результати",
+    "results_available_many": "Доступно {{count}} результатів",
+    "results_available_other": "Доступно {{count}} результату",
     "no_results": "Немає результатів",
     "loading": "Завантаження пропозицій…"
   },
