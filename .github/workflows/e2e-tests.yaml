@@ -156,6 +156,7 @@ jobs:
           npx playwright test \
             --project=search-taxonomy \
             --project=translations \
+            --project=site-settings \
             --project=search-geocode \
             --project=search-dialog-location \
             --project=area-search \
