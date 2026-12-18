@@ -404,18 +404,28 @@ for (const viewport of VIEWPORTS) {
       for (const name of ['Zoom in', 'Zoom out']) {
         await page.getByRole('button', { name }).click();
         await expect(recenter).toBeVisible();
-        const legend = await page.getByTestId('map-legend').boundingBox();
+        const info = page.getByRole('button', { name: 'Map legend' });
+        if (viewport.width < 768) {
+          if ((await info.getAttribute('aria-expanded')) !== 'true') {
+            await info.click();
+          }
+          await expect(info).toHaveAttribute('aria-expanded', 'true');
+        }
+        await expect(page.getByTestId('map-legend')).toBeVisible();
+        const legend = (await page.getByTestId('map-legend').boundingBox())!;
         const button = (await recenter.boundingBox())!;
-        if (legend) {
+        const covered = [
+          legend,
+          ...(viewport.width < 768 ? [(await info.boundingBox())!] : []),
+        ];
+        for (const other of covered) {
           expect(
-            button.x + button.width <= legend.x ||
-              legend.x + legend.width <= button.x ||
-              button.y + button.height <= legend.y ||
-              legend.y + legend.height <= button.y,
-            'Recenter covers the legend',
+            button.x + button.width <= other.x ||
+              other.x + other.width <= button.x ||
+              button.y + button.height <= other.y ||
+              other.y + other.height <= button.y,
+            'Recenter covers the legend or its info button',
           ).toBe(true);
-        } else {
-          expect(viewport.width, 'no legend on a computer').toBeLessThan(768);
         }
         await recenter.click();
         await expect(recenter).toBeHidden();
