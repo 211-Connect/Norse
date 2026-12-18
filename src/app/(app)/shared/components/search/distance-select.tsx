@@ -125,13 +125,18 @@ export function DistanceSelect({
       {compact && hasLocation && lead && (
         <span>{t(lead.key, { defaultValue: lead.fallback })}</span>
       )}
+      {compact && hasLocation && !lead && (
+        <span aria-hidden="true" className="-ml-1">
+          ,
+        </span>
+      )}
       <Select
         a11yLabel={
           <Label
             htmlFor={DISTANCE_SELECT_TRIGGER_ID}
             className={cn('text-sm font-medium', compact && 'sr-only')}
           >
-            {t('search.radius_placeholder')}:
+            {t('search.radius_placeholder')}:{' '}
           </Label>
         }
         contentId={DISTANCE_SELECT_CONTENT_ID}
