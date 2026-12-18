@@ -8,7 +8,7 @@ import {
   UI_SHELL_TIMEOUT_MS,
 } from '../timeouts';
 import { waitForFilterPanelInteractive } from './filters';
-import { isV2SearchEnabled } from './live-config';
+import { isV2SearchEnabled, siteQueryPlaceholder } from './live-config';
 import {
   expectPageUrl,
   isSearchResultsListUrl,
@@ -353,6 +353,11 @@ export async function expectSearchBarText(page: Page, text: string | RegExp) {
   await expect(getSearchBarTrigger(page)).toHaveText(text, {
     timeout: UI_SHELL_TIMEOUT_MS,
   });
+}
+
+/** The search bar holds no query: it shows the site's own placeholder. */
+export async function expectEmptySearchBar(page: Page) {
+  await expectSearchBarText(page, siteQueryPlaceholder());
 }
 
 /**
