@@ -70,7 +70,7 @@ const step = {
   isEmergency: false,
   used: 0,
   onPage: false,
-  hasQuestions: false,
+  hasGuideQuestion: false,
   requireLocation: false,
 };
 
@@ -100,7 +100,7 @@ test('a place already given and the emergency question never ask', () => {
 test('tenants without requireUserLocation keep the old rule', () => {
   assert.equal(asksLocationStep({ ...step, onPage: false }), true);
   assert.equal(
-    asksLocationStep({ ...step, onPage: true, hasQuestions: true }),
+    asksLocationStep({ ...step, onPage: true, hasGuideQuestion: true }),
     true,
   );
   assert.equal(asksLocationStep({ ...step, onPage: true, used: 1 }), true);

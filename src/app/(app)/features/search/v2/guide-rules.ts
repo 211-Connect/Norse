@@ -71,19 +71,19 @@ export function asksLocationStep({
   isEmergency,
   used,
   onPage,
-  hasQuestions,
+  hasGuideQuestion,
   requireLocation,
 }: {
   locationDone: boolean;
   isEmergency: boolean;
   used: number;
   onPage: boolean;
-  hasQuestions: boolean;
+  hasGuideQuestion: boolean;
   requireLocation: boolean;
 }): boolean {
   if (locationDone || isEmergency) return false;
   if (requireLocation) return true;
-  return used < GUIDE_LIMIT && (!onPage || hasQuestions || used > 0);
+  return used < GUIDE_LIMIT && (!onPage || hasGuideQuestion || used > 0);
 }
 
 export function placeWriteStillValid({
