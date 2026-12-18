@@ -30,6 +30,7 @@ import {
   clickHeaderHome,
   expect,
   expectEmptySearchBar,
+  expectKnownProductFault,
   expectLocationBelowSearch,
   expectNoLocationBelowSearch,
   expectOnHomePage,
@@ -610,24 +611,38 @@ test.describe('MBOA QA checklist', () => {
         ).toContainText(MBOA_DULUTH_ADDRESS.city.split(',')[0]);
       });
 
-      await test.step('14. Check "Community Alternative Care (CAC) Waiver"', async () => {
-        const total = await getResultTotalNumber(page);
-        await applyFilterAndExpectCountMatches(
-          page,
-          MBOA_FILTERS.cacWaiver,
-          total,
-        );
+      const payment = page.locator('#filter-panel').getByRole('group', {
+        name: MBOA_FILTERS.cacWaiver.group,
+        exact: true,
+      });
+      await expect(payment.getByRole('checkbox').first()).toBeVisible({
+        timeout: UI_SHELL_TIMEOUT_MS,
       });
 
-      await test.step('15. Open the result → CAC Waiver under "Other Information"', async () => {
-        await openResultDetails(
-          page,
-          page.getByTestId('resource-link').first(),
-        );
-        await expect(page.locator('main')).toContainText(
-          /Other Information[\s\S]*Community Alternative Care \(CAC\) Waiver/,
-        );
-      });
+      await expectKnownProductFault(
+        async () => {
+          await test.step('14. Check "Community Alternative Care (CAC) Waiver"', async () => {
+            const total = await getResultTotalNumber(page);
+            await applyFilterAndExpectCountMatches(
+              page,
+              MBOA_FILTERS.cacWaiver,
+              total,
+            );
+          });
+
+          await test.step('15. Open the result → CAC Waiver under "Other Information"', async () => {
+            await openResultDetails(
+              page,
+              page.getByTestId('resource-link').first(),
+            );
+            await expect(page.locator('main')).toContainText(
+              /Other Information[\s\S]*Community Alternative Care \(CAC\) Waiver/,
+            );
+          });
+        },
+        'dev data: no Duluth home-repair result carries the CAC Waiver payment option',
+        /getByRole\('checkbox', \{ name: 'Community Alternative Care \(CAC\) Waiver'/,
+      );
     });
 
     test('Hyperlinks', async ({ page }) => {
@@ -646,8 +661,8 @@ test.describe('MBOA QA checklist', () => {
         followTaxonomyLink(page, firstCardTaxonomyLinks(page).first()));
 
       await test.step("4. A result's website URL opens in a new tab", async () => {
-        const websiteLink = page
-          .locator('[data-component-id="website"] a[href^="http"]')
+        const websiteLink = getResultCards(page)
+          .getByRole('link', { name: /^website /i })
           .first();
         await expect(websiteLink).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
         await expectOpensInNewTab(page, websiteLink);
@@ -657,7 +672,7 @@ test.describe('MBOA QA checklist', () => {
         openResultDetails(
           page,
           getResultCards(page)
-            .filter({ has: page.locator('[data-component-id="website"] a') })
+            .filter({ has: page.getByRole('link', { name: /^website /i }) })
             .first()
             .getByTestId('resource-link'),
         ));
@@ -846,7 +861,6 @@ test.describe('MBOA QA checklist', () => {
           'serviceName',
           'address',
           'phone',
-          'website',
           'description',
           'categories',
           'actionButtons',

@@ -39,6 +39,13 @@ describe('search box placeholder', () => {
     );
   });
 
+  test('a page without the site texts fails instead of guessing', () => {
+    assert.throws(
+      () => parseQueryPlaceholder('<h1>Busy</h1>'),
+      /No site texts/,
+    );
+  });
+
   test('a site without one shows the English default', () => {
     for (const texts of [{}, { queryInputPlaceholder: '$undefined' }]) {
       assert.equal(
