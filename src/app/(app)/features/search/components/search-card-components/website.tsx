@@ -29,7 +29,7 @@ export function WebsiteComponent({ result }: SearchCardComponentProps) {
       iconColor="text-primary"
       description={result.website}
       url={result.website}
-      urlTarget="_blank"
+      urlTarget="_self"
       urlAriaLabel={`${t('website')}: ${host}`}
       shouldParseHtml={false}
       withPadding={false}
