@@ -24,13 +24,10 @@ async function answerTheQuestion(page: Page) {
     waitUntil: 'domcontentloaded',
   });
   const input = page.getByTestId('landing-input');
-  test.skip(
-    !(await input
-      .waitFor({ timeout: UI_SHELL_TIMEOUT_MS })
-      .then(() => true)
-      .catch(() => false)),
-    'tenant has no v2 search',
-  );
+  await expect(
+    input,
+    'v2 search is on for this site, but this control is missing',
+  ).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
   await expect(async () => {
     await input.fill(tenant.broadQuery);
     await page.getByTestId('landing-submit').click();

@@ -25,14 +25,10 @@ async function openResults(page: Page) {
   await page.goto(new URL(`${LOCALE}/search?${query}`, base).href, {
     waitUntil: 'domcontentloaded',
   });
-  test.skip(
-    !(await page
-      .getByTestId('results-bar')
-      .waitFor({ timeout: SEARCH_NAV_TIMEOUT_MS })
-      .then(() => true)
-      .catch(() => false)),
-    'tenant has no v2 search',
-  );
+  await expect(
+    page.getByTestId('results-bar'),
+    'v2 search is on for this site, but this control is missing',
+  ).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
 }
 
 const toolbar = (page: Page) => page.locator('#search-container');
