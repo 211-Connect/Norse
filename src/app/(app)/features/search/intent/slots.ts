@@ -9,6 +9,7 @@ import {
   type SortOption,
 } from '@/app/(app)/shared/utils/getSortOption';
 import { parseBoolean, parseNumberOrNull } from '@/utils';
+import { isCoordinatePairOnGlobe } from '@/utils/isValidCoordinate';
 import { normalizeIndexedCollection } from '@/utils/normalizeIndexedCollection';
 
 import {
@@ -44,9 +45,6 @@ const AI_SCENARIOS: ReadonlySet<string> = new Set<AiClassificationScenario>([
   'search_and_notify_low_confidence',
 ]);
 
-const isOnGlobe = ([longitude, latitude]: number[]) =>
-  Math.abs(longitude) <= 180 && Math.abs(latitude) <= 90;
-
 const coords: SlotDeclaration<number[]> = {
   keys: ['coords'],
   decode: ({ parsed }) => {
@@ -54,9 +52,8 @@ const coords: SlotDeclaration<number[]> = {
     if (!value) return undefined;
     const numbers = value
       .split(',')
-      .map(Number)
-      .filter((n) => !isNaN(n));
-    return numbers.length === 2 && !isOnGlobe(numbers) ? [] : numbers;
+      .map((part) => (part.trim() === '' ? NaN : Number(part)));
+    return isCoordinatePairOnGlobe(numbers) ? numbers : [];
   },
   // `coords=abc` reads as no numbers, which is stated (it suppresses the geocode redirect). An empty
   // value would read as unstated and `,` as [0, 0], so the empty list is written as a non-number.
