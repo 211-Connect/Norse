@@ -165,6 +165,7 @@ export async function endKeycloakSession(page: Page, issuer: string) {
   const confirm = page.locator('#kc-logout');
   await confirm.waitFor({ state: 'visible', timeout: UI_SHELL_TIMEOUT_MS });
   await confirm.click();
+  await confirm.waitFor({ state: 'detached', timeout: AUTH_NAV_TIMEOUT_MS });
   await page.waitForLoadState('domcontentloaded', {
     timeout: AUTH_NAV_TIMEOUT_MS,
   });
