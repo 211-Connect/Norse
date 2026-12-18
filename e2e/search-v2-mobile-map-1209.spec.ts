@@ -8,6 +8,7 @@ import {
   findBareMapSpot,
   getSearchMap,
   getSearchMapView,
+  isV2SearchEnabled,
   LOCALE,
   restingView,
   test,
@@ -46,13 +47,7 @@ function resultsUrl(): string {
 async function openMapView(page: Page) {
   await page.goto(resultsUrl(), { waitUntil: 'domcontentloaded' });
   const toggle = page.getByTestId('results-view-toggle');
-  test.skip(
-    !(await toggle
-      .waitFor({ timeout: UI_SHELL_TIMEOUT_MS })
-      .then(() => true)
-      .catch(() => false)),
-    'tenant has no v2 search results at this width',
-  );
+  await expect(toggle).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
   await expect(async () => {
     await toggle.getByRole('button', { name: 'Map' }).click();
     await expect(page.getByTestId('search-map')).toBeVisible({ timeout: 3000 });
@@ -73,6 +68,7 @@ async function isSeen(page: Page, selector: string): Promise<boolean> {
 }
 
 test.describe('v2 mobile map view at 390px', () => {
+  test.skip(!isV2SearchEnabled(), 'This site runs v1 search');
   test.use({
     viewport: { width: 390, height: 844 },
     userAgent: PHONE_USER_AGENT,
@@ -357,6 +353,7 @@ test.describe('v2 mobile map view at 390px', () => {
 });
 
 test.describe('v2 results at 1280px', () => {
+  test.skip(!isV2SearchEnabled(), 'This site runs v1 search');
   test.use({ viewport: { width: 1280, height: 800 } });
 
   test('keeps the header, the list and the map', async ({ page }) => {

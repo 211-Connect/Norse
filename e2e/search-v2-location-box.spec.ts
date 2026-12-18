@@ -7,6 +7,7 @@ import {
   getSearchMap,
   getSearchMapBounds,
   isPlaceInMapView,
+  isV2SearchEnabled,
   LOCALE,
   restingView,
   showMapTab,
@@ -73,15 +74,15 @@ async function pick(page: Page, { typed, suggestion }: PointPick) {
 }
 
 test.describe('v2 location box', () => {
+  test.skip(!isV2SearchEnabled(), 'This site runs v1 search');
   test.skip(!areas?.city, 'needs WA-style area fixtures');
 
   test.beforeEach(async ({ page }) => {
     await page.goto(searchUrl(), { waitUntil: 'domcontentloaded' });
     await waitForSearchResultsSettled(page);
-    test.skip(
-      !(await page.getByTestId('search-inline-input').isVisible()),
-      'tenant has no v2 search',
-    );
+    await expect(page.getByTestId('search-inline-input')).toBeVisible({
+      timeout: UI_SHELL_TIMEOUT_MS,
+    });
   });
 
   const sentence = (page: Page) => page.getByTestId('search-serving-sentence');
@@ -351,6 +352,7 @@ test.describe('v2 location box', () => {
 });
 
 test.describe('v2 location question and popup', () => {
+  test.skip(!isV2SearchEnabled(), 'This site runs v1 search');
   test.skip(!areas?.city, 'needs WA-style area fixtures');
 
   function urlOf(path: 'search' | 'find', params: Record<string, string>) {
@@ -396,11 +398,7 @@ test.describe('v2 location question and popup', () => {
       urlOf('find', { location: START.location, coords: START.coords }),
     );
     const change = page.getByTestId('landing-location-change');
-    const shown = await change
-      .waitFor({ timeout: UI_SHELL_TIMEOUT_MS })
-      .then(() => true)
-      .catch(() => false);
-    test.skip(!shown, 'tenant has no v2 search');
+    await expect(change).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
 
     await page.getByTestId('landing-input').fill(tenant.broadQuery);
     await change.click();
@@ -430,6 +428,7 @@ test.describe('v2 location question and popup', () => {
 });
 
 test.describe('v2 location box on a phone', () => {
+  test.skip(!isV2SearchEnabled(), 'This site runs v1 search');
   test.use({
     viewport: { width: 390, height: 844 },
     userAgent: PHONE_USER_AGENT,

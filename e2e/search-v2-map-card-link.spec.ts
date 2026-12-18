@@ -9,6 +9,7 @@ import {
   getSearchMap,
   getSearchMapView,
   isPlaceInMapView,
+  isV2SearchEnabled,
   LOCALE,
   restingView,
   test,
@@ -125,7 +126,7 @@ async function outlineColor(card: Locator) {
 }
 
 test.describe('v2 results: map pin and result card', () => {
-  test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
+  test.skip(!isV2SearchEnabled(), 'This site runs v1 search');
 
   test('a click on a pin scrolls the list quickly and outlines its card in the tenant colour', async ({
     page,
@@ -264,7 +265,7 @@ test.describe('v2 results: map pin and result card', () => {
 });
 
 test.describe('v2 map and cards: hover, click, bare map (walk 4)', () => {
-  test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
+  test.skip(!isV2SearchEnabled(), 'This site runs v1 search');
 
   const SEARCHED = [-122.3321, 47.6062];
   const bubble = (page: Page) => page.getByTestId('location-bubble');
