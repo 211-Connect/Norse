@@ -1,4 +1,4 @@
-import { Plus } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
 import { Marker, Popup } from 'maplibre-gl';
 import type { Map as MapLibreMap, MapMouseEvent } from 'maplibre-gl';
 import { useEffect, useRef, useState } from 'react';
@@ -8,6 +8,8 @@ import { useTranslation } from 'react-i18next';
 
 import { Button } from '../../ui/button';
 import { pointAt } from './points-layer';
+
+const AUTO_CLOSE_DELAY_MS = 5000;
 
 type Bubble = {
   coordinates: [number, number];
@@ -97,24 +99,65 @@ export function useLocationBubble(
     };
   }, [isMapLoaded, isOffered]);
 
+  useEffect(() => {
+    if (!bubble) return;
+    const { element, popup } = bubble;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const start = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => popup.remove(), AUTO_CLOSE_DELAY_MS);
+    };
+    const pause = () => clearTimeout(timer);
+    const resumeUnlessFocused = () => {
+      if (!element.matches(':focus-within')) start();
+    };
+    element.addEventListener('pointerenter', pause);
+    element.addEventListener('focusin', pause);
+    element.addEventListener('pointerleave', resumeUnlessFocused);
+    element.addEventListener('focusout', resumeUnlessFocused);
+    start();
+    return () => {
+      pause();
+      element.removeEventListener('pointerenter', pause);
+      element.removeEventListener('focusin', pause);
+      element.removeEventListener('pointerleave', resumeUnlessFocused);
+      element.removeEventListener('focusout', resumeUnlessFocused);
+    };
+  }, [bubble]);
+
   return (
     bubble &&
     createPortal(
-      <Button
-        type="button"
-        variant="outline"
-        data-testid="location-bubble"
-        className="text-primary min-h-11 gap-1 rounded-full bg-white font-semibold shadow-md"
-        onClick={() => {
-          bubble.popup.remove();
-          onAdd?.(bubble.coordinates);
-        }}
-      >
-        <Plus className="size-4" aria-hidden="true" />
-        {t('search.add_location_here', {
-          defaultValue: 'Add your location here',
-        })}
-      </Button>,
+      <div className="flex items-center gap-1">
+        <Button
+          type="button"
+          variant="outline"
+          data-testid="location-bubble"
+          className="text-primary min-h-11 gap-1 rounded-full bg-white font-semibold shadow-md"
+          onClick={() => {
+            bubble.popup.remove();
+            onAdd?.(bubble.coordinates);
+          }}
+        >
+          <Plus className="size-4" aria-hidden="true" />
+          {t('search.add_location_here', {
+            defaultValue: 'Add your location here',
+          })}
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          size="icon"
+          data-testid="location-bubble-close"
+          aria-label={t('search.close_location_bubble', {
+            defaultValue: 'Close',
+          })}
+          className="size-11 shrink-0 rounded-full bg-white shadow-md"
+          onClick={() => bubble.popup.remove()}
+        >
+          <X className="size-4" aria-hidden="true" />
+        </Button>
+      </div>,
       bubble.element,
     )
   );

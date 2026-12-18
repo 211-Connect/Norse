@@ -171,3 +171,68 @@ for (const viewport of VIEWPORTS) {
     });
   });
 }
+
+const AUTO_CLOSE_WAIT_MS = 8000;
+const HOLD_MS = 7000;
+
+for (const viewport of VIEWPORTS) {
+  test.describe(`location bubble timer and close button at ${viewport.width}px`, () => {
+    test.use({ viewport });
+
+    test('the bubble closes by itself after a few seconds', async ({
+      page,
+    }) => {
+      await openMap(page);
+      const bubble = page.getByTestId('location-bubble');
+      const { first } = await bareSpots(page);
+      await page.mouse.click(first.x, first.y);
+      await expect(bubble).toHaveCount(1);
+      await expect(bubble).toHaveCount(0, { timeout: AUTO_CLOSE_WAIT_MS });
+    });
+
+    test('the bubble stays open while the pointer or focus is on it', async ({
+      page,
+    }) => {
+      test.skip(viewport.width < 768, 'No hover on a phone');
+      await openMap(page);
+      const bubble = page.getByTestId('location-bubble');
+      const { first } = await bareSpots(page);
+      await page.mouse.click(first.x, first.y);
+      await bubble.hover();
+      await page.waitForTimeout(HOLD_MS);
+      await expect(bubble).toHaveCount(1);
+      await page.mouse.move(first.x, first.y + 200);
+      await expect(bubble).toHaveCount(0, { timeout: AUTO_CLOSE_WAIT_MS });
+    });
+
+    test('the bubble stays open while it has keyboard focus', async ({
+      page,
+    }) => {
+      await openMap(page);
+      const bubble = page.getByTestId('location-bubble');
+      const { first } = await bareSpots(page);
+      await page.mouse.click(first.x, first.y);
+      await bubble.focus();
+      await page.waitForTimeout(HOLD_MS);
+      await expect(bubble).toHaveCount(1);
+    });
+
+    test('the x button closes the bubble and does not set the place', async ({
+      page,
+    }) => {
+      await openMap(page);
+      const bubble = page.getByTestId('location-bubble');
+      const { first } = await bareSpots(page);
+      const before = page.url();
+      await page.mouse.click(first.x, first.y);
+      const close = page.getByRole('button', { name: 'Close' });
+      const box = (await close.boundingBox())!;
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.x).toBeGreaterThan((await bubble.boundingBox())!.x);
+      await close.click();
+      await expect(bubble).toHaveCount(0);
+      expect(page.url()).toBe(before);
+    });
+  });
+}
