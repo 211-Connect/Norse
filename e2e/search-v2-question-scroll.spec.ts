@@ -1,11 +1,9 @@
 import { baseURL } from '../playwright.config';
-import { getCurrentTenant } from './fixtures/tenants';
+import { isV2SearchEnabledForCurrentTenant } from './fixtures/tenants';
 import { expect, LOCALE, test } from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 /** After Continue on a scrolled question, the next question's top is in view. */
-
-const tenant = getCurrentTenant();
 
 function searchUrl(query: string): string {
   const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
@@ -22,7 +20,10 @@ for (const viewport of [
   { width: 1280, height: 800 },
 ]) {
   test.describe(`question scroll at ${viewport.width}px`, () => {
-    test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
+    test.skip(
+      !isV2SearchEnabledForCurrentTenant(),
+      'Needs a tenant with version2Enabled',
+    );
     test.use({ viewport });
 
     test('Continue on a scrolled question scrolls to the next question top', async ({
@@ -86,7 +87,10 @@ for (const viewport of [
 }
 
 test.describe('question at 390px', () => {
-  test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
+  test.skip(
+    !isV2SearchEnabledForCurrentTenant(),
+    'Needs a tenant with version2Enabled',
+  );
   test.use({ viewport: { width: 390, height: 844 } });
 
   test('one question, and the first result starts in the first screen', async ({
@@ -102,7 +106,10 @@ test.describe('question at 390px', () => {
 
 {
   test.describe('question place at 1280px', () => {
-    test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
+    test.skip(
+      !isV2SearchEnabledForCurrentTenant(),
+      'Needs a tenant with version2Enabled',
+    );
     test.use({ viewport: { width: 1280, height: 800 } });
 
     test('one question in the results column; scrolling past it moves nothing', async ({

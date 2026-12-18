@@ -1,7 +1,10 @@
 import type { Locator, Page } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
-import { getCurrentTenant } from './fixtures/tenants';
+import {
+  getCurrentTenant,
+  isV2SearchEnabledForCurrentTenant,
+} from './fixtures/tenants';
 import {
   clickMapPoint,
   expect,
@@ -121,7 +124,10 @@ async function outlineColor(card: Locator) {
 }
 
 test.describe('v2 results: map pin and result card', () => {
-  test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
+  test.skip(
+    !isV2SearchEnabledForCurrentTenant(),
+    'Needs a tenant with version2Enabled',
+  );
 
   test('a click on a pin scrolls the list quickly and outlines its card in the tenant colour', async ({
     page,

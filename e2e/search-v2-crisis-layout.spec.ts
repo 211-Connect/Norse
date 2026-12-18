@@ -1,5 +1,8 @@
 import { baseURL } from '../playwright.config';
-import { getCurrentTenant } from './fixtures/tenants';
+import {
+  getCurrentTenant,
+  isV2SearchEnabledForCurrentTenant,
+} from './fixtures/tenants';
 import { expect, LOCALE, test, waitForSearchResultsSettled } from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
@@ -23,7 +26,10 @@ for (const viewport of [
   { width: 1280, height: 800 },
 ]) {
   test.describe(`at ${viewport.width}px`, () => {
-    test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
+    test.skip(
+      !isV2SearchEnabledForCurrentTenant(),
+      'Needs a tenant with version2Enabled',
+    );
     test.use({ viewport });
 
     test('a crisis query shows 911, 988, Not a crisis under them and the questions together', async ({

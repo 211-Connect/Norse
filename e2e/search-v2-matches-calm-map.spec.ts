@@ -1,7 +1,10 @@
 import type { Page } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
-import { getCurrentTenant } from './fixtures/tenants';
+import {
+  getCurrentTenant,
+  isV2SearchEnabledForCurrentTenant,
+} from './fixtures/tenants';
 import {
   expect,
   getSearchMap,
@@ -72,7 +75,10 @@ async function openMappedResults(page: Page) {
 }
 
 test.describe('v2 results: Matches count and calm map', () => {
-  test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
+  test.skip(
+    !isV2SearchEnabledForCurrentTenant(),
+    'Needs a tenant with version2Enabled',
+  );
 
   for (const size of WIDTHS) {
     test(`Matches shows the loaded and total counts at ${size.width}`, async ({

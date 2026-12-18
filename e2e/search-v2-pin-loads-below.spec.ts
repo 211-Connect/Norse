@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
-import { getCurrentTenant } from './fixtures/tenants';
+import { isV2SearchEnabledForCurrentTenant } from './fixtures/tenants';
 import {
   expect,
   getSearchMap,
@@ -17,7 +17,6 @@ import { UI_SHELL_TIMEOUT_MS } from './timeouts';
  * without paging, and scrolls to its card.
  */
 
-const tenant = getCurrentTenant();
 const VIEWPORTS = [
   { width: 1280, height: 900 },
   { width: 390, height: 844 },
@@ -235,7 +234,10 @@ async function gapBelowStickyBar(page: Page) {
 
 for (const viewport of VIEWPORTS.slice(0, 1)) {
   test.describe(`v2 pin click on the loaded list at ${viewport.width}px`, () => {
-    test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
+    test.skip(
+      !isV2SearchEnabledForCurrentTenant(),
+      'Needs a tenant with version2Enabled',
+    );
     test.use({ viewport });
 
     test('loads the list through a pinned result it has not loaded, and picks its card', async ({
@@ -271,7 +273,10 @@ for (const viewport of VIEWPORTS.slice(0, 1)) {
 
 for (const viewport of VIEWPORTS.slice(0, 1)) {
   test.describe(`v2 pin click scroll gap at ${viewport.width}px`, () => {
-    test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
+    test.skip(
+      !isV2SearchEnabledForCurrentTenant(),
+      'Needs a tenant with version2Enabled',
+    );
     test.use({ viewport });
 
     test('a loaded result a pin click scrolls to sits below the pinned bar', async ({
@@ -357,7 +362,10 @@ async function expectPinCard(page: Page, rank: string) {
 }
 
 test.describe('a tap on a phone pin at 390px', () => {
-  test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
+  test.skip(
+    !isV2SearchEnabledForCurrentTenant(),
+    'Needs a tenant with version2Enabled',
+  );
   test.use({ viewport: VIEWPORTS[1], hasTouch: true });
 
   test('opens a popup on the map, and Back from See more keeps the view', async ({
@@ -508,7 +516,10 @@ test.describe('a tap on a pin with several services at 390px', () => {
 });
 
 test.describe('a pin click past a short first page at 1280px', () => {
-  test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
+  test.skip(
+    !isV2SearchEnabledForCurrentTenant(),
+    'Needs a tenant with version2Enabled',
+  );
   test.use({ viewport: VIEWPORTS[0] });
 
   test('loads the list through the result and picks its card', async ({
