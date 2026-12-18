@@ -5,6 +5,7 @@ import { getCurrentTenant } from './fixtures/tenants';
 import {
   expect,
   expectWalkStateKept,
+  isV2SearchEnabled,
   LOCALE,
   newBypassContext,
   openFilterGroups,
@@ -25,6 +26,8 @@ import { AUTOCOMPLETE_TIMEOUT_MS, SEARCH_NAV_TIMEOUT_MS } from './timeouts';
  */
 
 const tenant = getCurrentTenant();
+
+test.skip(!isV2SearchEnabled(), 'This site runs v1 search');
 
 function searchUrl(): string {
   const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;

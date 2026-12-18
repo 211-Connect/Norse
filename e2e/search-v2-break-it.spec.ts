@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 import { baseURL } from '../playwright.config';
 import {
   expect,
+  isV2SearchEnabled,
   openFilterGroups,
   searchResultsUrl,
   test,
@@ -14,16 +15,13 @@ import { SEARCH_NAV_TIMEOUT_MS, SLOW_SEARCH_DELAY_MS } from './timeouts';
 
 const PLACE = 'location=Seattle&coords=-122.3321,47.6062';
 
+test.skip(!isV2SearchEnabled(), 'This site runs v1 search');
+
 test.beforeEach(async ({ page }) => {
   await page.goto(searchResultsUrl(`query=food&${PLACE}`));
-  test.skip(
-    !(await page
-      .getByTestId('search-inline-input')
-      .waitFor({ timeout: SEARCH_NAV_TIMEOUT_MS })
-      .then(() => true)
-      .catch(() => false)),
-    'tenant has no v2 search',
-  );
+  await expect(page.getByTestId('search-inline-input')).toBeVisible({
+    timeout: SEARCH_NAV_TIMEOUT_MS,
+  });
 });
 
 test.describe('at 1280px', () => {
