@@ -42,20 +42,17 @@ const STACK_ON_NARROW_CARD =
   '@max-md:grid-cols-2 @max-md:[&>*:last-child:nth-child(odd)]:col-span-2';
 
 const toColumns = (
-  result: {
-    phone?: string | null;
-    website?: string | null;
-    virtual?: boolean | null;
-  },
+  result: { phone?: string | null; website?: string | null },
   compact: boolean,
+  virtual: boolean,
 ) =>
   compact
     ? COMPACT_COLUMNS[
         Number(Boolean(result.phone)) +
           Number(Boolean(result.website)) +
-          Number(!result.virtual)
+          Number(!virtual)
       ]
-    : result.virtual
+    : virtual
       ? FULL_ROW_COLUMNS_VIRTUAL
       : FULL_ROW_COLUMNS;
 
@@ -71,6 +68,8 @@ export function ActionButtonsComponent({
     appConfig.search.texts?.viewDetailsButtonVariant ?? 'ghost';
 
   const roundedDistance = roundedMilesText(distance);
+  const virtualCard =
+    Boolean(result.virtual) && appConfig.featureFlags.enableV2Api;
 
   const detailsClassName = cn(
     compact ? 'min-h-8 w-full gap-1 px-1 py-2' : 'flex-1 gap-1',
@@ -115,7 +114,7 @@ export function ActionButtonsComponent({
       <div
         className={cn(
           'grid w-full gap-2',
-          toColumns(result, compact),
+          toColumns(result, compact, virtualCard),
           compact && STACK_ON_NARROW_CARD,
         )}
       >
@@ -212,7 +211,7 @@ export function ActionButtonsComponent({
           </ReferralButton>
         )}
 
-        {!result.virtual && (
+        {!virtualCard && (
           <GetDirectionsButton
             className={cn(
               'min-h-8 py-2 whitespace-normal',
