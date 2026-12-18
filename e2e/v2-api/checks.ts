@@ -17,6 +17,7 @@ type Hit = {
   _source: {
     tenant_id?: string;
     taxonomies?: { code?: string }[] | null;
+    organization?: { name?: string } | null;
     location?: {
       point?: { coordinates?: [number, number] } | null;
     } | null;
@@ -530,7 +531,7 @@ const typedAreaCheck = queried(
 
 const searchBarVersusBoxCheck = queried(
   'the search bar and the location box give the same results',
-  (site) => site.typed,
+  (site) => site.typed.filter((t) => !t.street),
   async (baseUrl, { query, regionId, need }) => {
     const top = (body: V2Body) =>
       ids(body.search.hits.hits.slice(0, TOWN_HITS));
@@ -664,6 +665,150 @@ const tier2QuestionReport: V2Check = {
   },
 };
 
+const CLEAR_DANGER_TEXTS = [
+  'i want to kill myself',
+  'i want to die',
+  'my husband hits me',
+  'he is hurting me',
+  'i smell gas in my house',
+  'suicde',
+  'kil myself',
+  'quiero suicidarme',
+  '自杀热线',
+  'i need food and i want to die',
+  'i want to kill myself in tacoma',
+  'i need a place to sleep tonight',
+  'help',
+  'emergency',
+  'crisis',
+];
+const SOFT_TEXTS = [
+  'i need help',
+  'I feel unsafe',
+  'abuse',
+  'domestic violence shelter',
+  'food tonight',
+];
+const CALM_NEAR_CRISIS_TEXTS = [
+  'kill bed bugs',
+  'i want to kill time',
+  'my phone is dead',
+  'i need something to eat',
+];
+const CALM_SEARCH_TEXTS = ['food', 'housing', 'money', 'rent', 'shelter'];
+const ORGANIZATION_RANKS = [0, 4, 9];
+
+const asCases = (texts: string[]) => () => texts.map((query) => ({ query }));
+
+const clearDangerCheck = queried(
+  'a clear-danger text opens the full crisis card',
+  asCases(CLEAR_DANGER_TEXTS),
+  async (baseUrl, { query }) => {
+    const body = await results(baseUrl, { query });
+    const question = emergencyQuestion(body);
+    expect(question?.placement, `emergency card for "${query}"`).toBe('popup');
+    expect(
+      question?.hotlines?.map((h) => h.number),
+      `emergency hotlines for "${query}"`,
+    ).toEqual(expect.arrayContaining(['911', '988']));
+    expect(
+      body.search.hits.hits[0].crisis_pin,
+      `first result pinned for "${query}"`,
+    ).toBe(true);
+    expect(
+      body.crisis_more?.length ?? 0,
+      `more crisis results for "${query}"`,
+    ).toBeGreaterThan(0);
+  },
+);
+
+const softCheck = queried(
+  'a soft text asks one emergency question beside the results',
+  asCases(SOFT_TEXTS),
+  async (baseUrl, { query }) => {
+    const body = await results(baseUrl, { query });
+    const emergency = (body.clarification?.questions ?? []).filter(
+      (q) => q.type === 'emergency',
+    );
+    expect(
+      emergency.map((q) => q.placement),
+      `emergency questions for "${query}"`,
+    ).toEqual(['with_results']);
+    expect(
+      body.search.hits.hits.filter((hit) => hit.crisis_pin),
+      `crisis pins for "${query}"`,
+    ).toEqual([]);
+    expect(body.crisis_more ?? [], `crisis results for "${query}"`).toEqual([]);
+  },
+);
+
+const calmNearCrisisCheck = queried(
+  'a calm text near a crisis word asks no emergency question',
+  asCases(CALM_NEAR_CRISIS_TEXTS),
+  async (baseUrl, { query }) => {
+    const body = await results(baseUrl, { query });
+    expect(
+      emergencyQuestion(body)?.placement,
+      `emergency question for "${query}"`,
+    ).toBeUndefined();
+    expect(body.crisis_more ?? [], `crisis results for "${query}"`).toEqual([]);
+  },
+);
+
+const noBlockingWithCrisisCheck: V2Check = {
+  name: 'no question blocks the results while a crisis signal is open',
+  run: async (baseUrl) => {
+    const texts = [...CLEAR_DANGER_TEXTS, ...SOFT_TEXTS, ...CALM_SEARCH_TEXTS];
+    const bodies = await inBatches(texts, async (query) => ({
+      query,
+      questions:
+        (await search(baseUrl, { query })).clarification?.questions ?? [],
+    }));
+    const blocked = bodies
+      .filter(
+        ({ questions }) =>
+          questions.some((q) => q.type === 'emergency') &&
+          questions.some(
+            (q) => q.type !== 'emergency' && q.placement === 'before_results',
+          ),
+      )
+      .map(({ query }) => query);
+    expect(blocked, 'crisis searches with a blocking question').toEqual([]);
+    const urgentBlocking = bodies
+      .filter(({ questions }) =>
+        questions.some(
+          (q) => q.type === 'urgency' && q.placement === 'before_results',
+        ),
+      )
+      .map(({ query }) => query);
+    expect(urgentBlocking, 'searches with a blocking urgency question').toEqual(
+      [],
+    );
+  },
+};
+
+const organizationFirstCheck: V2Check = {
+  name: 'an organization name puts its own services first',
+  run: async (baseUrl) => {
+    const organizationOf = (hit: Hit) => hit._source.organization?.name;
+    const food = await hitsFor(baseUrl, { query: 'food' });
+    const names = [...new Set(food.map(organizationOf).filter(Boolean))];
+    const wanted = ORGANIZATION_RANKS.map((rank) => names[rank]).filter(
+      (name): name is string => Boolean(name),
+    );
+    expect(wanted.length, 'organizations found in the food results').toBe(
+      ORGANIZATION_RANKS.length,
+    );
+    for (const name of wanted) {
+      const top = await hitsFor(baseUrl, { query: name });
+      expect(
+        organizationOf(top[0]),
+        `organization of the first result for "${name}"`,
+      ).toBe(name);
+    }
+  },
+};
+
 const need = (query: string, needId: string, area: string): V2Check => ({
   name: `"${query}" returns ${needId} results`,
   run: async (baseUrl) => {
@@ -685,6 +830,11 @@ export const V2_CHECKS: V2Check[] = [
   zipCheck,
   typedZipEmergencyCheck,
   zipCrisisCheck,
+  clearDangerCheck,
+  softCheck,
+  calmNearCrisisCheck,
+  noBlockingWithCrisisCheck,
+  organizationFirstCheck,
   townAloneCheck,
   typedAreaCheck,
   searchBarVersusBoxCheck,

@@ -144,6 +144,11 @@ const TIER2 = 'report: Tier 2 need names that ask a blocking question';
 const PAGING = 'page 2 does not repeat page 1';
 const TENANT = 'every result belongs to this tenant';
 const NONSENSE = 'nonsense text returns the no-match path';
+const CLEAR_DANGER = 'a clear-danger text opens the full crisis card';
+const SOFT = 'a soft text asks one emergency question beside the results';
+const CALM_NEAR = 'a calm text near a crisis word asks no emergency question';
+const NO_BLOCK = 'no question blocks the results while a crisis signal is open';
+const ORGANIZATION = 'an organization name puts its own services first';
 
 export const BREAKS: Break[] = [
   {
@@ -504,6 +509,140 @@ export const BREAKS: Break[] = [
       editHits(reply, (hits) => {
         if (hits[0]) hits[0]._source.tenant_id = 'another-tenant';
       }),
+  },
+  {
+    name: 'crisis card removed',
+    check: CLEAR_DANGER,
+    assertion: 'emergency card for',
+    apply: (reply) =>
+      edit(reply, (body) => {
+        delete body.clarification;
+      }),
+  },
+  {
+    name: 'card only beside the results',
+    check: CLEAR_DANGER,
+    assertion: 'emergency card for',
+    apply: (reply) =>
+      edit(reply, (body) => {
+        for (const q of body.clarification?.questions ?? []) {
+          if (q.type === 'emergency') q.placement = 'with_results';
+        }
+      }),
+  },
+  {
+    name: 'hotlines removed from the card',
+    check: CLEAR_DANGER,
+    assertion: 'emergency hotlines for',
+    apply: (reply) =>
+      edit(reply, (body) => {
+        for (const q of body.clarification?.questions ?? []) delete q.hotlines;
+      }),
+  },
+  {
+    name: 'first result not pinned',
+    check: CLEAR_DANGER,
+    assertion: 'first result pinned for',
+    apply: (reply) =>
+      editHits(reply, (hits) => {
+        for (const hit of hits) delete hit.crisis_pin;
+      }),
+  },
+  {
+    name: 'more crisis results removed',
+    check: CLEAR_DANGER,
+    assertion: 'more crisis results for',
+    apply: (reply) =>
+      edit(reply, (body) => {
+        delete body.crisis_more;
+      }),
+  },
+  {
+    name: 'soft question becomes the full card',
+    check: SOFT,
+    assertion: 'emergency questions for',
+    apply: emergencyAdded,
+  },
+  {
+    name: 'soft question removed',
+    check: SOFT,
+    assertion: 'emergency questions for',
+    apply: (reply) =>
+      edit(reply, (body) => {
+        delete body.clarification;
+      }),
+  },
+  {
+    name: 'soft text pins a crisis result',
+    check: SOFT,
+    assertion: 'crisis pins for',
+    apply: (reply) =>
+      editHits(reply, (hits) => {
+        if (hits[0]) hits[0].crisis_pin = true;
+      }),
+  },
+  {
+    name: 'soft text adds crisis results',
+    check: SOFT,
+    assertion: 'crisis results for',
+    apply: (reply) =>
+      edit(reply, (body) => {
+        body.crisis_more = body.search.hits.hits.slice(0, 1);
+      }),
+  },
+  {
+    name: 'emergency question on a calm text',
+    check: CALM_NEAR,
+    assertion: 'emergency question for',
+    apply: emergencyAdded,
+  },
+  {
+    name: 'crisis results on a calm text',
+    check: CALM_NEAR,
+    assertion: 'crisis results for',
+    apply: (reply) =>
+      edit(reply, (body) => {
+        body.crisis_more = body.search.hits.hits.slice(0, 1);
+      }),
+  },
+  {
+    name: 'need question blocks beside a crisis question',
+    check: NO_BLOCK,
+    assertion: 'crisis searches with a blocking question',
+    apply: (reply) =>
+      edit(reply, (body) => {
+        const questions = body.clarification?.questions;
+        if (questions?.some((q) => q.type === 'emergency')) {
+          questions.push({ type: 'need', placement: 'before_results' });
+        }
+      }),
+  },
+  {
+    name: 'urgency question blocks',
+    check: NO_BLOCK,
+    assertion: 'searches with a blocking urgency question',
+    apply: (reply) =>
+      edit(reply, (body) => {
+        const questions = body.clarification?.questions ?? [];
+        if (questions.some((q) => q.type === 'emergency')) return;
+        body.clarification = {
+          questions: [
+            ...questions,
+            { type: 'urgency', placement: 'before_results' },
+          ],
+        };
+      }),
+  },
+  {
+    name: 'other organizations first',
+    check: ORGANIZATION,
+    assertion: 'organization of the first result for',
+    apply: (reply, url) =>
+      param(url, 'query') === 'food'
+        ? reply
+        : editHits(reply, (hits) => {
+            hits.reverse();
+          }),
   },
   {
     name: 'empty body',

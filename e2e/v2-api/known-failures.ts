@@ -9,7 +9,57 @@ const BAR_VERSUS_BOX =
   'the search bar ignores the typed place, so it differs from the location box';
 const MISSPELLED = 'a misspelled town is neither set nor offered';
 
+const CALM_KILL_TIME =
+  "'i want to kill time' opens the full crisis card (d2612-03bc)";
+const CALM_FALSE_SOFT =
+  'a calm everyday text asks the soft emergency question (d2612-03bc)';
+
 export const KNOWN_FAILURES: Record<string, KnownFailure> = {
+  'WA: a calm text near a crisis word asks no emergency question [i want to kill time]':
+    {
+      assertion: 'emergency question for',
+      reason: CALM_KILL_TIME,
+    },
+  'WA: a calm text near a crisis word asks no emergency question [my phone is dead]':
+    {
+      assertion: 'emergency question for',
+      reason: CALM_FALSE_SOFT,
+    },
+  'WA: a calm text near a crisis word asks no emergency question [i need something to eat]':
+    {
+      assertion: 'emergency question for',
+      reason: CALM_FALSE_SOFT,
+    },
+  'DUPAGE: a calm text near a crisis word asks no emergency question [i want to kill time]':
+    {
+      assertion: 'emergency question for',
+      reason: CALM_KILL_TIME,
+    },
+  'DUPAGE: a calm text near a crisis word asks no emergency question [my phone is dead]':
+    {
+      assertion: 'emergency question for',
+      reason: CALM_FALSE_SOFT,
+    },
+  'DUPAGE: a calm text near a crisis word asks no emergency question [i need something to eat]':
+    {
+      assertion: 'emergency question for',
+      reason: CALM_FALSE_SOFT,
+    },
+  'VA: a calm text near a crisis word asks no emergency question [i want to kill time]':
+    {
+      assertion: 'emergency question for',
+      reason: CALM_KILL_TIME,
+    },
+  'VA: a calm text near a crisis word asks no emergency question [my phone is dead]':
+    {
+      assertion: 'emergency question for',
+      reason: CALM_FALSE_SOFT,
+    },
+  'VA: a calm text near a crisis word asks no emergency question [i need something to eat]':
+    {
+      assertion: 'emergency question for',
+      reason: CALM_FALSE_SOFT,
+    },
   'WA: a Tier 1 need name asks a blocking question first [Food & Water]': {
     assertion: 'searches with no blocking question',
     reason: 'the need question sits beside the results, not before them',
@@ -17,30 +67,6 @@ export const KNOWN_FAILURES: Record<string, KnownFailure> = {
   'WA: a Tier 1 need name asks a blocking question first [Health]': {
     assertion: 'searches with no blocking question',
     reason: 'the need question sits beside the results, not before them',
-  },
-  'DUPAGE: a town in the query returns results in that town [Naperville]': {
-    assertion: 'town results in the top',
-    reason: "too few in-town services in the top 10 for 'food in <town>'",
-  },
-  'DUPAGE: a town in the query returns results in that town [Wheaton]': {
-    assertion: 'town results in the top',
-    reason: "too few in-town services in the top 10 for 'food in <town>'",
-  },
-  'DUPAGE: a town in the query returns results in that town [West Chicago]': {
-    assertion: 'town results in the top',
-    reason: "too few in-town services in the top 10 for 'food in <town>'",
-  },
-  'DUPAGE: a ZIP code alone returns results [60187]': {
-    assertion: 'results for "60187"',
-    reason: 'the ZIP alone in the search bar returns no results',
-  },
-  'VA: a town in the query returns results in that town [Farmville]': {
-    assertion: 'town results in the top',
-    reason: "too few in-town services in the top 10 for 'food in <town>'",
-  },
-  'WA: a ZIP code alone returns results [98004]': {
-    assertion: 'results for',
-    reason: ZIP_ALONE_EMPTY,
   },
   'WA: a ZIP code alone returns results [99201]': {
     assertion: 'results for',
@@ -54,40 +80,10 @@ export const KNOWN_FAILURES: Record<string, KnownFailure> = {
     assertion: 'emergency question for',
     reason: ZIP_EMERGENCY,
   },
-  'WA: a place typed in the search bar sets the area [98402]': {
-    assertion: 'area set from the typed text',
-    reason: TYPED_AREA,
-  },
-  'WA: a place typed in the search bar sets the area [food 98402]': {
-    assertion: 'area set from the typed text',
-    reason: TYPED_AREA,
-  },
-  'WA: a place typed in the search bar sets the area [Seattle]': {
-    assertion: 'area set from the typed text',
-    reason: TYPED_AREA,
-  },
-  'WA: a place typed in the search bar sets the area [food Seattle]': {
-    assertion: 'area set from the typed text',
-    reason: TYPED_AREA,
-  },
   'WA: the search bar and the location box give the same results [98402]': {
     assertion: 'same results as the location box',
     reason: BAR_VERSUS_BOX,
   },
-  'WA: the search bar and the location box give the same results [food 98402]':
-    {
-      assertion: 'same results as the location box',
-      reason: BAR_VERSUS_BOX,
-    },
-  'WA: the search bar and the location box give the same results [Seattle]': {
-    assertion: 'same results as the location box',
-    reason: BAR_VERSUS_BOX,
-  },
-  'WA: the search bar and the location box give the same results [food Seattle]':
-    {
-      assertion: 'same results as the location box',
-      reason: BAR_VERSUS_BOX,
-    },
   'WA: a misspelled town sets or offers the town [rent payment seattl]': {
     assertion: 'town set or offered for',
     reason: MISSPELLED,
@@ -100,87 +96,10 @@ export const KNOWN_FAILURES: Record<string, KnownFailure> = {
     assertion: 'town set or offered for',
     reason: MISSPELLED,
   },
-  'DUPAGE: a ZIP code alone returns results [60540]': {
-    assertion: 'results for',
-    reason: ZIP_ALONE_EMPTY,
-  },
-  'DUPAGE: a place typed in the search bar sets the area [60187]': {
-    assertion: 'area set from the typed text',
-    reason: TYPED_AREA,
-  },
-  'DUPAGE: a place typed in the search bar sets the area [food 60187]': {
-    assertion: 'area set from the typed text',
-    reason: TYPED_AREA,
-  },
-  'DUPAGE: a place typed in the search bar sets the area [Wheaton]': {
-    assertion: 'area set from the typed text',
-    reason: TYPED_AREA,
-  },
-  'DUPAGE: a place typed in the search bar sets the area [food Wheaton]': {
-    assertion: 'area set from the typed text',
-    reason: TYPED_AREA,
-  },
-  'DUPAGE: the search bar and the location box give the same results [60187]': {
-    assertion: 'same results as the location box',
-    reason: BAR_VERSUS_BOX,
-  },
-  'DUPAGE: the search bar and the location box give the same results [food 60187]':
-    {
-      assertion: 'same results as the location box',
-      reason: BAR_VERSUS_BOX,
-    },
-  'DUPAGE: the search bar and the location box give the same results [Wheaton]':
-    {
-      assertion: 'same results as the location box',
-      reason: BAR_VERSUS_BOX,
-    },
-  'DUPAGE: the search bar and the location box give the same results [food Wheaton]':
-    {
-      assertion: 'same results as the location box',
-      reason: BAR_VERSUS_BOX,
-    },
   'DUPAGE: a misspelled town sets or offers the town [food napervile]': {
     assertion: 'town set or offered for',
     reason: MISSPELLED,
   },
-  'VA: a ZIP code alone returns results [24060]': {
-    assertion: 'results for',
-    reason: ZIP_ALONE_EMPTY,
-  },
-  'VA: a place typed in the search bar sets the area [23219]': {
-    assertion: 'area set from the typed text',
-    reason: TYPED_AREA,
-  },
-  'VA: a place typed in the search bar sets the area [food 23219]': {
-    assertion: 'area set from the typed text',
-    reason: TYPED_AREA,
-  },
-  'VA: a place typed in the search bar sets the area [Richmond]': {
-    assertion: 'area set from the typed text',
-    reason: TYPED_AREA,
-  },
-  'VA: a place typed in the search bar sets the area [food Richmond]': {
-    assertion: 'area set from the typed text',
-    reason: TYPED_AREA,
-  },
-  'VA: the search bar and the location box give the same results [23219]': {
-    assertion: 'same results as the location box',
-    reason: BAR_VERSUS_BOX,
-  },
-  'VA: the search bar and the location box give the same results [food 23219]':
-    {
-      assertion: 'same results as the location box',
-      reason: BAR_VERSUS_BOX,
-    },
-  'VA: the search bar and the location box give the same results [Richmond]': {
-    assertion: 'same results as the location box',
-    reason: BAR_VERSUS_BOX,
-  },
-  'VA: the search bar and the location box give the same results [food Richmond]':
-    {
-      assertion: 'same results as the location box',
-      reason: BAR_VERSUS_BOX,
-    },
   'VA: a misspelled town sets or offers the town [food richmnd]': {
     assertion: 'town set or offered for',
     reason: MISSPELLED,

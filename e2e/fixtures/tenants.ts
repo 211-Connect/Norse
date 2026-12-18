@@ -675,7 +675,7 @@ export type V2ApiSite = {
   tenantId: string;
   towns: V2Place[];
   zips: V2Place[];
-  typed: { query: string; regionId: string; need?: string }[];
+  typed: TypedPlace[];
   misspelled: { query: string; regionId: string }[];
   notPlaces: string[];
   areas: V2Place[];
@@ -754,11 +754,23 @@ const MONTEREY = place('Monterey point', 'least populated county', {
   coords: [-79.5806, 38.4118],
 });
 
-const typedPlaces = (zip: string, town: V2Place) => [
+type TypedPlace = {
+  query: string;
+  regionId: string;
+  need?: string;
+  street?: boolean;
+};
+
+const typedPlaces = (
+  zip: string,
+  town: V2Place,
+  extra: TypedPlace[],
+): TypedPlace[] => [
   { query: zip, regionId: `zip:${zip}` },
   { query: `food ${zip}`, regionId: `zip:${zip}`, need: 'food' },
   { query: town.town!, regionId: town.regionId! },
   { query: `food ${town.town}`, regionId: town.regionId!, need: 'food' },
+  ...extra,
 ];
 
 /**
@@ -777,7 +789,15 @@ export const V2_API_SITES: V2ApiSite[] = [
       place('98004', 'Bellevue ZIP', { zip: '98004' }),
       place('99201', 'downtown Spokane ZIP', { zip: '99201' }),
     ],
-    typed: typedPlaces('98402', SEATTLE),
+    typed: typedPlaces('98402', SEATTLE, [
+      { query: 'King County', regionId: 'county:53033' },
+      { query: 'food King County', regionId: 'county:53033', need: 'food' },
+      {
+        query: '600 4th Ave, Seattle',
+        regionId: SEATTLE.regionId!,
+        street: true,
+      },
+    ]),
     misspelled: [
       { query: 'rent payment seattl', regionId: SEATTLE.regionId! },
       { query: 'rent payment seatle', regionId: SEATTLE.regionId! },
@@ -811,7 +831,15 @@ export const V2_API_SITES: V2ApiSite[] = [
       place('60187', 'Wheaton ZIP', { zip: '60187' }),
       place('60540', 'Naperville ZIP', { zip: '60540' }),
     ],
-    typed: typedPlaces('60187', WHEATON),
+    typed: typedPlaces('60187', WHEATON, [
+      { query: 'DuPage County', regionId: 'county:17043' },
+      { query: 'food DuPage County', regionId: 'county:17043', need: 'food' },
+      {
+        query: '421 N County Farm Rd, Wheaton',
+        regionId: WHEATON.regionId!,
+        street: true,
+      },
+    ]),
     misspelled: [{ query: 'food napervile', regionId: NAPERVILLE.regionId! }],
     notPlaces: [],
     areas: [
@@ -837,7 +865,15 @@ export const V2_API_SITES: V2ApiSite[] = [
       place('23219', 'downtown Richmond ZIP', { zip: '23219' }),
       place('24060', 'Blacksburg ZIP', { zip: '24060' }),
     ],
-    typed: typedPlaces('23219', RICHMOND),
+    typed: typedPlaces('23219', RICHMOND, [
+      { query: 'Henrico County', regionId: 'county:51087' },
+      { query: 'food Henrico County', regionId: 'county:51087', need: 'food' },
+      {
+        query: '900 E Broad St, Richmond',
+        regionId: RICHMOND.regionId!,
+        street: true,
+      },
+    ]),
     misspelled: [{ query: 'food richmnd', regionId: RICHMOND.regionId! }],
     notPlaces: ['Roanoke School'],
     areas: [
