@@ -19,6 +19,7 @@ export * from './navigation';
 export * from './search';
 export * from './share';
 export * from './url';
+export * from './walk-end';
 
 /**
  * Every spec's `test`. Its browser context, and its `request`, send the e2e
