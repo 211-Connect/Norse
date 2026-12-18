@@ -33,8 +33,8 @@ const tenant = getCurrentTenant();
 const areas = tenant.areaSearch;
 const region = areas.city ?? areas.zip;
 
-const PHONE_VIEWPORT = { width: 390, height: 844 };
-const DESKTOP_VIEWPORT = { width: 1280, height: 800 };
+const MOBILE_USER_AGENT =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
 const RADIUS_YELLOW = 'rgb(234, 179, 8)';
 const V2_RADIUS_KNOWN_FAILURE =
   'known failure: the v2 radius outline is blue, not yellow (Norse PR #1451, step v2-wide-preview-2 item 7)';
@@ -148,15 +148,12 @@ async function searchFromMyLocation(page: Page, context: BrowserContext) {
   await context.grantPermissions(['geolocation'], {
     origin: new URL(page.url()).origin,
   });
-  await page.setViewportSize(PHONE_VIEWPORT);
   await openLocationInput(page);
   await page.getByRole('button', { name: /use my location/i }).click();
   await finishLocationPick(page);
   await expectPageUrl(page, (url) => url.searchParams.has('coords'), {
     timeout: SEARCH_NAV_TIMEOUT_MS,
   });
-  await page.setViewportSize(DESKTOP_VIEWPORT);
-  await waitForSearchResultsSettled(page);
   return deviceAt;
 }
 
@@ -203,6 +200,8 @@ async function drawnZoom(page: Page) {
 }
 
 test.describe('Map outline of a radius around the visitor’s location', () => {
+  test.use({ userAgent: MOBILE_USER_AGENT });
+
   test('a radius draws a circle around the point, and a new radius redraws it', async ({
     page,
     context,
