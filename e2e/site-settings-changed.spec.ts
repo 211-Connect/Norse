@@ -441,6 +441,8 @@ test.describe('Page follows a changed setting: header, footer and languages', ()
       hide: (c) => {
         c.featureFlags.enableLandingPages = false;
         c.noindex = false;
+        const guides = (c as { guides?: { enabled?: boolean } }).guides;
+        if (guides) guides.enabled = false;
       },
       shown: async () => {
         await expect(sitemap).toHaveCount(1);
