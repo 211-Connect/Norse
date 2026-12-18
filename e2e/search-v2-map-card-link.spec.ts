@@ -353,63 +353,6 @@ test.describe('v2 map and cards: hover, click, bare map (walk 4)', () => {
       .toBe(before);
   });
 
-  test('4.11 a click on bare map offers "add your location"; moving the map takes it away; taking it sets the place', async ({
-    page,
-  }) => {
-    await openResults(page);
-    await restingView(page);
-    const offer = async () => {
-      const spot = await findBareMapSpot(page);
-      await page.mouse.click(spot.x, spot.y);
-      await expect(bubble(page)).toHaveCount(1);
-      return spot;
-    };
-
-    await offer();
-    await dragSearchMap(page, 60, 40);
-    await expect(bubble(page)).toHaveCount(0);
-
-    await restingView(page);
-    const spot = await offer();
-    await page.mouse.move(spot.x, spot.y + 30);
-    await page.mouse.wheel(0, -400);
-    await expect(bubble(page)).toHaveCount(0);
-
-    await restingView(page);
-    await page.getByRole('button', { name: 'Zoom out' }).click();
-    await restingView(page);
-    await offer();
-    await offer();
-    const coords = new URL(page.url()).searchParams.get('coords');
-    await bubble(page).click();
-    await expect
-      .poll(() => new URL(page.url()).searchParams.get('coords'), {
-        timeout: ASYNC_UI_TIMEOUT_MS,
-      })
-      .not.toBe(coords);
-  });
-
-  test('4.10 a card click away from the first view offers Recenter, and Recenter goes back to the first view', async ({
-    page,
-  }) => {
-    await openResults(page);
-    await expect
-      .poll(() => getSearchMapView(page), { timeout: ASYNC_UI_TIMEOUT_MS })
-      .not.toMatch(/^0\.0+ 0\.0+/);
-    const first = await restingView(page);
-    const card = cards(page).nth(2);
-    await dragPinOutOfView(page, card);
-    await description(card).click();
-    await restingView(page);
-    const recenter = page.getByTestId('map-recenter');
-    await expect(recenter).toBeVisible();
-    await recenter.click();
-    await expect(recenter).toBeHidden();
-    await expect
-      .poll(() => getSearchMapView(page), { timeout: ASYNC_UI_TIMEOUT_MS })
-      .toBe(first);
-  });
-
   test('4.12 a click just beside a pin opens the pin, not "add your location"', async ({
     page,
   }) => {

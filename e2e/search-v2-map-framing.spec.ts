@@ -6,7 +6,9 @@ import {
 } from '../src/app/(app)/shared/components/map/map-shared';
 import { baseURL } from '../playwright.config';
 import {
+  dragSearchMap,
   expect,
+  findBareMapSpot,
   getSearchMap,
   getSearchMapView,
   isPlaceInMapView,
@@ -15,7 +17,11 @@ import {
   waitForMapPinsLoaded,
   waitForSearchResultsSettled,
 } from './helpers';
-import { SEARCH_NAV_TIMEOUT_MS, UI_SHELL_TIMEOUT_MS } from './timeouts';
+import {
+  ASYNC_UI_TIMEOUT_MS,
+  SEARCH_NAV_TIMEOUT_MS,
+  UI_SHELL_TIMEOUT_MS,
+} from './timeouts';
 
 /**
  * The v2 results map frames the person and their top results once per search,
@@ -432,6 +438,50 @@ for (const viewport of VIEWPORTS) {
         await page.waitForTimeout(1500);
         expectSameBounds(await boundsOf(page), frame);
       }
+    });
+
+    test('4.11 a click on bare map offers "add your location"; a move, a zoom or a scroll takes it away; taking it sets the place', async ({
+      page,
+    }) => {
+      await openMap(page, LOCATED);
+      await settledMap(page);
+      const bubble = page.getByTestId('location-bubble');
+      const offer = async () => {
+        await settledMap(page);
+        const spot = await findBareMapSpot(page);
+        await page.mouse.click(spot.x, spot.y);
+        await expect(bubble).toHaveCount(1);
+        return spot;
+      };
+
+      await offer();
+      await dragSearchMap(page, 60, 40);
+      await expect(bubble).toHaveCount(0);
+
+      const spot = await offer();
+      await page.mouse.move(spot.x, spot.y + 30);
+      await page.mouse.wheel(0, -400);
+      await expect(bubble).toHaveCount(0);
+
+      await offer();
+      await page.getByRole('button', { name: 'Zoom out' }).click();
+      await expect(bubble).toHaveCount(0);
+
+      const coords = new URL(page.url()).searchParams.get('coords');
+      await expect(async () => {
+        await dragSearchMap(page, 90, -70);
+        await offer();
+        await bubble.click();
+        await expect
+          .poll(() => new URL(page.url()).searchParams.get('coords'), {
+            timeout: ASYNC_UI_TIMEOUT_MS,
+          })
+          .not.toBe(coords);
+      }, 'a click on a spot with an address sets the place; water gives none').toPass(
+        {
+          timeout: SEARCH_NAV_TIMEOUT_MS * 3,
+        },
+      );
     });
 
     test('4.14 a place with no services says so and gives a way out', async ({
