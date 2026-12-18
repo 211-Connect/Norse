@@ -1,6 +1,8 @@
 import { type Page, expect } from '@playwright/test';
 
+import { baseURL } from '../../playwright.config';
 import { SEARCH_NAV_TIMEOUT_MS } from '../timeouts';
+import { LOCALE } from './navigation';
 
 /**
  * True when the URL is the search **results list** (has query string), not a
@@ -79,4 +81,10 @@ export function parseTotalFromResultText(text: string): number {
 /** Escapes a string for safe interpolation into a single `RegExp` literal. */
 export function toSingleRegexLiteral(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/** Absolute URL of the localized search results page for a query string. */
+export function searchResultsUrl(params: string): string {
+  const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
+  return new URL(`${LOCALE}/search?${params}`, base).href;
 }

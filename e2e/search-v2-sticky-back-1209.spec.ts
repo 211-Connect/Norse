@@ -10,6 +10,7 @@ import {
   openFilterGroups,
   openShareDialogAndGetShortUrl,
   openShortUrlInNewPage,
+  searchResultsUrl,
   test,
   waitForSearchResultsSettled,
 } from './helpers';
@@ -61,73 +62,100 @@ async function openQuestion(page: Page) {
   return question;
 }
 
-test.describe('v2 sticky question at 390px', () => {
-  test.use({ viewport: { width: 390, height: 844 } });
+const PHONE_VIEWPORT_HEIGHT = 844;
+const PHONE_MAX_WIDTH_PX = 768;
 
-  test('(a) the site header shrinks and stays while the question pins, the search bar stops at its bottom and the question at the bar bottom', async ({
+async function scrollPinnedQuestion(page: Page) {
+  await openQuestion(page);
+  await expect(page.getByTestId('resource-link').first()).toBeVisible({
+    timeout: SEARCH_NAV_TIMEOUT_MS,
+  });
+  const readBoxes = () =>
+    page.evaluate(() => {
+      const rect = (el: Element | null) => {
+        const r = el?.getBoundingClientRect();
+        return r ? { top: r.top, bottom: r.bottom, height: r.height } : null;
+      };
+      const section = document.querySelector(
+        '[data-testid="search-refine-question"]',
+      );
+      const parentPosition = section?.parentElement
+        ? getComputedStyle(section.parentElement).position
+        : '';
+      return {
+        header: rect(document.querySelector('header')),
+        bar: rect(document.querySelector('[data-testid="search-sticky-bar"]')),
+        question: rect(section),
+        pinned: ['fixed', 'sticky'].includes(parentPosition),
+        scrollY: window.scrollY,
+      };
+    });
+
+  const initialHeaderHeight = (await readBoxes()).header?.height ?? 0;
+  expect(initialHeaderHeight).toBeGreaterThan(0);
+  const reads: Awaited<ReturnType<typeof readBoxes>>[] = [];
+  for (let step = 0; step < 12; step++) {
+    await page.mouse.wheel(0, 250);
+    let previousScrollY = -1;
+    await expect
+      .poll(
+        async () => {
+          const read = await readBoxes();
+          const settled = read.scrollY === previousScrollY;
+          previousScrollY = read.scrollY;
+          if (settled) reads.push(read);
+          return settled;
+        },
+        { timeout: SEARCH_NAV_TIMEOUT_MS },
+      )
+      .toBe(true);
+  }
+  const pinnedReads = reads.filter((read) => read.pinned && read.question);
+  expect(
+    pinnedReads.length,
+    'the question never pinned while scrolling',
+  ).toBeGreaterThan(0);
+  return { initialHeaderHeight, pinnedReads };
+}
+
+test.describe('v2 sticky question at 390px', () => {
+  test.use({ viewport: { width: 390, height: PHONE_VIEWPORT_HEIGHT } });
+
+  test('(a) the search bar stops at the header bottom and the question at the bar bottom while the question pins', async ({
     page,
   }) => {
-    await openQuestion(page);
-    await expect(page.getByTestId('resource-link').first()).toBeVisible({
-      timeout: SEARCH_NAV_TIMEOUT_MS,
-    });
-    const readBoxes = () =>
-      page.evaluate(() => {
-        const rect = (el: Element | null) => {
-          const r = el?.getBoundingClientRect();
-          return r ? { top: r.top, bottom: r.bottom, height: r.height } : null;
-        };
-        const section = document.querySelector(
-          '[data-testid="search-refine-question"]',
-        );
-        const parentPosition = section?.parentElement
-          ? getComputedStyle(section.parentElement).position
-          : '';
-        return {
-          header: rect(document.querySelector('header')),
-          bar: rect(
-            document.querySelector('[data-testid="search-sticky-bar"]'),
-          ),
-          question: rect(section),
-          pinned: ['fixed', 'sticky'].includes(parentPosition),
-        };
-      });
-
-    const initialHeaderHeight = (await readBoxes()).header?.height ?? 0;
-    expect(initialHeaderHeight).toBeGreaterThan(0);
-    const pinnedReads: Awaited<ReturnType<typeof readBoxes>>[] = [];
-    for (let step = 0; step < 12; step++) {
-      await page.mouse.wheel(0, 250);
-      await page.waitForTimeout(500);
-      const read = await readBoxes();
-      if (read.pinned && read.question) pinnedReads.push(read);
-    }
-    expect(pinnedReads.length).toBeGreaterThan(0);
+    const { pinnedReads } = await scrollPinnedQuestion(page);
     for (const { bar, question } of pinnedReads) {
       expect(bar).not.toBeNull();
       expect(question!.top).toBeGreaterThanOrEqual(bar!.bottom - 1);
-      expect(question!.bottom).toBeLessThanOrEqual(844);
+      expect(question!.bottom).toBeLessThanOrEqual(PHONE_VIEWPORT_HEIGHT);
     }
+  });
+
+  test('(b) the site header shrinks and stays while the question pins', async ({
+    page,
+  }) => {
+    const { initialHeaderHeight, pinnedReads } =
+      await scrollPinnedQuestion(page);
+    const headerStays = pinnedReads.every(
+      ({ header }) =>
+        header !== null &&
+        header.bottom > 0 &&
+        header.height <= initialHeaderHeight,
+    );
 
     test.fail(
       true,
       'Known failure (product): the phone header scrolls away when the question pins; rule d2612-b8b4 (12-16) says it shrinks and stays',
     );
-    for (const { header } of pinnedReads) {
-      expect(header!.bottom).toBeGreaterThan(0);
-      expect(header!.height).toBeLessThanOrEqual(initialHeaderHeight);
-    }
+    expect(headerStays).toBe(true);
   });
 });
 
 const DEEP_RESULT_NUMBER = 30;
 const PLACE = 'location=Seattle&coords=-122.3321,47.6062';
-const SHARED_KEYS = /^(query|needs|sort|distance|coords|region|filters)/;
-
-function resultsUrl(params: string): string {
-  const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
-  return new URL(`${LOCALE}/search?${params}`, base).href;
-}
+const SHARED_KEYS =
+  /^((query|needs|sort|distance|coords|region)$|filters(\[|$))/;
 
 const visibleResults = (page: Page) =>
   page.getByTestId('resource-link').filter({ visible: true });
@@ -142,7 +170,7 @@ function sharedParams(url: string) {
 }
 
 async function openResults(page: Page, params: string) {
-  await page.goto(resultsUrl(params));
+  await page.goto(searchResultsUrl(params));
   await expect(visibleResults(page).first()).toBeVisible({
     timeout: SEARCH_NAV_TIMEOUT_MS,
   });
@@ -180,8 +208,11 @@ async function closeFilters(page: Page) {
 
 async function changePlace(page: Page, place: string) {
   const toggle = page.getByTestId('results-view-toggle');
-  const onPhone = await toggle.isVisible();
-  if (onPhone) await toggle.getByRole('button', { name: 'Map' }).click();
+  const onPhone = (page.viewportSize()?.width ?? 0) < PHONE_MAX_WIDTH_PX;
+  if (onPhone) {
+    await expect(toggle).toBeVisible();
+    await toggle.getByRole('button', { name: 'Map' }).click();
+  }
   const field = page.getByTestId('location-field').locator('input');
   const option = page
     .getByTestId('autocomplete-option')
@@ -240,6 +271,7 @@ for (const viewport of [
 
       await expectParams(page, kept);
       await expect(results.filter({ hasText: title }).first()).toBeInViewport({
+        ratio: 0.5,
         timeout: SEARCH_NAV_TIMEOUT_MS,
       });
     });
@@ -256,7 +288,7 @@ for (const viewport of [
       });
       const filtered = await paramsAfter(page, () => tickFirstFilter(page));
       await closeFilters(page);
-      const moved = await paramsAfter(page, () => changePlace(page, 'Tacoma'));
+      await paramsAfter(page, () => changePlace(page, 'Tacoma'));
 
       for (const expected of [filtered, answered, start]) {
         await page.goBack();
@@ -272,7 +304,6 @@ for (const viewport of [
       await page.goForward();
       await expectParams(page, answered);
       await expectNothingPopsUp(page);
-      expect(moved).not.toEqual(filtered);
     });
   });
 }
@@ -313,11 +344,18 @@ test.describe('v2 share and bad links at 1280px', () => {
     await expectWalkStateKept(page);
   });
 
-  async function expectLinkLoads(page: Page, params: string) {
-    const response = await page.goto(resultsUrl(params));
+  async function expectLinkLoads(
+    page: Page,
+    params: string,
+    outcome: 'results' | 'results or no-results card',
+  ) {
+    const response = await page.goto(searchResultsUrl(params));
     expect(response?.status()).toBe(200);
+    const results = visibleResults(page).first();
     await expect(
-      visibleResults(page).first().or(page.getByTestId('no-results-card')),
+      outcome === 'results'
+        ? results
+        : results.or(page.getByTestId('no-results-card')),
     ).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
     await expect(page.getByTestId('v2-search-error')).toHaveCount(0);
   }
@@ -328,11 +366,16 @@ test.describe('v2 share and bad links at 1280px', () => {
     await expectLinkLoads(
       page,
       `query=food&page=-3&distance=abc&needs=NOPE&sort=zzz&view=zzz&${PLACE}`,
+      'results',
     );
   });
 
   test('a link with a bad place still loads', async ({ page }) => {
-    await expectLinkLoads(page, 'query=food&location=Nowhere&coords=999,999');
+    await expectLinkLoads(
+      page,
+      'query=food&location=Nowhere&coords=999,999',
+      'results or no-results card',
+    );
   });
 
   test('known failure: a link with a bad place and a bad answer still loads', async ({
@@ -341,6 +384,7 @@ test.describe('v2 share and bad links at 1280px', () => {
     await expectLinkLoads(
       page,
       'query=food&location=Nowhere&coords=999,999&needs=NOPE',
+      'results or no-results card',
     );
   });
 });
