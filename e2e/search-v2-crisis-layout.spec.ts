@@ -344,10 +344,7 @@ async function expectNextQuestion(page: Page, answer: Answer) {
   await expect(needQuestion(page)).toHaveAttribute('data-question', next.id);
 }
 
-test.beforeAll(async ({ request }) => {
-  const response = await request.get(API_PATH, { params: { query: 'food' } });
-  test.skip(response.status() === 404, 'This site has no v2 search');
-});
+test.skip(!isV2SearchEnabled(), 'This site runs v1 search');
 
 for (const viewport of [
   { width: 390, height: 844 },
