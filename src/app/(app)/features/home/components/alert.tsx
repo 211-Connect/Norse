@@ -24,7 +24,7 @@ const getDirectionClass = (direction: Direction | undefined): string => {
     return 'flex-row items-center';
   }
 
-  return 'flex-col items-start sm:flex-row sm:items-center';
+  return 'flex-row flex-wrap items-center sm:flex-nowrap';
 };
 
 type AlertProps = {
@@ -55,14 +55,14 @@ export default function Alert({ itemsDirection }: AlertProps) {
             key={`${alert.text}-${alert.url ?? ''}-${index}`}
             className="flex items-center justify-center"
           >
-            <AlertComponent variant={variant} className="flex w-full max-w-3xl">
+            <AlertComponent variant={variant} className="flex w-fit max-w-3xl">
               <div
                 className={cn(
                   'flex w-full gap-x-4 gap-y-3',
                   getDirectionClass(itemsDirection),
                 )}
               >
-                <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
+                <div className="flex min-w-0 items-center gap-3 sm:gap-4">
                   <AlertCircle
                     className="size-6 shrink-0 sm:size-8"
                     aria-hidden="true"
