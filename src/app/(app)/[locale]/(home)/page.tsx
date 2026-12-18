@@ -8,7 +8,13 @@ import initTranslations from '@/app/(app)/shared/i18n/i18n';
 
 import { getAppConfigWithoutHost } from '../../shared/utils/appConfig';
 
-const i18nNamespaces = ['page-home', 'page-directories', 'common', 'page-list'];
+const i18nNamespaces = [
+  'page-home',
+  'page-directories',
+  'common',
+  'page-list',
+  'guides',
+];
 
 export const generateMetadata = async ({ params }): Promise<Metadata> => {
   const { locale } = await params;

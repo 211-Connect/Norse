@@ -85,8 +85,8 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
-      name: 'site-settings',
-      testMatch: ['**/site-settings*.spec.ts'],
+      name: 'site-version',
+      testMatch: ['**/site-version.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
@@ -112,6 +112,11 @@ export default defineConfig({
     {
       name: 'v2-map-card-link',
       testMatch: ['**/search-v2-map-card-link.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-matches-calm-map',
+      testMatch: ['**/search-v2-matches-calm-map.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
@@ -271,6 +276,14 @@ export default defineConfig({
       testMatch: ['**/landing-pages.spec.ts'],
       testIgnore: ['**/cms/**'],
       use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      // Printable guides (docs/guides.md): making and downloading, share
+      // links, home section, ready-made guides. Skips for tenants without a
+      // `guides` fixture.
+      name: 'guides',
+      testMatch: ['**/guides.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL, acceptDownloads: true },
     },
     {
       // Payload CMS admin, per role. Dev CMS only, never production: the

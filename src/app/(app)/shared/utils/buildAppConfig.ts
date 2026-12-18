@@ -87,6 +87,32 @@ function getSmsConfig(resourceDirectory: ResourceDirectory): AppConfig['sms'] {
   return hasEmsConfig ? { provider: sms.smsProvider } : null;
 }
 
+/** Printable guides settings (docs/guides.md); texts fall back to English. */
+function buildGuidesConfig(
+  resourceDirectory: ResourceDirectory,
+  englishResourceDirectory: ResourceDirectory | null | undefined,
+): AppConfig['guides'] {
+  const guides = resourceDirectory.guides;
+  const english = englishResourceDirectory?.guides?.texts;
+  const text = (key: keyof AppConfig['guides']['texts']): string | null =>
+    guides?.texts?.[key]?.trim() || english?.[key]?.trim() || null;
+  return {
+    enabled: resourceDirectory.featureFlags?.enableGuides ?? false,
+    homePlacement: guides?.homePlacement ?? 'below_topics',
+    homeLayout: guides?.homeLayout ?? 'carousel',
+    homeLimit: guides?.homeLimit ?? 4,
+    showInHeaderMenu: guides?.showInHeaderMenu ?? true,
+    showOrganizationLink:
+      (guides?.showOrganizationLink ?? false) &&
+      (resourceDirectory.featureFlags?.enablePrintableDirectories ?? false),
+    texts: {
+      heading: text('heading'),
+      intro: text('intro'),
+      organizationLink: text('organizationLink'),
+    },
+  };
+}
+
 function getTenantI18n(resourceDirectory: ResourceDirectory): {
   defaultLocale: string;
   locales: string[];
@@ -262,6 +288,15 @@ export async function buildAppConfig(
         indexedLocales: [defaultLocale],
         templates: {},
       },
+      guides: {
+        enabled: false,
+        homePlacement: 'hidden',
+        homeLayout: 'carousel',
+        homeLimit: 4,
+        showInHeaderMenu: false,
+        showOrganizationLink: false,
+        texts: { heading: null, intro: null, organizationLink: null },
+      },
       printableDirectories: {
         accessMode: 'allowlist',
         allowedEmails: [],
@@ -312,7 +347,6 @@ export async function buildAppConfig(
         radiusMatch: DEFAULT_RADIUS_MATCH,
         unlocatedInAreaSearch: DEFAULT_UNLOCATED,
         groupV2ByService: true,
-        typedTownV2: false,
       },
       badges: [],
       suggestions: [],
@@ -452,6 +486,7 @@ export async function buildAppConfig(
       ),
       templates: resourceDirectory.landingPages?.templates ?? {},
     },
+    guides: buildGuidesConfig(resourceDirectory, englishResourceDirectory),
     printableDirectories: {
       accessMode:
         resourceDirectory.printableDirectories?.accessMode ?? 'allowlist',
@@ -599,7 +634,6 @@ export async function buildAppConfig(
         DEFAULT_UNLOCATED,
       groupV2ByService:
         resourceDirectory.search.searchSettings.groupV2ByService ?? true,
-      typedTownV2: resourceDirectory.search.searchSettings.typedTownV2 ?? false,
       texts: {
         locationInputPlaceholder:
           resourceDirectory.search.texts?.locationInputPlaceholder ?? undefined,

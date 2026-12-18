@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { parseAppConfig, parseFeatureFlags } from '../e2e/helpers/live-config';
+import {
+  parseFeatureFlags,
+  parseQueryPlaceholder,
+} from '../e2e/helpers/live-config';
 
 const page = (flags: string) =>
   `<script>self.__next_f.push([1,"{\\"featureFlags\\":${flags},\\"x\\":1}"])</script>`;
@@ -24,23 +27,31 @@ describe('live site config', () => {
   });
 });
 
-describe('live app config', () => {
-  const appConfigPage = (config: string) =>
-    `<script>self.__next_f.push([1,"{\\"appConfig\\":${config},\\"x\\":1}"])</script>`;
+describe('search box placeholder', () => {
+  const sitePage = (texts: object) =>
+    `<script>self.__next_f.push([1,${JSON.stringify(JSON.stringify({ texts }))}])</script>`;
 
-  test('reads the whole config object a page carries', () => {
-    const config = parseAppConfig(
-      appConfigPage(
-        '{\\"brand\\":{\\"name\\":\\"A } B\\"},\\"contact\\":{\\"number\\":\\"1\\"}}',
-      ),
+  test("reads the site's own text, quotes included", () => {
+    const text = 'I need help "now"';
+    assert.equal(
+      parseQueryPlaceholder(sitePage({ queryInputPlaceholder: text })),
+      text,
     );
-    assert.deepEqual(config, {
-      brand: { name: 'A } B' },
-      contact: { number: '1' },
-    });
   });
 
-  test('a page without the config fails instead of guessing', () => {
-    assert.throws(() => parseAppConfig('<h1>Busy</h1>'), /appConfig/);
+  test('a page without the site texts fails instead of guessing', () => {
+    assert.throws(
+      () => parseQueryPlaceholder('<h1>Busy</h1>'),
+      /No site texts/,
+    );
+  });
+
+  test('a site without one shows the English default', () => {
+    for (const texts of [{}, { queryInputPlaceholder: '$undefined' }]) {
+      assert.equal(
+        parseQueryPlaceholder(sitePage(texts)),
+        'Food, housing, etc...',
+      );
+    }
   });
 });

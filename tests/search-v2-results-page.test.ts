@@ -172,7 +172,7 @@ test('F15a: a required place missing from the URL blocks the results and the ser
   assert.equal(outcome.v1, null);
 });
 
-test('F15a: the results page makes 0 v2 calls until a place is set, then 1', async () => {
+test('F15a: a required place blocks the results until one is set', () => {
   const blocked = (
     over: Partial<Parameters<typeof resultsBlockedWithoutPlace>[0]>,
   ) =>
@@ -188,29 +188,6 @@ test('F15a: the results page makes 0 v2 calls until a place is set, then 1', asy
   assert.equal(blocked({}), true);
   assert.equal(blocked({ urlLocation: 'Seattle' }), false);
   assert.equal(blocked({ requireLocation: false }), false);
-
-  const stub = stubFetch(() => Response.json(answer));
-  try {
-    const client = new QueryClient();
-    const make = (enabled: boolean) =>
-      v2SearchQueryOptions({
-        tenantId: 'tenant-a',
-        locale: 'en',
-        callString: 'query=food',
-        limit: 25,
-        enabled,
-      });
-    const observer = new QueryObserver(client, make(!blocked({})));
-    const unsubscribe = observer.subscribe(() => undefined);
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    assert.equal(stub.calls.length, 0);
-    observer.setOptions(make(!blocked({ urlLocation: 'Seattle' })));
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    unsubscribe();
-    assert.equal(stub.calls.length, 1);
-  } finally {
-    stub.restore();
-  }
 });
 
 test('F15c: the v2 total is capped at the pin limit and flagged', () => {

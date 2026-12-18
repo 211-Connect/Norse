@@ -59,6 +59,7 @@ test("the API's answer to a typo reaches the line with its corrected word", asyn
       }),
     ),
   );
-  assert.match(line, /Showing results for “homeless”/);
-  assert.match(line, /Search for “homless” instead/);
+  const text = line.split(/<[^>]+>/).join('');
+  assert.match(text, /Showing results for homeless/);
+  assert.match(text, /Search instead for homless/);
 });

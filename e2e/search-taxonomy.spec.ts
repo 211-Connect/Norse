@@ -14,6 +14,7 @@ import {
   getSelectedFilterIds,
   goHome,
   hasSecondResultsPage,
+  requireSecondResultsPage,
   isSearchResourceDetailUrl,
   loadNextResults,
   markFirstNEnabledFilters,
@@ -305,7 +306,7 @@ test.describe('Search Result Pagination', () => {
   }) => {
     const { total, paged } = await searchWithFallbackQueries(page);
 
-    test.skip(!paged, `Expected a second page of results, got ${total}`);
+    requireSecondResultsPage(paged, total);
 
     await expectNextResultsOffered(page);
   });
@@ -313,7 +314,7 @@ test.describe('Search Result Pagination', () => {
   test('clicking next page loads a later page of results', async ({ page }) => {
     const { total, paged } = await searchWithFallbackQueries(page);
 
-    test.skip(!paged, `Expected a second page of results, got ${total}`);
+    requireSecondResultsPage(paged, total);
 
     await loadNextResults(page);
   });
@@ -385,10 +386,14 @@ test.describe('Search Filters', () => {
       const selectedFilterIds = await getSelectedFilterIds(page);
       expect(selectedFilterIds.length).toBeGreaterThan(0);
 
+      await expect
+        .poll(() => decodeURIComponent(page.url()), {
+          timeout: SEARCH_NAV_TIMEOUT_MS,
+        })
+        .toContain('filters[');
+
       const resultsAfter = await getResultTotalNumber(page);
       expect(resultsAfter).toBeLessThanOrEqual(resultsBefore);
-
-      expect(decodeURIComponent(page.url())).toContain('filters[');
     });
   }
 });

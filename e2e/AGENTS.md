@@ -28,13 +28,13 @@ Scope: `e2e/**`. Read this before adding or editing Playwright specs or helpers.
 
 ## Selectors
 
+- The search box text is set per site in the CMS. Assert an empty box with
+  `expectEmptySearchBar`, which reads the site's live text.
 - Prefer `data-testid` and ARIA roles. Treat XPath sibling/ancestor traversal
   and Tailwind-class-based selectors as a known liability, not a pattern to
-  copy (see `getFavoritesDialogListActionButton` and
-  `getCheckedFilterDisplayedCount` in `helpers/favorites.ts` /
-  `helpers/filters.ts` — both still use them; hardening these to testids
-  requires editing app components and is intentionally out of scope for
-  helper-only refactors).
+  copy (see `getFavoritesDialogListActionButton` in `helpers/favorites.ts`,
+  which still uses them; hardening it to a testid requires editing app
+  components and is intentionally out of scope for helper-only refactors).
 - Text-based assertions on user-facing copy (`getByText('Added to list')`,
   `/nothing here yet/i`, etc.) are fragile to copywriting changes and only
   exercise English. Known, accepted risk — not blocking, but don't add more
@@ -44,7 +44,7 @@ Scope: `e2e/**`. Read this before adding or editing Playwright specs or helpers.
 
 The full suite (`search-taxonomy`, `translations`, `search-geocode`, `area-search`,
 `favorites`, `accessibility`, `ai-classification`, `resource-direct-link`,
-`organization`, `mboa-qa-checklist`, `map-pins`, `landing-pages`, `dev-access-gate`, `cms`, then `arcjet-protection`) runs against the 7 tenants' dev hosts in CI — see
+`organization`, `mboa-qa-checklist`, `map-pins`, `landing-pages`, `guides`, `dev-access-gate`, `cms`, then `arcjet-protection`) runs against the 7 tenants' dev hosts in CI — see
 `.github/workflows/e2e-tests.yaml` for the matrix (tenant + environment only).
 Pushes to `main` run dev only. Production runs are ad hoc: start the workflow
 by hand (Actions → Run E2E Test → `environment: prod`, optionally one
@@ -53,49 +53,18 @@ prod (no prod `cmsBaseUrl`). See `e2e/fixtures/tenants.ts` for the per-tenant
 data (base URLs, taxonomy codes/labels, broad queries, test-account emails,
 `aiSearchEnabled`, `organizationSearchEnabled`, `arcjetEnforced`).
 
-### Site settings come from the live site
+### v1 or v2 comes from the fixture
 
-Global setup (`e2e/global-setup.ts`) reads the feature flags from the public
-config of the site under test, once per run. A site that does not answer fails
-the run. Use `isV2SearchEnabled()` from `e2e/helpers` to tell v2 from v1; do
-not add a setting the site publishes to the fixture.
+`version2Enabled` in `e2e/fixtures/tenants.ts` says per tenant and environment
+whether the site runs v2 search. Use `isV2SearchEnabled()` from `e2e/helpers`
+to tell v2 from v1. `site-version.spec.ts` reads the live site config (global
+setup, `e2e/global-setup.ts`) and fails with a clear message when the field
+differs: change the field in the PR that turns v2 on or off for a site.
 
 The helpers hide the v1/v2 differences, so one spec serves both: run a search
 with `submitSearch` (v2 runs a picked suggestion at once and asks guide
 questions, which it skips), open the facets with `openFilters`, read the total
 through `getResultTotalLocator` and page with `loadNextResults`.
-
-### Settings tests (`site-settings*.spec.ts`, project `site-settings`)
-
-- `site-settings.spec.ts` checks that the page shows the site's live values.
-- `site-settings-changed.spec.ts` shows one setting with a value the site does
-  not have, then with the opposite value, so it is not empty on a site whose
-  live value is either one. `overrideSiteConfig(page, change)` (helpers
-  `config-override.ts`) rewrites the config inside the page's own response
-  (the HTML and the page-data requests); the CMS is never written. The change
-  reaches what the browser draws from that config. Text and elements the
-  server draws as fixed attributes stay as served, so a value check waits
-  (`expect` retry) for the page to redraw.
-- Rows (numbers of `notes/payload-settings-tests-1216.md`) not tested with a
-  changed value, and why:
-  - Read by the server, never by the browser: 17 default radius, 18 radius
-    reach, 19 location-less services, 20 typed town, 21 one card per service,
-    22 results per page, 23 all results on the map, 24 pinned mode, 25 search
-    engine, 28 v2 AI, 30 filters (the facet groups come from the API reply),
-    33 badges, 39 organization search, 40 organization city badge. The live
-    value is checked only where the page shows it (`site-settings.spec.ts`).
-  - Chosen on the server before the page is sent: 12 new home layout, 29 v2
-    switch, 63 sign-in and dev gate (`dev-access-gate.spec.ts` covers the gate).
-  - Fixed server attributes: 43 logo, 44 favicon and share image, 45 theme
-    colors, 46 page title and description, 48 contact email, 51 header
-    position, 62 robots meta. Checked against the live value only.
-  - Nothing reads the setting: 5 Topics Heading under suggestions, 37 print
-    button flag, 38 retired area-list mode.
-  - No readout in the browser or a sign-in needed: 26 map start view (the map
-    canvas has no readout of its centre), 49 printed directory call text (PDF
-    only), 60 printable directories access (signed-in user).
-- Row 31 age field is a pinned known failure: the v2 filter dialog never
-  renders the age field.
 
 ### Arcjet bot protection
 
@@ -198,18 +167,30 @@ host. Keep it in step with `ARCJET_ENFORCED_HOSTS` on the DO apps.
 - `search-map-pins.spec.ts` (project `map-pins`) covers every result on the
   search map ([docs/map-pins.md](/docs/map-pins.md)) on every tenant: an
   empty search opened by URL (v2 tenants' dialog has no empty submit), all
-  pins loaded within `MAP_PINS_LOAD_TIMEOUT_MS` (it opens the folded legend
-  to read its loading row), more places on the map than the list holds, the
+  pins loaded within `MAP_PINS_LOAD_TIMEOUT_MS` (it opens the legend where it
+  is folded, to read its loading row), more places on the map than the list holds, the
   result total where the page shows one (`1-N of T`, T at most 10,000,
   `10,000+` past the cap; the v2 page shows none), no counts on the
   whole-directory view unless it already fits at city level (SCC), counts
-  after zooming in, then a click on a list circle (a shared address in one
-  test, a single resource in the other) opens no popup. The canvas has no
+  after zooming in on a shared address (from zoom 10 on v1, 8 on v2), then,
+  at street level where circles no longer overlap, a click on a list circle
+  (a shared address in one test, a single resource in the other) opens its
+  popup on v1 and none on v2. The canvas has no
   DOM, so the map writes `data-zoom`, `data-shown-places` and
   `data-shown-counts` on `search-map` each time it settles, and each list
   circle's focus target (`map-point`) carries `data-resources`. Popups are
   `map-site-popup` (with `map-site-popup-resource` links) and `map-popup` (with
   its `map-popup-resource` button).
+
+- `guides.spec.ts` (project `guides`) covers printable guides
+  ([docs/guides.md](/docs/guides.md)): a guide made and downloaded as a PDF
+  for the dialog's first area, a share link opening on its area and closing
+  back to `/guides`, the home section (where `onHome`), a ready-made guide
+  downloading in one click, and the saved-area cookie opening the visitor's
+  area. It runs only where `tenant.guides[env]` is set, and reads guides and
+  areas from the live Guides page; the ready-made tests skip until the
+  nightly check has listed some. Downloads are asserted on the `download`
+  event and the file's `%PDF-` header, within `GUIDE_MAKE_TIMEOUT_MS`.
 
 ## Helper module map (`e2e/helpers/`)
 
@@ -225,6 +206,7 @@ Barrel `index.ts` re-exports everything plus the customized `test`/`expect`
 | `favorites.ts`  | Favorites navigation, list-page waits, dialog add/remove flows                                                                                            |
 | `auth.ts`       | `loginViaKeycloak`                                                                                                                                        |
 | `i18n.ts`       | `switchLanguage`                                                                                                                                          |
+| `guides.ts`     | Guides page, guide dialog (open, first area), making a guide and checking its PDF download                                                                |
 | `map.ts`        | Search map: its `data-*` readings, `waitForMapPinsLoaded`, shared list circles, wheel zoom and canvas clicks                                              |
 | `cms.ts`        | Payload CMS admin: `loginToCms` (REST login), `gotoCms` (waits for the hydrated sidebar), `clickCmsNavLink`, `getCmsNavLinks`, Settings-view assertions   |
 | `internal.ts`   | Non-exported-from-barrel internals (e.g. `isVisible` for branching logic)                                                                                 |
@@ -425,7 +407,7 @@ only, never production**, so customers never see test-account activity.
 - `npm run test:e2e:<project>` — one project (`accessibility`, `favorites`,
   `translations`, `search-geocode`, `area-search`, `search-taxonomy`, `share-link`,
   `resource-direct-link`, `organization`, `mboa-qa-checklist`, `map-pins`,
-  `cms`).
+  `guides`, `cms`).
 - Requires a running app server; `baseURL` defaults to `http://localhost:3000`
   when no tenant/env is selected, otherwise it is derived from
   `e2e/fixtures/tenants.ts`. Override with `E2E_BASE_URL` at any time.

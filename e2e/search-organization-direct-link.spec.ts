@@ -6,6 +6,7 @@ import {
 import {
   expect,
   expectPageUrl,
+  getResultTotalNumber,
   isSearchOrganizationResultsUrl,
   test,
   waitForPageStabilized,
@@ -76,11 +77,7 @@ test.describe('Direct organization search URL access', () => {
         timeout: UI_SHELL_TIMEOUT_MS,
       });
 
-      // Verify there are results by checking for result total
-      const resultTotal = page.locator('#result-total');
-      await expect(resultTotal).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
-      const totalText = await resultTotal.textContent();
-      expect(Number(totalText?.match(/\d+/)?.[0] || 0)).toBeGreaterThan(0);
+      expect(await getResultTotalNumber(page)).toBeGreaterThan(0);
     });
   }
 });

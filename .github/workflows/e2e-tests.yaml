@@ -154,6 +154,7 @@ jobs:
       - name: Run E2E tests
         run: |
           npx playwright test \
+            --project=site-version \
             --project=search-taxonomy \
             --project=translations \
             --project=site-settings \
@@ -166,6 +167,7 @@ jobs:
             --project=organization \
             --project=map-pins \
             --project=landing-pages \
+            --project=guides \
             --project=ai-classification \
             --project=mboa-qa-checklist \
             --project=dev-access-gate \

@@ -1,10 +1,14 @@
-import { getPublicBaseUrl } from '../fixtures/tenants';
+import en from '../../public/locales/en/common.json' with { type: 'json' };
+import {
+  getPublicBaseUrl,
+  isV2SearchEnabledForCurrentTenant,
+} from '../fixtures/tenants';
 import { PAGE_LOAD_TIMEOUT_MS } from '../timeouts';
 import { publicSiteUrl } from './dev-access';
 import { e2eBypassToken, E2E_BYPASS_HEADER } from './e2e-bypass';
 
 const FEATURE_FLAGS_ENV = 'E2E_SITE_FEATURE_FLAGS';
-const APP_CONFIG_ENV = 'E2E_SITE_APP_CONFIG';
+const QUERY_PLACEHOLDER_ENV = 'E2E_SITE_QUERY_PLACEHOLDER';
 
 export type FeatureFlags = Record<string, unknown>;
 
@@ -14,31 +18,23 @@ export function parseFeatureFlags(html: string): FeatureFlags {
   return JSON.parse(serialized.replaceAll('\\"', '"'));
 }
 
-export type SiteConfig = Record<string, any>;
-
-export function parseAppConfig(html: string): SiteConfig {
-  const text = html.replaceAll('\\"', '"');
-  const marker = '"appConfig":';
-  const start = text.indexOf(marker);
-  if (start < 0) throw new Error('No appConfig in the page');
-  const from = start + marker.length;
-  let depth = 0;
-  let inString = false;
-  for (let i = from; i < text.length; i += 1) {
-    const char = text[i];
-    if (inString) {
-      if (char === '\\') i += 1;
-      else if (char === '"') inString = false;
-    } else if (char === '"') inString = true;
-    else if (char === '{') depth += 1;
-    else if (char === '}' && (depth -= 1) === 0) {
-      return JSON.parse(text.slice(from, i + 1));
-    }
-  }
-  throw new Error('The appConfig in the page does not end');
+export function parseQueryPlaceholder(html: string): string {
+  const flight = [
+    ...html.matchAll(/__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)/g),
+  ]
+    .map(([, chunk]) => JSON.parse(chunk))
+    .join('');
+  if (!/"texts":\{/.test(flight)) throw new Error('No site texts in the page');
+  const literal = /"queryInputPlaceholder":("(?:[^"\\]|\\.)*")/.exec(
+    flight,
+  )?.[1];
+  const configured: string = literal ? JSON.parse(literal) : '';
+  return configured && configured !== '$undefined'
+    ? configured
+    : en.search.query_placeholder;
 }
 
-async function fetchSitePage(): Promise<string> {
+async function fetchHomePage(): Promise<string> {
   const url = publicSiteUrl('en');
   const token = e2eBypassToken();
   try {
@@ -56,20 +52,25 @@ async function fetchSitePage(): Promise<string> {
   }
 }
 
-export async function loadSiteFeatureFlags(): Promise<void> {
-  const html = await fetchSitePage();
+export async function loadSiteConfig(): Promise<void> {
+  const html = await fetchHomePage();
   process.env[FEATURE_FLAGS_ENV] = JSON.stringify(parseFeatureFlags(html));
-  process.env[APP_CONFIG_ENV] = JSON.stringify(parseAppConfig(html));
+  process.env[QUERY_PLACEHOLDER_ENV] = parseQueryPlaceholder(html);
 }
 
-export function getSiteConfig(): SiteConfig {
-  const config = process.env[APP_CONFIG_ENV];
-  if (!config) throw new Error('The site config is read in global setup only');
-  return JSON.parse(config) as SiteConfig;
+function readLoadedConfig(name: string): string {
+  const value = process.env[name];
+  if (!value) throw new Error('The site config is read in global setup only');
+  return value;
 }
 
-export function isV2SearchEnabled(): boolean {
-  const flags = process.env[FEATURE_FLAGS_ENV];
-  if (!flags) throw new Error('The site config is read in global setup only');
-  return (JSON.parse(flags) as FeatureFlags).enableV2Api === true;
+export function siteQueryPlaceholder(): string {
+  return readLoadedConfig(QUERY_PLACEHOLDER_ENV);
 }
+
+export function isV2SearchLive(): boolean {
+  const flags: FeatureFlags = JSON.parse(readLoadedConfig(FEATURE_FLAGS_ENV));
+  return flags.enableV2Api === true;
+}
+
+export const isV2SearchEnabled = isV2SearchEnabledForCurrentTenant;

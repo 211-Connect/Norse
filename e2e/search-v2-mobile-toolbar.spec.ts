@@ -41,7 +41,7 @@ const sortButton = (page: Page) =>
 const filterButton = (page: Page) => page.getByTestId('toolbar-filter');
 const printButton = (page: Page) => page.getByTestId('print-directory-btn');
 const shareButton = (page: Page) =>
-  toolbar(page).getByRole('button', { name: /^share/i });
+  page.getByTestId('results-bar').getByRole('button', { name: /^share/i });
 
 async function box(locator: ReturnType<Page['locator']>) {
   const b = await locator.boundingBox();
@@ -122,14 +122,15 @@ test.describe('v2 results toolbar at 390px', () => {
 test.describe('v2 results toolbar at 1280px', () => {
   test.use({ viewport: { width: 1280, height: 844 } });
 
-  test('keeps the labelled Sort, Print and Share; no toolbar Filter', async ({
-    page,
-  }) => {
+  test('one Sort and filter button with Print and Share', async ({ page }) => {
     await openResults(page);
-    await expect(sortButton(page)).toBeVisible();
-    await expect(sortButton(page)).toContainText(/\w/);
+    await expect(sortButton(page)).toHaveCount(0);
+    await expect(filterButton(page)).toContainText(/\w/);
     await expect(printButton(page)).toBeVisible();
     await expect(shareButton(page)).toBeVisible();
-    await expect(filterButton(page)).toBeHidden();
+    await filterButton(page).click();
+    await expect(
+      page.getByRole('dialog').getByRole('combobox', { name: /sort by/i }),
+    ).toBeVisible();
   });
 });

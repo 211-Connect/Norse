@@ -45,7 +45,7 @@ import {
 import { NoResultsCard } from './no-results-card';
 import { ResultsNoteView } from './results-note';
 import { SpellingLine } from './spelling-line';
-import { ResultsPlaceStep } from './results-place-step';
+import { ResultsPlaceStep, useAskedPlaceWrite } from './results-place-step';
 import { ResultsSkeleton } from './results-skeleton';
 import { V2ErrorCard } from './v2-error-card';
 import { useV2Failure } from './v2-failure-context';
@@ -58,7 +58,7 @@ import {
   resultsNoteOf,
 } from '../v2/v2-results';
 import { isV2QueryTooLong } from '../v2/query-length';
-import { resultsNavigationsAtom } from '../v2/results-loading';
+import { resultsNavigationsAtom, useWaitSkeleton } from '../v2/results-loading';
 import { useCrisis } from '../v2/use-crisis';
 import { useLoadedPages } from '../v2/use-loaded-pages';
 import {
@@ -164,6 +164,10 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
   const contactNumber = appConfig?.contact?.number;
   const pageSize = appConfig?.search?.resultsLimit ?? results.length;
   const { write } = useV2Navigate();
+  const asksPlaceInCrisis = view === 'high' && !region && !params.get('coords');
+  const markQuestionUsed = useAskedPlaceWrite(
+    placeBlocked || asksPlaceInCrisis,
+  );
   const pastLastPage =
     totalResults > 0 && fetched.length === 0 && Boolean(params.get('page'));
   useEffect(() => {
@@ -177,6 +181,9 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     failed,
     placeBlocked,
   });
+  const staleSkeleton = useWaitSkeleton(
+    !failed && !pending && (isPlaceholderData || navigating),
+  );
 
   const matchedById = useMemo(
     () =>
@@ -344,9 +351,9 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
           questionId={emergencyQ?.id ?? EMERGENCY_QUESTION_ID}
           onNotCrisis={leave}
           locationStep={
-            placeBlocked || region || params.get('coords') ? undefined : (
-              <ResultsPlaceStep />
-            )
+            !placeBlocked && asksPlaceInCrisis ? (
+              <ResultsPlaceStep onUse={markQuestionUsed} />
+            ) : undefined
           }
         />
       )}
@@ -358,12 +365,12 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     return (
       <>
         {crisisCard}
-        <ResultsPlaceStep />
+        <ResultsPlaceStep onUse={markQuestionUsed} />
       </>
     );
   }
 
-  if (!failed && (pending || isPlaceholderData || navigating)) {
+  if (!failed && (pending || staleSkeleton)) {
     return (
       <>
         {crisisCard}

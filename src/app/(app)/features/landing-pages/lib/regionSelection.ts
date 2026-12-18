@@ -62,9 +62,13 @@ export const stateEntry = (state: string, seen?: string[]): StoredRegion => ({
   ...(seen ? { seen } : {}),
 });
 
-/** States in the selection, in the order they were added. */
+/**
+ * States in the selection, in the order they first appear. A state counts
+ * when only its counties or places are stored (a list saved outside the
+ * picker), so they are never hidden from the editor.
+ */
 export function selectedStates(selection: readonly StoredRegion[]): string[] {
-  return selection.filter((r) => r.type === 'state').map((r) => r.state);
+  return [...new Set(selection.map((r) => r.state))];
 }
 
 /** Ids of the state's counties and places that are selected. */
