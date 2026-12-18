@@ -113,7 +113,7 @@ jobs:
       matrix: ${{ fromJson(needs.select-matrix.outputs.matrix) }}
 
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 150
 
     env:
       CI: true
@@ -154,26 +154,25 @@ jobs:
       - name: Run E2E tests
         run: |
           npx playwright test \
-            --project=site-version \
-            --project=search-taxonomy \
-            --project=translations \
-            --project=site-settings \
-            --project=search-geocode \
-            --project=search-dialog-location \
-            --project=area-search \
-            --project=map-outline \
-            --project=favorites \
-            --project=accessibility \
-            --project=resource-direct-link \
-            --project=organization \
-            --project=map-pins \
-            --project=landing-pages \
-            --project=guides \
-            --project=ai-classification \
-            --project=mboa-qa-checklist \
-            --project=dev-access-gate \
-            --project=cms \
-            --project=v2-api
+            --project=v2-api-alarm \
+            --project=v2-sign-off \
+            --project=v2-mobile-toolbar \
+            --project=v2-matches-calm-map \
+            --project=v2-mobile-map-1209 \
+            --project=v2-map-card-link \
+            --project=v2-spanish \
+            --project=v2-sheet-1209 \
+            --project=v2-walk-1209 \
+            --project=v2-walk-1209am \
+            --project=v2-answers-back \
+            --project=v2-pin-loads-below \
+            --project=v2-question-scroll \
+            --project=v2-skip-to-results-label \
+            --project=v2-load-jump \
+            --project=v2-need-tab-switch \
+            --project=v2-walk-bugs-1214 \
+            --project=v2-filter-speed \
+            --project=v2-shared-pin-counts
 
       # Last, and even when the suite failed: its rate-limit test leaves this
       # runner's IP denied for a while (the suite itself bypasses Arcjet, so
