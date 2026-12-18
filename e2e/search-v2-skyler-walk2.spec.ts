@@ -1,8 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
-import { isV2SearchEnabled } from './fixtures/tenants';
-import { expect, LOCALE, test } from './helpers';
+import { expect, isV2SearchEnabled, LOCALE, test } from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 const STUCK_QUESTION_MAX_PX = 100;
