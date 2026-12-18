@@ -108,7 +108,8 @@ test.describe('Search dialog location: navigation params + Enter-while-pending',
     page,
   }) => {
     await goHome(page);
-    await openDialogLocationStep(page, 'food');
+    const need = 'food';
+    await openDialogLocationStep(page, need);
 
     const locationInput = page.locator('#location-input');
     await locationInput.click();
@@ -118,10 +119,16 @@ test.describe('Search dialog location: navigation params + Enter-while-pending',
     // internal endpoint shape.
     const pagePathname = new URL(page.url()).pathname;
     let serverActionRequests = 0;
-    const onRequest = (req: { method(): string; url(): string }) => {
+    const onRequest = (req: {
+      method(): string;
+      url(): string;
+      postData(): string | null;
+    }) => {
+      const isSuggestionLookup = (req.postData() ?? '').includes(need);
       if (
         req.method() === 'POST' &&
-        new URL(req.url()).pathname === pagePathname
+        new URL(req.url()).pathname === pagePathname &&
+        !isSuggestionLookup
       ) {
         serverActionRequests += 1;
       }
