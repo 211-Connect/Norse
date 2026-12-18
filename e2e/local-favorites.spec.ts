@@ -305,7 +305,9 @@ async function resultIdsOnPage(page: Page) {
   const hrefs = await page
     .getByTestId('resource-link')
     .evaluateAll((links) => links.map((link) => link.getAttribute('href')));
-  return hrefs.map(resourceIdFromHref);
+  return hrefs
+    .map(resourceIdFromHref)
+    .filter((id): id is string => id !== null);
 }
 
 /** Every card's heart is filled exactly when its resource is in the store. */

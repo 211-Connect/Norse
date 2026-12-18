@@ -1,7 +1,13 @@
 import type { Page } from '@playwright/test';
 import { baseURL } from '../playwright.config';
-import { getCurrentTenant, isV2SearchEnabled } from './fixtures/tenants';
-import { expect, LOCALE, test, waitForSearchResultsSettled } from './helpers';
+import { getCurrentTenant } from './fixtures/tenants';
+import {
+  expect,
+  isV2SearchEnabled,
+  LOCALE,
+  test,
+  waitForSearchResultsSettled,
+} from './helpers';
 
 /** Walk notes 12-09 am: rank numbers, jump to top, filter chevrons, 911/988 help, first page. */
 
