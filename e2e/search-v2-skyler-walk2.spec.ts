@@ -130,6 +130,7 @@ test.describe('Skyler walk 2 at 390px', () => {
         .locator('header')
         .first()
         .evaluate((el) => el.getBoundingClientRect().bottom);
+      expect(headerBottom).toBeGreaterThan(0);
       expect(headerBottom).toBeLessThanOrEqual(40);
       const barTop = await top(page, 'search-sticky-bar');
       expect(barTop).toBeGreaterThanOrEqual(headerBottom - 1);
