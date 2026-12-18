@@ -65,6 +65,38 @@ with `submitSearch` (v2 runs a picked suggestion at once and asks guide
 questions, which it skips), open the facets with `openFilters`, read the total
 through `getResultTotalLocator` and page with `loadNextResults`.
 
+### Settings tests (`site-settings*.spec.ts`, project `site-settings`)
+
+- `site-settings.spec.ts` checks that the page shows the site's live values.
+- `site-settings-changed.spec.ts` shows one setting with a value the site does
+  not have, then with the opposite value, so it is not empty on a site whose
+  live value is either one. `overrideSiteConfig(page, change)` (helpers
+  `config-override.ts`) rewrites the config inside the page's own response
+  (the HTML and the page-data requests); the CMS is never written. The change
+  reaches what the browser draws from that config. Text and elements the
+  server draws as fixed attributes stay as served, so a value check waits
+  (`expect` retry) for the page to redraw.
+- Rows (numbers of `notes/payload-settings-tests-1216.md`) not tested with a
+  changed value, and why:
+  - Read by the server, never by the browser: 17 default radius, 18 radius
+    reach, 19 location-less services, 20 typed town, 21 one card per service,
+    22 results per page, 23 all results on the map, 24 pinned mode, 25 search
+    engine, 28 v2 AI, 30 filters (the facet groups come from the API reply),
+    33 badges, 39 organization search, 40 organization city badge. The live
+    value is checked only where the page shows it (`site-settings.spec.ts`).
+  - Chosen on the server before the page is sent: 12 new home layout, 29 v2
+    switch, 63 sign-in and dev gate (`dev-access-gate.spec.ts` covers the gate).
+  - Fixed server attributes: 43 logo, 44 favicon and share image, 45 theme
+    colors, 46 page title and description, 48 contact email, 51 header
+    position, 62 robots meta. Checked against the live value only.
+  - Nothing reads the setting: 5 Topics Heading under suggestions, 37 print
+    button flag, 38 retired area-list mode.
+  - No readout in the browser or a sign-in needed: 26 map start view (the map
+    canvas has no readout of its centre), 49 printed directory call text (PDF
+    only), 60 printable directories access (signed-in user).
+- Row 31 age field is a pinned known failure: the v2 filter dialog never
+  renders the age field.
+
 ### Arcjet bot protection
 
 Some hosts enforce Arcjet (a 403 for headless Chromium and for a client over

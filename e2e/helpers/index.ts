@@ -5,6 +5,7 @@ import { applyE2eBypass, e2eBypassHeaders } from './e2e-bypass';
 
 export * from './auth';
 export * from './cms';
+export * from './config-override';
 export * from './dev-access';
 export * from './e2e-bypass';
 export * from './favorites';
@@ -14,6 +15,7 @@ export * from './landing';
 export * from './live-config';
 export * from './map';
 export * from './navigation';
+export * from './results-url';
 export * from './search';
 export * from './share';
 export * from './url';

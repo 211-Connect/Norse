@@ -4,24 +4,10 @@ import {
   type SiteConfig,
   goHome,
   isV2SearchEnabled,
+  resultsPageUrl,
   test,
 } from './helpers';
-import { getCurrentTenant } from './fixtures/tenants';
-import { baseURL } from '../playwright.config';
 import { PAGE_LOAD_TIMEOUT_MS, SEARCH_NAV_TIMEOUT_MS } from './timeouts';
-
-const tenant = getCurrentTenant();
-const START = { location: 'Seattle', coords: '-122.3321,47.6062' };
-
-function resultsUrl(): string {
-  const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
-  const url = new URL('en/search', base);
-  url.searchParams.set('query', tenant.broadQuery);
-  url.searchParams.set('query_type', 'text');
-  url.searchParams.set('location', START.location);
-  url.searchParams.set('coords', START.coords);
-  return url.href;
-}
 
 let config: SiteConfig;
 
@@ -263,7 +249,7 @@ test.describe('Page follows the live site settings: results page location box', 
   test.skip(() => !isV2SearchEnabled(), 'v2 search is off on this site');
 
   test.beforeEach(async ({ page }) => {
-    await page.goto(resultsUrl(), { waitUntil: 'domcontentloaded' });
+    await page.goto(resultsPageUrl(), { waitUntil: 'domcontentloaded' });
     await page
       .getByRole('button', { name: /^(Change location|Add your location)/ })
       .first()
