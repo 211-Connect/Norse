@@ -60,7 +60,9 @@ describe('createNodeTelemetryOptions', () => {
     assert.equal(configuration.metricReaders?.length, 1);
     assert.equal(configuration.logRecordProcessors, undefined);
 
-    const [view] = configuration.views ?? [];
+    const [view, requests] = configuration.views ?? [];
+    assert.equal(requests?.instrumentName, 'norse.requests');
+    assert.equal(requests?.aggregationCardinalityLimit, 10_000);
     assert.equal(view?.instrumentName, 'norse.downstream.duration');
     assert.equal(
       view?.aggregation?.type,
