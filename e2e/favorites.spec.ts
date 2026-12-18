@@ -750,6 +750,7 @@ test.describe('Favorites Feature (Authenticated, large synced lists)', () => {
         });
 
         let bodyPassed = false;
+        let cleanupError: unknown;
         try {
           await goHome(page);
           await resetLocalFavoritesStorage(page);
@@ -836,12 +837,13 @@ test.describe('Favorites Feature (Authenticated, large synced lists)', () => {
           try {
             await goToFavorites(page);
             await deleteFavoriteList(page, largeListName);
-          } catch (cleanupError) {
-            if (bodyPassed) throw cleanupError;
+          } catch (error) {
+            cleanupError = error;
           } finally {
             await context.close();
           }
         }
+        if (bodyPassed && cleanupError) throw cleanupError;
       });
     }
   }
