@@ -13,6 +13,7 @@ import { LOCALE } from './navigation';
 const UNSHARED_PARAMS = ['card'];
 const COMPARED_TITLES = 3;
 const SETTLE_INTERVAL_MS = 1_000;
+const PHONE_MAX_WIDTH = 767;
 
 async function visibleTexts(page: Page, testId: string) {
   const texts = await page
@@ -31,6 +32,7 @@ async function readWalkState(page: Page) {
       .map(([key, value]) => `${key}=${value}`)
       .sort(),
     searchBar: await visibleTexts(page, 'search-trigger'),
+    crisisCards: (await visibleTexts(page, 'crisis-card')).length,
     location: await page
       .getByRole('button', { name: /^(add my location|change location:)/i })
       .filter({ visible: true })
@@ -92,8 +94,17 @@ async function expectWalkState(page: Page, expected: WalkState) {
     .toEqual(expected);
 }
 
+function expectSomethingToKeep(state: WalkState) {
+  expect(state.searchBar, 'the page shows its search bar').not.toEqual([]);
+  expect(
+    state.titles.length + state.questions.length + state.crisisCards,
+    'the page shows results, a question or the crisis card',
+  ).toBeGreaterThan(0);
+}
+
 export async function expectWalkStateKept(page: Page) {
   const before = await settledWalkState(page);
+  expectSomethingToKeep(before);
 
   await test.step('after a reload', async () => {
     await page.reload();
@@ -119,24 +130,27 @@ export async function expectWalkStateKept(page: Page) {
       viewport: page.viewportSize(),
       locale: LOCALE,
     });
-    const other = await context.newPage();
-    await other.goto(page.url());
-    await expectWalkState(other, before);
-    await context.close();
+    try {
+      const other = await context.newPage();
+      await other.goto(page.url());
+      await expectWalkState(other, before);
+    } finally {
+      await context.close();
+    }
   });
 
-  const toggle = page.getByTestId('results-view-toggle');
-  if (await toggle.isVisible()) {
+  const onPhone = (page.viewportSize()?.width ?? 0) <= PHONE_MAX_WIDTH;
+  if (onPhone && before.titles.length > 0) {
     await test.step('after Map and List', async () => {
-      const map = toggle.getByRole('button', { name: 'Map' });
-      const list = toggle.getByRole('button', { name: 'List' });
-      const [there, back] =
-        (await map.getAttribute('aria-pressed')) === 'true'
-          ? [list, map]
-          : [map, list];
-      await there.click();
-      await expect(there).toHaveAttribute('aria-pressed', 'true');
-      await back.click();
+      const toggle = page.getByTestId('results-view-toggle');
+      const shown = toggle.getByRole('button', { pressed: true });
+      const other = toggle.getByRole('button', { pressed: false });
+      await expect(shown, 'one of Map and List is picked').toHaveCount(1);
+      const shownName = await shown.innerText();
+      await other.click();
+      await expect(shown).not.toHaveText(shownName);
+      await toggle.getByRole('button', { pressed: false }).click();
+      await expect(shown).toHaveText(shownName);
       await expectWalkState(page, before);
     });
   }
