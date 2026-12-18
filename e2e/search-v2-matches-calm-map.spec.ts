@@ -8,6 +8,7 @@ import {
   expect,
   fetchV2Answer,
   getSearchMap,
+  isV2SearchEnabled,
   matchesControl,
   openV2Results,
   readMatches,
@@ -20,6 +21,8 @@ import {
 import { ASYNC_UI_TIMEOUT_MS } from './timeouts';
 
 const tenant = getCurrentTenant();
+test.skip(!isV2SearchEnabled(), 'This site runs v1 search');
+
 const WIDTHS = [
   { width: 390, height: 844 },
   { width: 1280, height: 800 },
@@ -56,8 +59,6 @@ async function openMappedResults(page: Page) {
 }
 
 test.describe('v2 results: calm map', () => {
-  test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
-
   test('a fast scroll over the cards never moves the map', async ({ page }) => {
     await openMappedResults(page);
     await expect(resultCards(page).first()).toBeVisible();
@@ -97,8 +98,6 @@ const inArea = (needs: string[] | undefined, area: string) =>
   !!needs?.some((code) => code === area || code.startsWith(`${area}-`));
 
 test.describe('v2 results: Matches and counts (walk 5)', () => {
-  test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
-
   for (const size of WIDTHS) {
     test.describe(`at ${size.width}`, () => {
       test.use({ viewport: size });

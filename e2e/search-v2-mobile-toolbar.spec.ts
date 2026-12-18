@@ -7,6 +7,7 @@ import {
   expect,
   expectWalkStateKept,
   fetchV2Answer,
+  isV2SearchEnabled,
   LOCALE,
   openV2Results,
   readMatches,
@@ -25,6 +26,8 @@ import { ASYNC_UI_TIMEOUT_MS, SEARCH_NAV_TIMEOUT_MS } from './timeouts';
  * tenants without v2.
  */
 
+test.skip(!isV2SearchEnabled(), 'This site runs v1 search');
+
 const tenant = getCurrentTenant();
 const TAP_TARGET_PX = 44;
 
@@ -37,14 +40,9 @@ async function openResults(page: Page) {
   await page.goto(new URL(`${LOCALE}/search?${query}`, base).href, {
     waitUntil: 'domcontentloaded',
   });
-  test.skip(
-    !(await page
-      .getByTestId('results-bar')
-      .waitFor({ timeout: SEARCH_NAV_TIMEOUT_MS })
-      .then(() => true)
-      .catch(() => false)),
-    'tenant has no v2 search',
-  );
+  await expect(page.getByTestId('results-bar')).toBeVisible({
+    timeout: SEARCH_NAV_TIMEOUT_MS,
+  });
 }
 
 const toolbar = (page: Page) => page.locator('#search-container');
@@ -194,8 +192,6 @@ async function tickFirstFilter(page: Page) {
 }
 
 test.describe('v2 results: cards and toolbar (walk 6)', () => {
-  test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
-
   for (const size of WIDTHS) {
     test.describe(`at ${size.width}`, () => {
       test.use({ viewport: size });
