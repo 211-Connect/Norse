@@ -119,7 +119,9 @@ until it does.
   `tests/landing-pages-region-selection.test.ts`. A ticked region the index
   later drops stays selected, and its pages stay live: the picker lists it
   apart, under "No longer in the regions index", ticked, so it can be
-  unticked (`missingRegions`).
+  unticked (`missingRegions`). A list saved outside the picker with
+  counties or cities but no entry for their state still shows that state
+  (`selectedStates`); the next edit of the state adds the entry.
 
 The tab's admin calls are custom endpoints on the `landing-pages` collection
 (`src/payload/endpoints/landingPages.ts`). Each takes `tenantId` and allows
