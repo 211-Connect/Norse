@@ -1,12 +1,16 @@
+import type { Page } from '@playwright/test';
+
 import {
   getRequiredOrganizationFixture,
   isOrganizationSearchEnabledForCurrentTenant,
 } from './fixtures/tenants';
 import {
   expect,
+  expectKnownProductFault,
   getResultTotalNumber,
   goHome,
   isV2SearchEnabled,
+  openSearchDialog,
   submitSearch,
   test,
 } from './helpers';
@@ -31,7 +35,26 @@ import { UI_SHELL_TIMEOUT_MS } from './timeouts';
  * is on there and this suite picks it up automatically.
  */
 const V2_NO_ORGANIZATION_SUGGESTIONS =
-  'Known failure (product): the v2 search box offers no Organizations group, so a typed organization name gives no suggestion. No Lucas rule drops it; needs a fix step or a decision.';
+  'Known failure (product): the v2 search box offers no suggestion with the typed organization name. No Lucas rule drops it; needs a fix step or a decision.';
+
+async function typeOrganizationName(page: Page, name: string) {
+  const searchInput = await openSearchDialog(page);
+  await searchInput.fill(name);
+  const listbox = page.getByTestId('autocomplete-listbox');
+  await listbox.waitFor({ state: 'visible', timeout: UI_SHELL_TIMEOUT_MS });
+  return listbox.getByTestId('autocomplete-option');
+}
+
+async function expectV2OrganizationOptionMissing(page: Page, name: string) {
+  const options = await typeOrganizationName(page, name);
+  await expect(options.first()).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
+  const named = options.filter({ hasText: name });
+  await expectKnownProductFault(
+    () => expect(named.first()).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS }),
+    V2_NO_ORGANIZATION_SUGGESTIONS,
+    new RegExp(`filter\\(\\{ hasText: '${name}' \\}\\)`),
+  );
+}
 
 test.describe('Organization search (real data, no mocks)', () => {
   test.skip(
@@ -52,15 +75,13 @@ test.describe('Organization search (real data, no mocks)', () => {
   test('selecting an organization from the autocomplete searches by name and returns results', async ({
     page,
   }) => {
-    test.fail(isV2SearchEnabled(), V2_NO_ORGANIZATION_SUGGESTIONS);
     await goHome(page);
+    if (isV2SearchEnabled()) {
+      await expectV2OrganizationOptionMissing(page, organization.name);
+      return;
+    }
 
-    const trigger = page.getByTestId('search-trigger').first();
-    await trigger.waitFor({ state: 'visible', timeout: UI_SHELL_TIMEOUT_MS });
-    await trigger.click();
-    await page.getByTestId('search-dialog').waitFor({ state: 'visible' });
-
-    const searchInput = page.locator('#search-input');
+    const searchInput = await openSearchDialog(page);
     await searchInput.fill(organization.name);
 
     const listbox = page.getByTestId('autocomplete-listbox');
@@ -104,18 +125,17 @@ test.describe('Organization search (real data, no mocks)', () => {
   test('organization badge shows the fixture city when configured', async ({
     page,
   }) => {
-    test.fail(isV2SearchEnabled(), V2_NO_ORGANIZATION_SUGGESTIONS);
     test.skip(
       !organization.city,
       'No verified city fixture for this tenant\u2019s organization - showOrganizationLocationBadge coverage skipped',
     );
 
-    const trigger = page.getByTestId('search-trigger').first();
-    await trigger.waitFor({ state: 'visible', timeout: UI_SHELL_TIMEOUT_MS });
-    await trigger.click();
-    await page.getByTestId('search-dialog').waitFor({ state: 'visible' });
+    if (isV2SearchEnabled()) {
+      await expectV2OrganizationOptionMissing(page, organization.name);
+      return;
+    }
 
-    const searchInput = page.locator('#search-input');
+    const searchInput = await openSearchDialog(page);
     await searchInput.fill(organization.name);
 
     const listbox = page.getByTestId('autocomplete-listbox');

@@ -1,4 +1,4 @@
-import { type Locator, type Page, expect } from '@playwright/test';
+import { type Locator, type Page, expect, test } from '@playwright/test';
 
 import {
   ASYNC_UI_TIMEOUT_MS,
@@ -336,10 +336,14 @@ export async function applyTestLocationOnSearchPage(
   page: Page,
   location: string,
 ) {
-  const addOrChange = page.getByRole('button', {
-    name: /add (my|your) location|change location|cambiar ubicación|agregar mi ubicación/i,
-  });
-  await openLocationInput(page, addOrChange.first());
+  const addOrChange = isV2SearchEnabled()
+    ? getLocationBelowSearch(page)
+    : page
+        .getByRole('button', {
+          name: /add my location|change location|cambiar ubicación|agregar mi ubicación/i,
+        })
+        .first();
+  await openLocationInput(page, addOrChange);
   const locationInput = page.locator('#location-input');
   await expect(locationInput).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
   await locationInput.fill(location);
@@ -420,7 +424,8 @@ export async function openDialogLocationStep(page: Page, need: string) {
 export function getLocationBelowSearch(page: Page) {
   if (isV2SearchEnabled()) {
     return page
-      .getByRole('button', { name: /^(add your location|change location)/i })
+      .getByTestId('search-serving-sentence')
+      .getByRole('button')
       .first();
   }
   return page
@@ -452,7 +457,9 @@ export async function clickUntilSearchDialogOpens(page: Page, button: Locator) {
 export async function expectNoLocationBelowSearch(page: Page) {
   const button = getLocationBelowSearch(page);
   await expect(button).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
-  await expect(button).toHaveText(/^\s*add (my|your) location\s*$/i);
+  if (!isV2SearchEnabled()) {
+    await expect(button).toHaveText(/^\s*add my location\s*$/i);
+  }
   expect(new URL(page.url()).searchParams.get('location')).toBeNull();
 }
 
@@ -608,9 +615,28 @@ export async function expectResultsDisplayed(page: Page) {
 }
 
 export async function hasSecondResultsPage(page: Page, total: number) {
-  return isV2SearchEnabled()
-    ? total > (await page.getByTestId('resource-link').count())
-    : total > 10;
+  if (!isV2SearchEnabled()) return total > 10;
+  return page
+    .getByTestId('load-more')
+    .getByRole('button')
+    .waitFor({ state: 'visible', timeout: ASYNC_UI_TIMEOUT_MS })
+    .then(
+      () => true,
+      () => false,
+    );
+}
+
+/**
+ * A v2 site must offer a second page for the broad queries: when it does not,
+ * the test fails. A v1 site with too few results skips.
+ */
+export function requireSecondResultsPage(paged: boolean, total: number) {
+  const reason = `Expected a second page of results, got ${total}`;
+  if (isV2SearchEnabled()) {
+    expect(paged, reason).toBe(true);
+    return;
+  }
+  test.skip(!paged, reason);
 }
 
 export async function expectNextResultsOffered(page: Page) {

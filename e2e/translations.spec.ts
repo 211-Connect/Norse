@@ -14,6 +14,7 @@ import {
   getSelectedFilterIds,
   goHome,
   hasSecondResultsPage,
+  requireSecondResultsPage,
   isV2SearchEnabled,
   loadNextResults,
   isSearchResourceDetailUrl,
@@ -258,6 +259,7 @@ async function expectTotalTextInLocale(text: string, locale: 'en' | 'es') {
   await expectKnownProductFault(
     check,
     'v2 toolbar shows English "All results: N" on the Spanish page',
+    /Expected pattern: \/resultados\/i/,
   );
 }
 
@@ -287,10 +289,7 @@ test.describe('Localized Search Pagination', () => {
     await waitForSearchResultsSettled(page);
 
     const total = await getResultTotalNumber(page);
-    test.skip(
-      !(await hasSecondResultsPage(page, total)),
-      `Expected more results than the first page shows, got ${total}`,
-    );
+    requireSecondResultsPage(await hasSecondResultsPage(page, total), total);
 
     expect(countLocaleSegments(new URL(page.url()), 'es')).toBe(1);
     await expectNextResultsOffered(page);

@@ -1,20 +1,15 @@
 import { expect } from '@playwright/test';
 
-function isFailedExpectation(error: unknown): boolean {
-  return (
-    typeof error === 'object' && error !== null && 'matcherResult' in error
-  );
-}
-
 /**
- * Runs one value assertion that a named product fault makes fail. The test
- * stays green only while this assertion, and nothing else, fails with a
- * wrong value: an outage, a missing element or a timeout elsewhere still
- * turns the test red, and so does a fixed fault (remove the call then).
+ * Runs one assertion that a named product or data fault makes fail. The test
+ * stays green only while that assertion fails with a message matching `pin`:
+ * a different failure (an outage, a missing page, a timeout elsewhere) turns
+ * the test red, and so does a fixed fault (remove the call then).
  */
 export async function expectKnownProductFault(
   assertion: () => void | Promise<void>,
   reason: string,
+  pin: RegExp,
 ) {
   let failure: unknown;
   try {
@@ -23,8 +18,9 @@ export async function expectKnownProductFault(
     failure = error;
   }
   expect(failure, `Fixed? This no longer fails: ${reason}`).toBeDefined();
+  const message = failure instanceof Error ? failure.message : String(failure);
   expect(
-    isFailedExpectation(failure),
-    `A different failure than the known one (${reason}): ${String(failure)}`,
-  ).toBe(true);
+    message,
+    `A different failure than the known one (${reason}): ${message}`,
+  ).toMatch(pin);
 }
