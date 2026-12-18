@@ -2,7 +2,11 @@
 
 import { useTranslation } from 'react-i18next';
 
-import { detailsIdOf, useCardOpen } from '../../hooks/useCardOpen';
+import {
+  detailsIdOf,
+  useCardHasMore,
+  useCardOpen,
+} from '../../hooks/useCardOpen';
 import { keepInPlace } from '../../utils/keep-in-place';
 
 export function CardOpenButton({
@@ -14,6 +18,7 @@ export function CardOpenButton({
 }) {
   const { t } = useTranslation('common');
   const [isOpen, setOpenCardId] = useCardOpen(cardId);
+  const hasMore = useCardHasMore(cardId);
   const text = isOpen
     ? t('call_to_action.click_to_collapse', {
         defaultValue: 'Click to collapse',
@@ -26,6 +31,8 @@ export function CardOpenButton({
         defaultValue: 'Tap to collapse',
       })
     : t('call_to_action.tap_for_more', { defaultValue: 'Tap to show more' });
+
+  if (!isOpen && !hasMore) return null;
 
   return (
     <button
