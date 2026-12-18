@@ -567,6 +567,14 @@ export const SHAPE_FIXTURES: Fixture[] = [
     { location: 'syntheticplace', coords: [] },
     { modifiers: ['coords'] },
   ),
+  shape(
+    'coords outside the globe are an empty list, like coords that are not numbers',
+    'location=syntheticplace&coords=999,999',
+    'location=syntheticplace&coords=invalid',
+    'no_query',
+    { location: 'syntheticplace', coords: [] },
+    { modifiers: ['coords'] },
+  ),
   // ISS-2472 (2026-10-22): a repeated plain key reads as its first value, as `URLSearchParams.get` does.
   shape(
     'ISS-2472 repeated location reads as its first value',
