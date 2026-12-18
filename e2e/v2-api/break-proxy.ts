@@ -741,6 +741,11 @@ export async function startBreakProxy(upstream: string) {
         body: await r.text(),
       }));
       cache.set(path, reply);
+      // A failed call (network error or 5xx) must not stick: the next check retries.
+      const forget = () => {
+        if (cache.get(path) === reply) cache.delete(path);
+      };
+      reply.then((r) => r.status >= 500 && forget(), forget);
     }
     return reply;
   };
