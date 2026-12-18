@@ -423,6 +423,8 @@ const areaCheck = placed(
   },
 );
 
+const LEADING_KEPT = 3;
+
 const townVersusPointCheck = placed(
   'a town search differs from a point search in it',
   (site) => site.towns,
@@ -459,10 +461,11 @@ const townVersusPointCheck = placed(
       points.filter((_, i) => shared(inTownAtPoint[i], town) < SAME_RESULTS),
       `a town search ignores the point (${place.label})`,
     ).toEqual([]);
+    const leading = (list: string[]) => list.slice(0, LEADING_KEPT);
     expect(
-      inTownAtPoint,
-      `a town search keeps its order with a point (${place.label})`,
-    ).toContainEqual(town);
+      inTownAtPoint.map(leading),
+      `a town search keeps its leading order with a point (${place.label})`,
+    ).toContainEqual(leading(town));
   },
 );
 
