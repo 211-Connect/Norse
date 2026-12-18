@@ -12,6 +12,7 @@ import {
   locationChanges,
   isPickedPlace,
   CLEAR_LOCATION_CHANGES,
+  EMPTY_QUERY_CHANGES,
 } from '../src/app/(app)/features/search/v2/landing';
 import { isV2Enabled } from '../src/app/(app)/features/search/v2/enabled';
 import {
@@ -319,4 +320,15 @@ test('taxonomy link: one rule for the landing redirect and the v2 call, searchTe
   );
   assert.equal(taxonomyLinkCode(explicit), null);
   assert.equal(v2ParamValue(explicit, 'taxonomy'), 'BD');
+});
+
+test('an empty submit goes to the results page with no query', () => {
+  const next = nextV2Params(
+    new URLSearchParams('query=food&query_label=food&asked=location'),
+    EMPTY_QUERY_CHANGES,
+  );
+  const url = resultsUrlFor(next.toString(), 'hybrid');
+  assert.ok(url.startsWith('/search?'), url);
+  assert.equal(new URL(url, 'http://x').searchParams.get('query'), null);
+  assert.equal(new URL(url, 'http://x').searchParams.get('asked'), null);
 });

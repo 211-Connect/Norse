@@ -46,16 +46,18 @@ export const useNavigateAiSearch = ({
       taxonomies,
       extraParams,
       landing,
+      allowEmpty,
       locationPayload,
     }: {
       scenario?: AiClassificationScenario;
       taxonomies?: string[];
       extraParams?: Record<string, string>;
       landing?: boolean;
+      allowEmpty?: boolean;
       locationPayload: Promise<SearchLocationPayload>;
     }) => {
       const query = (search.query || search.searchTerm || '').trim();
-      if (!query) {
+      if (!query && !allowEmpty) {
         return false;
       }
 

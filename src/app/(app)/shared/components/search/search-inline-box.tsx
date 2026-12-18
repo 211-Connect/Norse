@@ -122,7 +122,6 @@ export function SearchInlineBox({
   const loading = isPending || navigating || isFetching;
   const [isBusy, setIsBusy] = useState(false);
   const [editingLocation, setEditingLocation] = useState(false);
-  const [emptyError, setEmptyError] = useState(false);
   const locationButtonRef = useRef<HTMLButtonElement>(null);
   const navigate = useNavigateAiSearch({ startTransition });
   const locationRef = useRef<HTMLDivElement>(null);
@@ -259,7 +258,6 @@ export function SearchInlineBox({
 
   const onChange = (value: string) => {
     if (!value.trim()) setCleared(true);
-    setEmptyError(false);
     setSearch((prev) => ({
       ...prev,
       query: value,
@@ -280,7 +278,6 @@ export function SearchInlineBox({
 
   const submit = async () => {
     const query = searchTerm.trim();
-    if (!query) return setEmptyError(true);
     const search = JSON.stringify([query, searchLocation]);
     const alreadySubmitted = submitted.current === search;
     if (!canSubmitSearch({ alreadySubmitted, isBusy })) {
@@ -305,6 +302,7 @@ export function SearchInlineBox({
     setIsBusy(true);
     setCleared(false);
     navigate({
+      allowEmpty: true,
       locationPayload: buildSearchLocationPayload(
         searchCoordinates,
         userCoordinates,
@@ -535,14 +533,6 @@ export function SearchInlineBox({
               </div>
             )}
             <QueryLengthNote value={searchTerm} />
-            {emptyError && (
-              <p
-                role="alert"
-                className="text-red-700 bg-white pt-2 text-sm font-semibold"
-              >
-                Tell us what you need help with first.
-              </p>
-            )}
           </div>
         </form>
         {searchAside}

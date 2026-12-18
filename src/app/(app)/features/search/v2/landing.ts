@@ -68,6 +68,12 @@ export function landingLocationLabel(
   return text;
 }
 
+export const EMPTY_QUERY_CHANGES: V2Changes = {
+  query: '',
+  query_label: null,
+  asked: null,
+};
+
 export const CLEAR_LOCATION_CHANGES: V2Changes = {
   location: null,
   coords: null,
