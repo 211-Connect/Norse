@@ -1,34 +1,40 @@
 type KnownFailure = { assertion: string; reason: string };
 
-const ZIP_ALONE_EMPTY = 'the ZIP alone in the search bar returns no results';
+const ZIP_ALONE_EMPTY =
+  'fix step post-e2e-fixes-sweep, known-failures-1218 row 34: the ZIP alone in the search bar returns no results';
 const ZIP_EMERGENCY =
-  'the ZIP digits in the search bar raise an emergency question';
+  'fix step post-e2e-fixes-sweep, known-failures-1218 row 39: the ZIP digits in the search bar raise an emergency question';
 const TYPED_AREA =
-  'a place typed in the search bar does not set the area on dev';
+  'fix step post-e2e-fixes-sweep, known-failures-1218 row 35: a place typed in the search bar does not set the area on dev';
 const BAR_VERSUS_BOX =
-  'the search bar ignores the typed place, so it differs from the location box';
-const MISSPELLED = 'a misspelled town is neither set nor offered';
+  'fix step post-e2e-fixes-sweep, known-failures-1218 row 35: the search bar ignores the typed place, so it differs from the location box';
+const MISSPELLED =
+  'fix step post-e2e-fixes-sweep, known-failures-1218 row 36: a misspelled town is neither set nor offered';
+const TOWN_TOO_FEW =
+  "fix step post-e2e-fixes-sweep, known-failures-1218 row 37: too few in-town services in the top 10 for 'food in <town>'";
+const NEED_BESIDE =
+  'fix step d2612-3e1e (Food and Health need question decision), known-failures-1218 row 38: the need question sits beside the results, not before them';
 
 export const KNOWN_FAILURES: Record<string, KnownFailure> = {
   'WA: a Tier 1 need name asks a blocking question first [Food & Water]': {
     assertion: 'searches with no blocking question',
-    reason: 'the need question sits beside the results, not before them',
+    reason: NEED_BESIDE,
   },
   'WA: a Tier 1 need name asks a blocking question first [Health]': {
     assertion: 'searches with no blocking question',
-    reason: 'the need question sits beside the results, not before them',
+    reason: NEED_BESIDE,
   },
   'DUPAGE: a town in the query returns results in that town [Naperville]': {
     assertion: 'town results in the top',
-    reason: "too few in-town services in the top 10 for 'food in <town>'",
+    reason: TOWN_TOO_FEW,
   },
   'DUPAGE: a town in the query returns results in that town [Wheaton]': {
     assertion: 'town results in the top',
-    reason: "too few in-town services in the top 10 for 'food in <town>'",
+    reason: TOWN_TOO_FEW,
   },
   'DUPAGE: a town in the query returns results in that town [West Chicago]': {
     assertion: 'town results in the top',
-    reason: "too few in-town services in the top 10 for 'food in <town>'",
+    reason: TOWN_TOO_FEW,
   },
   'DUPAGE: a ZIP code alone returns results [60187]': {
     assertion: 'results for "60187"',
@@ -36,7 +42,7 @@ export const KNOWN_FAILURES: Record<string, KnownFailure> = {
   },
   'VA: a town in the query returns results in that town [Farmville]': {
     assertion: 'town results in the top',
-    reason: "too few in-town services in the top 10 for 'food in <town>'",
+    reason: TOWN_TOO_FEW,
   },
   'WA: a ZIP code alone returns results [98004]': {
     assertion: 'results for',

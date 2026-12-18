@@ -1,6 +1,10 @@
 import { expect, test } from '@playwright/test';
 
-import { TENANT_FIXTURES, V2_API_SITES } from './fixtures/tenants';
+import {
+  TENANT_FIXTURES,
+  v2ApiSitesOn,
+  v2EnabledTenantsWithoutApiSite,
+} from './fixtures/tenants';
 import { BREAKS } from './v2-api/break-proxy';
 import { knownFailure, V2_CHECKS } from './v2-api/checks';
 import { KNOWN_FAILURES } from './v2-api/known-failures';
@@ -9,7 +13,13 @@ const tenantKey = process.env.E2E_TENANT_KEY?.toUpperCase();
 const sites =
   process.env.E2E_TENANT_ENV?.toLowerCase() === 'prod'
     ? []
-    : V2_API_SITES.filter((site) => !tenantKey || site.key === tenantKey);
+    : v2ApiSitesOn('dev').filter(
+        (site) => !tenantKey || site.key === tenantKey,
+      );
+
+test('every site with v2 on has v2 API checks', () => {
+  expect(v2EnabledTenantsWithoutApiSite('dev')).toEqual([]);
+});
 
 test('every v2 check has a break', () => {
   const broken = new Set(BREAKS.map((b) => b.check));

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { TENANT_FIXTURES, V2_API_SITES } from './fixtures/tenants';
+import { TENANT_FIXTURES, v2ApiSitesOn } from './fixtures/tenants';
 import {
   BREAKS,
   OUTAGE,
@@ -9,7 +9,7 @@ import {
 } from './v2-api/break-proxy';
 import { knownFailure, V2_CHECKS } from './v2-api/checks';
 
-const site = V2_API_SITES[0];
+const site = v2ApiSitesOn('dev')[0];
 let proxy: Awaited<ReturnType<typeof startBreakProxy>>;
 
 const checkNamed = (name: string) => {

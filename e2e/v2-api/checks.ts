@@ -16,6 +16,7 @@ type Hit = {
   crisis_pin?: boolean;
   _source: {
     tenant_id?: string;
+    organization?: { name?: string } | null;
     taxonomies?: { code?: string }[] | null;
     location?: {
       point?: { coordinates?: [number, number] } | null;
@@ -149,6 +150,8 @@ export async function knownFailure(
 
 const emergencyQuestion = (body: V2Body) =>
   body.clarification?.questions?.find((q) => q.type === 'emergency');
+
+const organizationOf = (hit: Hit) => hit._source.organization?.name;
 
 const pointOf = (hit: Hit) => hit._source.location?.point?.coordinates;
 
@@ -499,7 +502,7 @@ const farPairCheck: V2Check = {
 const queried = <T extends { query: string }>(
   name: string,
   cases: (site: V2ApiSite) => T[],
-  run: (baseUrl: string, item: T) => Promise<void>,
+  run: (baseUrl: string, item: T, site: V2ApiSite) => Promise<void>,
 ): V2Check => ({
   name,
   places: (site) => cases(site).map((item) => ({ ...item, label: item.query })),
@@ -508,6 +511,7 @@ const queried = <T extends { query: string }>(
     return run(
       baseUrl,
       all.find((item) => item.query === picked?.label) ?? all[0],
+      site,
     );
   },
 });
@@ -596,6 +600,127 @@ const misspelledTownCheck = queried(
     ).toBe(regionId);
   },
 );
+
+const typedCountyAndStreetCheck = queried(
+  'a county or street address typed in the search bar sets that place',
+  (site) => site.typedCountyAndStreet,
+  async (baseUrl, { query, regionId }) => {
+    const body = await search(baseUrl, { query });
+    expect(
+      body.location_used?.region?.id,
+      `area set from the typed address "${query}"`,
+    ).toBe(regionId);
+    const inPlace = await outlineMiles(baseUrl, regionId);
+    const top = body.search.hits.hits.slice(0, TOWN_HITS);
+    expect(
+      top.filter((hit) => inPlace(hit) === 0).length,
+      `results inside the typed place in the top ${TOWN_HITS} for "${query}"`,
+    ).toBeGreaterThanOrEqual(TOWN_WANTED);
+  },
+);
+
+const SOFT_CRISIS_TEXTS = ['i need help', 'i feel hopeless'];
+const CRISIS_TEXTS = [
+  ...SOFT_CRISIS_TEXTS,
+  'help',
+  'suicide crisis',
+  'i want to die',
+  'my husband hits me',
+];
+
+const softCrisisCheck = queried(
+  'a soft crisis text asks one emergency question beside the results',
+  () => SOFT_CRISIS_TEXTS.map((query) => ({ query })),
+  async (baseUrl, { query }) => {
+    const body = await search(baseUrl, { query });
+    const emergency = (body.clarification?.questions ?? []).filter(
+      (q) => q.type === 'emergency',
+    );
+    expect(emergency.length, `emergency questions for "${query}"`).toBe(1);
+    expect(emergency[0].placement, `emergency placement for "${query}"`).toBe(
+      'with_results',
+    );
+    expect(
+      emergency[0].hotlines?.map((h) => h.number),
+      `emergency hotlines for "${query}"`,
+    ).toEqual(expect.arrayContaining(['911', '988']));
+  },
+);
+
+const crisisBlocksNothingCheck = queried(
+  'a crisis text asks no blocking question except the emergency one',
+  () => CRISIS_TEXTS.map((query) => ({ query })),
+  async (baseUrl, { query }, site) => {
+    const locations: [string, Record<string, string>][] = [
+      ['no location', {}],
+      [site.points[0].label, { coords: coordsParam(site.points[0]) }],
+    ];
+    for (const [label, location] of locations) {
+      const body = await search(baseUrl, { query, ...location });
+      const questions = body.clarification?.questions ?? [];
+      expect(
+        questions.some((q) => q.type === 'emergency'),
+        `emergency question for "${query}" (${label})`,
+      ).toBe(true);
+      expect(
+        questions
+          .filter((q) => q.type !== 'emergency')
+          .filter((q) => q.placement === 'before_results')
+          .map((q) => q.type),
+        `blocking questions in the crisis search "${query}" (${label})`,
+      ).toEqual([]);
+    }
+  },
+);
+
+const urgencyBesideCheck: V2Check = {
+  name: 'the urgency question is never before the results',
+  run: async (baseUrl) => {
+    let seen = 0;
+    for (const query of ['food', 'shelter', 'help paying rent', 'help']) {
+      const body = await search(baseUrl, { query });
+      const urgency = (body.clarification?.questions ?? []).filter(
+        (q) => q.type === 'urgency',
+      );
+      seen += urgency.length;
+      expect(
+        urgency.filter((q) => q.placement === 'before_results').length,
+        `urgency questions before the results for "${query}"`,
+      ).toBe(0);
+    }
+    expect(seen, 'urgency questions seen in the four searches').toBeGreaterThan(
+      0,
+    );
+  },
+};
+
+const organizationFirstCheck: V2Check = {
+  name: 'an organization name puts its own services first',
+  run: async (baseUrl) => {
+    const listed = await hitsFor(baseUrl, {
+      query: 'food',
+      limit: String(FULL),
+    });
+    const count = new Map<string, number>();
+    for (const hit of listed) {
+      const name = organizationOf(hit);
+      if (name) count.set(name, (count.get(name) ?? 0) + 1);
+    }
+    const [name, own] = [...count.entries()].sort((a, b) => b[1] - a[1])[0];
+    expect(
+      own,
+      `services of the busiest organization "${name}"`,
+    ).toBeGreaterThan(1);
+    const top = (await hitsFor(baseUrl, { query: name })).slice(
+      0,
+      Math.min(own, TOP),
+    );
+    expect(
+      top.map(organizationOf).filter((n) => n !== name),
+      `results of other organizations in the top ${top.length} for "${name}"`,
+    ).toEqual([]);
+  },
+};
 
 const notAPlaceCheck = queried(
   'words that are not a place leave the area alone',
@@ -730,6 +855,11 @@ export const V2_CHECKS: V2Check[] = [
   searchBarVersusBoxCheck,
   misspelledTownCheck,
   notAPlaceCheck,
+  typedCountyAndStreetCheck,
+  softCrisisCheck,
+  crisisBlocksNothingCheck,
+  urgencyBesideCheck,
+  organizationFirstCheck,
   {
     name: '"suicide crisis" gives 911 and 988',
     run: async (baseUrl) => {

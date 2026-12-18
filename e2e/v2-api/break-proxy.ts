@@ -122,6 +122,32 @@ const clarificationDown: Break['apply'] = (reply) =>
     delete body.clarification;
   });
 
+const both =
+  (first: Break['apply'], second: Break['apply']): Break['apply'] =>
+  (reply, url) =>
+    second(first(reply, url), url);
+
+const questionsOf = (body: V2Body) => body.clarification?.questions ?? [];
+
+const withQuestions =
+  (
+    change: (questions: ReturnType<typeof questionsOf>) => void,
+  ): Break['apply'] =>
+  (reply) =>
+    edit(reply, (body) => change(questionsOf(body)));
+
+const otherOrganization = (hits: Hits) => {
+  for (const hit of hits) hit._source.organization = { name: 'Other org' };
+};
+
+const COUNTY_STREET =
+  'a county or street address typed in the search bar sets that place';
+const SOFT_CRISIS =
+  'a soft crisis text asks one emergency question beside the results';
+const CRISIS_BLOCKS =
+  'a crisis text asks no blocking question except the emergency one';
+const URGENCY_BESIDE = 'the urgency question is never before the results';
+const ORGANIZATION = 'an organization name puts its own services first';
 const FOOD = '"food" returns N-FOD results';
 const ZIP_EMERGENCY = 'a typed ZIP asks no emergency question';
 const ZIP_CRISIS = 'a crisis search with a ZIP still opens the emergency panel';
@@ -188,6 +214,116 @@ export const BREAKS: Break[] = [
       (url) => isSearch(url) && !url.searchParams.has('region'),
       (hits) => hits.forEach((hit) => (hit._id = `other-${hit._id}`)),
     ),
+  },
+  {
+    name: 'wrong place from a typed county',
+    check: COUNTY_STREET,
+    assertion: 'area set from the typed address',
+    given: both(areaSet('county:53047'), when(isSearch, positionIds)),
+    apply: both(areaSet('county:00000'), when(isSearch, positionIds)),
+  },
+  {
+    name: 'typed address gives results outside the place',
+    check: COUNTY_STREET,
+    assertion: 'results inside the typed place',
+    given: both(areaSet('county:53047'), when(isSearch, positionIds)),
+    apply: both(
+      areaSet('county:53047'),
+      when(
+        (url) => isSearch(url) && !url.searchParams.has('region'),
+        movedFarAway,
+      ),
+    ),
+  },
+  {
+    name: 'soft crisis becomes a popup',
+    check: SOFT_CRISIS,
+    assertion: 'emergency placement for',
+    apply: withQuestions((questions) => {
+      for (const q of questions) {
+        if (q.type === 'emergency') q.placement = 'popup';
+      }
+    }),
+  },
+  {
+    name: 'a second emergency question',
+    check: SOFT_CRISIS,
+    assertion: 'emergency questions for',
+    apply: withQuestions((questions) => {
+      questions.push({ type: 'emergency', placement: 'with_results' });
+    }),
+  },
+  {
+    name: 'soft crisis hotlines removed',
+    check: SOFT_CRISIS,
+    assertion: 'emergency hotlines for',
+    apply: withQuestions((questions) => {
+      for (const q of questions) delete q.hotlines;
+    }),
+  },
+  {
+    name: 'a blocking need question in a crisis search',
+    check: CRISIS_BLOCKS,
+    assertion: 'blocking questions in the crisis search',
+    apply: withQuestions((questions) => {
+      questions.push({ type: 'need', placement: 'before_results' });
+    }),
+  },
+  {
+    name: 'a blocking urgency question in a crisis search',
+    check: CRISIS_BLOCKS,
+    assertion: 'blocking questions in the crisis search',
+    apply: withQuestions((questions) => {
+      questions.push({ type: 'urgency', placement: 'before_results' });
+    }),
+  },
+  {
+    name: 'emergency question gone from a crisis search',
+    check: CRISIS_BLOCKS,
+    assertion: 'emergency question for',
+    apply: withQuestions((questions) => {
+      questions.splice(
+        0,
+        questions.length,
+        ...questions.filter((q) => q.type !== 'emergency'),
+      );
+    }),
+  },
+  {
+    name: 'urgency before the results',
+    check: URGENCY_BESIDE,
+    assertion: 'urgency questions before the results',
+    apply: withQuestions((questions) => {
+      for (const q of questions) {
+        if (q.type === 'urgency') q.placement = 'before_results';
+      }
+    }),
+  },
+  {
+    name: 'urgency question gone',
+    check: URGENCY_BESIDE,
+    assertion: 'urgency questions seen',
+    apply: withQuestions((questions) => {
+      questions.splice(
+        0,
+        questions.length,
+        ...questions.filter((q) => q.type !== 'urgency'),
+      );
+    }),
+  },
+  {
+    name: 'another organization first',
+    check: ORGANIZATION,
+    assertion: 'results of other organizations',
+    apply: when(isPage, (hits) => {
+      if (hits[0]) otherOrganization([hits[0]]);
+    }),
+  },
+  {
+    name: 'no result for an organization name',
+    check: ORGANIZATION,
+    assertion: 'results for',
+    apply: when(isPage, (hits) => hits.splice(0)),
   },
   {
     name: 'clarification layer down on a ZIP',

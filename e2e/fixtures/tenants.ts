@@ -695,6 +695,7 @@ export type V2ApiSite = {
   zips: V2Place[];
   typed: { query: string; regionId: string; need?: string }[];
   misspelled: { query: string; regionId: string }[];
+  typedCountyAndStreet: { query: string; regionId: string }[];
   notPlaces: string[];
   areas: V2Place[];
   points: V2Place[];
@@ -802,6 +803,10 @@ export const V2_API_SITES: V2ApiSite[] = [
       { query: 'food spokan', regionId: 'place:5367000' },
     ],
     notPlaces: ['summer meals'],
+    typedCountyAndStreet: [
+      { query: 'food in Okanogan County', regionId: 'county:53047' },
+      { query: 'food 400 Broad St Seattle WA', regionId: SEATTLE.regionId! },
+    ],
     areas: [
       SEATTLE,
       place('ZIP 98101', 'downtown Seattle ZIP area', {
@@ -832,6 +837,13 @@ export const V2_API_SITES: V2ApiSite[] = [
     typed: typedPlaces('60187', WHEATON),
     misspelled: [{ query: 'food napervile', regionId: NAPERVILLE.regionId! }],
     notPlaces: [],
+    typedCountyAndStreet: [
+      { query: 'food in DuPage County', regionId: 'county:17043' },
+      {
+        query: 'food 421 N County Farm Rd Wheaton IL',
+        regionId: WHEATON.regionId!,
+      },
+    ],
     areas: [
       WHEATON,
       place('ZIP 60187', 'Wheaton ZIP area', { regionId: 'zip:60187' }),
@@ -858,6 +870,13 @@ export const V2_API_SITES: V2ApiSite[] = [
     typed: typedPlaces('23219', RICHMOND),
     misspelled: [{ query: 'food richmnd', regionId: RICHMOND.regionId! }],
     notPlaces: ['Roanoke School'],
+    typedCountyAndStreet: [
+      { query: 'food in Highland County', regionId: 'county:51091' },
+      {
+        query: 'food 900 E Broad St Richmond VA',
+        regionId: RICHMOND.regionId!,
+      },
+    ],
     areas: [
       RICHMOND,
       place('ZIP 23219', 'downtown Richmond ZIP area', {
@@ -878,3 +897,13 @@ export const V2_API_SITES: V2ApiSite[] = [
     topics: V2_TOPICS,
   },
 ];
+
+export const v2ApiSitesOn = (env: TenantEnv): V2ApiSite[] =>
+  V2_API_SITES.filter((site) => TENANT_FIXTURES[site.key].version2Enabled[env]);
+
+export const v2EnabledTenantsWithoutApiSite = (env: TenantEnv): TenantKey[] =>
+  (Object.keys(TENANT_FIXTURES) as TenantKey[]).filter(
+    (key) =>
+      TENANT_FIXTURES[key].version2Enabled[env] &&
+      !V2_API_SITES.some((site) => site.key === key),
+  );

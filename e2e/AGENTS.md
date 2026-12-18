@@ -419,7 +419,7 @@ only, never production**, so customers never see test-account activity.
 ## v2 search API tests
 
 `search-v2-api.spec.ts` (project `v2-api`) calls `/api/v2-search` on the dev
-sites in `V2_API_SITES` (`fixtures/tenants.ts`). No browser. It runs
+sites whose `version2Enabled.dev` is on (`v2ApiSitesOn` in `fixtures/tenants.ts`). No browser. It runs
 in the `Run E2E Test` workflow: each cell checks only its own site
 (`E2E_TENANT_KEY`), and v1 sites and prod cells have no v2 API tests. Without
 `E2E_TENANT_KEY` it checks every listed site. A listed site that answers 404 or
