@@ -33,6 +33,8 @@ const tenant = getCurrentTenant();
 const areas = tenant.areaSearch;
 const region = areas.city ?? areas.zip;
 
+const PHONE_VIEWPORT = { width: 390, height: 844 };
+const DESKTOP_VIEWPORT = { width: 1280, height: 800 };
 const RADIUS_YELLOW = 'rgb(234, 179, 8)';
 const V2_RADIUS_KNOWN_FAILURE =
   'known failure: the v2 radius outline is blue, not yellow (Norse PR #1451, step v2-wide-preview-2 item 7)';
@@ -105,6 +107,10 @@ async function pickPlace(
     timeout: AUTOCOMPLETE_TIMEOUT_MS,
   });
   await option.first().click();
+  await finishLocationPick(page);
+}
+
+async function finishLocationPick(page: Page) {
   if (!isV2SearchEnabled()) {
     await submitSearchDialog(page);
     return;
@@ -142,11 +148,15 @@ async function searchFromMyLocation(page: Page, context: BrowserContext) {
   await context.grantPermissions(['geolocation'], {
     origin: new URL(page.url()).origin,
   });
+  await page.setViewportSize(PHONE_VIEWPORT);
   await openLocationInput(page);
   await page.getByRole('button', { name: /use my location/i }).click();
+  await finishLocationPick(page);
   await expectPageUrl(page, (url) => url.searchParams.has('coords'), {
     timeout: SEARCH_NAV_TIMEOUT_MS,
   });
+  await page.setViewportSize(DESKTOP_VIEWPORT);
+  await waitForSearchResultsSettled(page);
   return deviceAt;
 }
 
