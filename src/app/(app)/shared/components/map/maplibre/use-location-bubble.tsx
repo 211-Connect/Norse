@@ -32,7 +32,9 @@ export function useLocationBubble(
 
     const remove = () => shownRef.current?.remove();
     const offer = (event: MapMouseEvent) => {
+      const wasOpen = shownRef.current?.isOpen() ?? false;
       remove();
+      if (wasOpen) return;
       const isBareMap =
         event.originalEvent.target === map.getCanvas() &&
         !openCardRef.current?.isOpen() &&
@@ -70,6 +72,12 @@ export function useLocationBubble(
       shownRef.current = popup;
       setBubble({ coordinates, element, popup });
     };
+    const onPointerDownOutside = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (!target || map.getContainer().contains(target)) return;
+      if (shownRef.current?.getElement()?.contains(target)) return;
+      remove();
+    };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') remove();
     };
@@ -78,11 +86,13 @@ export function useLocationBubble(
     map.on('dblclick', remove);
     map.on('movestart', remove);
     document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('pointerdown', onPointerDownOutside);
     return () => {
       map.off('click', offer);
       map.off('dblclick', remove);
       map.off('movestart', remove);
       document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('pointerdown', onPointerDownOutside);
       remove();
     };
   }, [isMapLoaded, isOffered]);
