@@ -1,20 +1,25 @@
-import type { Page } from '@playwright/test';
+import type { BrowserContext, Page } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
 import { getCurrentTenant } from './fixtures/tenants';
 import {
-  chooseLocationFromSearchPage,
   clickUntilSearchDialogOpens,
   expect,
   expectPageUrl,
   getLocationBelowSearch,
+  isSearchResultsListUrl,
   isV2SearchEnabled,
   LOCALE,
   submitSearchDialog,
   test,
   waitForSearchResultsSettled,
 } from './helpers';
-import { SEARCH_NAV_TIMEOUT_MS, UI_SHELL_TIMEOUT_MS } from './timeouts';
+import {
+  AUTOCOMPLETE_TIMEOUT_MS,
+  PRESENCE_PROBE_TIMEOUT_MS,
+  SEARCH_NAV_TIMEOUT_MS,
+  UI_SHELL_TIMEOUT_MS,
+} from './timeouts';
 
 /**
  * The map outlines what was searched: a point (the visitor's own location)
@@ -54,12 +59,6 @@ async function openBroadSearch(page: Page) {
   await waitForSearchResultsSettled(page);
 }
 
-async function pickAddress(page: Page) {
-  await chooseLocationFromSearchPage(page, areas.address);
-  await submitSearchDialog(page);
-  await expectPageUrl(page, (url) => url.searchParams.has('coords'));
-}
-
 function coordsOf(page: Page) {
   const [longitude, latitude] = (param(page, 'coords') ?? '')
     .split(',')
@@ -67,24 +66,83 @@ function coordsOf(page: Page) {
   return { longitude, latitude };
 }
 
-async function searchFromMyLocation(
+const locationButton = (page: Page) =>
+  isV2SearchEnabled()
+    ? page
+        .getByRole('button', { name: /^(add your location|change location)/i })
+        .first()
+    : getLocationBelowSearch(page);
+
+async function openLocationInput(page: Page) {
+  const button = locationButton(page);
+  if (!isV2SearchEnabled()) {
+    await clickUntilSearchDialogOpens(page, button);
+    return;
+  }
+  const locationInput = page.locator('#location-input');
+  await expect(async () => {
+    if (!(await locationInput.isVisible())) {
+      await button.click({ timeout: PRESENCE_PROBE_TIMEOUT_MS });
+    }
+    await expect(locationInput).toBeVisible({
+      timeout: PRESENCE_PROBE_TIMEOUT_MS,
+    });
+  }).toPass({ timeout: UI_SHELL_TIMEOUT_MS });
+}
+
+async function pickPlace(
   page: Page,
-  context: import('@playwright/test').BrowserContext,
+  { typed, suggestion }: { typed: string; suggestion: string },
 ) {
-  await openBroadSearch(page);
-  await pickAddress(page);
-  const deviceAt = coordsOf(page);
-  await page.goto(searchUrl({ query: tenant.broadQuery, query_type: 'text' }), {
-    waitUntil: 'domcontentloaded',
+  await openLocationInput(page);
+  const locationInput = page.locator('#location-input');
+  await locationInput.fill(typed);
+  const option = page
+    .getByTestId('autocomplete-listbox')
+    .getByTestId('autocomplete-option')
+    .filter({ hasText: suggestion });
+  await expect(option.first()).toBeVisible({
+    timeout: AUTOCOMPLETE_TIMEOUT_MS,
   });
+  await option.first().click();
+  if (!isV2SearchEnabled()) {
+    await submitSearchDialog(page);
+    return;
+  }
+  const skipQuestions = page.getByTestId('guide-see-results');
+  await expect
+    .poll(
+      async () =>
+        isSearchResultsListUrl(new URL(page.url())) ||
+        (await skipQuestions.isVisible()),
+      { timeout: SEARCH_NAV_TIMEOUT_MS },
+    )
+    .toBe(true);
+  if (await skipQuestions.isVisible()) await skipQuestions.click();
+  await expectPageUrl(page, isSearchResultsListUrl);
   await waitForSearchResultsSettled(page);
+}
+
+async function forgetSavedLocation(page: Page, context: BrowserContext) {
+  await context.clearCookies();
+  await page.evaluate(() => window.localStorage.clear());
+}
+
+async function searchFromMyLocation(page: Page, context: BrowserContext) {
+  await openBroadSearch(page);
+  await pickPlace(page, areas.address);
+  await expectPageUrl(page, (url) => url.searchParams.has('coords'));
+  const deviceAt = coordsOf(page);
+
+  await forgetSavedLocation(page, context);
+  await openBroadSearch(page);
   expect(param(page, 'coords')).toBeNull();
 
   await context.setGeolocation(deviceAt);
   await context.grantPermissions(['geolocation'], {
     origin: new URL(page.url()).origin,
   });
-  await clickUntilSearchDialogOpens(page, getLocationBelowSearch(page));
+  await openLocationInput(page);
   await page.getByRole('button', { name: /use my location/i }).click();
   await expectPageUrl(page, (url) => url.searchParams.has('coords'), {
     timeout: SEARCH_NAV_TIMEOUT_MS,
@@ -213,8 +271,7 @@ test.describe('Map outline of a searched town or ZIP', () => {
     page,
   }) => {
     await openBroadSearch(page);
-    await chooseLocationFromSearchPage(page, region);
-    await submitSearchDialog(page);
+    await pickPlace(page, region);
     await expectPageUrl(
       page,
       (url) => url.searchParams.get('region') === region.regionId,
