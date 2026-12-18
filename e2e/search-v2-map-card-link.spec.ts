@@ -389,6 +389,27 @@ test.describe('v2 map and cards: hover, click, bare map (walk 4)', () => {
       .not.toBe(coords);
   });
 
+  test('4.10 a card click away from the first view offers Recenter, and Recenter goes back to the first view', async ({
+    page,
+  }) => {
+    await openResults(page);
+    await expect
+      .poll(() => getSearchMapView(page), { timeout: ASYNC_UI_TIMEOUT_MS })
+      .not.toMatch(/^0\.0+ 0\.0+/);
+    const first = await restingView(page);
+    const card = cards(page).nth(2);
+    await dragPinOutOfView(page, card);
+    await description(card).click();
+    await restingView(page);
+    const recenter = page.getByTestId('map-recenter');
+    await expect(recenter).toBeVisible();
+    await recenter.click();
+    await expect(recenter).toBeHidden();
+    await expect
+      .poll(() => getSearchMapView(page), { timeout: ASYNC_UI_TIMEOUT_MS })
+      .toBe(first);
+  });
+
   test('4.12 a click just beside a pin opens the pin, not "add your location"', async ({
     page,
   }) => {
