@@ -610,10 +610,15 @@ export async function loadNextResults(page: Page) {
   if (isV2SearchEnabled()) {
     const cards = page.getByTestId('resource-link');
     const before = await cards.count();
-    await page.getByTestId('load-more').getByRole('button').click();
-    await expect
-      .poll(() => cards.count(), { timeout: SEARCH_NAV_TIMEOUT_MS })
-      .toBeGreaterThan(before);
+    const button = page.getByTestId('load-more').getByRole('button');
+    // The next page can also start loading when the button scrolls into view:
+    // then the button is disabled and detached, and the cards grow without a click.
+    await expect(async () => {
+      if (await button.isEnabled().catch(() => false)) {
+        await button.click({ timeout: PRESENCE_PROBE_TIMEOUT_MS });
+      }
+      expect(await cards.count()).toBeGreaterThan(before);
+    }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
     return;
   }
   const pageNumber = (url: URL) => Number(url.searchParams.get('page') ?? '1');
