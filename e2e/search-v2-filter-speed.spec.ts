@@ -52,14 +52,10 @@ for (const viewport of [
     }) => {
       await page.route(/^(tel|sms):/, (route) => route.abort());
       await page.goto(searchUrl(`query=food&${PLACE}`));
-      test.skip(
-        !(await page
-          .getByTestId('search-inline-input')
-          .waitFor({ timeout: SEARCH_NAV_TIMEOUT_MS })
-          .then(() => true)
-          .catch(() => false)),
-        'tenant has no v2 search',
-      );
+      await expect(
+        page.getByTestId('search-inline-input'),
+        'v2 search is on for this site, but this control is missing',
+      ).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
       const openFilters = page.getByRole('button', {
         name: /^(sort and )?filter$/i,
       });

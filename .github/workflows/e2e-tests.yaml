@@ -113,7 +113,7 @@ jobs:
       matrix: ${{ fromJson(needs.select-matrix.outputs.matrix) }}
 
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
 
     env:
       CI: true
@@ -170,8 +170,29 @@ jobs:
             --project=ai-classification \
             --project=mboa-qa-checklist \
             --project=dev-access-gate \
-            --project=cms \
-            --project=v2-api
+            --project=cms
+
+      # The v2 projects (`v2-*`, the API checks and the v2 browser tests) exist
+      # only on a site whose fixture has v2 on (playwright.config.ts); on a v1
+      # site only the guard and the API project load. Runs even when the suite
+      # failed, before the Arcjet step.
+      - name: Run v2 search tests
+        if: success() || failure()
+        env:
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report-v2
+          PLAYWRIGHT_JSON_OUTPUT_NAME: v2-results.json
+        run: npx playwright test --project='v2-*' --workers=2 --reporter=list,html,json
+
+      - name: Check that v2 browser tests ran
+        if: success() || failure()
+        run: |
+          listed=$(jq '[.. | objects | select(has("projectName") and has("results")) | select(.projectName != "v2-site-guard" and .projectName != "v2-api")] | length' v2-results.json)
+          ran=$(jq '[.. | objects | select(has("projectName") and has("results")) | select(.projectName != "v2-site-guard" and .projectName != "v2-api") | select(.status != "skipped")] | length' v2-results.json)
+          echo "v2 browser tests listed: $listed, ran: $ran"
+          if [ "$listed" -gt 0 ] && [ "$ran" -eq 0 ]; then
+            echo "::error::A v2 site ran no v2 browser test (all skipped)."
+            exit 1
+          fi
 
       # Last, and even when the suite failed: its rate-limit test leaves this
       # runner's IP denied for a while (the suite itself bypasses Arcjet, so
@@ -192,5 +213,6 @@ jobs:
           path: |
             playwright-report/
             playwright-report-arcjet/
+            playwright-report-v2/
           if-no-files-found: ignore
           retention-days: 30

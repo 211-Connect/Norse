@@ -18,14 +18,10 @@ const LONG_ALERT =
 
 async function openHome(page: import('@playwright/test').Page) {
   await page.goto(pageUrl(''), { waitUntil: 'domcontentloaded' });
-  test.skip(
-    !(await page
-      .getByTestId('search-trigger')
-      .waitFor({ timeout: UI_SHELL_TIMEOUT_MS })
-      .then(() => true)
-      .catch(() => false)),
-    'tenant has no v2 home search',
-  );
+  await expect(
+    page.getByTestId('search-trigger'),
+    'v2 search is on for this site, but this control is missing',
+  ).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
 }
 
 async function firstAlert(page: import('@playwright/test').Page) {

@@ -21,13 +21,10 @@ for (const viewport of [
     }) => {
       await page.goto(url(`search?query=housing&refine=1&${PLACE}`));
       const guide = page.getByTestId('search-dialog');
-      test.skip(
-        !(await guide
-          .waitFor({ timeout: SEARCH_NAV_TIMEOUT_MS })
-          .then(() => true)
-          .catch(() => false)),
-        'tenant has no v2 search',
-      );
+      await expect(
+        guide,
+        'v2 search is on for this site, but this control is missing',
+      ).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
       await expect
         .poll(() => guide.evaluate((el) => el.contains(document.activeElement)))
         .toBe(true);
