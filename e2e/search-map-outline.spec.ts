@@ -1,9 +1,14 @@
-import type { Browser, Page } from '@playwright/test';
+import type { APIRequestContext, Browser, Page } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
 import { getCurrentTenant } from './fixtures/tenants';
 import {
   clickUntilSearchDialogOpens,
+  boundsOfGeometry,
+  readSearchOutlines,
+  type LonLatBounds,
+  type SearchOutlines,
+  vertexDistancesInMiles,
   expect,
   newBypassContext,
   expectPageUrl,
@@ -36,9 +41,15 @@ const region = areas.city ?? areas.zip;
 
 const MOBILE_USER_AGENT =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
-const RADIUS_YELLOW = 'rgb(234, 179, 8)';
+const PHONE_MAX_WIDTH = 768;
+const PHONE_RADIUS_MILES = '10';
+const PHONE_VIEWPORT = { width: 390, height: 844 };
+const SHAPE_TOLERANCE_DEGREES = 1e-4;
+const RADIUS_YELLOW = '#eab308';
+const REGION_BLUE = '#2563eb';
+const REACH_BLUE = '#60a5fa';
 const V2_RADIUS_KNOWN_FAILURE =
-  'known failure: the v2 radius outline is blue, not yellow (Norse PR #1451, step v2-wide-preview-2 item 7)';
+  'known failure: the v2 radius outline on the map layer is #60a5fa (light blue), not yellow #eab308 (Norse PR #1451, step v2-wide-preview-2 item 7)';
 
 function searchUrl(params: Record<string, string>): string {
   const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
@@ -82,7 +93,7 @@ async function openLocationInput(page: Page) {
     await clickUntilSearchDialogOpens(page, button);
     return;
   }
-  const locationInput = page.locator('#location-input');
+  const locationInput = page.locator('#location-input:visible').first();
   await expect(async () => {
     if (!(await locationInput.isVisible())) {
       await button.click({ timeout: PRESENCE_PROBE_TIMEOUT_MS });
@@ -98,7 +109,7 @@ async function pickPlace(
   { typed, suggestion }: { typed: string; suggestion: string },
 ) {
   await openLocationInput(page);
-  const locationInput = page.locator('#location-input');
+  const locationInput = page.locator('#location-input:visible').first();
   await locationInput.fill(typed);
   const option = page
     .getByTestId('autocomplete-listbox')
@@ -130,7 +141,11 @@ async function finishLocationPick(page: Page) {
   await waitForSearchResultsSettled(page);
 }
 
-async function searchFromMyLocation(browser: Browser, page: Page) {
+async function searchFromMyLocation(
+  browser: Browser,
+  page: Page,
+  viewport?: { width: number; height: number },
+) {
   await openBroadSearch(page);
   await pickPlace(page, areas.address);
   await expectPageUrl(page, (url) => url.searchParams.has('coords'));
@@ -140,6 +155,7 @@ async function searchFromMyLocation(browser: Browser, page: Page) {
     userAgent: MOBILE_USER_AGENT,
     geolocation: deviceAt,
     permissions: ['geolocation'],
+    ...(viewport && { viewport, isMobile: true, hasTouch: true }),
   });
   const devicePage = await context.newPage();
   await openBroadSearch(devicePage);
@@ -154,6 +170,30 @@ async function searchFromMyLocation(browser: Browser, page: Page) {
   return { context, devicePage, deviceAt };
 }
 
+const POINT = {
+  location: '600 4th Ave, Seattle',
+  coords: '-122.33008,47.603859',
+};
+
+async function openPointSearch(page: Page, distance?: string) {
+  await page.goto(
+    searchUrl({
+      query: tenant.broadQuery,
+      query_type: 'text',
+      location: POINT.location,
+      coords: POINT.coords,
+      ...(distance && { distance }),
+    }),
+    { waitUntil: 'domcontentloaded' },
+  );
+  await waitForSearchResultsSettled(page);
+}
+
+const POINT_CENTRE = {
+  longitude: Number(POINT.coords.split(',')[0]),
+  latitude: Number(POINT.coords.split(',')[1]),
+};
+
 async function withDevicePage(
   browser: Browser,
   seedPage: Page,
@@ -161,10 +201,12 @@ async function withDevicePage(
     page: Page,
     deviceAt: { longitude: number; latitude: number },
   ) => Promise<void>,
+  viewport?: { width: number; height: number },
 ) {
   const { context, devicePage, deviceAt } = await searchFromMyLocation(
     browser,
     seedPage,
+    viewport,
   );
   try {
     await body(devicePage, deviceAt);
@@ -184,6 +226,17 @@ async function radiusOptions(page: Page): Promise<string[]> {
   return miles;
 }
 
+async function firstRadii(page: Page, count: number): Promise<string[]> {
+  const radii = (await radiusOptions(page))
+    .map(Number)
+    .filter((miles) => miles > 0)
+    .sort((a, b) => a - b)
+    .slice(0, count)
+    .map(String);
+  expect(radii, `${count} radius options above "Any"`).toHaveLength(count);
+  return radii;
+}
+
 async function pickRadius(page: Page, miles: string) {
   await distanceSelect(page).click();
   await page
@@ -197,8 +250,18 @@ async function pickRadius(page: Page, miles: string) {
   await waitForSearchResultsSettled(page);
 }
 
-const radiusSwatch = (page: Page) =>
-  page.getByTestId('map-legend-radius').locator('span.border-dashed').first();
+async function showMap(page: Page) {
+  if (page.viewportSize()!.width >= PHONE_MAX_WIDTH) return;
+  const toggle = page.getByTestId('results-view-toggle');
+  await expect(toggle).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
+  await expect(async () => {
+    const button = toggle.getByRole('button', { name: 'Map' });
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'true', {
+      timeout: PRESENCE_PROBE_TIMEOUT_MS,
+    });
+  }).toPass({ timeout: UI_SHELL_TIMEOUT_MS });
+}
 
 async function openLegend(page: Page) {
   const legend = page.getByTestId('map-legend');
@@ -211,89 +274,193 @@ async function openLegend(page: Page) {
   await expect(legend).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
 }
 
-async function drawnZoom(page: Page) {
-  return Number((await searchMap(page).getAttribute('data-zoom')) ?? NaN);
+type Point = { longitude: number; latitude: number };
+
+async function expectRadiusLayer(page: Page, miles: string, centre: Point) {
+  const distances = async () => {
+    const { area } = await readSearchOutlines(page);
+    return area
+      ? vertexDistancesInMiles(area.geometry, centre)
+      : { min: NaN, max: NaN };
+  };
+  const expected = Number(miles);
+  await expect
+    .poll(async () => (await distances()).max / expected, {
+      timeout: UI_SHELL_TIMEOUT_MS,
+      message: `the farthest point of the drawn circle is ${miles} mi from the person`,
+    })
+    .toBeCloseTo(1, 1);
+  await expect
+    .poll(async () => (await distances()).min / expected, {
+      timeout: UI_SHELL_TIMEOUT_MS,
+      message: `the nearest point of the drawn circle is ${miles} mi from the person`,
+    })
+    .toBeCloseTo(1, 1);
+  const { area } = await readSearchOutlines(page);
+  expect(area!.dash, 'the circle is dashed').toBeTruthy();
 }
 
+const radiusShown = (page: Page) =>
+  expect(searchMap(page)).toHaveAttribute('data-search-radius', 'shown', {
+    timeout: UI_SHELL_TIMEOUT_MS,
+  });
+
 test.describe('Map outline of a radius around the visitor’s location', () => {
-  test('a radius draws a circle around the point, and a new radius redraws it', async ({
+  test('a radius draws a circle of the picked size around the point, and a new radius redraws it', async ({
     browser,
     page: seedPage,
   }) => {
     await withDevicePage(browser, seedPage, async (page, deviceAt) => {
-      const coords = coordsOf(page);
-      expect(coords.longitude).toBeCloseTo(deviceAt.longitude, 2);
-      expect(coords.latitude).toBeCloseTo(deviceAt.latitude, 2);
-
-      const [smaller, larger] = (await radiusOptions(page))
-        .map(Number)
-        .filter((miles) => miles > 0)
-        .sort((a, b) => a - b)
-        .slice(0, 2)
-        .map(String);
-      expect(smaller, 'two radius options above "Any"').toBeTruthy();
-      expect(larger, 'two radius options above "Any"').toBeTruthy();
+      const centre = coordsOf(page);
+      expect(centre.longitude).toBeCloseTo(deviceAt.longitude, 2);
+      expect(centre.latitude).toBeCloseTo(deviceAt.latitude, 2);
+      const [smaller, larger] = await firstRadii(page, 2);
 
       await pickRadius(page, smaller);
-      await expect(searchMap(page)).toHaveAttribute(
-        'data-search-radius',
-        'shown',
-        { timeout: UI_SHELL_TIMEOUT_MS },
-      );
+      await radiusShown(page);
       await expect(searchMap(page)).not.toHaveAttribute(
         'data-search-area',
         'shown',
       );
       await openLegend(page);
       await expect(page.getByTestId('map-legend-radius')).toContainText(
-        smaller,
+        new RegExp(`\\b${smaller}\\b`),
       );
       await expect(page.getByTestId('map-user-location')).toBeAttached({
         timeout: UI_SHELL_TIMEOUT_MS,
       });
-      const zoomAtSmaller = await drawnZoom(page);
-      expect(zoomAtSmaller).toBeGreaterThan(0);
+      await expectRadiusLayer(page, smaller, centre);
 
       await pickRadius(page, larger);
-      await expect(searchMap(page)).toHaveAttribute(
-        'data-search-radius',
-        'shown',
-        { timeout: UI_SHELL_TIMEOUT_MS },
+      await expect(page.getByTestId('map-legend-radius')).toContainText(
+        new RegExp(`\\b${larger}\\b`),
       );
-      await expect(page.getByTestId('map-legend-radius')).toContainText(larger);
       expect(param(page, 'coords')).toBe(
-        `${coords.longitude},${coords.latitude}`,
+        `${centre.longitude},${centre.latitude}`,
       );
-      await expect
-        .poll(() => drawnZoom(page), { timeout: UI_SHELL_TIMEOUT_MS })
-        .toBeLessThan(zoomAtSmaller);
+      await expectRadiusLayer(page, larger, centre);
     });
   });
 
-  test('the radius outline is yellow', async ({ browser, page: seedPage }) => {
-    await withDevicePage(browser, seedPage, async (page) => {
-      const [miles] = (await radiusOptions(page))
-        .map(Number)
-        .filter((value) => value > 0)
-        .map(String);
-      expect(miles, 'a radius option above "Any"').toBeTruthy();
-      await pickRadius(page, miles);
-      await expect(searchMap(page)).toHaveAttribute(
-        'data-search-radius',
-        'shown',
-        { timeout: UI_SHELL_TIMEOUT_MS },
-      );
-      await openLegend(page);
-      await expect(radiusSwatch(page)).toBeVisible();
+  test('the circle survives a reload', async ({ page }) => {
+    await openPointSearch(page);
+    const [miles] = await firstRadii(page, 1);
+    await pickRadius(page, miles);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await waitForSearchResultsSettled(page);
+    await radiusShown(page);
+    await expectRadiusLayer(page, miles, POINT_CENTRE);
+  });
 
-      test.fail(isV2SearchEnabled(), V2_RADIUS_KNOWN_FAILURE);
-      await expect(radiusSwatch(page)).toHaveCSS(
-        'border-top-color',
-        RADIUS_YELLOW,
-      );
+  test.describe('on a phone', () => {
+    test.use({ viewport: PHONE_VIEWPORT, isMobile: true, hasTouch: true });
+
+    test('the circle is the picked size too', async ({ page }) => {
+      await openPointSearch(page, PHONE_RADIUS_MILES);
+      await showMap(page);
+      await radiusShown(page);
+      await expectRadiusLayer(page, PHONE_RADIUS_MILES, POINT_CENTRE);
     });
+  });
+
+  test('the radius outline is yellow', async ({ page }) => {
+    await openPointSearch(page);
+    const [miles] = await firstRadii(page, 1);
+    await pickRadius(page, miles);
+    await radiusShown(page);
+    await expectRadiusLayer(page, miles, POINT_CENTRE);
+    const { area } = await readSearchOutlines(page);
+
+    test.fail(isV2SearchEnabled(), V2_RADIUS_KNOWN_FAILURE);
+    expect(area!.color.toLowerCase(), 'the line colour of the map layer').toBe(
+      RADIUS_YELLOW,
+    );
   });
 });
+
+async function regionGeometry(
+  request: APIRequestContext,
+  regionId: string,
+  distance?: string,
+) {
+  const query = new URLSearchParams({ id: regionId, locale: LOCALE });
+  if (distance) query.set('distance', distance);
+  const response = await request.get(`/api/region-area?${query}`);
+  expect(response.ok(), 'the area outline answers').toBe(true);
+  return boundsOfGeometry(await response.json());
+}
+
+function expectSameBox(
+  label: string,
+  actual: LonLatBounds,
+  expected: LonLatBounds,
+) {
+  for (const side of ['west', 'south', 'east', 'north'] as const) {
+    expect(actual[side], `${label}: ${side}`).toBeCloseTo(
+      expected[side],
+      Math.round(-Math.log10(SHAPE_TOLERANCE_DEGREES)),
+    );
+  }
+}
+
+function expectInside(
+  label: string,
+  inner: LonLatBounds,
+  view: SearchOutlines['view'],
+) {
+  const [west, south, east, north] = view;
+  expect(inner.west, `${label} west edge in view`).toBeGreaterThanOrEqual(west);
+  expect(inner.south, `${label} south edge in view`).toBeGreaterThanOrEqual(
+    south,
+  );
+  expect(inner.east, `${label} east edge in view`).toBeLessThanOrEqual(east);
+  expect(inner.north, `${label} north edge in view`).toBeLessThanOrEqual(north);
+}
+
+async function openRegionSearch(
+  page: Page,
+  outline: LonLatBounds,
+  extra: Record<string, string> = {},
+) {
+  const centre = [
+    (outline.west + outline.east) / 2,
+    (outline.south + outline.north) / 2,
+  ].join(',');
+  await page.goto(
+    searchUrl({
+      query: tenant.broadQuery,
+      query_type: 'text',
+      location: region.suggestion,
+      coords: centre,
+      region: region.regionId,
+      ...extra,
+    }),
+    { waitUntil: 'domcontentloaded' },
+  );
+  await waitForSearchResultsSettled(page);
+  await showMap(page);
+  await expect(searchMap(page)).toHaveAttribute('data-search-area', 'shown', {
+    timeout: UI_SHELL_TIMEOUT_MS,
+  });
+}
+
+async function readSettledOutlines(page: Page) {
+  let last = '';
+  let outlines: SearchOutlines | null = null;
+  await expect
+    .poll(
+      async () => {
+        outlines = await readSearchOutlines(page);
+        const now = JSON.stringify(outlines.view);
+        const stable = now === last;
+        last = now;
+        return stable && outlines.area !== null;
+      },
+      { timeout: UI_SHELL_TIMEOUT_MS, intervals: [500] },
+    )
+    .toBe(true);
+  return outlines!;
+}
 
 test.describe('Map outline of a searched town or ZIP', () => {
   test('a Region search draws the Region outline and no radius circle', async ({
@@ -320,4 +487,101 @@ test.describe('Map outline of a searched town or ZIP', () => {
     );
     await expect(page.getByTestId('map-legend-radius')).toHaveCount(0);
   });
+
+  for (const viewport of [null, PHONE_VIEWPORT]) {
+    test.describe(viewport ? 'on a phone' : 'on a computer', () => {
+      if (viewport) test.use({ viewport, isMobile: true, hasTouch: true });
+
+      test('the outline layer is the Region’s own shape, blue, and whole in view', async ({
+        page,
+        request,
+      }) => {
+        const outline = await regionGeometry(request, region.regionId);
+        await openRegionSearch(page, outline);
+        const { area, reach, view } = await readSettledOutlines(page);
+
+        expectSameBox(
+          'the drawn outline',
+          boundsOfGeometry(area!.geometry),
+          outline,
+        );
+        expect(area!.color.toLowerCase(), 'line colour of the outline').toBe(
+          REGION_BLUE,
+        );
+        expect(area!.dash, 'the outline is solid').toBeUndefined();
+        expect(reach, 'no band without a distance').toBeNull();
+        expectInside('the outline', outline, view);
+      });
+
+      test('the outline is whole after a reload', async ({ page, request }) => {
+        const outline = await regionGeometry(request, region.regionId);
+        await openRegionSearch(page, outline);
+        await page.reload({ waitUntil: 'domcontentloaded' });
+        await showMap(page);
+        const { area, view } = await readSettledOutlines(page);
+
+        expectSameBox(
+          'the drawn outline',
+          boundsOfGeometry(area!.geometry),
+          outline,
+        );
+        expectInside('the outline', outline, view);
+      });
+
+      test('within N miles keeps the outline and adds a band past it', async ({
+        page,
+        request,
+      }) => {
+        const miles = 10;
+        const outline = await regionGeometry(request, region.regionId);
+        const reachWanted = await regionGeometry(
+          request,
+          region.regionId,
+          String(miles),
+        );
+        await openRegionSearch(page, outline, { distance: String(miles) });
+        const { area, reach } = await readSettledOutlines(page);
+
+        expectSameBox(
+          'the outline stays',
+          boundsOfGeometry(area!.geometry),
+          outline,
+        );
+        expect(area!.color.toLowerCase()).toBe(REGION_BLUE);
+        expect(reach, 'a band is drawn').not.toBeNull();
+        const band = boundsOfGeometry(reach!.geometry);
+        expectSameBox('the band', band, reachWanted);
+        expect(reach!.color.toLowerCase(), 'line colour of the band').toBe(
+          REACH_BLUE,
+        );
+        expect(reach!.dash, 'the band is dashed').toBeTruthy();
+
+        const middle = (outline.north + outline.south) / 2;
+        const degreesPerMile = 1 / 69;
+        const lonPerMile = degreesPerMile / Math.cos((middle * Math.PI) / 180);
+        const past = {
+          west: outline.west - band.west,
+          east: band.east - outline.east,
+          south: outline.south - band.south,
+          north: band.north - outline.north,
+        };
+        expect(past.west, 'band past the west edge').toBeGreaterThan(
+          miles * lonPerMile * 0.5,
+        );
+        expect(past.east, 'band past the east edge').toBeGreaterThan(
+          miles * lonPerMile * 0.5,
+        );
+        expect(past.south, 'band past the south edge').toBeGreaterThan(
+          miles * degreesPerMile * 0.5,
+        );
+        expect(past.north, 'band past the north edge').toBeGreaterThan(
+          miles * degreesPerMile * 0.5,
+        );
+        await expect(searchMap(page)).not.toHaveAttribute(
+          'data-search-radius',
+          'shown',
+        );
+      });
+    });
+  }
 });
