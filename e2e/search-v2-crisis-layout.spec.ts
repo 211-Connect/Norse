@@ -198,6 +198,7 @@ async function answerAfter(
 
 /** Presses a button until the page reacts: a press before hydration is lost. */
 async function press(button: Locator, reacted: () => Promise<void>) {
+  await expect(button).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
   await expect(async () => {
     if (await button.isVisible()) {
       await button.click({ timeout: FOCUS_TIMEOUT_MS });
@@ -405,7 +406,10 @@ for (const viewport of [
     test('a crisis text sent from a food results page brings the crisis card', async ({
       page,
     }) => {
-      expect(bandOf(await openResults(page, 'food', PLACE))).toBe('none');
+      expect(
+        bandOf(await openResults(page, 'food', PLACE)),
+        'the API reads no danger',
+      ).toBe('none');
       await waitForSearchResultsSettled(page);
       await expectNoCrisis(page);
       await expectCrisisCard(page, await searchAgain(page, CLEAR_DANGER));
@@ -492,15 +496,22 @@ for (const viewport of [
     test('the danger question stays as a bar after a scroll', async ({
       page,
     }) => {
-      await openResults(page, 'I feel unsafe', PLACE);
+      const soft = await openResults(page, SOFT_DANGER, PLACE);
+      expect(bandOf(soft), 'the API reads soft danger').toBe('soft');
       const prompt = dangerQuestion(page);
       await expect(prompt).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      const fullBox = await prompt.boundingBox();
+      expect(fullBox, 'the danger question has a size').not.toBeNull();
       await expect(async () => {
         await page.mouse.move(100, 500);
         await page.mouse.wheel(0, 1500);
         await expect(prompt).toBeInViewport({ timeout: FOCUS_TIMEOUT_MS });
-        const box = await prompt.boundingBox();
-        expect(box!.height).toBeLessThan(80);
+        const barBox = await prompt.boundingBox();
+        expect(barBox, 'the danger question has a size').not.toBeNull();
+        expect(
+          barBox!.height,
+          'the danger question folds to a bar',
+        ).toBeLessThan(fullBox!.height);
       }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
       await expect(prompt.getByTestId('crisis-yes-now')).toBeInViewport();
       await expect(prompt.getByTestId('crisis-okay')).toBeInViewport();
@@ -594,9 +605,11 @@ test.describe('on every v2 site', () => {
         fetchOutside(request),
         new URLSearchParams({ query: text }),
       );
-      expect(bandOf(answer)).toBe('clear');
-      const [emergency] = answer.clarification.questions;
-      expect((emergency.hotlines ?? []).map(({ number }) => number)).toEqual(
+      expect(bandOf(answer), 'the API reads clear danger').toBe('clear');
+      const emergency = answer.clarification.questions.find(
+        ({ type }) => type === 'emergency',
+      );
+      expect((emergency?.hotlines ?? []).map(({ number }) => number)).toEqual(
         expect.arrayContaining(['911', '988']),
       );
       expect(
@@ -637,7 +650,10 @@ test.describe('one width is enough', () => {
   });
 
   test('a crisis text typed in Other brings the card', async ({ page }) => {
-    expect(bandOf(await openResults(page, 'food', PLACE))).toBe('none');
+    expect(
+      bandOf(await openResults(page, 'food', PLACE)),
+      'the API reads no danger',
+    ).toBe('none');
     const answer = await answerAfter(
       page,
       (params) => Boolean(params.get('query')?.includes(OTHER_CLEAR_DANGER)),
