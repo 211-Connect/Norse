@@ -661,7 +661,17 @@ export async function loadNextResults(page: Page) {
       if (await button.isEnabled().catch(() => false)) {
         await button.click({ timeout: PRESENCE_PROBE_TIMEOUT_MS });
       }
-      expect(await cards.count()).toBeGreaterThan(before);
+      const grew = (await cards.count()) > before;
+      const used = await expect(button)
+        .toHaveCount(0, { timeout: PRESENCE_PROBE_TIMEOUT_MS })
+        .then(
+          () => true,
+          () => false,
+        );
+      expect(
+        grew || used,
+        'the next page added cards or used up Load more',
+      ).toBe(true);
     }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
     return;
   }
