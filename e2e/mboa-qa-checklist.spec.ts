@@ -669,7 +669,7 @@ test.describe('MBOA QA checklist', () => {
         await expectKnownProductFault(
           () => expectOpensInNewTab(page, websiteLink),
           'the card Website button opens in the same tab (rel noopener, no target)',
-          /Expected: "_blank"/,
+          /Expected:\s+"_blank"/,
         );
       });
 
