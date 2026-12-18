@@ -6,7 +6,22 @@ import {
   isV2SearchEnabled,
   test,
 } from './helpers';
-import { PAGE_LOAD_TIMEOUT_MS } from './timeouts';
+import { getCurrentTenant } from './fixtures/tenants';
+import { baseURL } from '../playwright.config';
+import { PAGE_LOAD_TIMEOUT_MS, SEARCH_NAV_TIMEOUT_MS } from './timeouts';
+
+const tenant = getCurrentTenant();
+const START = { location: 'Seattle', coords: '-122.3321,47.6062' };
+
+function resultsUrl(): string {
+  const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
+  const url = new URL('en/search', base);
+  url.searchParams.set('query', tenant.broadQuery);
+  url.searchParams.set('query_type', 'text');
+  url.searchParams.set('location', START.location);
+  url.searchParams.set('coords', START.coords);
+  return url.href;
+}
 
 let config: SiteConfig;
 
@@ -173,6 +188,56 @@ test.describe('Page follows the live site settings: whole site', () => {
   });
 });
 
+test.describe('Page follows the live site settings: header and languages', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await goHome(page);
+  });
+
+  test('language menu offers exactly the enabled languages', async ({
+    page,
+  }) => {
+    const locales = config.i18n.locales as string[];
+    const select = page.locator('#app-header').getByRole('combobox');
+    if (locales.length < 2) {
+      await expect(select).toHaveCount(0);
+      return;
+    }
+    await expect(select).toBeVisible({ timeout: PAGE_LOAD_TIMEOUT_MS });
+    await select.click();
+    await expect(page.getByRole('option')).toHaveCount(locales.length);
+  });
+
+  test('feedback link shows in the header exactly when the global flag is on', async ({
+    page,
+  }) => {
+    const feedback = page
+      .locator('#app-header')
+      .locator(`a[href="${config.header.feedbackUrl}"]`);
+    if (config.featureFlags.showFeedbackButtonGlobal) {
+      await expect(feedback.first()).toBeVisible();
+    } else {
+      await expect(feedback).toHaveCount(0);
+    }
+  });
+
+  test('header favorites button uses the configured label when one is set', async ({
+    page,
+  }) => {
+    const label = config.header.favoritesButtonLabel;
+    if (!label) {
+      test.info().annotations.push({
+        type: 'not tested',
+        description: 'No favorites label is set: the app text is a translation',
+      });
+      return;
+    }
+    await expect(
+      page.locator('#app-header').getByText(label, { exact: true }).first(),
+    ).toBeVisible();
+  });
+});
+
 test.describe('Page follows the live site settings: search box', () => {
   test.skip(() => !isV2SearchEnabled(), 'v2 search is off on this site');
 
@@ -190,6 +255,47 @@ test.describe('Page follows the live site settings: search box', () => {
       await expect(input).toHaveAttribute('placeholder', queryInputPlaceholder);
     } else {
       await expect(input).toHaveAttribute('placeholder', /.+/);
+    }
+  });
+});
+
+test.describe('Page follows the live site settings: results page location box', () => {
+  test.skip(() => !isV2SearchEnabled(), 'v2 search is off on this site');
+
+  test.beforeEach(async ({ page }) => {
+    await page.goto(resultsUrl(), { waitUntil: 'domcontentloaded' });
+    await page
+      .getByRole('button', { name: /^(Change location|Add your location)/ })
+      .first()
+      .click({ timeout: SEARCH_NAV_TIMEOUT_MS });
+  });
+
+  test('location box placeholder is the configured one when set', async ({
+    page,
+  }) => {
+    const placeholder = config.search.texts.locationInputPlaceholder;
+    test.skip(!placeholder, 'No location placeholder is set');
+    await page
+      .getByTestId('location-field')
+      .getByTestId('search-clear-btn')
+      .click();
+    await expect(
+      page.getByTestId('location-field').getByRole('combobox'),
+    ).toHaveAttribute('placeholder', placeholder);
+  });
+
+  test('distance control offers the configured radius choices', async ({
+    page,
+  }) => {
+    const miles = (config.search.radiusOptions as { value: number }[]).map(
+      (option) => option.value,
+    );
+    test.skip(miles.length === 0, 'No radius choices are set');
+    await page.locator('#distance-select-trigger').click();
+    for (const value of miles) {
+      await expect(
+        page.getByRole('option', { name: new RegExp(`\\b${value}\\b`) }),
+      ).toHaveCount(1);
     }
   });
 });
