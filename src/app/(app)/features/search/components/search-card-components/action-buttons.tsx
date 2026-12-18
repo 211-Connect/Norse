@@ -175,16 +175,17 @@ export function ActionButtonsComponent({
               resourceData={result}
               variant="highlight"
             >
-              <Link
+              <a
                 href={result.website}
-                aria-label={`${t('call_to_action.view_website')} ${result.name}`}
-                prefetch={false}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`${t('call_to_action.view_website')} ${result.name} ${t('modal.share.opens_in_new_tab')}`}
               >
                 <LinkIcon className="size-4" />{' '}
                 <span className="truncate">
                   {t('call_to_action.view_website')}
                 </span>
-              </Link>
+              </a>
             </ReferralButton>,
             result.website,
           )
