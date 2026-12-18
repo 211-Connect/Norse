@@ -8,7 +8,6 @@ import { FilterGroup } from '../src/app/(app)/features/search/components/filter/
 import { filterView } from '../src/app/(app)/features/search/components/filter/filter-request';
 import { MapLegend } from '../src/app/(app)/features/search/components/map-legend';
 import {
-  SEARCH_REACH_COLOR,
   searchRadiusColor,
 } from '../src/app/(app)/shared/components/map/map-shared';
 
@@ -53,11 +52,11 @@ test('v2: the legend sits at the bottom left', () => {
   assert.ok(!box.includes('top-2'));
 });
 
-test('the radius circle is yellow on v1 and light blue on v2', () => {
+test('the radius circle is yellow on v1 and v2', () => {
   assert.equal(searchRadiusColor(false), '#eab308');
-  assert.equal(searchRadiusColor(true), SEARCH_REACH_COLOR);
+  assert.equal(searchRadiusColor(true), '#eab308');
   assert.match(legend(false), /border-color:#eab308/);
-  assert.match(legend(true), new RegExp(`border-color:${SEARCH_REACH_COLOR}`));
+  assert.match(legend(true), /border-color:#eab308/);
   assert.match(
     read(`${MAP}maplibre/map.tsx`),
     /isRadius \? searchRadiusColor\(isV2\) : SEARCH_AREA_COLOR/,
