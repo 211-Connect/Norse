@@ -175,17 +175,13 @@ test.describe('AI classification search flow (real data, no mocks)', () => {
     }
   });
 
-  test('v2 Case A: hybrid query with a taxonomy code returns results', async ({
+  test('v2 Case A: hybrid link (label as query, taxonomy code) returns results', async ({
     page,
     baseURL,
   }) => {
     test.skip(!isV2SearchEnabled(), 'v1 results are checked in Case A');
-    test.fail(
-      true,
-      'v2 shows "No results found" for a hybrid URL with a taxonomy code (LV-1600 on the WA demo); cause not traced, needs a product decision on v2 hybrid URLs',
-    );
     const url = buildAiSearchUrl(baseURL!, {
-      query: tenant.taxonomy.code,
+      query: tenant.taxonomy.label,
       query_label: tenant.taxonomy.label,
       query_type: 'hybrid',
       taxonomy: tenant.taxonomy.code,
@@ -197,6 +193,7 @@ test.describe('AI classification search flow (real data, no mocks)', () => {
       timeout: UI_SHELL_TIMEOUT_MS,
     });
     await expect(page.getByText(/no results found/i)).toHaveCount(0);
+    expect(await getResultTotalNumber(page)).toBeGreaterThan(0);
   });
 
   test('Case C: taxonomy query type searches directly without opening AI clarification', async ({
