@@ -6,12 +6,20 @@ import {
   goHome,
   getResourceName,
   goToLocalFavorites,
+  heartSearchResults,
+  LOCAL_FAVORITES_CAP,
+  readLocalFavoriteIds,
+  resourceIdFromHref,
   performSearch,
   resetLocalFavoritesStorage,
   searchAndGetFirstResult,
   test,
 } from './helpers';
-import { ASYNC_UI_TIMEOUT_MS, UI_SHELL_TIMEOUT_MS } from './timeouts';
+import {
+  ASYNC_UI_TIMEOUT_MS,
+  LARGE_LIST_TEST_TIMEOUT_MS,
+  UI_SHELL_TIMEOUT_MS,
+} from './timeouts';
 
 /**
  * Favorites the search result at `index` in the currently rendered results
@@ -291,4 +299,145 @@ test.describe('Favorites Feature (Anonymous Local List)', () => {
       await secondPage.close();
     }
   });
+});
+
+async function resultIdsOnPage(page: Page) {
+  const hrefs = await page
+    .getByTestId('resource-link')
+    .evaluateAll((links) => links.map((link) => link.getAttribute('href')));
+  return hrefs.map(resourceIdFromHref);
+}
+
+/** Every card's heart is filled exactly when its resource is in the store. */
+async function expectHeartsMatchStore(page: Page, storedIds: string[]) {
+  await expect
+    .poll(
+      async () => {
+        const ids = await resultIdsOnPage(page);
+        const filled = await page
+          .getByTestId('favorite-btn')
+          .evaluateAll((buttons) =>
+            buttons.map((button) =>
+              Boolean(
+                button.querySelector('svg')?.classList.contains('fill-current'),
+              ),
+            ),
+          );
+        return {
+          cardsShown: filled.length > 0 && filled.length === ids.length,
+          wrongHearts: filled.filter(
+            (value, index) => value !== storedIds.includes(ids[index] ?? ''),
+          ).length,
+        };
+      },
+      { timeout: UI_SHELL_TIMEOUT_MS },
+    )
+    .toEqual({ cardsShown: true, wrongHearts: 0 });
+}
+
+const LIST_SIZES = [3, 50, 150];
+const MORE_QUERIES = ['housing', 'shelter', 'health', 'clothing', 'legal'];
+const LIST_VIEWPORTS = [
+  { name: 'phone 390', width: 390, height: 844 },
+  { name: 'desktop 1280', width: 1280, height: 800 },
+];
+
+test.describe('Favorites Feature (Anonymous Local List, many hearts)', () => {
+  test.beforeEach(async ({ page, context }) => {
+    await context.clearCookies();
+    await goHome(page);
+    await resetLocalFavoritesStorage(page);
+  });
+
+  for (const viewport of LIST_VIEWPORTS) {
+    for (const size of LIST_SIZES) {
+      test(`keeps ${size} hearted results through reload, list page and removal at ${viewport.name}`, async ({
+        page,
+      }) => {
+        test.setTimeout(LARGE_LIST_TEST_TIMEOUT_MS);
+        await page.setViewportSize(viewport);
+        const serverErrors: string[] = [];
+        page.on('response', (response) => {
+          if (response.status() >= 500) {
+            serverErrors.push(`${response.status()} ${response.url()}`);
+          }
+        });
+        const expectedCount = Math.min(size, LOCAL_FAVORITES_CAP);
+
+        await test.step(`heart ${size} results of one search`, async () => {
+          await performSearch(page, {
+            query: 'food',
+            query_label: 'food',
+            query_type: 'text',
+          });
+          await heartSearchResults(page, size, MORE_QUERIES);
+          expect(
+            (await readLocalFavoriteIds(page)).length,
+            'every heart up to the cap is kept',
+          ).toBe(expectedCount);
+        });
+
+        const storedIds = await readLocalFavoriteIds(page);
+
+        await test.step('reload the results: every heart shows the stored state', async () => {
+          await page.reload({ waitUntil: 'domcontentloaded' });
+          await expect(page.getByTestId('favorite-btn').first()).toBeVisible({
+            timeout: UI_SHELL_TIMEOUT_MS,
+          });
+          await expectHeartsMatchStore(page, storedIds);
+          expect(await readLocalFavoriteIds(page)).toEqual(storedIds);
+
+          await goHome(page);
+          await performSearch(page, {
+            query: 'food',
+            query_label: 'food',
+            query_type: 'text',
+          });
+          await expectHeartsMatchStore(page, storedIds);
+          const shownIds = await resultIdsOnPage(page);
+          expect(
+            shownIds.filter((id) => storedIds.includes(id)).length,
+            'a fresh search shows some of the hearted results',
+          ).toBeGreaterThan(0);
+        });
+
+        await test.step('open the list: it shows every stored favorite', async () => {
+          await goToLocalFavorites(page);
+          await expect(page.getByTestId('resource-link')).toHaveCount(
+            expectedCount,
+            { timeout: ASYNC_UI_TIMEOUT_MS },
+          );
+          expect(
+            (await resultIdsOnPage(page)).sort(),
+            'the list page shows exactly the stored favorites',
+          ).toEqual([...storedIds].sort());
+        });
+
+        await test.step('remove some: the list and the store shrink together', async () => {
+          const removals = Math.min(5, size - 1);
+          for (let removed = 1; removed <= removals; removed += 1) {
+            await page.getByTestId('remove-from-list-btn').first().click();
+            await page
+              .getByTestId('remove-from-current-list-confirm-btn')
+              .click();
+            await expect(page.getByTestId('resource-link')).toHaveCount(
+              expectedCount - removed,
+              { timeout: ASYNC_UI_TIMEOUT_MS },
+            );
+          }
+          const afterRemoval = await readLocalFavoriteIds(page);
+          expect(afterRemoval).toHaveLength(expectedCount - removals);
+
+          await page.reload({ waitUntil: 'domcontentloaded' });
+          await expect(page.getByTestId('resource-link')).toHaveCount(
+            expectedCount - removals,
+            { timeout: ASYNC_UI_TIMEOUT_MS },
+          );
+          expect(await readLocalFavoriteIds(page)).toEqual(afterRemoval);
+        });
+
+        expect(serverErrors, 'no request answered with a 5xx').toEqual([]);
+      });
+    }
+  }
 });
