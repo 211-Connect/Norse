@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Page, Route } from '@playwright/test';
 
 import {
   FRAME_RESULT_COUNT,
@@ -6,12 +6,14 @@ import {
 } from '../src/app/(app)/shared/components/map/map-shared';
 import { baseURL } from '../playwright.config';
 import {
+  applyTestLocationOnSearchPage,
   dragSearchMap,
   expect,
   findBareMapSpot,
   getSearchMap,
   getSearchMapBounds,
   getSearchMapView,
+  getSharedListMapPoints,
   isPlaceInMapView,
   isV2SearchEnabled,
   LOCALE,
@@ -516,6 +518,122 @@ for (const viewport of VIEWPORTS) {
       await expect(page.getByTestId('v2-results-loading')).toBeVisible();
       await page.waitForTimeout(MAP_KEPT_WAIT_MS);
       expect(await getSearchMapView(page)).toBe(view);
+    });
+  });
+}
+
+const SCROLL_TOLERANCE_PX = 1;
+const FILL_TOLERANCE_PX = 2;
+const DESKTOP_VIEWPORTS = [
+  { width: 1280, height: 900 },
+  { width: 1280, height: 1000 },
+];
+
+for (const viewport of VIEWPORTS) {
+  test.describe(`v2 map loading on a place change (walk 4) at ${viewport.width}px`, () => {
+    test.use({ viewport });
+
+    test('4.18 changing the place shows a loading state on the map until the outline arrives', async ({
+      page,
+    }) => {
+      await openMap(page, LOCATED);
+      await settledMap(page);
+      const releaseAnswer = Promise.withResolvers<void>();
+      const slow = async (route: Route) => {
+        await releaseAnswer.promise;
+        await route.continue();
+      };
+      await page.route('**/api/region-area?*', slow);
+      await page.route('**/api/v2-search?*', slow);
+      await applyTestLocationOnSearchPage(page, 'Tacoma');
+      const veil = page.getByTestId('map-area-loading');
+      await expect(veil).toHaveAttribute('data-shown', 'true', {
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      releaseAnswer.resolve();
+      await expect(veil).toHaveAttribute('data-shown', 'false', {
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+    });
+  });
+}
+
+for (const viewport of DESKTOP_VIEWPORTS) {
+  test.describe(`v2 map on a computer (walk 4) at ${viewport.width}x${viewport.height}`, () => {
+    test.use({ viewport });
+
+    test('4.19 the map stays put when the results scroll and fills the height below the header', async ({
+      page,
+    }) => {
+      await openMap(page, LOCATED);
+      await settledMap(page);
+      const map = getSearchMap(page);
+      const header = page.locator('#app-header');
+      const boxOf = async (locator: typeof map) =>
+        (await locator.boundingBox())!;
+      const start = await boxOf(map);
+      const headerBox = await boxOf(header);
+      expect(
+        Math.abs(start.y - (headerBox.y + headerBox.height)),
+      ).toBeLessThanOrEqual(FILL_TOLERANCE_PX);
+      expect(
+        Math.abs(start.y + start.height - viewport.height),
+      ).toBeLessThanOrEqual(FILL_TOLERANCE_PX);
+      const pageHeight = await page.evaluate(
+        () => document.documentElement.scrollHeight,
+      );
+      expect(pageHeight).toBeGreaterThan(viewport.height * 1.5);
+
+      const scrolledTo = new Set<number>();
+      for (const fraction of [0.3, 0.6, 1]) {
+        await page.evaluate(
+          (to) => window.scrollTo(0, to),
+          Math.floor((pageHeight - viewport.height) * fraction),
+        );
+        scrolledTo.add(await page.evaluate(() => Math.round(window.scrollY)));
+        const now = await boxOf(map);
+        expect(Math.abs(now.y - start.y)).toBeLessThanOrEqual(
+          SCROLL_TOLERANCE_PX,
+        );
+        expect(Math.abs(now.height - start.height)).toBeLessThanOrEqual(
+          SCROLL_TOLERANCE_PX,
+        );
+      }
+      expect(scrolledTo.size).toBeGreaterThan(1);
+    });
+
+    test('4.20 hovering a shared pin shows the phone popup with next and previous service', async ({
+      page,
+    }) => {
+      await openMap(page, LOCATED);
+      await settledMap(page);
+      const pin = getSharedListMapPoints(page).first();
+      await expect(pin).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
+      await pin.hover();
+      const popup = page.getByTestId('pin-card');
+      const pager = page.getByTestId('pin-pager');
+      const hasPhonePopup = await popup
+        .waitFor({ state: 'visible', timeout: ASYNC_UI_TIMEOUT_MS })
+        .then(
+          () => true,
+          () => false,
+        );
+      test.fail(
+        !hasPhonePopup,
+        'Known failure 4.20 desktop hover popup differs from phone popup: hover shows a name label, not the phone pin-card with its pager (step fix-desktop-hover-popup)',
+      );
+      await expect(pager).toBeVisible();
+      await expect(popup.getByTestId('pin-card-rank')).toHaveText(/\d/);
+      await expect(popup.getByTestId('pin-card-description')).toBeVisible();
+
+      const rank = popup.getByTestId('pin-card-rank');
+      const first = await rank.innerText();
+      await pager.getByTestId('pin-pager-next').hover();
+      await expect(popup).toBeVisible();
+      await pager.getByTestId('pin-pager-next').click();
+      await expect(rank).not.toHaveText(first);
+      await pager.getByTestId('pin-pager-prev').click();
+      await expect(rank).toHaveText(first);
     });
   });
 }
