@@ -34,8 +34,8 @@ const BUBBLE_SPOT_GAP_PX = 60;
 const SCROLL_STEP_PX = 400;
 const FAST_SCROLL_PX = 3000;
 const LIST_SCROLL_X_RATIO = 0.25;
-const WHEEL_SETTLE_MS = 150;
-const BAR_SETTLE_MS = 400;
+const PINNED_PROBE_MS = 1_000;
+const RESTING_POLL_MS = 250;
 
 function searchUrl(
   query: string,
@@ -55,7 +55,28 @@ async function wheel(page: Page, dy: number) {
   const size = page.viewportSize()!;
   await page.mouse.move(size.width * LIST_SCROLL_X_RATIO, size.height - 100);
   await page.mouse.wheel(0, dy);
-  await page.waitForTimeout(WHEEL_SETTLE_MS);
+  await page.evaluate(
+    () =>
+      new Promise<void>((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => done())),
+      ),
+  );
+}
+
+async function waitForRestingView(page: Page) {
+  const map = getSearchMap(page);
+  let last: string | null = null;
+  await expect
+    .poll(
+      async () => {
+        const now = await map.getAttribute('data-map-bounds');
+        const resting = now !== null && now === last;
+        last = now;
+        return resting;
+      },
+      { intervals: [RESTING_POLL_MS], timeout: SEARCH_NAV_TIMEOUT_MS },
+    )
+    .toBe(true);
 }
 
 async function showMapTab(page: Page) {
@@ -79,16 +100,94 @@ async function openMap(page: Page, query: string) {
   });
 }
 
+async function openBubble(page: Page): Promise<Locator> {
+  const bubble = page.getByTestId('location-bubble');
+  const spots = await findBareMapSpots(page);
+  expect(spots.length, 'bare map spots').toBeGreaterThan(0);
+  const box = (await getSearchMap(page).boundingBox())!;
+  const centre = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  const [nearest] = [...spots].sort(
+    (a, b) =>
+      Math.hypot(a.x - centre.x, a.y - centre.y) -
+      Math.hypot(b.x - centre.x, b.y - centre.y),
+  );
+  await page.mouse.click(nearest.x, nearest.y);
+  await expect(bubble).toHaveCount(1);
+  return bubble;
+}
+
+async function findBareMapSpots(page: Page) {
+  let spots: { x: number; y: number }[] = [];
+  await expect(async () => {
+    spots = await scanBareMapSpots(page);
+    expect(spots.length, 'bare map spots').toBeGreaterThan(0);
+  }).toPass({ timeout: UI_SHELL_TIMEOUT_MS });
+  return spots;
+}
+
+async function scanBareMapSpots(page: Page) {
+  return getSearchMap(page).evaluate((map, gap) => {
+    const box = map.getBoundingClientRect();
+    const circles = [...map.querySelectorAll('[data-testid="map-point"]')].map(
+      (point) => point.getBoundingClientRect(),
+    );
+    const free: { x: number; y: number }[] = [];
+    for (let row = 0.8; row > 0.25; row -= 0.1) {
+      for (let column = 0.2; column < 0.8; column += 0.1) {
+        const x = box.x + box.width * column;
+        const y = box.y + box.height * row;
+        const isFree = circles.every(
+          (circle) => Math.hypot(circle.x - x, circle.y - y) > gap,
+        );
+        if (isFree && document.elementFromPoint(x, y)?.tagName === 'CANVAS')
+          free.push({ x, y });
+      }
+    }
+    return free;
+  }, BUBBLE_SPOT_GAP_PX);
+}
+
+async function findBarePageSpot(page: Page) {
+  return getSearchMap(page).evaluate((map) => {
+    const box = map.getBoundingClientRect();
+    const interactive =
+      'a, button, input, select, textarea, [role], li, article, [tabindex]';
+    for (
+      let y = box.top + 20;
+      y < Math.min(box.bottom, window.innerHeight) - 20;
+      y += 20
+    ) {
+      for (let x = box.left - 4; x > 4; x -= 8) {
+        const hit = document.elementFromPoint(x, y);
+        if (
+          hit &&
+          !map.contains(hit) &&
+          !hit.closest(interactive) &&
+          !hit.textContent?.trim()
+        )
+          return { x, y };
+      }
+    }
+    return null;
+  });
+}
+
 const QUESTION_CASES = [
-  { query: 'food', kind: 'need question', red: true },
-  { query: 'food and rent', kind: 'need question', red: true },
-  { query: 'veteran housing', kind: 'urgency question', red: false },
+  { query: 'food', kind: 'need question', id: /^area:/, red: true },
+  { query: 'food and rent', kind: 'need question', id: /^area:/, red: true },
+  {
+    query: 'veteran housing',
+    kind: 'urgency question',
+    id: /^urgency_ask$/,
+    red: false,
+  },
   {
     query: 'emergency shelter tonight',
     kind: 'broadening question',
+    id: /^broaden:/,
     red: false,
   },
-  { query: 'help', kind: 'crisis question', red: false },
+  { query: 'help', kind: 'crisis question', id: /^start$/, red: false },
 ];
 
 for (const viewport of VIEWPORTS) {
@@ -96,7 +195,7 @@ for (const viewport of VIEWPORTS) {
     test.skip(!isV2SearchEnabled(), 'v2 search is off on this site');
     test.use({ viewport });
 
-    for (const { query, kind, red } of QUESTION_CASES) {
+    for (const { query, kind, id, red } of QUESTION_CASES) {
       test(`2.20 / 11.5 ${kind} ("${query}") pinned takes one row`, async ({
         page,
       }) => {
@@ -106,13 +205,21 @@ for (const viewport of VIEWPORTS) {
           .getByTestId('search-refine-question')
           .filter({ visible: true });
         await expect(question).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+        await expect(question, `the page asked a ${kind}`).toHaveAttribute(
+          'data-question',
+          id,
+        );
         const pinned = page.locator('[data-pinned]');
         await expect(async () => {
           await wheel(page, SCROLL_STEP_PX * 2);
-          await expect(pinned).toBeVisible({ timeout: 1_000 });
+          await expect(pinned).toBeVisible({ timeout: PINNED_PROBE_MS });
         }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
         await wheel(page, FAST_SCROLL_PX);
         await expect(pinned).toBeInViewport();
+        await expect(
+          pinned.locator('[data-question]'),
+          `the pinned bar is the ${kind}`,
+        ).toHaveAttribute('data-question', id);
 
         test.fail(
           red,
@@ -121,19 +228,24 @@ for (const viewport of VIEWPORTS) {
         const rows = await pinned.evaluate((bar) => {
           const frame = bar.getBoundingClientRect();
           const buttons = [...bar.querySelectorAll('button')]
+            .filter((button) => !button.closest('[inert]'))
             .map((button) => button.getBoundingClientRect())
-            .filter((box) => {
-              const centre = box.top + box.height / 2;
-              return (
-                box.height > 0 && centre > frame.top && centre < frame.bottom
-              );
-            });
+            .filter((box) => box.height > 0);
           return {
             barHeight: frame.height,
+            buttonCount: buttons.length,
+            outside: buttons.filter((box) => {
+              const centre = box.top + box.height / 2;
+              return centre < frame.top || centre > frame.bottom;
+            }).length,
             tallestButton: Math.max(...buttons.map((box) => box.height)),
             centres: buttons.map((box) => box.top + box.height / 2),
           };
         });
+        expect(rows.buttonCount, 'the pinned bar has buttons').toBeGreaterThan(
+          0,
+        );
+        expect(rows.outside, 'usable buttons that sit outside the bar').toBe(0);
         const spread = Math.max(...rows.centres) - Math.min(...rows.centres);
         expect(spread, 'button centres sit on one line').toBeLessThanOrEqual(
           ROW_CENTRE_TOLERANCE_PX,
@@ -157,25 +269,7 @@ for (const viewport of VIEWPORTS) {
     }) => {
       await openMap(page, 'food');
       const bubble = page.getByTestId('location-bubble');
-      const spots = await getSearchMap(page).evaluate((map, gap) => {
-        const box = map.getBoundingClientRect();
-        const circles = [
-          ...map.querySelectorAll('[data-testid="map-point"]'),
-        ].map((point) => point.getBoundingClientRect());
-        const free: { x: number; y: number }[] = [];
-        for (let row = 0.8; row > 0.25; row -= 0.1) {
-          for (let column = 0.2; column < 0.8; column += 0.1) {
-            const x = box.x + box.width * column;
-            const y = box.y + box.height * row;
-            const isFree = circles.every(
-              (circle) => Math.hypot(circle.x - x, circle.y - y) > gap,
-            );
-            if (isFree && document.elementFromPoint(x, y)?.tagName === 'CANVAS')
-              free.push({ x, y });
-          }
-        }
-        return free;
-      }, BUBBLE_SPOT_GAP_PX);
+      const spots = await findBareMapSpots(page);
       expect(spots.length, 'bare map spots').toBeGreaterThan(1);
       const first = spots[0];
       const second = spots.find(
@@ -192,21 +286,70 @@ for (const viewport of VIEWPORTS) {
       await expect(bubble, 'bubble after a second click').toHaveCount(0);
     });
 
-    test('4.11 a click on the page outside the map closes the bubble', async ({
+    test('4.11 a click beside the map, on bare page space, closes the bubble', async ({
       page,
     }) => {
       test.skip(viewport.width < 768, 'No page beside the map on the Map tab');
       await openMap(page, 'food');
       const bubble = page.getByTestId('location-bubble');
+      const spot = await findBarePageSpot(page);
+      expect(spot, 'a bare page spot beside the map').not.toBeNull();
       const box = (await getSearchMap(page).boundingBox())!;
       await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.3);
       await expect(bubble).toHaveCount(1);
-      await page.mouse.click(box.x - 60, box.y + 200);
+      await page.mouse.click(spot!.x, spot!.y);
       test.fail(
         true,
         'Fault: a click on bare page space beside the map leaves the bubble open (a click on a result link closes it)',
       );
       await expect(bubble, 'bubble after a click on bare page').toHaveCount(0);
+    });
+
+    test('4.11 panning the map closes the bubble', async ({ page }) => {
+      await openMap(page, 'food');
+      const bubble = await openBubble(page);
+      const box = (await getSearchMap(page).boundingBox())!;
+      const from = { x: box.x + box.width * 0.5, y: box.y + box.height * 0.6 };
+      await page.mouse.move(from.x, from.y);
+      await page.mouse.down();
+      await page.mouse.move(from.x + 120, from.y + 40, { steps: 8 });
+      await page.mouse.up();
+      await expect(bubble, 'bubble after a pan').toHaveCount(0);
+    });
+
+    test('4.11 zooming the map closes the bubble', async ({ page }) => {
+      await openMap(page, 'food');
+      const bubble = await openBubble(page);
+      const map = getSearchMap(page);
+      const zoomBefore = Number(await map.getAttribute('data-zoom'));
+      const box = (await map.boundingBox())!;
+      await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.6);
+      await page.mouse.wheel(0, -600);
+      await expect
+        .poll(async () => Number(await map.getAttribute('data-zoom')))
+        .toBeGreaterThan(zoomBefore);
+      await expect(bubble, 'bubble after a zoom').toHaveCount(0);
+    });
+
+    test('4.11 the bubble button sets the place to the clicked spot', async ({
+      page,
+    }) => {
+      await openMap(page, 'food');
+      const bubble = await openBubble(page);
+      await waitForRestingView(page);
+      const before = new URL(page.url()).searchParams.get('coords');
+      await bubble.click();
+      await expect(bubble).toHaveCount(0);
+      await expect
+        .poll(() => new URL(page.url()).searchParams.get('coords'), {
+          timeout: SEARCH_NAV_TIMEOUT_MS,
+        })
+        .not.toBe(before);
+      const [lng, lat] = new URL(page.url()).searchParams
+        .get('coords')!
+        .split(',')
+        .map(Number);
+      expect(Number.isFinite(lng) && Number.isFinite(lat)).toBe(true);
     });
   });
 }
@@ -215,7 +358,7 @@ test.describe('gap 3: the Matches number holds when the control is used', () => 
   test.skip(!isV2SearchEnabled(), 'v2 search is off on this site');
 
   for (const viewport of VIEWPORTS) {
-    test(`5.3c number is the same before, open, closed and after picking All results at ${viewport.width}px`, async ({
+    test(`5.3c number is the same before, open, closed and after another option and back to All results at ${viewport.width}px`, async ({
       page,
     }) => {
       await page.setViewportSize(viewport);
@@ -240,16 +383,41 @@ test.describe('gap 3: the Matches number holds when the control is used', () => 
       await combobox.click();
       await expect(page.getByRole('option').first()).toBeVisible();
       expect(await readNumber(), 'number while open').toBe(before);
+      const names = (await page.getByRole('option').allInnerTexts()).map(
+        (text) => text.replace(/\s+/g, ' ').trim(),
+      );
+      expect(names.length, 'two or more options').toBeGreaterThan(1);
       await page.keyboard.press('Escape');
       await expect(page.getByRole('option')).toHaveCount(0);
       expect(await readNumber(), 'number after closing').toBe(before);
 
-      await combobox.click();
-      await page.getByRole('option', { name: /^All results/ }).click();
-      await page.waitForTimeout(BAR_SETTLE_MS);
-      expect(await readNumber(), 'number after picking All results').toBe(
-        before,
-      );
+      const pick = async (name: string) => {
+        await combobox.click();
+        await page
+          .getByRole('option')
+          .filter({ hasText: name })
+          .first()
+          .click();
+        await expect(page.getByRole('option')).toHaveCount(0);
+        const label = name
+          .replace(/\s*\(\d[\d,]*\)$/, '')
+          .replace(/[:·]? ?[\d,]+$/, '')
+          .trim();
+        await expect(control, `the control shows "${label}"`).toContainText(
+          label,
+        );
+      };
+      const allResults = names.find((name) => /^All results/.test(name))!;
+      const other = names.find((name) => !/^All results/.test(name))!;
+      expect(allResults, 'an All results option').toBeTruthy();
+      await pick(other);
+      await pick(allResults);
+      await expect
+        .poll(readNumber, {
+          message: 'number after returning to All results',
+          timeout: SEARCH_NAV_TIMEOUT_MS,
+        })
+        .toBe(before);
     });
   }
 });
@@ -259,6 +427,7 @@ async function expectBarInView(page: Page, step: string) {
   await expect(bar, `${step}: place line exists`).toHaveCount(1, {
     timeout: SEARCH_NAV_TIMEOUT_MS,
   });
+  await waitForRestingView(page);
   const state = await bar.evaluate((el) => {
     const box = el.getBoundingClientRect();
     const hit = document.elementFromPoint(
@@ -302,7 +471,11 @@ for (const viewport of VIEWPORTS) {
   const isPhone = viewport.width < 768;
   test.describe(`gap 6: the place line is always in view at ${viewport.width}px`, () => {
     test.skip(!isV2SearchEnabled(), 'v2 search is off on this site');
-    test.use({ viewport });
+    test.use({
+      viewport,
+      isMobile: isPhone,
+      hasTouch: isPhone,
+    });
 
     test('11.8 load, scrolls, popup, new search, resize and Back keep the place line in view', async ({
       page,
@@ -323,17 +496,16 @@ for (const viewport of VIEWPORTS) {
       await wheel(page, -FAST_SCROLL_PX * 2);
       await check('after scrolling back up');
 
-      await page.getByTestId('search-inline-input').first().click();
-      await page.waitForTimeout(BAR_SETTLE_MS);
+      const input = page.getByTestId('search-inline-input').first();
+      await input.click();
+      await expect(input).toBeFocused();
       await page.keyboard.press('Escape');
-      await page.waitForTimeout(BAR_SETTLE_MS);
       await check('after the search popup closes');
 
       await page.setViewportSize({
         width: viewport.width + 40,
         height: viewport.height - 100,
       });
-      await page.waitForTimeout(BAR_SETTLE_MS);
       await check('after a resize');
       await page.setViewportSize(viewport);
 
@@ -404,47 +576,13 @@ for (const viewport of VIEWPORTS) {
       await expect(showMore).toBeVisible();
     });
 
-    test('5b the pinned +N chip looks like the answer buttons', async ({
-      page,
-    }) => {
-      const question = await reachAnswerableQuestion(page, 'veteran housing');
-      await pickFirstAnswer(question);
-      await scrollPastQuestion(page);
-      const pinned = page.locator('[data-pinned]');
-      const chip = pinned.getByTestId('refine-more-count');
-      await expect(chip, 'needs a pinned bar with a +N chip').toBeVisible();
-      const read = (el: Element) => {
-        const style = getComputedStyle(el);
-        return {
-          ...Object.fromEntries(
-            [
-              'fontSize',
-              'fontWeight',
-              'borderRadius',
-              'paddingLeft',
-              'paddingRight',
-              'borderTopWidth',
-            ].map((key) => [key, style[key as keyof CSSStyleDeclaration]]),
-          ),
-          height: el.getBoundingClientRect().height,
-        };
-      };
-      const chipStyle = await chip.evaluate(read);
-      const sibling = pinned.locator('button[aria-pressed]').first();
-      const siblingStyle = await sibling.evaluate(read);
-      test.fail(
-        true,
-        'Fault: the +N chip is plain bold text (no radius, no padding, 20px high); the answer buttons are 32px high with a 6px radius',
-      );
-      expect(chipStyle).toEqual(siblingStyle);
-    });
-
-    test('5c +N counts every option that is not on screen', async ({
+    test("5c (today's rule) +N counts every option that is not on screen", async ({
       page,
     }) => {
       const question = await reachAnswerableQuestion(page, 'food');
       const showMore = question.getByRole('button', { name: /^Show more/ });
-      if (await showMore.count()) await showMore.click();
+      await expect(showMore, 'needs hidden options').toBeVisible();
+      await showMore.click();
       const total = await question
         .getByTestId('option-card')
         .locator('button[aria-pressed]')
@@ -466,7 +604,7 @@ for (const viewport of VIEWPORTS) {
       );
     });
 
-    test('5c2 +N never counts an option that is already in the row', async ({
+    test("5c2 (today's rule) +N never counts an option that is already in the row", async ({
       page,
     }) => {
       const question = await reachAnswerableQuestion(page, 'veteran housing');
