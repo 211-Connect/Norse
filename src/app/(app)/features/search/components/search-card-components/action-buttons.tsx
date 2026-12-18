@@ -42,20 +42,17 @@ const STACK_ON_NARROW_CARD =
   '@max-md:grid-cols-2 @max-md:[&>*:last-child:nth-child(odd)]:col-span-2';
 
 const toColumns = (
-  result: {
-    phone?: string | null;
-    website?: string | null;
-    virtual?: boolean | null;
-  },
+  result: { phone?: string | null; website?: string | null },
   compact: boolean,
+  virtual: boolean,
 ) =>
   compact
     ? COMPACT_COLUMNS[
         Number(Boolean(result.phone)) +
           Number(Boolean(result.website)) +
-          Number(!result.virtual)
+          Number(!virtual)
       ]
-    : result.virtual
+    : virtual
       ? FULL_ROW_COLUMNS_VIRTUAL
       : FULL_ROW_COLUMNS;
 
@@ -116,7 +113,7 @@ export function ActionButtonsComponent({
       <div
         className={cn(
           'grid w-full gap-2',
-          toColumns(result, compact),
+          toColumns(result, compact, virtualCard),
           compact && STACK_ON_NARROW_CARD,
         )}
       >
