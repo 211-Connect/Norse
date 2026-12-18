@@ -1,5 +1,5 @@
 import { baseURL } from '../playwright.config';
-import { expect, LOCALE, test } from './helpers';
+import { expect, getResultTotalLocator, LOCALE, test } from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS, UI_SHELL_TIMEOUT_MS } from './timeouts';
 
 /**
@@ -54,7 +54,7 @@ test.describe('Search deep link geocoding', () => {
     await expect(page.locator('#search-container')).toBeVisible({
       timeout: UI_SHELL_TIMEOUT_MS,
     });
-    await expect(page.locator('#result-total')).toBeVisible({
+    await expect(getResultTotalLocator(page)).toBeVisible({
       timeout: UI_SHELL_TIMEOUT_MS,
     });
   });
@@ -112,7 +112,7 @@ test.describe('Search deep link geocoding', () => {
     await expect(page.locator('#search-container')).toBeVisible({
       timeout: UI_SHELL_TIMEOUT_MS,
     });
-    await expect(page.locator('#result-total')).toBeVisible({
+    await expect(getResultTotalLocator(page)).toBeVisible({
       timeout: UI_SHELL_TIMEOUT_MS,
     });
 
