@@ -6,6 +6,7 @@ import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import {
   hoveredCardIdAtom,
   pickedCardIdAtom,
+  pickOutlineOffAtom,
   pinHoveredCardIdsAtom,
 } from '@/app/(app)/shared/store/map-link';
 
@@ -23,6 +24,7 @@ export function useMapCardLink(cardId: string) {
   const v2 = useAppConfig().featureFlags?.enableV2Api === true;
   const [pickedId, setPickedId] = useAtom(pickedCardIdAtom);
   const setHoveredId = useSetAtom(hoveredCardIdAtom);
+  const [pickOutlineOff, setPickOutlineOff] = useAtom(pickOutlineOffAtom);
   const [isHovered, setIsHovered] = useState(false);
   const pinHoveredAtom = useMemo(
     () => atom((get) => get(pinHoveredCardIdsAtom).includes(cardId)),
@@ -33,7 +35,7 @@ export function useMapCardLink(cardId: string) {
   if (!v2) return {};
 
   const isPicked = pickedId === cardId;
-  const isLinked = isPicked || isHovered || isPinHovered;
+  const isLinked = (isPicked && !pickOutlineOff) || isHovered || isPinHovered;
   const enter = () => {
     setIsHovered(true);
     setHoveredId(cardId);
@@ -47,7 +49,10 @@ export function useMapCardLink(cardId: string) {
     'data-map-link': isPicked ? 'picked' : isLinked ? 'linked' : undefined,
     style: isLinked ? LINKED_OUTLINE : undefined,
     onMouseEnter: enter,
-    onMouseLeave: leave,
+    onMouseLeave: () => {
+      setPickOutlineOff(true);
+      leave();
+    },
     onFocus: enter,
     onBlur: (event: FocusEvent<HTMLElement>) => {
       if (!event.currentTarget.contains(event.relatedTarget)) leave();

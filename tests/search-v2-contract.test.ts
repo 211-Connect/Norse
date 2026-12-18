@@ -770,10 +770,11 @@ test('visibleOptions: the no-match question shows 3 need areas, the rest behind 
   assert.equal(visibleOptions(q, areas, true).shown.length, 11);
 });
 
-test('pinsToTop: a question box pins only once it has scrolled past', () => {
-  assert.equal(pinsToTop({ bottom: 400 }, 48), false);
-  assert.equal(pinsToTop({ bottom: 48 }, 48), false);
-  assert.equal(pinsToTop({ bottom: 40 }, 48), true);
+test('pinsToTop: a question box pins when about 85% of it has left the view', () => {
+  assert.equal(pinsToTop({ top: 200, bottom: 400 }, 48), false);
+  assert.equal(pinsToTop({ top: -100, bottom: 100 }, 48), false);
+  assert.equal(pinsToTop({ top: -130, bottom: 70 }, 48), true);
+  assert.equal(pinsToTop({ top: -300, bottom: -100 }, 48), true);
 });
 
 test('optionDescription gives the server text, and nothing for a missing or blank one', () => {

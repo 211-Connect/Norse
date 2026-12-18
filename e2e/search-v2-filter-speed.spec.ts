@@ -60,7 +60,9 @@ for (const viewport of [
           .catch(() => false)),
         'tenant has no v2 search',
       );
-      const openFilters = page.getByRole('button', { name: /^filter$/i });
+      const openFilters = page.getByRole('button', {
+        name: /^(sort and )?filter$/i,
+      });
       const options = page.locator('button[role=checkbox]:visible');
       await expect(async () => {
         if (await openFilters.isVisible()) await openFilters.click();

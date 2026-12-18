@@ -23,13 +23,14 @@ import {
 import { searchCoordinatesAtom } from '@/app/(app)/shared/store/search';
 
 import { roundedMilesText } from '../../utils/fold-miles';
-import { addressLineSaysVirtual } from '../../utils/virtual';
 import { ActionTooltip, websiteHost } from './action-tooltip';
 import { useCompactCard } from './compact-card-context';
+import { CardOpenButton } from './card-open-button';
 import { DetailsLink } from './details-link';
 import { SearchCardComponentProps } from './types';
 
-const FULL_ROW_COLUMNS = 'grid-cols-3';
+/** One per row until the card itself (not the screen) has room for three. */
+const FULL_ROW_COLUMNS = 'grid-cols-1 @xs:grid-cols-3';
 const COMPACT_COLUMNS = [
   'grid-cols-1',
   'grid-cols-2',
@@ -42,24 +43,18 @@ const STACK_ON_NARROW_CARD =
 const toColumns = (
   result: { phone?: string | null; website?: string | null },
   compact: boolean,
-  repeatsAddress: boolean,
 ) =>
   compact
     ? COMPACT_COLUMNS[
-        Number(Boolean(result.phone)) +
-          Number(Boolean(result.website)) +
-          Number(!repeatsAddress)
+        Number(Boolean(result.phone)) + Number(Boolean(result.website)) + 1
       ]
     : FULL_ROW_COLUMNS;
 
 export function ActionButtonsComponent({
   result,
   distance,
-  showsAddress,
 }: SearchCardComponentProps) {
   const compact = useCompactCard();
-  const repeatsAddress =
-    compact && addressLineSaysVirtual(result, showsAddress);
   const { t } = useTranslation('common');
   const appConfig = useAppConfig();
   const searchCoords = useAtomValue(searchCoordinatesAtom);
@@ -68,16 +63,23 @@ export function ActionButtonsComponent({
 
   const roundedDistance = roundedMilesText(distance);
 
+  const detailsClassName = cn(
+    compact ? 'min-h-8 w-full gap-1 px-1 py-2' : 'flex-1 gap-1',
+    'text-primary',
+    buttonVariants({
+      variant: compact ? 'highlight' : viewDetailsButtonVariant,
+    }),
+  );
   const detailsLink = (
     <DetailsLink
       result={result}
-      className={cn(
-        compact ? 'min-h-8 w-full gap-1 px-1 py-2' : 'flex-1 gap-1',
-        'text-primary',
-        buttonVariants({
-          variant: compact ? 'highlight' : viewDetailsButtonVariant,
-        }),
-      )}
+      className={detailsClassName}
+      text={
+        compact
+          ? appConfig.search.texts?.viewDetailsText ||
+            t('call_to_action.visit_page', { defaultValue: 'Visit page' })
+          : undefined
+      }
     />
   );
 
@@ -100,10 +102,11 @@ export function ActionButtonsComponent({
 
   return (
     <div className="@container flex flex-col gap-2 print:hidden">
+      {compact && <CardOpenButton cardId={result._id} name={result.name} />}
       <div
         className={cn(
           'grid w-full gap-2',
-          toColumns(result, compact, repeatsAddress),
+          toColumns(result, compact),
           compact && STACK_ON_NARROW_CARD,
         )}
       >
@@ -200,7 +203,7 @@ export function ActionButtonsComponent({
           </ReferralButton>
         )}
 
-        {repeatsAddress ? null : compact && result.virtual ? (
+        {compact && result.virtual ? (
           <div
             className="border-primary/60 text-primary flex min-h-8 items-center justify-center gap-1 rounded-md border border-dashed px-1 py-2 text-xs"
             data-testid="virtual-service"
@@ -212,7 +215,10 @@ export function ActionButtonsComponent({
           </div>
         ) : (
           <GetDirectionsButton
-            className={cn('min-h-8 py-2 whitespace-normal', compact && 'px-1')}
+            className={cn(
+              'min-h-8 py-2 whitespace-normal',
+              compact ? 'px-1' : 'px-2',
+            )}
             data={result}
             coords={searchCoords}
             distance={compact ? roundedDistance : undefined}

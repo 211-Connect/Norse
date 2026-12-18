@@ -3,18 +3,18 @@ export const NEED_TIER1_NAMES: ReadonlyMap<string, string> = new Map([
   ['N-HOU', 'Housing'],
   ['N-FOD', 'Food'],
   ['N-MON', 'Money'],
-  ['N-ESS', 'Essentials'],
-  ['N-COM', 'Phone'],
+  ['N-ESS', 'Household Items'],
+  ['N-COM', 'Phone & Internet'],
   ['N-HLT', 'Health'],
-  ['N-DLC', 'Care'],
+  ['N-DLC', 'Daily Care'],
   ['N-MHS', 'Mental Health'],
   ['N-SAF', 'Safety'],
-  ['N-REL', 'Community'],
+  ['N-REL', 'Family & Community'],
   ['N-WRK', 'Work'],
   ['N-LRN', 'Learning'],
   ['N-TRN', 'Transportation'],
   ['N-LEG', 'Legal'],
-  ['N-ACC', 'Access'],
+  ['N-ACC', 'Finding Help'],
   ['N-DIS', 'Disaster'],
 ]);
 
@@ -29,4 +29,116 @@ export function withShortAreaName(
   const full = code ? displayName(code) : undefined;
   if (!short || !full || !question.text.includes(full)) return question.text;
   return question.text.replace(full, () => short);
+}
+
+export function shortTitleOf(
+  questionId: string,
+  isUrgency: boolean,
+  language: string,
+): { key: string; fallback: string; area?: string } | undefined {
+  if (isUrgency) {
+    return { key: 'v2_strip_how_soon', fallback: 'How soon?' };
+  }
+  if (questionId.startsWith('broaden:')) {
+    return { key: 'v2_strip_anything_else', fallback: 'Anything else?' };
+  }
+  const code = AREA_QUESTION_ID.exec(questionId)?.[1];
+  const name = code ? NEED_TIER1_NAMES.get(code) : undefined;
+  if (!name || !language.startsWith('en')) return undefined;
+  return {
+    key: 'v2_strip_which_help',
+    fallback: 'Which {{area}} help?',
+    area: name.toLowerCase(),
+  };
+}
+
+export const NEED_TIER2_SHORT_NAMES: ReadonlyMap<
+  string,
+  { en: string; es: string }
+> = new Map([
+  ['N-HOU-01', { en: 'Shelter tonight', es: 'Refugio hoy' }],
+  ['N-HOU-02', { en: 'Keeping home', es: 'Conservar vivienda' }],
+  ['N-HOU-03', { en: 'Home repairs', es: 'Reparaciones' }],
+  ['N-HOU-04', { en: 'Finding housing', es: 'Buscar vivienda' }],
+  ['N-HOU-05', { en: 'Utility bills', es: 'Luz y calefacción' }],
+  ['N-FOD-01', { en: 'Money for food', es: 'Dinero para comida' }],
+  ['N-FOD-02', { en: 'Food stamps', es: 'Cupones' }],
+  ['N-FOD-03', { en: 'Special food', es: 'Comida especial' }],
+  ['N-FOD-04', { en: 'Getting meals', es: 'Recibir comidas' }],
+  ['N-FOD-05', { en: 'Drinking water', es: 'Agua potable' }],
+  ['N-FOD-06', { en: 'Healthy food', es: 'Comida sana' }],
+  ['N-MON-01', { en: 'Cash for basics', es: 'Efectivo básico' }],
+  ['N-MON-02', { en: "Can't work", es: 'No puedo trabajar' }],
+  ['N-MON-03', { en: 'Benefits', es: 'Beneficios' }],
+  ['N-MON-04', { en: 'Debt help', es: 'Deudas' }],
+  ['N-MON-05', { en: 'Taxes', es: 'Impuestos' }],
+  ['N-ESS-01', { en: 'Clothes', es: 'Ropa' }],
+  ['N-ESS-02', { en: 'Furniture', es: 'Muebles' }],
+  ['N-ESS-03', { en: 'Hygiene items', es: 'Higiene' }],
+  ['N-ESS-04', { en: 'School & work gear', es: 'Escuela y trabajo' }],
+  ['N-COM-01', { en: 'Phone', es: 'Teléfono' }],
+  ['N-COM-02', { en: 'Internet', es: 'Internet' }],
+  ['N-COM-03', { en: 'Computer', es: 'Computadora' }],
+  ['N-HLT-01', { en: 'Doctor', es: 'Médico' }],
+  ['N-HLT-02', { en: 'Insurance', es: 'Seguro' }],
+  ['N-HLT-03', { en: 'Medicine', es: 'Medicinas' }],
+  ['N-HLT-04', { en: 'Medical bills', es: 'Cuentas médicas' }],
+  ['N-HLT-05', { en: 'Teeth, eyes, ears', es: 'Dientes, ojos, oídos' }],
+  ['N-HLT-06', { en: 'Pregnancy', es: 'Embarazo' }],
+  ['N-HLT-07', { en: 'Checkups', es: 'Chequeos' }],
+  ['N-HLT-08', { en: 'End of life', es: 'Final de vida' }],
+  ['N-HLT-09', { en: 'Health info', es: 'Información' }],
+  ['N-DLC-01', { en: 'Everyday care', es: 'Cuidado diario' }],
+  ['N-DLC-02', { en: 'Day care', es: 'Guardería' }],
+  ['N-DLC-03', { en: 'Assisted living', es: 'Vivienda asistida' }],
+  ['N-DLC-04', { en: 'Equipment', es: 'Equipo médico' }],
+  ['N-DLC-05', { en: 'Caregiving', es: 'Cuidadores' }],
+  ['N-DLC-06', { en: 'Pet help', es: 'Mascotas' }],
+  ['N-MHS-01', { en: 'Counseling', es: 'Consejería' }],
+  ['N-MHS-02', { en: 'Grief, stress', es: 'Duelo, estrés' }],
+  ['N-MHS-03', { en: 'Alcohol, drugs', es: 'Alcohol, drogas' }],
+  ['N-SAF-01', { en: 'Abuse safety', es: 'Maltrato' }],
+  ['N-SAF-02', { en: 'Child safety', es: 'Menores' }],
+  ['N-SAF-03', { en: 'Adult abuse', es: 'Abuso a mayores' }],
+  ['N-SAF-04', { en: 'Sexual assault', es: 'Agresión sexual' }],
+  ['N-SAF-05', { en: 'Crime, threats', es: 'Delitos, amenazas' }],
+  ['N-SAF-06', { en: 'Scams', es: 'Estafas' }],
+  ['N-REL-01', { en: 'Family problems', es: 'Familia' }],
+  ['N-REL-02', { en: 'Parenting', es: 'Crianza' }],
+  ['N-REL-03', { en: 'Loneliness', es: 'Soledad' }],
+  ['N-REL-04', { en: 'Activities', es: 'Actividades' }],
+  ['N-WRK-01', { en: 'Finding work', es: 'Buscar empleo' }],
+  ['N-WRK-02', { en: 'Job problems', es: 'Problemas laborales' }],
+  ['N-WRK-03', { en: 'Small business', es: 'Negocio' }],
+  ['N-LRN-01', { en: "Child's school", es: 'Escuela' }],
+  ['N-LRN-02', { en: 'Reading, GED', es: 'Lectura, GED' }],
+  ['N-LRN-03', { en: 'Learning English', es: 'Aprender inglés' }],
+  ['N-LRN-04', { en: 'Job training', es: 'Capacitación' }],
+  ['N-LRN-05', { en: 'Tech skills', es: 'Tecnología' }],
+  ['N-TRN-01', { en: 'Rides', es: 'Transporte' }],
+  ['N-TRN-02', { en: 'Car problems', es: 'Auto' }],
+  ['N-TRN-03', { en: 'Trip back home', es: 'Viaje a casa' }],
+  ['N-TRN-04', { en: 'Moving', es: 'Mudanza' }],
+  ['N-LEG-01', { en: 'Advice or lawyer', es: 'Asesoría o abogado' }],
+  ['N-LEG-02', { en: 'Eviction', es: 'Desalojo' }],
+  ['N-LEG-03', { en: 'Discrimination', es: 'Discriminación' }],
+  ['N-LEG-04', { en: 'Immigration', es: 'Inmigración' }],
+  ['N-LEG-05', { en: 'Court, reentry', es: 'Corte y reinserción' }],
+  ['N-LEG-06', { en: 'ID, papers', es: 'Documentos' }],
+  ['N-LEG-07', { en: 'Wills, POA', es: 'Testamentos' }],
+  ['N-LEG-08', { en: 'Voting, jury', es: 'Votar y jurado' }],
+  ['N-ACC-01', { en: 'Language help', es: 'Idiomas' }],
+  ['N-ACC-02', { en: 'Guidance', es: 'Orientación' }],
+  ['N-DIS-01', { en: 'Disaster help', es: 'Desastres' }],
+]);
+
+export function shortOptionName(
+  option: { value?: string; label: string },
+  language: string,
+): string {
+  const locale = language.slice(0, 2);
+  const tier2 = NEED_TIER2_SHORT_NAMES.get(option.value ?? '');
+  if (locale === 'es') return tier2?.es ?? option.label;
+  if (locale !== 'en') return option.label;
+  return tier2?.en ?? NEED_TIER1_NAMES.get(option.value ?? '') ?? option.label;
 }

@@ -169,5 +169,15 @@ export const featureFlags: Tab = {
         update: superAdminOrSupportAccess,
       },
     },
+    {
+      name: 'enableGuides',
+      type: 'checkbox',
+      label: 'Enable Printable Guides',
+      defaultValue: false,
+      access: {
+        create: superAdminOrSupportAccess,
+        update: superAdminOrSupportAccess,
+      },
+    },
   ],
 };

@@ -141,6 +141,10 @@ const ALLOWED_EDITS: Record<string, { count: number; why: string }> = {
     count: 1,
     why: 'removes its own parameters from the current URL',
   },
+  'app/(app)/features/guides/components/guides-provider.tsx': {
+    count: 2,
+    why: 'closing the guide dialog removes its share-link parameters (guide, area) from the current URL (docs/guides.md); never a search URL',
+  },
   'app/(app)/features/favorites/components/favorite-lists-section.tsx': {
     count: 1,
     why: 'edits the current URL on /favorites, never /search',

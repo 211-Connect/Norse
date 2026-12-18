@@ -317,7 +317,7 @@ export async function expectEmptySearchBar(page: Page) {
  */
 export function getLocationBelowSearch(page: Page) {
   return page
-    .locator('#filter-panel')
+    .locator('#filter-panel, [data-testid="map-location-card"]')
     .getByRole('button', { name: /^(add my location|change location:)/i })
     .first();
 }

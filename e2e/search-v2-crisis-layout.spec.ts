@@ -71,6 +71,25 @@ for (const viewport of [
       ).toBeVisible();
     });
 
+    test('the danger question stays as a bar after a scroll', async ({
+      page,
+    }) => {
+      await page.goto(searchUrl('I feel unsafe'));
+      const prompt = page
+        .getByTestId('crisis-prompt')
+        .filter({ visible: true });
+      await expect(prompt).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      await expect(async () => {
+        await page.mouse.move(100, 500);
+        await page.mouse.wheel(0, 1500);
+        await expect(prompt).toBeInViewport({ timeout: 1000 });
+        const box = await prompt.boundingBox();
+        expect(box!.height).toBeLessThan(80);
+      }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      await expect(prompt.getByTestId('crisis-yes-now')).toBeInViewport();
+      await expect(prompt.getByTestId('crisis-okay')).toBeInViewport();
+    });
+
     test('a normal query shows no crisis card', async ({ page }) => {
       await page.goto(searchUrl(tenant.broadQuery));
       await waitForSearchResultsSettled(page);

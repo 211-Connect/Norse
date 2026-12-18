@@ -62,6 +62,7 @@ async function menuSide(enableV2Api: boolean) {
     brand: {},
     newLayout: {},
     accessibility: { fontSize: { allowedValues: [] } },
+    guides: { enabled: false },
   };
   const html = renderToStaticMarkup(
     createElement(
