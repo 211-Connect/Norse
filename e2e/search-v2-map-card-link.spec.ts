@@ -6,7 +6,6 @@ import {
   clickMapPoint,
   dragSearchMap,
   expect,
-  findBareMapSpot,
   getSearchMap,
   getSearchMapView,
   isPlaceInMapView,
