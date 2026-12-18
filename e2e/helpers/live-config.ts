@@ -1,5 +1,8 @@
 import en from '../../public/locales/en/common.json' with { type: 'json' };
-import { getPublicBaseUrl } from '../fixtures/tenants';
+import {
+  getPublicBaseUrl,
+  isV2SearchEnabledForCurrentTenant,
+} from '../fixtures/tenants';
 import { PAGE_LOAD_TIMEOUT_MS } from '../timeouts';
 import { publicSiteUrl } from './dev-access';
 import { e2eBypassToken, E2E_BYPASS_HEADER } from './e2e-bypass';
@@ -64,7 +67,9 @@ export function siteQueryPlaceholder(): string {
   return readLoadedConfig(QUERY_PLACEHOLDER_ENV);
 }
 
-export function isV2SearchEnabled(): boolean {
+export function isV2SearchLive(): boolean {
   const flags: FeatureFlags = JSON.parse(readLoadedConfig(FEATURE_FLAGS_ENV));
   return flags.enableV2Api === true;
 }
+
+export const isV2SearchEnabled = isV2SearchEnabledForCurrentTenant;

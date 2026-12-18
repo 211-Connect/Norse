@@ -53,12 +53,13 @@ prod (no prod `cmsBaseUrl`). See `e2e/fixtures/tenants.ts` for the per-tenant
 data (base URLs, taxonomy codes/labels, broad queries, test-account emails,
 `aiSearchEnabled`, `organizationSearchEnabled`, `arcjetEnforced`).
 
-### Site settings come from the live site
+### v1 or v2 comes from the fixture
 
-Global setup (`e2e/global-setup.ts`) reads the feature flags from the public
-config of the site under test, once per run. A site that does not answer fails
-the run. Use `isV2SearchEnabled()` from `e2e/helpers` to tell v2 from v1; do
-not add a setting the site publishes to the fixture.
+`version2Enabled` in `e2e/fixtures/tenants.ts` says per tenant and environment
+whether the site runs v2 search. Use `isV2SearchEnabled()` from `e2e/helpers`
+to tell v2 from v1. `site-version.spec.ts` reads the live site config (global
+setup, `e2e/global-setup.ts`) and fails with a clear message when the field
+differs: change the field in the PR that turns v2 on or off for a site.
 
 ### Arcjet bot protection
 

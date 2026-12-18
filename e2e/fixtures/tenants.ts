@@ -93,6 +93,13 @@ export type TenantFixture = {
   baseUrl: Record<TenantEnv, string>;
   /** Whether AI classification search is enabled, per environment. */
   aiSearchEnabled: Record<TenantEnv, boolean>;
+  /**
+   * Whether the site runs v2 search (the `enableV2Api` flag of the site
+   * config), per environment. Specs switch on this field, so a run does not
+   * depend on a live read. `site-version.spec.ts` fails when it differs from
+   * the live site: change the field in the same PR that turns v2 on or off.
+   */
+  version2Enabled: Record<TenantEnv, boolean>;
   /** Only set for tenants/environments with AI search enabled - see `AiScenarioQueries`. */
   aiScenarioQueries?: AiScenarioQueries;
   /**
@@ -178,6 +185,7 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
       prod: 'https://mn.gov/adresources',
     },
     aiSearchEnabled: { dev: false, prod: false },
+    version2Enabled: { dev: false, prod: false },
     // Prod is unenforced on the MBOA app, but mn.gov puts its own bot wall
     // (ShieldSquare) in front, which the e2e bypass does not get through.
     arcjetEnforced: { dev: false, prod: false },
@@ -226,6 +234,7 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
     },
     cmsBaseUrl: { dev: 'https://dev-cms.c211.io' },
     aiSearchEnabled: { dev: true, prod: true },
+    version2Enabled: { dev: true, prod: false },
     arcjetEnforced: { dev: false, prod: false },
     aiScenarioQueries: {
       direct: "I'm hungry",
@@ -290,6 +299,7 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
       prod: 'https://search.211virginia.org',
     },
     aiSearchEnabled: { dev: true, prod: false },
+    version2Enabled: { dev: true, prod: false },
     arcjetEnforced: { dev: false, prod: true },
     aiScenarioQueries: {
       direct: "I'm hungry",
@@ -338,6 +348,7 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
       prod: 'https://search.pa211.org',
     },
     aiSearchEnabled: { dev: false, prod: false },
+    version2Enabled: { dev: false, prod: false },
     arcjetEnforced: { dev: false, prod: true },
     hasFacets: true,
     directResourceId: 'aa3e3bb5-b065-5996-9019-e52b75b9a8e8',
@@ -379,6 +390,7 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
       prod: 'https://search.211arizona.org',
     },
     aiSearchEnabled: { dev: false, prod: false },
+    version2Enabled: { dev: false, prod: false },
     arcjetEnforced: { dev: false, prod: true },
     hasFacets: false,
     directResourceId: '0470d494-2311-5dd5-b3d7-584371f872af',
@@ -420,6 +432,7 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
       prod: 'https://search.211santacruzcounty.org',
     },
     aiSearchEnabled: { dev: true, prod: true },
+    version2Enabled: { dev: false, prod: false },
     arcjetEnforced: { dev: false, prod: true },
     aiScenarioQueries: {
       direct: "I'm hungry",
@@ -471,6 +484,7 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
       prod: 'https://search.211dupage.gov',
     },
     aiSearchEnabled: { dev: false, prod: false },
+    version2Enabled: { dev: true, prod: false },
     arcjetEnforced: { dev: false, prod: true },
     hasFacets: false,
     directResourceId: '041a0d9f-d907-5f9d-a7bf-76854c7afbbf',
@@ -564,6 +578,10 @@ export function getCmsTestEmailsForCurrentTenant(): {
 export function isAiSearchEnabledForCurrentTenant(): boolean {
   const tenant = getCurrentTenant();
   return tenant.aiSearchEnabled[getCurrentTenantEnv()];
+}
+
+export function isV2SearchEnabledForCurrentTenant(): boolean {
+  return getCurrentTenant().version2Enabled[getCurrentTenantEnv()];
 }
 
 export function hasFacetsForCurrentTenant(): boolean {
