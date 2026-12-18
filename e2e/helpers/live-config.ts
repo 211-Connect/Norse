@@ -1,4 +1,7 @@
-import { getPublicBaseUrl } from '../fixtures/tenants';
+import {
+  getPublicBaseUrl,
+  isV2SearchEnabledForCurrentTenant,
+} from '../fixtures/tenants';
 import { PAGE_LOAD_TIMEOUT_MS } from '../timeouts';
 import { publicSiteUrl } from './dev-access';
 import { e2eBypassToken, E2E_BYPASS_HEADER } from './e2e-bypass';
@@ -35,8 +38,10 @@ export async function loadSiteFeatureFlags(): Promise<void> {
   process.env[FEATURE_FLAGS_ENV] = JSON.stringify(await fetchFeatureFlags());
 }
 
-export function isV2SearchEnabled(): boolean {
+export function isV2SearchLive(): boolean {
   const flags = process.env[FEATURE_FLAGS_ENV];
   if (!flags) throw new Error('The site config is read in global setup only');
   return (JSON.parse(flags) as FeatureFlags).enableV2Api === true;
 }
+
+export const isV2SearchEnabled = isV2SearchEnabledForCurrentTenant;
