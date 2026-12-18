@@ -1,4 +1,4 @@
-import { type Page, expect } from '@playwright/test';
+import { type Locator, type Page, expect } from '@playwright/test';
 
 import { baseURL } from '../../playwright.config';
 import {
@@ -46,13 +46,26 @@ export async function goHome(page: Page) {
   });
 }
 
+/**
+ * Below the desktop width the header's links sit in the navigation sheet:
+ * opens it when `target` is not visible yet. A page without the sheet is left
+ * as it is.
+ */
+export async function openNavigationMenuIfHidden(page: Page, target: Locator) {
+  const toggle = page.getByRole('button', { name: 'Toggle navigation menu' });
+  if ((await target.isVisible()) || !(await toggle.isVisible())) return;
+  await toggle.click();
+}
+
 export async function expectAuthenticatedShell(page: Page) {
   await goHome(page);
 
-  const favoritesButton = page.getByTestId('favorites-btn');
+  const favoritesButton = page.locator('[data-testid="favorites-btn"]:visible');
+  const logoutButton = page.getByRole('button', { name: /log out/i });
+  await openNavigationMenuIfHidden(page, logoutButton);
   await expect(favoritesButton).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
 
-  await expect(page.getByRole('button', { name: /log out/i })).toBeVisible({
+  await expect(logoutButton).toBeVisible({
     timeout: AUTH_NAV_TIMEOUT_MS,
   });
 }

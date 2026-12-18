@@ -744,10 +744,11 @@ test.describe('Favorites Feature (Authenticated, large synced lists)', () => {
         });
         const page = await context.newPage();
         const serverErrors: string[] = [];
+        const failedResponses: string[] = [];
         page.on('response', (response) => {
-          if (response.status() >= 500) {
-            serverErrors.push(`${response.status()} ${response.url()}`);
-          }
+          const entry = `${response.status()} ${response.request().method()} ${new URL(response.url()).pathname}`;
+          if (response.status() >= 500) serverErrors.push(entry);
+          if (response.status() >= 400) failedResponses.push(entry);
         });
 
         let cleanupError: unknown;
@@ -764,9 +765,18 @@ test.describe('Favorites Feature (Authenticated, large synced lists)', () => {
           expect(hearted).toBe(size);
 
           await loginViaKeycloak(page);
-          await expect(page.getByText('List created')).toBeVisible({
-            timeout: FAVORITES_PERSISTENCE_TIMEOUT_MS,
-          });
+          try {
+            await expect
+              .poll(async () => (await readLocalFavoriteIds(page)).length, {
+                timeout: FAVORITES_PERSISTENCE_TIMEOUT_MS,
+              })
+              .toBe(0);
+          } catch (error) {
+            throw new Error(
+              `the sign-in sync left ${size} local favorites; failed responses: ${failedResponses.join(', ') || 'none'}`,
+              { cause: error },
+            );
+          }
 
           await goToFavorites(page);
           await filterFavoriteListsByName(page, SYNCED_LIST_NAME);

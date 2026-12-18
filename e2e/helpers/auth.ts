@@ -4,7 +4,11 @@ import { baseURL } from '../../playwright.config';
 import { getTestEmailForCurrentTenant } from '../fixtures/tenants';
 import { AUTH_NAV_TIMEOUT_MS, UI_SHELL_TIMEOUT_MS } from '../timeouts';
 import { isVisible } from './internal';
-import { expectAuthenticatedShell, goHome } from './navigation';
+import {
+  expectAuthenticatedShell,
+  goHome,
+  openNavigationMenuIfHidden,
+} from './navigation';
 
 function isAuthHost(urlString: string): boolean {
   try {
@@ -25,6 +29,7 @@ export async function loginViaKeycloak(page: Page) {
   // The header can render in a loading state after goto. Wait for one of the
   // auth-specific states instead of relying on an immediate isVisible probe,
   // which can race with hydration.
+  await openNavigationMenuIfHidden(page, headerSignInButton.or(logoutButton));
   await expect(headerSignInButton.or(logoutButton)).toBeVisible({
     timeout: UI_SHELL_TIMEOUT_MS,
   });
