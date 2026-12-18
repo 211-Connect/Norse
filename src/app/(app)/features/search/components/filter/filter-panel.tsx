@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 
 import { MainSearchLayout } from '@/app/(app)/shared/components/search/main-search-layout/main-search-layout';
 import { Button } from '@/app/(app)/shared/components/ui/button';
+import { CARD_SURFACE } from '@/app/(app)/shared/components/ui/card';
 import { ScrollArea } from '@/app/(app)/shared/components/ui/scroll-area';
 import {
   Sheet,
@@ -83,7 +84,7 @@ export function FilterPanel({
     <FilterPanelDistance
       disabled={isPending}
       onValueChange={handleDistanceChange}
-      className={v2 ? 'contents' : 'mt-3'}
+      className={v2 ? 'contents' : undefined}
       compact={v2}
     />
   );
@@ -171,10 +172,10 @@ export function FilterPanel({
         {search}
         <Button
           size="sm"
-          variant="ghost"
+          variant="outline"
           className={cn(
             hasFilterControls ? 'flex md:hidden' : 'hidden',
-            'mt-1 gap-1 self-start',
+            'ml-2 h-10 gap-1.5 self-start',
           )}
           onClick={() => setFiltersOpen(true)}
         >
@@ -184,13 +185,27 @@ export function FilterPanel({
       </div>
       <div className="contents" data-testid="filter-scroll">
         {refine}
-        {distanceControl}
-        {ageFilter && <div className="mt-3 print:hidden">{ageFilter}</div>}
+        <div
+          className={cn(
+            CARD_SURFACE,
+            'mt-3 flex flex-col gap-2 p-3 empty:hidden print:hidden',
+          )}
+        >
+          {distanceControl}
+          {ageFilter}
+        </div>
         {hasFilterControls && (
           <>
-            <div className="hidden w-full md:block print:hidden">
-              {renderFilters('desktop')}
-            </div>
+            {filterKeys.length > 0 && (
+              <div
+                className={cn(
+                  CARD_SURFACE,
+                  'mt-3 hidden w-full p-3 md:block print:hidden',
+                )}
+              >
+                {renderFilters('desktop')}
+              </div>
+            )}
             {sheet(renderFilters('sheet'))}
           </>
         )}

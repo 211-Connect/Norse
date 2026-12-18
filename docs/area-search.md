@@ -88,7 +88,8 @@ search map                useRegionArea(region, miles) → /api/region-area → 
   address search's radius only, so a shared area link never picks up a
   visitor's radius. `areaDistance` (`types/areaSearch.ts`) is the one place
   that reads an area radius (whole miles, 1–100).
-- **Radius explainer.** Under the select on the search page, an area search
+- **Radius explainer.** Under the select on the v1 search page (they share one
+  card; v2 doesn't show it), an area search
   shows one line (`RadiusExplainer`, `data-testid="radius-explainer"`) saying
   everything the search lists, not only what the radius adds, per the
   tenant's `radiusMatch`:

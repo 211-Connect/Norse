@@ -442,7 +442,7 @@ export function Header() {
           <Sheet open={opened} onOpenChange={setOpened}>
             <SheetTrigger
               aria-label="Toggle navigation menu"
-              className="focus-visible:ring-ring rounded-md focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+              className="focus-visible:ring-ring rounded-md transition-opacity hover:opacity-70 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
             >
               <AlignJustifyIcon
                 className={cn('size-8', newLayoutEnabled && 'text-white')}
@@ -476,7 +476,7 @@ export function Header() {
                 >
                   Skip to content
                 </a>
-                <ul className="flex flex-col items-stretch gap-2 pt-4 [&>li>a]:h-11 [&>li>a]:w-full [&>li>a]:justify-start [&>li>a]:px-4 [&>li>a]:text-sm [&>li>a[aria-current=page]]:border-primary [&>li>a[aria-current=page]]:bg-primary/5 [&>li>button]:h-11 [&>li>button]:w-full [&>li>button]:justify-start [&>li>button]:px-4 [&>li>button]:text-sm">
+                <ul className="flex flex-col items-stretch gap-2 pt-4 [&>li>a]:h-11 [&>li>a]:w-full [&>li>a]:justify-start [&>li>a]:px-4 [&>li>a]:text-sm [&>li>a[aria-current=page]]:border-primary [&>li>a[aria-current=page]]:bg-primary/5 [&>li>button]:h-11 [&>li>button]:w-full [&>li>button]:justify-start [&>li>button[role=combobox]]:justify-between [&>li>button]:px-4 [&>li>button]:text-sm">
                   {mobileSitemap}
                 </ul>
                 <div

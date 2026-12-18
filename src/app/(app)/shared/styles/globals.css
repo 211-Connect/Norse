@@ -16,6 +16,10 @@ a:not(:has(> button:only-child)):not([class*='bg-']):not(.border) {
   transition: text-decoration-color 150ms ease;
 }
 
+a:not(:has(> button:only-child)):not([class*='bg-']):not(.border):hover {
+  text-decoration-thickness: 2px;
+}
+
 .reactour__popover.home-tour-popover {
   /* Right padding reserves space for the 44px close button at 8px from the edge. */
   padding: 1.5rem 3.5rem 1rem 1.5rem;
@@ -137,6 +141,12 @@ a:not(:has(> button:only-child)):not([class*='bg-']):not(.border) {
   }
   p {
     text-wrap: pretty;
+  }
+  /* Tailwind resets buttons to the arrow; a `cursor-*` class still wins. */
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  summary {
+    cursor: pointer;
   }
 }
 

@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next';
 
 import { Input } from '@/app/(app)/shared/components/ui/input';
 import { Label } from '@/app/(app)/shared/components/ui/label';
+import { useFlag } from '@/app/(app)/shared/hooks/use-flag';
+import { cn } from '@/app/(app)/shared/lib/utils';
 
 import { UNSTATED } from '@/app/(app)/features/search/intent';
 
@@ -12,6 +14,7 @@ import { useSearchResultsNavigation } from './use-search-results-navigation';
 
 export const AgeFilter = () => {
   const { t } = useTranslation();
+  const v2 = useFlag('enableV2Api');
   const { isPending, searchParamsObject, updateSearch } =
     useSearchResultsNavigation();
   const currentAge =
@@ -48,7 +51,7 @@ export const AgeFilter = () => {
         min={0}
         max={200}
         defaultValue={currentAge}
-        className="h-auto w-31.25 py-1.25 text-sm"
+        className={cn('h-8 text-sm', v2 ? 'w-31.25' : 'min-w-0 flex-1')}
         disabled={isPending}
         onBlur={(e) => applyAge(e.currentTarget.value)}
         onKeyDown={(e) => {

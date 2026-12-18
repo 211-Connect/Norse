@@ -29,7 +29,8 @@ import { CardOpenButton } from './card-open-button';
 import { DetailsLink } from './details-link';
 import { SearchCardComponentProps } from './types';
 
-const FULL_ROW_COLUMNS = 'grid-cols-3';
+/** One per row until the card itself (not the screen) has room for three. */
+const FULL_ROW_COLUMNS = 'grid-cols-1 @xs:grid-cols-3';
 const COMPACT_COLUMNS = [
   'grid-cols-1',
   'grid-cols-2',
@@ -214,7 +215,10 @@ export function ActionButtonsComponent({
           </div>
         ) : (
           <GetDirectionsButton
-            className={cn('min-h-8 py-2 whitespace-normal', compact && 'px-1')}
+            className={cn(
+              'min-h-8 py-2 whitespace-normal',
+              compact ? 'px-1' : 'px-2',
+            )}
             data={result}
             coords={searchCoords}
             distance={compact ? roundedDistance : undefined}

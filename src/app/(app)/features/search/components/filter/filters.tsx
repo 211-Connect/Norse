@@ -2,6 +2,7 @@
 
 import { useTranslation } from 'react-i18next';
 
+import { useFlag } from '@/app/(app)/shared/hooks/use-flag';
 import { cn } from '@/app/(app)/shared/lib/utils';
 
 import { Button } from '@/app/(app)/shared/components/ui/button';
@@ -19,6 +20,7 @@ export function Filters({
   collapsible,
 }: FiltersProps) {
   const { t } = useTranslation();
+  const v2 = useFlag('enableV2Api');
   const {
     isPending,
     activeFilters,
@@ -29,10 +31,15 @@ export function Filters({
 
   if (filterKeys.length === 0) return null;
 
+  const hasActiveFilters = Object.values(activeFilters).some(
+    (values) => values?.length > 0,
+  );
+
   return (
     <div
       className={cn(
-        'py-5',
+        // Clears the sheet's close button; the v1 desktop card has its own padding.
+        (v2 || idPrefix === 'sheet') && 'py-5',
         collapsible && 'text-foreground/75 [&_label]:text-[13px]',
       )}
     >
@@ -41,18 +48,24 @@ export function Filters({
           {t('filters', 'Filters')}
         </h2>
         <Button
-          variant="ghost"
+          variant={v2 ? 'ghost' : 'link'}
           size="sm"
+          className={cn(!v2 && 'px-0')}
           onClick={() => applyFilters()}
-          disabled={isPending}
+          disabled={isPending || (!v2 && !hasActiveFilters)}
         >
           {t('clear_filters', 'Clear filters')}
         </Button>
       </div>
 
-      <Separator className="mb-4" />
+      <Separator className={v2 ? 'mb-4' : 'mt-1 mb-3'} />
 
-      <div className="flex flex-col gap-4">
+      <div
+        className={cn(
+          'flex flex-col gap-4',
+          !v2 && 'gap-3 divide-y [&>*:not(:last-child)]:pb-3',
+        )}
+      >
         {filterKeys.map((key) => (
           <FilterGroup
             key={key}
@@ -67,6 +80,7 @@ export function Filters({
             sortMode={facetUiConfig.sortModes.get(key) ?? 'count'}
             customValueOrder={facetUiConfig.customValueOrders.get(key)}
             collapsible={collapsible}
+            fullRows={!v2}
           />
         ))}
       </div>

@@ -22,6 +22,8 @@ export type FilterOptionRowProps = {
   countId: string;
   checked: boolean;
   disabled?: boolean;
+  /** v1: the whole row is the click target, with a hover and a checked tint. */
+  fullRow?: boolean;
   onToggle: (checked: boolean) => void;
   checkboxRef?: (element: HTMLButtonElement | null) => void;
 };
@@ -38,4 +40,5 @@ export type FilterGroupProps = {
   sortMode: 'count' | 'name' | 'valueOrder' | 'dayOfWeek';
   customValueOrder?: string[];
   collapsible?: boolean;
+  fullRows?: boolean;
 };

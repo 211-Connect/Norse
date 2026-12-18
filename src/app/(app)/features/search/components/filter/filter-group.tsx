@@ -34,8 +34,10 @@ export function FilterGroup({
   sortMode,
   customValueOrder,
   collapsible = false,
+  fullRows = false,
 }: FilterGroupProps) {
   const { t } = useTranslation();
+  const listClassName = cn('flex flex-col', fullRows ? 'gap-0.5' : 'gap-2');
   const [isExpanded, setIsExpanded] = useState(false);
   const [isOpen, setIsOpen] = useState(
     () => !collapsible || startsOpen(currentFilters[facetKey]),
@@ -134,12 +136,11 @@ export function FilterGroup({
           </button>
         </h3>
       ) : (
-        <h3 className="font-medium">{heading}</h3>
+        <h3 className={fullRows ? 'text-sm font-semibold' : 'font-medium'}>
+          {heading}
+        </h3>
       )}
-      <div
-        id={groupBodyId}
-        className={cn('flex flex-col gap-2', !isOpen && 'hidden')}
-      >
+      <div id={groupBodyId} className={cn(listClassName, !isOpen && 'hidden')}>
         {visibleBuckets.map((bucket, index) => (
           <FilterOptionRow
             key={bucket.key}
@@ -148,12 +149,13 @@ export function FilterGroup({
             countId={`${idPrefix}-filter-count-${sanitizedKey}-${index}`}
             checked={currentFilters[facetKey]?.includes(bucket.key) ?? false}
             disabled={disabled}
+            fullRow={fullRows}
             onToggle={(checked) => onToggle(facetKey, bucket.key, checked)}
           />
         ))}
 
         {hiddenBuckets.length > 0 && isExpanded && (
-          <div id={expandedListId} className="flex flex-col gap-2">
+          <div id={expandedListId} className={listClassName}>
             {hiddenBuckets.map((bucket, index) => {
               const hiddenIndex = visibleBuckets.length + index;
 
@@ -167,6 +169,7 @@ export function FilterGroup({
                     currentFilters[facetKey]?.includes(bucket.key) ?? false
                   }
                   disabled={disabled}
+                  fullRow={fullRows}
                   onToggle={(checked) =>
                     onToggle(facetKey, bucket.key, checked)
                   }
