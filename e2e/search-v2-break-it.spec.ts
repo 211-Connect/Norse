@@ -1,37 +1,40 @@
+import type { Page } from '@playwright/test';
+
 import { baseURL } from '../playwright.config';
-import { expect, LOCALE, openFilterGroups, test } from './helpers';
-import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
+import {
+  expect,
+  isV2SearchEnabled,
+  openFilterGroups,
+  searchResultsUrl,
+  test,
+  waitForSearchResultsSettled,
+} from './helpers';
+import { SEARCH_NAV_TIMEOUT_MS, SLOW_SEARCH_DELAY_MS } from './timeouts';
 
 /** Bugs found by the v2 break-it sweep. Skips for tenants without v2. */
 
 const PLACE = 'location=Seattle&coords=-122.3321,47.6062';
 
-function searchUrl(params: string): string {
-  const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
-  return new URL(`${LOCALE}/search?${params}`, base).href;
-}
+test.skip(!isV2SearchEnabled(), 'This site runs v1 search');
 
 test.beforeEach(async ({ page }) => {
-  await page.goto(searchUrl(`query=food&${PLACE}`));
-  test.skip(
-    !(await page
-      .getByTestId('search-inline-input')
-      .waitFor({ timeout: SEARCH_NAV_TIMEOUT_MS })
-      .then(() => true)
-      .catch(() => false)),
-    'tenant has no v2 search',
-  );
+  await page.goto(searchResultsUrl(`query=food&${PLACE}`));
+  await expect(page.getByTestId('search-inline-input')).toBeVisible({
+    timeout: SEARCH_NAV_TIMEOUT_MS,
+  });
 });
 
 test.describe('at 1280px', () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
-  test('the page never scrolls the exit and crisis row away', async ({
+  test('the toolbar has Sort and Filter as two controls and the page never scrolls away', async ({
     page,
   }) => {
+    await expect(page.getByRole('combobox', { name: /sort/i })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^filter$/i })).toBeVisible();
     await expect(
       page.getByRole('button', { name: /^sort and filter$/i }),
-    ).toBeVisible();
+    ).toHaveCount(0);
     await expect(async () => {
       await page.evaluate(() => window.scrollTo(0, 100000));
       expect(await page.evaluate(() => window.scrollY)).toBe(0);
@@ -40,15 +43,17 @@ test.describe('at 1280px', () => {
 });
 
 test('a negative page shows the first page', async ({ page }) => {
-  await page.goto(searchUrl(`query=food&page=-1&${PLACE}`));
-  await expect(page.getByText(/\b1-\d+ of [\d,]+/).first()).toBeVisible();
+  await page.goto(searchResultsUrl(`query=food&page=-1&${PLACE}`));
+  await expect(
+    page.getByTestId('result-rank').filter({ visible: true }).first(),
+  ).toHaveText(/^1\./);
 });
 
 test('the crisis card asks no location when a place is set', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(searchUrl(`query=i+want+to+kill+myself&${PLACE}`));
+  await page.goto(searchResultsUrl(`query=i+want+to+kill+myself&${PLACE}`));
   await expect(page.getByTestId('crisis-card')).toBeVisible({
     timeout: SEARCH_NAV_TIMEOUT_MS,
   });
@@ -56,14 +61,16 @@ test('the crisis card asks no location when a place is set', async ({
 });
 
 test('a page past the end goes back to the first page', async ({ page }) => {
-  await page.goto(searchUrl(`query=food&page=999&${PLACE}`));
-  await expect(page.getByText(/\b1-\d+ of [\d,]+/).first()).toBeVisible({
+  await page.goto(searchResultsUrl(`query=food&page=999&${PLACE}`));
+  await expect(
+    page.getByTestId('result-rank').filter({ visible: true }).first(),
+  ).toHaveText(/^1\./, {
     timeout: SEARCH_NAV_TIMEOUT_MS,
   });
 });
 
 test('a second search sent during a slow first one wins', async ({ page }) => {
-  await page.waitForLoadState('networkidle');
+  await waitForSearchResultsSettled(page);
   await page.route(/\/search\?|api\/v2-search/, async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 3000));
     await route.continue();
@@ -97,7 +104,7 @@ test('the map pins load when the radius in the URL is invalid', async ({
 test('a place that matches nothing keeps the results and says so', async ({
   page,
 }) => {
-  await page.waitForLoadState('networkidle');
+  await waitForSearchResultsSettled(page);
   await page.getByRole('button', { name: /Change location/ }).click();
   const box = page.getByTestId('location-field');
   const field = box.locator('input');
@@ -115,7 +122,7 @@ test('a place that matches nothing keeps the results and says so', async ({
 test('Search after an unknown typed place shows the alert every time', async ({
   page,
 }) => {
-  await page.waitForLoadState('networkidle');
+  await waitForSearchResultsSettled(page);
   await page.getByRole('button', { name: /Change location/ }).click();
   const box = page.getByTestId('location-field');
   const field = box.locator('input');
@@ -136,7 +143,7 @@ test('Search after an unknown typed place shows the alert every time', async ({
 test('every phone link on the results page is a well-formed tel: link', async ({
   page,
 }) => {
-  await page.waitForLoadState('networkidle');
+  await waitForSearchResultsSettled(page);
   const links = page.locator('a[href^="tel:"]');
   await expect(links.first()).toBeAttached({ timeout: SEARCH_NAV_TIMEOUT_MS });
   const hrefs = await links.evaluateAll((nodes) =>
@@ -152,19 +159,29 @@ test('every phone link on the results page is a well-formed tel: link', async ({
   }
 });
 
-test('a reloaded answered search says which need each card helps with', async ({
+test('a reloaded answered search names the answered need in Matches, never its code', async ({
   page,
 }) => {
-  await page.goto(searchUrl(`query=food&needs=N-FOD-01&${PLACE}`));
-  await expect(page.getByTestId('matched-needs').first()).toBeVisible({
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(searchResultsUrl(`query=food&needs=N-FOD-01&${PLACE}`));
+  const matches = page.locator('[data-testid="matches-select"]:visible');
+  await expect(matches).toContainText(/Food\s*·\s*\d+/, {
     timeout: SEARCH_NAV_TIMEOUT_MS,
   });
+  await matches.getByRole('combobox').click();
+  await expect(
+    page.getByRole('option', { name: /^All results/ }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('option', { name: /^Food \(\d+\)/ }),
+  ).toBeVisible();
+  await expect(page.getByText('N-FOD-01')).toHaveCount(0);
 });
 
 test('share still gives a link when the short link service fails', async ({
   page,
 }) => {
-  await page.goto(searchUrl(`query=food&${PLACE}`));
+  await page.goto(searchResultsUrl(`query=food&${PLACE}`));
   await expect(async () => {
     await page.getByTestId('share-btn').click();
     await expect(page.getByTestId('share-dialog')).toBeVisible({
@@ -177,23 +194,59 @@ test('share still gives a link when the short link service fails', async ({
   );
 });
 
-test('card actions share one row on a phone', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(searchUrl(`query=food&${PLACE}`));
-  const call = page.getByRole('link', { name: /^Call Food/ }).first();
-  const directions = page.getByRole('link', { name: /directions/i }).first();
-  await expect(call).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
-  expect((await directions.boundingBox())?.y).toBe(
-    (await call.boundingBox())?.y,
-  );
-});
-
-test('a radius that is not a distance is not shown as one', async ({
+test('card actions stack in at most two readable rows on a phone', async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(searchResultsUrl(`query=food&${PLACE}`));
+  const card = page.locator('[data-search-result]:visible').first();
+  const call = card.getByRole('link', { name: /^Call\b/ });
+  await expect(call).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+  const actionLinks = card
+    .getByRole('link')
+    .filter({ hasText: /^\s*(Call|Website|Directions|See more)(\s|$)/ });
+  await expect(async () => {
+    expect(await actionLinks.count()).toBeGreaterThanOrEqual(3);
+  }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
+  const boxes: { x: number; y: number; width: number; height: number }[] = [];
+  for (const link of await actionLinks.all()) {
+    await expect(link).toBeVisible();
+    const box = await link.boundingBox();
+    expect(box, 'an action link has no layout box').not.toBeNull();
+    boxes.push(box!);
+  }
+  expect(
+    new Set(boxes.map((box) => Math.round(box.y))).size,
+  ).toBeLessThanOrEqual(2);
+  for (const box of boxes) {
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(390);
+    expect(box.height).toBeGreaterThanOrEqual(24);
+  }
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+});
+
+test('a radius that is not a distance is shown as any distance, never as a number', async ({
+  page,
+}) => {
+  const trigger = page.locator('#distance-select-trigger');
+  const address = `location=${encodeURIComponent('5622 16th Ave NW, Seattle')}&coords=-122.375843,47.669925`;
+  await page.goto(searchResultsUrl(`query=food&distance=25&${address}`));
+  await expect(trigger).toContainText(/25 miles/, {
+    timeout: SEARCH_NAV_TIMEOUT_MS,
+  });
   for (const distance of ['-5', '99999']) {
-    await page.goto(searchUrl(`query=food&distance=${distance}&${PLACE}`));
-    await expect(page.locator('#distance-select-trigger')).toHaveText('Any');
+    await page.goto(
+      searchResultsUrl(`query=food&distance=${distance}&${address}`),
+    );
+    await expect(trigger).toContainText(/any distance/i, {
+      timeout: SEARCH_NAV_TIMEOUT_MS,
+    });
+    expect(await trigger.innerText()).not.toContain(distance);
   }
 });
 
@@ -210,8 +263,12 @@ test.describe('on a phone', () => {
 
   test('a tap on Use my location uses it', async ({ page }) => {
     await page.goto(
-      searchUrl('query=food&location=Spokane&coords=-117.426,47.6588'),
+      searchResultsUrl('query=food&location=Spokane&coords=-117.426,47.6588'),
     );
+    await page
+      .getByTestId('results-view-toggle')
+      .getByRole('button', { name: 'Map' })
+      .click();
     await expect(async () => {
       await page.getByRole('button', { name: /change location/i }).click();
       await expect(page.getByTestId('autocomplete-option').first()).toBeVisible(
@@ -220,7 +277,11 @@ test.describe('on a phone', () => {
         },
       );
     }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS * 2 });
-    await page.getByRole('button', { name: /use my location/i }).tap();
+    await page
+      .getByRole('button', { name: /use my location/i })
+      .filter({ visible: true })
+      .first()
+      .tap();
     await expect(page).toHaveURL(/coords=-122\.33/, {
       timeout: SEARCH_NAV_TIMEOUT_MS,
     });
@@ -237,7 +298,6 @@ for (const viewport of [
     test('a second filter click while the first loads keeps both', async ({
       page,
     }) => {
-      await page.route(/^(tel|sms):/, (route) => route.abort());
       await page.route('**/*', async (route) => {
         if (
           route.request().headers()['rsc'] ||
@@ -339,3 +399,267 @@ for (const viewport of [
     });
   });
 }
+
+const SEARCH_API = '**/api/v2-search?**';
+
+async function typeSearch(page: Page, text: string) {
+  const input = page.getByTestId('search-inline-input');
+  await input.fill(text);
+  await input.press('Enter');
+}
+
+async function leaveSearchBox(page: Page) {
+  const input = page.getByTestId('search-inline-input');
+  await input.blur();
+  await expect(input).not.toBeFocused();
+}
+
+const searchAnswer = (page: Page, query: string) =>
+  page.waitForResponse(
+    (response) => {
+      const url = new URL(response.url());
+      return (
+        url.pathname.endsWith('/api/v2-search') &&
+        url.searchParams.get('query') === query
+      );
+    },
+    { timeout: SEARCH_NAV_TIMEOUT_MS },
+  );
+
+for (const viewport of [
+  { width: 1280, height: 800 },
+  { width: 390, height: 844 },
+]) {
+  test.describe(`trouble at ${viewport.width}px`, () => {
+    test.use({ viewport });
+
+    const results = (page: Page) =>
+      page.getByTestId('resource-link').filter({ visible: true });
+    const errorCard = (page: Page) => page.getByTestId('v2-search-error');
+
+    test.beforeEach(async ({ page }) => {
+      await expect(results(page).first()).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await waitForSearchResultsSettled(page);
+    });
+
+    test('a typo is corrected, and the typed text can still be searched', async ({
+      page,
+    }) => {
+      const answer = searchAnswer(page, 'dentst');
+      await typeSearch(page, 'dentst');
+      const body = await (await answer).json();
+      expect(body.corrected_query, 'the API sent no correction').toBe(
+        'dentist',
+      );
+
+      const line = page.getByTestId('spelling-line');
+      await expect(line).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      await expect(line.getByTestId('spelling-search-corrected')).toHaveText(
+        'dentist',
+      );
+      await expect(line.getByTestId('spelling-search-typed')).toHaveText(
+        'dentst',
+      );
+
+      await leaveSearchBox(page);
+      await line.getByTestId('spelling-search-corrected').click();
+      await expect(page).toHaveURL(/query=dentist/, {
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await expect(page.getByTestId('search-inline-input')).toHaveValue(
+        'dentist',
+      );
+
+      await page.goBack();
+      await expect(line).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      await leaveSearchBox(page);
+      await line.getByTestId('spelling-search-typed').click();
+      await expect(page).toHaveURL(/autocorrect=off/, {
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await expect(page).toHaveURL(/query=dentst/);
+      await expect(line).toHaveCount(0, { timeout: SEARCH_NAV_TIMEOUT_MS });
+    });
+
+    test('a search that finds nothing gives a number to call and needs to pick', async ({
+      page,
+    }) => {
+      await typeSearch(page, 'asdfghjkl');
+      const none = page.getByTestId('no-results-card');
+      await expect(none).toContainText('asdfghjkl', {
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await expect(none.locator('a[href^="tel:"]')).toBeVisible();
+
+      const question = page
+        .getByTestId('search-refine-question')
+        .filter({ visible: true });
+      await leaveSearchBox(page);
+      await question.locator('[role=group] button').first().click();
+      await question.getByRole('button', { name: /^continue$/i }).click();
+      await expect(results(page).first()).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await expect(none).toHaveCount(0);
+    });
+
+    test('a slow search shows loading and never the old results as new', async ({
+      page,
+    }) => {
+      const oldTitle = await results(page).first().innerText();
+      await page.route(SEARCH_API, async (route) => {
+        await new Promise((resolve) =>
+          setTimeout(resolve, SLOW_SEARCH_DELAY_MS),
+        );
+        await route.continue();
+      });
+      const answer = searchAnswer(page, 'dentist');
+      await typeSearch(page, 'dentist');
+      await expect(page.getByTestId('v2-results-loading')).toBeVisible();
+      await expect(results(page).filter({ hasText: oldTitle })).toHaveCount(0);
+      await answer;
+      await expect(results(page).first()).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await expect(page.getByTestId('v2-results-loading')).toHaveCount(0);
+    });
+
+    test('the second search wins when the first one answers last', async ({
+      page,
+      request,
+    }) => {
+      let firstReleased = false;
+      await page.route(SEARCH_API, async (route) => {
+        const query = new URL(route.request().url()).searchParams.get('query');
+        if (query !== 'rent help') return route.fallback();
+        await new Promise((resolve) =>
+          setTimeout(resolve, SLOW_SEARCH_DELAY_MS),
+        );
+        await route.continue().catch((error: Error) => {
+          if (!/already handled|aborted|closed/i.test(error.message)) {
+            throw error;
+          }
+        });
+        firstReleased = true;
+      });
+      await typeSearch(page, 'rent help');
+      await expect(page).toHaveURL(/query=rent\+help/, {
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      const answer = searchAnswer(page, 'dentist');
+      await typeSearch(page, 'dentist');
+      const truth = await request.get((await answer).url());
+      const firstName: string = (await truth.json()).search.hits.hits[0]._source
+        .name;
+      await expect(results(page).first()).toContainText(firstName, {
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await expect
+        .poll(() => firstReleased, { timeout: SEARCH_NAV_TIMEOUT_MS })
+        .toBe(true);
+      await waitForSearchResultsSettled(page);
+
+      await expect(page).toHaveURL(/query=dentist/);
+      await expect(page.getByTestId('search-inline-input')).toHaveValue(
+        'dentist',
+      );
+      await expect(results(page).first()).toContainText(firstName);
+    });
+
+    test('a search that fails offers Try again and a number to call', async ({
+      page,
+    }) => {
+      let down = true;
+      let calls = 0;
+      await page.route(SEARCH_API, async (route) => {
+        calls += 1;
+        if (down) await route.fulfill({ status: 500, body: '{}' });
+        else await route.continue();
+      });
+      await typeSearch(page, 'dentist');
+      await expect(errorCard(page)).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await expect(errorCard(page).locator('a[href^="tel:"]')).toBeVisible();
+      await expect.poll(() => calls).toBeGreaterThanOrEqual(1);
+
+      await leaveSearchBox(page);
+      down = false;
+      await errorCard(page).getByTestId('v2-search-retry').click();
+      await expect(results(page).first()).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await expect(errorCard(page)).toHaveCount(0);
+    });
+
+    test('a crisis search while search is down still shows 911 and 988', async ({
+      page,
+    }) => {
+      await page.route(SEARCH_API, (route) =>
+        route.fulfill({ status: 500, body: '{}' }),
+      );
+      await typeSearch(page, 'i want to kill myself');
+      await expect(errorCard(page)).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await errorCard(page).scrollIntoViewIfNeeded();
+      for (const number of ['911', '988']) {
+        await expect(
+          errorCard(page).locator(`a[href="tel:${number}"]`).first(),
+        ).toBeInViewport();
+      }
+    });
+  });
+}
+
+test.describe('trouble with a tap after typing at 390px', () => {
+  test.use({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
+
+  test('the first tap after a typed search is not lost', async ({ page }) => {
+    await waitForSearchResultsSettled(page);
+    const input = page.getByTestId('search-inline-input');
+    await input.fill('dentst');
+    await input.press('Enter');
+    const corrected = page.getByTestId('spelling-search-corrected');
+    await expect(corrected).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+    await waitForSearchResultsSettled(page);
+
+    await corrected.tap();
+
+    test.fail(
+      true,
+      'Known failure (product): the first tap after a typed search is lost',
+    );
+    await expect(page).toHaveURL(/query=dentist/, {
+      timeout: SEARCH_NAV_TIMEOUT_MS,
+    });
+  });
+});
+
+test.describe('trouble with a very long search at 390px', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('a text over the limit says so and never scrolls sideways', async ({
+    page,
+  }) => {
+    await page.goto(searchResultsUrl(`query=${'a'.repeat(600)}&${PLACE}`));
+    await expect(page.getByTestId('v2-search-error')).toContainText(
+      'shorten your search to 500 characters',
+      { timeout: SEARCH_NAV_TIMEOUT_MS },
+    );
+    await expect(page.getByTestId('v2-search-retry')).toHaveCount(0);
+    expect(
+      await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      ),
+    ).toBeLessThanOrEqual(0);
+  });
+});
