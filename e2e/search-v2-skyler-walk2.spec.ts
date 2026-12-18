@@ -1,7 +1,8 @@
 import type { Page } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
-import { expect, isV2SearchEnabled, LOCALE, test } from './helpers';
+import { isV2SearchEnabled } from './fixtures/tenants';
+import { expect, LOCALE, test } from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 const STUCK_QUESTION_MAX_PX = 100;
@@ -41,7 +42,7 @@ async function scrollResults(page: Page, y: number) {
 }
 
 test.describe('Skyler walk 2 at 1280px', () => {
-  test.skip(!isV2SearchEnabled(), 'v2 search is off on this site');
+  test.skip(!isV2SearchEnabled(), 'This site runs v1 search');
   test.use({ viewport: { width: 1280, height: 800 } });
 
   test('results bar order: Matches, Sort, Filter', async ({ page }) => {
@@ -114,7 +115,7 @@ test.describe('Skyler walk 2 at 1280px', () => {
 });
 
 test.describe('Skyler walk 2 at 390px', () => {
-  test.skip(!isV2SearchEnabled(), 'v2 search is off on this site');
+  test.skip(!isV2SearchEnabled(), 'This site runs v1 search');
   test.use({ viewport: { width: 390, height: 844 } });
 
   test('scrolled: header is half height, search bar under it, question under the bar, no overlap', async ({
