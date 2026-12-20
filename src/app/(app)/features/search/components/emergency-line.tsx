@@ -10,7 +10,7 @@ import {
 } from '@/app/(app)/shared/components/ui/tooltip';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 
-import { DialButton } from './dial-button';
+import { DialButton, hotlineTone } from './dial-button';
 import {
   DEFAULT_HOTLINES,
   emergencyLineHotlines,
@@ -18,6 +18,7 @@ import {
   hotlineText,
   labelNamesNumber,
   translatedHotline,
+  withCommunityLine,
 } from '@/utils/emergency-hotlines';
 import { hotlinesOf, type V2Hotline } from '../v2/v2-contract';
 import type { V2Question } from '../v2/v2-contract';
@@ -38,8 +39,8 @@ export const guideHotlines = (
 export function EmergencyLine({ hotlines }: { hotlines?: V2Hotline[] }) {
   const tenant = useAppConfig()?.search?.hotlines;
   const { t } = useTranslation('common');
-  const lines = emergencyLineHotlines(tenant, hotlines).map((line) =>
-    translatedHotline(line, t),
+  const lines = withCommunityLine(emergencyLineHotlines(tenant, hotlines)).map(
+    (line) => translatedHotline(line, t),
   );
   return (
     <TooltipProvider delayDuration={0}>
@@ -48,7 +49,7 @@ export function EmergencyLine({ hotlines }: { hotlines?: V2Hotline[] }) {
         className="mb-2 flex flex-wrap items-center gap-1.5 print:hidden"
         data-testid="always-on-911"
       >
-        {lines.map((line, i) => {
+        {lines.map((line) => {
           const help = hotlineHelp(line);
           const button = (
             <DialButton
@@ -64,11 +65,7 @@ export function EmergencyLine({ hotlines }: { hotlines?: V2Hotline[] }) {
                     })
               }
               track="line"
-              className={`${CHIP} ${
-                i === 0
-                  ? 'border-red-700 bg-red-50 font-semibold text-red-700 hover:bg-red-100 focus-visible:ring-red-700'
-                  : 'border-gray-400 bg-white font-medium text-gray-800 hover:bg-gray-50 focus-visible:ring-gray-700'
-              }`}
+              className={`${CHIP} font-semibold ${hotlineTone(line.number)}`}
               testId={`always-on-${line.number}-link`}
             >
               <Phone className="size-3 shrink-0" aria-hidden="true" />

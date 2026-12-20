@@ -2,11 +2,9 @@ import type { GeocodeResult } from '@/types/resource';
 
 import { startingDistance } from './search-distance-preference';
 
-export function pointSearchState<T extends { searchRegion: string }>(
-  previous: T,
-  location: GeocodeResult,
-  defaultRadius: number | undefined,
-) {
+export function pointSearchState<
+  T extends { searchRegion: string; searchCoordinates: unknown[] },
+>(previous: T, location: GeocodeResult, defaultRadius: number | undefined) {
   return {
     ...previous,
     searchLocationGeocode: location,
@@ -18,7 +16,8 @@ export function pointSearchState<T extends { searchRegion: string }>(
     searchLocationValidationError: '',
     // A reverse-geocoded address is a point: radius search.
     searchRegion: '',
-    ...(previous.searchRegion && {
+    // With no earlier point there is no radius of the person's to keep.
+    ...((previous.searchRegion || !previous.searchCoordinates?.length) && {
       searchDistance: startingDistance('', defaultRadius),
     }),
   };

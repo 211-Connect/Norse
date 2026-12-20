@@ -27,6 +27,10 @@ import {
   rememberTenant,
   tenantForHost,
 } from '../src/lib/load-shed/tenant-registry';
+import {
+  type RequestRecord,
+  requestOutcomeOf,
+} from '../src/lib/telemetry/requests';
 
 describe('load-shed config', () => {
   test('limits default to 20 concurrent and 600 a minute; 0 turns one off', () => {
@@ -297,10 +301,13 @@ describe('busy page', () => {
 describe('HTTP load-shed handler', () => {
   class FakeResponse extends EventEmitter {
     status?: number;
+    statusCode = 200;
+    writableFinished = true;
     headers?: Record<string, string>;
     body?: string;
     writeHead(status: number, headers: Record<string, string>) {
       this.status = status;
+      this.statusCode = status;
       this.headers = headers;
       return this;
     }
@@ -499,6 +506,89 @@ describe('HTTP load-shed handler', () => {
     test('people are not limited on landing pages', () => {
       const { busy } = setupLanes();
       for (let i = 0; i < 3; i += 1) assert.equal(busy(landing).refused, false);
+    });
+  });
+
+  describe('request counts', () => {
+    const tiktok = { 'user-agent': 'Mozilla/5.0 (compatible; TikTokSpider)' };
+    const landing = '/es/food-pantries/fairfax-county-va?page=2';
+
+    function setupCounts() {
+      const records: RequestRecord[] = [];
+      const handler = createLoadShedHandler({
+        botLimiters: { bot: createConcurrencyLimiter(1) },
+        tenantForHost: (host) =>
+          host === 'example.org' ? { tenantId: 't1' } : undefined,
+        onShed: () => {},
+        onRequest: (record) => records.push(record),
+        basePath: '',
+      });
+      const send = (url: string, headers: Record<string, string> = {}) => {
+        const res = new FakeResponse();
+        handler(request(url, headers), res as unknown as ServerResponse);
+        return res;
+      };
+      return { send, records };
+    }
+
+    test('counts each request once when it closes, refused ones too', () => {
+      const { send, records } = setupCounts();
+      const served = send(landing, tiktok);
+      assert.equal(records.length, 0, 'nothing before the response ends');
+      send(landing, tiktok).emit('close');
+      served.emit('close');
+      const record = {
+        crawler: 'TIKTOK_CRAWLER',
+        tenant: { id: 't1', host: 'example.org' },
+        routeGroup: 'landing',
+      };
+      assert.deepEqual(records, [
+        { ...record, outcome: 'busy' },
+        { ...record, outcome: 'served' },
+      ]);
+    });
+
+    test('counts clients with no bot name, and never a host with no tenant', () => {
+      const { send, records } = setupCounts();
+      send('/', { host: 'made-up.example' }).emit('close');
+      assert.deepEqual(records, [
+        {
+          crawler: undefined,
+          tenant: undefined,
+          routeGroup: 'other',
+          outcome: 'served',
+        },
+      ]);
+    });
+
+    test('does not count assets, robots.txt or sitemaps', () => {
+      const { send, records } = setupCounts();
+      for (const path of [
+        '/robots.txt',
+        '/sitemap.xml',
+        '/_next/static/a.js',
+      ]) {
+        send(path, tiktok).emit('close');
+      }
+      assert.deepEqual(records, []);
+    });
+
+    test('outcomes', () => {
+      const outcomes: [number, string][] = [
+        [200, 'served'],
+        [304, 'served'],
+        [308, 'redirect'],
+        [403, 'blocked'],
+        [404, 'client_error'],
+        [410, 'client_error'],
+        [429, 'rate_limited'],
+        [500, 'error'],
+      ];
+      for (const [status, outcome] of outcomes) {
+        assert.equal(requestOutcomeOf(status), outcome, String(status));
+      }
+      assert.equal(requestOutcomeOf(429, { busy: true }), 'busy');
+      assert.equal(requestOutcomeOf(200, { finished: false }), 'aborted');
     });
   });
 

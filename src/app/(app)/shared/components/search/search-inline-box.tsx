@@ -23,7 +23,10 @@ import {
   canSubmitSearch,
   hasSavedLocation,
 } from '@/app/(app)/features/search/v2/guide-rules';
-import { CLEAR_LOCATION_CHANGES } from '@/app/(app)/features/search/v2/landing';
+import {
+  CLEAR_LOCATION_CHANGES,
+  emptyPlaceEnter,
+} from '@/app/(app)/features/search/v2/landing';
 import { TypedTownLineView } from '@/app/(app)/features/search/components/typed-town-line';
 import {
   useV2Navigate,
@@ -80,6 +83,11 @@ const COUNTRY_SUFFIX = /,\s*(United States( of America)?|USA|Estados Unidos)$/i;
 const withoutCountry = <T extends string | null | undefined>(place: T) =>
   place?.replace(COUNTRY_SUFFIX, '') as T;
 
+const STREET_ADDRESS = /^\d+\S*\s+\p{L}/u;
+
+const streetOnly = <T extends string | null | undefined>(place: T) =>
+  (place && STREET_ADDRESS.test(place) ? place.split(',')[0] : place) as T;
+
 export function SearchInlineBox({
   belowSearch,
   locationAside,
@@ -106,7 +114,9 @@ export function SearchInlineBox({
   const { write } = useV2Navigate();
   const town = typedTownLine(data);
   const appliedTown = town?.kind === 'applied' ? town : null;
-  const shownPlace = withoutCountry(appliedTown?.place ?? searchLocation);
+  const shownPlace = streetOnly(
+    withoutCountry(appliedTown?.place ?? searchLocation),
+  );
   const requireLocation = useFlag('requireUserLocation');
   const [locationError, setLocationError] = useState(false);
   const userCoordinates = useAtomValue(userCoordinatesAtom);
@@ -247,6 +257,23 @@ export function SearchInlineBox({
       document.getElementById(LOCATION_INPUT_ID)?.focus(),
     );
   };
+  const enterOnPlaceBox = (event: React.KeyboardEvent) => {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement)) return;
+    const action = emptyPlaceEnter({
+      typed: input.value,
+      highlighted: input.hasAttribute('aria-activedescendant'),
+      requireLocation,
+    });
+    if (action === 'ignore') return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (action === 'ask') return setLocationError(true);
+    if (params?.get('location') || params?.get('coords')) {
+      write(CLEAR_LOCATION_CHANGES, 'replace');
+    }
+    closeLocation();
+  };
   useOnPointerDownOutside(locationRef, leaveLocation, {
     active: editingLocation,
     events: POINTER_OR_SCROLL_EVENTS,
@@ -311,6 +338,10 @@ export function SearchInlineBox({
       ),
     });
     setIsBusy(false);
+    if (window.matchMedia('(max-width: 767.98px)').matches) {
+      document.getElementById(SEARCH_INPUT_ID)?.blur();
+      closeSearch();
+    }
   };
 
   useEffect(() => {
@@ -362,6 +393,7 @@ export function SearchInlineBox({
               );
             }}
             onKeyDownCapture={(event) => {
+              if (event.key === 'Enter') return enterOnPlaceBox(event);
               if (event.key !== 'Escape') return;
               event.stopPropagation();
               dropClearedLocation();

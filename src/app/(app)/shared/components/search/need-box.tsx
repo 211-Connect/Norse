@@ -11,7 +11,7 @@ import { cn } from '../../lib/utils';
 import { AutocompleteOption } from '../ui/autocomplete';
 import { AutocompleteListbox } from '../ui/autocomplete/autocomplete-listbox';
 import { groupAutocompleteOptions } from '../ui/autocomplete/group-options';
-import { SUGGESTION_MAX_WORDS } from './need-suggestions';
+import { SUGGESTION_MAX_WORDS, suggestionsForTyped } from './need-suggestions';
 import { QueryLengthNote } from './query-length-note';
 import { useSearchBarOptions } from './search-bar';
 
@@ -54,11 +54,7 @@ export function NeedBox({
     maxWords: SUGGESTION_MAX_WORDS,
   });
   const shown = useMemo(() => {
-    const typed = value.trim().toLowerCase();
-    const list =
-      typed && !busy
-        ? options.filter((option) => option.value.toLowerCase() !== typed)
-        : [];
+    const list = busy ? [] : suggestionsForTyped(options, value);
     return grouped
       ? list
       : list.map((option) => ({ ...option, group: undefined }));

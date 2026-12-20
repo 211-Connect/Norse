@@ -129,7 +129,8 @@ test('EmergencyLine render: tenant list first, 988 not shown twice', () => {
     { label: 'Lifeline', number: '9-8-8' },
   ]);
   assert.ok(html.indexOf('555-0100') < html.indexOf('tel:911'));
-  assert.equal((html.match(/tel:/g) ?? []).length, 3);
+  assert.equal((html.match(/tel:/g) ?? []).length, 4);
+  assert.match(html, /always-on-211-link/);
   assert.match(html, /Lifeline/);
   assert.doesNotMatch(html, /always-on-988-link/);
   assert.match(html, /always-on-911-link/);

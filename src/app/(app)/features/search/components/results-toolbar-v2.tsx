@@ -10,6 +10,7 @@ import {
   searchWithoutTab,
   useSelectNeedTab,
 } from '../v2/need-tab-state';
+import { cn } from '@/app/(app)/shared/lib/utils';
 import { menuToolsHostAtom } from '@/app/(app)/shared/store/dialogs';
 import { toolbarHostAtom } from '../v2/desktop-slots';
 import { useV2Url } from '../v2/use-v2-search';
@@ -21,6 +22,8 @@ import { ResultsSortV2 } from './results-sort-v2';
 import { ToolbarFilterButton } from './toolbar-filter-button';
 
 const BAR_RAISE_PX = 10;
+const NEXT_STEPS =
+  '[&_button]:!h-9 [&_button]:!rounded-full [&_button]:!border [&_button]:!border-primary [&_button]:!px-3 [&_button]:!text-sm [&_button]:!text-primary';
 
 export function ResultsToolbarV2({ tools }: { tools: ReactNode }) {
   const { params } = useV2Url();
@@ -56,14 +59,19 @@ export function ResultsToolbarV2({ tools }: { tools: ReactNode }) {
   if (host) {
     return createPortal(
       <div
-        className="flex min-w-0 flex-wrap items-center gap-2"
+        className={cn('flex min-w-0 flex-wrap items-center gap-2', NEXT_STEPS)}
         data-testid="results-bar"
       >
         <NeedTabsFailedNotice failed={failed === true} />
-        <div className="flex min-w-0">{matches}</div>
+        <div className="flex min-w-0 [&>div]:flex-none">{matches}</div>
         <ResultsSortV2 />
         <ToolbarFilterButton labelled filterOnly />
-        <div className="ml-auto flex shrink-0 items-center gap-2">{tools}</div>
+        <div
+          className="ml-3 flex shrink-0 items-center gap-2"
+          data-testid="toolbar-tools"
+        >
+          {tools}
+        </div>
       </div>,
       host,
     );

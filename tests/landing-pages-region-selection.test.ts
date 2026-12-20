@@ -7,6 +7,7 @@ import {
   missingRegions,
   newPlaces,
   selectedIds,
+  selectedStates,
   stateEntry,
   withStateSelection,
   withoutState,
@@ -72,6 +73,19 @@ describe('buildRegionTree', () => {
 });
 
 describe('selection', () => {
+  test('a state shows with only its counties or places stored, once, in order', () => {
+    const oregon = { ...KING, id: 'county:41051', state: 'OR' };
+    assert.deepEqual(selectedStates([]), []);
+    assert.deepEqual(selectedStates([PIERCE, TACOMA, stateEntry('WA')]), [
+      'WA',
+    ]);
+    assert.deepEqual(selectedStates([stateEntry('ID'), oregon, PIERCE]), [
+      'ID',
+      'OR',
+      'WA',
+    ]);
+  });
+
   test('stores explicit regions with county ids, and the state with what it saw', () => {
     const selection = withStateSelection(
       [stateEntry('WA')],

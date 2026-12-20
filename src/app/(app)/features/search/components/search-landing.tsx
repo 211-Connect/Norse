@@ -33,6 +33,7 @@ import {
   CLEAR_LOCATION_CHANGES,
   EMPTY_QUERY_CHANGES,
   suggestionPickChanges,
+  type PlaceBeforeChange,
 } from '../v2/landing';
 import { useTrackV2Search } from '../v2/use-track-v2-search';
 import { useV2Navigate, useV2Prefetch, useV2Url } from '../v2/use-v2-search';
@@ -54,6 +55,9 @@ export function SearchLanding() {
   const isPending = isWriting || loading;
   const [text, setText] = useState(query);
   const [editing, setEditing] = useState(false);
+  const [replacedPlace, setReplacedPlace] = useState<PlaceBeforeChange | null>(
+    null,
+  );
   const router = useRouter();
   const compact = Boolean(query) && !editing;
 
@@ -206,16 +210,20 @@ export function SearchLanding() {
                 submitTestId="landing-submit"
               />
             </form>
-            <LandingLocation onEverywhere={searchEverywhere} />
+            <LandingLocation
+              onEverywhere={searchEverywhere}
+              onReplacing={setReplacedPlace}
+            />
           </div>
           {query && !editing ? (
-            <SearchGuideFromUrl placement="page" />
+            <SearchGuideFromUrl
+              placement="page"
+              replacedPlace={replacedPlace}
+            />
           ) : (
             <>
               <p className="text-muted-foreground text-sm" role="status">
-                {isPending
-                  ? t('search.looking_at_search')
-                  : 'We ask up to 3 short questions, so your results fit. You can skip any of them.'}
+                {isPending && t('search.looking_at_search')}
               </p>
               {isPending && <GuideSkeleton grid />}
             </>

@@ -42,6 +42,7 @@ export const baseURL = resolveBaseURL();
  */
 export default defineConfig({
   testDir: './e2e',
+  globalSetup: './e2e/global-setup.ts',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   workers: process.env.CI ? 1 : undefined,
@@ -109,6 +110,11 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      name: 'v2-card-text-size',
+      testMatch: ['**/search-v2-card-text-size.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       name: 'v2-map-card-link',
       testMatch: ['**/search-v2-map-card-link.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },
@@ -131,6 +137,11 @@ export default defineConfig({
     {
       name: 'v2-walk-1209am',
       testMatch: ['**/search-v2-walk-1209am.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-location-bubble',
+      testMatch: ['**/search-v2-location-bubble.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
@@ -259,6 +270,41 @@ export default defineConfig({
         '**/mboa-qa-checklist.spec.ts',
         '**/mboa-qa-checklist-favorites.spec.ts',
       ],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-results-toolbar',
+      testMatch: ['**/search-v2-results-toolbar.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-place-line',
+      testMatch: ['**/search-v2-place-line.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-hotlines',
+      testMatch: ['**/search-v2-hotlines.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-no-blocking-question',
+      testMatch: ['**/search-v2-no-blocking-question.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-no-results',
+      testMatch: ['**/search-v2-no-results.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-pin-hover',
+      testMatch: ['**/search-v2-pin-hover.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-result-card',
+      testMatch: ['**/search-v2-result-card.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {

@@ -18,6 +18,7 @@ import type { Configuration } from '@vercel/otel';
 import { countActiveResources } from '@/lib/telemetry/active-resources';
 import { norseDeployment } from '@/lib/telemetry/deployment';
 import { norseMeter } from '@/lib/telemetry/meter';
+import { REQUESTS_METRIC } from '@/lib/telemetry/requests';
 
 import packageJson from '../package.json';
 
@@ -122,11 +123,13 @@ function currentResourceAttributes(): Attributes {
 }
 
 /**
+ * Metric views.
+ *
  * Explicit buckets for the downstream latency histogram. The default OTel
  * histogram boundaries do not line up with the API's, so the view is required
  * for `norse_downstream_duration_seconds` to be comparable across services.
  */
-function downstreamDurationViews(): ViewOptions[] {
+function metricViews(): ViewOptions[] {
   return [
     {
       instrumentName: 'norse.downstream.duration',
@@ -134,6 +137,12 @@ function downstreamDurationViews(): ViewOptions[] {
         type: AggregationType.EXPLICIT_BUCKET_HISTOGRAM,
         options: { boundaries: DOWNSTREAM_DURATION_BOUNDARIES },
       },
+    },
+    {
+      // Crawler x tenant x outcome passes the SDK's default of 2,000 label
+      // sets per metric, past which new ones are merged without their labels.
+      instrumentName: REQUESTS_METRIC,
+      aggregationCardinalityLimit: 10_000,
     },
   ];
 }
@@ -189,7 +198,7 @@ export function createNodeTelemetryOptions(): NodeTelemetryOptions {
           exportTimeoutMillis: 10_000,
         }),
       ];
-      configuration.views = downstreamDurationViews();
+      configuration.views = metricViews();
       instrumentations.push(
         // Event-loop delay/utilization, GC duration and heap, sampled every
         // 10 ms. Its own 60 s export is the reader above; no timers of ours.

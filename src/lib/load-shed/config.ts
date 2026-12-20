@@ -101,7 +101,7 @@ const LIMITED_PAGE = new RegExp(
 
 export const LOAD_SHED_API_PATHS = ['/api/search-pins', '/api/v2-search'];
 
-function stripBasePath(pathname: string, basePath: string): string {
+export function stripBasePath(pathname: string, basePath: string): string {
   if (!basePath) return pathname;
   if (pathname === basePath) return '/';
   return pathname.startsWith(`${basePath}/`)
