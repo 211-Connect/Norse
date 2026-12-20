@@ -283,6 +283,11 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      name: 'v2-pin-hover',
+      testMatch: ['**/search-v2-pin-hover.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       name: 'v2-result-card',
       testMatch: ['**/search-v2-result-card.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },

@@ -322,7 +322,7 @@ export function MapContainer({
             fitCentral={v2}
             isV2={v2}
             {...(v2 && { frameKey, frameReady, framePoints })}
-            {...(v2 && phoneView && { renderPinCard })}
+            {...(v2 && { renderPinCard, pinCardOnHover: !phoneView })}
             {...(v2 && { onAddLocation })}
           />
           {((mapPoints && mapPoints.length > 0) ||
