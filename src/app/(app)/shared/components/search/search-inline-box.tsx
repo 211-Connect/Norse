@@ -475,6 +475,7 @@ export function SearchInlineBox({
               searchTerm
                 ? t('search.edit_your_search', 'Edit your search: {{term}}', {
                     term: searchTerm,
+                    interpolation: { escapeValue: false },
                   })
                 : t('search.search_again', 'Search again')
             }
@@ -491,7 +492,9 @@ export function SearchInlineBox({
               className="text-primary size-4 shrink-0 max-md:hidden"
               aria-hidden="true"
             />
-            <span className="truncate">{searchTerm || t('search.search_again', 'Search again')}</span>
+            <span className="truncate">
+              {searchTerm || t('search.search_again', 'Search again')}
+            </span>
             <span
               className="bg-primary text-primary-foreground absolute right-1.5 bottom-[7px] flex size-5 items-center justify-center rounded-full md:hidden"
               aria-hidden="true"

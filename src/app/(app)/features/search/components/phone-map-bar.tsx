@@ -74,17 +74,20 @@ export function PhoneMapBar() {
           type="button"
           aria-label={
             searchTerm
-                ? t('search.edit_your_search', 'Edit your search: {{term}}', {
-                    term: searchTerm,
-                  })
-                : t('search.search_again', 'Search again')
+              ? t('search.edit_your_search', 'Edit your search: {{term}}', {
+                  term: searchTerm,
+                  interpolation: { escapeValue: false },
+                })
+              : t('search.search_again', 'Search again')
           }
           className="flex h-full min-w-0 flex-1 cursor-pointer items-center gap-2 px-4 text-left text-sm"
           data-testid="map-search-bar"
           onClick={editSearch}
         >
           <Search className="text-primary size-4 shrink-0" aria-hidden="true" />
-          <span className="truncate">{searchTerm || t('search.search_again', 'Search again')}</span>
+          <span className="truncate">
+            {searchTerm || t('search.search_again', 'Search again')}
+          </span>
         </button>
         <button
           type="button"
