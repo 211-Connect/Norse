@@ -6,6 +6,8 @@ import dynamic from 'next/dynamic';
 import { useCallback, useMemo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { focusFirstVisible } from '@/app/(app)/shared/lib/focus-control';
+
 import { MainSearchLayout } from '@/app/(app)/shared/components/search/main-search-layout/main-search-layout';
 import { Button } from '@/app/(app)/shared/components/ui/button';
 import { CARD_SURFACE } from '@/app/(app)/shared/components/ui/card';
@@ -118,7 +120,14 @@ export function FilterPanel({
 
   const sheet = (content: ReactNode) => (
     <Sheet onOpenChange={setFiltersOpen} open={filtersOpen}>
-      <SheetContent side="left" className="max-h-screen overflow-y-scroll">
+      <SheetContent
+        side="left"
+        className="max-h-screen overflow-y-scroll"
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          focusFirstVisible('[data-testid="toolbar-filter"]');
+        }}
+      >
         <SheetHeader>
           <SheetTitle className="sr-only">{t('filters', 'Filters')}</SheetTitle>
         </SheetHeader>

@@ -15,6 +15,8 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { focusFirstVisible } from '@/app/(app)/shared/lib/focus-control';
+
 import { BackButton } from '@/app/(app)/features/search/components/answer-back';
 import {
   preselectedLabels,
@@ -180,7 +182,15 @@ export function GuideShell({
           (target ?? guide).focus();
           releaseFocusProxy();
         }}
-        onCloseAutoFocus={(event) => event.preventDefault()}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          requestAnimationFrame(() => {
+            const idle =
+              !document.activeElement ||
+              document.activeElement === document.body;
+            if (idle) focusFirstVisible('[data-testid="search-trigger"]');
+          });
+        }}
         onInteractOutside={(event) => {
           if (keepsGuideOpen(event.target)) event.preventDefault();
         }}
