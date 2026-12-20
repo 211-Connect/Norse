@@ -37,6 +37,12 @@ export type V2Hit = {
 export type V2Answer = {
   search: { hits: { total: { value: number }; hits: V2Hit[] } };
   need_tabs?: { key: string; count: number | null; ids: string[] }[];
+  clarification: {
+    questions: {
+      id: string;
+      options: { label: string; value: string; description?: string }[];
+    }[];
+  };
 };
 
 export async function openV2Results(

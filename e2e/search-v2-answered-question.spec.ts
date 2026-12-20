@@ -7,6 +7,7 @@ import {
   expectKnownProductFault,
   expectQuestionToChange,
   expectWalkStateKept,
+  fetchV2Answer,
   guide,
   isLocationRequiredLive,
   isV2SearchEnabled,
@@ -32,8 +33,18 @@ import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 const nav = { timeout: SEARCH_NAV_TIMEOUT_MS };
 
-const guideOptions = (page: Page) =>
-  guide(page).getByRole('group').locator('button[aria-pressed]');
+const questionOptions = (page: Page) =>
+  visibleQuestion(page).locator('button[aria-pressed]');
+
+/**
+ * Rule 12-18 (#1457, #1473): /find asks only for the place. After the place
+ * the page moves to the results, and the need question sits on top of them.
+ */
+async function expectResultsWithQuestion(page: Page) {
+  await expect(page).toHaveURL(/\/search\?/, nav);
+  await expect(guide(page)).toHaveCount(0, nav);
+  await expect(visibleQuestion(page)).toBeVisible(nav);
+}
 
 async function findQuestionSent(page: Page, query: string) {
   await searchFromFind(page, query);
@@ -42,7 +53,7 @@ async function findQuestionSent(page: Page, query: string) {
   const [sent] = (await answer).clarification.questions;
   expect(sent, 'the answer sends a question').toBeDefined();
   expect(sent.options.length, 'the question has options').toBeGreaterThan(0);
-  await expect(guide(page).getByRole('group')).toBeVisible(nav);
+  await expectResultsWithQuestion(page);
   return sent;
 }
 
@@ -83,10 +94,10 @@ const resultHrefs = (page: Page) =>
     .getByTestId('resource-link')
     .evaluateAll((links) => links.map((link) => link.getAttribute('href')));
 
-async function toFindQuestion(page: Page, query: string) {
+async function toResultsQuestion(page: Page, query: string) {
   await searchFromFind(page, query);
   await pickPlaceInGuide(page);
-  await expect(guide(page).getByRole('group')).toBeVisible(nav);
+  await expectResultsWithQuestion(page);
 }
 
 test.describe('v2 questions', () => {
@@ -97,7 +108,7 @@ test.describe('v2 questions', () => {
     test.describe(`at ${width}px`, () => {
       test.use({ viewport: { width, height: 844 } });
 
-      test('2.1 with no saved place the location question comes first, then the need question', async ({
+      test('2.1 with no saved place the location question comes first, then the need question on top of the results', async ({
         page,
       }) => {
         await searchFromFind(page, 'food');
@@ -109,7 +120,8 @@ test.describe('v2 questions', () => {
         expect(sent.id, 'the food question, not the start one').not.toBe(
           'start',
         );
-        await expect(guide(page).getByRole('group')).toContainText(
+        await expectResultsWithQuestion(page);
+        await expect(visibleQuestion(page)).toContainText(
           sent.options[0].label,
           nav,
         );
@@ -118,6 +130,10 @@ test.describe('v2 questions', () => {
       test('2.5 Everywhere in the location question starts the search at once', async ({
         page,
       }) => {
+        test.skip(
+          isLocationRequiredLive(),
+          'A site that requires a place does not offer Everywhere (guide-rules.ts excludesEverywhere)',
+        );
         await searchFromFind(page, 'food');
         await locationField(page).fill('Every');
         await guide(page).getByRole('option', { name: 'Everywhere' }).click();
@@ -128,24 +144,26 @@ test.describe('v2 questions', () => {
         await expect(visibleQuestion(page)).toHaveCount(1, nav);
       });
 
-      test('2.6 a tick hides None of these and Skip to results, and untick brings them back', async ({
+      test('2.6 a tick swaps None of these for Continue, and untick brings it back', async ({
         page,
       }) => {
-        await toFindQuestion(page, 'food');
-        const none = guide(page).getByTestId('guide-none-of-these');
-        const skip = guide(page).getByTestId('guide-see-results');
-        const showMore = guide(page).getByRole('button', {
-          name: /^show more/i,
-        });
-        const first = guideOptions(page).first();
+        await toResultsQuestion(page, 'food');
+        const question = visibleQuestion(page);
+        const none = question.getByTestId('refine-none');
+        const next = question.getByTestId('refine-continue');
+        const first = questionOptions(page).first();
+        await expect(none).toBeVisible();
+        await expect(next).toHaveCount(0);
         await first.click();
         await expect(none).toHaveCount(0);
-        await expect(skip).toBeHidden();
-        await expect(guide(page).getByTestId('guide-continue')).toBeVisible();
-        await expect(showMore).toBeVisible();
+        await expect(next).toBeVisible();
+        await expect(question.getByTestId('show-more-options')).toBeVisible();
         await first.click();
         await expect(none).toBeVisible();
-        await expect(skip).toBeVisible();
+        await expect(next).toHaveCount(0);
+        await expect(page.getByRole('button', { name: /^skip/i })).toHaveCount(
+          0,
+        );
       });
 
       test('2.10 None of these marks the question answered for good', async ({
@@ -175,42 +193,41 @@ test.describe('v2 questions', () => {
         ).toHaveCount(0);
       });
 
-      test('2.11 Skip to results keeps the question, with no Skip on the results page', async ({
+      test('2.11 after the place the results show with the question on top, and no Skip', async ({
         page,
       }) => {
-        await toFindQuestion(page, 'food');
-        await guide(page).getByTestId('guide-see-results').click();
-        await expect(page).toHaveURL(/\/search\?/, nav);
-        await expect(visibleQuestion(page)).toBeVisible(nav);
+        await toResultsQuestion(page, 'food');
+        await expect(page.getByTestId('resource-link').first()).toBeVisible(
+          nav,
+        );
         await expect(page.getByRole('button', { name: /^skip/i })).toHaveCount(
           0,
         );
       });
 
-      test('2.24 text typed in Other on /find answers that question', async ({
+      test('2.24 text typed in Other, reached from /find, answers that question', async ({
         page,
       }) => {
         const sent = await findQuestionSent(page, 'food');
-        const heading = guide(page)
-          .getByTestId('guide-question-box')
-          .getByRole('heading');
+        const question = visibleQuestion(page);
+        const heading = question.getByRole('heading');
         await expect(heading).toBeVisible(nav);
         const asked = (await heading.innerText()).trim();
         const answer = waitForV2Answer(page, 'halal meals');
-        const box = guide(page).getByTestId('other-box');
-        await guide(page)
-          .getByRole('button', { name: /^show more/i })
-          .click();
+        await question.getByTestId('show-more-options').click();
+        const box = question.getByTestId('other-box');
         await box.fill('halal meals');
         await box.press('Enter');
         const next = (await answer).clarification.questions;
         expect(
-          next.map((question: { id: string }) => question.id),
+          next.map((candidate: { id: string }) => candidate.id),
           `the question ${sent.id} is answered`,
         ).not.toContain(sent.id);
         await expect(heading).not.toHaveText(asked, nav);
         await page.reload();
-        await expect(guide(page).getByRole('group')).toBeVisible(nav);
+        await expect(page.getByTestId('resource-link').first()).toBeVisible(
+          nav,
+        );
         await expect(heading).not.toHaveText(asked);
       });
 
@@ -267,20 +284,19 @@ test.describe('v2 questions', () => {
       page,
     }) => {
       const sent = await findQuestionSent(page, 'food');
-      await guide(page)
-        .getByRole('button', { name: /^show more/i })
-        .click();
+      const question = visibleQuestion(page);
+      await question.getByTestId('show-more-options').click();
       for (const option of sent.options) {
-        await expect(guide(page).getByRole('group')).toContainText(
-          option.label,
-        );
+        await expect(question).toContainText(option.label);
       }
     });
 
     test('2.2 a saved place is not asked again', async ({ page }) => {
-      await toFindQuestion(page, 'food');
-      await searchFromFind(page, 'food');
-      await expect(guide(page).getByRole('group')).toBeVisible(nav);
+      await toResultsQuestion(page, 'food');
+      await page.goto(siteUrl(`${LOCALE}/find`));
+      await page.getByTestId('landing-input').fill('food');
+      await page.getByTestId('landing-submit').click();
+      await expectResultsWithQuestion(page);
       await expect(locationHeading(page)).toHaveCount(0);
     });
 
@@ -314,9 +330,8 @@ test.describe('v2 questions', () => {
     }
 
     test('2.8 every ticked need is kept after Show more', async ({ page }) => {
-      const asked = waitForV2Answer(page, 'food');
       await openResults(page, 'food');
-      const [sent] = (await asked).clarification.questions;
+      const [sent] = (await fetchV2Answer(page)).clarification.questions;
       const count: number = sent.options.length;
       expect(count, 'the question has more than 3 options').toBeGreaterThan(3);
       const question = visibleQuestion(page);
@@ -426,9 +441,8 @@ test.describe('v2 questions', () => {
     });
 
     test('2.16 the guessed urgency is ticked on screen', async ({ page }) => {
-      const asked = waitForV2Answer(page, 'diapers');
       await openResults(page, 'i need diapers today');
-      const [sent] = (await asked).clarification.questions;
+      const [sent] = (await fetchV2Answer(page)).clarification.questions;
       const today = (sent as Sent).options.find(({ value }) => value === 'U-1');
       expect(today, 'the API offers Today').toBeDefined();
       const question = visibleQuestion(page);
@@ -446,7 +460,7 @@ test.describe('v2 questions', () => {
       page,
     }) => {
       const sent = await findQuestionSent(page, 'food');
-      await guide(page).getByTestId('answers-info').click();
+      await visibleQuestion(page).getByTestId('answers-info').click();
       const popover = page.getByTestId('answers-info-popover');
       for (const option of sent.options) {
         await expect(popover).toContainText(option.label);
@@ -455,7 +469,7 @@ test.describe('v2 questions', () => {
       }
     });
 
-    test('2.23 a vague search gets two blocking questions, one after the other', async ({
+    test('2.23 a vague search asks for the place first, then the need question on top of the results', async ({
       page,
     }) => {
       await searchFromFind(page, 'stuff');
@@ -465,16 +479,22 @@ test.describe('v2 questions', () => {
       await pickPlaceInGuide(page);
       const [sent] = (await answer).clarification.questions;
       expect(sent.id, 'the need question').toBe('start');
-      await expect(guide(page).getByRole('group')).toContainText(
+      await expectResultsWithQuestion(page);
+      await expect(visibleQuestion(page)).toHaveAttribute(
+        'data-question',
+        'start',
+        nav,
+      );
+      await expect(visibleQuestion(page)).toContainText(
         sent.options[0].label,
         nav,
       );
     });
 
-    test('a question on /find survives reload, Back, Forward and the link', async ({
+    test('a question on top of the results survives reload, Back, Forward and the link', async ({
       page,
     }) => {
-      await toFindQuestion(page, 'food');
+      await toResultsQuestion(page, 'food');
       await expectWalkStateKept(page);
     });
   });

@@ -348,18 +348,19 @@ test.describe('10.1 /es comida at 1280px', () => {
     await expectNoEnglishLeftover(page);
   });
 
-  test('question on /find: Ir a los resultados comes from the text file', async ({
+  test('find: the place question has no English leftover from the text files', async ({
     page,
   }) => {
+    // 12-18 rule (#1457, #1473): /find asks only for the place; the need
+    // question and its Skip button are gone from it.
     await page.goto(url(`find?query=comida&refine=1`));
     await waitForSpanishPage(page);
     const guide = page.getByTestId('search-dialog');
     await expect(guide).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
-    await expect(
-      guide.getByRole('button', {
-        name: textKey(SPANISH, 'common', 'v2_skip_to_results'),
-      }),
-    ).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+    await expect(guide.getByTestId('location-field')).toBeVisible({
+      timeout: SEARCH_NAV_TIMEOUT_MS,
+    });
+    await expect(guide.getByTestId('guide-see-results')).toHaveCount(0);
     await expectNoEnglishLeftover(page);
   });
 });
@@ -543,7 +544,14 @@ for (const viewport of [PHONE, DESKTOP]) {
           (q) => q.id === id,
         )?.stem;
         expect(stem, `the API has question ${id}`).toBeTruthy();
-        await expect(shown).toContainText(stem!);
+        // A broadening question shows the fixed Spanish title "¿Algo más?"
+        // (12-16, v2_strip_anything_else); every other question shows its
+        // stem from the API.
+        await expect(shown).toContainText(
+          id!.startsWith('broaden:')
+            ? textKey(SPANISH, 'common', 'v2_strip_anything_else')
+            : stem!,
+        );
       });
       await expectNoEnglishLeftover(page);
     });

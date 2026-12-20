@@ -115,16 +115,23 @@ for (const viewport of [DESKTOP, PHONE]) {
       expect(most).toBe(1);
     });
 
-    test('find: the first question has no Back button', async ({ page }) => {
-      await open(page, 'find', { query: 'food and rent', asked: 'location' });
+    // 12-18 rule (#1457, #1473): /find asks only for the place; the need
+    // question sits on top of the results.
+    const question = (page: Page) =>
+      page.getByTestId('search-refine-question').filter({ visible: true });
+
+    test('the first question on top of the results has no Back button', async ({
+      page,
+    }) => {
+      await open(page, 'search', RESULTS);
       await expectV2SearchShown(page);
-      await expect(page.locator('#guide-question')).toBeVisible({
+      await expect(question(page)).toBeVisible({
         timeout: SEARCH_NAV_TIMEOUT_MS,
       });
       await expect(page.getByTestId('question-back')).toHaveCount(0);
     });
 
-    test('find: Skip to results sends no skip and the results page asks the question', async ({
+    test('find with a place goes to the results, which ask the question with no Skip', async ({
       page,
     }) => {
       await open(page, 'find', {
@@ -133,51 +140,34 @@ for (const viewport of [DESKTOP, PHONE]) {
         coords: RESULTS.coords,
         distance: RESULTS.distance,
       });
-      const results = page.getByTestId('guide-see-results');
-      const heading = page.locator('#guide-question');
-      await expect(heading).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
-      await expect(results).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
-      await expect(results).toHaveText('Skip to results');
-      const asked = await heading.innerText();
-      await results.click();
       await page.waitForURL(/\/search/, { timeout: SEARCH_NAV_TIMEOUT_MS });
       expect(page.url()).not.toMatch(/unanswered=|not_needed=/);
-      await expect(
-        page
-          .getByRole('heading', { name: asked })
-          .filter({ visible: true })
-          .first(),
-      ).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      await expect(question(page)).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await expect(page.getByTestId('landing-guide')).toHaveCount(0);
+      await expect(page.getByTestId('guide-see-results')).toHaveCount(0);
     });
 
-    test('results-page guide: a question has no Skip to results button', async ({
+    test('a question on top of the results has no Skip to results button', async ({
       page,
     }) => {
-      test.skip(viewport.width > 600, 'the refine guide is the phone sheet');
-      await open(page, 'search', { ...RESULTS, refine: '1' });
+      await open(page, 'search', RESULTS);
       await expectV2SearchShown(page);
-      await expect(page.locator('#guide-question')).toBeVisible({
+      await expect(question(page)).toBeVisible({
         timeout: SEARCH_NAV_TIMEOUT_MS,
       });
       await expect(page.getByTestId('guide-see-results')).toHaveCount(0);
+      await expect(page.getByRole('button', { name: /^skip/i })).toHaveCount(0);
     });
 
     test('a question beside the results starts without the Other box', async ({
       page,
     }) => {
-      await open(page, 'search', {
-        ...RESULTS,
-        unanswered: 'N-FOD-01,N-FOD-02,N-FOD-03,N-FOD-04,N-FOD-05,N-FOD-06',
-      });
+      await open(page, 'search', RESULTS);
       await expectV2SearchShown(page);
-      const box = page
-        .locator('[data-question^="broaden:"]')
-        .filter({ visible: true })
-        .first();
-      await expect(
-        box,
-        'broadening question for the unanswered needs',
-      ).toBeVisible({
+      const box = question(page).first();
+      await expect(box, 'the need question on top of the results').toBeVisible({
         timeout: SEARCH_NAV_TIMEOUT_MS,
       });
       const toggle = box.getByTestId('refine-toggle');

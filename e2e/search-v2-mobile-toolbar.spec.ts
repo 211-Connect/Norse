@@ -24,17 +24,16 @@ import {
 } from './timeouts';
 
 /**
- * v2 results toolbar at 390: one row, pagination, then Sort, Matches and
- * Filter, a small gap, then Print and Share. Icons only, each with an aria-label, a
- * visible button of about 36 px and a 44 px tap area. At 1280 the toolbar
- * keeps its labelled Sort and has no toolbar Filter button. Skips for
- * tenants without v2.
+ * v2 results toolbar (12-17 answer 6 A): at 390 one Sort and filter button
+ * (Sort has no control of its own); at 1280 two buttons, Sort and Filter,
+ * beside Share. Skips for tenants without v2.
  */
 
 test.skip(!isV2SearchEnabled(), 'This site runs v1 search');
 
 const tenant = getCurrentTenant();
-const TAP_TARGET_PX = 44;
+/** The phone Sort and filter button is h-7 with a 4 px tap ring (TAP_AREA_CLASS). */
+const PHONE_TAP_AREA_PX = 36;
 
 async function openResults(page: Page) {
   const query = new URLSearchParams({
@@ -66,63 +65,47 @@ async function box(locator: ReturnType<Page['locator']>) {
 test.describe('v2 results toolbar at 390px', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test('one row: pagination | Sort, Filter | gap | Print, Share', async ({
+  test('one row: the results bar holds one Sort and filter button, Sort has no control of its own', async ({
     page,
   }) => {
     await openResults(page);
-    const controls = [
-      sortButton(page),
-      filterButton(page),
-      printButton(page),
-      shareButton(page),
-    ];
-    for (const control of controls) await expect(control).toBeVisible();
-    await expect(
-      toolbar(page).getByRole('combobox', { name: /matches/i }),
-    ).toBeVisible();
+    const bar = page.getByTestId('results-bar');
+    await expect(filterButton(page)).toBeVisible();
+    await expect(filterButton(page)).toHaveText(/^Sort and filter/i);
+    await expect(bar.getByRole('button')).toHaveCount(1);
+    await expect(sortButton(page)).toHaveCount(0);
     await expect(page.getByTestId('more-tools')).toHaveCount(0);
-
-    const boxes = await Promise.all(controls.map(box));
-    const centers = boxes.map((b) => b.y + b.height / 2);
-    for (const c of centers) expect(Math.abs(c - centers[0])).toBeLessThan(4);
-    for (let i = 1; i < boxes.length; i += 1) {
-      expect(boxes[i].x).toBeGreaterThan(
-        boxes[i - 1].x + boxes[i - 1].width - 1,
-      );
-    }
-    const gap = (a: number, b: number) =>
-      boxes[b].x - (boxes[a].x + boxes[a].width);
-    expect(gap(1, 2)).toBeGreaterThan(gap(2, 3));
+    expect((await box(bar)).height).toBeLessThan(60);
+    const dialog = page.getByRole('dialog');
+    await expect(async () => {
+      if ((await dialog.count()) === 0) await filterButton(page).click();
+      await expect(dialog).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
+    await expect(dialog).toContainText(/sort by/i);
+    await expect(dialog.getByRole('combobox')).toHaveCount(1);
   });
 
-  test('Filter, Print and Share: icons only, labelled, 36 px visible with a 44 px tap area', async ({
+  test('the Sort and filter button is labelled, with a 28 px button and a 36 px tap area', async ({
     page,
   }) => {
     await openResults(page);
-    await expect(sortButton(page)).toHaveAccessibleName(/sort by/i);
-    const named = [
-      { control: filterButton(page), name: /filter/i },
-      { control: printButton(page), name: /print/i },
-      { control: shareButton(page), name: /share/i },
+    await expect(filterButton(page)).toHaveAccessibleName(/sort and filter/i);
+    await expect(filterButton(page).locator('svg').first()).toBeVisible();
+    const b = await box(filterButton(page));
+    expect(b.height).toBeGreaterThanOrEqual(24);
+    expect(b.height).toBeLessThanOrEqual(40);
+    const reach = (PHONE_TAP_AREA_PX - b.height) / 2 - 1;
+    // The right and bottom edges sit against the bar edge, so only the left and top rings are open to a hit.
+    const points = [
+      { x: b.x - reach, y: b.y + b.height / 2 },
+      { x: b.x + b.width / 2, y: b.y - reach },
     ];
-    for (const { control, name } of named) {
-      await expect(control).toHaveAccessibleName(name);
-      await expect(control.locator('svg').first()).toBeVisible();
-      const b = await box(control);
-      expect(b.width).toBeGreaterThanOrEqual(32);
-      expect(b.width).toBeLessThanOrEqual(40);
-      expect(b.height).toBeGreaterThanOrEqual(32);
-      expect(b.height).toBeLessThanOrEqual(40);
-      const reach = (TAP_TARGET_PX - b.width) / 2 - 2;
-      const cy = b.y + b.height / 2;
-      for (const x of [b.x - reach, b.x + b.width + reach]) {
-        const hit = await control.evaluate(
-          (el, point) =>
-            el.contains(document.elementFromPoint(point.x, point.y)),
-          { x, y: cy },
-        );
-        expect(hit, `${String(name)} at x=${x}`).toBe(true);
-      }
+    for (const point of points) {
+      const hit = await filterButton(page).evaluate(
+        (el, at) => el.contains(document.elementFromPoint(at.x, at.y)),
+        point,
+      );
+      expect(hit, `Sort and filter at ${JSON.stringify(point)}`).toBe(true);
     }
   });
 
@@ -136,16 +119,23 @@ test.describe('v2 results toolbar at 390px', () => {
 test.describe('v2 results toolbar at 1280px', () => {
   test.use({ viewport: { width: 1280, height: 844 } });
 
-  test('one Sort and filter button with Print and Share', async ({ page }) => {
+  test('Sort and Filter are two buttons beside Share; the one Sort and filter button is phone only', async ({
+    page,
+  }) => {
     await openResults(page);
-    await expect(sortButton(page)).toHaveCount(0);
-    await expect(filterButton(page)).toHaveAccessibleName(/filter/i);
-    await expect(printButton(page)).toBeVisible();
+    const bar = page.getByTestId('results-bar');
+    await expect(bar.getByRole('combobox', { name: /sort/i })).toBeVisible();
+    await expect(filterButton(page)).toHaveText(/^Filter/);
+    await expect(
+      page.getByRole('button', { name: /sort and filter/i }),
+    ).toHaveCount(0);
     await expect(shareButton(page)).toBeVisible();
     await filterButton(page).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toContainText('Filters');
     await expect(
-      page.getByRole('dialog').getByRole('combobox', { name: /sort by/i }),
-    ).toBeVisible();
+      dialog.getByRole('combobox', { name: /sort by/i }),
+    ).toHaveCount(0);
   });
 });
 

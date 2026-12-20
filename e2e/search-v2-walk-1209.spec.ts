@@ -40,17 +40,19 @@ async function answerTheQuestion(page: Page) {
   );
   const input = page.getByTestId('landing-input');
   await expectV2SearchShown(page);
-  const popup = page.getByTestId('landing-guide');
+  // 12-18 rule (#1457, #1473): with a place known, /find goes to the results
+  // and the need question sits on top of them.
   await expect(async () => {
     await input.fill(tenant.broadQuery);
     await page.getByTestId('landing-submit').click();
-    await expect(popup).toBeVisible();
+    await expect(page).toHaveURL(/\/search\?/, { timeout: 5_000 });
   }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
-  const group = popup.getByRole('group');
-  await expect(group).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
-  await group.getByRole('button').first().click();
-  const proceed = page.getByTestId('guide-continue');
-  if (await proceed.isVisible()) await proceed.click();
+  const question = page
+    .getByTestId('search-refine-question')
+    .filter({ visible: true });
+  await expect(question).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+  await question.locator('button[aria-pressed]').first().click();
+  await question.getByTestId('refine-continue').click();
   await expect(page).toHaveURL(/\/search\?.*needs=/, {
     timeout: SEARCH_NAV_TIMEOUT_MS,
   });
