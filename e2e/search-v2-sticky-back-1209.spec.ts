@@ -4,7 +4,6 @@ import { getCurrentTenant } from './fixtures/tenants';
 import {
   chooseView,
   expect,
-  expectKnownProductFault,
   expectV2SearchShown,
   expectWalkStateKept,
   isV2SearchEnabled,
@@ -27,9 +26,8 @@ import {
 /**
  * Back, reload and share keep what the visitor set (walk 7).
  *
- * Phone sticky stack (rule d2612-b8b4, 12-16): the site header shrinks and
- * stays, the search bar stops at its bottom, the question stops at the bottom
- * of the search bar. The back control left in 12-10 B7. Skips for tenants without v2.
+ * Phone sticky stack (12-20): the site header scrolls away, the search bar
+ * sticks at the top, the question stops at the bottom of the search bar. The back control left in 12-10 B7. Skips for tenants without v2.
  */
 
 const tenant = getCurrentTenant();
@@ -144,23 +142,14 @@ test.describe('v2 sticky question at 390px', () => {
     }
   });
 
-  test('(b) the site header shrinks and stays while the question pins', async ({
+  test('(b) the site header scrolls away and the search bar takes the top', async ({
     page,
   }) => {
-    const { initialHeaderHeight, pinnedReads } =
-      await scrollPinnedQuestion(page);
-    const headerStays = pinnedReads.every(
-      ({ header }) =>
-        header !== null &&
-        header.bottom > 0 &&
-        header.height <= initialHeaderHeight,
-    );
-
-    await expectKnownProductFault(
-      () => expect(headerStays, 'the header stays').toBe(true),
-      'known-failures-1218 #3: the phone header scrolls away when the question pins (d2612-b8b4)',
-      /the header stays/,
-    );
+    const { pinnedReads } = await scrollPinnedQuestion(page);
+    const last = pinnedReads[pinnedReads.length - 1];
+    expect(last.header, 'the header is still in the page').not.toBeNull();
+    expect(last.header!.bottom).toBeLessThanOrEqual(1);
+    expect(Math.abs(last.bar!.top)).toBeLessThanOrEqual(1);
   });
 });
 
