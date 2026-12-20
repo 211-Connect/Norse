@@ -66,9 +66,10 @@ export async function expandQuestion(box: Locator) {
     ) {
       await toggle.click({ timeout: 2_000 });
     }
-    await expect(toggle).toHaveAttribute('aria-expanded', 'true', {
+    await expect(toggle).not.toHaveAttribute('aria-expanded', 'false', {
       timeout: 2_000,
     });
+    await expect(answerButtons(box).first()).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
 }
 
