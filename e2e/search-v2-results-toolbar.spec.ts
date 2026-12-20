@@ -45,7 +45,7 @@ test('at 1280 the toolbar buttons share one style, sit left and leave a gap befo
   expect(toolsBox.x - (filterBox.x + filterBox.width)).toBeGreaterThanOrEqual(
     16,
   );
-  expect(barBox.x + barBox.width - (shareBox.x + shareBox.width)).toBeGreaterThan(
-    100,
-  );
+  expect(
+    barBox.x + barBox.width - (shareBox.x + shareBox.width),
+  ).toBeGreaterThan(100);
 });

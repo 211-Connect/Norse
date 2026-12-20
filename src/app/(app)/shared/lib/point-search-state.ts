@@ -4,11 +4,7 @@ import { startingDistance } from './search-distance-preference';
 
 export function pointSearchState<
   T extends { searchRegion: string; searchCoordinates: unknown[] },
->(
-  previous: T,
-  location: GeocodeResult,
-  defaultRadius: number | undefined,
-) {
+>(previous: T, location: GeocodeResult, defaultRadius: number | undefined) {
   return {
     ...previous,
     searchLocationGeocode: location,

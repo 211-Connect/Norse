@@ -56,9 +56,9 @@ for (const width of [390, 1280]) {
         .getByRole('button', { name: /^Favorite/ });
       const titleBox = (await title.boundingBox())!;
       const heartBox = (await heart.boundingBox())!;
-      expect(
-        heartBox.x - (titleBox.x + titleBox.width),
-      ).toBeGreaterThanOrEqual(9.5);
+      expect(heartBox.x - (titleBox.x + titleBox.width)).toBeGreaterThanOrEqual(
+        9.5,
+      );
       expect(Math.abs(heartBox.y - titleBox.y)).toBeLessThanOrEqual(8);
     });
 

@@ -40,11 +40,7 @@ const CASES = [
   },
 ];
 
-async function open(
-  page: Page,
-  width: number,
-  params: Record<string, string>,
-) {
+async function open(page: Page, width: number, params: Record<string, string>) {
   const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
   const url = new URL(`${LOCALE}/search`, base);
   url.searchParams.set('query', tenant.broadQuery);

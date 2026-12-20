@@ -41,7 +41,9 @@ for (const width of [390, 1280]) {
       });
     });
 
-    test('a search with no place still asks where to look', async ({ page }) => {
+    test('a search with no place still asks where to look', async ({
+      page,
+    }) => {
       await page.goto(findUrl({}));
       await expect(page.getByText('Where should we look?')).toBeVisible({
         timeout: SEARCH_NAV_TIMEOUT_MS,
