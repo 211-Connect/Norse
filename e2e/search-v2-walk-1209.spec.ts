@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 import { baseURL } from '../playwright.config';
 import { getCurrentTenant } from './fixtures/tenants';
 import { expect, LOCALE, test } from './helpers';
+import { answerResultsQuestion } from './helpers/question';
 import { SEARCH_NAV_TIMEOUT_MS, UI_SHELL_TIMEOUT_MS } from './timeouts';
 
 /**
@@ -24,31 +25,16 @@ function pageUrl(path: string, params: Record<string, string> = {}): string {
 }
 
 async function answerTheQuestion(page: Page) {
-  await page.goto(`${pageUrl('find')}?asked=location`, {
-    waitUntil: 'domcontentloaded',
-  });
-  const input = page.getByTestId('landing-input');
-  test.skip(
-    !(await input
-      .waitFor({ timeout: UI_SHELL_TIMEOUT_MS })
-      .then(() => true)
-      .catch(() => false)),
-    'tenant has no v2 search',
+  await page.goto(
+    pageUrl('search', {
+      query: tenant.broadQuery,
+      query_type: 'text',
+      location: 'Seattle',
+      coords: '-122.3321,47.6062',
+    }),
+    { waitUntil: 'domcontentloaded' },
   );
-  const popup = page.getByTestId('landing-guide');
-  await expect(async () => {
-    await input.fill(tenant.broadQuery);
-    await page.getByTestId('landing-submit').click();
-    await expect(popup).toBeVisible();
-  }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
-  const group = popup.getByRole('group');
-  await expect(group).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
-  await group.getByRole('button').first().click();
-  const proceed = page.getByTestId('guide-continue');
-  if (await proceed.isVisible()) await proceed.click();
-  await expect(page).toHaveURL(/\/search\?.*needs=/, {
-    timeout: SEARCH_NAV_TIMEOUT_MS,
-  });
+  test.skip(!(await answerResultsQuestion(page)), 'no refine question');
 }
 
 for (const width of [390, 1280]) {

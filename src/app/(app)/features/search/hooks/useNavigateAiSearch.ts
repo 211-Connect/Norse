@@ -1,3 +1,4 @@
+import { historyFromOverlay } from '@/app/(app)/shared/lib/overlay-history';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import { useSearchSurface } from '@/app/(app)/shared/hooks/use-search-surface';
 import {
@@ -122,7 +123,7 @@ export const useNavigateAiSearch = ({
             },
           );
         }
-        router.push(url);
+        router[historyFromOverlay()](url);
       });
 
       return true;

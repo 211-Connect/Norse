@@ -551,7 +551,11 @@ const ALL_NEEDS_TOP_RANK = 5;
 export function defaultNeedTabOf(
   hits: readonly MatchedHit[],
   confirmed: readonly string[],
+  apiTabs?: readonly V2NeedTabResponse[],
 ): string {
+  if (apiTabs?.some((t) => t.default && t.key === ALL_RESULTS_TAB)) {
+    return ALL_RESULTS_TAB;
+  }
   const areas = [...new Set(confirmed.map(topNeedOf))];
   if (areas.length === 1) {
     return confirmed.some((code) => code.split('-').length > 2)

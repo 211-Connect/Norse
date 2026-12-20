@@ -4,6 +4,7 @@ import { CARD_SURFACE } from '@/app/(app)/shared/components/ui/card';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { ArrowLeft, Loader2, X } from 'lucide-react';
 import {
+  useCallback,
   FormEvent,
   CSSProperties,
   ReactNode,
@@ -42,6 +43,7 @@ import {
 } from '@/app/(app)/features/search/components/search-follow-up';
 import { useNavigateAiSearch } from '@/app/(app)/features/search/hooks';
 import {
+  canonicalType,
   guideQuestionOf,
   totalOf,
   useAnswerBack,
@@ -60,6 +62,10 @@ import {
   DialogPortal,
   DialogTitle,
 } from '@/app/(app)/shared/components/ui/dialog';
+import {
+  dropOverlayEntry,
+  useCloseOnBack,
+} from '@/app/(app)/shared/lib/overlay-history';
 import { buildSearchLocationPayload } from '@/app/(app)/shared/lib/search-location-meta';
 import {
   QUICK_EXIT_CLASSNAME,
@@ -284,6 +290,8 @@ export function SearchGuide({
     startTransition,
   });
   const [needError, setNeedError] = useState(false);
+  const closeGuide = useCallback(() => setOpen(false), [setOpen]);
+  useCloseOnBack(true, closeGuide);
 
   useEffect(
     () => () => restoreFocusElement?.focus({ preventScroll: true }),
@@ -310,7 +318,10 @@ export function SearchGuide({
       focusId={
         focusByDefault === 'location' ? LOCATION_INPUT_ID : SEARCH_INPUT_ID
       }
-      onClose={() => setOpen(false)}
+      onClose={() => {
+        setOpen(false);
+        dropOverlayEntry();
+      }}
     >
       <form
         onSubmit={submitNeed}
@@ -406,7 +417,8 @@ export function SearchGuideFromUrl({
         hasQuestions,
         requireLocation,
       }));
-  const question = v2 && !showLocation ? v2 : undefined;
+  const question =
+    v2 && !showLocation && canonicalType(v2.type) !== 'need' ? v2 : undefined;
   const card = question ? toCardQuestion(question) : undefined;
   const style = card ? QUESTION_STYLES[card.type ?? 'subtle'] : undefined;
   const isPending = isFetching || isWriting;

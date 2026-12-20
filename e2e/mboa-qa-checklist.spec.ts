@@ -20,6 +20,7 @@ import {
   MBOA_FILTERS,
   MBOA_GUIDED_TOPICS,
   MBOA_LANGUAGES,
+  MBOA_LOGO_LINK_NAME,
   MBOA_RESOURCES,
   MBOA_SEARCHES,
   MBOA_ST_PAUL_ADDRESS,
@@ -28,10 +29,7 @@ import {
   checkFilterByLabel,
   chooseLocationFromSearchPage,
   clickHeaderHome,
-  countCheckedFilters,
   expect,
-  expectEmptySearchBar,
-  expectKnownProductFault,
   expectLocationBelowSearch,
   expectNoLocationBelowSearch,
   expectOnHomePage,
@@ -77,7 +75,9 @@ test.skip(
 async function openFreshHomePage(page: Page) {
   await goHome(page);
   await expectOnHomePage(page);
-  await expectEmptySearchBar(page);
+  await expect(page.getByTestId('search-trigger').first()).toHaveText(
+    /food, clothing, shelter/i,
+  );
 }
 
 /** "Click on the Search Bar" → the search dialog opens with its input focused. */
@@ -188,6 +188,7 @@ async function expectOpensInNewTab(
   } finally {
     await popup.close();
   }
+  return href;
 }
 
 /** Opens a result's details page from the results list by clicking its name. */
@@ -603,44 +604,32 @@ test.describe('MBOA QA checklist', () => {
         await submitSearchDialog(page);
         await expectLocationBelowSearch(page, MBOA_DULUTH_ADDRESS.suggestion);
         expect(await getResultTotalNumber(page)).toBeLessThan(unfilteredTotal);
-        expect(await countCheckedFilters(page)).toBe(0);
+        await expect(
+          page.locator('#filter-panel [role="checkbox"][data-state="checked"]'),
+        ).toHaveCount(0);
         await expect(
           getResultCards(page).first().locator('[data-component-id="address"]'),
         ).toContainText(MBOA_DULUTH_ADDRESS.city.split(',')[0]);
       });
 
-      const payment = page.locator('#filter-panel').getByRole('group', {
-        name: MBOA_FILTERS.cacWaiver.group,
-        exact: true,
-      });
-      await expect(payment.getByRole('checkbox').first()).toBeVisible({
-        timeout: UI_SHELL_TIMEOUT_MS,
+      await test.step('14. Check "Community Alternative Care (CAC) Waiver"', async () => {
+        const total = await getResultTotalNumber(page);
+        await applyFilterAndExpectCountMatches(
+          page,
+          MBOA_FILTERS.cacWaiver,
+          total,
+        );
       });
 
-      await expectKnownProductFault(
-        async () => {
-          await test.step('14. Check "Community Alternative Care (CAC) Waiver"', async () => {
-            const total = await getResultTotalNumber(page);
-            await applyFilterAndExpectCountMatches(
-              page,
-              MBOA_FILTERS.cacWaiver,
-              total,
-            );
-          });
-
-          await test.step('15. Open the result → CAC Waiver under "Other Information"', async () => {
-            await openResultDetails(
-              page,
-              page.getByTestId('resource-link').first(),
-            );
-            await expect(page.locator('main')).toContainText(
-              /Other Information[\s\S]*Community Alternative Care \(CAC\) Waiver/,
-            );
-          });
-        },
-        'dev data: no Duluth home-repair result carries the CAC Waiver payment option',
-        /getByRole\('checkbox', \{ name: 'Community Alternative Care \(CAC\) Waiver'/,
-      );
+      await test.step('15. Open the result → CAC Waiver under "Other Information"', async () => {
+        await openResultDetails(
+          page,
+          page.getByTestId('resource-link').first(),
+        );
+        await expect(page.locator('main')).toContainText(
+          /Other Information[\s\S]*Community Alternative Care \(CAC\) Waiver/,
+        );
+      });
     });
 
     test('Hyperlinks', async ({ page }) => {
@@ -658,24 +647,22 @@ test.describe('MBOA QA checklist', () => {
       await test.step('3. First result → a "What\'s Here" taxonomy link', () =>
         followTaxonomyLink(page, firstCardTaxonomyLinks(page).first()));
 
-      await test.step("4. A result's website URL opens in a new tab", async () => {
-        const websiteLink = getResultCards(page)
-          .getByRole('link', { name: /^website /i })
+      await test.step("4. A result's Website button opens in a new tab", async () => {
+        const websiteButton = page
+          .getByRole('link', { name: /^website .+ opens in a new tab$/i })
           .first();
-        await expect(websiteLink).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
-        await expect(websiteLink).toHaveAttribute('href', /^https?:\/\//);
-        await expectKnownProductFault(
-          () => expectOpensInNewTab(page, websiteLink),
-          'the card Website button opens in the same tab (rel noopener, no target)',
-          /Expected:\s+"_blank"/,
-        );
+        await expect(websiteButton).toBeVisible({
+          timeout: UI_SHELL_TIMEOUT_MS,
+        });
+        await expect(websiteButton).toHaveAttribute('rel', /noopener/);
+        await expectOpensInNewTab(page, websiteButton);
       });
 
       await test.step('5. Resource name → details page', () =>
         openResultDetails(
           page,
           getResultCards(page)
-            .filter({ has: page.getByRole('link', { name: /^website /i }) })
+            .filter({ has: page.locator('[data-component-id="website"] a') })
             .first()
             .getByTestId('resource-link'),
         ));
@@ -753,8 +740,7 @@ test.describe('MBOA QA checklist', () => {
       await test.step('9. Logo → home page in the selected language', async () => {
         await page
           .locator('#app-header')
-          .getByRole('link')
-          .filter({ has: page.getByRole('img') })
+          .getByRole('link', { name: MBOA_LOGO_LINK_NAME })
           .first()
           .click();
         await expectOnHomePage(page);
@@ -864,6 +850,7 @@ test.describe('MBOA QA checklist', () => {
           'serviceName',
           'address',
           'phone',
+          'website',
           'description',
           'categories',
           'actionButtons',
@@ -963,8 +950,7 @@ async function expectDocumentLanguage(page: Page, lang: string) {
 async function expectFeedbackLinkForCurrentPage(page: Page) {
   const feedback = page
     .locator('#app-header')
-    .getByRole('link')
-    .and(page.locator('[href*="data-problem"]'));
+    .getByRole('link', { name: /^Feedback/ });
   await expect(feedback).toHaveAttribute('target', '_blank');
   await expect
     .poll(
@@ -976,6 +962,9 @@ async function expectFeedbackLinkForCurrentPage(page: Page) {
       { timeout: ASYNC_UI_TIMEOUT_MS },
     )
     .toBe(normalizeComparableUrl(page.url()));
+
+  const href = (await feedback.getAttribute('href')) ?? '';
+  expect(href).toMatch(/data-problem/);
 }
 
 /**
