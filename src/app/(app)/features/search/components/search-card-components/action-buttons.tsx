@@ -31,7 +31,6 @@ import { SearchCardComponentProps } from './types';
 
 /** One per row until the card itself (not the screen) has room for three. */
 const FULL_ROW_COLUMNS = 'grid-cols-1 @xs:grid-cols-3';
-const FULL_ROW_COLUMNS_VIRTUAL = 'grid-cols-1 @xs:grid-cols-2';
 const COMPACT_COLUMNS = [
   'grid-cols-1',
   'grid-cols-2',
@@ -42,19 +41,20 @@ const STACK_ON_NARROW_CARD =
   '@max-md:grid-cols-2 @max-md:[&>*:last-child:nth-child(odd)]:col-span-2';
 
 const toColumns = (
-  result: { phone?: string | null; website?: string | null },
+  result: {
+    phone?: string | null;
+    website?: string | null;
+    virtual?: boolean | null;
+  },
   compact: boolean,
-  virtual: boolean,
 ) =>
   compact
     ? COMPACT_COLUMNS[
         Number(Boolean(result.phone)) +
           Number(Boolean(result.website)) +
-          Number(!virtual)
+          Number(!result.virtual)
       ]
-    : virtual
-      ? FULL_ROW_COLUMNS_VIRTUAL
-      : FULL_ROW_COLUMNS;
+    : FULL_ROW_COLUMNS;
 
 export function ActionButtonsComponent({
   result,
@@ -113,7 +113,7 @@ export function ActionButtonsComponent({
       <div
         className={cn(
           'grid w-full gap-2',
-          toColumns(result, compact, virtualCard),
+          toColumns(result, compact),
           compact && STACK_ON_NARROW_CARD,
         )}
       >
