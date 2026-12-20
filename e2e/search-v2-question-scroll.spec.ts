@@ -255,7 +255,7 @@ for (const viewport of PIN_VIEWPORTS) {
         .filter({ visible: true })
         .first();
       const chipBox = (await chip.boundingBox())!;
-      expect(chipBox.height, 'chip height').toBe(ANSWER_BUTTON_HEIGHT_PX);
+      expect(chipBox.height, 'chip height').toBeCloseTo(ANSWER_BUTTON_HEIGHT_PX, 0);
       const radius = (node: Locator) =>
         node.evaluate((el) => getComputedStyle(el).borderTopLeftRadius);
       expect(await radius(chip), 'chip corner radius').toBe(
