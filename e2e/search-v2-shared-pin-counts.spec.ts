@@ -1,9 +1,9 @@
-import { baseURL } from '../playwright.config';
 import {
   expect,
   getSearchMap,
   getSearchMapNumber,
   LOCALE,
+  siteUrl,
   test,
   waitForMapPinsLoaded,
   waitForSearchResultsSettled,
@@ -26,8 +26,7 @@ const VIEWPORTS = [
 ];
 
 function searchUrl(): string {
-  const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
-  const url = new URL(`${LOCALE}/search`, base);
+  const url = new URL(siteUrl(`${LOCALE}/search`));
   url.searchParams.set('query', 'homeless');
   url.searchParams.set('query_type', 'text');
   url.searchParams.set('location', 'Seattle');

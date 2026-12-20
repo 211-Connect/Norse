@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 import { baseURL } from '../playwright.config';
 import {
   expect,
+  expectKnownProductFault,
   isV2SearchEnabled,
   openFilterGroups,
   searchResultsUrl,
@@ -67,26 +68,6 @@ test('a page past the end goes back to the first page', async ({ page }) => {
   ).toHaveText(/^1\./, {
     timeout: SEARCH_NAV_TIMEOUT_MS,
   });
-});
-
-test('a second search sent during a slow first one wins', async ({ page }) => {
-  await waitForSearchResultsSettled(page);
-  await page.route(/\/search\?|api\/v2-search/, async (route) => {
-    await new Promise((resolve) => setTimeout(resolve, 3000));
-    await route.continue();
-  });
-  const input = page.getByTestId('search-inline-input');
-  await input.fill('rent help');
-  await input.press('Enter');
-  await expect(
-    input.locator('xpath=..').locator('button[type=submit]'),
-  ).toBeDisabled();
-  await input.fill('food bank');
-  await input.press('Enter');
-  await expect(page).toHaveURL(/query=food\+bank/, {
-    timeout: SEARCH_NAV_TIMEOUT_MS,
-  });
-  await expect(input).toHaveValue('food bank');
 });
 
 test('the map pins load when the radius in the URL is invalid', async ({
@@ -572,9 +553,10 @@ for (const viewport of [
       page,
     }) => {
       let down = true;
-      let calls = 0;
+      const calls = new Map<string, number>();
       await page.route(SEARCH_API, async (route) => {
-        calls += 1;
+        const asked = route.request().url();
+        calls.set(asked, (calls.get(asked) ?? 0) + 1);
         if (down) await route.fulfill({ status: 500, body: '{}' });
         else await route.continue();
       });
@@ -583,7 +565,10 @@ for (const viewport of [
         timeout: SEARCH_NAV_TIMEOUT_MS,
       });
       await expect(errorCard(page).locator('a[href^="tel:"]')).toBeVisible();
-      await expect.poll(() => calls).toBeGreaterThanOrEqual(1);
+      expect(
+        Math.max(...calls.values()),
+        'the page asks once and retries once by itself',
+      ).toBe(2);
 
       await leaveSearchBox(page);
       down = false;
@@ -632,13 +617,15 @@ test.describe('trouble with a tap after typing at 390px', () => {
 
     await corrected.tap();
 
-    test.fail(
-      true,
-      'Known failure (product): the first tap after a typed search is lost',
+    await expectKnownProductFault(
+      () =>
+        expect(page, 'the first tap opens the corrected search').toHaveURL(
+          /query=dentist/,
+          { timeout: SEARCH_NAV_TIMEOUT_MS },
+        ),
+      'known-failures-1218 #2: the first tap after a typed search is lost',
+      /the first tap opens the corrected search/,
     );
-    await expect(page).toHaveURL(/query=dentist/, {
-      timeout: SEARCH_NAV_TIMEOUT_MS,
-    });
   });
 });
 

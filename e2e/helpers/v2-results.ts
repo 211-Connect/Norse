@@ -2,6 +2,7 @@ import { type Locator, type Page, expect } from '@playwright/test';
 
 import { SEARCH_NAV_TIMEOUT_MS } from '../timeouts';
 import { LOCALE } from './navigation';
+import { siteUrl } from './url';
 
 export const SEATTLE_CITY = {
   location: 'Seattle, Washington, United States',
@@ -35,6 +36,7 @@ export type V2Hit = {
 
 export type V2Answer = {
   search: { hits: { total: { value: number }; hits: V2Hit[] } };
+  need_tabs?: { key: string; count: number | null; ids: string[] }[];
 };
 
 export async function openV2Results(
@@ -49,7 +51,7 @@ export async function openV2Results(
     ...place,
     ...extra,
   });
-  await page.goto(`/${LOCALE}/search?${params}`, {
+  await page.goto(siteUrl(`${LOCALE}/search?${params}`), {
     waitUntil: 'domcontentloaded',
   });
   await expect(matchesControl(page)).toBeVisible({
@@ -57,12 +59,16 @@ export async function openV2Results(
   });
 }
 
-export async function fetchV2Answer(page: Page): Promise<V2Answer> {
+export async function fetchV2Answer(
+  page: Page,
+  extra: Record<string, string> = {},
+): Promise<V2Answer> {
   const params = new URL(page.url()).searchParams;
   for (const key of ['query_type', 'sllc', 'card']) params.delete(key);
   params.set('limit', API_LIMIT);
   params.set('locale', LOCALE);
-  const response = await page.request.get(`/api/v2-search?${params}`);
+  for (const [key, value] of Object.entries(extra)) params.set(key, value);
+  const response = await page.request.get(siteUrl(`api/v2-search?${params}`));
   expect(response.status(), 'v2 search API').toBe(200);
   return response.json();
 }

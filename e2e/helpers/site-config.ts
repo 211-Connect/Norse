@@ -10,7 +10,7 @@ export type SafeExitConfig = {
   target?: string;
 };
 
-export type SiteConfig = { safeExit: SafeExitConfig };
+export type SiteConfig = { safeExit: SafeExitConfig; homeUrl: string };
 
 function readJsonAfter(html: string, key: string): Record<string, unknown> {
   const serialized = new RegExp(`${key}\\\\?":(\\{[^{}]*\\})`).exec(html)?.[1];
@@ -36,5 +36,6 @@ export async function readSiteConfig(
   const html = await response.text();
   return {
     safeExit: readJsonAfter(html, 'safeExit') as SafeExitConfig,
+    homeUrl: /customHomeUrl\\?":\\?"([^"\\]*)/.exec(html)?.[1] || '/',
   };
 }

@@ -1,9 +1,10 @@
 import type { Page } from '@playwright/test';
 
-import { baseURL } from '../playwright.config';
 import { getCurrentTenant } from './fixtures/tenants';
 import {
+  chooseView,
   expect,
+  expectKnownProductFault,
   expectV2SearchShown,
   expectWalkStateKept,
   isV2SearchEnabled,
@@ -13,10 +14,15 @@ import {
   openShareDialogAndGetShortUrl,
   openShortUrlInNewPage,
   searchResultsUrl,
+  siteUrl,
   test,
   waitForSearchResultsSettled,
 } from './helpers';
-import { AUTOCOMPLETE_TIMEOUT_MS, SEARCH_NAV_TIMEOUT_MS } from './timeouts';
+import {
+  AUTOCOMPLETE_TIMEOUT_MS,
+  SEARCH_NAV_TIMEOUT_MS,
+  STAYS_STILL_MS,
+} from './timeouts';
 
 /**
  * Back, reload and share keep what the visitor set (walk 7).
@@ -31,8 +37,7 @@ const tenant = getCurrentTenant();
 test.skip(!isV2SearchEnabled(), 'This site runs v1 search');
 
 function searchUrl(): string {
-  const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
-  const url = new URL(`${LOCALE}/search`, base);
+  const url = new URL(siteUrl(`${LOCALE}/search`));
   url.searchParams.set('query', tenant.broadQuery);
   url.searchParams.set('query_type', 'hybrid');
   url.searchParams.set('location', 'Seattle');
@@ -151,18 +156,18 @@ test.describe('v2 sticky question at 390px', () => {
         header.height <= initialHeaderHeight,
     );
 
-    test.fail(
-      true,
-      'Known failure (product): the phone header scrolls away when the question pins; rule d2612-b8b4 (12-16) says it shrinks and stays',
+    await expectKnownProductFault(
+      () => expect(headerStays, 'the header stays').toBe(true),
+      'known-failures-1218 #3: the phone header scrolls away when the question pins (d2612-b8b4)',
+      /the header stays/,
     );
-    expect(headerStays).toBe(true);
   });
 });
 
 const DEEP_RESULT_NUMBER = 30;
 const PLACE = 'location=Seattle&coords=-122.3321,47.6062';
 const SHARED_KEYS =
-  /^((query|needs|sort|distance|coords|region)$|filters(\[|$))/;
+  /^((query|needs|need_tab|sort|distance|coords|region)$|filters(\[|$))/;
 
 const visibleResults = (page: Page) =>
   page.getByTestId('resource-link').filter({ visible: true });
@@ -277,10 +282,13 @@ for (const viewport of [
       await page.goBack();
 
       await expectParams(page, kept);
-      await expect(results.filter({ hasText: title }).first()).toBeInViewport({
+      const same = results.filter({ hasText: title }).first();
+      await expect(same).toBeInViewport({
         ratio: 0.5,
         timeout: SEARCH_NAV_TIMEOUT_MS,
       });
+      await page.waitForTimeout(STAYS_STILL_MS);
+      await expect(same).toBeInViewport({ ratio: 0.5, timeout: 1 });
     });
 
     test('Back and Forward move one change at a time', async ({ page }) => {
@@ -307,6 +315,10 @@ for (const viewport of [
           visible: true,
         }),
       ).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      await expect(
+        question.getByRole('button', { pressed: true }),
+        'the question is unanswered again',
+      ).toHaveCount(0);
 
       await page.goForward();
       await expectParams(page, answered);
@@ -324,10 +336,11 @@ test.describe('v2 share and bad links at 1280px', () => {
   }) => {
     await openResults(
       page,
-      `query=food&needs=N-FOD-01&sort=distance&distance=10&${PLACE}`,
+      `query=food+and+rent&needs=N-FOD-01,N-HOU-02&sort=distance&distance=10&${PLACE}`,
     );
-    const kept = await paramsAfter(page, () => tickFirstFilter(page));
+    await paramsAfter(page, () => tickFirstFilter(page));
     await closeFilters(page);
+    const kept = await paramsAfter(page, () => chooseView(page, 'Food'));
     await expect(visibleResults(page).first()).toBeVisible({
       timeout: SEARCH_NAV_TIMEOUT_MS,
     });
@@ -372,7 +385,7 @@ test.describe('v2 share and bad links at 1280px', () => {
   }) => {
     await expectLinkLoads(
       page,
-      `query=food&page=-3&distance=abc&needs=NOPE&sort=zzz&view=zzz&${PLACE}`,
+      `query=food&page=-3&distance=abc&needs=NOPE&sort=zzz&need_tab=zzz&${PLACE}`,
       'results',
     );
   });
@@ -385,7 +398,7 @@ test.describe('v2 share and bad links at 1280px', () => {
     );
   });
 
-  test('known failure: a link with a bad place and a bad answer still loads', async ({
+  test('a link with a bad place and a bad answer still loads', async ({
     page,
   }) => {
     await expectLinkLoads(

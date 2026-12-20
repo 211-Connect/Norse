@@ -3,11 +3,12 @@ import path from 'node:path';
 
 import type { Locator, Page } from '@playwright/test';
 
-import { baseURL } from '../playwright.config';
 import {
   expect,
+  expectKnownProductFault,
   isV2SearchEnabled,
   openFilterGroups,
+  siteUrl,
   test,
   waitForSearchResultsSettled,
 } from './helpers';
@@ -63,8 +64,7 @@ const ENGLISH_TEXTS = allTexts('en');
 const KNOWN_ENGLISH_LEFTOVERS = ['Accessibility', 'Close', 'Edit', 'List'];
 
 function url(path: string, locale = SPANISH): string {
-  const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
-  return new URL(`${locale}/${path}`, base).href;
+  return siteUrl(`${locale}/${path}`);
 }
 
 function placeParams(): string {
@@ -163,8 +163,7 @@ async function apiAnswer(
   query: string,
   locale: string,
 ): Promise<ApiAnswer> {
-  const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
-  const api = new URL('api/v2-search', base);
+  const api = new URL(siteUrl('api/v2-search'));
   api.searchParams.set('query', query);
   api.searchParams.set('locale', locale);
   api.searchParams.set('location', PLACE.location);
@@ -214,8 +213,14 @@ async function expectKnownLeftoverGone(
   expect(await visibleTexts(page), 'the English text is on the page').toContain(
     text,
   );
-  test.fail(true, `Known failure (product): ${reason}`);
-  expect(await visibleTexts(page)).not.toContain(text);
+  await expectKnownProductFault(
+    async () =>
+      expect(await visibleTexts(page), `English ${text} is gone`).not.toContain(
+        text,
+      ),
+    reason,
+    new RegExp(`English ${text} is gone`),
+  );
 }
 
 test.describe('10.1 /es comida at 1280px', () => {
@@ -320,9 +325,18 @@ test.describe('10.1 /es comida at 1280px', () => {
     await page.goto(url(`search?query=comida&${placeParams()}`));
     await waitForSearchResultsSettled(page);
     const from = page.url();
-    await page.getByTestId('resource-link').first().click();
+    const link = page.getByTestId('resource-link').first();
+    const title = (await link.innerText()).replace(/^\d+\.\s*/, '').trim();
+    const names = (
+      await apiAnswer(page, 'comida', SPANISH)
+    ).search.hits.hits.map((hit) => hit._source.name);
+    expect(names, 'the card title is an API Spanish name').toContain(title);
+    await link.click();
     await expect(page).not.toHaveURL(from, { timeout: SEARCH_NAV_TIMEOUT_MS });
     await expect(page.locator('h1').first()).toBeVisible();
+    await expect(
+      page.getByText(title).filter({ visible: true }).first(),
+    ).toBeVisible();
     await waitForSpanishPage(page);
     await expect(
       page
@@ -334,7 +348,7 @@ test.describe('10.1 /es comida at 1280px', () => {
     await expectNoEnglishLeftover(page);
   });
 
-  test('question on /find: Ir a los resultados from the text file and the API stem', async ({
+  test('question on /find: Ir a los resultados comes from the text file', async ({
     page,
   }) => {
     await page.goto(url(`find?query=comida&refine=1`));
@@ -370,7 +384,7 @@ test.describe('10.1 known failures: English on the Spanish pages', () => {
     await expectKnownLeftoverGone(
       page,
       'Accessibility',
-      'the accessibility button shows the English word on every Spanish page',
+      'known-failures-1218 #27: the accessibility button shows the English word on every Spanish page',
     );
   });
 
@@ -380,24 +394,33 @@ test.describe('10.1 known failures: English on the Spanish pages', () => {
     await expect(page.getByTestId('search-dialog')).toBeVisible({
       timeout: SEARCH_NAV_TIMEOUT_MS,
     });
-    test.fail(
-      true,
-      'Known failure (product): the guide shows the English words Close and Edit on a Spanish page',
+    await expect
+      .poll(() => visibleTexts(page), { message: 'the guide shows its text' })
+      .toEqual(expect.arrayContaining(['Close', 'Edit']));
+    await expectKnownProductFault(
+      async () =>
+        expect(
+          (await visibleTexts(page)).filter((t) =>
+            ['Close', 'Edit'].includes(t),
+          ),
+          'English guide words',
+        ).toEqual([]),
+      'known-failures-1218 #28: the guide shows the English words Close and Edit',
+      /English guide words/,
     );
-    const texts = await visibleTexts(page);
-    expect(texts).not.toContain('Close');
-    expect(texts).not.toContain('Edit');
   });
 
   test('results: the Matches control reads Spanish', async ({ page }) => {
     await results(page);
     await expect(page.getByTestId('matches-select')).toBeVisible();
-    test.fail(
-      true,
-      'Known failure (product): the Matches control shows the English text "All results"; the code has no text key for it',
-    );
-    await expect(page.getByTestId('matches-select')).not.toContainText(
-      /all results/i,
+    await expectKnownProductFault(
+      () =>
+        expect(
+          page.getByTestId('matches-select'),
+          'Matches reads Spanish',
+        ).not.toContainText(/all results/i),
+      'known-failures-1218 #29: the Matches control shows the English "All results"',
+      /Matches reads Spanish/,
     );
   });
 
@@ -406,11 +429,14 @@ test.describe('10.1 known failures: English on the Spanish pages', () => {
   }) => {
     await results(page);
     const box = question(page).first();
-    test.fail(
-      true,
-      'Known failure (product): the question shows the English "Show more (N)" and "None of these"; both strings are in the code, not in a text file',
+    await expectKnownProductFault(
+      () =>
+        expect(box, 'question reads Spanish').not.toContainText(
+          /show more|none of these/i,
+        ),
+      'known-failures-1218 #30: the question shows the English "Show more" and "None of these"',
+      /question reads Spanish/,
     );
-    await expect(box).not.toContainText(/show more|none of these/i);
   });
 });
 
@@ -427,7 +453,7 @@ test.describe('10.1 known failure on the phone: English List on the Spanish resu
     await expectKnownLeftoverGone(
       page,
       'List',
-      'the phone view switch shows the English word List on a Spanish page',
+      'known-failures-1218 #56: the phone view switch shows the English word List on a Spanish page',
     );
   });
 });
@@ -503,6 +529,21 @@ for (const viewport of [PHONE, DESKTOP]) {
       await expect(page.locator('html')).toHaveAttribute('lang', /^es/);
       await expect(question(page).first()).toBeVisible({
         timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await test.step('the question stem equals the Spanish API answer', async () => {
+        const api = new URL(siteUrl('api/v2-search'));
+        api.search = after.toString();
+        api.searchParams.set('locale', SPANISH);
+        const response = await page.request.get(api.href);
+        expect(response.status(), 'the v2 search API answers').toBe(200);
+        const answer = (await response.json()) as ApiAnswer;
+        const shown = question(page).first();
+        const id = await shown.getAttribute('data-question');
+        const stem = answer.clarification.questions.find(
+          (q) => q.id === id,
+        )?.stem;
+        expect(stem, `the API has question ${id}`).toBeTruthy();
+        await expect(shown).toContainText(stem!);
       });
       await expectNoEnglishLeftover(page);
     });

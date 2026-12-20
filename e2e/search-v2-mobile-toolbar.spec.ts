@@ -1,10 +1,10 @@
 import type { Page } from '@playwright/test';
 
-import { baseURL } from '../playwright.config';
 import { getCurrentTenant } from './fixtures/tenants';
 import {
   cardIds,
   expect,
+  expectKnownProductFault,
   expectWalkStateKept,
   fetchV2Answer,
   isV2SearchEnabled,
@@ -13,10 +13,15 @@ import {
   readMatches,
   resultCards,
   SEATTLE_ADDRESS,
+  siteUrl,
   test,
   type V2Hit,
 } from './helpers';
-import { ASYNC_UI_TIMEOUT_MS, SEARCH_NAV_TIMEOUT_MS } from './timeouts';
+import {
+  ASYNC_UI_TIMEOUT_MS,
+  SEARCH_NAV_TIMEOUT_MS,
+  STAYS_STILL_MS,
+} from './timeouts';
 
 /**
  * v2 results toolbar at 390: one row, pagination, then Sort, Matches and
@@ -32,12 +37,11 @@ const tenant = getCurrentTenant();
 const TAP_TARGET_PX = 44;
 
 async function openResults(page: Page) {
-  const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
   const query = new URLSearchParams({
     query: tenant.broadQuery,
     needs: 'N-FOD-01',
   });
-  await page.goto(new URL(`${LOCALE}/search?${query}`, base).href, {
+  await page.goto(siteUrl(`${LOCALE}/search?${query}`), {
     waitUntil: 'domcontentloaded',
   });
   await expect(page.getByTestId('results-bar')).toBeVisible({
@@ -203,6 +207,7 @@ test.describe('v2 results: cards and toolbar (walk 6)', () => {
         const path = new URL(page.url()).pathname;
         await openFirstCard(page);
         await page.mouse.wheel(0, 600);
+        await page.waitForTimeout(STAYS_STILL_MS);
         await expect(openDetails(page)).toHaveCount(1);
         await cardText(page).click();
         await expect(openDetails(page)).toHaveCount(0);
@@ -217,28 +222,36 @@ test.describe('v2 results: cards and toolbar (walk 6)', () => {
         page,
       }) => {
         await openV2Results(page, 'food', {}, SEATTLE_ADDRESS);
-        const hit = await firstHit(page);
-        const phone = hit._source.phone;
-        const address = hit._source.location?.physical_address?.address_1;
-        expect(phone, 'the first hit has a phone number').toBeTruthy();
-        expect(address, 'the first hit has a street address').toBeTruthy();
-        await openFirstCard(page);
-        const link = (name: RegExp) =>
-          firstCard(page).getByRole('link', { name }).first();
+        const hits = (await fetchV2Answer(page)).search.hits.hits;
+        await expect(firstCard(page)).toBeVisible();
+        const onPage = await cardIds(page);
+        const hit = hits.find(
+          (candidate) =>
+            onPage.includes(candidate._id) &&
+            candidate._source.phone &&
+            candidate._source.url &&
+            candidate._source.location?.physical_address?.address_1,
+        )!;
+        expect(
+          hit,
+          'a card on the page has a phone, a website and a street address',
+        ).toBeTruthy();
+        const phone = hit._source.phone!;
+        const address = hit._source.location!.physical_address!.address_1!;
+        const card = page.locator(`[id="${hit._id}"]`);
+        await card.getByTestId('card-description').click();
+        await expect(openDetails(page)).toHaveCount(1);
+        const link = (name: RegExp) => card.getByRole('link', { name }).first();
         const call = await link(/^call /i).getAttribute('href');
         expect.soft(call).toMatch(/^tel:/);
-        expect
-          .soft(digits(phone!))
-          .toContain(digits(call ?? '').slice(-10));
+        expect.soft(digits(phone)).toContain(digits(call ?? '').slice(-10));
         const directions = await link(/^directions /i).getAttribute('href');
         expect
           .soft(new URL(directions!).searchParams.get('destination'))
-          .toContain(address!);
-        if (hit._source.url) {
-          await expect
-            .soft(link(/^website /i))
-            .toHaveAttribute('href', hit._source.url);
-        }
+          .toContain(address);
+        await expect
+          .soft(link(/^website /i))
+          .toHaveAttribute('href', hit._source.url!);
         const visit = await link(/^visit page/i).getAttribute('href');
         expect.soft(visit).toMatch(/^\/search\/.+/);
         await link(/^visit page/i).click();
@@ -318,7 +331,7 @@ test.describe('v2 results: cards and toolbar (walk 6)', () => {
         await expect(filledHeart).toHaveClass(/fill-current/);
         await page.reload();
         await expect(filledHeart).toHaveClass(/fill-current/);
-        await page.goto(`/${LOCALE}/favorites/local`);
+        await page.goto(siteUrl(`${LOCALE}/favorites/local`));
         await expect(page.getByText(name).first()).toBeVisible({
           timeout: ASYNC_UI_TIMEOUT_MS,
         });
@@ -342,10 +355,9 @@ test.describe('v2 results: cards and toolbar (walk 6)', () => {
       const card = firstCard(page);
       const path = new URL(page.url()).pathname;
       await card.getByTestId('card-description').click();
-      await expect(card.locator('a[href^="tel:"]').first()).toHaveAttribute(
-        'href',
-        /^tel:/,
-      );
+      await expect(openDetails(page)).toHaveCount(1);
+      await card.locator('a[href^="tel:"]').first().click();
+      await page.waitForTimeout(STAYS_STILL_MS);
       await expect(page).toHaveURL(new RegExp(`${escapeRegExp(path)}\\?`));
       expect(context.pages()).toHaveLength(1);
     });
@@ -368,11 +380,11 @@ test.describe('v2 results: cards and toolbar (walk 6)', () => {
         .catch(() => false);
       await text.click();
       const left = await opened;
-      test.fail(
-        true,
-        'Product or plan question: the website text on a card is a link that opens a new tab (N29, row 6.2)',
+      await expectKnownProductFault(
+        () => expect(left, 'website text opened a new tab').toBe(false),
+        'known-failures-1218 #8: the website text on a card opens a new tab (N29, row 6.2)',
+        /website text opened a new tab/,
       );
-      expect(left, 'website text opened a new tab').toBe(false);
     });
 
     test('6.4 every card with an address shows its distance', async ({
@@ -446,14 +458,17 @@ test.describe('v2 results: cards and toolbar (walk 6)', () => {
       page,
     }) => {
       await emptyTheFilteredList(page);
-      test.fail(
-        true,
-        'Product: the empty state after a filter has no control that clears the filter (row 6.7)',
+      await expectKnownProductFault(
+        () =>
+          expect(
+            page
+              .getByTestId('no-results-card')
+              .getByRole('button', { name: /clear/i }),
+            'one click clears the filter',
+          ).toBeVisible(),
+        'known-failures-1218 #9: the empty state after a filter has no control that clears it (row 6.7)',
+        /one click clears the filter/,
       );
-      await expect(
-        page.getByRole('button', { name: /clear/i }).first(),
-        'one click clears the filter',
-      ).toBeVisible();
     });
 
     test('6.8 Print offers its formats and opens a document', async ({

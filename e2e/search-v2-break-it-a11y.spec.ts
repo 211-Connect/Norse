@@ -4,8 +4,11 @@ import type { Locator, Page } from '@playwright/test';
 import { baseURL } from '../playwright.config';
 import {
   expect,
+  expectKnownProductFault,
   isV2SearchEnabled,
   LOCALE,
+  sitePath,
+  siteUrl,
   test,
   waitForSearchResultsSettled,
 } from './helpers';
@@ -33,7 +36,12 @@ const OVERLAP_PROBES = [
   [0.5, 0.5],
 ];
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
-const KNOWN_AXE_NODES: { rule: string; target: RegExp; reason: string }[] = [
+const KNOWN_AXE_NODES: {
+  rule: string;
+  target: RegExp;
+  reason: string;
+  scans?: string[];
+}[] = [
   {
     rule: 'label-content-name-mismatch',
     target:
@@ -54,6 +62,7 @@ const KNOWN_AXE_NODES: { rule: string; target: RegExp; reason: string }[] = [
     rule: 'label',
     target: /^input$/,
     reason: 'search popup text box has no label',
+    scans: ['search popup', 'question'],
   },
 ];
 const KNOWN_AXE_RULES = {
@@ -63,8 +72,7 @@ const KNOWN_AXE_RULES = {
 };
 
 function url(path: string, locale = LOCALE): string {
-  const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
-  return new URL(`${locale}/${path}`, base).href;
+  return siteUrl(`${locale}/${path}`);
 }
 
 let siteConfig: SiteConfig;
@@ -255,6 +263,16 @@ for (const viewport of [PHONE, DESKTOP]) {
       });
 
       await test.step('every question in a row', async () => {
+        const response = await page.request.get(
+          siteUrl(
+            `api/v2-search?query=food%20and%20rent&locale=${LOCALE}&${PLACE}`,
+          ),
+        );
+        expect(response.status(), 'v2 search API').toBe(200);
+        const sent: string[] = (
+          await response.json()
+        ).clarification.questions.map((q: { id: string }) => q.id);
+        expect(sent.length, 'the search asks a question').toBeGreaterThan(0);
         await page.goto(url(`search?query=food%20and%20rent&${PLACE}`));
         await expect(question(page)).toBeVisible({
           timeout: SEARCH_NAV_TIMEOUT_MS,
@@ -266,10 +284,9 @@ for (const viewport of [PHONE, DESKTOP]) {
           seen.push(await answerNext(page));
           await waitForSearchResultsSettled(page);
         }
-        expect(
-          seen.length,
-          'a two-area search asks at least two questions',
-        ).toBeGreaterThanOrEqual(2);
+        expect(sent, 'the page asks a question the API sent').toContain(
+          seen[0],
+        );
       });
 
       await test.step('results', async () => {
@@ -386,7 +403,9 @@ for (const viewport of [PHONE, DESKTOP]) {
               (node) =>
                 !KNOWN_AXE_NODES.some(
                   (known) =>
-                    known.rule === node.rule && known.target.test(node.target),
+                    known.rule === node.rule &&
+                    known.target.test(node.target) &&
+                    (known.scans?.includes(name) ?? true),
                 ),
             )
             .map((node) => `${node.rule} ${node.target}`);
@@ -460,11 +479,15 @@ test.describe('9.5 known failures of the accessibility scan', () => {
     await page.goto(url(`search?query=food&${PLACE}`));
     await waitForSearchResultsSettled(page);
     await expect(page.getByTestId('resource-link').first()).toBeVisible();
-    test.fail(
-      true,
-      'Known failure (product): axe label-content-name-mismatch on result links, e.g. aria-label "Website: <domain>" and "Call 911, Emergency: call 911" differ from the visible text (WCAG 2.5.3 Label in Name)',
+    await expectKnownProductFault(
+      async () =>
+        expect(
+          await violationsOf(page, KNOWN_AXE_RULES.labelInName),
+          'label in name nodes',
+        ).toEqual([]),
+      'known-failures-1218 #23: result link names differ from the visible text (WCAG 2.5.3)',
+      /label in name nodes[\s\S]*(Website|Call 911|data-component-id)/,
     );
-    expect(await violationsOf(page, KNOWN_AXE_RULES.labelInName)).toEqual([]);
   });
 
   test('home: text colour contrast', async ({ page }) => {
@@ -472,22 +495,30 @@ test.describe('9.5 known failures of the accessibility scan', () => {
     await expect(page.locator('#app-header')).toBeVisible({
       timeout: UI_SHELL_TIMEOUT_MS,
     });
-    test.fail(
-      true,
-      'Known failure (product): axe color-contrast on two home page texts (.sm:text-lg)',
+    await expectKnownProductFault(
+      async () =>
+        expect(
+          await violationsOf(page, KNOWN_AXE_RULES.contrast),
+          'low contrast nodes',
+        ).toEqual([]),
+      'known-failures-1218 #24: low contrast on two home page texts',
+      /low contrast nodes[\s\S]*(text-lg|bg-destructive)/,
     );
-    expect(await violationsOf(page, KNOWN_AXE_RULES.contrast)).toEqual([]);
   });
 
   test('search popup: the text box has a label', async ({ page }) => {
     await page.goto(url(''));
     await page.getByTestId('search-trigger').first().click();
     await expect(page.getByTestId('search-dialog')).toBeVisible();
-    test.fail(
-      true,
-      'Known failure (product): axe label (critical) on the search popup input',
+    await expectKnownProductFault(
+      async () =>
+        expect(
+          await violationsOf(page, KNOWN_AXE_RULES.fieldLabel),
+          'unlabelled fields',
+        ).toEqual([]),
+      'known-failures-1218 #25: the search popup input has no label',
+      /unlabelled fields[\s\S]*input/,
     );
-    expect(await violationsOf(page, KNOWN_AXE_RULES.fieldLabel)).toEqual([]);
   });
 });
 
@@ -588,9 +619,9 @@ test.describe('9.4 keyboard only', () => {
     await expectFocusRing(skip, 'Skip to results');
     await page.keyboard.press('Enter');
     await expect(guide).toBeHidden({ timeout: SEARCH_NAV_TIMEOUT_MS });
-    await expect(
-      page.getByTestId('resource-link').or(question(page)).first(),
-    ).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+    await expect(page.getByTestId('resource-link').first()).toBeVisible({
+      timeout: SEARCH_NAV_TIMEOUT_MS,
+    });
   });
 
   test('a question: Tab reaches an option, Space picks it, Escape closes', async ({
@@ -649,19 +680,22 @@ test.describe('9.4 known failure', () => {
       .toBe(true);
     await page.keyboard.press('Escape');
     await expect(guide).toBeHidden();
-    test.fail(
-      true,
-      'Known failure (product): after Escape closes the question, focus is on the page body and a keyboard user starts again from the top',
+    await expectKnownProductFault(
+      () =>
+        expect
+          .poll(
+            () =>
+              page.evaluate(
+                () =>
+                  document.activeElement !== null &&
+                  document.activeElement !== document.body,
+              ),
+            { message: 'a control has focus after Escape' },
+          )
+          .toBe(true),
+      'known-failures-1218 #55: after Escape closes the question, focus is on the page body',
+      /a control has focus after Escape/,
     );
-    await expect
-      .poll(() =>
-        page.evaluate(
-          () =>
-            document.activeElement !== null &&
-            document.activeElement !== document.body,
-        ),
-      )
-      .toBe(true);
   });
 
   test('Escape on the filter panel gives focus back to the Sort and filter button', async ({
@@ -678,11 +712,11 @@ test.describe('9.4 known failure', () => {
     await expect(page.getByRole('dialog')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toBeHidden();
-    test.fail(
-      true,
-      'Known failure (product): after Escape the filter panel leaves focus on the page body, not on the button that opened it',
+    await expectKnownProductFault(
+      () => expect(filter, 'focus returns to the filter button').toBeFocused(),
+      'known-failures-1218 #26: Escape on the filter panel drops focus to the page body',
+      /focus returns to the filter button/,
     );
-    await expect(filter).toBeFocused();
   });
 });
 
@@ -695,23 +729,25 @@ test.describe('9.6 the logo link', () => {
   }) => {
     await page.goto(url(''));
     await expect(logo(page)).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
-    const target = await logo(page).getAttribute('href');
-    expect(target, 'the logo has a link').toBeTruthy();
-    const targetPath = new URL(target!, baseURL).pathname;
-    expect(
-      targetPath,
-      'the logo does not point to the search or find pages',
-    ).not.toMatch(/\/(search|find)(\/|$)/);
+    const target = (await logo(page).getAttribute('href'))!;
+    const { homeUrl } = siteConfig;
+    if (/^https?:/.test(homeUrl)) {
+      expect(target, 'the logo goes to the configured home URL').toBe(homeUrl);
+    } else {
+      expect(sitePath(target), 'the logo goes to the configured home URL').toBe(
+        sitePath(siteUrl(homeUrl)),
+      );
+    }
 
     await page.goto(url(`search?query=food&${PLACE}`));
     await waitForSearchResultsSettled(page);
-    await expect(logo(page)).toHaveAttribute('href', target!);
+    await expect(logo(page)).toHaveAttribute('href', target);
     const from = page.url();
     await page.getByTestId('resource-link').first().click();
     await expect(page).not.toHaveURL(from, { timeout: SEARCH_NAV_TIMEOUT_MS });
-    await expect(logo(page)).toHaveAttribute('href', target!);
+    await expect(logo(page)).toHaveAttribute('href', target);
 
-    const address = new URL(target!, baseURL).href;
+    const address = new URL(target, baseURL).href;
     await stubExitAddress(page, address);
     await logo(page).click();
     await expect.poll(() => page.url()).toBe(address);

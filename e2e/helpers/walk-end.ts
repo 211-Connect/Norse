@@ -54,7 +54,7 @@ async function readWalkState(page: Page) {
 
 type WalkState = Awaited<ReturnType<typeof readWalkState>>;
 
-const AWAY_PATH = '/search?query=shelter&query_type=text';
+const AWAY_PATH = '/';
 
 async function leaveWithoutReload(page: Page): Promise<string> {
   const from = page.url();
