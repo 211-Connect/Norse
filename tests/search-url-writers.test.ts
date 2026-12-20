@@ -104,6 +104,10 @@ const ALLOWED_EDITS: Record<string, { count: number; why: string }> = {
     count: 2,
     why: 'a typeahead topic of type link opens its CMS href verbatim (BUILDERS 3)',
   },
+  'app/(app)/shared/lib/overlay-history.ts': {
+    count: 1,
+    why: 'the search popup adds a history entry for the same URL, so Back closes the popup; no URL edit',
+  },
   'app/(app)/shared/components/language-switcher.tsx': {
     count: 2,
     why: 'swaps the locale prefix on the current URL (BUILDERS 10): a client push, or a page load of the prefixed URL when the locale cookie could not be saved (docs/locale-routing.md)',
