@@ -1,6 +1,8 @@
+import type { Locator, Page } from '@playwright/test';
+
 import { baseURL } from '../playwright.config';
 import { getCurrentTenant } from './fixtures/tenants';
-import { expect, LOCALE, test } from './helpers';
+import { expect, LOCALE, test, waitForSearchResultsSettled } from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 /** After Continue on a scrolled question, the next question's top is in view. */
@@ -147,6 +149,123 @@ test.describe('question at 390px', () => {
         page.locator('#search-container').getByTestId('search-refine-question'),
       ).toHaveCount(1);
       expect(await cardTop()).toBe(before);
+    });
+  });
+}
+
+const PIN_VIEWPORTS = [
+  { width: 1280, height: 800 },
+  { width: 390, height: 844 },
+];
+const SCROLL_STEP_PX = 800;
+const PINNED_PROBE_MS = 1_000;
+const LIST_SCROLL_X_RATIO = 0.25;
+const ROW_CENTRE_TOLERANCE_PX = 8;
+const ONE_ROW_MAX_BUTTON_HEIGHTS = 2;
+const ANSWER_BUTTON_HEIGHT_PX = 32;
+
+async function pinTheQuestion(
+  page: Page,
+  query: string,
+  tickFirstAnswer = false,
+): Promise<Locator> {
+  await page.goto(searchUrl(query), { waitUntil: 'domcontentloaded' });
+  await waitForSearchResultsSettled(page);
+  const question = page
+    .getByTestId('search-refine-question')
+    .filter({ visible: true });
+  await expect(question).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+  await expect(question).toHaveAttribute('data-question', /^area:/);
+  if (tickFirstAnswer) {
+    const option = question
+      .getByTestId('option-card')
+      .locator('button[aria-pressed="false"]')
+      .first();
+    await expect(async () => {
+      if (!(await option.isVisible()))
+        await question.getByTestId('refine-toggle').click();
+      await option.click({ timeout: PINNED_PROBE_MS });
+    }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
+  }
+  const pinned = page.locator('[data-pinned]');
+  const size = page.viewportSize()!;
+  await expect(async () => {
+    await page.mouse.move(size.width * LIST_SCROLL_X_RATIO, size.height - 100);
+    await page.mouse.wheel(0, SCROLL_STEP_PX);
+    await expect(pinned).toBeVisible({ timeout: PINNED_PROBE_MS });
+  }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
+  return pinned;
+}
+
+for (const viewport of PIN_VIEWPORTS) {
+  test.describe(`pinned need question at ${viewport.width}px`, () => {
+    test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
+    test.use({ viewport });
+
+    for (const query of ['food', 'food and rent']) {
+      test(`2.20 "${query}": the pinned bar is one row with its expand hint and an enabled Continue`, async ({
+        page,
+      }) => {
+        const pinned = await pinTheQuestion(page, query, true);
+        const rows = await pinned.evaluate((bar) => {
+          const frame = bar.getBoundingClientRect();
+          const buttons = [...bar.querySelectorAll('button')]
+            .filter((button) => !button.closest('[inert]'))
+            .map((button) => button.getBoundingClientRect())
+            .filter((box) => box.height > 0);
+          return {
+            barHeight: frame.height,
+            count: buttons.length,
+            outside: buttons.filter((box) => {
+              const centre = box.top + box.height / 2;
+              return centre < frame.top || centre > frame.bottom;
+            }).length,
+            tallest: Math.max(...buttons.map((box) => box.height)),
+            centres: buttons.map((box) => box.top + box.height / 2),
+          };
+        });
+        expect(rows.count, 'the pinned bar has buttons').toBeGreaterThan(0);
+        expect(rows.outside, 'buttons outside the bar').toBe(0);
+        expect(
+          Math.max(...rows.centres) - Math.min(...rows.centres),
+          'button centres sit on one line',
+        ).toBeLessThanOrEqual(ROW_CENTRE_TOLERANCE_PX);
+        expect(
+          rows.barHeight,
+          'bar height against the tallest button',
+        ).toBeLessThan(rows.tallest * ONE_ROW_MAX_BUTTON_HEIGHTS);
+        await expect(pinned.getByTestId('refine-expand')).toBeVisible();
+        const proceed = pinned.getByTestId('refine-continue');
+        if (await proceed.count()) await expect(proceed).toBeEnabled();
+      });
+    }
+
+    test('5c the +N chip is a button as tall as the answers and opens the question', async ({
+      page,
+    }) => {
+      const pinned = await pinTheQuestion(page, 'food', true);
+      const chip = pinned.getByTestId('refine-more-count');
+      test.skip(
+        (await chip.count()) === 0,
+        'every answer fits in the pinned row at this width',
+      );
+      await expect(chip).toHaveJSProperty('tagName', 'BUTTON');
+      const answer = pinned
+        .getByTestId('option-card')
+        .filter({ visible: true })
+        .first();
+      const chipBox = (await chip.boundingBox())!;
+      expect(chipBox.height, 'chip height').toBeCloseTo(ANSWER_BUTTON_HEIGHT_PX, 0);
+      const radius = (node: Locator) =>
+        node.evaluate((el) => getComputedStyle(el).borderTopLeftRadius);
+      expect(await radius(chip), 'chip corner radius').toBe(
+        await radius(answer),
+      );
+      await chip.click();
+      await expect(pinned.getByTestId('refine-toggle')).toHaveAttribute(
+        'aria-expanded',
+        'true',
+      );
     });
   });
 }

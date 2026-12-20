@@ -82,7 +82,7 @@ a:not(:has(> button:only-child)):not([class*='bg-']):not(.border):hover {
     --muted-foreground: 0 0% 40%;
     --accent: 0 0% 88%;
     --accent-foreground: 0 0% 9%;
-    --destructive: 0 84.2% 60.2%;
+    --destructive: 0 73.7% 41.8%;
     --destructive-foreground: 0 0% 98%;
     --positive: 145, 100%, 39%;
     --positive-foreground: 0 0% 3.9%;

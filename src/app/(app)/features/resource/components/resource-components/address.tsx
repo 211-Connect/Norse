@@ -74,6 +74,7 @@ export function AddressComponent({
       iconColor="text-primary"
       singleLine={!searchDistance}
       withPadding={false}
+      descriptionClassName={!address && isVirtual ? 'text-primary' : undefined}
       onClick={() =>
         trackEvent(AnalyticsEvent.DirectionClick, AnalyticsTools.Umami, {
           resourceId: resource.id,

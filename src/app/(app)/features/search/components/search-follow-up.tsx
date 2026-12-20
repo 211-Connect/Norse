@@ -872,7 +872,6 @@ export function SearchRefineQuestion({
             pin.pinned && 'rounded-none border-0 py-1.5 shadow-none md:py-2',
             line && 'flex-row items-center md:gap-2',
             line && 'py-1 md:py-[7px]',
-            line && blocking && 'flex-wrap',
             closed && 'relative',
           )}
           data-type={type}
@@ -888,7 +887,6 @@ export function SearchRefineQuestion({
               !closed && 'relative',
               strip && 'mr-auto max-md:w-full',
               line && 'shrink-0 items-center',
-              line && blocking && 'basis-full',
             )}
           >
             {canGoBack && (
@@ -1045,12 +1043,17 @@ export function SearchRefineQuestion({
                 )}
               </div>
               {closedForm && clippedCount > 0 && (
-                <span
-                  className="shrink-0 text-sm font-semibold"
+                <button
+                  type="button"
+                  className="relative z-10 h-8 shrink-0 cursor-pointer rounded-lg border border-gray-300 bg-gray-100 px-2.5 text-sm font-semibold hover:bg-gray-200"
+                  aria-label={t('v2_more_answers', '+{{count}} more answers', {
+                    count: clippedCount,
+                  })}
                   data-testid="refine-more-count"
+                  onClick={toggleExpanded}
                 >
                   +{clippedCount}
-                </span>
+                </button>
               )}
             </div>
             <p className="text-sm empty:hidden" role="status">
