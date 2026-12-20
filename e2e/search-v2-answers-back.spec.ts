@@ -101,7 +101,7 @@ for (const viewport of [DESKTOP, PHONE]) {
     test.use({ viewport });
     test.setTimeout(120_000);
 
-    test('the back button is small and has no left padding', async ({
+    test('the back button is small and keeps its 9 px gap to the card edge', async ({
       page,
     }) => {
       await open(page);
@@ -114,11 +114,12 @@ for (const viewport of [DESKTOP, PHONE]) {
         .getByTestId('question-back')
         .boundingBox())!;
       expect(small.width).toBeLessThanOrEqual(24);
-      test.fail(
-        true,
-        'Known failure, cause not yet named: 9px from the card edge; 12-14 rule says no left padding, the 12-16 card design may replace it',
-      );
-      expect(small.x - card.x).toBeLessThanOrEqual(2);
+      const gap = small.x - card.x;
+      expect(
+        gap,
+        'Lucas 12-18: the Back button keeps its 9 px gap',
+      ).toBeGreaterThanOrEqual(8);
+      expect(gap).toBeLessThanOrEqual(10);
     });
   });
 }
