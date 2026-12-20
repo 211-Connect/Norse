@@ -14,7 +14,7 @@ const TOWN = {
   region: 'place:5363000',
 };
 const ADDRESS = {
-  location: '299 Minor Avenue North',
+  location: '299 Minor Avenue North, Seattle, Washington',
   coords: '-122.3321,47.6205',
 };
 const CASES = [
