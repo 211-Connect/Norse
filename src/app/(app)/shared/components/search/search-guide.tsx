@@ -15,6 +15,8 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { focusFirstVisible } from '@/app/(app)/shared/lib/focus-control';
+
 import { BackButton } from '@/app/(app)/features/search/components/answer-back';
 import {
   preselectedLabels,
@@ -134,6 +136,7 @@ export function GuideShell({
   onEscape?: () => boolean;
   innerScroll?: boolean;
 }) {
+  const { t } = useTranslation('common');
   const [top, setTop] = useState(0);
   useLockPageScroll();
   const setGuideOpen = useSetAtom(searchGuideOpenAtom);
@@ -179,7 +182,15 @@ export function GuideShell({
           (target ?? guide).focus();
           releaseFocusProxy();
         }}
-        onCloseAutoFocus={(event) => event.preventDefault()}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          requestAnimationFrame(() => {
+            const idle =
+              !document.activeElement ||
+              document.activeElement === document.body;
+            if (idle) focusFirstVisible('[data-testid="search-trigger"]');
+          });
+        }}
         onInteractOutside={(event) => {
           if (keepsGuideOpen(event.target)) event.preventDefault();
         }}
@@ -202,8 +213,10 @@ export function GuideShell({
         >
           <X className="size-5 max-sm:hidden" aria-hidden="true" />
           <ArrowLeft className="size-5 sm:hidden" aria-hidden="true" />
-          <span className="sr-only max-sm:hidden">Close</span>
-          <span className="sm:hidden">Back</span>
+          <span className="sr-only max-sm:hidden">
+            {t('v2_close', 'Close')}
+          </span>
+          <span className="sm:hidden">{t('v2_back', 'Back')}</span>
         </DialogClose>
         <SafeExitLink
           testId="guide-quick-exit"
@@ -465,7 +478,12 @@ export function SearchGuideFromUrl({
       data-testid="show-more-options"
       onClick={() => setShowAll(true)}
     >
-      {hiddenCount > 0 ? `Show more (${hiddenCount})` : 'Show more'}
+      {hiddenCount > 0
+        ? t('v2_show_more_count', {
+            count: hiddenCount,
+            defaultValue: `Show more (${hiddenCount})`,
+          })
+        : t('v2_show_more', 'Show more')}
     </Button>
   );
   const nothingFits = nothingFitsOf(v2, needs, notNeeded);
@@ -847,7 +865,7 @@ export function SearchGuideFromUrl({
                   data-testid="guide-none-of-these"
                   onClick={noneOfThese}
                 >
-                  None of these
+                  {t('v2_none_of_these', 'None of these')}
                 </Button>
               )}
               <Button
