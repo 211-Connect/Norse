@@ -428,7 +428,7 @@ export function SearchGuideFromUrl({
     Boolean(replacedPlace) &&
     blocksResultsWithoutLocation({ requireLocation, hasLocation });
   const used = answered;
-  const hasQuestions = (data?.clarification.questions.length ?? 0) > 0;
+  const hasGuideQuestion = v2 !== undefined;
   const showLocation =
     placeSaving ||
     (!emergencyQ &&
@@ -437,7 +437,7 @@ export function SearchGuideFromUrl({
         isEmergency: false,
         used,
         onPage,
-        hasQuestions,
+        hasGuideQuestion,
         requireLocation,
       }));
   const question =
