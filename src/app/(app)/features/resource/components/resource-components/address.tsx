@@ -32,10 +32,12 @@ export function AddressComponent({
   resource,
   withIcon = false,
   searchDistance,
+  virtualLabelOnly = false,
 }: {
   resource: Resource | ResultType;
   withIcon?: boolean;
   searchDistance?: string;
+  virtualLabelOnly?: boolean;
 }) {
   const { t } = useTranslation('common');
   const coords = useAtomValue(userCoordinatesAtom);
@@ -58,7 +60,7 @@ export function AddressComponent({
   }, [coords, resource.location?.coordinates]);
 
   const isVirtual = 'virtual' in resource && resource.virtual === true;
-  const virtualV2 = isVirtual && featureFlags.enableV2Api;
+  const virtualV2 = isVirtual && virtualLabelOnly && featureFlags.enableV2Api;
 
   const addressDisplay =
     typeof address === 'string' ? address : formatAddressForDisplay(address);
@@ -80,7 +82,9 @@ export function AddressComponent({
       iconColor="text-primary"
       singleLine={!searchDistance}
       withPadding={false}
-      descriptionClassName={!address && isVirtual ? 'text-primary' : undefined}
+      descriptionClassName={
+        (!address && isVirtual) || virtualV2 ? 'text-primary' : undefined
+      }
       onClick={() =>
         trackEvent(AnalyticsEvent.DirectionClick, AnalyticsTools.Umami, {
           resourceId: resource.id,

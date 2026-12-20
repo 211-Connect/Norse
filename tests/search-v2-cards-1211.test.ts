@@ -40,3 +40,17 @@ test('v1 cards keep their buttons: tooltips only wrap in the compact card', () =
   const s = read('search-card-components/action-buttons.tsx');
   assert.match(s, /compact \?\s*\(\s*<ActionTooltip/);
 });
+
+test('only the result card address row is virtual-only; fold-locations and the detail page keep the full address', () => {
+  const a = readFileSync(
+    'src/app/(app)/features/resource/components/resource-components/address.tsx',
+    'utf8',
+  );
+  assert.match(a, /virtualLabelOnly = false/);
+  assert.match(a, /isVirtual && virtualLabelOnly && featureFlags\.enableV2Api/);
+  assert.match(
+    read('search-card-components/address.tsx'),
+    /virtualLabelOnly = true/,
+  );
+  assert.match(read('fold-locations.tsx'), /virtualLabelOnly=\{false\}/);
+});
