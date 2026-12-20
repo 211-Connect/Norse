@@ -42,7 +42,14 @@ function replaceConfig(
   mutate: (config: SiteConfig) => void,
 ): string {
   const at = flight.indexOf(CONFIG_MARKER);
-  if (at < 0) return flight;
+  if (at < 0) {
+    if (flight.includes('"featureFlags":{')) {
+      throw new Error(
+        'The page carries site settings, but no appConfig marker',
+      );
+    }
+    return flight;
+  }
   const from = at + CONFIG_MARKER.length;
   const to = endOfJson(flight, from, '{', '}');
   const config = JSON.parse(flight.slice(from, to)) as SiteConfig;

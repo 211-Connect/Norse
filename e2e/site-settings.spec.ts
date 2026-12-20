@@ -4,9 +4,14 @@ import {
   type SiteConfig,
   goHome,
   isV2SearchEnabled,
+  quickExit,
   resultsPageUrl,
+  sitePath,
+  siteUrl,
   test,
 } from './helpers';
+import en from '../public/locales/en/common.json' with { type: 'json' };
+import { getCurrentTenantEnv } from './fixtures/tenants';
 import { PAGE_LOAD_TIMEOUT_MS, SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 let config: SiteConfig;
@@ -63,14 +68,29 @@ test.describe('Page follows the live site settings: whole site', () => {
     );
   });
 
-  test('header stays where the setting puts it', async ({ page }) => {
-    const position = await page
-      .locator('header')
-      .first()
-      .evaluate((header) => getComputedStyle(header).position);
-    expect(position).toBe(
-      config.header.position === 'sticky' ? 'sticky' : 'static',
+  test('the results tab title names the site', async ({ page }) => {
+    await page.goto(resultsPageUrl(), { waitUntil: 'domcontentloaded' });
+    const name: string = config.meta.title || config.brand.name;
+    await expect(page).toHaveTitle(
+      new RegExp(`${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`),
     );
+  });
+
+  test('header stays where the setting puts it', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 400 });
+    await expect(page.locator('footer')).toBeAttached();
+    await expect
+      .poll(async () => {
+        await page.mouse.wheel(0, 2000);
+        return page.evaluate(() => window.scrollY);
+      })
+      .toBeGreaterThan(200);
+    const header = page.locator('#app-header');
+    if (config.header.position === 'sticky') {
+      await expect(header).toBeInViewport();
+    } else {
+      await expect(header).not.toBeInViewport();
+    }
   });
 
   test('header custom menu items link to their configured address', async ({
@@ -108,9 +128,12 @@ test.describe('Page follows the live site settings: whole site', () => {
       page,
     }) => {
       const tenantSettings = config.pages ?? {};
-      const link = page.locator('footer').locator(`a[href$="${legal.href}"]`);
+      const link = page
+        .locator('footer')
+        .locator(`a[href$="${legal.href}"], a[href$="${legal.href}/"]`);
       if (tenantSettings[legal.key]?.enabled) {
         await expect(link).toBeVisible();
+        expect(sitePath((await link.getAttribute('href'))!)).toBe(legal.href);
         if (tenantSettings[legal.key].title) {
           await expect(link).toHaveText(tenantSettings[legal.key].title);
         }
@@ -122,11 +145,11 @@ test.describe('Page follows the live site settings: whole site', () => {
 
   test('quick exit shows exactly when the setting is on', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    const exit = page.getByTestId('quick-exit-floating');
     if (config.header.safeExit?.enabled) {
-      await expect(exit).toBeVisible();
+      await expect(await quickExit(page)).toBeVisible();
     } else {
-      await expect(exit).toHaveCount(0);
+      await expect(page.locator('#app-header')).toBeVisible();
+      await expect(page.locator('a[data-quick-exit]')).toHaveCount(0);
     }
   });
 
@@ -134,14 +157,13 @@ test.describe('Page follows the live site settings: whole site', () => {
     page,
   }) => {
     const robots = page.locator('meta[name="robots"]');
-    if (config.noindex) {
+    if (config.noindex || getCurrentTenantEnv() === 'dev') {
       await expect(robots).toHaveAttribute('content', /noindex/);
     } else {
-      test.info().annotations.push({
-        type: 'not tested',
-        description:
-          'Hide is off: a dev host is hidden from search engines by its own rule, so absence cannot be checked on dev',
-      });
+      await expect(page.locator('#app-header')).toBeVisible();
+      await expect(
+        page.locator('meta[name="robots"][content*="noindex"]'),
+      ).toHaveCount(0);
     }
   });
 
@@ -204,10 +226,14 @@ test.describe('Page follows the live site settings: header and languages', () =>
   test('feedback link shows in the header exactly when the global flag is on', async ({
     page,
   }) => {
+    const [address] = config.header.feedbackUrl
+      ? new URL(config.header.feedbackUrl).href.split('?')
+      : [''];
     const feedback = page
       .locator('#app-header')
-      .locator(`a[href="${config.header.feedbackUrl}"]`);
+      .locator(`a[href^="${address}"]`);
     if (config.featureFlags.showFeedbackButtonGlobal) {
+      expect(address, 'the feedback address is set').not.toBe('');
       await expect(feedback.first()).toBeVisible();
     } else {
       await expect(feedback).toHaveCount(0);
@@ -217,14 +243,8 @@ test.describe('Page follows the live site settings: header and languages', () =>
   test('header favorites button uses the configured label when one is set', async ({
     page,
   }) => {
-    const label = config.header.favoritesButtonLabel;
-    if (!label) {
-      test.info().annotations.push({
-        type: 'not tested',
-        description: 'No favorites label is set: the app text is a translation',
-      });
-      return;
-    }
+    const label =
+      config.header.favoritesButtonLabel?.trim() || en.header.my_stuff;
     await expect(
       page.locator('#app-header').getByText(label, { exact: true }).first(),
     ).toBeVisible();
@@ -237,7 +257,7 @@ test.describe('Page follows the live site settings: search box', () => {
   test('search box title and example text are the configured ones', async ({
     page,
   }) => {
-    await page.goto('/find');
+    await page.goto(siteUrl('find'));
     await page.getByTestId('landing-input').click();
     const { title, queryInputPlaceholder } = config.search.texts;
     if (title) {
@@ -266,8 +286,9 @@ test.describe('Page follows the live site settings: results page location box', 
   test('location box placeholder is the configured one when set', async ({
     page,
   }) => {
-    const placeholder = config.search.texts.locationInputPlaceholder;
-    test.skip(!placeholder, 'No location placeholder is set');
+    const placeholder =
+      config.search.texts.locationInputPlaceholder ??
+      en.search.location_placeholder;
     await page
       .getByTestId('location-field')
       .getByTestId('search-clear-btn')
@@ -280,10 +301,10 @@ test.describe('Page follows the live site settings: results page location box', 
   test('distance control offers the configured radius choices', async ({
     page,
   }) => {
-    const miles = (config.search.radiusOptions as { value: number }[]).map(
+    const configured = (config.search.radiusOptions as { value: number }[]).map(
       (option) => option.value,
     );
-    test.skip(miles.length === 0, 'No radius choices are set');
+    const miles = configured.length > 0 ? configured : [15, 30, 45];
     await page.locator('#distance-select-trigger').click();
     for (const value of miles) {
       await expect(

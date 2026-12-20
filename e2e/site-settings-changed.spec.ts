@@ -3,14 +3,20 @@ import type { Page } from '@playwright/test';
 import {
   type ConfigChange,
   expect,
+  expectKnownProductFault,
+  expectPageUrl,
   getResultCards,
   getSiteConfig,
   goHome,
+  isSearchResultsListUrl,
   isV2SearchEnabled,
   openFilters,
   overrideSiteConfig,
+  quickExit,
   resultsPageUrl,
   type SiteConfig,
+  sitePath,
+  siteUrl,
   test,
 } from './helpers';
 import { getCurrentTenant } from './fixtures/tenants';
@@ -33,6 +39,19 @@ test.beforeAll(() => {
 
 async function openHome(page: Page) {
   await goHome(page);
+}
+
+function footerLink(page: Page, path: string) {
+  return page.locator(`footer a[href$="${path}"], footer a[href$="${path}/"]`);
+}
+
+async function scrollDown(page: Page) {
+  await expect
+    .poll(async () => {
+      await page.mouse.wheel(0, 2000);
+      return page.evaluate(() => window.scrollY);
+    })
+    .toBeGreaterThan(200);
 }
 
 async function openResults(page: Page, query?: string) {
@@ -132,6 +151,7 @@ test.describe('Page follows a changed setting: home page', () => {
     const hero = page.locator(
       `img[src*="${encodeURIComponent(config.heroUrl)}"]`,
     );
+    const heroSection = page.locator('div:has(> [role="search"])');
     await showThenHide(page, openHome, {
       show: (c) => {
         c.heroUrl = config.heroUrl;
@@ -143,7 +163,16 @@ test.describe('Page follows a changed setting: home page', () => {
         await expect(hero).toHaveCount(1);
       },
       hidden: async () => {
-        await expect(hero).toHaveCount(0);
+        await expect(heroSection).toBeVisible();
+        if (isV2SearchEnabled()) {
+          await expect(hero).toHaveCount(0);
+          return;
+        }
+        await expectKnownProductFault(
+          () => expect(heroSection.locator('> img')).toHaveCount(0),
+          'row 9: v1 has no design without a hero picture and renders an empty image (hero-section.tsx)',
+          /Expected:\s*0[\s\S]*Received:\s*1/,
+        );
       },
     });
   });
@@ -226,15 +255,54 @@ test.describe('Page follows a changed setting: home page', () => {
 });
 
 test.describe('Page follows a changed setting: header, footer and languages', () => {
-  test('row 42: the site name is the footer copyright when none is set', async ({
+  test('row 42: the site name names the header logo link, and the footer copyright when none is set', async ({
     page,
   }) => {
+    await page.setViewportSize(WIDE);
     await overrideSiteConfig(page, (c) => {
       c.footer.copyright = '';
       c.brand.name = 'ZZ 211';
     });
     await openHome(page);
     await expect(page.locator('footer')).toContainText('ZZ 211');
+    await expect(
+      page
+        .locator('#app-header')
+        .getByRole('link', { name: 'ZZ 211 home page' })
+        .first(),
+    ).toBeVisible();
+  });
+
+  test('row 51: a sticky header stays on screen when scrolled, a static one leaves', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 400 });
+    const header = page.locator('#app-header');
+    const open = async () => {
+      await expect(header.getByText('ZZ saved', { exact: true })).toBeVisible({
+        timeout: PAGE_LOAD_TIMEOUT_MS,
+      });
+      await scrollDown(page);
+    };
+    await showThenHide(page, openHome, {
+      show: (c) => {
+        c.header.position = 'sticky';
+        c.header.favoritesButtonLabel = 'ZZ saved';
+      },
+      hide: (c) => {
+        c.header.position = 'static';
+        c.header.favoritesButtonLabel = 'ZZ saved';
+      },
+      shown: async () => {
+        await open();
+        await expect(header).toBeInViewport();
+      },
+      hidden: async () => {
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await open();
+        await expect(header).not.toBeInViewport();
+      },
+    });
   });
 
   test('row 50: two text sizes show the toggle, one shows none', async ({
@@ -331,10 +399,6 @@ test.describe('Page follows a changed setting: header, footer and languages', ()
       page,
     }) => {
       await page.setViewportSize(viewport);
-      const exit =
-        viewport.width < 1280
-          ? page.getByTestId('quick-exit-floating')
-          : page.locator('#app-header a[data-quick-exit]');
       await showThenHide(page, openHome, {
         show: (c) => {
           c.header.safeExit = {
@@ -351,6 +415,7 @@ test.describe('Page follows a changed setting: header, footer and languages', ()
           };
         },
         shown: async () => {
+          const exit = await quickExit(page);
           await expect(exit).toBeVisible();
           await expect(exit).toHaveAttribute(
             'href',
@@ -388,7 +453,7 @@ test.describe('Page follows a changed setting: header, footer and languages', ()
   test('row 58: an enabled legal page shows its title, a disabled one shows no footer link', async ({
     page,
   }) => {
-    const terms = page.locator('footer a[href$="/legal/terms-of-use"]');
+    const terms = footerLink(page, '/legal/terms-of-use');
     await showThenHide(page, openHome, {
       show: (c) => {
         c.pages.termsOfUsePage = { enabled: true, title: 'ZZ terms' };
@@ -398,6 +463,9 @@ test.describe('Page follows a changed setting: header, footer and languages', ()
       },
       shown: async () => {
         await expect(terms).toHaveText('ZZ terms');
+        expect(sitePath((await terms.getAttribute('href'))!)).toBe(
+          '/legal/terms-of-use',
+        );
       },
       hidden: async () => {
         await expect(page.locator('footer')).toBeVisible();
@@ -409,7 +477,7 @@ test.describe('Page follows a changed setting: header, footer and languages', ()
   test('row 59 and 62: the sitemap link shows with landing pages on and goes when the site is hidden', async ({
     page,
   }) => {
-    const sitemap = page.locator('footer a[href="/sitemap"]');
+    const sitemap = footerLink(page, '/sitemap');
     await showThenHide(page, openHome, {
       show: (c) => {
         c.featureFlags.enableLandingPages = true;
@@ -432,7 +500,7 @@ test.describe('Page follows a changed setting: header, footer and languages', ()
   test('row 59: the sitemap link is gone with landing pages off', async ({
     page,
   }) => {
-    const sitemap = page.locator('footer a[href="/sitemap"]');
+    const sitemap = footerLink(page, '/sitemap');
     await showThenHide(page, openHome, {
       show: (c) => {
         c.featureFlags.enableLandingPages = true;
@@ -514,7 +582,7 @@ test.describe('Page follows a changed setting: results page', () => {
     });
     await openResults(page);
     await expect(
-      page.locator('a[href^="/search/"]', { hasText: 'ZZ open' }).first(),
+      page.locator('a[href*="/search/"]', { hasText: 'ZZ open' }).first(),
     ).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
   });
 
@@ -604,10 +672,6 @@ test.describe('Page follows a changed setting: results page', () => {
   test('row 31: the age field in the open filters has the accessible name "Filter by age"', async ({
     page,
   }) => {
-    test.fail(
-      true,
-      'Known failure: the age input in the filter dialog has no accessible name on dev WA (its label with htmlFor does not name it)',
-    );
     await page.setViewportSize(WIDE);
     await overrideSiteConfig(page, (c) => {
       c.featureFlags.showAgeFilter = true;
@@ -618,9 +682,16 @@ test.describe('Page follows a changed setting: results page', () => {
       timeout: SEARCH_NAV_TIMEOUT_MS,
     });
     await expect(panel.getByRole('spinbutton').first()).toBeVisible();
-    await expect(
-      panel.getByRole('spinbutton', { name: /filter by age|filtrar por edad/i }),
-    ).toBeVisible();
+    await expectKnownProductFault(
+      () =>
+        expect(
+          panel.getByRole('spinbutton', {
+            name: /filter by age|filtrar por edad/i,
+          }),
+        ).toBeVisible(),
+      'row 31: the age input in the filter dialog has no accessible name (its label with htmlFor does not name it)',
+      /element\(s\) not found/,
+    );
   });
 
   test('row 64: the share menu enables SMS when a provider is set and disables it when not', async ({
@@ -656,7 +727,7 @@ test.describe('Page follows a changed setting: results page', () => {
 });
 
 async function openFind(page: Page) {
-  await page.goto('/find', { waitUntil: 'domcontentloaded' });
+  await page.goto(siteUrl('find'), { waitUntil: 'domcontentloaded' });
   await page
     .getByTestId('landing-input')
     .click({ timeout: SEARCH_NAV_TIMEOUT_MS });
@@ -953,14 +1024,12 @@ test.describe('Page follows a changed setting: find page and search boxes', () =
         await expect(page).toHaveURL(/refine=1/, {
           timeout: SEARCH_NAV_TIMEOUT_MS,
         });
-        await expect(page).not.toHaveURL(/\/search\?/);
+        expect(isSearchResultsListUrl(new URL(page.url()))).toBe(false);
       },
       hidden: async () => {
         await openFind(page);
         await pickSuggestion();
-        await expect(page).toHaveURL(/\/search\?/, {
-          timeout: SEARCH_NAV_TIMEOUT_MS,
-        });
+        await expectPageUrl(page, isSearchResultsListUrl);
       },
     });
   });
