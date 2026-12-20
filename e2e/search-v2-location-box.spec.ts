@@ -2,7 +2,13 @@ import type { Page } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
 import { getCurrentTenant, type PointPick } from './fixtures/tenants';
-import { expect, LOCALE, test, waitForSearchResultsSettled } from './helpers';
+import {
+  expect,
+  getSearchMap,
+  LOCALE,
+  test,
+  waitForSearchResultsSettled,
+} from './helpers';
 import {
   KEYBOARD_UI_STABILITY_MS,
   SEARCH_NAV_TIMEOUT_MS,
@@ -220,5 +226,67 @@ test.describe('v2 location question and popup', () => {
     expect(param(page, 'location')).toBeNull();
     await waitForSearchResultsSettled(page);
     await expect(page.getByTestId('landing-popup')).toHaveCount(0);
+  });
+});
+
+const BUBBLE_SPOT_GAP_PX = 60;
+const DESKTOP = { width: 1280, height: 800 };
+
+test.describe('v2 location bubble on the map', () => {
+  test.skip(!areas?.city, 'needs WA-style area fixtures');
+  test.use({ viewport: DESKTOP });
+
+  test('4.11 a click on the page beside the map closes the bubble', async ({
+    page,
+  }) => {
+    await page.goto(searchUrl(), { waitUntil: 'domcontentloaded' });
+    await waitForSearchResultsSettled(page);
+    const map = getSearchMap(page);
+    await expect(map).toHaveAttribute('data-map-bounds', /,/, {
+      timeout: SEARCH_NAV_TIMEOUT_MS,
+    });
+    const bubble = page.getByTestId('location-bubble');
+    await expect(async () => {
+      const spot = await map.evaluate((element, gap) => {
+        const box = element.getBoundingClientRect();
+        const points = [
+          ...element.querySelectorAll('[data-testid="map-point"]'),
+        ].map((point) => point.getBoundingClientRect());
+        for (let row = 0.8; row > 0.25; row -= 0.1) {
+          for (let column = 0.2; column < 0.8; column += 0.1) {
+            const x = box.x + box.width * column;
+            const y = box.y + box.height * row;
+            const free = points.every(
+              (point) => Math.hypot(point.x - x, point.y - y) > gap,
+            );
+            if (free && document.elementFromPoint(x, y)?.tagName === 'CANVAS')
+              return { x, y };
+          }
+        }
+        return null;
+      }, BUBBLE_SPOT_GAP_PX);
+      expect(spot, 'a bare map spot').not.toBeNull();
+      await page.mouse.click(spot!.x, spot!.y);
+      await expect(bubble).toHaveCount(1, {
+        timeout: KEYBOARD_UI_STABILITY_MS * 4,
+      });
+    }).toPass({ timeout: UI_SHELL_TIMEOUT_MS });
+
+    const outside = await map.evaluate((element) => {
+      const box = element.getBoundingClientRect();
+      const interactive =
+        'a, button, input, select, textarea, [role], li, article, [tabindex]';
+      for (let y = box.top + 20; y < box.bottom - 20; y += 20) {
+        for (let x = box.left - 4; x > 4; x -= 8) {
+          const hit = document.elementFromPoint(x, y);
+          if (hit && !element.contains(hit) && !hit.closest(interactive))
+            return { x, y };
+        }
+      }
+      return null;
+    });
+    expect(outside, 'a bare page spot beside the map').not.toBeNull();
+    await page.mouse.click(outside!.x, outside!.y);
+    await expect(bubble).toHaveCount(0);
   });
 });
