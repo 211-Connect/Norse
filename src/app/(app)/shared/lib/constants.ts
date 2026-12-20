@@ -41,6 +41,7 @@ export const SEARCH_DIALOG_ID = 'search-dialog';
 export const SEARCH_INPUT_ID = 'search-input';
 export const CHANGE_PLACE_INPUT_ID = 'landing-location-input';
 export const LOCATION_INPUT_ID = 'location-input';
+export const RESULTS_PLACE_INPUT_ID = 'results-place-input';
 
 export const NEW_TAB_WARNING = ' (opens in a new tab)';
 

@@ -1,5 +1,5 @@
 import { baseURL } from '../playwright.config';
-import { expect, LOCALE, test } from './helpers';
+import { expect, isV2SearchEnabled, LOCALE, test } from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 const PLACE = 'location=Seattle&coords=-122.3321,47.6062';
@@ -38,6 +38,41 @@ for (const viewport of [
       }
       await expect(exit).toBeFocused();
       await expect(exit).toBeInViewport({ ratio: 1 });
+    });
+
+    test('results without a place: the place inputs have distinct ids and a label each', async ({
+      page,
+    }) => {
+      test.skip(!isV2SearchEnabled(), 'v2 search is off on this site');
+      await page.goto(url('search?query=housing'));
+      await expect(page.getByTestId('results-place-step')).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      if (page.viewportSize()!.width >= 768) {
+        await page
+          .getByRole('button', { name: /Add your location|Change location/ })
+          .first()
+          .click();
+        await expect(page.getByTestId('search-serving-sentence')).toBeVisible();
+      }
+      const fields = () =>
+        page.evaluate(() => {
+          const inputs = [
+            ...document.querySelectorAll<HTMLInputElement>(
+              'input[type="text"], input:not([type])',
+            ),
+          ].filter((el) => el.id && el.getBoundingClientRect().width > 0);
+          const ids = inputs.map((el) => el.id);
+          return {
+            count: inputs.length,
+            duplicates: ids.filter((id, i) => ids.indexOf(id) !== i),
+            unlabelled: inputs
+              .filter((el) => !el.labels?.length && !el.ariaLabel)
+              .map((el) => el.id),
+          };
+        });
+      await expect.poll(async () => (await fields()).count).toBeGreaterThan(0);
+      expect(await fields()).toMatchObject({ duplicates: [], unlabelled: [] });
     });
 
     test('home: the alert banner text and button pass text contrast', async ({
