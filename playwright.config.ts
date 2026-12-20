@@ -258,6 +258,41 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      name: 'v2-results-toolbar',
+      testMatch: ['**/search-v2-results-toolbar.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-place-line',
+      testMatch: ['**/search-v2-place-line.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-hotlines',
+      testMatch: ['**/search-v2-hotlines.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-no-blocking-question',
+      testMatch: ['**/search-v2-no-blocking-question.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-no-results',
+      testMatch: ['**/search-v2-no-results.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-pin-hover',
+      testMatch: ['**/search-v2-pin-hover.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-result-card',
+      testMatch: ['**/search-v2-result-card.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       // Every result on the search map, on every tenant.
       name: 'map-pins',
       testMatch: ['**/search-map-pins.spec.ts'],

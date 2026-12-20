@@ -83,6 +83,11 @@ const COUNTRY_SUFFIX = /,\s*(United States( of America)?|USA|Estados Unidos)$/i;
 const withoutCountry = <T extends string | null | undefined>(place: T) =>
   place?.replace(COUNTRY_SUFFIX, '') as T;
 
+const STREET_ADDRESS = /^\d+\S*\s+\p{L}/u;
+
+const streetOnly = <T extends string | null | undefined>(place: T) =>
+  (place && STREET_ADDRESS.test(place) ? place.split(',')[0] : place) as T;
+
 export function SearchInlineBox({
   belowSearch,
   locationAside,
@@ -109,7 +114,9 @@ export function SearchInlineBox({
   const { write } = useV2Navigate();
   const town = typedTownLine(data);
   const appliedTown = town?.kind === 'applied' ? town : null;
-  const shownPlace = withoutCountry(appliedTown?.place ?? searchLocation);
+  const shownPlace = streetOnly(
+    withoutCountry(appliedTown?.place ?? searchLocation),
+  );
   const requireLocation = useFlag('requireUserLocation');
   const [locationError, setLocationError] = useState(false);
   const userCoordinates = useAtomValue(userCoordinatesAtom);

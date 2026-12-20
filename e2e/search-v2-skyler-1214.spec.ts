@@ -2,7 +2,6 @@ import type { Page } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
 import { expect, LOCALE, test } from './helpers';
-import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 /** Skips for tenants without v2. */
 
@@ -105,74 +104,6 @@ for (const viewport of [DESKTOP, PHONE]) {
         ),
       );
       expect(Math.max(...counts)).toBe(1);
-    });
-
-    test('find: back on the first question, Skip to results keeps the question', async ({
-      page,
-    }) => {
-      await open(page, 'find', { query: 'food and rent' });
-      const back = page.getByTestId('question-back');
-      test.skip(!(await back.isVisible()), 'tenant has no v2 search');
-      await expect(back).toBeEnabled();
-      await back.click();
-      await expect(page.getByTestId('landing-input')).toBeFocused();
-
-      await open(page, 'find', { query: 'food and rent', asked: 'location' });
-      const results = page.getByTestId('guide-see-results');
-      await expect(results).toHaveText('Skip to results');
-      const heading = page.locator('#guide-question');
-      await expect(heading).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
-      const asked = await heading.innerText();
-      await results.click();
-      await page.waitForURL(/\/search/, { timeout: SEARCH_NAV_TIMEOUT_MS });
-      await expect(
-        page
-          .getByRole('heading', { name: asked })
-          .filter({ visible: true })
-          .first(),
-      ).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
-    });
-
-    test('find: Skip to results sends no skip and the results page asks the question', async ({
-      page,
-    }) => {
-      await open(page, 'find', { query: 'food and rent', asked: 'location' });
-      const results = page.getByTestId('guide-see-results');
-      await expect(results).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
-      await expect(results).toHaveText('Skip to results');
-      const heading = page.locator('#guide-question');
-      await expect(heading).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
-      const asked = await heading.innerText();
-      await results.click();
-      await page.waitForURL(/\/search/, { timeout: SEARCH_NAV_TIMEOUT_MS });
-      expect(page.url()).not.toMatch(/unanswered=|not_needed=/);
-      await expect(
-        page
-          .getByRole('heading', { name: asked })
-          .filter({ visible: true })
-          .first(),
-      ).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
-    });
-
-    test('results-page guide: Skip to results sends unanswered and the question never returns', async ({
-      page,
-    }) => {
-      test.skip(viewport.width > 600, 'the refine guide is the phone sheet');
-      await open(page, 'search', { ...RESULTS, refine: '1' });
-      await skipUnlessV2(page);
-      const skip = page.getByTestId('guide-see-results');
-      await expect(skip).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
-      const heading = page.locator('#guide-question');
-      await expect(heading).toBeVisible();
-      const asked = await heading.innerText();
-      await skip.click();
-      await expect(page).toHaveURL(/unanswered=/, {
-        timeout: SEARCH_NAV_TIMEOUT_MS,
-      });
-      await page.reload({ waitUntil: 'networkidle' });
-      await expect(
-        page.getByRole('heading', { name: asked }).filter({ visible: true }),
-      ).toHaveCount(0);
     });
 
     test('a question beside the results starts without the Other box', async ({

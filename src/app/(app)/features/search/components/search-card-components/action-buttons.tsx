@@ -77,7 +77,7 @@ export function ActionButtonsComponent({
       text={
         compact
           ? appConfig.search.texts?.viewDetailsText ||
-            t('call_to_action.visit_page', { defaultValue: 'Visit page' })
+            t('call_to_action.visit_page', { defaultValue: 'Details Page' })
           : undefined
       }
     />
