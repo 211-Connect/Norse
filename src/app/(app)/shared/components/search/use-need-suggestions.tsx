@@ -103,7 +103,7 @@ export function useNeedSuggestions({
             optionId={optionId}
             loading={isLoading}
             loadingLabel={t('autocomplete.loading')}
-            className={expanded ? 'mt-1 max-h-72' : 'mt-1'}
+            className="mt-1 max-h-72"
             onListPointerDown={() => undefined}
             onListMouseLeave={() => setActive(-1)}
             onOptionMouseDown={(event, option) => {
@@ -116,6 +116,7 @@ export function useNeedSuggestions({
             <button
               type="button"
               data-testid="search-need-suggestions-more"
+              data-dismiss-keep
               className="text-primary w-full cursor-pointer px-3 py-2 text-left text-xs font-medium underline"
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => setExpandedFor(value)}
