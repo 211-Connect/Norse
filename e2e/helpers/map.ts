@@ -189,3 +189,175 @@ export async function clickMapPoint(page: Page, point: Locator) {
   const { x, y } = await getCenter(point);
   await page.mouse.click(x, y);
 }
+
+export type OutlineGeometry = { type: string; coordinates?: unknown };
+
+export type OutlineLayer = {
+  color: string;
+  opacity: number | undefined;
+  dash: number[] | undefined;
+  geometry: OutlineGeometry;
+};
+
+export type SearchOutlines = {
+  area: OutlineLayer | null;
+  reach: OutlineLayer | null;
+  view: [number, number, number, number];
+};
+
+/**
+ * What the search map draws, read from its MapLibre layers: the outline
+ * (`search-area`, a Region's outline or a radius circle) and the band past it
+ * (`search-reach`), each with its line colour, opacity, dash and GeoJSON, plus
+ * the view as [west, south, east, north]. The canvas has no DOM and the map
+ * keeps no handle on `window`, so the map object is found in the React hooks
+ * of the `search-map` element's component (the `mapLibreMap` ref). Throws a
+ * named error when that lookup breaks.
+ */
+export async function readSearchOutlines(page: Page): Promise<SearchOutlines> {
+  let outlines: SearchOutlines | null = null;
+  await expect
+    .poll(
+      async () => {
+        outlines = await readOutlinesNow(page);
+        return outlines !== null;
+      },
+      {
+        timeout: UI_SHELL_TIMEOUT_MS,
+        message:
+          'The map object is not reachable from the search-map element: update readSearchOutlines in e2e/helpers/map.ts',
+      },
+    )
+    .toBe(true);
+  return outlines!;
+}
+
+async function readOutlinesNow(page: Page): Promise<SearchOutlines | null> {
+  return page.evaluate(() => {
+    const element = document.querySelector<HTMLElement>(
+      '[data-testid="search-map"]',
+    );
+    const fiberKey = element
+      ? Object.keys(element).find((key) => key.startsWith('__reactFiber$'))
+      : undefined;
+    type FiberLike = {
+      return: FiberLike | null;
+      memoizedState: { memoizedState: unknown; next: unknown } | null;
+    };
+    let map: any = null;
+    let fiber: FiberLike | null = fiberKey ? (element as any)[fiberKey] : null;
+    for (; fiber && !map; fiber = fiber.return) {
+      let hook: any = fiber.memoizedState;
+      for (; hook && typeof hook === 'object' && !map; hook = hook.next) {
+        const ref = hook.memoizedState;
+        try {
+          if (
+            ref &&
+            typeof ref === 'object' &&
+            typeof ref.current?.getLayer === 'function' &&
+            ref.current.getStyle()
+          ) {
+            map = ref.current;
+          }
+        } catch {
+          continue;
+        }
+      }
+    }
+    if (!map) return null;
+
+    const layerOf = (outlineId: string, sourceId: string) => {
+      if (!map.getLayer(outlineId)) return null;
+      return {
+        color: map.getPaintProperty(outlineId, 'line-color') as string,
+        opacity: map.getPaintProperty(outlineId, 'line-opacity') as
+          number | undefined,
+        dash: map.getPaintProperty(outlineId, 'line-dasharray') as
+          number[] | undefined,
+        geometry: map.getSource(sourceId).serialize().data.geometry,
+      };
+    };
+    const bounds = map.getBounds();
+    return {
+      area: layerOf('search-area-outline', 'search-area'),
+      reach: layerOf('search-reach-outline', 'search-reach'),
+      view: [
+        bounds.getWest(),
+        bounds.getSouth(),
+        bounds.getEast(),
+        bounds.getNorth(),
+      ] as [number, number, number, number],
+    };
+  });
+}
+
+export type LonLatBounds = {
+  west: number;
+  south: number;
+  east: number;
+  north: number;
+};
+
+/** The box around every [longitude, latitude] pair found in a GeoJSON value. */
+export function boundsOfGeometry(geometry: unknown): LonLatBounds {
+  const bounds = { west: 180, south: 90, east: -180, north: -90 };
+  const visit = (node: unknown) => {
+    if (!node || typeof node !== 'object') return;
+    if (!Array.isArray(node)) {
+      Object.values(node).forEach(visit);
+      return;
+    }
+    if (typeof node[0] === 'number' && typeof node[1] === 'number') {
+      bounds.west = Math.min(bounds.west, node[0]);
+      bounds.east = Math.max(bounds.east, node[0]);
+      bounds.south = Math.min(bounds.south, node[1]);
+      bounds.north = Math.max(bounds.north, node[1]);
+      return;
+    }
+    node.forEach(visit);
+  };
+  visit(geometry);
+  return bounds;
+}
+
+const EARTH_RADIUS_MILES = 3958.8;
+
+/** Great-circle distance in miles. */
+export function distanceInMiles(
+  from: { longitude: number; latitude: number },
+  to: { longitude: number; latitude: number },
+) {
+  const radians = (degrees: number) => (degrees * Math.PI) / 180;
+  const dLat = radians(to.latitude - from.latitude);
+  const dLon = radians(to.longitude - from.longitude);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(radians(from.latitude)) *
+      Math.cos(radians(to.latitude)) *
+      Math.sin(dLon / 2) ** 2;
+  return 2 * EARTH_RADIUS_MILES * Math.asin(Math.sqrt(a));
+}
+
+/** Smallest and largest distance in miles from `centre` to any vertex of the geometry. */
+export function vertexDistancesInMiles(
+  geometry: unknown,
+  centre: { longitude: number; latitude: number },
+) {
+  const distances: number[] = [];
+  const visit = (node: unknown) => {
+    if (!node || typeof node !== 'object') return;
+    if (!Array.isArray(node)) {
+      Object.values(node).forEach(visit);
+      return;
+    }
+    if (typeof node[0] === 'number' && typeof node[1] === 'number') {
+      distances.push(
+        distanceInMiles(centre, { longitude: node[0], latitude: node[1] }),
+      );
+      return;
+    }
+    node.forEach(visit);
+  };
+  visit(geometry);
+  return { min: Math.min(...distances), max: Math.max(...distances) };
+}
