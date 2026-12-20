@@ -31,6 +31,9 @@
     "unable_to_create_list_message": "Your list could not be created."
   },
   "search": {
+    "edit_your_search": "Edit your search: {{term}}",
+    "search_again": "Search again",
+    "edit_word": "Edit",
     "serving_lead": "Results serving",
     "from_lead": "Results from",
     "everywhere_word": "everywhere",

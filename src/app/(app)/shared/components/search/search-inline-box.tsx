@@ -472,7 +472,11 @@ export function SearchInlineBox({
           <button
             type="button"
             aria-label={
-              searchTerm ? `Edit your search: ${searchTerm}` : 'Search again'
+              searchTerm
+                ? t('search.edit_your_search', 'Edit your search: {{term}}', {
+                    term: searchTerm,
+                  })
+                : t('search.search_again', 'Search again')
             }
             className="border-control-border md:border-control-border relative flex h-9 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg border bg-white pr-9 pl-3 text-left text-base shadow-sm md:h-auto md:min-h-12 md:rounded-none md:border-0 md:border-b md:px-4 md:text-sm"
             onClick={() => {
@@ -487,7 +491,7 @@ export function SearchInlineBox({
               className="text-primary size-4 shrink-0 max-md:hidden"
               aria-hidden="true"
             />
-            <span className="truncate">{searchTerm || 'Search again'}</span>
+            <span className="truncate">{searchTerm || t('search.search_again', 'Search again')}</span>
             <span
               className="bg-primary text-primary-foreground absolute right-1.5 bottom-[7px] flex size-5 items-center justify-center rounded-full md:hidden"
               aria-hidden="true"
