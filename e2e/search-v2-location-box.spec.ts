@@ -28,7 +28,8 @@ import {
 
 const tenant = getCurrentTenant();
 const areas = tenant.areaSearch;
-const WITHIN_CITY = 'within city limits';
+// A picked area with no extra miles reads "+ Add a radius" (#1473, one place line pattern); its first option is the outline.
+const ADD_RADIUS = '+ Add a radius';
 const PHONE_USER_AGENT =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
 const TACOMA = [-122.45311, 47.24314];
@@ -340,17 +341,17 @@ test.describe('v2 location box', () => {
     await expect(page.getByRole('option', { name: /^In / })).toHaveCount(0);
   });
 
-  test('4.1 a city offers "within city limits" first and searches its outline', async ({
+  test('4.1 a city offers "<city> borders" first, selected, and searches its outline', async ({
     page,
   }) => {
     await pick(page, areas!.city!);
     await expect(field(page)).toBeHidden();
-    await expect(radius(page)).toHaveText(WITHIN_CITY);
+    await expect(radius(page)).toHaveText(ADD_RADIUS);
     expect(param(page, 'region')).toBe(areas!.city!.regionId);
     await radius(page).click();
-    await expect(page.getByRole('option').first()).toHaveText(
-      `${areas!.city!.typed} borders`,
-    );
+    const outline = page.getByRole('option').first();
+    await expect(outline).toHaveText(`${areas!.city!.typed} borders`);
+    await expect(outline).toHaveAttribute('aria-selected', 'true');
   });
 
   test('a long address does not widen a phone page', async ({ page }) => {
