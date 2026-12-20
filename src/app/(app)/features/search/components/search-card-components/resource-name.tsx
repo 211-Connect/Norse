@@ -72,7 +72,7 @@ export function ResourceNameComponent({
         className={cn(
           'min-w-0 flex-1 self-center',
           appConfig.featureFlags.enableV2Api &&
-            'self-start text-[1.29rem] leading-snug !no-underline hover:!underline focus-visible:!underline',
+            'self-start text-[1.29rem] leading-snug lg:text-lg !no-underline hover:!underline focus-visible:!underline',
         )}
       >
         {rank !== undefined && (
