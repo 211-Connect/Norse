@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 import { baseURL } from '../playwright.config';
 import { getCurrentTenant } from './fixtures/tenants';
 import { expect, LOCALE, test } from './helpers';
+import { answerResultsQuestion } from './helpers/question';
 import { SEARCH_NAV_TIMEOUT_MS, UI_SHELL_TIMEOUT_MS } from './timeouts';
 
 /**
@@ -25,32 +26,15 @@ function pageUrl(path: string, params: Record<string, string> = {}): string {
 
 async function answerTheQuestion(page: Page) {
   await page.goto(
-    pageUrl('search', { query: tenant.broadQuery, query_type: 'text' }),
+    pageUrl('search', {
+      query: tenant.broadQuery,
+      query_type: 'text',
+      location: 'Seattle',
+      coords: '-122.3321,47.6062',
+    }),
     { waitUntil: 'domcontentloaded' },
   );
-  const question = page
-    .getByTestId('search-refine-question')
-    .filter({ visible: true })
-    .first();
-  test.skip(
-    !(await question
-      .waitFor({ timeout: SEARCH_NAV_TIMEOUT_MS })
-      .then(() => true)
-      .catch(() => false)),
-    'no refine question',
-  );
-  const option = question.getByTestId('option-card').first();
-  const expand = question.getByTestId('refine-expand');
-  await expect(async () => {
-    if (!(await option.isVisible())) await expand.click({ timeout: 2000 });
-    await expect(option).toBeVisible({ timeout: 2000 });
-  }).toPass({ timeout: UI_SHELL_TIMEOUT_MS });
-  await option.getByRole('button').first().click();
-  const proceed = page.getByTestId('refine-continue');
-  if (await proceed.isVisible()) await proceed.click();
-  await expect(page).toHaveURL(/[?&]needs=/, {
-    timeout: SEARCH_NAV_TIMEOUT_MS,
-  });
+  test.skip(!(await answerResultsQuestion(page)), 'no refine question');
 }
 
 for (const width of [390, 1280]) {

@@ -257,7 +257,7 @@ export function MapLegend({
                 2
               </span>
             </LegendSymbol>
-            {t('map_legend_site', {
+            {t('map_legend_site_every_zoom', {
               defaultValue: 'Resources at one address',
             })}
           </li>
