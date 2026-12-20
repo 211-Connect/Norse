@@ -1046,7 +1046,7 @@ export function SearchRefineQuestion({
                 <button
                   type="button"
                   className="relative z-10 h-8 shrink-0 cursor-pointer rounded-lg border border-gray-300 bg-gray-100 px-2.5 text-sm font-semibold hover:bg-gray-200"
-                  aria-label={t('v2_more_answers', '{{count}} more answers', {
+                  aria-label={t('v2_more_answers', '+{{count}} more answers', {
                     count: clippedCount,
                   })}
                   data-testid="refine-more-count"
