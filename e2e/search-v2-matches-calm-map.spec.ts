@@ -194,10 +194,6 @@ test.describe('v2 results: Matches and counts (walk 5)', () => {
       const { number } = await readMatches(page);
       const [all] = await readViewOptions(page);
       expect(all.count, 'All results option has a count').toBeGreaterThan(0);
-      test.fail(
-        true,
-        'Product: the control shows the API total, the All results option shows the loaded count (plan finding 2)',
-      );
       expect(all.count, 'All results option against the control').toBe(number);
     });
 
@@ -252,10 +248,6 @@ test.describe('v2 results: Matches and counts (walk 5)', () => {
       await expect
         .poll(async () => (await readMatches(page)).number)
         .toBeGreaterThan(0);
-      test.fail(
-        true,
-        'Product: answering only Food on "food and rent" switches the view to Food, against the 12-14 rule',
-      );
       expect((await readMatches(page)).view).toBe('All results');
     });
 
