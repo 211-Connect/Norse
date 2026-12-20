@@ -133,6 +133,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     return defaultNeedTabOf(
       firstPage.filter((hit) => !crisisIds.includes(hit._id)),
       needs,
+      data?.need_tabs,
     );
   }, [data, crisisIds, needs]);
   const apiActiveTab = resolveNeedTab(apiTabs, pickedTab, defaultTab);
