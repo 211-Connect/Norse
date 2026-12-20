@@ -204,7 +204,6 @@
   "data_providers": {
     "provided_by": "Datos facilitados por"
   },
-  "accessibility_page_title": "Accesibilidad",
   "footer": {
     "copyright": "© Derechos de autor {{text}}",
     "sitemap": "Mapa del sitio"

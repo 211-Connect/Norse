@@ -263,7 +263,6 @@
     "default_description": "We could not complete the sign-in process. Please try again.",
     "logout_and_try_again": "Logout and try again"
   },
-  "accessibility_page_title": "Accessibility",
   "footer": {
     "copyright": "© Copyright {{text}}",
     "sitemap": "Sitemap"
