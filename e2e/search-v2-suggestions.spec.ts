@@ -5,7 +5,7 @@ import {
   getCurrentTenant,
   isOrganizationSearchEnabledForCurrentTenant,
 } from './fixtures/tenants';
-import { expect, LOCALE, test } from './helpers';
+import { expect, isLocationRequired, LOCALE, test } from './helpers';
 import {
   AUTOCOMPLETE_TIMEOUT_MS,
   SEARCH_NAV_TIMEOUT_MS,
@@ -241,5 +241,30 @@ test.describe('v2 suggestion groups at 1280px', () => {
         })
         .toBeTruthy();
     });
+  });
+});
+
+test.describe('v2 results page suggestions on a site that requires a place', () => {
+  test.use({ viewport: DESKTOP });
+
+  test('picking a suggestion with no place asks where to look and shows no results', async ({
+    page,
+  }) => {
+    test.skip(!isLocationRequired(), 'the site does not require a place');
+    const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
+    const url = new URL(`${LOCALE}/search`, base);
+    url.searchParams.set('query', tenant.broadQuery);
+    await page.goto(url.href, { waitUntil: 'networkidle' });
+    const input = page.getByTestId('search-inline-input');
+    test.skip(!(await input.isVisible()), 'tenant has no v2 search');
+    await input.click();
+    await input.fill(tenant.broadQuery.slice(0, 4));
+    const first = suggestionList(page).getByRole('option').first();
+    await expect(first).toBeVisible({ timeout: AUTOCOMPLETE_TIMEOUT_MS });
+    await first.click();
+    await expect(page.getByText('Where should we look?')).toBeVisible({
+      timeout: SEARCH_NAV_TIMEOUT_MS,
+    });
+    await expect(page.getByTestId('resource-link')).toHaveCount(0);
   });
 });

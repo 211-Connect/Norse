@@ -303,6 +303,23 @@ export function SearchInlineBox({
     }));
   };
 
+  const askForRequiredLocation = () => {
+    const hasLocation = hasSavedLocation({
+      requireLocation,
+      urlLocation: params?.get('location') ?? null,
+      urlCoords: params?.get('coords') ?? null,
+      searchLocation,
+      searchCoordinates,
+      searchRegion,
+    });
+    if (!blocksResultsWithoutLocation({ requireLocation, hasLocation })) {
+      return false;
+    }
+    setLocationError(true);
+    openLocation();
+    return true;
+  };
+
   const { comboboxProps, list: suggestionList } = useNeedSuggestions({
     inputId: SEARCH_INPUT_ID,
     value: searchTerm,
@@ -311,6 +328,7 @@ export function SearchInlineBox({
     onPick: (option) => {
       closeSearch();
       void track({ query: option.value, queryType: option.queryType });
+      if (askForRequiredLocation()) return;
       toResults(suggestionPickChanges(option));
     },
   });
@@ -329,18 +347,7 @@ export function SearchInlineBox({
     if (!canSubmitSearch({ alreadySubmitted, isBusy })) {
       return;
     }
-    const hasLocation = hasSavedLocation({
-      requireLocation,
-      urlLocation: params?.get('location') ?? null,
-      urlCoords: params?.get('coords') ?? null,
-      searchLocation,
-      searchCoordinates,
-      searchRegion,
-    });
-    if (blocksResultsWithoutLocation({ requireLocation, hasLocation })) {
-      setLocationError(true);
-      return openLocation();
-    }
+    if (askForRequiredLocation()) return;
     setLocationError(false);
     setUnknownPlaceError(unknownPlace);
     if (unknownPlace) return openLocation();

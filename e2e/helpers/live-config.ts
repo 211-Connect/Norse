@@ -40,3 +40,9 @@ export function isV2SearchEnabled(): boolean {
   if (!flags) throw new Error('The site config is read in global setup only');
   return (JSON.parse(flags) as FeatureFlags).enableV2Api === true;
 }
+
+export function isLocationRequired(): boolean {
+  const flags = process.env[FEATURE_FLAGS_ENV];
+  if (!flags) throw new Error('The site config is read in global setup only');
+  return (JSON.parse(flags) as FeatureFlags).requireUserLocation === true;
+}
