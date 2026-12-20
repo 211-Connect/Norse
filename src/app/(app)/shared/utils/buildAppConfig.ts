@@ -237,6 +237,19 @@ function applyCardLayoutCustomAttributeFallback(
   );
 }
 
+async function localizedAccessibilityTitle(locale: string): Promise<string> {
+  for (const language of [locale, defaultLocale]) {
+    try {
+      const common = await import(`@/../public/locales/${language}/common.json`);
+      const title = common.default?.accessibility_page_title;
+      if (title) return title;
+    } catch {
+      continue;
+    }
+  }
+  return 'Accessibility';
+}
+
 export async function buildAppConfig(
   host: string,
   locale: string,
@@ -552,7 +565,9 @@ export async function buildAppConfig(
       accessibilityPage: {
         content: resourceDirectory.accessibilityPage?.content ?? undefined,
         enabled: resourceDirectory.accessibilityPage?.enabled ?? true,
-        title: resourceDirectory.accessibilityPage?.title ?? 'Accessibility',
+        title:
+          resourceDirectory.accessibilityPage?.title ??
+          (await localizedAccessibilityTitle(locale)),
       },
       privacyPolicyPage: {
         content: resourceDirectory.privacyPolicyPage?.content ?? undefined,
