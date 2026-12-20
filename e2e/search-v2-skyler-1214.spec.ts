@@ -2,7 +2,6 @@ import type { Page } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
 import { expect, LOCALE, test } from './helpers';
-import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 /** Skips for tenants without v2. */
 
