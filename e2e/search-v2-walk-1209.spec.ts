@@ -24,29 +24,31 @@ function pageUrl(path: string, params: Record<string, string> = {}): string {
 }
 
 async function answerTheQuestion(page: Page) {
-  await page.goto(`${pageUrl('find')}?asked=location`, {
-    waitUntil: 'domcontentloaded',
-  });
-  const input = page.getByTestId('landing-input');
+  await page.goto(
+    pageUrl('search', { query: tenant.broadQuery, query_type: 'text' }),
+    { waitUntil: 'domcontentloaded' },
+  );
+  const question = page
+    .getByTestId('search-refine-question')
+    .filter({ visible: true })
+    .first();
   test.skip(
-    !(await input
-      .waitFor({ timeout: UI_SHELL_TIMEOUT_MS })
+    !(await question
+      .waitFor({ timeout: SEARCH_NAV_TIMEOUT_MS })
       .then(() => true)
       .catch(() => false)),
-    'tenant has no v2 search',
+    'no refine question',
   );
-  const popup = page.getByTestId('landing-guide');
+  const option = question.getByTestId('option-card').first();
+  const expand = question.getByTestId('refine-expand');
   await expect(async () => {
-    await input.fill(tenant.broadQuery);
-    await page.getByTestId('landing-submit').click();
-    await expect(popup).toBeVisible();
-  }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
-  const group = popup.getByRole('group');
-  await expect(group).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
-  await group.getByRole('button').first().click();
-  const proceed = page.getByTestId('guide-continue');
+    if (!(await option.isVisible())) await expand.click({ timeout: 2000 });
+    await expect(option).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: UI_SHELL_TIMEOUT_MS });
+  await option.getByRole('button').first().click();
+  const proceed = page.getByTestId('refine-continue');
   if (await proceed.isVisible()) await proceed.click();
-  await expect(page).toHaveURL(/\/search\?.*needs=/, {
+  await expect(page).toHaveURL(/[?&]needs=/, {
     timeout: SEARCH_NAV_TIMEOUT_MS,
   });
 }
