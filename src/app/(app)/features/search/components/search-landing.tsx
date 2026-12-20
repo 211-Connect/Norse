@@ -29,7 +29,11 @@ import {
   blocksResultsWithoutLocation,
   hasSavedLocation,
 } from '../v2/guide-rules';
-import { CLEAR_LOCATION_CHANGES, suggestionPickChanges } from '../v2/landing';
+import {
+  CLEAR_LOCATION_CHANGES,
+  suggestionPickChanges,
+  type PlaceBeforeChange,
+} from '../v2/landing';
 import { useTrackV2Search } from '../v2/use-track-v2-search';
 import { useV2Navigate, useV2Prefetch, useV2Url } from '../v2/use-v2-search';
 import { EmergencyLine } from './emergency-line';
@@ -51,6 +55,9 @@ export function SearchLanding() {
   const [text, setText] = useState(query);
   const [emptyError, setEmptyError] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [replacedPlace, setReplacedPlace] = useState<PlaceBeforeChange | null>(
+    null,
+  );
   const router = useRouter();
   const compact = Boolean(query) && !editing;
 
@@ -201,10 +208,16 @@ export function SearchLanding() {
                 </p>
               )}
             </form>
-            <LandingLocation onEverywhere={searchEverywhere} />
+            <LandingLocation
+              onEverywhere={searchEverywhere}
+              onReplacing={setReplacedPlace}
+            />
           </div>
           {query && !editing ? (
-            <SearchGuideFromUrl placement="page" />
+            <SearchGuideFromUrl
+              placement="page"
+              replacedPlace={replacedPlace}
+            />
           ) : (
             <>
               <p className="text-muted-foreground text-sm" role="status">

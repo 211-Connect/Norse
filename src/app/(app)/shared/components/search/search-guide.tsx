@@ -87,6 +87,7 @@ import {
 import {
   CLEAR_LOCATION_CHANGES,
   isPickedPlace,
+  type PlaceBeforeChange,
 } from '@/app/(app)/features/search/v2/landing';
 import { isEverywhereLocation } from '@/app/(app)/shared/lib/search-utils';
 import {
@@ -99,6 +100,7 @@ import {
 import { useAppConfig } from '../../hooks/use-app-config';
 import { useFlag } from '../../hooks/use-flag';
 import {
+  CHANGE_PLACE_INPUT_ID,
   LOCATION_INPUT_ID,
   SEARCH_DIALOG_ID,
   SEARCH_INPUT_ID,
@@ -345,8 +347,10 @@ export function SearchGuide({
 
 export function SearchGuideFromUrl({
   placement = 'dialog',
+  replacedPlace,
 }: {
   placement?: 'dialog' | 'page';
+  replacedPlace?: PlaceBeforeChange | null;
 } = {}) {
   const onPage = placement === 'page';
   const { t } = useTranslation('common');
@@ -395,15 +399,21 @@ export function SearchGuideFromUrl({
   const answered = useAnswerCount();
   const { canGoBack, back } = useAnswerBack('guide');
   const v2 = guideQuestionOf(data, answered);
-  const hasLocation = hasSavedLocation({
+  const place = {
     requireLocation,
     urlLocation: params.get('location'),
     urlCoords: params.get('coords'),
     searchLocation,
     searchCoordinates,
     searchRegion,
-  });
-  const locationDone = hasLocation || asked.includes(LOCATION_STEP);
+  };
+  const hasLocation = hasSavedLocation(place);
+  const locationDone =
+    hasSavedLocation({ ...place, replacedPlace }) ||
+    asked.includes(LOCATION_STEP);
+  const awaitsNewPlace =
+    Boolean(replacedPlace) &&
+    blocksResultsWithoutLocation({ requireLocation, hasLocation });
   const used = answered;
   const hasQuestions = (data?.clarification.questions.length ?? 0) > 0;
   const showLocation =
@@ -462,6 +472,7 @@ export function SearchGuideFromUrl({
   const finished =
     Boolean(data) &&
     !isPending &&
+    !awaitsNewPlace &&
     (view !== 'none' || (!nothingFits && !showLocation && !question));
   const waiting = (!data && !error) || finished;
 
@@ -480,7 +491,7 @@ export function SearchGuideFromUrl({
 
   const stepKey = showLocation ? LOCATION_STEP : (question?.id ?? 'none');
   useEffect(() => {
-    headingRef.current?.focus({ preventScroll: true });
+    if (!replacedPlace) headingRef.current?.focus({ preventScroll: true });
   }, [stepKey]);
 
   const lastLocation = useRef(searchLocation);
@@ -544,6 +555,9 @@ export function SearchGuideFromUrl({
     );
   };
   const seeResults = () => {
+    if (awaitsNewPlace) {
+      return document.getElementById(CHANGE_PLACE_INPUT_ID)?.focus();
+    }
     if (blocksResultsWithoutLocation({ requireLocation, hasLocation })) {
       return setLocationError(true);
     }

@@ -101,7 +101,7 @@ export function toLandingUrl(resultsUrl: string): string {
 }
 
 export function isPickedPlace(
-  coords: number[] | string | null | undefined,
+  coords: unknown[] | string | null | undefined,
   region: string | null | undefined,
 ): boolean {
   const point = Array.isArray(coords) ? coords.length > 0 : Boolean(coords);
