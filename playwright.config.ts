@@ -105,6 +105,11 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      name: 'v2-suggestions',
+      testMatch: ['**/search-v2-suggestions.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       name: 'v2-location-box',
       testMatch: ['**/search-v2-location-box.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },

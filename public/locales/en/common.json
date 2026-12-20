@@ -278,7 +278,8 @@
     "results_available_one": "{{count}} result available",
     "results_available_other": "{{count}} results available",
     "no_results": "No results",
-    "loading": "Loading suggestions…"
+    "loading": "Loading suggestions…",
+    "show_more": "Show more"
   },
   "needs": {
     "AR-100": {

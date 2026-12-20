@@ -38,6 +38,8 @@ import {
 } from '@/app/(app)/features/search/v2/results-loading';
 import { typedTownLine } from '@/app/(app)/features/search/v2/v2-typed-town';
 import { V2_MAX_QUERY_LENGTH } from '@/app/(app)/features/search/v2/query-length';
+import { suggestionPickChanges } from '@/app/(app)/features/search/v2/landing';
+import { useTrackV2Search } from '@/app/(app)/features/search/v2/use-track-v2-search';
 import { buildSearchLocationPayload } from '@/app/(app)/shared/lib/search-location-meta';
 
 import { useAppConfig } from '../../hooks/use-app-config';
@@ -71,6 +73,7 @@ import { needBoxTexts } from './need-texts';
 import { QueryLengthNote } from './query-length-note';
 import { scrollDistanceTracker } from './scroll-distance';
 import { useMainSearchLayoutContext } from './main-search-layout/main-search-layout-context';
+import { useNeedSuggestions } from './use-need-suggestions';
 import { useHeldHeight } from './use-held-height';
 
 const COLLAPSE_SCROLL_PX = 40;
@@ -111,7 +114,8 @@ export function SearchInlineBox({
   const params = useSearchParams();
   const { data, isFetching } = useV2Search();
   const navigating = useAtomValue(resultsNavigationsAtom) > 0;
-  const { write } = useV2Navigate();
+  const { write, toResults } = useV2Navigate();
+  const track = useTrackV2Search();
   const town = typedTownLine(data);
   const appliedTown = town?.kind === 'applied' ? town : null;
   const shownPlace = streetOnly(
@@ -286,6 +290,7 @@ export function SearchInlineBox({
 
   const onChange = (value: string) => {
     if (!value.trim()) setCleared(true);
+    setSearchOpened(true);
     setSearch((prev) => ({
       ...prev,
       query: value,
@@ -297,6 +302,18 @@ export function SearchInlineBox({
       queryLabel: value,
     }));
   };
+
+  const { comboboxProps, list: suggestionList } = useNeedSuggestions({
+    inputId: SEARCH_INPUT_ID,
+    value: searchTerm,
+    onChange,
+    busy: isBusy || isPending,
+    onPick: (option) => {
+      closeSearch();
+      void track({ query: option.value, queryType: option.queryType });
+      toResults(suggestionPickChanges(option));
+    },
+  });
 
   const submitted = useRef<string | null>(null);
   const urlSearch = params?.toString() ?? '';
@@ -529,12 +546,7 @@ export function SearchInlineBox({
                 value={searchTerm}
                 maxLength={V2_MAX_QUERY_LENGTH}
                 onChange={(event) => onChange(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter' && !event.shiftKey) {
-                    event.preventDefault();
-                    event.currentTarget.form?.requestSubmit();
-                  }
-                }}
+                {...comboboxProps}
                 style={{ fieldSizing: 'content' } as React.CSSProperties}
                 className="border-control-border focus-visible:ring-primary focus:border-primary block max-h-9 min-h-9 w-full resize-none transition-[min-height,max-height] duration-300 ease-out motion-reduce:transition-none overflow-hidden rounded-lg border bg-white py-1 pr-9 pl-3 text-base leading-6 text-ellipsis whitespace-nowrap shadow-sm outline-none focus:max-h-40 focus:min-h-14 focus:overflow-y-auto focus:text-clip focus:whitespace-pre-wrap focus:py-3 focus:pr-14 focus:pl-4 focus:outline-none focus-visible:ring-2 focus-visible:outline-none md:focus:min-h-16"
                 data-testid="search-inline-input"
@@ -577,6 +589,11 @@ export function SearchInlineBox({
           </div>
         </form>
         {searchAside}
+        {searchOpened && (
+          <div className="absolute inset-x-0 top-full z-30 mt-1 rounded-lg has-[[role=listbox]]:border has-[[role=listbox]]:bg-white has-[[role=listbox]]:shadow-lg">
+            {suggestionList}
+          </div>
+        )}
       </div>
       {belowSearch}
       {cardHost ? (
