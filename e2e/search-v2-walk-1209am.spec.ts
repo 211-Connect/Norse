@@ -56,7 +56,7 @@ test.describe('v2 results: walk notes 12-09', () => {
     await page.goto(searchUrl());
     await waitForSearchResultsSettled(page);
     const ranks = page.getByTestId('result-rank');
-    await expect(ranks.first()).toHaveText(/^1\./);
+    await expect(ranks.first()).toHaveText(/^1\.?$/);
     const onFirstPage = await ranks.count();
 
     await page.goto(searchUrl(2));

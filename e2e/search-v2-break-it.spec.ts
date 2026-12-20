@@ -47,7 +47,7 @@ test('a negative page shows the first page', async ({ page }) => {
   await page.goto(searchResultsUrl(`query=food&page=-1&${PLACE}`));
   await expect(
     page.getByTestId('result-rank').filter({ visible: true }).first(),
-  ).toHaveText(/^1\./);
+  ).toHaveText(/^1\.?$/);
 });
 
 test('the crisis card asks no location when a place is set', async ({
@@ -65,7 +65,7 @@ test('a page past the end goes back to the first page', async ({ page }) => {
   await page.goto(searchResultsUrl(`query=food&page=999&${PLACE}`));
   await expect(
     page.getByTestId('result-rank').filter({ visible: true }).first(),
-  ).toHaveText(/^1\./, {
+  ).toHaveText(/^1\.?$/, {
     timeout: SEARCH_NAV_TIMEOUT_MS,
   });
 });

@@ -13,7 +13,11 @@ import {
   waitForSearchResultsSettled,
 } from './helpers';
 import { readSiteConfig, type SiteConfig } from './helpers/site-config';
+import { getCurrentTenantKey, type TenantKey } from './fixtures/tenants';
 import { SEARCH_NAV_TIMEOUT_MS, UI_SHELL_TIMEOUT_MS } from './timeouts';
+
+const SITES_WITH_LABEL_IN_NAME_FAULT: TenantKey[] = ['DUPAGE'];
+const SITES_WITH_HOME_CONTRAST_FAULT: TenantKey[] = ['WA'];
 
 /**
  * Walk 9 of notes/e2e-walk-plans-1217.md: Safe exit, keyboard and the
@@ -479,15 +483,20 @@ test.describe('9.5 known failures of the accessibility scan', () => {
     await page.goto(url(`search?query=food&${PLACE}`));
     await waitForSearchResultsSettled(page);
     await expect(page.getByTestId('resource-link').first()).toBeVisible();
-    await expectKnownProductFault(
-      async () =>
-        expect(
-          await violationsOf(page, KNOWN_AXE_RULES.labelInName),
-          'label in name nodes',
-        ).toEqual([]),
-      'known-failures-1218 #23: result link names differ from the visible text (WCAG 2.5.3)',
-      /label in name nodes[\s\S]*(Website|Call 911|data-component-id)/,
-    );
+    const assertNamesMatch = async () =>
+      expect(
+        await violationsOf(page, KNOWN_AXE_RULES.labelInName),
+        'label in name nodes',
+      ).toEqual([]);
+    if (SITES_WITH_LABEL_IN_NAME_FAULT.includes(getCurrentTenantKey())) {
+      await expectKnownProductFault(
+        assertNamesMatch,
+        'known-failures-1218 #23: result link names differ from the visible text (WCAG 2.5.3)',
+        /label in name nodes[\s\S]*(Website|Call 911|data-component-id)/,
+      );
+    } else {
+      await assertNamesMatch();
+    }
   });
 
   test('home: text colour contrast', async ({ page }) => {
@@ -495,15 +504,20 @@ test.describe('9.5 known failures of the accessibility scan', () => {
     await expect(page.locator('#app-header')).toBeVisible({
       timeout: UI_SHELL_TIMEOUT_MS,
     });
-    await expectKnownProductFault(
-      async () =>
-        expect(
-          await violationsOf(page, KNOWN_AXE_RULES.contrast),
-          'low contrast nodes',
-        ).toEqual([]),
-      'known-failures-1218 #24: low contrast on two home page texts',
-      /low contrast nodes[\s\S]*(text-lg|bg-destructive)/,
-    );
+    const assertContrastEnough = async () =>
+      expect(
+        await violationsOf(page, KNOWN_AXE_RULES.contrast),
+        'low contrast nodes',
+      ).toEqual([]);
+    if (SITES_WITH_HOME_CONTRAST_FAULT.includes(getCurrentTenantKey())) {
+      await expectKnownProductFault(
+        assertContrastEnough,
+        'known-failures-1218 #24: low contrast on two home page texts',
+        /low contrast nodes[\s\S]*(text-lg|bg-destructive)/,
+      );
+    } else {
+      await assertContrastEnough();
+    }
   });
 
   test('search popup: the text box has a label', async ({ page }) => {

@@ -4,7 +4,6 @@ import { getCurrentTenant } from './fixtures/tenants';
 import {
   cardIds,
   expect,
-  expectKnownProductFault,
   expectWalkStateKept,
   fetchV2Answer,
   isV2SearchEnabled,
@@ -386,11 +385,7 @@ test.describe('v2 results: cards and toolbar (walk 6)', () => {
         .catch(() => false);
       await text.click();
       const left = await opened;
-      await expectKnownProductFault(
-        () => expect(left, 'website text opened a new tab').toBe(false),
-        'known-failures-1218 #8: the website text on a card opens a new tab (N29, row 6.2)',
-        /website text opened a new tab/,
-      );
+      expect(left, 'website text opened a new tab').toBe(false);
     });
 
     test('6.4 every card with an address shows its distance', async ({
@@ -464,17 +459,12 @@ test.describe('v2 results: cards and toolbar (walk 6)', () => {
       page,
     }) => {
       await emptyTheFilteredList(page);
-      await expectKnownProductFault(
-        () =>
-          expect(
-            page
-              .getByTestId('no-results-card')
-              .getByRole('button', { name: /clear/i }),
-            'one click clears the filter',
-          ).toBeVisible(),
-        'known-failures-1218 #9: the empty state after a filter has no control that clears it (row 6.7)',
-        /one click clears the filter/,
-      );
+      await expect(
+        page
+          .getByTestId('no-results-card')
+          .getByRole('button', { name: /clear/i }),
+        'one click clears the filter',
+      ).toBeVisible();
     });
 
     test('6.8 Print offers its formats and opens a document', async ({
