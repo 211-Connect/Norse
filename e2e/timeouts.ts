@@ -193,7 +193,7 @@ export const SESSION_EXPIRY_POLL_INTERVAL_MS = parseEnvMs(
 
 /**
  * Longest access token lifespan the expired-sign-in test will wait out. A
- * realm with longer tokens skips that test instead of holding the run.
+ * realm with longer tokens fails that test instead of holding the run.
  *
  * @see E2E_SESSION_EXPIRY_MAX_WAIT_MS
  */

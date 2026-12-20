@@ -305,7 +305,7 @@ test.describe('Search Result Pagination', () => {
   }) => {
     const { total, paged } = await searchWithFallbackQueries(page);
 
-    test.skip(!paged, `Expected a second page of results, got ${total}`);
+    expect(paged, `Expected a second page of results, got ${total}`).toBe(true);
 
     await expectNextResultsOffered(page);
   });
@@ -313,7 +313,7 @@ test.describe('Search Result Pagination', () => {
   test('clicking next page loads a later page of results', async ({ page }) => {
     const { total, paged } = await searchWithFallbackQueries(page);
 
-    test.skip(!paged, `Expected a second page of results, got ${total}`);
+    expect(paged, `Expected a second page of results, got ${total}`).toBe(true);
 
     await loadNextResults(page);
   });

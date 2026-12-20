@@ -396,7 +396,8 @@ test.describe('Favorites Feature (Anonymous Local List, many hearts)', () => {
           await expectHeartsMatchStore(page, storedIds);
           const shownIds = await resultIdsOnPage(page);
           expect(
-            shownIds.filter((id) => storedIds.includes(id)).length,
+            shownIds.filter((id) => id !== null && storedIds.includes(id))
+              .length,
             'a fresh search shows some of the hearted results',
           ).toBeGreaterThan(0);
         });

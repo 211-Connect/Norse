@@ -585,11 +585,11 @@ test.describe('Favorites Feature (Authenticated)', () => {
       const { iss, exp } = readJwtClaims(accessToken!);
 
       const untilExpiryMs = Math.max(0, exp * 1000 - Date.now());
-      test.skip(
-        untilExpiryMs > SESSION_EXPIRY_MAX_WAIT_MS,
+      expect(
+        untilExpiryMs,
         `Access token lives ${Math.round(untilExpiryMs / 1000)}s, longer than ` +
-          `E2E_SESSION_EXPIRY_MAX_WAIT_MS; not waiting it out.`,
-      );
+          `E2E_SESSION_EXPIRY_MAX_WAIT_MS allows the test to wait it out`,
+      ).toBeLessThanOrEqual(SESSION_EXPIRY_MAX_WAIT_MS);
       const waitMs = untilExpiryMs + ACCESS_TOKEN_EXPIRY_MARGIN_MS;
       test.setTimeout(TEST_TIMEOUT_MS + waitMs);
 
@@ -770,20 +770,14 @@ test.describe('Favorites Feature (Authenticated, large synced lists)', () => {
             })
             .toBe(0);
           await goToFavorites(page);
-          const listCreated = await filterFavoriteListsByName(
-            page,
-            SYNCED_LIST_NAME,
-          )
-            .then(() => true)
-            .catch(() => false);
-          test.fail(
-            !listCreated,
-            'favorites-502: the sign-in sync of a large local list is swallowed by syncLocalFavoriteList (it returns "exists" on any API error), so no list is created and the local favorites are cleared',
+          await filterFavoriteListsByName(page, SYNCED_LIST_NAME).catch(
+            (cause: unknown) => {
+              throw new Error(
+                `favorites-502: the sign-in sync of ${size} favorites creates no list (syncLocalFavoriteList answers "exists" on any API error and the local favorites are cleared; failed responses: ${failedResponses.join(', ') || 'none'})`,
+                { cause },
+              );
+            },
           );
-          expect(
-            listCreated,
-            `the sign-in sync of ${size} favorites creates a list (failed responses: ${failedResponses.join(', ') || 'none'})`,
-          ).toBe(true);
 
           await openFavoriteListByName(page, SYNCED_LIST_NAME);
           await waitForFavoriteListPage(page);
