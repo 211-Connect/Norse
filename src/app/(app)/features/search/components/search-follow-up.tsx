@@ -872,7 +872,6 @@ export function SearchRefineQuestion({
             pin.pinned && 'rounded-none border-0 py-1.5 shadow-none md:py-2',
             line && 'flex-row items-center md:gap-2',
             line && 'py-1 md:py-[7px]',
-            line && blocking && 'flex-wrap',
             closed && 'relative',
           )}
           data-type={type}
@@ -888,7 +887,6 @@ export function SearchRefineQuestion({
               !closed && 'relative',
               strip && 'mr-auto max-md:w-full',
               line && 'shrink-0 items-center',
-              line && blocking && 'basis-full',
             )}
           >
             {canGoBack && (
