@@ -561,6 +561,7 @@ export function SearchInlineBox({
               <button
                 type="submit"
                 aria-label="Search"
+                data-testid="results-search-submit"
                 disabled={isBusy || isPending}
                 data-dismiss-keep
                 onPointerDown={commitTypedPlace}
