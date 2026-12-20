@@ -239,5 +239,33 @@ for (const viewport of PIN_VIEWPORTS) {
         if (await proceed.count()) await expect(proceed).toBeEnabled();
       });
     }
+
+    test('5c the +N chip is a button as tall as the answers and opens the question', async ({
+      page,
+    }) => {
+      const pinned = await pinTheQuestion(page, 'food', true);
+      const chip = pinned.getByTestId('refine-more-count');
+      test.skip(
+        (await chip.count()) === 0,
+        'every answer fits in the pinned row at this width',
+      );
+      await expect(chip).toHaveJSProperty('tagName', 'BUTTON');
+      const answer = pinned
+        .getByTestId('option-card')
+        .filter({ visible: true })
+        .first();
+      const chipBox = (await chip.boundingBox())!;
+      expect(chipBox.height, 'chip height').toBe(ANSWER_BUTTON_HEIGHT_PX);
+      const radius = (node: Locator) =>
+        node.evaluate((el) => getComputedStyle(el).borderTopLeftRadius);
+      expect(await radius(chip), 'chip corner radius').toBe(
+        await radius(answer),
+      );
+      await chip.click();
+      await expect(pinned.getByTestId('refine-toggle')).toHaveAttribute(
+        'aria-expanded',
+        'true',
+      );
+    });
   });
 }
