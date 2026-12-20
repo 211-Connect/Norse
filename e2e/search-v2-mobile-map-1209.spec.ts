@@ -201,6 +201,13 @@ test.describe('v2 mobile map view at 390px', () => {
       timeout: SEARCH_NAV_TIMEOUT_MS,
     });
     await waitForSearchResultsSettled(page);
+    const sheet = page.getByRole('dialog');
+    await expect(async () => {
+      await page.getByTestId('toolbar-filter').click();
+      await expect(sheet).toBeVisible({ timeout: 2000 });
+    }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
+    await page.keyboard.press('Escape');
+    await expect(sheet).toBeHidden();
     await expect(
       page
         .getByTestId('results-view-toggle')
