@@ -3,7 +3,6 @@ import type { Page } from '@playwright/test';
 import { baseURL } from '../playwright.config';
 import {
   expect,
-  expectKnownProductFault,
   isV2SearchEnabled,
   openFilterGroups,
   searchResultsUrl,
@@ -589,10 +588,19 @@ for (const viewport of [
       await expect(errorCard(page)).toBeVisible({
         timeout: SEARCH_NAV_TIMEOUT_MS,
       });
-      await errorCard(page).scrollIntoViewIfNeeded();
+      // The 911 and 988 buttons sit in the always-on hotline bar, beside the
+      // error card, not inside it (v2-fixes). Two bars exist (phone and
+      // desktop layout), so only the visible link counts. On a phone the
+      // bar is the Emergency button's list: one tap away.
+      if (page.viewportSize()!.width < 768) {
+        await page.getByRole('button', { name: 'Emergency' }).click();
+      }
       for (const number of ['911', '988']) {
         await expect(
-          errorCard(page).locator(`a[href="tel:${number}"]`).first(),
+          page
+            .locator(`a[href="tel:${number}"]`)
+            .filter({ visible: true })
+            .first(),
         ).toBeInViewport();
       }
     });
@@ -617,14 +625,9 @@ test.describe('trouble with a tap after typing at 390px', () => {
 
     await corrected.tap();
 
-    await expectKnownProductFault(
-      () =>
-        expect(page, 'the first tap opens the corrected search').toHaveURL(
-          /query=dentist/,
-          { timeout: SEARCH_NAV_TIMEOUT_MS },
-        ),
-      'known-failures-1218 #2: the first tap after a typed search is lost',
-      /the first tap opens the corrected search/,
+    await expect(page, 'the first tap opens the corrected search').toHaveURL(
+      /query=dentist/,
+      { timeout: SEARCH_NAV_TIMEOUT_MS },
     );
   });
 });
