@@ -61,7 +61,10 @@ export function pinsCallString(
 function dropInvalid(params: URLSearchParams) {
   for (const key of V2_FORWARD) {
     const raw = params.get(key);
-    if (raw && !validV2Value(key, raw, null)) params.delete(key);
+    if (!raw) continue;
+    const value = validV2Value(key, raw, null);
+    if (value) params.set(key, value);
+    else params.delete(key);
   }
 }
 
