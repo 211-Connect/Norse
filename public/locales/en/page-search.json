@@ -37,6 +37,7 @@
   "fold_miles": "{{miles}} mi",
   "map_pins_loading": "Loading all locations…",
   "no_results": {
+    "try_clearing": "Try clearing filters to show more results",
     "title": "No results found matching your search",
     "subtitle": "We've provided some similar results below",
     "alt_subtitle": "Try a different search or filter",
