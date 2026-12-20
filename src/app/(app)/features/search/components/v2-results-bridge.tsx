@@ -29,6 +29,7 @@ import {
   apiTabHitsOf,
   emergencyQuestionOf,
   type V2Response,
+  ALL_RESULTS_TAB,
 } from '../v2/v2-contract';
 import { searchResponsePins, v2PinsPageQuery } from '../v2/v2-pins';
 import { cappedListTotal } from '../v2/v2-server-plan';
@@ -129,6 +130,7 @@ export function V2ResultsBridge({
         query,
         tenantId,
         locale: i18n.language,
+        tab: apiTabKey && apiTabKey !== ALL_RESULTS_TAB ? apiTabKey : undefined,
       });
   const failure = {
     failed,

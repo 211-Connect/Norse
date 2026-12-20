@@ -21,7 +21,6 @@ const PAGING_KEYS: readonly string[] = [
   'limit',
   'include_pins',
   'tabs',
-  'need_tab',
 ];
 
 const PINS_ONLY_KEYS = [
@@ -159,14 +158,18 @@ export function v2PinsPageQuery(
     query,
     tenantId,
     locale,
+    tab,
   }: {
     query: string;
     tenantId: string | undefined;
     locale: string;
+    tab?: string;
   },
 ): string | null {
   if (!pinsCallEnabled({ query, tenantId })) return null;
-  const call = pinsCallString(new URLSearchParams(v2CallString(params)));
+  const call = pinsCallString(
+    new URLSearchParams(v2CallString(params, undefined, { tab })),
+  );
   return `v2=1&${call}&locale=${encodeURIComponent(locale)}`;
 }
 
