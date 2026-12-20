@@ -6,7 +6,10 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import { EmergencyPhone } from '../src/app/(app)/features/search/components/emergency-phone';
 import { preselectedLabels } from '../src/app/(app)/features/search/v2/question-types';
-import { isUrgentQuestion } from '../src/app/(app)/features/search/v2/v2-contract';
+import {
+  isUrgentQuestion,
+  questionSlotOf,
+} from '../src/app/(app)/features/search/v2/v2-contract';
 import { appConfigContext } from '../src/app/(app)/shared/context/app-config-context';
 
 const read = (path: string) => readFileSync(path, 'utf8');
@@ -66,7 +69,16 @@ test('B4: a computer renders every question in the results column, a phone in th
   assert.match(results, /<SearchRefineQuestion slot="above" \/>/);
   const card = read(`${APP}features/search/components/search-follow-up.tsx`);
   assert.match(card, /const blocking = [^;]*goesAboveResults\(v2,/);
-  assert.match(card, /slot === 'above' \? wide === true : wide !== true/);
+  assert.match(card, /questionSlotOf\(wide, view === 'high'\)/);
+});
+
+test('F2: a question sits in the results column on a computer, in the panel on a phone, and under the crisis card on both', () => {
+  assert.equal(questionSlotOf(true, false), 'above');
+  assert.equal(questionSlotOf(false, false), 'side');
+  assert.equal(questionSlotOf(undefined, false), undefined);
+  assert.equal(questionSlotOf(true, true), 'above');
+  assert.equal(questionSlotOf(false, true), 'above');
+  assert.equal(questionSlotOf(undefined, true), 'above');
 });
 
 test('B6: /find has no Skip question and keeps no skipped list in memory', () => {

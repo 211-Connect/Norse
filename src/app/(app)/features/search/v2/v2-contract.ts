@@ -200,6 +200,14 @@ export const goesAboveResults = (q: PlacementInput, inCrisis: boolean) =>
 
 export type QuestionSlot = 'above' | 'side';
 
+export const questionSlotOf = (
+  wide: boolean | undefined,
+  crisisCard: boolean,
+): QuestionSlot | undefined => {
+  if (crisisCard || wide) return 'above';
+  return wide === false ? 'side' : undefined;
+};
+
 export const isSoftEmergency = (q?: PlacementInput) =>
   Boolean(q) && placementOf(q!) !== 'popup';
 
