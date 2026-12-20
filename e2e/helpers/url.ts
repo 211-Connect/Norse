@@ -100,3 +100,20 @@ export function searchResultsUrl(params: string): string {
   const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
   return new URL(`${LOCALE}/search?${params}`, base).href;
 }
+
+function siteRoot(): URL {
+  return new URL(baseURL.endsWith('/') ? baseURL : `${baseURL}/`);
+}
+
+/** Absolute URL of a site path, keeping the site's base path. */
+export function siteUrl(path: string): string {
+  return new URL(path.replace(/^\/+/, ''), siteRoot()).href;
+}
+
+/** Path of an href without the site's base path and trailing slash. */
+export function sitePath(href: string): string {
+  const root = siteRoot().pathname.replace(/\/+$/, '');
+  const path = new URL(href, siteRoot()).pathname;
+  const local = path.startsWith(`${root}/`) ? path.slice(root.length) : path;
+  return local.replace(/\/+$/, '') || '/';
+}

@@ -79,7 +79,14 @@ export function isLocationRequiredLive(): boolean {
   return liveFeatureFlag('requireUserLocation');
 }
 
-export const isV2SearchEnabled = isV2SearchEnabledForCurrentTenant;
+export function isV2SearchEnabled(): boolean {
+  if (!process.env.E2E_TENANT_KEY) {
+    throw new Error(
+      'Set E2E_TENANT_KEY: v2 tests never skip on a guessed site',
+    );
+  }
+  return isV2SearchEnabledForCurrentTenant();
+}
 
 export async function expectV2SearchShown(page: Page) {
   await expect(
