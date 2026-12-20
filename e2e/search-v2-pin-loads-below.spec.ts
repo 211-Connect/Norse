@@ -162,10 +162,15 @@ async function placeOfTarget(page: Page, hitIds: string[], pins: Pin[]) {
 async function expectBelowStickyBar(page: Page) {
   await expect(picked(page)).toBeInViewport();
   const gap = await picked(page).evaluate((card) => {
-    const bar = document.querySelector('[data-testid="results-bar"]');
-    return bar
-      ? card.getBoundingClientRect().top - bar.getBoundingClientRect().bottom
-      : 0;
+    const list = card.closest('#search-container')!;
+    const bars = list.querySelectorAll(
+      '[data-testid="results-bar"], [data-pinned]',
+    );
+    const covered = Math.max(
+      list.getBoundingClientRect().top,
+      ...[...bars].map((bar) => bar.getBoundingClientRect().bottom),
+    );
+    return card.getBoundingClientRect().top - covered;
   });
   expect(gap).toBeGreaterThanOrEqual(0);
 }

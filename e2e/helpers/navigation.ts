@@ -1,15 +1,19 @@
-import { type Page, expect } from '@playwright/test';
+import { type Locator, type Page, expect } from '@playwright/test';
 
 import { baseURL } from '../../playwright.config';
 import {
   AUTH_NAV_TIMEOUT_MS,
   PAGE_LOAD_TIMEOUT_MS,
+  PRESENCE_PROBE_TIMEOUT_MS,
   SEARCH_NAV_TIMEOUT_MS,
   UI_SHELL_TIMEOUT_MS,
 } from '../timeouts';
+import { isV2SearchEnabled } from './live-config';
 import { toSingleRegexLiteral } from './url';
 
 export const LOCALE = 'en';
+
+const HEADER_DESKTOP_MIN_WIDTH = 1280;
 
 /**
  * Wait for the page to fully stabilize after navigation or state changes.
@@ -82,4 +86,26 @@ export async function expectOnHomePage(page: Page) {
   await expect(page.locator('.categories')).toBeVisible({
     timeout: UI_SHELL_TIMEOUT_MS,
   });
+}
+
+/**
+ * The quick exit a visitor can press at the current width: the header link on
+ * a computer, the floating button on a v2 phone, and on a v1 phone the link in
+ * the header menu, which this opens.
+ */
+export async function quickExit(page: Page): Promise<Locator> {
+  if (page.viewportSize()!.width >= HEADER_DESKTOP_MIN_WIDTH) {
+    return page.locator('#app-header a[data-quick-exit]');
+  }
+  if (isV2SearchEnabled()) return page.getByTestId('quick-exit-floating');
+  const menu = page.getByRole('dialog');
+  await expect(async () => {
+    if (!(await menu.isVisible())) {
+      await page
+        .getByRole('button', { name: 'Toggle navigation menu' })
+        .click({ timeout: PRESENCE_PROBE_TIMEOUT_MS });
+    }
+    await expect(menu).toBeVisible({ timeout: PRESENCE_PROBE_TIMEOUT_MS });
+  }).toPass({ timeout: UI_SHELL_TIMEOUT_MS });
+  return menu.locator('a[data-quick-exit]');
 }

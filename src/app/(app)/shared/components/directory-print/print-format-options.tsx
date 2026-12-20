@@ -249,7 +249,8 @@ export function PrintFormatOptions({
         triggerId={PRINT_DIALOG_LANGUAGE_TRIGGER_ID}
         contentId={PRINT_DIALOG_LANGUAGE_CONTENT_ID}
         align="start"
-        triggerClassName={cn('w-full', compact && 'h-9')}
+        // The same box as the font size options above it.
+        triggerClassName="border-border hover:border-primary/50 h-9 w-full rounded-lg border-2 text-sm font-normal shadow-none hover:bg-transparent"
         showIcon={false}
         label={t('print_dialog.language_title')}
       />

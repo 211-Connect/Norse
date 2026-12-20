@@ -2,13 +2,22 @@
 
 import { primeKeyboard } from '@/app/(app)/shared/lib/prime-keyboard';
 import { useAtomValue, useSetAtom } from 'jotai';
-import { ArrowUp, Loader2, MapPin, MapPinned, Search } from 'lucide-react';
+import { ArrowUp, Loader2, Search } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
-import { ReactNode, useEffect, useRef, useState, useTransition } from 'react';
+import {
+  ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+} from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
 import { searchClearedAtom } from '@/app/(app)/features/search/components/search-follow-up';
 import { useNavigateAiSearch } from '@/app/(app)/features/search/hooks';
+import { locationCardHostAtom } from '@/app/(app)/features/search/v2/desktop-slots';
 import {
   blocksResultsWithoutLocation,
   canSubmitSearch,
@@ -35,11 +44,17 @@ import {
   useOnPointerDownOutside,
 } from '../../hooks/use-on-pointer-down-outside';
 import {
+  HEADER_ID,
   LOCATION_INPUT_ID,
   SEARCH_INPUT_ID,
   SEARCH_STUCK_ATTRIBUTE,
 } from '../../lib/constants';
 import { isEverywhereLocation } from '../../lib/search-utils';
+import {
+  headerBottom,
+  phoneStackBottom,
+  searchBarSticks,
+} from '../../lib/sticky-stack';
 import { cn } from '../../lib/utils';
 import {
   searchCoordinatesAtom,
@@ -57,6 +72,13 @@ import { useHeldHeight } from './use-held-height';
 
 const COLLAPSE_SCROLL_PX = 40;
 const SCROLL_CAPTURE = { capture: true, passive: true } as const;
+
+const PHONE_BAR_PADDING_PX = 6;
+
+const COUNTRY_SUFFIX = /,\s*(United States( of America)?|USA|Estados Unidos)$/i;
+
+const withoutCountry = <T extends string | null | undefined>(place: T) =>
+  place?.replace(COUNTRY_SUFFIX, '') as T;
 
 export function SearchInlineBox({
   belowSearch,
@@ -84,7 +106,7 @@ export function SearchInlineBox({
   const { write } = useV2Navigate();
   const town = typedTownLine(data);
   const appliedTown = town?.kind === 'applied' ? town : null;
-  const shownPlace = appliedTown?.place ?? searchLocation;
+  const shownPlace = withoutCountry(appliedTown?.place ?? searchLocation);
   const requireLocation = useFlag('requireUserLocation');
   const [locationError, setLocationError] = useState(false);
   const userCoordinates = useAtomValue(userCoordinatesAtom);
@@ -107,32 +129,53 @@ export function SearchInlineBox({
   const formRef = useRef<HTMLFormElement>(null);
   useHeldHeight(formRef);
   const [scrolledPast, setScrolledPast] = useState(false);
+  const [barTop, setBarTop] = useState(0);
+  const [searchOpened, setSearchOpened] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const closeSearch = useCallback(() => setSearchOpened(false), []);
+  useOnPointerDownOutside(rootRef, closeSearch, {
+    active: searchOpened,
+    keepSelector: '[data-dismiss-keep], [role="listbox"]',
+  });
   useEffect(() => {
-    if (!formRef.current) return;
-    const observer = new IntersectionObserver(([entry]) =>
-      setScrolledPast(entry.boundingClientRect.bottom < 0),
-    );
-    observer.observe(formRef.current);
-    return () => observer.disconnect();
-  }, []);
-  useEffect(() => {
-    const root = document.documentElement;
     const phone = window.matchMedia('(max-width: 767.98px)');
-    const mark = () =>
+    const root = document.documentElement;
+    const read = () => {
       root.toggleAttribute(
         SEARCH_STUCK_ATTRIBUTE,
-        scrolledPast && phone.matches,
+        phone.matches && window.scrollY > 0,
       );
-    mark();
-    phone.addEventListener('change', mark);
+      const form = formRef.current;
+      if (!form?.getClientRects().length) return setScrolledPast(false);
+      const top = headerBottom();
+      setBarTop(top);
+      const lead = phone.matches ? PHONE_BAR_PADDING_PX : 0;
+      setScrolledPast(
+        searchBarSticks(form.getBoundingClientRect().top, top + lead),
+      );
+    };
+    read();
+    const options = { passive: true, capture: true };
+    document.addEventListener('scroll', read, options);
+    window.addEventListener('resize', read);
+    phone.addEventListener('change', read);
+    const observer = new ResizeObserver(read);
+    const header = document.getElementById(HEADER_ID);
+    if (header) observer.observe(header);
+    observer.observe(document.body);
     return () => {
-      phone.removeEventListener('change', mark);
+      document.removeEventListener('scroll', read, options);
+      window.removeEventListener('resize', read);
+      phone.removeEventListener('change', read);
+      observer.disconnect();
       root.removeAttribute(SEARCH_STUCK_ATTRIBUTE);
     };
-  }, [scrolledPast]);
+  }, []);
   useEffect(() => {
     const { style } = document.documentElement;
-    style.scrollPaddingTop = scrolledPast ? '7rem' : '';
+    style.scrollPaddingTop = scrolledPast
+      ? `calc(${phoneStackBottom()}px + 1.5rem)`
+      : '';
     style.scrollPaddingBottom = '5rem';
     return () => {
       style.scrollPaddingTop = '';
@@ -212,6 +255,7 @@ export function SearchInlineBox({
   });
 
   const setCleared = useSetAtom(searchClearedAtom);
+  const cardHost = useAtomValue(locationCardHostAtom);
 
   const onChange = (value: string) => {
     if (!value.trim()) setCleared(true);
@@ -243,6 +287,7 @@ export function SearchInlineBox({
       return;
     }
     const hasLocation = hasSavedLocation({
+      requireLocation,
       urlLocation: params?.get('location') ?? null,
       urlCoords: params?.get('coords') ?? null,
       searchLocation,
@@ -286,27 +331,140 @@ export function SearchInlineBox({
     void submit();
   }, [placeRetry]);
 
+  const placeControls = (
+    <>
+      {locationError && (
+        <p role="alert" className="text-red-700 text-sm font-semibold">
+          Add your location to continue. We can only show services where you
+          are.
+        </p>
+      )}
+      {unknownPlaceError && unknownPlace && (
+        <p role="alert" className="text-red-700 text-sm font-semibold">
+          {t('search.place_not_found')}
+        </p>
+      )}
+      <div
+        className={cn(
+          'flex w-full items-baseline gap-x-1 gap-y-1 text-sm',
+          editingLocation
+            ? 'flex-wrap'
+            : 'whitespace-nowrap max-md:flex-wrap [&>*]:shrink-0 [&>button]:shrink',
+        )}
+        data-testid="search-serving-sentence"
+      >
+        {editingLocation ? (
+          <div
+            className="w-full"
+            ref={locationRef}
+            onInput={(event) => {
+              uncommittedPlace.current = Boolean(
+                (event.target as HTMLInputElement).value.trim(),
+              );
+            }}
+            onKeyDownCapture={(event) => {
+              if (event.key !== 'Escape') return;
+              event.stopPropagation();
+              dropClearedLocation();
+              closeLocation();
+            }}
+          >
+            <LocationSearchBar
+              inputId={LOCATION_INPUT_ID}
+              className="w-full"
+              anchorList="input"
+              commitAfterLoad
+              rankEverywhere
+              commitRef={commitRef}
+              onCommitted={placeCommitted}
+              onUncommitted={(typed) => {
+                lastLocation.current = typed;
+                uncommittedPlace.current = Boolean(typed.trim());
+              }}
+            />
+          </div>
+        ) : (
+          <>
+            <span>
+              {shownPlace && !isEverywhereLocation(shownPlace)
+                ? t('search.serving_lead', 'Results serving')
+                : t('search.from_lead', 'Results from')}
+              {!shownPlace && ` ${t('search.everywhere_word', 'everywhere')}.`}
+            </span>
+            <button
+              ref={locationButtonRef}
+              type="button"
+              aria-label={
+                shownPlace
+                  ? `Change location, now ${shownPlace}`
+                  : 'Add your location'
+              }
+              className="text-primary relative max-w-full min-w-0 cursor-pointer text-left font-medium underline after:absolute after:inset-x-0 after:-inset-y-3 after:content-['']"
+              title={shownPlace || undefined}
+              onClick={openLocation}
+            >
+              <span className="block truncate">
+                {shownPlace || 'Add your location'}
+              </span>
+            </button>
+          </>
+        )}
+        {locationAside}
+      </div>
+      {appliedTown && !editingLocation && (
+        <TypedTownLineView
+          line={appliedTown}
+          savedPlace={params?.get('location')}
+          onChange={write}
+          className="text-sm"
+        />
+      )}
+    </>
+  );
+
   return (
-    <div className="group/bar flex w-full min-w-0 flex-col items-start gap-3">
+    <div
+      ref={rootRef}
+      className="group/bar flex w-full min-w-0 flex-col items-start gap-3"
+      onFocus={(event) => {
+        if (event.target.id === SEARCH_INPUT_ID) setSearchOpened(true);
+      }}
+    >
       {scrolledPast && (
-        <button
-          type="button"
-          aria-label={
-            searchTerm ? `Edit your search: ${searchTerm}` : 'Search again'
-          }
-          className="border-control-border fixed inset-x-0 top-0 z-30 flex h-12 max-md:top-[39px] cursor-pointer items-center gap-2 border-b bg-white px-4 text-left text-sm shadow-sm print:hidden"
+        <div
+          className="fixed inset-x-0 z-30 flex items-start gap-2 bg-white px-2.5 py-1.5 shadow-md [html[data-question-pinned]_&]:shadow-none md:p-0 md:shadow-none print:hidden"
           data-testid="search-sticky-bar"
-          onClick={() => {
-            primeKeyboard();
-            window.scrollTo({ top: 0 });
-            document
-              .getElementById(SEARCH_INPUT_ID)
-              ?.focus({ preventScroll: true });
-          }}
+          data-sticky-search
+          style={{ top: barTop }}
         >
-          <Search className="text-primary size-4 shrink-0" aria-hidden="true" />
-          <span className="truncate">{searchTerm || 'Search again'}</span>
-        </button>
+          <button
+            type="button"
+            aria-label={
+              searchTerm ? `Edit your search: ${searchTerm}` : 'Search again'
+            }
+            className="border-control-border md:border-control-border relative flex h-9 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg border bg-white pr-9 pl-3 text-left text-base shadow-sm md:h-auto md:min-h-12 md:rounded-none md:border-0 md:border-b md:px-4 md:text-sm"
+            onClick={() => {
+              primeKeyboard();
+              window.scrollTo({ top: 0 });
+              document
+                .getElementById(SEARCH_INPUT_ID)
+                ?.focus({ preventScroll: true });
+            }}
+          >
+            <Search
+              className="text-primary size-4 shrink-0 max-md:hidden"
+              aria-hidden="true"
+            />
+            <span className="truncate">{searchTerm || 'Search again'}</span>
+            <span
+              className="bg-primary text-primary-foreground absolute right-1.5 bottom-[7px] flex size-5 items-center justify-center rounded-full md:hidden"
+              aria-hidden="true"
+            >
+              <ArrowUp className="size-3" />
+            </span>
+          </button>
+          {searchAside && <div className="md:hidden">{searchAside}</div>}
+        </div>
       )}
       <div className="relative flex w-full min-w-0 items-start gap-2">
         <form
@@ -389,77 +547,30 @@ export function SearchInlineBox({
         </form>
         {searchAside}
       </div>
-      {locationError && (
-        <p role="alert" className="text-red-700 text-sm font-semibold">
-          Add your location to continue. We can only show services where you
-          are.
-        </p>
-      )}
-      {unknownPlaceError && unknownPlace && (
-        <p role="alert" className="text-red-700 text-sm font-semibold">
-          {t('search.place_not_found')}
-        </p>
-      )}
       {belowSearch}
-      <div className="flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        {editingLocation ? (
+      {cardHost ? (
+        createPortal(
           <div
-            className="w-full"
-            ref={locationRef}
-            onInput={(event) => {
-              uncommittedPlace.current = Boolean(
-                (event.target as HTMLInputElement).value.trim(),
-              );
-            }}
-            onKeyDownCapture={(event) => {
-              if (event.key !== 'Escape') return;
-              event.stopPropagation();
-              dropClearedLocation();
-              closeLocation();
-            }}
+            className="flex flex-col items-start gap-1 rounded-lg border bg-white px-3 py-2 shadow-md"
+            data-map-control=""
           >
-            <LocationSearchBar
-              inputId={LOCATION_INPUT_ID}
-              className="w-full"
-              anchorList="input"
-              commitAfterLoad
-              rankEverywhere
-              commitRef={commitRef}
-              onCommitted={placeCommitted}
-              onUncommitted={(typed) => {
-                lastLocation.current = typed;
-                uncommittedPlace.current = Boolean(typed.trim());
-              }}
-            />
-          </div>
-        ) : (
-          <button
-            ref={locationButtonRef}
-            type="button"
-            aria-label={
-              shownPlace
-                ? `Change location, now ${shownPlace}`
-                : 'Add your location'
-            }
-            className="text-primary relative flex min-w-0 flex-1 basis-0 cursor-pointer items-center gap-1.5 text-sm font-medium text-left after:absolute after:inset-x-0 after:-inset-y-3 after:content-['']"
-            onClick={openLocation}
-          >
-            <MapPin className="size-4 shrink-0" aria-hidden="true" />
-            <span className="truncate">
-              {shownPlace || 'Add your location'}
-            </span>
-          </button>
-        )}
-        {locationAside}
-      </div>
-      {appliedTown && !editingLocation && (
-        <div className="text-muted-foreground -mt-1 flex items-start gap-1.5 text-sm">
-          <MapPinned className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-          <TypedTownLineView
-            line={appliedTown}
-            savedPlace={params?.get('location')}
-            onChange={write}
-          />
+            {placeControls}
+          </div>,
+          cardHost,
+        )
+      ) : (
+        <div
+          className="contents"
+          data-slot="place-controls"
+          data-open={
+            searchOpened ||
+            editingLocation ||
+            locationError ||
+            unknownPlaceError ||
+            undefined
+          }
+        >
+          {placeControls}
         </div>
       )}
     </div>

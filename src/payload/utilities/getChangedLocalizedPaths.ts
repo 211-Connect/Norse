@@ -62,6 +62,9 @@ export const AUTO_TRANSLATED_STRING_PATHS = [
   'landingPages.templates.description',
   'landingPages.templates.h1',
   'landingPages.templates.intro',
+  'guides.texts.heading',
+  'guides.texts.intro',
+  'guides.texts.organizationLink',
 ];
 
 function deepLocalizedDiff(

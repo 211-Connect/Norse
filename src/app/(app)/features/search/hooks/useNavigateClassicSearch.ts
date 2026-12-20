@@ -78,7 +78,7 @@ export const useNavigateClassicSearch = ({
           }),
           searchParams,
         );
-        persistSearchDistancePreference(distance);
+        if (!search.searchRegion) persistSearchDistancePreference(distance);
 
         // Only present on the current URL for the user's first search
         // action after landing on a campaign link; buildSearchUrl never

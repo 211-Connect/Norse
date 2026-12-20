@@ -6,13 +6,14 @@ import { describe, test } from 'node:test';
 import { busyHeaders, renderBusyPage } from '../src/lib/load-shed/busy-page';
 import {
   LOAD_SHED_DEFAULT_MAX_CONCURRENT_PER_TENANT,
-  LOAD_SHED_DEFAULT_MAX_PER_MINUTE_PER_BOT,
   LOAD_SHED_DEFAULT_MAX_PER_MINUTE_PER_TENANT,
+  botRouteOf,
   loadShedRouteOf,
   normalizedBasePath,
   parseLimit,
   readLoadShedLimits,
 } from '../src/lib/load-shed/config';
+import { botLaneOf } from '../src/lib/load-shed/bot-lane';
 import {
   createLoadShedHandler,
   isRscRequest,
@@ -26,26 +27,37 @@ import {
   rememberTenant,
   tenantForHost,
 } from '../src/lib/load-shed/tenant-registry';
+import {
+  type RequestRecord,
+  requestOutcomeOf,
+} from '../src/lib/telemetry/requests';
 
 describe('load-shed config', () => {
   test('limits default to 20 concurrent and 600 a minute; 0 turns one off', () => {
     assert.deepEqual(readLoadShedLimits({}), {
       maxConcurrentPerTenant: LOAD_SHED_DEFAULT_MAX_CONCURRENT_PER_TENANT,
       maxPerMinutePerTenant: LOAD_SHED_DEFAULT_MAX_PER_MINUTE_PER_TENANT,
-      maxPerMinutePerBot: LOAD_SHED_DEFAULT_MAX_PER_MINUTE_PER_BOT,
+      botLanes: {
+        search_engine: { maxConcurrent: 4, maxPerMinute: 300 },
+        bot: { maxConcurrent: 4, maxPerMinute: 60 },
+      },
     });
-    assert.equal(LOAD_SHED_DEFAULT_MAX_PER_MINUTE_PER_BOT, 600);
     assert.equal(LOAD_SHED_DEFAULT_MAX_CONCURRENT_PER_TENANT, 20);
     assert.equal(LOAD_SHED_DEFAULT_MAX_PER_MINUTE_PER_TENANT, 600);
     assert.deepEqual(
       readLoadShedLimits({
         LOAD_SHED_MAX_CONCURRENT_PER_TENANT: '0',
         LOAD_SHED_MAX_PER_MINUTE_PER_TENANT: '1200',
+        LOAD_SHED_SEARCH_ENGINE_MAX_PER_MINUTE: '0',
+        LOAD_SHED_BOT_MAX_CONCURRENT: '2',
       }),
       {
         maxConcurrentPerTenant: 0,
         maxPerMinutePerTenant: 1200,
-        maxPerMinutePerBot: 600,
+        botLanes: {
+          search_engine: { maxConcurrent: 4, maxPerMinute: 0 },
+          bot: { maxConcurrent: 2, maxPerMinute: 60 },
+        },
       },
     );
     assert.equal(parseLimit('-3', 7), 7);
@@ -80,6 +92,65 @@ describe('load-shed config', () => {
     ]) {
       assert.equal(loadShedRouteOf(path, ''), null, path);
     }
+  });
+
+  test('bots are limited on every page, never on assets, robots.txt or sitemaps', () => {
+    for (const path of [
+      '/',
+      '/en',
+      '/food-pantries',
+      '/es/food-pantries/fairfax-county-va',
+      '/guides/food/fairfax-county-va',
+      '/sitemap',
+      '/sitemap/food-pantries',
+      '/search',
+      '/details/original/a.b',
+    ]) {
+      assert.equal(botRouteOf(path, ''), 'page', path);
+    }
+    assert.equal(botRouteOf('/api/search-pins', ''), 'api');
+    for (const path of [
+      '/robots.txt',
+      '/sitemap.xml',
+      '/sitemaps/landing-1.xml',
+      '/favicon.ico',
+      '/_next/static/chunk.js',
+      '/_next/image',
+      '/api/health',
+      '/admin',
+      '/images/logo',
+    ]) {
+      assert.equal(botRouteOf(path, ''), null, path);
+    }
+    assert.equal(botRouteOf('/mboa/robots.txt', '/mboa'), null);
+    assert.equal(botRouteOf('/mboa', '/mboa'), 'page');
+  });
+
+  test('search engines and link previews get the gentler lane', () => {
+    for (const bot of [
+      'GOOGLE_CRAWLER',
+      'BING_CRAWLER',
+      'META_EXTERNALHIT',
+      'FACEBOOK_CRAWLER',
+      'SLACK_CRAWLER',
+    ]) {
+      assert.equal(botLaneOf(bot), 'search_engine', bot);
+    }
+    for (const bot of ['META_CRAWLER', 'PERPLEXITY_CRAWLER', 'NOT_A_BOT']) {
+      assert.equal(botLaneOf(bot), 'bot', bot);
+    }
+  });
+
+  test('a hostile URL does not block the event loop', () => {
+    const started = performance.now();
+    for (const path of [
+      `/${'.'.repeat(15_000)}/x`,
+      '/a.b'.repeat(4_000) + '/x',
+      `/${'a-'.repeat(7_500)}/x`,
+    ]) {
+      assert.equal(botRouteOf(path, ''), 'page');
+    }
+    assert.ok(performance.now() - started < 50);
   });
 
   test('strips the custom base path', () => {
@@ -230,10 +301,13 @@ describe('busy page', () => {
 describe('HTTP load-shed handler', () => {
   class FakeResponse extends EventEmitter {
     status?: number;
+    statusCode = 200;
+    writableFinished = true;
     headers?: Record<string, string>;
     body?: string;
     writeHead(status: number, headers: Record<string, string>) {
       this.status = status;
+      this.statusCode = status;
       this.headers = headers;
       return this;
     }
@@ -366,6 +440,156 @@ describe('HTTP load-shed handler', () => {
     );
     assert.equal(shed.length, 1);
     assert.equal(shed[0][3], 'GOOGLE_CRAWLER');
+  });
+
+  describe('bot lanes', () => {
+    const google = { 'user-agent': 'Mozilla/5.0 (compatible; Googlebot/2.1)' };
+    const tiktok = { 'user-agent': 'Mozilla/5.0 (compatible; TikTokSpider)' };
+    const semrush = { 'user-agent': 'Mozilla/5.0 (compatible; SemrushBot/7)' };
+    const landing = '/food-pantries/fairfax-county-va';
+
+    function setupLanes() {
+      const shed: unknown[][] = [];
+      const handler = createLoadShedHandler({
+        limiter: createConcurrencyLimiter(1),
+        botLimiters: {
+          search_engine: createConcurrencyLimiter(1),
+          bot: createConcurrencyLimiter(1),
+        },
+        tenantForHost: (host) => ({ tenantId: host }),
+        onShed: (...args) => shed.push(args),
+        basePath: '',
+      });
+      /** True when the request was answered 429. */
+      const busy = (url: string, headers: Record<string, string> = {}) => {
+        const res = new FakeResponse();
+        const refused = handler(
+          request(url, headers),
+          res as unknown as ServerResponse,
+        );
+        return { refused, res };
+      };
+      return { busy, shed };
+    }
+
+    test('other bots share one lane across tenants; Google and people keep theirs', () => {
+      const { busy, shed } = setupLanes();
+      const first = busy(landing, { ...tiktok, host: 'a.org' });
+      assert.equal(first.refused, false);
+      const second = busy(landing, { ...semrush, host: 'b.org' });
+      assert.equal(second.refused, true);
+      assert.equal(second.res.status, 429);
+      assert.deepEqual(shed, [
+        ['bot_concurrency', 'b.org', 'b.org', 'SEMRUSH_CRAWLER'],
+      ]);
+
+      assert.equal(busy(landing, google).refused, false);
+      assert.equal(busy(landing, google).refused, true);
+      assert.equal(busy('/search').refused, false, 'bots take no people slot');
+
+      first.res.emit('close');
+      assert.equal(busy(landing, semrush).refused, false);
+    });
+
+    test('a full lane never refuses robots.txt, sitemaps or assets', () => {
+      const { busy } = setupLanes();
+      busy(landing, google);
+      for (const path of [
+        '/robots.txt',
+        '/sitemap.xml',
+        '/_next/static/a.js',
+      ]) {
+        assert.equal(busy(path, google).refused, false, path);
+      }
+    });
+
+    test('people are not limited on landing pages', () => {
+      const { busy } = setupLanes();
+      for (let i = 0; i < 3; i += 1) assert.equal(busy(landing).refused, false);
+    });
+  });
+
+  describe('request counts', () => {
+    const tiktok = { 'user-agent': 'Mozilla/5.0 (compatible; TikTokSpider)' };
+    const landing = '/es/food-pantries/fairfax-county-va?page=2';
+
+    function setupCounts() {
+      const records: RequestRecord[] = [];
+      const handler = createLoadShedHandler({
+        botLimiters: { bot: createConcurrencyLimiter(1) },
+        tenantForHost: (host) =>
+          host === 'example.org' ? { tenantId: 't1' } : undefined,
+        onShed: () => {},
+        onRequest: (record) => records.push(record),
+        basePath: '',
+      });
+      const send = (url: string, headers: Record<string, string> = {}) => {
+        const res = new FakeResponse();
+        handler(request(url, headers), res as unknown as ServerResponse);
+        return res;
+      };
+      return { send, records };
+    }
+
+    test('counts each request once when it closes, refused ones too', () => {
+      const { send, records } = setupCounts();
+      const served = send(landing, tiktok);
+      assert.equal(records.length, 0, 'nothing before the response ends');
+      send(landing, tiktok).emit('close');
+      served.emit('close');
+      const record = {
+        crawler: 'TIKTOK_CRAWLER',
+        tenant: { id: 't1', host: 'example.org' },
+        routeGroup: 'landing',
+      };
+      assert.deepEqual(records, [
+        { ...record, outcome: 'busy' },
+        { ...record, outcome: 'served' },
+      ]);
+    });
+
+    test('counts clients with no bot name, and never a host with no tenant', () => {
+      const { send, records } = setupCounts();
+      send('/', { host: 'made-up.example' }).emit('close');
+      assert.deepEqual(records, [
+        {
+          crawler: undefined,
+          tenant: undefined,
+          routeGroup: 'other',
+          outcome: 'served',
+        },
+      ]);
+    });
+
+    test('does not count assets, robots.txt or sitemaps', () => {
+      const { send, records } = setupCounts();
+      for (const path of [
+        '/robots.txt',
+        '/sitemap.xml',
+        '/_next/static/a.js',
+      ]) {
+        send(path, tiktok).emit('close');
+      }
+      assert.deepEqual(records, []);
+    });
+
+    test('outcomes', () => {
+      const outcomes: [number, string][] = [
+        [200, 'served'],
+        [304, 'served'],
+        [308, 'redirect'],
+        [403, 'blocked'],
+        [404, 'client_error'],
+        [410, 'client_error'],
+        [429, 'rate_limited'],
+        [500, 'error'],
+      ];
+      for (const [status, outcome] of outcomes) {
+        assert.equal(requestOutcomeOf(status), outcome, String(status));
+      }
+      assert.equal(requestOutcomeOf(429, { busy: true }), 'busy');
+      assert.equal(requestOutcomeOf(200, { finished: false }), 'aborted');
+    });
   });
 
   test('isRscRequest reads the rsc header or the _rsc query', () => {

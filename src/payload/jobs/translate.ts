@@ -73,6 +73,16 @@ const LANDING_TEMPLATE_PATHS = [
   'landingPages.templates.intro',
 ] as const;
 
+/**
+ * The Guides tab's texts (docs/guides.md). Kept in their own group, like the
+ * landing templates, so saving them leaves the tab's other settings alone.
+ */
+const GUIDE_TEXT_PATHS = [
+  'guides.texts.heading',
+  'guides.texts.intro',
+  'guides.texts.organizationLink',
+] as const;
+
 const CUSTOM_ATTRIBUTE_TEXT_FIELDS = [
   'title',
   'subtitle',
@@ -434,6 +444,27 @@ export const translate: TaskConfig<'translate'> = {
             !isEmpty(get<string | null>(targetDoc, path)),
         );
         LANDING_TEMPLATE_PATHS.forEach((path) => {
+          const sourceValue = get<string | null>(
+            englishResourceDirectory,
+            path,
+          );
+          if (shouldTranslate(sourceValue, get(targetDoc, path), path)) {
+            fieldsToTranslate.push({
+              path,
+              value: sourceValue!,
+              locale: targetLocale,
+            });
+          }
+        });
+
+        // Guides tab texts, cleared together with English like the landing
+        // templates.
+        const clearedGuideTexts = GUIDE_TEXT_PATHS.filter(
+          (path) =>
+            isEmpty(get<string | null>(englishResourceDirectory, path)) &&
+            !isEmpty(get<string | null>(targetDoc, path)),
+        );
+        GUIDE_TEXT_PATHS.forEach((path) => {
           const sourceValue = get<string | null>(
             englishResourceDirectory,
             path,
@@ -1014,6 +1045,25 @@ export const translate: TaskConfig<'translate'> = {
           updateData.landingPages = {
             templates,
           } as ResourceDirectory['landingPages'];
+        }
+
+        // Guides tab texts: only the texts group, as for landing templates.
+        if (
+          clearedGuideTexts.length > 0 ||
+          GUIDE_TEXT_PATHS.some((path) => translationsByPath[path])
+        ) {
+          const texts: Record<string, string | null> = {
+            ...targetDoc.guides?.texts,
+          };
+          GUIDE_TEXT_PATHS.forEach((path) => {
+            const cleared = clearedGuideTexts.includes(path);
+            if (translationsByPath[path] || cleared) {
+              texts[path.split('.').at(-1)!] = cleared
+                ? null
+                : translationsByPath[path];
+            }
+          });
+          updateData.guides = { texts } as ResourceDirectory['guides'];
         }
 
         // Search Texts

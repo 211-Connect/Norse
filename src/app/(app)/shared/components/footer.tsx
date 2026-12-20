@@ -1,10 +1,12 @@
 'use client';
 
+import { usePathname } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 
 import { useAppConfig } from '../hooks/use-app-config';
 import { NEW_TAB_WARNING } from '../lib/constants';
 import { parseHtml } from '../lib/parse-html';
+import { isSearchPathname } from '../lib/paths';
 import { cn } from '../lib/utils';
 import { Link } from './link';
 import { buttonVariants } from './ui/button';
@@ -14,6 +16,7 @@ export function Footer() {
   const { t } = useTranslation('common');
 
   const v2 = appConfig.featureFlags.enableV2Api;
+  const onResults = isSearchPathname(usePathname());
   const brand = appConfig.footer.copyright || appConfig.brand.name;
 
   return (
@@ -21,6 +24,7 @@ export function Footer() {
       className={cn(
         'mt-12 border-t px-3 py-5 print:mt-6',
         v2 && 'mt-2 bg-white py-3',
+        v2 && onResults && 'py-1',
         appConfig.featureFlags.enableV2Api &&
           appConfig.header.safeExit?.enabled &&
           'max-xl:pb-20',
@@ -95,8 +99,10 @@ export function Footer() {
                 </li>
               )}
 
-              {/* The way into the SEO landing pages (docs/landing-pages.md). */}
-              {appConfig.featureFlags.enableLandingPages &&
+              {/* The way into the SEO landing pages and guide pages
+                  (docs/landing-pages.md, docs/guides.md). */}
+              {(appConfig.featureFlags.enableLandingPages ||
+                appConfig.guides.enabled) &&
                 !appConfig.noindex && (
                   <li>
                     <Link

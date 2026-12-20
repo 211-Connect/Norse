@@ -86,6 +86,3 @@ export const MBOA_LANGUAGES = {
     { code: 'so', htmlLang: 'so' },
   ],
 } as const;
-
-/** `aria-label` of the header logo link (MBOA tenant branding). */
-export const MBOA_LOGO_LINK_NAME = /home page$/i;
