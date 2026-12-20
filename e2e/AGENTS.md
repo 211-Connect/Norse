@@ -59,6 +59,15 @@ to tell v2 from v1. `site-version.spec.ts` reads the live site config (global
 setup, `e2e/global-setup.ts`) and fails with a clear message when the field
 differs: change the field in the PR that turns v2 on or off for a site.
 
+The projects named `v2-*` (the v2 browser tests, `v2-api`, `v2-site-guard`) are
+in the Run E2E Test workflow as one step, `--project='v2-*'`. The config loads
+the browser ones only where `version2Enabled` is true, so a v1 site never runs
+them, and a new `v2-*` project joins the workflow with no edit there. On a v2
+site a missing v2 control is a failure: probe it with `expect(...).toBeVisible()`,
+never `test.skip`. `search-v2-site-guard.spec.ts` fails a v2 site without v2 API
+checks or place fixtures (and a v1 site that has v2 API checks); the workflow
+fails a v2 site where every v2 browser test skipped.
+
 The helpers hide the v1/v2 differences, so one spec serves both: run a search
 with `submitSearch` (v2 runs a picked suggestion at once and asks guide
 questions, which it skips), open the facets with `openFilters`, read the total
@@ -451,7 +460,7 @@ searches uses many points and allows 2 of the top 10 to differ
 (`SAME_RESULTS`). A point that changes 2 results or fewer in only some town
 searches is inside that noise: the town-versus-point check cannot see it.
 
-`search-v2-api-alarm.spec.ts` (project `v2-api-alarm`) runs the same checks
+`search-alarm-v2-api.spec.ts` (project `alarm-v2-api`) runs the same checks
 through a local proxy that breaks one thing at a time, and proves that a check
 fails at the intended assertion. No workflow runs it; run it by hand
 after you change a check. Every check needs a break in `v2-api/break-proxy.ts`:
@@ -459,5 +468,5 @@ the test `every v2 check has a break` in the `v2-api` project fails otherwise.
 
 ```bash
 E2E_TENANT_KEY=WA npx playwright test --project=v2-api
-npx playwright test --project=v2-api-alarm
+npx playwright test --project=alarm-v2-api
 ```

@@ -3,6 +3,7 @@ import { defineConfig, devices } from '@playwright/test';
 import {
   getBaseUrlForCurrentTenant,
   getCmsBaseUrlForCurrentTenant,
+  isV2SearchEnabledForCurrentTenant,
 } from './e2e/fixtures/tenants';
 import { DEFAULT_ACTION_TIMEOUT_MS, TEST_TIMEOUT_MS } from './e2e/timeouts';
 
@@ -19,6 +20,22 @@ function resolveBaseURL(): string {
 }
 
 export const baseURL = resolveBaseURL();
+
+const V2_PROJECTS_FOR_EVERY_SITE = new Set(['v2-api', 'v2-site-guard']);
+
+/**
+ * The browser projects named `v2-*` exist only on a site whose fixture has v2
+ * search on (`version2Enabled`, checked against the live site by the
+ * `site-version` project). A v1 site never loads them; on a v2 site a missing
+ * v2 control is a failure, not a skip. `--project='v2-*'` runs them all.
+ */
+function projectsForThisSite<T extends { name?: string }>(projects: T[]): T[] {
+  const v2On = isV2SearchEnabledForCurrentTenant();
+  return projects.filter(
+    ({ name }) =>
+      v2On || !name?.startsWith('v2-') || V2_PROJECTS_FOR_EVERY_SITE.has(name),
+  );
+}
 
 /**
  * Playwright E2E test configuration for Norse.
@@ -74,7 +91,7 @@ export default defineConfig({
     locale: 'en',
   },
 
-  projects: [
+  projects: projectsForThisSite([
     {
       name: 'search-taxonomy',
       testMatch: [
@@ -227,9 +244,14 @@ export default defineConfig({
       testMatch: ['**/search-v2-api.spec.ts'],
     },
     {
-      name: 'v2-api-alarm',
+      name: 'alarm-v2-api',
       testMatch: ['**/search-v2-api-alarm.spec.ts'],
       workers: 1,
+    },
+    {
+      name: 'v2-site-guard',
+      testMatch: ['**/search-v2-site-guard.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
       name: 'search-dialog-location',
@@ -338,5 +360,5 @@ export default defineConfig({
       ],
       use: { ...devices['Desktop Chrome'], baseURL },
     },
-  ],
+  ]),
 });
