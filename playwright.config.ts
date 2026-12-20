@@ -268,6 +268,11 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      name: 'v2-hotlines',
+      testMatch: ['**/search-v2-hotlines.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       name: 'v2-result-card',
       testMatch: ['**/search-v2-result-card.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },
