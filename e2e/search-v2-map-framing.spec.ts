@@ -511,6 +511,7 @@ for (const viewport of VIEWPORTS) {
       await searchAgain(page, 'shelter');
       const none = page.getByTestId('no-results-card');
       await expect(none).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      await expect(none.getByTestId('no-results-call')).toBeVisible();
       await expect(none.getByTestId('no-results-call')).toHaveAttribute(
         'href',
         /^tel:/,
