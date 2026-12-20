@@ -75,6 +75,24 @@ test.describe('Search map: every result', () => {
       // A one-county directory (SCC) fits at city level, where counts belong.
       const zoom = await getSearchMapNumber(page, 'data-zoom');
       if (zoom >= getCountsMinZoom()) return;
+      if (isV2SearchEnabled()) {
+        await expect
+          .poll(
+            () =>
+              getSearchMap(page).evaluate((map) => {
+                const places = Number(map.getAttribute('data-shown-places'));
+                const counts = Number(map.getAttribute('data-shown-counts'));
+                return counts > 0 && counts < places;
+              }),
+            {
+              message:
+                'v2 draws a count on every shared address at any zoom and none on a single resource: counts are above 0 and below places (PR #1473)',
+              timeout: ASYNC_UI_TIMEOUT_MS,
+            },
+          )
+          .toBe(true);
+        return;
+      }
       await expect(getSearchMap(page)).toHaveAttribute(
         'data-shown-counts',
         '0',
