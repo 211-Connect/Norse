@@ -124,13 +124,15 @@ export function V2ResultsBridge({
       : query
         ? null
         : base;
+  const pinsTab =
+    apiTabKey && apiTabKey !== ALL_RESULTS_TAB ? apiTabKey : undefined;
   const v2PinsQuery = placeBlocked
     ? null
     : v2PinsPageQuery(params, {
         query,
         tenantId,
         locale: i18n.language,
-        tab: apiTabKey && apiTabKey !== ALL_RESULTS_TAB ? apiTabKey : undefined,
+        tab: pinsTab,
       });
   const failure = {
     failed,
@@ -177,9 +179,10 @@ export function V2ResultsBridge({
                   filters: facets ?? base.filters,
                   pinsQuery: query ? v2PinsQuery : base.pinsQuery,
                   ...(query && {
-                    pins: isPlaceholderData
-                      ? undefined
-                      : searchResponsePins(data),
+                    pins:
+                      isPlaceholderData || pinsTab
+                        ? undefined
+                        : searchResponsePins(data),
                   }),
                 }
           }

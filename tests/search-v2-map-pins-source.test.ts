@@ -21,6 +21,8 @@ import {
   needTabsAtom,
   searchWithoutTab,
 } from '../src/app/(app)/features/search/v2/need-tab-state';
+import { V2SeedProvider } from '../src/app/(app)/features/search/v2/use-v2-search';
+import { v2PageCap } from '../src/app/(app)/features/search/v2/v2-server-plan';
 import { v2CallString } from '../src/app/(app)/features/search/v2/v2-seed';
 import { appConfigContext } from '../src/app/(app)/shared/context/app-config-context';
 
@@ -36,7 +38,23 @@ function mapPinsQuery({
   v2 = true,
   requireUserLocation = false,
   tab = '',
+  responsePins = false,
+  read = 'query' as 'query' | 'pins',
 } = {}) {
+  const seed = responsePins
+    ? {
+        tenantId: 'tenant-a',
+        callString: v2CallString(new URLSearchParams(page), v2PageCap(25), {
+          includePins: true,
+        }),
+        fetchedAt: Date.now(),
+        data: {
+          search: { hits: { total: { value: 1 }, hits: [] } },
+          pins: [{ id: 'a', lat: 43, lng: -76, name: 'n' }],
+          clarification: { questions: [] },
+        } as never,
+      }
+    : undefined;
   const store = createStore();
   if (tab) {
     store.set(needTabsAtom, {
@@ -46,9 +64,10 @@ function mapPinsQuery({
       search: searchWithoutTab(new URLSearchParams(page).toString()),
     });
   }
-  let seen: string | null | undefined;
+  let seen: unknown;
   const Probe = () => {
-    seen = useSearchResults().pinsQuery;
+    const results = useSearchResults();
+    seen = read === 'pins' ? results.pins : results.pinsQuery;
     return null;
   };
   const config = {
@@ -89,7 +108,14 @@ function mapPinsQuery({
                 createElement(
                   SearchResultsProvider,
                   { value: base as never },
-                  createElement(V2ResultsBridge, null, createElement(Probe)),
+                  createElement(V2SeedProvider, {
+                    seed,
+                    children: createElement(
+                      V2ResultsBridge,
+                      null,
+                      createElement(Probe),
+                    ),
+                  }),
                 ),
               ),
             ),
@@ -98,7 +124,7 @@ function mapPinsQuery({
       ),
     ),
   );
-  return seen;
+  return seen as string | null | undefined;
 }
 
 test('v2 map pins ask the v2 route with the same search as the v2 list', () => {
@@ -136,6 +162,13 @@ test('v2 map pins carry no tab on All results', () => {
     const pins = new URLSearchParams(mapPinsQuery({ tab }) ?? '');
     assert.equal(pins.has('need_tab'), false, tab);
   }
+});
+
+test('v2 map pins come with the list answer only on All results', () => {
+  const pinsOf = (tab: string) =>
+    mapPinsQuery({ tab, responsePins: true, read: 'pins' }) as unknown;
+  assert.equal((pinsOf('') as unknown[]).length, 1);
+  assert.equal(pinsOf('N-FOD'), undefined);
 });
 
 test('v2 map pins: a taxonomy link sends the code the list sends, not the text', () => {
