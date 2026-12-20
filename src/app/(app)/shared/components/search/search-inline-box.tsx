@@ -132,7 +132,6 @@ export function SearchInlineBox({
   const loading = isPending || navigating || isFetching;
   const [isBusy, setIsBusy] = useState(false);
   const [editingLocation, setEditingLocation] = useState(false);
-  const [emptyError, setEmptyError] = useState(false);
   const locationButtonRef = useRef<HTMLButtonElement>(null);
   const navigate = useNavigateAiSearch({ startTransition });
   const locationRef = useRef<HTMLDivElement>(null);
@@ -286,7 +285,6 @@ export function SearchInlineBox({
 
   const onChange = (value: string) => {
     if (!value.trim()) setCleared(true);
-    setEmptyError(false);
     setSearch((prev) => ({
       ...prev,
       query: value,
@@ -305,9 +303,9 @@ export function SearchInlineBox({
     submitted.current = null;
   }, [urlSearch]);
 
-  const submit = async () => {
+  const submit = async (typed = false) => {
     const query = searchTerm.trim();
-    if (!query) return setEmptyError(true);
+    if (!query && !typed) return;
     const search = JSON.stringify([query, searchLocation]);
     const alreadySubmitted = submitted.current === search;
     if (!canSubmitSearch({ alreadySubmitted, isBusy })) {
@@ -332,6 +330,7 @@ export function SearchInlineBox({
     setIsBusy(true);
     setCleared(false);
     navigate({
+      allowEmpty: !query,
       locationPayload: buildSearchLocationPayload(
         searchCoordinates,
         userCoordinates,
@@ -508,7 +507,7 @@ export function SearchInlineBox({
           onSubmit={(event) => {
             event.preventDefault();
             if (awaitingPlace.current || commitTypedPlace()) return;
-            void submit();
+            void submit(true);
           }}
         >
           <label htmlFor={SEARCH_INPUT_ID} className="sr-only">
@@ -567,14 +566,6 @@ export function SearchInlineBox({
               </div>
             )}
             <QueryLengthNote value={searchTerm} />
-            {emptyError && (
-              <p
-                role="alert"
-                className="text-red-700 bg-white pt-2 text-sm font-semibold"
-              >
-                Tell us what you need help with first.
-              </p>
-            )}
           </div>
         </form>
         {searchAside}

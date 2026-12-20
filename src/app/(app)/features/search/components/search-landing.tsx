@@ -31,6 +31,7 @@ import {
 } from '../v2/guide-rules';
 import {
   CLEAR_LOCATION_CHANGES,
+  EMPTY_QUERY_CHANGES,
   suggestionPickChanges,
   type PlaceBeforeChange,
 } from '../v2/landing';
@@ -53,7 +54,6 @@ export function SearchLanding() {
   const [loading, setLoading] = useState(false);
   const isPending = isWriting || loading;
   const [text, setText] = useState(query);
-  const [emptyError, setEmptyError] = useState(false);
   const [editing, setEditing] = useState(false);
   const [replacedPlace, setReplacedPlace] = useState<PlaceBeforeChange | null>(
     null,
@@ -85,7 +85,20 @@ export function SearchLanding() {
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const next = text.trim();
-    if (!next) return setEmptyError(true);
+    if (!next) {
+      const hasLocation = hasSavedLocation({
+        requireLocation,
+        urlLocation: params.get('location'),
+        urlCoords: params.get('coords'),
+        searchLocation,
+        searchCoordinates,
+        searchRegion,
+      });
+      if (blocksResultsWithoutLocation({ requireLocation, hasLocation })) {
+        return write({ ...EMPTY_QUERY_CHANGES, refine: '1' });
+      }
+      return toResults(EMPTY_QUERY_CHANGES);
+    }
     if (next === query) return closeEdit();
     const changes = { ...typedQueryChanges(next), refine: '1' };
     setLoading(true);
@@ -189,24 +202,13 @@ export function SearchLanding() {
                 disabled={isPending}
                 busy={isPending}
                 placeholder={needTexts.placeholder}
-                describedBy={emptyError ? 'landing-empty-error' : undefined}
                 onChange={(value) => {
                   setText(value);
-                  setEmptyError(false);
                 }}
                 onPick={pick}
                 testId="landing-input"
                 submitTestId="landing-submit"
               />
-              {emptyError && (
-                <p
-                  id="landing-empty-error"
-                  role="alert"
-                  className="text-sm font-semibold text-red-700"
-                >
-                  Tell us what you need help with first.
-                </p>
-              )}
             </form>
             <LandingLocation
               onEverywhere={searchEverywhere}
