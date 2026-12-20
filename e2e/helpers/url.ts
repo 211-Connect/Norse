@@ -1,5 +1,6 @@
 import { type Page, expect } from '@playwright/test';
 
+import { baseURL } from '../../playwright.config';
 import { SEARCH_NAV_TIMEOUT_MS } from '../timeouts';
 
 /**
@@ -91,4 +92,21 @@ export function parseTotalFromResultText(text: string): number {
 /** Escapes a string for safe interpolation into a single `RegExp` literal. */
 export function toSingleRegexLiteral(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function siteRoot(): URL {
+  return new URL(baseURL.endsWith('/') ? baseURL : `${baseURL}/`);
+}
+
+/** Absolute URL of a site path, keeping the site's base path. */
+export function siteUrl(path: string): string {
+  return new URL(path.replace(/^\/+/, ''), siteRoot()).href;
+}
+
+/** Path of an href without the site's base path and trailing slash. */
+export function sitePath(href: string): string {
+  const root = siteRoot().pathname.replace(/\/+$/, '');
+  const path = new URL(href, siteRoot()).pathname;
+  const local = path.startsWith(`${root}/`) ? path.slice(root.length) : path;
+  return local.replace(/\/+$/, '') || '/';
 }

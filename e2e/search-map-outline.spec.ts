@@ -1,6 +1,5 @@
 import type { APIRequestContext, Browser, Page } from '@playwright/test';
 
-import { baseURL } from '../playwright.config';
 import { getCurrentTenant } from './fixtures/tenants';
 import {
   clickUntilSearchDialogOpens,
@@ -11,6 +10,7 @@ import {
   vertexDistancesInMiles,
   expect,
   newBypassContext,
+  siteUrl,
   expectPageUrl,
   getLocationBelowSearch,
   isSearchResultsListUrl,
@@ -44,6 +44,7 @@ const MOBILE_USER_AGENT =
 const PHONE_MAX_WIDTH = 768;
 const PHONE_RADIUS_MILES = '10';
 const PHONE_VIEWPORT = { width: 390, height: 844 };
+const DESKTOP_VIEWPORT = { width: 1280, height: 720 };
 const SHAPE_TOLERANCE_DEGREES = 1e-4;
 const RADIUS_YELLOW = '#eab308';
 const REGION_BLUE = '#2563eb';
@@ -52,8 +53,7 @@ const V2_RADIUS_KNOWN_FAILURE =
   'known failure: the v2 radius outline on the map layer is #60a5fa (light blue), not yellow #eab308 (Norse PR #1451, step v2-wide-preview-2 item 7)';
 
 function searchUrl(params: Record<string, string>): string {
-  const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
-  const url = new URL(`${LOCALE}/search`, base);
+  const url = new URL(siteUrl(`${LOCALE}/search`));
   for (const [key, value] of Object.entries(params)) {
     url.searchParams.set(key, value);
   }
@@ -162,7 +162,16 @@ async function searchFromMyLocation(
   expect(param(devicePage, 'coords')).toBeNull();
 
   await openLocationInput(devicePage);
+  const locationInput = devicePage.locator('#location-input:visible').first();
+  const before = await locationInput.inputValue();
   await devicePage.getByRole('button', { name: /use my location/i }).click();
+  if (!isV2SearchEnabled()) {
+    await expect(
+      locationInput,
+      'the geocoded location is filled in the dialog',
+    ).not.toHaveValue(before, { timeout: SEARCH_NAV_TIMEOUT_MS });
+    await expect(locationInput).not.toHaveValue('');
+  }
   await finishLocationPick(devicePage);
   await expectPageUrl(devicePage, (url) => url.searchParams.has('coords'), {
     timeout: SEARCH_NAV_TIMEOUT_MS,
@@ -175,13 +184,33 @@ const POINT = {
   coords: '-122.33008,47.603859',
 };
 
-async function openPointSearch(page: Page, distance?: string) {
+async function addressPoint(browser: Browser): Promise<typeof POINT> {
+  const context = await newBypassContext(browser, {
+    viewport: DESKTOP_VIEWPORT,
+    isMobile: false,
+    hasTouch: false,
+  });
+  try {
+    const page = await context.newPage();
+    await openBroadSearch(page);
+    await pickPlace(page, areas.address);
+    await expectPageUrl(page, (url) => url.searchParams.has('coords'));
+    return {
+      location: param(page, 'location') ?? areas.address.suggestion,
+      coords: param(page, 'coords')!,
+    };
+  } finally {
+    await context.close();
+  }
+}
+
+async function openPointSearch(page: Page, distance?: string, point = POINT) {
   await page.goto(
     searchUrl({
       query: tenant.broadQuery,
       query_type: 'text',
-      location: POINT.location,
-      coords: POINT.coords,
+      location: point.location,
+      coords: point.coords,
       ...(distance && { distance }),
     }),
     { waitUntil: 'domcontentloaded' },
@@ -189,10 +218,12 @@ async function openPointSearch(page: Page, distance?: string) {
   await waitForSearchResultsSettled(page);
 }
 
-const POINT_CENTRE = {
-  longitude: Number(POINT.coords.split(',')[0]),
-  latitude: Number(POINT.coords.split(',')[1]),
-};
+function centreOf({ coords }: typeof POINT) {
+  const [longitude, latitude] = coords.split(',').map(Number);
+  return { longitude, latitude };
+}
+
+const POINT_CENTRE = centreOf(POINT);
 
 async function withDevicePage(
   browser: Browser,
@@ -252,6 +283,10 @@ async function pickRadius(page: Page, miles: string) {
 
 async function showMap(page: Page) {
   if (page.viewportSize()!.width >= PHONE_MAX_WIDTH) return;
+  if (!isV2SearchEnabled()) {
+    await searchMap(page).scrollIntoViewIfNeeded();
+    return;
+  }
   const toggle = page.getByTestId('results-view-toggle');
   await expect(toggle).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
   await expect(async () => {
@@ -355,11 +390,16 @@ test.describe('Map outline of a radius around the visitor’s location', () => {
   test.describe('on a phone', () => {
     test.use({ viewport: PHONE_VIEWPORT, isMobile: true, hasTouch: true });
 
-    test('the circle is the picked size too', async ({ page }) => {
-      await openPointSearch(page, PHONE_RADIUS_MILES);
+    test('the circle is the picked size too', async ({ browser, page }) => {
+      const point = await addressPoint(browser);
+      await openPointSearch(page, PHONE_RADIUS_MILES, point);
+      await expect(
+        page.getByTestId('resource-link').first(),
+        `results within ${PHONE_RADIUS_MILES} mi of ${point.location}`,
+      ).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
       await showMap(page);
       await radiusShown(page);
-      await expectRadiusLayer(page, PHONE_RADIUS_MILES, POINT_CENTRE);
+      await expectRadiusLayer(page, PHONE_RADIUS_MILES, centreOf(point));
     });
   });
 
@@ -385,8 +425,11 @@ async function regionGeometry(
 ) {
   const query = new URLSearchParams({ id: regionId, locale: LOCALE });
   if (distance) query.set('distance', distance);
-  const response = await request.get(`/api/region-area?${query}`);
-  expect(response.ok(), 'the area outline answers').toBe(true);
+  const response = await request.get(siteUrl(`api/region-area?${query}`));
+  expect(
+    response.ok(),
+    `the area outline answers (HTTP ${response.status()})`,
+  ).toBe(true);
   return boundsOfGeometry(await response.json());
 }
 
