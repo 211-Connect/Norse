@@ -339,6 +339,10 @@ export function SearchInlineBox({
       ),
     });
     setIsBusy(false);
+    if (window.matchMedia('(max-width: 767.98px)').matches) {
+      document.getElementById(SEARCH_INPUT_ID)?.blur();
+      closeSearch();
+    }
   };
 
   useEffect(() => {
