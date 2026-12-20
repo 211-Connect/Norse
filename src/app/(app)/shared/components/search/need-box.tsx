@@ -1,21 +1,14 @@
 'use client';
 
 import { ArrowUp, Loader2 } from 'lucide-react';
-import { ReactNode, useMemo, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { ReactNode } from 'react';
 
 import { V2_MAX_QUERY_LENGTH } from '@/app/(app)/features/search/v2/query-length';
 
-import { useBreakpoint } from '../../hooks/use-breakpoint';
 import { cn } from '../../lib/utils';
 import { AutocompleteOption } from '../ui/autocomplete';
-import { AutocompleteListbox } from '../ui/autocomplete/autocomplete-listbox';
-import { groupAutocompleteOptions } from '../ui/autocomplete/group-options';
-import { SUGGESTION_MAX_WORDS, suggestionsForTyped } from './need-suggestions';
 import { QueryLengthNote } from './query-length-note';
-import { useSearchBarOptions } from './search-bar';
-
-const GROUPS_FROM_PX = 768;
+import { useNeedSuggestions } from './use-need-suggestions';
 
 export function NeedBox({
   inputId,
@@ -48,30 +41,13 @@ export function NeedBox({
   submitTestId?: string;
   onPick?: (option: AutocompleteOption) => void;
 }): ReactNode {
-  const { t } = useTranslation('common');
-  const grouped = useBreakpoint(GROUPS_FROM_PX);
-  const { options, isLoading } = useSearchBarOptions(value, {
-    maxWords: SUGGESTION_MAX_WORDS,
+  const { comboboxProps, list } = useNeedSuggestions({
+    inputId,
+    value,
+    onChange,
+    onPick,
+    busy,
   });
-  const shown = useMemo(() => {
-    const list = busy ? [] : suggestionsForTyped(options, value);
-    return grouped
-      ? list
-      : list.map((option) => ({ ...option, group: undefined }));
-  }, [busy, grouped, options, value]);
-  const { groups, flatOptions } = useMemo(
-    () => groupAutocompleteOptions(shown),
-    [shown],
-  );
-  const [active, setActive] = useState(-1);
-  const activeIndex = active < flatOptions.length ? active : -1;
-  const listId = `${inputId}-suggestions`;
-  const optionId = (index: number) => `${listId}-option-${index}`;
-  const pick = (option: AutocompleteOption) => {
-    setActive(-1);
-    onChange(option.value);
-    onPick?.(option);
-  };
 
   return (
     <>
@@ -84,30 +60,7 @@ export function NeedBox({
           maxLength={V2_MAX_QUERY_LENGTH}
           aria-describedby={describedBy}
           onChange={(event) => onChange(event.target.value)}
-          role="combobox"
-          aria-expanded={flatOptions.length > 0}
-          aria-controls={flatOptions.length > 0 ? listId : undefined}
-          aria-autocomplete="list"
-          aria-activedescendant={
-            activeIndex >= 0 ? optionId(activeIndex) : undefined
-          }
-          onKeyDown={(event) => {
-            const count = flatOptions.length;
-            if (count > 0 && event.key === 'ArrowDown') {
-              event.preventDefault();
-              setActive((activeIndex + 1) % count);
-            } else if (count > 0 && event.key === 'ArrowUp') {
-              event.preventDefault();
-              setActive(activeIndex <= 0 ? count - 1 : activeIndex - 1);
-            } else if (event.key === 'Escape' && activeIndex >= 0) {
-              event.stopPropagation();
-              setActive(-1);
-            } else if (event.key === 'Enter' && !event.shiftKey) {
-              event.preventDefault();
-              if (activeIndex >= 0) pick(flatOptions[activeIndex]);
-              else event.currentTarget.form?.requestSubmit();
-            }
-          }}
+          {...comboboxProps}
           placeholder={placeholder}
           className={cn(
             'border-control-border focus-visible:ring-primary focus:border-primary block w-full resize-none rounded-lg border bg-white p-3 pr-14 text-base max-sm:min-h-40 shadow-sm outline-none focus:outline-none focus-visible:ring-2 focus-visible:outline-none',
@@ -137,33 +90,7 @@ export function NeedBox({
         </button>
       </div>
       <QueryLengthNote value={value} />
-      <p className="sr-only" role="status">
-        {flatOptions.length > 0
-          ? `${flatOptions.length} suggestions below the search box.`
-          : ''}
-      </p>
-      {(flatOptions.length > 0 || (!busy && isLoading && value.trim())) && (
-        <div data-testid="search-need-suggestions">
-          <AutocompleteListbox
-            id={listId}
-            ref={null}
-            groups={groups}
-            activeIndex={activeIndex}
-            highlightText={value}
-            optionId={optionId}
-            loading={isLoading}
-            loadingLabel={t('autocomplete.loading')}
-            className="mt-1 max-h-72"
-            onListPointerDown={() => undefined}
-            onListMouseLeave={() => setActive(-1)}
-            onOptionMouseDown={(event, option) => {
-              event.preventDefault();
-              pick(option);
-            }}
-            onOptionMouseMove={setActive}
-          />
-        </div>
-      )}
+      {list}
     </>
   );
 }

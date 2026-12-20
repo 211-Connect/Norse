@@ -28,8 +28,15 @@ export function useSearchBarOptions(
   {
     maxWords,
     pickedLabel = null,
-  }: { maxWords?: number; pickedLabel?: string | null } = {},
-): { options: AutocompleteOption[]; isLoading: boolean } {
+    maxPerGroup = MAX_OPTIONS_PER_GROUP,
+    organizationsLast = false,
+  }: {
+    maxWords?: number;
+    pickedLabel?: string | null;
+    maxPerGroup?: number;
+    organizationsLast?: boolean;
+  } = {},
+): { options: AutocompleteOption[]; isLoading: boolean; hasMore: boolean } {
   const appConfig = useAppConfig();
   const { t } = useTranslation('common');
   // Picking writes the option's label into the input, but it is not something
@@ -82,8 +89,12 @@ export function useSearchBarOptions(
   const suggestions = appConfig.suggestions;
   const topics = appConfig.topics;
 
-  const options = useMemo((): AutocompleteOption[] => {
-    if (isSentence) return [];
+  const { options, hasMore } = useMemo((): {
+    options: AutocompleteOption[];
+    hasMore: boolean;
+  } => {
+    const none = { options: [], hasMore: false };
+    if (isSentence) return none;
     const suggestionHeaders = appConfig.search.texts?.suggestionHeaders;
     const suggestionsGroup =
       suggestionHeaders?.suggestions || t('search.suggestions');
@@ -95,20 +106,23 @@ export function useSearchBarOptions(
       suggestionHeaders?.organizations || t('search.organizations');
 
     if (!searchTerm.trim()) {
-      return suggestions.map((option) => ({
-        Icon: SearchIcon,
-        value: option.value,
-        query: option.taxonomies,
-        group: suggestionsGroup,
-        queryType: 'taxonomy',
-      }));
+      return {
+        options: suggestions.map((option) => ({
+          Icon: SearchIcon,
+          value: option.value,
+          query: option.taxonomies,
+          group: suggestionsGroup,
+          queryType: 'taxonomy',
+        })),
+        hasMore: false,
+      };
     }
 
     // Every group is built for the term the API results belong to, so the
     // in-memory groups don't run ahead of the fetched ones and the list
     // changes once per term instead of shifting when the fetch lands.
     if (!settledTerm) {
-      return [];
+      return none;
     }
     const normalizedSearchTerm = settledTerm;
 
@@ -166,14 +180,22 @@ export function useSearchBarOptions(
       : [];
 
     // Organizations first: a name is the most specific match, and as the
-    // last group they ended up below the fold (ISS-2935).
-    const groups = [organizationList, topicList, suggestionList, taxonomyList];
+    // last group they ended up below the fold (ISS-2935). The v2 box puts
+    // them last and keeps every group header in view instead.
+    const groups = organizationsLast
+      ? [topicList, suggestionList, taxonomyList, organizationList]
+      : [organizationList, topicList, suggestionList, taxonomyList];
     const atLeastTwo = groups.filter((list) => list.length).length >= 2;
 
-    return groups.flatMap((list) =>
-      atLeastTwo ? list.slice(0, MAX_OPTIONS_PER_GROUP) : list,
-    );
+    return {
+      options: groups.flatMap((list) =>
+        atLeastTwo ? list.slice(0, maxPerGroup) : list,
+      ),
+      hasMore: atLeastTwo && groups.some((list) => list.length > maxPerGroup),
+    };
   }, [
+    maxPerGroup,
+    organizationsLast,
     suggestions,
     topics,
     taxonomiesDisplay,
@@ -188,7 +210,7 @@ export function useSearchBarOptions(
     isSentence,
   ]);
 
-  return { options, isLoading: isLoadingSuggestions };
+  return { options, isLoading: isLoadingSuggestions, hasMore };
 }
 
 export function SearchBar({
