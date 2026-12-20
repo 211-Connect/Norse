@@ -286,6 +286,8 @@ async function expectCrisisLinks(page: Page) {
   const card = crisisCard(page);
   await expect(card).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
   await expect(card).toBeInViewport();
+  await expect(card.getByTestId('crisis-call-911')).toBeVisible();
+  await expect(card.getByTestId('crisis-call-988')).toBeVisible();
   await expect(card.getByTestId('crisis-call-911')).toHaveAttribute(
     'href',
     'tel:911',

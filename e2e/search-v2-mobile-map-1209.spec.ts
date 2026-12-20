@@ -12,6 +12,7 @@ import {
   LOCALE,
   restingView,
   test,
+  waitForSearchResultsSettled,
 } from './helpers';
 import {
   ASYNC_UI_TIMEOUT_MS,
@@ -196,14 +197,16 @@ test.describe('v2 mobile map view at 390px', () => {
 
   test('11.1 phone results open on List', async ({ page }) => {
     await page.goto(resultsUrl(), { waitUntil: 'domcontentloaded' });
+    await expect(page.getByTestId('resource-link').first()).toBeVisible({
+      timeout: SEARCH_NAV_TIMEOUT_MS,
+    });
+    await waitForSearchResultsSettled(page);
     await expect(
       page
         .getByTestId('results-view-toggle')
         .getByRole('button', { name: 'List' }),
     ).toHaveAttribute('aria-pressed', 'true', { timeout: UI_SHELL_TIMEOUT_MS });
-    await expect(page.getByTestId('resource-link').first()).toBeVisible({
-      timeout: SEARCH_NAV_TIMEOUT_MS,
-    });
+    await expect(page.getByTestId('search-map')).toBeHidden();
   });
 
   test('11.2 a tapped pin shows one popup with number, name, text and See more; tap off closes it', async ({
