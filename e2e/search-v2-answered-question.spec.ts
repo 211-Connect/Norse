@@ -8,6 +8,7 @@ import {
   expectQuestionToChange,
   expectWalkStateKept,
   guide,
+  isLocationRequiredLive,
   isV2SearchEnabled,
   listParam,
   LOCALE,
@@ -24,6 +25,7 @@ import {
   waitForV2Answer,
   WIDTHS,
 } from './helpers';
+import { getCurrentTenant } from './fixtures/tenants';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 /** v2 questions: which one comes, what each answer does, and that it stays answered. */
@@ -283,12 +285,15 @@ test.describe('v2 questions', () => {
     });
 
     for (const name of ['United Way', 'Goodwill', 'Salvation Army']) {
-      test(`2.3 ${name}: a named organization shows results first, no place question`, async ({
+      test(`2.3 ${name}: a named organization shows results first; only a site that requires a place asks for one`, async ({
         page,
       }) => {
         await page.goto(siteUrl(`${LOCALE}/find`));
         await page.getByTestId('landing-input').fill(name);
         await page.getByTestId('landing-submit').click();
+        if (isLocationRequiredLive()) {
+          await pickPlaceInGuide(page, getCurrentTenant().testLocation);
+        }
         await expect(page).toHaveURL(/\/search\?/, nav);
         await expect(locationHeading(page)).toHaveCount(0);
         await expect(page.getByTestId('resource-link').first()).toBeVisible(
