@@ -65,11 +65,20 @@ export function ResourceNameComponent({
         }}
         data-testid="resource-link"
         className={cn(
-          'min-w-0 flex-1 self-center',
+          'min-w-0 flex-1 self-center !no-underline hover:!underline focus-visible:!underline',
           appConfig.featureFlags.enableV2Api && 'text-[1.4375rem] leading-snug',
         )}
       >
-        {rank !== undefined && <span data-testid="result-rank">{rank}. </span>}
+        {rank !== undefined && (
+          <>
+            <span
+              data-testid="result-rank"
+              className="bg-primary text-primary-foreground mr-1.5 inline-flex h-6 min-w-6 items-center justify-center rounded-md px-1 align-text-bottom text-sm font-semibold"
+            >
+              {rank}
+            </span>{' '}
+          </>
+        )}
         {name}
       </Typography>
       {showPinned && (

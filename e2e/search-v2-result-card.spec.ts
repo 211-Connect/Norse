@@ -1,0 +1,71 @@
+import type { Page } from '@playwright/test';
+
+import { baseURL } from '../playwright.config';
+import { getCurrentTenant } from './fixtures/tenants';
+import { expect, LOCALE, test } from './helpers';
+import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
+
+/** The v2 result card: title, rank box, favorite button and detail button. */
+
+const tenant = getCurrentTenant();
+
+async function openResults(page: Page, width: number) {
+  const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
+  const url = new URL(`${LOCALE}/search`, base);
+  url.searchParams.set('query', tenant.broadQuery);
+  url.searchParams.set('query_type', 'text');
+  url.searchParams.set('location', 'Seattle');
+  url.searchParams.set('coords', '-122.3321,47.6062');
+  await page.setViewportSize({ width, height: 900 });
+  await page.goto(url.href);
+  await expect(page.getByTestId('resource-link').first()).toBeVisible({
+    timeout: SEARCH_NAV_TIMEOUT_MS,
+  });
+}
+
+for (const width of [390, 1280]) {
+  test.describe(`at ${width}`, () => {
+    test.beforeEach(async ({ page }) => {
+      test.skip(!tenant.areaSearch, 'v2 tenants only');
+      await openResults(page, width);
+    });
+
+    test('the title has no underline at rest and keeps a focus cue', async ({
+      page,
+    }) => {
+      const title = page.getByTestId('resource-link').first();
+      await expect(title).toHaveCSS('text-decoration-line', 'none');
+      await title.focus();
+      await page.keyboard.press('Shift+Tab');
+      await page.keyboard.press('Tab');
+      await expect(title).toHaveCSS('text-decoration-line', 'underline');
+    });
+
+    test('the rank is a filled box before the title', async ({ page }) => {
+      const rank = page.getByTestId('result-rank').first();
+      await expect(rank).toHaveText('1');
+      await expect(rank).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    });
+
+    test('the favorite button is at the top, clear of the title', async ({
+      page,
+    }) => {
+      const title = page.getByTestId('resource-link').first();
+      const heart = title
+        .locator('..')
+        .getByRole('button', { name: /^Favorite/ });
+      const titleBox = (await title.boundingBox())!;
+      const heartBox = (await heart.boundingBox())!;
+      expect(
+        heartBox.x - (titleBox.x + titleBox.width),
+      ).toBeGreaterThanOrEqual(9.5);
+      expect(Math.abs(heartBox.y - titleBox.y)).toBeLessThanOrEqual(8);
+    });
+
+    test('the detail button reads Details Page', async ({ page }) => {
+      await expect(
+        page.getByRole('link', { name: 'Details Page' }).first(),
+      ).toBeVisible();
+    });
+  });
+}

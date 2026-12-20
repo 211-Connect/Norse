@@ -258,6 +258,11 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      name: 'v2-result-card',
+      testMatch: ['**/search-v2-result-card.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       // Every result on the search map, on every tenant.
       name: 'map-pins',
       testMatch: ['**/search-map-pins.spec.ts'],
