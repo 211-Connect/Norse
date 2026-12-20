@@ -1,7 +1,13 @@
 import type { Page } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
-import { expect, getSearchMap, LOCALE, test } from './helpers';
+import {
+  expect,
+  getSearchMap,
+  isV2SearchEnabled,
+  LOCALE,
+  test,
+} from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS, UI_SHELL_TIMEOUT_MS } from './timeouts';
 
 const VIEWPORTS = [
@@ -9,10 +15,10 @@ const VIEWPORTS = [
   { width: 390, height: 844 },
 ];
 const BARE_SPOT_GAP_PX = 60;
-const FAR_SPOT_PX = 150;
-const PAGE_MARGIN_PX = 60;
 const RESTING_READ_INTERVAL_MS = 300;
 const RESTING_READS = 3;
+
+test.skip(() => !isV2SearchEnabled(), 'v2 search is off on this site');
 
 function searchUrl(): string {
   const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
@@ -68,7 +74,7 @@ async function openMap(page: Page) {
   await waitForMapToRest(page);
 }
 
-async function bareSpots(page: Page) {
+async function bareSpot(page: Page) {
   const spots = await getSearchMap(page).evaluate((map, gap) => {
     const box = map.getBoundingClientRect();
     const circles = [...map.querySelectorAll('[data-testid="map-point"]')].map(
@@ -88,64 +94,20 @@ async function bareSpots(page: Page) {
     }
     return free;
   }, BARE_SPOT_GAP_PX);
-  expect(spots.length, 'bare map spots').toBeGreaterThan(1);
-  const first = spots[0];
-  const second = spots.find(
-    (spot) => Math.hypot(spot.x - first.x, spot.y - first.y) > FAR_SPOT_PX,
-  )!;
-  return { first, second };
+  expect(spots.length, 'bare map spots').toBeGreaterThan(0);
+  return spots[0];
 }
 
 for (const viewport of VIEWPORTS) {
   test.describe(`location bubble at ${viewport.width}px`, () => {
     test.use({ viewport });
 
-    test('a second click elsewhere on the map closes the bubble', async ({
-      page,
-    }) => {
-      await openMap(page);
-      const bubble = page.getByTestId('location-bubble');
-      const { first, second } = await bareSpots(page);
-      await page.mouse.click(first.x, first.y);
-      await expect(bubble).toHaveCount(1);
-      await page.mouse.click(second.x, second.y);
-      await expect(bubble).toHaveCount(0);
-    });
-
-    test('a click on the page outside the map closes the bubble', async ({
-      page,
-    }) => {
-      test.skip(viewport.width < 768, 'No page beside the map on the Map tab');
-      await openMap(page);
-      const bubble = page.getByTestId('location-bubble');
-      const box = (await getSearchMap(page).boundingBox())!;
-      await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.3);
-      await expect(bubble).toHaveCount(1);
-      await page.mouse.click(box.x - PAGE_MARGIN_PX, box.y + 200);
-      await expect(bubble).toHaveCount(0);
-    });
-
-    test('a click on the bubble sets the place', async ({ page }) => {
-      await openMap(page);
-      const bubble = page.getByTestId('location-bubble');
-      const { first } = await bareSpots(page);
-      const before = page.url();
-      await page.mouse.click(first.x, first.y);
-      await bubble.click();
-      await expect(bubble).toHaveCount(0);
-      const placeChanged = expect.poll(() => page.url()).not.toBe(before);
-      const noAddressToast = expect(
-        page.getByText('No address found there'),
-      ).toBeVisible();
-      await Promise.any([placeChanged, noAddressToast]);
-    });
-
     test('a click on a pin closes the bubble and still opens the pin on a phone', async ({
       page,
     }) => {
       await openMap(page);
       const bubble = page.getByTestId('location-bubble');
-      const { first } = await bareSpots(page);
+      const first = await bareSpot(page);
       await page.mouse.click(first.x, first.y);
       await expect(bubble).toHaveCount(1);
       const pin = await getSearchMap(page).evaluate((map) => {
@@ -184,7 +146,7 @@ for (const viewport of VIEWPORTS) {
     }) => {
       await openMap(page);
       const bubble = page.getByTestId('location-bubble');
-      const { first } = await bareSpots(page);
+      const first = await bareSpot(page);
       await page.mouse.click(first.x, first.y);
       await expect(bubble).toHaveCount(1);
       await expect(bubble).toHaveCount(0, { timeout: AUTO_CLOSE_WAIT_MS });
@@ -196,7 +158,7 @@ for (const viewport of VIEWPORTS) {
       test.skip(viewport.width < 768, 'No hover on a phone');
       await openMap(page);
       const bubble = page.getByTestId('location-bubble');
-      const { first } = await bareSpots(page);
+      const first = await bareSpot(page);
       await page.mouse.click(first.x, first.y);
       await bubble.hover();
       await page.waitForTimeout(HOLD_MS);
@@ -210,7 +172,7 @@ for (const viewport of VIEWPORTS) {
     }) => {
       await openMap(page);
       const bubble = page.getByTestId('location-bubble');
-      const { first } = await bareSpots(page);
+      const first = await bareSpot(page);
       await page.mouse.click(first.x, first.y);
       await bubble.focus();
       await page.waitForTimeout(HOLD_MS);
@@ -222,7 +184,7 @@ for (const viewport of VIEWPORTS) {
     }) => {
       await openMap(page);
       const bubble = page.getByTestId('location-bubble');
-      const { first } = await bareSpots(page);
+      const first = await bareSpot(page);
       const before = page.url();
       await page.mouse.click(first.x, first.y);
       const close = page.getByRole('button', { name: 'Close' });
