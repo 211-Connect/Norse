@@ -6,7 +6,6 @@ import {
   cardIds,
   chooseView,
   expect,
-  expectKnownProductFault,
   fetchV2Answer,
   getSearchMap,
   isV2SearchEnabled,
@@ -223,14 +222,7 @@ test.describe('v2 results: Matches and counts (walk 5)', () => {
       const { number } = await readMatches(page);
       const [all] = await readViewOptions(page);
       expect(all.count, 'All results option has a count').toBeGreaterThan(0);
-      await expectKnownProductFault(
-        () =>
-          expect(all.count, 'All results option against the control').toBe(
-            number,
-          ),
-        'known-failures-1218 #6: the All results option shows the loaded count, the control shows the API total',
-        /All results option against the control/,
-      );
+      expect(all.count, 'All results option against the control').toBe(number);
     });
 
     test('5.4 the view that opens follows the All needs rule', async ({
@@ -284,13 +276,8 @@ test.describe('v2 results: Matches and counts (walk 5)', () => {
       await expect
         .poll(async () => (await readMatches(page)).number)
         .toBeGreaterThan(0);
-      await expectKnownProductFault(
-        async () =>
-          expect((await readMatches(page)).view, 'view after one of two').toBe(
-            'All results',
-          ),
-        'known-failures-1218 #7: answering only Food on "food and rent" switches the view to Food (12-14 rule)',
-        /view after one of two[\s\S]*Received: +"Food"/,
+      expect((await readMatches(page)).view, 'view after one of two').toBe(
+        'All results',
       );
     });
 
