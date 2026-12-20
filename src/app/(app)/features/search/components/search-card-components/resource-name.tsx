@@ -45,7 +45,7 @@ export function ResourceNameComponent({
     isInFavoriteList && Boolean(result.onRemoveFromList);
 
   return (
-    <div className="flex flex-row justify-between gap-2">
+    <div className="flex flex-row justify-between gap-2.5">
       <Typography
         variant="heading"
         size="md"
@@ -65,7 +65,7 @@ export function ResourceNameComponent({
         }}
         data-testid="resource-link"
         className={cn(
-          'min-w-0 flex-1 self-center !no-underline hover:!underline focus-visible:!underline',
+          'min-w-0 flex-1 self-start !no-underline hover:!underline focus-visible:!underline',
           appConfig.featureFlags.enableV2Api && 'text-[1.4375rem] leading-snug',
         )}
       >
@@ -91,7 +91,7 @@ export function ResourceNameComponent({
           <Pin className="size-3" aria-hidden="true" />
         </Badge>
       )}
-      <div className="flex flex-shrink-0 items-center print:hidden">
+      <div className="flex flex-shrink-0 items-start print:hidden">
         {canRemoveFromList ? (
           <RemoveFromFavoriteListButton
             serviceAtLocationId={result.id}
