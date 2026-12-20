@@ -172,11 +172,7 @@ test.describe('Language Persistence And Results Button', () => {
     await waitForSearchResultsSettled(page);
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 
-    const availableFilters = await countFilterCheckboxes(page);
-    test.skip(
-      availableFilters === 0,
-      'No facet checkboxes on this topic search in this environment.',
-    );
+    await countFilterCheckboxes(page);
 
     const searchBeforeFilter = new URL(page.url()).search;
     await markFirstNEnabledFilters(page, 1);

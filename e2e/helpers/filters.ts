@@ -42,10 +42,9 @@ export async function countCheckedFilters(page: Page) {
 /** Counts the filter checkboxes once the facets have loaded; 0 when there are none. */
 export async function countFilterCheckboxes(page: Page) {
   const checkboxes = (await openFilters(page)).locator('[role="checkbox"]');
-  await checkboxes
-    .first()
-    .waitFor({ state: 'visible', timeout: UI_SHELL_TIMEOUT_MS })
-    .catch(() => undefined);
+  await expect(checkboxes.first()).toBeVisible({
+    timeout: UI_SHELL_TIMEOUT_MS,
+  });
   return checkboxes.count();
 }
 
