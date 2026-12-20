@@ -8,6 +8,7 @@ import {
   LOCALE,
   test,
   waitForSearchResultsSettled,
+  chooseView,
 } from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS, UI_SHELL_TIMEOUT_MS } from './timeouts';
 
@@ -386,6 +387,7 @@ test.describe('gap 3: the Matches number holds when the control is used', () => 
             .exec((await control.innerText()).replace(/\s+/g, ' '))![1]
             .replaceAll(',', ''),
         );
+      await chooseView(page, 'All results');
       const before = await readNumber();
       expect(before).toBeGreaterThan(0);
 
@@ -506,7 +508,10 @@ for (const viewport of VIEWPORTS) {
         }
         await expectBarInView(page, step);
         if (isPhone) {
-          await page.getByRole('button', { name: 'List' }).click();
+          await page
+            .getByTestId('results-view-toggle')
+            .getByRole('button', { name: 'List' })
+            .click();
           await expectBarHidden(page, step);
         }
       };

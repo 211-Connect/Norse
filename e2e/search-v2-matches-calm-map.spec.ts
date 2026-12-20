@@ -209,6 +209,7 @@ test.describe('v2 results: Matches and counts (walk 5)', () => {
       expect(total, 'needs a search with more than one page').toBeGreaterThan(
         100,
       );
+      await chooseView(page, 'All results');
       await expect
         .poll(async () => (await readMatches(page)).number)
         .toBe(total);
@@ -218,6 +219,7 @@ test.describe('v2 results: Matches and counts (walk 5)', () => {
       page,
     }) => {
       await openV2Results(page, 'food and rent', TWO_KINDS);
+      await chooseView(page, 'All results');
       const { number } = await readMatches(page);
       const [all] = await readViewOptions(page);
       expect(all.count, 'All results option has a count').toBeGreaterThan(0);
