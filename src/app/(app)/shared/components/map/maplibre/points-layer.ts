@@ -118,13 +118,13 @@ const COUNT_IMAGE_RADIUS: ExpressionSpecification = [
   COUNT_RADIUS_PX,
 ];
 
-/** A circle's radius at `zoom`: large enough for its count, once shown. */
-const radiusAt = (zoom: number): ExpressionSpecification | number =>
+/** A circle's radius at `zoom`: once counts show, never under a numbered one. */
+export const radiusAt = (zoom: number): ExpressionSpecification | number =>
   zoom >= COUNTS_MIN_ZOOM
     ? [
         'max',
         valueAt(BASE_RADIUS, zoom),
-        ['case', IS_SHARED, COUNT_IMAGE_RADIUS, 0],
+        ['case', IS_SHARED, COUNT_IMAGE_RADIUS, COUNT_RADIUS_PX],
       ]
     : valueAt(BASE_RADIUS, zoom);
 
