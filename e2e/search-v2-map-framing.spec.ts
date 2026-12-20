@@ -250,8 +250,9 @@ for (const viewport of VIEWPORTS) {
 
       await recenter.click();
       await expect(recenter).toBeHidden();
-      await restingView(page);
-      expectSameBounds(await getSearchMapBounds(page), frame);
+      await expect(async () => {
+        expectSameBounds(await getSearchMapBounds(page), frame);
+      }).toPass({ timeout: ASYNC_UI_TIMEOUT_MS });
     });
   });
 }
@@ -537,6 +538,8 @@ for (const viewport of VIEWPORTS) {
       await page.waitForTimeout(STAYS_STILL_MS);
       expect(await getSearchMapView(page)).toBe(view);
       releaseAnswer.resolve();
+      await waitForSearchResultsSettled(page);
+      await showMapTab(page);
       await expect
         .poll(() => getSearchMapView(page), { timeout: SEARCH_NAV_TIMEOUT_MS })
         .not.toBe(view);

@@ -270,6 +270,7 @@ test.describe('v2 location box', () => {
         const url = new URL(searchUrl());
         url.searchParams.delete('location');
         url.searchParams.delete('coords');
+        await page.context().clearCookies();
         await page.goto(url.href);
         await waitForSearchResultsSettled(page);
         await showMapTab(page);
