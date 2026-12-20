@@ -1,6 +1,6 @@
 import { Info, Loader2 } from 'lucide-react';
 import { MAP_TAP_THROUGH_EVENT } from '@/app/(app)/shared/lib/constants';
-import { type ReactNode, useEffect, useId, useState } from 'react';
+import { type ReactNode, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -9,7 +9,6 @@ import {
   searchRadiusColor,
   SEARCH_REACH_COLOR,
 } from '@/app/(app)/shared/components/map/map-shared';
-import { toCountOnSubtleColor } from '@/app/(app)/shared/components/map/maplibre/points-layer';
 import { cn } from '@/app/(app)/shared/lib/utils';
 
 function LegendPin({ className }: { className: string }) {
@@ -51,30 +50,6 @@ export type MapLegendLocations = {
 
 /** As on the map: the primary halfway to white with a white ring. */
 const PIN_DOT = 'bg-primary/50 ring-[1.5px] ring-white';
-/**
- * A count on a light circle, as on the map: the primary, darkened only as far
- * as 3:1 needs. Read from the theme once mounted; the primary until then.
- */
-function useCountOnSubtleColor() {
-  const [color, setColor] = useState<string>();
-
-  useEffect(() => {
-    const [hue, saturation, lightness] = getComputedStyle(
-      document.documentElement,
-    )
-      .getPropertyValue('--primary')
-      .trim()
-      .split(/\s+/);
-    if (lightness) {
-      setColor(
-        toCountOnSubtleColor(`hsl(${hue}, ${saturation}, ${lightness})`),
-      );
-    }
-  }, []);
-
-  return color;
-}
-
 /** Wide enough for the numbered dot, so every label starts at the same place. */
 function LegendSymbol({ children }: { children: ReactNode }) {
   return <span className="flex w-4 shrink-0 justify-center">{children}</span>;
@@ -166,7 +141,6 @@ export function MapLegend({
   const listId = useId();
   const [isOpen, setIsOpen] = useState(false);
   const label = t('map_legend_label', { defaultValue: 'Map legend' });
-  const countColor = useCountOnSubtleColor();
 
   return (
     <div
@@ -276,16 +250,15 @@ export function MapLegend({
             <LegendSymbol>
               <span
                 className={cn(
-                  'text-primary flex size-4 items-center justify-center rounded-full text-[9px] leading-none font-bold',
+                  'text-primary-foreground flex size-4 items-center justify-center rounded-full text-[9px] leading-none font-bold',
                   PIN_DOT,
                 )}
-                style={countColor ? { color: countColor } : undefined}
               >
                 2
               </span>
             </LegendSymbol>
             {t('map_legend_site', {
-              defaultValue: 'Resources at one address (zoom in)',
+              defaultValue: 'Resources at one address',
             })}
           </li>
         )}

@@ -28,7 +28,7 @@
   "map_legend_user": "Your location",
   "map_legend_search_location": "Search location",
   "map_legend_other": "On another page",
-  "map_legend_site": "Resources at one address (zoom in)",
+  "map_legend_site": "Resources at one address",
   "fold_more_locations_one": "Plus {{count}} more service at a different location",
   "fold_more_locations_other": "Plus {{count}} more services at different locations",
   "fold_more_here_one": "+{{count}} more at this place",

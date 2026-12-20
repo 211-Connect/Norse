@@ -200,3 +200,15 @@ test('once counts show, a single-result dot is as large as a numbered pin', () =
 
   assert.equal(radius(1), radius(2));
 });
+
+test('a shared address is large enough for its count at every zoom', () => {
+  for (const zoom of [3, 6, 11]) {
+    const built = expression.createExpression(radiusAt(zoom));
+    assert.equal(built.result, 'success');
+    const radius = (built.value as { evaluate: Function }).evaluate(
+      { zoom },
+      { type: 'Point', properties: { resources: 2 } },
+    );
+    assert.ok(radius >= 9, `zoom ${zoom}: ${radius}`);
+  }
+});
