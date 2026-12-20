@@ -288,7 +288,8 @@ export async function getResultTitles(
  * search URL on another host (WA's "Holiday Programs" points at production),
  * which leaves the tenant under test and drops the locale prefix.
  */
-const topicSearchLinkSel = 'a[href^="/"][href*="/search"][href*="query="]';
+export const topicSearchLinkSel =
+  'a[href^="/"][href*="/search"][href*="query="]';
 export async function openTopicSearch(page: Page) {
   const directTopicLinks = page.locator(topicSearchLinkSel);
   if ((await directTopicLinks.count()) === 0) {
