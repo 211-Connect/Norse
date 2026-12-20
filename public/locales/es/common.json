@@ -430,5 +430,13 @@
   "v2_hotline_help_988": "988: llame o envíe un texto si no se siente seguro o está en una crisis emocional.",
   "v2_hotline_short_911": "Emergencia",
   "v2_hotline_short_988": "Crisis emocional",
-  "v2_improving_results": "Mejorando sus resultados"
+  "v2_improving_results": "Mejorando sus resultados",
+  "v2_close": "Cerrar",
+  "v2_back": "Atrás",
+  "v2_show_more": "Mostrar más",
+  "v2_show_more_count": "Mostrar más ({{count}})",
+  "v2_none_of_these": "Ninguna de estas",
+  "v2_view_list": "Lista",
+  "v2_view_map": "Mapa",
+  "v2_show_results_as": "Mostrar resultados como"
 }

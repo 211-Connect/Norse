@@ -427,5 +427,13 @@
   "v2_hotline_help_988": "988: call or text if you feel unsafe or in emotional crisis.",
   "v2_hotline_short_911": "Emergency",
   "v2_hotline_short_988": "Emotional crisis",
-  "v2_improving_results": "Improving your results"
+  "v2_improving_results": "Improving your results",
+  "v2_close": "Close",
+  "v2_back": "Back",
+  "v2_show_more": "Show more",
+  "v2_show_more_count": "Show more ({{count}})",
+  "v2_none_of_these": "None of these",
+  "v2_view_list": "List",
+  "v2_view_map": "Map",
+  "v2_show_results_as": "Show results as"
 }

@@ -84,5 +84,6 @@
   "matches_count_other": "{{formatted}} results",
   "matches_label": "Matches",
   "radius_hint_point_any": "Showing services that serve this location, wherever they are based.",
-  "radius_hint_point": "Showing services that serve this location and are based within {{miles}} miles of it."
+  "radius_hint_point": "Showing services that serve this location and are based within {{miles}} miles of it.",
+  "need_tabs_all": "All results"
 }

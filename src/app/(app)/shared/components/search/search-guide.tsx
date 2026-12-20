@@ -134,6 +134,7 @@ export function GuideShell({
   onEscape?: () => boolean;
   innerScroll?: boolean;
 }) {
+  const { t } = useTranslation('common');
   const [top, setTop] = useState(0);
   useLockPageScroll();
   const setGuideOpen = useSetAtom(searchGuideOpenAtom);
@@ -202,8 +203,10 @@ export function GuideShell({
         >
           <X className="size-5 max-sm:hidden" aria-hidden="true" />
           <ArrowLeft className="size-5 sm:hidden" aria-hidden="true" />
-          <span className="sr-only max-sm:hidden">Close</span>
-          <span className="sm:hidden">Back</span>
+          <span className="sr-only max-sm:hidden">
+            {t('v2_close', 'Close')}
+          </span>
+          <span className="sm:hidden">{t('v2_back', 'Back')}</span>
         </DialogClose>
         <SafeExitLink
           testId="guide-quick-exit"

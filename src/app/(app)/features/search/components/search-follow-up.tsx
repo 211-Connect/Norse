@@ -816,7 +816,12 @@ export function SearchRefineQuestion({
       data-testid="show-more-options"
       onClick={() => setShownAllId(question.id)}
     >
-      {hiddenCount > 0 ? `Show more (${hiddenCount})` : 'Show more'}
+      {hiddenCount > 0
+        ? t('v2_show_more_count', {
+            count: hiddenCount,
+            defaultValue: `Show more (${hiddenCount})`,
+          })
+        : t('v2_show_more', 'Show more')}
     </Button>
   );
 
@@ -1034,7 +1039,7 @@ export function SearchRefineQuestion({
                       data-testid="refine-none"
                       onClick={() => answer([], 'none')}
                     >
-                      None of these
+                      {t('v2_none_of_these', 'None of these')}
                     </Button>
                   </div>
                 )}
