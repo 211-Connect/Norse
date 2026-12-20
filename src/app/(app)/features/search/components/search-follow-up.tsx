@@ -806,9 +806,7 @@ export function SearchRefineQuestion({
     );
   }
 
-  const touched =
-    picks.length > 0 && !sameLabels(picks, preselectedLabels(question));
-  const showMore = (hiddenCount > 0 || foldsOther) && !touched && (
+  const showMore = (hiddenCount > 0 || foldsOther) && (
     <Button
       variant="link"
       type="button"
