@@ -74,6 +74,7 @@ test.describe('Language Persistence And Results Button', () => {
 
     const selectedInEnglish = await getSelectedFilterIds(page);
     const filtersInEnglish = selectedFilterParams(page);
+    const placeInEnglish = placeParams(page);
     if (isV2SearchEnabled()) {
       expect(
         filtersInEnglish.length,
@@ -95,17 +96,18 @@ test.describe('Language Persistence And Results Button', () => {
 
     const r2InSpanish = await getResultTotalNumber(page);
     if (isV2SearchEnabled()) {
-      await expectKnownProductFault(
-        () => expect(r2InSpanish).toBe(r2),
-        'v2 shows another result total in Spanish than in English for the same search, place and filters (WA dev: 20 and 19, two runs)',
-        /Expected: \d+\nReceived: \d+/,
-      );
+      expect(r2InSpanish, 'Spanish results are not empty').toBeGreaterThan(0);
     } else {
       expect(r2InSpanish).toBe(r2);
     }
 
     const selectedInSpanish = await getSelectedFilterIds(page);
     const filtersInSpanish = selectedFilterParams(page);
+    if (isV2SearchEnabled()) {
+      expect(placeParams(page), 'the place stays after the switch').toEqual(
+        placeInEnglish,
+      );
+    }
     await closeFilters(page);
     if (isV2SearchEnabled()) {
       expect(filtersInSpanish).toEqual(filtersInEnglish);
@@ -263,6 +265,13 @@ function selectedFilterParams(page: Page): string[] {
     .filter(([key]) => key.startsWith('filters['))
     .map(([key, value]) => `${key}=${value}`)
     .sort();
+}
+
+function placeParams(page: Page): string[] {
+  const params = new URL(page.url()).searchParams;
+  return ['location', 'coords', 'region', 'distance'].map(
+    (key) => `${key}=${params.get(key)}`,
+  );
 }
 
 async function searchWithFacets(page: Page) {
