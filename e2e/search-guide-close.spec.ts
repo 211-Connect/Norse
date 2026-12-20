@@ -1,4 +1,4 @@
-import { expect, isV2SearchEnabled, test } from './helpers';
+import { expect, isV2SearchEnabled, LOCALE, siteUrl, test } from './helpers';
 
 const VIEWPORTS = [
   { name: 'desktop 1280', width: 1280, height: 800 },
@@ -16,7 +16,7 @@ test.describe('Search guide close button', () => {
         width: viewport.width,
         height: viewport.height,
       });
-      await page.goto('/find');
+      await page.goto(siteUrl(`${LOCALE}/find`));
       await page.getByTestId('landing-input').click();
 
       const close = page.getByTestId('guide-close');
@@ -41,4 +41,16 @@ test.describe('Search guide close button', () => {
       await expect(close).toBeHidden();
     });
   }
+
+  test('a click outside the guide closes it at desktop 1280', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(siteUrl(`${LOCALE}/find`));
+    await page.getByTestId('landing-input').click();
+    const close = page.getByTestId('guide-close');
+    await expect(close).toBeVisible();
+    await page.mouse.click(10, 500);
+    await expect(close).toBeHidden();
+  });
 });

@@ -4,6 +4,7 @@ import { baseURL } from '../playwright.config';
 import {
   answerShownQuestion,
   expect,
+  expectKnownProductFault,
   isV2SearchEnabled,
   LOCALE,
   test,
@@ -114,33 +115,35 @@ for (const viewport of [DESKTOP, PHONE]) {
         .getByTestId('question-back')
         .boundingBox())!;
       expect(small.width).toBeLessThanOrEqual(24);
-      test.fail(
-        true,
-        'Known failure, cause not yet named: 9px from the card edge; 12-14 rule says no left padding, the 12-16 card design may replace it',
+      await expectKnownProductFault(
+        () => expect(small.x - card.x).toBeLessThanOrEqual(2),
+        'back-button-left-padding: 9px from the card edge; the 12-14 rule says no left padding, the 12-16 card design may replace it',
+        /Expected:\s+<= 2/,
       );
-      expect(small.x - card.x).toBeLessThanOrEqual(2);
     });
   });
 }
 
-test.describe('v2 Clear answers after Not in a crisis', () => {
-  test.use({ viewport: DESKTOP });
-  test.setTimeout(150_000);
+for (const viewport of [DESKTOP, PHONE]) {
+  test.describe(`v2 Clear answers after Not in a crisis at ${viewport.width}px`, () => {
+    test.use({ viewport });
+    test.setTimeout(150_000);
 
-  test('2.19 the crisis card comes back', async ({ page }) => {
-    await open(page, 'i need food and i want to die');
-    const card = page.getByTestId('crisis-card');
-    await expect(card).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
-    await page.getByTestId('crisis-not-crisis').click();
-    await expect(card).toHaveCount(0, { timeout: SEARCH_NAV_TIMEOUT_MS });
-    await expect(question(page)).toBeVisible({
-      timeout: SEARCH_NAV_TIMEOUT_MS,
+    test('2.19 the crisis card comes back', async ({ page }) => {
+      await open(page, 'i need food and i want to die');
+      const card = page.getByTestId('crisis-card');
+      await expect(card).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      await page.getByTestId('crisis-not-crisis').click();
+      await expect(card).toHaveCount(0, { timeout: SEARCH_NAV_TIMEOUT_MS });
+      await expect(question(page)).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await answerAll(page);
+      await answersBox(page).getByTestId('clear-answers').click();
+      await expect(card).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
     });
-    await answerAll(page);
-    await answersBox(page).getByTestId('clear-answers').click();
-    await expect(card).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
   });
-});
+}
 
 test.describe('v2 quiet question at 390px', () => {
   test.use({ viewport: PHONE });

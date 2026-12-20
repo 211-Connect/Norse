@@ -2,6 +2,7 @@ import { expect, type Locator, type Page } from '@playwright/test';
 
 import { SEARCH_NAV_TIMEOUT_MS } from '../timeouts';
 import { LOCALE } from './navigation';
+import { siteUrl } from './url';
 
 export const WIDTHS = [390, 1280];
 export const TEST_PLACE = 'Tacoma';
@@ -24,14 +25,14 @@ export const listParam = (page: Page, name: string) =>
   searchParam(page, name)?.split(',') ?? [];
 
 export async function openResults(page: Page, query: string) {
-  await page.goto(seattleResultsPath(query));
+  await page.goto(siteUrl(seattleResultsPath(query)));
   await expect(page.getByTestId('resource-link').first()).toBeVisible({
     timeout: SEARCH_NAV_TIMEOUT_MS,
   });
 }
 
 export async function searchFromFind(page: Page, query: string) {
-  await page.goto(`/${LOCALE}/find`);
+  await page.goto(siteUrl(`${LOCALE}/find`));
   await expect(async () => {
     await page.getByTestId('landing-input').fill(query);
     await page.getByTestId('landing-submit').click();

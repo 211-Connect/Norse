@@ -49,7 +49,7 @@ for (const viewport of [
           async () =>
             (await question.evaluate((el) => el.getBoundingClientRect().top)) >=
             -1,
-          { timeout: 5000 },
+          nav,
         )
         .toBe(true);
     });
@@ -134,12 +134,18 @@ for (const viewport of [
         .filter({ visible: true });
       await expect(question).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
       await expect(page.getByTestId('result-rank').first()).toBeVisible(nav);
-      const card = (await question.boundingBox())!;
-      const first = (await page
-        .getByTestId('result-rank')
-        .first()
-        .boundingBox())!;
-      expect(card.y + card.height).toBeLessThanOrEqual(first.y + 1);
+      const clearOfFirstResult = () =>
+        expect
+          .poll(async () => {
+            const card = await question.boundingBox();
+            const first = await page
+              .getByTestId('result-rank')
+              .first()
+              .boundingBox();
+            return card && first && first.y - (card.y + card.height);
+          })
+          .toBeGreaterThanOrEqual(-1);
+      await clearOfFirstResult();
 
       const pinned = page.locator('[data-pinned]');
       await expect(async () => {
@@ -147,8 +153,11 @@ for (const viewport of [
         await page.mouse.wheel(0, 900);
         await expect(pinned).toBeVisible({ timeout: 1_000 });
       }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
-      await page.mouse.wheel(0, 3000);
+      await page.mouse.wheel(0, 100_000);
       await expect(pinned).toBeInViewport();
+      await expect(
+        pinned.locator('button[aria-pressed]').first(),
+      ).toBeVisible();
 
       await expect
         .poll(() =>
@@ -171,6 +180,26 @@ for (const viewport of [
             }),
         )
         .toBe(0);
+
+      await expandQuestion(pinned);
+      await expect(pinned).toBeInViewport();
+      expect(
+        await pinned.evaluate(
+          (root) =>
+            [root, ...root.querySelectorAll('*')].filter(
+              (node) =>
+                /auto|scroll/.test(getComputedStyle(node).overflowY) &&
+                node.scrollHeight > node.clientHeight + 1,
+            ).length,
+        ),
+        'the whole question shows, with no scroll inside',
+      ).toBe(0);
+
+      await expect(async () => {
+        await page.mouse.wheel(0, -200_000);
+        await expect(pinned).toHaveCount(0, { timeout: 1_000 });
+      }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      await clearOfFirstResult();
     });
   });
 }

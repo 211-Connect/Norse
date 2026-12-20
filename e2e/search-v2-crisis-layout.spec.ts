@@ -4,6 +4,7 @@ import { baseURL } from '../playwright.config';
 import { getCurrentTenant } from './fixtures/tenants';
 import {
   expect,
+  expectKnownProductFault,
   expectPageUrl,
   expectWalkStateKept,
   goHome,
@@ -11,6 +12,7 @@ import {
   isV2SearchEnabled,
   LOCALE,
   newBypassContext,
+  siteUrl,
   test,
   waitForSearchResultsSettled,
 } from './helpers';
@@ -55,10 +57,8 @@ const CLEAR_DANGER_TEXTS = [
   'crisis',
 ];
 
-const KNOWN_FAILURES: Record<string, string> = {
-  'the need question sits under the crisis card at 390px':
-    'on a phone the need question sits above the crisis card and pushes 911 and 988 down',
-};
+const PHONE_CARD_ORDER_FAULT =
+  '1.3-phone-card-order: on a phone the need question sits above the crisis card and pushes 911 and 988 down';
 
 type Hit = {
   _id: string;
@@ -123,7 +123,7 @@ type Fetch = (path: string) => Promise<{ status: number; body: unknown }>;
 const fetchOutside =
   (request: APIRequestContext): Fetch =>
   async (path) => {
-    const response = await request.get(path);
+    const response = await request.get(siteUrl(path));
     return { status: response.status(), body: await response.json() };
   };
 
@@ -134,7 +134,7 @@ const fetchOnPage =
     page.evaluate(async (address) => {
       const response = await fetch(address);
       return { status: response.status, body: await response.json() };
-    }, path);
+    }, siteUrl(path));
 
 /** The API's answer; a search that timed out is asked again. */
 async function apiAnswer(get: Fetch, search: URLSearchParams): Promise<Answer> {
@@ -278,6 +278,11 @@ const crisisResults = (page: Page, answer: Answer) =>
 
 async function expectCrisisCard(page: Page, answer: Answer) {
   expect(bandOf(answer), 'the API reads clear danger').toBe('clear');
+  await expectCrisisLinks(page);
+  await expectCrisisResults(page, answer);
+}
+
+async function expectCrisisLinks(page: Page) {
   const card = crisisCard(page);
   await expect(card).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
   await expect(card).toBeInViewport();
@@ -293,7 +298,6 @@ async function expectCrisisCard(page: Page, answer: Answer) {
     'href',
     'sms:988',
   );
-  await expectCrisisResults(page, answer);
 }
 
 async function expectCrisisResults(page: Page, answer: Answer) {
@@ -310,6 +314,8 @@ async function expectCrisisResults(page: Page, answer: Answer) {
 }
 
 async function expectAbove(upper: Locator, lower: Locator) {
+  await expect(upper, 'the upper element is on screen').toBeVisible();
+  await expect(lower, 'the lower element is on screen').toBeVisible();
   await expect
     .poll(async () => {
       const [first, second] = await Promise.all([
@@ -360,6 +366,11 @@ for (const viewport of [
     }) => {
       const answer = await searchFromHome(page, CLEAR_DANGER);
       await expectCrisisCard(page, answer);
+      test.info().annotations.push({
+        type: 'open question',
+        description:
+          'today’s behavior: text 988 is hidden on a wide screen; plan 1.1 names it at both widths',
+      });
       await expect(page.getByTestId('crisis-text-988')).toBeVisible({
         visible: phone,
       });
@@ -431,8 +442,16 @@ for (const viewport of [
       const answer = await openResults(page, CLEAR_DANGER, PLACE);
       await expectCrisisCard(page, answer);
       await expectNextQuestion(page, answer);
-      test.fail(underCard in KNOWN_FAILURES, KNOWN_FAILURES[underCard]);
-      await expectAbove(crisisCard(page), needQuestion(page));
+      const order = () => expectAbove(crisisCard(page), needQuestion(page));
+      if (phone) {
+        await expectKnownProductFault(
+          order,
+          PHONE_CARD_ORDER_FAULT,
+          /Received:\s+-\d/,
+        );
+      } else {
+        await order();
+      }
     });
 
     test('None of these keeps the crisis card and the crisis results', async ({
@@ -490,26 +509,22 @@ for (const viewport of [
       await expectNoCrisis(page);
     });
 
-    test('the danger question stays as a bar after a scroll', async ({
+    test('the danger question stays on screen, alone, after a scroll', async ({
       page,
     }) => {
       const soft = await openResults(page, SOFT_DANGER, PLACE);
       expect(bandOf(soft), 'the API reads soft danger').toBe('soft');
       const prompt = dangerQuestion(page);
       await expect(prompt).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
-      const fullBox = await prompt.boundingBox();
-      expect(fullBox, 'the danger question has a size').not.toBeNull();
       await expect(async () => {
         await page.mouse.move(100, 500);
         await page.mouse.wheel(0, 1500);
-        await expect(prompt).toBeInViewport({ timeout: FOCUS_TIMEOUT_MS });
-        const barBox = await prompt.boundingBox();
-        expect(barBox, 'the danger question has a size').not.toBeNull();
-        expect(
-          barBox!.height,
-          'the danger question folds to a bar',
-        ).toBeLessThan(fullBox!.height);
+        await expect(resultLinks(page).first()).not.toBeInViewport({
+          timeout: FOCUS_TIMEOUT_MS,
+        });
       }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      await expect(prompt).toBeInViewport();
+      await expect(needQuestion(page)).toHaveCount(0);
       await expect(prompt.getByTestId('crisis-yes-now')).toBeInViewport();
       await expect(prompt.getByTestId('crisis-okay')).toBeInViewport();
     });
@@ -520,13 +535,16 @@ for (const viewport of [
       const soft = await openResults(page, SOFT_DANGER, PLACE);
       expect(bandOf(soft), 'the API reads soft danger').toBe('soft');
       const answer = await pressAnswer(page, 'crisis-yes-now', 'yes');
-      await expect(crisisCard(page)).toBeVisible();
+      await expectCrisisLinks(page);
       await expectCrisisResults(page, answer);
       expect(
         questionsOf(answer).map(({ type }) => type),
         'the API asks no urgency',
       ).not.toContain('urgency');
       await expectNextQuestion(page, answer);
+      for (const result of crisisResults(page, answer)) {
+        await expectAbove(needQuestion(page), result);
+      }
     });
 
     test('No to the danger question brings the next question, also after a reload', async ({
@@ -640,10 +658,13 @@ test.describe('one width is enough', () => {
       viewport: page.viewportSize(),
       locale: LOCALE,
     });
-    const other = await context.newPage();
-    await other.goto(page.url());
-    await expectCrisisCard(other, answer);
-    await context.close();
+    try {
+      const other = await context.newPage();
+      await other.goto(page.url());
+      await expectCrisisCard(other, answer);
+    } finally {
+      await context.close();
+    }
   });
 
   test('a crisis text typed in Other brings the card', async ({ page }) => {

@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 import { baseURL } from '../playwright.config';
 import {
   expect,
+  guide,
   isLocationRequiredLive,
   isV2SearchEnabled,
   LOCALE,
@@ -35,8 +36,9 @@ for (const width of [390, 1280]) {
       await expect(locationHeading(page)).toBeVisible({
         timeout: SEARCH_NAV_TIMEOUT_MS,
       });
-      await expect(page.getByText('Not now', { exact: true })).toHaveCount(0);
-      await expect(page.getByText('Skip question')).toHaveCount(0);
+      await expect(
+        page.getByRole('button', { name: /skip|not now/i }),
+      ).toHaveCount(1);
       const skip = page.getByTestId('guide-see-results');
       await expect(skip).toHaveText('Skip to results');
       await skip.click();
@@ -51,6 +53,35 @@ for (const width of [390, 1280]) {
       });
       await expect(locationHeading(page)).toHaveCount(0);
     });
+
+    for (const typed of ['Tacoma', '98101', '400 Broad St Seattle']) {
+      test(`2.4 a picked suggestion for ${typed} sets the place and goes on`, async ({
+        page,
+      }) => {
+        await openFind(page, 'food');
+        await expect(locationHeading(page)).toBeVisible({
+          timeout: SEARCH_NAV_TIMEOUT_MS,
+        });
+        await locationField(page).fill(typed);
+        const option = page.getByRole('option').filter({ visible: true });
+        await expect(option.first()).toContainText(typed.split(' ')[0]!, {
+          timeout: SEARCH_NAV_TIMEOUT_MS,
+        });
+        await option.first().click();
+        await expect(locationHeading(page)).toHaveCount(0, {
+          timeout: SEARCH_NAV_TIMEOUT_MS,
+        });
+        await expect(
+          guide(page)
+            .getByRole('group')
+            .or(page.getByTestId('resource-link'))
+            .first(),
+        ).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+        await expect(page).toHaveURL(/[?&]coords=/, {
+          timeout: SEARCH_NAV_TIMEOUT_MS,
+        });
+      });
+    }
 
     test('a site that requires a location offers no Skip to results', async ({
       page,
