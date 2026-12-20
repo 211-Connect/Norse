@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
+import { getCurrentTenant } from './fixtures/tenants';
 import {
   expect,
   getSearchMap,
@@ -25,7 +26,7 @@ const PAGE_SIZE = 25;
 const TARGET_PAGE = 3;
 const MIN_PIN_SPACING_PX = 14;
 const MAP_EDGE_PX = 60;
-const PERSON = [-122.3599, 47.6405];
+const person = getCurrentTenant().areaSearch?.address;
 
 type Pin = {
   id: string;
@@ -39,8 +40,9 @@ function searchUrl(): string {
   const url = new URL(`${LOCALE}/search`, base);
   url.searchParams.set('query', 'food');
   url.searchParams.set('query_type', 'text');
-  url.searchParams.set('location', '2453 1st Ave W');
-  url.searchParams.set('coords', PERSON.join());
+  expect(person?.coords, 'the site fixture has a located place').toBeDefined();
+  url.searchParams.set('location', person!.typed);
+  url.searchParams.set('coords', person!.coords!.join());
   return url.href;
 }
 
