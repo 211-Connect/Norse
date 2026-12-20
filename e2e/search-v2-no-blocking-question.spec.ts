@@ -1,0 +1,51 @@
+import { baseURL } from '../playwright.config';
+import { getCurrentTenant } from './fixtures/tenants';
+import { expect, LOCALE, test } from './helpers';
+import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
+
+/** No need question stands before the results; only the place question does. */
+
+const tenant = getCurrentTenant();
+/** Broad enough that the API marks its need question 'before results'. */
+const BROAD_NEED = 'housing';
+
+function findUrl(params: Record<string, string>) {
+  const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
+  const url = new URL(`${LOCALE}/find`, base);
+  url.searchParams.set('query', BROAD_NEED);
+  url.searchParams.set('query_type', 'text');
+  for (const [key, value] of Object.entries(params)) {
+    url.searchParams.set(key, value);
+  }
+  return url.href;
+}
+
+for (const width of [390, 1280]) {
+  test.describe(`at ${width}`, () => {
+    test.beforeEach(async ({ page }) => {
+      test.skip(!tenant.areaSearch, 'v2 tenants only');
+      await page.setViewportSize({ width, height: 900 });
+    });
+
+    test('a search with a place goes to the results with no stop', async ({
+      page,
+    }) => {
+      await page.goto(
+        findUrl({ location: 'Seattle', coords: '-122.3321,47.6062' }),
+      );
+      await expect(page).toHaveURL(/\/search\?/, {
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await expect(page.getByTestId('resource-link').first()).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+    });
+
+    test('a search with no place still asks where to look', async ({ page }) => {
+      await page.goto(findUrl({}));
+      await expect(page.getByText('Where should we look?')).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+    });
+  });
+}

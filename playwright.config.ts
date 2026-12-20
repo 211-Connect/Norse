@@ -273,6 +273,11 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      name: 'v2-no-blocking-question',
+      testMatch: ['**/search-v2-no-blocking-question.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       name: 'v2-result-card',
       testMatch: ['**/search-v2-result-card.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },

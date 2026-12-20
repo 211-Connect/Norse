@@ -43,6 +43,7 @@ import {
 } from '@/app/(app)/features/search/components/search-follow-up';
 import { useNavigateAiSearch } from '@/app/(app)/features/search/hooks';
 import {
+  canonicalType,
   guideQuestionOf,
   totalOf,
   useAnswerBack,
@@ -416,7 +417,8 @@ export function SearchGuideFromUrl({
         hasQuestions,
         requireLocation,
       }));
-  const question = v2 && !showLocation ? v2 : undefined;
+  const question =
+    v2 && !showLocation && canonicalType(v2.type) !== 'need' ? v2 : undefined;
   const card = question ? toCardQuestion(question) : undefined;
   const style = card ? QUESTION_STYLES[card.type ?? 'subtle'] : undefined;
   const isPending = isFetching || isWriting;
