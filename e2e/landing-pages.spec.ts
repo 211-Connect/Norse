@@ -1,14 +1,17 @@
 import type { Page } from '@playwright/test';
 
 import {
+  type TenantKey,
   getCurrentTenant,
   getCurrentTenantEnv,
+  getCurrentTenantKey,
   getLandingPagesFixtureForCurrentTenant,
 } from './fixtures/tenants';
 import {
   type LandingLevel,
   collectSiteErrors,
   expect,
+  expectKnownProductFault,
   expectPageUrl,
   expectV2Results,
   findListedLandingPages,
@@ -25,7 +28,12 @@ import {
   topicSearchLinkSel,
   waitForSearchResultsSettled,
 } from './helpers';
-import { PAGE_LOAD_TIMEOUT_MS, UI_SHELL_TIMEOUT_MS } from './timeouts';
+import {
+  PAGE_LOAD_TIMEOUT_MS,
+  PRESENCE_PROBE_TIMEOUT_MS,
+  SEARCH_NAV_TIMEOUT_MS,
+  UI_SHELL_TIMEOUT_MS,
+} from './timeouts';
 
 /**
  * SEO landing pages (docs/landing-pages.md): a topic's state, county and city
@@ -199,6 +207,12 @@ test.describe('Landing pages', () => {
   });
 });
 
+/** Taxonomy code of a home topic that leads to an empty search. */
+const KNOWN_EMPTY_TOPIC: Partial<Record<TenantKey, string>> = {
+  WA: 'HH-0500.2500-250',
+  DUPAGE: 'HH-0500.2500-250',
+};
+
 const VIEWPORTS = [
   { name: 'phone', width: 390, height: 844 },
   { name: 'computer', width: 1280, height: 800 },
@@ -231,7 +245,19 @@ async function hrefsOf(links: ReturnType<Page['locator']>) {
   return [...new Set(hrefs)];
 }
 
+/** At rest the results page shows a phone icon; a tap on it lists the lines. */
 async function expectEmergencyNumbers(page: Page) {
+  const link911 = page.locator('a[href="tel:911"]').filter({ visible: true });
+  const phone = page.getByTestId('emergency-phone').filter({ visible: true });
+  await expect(link911.or(phone).first(), 'a way to call 911').toBeVisible({
+    timeout: UI_SHELL_TIMEOUT_MS,
+  });
+  await expect(async () => {
+    if ((await link911.count()) === 0) await phone.click();
+    await expect(link911.first()).toBeVisible({
+      timeout: PRESENCE_PROBE_TIMEOUT_MS,
+    });
+  }).toPass({ timeout: UI_SHELL_TIMEOUT_MS });
   for (const number of ['911', '988']) {
     await expect(
       page.locator(`a[href="tel:${number}"]`).filter({ visible: true }).first(),
@@ -290,12 +316,26 @@ test.describe('v2 home and topics', () => {
         timeout: PAGE_LOAD_TIMEOUT_MS,
         waitUntil: 'domcontentloaded',
       });
-      await expectV2Results(page, testLocation).catch(() => failed.push(href));
+      await expectV2Results(page, testLocation).catch(async () => {
+        const empty = await page.getByTestId('no-results-card').isVisible();
+        failed.push(`${href} (${empty ? 'no results' : 'did not load'})`);
+      });
     }
+    const emptyTopic = KNOWN_EMPTY_TOPIC[getCurrentTenantKey()];
+    const isKnown = (failure: string) =>
+      !!emptyTopic && failure.includes(emptyTopic);
+    const message = `topic links without v2 results, of ${hrefs.length}`;
     expect(
-      failed,
-      `topic links without v2 results, of ${hrefs.length}`,
+      failed.filter((failure) => !isKnown(failure)),
+      message,
     ).toEqual([]);
+    if (emptyTopic) {
+      await expectKnownProductFault(
+        () => expect(failed, message).toEqual([]),
+        'the GED Classes topic link finds nothing near the site',
+        /GED%20Classes&query_type=taxonomy \(no results\)/,
+      );
+    }
   });
 
   test('every call and text link on home has a number', async ({ page }) => {
@@ -367,15 +407,18 @@ test.describe('v2 landing pages', () => {
       test('the search box starts a new v2 search', async ({ page }) => {
         await openLandingPage(page, 'city');
         const input = page.getByTestId('search-inline-input').first();
-        await input.click();
-        await input.fill(broadQuery);
-        await input.press('Enter');
-        await expectPageUrl(
-          page,
-          (url) =>
-            isSearchSubmittedUrl(url) &&
-            url.searchParams.get('query') === broadQuery,
-        );
+        // Text typed before the box is live is replaced by the page's search.
+        await expect(async () => {
+          await input.click();
+          await input.fill(broadQuery);
+          await input.press('Enter');
+          await expect(page).toHaveURL(
+            (url) =>
+              isSearchSubmittedUrl(url) &&
+              url.searchParams.get('query') === broadQuery,
+            { timeout: PRESENCE_PROBE_TIMEOUT_MS },
+          );
+        }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
         await expectV2Results(page, testLocation);
       });
     });
