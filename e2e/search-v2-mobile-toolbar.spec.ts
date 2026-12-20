@@ -11,6 +11,7 @@ import {
   LOCALE,
   openV2Results,
   readMatches,
+  readViewOptions,
   resultCards,
   SEATTLE_ADDRESS,
   siteUrl,
@@ -175,8 +176,10 @@ async function firstHit(page: Page): Promise<V2Hit> {
 }
 
 async function openFirstCard(page: Page) {
-  await cardText(page).click();
-  await expect(openDetails(page)).toHaveCount(1);
+  await expect(async () => {
+    if ((await openDetails(page).count()) === 0) await cardText(page).click();
+    await expect(openDetails(page)).toHaveCount(1, { timeout: 2_000 });
+  }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
 }
 
 async function tickFirstFilter(page: Page) {
@@ -270,7 +273,10 @@ test.describe('v2 results: cards and toolbar (walk 6)', () => {
         await expect
           .poll(async () => (await readMatches(page)).view)
           .toBe('Food');
-        const total = (await fetchV2Answer(page)).search.hits.total.value;
+        const total = (await readViewOptions(page)).find(
+          (option) => option.name === 'Food',
+        )!.count;
+        expect(total, 'the Food view has results').toBeGreaterThan(0);
         await expect
           .poll(async () => (await readMatches(page)).number)
           .toBe(total);
