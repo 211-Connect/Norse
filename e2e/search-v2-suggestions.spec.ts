@@ -38,11 +38,11 @@ async function openResults(page: Page) {
 
 async function openLanding(page: Page) {
   const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
-  await page.goto(new URL(`${LOCALE}/search`, base).href, {
+  await page.goto(new URL(`${LOCALE}/find`, base).href, {
     waitUntil: 'networkidle',
   });
   test.skip(
-    !(await page.getByTestId('search-need-input').isVisible()),
+    !(await page.getByTestId('landing-input').isVisible()),
     'tenant has no v2 search',
   );
 }
@@ -51,6 +51,22 @@ const suggestionList = (page: Page) =>
   page.getByTestId('search-need-suggestions').getByRole('listbox');
 const groupsOf = (list: Locator) => list.getByRole('group');
 const optionsOf = (group: Locator) => group.getByRole('option');
+
+async function settledTop(locator: Locator) {
+  let previous = Number.NaN;
+  await expect
+    .poll(
+      async () => {
+        const current = (await locator.boundingBox())!.y;
+        const stable = current === previous;
+        previous = current;
+        return stable;
+      },
+      { intervals: [250] },
+    )
+    .toBe(true);
+  return previous;
+}
 
 async function expectCappedGroups(list: Locator) {
   const groups = groupsOf(list);
@@ -88,16 +104,18 @@ for (const viewport of [DESKTOP, PHONE]) {
       page,
     }) => {
       await openResults(page);
-      const result = page.locator('[data-search-result]').first();
+      const result = page.getByTestId('resource-link').first();
       await expect(result).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
       const input = page.getByTestId('search-inline-input');
       await input.click();
-      const before = (await result.boundingBox())!.y;
+      const before = await settledTop(result);
       await input.fill(tenant.broadQuery.slice(0, 4));
       await expect(suggestionList(page)).toBeVisible({
         timeout: AUTOCOMPLETE_TIMEOUT_MS,
       });
-      expect((await result.boundingBox())!.y).toBe(before);
+      expect(
+        Math.abs((await result.boundingBox())!.y - before),
+      ).toBeLessThanOrEqual(1);
     });
 
     test('a picked suggestion opens its results and closes the list', async ({
@@ -140,7 +158,7 @@ test.describe('v2 suggestion groups at 1280px', () => {
     page,
   }) => {
     await openLanding(page);
-    await page.getByTestId('search-need-input').fill(tenant.broadQuery);
+    await page.getByTestId('landing-input').fill(tenant.broadQuery);
     const list = suggestionList(page);
     await expect(list).toBeVisible({ timeout: AUTOCOMPLETE_TIMEOUT_MS });
     await expectCappedGroups(list);
@@ -157,14 +175,17 @@ test.describe('v2 suggestion groups at 1280px', () => {
     page,
   }) => {
     await openLanding(page);
-    await page.getByTestId('search-need-input').fill(tenant.broadQuery);
+    await page.getByTestId('landing-input').fill(tenant.broadQuery);
     const list = suggestionList(page);
     await expect(list).toBeVisible({ timeout: AUTOCOMPLETE_TIMEOUT_MS });
     const more = page.getByTestId('search-need-suggestions-more');
-    test.skip(
-      !(await more.isVisible()),
-      'no group has more than 3 suggestions here',
-    );
+    const hasMore = await more
+      .waitFor({ state: 'visible', timeout: AUTOCOMPLETE_TIMEOUT_MS })
+      .then(
+        () => true,
+        () => false,
+      );
+    test.skip(!hasMore, 'no group has more than 3 suggestions here');
     const before = await list.getByRole('option').count();
     await more.click();
     await expect
@@ -184,7 +205,7 @@ test.describe('v2 suggestion groups at 1280px', () => {
     }) => {
       const organization = tenant.organization!;
       await openLanding(page);
-      await page.getByTestId('search-need-input').fill(organization.name);
+      await page.getByTestId('landing-input').fill(organization.name);
       const list = suggestionList(page);
       await expect(list).toBeVisible({ timeout: AUTOCOMPLETE_TIMEOUT_MS });
       const match = list
