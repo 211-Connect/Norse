@@ -246,10 +246,6 @@ test.describe('v2 location box', () => {
         await clearButton(page).click();
         await expect(field(page)).toHaveValue('');
         await field(page).press('Enter');
-        test.fail(
-          true,
-          'Known failure 4.5 (step fix-empty-place-enter, d2612-506e): after the X, Enter on the empty box keeps the old place instead of searching anywhere',
-        );
         await expect
           .poll(() => param(page, 'coords'), { timeout: SEARCH_NAV_TIMEOUT_MS })
           .toBeNull();

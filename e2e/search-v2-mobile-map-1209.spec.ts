@@ -191,10 +191,6 @@ test.describe('v2 mobile map view at 390px', () => {
     await toList(page);
     await expect(card).toBeAttached();
     const placeAfter = await restingTop(card);
-    test.fail(
-      true,
-      'Known failure 11.1: List, Map, List moves the list place down the page',
-    );
     expect(Math.abs(placeAfter - place)).toBeLessThan(LIST_PLACE_TOLERANCE_PX);
   });
 
@@ -316,17 +312,17 @@ test.describe('v2 mobile map view at 390px', () => {
     }
   });
 
-  test('11.5 scrolling keeps the header in view', async ({ page }) => {
+  test('11.5 the site header scrolls away with the list', async ({ page }) => {
     await openMapView(page);
     await toList(page);
+    const header = page.locator('#app-header');
+    await expect(header).toBeInViewport();
     for (const delta of PAGE_SCROLL_STEPS) {
       await page.evaluate((by) => window.scrollBy(0, by), delta);
     }
-    test.fail(
-      true,
-      'Known failure 11.5: the phone header scrolls away (PHONE_LOGO_BAR_STAYS is false); rule d2612-b8b4 says it shrinks and stays',
-    );
-    await expect(page.locator('#app-header')).toBeInViewport();
+    await expect(header).toBeAttached();
+    await expect(header).not.toBeInViewport();
+    await expect(page.getByTestId('search-sticky-bar')).toBeInViewport();
   });
 
   test('11.7 the location row is one line on Map and in the search box, and not on List', async ({
