@@ -144,6 +144,7 @@ export function SearchInlineBox({
   const closeSearch = useCallback(() => setSearchOpened(false), []);
   useOnPointerDownOutside(rootRef, closeSearch, {
     active: searchOpened,
+    events: ['click'],
     keepSelector: '[data-dismiss-keep], [role="listbox"]',
   });
   useEffect(() => {

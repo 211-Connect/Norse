@@ -41,7 +41,6 @@ export function CardOpenButton({
       className="text-primary min-h-6 self-start text-sm font-semibold underline-offset-2 opacity-0 group-hover:opacity-100 hover:underline focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
       aria-expanded={isOpen}
       aria-controls={isOpen ? detailsIdOf(cardId) : undefined}
-      aria-label={`${text}: ${name}`}
       onClick={(event) => {
         const button = event.currentTarget;
         keepInPlace(
@@ -53,6 +52,7 @@ export function CardOpenButton({
     >
       <span className="[@media(hover:none)]:hidden">{text}</span>
       <span className="hidden [@media(hover:none)]:inline">{touchText}</span>
+      <span className="sr-only">: {name}</span>
     </button>
   );
 }
