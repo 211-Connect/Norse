@@ -150,3 +150,16 @@ export function suggestionPickChanges(option: {
     organization_id: option.organizationId || null,
   };
 }
+
+export function emptyPlaceEnter({
+  typed,
+  highlighted,
+  requireLocation,
+}: {
+  typed: string;
+  highlighted: boolean;
+  requireLocation: boolean;
+}): 'ignore' | 'ask' | 'anywhere' {
+  if (typed.trim() || highlighted) return 'ignore';
+  return requireLocation ? 'ask' : 'anywhere';
+}

@@ -23,7 +23,10 @@ import {
   canSubmitSearch,
   hasSavedLocation,
 } from '@/app/(app)/features/search/v2/guide-rules';
-import { CLEAR_LOCATION_CHANGES } from '@/app/(app)/features/search/v2/landing';
+import {
+  CLEAR_LOCATION_CHANGES,
+  emptyPlaceEnter,
+} from '@/app/(app)/features/search/v2/landing';
 import { TypedTownLineView } from '@/app/(app)/features/search/components/typed-town-line';
 import {
   useV2Navigate,
@@ -248,6 +251,23 @@ export function SearchInlineBox({
       document.getElementById(LOCATION_INPUT_ID)?.focus(),
     );
   };
+  const enterOnPlaceBox = (event: React.KeyboardEvent) => {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement)) return;
+    const action = emptyPlaceEnter({
+      typed: input.value,
+      highlighted: input.hasAttribute('aria-activedescendant'),
+      requireLocation,
+    });
+    if (action === 'ignore') return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (action === 'ask') return setLocationError(true);
+    if (params?.get('location') || params?.get('coords')) {
+      write(CLEAR_LOCATION_CHANGES, 'replace');
+    }
+    closeLocation();
+  };
   useOnPointerDownOutside(locationRef, leaveLocation, {
     active: editingLocation,
     events: POINTER_OR_SCROLL_EVENTS,
@@ -363,6 +383,7 @@ export function SearchInlineBox({
               );
             }}
             onKeyDownCapture={(event) => {
+              if (event.key === 'Enter') return enterOnPlaceBox(event);
               if (event.key !== 'Escape') return;
               event.stopPropagation();
               dropClearedLocation();

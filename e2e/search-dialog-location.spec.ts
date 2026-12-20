@@ -412,3 +412,42 @@ test.describe('Search dialog location: navigation params + Enter-while-pending',
     expect(cookieNames).not.toContain('user-pref-coords');
   });
 });
+
+for (const viewport of [
+  { width: 1280, height: 900 },
+  { width: 390, height: 844 },
+]) {
+  test.describe(`Search dialog and the browser's Back at ${viewport.width}px`, () => {
+    test.use({ viewport });
+
+    test('Back closes the dialog and stays on the page', async ({ page }) => {
+      await goHome(page);
+      const home = page.url();
+      await openDialogFromSearchTrigger(page);
+      await page.goBack();
+      await expectSearchDialogDismissed(page);
+      expect(page.url()).toBe(home);
+    });
+
+    test('closing the dialog, or searching from it, leaves no extra Back step', async ({
+      page,
+    }) => {
+      await goHome(page);
+      const home = page.url();
+      await openDialogFromSearchTrigger(page);
+      await page.keyboard.press('Escape');
+      await expectSearchDialogDismissed(page);
+      await openDialogFromSearchTrigger(page);
+      await page.locator('#search-input').fill('food pantry');
+      await page.locator('#search-input').press('Enter');
+      await page.waitForURL(/\/(search|find)\?/, {
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await page.goBack();
+      await expect(page).toHaveURL(home);
+      await expectSearchDialogDismissed(page);
+      await page.goBack();
+      await expect(page).toHaveURL('about:blank');
+    });
+  });
+}
