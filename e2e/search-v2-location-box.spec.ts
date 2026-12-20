@@ -6,6 +6,7 @@ import {
   expect,
   getSearchMap,
   getSearchMapBounds,
+  isLocationRequiredLive,
   isPlaceInMapView,
   isV2SearchEnabled,
   LOCALE,
@@ -129,6 +130,12 @@ test.describe('v2 location box', () => {
         ).length;
       });
       expect(otherLines).toBe(0);
+      await expect(sentence(page)).toHaveText(/^\s*Results serving/);
+      await sentence(page).getByRole('button').click();
+      await expect(field(page)).toBeVisible();
+      await field(page).press('Escape');
+      await sentence(page).getByRole('combobox').click();
+      await expect(page.getByRole('option').first()).toBeVisible();
     });
   }
 
@@ -241,11 +248,20 @@ test.describe('v2 location box', () => {
         await field(page).press('Enter');
         test.fail(
           true,
-          'Known failure 4.5: after the X, Enter on the empty box keeps the old place instead of searching anywhere',
+          'Known failure 4.5 (step fix-empty-place-enter, d2612-506e): after the X, Enter on the empty box keeps the old place instead of searching anywhere',
         );
         await expect
           .poll(() => param(page, 'coords'), { timeout: SEARCH_NAV_TIMEOUT_MS })
           .toBeNull();
+      });
+
+      test('4.5 one Delete clears the selected place', async ({ page }) => {
+        await showMapTab(page);
+        await openButton(page).click();
+        await field(page).click();
+        await expect(field(page)).toHaveValue(START.location);
+        await field(page).press('Delete');
+        await expect(field(page)).toHaveValue('');
       });
 
       test('4.5 a search with no place offers "Add your location" on the map', async ({
@@ -269,9 +285,8 @@ test.describe('v2 location box', () => {
         await expect
           .poll(() => param(page, 'coords'), { timeout: SEARCH_NAV_TIMEOUT_MS })
           .toBeNull();
-        await expect(page.getByTestId('map-location-card')).toContainText(
-          /everywhere/i,
-        );
+        await expect(sentence(page)).toContainText(/everywhere/i);
+        await expect(sentence(page)).not.toContainText(START.location);
       });
     });
   }
@@ -365,15 +380,12 @@ test.describe('v2 location question and popup', () => {
   test('the results question suggests places and takes a pick', async ({
     page,
   }) => {
+    test.skip(!isLocationRequiredLive(), 'tenant does not require a location');
     await page.goto(
       urlOf('search', { query: tenant.broadQuery, query_type: 'text' }),
     );
     const question = page.getByTestId('results-place-step');
-    const shown = await question
-      .waitFor({ timeout: UI_SHELL_TIMEOUT_MS })
-      .then(() => true)
-      .catch(() => false);
-    test.skip(!shown, 'tenant does not require a location');
+    await expect(question).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
 
     const { typed, suggestion } = areas!.city!;
     const input = question.getByRole('combobox');
@@ -394,6 +406,7 @@ test.describe('v2 location question and popup', () => {
   });
 
   test('Everywhere in the search popup searches at once', async ({ page }) => {
+    test.skip(isLocationRequiredLive(), 'tenant requires a location');
     await page.goto(
       urlOf('find', { location: START.location, coords: START.coords }),
     );
@@ -411,12 +424,6 @@ test.describe('v2 location question and popup', () => {
       exact: true,
     });
     await expect(input).toHaveValue('');
-    const offered = await everywhere
-      .waitFor({ timeout: KEYBOARD_UI_STABILITY_MS * 4 })
-      .then(() => true)
-      .catch(() => false);
-    test.skip(!offered, 'tenant requires a location');
-
     await everywhere.click();
     await expect
       .poll(() => param(page, 'query'), { timeout: SEARCH_NAV_TIMEOUT_MS })
@@ -442,11 +449,26 @@ test.describe('v2 location box on a phone', () => {
     await waitForSearchResultsSettled(page);
   });
 
-  for (const allowed of [true, false]) {
-    test(`4.13 Use my location, ${allowed ? 'allowed: the place is set' : 'denied: a message and the box still works'}`, async ({
+  const outcomes = {
+    allowed: 'the place is set',
+    denied: 'a message and the box still works',
+    'timed out': 'a message and the box still works',
+  };
+
+  for (const [outcome, result] of Object.entries(outcomes)) {
+    test(`4.13 Use my location, ${outcome}: ${result}`, async ({
       page,
       context,
     }) => {
+      const allowed = outcome === 'allowed';
+      if (outcome === 'timed out') {
+        await page.addInitScript(() => {
+          navigator.geolocation.getCurrentPosition = (_, fail) =>
+            fail?.({ code: 3 } as GeolocationPositionError);
+        });
+        await page.reload();
+        await waitForSearchResultsSettled(page);
+      }
       if (allowed) {
         await context.grantPermissions(['geolocation']);
         await context.setGeolocation({
@@ -477,6 +499,8 @@ test.describe('v2 location box on a phone', () => {
       );
       await expect(use).toBeEnabled();
       expect(param(page, 'coords')).toBe(START.coords);
+      await pick(page, areas!.address);
+      expect(param(page, 'coords')).not.toBe(START.coords);
     });
   }
 });

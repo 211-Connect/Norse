@@ -1,10 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
-import {
-  getCurrentTenant,
-  isV2SearchEnabledForCurrentTenant,
-} from './fixtures/tenants';
+import { getCurrentTenant } from './fixtures/tenants';
 import {
   clickMapPoint,
   dragSearchMap,
@@ -19,7 +16,11 @@ import {
   waitForMapPinsLoaded,
   waitForSearchResultsSettled,
 } from './helpers';
-import { ASYNC_UI_TIMEOUT_MS, UI_SHELL_TIMEOUT_MS } from './timeouts';
+import {
+  ASYNC_UI_TIMEOUT_MS,
+  STAYS_STILL_MS,
+  UI_SHELL_TIMEOUT_MS,
+} from './timeouts';
 
 /**
  * The v2 results page links its list and its map: a click on a pin picks its
@@ -41,8 +42,6 @@ function searchUrl(): string {
 const cards = (page: Page) => page.locator('[data-search-result] [id]:visible');
 const pins = (page: Page) =>
   getSearchMap(page).locator('[data-testid="map-point"]');
-
-const MAP_STAYS_STILL_MS = 3000;
 
 async function openResults(page: Page) {
   await page.goto(searchUrl());
@@ -91,11 +90,6 @@ async function logScrollBehaviors(page: Page) {
       };
     }
   });
-}
-
-async function pinCardId(page: Page, pin: Locator) {
-  const label = await pin.getAttribute('aria-label');
-  return label;
 }
 
 async function pinOnScreen(page: Page, list: Locator, from = 0) {
@@ -173,7 +167,10 @@ test.describe('v2 results: map pin and result card', () => {
     const shared = getSearchMap(page).locator(
       '[data-testid="map-point"]:not([data-resources="1"])',
     );
-    test.skip((await shared.count()) === 0, 'No shared address in this search');
+    await expect(
+      shared.first(),
+      'a shared address in this search',
+    ).toBeAttached();
     await waitForPinToRest(page, shared.first());
     const pin = await pinOnScreen(page, shared);
     const resources = Number(await pin.getAttribute('data-resources'));
@@ -197,7 +194,10 @@ test.describe('v2 results: map pin and result card', () => {
     const shared = map.locator(
       '[data-testid="map-point"]:not([data-resources="1"])',
     );
-    test.skip((await shared.count()) === 0, 'No shared address in this search');
+    await expect(
+      shared.first(),
+      'a shared address in this search',
+    ).toBeAttached();
     await expect
       .poll(async () => Number(await map.getAttribute('data-shown-counts')), {
         timeout: ASYNC_UI_TIMEOUT_MS,
@@ -261,7 +261,7 @@ test.describe('v2 results: map pin and result card', () => {
     for (let i = 0; i < 6; i++) {
       await cards(page).nth(i).scrollIntoViewIfNeeded();
       await cards(page).nth(i).hover();
-      await page.waitForTimeout(MAP_STAYS_STILL_MS);
+      await page.waitForTimeout(STAYS_STILL_MS);
       expect(await view()).toBe(first);
     }
   });
@@ -301,15 +301,15 @@ test.describe('v2 map and cards: hover, click, bare map (walk 4)', () => {
 
     await description(card).hover();
     await expect(page.locator('[data-map-link]')).toHaveCount(1);
-    await page.waitForTimeout(MAP_STAYS_STILL_MS);
+    await page.waitForTimeout(STAYS_STILL_MS);
     expect(await getSearchMapView(page)).toBe(view);
 
-    const scrolledFrom = await page.evaluate(() => window.scrollY);
+    const list = page.locator('#search-container');
+    const listTop = () => list.evaluate((element) => element.scrollTop);
+    const scrolledFrom = await listTop();
     for (let turn = 0; turn < 15; turn++) await page.mouse.wheel(0, 500);
-    await expect
-      .poll(() => page.evaluate(() => window.scrollY))
-      .toBeGreaterThan(scrolledFrom);
-    await page.waitForTimeout(MAP_STAYS_STILL_MS);
+    await expect.poll(listTop).toBeGreaterThan(scrolledFrom);
+    await page.waitForTimeout(STAYS_STILL_MS);
     expect(await getSearchMapView(page)).toBe(view);
 
     await page.mouse.move(2, 2);
@@ -376,7 +376,7 @@ test.describe('v2 map and cards: hover, click, bare map (walk 4)', () => {
     await expect
       .poll(async () => String(await linkedPlace(page)))
       .not.toBe(main);
-    await page.waitForTimeout(MAP_STAYS_STILL_MS);
+    await page.waitForTimeout(STAYS_STILL_MS);
     expect(await getSearchMapView(page)).toBe(view);
   });
 });

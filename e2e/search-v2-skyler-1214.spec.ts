@@ -6,6 +6,8 @@ import {
   expectV2SearchShown,
   isV2SearchEnabled,
   LOCALE,
+  sitePath,
+  siteUrl,
   test,
 } from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
@@ -423,8 +425,11 @@ test.describe('v2 sign-off fixes on the phone map', () => {
     await page.getByTestId('map-menu-button').click();
     const menu = page.getByRole('navigation', { name: 'Mobile primary' });
     await expect(menu).toBeVisible();
-    await menu.locator('a[href="/"]').click();
-    await page.waitForURL((url) => !url.pathname.endsWith('/search'));
+    const home = new URL(siteUrl('/')).pathname;
+    await menu
+      .locator(`a[href="${home}"], a[href="${home.replace(/\/$/, '')}"]`)
+      .click();
+    await page.waitForURL((url) => sitePath(url.href) === '/');
     await expect(menu).toHaveCount(0);
   });
 });

@@ -246,3 +246,6 @@ export async function expectVisibleEventually(
     })
     .toBe(true);
 }
+
+/** How long a view is watched by a check that it stays still. */
+export const STAYS_STILL_MS = 3_000;

@@ -436,6 +436,9 @@ async function expectBarInView(page: Page, step: string) {
   await expect(bar, `${step}: place line exists`).toHaveCount(1, {
     timeout: SEARCH_NAV_TIMEOUT_MS,
   });
+  await expect(bar, `${step}: place line text`).toContainText(
+    /Results serving/,
+  );
   await waitForRestingView(page);
   const state = await bar.evaluate((el) => {
     const box = el.getBoundingClientRect();
@@ -458,6 +461,13 @@ async function expectBarInView(page: Page, step: string) {
   expect(state.uncovered, `${step}: not covered by another element`).toBe(true);
 }
 
+async function expectBarHidden(page: Page, step: string) {
+  await expect(
+    page.getByTestId('map-location-card').filter({ visible: true }),
+    `${step}: no place line on the List tab`,
+  ).toHaveCount(0);
+}
+
 async function settle(page: Page) {
   if (page.viewportSize()!.width >= 768) {
     await waitForSearchResultsSettled(page);
@@ -478,7 +488,7 @@ async function scrollPastQuestion(page: Page) {
 
 for (const viewport of VIEWPORTS) {
   const isPhone = viewport.width < 768;
-  test.describe(`gap 6: the place line is always in view at ${viewport.width}px`, () => {
+  test.describe(`gap 6: the place line is in view, hidden on the phone List tab, at ${viewport.width}px`, () => {
     test.skip(!isV2SearchEnabled(), 'v2 search is off on this site');
     test.use({
       viewport,
@@ -490,9 +500,15 @@ for (const viewport of VIEWPORTS) {
       page,
     }) => {
       const check = async (step: string) => {
-        if (isPhone) await showMapTab(page);
+        if (isPhone) {
+          await expectBarHidden(page, step);
+          await showMapTab(page);
+        }
         await expectBarInView(page, step);
-        if (isPhone) await page.getByRole('button', { name: 'List' }).click();
+        if (isPhone) {
+          await page.getByRole('button', { name: 'List' }).click();
+          await expectBarHidden(page, step);
+        }
       };
       await page.goto(searchUrl('food'), { waitUntil: 'domcontentloaded' });
       await settle(page);
@@ -531,9 +547,13 @@ for (const viewport of VIEWPORTS) {
     }) => {
       await page.goto(searchUrl('food'), { waitUntil: 'domcontentloaded' });
       await settle(page);
-      if (!isPhone) await expectBarInView(page, 'question open');
+      if (isPhone) await expectBarHidden(page, 'question open');
+      else await expectBarInView(page, 'question open');
       await scrollPastQuestion(page);
-      if (isPhone) await showMapTab(page);
+      if (isPhone) {
+        await expectBarHidden(page, 'question pinned as a slim bar');
+        await showMapTab(page);
+      }
       await expectBarInView(page, 'question pinned as a slim bar');
     });
   });

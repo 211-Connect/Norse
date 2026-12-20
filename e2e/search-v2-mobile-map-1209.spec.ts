@@ -198,6 +198,18 @@ test.describe('v2 mobile map view at 390px', () => {
     expect(Math.abs(placeAfter - place)).toBeLessThan(LIST_PLACE_TOLERANCE_PX);
   });
 
+  test('11.1 phone results open on List', async ({ page }) => {
+    await page.goto(resultsUrl(), { waitUntil: 'domcontentloaded' });
+    await expect(
+      page
+        .getByTestId('results-view-toggle')
+        .getByRole('button', { name: 'List' }),
+    ).toHaveAttribute('aria-pressed', 'true', { timeout: UI_SHELL_TIMEOUT_MS });
+    await expect(page.getByTestId('resource-link').first()).toBeVisible({
+      timeout: SEARCH_NAV_TIMEOUT_MS,
+    });
+  });
+
   test('11.2 a tapped pin shows one popup with number, name, text and See more; tap off closes it', async ({
     page,
   }) => {
@@ -205,6 +217,10 @@ test.describe('v2 mobile map view at 390px', () => {
     await tapPin(page, pinPoints(page));
     await expect(popup(page)).toHaveCount(1);
     await expect(popup(page).getByTestId('pin-card-rank')).toHaveText(/\d/);
+    await expect(
+      popup(page).getByTestId('pin-card-rank').locator('..'),
+      'number and name',
+    ).toHaveText(/^#\d+\s*\S/);
     const text = popup(page).getByTestId('pin-card-description');
     await expect(text).toBeVisible();
     await expect(text).not.toBeEmpty();

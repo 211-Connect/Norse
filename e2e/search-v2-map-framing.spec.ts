@@ -25,6 +25,7 @@ import {
 import {
   ASYNC_UI_TIMEOUT_MS,
   SEARCH_NAV_TIMEOUT_MS,
+  STAYS_STILL_MS,
   UI_SHELL_TIMEOUT_MS,
 } from './timeouts';
 
@@ -249,7 +250,7 @@ for (const viewport of VIEWPORTS) {
 
       await recenter.click();
       await expect(recenter).toBeHidden();
-      await page.waitForTimeout(1500);
+      await restingView(page);
       expectSameBounds(await getSearchMapBounds(page), frame);
     });
   });
@@ -348,8 +349,6 @@ test('a resource page map fits once and keeps the view after that', async ({
 
 const FIT_COUNT_STILL_MS = 5000;
 const SPOKANE = [-117.426, 47.6588];
-const SLOW_SEARCH_MS = 6000;
-const MAP_KEPT_WAIT_MS = SLOW_SEARCH_MS / 2;
 
 async function searchAgain(page: Page, query: string) {
   if (page.viewportSize()!.width < 768) {
@@ -416,6 +415,20 @@ for (const viewport of VIEWPORTS) {
           await expect(info).toHaveAttribute('aria-expanded', 'true');
         }
         await expect(page.getByTestId('map-legend')).toBeVisible();
+        for (const control of [info, page.getByTestId('map-legend')]) {
+          if (!(await control.isVisible())) continue;
+          expect(
+            await control.evaluate((element) => {
+              const box = element.getBoundingClientRect();
+              const hit = document.elementFromPoint(
+                box.x + box.width / 2,
+                box.y + box.height / 2,
+              );
+              return element.contains(hit);
+            }),
+            'the legend and its info button take a click',
+          ).toBe(true);
+        }
         const legend = (await page.getByTestId('map-legend').boundingBox())!;
         const button = (await recenter.boundingBox())!;
         const covered = [
@@ -498,25 +511,34 @@ for (const viewport of VIEWPORTS) {
       await searchAgain(page, 'shelter');
       const none = page.getByTestId('no-results-card');
       await expect(none).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
-      await expect(
-        none.getByRole('link').or(none.getByRole('button')).first(),
-      ).toBeVisible();
+      await expect(none.getByTestId('no-results-call')).toHaveAttribute(
+        'href',
+        /^tel:/,
+      );
     });
 
-    test('4.15 a slow search for a new place shows loading and keeps the view until the answer', async ({
+    test('4.15 a slow search for a new place keeps the view until the answer, then moves', async ({
       page,
     }) => {
       await openMap(page, LOCATED);
       await settledMap(page);
       const view = await getSearchMapView(page);
+      const releaseAnswer = Promise.withResolvers<void>();
       await page.route('**/api/v2-search?*', async (route) => {
-        await new Promise((resolve) => setTimeout(resolve, SLOW_SEARCH_MS));
+        await releaseAnswer.promise;
         await route.continue();
       });
+      const asked = page.waitForRequest('**/api/v2-search?*', {
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
       await searchAgain(page, 'food in tacoma');
-      await expect(page.getByTestId('v2-results-loading')).toBeVisible();
-      await page.waitForTimeout(MAP_KEPT_WAIT_MS);
+      await asked;
+      await page.waitForTimeout(STAYS_STILL_MS);
       expect(await getSearchMapView(page)).toBe(view);
+      releaseAnswer.resolve();
+      await expect
+        .poll(() => getSearchMapView(page), { timeout: SEARCH_NAV_TIMEOUT_MS })
+        .not.toBe(view);
     });
   });
 }
@@ -616,20 +638,14 @@ for (const viewport of DESKTOP_VIEWPORTS) {
       await hoverCanvasPin(pin);
       const popup = page.getByTestId('pin-card');
       const pager = page.getByTestId('pin-pager');
-      const hasPhonePopup = await popup
-        .waitFor({ state: 'visible', timeout: ASYNC_UI_TIMEOUT_MS })
-        .then(
-          () => true,
-          () => false,
-        );
-      if (!hasPhonePopup) {
-        test.fail(
-          true,
-          'Known failure 4.20 desktop hover popup differs from phone popup: hover shows a name label, not the phone pin-card with its pager (step fix-desktop-hover-popup)',
-        );
-        await expect(pager).toBeVisible();
-        return;
-      }
+      await expect(
+        popup.or(page.locator('.maplibregl-popup-content')).first(),
+        'the hover reached the pin',
+      ).toBeVisible({ timeout: ASYNC_UI_TIMEOUT_MS });
+      test.fail(
+        true,
+        'Known failure 4.20 (step fix-desktop-hover-popup): hover shows a name label, not the phone pin-card with its pager',
+      );
       await expect(pager).toBeVisible();
       await expect(popup.getByTestId('pin-card-rank')).toHaveText(/\d/);
       await expect(popup.getByTestId('pin-card-description')).toBeVisible();

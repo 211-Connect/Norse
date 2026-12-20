@@ -2,11 +2,9 @@ import type { Page } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
 import { expect, LOCALE, test, isV2SearchEnabled } from './helpers';
-import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
+import { SEARCH_NAV_TIMEOUT_MS, STAYS_STILL_MS } from './timeouts';
 
 /** A question above the results is in the server render: no card moves on load. */
-
-const SETTLE_MS = 3000;
 
 function searchUrl(query: string): string {
   const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
@@ -48,7 +46,7 @@ for (const viewport of [
           page.locator('[data-search-result] [id]').first(),
         ).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
         await page.waitForLoadState('networkidle');
-        await page.waitForTimeout(SETTLE_MS);
+        await page.waitForTimeout(STAYS_STILL_MS);
 
         const tops = await page.evaluate(() => [
           ...(window as unknown as { firstCardTops: Set<number> })

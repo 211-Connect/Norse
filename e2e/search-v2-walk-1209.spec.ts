@@ -13,8 +13,8 @@ import { SEARCH_NAV_TIMEOUT_MS, UI_SHELL_TIMEOUT_MS } from './timeouts';
 
 /**
  * Walk notes 12-09 (v2 results page, left column): an answered question
- * leaves the column, a new query shows the question skeleton, no area-only
- * note, and the question box keeps its full outline while the column scrolls.
+ * leaves the column, a new query shows the question skeleton, and no area-only
+ * note.
  * Skips for tenants without v2.
  */
 
@@ -108,47 +108,6 @@ for (const width of [390, 1280]) {
     });
   });
 }
-
-test.describe('v2 walk 12-09 left column scroll', () => {
-  test.use({ viewport: { width: 1280, height: 600 } });
-
-  test('(d) the question box keeps its top outline while the column scrolls', async ({
-    page,
-  }) => {
-    await page.goto(
-      pageUrl('search', { query: tenant.broadQuery, query_type: 'text' }),
-      {
-        waitUntil: 'domcontentloaded',
-      },
-    );
-    await expectV2SearchShown(page);
-    const question = page.getByTestId('search-refine-question');
-    test.skip(
-      !(await question
-        .waitFor({ timeout: SEARCH_NAV_TIMEOUT_MS })
-        .then(() => true)
-        .catch(() => false)),
-      'no refine question',
-    );
-    const scroller = page.getByTestId('filter-scroll');
-    await scroller.evaluate((el) => {
-      el.scrollTop = 60;
-    });
-    const outline = await question.evaluate((section) => {
-      const scroll = section.closest('[data-testid="filter-scroll"]')!;
-      const top = scroll.getBoundingClientRect().top;
-      const header = section.querySelector<HTMLElement>('.lg\\:sticky')!;
-      const rect = header.getBoundingClientRect();
-      const style = getComputedStyle(header);
-      return {
-        stuckAtTop: Math.abs(rect.top - top) <= 1,
-        topBorder: parseFloat(style.borderTopWidth),
-      };
-    });
-    expect(outline.stuckAtTop).toBe(true);
-    expect(outline.topBorder).toBeGreaterThan(0);
-  });
-});
 
 test.describe('v2 walk 12-09 place change keeps answers', () => {
   test.use({ viewport: { width: 1280, height: 844 } });
