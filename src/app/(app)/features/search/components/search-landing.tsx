@@ -163,7 +163,10 @@ export function SearchLanding() {
               <button
                 type="button"
                 id="landing-edit"
-                aria-label={`Edit your search: ${query}`}
+                aria-label={t('v2_edit_your_search', {
+                  defaultValue: 'Edit your search: {{query}}',
+                  query,
+                })}
                 onClick={editSearch}
                 className="border-control-border flex min-h-12 w-full cursor-pointer items-center gap-2 rounded-lg border bg-white pl-4 text-left shadow-sm"
                 data-testid="landing-compact"
@@ -177,7 +180,7 @@ export function SearchLanding() {
                   aria-hidden="true"
                 >
                   <Pencil className="size-4" />
-                  Edit
+                  {t('v2_edit_search', { defaultValue: 'Edit' })}
                 </span>
               </button>
             )}
