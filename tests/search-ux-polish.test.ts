@@ -146,7 +146,7 @@ test('compact bar: one button with an accessible name, whole bar clickable', () 
   );
   assert.match(
     bar,
-    /<button[\s\S]*aria-label=\{`Edit your search: \$\{query\}`\}/,
+    /<button[\s\S]*aria-label=\{t\('search\.edit_your_search'/,
   );
   assert.match(
     bar,

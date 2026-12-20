@@ -31,6 +31,9 @@
     "remove_from_list_description": "Este recurso se eliminará de esta lista. Si es necesario, puede volver a agregarlo más adelante."
   },
   "search": {
+    "edit_your_search": "Editar tu búsqueda: {{term}}",
+    "search_again": "Buscar de nuevo",
+    "edit_word": "Editar",
     "serving_lead": "Resultados que atienden",
     "from_lead": "Resultados de",
     "everywhere_word": "todas partes",
