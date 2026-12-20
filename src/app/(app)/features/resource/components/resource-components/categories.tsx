@@ -63,6 +63,7 @@ export function CategoriesComponent({
     const chips = chipsRef.current;
     if (!clampRows || !chips || expanded) return;
     const measure = () => {
+      if (!chips.clientHeight) return;
       const next = chips.scrollHeight > chips.clientHeight + 1;
       if (next === overflowsRef.current) return;
       overflowsRef.current = next;
