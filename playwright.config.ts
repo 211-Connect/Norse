@@ -135,6 +135,11 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      name: 'v2-location-bubble',
+      testMatch: ['**/search-v2-location-bubble.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       name: 'v2-answered-question',
       testMatch: ['**/search-v2-answered-question.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },
