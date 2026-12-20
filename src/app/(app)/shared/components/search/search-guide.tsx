@@ -478,7 +478,12 @@ export function SearchGuideFromUrl({
       data-testid="show-more-options"
       onClick={() => setShowAll(true)}
     >
-      {hiddenCount > 0 ? `Show more (${hiddenCount})` : 'Show more'}
+      {hiddenCount > 0
+        ? t('v2_show_more_count', {
+            count: hiddenCount,
+            defaultValue: `Show more (${hiddenCount})`,
+          })
+        : t('v2_show_more', 'Show more')}
     </Button>
   );
   const nothingFits = nothingFitsOf(v2, needs, notNeeded);
@@ -860,7 +865,7 @@ export function SearchGuideFromUrl({
                   data-testid="guide-none-of-these"
                   onClick={noneOfThese}
                 >
-                  None of these
+                  {t('v2_none_of_these', 'None of these')}
                 </Button>
               )}
               <Button

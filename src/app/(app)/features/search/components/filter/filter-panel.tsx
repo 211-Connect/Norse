@@ -124,8 +124,9 @@ export function FilterPanel({
         side="left"
         className="max-h-screen overflow-y-scroll"
         onCloseAutoFocus={(event) => {
-          event.preventDefault();
-          focusFirstVisible('[data-testid="toolbar-filter"]');
+          if (focusFirstVisible('[data-testid="toolbar-filter"]')) {
+            event.preventDefault();
+          }
         }}
       >
         <SheetHeader>
