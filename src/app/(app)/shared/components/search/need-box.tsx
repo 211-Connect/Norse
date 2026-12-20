@@ -11,10 +11,7 @@ import { cn } from '../../lib/utils';
 import { AutocompleteOption } from '../ui/autocomplete';
 import { AutocompleteListbox } from '../ui/autocomplete/autocomplete-listbox';
 import { groupAutocompleteOptions } from '../ui/autocomplete/group-options';
-import {
-  SUGGESTION_MAX_WORDS,
-  suggestionsForTyped,
-} from './need-suggestions';
+import { SUGGESTION_MAX_WORDS, suggestionsForTyped } from './need-suggestions';
 import { QueryLengthNote } from './query-length-note';
 import { useSearchBarOptions } from './search-bar';
 
