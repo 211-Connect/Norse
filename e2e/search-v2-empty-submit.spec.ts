@@ -117,12 +117,10 @@ for (const width of [390, 1280]) {
           timeout: SEARCH_NAV_TIMEOUT_MS,
         })
         .toBe(false);
-      await expect(page.getByTestId('v2-results-loading')).toHaveCount(0, {
-        timeout: SEARCH_NAV_TIMEOUT_MS,
-      });
       await expect(page.getByTestId('result-rank').first()).toBeVisible({
         timeout: SEARCH_NAV_TIMEOUT_MS,
       });
+      await expect(page.getByTestId('v2-results-loading')).toHaveCount(0);
     });
   });
 }
