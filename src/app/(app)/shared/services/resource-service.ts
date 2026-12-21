@@ -146,6 +146,7 @@ async function fetchAndTransformResourceOrigin(
   originalId: boolean,
   searchId?: string,
   rank?: number,
+  entry?: string,
 ): Promise<Resource | null> {
   const args = {
     id,
@@ -155,7 +156,7 @@ async function fetchAndTransformResourceOrigin(
   const headers = {
     ...(await getApiHeaders(tenantId, locale)),
     ...(await analyticsContextHeaders(tenantId, locale)),
-    ...resourceNavHeaders(searchId, rank),
+    ...resourceNavHeaders(searchId, rank, entry),
   };
 
   const response = await (originalId
@@ -202,8 +203,10 @@ async function fetchAndTransformResourcesBatch(
 
 /**
  * `searchId` and `rank`: the result click that opened the resource page (`nav-from`, docs/nav-from.md),
- * sent as `x-search-id` and `x-rank` after validation. The page and its `generateMetadata` must pass the
- * same values, or React `cache()` fetches twice.
+ * sent as `x-search-id` and `x-rank` after validation. `entry`: how the visitor reached the page
+ * (`resourcePageEntry`), sent as `x-entry`; left out by calls that are not a page view (printing, batch
+ * fallback), which Norse-API then records with a null entry. The page and its `generateMetadata` must pass
+ * the same values, or React `cache()` fetches twice.
  */
 export async function getResource(
   id: string,
@@ -211,8 +214,17 @@ export async function getResource(
   tenantId: string,
   searchId?: string,
   rank?: number,
+  entry?: string,
 ): Promise<Resource | null> {
-  return fetchAndTransformResource(id, locale, tenantId, false, searchId, rank);
+  return fetchAndTransformResource(
+    id,
+    locale,
+    tenantId,
+    false,
+    searchId,
+    rank,
+    entry,
+  );
 }
 
 export async function getResourceByOriginalId(
