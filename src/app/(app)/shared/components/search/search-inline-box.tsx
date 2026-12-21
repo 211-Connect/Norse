@@ -320,7 +320,11 @@ export function SearchInlineBox({
     return true;
   };
 
-  const { comboboxProps, list: suggestionList } = useNeedSuggestions({
+  const {
+    comboboxProps,
+    list: suggestionList,
+    dismiss: dismissSuggestions,
+  } = useNeedSuggestions({
     inputId: SEARCH_INPUT_ID,
     value: searchTerm,
     onChange,
@@ -539,6 +543,7 @@ export function SearchInlineBox({
           onSubmit={(event) => {
             event.preventDefault();
             if (awaitingPlace.current || commitTypedPlace()) return;
+            dismissSuggestions();
             void submit(true);
           }}
         >
