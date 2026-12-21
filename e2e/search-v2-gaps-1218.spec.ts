@@ -174,21 +174,19 @@ async function findBarePageSpot(page: Page) {
 }
 
 const QUESTION_CASES = [
-  { query: 'food', kind: 'need question', id: /^area:/, red: true },
-  { query: 'food and rent', kind: 'need question', id: /^area:/, red: true },
+  { query: 'food', kind: 'need question', id: /^area:/ },
+  { query: 'food and rent', kind: 'need question', id: /^area:/ },
   {
     query: 'veteran housing',
     kind: 'urgency question',
     id: /^urgency_ask$/,
-    red: false,
   },
   {
     query: 'emergency shelter tonight',
     kind: 'broadening question',
     id: /^broaden:/,
-    red: false,
   },
-  { query: 'help', kind: 'crisis question', id: /^start$/, red: false },
+  { query: 'help', kind: 'crisis question', id: /^start$/ },
 ];
 
 for (const viewport of VIEWPORTS) {
@@ -196,7 +194,7 @@ for (const viewport of VIEWPORTS) {
     test.skip(!isV2SearchEnabled(), 'v2 search is off on this site');
     test.use({ viewport });
 
-    for (const { query, kind, id, red } of QUESTION_CASES) {
+    for (const { query, kind, id } of QUESTION_CASES) {
       test(`2.20 / 11.5 ${kind} ("${query}") pinned takes one row`, async ({
         page,
       }) => {
@@ -221,11 +219,6 @@ for (const viewport of VIEWPORTS) {
           pinned.locator('[data-question]'),
           `the pinned bar is the ${kind}`,
         ).toHaveAttribute('data-question', id);
-
-        test.fail(
-          red,
-          'Fault: a pinned need question wraps its answers onto a second row (94px at 1280, 86px at 390; one row is about 52px)',
-        );
         const rows = await pinned.evaluate((bar) => {
           const frame = bar.getBoundingClientRect();
           const buttons = [...bar.querySelectorAll('button')]
@@ -603,10 +596,6 @@ for (const viewport of VIEWPORTS) {
         'needs a question with hidden options',
       ).toBeVisible();
       await pickFirstAnswer(question);
-      test.fail(
-        true,
-        'Fault: after one answer is ticked the Show more button is gone, so the hidden options cannot be reached',
-      );
       await expect(showMore).toBeVisible();
     });
 

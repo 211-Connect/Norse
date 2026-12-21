@@ -108,10 +108,6 @@ for (const viewport of [DESKTOP, PHONE]) {
       );
       const most = Math.max(...counts);
       expect(most, 'a virtual card on the page').toBeGreaterThan(0);
-      test.fail(
-        true,
-        'virtual-twice: a virtual card shows the word Virtual in the address line and again in a badge; the card should say it once',
-      );
       expect(most).toBe(1);
     });
 
