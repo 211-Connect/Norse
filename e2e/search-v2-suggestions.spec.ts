@@ -5,7 +5,13 @@ import {
   getCurrentTenant,
   isOrganizationSearchEnabledForCurrentTenant,
 } from './fixtures/tenants';
-import { expect, isLocationRequired, LOCALE, test } from './helpers';
+import {
+  expect,
+  getSearchMap,
+  isLocationRequired,
+  LOCALE,
+  test,
+} from './helpers';
 import {
   AUTOCOMPLETE_TIMEOUT_MS,
   SEARCH_NAV_TIMEOUT_MS,
@@ -406,3 +412,219 @@ test.describe('v2 results page suggestions on a site that requires a place', () 
     await expect(page.getByTestId('resource-link')).toHaveCount(0);
   });
 });
+
+const COLLAPSED_BOX_MAX_PX = 44;
+const ANIMATION_WINDOW_MS = 700;
+
+const visibleCards = (page: Page) =>
+  page.locator('[data-search-result] [id]:visible');
+
+const searchInput = (page: Page) => page.getByTestId('search-inline-input');
+
+async function openExpandedBox(page: Page, { map = false } = {}) {
+  await openResults(page);
+  await expect(page.locator('[data-search-result]').first()).toBeVisible({
+    timeout: SEARCH_NAV_TIMEOUT_MS,
+  });
+  if (map && page.viewportSize()!.width < 768) {
+    const mapButton = page
+      .getByTestId('results-view-toggle')
+      .getByRole('button', { name: 'Map' });
+    await mapButton.click();
+    await expect(mapButton).toHaveAttribute('aria-pressed', 'true');
+  }
+  if (map) {
+    await expect(getSearchMap(page)).toBeVisible({
+      timeout: SEARCH_NAV_TIMEOUT_MS,
+    });
+  }
+  await searchInput(page).click();
+  await searchInput(page).fill(tenant.broadQuery.slice(0, 2));
+  await expect(suggestionList(page)).toBeVisible({
+    timeout: AUTOCOMPLETE_TIMEOUT_MS,
+  });
+  await expect(searchInput(page)).toBeFocused();
+}
+
+async function expectExpanded(page: Page) {
+  await expect(searchInput(page)).toBeFocused();
+  await expect(suggestionList(page)).toBeVisible();
+  await expect
+    .poll(async () => (await settledBox(searchInput(page))).height)
+    .toBeGreaterThan(COLLAPSED_BOX_MAX_PX);
+}
+
+async function expectCollapsed(page: Page) {
+  await expect(suggestionList(page)).toBeHidden();
+  await expect(searchInput(page)).not.toBeFocused();
+  await expect
+    .poll(async () => (await settledBox(searchInput(page))).height)
+    .toBeLessThan(COLLAPSED_BOX_MAX_PX);
+}
+
+async function recordPanelOpacity(page: Page, run: () => Promise<void>) {
+  await page.evaluate(() => {
+    const frames: Array<number | null> = [];
+    (window as any).__panelFrames = frames;
+    (window as any).__panelRecording = true;
+    const effectiveOpacity = () => {
+      let node = document.querySelector(
+        '[data-testid="search-need-suggestions"] [role="listbox"]',
+      );
+      if (!node) return null;
+      let opacity = 1;
+      for (; node; node = node.parentElement) {
+        opacity *= Number(getComputedStyle(node).opacity);
+      }
+      return opacity;
+    };
+    const tick = () => {
+      frames.push(effectiveOpacity());
+      if ((window as any).__panelRecording) requestAnimationFrame(tick);
+    };
+    tick();
+  });
+  await run();
+  await page.waitForTimeout(ANIMATION_WINDOW_MS);
+  return page.evaluate(() => {
+    (window as any).__panelRecording = false;
+    return (window as any).__panelFrames as Array<number | null>;
+  });
+}
+
+const inBetween = (frames: Array<number | null>) =>
+  frames.filter((value) => value !== null && value > 0.02 && value < 0.98);
+
+const OUTSIDE_ACTIONS: Array<{
+  name: string;
+  map: boolean;
+  act: (page: Page) => Promise<void>;
+}> = [
+  {
+    name: 'a wheel over the map',
+    map: true,
+    act: async (page) => {
+      const box = (await getSearchMap(page).boundingBox())!;
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.wheel(0, -120);
+    },
+  },
+  {
+    name: 'a drag on the map',
+    map: true,
+    act: async (page) => {
+      const box = (await getSearchMap(page).boundingBox())!;
+      const startX = box.x + box.width / 2;
+      const startY = box.y + box.height / 2;
+      await page.mouse.move(startX, startY);
+      await page.mouse.down();
+      await page.mouse.move(startX + 60, startY + 40, { steps: 8 });
+      await page.mouse.up();
+    },
+  },
+  {
+    name: 'a scroll of the results list',
+    map: false,
+    act: async (page) => {
+      const box = (await visibleCards(page).first().boundingBox())!;
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.wheel(0, 400);
+    },
+  },
+  {
+    name: 'a click on a result card',
+    map: false,
+    act: async (page) => {
+      const listBottom =
+        (await suggestionList(page).boundingBox())!.y +
+        (await suggestionList(page).boundingBox())!.height;
+      for (const card of await visibleCards(page).all()) {
+        const box = (await card.boundingBox())!;
+        if (box.y > listBottom + 8) {
+          return page.mouse.click(box.x + 4, box.y + 4);
+        }
+      }
+      throw new Error('no result card below the suggestion list');
+    },
+  },
+];
+
+for (const viewport of [DESKTOP, PHONE]) {
+  test.describe(`v2 results page search box and suggestions collapse at ${viewport.width}px`, () => {
+    test.use({ viewport, hasTouch: viewport === PHONE });
+
+    test('typing opens the box with its suggestion list', async ({ page }) => {
+      await openExpandedBox(page);
+      await expectExpanded(page);
+    });
+
+    test('scrolling inside the suggestion list keeps the box expanded and the call link', async ({
+      page,
+    }) => {
+      await openExpandedBox(page);
+      const list = suggestionList(page);
+      await list.evaluate((el) => {
+        el.style.maxHeight = '80px';
+      });
+      await expect
+        .poll(() => list.evaluate((el) => el.scrollHeight - el.clientHeight))
+        .toBeGreaterThan(0);
+      await list.hover();
+      await page.mouse.wheel(0, 200);
+      await settledScrollTop(list);
+      expect(await list.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+      await expectExpanded(page);
+      await expect(visibleCallLinks(page).first()).toBeVisible();
+    });
+
+    for (const outside of OUTSIDE_ACTIONS) {
+      test(`${outside.name} closes the list, the box and shrinks the header`, async ({
+        page,
+      }) => {
+        test.skip(
+          outside.map && viewport === PHONE,
+          'the phone Map view has no search box (checked below)',
+        );
+        await openExpandedBox(page, { map: outside.map });
+        await outside.act(page);
+        await expectCollapsed(page);
+      });
+    }
+
+    test('the phone Map view has no search box, so the box and the map are never open together', async ({
+      page,
+    }) => {
+      test.skip(viewport !== PHONE, 'phone only');
+      await openResults(page);
+      const mapButton = page
+        .getByTestId('results-view-toggle')
+        .getByRole('button', { name: 'Map' });
+      await mapButton.click();
+      await expect(mapButton).toHaveAttribute('aria-pressed', 'true');
+      await expect(searchInput(page)).toBeHidden();
+    });
+
+    test('the suggestion list fades in when it opens', async ({ page }) => {
+      await openResults(page);
+      await searchInput(page).click();
+      const frames = await recordPanelOpacity(page, () =>
+        searchInput(page).fill(tenant.broadQuery.slice(0, 2)),
+      );
+      expect(inBetween(frames).length).toBeGreaterThan(0);
+      expect(frames.at(-1)).toBeGreaterThan(0.98);
+    });
+
+    test('the suggestion list fades out when it closes', async ({ page }) => {
+      await openExpandedBox(page);
+      await page.waitForTimeout(ANIMATION_WINDOW_MS);
+      const scrollResults = OUTSIDE_ACTIONS.find((action) =>
+        action.name.includes('results list'),
+      )!;
+      const frames = await recordPanelOpacity(page, () =>
+        scrollResults.act(page),
+      );
+      expect(inBetween(frames).length).toBeGreaterThan(0);
+      expect(frames.at(-1)).toBeNull();
+    });
+  });
+}
