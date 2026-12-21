@@ -41,6 +41,12 @@ function searchUrl(params: Record<string, string>): string {
   return url.href;
 }
 
+const DOWNTOWN: [number, number] = [-122.3321, 47.6062];
+const CLOSE_RESULTS = {
+  query: 'library',
+  location: 'Downtown Seattle',
+  coords: DOWNTOWN.join(),
+};
 const LOCATED = { location: '2453 1st Ave W', coords: PERSON.join() };
 
 async function openMap(page: Page, params: Record<string, string>) {
@@ -355,6 +361,18 @@ for (const viewport of VIEWPORTS) {
 
       await expectInView(page, extent, 'the first frame');
       await expectTightestFit(page, extent, 'first load, located search');
+    });
+
+    test('a located search with close results frames them as tightly as it can', async ({
+      page,
+    }) => {
+      const outline = watchOutline(page);
+      await openMap(page, CLOSE_RESULTS);
+      await settledMap(page);
+      const extent = await framedExtent(page, DOWNTOWN, outline);
+
+      await expectInView(page, extent, 'the close-results frame');
+      await expectTightestFit(page, extent, 'first load, close results');
     });
 
     test('a region search frames the whole outline as tightly as it can', async ({
