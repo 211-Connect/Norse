@@ -368,10 +368,6 @@ test.describe('v2 results: cards and toolbar (walk 6)', () => {
         .catch(() => false);
       await text.click();
       const left = await opened;
-      test.fail(
-        true,
-        'Product or plan question: the website text on a card is a link that opens a new tab (N29, row 6.2)',
-      );
       expect(left, 'website text opened a new tab').toBe(false);
     });
 
