@@ -414,6 +414,7 @@ export function Map({
     resized.observe(element);
     popup.on('close', () => {
       resized.disconnect();
+      if (pinCardRef.current === popup) pointerOnPinCardRef.current = false;
       setPinCard((current) => (current?.element === element ? null : current));
     });
     popup.addTo(map);
@@ -670,6 +671,14 @@ export function Map({
       scrollToResult(id, setPickedCardId, isGated ? Infinity : undefined);
     else setPinPageRequest(id);
   };
+
+  useEffect(
+    () => () => {
+      if (hideFrameRef.current !== null)
+        cancelAnimationFrame(hideFrameRef.current);
+    },
+    [],
+  );
 
   const hidePinLabel = (immediate = false) => {
     if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
