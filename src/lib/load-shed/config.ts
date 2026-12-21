@@ -1,3 +1,9 @@
+import {
+  RESERVED_TOPIC_SLUGS,
+  SLUG_PATTERN,
+} from '../../app/(app)/features/landing-pages/lib/slugs';
+import { localeSet } from '../../payload/i18n/locales';
+
 /**
  * Per-tenant load limits (docs/load-shedding.md). Pure: no Node or Next
  * imports, so the proxy, the HTTP hook and tests can all load it.
@@ -5,6 +11,7 @@
 
 export const LOAD_SHED_DEFAULT_MAX_CONCURRENT_PER_TENANT = 20;
 export const LOAD_SHED_DEFAULT_MAX_PER_MINUTE_PER_TENANT = 600;
+export const LOAD_SHED_DEFAULT_LANDING_MAX_PER_MINUTE = 120;
 export const LOAD_SHED_DEFAULT_SEARCH_ENGINE_MAX_CONCURRENT = 4;
 export const LOAD_SHED_DEFAULT_SEARCH_ENGINE_MAX_PER_MINUTE = 300;
 export const LOAD_SHED_DEFAULT_BOT_MAX_CONCURRENT = 4;
@@ -46,6 +53,11 @@ export interface LoadShedLimits {
   maxConcurrentPerTenant: number;
   /** Requests per tenant per calendar minute, across instances; 0 = off. */
   maxPerMinutePerTenant: number;
+  /**
+   * Landing-page requests per tenant per calendar minute, across instances,
+   * from clients that sent no session cookie and name no bot; 0 = off.
+   */
+  landingMaxPerMinute: number;
   /** With a lane limit off, its bots count in the tenant's like everyone. */
   botLanes: Record<BotLane, BotLaneLimits>;
 }
@@ -61,6 +73,10 @@ export function readLoadShedLimits(
     maxPerMinutePerTenant: parseLimit(
       env.LOAD_SHED_MAX_PER_MINUTE_PER_TENANT,
       LOAD_SHED_DEFAULT_MAX_PER_MINUTE_PER_TENANT,
+    ),
+    landingMaxPerMinute: parseLimit(
+      env.LOAD_SHED_LANDING_MAX_PER_MINUTE,
+      LOAD_SHED_DEFAULT_LANDING_MAX_PER_MINUTE,
     ),
     botLanes: {
       search_engine: {
@@ -130,6 +146,25 @@ export function loadShedRouteOf(
   // `/api/search` would otherwise read as locale `api` + `/search`.
   if (path.startsWith('/api/') || path.startsWith('/_next/')) return null;
   return LIMITED_PAGE.test(path) ? 'page' : null;
+}
+
+/**
+ * A page a landing-page crawl fetches, with or without a locale prefix: a
+ * topic hub (`/{topic}`), a landing page (`/{topic}/{place}`), or the HTML
+ * sitemap (`/sitemap`, `/sitemap/{topic}`). Shape only: an unknown path of
+ * that shape counts too, though it is a 404.
+ */
+export function isLandingPath(
+  pathname: string,
+  basePath: string = normalizedBasePath(),
+): boolean {
+  const segments = stripBasePath(pathname, basePath).split('/').filter(Boolean);
+  if (localeSet.has(segments[0])) segments.shift();
+  if (segments.length < 1 || segments.length > 2) return false;
+  if (segments[0] !== 'sitemap' && RESERVED_TOPIC_SLUGS.has(segments[0])) {
+    return false;
+  }
+  return segments.every((segment) => SLUG_PATTERN.test(segment));
 }
 
 /**

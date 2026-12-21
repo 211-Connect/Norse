@@ -34,7 +34,7 @@ e.g. `AHREFS_CRAWLER`) and one outcome:
 | `ip_rate_limited` | Arcjet's per-IP rate limit denied it on an enforced host (403) | bot named by the User-Agent, or none |
 | `logged` | bot protection denied it on an observe-only host (not in `ARCJET_ENFORCED_HOSTS`, or in `ARCJET_UNENFORCED_HOSTS`, e.g. MBOA); the page was served | first denied bot |
 | `allowed` | bot protection allowed it and identified it as a crawler the tenant allows (Googlebot, Bingbot, link previews, monitors, AI assistants) | first allowed bot |
-| `rate_limited` | a per-minute load limit (tenant or bot bucket, Redis, all instances) answered 429 ([load-shedding.md](/docs/load-shedding.md)) | bot named by the User-Agent, or none |
+| `rate_limited` | a per-minute load limit (tenant, landing-page or bot bucket, Redis, all instances) answered 429 ([load-shedding.md](/docs/load-shedding.md)) | bot named by the User-Agent, or none |
 | `busy` | an in-flight limit of one instance (tenant or bot lane, memory) answered 429 | bot named by the User-Agent, or none |
 
 Rows written before the busy/rate-limited split (outcome `shed`, from the

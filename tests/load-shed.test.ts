@@ -8,6 +8,7 @@ import {
   LOAD_SHED_DEFAULT_MAX_CONCURRENT_PER_TENANT,
   LOAD_SHED_DEFAULT_MAX_PER_MINUTE_PER_TENANT,
   botRouteOf,
+  isLandingPath,
   loadShedRouteOf,
   normalizedBasePath,
   parseLimit,
@@ -37,6 +38,7 @@ describe('load-shed config', () => {
     assert.deepEqual(readLoadShedLimits({}), {
       maxConcurrentPerTenant: LOAD_SHED_DEFAULT_MAX_CONCURRENT_PER_TENANT,
       maxPerMinutePerTenant: LOAD_SHED_DEFAULT_MAX_PER_MINUTE_PER_TENANT,
+      landingMaxPerMinute: 120,
       botLanes: {
         search_engine: { maxConcurrent: 4, maxPerMinute: 300 },
         bot: { maxConcurrent: 4, maxPerMinute: 60 },
@@ -48,12 +50,14 @@ describe('load-shed config', () => {
       readLoadShedLimits({
         LOAD_SHED_MAX_CONCURRENT_PER_TENANT: '0',
         LOAD_SHED_MAX_PER_MINUTE_PER_TENANT: '1200',
+        LOAD_SHED_LANDING_MAX_PER_MINUTE: '0',
         LOAD_SHED_SEARCH_ENGINE_MAX_PER_MINUTE: '0',
         LOAD_SHED_BOT_MAX_CONCURRENT: '2',
       }),
       {
         maxConcurrentPerTenant: 0,
         maxPerMinutePerTenant: 1200,
+        landingMaxPerMinute: 0,
         botLanes: {
           search_engine: { maxConcurrent: 4, maxPerMinute: 0 },
           bot: { maxConcurrent: 2, maxPerMinute: 60 },
@@ -92,6 +96,40 @@ describe('load-shed config', () => {
     ]) {
       assert.equal(loadShedRouteOf(path, ''), null, path);
     }
+  });
+
+  test('landing paths: hubs, landing pages and the HTML sitemap', () => {
+    for (const path of [
+      '/food-pantries',
+      '/food-pantries/boone-county-ne',
+      '/es/bancos-de-alimentos/omaha-ne',
+      '/zh-Hans/food-pantries/',
+      '/wic/omaha-ne',
+      '/sitemap',
+      '/es/sitemap/food-pantries',
+    ]) {
+      assert.equal(isLandingPath(path, ''), true, path);
+    }
+    for (const path of [
+      '/',
+      '/es',
+      '/search',
+      '/es/search/0a1b',
+      '/details/original/1',
+      '/legal/privacy',
+      '/guides/food/omaha-ne',
+      '/topics',
+      '/sitemaps/landing-1.xml',
+      '/robots.txt',
+      '/api/health',
+      '/food-pantries/omaha-ne/more',
+    ]) {
+      assert.equal(isLandingPath(path, ''), false, path);
+    }
+    assert.equal(
+      isLandingPath('/adresources/food/omaha-ne/', '/adresources'),
+      true,
+    );
   });
 
   test('bots are limited on every page, never on assets, robots.txt or sitemaps', () => {
