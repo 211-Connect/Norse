@@ -1,4 +1,5 @@
 // A map's pins: what shares a circle, what is a pin instead, and the list cap they share.
+import { expression } from '@maplibre/maplibre-gl-style-spec';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
@@ -8,6 +9,7 @@ import {
   toPlacesSignature,
 } from '../src/app/(app)/shared/components/map/map-shared';
 import {
+  radiusAt,
   toFeatureCollection,
   toSubtleColor,
 } from '../src/app/(app)/shared/components/map/maplibre/points-layer';
@@ -184,4 +186,29 @@ test('central extent drops the farthest tenth by distance from the centroid', ()
 
   assert.ok(extent);
   assert.ok(extent[1][0] < 1 && extent[0][0] > -1);
+});
+
+test('once counts show, a single-result dot is as large as a numbered pin', () => {
+  const radius = (resources: number) => {
+    const built = expression.createExpression(radiusAt(11));
+    assert.equal(built.result, 'success');
+    return (built.value as { evaluate: Function }).evaluate(
+      { zoom: 11 },
+      { type: 'Point', properties: { resources } },
+    );
+  };
+
+  assert.equal(radius(1), radius(2));
+});
+
+test('a shared address is large enough for its count at every zoom', () => {
+  for (const zoom of [3, 6, 11]) {
+    const built = expression.createExpression(radiusAt(zoom));
+    assert.equal(built.result, 'success');
+    const radius = (built.value as { evaluate: Function }).evaluate(
+      { zoom },
+      { type: 'Point', properties: { resources: 2 } },
+    );
+    assert.ok(radius >= 9, `zoom ${zoom}: ${radius}`);
+  }
 });

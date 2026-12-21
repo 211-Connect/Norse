@@ -23,6 +23,7 @@ has its own LRU with an entry limit and a size limit
 | `search_suggestions` | 1,024 | 64 MB | 1 min |
 | `region_area` (outline, and outline + radius per miles) | 2,048 | 64 MB | 1 min |
 | `landing_version` / `landing_page` / `landing_sitemap` / `landing_topic_slugs` / `landing_nearby` | 256 / 4,096 / 64 / 256 / 512 | 1 / 32 / 64 / 4 / 32 MB | 1 min |
+| `landing_search_map` / `taxonomy_names` / `region_name` (`/search` titles and canonicals) | 512 / 2,048 / 2,048 | 16 / 1 / 1 MB | 1 min |
 | `guides` / `guide_template` (printable guides list, a guide's searches) | 512 / 512 | 8 / 4 MB | 1 min |
 | `guide_page` (a guide page's places, about 10–40 KB) | 512 | 32 MB | 15 min |
 | `guide_ready` / `guide_area_lookup` (ready-made guides, visitor area lookup; written by the job only) | 256 / 256 | 4 / 16 MB | 1 min |
@@ -66,6 +67,7 @@ Shared rules for every memory entry:
 | Geocoding | 7 days | no | |
 | A state's counties and places (landing-page region picker, `state_regions:<STATE>`) | 1 day | no | read only in the admin; the catalog changes only when Dagster publishes |
 | Landing pages: version (`landing_version`), resolved page (`landing_page`), live page list (`landing_sitemap`), topic slugs (`landing_topic_slugs`), a topic's pages in a state (`landing_nearby`, in the CMS) | page and lists 1 day | yes (version 1 min; the last known one also in Redis, `landing_version_last`, for when the CMS fails) | keys carry the version, so an edit reaches pages within a minute ([landing-pages.md](landing-pages.md#caching)) |
+| `/search` titles and canonicals: landing map (`landing_search_map`), taxonomy names (`taxonomy_names`), region names (`region_name`) | map 1 day, names 7 days (1 h with an unknown code) | yes | small, read on every taxonomy or region search ([seo.md](seo.md)) |
 | Printable guides: list and areas (`guides`), a guide's searches (`guide_template`), a made guide (`guide_content`), a guide page's places (`guide_page`) | 1 h (made guide and page 6 h, written by visitors only) | list and searches, 1 min | cleared on save; made guides keyed by their searches ([guides.md](guides.md#caching)) |
 | Printable guides: which ready-made guides have places (`guide_ready`), the visitor area lookup (`guide_area_lookup`) | 3 days | 1 min | replaced by the `checkReadyMadeGuides` job; the app only reads them ([guides.md](guides.md#ready-made-guides)) |
 | Resource sitemap: manifest (`resource_sitemap`) and files (`resource_sitemap_file`, keyed by version) | 30 days, rewritten nightly by `refreshResourceSitemap`; a replaced version 1 h | yes | written only by the job, as plain JSON (not gzipped); the routes never fetch on a miss ([resource-sitemap.md](resource-sitemap.md)) |

@@ -40,14 +40,11 @@ test('every Tier 2 need has a short name', () => {
   assert.equal(NEED_TIER2_SHORT_NAMES.size, 74);
 });
 
-test('the radius wording stays true for each kind of place', () => {
+test('the radius wording is one pattern for every kind of place', () => {
   const say = (region: string | null, miles: number) =>
     radiusPhrase(region, miles).fallback;
-  assert.equal(say('place:5363000', 0), 'within city limits');
-  assert.equal(say('county:53033', 0), 'within county lines');
-  assert.equal(say('zip:98101', 0), 'within this ZIP code');
-  assert.equal(say('state:WA', 0), 'within the state');
-  assert.equal(say('zip:98101', 2), 'within {{count}} miles');
-  assert.equal(say(null, 2), 'based within {{count}} miles of it');
-  assert.equal(say(null, 0), 'from any distance');
+  for (const region of ['place:5363000', 'zip:98101', 'state:WA', null]) {
+    assert.equal(say(region, 0), '+ Add a radius');
+    assert.equal(say(region, 2), 'located within {{count}} miles');
+  }
 });

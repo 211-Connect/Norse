@@ -1,4 +1,10 @@
-import { expect, goHome, openSearchDialog, test } from './helpers';
+import {
+  expect,
+  goHome,
+  isV2SearchEnabled,
+  openSearchDialog,
+  test,
+} from './helpers';
 import { ASYNC_UI_TIMEOUT_MS, AUTOCOMPLETE_TIMEOUT_MS } from './timeouts';
 
 function normalizeOptionText(text: string): string {
@@ -21,6 +27,8 @@ function extractSearchProbe(optionTexts: string[]): string | null {
   return null;
 }
 
+const V2_PROBE = 'food';
+
 test.describe('Search suggestions', () => {
   test.beforeEach(async ({ page }) => {
     await goHome(page);
@@ -33,26 +41,29 @@ test.describe('Search suggestions', () => {
     const listbox = page.getByTestId('autocomplete-listbox');
     const options = listbox.getByTestId('autocomplete-option');
 
-    await expect(listbox).toBeVisible({ timeout: AUTOCOMPLETE_TIMEOUT_MS });
+    let typedProbe = V2_PROBE;
+    if (!isV2SearchEnabled()) {
+      await expect(listbox).toBeVisible({ timeout: AUTOCOMPLETE_TIMEOUT_MS });
 
-    await expect
-      .poll(async () => options.count(), {
-        timeout: ASYNC_UI_TIMEOUT_MS,
-        intervals: [100, 250, 500, 1_000],
-      })
-      .toBeGreaterThan(0);
+      await expect
+        .poll(async () => options.count(), {
+          timeout: ASYNC_UI_TIMEOUT_MS,
+          intervals: [100, 250, 500, 1_000],
+        })
+        .toBeGreaterThan(0);
 
-    const initialTexts = (await options.allTextContents())
-      .map(normalizeOptionText)
-      .filter(Boolean);
-    expect(initialTexts.length).toBeGreaterThan(0);
+      const initialTexts = (await options.allTextContents())
+        .map(normalizeOptionText)
+        .filter(Boolean);
+      expect(initialTexts.length).toBeGreaterThan(0);
 
-    const probe = extractSearchProbe(initialTexts);
-    test.skip(
-      !probe,
-      'Current tenant suggestions did not expose a stable token to type back into the search box',
-    );
-    const typedProbe = probe as string;
+      const probe = extractSearchProbe(initialTexts);
+      test.skip(
+        !probe,
+        'Current tenant suggestions did not expose a stable token to type back into the search box',
+      );
+      typedProbe = probe as string;
+    }
 
     await searchInput.fill(typedProbe);
 

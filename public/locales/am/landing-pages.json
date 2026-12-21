@@ -22,5 +22,10 @@
     "states": "ግዛቶች",
     "lowResults": "በ{{topic}} ውስጥ {{place}} ማግኘት አልቻልንም፣ ስለዚህ ለ{{area}} ውጤቶችን እያሳየን ነው።",
     "dismiss": "ዝጋ"
+  },
+  "search": {
+    "topicDescription": "{{topic}}: አድራሻዎች፣ የስራ ሰዓቶች እና እንዴት እርዳታ ማግኘት እንደሚችሉ ከ {{name}} ያግኙ።",
+    "results": "የፍለጋ ውጤቶች",
+    "resultsInPlace": "የፍለጋ ውጤቶች በ {{location}} ውስጥ"
   }
 }

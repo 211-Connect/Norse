@@ -3,6 +3,7 @@ import { cache } from 'react';
 import { cacheService } from '@/cacheService';
 import {
   getLandingPagesVersion,
+  getLandingSearchMap as loadLandingSearchMap,
   listLandingSitemap,
   listLandingTopicSlugs,
   resolveLandingPage,
@@ -16,6 +17,7 @@ import {
   withCache,
 } from '@/utilities/withCache';
 
+import type { LandingSearchMap } from '../lib/searchMap';
 import { SLUG_PATTERN } from '../lib/slugs';
 import type {
   LandingResolution,
@@ -121,5 +123,20 @@ export const getLandingSitemap = cache(
       { redis: true, memory: true, ttl: ONE_DAY },
     );
     return sitemap ?? { topics: {}, entries: [] };
+  },
+);
+
+/** Topics by codes and places by region id, for `/search` pages. */
+export const getLandingSearchMap = cache(
+  async (
+    tenantId: string,
+    locale: string,
+  ): Promise<LandingSearchMap | null> => {
+    const version = await getLandingVersion(tenantId);
+    return withCache(
+      `landing_search_map:${tenantId}:${locale}:${stableHash({ version })}`,
+      () => loadLandingSearchMap(tenantId, locale),
+      { redis: true, memory: true, ttl: ONE_DAY },
+    );
   },
 );

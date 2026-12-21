@@ -31,6 +31,7 @@ import {
   removeFromListViaDialog,
   resourceIdFromHref,
   resetLocalFavoritesStorage,
+  getResourceName,
   searchAndGetFirstResult,
   test,
   waitForFavoriteListPage,
@@ -272,7 +273,7 @@ test.describe('Favorites Feature (Authenticated)', () => {
       query_label: 'shelter',
       query_type: 'text',
     });
-    const resourceName = (await firstResourceLink.textContent()) || '';
+    const resourceName = await getResourceName(firstResourceLink);
     await firstResourceLink.click();
 
     // Wait for resource page to load

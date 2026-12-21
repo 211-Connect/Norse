@@ -26,8 +26,9 @@ sitemaps so search engines find it.
 | Feature doc and e2e tests | ISS-2866 |
 
 Out of scope: organization pages (ISS-2675), results chosen by SUNE need code
-(ISS-2668), pages made from any search intent (ISS-2686), the canonical tag on
-matching `/search` URLs (ISS-2671). Resource pages in the sitemap (ISS-2679)
+(ISS-2668), pages made from any search intent (ISS-2686). Matching `/search`
+URLs name the landing page as their canonical (ISS-2671):
+[seo.md](seo.md). Resource pages in the sitemap (ISS-2679)
 are their own feature: [resource-sitemap.md](resource-sitemap.md).
 
 ## Where it is configured
@@ -275,7 +276,7 @@ The public app (`NORSE_ROLE=app`) has no Postgres. It reads through
 
 The CMS side is `src/payload/services/landingPages.ts`, the bridge
 `src/lib/cms/landing-pages.ts`, the routes
-`/api/internal/landing-pages/{resolve,sitemap,topic-slugs,version}`. Path resolution
+`/api/internal/landing-pages/{resolve,sitemap,search-map,topic-slugs,version}`. Path resolution
 itself (`features/landing-pages/lib/resolve.ts`) is pure and tested against
 a fake store in `tests/landing-pages-resolve.test.ts`.
 
@@ -701,6 +702,7 @@ sitemap lists all that topic's pages: about 12,000 links in the test.
 | Resolved page | Redis + memory | `landing_page:<tenant>:<locale>:<hash of version and path>` | 1 day; a new version is a new key |
 | Live pages per locale (hub, sitemaps) | Redis + memory | `landing_sitemap:<tenant>:<hash of version>` | 1 day; a new version is a new key |
 | Topic slugs ever used, per locale, with their topic (unknown-path check, old hub slugs) | Redis + memory | `landing_topic_slugs:<tenant>:<hash of version>` | 1 day; a new version is a new key |
+| Topics by taxonomy codes and places by region id, for `/search` titles and canonicals ([seo.md](seo.md)) | Redis + memory | `landing_search_map:<tenant>:<locale>:<hash of version>` | 1 day; a new version is a new key |
 | A topic's live pages in a state, with their paths in a locale (the "other regions" links, read by the CMS when it resolves a page) | Redis + memory, in the CMS | `landing_nearby:<tenant>:<locale>:<hash of version, topic, state>` | 1 day; a new version is a new key |
 | Landing-page search results | Redis | `search_results:…` (shared builder) | 24 h, written by the page (the count job reads them but never writes) |
 | Landing-page map pins | not written (read only, like other pins) | `search_pins:…` | |
