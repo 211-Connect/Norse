@@ -5,6 +5,7 @@ import { getCurrentTenant, type PointPick } from './fixtures/tenants';
 import {
   expect,
   getSearchMap,
+  isLocationRequired,
   LOCALE,
   test,
   waitForSearchResultsSettled,
@@ -290,3 +291,71 @@ test.describe('v2 location bubble on the map', () => {
     await expect(bubble).toHaveCount(0);
   });
 });
+
+const PHONE_MAX_WIDTH = 768;
+
+for (const viewport of [
+  { width: 390, height: 844 },
+  { width: 1280, height: 800 },
+]) {
+  test.describe(`v2 location box on an area page at ${viewport.width}px`, () => {
+    test.skip(!areas?.city, 'needs WA-style area fixtures');
+    test.use({ viewport });
+
+    test('Everywhere is offered, clickable and searches without a place; a site that requires a place offers none', async ({
+      page,
+    }) => {
+      const url = new URL(searchUrl());
+      url.searchParams.set('region', areas!.city!.regionId);
+      await page.goto(url.href, { waitUntil: 'domcontentloaded' });
+      await waitForSearchResultsSettled(page);
+      test.skip(
+        !(await page.getByTestId('search-inline-input').isVisible()),
+        'tenant has no v2 search',
+      );
+
+      if (viewport.width < PHONE_MAX_WIDTH) {
+        await expect(async () => {
+          await page
+            .getByTestId('results-view-toggle')
+            .getByRole('button', { name: 'Map' })
+            .click({ timeout: KEYBOARD_UI_STABILITY_MS });
+          await expect(openButton(page)).toBeVisible({
+            timeout: KEYBOARD_UI_STABILITY_MS * 4,
+          });
+        }).toPass({ timeout: UI_SHELL_TIMEOUT_MS });
+      }
+      await openLocationBox(page);
+      const everywhere = page.getByRole('option', {
+        name: 'Everywhere',
+        exact: true,
+      });
+      if (isLocationRequired()) {
+        await expect(page.getByRole('option').first()).toBeVisible({
+          timeout: UI_SHELL_TIMEOUT_MS,
+        });
+        await expect(everywhere).toHaveCount(0);
+        return;
+      }
+
+      await expect(everywhere).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
+      await everywhere.click();
+      await expect
+        .poll(() => param(page, 'location'), {
+          timeout: SEARCH_NAV_TIMEOUT_MS,
+        })
+        .toBeNull();
+      expect(param(page, 'coords')).toBeNull();
+      expect(param(page, 'region')).toBeNull();
+      await expect(openButton(page)).toHaveText('Add your location');
+      if (viewport.width < PHONE_MAX_WIDTH) {
+        await page
+          .getByTestId('results-view-toggle')
+          .getByRole('button', { name: 'List' })
+          .click();
+      }
+      await waitForSearchResultsSettled(page);
+      await expect(page.locator('[data-search-result]').first()).toBeVisible();
+    });
+  });
+}

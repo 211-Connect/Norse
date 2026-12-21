@@ -206,6 +206,8 @@ export function SearchInlineBox({
       const scroller = event.target;
       if (scroller instanceof Element && scroller.id === SEARCH_INPUT_ID)
         return;
+      if (scroller instanceof Element && scroller.closest('[role="listbox"]'))
+        return;
       const position =
         scroller instanceof Element ? scroller.scrollTop : window.scrollY;
       if (tracker.passed(scroller ?? document, position)) {
@@ -559,6 +561,14 @@ export function SearchInlineBox({
             {needBoxTexts(appConfig.search.texts).title}
           </label>
           <div className="absolute inset-x-0 top-0 z-20 group-focus-within:static">
+            {searchFocusAside && (
+              <div
+                className="hidden w-full group-has-[textarea:focus]/bar:block"
+                onMouseDown={(event) => event.preventDefault()}
+              >
+                {searchFocusAside}
+              </div>
+            )}
             <div className="relative">
               <textarea
                 id={SEARCH_INPUT_ID}
@@ -598,14 +608,6 @@ export function SearchInlineBox({
                 )}
               </button>
             </div>
-            {searchFocusAside && (
-              <div
-                className="invisible w-full pt-3 transition-[visibility] duration-300 group-has-[textarea:focus]/bar:visible"
-                onMouseDown={(event) => event.preventDefault()}
-              >
-                {searchFocusAside}
-              </div>
-            )}
             <QueryLengthNote value={searchTerm} />
           </div>
         </form>
