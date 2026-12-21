@@ -121,16 +121,20 @@ for (const viewport of [DESKTOP, PHONE]) {
       await expect(
         first.locator('[role=group] button[aria-pressed="true"]'),
       ).toHaveCount(1);
+      await first.getByTestId('show-more-options').click();
       await first.getByTestId('other-box').fill('transport to appointments');
       await first.getByRole('button', { name: 'Send your answer' }).click();
       await expect(
         page.locator(`[data-question="${firstId}"]`).filter({ visible: true }),
       ).toHaveCount(0, { timeout: SEARCH_NAV_TIMEOUT_MS });
-      await question(page).getByTestId('question-back').click();
+      await page.goBack();
       await expect(question(page)).toHaveAttribute('data-question', firstId!, {
         timeout: SEARCH_NAV_TIMEOUT_MS,
       });
       await unfold(question(page));
+      await expect(
+        question(page).locator('[role=group] button').first(),
+      ).toBeVisible();
       await expect(
         question(page).locator('[role=group] button[aria-pressed="true"]'),
       ).toHaveCount(0);
