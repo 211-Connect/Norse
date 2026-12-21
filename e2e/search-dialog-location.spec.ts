@@ -1,4 +1,4 @@
-import type { Locator } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
 import esCommon from '../public/locales/es/common.json' with { type: 'json' };
@@ -64,6 +64,14 @@ import {
 // `TenantFixture.testLocation`) - not a single shared city, since a location
 // outside a tenant's coverage isn't guaranteed to geocode/behave the same way.
 const testLocation = getCurrentTenant().testLocation;
+
+async function openDialogFromSearchTrigger(page: Page) {
+  const trigger = page.getByTestId('search-trigger').first();
+  await trigger.click();
+  const dialog = page.getByTestId('search-dialog');
+  await expect(dialog).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
+  return dialog;
+}
 
 // The list also offers "Everywhere", which is not a place.
 function getPlaceOption(listbox: Locator) {
@@ -427,3 +435,42 @@ test.describe('Search dialog location: navigation params + Enter-while-pending',
     expect(cookieNames).not.toContain('user-pref-coords');
   });
 });
+
+for (const viewport of [
+  { width: 1280, height: 900 },
+  { width: 390, height: 844 },
+]) {
+  test.describe(`Search dialog and the browser's Back at ${viewport.width}px`, () => {
+    test.use({ viewport });
+
+    test('Back closes the dialog and stays on the page', async ({ page }) => {
+      await goHome(page);
+      const home = page.url();
+      await openDialogFromSearchTrigger(page);
+      await page.goBack();
+      await expectSearchDialogDismissed(page);
+      expect(page.url()).toBe(home);
+    });
+
+    test('closing the dialog, or searching from it, leaves no extra Back step', async ({
+      page,
+    }) => {
+      await goHome(page);
+      const home = page.url();
+      await openDialogFromSearchTrigger(page);
+      await page.keyboard.press('Escape');
+      await expectSearchDialogDismissed(page);
+      await openDialogFromSearchTrigger(page);
+      await page.locator('#search-input').fill('food pantry');
+      await page.locator('#search-input').press('Enter');
+      await page.waitForURL(/\/(search|find)\?/, {
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await page.goBack();
+      await expect(page).toHaveURL(home);
+      await expectSearchDialogDismissed(page);
+      await page.goBack();
+      await expect(page).toHaveURL('about:blank');
+    });
+  });
+}

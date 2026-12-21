@@ -36,7 +36,6 @@ export function UseMyLocationButton({ className }: { className?: string }) {
       const lng = position.coords.longitude;
 
       if (!adapter) return;
-
       const promise = MapService.reverseGeocode(`${lng},${lat}`, {
         locale: i18n.language,
         adapter,
@@ -93,6 +92,7 @@ export function UseMyLocationButton({ className }: { className?: string }) {
   return (
     <Button
       onClick={getUserLocation}
+      disabled={!adapter}
       onMouseDown={(event) => event.preventDefault()}
       data-dismiss-keep
       className={cn(

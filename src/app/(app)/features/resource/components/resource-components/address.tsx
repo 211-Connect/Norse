@@ -1,7 +1,7 @@
 'use client';
 
 import { useAtomValue } from 'jotai';
-import { MapPin } from 'lucide-react';
+import { Globe, MapPin } from 'lucide-react';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -11,6 +11,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/app/(app)/shared/components/ui/tooltip';
+import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import { Typography } from '@/app/(app)/shared/components/ui/typography';
 import {
   distanceBetweenCoordsInMiles,
@@ -31,13 +32,16 @@ export function AddressComponent({
   resource,
   withIcon = false,
   searchDistance,
+  virtualLabelOnly = false,
 }: {
   resource: Resource | ResultType;
   withIcon?: boolean;
   searchDistance?: string;
+  virtualLabelOnly?: boolean;
 }) {
   const { t } = useTranslation('common');
   const coords = useAtomValue(userCoordinatesAtom);
+  const { featureFlags } = useAppConfig();
 
   const address =
     'addresses' in resource
@@ -56,6 +60,7 @@ export function AddressComponent({
   }, [coords, resource.location?.coordinates]);
 
   const isVirtual = 'virtual' in resource && resource.virtual === true;
+  const virtualV2 = isVirtual && virtualLabelOnly && featureFlags.enableV2Api;
 
   const addressDisplay =
     typeof address === 'string' ? address : formatAddressForDisplay(address);
@@ -66,14 +71,22 @@ export function AddressComponent({
 
   const AddressElement = withIcon ? (
     <Datum
-      icon={MapPin}
-      description={[address ? addressDisplay : missingLabel, searchDistance]
+      icon={virtualV2 ? Globe : MapPin}
+      description={[
+        address && !virtualV2 ? addressDisplay : missingLabel,
+        searchDistance,
+      ]
         .filter(Boolean)
         .join(' · ')}
       size="sm"
       iconColor="text-primary"
       singleLine={!searchDistance}
       withPadding={false}
+      descriptionClassName={
+        (!address && isVirtual && featureFlags.enableV2Api) || virtualV2
+          ? 'text-primary'
+          : undefined
+      }
       onClick={() =>
         trackEvent(AnalyticsEvent.DirectionClick, AnalyticsTools.Umami, {
           resourceId: resource.id,

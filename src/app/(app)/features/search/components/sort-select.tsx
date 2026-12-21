@@ -85,13 +85,13 @@ export function SortSelect({ isV2 = false }: { isV2?: boolean }) {
           {isV2 && (
             <>
               <ArrowUpDown className="size-4" aria-hidden="true" />
-              <span>{t('sort.button', 'Sort')}</span>
+              <span>{t('sort.button', 'Sort')}:</span>
             </>
           )}
           {/* Explicit children: Radix only fills SelectValue from the selected
               item after mount, which leaves the SSR trigger empty. */}
           <SelectValue>
-            <span className={cn(isV2 && 'sr-only')}>
+            <span>
               {t(`${labelKey}.${currentSort}`, sortLabel(currentSort, isV2))}
             </span>
           </SelectValue>

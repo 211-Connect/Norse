@@ -154,7 +154,7 @@ test('buildPinsUrl: sends every param the list request sends, except paging', as
   const list = new URL(buildV2Url('http://api', incoming, 'T-1')).searchParams;
   const pins = new URL(buildPinsUrl('http://api', incoming, 'T-1'))
     .searchParams;
-  const paging = ['page', 'sort', 'limit', 'include_pins', 'tabs', 'need_tab'];
+  const paging = ['page', 'sort', 'limit', 'include_pins', 'tabs'];
   const missing: string[] = [];
   for (const [key, value] of list.entries()) {
     if (paging.includes(key)) continue;

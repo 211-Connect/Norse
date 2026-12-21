@@ -32,6 +32,7 @@ async function initTranslations(
     fallbackNS: namespaces[0],
     ns: namespaces,
     preload: resources ? [] : enabledLocales,
+    interpolation: { escapeValue: false },
     // An empty translation means "no text" (page-home's meta_title), not a missing key.
     returnEmptyString: true,
   });
