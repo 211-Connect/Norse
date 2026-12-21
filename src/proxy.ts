@@ -570,6 +570,8 @@ export async function proxy(request: NextRequest) {
       name: tenantConfig?.name ?? undefined,
     });
   }
+  // Read before `ensureSessionId` writes a new ID into the request's cookies.
+  const returning = Boolean(request.cookies.get(SESSION_ID)?.value);
   const shed = await minuteLimitResponse(
     {
       method: request.method,
@@ -579,10 +581,18 @@ export async function proxy(request: NextRequest) {
         request.headers.get('rsc') === '1' ||
         request.nextUrl.searchParams.has('_rsc'),
       userAgent: request.headers.get('user-agent'),
+      returning,
     },
     tenantId,
   );
-  if (shed) return shed;
+  if (shed) {
+    if (shed.limit !== 'landing_minute') return shed.response;
+    // The limit counts only clients without the cookie, so with it a person
+    // gets through on Refresh; a scraper that drops cookies does not.
+    const busy = new NextResponse(shed.response.body, shed.response);
+    setSessionIdCookie(busy, ensureSessionId(request).sessionId);
+    return busy;
+  }
 
   const rdwrIp = request.headers.get('x-rdwr-ip');
   if (rdwrIp) {
@@ -601,8 +611,6 @@ export async function proxy(request: NextRequest) {
   const { pathname } = url;
 
   // Always overwritten, so a client can't forge them (lib/arcjet/request.ts).
-  // Read before `ensureSessionId` writes a new ID into the request's cookies.
-  const returning = Boolean(request.cookies.get(SESSION_ID)?.value);
   setClientRequestHeaders(request.headers, {
     method: request.method,
     clientHeaderNames,
