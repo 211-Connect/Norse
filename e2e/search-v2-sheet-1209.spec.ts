@@ -65,7 +65,9 @@ for (const width of [390, 1280]) {
       expect(['start', 'left']).toContain(textAlign);
     });
 
-    test('(a2) several alerts share one width', async ({ page }) => {
+    test('(a2) each alert fits its text, at most the page width', async ({
+      page,
+    }) => {
       await openHome(page);
       const first = await firstAlert(page);
       await first.evaluate((node) => {
@@ -74,14 +76,27 @@ for (const width of [390, 1280]) {
         copy.querySelector('p')!.textContent = 'Holiday Programs: new hours';
         row.parentElement!.appendChild(copy);
       });
-      const boxes = await page
+      // Lucas d2612-1812: alerts need not share one width. Each alert is as
+      // wide as its text needs and at most as wide as the page.
+      const fits = await page
         .getByRole('alert')
         .filter({ has: page.locator('p') })
         .evaluateAll((nodes) =>
-          nodes.map((node) => Math.round(node.getBoundingClientRect().width)),
+          nodes.map((node) => {
+            const box = node.getBoundingClientRect();
+            const text = node.querySelector('p')!.getBoundingClientRect();
+            return {
+              holdsText:
+                box.left <= text.left + 1 && box.right >= text.right - 1,
+              withinPage: box.width <= document.documentElement.clientWidth,
+            };
+          }),
         );
-      expect(boxes.length).toBeGreaterThan(1);
-      expect(new Set(boxes).size).toBe(1);
+      expect(fits.length).toBeGreaterThan(1);
+      for (const fit of fits) {
+        expect(fit.holdsText, 'the alert holds its text').toBe(true);
+        expect(fit.withinPage, 'the alert fits the page').toBe(true);
+      }
     });
 
     test('(a3) a short alert stays one compact block', async ({ page }) => {

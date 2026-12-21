@@ -1,4 +1,4 @@
-import type { Locator, Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
 import { getCurrentTenant } from './fixtures/tenants';
@@ -29,31 +29,37 @@ async function openResults(page: Page) {
   );
 }
 
-async function top(locator: Locator) {
-  const box = await locator.boundingBox();
-  if (!box) throw new Error('element has no box');
-  return Math.round(box.y);
-}
+for (const viewport of [PHONE, DESKTOP]) {
+  const phone = viewport === PHONE;
+  test.describe(`v2 search box focus at ${viewport.width}px`, () => {
+    test.use({ viewport, hasTouch: phone, isMobile: phone });
 
-test.describe('v2 search box focus at 390px', () => {
-  test.use({ viewport: PHONE, hasTouch: true, isMobile: true });
+    test('focus shows the search box and the answer chips', async ({
+      page,
+    }) => {
+      await openResults(page);
+      const input = page.getByTestId('search-inline-input');
+      const chips = page
+        .locator('[data-question]')
+        .filter({ visible: true })
+        .first()
+        .getByRole('button')
+        .first();
+      await expect(chips).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
 
-  test('focus and blur move nothing below the box', async ({ page }) => {
-    await openResults(page);
-    const input = page.getByTestId('search-inline-input');
-    const below = page.locator('[data-search-result] [id]').first();
-    await expect(below).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
-    const before = await top(below);
+      // Lucas d2612-1812: on a phone the page may shift when the box takes
+      // focus. The box and the chips must stay on screen.
+      await (phone ? input.tap() : input.click());
+      await expect(input).toBeFocused();
+      await expect(input).toBeInViewport();
+      await expect(chips).toBeVisible();
 
-    await input.tap();
-    await expect(input).toBeFocused();
-    expect((await input.boundingBox())!.height).toBeGreaterThan(36);
-    expect(await top(below)).toBe(before);
-
-    await input.blur();
-    expect(await top(below)).toBe(before);
+      await input.blur();
+      await expect(input).toBeVisible();
+      await expect(chips).toBeVisible();
+    });
   });
-});
+}
 
 for (const viewport of [DESKTOP, PHONE]) {
   test.describe(`v2 filter Show all at ${viewport.width}px`, () => {

@@ -229,6 +229,10 @@ for (const viewport of [DESKTOP, PHONE]) {
       const toggle = page
         .getByTestId('show-more-options')
         .filter({ visible: true });
+      // Lucas d2612-1812: the suggestion list of the focused box may cover
+      // Show more. Close it first. Text that matches no suggestion closes it.
+      await input.fill('zzqxv');
+      await expect(page.getByTestId('search-need-suggestions')).toHaveCount(0);
       await expect(toggle).toBeVisible();
       await toggle.click();
       await expect(toggle).toHaveCount(0);
