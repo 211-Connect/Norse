@@ -11,6 +11,7 @@ import {
 import { ArrowUp, Check, Info } from 'lucide-react';
 import {
   type ReactNode,
+  type WheelEvent,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -386,17 +387,30 @@ const PHONE_QUERY = '(max-width: 767.98px)';
 
 type PinBox = { top: number; left: number; width: number };
 
-function pinLineOf(element: HTMLElement) {
+function scrollerOf(element: HTMLElement) {
   for (let node = element.parentElement; node; node = node.parentElement) {
     const { overflowY } = getComputedStyle(node);
     if (
       /auto|scroll/.test(overflowY) &&
       node.scrollHeight > node.clientHeight
     ) {
-      return node.getBoundingClientRect().top;
+      return node;
     }
   }
-  return 0;
+  return null;
+}
+
+function pinLineOf(element: HTMLElement) {
+  return scrollerOf(element)?.getBoundingClientRect().top ?? 0;
+}
+
+function passWheelToList(
+  event: WheelEvent<HTMLElement>,
+  holder: HTMLElement | null,
+) {
+  const bar = event.currentTarget;
+  if (!holder || bar.scrollHeight > bar.clientHeight) return;
+  scrollerOf(holder)?.scrollBy({ top: event.deltaY });
 }
 
 function useQuestionPin(
@@ -493,7 +507,9 @@ function useQuestionPin(
   }, [pinned]);
 
   const style = pinned ? (box ?? { top: phoneLine }) : undefined;
-  return { holderRef, pinned, height, style, toggle };
+  const onWheel = (event: WheelEvent<HTMLElement>) =>
+    passWheelToList(event, holderRef.current);
+  return { holderRef, pinned, height, style, toggle, onWheel };
 }
 
 function useClippedInert() {
@@ -763,6 +779,7 @@ export function SearchRefineQuestion({
         <div
           className={cn(pin.pinned && [PINNED, 'px-2.5 py-1'])}
           style={pin.style}
+          onWheel={pin.pinned ? pin.onWheel : undefined}
           data-pinned={pin.pinned || undefined}
         >
           <EmergencyBox
@@ -859,6 +876,7 @@ export function SearchRefineQuestion({
       <div
         className={cn(pin.pinned && PINNED)}
         style={pin.style}
+        onWheel={pin.pinned ? pin.onWheel : undefined}
         data-pinned={pin.pinned || undefined}
       >
         <section

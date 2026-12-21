@@ -240,6 +240,28 @@ for (const viewport of PIN_VIEWPORTS) {
       });
     }
 
+    test('a wheel over the pinned bar scrolls the list up', async ({
+      page,
+    }) => {
+      test.skip(viewport.width < 768, 'A phone scrolls by touch');
+      const pinned = await pinTheQuestion(page, 'food');
+      const list = page.locator('#search-container');
+      await expect
+        .poll(() => list.evaluate((el) => el.scrollTop), {
+          message: 'the list is scrolled down before the wheel over the bar',
+        })
+        .toBeGreaterThan(0);
+      const scrolledDown = await list.evaluate((el) => el.scrollTop);
+      const bar = (await pinned.boundingBox())!;
+      await page.mouse.move(bar.x + bar.width / 2, bar.y + bar.height / 2);
+      await page.mouse.wheel(0, -SCROLL_STEP_PX);
+      await expect
+        .poll(() => list.evaluate((el) => el.scrollTop), {
+          message: 'the list scrolled up under a wheel over the pinned bar',
+        })
+        .toBeLessThan(scrolledDown);
+    });
+
     test('5c the +N chip is a button as tall as the answers and opens the question', async ({
       page,
     }) => {
@@ -255,7 +277,10 @@ for (const viewport of PIN_VIEWPORTS) {
         .filter({ visible: true })
         .first();
       const chipBox = (await chip.boundingBox())!;
-      expect(chipBox.height, 'chip height').toBeCloseTo(ANSWER_BUTTON_HEIGHT_PX, 0);
+      expect(chipBox.height, 'chip height').toBeCloseTo(
+        ANSWER_BUTTON_HEIGHT_PX,
+        0,
+      );
       const radius = (node: Locator) =>
         node.evaluate((el) => getComputedStyle(el).borderTopLeftRadius);
       expect(await radius(chip), 'chip corner radius').toBe(
