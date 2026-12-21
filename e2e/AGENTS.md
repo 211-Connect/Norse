@@ -311,7 +311,8 @@ once the access token expires, so the test waits out the realm's access
 token lifespan (`SESSION_EXPIRY_*` and `ACCESS_TOKEN_EXPIRY_MARGIN_MS` in
 `timeouts.ts`; it skips past `SESSION_EXPIRY_MAX_WAIT_MS`). It then opens
 the list's address and its share link and expects the list, not the
-sign-in page. The third test deletes the list.
+sign-in page. It skips where the tenant fixture sets `cannotEndSignIn` (WA:
+the browser holds no Keycloak SSO cookie). The third test deletes the list.
 
 ## MBOA QA checklist (`mboa-qa-checklist*.spec.ts`)
 
