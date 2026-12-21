@@ -66,9 +66,10 @@ export const MBOA_SEARCHES = {
 export const MBOA_FILTERS = {
   titleIII: { group: 'Payment', label: 'Title III' },
   stLouisCounty: { group: 'Area Served by County', label: 'St. Louis County' },
-  cacWaiver: {
+  /** Offered by the Duluth home repair results, unlike any single waiver. */
+  waiverPayments: {
     group: 'Payment',
-    label: 'Community Alternative Care (CAC) Waiver',
+    label: 'Some waiver payments accepted',
   },
   itascaCounty: { group: 'Area Served by County', label: 'Itasca County' },
 };
