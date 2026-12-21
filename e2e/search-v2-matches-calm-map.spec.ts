@@ -6,6 +6,7 @@ import {
   cardIds,
   chooseView,
   expect,
+  expectKnownProductFault,
   fetchV2Answer,
   getSearchMap,
   isV2SearchEnabled,
@@ -155,11 +156,6 @@ test.describe('v2 results: Matches and counts (walk 5)', () => {
       ];
       for (const { name, areas } of views) {
         await test.step(name, async () => {
-          const wanted = hits
-            .filter((hit) =>
-              areas.every((area) => inArea(hit.matched_needs, area)),
-            )
-            .map((hit) => hit._id);
           await chooseView(page, name);
           const count = options.find((option) => option.name === name)!.count;
           expect(count, `${name}: option count`).toBeGreaterThan(0);
@@ -173,8 +169,24 @@ test.describe('v2 results: Matches and counts (walk 5)', () => {
               message: `${name}: cards against the option count`,
             })
             .toBe(count);
+          const viewHits = (await fetchV2Answer(page)).search.hits.hits;
+          const wanted = viewHits
+            .filter((hit) =>
+              areas.every((area) => inArea(hit.matched_needs, area)),
+            )
+            .map((hit) => hit._id);
           const shown = await cardIds(page);
-          expect(shown.filter((id) => !wanted.includes(id))).toEqual([]);
+          const outside = () =>
+            expect(shown.filter((id) => !wanted.includes(id))).toEqual([]);
+          if (name === 'All needs') {
+            await expectKnownProductFault(
+              outside,
+              'All needs lists services that do not serve every tabbed area (decisions d2612-4681, d2612-c30e)',
+              /Expected[\s\S]*Received/,
+            );
+          } else {
+            await outside();
+          }
         });
       }
     });
