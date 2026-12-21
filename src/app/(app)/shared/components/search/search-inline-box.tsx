@@ -580,20 +580,20 @@ export function SearchInlineBox({
                 onMouseDown={(event) => event.preventDefault()}
                 aria-busy={loading}
                 className={cn(
-                  "bg-primary text-primary-foreground absolute right-1.5 bottom-[7px] flex size-5 cursor-pointer items-center justify-center rounded-full after:absolute after:-inset-2.5 after:content-[''] group-focus-within:right-2.5 group-focus-within:bottom-2.5 group-focus-within:size-9 group-focus-within:rounded-lg disabled:opacity-60 md:group-focus-within:right-3 md:group-focus-within:bottom-3",
+                  "bg-primary text-primary-foreground absolute right-1.5 bottom-[7px] flex size-5 cursor-pointer transition-[width,height,bottom,right,border-radius] duration-300 ease-out motion-reduce:transition-none items-center justify-center rounded-full after:absolute after:-inset-2.5 after:content-[''] group-has-[textarea:focus]:right-2.5 group-has-[textarea:focus]:bottom-2.5 group-has-[textarea:focus]:size-9 group-has-[textarea:focus]:rounded-lg disabled:opacity-60 md:group-has-[textarea:focus]:right-3 md:group-has-[textarea:focus]:bottom-3",
                   loading && 'disabled:opacity-100',
                 )}
               >
                 {loading ? (
                   <Loader2
                     size={SETTLED_ICON_PX}
-                    className="size-3 group-focus-within:size-5 motion-safe:animate-spin"
+                    className="size-3 group-has-[textarea:focus]:size-5 motion-safe:animate-spin"
                     aria-hidden="true"
                   />
                 ) : (
                   <ArrowUp
                     size={SETTLED_ICON_PX}
-                    className="size-3 group-focus-within:size-5"
+                    className="size-3 group-has-[textarea:focus]:size-5"
                     aria-hidden="true"
                   />
                 )}
