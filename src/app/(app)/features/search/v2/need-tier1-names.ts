@@ -20,11 +20,19 @@ export const NEED_TIER1_NAMES: ReadonlyMap<string, string> = new Map([
 
 const AREA_QUESTION_ID = /^(?:area|broaden):(N-[A-Z]{3})/;
 
+type KeyedQuestion = { id: string; kind?: string; about?: string | null };
+
+const areaCodeOf = (q: KeyedQuestion): string | undefined => {
+  if (!q.kind) return AREA_QUESTION_ID.exec(q.id)?.[1];
+  if (q.kind !== 'area' && q.kind !== 'broaden') return undefined;
+  return q.about?.slice(0, 5);
+};
+
 export function withShortAreaName(
-  question: { id: string; text: string },
+  question: KeyedQuestion & { text: string },
   displayName: (code: string) => string | undefined,
 ): string {
-  const code = AREA_QUESTION_ID.exec(question.id)?.[1];
+  const code = areaCodeOf(question);
   const short = code ? NEED_TIER1_NAMES.get(code) : undefined;
   const full = code ? displayName(code) : undefined;
   if (!short || !full || !question.text.includes(full)) return question.text;
@@ -32,17 +40,17 @@ export function withShortAreaName(
 }
 
 export function shortTitleOf(
-  questionId: string,
+  question: KeyedQuestion,
   isUrgency: boolean,
   language: string,
 ): { key: string; fallback: string; area?: string } | undefined {
   if (isUrgency) {
     return { key: 'v2_strip_how_soon', fallback: 'How soon?' };
   }
-  if (questionId.startsWith('broaden:')) {
+  if ((question.kind ?? question.id.split(':')[0]) === 'broaden') {
     return { key: 'v2_strip_anything_else', fallback: 'Anything else?' };
   }
-  const code = AREA_QUESTION_ID.exec(questionId)?.[1];
+  const code = areaCodeOf(question);
   const name = code ? NEED_TIER1_NAMES.get(code) : undefined;
   if (!name || !language.startsWith('en')) return undefined;
   return {

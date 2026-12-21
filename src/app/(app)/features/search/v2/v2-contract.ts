@@ -26,8 +26,20 @@ export type V2Placement = 'popup' | 'before_results' | 'with_results';
 
 export type V2Style = 'standard' | 'subtle';
 
+export type V2QuestionKind =
+  | 'emergency'
+  | 'urgency_ask'
+  | 'urgency_confirm'
+  | 'start'
+  | 'spread'
+  | 'no_match'
+  | 'area'
+  | 'broaden';
+
 export type V2Question = {
   id: string;
+  kind?: V2QuestionKind;
+  about?: string | null;
   type: V2QuestionType | V2LegacyQuestionType;
 
   placement?: V2Placement;
@@ -321,8 +333,29 @@ export const isV2Body = (body: unknown): body is V2Response => {
   );
 };
 
+export const questionKey = (q: {
+  kind: string;
+  about?: string | null;
+}): string => (q.about ? `${q.kind}:${q.about}` : q.kind);
+
+const withQuestionKeys = (body: V2Response): V2Response => {
+  const questions = body.clarification.questions;
+  if (!questions.some((q) => q.kind)) return body;
+  return {
+    ...body,
+    clarification: {
+      ...body.clarification,
+      questions: questions.map((q) =>
+        q.kind
+          ? { ...q, id: questionKey({ kind: q.kind, about: q.about }) }
+          : q,
+      ),
+    },
+  };
+};
+
 export const v2BodyOf = (body: unknown): V2Response | null =>
-  isV2Body(body) ? readNeedTabs(body) : null;
+  isV2Body(body) ? withQuestionKeys(readNeedTabs(body)) : null;
 
 export const emergencyQuestionOf = (response?: V2Response) =>
   response?.clarification.questions.find(
@@ -768,6 +801,15 @@ export const isTier1ListQuestion = (q: Pick<V2Question, 'id'>) =>
 
 const GUESSED_AREA_ID = /^area:(N-[A-Z]{3})$/;
 
+export const guessedAreaOf = (
+  q: Pick<V2Question, 'id' | 'kind' | 'about'>,
+): string | undefined =>
+  q.kind
+    ? q.kind === 'area'
+      ? (q.about ?? undefined)
+      : undefined
+    : GUESSED_AREA_ID.exec(q.id)?.[1];
+
 const sameCodes = (a: readonly string[], b: readonly string[]) =>
   a.length === b.length && a.every((code, i) => code === b[i]);
 
@@ -843,7 +885,7 @@ export function answerChanges(
       move(unanswered, option.value);
     }
   }
-  const area = GUESSED_AREA_ID.exec(question.id)?.[1];
+  const area = guessedAreaOf(question);
   if (declineAll && area && !needs.has(area)) move(notNeeded, area);
 
   const hasUrgency = question.options.some((o) => o.parameter === 'urgency');
