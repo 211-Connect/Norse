@@ -22,6 +22,7 @@ test.skip(!isV2SearchEnabled(), 'This site runs v1 search');
 const PHONE = { width: 390, height: 844 };
 const DESKTOP = { width: 1280, height: 900 };
 const MAX_QUESTIONS = 8;
+const QUIET_QUESTION_QUERY = 'dentist';
 
 const question = visibleQuestion;
 const answersBox = (page: Page) =>
@@ -196,7 +197,7 @@ test.describe('v2 quiet question at 390px', () => {
   test('is folded from the first paint, so the cards do not jump', async ({
     page,
   }) => {
-    await open(page);
+    await open(page, QUIET_QUESTION_QUERY);
     const card = page.locator('[data-search-result] [id]').first();
     await expect(card).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
     await page.addInitScript(() => {
