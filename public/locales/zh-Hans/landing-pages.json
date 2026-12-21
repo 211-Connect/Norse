@@ -22,5 +22,10 @@
     "states": "各州",
     "lowResults": "我们在{{topic}}找不到{{place}}，因此为您显示{{area}}的结果。",
     "dismiss": "关闭"
+  },
+  "search": {
+    "topicDescription": "查找{{topic}}：地址、营业时间和获取帮助的方式，由 {{name}} 提供。",
+    "results": "搜索结果",
+    "resultsInPlace": "{{location}}的搜索结果"
   }
 }

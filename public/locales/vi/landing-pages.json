@@ -22,5 +22,10 @@
     "states": "Các tiểu bang",
     "lowResults": "Chúng tôi không tìm thấy {{topic}} trong {{place}}, vì vậy chúng tôi hiển thị kết quả cho {{area}}.",
     "dismiss": "Đóng"
+  },
+  "search": {
+    "topicDescription": "Tìm {{topic}}: địa chỉ, giờ làm việc và cách nhận trợ giúp, từ {{name}}.",
+    "results": "Kết quả tìm kiếm",
+    "resultsInPlace": "Kết quả tìm kiếm trong {{location}}"
   }
 }
