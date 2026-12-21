@@ -1,7 +1,11 @@
 import type { Page } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
-import { getCurrentTenant, type PointPick } from './fixtures/tenants';
+import {
+  getCurrentTenant,
+  getLandingPagesFixtureForCurrentTenant,
+  type PointPick,
+} from './fixtures/tenants';
 import { expect, isV2SearchEnabled, LOCALE, test } from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
@@ -76,6 +80,32 @@ for (const width of [390, 1280]) {
       await expect(page.locator('#search-results-heading')).toBeVisible({
         timeout: SEARCH_NAV_TIMEOUT_MS,
       });
+    });
+  });
+}
+
+for (const width of [390, 1280]) {
+  test.describe(`a place picked on a topic page with a cleared box at ${width}px`, () => {
+    test.use({ viewport: { width, height: 844 } });
+    test.setTimeout(120_000);
+
+    test('stays on the topic page', async ({ page }) => {
+      test.skip(!isV2SearchEnabled(), 'the site has no v2 search');
+      const topic = getLandingPagesFixtureForCurrentTenant();
+      test.skip(!topic, 'the site has no topic pages');
+      test.skip(!areas.city, 'needs WA-style area fixtures');
+      const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
+      const topicUrl = new URL(`${LOCALE}/${topic!.topicSlug}`, base);
+      await page.goto(topicUrl.href, { waitUntil: 'networkidle' });
+      const input = page.getByTestId('search-inline-input');
+      await expect(input).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      await input.fill('');
+      await pickPlaceInBox(page, areas.city!);
+      await expect(
+        page.getByRole('option', { name: areas.city!.suggestion, exact: true }),
+      ).toHaveCount(0);
+      await page.waitForTimeout(3_000);
+      expect(new URL(page.url()).pathname).toBe(topicUrl.pathname);
     });
   });
 }
