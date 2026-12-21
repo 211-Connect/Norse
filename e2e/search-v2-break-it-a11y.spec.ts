@@ -544,7 +544,7 @@ for (const viewport of [PHONE, DESKTOP]) {
   });
 }
 
-test.describe('9.5 known failures of the accessibility scan', () => {
+test.describe('9.5 the accessibility scan finds nothing in the former known nodes', () => {
   test.use({ viewport: DESKTOP });
   test.setTimeout(120_000);
 
@@ -564,10 +564,6 @@ test.describe('9.5 known failures of the accessibility scan', () => {
     await page.goto(url(`search?query=food&${PLACE}`));
     await waitForSearchResultsSettled(page);
     await expect(page.getByTestId('resource-link').first()).toBeVisible();
-    test.fail(
-      true,
-      'Known failure (product): axe label-content-name-mismatch on result links, e.g. aria-label "Website: <domain>" and "Call 911, Emergency: call 911" differ from the visible text (WCAG 2.5.3 Label in Name)',
-    );
     expect(await violationsOf(page, KNOWN_AXE_RULES.labelInName)).toEqual([]);
   });
 
@@ -576,10 +572,6 @@ test.describe('9.5 known failures of the accessibility scan', () => {
     await expect(page.locator('#app-header')).toBeVisible({
       timeout: UI_SHELL_TIMEOUT_MS,
     });
-    test.fail(
-      true,
-      'Known failure (product): axe color-contrast on two home page texts (.sm:text-lg)',
-    );
     expect(await violationsOf(page, KNOWN_AXE_RULES.contrast)).toEqual([]);
   });
 
@@ -587,10 +579,6 @@ test.describe('9.5 known failures of the accessibility scan', () => {
     await page.goto(url(''));
     await page.getByTestId('search-trigger').first().click();
     await expect(page.getByTestId('search-dialog')).toBeVisible();
-    test.fail(
-      true,
-      'Known failure (product): axe label (critical) on the search popup input',
-    );
     expect(await violationsOf(page, KNOWN_AXE_RULES.fieldLabel)).toEqual([]);
   });
 });
@@ -739,7 +727,7 @@ test.describe('9.4 keyboard only', () => {
   });
 });
 
-test.describe('9.4 known failure', () => {
+test.describe('9.4 focus returns to a control', () => {
   test.use({ viewport: DESKTOP });
 
   test('Escape on the question gives focus to a control, not the page body', async ({
@@ -753,10 +741,6 @@ test.describe('9.4 known failure', () => {
       .toBe(true);
     await page.keyboard.press('Escape');
     await expect(guide).toBeHidden();
-    test.fail(
-      true,
-      'Known failure (product): after Escape closes the question, focus is on the page body and a keyboard user starts again from the top',
-    );
     await expect
       .poll(() =>
         page.evaluate(
@@ -782,10 +766,6 @@ test.describe('9.4 known failure', () => {
     await expect(page.getByRole('dialog')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toBeHidden();
-    test.fail(
-      true,
-      'Known failure (product): after Escape the filter panel leaves focus on the page body, not on the button that opened it',
-    );
     await expect(filter).toBeFocused();
   });
 });
