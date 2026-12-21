@@ -348,10 +348,7 @@ export function SearchInlineBox({
   const submit = async (typed = false) => {
     const query = searchTerm.trim();
     const pageHasQuery = Boolean(v2QueryText(params ?? new URLSearchParams()));
-    if (
-      !query &&
-      !runsEmptySearch({ typed, pageHasQuery, locationAsked: locationError })
-    ) {
+    if (!query && !runsEmptySearch({ typed, pageHasQuery })) {
       return;
     }
     const search = JSON.stringify([query, searchLocation]);

@@ -116,13 +116,11 @@ export function canSubmitSearch({
 export function runsEmptySearch({
   typed,
   pageHasQuery,
-  locationAsked,
 }: {
   typed: boolean;
   pageHasQuery: boolean;
-  locationAsked: boolean;
 }): boolean {
-  return typed || !pageHasQuery || locationAsked;
+  return typed || !pageHasQuery;
 }
 
 export function blocksResultsWithoutLocation({

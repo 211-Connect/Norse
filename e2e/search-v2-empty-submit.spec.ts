@@ -48,14 +48,11 @@ async function openEmptyResults(page: Page) {
 }
 
 async function pickPlaceInBox(page: Page, { typed, suggestion }: PointPick) {
-  const focused = page.locator('input:focus');
-  if (!(await focused.isVisible())) {
-    await page.getByTestId('search-inline-input').click();
-    await page
-      .getByRole('button', { name: /^(Change location|Add your location)/ })
-      .click();
-  }
-  await expect(focused).toHaveAttribute('role', 'combobox');
+  await page.getByTestId('search-inline-input').click();
+  await page
+    .getByRole('button', { name: /^(Change location|Add your location)/ })
+    .click();
+  await expect(page.locator('input:focus')).toHaveAttribute('role', 'combobox');
   await page.keyboard.type(typed);
   await page.getByRole('option', { name: suggestion, exact: true }).click();
 }
