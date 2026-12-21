@@ -1,0 +1,106 @@
+{
+  "facets": [],
+  "grouped_by": "location",
+  "weak_match": false,
+  "intent": {
+    "query": null,
+    "needs": [],
+    "urgency": {
+      "value": "U-3",
+      "source": "default",
+      "state": "ask"
+    }
+  },
+  "model_version": "m",
+  "rules_version": "r1",
+  "total_items": 40,
+  "results": [
+    {
+      "id": "id-1",
+      "service_name": "Service 1",
+      "organization_name": "Org",
+      "phone": "555-0100",
+      "url": "",
+      "email": "",
+      "schedule": "",
+      "description": "",
+      "eligibility": "",
+      "application_process": "Call",
+      "address": "1 Main St, Spokane, WA 99201",
+      "lat": 47.65,
+      "lng": -117.4,
+      "distance_miles": 1.5,
+      "matched_needs": [
+        "N-HOU-02"
+      ],
+      "group_key": "g1",
+      "group_size": 2
+    },
+    {
+      "id": "id-2",
+      "service_name": "Service 2",
+      "organization_name": "Org",
+      "phone": "555-0100",
+      "url": "",
+      "email": "",
+      "schedule": "",
+      "description": "",
+      "eligibility": "",
+      "application_process": "Call",
+      "address": "1 Main St, Spokane, WA 99201",
+      "lat": 47.65,
+      "lng": -117.4,
+      "distance_miles": 1.5,
+      "matched_needs": [
+        "N-HOU-02"
+      ],
+      "group_key": "g1",
+      "folded": true,
+      "group_size": 2,
+      "crisis_pin": true
+    }
+  ],
+  "clarification": {
+    "questions": []
+  },
+  "notices": [
+    {
+      "code": "partial_results",
+      "text": "Some results could not be read in time. The list or its counts may be incomplete. Try again."
+    }
+  ],
+  "debug": {
+    "took": 12,
+    "timed_out": false,
+    "_shards": {
+      "total": 1,
+      "successful": 1,
+      "skipped": 0,
+      "failed": 0
+    },
+    "max_score": null,
+    "relevance_cutoff": {
+      "kept": 40
+    },
+    "hits": [
+      {
+        "id": "id-1",
+        "index": "hybrid_search_resources_en_v1",
+        "score": null,
+        "sort": [
+          1,
+          "id-1"
+        ]
+      },
+      {
+        "id": "id-2",
+        "index": "hybrid_search_resources_en_v1",
+        "score": null,
+        "sort": [
+          1,
+          "id-2"
+        ]
+      }
+    ]
+  }
+}

@@ -1,3 +1,5 @@
+import { isFlatAnswer, legacyBodyOf } from './v2-flat-answer';
+
 export type V2Parameter = 'needs' | 'not_needed' | 'passed_needs' | 'urgency';
 
 export type V2Option = {
@@ -316,13 +318,17 @@ const FOLLOW_UP_JOIN = '. ';
 export const isV2Body = (body: unknown): body is V2Response => {
   const b = body as Partial<V2Response> | null | undefined;
   return (
-    Array.isArray(b?.search?.hits?.hits) &&
-    Array.isArray(b?.clarification?.questions)
+    isFlatAnswer(body) ||
+    (Array.isArray(b?.search?.hits?.hits) &&
+      Array.isArray(b?.clarification?.questions))
   );
 };
 
+export const v2ViewOf = (body: V2Response): V2Response =>
+  isFlatAnswer(body) ? legacyBodyOf(body) : body;
+
 export const v2BodyOf = (body: unknown): V2Response | null =>
-  isV2Body(body) ? readNeedTabs(body) : null;
+  isV2Body(body) ? readNeedTabs(v2ViewOf(body)) : null;
 
 export const emergencyQuestionOf = (response?: V2Response) =>
   response?.clarification.questions.find(
