@@ -249,14 +249,18 @@ for (const viewport of [
         await page.mouse.wheel(0, 100_000);
         await expect(pinned).toBeVisible({ timeout: 1_000 });
       }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
-      const list = page.locator('#search-container');
-      const scrolledDown = await list.evaluate((el) => el.scrollTop);
-      expect(scrolledDown, 'the list is scrolled down').toBeGreaterThan(0);
+      const firstCard = page.getByTestId('result-rank').first();
+      await expect
+        .poll(() => scrolledAmount(firstCard), {
+          message: 'the list is scrolled down before the wheel over the bar',
+        })
+        .toBeGreaterThan(0);
+      const scrolledDown = await scrolledAmount(firstCard);
       const bar = (await pinned.boundingBox())!;
       await page.mouse.move(bar.x + bar.width / 2, bar.y + bar.height / 2);
       await page.mouse.wheel(0, -2_000);
       await expect
-        .poll(() => list.evaluate((el) => el.scrollTop), {
+        .poll(() => scrolledAmount(firstCard), {
           message: 'the list scrolled up under a wheel over the pinned bar',
           timeout: 2_000,
         })
