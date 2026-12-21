@@ -75,10 +75,10 @@ test('v1: the legend button does not pass its tap to a pin under it', () => {
   );
 });
 
-test('v1: a result is scrolled to once, with no late second scroll', () => {
+test('v1: a late re-aim of a result only runs when a bar is pinned', () => {
   assert.match(
     read('src/app/(app)/shared/lib/scroll-to-result.ts'),
-    /if \(document\.querySelector\('\[data-pinned\]'\)\)\s+requestAnimationFrame\(realignWhenBarsChange\);/,
+    /!document\.querySelector\('\[data-pinned\]'\)\s*\)\s*return stop\(\);/,
   );
 });
 

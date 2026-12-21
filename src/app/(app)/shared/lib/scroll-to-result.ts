@@ -97,8 +97,18 @@ export const scrollToResult = (
     quickScrollTo(first.scroller, first.top, instantBeyondPx);
     let aimedOverlap = first.overlap;
     const startedAt = performance.now();
+    let isTakenOver = false;
+    const takeOver = () => {
+      isTakenOver = true;
+    };
+    const takeOverEvents = ['wheel', 'touchstart', 'keydown'] as const;
+    const stop = () =>
+      takeOverEvents.forEach((e) => window.removeEventListener(e, takeOver));
+    takeOverEvents.forEach((e) =>
+      window.addEventListener(e, takeOver, { passive: true }),
+    );
     const realignWhenBarsChange = () => {
-      if (!result.isConnected) return;
+      if (isTakenOver || !result.isConnected) return stop();
       const next = aim();
       if (Math.abs(next.overlap - aimedOverlap) >= 1) {
         aimedOverlap = next.overlap;
@@ -106,10 +116,15 @@ export const scrollToResult = (
       }
       if (performance.now() - startedAt < SETTLE_WINDOW_MS)
         requestAnimationFrame(realignWhenBarsChange);
+      else stop();
     };
     setTimeout(() => {
-      if (document.querySelector('[data-pinned]'))
-        requestAnimationFrame(realignWhenBarsChange);
+      if (isTakenOver || !document.querySelector('[data-pinned]'))
+        return stop();
+      const late = aim();
+      aimedOverlap = late.overlap;
+      quickScrollTo(late.scroller, late.top, 0);
+      requestAnimationFrame(realignWhenBarsChange);
     }, REALIGN_AFTER_MS);
   });
 };
