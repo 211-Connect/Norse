@@ -52,6 +52,7 @@ for (const width of [390, 1280]) {
       await alert.locator('p').evaluate((node, text) => {
         node.textContent = text;
       }, LONG_ALERT);
+      await expect(alert.locator('svg').first()).toBeVisible();
       const box = await alert.boundingBox();
       const icon = await alert.locator('svg').first().boundingBox();
       const text = await alert.locator('p').boundingBox();
@@ -65,23 +66,25 @@ for (const width of [390, 1280]) {
       expect(['start', 'left']).toContain(textAlign);
     });
 
-    test('(a2) several alerts share one width', async ({ page }) => {
+    test('(a2) each alert fits its own text', async ({ page }) => {
       await openHome(page);
       const first = await firstAlert(page);
       await first.evaluate((node) => {
         const row = node.parentElement!;
         const copy = row.cloneNode(true) as HTMLElement;
-        copy.querySelector('p')!.textContent = 'Holiday Programs: new hours';
+        copy.querySelector('p')!.textContent = 'Open';
         row.parentElement!.appendChild(copy);
       });
-      const boxes = await page
+      const [original, shorter] = await page
         .getByRole('alert')
         .filter({ has: page.locator('p') })
         .evaluateAll((nodes) =>
-          nodes.map((node) => Math.round(node.getBoundingClientRect().width)),
+          nodes.slice(0, 2).map((node) => node.getBoundingClientRect().width),
         );
-      expect(boxes.length).toBeGreaterThan(1);
-      expect(new Set(boxes).size).toBe(1);
+      expect(
+        shorter,
+        'an alert with less text is narrower than one with more',
+      ).toBeLessThan(original);
     });
 
     test('(a3) a short alert stays one compact block', async ({ page }) => {
