@@ -402,7 +402,7 @@ test.describe('v2 question bar motion at 1280', () => {
     await expectV2SearchShown(page);
     await page.waitForTimeout(1500);
     const frames = await sample(page);
-    test.skip(frames.length === 0, 'no question in the left column');
+    expect(frames.length, 'the question rail was sampled').toBeGreaterThan(0);
     const shifts = frames
       .slice(1)
       .map(

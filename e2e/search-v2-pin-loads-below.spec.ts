@@ -280,15 +280,27 @@ for (const viewport of VIEWPORTS.slice(0, 1)) {
     }) => {
       const { pins } = await openResultsWithTarget(page);
       const loaded = await settledCardIds(page);
+      const belowTheFold = await page.evaluate(
+        (ids) =>
+          ids.filter((id) => {
+            const card = document.getElementById(id);
+            return !!card && card.getBoundingClientRect().top > innerHeight;
+          }),
+        loaded,
+      );
       const target = await placeOfTarget(
         page,
-        pins.map((pin) => pin.id).filter((id) => loaded.includes(id)),
+        pins.map((pin) => pin.id).filter((id) => belowTheFold.includes(id)),
         pins,
       );
       await page.mouse.click(target.x, target.y);
       await expect(picked(page)).toHaveAttribute('id', target.id, {
         timeout: UI_SHELL_TIMEOUT_MS,
       });
+      await expect(
+        page.locator('#search-container').getByTestId('results-bar'),
+        'the sticky bar the card must sit below',
+      ).toBeVisible();
       await page.waitForTimeout(1500);
       const gap = await gapBelowStickyBar(page);
       expect(gap).toBeGreaterThanOrEqual(0);
@@ -545,5 +557,9 @@ test.describe('a pin click past a short first page at 1280px', () => {
     await page.waitForTimeout(5000);
 
     expect(new URL(page.url()).pathname).toMatch(/\/search$/);
+    expect(
+      await cardIds(page),
+      'the first page cards stay after the later page fails',
+    ).toEqual(expect.arrayContaining(loaded));
   });
 });

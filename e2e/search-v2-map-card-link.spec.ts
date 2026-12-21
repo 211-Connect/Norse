@@ -141,8 +141,10 @@ test.describe('v2 results: map pin and result card', () => {
     const calls = await page.evaluate(() => (window as any).__scrolls);
     expect(calls.some((c: string) => c.endsWith(':smooth'))).toBe(false);
 
+    const firstId = await picked.getAttribute('id');
     await clickPin(page, pins(page).nth(0));
     await expect(picked).toHaveCount(1);
+    await expect(picked).not.toHaveAttribute('id', firstId!);
     await expect(picked).toHaveAttribute('id', /.+/);
   });
 
@@ -377,8 +379,14 @@ test.describe('v2 map and cards: hover, click, bare map (walk 4)', () => {
 
     await site.hover();
     await expect
-      .poll(async () => String(await linkedPlace(page)))
-      .not.toBe(main);
+      .poll(
+        async () => {
+          const place = await linkedPlace(page);
+          return place.length === 2 && String(place) !== main;
+        },
+        { message: 'the extra site lights its own pin (two coordinates)' },
+      )
+      .toBe(true);
     await page.waitForTimeout(STAYS_STILL_MS);
     expect(await getSearchMapView(page)).toBe(view);
   });
