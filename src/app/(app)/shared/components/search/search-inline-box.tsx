@@ -329,6 +329,7 @@ export function SearchInlineBox({
     value: searchTerm,
     onChange,
     busy: isBusy || isPending,
+    mounted: searchOpened,
     onPick: (option) => {
       closeSearch();
       void track({ query: option.value, queryType: option.queryType });

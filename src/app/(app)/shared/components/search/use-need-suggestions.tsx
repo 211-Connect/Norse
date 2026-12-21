@@ -20,12 +20,14 @@ export function useNeedSuggestions({
   onChange,
   onPick,
   busy = false,
+  mounted = true,
 }: {
   inputId: string;
   value: string;
   onChange: (value: string) => void;
   onPick?: (option: AutocompleteOption) => void;
   busy?: boolean;
+  mounted?: boolean;
 }) {
   const { t } = useTranslation('common');
   const grouped = useBreakpoint(GROUPS_FROM_PX);
@@ -51,7 +53,7 @@ export function useNeedSuggestions({
   if (dismissedFor !== null && !dismissed) setDismissedFor(null);
   const [active, setActive] = useState(-1);
   const activeIndex = active < flatOptions.length ? active : -1;
-  const listOpen = flatOptions.length > 0 && !dismissed;
+  const listOpen = mounted && flatOptions.length > 0 && !dismissed;
   const listId = `${inputId}-suggestions`;
   const optionId = (index: number) => `${listId}-option-${index}`;
   const pick = (option: AutocompleteOption) => {
@@ -87,6 +89,7 @@ export function useNeedSuggestions({
   };
 
   const showsList =
+    mounted &&
     !dismissed &&
     (flatOptions.length > 0 || (!busy && isLoading && value.trim()));
 
