@@ -411,6 +411,7 @@ test.describe('10.1 known failures: English on the Spanish pages', () => {
   test('results: the Matches control reads Spanish', async ({ page }) => {
     await results(page);
     await expect(page.getByTestId('matches-select')).toBeVisible();
+    await expectSpanishAnchor(page);
     await expect(
       page.getByTestId('matches-select'),
       'Matches reads Spanish',
@@ -422,6 +423,8 @@ test.describe('10.1 known failures: English on the Spanish pages', () => {
   }) => {
     await results(page);
     const box = question(page).first();
+    await expectSpanishAnchor(page);
+    await expect(box).toBeVisible();
     await expect(box, 'question reads Spanish').not.toContainText(
       /show more|none of these/i,
     );
@@ -438,6 +441,7 @@ test.describe('10.1 known failure on the phone: English List on the Spanish resu
     await expect(page.getByTestId('resource-link').first()).toBeVisible({
       timeout: SEARCH_NAV_TIMEOUT_MS,
     });
+    await expect(page.getByTestId('results-view-toggle')).toBeVisible();
     await expectSpanishAnchor(page);
     expect(await visibleTexts(page), 'English List is gone').not.toContain(
       'List',

@@ -297,7 +297,10 @@ test.describe('v2 results: Matches and counts (walk 5)', () => {
       await page.keyboard.press('Escape');
       await expect(page.getByRole('dialog')).toHaveCount(0);
       const ticked = filters();
-      const box = page.getByTestId('search-inline-input');
+      const box = page
+        .getByTestId('search-inline-input')
+        .filter({ visible: true })
+        .first();
       await box.click();
       await page.keyboard.press('ControlOrMeta+a');
       await page.keyboard.type('diapers');
