@@ -98,6 +98,7 @@ for (const width of [390, 1280]) {
     await expect(place).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
     await expect(place).toContainText(LONG_STREET);
     await expect(place).not.toContainText('Seattle');
+    await expect(place).toHaveAttribute('title', LONG_STREET);
     const clipped = place.locator('span').first();
     await expect
       .poll(() =>
@@ -111,6 +112,9 @@ for (const width of [390, 1280]) {
         }),
       )
       .toEqual({ ellipsis: true, hidden: true, cut: true });
+    const box = await place.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.x + box!.width).toBeLessThanOrEqual(width);
     const overflow = await page.evaluate(
       () =>
         document.documentElement.scrollWidth -
