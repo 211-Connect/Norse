@@ -7,6 +7,7 @@ import {
   expectQuestionToChange,
   expectWalkStateKept,
   guide,
+  isLocationRequired,
   isV2SearchEnabled,
   listParam,
   LOCALE,
@@ -71,7 +72,17 @@ test.describe('v2 questions', () => {
       }) => {
         await searchFromFind(page, 'food');
         await locationField(page).fill('Every');
-        await guide(page).getByRole('option', { name: 'Everywhere' }).click();
+        const everywhere = guide(page).getByRole('option', {
+          name: 'Everywhere',
+        });
+        if (isLocationRequired()) {
+          await expect(guide(page).getByRole('option').first()).toBeVisible(
+            nav,
+          );
+          await expect(everywhere).toHaveCount(0);
+          return;
+        }
+        await everywhere.click();
         await expect(page).toHaveURL(/\/search\?/, nav);
       });
 
