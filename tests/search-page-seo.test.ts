@@ -329,5 +329,9 @@ describe('lookup budget', () => {
     );
     assert.equal(await withinBudget('fine', async () => 'ok'), 'ok');
     assert.deepEqual(failures, ['slow', 'broken']);
+    // The late answer is in: the wait is over. A broken lookup still waits.
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    assert.equal(await withinBudget('slow', async () => 'cached'), 'cached');
+    assert.equal(await withinBudget('broken', async () => 'back'), null);
   });
 });
