@@ -80,17 +80,29 @@ function skipUnlessMeasurable() {
 
 async function loadEveryPage(page: Page) {
   const loadMore = page.getByTestId('load-more');
-  for (let click = 0; click < LOAD_MORE_MAX_CLICKS; click += 1) {
-    if (!(await loadMore.isVisible())) return;
-    const lines = () =>
-      page.locator('[data-testid="resource-link"], [data-testid="fold-row"]').count();
+  const button = loadMore.getByRole('button');
+  const lines = () =>
+    page
+      .locator('[data-testid="resource-link"], [data-testid="fold-row"]')
+      .count();
+  for (let round = 0; round < LOAD_MORE_MAX_CLICKS; round += 1) {
+    if (!(await loadMore.isVisible())) break;
     const before = await lines();
-    await loadMore.click();
     await expect
-      .poll(lines, {
-        timeout: ASYNC_UI_TIMEOUT_MS,
-      })
-      .toBeGreaterThan(before);
+      .poll(
+        async () => {
+          if (!(await loadMore.isVisible())) return true;
+          if ((await lines()) > before) return true;
+          if (await button.isEnabled()) await button.click({ timeout: 1000 });
+          return false;
+        },
+        {
+          timeout: ASYNC_UI_TIMEOUT_MS,
+          message:
+            'Load more adds lines or goes away (a click before hydration is lost, so it is retried)',
+        },
+      )
+      .toBe(true);
   }
   await expect(loadMore).toBeHidden();
 }
@@ -199,9 +211,10 @@ for (const viewport of VIEWPORTS) {
         const matches = await readMatches(page);
         expect(matches.active, 'the shown Matches option').toBe(lines);
         for (const option of matches.options) {
-          expect(option.count, `Matches option "${option.name}"`).toBeLessThanOrEqual(
-            lines,
-          );
+          expect(
+            option.count,
+            `Matches option "${option.name}"`,
+          ).toBeLessThanOrEqual(lines);
         }
 
         const toggles = await toggleCounts(page);
@@ -219,9 +232,10 @@ for (const viewport of VIEWPORTS) {
           await pinTargetCount(page),
           'map pins equal the located locations of the list',
         ).toBe(located);
-        expect(located, 'located locations are part of the list').toBeLessThanOrEqual(
-          lines,
-        );
+        expect(
+          located,
+          'located locations are part of the list',
+        ).toBeLessThanOrEqual(lines);
       });
     }
   });
