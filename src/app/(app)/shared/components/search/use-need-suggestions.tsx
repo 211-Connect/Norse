@@ -46,8 +46,12 @@ export function useNeedSuggestions({
     () => groupAutocompleteOptions(shown),
     [shown],
   );
+  const [dismissedFor, setDismissedFor] = useState<string | null>(null);
+  const dismissed = dismissedFor === value;
+  if (dismissedFor !== null && !dismissed) setDismissedFor(null);
   const [active, setActive] = useState(-1);
   const activeIndex = active < flatOptions.length ? active : -1;
+  const listOpen = flatOptions.length > 0 && !dismissed;
   const listId = `${inputId}-suggestions`;
   const optionId = (index: number) => `${listId}-option-${index}`;
   const pick = (option: AutocompleteOption) => {
@@ -58,8 +62,8 @@ export function useNeedSuggestions({
 
   const comboboxProps = {
     role: 'combobox' as const,
-    'aria-expanded': flatOptions.length > 0,
-    'aria-controls': flatOptions.length > 0 ? listId : undefined,
+    'aria-expanded': listOpen,
+    'aria-controls': listOpen ? listId : undefined,
     'aria-autocomplete': 'list' as const,
     'aria-activedescendant':
       activeIndex >= 0 ? optionId(activeIndex) : undefined,
@@ -77,18 +81,22 @@ export function useNeedSuggestions({
       } else if (event.key === 'Enter' && !event.shiftKey) {
         event.preventDefault();
         if (activeIndex >= 0) pick(flatOptions[activeIndex]);
-        else event.currentTarget.form?.requestSubmit();
+        else {
+          setDismissedFor(value);
+          event.currentTarget.form?.requestSubmit();
+        }
       }
     },
   };
 
   const showsList =
-    flatOptions.length > 0 || (!busy && isLoading && value.trim());
+    !dismissed &&
+    (flatOptions.length > 0 || (!busy && isLoading && value.trim()));
 
   const list: ReactNode = (
     <>
       <p className="sr-only" role="status">
-        {flatOptions.length > 0
+        {listOpen
           ? `${flatOptions.length} suggestions below the search box.`
           : ''}
       </p>
@@ -129,5 +137,5 @@ export function useNeedSuggestions({
     </>
   );
 
-  return { comboboxProps, list };
+  return { comboboxProps, list, dismiss: () => setDismissedFor(value) };
 }
