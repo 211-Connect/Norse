@@ -52,7 +52,7 @@ for (const width of [390, 1280]) {
             .getBoundingClientRect();
           const overlapsRows =
             title.top < heart.bottom && title.bottom > heart.top;
-          return overlapsRows ? heart.left - title.right : Infinity;
+          return overlapsRows ? heart.left - title.right : Number.NaN;
         },
         ['[data-testid="resource-link"]', '[data-testid="favorite-btn"]'],
       );
