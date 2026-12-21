@@ -16,6 +16,7 @@ export * from './landing';
 export * from './live-config';
 export * from './map';
 export * from './navigation';
+export * from './place';
 export * from './questions';
 export * from './search';
 export * from './share';

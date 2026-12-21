@@ -48,7 +48,7 @@ export async function pickPlaceInGuide(page: Page, place = TEST_PLACE) {
     timeout: SEARCH_NAV_TIMEOUT_MS,
   });
   await locationField(page).fill(place);
-  await guide(page)
+  await page
     .getByRole('option', { name: new RegExp(place, 'i') })
     .first()
     .click();
