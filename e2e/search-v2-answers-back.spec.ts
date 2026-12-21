@@ -216,6 +216,14 @@ test.describe('v2 quiet question at 390px', () => {
     const tops = await page.evaluate(() => [
       ...(window as unknown as { cardTops: Set<number> }).cardTops,
     ]);
+    expect(
+      tops.length,
+      'card positions recorded from the first paint',
+    ).toBeGreaterThan(0);
     expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(20);
+    await expect(
+      visibleQuestion(page).getByTestId('refine-toggle'),
+      'the quiet question starts folded',
+    ).toHaveAttribute('aria-expanded', 'false');
   });
 });

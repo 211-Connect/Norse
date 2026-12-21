@@ -254,7 +254,13 @@ for (const viewport of [PHONE, DESKTOP]) {
               .map((el) => el.id),
           };
         });
-      await expect.poll(async () => (await fields()).count).toBeGreaterThan(0);
+      const wide = page.viewportSize()!.width >= 768;
+      await expect
+        .poll(async () => (await fields()).count, {
+          message: 'visible place inputs with an id',
+          timeout: SEARCH_NAV_TIMEOUT_MS,
+        })
+        .toBeGreaterThanOrEqual(wide ? 2 : 1);
       expect(await fields()).toMatchObject({ duplicates: [], unlabelled: [] });
     });
 

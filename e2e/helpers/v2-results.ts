@@ -85,9 +85,10 @@ export const matchesControl = (page: Page) =>
 export async function readMatches(page: Page) {
   const text = (await matchesControl(page).innerText()).replace(/\s+/g, ' ');
   const found = /^(?:Matches:? )*(.*?) ?[:·] ?([\d,]+)/.exec(text);
+  if (!found) throw new Error(`Unreadable Matches control: "${text}"`);
   return {
-    view: found?.[1] ?? '',
-    number: Number(found?.[2].replaceAll(',', '')),
+    view: found[1],
+    number: Number(found[2].replaceAll(',', '')),
   };
 }
 
@@ -100,9 +101,10 @@ export async function readViewOptions(page: Page) {
   await expect(options).toHaveCount(0);
   return texts.map((text) => {
     const found = /^(.*) \(([\d,]+)\)$/.exec(text.trim());
+    if (!found) throw new Error(`Unreadable view option: "${text}"`);
     return {
-      name: found?.[1] ?? text,
-      count: Number(found?.[2].replaceAll(',', '')),
+      name: found[1],
+      count: Number(found[2].replaceAll(',', '')),
     };
   });
 }

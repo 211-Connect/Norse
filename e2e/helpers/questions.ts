@@ -80,6 +80,14 @@ export async function expectQuestionToChange(page: Page, from: string) {
   await expect(
     page.locator(`[data-question="${from}"]`).filter({ visible: true }),
   ).toHaveCount(0, { timeout: SEARCH_NAV_TIMEOUT_MS });
+  await expect(
+    visibleQuestion(page)
+      .or(page.getByTestId('answers-box').filter({ visible: true }))
+      .or(page.getByTestId('resource-link'))
+      .or(page.getByTestId('no-results-card'))
+      .first(),
+    'the next question or the results show after the answer',
+  ).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
 }
 
 /** Answers the visible question with its first option and returns its id. */

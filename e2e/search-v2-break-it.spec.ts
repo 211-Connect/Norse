@@ -35,6 +35,9 @@ test.describe('at 1280px', () => {
     await expect(
       page.getByRole('button', { name: /^sort and filter$/i }),
     ).toHaveCount(0);
+    await expect(page.getByTestId('resource-link').first()).toBeVisible({
+      timeout: SEARCH_NAV_TIMEOUT_MS,
+    });
     await expect(async () => {
       await page.evaluate(() => window.scrollTo(0, 100000));
       expect(await page.evaluate(() => window.scrollY)).toBe(0);
@@ -79,6 +82,11 @@ test('the map pins load when the radius in the URL is invalid', async ({
     ).href,
   );
   expect(response.status()).toBe(200);
+  const body = await response.json();
+  expect(
+    body.pins?.length ?? 0,
+    'pins returned for an invalid radius',
+  ).toBeGreaterThan(0);
 });
 
 test('a place that matches nothing keeps the results and says so', async ({
@@ -155,6 +163,12 @@ test('a reloaded answered search names the answered need in Matches, never its c
   await expect(
     page.getByRole('option', { name: /^Food \(\d+\)/ }),
   ).toBeVisible();
+  await page.keyboard.press('Escape');
+  const line = page.getByTestId('matched-needs').first();
+  await expect(line, 'the card line that names the answered need').toBeVisible({
+    timeout: SEARCH_NAV_TIMEOUT_MS,
+  });
+  await expect(line).not.toContainText(/N-[A-Z]{3}-\d+/);
   await expect(page.getByText('N-FOD-01')).toHaveCount(0);
 });
 

@@ -208,11 +208,20 @@ export async function isPlaceInMapView(page: Page, [lng, lat]: number[]) {
 
 export async function getSearchMapView(page: Page) {
   const map = getSearchMap(page);
-  const center = (await map.getAttribute('data-map-center')) ?? '';
+  const center = await map.getAttribute('data-map-center');
   const zoom = await map.getAttribute('data-map-zoom');
-  return [...center.split(','), zoom]
-    .map((part) => Number(part).toFixed(6))
-    .join(' ');
+  const parts = [...(center ?? '').split(','), zoom ?? ''];
+  if (
+    !center ||
+    !zoom ||
+    parts.length !== 3 ||
+    parts.some((part) => part.trim() === '' || Number.isNaN(Number(part)))
+  ) {
+    throw new Error(
+      `The map has no usable center or zoom: center "${center}", zoom "${zoom}"`,
+    );
+  }
+  return parts.map((part) => Number(part).toFixed(6)).join(' ');
 }
 
 const VIEW_READ_INTERVAL_MS = 500;

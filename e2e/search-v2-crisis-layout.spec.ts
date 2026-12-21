@@ -505,6 +505,10 @@ for (const viewport of [
       expect(bandOf(soft), 'the API reads soft danger').toBe('soft');
       const prompt = dangerQuestion(page);
       await expect(prompt).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      await expect(
+        resultLinks(page).first(),
+        'the danger question never hides the results',
+      ).toBeAttached({ timeout: SEARCH_NAV_TIMEOUT_MS });
       await expect(async () => {
         await page.mouse.move(100, 500);
         await page.mouse.wheel(0, 1500);
@@ -513,6 +517,11 @@ for (const viewport of [
         });
       }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
       await expect(prompt).toBeInViewport();
+      const barBox = (await prompt.boundingBox())!;
+      expect(
+        barBox.height,
+        'the danger question stays a short bar, not a tall card',
+      ).toBeLessThan(page.viewportSize()!.height / 2);
       await expect(needQuestion(page)).toHaveCount(0);
       await expect(prompt.getByTestId('crisis-yes-now')).toBeInViewport();
       await expect(prompt.getByTestId('crisis-okay')).toBeInViewport();

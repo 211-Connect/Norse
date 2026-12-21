@@ -15,6 +15,17 @@ test.skip(!isV2SearchEnabled(), 'This site runs v1 search');
 
 const nav = { timeout: SEARCH_NAV_TIMEOUT_MS };
 
+const scrolledAmount = (target: Locator) =>
+  target.evaluate((el) => {
+    let scroller: HTMLElement | null = el.parentElement;
+    while (
+      scroller &&
+      !/auto|scroll/.test(getComputedStyle(scroller).overflowY)
+    )
+      scroller = scroller.parentElement;
+    return Math.max(scrollY, scroller?.scrollTop ?? 0);
+  });
+
 for (const viewport of [
   { width: 390, height: 844 },
   { width: 1280, height: 800 },
@@ -39,6 +50,14 @@ for (const viewport of [
       await expect(option).toBeVisible(nav);
       await option.click();
       await page.evaluate(() => window.scrollTo(0, 400));
+      await page.mouse.move(viewport.width / 4, viewport.height / 2);
+      await page.mouse.wheel(0, 400);
+      await expect
+        .poll(() => scrolledAmount(question), {
+          message: 'the page scrolled before Continue',
+          ...nav,
+        })
+        .toBeGreaterThan(0);
       await expandQuestion(question);
       const proceed = question.getByTestId('refine-continue');
       await expect(proceed).toBeVisible(nav);
@@ -54,6 +73,10 @@ for (const viewport of [
           nav,
         )
         .toBe(true);
+      expect(
+        await question.evaluate((el) => el.getBoundingClientRect().top),
+        'the next question top is in the first half of the screen',
+      ).toBeLessThan(viewport.height / 2);
     });
   });
 }
@@ -112,6 +135,18 @@ test.describe('question at 390px', () => {
         scroller?.scrollBy(0, card.getBoundingClientRect().bottom + 200);
       });
 
+      expect(
+        await question.evaluate((el) => {
+          let scroller: HTMLElement | null = el.parentElement;
+          while (
+            scroller &&
+            !/auto|scroll/.test(getComputedStyle(scroller).overflowY)
+          )
+            scroller = scroller.parentElement;
+          return scroller?.scrollTop ?? 0;
+        }),
+        'the results column scrolled past the question',
+      ).toBeGreaterThan(0);
       await expect(
         page.locator('#search-container').getByTestId('search-refine-question'),
       ).toHaveCount(1);
