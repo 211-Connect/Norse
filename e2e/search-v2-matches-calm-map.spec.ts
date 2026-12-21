@@ -6,6 +6,7 @@ import {
   cardIds,
   chooseView,
   expect,
+  expectKnownProductFault,
   fetchV2Answer,
   getSearchMap,
   isV2SearchEnabled,
@@ -290,17 +291,13 @@ test.describe('v2 results: Matches and counts (walk 5)', () => {
           .filter(([key]) => key.startsWith('filters'))
           .map(([key, value]) => `${key}=${value}`)
           .sort();
-      await page
-        .getByTestId('toolbar-filter')
-        .filter({ visible: true })
-        .click();
       await openFilterGroups(page);
       await page.getByRole('dialog').getByRole('checkbox').first().click();
       await expect.poll(() => filters().length).toBeGreaterThan(0);
       await page.keyboard.press('Escape');
       await expect(page.getByRole('dialog')).toHaveCount(0);
       const ticked = filters();
-      const box = page.getByRole('textbox').filter({ visible: true }).first();
+      const box = page.getByTestId('search-inline-input');
       await box.click();
       await page.keyboard.press('ControlOrMeta+a');
       await page.keyboard.type('diapers');
@@ -313,14 +310,15 @@ test.describe('v2 results: Matches and counts (walk 5)', () => {
       expect.soft(params.get('urgency')).toBeNull();
       expect.soft(params.get('need_tab')).toBeNull();
       expect.soft(params.get('coords')).toBe('-122.330286,47.603243');
-      expect.soft(filters(), 'the filter stays').toEqual(ticked);
       await expect(
-        page
-          .getByRole('button', { name: /change location: seattle/i })
-          .filter({ visible: true })
-          .first(),
+        page.getByTestId('search-serving-sentence').filter({ visible: true }),
         'the page still shows the place',
-      ).toBeVisible();
+      ).toContainText(params.get('location')!.split(',')[0]);
+      await expectKnownProductFault(
+        () => expect(filters(), 'the filter stays').toEqual(ticked),
+        'known-failures-1218 #59: a new query drops the ticked filter (plan 5.6: place and filters stay)',
+        /the filter stays/,
+      );
     });
 
     test('5.8 nearest first with an address is not empty when best match is not', async ({

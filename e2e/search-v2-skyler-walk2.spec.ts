@@ -117,7 +117,7 @@ test.describe('Skyler walk 2 at 390px', () => {
   test.skip(!isV2SearchEnabled(), 'This site runs v1 search');
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test('scrolled: header is half height, search bar under it, question under the bar, no overlap', async ({
+  test('scrolled: header gone, search bar at the top, question under the bar, no overlap', async ({
     page,
   }) => {
     await page.goto(searchUrl('food and rent'), { waitUntil: 'networkidle' });
@@ -130,10 +130,14 @@ test.describe('Skyler walk 2 at 390px', () => {
         .locator('header')
         .first()
         .evaluate((el) => el.getBoundingClientRect().bottom);
-      expect(headerBottom).toBeGreaterThan(0);
-      expect(headerBottom).toBeLessThanOrEqual(40);
+      expect(headerBottom, 'the site header scrolled away').toBeLessThanOrEqual(
+        0,
+      );
       const barTop = await top(page, 'search-sticky-bar');
-      expect(barTop).toBeGreaterThanOrEqual(headerBottom - 1);
+      expect(
+        Math.abs(barTop),
+        'the search bar sticks at the top',
+      ).toBeLessThanOrEqual(1);
       const barBottom = await bottom(page, 'search-sticky-bar');
       const question = page
         .getByTestId('search-refine-question')

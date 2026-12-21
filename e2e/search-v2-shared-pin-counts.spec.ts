@@ -11,12 +11,10 @@ import {
 import { ASYNC_UI_TIMEOUT_MS } from './timeouts';
 
 /**
- * Lucas's walk path: 'homeless' near Seattle, then the Housing question with
- * 'A Place to Sleep Tonight' picked. Services that share an address must show
+ * Lucas's walk path: 'homeless' near Seattle, then the How soon question
+ * ('Today') and the Housing question that follows it ('Looks good'). Services that share an address must show
  * their count on the map, not a plain circle.
  */
-
-const QUESTION_SETTLE_MS = 3000;
 
 const PHONE_MAX_WIDTH = 640;
 
@@ -42,17 +40,17 @@ for (const viewport of VIEWPORTS) {
     test('a shared address shows its count', async ({ page }) => {
       await page.goto(searchUrl());
       await waitForSearchResultsSettled(page);
-      const sleepTonight = page.getByText('A Place to Sleep Tonight').first();
-      const header = page.getByRole('button', {
-        name: /Need other Housing help too/,
+      const question = page
+        .getByTestId('search-refine-question')
+        .filter({ visible: true });
+      await expect(question).toHaveAttribute('data-question', 'urgency_ask', {
+        timeout: ASYNC_UI_TIMEOUT_MS,
       });
-      await expect(header).toBeVisible({ timeout: ASYNC_UI_TIMEOUT_MS });
-      const next = page.getByText(/^Continue/).first();
-      await page.waitForTimeout(QUESTION_SETTLE_MS);
-      if (!(await sleepTonight.isVisible())) await header.click();
-      await sleepTonight.click();
-      await expect(next).toBeVisible({ timeout: ASYNC_UI_TIMEOUT_MS });
-      await next.click();
+      await question.getByRole('button', { name: 'Today' }).click();
+      await expect(question).toHaveAttribute('data-question', /^broaden:/, {
+        timeout: ASYNC_UI_TIMEOUT_MS,
+      });
+      await question.getByRole('button', { name: /^looks good$/i }).click();
       await expect(page).toHaveURL(/needs=/, { timeout: ASYNC_UI_TIMEOUT_MS });
       await waitForSearchResultsSettled(page);
       if (viewport.width < PHONE_MAX_WIDTH) {

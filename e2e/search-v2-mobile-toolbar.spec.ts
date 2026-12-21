@@ -244,9 +244,10 @@ test.describe('v2 results: cards and toolbar (walk 6)', () => {
         await expect
           .soft(link(/^website /i))
           .toHaveAttribute('href', hit._source.url!);
-        const visit = await link(/^visit page/i).getAttribute('href');
-        expect.soft(visit).toMatch(/^\/search\/.+/);
-        await link(/^visit page/i).click();
+        const details = card.locator('a[href^="/search/"]').first();
+        const visit = await details.getAttribute('href');
+        expect.soft(visit).toMatch(/^\/search\/[^?]+/);
+        await details.click();
         await expect(page).toHaveURL(new RegExp(escapeRegExp(visit!)), {
           timeout: SEARCH_NAV_TIMEOUT_MS,
         });

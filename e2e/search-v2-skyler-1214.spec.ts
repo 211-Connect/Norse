@@ -214,10 +214,6 @@ for (const viewport of [DESKTOP, PHONE]) {
         .filter({ visible: true });
       await expect(toggle).toBeVisible();
       await toggle.click();
-      test.fail(
-        viewport.width === PHONE.width,
-        'tap-lost-on-blur: on the phone, tapping Show more while the search box is focused only closes the box; the question does not open',
-      );
       await expect(toggle).toHaveCount(0);
     });
 

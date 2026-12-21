@@ -6,6 +6,7 @@ import type { Locator, Page } from '@playwright/test';
 import {
   expect,
   expectKnownProductFault,
+  isLocationRequiredLive,
   isV2SearchEnabled,
   openFilterGroups,
   siteUrl,
@@ -61,7 +62,7 @@ function textKey(locale: string, file: string, key: string): string {
 const SPANISH_TEXTS = allTexts(SPANISH);
 const ENGLISH_TEXTS = allTexts('en');
 
-const KNOWN_ENGLISH_LEFTOVERS = ['Accessibility', 'Close', 'Edit', 'List'];
+const KNOWN_ENGLISH_LEFTOVERS = ['Accessibility'];
 
 function url(path: string, locale = SPANISH): string {
   return siteUrl(`${locale}/${path}`);
@@ -360,7 +361,9 @@ test.describe('10.1 /es comida at 1280px', () => {
     await expect(guide.getByTestId('location-field')).toBeVisible({
       timeout: SEARCH_NAV_TIMEOUT_MS,
     });
-    await expect(guide.getByTestId('guide-see-results')).toHaveCount(0);
+    await expect(guide.getByTestId('guide-see-results')).toHaveCount(
+      isLocationRequiredLive() ? 0 : 1,
+    );
     await expectNoEnglishLeftover(page);
   });
 });
@@ -389,40 +392,29 @@ test.describe('10.1 known failures: English on the Spanish pages', () => {
     );
   });
 
-  test('question on /find: Close and Edit are Spanish', async ({ page }) => {
+  test('place question on /find: Close and Edit are Spanish', async ({
+    page,
+  }) => {
     await page.goto(url(`find?query=comida&refine=1`));
     await waitForSpanishPage(page);
-    await expect(page.getByTestId('search-dialog')).toBeVisible({
+    const guide = page.getByTestId('search-dialog');
+    await expect(guide).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+    await expect(guide.getByTestId('location-field')).toBeVisible({
       timeout: SEARCH_NAV_TIMEOUT_MS,
     });
-    await expect
-      .poll(() => visibleTexts(page), { message: 'the guide shows its text' })
-      .toEqual(expect.arrayContaining(['Close', 'Edit']));
-    await expectKnownProductFault(
-      async () =>
-        expect(
-          (await visibleTexts(page)).filter((t) =>
-            ['Close', 'Edit'].includes(t),
-          ),
-          'English guide words',
-        ).toEqual([]),
-      'known-failures-1218 #28: the guide shows the English words Close and Edit',
-      /English guide words/,
-    );
+    expect(
+      (await visibleTexts(page)).filter((t) => ['Close', 'Edit'].includes(t)),
+      'English guide words',
+    ).toEqual([]);
   });
 
   test('results: the Matches control reads Spanish', async ({ page }) => {
     await results(page);
     await expect(page.getByTestId('matches-select')).toBeVisible();
-    await expectKnownProductFault(
-      () =>
-        expect(
-          page.getByTestId('matches-select'),
-          'Matches reads Spanish',
-        ).not.toContainText(/all results/i),
-      'known-failures-1218 #29: the Matches control shows the English "All results"',
-      /Matches reads Spanish/,
-    );
+    await expect(
+      page.getByTestId('matches-select'),
+      'Matches reads Spanish',
+    ).not.toContainText(/all results/i);
   });
 
   test('results: a question shows Mostrar más and Ninguna, not English', async ({
@@ -430,13 +422,8 @@ test.describe('10.1 known failures: English on the Spanish pages', () => {
   }) => {
     await results(page);
     const box = question(page).first();
-    await expectKnownProductFault(
-      () =>
-        expect(box, 'question reads Spanish').not.toContainText(
-          /show more|none of these/i,
-        ),
-      'known-failures-1218 #30: the question shows the English "Show more" and "None of these"',
-      /question reads Spanish/,
+    await expect(box, 'question reads Spanish').not.toContainText(
+      /show more|none of these/i,
     );
   });
 });
@@ -451,10 +438,9 @@ test.describe('10.1 known failure on the phone: English List on the Spanish resu
     await expect(page.getByTestId('resource-link').first()).toBeVisible({
       timeout: SEARCH_NAV_TIMEOUT_MS,
     });
-    await expectKnownLeftoverGone(
-      page,
+    await expectSpanishAnchor(page);
+    expect(await visibleTexts(page), 'English List is gone').not.toContain(
       'List',
-      'known-failures-1218 #56: the phone view switch shows the English word List on a Spanish page',
     );
   });
 });
