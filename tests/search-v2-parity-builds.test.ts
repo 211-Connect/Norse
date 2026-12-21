@@ -12,7 +12,9 @@ import { readFileSync } from 'node:fs';
 
 test('need box shows the v1 groups through the v1 option builder and list', () => {
   const dir = 'src/app/(app)/shared/components/search/';
-  const box = readFileSync(`${dir}need-box.tsx`, 'utf8');
+  const box =
+    readFileSync(`${dir}need-box.tsx`, 'utf8') +
+    readFileSync(`${dir}use-need-suggestions.tsx`, 'utf8');
   const bar = readFileSync(`${dir}search-bar.tsx`, 'utf8');
   assert.match(box, /useSearchBarOptions/);
   assert.match(box, /AutocompleteListbox/);

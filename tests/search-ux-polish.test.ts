@@ -61,7 +61,9 @@ test('dialing: every emergency control on a v2 tenant renders a tel: link', () =
 });
 
 test('suggestions: the need box reuses the v1 options and list, with no list of its own', () => {
-  const box = read(`${APP}shared/components/search/need-box.tsx`);
+  const box =
+    read(`${APP}shared/components/search/need-box.tsx`) +
+    read(`${APP}shared/components/search/use-need-suggestions.tsx`);
   const bar = read(`${APP}shared/components/search/search-bar.tsx`);
   assert.match(box, /useSearchBarOptions/);
   assert.match(box, /AutocompleteListbox/);
@@ -144,7 +146,10 @@ test('compact bar: one button with an accessible name, whole bar clickable', () 
     landing.indexOf('{compact && ('),
     landing.indexOf('<form'),
   );
-  assert.match(bar, /<button[\s\S]*aria-label=\{t\('search\.edit_your_search'/);
+  assert.match(
+    bar,
+    /<button[\s\S]*aria-label=\{t\(\s*'search\.edit_your_search'/,
+  );
   assert.match(
     bar,
     /onClick=\{editSearch\}[\s\S]*data-testid="landing-compact"/,
