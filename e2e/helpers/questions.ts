@@ -59,10 +59,12 @@ export async function pickPlaceInGuide(page: Page, place = TEST_PLACE) {
 export async function expandQuestion(box: Locator) {
   const toggle = box.getByTestId('refine-toggle');
   await expect(async () => {
-    if (
-      (await toggle.getAttribute('aria-expanded')) === 'false' &&
-      (await toggle.isEnabled())
-    ) {
+    const state = await toggle.getAttribute('aria-expanded');
+    if (state === null) {
+      await expect(toggle).toBeDisabled({ timeout: 2_000 });
+      return;
+    }
+    if (state === 'false' && (await toggle.isEnabled())) {
       await toggle.click({ timeout: 2_000 });
     }
     await expect(toggle).toHaveAttribute('aria-expanded', 'true', {
