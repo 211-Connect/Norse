@@ -184,6 +184,8 @@ type MapProps = {
   framePoints?: [number, number][];
   /** Given, a tap on a pin opens this over the map and does not move to the list. */
   renderPinCard?: (cardId: string, onLeave: () => void) => React.ReactNode;
+  /** A mouse opens the pin card by hovering, and a click keeps its own action. */
+  pinCardOnHover?: boolean;
   /** Where the person searches from: kept in the framed view. */
   framePerson?: number[] | null;
   /** v2 search: slower camera moves over long distances, and credits that fold away. */
@@ -226,6 +228,7 @@ export function Map({
   frameReady = true,
   framePoints,
   renderPinCard,
+  pinCardOnHover = false,
   framePerson,
   isV2 = false,
   onAddLocation,
@@ -237,7 +240,8 @@ export function Map({
   const pinLabelRef = useRef<maplibregl.Popup | null>(null);
   const pinLabelInteractiveRef = useRef(false);
   const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const hasPinCardRef = useRef(Boolean(renderPinCard));
+  const hasPinCardRef = useRef(Boolean(renderPinCard) && !pinCardOnHover);
+  const hoverCardRef = useRef(Boolean(renderPinCard) && pinCardOnHover);
   const pinCardRef = useRef<maplibregl.Popup | null>(null);
   const openedPinIdRef = useRef<string | null>(null);
   const [pinCard, setPinCard] = useState<{
@@ -289,9 +293,10 @@ export function Map({
   }, [frameKey]);
 
   useEffect(() => {
-    hasPinCardRef.current = Boolean(renderPinCard);
+    hasPinCardRef.current = Boolean(renderPinCard) && !pinCardOnHover;
+    hoverCardRef.current = Boolean(renderPinCard) && pinCardOnHover;
     if (!renderPinCard) pinCardRef.current?.remove();
-  }, [renderPinCard]);
+  }, [renderPinCard, pinCardOnHover]);
 
   useEffect(() => {
     if (frameReady) setBeenReady(true);
@@ -403,6 +408,13 @@ export function Map({
     });
     popup.addTo(map);
     pinCardRef.current = popup;
+    if (hoverCardRef.current) {
+      popup.getElement().addEventListener('mouseenter', () => {
+        if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+        hideTimerRef.current = null;
+      });
+      popup.getElement().addEventListener('mouseleave', () => hidePinLabel());
+    }
     setPinCard({
       cardIds: cardIds ?? [cardId],
       index: Math.max(0, cardIds?.indexOf(cardId) ?? 0),
@@ -647,10 +659,14 @@ export function Map({
   const hidePinLabel = (immediate = false) => {
     if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
     hideTimerRef.current = null;
-    if (!immediate && pinLabelInteractiveRef.current) {
+    if (
+      !immediate &&
+      (pinLabelInteractiveRef.current || hoverCardRef.current)
+    ) {
       hideTimerRef.current = setTimeout(() => hidePinLabel(true), 250);
       return;
     }
+    if (hoverCardRef.current) pinCardRef.current?.remove();
     pinLabelRef.current?.remove();
     pinLabelRef.current = null;
     setPinHoveredCardIds((current) => (current.length ? [] : current));
@@ -664,6 +680,11 @@ export function Map({
     hideTimerRef.current = null;
     pinLabelRef.current?.remove();
     setPinHoveredCardIds(point.memberIds ?? [point.cardId ?? point.id]);
+    if (hoverCardRef.current) {
+      const cardId = point.cardId ?? point.memberIds?.[0] ?? point.id;
+      openPinCard(cardId, coordinates, pagerCardIds(point));
+      return;
+    }
     const text = point.label?.trim();
     if (!text) return;
 
@@ -1079,6 +1100,27 @@ export function Map({
       { restoring: origin },
     );
   }, [openCardId, points, isMapLoaded, isFramed]);
+
+  useEffect(() => {
+    const map: maplibregl.Map | null = mapLibreMap.current;
+    const container = mapContainer.current;
+    if (!map || !container || !isMapLoaded) return;
+
+    const settle = () => {
+      const isReady = !isHidden && map.loaded() && !map.isMoving();
+      if (isReady) container.setAttribute('data-map-ready', 'true');
+      else container.removeAttribute('data-map-ready');
+    };
+    const unsettle = () => container.removeAttribute('data-map-ready');
+    settle();
+    map.on('idle', settle);
+    map.on('movestart', unsettle);
+    return () => {
+      map.off('idle', settle);
+      map.off('movestart', unsettle);
+      container.removeAttribute('data-map-ready');
+    };
+  }, [isMapLoaded, isHidden, markers]);
 
   useEffect(() => {
     const map: maplibregl.Map | null = mapLibreMap.current;

@@ -1,6 +1,6 @@
 import { isEverywhereLocation } from '@/app/(app)/shared/lib/search-utils';
 
-import { isPickedPlace } from './landing';
+import { isPickedPlace, type PlaceBeforeChange } from './landing';
 import { GUIDE_LIMIT } from './v2-contract';
 
 export const MIN_PLACE_LOADING_MS = 800;
@@ -43,8 +43,10 @@ export function hasSavedLocation({
   searchCoordinates,
   searchRegion,
   requireLocation = false,
+  replacedPlace,
 }: {
   requireLocation?: boolean;
+  replacedPlace?: PlaceBeforeChange | null;
   urlLocation: string | null;
   urlCoords: string | null;
   searchLocation: string | null | undefined;
@@ -52,9 +54,14 @@ export function hasSavedLocation({
   searchRegion: string | null | undefined;
 }): boolean {
   if (urlLocation || urlCoords) return true;
-  if (!searchLocation) return false;
-  if (isEverywhereLocation(searchLocation)) return !requireLocation;
-  return isPickedPlace(searchCoordinates, searchRegion);
+  const place = replacedPlace ?? {
+    location: searchLocation,
+    coordinates: searchCoordinates,
+    region: searchRegion,
+  };
+  if (!place.location) return false;
+  if (isEverywhereLocation(place.location)) return !requireLocation;
+  return isPickedPlace(place.coordinates, place.region);
 }
 
 export const KEEPS_GUIDE_OPEN_SELECTOR =
@@ -71,19 +78,19 @@ export function asksLocationStep({
   isEmergency,
   used,
   onPage,
-  hasQuestions,
+  hasGuideQuestion,
   requireLocation,
 }: {
   locationDone: boolean;
   isEmergency: boolean;
   used: number;
   onPage: boolean;
-  hasQuestions: boolean;
+  hasGuideQuestion: boolean;
   requireLocation: boolean;
 }): boolean {
   if (locationDone || isEmergency) return false;
   if (requireLocation) return true;
-  return used < GUIDE_LIMIT && (!onPage || hasQuestions || used > 0);
+  return used < GUIDE_LIMIT && (!onPage || hasGuideQuestion || used > 0);
 }
 
 export function placeWriteStillValid({
@@ -106,6 +113,16 @@ export function canSubmitSearch({
   return !alreadySubmitted && !isBusy;
 }
 
+export function runsEmptySearch({
+  typed,
+  pageHasQuery,
+}: {
+  typed: boolean;
+  pageHasQuery: boolean;
+}): boolean {
+  return typed || !pageHasQuery;
+}
+
 export function blocksResultsWithoutLocation({
   requireLocation,
   hasLocation,
@@ -126,4 +143,16 @@ export function resultsBlockedWithoutPlace({
     requireLocation,
     hasLocation: hasSavedLocation({ ...place, requireLocation }),
   });
+}
+
+export function activeSuggestionIndex({
+  listOpen,
+  active,
+  count,
+}: {
+  listOpen: boolean;
+  active: number;
+  count: number;
+}): number {
+  return listOpen && active < count ? active : -1;
 }

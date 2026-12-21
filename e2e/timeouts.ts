@@ -227,6 +227,11 @@ export const TEST_TIMEOUT_MS = parseEnvMs(
 );
 
 /**
+ * How long a test holds back one search answer to act as a slow search API.
+ */
+export const SLOW_SEARCH_DELAY_MS = 10_000;
+
+/**
  * Poll a locator until it becomes visible. Use after async UI work that may
  * finish at variable speeds across local runs and CI.
  */
@@ -241,3 +246,6 @@ export async function expectVisibleEventually(
     })
     .toBe(true);
 }
+
+/** How long a view is watched by a check that it stays still. */
+export const STAYS_STILL_MS = 3_000;

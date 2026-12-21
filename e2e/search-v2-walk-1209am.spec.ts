@@ -1,7 +1,13 @@
 import type { Page } from '@playwright/test';
 import { baseURL } from '../playwright.config';
 import { getCurrentTenant } from './fixtures/tenants';
-import { expect, LOCALE, test, waitForSearchResultsSettled } from './helpers';
+import {
+  expect,
+  isV2SearchEnabled,
+  LOCALE,
+  test,
+  waitForSearchResultsSettled,
+} from './helpers';
 
 /** Walk notes 12-09 am: rank numbers, jump to top, filter chevrons, 911/988 help, first page. */
 
@@ -42,7 +48,7 @@ function searchUrl(page?: number): string {
 }
 
 test.describe('v2 results: walk notes 12-09', () => {
-  test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
+  test.skip(!isV2SearchEnabled(), 'This site runs v1 search');
 
   test('cards are numbered from 1 and the numbers continue on the next page', async ({
     page,
@@ -50,7 +56,7 @@ test.describe('v2 results: walk notes 12-09', () => {
     await page.goto(searchUrl());
     await waitForSearchResultsSettled(page);
     const ranks = page.getByTestId('result-rank');
-    await expect(ranks.first()).toHaveText(/^1\./);
+    await expect(ranks.first()).toHaveText(/^1\.?$/);
     const onFirstPage = await ranks.count();
 
     await page.goto(searchUrl(2));
@@ -100,14 +106,16 @@ test.describe('v2 results: walk notes 12-09', () => {
     expect(hits).toEqual([true, true]);
   });
 
-  test('first page returns from a later page', async ({ page }) => {
+  test('a deep link to a later page shows no paging control (infinite scroll)', async ({
+    page,
+  }) => {
     await page.goto(searchUrl(2));
     await waitForSearchResultsSettled(page);
-    await page
-      .getByRole('link', { name: /first page/i })
-      .first()
-      .click();
-    await expect(page).not.toHaveURL(/page=[2-9]/);
+    const first = await page.getByTestId('result-rank').first().innerText();
+    expect(Number.parseInt(first, 10)).toBeGreaterThan(1);
+    await expect(
+      page.getByRole('link', { name: /first page|next page|previous page/i }),
+    ).toHaveCount(0);
   });
 
   for (const [width, label] of [
@@ -127,8 +135,13 @@ test.describe('v2 results: walk notes 12-09', () => {
           /988: call or text if you feel unsafe or in emotional crisis\./,
         ],
       ] as const) {
-        const link = page.getByTestId(`always-on-${number}-link`);
-        const help = page.getByTestId(`always-on-${number}-help`);
+        await page.getByTestId('search-inline-input').first().focus();
+        const link = page
+          .getByTestId(`always-on-${number}-link`)
+          .filter({ visible: true });
+        const help = page
+          .getByTestId(`always-on-${number}-help`)
+          .filter({ visible: true });
         await expect(help).toBeHidden();
         if (width < 768) continue;
         await expect(async () => {
@@ -145,7 +158,9 @@ test.describe('v2 results: walk notes 12-09', () => {
         }).toPass({ timeout: 5_000 });
         const unclipped = await page.evaluate(
           ({ id, box }) => {
-            const el = document.querySelector(`[data-testid="${id}"]`)!;
+            const els = [
+              ...document.querySelectorAll(`[data-testid="${id}"]`),
+            ];
             const inset = 3;
             const points = [
               [box.x + inset, box.y + inset],
@@ -156,7 +171,7 @@ test.describe('v2 results: walk notes 12-09', () => {
             ];
             return points.every(([x, y]) => {
               const hit = document.elementFromPoint(x, y);
-              return !!hit && el.contains(hit);
+              return !!hit && els.some((el) => el.contains(hit));
             });
           },
           { id: `always-on-${number}-help`, box: helpBox },
@@ -184,7 +199,9 @@ test.describe('v2 results: walk notes 12-09', () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(searchUrl());
     await waitForSearchResultsSettled(page);
-    await expect(page.getByTestId('filter-group-toggle')).toHaveCount(0);
+    await expect(
+      page.getByTestId('filter-group-toggle').filter({ visible: true }),
+    ).toHaveCount(0);
     await page.getByRole('button', { name: /^filter$/i }).click();
     await expect(
       page.locator('button[role=checkbox]:visible').first(),

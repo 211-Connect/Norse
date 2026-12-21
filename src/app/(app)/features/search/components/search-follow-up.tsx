@@ -65,6 +65,7 @@ import {
   cardWording,
   goesAboveResults,
   type QuestionSlot,
+  questionSlotOf,
   BLOCKING_OPTION_LIMIT,
   canonicalType,
   countTone,
@@ -581,10 +582,11 @@ export function SearchRefineQuestion({
   const pin = useQuestionPin(collapsed, setCollapsed);
   const [openStripId, setOpenStripId] = useState<string>();
   const measured = wide !== undefined;
-  const inSlot = slot === 'above' ? wide === true : wide !== true;
-  const mine = !measured || inSlot;
+  const homeSlot = questionSlotOf(wide, view === 'high');
+  const mine = homeSlot === undefined || homeSlot === slot;
   const cssSlot =
-    !measured && (slot === 'above' ? 'max-md:hidden' : 'md:hidden');
+    homeSlot === undefined &&
+    (slot === 'above' ? 'max-md:hidden' : 'md:hidden');
   const mineRef = useRef(mine);
   mineRef.current = mine;
   const question: Question = v2
@@ -609,7 +611,7 @@ export function SearchRefineQuestion({
     shownIds.current.add(v2.id);
     trackQuestionShown(v2);
   }, [mine, measured, v2?.id, view, isPlaceholderData]);
-  const { picks, toggle } = useAnswerPicks(
+  const { picks, toggle, clear } = useAnswerPicks(
     question.id,
     preselectedLabels(question),
     refinePicksAtom,
@@ -686,6 +688,7 @@ export function SearchRefineQuestion({
 
   const submitOther = (text: string) => {
     setNoted('Thank you. We added that to your search.');
+    clear();
     setFlagged((prev) => [...prev, text]);
     moveFocus.current = true;
     const changes = otherChanges(
@@ -712,6 +715,7 @@ export function SearchRefineQuestion({
     if (!v2) return;
     setNoted('');
     moveFocus.current = true;
+    clear();
     writeAnswer(
       v2,
       labels.map((l) => valueOfLabel(v2, l)),
@@ -806,9 +810,7 @@ export function SearchRefineQuestion({
     );
   }
 
-  const touched =
-    picks.length > 0 && !sameLabels(picks, preselectedLabels(question));
-  const showMore = (hiddenCount > 0 || foldsOther) && !touched && (
+  const showMore = (hiddenCount > 0 || foldsOther) && (
     <Button
       variant="link"
       type="button"
@@ -816,7 +818,12 @@ export function SearchRefineQuestion({
       data-testid="show-more-options"
       onClick={() => setShownAllId(question.id)}
     >
-      {hiddenCount > 0 ? `Show more (${hiddenCount})` : 'Show more'}
+      {hiddenCount > 0
+        ? t('v2_show_more_count', {
+            count: hiddenCount,
+            defaultValue: `Show more (${hiddenCount})`,
+          })
+        : t('v2_show_more', 'Show more')}
     </Button>
   );
 
@@ -867,7 +874,6 @@ export function SearchRefineQuestion({
             pin.pinned && 'rounded-none border-0 py-1.5 shadow-none md:py-2',
             line && 'flex-row items-center md:gap-2',
             line && 'py-1 md:py-[7px]',
-            line && blocking && 'flex-wrap',
             closed && 'relative',
           )}
           data-type={type}
@@ -883,7 +889,6 @@ export function SearchRefineQuestion({
               !closed && 'relative',
               strip && 'mr-auto max-md:w-full',
               line && 'shrink-0 items-center',
-              line && blocking && 'basis-full',
             )}
           >
             {canGoBack && (
@@ -1034,18 +1039,23 @@ export function SearchRefineQuestion({
                       data-testid="refine-none"
                       onClick={() => answer([], 'none')}
                     >
-                      None of these
+                      {t('v2_none_of_these', 'None of these')}
                     </Button>
                   </div>
                 )}
               </div>
               {closedForm && clippedCount > 0 && (
-                <span
-                  className="shrink-0 text-sm font-semibold"
+                <button
+                  type="button"
+                  className="relative z-10 h-8 shrink-0 cursor-pointer rounded-lg border border-gray-300 bg-gray-100 px-2.5 text-sm font-semibold hover:bg-gray-200"
+                  aria-label={t('v2_more_answers', '+{{count}} more answers', {
+                    count: clippedCount,
+                  })}
                   data-testid="refine-more-count"
+                  onClick={toggleExpanded}
                 >
                   +{clippedCount}
-                </span>
+                </button>
               )}
             </div>
             <p className="text-sm empty:hidden" role="status">

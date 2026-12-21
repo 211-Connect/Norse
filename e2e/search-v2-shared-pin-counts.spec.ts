@@ -1,9 +1,11 @@
 import { baseURL } from '../playwright.config';
+import { getCurrentTenant } from './fixtures/tenants';
 import {
   expect,
   getSearchMap,
   getSearchMapNumber,
   LOCALE,
+  siteUrl,
   test,
   waitForMapPinsLoaded,
   waitForSearchResultsSettled,
@@ -11,12 +13,10 @@ import {
 import { ASYNC_UI_TIMEOUT_MS } from './timeouts';
 
 /**
- * Lucas's walk path: 'homeless' near Seattle, then the Housing question with
- * 'A Place to Sleep Tonight' picked. Services that share an address must show
+ * Lucas's walk path: 'homeless' near Seattle, then the How soon question
+ * ('Today') and the Housing question that follows it ('Looks good'). Services that share an address must show
  * their count on the map, not a plain circle.
  */
-
-const QUESTION_SETTLE_MS = 3000;
 
 const PHONE_MAX_WIDTH = 640;
 
@@ -26,8 +26,7 @@ const VIEWPORTS = [
 ];
 
 function searchUrl(): string {
-  const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
-  const url = new URL(`${LOCALE}/search`, base);
+  const url = new URL(siteUrl(`${LOCALE}/search`));
   url.searchParams.set('query', 'homeless');
   url.searchParams.set('query_type', 'text');
   url.searchParams.set('location', 'Seattle');
@@ -43,17 +42,17 @@ for (const viewport of VIEWPORTS) {
     test('a shared address shows its count', async ({ page }) => {
       await page.goto(searchUrl());
       await waitForSearchResultsSettled(page);
-      const sleepTonight = page.getByText('A Place to Sleep Tonight').first();
-      const header = page.getByRole('button', {
-        name: /Need other Housing help too/,
+      const question = page
+        .getByTestId('search-refine-question')
+        .filter({ visible: true });
+      await expect(question).toHaveAttribute('data-question', 'urgency_ask', {
+        timeout: ASYNC_UI_TIMEOUT_MS,
       });
-      await expect(header).toBeVisible({ timeout: ASYNC_UI_TIMEOUT_MS });
-      const next = page.getByText(/^Continue/).first();
-      await page.waitForTimeout(QUESTION_SETTLE_MS);
-      if (!(await sleepTonight.isVisible())) await header.click();
-      await sleepTonight.click();
-      await expect(next).toBeVisible({ timeout: ASYNC_UI_TIMEOUT_MS });
-      await next.click();
+      await question.getByRole('button', { name: 'Today' }).click();
+      await expect(question).toHaveAttribute('data-question', /^broaden:/, {
+        timeout: ASYNC_UI_TIMEOUT_MS,
+      });
+      await question.getByRole('button', { name: /^looks good$/i }).click();
       await expect(page).toHaveURL(/needs=/, { timeout: ASYNC_UI_TIMEOUT_MS });
       await waitForSearchResultsSettled(page);
       if (viewport.width < PHONE_MAX_WIDTH) {
@@ -81,3 +80,58 @@ for (const viewport of VIEWPORTS) {
     });
   });
 }
+
+const LIST_LIMIT = 200;
+
+const PINS_PARAMS = {
+  coords: '-122.3321,47.6062',
+  location: 'Seattle',
+  locale: LOCALE,
+};
+
+test.describe('the map pins are the located places of the list', () => {
+  test.setTimeout(120_000);
+
+  test('KNOWN FAILURE: pins and list name different places for one search', async ({
+    request,
+  }) => {
+    const tenant = getCurrentTenant();
+    test.skip(
+      tenant.key !== 'WA',
+      'the pinned difference is measured on WA data',
+    );
+    const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
+    const search = new URLSearchParams({
+      query: tenant.broadQuery,
+      ...PINS_PARAMS,
+      limit: String(LIST_LIMIT),
+    });
+    const list = await request.get(`${base}api/v2-search?${search}`);
+    expect(list.ok()).toBe(true);
+    const hits = (await list.json()).search.hits;
+    expect(hits.total.value).toBeLessThanOrEqual(LIST_LIMIT);
+    const listed = new Set<string>(
+      hits.hits
+        .filter(
+          (hit: { _source: { location?: { point?: unknown } } }) =>
+            hit._source.location?.point,
+        )
+        .map((hit: { _source: { id: string } }) => hit._source.id),
+    );
+    const pinsResponse = await request.get(
+      `${base}api/search-pins?v2=1&${new URLSearchParams({ query: tenant.broadQuery, ...PINS_PARAMS })}`,
+    );
+    expect(pinsResponse.ok()).toBe(true);
+    const pinned = new Set<string>(
+      (await pinsResponse.json()).pins.map((pin: { id: string }) => pin.id),
+    );
+    expect(listed.size).toBeGreaterThan(0);
+    expect(pinned.size).toBeGreaterThan(0);
+    const onlyPins = [...pinned].filter((id) => !listed.has(id));
+    const onlyList = [...listed].filter((id) => !pinned.has(id));
+    expect(
+      { onlyPins: onlyPins.length > 0, onlyList: onlyList.length > 0 },
+      'Norse-API: /v2/search/pins and /v2/search return different sets for the same call; when this fails the sets match: rename the test and remove this pin',
+    ).toEqual({ onlyPins: true, onlyList: true });
+  });
+});

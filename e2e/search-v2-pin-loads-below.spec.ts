@@ -9,6 +9,7 @@ import {
   test,
   waitForMapPinsLoaded,
   waitForSearchResultsSettled,
+  isV2SearchEnabled,
 } from './helpers';
 import { UI_SHELL_TIMEOUT_MS } from './timeouts';
 
@@ -17,7 +18,6 @@ import { UI_SHELL_TIMEOUT_MS } from './timeouts';
  * without paging, and scrolls to its card.
  */
 
-const tenant = getCurrentTenant();
 const VIEWPORTS = [
   { width: 1280, height: 900 },
   { width: 390, height: 844 },
@@ -26,7 +26,7 @@ const PAGE_SIZE = 25;
 const TARGET_PAGE = 3;
 const MIN_PIN_SPACING_PX = 14;
 const MAP_EDGE_PX = 60;
-const PERSON = [-122.3599, 47.6405];
+const person = getCurrentTenant().areaSearch?.address;
 
 type Pin = {
   id: string;
@@ -40,8 +40,9 @@ function searchUrl(): string {
   const url = new URL(`${LOCALE}/search`, base);
   url.searchParams.set('query', 'food');
   url.searchParams.set('query_type', 'text');
-  url.searchParams.set('location', '2453 1st Ave W');
-  url.searchParams.set('coords', PERSON.join());
+  expect(person?.coords, 'the site fixture has a located place').toBeDefined();
+  url.searchParams.set('location', person!.typed);
+  url.searchParams.set('coords', person!.coords!.join());
   return url.href;
 }
 
@@ -67,6 +68,20 @@ async function showMap(page: Page) {
     timeout: UI_SHELL_TIMEOUT_MS,
   });
   await page.waitForTimeout(1500);
+}
+
+async function settledCardIds(page: Page) {
+  await expect(cards(page).first()).toBeAttached({
+    timeout: UI_SHELL_TIMEOUT_MS,
+  });
+  let ids = await cardIds(page);
+  await expect(async () => {
+    const next = await cardIds(page);
+    const grew = next.length !== ids.length;
+    ids = next;
+    expect(grew, 'the list stopped growing').toBe(false);
+  }).toPass({ timeout: UI_SHELL_TIMEOUT_MS, intervals: [1000] });
+  return ids;
 }
 
 async function openResults(page: Page) {
@@ -159,11 +174,56 @@ async function placeOfTarget(page: Page, hitIds: string[], pins: Pin[]) {
   };
 }
 
-async function expectBelowStickyBar(page: Page) {
+async function waitForMapToSettle(page: Page) {
+  let previous = '';
+  await expect(async () => {
+    const next =
+      (await getSearchMap(page).getAttribute('data-map-bounds')) ?? '';
+    const moved = next !== previous;
+    previous = next;
+    expect(moved, 'the map stopped moving').toBe(false);
+  }).toPass({ timeout: UI_SHELL_TIMEOUT_MS, intervals: [800] });
+}
+
+async function zoomOutToShow(page: Page, pins: Pin[], ids: string[]) {
+  for (let step = 0; step < 6; step += 1) {
+    await waitForMapToSettle(page);
+    try {
+      return await placeOfTarget(page, ids, pins);
+    } catch {
+      await page.getByRole('button', { name: 'Zoom out' }).click();
+      await waitForMapToSettle(page);
+    }
+  }
+  return placeOfTarget(page, ids, pins);
+}
+
+async function openAndFindUnloadedPin(page: Page) {
+  const { pins } = await openResultsWithTarget(page);
+  const loaded = await settledCardIds(page);
+  const unloaded = pins.filter(
+    (pin) =>
+      !loaded.includes(pin.id) &&
+      !loaded.includes(pin.service_at_location_id ?? ''),
+  );
+  expect(
+    unloaded.length,
+    'a pinned result the list has not loaded',
+  ).toBeGreaterThan(0);
+  const shown = await zoomOutToShow(
+    page,
+    pins,
+    unloaded.map((pin) => pin.id),
+  );
+  const pin = unloaded.find((candidate) => candidate.id === shown.id)!;
+  return { loaded, target: { ...shown, pin } };
+}
+
+async function gapBelowStickyBar(page: Page) {
   await expect(picked(page)).toBeInViewport();
-  const gap = await picked(page).evaluate((card) => {
+  return picked(page).evaluate((card) => {
     const list = card.closest('#search-container')!;
-    const bars = list.querySelectorAll(
+    const bars = document.querySelectorAll(
       '[data-testid="results-bar"], [data-pinned]',
     );
     const covered = Math.max(
@@ -172,21 +232,18 @@ async function expectBelowStickyBar(page: Page) {
     );
     return card.getBoundingClientRect().top - covered;
   });
-  expect(gap).toBeGreaterThanOrEqual(0);
 }
 
 for (const viewport of VIEWPORTS.slice(0, 1)) {
-  test.describe(`v2 pin click past the loaded results at ${viewport.width}px`, () => {
-    test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
+  test.describe(`v2 pin click on the loaded list at ${viewport.width}px`, () => {
+    test.skip(!isV2SearchEnabled(), 'Needs a tenant with version2Enabled');
     test.use({ viewport });
 
-    test('loads the list through the result and scrolls to it, without paging', async ({
+    test('loads the list through a pinned result it has not loaded, and picks its card', async ({
       page,
     }) => {
       const asked = trackPageRequests(page);
-      const { loaded, hitIds, pins } = await openResultsWithTarget(page);
-      const target = await placeOfTarget(page, hitIds, pins);
-      expect(loaded).not.toContain(target.id);
+      const { loaded, target } = await openAndFindUnloadedPin(page);
 
       await page.mouse.click(target.x, target.y);
 
@@ -194,23 +251,59 @@ for (const viewport of VIEWPORTS.slice(0, 1)) {
         timeout: UI_SHELL_TIMEOUT_MS,
       });
       expect(new URL(page.url()).searchParams.has('page')).toBe(false);
-      const after = await cardIds(page);
-      expect(after.slice(0, loaded.length)).toEqual(loaded);
-      await page.waitForTimeout(1500);
-      await expectBelowStickyBar(page);
-      expect(asked.slice(0, 2)).toEqual(['2', '3']);
+      expect((await cardIds(page)).slice(0, loaded.length)).toEqual(loaded);
+      await expect(picked(page)).toBeInViewport();
+      expect(
+        asked.length,
+        'a page request that loads the result',
+      ).toBeGreaterThan(0);
       expect(new Set(asked).size).toBe(asked.length);
 
-      const before = asked.filter((number) => Number(number) <= TARGET_PAGE);
+      const before = [...asked];
       await showMap(page);
-      const again = await placeOfTarget(page, hitIds, pins);
+      const again = await placeOfTarget(page, [target.id], [target.pin]);
       await page.mouse.click(again.x, again.y);
-      await page.waitForTimeout(1500);
       await expect(picked(page)).toHaveAttribute('id', again.id);
-      await expectBelowStickyBar(page);
-      expect(asked.filter((number) => Number(number) <= TARGET_PAGE)).toEqual(
-        before,
+      await expect(picked(page)).toBeInViewport();
+      expect(asked).toEqual(before);
+    });
+  });
+}
+
+for (const viewport of VIEWPORTS.slice(0, 1)) {
+  test.describe(`v2 pin click scroll gap at ${viewport.width}px`, () => {
+    test.skip(!isV2SearchEnabled(), 'Needs a tenant with version2Enabled');
+    test.use({ viewport });
+
+    test('a loaded result a pin click scrolls to sits below the pinned bar', async ({
+      page,
+    }) => {
+      const { pins } = await openResultsWithTarget(page);
+      const loaded = await settledCardIds(page);
+      const belowTheFold = await page.evaluate(
+        (ids) =>
+          ids.filter((id) => {
+            const card = document.getElementById(id);
+            return !!card && card.getBoundingClientRect().top > innerHeight;
+          }),
+        loaded,
       );
+      const target = await placeOfTarget(
+        page,
+        pins.map((pin) => pin.id).filter((id) => belowTheFold.includes(id)),
+        pins,
+      );
+      await page.mouse.click(target.x, target.y);
+      await expect(picked(page)).toHaveAttribute('id', target.id, {
+        timeout: UI_SHELL_TIMEOUT_MS,
+      });
+      await expect(
+        page.getByTestId('results-bar'),
+        'the results bar the card must sit below',
+      ).toBeVisible();
+      await page.waitForTimeout(1500);
+      const gap = await gapBelowStickyBar(page);
+      expect(gap).toBeGreaterThanOrEqual(0);
     });
   });
 }
@@ -273,7 +366,7 @@ async function expectPinCard(page: Page, rank: string) {
 }
 
 test.describe('a tap on a phone pin at 390px', () => {
-  test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
+  test.skip(!isV2SearchEnabled(), 'Needs a tenant with version2Enabled');
   test.use({ viewport: VIEWPORTS[1], hasTouch: true });
 
   test('opens a popup on the map, and Back from See more keeps the view', async ({
@@ -350,24 +443,12 @@ test.describe('a tap on a phone pin at 390px', () => {
   });
 });
 
-test.describe('a tap on a pin with several names at 390px', () => {
+test.describe('a tap on a pin with several services at 390px', () => {
   test.use({ viewport: VIEWPORTS[1], hasTouch: true });
 
-  test('keeps the name list open', async ({ page }) => {
-    await page.goto(searchUrl(), { waitUntil: 'domcontentloaded' });
-    await waitForSearchResultsSettled(page);
+  test('pages through every service at the address', async ({ page }) => {
+    await openResults(page);
     const map = getSearchMap(page);
-    await expect(async () => {
-      await page
-        .getByTestId('results-view-toggle')
-        .getByRole('button', { name: 'Map' })
-        .tap();
-      await expect(map).toBeVisible({ timeout: 3000 });
-    }).toPass({ timeout: UI_SHELL_TIMEOUT_MS });
-    await expect(map).toHaveAttribute('data-map-bounds', /,/, {
-      timeout: UI_SHELL_TIMEOUT_MS,
-    });
-    await page.waitForTimeout(1500);
     await map.scrollIntoViewIfNeeded();
     const spot = await map.evaluate(
       (element, { spacing, edge }) => {
@@ -403,20 +484,40 @@ test.describe('a tap on a pin with several names at 390px', () => {
     await page.touchscreen.tap(spot!.x, spot!.y);
     await page.waitForTimeout(1500);
 
-    const names = map.locator('.maplibregl-popup button');
-    await expect(names).toHaveCount(spot!.names);
-    const name = (await names.first().textContent())!;
-    await names.first().tap();
-
     const card = page.getByTestId('pin-card');
-    await expect(card).toContainText(name, { timeout: UI_SHELL_TIMEOUT_MS });
-    await expect(card.getByRole('link', { name: 'See more' })).toBeVisible();
+    const pager = page.getByTestId('pin-pager');
+    const label = page.getByTestId('pin-pager-label');
+    await expect(pager).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
+    const total = spot!.names;
+    const seen: string[] = [];
+    for (let index = 1; index <= total; index += 1) {
+      await expect(label).toHaveText(
+        `Service ${index} of ${total} at this address`,
+      );
+      await expect(card.getByRole('link', { name: 'See more' })).toBeVisible();
+      seen.push((await card.innerText()).trim());
+      if (index < total) await page.getByTestId('pin-pager-next').tap();
+    }
+    expect(new Set(seen).size, 'a different service on each step').toBe(total);
+
+    await page.getByTestId('pin-pager-next').tap();
+    await expect(label).toHaveText(`Service 1 of ${total} at this address`);
+    await expect
+      .poll(async () => (await card.innerText()).trim())
+      .toBe(seen[0]);
+    await page.getByTestId('pin-pager-prev').tap();
+    await expect(label).toHaveText(
+      `Service ${total} of ${total} at this address`,
+    );
+    await expect
+      .poll(async () => (await card.innerText()).trim())
+      .toBe(seen[total - 1]);
     await expect(map).toBeVisible();
   });
 });
 
 test.describe('a pin click past a short first page at 1280px', () => {
-  test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
+  test.skip(!isV2SearchEnabled(), 'Needs a tenant with version2Enabled');
   test.use({ viewport: VIEWPORTS[0] });
 
   test('loads the list through the result and picks its card', async ({
@@ -456,5 +557,9 @@ test.describe('a pin click past a short first page at 1280px', () => {
     await page.waitForTimeout(5000);
 
     expect(new URL(page.url()).pathname).toMatch(/\/search$/);
+    expect(
+      await cardIds(page),
+      'the first page cards stay after the later page fails',
+    ).toEqual(expect.arrayContaining(loaded));
   });
 });

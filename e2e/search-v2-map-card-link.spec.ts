@@ -4,14 +4,24 @@ import { baseURL } from '../playwright.config';
 import { getCurrentTenant } from './fixtures/tenants';
 import {
   clickMapPoint,
+  dragSearchMap,
   expect,
   getSearchMap,
+  getSearchMapView,
+  isPlaceInMapView,
+  isV2SearchEnabled,
   LOCALE,
+  restingView,
+  waitForMapReady,
   test,
   waitForMapPinsLoaded,
   waitForSearchResultsSettled,
 } from './helpers';
-import { ASYNC_UI_TIMEOUT_MS, UI_SHELL_TIMEOUT_MS } from './timeouts';
+import {
+  ASYNC_UI_TIMEOUT_MS,
+  STAYS_STILL_MS,
+  UI_SHELL_TIMEOUT_MS,
+} from './timeouts';
 
 /**
  * The v2 results page links its list and its map: a click on a pin picks its
@@ -33,8 +43,6 @@ function searchUrl(): string {
 const cards = (page: Page) => page.locator('[data-search-result] [id]:visible');
 const pins = (page: Page) =>
   getSearchMap(page).locator('[data-testid="map-point"]');
-
-const CAMERA_MOVE_MS = 3000;
 
 async function openResults(page: Page) {
   await page.goto(searchUrl());
@@ -85,11 +93,6 @@ async function logScrollBehaviors(page: Page) {
   });
 }
 
-async function pinCardId(page: Page, pin: Locator) {
-  const label = await pin.getAttribute('aria-label');
-  return label;
-}
-
 async function pinOnScreen(page: Page, list: Locator, from = 0) {
   const count = await list.count();
   for (let step = 0; step < count; step++) {
@@ -121,7 +124,7 @@ async function outlineColor(card: Locator) {
 }
 
 test.describe('v2 results: map pin and result card', () => {
-  test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
+  test.skip(!isV2SearchEnabled(), 'This site runs v1 search');
 
   test('a click on a pin scrolls the list quickly and outlines its card in the tenant colour', async ({
     page,
@@ -138,8 +141,10 @@ test.describe('v2 results: map pin and result card', () => {
     const calls = await page.evaluate(() => (window as any).__scrolls);
     expect(calls.some((c: string) => c.endsWith(':smooth'))).toBe(false);
 
+    const firstId = await picked.getAttribute('id');
     await clickPin(page, pins(page).nth(0));
     await expect(picked).toHaveCount(1);
+    await expect(picked).not.toHaveAttribute('id', firstId!);
     await expect(picked).toHaveAttribute('id', /.+/);
   });
 
@@ -158,14 +163,17 @@ test.describe('v2 results: map pin and result card', () => {
     await expect(page.getByTestId('map-site-popup')).toHaveCount(0);
   });
 
-  test('hovering a pin lists each service name, one under the other', async ({
+  test('hovering a shared pin opens its card with every service', async ({
     page,
   }) => {
     await openResults(page);
     const shared = getSearchMap(page).locator(
       '[data-testid="map-point"]:not([data-resources="1"])',
     );
-    test.skip((await shared.count()) === 0, 'No shared address in this search');
+    await expect(
+      shared.first(),
+      'a shared address in this search',
+    ).toBeAttached();
     await waitForPinToRest(page, shared.first());
     const pin = await pinOnScreen(page, shared);
     const resources = Number(await pin.getAttribute('data-resources'));
@@ -175,10 +183,11 @@ test.describe('v2 results: map pin and result card', () => {
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, {
       steps: 5,
     });
-    const label = page.locator('.maplibregl-popup-content');
-    await expect(label).toBeVisible({ timeout: ASYNC_UI_TIMEOUT_MS });
-    const lines = (await label.innerText()).split('\n').filter(Boolean);
-    expect(lines.length).toBe(resources);
+    const card = page.getByTestId('pin-card');
+    await expect(card).toBeVisible({ timeout: ASYNC_UI_TIMEOUT_MS });
+    await expect(page.getByTestId('pin-pager-label')).toContainText(
+      String(resources),
+    );
   });
 
   test('a shared address shows its count at the fit zoom, without hover', async ({
@@ -189,7 +198,10 @@ test.describe('v2 results: map pin and result card', () => {
     const shared = map.locator(
       '[data-testid="map-point"]:not([data-resources="1"])',
     );
-    test.skip((await shared.count()) === 0, 'No shared address in this search');
+    await expect(
+      shared.first(),
+      'a shared address in this search',
+    ).toBeAttached();
     await expect
       .poll(async () => Number(await map.getAttribute('data-shown-counts')), {
         timeout: ASYNC_UI_TIMEOUT_MS,
@@ -253,8 +265,129 @@ test.describe('v2 results: map pin and result card', () => {
     for (let i = 0; i < 6; i++) {
       await cards(page).nth(i).scrollIntoViewIfNeeded();
       await cards(page).nth(i).hover();
-      await page.waitForTimeout(CAMERA_MOVE_MS);
+      await page.waitForTimeout(STAYS_STILL_MS);
       expect(await view()).toBe(first);
     }
+  });
+});
+
+test.describe('v2 map and cards: hover, click, bare map (walk 4)', () => {
+  test.skip(!isV2SearchEnabled(), 'This site runs v1 search');
+
+  const SEARCHED = [-122.3321, 47.6062];
+  const bubble = (page: Page) => page.getByTestId('location-bubble');
+  const linkedPlace = async (page: Page) =>
+    ((await getSearchMap(page).getAttribute('data-linked-place')) ?? '')
+      .split(',')
+      .map(Number);
+  const description = (card: Locator) => card.getByTestId('card-description');
+
+  async function dragPinOutOfView(page: Page, card: Locator) {
+    await description(card).hover();
+    await expect.poll(async () => (await linkedPlace(page)).length).toBe(2);
+    const place = await linkedPlace(page);
+    await page.mouse.move(2, 2);
+    await expect(async () => {
+      await dragSearchMap(page, 250, 200);
+      await restingView(page);
+      expect(await isPlaceInMapView(page, place)).toBe(false);
+    }).toPass({ timeout: ASYNC_UI_TIMEOUT_MS });
+    return place;
+  }
+
+  test('4.7 hover lights one card, never moves the map, also for a pin out of view; a fast scroll neither', async ({
+    page,
+  }) => {
+    await openResults(page);
+    const card = cards(page).nth(2);
+    await dragPinOutOfView(page, card);
+    const view = await restingView(page);
+
+    await description(card).hover();
+    await expect(page.locator('[data-map-link]')).toHaveCount(1);
+    await page.waitForTimeout(STAYS_STILL_MS);
+    expect(await getSearchMapView(page)).toBe(view);
+
+    const list = page.locator('#search-container');
+    const listTop = () => list.evaluate((element) => element.scrollTop);
+    const scrolledFrom = await listTop();
+    for (let turn = 0; turn < 15; turn++) await page.mouse.wheel(0, 500);
+    await expect.poll(listTop).toBeGreaterThan(scrolledFrom);
+    await page.waitForTimeout(STAYS_STILL_MS);
+    expect(await getSearchMapView(page)).toBe(view);
+
+    await page.mouse.move(2, 2);
+    await expect(page.locator('[data-map-link]')).toHaveCount(0);
+  });
+
+  test('4.8 a card click brings its pin and the searched place into view; a click off brings the map back', async ({
+    page,
+  }) => {
+    await openResults(page);
+    const card = cards(page).nth(2);
+    const place = await dragPinOutOfView(page, card);
+    const before = await restingView(page);
+
+    await description(card).click();
+    for (const [name, spot] of [
+      ['clicked pin', place],
+      ['searched place', SEARCHED],
+    ] as const) {
+      await expect
+        .poll(() => isPlaceInMapView(page, [...spot]), {
+          message: `${name} in view`,
+          timeout: ASYNC_UI_TIMEOUT_MS,
+        })
+        .toBe(true);
+    }
+    await restingView(page);
+
+    await page.getByTestId('results-bar').click({ position: { x: 2, y: 2 } });
+    await expect
+      .poll(() => getSearchMapView(page), { timeout: ASYNC_UI_TIMEOUT_MS })
+      .toBe(before);
+  });
+
+  test('4.12 a click just beside a pin opens the pin, not "add your location"', async ({
+    page,
+  }) => {
+    await openResults(page);
+    await restingView(page);
+    await waitForMapReady(page);
+    const pin = await pinOnScreen(page, pins(page), 0);
+    const box = (await pin.boundingBox())!;
+    await page.mouse.click(box.x + box.width / 2 + 6, box.y + box.height / 2);
+    await expect(page.locator('[data-map-link="picked"]')).toHaveCount(1, {
+      timeout: ASYNC_UI_TIMEOUT_MS,
+    });
+    await expect(bubble(page)).toHaveCount(0);
+  });
+
+  test('4.17 an extra site of a card lights its own pin and the map stays still', async ({
+    page,
+  }) => {
+    await openResults(page);
+    const card = cards(page)
+      .filter({ has: page.getByTestId('fold-locations') })
+      .first();
+    await card.getByTestId('fold-locations').getByRole('button').click();
+    const site = page.getByTestId('fold-row').filter({ visible: true }).last();
+    await description(card).hover();
+    await expect.poll(async () => (await linkedPlace(page)).length).toBe(2);
+    const main = String(await linkedPlace(page));
+    const view = await restingView(page);
+
+    await site.hover();
+    await expect
+      .poll(
+        async () => {
+          const place = await linkedPlace(page);
+          return place.length === 2 && String(place) !== main;
+        },
+        { message: 'the extra site lights its own pin (two coordinates)' },
+      )
+      .toBe(true);
+    await page.waitForTimeout(STAYS_STILL_MS);
+    expect(await getSearchMapView(page)).toBe(view);
   });
 });

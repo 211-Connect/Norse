@@ -194,6 +194,17 @@ export async function waitForSearchResultsSettled(page: Page) {
   await expect(page.locator('#search-container')).toBeVisible({
     timeout: UI_SHELL_TIMEOUT_MS,
   });
+  if (isV2SearchEnabled()) {
+    await expect(
+      page
+        .getByTestId('matches-select')
+        .filter({ visible: true })
+        .or(page.getByTestId('no-results-card'))
+        .first(),
+      'the v2 result total or the no-results card',
+    ).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
+    return;
+  }
   // Data-thin tenants/locations can render no facets at all; callers decide
   // whether that's a skip, so only wait on the panel when it has checkboxes.
   const checkboxes = page.locator('#filter-panel [role="checkbox"]');
@@ -665,12 +676,9 @@ export async function loadNextResults(page: Page) {
         await loadMore.getByRole('status').count(),
         'Load more reports a failure',
       ).toBe(0);
-      const grew = (await cards.count()) > before;
-      const used = (await loadMore.count()) === 0;
-      expect(
-        grew || used,
-        'the next page added cards or used up Load more',
-      ).toBe(true);
+      expect(await cards.count(), 'the next page added cards').toBeGreaterThan(
+        before,
+      );
     }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS * 2 });
     return;
   }

@@ -5,7 +5,6 @@ import { type AreaPick, getCurrentTenant } from './fixtures/tenants';
 import {
   chooseLocationFromSearchPage,
   expect,
-  expectKnownProductFault,
   expectPageUrl,
   getResultTotalNumber,
   isV2SearchEnabled,
@@ -130,17 +129,22 @@ const AREA_KINDS = ['state', 'county', 'zip', 'city'] as const;
 const V2_AREA_STEPS_NOT_WRITTEN =
   'Known failure (test): these steps drive the v1 search dialog and the v1 radius text. The v2 steps are not written: Lucas has not said what each pick shows. v2 picks are checked in search-v2-location-box.spec.ts.';
 
-test('area search on a v2 site: the v1 steps do not run, so they are pinned', async ({
+test('area search on a v2 site: picking an area runs the search and shows results', async ({
   page,
 }) => {
   test.skip(!isV2SearchEnabled(), 'v1 sites run the area steps below');
   await openBroadSearch(page);
   await chooseLocationFromSearchPage(page, areas.city ?? areas.state);
-  await expectKnownProductFault(
-    () => submitSearchDialog(page),
-    V2_AREA_STEPS_NOT_WRITTEN,
-    /search-dialog/,
-  );
+  await waitForSearchResultsSettled(page);
+  await expect(page.getByTestId('resource-link').first()).toBeVisible({
+    timeout: UI_SHELL_TIMEOUT_MS,
+  });
+  await expect(page.getByTestId('no-results-card')).toHaveCount(0);
+  const params = new URL(page.url()).searchParams;
+  expect(
+    params.has('region') || params.has('coords'),
+    'the pick puts the area in the URL',
+  ).toBe(true);
 });
 
 test.describe('Area search', () => {

@@ -1,10 +1,16 @@
 import type { Page } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
-import { expect, LOCALE, test } from './helpers';
+import {
+  expect,
+  expectV2SearchShown,
+  isV2SearchEnabled,
+  LOCALE,
+  sitePath,
+  siteUrl,
+  test,
+} from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
-
-/** Skips for tenants without v2. */
 
 const PHONE = { width: 390, height: 844 };
 const DESKTOP = { width: 1280, height: 900 };
@@ -23,11 +29,7 @@ async function open(page: Page, path: string, params: Record<string, string>) {
   await page.goto(url.href, { waitUntil: 'networkidle' });
 }
 
-const skipUnlessV2 = async (page: Page) =>
-  test.skip(
-    !(await page.getByTestId('search-inline-input').isVisible()),
-    'tenant has no v2 search',
-  );
+test.skip(!isV2SearchEnabled(), 'v2 search is off on this site');
 
 for (const viewport of [DESKTOP, PHONE]) {
   test.describe(`v2 sign-off fixes at ${viewport.width}px`, () => {
@@ -38,7 +40,7 @@ for (const viewport of [DESKTOP, PHONE]) {
       page,
     }) => {
       await open(page, 'search', RESULTS);
-      await skipUnlessV2(page);
+      await expectV2SearchShown(page);
       const card = page
         .locator('[data-component-id="address"]')
         .filter({ visible: true, hasText: /\d\s*mi\b/ })
@@ -63,7 +65,7 @@ for (const viewport of [DESKTOP, PHONE]) {
       page,
     }) => {
       await open(page, 'search', RESULTS);
-      await skipUnlessV2(page);
+      await expectV2SearchShown(page);
       const buttons = page
         .locator('[data-component-id="actionButtons"] .grid > *')
         .filter({ visible: true });
@@ -87,107 +89,100 @@ for (const viewport of [DESKTOP, PHONE]) {
       expect(cells.filter((cell) => cell.cut)).toEqual([]);
     });
 
-    test('a virtual card says Virtual once', async ({ page }) => {
+    test('a virtual card says Virtual once, in blue, and has no Virtual button', async ({
+      page,
+    }) => {
       await open(page, 'search', { ...RESULTS, query: 'online counseling' });
-      await skipUnlessV2(page);
+      await expectV2SearchShown(page);
       const cards = page
         .locator('[data-component-id="actionButtons"]')
         .filter({ visible: true })
         .locator('xpath=..');
       await expect(cards.first()).toBeVisible();
-      const counts = await cards.evaluateAll((items) =>
-        items.map(
-          (card) =>
-            [...card.querySelectorAll('*')].filter(
-              (el) =>
-                !el.children.length && el.textContent?.trim() === 'Virtual',
-            ).length,
-        ),
+      const virtual = await cards.evaluateAll((items) =>
+        items.map((card) => {
+          const words = [...card.querySelectorAll('*')].filter(
+            (el) => !el.children.length && el.textContent?.trim() === 'Virtual',
+          );
+          const probe = document.body.appendChild(
+            document.createElement('span'),
+          );
+          probe.className = 'text-primary';
+          const brand = getComputedStyle(probe).color;
+          probe.remove();
+          return {
+            count: words.length,
+            buttons: card.querySelectorAll('[data-testid="virtual-service"]')
+              .length,
+            colour: words[0] ? getComputedStyle(words[0]).color : null,
+            brand,
+          };
+        }),
       );
-      expect(Math.max(...counts)).toBe(1);
+      const shown = virtual.filter((card) => card.count > 0);
+      expect(shown.length, 'a virtual card on the page').toBeGreaterThan(0);
+      for (const card of shown) {
+        expect(card.count).toBe(1);
+        expect(card.buttons).toBe(0);
+        expect(card.colour, 'Virtual is in the brand blue').toBe(card.brand);
+      }
     });
 
-    test('find: back on the first question, Skip to results keeps the question', async ({
+    // 12-18 rule (#1457, #1473): /find asks only for the place; the need
+    // question sits on top of the results.
+    const question = (page: Page) =>
+      page.getByTestId('search-refine-question').filter({ visible: true });
+
+    test('the first question on top of the results has no Back button', async ({
       page,
     }) => {
-      await open(page, 'find', { query: 'food and rent' });
-      const back = page.getByTestId('question-back');
-      test.skip(!(await back.isVisible()), 'tenant has no v2 search');
-      await expect(back).toBeEnabled();
-      await back.click();
-      await expect(page.getByTestId('landing-input')).toBeFocused();
-
-      await open(page, 'find', { query: 'food and rent', asked: 'location' });
-      const results = page.getByTestId('guide-see-results');
-      await expect(results).toHaveText('Skip to results');
-      const heading = page.locator('#guide-question');
-      await expect(heading).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
-      const asked = await heading.innerText();
-      await results.click();
-      await page.waitForURL(/\/search/, { timeout: SEARCH_NAV_TIMEOUT_MS });
-      await expect(
-        page
-          .getByRole('heading', { name: asked })
-          .filter({ visible: true })
-          .first(),
-      ).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
-    });
-
-    test('find: Skip to results sends no skip and the results page asks the question', async ({
-      page,
-    }) => {
-      await open(page, 'find', { query: 'food and rent', asked: 'location' });
-      const results = page.getByTestId('guide-see-results');
-      await expect(results).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
-      await expect(results).toHaveText('Skip to results');
-      const heading = page.locator('#guide-question');
-      await expect(heading).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
-      const asked = await heading.innerText();
-      await results.click();
-      await page.waitForURL(/\/search/, { timeout: SEARCH_NAV_TIMEOUT_MS });
-      expect(page.url()).not.toMatch(/unanswered=|not_needed=/);
-      await expect(
-        page
-          .getByRole('heading', { name: asked })
-          .filter({ visible: true })
-          .first(),
-      ).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
-    });
-
-    test('results-page guide: Skip to results sends unanswered and the question never returns', async ({
-      page,
-    }) => {
-      test.skip(viewport.width > 600, 'the refine guide is the phone sheet');
-      await open(page, 'search', { ...RESULTS, refine: '1' });
-      await skipUnlessV2(page);
-      const skip = page.getByTestId('guide-see-results');
-      await expect(skip).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
-      const heading = page.locator('#guide-question');
-      await expect(heading).toBeVisible();
-      const asked = await heading.innerText();
-      await skip.click();
-      await expect(page).toHaveURL(/unanswered=/, {
+      await open(page, 'search', RESULTS);
+      await expectV2SearchShown(page);
+      await expect(question(page)).toBeVisible({
         timeout: SEARCH_NAV_TIMEOUT_MS,
       });
-      await page.reload({ waitUntil: 'networkidle' });
-      await expect(
-        page.getByRole('heading', { name: asked }).filter({ visible: true }),
-      ).toHaveCount(0);
+      await expect(page.getByTestId('question-back')).toHaveCount(0);
+    });
+
+    test('find with a place goes to the results, which ask the question with no Skip', async ({
+      page,
+    }) => {
+      await open(page, 'find', {
+        query: 'food and rent',
+        asked: 'location',
+        coords: RESULTS.coords,
+        distance: RESULTS.distance,
+      });
+      await page.waitForURL(/\/search/, { timeout: SEARCH_NAV_TIMEOUT_MS });
+      expect(page.url()).not.toMatch(/unanswered=|not_needed=/);
+      await expect(question(page)).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await expect(page.getByTestId('landing-guide')).toHaveCount(0);
+      await expect(page.getByTestId('guide-see-results')).toHaveCount(0);
+    });
+
+    test('a question on top of the results has no Skip to results button', async ({
+      page,
+    }) => {
+      await open(page, 'search', RESULTS);
+      await expectV2SearchShown(page);
+      await expect(question(page)).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await expect(page.getByTestId('guide-see-results')).toHaveCount(0);
+      await expect(page.getByRole('button', { name: /^skip/i })).toHaveCount(0);
     });
 
     test('a question beside the results starts without the Other box', async ({
       page,
     }) => {
-      await open(page, 'search', {
-        ...RESULTS,
-        unanswered: 'N-FOD-01,N-FOD-02,N-FOD-03,N-FOD-04,N-FOD-05,N-FOD-06',
+      await open(page, 'search', RESULTS);
+      await expectV2SearchShown(page);
+      const box = question(page).first();
+      await expect(box, 'the need question on top of the results').toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
       });
-      await skipUnlessV2(page);
-      const box = page
-        .locator('[data-question^="broaden:"]')
-        .filter({ visible: true })
-        .first();
-      test.skip(!(await box.isVisible()), 'no broadening question');
       const toggle = box.getByTestId('refine-toggle');
       await expect(async () => {
         if ((await toggle.getAttribute('aria-expanded')) === 'false') {
@@ -206,7 +201,7 @@ for (const viewport of [DESKTOP, PHONE]) {
       page,
     }) => {
       await open(page, 'search', RESULTS);
-      await skipUnlessV2(page);
+      await expectV2SearchShown(page);
       const question = page
         .locator('[data-question]')
         .filter({ visible: true })
@@ -234,6 +229,7 @@ for (const viewport of [DESKTOP, PHONE]) {
       const toggle = page
         .getByTestId('show-more-options')
         .filter({ visible: true });
+      await expect(toggle).toBeVisible();
       await toggle.click();
       await expect(toggle).toHaveCount(0);
     });
@@ -242,7 +238,7 @@ for (const viewport of [DESKTOP, PHONE]) {
       page,
     }) => {
       await open(page, 'search', RESULTS);
-      await skipUnlessV2(page);
+      await expectV2SearchShown(page);
       const input = page.getByTestId('search-inline-input');
       await input.click();
       await input.fill(
@@ -289,7 +285,7 @@ test.describe('v2 question motion at 1280px', () => {
       requestAnimationFrame(sample);
     });
     await open(page, 'search', RESULTS);
-    await skipUnlessV2(page);
+    await expectV2SearchShown(page);
     await page.waitForTimeout(1500);
     const frames = await page.evaluate(
       () =>
@@ -303,7 +299,7 @@ test.describe('v2 question motion at 1280px', () => {
     page,
   }) => {
     await open(page, 'search', RESULTS);
-    await skipUnlessV2(page);
+    await expectV2SearchShown(page);
     const covered = await page.evaluate(async () => {
       let node: HTMLElement | null = document.querySelector(
         '[data-component-id="resourceName"]',
@@ -403,10 +399,10 @@ test.describe('v2 question bar motion at 1280', () => {
     page,
   }) => {
     await open(page, 'search', RESULTS);
-    await skipUnlessV2(page);
+    await expectV2SearchShown(page);
     await page.waitForTimeout(1500);
     const frames = await sample(page);
-    test.skip(frames.length === 0, 'no question in the left column');
+    expect(frames.length, 'the question rail was sampled').toBeGreaterThan(0);
     const shifts = frames
       .slice(1)
       .map(
@@ -423,13 +419,16 @@ test.describe('v2 sign-off fixes on the phone map', () => {
 
   test('the map view has a menu button', async ({ page }) => {
     await open(page, 'search', RESULTS);
-    await skipUnlessV2(page);
+    await expectV2SearchShown(page);
     await page.getByText('Map', { exact: true }).first().click();
     await page.getByTestId('map-menu-button').click();
     const menu = page.getByRole('navigation', { name: 'Mobile primary' });
     await expect(menu).toBeVisible();
-    await menu.locator('a[href="/"]').click();
-    await page.waitForURL((url) => !url.pathname.endsWith('/search'));
+    const home = new URL(siteUrl('/')).pathname;
+    await menu
+      .locator(`a[href="${home}"], a[href="${home.replace(/\/$/, '')}"]`)
+      .click();
+    await page.waitForURL((url) => sitePath(url.href) === '/');
     await expect(menu).toHaveCount(0);
   });
 });

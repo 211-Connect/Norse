@@ -53,7 +53,12 @@ export type AreaPick = {
 };
 
 /** A place picked in the location field that stays a point + radius search. */
-export type PointPick = { typed: string; suggestion: string };
+export type PointPick = {
+  typed: string;
+  suggestion: string;
+  /** `[lng, lat]` of the place, for a test that opens a located results URL. */
+  coords?: [number, number];
+};
 
 /**
  * Real geocoder suggestions in the tenant's area, one per Region type, for
@@ -282,6 +287,7 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
       address: {
         typed: '600 4th Ave, Seattle',
         suggestion: '600 4th Avenue, Seattle, Washington 98104, United States',
+        coords: [-122.3303, 47.6037],
       },
     },
   },
@@ -334,6 +340,7 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
         typed: '900 E Broad St, Richmond',
         suggestion:
           '900 East Broad Street, Richmond, Virginia 23219, United States',
+        coords: [-77.4332, 37.5404],
       },
     },
   },
@@ -517,6 +524,7 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
         typed: '421 N County Farm Rd, Wheaton',
         suggestion:
           '421 North County Farm Road, Wheaton, Illinois 60187, United States',
+        coords: [-88.1397, 41.8702],
       },
     },
   },

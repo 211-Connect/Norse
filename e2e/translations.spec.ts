@@ -53,10 +53,10 @@ test.describe('Language Persistence And Results Button', () => {
     await waitForSearchResultsSettled(page);
 
     const availableFilters = await countFilterCheckboxes(page);
-    test.skip(
-      availableFilters < 2,
-      'No sufficient topic facet checkboxes available on this environment.',
-    );
+    expect(
+      availableFilters,
+      'a tenant with facets shows at least 2 filter checkboxes',
+    ).toBeGreaterThanOrEqual(2);
 
     const r0 = await getResultTotalNumber(page);
     expect(r0).toBeGreaterThan(0);
@@ -173,10 +173,10 @@ test.describe('Language Persistence And Results Button', () => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 
     const availableFilters = await countFilterCheckboxes(page);
-    test.skip(
-      availableFilters === 0,
-      'No facet checkboxes on this topic search in this environment.',
-    );
+    expect(
+      availableFilters,
+      'a tenant with facets shows filter checkboxes',
+    ).toBeGreaterThan(0);
 
     const searchBeforeFilter = new URL(page.url()).search;
     await markFirstNEnabledFilters(page, 1);
@@ -286,13 +286,7 @@ async function expectTotalTextInLocale(text: string, locale: 'en' | 'es') {
     return;
   }
   const word = { en: /results/i, es: /resultados/i }[locale];
-  const check = () => expect(text, `result total in ${locale}`).toMatch(word);
-  if (locale === 'en') return check();
-  await expectKnownProductFault(
-    check,
-    'v2 toolbar shows English "All results: N" on the Spanish page',
-    /Expected pattern: \/resultados\/i/,
-  );
+  expect(text, `result total in ${locale}`).toMatch(word);
 }
 
 function countLocaleSegments(url: URL, locale: string): number {

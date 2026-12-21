@@ -2,7 +2,19 @@ import type { Page } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
 import { getCurrentTenant, type PointPick } from './fixtures/tenants';
-import { expect, LOCALE, test, waitForSearchResultsSettled } from './helpers';
+import {
+  expect,
+  getSearchMap,
+  getSearchMapBounds,
+  isLocationRequiredLive,
+  isPlaceInMapView,
+  isV2SearchEnabled,
+  LOCALE,
+  restingView,
+  showMapTab,
+  test,
+  waitForSearchResultsSettled,
+} from './helpers';
 import {
   KEYBOARD_UI_STABILITY_MS,
   SEARCH_NAV_TIMEOUT_MS,
@@ -16,6 +28,11 @@ import {
 
 const tenant = getCurrentTenant();
 const areas = tenant.areaSearch;
+// A picked area with no extra miles reads "+ Add a radius" (#1473, one place line pattern); its first option is the outline.
+const ADD_RADIUS = '+ Add a radius';
+const PHONE_USER_AGENT =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
+const TACOMA = [-122.45311, 47.24314];
 const START = { location: 'Seattle', coords: '-122.3321,47.6062' };
 
 function searchUrl(): string {
@@ -59,16 +76,218 @@ async function pick(page: Page, { typed, suggestion }: PointPick) {
 }
 
 test.describe('v2 location box', () => {
+  test.skip(!isV2SearchEnabled(), 'This site runs v1 search');
   test.skip(!areas?.city, 'needs WA-style area fixtures');
 
   test.beforeEach(async ({ page }) => {
     await page.goto(searchUrl(), { waitUntil: 'domcontentloaded' });
     await waitForSearchResultsSettled(page);
-    test.skip(
-      !(await page.getByTestId('search-inline-input').isVisible()),
-      'tenant has no v2 search',
-    );
+    await expect(page.getByTestId('search-inline-input')).toBeVisible({
+      timeout: UI_SHELL_TIMEOUT_MS,
+    });
   });
+
+  const sentence = (page: Page) => page.getByTestId('search-serving-sentence');
+  const inView = (page: Page, place: number[]) =>
+    expect
+      .poll(() => isPlaceInMapView(page, place), {
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      })
+      .toBe(true);
+
+  for (const kind of ['city', 'zip', 'county'] as const) {
+    test(`4.1 a picked ${kind}: whole outline in view, no centre dot, one sentence with two links`, async ({
+      page,
+    }) => {
+      const area = areas![kind]!;
+      const answered = page.waitForResponse(
+        (response) =>
+          response.url().includes('/api/region-area') &&
+          response.url().includes(encodeURIComponent(area.regionId)),
+        { timeout: SEARCH_NAV_TIMEOUT_MS },
+      );
+      await pick(page, area);
+      const { geometry } = await (await answered).json();
+      const numbers: number[] = geometry.coordinates.flat(Infinity);
+      expect(numbers.length).toBeGreaterThan(6);
+      const lngs = numbers.filter((_, index) => index % 2 === 0);
+      const lats = numbers.filter((_, index) => index % 2 === 1);
+
+      await expect(getSearchMap(page)).toHaveAttribute(
+        'data-search-area',
+        'shown',
+      );
+      await inView(page, [Math.min(...lngs), Math.min(...lats)]);
+      await inView(page, [Math.max(...lngs), Math.max(...lats)]);
+      await expect(page.getByTestId('map-search-location')).toHaveCount(0);
+      await expect(sentence(page).getByRole('button')).toHaveCount(1);
+      await expect(sentence(page).getByRole('combobox')).toHaveCount(1);
+      const otherLines = await sentence(page).evaluate((element) => {
+        const boxes = [...element.querySelectorAll('button')].map((control) =>
+          control.getBoundingClientRect(),
+        );
+        return boxes.filter(
+          (box) => Math.abs(box.top - boxes[0].top) >= box.height / 2,
+        ).length;
+      });
+      expect(otherLines).toBe(0);
+      await expect(sentence(page)).toHaveText(/^\s*Results serving/);
+      await sentence(page).getByRole('button').click();
+      await expect(field(page)).toBeVisible();
+      await field(page).press('Escape');
+      await sentence(page).getByRole('combobox').click();
+      await expect(page.getByRole('option').first()).toBeVisible();
+    });
+  }
+
+  async function pickMiles(page: Page, miles: number) {
+    await radius(page).click();
+    await page
+      .getByRole('option', { name: `${miles} mi`, exact: true })
+      .click();
+    await expect
+      .poll(() => param(page, 'distance'), { timeout: SEARCH_NAV_TIMEOUT_MS })
+      .toBe(String(miles));
+  }
+
+  async function offeredMiles(page: Page) {
+    await radius(page).click();
+    const texts = await page.getByRole('option').allInnerTexts();
+    await page.keyboard.press('Escape');
+    return texts.filter((text) => /^\d+ mi$/.test(text)).map(parseFloat);
+  }
+
+  test('4.2 an address: centre dot and a circle of the picked miles that grows', async ({
+    page,
+  }) => {
+    await pick(page, areas!.address);
+    await expect(page.getByTestId('map-search-location')).toHaveCount(1);
+    const miles = await offeredMiles(page);
+    const widths: number[] = [];
+    for (const distance of [miles[0], miles[miles.length - 1]]) {
+      await pickMiles(page, distance);
+      await expect(getSearchMap(page)).toHaveAttribute(
+        'data-search-radius',
+        'shown',
+      );
+      await restingView(page);
+      const [, south, , north] = await getSearchMapBounds(page);
+      widths.push(north - south);
+    }
+    expect(widths[1]).toBeGreaterThan(widths[0]);
+  });
+
+  test('4.3 a town "within N miles" keeps the outline and adds a band', async ({
+    page,
+  }) => {
+    await pick(page, areas!.city!);
+    await pickMiles(page, (await offeredMiles(page))[0]);
+    const map = getSearchMap(page);
+    await expect(map).toHaveAttribute('data-search-area', 'shown');
+    await expect(map).toHaveAttribute('data-search-reach', 'shown');
+    await expect(map).not.toHaveAttribute('data-search-radius', 'shown');
+  });
+
+  for (const viewport of [
+    { width: 1280, height: 900 },
+    { width: 390, height: 844 },
+  ]) {
+    test.describe(`at ${viewport.width}px`, () => {
+      test.use({ viewport });
+      test('4.4 a town typed in the search moves the map there; undo brings the old place back', async ({
+        page,
+        request,
+      }) => {
+        const box = page.getByTestId('search-inline-input');
+        const asked = page.waitForResponse(
+          (response) =>
+            response.url().includes('/api/v2-search') &&
+            decodeURIComponent(response.url()).toLowerCase().includes('tacoma'),
+          { timeout: SEARCH_NAV_TIMEOUT_MS },
+        );
+        await expect(async () => {
+          await box.click();
+          await box.fill('food in tacoma');
+          await expect(box).toHaveValue('food in tacoma', {
+            timeout: KEYBOARD_UI_STABILITY_MS,
+          });
+        }).toPass({ timeout: UI_SHELL_TIMEOUT_MS });
+        await box.press('Enter');
+        const own = await asked;
+        const again = await (await request.get(own.url())).json();
+        expect(again.location_used.region.name).toBe('Tacoma');
+
+        await showMapTab(page);
+        const line = page.getByTestId('typed-town-line');
+        await expect(line).toContainText('Tacoma');
+        await inView(page, TACOMA);
+        const first = again.search.hits.hits[0]._source.name;
+        await expect(page.getByTestId('resource-link').first()).toContainText(
+          first,
+        );
+
+        await page.getByTestId('typed-town-undo').click();
+        await expect(sentence(page)).toContainText(START.location, {
+          timeout: SEARCH_NAV_TIMEOUT_MS,
+        });
+        await inView(page, START.coords.split(',').map(Number));
+        await expect(line).toHaveCount(0);
+      });
+
+      test('4.5 the first click selects all; X clears, Enter gives no place', async ({
+        page,
+      }) => {
+        await showMapTab(page);
+        await openButton(page).click();
+        await field(page).click();
+        const selected = await field(page).evaluate((input: HTMLInputElement) =>
+          input.value.slice(input.selectionStart!, input.selectionEnd!),
+        );
+        expect(selected).toBe(START.location);
+        await clearButton(page).click();
+        await expect(field(page)).toHaveValue('');
+        await field(page).press('Enter');
+        await expect
+          .poll(() => param(page, 'coords'), { timeout: SEARCH_NAV_TIMEOUT_MS })
+          .toBeNull();
+      });
+
+      test('4.5 one Delete clears the selected place', async ({ page }) => {
+        await showMapTab(page);
+        await openButton(page).click();
+        await field(page).click();
+        await expect(field(page)).toHaveValue(START.location);
+        await field(page).press('Delete');
+        await expect(field(page)).toHaveValue('');
+      });
+
+      test('4.5 a search with no place offers "Add your location" on the map', async ({
+        page,
+      }) => {
+        const url = new URL(searchUrl());
+        url.searchParams.delete('location');
+        url.searchParams.delete('coords');
+        await page.context().clearCookies();
+        await page.goto(url.href);
+        await waitForSearchResultsSettled(page);
+        await showMapTab(page);
+        await expect(openButton(page)).toHaveText('Add your location');
+      });
+
+      test('4.16 picking Everywhere shows it where the place shows', async ({
+        page,
+      }) => {
+        await showMapTab(page);
+        await openLocationBox(page);
+        await page.getByRole('option', { name: 'Everywhere' }).click();
+        await expect
+          .poll(() => param(page, 'coords'), { timeout: SEARCH_NAV_TIMEOUT_MS })
+          .toBeNull();
+        await expect(sentence(page)).toContainText(/everywhere/i);
+        await expect(sentence(page)).not.toContainText(START.location);
+      });
+    });
+  }
 
   test('the X has no "Remove" button under it', async ({ page }) => {
     await openLocationBox(page);
@@ -122,21 +341,22 @@ test.describe('v2 location box', () => {
     await expect(page.getByRole('option', { name: /^In / })).toHaveCount(0);
   });
 
-  test('a city offers "In <city>" first and searches its outline', async ({
+  test('4.1 a city offers "<city> borders" first, selected, and searches its outline', async ({
     page,
   }) => {
     await pick(page, areas!.city!);
-    await expect(radius(page)).toHaveText(`In ${areas!.city!.typed}`);
+    await expect(field(page)).toBeHidden();
+    await expect(radius(page)).toHaveText(ADD_RADIUS);
     expect(param(page, 'region')).toBe(areas!.city!.regionId);
     await radius(page).click();
-    await expect(page.getByRole('option').first()).toHaveText(
-      `In ${areas!.city!.typed}`,
-    );
+    const outline = page.getByRole('option').first();
+    await expect(outline).toHaveText(`${areas!.city!.typed} borders`);
+    await expect(outline).toHaveAttribute('aria-selected', 'true');
   });
 
   test('a long address does not widen a phone page', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
     await pick(page, areas!.address);
+    await page.setViewportSize({ width: 390, height: 844 });
     await waitForSearchResultsSettled(page);
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
@@ -145,6 +365,7 @@ test.describe('v2 location box', () => {
 });
 
 test.describe('v2 location question and popup', () => {
+  test.skip(!isV2SearchEnabled(), 'This site runs v1 search');
   test.skip(!areas?.city, 'needs WA-style area fixtures');
 
   function urlOf(path: 'search' | 'find', params: Record<string, string>) {
@@ -157,15 +378,12 @@ test.describe('v2 location question and popup', () => {
   test('the results question suggests places and takes a pick', async ({
     page,
   }) => {
+    test.skip(!isLocationRequiredLive(), 'tenant does not require a location');
     await page.goto(
       urlOf('search', { query: tenant.broadQuery, query_type: 'text' }),
     );
     const question = page.getByTestId('results-place-step');
-    const shown = await question
-      .waitFor({ timeout: UI_SHELL_TIMEOUT_MS })
-      .then(() => true)
-      .catch(() => false);
-    test.skip(!shown, 'tenant does not require a location');
+    await expect(question).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
 
     const { typed, suggestion } = areas!.city!;
     const input = question.getByRole('combobox');
@@ -186,15 +404,12 @@ test.describe('v2 location question and popup', () => {
   });
 
   test('Everywhere in the search popup searches at once', async ({ page }) => {
+    test.skip(isLocationRequiredLive(), 'tenant requires a location');
     await page.goto(
       urlOf('find', { location: START.location, coords: START.coords }),
     );
     const change = page.getByTestId('landing-location-change');
-    const shown = await change
-      .waitFor({ timeout: UI_SHELL_TIMEOUT_MS })
-      .then(() => true)
-      .catch(() => false);
-    test.skip(!shown, 'tenant has no v2 search');
+    await expect(change).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
 
     await page.getByTestId('landing-input').fill(tenant.broadQuery);
     await change.click();
@@ -207,12 +422,6 @@ test.describe('v2 location question and popup', () => {
       exact: true,
     });
     await expect(input).toHaveValue('');
-    const offered = await everywhere
-      .waitFor({ timeout: KEYBOARD_UI_STABILITY_MS * 4 })
-      .then(() => true)
-      .catch(() => false);
-    test.skip(!offered, 'tenant requires a location');
-
     await everywhere.click();
     await expect
       .poll(() => param(page, 'query'), { timeout: SEARCH_NAV_TIMEOUT_MS })
@@ -221,4 +430,75 @@ test.describe('v2 location question and popup', () => {
     await waitForSearchResultsSettled(page);
     await expect(page.getByTestId('landing-popup')).toHaveCount(0);
   });
+});
+
+test.describe('v2 location box on a phone', () => {
+  test.skip(!isV2SearchEnabled(), 'This site runs v1 search');
+  test.use({
+    viewport: { width: 390, height: 844 },
+    userAgent: PHONE_USER_AGENT,
+    isMobile: true,
+    hasTouch: true,
+  });
+  test.skip(!areas?.city, 'needs WA-style area fixtures');
+
+  test.beforeEach(async ({ page }) => {
+    await page.goto(searchUrl(), { waitUntil: 'domcontentloaded' });
+    await waitForSearchResultsSettled(page);
+  });
+
+  const outcomes = {
+    allowed: 'the place is set',
+    denied: 'a message and the box still works',
+    'timed out': 'a message and the box still works',
+  };
+
+  for (const [outcome, result] of Object.entries(outcomes)) {
+    test(`4.13 Use my location, ${outcome}: ${result}`, async ({
+      page,
+      context,
+    }) => {
+      const allowed = outcome === 'allowed';
+      if (outcome === 'timed out') {
+        await page.addInitScript(() => {
+          navigator.geolocation.getCurrentPosition = (_, fail) =>
+            fail?.({ code: 3 } as GeolocationPositionError);
+        });
+        await page.reload();
+        await waitForSearchResultsSettled(page);
+      }
+      if (allowed) {
+        await context.grantPermissions(['geolocation']);
+        await context.setGeolocation({
+          longitude: -122.4443,
+          latitude: 47.2529,
+        });
+      }
+      const use = page.getByRole('button', { name: /use my location/i });
+      await expect(async () => {
+        await page
+          .getByTestId('results-view-toggle')
+          .getByRole('button', { name: 'Map' })
+          .click();
+        await expect(use).toBeVisible({ timeout: KEYBOARD_UI_STABILITY_MS });
+      }).toPass({ timeout: UI_SHELL_TIMEOUT_MS });
+      await use.click();
+      if (allowed) {
+        await expect
+          .poll(() => param(page, 'coords'), {
+            timeout: SEARCH_NAV_TIMEOUT_MS,
+          })
+          .toMatch(/^-122\.44/);
+        return;
+      }
+      await expect(page.locator('[data-sonner-toast]').first()).toContainText(
+        /unable to retrieve your location/i,
+        { timeout: SEARCH_NAV_TIMEOUT_MS },
+      );
+      await expect(use).toBeEnabled();
+      expect(param(page, 'coords')).toBe(START.coords);
+      await pick(page, areas!.address);
+      expect(param(page, 'coords')).not.toBe(START.coords);
+    });
+  }
 });

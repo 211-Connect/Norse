@@ -4,6 +4,7 @@ import {
   ASYNC_UI_TIMEOUT_MS,
   MAP_PINS_LOAD_TIMEOUT_MS,
   MAP_ZOOM_TO_CITY_TIMEOUT_MS,
+  KEYBOARD_UI_STABILITY_MS,
   PRESENCE_PROBE_TIMEOUT_MS,
   UI_SHELL_TIMEOUT_MS,
 } from '../timeouts';
@@ -188,4 +189,113 @@ export async function zoomInToStreet(page: Page, point: Locator) {
 export async function clickMapPoint(page: Page, point: Locator) {
   const { x, y } = await getCenter(point);
   await page.mouse.click(x, y);
+}
+
+/** `[west, south, east, north]` of what the map shows. */
+export async function getSearchMapBounds(page: Page) {
+  const value = await getSearchMap(page).getAttribute('data-map-bounds');
+  const bounds = (value ?? '').split(',').map(Number);
+  if (bounds.length !== 4 || bounds.some(Number.isNaN)) {
+    throw new Error(`The map has no usable data-map-bounds: "${value}"`);
+  }
+  return bounds;
+}
+
+export async function isPlaceInMapView(page: Page, [lng, lat]: number[]) {
+  const [west, south, east, north] = await getSearchMapBounds(page);
+  return lng > west && lng < east && lat > south && lat < north;
+}
+
+export async function getSearchMapView(page: Page) {
+  const map = getSearchMap(page);
+  const center = await map.getAttribute('data-map-center');
+  const zoom = await map.getAttribute('data-map-zoom');
+  const parts = [...(center ?? '').split(','), zoom ?? ''];
+  if (
+    !center ||
+    !zoom ||
+    parts.length !== 3 ||
+    parts.some((part) => part.trim() === '' || Number.isNaN(Number(part)))
+  ) {
+    throw new Error(
+      `The map has no usable center or zoom: center "${center}", zoom "${zoom}"`,
+    );
+  }
+  return parts.map((part) => Number(part).toFixed(6)).join(' ');
+}
+
+const VIEW_READ_INTERVAL_MS = 500;
+
+/** Waits until two reads of the map's view, one interval apart, agree; returns that view. */
+export async function restingView(page: Page) {
+  let last = '';
+  await expect(async () => {
+    const previous = last;
+    last = await getSearchMapView(page);
+    expect(last).toBe(previous);
+  }).toPass({
+    intervals: [VIEW_READ_INTERVAL_MS],
+    timeout: ASYNC_UI_TIMEOUT_MS,
+  });
+  return last;
+}
+
+/** Waits until the map has loaded, framed its view and attached the pins' click handlers. */
+export async function waitForMapReady(page: Page) {
+  await expect(
+    getSearchMap(page),
+    'the map is ready for pin clicks',
+  ).toHaveAttribute('data-map-ready', 'true', {
+    timeout: ASYNC_UI_TIMEOUT_MS,
+  });
+}
+
+/** On a phone, switches the results to the Map tab; on a wide screen, does nothing. */
+export async function showMapTab(page: Page) {
+  if (page.viewportSize()!.width >= 768) return;
+  const toggle = page.getByTestId('results-view-toggle');
+  await expect(toggle).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
+  await expect(async () => {
+    const button = toggle.getByRole('button', { name: 'Map' });
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'true', {
+      timeout: KEYBOARD_UI_STABILITY_MS,
+    });
+  }).toPass({ timeout: UI_SHELL_TIMEOUT_MS });
+}
+
+/** Drags the map by the given distance, from its middle. */
+export async function dragSearchMap(page: Page, dx: number, dy: number) {
+  const box = await getSearchMap(page).boundingBox();
+  if (!box) throw new Error('The map has no box');
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + dx, y + dy, { steps: 10 });
+  await page.mouse.up();
+}
+
+/** A spot of bare map: on the canvas and well away from every result circle. */
+export async function findBareMapSpot(page: Page) {
+  const spot = await getSearchMap(page).evaluate((map) => {
+    const box = map.getBoundingClientRect();
+    const points = [...map.querySelectorAll('[data-testid="map-point"]')].map(
+      (point) => point.getBoundingClientRect(),
+    );
+    for (let row = 0.8; row > 0.2; row -= 0.1) {
+      for (let column = 0.2; column < 0.8; column += 0.1) {
+        const x = box.x + box.width * column;
+        const y = box.y + box.height * row;
+        const isFree = points.every(
+          (point) => Math.hypot(point.x - x, point.y - y) > 60,
+        );
+        if (isFree && document.elementFromPoint(x, y)?.tagName === 'CANVAS') {
+          return { x, y };
+        }
+      }
+    }
+    return null;
+  });
+  if (!spot) throw new Error('No bare spot on the map');
+  return spot;
 }

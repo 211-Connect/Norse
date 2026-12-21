@@ -16,9 +16,12 @@ export * from './landing';
 export * from './live-config';
 export * from './map';
 export * from './navigation';
+export * from './questions';
 export * from './search';
 export * from './share';
 export * from './url';
+export * from './v2-results';
+export * from './walk-end';
 
 /**
  * Every spec's `test`. Its browser context, and its `request`, send the e2e

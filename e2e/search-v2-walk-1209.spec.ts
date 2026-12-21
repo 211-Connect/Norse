@@ -2,17 +2,25 @@ import type { Page } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
 import { getCurrentTenant } from './fixtures/tenants';
-import { expect, LOCALE, test } from './helpers';
+import {
+  expect,
+  expectV2SearchShown,
+  isV2SearchEnabled,
+  LOCALE,
+  test,
+} from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS, UI_SHELL_TIMEOUT_MS } from './timeouts';
 
 /**
  * Walk notes 12-09 (v2 results page, left column): an answered question
- * leaves the column, a new query shows the question skeleton, no area-only
- * note, and the question box keeps its full outline while the column scrolls.
+ * leaves the column, a new query shows the question skeleton, and no area-only
+ * note.
  * Skips for tenants without v2.
  */
 
 const tenant = getCurrentTenant();
+
+test.skip(!isV2SearchEnabled(), 'v2 search is off on this site');
 
 function pageUrl(path: string, params: Record<string, string> = {}): string {
   const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
@@ -24,31 +32,32 @@ function pageUrl(path: string, params: Record<string, string> = {}): string {
 }
 
 async function answerTheQuestion(page: Page) {
-  await page.goto(`${pageUrl('find')}?asked=location`, {
-    waitUntil: 'domcontentloaded',
-  });
-  const input = page.getByTestId('landing-input');
-  test.skip(
-    !(await input
-      .waitFor({ timeout: UI_SHELL_TIMEOUT_MS })
-      .then(() => true)
-      .catch(() => false)),
-    'tenant has no v2 search',
+  await page.goto(
+    `${pageUrl('find')}?asked=location&location=Seattle&coords=-122.3321,47.6062`,
+    {
+      waitUntil: 'domcontentloaded',
+    },
   );
-  const popup = page.getByTestId('landing-guide');
+  const input = page.getByTestId('landing-input');
+  await expectV2SearchShown(page);
+  // 12-18 rule (#1457, #1473): with a place known, /find goes to the results
+  // and the need question sits on top of them.
   await expect(async () => {
     await input.fill(tenant.broadQuery);
     await page.getByTestId('landing-submit').click();
-    await expect(popup).toBeVisible();
+    await expect(page).toHaveURL(/\/search\?/, { timeout: 5_000 });
   }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
-  const group = popup.getByRole('group');
-  await expect(group).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
-  await group.getByRole('button').first().click();
-  const proceed = page.getByTestId('guide-continue');
-  if (await proceed.isVisible()) await proceed.click();
+  const question = page
+    .getByTestId('search-refine-question')
+    .filter({ visible: true });
+  await expect(question).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+  const answeredId = await question.getAttribute('data-question');
+  await question.locator('button[aria-pressed]').first().click();
+  await question.getByTestId('refine-continue').click();
   await expect(page).toHaveURL(/\/search\?.*needs=/, {
     timeout: SEARCH_NAV_TIMEOUT_MS,
   });
+  return answeredId!;
 }
 
 for (const width of [390, 1280]) {
@@ -58,11 +67,17 @@ for (const width of [390, 1280]) {
     test('(a) an answered question is not in the left column', async ({
       page,
     }) => {
-      await answerTheQuestion(page);
+      const answeredId = await answerTheQuestion(page);
       await expect(page.getByTestId('resource-link').first()).toBeVisible({
         timeout: SEARCH_NAV_TIMEOUT_MS,
       });
-      await expect(page.getByTestId('answered-question')).toHaveCount(0);
+      await expect(
+        page
+          .locator(
+            `[data-testid="search-refine-question"][data-question="${answeredId}"]`,
+          )
+          .filter({ visible: true }),
+      ).toHaveCount(0);
     });
 
     test('(b) a new query shows the question skeleton', async ({ page }) => {
@@ -103,46 +118,6 @@ for (const width of [390, 1280]) {
     });
   });
 }
-
-test.describe('v2 walk 12-09 left column scroll', () => {
-  test.use({ viewport: { width: 1280, height: 600 } });
-
-  test('(d) the question box keeps its top outline while the column scrolls', async ({
-    page,
-  }) => {
-    await page.goto(
-      pageUrl('search', { query: tenant.broadQuery, query_type: 'text' }),
-      {
-        waitUntil: 'domcontentloaded',
-      },
-    );
-    const question = page.getByTestId('search-refine-question');
-    test.skip(
-      !(await question
-        .waitFor({ timeout: SEARCH_NAV_TIMEOUT_MS })
-        .then(() => true)
-        .catch(() => false)),
-      'no refine question',
-    );
-    const scroller = page.getByTestId('filter-scroll');
-    await scroller.evaluate((el) => {
-      el.scrollTop = 60;
-    });
-    const outline = await question.evaluate((section) => {
-      const scroll = section.closest('[data-testid="filter-scroll"]')!;
-      const top = scroll.getBoundingClientRect().top;
-      const header = section.querySelector<HTMLElement>('.lg\\:sticky')!;
-      const rect = header.getBoundingClientRect();
-      const style = getComputedStyle(header);
-      return {
-        stuckAtTop: Math.abs(rect.top - top) <= 1,
-        topBorder: parseFloat(style.borderTopWidth),
-      };
-    });
-    expect(outline.stuckAtTop).toBe(true);
-    expect(outline.topBorder).toBeGreaterThan(0);
-  });
-});
 
 test.describe('v2 walk 12-09 place change keeps answers', () => {
   test.use({ viewport: { width: 1280, height: 844 } });

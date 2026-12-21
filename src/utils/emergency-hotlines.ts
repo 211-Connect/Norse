@@ -32,6 +32,11 @@ export function emergencyLineHotlines(
   return out;
 }
 
+export const withCommunityLine = (lines: Hotline[]): Hotline[] =>
+  lines.some((line) => dialDigits(line.number) === '211')
+    ? lines
+    : [...lines, { label: '211', number: '211' }];
+
 export const labelNamesNumber = ({ label, number }: Hotline): boolean =>
   label.includes(number);
 
