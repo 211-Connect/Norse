@@ -83,6 +83,8 @@ for (const viewport of VIEWPORTS) {
   });
 }
 
+const LIST_LIMIT = 200;
+
 const PINS_PARAMS = {
   coords: '-122.3321,47.6062',
   location: 'Seattle',
@@ -92,26 +94,26 @@ const PINS_PARAMS = {
 test.describe('the map pins are the located places of the list', () => {
   test.setTimeout(120_000);
 
-  test('pins and list name the same places for one search', async ({
+  test('KNOWN FAILURE: pins and list name different places for one search', async ({
     request,
   }) => {
-    test.skip(!getCurrentTenant().areaSearch, 'v2 tenants only');
-    test.fail(
-      true,
-      'Norse-API: /v2/search/pins and /v2/search retrieve different sets for the same call (WA food Seattle: 20 pins not in the list, 11 listed places with no pin); the cause is probably in Norse-API, not verified there',
+    const tenant = getCurrentTenant();
+    test.skip(
+      tenant.key !== 'WA',
+      'the pinned difference is measured on WA data',
     );
-    const query = getCurrentTenant().broadQuery;
     const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
     const search = new URLSearchParams({
-      query,
+      query: tenant.broadQuery,
       ...PINS_PARAMS,
-      limit: '200',
+      limit: String(LIST_LIMIT),
     });
     const list = await request.get(`${base}api/v2-search?${search}`);
     expect(list.ok()).toBe(true);
-    const listBody = await list.json();
+    const hits = (await list.json()).search.hits;
+    expect(hits.total.value).toBeLessThanOrEqual(LIST_LIMIT);
     const listed = new Set<string>(
-      listBody.search.hits.hits
+      hits.hits
         .filter(
           (hit: { _source: { location?: { point?: unknown } } }) =>
             hit._source.location?.point,
@@ -119,7 +121,7 @@ test.describe('the map pins are the located places of the list', () => {
         .map((hit: { _source: { id: string } }) => hit._source.id),
     );
     const pinsResponse = await request.get(
-      `${base}api/search-pins?v2=1&${new URLSearchParams({ query, ...PINS_PARAMS })}`,
+      `${base}api/search-pins?v2=1&${new URLSearchParams({ query: tenant.broadQuery, ...PINS_PARAMS })}`,
     );
     expect(pinsResponse.ok()).toBe(true);
     const pinned = new Set<string>(
@@ -127,7 +129,11 @@ test.describe('the map pins are the located places of the list', () => {
     );
     expect(listed.size).toBeGreaterThan(0);
     expect(pinned.size).toBeGreaterThan(0);
-    expect([...pinned].filter((id) => !listed.has(id))).toEqual([]);
-    expect([...listed].filter((id) => !pinned.has(id))).toEqual([]);
+    const onlyPins = [...pinned].filter((id) => !listed.has(id));
+    const onlyList = [...listed].filter((id) => !pinned.has(id));
+    expect(
+      { onlyPins: onlyPins.length > 0, onlyList: onlyList.length > 0 },
+      'Norse-API: /v2/search/pins and /v2/search return different sets for the same call; when this fails the sets match: rename the test and remove this pin',
+    ).toEqual({ onlyPins: true, onlyList: true });
   });
 });
