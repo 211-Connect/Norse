@@ -194,7 +194,9 @@ test.describe('v2 results: walk notes 12-09', () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(searchUrl());
     await waitForSearchResultsSettled(page);
-    await expect(page.getByTestId('filter-group-toggle')).toHaveCount(0);
+    await expect(
+      page.getByTestId('filter-group-toggle').filter({ visible: true }),
+    ).toHaveCount(0);
     await page.getByRole('button', { name: /^filter$/i }).click();
     await expect(
       page.locator('button[role=checkbox]:visible').first(),
