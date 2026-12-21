@@ -316,7 +316,7 @@ test.describe('v2 results: Matches and counts (walk 5)', () => {
       ).toContainText(params.get('location')!.split(',')[0]);
       await expectKnownProductFault(
         () => expect(filters(), 'the filter stays').toEqual(ticked),
-        'known-failures-1218 #59: a new query drops the ticked filter (plan 5.6: place and filters stay)',
+        'known-failures-1218 #74: a new query drops the ticked filter (plan 5.6: place and filters stay)',
         /the filter stays/,
       );
     });

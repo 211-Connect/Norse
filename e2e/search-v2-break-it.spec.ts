@@ -210,7 +210,7 @@ test('card actions stack in at most two readable rows on a phone', async ({
   ).toBe(true);
 });
 
-test('a radius that is not a distance is shown as any distance, never as a number', async ({
+test('a radius that is not a distance is shown as no radius, never as a number', async ({
   page,
 }) => {
   const trigger = page.locator('#distance-select-trigger');
@@ -223,7 +223,7 @@ test('a radius that is not a distance is shown as any distance, never as a numbe
     await page.goto(
       searchResultsUrl(`query=food&distance=${distance}&${address}`),
     );
-    await expect(trigger).toContainText(/any distance/i, {
+    await expect(trigger).toContainText(/add a radius/i, {
       timeout: SEARCH_NAV_TIMEOUT_MS,
     });
     expect(await trigger.innerText()).not.toContain(distance);
