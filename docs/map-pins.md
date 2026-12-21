@@ -2,26 +2,28 @@
 
 ## Purpose
 
-By default the search map shows only the current page of results, so a search
-with 489 matches draws about 25 pins, and an agency on a later page looks
-unlisted (ISS-1747, P026). With this feature the map shows every result, up to
+Showing only the current page of results on the search map meant a search
+with 489 matches drew about 25 pins, and an agency on a later page looked
+unlisted (ISS-1747, P026). The map shows every result, up to
 10,000, as small circles: the current list page in the tenant's primary colour,
 and the rest in a solid tint of it, halfway to white.
 
 ## Where it is configured
 
-In Payload: **Resource Directories > Search > Search Settings > Show all results
-on the map** (`showAllResultsOnMap`, off by default). It is opt-in per tenant,
-because each search then costs a second Elasticsearch query.
+Nowhere: every tenant gets it. Each search costs a second Elasticsearch
+query (`GET /search/pins`).
 
-The flag only decides whether the frontend asks for pins. `GET /search/pins`
-does not check it.
+It used to be opt-in per tenant through **Resource Directories > Search >
+Search Settings > Show all results on the map** (`showAllResultsOnMap`). The
+setting is gone; its columns are dropped after the release by
+`migrations/postgres/destructive/20261217_074357_remove_show_all_results_on_map_destructive.ts`
+(see that folder's README).
 
 ## Architecture
 
 ```
 /search page (server)
-  ├ GET /search         the list, as without the flag
+  ├ GET /search         the list
   └ toPinsQuery         the pins request, without page, limit or sort
         ↓
 SearchResultsProvider { results, pinsQuery, totalResults, isTotalCapped }
@@ -49,14 +51,15 @@ MapContainer
 - **Cache.** Three levels, all keyed without `page`, `limit` and `sort`, so every
   page of a search shares them: React Query in memory (fresh for an hour, kept
   5 minutes after the last search that used it), the browser
-  (`Cache-Control: private, max-age=3600`) and Redis for 6 hours under
+  (`Cache-Control: private, max-age=3600`) and Redis under
   `search_pins:<tenant>:<locale>:<hash>`, an empty result included (a failure
-  is never cached). Redis is read for every request but written only for a
-  cacheable search: a category search with no filters or organization,
-  everywhere or in a region, or a landing page's own search
-  (`isCacheablePinsQuery`, [caching.md](caching.md#which-searches-are-written-to-redis)).
-  Values over 8 KB are gzipped. Search results stay in Redis for an hour, so after a data
-  import the map can lag the list by up to 5 hours. An import can also give a
+  is never cached). Redis is read for every request but written only for
+  the empty search (the whole directory, 6 hours: the same for every
+  visitor, and 4–10 s to build uncached); other searches' pins, landing
+  pages' included, were almost never read again
+  ([caching.md](caching.md#which-searches-are-written-to-redis)).
+  Values over 8 KB are gzipped. The browser and React Query keep pins up to
+  an hour, so after a data import the map can lag the list by that long. An import can also give a
   resource a new `_id`, so the list's own results are dropped from the pins by
   `_id` or resource id (`omitPagePins`); otherwise each would count twice at
   its address. Turning the list's page sends no pins
@@ -76,6 +79,23 @@ MapContainer
   and `unlocated` as the list, so they show the same resources; the map
   draws the area's outline, and any radius past it, under them (see
   docs/area-search.md).
+
+## Two maps: v1 and v2
+
+Tenants on the v1 search and tenants on v2 (`featureFlags.enableV2Api`) have
+separate map components, so that a change to one can't alter the other:
+
+| | v1 | v2 |
+| --- | --- | --- |
+| Map | `map/maplibre-v1/` | `map/maplibre/` |
+| Search page container | `map-container-v1.tsx` | `map-container.tsx` |
+| Legend | `map-legend-v1.tsx` | `map-legend.tsx` |
+| Popup | `map-popup.tsx` | none |
+
+`map-renderer.tsx` picks the map by the flag, also for the resource and
+favorites pages. `search-page-shell.tsx` (v1) and `search-page-shell-v2.tsx`
+render their own container. The pins request, its cache and the 10,000 cap are
+shared. The rest of this page describes v1, unless it says v2.
 
 ## Map behavior
 
@@ -111,20 +131,27 @@ MapContainer
 - **Several resources at one address** share a circle, whose popup lists them
   without scrolling, moving the map to fit, unless the list is taller than the map.
   Below zoom 10 the circle has a second one just behind it, so it reads as a
-  stack. From zoom 10 (city level) it shows its count instead, and is at least
+  stack. From zoom 10 (city level; on v2 from 8, the fit of a county-wide search) it shows its count instead, and is at least
   9px in radius (11px for `99+`, above 99) so the digits fit. On a light circle
-  the count is the primary nearly halfway to black (white there is only about
-  2:1), on a list circle the primary's foreground colour. Larger counts stack
+  the count is the primary in bold, the same colour as the circle's ring,
+  darkened only as far as it takes to read 3:1 against the circle
+  (`toCountOnSubtleColor`; white there is only about 2:1); on a list circle the
+  primary's foreground colour, semibold. The legend's sample count uses the
+  same colour. Larger counts stack
   higher within each colour, so a shared address sits above single resources.
   An address counts as in the list if any of its resources is, and its popup
   marks those resources with the same dark dot and a faint tint, listing them
   first.
 - **Clicking a circle in the list** scrolls the list to that result, just below
-  the header when the tenant's header is sticky.
+  the header when the tenant's header is sticky, and opens its popup. Clicking
+  any other circle opens its popup only. On v2 there are no popups: a list circle scrolls the list, and any other
+  circle loads the list through that result's page (`usePinPageRequest`).
 - **A legend** in the map's corner explains the two circles ("On this page" and
   "On another page", so a light circle reads as a result still in the search,
   just not on the list's current page), the count on a shared
-  address and the user's location, each row only when the map shows it. Below
+  address and the two location points, each row only when the map shows it.
+  With classic pins (no pins request, e.g. under the clarify dialog) it shows
+  only the location rows. Below
   `lg`, where the map is 320px high, it stays folded behind a "Map legend"
   button, which shows a spinner while the rest of the circles load.
 - **Zoom buttons** (+ / −) sit in the top-right corner of every MapLibre map
@@ -139,12 +166,36 @@ MapContainer
   leave it out: the page's results come from `GET /search` and go in first, and
   pins with the same id are dropped. Results without coordinates have no circle.
 - **Pins that are loading or fail** leave the page's circles on their own.
-  Without the flag the map keeps its classic pins.
+  Where no pins request is made (`pinsQuery` null) the map keeps its classic
+  pins.
 - **A map that crashes** never replaces the page. It retries with the current
   page's pins only, then shows a message beside the list, and tries again on the
   next results. Each crash is still reported through the error webhook.
-- **No located results** leave the map on the user's location, or on the tenant's
-  default view without one, and show no legend.
+- **Location points.** A point search (`coords` in the URL) shows the
+  searched point in yellow (`map-search-location`, legend "Search location"):
+  it's part of the first fit. The visitor's device shows in green
+  (`map-user-location`, legend "Your location") only once they have allowed
+  geolocation: the map checks `navigator.permissions` and reads the position
+  quietly, never asking, and keeps it in memory, never in a cookie
+  (`useGrantedDeviceLocation`). It is never part of a fit, as the device can
+  be far from the searched place, and arrives on its own time without moving
+  the map. Within about 100 m of the searched point (after "Use my location")
+  only the green one shows. Both take the results' shape: a white-ringed dot
+  with a halo among circles, a pin among classic pins (`data-shape`). An area
+  search shows neither (docs/area-search.md).
+- **Radius outline.** A point search with a radius (`distance` 1+, not "Any")
+  outlines the circle it covers around the searched point, in yellow like the
+  point and subtle like a Region's reach: a dashed, see-through 2px outline
+  over a faint fill, drawn under the results, as an area
+  search outlines its Region. The circle is computed in the browser
+  (`toCirclePolygon`, 64 steps on the sphere) and goes through the same path
+  as a Region's outline (`searchAreaKind: 'radius'`), so the view fits it
+  once and the results arriving later don't move it. The map sets
+  `data-search-radius="shown"`, and the legend adds "Within N miles"
+  (`map-legend-radius`). Results whose service area covers the point can sit
+  outside it.
+- **No located results** leave the map on the searched point, or on the
+  tenant's default view without one.
 - **Pins arriving after the reader has used the map** (a drag, wheel, tap or key
   on it) add their circles without refitting, so the map doesn't move under
   them. Otherwise the map fits the whole search once the pins arrive.
@@ -152,18 +203,28 @@ MapContainer
 ## Testing
 
 `e2e/search-map-pins.spec.ts` (project `map-pins`) runs an empty search on
-tenants whose fixture has `mapPins` set. The canvas has no DOM, so each time the
+every tenant and, where the page shows a total (not on v2), checks it reads
+`1-N of T` with T at most 10,000 (`10,000+` past the cap). The canvas has no DOM, so each time the
 map settles (`idle`) it writes `data-zoom`, `data-shown-places` and
 `data-shown-counts` (`describeShownPoints`) on its `search-map` container, and
 each list circle's focus target is a `map-point` with `data-resources`. The
 legend is `map-legend`, its loading row `map-legend-loading`, a shared address's
 popup `map-site-popup` with `map-site-popup-resource` links, a single
-resource's popup `map-popup` with its `map-popup-resource` button. One scenario
-ends on a shared address's list, the other on a single resource's button.
+resource's popup `map-popup` with its `map-popup-resource` button. Both
+scenarios zoom in until counts show, then click a list circle (a shared
+address, a single resource) and expect no popup: list circles scroll the
+list instead. That is the v2 behaviour: on a v1 tenant the popup opens, so these
+two scenarios need adjusting per tenant.
+
+The location points are covered in `e2e/search-area.spec.ts` (project
+`area-search`): a point search shows `map-search-location` and its legend row;
+a radius adds `data-search-radius` and its legend row with one fit, "Any" draws
+no circle; a granted Playwright geolocation far from it adds `map-user-location`, and at
+the searched point leaves only the green one; an area search shows neither.
 
 ## List cap
 
-With the flag on, the list's count and pagination stop at 10,000 so that the list
+The list's count and pagination stop at 10,000 so that the list
 and map cover the same results. The count reads `1-25 of 10,000+` when more match,
 a `page` past the cap shows the last page, and results past 10,000 can't be
 reached. Analytics still receive the real total.

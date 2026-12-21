@@ -6,7 +6,8 @@
     "my_stuff": "내 물건",
     "search": "검색",
     "report": "피드백 제출",
-    "printable_directories": "인쇄 가능한 디렉토리"
+    "printable_directories": "인쇄 가능한 디렉토리",
+    "guides": "가이드"
   },
   "favorites": {
     "added_to_list": "목록에 추가됨",
@@ -346,6 +347,7 @@
   "map": {
     "controls_label": "지도 확대/축소",
     "zoom_in": "확대",
-    "zoom_out": "축소하기"
+    "zoom_out": "축소하기",
+    "loading_area": "지역을 불러오는 중…"
   }
 }

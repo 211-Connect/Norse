@@ -6,7 +6,8 @@
     "my_stuff": "My stuff",
     "search": "Search",
     "report": "Gudbi jawaab celin",
-    "printable_directories": "Tusmooyinka La Daabacan Karo"
+    "printable_directories": "Tusmooyinka La Daabacan Karo",
+    "guides": "Hagayaal"
   },
   "favorites": {
     "added_to_list": "Ku daray liiska",
@@ -346,6 +347,7 @@
   "map": {
     "controls_label": "Khariidada weyneyn",
     "zoom_in": "Ku dhawee",
-    "zoom_out": "Fogee meesha ugu sarreysa"
+    "zoom_out": "Fogee meesha ugu sarreysa",
+    "loading_area": "Waa la soo rarayaa aagga…"
   }
 }

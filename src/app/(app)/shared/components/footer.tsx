@@ -1,10 +1,12 @@
 'use client';
 
+import { usePathname } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 
 import { useAppConfig } from '../hooks/use-app-config';
 import { NEW_TAB_WARNING } from '../lib/constants';
 import { parseHtml } from '../lib/parse-html';
+import { isSearchPathname } from '../lib/paths';
 import { cn } from '../lib/utils';
 import { Link } from './link';
 import { buttonVariants } from './ui/button';
@@ -13,16 +15,37 @@ export function Footer() {
   const appConfig = useAppConfig();
   const { t } = useTranslation('common');
 
+  const v2 = appConfig.featureFlags.enableV2Api;
+  const onResults = isSearchPathname(usePathname());
   const brand = appConfig.footer.copyright || appConfig.brand.name;
 
   return (
-    <footer className="mt-12 border-t px-3 py-5 print:mt-6">
-      {appConfig.footer?.disclaimer && (
-        <p className="text-muted-foreground mb-4 max-w-prose text-sm">
-          {parseHtml(appConfig.footer.disclaimer)}
-        </p>
+    <footer
+      className={cn(
+        'mt-12 border-t px-3 py-5 print:mt-6',
+        v2 && 'mt-2 bg-white py-3',
+        v2 && onResults && 'py-1',
+        appConfig.featureFlags.enableV2Api &&
+          appConfig.header.safeExit?.enabled &&
+          'max-xl:pb-20',
       )}
-      <div className="flex flex-col items-center gap-x-6 gap-y-2 text-xs font-medium sm:flex-row">
+    >
+      {appConfig.footer?.disclaimer && (
+        <div
+          className={cn(
+            'text-muted-foreground mb-4 max-w-prose text-sm',
+            v2 && 'mb-1 text-xs',
+          )}
+        >
+          {parseHtml(appConfig.footer.disclaimer)}
+        </div>
+      )}
+      <div
+        className={cn(
+          'flex flex-col items-center gap-x-6 gap-y-2 text-xs font-medium sm:flex-row',
+          v2 && 'flex-row flex-wrap justify-center gap-y-0',
+        )}
+      >
         <p className="text-muted-foreground">
           {t('footer.copyright', {
             text: `${new Date().getFullYear()}${brand ? ` ${brand}` : ''}`,
@@ -31,7 +54,12 @@ export function Footer() {
 
         <div className="flex flex-wrap items-center justify-center gap-3 print:hidden">
           <nav aria-label="Footer">
-            <ul className="flex flex-wrap items-center justify-center gap-3">
+            <ul
+              className={cn(
+                'flex flex-wrap items-center justify-center gap-3',
+                v2 && 'gap-x-1 gap-y-0',
+              )}
+            >
               {appConfig.pages.privacyPolicyPage.enabled && (
                 <li>
                   <Link
@@ -71,8 +99,10 @@ export function Footer() {
                 </li>
               )}
 
-              {/* The way into the SEO landing pages (docs/landing-pages.md). */}
-              {appConfig.featureFlags.enableLandingPages &&
+              {/* The way into the SEO landing pages and guide pages
+                  (docs/landing-pages.md, docs/guides.md). */}
+              {(appConfig.featureFlags.enableLandingPages ||
+                appConfig.guides.enabled) &&
                 !appConfig.noindex && (
                   <li>
                     <Link

@@ -6,7 +6,8 @@
     "my_stuff": "Kaʻu mau mea",
     "search": "Huli",
     "report": "Hoʻouna i nā Manaʻo",
-    "printable_directories": "Nā Papa Kuhikuhi Hiki ke Paʻi ʻia"
+    "printable_directories": "Nā Papa Kuhikuhi Hiki ke Paʻi ʻia",
+    "guides": "Nā Alakaʻi"
   },
   "favorites": {
     "added_to_list": "Ua hoʻohui ʻia i ka papa inoa",
@@ -346,6 +347,7 @@
   "map": {
     "controls_label": "Hoʻonui palapala ʻāina",
     "zoom_in": "Hoʻonui",
-    "zoom_out": "Hoʻonui i ka nui"
+    "zoom_out": "Hoʻonui i ka nui",
+    "loading_area": "Ke hoʻouka nei i ka ʻāina…"
   }
 }

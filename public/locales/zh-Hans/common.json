@@ -6,7 +6,8 @@
     "my_stuff": "我的东西",
     "search": "搜索",
     "report": "提交反馈",
-    "printable_directories": "可打印目录"
+    "printable_directories": "可打印目录",
+    "guides": "指南"
   },
   "favorites": {
     "added_to_list": "已添加到列表",
@@ -346,6 +347,7 @@
   "map": {
     "controls_label": "地图缩放",
     "zoom_in": "放大",
-    "zoom_out": "缩小"
+    "zoom_out": "缩小",
+    "loading_area": "正在加载区域…"
   }
 }

@@ -15,6 +15,7 @@ import type {
 } from '@/payload/payload-types';
 
 import './TranslationUsageTable.css';
+import { withOptionalCustomBasePath } from '@/app/(app)/shared/lib/utils';
 
 type State =
   | { status: 'loading' }
@@ -107,10 +108,14 @@ const TranslationUsageTable = () => {
 
     Promise.all([
       fetchDocs<TranslationUsage>(
-        `/api/translation-usage?${buildQuery(tenantId, month, '&sort=-billedCharacters&limit=0&pagination=false')}`,
+        withOptionalCustomBasePath(
+          `/api/translation-usage?${buildQuery(tenantId, month, '&sort=-billedCharacters&limit=0&pagination=false')}`,
+        ),
       ),
       fetchDocs<TranslationUsageAlert>(
-        `/api/translation-usage-alerts?${buildQuery(tenantId, month, '&limit=1')}`,
+        withOptionalCustomBasePath(
+          `/api/translation-usage-alerts?${buildQuery(tenantId, month, '&limit=1')}`,
+        ),
       ),
     ])
       .then(([rows, alerts]) => {

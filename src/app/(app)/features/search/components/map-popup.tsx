@@ -46,7 +46,7 @@ export function MapPopup({
   const badges = labels.map((label) => ({ label }));
 
   return (
-    <Card data-testid="map-popup" className="shadow-md">
+    <Card data-testid="map-popup" className="font-sans shadow-md">
       <CardContent className="flex flex-col gap-3">
         {badges.length > 0 && <Badges items={badges} />}
         <p className="pr-6 text-sm leading-snug font-semibold">{name}</p>
@@ -81,7 +81,7 @@ export function MapSitePopup({
   return (
     <Card
       data-testid="map-site-popup"
-      className="flex max-h-(--map-popup-max-height) flex-col shadow-md"
+      className="flex max-h-(--map-popup-max-height) flex-col font-sans shadow-md"
     >
       <CardContent className="flex min-h-0 flex-col gap-3">
         <p className="pr-6 text-sm leading-snug font-semibold">

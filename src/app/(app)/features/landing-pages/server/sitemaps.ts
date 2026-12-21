@@ -3,6 +3,8 @@ import { getAppConfigWithoutHost } from '@/app/(app)/shared/utils/appConfig';
 import { getNorseRole, servesPath } from '@/lib/norse-role';
 import { type AppConfig } from '@/types/appConfig';
 
+import { getGuideSitemapEntries } from '../../guides/server/guide-page-data';
+
 import {
   type ResourceSitemapManifest,
   resourceSitemapIndexFiles,
@@ -52,7 +54,39 @@ export async function getSitemapUrls(): Promise<{
   const urls = landingSitemapUrls(sitemap, {
     origin,
     defaultLocale: appConfig.i18n.defaultLocale,
+    indexedLocales: appConfig.landingPages.indexedLocales,
   });
+  return urls.length > 0 ? { origin, urls } : null;
+}
+
+/**
+ * The host's ready-made guide page URLs (docs/guides.md, "Guide pages"), or
+ * null when it has none. Independent of the landing-pages flag; the locales
+ * are the landing pages' "Languages for search engines".
+ */
+export async function getGuideSitemapUrls(): Promise<{
+  origin: string;
+  urls: SitemapUrl[];
+} | null> {
+  const context = await sitemapContext();
+  if (!context) return null;
+  const { appConfig, origin } = context;
+  const guides = await getGuideSitemapEntries(appConfig);
+  if (!guides) return null;
+  const urls = landingSitemapUrls(
+    {
+      entries: guides.entries.map(({ guideId, areaId, paths }) => ({
+        id: `${guideId}:${areaId}`,
+        paths,
+        lastModified: guides.lastModified,
+      })),
+    },
+    {
+      origin,
+      defaultLocale: appConfig.i18n.defaultLocale,
+      indexedLocales: appConfig.landingPages.indexedLocales,
+    },
+  );
   return urls.length > 0 ? { origin, urls } : null;
 }
 
@@ -74,23 +108,27 @@ export async function getResourceSitemap(): Promise<{
 }
 
 /**
- * `/sitemap.xml`'s files: the landing files, then the resource files; null
- * when the host has neither.
+ * `/sitemap.xml`'s files: the landing files, the guide files, then the
+ * resource files; null when the host has none.
  */
 export async function getSitemapIndex(): Promise<{
   origin: string;
   files: SitemapIndexFile[];
 } | null> {
-  const [landing, resources] = await Promise.all([
+  const [landing, guides, resources] = await Promise.all([
     getSitemapUrls(),
+    getGuideSitemapUrls(),
     getResourceSitemap(),
   ]);
-  const origin = landing?.origin ?? resources?.origin;
+  const origin = landing?.origin ?? guides?.origin ?? resources?.origin;
   if (!origin) return null;
   return {
     origin,
     files: [
       ...(landing ? landingSitemapIndexFiles(landing.urls, origin) : []),
+      ...(guides
+        ? landingSitemapIndexFiles(guides.urls, origin, 'guides')
+        : []),
       ...(resources
         ? resourceSitemapIndexFiles(resources.manifest, origin)
         : []),
@@ -100,6 +138,8 @@ export async function getSitemapIndex(): Promise<{
 
 export const SITEMAP_HEADERS = {
   'Content-Type': 'application/xml; charset=utf-8',
-  // Edits reach the version within a minute; crawlers read sitemaps rarely.
-  'Cache-Control': 'public, max-age=600',
+  // Six hours: sitemaps change only on Apply changes, an admin edit or the
+  // nightly resource refresh, and crawlers read them rarely; a shared cache
+  // in front then answers repeat reads without rebuilding the XML.
+  'Cache-Control': 'public, max-age=21600',
 };

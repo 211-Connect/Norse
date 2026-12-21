@@ -7,6 +7,7 @@ import {
   superAdminAccess,
   superAdminOrSupportAccess,
 } from '../Users/access/roles';
+import { tenantAdminOfThisSiteFieldAccess } from './access/tenantAdminField';
 import { updateAndDeleteAccess } from './access/updateAndDelete';
 import { createUmamiWebsite } from './hooks/createUmamiWebsite';
 import { pushEnabledLocalesToCacheAfterChangeHook } from './hooks/pushEnabledLocalesToCache';
@@ -14,6 +15,7 @@ import { pushRealmIdToCacheAfterChangeHook } from './hooks/pushRealmIdToCache';
 import { pushAnalyticsConfigToCacheAfterChangeHook } from './hooks/pushAnalyticsConfig';
 import { removeRelatedResources } from './hooks/removeRelatedResources';
 import { revalidateCache } from './hooks/revalidateCache';
+import { seoSettingsAvailable } from './utils/seoSettingsAvailable';
 import { hasResourceDirectory } from './validators/hasResourceDirectory';
 import { validateBotPolicyField } from './validators/validateBotPolicy';
 import { bulkSetTenantApiKeys } from '@/payload/endpoints/bulkSetTenantApiKeys';
@@ -154,9 +156,25 @@ export const Tenants: CollectionConfig = {
       ],
     },
     {
+      // Shown instead of the group below when search engines are shut out of
+      // the whole deployment (dev): there the SEO choices have no effect.
+      name: 'seoUnavailable',
+      type: 'ui',
+      admin: {
+        condition: () => !seoSettingsAvailable(),
+        components: {
+          Field:
+            '@/payload/collections/Tenants/components/SeoSettingsUnavailable',
+        },
+      },
+    },
+    {
       name: 'seo',
       label: 'SEO Settings',
       type: 'group',
+      admin: {
+        condition: () => seoSettingsAvailable(),
+      },
       access: {
         create: superAdminOrSupportAccess,
         read: () => true,
@@ -279,6 +297,57 @@ export const Tenants: CollectionConfig = {
                 condition: (data, siblingData) =>
                   siblingData?.requiresLogin || data?.auth?.requiresLogin,
               },
+            },
+          ],
+        },
+      ],
+    },
+    {
+      // docs/dev-access-gate.md: people outside the CMS who may open this
+      // Site's development site. Read by the CMS when it emails a code.
+      name: 'devSiteAccess',
+      type: 'group',
+      label: 'Development site access',
+      access: {
+        create: tenantAdminOfThisSiteFieldAccess,
+        read: tenantAdminOfThisSiteFieldAccess,
+        update: tenantAdminOfThisSiteFieldAccess,
+      },
+      admin: {
+        description:
+          "The development (test) version of this site asks visitors for a code sent to their email. This site's CMS users always get one. Add anyone else who should see it, such as partners or frontline staff testing it. Has no effect on the live site.",
+      },
+      fields: [
+        {
+          name: 'visitors',
+          label: 'Dev site visitors',
+          type: 'array',
+          labels: { singular: 'Visitor', plural: 'Visitors' },
+          fields: [
+            {
+              type: 'row',
+              fields: [
+                {
+                  name: 'email',
+                  type: 'email',
+                  required: true,
+                  hooks: {
+                    beforeValidate: [
+                      ({ value }) =>
+                        typeof value === 'string'
+                          ? value.trim().toLowerCase()
+                          : value,
+                    ],
+                  },
+                },
+                {
+                  name: 'note',
+                  type: 'text',
+                  admin: {
+                    description: 'Who they are, for your own reference.',
+                  },
+                },
+              ],
             },
           ],
         },

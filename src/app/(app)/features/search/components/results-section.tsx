@@ -2,14 +2,26 @@
 
 import { useAtomValue } from 'jotai';
 import qs from 'qs';
-import { type ReactNode, useCallback, useEffect, useMemo, useRef } from 'react';
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { ArrowUp } from 'lucide-react';
 import { DirectoryPrintControl } from '@/app/(app)/shared/components/directory-print/directory-print-control';
 import { useDefaultDirectoryPdfDocument } from '@/app/(app)/shared/components/directory-print/use-default-directory-pdf-document';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
+import { useBreakpoint } from '@/app/(app)/shared/hooks/use-breakpoint';
+import { quickScrollTo } from '@/app/(app)/shared/lib/quick-scroll';
+import { cn } from '@/app/(app)/shared/lib/utils';
 import { usePrintableDirectorySearchContext } from '@/app/(app)/shared/hooks/use-printable-directory-search-context';
 import { getPrintableDirectoryData } from '@/app/(app)/shared/serverActions/search/getPrintableDirectoryData';
+import { Button } from '@/app/(app)/shared/components/ui/button';
 import { ShareButton } from '@/app/(app)/shared/components/share-button';
 import {
   Alert,
@@ -23,13 +35,17 @@ import {
 
 import { useEffectiveSearchParams } from '../context/fixed-search-context';
 import { useSearchResults } from '../context/search-results-context';
+import { usePinPageRequest } from '../hooks/usePinPageRequest';
 import { SearchCardLayoutConfig } from '../types/card-layout-config';
 import { PrintableDirectoryContextBanner } from './printable-directory-context-banner';
 import { RenderResults } from './render-results';
 import { ResultTotal } from './result-total';
+import { LoadMoreResults } from './load-more-results';
 import { ResultsPagination } from './results-pagination';
+import { ResultsToolbarV2 } from './results-toolbar-v2';
 import { SortSelect } from './sort-select';
 import { SaveQueryToDirectoryButton } from './save-query-to-directory-button';
+import { useV2Failure } from './v2-failure-context';
 
 const SEARCH_RESULTS_HEADING_ID = 'search-results-heading';
 const PENDING_FOCUS_TARGET_STORAGE_KEY = 'pending-search-focus-target';
@@ -39,6 +55,7 @@ export type AiAlertType = 'low_info' | 'low_confidence' | 'general';
 type ResultsSectionProps = {
   cardLayout: SearchCardLayoutConfig;
   aiSearchAlert?: string;
+  className?: string;
   header?: ReactNode;
   footer?: ReactNode;
 };
@@ -88,16 +105,26 @@ const parseDistanceParam = (value?: string): number | undefined => {
 export function ResultsSection({
   cardLayout,
   aiSearchAlert,
+  className,
   header,
   footer,
 }: ResultsSectionProps) {
   const { t } = useTranslation('page-search');
   const appConfig = useAppConfig();
+  const v2 = appConfig.featureFlags.enableV2Api;
+  const wide = useBreakpoint(768);
   // On a landing page, the page's own search is not in the query string.
   const searchParams = useEffectiveSearchParams();
   const resultsHeadingRef = useRef<HTMLHeadingElement>(null);
   const { results, totalResults, currentPage } = useSearchResults();
+  const { failed } = useV2Failure();
   const resultsCount = results.length;
+  const sectionRef = useRef<HTMLElement>(null);
+  usePinPageRequest();
+  const firstResultId = results[0]?._id;
+  useEffect(() => {
+    if (sectionRef.current) sectionRef.current.scrollTop = 0;
+  }, [currentPage, firstResultId]);
   const query = useAtomValue(queryAtom);
   const queryLabel = useAtomValue(queryLabelAtom);
   const queryType = useAtomValue(queryTypeAtom);
@@ -131,9 +158,10 @@ export function ResultsSection({
       coords: toSingleString(parsedParams.coords),
       location: toSingleString(parsedParams.location),
       region: toSingleString(parsedParams.region),
+      town: toSingleString(parsedParams.town),
     };
 
-    if (parsedDistance !== undefined && !nextParams.region) {
+    if (parsedDistance !== undefined) {
       nextParams.distance = parsedDistance;
     }
 
@@ -145,6 +173,38 @@ export function ResultsSection({
   }, [searchParams, query, queryType]);
 
   const showSort = queryType !== 'hybrid';
+
+  const [scrolledPastScreen, setScrolledPastScreen] = useState(false);
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!v2 || !section) return;
+
+    const update = () => {
+      const inner = section.scrollHeight > section.clientHeight;
+      const scrolled = inner ? section.scrollTop : window.scrollY;
+      const screen = inner ? section.clientHeight : window.innerHeight;
+      setScrolledPastScreen(scrolled > screen);
+    };
+
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    section.addEventListener('scroll', update, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', update);
+      section.removeEventListener('scroll', update);
+    };
+  }, [v2, results]);
+
+  const jumpToTop = useCallback(() => {
+    const section = sectionRef.current;
+    if (section && section.scrollHeight > section.clientHeight) {
+      quickScrollTo(section, 0);
+    } else {
+      quickScrollTo(window, 0);
+    }
+    resultsHeadingRef.current?.focus({ preventScroll: true });
+  }, []);
 
   const loadPrintableData = useCallback(
     (locale: string) => {
@@ -177,11 +237,44 @@ export function ResultsSection({
     window.scrollTo(0, 0);
   }, [currentPage, resultsCount, totalResults]);
 
+  const toolVariant = v2 ? 'icon-below-md' : undefined;
+  const variant = wide ? toolVariant : undefined;
+
+  const tools = (
+    <>
+      {resultsCount > 0 && (
+        <DirectoryPrintControl
+          loadData={loadPrintableData}
+          renderDocument={renderPdfDocument}
+          variant={variant}
+        />
+      )}
+      {/* When editing a source, allow saving a query that matches
+        nothing yet — the user may be narrowing it on purpose. */}
+      {(resultsCount > 0 || directoryContext?.source) && (
+        <SaveQueryToDirectoryButton
+          queryTitle={shareTitle}
+          queryParams={serializedQueryParams}
+          directoryContext={directoryContext}
+          disabled={isDirectoryContextLoading}
+          compactBelowMd={v2 && wide}
+        />
+      )}
+      <ShareButton title={shareTitle} body={shareBody} variant={variant} />
+    </>
+  );
+
   return (
     <section
+      ref={sectionRef}
       id="search-container"
       aria-labelledby={SEARCH_RESULTS_HEADING_ID}
-      className="bg-muted/40 flex w-full flex-col gap-3 overflow-y-auto p-2.5 lg:max-w-100 xl:max-w-137.5 print:bg-transparent"
+      className={cn(
+        'bg-muted/40 relative flex w-full flex-col gap-3 overflow-y-auto p-2.5 lg:max-w-100 xl:max-w-137.5 print:bg-transparent',
+        v2 &&
+          'md:max-lg:overflow-visible lg:scroll-visible lg:h-full lg:min-h-0 lg:overscroll-contain',
+        className,
+      )}
     >
       <h2
         id={SEARCH_RESULTS_HEADING_ID}
@@ -192,7 +285,7 @@ export function ResultsSection({
         Search Results
       </h2>
       {header}
-      <div className="flex flex-col gap-3 print:hidden">
+      <div className="contents print:hidden">
         {directoryContext && (
           <PrintableDirectoryContextBanner
             context={directoryContext}
@@ -204,35 +297,35 @@ export function ResultsSection({
             <AlertDescription>{t(aiAlertMessageKey)}</AlertDescription>
           </Alert>
         )}
-        <div className="flex items-center justify-between">
-          <ResultTotal />
-          <div className="flex flex-wrap justify-end gap-2.5">
-            {resultsCount > 0 && (
-              <DirectoryPrintControl
-                loadData={loadPrintableData}
-                renderDocument={renderPdfDocument}
-              />
-            )}
-            {/* When editing a source, allow saving a query that matches
-                nothing yet — the user may be narrowing it on purpose. */}
-            {(resultsCount > 0 || directoryContext?.source) && (
-              <SaveQueryToDirectoryButton
-                queryTitle={shareTitle}
-                queryParams={serializedQueryParams}
-                directoryContext={directoryContext}
-                disabled={isDirectoryContextLoading}
-              />
-            )}
-            <ShareButton title={shareTitle} body={shareBody} />
+        {!failed && v2 && <ResultsToolbarV2 tools={tools} />}
+        {!failed && !v2 && (
+          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-3">
+            <ResultTotal />
+            <div className="flex flex-wrap justify-end gap-2.5">
+              <div className="contents">{tools}</div>
+            </div>
           </div>
-        </div>
-        {showSort && <SortSelect />}
+        )}
+        {!v2 && showSort && <SortSelect />}
       </div>
 
       <div className="flex flex-col gap-6">
         <RenderResults cardLayout={cardLayout} />
-        <ResultsPagination />
+        {!failed && <ResultsPagination />}
+        {v2 && !failed && <LoadMoreResults />}
       </div>
+      {v2 && !failed && resultsCount > 0 && scrolledPastScreen && (
+        <Button
+          type="button"
+          className="fixed right-4 bottom-[calc(max(1rem,env(safe-area-inset-bottom))+4.5rem)] z-30 h-11 shrink-0 gap-2 rounded-full px-6 shadow-md hover:shadow-md md:bottom-4 lg:sticky lg:right-auto lg:bottom-3 lg:self-center print:hidden"
+          onClick={jumpToTop}
+          data-testid="jump-to-top"
+          aria-label={t('jump_to_top', 'Jump to top')}
+        >
+          <ArrowUp className="size-5" aria-hidden="true" />
+          {t('jump_to_top', 'Jump to top')}
+        </Button>
+      )}
       {footer}
     </section>
   );

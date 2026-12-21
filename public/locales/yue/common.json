@@ -6,7 +6,8 @@
     "my_stuff": "我嘅嘢",
     "search": "搜尋",
     "report": "提交意見",
-    "printable_directories": "可列印嘅目錄"
+    "printable_directories": "可列印嘅目錄",
+    "guides": "指南"
   },
   "favorites": {
     "added_to_list": "加咗去清單",
@@ -346,6 +347,7 @@
   "map": {
     "controls_label": "地圖縮放",
     "zoom_in": "放大",
-    "zoom_out": "放大"
+    "zoom_out": "放大",
+    "loading_area": "載入緊區域…"
   }
 }

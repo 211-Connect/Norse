@@ -8,13 +8,16 @@ import { lazy } from './meter';
  * Search telemetry (plan N5).
  *
  * Privacy rule 8: the only values allowed out of a search are the API version,
- * the search engine, the page number, the page size, result counts and whether
- * the cache served the request. The search text, location, coordinates,
+ * the search engine, the page number, the page size, result counts, whether
+ * the cache served the request and the surface (landing page or not). The search text, location, coordinates,
  * taxonomy codes and filters must never reach an attribute, because this is a
  * crisis-services directory.
  */
 
 export type SearchApi = 'v1' | 'v2';
+
+/** Where a search was run: a landing page's own search, or anything else. */
+export type SearchSurface = 'landing' | 'search';
 
 /** Page-size buckets: 25 is the default page size. */
 export type LimitBucket = 'le25' | 'le50' | 'gt50';
@@ -28,7 +31,7 @@ export function limitBucket(limit: number): LimitBucket {
 const instruments = lazy((meter) => ({
   requests: meter.createCounter('norse.search.requests', {
     description:
-      'Search requests from norse-app, by API version, cache result and page size',
+      'Search requests from norse-app, by API version, surface, cache result and page size',
   }),
 }));
 
@@ -43,6 +46,8 @@ export interface SearchObservation {
   totalResults: number;
   /** True when memory or Redis served the value without calling the API. */
   cacheHit: boolean;
+  /** `landing` for a landing page's own search; `search` when unset. */
+  surface?: SearchSurface;
 }
 
 /**
@@ -61,16 +66,21 @@ export function searchSpanAttributes(
     'search.results': observation.results,
     'search.total_results': observation.totalResults,
     'search.cache_hit': observation.cacheHit,
+    'search.surface': observation.surface ?? 'search',
   };
 }
 
 /** Records the `norse.search.requests` counter. Never throws. */
 export function recordSearchRequest(
-  observation: Pick<SearchObservation, 'api' | 'cacheHit' | 'limit'>,
+  observation: Pick<
+    SearchObservation,
+    'api' | 'cacheHit' | 'limit' | 'surface'
+  >,
 ): void {
   try {
     instruments().requests.add(1, {
       api: observation.api,
+      surface: observation.surface ?? 'search',
       cache_hit: observation.cacheHit ? 'true' : 'false',
       limit: limitBucket(observation.limit),
     });

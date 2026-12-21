@@ -327,10 +327,13 @@ name** is what you query.
 | `norse.arcjet.burst_active` | `norse_arcjet_burst_active` | observable gauge | `host` | `src/lib/telemetry/arcjet.ts` (1 while this instance has the host in burst mode) |
 | `norse.arcjet.rule_results` | `norse_arcjet_rule_results_total` | counter | `rule`, `mode` (`LIVE`\|`DRY_RUN`), `outcome` (`match`\|`undetermined`\|`error`), `conclusion` (of the decision), `enforced`, `host`, `human_hint` (`signals`\|`returning`\|`same_origin`\|`none`) | `src/lib/telemetry/arcjet.ts`; rule names and outcomes in `src/lib/arcjet/rule-results.ts`, see [bot-protection.md](/docs/bot-protection.md) ("Rules") |
 | `norse.print.requests` | `norse_print_requests_total` | counter | `host`, `conclusion`, `enforced` | `src/lib/telemetry/arcjet.ts` |
-| `norse.page.requests` | `norse_page_requests_total` | counter | `host`, `route_group`, `returning` | `src/proxy.ts` |
-| `norse.load_shed` | `norse_load_shed_total` | counter | `limit` (`concurrency`\|`minute`), `tenant` (id or `unknown`) | `src/lib/load-shed/report.ts` |
+| `norse.page.requests` | `norse_page_requests_total` | counter | `host`, `route_group` (Arcjet's routes plus `landing`, `pageRouteGroup` in `src/lib/telemetry/page-route.ts`), `returning` | `src/proxy.ts` |
+| `norse.requests` | `norse_requests_total` | counter | `crawler` (the bot the User-Agent names, or `none`), `tenant`, `host` (both `unknown` until the host is resolved to a tenant), `outcome` | `src/lib/telemetry/requests.ts`, from `src/lib/load-shed/http-hook.ts`; see "Who requests what" |
+| `norse.requests.routes` | `norse_requests_routes_total` | counter | `crawler`, `route_group`, `outcome` | same |
+| `norse.load_shed` | `norse_load_shed_total` | counter | `limit` (`concurrency`\|`minute`\|`bot_concurrency`\|`bot_minute`), `tenant` (id or `unknown`) | `src/lib/load-shed/report.ts` |
 | `norse.load_shed.in_flight` | `norse_load_shed_in_flight` | observable gauge | `tenant` (id or `unknown`) | `src/lib/load-shed/http-hook.ts` |
-| `norse.search.requests` | `norse_search_requests_total` | counter | `api`, `cache_hit`, `limit` | `src/lib/telemetry/search.ts` |
+| `norse.load_shed.bots_in_flight` | `norse_load_shed_bots_in_flight` | observable gauge | `lane` (`search_engine`\|`bot`) | `src/lib/load-shed/http-hook.ts` |
+| `norse.search.requests` | `norse_search_requests_total` | counter | `api`, `surface` (`landing` for a landing page's own search, else `search`), `cache_hit`, `limit` | `src/lib/telemetry/search.ts` |
 | `norse.cache.requests` | `norse_cache_requests_total` | counter | `feature` (cache key prefix, e.g. `search_results`), `outcome` (`memory`\|`redis`\|`miss`\|`refresh`) | `src/lib/telemetry/cache.ts`, one per `withCache` call ([caching.md](/docs/caching.md#metrics)) |
 | `norse.cache.writes` | `norse_cache_writes_total` | counter | `feature`, `compressed` | `src/lib/telemetry/cache.ts`, one per Redis write |
 | `norse.cache.written_bytes` | `norse_cache_written_bytes_total` | counter (bytes) | `feature`, `compressed` | `src/lib/telemetry/cache.ts`, stored size after gzip |
@@ -340,14 +343,14 @@ name** is what you query.
 | `norse.process.active_resources` | `norse_process_active_resources` | observable gauge | `type` | `src/instrumentation.node.ts` |
 
 Label values are fixed enums; nothing derived from a request (IDs, search
-text, user agent, IP, client signature, tenant ID) is a label. The one
-exception is `host` on the Arcjet, print and page metrics: about 60 tenant
-hosts, which is fine:
+text, user agent, IP, client signature, tenant ID) is a label. The
+exceptions are `host` on the Arcjet, print, page and request metrics (about
+60 tenant hosts), and `tenant` and `crawler` (a fixed catalog) below:
 
 - `dependency`: `norse_api`, `arcjet`, `redis`, `payload_api`, `keycloak`,
   `umami`, `ems`, `webhook`, `translation`, `other`
 - `operation`: per dependency, from the fixed list in
-  `src/lib/telemetry/dependency.ts` (e.g. `search_v1`, `search_v2`,
+  `src/lib/telemetry/dependency.ts` (e.g. `search_v1`, `search_v2`, `search_v2_pins`,
   `resource_get`, `decide`, `get`/`set`/`incr`/`del`/`multi`, `tenant_basic_config`,
   `auth_session`, `token`, `share`, `alert`, `azure`); anything unknown maps to
   `other`
@@ -359,15 +362,20 @@ hosts, which is fine:
 - `signal_count`: `0` \| `1` \| `2` \| `3+`
 - `signal`: the 12 names in `REQUEST_SIGNALS` (`src/lib/arcjet/signals.ts`)
 - `route` / `route_group`: `search`, `resource`, `details`, `print`, `pins`,
-  `other`
+  `other`; `route_group` of `norse_page_requests_total` also has `landing`
+  (a `/{topic}/{place}` path with or without a locale prefix, the topic not
+  a reserved first segment; shape only, so an unknown two-segment path
+  counts too). Topic hubs stay `other`.
 - `reason_type`: Arcjet's reason (`BOT`, `FILTER`, `RATE_LIMIT`, `ERROR`, ...)
   or `THREW`, `NO_CLIENT_IP`, `none`
 - `kind` (bot identities): `AI_AGENT` \| `AI_CRAWLER` \| `AUTOMATION` \| `OTHER`
 - `evidence` (bot identities): `UNVERIFIED` \| `FINGERPRINT` (Advanced Signals browser checks failed) \| `IP` \| `SIGNATURE`
 - `limit`: `le25` \| `le50` \| `gt50` (page size; 25 is the default) on
-  `norse_search_requests_total`; `concurrency` \| `minute` on
-  `norse_load_shed_total`
-- `tenant` (load-shed metrics only): the tenant id the proxy resolved, or
+  `norse_search_requests_total`; `concurrency` \| `minute` \|
+  `bot_concurrency` \| `bot_minute` on `norse_load_shed_total`
+- `crawler` (request metrics only): a label of the bot catalog
+  ([bot-policy.md](/docs/bot-policy.md)) or `none`
+- `tenant` (load-shed and request metrics only): the tenant id the proxy resolved, or
   `unknown`. Another exception to the rule above: it is bounded by the number
   of tenants (an unresolved host is never a label), and per-tenant shedding is
   the point of the metric.
@@ -392,6 +400,54 @@ Notes on semantics:
 - `norse_process_active_resources` reads `process.getActiveResourcesInfo()` at
   collection time; it keeps the ten most common `type` values and sums the rest
   into `type="other"`.
+
+### Who requests what
+
+`norse_requests_total` answers which bot came when, to which tenant, and what
+it got, for **every** `GET`/`HEAD` of a page and of `/api/search-pins` and
+`/api/v2-search`. It is counted at the HTTP level when the response closes,
+so requests refused before Next.js or Arcjet see them are in it, and so are
+pages without bot protection (home, topics) and requests served while Arcjet
+failed. `robots.txt`, sitemaps, assets and other API routes are not counted.
+
+| `outcome` | Meaning |
+| --- | --- |
+| `served` | 2xx or 304 |
+| `redirect` | 3xx |
+| `blocked` | 401 or 403: for a bot, bot protection (policy or per-IP limit) |
+| `rate_limited` | 429 from a per-minute limit (`bot_minute`, `minute`) |
+| `busy` | 429 from an in-flight limit (`bot_concurrency`, `concurrency`) |
+| `client_error` | any other 4xx: not found, gone |
+| `error` | 5xx |
+| `aborted` | the client left before the response finished |
+
+- `crawler` comes from the User-Agent and is not verified, so a fake
+  Googlebot counts as Googlebot. `none` is people **and** clients that look
+  like a browser: a burst there is a scraper in disguise.
+- Route and tenant are in separate counters to keep the number of series
+  down. `norse.requests` may hold 10,000 label sets per instance (a view in
+  `src/instrumentation.node.ts`; the SDK default is 2,000). Past that, new
+  ones are merged into `otel_metric_overflow="true"`.
+- Resolution is the 60 s export. For single requests with their path, use the
+  `arcjet_decision` records; for months of history per hour, the Crawler
+  traffic widget ([blocked-traffic-analytics.md](/docs/blocked-traffic-analytics.md)).
+
+```promql
+# requests a minute per bot on one site, whatever the answer
+sum by (crawler) (rate(norse_requests_total{host="search.example.org", crawler!="none"}[5m])) * 60
+
+# top 10 bot and tenant pairs by refused requests, last hour
+topk(10, sum by (crawler, host) (increase(norse_requests_total{crawler!="none", outcome=~"blocked|rate_limited|busy"}[1h])))
+
+# is Google being turned away?
+sum by (host, outcome) (increase(norse_requests_total{crawler=~"GOOGLE_CRAWLER.*", outcome!="served"}[1h]))
+
+# what each bot reads
+sum by (crawler, route_group) (increase(norse_requests_routes_total{crawler!="none"}[1h]))
+
+# label sets lost to the limit (should be empty)
+norse_requests_total{otel_metric_overflow="true"}
+```
 
 ### Request signals
 

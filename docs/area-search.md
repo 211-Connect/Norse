@@ -70,7 +70,7 @@ search page               toFindResourcesQuery → withAreaSettings
   GET /search/pins        same params (PINS_PARAMS)
 search map                useRegionArea(region, miles) → /api/region-area → GET /regions/:id?distance=
                           outline, plus the grown shape as a lighter dashed outline;
-                          view fits the grown shape, no user pin
+                          view fits the grown shape once, no location points
 ```
 
 - **Which hits are areas.** The API sets `region_id` on Mapbox `region`,
@@ -86,9 +86,11 @@ search map                useRegionArea(region, miles) → /api/region-area → 
   going back to an address restores the visitor's saved radius or the tenant
   default (`startingDistance`). The `user-pref-distance` cookie holds an
   address search's radius only, so a shared area link never picks up a
-  visitor's radius. `areaDistance` (`types/areaSearch.ts`) is the one place
+  visitor's radius, and searching an area leaves the saved radius alone.
+  `areaDistance` (`types/areaSearch.ts`) is the one place
   that reads an area radius (whole miles, 1–100).
-- **Radius explainer.** Under the select on the search page, an area search
+- **Radius explainer.** Under the select on the v1 search page (they share one
+  card; v2 doesn't show it), an area search
   shows one line (`RadiusExplainer`, `data-testid="radius-explainer"`) saying
   everything the search lists, not only what the radius adds, per the
   tenant's `radiusMatch`:
@@ -98,6 +100,17 @@ search map                useRegionArea(region, miles) → /api/region-area → 
   | Area only | Showing services located in this area or serving it.                 | same                                                                             |
   | N miles   | Showing services located within N miles of this area, or serving it. | Showing services located in this area, or serving places within N miles of it. |
 
+  A point search (an address) gets a line too, as its radius works the other
+  way round: Norse sends no `geo_type`, so Norse-API's default lists only
+  services whose service area contains the searched point, and a radius
+  narrows those to the ones located within it (services with no address
+  stay). "Any" therefore lists more than "2 miles":
+
+  | Radius  | Point search                                                                   |
+  | ------- | ------------------------------------------------------------------------------ |
+  | Any     | Showing services that serve this location, wherever they are based.           |
+  | N miles | Showing services that serve this location and are based within N miles of it. |
+
   Strings `radius_hint_*` in `page-search.json`.
 - **Deep links.** `?location=…` with no coords is geocoded on the server
   (`navigateToSearchWithCoords`); a hit with `region_id` also gets `region`. A
@@ -105,6 +118,20 @@ search map                useRegionArea(region, miles) → /api/region-area → 
 - **Returning visitors.** `user-pref-region-id` is restored with the location
   by `searchLinkCorrectionMiddleware` and `search-state-sync`, and only with
   it: a URL with its own location never takes the cookie's region.
+- **Suggestions.** The geocoder gets the tenant's map center as `proximity`
+  (`geocodeProximity`, one decimal), so "Rochester" on a Minnesota site lists
+  Rochester, Minnesota first; links geocoded on the server use it too. It only
+  ranks, it never filters, and an exact name elsewhere can still come first
+  ("Erie County" lists New York's before Pennsylvania's). A center that is not
+  a valid `[lng, lat]` pair sends none.
+- **Typed, not picked.** In the v1 search dialog, Search or Enter on a typed
+  place waits for the suggestions and searches the first one
+  (`commitAfterLoad`, `uncommittedRef`). An emptied field offers no places, so
+  it searches everywhere. A saved place is cleared whole by the first key, even
+  before its suggestions have loaded (`valueCommitted`).
+- **Leaving the dialog.** On a results page, Back or Escape puts back the place
+  and radius the results are for (`locationState`, location cookies). On the
+  home page a picked place stays saved.
 - **Map.** `region` and `regionMiles` come from the search results context
   (what the server searched), not the atoms (what is typed). With miles the
   grown shape (`reach_geometry` from the API) is drawn under the outline in a
@@ -116,6 +143,16 @@ search map                useRegionArea(region, miles) → /api/region-area → 
   An answer with miles but no grown shape (an API without the radius, or a
   shape it could not build) is not cached, so deploying Norse before the API
   doesn't leave the radius undrawn for a day.
+- **One move to the area.** The outline loads after the results, so while a
+  region is in the URL and its outline is on its way the map does not fit the
+  results (`awaitSearchArea`): it stays where it was under a dark veil with white
+  "Loading area…" (`map-area-loading`, `data-shown`), then fits the outline
+  once and the veil fades. The veil fades in only after 150 ms, so an outline
+  from the cache never flashes it. If the outline request fails, the results
+  frame the view as for a point search. Every fit adds one to the map's
+  `data-fit-count`, which e2e reads (`an area link moves the map once`).
+- **No location points.** An area search shows neither the searched point nor
+  the visitor's device: the outline is the search's place (docs/map-pins.md).
   On failure the map frames the results as before.
 - **Landing pages.** A landing page reads `?distance=` in place (no redirect
   to `/search`); a page with it is `noindex`, with its canonical on the plain
@@ -139,7 +176,8 @@ selected forward-geocode result is retained with the search state and saved in
 the `USER_PREF_*` location cookies. Matching coordinates reuse its city,
 postcode and district; missing metadata falls back to reverse geocoding. The
 results page restores that metadata from cookies only when the URL coordinates
-and region match the saved location. The region is the `searchRegion` atom
+and region match the saved location; a URL naming another place (back, forward,
+a shared link) drops the saved metadata (`syncUrlLocationCookies`). The region is the `searchRegion` atom
 when the search is submitted, and the URL's `region` (what the server searched)
 for the results events.
 

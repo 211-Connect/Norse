@@ -6,7 +6,8 @@
     "my_stuff": "របស់របររបស់ខ្ញុំ",
     "search": "ស្វែងរក",
     "report": "ដាក់ស្នើមតិកែលម្អ",
-    "printable_directories": "ថតឯកសារដែលអាចបោះពុម្ពបាន"
+    "printable_directories": "ថតឯកសារដែលអាចបោះពុម្ពបាន",
+    "guides": "មគ្គុទ្ទេសក៍"
   },
   "favorites": {
     "added_to_list": "បានបន្ថែមទៅក្នុងបញ្ជី",
@@ -346,6 +347,7 @@
   "map": {
     "controls_label": "ពង្រីកផែនទី",
     "zoom_in": "ពង្រីក",
-    "zoom_out": "ពង្រីក​ចេញ"
+    "zoom_out": "ពង្រីក​ចេញ",
+    "loading_area": "កំពុងផ្ទុកតំបន់…"
   }
 }

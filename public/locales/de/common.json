@@ -6,7 +6,8 @@
     "my_stuff": "Meine Sachen",
     "search": "Suchen",
     "report": "Feedback senden",
-    "printable_directories": "Druckbare Verzeichnisse"
+    "printable_directories": "Druckbare Verzeichnisse",
+    "guides": "Leitfäden"
   },
   "favorites": {
     "added_to_list": "Zur Liste hinzugefügt",
@@ -346,6 +347,7 @@
   "map": {
     "controls_label": "Kartenzoom",
     "zoom_in": "Vergrößern",
-    "zoom_out": "Herauszoomen"
+    "zoom_out": "Herauszoomen",
+    "loading_area": "Gebiet wird geladen…"
   }
 }

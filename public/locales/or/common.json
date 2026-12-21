@@ -6,7 +6,8 @@
     "my_stuff": "ମୋ ଜିନିଷ",
     "search": "ଖୋଜନ୍ତୁ",
     "report": "ମତାମତ ଦାଖଲ କରନ୍ତୁ",
-    "printable_directories": "ମୁଦ୍ରଣଯୋଗ୍ୟ ଡାଇରେକ୍ଟରୀଗୁଡିକ"
+    "printable_directories": "ମୁଦ୍ରଣଯୋଗ୍ୟ ଡାଇରେକ୍ଟରୀଗୁଡିକ",
+    "guides": "ଗାଇଡ୍"
   },
   "favorites": {
     "added_to_list": "ତାଲିକାରେ ଯୋଗ କରାଯାଇଛି",
@@ -346,6 +347,7 @@
   "map": {
     "controls_label": "ମ୍ୟାପ୍ ଜୁମ୍ କରନ୍ତୁ",
     "zoom_in": "ଜୁମ୍ ବଢ଼ାନ୍ତୁ",
-    "zoom_out": "ଜୁମ୍ କମାନ୍ତୁ"
+    "zoom_out": "ଜୁମ୍ କମାନ୍ତୁ",
+    "loading_area": "କ୍ଷେତ୍ର ଲୋଡ୍ ହେଉଛି…"
   }
 }

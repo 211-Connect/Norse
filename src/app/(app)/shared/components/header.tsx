@@ -1,9 +1,10 @@
 'use client';
 
-import { useSetAtom } from 'jotai';
+import { useAtom, useSetAtom } from 'jotai';
 import {
   AlignJustifyIcon,
   BookOpen,
+  FileDown,
   Heart,
   HomeIcon,
   LogIn,
@@ -14,21 +15,25 @@ import { signOut, useSession } from 'next-auth/react';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTopLoader } from 'nextjs-toploader';
-import { useCallback, useMemo } from 'react';
+import { useEffect, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useAppConfig } from '../hooks/use-app-config';
-import { useDisclosure } from '../hooks/use-disclosure';
 import {
   HEADER_DESKTOP_ID,
   HEADER_ID,
+  PHONE_LOGO_BAR_STAYS,
   HEADER_MOBILE_ID,
   MAIN_CONTENT_ID,
   NEW_TAB_WARNING,
 } from '../lib/constants';
-import { AnalyticsEvent, AnalyticsTools, trackEvent } from '../lib/analytics';
 import { cn, withOptionalTrailingSlash } from '../lib/utils';
-import { dialogsAtom } from '../store/dialogs';
+import { QUICK_EXIT_CLASSNAME, SafeExitLink } from './safe-exit-link';
+import {
+  dialogsAtom,
+  menuToolsHostAtom,
+  mobileMenuOpenAtom,
+} from '../store/dialogs';
 import { usePrintableDirectoryAccess } from '../hooks/use-printable-directory-capability';
 import { shouldShowPrintableDirectoriesLink } from '../utils/canAccessPrintableDirectories';
 import { FontSizeToggle } from './accessibility/font-size-toggle';
@@ -45,8 +50,11 @@ import {
   SheetTrigger,
 } from './ui/sheet';
 
+const SAFE_EXIT_KEY = 'item-safe-exit-8';
+
 export function Header() {
   const appConfig = useAppConfig();
+  const v2 = appConfig.featureFlags.enableV2Api;
   const { t, i18n } = useTranslation('common');
   const router = useRouter();
   const pathname = usePathname();
@@ -54,7 +62,9 @@ export function Header() {
 
   const session = useSession();
   const setDialogStore = useSetAtom(dialogsAtom);
-  const [opened, { toggle }] = useDisclosure(false);
+  const setMenuToolsHost = useSetAtom(menuToolsHostAtom);
+  const [opened, setOpened] = useAtom(mobileMenuOpenAtom);
+  useEffect(() => setOpened(false), [pathname, setOpened]);
 
   const requireAuthenticationForFavorites =
     appConfig.featureFlags.requireAuthenticationForFavorites;
@@ -121,9 +131,48 @@ export function Header() {
     appConfig.header.feedbackButtonLabel?.trim() || t('header.report');
   const { canAccess: hasPrintableDirectoriesAccess } =
     usePrintableDirectoryAccess();
+  const showGuidesLink =
+    appConfig.guides.enabled && appConfig.guides.showInHeaderMenu;
   const showPrintableDirectoriesLink = shouldShowPrintableDirectoriesLink(
     hasPrintableDirectoriesAccess,
     appConfig,
+  );
+
+  const myStuffButton = (
+    <Button
+      className={cn(
+        'flex items-center gap-[5px] hover:cursor-pointer',
+        newLayoutEnabled && '!bg-white',
+      )}
+      variant="outline"
+      data-testid="favorites-btn"
+      onClick={(event) => {
+        if (session.status === 'unauthenticated') {
+          if (!requireAuthenticationForFavorites) {
+            start();
+            router.push(withOptionalTrailingSlash('/favorites/local'));
+          } else {
+            const trigger = event.currentTarget as HTMLElement;
+            setTimeout(() => {
+              setDialogStore((prev) => ({
+                ...prev,
+                promptAuth: {
+                  ...prev.promptAuth,
+                  open: true,
+                  returnFocusTo: trigger,
+                },
+              }));
+            });
+          }
+        } else {
+          start();
+          router.push(withOptionalTrailingSlash('/favorites'));
+        }
+      }}
+    >
+      <Heart className="size-4" aria-hidden="true" />
+      {favoritesButtonLabel}
+    </Button>
   );
 
   const sitemap = useMemo(
@@ -197,43 +246,25 @@ export function Header() {
               </Link>
             </li>
           )),
+        showGuidesLink ? (
+          <li key="item-guides-4">
+            <Link
+              href={withOptionalTrailingSlash('/guides')}
+              aria-current={getAriaCurrent('/guides')}
+              className={cn(
+                buttonVariants({ variant: 'outline' }),
+                'flex items-center gap-[5px]',
+                newLayoutEnabled && '!bg-white',
+              )}
+              data-testid="guides-link"
+            >
+              <FileDown className="size-4" aria-hidden="true" />
+              {t('header.guides')}
+            </Link>
+          </li>
+        ) : null,
         <LanguageSwitcher key="item-language-5" />,
-        <li key="item-favorites-6">
-          <Button
-            className={cn(
-              'flex items-center gap-[5px] hover:cursor-pointer',
-              newLayoutEnabled && '!bg-white',
-            )}
-            variant="outline"
-            data-testid="favorites-btn"
-            onClick={(event) => {
-              if (session.status === 'unauthenticated') {
-                if (!requireAuthenticationForFavorites) {
-                  start();
-                  router.push(withOptionalTrailingSlash('/favorites/local'));
-                } else {
-                  const trigger = event.currentTarget as HTMLElement;
-                  setTimeout(() => {
-                    setDialogStore((prev) => ({
-                      ...prev,
-                      promptAuth: {
-                        ...prev.promptAuth,
-                        open: true,
-                        returnFocusTo: trigger,
-                      },
-                    }));
-                  });
-                }
-              } else {
-                start();
-                router.push(withOptionalTrailingSlash('/favorites'));
-              }
-            }}
-          >
-            <Heart className="size-4" aria-hidden="true" />
-            {favoritesButtonLabel}
-          </Button>
-        </li>,
+        <li key="item-favorites-6">{myStuffButton}</li>,
         showPrintableDirectoriesLink ? (
           <li key="item-printable-directories-7">
             <Link
@@ -297,29 +328,14 @@ export function Header() {
           </li>
         ) : null,
         appConfig.header.safeExit?.enabled ? (
-          <li key="item-safe-exit-8">
-            <Link
-              target={appConfig.header.safeExit.target}
-              href={appConfig.header.safeExit?.url ?? '#'}
-              onClick={() => {
-                trackEvent(AnalyticsEvent.SafeExitClick, AnalyticsTools.Umami);
-              }}
-              aria-label={
-                appConfig.header.safeExit.target === '_blank'
-                  ? `${appConfig.header.safeExit?.text}${NEW_TAB_WARNING}`
-                  : appConfig.header.safeExit?.text
-              }
+          <li key={SAFE_EXIT_KEY}>
+            <SafeExitLink
               className={cn(
                 buttonVariants({ variant: 'outline' }),
                 'flex items-center gap-1',
+                v2 && QUICK_EXIT_CLASSNAME,
               )}
-            >
-              {appConfig.header.safeExit?.text}
-              <LogOut className="size-4" aria-hidden="true" />
-              {appConfig.header.safeExit.target === '_blank' && (
-                <span className="sr-only">{NEW_TAB_WARNING}</span>
-              )}
-            </Link>
+            />
           </li>
         ) : null,
       ].filter(Boolean),
@@ -329,8 +345,10 @@ export function Header() {
       appConfig.featureFlags.showFeedbackButtonGlobal,
       newLayoutEnabled,
       t,
-      favoritesButtonLabel,
+      myStuffButton,
+      v2,
       showPrintableDirectoriesLink,
+      showGuidesLink,
       feedbackButtonLabel,
       getAriaCurrent,
       session.status,
@@ -341,12 +359,33 @@ export function Header() {
     ],
   );
 
+  const mobileSitemap = v2
+    ? sitemap.map((item) =>
+        (item as { key?: string } | null)?.key === SAFE_EXIT_KEY ? (
+          <li key={SAFE_EXIT_KEY} className="sr-only focus-within:not-sr-only">
+            <SafeExitLink
+              className={cn(
+                buttonVariants({ variant: 'outline' }),
+                'flex items-center gap-1',
+                QUICK_EXIT_CLASSNAME,
+              )}
+            />
+          </li>
+        ) : (
+          item
+        ),
+      )
+    : sitemap;
+
   return (
     <header
       id={HEADER_ID}
       className={cn(
         'z-[3] px-3 print:hidden',
         appConfig.header?.position === 'sticky' && 'sticky top-0',
+        PHONE_LOGO_BAR_STAYS
+          ? 'max-md:[html[data-search-stuck]_&]:sticky max-md:[html[data-search-stuck]_&]:top-0 max-md:[html[data-search-stuck]_&]:z-40 max-md:[html[data-search-stuck]_&]:mb-[38px] max-md:[html[data-search-stuck]_&]:h-[39px] max-md:[html[data-search-stuck]_&]:overflow-hidden'
+          : 'max-md:[html[data-search-stuck]_&]:static',
         newLayoutEnabled
           ? 'py-[18px] lg:p-8'
           : 'border-b bg-white/95 shadow-xs backdrop-blur supports-[backdrop-filter]:bg-white/85',
@@ -354,7 +393,13 @@ export function Header() {
     >
       <div
         className={cn(
-          'relative flex h-[104px] items-center justify-between gap-16 px-4 py-2 sm:gap-4 sm:px-6 sm:py-3',
+          v2
+            ? cn(
+                'relative flex h-[76px] items-center justify-between gap-16 px-4 py-1.5 sm:gap-4 sm:px-6 sm:py-2',
+                PHONE_LOGO_BAR_STAYS &&
+                  'max-md:[html[data-search-stuck]_&]:h-[38px] max-md:[html[data-search-stuck]_&]:py-0',
+              )
+            : 'relative flex h-[104px] items-center justify-between gap-16 px-4 py-2 sm:gap-4 sm:px-6 sm:py-3',
           newLayoutEnabled &&
             'from-header-start to-header-end rounded-xl bg-gradient-to-r',
         )}
@@ -394,17 +439,17 @@ export function Header() {
           id={HEADER_MOBILE_ID}
           className="flex w-full flex-1 justify-end xl:hidden"
         >
-          <Sheet open={opened} onOpenChange={toggle}>
+          <Sheet open={opened} onOpenChange={setOpened}>
             <SheetTrigger
               aria-label="Toggle navigation menu"
-              className="focus-visible:ring-ring rounded-md focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+              className="focus-visible:ring-ring rounded-md transition-opacity hover:opacity-70 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
             >
               <AlignJustifyIcon
                 className={cn('size-8', newLayoutEnabled && 'text-white')}
                 aria-hidden="true"
               />
             </SheetTrigger>
-            <SheetContent side="left">
+            <SheetContent side={v2 ? 'right' : 'left'}>
               <SheetHeader>
                 <SheetTitle>
                   <Link
@@ -431,9 +476,14 @@ export function Header() {
                 >
                   Skip to content
                 </a>
-                <ul className="flex flex-col items-stretch gap-2 pt-4 [&>li>a]:h-11 [&>li>a]:w-full [&>li>a]:justify-start [&>li>a]:px-4 [&>li>a]:text-sm [&>li>a[aria-current=page]]:border-primary [&>li>a[aria-current=page]]:bg-primary/5 [&>li>button]:h-11 [&>li>button]:w-full [&>li>button]:justify-start [&>li>button]:px-4 [&>li>button]:text-sm">
-                  {sitemap}
+                <ul className="flex flex-col items-stretch gap-2 pt-4 [&>li>a]:h-11 [&>li>a]:w-full [&>li>a]:justify-start [&>li>a]:px-4 [&>li>a]:text-sm [&>li>a[aria-current=page]]:border-primary [&>li>a[aria-current=page]]:bg-primary/5 [&>li>button]:h-11 [&>li>button]:w-full [&>li>button]:justify-start [&>li>button[role=combobox]]:justify-between [&>li>button]:px-4 [&>li>button]:text-sm">
+                  {mobileSitemap}
                 </ul>
+                <div
+                  ref={setMenuToolsHost}
+                  className="mt-4 flex flex-wrap gap-2 border-t pt-4 empty:hidden print:hidden"
+                  data-testid="menu-tools"
+                />
               </nav>
             </SheetContent>
           </Sheet>

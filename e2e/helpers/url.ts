@@ -17,6 +17,18 @@ export function isSearchResultsListUrl(url: URL): boolean {
 }
 
 /**
+ * True once a typed search is submitted: the results list (v1 and v2) or the
+ * v2 guided page `/find` carrying the query.
+ */
+export function isSearchSubmittedUrl(url: URL): boolean {
+  const segments = url.pathname.replace(/\/+$/, '').split('/').filter(Boolean);
+  return (
+    isSearchResultsListUrl(url) ||
+    (segments.at(-1) === 'find' && url.searchParams.has('query'))
+  );
+}
+
+/**
  * True when the URL is a search resource detail route:
  * `.../search/{uuid}` (no query string required).
  */
@@ -59,9 +71,8 @@ export async function expectPageUrl(
 /**
  * The number at the end of `text`, e.g. `1-25 of 10,000+` → 10000.
  *
- * - A trailing `+` is allowed: tenants with "Show all results on the map"
- *   cap the list total at `MAP_PINS_LIMIT` and render `10,000+`
- *   (`ResultTotal`).
+ * - A trailing `+` is allowed: the list total is capped at
+ *   `MAP_PINS_LIMIT` and renders `10,000+` (`ResultTotal`).
  * - Thousands separators may be `,` (en), `.` (es) or a (narrow) no-break
  *   space, depending on the locale `toLocaleString()` formats with.
  *

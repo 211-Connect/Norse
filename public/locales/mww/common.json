@@ -6,7 +6,8 @@
     "my_stuff": "Kuv cov khoom",
     "search": "Tshawb Nrhiav",
     "report": "Xa Cov Lus Qhia",
-    "printable_directories": "Cov Ntawv Teev Npe Luam Tawm"
+    "printable_directories": "Cov Ntawv Teev Npe Luam Tawm",
+    "guides": "Cov Lus Qhia"
   },
   "favorites": {
     "added_to_list": "Ntxiv rau daim ntawv teev npe",
@@ -346,6 +347,7 @@
   "map": {
     "controls_label": "Daim ntawv qhia zoom",
     "zoom_in": "Zoom rau hauv",
-    "zoom_out": "Zoom tawm"
+    "zoom_out": "Zoom tawm",
+    "loading_area": "Tab tom thauj thaj chaw…"
   }
 }

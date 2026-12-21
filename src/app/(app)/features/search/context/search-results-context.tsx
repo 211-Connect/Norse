@@ -3,6 +3,8 @@
 import { PropsWithChildren, createContext, useContext } from 'react';
 
 import { type ResultType } from '@/app/(app)/shared/store/results';
+
+import { type SearchPin } from '../utils/map-pins';
 import { type SortOption } from '@/app/(app)/shared/utils/getSortOption';
 import { type FiltersMap } from '@/types/search';
 import { isValidCoordinate } from '@/utils/isValidCoordinate';
@@ -26,6 +28,13 @@ export type SearchResultsData = {
    * or null to map only the current page's `results`.
    */
   pinsQuery: string | null;
+  /**
+   * Every result's pin when the search response carried them (v2 `include_pins`):
+   * undefined when it had none (read failed, older API, placeholder data):
+   * the map then fetches them with `pinsQuery`.
+   */
+  pins?: SearchPin[];
+  isLoadingResults?: boolean;
   /** 1-based page of `results`. */
   currentPage: number;
   filters: FiltersMap;
@@ -38,11 +47,13 @@ export type SearchResultsData = {
   /**
    * The searchId of the search these results came from (Norse-API's `x-search-id`, or Norse's own on a
    * cache hit). Result clicks, page changes and refinements put it in the `nav-from` cookie
-   * (docs/nav-from.md). Undefined while Norse does not know it (ISS-2927): then no cookie is set.
+   * (docs/nav-from.md). Undefined when unknown: then no cookie is set.
    */
   searchId?: string;
   /** Miles past `region`'s outline the server searched; 0 for "Area only". */
   regionMiles: number;
+  /** A point search's radius in miles, drawn around `coordinates`; 0 for "Any" and area searches. */
+  pointMiles?: number;
 };
 
 export type SearchResultsContextValue = SearchResultsData & {

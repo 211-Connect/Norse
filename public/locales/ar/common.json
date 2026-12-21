@@ -6,7 +6,8 @@
     "my_stuff": "أشيائي",
     "search": "بحث",
     "report": "إرسال ملاحظات",
-    "printable_directories": "أدلة قابلة للطباعة"
+    "printable_directories": "أدلة قابلة للطباعة",
+    "guides": "الأدلة"
   },
   "favorites": {
     "added_to_list": "تمت الإضافة إلى القائمة",
@@ -66,8 +67,12 @@
     "ai_confirm": "يتأكد",
     "ai_show_more_categories": "عرض المزيد من الفئات",
     "ai_validation_select_or_skip": "اختر خيارًا واحدًا على الأقل أو تخطَّ هذه الخطوة.",
+    "ai_option_results_count_zero": "لا توجد موارد ذات صلة",
     "ai_option_results_count_one": "{{count}} مورد ذو صلة",
-    "ai_option_results_count_other": "{{count}} موارد ذات صلة",
+    "ai_option_results_count_two": "موردان ذوا صلة",
+    "ai_option_results_count_few": "{{count}} موارد ذات صلة",
+    "ai_option_results_count_many": "{{count}} موردًا ذا صلة",
+    "ai_option_results_count_other": "{{count}} مورد ذي صلة",
     "organizations": "المنظمات"
   },
   "call_to_action": {
@@ -181,10 +186,18 @@
     "next": "التالي",
     "go_to": "انتقل إلى"
   },
+  "filter_results_count_zero": "لا توجد نتائج",
   "filter_results_count_one": "{{count}} نتيجة",
+  "filter_results_count_two": "نتيجتان",
+  "filter_results_count_few": "{{count}} نتائج",
+  "filter_results_count_many": "{{count}} نتيجة",
   "filter_results_count_other": "{{count}} نتيجة",
   "autocomplete": {
+    "results_available_zero": "لا توجد نتائج متاحة",
     "results_available_one": "{{count}} نتيجة متاحة",
+    "results_available_two": "نتيجتان متاحتان",
+    "results_available_few": "{{count}} نتائج متاحة",
+    "results_available_many": "{{count}} نتيجة متاحة",
     "results_available_other": "{{count}} نتيجة متاحة",
     "no_results": "لا توجد نتائج",
     "loading": "جارٍ تحميل الاقتراحات…"
@@ -346,6 +359,7 @@
   "map": {
     "controls_label": "تكبير الخريطة",
     "zoom_in": "تكبير الصورة",
-    "zoom_out": "تصغير العرض"
+    "zoom_out": "تصغير العرض",
+    "loading_area": "جارٍ تحميل المنطقة…"
   }
 }

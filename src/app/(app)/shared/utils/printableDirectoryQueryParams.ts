@@ -11,7 +11,10 @@ import type { FindResourcesQuery } from '../services/search-service';
  * `npm run generate:api-sdk` picks it up.
  */
 export type QuerySourceParams = SearchQueryApiDto &
-  Pick<FindResourcesQuery, 'location'> & { organization_id?: string };
+  Pick<FindResourcesQuery, 'location'> & {
+    organization_id?: string;
+    town?: 'off';
+  };
 
 /**
  * The search params a query source stores: only the search keys, with
@@ -30,21 +33,24 @@ export function toQuerySourceParams(
 
   if (rawParams.coords) {
     params.coords = String(rawParams.coords);
+  }
 
-    // With an area the radius is miles past its outline, capped; "Area
-    // only" is stored as 0 so the source overrides the directory's default
-    // radius like it overrides its location (docs/area-search.md).
-    if (isRegionId(rawParams.region)) {
-      params.region = rawParams.region;
-      params.distance =
-        areaDistance(rawParams.distance as string | number) ?? 0;
-    } else if (rawParams.distance) {
-      params.distance = Number(rawParams.distance);
-    }
+  // With an area the radius is miles past its outline, capped; "Area
+  // only" is stored as 0 so the source overrides the directory's default
+  // radius like it overrides its location (docs/area-search.md).
+  if (isRegionId(rawParams.region)) {
+    params.region = rawParams.region;
+    params.distance = areaDistance(rawParams.distance as string | number) ?? 0;
+  } else if (rawParams.coords && rawParams.distance) {
+    params.distance = Number(rawParams.distance);
+  }
 
-    if (rawParams.location) {
-      params.location = String(rawParams.location);
-    }
+  if ((params.coords || params.region) && rawParams.location) {
+    params.location = String(rawParams.location);
+  }
+
+  if (rawParams.town === 'off') {
+    params.town = 'off';
   }
 
   if (rawParams.filters && typeof rawParams.filters === 'object') {

@@ -1,13 +1,17 @@
 'use client';
 
-import { type TFunction } from 'i18next';
 import { useAtomValue } from 'jotai';
-import { CSSProperties, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ErrorBoundary } from '@/app/(app)/features/error/components/error-boundary';
 import { MapErrorFallback } from '@/app/(app)/shared/components/map/map-error-fallback';
-import { type MarkerDef } from '@/app/(app)/shared/components/map/map-shared';
+import {
+  FRAME_RESULT_COUNT,
+  type MarkerDef,
+  toCirclePolygon,
+} from '@/app/(app)/shared/components/map/map-shared';
 import { MapRenderer } from '@/app/(app)/shared/components/map/map-renderer';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import { HEADER_ID } from '@/app/(app)/shared/lib/constants';
@@ -18,6 +22,8 @@ import {
 } from '@/app/(app)/shared/lib/utils';
 import { type ResultType } from '@/app/(app)/shared/store/results';
 import { userCoordinatesAtom } from '@/app/(app)/shared/store/search';
+import { isRegionId } from '@/types/areaSearch';
+import { isValidCoordinate } from '@/utils/isValidCoordinate';
 
 import { useSearchResults } from '../context/search-results-context';
 import {
@@ -26,12 +32,28 @@ import {
   groupPinsBySite,
   omitPagePins,
 } from '../utils/map-pins';
+import { useGrantedDeviceLocation } from '../hooks/useGrantedDeviceLocation';
 import { useRegionArea } from '../hooks/useRegionArea';
+import {
+  activeNeedTabAtom,
+  needTabSwitchingAtom,
+  visibleCardIdsAtom,
+} from '../v2/need-tab-state';
 import { useSearchPins } from '../hooks/useSearchPins';
+import { searchPointOf } from '../utils/fold-miles';
+import { CARD_PARAM, VIEW_PARAM } from '../v2/url-view-state';
+import { useAddLocationAt } from '../hooks/useAddLocationAt';
 import { MapLegend } from './map-legend';
-import { MapPopup, MapSitePopup } from './map-popup';
+import { PinCard } from './pin-card';
 
 const NO_PINS: SearchPin[] = [];
+
+const renderPinCard = (cardId: string, onLeave: () => void) => (
+  <PinCard key={cardId} cardId={cardId} onLeave={onLeave} />
+);
+
+/** About 100 m: a searched point this close to the device is the device. */
+const SAME_PLACE_MILES = 0.062;
 
 const toPin = (result: ResultType): SearchPin => ({
   id: result._id,
@@ -41,68 +63,67 @@ const toPin = (result: ResultType): SearchPin => ({
   coordinates: result?.location?.coordinates as Coords | undefined,
 });
 
-/**
- * A site's marker. Its popup is built when it opens (`getPopup`) for circles,
- * which can be 10,000, and up front (`popup`) for the page's few pins.
- */
-const toMarker = (
-  site: PinSite,
-  userCoords: number[] | null | undefined,
-  t: TFunction,
-  {
-    listIds,
-    isLazy = false,
-  }: {
-    /** Ids of the list's current page, which a shared address's popup marks. */
-    listIds?: ReadonlySet<string>;
-    isLazy?: boolean;
-  } = {},
-): MarkerDef => {
+/** A site's marker: its hover label lists each service name, one under the other. */
+const toMarker = (site: PinSite): MarkerDef => {
   const [first] = site;
-  const { coordinates } = first;
-
-  const buildPopup = () => {
-    const distance =
-      coordinates && userCoords?.length === 2
-        ? distanceBetweenCoordsInMiles(userCoords as Coords, coordinates)
-        : undefined;
-
-    return site.length === 1 ? (
-      <MapPopup
-        distance={distance}
-        id={first.resourceId ?? ''}
-        name={first.name ?? ''}
-        address={first.address} // TODO: Add Waiver
-      />
-    ) : (
-      <MapSitePopup site={site} distance={distance} listIds={listIds} />
-    );
-  };
+  const names = site.flatMap((pin) => (pin.name ? [pin.name] : []));
 
   return {
     id: first.id,
-    coordinates,
-    label:
-      site.length === 1
-        ? (first.name ?? undefined)
-        : t('map_site_title', {
-            count: site.length,
-            defaultValue: '{{count}} resources at this location',
-          }),
+    coordinates: first.coordinates,
+    label: names.join('\n') || undefined,
     ...(site.length > 1 && { count: site.length }),
-    ...(isLazy ? { getPopup: buildPopup } : { popup: buildPopup() }),
   };
 };
 
-export function MapContainer() {
+export function MapContainer({
+  phoneView = false,
+  className,
+}: {
+  phoneView?: boolean;
+  className?: string;
+}) {
   const appConfig = useAppConfig();
   const [headerHeight, setHeaderHeight] = useState(0);
+  const mapRef = useRef<HTMLDivElement>(null);
 
-  const { t, i18n } = useTranslation('page-search');
-  const { results, totalResults, pinsQuery, region, regionMiles } =
-    useSearchResults();
-  const regionArea = useRegionArea(region, i18n.language, String(regionMiles));
+  const { i18n } = useTranslation('page-search');
+  const {
+    results,
+    totalResults,
+    pinsQuery,
+    region,
+    regionMiles,
+    coordinates: searchCoordinates,
+    pointMiles = 0,
+    isLoadingResults,
+  } = useSearchResults();
+  const isAreaSearch = isRegionId(region);
+  const {
+    area: regionArea,
+    isError: isRegionAreaError,
+    isLoading: isLoadingArea,
+  } = useRegionArea(region, i18n.language, String(regionMiles));
+  // Until the outline arrives the map waits, so it moves once. If it fails,
+  // the results frame the view.
+  const awaitSearchArea = isAreaSearch && !regionArea && !isRegionAreaError;
   const searchArea = regionArea?.geometry;
+  const visibleIds = useAtomValue(visibleCardIdsAtom);
+  const isSwitchingTab = useAtomValue(needTabSwitchingAtom);
+  const activeTab = useAtomValue(activeNeedTabAtom);
+  const { pagePins, cardOfPin } = useMemo(() => {
+    const pagePins: SearchPin[] = [];
+    const cardOfPin = new Map<string, string>();
+    for (const result of results) {
+      if (visibleIds && !visibleIds.has(result._id)) continue;
+      pagePins.push(toPin(result));
+      for (const follower of result.followers ?? []) {
+        pagePins.push(toPin(follower));
+        cardOfPin.set(follower._id, result._id);
+      }
+    }
+    return { pagePins, cardOfPin };
+  }, [results, visibleIds]);
   // Only the radius the results were searched with: a stale one while the
   // next loads would misdescribe them.
   const searchReach =
@@ -110,11 +131,73 @@ export function MapContainer() {
       ? regionArea.reach.geometry
       : undefined;
   // When the page holds every result, the pins could add nothing to it.
-  const isWholeSearchOnPage = totalResults <= results.length;
+  const isWholeSearchOnPage =
+    visibleIds !== null || totalResults <= pagePins.length;
   const { pins, isLoading: isLoadingPins } = useSearchPins(
     isWholeSearchOnPage ? null : pinsQuery,
   );
-  const coords = useAtomValue(userCoordinatesAtom);
+  const userCoords = useAtomValue(userCoordinatesAtom);
+  const onAddLocation = useAddLocationAt();
+  const v2 = appConfig.featureFlags.enableV2Api;
+  const urlParams = useSearchParams();
+  const urlCoords = urlParams?.get('coords');
+  const townSearch = Boolean(region || (v2 && urlParams?.get('region')));
+  const typedPoint = useMemo(
+    () => (v2 && !region ? searchPointOf(urlCoords) : null),
+    [v2, region, urlCoords],
+  );
+  const framePerson = v2 && !townSearch ? (typedPoint ?? userCoords) : null;
+  const frameKey = useMemo(() => {
+    const params = new URLSearchParams(urlParams?.toString());
+    // How the search is looked at does not make it another search.
+    params.delete(VIEW_PARAM);
+    params.delete(CARD_PARAM);
+    if (pinsQuery) params.delete('page');
+    params.set('need_tab', activeTab);
+    return params.toString();
+  }, [urlParams, pinsQuery, activeTab]);
+  const framePoints = useMemo(
+    () =>
+      results
+        .filter((result) => !visibleIds || visibleIds.has(result._id))
+        .slice(0, FRAME_RESULT_COUNT)
+        .flatMap((result) => {
+          const coordinates = result.location?.coordinates;
+          return coordinates ? [coordinates as Coords] : [];
+        }),
+    [results, visibleIds],
+  );
+  const frameReady =
+    !isLoadingResults && !isLoadingPins && !isLoadingArea && !isSwitchingTab;
+  const deviceLocation = useGrantedDeviceLocation();
+
+  // An area search shows its outline, and neither point.
+  const userLocation = townSearch ? null : deviceLocation;
+  const searchPoint = v2 ? typedPoint : searchCoordinates;
+  const searchLat = searchPoint?.[1];
+  const searchLng = searchPoint?.[0];
+  const searchLocation = useMemo((): [number, number] | null => {
+    const point: [number, number] = [searchLng ?? NaN, searchLat ?? NaN];
+    if (townSearch || !isValidCoordinate(point)) return null;
+    // "Use my location" searches from the device: one dot, not two.
+    if (
+      userLocation &&
+      distanceBetweenCoordsInMiles(point, userLocation) < SAME_PLACE_MILES
+    ) {
+      return null;
+    }
+    return point;
+  }, [townSearch, searchLat, searchLng, userLocation]);
+
+  // A point search with a radius outlines it, as an area search its Region.
+  const radiusMiles = townSearch ? 0 : pointMiles;
+  const searchRadius = useMemo(() => {
+    const point: [number, number] = [searchLng ?? NaN, searchLat ?? NaN];
+    if (radiusMiles <= 0 || !isValidCoordinate(point)) return undefined;
+    return toCirclePolygon(point, radiusMiles);
+  }, [radiusMiles, searchLat, searchLng]);
+  const mapArea = searchArea ?? searchRadius;
+  const mapAreaKind = searchArea ? 'region' : 'radius';
 
   useEffect(() => {
     const header = document.getElementById(HEADER_ID);
@@ -123,12 +206,14 @@ export function MapContainer() {
     }
   }, []);
 
-  const pagePins = useMemo(() => results.map(toPin), [results]);
-
   // Memoize to prevent unecessary map re-renders
   const pageMarkers = useMemo(
-    () => pagePins.map((pin) => toMarker([pin], coords, t)),
-    [coords, pagePins, t],
+    () =>
+      pagePins.map((pin) => ({
+        ...toMarker([pin]),
+        ...(cardOfPin.has(pin.id) && { cardId: cardOfPin.get(pin.id) }),
+      })),
+    [cardOfPin, pagePins],
   );
 
   // With the flag on, the page's results are circles from the first render;
@@ -142,11 +227,19 @@ export function MapContainer() {
     return groupPinsBySite([
       ...pagePins,
       ...omitPagePins(pins ?? NO_PINS, pagePins),
-    ]).map((site) => ({
-      ...toMarker(site, coords, t, { listIds: onPage, isLazy: true }),
-      inList: onPage.has(site[0].id),
-    }));
-  }, [coords, pagePins, pins, pinsQuery, t]);
+    ]).map((site) => {
+      const cardId = cardOfPin.get(site[0].id);
+      return {
+        ...toMarker(site),
+        memberIds: site.map((pin) => cardOfPin.get(pin.id) ?? pin.id),
+        labelCardIds: site
+          .filter((pin) => pin.name)
+          .map((pin) => cardOfPin.get(pin.id) ?? pin.id),
+        inList: onPage.has(site[0].id),
+        ...(cardId && { cardId }),
+      };
+    });
+  }, [cardOfPin, pagePins, pins, pinsQuery]);
 
   // The legend explains only what the map shows.
   const legendRows = useMemo(
@@ -168,9 +261,13 @@ export function MapContainer() {
 
   return (
     <div
+      ref={mapRef}
       className={cn(
         'order-last h-[320px] w-full p-[10px] lg:sticky lg:top-[105px] lg:h-[var(--search-map-height)] lg:flex-1',
         appConfig.newLayout?.enabled && 'xl:top-[144px]',
+        phoneView && 'max-md:h-full max-md:p-0',
+        v2 && 'lg:static lg:h-full',
+        className,
       )}
       style={
         {
@@ -178,7 +275,12 @@ export function MapContainer() {
         } as CSSProperties
       }
     >
-      <div className="relative h-full w-full rounded-lg">
+      <div
+        className={cn(
+          'relative h-full w-full rounded-lg',
+          phoneView && 'phone-map',
+        )}
+      >
         {/* A map that fails never costs the reader the list. It first drops
             what the flag added, then falls back to a message. */}
         <ErrorBoundary
@@ -192,9 +294,16 @@ export function MapContainer() {
             >
               <MapRenderer
                 markers={pageMarkers}
-                searchArea={searchArea}
+                searchArea={mapArea}
+                searchAreaKind={mapAreaKind}
                 searchReach={searchReach}
-                hideUserLocation={Boolean(region)}
+                usersLocation={userLocation}
+                disableUserLocation
+                searchLocation={searchLocation}
+                awaitSearchArea={awaitSearchArea}
+                framePerson={framePerson}
+                fitCentral={v2}
+                isV2={v2}
               />
             </ErrorBoundary>
           }
@@ -202,19 +311,38 @@ export function MapContainer() {
           <MapRenderer
             markers={mapMarkers}
             points={mapPoints ?? undefined}
-            searchArea={searchArea}
+            searchArea={mapArea}
+            searchAreaKind={mapAreaKind}
             searchReach={searchReach}
-            hideUserLocation={Boolean(region)}
+            usersLocation={userLocation}
+            disableUserLocation
+            searchLocation={searchLocation}
+            awaitSearchArea={awaitSearchArea}
+            framePerson={framePerson}
+            fitCentral={v2}
+            isV2={v2}
+            {...(v2 && { frameKey, frameReady, framePoints })}
+            {...(v2 && phoneView && { renderPinCard })}
+            {...(v2 && { onAddLocation })}
           />
-          {((mapPoints && mapPoints.length > 0) || regionArea) && (
+          {((mapPoints && mapPoints.length > 0) ||
+            regionArea ||
+            searchRadius ||
+            userLocation ||
+            searchLocation) && (
             <MapLegend
+              v2={v2}
               rows={legendRows}
-              showUserLocation={
-                Boolean(mapPoints?.length) && coords?.length === 2 && !region
-              }
+              locations={{
+                user: Boolean(userLocation),
+                search: Boolean(searchLocation),
+                // As on the map: dots among circles, pins among pins.
+                shape: mapPoints ? 'dot' : 'pin',
+              }}
               isLoadingPins={isLoadingPins}
               searchAreaName={regionArea?.name}
               searchReachMiles={searchReach ? regionMiles : undefined}
+              searchRadiusMiles={searchRadius ? radiusMiles : undefined}
             />
           )}
         </ErrorBoundary>

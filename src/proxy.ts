@@ -23,6 +23,7 @@ import { repeatedLocaleMiddleware } from './middlewares/repeatedLocaleMiddleware
 import { LOCALE_COOKIE, localeCookieOptions } from './lib/locale-cookie';
 import { keepLocaleCookieForDocumentNavigations } from './middlewares/localeCookieMiddleware';
 import { searchLinkCorrectionMiddleware } from './middlewares/searchLinkCorrectionMiddleware';
+import { markClientNavigation } from './lib/client-navigation';
 import { finishNavFrom, takeNavFrom } from './middlewares/navFromMiddleware';
 import {
   analyticsRequestContextOf,
@@ -37,10 +38,11 @@ import { trackDependency } from './lib/telemetry/dependency';
 import { minuteLimitResponse } from './lib/load-shed/minute-limit';
 import { rememberTenant } from './lib/load-shed/tenant-registry';
 import { recordPageRequest } from './lib/telemetry/arcjet';
+import { pageRouteGroup } from './lib/telemetry/page-route';
+import { devAccessGateResponse } from './lib/dev-access/gate';
 import {
   ARCJET_SIGNALS_CSP,
   clientHeaderNamesOf,
-  routeOfPath,
   setClientRequestHeaders,
 } from './lib/arcjet/request';
 
@@ -413,6 +415,12 @@ export async function proxy(request: NextRequest) {
   const repeatedLocale = repeatedLocaleMiddleware(request);
   if (repeatedLocale) return repeatedLocale;
 
+  // Dev access gate (docs/dev-access-gate.md): on a deployment with
+  // `DEV_ACCESS_GATE_SECRET`, no page renders without an emailed code. Before
+  // the tenant lookup, so it needs no CMS call and holds when the CMS is down.
+  const devAccessGate = devAccessGateResponse(request);
+  if (devAccessGate) return devAccessGate;
+
   if (request.method === 'POST' && request.url.includes('/[locale]')) {
     edgeLog('warn', 'potentially_malicious_request_blocked', {
       url: request.url,
@@ -601,7 +609,7 @@ export async function proxy(request: NextRequest) {
     returning,
     search: request.nextUrl.search,
   });
-  recordPageRequest(host, routeOfPath(pathname), returning);
+  recordPageRequest(host, pageRouteGroup(pathname), returning);
 
   if (
     tenantConfig?.auth?.requiresLogin &&
@@ -645,6 +653,7 @@ export async function proxy(request: NextRequest) {
   // the first render and the Norse-API calls use the one the cookie gets.
   const { sessionId, minted: sessionIdMinted } = ensureSessionId(request);
 
+  markClientNavigation(request);
   // Before i18nRouter, which copies the request headers for the page (docs/nav-from.md).
   const navFrom = takeNavFrom(request);
   // Surface, utm_source and referring site for the Norse-API calls (docs/analytics-context-headers.md).

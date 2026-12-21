@@ -6,9 +6,11 @@ import dynamic from 'next/dynamic';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import { userCoordinatesAtom } from '@/app/(app)/shared/store/search';
 
+/** v1 and v2 search each have their own map, so a change to one can't reach the other. */
 const renderers = {
   mapbox: dynamic(() => import('./mapbox/map').then((mod) => mod.Map)),
   maplibre: dynamic(() => import('./maplibre/map').then((mod) => mod.Map)),
+  maplibreV1: dynamic(() => import('./maplibre-v1/map').then((mod) => mod.Map)),
 };
 
 export interface MarkerDef {
@@ -25,69 +27,81 @@ export interface ServiceAreaGeoJSON {
 }
 
 type MapRendererProps = {
+  onAddLocation?: (coordinates: [number, number]) => void;
   markers?: MarkerDef[]; // made optional; component will default to []
   serviceArea?: ServiceAreaGeoJSON;
-  usersLocation?: [number, number];
+  /** The visitor's device, green. Omitted: the one the search dialog read. */
+  usersLocation?: [number, number] | null;
+  /** Leave the device out of the fit. */
   disableUserLocation?: boolean;
+  /** The point searched from, yellow: shown and fitted. */
+  searchLocation?: [number, number] | null;
   center?: [number, number];
   zoom?: number;
   /** Small circles for what `markers` leaves out. Only the maplibre adapter, the one in use, draws them. */
   points?: MarkerDef[];
-  /** Outline of the searched area; the user's pin is hidden with it. */
+  /** Outline of the searched area. */
   searchArea?: ServiceAreaGeoJSON;
+  /** A Region's outline (blue) or a point search's radius circle (yellow). */
+  searchAreaKind?: 'region' | 'radius';
   /** The searched area grown by the radius, drawn lighter under it. */
   searchReach?: ServiceAreaGeoJSON;
-  /** An area search: no user pin, even before its outline has loaded. */
-  hideUserLocation?: boolean;
+  /** An area search whose outline is still loading: the view waits for it. */
+  awaitSearchArea?: boolean;
+  /** Where the person searches from: with `framePoints`, the view is framed around it. */
+  framePerson?: number[] | null;
+  fitCentral?: boolean;
+  isV2?: boolean;
+  frameKey?: string;
+  frameReady?: boolean;
+  framePoints?: [number, number][];
+  renderPinCard?: (cardId: string, onLeave: () => void) => React.ReactNode;
 };
-
-const NO_LOCATION: [number, number][] = [];
 
 const MapRenderer = (props: MapRendererProps) => {
   const appConfig = useAppConfig();
-  const adapterName = 'maplibre';
-  const Map = renderers[adapterName];
-  const userCoords = useAtomValue(userCoordinatesAtom);
+  const v2 = appConfig.featureFlags.enableV2Api;
+  const dialogCoords = useAtomValue(userCoordinatesAtom);
+  const usersLocation =
+    props.usersLocation !== undefined
+      ? props.usersLocation
+      : dialogCoords.length === 2
+        ? (dialogCoords as [number, number])
+        : null;
 
-  if (!Map) {
-    return (
-      <div
-        id="map-container"
-        className="flex h-full w-full items-center justify-center"
-      >
-        <div className="rounded-md bg-white p-6 shadow-md">
-          <h3 className="mb-2 text-lg font-medium text-red-600">
-            Map Adapter Error
-          </h3>
-          <p className="text-gray-600">
-            The requested map adapter &apos;{adapterName}&apos; is not
-            available.
-          </p>
-        </div>
-      </div>
-    );
-  }
+  const shared = {
+    center: appConfig.search.map.center,
+    zoom: appConfig.search.map.zoom,
+    markers: props.markers ?? [],
+    serviceArea: props.serviceArea,
+    usersLocation,
+    disableUserLocation: props.disableUserLocation,
+    searchLocation: props.searchLocation,
+    awaitSearchArea: props.awaitSearchArea,
+    points: props.points,
+    searchArea: props.searchArea,
+    searchAreaKind: props.searchAreaKind,
+    searchReach: props.searchReach,
+  };
 
-  const markers = props.markers ?? [];
   return (
     <div id="map-container" className="h-full w-full">
       <div className="relative h-full w-full">
-        <Map
-          center={appConfig.search.map.center}
-          zoom={appConfig.search.map.zoom}
-          markers={markers}
-          serviceArea={props.serviceArea}
-          // An area search shows the area, not the point it was picked from.
-          usersLocation={
-            props.searchArea || props.hideUserLocation
-              ? NO_LOCATION
-              : userCoords
-          }
-          disableUserLocation={props.disableUserLocation}
-          points={props.points}
-          searchArea={props.searchArea}
-          searchReach={props.searchReach}
-        />
+        {v2 ? (
+          <renderers.maplibre
+            {...shared}
+            fitCentral={props.fitCentral}
+            isV2={props.isV2}
+            frameKey={props.frameKey}
+            frameReady={props.frameReady}
+            framePoints={props.framePoints}
+            renderPinCard={props.renderPinCard}
+            framePerson={props.framePerson}
+            onAddLocation={props.onAddLocation}
+          />
+        ) : (
+          <renderers.maplibreV1 {...shared} />
+        )}
       </div>
     </div>
   );

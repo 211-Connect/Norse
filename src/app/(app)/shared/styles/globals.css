@@ -6,7 +6,7 @@
 }
 
 .users-location-marker path {
-  fill: theme(colors.yellow.500);
+  fill: theme(colors.green.600);
 }
 
 a:not(:has(> button:only-child)):not([class*='bg-']):not(.border) {
@@ -14,6 +14,10 @@ a:not(:has(> button:only-child)):not([class*='bg-']):not(.border) {
   text-decoration-thickness: 1px;
   text-underline-offset: 0.2em;
   transition: text-decoration-color 150ms ease;
+}
+
+a:not(:has(> button:only-child)):not([class*='bg-']):not(.border):hover {
+  text-decoration-thickness: 2px;
 }
 
 .reactour__popover.home-tour-popover {
@@ -138,6 +142,12 @@ a:not(:has(> button:only-child)):not([class*='bg-']):not(.border) {
   p {
     text-wrap: pretty;
   }
+  /* Tailwind resets buttons to the arrow; a `cursor-*` class still wins. */
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  summary {
+    cursor: pointer;
+  }
 }
 
 /* Every hover lift, press and entrance rests for people who ask for less motion. */
@@ -162,4 +172,54 @@ a:not(:has(> button:only-child)):not([class*='bg-']):not(.border) {
   list-style-type: decimal;
   padding-left: 1.5rem;
   margin: 0.5rem 0;
+}
+
+@utility scroll-visible {
+  &::-webkit-scrollbar {
+    width: 0.625rem;
+  }
+  &::-webkit-scrollbar-track {
+    background: hsl(var(--border));
+    border-radius: 9999px;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: hsl(0 0% 45%);
+    border-radius: 9999px;
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(0 0% 45%) hsl(var(--border));
+  }
+}
+
+html {
+  interpolate-size: allow-keywords;
+}
+
+/* The searched point on the map, yellow beside the visitor's green. */
+.search-location-marker path {
+  fill: theme(colors.yellow.500);
+}
+
+/* Location dots among result circles: larger, white-ringed, with a soft halo,
+   so neither reads as a result. */
+.location-dot {
+  width: 18px;
+  height: 18px;
+  border: 2px solid #ffffff;
+  border-radius: 9999px;
+}
+
+.location-dot-user {
+  background-color: theme(colors.green.600);
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.2),
+    0 0 0 5px rgb(22 163 74 / 0.25);
+}
+
+.location-dot-search {
+  background-color: theme(colors.yellow.400);
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.2),
+    0 0 0 5px rgb(250 204 21 / 0.3);
 }

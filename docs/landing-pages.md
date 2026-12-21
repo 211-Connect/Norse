@@ -13,7 +13,7 @@ sitemaps so search engines find it.
 | Region list endpoint (Norse-API) | ISS-2859 |
 | Collections and CMS bridge | ISS-2860 |
 | Generation job | ISS-2861 |
-| Warm-up and count job, count report | ISS-2862 |
+| Count job, count report | ISS-2862 |
 | Tenant → SEO tab | ISS-2863 |
 | Landing Pages tab, flag and region picker | ISS-2295 |
 | Topics | ISS-2864 |
@@ -57,11 +57,18 @@ Each tenant has its own Resource Directory.
   changes** and **Recount results**. Apply changes is disabled while the
   form has unsaved edits, because it works from the saved settings.
   Recount results queues a fresh count of the tenant's live pages (see
-  Warm-up and count job); it is disabled while a run or a count is waiting
+  Count job); it is disabled while a run or a count is waiting
   or running, and the card shows "Counting results…" until it ends.
 - Regions (`RegionPickerField` on the `landingPages.regions` JSON field): a
   state › county › city tree.
 - Topics: the `landing-page-topics` records.
+- Languages for search engines (`IndexedLocalesField` on
+  `landingPages.indexedLocales`, a multiselect of the tenant's enabled
+  locales; super-admins and support edit it): the locales search engines are
+  pointed to. A selected locale the tenant later turns off stays selected
+  until it is removed. Default English; empty means the tenant's default
+  locale (`indexedLandingLocales`, exposed as
+  `appConfig.landingPages.indexedLocales`). See Languages for search engines.
 - Coverage (a collapsible section): the two coverage minimums (super-admins
   and support edit them; tenant admins see them read-only) with a live
   impact line, and the coverage email (tenant admins edit it). See Coverage.
@@ -112,7 +119,9 @@ until it does.
   `tests/landing-pages-region-selection.test.ts`. A ticked region the index
   later drops stays selected, and its pages stay live: the picker lists it
   apart, under "No longer in the regions index", ticked, so it can be
-  unticked (`missingRegions`).
+  unticked (`missingRegions`). A list saved outside the picker with
+  counties or cities but no entry for their state still shows that state
+  (`selectedStates`); the next edit of the state adds the entry.
 
 The tab's admin calls are custom endpoints on the `landing-pages` collection
 (`src/payload/endpoints/landingPages.ts`). Each takes `tenantId` and allows
@@ -289,7 +298,7 @@ an admin can turn any page `off`. The count can change how a live page is
 shown (indexed, `noindex` or redirected to a bigger area) when the tenant
 sets coverage minimums; see Coverage.
 
-The preview does not count results: new pages are counted by the warm-up
+The preview does not count results: new pages are counted by the count job
 that follows the run. To find thin pages, sort the page list by **Results**
 or read the coverage email.
 
@@ -308,7 +317,7 @@ as `updated_at`, not `now()` (the transaction's start, before the lock wait
 and the write): a Payload edit committed meanwhile could otherwise carry a
 later time and hide the run from the cache version. With `topicId` in
 its input it writes only that topic's moved URLs and redirects (no new or
-retired pages, no warm-up); a slug save and the translation job use that, and
+retired pages, no count); a slug save and the translation job use that, and
 `getLandingGenerationStatus` ignores those runs. Every writer (Apply changes, a topic's address update,
 coverage) runs through `withTenantLock` (`services/landingPagesDb.ts`): a
 transaction that takes an advisory lock on the tenant
@@ -493,14 +502,20 @@ to add coordinates (an area search needs none).
   `src/payload/services/landingPages.ts`), uncached: the slug by its unique
   `(tenant, locale, path)` index, the page by id (read once, shared by every
   step), then three reads in parallel (the topic, the page's current slugs,
-  the topic's live pages in the state plus its state pages), and one read of
-  those pages' current slugs. Queries select only the columns they use.
-  About 6–9 ms locally for state, county and city pages; the result is then
-  cached for a day.
+  the topic's live pages in the state plus its state pages, with those
+  pages' current slugs). Queries select only the columns they use. About
+  6–9 ms locally for state, county and city pages; the result is then
+  cached for a day. The state's pages with their slugs (`nearby`, the
+  "other regions" links) are the same for every page of a topic and state,
+  so the CMS caches them once for all of them (`landing_nearby`, see
+  Caching): a crawler walking a state's pages reads them once, not once per
+  page.
 - **Metadata:** title and description from the copy; canonical pointing to
   itself on the canonical host (`appConfig.canonicalHost`, else the request
-  host); hreflang for every locale the page has plus `x-default` (the
-  default locale), from `landingAlternates` (`lib/seo.ts`).
+  host); hreflang for every locale the page has among the languages for
+  search engines, plus `x-default` (the default locale, when it is one of
+  them), from `landingAlternates` (`lib/seo.ts`). In any other locale the
+  page is `noindex, nofollow` with no hreflang (`landingMetadata`).
 - **Header** (`LandingHeader`, above the results list): breadcrumbs Home ›
   Topic › State › County › City, the H1 and the intro. The breadcrumbs are
   also a schema.org `BreadcrumbList` (`breadcrumbJsonLd`). The topic crumb
@@ -512,7 +527,7 @@ to add coordinates (an area search needs none).
   its cache keys. From there it is the `/search` pipeline:
   `liftSearchRequest` → `toFindResourcesQuery` → `withAreaSettings` →
   `findResources`, then `SearchResultsProvider` and `SearchPageShell`, with
-  map pins as on `/search`. The warm-up job builds the search the same way.
+  map pins as on `/search`. The count job builds the search the same way.
   `?page=n` paginates, and each page has its own canonical (`?page=n`). A
   page past the last one (`?page=9999`) is a 404, so an empty page is never
   indexed; when the search itself fails, the page renders with no results
@@ -571,7 +586,8 @@ to the locale's own (307).
   cities) too.
 - **SEO:** H1 and breadcrumbs (Home › topic, also as `BreadcrumbList`),
   title `{topic} | {brand}`, a canonical pointing to itself, hreflang to the
-  topic's slug in each locale, `noindex, follow` when refined. The hub is
+  topic's slug in each of the languages for search engines, `noindex,
+  follow` when refined, `noindex, nofollow` in another locale. The hub is
   not in the sitemaps; the pages' breadcrumbs link to it.
 - **Analytics:** none of its own; searches from it are ordinary search
   events.
@@ -583,6 +599,26 @@ The page labels (Home, the area headings) are in
 
 Home page topic cards are unchanged; they still open `/search`.
 
+## Languages for search engines
+
+Landing pages exist in every locale the tenant has on, which multiplies the
+URLs crawlers fetch. **Languages for search engines**
+(`landingPages.indexedLocales` on the Landing Pages tab; super-admins and
+support) picks the locales search engines are pointed to. Default English;
+empty means the tenant's default locale. It applies to:
+
+- the XML sitemap: URLs and `hreflang` alternates of those locales only;
+- the pages', hubs' and HTML sitemaps' `hreflang`: those locales only;
+- the HTML sitemap: indexable in those locales; in another locale it lists a
+  selected locale's pages with `noindex, follow`;
+- landing pages and hubs in another locale: `noindex, nofollow`, no
+  `hreflang`. They still work for visitors (the language switcher).
+
+It is read from the app config (`appConfig.landingPages.indexedLocales`),
+so a change reaches pages and sitemaps with the config cache, without moving
+the landing-pages version. Crawlers drop already-known URLs of other
+locales gradually, as they see the `noindex`.
+
 ## Sitemaps
 
 **XML.** `/sitemap.xml` is a sitemap index pointing to
@@ -590,10 +626,11 @@ Home page topic cards are unchanged; they still open `/search`.
 (`src/app/sitemap.xml/route.ts`, `src/app/sitemaps/[file]/route.ts`,
 builders in `features/landing-pages/lib/xmlSitemap.ts`).
 
-- One URL per listed page and locale (pages coverage hides are left out).
-  Each lists every locale version of its page
-  as an `xhtml:link rel="alternate" hreflang` entry, plus `x-default` (the
-  default locale's version).
+- One URL per listed page and locale among the languages for search engines
+  (pages coverage hides are left out). Each lists those locale versions of
+  its page as an `xhtml:link rel="alternate" hreflang` entry, plus
+  `x-default` (the default locale's version, when the default locale is one
+  of them).
 - `lastmod` is the later of the page's and its current slugs' `updatedAt`:
   slug or copy changes, never changing results. Each file in the index has
   the latest `lastmod` of its URLs.
@@ -607,31 +644,39 @@ builders in `features/landing-pages/lib/xmlSitemap.ts`).
   ([resource-sitemap.md](resource-sitemap.md)), after the landing files. Those
   do not need the landing-pages flag, so a host with resource files and no
   landing pages still serves `/sitemap.xml`, listing only them.
+- Between them, `/sitemaps/guides-{n}.xml`: the ready-made guide pages
+  ([guides.md](guides.md#guide-pages)), in the same languages for search
+  engines. They need the guides flag, not the landing-pages one.
 - `robots.txt` adds a `Sitemap:` line when the host serves an index.
 - Built per request from the cached page list (`landing_sitemap`, see
-  Caching), with `Cache-Control: public, max-age=600`.
+  Caching), with `Cache-Control: public, max-age=21600` (six hours: they
+  change only on Apply changes, an admin edit or the nightly resource
+  refresh).
 
 **HTML.** `/sitemap` in each locale (`[locale]/(rest)/sitemap/page.tsx`,
 tree in `lib/htmlSitemap.ts`). This page is how crawlers and people find the
 landing pages, and links between the landing pages lead to the rest.
 
-- **Footer link** on every page while the flag is on and the Tenant is not
-  `noindex`. Its label is `footer.sitemap` in `common.json`, not the CMS
+- **Footer link** on every page while the flag (or printable guides,
+  whose pages close the sitemap: [guides.md](guides.md#guide-pages)) is on
+  and the Tenant is not `noindex`. Its label is `footer.sitemap` in `common.json`, not the CMS
   footer menu.
-- **Layout:** one collapsible section (`<details>`) per topic, A–Z. Each
-  section lists its states, then counties A–Z with their cities indented
-  under them. Collapsed sections stay in the HTML, so crawlers see every
-  link. A state without a page is a heading without a link. Cities whose
-  county has no page come last.
+- **Layout:** each topic, A–Z, as a heading over its places, every link
+  visible (no collapsed sections): its states, then counties A–Z with their
+  cities indented under them, as on a topic's own sitemap page. A state
+  without a page is a heading without a link. Cities whose county has no
+  page come last.
 - **Size:** past 2,000 links in a locale (`HTML_SITEMAP_LINK_LIMIT`),
   `/sitemap` lists the topics only, and each topic gets
   `/sitemap/{topic-slug}`. Those pages always exist, but they are only
   linked once the page splits.
-- **SEO:** indexable, with a canonical pointing to itself and hreflang to
-  the locales that have pages (topic pages: the topic's slug in each
-  locale).
-- **A locale without pages** lists the default locale's pages, so the footer
-  link never leads to a 404. That variant is `noindex, follow`.
+- **SEO:** indexable in the languages for search engines, with a canonical
+  pointing to itself and hreflang to those of them that have pages (topic
+  pages: the topic's slug in each).
+- **Another locale, or one without pages,** lists the pages of a language
+  for search engines (the default locale first, else the default locale's
+  pages), so the footer link never leads to a 404. That variant is
+  `noindex, follow`.
 - **404** when the host serves no landing pages or has none at all.
 - **Data:** built from the cached page list (`landing_sitemap`, see Caching).
 - Metadata only ever adds `noindex`. A deployment that blocks crawlers keeps
@@ -656,61 +701,75 @@ sitemap lists all that topic's pages: about 12,000 links in the test.
 | Resolved page | Redis + memory | `landing_page:<tenant>:<locale>:<hash of version and path>` | 1 day; a new version is a new key |
 | Live pages per locale (hub, sitemaps) | Redis + memory | `landing_sitemap:<tenant>:<hash of version>` | 1 day; a new version is a new key |
 | Topic slugs ever used, per locale, with their topic (unknown-path check, old hub slugs) | Redis + memory | `landing_topic_slugs:<tenant>:<hash of version>` | 1 day; a new version is a new key |
-| Landing-page search results | Redis | `search_results:…` (shared builder) | 24 h, refreshed by the warm-up job |
-| Landing-page map pins | Redis | `search_pins:…` | 24 h, refreshed by the warm-up job |
-| XML and HTML sitemaps | built per request from the page list above | | XML: HTTP `max-age` 10 min |
+| A topic's live pages in a state, with their paths in a locale (the "other regions" links, read by the CMS when it resolves a page) | Redis + memory, in the CMS | `landing_nearby:<tenant>:<locale>:<hash of version, topic, state>` | 1 day; a new version is a new key |
+| Landing-page search results | Redis | `search_results:…` (shared builder) | 24 h, written by the page (the count job reads them but never writes) |
+| Landing-page map pins | not written (read only, like other pins) | `search_pins:…` | |
+| XML and HTML sitemaps | built per request from the page list above | | XML: HTTP `max-age` 6 h |
 | Region lists for the picker | Redis | state, type | 1 day |
 
 The HTML of a page is not cached by a CDN, because a page served from the CDN
 would skip the Arcjet check. New memory caches need a `MEMORY_CACHE_LIMITS`
 entry ([caching.md](caching.md)).
 
-## Warm-up and count job
+**When the CMS fails.** The version is asked from the CMS once a minute per
+instance. If that fails, the last known one is used (`withLastKnownVersion`,
+`server/landing-data.ts`; kept in memory and in Redis as
+`landing_version_last:<tenant>` for a day), so every page, sitemap and topic
+list already in Redis keeps working, and the CMS is asked again a minute
+later. A page not in Redis yet still needs the CMS and answers a 500, which
+crawlers retry. This covers an outage of up to about an hour: the app config
+and tenant every page needs are cached for an hour, and once they expire all
+pages fail until the CMS is back.
+
+## Count job
 
 `warmLandingPages` (`src/payload/jobs/warmLandingPages.ts`, service
 `src/payload/services/landingPagesWarmup.ts`) runs in the CMS process on the
-`landingPages` queue:
+`landingPages` queue. It counts results for coverage; it no longer warms the
+search cache (warming a seventh of the pages each night saved few searches,
+since a cached search lasts 24 hours, and cost one search per page).
 
 - **When:** nightly at 03:30 for every tenant with the flag on, and for one
   tenant after each generation run (Apply changes queues it) or when an
   admin presses **Recount results**. Norse-API has no import-finished signal
   (the data is published by Dagster), so there is no automatic run after an
   import: Recount results is how to pick up new resources before the night.
-- **What:** for every live page it builds the page's search with
+- **Which pages** (`pagesToCount`, `features/landing-pages/lib/recount.ts`,
+  tested in `tests/landing-pages-warmup.test.ts`): every count is a search
+  on Norse-API and Elasticsearch, which serve visitors too, so a run counts
+  only what it needs.
+
+  | Run | Pages counted | Search |
+  | --- | --- | --- |
+  | Nightly | a slice per tenant: every page never counted, then the pages counted longest ago, up to `1 / LANDING_RECOUNT_DAYS` of the tenant's live pages (default 7: each page again within a week, about the same load every night) | a visitor's cached search when there is one |
+  | After Apply changes | only pages never counted; the others keep their stored count | a visitor's cached search when there is one |
+  | Recount results | every live page | always a fresh search |
+
+- **What:** for each page it builds the page's search with
   `landingSearch` (`features/landing-pages/server/landing-search.ts`), the one
-  builder the route uses too, in the tenant's default locale. Then it runs
-  the first page of results and, when the tenant shows every result on the
-  map, the pins search. Both are written to the keys the page reads
-  (`search_results:…`, `search_pins:…`) with `refresh` (no read first) and a
-  24 h TTL (`LANDING_SEARCH_TTL`); the page itself also caches its searches
-  for 24 h. Both pass `landing: true`, so the first page with no filters is
-  written even for a text topic, which other searches never write
-  ([caching.md](caching.md#which-searches-are-written-to-redis)). Then it warms each topic's hub (the topic with no region), the
-  slowest search: tens of seconds uncached for WA211, against well under a
-  second for a city. Other locales and later pages of results are not
-  warmed, so a page's first visit in another locale waits for the search
-  (locally, about 4 s for a city and 25 s for a state).
-- **Load:** 10 pages at a time (`WARMUP_CONCURRENCY`). Each page runs its search and then its
-  pins search, so a run keeps at most 10 requests on Norse-API and
-  Elasticsearch, which serve visitors too. Tenants run one after another.
-  At about 300 ms a search, 30,000 pages take about half an hour.
+  builder the route uses too, in the tenant's default locale, and runs its
+  first page of results. It reads the key the page reads
+  (`search_results:…`) but never writes it (`cacheWrite: false` on
+  `findResources`). The page writes its own searches for 24 h
+  (`LANDING_SEARCH_TTL`); a page's first visit of the day runs its search.
+- **Load:** `LANDING_WARMUP_CONCURRENCY` pages at a time (default 10), one
+  search each, so a run keeps at most that many requests on Norse-API and
+  Elasticsearch. Tenants run one after another. At about 300 ms a search,
+  30,000 pages take about half an hour at 10; the nightly slice is a
+  seventh of that by default.
 - **Count:** `resultCount` and `countedAt` are written straight to `lp_pages`,
   not through Payload. A Payload update would bump `updatedAt`, which would
   move the sitemap `lastmod` and the cache version every night. Counts never
   change a page's status or copy. After counting, the job stores the pages'
-  coverage decisions (`updateLandingCoverage`, see Coverage).
-- **After Apply changes** it runs with `cached: true`: it reads the cached
-  searches instead of refreshing them, so only new pages and pages whose
-  cache expired reach the search; the others are counted from Redis.
-  **Recount results** runs with `cached: false`, like the nightly run: every
-  page's search runs again. It is queued only when none of the tenant's
-  count runs is waiting or running (`queueLandingRecount`), so pressing it
-  twice runs one count.
+  coverage decisions (`updateLandingCoverage`, see Coverage) from the stored
+  counts of every live page, counted in this run or before.
+- **Recount results** is queued only when none of the tenant's count runs
+  is waiting or running (`queueLandingRecount`), so pressing it twice runs
+  one count.
 - **Failures:** a failing page is logged (`Landing page warm-up failed`) and
-  skipped (`Landing hub warm-up failed` for a hub); the run goes on. The
-  output has `tenants`, `pages`, `warmed`, `zeroResults`, `failed` and
-  `hubs`.
-- Warm-up searches are not counted in the search metrics.
+  skipped; the run goes on. The output has `tenants`, `pages` (counted in
+  this run), `warmed` (counted), `zeroResults` and `failed`.
+- Count searches are not counted in the search metrics.
 
 The page list shows **Results** and **Counted** as sortable columns. **0
 results** above the list filters it to `resultCount = 0` (it shows in
@@ -721,8 +780,8 @@ summary card shows when pages were last counted.
 
 Pages with few results can be kept out of search engines, and visitors of
 city and county pages with too few results can be sent to a bigger area.
-Both follow the stored result count (`resultCount`, see Warm-up and count
-job), never a count taken on the request.
+Both follow the stored result count (`resultCount`, see Count job), never
+a count taken on the request.
 
 **Settings** (Landing Pages tab → Coverage; super-admins and support edit
 them, tenant admins see them read-only):
@@ -767,10 +826,15 @@ tested in `tests/landing-pages-coverage.test.ts`), per live page:
 (`src/payload/services/landingPagesCoverage.ts`) computes every live page's
 decision and writes the changed ones (`visibility`, `coverage_target_id`,
 `coverage_hops`) with a new `updated_at`, which moves the version, so pages,
-sitemaps and the hub follow within a minute. It takes the tenant's
-generation lock. It runs:
+sitemaps and the hub follow within a minute. After the nightly count it
+leaves `updated_at` alone (`touch: false`): moving the version would throw
+away every cached page, "other regions" list and sitemap of the tenant each
+night, so those decisions reach them when the entries expire (a day at
+most) or at the next real change. It takes the tenant's generation lock. It
+runs:
 
-- after each warm-up run (new counts);
+- after each count run (new counts; Recount results and the count after
+  Apply changes move the version);
 - after each generation run (revived pages may carry an old decision; new
   pages start listed);
 - when a minimum is saved (`updateLandingCoverageAfterChange` on Resource

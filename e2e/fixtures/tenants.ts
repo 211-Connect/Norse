@@ -93,6 +93,13 @@ export type TenantFixture = {
   baseUrl: Record<TenantEnv, string>;
   /** Whether AI classification search is enabled, per environment. */
   aiSearchEnabled: Record<TenantEnv, boolean>;
+  /**
+   * Whether the site runs v2 search (the `enableV2Api` flag of the site
+   * config), per environment. Specs switch on this field, so a run does not
+   * depend on a live read. `site-version.spec.ts` fails when it differs from
+   * the live site: change the field in the same PR that turns v2 on or off.
+   */
+  version2Enabled: Record<TenantEnv, boolean>;
   /** Only set for tenants/environments with AI search enabled - see `AiScenarioQueries`. */
   aiScenarioQueries?: AiScenarioQueries;
   /**
@@ -126,14 +133,6 @@ export type TenantFixture = {
    */
   organization?: { id: string; name: string; city?: string };
   /**
-   * Set only for tenants/environments with "Show all results on the map"
-   * (`showAllResultsOnMap`) on, per environment. `resultTotal` is the
-   * `#result-total` text an empty search shows, e.g. `1-100 of 10,000+`: the
-   * page size and the total (capped at 10,000) with the flag on. The
-   * `map-pins` spec skips where it is missing.
-   */
-  mapPins?: Partial<Record<TenantEnv, { resultTotal: string }>>;
-  /**
    * Set only where SEO landing pages are on (docs/landing-pages.md), per
    * environment. `topicSlug` is the English slug of a topic whose state,
    * county and city pages are listed in the HTML sitemap (`/sitemap/<slug>`)
@@ -144,6 +143,14 @@ export type TenantFixture = {
   landingPages?: Partial<
     Record<TenantEnv, { topicSlug: string; state: string }>
   >;
+  /**
+   * Set only where printable guides are on (docs/guides.md), per
+   * environment, with at least one published guide. `onHome` is whether the
+   * home page shows the guides section (Guides tab → Home page placement is
+   * not "Hidden"). The `guides` project skips where it is missing; guides
+   * and areas are found on the live Guides page.
+   */
+  guides?: Partial<Record<TenantEnv, { onHome: boolean }>>;
   /** Area search picks; see `AreaSearchFixture`. */
   areaSearch: AreaSearchFixture;
   /**
@@ -178,6 +185,7 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
       prod: 'https://mn.gov/adresources',
     },
     aiSearchEnabled: { dev: false, prod: false },
+    version2Enabled: { dev: false, prod: false },
     // Prod is unenforced on the MBOA app, but mn.gov puts its own bot wall
     // (ShieldSquare) in front, which the e2e bypass does not get through.
     arcjetEnforced: { dev: false, prod: false },
@@ -225,7 +233,8 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
       prod: 'https://search.wa211.org',
     },
     cmsBaseUrl: { dev: 'https://dev-cms.c211.io' },
-    aiSearchEnabled: { dev: true, prod: false },
+    aiSearchEnabled: { dev: true, prod: true },
+    version2Enabled: { dev: true, prod: false },
     arcjetEnforced: { dev: false, prod: false },
     aiScenarioQueries: {
       direct: "I'm hungry",
@@ -241,12 +250,10 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
       id: '9152452b-4df5-5d35-aa80-29f8294e9cf9',
       name: 'Northwest Harvest',
     },
-    mapPins: {
-      dev: { resultTotal: '1-100 of 10,000+' },
-      prod: { resultTotal: '1-100 of 10,000' },
-    },
     // Every topic-card subtopic, the 39 counties and about 30 cities.
     landingPages: { dev: { topicSlug: 'food-pantries-banks', state: 'WA' } },
+    // The starter guides (docs/guides.md), with ready-made areas.
+    guides: { dev: { onHome: true } },
     areaSearch: {
       state: {
         typed: 'Washington',
@@ -292,6 +299,7 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
       prod: 'https://search.211virginia.org',
     },
     aiSearchEnabled: { dev: true, prod: false },
+    version2Enabled: { dev: true, prod: false },
     arcjetEnforced: { dev: false, prod: true },
     aiScenarioQueries: {
       direct: "I'm hungry",
@@ -300,6 +308,8 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
     },
     hasFacets: false,
     directResourceId: 'd87e8f4e-9995-546d-b57a-f38cde595304',
+    // The flag is on for VA, but the organizations index has no VA entries
+    // (checked 2026-12-18), so there is no organization to search for yet.
     organizationSearchEnabled: { dev: false, prod: false },
     areaSearch: {
       state: {
@@ -323,7 +333,7 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
       address: {
         typed: '900 E Broad St, Richmond',
         suggestion:
-          '900 East Broad Street, Richmond, Virginia 23298, United States',
+          '900 East Broad Street, Richmond, Virginia 23219, United States',
       },
     },
   },
@@ -338,6 +348,7 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
       prod: 'https://search.pa211.org',
     },
     aiSearchEnabled: { dev: false, prod: false },
+    version2Enabled: { dev: false, prod: false },
     arcjetEnforced: { dev: false, prod: true },
     hasFacets: true,
     directResourceId: 'aa3e3bb5-b065-5996-9019-e52b75b9a8e8',
@@ -379,6 +390,7 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
       prod: 'https://search.211arizona.org',
     },
     aiSearchEnabled: { dev: false, prod: false },
+    version2Enabled: { dev: false, prod: false },
     arcjetEnforced: { dev: false, prod: true },
     hasFacets: false,
     directResourceId: '0470d494-2311-5dd5-b3d7-584371f872af',
@@ -420,6 +432,7 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
       prod: 'https://search.211santacruzcounty.org',
     },
     aiSearchEnabled: { dev: true, prod: true },
+    version2Enabled: { dev: false, prod: false },
     arcjetEnforced: { dev: false, prod: true },
     aiScenarioQueries: {
       direct: "I'm hungry",
@@ -430,9 +443,9 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
     directResourceId: '21d6b142-6dde-57dd-bbbf-e65139c6ff99',
     organizationSearchEnabled: { dev: true, prod: true },
     organization: {
-      id: 'acc5576b-b1ff-5cd6-ad7f-befff6912601',
+      id: 'a5694ea2-cfa6-5934-9040-7ab1c7f6c357',
       name: 'COMMUNITY BRIDGES',
-      city: 'Watsonville',
+      city: 'Felton',
     },
     areaSearch: {
       state: {
@@ -471,14 +484,15 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
       prod: 'https://search.211dupage.gov',
     },
     aiSearchEnabled: { dev: false, prod: false },
+    version2Enabled: { dev: true, prod: false },
     arcjetEnforced: { dev: false, prod: true },
     hasFacets: false,
     directResourceId: '041a0d9f-d907-5f9d-a7bf-76854c7afbbf',
     organizationSearchEnabled: { dev: true, prod: true },
     organization: {
-      id: 'd37a6453-e5b4-56a9-ba6f-22e7e7c7b2f6',
+      id: '88fdf92d-06d3-50bc-81c7-64c3b2218ae5',
       name: 'Interfaith Food Pantry',
-      city: 'Warrenville',
+      city: 'Carol Stream',
     },
     areaSearch: {
       state: {
@@ -566,6 +580,10 @@ export function isAiSearchEnabledForCurrentTenant(): boolean {
   return tenant.aiSearchEnabled[getCurrentTenantEnv()];
 }
 
+export function isV2SearchEnabledForCurrentTenant(): boolean {
+  return getCurrentTenant().version2Enabled[getCurrentTenantEnv()];
+}
+
 export function hasFacetsForCurrentTenant(): boolean {
   return getCurrentTenant().hasFacets;
 }
@@ -605,16 +623,16 @@ export function getRequiredOrganizationFixture(): {
   return tenant.organization;
 }
 
-/** The map-pins fixture for the current tenant and environment, if the flag is on there. */
-export function getMapPinsFixtureForCurrentTenant():
-  { resultTotal: string } | undefined {
-  return getCurrentTenant().mapPins?.[getCurrentTenantEnv()];
-}
-
 /** The landing-pages fixture for the current tenant and environment, if they are on there. */
 export function getLandingPagesFixtureForCurrentTenant():
   { topicSlug: string; state: string } | undefined {
   return getCurrentTenant().landingPages?.[getCurrentTenantEnv()];
+}
+
+/** The guides fixture for the current tenant and environment, if guides are on there. */
+export function getGuidesFixtureForCurrentTenant():
+  { onHome: boolean } | undefined {
+  return getCurrentTenant().guides?.[getCurrentTenantEnv()];
 }
 
 /** Whether Arcjet enforces (403) on the current tenant's host; see `arcjetEnforced`. */
@@ -625,4 +643,38 @@ export function isArcjetEnforcedForCurrentTenant(): boolean {
 export function isOrganizationSearchEnabledForCurrentTenant(): boolean {
   const tenant = getCurrentTenant();
   return tenant.organizationSearchEnabled[getCurrentTenantEnv()];
+}
+
+/**
+ * The tenant's public site (the directory), for projects whose base URL is
+ * something else (the CMS): `E2E_BASE_URL`, else the fixture's base URL when
+ * a tenant or environment is selected, else localhost (same rule as
+ * `playwright.config.ts`).
+ */
+export function getPublicBaseUrl(): string {
+  if (process.env.E2E_BASE_URL) return process.env.E2E_BASE_URL;
+  if (process.env.E2E_TENANT_KEY || process.env.E2E_TENANT_ENV) {
+    return getBaseUrlForCurrentTenant();
+  }
+  return 'http://localhost:3000';
+}
+
+/**
+ * Whether the public site asks for an emailed code before every page
+ * (docs/dev-access-gate.md): every dev deployment does
+ * (`DEV_ACCESS_GATE_SECRET`), production and a local server do not.
+ * `E2E_DEV_ACCESS_GATE=1|0` overrides, e.g. for a local server run with the
+ * secret.
+ */
+export function isDevAccessGateExpected(): boolean {
+  const override = process.env.E2E_DEV_ACCESS_GATE?.trim().toLowerCase();
+  if (override === '1' || override === 'true') return true;
+  if (override === '0' || override === 'false') return false;
+  if (getCurrentTenantEnv() !== 'dev') return false;
+  const { hostname } = new URL(getPublicBaseUrl());
+  return !(
+    hostname === 'localhost' ||
+    hostname === '127.0.0.1' ||
+    hostname.endsWith('.localhost')
+  );
 }

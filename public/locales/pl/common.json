@@ -6,7 +6,8 @@
     "my_stuff": "Moje rzeczy",
     "search": "Szukaj",
     "report": "Prześlij opinię",
-    "printable_directories": "Katalogi do druku"
+    "printable_directories": "Katalogi do druku",
+    "guides": "Przewodniki"
   },
   "favorites": {
     "added_to_list": "Dodano do listy",
@@ -67,7 +68,9 @@
     "ai_show_more_categories": "Pokaż więcej kategorii",
     "ai_validation_select_or_skip": "Wybierz co najmniej jedną opcję lub pomiń.",
     "ai_option_results_count_one": "{{count}} powiązany zasób",
-    "ai_option_results_count_other": "{{count}} powiązane zasoby",
+    "ai_option_results_count_few": "{{count}} powiązane zasoby",
+    "ai_option_results_count_many": "{{count}} powiązanych zasobów",
+    "ai_option_results_count_other": "{{count}} powiązanego zasobu",
     "organizations": "Organizacje"
   },
   "call_to_action": {
@@ -182,10 +185,14 @@
     "go_to": "Idź do"
   },
   "filter_results_count_one": "{{count}} wynik",
-  "filter_results_count_other": "{{count}} wyników",
+  "filter_results_count_few": "{{count}} wyniki",
+  "filter_results_count_many": "{{count}} wyników",
+  "filter_results_count_other": "{{count}} wyniku",
   "autocomplete": {
-    "results_available_one": "{{count}} dostępnych wyników",
-    "results_available_other": "{{count}} dostępnych wyników",
+    "results_available_one": "Dostępny {{count}} wynik",
+    "results_available_few": "Dostępne {{count}} wyniki",
+    "results_available_many": "Dostępnych {{count}} wyników",
+    "results_available_other": "Dostępne {{count}} wyniku",
     "no_results": "Brak wyników",
     "loading": "Ładowanie sugestii…"
   },
@@ -346,6 +353,7 @@
   "map": {
     "controls_label": "Powiększenie mapy",
     "zoom_in": "Powiększ",
-    "zoom_out": "Oddal"
+    "zoom_out": "Oddal",
+    "loading_area": "Ładowanie obszaru…"
   }
 }

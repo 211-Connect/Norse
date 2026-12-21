@@ -6,6 +6,20 @@ import { cache } from 'react';
 
 import { SearchPageShell } from '@/app/(app)/features/search/components/search-page-shell';
 import { SearchResultsProvider } from '@/app/(app)/features/search/context/search-results-context';
+import { isClientNavigationRequest } from '@/lib/client-navigation';
+import { isV2Enabled } from '@/app/(app)/features/search/v2/enabled';
+import { V2SeedProvider } from '@/app/(app)/features/search/v2/use-v2-search';
+import { v2Results } from '@/app/(app)/features/search/v2/v2-results';
+import type { V2Seed } from '@/app/(app)/features/search/v2/v2-seed';
+import { fetchV2Server } from '@/app/(app)/features/search/v2/v2-server';
+import { withAppLabel } from '@/app/(app)/features/search/utils/v2-query-text';
+import {
+  serverPlaceMissing,
+  serverSearch,
+  serverSearchPlan,
+  v2ServerCall,
+} from '@/app/(app)/features/search/v2/v2-server-plan';
+import { V2ResultsBridge } from '@/app/(app)/features/search/components/v2-results-bridge';
 import { ResultsEvents } from '@/app/(app)/features/search/components/results-events';
 import { DEFAULT_SEARCH_CARD_LAYOUT } from '@/app/(app)/features/search/types/card-layout-config';
 import { PageWrapper } from '@/app/(app)/shared/components/page-wrapper';
@@ -25,12 +39,18 @@ import { createLogger } from '@/lib/logger';
 import { type FiltersMap } from '@/types/search';
 
 import {
+  serializeSearchUrl,
   toFindResourcesQuery,
   type RawSearchParams,
 } from '@/app/(app)/features/search/intent';
+import { landingOrigin } from '@/app/(app)/features/landing-pages/server/landing-page-data';
 import { handleLegacyDeepLinks } from '@/app/(app)/features/search/utils/handleLegacyDeepLinks';
+import { taxonomyCanonicalSearch } from '@/app/(app)/features/search/utils/taxonomyCanonical';
 import { liftSearchRequest } from '@/app/(app)/features/search/utils/liftSearchRequest';
-import { navigateToSearchWithCoords } from '@/app/(app)/features/search/utils';
+import {
+  navigateToPlaceRegion,
+  navigateToSearchWithCoords,
+} from '@/app/(app)/features/search/utils';
 import { withAreaSettings } from '@/app/(app)/features/search/utils/withAreaSettings';
 import { getPrintableDirectoryContextParams } from '@/app/(app)/shared/utils/printableDirectorySearchContext';
 
@@ -46,7 +66,13 @@ const getPageData = cache(async function (
   const appConfig = await getAppConfigWithoutHost(locale);
 
   const { intent, envelope } = liftSearchRequest(rawParams);
-  const searchQuery = withAreaSettings(toFindResourcesQuery(intent), appConfig);
+  const searchQuery = withAppLabel(
+    withAreaSettings(
+      toFindResourcesQuery(intent, { v2: appConfig.featureFlags.enableV2Api }),
+      appConfig,
+    ),
+    appConfig.featureFlags.enableV2Api === true,
+  );
   const widgetId = (
     Array.isArray(rawParams.widgetId)
       ? rawParams.widgetId[0]
@@ -61,6 +87,22 @@ const getPageData = cache(async function (
       appConfig.tenantId,
       searchQuery,
       rawParams,
+      appConfig.search.map.center,
+    );
+  }
+
+  if (
+    appConfig.featureFlags.enableV2Api === true &&
+    searchQuery.location &&
+    searchQuery.coordinates &&
+    !searchQuery.region
+  ) {
+    await navigateToPlaceRegion(
+      locale,
+      appConfig.tenantId,
+      searchQuery,
+      rawParams,
+      appConfig.search.map.center,
     );
   }
 
@@ -75,43 +117,66 @@ const getPageData = cache(async function (
   });
 
   const limit = appConfig.search.resultsLimit;
-  const { showAllResultsOnMap, searchEngine } = appConfig.search;
+  const { searchEngine } = appConfig.search;
   const requestedPage =
-    envelope.page !== undefined ? parseInt(envelope.page) || 1 : 1;
-  const page = showAllResultsOnMap
-    ? Math.min(requestedPage, lastPageWithinPinLimit(limit))
-    : requestedPage;
+    envelope.page !== undefined ? Math.max(parseInt(envelope.page) || 1, 1) : 1;
+  const page = Math.min(requestedPage, lastPageWithinPinLimit(limit));
 
   // The map fetches its pins once the list is on screen, so they never delay it.
   // The dialog that opens over a clarify URL hides the map, so nobody would see them.
-  const pinsQuery =
-    showAllResultsOnMap && !clarify?.autoOpenDialog
-      ? toPinsQuery(searchQuery, locale, searchEngine)
-      : null;
+  const pinsQuery = clarify?.autoOpenDialog
+    ? null
+    : toPinsQuery(searchQuery, locale, searchEngine);
 
   let results: ResultType[] = [];
   let totalResults = 0;
   let filters: FiltersMap = {};
+  let searchId: string | undefined;
 
-  const searchResult = await findResources(
-    searchQuery,
-    locale,
-    page,
-    limit,
-    appConfig.tenantId,
-    appConfig.search.searchEngine,
-    { navFrom },
-  );
+  const plan = serverSearchPlan(appConfig, rawParams);
+  const { callString, incoming } = v2ServerCall(rawParams, limit);
+  const outcome = await serverSearch({
+    plan,
+    isClientNavigation: isClientNavigationRequest(await headers()),
+    placeMissing: serverPlaceMissing(appConfig, rawParams),
+    runV2: () =>
+      fetchV2Server(incoming, appConfig.tenantId, locale, appConfig.search),
+    runV1: () =>
+      findResources(
+        searchQuery,
+        locale,
+        page,
+        limit,
+        appConfig.tenantId,
+        appConfig.search.searchEngine,
+        { navFrom, cacheHitEvent: { widgetId } },
+      ),
+  });
 
-  if (!searchResult) {
-    log.warn(
-      { locale, page, limit, tenantId: appConfig.tenantId },
-      'Search returned no result object; defaulting to empty results',
-    );
-  } else {
-    results = searchResult.results as ResultType[];
-    totalResults = searchResult.totalResults;
-    filters = searchResult.filters;
+  let v2Seed: V2Seed | undefined;
+  const v2 = outcome.v2 ? v2Results(outcome.v2, [], locale) : null;
+  if (outcome.v2 && v2) {
+    results = v2.results;
+    totalResults = v2.totalResults;
+    v2Seed = {
+      tenantId: appConfig.tenantId,
+      callString,
+      data: outcome.v2,
+      fetchedAt: Date.now(),
+    };
+  } else if (outcome.engine === 'v1') {
+    const searchResult = outcome.v1;
+    if (!searchResult) {
+      log.warn(
+        { locale, page, limit, tenantId: appConfig.tenantId },
+        'Search returned no result object; defaulting to empty results',
+      );
+    } else {
+      results = searchResult.results as ResultType[];
+      totalResults = searchResult.totalResults;
+      filters = searchResult.filters;
+      searchId = searchResult.searchId;
+    }
   }
 
   const { resources, t } = await initTranslations(
@@ -128,6 +193,7 @@ const getPageData = cache(async function (
     filters,
     results,
     totalResults,
+    searchId,
     pinsQuery,
     page,
     resources,
@@ -138,6 +204,7 @@ const getPageData = cache(async function (
     clarify,
     intent,
     cardLayout,
+    v2Seed,
   };
 });
 
@@ -150,7 +217,13 @@ export const generateMetadata = async ({
 }): Promise<Metadata> => {
   const [{ locale }, rawParams] = await Promise.all([params, searchParams]);
   const appConfig = await getAppConfigWithoutHost(locale);
-  const searchQuery = toFindResourcesQuery(liftSearchRequest(rawParams).intent);
+  const { intent, envelope } = liftSearchRequest(rawParams);
+  const searchQuery = withAppLabel(
+    toFindResourcesQuery(intent, {
+      v2: appConfig.featureFlags.enableV2Api,
+    }),
+    appConfig.featureFlags.enableV2Api === true,
+  );
 
   const baseTitle = appConfig.meta.title || appConfig.brand.name || '';
   const parts = [
@@ -165,7 +238,23 @@ export const generateMetadata = async ({
   const title =
     parts.length > 0 ? `${parts.join(' - ')} | ${baseTitle}` : baseTitle;
 
+  const written = taxonomyCanonicalSearch(
+    intent,
+    envelope,
+    appConfig.search.searchEngine,
+  );
+  const canonical =
+    written && isV2Enabled(appConfig) && !appConfig.noindex
+      ? (await landingOrigin(appConfig)) +
+        serializeSearchUrl(
+          written.intent,
+          written.envelope,
+          locale === appConfig.i18n.defaultLocale ? '' : `/${locale}`,
+        )
+      : undefined;
+
   return {
+    ...(canonical && { alternates: { canonical } }),
     openGraph: {
       description,
       images: appConfig.brand.openGraphUrl
@@ -208,6 +297,7 @@ export default async function SearchPage({
     filters,
     results,
     totalResults,
+    searchId,
     resources,
     searchQuery,
     widgetId,
@@ -218,6 +308,8 @@ export default async function SearchPage({
     pinsQuery,
     page: currentPage,
     appConfig,
+    v2Seed,
+    t,
   } = await getPageData(
     locale,
     searchParamsResult,
@@ -225,9 +317,23 @@ export default async function SearchPage({
     await readRefinementNavFrom(),
   );
   const aiSearchAlert = envelope.a;
-  const listTotal = appConfig.search.showAllResultsOnMap
-    ? Math.min(totalResults, MAP_PINS_LIMIT)
-    : totalResults;
+  const shell = (v2: boolean) => {
+    const page = (
+      <SearchPageShell
+        legacyAiClarifyState={legacyAiClarifyState ?? undefined}
+        searchIntent={intent}
+        cardLayout={cardLayout}
+        aiSearchAlert={aiSearchAlert}
+      />
+    );
+    if (!v2) return page;
+    return (
+      <V2SeedProvider seed={v2Seed}>
+        <V2ResultsBridge widgetId={widgetId}>{page}</V2ResultsBridge>
+      </V2SeedProvider>
+    );
+  };
+  const listTotal = Math.min(totalResults, MAP_PINS_LIMIT);
 
   return (
     <PageWrapper
@@ -244,12 +350,18 @@ export default async function SearchPage({
       }}
       nonce={nonce}
     >
-      <h1 className="sr-only">View Search Results</h1>
-      <ResultsEvents
-        results={results}
-        totalResults={totalResults}
-        widgetId={widgetId}
-      />
+      <h1 className="sr-only">
+        {isV2Enabled(appConfig)
+          ? t('page-search:v2_results_heading', 'View Search Results')
+          : 'View Search Results'}
+      </h1>
+      {!isV2Enabled(appConfig) && (
+        <ResultsEvents
+          results={results}
+          totalResults={totalResults}
+          widgetId={widgetId}
+        />
+      )}
       <SearchResultsProvider
         value={{
           results,
@@ -257,6 +369,7 @@ export default async function SearchPage({
           isTotalCapped: listTotal < totalResults,
           pinsQuery,
           currentPage,
+          searchId,
           filters,
           sort: searchQuery.sort ?? 'relevance',
           coordinates: searchQuery.coordinates ?? null,
@@ -264,14 +377,12 @@ export default async function SearchPage({
           regionMiles: searchQuery.region
             ? (areaDistance(searchQuery.distance) ?? 0)
             : 0,
+          pointMiles: searchQuery.region
+            ? 0
+            : Math.max(0, Number(searchQuery.distance) || 0),
         }}
       >
-        <SearchPageShell
-          legacyAiClarifyState={legacyAiClarifyState ?? undefined}
-          searchIntent={intent}
-          cardLayout={cardLayout}
-          aiSearchAlert={aiSearchAlert}
-        />
+        {shell(isV2Enabled(appConfig))}
       </SearchResultsProvider>
     </PageWrapper>
   );

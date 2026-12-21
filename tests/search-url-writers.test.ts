@@ -59,6 +59,22 @@ const URL_EDIT =
 
 /** Where the current URL may be edited or navigated to, how many times, and why. */
 const ALLOWED_EDITS: Record<string, { count: number; why: string }> = {
+  'app/(app)/[locale]/(rest)/dev-access/dev-access-form.tsx': {
+    count: 1,
+    why: 'after the code is accepted, a full load of the page the dev access gate stopped (docs/dev-access-gate.md); never a search URL it builds',
+  },
+  'app/(app)/features/search/hooks/useUrlViewState.ts': {
+    count: 2,
+    why: 'view=map and card=<id> mirror client state with history.replaceState; no search key, never sent to the API (url-view-state tests)',
+  },
+  'app/(app)/features/search/hooks/usePinPageRequest.ts': {
+    count: 1,
+    why: 'a pin on another page opens that page: router.push of the current search with only page changed',
+  },
+  'app/(app)/features/search/v2/need-tab-state.ts': {
+    count: 3,
+    why: 'a need-tab click rewrites only need_tab on the current URL with replaceState; no navigation, no search',
+  },
   'app/(app)/features/search/components/sort-select.tsx': {
     count: 1,
     why: 'sort edits the current URL (BUILDERS 8, parity harness "sort")',
@@ -80,6 +96,10 @@ const ALLOWED_EDITS: Record<string, { count: number; why: string }> = {
     count: 1,
     why: 'pushes what buildSearchUrl wrote (BUILDERS 2)',
   },
+  'app/(app)/features/search/v2/use-v2-search.ts': {
+    count: 2,
+    why: 'v2 guide: writes its answers into the current URL, and opens results through resultsUrlFor (the serializer); two hooks each take the router',
+  },
   'app/(app)/features/search/hooks/useOnSearchSubmit.ts': {
     count: 2,
     why: 'a typeahead topic of type link opens its CMS href verbatim (BUILDERS 3)',
@@ -97,6 +117,10 @@ const ALLOWED_EDITS: Record<string, { count: number; why: string }> = {
     count: 1,
     why: 'dismissing the directory context removes pdid, pdsid and pdsrcid from the current URL (BUILDERS 11) and keeps the rest as received',
   },
+  'app/(app)/features/search/components/search-landing.tsx': {
+    count: 1,
+    why: 'the landing popup closes to the home page with a fixed path, no search URL built',
+  },
   'app/(app)/shared/components/header.tsx': {
     count: 3,
     why: 'favorites links, and the sign-in callback that round-trips the current URL (BUILDERS 23)',
@@ -106,8 +130,8 @@ const ALLOWED_EDITS: Record<string, { count: number; why: string }> = {
     why: 'the sign-in callback that round-trips the current URL (BUILDERS 23)',
   },
   'app/(app)/shared/components/share-button.tsx': {
-    count: 1,
-    why: 'reads the current URL to shorten it (BUILDERS 25)',
+    count: 2,
+    why: 'reads the current URL to shorten it (BUILDERS 25), and copies it as the fallback when the short link fails',
   },
   'app/(app)/features/resource/hooks/use-resource-view-tracking.ts': {
     count: 2,
@@ -116,6 +140,10 @@ const ALLOWED_EDITS: Record<string, { count: number; why: string }> = {
   'app/(app)/shared/components/directory-print/directory-download-dialog.tsx': {
     count: 1,
     why: 'removes its own parameters from the current URL',
+  },
+  'app/(app)/features/guides/components/guides-provider.tsx': {
+    count: 2,
+    why: 'closing the guide dialog removes its share-link parameters (guide, area) from the current URL (docs/guides.md); never a search URL',
   },
   'app/(app)/features/favorites/components/favorite-lists-section.tsx': {
     count: 1,

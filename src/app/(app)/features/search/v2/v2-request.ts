@@ -1,0 +1,214 @@
+import { isSortOption } from '../../../shared/utils/getSortOption';
+import {
+  addAreaSettings,
+  addDefaultDistance,
+  type AreaSettingsSource,
+} from '../utils/area-settings';
+import { keepOneArea } from '../utils/radius';
+import { lastWindowPage } from './loaded-pages';
+import { isV2Body, v2FilterPairs } from './v2-contract';
+import { DEFAULT_V2_LOCALE } from './v2-host-tenant';
+import { addGrouping, type GroupingSource } from './v2-grouping';
+
+export const V2_FORWARD = [
+  'query',
+  'needs',
+  'not_needed',
+  'unanswered',
+  'passed_needs',
+  'urgency',
+  'crisis',
+  'clarify',
+  'location',
+  'coords',
+  'distance',
+  'town',
+  'autocorrect',
+  'taxonomy',
+  'page',
+  'sort',
+  'limit',
+  'include_pins',
+  'tabs',
+  'need_tab',
+] as const;
+
+const NEED_TAB_KEY = /^(all_results|all_needs|N-[A-Z]{2,4})$/;
+
+export const V2_ROUTE_TIMEOUT_MS = 6000;
+
+export function v2ParamValue(
+  incoming: Pick<URLSearchParams, 'get'>,
+  key: string,
+): string | null {
+  const code = taxonomyLinkCode(incoming);
+  if (code === null) return incoming.get(key);
+  if (key === 'query') return null;
+  if (key === 'taxonomy') return code;
+  return incoming.get(key);
+}
+
+export function taxonomyLinkCode(
+  incoming: Pick<URLSearchParams, 'get'>,
+): string | null {
+  if (incoming.get('query_type') !== 'taxonomy') return null;
+  if (incoming.get('taxonomy')?.trim()) return null;
+  const code =
+    incoming.get('query')?.trim() || incoming.get('searchTerm')?.trim();
+  return code || null;
+}
+
+export function v2ApiPath(
+  tenantId: string | undefined,
+  callString: string,
+  limit?: number,
+  locale?: string,
+): string {
+  let path = `/api/v2-search?tenant_id=${encodeURIComponent(tenantId ?? '')}`;
+  if (limit !== undefined && Number.isInteger(limit) && limit > 0) {
+    path += `&limit=${limit}`;
+  }
+  if (locale) path += `&locale=${encodeURIComponent(locale)}`;
+  if (callString) path += `&${callString}`;
+  return path;
+}
+
+const URGENCY = ['U-0', 'U-1', 'U-2', 'U-3', 'U-4', 'U-X'];
+const CRISIS = ['yes', 'no', 'unanswered', 'declined'];
+const CLARIFY = ['auto', 'never'];
+const DEFAULT_LIMIT = 25;
+const MAX_LIMIT = 300;
+const WHOLE_NUMBER = /^\d+$/;
+
+const oneOf = (allowed: string[], value: string) =>
+  allowed.includes(value) ? value : null;
+
+function validLimit(raw: string | null): number | null {
+  if (!raw || !WHOLE_NUMBER.test(raw) || Number(raw) < 1) return null;
+  return Math.min(Number(raw), MAX_LIMIT);
+}
+
+function validCoords(raw: string): string | null {
+  const parts = raw.split(',');
+  if (parts.length !== 2 || parts.some((p) => p.trim() === '')) return null;
+  const [lon, lat] = parts.map(Number);
+  return Math.abs(lon) <= 180 && Math.abs(lat) <= 90 ? raw : null;
+}
+
+export function validV2Value(
+  key: (typeof V2_FORWARD)[number],
+  raw: string,
+  limit: number | null,
+): string | null {
+  switch (key) {
+    case 'urgency':
+      return oneOf(URGENCY, raw);
+    case 'crisis':
+      return oneOf(CRISIS, raw);
+    case 'clarify':
+      return oneOf(CLARIFY, raw);
+    case 'sort':
+      return isSortOption(raw) ? raw : null;
+    case 'town':
+    case 'autocorrect':
+      return raw === 'off' ? raw : null;
+    case 'include_pins':
+      return raw === 'true' ? raw : null;
+    case 'tabs':
+      return raw === 'need' ? raw : null;
+    case 'need_tab':
+      return NEED_TAB_KEY.test(raw) ? raw : null;
+    case 'distance':
+      return WHOLE_NUMBER.test(raw) ? raw : null;
+    case 'coords':
+      return validCoords(raw);
+    case 'limit':
+      return limit === null ? null : String(limit);
+    case 'page': {
+      if (!WHOLE_NUMBER.test(raw) || Number(raw) < 1) return null;
+      const last = lastWindowPage(limit ?? DEFAULT_LIMIT);
+      return String(Math.min(Number(raw), last));
+    }
+    default:
+      return raw;
+  }
+}
+
+export function withLocale(
+  incoming: Pick<URLSearchParams, 'get' | 'entries'>,
+  locale: string | undefined,
+): Pick<URLSearchParams, 'get' | 'entries'> {
+  return {
+    get: (key) => (key === 'locale' && locale ? locale : incoming.get(key)),
+    entries: () => incoming.entries(),
+  };
+}
+
+export function buildV2Url(
+  apiUrl: string,
+  incoming: Pick<URLSearchParams, 'get'> &
+    Partial<Pick<URLSearchParams, 'entries'>>,
+  tenantId: string,
+
+  areaSettings?: (AreaSettingsSource & GroupingSource) | null,
+): string {
+  const outgoing = new URLSearchParams();
+  const limit = validLimit(v2ParamValue(incoming, 'limit'));
+  for (const key of V2_FORWARD) {
+    const raw = v2ParamValue(incoming, key);
+    const value = raw ? validV2Value(key, raw, limit) : null;
+    if (value) outgoing.set(key, value);
+  }
+
+  if (incoming.entries) {
+    for (const [key, value] of v2FilterPairs({
+      entries: incoming.entries.bind(incoming),
+    })) {
+      outgoing.append(key, value);
+    }
+  }
+  keepOneArea(outgoing);
+  addDefaultDistance(outgoing, areaSettings);
+  addAreaSettings(outgoing, areaSettings);
+  addGrouping(outgoing, areaSettings);
+  outgoing.set('tenant_id', tenantId);
+  outgoing.set('locale', incoming.get('locale') || DEFAULT_V2_LOCALE);
+  return `${apiUrl}/v2/search?${outgoing}`;
+}
+
+export function buildV2Headers(
+  tenantApiKey?: string | null,
+): Record<string, string> {
+  return tenantApiKey ? { 'x-api-key': tenantApiKey } : {};
+}
+
+export async function relayV2Response(
+  upstream: Response | null,
+): Promise<{ status: number; body: unknown }> {
+  if (upstream?.ok) {
+    try {
+      const body: unknown = await upstream.json();
+      if (isV2Body(body)) return { status: 200, body };
+    } catch {
+      return relayV2Response(null);
+    }
+    return relayV2Response(null);
+  }
+  if (upstream && upstream.status >= 400 && upstream.status < 500) {
+    const text = await upstream.text().catch(() => '');
+    let body: unknown;
+    try {
+      body = text ? JSON.parse(text) : undefined;
+    } catch {
+      body = undefined;
+    }
+    return {
+      status: upstream.status,
+      body: body ?? { error: 'v2 search failed', status: upstream.status },
+    };
+  }
+  return {
+    body: { error: 'v2 search failed', status: upstream?.status ?? 0 },
+    status: 502,
+  };
+}

@@ -1,3 +1,5 @@
+import { distanceBetweenCoordsInKm } from '../../lib/utils';
+
 // Shared types
 export type ServiceAreaGeoJSON = {
   type: 'Polygon' | 'MultiPolygon';
@@ -15,6 +17,12 @@ export type MarkerDef = {
   count?: number;
   /** Whether the list's current page shows this location. */
   inList?: boolean;
+  /** The list card a click scrolls to, when it is not the marker's own `id`. */
+  cardId?: string;
+  /** Ids of every resource at this location, for a card to find its pin. */
+  memberIds?: string[];
+  /** The list card of each line of `label`, so a group pin's popup can link its names. */
+  labelCardIds?: string[];
 };
 
 // Shared helpers
@@ -78,6 +86,123 @@ export function getCoreExtent(
     [west, south],
     [east, north],
   ];
+}
+
+/** Share of locations, nearest the centroid, a v2 map is framed on. */
+export const CENTRAL_SHARE = 0.9;
+
+const bboxOf = (
+  coordinates: [number, number][],
+): [[number, number], [number, number]] => [
+  [
+    Math.min(...coordinates.map(([lng]) => lng)),
+    Math.min(...coordinates.map(([, lat]) => lat)),
+  ],
+  [
+    Math.max(...coordinates.map(([lng]) => lng)),
+    Math.max(...coordinates.map(([, lat]) => lat)),
+  ],
+];
+
+/**
+ * South-west and north-east corners around the locations within the 90th
+ * percentile of distance from their centroid, so a far outlier does not widen
+ * the frame. Up to three locations are all kept.
+ */
+export function getCentralExtent(
+  coordinates: [number, number][],
+): [[number, number], [number, number]] | null {
+  if (coordinates.length === 0) return null;
+  if (coordinates.length <= 3) return bboxOf(coordinates);
+
+  const lng =
+    coordinates.reduce((sum, coordinate) => sum + coordinate[0], 0) /
+    coordinates.length;
+  const lat =
+    coordinates.reduce((sum, coordinate) => sum + coordinate[1], 0) /
+    coordinates.length;
+  const ranked = coordinates
+    .map((coordinate) => ({
+      coordinate,
+      distance: Math.hypot(
+        (coordinate[0] - lng) * Math.cos((lat * Math.PI) / 180),
+        coordinate[1] - lat,
+      ),
+    }))
+    .sort((a, b) => a.distance - b.distance);
+  const keep = Math.max(3, Math.floor(ranked.length * CENTRAL_SHARE));
+
+  return bboxOf(ranked.slice(0, keep).map(({ coordinate }) => coordinate));
+}
+
+export const FRAME_RESULT_COUNT = 10;
+
+const OUTLIER_FENCE_IQRS = 1.5;
+
+const quantile = (sorted: number[], share: number) => {
+  const position = (sorted.length - 1) * share;
+  const low = Math.floor(position);
+  const high = Math.ceil(position);
+
+  return sorted[low] + (sorted[high] - sorted[low]) * (position - low);
+};
+
+type Extent = [[number, number], [number, number]];
+
+const centreOf = ([[west, south], [east, north]]: Extent): [number, number] => [
+  (west + east) / 2,
+  (south + north) / 2,
+];
+
+const medianOf = (coordinates: [number, number][]): [number, number] => {
+  const median = (axis: 0 | 1) =>
+    quantile(
+      coordinates.map((coordinate) => coordinate[axis]).sort((a, b) => a - b),
+      0.5,
+    );
+
+  return [median(0), median(1)];
+};
+
+const withoutStrays = (
+  from: [number, number],
+  coordinates: [number, number][],
+) => {
+  const ranked = coordinates.map((coordinate) => ({
+    coordinate,
+    distance: distanceBetweenCoordsInKm(from, coordinate),
+  }));
+  const distances = ranked
+    .map(({ distance }) => distance)
+    .sort((a, b) => a - b);
+  const upper = quantile(distances, 0.75);
+  const fence =
+    upper + OUTLIER_FENCE_IQRS * (upper - quantile(distances, 0.25));
+
+  return ranked
+    .filter(({ distance }) => distance <= fence)
+    .map(({ coordinate }) => coordinate);
+};
+
+/**
+ * The box around the top results without far strays, the person when there is
+ * one, and the searched area when there is one. Strays are measured from the
+ * person, else the area's centre, else the middle of the results.
+ */
+export function getPersonExtent(
+  person: [number, number] | null,
+  coordinates: [number, number][],
+  area: Extent | null = null,
+): Extent | null {
+  if (coordinates.length === 0) return area;
+
+  const from = person ?? (area ? centreOf(area) : medianOf(coordinates));
+
+  return bboxOf([
+    ...(person ? [person] : []),
+    ...withoutStrays(from, coordinates),
+    ...(area ?? []),
+  ]);
 }
 
 export function normalizeServiceArea(
@@ -176,3 +301,49 @@ export const SEARCH_AREA_FILL_OPACITY = 0.08;
 export const SEARCH_REACH_COLOR = '#60a5fa';
 export const SEARCH_REACH_FILL_OPACITY = 0.04;
 export const SEARCH_REACH_DASH = [2, 2];
+
+/**
+ * A point search's radius: yellow, as its search point (yellow-500), and
+ * subtle like a Region's reach: a dashed, see-through outline, a faint fill.
+ */
+export const SEARCH_RADIUS_COLOR = '#eab308';
+export const searchRadiusColor = (v2: boolean) =>
+  v2 ? SEARCH_REACH_COLOR : SEARCH_RADIUS_COLOR;
+export const SEARCH_RADIUS_FILL_OPACITY = 0.04;
+export const SEARCH_RADIUS_LINE_OPACITY = 0.6;
+
+const EARTH_RADIUS_MI = 3958.8;
+const CIRCLE_STEPS = 64;
+
+/**
+ * The circle `miles` around `center` ([lng, lat]) as a polygon, on the sphere,
+ * so it is drawn as the server measures distance.
+ */
+export function toCirclePolygon(
+  center: [number, number],
+  miles: number,
+): ServiceAreaGeoJSON {
+  const toRad = Math.PI / 180;
+  const [lng, lat] = center;
+  const angular = miles / EARTH_RADIUS_MI;
+  const lat1 = lat * toRad;
+  const lng1 = lng * toRad;
+  const ring: [number, number][] = [];
+
+  for (let step = 0; step <= CIRCLE_STEPS; step++) {
+    const bearing = (step / CIRCLE_STEPS) * 2 * Math.PI;
+    const lat2 = Math.asin(
+      Math.sin(lat1) * Math.cos(angular) +
+        Math.cos(lat1) * Math.sin(angular) * Math.cos(bearing),
+    );
+    const lng2 =
+      lng1 +
+      Math.atan2(
+        Math.sin(bearing) * Math.sin(angular) * Math.cos(lat1),
+        Math.cos(angular) - Math.sin(lat1) * Math.sin(lat2),
+      );
+    ring.push([lng2 / toRad, lat2 / toRad]);
+  }
+
+  return { type: 'Polygon', coordinates: [ring] };
+}

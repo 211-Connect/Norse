@@ -123,6 +123,18 @@ export const MAP_ZOOM_TO_CITY_TIMEOUT_MS = parseEnvMs(
 );
 
 /**
+ * Making a printable guide: the guide dialog's server action runs every
+ * section's searches in Norse-API, then the browser renders the PDF. A few
+ * seconds uncached; ready-made guides come from the cache (docs/guides.md).
+ *
+ * @see E2E_GUIDE_MAKE_TIMEOUT_MS
+ */
+export const GUIDE_MAKE_TIMEOUT_MS = parseEnvMs(
+  process.env.E2E_GUIDE_MAKE_TIMEOUT_MS,
+  60_000,
+);
+
+/**
  * Cross-page favorites propagation after add/remove mutations. The write has
  * succeeded once the toast appears, but the server-rendered `/favorites/:id`
  * page may require one or more reloads before it reflects the new state.
@@ -165,6 +177,41 @@ export const DEFAULT_ACTION_TIMEOUT_MS = parseEnvMs(
 export const AUTH_NAV_TIMEOUT_MS = parseEnvMs(
   process.env.E2E_AUTH_NAV_TIMEOUT_MS,
   30_000,
+);
+
+/**
+ * After an access token's `exp`, how long the app may take to notice that the
+ * refresh failed and flag its session (`error` on `/api/auth/session`). The
+ * wait before that comes from the token itself, so it follows the realm's
+ * access token lifespan.
+ *
+ * @see E2E_ACCESS_TOKEN_EXPIRY_MARGIN_MS
+ */
+export const ACCESS_TOKEN_EXPIRY_MARGIN_MS = parseEnvMs(
+  process.env.E2E_ACCESS_TOKEN_EXPIRY_MARGIN_MS,
+  60_000,
+);
+
+/**
+ * How often to read `/api/auth/session` while waiting for an access token to
+ * expire: each read past `exp` costs the app a refresh call to Keycloak.
+ *
+ * @see E2E_SESSION_EXPIRY_POLL_INTERVAL_MS
+ */
+export const SESSION_EXPIRY_POLL_INTERVAL_MS = parseEnvMs(
+  process.env.E2E_SESSION_EXPIRY_POLL_INTERVAL_MS,
+  10_000,
+);
+
+/**
+ * Longest access token lifespan the expired-sign-in test will wait out. A
+ * realm with longer tokens skips that test instead of holding the run.
+ *
+ * @see E2E_SESSION_EXPIRY_MAX_WAIT_MS
+ */
+export const SESSION_EXPIRY_MAX_WAIT_MS = parseEnvMs(
+  process.env.E2E_SESSION_EXPIRY_MAX_WAIT_MS,
+  15 * 60_000,
 );
 
 /**

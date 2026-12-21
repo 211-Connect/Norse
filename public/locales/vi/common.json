@@ -6,7 +6,8 @@
     "my_stuff": "Đồ của tôi",
     "search": "Tìm kiếm",
     "report": "Gửi phản hồi",
-    "printable_directories": "Danh bạ có thể in"
+    "printable_directories": "Danh bạ có thể in",
+    "guides": "Hướng dẫn"
   },
   "favorites": {
     "added_to_list": "Đã thêm vào danh sách",
@@ -346,6 +347,7 @@
   "map": {
     "controls_label": "Thu phóng bản đồ",
     "zoom_in": "Phóng to",
-    "zoom_out": "Thu nhỏ"
+    "zoom_out": "Thu nhỏ",
+    "loading_area": "Đang tải khu vực…"
   }
 }

@@ -1,14 +1,20 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { type ReactNode, useCallback, useState } from 'react';
 
 import type { SearchIntent } from '@/app/(app)/features/search/intent';
 import { SearchCardLayoutConfig } from '@/app/(app)/features/search/types/card-layout-config';
 import type { LegacyAiClarifyState } from '@/app/(app)/features/search/intent';
+import { useFlag } from '@/app/(app)/shared/hooks/use-flag';
 
 import { FilterPanel } from './filter/filter-panel';
-import { MapContainer } from './map-container';
+import { MapContainerV1 } from './map-container-v1';
 import { ResultsSection } from './results-section';
+
+const SearchPageShellV2 = dynamic(() =>
+  import('./search-page-shell-v2').then((m) => m.SearchPageShellV2),
+);
 
 type SearchPageShellProps = {
   aiSearchAlert?: string;
@@ -38,6 +44,23 @@ export function SearchPageShell({
     setHideSupplementaryContent(false);
   }, []);
 
+  const v2 = useFlag('enableV2Api');
+
+  if (v2) {
+    return (
+      <SearchPageShellV2
+        aiSearchAlert={aiSearchAlert}
+        cardLayout={cardLayout}
+        hideSupplementaryContent={hideSupplementaryContent}
+        legacyAiClarifyState={legacyAiClarifyState}
+        onLegacyAiClarifyAction={handleLegacyDialogClose}
+        searchIntent={searchIntent}
+        resultsHeader={resultsHeader}
+        resultsFooter={resultsFooter}
+      />
+    );
+  }
+
   return (
     <div className="flex h-full w-full flex-col md:flex-row">
       <FilterPanel
@@ -53,7 +76,7 @@ export function SearchPageShell({
             header={resultsHeader}
             footer={resultsFooter}
           />
-          <MapContainer />
+          <MapContainerV1 />
         </>
       )}
     </div>

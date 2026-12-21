@@ -57,11 +57,13 @@ const SHARED_API_PREFIXES = [
 const APP_API_PREFIXES = [
   '/api/auth',
   '/api/cms-admin-redirect',
+  '/api/dev-access',
   '/api/locale',
   '/api/share',
   '/api/resource-titles',
   '/api/search-config',
   '/api/search-pins',
+  '/api/v2-search',
   '/api/webhook',
 ];
 

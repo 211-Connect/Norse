@@ -4,6 +4,7 @@ import { useTenantSelection } from '@payloadcms/plugin-multi-tenant/client';
 import { Button } from '@payloadcms/ui';
 
 import './LandingCopyFields.css';
+import { withOptionalCustomBasePath } from '@/app/(app)/shared/lib/utils';
 
 /** The list filtered to `resultCount = 0`, in Payload's list URL format (it shows in Filters). */
 const ZERO_RESULTS_HREF =
@@ -22,7 +23,7 @@ const LandingPagesExport = () => {
         el="anchor"
         buttonStyle="secondary"
         size="small"
-        url={ZERO_RESULTS_HREF}
+        url={withOptionalCustomBasePath(ZERO_RESULTS_HREF)}
       >
         0 results
       </Button>
@@ -30,7 +31,9 @@ const LandingPagesExport = () => {
         el="anchor"
         buttonStyle="secondary"
         size="small"
-        url={`/api/landing-pages/admin/export?tenantId=${encodeURIComponent(String(selectedTenantID))}`}
+        url={withOptionalCustomBasePath(
+          `/api/landing-pages/admin/export?tenantId=${encodeURIComponent(String(selectedTenantID))}`,
+        )}
         newTab
       >
         Export CSV

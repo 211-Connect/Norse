@@ -129,3 +129,26 @@ test('a saved area source keeps region, coords and the miles past it', () => {
     5,
   );
 });
+
+test('a saved town pick keeps the area and the miles with no coords', () => {
+  const saved = {
+    query: 'food bank',
+    location: 'Olympia',
+    region: 'place:5351300',
+    distance: 15,
+    town: 'off',
+  };
+  assert.deepEqual(toQuerySourceParams(saved), saved);
+});
+
+test('a saved source keeps town only when it is off', () => {
+  assert.deepEqual(toQuerySourceParams({ query: 'food', town: 'auto' }), {
+    query: 'food',
+  });
+});
+
+test('an area with other miles than the default is not the default', () => {
+  const place = { region: 'county:53033' };
+  assert.equal(matchesDefaultLocation(king, { ...place, distance: 15 }), false);
+  assert.equal(matchesDefaultLocation(king, { ...place, distance: 25 }), true);
+});

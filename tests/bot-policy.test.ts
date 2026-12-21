@@ -439,10 +439,16 @@ describe('applyBotPolicy with Arcjet’s own bot detection', () => {
 });
 
 describe('createMinuteLimitDecider', () => {
-  function setup(maxPerMinutePerBot = 2, maxPerMinutePerTenant = 3) {
+  function setup({ searchEngine = 3, bot = 2, tenant = 3 } = {}) {
     const counts = new Map<string, number>();
-    const decide = createMinuteLimitDecider({
-      limits: { maxPerMinutePerTenant, maxPerMinutePerBot },
+    const decider = createMinuteLimitDecider({
+      limits: {
+        maxPerMinutePerTenant: tenant,
+        botLanes: {
+          search_engine: { maxConcurrent: 1, maxPerMinute: searchEngine },
+          bot: { maxConcurrent: 1, maxPerMinute: bot },
+        },
+      },
       timeoutMs: 20,
       now: () => Date.parse('2026-12-04T12:00:10.000Z'),
       increment: async (key) => {
@@ -451,64 +457,60 @@ describe('createMinuteLimitDecider', () => {
         return count;
       },
     });
+    const decide = (
+      key: string,
+      name: string | undefined,
+      limitedForPeople = true,
+    ) => decider({ key, bot: name, limitedForPeople });
     const keys = () => [...counts.keys()].map((k) => k.replace(/:\d+$/, ''));
-    return { decide, counts, keys };
+    return { decide, keys };
   }
+  const overBot = { allowed: false, limit: 'bot_minute' };
 
-  test('a bot counts in its own bucket and the all-bots bucket, not the tenant', async () => {
+  test('a bot counts in one bucket across tenants, not in the tenant', async () => {
     const { decide, keys } = setup();
-    assert.deepEqual(await decide('t1', 'GOOGLE_CRAWLER'), { allowed: true });
-    for (const key of keys()) {
-      assert.ok(/t1:bot:GOOGLE_CRAWLER|t1:bots/.test(key), key);
-    }
-    assert.ok(!keys().includes('loadshed:t1'));
+    assert.deepEqual(await decide('t1', 'TIKTOK_CRAWLER'), { allowed: true });
+    assert.deepEqual(await decide('t2', 'TIKTOK_CRAWLER'), { allowed: true });
+    assert.deepEqual(await decide('t3', 'TIKTOK_CRAWLER'), overBot);
+    assert.deepEqual(keys(), ['loadshed:bot:TIKTOK_CRAWLER']);
   });
 
-  test('one bot over its limit gets bot_minute; people are unaffected', async () => {
-    const { decide } = setup(2, 3);
-    await decide('t1', 'GOOGLE_CRAWLER');
-    await decide('t1', 'GOOGLE_CRAWLER');
-    assert.deepEqual(await decide('t1', 'GOOGLE_CRAWLER'), {
-      allowed: false,
-      limit: 'bot_minute',
-    });
+  test('a bot over its limit leaves people and other bots alone', async () => {
+    const { decide } = setup();
+    for (let i = 0; i < 10; i += 1) await decide('t1', 'TIKTOK_CRAWLER');
     assert.deepEqual(await decide('t1', undefined), { allowed: true });
-    assert.deepEqual(await decide('t1', 'BING_CRAWLER'), { allowed: true });
+    assert.deepEqual(await decide('t1', 'SEMRUSH_CRAWLER'), { allowed: true });
+    assert.deepEqual(await decide('t1', 'GOOGLE_CRAWLER'), { allowed: true });
   });
 
-  test('all bots together are capped at twice the per-bot limit', async () => {
-    const { decide } = setup(2, 100);
-    const bots = ['A_BOT', 'B_BOT', 'C_BOT'];
-    const answers: Awaited<ReturnType<typeof decide>>[] = [];
-    for (const bot of bots) {
-      answers.push(await decide('t1', bot));
-      answers.push(await decide('t1', bot));
+  test('Google and Bing have the search engine limit, each their own', async () => {
+    const { decide } = setup();
+    for (const name of ['GOOGLE_CRAWLER', 'BING_CRAWLER']) {
+      for (let i = 0; i < 3; i += 1) {
+        assert.deepEqual(await decide('t1', name), { allowed: true });
+      }
+      assert.deepEqual(await decide('t1', name), overBot);
     }
-    assert.deepEqual(
-      answers.map((a) => a.allowed),
-      [true, true, true, true, false, false],
-    );
-    assert.equal(answers[4].limit, 'bot_minute');
   });
 
-  test('a bot over its own limit does not use up the all-bots budget', async () => {
-    const { decide } = setup(2, 100);
-    for (let i = 0; i < 10; i += 1) await decide('t1', 'SEMRUSH_CRAWLER');
-    assert.deepEqual(await decide('t1', 'GOOGLE_CRAWLER'), { allowed: true });
-    assert.deepEqual(await decide('t1', 'GOOGLE_CRAWLER'), { allowed: true });
-  });
-
-  test('people over the tenant limit get minute', async () => {
-    const { decide } = setup(2, 1);
+  test('people over the tenant limit get minute, only on limited pages', async () => {
+    const { decide } = setup({ tenant: 1 });
     await decide('t1', undefined);
     assert.deepEqual(await decide('t1', undefined), {
       allowed: false,
       limit: 'minute',
     });
+    assert.deepEqual(await decide('t1', undefined, false), { allowed: true });
   });
 
-  test('a per-bot limit of 0 counts bots in the tenant bucket', async () => {
-    const { decide } = setup(0, 1);
+  test('bots are limited on every page', async () => {
+    const { decide } = setup({ bot: 1 });
+    await decide('t1', 'TIKTOK_CRAWLER', false);
+    assert.deepEqual(await decide('t1', 'TIKTOK_CRAWLER', false), overBot);
+  });
+
+  test('a lane limit of 0 counts its bots in the tenant bucket', async () => {
+    const { decide } = setup({ searchEngine: 0, tenant: 1 });
     await decide('t1', 'GOOGLE_CRAWLER');
     assert.deepEqual(await decide('t1', 'GOOGLE_CRAWLER'), {
       allowed: false,

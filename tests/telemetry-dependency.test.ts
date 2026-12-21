@@ -155,6 +155,24 @@ describe('operation mapping', () => {
     );
   });
 
+  it('keeps the v2 search and v2 pins operations apart', () => {
+    assert.equal(
+      resolveApiRequest('GET', '/v2/search/pins').operation,
+      'search_v2_pins',
+    );
+    assert.equal(
+      resolveApiRequest('GET', '/norse-api/v1/v2/search/pins').operation,
+      'search_v2_pins',
+    );
+    assert.equal(resolveApiRequest('GET', '/v2/search').operation, 'search_v2');
+    assert.equal(
+      resolveApiRequest('GET', '/norse-api/v1/v2/search').operation,
+      'search_v2',
+    );
+    assert.equal(resolveApiRequest('GET', '/search').operation, 'search_v1');
+    assert.equal(resolveApiRequest('POST', '/search').operation, 'search_v2');
+  });
+
   it('resolves resources, statics before placeholders', () => {
     assert.deepEqual(resolveApiRequest('POST', '/resource/titles'), {
       operation: 'resource_titles',

@@ -9,6 +9,7 @@ import { isSuperAdmin, isSupport } from '../../Users/access/roles';
 import { useTenantId } from './useTenantId';
 
 import './LandingSummaryCard.css';
+import { withOptionalCustomBasePath } from '@/app/(app)/shared/lib/utils';
 
 type Impact = {
   listed: number;
@@ -50,10 +51,15 @@ const LandingCoverageImpact = () => {
         index: String(index),
         redirect: String(redirect),
       });
-      fetch(`/api/landing-pages/admin/coverage-impact?${params}`, {
-        credentials: 'include',
-        signal: controller.signal,
-      })
+      fetch(
+        withOptionalCustomBasePath(
+          `/api/landing-pages/admin/coverage-impact?${params}`,
+        ),
+        {
+          credentials: 'include',
+          signal: controller.signal,
+        },
+      )
         .then((response) => (response.ok ? response.json() : null))
         .then((body: Impact | null) => setImpact(body))
         .catch(() => undefined);

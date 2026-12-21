@@ -4,7 +4,6 @@ import { Phone } from 'lucide-react';
 import Image from 'next/image';
 import { useTranslation } from 'react-i18next';
 
-import { LocalizedLink } from '@/app/(app)/shared/components/LocalizedLink';
 import { buttonVariants } from '@/app/(app)/shared/components/ui/button';
 import {
   Card,
@@ -19,13 +18,16 @@ import { cn } from '@/app/(app)/shared/lib/utils';
 import { getImageUrl } from '@/app/(app)/shared/utils/getImageUrl';
 
 import { useEffectiveSearchParams } from '../context/fixed-search-context';
+import { v2QueryText } from '../utils/v2-query-text';
+import { NoResultsCall } from './no-results-call';
 
-export function NoResultsCard() {
+export function NoResultsCard({ text: textOverride }: { text?: string } = {}) {
   const { t } = useTranslation('page-search');
   const appConfig = useAppConfig();
   const searchParams = useEffectiveSearchParams();
 
   const text =
+    textOverride ||
     appConfig.search.texts?.noResultsFallbackText ||
     (appConfig?.contact?.number
       ? t('no_results.need_help')
@@ -34,9 +36,13 @@ export function NoResultsCard() {
   return (
     <Card data-testid="no-results-card">
       <CardHeader className="text-center">
-        <CardTitle>{t('no_results.title')}</CardTitle>
+        <CardTitle>
+          {appConfig.search.texts?.noResultsTitle || t('no_results.title')}
+        </CardTitle>
         <CardDescription>
-          {searchParams?.get('query_label') || searchParams?.get('query')}
+          {appConfig.featureFlags?.enableV2Api === true && searchParams
+            ? v2QueryText(searchParams)
+            : searchParams?.get('query_label') || searchParams?.get('query')}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex items-center justify-center p-2">
@@ -53,12 +59,13 @@ export function NoResultsCard() {
         <p className="font-semibold">{text}</p>
 
         {appConfig?.contact?.number && (
-          <LocalizedLink
-            href={`tel:${appConfig.contact.number}`}
+          <NoResultsCall
+            number={appConfig.contact.number}
+            v2={appConfig.featureFlags?.enableV2Api === true}
             className={cn(buttonVariants({ size: 'sm' }), 'gap-1')}
           >
             <Phone className="size-4" /> {appConfig.contact.number}
-          </LocalizedLink>
+          </NoResultsCall>
         )}
       </CardFooter>
     </Card>

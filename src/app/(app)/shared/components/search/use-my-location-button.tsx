@@ -11,15 +11,16 @@ import { createLogger } from '@/lib/logger';
 import { useAppConfig } from '../../hooks/use-app-config';
 import { useGeocodingAdapter } from '../../hooks/use-geocoding-adapter';
 import { setLocationCookies } from '../../lib/location-cookies';
-import { startingDistance } from '../../lib/search-distance-preference';
+import { pointSearchState } from '../../lib/point-search-state';
 import { MapService } from '../../services/map-service';
 import { deviceAtom } from '../../store/device';
 import { searchAtom } from '../../store/search';
+import { cn } from '../../lib/utils';
 import { Button } from '../ui/button';
 
 const log = createLogger('use-my-location-button');
 
-export function UseMyLocationButton() {
+export function UseMyLocationButton({ className }: { className?: string }) {
   const appConfig = useAppConfig();
 
   const { i18n, t } = useTranslation('common');
@@ -49,24 +50,9 @@ export function UseMyLocationButton() {
           if (location) {
             setLocationCookies(location.address, location);
 
-            setSearch((prev) => ({
-              ...prev,
-              searchLocationGeocode: location,
-              searchLocation: location.address,
-              searchCoordinates: location.coordinates,
-              // Seed prevSearchLocation so useLocations fetches the address
-              // and the Autocomplete block UX can activate on the result.
-              prevSearchLocation: location.address,
-              searchLocationValidationError: '',
-              // A reverse-geocoded address is a point: radius search.
-              searchRegion: '',
-              ...(prev.searchRegion && {
-                searchDistance: startingDistance(
-                  '',
-                  appConfig.search.defaultRadius,
-                ),
-              }),
-            }));
+            setSearch((prev) =>
+              pointSearchState(prev, location, appConfig.search.defaultRadius),
+            );
 
             return 'Successfully fetched your location';
           } else {
@@ -107,12 +93,22 @@ export function UseMyLocationButton() {
   return (
     <Button
       onClick={getUserLocation}
-      className="text-primary hover:bg-primary hover:text-primary-foreground flex h-auto gap-1 text-left whitespace-normal"
+      onMouseDown={(event) => event.preventDefault()}
+      data-dismiss-keep
+      className={cn(
+        'text-primary hover:bg-primary hover:text-primary-foreground flex h-auto gap-1 text-left whitespace-normal',
+        className,
+      )}
+      aria-label={className ? t('search.use_my_location') : undefined}
       variant="ghost"
       type="button"
     >
       <Locate className="size-4" aria-hidden="true" />
-      {t('search.use_my_location')}
+      {className ? (
+        <span className="max-sm:sr-only">{t('search.use_my_location')}</span>
+      ) : (
+        t('search.use_my_location')
+      )}
     </Button>
   );
 }

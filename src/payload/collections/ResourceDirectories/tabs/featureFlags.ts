@@ -147,9 +147,32 @@ export const featureFlags: Tab = {
       },
     },
     {
+      name: 'enableV2Ai',
+      type: 'checkbox',
+      label: 'v2 AI (classifier, questions, need boost)',
+      defaultValue: true,
+      admin: {
+        condition: (_, siblingData) => siblingData?.enableV2Api === true,
+      },
+      access: {
+        create: superAdminAccess,
+        update: superAdminAccess,
+      },
+    },
+    {
       name: 'enableLandingPages',
       type: 'checkbox',
       label: 'Enable Landing Pages',
+      defaultValue: false,
+      access: {
+        create: superAdminOrSupportAccess,
+        update: superAdminOrSupportAccess,
+      },
+    },
+    {
+      name: 'enableGuides',
+      type: 'checkbox',
+      label: 'Enable Printable Guides',
       defaultValue: false,
       access: {
         create: superAdminOrSupportAccess,

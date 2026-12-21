@@ -13,6 +13,7 @@ export type FiltersProps = {
   filters: FiltersMap;
   filterKeys: string[];
   facetUiConfig: FacetUiConfig;
+  collapsible?: boolean;
 };
 
 export type FilterOptionRowProps = {
@@ -20,7 +21,9 @@ export type FilterOptionRowProps = {
   checkboxId: string;
   countId: string;
   checked: boolean;
-  disabled: boolean;
+  disabled?: boolean;
+  /** v1: the whole row is the click target, with a hover and a checked tint. */
+  fullRow?: boolean;
   onToggle: (checked: boolean) => void;
   checkboxRef?: (element: HTMLButtonElement | null) => void;
 };
@@ -32,8 +35,10 @@ export type FilterGroupProps = {
   buckets: FilterBucket[];
   excludedForKey?: Set<string>;
   currentFilters: ActiveFilters;
-  isPending: boolean;
+  disabled?: boolean;
   onToggle: (facetKey: string, value: string, checked: boolean) => void;
   sortMode: 'count' | 'name' | 'valueOrder' | 'dayOfWeek';
   customValueOrder?: string[];
+  collapsible?: boolean;
+  fullRows?: boolean;
 };

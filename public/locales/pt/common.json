@@ -6,7 +6,8 @@
     "my_stuff": "Minhas coisas",
     "search": "Procurar",
     "report": "Enviar feedback",
-    "printable_directories": "Listas telefônicas para impressão"
+    "printable_directories": "Listas telefônicas para impressão",
+    "guides": "Guias"
   },
   "favorites": {
     "added_to_list": "Adicionado à lista",
@@ -346,6 +347,7 @@
   "map": {
     "controls_label": "Zoom do mapa",
     "zoom_in": "Ampliar",
-    "zoom_out": "Diminuir o zoom"
+    "zoom_out": "Diminuir o zoom",
+    "loading_area": "Carregando a área…"
   }
 }

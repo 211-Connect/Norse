@@ -6,7 +6,8 @@
     "my_stuff": "A'u mea",
     "search": "Saili",
     "report": "Tuuina atu ni Manatu Faaalia",
-    "printable_directories": "Fa'asinomaga e mafai ona lolomiina"
+    "printable_directories": "Fa'asinomaga e mafai ona lolomiina",
+    "guides": "Taiala"
   },
   "favorites": {
     "added_to_list": "Ua fa'aopoopoina i le lisi",
@@ -346,6 +347,7 @@
   "map": {
     "controls_label": "Fa'alautelega o le fa'afanua",
     "zoom_in": "Fa'alautele",
-    "zoom_out": "Fa'aitiiti"
+    "zoom_out": "Fa'aitiiti",
+    "loading_area": "O loʻo utaina le eria…"
   }
 }

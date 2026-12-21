@@ -6,7 +6,8 @@
     "my_stuff": "Ibintu byanjye",
     "search": "Gushakisha",
     "report": "Ohereza igitekerezo",
-    "printable_directories": "Amadosiye Ashobora Gucapwa"
+    "printable_directories": "Amadosiye Ashobora Gucapwa",
+    "guides": "Abayobozi"
   },
   "favorites": {
     "added_to_list": "Yongewe ku rutonde",
@@ -346,6 +347,7 @@
   "map": {
     "controls_label": "Kongera imiterere y'ikarita",
     "zoom_in": "Kongeramo imiterere",
-    "zoom_out": "Herekana neza"
+    "zoom_out": "Herekana neza",
+    "loading_area": "Agace karimo gufunguka…"
   }
 }

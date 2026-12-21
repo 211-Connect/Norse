@@ -4,6 +4,7 @@ import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { useMachine } from '@xstate/react';
 import {
   FocusEvent,
+  FormEvent,
   useCallback,
   useEffect,
   useRef,
@@ -28,8 +29,15 @@ import {
 } from '../../services/ai-classification-search-service';
 import { buildAiNeedWeights } from '../../../features/search/utils/buildAiNeedWeights';
 import { buildSearchLocationPayload } from '@/app/(app)/shared/lib/search-location-meta';
-import { useAtomValue } from 'jotai';
+import { useAtomValue, useStore } from 'jotai';
 import {
+  LocationCookieSnapshot,
+  restoreLocationCookies,
+  snapshotLocationCookies,
+} from '@/app/(app)/shared/lib/location-cookies';
+import { locationState } from '@/app/(app)/shared/lib/location-draft';
+import {
+  searchAtom,
   searchCoordinatesAtom,
   searchLocationGeocodeAtom,
   searchDistanceAtom,
@@ -175,6 +183,7 @@ export function SearchDialog({
         requireUserLocation,
       }),
       searchEngine: appConfig.search.searchEngine,
+      v2: appConfig.featureFlags.enableV2Api,
     },
   });
 
@@ -294,8 +303,52 @@ export function SearchDialog({
 
   useUserLocationNavigator({ isDialogOpen: open });
 
+  // On a results page the place is the one the results are for: leaving the
+  // dialog without a search puts it back. Elsewhere (home) a picked place
+  // stays, as the visitor's saved location.
+  const keepsResultsPlace = intent !== undefined;
+  const store = useStore();
+  const placeBefore = useRef<{
+    state: ReturnType<typeof locationState>;
+    cookies: LocationCookieSnapshot;
+  } | null>(null);
+  const dismissed = useRef(false);
+  useEffect(() => {
+    if (open) {
+      dismissed.current = false;
+      placeBefore.current = keepsResultsPlace
+        ? {
+            state: locationState(store.get(searchAtom)),
+            cookies: snapshotLocationCookies(),
+          }
+        : null;
+      return;
+    }
+    // After closing, so the field's own blur and Escape handling ran first.
+    const before = placeBefore.current;
+    placeBefore.current = null;
+    if (!before || !dismissed.current) return;
+    restoreLocationCookies(before.cookies);
+    store.set(searchAtom, (prev) => ({ ...prev, ...before.state }));
+  }, [open]);
+
+  const commitPlaceRef = useRef<((form?: HTMLFormElement) => void) | null>(
+    null,
+  );
+  const uncommittedPlaceRef = useRef(false);
+  /** A place typed but not picked yet is resolved first, then searched. */
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    if (uncommittedPlaceRef.current && commitPlaceRef.current) {
+      event.preventDefault();
+      commitPlaceRef.current(event.currentTarget);
+      return;
+    }
+    void onSubmit(event);
+  };
+
   const closeDialog = useCallback(() => {
     onLegacyAiClarifyAction?.();
+    dismissed.current = true;
     setOpen?.(false);
   }, [onLegacyAiClarifyAction, setOpen]);
 
@@ -357,7 +410,7 @@ export function SearchDialog({
           <div className="flex min-h-full w-full max-w-full items-start justify-center rounded-none! border-0">
             {open && (
               <form
-                onSubmit={onSubmit}
+                onSubmit={handleSubmit}
                 className="flex w-full max-w-100 flex-col gap-4 overflow-y-auto pt-6 pb-6 [@media(min-width:640px)_and_(min-height:600px)]:pt-30"
               >
                 <div className="flex flex-row justify-between gap-4">
@@ -386,6 +439,9 @@ export function SearchDialog({
                   <LocationSearchBar
                     inputId={LOCATION_INPUT_ID}
                     className="mt-4"
+                    commitAfterLoad
+                    commitRef={commitPlaceRef}
+                    uncommittedRef={uncommittedPlaceRef}
                   />
 
                   {showAiClassificationOptions && (

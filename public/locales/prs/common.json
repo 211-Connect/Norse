@@ -6,7 +6,8 @@
     "my_stuff": "وسایل من",
     "search": "جستجو",
     "report": "ارسال بازخورد",
-    "printable_directories": "دایرکتوری‌های قابل چاپ"
+    "printable_directories": "دایرکتوری‌های قابل چاپ",
+    "guides": "راهنماها"
   },
   "favorites": {
     "added_to_list": "به لیست اضافه شد",
@@ -346,6 +347,7 @@
   "map": {
     "controls_label": "بزرگنمایی نقشه",
     "zoom_in": "بزرگنمایی",
-    "zoom_out": "کوچک‌نمایی"
+    "zoom_out": "کوچک‌نمایی",
+    "loading_area": "در حال بارگیری ساحه…"
   }
 }

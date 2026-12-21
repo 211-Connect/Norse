@@ -176,6 +176,46 @@ const geoMode: SlotDeclaration<GeoMode> = {
  * them in. Add a slot here, with its URL keys, decoder and encoder, and it exists everywhere; old URLs
  * lift with it unstated.
  */
+const codeList = (key: string, valid: RegExp): SlotDeclaration<string[]> => ({
+  keys: [key],
+  decode: ({ raw }) => {
+    const value = raw[key];
+    if (value === undefined) return undefined;
+    const parts = (Array.isArray(value) ? value : [value])
+      .flatMap((v) => v.split(','))
+      .map((v) => v.trim())
+      .filter((v) => valid.test(v));
+    return parts.length ? [...new Set(parts)] : undefined;
+  },
+  encode: (value) => [[key, value.join(',')]],
+});
+
+const needs = codeList('needs', /^N-[A-Z]{3}(-\d{2})?$/);
+const NEED_CODE = /^N-(X|[A-Z]{3}(-\d{2})?)$/;
+const passedNeeds = codeList('passed_needs', NEED_CODE);
+const notNeeded = codeList('not_needed', NEED_CODE);
+const unanswered = codeList('unanswered', NEED_CODE);
+const asked = codeList('asked', /^[a-z_]+(:[A-Z0-9-]+)?$/);
+
+const URGENCY_CODES = new Set(['U-1', 'U-2', 'U-3', 'U-4', 'U-X']);
+const urgency: SlotDeclaration<string> = {
+  keys: ['urgency'],
+  decode: ({ parsed }) => {
+    const value = firstValue(parsed.urgency)?.trim();
+    return value && URGENCY_CODES.has(value) ? value : undefined;
+  },
+  encode: (value) => [['urgency', value]],
+};
+
+const refine: SlotDeclaration<boolean> = {
+  keys: ['refine'],
+  decode: ({ parsed }) => {
+    const value = firstValue(parsed.refine);
+    return value === undefined ? undefined : value === '1';
+  },
+  encode: (value) => [['refine', value ? '1' : '0']],
+};
+
 export const SEARCH_SLOTS = defineSlots({
   query: stringParam('query'),
   queryLabel: stringParam('query_label'),
@@ -193,6 +233,14 @@ export const SEARCH_SLOTS = defineSlots({
   filters,
   sort,
   age,
+  needs,
+  passedNeeds,
+  notNeeded,
+  unanswered,
+  urgency,
+  other: stringParam('other'),
+  refine,
+  asked,
   place,
   geoMode,
 });

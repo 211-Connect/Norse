@@ -1,4 +1,4 @@
-import { ComponentType, ReactNode } from 'react';
+import { ComponentType, MutableRefObject, ReactNode } from 'react';
 
 import { InputProps } from '../input';
 
@@ -45,8 +45,10 @@ export type AutocompleteProps = {
   /** Option committed when the field loses focus while its value doesn't
    *  match any option. */
   autoSelectOnBlurIndex?: number;
+  skipBlurPickWhenEmpty?: boolean;
   defaultOpen?: boolean;
   clearButtonLabel?: string;
+  clearButtonTooltip?: boolean;
   /** Anchor the list's position (and width) to a different element than the
    *  input, by DOM id — e.g. a wrapper spanning several combined inputs, so
    *  the list opens below the whole group. */
@@ -69,4 +71,12 @@ export type AutocompleteProps = {
   /** Extra classes for the list, e.g. a shadow where it floats over other
    *  content such as a dialog. */
   listboxClassName?: string;
+  placement?: 'auto' | 'below';
+  waitForOptions?: boolean;
+  /** `value` is a settled choice even while its option has not loaded yet, so
+   *  `blockMode` applies to it at once. */
+  valueCommitted?: boolean;
+  /** Filled with a function that commits the highlighted option, else the
+   *  text as typed, as Enter does, then submits `form` when given. */
+  commitRef?: MutableRefObject<((form?: HTMLFormElement) => void) | null>;
 };

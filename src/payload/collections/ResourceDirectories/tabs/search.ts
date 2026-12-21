@@ -1,4 +1,5 @@
 import { Field, Tab } from 'payload';
+import { select } from 'payload/shared';
 
 import { SearchCardComponentId } from '@/app/(app)/features/search/types/card-component-ids';
 
@@ -7,6 +8,12 @@ import {
   superAdminOrSupportOrTenantAccess,
 } from '../../Users/access/roles';
 import { customAttributeFields } from '../fields/customAttributeFields';
+import {
+  validateHotlineLabel,
+  validateHotlineNumber,
+} from '../fields/hotlineNumber';
+import { MAX_HOTLINES } from '@/utils/hotlines';
+
 import { getCustomLayoutComponentLabel } from './resource';
 
 const CARD_COMPONENT_ID_OPTIONS = Object.values(SearchCardComponentId).map(
@@ -235,11 +242,26 @@ export const search: Tab = {
               type: 'row',
               fields: [
                 {
+                  name: 'noResultsTitle',
+                  label: 'No Results Heading',
+                  type: 'text',
+                  localized: true,
+                  admin: {
+                    placeholder: 'No results found matching your search',
+                    description:
+                      'Heading of the card shown when a search returns no results.',
+                  },
+                  access: {
+                    create: superAdminOrSupportOrTenantAccess,
+                    update: superAdminOrSupportOrTenantAccess,
+                  },
+                },
+                {
                   name: 'noResultsFallbackText',
                   type: 'textarea',
                   localized: true,
                   admin: {
-                    placeholder: 'Try a different query or filter',
+                    placeholder: 'Try a different search or filter',
                   },
                   access: {
                     create: superAdminOrSupportOrTenantAccess,
@@ -294,13 +316,22 @@ export const search: Tab = {
               value: 'boost',
             },
             {
-              label: 'Show pinned resources at the top',
+              label: 'Pinned first',
               value: 'top',
             },
           ],
+          filterOptions: ({ data, options }) =>
+            data?.featureFlags?.enableV2Api
+              ? options.filter(
+                  (option) =>
+                    typeof option === 'string' || option.value !== 'boost',
+                )
+              : options,
+          validate: (value: unknown, args: any) =>
+            select(value as string, { ...args, filterOptions: undefined }),
           admin: {
             description:
-              'How pinned resources are ranked, for every sort order. Ignore: pinned status is not used. Top: pinned resources come first. Boost: with the Hybrid and AI Classification engines, pinned status adds to the relevance score, so pinned resources rank higher but do not always lead; the Classic engine has no score to add to, so Boost works like Top there.',
+              'How pinned resources are ranked, for every sort order. Ignore: pinned status is not used. Pinned first: pinned resources come first. Boost: with the Hybrid and AI Classification engines, pinned status adds to the relevance score, so pinned resources rank higher but do not always lead; the Classic engine has no score to add to, so Boost works like Pinned first there. On the v2 search API, Boost and Pinned first work the same: for a typed search a pinned resource leads only when it is a close match, and a sort the person picks wins.',
           },
           access: {
             create: superAdminOrSupportOrTenantAccess,
@@ -313,20 +344,6 @@ export const search: Tab = {
           defaultValue: 25,
           min: 25,
           required: true,
-          access: {
-            create: superAdminOrSupportOrTenantAccess,
-            update: superAdminOrSupportOrTenantAccess,
-          },
-        },
-        {
-          name: 'showAllResultsOnMap',
-          type: 'checkbox',
-          label: 'Show all results on the map',
-          defaultValue: false,
-          admin: {
-            description:
-              'Plots up to 10,000 results of a search on the map as small circles, with the current page in the brand colour, instead of only the current page. The results list is capped at the same 10,000.',
-          },
           access: {
             create: superAdminOrSupportOrTenantAccess,
             update: superAdminOrSupportOrTenantAccess,
@@ -427,6 +444,55 @@ export const search: Tab = {
             create: superAdminOrSupportOrTenantAccess,
             update: superAdminOrSupportOrTenantAccess,
           },
+        },
+        {
+          name: 'groupV2ByService',
+          type: 'checkbox',
+          label: 'v2 results: one card per service',
+          defaultValue: true,
+          admin: {
+            description:
+              'v2 search only. Shows each service once, at its nearest location, with its other locations behind a "show more" button. Off: one card per location.',
+          },
+          access: {
+            create: superAdminOrSupportOrTenantAccess,
+            update: superAdminOrSupportOrTenantAccess,
+          },
+        },
+        {
+          name: 'hotlines',
+          type: 'array',
+          label: 'Emergency hotlines',
+          maxRows: MAX_HOTLINES,
+          labels: { singular: 'Hotline', plural: 'Hotlines' },
+          admin: {
+            description:
+              'Shown, in this order, only when a search looks like an emergency. Leave empty to use 988 (Crisis line) and 911 (Emergency). On the emergency question a list replaces both (the always-on line keeps 911 and 988): add 988 or 911 yourself if you want them shown.',
+          },
+          access: {
+            create: superAdminOrSupportOrTenantAccess,
+            update: superAdminOrSupportOrTenantAccess,
+          },
+          fields: [
+            {
+              type: 'row',
+              fields: [
+                {
+                  name: 'label',
+                  type: 'text',
+                  required: true,
+                  maxLength: 60,
+                  validate: validateHotlineLabel,
+                },
+                {
+                  name: 'number',
+                  type: 'text',
+                  required: true,
+                  validate: validateHotlineNumber,
+                },
+              ],
+            },
+          ],
         },
       ],
     },

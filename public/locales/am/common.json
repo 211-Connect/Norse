@@ -6,7 +6,8 @@
     "my_stuff": "የእኔ ነገሮች",
     "search": "ፍለጋ",
     "report": "አስተያየት ያቅርቡ",
-    "printable_directories": "ሊታተሙ የሚችሉ ማውጫዎች"
+    "printable_directories": "ሊታተሙ የሚችሉ ማውጫዎች",
+    "guides": "መመሪያዎች"
   },
   "favorites": {
     "added_to_list": "ወደ ዝርዝር ውስጥ ይጨመራል",
@@ -346,6 +347,7 @@
   "map": {
     "controls_label": "የካርታ አጉላ",
     "zoom_in": "አጉላ",
-    "zoom_out": "አሳንስ"
+    "zoom_out": "አሳንስ",
+    "loading_area": "አካባቢው በመጫን ላይ…"
   }
 }

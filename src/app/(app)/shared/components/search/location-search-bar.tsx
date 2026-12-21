@@ -2,12 +2,20 @@
 
 import { useAtomValue } from 'jotai';
 import { MapPin } from 'lucide-react';
-import { useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import {
+  MutableRefObject,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useLocations } from '../../hooks/api/use-locations';
+import { firstPlaceIndex, useLocations } from '../../hooks/api/use-locations';
+import { excludesEverywhere } from '@/app/(app)/features/search/v2/guide-rules';
 import { useAppConfig } from '../../hooks/use-app-config';
 import { useDebounce } from '../../hooks/use-debounce';
+import { useSearchResources } from '../../hooks/use-search-resources';
 import { LOCATION_SEARCH_DEBOUNCE_DELAY } from '../../lib/constants';
 import {
   clearLocationCookies,
@@ -26,7 +34,6 @@ import {
   searchLocationValidationErrorAtom,
 } from '../../store/search';
 import { Autocomplete, FLOATING_LISTBOX_CLASSNAME } from '../ui/autocomplete';
-import { MainSearchLayoutContext } from './main-search-layout/main-search-layout-context';
 import { UseMyLocationButton } from './use-my-location-button';
 
 type BaseProps = {
@@ -35,6 +42,18 @@ type BaseProps = {
   inputId?: string;
   showIcon?: boolean;
   placeholder?: string;
+  listClassName?: string;
+  myLocationInline?: boolean;
+  large?: boolean;
+  anchorList?: 'form' | 'input';
+  commitAfterLoad?: boolean;
+  rankEverywhere?: boolean;
+  excludeEverywhere?: boolean;
+  onUncommitted?: (typed: string) => void;
+  onCommitted?: (value: string) => void;
+  commitRef?: MutableRefObject<((form?: HTMLFormElement) => void) | null>;
+  /** Kept true while the field holds typed text that is not a picked place yet. */
+  uncommittedRef?: MutableRefObject<boolean>;
 };
 
 // Integrated mode - uses global atoms and context
@@ -63,9 +82,20 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
     inputId,
     showIcon = true,
     placeholder,
+    myLocationInline = false,
+    large = false,
+    anchorList = 'form',
+    commitAfterLoad = false,
+    rankEverywhere = false,
+    excludeEverywhere = false,
+    onUncommitted,
+    onCommitted,
+    commitRef,
+    uncommittedRef,
   } = props;
   const mode = props.mode || 'integrated';
   const isStandalone = mode === 'standalone';
+  const clearOnlyEmpties = rankEverywhere && !isStandalone;
 
   const appConfig = useAppConfig();
   const { t } = useTranslation('common');
@@ -122,13 +152,20 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
     options,
     additionalLocations,
     isFetching,
+    everywhereIsFirst,
   } = useLocations(
     isTyping
       ? debouncedSearchLocation
       : isEverywhere(prevSearchLocation)
         ? ''
         : prevSearchLocation,
-    isStandalone, // Exclude additional locations in standalone mode
+    excludeEverywhere ||
+      excludesEverywhere({
+        isStandalone,
+        rankEverywhere,
+        requireLocation: appConfig?.featureFlags?.requireUserLocation === true,
+      }),
+    { rankEverywhere: rankEverywhere && !isStandalone },
   );
 
   // While actively searching and awaiting API results, suppress stale geocoded
@@ -162,15 +199,17 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
   const autoSelectIndex =
     !isTyping && isEverywhere(searchLocation)
       ? undefined
-      : isStandalone
-        ? 0
-        : globalCoords?.length === 2
-          ? undefined
-          : 1;
+      : rankEverywhere && isTyping
+        ? firstPlaceIndex(everywhereIsFirst)
+        : isStandalone
+          ? 0
+          : globalCoords?.length === 2 && !isTyping
+            ? undefined
+            : rankEverywhere
+              ? firstPlaceIndex(everywhereIsFirst)
+              : 1;
 
-  // Use context only if available (for main search integration)
-  const context = useContext(MainSearchLayoutContext);
-  const setSearch = context?.setSearch;
+  const { setSearch } = useSearchResources();
 
   const findCoords = useCallback(
     (value: string) => {
@@ -201,6 +240,7 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
   // Escape-with-highlight, blur-autoselect) — never on raw typing.
   const handleCommit = useCallback(
     (value) => {
+      if (excludeEverywhere && isEverywhere(value)) return;
       const coords = findCoords(value);
 
       // Only persist a location preference when we have confirmed coordinates.
@@ -222,7 +262,7 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
           coords.type === 'coordinates' ? (coords.region_id ?? null) : null,
         );
       } else {
-        setSearch?.((prev) => {
+        setSearch((prev) => {
           // Update coordinates only when the committed search point changed.
           const coordinates = coords.coordinates;
           // An area (state, county, city, ZIP) is searched as its shape;
@@ -257,18 +297,22 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
                 region,
                 appConfig?.search?.defaultRadius,
               ),
+              searchRegionDistance: '',
             }),
           };
         });
       }
+      onCommitted?.(value);
     },
     [
       findCoords,
+      excludeEverywhere,
       isEverywhere,
       setSearch,
       isStandalone,
       props,
       appConfig?.search?.defaultRadius,
+      onCommitted,
     ],
   );
 
@@ -283,7 +327,7 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
         setLocalSearchLocation(value);
         setLocalPrevSearchLocation(value);
       } else {
-        setSearch?.((prev) => ({
+        setSearch((prev) => ({
           ...prev,
           prevSearchLocation: value,
         }));
@@ -291,15 +335,6 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
     },
     [setSearch, isStandalone],
   );
-
-  const handleClear = useCallback(() => {
-    handleCommit(everywhereLabel);
-    if (isStandalone) {
-      setLocalPrevSearchLocation('');
-    } else {
-      setSearch?.((prev) => ({ ...prev, prevSearchLocation: '' }));
-    }
-  }, [isStandalone, setSearch, handleCommit, everywhereLabel]);
 
   // Called by Autocomplete when the committed block is burst-cleared by a
   // keypress. `nextValue` is the triggering character, or '' for Backspace/Delete.
@@ -309,12 +344,13 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
     (nextValue: string) => {
       clearLocationCookies();
       setIsTyping(nextValue.length > 0);
+      onUncommitted?.(nextValue);
 
       if (isStandalone && 'onLocationChange' in props) {
         setLocalSearchLocation(nextValue);
         setLocalPrevSearchLocation(nextValue);
       } else {
-        setSearch?.((prev) => ({
+        setSearch((prev) => ({
           ...prev,
           searchCoordinates: [],
           searchLocationGeocode: null,
@@ -331,18 +367,62 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
         }));
       }
     },
-    [isStandalone, props, setSearch, appConfig?.search?.defaultRadius],
+    [
+      isStandalone,
+      props,
+      setSearch,
+      appConfig?.search?.defaultRadius,
+      onUncommitted,
+    ],
   );
+
+  const handleClear = useCallback(() => {
+    if (clearOnlyEmpties) {
+      handleDecommit('');
+      return;
+    }
+    handleCommit(everywhereLabel);
+    if (isStandalone) {
+      setLocalPrevSearchLocation('');
+    } else {
+      setSearch((prev) => ({ ...prev, prevSearchLocation: '' }));
+    }
+  }, [
+    isStandalone,
+    setSearch,
+    handleCommit,
+    everywhereLabel,
+    clearOnlyEmpties,
+    handleDecommit,
+  ]);
+
+  const inline = !isStandalone && myLocationInline;
+  const shownText = isTyping
+    ? isStandalone
+      ? searchLocation
+      : prevSearchLocation
+    : searchLocation;
+  if (uncommittedRef) {
+    uncommittedRef.current = isTyping && shownText.trim().length > 0;
+  }
+  const showInlineMyLocation = inline && !shownText.trim();
+  const anchorToInput = !isStandalone && anchorList === 'input';
 
   return (
     <div
       className={cn(
-        'location-box flex flex-col',
-        isStandalone ? 'gap-2' : 'gap-4',
+        'location-box',
+        inline ? 'flex flex-row flex-wrap items-start gap-2' : 'flex flex-col',
+        !inline && (isStandalone ? 'gap-2' : 'gap-4'),
       )}
     >
       <Autocomplete
-        className={cn(className, !isStandalone && 'search-box')}
+        className={cn(
+          className,
+          !isStandalone && 'search-box',
+          inline && 'min-w-0 flex-1',
+          large && '[&_.lucide-map-pin]:top-5',
+        )}
         wrapperTestId="location-field"
         readerLabel={t('search.location_input_label')}
         inputProps={{
@@ -353,6 +433,9 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
               (showIcon
                 ? 'h-9 rounded-md px-3 pl-9 py-1 text-sm shadow-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'
                 : 'h-9 rounded-md px-3 py-1 text-sm shadow-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'),
+            appConfig.featureFlags.enableV2Api && 'max-md:text-base',
+            large && 'h-14 text-lg',
+            large && 'max-md:text-lg',
             validationError ? '!border-red-500' : undefined,
           ),
           placeholder:
@@ -375,18 +458,51 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
             : searchLocation
         }
         clearButtonLabel={t('call_to_action.remove')}
+        clearButtonTooltip={!clearOnlyEmpties}
         autoSelectIndex={autoSelectIndex}
         autoSelectOnBlurIndex={autoSelectIndex}
+        skipBlurPickWhenEmpty={clearOnlyEmpties}
         loading={isPendingResults}
         // Standalone fields live in dialogs, where the list floats over the
         // dialog's other content.
-        listboxClassName={isStandalone ? FLOATING_LISTBOX_CLASSNAME : undefined}
-        positionBelowElementId={isStandalone ? undefined : 'search-form-inputs'}
+        listboxClassName={cn(
+          isStandalone ? FLOATING_LISTBOX_CLASSNAME : undefined,
+          props.listClassName,
+        )}
+        positionBelowElementId={
+          isStandalone || anchorToInput ? undefined : 'search-form-inputs'
+        }
+        placement={anchorToInput ? 'below' : 'auto'}
+        waitForOptions={commitAfterLoad}
+        valueCommitted={
+          !isStandalone &&
+          !isTyping &&
+          Boolean(searchLocation) &&
+          globalCoords?.length === 2
+        }
+        commitRef={commitRef}
       />
       {validationError && (
-        <p className="min-h-4 px-3 text-xs text-red-500">{validationError}</p>
+        <p
+          className={cn(
+            'min-h-4 px-3 text-xs text-red-500',
+            inline && 'order-last basis-full',
+          )}
+        >
+          {validationError}
+        </p>
       )}
-      {!isStandalone && (
+      {showInlineMyLocation && (
+        <div className="shrink-0">
+          <UseMyLocationButton
+            className={cn(
+              'h-[34px] min-h-0 py-0 whitespace-nowrap',
+              large && 'sm:h-14',
+            )}
+          />
+        </div>
+      )}
+      {!isStandalone && !inline && (
         <div>
           <UseMyLocationButton />
         </div>

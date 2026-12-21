@@ -6,7 +6,8 @@
     "my_stuff": "Na noqu iyaya",
     "search": "Vakasaqaqara",
     "report": "Vakauta mai na nomu vakatutu",
-    "printable_directories": "Dairekita e rawa ni tabaki"
+    "printable_directories": "Dairekita e rawa ni tabaki",
+    "guides": "Dusidusi"
   },
   "favorites": {
     "added_to_list": "Vakacurumi ki na lisi",
@@ -346,6 +347,7 @@
   "map": {
     "controls_label": "Vakalevutaka na mape",
     "zoom_in": "Vakarabailevutaka",
-    "zoom_out": "Vakarabailevutaka"
+    "zoom_out": "Vakarabailevutaka",
+    "loading_area": "Vakacurumi tiko na yasana…"
   }
 }

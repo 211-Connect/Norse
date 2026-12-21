@@ -3,14 +3,14 @@ import type { Payload, Where } from 'payload';
 
 import {
   LANDING_SEARCH_TTL,
-  type LandingSearchPage,
   landingSearch,
 } from '@/app/(app)/features/landing-pages/server/landing-search';
 import {
-  parsePinsQuery,
-  toPinsQuery,
-} from '@/app/(app)/shared/lib/search-params';
-import { findResourcePins } from '@/app/(app)/shared/services/search-pins-service';
+  DEFAULT_RECOUNT_DAYS,
+  type RecountMode,
+  pagesToCount,
+  positiveIntFromEnv,
+} from '@/app/(app)/features/landing-pages/lib/recount';
 import { findResources } from '@/app/(app)/shared/services/search-service';
 import { getAppConfigForHost } from '@/app/(app)/shared/utils/appConfig';
 import { createLogger } from '@/lib/logger';
@@ -28,12 +28,20 @@ const log = createLogger('landing-pages-warmup');
 export const WARM_LANDING_PAGES_TASK = 'warmLandingPages';
 
 /**
- * Pages warmed at once. Each page runs its search before its map pins, so
- * this is also the most requests a run keeps on Norse-API and
- * Elasticsearch, which serve visitors too. At about 300 ms a search, 10
- * warms 30,000 pages in about half an hour.
+ * Pages counted at once (`LANDING_WARMUP_CONCURRENCY`, default 10): the
+ * most searches a run keeps on Norse-API and Elasticsearch, which serve
+ * visitors too. At about 300 ms a search, 10 count 30,000 pages in about
+ * half an hour.
  */
-export const WARMUP_CONCURRENCY = 10;
+export const warmupConcurrency = (): number =>
+  positiveIntFromEnv(process.env.LANDING_WARMUP_CONCURRENCY, 10);
+
+/**
+ * The nightly run counts each page again at least every this many nights
+ * (`LANDING_RECOUNT_DAYS`, default 7), a `1 / days` share each night.
+ */
+export const recountDays = (): number =>
+  positiveIntFromEnv(process.env.LANDING_RECOUNT_DAYS, DEFAULT_RECOUNT_DAYS);
 
 type Db = {
   execute: (query: ReturnType<typeof sql>) => Promise<unknown>;
@@ -47,8 +55,6 @@ export type WarmupSummary = {
   warmed: number;
   zeroResults: number;
   failed: number;
-  /** Topic hubs warmed (`/{topic}`); they have no count. */
-  hubs: number;
 };
 
 /**
@@ -76,31 +82,27 @@ export async function landingSearchContext(
 }
 
 /**
- * Warms and counts one tenant's live landing pages (docs/landing-pages.md,
- * "Warm-up and count job"): runs each page's search and map-pins search in
- * the tenant's default locale through the same builder as the page, writing
- * the keys it reads with a fresh 24 h TTL, and saves `resultCount` and
- * `countedAt`. Then warms each topic's hub, whose search (no region) is the
- * slowest. A failing page or hub is logged and skipped. Then stores the
- * pages' coverage decisions from the new counts (`updateLandingCoverage`);
- * counts never change a page's status or copy.
+ * Counts one tenant's live landing pages (docs/landing-pages.md, "Count
+ * job"): picks the pages `mode` asks for (`pagesToCount`), runs each one's
+ * first page of results in the tenant's default locale through the same
+ * builder as the page (reading the page's cached search when a visitor
+ * filled it, never writing it), and saves `resultCount` and `countedAt`.
+ * A failing page is logged and skipped. Then stores the pages' coverage decisions
+ * from the stored counts (`updateLandingCoverage`); counts never change a
+ * page's status or copy.
  */
 export async function warmTenantLandingPages(
   tenantId: string,
-  /**
-   * Read cached searches instead of refreshing them: after Apply changes,
-   * so only new pages, and pages whose cache expired, reach the search.
-   */
-  cached = false,
+  mode: RecountMode = 'all',
 ): Promise<Omit<WarmupSummary, 'tenants'>> {
   const payload = await getPayloadSingleton();
-  const summary = { pages: 0, warmed: 0, zeroResults: 0, failed: 0, hubs: 0 };
+  const summary = { pages: 0, warmed: 0, zeroResults: 0, failed: 0 };
 
   const context = await landingSearchContext(tenantId);
   if (!context) return summary;
   const { appConfig, locale } = context;
 
-  const [{ docs: pages }, { docs: topics }] = await Promise.all([
+  const [{ docs: livePages }, { docs: topics }] = await Promise.all([
     payload.find({
       collection: 'landing-pages',
       where: {
@@ -114,6 +116,7 @@ export async function warmTenantLandingPages(
         regionType: true,
         regionName: true,
         regionState: true,
+        countedAt: true,
       },
     }),
     payload.find({
@@ -128,52 +131,48 @@ export async function warmTenantLandingPages(
   const topicsById = new Map<number, LandingPageTopic>(
     topics.map((topic) => [topic.id, topic]),
   );
+  const pages = pagesToCount(livePages, mode, recountDays());
   summary.pages = pages.length;
 
-  const { searchEngine, resultsLimit, showAllResultsOnMap } = appConfig.search;
-  const cache = { ttl: LANDING_SEARCH_TTL, refresh: !cached, landing: true };
-  const topicOf = (topic: LandingPageTopic): LandingSearchPage['topic'] => ({
-    name: topic.name ?? '',
-    search: topic.search,
-  });
-
-  /** The page's first page of results and, when shown, its map pins. */
-  const warm = async (page: LandingSearchPage) => {
-    const { query } = await landingSearch(appConfig, page, locale);
-    const result = await findResources(
-      query,
-      locale,
-      1,
-      resultsLimit,
-      tenantId,
-      searchEngine,
-      { ...cache, record: false },
-    );
-    if (!result) throw new Error('Search returned no result');
-    if (showAllResultsOnMap) {
-      await findResourcePins(
-        parsePinsQuery(toPinsQuery(query, locale, searchEngine)),
-        locale,
-        tenantId,
-        cache,
-      );
-    }
-    return result;
+  const { searchEngine, resultsLimit } = appConfig.search;
+  // Counting only: a search a visitor already cached is read, but nothing is
+  // written (warming pages that nobody may visit that day cost searches and
+  // saved little). Recount results (`all`) searches again for fresh counts.
+  const cache = {
+    ttl: LANDING_SEARCH_TTL,
+    refresh: mode === 'all',
+    landing: true,
+    record: false,
+    cacheWrite: false,
   };
 
-  await mapWithLimit(pages, WARMUP_CONCURRENCY, async (page) => {
+  await mapWithLimit(pages, warmupConcurrency(), async (page) => {
     const topic = topicsById.get(Number(relationId(page.topic)));
     if (!topic) return;
     try {
-      const result = await warm({
-        topic: topicOf(topic),
-        region: {
-          id: page.regionId,
-          type: page.regionType,
-          name: page.regionName,
-          state: page.regionState,
+      const { query } = await landingSearch(
+        appConfig,
+        {
+          topic: { name: topic.name ?? '', search: topic.search },
+          region: {
+            id: page.regionId,
+            type: page.regionType,
+            name: page.regionName,
+            state: page.regionState,
+          },
         },
-      });
+        locale,
+      );
+      const result = await findResources(
+        query,
+        locale,
+        1,
+        resultsLimit,
+        tenantId,
+        searchEngine,
+        cache,
+      );
+      if (!result) throw new Error('Search returned no result');
       // Straight to the table: a Payload update would bump `updatedAt`,
       // which moves the sitemap's `lastmod` and the cache version.
       await db(payload).execute(sql`
@@ -195,35 +194,25 @@ export async function warmTenantLandingPages(
     }
   });
 
-  // Hubs: the topics that have a live page.
-  const hubTopics = [
-    ...new Set(pages.map((page) => Number(relationId(page.topic)))),
-  ]
-    .map((id) => topicsById.get(id))
-    .filter((topic): topic is LandingPageTopic => !!topic);
-  await mapWithLimit(hubTopics, WARMUP_CONCURRENCY, async (topic) => {
-    try {
-      await warm({ topic: topicOf(topic), region: null });
-      summary.hubs++;
-    } catch (err) {
-      summary.failed++;
-      log.warn(
-        { err, tenantId, topicId: topic.id },
-        'Landing hub warm-up failed; skipped',
-      );
-    }
+  log.info({ tenantId, locale, mode, ...summary }, 'Landing pages counted');
+  // The nightly slice keeps the tenant's caches (see `updateLandingCoverage`);
+  // Apply changes and Recount results show their decisions within a minute.
+  await updateLandingCoverage(tenantId, undefined, {
+    touch: mode !== 'slice',
   });
-
-  log.info({ tenantId, locale, ...summary }, 'Landing pages warmed');
-  await updateLandingCoverage(tenantId);
   return summary;
 }
 
-/** Every tenant with landing pages on, or the one given. */
+/**
+ * Every tenant with landing pages on, one after another, each with its
+ * nightly slice; or the one given: only its new pages after Apply changes
+ * (`cached`), every page for Recount results.
+ */
 export async function warmLandingPages(
   tenantId?: string | null,
   cached = false,
 ): Promise<WarmupSummary> {
+  const mode: RecountMode = !tenantId ? 'slice' : cached ? 'new' : 'all';
   const payload = await getPayloadSingleton();
   let tenantIds: string[];
   if (tenantId) {
@@ -254,17 +243,15 @@ export async function warmLandingPages(
     warmed: 0,
     zeroResults: 0,
     failed: 0,
-    hubs: 0,
   };
   for (const id of tenantIds) {
     try {
-      const summary = await warmTenantLandingPages(id, cached);
+      const summary = await warmTenantLandingPages(id, mode);
       total.tenants++;
       total.pages += summary.pages;
       total.warmed += summary.warmed;
       total.zeroResults += summary.zeroResults;
       total.failed += summary.failed;
-      total.hubs += summary.hubs;
     } catch (err) {
       log.error(
         { err, tenantId: id },
