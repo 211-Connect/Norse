@@ -223,7 +223,7 @@ async function gapBelowStickyBar(page: Page) {
   await expect(picked(page)).toBeInViewport();
   return picked(page).evaluate((card) => {
     const list = card.closest('#search-container')!;
-    const bars = list.querySelectorAll(
+    const bars = document.querySelectorAll(
       '[data-testid="results-bar"], [data-pinned]',
     );
     const covered = Math.max(
@@ -298,8 +298,8 @@ for (const viewport of VIEWPORTS.slice(0, 1)) {
         timeout: UI_SHELL_TIMEOUT_MS,
       });
       await expect(
-        page.locator('#search-container').getByTestId('results-bar'),
-        'the sticky bar the card must sit below',
+        page.getByTestId('results-bar'),
+        'the results bar the card must sit below',
       ).toBeVisible();
       await page.waitForTimeout(1500);
       const gap = await gapBelowStickyBar(page);
