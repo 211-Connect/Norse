@@ -3,8 +3,6 @@
 import { LinkIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
-import { getDisplayHost } from '@/utils';
-
 import {
   AnalyticsEvent,
   AnalyticsTools,
@@ -20,8 +18,6 @@ export function WebsiteComponent({ resource }: ResourceComponentProps) {
     return null;
   }
 
-  const host = getDisplayHost(resource.website);
-
   return (
     <Datum
       icon={LinkIcon}
@@ -30,7 +26,7 @@ export function WebsiteComponent({ resource }: ResourceComponentProps) {
       title={t('website')}
       labelAs="h3"
       description={resource.website}
-      urlAriaLabel={`${t('website')}: ${host}`}
+      urlAriaLabel={`${t('website')}: ${resource.website}`}
       shouldParseHtml={false}
       onClick={() => {
         const resourceId = resource.id;

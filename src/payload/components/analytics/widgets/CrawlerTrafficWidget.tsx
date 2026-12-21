@@ -2,24 +2,28 @@
 
 import dayjs from 'dayjs';
 import { useAtomValue } from 'jotai';
-import { type CSSProperties, useMemo, useState } from 'react';
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Legend,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
+import { type CSSProperties, useCallback, useMemo, useState } from 'react';
 
 import type { CrawlerTrafficCountsDto } from '../../../../lib/api/generated/data-contracts';
 import { botCategory, botEntry } from '@/lib/bot-policy';
 import { analyticsDateRangeAtom } from '../DateRange';
-import type { CrawlerTrafficGranularity } from '../analyticsCache';
+import { type CrawlerTrafficGranularity, timeWindow } from '../analyticsCache';
+import { CrawlerTrafficChart } from '../CrawlerTrafficChart';
+import {
+  type BucketSelection,
+  bucketEndLabel,
+  bucketLabel,
+  fillSeries,
+  selectBuckets,
+  selectionLabel,
+  selectionWindow,
+  type SeriesPoint,
+} from '../crawlerTrafficSelection';
 import type { DateRange } from '../types';
-import { useAnalyticsCrawlerTraffic } from '../useAnalyticsData';
+import {
+  useAnalyticsCrawlerTraffic,
+  useCrawlerTrafficWindow,
+} from '../useAnalyticsData';
 import { WidgetCard } from '../WidgetCard';
 import { WidgetErrorState } from '../WidgetErrorState';
 import { WidgetSkeleton } from '../WidgetSkeleton';
@@ -28,8 +32,9 @@ import { WIDGET_INFO, WidgetSlug } from '../widgetInfo';
 /** Norse-API allows hourly buckets for ranges up to this many days. */
 const MAX_HOURLY_RANGE_DAYS = 31;
 const TOP_ROWS = 15;
+const NO_POINTS: SeriesPoint[] = [];
 
-type OutcomeKey = keyof Omit<CrawlerTrafficCountsDto, 'total'>;
+type OutcomeKey = keyof Omit<SeriesPoint, 'total' | 'bucket'>;
 
 interface OutcomeColumn {
   key: OutcomeKey;
@@ -216,6 +221,92 @@ function OutcomeLegend({ outcomes }: { outcomes: OutcomeColumn[] }) {
   );
 }
 
+const selectStyle: CSSProperties = {
+  border: '1px solid var(--theme-elevation-200)',
+  borderRadius: '0.375rem',
+  padding: '0.25rem 0.375rem',
+  fontSize: '0.8125rem',
+  background: 'var(--theme-elevation-0)',
+  color: 'var(--theme-text)',
+};
+
+/** The chart selection as two lists: exact hours, and keyboard access. */
+function BucketRangePicker({
+  points,
+  granularity,
+  selection,
+  onSelect,
+}: {
+  points: SeriesPoint[];
+  granularity: CrawlerTrafficGranularity;
+  selection: BucketSelection | null;
+  onSelect: (selection: BucketSelection | null) => void;
+}) {
+  if (points.length === 0) return null;
+  const from = selection?.from ?? points[0].bucket;
+  const to = selection?.to ?? points[points.length - 1].bucket;
+
+  return (
+    <div
+      style={{
+        display: 'flex',
+        flexWrap: 'wrap',
+        gap: '0.5rem',
+        alignItems: 'center',
+        fontSize: '0.8125rem',
+      }}
+    >
+      <label>
+        From{' '}
+        <select
+          style={selectStyle}
+          value={from}
+          onChange={(event) => {
+            const next = Number(event.target.value);
+            onSelect(selectBuckets(next, Math.max(next, to), points));
+          }}
+        >
+          {points.map(({ bucket }) => (
+            <option key={bucket} value={bucket}>
+              {bucketLabel(bucket, granularity)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        To{' '}
+        <select
+          style={selectStyle}
+          value={to}
+          onChange={(event) => {
+            const next = Number(event.target.value);
+            onSelect(selectBuckets(Math.min(from, next), next, points));
+          }}
+        >
+          {points.map(({ bucket }) => (
+            <option key={bucket} value={bucket}>
+              {bucketEndLabel(bucket, granularity)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <span>UTC</span>
+      {selection && (
+        <button
+          type="button"
+          style={toggleStyle(false)}
+          onClick={() => onSelect(null)}
+        >
+          Clear selection
+        </button>
+      )}
+      <span style={{ color: 'var(--theme-elevation-500)' }}>
+        Click a bar, or drag across bars, to see its crawlers.
+      </span>
+    </div>
+  );
+}
+
 function sumCounts(
   a: CrawlerTrafficCountsDto,
   b: CrawlerTrafficCountsDto,
@@ -244,38 +335,67 @@ export default function CrawlerTrafficWidget() {
 
   const outcomes = OUTCOMES;
 
-  const series = useMemo(
-    () =>
-      (data?.series ?? []).map((point) => ({
-        bucket: dayjs
-          .utc(point.bucket)
-          .format(granularity === 'hour' ? 'MMM DD HH:00' : 'MMM DD'),
-        ...Object.fromEntries(
-          outcomes.map((outcome) => [outcome.label, point[outcome.key]]),
-        ),
-      })),
-    [data, granularity, outcomes],
+  // Recomputed per response, as each one has its own "now".
+  const dataWindow = useMemo(
+    () => (data ? timeWindow(range) : null),
+    [data, range],
   );
+  const points = useMemo(
+    () =>
+      data && dataWindow
+        ? fillSeries(data.series, dataWindow, granularity)
+        : NO_POINTS,
+    [data, dataWindow, granularity],
+  );
+
+  const [showAll, setShowAll] = useState(false);
+
+  // A selection belongs to the response it was made on, so a new tenant,
+  // date range or bucket size drops it.
+  const [picked, setPicked] = useState<{
+    data: typeof data;
+    range: DateRange;
+    granularity: CrawlerTrafficGranularity;
+    selection: BucketSelection | null;
+  } | null>(null);
+  const selection =
+    picked?.data === data &&
+    picked.range === range &&
+    picked.granularity === granularity
+      ? picked.selection
+      : null;
+  const setSelection = useCallback(
+    (next: BucketSelection | null) => {
+      setPicked({ data, range, granularity, selection: next });
+      setShowAll(false);
+    },
+    [data, range, granularity],
+  );
+  const selected = useCrawlerTrafficWindow(
+    selection && dataWindow
+      ? selectionWindow(selection, dataWindow, granularity)
+      : null,
+  );
+  const tableData = selection ? selected.data : data;
 
   // One row per crawler: the API groups by the stored classification too,
   // which the catalog category replaces.
   const crawlerRows = useMemo(() => {
     const byCrawler = new Map<string, CrawlerTrafficCountsDto>();
-    for (const row of data?.byCrawler ?? []) {
+    for (const row of tableData?.byCrawler ?? []) {
       const { crawler, classification: _classification, ...counts } = row;
       const prev = byCrawler.get(crawler);
       byCrawler.set(crawler, prev ? sumCounts(prev, counts) : counts);
     }
     return [...byCrawler]
       .sort((a, b) => b[1].total - a[1].total)
-      .slice(0, TOP_ROWS)
       .map(([crawler, counts]) => ({
         key: crawler,
         label: crawlerLabel(crawler),
         detail: categoryLabel(crawler),
         counts,
       }));
-  }, [data]);
+  }, [tableData]);
 
   if (loading && !data) {
     return <WidgetSkeleton height="640px" count={1} shimmerHeight={560} />;
@@ -340,41 +460,67 @@ export default function CrawlerTrafficWidget() {
         </span>
       </div>
 
-      <div style={{ height: '320px' }}>
-        <ResponsiveContainer
-          width="100%"
-          height="100%"
-          initialDimension={{ width: 1, height: 1 }}
-        >
-          <BarChart
-            data={series}
-            margin={{ top: 5, right: 20, left: 0, bottom: 5 }}
-          >
-            <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-            <XAxis dataKey="bucket" tick={{ fontSize: 12 }} minTickGap={16} />
-            <YAxis tick={{ fontSize: 12 }} allowDecimals={false} />
-            <Tooltip />
-            <Legend />
-            {outcomes.map((outcome) => (
-              <Bar
-                key={outcome.key}
-                dataKey={outcome.label}
-                stackId="outcome"
-                fill={outcome.color}
-              />
-            ))}
-          </BarChart>
-        </ResponsiveContainer>
-      </div>
-
-      <h4 style={{ margin: '0.5rem 0 0', fontSize: '0.9375rem' }}>
-        Top crawlers
-      </h4>
-      <CountsTable
-        firstHeading="Crawler"
-        rows={crawlerRows}
+      <CrawlerTrafficChart
+        points={points}
         outcomes={outcomes}
+        granularity={granularity}
+        selection={selection}
+        onSelect={setSelection}
       />
+      <BucketRangePicker
+        points={points}
+        granularity={granularity}
+        selection={selection}
+        onSelect={setSelection}
+      />
+
+      <h4
+        style={{ margin: '0.5rem 0 0', fontSize: '0.9375rem' }}
+        aria-live="polite"
+      >
+        {selection
+          ? `Crawlers, ${selectionLabel(selection, granularity)}`
+          : 'Top crawlers'}
+        {selection && !selected.loading && selected.data && (
+          <span style={{ fontWeight: 400 }}>
+            {' '}
+            · {selected.data.totals.total.toLocaleString()} requests
+          </span>
+        )}
+      </h4>
+      {selection && selected.error ? (
+        <WidgetErrorState
+          title="Could not load the crawlers of this period."
+          description="Please contact the support team."
+          onRetry={selected.refetch}
+          retrying={selected.loading}
+        />
+      ) : selection && !selected.data ? (
+        <p style={{ margin: 0, fontSize: '0.875rem' }}>Loading…</p>
+      ) : (
+        <div
+          aria-busy={selected.loading}
+          style={{ opacity: selected.loading ? 0.5 : 1 }}
+        >
+          <CountsTable
+            firstHeading="Crawler"
+            rows={showAll ? crawlerRows : crawlerRows.slice(0, TOP_ROWS)}
+            outcomes={outcomes}
+          />
+          {crawlerRows.length > TOP_ROWS && (
+            <button
+              type="button"
+              style={{ ...toggleStyle(false), marginTop: '0.5rem' }}
+              onClick={() => setShowAll(!showAll)}
+              aria-expanded={showAll}
+            >
+              {showAll
+                ? `Show top ${TOP_ROWS}`
+                : `Show all ${crawlerRows.length}`}
+            </button>
+          )}
+        </div>
+      )}
       <OutcomeLegend outcomes={outcomes} />
     </WidgetCard>
   );

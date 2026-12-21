@@ -30,7 +30,7 @@ export function DetailsLink({
   const { t } = useTranslation('common');
   const appConfig = useAppConfig();
   const entry = useResourceCardEntry();
-  const setNavFrom = useResultNavFromClick(result);
+  const setNavFrom = useResultNavFromClick(result, entry);
   const text =
     label ||
     appConfig.search.texts?.viewDetailsText ||

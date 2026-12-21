@@ -23,6 +23,7 @@ import {
 
 import { useTranslation } from 'react-i18next';
 
+import { historyFromOverlay } from '@/app/(app)/shared/lib/overlay-history';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 
 import {
@@ -490,7 +491,7 @@ export function useV2Navigate(defaultHistory: 'push' | 'replace' = 'push') {
       const next = nextV2Params(params, changes);
       rememberAnswer(changes, next);
       startTransition(() => {
-        router[history](
+        router[historyFromOverlay(history)](
           resultsUrlFor(next.toString(), appConfig.search.searchEngine),
           { scroll: true },
         );

@@ -12,7 +12,10 @@ import {
   keepsGuideOpen,
   KEEPS_GUIDE_OPEN_SELECTOR,
   placeWriteStillValid,
+  runsEmptySearch,
+  activeSuggestionIndex,
 } from '../src/app/(app)/features/search/v2/guide-rules';
+import { guideQuestionOf } from '../src/app/(app)/features/search/v2/v2-contract';
 import {
   isDirectResultsLink,
   resultsUrlFor,
@@ -164,7 +167,7 @@ test('asksLocationStep follows the location rules', () => {
     isEmergency: false,
     used: 0,
     onPage: true,
-    hasQuestions: false,
+    hasGuideQuestion: false,
     requireLocation: false,
   };
   assert.equal(asksLocationStep({ ...base, locationDone: true }), false);
@@ -211,4 +214,45 @@ test('isDirectResultsLink needs a taxonomy, organization, or needs without a que
 
 test('the keyboard focus proxy, which Edit creates outside the popup, keeps the guide open', () => {
   assert.match(KEEPS_GUIDE_OPEN_SELECTOR, /\[data-focus-proxy\]/);
+});
+
+test('a response with only beside-results questions asks no location step on the page', () => {
+  const response = (placement: string) =>
+    ({
+      clarification: {
+        questions: [{ id: 'start', type: 'need', placement }],
+      },
+    }) as unknown as Parameters<typeof guideQuestionOf>[0];
+  const step = (placement: string) =>
+    asksLocationStep({
+      locationDone: false,
+      isEmergency: false,
+      used: 0,
+      onPage: true,
+      hasGuideQuestion: guideQuestionOf(response(placement), 0) !== undefined,
+      requireLocation: false,
+    });
+  assert.equal(step('with_results'), false);
+  assert.equal(step('before_results'), true);
+});
+
+test('an empty box runs the search only when typed or the page has no query', () => {
+  assert.equal(runsEmptySearch({ typed: true, pageHasQuery: true }), true);
+  assert.equal(runsEmptySearch({ typed: false, pageHasQuery: false }), true);
+  assert.equal(runsEmptySearch({ typed: false, pageHasQuery: true }), false);
+});
+
+test('a hidden suggestion list has no active suggestion', () => {
+  assert.equal(
+    activeSuggestionIndex({ listOpen: false, active: 1, count: 3 }),
+    -1,
+  );
+  assert.equal(
+    activeSuggestionIndex({ listOpen: true, active: 1, count: 3 }),
+    1,
+  );
+  assert.equal(
+    activeSuggestionIndex({ listOpen: true, active: 3, count: 3 }),
+    -1,
+  );
 });

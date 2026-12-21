@@ -19,11 +19,35 @@ mode). Above any of them, the request gets a **429** and a small branded
 | Who | In flight, per instance (memory) | Per calendar minute, all instances (Redis) | Pages |
 | --- | --- | --- | --- |
 | People and unnamed clients | 20 per tenant | 600 per tenant | directory pages (below) |
+| Clients that send no session cookie and name no bot | none | 60 per tenant | landing pages (below) |
 | Google, Bing and link previews (Facebook, WhatsApp, Slack, …) | 4 for the lane, all tenants | 300 per crawler, all tenants | every page |
 | Every other named bot | 4 for the lane, all tenants | 60 per bot, all tenants | every page |
 
 In flight is counted by an HTTP-level hook (`src/lib/load-shed/http-hook.ts`),
 the minute by the proxy (`src/lib/load-shed/minute-limit.ts`).
+
+### Landing pages
+
+On 21 December 2026 one scraper crawled the landing pages of three tenants in
+turn, 300–760 requests a minute, right after they went live. It looked like
+Chrome on a Mac, changed IP all the time (mostly hosting networks) and never
+sent a cookie back. CPU was at 100% on every instance for two hours. Nothing
+limited it: landing pages had no limit for clients that name no bot, and
+Arcjet timed out under the load and let requests through.
+
+So each tenant has a bucket of its own for landing pages
+(`loadshed:landing:<tenantId>:<minute>`), counting only clients that sent **no
+`session-id` cookie** and name no bot:
+
+- **Pages:** topic hubs (`/{topic}`), landing pages (`/{topic}/{place}`) and
+  the HTML sitemap (`/sitemap`, `/sitemap/{topic}`), with or without a locale
+  prefix (`isLandingPath`). By shape, so an unknown path counts too.
+- **People count once.** Their first answer sets the cookie, and so does this
+  limit's busy page: **Refresh** gets them through, even while the crawl goes
+  on. Other busy pages set no cookie.
+- **Named bots never count here**, even with their lane turned off.
+- It runs in the proxy, before Arcjet and the render, so it holds when Arcjet
+  does not answer.
 
 ### Bot lanes
 
@@ -60,6 +84,7 @@ tenant's content):
 | --- | --- | --- |
 | `LOAD_SHED_MAX_CONCURRENT_PER_TENANT` | `20` | turns the concurrency limit off |
 | `LOAD_SHED_MAX_PER_MINUTE_PER_TENANT` | `600` | turns the per-minute limit off |
+| `LOAD_SHED_LANDING_MAX_PER_MINUTE` | `60` | turns the landing-page limit off |
 | `LOAD_SHED_SEARCH_ENGINE_MAX_CONCURRENT` | `4` | Google and Bing use the tenants' slots |
 | `LOAD_SHED_SEARCH_ENGINE_MAX_PER_MINUTE` | `300` | Google and Bing count in the tenants' buckets |
 | `LOAD_SHED_BOT_MAX_CONCURRENT` | `4` | other named bots use the tenants' slots |
@@ -87,8 +112,11 @@ All limited paths share one concurrency bucket per tenant: a slow v2 search
 holds a slot that map pins and `/search` renders also draw from. A shed v2
 search shows the error card with its retry button and hotline.
 
-Everything else (home, topics, landing pages, static assets, other API
-routes, server actions) is not limited for people. Matching: `loadShedRouteOf` in
+Landing pages have their own per-minute limit for clients without a session
+cookie ([above](#landing-pages)) and no concurrency limit for people.
+
+Everything else (home, topics, guides, static assets, other API routes, server
+actions) is not limited for people. Matching: `loadShedRouteOf` in
 `src/lib/load-shed/config.ts`.
 
 **Named bots:** `GET`/`HEAD` of every page (landing pages, hubs, guides, home,
@@ -112,6 +140,8 @@ request ──▶ http.Server 'request' event
             │  rememberTenant(host, …)
             │  named bot, any page:
             │         INCR loadshed:bot:<label>:<minute>     > 300 or 60 ──▶ 429
+            │  else, landing page and no session cookie:
+            │         INCR loadshed:landing:<tenantId>:<minute>  > 60        ──▶ 429
             │  else, limited page:
             │         INCR loadshed:<tenantId>:<minute>      > 600       ──▶ 429
             ▼
@@ -142,7 +172,8 @@ after a restart, the hook keys it by host and the busy page is generic.
 
 ### Redis counter
 
-- Keys `loadshed:<tenantId>:<epochMinute>` (people and unnamed clients) and
+- Keys `loadshed:<tenantId>:<epochMinute>` (people and unnamed clients),
+  `loadshed:landing:<tenantId>:<epochMinute>` (landing pages) and
   `loadshed:bot:<label>:<epochMinute>` (a named bot, all tenants); `INCR` and
   `EXPIRE 70` in one `MULTI` (`cacheService.incrementInWindow`), one call per
   request.
@@ -167,7 +198,7 @@ after a restart, the hook keys it by host and the busy page is generic.
 
 - Metrics (see [observability.md](/docs/observability.md)):
   `norse_load_shed_total{limit, tenant}` (`limit` is `concurrency`,
-  `minute`, `bot_concurrency` or `bot_minute`) and the gauges
+  `minute`, `landing_minute`, `bot_concurrency` or `bot_minute`) and the gauges
   `norse_load_shed_in_flight{tenant}` and
   `norse_load_shed_bots_in_flight{lane}` (`search_engine` or `bot`).
 - Which bot was refused, when and on which tenant:
@@ -186,8 +217,10 @@ after a restart, the hook keys it by host and the busy page is generic.
 - No "people first" lane yet: during a burst, people on the same tenant get
   the busy page too, for the minute or seconds the burst lasts. Planned as a
   follow-up (signed visitor cookie with reserved slots).
-- Landing pages, hubs and guides are not limited for people or for clients
-  that look like a browser. Planned with the signed visitor cookie.
+- Guides are not limited for people or for clients that look like a browser.
+- The landing-page limit only asks whether a `session-id` cookie was sent, not
+  whether we issued it: a scraper that keeps cookies or makes one up is not
+  limited there. Planned with the signed visitor cookie.
 - The lanes trust the User-Agent: neither the hook nor the proxy can verify
   Googlebot without Arcjet. A client claiming to be Googlebot can use up
   Google's lane, but never more than that lane.
@@ -202,4 +235,4 @@ after a restart, the hook keys it by host and the busy page is generic.
 page (escaping, unsafe logo URLs and colours) and the HTTP handler
 (slot release on `close`, plain-text 429 for RSC and the pins API, the bot
 lanes, the bot named for Busy counts). `tests/bot-policy.test.ts`: the per-bot
-minute buckets (`createMinuteLimitDecider`).
+and landing-page minute buckets (`createMinuteLimitDecider`).

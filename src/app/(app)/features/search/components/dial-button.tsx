@@ -5,7 +5,19 @@ import { AnchorHTMLAttributes, ReactNode, forwardRef, useContext } from 'react';
 import { appConfigContext } from '@/app/(app)/shared/context/app-config-context';
 import { getPhoneHref } from '@/app/(app)/shared/utils/phone';
 
+import { dialDigits } from '@/utils/emergency-hotlines';
 import { trackHotlineClick, type HotlinePlace } from '../v2/v2-analytics';
+
+const HOTLINE_TONES: Record<string, string> = {
+  '911':
+    'border-red-300 bg-red-100 text-red-800 hover:bg-red-200 focus-visible:ring-red-700',
+  '988':
+    'border-orange-300 bg-orange-100 text-orange-900 hover:bg-orange-200 focus-visible:ring-orange-800',
+};
+
+export const hotlineTone = (number: string): string =>
+  HOTLINE_TONES[dialDigits(number)] ??
+  'border-control-border bg-white text-gray-800 hover:bg-gray-50 focus-visible:ring-gray-700';
 
 type DialButtonProps = {
   number: string;

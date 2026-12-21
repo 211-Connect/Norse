@@ -342,18 +342,19 @@ export async function findResources(
   }: SearchResult): Promise<SearchResult> => {
     if (!cacheHitEvent) return earlier;
     const searchId = uuidv7();
-    const recorded = await recordSearchCacheHit(
-      {
-        tenantId,
-        searchId,
-        resultsFromSearchId,
-        page: earlier.page,
-        limit: !limit || Number.isNaN(limit) ? 25 : limit,
-        navFrom,
-        widgetId: cacheHitEvent.widgetId,
-      },
+    const recorded = await recordSearchCacheHit({
+      tenantId,
       locale,
-    );
+      searchId,
+      resultsFromSearchId,
+      page: earlier.page,
+      limit: !limit || Number.isNaN(limit) ? 25 : limit,
+      navFrom,
+      widgetId: cacheHitEvent.widgetId,
+      query,
+      searchEngine,
+      results: earlier.results,
+    });
     return recorded ? { ...earlier, searchId } : earlier;
   };
 
