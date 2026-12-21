@@ -1,4 +1,4 @@
-import { type Locator, type Page, expect } from '@playwright/test';
+import { type Locator, type Page, expect, test } from '@playwright/test';
 
 import {
   ASYNC_UI_TIMEOUT_MS,
@@ -8,6 +8,7 @@ import {
   UI_SHELL_TIMEOUT_MS,
 } from '../timeouts';
 import { waitForFilterPanelInteractive } from './filters';
+import { isV2SearchEnabled, siteQueryPlaceholder } from './live-config';
 import {
   expectPageUrl,
   isSearchResultsListUrl,
@@ -39,6 +40,51 @@ export async function expectSearchDialogDismissed(page: Page) {
   });
 }
 
+export function getSearchSubmitButton(page: Page) {
+  return isV2SearchEnabled()
+    ? page
+        .getByTestId('search-dialog')
+        .getByRole('button', { name: /^(search|buscar)$/i })
+    : page.getByTestId('search-submit-btn');
+}
+
+/** v2 guide: skips the remaining questions, unless it went to results itself. */
+export async function skipGuideToResults(page: Page) {
+  const skip = page.getByTestId('guide-see-results');
+  await expect
+    .poll(
+      async () =>
+        isSearchResultsListUrl(new URL(page.url())) || (await skip.isVisible()),
+      { timeout: SEARCH_NAV_TIMEOUT_MS },
+    )
+    .toBe(true);
+  if (await skip.isVisible()) await skip.click();
+  await expectPageUrl(page, isSearchResultsListUrl);
+}
+
+/**
+ * Runs a search from the open dialog, optionally picking an autocomplete
+ * option first. v1 then needs the submit button; in v2 the pick itself runs the
+ * search, and the guide's questions are skipped to reach the results.
+ */
+export async function submitSearch(page: Page, pick?: Locator) {
+  const v2 = isV2SearchEnabled();
+  await pick?.click();
+  if (!v2 || !pick) {
+    const button = getSearchSubmitButton(page);
+    await expect(button).toBeEnabled({ timeout: UI_SHELL_TIMEOUT_MS });
+    if (!v2) {
+      await Promise.all([
+        expectPageUrl(page, isSearchResultsListUrl),
+        button.click(),
+      ]);
+      return;
+    }
+    await button.click();
+  }
+  await skipGuideToResults(page);
+}
+
 export type SearchParams = {
   query: string;
   query_label: string;
@@ -47,6 +93,7 @@ export type SearchParams = {
 
 export async function performSearch(page: Page, params: SearchParams) {
   const searchInput = await openSearchDialog(page);
+  let pick: Locator | undefined;
 
   if (params.query_type === 'taxonomy') {
     await searchInput.fill(params.query_label ?? params.query);
@@ -72,27 +119,19 @@ export async function performSearch(page: Page, params: SearchParams) {
     const taxonomyLikeOption = options.filter({ hasText: /[A-Z]{2}-\d{4}/ });
 
     if ((await exactCodeOption.count()) > 0) {
-      await exactCodeOption.first().click();
+      pick = exactCodeOption.first();
     } else if ((await prefixCodeOption.count()) > 0) {
-      await prefixCodeOption.first().click();
+      pick = prefixCodeOption.first();
     } else if ((await taxonomyLikeOption.count()) > 0) {
-      await taxonomyLikeOption.first().click();
+      pick = taxonomyLikeOption.first();
     } else {
-      await options.first().click();
+      pick = options.first();
     }
   } else {
     await searchInput.fill(params.query ?? '');
   }
 
-  const submitButton = page.getByTestId('search-submit-btn');
-  await expect(submitButton).toBeEnabled({ timeout: UI_SHELL_TIMEOUT_MS });
-
-  // Start URL assertion in parallel with submit so the navigation is not missed
-  // (sequential click → expect can leave the main frame on a bad URL in fast/slow-hybrid UIs).
-  await Promise.all([
-    expectPageUrl(page, isSearchResultsListUrl),
-    submitButton.click(),
-  ]);
+  await submitSearch(page, pick);
   await expectSearchDialogDismissed(page);
   await expect(page.locator('#search-container')).toBeVisible({
     timeout: UI_SHELL_TIMEOUT_MS,
@@ -104,6 +143,24 @@ export async function performSearch(page: Page, params: SearchParams) {
  * name. Centralizes the "search → wait for `#search-container` → grab the
  * first `resource-link`" sequence repeated across favorites specs.
  */
+/** A result link's resource name: the link text without the v2 rank prefix ("3. "). */
+export async function getResourceName(link: Locator): Promise<string> {
+  const name = await link.evaluate((element) =>
+    Array.from(element.childNodes)
+      .filter(
+        (node) =>
+          !(
+            node instanceof HTMLElement && node.dataset.testid === 'result-rank'
+          ),
+      )
+      .map((node) => node.textContent)
+      .join(''),
+  );
+  const trimmed = name.trim();
+  expect(trimmed, 'the result link has a name').not.toBe('');
+  return trimmed;
+}
+
 export async function searchAndGetFirstResult(
   page: Page,
   params: SearchParams,
@@ -116,7 +173,7 @@ export async function searchAndGetFirstResult(
 
   const link = page.getByTestId('resource-link').first();
   await expect(link).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
-  const name = ((await link.textContent()) ?? '').trim();
+  const name = await getResourceName(link);
 
   return { link, name };
 }
@@ -145,8 +202,23 @@ export async function waitForSearchResultsSettled(page: Page) {
   }
 }
 
+export function getResultTotalLocator(page: Page) {
+  return isV2SearchEnabled()
+    ? page.getByTestId('matches-select')
+    : page.locator('#result-total');
+}
+
+async function readResultCount(page: Page): Promise<number> {
+  const total = getResultTotalLocator(page);
+  if (!isV2SearchEnabled()) {
+    return parseTrailingInteger((await total.textContent()) ?? '');
+  }
+  const count = /[·:]\s*(\d[\d.,\u00a0\u202f]*)/.exec(await total.innerText());
+  return count ? Number(count[1].replace(/\D/g, '')) : 0;
+}
+
 export async function getResultTotal(page: Page): Promise<string> {
-  const resultTotal = page.locator('#result-total');
+  const resultTotal = getResultTotalLocator(page);
   await resultTotal.waitFor({ state: 'visible', timeout: UI_SHELL_TIMEOUT_MS });
   return (await resultTotal.textContent()) ?? '';
 }
@@ -157,7 +229,7 @@ export async function getResultTotalNumber(page: Page): Promise<number> {
     timeout: UI_SHELL_TIMEOUT_MS,
   });
 
-  const resultTotal = page.locator('#result-total');
+  const resultTotal = getResultTotalLocator(page);
   await expect(resultTotal).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
 
   // Wait for at least one result link to be visible (ensures results are rendered)
@@ -174,9 +246,7 @@ export async function getResultTotalNumber(page: Page): Promise<number> {
   await expect
     .poll(
       async () => {
-        const current = parseTrailingInteger(
-          (await resultTotal.textContent()) ?? '',
-        );
+        const current = await readResultCount(page);
         const stable = current > 0 && current === previous;
         previous = current;
         return stable;
@@ -189,7 +259,7 @@ export async function getResultTotalNumber(page: Page): Promise<number> {
 }
 
 export async function getResultTotalText(page: Page): Promise<string> {
-  const resultTotal = page.locator('#result-total');
+  const resultTotal = getResultTotalLocator(page);
   await expect(resultTotal).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
   return ((await resultTotal.textContent()) ?? '').trim();
 }
@@ -266,10 +336,14 @@ export async function applyTestLocationOnSearchPage(
   page: Page,
   location: string,
 ) {
-  const addOrChange = page.getByRole('button', {
-    name: /add my location|change location|cambiar ubicación|agregar mi ubicación/i,
-  });
-  await clickUntilSearchDialogOpens(page, addOrChange.first());
+  const addOrChange = isV2SearchEnabled()
+    ? getLocationBelowSearch(page)
+    : page
+        .getByRole('button', {
+          name: /add my location|change location|cambiar ubicación|agregar mi ubicación/i,
+        })
+        .first();
+  await openLocationInput(page, addOrChange);
   const locationInput = page.locator('#location-input');
   await expect(locationInput).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
   await locationInput.fill(location);
@@ -304,12 +378,56 @@ export async function expectSearchBarText(page: Page, text: string | RegExp) {
   });
 }
 
+/** The search bar holds no query: it shows the site's own placeholder. */
+export async function expectEmptySearchBar(page: Page) {
+  await expectSearchBarText(page, siteQueryPlaceholder());
+}
+
+/**
+ * Opens the results page's location box: v1 opens the search dialog, v2 an
+ * inline box in place of the button.
+ */
+export async function openLocationInput(page: Page, button: Locator) {
+  if (!isV2SearchEnabled()) {
+    await clickUntilSearchDialogOpens(page, button);
+    return;
+  }
+  const locationInput = page.locator('#location-input');
+  await expect(async () => {
+    if (!(await locationInput.isVisible())) {
+      await button.click({ timeout: PRESENCE_PROBE_TIMEOUT_MS });
+    }
+    await expect(locationInput).toBeVisible({
+      timeout: PRESENCE_PROBE_TIMEOUT_MS,
+    });
+  }).toPass({ timeout: UI_SHELL_TIMEOUT_MS });
+}
+
+/**
+ * The home page's location entry: in the v1 search dialog from the start, in
+ * v2 the guide's location step, reached by sending a need.
+ */
+export async function openDialogLocationStep(page: Page, need: string) {
+  const searchInput = await openSearchDialog(page);
+  await searchInput.fill(need);
+  if (isV2SearchEnabled()) await getSearchSubmitButton(page).click();
+  await expect(page.locator('#location-input')).toBeVisible({
+    timeout: UI_SHELL_TIMEOUT_MS,
+  });
+}
+
 /**
  * The "Add my location" / current-location button directly below the search
  * bar on the results page. Its visible text is the active location, or
  * "Add my location" when none is set (`AddMyLocationButton`).
  */
 export function getLocationBelowSearch(page: Page) {
+  if (isV2SearchEnabled()) {
+    return page
+      .getByTestId('search-serving-sentence')
+      .getByRole('button')
+      .first();
+  }
   return page
     .locator('#filter-panel, [data-testid="map-location-card"]')
     .getByRole('button', { name: /^(add my location|change location:)/i })
@@ -339,7 +457,9 @@ export async function clickUntilSearchDialogOpens(page: Page, button: Locator) {
 export async function expectNoLocationBelowSearch(page: Page) {
   const button = getLocationBelowSearch(page);
   await expect(button).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
-  await expect(button).toHaveText(/^\s*add my location\s*$/i);
+  if (!isV2SearchEnabled()) {
+    await expect(button).toHaveText(/^\s*add my location\s*$/i);
+  }
   expect(new URL(page.url()).searchParams.get('location')).toBeNull();
 }
 
@@ -405,24 +525,21 @@ export function getAutocompleteOptionInGroup(
  * results page to render.
  */
 export async function submitSearchDialog(page: Page) {
-  const submitButton = page.getByTestId('search-submit-btn');
-  await expect(submitButton).toBeEnabled({ timeout: UI_SHELL_TIMEOUT_MS });
-  await submitButton.click();
-  await expectPageUrl(page, isSearchResultsListUrl);
+  await submitSearch(page);
   await expectSearchDialogDismissed(page);
   await waitForSearchResultsSettled(page);
 }
 
 /**
  * From the results page: clicks "Add my location", types `typed` into the
- * location box, picks the exact `suggestion` from the dropdown and asserts it
- * populated the box. Leaves the dialog open so callers submit explicitly.
+ * location box and picks the exact `suggestion` from the dropdown. v1 leaves
+ * the dialog open so callers submit explicitly; in v2 the pick runs the search.
  */
 export async function chooseLocationFromSearchPage(
   page: Page,
   { typed, suggestion }: { typed: string; suggestion: string },
 ) {
-  await clickUntilSearchDialogOpens(page, getLocationBelowSearch(page));
+  await openLocationInput(page, getLocationBelowSearch(page));
 
   const locationInput = page.locator('#location-input');
   await expect(locationInput).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
@@ -439,6 +556,13 @@ export async function chooseLocationFromSearchPage(
   });
   await option.first().click();
 
+  if (isV2SearchEnabled()) {
+    await expectPageUrl(
+      page,
+      (url) => url.searchParams.get('location') === suggestion,
+    );
+    return;
+  }
   await expect(locationInput).toHaveValue(suggestion, {
     timeout: UI_SHELL_TIMEOUT_MS,
   });
@@ -488,4 +612,73 @@ export async function expectResultsDisplayed(page: Page) {
   await expect(page.getByTestId('resource-link').first()).toBeVisible({
     timeout: UI_SHELL_TIMEOUT_MS,
   });
+}
+
+export async function hasSecondResultsPage(page: Page, total: number) {
+  if (!isV2SearchEnabled()) return total > 10;
+  return page
+    .getByTestId('load-more')
+    .getByRole('button')
+    .waitFor({ state: 'visible', timeout: ASYNC_UI_TIMEOUT_MS })
+    .then(
+      () => true,
+      () => false,
+    );
+}
+
+/**
+ * A v2 site must offer a second page for the broad queries: when it does not,
+ * the test fails. A v1 site with too few results skips.
+ */
+export function requireSecondResultsPage(paged: boolean, total: number) {
+  const reason = `Expected a second page of results, got ${total}`;
+  if (isV2SearchEnabled()) {
+    expect(paged, reason).toBe(true);
+    return;
+  }
+  test.skip(!paged, reason);
+}
+
+export async function expectNextResultsOffered(page: Page) {
+  if (isV2SearchEnabled()) {
+    await expect(page.getByTestId('load-more').getByRole('button')).toBeVisible(
+      { timeout: UI_SHELL_TIMEOUT_MS },
+    );
+    return;
+  }
+  await expect(page.getByTestId('pagination')).toBeVisible();
+  await expect(page.getByTestId('pagination-next')).toBeVisible();
+}
+
+export async function loadNextResults(page: Page) {
+  if (isV2SearchEnabled()) {
+    const cards = page.getByTestId('resource-link');
+    const before = await cards.count();
+    const loadMore = page.getByTestId('load-more');
+    const button = loadMore.getByRole('button');
+    if (await button.isEnabled().catch(() => false)) {
+      await button.press('Enter');
+    }
+    await expect(async () => {
+      expect(await loadMore.locator('[aria-busy="true"]').count()).toBe(0);
+      expect(
+        await loadMore.getByRole('status').count(),
+        'Load more reports a failure',
+      ).toBe(0);
+      const grew = (await cards.count()) > before;
+      const used = (await loadMore.count()) === 0;
+      expect(
+        grew || used,
+        'the next page added cards or used up Load more',
+      ).toBe(true);
+    }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS * 2 });
+    return;
+  }
+  const pageNumber = (url: URL) => Number(url.searchParams.get('page') ?? '1');
+  const before = pageNumber(new URL(page.url()));
+  await page.getByTestId('pagination-next').click();
+  await expect(page).toHaveURL((url) => pageNumber(url) > before, {
+    timeout: SEARCH_NAV_TIMEOUT_MS,
+  });
+  await expect(page.locator('#result-total')).toBeVisible();
 }
