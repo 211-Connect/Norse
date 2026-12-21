@@ -68,7 +68,7 @@ export function useNeedSuggestions({
     'aria-activedescendant':
       activeIndex >= 0 ? optionId(activeIndex) : undefined,
     onKeyDown: (event: KeyboardEvent<HTMLTextAreaElement>) => {
-      const count = flatOptions.length;
+      const count = listOpen ? flatOptions.length : 0;
       if (count > 0 && event.key === 'ArrowDown') {
         event.preventDefault();
         setActive((activeIndex + 1) % count);
@@ -81,10 +81,7 @@ export function useNeedSuggestions({
       } else if (event.key === 'Enter' && !event.shiftKey) {
         event.preventDefault();
         if (activeIndex >= 0) pick(flatOptions[activeIndex]);
-        else {
-          setDismissedFor(value);
-          event.currentTarget.form?.requestSubmit();
-        }
+        else event.currentTarget.form?.requestSubmit();
       }
     },
   };

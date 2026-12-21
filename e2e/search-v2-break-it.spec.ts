@@ -361,6 +361,9 @@ for (const viewport of [
       });
       const input = page.getByTestId('search-inline-input');
       await input.fill('dentist');
+      await expect(page.getByTestId('search-need-suggestions')).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
       await input.press('Enter');
       await expect(errorCard(page)).toBeVisible({
         timeout: SEARCH_NAV_TIMEOUT_MS,

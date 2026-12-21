@@ -542,8 +542,8 @@ export function SearchInlineBox({
           )}
           onSubmit={(event) => {
             event.preventDefault();
-            dismissSuggestions();
             if (awaitingPlace.current || commitTypedPlace()) return;
+            dismissSuggestions();
             void submit(true);
           }}
         >
