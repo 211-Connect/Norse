@@ -237,9 +237,12 @@ test.describe('v2 results: cards and toolbar (walk 6)', () => {
             .soft(link(/^website /i))
             .toHaveAttribute('href', hit._source.url);
         }
-        const visit = await link(/^visit page/i).getAttribute('href');
+        const details = firstCard(page)
+          .locator('a[href^="/search/"]:not([data-testid="resource-link"])')
+          .first();
+        const visit = await details.getAttribute('href');
         expect.soft(visit).toMatch(/^\/search\/.+/);
-        await link(/^visit page/i).click();
+        await details.click();
         await expect(page).toHaveURL(new RegExp(escapeRegExp(visit!)), {
           timeout: SEARCH_NAV_TIMEOUT_MS,
         });
@@ -440,12 +443,8 @@ test.describe('v2 results: cards and toolbar (walk 6)', () => {
       page,
     }) => {
       await emptyTheFilteredList(page);
-      test.fail(
-        true,
-        'Product: the empty state after a filter has no control that clears the filter (row 6.7)',
-      );
       await expect(
-        page.getByRole('button', { name: /clear/i }).first(),
+        page.getByTestId('clear-filters-prompt').getByRole('button'),
         'one click clears the filter',
       ).toBeVisible();
     });

@@ -31,6 +31,9 @@ const SCROLLED_CARDS = 20;
 const MAP_STAYS_STILL_MS = 1500;
 
 async function watchMapMoves(page: Page) {
+  await expect(getSearchMap(page)).toHaveAttribute('data-map-center', /,/, {
+    timeout: ASYNC_UI_TIMEOUT_MS,
+  });
   await getSearchMap(page).evaluate((root) => {
     const map = root.matches('[data-map-center]')
       ? root
@@ -255,7 +258,9 @@ test.describe('v2 results: Matches and counts (walk 5)', () => {
       page,
     }) => {
       await openV2Results(page, 'food', { needs: 'N-FOD-01', urgency: 'U-1' });
-      const box = page.getByRole('textbox').filter({ visible: true }).first();
+      const box = page
+        .getByTestId('search-inline-input')
+        .filter({ visible: true });
       await box.click();
       await page.keyboard.press('ControlOrMeta+a');
       await page.keyboard.type('diapers');
