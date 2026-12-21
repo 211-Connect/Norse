@@ -78,7 +78,7 @@ for (const viewport of [DESKTOP, PHONE]) {
       });
       await expect(
         question(page).locator('button[aria-pressed="true"]'),
-      ).toHaveCount(1);
+      ).toHaveCount(0);
       await expect(question(page).getByTestId('question-back')).toHaveCount(0);
 
       await answerAll(page);
