@@ -175,17 +175,27 @@ test.describe('Search dialog location: navigation params + Enter-while-pending',
     const option = getPlaceOption(listbox);
     await expect(option).toBeVisible({ timeout: AUTOCOMPLETE_TIMEOUT_MS });
 
-    const [searchRequest] = await Promise.all([
-      page.waitForRequest(
-        (req) => req.method() === 'GET' && isSearchRequest(req.url()),
-        { timeout: SEARCH_NAV_TIMEOUT_MS },
-      ),
-      submitSearch(page, option),
-    ]);
+    if (isV2SearchEnabled()) {
+      // v2 saves the picked place on the guide's URL; the results page is then
+      // reached by a link, and an RSC fetch of the older URL may precede it.
+      await submitSearch(page, option);
+      const finalUrl = new URL(page.url());
+      expect(finalUrl.pathname).toMatch(/\/search\/?$/);
+      expectTypedLocation(page.url());
+      expect(finalUrl.searchParams.get('coords')).toBeTruthy();
+    } else {
+      const [searchRequest] = await Promise.all([
+        page.waitForRequest(
+          (req) => req.method() === 'GET' && isSearchRequest(req.url()),
+          { timeout: SEARCH_NAV_TIMEOUT_MS },
+        ),
+        submitSearch(page, option),
+      ]);
 
-    const requestUrl = new URL(searchRequest.url());
-    expect(requestUrl.searchParams.get('location')).toBeTruthy();
-    expect(requestUrl.searchParams.get('coords')).toBeTruthy();
+      const requestUrl = new URL(searchRequest.url());
+      expect(requestUrl.searchParams.get('location')).toBeTruthy();
+      expect(requestUrl.searchParams.get('coords')).toBeTruthy();
+    }
 
     await expectSearchDialogDismissed(page);
     await expect(page.locator('#search-container')).toBeVisible({
