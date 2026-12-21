@@ -16,14 +16,20 @@ import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
 import { searchClearedAtom } from '@/app/(app)/features/search/components/search-follow-up';
+import { useEffectiveSearchParams } from '@/app/(app)/features/search/context/fixed-search-context';
 import { useNavigateAiSearch } from '@/app/(app)/features/search/hooks';
 import { locationCardHostAtom } from '@/app/(app)/features/search/v2/desktop-slots';
 import {
   blocksResultsWithoutLocation,
   canSubmitSearch,
   hasSavedLocation,
+  runsEmptySearch,
 } from '@/app/(app)/features/search/v2/guide-rules';
-import { CLEAR_LOCATION_CHANGES } from '@/app/(app)/features/search/v2/landing';
+import { v2QueryText } from '@/app/(app)/features/search/utils/v2-query-text';
+import {
+  CLEAR_LOCATION_CHANGES,
+  emptyPlaceEnter,
+} from '@/app/(app)/features/search/v2/landing';
 import { TypedTownLineView } from '@/app/(app)/features/search/components/typed-town-line';
 import {
   useV2Navigate,
@@ -35,6 +41,8 @@ import {
 } from '@/app/(app)/features/search/v2/results-loading';
 import { typedTownLine } from '@/app/(app)/features/search/v2/v2-typed-town';
 import { V2_MAX_QUERY_LENGTH } from '@/app/(app)/features/search/v2/query-length';
+import { suggestionPickChanges } from '@/app/(app)/features/search/v2/landing';
+import { useTrackV2Search } from '@/app/(app)/features/search/v2/use-track-v2-search';
 import { buildSearchLocationPayload } from '@/app/(app)/shared/lib/search-location-meta';
 
 import { useAppConfig } from '../../hooks/use-app-config';
@@ -66,12 +74,16 @@ import {
 import { LocationSearchBar } from './location-search-bar';
 import { needBoxTexts } from './need-texts';
 import { QueryLengthNote } from './query-length-note';
-import { scrollDistanceTracker } from './scroll-distance';
+import { useCollapseOnOutsideInteraction } from './use-collapse-on-outside-interaction';
+import { useExitTransition } from './use-exit-transition';
 import { useMainSearchLayoutContext } from './main-search-layout/main-search-layout-context';
+import { useNeedSuggestions } from './use-need-suggestions';
 import { useHeldHeight } from './use-held-height';
 
 const COLLAPSE_SCROLL_PX = 40;
-const SCROLL_CAPTURE = { capture: true, passive: true } as const;
+const SETTLED_ICON_PX = 12;
+const SUGGESTIONS_EXIT_MS = 200;
+const KEEP_EXPANDED_SELECTOR = `#${HEADER_ID}, [data-dismiss-keep], [role="listbox"]`;
 
 const PHONE_BAR_PADDING_PX = 6;
 
@@ -79,6 +91,11 @@ const COUNTRY_SUFFIX = /,\s*(United States( of America)?|USA|Estados Unidos)$/i;
 
 const withoutCountry = <T extends string | null | undefined>(place: T) =>
   place?.replace(COUNTRY_SUFFIX, '') as T;
+
+const STREET_ADDRESS = /^\d+\S*\s+\p{L}/u;
+
+const streetOnly = <T extends string | null | undefined>(place: T) =>
+  (place && STREET_ADDRESS.test(place) ? place.split(',')[0] : place) as T;
 
 export function SearchInlineBox({
   belowSearch,
@@ -101,12 +118,16 @@ export function SearchInlineBox({
   const searchCoordinates = useAtomValue(searchCoordinatesAtom);
   const searchRegion = useAtomValue(searchRegionAtom);
   const params = useSearchParams();
+  const effectiveParams = useEffectiveSearchParams();
   const { data, isFetching } = useV2Search();
   const navigating = useAtomValue(resultsNavigationsAtom) > 0;
-  const { write } = useV2Navigate();
+  const { write, toResults } = useV2Navigate();
+  const track = useTrackV2Search();
   const town = typedTownLine(data);
   const appliedTown = town?.kind === 'applied' ? town : null;
-  const shownPlace = withoutCountry(appliedTown?.place ?? searchLocation);
+  const shownPlace = streetOnly(
+    withoutCountry(appliedTown?.place ?? searchLocation),
+  );
   const requireLocation = useFlag('requireUserLocation');
   const [locationError, setLocationError] = useState(false);
   const userCoordinates = useAtomValue(userCoordinatesAtom);
@@ -122,7 +143,6 @@ export function SearchInlineBox({
   const loading = isPending || navigating || isFetching;
   const [isBusy, setIsBusy] = useState(false);
   const [editingLocation, setEditingLocation] = useState(false);
-  const [emptyError, setEmptyError] = useState(false);
   const locationButtonRef = useRef<HTMLButtonElement>(null);
   const navigate = useNavigateAiSearch({ startTransition });
   const locationRef = useRef<HTMLDivElement>(null);
@@ -133,9 +153,26 @@ export function SearchInlineBox({
   const [searchOpened, setSearchOpened] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const closeSearch = useCallback(() => setSearchOpened(false), []);
-  useOnPointerDownOutside(rootRef, closeSearch, {
-    active: searchOpened,
-    keepSelector: '[data-dismiss-keep], [role="listbox"]',
+  const searchOpenedRef = useRef(false);
+  searchOpenedRef.current = searchOpened;
+  const suggestionsMounted = useExitTransition(
+    searchOpened,
+    SUGGESTIONS_EXIT_MS,
+  );
+  const collapseSearch = useCallback(() => {
+    setSearchOpened(false);
+    const focused = document.activeElement;
+    if (focused instanceof HTMLElement && focused.id === SEARCH_INPUT_ID) {
+      focused.blur();
+    }
+  }, []);
+  useCollapseOnOutsideInteraction({
+    insideRef: rootRef,
+    keepSelector: KEEP_EXPANDED_SELECTOR,
+    isExpanded: () =>
+      searchOpenedRef.current || document.activeElement?.id === SEARCH_INPUT_ID,
+    onCollapse: collapseSearch,
+    scrollLimitPx: COLLAPSE_SCROLL_PX,
   });
   useEffect(() => {
     const phone = window.matchMedia('(max-width: 767.98px)');
@@ -182,35 +219,6 @@ export function SearchInlineBox({
       style.scrollPaddingBottom = '';
     };
   }, [scrolledPast]);
-  useEffect(() => {
-    const tracker = scrollDistanceTracker(COLLAPSE_SCROLL_PX);
-    const collapse = (event: Event) => {
-      const scroller = event.target;
-      if (scroller instanceof Element && scroller.id === SEARCH_INPUT_ID)
-        return;
-      const position =
-        scroller instanceof Element ? scroller.scrollTop : window.scrollY;
-      if (tracker.passed(scroller ?? document, position)) {
-        (document.activeElement as HTMLElement | null)?.blur();
-      }
-    };
-    const onFocusIn = (event: FocusEvent) => {
-      if ((event.target as HTMLElement).id !== SEARCH_INPUT_ID) return;
-      tracker.seed(document, window.scrollY);
-      document.addEventListener('scroll', collapse, SCROLL_CAPTURE);
-    };
-    const onFocusOut = (event: FocusEvent) => {
-      if ((event.target as HTMLElement).id !== SEARCH_INPUT_ID) return;
-      document.removeEventListener('scroll', collapse, SCROLL_CAPTURE);
-    };
-    document.addEventListener('focusin', onFocusIn);
-    document.addEventListener('focusout', onFocusOut);
-    return () => {
-      document.removeEventListener('focusin', onFocusIn);
-      document.removeEventListener('focusout', onFocusOut);
-      document.removeEventListener('scroll', collapse, SCROLL_CAPTURE);
-    };
-  }, []);
   const uncommittedPlace = useRef(false);
   const awaitingPlace = useRef(false);
   const lastLocation = useRef(searchLocation);
@@ -248,6 +256,23 @@ export function SearchInlineBox({
       document.getElementById(LOCATION_INPUT_ID)?.focus(),
     );
   };
+  const enterOnPlaceBox = (event: React.KeyboardEvent) => {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement)) return;
+    const action = emptyPlaceEnter({
+      typed: input.value,
+      highlighted: input.hasAttribute('aria-activedescendant'),
+      requireLocation,
+    });
+    if (action === 'ignore') return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (action === 'ask') return setLocationError(true);
+    if (params?.get('location') || params?.get('coords')) {
+      write(CLEAR_LOCATION_CHANGES, 'replace');
+    }
+    closeLocation();
+  };
   useOnPointerDownOutside(locationRef, leaveLocation, {
     active: editingLocation,
     events: POINTER_OR_SCROLL_EVENTS,
@@ -259,7 +284,7 @@ export function SearchInlineBox({
 
   const onChange = (value: string) => {
     if (!value.trim()) setCleared(true);
-    setEmptyError(false);
+    setSearchOpened(true);
     setSearch((prev) => ({
       ...prev,
       query: value,
@@ -272,20 +297,7 @@ export function SearchInlineBox({
     }));
   };
 
-  const submitted = useRef<string | null>(null);
-  const urlSearch = params?.toString() ?? '';
-  useEffect(() => {
-    submitted.current = null;
-  }, [urlSearch]);
-
-  const submit = async () => {
-    const query = searchTerm.trim();
-    if (!query) return setEmptyError(true);
-    const search = JSON.stringify([query, searchLocation]);
-    const alreadySubmitted = submitted.current === search;
-    if (!canSubmitSearch({ alreadySubmitted, isBusy })) {
-      return;
-    }
+  const askForRequiredLocation = () => {
     const hasLocation = hasSavedLocation({
       requireLocation,
       urlLocation: params?.get('location') ?? null,
@@ -294,10 +306,50 @@ export function SearchInlineBox({
       searchCoordinates,
       searchRegion,
     });
-    if (blocksResultsWithoutLocation({ requireLocation, hasLocation })) {
-      setLocationError(true);
-      return openLocation();
+    if (!blocksResultsWithoutLocation({ requireLocation, hasLocation })) {
+      return false;
     }
+    setLocationError(true);
+    openLocation();
+    return true;
+  };
+
+  const {
+    comboboxProps,
+    list: suggestionList,
+    dismiss: dismissSuggestions,
+  } = useNeedSuggestions({
+    inputId: SEARCH_INPUT_ID,
+    value: searchTerm,
+    onChange,
+    busy: isBusy || isPending,
+    mounted: suggestionsMounted,
+    onPick: (option) => {
+      closeSearch();
+      void track({ query: option.value, queryType: option.queryType });
+      if (askForRequiredLocation()) return;
+      toResults(suggestionPickChanges(option));
+    },
+  });
+
+  const submitted = useRef<string | null>(null);
+  const urlSearch = params?.toString() ?? '';
+  useEffect(() => {
+    submitted.current = null;
+  }, [urlSearch]);
+
+  const submit = async (typed = false) => {
+    const query = searchTerm.trim();
+    const pageHasQuery = Boolean(v2QueryText(effectiveParams));
+    if (!query && !runsEmptySearch({ typed, pageHasQuery })) {
+      return;
+    }
+    const search = JSON.stringify([query, searchLocation]);
+    const alreadySubmitted = submitted.current === search;
+    if (!canSubmitSearch({ alreadySubmitted, isBusy })) {
+      return;
+    }
+    if (askForRequiredLocation()) return;
     setLocationError(false);
     setUnknownPlaceError(unknownPlace);
     if (unknownPlace) return openLocation();
@@ -305,6 +357,7 @@ export function SearchInlineBox({
     setIsBusy(true);
     setCleared(false);
     navigate({
+      allowEmpty: !query,
       locationPayload: buildSearchLocationPayload(
         searchCoordinates,
         userCoordinates,
@@ -312,6 +365,10 @@ export function SearchInlineBox({
       ),
     });
     setIsBusy(false);
+    if (window.matchMedia('(max-width: 767.98px)').matches) {
+      document.getElementById(SEARCH_INPUT_ID)?.blur();
+      closeSearch();
+    }
   };
 
   useEffect(() => {
@@ -363,6 +420,7 @@ export function SearchInlineBox({
               );
             }}
             onKeyDownCapture={(event) => {
+              if (event.key === 'Enter') return enterOnPlaceBox(event);
               if (event.key !== 'Escape') return;
               event.stopPropagation();
               dropClearedLocation();
@@ -440,7 +498,12 @@ export function SearchInlineBox({
           <button
             type="button"
             aria-label={
-              searchTerm ? `Edit your search: ${searchTerm}` : 'Search again'
+              searchTerm
+                ? t('search.edit_your_search', 'Edit your search: {{term}}', {
+                    term: searchTerm,
+                    interpolation: { escapeValue: false },
+                  })
+                : t('search.search_again', 'Search again')
             }
             className="border-control-border md:border-control-border relative flex h-9 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg border bg-white pr-9 pl-3 text-left text-base shadow-sm md:h-auto md:min-h-12 md:rounded-none md:border-0 md:border-b md:px-4 md:text-sm"
             onClick={() => {
@@ -455,12 +518,14 @@ export function SearchInlineBox({
               className="text-primary size-4 shrink-0 max-md:hidden"
               aria-hidden="true"
             />
-            <span className="truncate">{searchTerm || 'Search again'}</span>
+            <span className="truncate">
+              {searchTerm || t('search.search_again', 'Search again')}
+            </span>
             <span
               className="bg-primary text-primary-foreground absolute right-1.5 bottom-[7px] flex size-5 items-center justify-center rounded-full md:hidden"
               aria-hidden="true"
             >
-              <ArrowUp className="size-3" />
+              <ArrowUp size={SETTLED_ICON_PX} className="size-3" />
             </span>
           </button>
           {searchAside && <div className="md:hidden">{searchAside}</div>}
@@ -469,6 +534,7 @@ export function SearchInlineBox({
       <div className="relative flex w-full min-w-0 items-start gap-2">
         <form
           ref={formRef}
+          data-dismiss-keep
           className={cn(
             'group relative h-9 w-full min-w-0 flex-1 overflow-clip [overflow-clip-margin:4px] transition-[height] duration-300 ease-out focus-within:h-auto motion-reduce:transition-none',
             className,
@@ -476,13 +542,22 @@ export function SearchInlineBox({
           onSubmit={(event) => {
             event.preventDefault();
             if (awaitingPlace.current || commitTypedPlace()) return;
-            void submit();
+            dismissSuggestions();
+            void submit(true);
           }}
         >
           <label htmlFor={SEARCH_INPUT_ID} className="sr-only">
             {needBoxTexts(appConfig.search.texts).title}
           </label>
           <div className="absolute inset-x-0 top-0 z-20 group-focus-within:static">
+            {searchFocusAside && (
+              <div
+                className="hidden w-full group-has-[textarea:focus]/bar:block"
+                onMouseDown={(event) => event.preventDefault()}
+              >
+                {searchFocusAside}
+              </div>
+            )}
             <div className="relative">
               <textarea
                 id={SEARCH_INPUT_ID}
@@ -490,12 +565,7 @@ export function SearchInlineBox({
                 value={searchTerm}
                 maxLength={V2_MAX_QUERY_LENGTH}
                 onChange={(event) => onChange(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter' && !event.shiftKey) {
-                    event.preventDefault();
-                    event.currentTarget.form?.requestSubmit();
-                  }
-                }}
+                {...comboboxProps}
                 style={{ fieldSizing: 'content' } as React.CSSProperties}
                 className="border-control-border focus-visible:ring-primary focus:border-primary block max-h-9 min-h-9 w-full resize-none transition-[min-height,max-height] duration-300 ease-out motion-reduce:transition-none overflow-hidden rounded-lg border bg-white py-1 pr-9 pl-3 text-base leading-6 text-ellipsis whitespace-nowrap shadow-sm outline-none focus:max-h-40 focus:min-h-14 focus:overflow-y-auto focus:text-clip focus:whitespace-pre-wrap focus:py-3 focus:pr-14 focus:pl-4 focus:outline-none focus-visible:ring-2 focus-visible:outline-none md:focus:min-h-16"
                 data-testid="search-inline-input"
@@ -503,6 +573,7 @@ export function SearchInlineBox({
               <button
                 type="submit"
                 aria-label="Search"
+                data-testid="results-search-submit"
                 disabled={isBusy || isPending}
                 data-dismiss-keep
                 onPointerDown={commitTypedPlace}
@@ -515,37 +586,32 @@ export function SearchInlineBox({
               >
                 {loading ? (
                   <Loader2
+                    size={SETTLED_ICON_PX}
                     className="size-3 group-focus-within:size-5 motion-safe:animate-spin"
                     aria-hidden="true"
                   />
                 ) : (
                   <ArrowUp
+                    size={SETTLED_ICON_PX}
                     className="size-3 group-focus-within:size-5"
                     aria-hidden="true"
                   />
                 )}
               </button>
             </div>
-            {searchFocusAside && (
-              <div
-                className="invisible w-full pt-3 transition-[visibility] duration-300 group-has-[textarea:focus]/bar:visible"
-                onMouseDown={(event) => event.preventDefault()}
-              >
-                {searchFocusAside}
-              </div>
-            )}
             <QueryLengthNote value={searchTerm} />
-            {emptyError && (
-              <p
-                role="alert"
-                className="text-red-700 bg-white pt-2 text-sm font-semibold"
-              >
-                Tell us what you need help with first.
-              </p>
-            )}
           </div>
         </form>
         {searchAside}
+        {suggestionsMounted && (
+          <div
+            data-state={searchOpened ? 'open' : 'closed'}
+            inert={!searchOpened}
+            className="absolute inset-x-0 top-full z-30 mt-1 rounded-lg has-[[role=listbox]]:border has-[[role=listbox]]:bg-white has-[[role=listbox]]:shadow-lg data-[state=closed]:pointer-events-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:fill-mode-forwards data-[state=closed]:duration-200 motion-reduce:animate-none"
+          >
+            {suggestionList}
+          </div>
+        )}
       </div>
       {belowSearch}
       {cardHost ? (

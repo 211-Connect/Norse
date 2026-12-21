@@ -7,10 +7,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { FilterGroup } from '../src/app/(app)/features/search/components/filter/filter-group';
 import { filterView } from '../src/app/(app)/features/search/components/filter/filter-request';
 import { MapLegend } from '../src/app/(app)/features/search/components/map-legend';
-import {
-  SEARCH_REACH_COLOR,
-  searchRadiusColor,
-} from '../src/app/(app)/shared/components/map/map-shared';
+import { searchRadiusColor } from '../src/app/(app)/shared/components/map/map-shared';
 
 const MAP = 'src/app/(app)/shared/components/map/';
 const read = (path: string) => readFileSync(path, 'utf8');
@@ -53,11 +50,11 @@ test('v2: the legend sits at the bottom left', () => {
   assert.ok(!box.includes('top-2'));
 });
 
-test('the radius circle is yellow on v1 and light blue on v2', () => {
+test('the radius circle is yellow on v1 and v2', () => {
   assert.equal(searchRadiusColor(false), '#eab308');
-  assert.equal(searchRadiusColor(true), SEARCH_REACH_COLOR);
+  assert.equal(searchRadiusColor(true), '#eab308');
   assert.match(legend(false), /border-color:#eab308/);
-  assert.match(legend(true), new RegExp(`border-color:${SEARCH_REACH_COLOR}`));
+  assert.match(legend(true), /border-color:#eab308/);
   assert.match(
     read(`${MAP}maplibre/map.tsx`),
     /isRadius \? searchRadiusColor\(isV2\) : SEARCH_AREA_COLOR/,
@@ -78,10 +75,10 @@ test('v1: the legend button does not pass its tap to a pin under it', () => {
   );
 });
 
-test('v1: a result is scrolled to once, with no late second scroll', () => {
+test('v1: a late re-aim of a result only runs when a bar is pinned', () => {
   assert.match(
     read('src/app/(app)/shared/lib/scroll-to-result.ts'),
-    /if \(document\.querySelector\('\[data-pinned\]'\)\) align\(\);/,
+    /!document\.querySelector\('\[data-pinned\]'\)\s*\)\s*return stop\(\);/,
   );
 });
 

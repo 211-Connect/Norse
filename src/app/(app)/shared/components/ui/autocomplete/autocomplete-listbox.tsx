@@ -140,12 +140,21 @@ function AutocompleteListboxOption({
   const appConfig = useAppConfig();
   const { Icon } = option;
   const parts = parse(option.value, match(option.value, highlightText));
+  const showMore = option.showMore;
 
   return (
     <div
       id={id}
       role="option"
-      data-testid="autocomplete-option"
+      data-testid={
+        showMore ? 'search-need-suggestions-more' : 'autocomplete-option'
+      }
+      data-more-row={showMore ? '' : undefined}
+      aria-label={
+        showMore && option.group
+          ? `${option.value}: ${option.group}`
+          : undefined
+      }
       aria-selected={isActive}
       className={cn(
         'flex cursor-pointer justify-between gap-2 px-3 py-2',
@@ -158,19 +167,25 @@ function AutocompleteListboxOption({
       <span
         className={cn(
           'flex items-center gap-2 text-xs font-medium',
-          isActive ? 'text-primary-foreground' : 'text-primary',
+          isActive
+            ? 'text-primary-foreground'
+            : showMore
+              ? 'text-muted-foreground'
+              : 'text-primary',
         )}
       >
         {Icon && <Icon className="size-4 shrink-0" aria-hidden="true" />}
         <p>
-          {parts.map((part, partIndex) => (
-            <span
-              key={partIndex}
-              className={part.highlight ? 'font-semibold' : undefined}
-            >
-              {part.text}
-            </span>
-          ))}
+          {(showMore ? [{ text: option.value, highlight: false }] : parts).map(
+            (part, partIndex) => (
+              <span
+                key={partIndex}
+                className={part.highlight ? 'font-semibold' : undefined}
+              >
+                {part.text}
+              </span>
+            ),
+          )}
         </p>
       </span>
 

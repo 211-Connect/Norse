@@ -6,12 +6,14 @@ import { SearchCardComponentProps } from './types';
 export function AddressComponent({
   result,
   distance,
-}: SearchCardComponentProps) {
+  virtualLabelOnly = true,
+}: SearchCardComponentProps & { virtualLabelOnly?: boolean }) {
   return (
     <ResourceAddressComponent
       resource={result}
       withIcon
       searchDistance={distance}
+      virtualLabelOnly={virtualLabelOnly}
     />
   );
 }
