@@ -708,3 +708,96 @@ for (const viewport of [DESKTOP, PHONE]) {
     });
   });
 }
+
+const SUBMIT_BOX_VIEWPORTS = [
+  { width: 390, height: 844 },
+  { width: 768, height: 900 },
+  { width: 1280, height: 900 },
+  { width: 1490, height: 900 },
+];
+const BOX_EDGE_TOLERANCE_PX = 0.5;
+
+for (const viewport of SUBMIT_BOX_VIEWPORTS) {
+  test.describe(`v2 results page search box submit button at ${viewport.width}px`, () => {
+    test.use({ viewport });
+
+    const submitInsideInput = async (page: Page) => {
+      const gap = await page.evaluate(() => {
+        const input = document.querySelector<HTMLElement>(
+          '[data-testid="search-inline-input"]',
+        );
+        const submit = document.querySelector<HTMLElement>(
+          '[data-testid="results-search-submit"]',
+        );
+        if (!input || !submit) return null;
+        const box = input.getBoundingClientRect();
+        const button = submit.getBoundingClientRect();
+        return {
+          top: button.top - box.top,
+          bottom: box.bottom - button.bottom,
+          left: button.left - box.left,
+          right: box.right - button.right,
+        };
+      });
+      expect(gap).not.toBeNull();
+      for (const side of Object.values(gap!)) {
+        expect(side).toBeGreaterThanOrEqual(-BOX_EDGE_TOLERANCE_PX);
+      }
+    };
+
+    test('the submit button lies inside the input at rest, while focused, and when only the button has focus', async ({
+      page,
+    }) => {
+      await openResults(page);
+      await expect(page.locator('[data-search-result]').first()).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await submitInsideInput(page);
+
+      const input = searchInput(page);
+      await input.focus();
+      await page.waitForTimeout(ANIMATION_WINDOW_MS);
+      await submitInsideInput(page);
+
+      await page.keyboard.press('Tab');
+      await expect(page.getByTestId('results-search-submit')).toBeFocused();
+      await page.waitForTimeout(ANIMATION_WINDOW_MS);
+      await submitInsideInput(page);
+    });
+
+    test('the submit button lies inside the input in every frame of the focus animation', async ({
+      page,
+    }) => {
+      await openResults(page);
+      await expect(page.locator('[data-search-result]').first()).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await page.evaluate(() => {
+        const input = document.querySelector<HTMLElement>(
+          '[data-testid="search-inline-input"]',
+        )!;
+        const submit = document.querySelector<HTMLElement>(
+          '[data-testid="results-search-submit"]',
+        )!;
+        const worst = { top: Infinity };
+        (window as unknown as { __worstTop: typeof worst }).__worstTop = worst;
+        const tick = () => {
+          worst.top = Math.min(
+            worst.top,
+            submit.getBoundingClientRect().top -
+              input.getBoundingClientRect().top,
+          );
+          requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      });
+      await searchInput(page).focus();
+      await page.waitForTimeout(ANIMATION_WINDOW_MS);
+      const worstTop = await page.evaluate(
+        () =>
+          (window as unknown as { __worstTop: { top: number } }).__worstTop.top,
+      );
+      expect(worstTop).toBeGreaterThanOrEqual(-BOX_EDGE_TOLERANCE_PX);
+    });
+  });
+}
