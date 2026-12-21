@@ -34,9 +34,7 @@ export function useLocationBubble(
 
     const remove = () => shownRef.current?.remove();
     const offer = (event: MapMouseEvent) => {
-      const wasOpen = shownRef.current?.isOpen() ?? false;
       remove();
-      if (wasOpen) return;
       const isBareMap =
         event.originalEvent.target === map.getCanvas() &&
         !openCardRef.current?.isOpen() &&
