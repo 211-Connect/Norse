@@ -81,6 +81,7 @@ import { useNeedSuggestions } from './use-need-suggestions';
 import { useHeldHeight } from './use-held-height';
 
 const COLLAPSE_SCROLL_PX = 40;
+const SETTLED_ICON_PX = 12;
 const SUGGESTIONS_EXIT_MS = 200;
 const KEEP_EXPANDED_SELECTOR = `#${HEADER_ID}, [data-dismiss-keep], [role="listbox"]`;
 
@@ -533,6 +534,7 @@ export function SearchInlineBox({
       <div className="relative flex w-full min-w-0 items-start gap-2">
         <form
           ref={formRef}
+          data-dismiss-keep
           className={cn(
             'group relative h-9 w-full min-w-0 flex-1 overflow-clip [overflow-clip-margin:4px] transition-[height] duration-300 ease-out focus-within:h-auto motion-reduce:transition-none',
             className,
@@ -584,11 +586,13 @@ export function SearchInlineBox({
               >
                 {loading ? (
                   <Loader2
+                    size={SETTLED_ICON_PX}
                     className="size-3 group-focus-within:size-5 motion-safe:animate-spin"
                     aria-hidden="true"
                   />
                 ) : (
                   <ArrowUp
+                    size={SETTLED_ICON_PX}
                     className="size-3 group-focus-within:size-5"
                     aria-hidden="true"
                   />
