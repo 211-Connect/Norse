@@ -6,7 +6,7 @@ import { EmergencyLine } from '../../../features/search/components/emergency-lin
 import { useTrackV2Search } from '../../../features/search/v2/use-track-v2-search';
 import { useV2Navigate } from '../../../features/search/v2/use-v2-search';
 import { suggestionPickChanges } from '../../../features/search/v2/landing';
-import { searchTermAtom } from '../../store/search';
+import { organizationIdAfterText, searchTermAtom } from '../../store/search';
 import { useAppConfig } from '../../hooks/use-app-config';
 import { NeedBox } from './need-box';
 import { needBoxTexts } from './need-texts';
@@ -34,7 +34,7 @@ export function SearchNeedInput({
       ...prev,
       query: value,
       queryType: 'text',
-      organizationId: '',
+      organizationId: organizationIdAfterText(prev, value),
       href: '',
       target: '',
       searchTerm: value,

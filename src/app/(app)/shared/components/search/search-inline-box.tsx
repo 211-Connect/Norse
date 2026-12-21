@@ -42,6 +42,7 @@ import {
 import { isEverywhereLocation } from '../../lib/search-utils';
 import { cn } from '../../lib/utils';
 import {
+  organizationIdAfterText,
   searchCoordinatesAtom,
   searchLocationAtom,
   searchRegionAtom,
@@ -220,7 +221,7 @@ export function SearchInlineBox({
       ...prev,
       query: value,
       queryType: 'text',
-      organizationId: '',
+      organizationId: organizationIdAfterText(prev, value),
       href: '',
       target: '',
       searchTerm: value,
