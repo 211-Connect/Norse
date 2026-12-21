@@ -227,9 +227,7 @@ test.describe('v2 results: cards and toolbar (walk 6)', () => {
           firstCard(page).getByRole('link', { name }).first();
         const call = await link(/^call /i).getAttribute('href');
         expect.soft(call).toMatch(/^tel:/);
-        expect
-          .soft(digits(phone!))
-          .toContain(digits(call ?? '').slice(-10));
+        expect.soft(digits(phone!)).toContain(digits(call ?? '').slice(-10));
         const directions = await link(/^directions /i).getAttribute('href');
         expect
           .soft(new URL(directions!).searchParams.get('destination'))
