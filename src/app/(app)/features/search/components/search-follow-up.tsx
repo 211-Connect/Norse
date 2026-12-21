@@ -873,6 +873,12 @@ export function SearchRefineQuestion({
   const strip = beside && !pin.pinned && openStripId !== question.id;
   const line = pin.pinned && collapsed;
   const closedForm = strip || line;
+  const rowAnswers = closedForm
+    ? [...question.answers].sort(
+        (a, b) =>
+          Number(picks.includes(b.label)) - Number(picks.includes(a.label)),
+      )
+    : shownAnswers;
   const folded = collapsed && !pin.pinned && !wide;
   const expandable = beside || pin.pinned;
   const expanded = pin.pinned ? !collapsed : !strip;
@@ -1015,7 +1021,7 @@ export function SearchRefineQuestion({
                 className={cn(
                   'flex flex-col gap-2',
                   closedForm &&
-                    'relative h-11 min-w-0 flex-1 flex-row flex-wrap items-center overflow-hidden [&_button]:whitespace-nowrap',
+                    'relative h-[46px] min-w-0 flex-1 flex-row flex-wrap items-center overflow-hidden [&_button]:whitespace-nowrap',
                   line && 'h-[34px]',
                   line && 'max-md:[&_button]:text-sm',
                   !closedForm &&
@@ -1023,10 +1029,7 @@ export function SearchRefineQuestion({
                   closedForm && '[&>*]:relative [&>*]:z-10',
                 )}
               >
-                {(line && question.id.startsWith('broaden:')
-                  ? question.answers
-                  : shownAnswers
-                ).map((option) => {
+                {rowAnswers.map((option) => {
                   const on = picks.includes(option.label);
                   return (
                     <OptionCard key={option.label} className={style.button}>
@@ -1091,7 +1094,10 @@ export function SearchRefineQuestion({
               {closedForm && clippedCount > 0 && (
                 <button
                   type="button"
-                  className="relative z-10 h-8 shrink-0 cursor-pointer rounded-lg border border-gray-300 bg-gray-100 px-2.5 text-sm font-semibold hover:bg-gray-200"
+                  className={cn(
+                    'relative z-10 shrink-0 cursor-pointer rounded-lg border border-gray-300 bg-gray-100 px-2.5 text-sm font-semibold hover:bg-gray-200',
+                    line ? 'h-[34px]' : 'h-[46px]',
+                  )}
                   aria-label={t('v2_more_answers', '+{{count}} more answers', {
                     count: clippedCount,
                   })}
