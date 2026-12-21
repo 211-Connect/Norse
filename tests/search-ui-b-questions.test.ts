@@ -41,7 +41,7 @@ test('B1: the results panel shows one phone icon; the 911/988 chips show only wh
   const phone = read(`${APP}features/search/components/emergency-phone.tsx`);
   assert.match(phone, /group-has-\[textarea:focus\]\/bar:hidden/);
   const box = read(`${APP}shared/components/search/search-inline-box.tsx`);
-  assert.match(box, /group-has-\[textarea:focus\]\/bar:visible/);
+  assert.match(box, /group-has-\[textarea:focus\]\/bar:block/);
 });
 
 test('B3: the soft crisis question has a soft red outline and no orange (Lucas 12-16, C2)', () => {

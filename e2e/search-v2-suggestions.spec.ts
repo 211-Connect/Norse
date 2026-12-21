@@ -50,7 +50,22 @@ async function openLanding(page: Page) {
 const suggestionList = (page: Page) =>
   page.getByTestId('search-need-suggestions').getByRole('listbox');
 const groupsOf = (list: Locator) => list.getByRole('group');
-const optionsOf = (group: Locator) => group.getByRole('option');
+const optionsOf = (group: Locator) =>
+  group.locator('[role=option]:not([data-more-row])');
+const moreRowsOf = (list: Locator) => list.locator('[data-more-row]');
+const showMoreControls = (page: Page) =>
+  page.getByTestId('search-need-suggestions-more');
+const visibleCallLinks = (page: Page) =>
+  page.getByTestId('always-on-911-link').filter({ visible: true });
+const isGray = ([red, green, blue]: number[]) =>
+  Math.abs(red - green) <= 30 && Math.abs(green - blue) <= 30;
+const channelsOf = (element: Locator) =>
+  element.evaluate((node) =>
+    getComputedStyle(node.querySelector('span') ?? node)
+      .color.match(/\d+/g)!
+      .slice(0, 3)
+      .map(Number),
+  );
 
 async function settledTop(locator: Locator) {
   let previous = Number.NaN;
@@ -66,6 +81,37 @@ async function settledTop(locator: Locator) {
     )
     .toBe(true);
   return previous;
+}
+
+async function settledBox(locator: Locator) {
+  let previous = '';
+  await expect
+    .poll(
+      async () => {
+        const current = JSON.stringify(await locator.boundingBox());
+        const stable = current === previous;
+        previous = current;
+        return stable;
+      },
+      { intervals: [250] },
+    )
+    .toBe(true);
+  return (await locator.boundingBox())!;
+}
+
+async function settledScrollTop(list: Locator) {
+  let previous = -1;
+  await expect
+    .poll(
+      async () => {
+        const current = await list.evaluate((el) => el.scrollTop);
+        const stable = current === previous;
+        previous = current;
+        return stable;
+      },
+      { intervals: [150] },
+    )
+    .toBe(true);
 }
 
 async function expectCappedGroups(list: Locator) {
@@ -116,6 +162,75 @@ for (const viewport of [DESKTOP, PHONE]) {
       expect(
         Math.abs((await result.boundingBox())!.y - before),
       ).toBeLessThanOrEqual(1);
+    });
+
+    test('the call buttons sit above the box and the list opens directly below it', async ({
+      page,
+    }) => {
+      await openResults(page);
+      await expect(page.locator('[data-search-result]').first()).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      const input = page.getByTestId('search-inline-input');
+      await input.click();
+      await input.fill(tenant.broadQuery.slice(0, 4));
+      const list = suggestionList(page);
+      await expect(list).toBeVisible({ timeout: AUTOCOMPLETE_TIMEOUT_MS });
+      const calls = visibleCallLinks(page);
+      await expect(calls.first()).toBeVisible();
+
+      const inputBox = await settledBox(input);
+      for (const call of await calls.all()) {
+        const callBox = (await call.boundingBox())!;
+        expect(callBox.y + callBox.height).toBeLessThanOrEqual(inputBox.y + 1);
+      }
+      const listBox = await settledBox(list);
+      const gap = listBox.y - (inputBox.y + inputBox.height);
+      expect(gap).toBeGreaterThanOrEqual(0);
+      expect(gap).toBeLessThanOrEqual(12);
+    });
+
+    test('scrolling the suggestion list keeps the box open and focused', async ({
+      page,
+    }) => {
+      await openResults(page);
+      await expect(page.locator('[data-search-result]').first()).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      const input = page.getByTestId('search-inline-input');
+      await input.click();
+      await input.fill(tenant.broadQuery.slice(0, 2));
+      const list = suggestionList(page);
+      await expect(list).toBeVisible({ timeout: AUTOCOMPLETE_TIMEOUT_MS });
+      const more = showMoreControls(page);
+      while (await more.count()) {
+        const options = await list.getByRole('option').count();
+        const controls = await more.count();
+        await more.first().click();
+        await expect
+          .poll(() => list.getByRole('option').count())
+          .toBeGreaterThan(options);
+        await expect.poll(() => more.count()).toBeLessThan(controls);
+      }
+      await expect
+        .poll(() => list.evaluate((el) => el.scrollHeight - el.clientHeight))
+        .toBeGreaterThan(0);
+
+      const openHeight = (await settledBox(input)).height;
+      const range = await list.evaluate(
+        (el) => el.scrollHeight - el.clientHeight,
+      );
+      await list.hover();
+      for (const delta of [range / 2, range, -range / 2, -range]) {
+        await page.mouse.wheel(0, delta);
+        await settledScrollTop(list);
+      }
+
+      await expect(input).toBeFocused();
+      await expect(list).toBeVisible();
+      expect((await input.boundingBox())!.height).toBeGreaterThanOrEqual(
+        openHeight - 1,
+      );
     });
 
     test('a picked suggestion opens its results and closes the list', async ({
@@ -171,27 +286,50 @@ test.describe('v2 suggestion groups at 1280px', () => {
     }
   });
 
-  test('Show more lists more of each group and then goes away', async ({
+  test('each group with more options ends with its own gray Show more row, and a click lists more of that group in place', async ({
     page,
   }) => {
     await openLanding(page);
     await page.getByTestId('landing-input').fill(tenant.broadQuery);
     const list = suggestionList(page);
     await expect(list).toBeVisible({ timeout: AUTOCOMPLETE_TIMEOUT_MS });
-    const more = page.getByTestId('search-need-suggestions-more');
-    const hasMore = await more
+    await expectCappedGroups(list);
+    const rows = moreRowsOf(list);
+    const hasMore = await showMoreControls(page)
+      .first()
       .waitFor({ state: 'visible', timeout: AUTOCOMPLETE_TIMEOUT_MS })
       .then(
         () => true,
         () => false,
       );
     test.skip(!hasMore, 'no group has more than 3 suggestions here');
-    const before = await list.getByRole('option').count();
-    await more.click();
+
+    await expect(rows.first()).toBeVisible();
+    const group = groupsOf(list)
+      .filter({ has: page.locator('[data-more-row]') })
+      .first();
+    const row = group.locator('[data-more-row]');
+    await expect(row).toHaveCount(1);
+    const headerId = (await group.getAttribute('aria-labelledby'))!;
+    const sameGroup = page.locator(
+      `[role="group"][aria-labelledby="${headerId}"]`,
+    );
+    const lastOption = optionsOf(group).last();
+    expect(isGray(await channelsOf(row))).toBe(true);
+    const rowBox = (await row.boundingBox())!;
+    const lastBox = (await lastOption.boundingBox())!;
+    expect(Math.abs(rowBox.x - lastBox.x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(rowBox.height - lastBox.height)).toBeLessThanOrEqual(2);
+    expect(rowBox.y).toBeGreaterThanOrEqual(lastBox.y + lastBox.height - 1);
+
+    const shownBefore = await optionsOf(group).allTextContents();
+    await row.click();
     await expect
-      .poll(() => list.getByRole('option').count())
-      .toBeGreaterThan(before);
-    await expect(more).toBeHidden();
+      .poll(() => optionsOf(sameGroup).count())
+      .toBeGreaterThan(shownBefore.length);
+    await expect(sameGroup.locator('[data-more-row]')).toHaveCount(0);
+    const shownAfter = await optionsOf(sameGroup).allTextContents();
+    expect(shownAfter.slice(0, shownBefore.length)).toEqual(shownBefore);
   });
 
   test.describe('organizations', () => {
