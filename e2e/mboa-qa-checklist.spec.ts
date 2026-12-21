@@ -658,17 +658,15 @@ test.describe('MBOA QA checklist', () => {
       await test.step('3. First result → a "What\'s Here" taxonomy link', () =>
         followTaxonomyLink(page, firstCardTaxonomyLinks(page).first()));
 
-      await test.step("4. A result's website URL opens in a new tab", async () => {
-        const websiteLink = getResultCards(page)
-          .getByRole('link', { name: /^website /i })
+      await test.step("4. A result's Website button opens in a new tab", async () => {
+        const websiteButton = page
+          .getByRole('link', { name: /^website .+ opens in a new tab$/i })
           .first();
-        await expect(websiteLink).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
-        await expect(websiteLink).toHaveAttribute('href', /^https?:\/\//);
-        await expectKnownProductFault(
-          () => expectOpensInNewTab(page, websiteLink),
-          'the card Website button opens in the same tab (rel noopener, no target)',
-          /Expected:\s+"_blank"/,
-        );
+        await expect(websiteButton).toBeVisible({
+          timeout: UI_SHELL_TIMEOUT_MS,
+        });
+        await expect(websiteButton).toHaveAttribute('rel', /noopener/);
+        await expectOpensInNewTab(page, websiteButton);
       });
 
       await test.step('5. Resource name → details page', () =>

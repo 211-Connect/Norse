@@ -1,3 +1,5 @@
+import type { Locator } from '@playwright/test';
+
 import {
   expandQuestion,
   expect,
@@ -200,6 +202,56 @@ for (const viewport of [
         await expect(pinned).toHaveCount(0, { timeout: 1_000 });
       }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
       await clearOfFirstResult();
+    });
+
+    test('5c the +N chip is a button as tall as the answers and opens the question', async ({
+      page,
+    }) => {
+      await openResults(page, 'food');
+      const question = page
+        .getByTestId('search-refine-question')
+        .filter({ visible: true });
+      await expect(question).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      const option = question
+        .getByTestId('option-card')
+        .locator('button[aria-pressed="false"]')
+        .first();
+      await expect(async () => {
+        if (!(await option.isVisible()))
+          await question.getByTestId('refine-toggle').click();
+        await option.click({ timeout: 1_000 });
+      }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      const pinned = page.locator('[data-pinned]');
+      await expect(async () => {
+        await page.mouse.move(viewport.width / 4, viewport.height - 100);
+        await page.mouse.wheel(0, 900);
+        await expect(pinned).toBeVisible({ timeout: 1_000 });
+      }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      const chip = pinned.getByTestId('refine-more-count');
+      test.skip(
+        (await chip.count()) === 0,
+        'every answer fits in the pinned row at this width',
+      );
+      await expect(chip).toHaveJSProperty('tagName', 'BUTTON');
+      const answer = pinned
+        .getByTestId('option-card')
+        .filter({ visible: true })
+        .first();
+      const chipBox = (await chip.boundingBox())!;
+      expect(chipBox.height, 'chip height').toBeCloseTo(
+        (await answer.boundingBox())!.height,
+        0,
+      );
+      const radius = (node: Locator) =>
+        node.evaluate((el) => getComputedStyle(el).borderTopLeftRadius);
+      expect(await radius(chip), 'chip corner radius').toBe(
+        await radius(answer),
+      );
+      await chip.click();
+      await expect(pinned.getByTestId('refine-toggle')).toHaveAttribute(
+        'aria-expanded',
+        'true',
+      );
     });
   });
 }

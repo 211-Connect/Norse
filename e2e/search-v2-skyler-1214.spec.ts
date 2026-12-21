@@ -89,7 +89,9 @@ for (const viewport of [DESKTOP, PHONE]) {
       expect(cells.filter((cell) => cell.cut)).toEqual([]);
     });
 
-    test('a virtual card says Virtual once', async ({ page }) => {
+    test('a virtual card says Virtual once, in blue, and has no Virtual button', async ({
+      page,
+    }) => {
       await open(page, 'search', { ...RESULTS, query: 'online counseling' });
       await expectV2SearchShown(page);
       const cards = page
@@ -97,18 +99,33 @@ for (const viewport of [DESKTOP, PHONE]) {
         .filter({ visible: true })
         .locator('xpath=..');
       await expect(cards.first()).toBeVisible();
-      const counts = await cards.evaluateAll((items) =>
-        items.map(
-          (card) =>
-            [...card.querySelectorAll('*')].filter(
-              (el) =>
-                !el.children.length && el.textContent?.trim() === 'Virtual',
-            ).length,
-        ),
+      const virtual = await cards.evaluateAll((items) =>
+        items.map((card) => {
+          const words = [...card.querySelectorAll('*')].filter(
+            (el) => !el.children.length && el.textContent?.trim() === 'Virtual',
+          );
+          const probe = document.body.appendChild(
+            document.createElement('span'),
+          );
+          probe.className = 'text-primary';
+          const brand = getComputedStyle(probe).color;
+          probe.remove();
+          return {
+            count: words.length,
+            buttons: card.querySelectorAll('[data-testid="virtual-service"]')
+              .length,
+            colour: words[0] ? getComputedStyle(words[0]).color : null,
+            brand,
+          };
+        }),
       );
-      const most = Math.max(...counts);
-      expect(most, 'a virtual card on the page').toBeGreaterThan(0);
-      expect(most).toBe(1);
+      const shown = virtual.filter((card) => card.count > 0);
+      expect(shown.length, 'a virtual card on the page').toBeGreaterThan(0);
+      for (const card of shown) {
+        expect(card.count).toBe(1);
+        expect(card.buttons).toBe(0);
+        expect(card.colour, 'Virtual is in the brand blue').toBe(card.brand);
+      }
     });
 
     // 12-18 rule (#1457, #1473): /find asks only for the place; the need

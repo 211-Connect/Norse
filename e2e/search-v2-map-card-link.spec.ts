@@ -161,7 +161,7 @@ test.describe('v2 results: map pin and result card', () => {
     await expect(page.getByTestId('map-site-popup')).toHaveCount(0);
   });
 
-  test('hovering a pin lists each service name, one under the other', async ({
+  test('hovering a shared pin opens its card with every service', async ({
     page,
   }) => {
     await openResults(page);
@@ -181,10 +181,11 @@ test.describe('v2 results: map pin and result card', () => {
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, {
       steps: 5,
     });
-    const label = page.locator('.maplibregl-popup-content');
-    await expect(label).toBeVisible({ timeout: ASYNC_UI_TIMEOUT_MS });
-    const lines = (await label.innerText()).split('\n').filter(Boolean);
-    expect(lines.length).toBe(resources);
+    const card = page.getByTestId('pin-card');
+    await expect(card).toBeVisible({ timeout: ASYNC_UI_TIMEOUT_MS });
+    await expect(page.getByTestId('pin-pager-label')).toContainText(
+      String(resources),
+    );
   });
 
   test('a shared address shows its count at the fit zoom, without hover', async ({

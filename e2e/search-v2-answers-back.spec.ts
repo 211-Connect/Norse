@@ -4,7 +4,6 @@ import { baseURL } from '../playwright.config';
 import {
   answerShownQuestion,
   expect,
-  expectKnownProductFault,
   isV2SearchEnabled,
   LOCALE,
   test,
@@ -102,7 +101,7 @@ for (const viewport of [DESKTOP, PHONE]) {
     test.use({ viewport });
     test.setTimeout(120_000);
 
-    test('the back button is small and has no left padding', async ({
+    test('the back button is small and keeps its 9 px gap to the card edge', async ({
       page,
     }) => {
       await open(page);
@@ -115,11 +114,12 @@ for (const viewport of [DESKTOP, PHONE]) {
         .getByTestId('question-back')
         .boundingBox())!;
       expect(small.width).toBeLessThanOrEqual(24);
-      await expectKnownProductFault(
-        () => expect(small.x - card.x).toBeLessThanOrEqual(2),
-        'back-button-left-padding: 9px from the card edge; the 12-14 rule says no left padding, the 12-16 card design may replace it',
-        /Expected:\s+<= 2/,
-      );
+      const gap = small.x - card.x;
+      expect(
+        gap,
+        'Lucas 12-18: the Back button keeps its 9 px gap',
+      ).toBeGreaterThanOrEqual(8);
+      expect(gap).toBeLessThanOrEqual(10);
     });
   });
 }

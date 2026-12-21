@@ -578,6 +578,33 @@ for (const viewport of [
       await expect(errorCard(page)).toHaveCount(0);
     });
 
+    test('the suggestion list closes on Enter so Try again can be clicked', async ({
+      page,
+    }) => {
+      let down = true;
+      await page.route(SEARCH_API, async (route) => {
+        if (down) await route.fulfill({ status: 500, body: '{}' });
+        else await route.continue();
+      });
+      const input = page.getByTestId('search-inline-input');
+      await input.fill('dentist');
+      await expect(page.getByTestId('search-need-suggestions')).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await input.press('Enter');
+      await expect(errorCard(page)).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await expect(page.getByTestId('search-need-suggestions')).toHaveCount(0);
+
+      down = false;
+      await errorCard(page).getByTestId('v2-search-retry').click();
+      await expect(results(page).first()).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await expect(errorCard(page)).toHaveCount(0);
+    });
+
     test('a crisis search while search is down still shows 911 and 988', async ({
       page,
     }) => {

@@ -29,9 +29,11 @@ const rankOnCard = (cardId: string) =>
 export function PinCard({
   cardId,
   onLeave,
+  keepsList,
 }: {
   cardId: string;
   onLeave: () => void;
+  keepsList?: boolean;
 }) {
   const { results, currentPage, pinsQuery } = useSearchResults();
   const { loadThrough } = useLoadedPages();
@@ -56,11 +58,12 @@ export function PinCard({
     setListRank(card && rankOnCard(card._id));
   }, [card, results]);
   const isAboveList = Boolean(found && found.page < currentPage);
+  const staysUnlisted = isAboveList || Boolean(keepsList && !listedId);
   useEffect(() => {
-    if (found && !listedId && !isAboveList) void loadThrough(found.page);
-  }, [found, listedId, isAboveList]);
+    if (found && !listedId && !staysUnlisted) void loadThrough(found.page);
+  }, [found, listedId, staysUnlisted]);
   const rank =
-    isAboveList && found && limit
+    staysUnlisted && found && limit
       ? resultRank(found.page, limit, found.index)
       : listRank;
   const name = result?.name ?? pin?.name;
