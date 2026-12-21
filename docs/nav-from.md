@@ -3,7 +3,8 @@
 A short-lived cookie that tells the next request which search, and which position in it, a navigation came
 from (ISS-2918). The search page and resource pages pass it on to Norse-API as headers, so the search event
 of a refinement or next page names its parent search, and the `resource_fetch` of a resource opened from the
-results names the search and the rank. Umami tracking does not change.
+results names the search, the rank and the entry point (search card or topic card, ISS-3069). Umami tracking
+does not change.
 
 Design: the search event model ("The nav-from cookie", "Headers from Norse to Norse-API").
 
@@ -11,7 +12,7 @@ Design: the search event model ("The nav-from cookie", "Headers from Norse to No
 
 | Click                                   | Value                            | Consumed by          | Norse-API headers                                   |
 | --------------------------------------- | -------------------------------- | -------------------- | --------------------------------------------------- |
-| Result card → resource page             | `<searchId>.result.<rank>`       | `/search/<id>`       | `x-search-id: <searchId>`, `x-rank: <rank>`         |
+| Result card → resource page             | `<searchId>.result.<rank>.<entry>` | `/search/<id>`     | `x-search-id: <searchId>`, `x-rank: <rank>`, `x-entry: <entry>` |
 | Results page change                     | `<searchId>.next_page`           | `/search`            | `x-parent-request-id`, `x-refinement-type: next_page` |
 | Filter, age, sort or distance change    | `<searchId>.refine`              | `/search`            | `x-parent-request-id`, `x-refinement-type: refine`  |
 | Distance change to a larger radius/any  | `<searchId>.widened_distance`    | `/search`            | `… x-refinement-type: widened_distance`             |
@@ -20,6 +21,10 @@ Design: the search event model ("The nav-from cookie", "Headers from Norse to No
 - `searchId`: the search on screen. Any RFC 9562 UUID, checked with zod `z.uuid()` (Norse-API's request ids are UUIDv7), lower-cased.
 - `rank`: the card's 1-based position in the results on screen (a positive integer, digits only, at most Postgres `int4`). Every results page
   is its own search with its own searchId, so the rank counts from 1 on each page.
+- `entry` (ISS-3069): `topic_card` when the search on screen was started from a topic card on the home page
+  (`searchEntryAtom`), `search_card` for any other search (typed, AI, a shared `/search` link). A value without
+  an entry (`<searchId>.result.<rank>`, the format before ISS-3069, set by a page loaded before the deploy) is
+  read as `search_card`.
 - Any page change counts as `next_page` (also "previous" or a page number); clicking the current page sets
   nothing.
 
@@ -36,8 +41,8 @@ for the search page).
 ## Validation
 
 The cookie is user-controlled. `parseNavFrom` (`src/app/(app)/shared/lib/nav-from/nav-from.ts`) accepts only the
-shapes above: a UUID, `result` with a rank in range, or a refinement type from the allow-list, at most 64
-characters. Anything else is ignored. This happens where the cookie is read back, in the proxy. Writing it (`encodeNavFrom`) is not validated, the value is ours. The
+shapes above: a UUID, `result` with a rank in range and an optional `search_card` or `topic_card`, or a
+refinement type from the allow-list, at most 80 characters. Anything else is ignored. This happens where the cookie is read back, in the proxy. Writing it (`encodeNavFrom`) is not validated, the value is ours. The
 page reads the proxy's `x-norse-nav-from` with `decodeForwardedNavFrom`, without validating again: the proxy sets
 it only from a value it accepted and always drops one sent by the client. The header builders
 (`resourceNavHeaders`, `searchNavHeaders`) do validate, since `getResource` and `findResources` are server
@@ -46,7 +51,8 @@ actions a client can call with any arguments.
 ## Flow
 
 1. **Click** (browser, `src/app/(app)/shared/lib/nav-from/nav-from-client.ts`):
-   - result cards: `ResourceNameComponent` and the "View details" link (`useResultNavFromClick`);
+   - result cards: `ResourceNameComponent` and the "View details" link (`useResultNavFromClick`, with the card's
+     `useResourceCardEntry`);
    - pagination: `ResultsPagination` → `CustomPagination`'s `onNavigate`;
    - filters, age, distance: `useSearchResultsNavigation().updateSearch`, typed by `refinementTypeOf`;
    - sort: `SortSelect`.
@@ -59,8 +65,11 @@ actions a client can call with any arguments.
    `finishNavFrom` runs after the cache policy and, unless the response is a redirect, deletes the cookie
    (`Max-Age=0`, same `Path`) and sets `Cache-Control: private, no-store`.
 3. **Page** (`nav-from-server.ts`): `readRefinementNavFrom` (search page → `findResources({ navFrom })`) and
-   `readResultNavFrom` (resource page and its `generateMetadata` → `getResource(…, searchId, rank)`). The search
-   headers are not part of the search cache key; a Norse cache hit calls nothing.
+   `readResultNavFrom` (resource page and its `generateMetadata` → `getResource(…, searchId, rank, entry)`, entry
+   from `readResourcePageEntry`: the click's, or `deep_link` without one; none for a router prefetch, so a
+   prefetched link is not counted as a deep link). Every resource page view sends `x-entry`;
+   other resource calls (printing, the batch fallback) send none and get a null entry. The search headers are not
+   part of the search cache key; a Norse cache hit calls nothing.
 4. **Browser** (not yet): no client component reads the value. Browser events that need the search and rank
    of a resource page view (M2) will add that together with their first consumer.
 
@@ -104,7 +113,7 @@ The search page puts Norse-API's `x-search-id` (ISS-2915), or Norse's own on a c
 `SearchResultsProvider` value (ISS-2927, [analytics-events.md](analytics-events.md#searchid)). While it is
 unknown (Norse-API sent none, or the search failed) no click sets the cookie.
 
-Not covered: map popups and pins (no rank), the search dialog (a new search, not a refinement),
+Not covered: map popups and pins (no rank; a resource opened from them is recorded as `deep_link`), the search dialog (a new search, not a refinement),
 `answered_questions` (the AI-classification questions have no searchId in Norse yet), refinements on a landing
 page (their target is the landing page, not `/search`), session and context headers (ISS-2922).
 

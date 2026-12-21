@@ -30,7 +30,7 @@ export function ResourceNameComponent({
   const { t } = useTranslation();
   const name = result.name || t('name_unavailable', { ns: 'page-search' });
   const entry = useResourceCardEntry();
-  const setNavFrom = useResultNavFromClick(result);
+  const setNavFrom = useResultNavFromClick(result, entry);
   const appConfig = useAppConfig();
   const compact = useCompactCard();
   const showPinned = compact && isPinned(result, appConfig);
