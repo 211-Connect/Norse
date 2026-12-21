@@ -473,7 +473,20 @@ describe('proxy consumes the cookie of its navigation', () => {
 describe('refinement type of a results-page change', () => {
   const at = (value: string) => ({
     distance: { stated: true, value } as const,
+    region: UNSTATED,
+    location: { stated: true, value: '1200 3rd Ave, Seattle' } as const,
   });
+  /** An area search (docs/area-search.md); no miles is "Area only". */
+  const area = (region: string, miles?: string) => ({
+    distance:
+      miles === undefined
+        ? UNSTATED
+        : ({ stated: true, value: miles } as const),
+    region: { stated: true, value: region } as const,
+    location: { stated: true, value: 'Seattle, Washington' } as const,
+  });
+  const SEATTLE = 'place:5363000';
+  const KING_COUNTY = 'county:53033';
 
   test('a larger radius, or "any", widens the distance', () => {
     assert.equal(refinementTypeOf(at('10'), at('25')), 'widened_distance');
@@ -484,6 +497,111 @@ describe('refinement type of a results-page change', () => {
     assert.equal(refinementTypeOf(at('25'), at('10')), 'refine');
     assert.equal(refinementTypeOf(at('0'), at('25')), 'refine');
     assert.equal(refinementTypeOf(at('10'), at('10')), 'refine');
-    assert.equal(refinementTypeOf({ distance: UNSTATED }, at('25')), 'refine');
+    assert.equal(
+      refinementTypeOf(
+        { distance: UNSTATED, region: UNSTATED, location: UNSTATED },
+        at('25'),
+      ),
+      'refine',
+    );
+  });
+
+  test('a radius past an area that had "Area only" or a smaller one widens the distance', () => {
+    assert.equal(
+      refinementTypeOf(area(SEATTLE), area(SEATTLE, '50')),
+      'widened_distance',
+    );
+    assert.equal(
+      refinementTypeOf(area(SEATTLE, '0'), area(SEATTLE, '10')),
+      'widened_distance',
+    );
+    assert.equal(
+      refinementTypeOf(area(SEATTLE, '10'), area(SEATTLE, '25')),
+      'widened_distance',
+    );
+  });
+
+  test('"Area only" or a smaller radius past the same area is a refinement', () => {
+    assert.equal(
+      refinementTypeOf(area(SEATTLE, '50'), area(SEATTLE)),
+      'refine',
+    );
+    assert.equal(
+      refinementTypeOf(area(SEATTLE, '50'), area(SEATTLE, '0')),
+      'refine',
+    );
+    assert.equal(
+      refinementTypeOf(area(SEATTLE, '25'), area(SEATTLE, '10')),
+      'refine',
+    );
+    assert.equal(refinementTypeOf(area(SEATTLE), area(SEATTLE)), 'refine');
+  });
+
+  test('an area reads its miles as the request does: capped at 100, "Area only" when not a number', () => {
+    assert.equal(
+      refinementTypeOf(area(SEATTLE, '100'), area(SEATTLE, '500')),
+      'refine',
+    );
+    assert.equal(
+      refinementTypeOf(area(SEATTLE, 'abc'), area(SEATTLE, '5')),
+      'widened_distance',
+    );
+  });
+
+  test('another area, or a change between an area and a point, is a refinement', () => {
+    assert.equal(
+      refinementTypeOf(area(SEATTLE), area(KING_COUNTY, '50')),
+      'refine',
+    );
+    assert.equal(refinementTypeOf(at('10'), area(SEATTLE, '50')), 'refine');
+    assert.equal(refinementTypeOf(area(SEATTLE), at('0')), 'refine');
+  });
+
+  test('"Area only" written as 0 or left out is the same reach', () => {
+    assert.equal(refinementTypeOf(area(SEATTLE, '0'), area(SEATTLE)), 'refine');
+  });
+
+  test('an area rounds its miles down, as the request does', () => {
+    assert.equal(
+      refinementTypeOf(area(SEATTLE, '0.5'), area(SEATTLE, '1')),
+      'widened_distance',
+    );
+    assert.equal(
+      refinementTypeOf(area(SEATTLE, '1'), area(SEATTLE, '1.9')),
+      'refine',
+    );
+  });
+
+  test('a region with spaces around it is the same area', () => {
+    assert.equal(
+      refinementTypeOf(area(` ${SEATTLE} `), area(SEATTLE, '50')),
+      'widened_distance',
+    );
+  });
+
+  test('a region without a location, or with "Everywhere", is a point search', () => {
+    const unlocated = (miles: string) => ({
+      ...area(SEATTLE, miles),
+      location: UNSTATED,
+    });
+    assert.equal(
+      refinementTypeOf(unlocated('10'), unlocated('0')),
+      'widened_distance',
+    );
+    const everywhere = (miles: string) => ({
+      ...area(SEATTLE, miles),
+      location: { stated: true, value: 'Everywhere' } as const,
+    });
+    assert.equal(
+      refinementTypeOf(everywhere('10'), everywhere('0')),
+      'widened_distance',
+    );
+  });
+
+  test('a region that is not a valid id is a point search', () => {
+    assert.equal(
+      refinementTypeOf(area('nowhere', '10'), area('nowhere', '0')),
+      'widened_distance',
+    );
   });
 });

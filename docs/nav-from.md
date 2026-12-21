@@ -15,7 +15,7 @@ Design: the search event model ("The nav-from cookie", "Headers from Norse to No
 | Result card → resource page             | `<searchId>.result.<rank>.<entry>` | `/search/<id>`     | `x-search-id: <searchId>`, `x-rank: <rank>`, `x-entry: <entry>` |
 | Results page change                     | `<searchId>.next_page`           | `/search`            | `x-parent-request-id`, `x-refinement-type: next_page` |
 | Filter, age, sort or distance change    | `<searchId>.refine`              | `/search`            | `x-parent-request-id`, `x-refinement-type: refine`  |
-| Distance change to a larger radius/any  | `<searchId>.widened_distance`    | `/search`            | `… x-refinement-type: widened_distance`             |
+| Distance change to a wider reach (below) | `<searchId>.widened_distance`    | `/search`            | `… x-refinement-type: widened_distance`             |
 | (not wired yet) answered AI questions   | `<searchId>.answered_questions`  | `/search`            | `… x-refinement-type: answered_questions`           |
 
 - `searchId`: the search on screen. Any RFC 9562 UUID, checked with zod `z.uuid()` (Norse-API's request ids are UUIDv7), lower-cased.
@@ -27,6 +27,13 @@ Design: the search event model ("The nav-from cookie", "Headers from Norse to No
   read as `search_card`.
 - Any page change counts as `next_page` (also "previous" or a page number); clicking the current page sets
   nothing.
+- `widened_distance` means the same place searched further out (`refinementTypeOf`,
+  `src/app/(app)/features/search/utils/refinementType.ts`). A point search (an address): a larger radius, or
+  "any distance" (`0`). An area search (`region`, docs/area-search.md): a radius that adds more miles past the
+  area's outline, from "Area only" (no `distance`) or from a smaller radius, read like the request
+  (`areaDistance`, whole miles capped at 100). An area has no "any distance": `0` is "Area only".
+- Everything else is `refine`: a smaller radius, back to "Area only" (the area alone is always inside the area
+  plus a radius), and any change of area or between an area and a point, which searches a different place.
 
 Attributes: `Path=<target path>; Max-Age=10; SameSite=Lax`, plus `Secure` on https. Not HttpOnly: the page
 sets it on click.
