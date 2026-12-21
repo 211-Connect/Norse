@@ -150,6 +150,11 @@ function AutocompleteListboxOption({
         showMore ? 'search-need-suggestions-more' : 'autocomplete-option'
       }
       data-more-row={showMore ? '' : undefined}
+      aria-label={
+        showMore && option.group
+          ? `${option.value}: ${option.group}`
+          : undefined
+      }
       aria-selected={isActive}
       className={cn(
         'flex cursor-pointer justify-between gap-2 px-3 py-2',

@@ -41,7 +41,6 @@ export function useSearchBarOptions(
 ): {
   options: AutocompleteOption[];
   isLoading: boolean;
-  hasMore: boolean;
   groupsWithMore: string[];
 } {
   const appConfig = useAppConfig();
@@ -236,7 +235,6 @@ export function useSearchBarOptions(
   return {
     options,
     isLoading: isLoadingSuggestions,
-    hasMore: groupsWithMore.length > 0,
     groupsWithMore,
   };
 }
