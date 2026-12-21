@@ -19,6 +19,7 @@ export * from './navigation';
 export * from './search';
 export * from './share';
 export * from './url';
+export * from './v2-results';
 export * from './walk-end';
 
 /**
