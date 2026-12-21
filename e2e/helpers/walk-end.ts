@@ -31,7 +31,15 @@ async function readWalkState(page: Page) {
       .filter(([key]) => !UNSHARED_PARAMS.includes(key))
       .map(([key, value]) => `${key}=${value}`)
       .sort(),
-    searchBar: await visibleTexts(page, 'search-trigger'),
+    searchBar: [
+      ...(await visibleTexts(page, 'search-trigger')),
+      ...(await page
+        .getByTestId('search-inline-input')
+        .filter({ visible: true })
+        .evaluateAll((boxes) =>
+          boxes.map((box) => (box as HTMLTextAreaElement).value.trim()),
+        )),
+    ],
     crisisCards: (await visibleTexts(page, 'crisis-card')).length,
     location: await page
       .getByRole('button', { name: /^(add my location|change location:)/i })
