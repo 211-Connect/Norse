@@ -1,10 +1,11 @@
 'use client';
 
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
+import type { AppConfig } from '@/types/appConfig';
 import type { ResultType } from '@/app/(app)/shared/store/results';
 
 import { useCloseOnClickAway } from '../hooks/useCloseOnClickAway';
-import { detailsIdOf } from '../hooks/useCardOpen';
+import { detailsIdOf, useReportCardMore } from '../hooks/useCardOpen';
 import { SearchCardComponentId } from '../types/card-component-ids';
 import {
   getSearchCardComponentById,
@@ -19,6 +20,18 @@ const DETAIL_IDS = [
   SearchCardComponentId.APPLICATION_PROCESS,
 ];
 
+export function hiddenDetailIds(
+  result: ResultType,
+  shownIds: string[],
+  appConfig: AppConfig,
+) {
+  return DETAIL_IDS.filter(
+    (id) =>
+      !shownIds.includes(id) &&
+      shouldSearchCardComponentRender(id, result, appConfig),
+  );
+}
+
 export function CardDetails({
   result,
   shownIds,
@@ -29,6 +42,9 @@ export function CardDetails({
   const appConfig = useAppConfig();
   const { isOpen, details } = useCloseOnClickAway(result._id);
 
+  const hidden = hiddenDetailIds(result, shownIds, appConfig);
+  useReportCardMore(result._id, 'details', hidden.length > 0);
+
   if (!isOpen) return null;
 
   return (
@@ -38,11 +54,7 @@ export function CardDetails({
       data-testid="card-details"
       className="flex flex-col gap-3 print:hidden"
     >
-      {DETAIL_IDS.filter(
-        (id) =>
-          !shownIds.includes(id) &&
-          shouldSearchCardComponentRender(id, result, appConfig),
-      ).map((id) => {
+      {hidden.map((id) => {
         const Component = getSearchCardComponentById(id);
         return Component ? <Component key={id} result={result} /> : null;
       })}

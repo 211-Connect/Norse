@@ -4,6 +4,7 @@ import {
   expect,
   expectPageUrl,
   goHome,
+  getResourceName,
   goToLocalFavorites,
   performSearch,
   resetLocalFavoritesStorage,
@@ -32,7 +33,7 @@ async function addSearchResultAtIndexToLocalFavorites(
     },
   );
 
-  const resourceName = ((await resourceLink.textContent()) ?? '').trim();
+  const resourceName = await getResourceName(resourceLink);
 
   await favoriteBtn.click();
 

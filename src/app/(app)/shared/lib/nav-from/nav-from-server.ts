@@ -3,9 +3,11 @@ import { headers } from 'next/headers';
 import {
   NAV_FROM_REQUEST_HEADER,
   type RefinementNavFrom,
+  type ResourceEntryValue,
   type ResultNavFrom,
   decodeForwardedNavFrom,
   isSpeculativeRequest,
+  resourcePageEntry,
 } from './nav-from';
 
 /**
@@ -25,6 +27,19 @@ async function readNavFromRequest() {
 export async function readResultNavFrom(): Promise<ResultNavFrom | undefined> {
   const navFrom = await readNavFromRequest();
   return navFrom?.routeKind === 'resource' ? navFrom : undefined;
+}
+
+/**
+ * How the visitor reached this resource page, for `x-entry`: the result click's
+ * entry, or `deep_link` without one. `undefined` for a router prefetch, which is
+ * no visit: it sends no `x-entry` (Norse-API stores null), so prefetched links
+ * are not counted as deep links.
+ */
+export async function readResourcePageEntry(): Promise<
+  ResourceEntryValue | undefined
+> {
+  if (isSpeculativeRequest(await headers())) return undefined;
+  return resourcePageEntry(await readResultNavFrom());
 }
 
 /** The page change or refinement that led to this search, if any. */

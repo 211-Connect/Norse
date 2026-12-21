@@ -6,6 +6,7 @@ export function focusProxyInput(): void {
   const proxy = document.createElement('input');
   proxy.type = 'text';
   proxy.tabIndex = -1;
+  proxy.setAttribute('aria-hidden', 'true');
   proxy.setAttribute(PROXY_ATTRIBUTE, '');
   proxy.style.cssText =
     'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;pointer-events:none;font-size:16px;';

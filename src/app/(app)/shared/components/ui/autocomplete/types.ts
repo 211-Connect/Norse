@@ -12,6 +12,8 @@ export type AutocompleteOption = {
   organizationId?: string;
   href?: string;
   target?: '_self' | '_blank';
+  /** A row that lists more options of its group when picked: not a choice. */
+  showMore?: boolean;
 };
 
 /** An option plus its position in display (= keyboard navigation) order. */

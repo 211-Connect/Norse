@@ -13,7 +13,7 @@ import {
 import { TAP_AREA_BELOW_MD_CLASS } from '@/app/(app)/shared/lib/tap-area';
 import { cn } from '@/app/(app)/shared/lib/utils';
 
-import type { NeedTab } from '../v2/v2-contract';
+import { ALL_RESULTS_TAB, type NeedTab } from '../v2/v2-contract';
 import { useResultRange } from './result-total';
 
 const TRIGGER_ID = 'matches-select';
@@ -21,8 +21,6 @@ const CONTENT_ID = 'matches-select-content';
 
 const PILL_CLASS =
   'border-primary text-primary h-7 w-auto max-w-full min-w-0 gap-1 rounded-full border bg-white px-2.5 text-xs font-medium max-md:px-2';
-
-const optionText = (tab: NeedTab) => `${tab.label} (${tab.count})`;
 
 export function MatchesSelect({
   tabs,
@@ -36,7 +34,7 @@ export function MatchesSelect({
   const { t } = useTranslation('page-search');
   const label = t('matches_label', 'Matches');
   const selected = tabs.find((tab) => tab.key === active);
-  const { total, totalText } = useResultRange();
+  const { total, totalText, allResultsText } = useResultRange();
   if (total <= 0) return null;
   const name =
     selected?.label ?? t('need_tabs_all', { defaultValue: 'All results' });
@@ -91,7 +89,8 @@ export function MatchesSelect({
         <SelectContent>
           {tabs.map((tab) => (
             <SelectItem key={tab.key} value={tab.key}>
-              {optionText(tab)}
+              {tab.label} (
+              {tab.key === ALL_RESULTS_TAB ? allResultsText : tab.count})
             </SelectItem>
           ))}
         </SelectContent>

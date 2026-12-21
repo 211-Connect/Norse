@@ -29,6 +29,7 @@
   "map_legend_search_location": "Search location",
   "map_legend_other": "On another page",
   "map_legend_site": "Resources at one address (zoom in)",
+  "map_legend_site_every_zoom": "Resources at one address",
   "fold_more_locations_one": "Plus {{count}} more service at a different location",
   "fold_more_locations_other": "Plus {{count}} more services at different locations",
   "fold_more_here_one": "+{{count}} more at this place",
@@ -37,6 +38,7 @@
   "fold_miles": "{{miles}} mi",
   "map_pins_loading": "Loading all locations…",
   "no_results": {
+    "try_clearing": "Try clearing filters to show more results",
     "title": "No results found matching your search",
     "subtitle": "We've provided some similar results below",
     "alt_subtitle": "Try a different search or filter",
@@ -65,7 +67,6 @@
   "ai_broadened_results_alert_low_confidence": "We showed broader results because we were not confident about the best match. You can refine using topics or suggestions.",
   "v2_error_title": "We could not load your results.",
   "v2_error_retry": "Try again",
-  "v2_results_heading": "View Search Results",
   "page_of": "Page {{page}} of {{total}}",
   "pages_top": "Pages",
   "radius_hint_area_only": "Showing services located in this area or serving it.",
@@ -82,5 +83,6 @@
   "matches_count_other": "{{formatted}} results",
   "matches_label": "Matches",
   "radius_hint_point_any": "Showing services that serve this location, wherever they are based.",
-  "radius_hint_point": "Showing services that serve this location and are based within {{miles}} miles of it."
+  "radius_hint_point": "Showing services that serve this location and are based within {{miles}} miles of it.",
+  "need_tabs_all": "All results"
 }

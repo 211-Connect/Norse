@@ -32,3 +32,22 @@ test('a caller can ask a far scroll to animate', () => {
   );
   assert.equal(scrollDurationMs(100, true, Infinity), 0);
 });
+
+test('a scroll to the place it already is at starts no animation', async () => {
+  const { quickScrollTo } =
+    await import('../src/app/(app)/shared/lib/quick-scroll');
+  let frames = 0;
+  Object.assign(globalThis, {
+    Window: class {},
+    window: { matchMedia: () => ({ matches: false }) },
+    requestAnimationFrame: () => {
+      frames += 1;
+      return 0;
+    },
+  });
+  const scroller = { scrollTop: 400 } as unknown as Element;
+  quickScrollTo(scroller, 400);
+  assert.equal(frames, 0);
+  quickScrollTo(scroller, 900);
+  assert.equal(frames, 1);
+});
