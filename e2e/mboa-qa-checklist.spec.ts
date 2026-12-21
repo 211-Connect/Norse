@@ -659,6 +659,11 @@ test.describe('MBOA QA checklist', () => {
         await expect(websiteButton).toHaveAttribute('href', /^https?:\/\//);
         await expect(websiteButton).toHaveAttribute('rel', /noopener/);
         await expectOpensInNewTab(page, websiteButton);
+        await expect(
+          getResultCards(page)
+            .first()
+            .locator('[data-component-id="website"] a[target="_blank"]'),
+        ).toHaveCount(0);
       });
 
       await test.step('5. Resource name → details page', () =>
