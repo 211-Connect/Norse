@@ -295,6 +295,86 @@ async function openCardOf(card: Locator) {
   await card.click({ position: { x: box.width - 6, y: box.height / 2 } });
 }
 
+const EDMONDS_PERSON: [number, number] = [-122.352506, 47.783456];
+const EDMONDS_SEARCH = {
+  query_type: 'hybrid',
+  location: '23710 Edmonds Way, Edmonds, Washington 98026, United States',
+  coords: EDMONDS_PERSON.join(),
+  distance: '25',
+  sort: 'distance',
+  sllc: '1',
+};
+const MIN_EDGE_SHARE = 0.08;
+const MAX_EDGE_SHARE = 0.25;
+const EDGE_SLACK = 0.02;
+const RESULTS_SCANNED = 25;
+const CARD_FRAME_CASES = [
+  ['near', 'nearest'],
+  ['far', 'farthest'],
+] as const;
+
+const mercatorY = (lat: number) =>
+  Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
+
+function shareInMap(bounds: number[], [lng, lat]: [number, number]) {
+  const [west, south, east, north] = bounds;
+  return {
+    x: (lng - west) / (east - west),
+    y:
+      (mercatorY(north) - mercatorY(lat)) /
+      (mercatorY(north) - mercatorY(south)),
+  };
+}
+
+function edgeShares(bounds: number[], places: [number, number][]) {
+  const shares = places.map((place) => shareInMap(bounds, place));
+  const xs = shares.map((share) => share.x);
+  const ys = shares.map((share) => share.y);
+  return {
+    inView: [...xs, ...ys].every((value) => value >= 0 && value <= 1),
+    closestEdge: Math.min(
+      Math.min(...xs),
+      1 - Math.max(...xs),
+      Math.min(...ys),
+      1 - Math.max(...ys),
+    ),
+  };
+}
+
+async function frameAfterClickingCard(page: Page, which: 'near' | 'far') {
+  const cards = page.locator('[data-search-result] [id]:visible');
+  const count = Math.min(await cards.count(), RESULTS_SCANNED);
+  let chosen: {
+    index: number;
+    pin: [number, number];
+    distance: number;
+  } | null = null;
+  for (let index = 0; index < count; index++) {
+    await cards.nth(index).scrollIntoViewIfNeeded();
+    await cards.nth(index).hover();
+    await page.waitForTimeout(150);
+    const place = await getSearchMap(page).getAttribute('data-linked-place');
+    if (!place) continue;
+    const pin = place.split(',').map(Number) as [number, number];
+    const distance = Math.hypot(
+      pin[0] - EDMONDS_PERSON[0],
+      pin[1] - EDMONDS_PERSON[1],
+    );
+    const isBetter =
+      !chosen ||
+      (which === 'near'
+        ? distance < chosen.distance
+        : distance > chosen.distance);
+    if (isBetter) chosen = { index, pin, distance };
+  }
+  expect(chosen, 'a result with a pin').not.toBeNull();
+  const card = cards.nth(chosen!.index);
+  await card.scrollIntoViewIfNeeded();
+  await openCardOf(card);
+  await page.waitForTimeout(RECENTER_WAIT_MS);
+  return { pin: chosen!.pin, bounds: await boundsOf(page) };
+}
+
 for (const viewport of VIEWPORTS) {
   test.describe(`v2 map follows the results at ${viewport.width}px`, () => {
     test.use({ viewport });
@@ -346,6 +426,27 @@ for (const viewport of VIEWPORTS) {
       await page.waitForTimeout(RECENTER_WAIT_MS);
       expectSameBounds(await boundsOf(page), frame);
     });
+
+    for (const [which, label] of CARD_FRAME_CASES) {
+      test(`a card click on the ${label} of the first ${RESULTS_SCANNED} results keeps the person and its pin in view, 8% to 25% from the edge`, async ({
+        page,
+      }) => {
+        test.skip(
+          viewport.width < 768,
+          'a phone card click happens on the List; switching to Map closes the card and shows the start view',
+        );
+        await openMap(page, EDMONDS_SEARCH);
+        await settledMap(page);
+        const { pin, bounds } = await frameAfterClickingCard(page, which);
+        const { inView, closestEdge } = edgeShares(bounds, [
+          EDMONDS_PERSON,
+          pin,
+        ]);
+        expect(inView, 'the person and the clicked pin are in view').toBe(true);
+        expect(closestEdge).toBeGreaterThanOrEqual(MIN_EDGE_SHARE - EDGE_SLACK);
+        expect(closestEdge).toBeLessThanOrEqual(MAX_EDGE_SHARE + EDGE_SLACK);
+      });
+    }
 
     test('the map says it is updating while new results load', async ({
       page,
