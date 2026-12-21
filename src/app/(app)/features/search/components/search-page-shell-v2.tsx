@@ -21,7 +21,7 @@ import { useSearchResults } from '../context/search-results-context';
 import { useUrlViewState } from '../hooks/useUrlViewState';
 import { locationCardHostAtom, toolbarHostAtom } from '../v2/desktop-slots';
 import { FilterPanel } from './filter/filter-panel';
-import { FilterColumnV2 } from './filter/filter-column-v2';
+import { FilterColumnV2, useHasFilterColumn } from './filter/filter-column-v2';
 import { FilterPanelV2Refine } from './filter/filter-panel-v2';
 import { MapContainer } from './map-container';
 import { PhoneMapBar } from './phone-map-bar';
@@ -69,6 +69,7 @@ export function SearchPageShellV2({
   useUrlViewState();
   const wide = useBreakpoint(768);
   const { results } = useSearchResults();
+  const hasFilterColumn = useHasFilterColumn();
   const mapChosen =
     useAtomValue(resultsViewAtom) === 'map' && results.length > 0;
 
@@ -123,7 +124,12 @@ export function SearchPageShellV2({
       </div>
       {phoneMap && <PhoneMapBar />}
       {!hideSupplementaryContent && (
-        <div className="max-md:contents md:relative md:flex md:min-h-0 md:flex-1 md:[--filter-col:0px] min-[1400px]:md:[--filter-col:16rem]">
+        <div
+          className={cn(
+            'max-md:contents md:relative md:flex md:min-h-0 md:flex-1 md:[--filter-col:0px]',
+            hasFilterColumn && 'min-[1400px]:md:[--filter-col:16rem]',
+          )}
+        >
           {wide && (
             <div
               ref={setLocationCardHost}
