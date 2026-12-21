@@ -22,5 +22,10 @@
     "states": "ایالتونه",
     "lowResults": "موږ په {{topic}} کې {{place}} ونه موندل، نو موږ د {{area}} لپاره پایلې ښیو.",
     "dismiss": "تړه"
+  },
+  "search": {
+    "topicDescription": "د {{topic}} پتې، کاري ساعتونه او د مرستې ترلاسه کولو څرنګوالی، له {{name}} څخه ومومئ.",
+    "results": "د لټون پایلې",
+    "resultsInPlace": "په {{location}} کې د لټون پایلې"
   }
 }

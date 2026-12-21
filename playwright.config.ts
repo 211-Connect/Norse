@@ -343,6 +343,12 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      // Titles and canonicals of `/search` pages, on every tenant.
+      name: 'search-page-seo',
+      testMatch: ['**/search-page-seo.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       // Printable guides (docs/guides.md): making and downloading, share
       // links, home section, ready-made guides. Skips for tenants without a
       // `guides` fixture.

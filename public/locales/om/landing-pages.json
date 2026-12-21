@@ -22,5 +22,10 @@
     "states": "Naannoolee",
     "lowResults": "{{topic}} {{place}} keessatti argachuu hin dandeenye, kanaaf bu'aa {{area}} agarsiisaa jirra.",
     "dismiss": "Cufii"
+  },
+  "search": {
+    "topicDescription": "{{topic}}: teessoo, sa'aatii fi akkaataa gargaarsa itti argattan, {{name}} irraa barbaadi.",
+    "results": "Bu'aa barbaacha",
+    "resultsInPlace": "Bu'aa barbaacha {{location}}"
   }
 }

@@ -67,7 +67,6 @@
   "ai_broadened_results_alert_low_confidence": "We showed broader results because we were not confident about the best match. You can refine using topics or suggestions.",
   "v2_error_title": "We could not load your results.",
   "v2_error_retry": "Try again",
-  "v2_results_heading": "View Search Results",
   "page_of": "Page {{page}} of {{total}}",
   "pages_top": "Pages",
   "radius_hint_area_only": "Showing services located in this area or serving it.",

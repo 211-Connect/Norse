@@ -17,6 +17,7 @@ export const ONE_MINUTE: Seconds = 60;
 const FIFTEEN_MINUTES: Seconds = 15 * ONE_MINUTE;
 export const ONE_HOUR: Seconds = 60 * ONE_MINUTE;
 export const ONE_DAY: Seconds = 24 * ONE_HOUR;
+export const ONE_WEEK: Seconds = 7 * ONE_DAY;
 export const ONE_MONTH: Seconds = 30 * ONE_DAY;
 
 type Domain = string;
@@ -44,6 +45,9 @@ export type CacheKey =
   | `landing_sitemap:${TenantId}:${Hash}`
   | `landing_topic_slugs:${TenantId}:${Hash}`
   | `landing_nearby:${TenantId}:${Locale}:${Hash}`
+  | `landing_search_map:${TenantId}:${Locale}:${Hash}`
+  | `taxonomy_names:${TenantId}:${Locale}:${Hash}`
+  | `region_name:${string}`
   | `guides:${TenantId}:${Locale}`
   | `guide_template:${TenantId}:${Locale}:${number}`
   | `guide_content:${TenantId}:${Locale}:${Hash}`
@@ -63,7 +67,8 @@ export type CacheConfig = {
    */
   redisWrite?: boolean;
   memory?: boolean;
-  ttl?: Seconds;
+  /** Redis lifetime; a function decides it from the fetched value. */
+  ttl?: Seconds | ((value: unknown) => Seconds);
   /**
    * Skip the reads and fetch: the value is written again with a fresh TTL.
    * For jobs that keep keys warm (the landing-pages warm-up), never for
@@ -118,6 +123,10 @@ export const MEMORY_CACHE_LIMITS: Partial<Record<CacheFeature, MemoryLimit>> = {
   // One topic's live pages in one state with their paths in one locale (the
   // "other regions" links), shared by every page of that topic and state.
   landing_nearby: { maxEntries: 512, maxBytes: 32 * MB },
+  // Titles and canonicals of `/search` pages (docs/seo.md, "Search pages").
+  landing_search_map: { maxEntries: 512, maxBytes: 16 * MB },
+  taxonomy_names: { maxEntries: 2048, maxBytes: 1 * MB },
+  region_name: { maxEntries: 2048, maxBytes: 1 * MB },
   // Printable guides (docs/guides.md): read on every home and Guides page
   // view of a tenant with guides on; cleared on save. Made guides
   // (`guide_content`) are Redis only.
@@ -320,7 +329,9 @@ export const withCache = async <T>(
         try {
           const { value: stored, compressed } =
             await compressForCache(serialized);
-          await cacheService.set(key, stored, config.ttl ?? FIFTEEN_MINUTES);
+          const ttl =
+            typeof config.ttl === 'function' ? config.ttl(value) : config.ttl;
+          await cacheService.set(key, stored, ttl ?? FIFTEEN_MINUTES);
           recordCacheWrite(feature, stored.length, compressed);
         } catch (error) {
           log.error({ err: error, key }, 'Error writing to Redis cache');

@@ -1,3 +1,4 @@
+import type { LandingSearchMap } from '@/app/(app)/features/landing-pages/lib/searchMap';
 import type {
   LandingResolution,
   LandingSitemap,
@@ -58,6 +59,22 @@ export async function listLandingTopicSlugs(
   }
   return cmsRequest<LandingTopicSlugs>('landing-pages/topic-slugs', {
     query: { tenantId },
+  });
+}
+
+/** The tenant's topics by codes and places by region id, in a locale. */
+export async function getLandingSearchMap(
+  tenantId: string,
+  locale: string,
+): Promise<LandingSearchMap> {
+  if (process.env.NORSE_BUILD !== 'app') {
+    if (!isCmsRemote()) {
+      const service = await import('@/payload/services/landingPages');
+      return service.getLandingSearchMap(tenantId, locale);
+    }
+  }
+  return cmsRequest<LandingSearchMap>('landing-pages/search-map', {
+    query: { tenantId, locale },
   });
 }
 

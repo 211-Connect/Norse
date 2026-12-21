@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import {
@@ -10,7 +9,9 @@ import { taxonomyCanonicalSearch } from '@/app/(app)/features/search/utils/taxon
 
 const canonicalFor = (search: string) => {
   const { intent, envelope } = liftQueryString(search);
-  const written = taxonomyCanonicalSearch(intent, envelope, 'hybrid');
+  const written = taxonomyCanonicalSearch(intent, envelope, 'hybrid', {
+    v2: true,
+  });
   return written && serializeSearchUrl(written.intent, written.envelope);
 };
 
@@ -53,12 +54,3 @@ for (const [name, search] of [
     assert.equal(canonicalFor(search), null);
   });
 }
-
-test('the page sets the canonical only for v2, indexable tenants', () => {
-  const source = readFileSync(
-    'src/app/(app)/[locale]/(rest)/search/page.tsx',
-    'utf8',
-  );
-  assert.match(source, /isV2Enabled\(appConfig\) && !appConfig\.noindex/);
-  assert.match(source, /alternates:\s*\{\s*canonical/);
-});
