@@ -2,8 +2,10 @@ import { type RefObject, useEffect, useRef } from 'react';
 
 import { scrollDistanceTracker } from './scroll-distance';
 
-const GESTURE_EVENTS = ['wheel', 'pointerdown', 'touchmove'] as const;
+const GESTURE_EVENTS = ['wheel', 'pointerdown', 'click', 'touchmove'] as const;
 const GESTURE_SCROLL_WINDOW_MS = 1200;
+const isTouch = (event: Event) =>
+  (event as PointerEvent).pointerType === 'touch';
 const CAPTURE = { capture: true, passive: true } as const;
 
 type Options = {
@@ -34,6 +36,7 @@ export function useCollapseOnOutsideInteraction({
       );
 
     const onGesture = (event: Event) => {
+      if (event.type === 'pointerdown' && isTouch(event)) return;
       const inside = isInside(event.target);
       if (inside) insideGestureAt = event.timeStamp;
       else if (latest.current.isExpanded()) latest.current.onCollapse();
@@ -45,10 +48,13 @@ export function useCollapseOnOutsideInteraction({
       }
       const fromInsideGesture =
         event.timeStamp - insideGestureAt < GESTURE_SCROLL_WINDOW_MS;
-      if (fromInsideGesture || isInside(event.target)) return;
       const scroller = event.target;
       const position =
         scroller instanceof Element ? scroller.scrollTop : window.scrollY;
+      if (fromInsideGesture || isInside(event.target)) {
+        tracker.passed(scroller ?? document, position);
+        return;
+      }
       if (tracker.passed(scroller ?? document, position)) {
         latest.current.onCollapse();
       }

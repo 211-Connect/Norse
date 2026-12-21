@@ -602,6 +602,7 @@ export function SearchInlineBox({
         {suggestionsMounted && (
           <div
             data-state={searchOpened ? 'open' : 'closed'}
+            inert={!searchOpened}
             className="absolute inset-x-0 top-full z-30 mt-1 rounded-lg has-[[role=listbox]]:border has-[[role=listbox]]:bg-white has-[[role=listbox]]:shadow-lg data-[state=closed]:pointer-events-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:fill-mode-forwards data-[state=closed]:duration-200 motion-reduce:animate-none"
           >
             {suggestionList}
