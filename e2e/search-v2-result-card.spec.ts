@@ -62,6 +62,18 @@ for (const width of [390, 1280]) {
       expect(alpha).toBeLessThan(0.5);
     });
 
+    test('the title is 5 to 10 percent bigger than before', async ({
+      page,
+    }) => {
+      const title = page.getByTestId('resource-link').first();
+      const size = await title.evaluate((node) =>
+        parseFloat(getComputedStyle(node).fontSize),
+      );
+      const before = width >= 1024 ? 18 : 20.64;
+      expect(size).toBeGreaterThanOrEqual(before * 1.05);
+      expect(size).toBeLessThanOrEqual(before * 1.1);
+    });
+
     test('the favorite button is at the top, clear of the title', async ({
       page,
     }) => {
