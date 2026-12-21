@@ -62,6 +62,33 @@ for (const width of [390, 1280]) {
       expect(Math.abs(heartBox.y - titleBox.y)).toBeLessThanOrEqual(8);
     });
 
+    test('Print and Share keep the standard outline button, not the pill', async ({
+      page,
+    }) => {
+      test.skip(width < 1024, 'below desktop Print and Share sit in the menu');
+      const tools = page.getByTestId('toolbar-tools');
+      const pill = page
+        .getByTestId('results-bar')
+        .getByRole('button', { name: /filter/i })
+        .first();
+      for (const button of [
+        tools.getByRole('button', { name: /^print/i }),
+        tools.getByTestId('share-btn'),
+      ]) {
+        const radius = await button.evaluate((node) =>
+          parseFloat(getComputedStyle(node).borderTopLeftRadius),
+        );
+        const height = (await button.boundingBox())!.height;
+        expect(radius).toBeLessThan(height / 2);
+      }
+      const pillRadius = await pill.evaluate((node) =>
+        parseFloat(getComputedStyle(node).borderTopLeftRadius),
+      );
+      expect(pillRadius).toBeGreaterThanOrEqual(
+        (await pill.boundingBox())!.height / 2,
+      );
+    });
+
     test('the detail button reads Details Page', async ({ page }) => {
       await expect(
         page.getByRole('link', { name: 'Details Page' }).first(),
