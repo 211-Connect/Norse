@@ -133,6 +133,9 @@ for (const viewport of [DESKTOP, PHONE]) {
       });
       await unfold(question(page));
       await expect(
+        question(page).locator('[role=group] button').first(),
+      ).toBeVisible();
+      await expect(
         question(page).locator('[role=group] button[aria-pressed="true"]'),
       ).toHaveCount(0);
     });
