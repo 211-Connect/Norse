@@ -112,6 +112,7 @@ export function useLocationBubble(
         .addTo(map);
       popup.on('close', () => {
         stopGlide();
+        if (shownRef.current === popup) shownRef.current = null;
         marker.remove();
         resized.disconnect();
         setBubble((current) => (current?.popup === popup ? null : current));
