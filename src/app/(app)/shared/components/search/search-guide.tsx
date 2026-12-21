@@ -121,6 +121,9 @@ import { SearchNeedInput } from './search-need-form';
 const CARD_SCROLL_CLASS = 'overflow-y-auto overscroll-contain scroll-pb-24';
 const CARD_INNER_SCROLL_CLASS = 'overflow-hidden';
 
+const GUIDE_RETURN_FOCUS_SELECTOR =
+  '[data-testid="search-trigger"], [data-testid="results-search-submit"]';
+
 export function GuideShell({
   children,
   dataStep,
@@ -188,7 +191,7 @@ export function GuideShell({
             const idle =
               !document.activeElement ||
               document.activeElement === document.body;
-            if (idle) focusFirstVisible('[data-testid="search-trigger"]');
+            if (idle) focusFirstVisible(GUIDE_RETURN_FOCUS_SELECTOR);
           });
         }}
         onInteractOutside={(event) => {
