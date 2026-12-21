@@ -38,7 +38,7 @@ describe('load-shed config', () => {
     assert.deepEqual(readLoadShedLimits({}), {
       maxConcurrentPerTenant: LOAD_SHED_DEFAULT_MAX_CONCURRENT_PER_TENANT,
       maxPerMinutePerTenant: LOAD_SHED_DEFAULT_MAX_PER_MINUTE_PER_TENANT,
-      landingMaxPerMinute: 120,
+      landingMaxPerMinute: 60,
       botLanes: {
         search_engine: { maxConcurrent: 4, maxPerMinute: 300 },
         bot: { maxConcurrent: 4, maxPerMinute: 60 },

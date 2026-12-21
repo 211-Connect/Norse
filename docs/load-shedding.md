@@ -19,7 +19,7 @@ mode). Above any of them, the request gets a **429** and a small branded
 | Who | In flight, per instance (memory) | Per calendar minute, all instances (Redis) | Pages |
 | --- | --- | --- | --- |
 | People and unnamed clients | 20 per tenant | 600 per tenant | directory pages (below) |
-| Clients that send no session cookie and name no bot | none | 120 per tenant | landing pages (below) |
+| Clients that send no session cookie and name no bot | none | 60 per tenant | landing pages (below) |
 | Google, Bing and link previews (Facebook, WhatsApp, Slack, …) | 4 for the lane, all tenants | 300 per crawler, all tenants | every page |
 | Every other named bot | 4 for the lane, all tenants | 60 per bot, all tenants | every page |
 
@@ -84,7 +84,7 @@ tenant's content):
 | --- | --- | --- |
 | `LOAD_SHED_MAX_CONCURRENT_PER_TENANT` | `20` | turns the concurrency limit off |
 | `LOAD_SHED_MAX_PER_MINUTE_PER_TENANT` | `600` | turns the per-minute limit off |
-| `LOAD_SHED_LANDING_MAX_PER_MINUTE` | `120` | turns the landing-page limit off |
+| `LOAD_SHED_LANDING_MAX_PER_MINUTE` | `60` | turns the landing-page limit off |
 | `LOAD_SHED_SEARCH_ENGINE_MAX_CONCURRENT` | `4` | Google and Bing use the tenants' slots |
 | `LOAD_SHED_SEARCH_ENGINE_MAX_PER_MINUTE` | `300` | Google and Bing count in the tenants' buckets |
 | `LOAD_SHED_BOT_MAX_CONCURRENT` | `4` | other named bots use the tenants' slots |
@@ -141,7 +141,7 @@ request ──▶ http.Server 'request' event
             │  named bot, any page:
             │         INCR loadshed:bot:<label>:<minute>     > 300 or 60 ──▶ 429
             │  else, landing page and no session cookie:
-            │         INCR loadshed:landing:<tenantId>:<minute>  > 120       ──▶ 429
+            │         INCR loadshed:landing:<tenantId>:<minute>  > 60        ──▶ 429
             │  else, limited page:
             │         INCR loadshed:<tenantId>:<minute>      > 600       ──▶ 429
             ▼
