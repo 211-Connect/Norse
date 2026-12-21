@@ -1,5 +1,8 @@
+import type { Page } from '@playwright/test';
+
 import { baseURL } from '../playwright.config';
-import { expect, LOCALE, test } from './helpers';
+import { getCurrentTenant, type PointPick } from './fixtures/tenants';
+import { expect, isV2SearchEnabled, LOCALE, test } from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 /** Skips for tenants without the v2 landing page. */
@@ -28,6 +31,51 @@ for (const width of [390, 1280]) {
       });
       expect(new URL(page.url()).searchParams.has('query')).toBe(false);
       await expect(page.getByRole('alert')).toHaveCount(0);
+    });
+  });
+}
+
+const areas = getCurrentTenant().areaSearch;
+
+async function openEmptyResults(page: Page) {
+  const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
+  await page.goto(new URL(`${LOCALE}/search`, base).href, {
+    waitUntil: 'domcontentloaded',
+  });
+  const input = page.getByTestId('search-inline-input');
+  await expect(input).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+  await expect(input).toHaveValue('');
+}
+
+async function pickPlaceInBox(page: Page, { typed, suggestion }: PointPick) {
+  await page.getByTestId('search-inline-input').click();
+  await page
+    .getByRole('button', { name: /^(Change location|Add your location)/ })
+    .click();
+  await expect(page.locator('input:focus')).toHaveAttribute('role', 'combobox');
+  await page.keyboard.type(typed);
+  await page.getByRole('option', { name: suggestion, exact: true }).click();
+}
+
+for (const width of [390, 1280]) {
+  test.describe(`a place picked after an empty search at ${width}px`, () => {
+    test.use({ viewport: { width, height: 844 } });
+    test.setTimeout(120_000);
+
+    test('runs the search for that place', async ({ page }) => {
+      test.skip(!isV2SearchEnabled(), 'the site has no v2 search');
+      test.skip(!areas.city, 'needs WA-style area fixtures');
+      await openEmptyResults(page);
+      await pickPlaceInBox(page, areas.city!);
+      await expect
+        .poll(() => new URL(page.url()).searchParams.get('location'), {
+          timeout: SEARCH_NAV_TIMEOUT_MS,
+        })
+        .toBe(areas.city!.suggestion);
+      expect(new URL(page.url()).searchParams.has('query')).toBe(false);
+      await expect(page.locator('#search-results-heading')).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
     });
   });
 }
