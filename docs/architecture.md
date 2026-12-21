@@ -232,6 +232,9 @@ Don't conflate these:
    forms English lacks (`_few`, `_many`…, `bin/plural-forms.ts`) from
    `_other`, to be corrected by hand; `tests/plural-forms.test.ts` fails when
    one is missing.
+   An empty string means "no text" (`page-home` `meta_title`). i18next 27
+   shows the key instead by default, so every `init()` sets
+   `returnEmptyString: true`.
 2. **Tenant CMS content** (localized Payload fields on `ResourceDirectories`,
    e.g. brand copy, search text) — auto-translated per tenant by the Payload
    jobs queue (`src/payload/jobs/translate.ts`) on save. See the "Payload

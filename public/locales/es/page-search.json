@@ -64,7 +64,6 @@
   "fold_hide": "Ocultar",
   "fold_miles": "{{miles}} mi",
   "map_pins_loading": "Cargando todas las ubicaciones…",
-  "v2_results_heading": "Ver resultados de búsqueda",
   "page_of": "Página {{page}} de {{total}}",
   "pages_top": "Páginas",
   "map_legend_reach": "A una distancia de {{miles}} millas de {{name}}",

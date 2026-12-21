@@ -40,11 +40,43 @@ function isRefinementType(value: unknown): value is RefinementType {
   return refinementTypeSchema.safeParse(value).success;
 }
 
-/** A result card was clicked: the resource page gets `x-search-id` and `x-rank`. */
+/**
+ * How a visitor reached a resource page, sent as `x-entry` (Norse-API
+ * `RESOURCE_ENTRIES`): a card of a typed search, a card of a search started
+ * from a topic card, or anything else (no result click).
+ */
+export const RESOURCE_ENTRIES = [
+  'search_card',
+  'topic_card',
+  'deep_link',
+] as const;
+export type ResourceEntryValue = (typeof RESOURCE_ENTRIES)[number];
+
+/** The entries a result click can carry: a deep link has no click. */
+export const CARD_ENTRIES = ['search_card', 'topic_card'] as const;
+export type CardEntry = (typeof CARD_ENTRIES)[number];
+
+const cardEntrySchema = z.enum(CARD_ENTRIES);
+
+/**
+ * The cookie entry of a result click, from the card's `useResourceCardEntry`
+ * (`ResourceEntry`): a search started from a topic card is `topic_card`, any
+ * other search (typed, AI, a shared `/search` link) `search_card`.
+ */
+export function cardEntryOf(searchEntry: string): CardEntry {
+  return searchEntry === 'topic_card' ? 'topic_card' : 'search_card';
+}
+const resourceEntrySchema = z.enum(RESOURCE_ENTRIES);
+
+/**
+ * A result card was clicked: the resource page gets `x-search-id`, `x-rank`
+ * and `x-entry`.
+ */
 export type ResultNavFrom = {
   routeKind: 'resource';
   searchId: string;
   rank: number;
+  entry: CardEntry;
 };
 
 /** A page change or refinement: the search gets `x-parent-request-id` and `x-refinement-type`. */
@@ -93,22 +125,40 @@ function normalizeRank(value: unknown): number | undefined {
 }
 
 /**
- * The cookie value split on `.`: `[searchId, 'result', rank]` or
- * `[searchId, refinementType]`. At most 64 characters (the longest valid value
- * is a UUID, `.result.` and a ten-digit rank).
+ * The cookie value split on `.`: `[searchId, 'result', rank, entry]` or
+ * `[searchId, refinementType]`. At most 80 characters (the longest valid value
+ * is a UUID, `.result.`, a ten-digit rank and `.search_card`: 66).
+ *
+ * `[searchId, 'result', rank]` without an entry is the format before ISS-3069,
+ * still set by a page loaded before the deploy for a few seconds: a search card.
  */
 const navFromSchema = z.pipe(
   z.pipe(
-    z.string().check(z.maxLength(64)),
+    z.string().check(z.maxLength(80)),
     z.transform((value) => value.split('.')),
   ),
   z.union([
+    z.pipe(
+      z.tuple([
+        searchIdSchema,
+        z.literal('result'),
+        rankTextSchema,
+        cardEntrySchema,
+      ]),
+      z.transform(([searchId, , rank, entry]): NavFrom => ({
+        routeKind: 'resource',
+        searchId,
+        rank,
+        entry,
+      })),
+    ),
     z.pipe(
       z.tuple([searchIdSchema, z.literal('result'), rankTextSchema]),
       z.transform(([searchId, , rank]): NavFrom => ({
         routeKind: 'resource',
         searchId,
         rank,
+        entry: 'search_card',
       })),
     ),
     z.pipe(
@@ -123,13 +173,14 @@ const navFromSchema = z.pipe(
 );
 
 /**
- * The cookie value: `<searchId>.result.<rank>` or `<searchId>.<refinementType>`,
- * e.g. `0193b6e2-….result.3` or `0193b6e2-….next_page`. Not validated: the
+ * The cookie value: `<searchId>.result.<rank>.<entry>` or
+ * `<searchId>.<refinementType>`, e.g. `0193b6e2-….result.3.topic_card` or
+ * `0193b6e2-….next_page`. Not validated: the
  * value is ours, and whoever reads the cookie back parses it (`parseNavFrom`).
  */
 export function encodeNavFrom(navFrom: NavFrom): string {
   return navFrom.routeKind === 'resource'
-    ? `${navFrom.searchId}.result.${navFrom.rank}`
+    ? `${navFrom.searchId}.result.${navFrom.rank}.${navFrom.entry}`
     : `${navFrom.searchId}.${navFrom.refinementType}`;
 }
 
@@ -151,9 +202,16 @@ export function decodeForwardedNavFrom(
   value: string | null,
 ): NavFrom | undefined {
   if (!value) return undefined;
-  const [searchId, kind, rank] = value.split('.');
+  const [searchId, kind, rank, entry] = value.split('.');
   return kind === 'result'
-    ? { routeKind: 'resource', searchId, rank: Number(rank) }
+    ? {
+        routeKind: 'resource',
+        searchId,
+        rank: Number(rank),
+        // Not validated, like the rest: the proxy forwards only a value
+        // parseNavFrom accepted, re-encoded by encodeNavFrom.
+        entry: entry as CardEntry,
+      }
     : { routeKind: 'search', searchId, refinementType: kind as RefinementType };
 }
 
@@ -215,18 +273,37 @@ export function pickNavFrom(
 }
 
 /**
- * `x-search-id` and `x-rank` for a resource call; empty unless a valid result
- * click. Validates: `getResource` is a server action a client can call with
- * any arguments.
+ * `x-search-id` and `x-rank` for a resource call, only for a valid result
+ * click, and `x-entry` when a valid entry is given (each on its own, as sent:
+ * Norse-API checks no rule between them). Validates: `getResource` is a server
+ * action a client can call with any arguments.
  */
 export function resourceNavHeaders(
   searchId: string | undefined,
   rank: number | undefined,
+  entry?: string,
 ): Record<string, string> {
+  const headers: Record<string, string> = {};
   const id = normalizeSearchId(searchId);
   const position = normalizeRank(rank);
-  if (!id || position === undefined) return {};
-  return { 'x-search-id': id, 'x-rank': String(position) };
+  if (id && position !== undefined) {
+    headers['x-search-id'] = id;
+    headers['x-rank'] = String(position);
+  }
+  const parsedEntry = resourceEntrySchema.safeParse(entry);
+  if (parsedEntry.success) headers['x-entry'] = parsedEntry.data;
+  return headers;
+}
+
+/**
+ * The entry of a resource page view: the result click's, or `deep_link`
+ * without one (a link from outside, a bookmark, a reload, a result card the
+ * cookie could not be set for).
+ */
+export function resourcePageEntry(
+  navFrom: Pick<ResultNavFrom, 'entry'> | undefined,
+): ResourceEntryValue {
+  return navFrom?.entry ?? 'deep_link';
 }
 
 /**

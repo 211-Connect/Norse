@@ -146,7 +146,10 @@ export type TenantFixture = {
    * `landing-pages` project skips where it is missing.
    */
   landingPages?: Partial<
-    Record<TenantEnv, { topicSlug: string; state: string }>
+    Record<
+      TenantEnv,
+      { topicSlug: string; taxonomyCode: string; state: string }
+    >
   >;
   /**
    * Set only where printable guides are on (docs/guides.md), per
@@ -258,7 +261,13 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
       name: 'Northwest Harvest',
     },
     // Every topic-card subtopic, the 39 counties and about 30 cities.
-    landingPages: { dev: { topicSlug: 'food-pantries-banks', state: 'WA' } },
+    landingPages: {
+      dev: {
+        topicSlug: 'food-pantries-banks',
+        taxonomyCode: 'BD-1800.2000',
+        state: 'WA',
+      },
+    },
     // The starter guides (docs/guides.md), with ready-made areas.
     guides: { dev: { onHome: true } },
     areaSearch: {
@@ -632,7 +641,7 @@ export function getRequiredOrganizationFixture(): {
 
 /** The landing-pages fixture for the current tenant and environment, if they are on there. */
 export function getLandingPagesFixtureForCurrentTenant():
-  { topicSlug: string; state: string } | undefined {
+  { topicSlug: string; taxonomyCode: string; state: string } | undefined {
   return getCurrentTenant().landingPages?.[getCurrentTenantEnv()];
 }
 
