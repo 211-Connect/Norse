@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 import { baseURL } from '../playwright.config';
 import {
   answerShownQuestion,
+  expandQuestion,
   expect,
   isV2SearchEnabled,
   LOCALE,
@@ -142,6 +143,44 @@ test.describe('v2 Clear answers after Not in a crisis', () => {
     await expect(card).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
   });
 });
+
+for (const viewport of [DESKTOP, PHONE]) {
+  test.describe(`v2 Back after Other at ${viewport.width}px`, () => {
+    test.use({ viewport });
+    test.setTimeout(120_000);
+
+    test('shows no tick that was set before the Other text', async ({
+      page,
+    }) => {
+      await open(page);
+      const first = question(page);
+      await expect(first).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      const firstId = await first.getAttribute('data-question');
+      await expandQuestion(first);
+      await first.locator('[role=group] button').first().click();
+      await expect(
+        first.locator('[role=group] button[aria-pressed="true"]'),
+      ).toHaveCount(1);
+      await first.getByTestId('show-more-options').click();
+      await first.getByTestId('other-box').fill('transport to appointments');
+      await first.getByRole('button', { name: 'Send your answer' }).click();
+      await expect(
+        page.locator(`[data-question="${firstId}"]`).filter({ visible: true }),
+      ).toHaveCount(0, { timeout: SEARCH_NAV_TIMEOUT_MS });
+      await page.goBack();
+      await expect(question(page)).toHaveAttribute('data-question', firstId!, {
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await expandQuestion(question(page));
+      await expect(
+        question(page).locator('[role=group] button').first(),
+      ).toBeVisible();
+      await expect(
+        question(page).locator('[role=group] button[aria-pressed="true"]'),
+      ).toHaveCount(0);
+    });
+  });
+}
 
 test.describe('v2 quiet question at 390px', () => {
   test.use({ viewport: PHONE });

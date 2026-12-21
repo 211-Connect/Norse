@@ -18,6 +18,7 @@ import {
   shouldSearchCardComponentRender,
 } from './card-component-registry';
 import { useCardClickToggle } from '../hooks/useCardClickToggle';
+import { useCardHasMore, useCardOpen } from '../hooks/useCardOpen';
 import { CardDetails } from './card-details';
 import { CompactCardContext } from './search-card-components/compact-card-context';
 
@@ -43,6 +44,8 @@ export function CardLayoutRenderer({
   const appConfig = useAppConfig();
   const mapLink = useMapCardLink(result._id);
   const openOnClick = useCardClickToggle(result._id);
+  const hasMore = useCardHasMore(result._id);
+  const [isOpen] = useCardOpen(result._id);
 
   if (!layout || layout.length === 0) {
     return null;
@@ -117,7 +120,8 @@ export function CardLayoutRenderer({
         }}
         // The map scrolls a result here below a sticky header (see scrollToResult).
         className={cn(
-          compact && 'group cursor-pointer',
+          compact && 'group',
+          compact && (hasMore || isOpen) && 'cursor-pointer',
           'flex scroll-mt-[var(--result-scroll-margin,0px)] flex-col overflow-hidden transition-[box-shadow,border-color] duration-200 ease-out hover:border-primary/30 hover:shadow-md sm:p-4 print:border-none print:shadow-none',
           highlight && 'border-2 border-red-700 hover:border-red-700',
         )}

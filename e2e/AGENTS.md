@@ -28,6 +28,8 @@ Scope: `e2e/**`. Read this before adding or editing Playwright specs or helpers.
 
 ## Selectors
 
+- The search box text is set per site in the CMS. Assert an empty box with
+  `expectEmptySearchBar`, which reads the site's live text.
 - Prefer `data-testid` and ARIA roles. Treat XPath sibling/ancestor traversal
   and Tailwind-class-based selectors as a known liability, not a pattern to
   copy (see `getFavoritesDialogListActionButton` in `helpers/favorites.ts`,
@@ -42,7 +44,7 @@ Scope: `e2e/**`. Read this before adding or editing Playwright specs or helpers.
 
 The full suite (`search-taxonomy`, `translations`, `search-geocode`, `area-search`,
 `favorites`, `accessibility`, `ai-classification`, `resource-direct-link`,
-`organization`, `mboa-qa-checklist`, `map-pins`, `landing-pages`, `guides`, `dev-access-gate`, `cms`, then `arcjet-protection`) runs against the 7 tenants' dev hosts in CI — see
+`organization`, `mboa-qa-checklist`, `map-pins`, `landing-pages`, `search-page-seo`, `guides`, `dev-access-gate`, `cms`, then `arcjet-protection`) runs against the 7 tenants' dev hosts in CI — see
 `.github/workflows/e2e-tests.yaml` for the matrix (tenant + environment only).
 Pushes to `main` run dev only. Production runs are ad hoc: start the workflow
 by hand (Actions → Run E2E Test → `environment: prod`, optionally one
@@ -58,6 +60,11 @@ whether the site runs v2 search. Use `isV2SearchEnabled()` from `e2e/helpers`
 to tell v2 from v1. `site-version.spec.ts` reads the live site config (global
 setup, `e2e/global-setup.ts`) and fails with a clear message when the field
 differs: change the field in the PR that turns v2 on or off for a site.
+
+The helpers hide the v1/v2 differences, so one spec serves both: run a search
+with `submitSearch` (v2 runs a picked suggestion at once and asks guide
+questions, which it skips), open the facets with `openFilters`, read the total
+through `getResultTotalLocator` and page with `loadNextResults`.
 
 ### Arcjet bot protection
 
@@ -175,6 +182,13 @@ host. Keep it in step with `ARCJET_ENFORCED_HOSTS` on the DO apps.
   `map-site-popup` (with `map-site-popup-resource` links) and `map-popup` (with
   its `map-popup-resource` button).
 
+- `search-page-seo.spec.ts` (project `search-page-seo`) covers what a
+  `/search` page tells search engines ([docs/seo.md](/docs/seo.md), "Search
+  pages") on every tenant: spam in `query_label`, `location` or the query text
+  reaches no title, description or H1, and the canonical keeps only the codes
+  and the region (a ZIP, which no landing page is for). Searches that equal a
+  landing page are in `landing-pages.spec.ts`, which runs only where
+  `tenant.landingPages[env]` is set.
 - `guides.spec.ts` (project `guides`) covers printable guides
   ([docs/guides.md](/docs/guides.md)): a guide made and downloaded as a PDF
   for the dialog's first area, a share link opening on its area and closing
