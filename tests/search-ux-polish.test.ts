@@ -144,10 +144,7 @@ test('compact bar: one button with an accessible name, whole bar clickable', () 
     landing.indexOf('{compact && ('),
     landing.indexOf('<form'),
   );
-  assert.match(
-    bar,
-    /<button[\s\S]*aria-label=\{t\('search\.edit_your_search'/,
-  );
+  assert.match(bar, /<button[\s\S]*aria-label=\{t\('search\.edit_your_search'/);
   assert.match(
     bar,
     /onClick=\{editSearch\}[\s\S]*data-testid="landing-compact"/,
