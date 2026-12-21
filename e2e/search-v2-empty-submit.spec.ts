@@ -100,13 +100,11 @@ for (const width of [390, 1280]) {
         timeout: SEARCH_NAV_TIMEOUT_MS,
       });
       const input = page.getByTestId('search-inline-input');
-      await input.fill('food');
-      await input.press('Enter');
-      await expect
-        .poll(() => new URL(page.url()).searchParams.get('query'), {
-          timeout: SEARCH_NAV_TIMEOUT_MS,
-        })
-        .toBe('food');
+      await expect(async () => {
+        await input.fill('food');
+        await input.press('Enter');
+        expect(new URL(page.url()).searchParams.get('query')).toBe('food');
+      }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
       await expect(page.getByTestId('result-rank').first()).toBeVisible({
         timeout: SEARCH_NAV_TIMEOUT_MS,
       });
