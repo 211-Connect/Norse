@@ -450,6 +450,9 @@ for (const viewport of [PHONE, DESKTOP]) {
       await expect(placeBoxes).toHaveCount(2, {
         timeout: KEYBOARD_UI_STABILITY_MS,
       });
+      await input.evaluate((node: HTMLTextAreaElement) =>
+        node.setSelectionRange(node.value.length, node.value.length),
+      );
       await input.pressSequentially('x');
       await expect(input).toHaveValue(`${pickedText}x`);
       await expect(placeBoxes).toHaveCount(2);
