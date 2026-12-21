@@ -1,4 +1,5 @@
 import { baseURL } from '../playwright.config';
+import { getCurrentTenant } from './fixtures/tenants';
 import {
   expect,
   getSearchMap,
@@ -81,3 +82,52 @@ for (const viewport of VIEWPORTS) {
     });
   });
 }
+
+const PINS_PARAMS = {
+  coords: '-122.3321,47.6062',
+  location: 'Seattle',
+  locale: LOCALE,
+};
+
+test.describe('the map pins are the located places of the list', () => {
+  test.setTimeout(120_000);
+
+  test('pins and list name the same places for one search', async ({
+    request,
+  }) => {
+    test.skip(!getCurrentTenant().areaSearch, 'v2 tenants only');
+    test.fail(
+      true,
+      'Norse-API: /v2/search/pins and /v2/search retrieve different sets for the same call (WA food Seattle: 20 pins not in the list, 11 listed places with no pin); the cause is probably in Norse-API, not verified there',
+    );
+    const query = getCurrentTenant().broadQuery;
+    const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
+    const search = new URLSearchParams({
+      query,
+      ...PINS_PARAMS,
+      limit: '200',
+    });
+    const list = await request.get(`${base}api/v2-search?${search}`);
+    expect(list.ok()).toBe(true);
+    const listBody = await list.json();
+    const listed = new Set<string>(
+      listBody.search.hits.hits
+        .filter(
+          (hit: { _source: { location?: { point?: unknown } } }) =>
+            hit._source.location?.point,
+        )
+        .map((hit: { _source: { id: string } }) => hit._source.id),
+    );
+    const pinsResponse = await request.get(
+      `${base}api/search-pins?v2=1&${new URLSearchParams({ query, ...PINS_PARAMS })}`,
+    );
+    expect(pinsResponse.ok()).toBe(true);
+    const pinned = new Set<string>(
+      (await pinsResponse.json()).pins.map((pin: { id: string }) => pin.id),
+    );
+    expect(listed.size).toBeGreaterThan(0);
+    expect(pinned.size).toBeGreaterThan(0);
+    expect([...pinned].filter((id) => !listed.has(id))).toEqual([]);
+    expect([...listed].filter((id) => !pinned.has(id))).toEqual([]);
+  });
+});
