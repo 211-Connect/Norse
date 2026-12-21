@@ -1,7 +1,13 @@
 'use client';
 
 import { activeSuggestionIndex } from '@/app/(app)/features/search/v2/guide-rules';
-import { ReactNode, KeyboardEvent, useMemo, useState } from 'react';
+import {
+  ReactNode,
+  KeyboardEvent,
+  useCallback,
+  useMemo,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useBreakpoint } from '../../hooks/use-breakpoint';
@@ -12,6 +18,7 @@ import { SUGGESTION_MAX_WORDS, suggestionsForTyped } from './need-suggestions';
 import { useSearchBarOptions } from './search-bar';
 
 const GROUPS_FROM_PX = 768;
+const NO_GROUPS: string[] = [];
 const OPTIONS_PER_GROUP = 3;
 const OPTIONS_PER_GROUP_EXPANDED = 6;
 
@@ -32,19 +39,52 @@ export function useNeedSuggestions({
 }) {
   const { t } = useTranslation('common');
   const grouped = useBreakpoint(GROUPS_FROM_PX);
-  const [expandedFor, setExpandedFor] = useState<string | null>(null);
-  const expanded = expandedFor === value;
-  const { options, isLoading, hasMore } = useSearchBarOptions(value, {
+  const [expandedFor, setExpandedFor] = useState<{
+    value: string;
+    groups: string[];
+  } | null>(null);
+  const expandedGroups =
+    expandedFor?.value === value ? expandedFor.groups : NO_GROUPS;
+  const maxPerNamedGroup = useCallback(
+    (group: string) =>
+      expandedGroups.includes(group)
+        ? OPTIONS_PER_GROUP_EXPANDED
+        : OPTIONS_PER_GROUP,
+    [expandedGroups],
+  );
+  const {
+    options,
+    isLoading,
+    groupsWithMore: unexpandedMore,
+  } = useSearchBarOptions(value, {
     maxWords: SUGGESTION_MAX_WORDS,
-    maxPerGroup: expanded ? OPTIONS_PER_GROUP_EXPANDED : OPTIONS_PER_GROUP,
+    maxPerNamedGroup,
     organizationsLast: true,
   });
+  const groupsWithMore = useMemo(
+    () => unexpandedMore.filter((group) => !expandedGroups.includes(group)),
+    [unexpandedMore, expandedGroups],
+  );
+  const moreLabel = t('autocomplete.show_more');
   const shown = useMemo(() => {
     const list = busy ? [] : suggestionsForTyped(options, value);
-    return grouped
-      ? list
-      : list.map((option) => ({ ...option, group: undefined }));
-  }, [busy, grouped, options, value]);
+    if (!list.length) return list;
+    const moreRow = (group?: string): AutocompleteOption => ({
+      value: moreLabel,
+      group,
+      showMore: true,
+    });
+    if (!grouped) {
+      const flat = list.map((option) => ({ ...option, group: undefined }));
+      return groupsWithMore.length ? [...flat, moreRow()] : flat;
+    }
+    return list.flatMap((option, index) => {
+      const endsGroup = list[index + 1]?.group !== option.group;
+      return endsGroup && option.group && groupsWithMore.includes(option.group)
+        ? [option, moreRow(option.group)]
+        : [option];
+    });
+  }, [busy, grouped, groupsWithMore, moreLabel, options, value]);
   const { groups, flatOptions } = useMemo(
     () => groupAutocompleteOptions(shown),
     [shown],
@@ -62,6 +102,18 @@ export function useNeedSuggestions({
   const listId = `${inputId}-suggestions`;
   const optionId = (index: number) => `${listId}-option-${index}`;
   const pick = (option: AutocompleteOption) => {
+    if (option.showMore) {
+      setExpandedFor({
+        value,
+        groups: [
+          ...new Set([
+            ...expandedGroups,
+            ...(option.group ? [option.group] : groupsWithMore),
+          ]),
+        ],
+      });
+      return;
+    }
     setActive(-1);
     onChange(option.value);
     onPick?.(option);
@@ -102,7 +154,7 @@ export function useNeedSuggestions({
     <>
       <p className="sr-only" role="status">
         {listOpen
-          ? `${flatOptions.length} suggestions below the search box.`
+          ? `${flatOptions.filter((option) => !option.showMore).length} suggestions below the search box.`
           : ''}
       </p>
       {showsList && (
@@ -125,18 +177,6 @@ export function useNeedSuggestions({
             }}
             onOptionMouseMove={setActive}
           />
-          {hasMore && !expanded && (
-            <button
-              type="button"
-              data-testid="search-need-suggestions-more"
-              data-dismiss-keep
-              className="text-primary w-full cursor-pointer px-3 py-2 text-left text-xs font-medium underline"
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => setExpandedFor(value)}
-            >
-              {t('autocomplete.show_more')}
-            </button>
-          )}
         </div>
       )}
     </>

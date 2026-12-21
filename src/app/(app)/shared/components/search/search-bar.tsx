@@ -29,14 +29,21 @@ export function useSearchBarOptions(
     maxWords,
     pickedLabel = null,
     maxPerGroup = MAX_OPTIONS_PER_GROUP,
+    maxPerNamedGroup,
     organizationsLast = false,
   }: {
     maxWords?: number;
     pickedLabel?: string | null;
     maxPerGroup?: number;
+    maxPerNamedGroup?: (group: string) => number;
     organizationsLast?: boolean;
   } = {},
-): { options: AutocompleteOption[]; isLoading: boolean; hasMore: boolean } {
+): {
+  options: AutocompleteOption[];
+  isLoading: boolean;
+  hasMore: boolean;
+  groupsWithMore: string[];
+} {
   const appConfig = useAppConfig();
   const { t } = useTranslation('common');
   // Picking writes the option's label into the input, but it is not something
@@ -89,11 +96,11 @@ export function useSearchBarOptions(
   const suggestions = appConfig.suggestions;
   const topics = appConfig.topics;
 
-  const { options, hasMore } = useMemo((): {
+  const { options, groupsWithMore } = useMemo((): {
     options: AutocompleteOption[];
-    hasMore: boolean;
+    groupsWithMore: string[];
   } => {
-    const none = { options: [], hasMore: false };
+    const none = { options: [], groupsWithMore: [] };
     if (isSentence) return none;
     const suggestionHeaders = appConfig.search.texts?.suggestionHeaders;
     const suggestionsGroup =
@@ -114,7 +121,7 @@ export function useSearchBarOptions(
           group: suggestionsGroup,
           queryType: 'taxonomy',
         })),
-        hasMore: false,
+        groupsWithMore: [],
       };
     }
 
@@ -182,19 +189,35 @@ export function useSearchBarOptions(
     // Organizations first: a name is the most specific match, and as the
     // last group they ended up below the fold (ISS-2935). The v2 box puts
     // them last and keeps every group header in view instead.
-    const groups = organizationsLast
-      ? [topicList, suggestionList, taxonomyList, organizationList]
-      : [organizationList, topicList, suggestionList, taxonomyList];
-    const atLeastTwo = groups.filter((list) => list.length).length >= 2;
+    const groups: [string, AutocompleteOption[]][] = organizationsLast
+      ? [
+          [categoriesGroup, topicList],
+          [suggestionsGroup, suggestionList],
+          [taxonomiesGroup, taxonomyList],
+          [organizationsGroup, organizationList],
+        ]
+      : [
+          [organizationsGroup, organizationList],
+          [categoriesGroup, topicList],
+          [suggestionsGroup, suggestionList],
+          [taxonomiesGroup, taxonomyList],
+        ];
+    const atLeastTwo = groups.filter(([, list]) => list.length).length >= 2;
+    const limitOf = (name: string) => maxPerNamedGroup?.(name) ?? maxPerGroup;
 
     return {
-      options: groups.flatMap((list) =>
-        atLeastTwo ? list.slice(0, maxPerGroup) : list,
+      options: groups.flatMap(([name, list]) =>
+        atLeastTwo ? list.slice(0, limitOf(name)) : list,
       ),
-      hasMore: atLeastTwo && groups.some((list) => list.length > maxPerGroup),
+      groupsWithMore: atLeastTwo
+        ? groups
+            .filter(([name, list]) => list.length > limitOf(name))
+            .map(([name]) => name)
+        : [],
     };
   }, [
     maxPerGroup,
+    maxPerNamedGroup,
     organizationsLast,
     suggestions,
     topics,
@@ -210,7 +233,12 @@ export function useSearchBarOptions(
     isSentence,
   ]);
 
-  return { options, isLoading: isLoadingSuggestions, hasMore };
+  return {
+    options,
+    isLoading: isLoadingSuggestions,
+    hasMore: groupsWithMore.length > 0,
+    groupsWithMore,
+  };
 }
 
 export function SearchBar({
