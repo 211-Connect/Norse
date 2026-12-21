@@ -23,7 +23,8 @@ ignored.
 A header with no value is left out; Norse-API stores `null`.
 
 They go on `GET /search` (v1) and `GET /resource/:id` (and by original id),
-next to the `nav-from` headers (docs/nav-from.md). Not on batch resource
+next to the `nav-from` headers (docs/nav-from.md: `x-search-id`, `x-rank`, and
+on a resource page view `x-entry`). Not on batch resource
 calls (favourites, printable directories), which are not resource opens.
 
 ## Encoding of `x-utm-source`

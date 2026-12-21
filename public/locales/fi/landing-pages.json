@@ -22,5 +22,10 @@
     "states": "Osavaltiot",
     "lowResults": "Emme löytäneet kohdetta {{topic}} alueelta {{place}}, joten näytämme tulokset alueelta {{area}}.",
     "dismiss": "Sulje"
+  },
+  "search": {
+    "topicDescription": "Etsi {{topic}}: osoitteet, aukioloajat ja miten saat apua. Tiedot: {{name}}.",
+    "results": "Hakutulokset",
+    "resultsInPlace": "Hakutulokset: {{location}}"
   }
 }

@@ -330,7 +330,7 @@ name** is what you query.
 | `norse.page.requests` | `norse_page_requests_total` | counter | `host`, `route_group` (Arcjet's routes plus `landing`, `pageRouteGroup` in `src/lib/telemetry/page-route.ts`), `returning` | `src/proxy.ts` |
 | `norse.requests` | `norse_requests_total` | counter | `crawler` (the bot the User-Agent names, or `none`), `tenant`, `host` (both `unknown` until the host is resolved to a tenant), `outcome` | `src/lib/telemetry/requests.ts`, from `src/lib/load-shed/http-hook.ts`; see "Who requests what" |
 | `norse.requests.routes` | `norse_requests_routes_total` | counter | `crawler`, `route_group`, `outcome` | same |
-| `norse.load_shed` | `norse_load_shed_total` | counter | `limit` (`concurrency`\|`minute`\|`bot_concurrency`\|`bot_minute`), `tenant` (id or `unknown`) | `src/lib/load-shed/report.ts` |
+| `norse.load_shed` | `norse_load_shed_total` | counter | `limit` (`concurrency`\|`minute`\|`landing_minute`\|`bot_concurrency`\|`bot_minute`), `tenant` (id or `unknown`) | `src/lib/load-shed/report.ts` |
 | `norse.load_shed.in_flight` | `norse_load_shed_in_flight` | observable gauge | `tenant` (id or `unknown`) | `src/lib/load-shed/http-hook.ts` |
 | `norse.load_shed.bots_in_flight` | `norse_load_shed_bots_in_flight` | observable gauge | `lane` (`search_engine`\|`bot`) | `src/lib/load-shed/http-hook.ts` |
 | `norse.search.requests` | `norse_search_requests_total` | counter | `api`, `surface` (`landing` for a landing page's own search, else `search`), `cache_hit`, `limit` | `src/lib/telemetry/search.ts` |
@@ -371,7 +371,7 @@ exceptions are `host` on the Arcjet, print, page and request metrics (about
 - `kind` (bot identities): `AI_AGENT` \| `AI_CRAWLER` \| `AUTOMATION` \| `OTHER`
 - `evidence` (bot identities): `UNVERIFIED` \| `FINGERPRINT` (Advanced Signals browser checks failed) \| `IP` \| `SIGNATURE`
 - `limit`: `le25` \| `le50` \| `gt50` (page size; 25 is the default) on
-  `norse_search_requests_total`; `concurrency` \| `minute` \|
+  `norse_search_requests_total`; `concurrency` \| `minute` \| `landing_minute` \|
   `bot_concurrency` \| `bot_minute` on `norse_load_shed_total`
 - `crawler` (request metrics only): a label of the bot catalog
   ([bot-policy.md](/docs/bot-policy.md)) or `none`
@@ -415,7 +415,7 @@ failed. `robots.txt`, sitemaps, assets and other API routes are not counted.
 | `served` | 2xx or 304 |
 | `redirect` | 3xx |
 | `blocked` | 401 or 403: for a bot, bot protection (policy or per-IP limit) |
-| `rate_limited` | 429 from a per-minute limit (`bot_minute`, `minute`) |
+| `rate_limited` | 429 from a per-minute limit (`bot_minute`, `minute`, `landing_minute`) |
 | `busy` | 429 from an in-flight limit (`bot_concurrency`, `concurrency`) |
 | `client_error` | any other 4xx: not found, gone |
 | `error` | 5xx |

@@ -29,7 +29,12 @@ import {
   blocksResultsWithoutLocation,
   hasSavedLocation,
 } from '../v2/guide-rules';
-import { CLEAR_LOCATION_CHANGES, suggestionPickChanges } from '../v2/landing';
+import {
+  CLEAR_LOCATION_CHANGES,
+  EMPTY_QUERY_CHANGES,
+  suggestionPickChanges,
+  type PlaceBeforeChange,
+} from '../v2/landing';
 import { useTrackV2Search } from '../v2/use-track-v2-search';
 import { useV2Navigate, useV2Prefetch, useV2Url } from '../v2/use-v2-search';
 import { EmergencyLine } from './emergency-line';
@@ -49,8 +54,10 @@ export function SearchLanding() {
   const [loading, setLoading] = useState(false);
   const isPending = isWriting || loading;
   const [text, setText] = useState(query);
-  const [emptyError, setEmptyError] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [replacedPlace, setReplacedPlace] = useState<PlaceBeforeChange | null>(
+    null,
+  );
   const router = useRouter();
   const compact = Boolean(query) && !editing;
 
@@ -78,7 +85,20 @@ export function SearchLanding() {
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const next = text.trim();
-    if (!next) return setEmptyError(true);
+    if (!next) {
+      const hasLocation = hasSavedLocation({
+        requireLocation,
+        urlLocation: params.get('location'),
+        urlCoords: params.get('coords'),
+        searchLocation,
+        searchCoordinates,
+        searchRegion,
+      });
+      if (blocksResultsWithoutLocation({ requireLocation, hasLocation })) {
+        return write({ ...EMPTY_QUERY_CHANGES, refine: '1' });
+      }
+      return toResults(EMPTY_QUERY_CHANGES);
+    }
     if (next === query) return closeEdit();
     const changes = { ...typedQueryChanges(next), refine: '1' };
     setLoading(true);
@@ -143,7 +163,14 @@ export function SearchLanding() {
               <button
                 type="button"
                 id="landing-edit"
-                aria-label={`Edit your search: ${query}`}
+                aria-label={t(
+                  'search.edit_your_search',
+                  'Edit your search: {{term}}',
+                  {
+                    term: query,
+                    interpolation: { escapeValue: false },
+                  },
+                )}
                 onClick={editSearch}
                 className="border-control-border flex min-h-12 w-full cursor-pointer items-center gap-2 rounded-lg border bg-white pl-4 text-left shadow-sm"
                 data-testid="landing-compact"
@@ -157,7 +184,7 @@ export function SearchLanding() {
                   aria-hidden="true"
                 >
                   <Pencil className="size-4" />
-                  Edit
+                  {t('search.edit_word', 'Edit')}
                 </span>
               </button>
             )}
@@ -182,35 +209,28 @@ export function SearchLanding() {
                 disabled={isPending}
                 busy={isPending}
                 placeholder={needTexts.placeholder}
-                describedBy={emptyError ? 'landing-empty-error' : undefined}
                 onChange={(value) => {
                   setText(value);
-                  setEmptyError(false);
                 }}
                 onPick={pick}
                 testId="landing-input"
                 submitTestId="landing-submit"
               />
-              {emptyError && (
-                <p
-                  id="landing-empty-error"
-                  role="alert"
-                  className="text-sm font-semibold text-red-700"
-                >
-                  Tell us what you need help with first.
-                </p>
-              )}
             </form>
-            <LandingLocation onEverywhere={searchEverywhere} />
+            <LandingLocation
+              onEverywhere={searchEverywhere}
+              onReplacing={setReplacedPlace}
+            />
           </div>
           {query && !editing ? (
-            <SearchGuideFromUrl placement="page" />
+            <SearchGuideFromUrl
+              placement="page"
+              replacedPlace={replacedPlace}
+            />
           ) : (
             <>
               <p className="text-muted-foreground text-sm" role="status">
-                {isPending
-                  ? t('search.looking_at_search')
-                  : 'We ask up to 3 short questions, so your results fit. You can skip any of them.'}
+                {isPending && t('search.looking_at_search')}
               </p>
               {isPending && <GuideSkeleton grid />}
             </>

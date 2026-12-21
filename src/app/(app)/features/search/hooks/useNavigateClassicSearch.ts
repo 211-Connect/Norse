@@ -1,4 +1,5 @@
 import { useTrackV2Search } from '../v2/use-track-v2-search';
+import { historyFromOverlay } from '@/app/(app)/shared/lib/overlay-history';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import { useSearchSurface } from '@/app/(app)/shared/hooks/use-search-surface';
 import {
@@ -120,7 +121,7 @@ export const useNavigateClassicSearch = ({
 
         setDialogOpen?.(false);
         setSearchEntry(ResourceEntry.SearchCard);
-        router.push(url);
+        router[historyFromOverlay()](url);
 
         setSearch((prev) => ({
           ...prev,
