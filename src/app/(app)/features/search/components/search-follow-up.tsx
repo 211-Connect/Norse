@@ -688,6 +688,7 @@ export function SearchRefineQuestion({
 
   const submitOther = (text: string) => {
     setNoted('Thank you. We added that to your search.');
+    clear();
     setFlagged((prev) => [...prev, text]);
     moveFocus.current = true;
     const changes = otherChanges(

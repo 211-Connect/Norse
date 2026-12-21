@@ -600,6 +600,7 @@ export function SearchGuideFromUrl({
     setTimeout(() => document.getElementById(SEARCH_INPUT_ID)?.focus(), 0);
   };
   const submitOther = (text: string) => {
+    clear();
     setFlagged((prev) => [...prev, text]);
     const picked = question ? picks.map((l) => valueOfLabel(question, l)) : [];
     const changes = otherChanges(question, params.get('query'), text, {

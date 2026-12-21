@@ -16,6 +16,7 @@ import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
 import { searchClearedAtom } from '@/app/(app)/features/search/components/search-follow-up';
+import { useEffectiveSearchParams } from '@/app/(app)/features/search/context/fixed-search-context';
 import { useNavigateAiSearch } from '@/app/(app)/features/search/hooks';
 import { locationCardHostAtom } from '@/app/(app)/features/search/v2/desktop-slots';
 import {
@@ -114,6 +115,7 @@ export function SearchInlineBox({
   const searchCoordinates = useAtomValue(searchCoordinatesAtom);
   const searchRegion = useAtomValue(searchRegionAtom);
   const params = useSearchParams();
+  const effectiveParams = useEffectiveSearchParams();
   const { data, isFetching } = useV2Search();
   const navigating = useAtomValue(resultsNavigationsAtom) > 0;
   const { write, toResults } = useV2Navigate();
@@ -348,7 +350,7 @@ export function SearchInlineBox({
 
   const submit = async (typed = false) => {
     const query = searchTerm.trim();
-    const pageHasQuery = Boolean(v2QueryText(params ?? new URLSearchParams()));
+    const pageHasQuery = Boolean(v2QueryText(effectiveParams));
     if (!query && !runsEmptySearch({ typed, pageHasQuery })) {
       return;
     }

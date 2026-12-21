@@ -1,5 +1,6 @@
 'use client';
 
+import { activeSuggestionIndex } from '@/app/(app)/features/search/v2/guide-rules';
 import { ReactNode, KeyboardEvent, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -52,8 +53,12 @@ export function useNeedSuggestions({
   const dismissed = dismissedFor === value;
   if (dismissedFor !== null && !dismissed) setDismissedFor(null);
   const [active, setActive] = useState(-1);
-  const activeIndex = mounted && active < flatOptions.length ? active : -1;
   const listOpen = mounted && flatOptions.length > 0 && !dismissed;
+  const activeIndex = activeSuggestionIndex({
+    listOpen,
+    active,
+    count: flatOptions.length,
+  });
   const listId = `${inputId}-suggestions`;
   const optionId = (index: number) => `${listId}-option-${index}`;
   const pick = (option: AutocompleteOption) => {
