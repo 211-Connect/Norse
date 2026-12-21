@@ -43,10 +43,15 @@ each of those started a new session.
 The proxy returns early without a session cookie for: the role gate (404 or
 CMS redirect), the `amp;` crawl-trap 410, the repeated-locale 301, the
 `/[locale]` POST 403, an invalid `Origin` 400, the load-shedding 429 busy
-page, the login-wall redirect and the search-link correction redirect. None
+page (except the landing-page limit's, below), the login-wall redirect and the search-link correction redirect. None
 renders a page or calls Norse-API, and none mints an ID; the next request
 that does reach `i18nRouter` mints the one ID. Arcjet decisions run later, in
 the page render, and see the request's cookies.
+
+The exception: the busy page of the landing-page limit does mint an ID and set
+the cookie. That limit counts only clients without the cookie, so with it a
+person gets through on Refresh
+([load-shedding.md](/docs/load-shedding.md#landing-pages)).
 
 ## Returning vs new client
 
