@@ -350,7 +350,7 @@ test.describe('10.1 /es comida at 1280px', () => {
   });
 });
 
-test.describe('10.1 known failures: English on the Spanish pages', () => {
+test.describe('10.1 Spanish pages show no English words', () => {
   test.use({ viewport: DESKTOP });
   test.setTimeout(120_000);
 
@@ -380,10 +380,6 @@ test.describe('10.1 known failures: English on the Spanish pages', () => {
     await expect(page.getByTestId('search-dialog')).toBeVisible({
       timeout: SEARCH_NAV_TIMEOUT_MS,
     });
-    test.fail(
-      true,
-      'Known failure (product): the guide shows the English words Close and Edit on a Spanish page',
-    );
     const texts = await visibleTexts(page);
     expect(texts).not.toContain('Close');
     expect(texts).not.toContain('Edit');
@@ -392,10 +388,6 @@ test.describe('10.1 known failures: English on the Spanish pages', () => {
   test('results: the Matches control reads Spanish', async ({ page }) => {
     await results(page);
     await expect(page.getByTestId('matches-select')).toBeVisible();
-    test.fail(
-      true,
-      'Known failure (product): the Matches control shows the English text "All results"; the code has no text key for it',
-    );
     await expect(page.getByTestId('matches-select')).not.toContainText(
       /all results/i,
     );
@@ -406,10 +398,6 @@ test.describe('10.1 known failures: English on the Spanish pages', () => {
   }) => {
     await results(page);
     const box = question(page).first();
-    test.fail(
-      true,
-      'Known failure (product): the question shows the English "Show more (N)" and "None of these"; both strings are in the code, not in a text file',
-    );
     await expect(box).not.toContainText(/show more|none of these/i);
   });
 });
