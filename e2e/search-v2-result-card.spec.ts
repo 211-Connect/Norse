@@ -47,6 +47,21 @@ for (const width of [390, 1280]) {
       await expect(rank).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     });
 
+    test('the rank box is small and light, not a strong blue block', async ({
+      page,
+    }) => {
+      const rank = page.getByTestId('result-rank').first();
+      const box = (await rank.boundingBox())!;
+      expect(box.height).toBeLessThanOrEqual(22);
+      const background = await rank.evaluate(
+        (node) => getComputedStyle(node).backgroundColor,
+      );
+      const alpha = Number(
+        /(?:\/\s*|,\s*)([\d.]+%?)\s*\)$/.exec(background)?.[1] ?? 1,
+      );
+      expect(alpha).toBeLessThan(0.5);
+    });
+
     test('the favorite button is at the top, clear of the title', async ({
       page,
     }) => {

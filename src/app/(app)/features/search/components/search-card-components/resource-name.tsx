@@ -79,7 +79,7 @@ export function ResourceNameComponent({
           <>
             <span
               data-testid="result-rank"
-              className="bg-primary text-primary-foreground mr-1.5 inline-flex h-6 min-w-6 items-center justify-center rounded-md px-1 align-text-bottom text-sm font-semibold"
+              className="bg-primary/15 text-primary mr-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded px-1 align-text-bottom text-xs font-semibold"
             >
               {rank}
             </span>{' '}
