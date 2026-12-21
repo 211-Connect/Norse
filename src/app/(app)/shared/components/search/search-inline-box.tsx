@@ -74,13 +74,15 @@ import {
 import { LocationSearchBar } from './location-search-bar';
 import { needBoxTexts } from './need-texts';
 import { QueryLengthNote } from './query-length-note';
-import { scrollDistanceTracker } from './scroll-distance';
+import { useCollapseOnOutsideInteraction } from './use-collapse-on-outside-interaction';
+import { useExitTransition } from './use-exit-transition';
 import { useMainSearchLayoutContext } from './main-search-layout/main-search-layout-context';
 import { useNeedSuggestions } from './use-need-suggestions';
 import { useHeldHeight } from './use-held-height';
 
 const COLLAPSE_SCROLL_PX = 40;
-const SCROLL_CAPTURE = { capture: true, passive: true } as const;
+const SUGGESTIONS_EXIT_MS = 200;
+const KEEP_EXPANDED_SELECTOR = `#${HEADER_ID}, [data-dismiss-keep], [role="listbox"]`;
 
 const PHONE_BAR_PADDING_PX = 6;
 
@@ -150,10 +152,26 @@ export function SearchInlineBox({
   const [searchOpened, setSearchOpened] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const closeSearch = useCallback(() => setSearchOpened(false), []);
-  useOnPointerDownOutside(rootRef, closeSearch, {
-    active: searchOpened,
-    events: ['click'],
-    keepSelector: '[data-dismiss-keep], [role="listbox"]',
+  const searchOpenedRef = useRef(false);
+  searchOpenedRef.current = searchOpened;
+  const suggestionsMounted = useExitTransition(
+    searchOpened,
+    SUGGESTIONS_EXIT_MS,
+  );
+  const collapseSearch = useCallback(() => {
+    setSearchOpened(false);
+    const focused = document.activeElement;
+    if (focused instanceof HTMLElement && focused.id === SEARCH_INPUT_ID) {
+      focused.blur();
+    }
+  }, []);
+  useCollapseOnOutsideInteraction({
+    insideRef: rootRef,
+    keepSelector: KEEP_EXPANDED_SELECTOR,
+    isExpanded: () =>
+      searchOpenedRef.current || document.activeElement?.id === SEARCH_INPUT_ID,
+    onCollapse: collapseSearch,
+    scrollLimitPx: COLLAPSE_SCROLL_PX,
   });
   useEffect(() => {
     const phone = window.matchMedia('(max-width: 767.98px)');
@@ -200,37 +218,6 @@ export function SearchInlineBox({
       style.scrollPaddingBottom = '';
     };
   }, [scrolledPast]);
-  useEffect(() => {
-    const tracker = scrollDistanceTracker(COLLAPSE_SCROLL_PX);
-    const collapse = (event: Event) => {
-      const scroller = event.target;
-      if (scroller instanceof Element && scroller.id === SEARCH_INPUT_ID)
-        return;
-      if (scroller instanceof Element && scroller.closest('[role="listbox"]'))
-        return;
-      const position =
-        scroller instanceof Element ? scroller.scrollTop : window.scrollY;
-      if (tracker.passed(scroller ?? document, position)) {
-        (document.activeElement as HTMLElement | null)?.blur();
-      }
-    };
-    const onFocusIn = (event: FocusEvent) => {
-      if ((event.target as HTMLElement).id !== SEARCH_INPUT_ID) return;
-      tracker.seed(document, window.scrollY);
-      document.addEventListener('scroll', collapse, SCROLL_CAPTURE);
-    };
-    const onFocusOut = (event: FocusEvent) => {
-      if ((event.target as HTMLElement).id !== SEARCH_INPUT_ID) return;
-      document.removeEventListener('scroll', collapse, SCROLL_CAPTURE);
-    };
-    document.addEventListener('focusin', onFocusIn);
-    document.addEventListener('focusout', onFocusOut);
-    return () => {
-      document.removeEventListener('focusin', onFocusIn);
-      document.removeEventListener('focusout', onFocusOut);
-      document.removeEventListener('scroll', collapse, SCROLL_CAPTURE);
-    };
-  }, []);
   const uncommittedPlace = useRef(false);
   const awaitingPlace = useRef(false);
   const lastLocation = useRef(searchLocation);
@@ -335,7 +322,7 @@ export function SearchInlineBox({
     value: searchTerm,
     onChange,
     busy: isBusy || isPending,
-    mounted: searchOpened,
+    mounted: suggestionsMounted,
     onPick: (option) => {
       closeSearch();
       void track({ query: option.value, queryType: option.queryType });
@@ -612,8 +599,12 @@ export function SearchInlineBox({
           </div>
         </form>
         {searchAside}
-        {searchOpened && (
-          <div className="absolute inset-x-0 top-full z-30 mt-1 rounded-lg has-[[role=listbox]]:border has-[[role=listbox]]:bg-white has-[[role=listbox]]:shadow-lg">
+        {suggestionsMounted && (
+          <div
+            data-state={searchOpened ? 'open' : 'closed'}
+            inert={!searchOpened}
+            className="absolute inset-x-0 top-full z-30 mt-1 rounded-lg has-[[role=listbox]]:border has-[[role=listbox]]:bg-white has-[[role=listbox]]:shadow-lg data-[state=closed]:pointer-events-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:fill-mode-forwards data-[state=closed]:duration-200 motion-reduce:animate-none"
+          >
             {suggestionList}
           </div>
         )}

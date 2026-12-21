@@ -24,6 +24,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { cameraDuration } from './camera-duration';
 import { measureControlPadding, withClearBorder } from './control-padding';
+import { FIRST_FRAME_WAIT_MS } from './first-frame-wait';
 import { createPortal, flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
@@ -106,7 +107,9 @@ const createLocationMarker = (kind: LocationKind, asDot: boolean) => {
 /** What a reader does to the map, as opposed to a fit or a popup moving it. */
 /** Waits out the gap between two cards so the map does not bounce back and forth. */
 const CARD_EASE_MS = 700;
-const FIRST_FRAME_WAIT_MS = 4000;
+const CARD_FRAME_MAX_ZOOM = 15;
+const PIN_CARD_REACH_PX = 14;
+const PIN_CARD_BRIDGE_PX = 8;
 const ATTRIBUTION_OPEN_MS = 5000;
 
 const OFF_FRAME_ZOOM = 0.05;
@@ -240,6 +243,8 @@ export function Map({
   const pinLabelRef = useRef<maplibregl.Popup | null>(null);
   const pinLabelInteractiveRef = useRef(false);
   const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hideFrameRef = useRef<number | null>(null);
+  const pointerOnPinCardRef = useRef(false);
   const hasPinCardRef = useRef(Boolean(renderPinCard) && !pinCardOnHover);
   const hoverCardRef = useRef(Boolean(renderPinCard) && pinCardOnHover);
   const pinCardRef = useRef<maplibregl.Popup | null>(null);
@@ -393,9 +398,13 @@ export function Map({
     const popup = new Popup({
       closeButton: false,
       focusAfterOpen: false,
-      offset: 14,
+      offset: hoverCardRef.current
+        ? PIN_CARD_REACH_PX - PIN_CARD_BRIDGE_PX
+        : PIN_CARD_REACH_PX,
       maxWidth: 'none',
-      className: 'pin-card-popup',
+      className: hoverCardRef.current
+        ? 'pin-card-popup pin-card-popup-hover'
+        : 'pin-card-popup',
       padding: measureControlPadding(mapContainer.current),
     })
       .setLngLat(coordinates)
@@ -405,16 +414,22 @@ export function Map({
     resized.observe(element);
     popup.on('close', () => {
       resized.disconnect();
+      if (pinCardRef.current === popup) pointerOnPinCardRef.current = false;
       setPinCard((current) => (current?.element === element ? null : current));
     });
     popup.addTo(map);
     pinCardRef.current = popup;
     if (hoverCardRef.current) {
+      popup
+        .getElement()
+        .style.setProperty('--pin-card-bridge', `${PIN_CARD_BRIDGE_PX}px`);
       popup.getElement().addEventListener('mouseenter', () => {
-        if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
-        hideTimerRef.current = null;
+        pointerOnPinCardRef.current = true;
       });
-      popup.getElement().addEventListener('mouseleave', () => hidePinLabel());
+      popup.getElement().addEventListener('mouseleave', () => {
+        pointerOnPinCardRef.current = false;
+        hidePinLabel();
+      });
     }
     setPinCard({
       cardIds: cardIds ?? [cardId],
@@ -657,20 +672,45 @@ export function Map({
     else setPinPageRequest(id);
   };
 
+  useEffect(
+    () => () => {
+      if (hideFrameRef.current !== null)
+        cancelAnimationFrame(hideFrameRef.current);
+    },
+    [],
+  );
+
   const hidePinLabel = (immediate = false) => {
     if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
     hideTimerRef.current = null;
-    if (
-      !immediate &&
-      (pinLabelInteractiveRef.current || hoverCardRef.current)
-    ) {
+    if (hideFrameRef.current !== null)
+      cancelAnimationFrame(hideFrameRef.current);
+    hideFrameRef.current = null;
+    if (!immediate && hoverCardRef.current) {
+      hideFrameRef.current = requestAnimationFrame(() => {
+        hideFrameRef.current = null;
+        if (!pointerOnPinCardRef.current) hidePinLabel(true);
+      });
+      return;
+    }
+    if (!immediate && pinLabelInteractiveRef.current) {
       hideTimerRef.current = setTimeout(() => hidePinLabel(true), 250);
       return;
     }
-    if (hoverCardRef.current) pinCardRef.current?.remove();
+    if (hoverCardRef.current) {
+      pointerOnPinCardRef.current = false;
+      pinCardRef.current?.remove();
+    }
     pinLabelRef.current?.remove();
     pinLabelRef.current = null;
     setPinHoveredCardIds((current) => (current.length ? [] : current));
+  };
+
+  const isPinCardShownAt = ([lng, lat]: [number, number]) => {
+    const popup = pinCardRef.current;
+    if (!popup?.isOpen()) return false;
+    const shown = popup.getLngLat();
+    return shown.lng === lng && shown.lat === lat;
   };
 
   const showPinLabel = (point: MarkerDef, coordinates: [number, number]) => {
@@ -679,13 +719,18 @@ export function Map({
 
     if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
     hideTimerRef.current = null;
-    pinLabelRef.current?.remove();
+    if (hideFrameRef.current !== null)
+      cancelAnimationFrame(hideFrameRef.current);
+    hideFrameRef.current = null;
     setPinHoveredCardIds(point.memberIds ?? [point.cardId ?? point.id]);
     if (hoverCardRef.current) {
+      if (isPinCardShownAt(coordinates)) return;
+      pinLabelRef.current?.remove();
       const cardId = point.cardId ?? point.memberIds?.[0] ?? point.id;
       openPinCard(cardId, coordinates, pagerCardIds(point));
       return;
     }
+    pinLabelRef.current?.remove();
     const text = point.label?.trim();
     if (!text) return;
 
@@ -1069,14 +1114,14 @@ export function Map({
       for (const place of [searchLocation, usersLocation, framePerson]) {
         if (isValidCoordinate(place)) shown.extend(place as [number, number]);
       }
-      const outline = searchReach ?? searchArea;
+      const outline = searchAreaKind === 'region' ? searchArea : undefined;
       const normalized =
         outline && normalizeServiceArea(structuredClone(outline));
       const extent = normalized && getBoundsFromServiceArea(normalized);
       if (extent) shown.extend(extent);
       const camera = map.cameraForBounds(shown, {
         padding: framePadding(),
-        maxZoom: map.getZoom(),
+        maxZoom: CARD_FRAME_MAX_ZOOM,
       });
       if (camera?.center) {
         map.easeTo({
