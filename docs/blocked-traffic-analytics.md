@@ -23,6 +23,16 @@ it until they remove it or reset the layout.
 
 Counted requests are **not** in Page Views or any other Umami widget.
 
+## Sorting the crawler table
+
+Clicking a column heading of the Crawler traffic table sorts by it, highest
+first (names from A); clicking it again reverses the order. All crawlers
+received are sorted before the table is cut to 15 rows, so sorting by Blocked
+shows the most blocked ones. The default is Total. The choice stays while the
+chart selection or date range changes, and is not saved. Sorting runs in the
+browser (`crawlerTrafficSort.ts`) over what Norse-API returned, at most 100
+crawlers.
+
 ## Which crawlers came in a given hour
 
 The Crawler traffic table follows a selection made on its chart:

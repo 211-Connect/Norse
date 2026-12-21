@@ -19,6 +19,13 @@ import {
   selectionWindow,
   type SeriesPoint,
 } from '../crawlerTrafficSelection';
+import {
+  type CrawlerSort,
+  type CrawlerSortKey,
+  DEFAULT_CRAWLER_SORT,
+  nextCrawlerSort,
+  sortCrawlerRows,
+} from '../crawlerTrafficSort';
 import type { DateRange } from '../types';
 import {
   useAnalyticsCrawlerTraffic,
@@ -121,10 +128,67 @@ const cellStyle: CSSProperties = {
 };
 const firstCellStyle: CSSProperties = { ...cellStyle, textAlign: 'left' };
 
+function SortableHeading({
+  sortKey,
+  label,
+  description,
+  sort,
+  onSort,
+  style,
+}: {
+  sortKey: CrawlerSortKey;
+  label: string;
+  description?: string;
+  sort: CrawlerSort;
+  onSort: (key: CrawlerSortKey) => void;
+  style: CSSProperties;
+}) {
+  const active = sort.key === sortKey;
+  const arrow = sort.descending ? '↓' : '↑';
+  return (
+    <th
+      scope="col"
+      style={style}
+      aria-sort={
+        active ? (sort.descending ? 'descending' : 'ascending') : undefined
+      }
+    >
+      <button
+        type="button"
+        onClick={() => onSort(sortKey)}
+        title={description}
+        style={{
+          display: 'inline-flex',
+          gap: '0.25rem',
+          // The arrow goes on the inner side, so labels line up with cells.
+          flexDirection: style.textAlign === 'right' ? 'row-reverse' : 'row',
+          background: 'none',
+          border: 0,
+          padding: 0,
+          font: 'inherit',
+          color: 'inherit',
+          cursor: 'pointer',
+        }}
+      >
+        {label}
+        {/* Always rendered, so columns keep their width when the sort moves. */}
+        <span
+          aria-hidden="true"
+          style={{ visibility: active ? 'visible' : 'hidden' }}
+        >
+          {arrow}
+        </span>
+      </button>
+    </th>
+  );
+}
+
 function CountsTable({
   firstHeading,
   rows,
   outcomes,
+  sort,
+  onSort,
 }: {
   firstHeading: string;
   outcomes: OutcomeColumn[];
@@ -134,6 +198,8 @@ function CountsTable({
     detail?: string;
     counts: CrawlerTrafficCountsDto;
   }[];
+  sort: CrawlerSort;
+  onSort: (key: CrawlerSortKey) => void;
 }) {
   if (rows.length === 0) {
     return (
@@ -153,17 +219,31 @@ function CountsTable({
       >
         <thead>
           <tr>
-            <th style={firstCellStyle}>{firstHeading}</th>
+            <SortableHeading
+              sortKey="label"
+              label={firstHeading}
+              sort={sort}
+              onSort={onSort}
+              style={firstCellStyle}
+            />
             {outcomes.map((outcome) => (
-              <th
+              <SortableHeading
                 key={outcome.key}
-                style={{ ...cellStyle, cursor: 'help' }}
-                title={outcome.description}
-              >
-                {outcome.label}
-              </th>
+                sortKey={outcome.key}
+                label={outcome.label}
+                description={outcome.description}
+                sort={sort}
+                onSort={onSort}
+                style={cellStyle}
+              />
             ))}
-            <th style={cellStyle}>Total</th>
+            <SortableHeading
+              sortKey="total"
+              label="Total"
+              sort={sort}
+              onSort={onSort}
+              style={cellStyle}
+            />
           </tr>
         </thead>
         <tbody>
@@ -387,15 +467,21 @@ export default function CrawlerTrafficWidget() {
       const prev = byCrawler.get(crawler);
       byCrawler.set(crawler, prev ? sumCounts(prev, counts) : counts);
     }
-    return [...byCrawler]
-      .sort((a, b) => b[1].total - a[1].total)
-      .map(([crawler, counts]) => ({
-        key: crawler,
-        label: crawlerLabel(crawler),
-        detail: categoryLabel(crawler),
-        counts,
-      }));
+    return [...byCrawler].map(([crawler, counts]) => ({
+      key: crawler,
+      label: crawlerLabel(crawler),
+      detail: categoryLabel(crawler),
+      counts,
+    }));
   }, [tableData]);
+
+  // Kept here, not in the table, which unmounts while a selection loads.
+  const [sort, setSort] = useState<CrawlerSort>(DEFAULT_CRAWLER_SORT);
+  // Sorted before the cut to TOP_ROWS: "top" follows the chosen column.
+  const sortedRows = useMemo(
+    () => sortCrawlerRows(crawlerRows, sort),
+    [crawlerRows, sort],
+  );
 
   if (loading && !data) {
     return <WidgetSkeleton height="640px" count={1} shimmerHeight={560} />;
@@ -504,8 +590,10 @@ export default function CrawlerTrafficWidget() {
         >
           <CountsTable
             firstHeading="Crawler"
-            rows={showAll ? crawlerRows : crawlerRows.slice(0, TOP_ROWS)}
+            rows={showAll ? sortedRows : sortedRows.slice(0, TOP_ROWS)}
             outcomes={outcomes}
+            sort={sort}
+            onSort={(key) => setSort((prev) => nextCrawlerSort(prev, key))}
           />
           {crawlerRows.length > TOP_ROWS && (
             <button
