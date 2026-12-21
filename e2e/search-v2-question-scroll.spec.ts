@@ -3,6 +3,7 @@ import type { Locator } from '@playwright/test';
 import {
   expandQuestion,
   expect,
+  expectKnownProductFault,
   isV2SearchEnabled,
   openResults,
   test,
@@ -233,10 +234,39 @@ for (const viewport of [
       ).toBe(0);
 
       await expect(async () => {
+        await page.mouse.move(viewport.width / 4, viewport.height - 100);
         await page.mouse.wheel(0, -200_000);
         await expect(pinned).toHaveCount(0, { timeout: 1_000 });
       }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
       await clearOfFirstResult();
+    });
+
+    test('a wheel over the pinned bar scrolls the list', async ({ page }) => {
+      test.skip(viewport.width < 768, 'A phone scrolls by touch');
+      await openResults(page, 'food');
+      const pinned = page.locator('[data-pinned]');
+      await expect(async () => {
+        await page.mouse.move(viewport.width / 4, viewport.height - 100);
+        await page.mouse.wheel(0, 100_000);
+        await expect(pinned).toBeVisible({ timeout: 1_000 });
+      }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      const list = page.locator('#search-container');
+      const scrolledDown = await list.evaluate((el) => el.scrollTop);
+      expect(scrolledDown, 'the list is scrolled down').toBeGreaterThan(0);
+      const bar = (await pinned.boundingBox())!;
+      await page.mouse.move(bar.x + bar.width / 2, bar.y + bar.height / 2);
+      await page.mouse.wheel(0, -2_000);
+      await expectKnownProductFault(
+        () =>
+          expect
+            .poll(() => list.evaluate((el) => el.scrollTop), {
+              message: 'the list scrolled up under a wheel over the pinned bar',
+              timeout: 2_000,
+            })
+            .toBeLessThan(scrolledDown),
+        'a wheel over the pinned question bar does not scroll the list (the bar is position: fixed, so the wheel goes to the page, not the list)',
+        /the list scrolled up under a wheel over the pinned bar/,
+      );
     });
 
     test('5c the +N chip is a button as tall as the answers and opens the question', async ({
