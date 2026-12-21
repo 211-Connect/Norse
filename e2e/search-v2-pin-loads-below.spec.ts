@@ -291,10 +291,6 @@ for (const viewport of VIEWPORTS.slice(0, 1)) {
       });
       await page.waitForTimeout(1500);
       const gap = await gapBelowStickyBar(page);
-      test.fail(
-        true,
-        'pinned-bar-overlap: the list scrolls the picked result about 4 px under the pinned question bar; scroll-to-result.ts aims 12 px below it',
-      );
       expect(gap).toBeGreaterThanOrEqual(0);
     });
   });

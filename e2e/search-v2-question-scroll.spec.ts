@@ -238,10 +238,8 @@ for (const viewport of [
         .filter({ visible: true })
         .first();
       const chipBox = (await chip.boundingBox())!;
-      expect(chipBox.height, 'chip height').toBeCloseTo(
-        (await answer.boundingBox())!.height,
-        0,
-      );
+      const answerBox = (await answer.locator('button').first().boundingBox())!;
+      expect(chipBox.height, 'chip height').toBeCloseTo(answerBox.height, 0);
       const radius = (node: Locator) =>
         node.evaluate((el) => getComputedStyle(el).borderTopLeftRadius);
       expect(await radius(chip), 'chip corner radius').toBe(

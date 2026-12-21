@@ -128,7 +128,7 @@ const framesOf = (page: Page) =>
 
 test.skip(!isV2SearchEnabled(), 'This site runs v1 search');
 
-const REGION = { region: 'place:5363000' };
+const REGION = { region: 'place:5363000', location: 'Seattle, WA' };
 const QUICK_LOAD_MS = 2000;
 const SHOW_ANYWAY_MS = 4000;
 const LOAD_SLACK_MS = 3000;

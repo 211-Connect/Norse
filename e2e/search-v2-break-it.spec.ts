@@ -390,7 +390,20 @@ async function typeSearch(page: Page, text: string) {
 
 async function leaveSearchBox(page: Page) {
   const input = page.getByTestId('search-inline-input');
-  await input.blur();
+  const spot = await page.evaluate(() => {
+    const interactive =
+      'a, button, input, select, textarea, label, [role], [tabindex], li';
+    for (let y = window.innerHeight - 8; y > 8; y -= 16) {
+      for (let x = 4; x < window.innerWidth - 4; x += 16) {
+        const hit = document.elementFromPoint(x, y);
+        if (hit && !hit.closest(interactive) && !hit.textContent?.trim())
+          return { x, y };
+      }
+    }
+    return null;
+  });
+  expect(spot, 'a bare spot on the page to click').not.toBeNull();
+  await page.mouse.click(spot!.x, spot!.y);
   await expect(input).not.toBeFocused();
 }
 
