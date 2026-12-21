@@ -248,7 +248,7 @@ export function useV2Search() {
       limit: search.resultsLimit,
       enabled: Boolean(query && tenantId),
     }),
-    placeholderData: keepPreviousData,
+    placeholderData: query ? keepPreviousData : undefined,
   });
   const answer = seededResult(result, seeded, typeof window === 'undefined');
   const data = useMemo(
