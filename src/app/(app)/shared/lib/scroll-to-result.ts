@@ -101,7 +101,12 @@ export const scrollToResult = (
     const takeOver = () => {
       isTakenOver = true;
     };
-    const takeOverEvents = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const;
+    const takeOverEvents = [
+      'wheel',
+      'touchstart',
+      'keydown',
+      'pointerdown',
+    ] as const;
     const stop = () =>
       takeOverEvents.forEach((e) => window.removeEventListener(e, takeOver));
     takeOverEvents.forEach((e) =>
