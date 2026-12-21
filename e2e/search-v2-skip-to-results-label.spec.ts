@@ -1,18 +1,26 @@
 import type { Page } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
-import { expect, LOCALE, test } from './helpers';
+import {
+  expect,
+  isLocationRequired,
+  isV2SearchEnabled,
+  LOCALE,
+  locationField,
+  locationHeading,
+  test,
+} from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
-/** Skips for tenants without v2 search or without the location step. */
+/** Skips on sites that run v1 search. */
 
-const LOCATION_HEADING = 'Where should we look?';
+test.skip(!isV2SearchEnabled(), 'This site runs v1 search');
 
 async function openFind(page: Page, query: string) {
   const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
   const url = new URL(`${LOCALE}/find`, base);
   url.searchParams.set('query', query);
-  await page.goto(url.href, { waitUntil: 'networkidle' });
+  await page.goto(url.href);
 }
 
 for (const width of [390, 1280]) {
@@ -24,11 +32,16 @@ for (const width of [390, 1280]) {
       page,
     }) => {
       await openFind(page, 'food and rent');
-      const location = page.getByRole('heading', { name: LOCATION_HEADING });
-      test.skip(!(await location.isVisible()), 'no location step');
+      await expect(locationHeading(page)).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
       await expect(page.getByText('Not now', { exact: true })).toHaveCount(0);
       await expect(page.getByText('Skip question')).toHaveCount(0);
       const skip = page.getByTestId('guide-see-results');
+      if (isLocationRequired()) {
+        await expect(skip).toHaveCount(0);
+        return;
+      }
       await expect(skip).toHaveText('Skip to results');
       await skip.click();
       await page.waitForURL(/\/search\?.*asked=location/, {
@@ -37,11 +50,49 @@ for (const width of [390, 1280]) {
       await expect(page.locator('#search-results-heading')).toBeVisible({
         timeout: SEARCH_NAV_TIMEOUT_MS,
       });
-      await page.waitForLoadState('networkidle');
-      await page.waitForTimeout(1500);
-      await expect(
-        page.getByRole('heading', { name: LOCATION_HEADING }),
-      ).toHaveCount(0);
+      await expect(page.getByTestId('resource-link').first()).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await expect(locationHeading(page)).toHaveCount(0);
     });
   });
 }
+
+test.describe('location question suggestions', () => {
+  test.use({ viewport: { width: 1280, height: 844 } });
+  test.setTimeout(150_000);
+
+  for (const typed of ['Tacoma', '98101', '400 Broad St Seattle']) {
+    test(`2.4 ${typed} gets the same suggestions as the results-page box`, async ({
+      page,
+    }) => {
+      const suggestions = async () => {
+        const options = page.getByRole('option').filter({ visible: true });
+        await expect(options.first()).toContainText(typed.split(' ')[0]!, {
+          timeout: SEARCH_NAV_TIMEOUT_MS,
+        });
+        return (await options.allInnerTexts())
+          .map((text) => text.trim())
+          .filter((text) => text !== 'Everywhere')
+          .slice(0, 3);
+      };
+      await openFind(page, 'food');
+      await locationField(page).fill(typed);
+      const inQuestion = await suggestions();
+
+      await page.goto(
+        `${baseURL.replace(/\/$/, '')}/${LOCALE}/search?query=food&query_type=text`,
+      );
+      await page
+        .getByRole('button', { name: 'Add your location' })
+        .first()
+        .click();
+      await page
+        .getByRole('combobox')
+        .filter({ visible: true })
+        .last()
+        .fill(typed);
+      await expect.poll(suggestions).toEqual(inQuestion);
+    });
+  }
+});

@@ -1,12 +1,14 @@
 import { baseURL } from '../playwright.config';
-import { expect, LOCALE, test } from './helpers';
+import { expect, isV2SearchEnabled, LOCALE, test } from './helpers';
 import { UI_SHELL_TIMEOUT_MS } from './timeouts';
 
 /**
  * Walk notes 12-09 (3): the holiday alert layout, the taller sheet text box,
  * no location control before the location question, and focus in the tap.
- * Skips for tenants without v2 or without a home alert.
+ * Skips on sites that run v1 search and on tenants without a home alert.
  */
+
+test.skip(!isV2SearchEnabled(), 'This site runs v1 search');
 
 function pageUrl(path: string): string {
   const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
@@ -18,18 +20,16 @@ const LONG_ALERT =
 
 async function openHome(page: import('@playwright/test').Page) {
   await page.goto(pageUrl(''), { waitUntil: 'domcontentloaded' });
-  test.skip(
-    !(await page
-      .getByTestId('search-trigger')
-      .waitFor({ timeout: UI_SHELL_TIMEOUT_MS })
-      .then(() => true)
-      .catch(() => false)),
-    'tenant has no v2 home search',
-  );
+  await expect(page.getByTestId('search-trigger')).toBeVisible({
+    timeout: UI_SHELL_TIMEOUT_MS,
+  });
 }
 
 async function firstAlert(page: import('@playwright/test').Page) {
-  const alert = page.locator('[role=alert]:has(p)').first();
+  const alert = page
+    .getByRole('alert')
+    .filter({ has: page.locator('p') })
+    .first();
   test.skip(
     !(await alert
       .waitFor({ timeout: UI_SHELL_TIMEOUT_MS })
@@ -52,6 +52,7 @@ for (const width of [390, 1280]) {
       await alert.locator('p').evaluate((node, text) => {
         node.textContent = text;
       }, LONG_ALERT);
+      await expect(alert.locator('svg').first()).toBeVisible();
       const box = await alert.boundingBox();
       const icon = await alert.locator('svg').first().boundingBox();
       const text = await alert.locator('p').boundingBox();
@@ -65,22 +66,25 @@ for (const width of [390, 1280]) {
       expect(['start', 'left']).toContain(textAlign);
     });
 
-    test('(a2) several alerts share one width', async ({ page }) => {
+    test('(a2) each alert fits its own text', async ({ page }) => {
       await openHome(page);
       const first = await firstAlert(page);
       await first.evaluate((node) => {
         const row = node.parentElement!;
         const copy = row.cloneNode(true) as HTMLElement;
-        copy.querySelector('p')!.textContent = 'Holiday Programs: new hours';
+        copy.querySelector('p')!.textContent = 'Open';
         row.parentElement!.appendChild(copy);
       });
-      const boxes = await page
+      const [original, shorter] = await page
         .getByRole('alert')
+        .filter({ has: page.locator('p') })
         .evaluateAll((nodes) =>
-          nodes.map((node) => Math.round(node.getBoundingClientRect().width)),
+          nodes.slice(0, 2).map((node) => node.getBoundingClientRect().width),
         );
-      expect(boxes.length).toBeGreaterThan(1);
-      expect(new Set(boxes).size).toBe(1);
+      expect(
+        shorter,
+        'an alert with less text is narrower than one with more',
+      ).toBeLessThan(original);
     });
 
     test('(a3) a short alert stays one compact block', async ({ page }) => {
@@ -114,7 +118,8 @@ test.describe('v2 sheet 12-09 mobile sheet', () => {
     page,
   }) => {
     await openHome(page);
-    await page.waitForTimeout(1500);
+    await expect(page.getByTestId('search-trigger')).toBeEnabled();
+    await page.waitForLoadState('load');
     const during = await page.evaluate(() => {
       document
         .querySelector<HTMLElement>('[data-testid=search-trigger]')!
