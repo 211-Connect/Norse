@@ -580,6 +580,16 @@ export function useFollowUpSafety() {
   };
 }
 
+function orderPicksFirst<T extends { label: string }>(
+  answers: T[],
+  picked: string[],
+): T[] {
+  return [...answers].sort(
+    (a, b) =>
+      Number(picked.includes(b.label)) - Number(picked.includes(a.label)),
+  );
+}
+
 const CRISIS_SIDE_BREAKPOINT = 768;
 
 export function SearchRefineQuestion({
@@ -667,6 +677,15 @@ export function SearchRefineQuestion({
     showAll,
     BLOCKING_OPTION_LIMIT,
   );
+  const allAnswers = visibleOptions(
+    { id: v2?.id, placement: v2?.placement },
+    question.answers.map((a) => ({ ...a, value: a.value ?? a.label })),
+    true,
+  ).shown;
+  const rowOrderKey = `${question.id}|${pin.pinned}|${collapsed}|${openStripId === question.id}`;
+  const rowOrderPicks = useRef({ key: rowOrderKey, labels: picks });
+  if (rowOrderPicks.current.key !== rowOrderKey)
+    rowOrderPicks.current = { key: rowOrderKey, labels: picks };
   const [noted, setNoted] = useState('');
   useEffect(() => {
     if (mine && !pin.pinned) setCollapsed(false);
@@ -873,6 +892,9 @@ export function SearchRefineQuestion({
   const strip = beside && !pin.pinned && openStripId !== question.id;
   const line = pin.pinned && collapsed;
   const closedForm = strip || line;
+  const rowAnswers = closedForm
+    ? orderPicksFirst(allAnswers, rowOrderPicks.current.labels)
+    : shownAnswers;
   const folded = collapsed && !pin.pinned && !wide;
   const expandable = beside || pin.pinned;
   const expanded = pin.pinned ? !collapsed : !strip;
@@ -1015,18 +1037,15 @@ export function SearchRefineQuestion({
                 className={cn(
                   'flex flex-col gap-2',
                   closedForm &&
-                    'relative h-11 min-w-0 flex-1 flex-row flex-wrap items-center overflow-hidden [&_button]:whitespace-nowrap',
-                  line && 'h-[34px]',
+                    'relative h-[2.875rem] min-w-0 flex-1 flex-row flex-wrap items-center overflow-hidden [&_button]:whitespace-nowrap',
+                  line && 'h-[2.125rem]',
                   line && 'max-md:[&_button]:text-sm',
                   !closedForm &&
                     'grid grid-cols-2 [&>:not([data-testid=option-card])]:col-span-2',
                   closedForm && '[&>*]:relative [&>*]:z-10',
                 )}
               >
-                {(line && question.id.startsWith('broaden:')
-                  ? question.answers
-                  : shownAnswers
-                ).map((option) => {
+                {rowAnswers.map((option) => {
                   const on = picks.includes(option.label);
                   return (
                     <OptionCard key={option.label} className={style.button}>
@@ -1091,7 +1110,10 @@ export function SearchRefineQuestion({
               {closedForm && clippedCount > 0 && (
                 <button
                   type="button"
-                  className="relative z-10 h-8 shrink-0 cursor-pointer rounded-lg border border-gray-300 bg-gray-100 px-2.5 text-sm font-semibold hover:bg-gray-200"
+                  className={cn(
+                    'relative z-10 shrink-0 cursor-pointer rounded-lg border border-gray-300 bg-gray-100 px-2.5 text-sm font-semibold hover:bg-gray-200',
+                    line ? 'h-[2.125rem]' : 'h-[2.875rem]',
+                  )}
                   aria-label={t('v2_more_answers', '+{{count}} more answers', {
                     count: clippedCount,
                   })}
