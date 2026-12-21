@@ -100,6 +100,59 @@ test.describe('v2 results: walk notes 12-09', () => {
     expect(hits).toEqual([true, true]);
   });
 
+  test('desktop loads the next page by itself at the end of the list, with no Load more button', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(searchUrl());
+    await waitForSearchResultsSettled(page);
+    const loadMore = page.getByTestId('load-more');
+    await expect(loadMore).toBeAttached();
+    await expect(loadMore.getByRole('button')).toBeHidden();
+    const cards = page.getByTestId('resource-link');
+    const before = await cards.count();
+    await loadMore.scrollIntoViewIfNeeded();
+    await expect.poll(() => cards.count()).toBeGreaterThan(before);
+    await expect(loadMore.getByRole('button')).toBeHidden();
+  });
+
+  test('phone keeps Load more, loads only on click, and Jump to top never covers it', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(searchUrl());
+    await waitForSearchResultsSettled(page);
+    const cards = page.getByTestId('resource-link');
+    const before = await cards.count();
+    const button = page.getByTestId('load-more').getByRole('button');
+    await button.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(1500);
+    expect(await cards.count()).toBe(before);
+    await expect(async () => {
+      await scrollResultsTo(page, 1500);
+      await expect(page.getByTestId('jump-to-top')).toBeVisible({
+        timeout: 1000,
+      });
+    }).toPass();
+    await button.scrollIntoViewIfNeeded();
+    await expect(async () => {
+      const covered = await page.evaluate(() => {
+        const el = document.querySelector(
+          '[data-testid="load-more"] button',
+        )!;
+        const box = el.getBoundingClientRect();
+        const top = document.elementFromPoint(
+          box.left + box.width / 2,
+          box.top + box.height / 2,
+        );
+        return !top || !el.contains(top);
+      });
+      expect(covered).toBe(false);
+    }).toPass({ timeout: 5000 });
+    await button.click();
+    await expect.poll(() => cards.count()).toBeGreaterThan(before);
+  });
+
   test('first page returns from a later page', async ({ page }) => {
     await page.goto(searchUrl(2));
     await waitForSearchResultsSettled(page);

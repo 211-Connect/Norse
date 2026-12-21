@@ -639,11 +639,21 @@ export function requireSecondResultsPage(paged: boolean, total: number) {
   test.skip(!paged, reason);
 }
 
+export function isAutoLoadViewport(page: Page) {
+  return (page.viewportSize()?.width ?? 0) >= 1024;
+}
+
 export async function expectNextResultsOffered(page: Page) {
   if (isV2SearchEnabled()) {
-    await expect(page.getByTestId('load-more').getByRole('button')).toBeVisible(
-      { timeout: UI_SHELL_TIMEOUT_MS },
-    );
+    const loadMore = page.getByTestId('load-more');
+    if (isAutoLoadViewport(page)) {
+      await expect(loadMore).toBeAttached({ timeout: UI_SHELL_TIMEOUT_MS });
+      await expect(loadMore.getByRole('button')).toBeHidden();
+      return;
+    }
+    await expect(loadMore.getByRole('button')).toBeVisible({
+      timeout: UI_SHELL_TIMEOUT_MS,
+    });
     return;
   }
   await expect(page.getByTestId('pagination')).toBeVisible();
@@ -656,7 +666,9 @@ export async function loadNextResults(page: Page) {
     const before = await cards.count();
     const loadMore = page.getByTestId('load-more');
     const button = loadMore.getByRole('button');
-    if (await button.isEnabled().catch(() => false)) {
+    if (isAutoLoadViewport(page)) {
+      await loadMore.scrollIntoViewIfNeeded();
+    } else if (await button.isEnabled().catch(() => false)) {
       await button.press('Enter');
     }
     await expect(async () => {
