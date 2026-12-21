@@ -7,9 +7,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { FilterGroup } from '../src/app/(app)/features/search/components/filter/filter-group';
 import { filterView } from '../src/app/(app)/features/search/components/filter/filter-request';
 import { MapLegend } from '../src/app/(app)/features/search/components/map-legend';
-import {
-  searchRadiusColor,
-} from '../src/app/(app)/shared/components/map/map-shared';
+import { searchRadiusColor } from '../src/app/(app)/shared/components/map/map-shared';
 
 const MAP = 'src/app/(app)/shared/components/map/';
 const read = (path: string) => readFileSync(path, 'utf8');
@@ -80,7 +78,7 @@ test('v1: the legend button does not pass its tap to a pin under it', () => {
 test('v1: a result is scrolled to once, with no late second scroll', () => {
   assert.match(
     read('src/app/(app)/shared/lib/scroll-to-result.ts'),
-    /if \(document\.querySelector\('\[data-pinned\]'\)\) align\(\);/,
+    /if \(document\.querySelector\('\[data-pinned\]'\)\)\s+requestAnimationFrame\(realignWhenBarsChange\);/,
   );
 });
 

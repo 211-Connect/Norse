@@ -611,7 +611,7 @@ export function SearchRefineQuestion({
     shownIds.current.add(v2.id);
     trackQuestionShown(v2);
   }, [mine, measured, v2?.id, view, isPlaceholderData]);
-  const { picks, toggle } = useAnswerPicks(
+  const { picks, toggle, clear } = useAnswerPicks(
     question.id,
     preselectedLabels(question),
     refinePicksAtom,
@@ -714,6 +714,7 @@ export function SearchRefineQuestion({
     if (!v2) return;
     setNoted('');
     moveFocus.current = true;
+    clear();
     writeAnswer(
       v2,
       labels.map((l) => valueOfLabel(v2, l)),

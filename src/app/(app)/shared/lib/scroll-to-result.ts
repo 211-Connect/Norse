@@ -1,6 +1,8 @@
 import { HEADER_ID } from '@/app/(app)/shared/lib/constants';
 import { QUICK_SCROLL_MS, quickScrollTo } from './quick-scroll';
 
+type Scroller = Element | Window;
+
 /** Space between a result scrolled to and the header above it. */
 const RESULT_SCROLL_GAP_PX = 12;
 
@@ -39,8 +41,9 @@ const getPinnedOverlap = (scroller: ParentNode, top: number) =>
     ),
   );
 
-/** A bar can pin during the scroll, so the position is read once more after it. */
+/** A bar can pin, or grow to its final height, after the scroll starts: the position is read again until then. */
 const REALIGN_AFTER_MS = QUICK_SCROLL_MS + 100;
+const SETTLE_WINDOW_MS = 1200;
 
 /** Scrolls the list to a result, and tells `onPicked` when the result is on screen to pick. */
 export const scrollToResult = (
@@ -55,38 +58,58 @@ export const scrollToResult = (
     const isShown = result.getClientRects().length > 0;
     if (isShown) onPicked(id);
 
-    const align = () => {
+    const aim = () => {
       const list = result.closest('#search-container');
       if (list && list.scrollHeight > list.clientHeight) {
         const listTop = list.getBoundingClientRect().top;
-        quickScrollTo(
-          list,
-          list.scrollTop +
+        const overlap = Math.max(
+          getStickyOverlap(list),
+          getPinnedOverlap(list, listTop),
+        );
+        return {
+          scroller: list as Scroller,
+          overlap,
+          top:
+            list.scrollTop +
             result.getBoundingClientRect().top -
             listTop -
-            Math.max(getStickyOverlap(list), getPinnedOverlap(list, listTop)) -
+            overlap -
             RESULT_SCROLL_GAP_PX,
-          instantBeyondPx,
-        );
-        return;
+        };
       }
-
-      quickScrollTo(
-        window,
-        window.scrollY +
-          result.getBoundingClientRect().top -
-          Math.max(
-            getHeaderOverlap(),
-            getStickyOverlap(document),
-            getPinnedOverlap(document, 0),
-          ) -
-          RESULT_SCROLL_GAP_PX,
-        instantBeyondPx,
+      const overlap = Math.max(
+        getHeaderOverlap(),
+        getStickyOverlap(document),
+        getPinnedOverlap(document, 0),
       );
+      return {
+        scroller: window as Scroller,
+        overlap,
+        top:
+          window.scrollY +
+          result.getBoundingClientRect().top -
+          overlap -
+          RESULT_SCROLL_GAP_PX,
+      };
     };
-    align();
+
+    const first = aim();
+    quickScrollTo(first.scroller, first.top, instantBeyondPx);
+    let aimedOverlap = first.overlap;
+    const startedAt = performance.now();
+    const realignWhenBarsChange = () => {
+      if (!result.isConnected) return;
+      const next = aim();
+      if (Math.abs(next.overlap - aimedOverlap) >= 1) {
+        aimedOverlap = next.overlap;
+        quickScrollTo(next.scroller, next.top, 0);
+      }
+      if (performance.now() - startedAt < SETTLE_WINDOW_MS)
+        requestAnimationFrame(realignWhenBarsChange);
+    };
     setTimeout(() => {
-      if (document.querySelector('[data-pinned]')) align();
+      if (document.querySelector('[data-pinned]'))
+        requestAnimationFrame(realignWhenBarsChange);
     }, REALIGN_AFTER_MS);
   });
 };

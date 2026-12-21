@@ -1106,6 +1106,27 @@ export function Map({
     const container = mapContainer.current;
     if (!map || !container || !isMapLoaded) return;
 
+    const settle = () => {
+      const isReady = !isHidden && map.loaded() && !map.isMoving();
+      if (isReady) container.setAttribute('data-map-ready', 'true');
+      else container.removeAttribute('data-map-ready');
+    };
+    const unsettle = () => container.removeAttribute('data-map-ready');
+    settle();
+    map.on('idle', settle);
+    map.on('movestart', unsettle);
+    return () => {
+      map.off('idle', settle);
+      map.off('movestart', unsettle);
+      container.removeAttribute('data-map-ready');
+    };
+  }, [isMapLoaded, isHidden, markers]);
+
+  useEffect(() => {
+    const map: maplibregl.Map | null = mapLibreMap.current;
+    const container = mapContainer.current;
+    if (!map || !container || !isMapLoaded) return;
+
     const publish = () => {
       const { lng, lat } = map.getCenter();
       const bounds = map.getBounds();
