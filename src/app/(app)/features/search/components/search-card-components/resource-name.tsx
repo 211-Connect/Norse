@@ -72,14 +72,14 @@ export function ResourceNameComponent({
         className={cn(
           'min-w-0 flex-1 self-center',
           appConfig.featureFlags.enableV2Api &&
-            'self-start text-[1.29rem] leading-snug lg:text-lg !no-underline hover:!underline focus-visible:!underline',
+            'self-start text-[1.393rem] leading-snug lg:text-[1.215rem] !no-underline hover:!underline focus-visible:!underline',
         )}
       >
         {rank !== undefined && (
           <>
             <span
               data-testid="result-rank"
-              className="bg-primary text-primary-foreground mr-1.5 inline-flex h-6 min-w-6 items-center justify-center rounded-md px-1 align-text-bottom text-sm font-semibold"
+              className="bg-primary/15 text-primary mr-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded px-1 align-text-bottom text-xs font-semibold"
             >
               {rank}
             </span>{' '}

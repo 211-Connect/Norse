@@ -47,6 +47,32 @@ for (const width of [390, 1280]) {
       await expect(rank).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     });
 
+    test('the rank box is small and light, not a strong blue block', async ({
+      page,
+    }) => {
+      const rank = page.getByTestId('result-rank').first();
+      const box = (await rank.boundingBox())!;
+      expect(box.height).toBeLessThanOrEqual(22);
+      const background = await rank.evaluate(
+        (node) => getComputedStyle(node).backgroundColor,
+      );
+      const raw = /(?:\/\s*|,\s*)([\d.]+)(%?)\s*\)$/.exec(background);
+      const alpha = raw ? Number(raw[1]) / (raw[2] ? 100 : 1) : 1;
+      expect(alpha).toBeLessThan(0.5);
+    });
+
+    test('the title is 5 to 10 percent bigger than before', async ({
+      page,
+    }) => {
+      const title = page.getByTestId('resource-link').first();
+      const size = await title.evaluate((node) =>
+        parseFloat(getComputedStyle(node).fontSize),
+      );
+      const before = width >= 1024 ? 18 : 20.64;
+      expect(size).toBeGreaterThanOrEqual(before * 1.05);
+      expect(size).toBeLessThanOrEqual(before * 1.1);
+    });
+
     test('the favorite button is at the top, clear of the title', async ({
       page,
     }) => {
@@ -60,6 +86,32 @@ for (const width of [390, 1280]) {
         9.5,
       );
       expect(Math.abs(heartBox.y - titleBox.y)).toBeLessThanOrEqual(8);
+    });
+
+    test('Print and Share keep the standard outline button, not the pill', async ({
+      page,
+    }) => {
+      test.skip(width < 1024, 'below desktop Print and Share sit in the menu');
+      const tools = page.getByTestId('toolbar-tools');
+      const pill = page
+        .getByTestId('results-bar')
+        .getByTestId('toolbar-filter');
+      for (const button of [
+        tools.getByRole('button', { name: /^print/i }),
+        tools.getByTestId('share-btn'),
+      ]) {
+        const radius = await button.evaluate((node) =>
+          parseFloat(getComputedStyle(node).borderTopLeftRadius),
+        );
+        const height = (await button.boundingBox())!.height;
+        expect(radius).toBeLessThan(height / 2);
+      }
+      const pillRadius = await pill.evaluate((node) =>
+        parseFloat(getComputedStyle(node).borderTopLeftRadius),
+      );
+      expect(pillRadius).toBeGreaterThanOrEqual(
+        (await pill.boundingBox())!.height / 2,
+      );
     });
 
     test('the detail button reads Details Page', async ({ page }) => {

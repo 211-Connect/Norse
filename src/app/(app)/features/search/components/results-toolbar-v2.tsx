@@ -59,13 +59,15 @@ export function ResultsToolbarV2({ tools }: { tools: ReactNode }) {
   if (host) {
     return createPortal(
       <div
-        className={cn('flex min-w-0 flex-wrap items-center gap-2', NEXT_STEPS)}
+        className="flex min-w-0 flex-wrap items-center gap-2"
         data-testid="results-bar"
       >
-        <NeedTabsFailedNotice failed={failed === true} />
-        <div className="flex min-w-0 [&>div]:flex-none">{matches}</div>
-        <ResultsSortV2 />
-        <ToolbarFilterButton labelled filterOnly />
+        <div className={cn('contents', NEXT_STEPS)}>
+          <NeedTabsFailedNotice failed={failed === true} />
+          <div className="flex min-w-0 [&>div]:flex-none">{matches}</div>
+          <ResultsSortV2 />
+          <ToolbarFilterButton labelled filterOnly />
+        </div>
         <div
           className="ml-3 flex shrink-0 items-center gap-2"
           data-testid="toolbar-tools"

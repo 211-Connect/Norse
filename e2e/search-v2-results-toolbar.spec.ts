@@ -7,7 +7,7 @@ import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 const tenant = getCurrentTenant();
 
-test('at 1280 the toolbar buttons share one style, sit left and leave a gap before print and share', async ({
+test('at 1280 the toolbar buttons share one style, sit left and leave a gap before print and share, which keep the standard button', async ({
   page,
 }) => {
   test.skip(!tenant.areaSearch, 'v2 tenants only');
@@ -26,15 +26,17 @@ test('at 1280 the toolbar buttons share one style, sit left and leave a gap befo
   await expect(share).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
 
   const styles = await bar.getByRole('button').evaluateAll((buttons) =>
-    buttons.map((button) => {
-      const style = getComputedStyle(button);
-      return [
-        button.getBoundingClientRect().height,
-        style.borderRadius,
-        style.borderColor,
-        style.fontSize,
-      ].join(' ');
-    }),
+    buttons
+      .filter((button) => !button.closest('[data-testid="toolbar-tools"]'))
+      .map((button) => {
+        const style = getComputedStyle(button);
+        return [
+          button.getBoundingClientRect().height,
+          style.borderRadius,
+          style.borderColor,
+          style.fontSize,
+        ].join(' ');
+      }),
   );
   expect(new Set(styles).size).toBe(1);
 
