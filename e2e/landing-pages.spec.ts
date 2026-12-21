@@ -1,4 +1,7 @@
+import type { Page } from '@playwright/test';
+
 import {
+  getCurrentTenant,
   getCurrentTenantEnv,
   getLandingPagesFixtureForCurrentTenant,
 } from './fixtures/tenants';
@@ -10,6 +13,7 @@ import {
   getHreflangHrefs,
   getResultTotalNumber,
   getRobotsMeta,
+  isV2SearchEnabled,
   test,
   waitForSearchResultsSettled,
 } from './helpers';
@@ -18,7 +22,8 @@ import { PAGE_LOAD_TIMEOUT_MS, UI_SHELL_TIMEOUT_MS } from './timeouts';
 /**
  * SEO landing pages (docs/landing-pages.md): a topic's state, county and city
  * pages render with their search, SEO tags and links; the hub; another
- * locale's slug; refinements, pagination and unknown paths. Pages are found
+ * locale's slug; refinements, pagination and unknown paths; the same search
+ * on `/search`. Pages are found
  * through the HTML sitemap, so the spec follows the tenant's live pages.
  * Redirects of retired and low-result pages need the admin API: see
  * `e2e/cms/landing-pages.spec.ts`.
@@ -157,29 +162,127 @@ test.describe('Landing pages', () => {
     expect(new URL((await getCanonicalHref(page))!).pathname).toBe(path);
   });
 
-  test('the same search on /search points to the page, whatever its label says', async ({
-    page,
-  }) => {
-    const path = pages.state;
-    test.skip(!path, 'The HTML sitemap lists no state page for the topic');
-
-    const query = new URLSearchParams({
-      query: fixture!.taxonomyCode,
-      query_label: 'e2e spam label',
+  /**
+   * `/search` with the topic's codes: its canonical is the landing page that
+   * is the same search (docs/seo.md, "Search pages"). The rest of what
+   * `/search` tells search engines is in `search-page-seo.spec.ts`.
+   */
+  test.describe('the same search on /search', () => {
+    const { state, county, city } = getCurrentTenant().areaSearch;
+    const places = { state, county, city };
+    const topicSearch = {
+      query: fixture?.taxonomyCode ?? '',
       query_type: 'taxonomy',
-      location: 'e2e spam place',
-      region: `state:${fixture!.state}`,
+      query_label: 'e2e spam label',
+    };
+    const inState = { location: 'e2e spam place', region: state.regionId };
+
+    /** Opens the search and returns its canonical, path and query. */
+    async function searchCanonical(
+      page: Page,
+      params: Record<string, string>,
+      prefix = '',
+    ): Promise<string> {
+      await page.goto(`${prefix}/search?${new URLSearchParams(params)}`, {
+        timeout: PAGE_LOAD_TIMEOUT_MS,
+        waitUntil: 'domcontentloaded',
+      });
+      // It stays a search page: only the canonical names the landing page.
+      expect(new URL(page.url()).pathname).toBe(`${prefix}/search`);
+      const { pathname, search } = new URL((await getCanonicalHref(page))!);
+      return pathname + search;
+    }
+
+    for (const level of ['state', 'county', 'city'] as const) {
+      test(`points to the ${level} page, whatever its label says`, async ({
+        page,
+      }) => {
+        const place = places[level];
+        test.skip(!place, `The tenant has no ${level} pick`);
+        // `King County, WA` → `king-county-wa`, `Washington` → `washington`.
+        const path = `/${topicSlug}/${place!.legendName.toLowerCase().replace(/[^a-z]+/g, '-')}`;
+
+        expect(
+          await searchCanonical(page, {
+            ...topicSearch,
+            location: 'e2e spam place',
+            region: place!.regionId,
+          }),
+        ).toBe(path);
+        const title = await page.title();
+        expect(title).not.toContain('e2e spam');
+
+        // The page it names exists and names itself.
+        const response = await page.goto(path, {
+          timeout: PAGE_LOAD_TIMEOUT_MS,
+          waitUntil: 'domcontentloaded',
+        });
+        expect(response?.status()).toBe(200);
+        expect(new URL((await getCanonicalHref(page))!).pathname).toBe(path);
+      });
+    }
+
+    test('points to the topic hub when it has no place', async ({ page }) => {
+      expect(await searchCanonical(page, topicSearch)).toBe(`/${topicSlug}`);
     });
-    await page.goto(`/search?${query}`, {
-      timeout: PAGE_LOAD_TIMEOUT_MS,
-      waitUntil: 'domcontentloaded',
+
+    test('points to the plain page when refined, and to page 2 from page 2', async ({
+      page,
+    }) => {
+      const path = pages.state;
+      test.skip(!path, 'The HTML sitemap lists no state page for the topic');
+
+      expect(
+        await searchCanonical(page, {
+          ...topicSearch,
+          ...inState,
+          sort: 'distance',
+          page: '2',
+        }),
+      ).toBe(path);
+      expect(
+        await searchCanonical(page, { ...topicSearch, ...inState, page: '2' }),
+      ).toBe(`${path}?page=2`);
     });
-    expect(new URL((await getCanonicalHref(page))!).pathname).toBe(path);
-    expect(new URL(page.url()).pathname).toBe('/search');
-    const title = await page.title();
-    expect(title).not.toContain('e2e spam');
-    const heading = page.getByRole('heading', { level: 1 });
-    expect(title).toContain((await heading.textContent())?.trim());
+
+    test('points to the page from the v2 form of the URL', async ({ page }) => {
+      test.skip(!isV2SearchEnabled(), 'v1 finds nothing with `taxonomy`');
+      test.skip(!pages.state, 'The HTML sitemap lists no state page');
+
+      const { query, ...rest } = topicSearch;
+      expect(
+        await searchCanonical(page, { ...rest, ...inState, taxonomy: query }),
+      ).toBe(pages.state);
+    });
+
+    test('is another search with one more code', async ({ page }) => {
+      const canonical = await searchCanonical(page, {
+        ...topicSearch,
+        ...inState,
+        query: `${topicSearch.query},${getCurrentTenant().taxonomy.code}`,
+      });
+      expect(canonical).toMatch(/^\/search\?/);
+    });
+
+    test('points to a Spanish page only where search engines get one', async ({
+      page,
+    }) => {
+      const path = pages.state;
+      test.skip(!path, 'The HTML sitemap lists no state page for the topic');
+
+      await page.goto(path!, {
+        timeout: PAGE_LOAD_TIMEOUT_MS,
+        waitUntil: 'domcontentloaded',
+      });
+      const spanish = (await getHreflangHrefs(page)).es;
+      const canonical = await searchCanonical(
+        page,
+        { ...topicSearch, ...inState },
+        '/es',
+      );
+      if (spanish) expect(canonical).toBe(new URL(spanish).pathname);
+      else expect(canonical).toMatch(/^\/es\/search\?/);
+    });
   });
 
   test('the XML sitemap is served only where search engines are allowed', async ({

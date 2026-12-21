@@ -80,11 +80,11 @@ The page list (`landing_sitemap`) is not used: it is megabytes, parsed on every 
 
 **Failures.** Each lookup has 1 second (`createBudget`, `src/utilities/withinBudget.ts`). A slow or failed one is
 left out (generic title, no landing canonical), logged as `Search page SEO lookup failed`, and not tried again for a
-minute on that instance. Norse-API answers `/taxonomy/term` with an empty 200 when Elasticsearch fails; that counts
+minute on that instance, or until its late answer arrives. Norse-API answers `/taxonomy/term` with an empty 200 when Elasticsearch fails; that counts
 as a failure, not as an unknown code.
 
-Tests: `tests/search-page-seo.test.ts`, `tests/search-v2-canonical.test.ts`, and one case in
-`e2e/landing-pages.spec.ts`.
+Tests: `tests/search-page-seo.test.ts`, `tests/search-v2-canonical.test.ts`, `e2e/search-page-seo.spec.ts` (every
+tenant) and "the same search on /search" in `e2e/landing-pages.spec.ts`.
 
 ## Stale `/es/es/…` URLs
 
