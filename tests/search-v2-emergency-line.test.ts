@@ -255,7 +255,7 @@ test('the always-on chip name starts with "Call" and contains its visible text (
   assert.match(source, /\{hotlineText\(line\)\}/);
 });
 
-test('EmergencyLine: 911 and 988 each carry one plain help line, tenant lines do not', () => {
+test('EmergencyLine: 911, 988 and 211 each carry one plain help line, tenant lines do not', () => {
   const html = renderToStaticMarkup(
     createElement(
       appConfigContext.Provider,
@@ -270,7 +270,7 @@ test('EmergencyLine: 911 and 988 each carry one plain help line, tenant lines do
   assert.match(html, /data-testid="always-on-911-link"/);
   assert.match(html, /data-testid="always-on-988-link"/);
   assert.match(html, /data-testid="always-on-555-0100-link"/);
-  assert.equal(html.match(/data-state="closed"/g)?.length, 2);
+  assert.equal(html.match(/data-state="closed"/g)?.length, 3);
   assert.equal(
     hotlineHelp({ label: 'Emergency', number: '911' })?.text,
     '911: police, fire or ambulance, now.',
@@ -278,6 +278,10 @@ test('EmergencyLine: 911 and 988 each carry one plain help line, tenant lines do
   assert.equal(
     hotlineHelp({ label: 'Crisis line', number: '988' })?.text,
     '988: call or text if you feel unsafe or in emotional crisis.',
+  );
+  assert.equal(
+    hotlineHelp({ label: '211', number: '211' })?.text,
+    '211: call center for local help and services.',
   );
   assert.equal(
     hotlineHelp({ label: 'Local line', number: '555-0100' }),
