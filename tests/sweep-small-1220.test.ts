@@ -119,3 +119,17 @@ test('the shell drops the filter-column offset when the column is absent', async
   assert.match(await probe({ showAgeFilter: true }, {}), /true/);
   assert.match(await probe({}, { a: [] }), /true/);
 });
+
+test('the shell applies the 16rem filter offset only when the column exists', () => {
+  const shell = readFileSync(
+    join(
+      process.cwd(),
+      'src/app/(app)/features/search/components/search-page-shell-v2.tsx',
+    ),
+    'utf8',
+  );
+  assert.match(
+    shell,
+    /hasFilterColumn\s*&&\s*'min-\[1400px\]:md:\[--filter-col:16rem\]'/,
+  );
+});
