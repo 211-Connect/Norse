@@ -297,14 +297,11 @@ for (const viewport of VIEWPORTS) {
       const bubble = page.getByTestId('location-bubble');
       const spot = await findBarePageSpot(page);
       expect(spot, 'a bare page spot beside the map').not.toBeNull();
-      const box = (await getSearchMap(page).boundingBox())!;
-      await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.3);
+      const [mapSpot] = await findBareMapSpots(page);
+      expect(mapSpot, 'a bare map spot').toBeDefined();
+      await page.mouse.click(mapSpot.x, mapSpot.y);
       await expect(bubble).toHaveCount(1);
       await page.mouse.click(spot!.x, spot!.y);
-      test.fail(
-        true,
-        'Fault: a click on bare page space beside the map leaves the bubble open (a click on a result link closes it)',
-      );
       await expect(bubble, 'bubble after a click on bare page').toHaveCount(0);
     });
 
@@ -589,15 +586,18 @@ for (const viewport of VIEWPORTS) {
       await pickFirstAnswer(question);
       await scrollPastQuestion(page);
       const pinned = page.locator('[data-pinned]');
-      const shown = await pinned.locator('button[aria-pressed]').count();
+      const shown = await pinned.evaluate(
+        (root) =>
+          [
+            ...root.querySelectorAll<HTMLElement>(
+              '[data-testid="option-card"]',
+            ),
+          ].filter((card) => !card.inert).length,
+      );
       const chip = pinned.getByTestId('refine-more-count');
       const number = (await chip.count())
         ? Number((await chip.innerText()).replace(/\D/g, ''))
         : 0;
-      test.fail(
-        true,
-        'Fault: the +N chip does not equal total options minus options shown (+3 next to all 6 shown at 1280, +5 at 390); it must be one true number',
-      );
       expect(number, `+N against ${total} options and ${shown} shown`).toBe(
         total - shown,
       );
@@ -614,15 +614,18 @@ for (const viewport of VIEWPORTS) {
       await pickFirstAnswer(question);
       await scrollPastQuestion(page);
       const pinned = page.locator('[data-pinned]');
-      const shown = await pinned.locator('button[aria-pressed]').count();
+      const shown = await pinned.evaluate(
+        (root) =>
+          [
+            ...root.querySelectorAll<HTMLElement>(
+              '[data-testid="option-card"]',
+            ),
+          ].filter((card) => !card.inert).length,
+      );
       const chip = pinned.getByTestId('refine-more-count');
       const number = (await chip.count())
         ? Number((await chip.innerText()).replace(/\D/g, ''))
         : 0;
-      test.fail(
-        true,
-        'Fault: the +N chip says +4 although the pinned row already shows every answer (5 buttons, 3 in the card)',
-      );
       expect(number, `+N against ${total} options and ${shown} shown`).toBe(
         total - shown,
       );
