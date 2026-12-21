@@ -859,6 +859,7 @@ test.describe('MBOA QA checklist', () => {
           'serviceName',
           'address',
           'phone',
+          'website',
           'description',
           'categories',
           'actionButtons',
