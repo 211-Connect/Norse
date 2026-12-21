@@ -6,6 +6,7 @@ import type { Locator, Page } from '@playwright/test';
 import { baseURL } from '../playwright.config';
 import {
   expect,
+  isLocationRequired,
   isV2SearchEnabled,
   openFilterGroups,
   test,
@@ -341,11 +342,14 @@ test.describe('10.1 /es comida at 1280px', () => {
     await waitForSpanishPage(page);
     const guide = page.getByTestId('search-dialog');
     await expect(guide).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
-    await expect(
-      guide.getByRole('button', {
-        name: textKey(SPANISH, 'common', 'v2_skip_to_results'),
-      }),
-    ).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+    const skip = guide.getByRole('button', {
+      name: textKey(SPANISH, 'common', 'v2_skip_to_results'),
+    });
+    if (isLocationRequired()) {
+      await expect(skip).toHaveCount(0);
+    } else {
+      await expect(skip).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+    }
     await expectNoEnglishLeftover(page);
   });
 });
@@ -402,7 +406,7 @@ test.describe('10.1 Spanish pages show no English words', () => {
   });
 });
 
-test.describe('10.1 known failure on the phone: English List on the Spanish results', () => {
+test.describe('10.1 on the phone: the List view switch is Spanish (was English, fixed by #1474)', () => {
   test.use({ viewport: PHONE });
   test.setTimeout(120_000);
 
@@ -412,11 +416,8 @@ test.describe('10.1 known failure on the phone: English List on the Spanish resu
     await expect(page.getByTestId('resource-link').first()).toBeVisible({
       timeout: SEARCH_NAV_TIMEOUT_MS,
     });
-    await expectKnownLeftoverGone(
-      page,
-      'List',
-      'the phone view switch shows the English word List on a Spanish page',
-    );
+    await expectSpanishAnchor(page);
+    expect(await visibleTexts(page)).not.toContain('List');
   });
 });
 

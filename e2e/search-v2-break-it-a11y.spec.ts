@@ -18,6 +18,7 @@ import { SEARCH_NAV_TIMEOUT_MS, UI_SHELL_TIMEOUT_MS } from './timeouts';
  * e2e/fixtures/tenants.ts is false.
  */
 
+const QUESTION_APPEARS_MS = 8_000;
 const PLACE = 'location=Seattle&coords=-122.3321,47.6062';
 const PHONE = { width: 390, height: 844 };
 const DESKTOP = { width: 1280, height: 800 };
@@ -179,12 +180,16 @@ async function gotoOk(page: Page, address: string) {
 
 const logo = (page: Page) => page.locator('#app-header a:has(img)').first();
 
-async function answerNext(page: Page) {
-  const box = question(page);
-  const toggle = box.getByTestId('refine-toggle');
+async function expandQuestion(page: Page) {
+  const toggle = question(page).getByTestId('refine-toggle');
   if ((await toggle.getAttribute('aria-expanded')) === 'false') {
     await toggle.click();
   }
+}
+
+async function answerNext(page: Page) {
+  const box = question(page);
+  await expandQuestion(page);
   const id = await box.getAttribute('data-question');
   const accept = box.getByRole('button', { name: /^looks good$/i });
   if (await accept.isVisible()) {
@@ -365,7 +370,12 @@ for (const viewport of [PHONE, DESKTOP]) {
         });
         const seen: (string | null)[] = [];
         for (let i = 0; i < MAX_QUESTIONS; i++) {
-          if (!(await question(page).count())) break;
+          const next = await question(page)
+            .first()
+            .waitFor({ timeout: QUESTION_APPEARS_MS })
+            .then(() => true)
+            .catch(() => false);
+          if (!next) break;
           await expectOnTop(page);
           seen.push(await answerNext(page));
           await waitForSearchResultsSettled(page);
@@ -512,12 +522,13 @@ for (const viewport of [PHONE, DESKTOP]) {
         await expect(page.getByTestId('search-dialog')).toBeVisible();
       });
       await scan('question', async () => {
-        await gotoOk(page, url(`search?query=housing&refine=1&${PLACE}`));
-        await expect(page.getByTestId('search-dialog')).toBeVisible({
+        await gotoOk(page, url(`search?query=housing&${PLACE}`));
+        await expect(question(page)).toBeVisible({
           timeout: SEARCH_NAV_TIMEOUT_MS,
         });
+        await expandQuestion(page);
         await expect(
-          page.getByTestId('search-dialog').getByTestId('option-card').first(),
+          question(page).getByTestId('option-card').first(),
         ).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
       });
       await scan('results', async () => {
@@ -675,26 +686,42 @@ test.describe('9.4 keyboard only', () => {
       .toBe('food');
     const guide = page.getByTestId('search-dialog');
     const skip = guide.getByRole('button', { name: /skip to results/i });
-    await expect(skip).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
-    await tabTo(page, skip);
-    await expectFocusRing(skip, 'Skip to results');
-    await page.keyboard.press('Enter');
+    const place = guide.getByRole('combobox').first();
+    await expect(skip.or(place)).toBeVisible({
+      timeout: SEARCH_NAV_TIMEOUT_MS,
+    });
+    if (await skip.isVisible()) {
+      await tabTo(page, skip);
+      await expectFocusRing(skip, 'Skip to results');
+      await page.keyboard.press('Enter');
+    } else {
+      await expect(skip).toHaveCount(0);
+      await place.focus();
+      await expectFocusRing(place, 'the place box');
+      await page.keyboard.type('Tacoma');
+      const suggestion = guide.getByRole('option', { name: /Tacoma/i }).first();
+      await expect(suggestion).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('Enter');
+    }
     await expect(guide).toBeHidden({ timeout: SEARCH_NAV_TIMEOUT_MS });
     await expect(
       page.getByTestId('resource-link').or(question(page)).first(),
     ).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
   });
 
-  test('a question: Tab reaches an option, Space picks it, Escape closes', async ({
+  test('a question: Tab reaches an option, Space picks it again to take it back', async ({
     page,
   }) => {
-    await page.goto(url(`search?query=housing&refine=1&${PLACE}`));
-    const guide = page.getByTestId('search-dialog');
-    await expect(guide).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
-    await expect
-      .poll(() => guide.evaluate((el) => el.contains(document.activeElement)))
-      .toBe(true);
-    const option = guide.getByTestId('option-card').first().getByRole('button');
+    await page.goto(url(`search?query=housing&${PLACE}`));
+    await expect(question(page)).toBeVisible({
+      timeout: SEARCH_NAV_TIMEOUT_MS,
+    });
+    await expandQuestion(page);
+    const option = question(page)
+      .getByTestId('option-card')
+      .first()
+      .getByRole('button');
     await expect(option).toHaveAttribute('aria-pressed', 'false');
     await tabTo(page, option);
     await expectFocusRing(option, 'the first option');
@@ -702,8 +729,6 @@ test.describe('9.4 keyboard only', () => {
     await expect(option).toHaveAttribute('aria-pressed', 'true');
     await page.keyboard.press('Space');
     await expect(option).toHaveAttribute('aria-pressed', 'false');
-    await page.keyboard.press('Escape');
-    await expect(guide).toBeHidden();
   });
 
   test('filter and card: Enter opens the filter, Escape closes it, Tab reaches a card and Enter opens it', async ({
@@ -733,14 +758,17 @@ test.describe('9.4 focus returns to a control', () => {
   test('Escape on the question gives focus to a control, not the page body', async ({
     page,
   }) => {
-    await page.goto(url(`search?query=housing&refine=1&${PLACE}`));
-    const guide = page.getByTestId('search-dialog');
-    await expect(guide).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
-    await expect
-      .poll(() => guide.evaluate((el) => el.contains(document.activeElement)))
-      .toBe(true);
+    await page.goto(url(`search?query=housing&${PLACE}`));
+    await expect(question(page)).toBeVisible({
+      timeout: SEARCH_NAV_TIMEOUT_MS,
+    });
+    await expandQuestion(page);
+    const option = question(page)
+      .getByTestId('option-card')
+      .first()
+      .getByRole('button');
+    await tabTo(page, option);
     await page.keyboard.press('Escape');
-    await expect(guide).toBeHidden();
     await expect
       .poll(() =>
         page.evaluate(
