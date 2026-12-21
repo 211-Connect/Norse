@@ -11,6 +11,7 @@ import {
   isV2SearchEnabled,
   LOCALE,
   restingView,
+  waitForMapReady,
   test,
   waitForSearchResultsSettled,
 } from './helpers';
@@ -161,6 +162,7 @@ test.describe('v2 mobile map view at 390px', () => {
 
   async function tapPin(page: Page, selector: Locator) {
     await restingView(page);
+    await waitForMapReady(page);
     const count = await selector.count();
     for (let index = 0; index < count; index++) {
       const box = await selector.nth(index).boundingBox();

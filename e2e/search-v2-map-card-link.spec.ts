@@ -12,6 +12,7 @@ import {
   isV2SearchEnabled,
   LOCALE,
   restingView,
+  waitForMapReady,
   test,
   waitForMapPinsLoaded,
   waitForSearchResultsSettled,
@@ -349,6 +350,7 @@ test.describe('v2 map and cards: hover, click, bare map (walk 4)', () => {
   }) => {
     await openResults(page);
     await restingView(page);
+    await waitForMapReady(page);
     const pin = await pinOnScreen(page, pins(page), 0);
     const box = (await pin.boundingBox())!;
     await page.mouse.click(box.x + box.width / 2 + 6, box.y + box.height / 2);

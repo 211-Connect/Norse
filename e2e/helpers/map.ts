@@ -231,6 +231,16 @@ export async function restingView(page: Page) {
   return last;
 }
 
+/** Waits until the map has loaded, framed its view and attached the pins' click handlers. */
+export async function waitForMapReady(page: Page) {
+  await expect(
+    getSearchMap(page),
+    'the map is ready for pin clicks',
+  ).toHaveAttribute('data-map-ready', 'true', {
+    timeout: ASYNC_UI_TIMEOUT_MS,
+  });
+}
+
 /** On a phone, switches the results to the Map tab; on a wide screen, does nothing. */
 export async function showMapTab(page: Page) {
   if (page.viewportSize()!.width >= 768) return;
