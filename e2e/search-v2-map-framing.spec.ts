@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 import {
   FRAME_RESULT_COUNT,
@@ -250,6 +250,126 @@ for (const viewport of VIEWPORTS) {
       await expect(recenter).toBeHidden();
       await page.waitForTimeout(1500);
       expectSameBounds(await boundsOf(page), frame);
+    });
+  });
+}
+
+const WALK_PERSON: [number, number] = [-122.297067, 47.677752];
+const WALK_SEARCH = {
+  query_type: 'hybrid',
+  location:
+    '2800 Northeast 68th Street, Seattle, Washington 98115, United States',
+  coords: WALK_PERSON.join(),
+  sllc: '1',
+  distance: '2',
+};
+const BIG_MOVE_SHARE = 0.08;
+const RECENTER_WAIT_MS = 1800;
+const LOADING_DELAY_MS = 2500;
+const LOADING_SHOWN_MS = 1500;
+
+const centerOf = (bounds: number[]) => [
+  (bounds[0] + bounds[2]) / 2,
+  (bounds[1] + bounds[3]) / 2,
+];
+
+async function farthestCard(page: Page, frame: number[]) {
+  const cards = page.locator('[data-search-result] [id]:visible');
+  const [frameLng, frameLat] = centerOf(frame);
+  let best = { index: 0, distance: -1 };
+  for (let index = 0; index < FRAME_RESULT_COUNT; index++) {
+    await cards.nth(index).hover();
+    await page.waitForTimeout(150);
+    const place = await getSearchMap(page).getAttribute('data-linked-place');
+    if (!place) continue;
+    const [lng, lat] = place.split(',').map(Number);
+    const distance = Math.hypot(lng - frameLng, lat - frameLat);
+    if (distance > best.distance) best = { index, distance };
+  }
+  return cards.nth(best.index);
+}
+
+async function openCardOf(card: Locator) {
+  await card.scrollIntoViewIfNeeded();
+  const box = (await card.boundingBox())!;
+  await card.click({ position: { x: box.width - 6, y: box.height / 2 } });
+}
+
+for (const viewport of VIEWPORTS) {
+  test.describe(`v2 map follows the results at ${viewport.width}px`, () => {
+    test.use({ viewport });
+
+    test('a card click keeps the searched place in view and Recenter returns to the start view (a phone shows the start view again)', async ({
+      page,
+    }) => {
+      await openMap(page, WALK_SEARCH);
+      await settledMap(page);
+      const frame = await boundsOf(page);
+      const recenter = page.getByTestId('map-recenter');
+      await expect(recenter).toBeHidden();
+
+      if (viewport.width < 768) {
+        await page
+          .getByTestId('results-view-toggle')
+          .getByRole('button', { name: 'List' })
+          .click();
+      }
+      const card = await farthestCard(page, frame);
+      await openCardOf(card);
+      if (viewport.width < 768) {
+        await page
+          .getByTestId('results-view-toggle')
+          .getByRole('button', { name: 'Map' })
+          .click();
+      }
+      await page.waitForTimeout(RECENTER_WAIT_MS);
+
+      const moved = await boundsOf(page);
+      expect(WALK_PERSON[0]).toBeGreaterThan(moved[0]);
+      expect(WALK_PERSON[0]).toBeLessThan(moved[2]);
+      expect(WALK_PERSON[1]).toBeGreaterThan(moved[1]);
+      expect(WALK_PERSON[1]).toBeLessThan(moved[3]);
+
+      if (viewport.width < 768) {
+        await expect(recenter).toBeHidden();
+        return;
+      }
+      const [fromLng, fromLat] = centerOf(frame);
+      const [toLng, toLat] = centerOf(moved);
+      const isBigMove =
+        Math.abs(toLng - fromLng) > (frame[2] - frame[0]) * BIG_MOVE_SHARE ||
+        Math.abs(toLat - fromLat) > (frame[3] - frame[1]) * BIG_MOVE_SHARE;
+      expect(isBigMove, 'the farthest card moves the map').toBe(true);
+      await expect(recenter).toBeVisible();
+      await recenter.click();
+      await expect(recenter).toBeHidden();
+      await page.waitForTimeout(RECENTER_WAIT_MS);
+      expectSameBounds(await boundsOf(page), frame);
+    });
+
+    test('the map says it is updating while new results load', async ({
+      page,
+    }) => {
+      await openMap(page, WALK_SEARCH);
+      await settledMap(page);
+      const loading = page.getByTestId('map-results-loading');
+      await expect(loading).toHaveAttribute('data-shown', 'false');
+
+      await page.route('**/api/v2-search?*', async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, LOADING_DELAY_MS));
+        await route.continue();
+      });
+      await page.evaluate(() => {
+        const next = new URL(window.location.href);
+        next.searchParams.set('query', 'shelter');
+        window.history.pushState(null, '', next.href);
+      });
+      await expect(loading).toHaveAttribute('data-shown', 'true', {
+        timeout: LOADING_SHOWN_MS,
+      });
+      await expect(loading).toHaveAttribute('data-shown', 'false', {
+        timeout: UI_SHELL_TIMEOUT_MS,
+      });
     });
   });
 }

@@ -280,6 +280,7 @@ export function Map({
   const [sizeTick, setSizeTick] = useState(0);
   const isGated = frameKey !== undefined;
   const isHidden = isGated && !isWaitOver && !(isFramed && hasBeenReady);
+  const isRefreshing = isGated && !frameReady && !isHidden;
   // Ungated, an area frames the view, not the results. A gated map frames its
   // top results with the area's outline; a radius outline is only drawn.
   const framedArea =
@@ -944,9 +945,8 @@ export function Map({
         if (!frame || !map.style) return;
 
         const camera = map.cameraForBounds(frame.bounds, frame.options);
-        const isCardMove = Boolean(
-          cardRestoreRef.current || restoringOriginRef.current,
-        );
+        const isRestoring = Boolean(restoringOriginRef.current);
+        const isCardMove = Boolean(cardRestoreRef.current) && !isRestoring;
         if (!camera?.center || camera.zoom === undefined) return;
 
         const home = map.project(camera.center);
@@ -954,11 +954,15 @@ export function Map({
         const isMoved =
           Math.abs(map.getZoom() - camera.zoom) > OFF_FRAME_ZOOM ||
           Math.hypot(home.x - here.x, home.y - here.y) > OFF_FRAME_PX;
-        setOffFrame(userInteractedRef.current && !isCardMove && isMoved);
+        setOffFrame(
+          (userInteractedRef.current || isCardMove) && !isRestoring && isMoved,
+        );
       });
     map.on('moveend', check);
+    map.on('resize', check);
     return () => {
       map.off('moveend', check);
+      map.off('resize', check);
     };
   }, [isMapLoaded]);
 
@@ -1061,15 +1065,24 @@ export function Map({
         };
       }
       const target = point.coordinates as [number, number];
-      const camera = map.cameraForBounds(new LngLatBounds(target, target), {
+      const shown = new LngLatBounds(target, target);
+      for (const place of [searchLocation, usersLocation, framePerson]) {
+        if (isValidCoordinate(place)) shown.extend(place as [number, number]);
+      }
+      const outline = searchReach ?? searchArea;
+      const normalized =
+        outline && normalizeServiceArea(structuredClone(outline));
+      const extent = normalized && getBoundsFromServiceArea(normalized);
+      if (extent) shown.extend(extent);
+      const camera = map.cameraForBounds(shown, {
         padding: framePadding(),
         maxZoom: map.getZoom(),
       });
       if (camera?.center) {
         map.easeTo({
           center: camera.center,
-          zoom: map.getZoom(),
-          duration: moveDuration(camera.center, map.getZoom()),
+          zoom: camera.zoom ?? map.getZoom(),
+          duration: moveDuration(camera.center, camera.zoom),
         });
       }
       return;
@@ -1464,6 +1477,21 @@ export function Map({
               <Loader2 aria-hidden className="size-10 animate-spin" />
               {isAreaVeilShown &&
                 t('map.loading_area', { defaultValue: 'Loading area…' })}
+            </span>
+          </div>
+          <div
+            data-testid="map-results-loading"
+            data-shown={isRefreshing}
+            aria-hidden={!isRefreshing}
+            className={cn(
+              'bg-card/95 text-card-foreground pointer-events-none absolute top-2 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full border px-3 py-1 text-sm font-medium shadow-sm transition-opacity duration-200 print:hidden',
+              isRefreshing ? 'opacity-100 delay-150' : 'opacity-0',
+            )}
+          >
+            <Loader2 aria-hidden className="size-4 animate-spin" />
+            <span role="status">
+              {isRefreshing &&
+                t('map.loading_results', { defaultValue: 'Updating map…' })}
             </span>
           </div>
           <div
