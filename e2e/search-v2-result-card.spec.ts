@@ -56,9 +56,8 @@ for (const width of [390, 1280]) {
       const background = await rank.evaluate(
         (node) => getComputedStyle(node).backgroundColor,
       );
-      const alpha = Number(
-        /(?:\/\s*|,\s*)([\d.]+%?)\s*\)$/.exec(background)?.[1] ?? 1,
-      );
+      const raw = /(?:\/\s*|,\s*)([\d.]+)(%?)\s*\)$/.exec(background);
+      const alpha = raw ? Number(raw[1]) / (raw[2] ? 100 : 1) : 1;
       expect(alpha).toBeLessThan(0.5);
     });
 
@@ -96,8 +95,7 @@ for (const width of [390, 1280]) {
       const tools = page.getByTestId('toolbar-tools');
       const pill = page
         .getByTestId('results-bar')
-        .getByRole('button', { name: /filter/i })
-        .first();
+        .getByTestId('toolbar-filter');
       for (const button of [
         tools.getByRole('button', { name: /^print/i }),
         tools.getByTestId('share-btn'),
