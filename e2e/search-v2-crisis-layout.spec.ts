@@ -55,11 +55,6 @@ const CLEAR_DANGER_TEXTS = [
   'crisis',
 ];
 
-const KNOWN_FAILURES: Record<string, string> = {
-  'the need question sits under the crisis card at 390px':
-    'on a phone the need question sits above the crisis card and pushes 911 and 988 down',
-};
-
 type Hit = {
   _id: string;
   _source: { service_at_location_id?: string | null };
@@ -426,12 +421,12 @@ for (const viewport of [
       await firstNormal.click({ trial: true });
     });
 
-    const underCard = `the need question sits under the crisis card at ${viewport.width}px`;
-    test(underCard, async ({ page }) => {
+    test(`the need question sits under the crisis card at ${viewport.width}px`, async ({
+      page,
+    }) => {
       const answer = await openResults(page, CLEAR_DANGER, PLACE);
       await expectCrisisCard(page, answer);
       await expectNextQuestion(page, answer);
-      test.fail(underCard in KNOWN_FAILURES, KNOWN_FAILURES[underCard]);
       await expectAbove(crisisCard(page), needQuestion(page));
     });
 
