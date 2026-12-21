@@ -11,8 +11,7 @@ export function useSavedResourceIds(): ReadonlySet<string> {
   const { localFavoriteIds } = useLocalFavorites();
   const unauthenticated = session.status === 'unauthenticated';
 
-  return useMemo(
-    () => new Set(unauthenticated ? localFavoriteIds : []),
-    [unauthenticated, localFavoriteIds],
-  );
+  const content = unauthenticated ? JSON.stringify(localFavoriteIds) : '[]';
+
+  return useMemo(() => new Set<string>(JSON.parse(content)), [content]);
 }

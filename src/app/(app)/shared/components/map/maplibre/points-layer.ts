@@ -8,7 +8,12 @@ import {
 
 import { isValidCoordinate } from '@/utils/isValidCoordinate';
 
-import { type MarkerDef, toPlaceKey, toPlacesSignature } from '../map-shared';
+import {
+  type MarkerDef,
+  toPlaceKey,
+  toPlacesSignature,
+  toSavedSignature,
+} from '../map-shared';
 
 /** Every location of the search, light. Uploaded once per search, not per page. */
 const ALL_SOURCE_ID = 'result-points';
@@ -458,7 +463,7 @@ export const setPointsData = (map: MapLibreMap, points: MarkerDef[]) => {
     'list',
   );
   const allSource = map.getSource<GeoJSONSource>(ALL_SOURCE_ID);
-  const signature = toPlacesSignature(points);
+  const signature = `${toPlacesSignature(points)}|${toSavedSignature(points)}`;
 
   places.set(
     map,
@@ -478,6 +483,7 @@ export const setPointsData = (map: MapLibreMap, points: MarkerDef[]) => {
   );
 
   if (allSource) {
+    refreshActive(map);
     if (uploaded.get(map) !== signature) {
       allSource.setData(toFeatureCollection(points, 'subtle'));
       uploaded.set(map, signature);
@@ -586,6 +592,22 @@ const drawActive = (map: MapLibreMap, next: ActiveState) => {
   map
     .getSource<GeoJSONSource>(ACTIVE_SOURCE_ID)
     ?.setData({ type: 'FeatureCollection', features });
+};
+
+/** Redraws the active circles from the places as they are now, so a saved heart is not covered. */
+const refreshActive = (map: MapLibreMap) => {
+  const current = active.get(map);
+  if (!current || !map.style) return;
+
+  const fresh = (state?: ActivePlace) => {
+    const place = state && places.get(map)?.get(state.key);
+    return place && state ? { ...place, key: state.key } : undefined;
+  };
+  drawActive(map, {
+    hovered: fresh(current.hovered),
+    selected: fresh(current.selected),
+    linked: fresh(current.linked),
+  });
 };
 
 /**
