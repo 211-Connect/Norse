@@ -381,8 +381,8 @@ for (const viewport of VIEWPORTS) {
         const outline = watchOutline(page);
         await openMap(page, params);
         await settledMap(page);
-        const frame = await boundsOf(page);
         const extent = await framedExtent(page, person, outline);
+        const frame = await boundsOf(page);
         const recenter = page.getByTestId('map-recenter');
         await expect(recenter).toBeHidden();
 
