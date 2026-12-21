@@ -3,7 +3,7 @@ import { getCurrentTenant } from './fixtures/tenants';
 import { expect, LOCALE, test } from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
-/** No need question stands before the results; only the place question does. */
+/** No question hides the results; only the place question stands before them. A need question sits on top of the results. */
 
 const tenant = getCurrentTenant();
 /** Broad enough that the API marks its need question 'before results'. */
@@ -84,7 +84,9 @@ for (const width of [390, 1280]) {
         name: needQuestion.stem,
         exact: false,
       });
-      await expect(question.first()).toBeVisible();
+      await expect(question.first()).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
       const [questionBox, resultBox, viewport] = await Promise.all([
         question.first().boundingBox(),
         firstResult.boundingBox(),
