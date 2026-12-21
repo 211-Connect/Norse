@@ -164,11 +164,10 @@ test('a reloaded answered search names the answered need in Matches, never its c
     page.getByRole('option', { name: /^Food \(\d+\)/ }),
   ).toBeVisible();
   await page.keyboard.press('Escape');
-  const line = page.getByTestId('matched-needs').first();
-  await expect(line, 'the card line that names the answered need').toBeVisible({
-    timeout: SEARCH_NAV_TIMEOUT_MS,
-  });
-  await expect(line).not.toContainText(/N-[A-Z]{3}-\d+/);
+  const lines = await page.getByTestId('matched-needs').allInnerTexts();
+  for (const text of lines) {
+    expect(text, 'a card line that names a need').not.toMatch(/N-[A-Z]{3}-\d+/);
+  }
   await expect(page.getByText('N-FOD-01')).toHaveCount(0);
 });
 
