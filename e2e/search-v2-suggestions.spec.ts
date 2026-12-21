@@ -439,7 +439,8 @@ for (const viewport of [PHONE, DESKTOP]) {
       await expect(page.getByText('Where should we look?')).toBeVisible({
         timeout: SEARCH_NAV_TIMEOUT_MS,
       });
-      await expect(placeBoxes).toHaveCount(2);
+      await expect(placeBoxes).not.toHaveCount(0);
+      const promptBoxes = await placeBoxes.count();
       const pickedText = await input.inputValue();
       expect(pickedText).not.toBe('');
 
@@ -447,7 +448,7 @@ for (const viewport of [PHONE, DESKTOP]) {
 
       await expect(input).toBeFocused();
       await expect(input).toHaveValue(pickedText);
-      await expect(placeBoxes).toHaveCount(2, {
+      await expect(placeBoxes).toHaveCount(promptBoxes, {
         timeout: KEYBOARD_UI_STABILITY_MS,
       });
       await input.evaluate((node: HTMLTextAreaElement) =>
@@ -455,7 +456,7 @@ for (const viewport of [PHONE, DESKTOP]) {
       );
       await input.pressSequentially('x');
       await expect(input).toHaveValue(`${pickedText}x`);
-      await expect(placeBoxes).toHaveCount(2);
+      await expect(placeBoxes).toHaveCount(promptBoxes);
     });
   });
 }

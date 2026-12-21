@@ -525,7 +525,7 @@ export function SearchInlineBox({
               className="bg-primary text-primary-foreground absolute right-1.5 bottom-[7px] flex size-5 items-center justify-center rounded-full md:hidden"
               aria-hidden="true"
             >
-              <ArrowUp className="size-3" />
+              <ArrowUp size={SETTLED_ICON_PX} className="size-3" />
             </span>
           </button>
           {searchAside && <div className="md:hidden">{searchAside}</div>}
