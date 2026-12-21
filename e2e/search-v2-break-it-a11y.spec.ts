@@ -5,6 +5,7 @@ import { baseURL } from '../playwright.config';
 import {
   expect,
   expectKnownProductFault,
+  isLocationRequired,
   isV2SearchEnabled,
   LOCALE,
   sitePath,
@@ -227,6 +228,10 @@ for (const viewport of [PHONE, DESKTOP]) {
       page,
     }) => {
       test.skip(!isV2SearchEnabled(), 'v2 search is off on this site');
+      test.skip(
+        !isLocationRequired(),
+        'only a site that requires a place shows the place step',
+      );
       await page.goto(url('search?query=housing'));
       await expect(page.getByTestId('results-place-step')).toBeVisible({
         timeout: SEARCH_NAV_TIMEOUT_MS,
