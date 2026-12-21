@@ -118,6 +118,11 @@ export type TenantFixture = {
    */
   directResourceId?: string;
   /**
+   * Set where a test cannot end a sign-in from the browser, with the reason.
+   * The expired sign-in test in `favorites.spec.ts` skips with that text.
+   */
+  cannotEndSignIn?: string;
+  /**
    * Whether organization search (`enableOrganizationSearch`) is enabled,
    * per environment - same shape as `aiSearchEnabled`. Defaults to `false`
    * for every tenant/environment until a tenant actually opts in.
@@ -245,6 +250,8 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
       clarify: 'shelter or transport or food',
     },
     hasFacets: true,
+    cannotEndSignIn:
+      'WA: the browser holds no Keycloak SSO cookie, so logout ends no server session and the refresh token stays valid',
     directResourceId: '01fc1648-60db-59d0-b5fc-ba5027767fb1',
     organizationSearchEnabled: { dev: true, prod: true },
     // No city: WA has `showOrganizationLocationBadge` off, so the badge test
