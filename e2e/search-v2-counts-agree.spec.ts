@@ -141,7 +141,7 @@ async function toggleCounts(page: Page) {
   const texts = await page
     .getByTestId('fold-locations')
     .evaluateAll((nodes) => nodes.map((node) => node.textContent ?? ''));
-  return texts.map((text) => numberOf(text));
+  return texts.map((text) => Number(text.match(/\d+/)?.[0] ?? Number.NaN));
 }
 
 async function showPins(page: Page, width: number) {
@@ -228,6 +228,7 @@ for (const viewport of VIEWPORTS) {
         const located = whole.hits.filter(
           (hit) => hit._source.location?.point,
         ).length;
+        expect(located, 'the search has located locations').toBeGreaterThan(0);
         expect(
           await pinTargetCount(page),
           'map pins equal the located locations of the list',
@@ -267,9 +268,9 @@ test.describe('the pins endpoint and the search API count the same locations', (
       expect(pins, 'the pins endpoint returns pins').toBeGreaterThan(0);
       if (pinned) {
         expect(
-          pins === located,
-          `Norse-API /v2/search/pins and /v2/search differ today; fix step ${FIX_STEP}. When this fails the counts match: rename the test and remove this pin`,
-        ).toBe(false);
+          pins !== located && Math.abs(pins - located) <= located * 0.15,
+          `Norse-API /v2/search/pins and /v2/search differ by a few locations today (pins ${pins}, located ${located}); fix step ${FIX_STEP}. When this fails the counts match or the gap is large: rename the test and remove this pin`,
+        ).toBe(true);
       } else {
         expect(pins, 'pins').toBe(located);
       }
@@ -295,9 +296,13 @@ test.describe('the total does not depend on the page size', () => {
       expect(small.hits.length, 'the small page is cut').toBe(SMALL_PAGE);
       if (pinned) {
         expect(
-          small.total === whole.total,
-          `the total of a ${SMALL_PAGE}-hit page and of the whole search differ today; fix step ${FIX_STEP}. When this fails the totals match: rename the test and remove this pin`,
-        ).toBe(false);
+          small.total,
+          `the total of a ${SMALL_PAGE}-hit page is lower than the total of the whole search today; fix step ${FIX_STEP}. When this fails the totals match: rename the test and remove this pin`,
+        ).toBeLessThan(whole.total);
+        expect(
+          small.total,
+          'the small total is still near the whole total',
+        ).toBeGreaterThan(whole.total * 0.85);
       } else {
         expect(small.total, 'total of the small page').toBe(whole.total);
       }
