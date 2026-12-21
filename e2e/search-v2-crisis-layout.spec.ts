@@ -3,6 +3,7 @@ import type { APIRequestContext, Locator, Page } from '@playwright/test';
 import { baseURL } from '../playwright.config';
 import { getCurrentTenant } from './fixtures/tenants';
 import {
+  answerPlaceQuestionIfRequired,
   expect,
   expectPageUrl,
   expectWalkStateKept,
@@ -11,6 +12,7 @@ import {
   isV2SearchEnabled,
   LOCALE,
   newBypassContext,
+  placeIfRequired,
   siteUrl,
   test,
   waitForSearchResultsSettled,
@@ -246,6 +248,7 @@ async function searchFromHome(page: Page, text: string): Promise<Answer> {
       timeout: ASYNC_UI_TIMEOUT_MS,
     });
   }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
+  await answerPlaceQuestionIfRequired(page);
   return answerOnPage(page);
 }
 
@@ -604,7 +607,7 @@ test.describe('on every v2 site', () => {
     test(`"${text}" shows no crisis card and no danger question`, async ({
       page,
     }) => {
-      const answer = await openResults(page, text);
+      const answer = await openResults(page, text, placeIfRequired(PLACE));
       expect(bandOf(answer), 'the API reads no danger').toBe('none');
       await waitForSearchResultsSettled(page);
       await expectNextQuestion(page, answer);

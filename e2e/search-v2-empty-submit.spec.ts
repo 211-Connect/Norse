@@ -6,7 +6,13 @@ import {
   getLandingPagesFixtureForCurrentTenant,
   type PointPick,
 } from './fixtures/tenants';
-import { expect, isV2SearchEnabled, LOCALE, test } from './helpers';
+import {
+  answerPlaceQuestionIfRequired,
+  expect,
+  isV2SearchEnabled,
+  LOCALE,
+  test,
+} from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 /** Skips for tenants without the v2 landing page. */
@@ -27,6 +33,7 @@ for (const width of [390, 1280]) {
       test.skip(!(await input.isVisible()), 'no v2 landing');
       await expect(input).toHaveValue('');
       await page.getByTestId('landing-submit').click();
+      await answerPlaceQuestionIfRequired(page);
       await page.waitForURL(/\/search(\?|$)/, {
         timeout: SEARCH_NAV_TIMEOUT_MS,
       });
@@ -46,6 +53,7 @@ async function openEmptyResults(page: Page) {
   await page.goto(new URL(`${LOCALE}/search`, base).href, {
     waitUntil: 'domcontentloaded',
   });
+  await answerPlaceQuestionIfRequired(page);
   const input = page.getByTestId('search-inline-input');
   await expect(input).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
   await expect(input).toHaveValue('');

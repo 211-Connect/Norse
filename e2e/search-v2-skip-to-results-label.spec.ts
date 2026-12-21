@@ -32,6 +32,10 @@ for (const width of [390, 1280]) {
     test('one label, goes straight to results, location is not asked again', async ({
       page,
     }) => {
+      test.skip(
+        isLocationRequiredLive(),
+        'a site that requires a place has no Skip to results: the test below checks that',
+      );
       await openFind(page, 'food and rent');
       await expect(locationHeading(page)).toBeVisible({
         timeout: SEARCH_NAV_TIMEOUT_MS,

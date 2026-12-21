@@ -3,9 +3,11 @@ import type { Locator, Page } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
 import {
+  answerPlaceQuestionIfRequired,
   expect,
   expectKnownProductFault,
   isLocationRequired,
+  isLocationRequiredLive,
   isV2SearchEnabled,
   LOCALE,
   sitePath,
@@ -719,11 +721,15 @@ test.describe('9.4 keyboard only', () => {
       })
       .toBe('food');
     const guide = page.getByTestId('search-dialog');
-    const skip = guide.getByRole('button', { name: /skip to results/i });
-    await expect(skip).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
-    await tabTo(page, skip);
-    await expectFocusRing(skip, 'Skip to results');
-    await page.keyboard.press('Enter');
+    if (isLocationRequiredLive()) {
+      await answerPlaceQuestionIfRequired(page);
+    } else {
+      const skip = guide.getByRole('button', { name: /skip to results/i });
+      await expect(skip).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      await tabTo(page, skip);
+      await expectFocusRing(skip, 'Skip to results');
+      await page.keyboard.press('Enter');
+    }
     await expect(guide).toBeHidden({ timeout: SEARCH_NAV_TIMEOUT_MS });
     await expect(page.getByTestId('resource-link').first()).toBeVisible({
       timeout: SEARCH_NAV_TIMEOUT_MS,

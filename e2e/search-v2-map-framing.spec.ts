@@ -14,6 +14,7 @@ import {
   getSearchMapBounds,
   getSearchMapView,
   getSharedListMapPoints,
+  isLocationRequiredLive,
   isPlaceInMapView,
   isV2SearchEnabled,
   LOCALE,
@@ -145,6 +146,10 @@ for (const viewport of VIEWPORTS) {
     ];
     for (const [name, params] of views) {
       test(`the first load ${name} shows one frame`, async ({ page }) => {
+        test.skip(
+          name === 'without a location' && isLocationRequiredLive(),
+          'a site that requires a place shows no map before a place is set',
+        );
         await recordFrames(page);
         await openMap(page, params);
         await page.waitForTimeout(8000);
