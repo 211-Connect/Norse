@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 import { baseURL } from '../playwright.config';
 import {
   expect,
+  isLocationRequired,
   isV2SearchEnabled,
   LOCALE,
   locationField,
@@ -37,6 +38,10 @@ for (const width of [390, 1280]) {
       await expect(page.getByText('Not now', { exact: true })).toHaveCount(0);
       await expect(page.getByText('Skip question')).toHaveCount(0);
       const skip = page.getByTestId('guide-see-results');
+      if (isLocationRequired()) {
+        await expect(skip).toHaveCount(0);
+        return;
+      }
       await expect(skip).toHaveText('Skip to results');
       await skip.click();
       await page.waitForURL(/\/search\?.*asked=location/, {

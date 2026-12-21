@@ -168,6 +168,11 @@ for (const viewport of [DESKTOP, PHONE]) {
       await expect(
         page.locator(`[data-question="${firstId}"]`).filter({ visible: true }),
       ).toHaveCount(0, { timeout: SEARCH_NAV_TIMEOUT_MS });
+      await expect
+        .poll(() => new URL(page.url()).searchParams.get('query'), {
+          timeout: SEARCH_NAV_TIMEOUT_MS,
+        })
+        .toContain('transport to appointments');
       await page.goBack();
       await expect(question(page)).toHaveAttribute('data-question', firstId!, {
         timeout: SEARCH_NAV_TIMEOUT_MS,
