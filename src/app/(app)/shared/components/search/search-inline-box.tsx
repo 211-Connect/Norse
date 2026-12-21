@@ -22,7 +22,9 @@ import {
   blocksResultsWithoutLocation,
   canSubmitSearch,
   hasSavedLocation,
+  runsEmptySearch,
 } from '@/app/(app)/features/search/v2/guide-rules';
+import { v2QueryText } from '@/app/(app)/features/search/utils/v2-query-text';
 import {
   CLEAR_LOCATION_CHANGES,
   emptyPlaceEnter,
@@ -329,6 +331,7 @@ export function SearchInlineBox({
     value: searchTerm,
     onChange,
     busy: isBusy || isPending,
+    mounted: searchOpened,
     onPick: (option) => {
       closeSearch();
       void track({ query: option.value, queryType: option.queryType });
@@ -345,7 +348,10 @@ export function SearchInlineBox({
 
   const submit = async (typed = false) => {
     const query = searchTerm.trim();
-    if (!query && !typed) return;
+    const pageHasQuery = Boolean(v2QueryText(params ?? new URLSearchParams()));
+    if (!query && !runsEmptySearch({ typed, pageHasQuery })) {
+      return;
+    }
     const search = JSON.stringify([query, searchLocation]);
     const alreadySubmitted = submitted.current === search;
     if (!canSubmitSearch({ alreadySubmitted, isBusy })) {

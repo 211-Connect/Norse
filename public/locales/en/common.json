@@ -438,6 +438,7 @@
   "v2_show_more": "Show more",
   "v2_show_more_count": "Show more ({{count}})",
   "v2_none_of_these": "None of these",
+  "v2_more_answers": "+{{count}} more answers",
   "v2_view_list": "List",
   "v2_view_map": "Map",
   "v2_show_results_as": "Show results as"

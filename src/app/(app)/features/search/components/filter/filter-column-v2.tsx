@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 
@@ -9,18 +10,26 @@ import { AgeFilter } from './age-filter';
 import { Filters } from './filters';
 import { useFacetUiConfig } from './use-facet-ui-config';
 
+export function useHasFilterColumn() {
+  const { featureFlags } = useAppConfig();
+  const { filters } = useSearchResults();
+  return Object.keys(filters).length > 0 || Boolean(featureFlags.showAgeFilter);
+}
+
 export function FilterColumnV2() {
+  const { t } = useTranslation('page-search');
   const appConfig = useAppConfig();
   const { filters } = useSearchResults();
   const filterKeys = useMemo(() => Object.keys(filters), [filters]);
   const facetUiConfig = useFacetUiConfig(appConfig.search.facets);
   const showAgeFilter = appConfig.featureFlags.showAgeFilter;
-  if (filterKeys.length === 0 && !showAgeFilter) return null;
+  const hasFilterColumn = useHasFilterColumn();
+  if (!hasFilterColumn) return null;
   return (
     <aside
       className="hidden w-64 shrink-0 overflow-y-auto border-r bg-white px-3 min-[1400px]:block print:hidden"
       data-testid="filter-column"
-      aria-label="Filters"
+      aria-label={t('filters')}
     >
       {showAgeFilter && (
         <div className="pt-3">
