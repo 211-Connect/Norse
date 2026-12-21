@@ -111,8 +111,12 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
   const needLabels = useNeedLabels(data);
   const { needs, params } = useV2Url();
   const tabNames = useMemo(
-    () => new Map([...needLabels, ...NEED_TIER1_NAMES]),
-    [needLabels],
+    () =>
+      new Map([
+        ...needLabels,
+        ...[...NEED_TIER1_NAMES].filter(([code]) => !data?.need_names?.[code]),
+      ]),
+    [needLabels, data?.need_names],
   );
   const tabText = {
     all: tSearch('need_tabs_all', { defaultValue: 'All results' }),
