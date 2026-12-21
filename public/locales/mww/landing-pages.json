@@ -22,5 +22,10 @@
     "states": "Cov Xeev",
     "lowResults": "Peb nrhiav tsis tau {{topic}} hauv {{place}}, yog li peb tab tom qhia cov txiaj ntsig rau {{area}}.",
     "dismiss": "Kaw"
+  },
+  "search": {
+    "topicDescription": "Nrhiav {{topic}}: chaw nyob, sijhawm ua haujlwm thiab yuav ua li cas thiaj tau kev pab, los ntawm {{name}}.",
+    "results": "Cov txiaj ntsig tshawb nrhiav",
+    "resultsInPlace": "Cov txiaj ntsig tshawb nrhiav hauv {{location}}"
   }
 }

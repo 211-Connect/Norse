@@ -52,6 +52,10 @@ const renderPinCard = (cardId: string, onLeave: () => void) => (
   <PinCard key={cardId} cardId={cardId} onLeave={onLeave} />
 );
 
+const renderHoverCard = (cardId: string, onLeave: () => void) => (
+  <PinCard key={cardId} cardId={cardId} onLeave={onLeave} keepsList />
+);
+
 /** About 100 m: a searched point this close to the device is the device. */
 const SAME_PLACE_MILES = 0.062;
 
@@ -322,7 +326,10 @@ export function MapContainer({
             fitCentral={v2}
             isV2={v2}
             {...(v2 && { frameKey, frameReady, framePoints })}
-            {...(v2 && phoneView && { renderPinCard })}
+            {...(v2 && {
+              renderPinCard: phoneView ? renderPinCard : renderHoverCard,
+              pinCardOnHover: !phoneView,
+            })}
             {...(v2 && { onAddLocation })}
           />
           {((mapPoints && mapPoints.length > 0) ||

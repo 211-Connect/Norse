@@ -22,5 +22,10 @@
     "states": "Mga Estado",
     "lowResults": "Wala kaming nahanap na {{topic}} sa {{place}}, kaya ipinapakita namin ang mga resulta para sa {{area}}.",
     "dismiss": "Isara"
+  },
+  "search": {
+    "topicDescription": "Hanapin ang {{topic}}: mga address, oras at kung paano makakuha ng tulong, mula sa {{name}}.",
+    "results": "Mga resulta ng paghahanap",
+    "resultsInPlace": "Mga resulta ng paghahanap sa {{location}}"
   }
 }

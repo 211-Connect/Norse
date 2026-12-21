@@ -80,7 +80,7 @@ function FoldRow({
       className="bg-card flex flex-col gap-1 rounded-lg border p-3"
       data-testid="fold-row"
     >
-      <AddressComponent result={follower} />
+      <AddressComponent result={follower} virtualLabelOnly={false} />
       {miles !== undefined && (
         <p className="text-muted-foreground text-sm">
           {t('fold_miles', {

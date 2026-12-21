@@ -11,6 +11,7 @@ import {
 import { ArrowUp, Check, Info } from 'lucide-react';
 import {
   type ReactNode,
+  type WheelEvent,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -65,6 +66,7 @@ import {
   cardWording,
   goesAboveResults,
   type QuestionSlot,
+  questionSlotOf,
   BLOCKING_OPTION_LIMIT,
   canonicalType,
   countTone,
@@ -385,17 +387,56 @@ const PHONE_QUERY = '(max-width: 767.98px)';
 
 type PinBox = { top: number; left: number; width: number };
 
-function pinLineOf(element: HTMLElement) {
+function scrollerOf(element: HTMLElement) {
   for (let node = element.parentElement; node; node = node.parentElement) {
     const { overflowY } = getComputedStyle(node);
     if (
       /auto|scroll/.test(overflowY) &&
       node.scrollHeight > node.clientHeight
     ) {
-      return node.getBoundingClientRect().top;
+      return node;
     }
   }
-  return 0;
+  return null;
+}
+
+function pinLineOf(element: HTMLElement) {
+  return scrollerOf(element)?.getBoundingClientRect().top ?? 0;
+}
+
+const WHEEL_LINE_PX = 16;
+
+function wheelDistance(event: WheelEvent<HTMLElement>, scroller: HTMLElement) {
+  if (event.deltaMode === 1) return event.deltaY * WHEEL_LINE_PX;
+  if (event.deltaMode === 2) return event.deltaY * scroller.clientHeight;
+  return event.deltaY;
+}
+
+function scrollsInsideBar(event: WheelEvent<HTMLElement>) {
+  const bar = event.currentTarget;
+  for (
+    let node = event.target as HTMLElement | null;
+    node;
+    node = node.parentElement
+  ) {
+    if (
+      /auto|scroll/.test(getComputedStyle(node).overflowY) &&
+      node.scrollHeight > node.clientHeight
+    ) {
+      return true;
+    }
+    if (node === bar) return false;
+  }
+  return false;
+}
+
+function passWheelToList(
+  event: WheelEvent<HTMLElement>,
+  holder: HTMLElement | null,
+) {
+  if (!holder || event.ctrlKey || scrollsInsideBar(event)) return;
+  const scroller = scrollerOf(holder);
+  scroller?.scrollBy({ top: wheelDistance(event, scroller) });
 }
 
 function useQuestionPin(
@@ -492,7 +533,9 @@ function useQuestionPin(
   }, [pinned]);
 
   const style = pinned ? (box ?? { top: phoneLine }) : undefined;
-  return { holderRef, pinned, height, style, toggle };
+  const onWheel = (event: WheelEvent<HTMLElement>) =>
+    passWheelToList(event, holderRef.current);
+  return { holderRef, pinned, height, style, toggle, onWheel };
 }
 
 function useClippedInert() {
@@ -535,6 +578,16 @@ export function useFollowUpSafety() {
     if (urlQuery.current !== queryAtSubmit) return null;
     return followUpSafety(seen, isCrisis);
   };
+}
+
+function orderPicksFirst<T extends { label: string }>(
+  answers: T[],
+  picked: string[],
+): T[] {
+  return [...answers].sort(
+    (a, b) =>
+      Number(picked.includes(b.label)) - Number(picked.includes(a.label)),
+  );
 }
 
 const CRISIS_SIDE_BREAKPOINT = 768;
@@ -581,10 +634,11 @@ export function SearchRefineQuestion({
   const pin = useQuestionPin(collapsed, setCollapsed);
   const [openStripId, setOpenStripId] = useState<string>();
   const measured = wide !== undefined;
-  const inSlot = slot === 'above' ? wide === true : wide !== true;
-  const mine = !measured || inSlot;
+  const homeSlot = questionSlotOf(wide, view === 'high');
+  const mine = homeSlot === undefined || homeSlot === slot;
   const cssSlot =
-    !measured && (slot === 'above' ? 'max-md:hidden' : 'md:hidden');
+    homeSlot === undefined &&
+    (slot === 'above' ? 'max-md:hidden' : 'md:hidden');
   const mineRef = useRef(mine);
   mineRef.current = mine;
   const question: Question = v2
@@ -609,7 +663,7 @@ export function SearchRefineQuestion({
     shownIds.current.add(v2.id);
     trackQuestionShown(v2);
   }, [mine, measured, v2?.id, view, isPlaceholderData]);
-  const { picks, toggle } = useAnswerPicks(
+  const { picks, toggle, clear } = useAnswerPicks(
     question.id,
     preselectedLabels(question),
     refinePicksAtom,
@@ -623,6 +677,15 @@ export function SearchRefineQuestion({
     showAll,
     BLOCKING_OPTION_LIMIT,
   );
+  const allAnswers = visibleOptions(
+    { id: v2?.id, placement: v2?.placement },
+    question.answers.map((a) => ({ ...a, value: a.value ?? a.label })),
+    true,
+  ).shown;
+  const rowOrderKey = `${question.id}|${pin.pinned}|${collapsed}|${openStripId === question.id}`;
+  const rowOrderPicks = useRef({ key: rowOrderKey, labels: picks });
+  if (rowOrderPicks.current.key !== rowOrderKey)
+    rowOrderPicks.current = { key: rowOrderKey, labels: picks };
   const [noted, setNoted] = useState('');
   useEffect(() => {
     if (mine && !pin.pinned) setCollapsed(false);
@@ -686,6 +749,7 @@ export function SearchRefineQuestion({
 
   const submitOther = (text: string) => {
     setNoted('Thank you. We added that to your search.');
+    clear();
     setFlagged((prev) => [...prev, text]);
     moveFocus.current = true;
     const changes = otherChanges(
@@ -712,6 +776,7 @@ export function SearchRefineQuestion({
     if (!v2) return;
     setNoted('');
     moveFocus.current = true;
+    clear();
     writeAnswer(
       v2,
       labels.map((l) => valueOfLabel(v2, l)),
@@ -759,6 +824,7 @@ export function SearchRefineQuestion({
         <div
           className={cn(pin.pinned && [PINNED, 'px-2.5 py-1'])}
           style={pin.style}
+          onWheel={pin.pinned ? pin.onWheel : undefined}
           data-pinned={pin.pinned || undefined}
         >
           <EmergencyBox
@@ -806,9 +872,7 @@ export function SearchRefineQuestion({
     );
   }
 
-  const touched =
-    picks.length > 0 && !sameLabels(picks, preselectedLabels(question));
-  const showMore = (hiddenCount > 0 || foldsOther) && !touched && (
+  const showMore = (hiddenCount > 0 || foldsOther) && (
     <Button
       variant="link"
       type="button"
@@ -816,13 +880,21 @@ export function SearchRefineQuestion({
       data-testid="show-more-options"
       onClick={() => setShownAllId(question.id)}
     >
-      {hiddenCount > 0 ? `Show more (${hiddenCount})` : 'Show more'}
+      {hiddenCount > 0
+        ? t('v2_show_more_count', {
+            count: hiddenCount,
+            defaultValue: `Show more (${hiddenCount})`,
+          })
+        : t('v2_show_more', 'Show more')}
     </Button>
   );
 
   const strip = beside && !pin.pinned && openStripId !== question.id;
   const line = pin.pinned && collapsed;
   const closedForm = strip || line;
+  const rowAnswers = closedForm
+    ? orderPicksFirst(allAnswers, rowOrderPicks.current.labels)
+    : shownAnswers;
   const folded = collapsed && !pin.pinned && !wide;
   const expandable = beside || pin.pinned;
   const expanded = pin.pinned ? !collapsed : !strip;
@@ -852,6 +924,7 @@ export function SearchRefineQuestion({
       <div
         className={cn(pin.pinned && PINNED)}
         style={pin.style}
+        onWheel={pin.pinned ? pin.onWheel : undefined}
         data-pinned={pin.pinned || undefined}
       >
         <section
@@ -867,7 +940,6 @@ export function SearchRefineQuestion({
             pin.pinned && 'rounded-none border-0 py-1.5 shadow-none md:py-2',
             line && 'flex-row items-center md:gap-2',
             line && 'py-1 md:py-[7px]',
-            line && blocking && 'flex-wrap',
             closed && 'relative',
           )}
           data-type={type}
@@ -883,7 +955,6 @@ export function SearchRefineQuestion({
               !closed && 'relative',
               strip && 'mr-auto max-md:w-full',
               line && 'shrink-0 items-center',
-              line && blocking && 'basis-full',
             )}
           >
             {canGoBack && (
@@ -966,18 +1037,15 @@ export function SearchRefineQuestion({
                 className={cn(
                   'flex flex-col gap-2',
                   closedForm &&
-                    'relative h-11 min-w-0 flex-1 flex-row flex-wrap items-center overflow-hidden [&_button]:whitespace-nowrap',
-                  line && 'h-[34px]',
+                    'relative h-[2.875rem] min-w-0 flex-1 flex-row flex-wrap items-center overflow-hidden [&_button]:whitespace-nowrap',
+                  line && 'h-[2.125rem]',
                   line && 'max-md:[&_button]:text-sm',
                   !closedForm &&
                     'grid grid-cols-2 [&>:not([data-testid=option-card])]:col-span-2',
                   closedForm && '[&>*]:relative [&>*]:z-10',
                 )}
               >
-                {(line && question.id.startsWith('broaden:')
-                  ? question.answers
-                  : shownAnswers
-                ).map((option) => {
+                {rowAnswers.map((option) => {
                   const on = picks.includes(option.label);
                   return (
                     <OptionCard key={option.label} className={style.button}>
@@ -1034,18 +1102,26 @@ export function SearchRefineQuestion({
                       data-testid="refine-none"
                       onClick={() => answer([], 'none')}
                     >
-                      None of these
+                      {t('v2_none_of_these', 'None of these')}
                     </Button>
                   </div>
                 )}
               </div>
               {closedForm && clippedCount > 0 && (
-                <span
-                  className="shrink-0 text-sm font-semibold"
+                <button
+                  type="button"
+                  className={cn(
+                    'relative z-10 shrink-0 cursor-pointer rounded-lg border border-gray-300 bg-gray-100 px-2.5 text-sm font-semibold hover:bg-gray-200',
+                    line ? 'h-[2.125rem]' : 'h-[2.875rem]',
+                  )}
+                  aria-label={t('v2_more_answers', '+{{count}} more answers', {
+                    count: clippedCount,
+                  })}
                   data-testid="refine-more-count"
+                  onClick={toggleExpanded}
                 >
                   +{clippedCount}
-                </span>
+                </button>
               )}
             </div>
             <p className="text-sm empty:hidden" role="status">

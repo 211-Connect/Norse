@@ -9,6 +9,9 @@ import { useSearchResults } from '../context/search-results-context';
 import { tabTotalAtom } from '../v2/need-tab-state';
 import { useLoadedPages } from '../v2/use-loaded-pages';
 
+const formatTotal = (total: number, capped: boolean | undefined) =>
+  `${total.toLocaleString()}${capped ? '+' : ''}`;
+
 export function useResultRange() {
   const appConfig = useAppConfig();
   const {
@@ -40,7 +43,8 @@ export function useResultRange() {
     start: counterStart,
     end: counterEnd,
     total: resultTotal,
-    totalText: `${resultTotal.toLocaleString()}${isTotalCapped ? '+' : ''}`,
+    totalText: formatTotal(resultTotal, isTotalCapped),
+    allResultsText: formatTotal(serverTotal, serverCapped),
   };
 }
 
