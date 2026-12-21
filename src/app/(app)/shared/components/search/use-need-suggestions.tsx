@@ -52,7 +52,7 @@ export function useNeedSuggestions({
   const dismissed = dismissedFor === value;
   if (dismissedFor !== null && !dismissed) setDismissedFor(null);
   const [active, setActive] = useState(-1);
-  const activeIndex = active < flatOptions.length ? active : -1;
+  const activeIndex = mounted && active < flatOptions.length ? active : -1;
   const listOpen = mounted && flatOptions.length > 0 && !dismissed;
   const listId = `${inputId}-suggestions`;
   const optionId = (index: number) => `${listId}-option-${index}`;
