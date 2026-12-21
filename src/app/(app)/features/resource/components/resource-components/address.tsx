@@ -83,7 +83,9 @@ export function AddressComponent({
       singleLine={!searchDistance}
       withPadding={false}
       descriptionClassName={
-        (!address && isVirtual) || virtualV2 ? 'text-primary' : undefined
+        (!address && isVirtual && featureFlags.enableV2Api) || virtualV2
+          ? 'text-primary'
+          : undefined
       }
       onClick={() =>
         trackEvent(AnalyticsEvent.DirectionClick, AnalyticsTools.Umami, {

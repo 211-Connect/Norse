@@ -224,7 +224,8 @@
     "results_available_one": "{{count}} resultado disponible",
     "results_available_other": "{{count}} resultados disponibles",
     "no_results": "No hay resultados",
-    "loading": "Cargando sugerencias…"
+    "loading": "Cargando sugerencias…",
+    "show_more": "Mostrar más"
   },
   "auth_error": {
     "access_denied_title": "Acceso denegado",
@@ -440,6 +441,7 @@
   "v2_show_more": "Mostrar más",
   "v2_show_more_count": "Mostrar más ({{count}})",
   "v2_none_of_these": "Ninguna de estas",
+  "v2_more_answers": "+{{count}} respuestas más",
   "v2_view_list": "Lista",
   "v2_view_map": "Mapa",
   "v2_show_results_as": "Mostrar resultados como"
