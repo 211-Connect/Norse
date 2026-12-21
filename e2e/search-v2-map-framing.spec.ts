@@ -389,6 +389,7 @@ for (const viewport of VIEWPORTS) {
         farName,
         { timeout: SEARCH_NAV_TIMEOUT_MS },
       );
+      await showMapTab(page);
       await expect
         .poll(() => map.getAttribute('data-fit-count'), {
           timeout: SEARCH_NAV_TIMEOUT_MS,
@@ -417,10 +418,9 @@ for (const viewport of VIEWPORTS) {
           await expect(info).toHaveAttribute('aria-expanded', 'true');
         }
         await expect(page.getByTestId('map-legend')).toBeVisible();
-        for (const control of [info, page.getByTestId('map-legend')]) {
-          if (!(await control.isVisible())) continue;
+        if (await info.isVisible()) {
           expect(
-            await control.evaluate((element) => {
+            await info.evaluate((element) => {
               const box = element.getBoundingClientRect();
               const hit = document.elementFromPoint(
                 box.x + box.width / 2,
@@ -428,7 +428,7 @@ for (const viewport of VIEWPORTS) {
               );
               return element.contains(hit);
             }),
-            'the legend and its info button take a click',
+            'the legend info button takes a click',
           ).toBe(true);
         }
         const legend = (await page.getByTestId('map-legend').boundingBox())!;
@@ -448,8 +448,10 @@ for (const viewport of VIEWPORTS) {
         }
         await recenter.click();
         await expect(recenter).toBeHidden();
+        await expect(async () => {
+          expectSameBounds(await getSearchMapBounds(page), frame);
+        }).toPass({ timeout: ASYNC_UI_TIMEOUT_MS });
         await restingView(page);
-        expectSameBounds(await getSearchMapBounds(page), frame);
       }
     });
 

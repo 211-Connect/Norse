@@ -428,8 +428,11 @@ async function leaveSearchBox(page: Page) {
     for (let y = window.innerHeight - 8; y > 8; y -= 16) {
       for (let x = 4; x < window.innerWidth - 4; x += 16) {
         const hit = document.elementFromPoint(x, y);
-        if (hit && !hit.closest(interactive) && !hit.textContent?.trim())
-          return { x, y };
+        const ownText = [...(hit?.childNodes ?? [])].some(
+          (node) =>
+            node.nodeType === Node.TEXT_NODE && node.textContent?.trim(),
+        );
+        if (hit && !hit.closest(interactive) && !ownText) return { x, y };
       }
     }
     return null;

@@ -197,7 +197,6 @@ async function paramsAfter(page: Page, action: () => Promise<void>) {
 }
 
 async function tickFirstFilter(page: Page) {
-  await page.getByTestId('toolbar-filter').click();
   await openFilterGroups(page);
   await page.locator('button[role=checkbox]:visible').first().click();
 }
