@@ -472,6 +472,64 @@ for (const viewport of PIN_VIEWPORTS) {
       );
     });
 
+    test('the urgency answers sit whole inside the row that holds them, at rest and pinned', async ({
+      page,
+    }) => {
+      const url = new URL(searchUrl('food'));
+      url.searchParams.set('query_type', 'hybrid');
+      url.searchParams.set('needs', 'N-FOD-01');
+      url.searchParams.set(
+        'not_needed',
+        'N-FOD-06,N-FOD-04,N-FOD-03,N-FOD-02,N-FOD-05',
+      );
+      url.searchParams.set('urgency', 'U-1');
+      await page.goto(url.href, { waitUntil: 'domcontentloaded' });
+      await waitForSearchResultsSettled(page);
+      const bar = page
+        .getByTestId('search-refine-question')
+        .filter({ visible: true });
+      await expect(bar).toHaveAttribute('data-question', 'urgency_ask', {
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      const cutOff = () =>
+        bar.evaluate((el) => {
+          const shown = [
+            ...el.querySelectorAll<HTMLElement>('[data-testid="option-card"]'),
+          ].filter((card) => !card.closest('[inert]') && card.offsetParent);
+          return shown.map((card) => {
+            const box = card.getBoundingClientRect();
+            let node = card.parentElement;
+            while (
+              node &&
+              node !== el &&
+              getComputedStyle(node).overflowY === 'visible'
+            )
+              node = node.parentElement;
+            const frame =
+              node && node !== el ? node.getBoundingClientRect() : null;
+            return frame
+              ? Math.max(box.bottom - frame.bottom, frame.top - box.top)
+              : 0;
+          });
+        });
+      const atRest = await cutOff();
+      expect(atRest.length, 'answers shown at rest').toBeGreaterThan(0);
+      for (const overflow of atRest)
+        expect(
+          overflow,
+          'px an answer sticks out of its clipping row',
+        ).toBeLessThanOrEqual(0.5);
+      const pinned = await scrollUntilPinned(page);
+      await expect(pinned).toHaveAttribute('data-pinned', 'true');
+      const whenPinned = await cutOff();
+      expect(whenPinned.length, 'answers shown when pinned').toBeGreaterThan(0);
+      for (const overflow of whenPinned)
+        expect(
+          overflow,
+          'px an answer sticks out when pinned',
+        ).toBeLessThanOrEqual(0.5);
+    });
+
     test('the last result is fully visible below the question', async ({
       page,
     }) => {
