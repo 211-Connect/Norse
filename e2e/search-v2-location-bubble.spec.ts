@@ -74,7 +74,7 @@ async function openMap(page: Page) {
   await waitForMapToRest(page);
 }
 
-async function bareSpot(page: Page) {
+async function bareSpots(page: Page) {
   const spots = await getSearchMap(page).evaluate((map, gap) => {
     const box = map.getBoundingClientRect();
     const circles = [...map.querySelectorAll('[data-testid="map-point"]')].map(
@@ -95,7 +95,11 @@ async function bareSpot(page: Page) {
     return free;
   }, BARE_SPOT_GAP_PX);
   expect(spots.length, 'bare map spots').toBeGreaterThan(0);
-  return spots[0];
+  return spots;
+}
+
+async function bareSpot(page: Page) {
+  return (await bareSpots(page))[0];
 }
 
 for (const viewport of VIEWPORTS) {
@@ -195,6 +199,100 @@ for (const viewport of VIEWPORTS) {
       await close.click();
       await expect(bubble).toHaveCount(0);
       expect(page.url()).toBe(before);
+    });
+  });
+}
+
+const GLIDE_WATCH_MS = 900;
+const MIN_GLIDE_FRAMES = 3;
+
+/** Every place the bubble's dot is drawn from now on, one per animation frame. */
+async function watchDot(page: Page) {
+  await page.evaluate((watchMs) => {
+    const seen: { x: number; y: number }[] = [];
+    (window as any).__dotFrames = seen;
+    const end = performance.now() + watchMs;
+    const record = () => {
+      const dot = document.querySelector('[data-testid="location-dot"]');
+      if (dot) {
+        const { x, y } = dot.getBoundingClientRect();
+        seen.push({ x, y });
+      }
+      if (performance.now() < end) requestAnimationFrame(record);
+    };
+    requestAnimationFrame(record);
+  }, GLIDE_WATCH_MS);
+}
+
+const dotFrames = (page: Page) =>
+  page.evaluate(
+    () => (window as any).__dotFrames as { x: number; y: number }[],
+  );
+
+for (const viewport of VIEWPORTS) {
+  test.describe(`location bubble move and hover at ${viewport.width}px`, () => {
+    test.use({ viewport });
+
+    test('a second map click glides the bubble to the new spot, never jumps', async ({
+      page,
+    }) => {
+      await openMap(page);
+      const bubble = page.getByTestId('location-bubble');
+      const spots = await bareSpots(page);
+      const first = spots[0];
+      const second = spots[spots.length - 1];
+      expect(
+        Math.hypot(second.x - first.x, second.y - first.y),
+        'two far apart bare spots',
+      ).toBeGreaterThan(100);
+      await page.mouse.click(first.x, first.y);
+      await expect(bubble).toHaveCount(1);
+      await page.waitForTimeout(400);
+
+      await watchDot(page);
+      await page.mouse.click(second.x, second.y);
+      await page.waitForTimeout(GLIDE_WATCH_MS);
+      await expect(bubble).toHaveCount(1);
+
+      const frames = await dotFrames(page);
+      const total = Math.hypot(second.x - first.x, second.y - first.y);
+      const between = frames.filter((frame) => {
+        const travelled = Math.hypot(frame.x - first.x, frame.y - first.y);
+        const left = Math.hypot(frame.x - second.x, frame.y - second.y);
+        return travelled > total * 0.1 && left > total * 0.1;
+      });
+      expect(
+        between.length,
+        'frames between the two spots',
+      ).toBeGreaterThanOrEqual(MIN_GLIDE_FRAMES);
+      const last = frames[frames.length - 1];
+      expect(Math.hypot(last.x - second.x, last.y - second.y)).toBeLessThan(
+        total * 0.05,
+      );
+    });
+
+    test('the Add your location button and its x never turn transparent on hover', async ({
+      page,
+    }) => {
+      test.skip(viewport.width < 768, 'No hover on a phone');
+      await openMap(page);
+      const spot = await bareSpot(page);
+      await page.mouse.click(spot.x, spot.y);
+      for (const control of [
+        page.getByTestId('location-bubble'),
+        page.getByTestId('location-bubble-close'),
+      ]) {
+        await control.hover();
+        await page.waitForTimeout(300);
+        const alpha = await control.evaluate((element) => {
+          const color = getComputedStyle(element).backgroundColor;
+          const slash = color.match(/\/\s*([\d.]+)(%?)\s*\)$/);
+          if (slash) return Number(slash[1]) / (slash[2] ? 100 : 1);
+          const comma = color.match(/rgba\([^)]*,\s*([\d.]+)\)$/);
+          return comma ? Number(comma[1]) : 1;
+        });
+        expect(alpha).toBe(1);
+      }
     });
   });
 }

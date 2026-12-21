@@ -10,11 +10,16 @@ import { Button } from '../../ui/button';
 import { pointAt } from './points-layer';
 
 const AUTO_CLOSE_DELAY_MS = 5000;
+const GLIDE_MS = 280;
+
+const easeInOut = (t: number) =>
+  t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
 
 type Bubble = {
   coordinates: [number, number];
   element: HTMLDivElement;
   popup: Popup;
+  marker: Marker;
 };
 
 export function useLocationBubble(
@@ -26,22 +31,62 @@ export function useLocationBubble(
   const { t } = useTranslation('common');
   const [bubble, setBubble] = useState<Bubble | null>(null);
   const shownRef = useRef<Popup | null>(null);
+  const glideRef = useRef<{ frame: number; to: [number, number] } | null>(null);
   const isOffered = Boolean(onAdd);
+  const bubbleRef = useRef<Bubble | null>(null);
+  bubbleRef.current = bubble;
 
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !isMapLoaded || !isOffered) return;
 
-    const remove = () => shownRef.current?.remove();
+    const stopGlide = () => {
+      if (glideRef.current) cancelAnimationFrame(glideRef.current.frame);
+      glideRef.current = null;
+    };
+    const remove = () => {
+      stopGlide();
+      shownRef.current?.remove();
+    };
+    const glideTo = (current: Bubble, to: [number, number]) => {
+      stopGlide();
+      const from = map.project(current.popup.getLngLat());
+      const end = map.project(to);
+      const started = performance.now();
+      const step = (now: number) => {
+        const progress = Math.min(1, (now - started) / GLIDE_MS);
+        const eased = easeInOut(progress);
+        const place =
+          progress === 1
+            ? to
+            : map
+                .unproject([
+                  from.x + (end.x - from.x) * eased,
+                  from.y + (end.y - from.y) * eased,
+                ])
+                .toArray();
+        current.popup.setLngLat(place as [number, number]);
+        current.marker.setLngLat(place as [number, number]);
+        glideRef.current =
+          progress === 1 ? null : { frame: requestAnimationFrame(step), to };
+      };
+      glideRef.current = { frame: requestAnimationFrame(step), to };
+      setBubble({ ...current, coordinates: to });
+    };
     const offer = (event: MapMouseEvent) => {
-      remove();
       const isBareMap =
         event.originalEvent.target === map.getCanvas() &&
         !openCardRef.current?.isOpen() &&
         !pointAt(map, event.point);
+      const coordinates = event.lngLat.toArray() as [number, number];
+      const current = bubbleRef.current;
+      if (isBareMap && current && shownRef.current === current.popup) {
+        glideTo(current, coordinates);
+        return;
+      }
+      remove();
       if (!isBareMap) return;
 
-      const coordinates = event.lngLat.toArray() as [number, number];
       const element = document.createElement('div');
       const popup = new Popup({
         closeButton: false,
@@ -54,7 +99,9 @@ export function useLocationBubble(
       })
         .setLngLat(coordinates)
         .setDOMContent(element);
-      const resized = new ResizeObserver(() => popup.setLngLat(coordinates));
+      const resized = new ResizeObserver(() =>
+        popup.setLngLat(popup.getLngLat()),
+      );
       resized.observe(element);
       const dot = document.createElement('div');
       dot.className =
@@ -64,13 +111,14 @@ export function useLocationBubble(
         .setLngLat(coordinates)
         .addTo(map);
       popup.on('close', () => {
+        stopGlide();
         marker.remove();
         resized.disconnect();
         setBubble((current) => (current?.popup === popup ? null : current));
       });
       popup.addTo(map);
       shownRef.current = popup;
-      setBubble({ coordinates, element, popup });
+      setBubble({ coordinates, element, popup, marker });
     };
     const onPointerDownOutside = (event: PointerEvent) => {
       const target = event.target as Node | null;
@@ -131,7 +179,7 @@ export function useLocationBubble(
           type="button"
           variant="outline"
           data-testid="location-bubble"
-          className="text-primary min-h-11 gap-1 rounded-full bg-white font-semibold shadow-md"
+          className="text-primary min-h-11 gap-1 rounded-full bg-white font-semibold shadow-md hover:bg-slate-50"
           onClick={() => {
             bubble.popup.remove();
             onAdd?.(bubble.coordinates);
@@ -150,7 +198,7 @@ export function useLocationBubble(
           aria-label={t('search.close_location_bubble', {
             defaultValue: 'Close',
           })}
-          className="size-11 shrink-0 rounded-full bg-white shadow-md"
+          className="size-11 shrink-0 rounded-full bg-white shadow-md hover:bg-slate-50"
           onClick={() => bubble.popup.remove()}
         >
           <X className="size-4" aria-hidden="true" />
