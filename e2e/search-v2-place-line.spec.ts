@@ -77,3 +77,49 @@ for (const width of [390, 1280]) {
     });
   }
 }
+
+const LONG_STREET =
+  '1234 Extraordinarily Long Boulevard Northeast Extension Avenue South';
+
+for (const width of [390, 1280]) {
+  test(`at ${width} a long street is cut with an ellipsis and the line stays on the page`, async ({
+    page,
+  }) => {
+    test.skip(!tenant.areaSearch, 'v2 tenants only');
+    await open(page, width, {
+      location: `${LONG_STREET}, Seattle, Washington`,
+      coords: ADDRESS.coords,
+      distance: '0',
+    });
+    const sentence = page
+      .getByTestId('search-serving-sentence')
+      .filter({ visible: true });
+    const place = sentence.getByRole('button', { name: /^Change location/ });
+    await expect(place).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+    await expect(place).toContainText(LONG_STREET);
+    await expect(place).not.toContainText('Seattle');
+    await expect(place).toHaveAttribute('title', LONG_STREET);
+    const clipped = place.locator('span').first();
+    await expect
+      .poll(() =>
+        clipped.evaluate((node) => {
+          const style = getComputedStyle(node);
+          return {
+            ellipsis: style.textOverflow === 'ellipsis',
+            hidden: style.overflow === 'hidden',
+            cut: node.scrollWidth > node.clientWidth,
+          };
+        }),
+      )
+      .toEqual({ ellipsis: true, hidden: true, cut: true });
+    const box = await place.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+    const overflow = await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+}
