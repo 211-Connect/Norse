@@ -46,6 +46,7 @@ for (const viewport of VIEWPORTS) {
     const count = await descriptions.count();
     expect(count).toBeGreaterThan(0);
 
+    const tally = { cutWithButton: 0, opened: 0, noButton: 0 };
     for (let i = 0; i < count; i += 1) {
       const description = descriptions.nth(i);
       const cut = await description.evaluate(
@@ -55,12 +56,19 @@ for (const viewport of VIEWPORTS) {
       const toggle = card.locator('[data-card-toggle]');
       if (cut) {
         await expect(toggle).toHaveCount(1);
+        tally.cutWithButton += 1;
         continue;
       }
-      if ((await toggle.count()) === 0) continue;
+      if ((await toggle.count()) === 0) {
+        tally.noButton += 1;
+        continue;
+      }
       await toggle.click();
       await expect(card.getByTestId('card-details')).not.toBeEmpty();
       await expect(card.getByTestId('card-details')).not.toHaveText('');
+      tally.opened += 1;
     }
+    expect(tally.cutWithButton + tally.opened + tally.noButton).toBe(count);
+    expect(tally.cutWithButton + tally.opened).toBeGreaterThan(0);
   });
 }

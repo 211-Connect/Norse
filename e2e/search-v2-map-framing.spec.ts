@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 
-import { FIRST_FRAME_WAIT_MS } from '../src/app/(app)/shared/components/map/maplibre/first-frame-wait';
 import { paddingForControls } from '../src/app/(app)/shared/components/map/maplibre/control-padding';
+import { FIRST_FRAME_WAIT_MS } from '../src/app/(app)/shared/components/map/maplibre/first-frame-wait';
 import {
   FRAME_RESULT_COUNT,
   getBoundsFromServiceArea,
