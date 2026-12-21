@@ -32,14 +32,11 @@ export function linkifyHtml(text: string): string {
     .join('');
 }
 
-const VALID_TAG_NAME = /^[a-zA-Z][a-zA-Z0-9-]*$/;
+const WELL_FORMED_MARKUP =
+  /<(?!\/?[a-zA-Z][a-zA-Z0-9-]*(?:\s[^<>]*)?\/?>|!|\?)/g;
 
 export function escapeInvalidTags(text: string): string {
-  return text.replace(/<(\/?)([^\s>/]+)/g, (match, slash, name) =>
-    VALID_TAG_NAME.test(name) || name.startsWith('!') || name.startsWith('?')
-      ? match
-      : `&lt;${slash}${name}`,
-  );
+  return text.replace(WELL_FORMED_MARKUP, '&lt;');
 }
 
 export function parseHtml(
