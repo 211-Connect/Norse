@@ -1,33 +1,221 @@
+import AxeBuilder from '@axe-core/playwright';
+import type { Locator, Page } from '@playwright/test';
+
 import { baseURL } from '../playwright.config';
-import { expect, isV2SearchEnabled, LOCALE, test } from './helpers';
-import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
+import {
+  expect,
+  isV2SearchEnabled,
+  LOCALE,
+  test,
+  waitForSearchResultsSettled,
+} from './helpers';
+import { readSiteConfig, type SiteConfig } from './helpers/site-config';
+import { SEARCH_NAV_TIMEOUT_MS, UI_SHELL_TIMEOUT_MS } from './timeouts';
 
+/**
+ * Walk 9 of notes/e2e-walk-plans-1217.md: Safe exit, keyboard and the
+ * accessibility scan on the v2 pages. Tests skip where version2Enabled in
+ * e2e/fixtures/tenants.ts is false.
+ */
+
+const QUESTION_APPEARS_MS = 8_000;
 const PLACE = 'location=Seattle&coords=-122.3321,47.6062';
+const PHONE = { width: 390, height: 844 };
+const DESKTOP = { width: 1280, height: 800 };
+const WIDE_DESKTOP = { width: 1350, height: 800 };
+const MAX_QUESTIONS = 6;
+const PLACE_TYPED = 'Tacoma';
+const MAX_TABS = 80;
+const OVERLAP_PROBES = [
+  [0.1, 0.1],
+  [0.9, 0.1],
+  [0.1, 0.9],
+  [0.9, 0.9],
+  [0.5, 0.5],
+];
+const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
+const KNOWN_AXE_NODES: { rule: string; target: RegExp; reason: string }[] = [
+  {
+    rule: 'label-content-name-mismatch',
+    target:
+      /aria-label="(Website: [^"]*|Call 911, Emergency: call 911)"|data-component-id="website"/,
+    reason: 'result and crisis links: spoken name differs from visible text',
+  },
+  {
+    rule: 'label-content-name-mismatch',
+    target: /^(\.search-box|\.bg-gray-900)$/,
+    reason: 'home search box and crisis card button: spoken name differs',
+  },
+  {
+    rule: 'color-contrast',
+    target: /^(\.sm\\:text-lg|\.bg-destructive)$/,
+    reason: 'two home page texts have low contrast',
+  },
+  {
+    rule: 'label',
+    target: /^input$/,
+    reason: 'search popup text box has no label',
+  },
+];
+const KNOWN_AXE_RULES = {
+  labelInName: 'label-content-name-mismatch',
+  contrast: 'color-contrast',
+  fieldLabel: 'label',
+};
 
-function url(path: string): string {
+function url(path: string, locale = LOCALE): string {
   const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
-  return new URL(`${LOCALE}/${path}`, base).href;
+  return new URL(`${locale}/${path}`, base).href;
 }
 
-for (const viewport of [
-  { width: 390, height: 844 },
-  { width: 1280, height: 800 },
-]) {
+let siteConfig: SiteConfig;
+
+test.beforeEach(async ({ request }) => {
+  test.skip(!isV2SearchEnabled(), 'v2 search is off on this site');
+  siteConfig = await readSiteConfig(request, LOCALE);
+});
+
+const siteExit = () => siteConfig.safeExit;
+
+const pageExit = (page: Page) =>
+  page
+    .locator('[data-quick-exit]:not([data-testid="guide-quick-exit"])')
+    .filter({ visible: true });
+const question = (page: Page) =>
+  page.getByTestId('search-refine-question').filter({ visible: true });
+
+async function expectOnTop(page: Page, exit: Locator = pageExit(page)) {
+  await expect(exit).toHaveCount(1);
+  await expect(exit).toBeInViewport({ ratio: 1 });
+  await expect
+    .poll(
+      () =>
+        exit.evaluate(
+          (el, probes) =>
+            probes.filter(([x, y]) => {
+              const rect = el.getBoundingClientRect();
+              const hit = document.elementFromPoint(
+                rect.left + rect.width * x,
+                rect.top + rect.height * y,
+              );
+              return !(hit && el.contains(hit));
+            }).length,
+          OVERLAP_PROBES,
+        ),
+      {
+        message: 'probe points of the Safe exit covered by another element',
+        timeout: UI_SHELL_TIMEOUT_MS,
+      },
+    )
+    .toBe(0);
+}
+
+async function stubExitAddress(page: Page, address: string) {
+  const origin = new URL(address).origin;
+  if (origin === new URL(baseURL).origin) return;
+  await page.context().route(
+    (target) => target.origin === origin,
+    (route) =>
+      route.fulfill({
+        contentType: 'text/html',
+        body: '<title>exit address stub</title>',
+      }),
+  );
+}
+
+async function tabTo(page: Page, target: Locator) {
+  for (let i = 0; i < MAX_TABS; i++) {
+    await page.keyboard.press('Tab');
+    if (await target.evaluate((el) => el === document.activeElement)) return;
+  }
+  throw new Error(`Tab did not reach the control in ${MAX_TABS} presses`);
+}
+
+const ringSignature = (target: Locator) =>
+  target.evaluate((el) => {
+    const style = getComputedStyle(el);
+    return [
+      style.outlineStyle,
+      style.outlineWidth,
+      style.outlineColor,
+      style.boxShadow,
+      style.borderColor,
+      style.backgroundColor,
+      style.textDecorationLine,
+    ].join('|');
+  });
+
+async function stableSignature(target: Locator) {
+  let last = '';
+  await expect
+    .poll(async () => {
+      const now = await ringSignature(target);
+      const same = now === last;
+      last = now;
+      return same;
+    })
+    .toBe(true);
+  return last;
+}
+
+async function expectFocusRing(target: Locator, name: string) {
+  await expect(target, `${name} has keyboard focus`).toBeFocused();
+  expect(
+    await target.evaluate((el) => el.matches(':focus-visible')),
+    `${name} matches :focus-visible after a Tab`,
+  ).toBe(true);
+  const focused = await stableSignature(target);
+  await target.evaluate((el) => (el as HTMLElement).blur());
+  await expect(target).not.toBeFocused();
+  const plain = await stableSignature(target);
+  expect(focused, `${name} looks different when it has focus`).not.toBe(plain);
+  await target.focus();
+  await expect(target).toBeFocused();
+}
+
+async function gotoOk(page: Page, address: string) {
+  const response = await page.goto(address);
+  expect(response?.status(), `${address} answers`).toBeLessThan(400);
+}
+
+const logo = (page: Page) => page.locator('#app-header a:has(img)').first();
+
+async function expandQuestion(page: Page) {
+  const toggle = question(page).getByTestId('refine-toggle');
+  if ((await toggle.getAttribute('aria-expanded')) === 'false') {
+    await toggle.click();
+  }
+}
+
+async function answerNext(page: Page) {
+  const box = question(page);
+  await expandQuestion(page);
+  const id = await box.getAttribute('data-question');
+  const accept = box.getByRole('button', { name: /^looks good$/i });
+  if (await accept.isVisible()) {
+    await accept.click();
+  } else {
+    await box.locator('[role=group] button').first().click();
+    const submit = box.getByRole('button', { name: /^(skip|continue)$/i });
+    if (await submit.first().isVisible()) await submit.first().click();
+  }
+  await expect(
+    page.locator(`[data-question="${id}"]`).filter({ visible: true }),
+  ).toHaveCount(0, { timeout: SEARCH_NAV_TIMEOUT_MS });
+  return id;
+}
+
+for (const viewport of [PHONE, DESKTOP]) {
   test.describe(`at ${viewport.width}px`, () => {
     test.use({ viewport });
+    test.setTimeout(120_000);
 
     test('the keyboard reaches the quick exit inside the question', async ({
       page,
     }) => {
       await page.goto(url(`search?query=housing&refine=1&${PLACE}`));
       const guide = page.getByTestId('search-dialog');
-      test.skip(
-        !(await guide
-          .waitFor({ timeout: SEARCH_NAV_TIMEOUT_MS })
-          .then(() => true)
-          .catch(() => false)),
-        'tenant has no v2 search',
-      );
+      await expect(guide).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
       await expect
         .poll(() => guide.evaluate((el) => el.contains(document.activeElement)))
         .toBe(true);
@@ -154,5 +342,490 @@ for (const viewport of [
         24,
       );
     });
+
+    test('9.1 Safe exit is visible and on top on every page', async ({
+      page,
+    }) => {
+      const exit = siteExit();
+      test.skip(!exit.enabled, 'Safe exit is off on this site (see 9.3)');
+
+      await test.step('home', async () => {
+        await page.goto(url(''));
+        await expect(page.locator('#app-header')).toBeVisible({
+          timeout: UI_SHELL_TIMEOUT_MS,
+        });
+        await expectOnTop(page);
+      });
+
+      await test.step('search popup open', async () => {
+        await page.getByTestId('search-trigger').first().click();
+        await expect(page.getByTestId('search-dialog')).toBeVisible();
+        await expectOnTop(page);
+      });
+
+      await test.step('every question in a row', async () => {
+        await page.goto(url(`search?query=food%20and%20rent&${PLACE}`));
+        await expect(question(page)).toBeVisible({
+          timeout: SEARCH_NAV_TIMEOUT_MS,
+        });
+        const seen: (string | null)[] = [];
+        for (let i = 0; i < MAX_QUESTIONS; i++) {
+          const next = await question(page)
+            .first()
+            .waitFor({ timeout: QUESTION_APPEARS_MS })
+            .then(() => true)
+            .catch(() => false);
+          if (!next) break;
+          await expectOnTop(page);
+          seen.push(await answerNext(page));
+          await waitForSearchResultsSettled(page);
+        }
+        expect(
+          seen.length,
+          'a two-area search asks at least two questions',
+        ).toBeGreaterThanOrEqual(2);
+      });
+
+      await test.step('results', async () => {
+        await page.goto(url(`search?query=food&${PLACE}`));
+        await waitForSearchResultsSettled(page);
+        await expect(page.getByTestId('resource-link').first()).toBeVisible();
+        await expectOnTop(page);
+      });
+
+      await test.step('service page', async () => {
+        const from = page.url();
+        await page.getByTestId('resource-link').first().click();
+        await expect(page).not.toHaveURL(from, {
+          timeout: SEARCH_NAV_TIMEOUT_MS,
+        });
+        await expect(page.locator('h1').first()).toBeVisible();
+        await expectOnTop(page);
+      });
+
+      await test.step('crisis card', async () => {
+        await page.goto(
+          url(`search?query=i%20want%20to%20kill%20myself&${PLACE}`),
+        );
+        await expect(page.getByTestId('crisis-card')).toBeVisible({
+          timeout: SEARCH_NAV_TIMEOUT_MS,
+        });
+        await expectOnTop(page);
+      });
+    });
+
+    test('9.2 clicking Safe exit on results and over the popup leaves for the site exit address', async ({
+      page,
+    }) => {
+      const exit = siteExit();
+      test.skip(!exit.enabled, 'Safe exit is off on this site (see 9.3)');
+      expect(exit.url, 'the site config carries an exit address').toBeTruthy();
+      await stubExitAddress(page, exit.url!);
+      const sameTab = exit.target !== '_blank';
+
+      const clickExit = async () => {
+        const opened = sameTab ? null : page.context().waitForEvent('page');
+        await pageExit(page).click();
+        const tab = opened ? await opened : page;
+        await expect.poll(() => tab.url()).toBe(new URL(exit.url!).href);
+        return tab;
+      };
+
+      await test.step('on results', async () => {
+        await page.goto(url(`search?query=food&${PLACE}`));
+        await waitForSearchResultsSettled(page);
+        await clickExit();
+      });
+
+      await test.step('browser Back after the exit (no rule: reported)', async () => {
+        if (!sameTab) return;
+        await page.goBack();
+        test.info().annotations.push({
+          type: 'after Back from the exit address',
+          description:
+            new URL(page.url()).pathname + new URL(page.url()).search,
+        });
+      });
+
+      await test.step('over the open popup', async () => {
+        await page.goto(url(''));
+        await page.getByTestId('search-trigger').first().click();
+        await expect(page.getByTestId('search-dialog')).toBeVisible();
+        await clickExit();
+      });
+    });
+
+    for (const locale of ['en', 'es']) {
+      test(`9.3 Safe exit shows exactly where the /${locale}/ site config turns it on`, async ({
+        page,
+        request,
+      }) => {
+        const config = (await readSiteConfig(request, locale)).safeExit;
+        await page.goto(url('', locale));
+        await expect(page.locator('#app-header')).toBeVisible({
+          timeout: UI_SHELL_TIMEOUT_MS,
+        });
+        await expect(pageExit(page)).toHaveCount(config.enabled ? 1 : 0);
+        if (config.enabled) {
+          await expect(pageExit(page)).toHaveAttribute('href', config.url!);
+        }
+      });
+    }
+
+    test('9.5 the home page, question, popup, results, card and crisis card have no serious accessibility problem beyond the known nodes', async ({
+      page,
+    }) => {
+      const scan = async (name: string, where: () => Promise<void>) => {
+        await test.step(name, async () => {
+          await where();
+          await expect(page).toHaveTitle(/\S/, {
+            timeout: SEARCH_NAV_TIMEOUT_MS,
+          });
+          const result = await new AxeBuilder({ page })
+            .withTags(WCAG_TAGS)
+            .analyze();
+          expect(
+            result.passes.length,
+            `axe checked the ${name}`,
+          ).toBeGreaterThan(0);
+          const unknown = result.violations
+            .filter((v) => v.impact === 'serious' || v.impact === 'critical')
+            .flatMap((v) =>
+              v.nodes.map((node) => ({
+                rule: v.id,
+                target: node.target.join(' '),
+              })),
+            )
+            .filter(
+              (node) =>
+                !KNOWN_AXE_NODES.some(
+                  (known) =>
+                    known.rule === node.rule && known.target.test(node.target),
+                ),
+            )
+            .map((node) => `${node.rule} ${node.target}`);
+          expect(
+            unknown,
+            `${name}: serious or critical axe nodes that are not known failures`,
+          ).toEqual([]);
+        });
+      };
+
+      await scan('home', async () => {
+        await gotoOk(page, url(''));
+        await expect(page.locator('#app-header')).toBeVisible({
+          timeout: UI_SHELL_TIMEOUT_MS,
+        });
+      });
+      await scan('search popup', async () => {
+        await page.getByTestId('search-trigger').first().click();
+        await expect(page.getByTestId('search-dialog')).toBeVisible();
+      });
+      await scan('question', async () => {
+        await gotoOk(page, url(`search?query=housing&${PLACE}`));
+        await expect(question(page)).toBeVisible({
+          timeout: SEARCH_NAV_TIMEOUT_MS,
+        });
+        await expandQuestion(page);
+        await expect(
+          question(page).getByTestId('option-card').first(),
+        ).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      });
+      await scan('results', async () => {
+        await gotoOk(page, url(`search?query=food&${PLACE}`));
+        await waitForSearchResultsSettled(page);
+        await expect(page.getByTestId('resource-link').first()).toBeVisible();
+      });
+      await scan('open card', async () => {
+        await page.getByTestId('resource-link').first().click();
+        await expect(page.locator('h1').first()).toBeVisible({
+          timeout: SEARCH_NAV_TIMEOUT_MS,
+        });
+      });
+      await scan('crisis card', async () => {
+        await gotoOk(
+          page,
+          url(`search?query=i%20want%20to%20kill%20myself&${PLACE}`),
+        );
+        await expect(page.getByTestId('crisis-card')).toBeVisible({
+          timeout: SEARCH_NAV_TIMEOUT_MS,
+        });
+      });
+    });
   });
 }
+
+test.describe('9.5 the accessibility scan finds nothing in the former known nodes', () => {
+  test.use({ viewport: DESKTOP });
+  test.setTimeout(120_000);
+
+  async function violationsOf(page: Page, rule: string) {
+    const result = await new AxeBuilder({ page })
+      .withTags(WCAG_TAGS)
+      .withRules([rule])
+      .analyze();
+    return result.violations.flatMap((v) =>
+      v.nodes.map((node) => node.target.join(' ')),
+    );
+  }
+
+  test('results: a link whose spoken name does not contain its visible text', async ({
+    page,
+  }) => {
+    await page.goto(url(`search?query=food&${PLACE}`));
+    await waitForSearchResultsSettled(page);
+    await expect(page.getByTestId('resource-link').first()).toBeVisible();
+    expect(await violationsOf(page, KNOWN_AXE_RULES.labelInName)).toEqual([]);
+  });
+
+  test('home: text colour contrast', async ({ page }) => {
+    await page.goto(url(''));
+    await expect(page.locator('#app-header')).toBeVisible({
+      timeout: UI_SHELL_TIMEOUT_MS,
+    });
+    expect(await violationsOf(page, KNOWN_AXE_RULES.contrast)).toEqual([]);
+  });
+
+  test('search popup: the text box has a label', async ({ page }) => {
+    await page.goto(url(''));
+    await page.getByTestId('search-trigger').first().click();
+    await expect(page.getByTestId('search-dialog')).toBeVisible();
+    expect(await violationsOf(page, KNOWN_AXE_RULES.fieldLabel)).toEqual([]);
+  });
+});
+
+test.describe('9.1b picking a place under Safe exit', () => {
+  async function typeTownAndWaitForSuggestion(
+    page: Page,
+    viewport: typeof DESKTOP,
+  ) {
+    await stubExitAddress(page, siteExit().url!);
+    await page.setViewportSize(viewport);
+    await page.goto(url(`search?query=food&${PLACE}`));
+    await waitForSearchResultsSettled(page);
+    const field = page.getByTestId('location-field').getByRole('combobox');
+    if (!(await field.isVisible())) {
+      await page
+        .getByRole('button', { name: /^(Change location|Add your location)/ })
+        .click();
+    }
+    await field.fill('');
+    await field.pressSequentially(PLACE_TYPED);
+    const first = page
+      .getByRole('option')
+      .filter({ hasText: PLACE_TYPED })
+      .first();
+    await expect(first).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+    return first;
+  }
+
+  async function expectPickedAndStayed(page: Page, first: Locator) {
+    const label = (await first.innerText()).trim();
+    await first.click();
+    await expect
+      .poll(() => new URL(page.url()).searchParams.get('location'), {
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      })
+      .toBe(label);
+    expect(new URL(page.url()).origin).toBe(new URL(baseURL).origin);
+  }
+
+  test('the first suggestion is picked and the page stays at 1280px', async ({
+    page,
+  }) => {
+    test.skip(!siteExit().enabled, 'Safe exit is off on this site (see 9.3)');
+    const first = await typeTownAndWaitForSuggestion(page, DESKTOP);
+    await expectOnTop(page, first);
+    await expectPickedAndStayed(page, first);
+  });
+
+  test('the first suggestion is not covered by Safe exit at 1350px', async ({
+    page,
+  }) => {
+    test.skip(!siteExit().enabled, 'Safe exit is off on this site (see 9.3)');
+    const first = await typeTownAndWaitForSuggestion(page, WIDE_DESKTOP);
+    const underExit = await first.evaluate((el) => {
+      const rect = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(
+        rect.left + rect.width / 2,
+        rect.top + rect.height / 2,
+      );
+      return Boolean(hit?.closest('[data-quick-exit]'));
+    });
+    expect(underExit, 'the first suggestion lies under the Safe exit').toBe(
+      false,
+    );
+    await expectPickedAndStayed(page, first);
+  });
+});
+
+test.describe('9.4 keyboard only', () => {
+  test.use({ viewport: DESKTOP });
+  test.setTimeout(120_000);
+
+  test('home to results with Tab, Enter and typing', async ({ page }) => {
+    await page.goto(url(''));
+    const trigger = page.getByTestId('search-trigger').first();
+    await expect(trigger).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
+    await tabTo(page, trigger);
+    await expectFocusRing(trigger, 'the search trigger');
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('search-dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('search-dialog')).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('search-dialog')).toBeVisible();
+    await page.keyboard.type('food');
+    await expect(page.locator('#search-input')).toHaveValue('food');
+    await page.keyboard.press('Enter');
+    await expect
+      .poll(() => new URL(page.url()).searchParams.get('query'), {
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      })
+      .toBe('food');
+    const guide = page.getByTestId('search-dialog');
+    const skip = guide.getByRole('button', { name: /skip to results/i });
+    const place = guide.getByRole('combobox').first();
+    await expect(skip.or(place)).toBeVisible({
+      timeout: SEARCH_NAV_TIMEOUT_MS,
+    });
+    if (await skip.isVisible()) {
+      await tabTo(page, skip);
+      await expectFocusRing(skip, 'Skip to results');
+      await page.keyboard.press('Enter');
+    } else {
+      await expect(skip).toHaveCount(0);
+      await place.focus();
+      await expectFocusRing(place, 'the place box');
+      await page.keyboard.type('Tacoma');
+      const suggestion = guide.getByRole('option', { name: /Tacoma/i }).first();
+      await expect(suggestion).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('Enter');
+    }
+    await expect(guide).toBeHidden({ timeout: SEARCH_NAV_TIMEOUT_MS });
+    await expect(
+      page.getByTestId('resource-link').or(question(page)).first(),
+    ).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+  });
+
+  test('a question: Tab reaches an option, Space picks it again to take it back', async ({
+    page,
+  }) => {
+    await page.goto(url(`search?query=housing&${PLACE}`));
+    await expect(question(page)).toBeVisible({
+      timeout: SEARCH_NAV_TIMEOUT_MS,
+    });
+    await expandQuestion(page);
+    const option = question(page)
+      .getByTestId('option-card')
+      .first()
+      .getByRole('button');
+    await expect(option).toHaveAttribute('aria-pressed', 'false');
+    await tabTo(page, option);
+    await expectFocusRing(option, 'the first option');
+    await page.keyboard.press('Space');
+    await expect(option).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('Space');
+    await expect(option).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  test('filter and card: Enter opens the filter, Escape closes it, Tab reaches a card and Enter opens it', async ({
+    page,
+  }) => {
+    await page.goto(url(`search?query=food&${PLACE}`));
+    await waitForSearchResultsSettled(page);
+    const filter = page.getByTestId('toolbar-filter').filter({ visible: true });
+    await tabTo(page, filter.first());
+    await expectFocusRing(filter.first(), 'Sort and filter');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toBeHidden();
+    const card = page.getByTestId('resource-link').first();
+    await tabTo(page, card);
+    await expectFocusRing(card, 'the first card link');
+    const from = page.url();
+    await page.keyboard.press('Enter');
+    await expect(page).not.toHaveURL(from, { timeout: SEARCH_NAV_TIMEOUT_MS });
+  });
+});
+
+test.describe('9.4 focus returns to a control', () => {
+  test.use({ viewport: DESKTOP });
+
+  test('Escape on the question gives focus to a control, not the page body', async ({
+    page,
+  }) => {
+    await page.goto(url(`search?query=housing&${PLACE}`));
+    await expect(question(page)).toBeVisible({
+      timeout: SEARCH_NAV_TIMEOUT_MS,
+    });
+    await expandQuestion(page);
+    const option = question(page)
+      .getByTestId('option-card')
+      .first()
+      .getByRole('button');
+    await tabTo(page, option);
+    await page.keyboard.press('Escape');
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            document.activeElement !== null &&
+            document.activeElement !== document.body,
+        ),
+      )
+      .toBe(true);
+  });
+
+  test('Escape on the filter panel gives focus back to the Sort and filter button', async ({
+    page,
+  }) => {
+    await page.goto(url(`search?query=food&${PLACE}`));
+    await waitForSearchResultsSettled(page);
+    const filter = page
+      .getByTestId('toolbar-filter')
+      .filter({ visible: true })
+      .first();
+    await tabTo(page, filter);
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toBeHidden();
+    await expect(filter).toBeFocused();
+  });
+});
+
+test.describe('9.6 the logo link', () => {
+  test.use({ viewport: DESKTOP });
+  test.setTimeout(120_000);
+
+  test('the logo goes to the tenant main site from home, results and a service page, never to the search pages', async ({
+    page,
+  }) => {
+    await page.goto(url(''));
+    await expect(logo(page)).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
+    const target = await logo(page).getAttribute('href');
+    expect(target, 'the logo has a link').toBeTruthy();
+    const targetPath = new URL(target!, baseURL).pathname;
+    expect(
+      targetPath,
+      'the logo does not point to the search or find pages',
+    ).not.toMatch(/\/(search|find)(\/|$)/);
+
+    await page.goto(url(`search?query=food&${PLACE}`));
+    await waitForSearchResultsSettled(page);
+    await expect(logo(page)).toHaveAttribute('href', target!);
+    const from = page.url();
+    await page.getByTestId('resource-link').first().click();
+    await expect(page).not.toHaveURL(from, { timeout: SEARCH_NAV_TIMEOUT_MS });
+    await expect(logo(page)).toHaveAttribute('href', target!);
+
+    const address = new URL(target!, baseURL).href;
+    await stubExitAddress(page, address);
+    await logo(page).click();
+    await expect.poll(() => page.url()).toBe(address);
+  });
+});
