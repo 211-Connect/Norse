@@ -162,6 +162,18 @@ test('share still gives a link when the short link service fails', async ({
   page,
 }) => {
   await page.goto(searchResultsUrl(`query=food&${PLACE}`));
+  let shortLinkCalls = 0;
+  await page.route(
+    (url) => url.pathname.includes('/search'),
+    async (route) => {
+      const request = route.request();
+      if (request.method() === 'POST' && 'next-action' in request.headers()) {
+        shortLinkCalls += 1;
+        return route.fulfill({ status: 500, body: 'short link service down' });
+      }
+      return route.fallback();
+    },
+  );
   await expect(async () => {
     await page.getByTestId('share-btn').click();
     await expect(page.getByTestId('share-dialog')).toBeVisible({
@@ -171,6 +183,13 @@ test('share still gives a link when the short link service fails', async ({
   await expect(page.getByTestId('copy-short-url-btn')).toContainText(
     '/search?query=food',
     { timeout: SEARCH_NAV_TIMEOUT_MS },
+  );
+  expect(
+    shortLinkCalls,
+    'the short link call was made and failed',
+  ).toBeGreaterThan(0);
+  await expect(page.getByTestId('copy-short-url-btn')).not.toContainText(
+    '/share/',
   );
 });
 
@@ -511,7 +530,10 @@ for (const viewport of [
       const answer = searchAnswer(page, 'dentist');
       await typeSearch(page, 'dentist');
       await expect(page.getByTestId('v2-results-loading')).toBeVisible();
-      await expect(results(page).filter({ hasText: oldTitle })).toHaveCount(0);
+      await expect(
+        results(page).filter({ hasText: oldTitle }),
+        'old results while the new search loads',
+      ).toHaveCount(0, { timeout: 1 });
       await answer;
       await expect(results(page).first()).toBeVisible({
         timeout: SEARCH_NAV_TIMEOUT_MS,

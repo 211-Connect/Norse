@@ -9,7 +9,6 @@ import {
   expect,
   expectNextResultsOffered,
   expectPageUrl,
-  getResultTotalLocator,
   getResultTotalNumber,
   getSelectedFilterIds,
   goHome,
@@ -20,7 +19,6 @@ import {
   markFirstNEnabledFilters,
   openFilters,
   openSearchDialog,
-  parseTotalFromResultText,
   performSearch,
   searchAndGetFirstResult,
   submitSearch,
@@ -283,17 +281,10 @@ test.describe('Keyword Search', () => {
       query_type: 'text',
     });
 
-    const noResultsCard = page.getByTestId('no-results-card');
-    const resultTotal = getResultTotalLocator(page);
-
-    const hasNoResults = await noResultsCard.isVisible().catch(() => false);
-    if (!hasNoResults) {
-      const totalText = await resultTotal.textContent();
-      const total = parseTotalFromResultText(totalText ?? '');
-      expect(total).toBe(0);
-    } else {
-      await expect(noResultsCard).toBeVisible();
-    }
+    await expect(page.getByTestId('no-results-card')).toBeVisible({
+      timeout: UI_SHELL_TIMEOUT_MS,
+    });
+    await expect(page.getByTestId('resource-link')).toHaveCount(0);
   });
 });
 

@@ -51,11 +51,13 @@ async function answerTheQuestion(page: Page) {
     .getByTestId('search-refine-question')
     .filter({ visible: true });
   await expect(question).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+  const answeredId = await question.getAttribute('data-question');
   await question.locator('button[aria-pressed]').first().click();
   await question.getByTestId('refine-continue').click();
   await expect(page).toHaveURL(/\/search\?.*needs=/, {
     timeout: SEARCH_NAV_TIMEOUT_MS,
   });
+  return answeredId!;
 }
 
 for (const width of [390, 1280]) {
@@ -65,11 +67,17 @@ for (const width of [390, 1280]) {
     test('(a) an answered question is not in the left column', async ({
       page,
     }) => {
-      await answerTheQuestion(page);
+      const answeredId = await answerTheQuestion(page);
       await expect(page.getByTestId('resource-link').first()).toBeVisible({
         timeout: SEARCH_NAV_TIMEOUT_MS,
       });
-      await expect(page.getByTestId('answered-question')).toHaveCount(0);
+      await expect(
+        page
+          .locator(
+            `[data-testid="search-refine-question"][data-question="${answeredId}"]`,
+          )
+          .filter({ visible: true }),
+      ).toHaveCount(0);
     });
 
     test('(b) a new query shows the question skeleton', async ({ page }) => {

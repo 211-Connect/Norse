@@ -756,7 +756,7 @@ test.describe('9.4 keyboard only', () => {
   });
 });
 
-test.describe('9.4 known failure', () => {
+test.describe('9.4 focus after Escape', () => {
   test.use({ viewport: DESKTOP });
 
   test('Escape on the question gives focus to a control, not the page body', async ({
@@ -770,22 +770,15 @@ test.describe('9.4 known failure', () => {
       .toBe(true);
     await page.keyboard.press('Escape');
     await expect(guide).toBeHidden();
-    await expectKnownProductFault(
-      () =>
-        expect
-          .poll(
-            () =>
-              page.evaluate(
-                () =>
-                  document.activeElement !== null &&
-                  document.activeElement !== document.body,
-              ),
-            { message: 'a control has focus after Escape' },
-          )
-          .toBe(true),
-      'known-failures-1218 #55: after Escape closes the question, focus is on the page body',
-      /a control has focus after Escape/,
-    );
+    await expect(
+      page
+        .locator(
+          '[data-testid="search-trigger"], [data-testid="results-search-submit"]',
+        )
+        .filter({ visible: true })
+        .first(),
+      'the Search button has focus after Escape',
+    ).toBeFocused();
   });
 
   test('Escape on the filter panel gives focus back to the Sort and filter button', async ({

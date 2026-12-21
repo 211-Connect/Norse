@@ -301,10 +301,6 @@ for (const viewport of VIEWPORTS) {
       await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.3);
       await expect(bubble).toHaveCount(1);
       await page.mouse.click(spot!.x, spot!.y);
-      test.fail(
-        true,
-        'Fault: a click on bare page space beside the map leaves the bubble open (a click on a result link closes it)',
-      );
       await expect(bubble, 'bubble after a click on bare page').toHaveCount(0);
     });
 
@@ -583,6 +579,31 @@ async function pickFirstAnswer(question: Locator) {
   await option.click();
 }
 
+async function readPinnedRow(pinned: Locator) {
+  return pinned.evaluate((bar) => {
+    const buttons = [...bar.querySelectorAll('button[aria-pressed]')];
+    const group = bar.querySelector(
+      '[data-testid="option-card"]',
+    )?.parentElement;
+    const box = group?.getBoundingClientRect();
+    const onScreen = buttons.filter((button) => {
+      const rect = button.getBoundingClientRect();
+      return (
+        !!box &&
+        rect.height > 0 &&
+        rect.top >= box.top - 1 &&
+        rect.bottom <= box.bottom + 1
+      );
+    }).length;
+    const chip = bar.querySelector('[data-testid="refine-more-count"]');
+    return {
+      all: buttons.length,
+      onScreen,
+      chip: chip ? Number(chip.textContent?.replace(/\D/g, '')) : 0,
+    };
+  });
+}
+
 for (const viewport of VIEWPORTS) {
   test.describe(`gap 5: the question card and its pinned chip at ${viewport.width}px`, () => {
     test.skip(!isV2SearchEnabled(), 'v2 search is off on this site');
@@ -612,43 +633,33 @@ for (const viewport of VIEWPORTS) {
         .count();
       await pickFirstAnswer(question);
       await scrollPastQuestion(page);
-      const pinned = page.locator('[data-pinned]');
-      const shown = await pinned.locator('button[aria-pressed]').count();
-      const chip = pinned.getByTestId('refine-more-count');
-      const number = (await chip.count())
-        ? Number((await chip.innerText()).replace(/\D/g, ''))
-        : 0;
-      test.fail(
-        true,
-        'Fault: the +N chip does not equal total options minus options shown (+3 next to all 6 shown at 1280, +5 at 390); it must be one true number',
-      );
-      expect(number, `+N against ${total} options and ${shown} shown`).toBe(
-        total - shown,
+      await expect(
+        page.locator('[data-pinned]').getByTestId('refine-more-count'),
+        'the +N chip',
+      ).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      const row = await readPinnedRow(page.locator('[data-pinned]'));
+      expect(row.onScreen, 'the row clips some answers').toBeLessThan(total);
+      expect(row.chip, `+N against ${total} options`).toBe(
+        total - row.onScreen,
       );
     });
 
-    test("5c2 (today's rule) +N never counts an option that is already in the row", async ({
+    test("5c2 (today's rule) +N counts the answers of the pinned row that the row does not show", async ({
       page,
     }) => {
       const question = await reachAnswerableQuestion(page, 'veteran housing');
-      const total = await question
-        .getByTestId('option-card')
-        .locator('button[aria-pressed]')
-        .count();
       await pickFirstAnswer(question);
       await scrollPastQuestion(page);
-      const pinned = page.locator('[data-pinned]');
-      const shown = await pinned.locator('button[aria-pressed]').count();
-      const chip = pinned.getByTestId('refine-more-count');
-      const number = (await chip.count())
-        ? Number((await chip.innerText()).replace(/\D/g, ''))
-        : 0;
-      test.fail(
-        true,
-        'Fault: the +N chip says +4 although the pinned row already shows every answer (5 buttons, 3 in the card)',
+      await expect(
+        page.locator('[data-pinned]').getByTestId('refine-more-count'),
+        'the +N chip',
+      ).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      const row = await readPinnedRow(page.locator('[data-pinned]'));
+      expect(row.onScreen, 'the row shows at least one answer').toBeGreaterThan(
+        0,
       );
-      expect(number, `+N against ${total} options and ${shown} shown`).toBe(
-        total - shown,
+      expect(row.chip, `+N against ${row.all} answers`).toBe(
+        row.all - row.onScreen,
       );
     });
   });

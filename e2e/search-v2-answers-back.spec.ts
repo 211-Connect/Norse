@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
 import {
@@ -34,6 +34,13 @@ async function open(page: Page, query = 'food and rent') {
   url.searchParams.set('coords', '-122.33,47.60');
   url.searchParams.set('distance', '10');
   await page.goto(url.href);
+}
+
+async function unfold(box: Locator) {
+  const toggle = box.getByTestId('refine-toggle');
+  if ((await toggle.getAttribute('aria-expanded')) === 'false') {
+    await toggle.click();
+  }
 }
 
 async function answerNext(page: Page) {

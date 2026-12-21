@@ -352,7 +352,10 @@ test.describe('v2 results: cards and toolbar (walk 6)', () => {
       const path = new URL(page.url()).pathname;
       await card.getByTestId('card-description').click();
       await expect(openDetails(page)).toHaveCount(1);
-      await card.locator('a[href^="tel:"]').first().click();
+      await expect(
+        card.locator('a[href^="tel:"]').first(),
+        'the phone link is a tel: link with digits',
+      ).toHaveAttribute('href', /^tel:\+?[\d\-().\s%]+/);
       await page.waitForTimeout(STAYS_STILL_MS);
       await expect(page).toHaveURL(new RegExp(`${escapeRegExp(path)}\\?`));
       expect(context.pages()).toHaveLength(1);

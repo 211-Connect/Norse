@@ -188,9 +188,16 @@ test.describe('v2 questions', () => {
         await expect(page.getByTestId('resource-link').first()).toBeVisible(
           nav,
         );
+        const back = page
+          .locator(`[data-question="${id}"]`)
+          .filter({ visible: true });
         await expect(
-          page.locator(`[data-question="${id}"]`).filter({ visible: true }),
-        ).toHaveCount(0);
+          back,
+          'Back returns to the unanswered question',
+        ).toHaveCount(1, nav);
+        await expect(back.getByRole('button', { pressed: true })).toHaveCount(
+          0,
+        );
       });
 
       test('2.11 after the place the results show with the question on top, and no Skip', async ({

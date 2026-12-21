@@ -9,6 +9,7 @@ import {
   dragSearchMap,
   expect,
   findBareMapSpot,
+  findPointInMapView,
   getSearchMap,
   getSearchMapBounds,
   getSearchMapView,
@@ -468,16 +469,16 @@ for (const viewport of VIEWPORTS) {
 
       await offer();
       await dragSearchMap(page, 60, 40);
-      await expect(bubble).toHaveCount(0);
+      await expect(bubble).toHaveCount(0, { timeout: BUBBLE_EVENT_CLOSE_MS });
 
       const spot = await offer();
       await page.mouse.move(spot.x, spot.y + 30);
       await page.mouse.wheel(0, -400);
-      await expect(bubble).toHaveCount(0);
+      await expect(bubble).toHaveCount(0, { timeout: BUBBLE_EVENT_CLOSE_MS });
 
       await offer();
       await page.getByRole('button', { name: 'Zoom out' }).click();
-      await expect(bubble).toHaveCount(0);
+      await expect(bubble).toHaveCount(0, { timeout: BUBBLE_EVENT_CLOSE_MS });
 
       const coords = new URL(page.url()).searchParams.get('coords');
       await expect(async () => {
@@ -551,6 +552,7 @@ async function hoverCanvasPin(pin: Locator) {
   await pin.hover({ force: true });
 }
 
+const BUBBLE_EVENT_CLOSE_MS = 2_000;
 const SCROLL_TOLERANCE_PX = 1;
 const MAP_FOOTER_GAP_MAX_PX = 24;
 const DESKTOP_VIEWPORTS = [
@@ -637,8 +639,10 @@ for (const viewport of DESKTOP_VIEWPORTS) {
     }) => {
       await openMap(page, LOCATED);
       await settledMap(page);
-      const pin = getSharedListMapPoints(page).first();
-      await expect(pin).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
+      await expect(getSharedListMapPoints(page).first()).toBeAttached({
+        timeout: UI_SHELL_TIMEOUT_MS,
+      });
+      const pin = await findPointInMapView(page, getSharedListMapPoints(page));
       await hoverCanvasPin(pin);
       const popup = page.getByTestId('pin-card');
       const pager = page.getByTestId('pin-pager');
@@ -646,10 +650,6 @@ for (const viewport of DESKTOP_VIEWPORTS) {
         popup.or(page.locator('.maplibregl-popup-content')).first(),
         'the hover reached the pin',
       ).toBeVisible({ timeout: ASYNC_UI_TIMEOUT_MS });
-      test.fail(
-        true,
-        'Known failure 4.20 (step fix-desktop-hover-popup): hover shows a name label, not the phone pin-card with its pager',
-      );
       await expect(pager).toBeVisible();
       await expect(popup.getByTestId('pin-card-rank')).toHaveText(/\d/);
       await expect(popup.getByTestId('pin-card-description')).toBeVisible();

@@ -4,7 +4,6 @@ import { baseURL } from '../playwright.config';
 import { getCurrentTenant } from './fixtures/tenants';
 import {
   expect,
-  expectKnownProductFault,
   expectPageUrl,
   expectWalkStateKept,
   goHome,
@@ -56,9 +55,6 @@ const CLEAR_DANGER_TEXTS = [
   'emergency',
   'crisis',
 ];
-
-const PHONE_CARD_ORDER_FAULT =
-  '1.3-phone-card-order: on a phone the need question sits above the crisis card and pushes 911 and 988 down';
 
 type Hit = {
   _id: string;
@@ -444,16 +440,7 @@ for (const viewport of [
       const answer = await openResults(page, CLEAR_DANGER, PLACE);
       await expectCrisisCard(page, answer);
       await expectNextQuestion(page, answer);
-      const order = () => expectAbove(crisisCard(page), needQuestion(page));
-      if (phone) {
-        await expectKnownProductFault(
-          order,
-          PHONE_CARD_ORDER_FAULT,
-          /Received:\s+-\d/,
-        );
-      } else {
-        await order();
-      }
+      await expectAbove(crisisCard(page), needQuestion(page));
     });
 
     test('None of these keeps the crisis card and the crisis results', async ({
