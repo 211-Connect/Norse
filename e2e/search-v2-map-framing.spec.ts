@@ -129,7 +129,6 @@ const framesOf = (page: Page) =>
   page.evaluate(() => (window as any).__frames as number[][]);
 
 const STREET_ZOOM = 15;
-const REGION_AREA_URL = '**/api/region-area?*';
 
 type Place = [number, number];
 type Extent = [Place, Place];
