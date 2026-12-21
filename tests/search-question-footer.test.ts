@@ -17,7 +17,7 @@ test('Show more sits under the answers and stays after a pick on /find', () => {
   assert.doesNotMatch(footer, /\{showMore\}/);
   assert.match(footer, /onPage && canSkip && picks\.length === 0/);
   assert.match(guide, /\(hiddenCount > 0 \|\| foldsOther\) && \(\s*<Button/);
-  assert.match(refine, /&& !touched && \(/);
+  assert.doesNotMatch(refine, /touched/);
   assert.equal(guide.match(/data-testid="show-more-options"/g)?.length, 1);
 });
 

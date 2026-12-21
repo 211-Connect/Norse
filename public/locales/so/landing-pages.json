@@ -22,5 +22,10 @@
     "states": "Gobollada",
     "lowResults": "Kuma aanan helin {{topic}} gudaha {{place}}, sidaa darteed waxaan muujinaynaa natiijooyinka {{area}}.",
     "dismiss": "Xidh"
+  },
+  "search": {
+    "topicDescription": "Ka hel {{topic}}: cinwaanada, saacadaha iyo sida loo helo caawimo, laga bilaabo {{name}}.",
+    "results": "Natiijooyinka raadinta",
+    "resultsInPlace": "Natiijooyinka raadinta ee {{location}}"
   }
 }

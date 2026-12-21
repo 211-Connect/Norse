@@ -3,8 +3,6 @@
 import { Link } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
-import { getDisplayHost } from '@/utils/getDisplayHost';
-
 import {
   AnalyticsEvent,
   AnalyticsTools,
@@ -20,8 +18,6 @@ export function WebsiteComponent({ result }: SearchCardComponentProps) {
     return null;
   }
 
-  const host = getDisplayHost(result.website);
-
   return (
     <Datum
       key={result.website}
@@ -29,8 +25,8 @@ export function WebsiteComponent({ result }: SearchCardComponentProps) {
       iconColor="text-primary"
       description={result.website}
       url={result.website}
-      urlTarget="_blank"
-      urlAriaLabel={`${t('website')}: ${host}`}
+      urlTarget="_self"
+      urlAriaLabel={`${t('website')}: ${result.website}`}
       shouldParseHtml={false}
       withPadding={false}
       onClick={() => {

@@ -3,6 +3,7 @@ import { type Locator, type Page } from '@playwright/test';
 import {
   clickMapPoint,
   expect,
+  findPointInMapView,
   getCountsMinZoom,
   getSearchMap,
   getSearchMapNumber,
@@ -70,10 +71,10 @@ test.describe('Search map: every result', () => {
         .toBeGreaterThan(listed);
     });
 
-    await test.step('4. No counts on the whole-directory view', async () => {
+    await test.step('4. No v1 counts on the whole-directory view', async () => {
       // A one-county directory (SCC) fits at city level, where counts belong.
       const zoom = await getSearchMapNumber(page, 'data-zoom');
-      if (zoom >= getCountsMinZoom()) return;
+      if (isV2SearchEnabled() || zoom >= getCountsMinZoom()) return;
       await expect(getSearchMap(page)).toHaveAttribute(
         'data-shown-counts',
         '0',
@@ -137,11 +138,11 @@ test.describe('Search map: every result', () => {
     await searchEverythingOnTheMap(page, baseURL!);
 
     // No counts step: a remote address may have no shared one near it.
-    const single = getSingleListMapPoints(page).first();
     await expect(
-      single,
+      getSingleListMapPoints(page).first(),
       'No address on the list page has a single resource',
     ).toBeAttached({ timeout: UI_SHELL_TIMEOUT_MS });
+    const single = await findPointInMapView(page, getSingleListMapPoints(page));
 
     await expectClickResult(page, single, {
       testId: 'map-popup',

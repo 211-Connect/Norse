@@ -17,6 +17,18 @@ export function isSearchResultsListUrl(url: URL): boolean {
 }
 
 /**
+ * True once a typed search is submitted: the results list (v1 and v2) or the
+ * v2 guided page `/find` carrying the query.
+ */
+export function isSearchSubmittedUrl(url: URL): boolean {
+  const segments = url.pathname.replace(/\/+$/, '').split('/').filter(Boolean);
+  return (
+    isSearchResultsListUrl(url) ||
+    (segments.at(-1) === 'find' && url.searchParams.has('query'))
+  );
+}
+
+/**
  * True when the URL is a search resource detail route:
  * `.../search/{uuid}` (no query string required).
  */

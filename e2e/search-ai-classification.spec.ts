@@ -5,7 +5,12 @@ import {
   getRequiredAiScenarioQueries,
   isAiSearchEnabledForCurrentTenant,
 } from './fixtures/tenants';
-import { getResultTotalNumber, goHome, test } from './helpers';
+import {
+  getResultTotalNumber,
+  goHome,
+  isV2SearchEnabled,
+  test,
+} from './helpers';
 import {
   ASYNC_UI_TIMEOUT_MS,
   SEARCH_NAV_TIMEOUT_MS,
@@ -34,6 +39,9 @@ import {
  * than silently skip - add a newly-verified query to the fixture instead of
  * reintroducing branching here.
  */
+
+const V1_ONLY_REASON =
+  'the AI clarification dialog and its resolver redirects belong to v1 search; v2 asks its own need questions (see the v2 guide specs). Lucas SEO rule 12-14: v2 text and hybrid /search URLs have no v1-style redirect';
 
 function buildAiSearchUrl(
   baseURL: string,
@@ -162,6 +170,29 @@ test.describe('AI classification search flow (real data, no mocks)', () => {
     });
     await expect(page.getByTestId('ai-classification-options')).toHaveCount(0);
 
+    if (!isV2SearchEnabled()) {
+      expect(await getResultTotalNumber(page)).toBeGreaterThan(0);
+    }
+  });
+
+  test('v2 Case A: hybrid link (label as query, taxonomy code) returns results', async ({
+    page,
+    baseURL,
+  }) => {
+    test.skip(!isV2SearchEnabled(), 'v1 results are checked in Case A');
+    const url = buildAiSearchUrl(baseURL!, {
+      query: tenant.taxonomy.label,
+      query_label: tenant.taxonomy.label,
+      query_type: 'hybrid',
+      taxonomy: tenant.taxonomy.code,
+    });
+
+    await page.goto(url, { waitUntil: 'domcontentloaded' });
+
+    await expect(page.locator('#search-container')).toBeVisible({
+      timeout: UI_SHELL_TIMEOUT_MS,
+    });
+    await expect(page.getByText(/no results found/i)).toHaveCount(0);
     expect(await getResultTotalNumber(page)).toBeGreaterThan(0);
   });
 
@@ -187,6 +218,7 @@ test.describe('AI classification search flow (real data, no mocks)', () => {
     page,
     baseURL,
   }) => {
+    test.skip(isV2SearchEnabled(), V1_ONLY_REASON);
     const url = buildAiSearchUrl(baseURL!, {
       query: aiScenarioQueries!.direct,
       query_label: aiScenarioQueries!.direct,
@@ -208,6 +240,7 @@ test.describe('AI classification search flow (real data, no mocks)', () => {
     page,
     baseURL,
   }) => {
+    test.skip(isV2SearchEnabled(), V1_ONLY_REASON);
     const url = buildAiSearchUrl(baseURL!, {
       query: aiScenarioQueries!.lowInfoWithResults,
       query_label: aiScenarioQueries!.lowInfoWithResults,
@@ -227,6 +260,7 @@ test.describe('AI classification search flow (real data, no mocks)', () => {
     page,
     baseURL,
   }) => {
+    test.skip(isV2SearchEnabled(), V1_ONLY_REASON);
     const url = buildAiSearchUrl(baseURL!, {
       query: aiScenarioQueries!.clarify,
       query_label: aiScenarioQueries!.clarify,
@@ -246,6 +280,7 @@ test.describe('AI classification search flow (real data, no mocks)', () => {
 
   test.describe('AI clarification interaction', () => {
     test.beforeEach(async ({ page, baseURL }) => {
+      test.skip(isV2SearchEnabled(), V1_ONLY_REASON);
       const url = buildAiSearchUrl(baseURL!, {
         query: aiScenarioQueries!.clarify,
         query_label: aiScenarioQueries!.clarify,

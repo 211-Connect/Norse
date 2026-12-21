@@ -7,16 +7,23 @@ import {
 } from './fixtures/tenants';
 import {
   expect,
+  expectNextResultsOffered,
   expectPageUrl,
+  getResultTotalLocator,
   getResultTotalNumber,
   getSelectedFilterIds,
   goHome,
+  hasSecondResultsPage,
+  requireSecondResultsPage,
   isSearchResourceDetailUrl,
+  loadNextResults,
   markFirstNEnabledFilters,
+  openFilters,
   openSearchDialog,
   parseTotalFromResultText,
   performSearch,
   searchAndGetFirstResult,
+  submitSearch,
   switchLanguage,
   test,
   waitForFilterPanelInteractive,
@@ -30,10 +37,7 @@ import {
 const BROAD_QUERIES = ['food', 'housing', 'health', 'shelter'];
 
 async function searchWithFallbackQueries(page: Page) {
-  let last: { query: string; total: number } = {
-    query: BROAD_QUERIES[0],
-    total: 0,
-  };
+  let last = { query: BROAD_QUERIES[0], total: 0, paged: false };
 
   for (const query of BROAD_QUERIES) {
     try {
@@ -45,9 +49,9 @@ async function searchWithFallbackQueries(page: Page) {
       });
 
       const total = await getResultTotalNumber(page);
-      last = { query, total };
-      if (total > 10) {
-        return { query, total };
+      last = { query, total, paged: await hasSecondResultsPage(page, total) };
+      if (last.paged) {
+        return last;
       }
     } catch {
       // Staging/local data or navigation can differ; try the next broad query
@@ -106,11 +110,7 @@ test.describe('Search Autocomplete Suggestions', () => {
         return 0;
       }
 
-      await topicSuggestions.nth(index).click();
-
-      const submitButton = page.getByTestId('search-submit-btn');
-      await expect(submitButton).toBeEnabled({ timeout: UI_SHELL_TIMEOUT_MS });
-      await submitButton.click();
+      await submitSearch(page, topicSuggestions.nth(index));
 
       try {
         return await getResultTotalNumber(page);
@@ -284,7 +284,7 @@ test.describe('Keyword Search', () => {
     });
 
     const noResultsCard = page.getByTestId('no-results-card');
-    const resultTotal = page.locator('#result-total');
+    const resultTotal = getResultTotalLocator(page);
 
     const hasNoResults = await noResultsCard.isVisible().catch(() => false);
     if (!hasNoResults) {
@@ -304,41 +304,19 @@ test.describe('Search Result Pagination', () => {
   test('pagination controls appear when results exceed one page', async ({
     page,
   }) => {
-    const { total } = await searchWithFallbackQueries(page);
+    const { total, paged } = await searchWithFallbackQueries(page);
 
-    test.skip(total <= 10, `Expected >10 results for pagination, got ${total}`);
+    requireSecondResultsPage(paged, total);
 
-    const pagination = page.getByTestId('pagination');
-    await expect(pagination).toBeVisible();
-
-    const nextBtn = page.getByTestId('pagination-next');
-    await expect(nextBtn).toBeVisible();
+    await expectNextResultsOffered(page);
   });
 
   test('clicking next page loads a later page of results', async ({ page }) => {
-    const { total } = await searchWithFallbackQueries(page);
+    const { total, paged } = await searchWithFallbackQueries(page);
 
-    test.skip(total <= 10, `Expected >10 results for pagination, got ${total}`);
+    requireSecondResultsPage(paged, total);
 
-    const beforeUrl = new URL(page.url());
-    const beforePage = Number(beforeUrl.searchParams.get('page') ?? '1');
-
-    const nextBtn = page.getByTestId('pagination-next');
-    await nextBtn.click();
-
-    await expect(page).toHaveURL(
-      (url) => {
-        const urlPage = Number(url.searchParams.get('page') ?? '1');
-        return urlPage > beforePage;
-      },
-      { timeout: SEARCH_NAV_TIMEOUT_MS },
-    );
-
-    const afterUrl = new URL(page.url());
-    const afterPage = Number(afterUrl.searchParams.get('page') ?? '1');
-    expect(afterPage).toBeGreaterThan(beforePage);
-
-    await expect(page.locator('#result-total')).toBeVisible();
+    await loadNextResults(page);
   });
 });
 
@@ -358,15 +336,13 @@ test.describe('Search Filters', () => {
       query_type: 'text',
     });
 
-    const filterPanel = page.locator('#filter-panel');
-    await expect(filterPanel).toBeVisible();
+    await openFilters(page);
   });
 
   test('filter checkboxes can be toggled', async ({ page }) => {
     await searchWithFallbackQueries(page);
 
-    const filterPanel = page.locator('#filter-panel');
-    await expect(filterPanel).toBeVisible();
+    const filterPanel = await openFilters(page);
 
     const checkboxes = filterPanel.getByRole('checkbox');
     const checkboxCount = await checkboxes.count();
@@ -397,8 +373,7 @@ test.describe('Search Filters', () => {
 
       await waitForFilterPanelInteractive(page);
 
-      const filterPanel = page.locator('#filter-panel');
-      await expect(filterPanel).toBeVisible();
+      const filterPanel = await openFilters(page);
       expect(await filterPanel.getByRole('checkbox').count()).toBeGreaterThan(
         0,
       );
@@ -411,10 +386,14 @@ test.describe('Search Filters', () => {
       const selectedFilterIds = await getSelectedFilterIds(page);
       expect(selectedFilterIds.length).toBeGreaterThan(0);
 
+      await expect
+        .poll(() => decodeURIComponent(page.url()), {
+          timeout: SEARCH_NAV_TIMEOUT_MS,
+        })
+        .toContain('filters[');
+
       const resultsAfter = await getResultTotalNumber(page);
       expect(resultsAfter).toBeLessThanOrEqual(resultsBefore);
-
-      expect(decodeURIComponent(page.url())).toContain('filters[');
     });
   }
 });

@@ -1,0 +1,111 @@
+import type { Page } from '@playwright/test';
+
+import { baseURL } from '../playwright.config';
+import {
+  getCurrentTenant,
+  getLandingPagesFixtureForCurrentTenant,
+  type PointPick,
+} from './fixtures/tenants';
+import { expect, isV2SearchEnabled, LOCALE, test } from './helpers';
+import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
+
+/** Skips for tenants without the v2 landing page. */
+
+for (const width of [390, 1280]) {
+  test.describe(`empty submit at ${width}px`, () => {
+    test.use({ viewport: { width, height: 844 } });
+    test.setTimeout(120_000);
+
+    test('an empty "Tell us what you need" box runs the search with no error', async ({
+      page,
+    }) => {
+      const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
+      await page.goto(new URL(`${LOCALE}/find`, base).href, {
+        waitUntil: 'networkidle',
+      });
+      const input = page.getByTestId('landing-input');
+      test.skip(!(await input.isVisible()), 'no v2 landing');
+      await expect(input).toHaveValue('');
+      await page.getByTestId('landing-submit').click();
+      await page.waitForURL(/\/search(\?|$)/, {
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await expect(page.locator('#search-results-heading')).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      expect(new URL(page.url()).searchParams.has('query')).toBe(false);
+      await expect(page.getByRole('alert')).toHaveCount(0);
+    });
+  });
+}
+
+const areas = getCurrentTenant().areaSearch;
+
+async function openEmptyResults(page: Page) {
+  const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
+  await page.goto(new URL(`${LOCALE}/search`, base).href, {
+    waitUntil: 'domcontentloaded',
+  });
+  const input = page.getByTestId('search-inline-input');
+  await expect(input).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+  await expect(input).toHaveValue('');
+}
+
+async function pickPlaceInBox(page: Page, { typed, suggestion }: PointPick) {
+  await page.getByTestId('search-inline-input').click();
+  await page
+    .getByRole('button', { name: /^(Change location|Add your location)/ })
+    .click();
+  await expect(page.locator('input:focus')).toHaveAttribute('role', 'combobox');
+  await page.keyboard.type(typed);
+  await page.getByRole('option', { name: suggestion, exact: true }).click();
+}
+
+for (const width of [390, 1280]) {
+  test.describe(`a place picked after an empty search at ${width}px`, () => {
+    test.use({ viewport: { width, height: 844 } });
+    test.setTimeout(120_000);
+
+    test('runs the search for that place', async ({ page }) => {
+      test.skip(!isV2SearchEnabled(), 'the site has no v2 search');
+      test.skip(!areas.city, 'needs WA-style area fixtures');
+      await openEmptyResults(page);
+      await pickPlaceInBox(page, areas.city!);
+      await expect
+        .poll(() => new URL(page.url()).searchParams.get('location'), {
+          timeout: SEARCH_NAV_TIMEOUT_MS,
+        })
+        .toBe(areas.city!.suggestion);
+      expect(new URL(page.url()).searchParams.has('query')).toBe(false);
+      await expect(page.locator('#search-results-heading')).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+    });
+  });
+}
+
+for (const width of [390, 1280]) {
+  test.describe(`a place picked on a topic page with a cleared box at ${width}px`, () => {
+    test.use({ viewport: { width, height: 844 } });
+    test.setTimeout(120_000);
+
+    test('stays on the topic page', async ({ page }) => {
+      test.skip(!isV2SearchEnabled(), 'the site has no v2 search');
+      const topic = getLandingPagesFixtureForCurrentTenant();
+      test.skip(!topic, 'the site has no topic pages');
+      test.skip(!areas.city, 'needs WA-style area fixtures');
+      const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
+      const topicUrl = new URL(`${LOCALE}/${topic!.topicSlug}`, base);
+      await page.goto(topicUrl.href, { waitUntil: 'networkidle' });
+      const input = page.getByTestId('search-inline-input');
+      await expect(input).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      await input.fill('');
+      await pickPlaceInBox(page, areas.city!);
+      await expect(
+        page.getByRole('option', { name: areas.city!.suggestion, exact: true }),
+      ).toHaveCount(0);
+      await page.waitForTimeout(3_000);
+      expect(new URL(page.url()).pathname).toBe(topicUrl.pathname);
+    });
+  });
+}

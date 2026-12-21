@@ -30,9 +30,13 @@ export function useTabScrollMemory() {
   const active = useAtomValue(activeNeedTabAtom);
   const saved = useRef(new Map<string, number>());
   const current = useRef(active);
+  const pickedByPerson = useRef(false);
 
   useEffect(() => {
-    tabScrollMemory.leave = (key) => void saved.current.set(key, positionOf());
+    tabScrollMemory.leave = (key) => {
+      pickedByPerson.current = true;
+      saved.current.set(key, positionOf());
+    };
     return () => {
       tabScrollMemory.leave = null;
     };
@@ -41,6 +45,8 @@ export function useTabScrollMemory() {
   useEffect(() => {
     if (current.current === active) return;
     current.current = active;
+    if (!pickedByPerson.current) return;
+    pickedByPerson.current = false;
     const timer = setTimeout(
       () => scrollToPosition(saved.current.get(active) ?? 0),
       TAB_SWITCH_MS + 60,

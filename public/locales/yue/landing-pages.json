@@ -22,5 +22,10 @@
     "states": "州",
     "lowResults": "我哋喺{{topic}}搵唔到{{place}}，所以顯示緊{{area}}嘅結果。",
     "dismiss": "關閉"
+  },
+  "search": {
+    "topicDescription": "搵{{topic}}：地址、營業時間同埋點樣搵人幫手，由 {{name}} 提供。",
+    "results": "搜尋結果",
+    "resultsInPlace": "{{location}}嘅搜尋結果"
   }
 }

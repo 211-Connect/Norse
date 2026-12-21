@@ -23,6 +23,25 @@ it until they remove it or reset the layout.
 
 Counted requests are **not** in Page Views or any other Umami widget.
 
+## Which crawlers came in a given hour
+
+The Crawler traffic table follows a selection made on its chart:
+
+- click a bar for that hour (or day, in Daily); click it again to clear;
+- drag across bars, or shift-click a second bar, for a range;
+- or pick From and To in the lists under the chart (exact hours, keyboard).
+
+The chart keeps the whole dashboard range, and only the table is filtered.
+Its heading shows the selected period, and "Show all" lists the crawlers past
+the top 15 (Norse-API returns at most 100). Times are UTC, like the whole
+dashboard. Changing the tenant, the date range or Hourly/Daily drops the
+selection. For ranges over 31 days the chart is daily, so choose a shorter
+date range to select hours.
+
+No extra endpoint: the widget calls `/analytics/crawler-traffic` again with
+the selected window as start and end. The end is the last millisecond of the
+last hour, because Norse-API includes the hour that contains it.
+
 ## What is counted
 
 Each request is counted once, under one crawler name (Arcjet's bot name,
@@ -34,7 +53,7 @@ e.g. `AHREFS_CRAWLER`) and one outcome:
 | `ip_rate_limited` | Arcjet's per-IP rate limit denied it on an enforced host (403) | bot named by the User-Agent, or none |
 | `logged` | bot protection denied it on an observe-only host (not in `ARCJET_ENFORCED_HOSTS`, or in `ARCJET_UNENFORCED_HOSTS`, e.g. MBOA); the page was served | first denied bot |
 | `allowed` | bot protection allowed it and identified it as a crawler the tenant allows (Googlebot, Bingbot, link previews, monitors, AI assistants) | first allowed bot |
-| `rate_limited` | a per-minute load limit (tenant or bot bucket, Redis, all instances) answered 429 ([load-shedding.md](/docs/load-shedding.md)) | bot named by the User-Agent, or none |
+| `rate_limited` | a per-minute load limit (tenant, landing-page or bot bucket, Redis, all instances) answered 429 ([load-shedding.md](/docs/load-shedding.md)) | bot named by the User-Agent, or none |
 | `busy` | an in-flight limit of one instance (tenant or bot lane, memory) answered 429 | bot named by the User-Agent, or none |
 
 Rows written before the busy/rate-limited split (outcome `shed`, from the
@@ -123,6 +142,8 @@ Files:
 | `src/payload/endpoints/analyticsProxy.ts` | Proxies `/analytics/blocked-traffic` and `/analytics/crawler-traffic` with the tenant analytics key, like every widget (website selection does not apply). |
 | `src/payload/components/analytics/widgets/BlockedBotsWidget.tsx` | Stat card: `blocked` plus `ip_rate_limited` requests (Norse-API's `CRAWLER_TRAFFIC_ENFORCED_OUTCOMES`). Observe-only denials are left out, because those requests were served. No trend: the endpoint has no previous-period comparison. |
 | `src/payload/components/analytics/widgets/CrawlerTrafficWidget.tsx` | Chart by outcome, hourly or daily (hourly only for ranges up to 31 days), and the top 15 crawlers with their bot-policy category. Columns: Blocked · IP rate limited · Rate limited · Busy · Logged · Allowed · Total, each with a tooltip, and a legend under the table. |
+| `src/payload/components/analytics/CrawlerTrafficChart.tsx` | The chart and its click, drag and shift-click selection. |
+| `src/payload/components/analytics/crawlerTrafficSelection.ts` | Fills empty hours or days on the chart, and turns a selection into a query window and its label. Pure; unit-tested in `tests/crawler-traffic-selection.test.ts`. |
 
 Norse-API side (storage, endpoints, validation): `docs/crawler-traffic.md`
 in the Norse-API repo.
