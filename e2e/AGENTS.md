@@ -425,3 +425,49 @@ only, never production**, so customers never see test-account activity.
   fixture.
 - All `E2E_*_TIMEOUT_MS` env vars in `timeouts.ts` are overridable per-run —
   use them to debug flakiness on a slow environment before assuming a bug.
+
+## v2 search API tests
+
+`search-v2-api.spec.ts` (project `v2-api`) calls `/api/v2-search` on the dev
+sites whose `version2Enabled.dev` is on (`v2ApiSitesOn` in `fixtures/tenants.ts`). No browser. It runs
+in the `Run E2E Test` workflow: each cell checks only its own site
+(`E2E_TENANT_KEY`), and v1 sites and prod cells have no v2 API tests. Without
+`E2E_TENANT_KEY` it checks every listed site. A listed site that answers 404 or
+an empty body fails; nothing skips.
+Every request carries the bypass header (`siteFetch`, see "Arcjet bot
+protection"), so a local run against dev needs `ARCJET_E2E_BYPASS_TOKEN` or
+`E2E_DEV_ACCESS_GATE=0`.
+Each site lists its places (towns, ZIPs, areas, points, far pairs); a check runs
+once per place, and a site runs its checks one at a time (a check may send a few
+searches at once). The first place of each
+list must pass on dev, because the alarm run uses it. Distances come from each
+result's own map point, and town and area outlines from `/api/region-area`.
+
+Each site also lists `typed` places (a ZIP and a town, alone and with a need),
+`misspelled` towns and `notPlaces` (words that must not set an area). A break
+may set `given`: the reply a fixed product would send, so that a check that is
+a known failure today still shows that it can pass and fail.
+
+A test that is red because of the product is listed with its reason in
+`v2-api/known-failures.ts` with the assertion it breaks, and marked `test.fail`.
+It turns red when the product is fixed (then remove the entry) and when it fails
+any other way, such as a 404. A known failure counts only when a control
+search (`food`, no place) still returns results, so an outage turns it red.
+Never loosen or skip a check.
+
+Two dev index copies can order equal results differently, and a new pair of
+coordinates can move a search to the other copy. So a check that compares two
+searches uses many points and allows 2 of the top 10 to differ
+(`SAME_RESULTS`). A point that changes 2 results or fewer in only some town
+searches is inside that noise: the town-versus-point check cannot see it.
+
+`search-v2-api-alarm.spec.ts` (project `v2-api-alarm`) runs the same checks
+through a local proxy that breaks one thing at a time, and proves that a check
+fails at the intended assertion. No workflow runs it; run it by hand
+after you change a check. Every check needs a break in `v2-api/break-proxy.ts`:
+the test `every v2 check has a break` in the `v2-api` project fails otherwise.
+
+```bash
+E2E_TENANT_KEY=WA npx playwright test --project=v2-api
+npx playwright test --project=v2-api-alarm
+```
