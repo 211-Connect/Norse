@@ -14,6 +14,7 @@ import {
 } from './helpers';
 import {
   AUTOCOMPLETE_TIMEOUT_MS,
+  KEYBOARD_UI_STABILITY_MS,
   SEARCH_NAV_TIMEOUT_MS,
   UI_SHELL_TIMEOUT_MS,
 } from './timeouts';
@@ -410,6 +411,85 @@ test.describe('v2 results page suggestions on a site that requires a place', () 
       timeout: SEARCH_NAV_TIMEOUT_MS,
     });
     await expect(page.getByTestId('resource-link')).toHaveCount(0);
+  });
+});
+
+for (const viewport of [PHONE, DESKTOP]) {
+  test.describe(`v2 place prompt after a suggestion pick at ${viewport.width}px`, () => {
+    test.use({ viewport });
+
+    test('a click back on the search box keeps the place prompt open and the text editable', async ({
+      page,
+    }) => {
+      test.skip(!isLocationRequired(), 'the site does not require a place');
+      const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
+      const url = new URL(`${LOCALE}/search`, base);
+      url.searchParams.set('query', tenant.broadQuery);
+      await page.goto(url.href, { waitUntil: 'networkidle' });
+      const input = page.getByTestId('search-inline-input');
+      test.skip(!(await input.isVisible()), 'tenant has no v2 search');
+      await input.click();
+      await input.fill(tenant.broadQuery.slice(0, 4));
+      const first = suggestionList(page).getByRole('option').first();
+      await expect(first).toBeVisible({ timeout: AUTOCOMPLETE_TIMEOUT_MS });
+      await first.click();
+      const placeBoxes = page.getByTestId('location-field').filter({
+        visible: true,
+      });
+      await expect(page.getByText('Where should we look?')).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await expect(placeBoxes).not.toHaveCount(0);
+      const promptBoxes = await placeBoxes.count();
+      const pickedText = await input.inputValue();
+      expect(pickedText).not.toBe('');
+
+      await input.click();
+
+      await expect(input).toBeFocused();
+      await expect(input).toHaveValue(pickedText);
+      await expect(placeBoxes).toHaveCount(promptBoxes, {
+        timeout: KEYBOARD_UI_STABILITY_MS,
+      });
+      await input.evaluate((node: HTMLTextAreaElement) =>
+        node.setSelectionRange(node.value.length, node.value.length),
+      );
+      await input.pressSequentially('x');
+      await expect(input).toHaveValue(`${pickedText}x`);
+      await expect(placeBoxes).toHaveCount(promptBoxes);
+    });
+  });
+}
+
+const SETTLED_ICON_PX = 12;
+
+test.describe('v2 search box icon before the styles load', () => {
+  test.use({ viewport: DESKTOP });
+
+  test('the submit icon is no larger than its settled size in the first frame', async ({
+    page,
+  }) => {
+    await page.route(/\.css(\?|$)/, (route) => route.abort());
+    const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
+    const url = new URL(`${LOCALE}/search`, base);
+    url.searchParams.set('query', tenant.broadQuery);
+    url.searchParams.set('coords', '-122.33,47.60');
+    url.searchParams.set('distance', '10');
+    await page.goto(url.href, { waitUntil: 'domcontentloaded' });
+    const icon = page
+      .getByTestId('results-search-submit')
+      .locator('svg')
+      .first();
+    await icon
+      .waitFor({ state: 'attached', timeout: SEARCH_NAV_TIMEOUT_MS })
+      .catch(() => undefined);
+    test.skip(!(await icon.count()), 'tenant has no v2 search');
+    const size = await icon.evaluate((node) => {
+      const { width, height } = node.getBoundingClientRect();
+      return { width, height };
+    });
+    expect(size.width).toBeLessThanOrEqual(SETTLED_ICON_PX);
+    expect(size.height).toBeLessThanOrEqual(SETTLED_ICON_PX);
   });
 });
 
