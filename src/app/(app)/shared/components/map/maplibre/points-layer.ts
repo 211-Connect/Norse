@@ -24,6 +24,8 @@ const layerIds = (tone: Tone) => ({
   circles: `result-points-${tone}-circles`,
   /** Shared addresses with their count. */
   counts: `result-points-${tone}-counts`,
+  /** A single saved resource: a heart instead of its circle. */
+  hearts: `result-points-${tone}-hearts`,
 });
 
 const SOURCES: Record<Tone, string> = {
@@ -58,12 +60,24 @@ const COUNT_FONT_PX = 10;
 const MAX_COUNT_FONT_PX = 8.5;
 
 const IMAGE_PREFIX = 'result-point';
+const HEART_KIND = 'heart';
+
+/** The heart's half-width in its image, and the smallest radius it is drawn at. */
+const HEART_RADIUS_PX = 9;
+const HEART_MIN_RADIUS_PX = 6;
+/** A heart is drawn larger than the circle it replaces, to read at a glance. */
+const HEART_SCALE = 1.25;
+const HEART_PATH =
+  'M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z';
+const HEART_PATH_SIZE = 24;
 
 const STACK: ExpressionSpecification = ['get', 'stack'];
 const RESOURCES: ExpressionSpecification = ['get', 'resources'];
 const TONE: ExpressionSpecification = ['get', 'tone'];
 const LINKED: ExpressionSpecification = ['to-boolean', ['get', 'linked']];
 const IS_SHARED: ExpressionSpecification = ['>', RESOURCES, 1];
+const SAVED: ExpressionSpecification = ['to-boolean', ['get', 'saved']];
+const IS_HEART: ExpressionSpecification = ['all', SAVED, ['!', IS_SHARED]];
 
 /** Circle radius by zoom: small when zoomed out, so density shows instead of a blot. */
 const BASE_RADIUS: [number, number][] = [
@@ -162,6 +176,29 @@ const toCountIconImage = (tone: Tone): ExpressionSpecification => [
   ],
 ];
 
+const toHeartIconImage = (tone: Tone): ExpressionSpecification => [
+  'image',
+  [
+    'concat',
+    IMAGE_PREFIX,
+    '/',
+    tone === 'active' ? 'linked' : ['case', LINKED, 'linked', TONE],
+    '/',
+    HEART_KIND,
+  ],
+];
+
+const toHeartIconSize = (tone: Tone) =>
+  byZoom((zoom) => [
+    '/',
+    [
+      'max',
+      tone === 'active' ? activeRadiusAt(zoom) : radiusAt(zoom),
+      HEART_MIN_RADIUS_PX,
+    ],
+    HEART_RADIUS_PX / HEART_SCALE,
+  ]);
+
 export const toFeatureCollection = (
   points: MarkerDef[],
   tone: Exclude<Tone, 'active'>,
@@ -179,6 +216,7 @@ export const toFeatureCollection = (
         // the page, while the uploaded locations stay the same.
         key: toPlaceKey(point.coordinates!),
         resources: point.count ?? 1,
+        ...(point.saved && { saved: true }),
         stack,
         tone,
       },
@@ -237,8 +275,13 @@ const getPalette = (): Palette => {
  * centred on its digits' own ink rather than the font's line box.
  */
 const drawCountImage = (style: ToneStyle, kind: string) => {
+  const isHeart = kind === HEART_KIND;
   const isMany = kind === 'many';
-  const radius = isMany ? MAX_COUNT_RADIUS_PX : COUNT_RADIUS_PX;
+  const radius = isHeart
+    ? HEART_RADIUS_PX
+    : isMany
+      ? MAX_COUNT_RADIUS_PX
+      : COUNT_RADIUS_PX;
   const ratio = Math.min(3, Math.max(1, Math.ceil(window.devicePixelRatio)));
   // Room for the ring and a pixel of anti-aliasing on each side.
   const size = 2 * Math.ceil(radius + style.ringWidth + 1);
@@ -250,6 +293,21 @@ const drawCountImage = (style: ToneStyle, kind: string) => {
 
   context.scale(ratio, ratio);
   const center = size / 2;
+
+  if (isHeart) {
+    const scale = (2 * radius) / HEART_PATH_SIZE;
+    context.translate(center - radius, center - radius);
+    context.scale(scale, scale);
+    const heart = new Path2D(HEART_PATH);
+    context.lineJoin = 'round';
+    context.lineWidth = (2 * style.ringWidth) / scale;
+    context.strokeStyle = style.ring;
+    context.stroke(heart);
+    context.fillStyle = style.fill;
+    context.fill(heart);
+    const drawn = context.getImageData(0, 0, canvas.width, canvas.height);
+    return { image: drawn, pixelRatio: ratio };
+  }
 
   context.beginPath();
   context.arc(center, center, radius + style.ringWidth / 2, 0, 2 * Math.PI);
@@ -328,7 +386,7 @@ const addCircleLayers = (map: MapLibreMap, tone: Tone) => {
 
   const circleOpacity = byZoom((zoom) => [
     'case',
-    IS_SHARED,
+    ['any', IS_SHARED, SAVED],
     0,
     valueAt(opacity, zoom),
   ]);
@@ -361,11 +419,27 @@ const addCircleLayers = (map: MapLibreMap, tone: Tone) => {
       'icon-padding': 0,
     },
   });
+
+  map.addLayer({
+    id: ids.hearts,
+    type: 'symbol',
+    source,
+    filter: IS_HEART,
+    layout: {
+      'symbol-sort-key': STACK,
+      'icon-image': toHeartIconImage(tone),
+      'icon-size': toHeartIconSize(tone),
+      'icon-allow-overlap': true,
+      'icon-ignore-placement': true,
+      'icon-padding': 0,
+    },
+  });
 };
 
 type Place = {
   coordinates: [number, number];
   resources: number;
+  saved: boolean;
   tone: Exclude<Tone, 'active'>;
 };
 
@@ -396,6 +470,7 @@ export const setPointsData = (map: MapLibreMap, points: MarkerDef[]) => {
           {
             coordinates: point.coordinates!,
             resources: point.count ?? 1,
+            saved: Boolean(point.saved),
             tone: point.inList ? 'list' : 'subtle',
           },
         ]),
@@ -434,7 +509,7 @@ export const getLowestPointsLayerId = (map: MapLibreMap) =>
 export const removePointsLayer = (map: MapLibreMap) => {
   [...TONES].reverse().forEach((tone) => {
     const ids = layerIds(tone);
-    [ids.counts, ids.circles].forEach((layer) => {
+    [ids.hearts, ids.counts, ids.circles].forEach((layer) => {
       if (map.getLayer(layer)) map.removeLayer(layer);
     });
     if (map.getSource(SOURCES[tone])) map.removeSource(SOURCES[tone]);
@@ -496,6 +571,7 @@ const drawActive = (map: MapLibreMap, next: ActiveState) => {
           properties: {
             key: place.key,
             resources: place.resources,
+            saved: place.saved,
             tone: place.tone,
             selected: state !== 'hovered',
             linked: state === 'linked',
@@ -607,6 +683,7 @@ export const bindPointEvents = (
               key,
               coordinates: feature.geometry.coordinates as [number, number],
               resources: feature.properties.resources,
+              saved: Boolean(feature.properties.saved),
               tone: feature.properties.tone,
             }
           : undefined,

@@ -17,6 +17,8 @@ export type MarkerDef = {
   count?: number;
   /** Whether the list's current page shows this location. */
   inList?: boolean;
+  /** Whether the person saved a resource here: its pin is a heart. */
+  saved?: boolean;
   /** The list card a click scrolls to, when it is not the marker's own `id`. */
   cardId?: string;
   /** Ids of every resource at this location, for a card to find its pin. */
@@ -50,7 +52,7 @@ export const toPlacesSignature = (markers: MarkerDef[]) => {
   for (const marker of markers) {
     if (!marker.coordinates) continue;
 
-    const text = `${toPlaceKey(marker.coordinates)}#${marker.count ?? 1}`;
+    const text = `${toPlaceKey(marker.coordinates)}#${marker.count ?? 1}${marker.saved ? 's' : ''}`;
     let hash = 2166136261;
     for (let index = 0; index < text.length; index++) {
       hash = Math.imul(hash ^ text.charCodeAt(index), 16777619);

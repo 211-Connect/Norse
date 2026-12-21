@@ -52,3 +52,7 @@ export const groupPinsBySite = (pins: SearchPin[]): PinSite[] => {
 
   return [...sites.values()];
 };
+
+/** Whether the person saved any resource at this site. */
+export const isSavedSite = (site: PinSite, savedIds: ReadonlySet<string>) =>
+  site.some((pin) => pin.resourceId !== null && savedIds.has(pin.resourceId));
