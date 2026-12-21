@@ -22,5 +22,10 @@
     "states": "Ibihugu",
     "lowResults": "Ntitwashoboye kubona {{topic}} muri {{place}}, bityo turimo kwerekana ibisubizo bya {{area}}.",
     "dismiss": "Funga"
+  },
+  "search": {
+    "topicDescription": "Shaka {{topic}}: aderesi, amasaha n'uburyo bwo kubona ubufasha, kuri {{name}}.",
+    "results": "Ibisubizo by'ishakisha",
+    "resultsInPlace": "Ibisubizo byo gushakisha muri {{location}}"
   }
 }

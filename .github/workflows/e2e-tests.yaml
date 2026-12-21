@@ -166,6 +166,7 @@ jobs:
             --project=organization \
             --project=map-pins \
             --project=landing-pages \
+            --project=search-page-seo \
             --project=guides \
             --project=ai-classification \
             --project=mboa-qa-checklist \
