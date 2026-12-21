@@ -404,13 +404,39 @@ function pinLineOf(element: HTMLElement) {
   return scrollerOf(element)?.getBoundingClientRect().top ?? 0;
 }
 
+const WHEEL_LINE_PX = 16;
+
+function wheelDistance(event: WheelEvent<HTMLElement>, scroller: HTMLElement) {
+  if (event.deltaMode === 1) return event.deltaY * WHEEL_LINE_PX;
+  if (event.deltaMode === 2) return event.deltaY * scroller.clientHeight;
+  return event.deltaY;
+}
+
+function scrollsInsideBar(event: WheelEvent<HTMLElement>) {
+  const bar = event.currentTarget;
+  for (
+    let node = event.target as HTMLElement | null;
+    node;
+    node = node.parentElement
+  ) {
+    if (
+      /auto|scroll/.test(getComputedStyle(node).overflowY) &&
+      node.scrollHeight > node.clientHeight
+    ) {
+      return true;
+    }
+    if (node === bar) return false;
+  }
+  return false;
+}
+
 function passWheelToList(
   event: WheelEvent<HTMLElement>,
   holder: HTMLElement | null,
 ) {
-  const bar = event.currentTarget;
-  if (!holder || bar.scrollHeight > bar.clientHeight) return;
-  scrollerOf(holder)?.scrollBy({ top: event.deltaY });
+  if (!holder || event.ctrlKey || scrollsInsideBar(event)) return;
+  const scroller = scrollerOf(holder);
+  scroller?.scrollBy({ top: wheelDistance(event, scroller) });
 }
 
 function useQuestionPin(
