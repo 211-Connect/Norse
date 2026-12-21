@@ -3,7 +3,6 @@ import type { Locator } from '@playwright/test';
 import {
   expandQuestion,
   expect,
-  expectKnownProductFault,
   isV2SearchEnabled,
   openResults,
   test,
@@ -256,17 +255,12 @@ for (const viewport of [
       const bar = (await pinned.boundingBox())!;
       await page.mouse.move(bar.x + bar.width / 2, bar.y + bar.height / 2);
       await page.mouse.wheel(0, -2_000);
-      await expectKnownProductFault(
-        () =>
-          expect
-            .poll(() => list.evaluate((el) => el.scrollTop), {
-              message: 'the list scrolled up under a wheel over the pinned bar',
-              timeout: 2_000,
-            })
-            .toBeLessThan(scrolledDown),
-        'a wheel over the pinned question bar does not scroll the list (the bar is position: fixed, so the wheel goes to the page, not the list)',
-        /the list scrolled up under a wheel over the pinned bar/,
-      );
+      await expect
+        .poll(() => list.evaluate((el) => el.scrollTop), {
+          message: 'the list scrolled up under a wheel over the pinned bar',
+          timeout: 2_000,
+        })
+        .toBeLessThan(scrolledDown);
     });
 
     test('5c the +N chip is a button as tall as the answers and opens the question', async ({
