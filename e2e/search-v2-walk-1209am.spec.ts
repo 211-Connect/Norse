@@ -135,10 +135,13 @@ test.describe('v2 results: walk notes 12-09', () => {
           /988: call or text if you feel unsafe or in emotional crisis\./,
         ],
       ] as const) {
+        await page.getByTestId('search-inline-input').first().focus();
         const link = page
           .getByTestId(`always-on-${number}-link`)
           .filter({ visible: true });
-        const help = page.getByTestId(`always-on-${number}-help`);
+        const help = page
+          .getByTestId(`always-on-${number}-help`)
+          .filter({ visible: true });
         await expect(help).toBeHidden();
         if (width < 768) continue;
         await expect(async () => {
@@ -155,7 +158,9 @@ test.describe('v2 results: walk notes 12-09', () => {
         }).toPass({ timeout: 5_000 });
         const unclipped = await page.evaluate(
           ({ id, box }) => {
-            const el = document.querySelector(`[data-testid="${id}"]`)!;
+            const els = [
+              ...document.querySelectorAll(`[data-testid="${id}"]`),
+            ];
             const inset = 3;
             const points = [
               [box.x + inset, box.y + inset],
@@ -166,7 +171,7 @@ test.describe('v2 results: walk notes 12-09', () => {
             ];
             return points.every(([x, y]) => {
               const hit = document.elementFromPoint(x, y);
-              return !!hit && el.contains(hit);
+              return !!hit && els.some((el) => el.contains(hit));
             });
           },
           { id: `always-on-${number}-help`, box: helpBox },

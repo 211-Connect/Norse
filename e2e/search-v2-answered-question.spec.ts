@@ -275,6 +275,9 @@ test.describe('v2 questions', () => {
         await page.goto(
           siteUrl(`${LOCALE}/search?query=BD-1800.2000&query_type=taxonomy`),
         );
+        if (isLocationRequiredLive()) {
+          await pickPlaceInGuide(page, getCurrentTenant().testLocation);
+        }
         await expect(page.getByTestId('resource-link').first()).toBeVisible(
           nav,
         );
