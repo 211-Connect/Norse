@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 
 import { paddingForControls } from '../src/app/(app)/shared/components/map/maplibre/control-padding';
+import { FIRST_FRAME_WAIT_MS } from '../src/app/(app)/shared/components/map/maplibre/first-frame-wait';
 import {
   FRAME_RESULT_COUNT,
   getBoundsFromServiceArea,
@@ -257,8 +258,7 @@ const REGION_SEARCH = {
   sllc: '1',
 };
 const QUICK_LOAD_MS = 2000;
-const SHOW_ANYWAY_MS = 4000;
-const LOAD_SLACK_MS = 3000;
+const SHOW_ANYWAY_MS = FIRST_FRAME_WAIT_MS;
 
 for (const viewport of VIEWPORTS) {
   test.describe(`v2 map framing at ${viewport.width}px`, () => {
@@ -298,7 +298,7 @@ for (const viewport of VIEWPORTS) {
       await expect(getSearchMap(page)).toHaveClass(/maplibregl-map/);
     });
 
-    test('a map search that never returns shows the map after 4 s', async ({
+    test('a map search that never returns shows the map after the first-frame wait', async ({
       page,
     }) => {
       await page.route('**/api/region-area?*', () => {});
@@ -308,7 +308,7 @@ for (const viewport of VIEWPORTS) {
       await expect(map).toBeHidden();
 
       await expect(map).toBeVisible({
-        timeout: SHOW_ANYWAY_MS + LOAD_SLACK_MS,
+        timeout: SHOW_ANYWAY_MS + UI_SHELL_TIMEOUT_MS,
       });
       await expect(map).toHaveAttribute('data-map-bounds', /,/);
     });
