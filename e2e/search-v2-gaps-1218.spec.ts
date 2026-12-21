@@ -101,6 +101,8 @@ async function openMap(page: Page, query: string) {
   });
 }
 
+const BUBBLE_EVENT_CLOSE_MS = 2_000;
+
 async function openBubble(page: Page): Promise<Locator> {
   const bubble = page.getByTestId('location-bubble');
   const spots = await findBareMapSpots(page);
@@ -294,14 +296,13 @@ for (const viewport of VIEWPORTS) {
     }) => {
       test.skip(viewport.width < 768, 'No page beside the map on the Map tab');
       await openMap(page, 'food');
-      const bubble = page.getByTestId('location-bubble');
+      const bubble = await openBubble(page);
       const spot = await findBarePageSpot(page);
       expect(spot, 'a bare page spot beside the map').not.toBeNull();
-      const box = (await getSearchMap(page).boundingBox())!;
-      await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.3);
-      await expect(bubble).toHaveCount(1);
       await page.mouse.click(spot!.x, spot!.y);
-      await expect(bubble, 'bubble after a click on bare page').toHaveCount(0);
+      await expect(bubble, 'bubble after a click on bare page').toHaveCount(0, {
+        timeout: BUBBLE_EVENT_CLOSE_MS,
+      });
     });
 
     test('4.11 panning the map closes the bubble', async ({ page }) => {
@@ -313,7 +314,9 @@ for (const viewport of VIEWPORTS) {
       await page.mouse.down();
       await page.mouse.move(from.x + 120, from.y + 40, { steps: 8 });
       await page.mouse.up();
-      await expect(bubble, 'bubble after a pan').toHaveCount(0);
+      await expect(bubble, 'bubble after a pan').toHaveCount(0, {
+        timeout: BUBBLE_EVENT_CLOSE_MS,
+      });
     });
 
     test('4.11 zooming the map closes the bubble', async ({ page }) => {
@@ -327,7 +330,9 @@ for (const viewport of VIEWPORTS) {
       await expect
         .poll(async () => Number(await map.getAttribute('data-zoom')))
         .toBeGreaterThan(zoomBefore);
-      await expect(bubble, 'bubble after a zoom').toHaveCount(0);
+      await expect(bubble, 'bubble after a zoom').toHaveCount(0, {
+        timeout: BUBBLE_EVENT_CLOSE_MS,
+      });
     });
 
     test('4.11 the bubble button sets the place to the clicked spot', async ({
