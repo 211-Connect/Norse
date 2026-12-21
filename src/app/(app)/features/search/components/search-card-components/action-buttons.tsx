@@ -108,7 +108,7 @@ export function ActionButtonsComponent({
   );
 
   return (
-    <div className="@container flex flex-col gap-2 print:hidden">
+    <div className="@container relative flex flex-col gap-2 print:hidden">
       {compact && <CardOpenButton cardId={result._id} name={result.name} />}
       <div
         className={cn(

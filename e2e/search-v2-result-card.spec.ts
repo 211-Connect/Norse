@@ -121,3 +121,54 @@ for (const width of [390, 1280]) {
     });
   });
 }
+
+test.describe('the show-more line above the card buttons', () => {
+  function cardWithToggle(page: Page) {
+    return page.locator('[data-card-toggle]').first();
+  }
+
+  async function rowHeights(page: Page) {
+    const toggle = cardWithToggle(page);
+    await expect(toggle).toHaveCount(1);
+    return toggle.evaluate((node) => {
+      const wrapper = node.parentElement!;
+      const buttons = wrapper.querySelector(':scope > div')!;
+      return {
+        wrapper: wrapper.getBoundingClientRect().height,
+        buttons: buttons.getBoundingClientRect().height,
+      };
+    });
+  }
+
+  test('on a computer it takes no space until the pointer is on the card', async ({
+    page,
+  }) => {
+    test.skip(!tenant.areaSearch, 'v2 tenants only');
+    await openResults(page, 1280);
+    await page.mouse.move(2, 2);
+    const rest = await rowHeights(page);
+    expect(rest.wrapper - rest.buttons).toBeLessThanOrEqual(1);
+    const toggle = cardWithToggle(page);
+    await toggle.scrollIntoViewIfNeeded();
+    const card = toggle.locator('xpath=ancestor::*[@id][1]');
+    const before = (await card.boundingBox())!.height;
+    await card.hover();
+    await expect(toggle).toBeVisible();
+    await expect(toggle).toHaveCSS('opacity', '1');
+    expect((await card.boundingBox())!.height).toBe(before);
+  });
+
+  test.describe('on a phone', () => {
+    test.use({ hasTouch: true, isMobile: true });
+
+    test('it is always there above the buttons', async ({ page }) => {
+      test.skip(!tenant.areaSearch, 'v2 tenants only');
+      await openResults(page, 390);
+      const toggle = cardWithToggle(page);
+      await toggle.scrollIntoViewIfNeeded();
+      await expect(toggle).toHaveCSS('opacity', '1');
+      const rest = await rowHeights(page);
+      expect(rest.wrapper - rest.buttons).toBeGreaterThanOrEqual(24);
+    });
+  });
+});

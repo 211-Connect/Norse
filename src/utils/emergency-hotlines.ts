@@ -63,6 +63,12 @@ const HELP: Record<string, HelpText> = {
     shortKey: 'v2_hotline_short_988',
     short: 'Emotional crisis',
   },
+  '211': {
+    key: 'v2_hotline_help_211',
+    text: '211: call center for local help and services.',
+    shortKey: 'v2_hotline_short_211',
+    short: 'Call center',
+  },
 };
 
 export const hotlineHelp = (line: Hotline): HelpText | undefined =>
