@@ -157,6 +157,31 @@ test.describe('Landing pages', () => {
     expect(new URL((await getCanonicalHref(page))!).pathname).toBe(path);
   });
 
+  test('the same search on /search points to the page, whatever its label says', async ({
+    page,
+  }) => {
+    const path = pages.state;
+    test.skip(!path, 'The HTML sitemap lists no state page for the topic');
+
+    const query = new URLSearchParams({
+      query: fixture!.taxonomyCode,
+      query_label: 'e2e spam label',
+      query_type: 'taxonomy',
+      location: 'e2e spam place',
+      region: `state:${fixture!.state}`,
+    });
+    await page.goto(`/search?${query}`, {
+      timeout: PAGE_LOAD_TIMEOUT_MS,
+      waitUntil: 'domcontentloaded',
+    });
+    expect(new URL((await getCanonicalHref(page))!).pathname).toBe(path);
+    expect(new URL(page.url()).pathname).toBe('/search');
+    const title = await page.title();
+    expect(title).not.toContain('e2e spam');
+    const heading = page.getByRole('heading', { level: 1 });
+    expect(title).toContain((await heading.textContent())?.trim());
+  });
+
   test('the XML sitemap is served only where search engines are allowed', async ({
     request,
   }) => {

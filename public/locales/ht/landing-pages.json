@@ -22,5 +22,10 @@
     "states": "Eta yo",
     "lowResults": "Nou pa t ka jwenn {{topic}} nan {{place}}, kidonk n ap montre rezilta pou {{area}}.",
     "dismiss": "Fèmen"
+  },
+  "search": {
+    "topicDescription": "Jwenn {{topic}}: adrès, lè ouvèti ak kijan pou jwenn èd, nan men {{name}}.",
+    "results": "Rezilta rechèch yo",
+    "resultsInPlace": "Rezilta rechèch nan {{location}}"
   }
 }
