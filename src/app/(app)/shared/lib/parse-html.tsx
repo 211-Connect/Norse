@@ -32,6 +32,16 @@ export function linkifyHtml(text: string): string {
     .join('');
 }
 
+const VALID_TAG_NAME = /^[a-zA-Z][a-zA-Z0-9-]*$/;
+
+export function escapeInvalidTags(text: string): string {
+  return text.replace(/<(\/?)([^\s>/]+)/g, (match, slash, name) =>
+    VALID_TAG_NAME.test(name) || name.startsWith('!') || name.startsWith('?')
+      ? match
+      : `&lt;${slash}${name}`,
+  );
+}
+
 export function parseHtml(
   html: string,
   config?: { parseLineBreaks?: boolean },
@@ -41,6 +51,7 @@ export function parseHtml(
   html = normalizeStructuredContent(html);
   html = markdownLinksToHtml(html);
   html = linkifyHtml(html);
+  html = escapeInvalidTags(html);
 
   if (config?.parseLineBreaks) {
     html = html.replace(/\n/g, '<br />');
