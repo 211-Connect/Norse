@@ -49,5 +49,49 @@ for (const width of [390, 1280]) {
         timeout: SEARCH_NAV_TIMEOUT_MS,
       });
     });
+
+    test('a before-results question sits on top of the results, which show at once', async ({
+      page,
+    }) => {
+      const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
+      const url = new URL(`${LOCALE}/search`, base);
+      url.searchParams.set('query', BROAD_NEED);
+      url.searchParams.set('query_type', 'text');
+      url.searchParams.set('location', 'Seattle');
+      url.searchParams.set('coords', '-122.3321,47.6062');
+      const api = await page.request.get(
+        `${base}api/v2-search?${new URLSearchParams({
+          query: BROAD_NEED,
+          location: 'Seattle',
+          coords: '-122.3321,47.6062',
+          locale: LOCALE,
+        })}`,
+      );
+      expect(api.ok()).toBe(true);
+      const body = await api.json();
+      await page.goto(url.href);
+      const needQuestion = (body.clarification?.questions ?? []).find(
+        (q: { type: string }) => q.type === 'need',
+      );
+      test.skip(
+        needQuestion?.placement !== 'before_results',
+        'the API marks no need question before results for this search',
+      );
+      expect(needQuestion.stem).toBeTruthy();
+      const firstResult = page.getByTestId('resource-link').first();
+      await expect(firstResult).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      const question = page.getByRole('heading', {
+        name: needQuestion.stem,
+        exact: false,
+      });
+      await expect(question.first()).toBeVisible();
+      const [questionBox, resultBox, viewport] = await Promise.all([
+        question.first().boundingBox(),
+        firstResult.boundingBox(),
+        page.viewportSize(),
+      ]);
+      expect(questionBox!.y).toBeLessThan(resultBox!.y);
+      expect(resultBox!.y).toBeLessThan(viewport!.height);
+    });
   });
 }
