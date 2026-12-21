@@ -1,11 +1,9 @@
 import type { Page } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
-import { getCurrentTenant } from './fixtures/tenants';
-import { expect, LOCALE, test } from './helpers';
+import { expect, isV2SearchEnabled, LOCALE, test } from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
-const tenant = getCurrentTenant();
 const STUCK_QUESTION_MAX_PX = 100;
 
 function searchUrl(query: string): string {
@@ -43,7 +41,7 @@ async function scrollResults(page: Page, y: number) {
 }
 
 test.describe('Skyler walk 2 at 1280px', () => {
-  test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
+  test.skip(!isV2SearchEnabled(), 'This site runs v1 search');
   test.use({ viewport: { width: 1280, height: 800 } });
 
   test('a question scrolled past pins as a slim bar under the results bar, with Expand', async ({
@@ -98,7 +96,7 @@ test.describe('Skyler walk 2 at 1280px', () => {
 });
 
 test.describe('Skyler walk 2 at 390px', () => {
-  test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
+  test.skip(!isV2SearchEnabled(), 'This site runs v1 search');
   test.use({ viewport: { width: 390, height: 844 } });
 
   test('scrolled: header is half height, search bar under it, question under the bar, no overlap', async ({

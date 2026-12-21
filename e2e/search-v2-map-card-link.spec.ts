@@ -4,9 +4,14 @@ import { baseURL } from '../playwright.config';
 import { getCurrentTenant } from './fixtures/tenants';
 import {
   clickMapPoint,
+  dragSearchMap,
   expect,
   getSearchMap,
+  getSearchMapView,
+  isPlaceInMapView,
+  isV2SearchEnabled,
   LOCALE,
+  restingView,
   test,
   waitForMapPinsLoaded,
   waitForSearchResultsSettled,
@@ -34,7 +39,7 @@ const cards = (page: Page) => page.locator('[data-search-result] [id]:visible');
 const pins = (page: Page) =>
   getSearchMap(page).locator('[data-testid="map-point"]');
 
-const CAMERA_MOVE_MS = 3000;
+const MAP_STAYS_STILL_MS = 3000;
 
 async function openResults(page: Page) {
   await page.goto(searchUrl());
@@ -121,7 +126,7 @@ async function outlineColor(card: Locator) {
 }
 
 test.describe('v2 results: map pin and result card', () => {
-  test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
+  test.skip(!isV2SearchEnabled(), 'This site runs v1 search');
 
   test('a click on a pin scrolls the list quickly and outlines its card in the tenant colour', async ({
     page,
@@ -254,8 +259,122 @@ test.describe('v2 results: map pin and result card', () => {
     for (let i = 0; i < 6; i++) {
       await cards(page).nth(i).scrollIntoViewIfNeeded();
       await cards(page).nth(i).hover();
-      await page.waitForTimeout(CAMERA_MOVE_MS);
+      await page.waitForTimeout(MAP_STAYS_STILL_MS);
       expect(await view()).toBe(first);
     }
+  });
+});
+
+test.describe('v2 map and cards: hover, click, bare map (walk 4)', () => {
+  test.skip(!isV2SearchEnabled(), 'This site runs v1 search');
+
+  const SEARCHED = [-122.3321, 47.6062];
+  const bubble = (page: Page) => page.getByTestId('location-bubble');
+  const linkedPlace = async (page: Page) =>
+    ((await getSearchMap(page).getAttribute('data-linked-place')) ?? '')
+      .split(',')
+      .map(Number);
+  const description = (card: Locator) => card.getByTestId('card-description');
+
+  async function dragPinOutOfView(page: Page, card: Locator) {
+    await description(card).hover();
+    await expect.poll(async () => (await linkedPlace(page)).length).toBe(2);
+    const place = await linkedPlace(page);
+    await page.mouse.move(2, 2);
+    await expect(async () => {
+      await dragSearchMap(page, 250, 200);
+      await restingView(page);
+      expect(await isPlaceInMapView(page, place)).toBe(false);
+    }).toPass({ timeout: ASYNC_UI_TIMEOUT_MS });
+    return place;
+  }
+
+  test('4.7 hover lights one card, never moves the map, also for a pin out of view; a fast scroll neither', async ({
+    page,
+  }) => {
+    await openResults(page);
+    const card = cards(page).nth(2);
+    await dragPinOutOfView(page, card);
+    const view = await restingView(page);
+
+    await description(card).hover();
+    await expect(page.locator('[data-map-link]')).toHaveCount(1);
+    await page.waitForTimeout(MAP_STAYS_STILL_MS);
+    expect(await getSearchMapView(page)).toBe(view);
+
+    const scrolledFrom = await page.evaluate(() => window.scrollY);
+    for (let turn = 0; turn < 15; turn++) await page.mouse.wheel(0, 500);
+    await expect
+      .poll(() => page.evaluate(() => window.scrollY))
+      .toBeGreaterThan(scrolledFrom);
+    await page.waitForTimeout(MAP_STAYS_STILL_MS);
+    expect(await getSearchMapView(page)).toBe(view);
+
+    await page.mouse.move(2, 2);
+    await expect(page.locator('[data-map-link]')).toHaveCount(0);
+  });
+
+  test('4.8 a card click brings its pin and the searched place into view; a click off brings the map back', async ({
+    page,
+  }) => {
+    await openResults(page);
+    const card = cards(page).nth(2);
+    const place = await dragPinOutOfView(page, card);
+    const before = await restingView(page);
+
+    await description(card).click();
+    for (const [name, spot] of [
+      ['clicked pin', place],
+      ['searched place', SEARCHED],
+    ] as const) {
+      await expect
+        .poll(() => isPlaceInMapView(page, [...spot]), {
+          message: `${name} in view`,
+          timeout: ASYNC_UI_TIMEOUT_MS,
+        })
+        .toBe(true);
+    }
+    await restingView(page);
+
+    await page.getByTestId('results-bar').click({ position: { x: 2, y: 2 } });
+    await expect
+      .poll(() => getSearchMapView(page), { timeout: ASYNC_UI_TIMEOUT_MS })
+      .toBe(before);
+  });
+
+  test('4.12 a click just beside a pin opens the pin, not "add your location"', async ({
+    page,
+  }) => {
+    await openResults(page);
+    await restingView(page);
+    const pin = await pinOnScreen(page, pins(page), 0);
+    const box = (await pin.boundingBox())!;
+    await page.mouse.click(box.x + box.width / 2 + 6, box.y + box.height / 2);
+    await expect(page.locator('[data-map-link="picked"]')).toHaveCount(1, {
+      timeout: ASYNC_UI_TIMEOUT_MS,
+    });
+    await expect(bubble(page)).toHaveCount(0);
+  });
+
+  test('4.17 an extra site of a card lights its own pin and the map stays still', async ({
+    page,
+  }) => {
+    await openResults(page);
+    const card = cards(page)
+      .filter({ has: page.getByTestId('fold-locations') })
+      .first();
+    await card.getByTestId('fold-locations').getByRole('button').click();
+    const site = page.getByTestId('fold-row').filter({ visible: true }).last();
+    await description(card).hover();
+    await expect.poll(async () => (await linkedPlace(page)).length).toBe(2);
+    const main = String(await linkedPlace(page));
+    const view = await restingView(page);
+
+    await site.hover();
+    await expect
+      .poll(async () => String(await linkedPlace(page)))
+      .not.toBe(main);
+    await page.waitForTimeout(MAP_STAYS_STILL_MS);
+    expect(await getSearchMapView(page)).toBe(view);
   });
 });
