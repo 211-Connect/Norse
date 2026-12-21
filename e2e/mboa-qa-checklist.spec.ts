@@ -645,16 +645,20 @@ test.describe('MBOA QA checklist', () => {
       await test.step('3. First result → a "What\'s Here" taxonomy link', () =>
         followTaxonomyLink(page, firstCardTaxonomyLinks(page).first()));
 
-      await test.step("4. A result's Website button links to its site", async () => {
-        const websiteLink = getResultCards(page)
-          .getByRole('link', { name: /^website /i })
+      await test.step("4. A result's Website button opens in a new tab", async () => {
+        // Decided 2026-12-18 (Lucas, d2612-a28d): the card's Website button
+        // opens a new tab and says so in its name; the website text link does
+        // not. Development's #1462 asserted the opposite (same tab, citing
+        // MNADR-090); that disagreement is open for Lucas and Michal.
+        const websiteButton = getResultCards(page)
+          .getByRole('link', { name: /^website .+ opens in a new tab$/i })
           .first();
-        await expect(websiteLink).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
-        await expect(websiteLink).toHaveAttribute('href', /^https?:\/\//);
-        // Same tab on purpose: MBOA's accessibility audit (MNADR-090) flagged
-        // new tabs opened without a warning. Only the details page's website
-        // link (step 6) opens a new one.
-        await expect(websiteLink).not.toHaveAttribute('target', '_blank');
+        await expect(websiteButton).toBeVisible({
+          timeout: UI_SHELL_TIMEOUT_MS,
+        });
+        await expect(websiteButton).toHaveAttribute('href', /^https?:\/\//);
+        await expect(websiteButton).toHaveAttribute('rel', /noopener/);
+        await expectOpensInNewTab(page, websiteButton);
       });
 
       await test.step('5. Resource name → details page', () =>

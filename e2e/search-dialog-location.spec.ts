@@ -1,4 +1,4 @@
-import type { Locator } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
 import esCommon from '../public/locales/es/common.json' with { type: 'json' };
@@ -64,6 +64,14 @@ import {
 // `TenantFixture.testLocation`) - not a single shared city, since a location
 // outside a tenant's coverage isn't guaranteed to geocode/behave the same way.
 const testLocation = getCurrentTenant().testLocation;
+
+async function openDialogFromSearchTrigger(page: Page) {
+  const trigger = page.getByTestId('search-trigger').first();
+  await trigger.click();
+  const dialog = page.getByTestId('search-dialog');
+  await expect(dialog).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
+  return dialog;
+}
 
 // The list also offers "Everywhere", which is not a place.
 function getPlaceOption(listbox: Locator) {
