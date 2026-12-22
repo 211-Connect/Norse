@@ -170,6 +170,10 @@ for (const { width, touch } of DIVIDER_VIEWPORTS) {
             await toggle.click();
             await expect(toggle).toHaveAttribute('aria-expanded', 'true');
           }
+          if (hasToggle && state !== 'selected') {
+            const shown = touch || state !== 'rest';
+            await expect(toggle).toHaveCSS('opacity', shown ? '1' : '0');
+          }
           const seen = await measureCard(card);
           expect.soft(seen, `card ${i + 1}, ${state}`).toMatchObject({
             covered: [],
