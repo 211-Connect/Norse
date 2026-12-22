@@ -134,6 +134,8 @@ export type V2Response = {
   };
   need_tabs?: V2NeedTabResponse[];
   need_tabs_failed?: true;
+  /** Switch-day shape: the name of every need code in the answer. */
+  need_names?: Record<string, string>;
 
   crisis_more?: V2Hit[];
   weak_match?: boolean;
