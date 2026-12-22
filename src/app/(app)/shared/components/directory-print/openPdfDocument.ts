@@ -7,16 +7,63 @@ import { type PdfDocumentElement } from './print-directory-dialog';
 const log = createLogger('openPdfDocument');
 
 export type OpenPdfDocumentResult =
-  { ok: true } | { ok: false; reason: 'popup_blocked' | 'unknown' };
+  { ok: true } | { ok: false; reason: 'closed' | 'unknown' };
+
+const LOAD_POLL_MS = 100;
+const LOAD_TIMEOUT_MS = 30 * 1000;
+/** Lets the browser's PDF viewer draw before the print dialog covers it. */
+const PRINT_DELAY_MS = 1000;
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
- * Renders a react-pdf document to a Blob, opens it in a new browser tab/window,
- * and triggers the native print dialog once the PDF has loaded. Shared by the
- * authenticated "Print" flow and the public share preview page so both produce
- * an identical result.
+ * Whether the window shows the PDF. Polled, not a `load` listener: the browser
+ * replaces the window object when the PDF takes over the waiting page, and the
+ * listener is lost with it.
+ */
+function isShowing(printWindow: Window, url: string): boolean {
+  try {
+    return (
+      printWindow.location.href === url &&
+      printWindow.document.readyState === 'complete'
+    );
+  } catch {
+    // The waiting page is readable, so an unreadable one is the PDF viewer.
+    return true;
+  }
+}
+
+async function printOnceLoaded(
+  printWindow: Window,
+  url: string,
+  onClose: () => void,
+) {
+  const deadline = performance.now() + LOAD_TIMEOUT_MS;
+  while (!printWindow.closed && !isShowing(printWindow, url)) {
+    if (performance.now() > deadline) return;
+    await wait(LOAD_POLL_MS);
+  }
+  if (printWindow.closed) return onClose();
+
+  try {
+    printWindow.addEventListener('beforeunload', onClose);
+    await wait(PRINT_DELAY_MS);
+    if (!printWindow.closed) printWindow.print();
+  } catch (error) {
+    // The PDF is on screen; the visitor can still print it from the viewer.
+    log.warn({ err: error }, 'Could not open the print dialog');
+  }
+}
+
+/**
+ * Renders a react-pdf document to a Blob, shows it in `printWindow` (from
+ * `openPrintWindow`, opened on the click) and triggers the native print dialog
+ * once the PDF has loaded. Closes the window when the PDF can't be made;
+ * `closed` means the visitor closed it first.
  */
 export async function openPdfDocument(
   documentElement: PdfDocumentElement,
+  printWindow: Window,
   options?: { postProcessBlob?: (blob: Blob) => Promise<Blob> },
 ): Promise<OpenPdfDocumentResult> {
   const startedAt = performance.now();
@@ -31,37 +78,28 @@ export async function openPdfDocument(
     const renderMs = Math.round(performance.now() - startedAt);
     log.debug(
       { renderMs, blobSize: blob.size },
-      'PDF blob ready, opening window',
+      'PDF blob ready, showing it in the print window',
     );
 
-    const url = window.URL.createObjectURL(blob);
-    const printWindow = window.open(url, '_blank');
-
-    if (!printWindow) {
-      window.URL.revokeObjectURL(url);
-      log.warn(
-        { renderMs },
-        'window.open returned null, browser popup blocker likely prevented opening the PDF tab',
-      );
-      return { ok: false, reason: 'popup_blocked' };
+    if (printWindow.closed) {
+      log.debug({ renderMs }, 'Print window closed before the PDF was ready');
+      return { ok: false, reason: 'closed' };
     }
 
-    printWindow.addEventListener('load', () => {
-      setTimeout(() => {
-        printWindow.print();
-      }, 1000);
-    });
-
+    const url = window.URL.createObjectURL(blob);
     const cleanup = () => window.URL.revokeObjectURL(url);
-    printWindow.addEventListener('beforeunload', cleanup);
-    setTimeout(cleanup, 10 * 60 * 1000);
 
-    log.debug({ renderMs }, 'PDF window opened successfully');
+    setTimeout(cleanup, 10 * 60 * 1000);
+    printWindow.location.replace(url);
+    void printOnceLoaded(printWindow, url, cleanup);
+
+    log.debug({ renderMs }, 'PDF shown in the print window');
 
     return { ok: true };
   } catch (error) {
     const renderMs = Math.round(performance.now() - startedAt);
     log.error({ err: error, renderMs }, 'Error generating PDF');
+    printWindow.close();
     return { ok: false, reason: 'unknown' };
   }
 }
