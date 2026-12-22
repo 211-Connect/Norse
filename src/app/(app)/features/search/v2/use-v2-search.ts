@@ -46,6 +46,10 @@ import { V2_PAGE_FRESH_MS } from './loaded-pages';
 import { v2ApiPath } from './v2-request';
 import { v2PageCap } from './v2-server-plan';
 import { seededResult } from './v2-seed-result';
+import {
+  rememberShownSearch,
+  v2VisitorRequestHeaders,
+} from './v2-visitor-client';
 import { needLabelsOf } from './v2-results';
 import { seedMatches, v2CallString, type V2Seed } from './v2-seed';
 
@@ -138,14 +142,17 @@ export async function fetchV2(
   limit: number | undefined,
   locale: string | undefined,
   signal?: AbortSignal,
+  counted = false,
 ): Promise<V2Response> {
   const res = await fetch(v2ApiPath(tenantId, callString, limit, locale), {
     signal,
+    ...(counted && { headers: v2VisitorRequestHeaders(callString) }),
   });
   if (!res.ok) throw new V2StatusError(res.status);
   const body = v2BodyOf(await res.json());
   if (!body) throw new Error('v2 search: unusable body');
-  return body;
+  const searchId = res.headers?.get('x-search-id');
+  return searchId ? { ...body, search_id: searchId } : body;
 }
 
 export function useCrisisTextCheck() {
@@ -165,8 +172,10 @@ export function v2SearchQueryOptions(input: {
   callString: string;
   limit: number | undefined;
   enabled: boolean;
+  counted?: boolean;
 }) {
   const { tenantId, locale, callString, limit, enabled } = input;
+  const { counted = true } = input;
   return {
     queryKey: ['v2-search', tenantId, locale, callString] as const,
     enabled,
@@ -174,7 +183,7 @@ export function v2SearchQueryOptions(input: {
     staleTime: V2_PAGE_FRESH_MS,
     refetchOnWindowFocus: false,
     queryFn: ({ signal }: { signal?: AbortSignal }) =>
-      fetchV2(tenantId, callString, limit, locale, signal),
+      fetchV2(tenantId, callString, limit, locale, signal, counted),
   };
 }
 
@@ -251,6 +260,11 @@ export function useV2Search() {
     placeholderData: keepPreviousData,
   });
   const answer = seededResult(result, seeded, typeof window === 'undefined');
+  const shownSearchId = answer.data?.search_id;
+  const isShown = Boolean(answer.data) && !answer.isPlaceholderData;
+  useEffect(() => {
+    if (isShown) rememberShownSearch(callString, shownSearchId);
+  }, [isShown, callString, shownSearchId]);
   const data = useMemo(
     () => (placeBlocked ? crisisOnlyOf(answer.data) : answer.data),
     [placeBlocked, answer.data],
@@ -369,6 +383,7 @@ export function useAnsweredNeedQuestion() {
       locale,
       callString,
       limit: search.resultsLimit,
+      counted: false,
       enabled:
         featureFlags.enableV2Api &&
         Boolean(query && tenantId && needs.length) &&
