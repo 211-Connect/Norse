@@ -23,7 +23,7 @@ const fixture = (name: string) =>
   ) as V2Response;
 
 for (const name of ['default', 'debug-partial']) {
-  test(`reader names every code in need_names of the ${name} fixture`, () => {
+  test(`reader names every non-tier-1 code in need_names of the ${name} fixture`, () => {
     const answer = fixture(name);
     assert.ok(answer.need_names && Object.keys(answer.need_names).length > 0);
     const labels = needLabelsOf(answer);
