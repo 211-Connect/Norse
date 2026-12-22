@@ -46,6 +46,9 @@ runs:
     - name: Install doctl
       uses: digitalocean/action-doctl@v2
       with:
+        # Pinned: with `latest`, a GitHub API rate limit makes the action install
+        # doctl 1.98.1, which prints every phase as <nil>, so the wait below times out.
+        version: 2.16.0
         token: ${{ inputs.do-token }}
 
     - name: Get active deployment before push
