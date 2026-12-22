@@ -10,7 +10,10 @@ import { instrumentedApiFetch } from '@/lib/telemetry/api-fetch';
 
 export async function GET(request: NextRequest) {
   // The handler asks Arcjet itself (`isDenied`), after the login wall.
-  const guard = await guardRoute({ access: ['search-results'] });
+  const guard = await guardRoute({
+    endpoint: 'v2_search',
+    access: ['search-results'],
+  });
   if (guard instanceof Response) return guard;
 
   return handleV2SearchRequest(request, {

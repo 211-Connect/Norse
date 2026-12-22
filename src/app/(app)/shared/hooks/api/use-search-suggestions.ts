@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { SuggestionCombinedResponseDto } from '@/lib/api/generated/data-contracts';
 
 import { useAppConfig } from '../use-app-config';
+import { acceptedLookup, retryLookup } from '../../lib/refused-lookup';
 import { suggestSearch } from '../../serverActions/search/suggestSearch';
 
 const EMPTY_SUGGESTIONS: SuggestionCombinedResponseDto = {
@@ -35,22 +36,21 @@ export function useSearchSuggestions(searchTerm: string = '') {
   // Case only splits the cache: the server keys its cache the same way.
   const term = query.toLowerCase();
 
-  const { data, isFetching } = useQuery({
+  const { data, isFetching, isError } = useQuery({
     queryKey: ['search-suggestions', i18n.language, term],
     queryFn: async (): Promise<SearchSuggestions> => {
       if (!i18n.language || term.length === 0) {
         return { ...EMPTY_SUGGESTIONS, term };
       }
 
-      const suggestions = await suggestSearch(
-        query,
-        i18n.language,
-        appConfig.tenantId,
+      const suggestions = acceptedLookup(
+        await suggestSearch(query, i18n.language, appConfig.tenantId),
       );
 
       return { ...suggestions, term };
     },
     placeholderData: keepPreviousData,
+    retry: retryLookup,
     staleTime: 5 * 60 * 1000, // 5 minutes
     gcTime: 10 * 60 * 1000, // 10 minutes
   });
@@ -58,7 +58,8 @@ export function useSearchSuggestions(searchTerm: string = '') {
   return {
     taxonomies: data?.taxonomies ?? EMPTY_SUGGESTIONS.taxonomies,
     organizations: data?.organizations ?? EMPTY_SUGGESTIONS.organizations,
-    term: data?.term ?? null,
+    // After a failure the caller's own groups still show, for this term.
+    term: data?.term ?? (isError ? term : null),
     isFetching,
   };
 }

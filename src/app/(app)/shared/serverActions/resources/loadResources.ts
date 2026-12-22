@@ -13,16 +13,21 @@ import { getResource, getResources } from '../../services/resource-service';
  * (docs/public-endpoint-protection.md). Server code calls `resource-service`.
  */
 
-/** The visitor's local favorites. Empty when refused. */
+/**
+ * The visitor's local favorites. Null when refused, so the page can tell that
+ * from having none.
+ */
 export async function loadResources(
   resourceIds: string[],
   locale: string,
   clientTenantId: string,
-): Promise<Resource[]> {
+): Promise<Resource[] | null> {
   const ids = acceptedIds(resourceIds, MAX_RESOURCE_IDS);
-  if (!ids?.length || !isValidLocale(locale)) return [];
+  if (!ids || !isValidLocale(locale)) return null;
+  if (ids.length === 0) return [];
 
   const guard = await guardAction({
+    endpoint: 'resources',
     access: ['resource-detail'],
     clientTenantId,
     limit: 'resources',
@@ -33,7 +38,7 @@ export async function loadResources(
       idsUnique: ids.length,
     },
   });
-  return guard.ok ? getResources(ids, locale, guard.tenantId) : [];
+  return guard.ok ? getResources(ids, locale, guard.tenantId) : null;
 }
 
 /** One resource in another language, to print it. Null when refused. */
@@ -46,6 +51,7 @@ export async function loadResourceForPrint(
   if (!id || !isValidLocale(locale)) return null;
 
   const guard = await guardAction({
+    endpoint: 'print_resource',
     access: ['resource-detail'],
     clientTenantId,
     limit: 'print',

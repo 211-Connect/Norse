@@ -246,7 +246,6 @@ export type ArcjetRoute =
   | 'pins'
   | 'v2search'
   | 'titles'
-  | 'region'
   | 'sms'
   | 'ai'
   | 'other';
@@ -256,7 +255,6 @@ export function routeOfPath(path: string): ArcjetRoute {
   if (/^\/api\/search-pins(\/|$)/.test(path)) return 'pins';
   if (/^\/api\/v2-search(\/|$)/.test(path)) return 'v2search';
   if (/^\/api\/resource-titles(\/|$)/.test(path)) return 'titles';
-  if (/^\/api\/region-area(\/|$)/.test(path)) return 'region';
   if (/^\/api\/share(\/|$)/.test(path)) return 'sms';
   if (/\/details\/original\//.test(path)) return 'details';
   if (/\/search\/[^/]+\/?$/.test(path)) return 'resource';

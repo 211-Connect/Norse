@@ -16,12 +16,12 @@ const MAX_COORDS_LENGTH = 64;
 /**
  * The address at a point ("lng,lat"), for "Use my location" and the search
  * analytics. A public endpoint in front of a paid geocoder, protected like
- * `forwardGeocode`. Empty when refused.
+ * `forwardGeocode`. Null when refused.
  */
 export async function reverseGeocode(
   coords: string,
   options: ReverseGeocodeOptions,
-): Promise<GeocodeResult[]> {
+): Promise<GeocodeResult[] | null> {
   const { locale, provider } = options ?? {};
   if (
     typeof coords !== 'string' ||
@@ -34,13 +34,14 @@ export async function reverseGeocode(
   }
 
   const guard = await guardAction({
+    endpoint: 'geocode',
     access: 'any-public-page',
     clientTenantId: options.tenantId,
   });
-  if (!guard.ok) return [];
+  if (!guard.ok) return null;
   const { tenantId } = guard;
 
-  return withUncachedLimit(
+  return withUncachedLimit<GeocodeResult[] | null>(
     () => consumeEndpointLimit('geocode', tenantId),
     (beforeFetch) =>
       lookUpCoordinates(
@@ -52,6 +53,6 @@ export async function reverseGeocode(
         },
         beforeFetch,
       ),
-    [],
+    null,
   );
 }

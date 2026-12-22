@@ -37,6 +37,8 @@ type LocalFavoritesSectionProps = {
   cardLayout: SearchCardLayoutConfig;
   resources: Resource[];
   loading: boolean;
+  /** The resources could not be loaded. */
+  failed: boolean;
   setResources: Dispatch<SetStateAction<Resource[]>>;
 };
 
@@ -44,6 +46,7 @@ export function LocalFavoritesSection({
   cardLayout,
   resources,
   loading,
+  failed,
   setResources,
 }: LocalFavoritesSectionProps) {
   const { t } = useTranslation('page-list');
@@ -71,6 +74,9 @@ export function LocalFavoritesSection({
         locale,
         appConfig.tenantId,
       );
+
+      // The print dialog then says it could not load, instead of printing an empty list.
+      if (!freshResources) return null;
 
       return resourcesToPrintableDirectory(
         freshResources,
@@ -133,7 +139,13 @@ export function LocalFavoritesSection({
         </div>
       )}
 
-      {!loading && results.length === 0 && (
+      {!loading && failed && (
+        <p role="alert" className="text-destructive mt-4 text-sm">
+          {t('print_dialog.load_error')}
+        </p>
+      )}
+
+      {!loading && !failed && results.length === 0 && (
         <Card className="mt-4">
           <CardContent className="flex flex-col items-center gap-2 py-8 text-center">
             <p className="font-semibold">{t('local_list.empty_title')}</p>

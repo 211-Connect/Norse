@@ -42,6 +42,7 @@ export async function makeGuide(
 ): Promise<MakeGuideResult> {
   if (!isValidLocale(locale)) return { ok: false, error: 'failed' };
   const guard = await guardAction({
+    endpoint: 'guide',
     // The home page has a guides section.
     access: ['home'],
     limit: 'print',

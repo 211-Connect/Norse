@@ -79,13 +79,13 @@ arcjet.protect span               src/lib/arcjet-page.ts
   observe-only page view and held renders open under load.
 - **Covered routes:** `/[locale]/search`, `/[locale]/search/[id]`,
   `/[locale]/details/original/[original_id]`, `/[locale]/favorites/[id]`; the
-  route handlers `/api/search-pins`, `/api/v2-search`, `/api/resource-titles`,
-  `/api/region-area` and `POST /api/share/[tenantId]` (through
+  route handlers `/api/search-pins`, `/api/v2-search`, `/api/resource-titles`
+  and `POST /api/share/[tenantId]` (through
   `isRouteDenied`; a JSON `403`); and the server actions that return directory
   data or call the ML service (through `protectAction`). The full list, and
   the tenant, login and limit checks that run before Arcjet, are in
   [public-endpoint-protection.md](/docs/public-endpoint-protection.md).
-  Autocomplete and geocoding are left out on purpose, see there.
+  Autocomplete, geocoding and map outlines are left out on purpose, see there.
 - **The 403 is real only before streaming.** Do not move the call below a
   `<Suspense>` boundary or into a segment with `loading.tsx`: the status
   becomes `200`. `forbidden()` needs `experimental.authInterrupts` in

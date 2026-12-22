@@ -27,10 +27,12 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Invalid locale' }, { status: 400 });
   }
 
+  // Not sent to Arcjet: an outline holds no directory data, and the call
+  // would use up the per-IP limit the search pages share.
   const guard = await guardRoute({
+    endpoint: 'region_area',
     access: ['search-results'],
     limit: 'region',
-    arcjetPath: '/api/region-area',
   });
   if (guard instanceof Response) return guard;
 

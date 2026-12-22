@@ -26,6 +26,7 @@ export async function getPrintableDirectoryData(
   if (!ids || !isValidLocale(locale)) return null;
 
   const guard = await guardAction({
+    endpoint: 'print',
     access: ['search-results'],
     clientTenantId,
     limit: 'print',

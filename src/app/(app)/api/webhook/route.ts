@@ -37,6 +37,7 @@ export async function POST(request: Request) {
   }
 
   const guard = await guardRoute({
+    endpoint: 'webhook',
     // The error page can appear on any page, the sign-in page included.
     access: 'everyone',
     limit: 'webhook',

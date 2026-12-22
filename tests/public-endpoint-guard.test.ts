@@ -2,6 +2,10 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 import {
+  acceptedLookup,
+  retryLookup,
+} from '../src/app/(app)/shared/lib/refused-lookup';
+import {
   createEndpointCheck,
   type EndpointTenant,
 } from '../src/lib/public-endpoint/check';
@@ -441,4 +445,23 @@ test('error alert: plain text, own links only, no query', () => {
     }).url,
     undefined,
   );
+});
+
+describe('refused lookups in the browser', () => {
+  test('a refusal is an error, an empty answer is not', () => {
+    assert.throws(() => acceptedLookup(null), { name: 'RefusedLookupError' });
+    assert.deepEqual(acceptedLookup([]), []);
+  });
+
+  test('a refusal is never retried; other failures are, three times', () => {
+    let refusal: Error | undefined;
+    try {
+      acceptedLookup(null);
+    } catch (error) {
+      refusal = error as Error;
+    }
+    assert.equal(retryLookup(0, refusal!), false);
+    assert.equal(retryLookup(2, new Error('network')), true);
+    assert.equal(retryLookup(3, new Error('network')), false);
+  });
 });

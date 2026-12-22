@@ -23,6 +23,7 @@ const MAX_NEED_CODE_LENGTH = 100;
  */
 const guardAi = (locale: string, clientTenantId: string) =>
   guardAction({
+    endpoint: 'ai',
     access: 'any-public-page',
     clientTenantId,
     limit: 'ai',

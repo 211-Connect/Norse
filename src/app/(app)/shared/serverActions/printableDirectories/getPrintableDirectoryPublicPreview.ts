@@ -23,6 +23,7 @@ export async function getPrintableDirectoryPublicPreview(
   if (!isValidLocale(locale)) return null;
 
   const guard = await guardAction({
+    endpoint: 'print_directory',
     access: ['home'],
     clientTenantId,
     limit: 'print',

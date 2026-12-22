@@ -134,6 +134,7 @@ export async function POST(
 
   const { tenantId: clientTenantId } = await params;
   const guard = await guardRoute({
+    endpoint: 'sms',
     access: 'any-public-page',
     clientTenantId: clientTenantId ?? '',
     arcjetPath: '/api/share',

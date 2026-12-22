@@ -12,28 +12,30 @@ const MAX_TERM_LENGTH = 500;
 /**
  * Autocomplete for the search box. A public endpoint
  * (docs/public-endpoint-protection.md). Not sent to Arcjet: it runs as a
- * person types, so it would use up their per-IP limit. Empty when refused.
+ * person types, so it would use up their per-IP limit. Null when refused,
+ * so the browser does not keep an empty answer.
  */
 export async function suggestSearch(
   term: string,
   locale: string,
   clientTenantId: string,
-): Promise<SuggestionCombinedResponseDto> {
+): Promise<SuggestionCombinedResponseDto | null> {
   const none = { taxonomies: [], organizations: [] };
   if (typeof term !== 'string' || term.length > MAX_TERM_LENGTH) return none;
   if (!term.trim() || !isValidLocale(locale)) return none;
 
   const guard = await guardAction({
+    endpoint: 'suggestions',
     access: 'any-public-page',
     clientTenantId,
   });
-  if (!guard.ok) return none;
+  if (!guard.ok) return null;
   const { tenantId } = guard;
 
-  return withUncachedLimit(
+  return withUncachedLimit<SuggestionCombinedResponseDto | null>(
     () => consumeEndpointLimit('suggestions', tenantId),
     (beforeFetch) =>
       getSearchSuggestions(term, { locale, tenantId }, beforeFetch),
-    none,
+    null,
   );
 }

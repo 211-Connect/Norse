@@ -95,3 +95,18 @@ test('CMS actions use the signed-in user and their access rules', () => {
     assert.doesNotMatch(source, /overrideAccess: true/, file);
   }
 });
+
+test('refused lookups and lists return null, never an empty answer', () => {
+  for (const file of [
+    'geocoding/forwardGeocode.ts',
+    'geocoding/reverseGeocode.ts',
+    'resources/loadResources.ts',
+    'search/suggestSearch.ts',
+  ]) {
+    assert.match(
+      read(`${ACTIONS}/${file}`),
+      /!guard\.ok\) return null|guard\.ok \? .* : null/,
+      file,
+    );
+  }
+});

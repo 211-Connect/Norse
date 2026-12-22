@@ -15,12 +15,17 @@ import {
   type ProtectActionInput,
 } from '@/lib/arcjet-page';
 import { getTenantByHost } from '@/lib/cms/tenants';
+import {
+  type EndpointName,
+  recordEndpointRefusal,
+} from '@/lib/telemetry/endpoint';
 import type { Tenant } from '@/payload/payload-types';
 
 import {
   createEndpointCheck,
   type EndpointCheckInput,
   type EndpointCheckResult,
+  type EndpointRefusal,
   REFUSAL_STATUS,
 } from './check';
 import {
@@ -76,11 +81,7 @@ const withinLimit = createEndpointLimiter({
   increment: (key, ttl) => cacheService.incrementInWindow(key, ttl),
 });
 
-/**
- * Counts one request against `name`; false when it is over the limit. Called
- * by the guard, or later by an endpoint that only counts uncached lookups.
- */
-export async function consumeEndpointLimit(
+async function countRequest(
   name: EndpointLimitName,
   tenantId: string,
   recipient?: string,
@@ -93,22 +94,59 @@ export async function consumeEndpointLimit(
   });
 }
 
-const checkEndpoint = createEndpointCheck<Tenant>({
+/** Counts a refusal; the host only once it is known to be a tenant's. */
+async function recordRefusal(endpoint: EndpointName, reason: EndpointRefusal) {
+  const host =
+    reason === 'tenant'
+      ? undefined
+      : parseHost((await headers()).get('host') ?? '').toLowerCase();
+  recordEndpointRefusal(endpoint, reason, host);
+}
+
+/**
+ * Counts one request against `name`; false when it is over the limit. For an
+ * endpoint that counts after the guard: only uncached lookups, or only valid
+ * texts.
+ */
+export async function consumeEndpointLimit(
+  name: 'geocode' | 'suggestions' | 'sms',
+  tenantId: string,
+  recipient?: string,
+): Promise<boolean> {
+  const within = await countRequest(name, tenantId, recipient);
+  if (!within) await recordRefusal(name, 'limit');
+  return within;
+}
+
+const runChecks = createEndpointCheck<Tenant>({
   getTenant: requestTenant,
   hasSession,
-  withinLimit: consumeEndpointLimit,
+  withinLimit: countRequest,
 });
 
-type GuardInput = Omit<EndpointCheckInput, 'isBotDenied'>;
+async function checkEndpoint(
+  endpoint: EndpointName,
+  input: EndpointCheckInput,
+): Promise<EndpointCheckResult<Tenant>> {
+  const result = await runChecks(input);
+  if (!result.ok) await recordRefusal(endpoint, result.reason);
+  return result;
+}
+
+type GuardInput = Omit<EndpointCheckInput, 'isBotDenied'> & {
+  /** Its name in the `norse.endpoint.refusals` metric. */
+  endpoint: EndpointName;
+};
 
 /** First call of every public server action. `arcjet`: also ask Arcjet. */
 export function guardAction({
+  endpoint,
   arcjet,
   ...input
 }: GuardInput & { arcjet?: ProtectActionInput }): Promise<
   EndpointCheckResult<Tenant>
 > {
-  return checkEndpoint({
+  return checkEndpoint(endpoint, {
     ...input,
     isBotDenied: arcjet && (async () => (await protectAction(arcjet)).denied),
   });
@@ -119,13 +157,14 @@ export function guardAction({
  * `arcjetPath`: also ask Arcjet, for this path (never the query string).
  */
 export async function guardRoute({
+  endpoint,
   arcjetPath,
   method = 'GET',
   ...input
 }: GuardInput & { arcjetPath?: string; method?: 'GET' | 'POST' }): Promise<
   { tenantId: string; tenant: Tenant } | Response
 > {
-  const result = await checkEndpoint({
+  const result = await checkEndpoint(endpoint, {
     ...input,
     isBotDenied:
       arcjetPath === undefined

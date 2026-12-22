@@ -18,6 +18,7 @@ export function useLocalFavoriteResources({
   const { localFavoriteIds, isLocalFavorite, hydrated } = useLocalFavorites();
   const [resources, setResources] = useState<Resource[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
 
   // Fetch resources whenever the stored IDs change
   useEffect(() => {
@@ -30,9 +31,14 @@ export function useLocalFavoriteResources({
       setLoading(true);
       // Cap IDs to prevent unbounded API work
       const cappedIds = localFavoriteIds.slice(0, MAX_RESOURCE_IDS);
-      const fetched = await loadResources(cappedIds, locale, tenantId);
+      // Null when refused, e.g. over the request limit.
+      const fetched = await loadResources(cappedIds, locale, tenantId).catch(
+        () => null,
+      );
       if (!cancelled) {
-        setResources(fetched);
+        // Keep what is on screen: a failed reload must not look like an empty list.
+        if (fetched) setResources(fetched);
+        setFailed(!fetched);
         setLoading(false);
       }
     }
@@ -54,6 +60,7 @@ export function useLocalFavoriteResources({
     resources: localFavoriteResources,
     allResources: resources,
     loading,
+    failed,
     setResources,
   };
 }

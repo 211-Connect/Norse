@@ -20,6 +20,7 @@ const log = createLogger('search-pins');
 export async function GET(request: NextRequest) {
   // Up to 10,000 locations a request: worth a scraper's while, so bots are stopped first.
   const guard = await guardRoute({
+    endpoint: 'pins',
     access: ['search-results'],
     arcjetPath: '/api/search-pins',
   });

@@ -40,8 +40,16 @@ fetched for a refused request.
    through on errors, so it is never the only protection of something that
    costs money.
 
-A refused action returns its empty value (`null` or `[]`); a refused route
-answers `401` (login), `403` (tenant, bot) or `429` (limit).
+A refused action returns `null`, never an empty list, so the page can tell a
+refusal from "nothing found": local favorites and printing say they could not
+load, and the browser keeps no refused autocomplete or place lookup
+(`shared/lib/refused-lookup.ts`). A refused route answers `401` (login), `403`
+(tenant, bot) or `429` (limit).
+
+Every refusal is counted in `norse_endpoint_refusals_total` by `endpoint`,
+`reason` (`tenant`, `login`, `limit`, `bot`) and `host`
+([observability.md](/docs/observability.md)). Refused actions answer `200`, so
+this is where a limit set too low shows.
 
 | Endpoint | Limit | Arcjet | Also |
 | --- | --- | --- | --- |
@@ -57,13 +65,16 @@ answers `401` (login), `403` (tenant, bot) or `429` (limit).
 | `shortenUrl` | `shortUrl` | no | own hosts only |
 | `POST /api/share/[tenantId]` | `sms` | `sms` | see "Texts" |
 | `POST /api/resource-titles` | `resources` | `titles` | 100 ids |
-| `GET /api/region-area` | `region` | `region` | |
+| `GET /api/region-area` | `region` | no | |
 | `GET /api/search-pins`, `/api/v2-search` | — | `pins`, `v2search` | |
 | `POST /api/webhook` | `webhook` | no | see "Error alerts" |
 
 **Autocomplete and geocoding do not ask Arcjet.** They run while a person
 types, and Arcjet's limit of 60 requests per minute and IP is shared by all
 covered pages: typing would get people blocked.
+
+**Map outlines do not either.** An outline holds no directory data, and each
+new area on the map would use up that same shared limit.
 
 **Uncached only** (`uncached.ts`): the limit is counted just before the
 upstream call, so cached places and terms are free. A refused lookup is never

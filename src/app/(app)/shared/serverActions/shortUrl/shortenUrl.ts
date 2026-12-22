@@ -18,6 +18,7 @@ export async function shortenUrl(
   clientTenantId: string,
 ): Promise<string | null> {
   const guard = await guardAction({
+    endpoint: 'short_url',
     access: 'any-public-page',
     clientTenantId,
     limit: 'shortUrl',

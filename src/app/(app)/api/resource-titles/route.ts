@@ -24,6 +24,7 @@ export async function POST(request: NextRequest) {
   }
 
   const guard = await guardRoute({
+    endpoint: 'resource_titles',
     access: ['resource-detail'],
     clientTenantId: body?.tenantId,
     limit: 'resources',

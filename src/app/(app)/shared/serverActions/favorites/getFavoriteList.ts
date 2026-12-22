@@ -22,6 +22,7 @@ export async function getFavoriteList(
   if (!isValidLocale(locale)) return null;
 
   const guard = await guardAction({
+    endpoint: 'favorite_list',
     access: ['favorites-list'],
     clientTenantId,
     limit: 'print',

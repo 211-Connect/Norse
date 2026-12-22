@@ -30,8 +30,6 @@ export async function getEnglishData(
     return {};
   }
 
-  if (!resourceDirectory) return {};
-
   const englishMap: Record<string, string> = {};
 
   const topics = resourceDirectory.topics?.list || [];
