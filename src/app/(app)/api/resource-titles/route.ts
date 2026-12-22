@@ -2,33 +2,37 @@ import { NextRequest, NextResponse } from 'next/server';
 
 import { API_URL } from '@/app/(app)/shared/lib/constants';
 import { getApiHeaders } from '@/lib/api';
+import { guardRoute } from '@/lib/public-endpoint';
+import { acceptedIds, MAX_RESOURCE_IDS } from '@/lib/public-endpoint/ids';
 import { trackDependency } from '@/lib/telemetry/dependency';
 
+/**
+ * Names of resources by id. The tenant is the request host's; a `tenantId`
+ * in the body must match it (docs/public-endpoint-protection.md).
+ */
 export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => null);
-  const ids: unknown = body?.ids;
+  const ids = acceptedIds(body?.ids, MAX_RESOURCE_IDS);
 
-  if (!Array.isArray(ids) || ids.length === 0) {
+  if (!ids?.length) {
     return NextResponse.json(
-      { error: 'ids must be a non-empty array' },
+      {
+        error: `ids must be a non-empty array of at most ${MAX_RESOURCE_IDS} strings`,
+      },
       { status: 400 },
     );
   }
 
-  if (!ids.every((id) => typeof id === 'string')) {
-    return NextResponse.json(
-      { error: 'ids must be an array of strings' },
-      { status: 400 },
-    );
-  }
-
-  const tenantId = body?.tenantId;
-  if (typeof tenantId !== 'string' || tenantId.length === 0) {
-    return NextResponse.json(
-      { error: 'tenantId is required and must be a non-empty string' },
-      { status: 400 },
-    );
-  }
+  const guard = await guardRoute({
+    endpoint: 'resource_titles',
+    access: ['resource-detail'],
+    clientTenantId: body?.tenantId,
+    limit: 'resources',
+    arcjetPath: '/api/resource-titles',
+    method: 'POST',
+  });
+  if (guard instanceof Response) return guard;
+  const { tenantId } = guard;
 
   if (!API_URL) {
     return NextResponse.json(
@@ -52,10 +56,9 @@ export async function POST(request: NextRequest) {
   );
 
   if (!upstream.ok) {
-    const text = await upstream.text().catch(() => '');
     return NextResponse.json(
-      { error: `Upstream error ${upstream.status}: ${text}` },
-      { status: upstream.status },
+      { error: 'Titles unavailable' },
+      { status: upstream.status === 400 ? 400 : 502 },
     );
   }
 

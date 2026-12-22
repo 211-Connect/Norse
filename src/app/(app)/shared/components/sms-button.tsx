@@ -85,10 +85,9 @@ export function SmsButton({ shareMessage, className }: SmsButtonProps) {
         phoneNumber: phoneNumber,
         message: shareMessage,
       },
-    }).catch((error) => {
-      // fetchWrapper returns null for non-FetchError errors
-      // Re-throw for toast to handle
-      throw error || new Error(t('modal.share.sms_send_failed_body'));
+    }).then((response) => {
+      // fetchWrapper returns null when the request itself failed (offline).
+      if (!response) throw new Error('SMS request failed');
     });
 
     toast.promise(promise, {
@@ -99,11 +98,7 @@ export function SmsButton({ shareMessage, className }: SmsButtonProps) {
         setErrorMessage('');
         return t('modal.share.sms_send_success_body');
       },
-      error: (err) => {
-        return err instanceof Error
-          ? err.message
-          : t('modal.share.sms_send_failed_body');
-      },
+      error: t('modal.share.sms_send_failed_body'),
     });
   };
 
