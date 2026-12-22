@@ -12,6 +12,7 @@ import {
   type V2Response,
   topNeedOf,
 } from './v2-contract';
+import { NEED_TIER1_NAMES } from './need-tier1-names';
 import { typedTownLine, type TypedTownLine } from './v2-typed-town';
 
 const obj = (value: unknown): Record<string, any> =>
@@ -136,7 +137,9 @@ export function needLabelsOf(
   answered?: V2Question,
 ): Map<string, string> {
   const labels = new Map<string, string>(
-    Object.entries(data?.need_names ?? {}),
+    Object.entries(data?.need_names ?? {}).filter(
+      ([code]) => !NEED_TIER1_NAMES.has(code),
+    ),
   );
   const questions = data?.clarification?.questions ?? [];
   for (const question of answered ? [answered, ...questions] : questions) {
