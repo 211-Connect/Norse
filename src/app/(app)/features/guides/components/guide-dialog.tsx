@@ -4,11 +4,13 @@ import {
   PRINT_VARIANTS,
   type PrintVariant,
 } from '@/app/(app)/shared/components/directory-print/print-options';
+import { openPrintWindow } from '@/app/(app)/shared/components/directory-print/openPrintWindow';
 import { AlertCircle, CheckCircle2, LoaderCircle } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
+import type { GuidePdfOutput } from './guide-pdf';
 import type {
   GuideArea,
   GuideSummary,
@@ -150,20 +152,31 @@ export function GuideDialog({
 
   const renderPdf = async (
     made: MadeGuide,
-    output: 'download' | 'print',
+    output: GuidePdfOutput,
   ): Promise<boolean> => {
     const { outputGuidePdf } = await loadGuidePdf();
-    const result = await outputGuidePdf(made, output, {
+    return outputGuidePdf(made, output, {
       language,
       defaultLocale: appConfig.i18n.defaultLocale,
       logoUrl: appConfig.brand.logoUrl ?? undefined,
       layout,
     });
-    if (!result.ok && result.reason === 'popup_blocked') {
+  };
+
+  const print = async (made: MadeGuide) => {
+    // Before any await, or the browser blocks it as a popup on a long guide.
+    const printWindow = openPrintWindow(
+      t('dialog.making', { area: area?.name ?? '' }),
+    );
+    if (!printWindow) {
       toast.error(t('dialog.popup_blocked'));
-      return true;
+      return;
     }
-    return result.ok;
+    const ok = await renderPdf(made, { printWindow }).catch(() => false);
+    if (!ok) {
+      printWindow.close();
+      toast.error(t('dialog.error'));
+    }
   };
 
   /** Makes the guide and downloads it; Print is offered once it's made. */
@@ -297,7 +310,7 @@ export function GuideDialog({
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => void renderPdf(step.guide, 'print')}
+                onClick={() => void print(step.guide)}
               >
                 {t('dialog.print')}
               </Button>
