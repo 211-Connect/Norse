@@ -8,7 +8,10 @@ import {
   lastPageWithinPinLimit,
 } from '@/app/(app)/features/search/utils/map-pins';
 import { toPinsQuery } from '@/app/(app)/shared/lib/search-params';
-import { withOptionalCustomBasePath } from '@/app/(app)/shared/lib/utils';
+import {
+  withOptionalCustomBasePath,
+  withOptionalTrailingSlash,
+} from '@/app/(app)/shared/lib/utils';
 import { findResources } from '@/app/(app)/shared/services/search-service';
 import { type ResultType } from '@/app/(app)/shared/store/results';
 import { getAppConfigWithoutHost } from '@/app/(app)/shared/utils/appConfig';
@@ -139,7 +142,9 @@ const homeCrumb = (
   defaultLocale: string,
 ): LandingCrumb => ({
   label,
-  href: locale === defaultLocale ? '/' : `/${locale}`,
+  href: withOptionalTrailingSlash(
+    locale === defaultLocale ? '/' : `/${locale}`,
+  ),
 });
 
 /** Landing pages as links named after their regions, in `locale`. */

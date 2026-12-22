@@ -1,4 +1,7 @@
-import { withOptionalCustomBasePath } from '@/app/(app)/shared/lib/utils';
+import {
+  withOptionalCustomBasePath,
+  withOptionalTrailingSlash,
+} from '@/app/(app)/shared/lib/utils';
 import { tenantCanonicalHost } from '@/utils/canonicalHost';
 
 /**
@@ -21,8 +24,8 @@ export function resourceCanonicalUrl({
   id: string;
 }): string {
   const localePrefix = locale === defaultLocale ? '' : `/${locale}`;
-  const path = withOptionalCustomBasePath(
-    `${localePrefix}/search/${id.toLowerCase()}`,
+  const path = withOptionalTrailingSlash(
+    withOptionalCustomBasePath(`${localePrefix}/search/${id.toLowerCase()}`),
   );
   return `${protocol}://${host}${path}`;
 }
