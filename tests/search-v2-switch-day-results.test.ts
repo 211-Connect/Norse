@@ -7,7 +7,10 @@ import {
   totalOf,
   v2BodyOf,
 } from '../src/app/(app)/features/search/v2/v2-contract';
-import { hitToResult } from '../src/app/(app)/features/search/v2/v2-results';
+import {
+  crisisMoreResults,
+  hitToResult,
+} from '../src/app/(app)/features/search/v2/v2-results';
 import { v2SearchObservation } from '../src/app/(app)/features/search/v2/v2-telemetry';
 
 const fixture = (name: string) =>
@@ -106,12 +109,30 @@ test('new answer: need_tabs ids still pick the right results', () => {
   const body = {
     ...fixture('default'),
     need_tabs: [
-      { key: 'all_results', count: 2, areas: [], ids: ['id-2', 'id-1'], default: true },
+      {
+        key: 'all_results',
+        count: 2,
+        areas: [],
+        ids: ['id-2', 'id-1'],
+        default: true,
+      },
     ],
   };
   const view = v2BodyOf(body)!;
   assert.deepEqual(
     view.search.hits.hits.map((h) => h._id),
     ['id-2', 'id-1'],
+  );
+});
+
+test('new answer: flat crisis_more lines become the hits the page reads', () => {
+  const body = fixture('default');
+  const view = v2BodyOf({
+    ...body,
+    crisis_more: [{ ...body.results[0], id: 'crisis-1' }],
+  })!;
+  assert.deepEqual(
+    crisisMoreResults(view).map((r) => [r._id, r.serviceName, r.phone]),
+    [['crisis-1', 'Service 1', '555-0100']],
   );
 });

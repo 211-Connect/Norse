@@ -28,11 +28,15 @@ export type V2FlatResult = {
   crisis_pin?: true;
 };
 
-type FlatAnswer = Omit<V2Response, 'search' | 'clarification' | 'intent'> &
+type FlatAnswer = Omit<
+  V2Response,
+  'search' | 'clarification' | 'intent' | 'crisis_more'
+> &
   Partial<Pick<V2Response, 'intent'>> &
   V2NewBlocks & {
     total_items?: number;
     results: V2FlatResult[];
+    crisis_more?: V2FlatResult[];
     clarification: Omit<V2Response['clarification'], 'rules_version'> &
       Partial<Pick<V2Response['clarification'], 'rules_version'>>;
     debug?: Record<string, unknown>;
@@ -110,12 +114,14 @@ export function legacyBodyOf(answer: FlatAnswer): V2Response {
     understood: _understood,
     location: _location,
     notices: _notices,
+    crisis_more,
     ...rest
   } = answer;
   return {
     ...rest,
     intent: answer.intent ?? NO_INTENT,
     ...legacyBlocksOf(answer),
+    ...(crisis_more && { crisis_more: crisis_more.map(legacyHitOf) }),
     search: {
       hits: {
         total: total_items ?? results.length,
