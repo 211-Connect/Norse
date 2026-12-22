@@ -273,6 +273,12 @@
     ]
   },
   "questions": [],
+  "notices": [
+    {
+      "code": "corrected_query",
+      "text": "Showing results for food pantry."
+    }
+  ],
   "need_names": {
     "N-HOU": "Housing",
     "N-FOD-02": "Food Stamps and WIC",

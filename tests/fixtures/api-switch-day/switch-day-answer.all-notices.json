@@ -16,6 +16,7 @@
     }
   ],
   "grouped_by": "location",
+  "corrected_query": "food pantry",
   "intent": {
     "query": null,
     "needs": [],
@@ -228,6 +229,10 @@
     {
       "code": "town_lookup_failed",
       "text": "The typed place could not be looked up. The search ran without it."
+    },
+    {
+      "code": "corrected_query",
+      "text": "Showing results for food pantry."
     }
   ],
   "need_names": {
