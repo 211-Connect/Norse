@@ -26,12 +26,10 @@ const typeOf = ({ kind, hotlines }: V2AnswerQuestion): V2QuestionType => {
   return kind === 'urgency' ? 'urgency' : 'need';
 };
 
-const placementOf = (
-  type: V2QuestionType,
-  { kind, level }: V2AnswerQuestion,
-): V2Placement => {
-  if (type === 'emergency' && level === 1) return 'popup';
-  return kind === 'narrow' && level <= 2 ? 'before_results' : 'with_results';
+const PLACEMENT_OF_LEVEL: Record<number, V2Placement> = {
+  1: 'popup',
+  2: 'before_results',
+  3: 'with_results',
 };
 
 /** The question the pages read, from the `kind`, `about` and `level` of the answer. */
@@ -39,13 +37,12 @@ export function pageQuestionOf(
   question: V2AnswerQuestion,
   state: AnswerState,
 ): Omit<V2Question, 'id'> {
-  const { level: _level, ...shown } = question;
-  const type = typeOf(question);
+  const { level, ...shown } = question;
   return {
     ...shown,
     kind: keyKindOf(question, state) as V2Question['kind'],
     about: question.about?.code ?? '',
-    type,
-    placement: placementOf(type, question),
+    type: typeOf(question),
+    placement: PLACEMENT_OF_LEVEL[level] ?? 'with_results',
   };
 }

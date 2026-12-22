@@ -159,9 +159,10 @@ const placeOf = (index: number, inCrisis = false) =>
 const crisisOf = (index: number) =>
   crisisViewOf(emergencyQuestionOf(readOne(index)), null, null);
 
-test('emergency level 1 is the red card, level 2 the Yes/No line', () => {
+test('emergency level 1 is the red card, level 3 the Yes/No line', () => {
   assert.equal(crisisOf(DANGER), 'high');
   assert.equal(crisisOf(SOFT_DANGER), 'medium');
+  assert.equal(placeOf(SOFT_DANGER), 'before the results');
 });
 
 test('narrow level 2 goes before the results', () => {
@@ -188,17 +189,25 @@ test('the reader ignores a type and a placement in the new answer', () => {
   );
 });
 
-test('urgency never waits before the results, at any level', () => {
-  for (const level of [1, 2, 3]) {
-    const [question] = v2BodyOf({
-      ...answer,
-      questions: [{ ...answer.questions[2], level }],
-    })!.clarification.questions;
-    assert.equal(goesAboveResults(question, false), false);
+test('level alone decides the place, for every kind and an unknown level', () => {
+  const places = { 2: 'before the results', 3: 'beside the results' };
+  for (const kind of ['urgency', 'narrow', 'broaden', 'added_later']) {
+    for (const [level, place] of Object.entries(places)) {
+      const [question] = readOne(START_FIRST, {
+        kind,
+        level: Number(level),
+      }).clarification.questions;
+      assert.equal(
+        goesAboveResults(question, false) ? places[2] : places[3],
+        place,
+      );
+    }
   }
+  const [unknown] = readOne(START_FIRST, { level: 9 }).clarification.questions;
+  assert.equal(unknown.placement, 'with_results');
 });
 
-test('an unknown kind shows beside the results; with hotlines it is the safety question', () => {
+test('an unknown kind is a need question; with hotlines it is the safety question', () => {
   const [plain, safety] = v2BodyOf({
     ...answer,
     questions: [
@@ -211,7 +220,7 @@ test('an unknown kind shows beside the results; with hotlines it is the safety q
       },
     ],
   })!.clarification.questions;
-  assert.equal(styleOf(plain), 'subtle');
+  assert.equal(canonicalType(plain.type), 'need');
   assert.equal(styleOf(safety), 'emergency');
   assert.equal(safety.placement, 'popup');
 });
