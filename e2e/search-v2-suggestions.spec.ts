@@ -152,6 +152,39 @@ for (const viewport of [DESKTOP, PHONE]) {
       await expect(list.getByRole('option').first()).toBeVisible();
     });
 
+    for (const optionIndex of [0, 1, 2]) {
+      test(`picking suggestion ${optionIndex + 1} leaves the box unfocused and the search button at its resting size`, async ({
+        page,
+      }) => {
+        await openResults(page);
+        await expect(page.locator('[data-search-result]').first()).toBeVisible({
+          timeout: SEARCH_NAV_TIMEOUT_MS,
+        });
+        const input = page.getByTestId('search-inline-input');
+        const submit = page.getByTestId('results-search-submit');
+        const restingWidth = (await submit.boundingBox())!.width;
+
+        await input.click();
+        await input.fill(tenant.broadQuery.slice(0, 4));
+        const list = suggestionList(page);
+        await expect(list).toBeVisible({ timeout: AUTOCOMPLETE_TIMEOUT_MS });
+        expect((await submit.boundingBox())!.width).toBeGreaterThan(
+          restingWidth,
+        );
+
+        const urlBefore = page.url();
+        await list.getByRole('option').nth(optionIndex).click();
+        await expect
+          .poll(() => page.url(), { timeout: SEARCH_NAV_TIMEOUT_MS })
+          .not.toBe(urlBefore);
+
+        await expect(input).not.toBeFocused();
+        await expect
+          .poll(async () => (await submit.boundingBox())!.width)
+          .toBe(restingWidth);
+      });
+    }
+
     test('the list opens over the page and moves no result', async ({
       page,
     }) => {
