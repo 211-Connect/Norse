@@ -110,8 +110,8 @@ export type V2LocationUsed = {
 
 export type V2LocationNote = {
   type: 'offer';
-  reason: 'weak_match' | 'several_places';
-  options: { region: V2LocationRegion; matched_text: string }[];
+  reason?: 'weak_match' | 'several_places';
+  options: { region: V2LocationRegion; matched_text?: string }[];
 };
 
 export type V2ResponsePin = {

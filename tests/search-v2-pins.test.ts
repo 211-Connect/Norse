@@ -180,7 +180,7 @@ test('buildPinsUrl: drops a value the list request drops, so a bad link still ge
 test('mirror (api change 14): pins with lat/lng, taken from the API switch-day fixture, are read; the old coordinates shape still is', async () => {
   const { readFileSync } = await import('node:fs');
   const fixture = JSON.parse(
-    readFileSync('tests/fixtures/switch-day-answer.default.json', 'utf8'),
+    readFileSync('tests/fixtures/api-switch-day/switch-day-answer.default.json', 'utf8'),
   ) as { results: { id: string; lat: number; lng: number }[] };
   const body = {
     total: fixture.results.length,

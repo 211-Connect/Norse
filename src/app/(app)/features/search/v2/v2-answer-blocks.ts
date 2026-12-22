@@ -1,5 +1,4 @@
 import type {
-  V2LocationNote,
   V2LocationRegion,
   V2LocationUsed,
   V2Response,
@@ -7,37 +6,27 @@ import type {
 
 export type V2AnswerNotice = { code: string; text?: string };
 
-export type V2UnderstoodBlock = {
-  query: string | null;
-  taxonomy?: unknown;
-  needs: {
-    code: string;
-    source: 'caller' | 'inferred';
-    state: 'use' | 'ask';
-    confidence?: number;
-    description?: string;
-  }[];
-  urgency: V2Response['intent']['urgency'];
+export type V2AnswerPlace = {
+  name: string;
+  id: string;
+  type: string;
+  lat: number | null;
+  lng: number | null;
+  used: boolean;
 };
 
 export type V2LocationBlock = {
-  name: string;
-  source: 'typed_in_query' | 'region' | 'coords' | 'none';
-  lat: number | null;
-  lng: number | null;
-  areas: { type: string; id: string }[];
-  note?: V2LocationNote;
+  typed: V2AnswerPlace[];
+  selected: V2AnswerPlace[];
 };
 
 export type V2NewBlocks = {
-  understood?: V2UnderstoodBlock;
   location?: V2LocationBlock;
   notices?: V2AnswerNotice[];
 };
 
 type LegacyBlocks = Pick<
   V2Response,
-  | 'intent'
   | 'location_used'
   | 'location_note'
   | 'weak_match'
@@ -45,78 +34,56 @@ type LegacyBlocks = Pick<
   | 'need_tabs_failed'
 >;
 
-export const NO_INTENT: V2Response['intent'] = {
-  query: null,
-  needs: [],
-  urgency: { value: 'U-3', source: 'default', state: 'ask' },
-};
-
 const hasCode = (notices: V2AnswerNotice[], code: string) =>
   notices.some((notice) => notice.code === code);
 
-export const intentOf = (
-  understood: V2UnderstoodBlock,
-): V2Response['intent'] => {
-  const { needs, ...rest } = understood;
+const NAME_WITH_STATE = /^(.*), ([A-Z]{2})$/;
+
+const regionOf = ({ id, name, lat, lng }: V2AnswerPlace): V2LocationRegion => {
+  const [, town, state] = NAME_WITH_STATE.exec(name) ?? [];
   return {
-    ...rest,
-    needs: needs.map(({ code, description: _description, ...need }) => ({
-      value: code,
-      ...need,
-    })),
+    id,
+    name: town ?? name,
+    ...(state && { state }),
+    ...(lat !== null && lng !== null && { centroid: { lat, lng } }),
   };
 };
 
-const SOURCE_OF: Record<V2LocationBlock['source'], V2LocationUsed['source']> = {
-  typed_in_query: 'query',
-  region: 'request',
-  coords: 'request',
-  none: 'none',
-};
-
-const firstAreaOf = (
-  location: V2LocationBlock,
-): V2LocationRegion | undefined => {
-  const area = location.areas[0];
-  if (!area) return undefined;
-  const point =
-    location.lat !== null && location.lng !== null
-      ? { centroid: { lat: location.lat, lng: location.lng } }
-      : {};
-  return { id: area.id, name: location.name, ...point };
-};
-
-export const locationUsedOf = (
-  location: V2LocationBlock,
+const placeBlocksOf = (
+  { typed, selected }: V2LocationBlock,
   townLookupFailed: boolean,
-): V2LocationUsed => {
-  const region = firstAreaOf(location);
+): Pick<LegacyBlocks, 'location_used' | 'location_note'> => {
+  const applied = typed.find((place) => place.used);
+  const offered = applied ? [] : typed;
+  const source: V2LocationUsed['source'] = applied
+    ? 'query'
+    : selected.length
+      ? 'request'
+      : 'none';
   return {
-    source: SOURCE_OF[location.source],
-    ...(region && { region }),
-    ...(townLookupFailed && { town_lookup_failed: true as const }),
+    location_used: {
+      source,
+      ...(applied && { region: regionOf(applied) }),
+      ...(townLookupFailed && { town_lookup_failed: true as const }),
+    },
+    ...(offered.length && {
+      location_note: {
+        type: 'offer' as const,
+        options: offered.map((place) => ({ region: regionOf(place) })),
+      },
+    }),
   };
 };
 
 export function legacyBlocksOf(blocks: V2NewBlocks): Partial<LegacyBlocks> {
-  const { understood, location, notices } = blocks;
+  const { location, notices = [] } = blocks;
   return {
-    ...(understood && { intent: intentOf(understood) }),
-    ...(location && {
-      location_used: locationUsedOf(
-        location,
-        hasCode(notices ?? [], 'town_lookup_failed'),
-      ),
-      ...(location.note && { location_note: location.note }),
-    }),
-    ...(notices && {
-      ...(hasCode(notices, 'weak_match') && { weak_match: true }),
-      ...(hasCode(notices, 'no_nearby_results') && {
-        nearby: 'none' as const,
-      }),
-      ...(hasCode(notices, 'need_tabs_failed') && {
-        need_tabs_failed: true as const,
-      }),
+    ...(location &&
+      placeBlocksOf(location, hasCode(notices, 'town_lookup_failed'))),
+    ...(hasCode(notices, 'weak_match') && { weak_match: true }),
+    ...(hasCode(notices, 'no_nearby_results') && { nearby: 'none' as const }),
+    ...(hasCode(notices, 'need_tabs_failed') && {
+      need_tabs_failed: true as const,
     }),
   };
 }

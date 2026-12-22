@@ -42,20 +42,91 @@ test('API fixture default: a flat result becomes the result the page reads', () 
   assert.deepEqual(hit.matched_needs, ['N-HOU-02']);
   assert.equal(hit.group_key, 'g1');
   assert.equal(hit.distance_miles, 1.5);
-  const result = hitToResult(hit);
-  assert.equal(result._id, 'id-1');
-  assert.equal(result.serviceName, 'Service 1');
-  assert.equal(result.phone, '555-0100');
-  assert.equal(result.address, '1 Main St, Spokane, WA 99201');
-  assert.equal(result.applicationProcess, 'Call');
-  assert.deepEqual(result.location?.coordinates, [-117.4, 47.65]);
-  assert.equal(result.distanceMiles, 1.5);
+  assert.deepEqual(hitToResult(hit), {
+    _id: 'id-1',
+    id: 'sal-1',
+    alert: 'Alert 1',
+    alertStartDate: '2026-09-08',
+    priority: 1,
+    serviceName: 'Own service name 1',
+    attribution: '211 source 1',
+    name: 'Service 1',
+    locationName: 'Location 1',
+    organizationAlternateName: 'Other organization name 1',
+    summary: 'Service summary 1',
+    description: 'Own service description 1',
+    phone: '555-0101',
+    website: 'https://example.org/1',
+    address: '1 Main St, Suite 1, Spokane, WA\u00a099201',
+    location: { type: 'Point', coordinates: [-117.4, 47.65] },
+    distanceMiles: 1.5,
+    taxonomies: fixture('default').results[0].taxonomies,
+    eligibility: 'Eligibility 1',
+    applicationProcess: 'Call 1',
+    hours: 'Weekdays 1',
+    attributeValues: { wheelchair: 'yes 1' },
+    facets: [
+      {
+        code: 'Spokane',
+        taxonomyCode: 'county',
+        taxonomyName: 'county',
+        taxonomyNameEn: 'county',
+        termName: 'Spokane',
+        termNameEn: 'Spokane',
+      },
+    ],
+  });
 });
 
-test('API fixture default: empty text fields stay out of the result', () => {
-  const result = hitToResult(v2BodyOf(fixture('default'))!.search.hits.hits[0]);
-  assert.equal('website' in result && result.website !== undefined, false);
-  assert.equal(result.description, undefined);
+test('every fact of a flat result has a place in the hit the page reads', () => {
+  const [result] = fixture('default').results;
+  const kept = JSON.stringify(
+    v2BodyOf(fixture('default'))!.search.hits.hits[0],
+  );
+  for (const [key, value] of Object.entries(result)) {
+    if (key === 'lat' || key === 'lng') continue;
+    assert.ok(kept.includes(JSON.stringify(value)), `lost ${key}`);
+  }
+});
+
+test('empty text, null numbers and empty address parts stay out of the result', () => {
+  const body = fixture('default');
+  const [first] = body.results;
+  const empty = {
+    ...first,
+    url: '',
+    service_description: '',
+    service_alert: '',
+    priority: null,
+    lat: null,
+    lng: null,
+    address: Object.fromEntries(
+      Object.keys(first.address).map((key) => [key, '']),
+    ),
+  };
+  const result = hitToResult(
+    v2BodyOf({ ...body, results: [empty] })!.search.hits.hits[0],
+  );
+  for (const key of [
+    'website',
+    'description',
+    'alert',
+    'priority',
+    'location',
+  ]) {
+    assert.equal(key in result, false, key);
+  }
+  assert.equal(result.address, '');
+});
+
+test('a virtual address type still marks the result virtual', () => {
+  const body = fixture('default');
+  const [first] = body.results;
+  const view = v2BodyOf({
+    ...body,
+    results: [{ ...first, address: { ...first.address, type: 'virtual' } }],
+  })!;
+  assert.equal(hitToResult(view.search.hits.hits[0]).virtual, true);
 });
 
 test('API fixture default: the clarification keeps working without its own rules_version', () => {
@@ -133,6 +204,6 @@ test('new answer: flat crisis_more lines become the hits the page reads', () => 
   })!;
   assert.deepEqual(
     crisisMoreResults(view).map((r) => [r._id, r.serviceName, r.phone]),
-    [['crisis-1', 'Service 1', '555-0100']],
+    [['crisis-1', 'Own service name 1', '555-0101']],
   );
 });

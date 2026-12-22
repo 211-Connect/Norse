@@ -31,26 +31,60 @@ const noteState = {
   loading: false,
 };
 
-test('API fixture typed-place: understood becomes the intent the page reads', () => {
-  const { intent } = view('typed-place');
-  assert.equal(intent.query, 'food in Seattle');
-  assert.deepEqual(intent.needs, [
-    { value: 'N-FOO-01', source: 'inferred', state: 'use' },
-  ]);
-  assert.deepEqual(intent.urgency, fixture('typed-place').understood.urgency);
+test('API fixture typed-place: the intent is read as sent', () => {
+  assert.deepEqual(view('typed-place').intent, fixture('typed-place').intent);
 });
 
-test('API fixture typed-place: the first area is the applied place', () => {
+test('API fixture typed-place: a used typed place is the applied place', () => {
   const body = view('typed-place');
   assert.equal(body.location_used?.source, 'query');
-  assert.equal(body.location_used?.region?.id, 'place:5363000');
-  assert.deepEqual(typedTownLine(body), { kind: 'applied', place: 'Seattle' });
+  assert.deepEqual(body.location_used?.region, {
+    id: 'place:5363000',
+    name: 'Seattle',
+    state: 'WA',
+    centroid: { lat: 47.6, lng: -122.33 },
+  });
+  assert.deepEqual(typedTownLine(body), {
+    kind: 'applied',
+    place: 'Seattle',
+    state: 'WA',
+  });
 });
 
-test('API fixture typed-place: the point of the place is its centroid', () => {
-  assert.deepEqual(view('typed-place').location_used?.region?.centroid, {
-    lat: 47.6,
-    lng: -122.33,
+test('API fixture typed-unsure: an unused typed place is offered', () => {
+  const body = view('typed-unsure');
+  assert.equal(body.location_used?.source, 'request');
+  assert.equal(body.location_used?.region?.id, undefined);
+  const line = typedTownLine(body);
+  assert.equal(line?.kind, 'offer');
+  assert.deepEqual(
+    line?.kind === 'offer' && line.places.map((p) => [p.id, p.name, p.state]),
+    [['place:5363000', 'Seattle', 'WA']],
+  );
+});
+
+test('an unused typed place with nothing selected is offered without a source', () => {
+  const body = fixture('typed-unsure');
+  const read = v2BodyOf({
+    ...body,
+    location: { typed: body.location.typed, selected: [] },
+  })!;
+  assert.equal(read.location_used?.source, 'none');
+  assert.equal(typedTownLine(read)?.kind, 'offer');
+});
+
+test('a state keeps its name whole', () => {
+  const body = fixture('typed-place');
+  const read = v2BodyOf({
+    ...body,
+    location: {
+      typed: [{ ...body.location.typed[0], name: 'Washington', type: 'state' }],
+      selected: [],
+    },
+  })!;
+  assert.deepEqual(typedTownLine(read), {
+    kind: 'applied',
+    place: 'Washington',
   });
 });
 
@@ -79,24 +113,6 @@ test('API fixture default: no notices set no flag', () => {
   assert.equal(body.nearby, undefined);
   assert.equal(body.need_tabs_failed, undefined);
   assert.equal(body.location_used?.town_lookup_failed, undefined);
-});
-
-test('API fixture: a location note is passed on as the offer', () => {
-  const note = {
-    type: 'offer',
-    reason: 'several_places',
-    options: [
-      {
-        region: { id: 'place:1', name: 'Kent', state: 'WA' },
-        matched_text: 'kent',
-      },
-    ],
-  };
-  const body = v2BodyOf({
-    ...fixture('typed-place'),
-    location: { ...fixture('typed-place').location, note },
-  })!;
-  assert.equal(typedTownLine(body)?.kind, 'offer');
 });
 
 test('old answer: intent, location_used and the old flags still read', () => {
