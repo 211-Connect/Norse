@@ -229,19 +229,23 @@ function useResultsBlockedWithoutPlace(): boolean {
   });
 }
 
+export function v2PageCallString(
+  params: Parameters<typeof v2CallString>[0],
+  resultsLimit: number | undefined,
+): string {
+  const maxPage = v2PageCap(resultsLimit);
+  return v2CallString(params, maxPage, { includePins: maxPage !== undefined });
+}
+
 export function useV2Search() {
   const { params, query: urlQuery } = useV2Url();
   const { tenantId, featureFlags, search } = useAppConfig();
   const locale = useV2Locale();
   const v2On = featureFlags.enableV2Api;
   const query = v2On ? urlQuery : '';
-  const maxPage = v2PageCap(search.resultsLimit);
   const callString = useMemo(
-    () =>
-      v2CallString(params, maxPage, {
-        includePins: maxPage !== undefined,
-      }),
-    [params, maxPage],
+    () => v2PageCallString(params, search.resultsLimit),
+    [params, search.resultsLimit],
   );
   const placeBlocked = useResultsBlockedWithoutPlace();
   const seed = useContext(V2SeedContext);
@@ -306,10 +310,8 @@ export function useV2Prefetch() {
   const queryClient = useQueryClient();
   return useCallback(
     async (changes: V2Changes) => {
-      const callString = v2CallString(
-        nextV2Params(params, changes),
-        v2PageCap(search.resultsLimit),
-      );
+      const next = nextV2Params(params, changes);
+      const callString = v2PageCallString(next, search.resultsLimit);
       await queryClient
         .fetchQuery(
           v2PrefetchOptions({
