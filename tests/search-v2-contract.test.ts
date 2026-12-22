@@ -1295,18 +1295,18 @@ test('the 5-choice danger question shows three answers in both bands (d2612-a87c
     } as unknown as V2Response;
     const shown = [
       withEmergencyAnswers(q),
-      refineQuestionOf(response, null, null),
-      refineQuestionOf(response, null, 'unanswered'),
+      ...(placement === 'with_results'
+        ? [
+            refineQuestionOf(response, null, null),
+            refineQuestionOf(response, null, 'unanswered'),
+          ]
+        : []),
     ];
-    for (const s of shown.filter((s) => s && placement === 'with_results')) {
+    for (const s of shown) {
       assert.deepStrictEqual(
-        s!.options.map((o) => o.value),
+        s?.options.map((o) => o.value),
         ['U-0', 'U-1', 'U-2'],
       );
     }
-    assert.deepStrictEqual(
-      withEmergencyAnswers(q).options.map((o) => o.value),
-      ['U-0', 'U-1', 'U-2'],
-    );
   }
 });
