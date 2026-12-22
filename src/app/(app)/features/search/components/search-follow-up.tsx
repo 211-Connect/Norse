@@ -902,16 +902,15 @@ export function SearchRefineQuestion({
     if (pin.pinned) pin.toggle();
     else setOpenStripId(strip ? question.id : undefined);
   };
+  const keyed = { id: question.id, kind: v2?.kind, about: v2?.about };
   const short = closedForm
-    ? shortTitleOf(
-        question.id,
-        canonicalType(v2.type) === 'urgency',
-        i18n.language,
-      )
+    ? shortTitleOf(keyed, canonicalType(v2.type) === 'urgency', i18n.language)
     : undefined;
   const title = short
     ? t(short.key, short.fallback, { area: short.area })
-    : withShortAreaName(question, (code) => needLabels.get(code));
+    : withShortAreaName({ ...question, ...keyed }, (code) =>
+        needLabels.get(code),
+      );
   const titleId = `refine-question-${slot}`;
   const closed = expandable && !expanded;
 
