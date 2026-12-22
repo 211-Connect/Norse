@@ -146,4 +146,15 @@ test('the refinement type follows what changed', () => {
   assert.equal(of('query=food&distance=25'), 'widened_distance');
   assert.equal(of('query=food&distance=5&sort=name'), 'refine');
   assert.equal(of('query=rent&distance=5'), undefined);
+  assert.equal(
+    v2RefinementOf(
+      'query=food&needs=N-FOO&tabs=need&include_pins=true',
+      'query=food&needs=N-FOO&page=2&need_tab=N-FOO',
+    ),
+    'next_page',
+  );
+  assert.equal(
+    v2RefinementOf('taxonomy=BD&include_pins=true', 'taxonomy=BH'),
+    undefined,
+  );
 });

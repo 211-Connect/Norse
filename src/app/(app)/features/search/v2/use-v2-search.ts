@@ -151,7 +151,7 @@ export async function fetchV2(
   if (!res.ok) throw new V2StatusError(res.status);
   const body = v2BodyOf(await res.json());
   if (!body) throw new Error('v2 search: unusable body');
-  const searchId = res.headers?.get('x-search-id');
+  const searchId = counted && res.headers?.get('x-search-id');
   return searchId ? { ...body, search_id: searchId } : body;
 }
 

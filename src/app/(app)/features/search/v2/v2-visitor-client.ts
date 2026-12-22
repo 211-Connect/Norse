@@ -18,6 +18,11 @@ const ANSWER_KEYS = [
   'asked',
 ];
 
+const LIST_SHAPE_KEYS = ['include_pins', 'tabs'];
+
+const subjectOf = (params: URLSearchParams) =>
+  JSON.stringify([v2QueryText(params), params.get('taxonomy')]);
+
 let shown: { callString: string; searchId: string } | undefined;
 
 export function rememberShownSearch(
@@ -42,12 +47,19 @@ export function v2RefinementOf(
 ): RefinementType | undefined {
   const from = new URLSearchParams(before);
   const to = new URLSearchParams(after);
-  if (v2QueryText(from) !== v2QueryText(to)) return undefined;
+  if (subjectOf(from) !== subjectOf(to)) return undefined;
   const changed = [...new Set([...from.keys(), ...to.keys()])].filter(
-    (key) => from.getAll(key).join() !== to.getAll(key).join(),
+    (key) =>
+      !LIST_SHAPE_KEYS.includes(key) &&
+      from.getAll(key).join() !== to.getAll(key).join(),
   );
   if (changed.length === 0) return undefined;
-  if (changed.every((key) => key === 'page')) return 'next_page';
+  if (
+    changed.includes('page') &&
+    changed.every((key) => key === 'page' || key === 'need_tab')
+  ) {
+    return 'next_page';
+  }
   if (changed.some((key) => ANSWER_KEYS.includes(key))) {
     return 'answered_questions';
   }
