@@ -67,6 +67,11 @@ export type SearchCacheHitEvent = {
   region?: string;
   /** Miles, as sent in `distance`. */
   distance?: number;
+  /**
+   * The visitor's `[longitude, latitude]` (the `user-coords` cookie, as `x-user-coords` on a search): Norse-API
+   * resolves `userPlace` from it and never stores it (ISS-3169). Left out when the visitor shared no location.
+   */
+  userCoordinates?: [number, number];
   // The v2 fields: empty on a v1 search. Sent from the cached response once Norse calls v2.
   modelVersion: null;
   rulesVersion: null;
@@ -213,6 +218,9 @@ export function searchCacheHitEvent(
     ...(distance !== undefined &&
       Number.isFinite(distance) &&
       distance >= 0 && { distance }),
+    ...(context.userCoordinates && {
+      userCoordinates: context.userCoordinates,
+    }),
     filters: null,
     weakMatch: null,
   };
