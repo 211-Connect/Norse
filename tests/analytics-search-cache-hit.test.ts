@@ -201,6 +201,22 @@ test('searchCacheHitEvent: the cache-hit input fields only, with the cached sear
   });
 });
 
+test('searchCacheHitEvent: the visitor location as userCoordinates, only when the cookie gave one (ISS-3169)', () => {
+  const withCookie = searchCacheHitEvent(hit, {
+    surface: 'website',
+    userCoordinates: [-122.27, 37.8],
+  });
+  assert.deepEqual(withCookie?.userCoordinates, [-122.27, 37.8]);
+  // The search place stays as it was: the visitor's location is not `coordinates`.
+  assert.deepEqual(withCookie?.coordinates, [-120.5059, 46.6021]);
+
+  const withoutCookie = searchCacheHitEvent(hit, { surface: 'website' });
+  assert.equal(
+    withoutCookie !== null && 'userCoordinates' in withoutCookie,
+    false,
+  );
+});
+
 test('searchCacheHitEvent: a text search near a point, as sent to GET /search', () => {
   assert.deepEqual(
     searchFieldsOf({
