@@ -111,10 +111,21 @@ function measureCard(card: Locator) {
           .map((node) => node.textContent?.trim().slice(0, 40))
       : [];
     const dividerBox = divider && rect(divider);
+    const line = divider?.querySelector('[data-orientation="horizontal"]');
+    const actionsBlock = element.querySelector(
+      '[data-component-id="actionButtons"]',
+    );
     const top = rect(element).top;
     return {
       covered,
       hasDivider: Boolean(dividerBox),
+      lineSpansCard: Boolean(
+        line && dividerBox && rect(line).width >= dividerBox.width - 0.5,
+      ),
+      secondLine:
+        actionsBlock?.previousElementSibling?.getAttribute(
+          'data-component-id',
+        ) === 'separator',
       labelInDivider:
         !toggle ||
         Boolean(
@@ -165,7 +176,13 @@ for (const { width, touch } of DIVIDER_VIEWPORTS) {
           if (state === 'hover') {
             await card.getByTestId('card-description').hover();
           }
-          if (state === 'focus') await toggle.focus();
+          if (state === 'focus') {
+            await page.mouse.move(0, 0);
+            await toggle.focus();
+            await page.keyboard.press('Shift+Tab');
+            await page.keyboard.press('Tab');
+            await expect(toggle).toBeFocused();
+          }
           if (state === 'selected') {
             await toggle.click();
             await expect(toggle).toHaveAttribute('aria-expanded', 'true');
@@ -178,6 +195,8 @@ for (const { width, touch } of DIVIDER_VIEWPORTS) {
           expect.soft(seen, `card ${i + 1}, ${state}`).toMatchObject({
             covered: [],
             hasDivider: true,
+            lineSpansCard: true,
+            secondLine: false,
             labelInDivider: true,
             dividerBetween: true,
             ...(state === 'selected' ? {} : { dividerTop: atRest.dividerTop }),
