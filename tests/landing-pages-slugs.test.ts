@@ -116,6 +116,25 @@ describe('place slugs', () => {
     );
   });
 
+  test('clashing GNIS communities get their whole id, so they stay apart', () => {
+    const ford = (id: string) => ({
+      id,
+      type: 'place' as const,
+      name: 'Ford',
+      state: 'WA',
+    });
+    const slugs = uniquePlaceSlugs([
+      ford('place:gnis:01504949'),
+      ford('place:gnis:01504950'),
+      ford('place:5324000'),
+    ]);
+    assert.deepEqual(Object.fromEntries(slugs), {
+      'place:5324000': 'ford-wa',
+      'place:gnis:01504949': 'ford-wa-gnis01504949',
+      'place:gnis:01504950': 'ford-wa-gnis01504950',
+    });
+  });
+
   test('clashing names get the county, then the id', () => {
     const slugs = uniquePlaceSlugs([
       {
