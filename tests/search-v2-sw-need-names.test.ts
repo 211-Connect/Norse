@@ -30,7 +30,7 @@ for (const name of ['default', 'debug-partial']) {
   });
 }
 
-test('need_names wins over an option label for the same code', () => {
+test('an option label, in the page language, wins over need_names', () => {
   const answer = {
     need_names: { 'N-HOU-02': 'Keeping My Home' },
     clarification: {
@@ -39,7 +39,7 @@ test('need_names wins over an option label for the same code', () => {
       ],
     },
   } as unknown as V2Response;
-  assert.equal(needLabelsOf(answer).get('N-HOU-02'), 'Keeping My Home');
+  assert.equal(needLabelsOf(answer).get('N-HOU-02'), 'Old');
 });
 
 test('old shape without need_names still reads option labels', () => {

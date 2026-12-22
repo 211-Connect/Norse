@@ -141,11 +141,7 @@ export function needLabelsOf(
   const questions = data?.clarification?.questions ?? [];
   for (const question of answered ? [answered, ...questions] : questions) {
     for (const option of question.options ?? []) {
-      if (
-        option.parameter !== 'urgency' &&
-        option.label &&
-        !data?.need_names?.[option.value]
-      ) {
+      if (option.parameter !== 'urgency' && option.label) {
         labels.set(option.value, option.label);
       }
     }
