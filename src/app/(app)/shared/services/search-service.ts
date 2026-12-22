@@ -33,6 +33,7 @@ import { formatAddressForDisplay } from '../lib/utils';
 import { ResultType } from '../store/results';
 import { SortOption } from '../utils/getSortOption';
 import { transformFacetsToArray } from '../utils/toFacetsWithTranslation';
+import { toResultTaxonomies } from '../utils/toResultTaxonomies';
 import { getApiHeaders } from '@/lib/api';
 import { analyticsContextHeaders } from '@/lib/analytics-context/context-headers';
 import { isCacheableSearch } from '../lib/common-search';
@@ -129,7 +130,7 @@ function transformSearchHits(
       website: ensureUrlProtocol(hit?._source?.url),
       address: mainAddress,
       location: hit?._source?.location?.point ?? null,
-      taxonomies: hit?._source?.taxonomies ?? null,
+      taxonomies: toResultTaxonomies(hit?._source?.taxonomies),
       eligibility: hit?._source?.service?.eligibility ?? null,
       applicationProcess: hit?._source?.service?.application_process ?? null,
       hours: hit?._source?.schedule ?? null,
