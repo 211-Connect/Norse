@@ -103,6 +103,10 @@ organization, area, coordinates, filters or age; `isWholeDirectoryPins` in
 `src/app/(app)/shared/lib/search-params.ts`) are the same for every visitor,
 so they make one key per tenant and locale, and are the slowest to build.
 
+A result keeps only the `code` and `name` of its categories
+(`toResultTaxonomies`): their descriptions, never shown, were up to three
+quarters of a page of results.
+
 ## Compression
 
 A value of 8 KB or more (`COMPRESS_MIN_BYTES`) is gzipped (level 3, on the

@@ -1,6 +1,7 @@
 import { formatAddressForDisplay } from '@/app/(app)/shared/lib/utils';
 import type { ResultType } from '@/app/(app)/shared/store/results';
 import { transformFacetsToArray } from '@/app/(app)/shared/utils/toFacetsWithTranslation';
+import { toResultTaxonomies } from '@/app/(app)/shared/utils/toResultTaxonomies';
 import { ensureUrlProtocol } from '@/utils';
 
 import {
@@ -50,7 +51,7 @@ export function hitToResult(
     location: location.point ?? null,
     distanceMiles: hit.distance_miles ?? null,
     virtual: obj(location.physical_address).type === 'virtual' || null,
-    taxonomies: source.taxonomies ?? null,
+    taxonomies: toResultTaxonomies(source.taxonomies),
     eligibility: service.eligibility ?? null,
     applicationProcess: service.application_process ?? null,
     hours: source.schedule ?? null,
