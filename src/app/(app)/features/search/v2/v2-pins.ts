@@ -89,7 +89,11 @@ export type V2Pin = {
   service_at_location_id: string | null;
   name: string | null;
   physical_address: Record<string, string | null | undefined> | null;
-  coordinates: [number, number];
+  /** New shape (api change 14): the same `lat`/`lng` as a pin in the answer. */
+  lat?: number;
+  lng?: number;
+  /** Old shape: `[lng, lat]`. Read only when `lat`/`lng` are absent. */
+  coordinates?: [number, number];
   group_key?: string;
 };
 
@@ -104,12 +108,18 @@ const isCoordinate = (c: unknown): c is [number, number] =>
   c.length === 2 &&
   c.every((n) => typeof n === 'number' && Number.isFinite(n));
 
+const pinCoordinates = (pin: V2Pin): [number, number] | null => {
+  const fresh: unknown = [pin.lng, pin.lat];
+  if (isCoordinate(fresh)) return fresh;
+  return isCoordinate(pin.coordinates) ? pin.coordinates : null;
+};
+
 export function usablePins(
   response: Partial<V2PinsResponse> | null | undefined,
 ): V2Pin[] {
   const pins = Array.isArray(response?.pins) ? response.pins : [];
   return pins.filter(
-    (p) => p && typeof p.id === 'string' && isCoordinate(p.coordinates),
+    (p) => p && typeof p.id === 'string' && pinCoordinates(p) !== null,
   );
 }
 
@@ -121,7 +131,7 @@ export function toSearchPins(
     resourceId: pin.service_at_location_id ?? pin.id,
     name: pin.name,
     address: formatAddressForDisplay(pin.physical_address),
-    coordinates: pin.coordinates,
+    coordinates: pinCoordinates(pin) as [number, number],
     ...(pin.group_key && { groupKey: pin.group_key }),
   }));
 }

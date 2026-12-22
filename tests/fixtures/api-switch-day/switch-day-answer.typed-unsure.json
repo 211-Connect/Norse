@@ -1,0 +1,283 @@
+{
+  "facets": [
+    {
+      "key": "county",
+      "name": {
+        "en": "County",
+        "locale": "County"
+      },
+      "values": [
+        {
+          "en": "Spokane",
+          "locale": "Spokane",
+          "doc_count": 4
+        }
+      ]
+    }
+  ],
+  "grouped_by": "location",
+  "corrected_query": "food pantry",
+  "pins": [
+    {
+      "id": "id-1",
+      "lat": 47.65,
+      "lng": -117.4,
+      "name": "Service 1",
+      "service_at_location_id": "sal-1",
+      "group_key": "g1",
+      "needs": [
+        "N-HOU"
+      ]
+    }
+  ],
+  "need_tabs": [
+    {
+      "key": "all_results",
+      "count": 40,
+      "areas": [
+        "N-HOU"
+      ],
+      "ids": [
+        "id-1"
+      ],
+      "default": true
+    }
+  ],
+  "intent": {
+    "query": "food pantry",
+    "taxonomy": [
+      {
+        "value": "BD-1800",
+        "source": "caller"
+      }
+    ],
+    "needs": [
+      {
+        "value": "N-FOD-02",
+        "source": "inferred",
+        "state": "use",
+        "confidence": 0.9,
+        "description": "You need food.",
+        "urgency": {
+          "value": "U-1",
+          "source": "caller",
+          "state": "use"
+        }
+      }
+    ],
+    "urgency": {
+      "value": "U-3",
+      "source": "default",
+      "state": "ask"
+    }
+  },
+  "model_version": "m1",
+  "rules_version": "r1",
+  "total_items": 40,
+  "results": [
+    {
+      "id": "id-1",
+      "service_name": "Service 1",
+      "organization_name": "Organization 1",
+      "phone": "555-0101",
+      "url": "https://example.org/1",
+      "email": "help1@example.org",
+      "schedule": "Weekdays 1",
+      "description": "Description 1",
+      "eligibility": "Eligibility 1",
+      "application_process": "Call 1",
+      "address": {
+        "address_1": "1 Main St",
+        "address_2": "Suite 1",
+        "city": "Spokane",
+        "state": "WA",
+        "postal_code": "99201",
+        "country": "US",
+        "type": "physical"
+      },
+      "summary": "Summary 1",
+      "attribution": "211 source 1",
+      "tenant_id": "tenant-1",
+      "service_id": "svc-1",
+      "service_at_location_id": "sal-1",
+      "service_area_id": "area-1",
+      "service_alert": "Alert 1",
+      "service_alert_start_date": "2026-09-08",
+      "service_alternate_name": "Other service name 1",
+      "service_description": "Own service description 1",
+      "service_summary": "Service summary 1",
+      "location_name": "Location 1",
+      "location_alternate_name": "Other location name 1",
+      "location_description": "Location description 1",
+      "location_summary": "Location summary 1",
+      "organization_id": "org-1",
+      "organization_alternate_name": "Other organization name 1",
+      "organization_description": "Organization description 1",
+      "organization_summary": "Organization summary 1",
+      "service_own_name": "Own service name 1",
+      "taxonomies": [
+        {
+          "code": "BD-1800",
+          "name": "Food",
+          "description": "Food programs",
+          "old_codes": [
+            "BD-180"
+          ],
+          "use_references": [
+            "Meals"
+          ],
+          "see_also_references": [
+            {
+              "code": "BD-5000",
+              "name": "Pantries"
+            }
+          ]
+        }
+      ],
+      "taxonomy_names": {
+        "BD-1800": {
+          "en": "Food"
+        }
+      },
+      "facets": {
+        "county": [
+          "Spokane"
+        ]
+      },
+      "attribute_values": {
+        "wheelchair": "yes 1"
+      },
+      "priority": 1,
+      "minimum_age": 18,
+      "maximum_age": 64,
+      "pinned": true,
+      "lat": 47.65,
+      "lng": -117.4,
+      "distance_miles": 1.5,
+      "matched_needs": [
+        "N-HOU-02"
+      ],
+      "group_key": "g1",
+      "group_size": 2,
+      "group_total": 3
+    },
+    {
+      "id": "id-2",
+      "service_name": "Service 2",
+      "organization_name": "Organization 2",
+      "phone": "555-0102",
+      "url": "https://example.org/2",
+      "email": "help2@example.org",
+      "schedule": "Weekdays 2",
+      "description": "Description 2",
+      "eligibility": "Eligibility 2",
+      "application_process": "Call 2",
+      "address": {
+        "address_1": "2 Main St",
+        "address_2": "Suite 2",
+        "city": "Spokane",
+        "state": "WA",
+        "postal_code": "99201",
+        "country": "US",
+        "type": "physical"
+      },
+      "summary": "Summary 2",
+      "attribution": "211 source 2",
+      "tenant_id": "tenant-2",
+      "service_id": "svc-2",
+      "service_at_location_id": "sal-2",
+      "service_area_id": "area-2",
+      "service_alert": "Alert 2",
+      "service_alert_start_date": "2026-09-08",
+      "service_alternate_name": "Other service name 2",
+      "service_description": "Own service description 2",
+      "service_summary": "Service summary 2",
+      "location_name": "Location 2",
+      "location_alternate_name": "Other location name 2",
+      "location_description": "Location description 2",
+      "location_summary": "Location summary 2",
+      "organization_id": "org-2",
+      "organization_alternate_name": "Other organization name 2",
+      "organization_description": "Organization description 2",
+      "organization_summary": "Organization summary 2",
+      "service_own_name": "Own service name 2",
+      "taxonomies": [
+        {
+          "code": "BD-1800",
+          "name": "Food",
+          "description": "Food programs",
+          "old_codes": [
+            "BD-180"
+          ],
+          "use_references": [
+            "Meals"
+          ],
+          "see_also_references": [
+            {
+              "code": "BD-5000",
+              "name": "Pantries"
+            }
+          ]
+        }
+      ],
+      "taxonomy_names": {
+        "BD-1800": {
+          "en": "Food"
+        }
+      },
+      "facets": {
+        "county": [
+          "Spokane"
+        ]
+      },
+      "attribute_values": {
+        "wheelchair": "yes 2"
+      },
+      "priority": 2,
+      "minimum_age": 18,
+      "maximum_age": 64,
+      "pinned": true,
+      "lat": 47.65,
+      "lng": -117.4,
+      "distance_miles": 1.5,
+      "matched_needs": [
+        "N-HOU-02"
+      ],
+      "group_key": "g1",
+      "folded": true,
+      "group_size": 2,
+      "group_total": 3,
+      "crisis_pin": true
+    }
+  ],
+  "location": {
+    "typed": [
+      {
+        "name": "Seattle, WA",
+        "id": "place:5363000",
+        "type": "place",
+        "lat": 47.6,
+        "lng": -122.33,
+        "used": false
+      }
+    ],
+    "selected": [
+      {
+        "name": "Spokane, WA",
+        "id": "place:5367000",
+        "type": "place",
+        "lat": 47.66,
+        "lng": -117.43,
+        "used": true
+      }
+    ]
+  },
+  "clarification": {
+    "questions": []
+  },
+  "need_names": {
+    "N-HOU": "Housing",
+    "N-FOD-02": "Food Stamps and WIC",
+    "N-HOU-02": "Keeping My Home"
+  }
+}

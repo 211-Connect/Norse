@@ -135,7 +135,9 @@ export function needLabelsOf(
   data: V2Response | null | undefined,
   answered?: V2Question,
 ): Map<string, string> {
-  const labels = new Map<string, string>();
+  const labels = new Map<string, string>(
+    Object.entries(data?.need_names ?? {}),
+  );
   const questions = data?.clarification?.questions ?? [];
   for (const question of answered ? [answered, ...questions] : questions) {
     for (const option of question.options ?? []) {

@@ -176,3 +176,48 @@ test('buildPinsUrl: drops a value the list request drops, so a bad link still ge
   assert.equal(pins.get('query'), 'food');
   assert.equal(pins.get('coords'), '-76.1,43.0');
 });
+
+test('mirror (api change 14): pins with lat/lng, taken from the API switch-day fixture, are read; the old coordinates shape still is', async () => {
+  const { readFileSync } = await import('node:fs');
+  const fixture = JSON.parse(
+    readFileSync('tests/fixtures/api-switch-day/switch-day-answer.default.json', 'utf8'),
+  ) as { results: { id: string; lat: number; lng: number }[] };
+  const body = {
+    total: fixture.results.length,
+    truncated: false,
+    pins: fixture.results.map(({ id, lat, lng }) => ({
+      id,
+      service_at_location_id: null,
+      name: null,
+      physical_address: null,
+      lat,
+      lng,
+    })),
+  };
+  const pins = toSearchPins(body);
+  assert.equal(pins.length, fixture.results.length);
+  assert.ok(pins.length > 0);
+  assert.deepEqual(pins[0].coordinates, [
+    fixture.results[0].lng,
+    fixture.results[0].lat,
+  ]);
+
+  const old = toSearchPins({
+    total: 1,
+    truncated: false,
+    pins: [
+      {
+        id: 'a',
+        service_at_location_id: null,
+        name: null,
+        physical_address: null,
+        coordinates: [-88.1, 41.8],
+      },
+    ],
+  });
+  assert.deepEqual(old[0].coordinates, [-88.1, 41.8]);
+  assert.equal(
+    usablePins({ pins: [{ id: 'x', lat: 1 } as never] }).length,
+    0,
+  );
+});
