@@ -1,4 +1,5 @@
 import { baseURL } from '../playwright.config';
+import { v2BodyOf } from '../src/app/(app)/features/search/v2/v2-contract';
 import { getCurrentTenant } from './fixtures/tenants';
 import { expect, LOCALE, test } from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
@@ -70,18 +71,18 @@ for (const width of [390, 1280]) {
       expect(api.ok()).toBe(true);
       const body = await api.json();
       await page.goto(url.href);
-      const needQuestion = (body.clarification?.questions ?? []).find(
-        (q: { type: string }) => q.type === 'need',
+      const needQuestion = (v2BodyOf(body)?.clarification.questions ?? []).find(
+        (q) => q.type === 'need',
       );
       test.skip(
         needQuestion?.placement !== 'before_results',
         'the API marks no need question before results for this search',
       );
-      expect(needQuestion.stem).toBeTruthy();
+      expect(needQuestion?.stem).toBeTruthy();
       const firstResult = page.getByTestId('resource-link').first();
       await expect(firstResult).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
       const question = page.getByRole('heading', {
-        name: needQuestion.stem,
+        name: needQuestion!.stem,
         exact: false,
       });
       await expect(question.first()).toBeVisible({
