@@ -1038,11 +1038,14 @@ export function guideQuestionOf(
   answered: number,
 ): V2Question | undefined {
   const full = answered >= GUIDE_LIMIT;
-  return response?.clarification.questions.find((q) => {
+  const next = response?.clarification.questions.find((q) => {
     if (!GUIDE_PLACEMENTS.includes(placementOf(q))) return false;
     if (canonicalType(q.type) === 'emergency') return true;
     return !full || q.id === NO_MATCH_ID;
   });
+  return next && canonicalType(next.type) === 'emergency' && next.options.length
+    ? withEmergencyAnswers(next)
+    : next;
 }
 
 export const nothingFitsOf = (

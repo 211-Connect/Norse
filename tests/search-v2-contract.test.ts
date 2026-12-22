@@ -1310,3 +1310,28 @@ test('the 5-choice danger question shows three answers in both bands (d2612-a87c
     }
   }
 });
+
+test('the search guide shows three answers for a 5-choice danger question (d2612-a87c)', () => {
+  const danger = (values: string[]) =>
+    respOf({
+      ...question([]),
+      id: 'emergency',
+      type: 'emergency' as const,
+      importance: 'critical',
+      placement: 'popup' as const,
+      options: values.map((value) => ({
+        label: value,
+        parameter: 'urgency' as const,
+        value,
+        results_count: null,
+      })),
+    });
+  const valuesOf = (values: string[]) =>
+    guideQuestionOf(danger(values), 0)?.options.map((o) => o.value);
+  assert.deepStrictEqual(valuesOf(['U-0', 'U-1', 'U-2', 'U-3', 'U-4']), [
+    'U-0',
+    'U-1',
+    'U-2',
+  ]);
+  assert.deepStrictEqual(valuesOf([]), []);
+});
