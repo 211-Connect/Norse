@@ -32,6 +32,13 @@ interface CardLayoutRendererProps {
   compact?: boolean;
 }
 
+const withoutSeparatorBeforeActions = (items: SearchCardLayoutConfig) =>
+  items.filter(
+    (item, index) =>
+      item.componentId !== SearchCardComponentId.SEPARATOR ||
+      items[index + 1]?.componentId !== SearchCardComponentId.ACTION_BUTTONS,
+  );
+
 export function CardLayoutRenderer({
   layout,
   result,
@@ -51,11 +58,14 @@ export function CardLayoutRenderer({
     return null;
   }
 
-  const itemsToRender = layout.filter((item) =>
+  const visibleItems = layout.filter((item) =>
     shouldSearchCardComponentRender(item.componentId, result, appConfig, {
       compact,
     }),
   );
+  const itemsToRender = compact
+    ? withoutSeparatorBeforeActions(visibleItems)
+    : visibleItems;
 
   const showsAddress = itemsToRender.some(
     (item) => item.componentId === SearchCardComponentId.ADDRESS,
