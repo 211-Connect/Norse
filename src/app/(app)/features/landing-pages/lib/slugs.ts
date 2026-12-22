@@ -195,6 +195,10 @@ export function placeSlug(region: PlaceRegion): string {
   return `${slugify(bareRegionName(region.name))}-${st}`;
 }
 
+/** A region id's own part for a slug: `5370000`, `gnis01522828`. */
+export const regionIdSlug = (id: string): string =>
+  id.split(':').slice(1).join('');
+
 /**
  * Place slugs for a state's regions, unique within the state: on a clash
  * (two places with one name), the later ones (by id) get their county's
@@ -215,7 +219,7 @@ export function uniquePlaceSlugs(
         `-${county}-${region.state.toLowerCase()}`,
       );
     }
-    if (taken.has(slug)) slug = `${slug}-${region.id.split(':')[1]}`;
+    if (taken.has(slug)) slug = `${slug}-${regionIdSlug(region.id)}`;
     taken.add(slug);
     result.set(region.id, slug);
   }

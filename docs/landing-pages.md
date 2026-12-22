@@ -108,6 +108,13 @@ until it does.
 - A selected state always gets its state pages. The state itself can't be
   unticked.
 - ZIP codes are not offered.
+- Some places are rural communities, not Census places, e.g. Mazama, WA
+  (`place:gnis:<8-digit GNIS id>`, `place_type: community`). The picker marks
+  them "(community)"; otherwise they are cities like any other. Their outline
+  is not a legal limit, and many have few results, so tick the ones that have
+  some rather than "Select all cities". `isPageRegionId`
+  (`src/types/areaSearch.ts`) decides which ids can be saved here and on
+  guides.
 - The selection is saved as an **explicit list** of region ids, with name,
   type, state and `countyId` copied in. "Select all" ticks what the index holds
   now. A city added to the index later shows up as "N new cities available"
@@ -247,7 +254,7 @@ Every collection is scoped to one Resource Directory.
   `deletedAt`): localized `name` and `slug`; localized overrides for SEO
   title, meta description, H1 and intro; the copied search; `source`.
 - **`landing-pages`** (table `lp_pages`): one row per region × topic. Topic
-  relation; `regionId` (`state:WA`, `county:53053`, `place:5370000`) with the
+  relation; `regionId` (`state:WA`, `county:53053`, `place:5370000`, `place:gnis:01522828`) with the
   region's name, type, state and `countyId` copied in; the untranslated
   `placeSlug` (the region slug, read-only); `status` (`live`, `off`,
   `retired`); `redirect` (a target page, or a site path such as a `/search`
@@ -348,7 +355,8 @@ run while `featureFlags.enableLandingPages` is off.
 Rules the plan follows:
 
 - A region keeps the region slug its pages already have; a new region whose
-  slug is taken gets its county's name added, then its number.
+  slug is taken gets its county's name added, then its id
+  (`fairview-wa-5300003`, `ford-wa-gnis01504949`).
 - A page set to `off` stays off, whatever the selection says.
 - A page retired now gets the nearest live parent for the same topic (county,
   then state), else the equivalent `/search` URL. A target an admin already
