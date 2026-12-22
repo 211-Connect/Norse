@@ -8,7 +8,6 @@ import { userCoordinatesAtom } from '@/app/(app)/shared/store/search';
 
 /** v1 and v2 search each have their own map, so a change to one can't reach the other. */
 const renderers = {
-  mapbox: dynamic(() => import('./mapbox/map').then((mod) => mod.Map)),
   maplibre: dynamic(() => import('./maplibre/map').then((mod) => mod.Map)),
   maplibreV1: dynamic(() => import('./maplibre-v1/map').then((mod) => mod.Map)),
 };
@@ -38,7 +37,7 @@ type MapRendererProps = {
   searchLocation?: [number, number] | null;
   center?: [number, number];
   zoom?: number;
-  /** Small circles for what `markers` leaves out. Only the maplibre adapter, the one in use, draws them. */
+  /** Small circles for what `markers` leaves out. */
   points?: MarkerDef[];
   /** Outline of the searched area. */
   searchArea?: ServiceAreaGeoJSON;

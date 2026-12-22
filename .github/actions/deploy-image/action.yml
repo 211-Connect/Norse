@@ -21,12 +21,6 @@ inputs:
     required: true
   do-token:
     required: true
-  mapbox-api-key:
-    required: false
-    default: ''
-  mapbox-style-url:
-    required: false
-    default: ''
   maplibre-style-url:
     required: false
     default: ''
@@ -108,8 +102,6 @@ runs:
         labels: ${{ steps.meta.outputs.labels }}
         sbom: true
         build-args: |
-          NEXT_PUBLIC_MAPBOX_API_KEY=${{ inputs.mapbox-api-key }}
-          NEXT_PUBLIC_MAPBOX_STYLE_URL=${{ inputs.mapbox-style-url }}
           NEXT_PUBLIC_MAPLIBRE_STYLE_URL=${{ inputs.maplibre-style-url }}
           NEXT_PUBLIC_UMAMI_SCRIPT_URL=${{ inputs.umami-script-url }}
           NEXT_PUBLIC_ARCJET_SCRIPT_URL=${{ inputs.arcjet-script-url }}

@@ -1,14 +1,6 @@
 @config '../../../../../tailwind.config.ts';
 @import 'tailwindcss';
 
-.custom-marker path {
-  fill: theme(colors.primary.DEFAULT);
-}
-
-.users-location-marker path {
-  fill: theme(colors.green.600);
-}
-
 a:not(:has(> button:only-child)):not([class*='bg-']):not(.border) {
   text-decoration: underline;
   text-decoration-thickness: 1px;
@@ -197,8 +189,15 @@ html {
 }
 
 /* The searched point on the map, yellow beside the visitor's green. */
-.search-location-marker path {
-  fill: theme(colors.yellow.500);
+/* A result on a map without canvas circles, like a search result's circle
+   zoomed in. */
+.result-dot {
+  width: 20px;
+  height: 20px;
+  border: 2px solid #ffffff;
+  border-radius: 9999px;
+  background-color: theme(colors.primary.DEFAULT);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.2);
 }
 
 /* Location dots among result circles: larger, white-ringed, with a soft halo,
