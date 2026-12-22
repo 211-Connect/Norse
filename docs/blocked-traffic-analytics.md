@@ -23,6 +23,25 @@ it until they remove it or reset the layout.
 
 Counted requests are **not** in Page Views or any other Umami widget.
 
+## Which crawlers came in a given hour
+
+The Crawler traffic table follows a selection made on its chart:
+
+- click a bar for that hour (or day, in Daily); click it again to clear;
+- drag across bars, or shift-click a second bar, for a range;
+- or pick From and To in the lists under the chart (exact hours, keyboard).
+
+The chart keeps the whole dashboard range, and only the table is filtered.
+Its heading shows the selected period, and "Show all" lists the crawlers past
+the top 15 (Norse-API returns at most 100). Times are UTC, like the whole
+dashboard. Changing the tenant, the date range or Hourly/Daily drops the
+selection. For ranges over 31 days the chart is daily, so choose a shorter
+date range to select hours.
+
+No extra endpoint: the widget calls `/analytics/crawler-traffic` again with
+the selected window as start and end. The end is the last millisecond of the
+last hour, because Norse-API includes the hour that contains it.
+
 ## What is counted
 
 Each request is counted once, under one crawler name (Arcjet's bot name,
@@ -31,11 +50,11 @@ e.g. `AHREFS_CRAWLER`) and one outcome:
 | Outcome | When | Crawler name |
 | --- | --- | --- |
 | `blocked` | bot protection denied it on an enforced host (403): the tenant's bot policy ([bot-policy.md](/docs/bot-policy.md)) or another live rule | first denied bot |
-| `ip_rate_limited` | Arcjet's per-IP rate limit denied it on an enforced host (403) | usually none |
+| `ip_rate_limited` | Arcjet's per-IP rate limit denied it on an enforced host (403) | bot named by the User-Agent, or none |
 | `logged` | bot protection denied it on an observe-only host (not in `ARCJET_ENFORCED_HOSTS`, or in `ARCJET_UNENFORCED_HOSTS`, e.g. MBOA); the page was served | first denied bot |
 | `allowed` | bot protection allowed it and identified it as a crawler the tenant allows (Googlebot, Bingbot, link previews, monitors, AI assistants) | first allowed bot |
-| `rate_limited` | a per-minute load limit (tenant or bot bucket, Redis, all instances) answered 429 ([load-shedding.md](/docs/load-shedding.md)) | bot named by the User-Agent, or none |
-| `busy` | the in-flight limit of one instance (memory) answered 429 | bot named by the User-Agent, or none |
+| `rate_limited` | a per-minute load limit (tenant, landing-page or bot bucket, Redis, all instances) answered 429 ([load-shedding.md](/docs/load-shedding.md)) | bot named by the User-Agent, or none |
+| `busy` | an in-flight limit of one instance (tenant or bot lane, memory) answered 429 | bot named by the User-Agent, or none |
 
 Rows written before the busy/rate-limited split (outcome `shed`, from the
 load-limits release until the bot-policy release, #1285) could not be told
@@ -43,6 +62,13 @@ apart and were deleted; Norse-API leaves any leftover `shed` row out of
 its totals. The load-limit crawler name is not verified (it runs before
 bot protection), so a client claiming to be Googlebot is counted as
 Googlebot there.
+
+A denial in which Arcjet names no bot (the per-IP limit stops before the bot
+rule) is counted under the bot its User-Agent names, also not verified.
+
+Minute resolution, pages without bot protection and every other outcome are
+in the `norse_requests_total` metric
+([observability.md](/docs/observability.md#who-requests-what)).
 
 Not counted:
 
@@ -112,10 +138,12 @@ Files:
 | `src/lib/crawler-traffic.ts` | `crawlerTrafficOf` (decision → crawler, outcome, classification), `recordArcjetTraffic` (tenant by host) and `recordCrawlerTraffic`. Owns the per-process counter (on `globalThis`) and its push through the generated `crawlerTrafficInternalApiClient` (10 s timeout). Never throws. |
 | `src/lib/crawler-traffic-counter.ts` | `createCrawlerTrafficCounter`: the in-memory buckets and the 60 s flush timer (started on the first count, `unref`'d). Requeues on failure, splits pushes at 1,000 buckets, and keeps at most 20,000 pending buckets. Pure; unit-tested in `tests/crawler-traffic-counter.test.ts`. |
 | `src/lib/arcjet-classification.ts` | `classifyBlockedTraffic` / `classifyBot`: the classification rules, as a table in [architecture.md](/docs/architecture.md#blocked-traffic-analytics-iss-2366). |
-| `src/lib/load-shed/report.ts` | Counts a concurrency 429 as `busy` and a per-minute 429 as `rate_limited`, with the bot named by the User-Agent. |
+| `src/lib/load-shed/report.ts` | Counts a concurrency 429 (tenant or bot lane) as `busy` and a per-minute 429 as `rate_limited`, with the bot named by the User-Agent. |
 | `src/payload/endpoints/analyticsProxy.ts` | Proxies `/analytics/blocked-traffic` and `/analytics/crawler-traffic` with the tenant analytics key, like every widget (website selection does not apply). |
 | `src/payload/components/analytics/widgets/BlockedBotsWidget.tsx` | Stat card: `blocked` plus `ip_rate_limited` requests (Norse-API's `CRAWLER_TRAFFIC_ENFORCED_OUTCOMES`). Observe-only denials are left out, because those requests were served. No trend: the endpoint has no previous-period comparison. |
 | `src/payload/components/analytics/widgets/CrawlerTrafficWidget.tsx` | Chart by outcome, hourly or daily (hourly only for ranges up to 31 days), and the top 15 crawlers with their bot-policy category. Columns: Blocked · IP rate limited · Rate limited · Busy · Logged · Allowed · Total, each with a tooltip, and a legend under the table. |
+| `src/payload/components/analytics/CrawlerTrafficChart.tsx` | The chart and its click, drag and shift-click selection. |
+| `src/payload/components/analytics/crawlerTrafficSelection.ts` | Fills empty hours or days on the chart, and turns a selection into a query window and its label. Pure; unit-tested in `tests/crawler-traffic-selection.test.ts`. |
 
 Norse-API side (storage, endpoints, validation): `docs/crawler-traffic.md`
 in the Norse-API repo.

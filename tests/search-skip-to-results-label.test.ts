@@ -27,7 +27,7 @@ test('Skip to results on the location question marks the step asked, so no block
     isEmergency: false,
     used: 0,
     onPage: true,
-    hasQuestions: true,
+    hasGuideQuestion: true,
     requireLocation: false,
   });
   assert.equal(stillAsks, false);

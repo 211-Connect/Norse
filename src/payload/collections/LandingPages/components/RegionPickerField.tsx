@@ -25,7 +25,16 @@ import { useTenantId } from './useTenantId';
 import './RegionPickerField.css';
 import { withOptionalCustomBasePath } from '@/app/(app)/shared/lib/utils';
 
-type Props = { path: string };
+type Props = {
+  path: string;
+  /** Copy for a use other than landing pages (passed as `clientProps`). */
+  title?: string;
+  description?: string;
+  /** After the state name, e.g. "state page always on". */
+  stateNote?: string;
+  /** Asked before removing a state; `{state}` is its name. */
+  removeConfirm?: string;
+};
 
 const matches = (region: { name: string }, search: string) =>
   region.name.toLowerCase().includes(search);
@@ -292,6 +301,12 @@ function StatePanel({
                           onChange={() => toggle(city.id)}
                         />
                         {city.name}
+                        {city.place_type === 'community' && (
+                          <span className="region-picker__muted">
+                            {' '}
+                            (community)
+                          </span>
+                        )}
                         {fresh.has(city.id) && (
                           <span className="region-picker__new">new</span>
                         )}
@@ -312,11 +327,19 @@ function StatePanel({
 }
 
 /**
- * The Landing Pages tab's region picker (docs/landing-pages.md, Regions):
- * states, then a county › city checkbox tree from Norse-API. Saves an
- * explicit list of regions; a selected state always gets its state pages.
+ * A region picker (docs/landing-pages.md, Regions): states, then a county ›
+ * city checkbox tree from Norse-API. Saves an explicit list of regions; a
+ * selected state is always in it. Used by the Landing Pages tab, the Guides
+ * tab's custom list and guide templates' ready-made areas, whose copy comes
+ * in through `clientProps`.
  */
-const RegionPickerField = ({ path }: Props) => {
+const RegionPickerField = ({
+  path,
+  title = 'Regions',
+  description = 'Every selected state gets a page per topic; tick the counties and cities that should have their own. Changes take effect on Apply changes.',
+  stateNote = 'state page always on',
+  removeConfirm = 'Remove {state} and all its counties and cities? Their pages retire and redirect on Apply changes.',
+}: Props) => {
   const { value, setValue } = useField<StoredRegion[] | null>({ path });
   const tenantId = useTenantId();
   const selection = useMemo(() => (Array.isArray(value) ? value : []), [value]);
@@ -327,11 +350,8 @@ const RegionPickerField = ({ path }: Props) => {
 
   return (
     <section className="region-picker">
-      <h3 className="region-picker__title">Regions</h3>
-      <p className="region-picker__muted">
-        Every selected state gets a page per topic; tick the counties and cities
-        that should have their own. Changes take effect on Apply changes.
-      </p>
+      <h3 className="region-picker__title">{title}</h3>
+      <p className="region-picker__muted">{description}</p>
 
       {states.map((state) => (
         <details key={state} className="region-picker__state" open>
@@ -341,8 +361,8 @@ const RegionPickerField = ({ path }: Props) => {
             </span>
             <span className="region-picker__muted">
               {' '}
-              state page always on · {selectedIds(selection, state).size}{' '}
-              counties and cities selected
+              {stateNote} · {selectedIds(selection, state).size} counties and
+              cities selected
             </span>
             <button
               type="button"
@@ -351,7 +371,7 @@ const RegionPickerField = ({ path }: Props) => {
                 e.preventDefault();
                 if (
                   window.confirm(
-                    `Remove ${stateName(state)} and all its counties and cities? Their pages retire and redirect on Apply changes.`,
+                    removeConfirm.replace('{state}', stateName(state)),
                   )
                 ) {
                   setValue(withoutState(selection, state));

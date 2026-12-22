@@ -32,7 +32,8 @@ export function FilterPanelDistance({
         className={cn('print:hidden', className)}
         showUseMyLocationButton={false}
         distanceSelectProps={{
-          className: '',
+          className: compact ? '' : 'w-full',
+          triggerClassName: compact ? undefined : 'w-auto min-w-0 flex-1',
           disabled,
           onValueChange,
           compact,

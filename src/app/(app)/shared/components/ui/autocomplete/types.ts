@@ -12,6 +12,8 @@ export type AutocompleteOption = {
   organizationId?: string;
   href?: string;
   target?: '_self' | '_blank';
+  /** A row that lists more options of its group when picked: not a choice. */
+  showMore?: boolean;
 };
 
 /** An option plus its position in display (= keyboard navigation) order. */
@@ -73,7 +75,10 @@ export type AutocompleteProps = {
   listboxClassName?: string;
   placement?: 'auto' | 'below';
   waitForOptions?: boolean;
+  /** `value` is a settled choice even while its option has not loaded yet, so
+   *  `blockMode` applies to it at once. */
+  valueCommitted?: boolean;
   /** Filled with a function that commits the highlighted option, else the
-   *  text as typed, as Enter does. */
-  commitRef?: MutableRefObject<(() => void) | null>;
+   *  text as typed, as Enter does, then submits `form` when given. */
+  commitRef?: MutableRefObject<((form?: HTMLFormElement) => void) | null>;
 };

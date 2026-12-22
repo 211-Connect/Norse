@@ -2,9 +2,15 @@
 
 type MapErrorFallbackProps = {
   error: string;
+  onRetry?: () => void;
+  retryLabel?: string;
 };
 
-export function MapErrorFallback({ error }: MapErrorFallbackProps) {
+export function MapErrorFallback({
+  error,
+  onRetry,
+  retryLabel,
+}: MapErrorFallbackProps) {
   const isWebGLError = error.toLowerCase().includes('webgl');
 
   return (
@@ -61,6 +67,17 @@ export function MapErrorFallback({ error }: MapErrorFallbackProps) {
           <p className="mb-4 text-sm leading-relaxed text-gray-600">
             We&apos;re having trouble loading the interactive map right now.
           </p>
+        )}
+
+        {onRetry && (
+          <button
+            type="button"
+            className="border-primary text-primary mb-4 min-h-11 cursor-pointer rounded-lg border px-4 text-sm font-semibold"
+            data-testid="map-retry"
+            onClick={onRetry}
+          >
+            {retryLabel}
+          </button>
         )}
 
         <div className="rounded-md bg-green-50 p-4">

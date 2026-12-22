@@ -1,5 +1,5 @@
-'use server';
-
+// Server-only. Not a `'use server'` module, which would make every export a public endpoint
+// (docs/public-endpoint-protection.md).
 import qs from 'qs';
 import { v7 as uuidv7 } from 'uuid';
 
@@ -33,6 +33,7 @@ import { formatAddressForDisplay } from '../lib/utils';
 import { ResultType } from '../store/results';
 import { SortOption } from '../utils/getSortOption';
 import { transformFacetsToArray } from '../utils/toFacetsWithTranslation';
+import { toResultTaxonomies } from '../utils/toResultTaxonomies';
 import { getApiHeaders } from '@/lib/api';
 import { analyticsContextHeaders } from '@/lib/analytics-context/context-headers';
 import { isCacheableSearch } from '../lib/common-search';
@@ -129,7 +130,7 @@ function transformSearchHits(
       website: ensureUrlProtocol(hit?._source?.url),
       address: mainAddress,
       location: hit?._source?.location?.point ?? null,
-      taxonomies: hit?._source?.taxonomies ?? null,
+      taxonomies: toResultTaxonomies(hit?._source?.taxonomies),
       eligibility: hit?._source?.service?.eligibility ?? null,
       applicationProcess: hit?._source?.service?.application_process ?? null,
       hours: hit?._source?.schedule ?? null,
@@ -342,18 +343,19 @@ export async function findResources(
   }: SearchResult): Promise<SearchResult> => {
     if (!cacheHitEvent) return earlier;
     const searchId = uuidv7();
-    const recorded = await recordSearchCacheHit(
-      {
-        tenantId,
-        searchId,
-        resultsFromSearchId,
-        page: earlier.page,
-        limit: !limit || Number.isNaN(limit) ? 25 : limit,
-        navFrom,
-        widgetId: cacheHitEvent.widgetId,
-      },
+    const recorded = await recordSearchCacheHit({
+      tenantId,
       locale,
-    );
+      searchId,
+      resultsFromSearchId,
+      page: earlier.page,
+      limit: !limit || Number.isNaN(limit) ? 25 : limit,
+      navFrom,
+      widgetId: cacheHitEvent.widgetId,
+      query,
+      searchEngine,
+      results: earlier.results,
+    });
     return recorded ? { ...earlier, searchId } : earlier;
   };
 

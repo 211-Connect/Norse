@@ -5,6 +5,7 @@ export function ResultsSkeleton() {
   return (
     <div
       role="status"
+      aria-busy="true"
       className="flex flex-col gap-3"
       data-testid="v2-results-loading"
     >

@@ -42,6 +42,7 @@ import {
 import { useSearchPins } from '../hooks/useSearchPins';
 import { searchPointOf } from '../utils/fold-miles';
 import { CARD_PARAM, VIEW_PARAM } from '../v2/url-view-state';
+import { useAddLocationAt } from '../hooks/useAddLocationAt';
 import { MapLegend } from './map-legend';
 import { PinCard } from './pin-card';
 
@@ -49,6 +50,10 @@ const NO_PINS: SearchPin[] = [];
 
 const renderPinCard = (cardId: string, onLeave: () => void) => (
   <PinCard key={cardId} cardId={cardId} onLeave={onLeave} />
+);
+
+const renderHoverCard = (cardId: string, onLeave: () => void) => (
+  <PinCard key={cardId} cardId={cardId} onLeave={onLeave} keepsList />
 );
 
 /** About 100 m: a searched point this close to the device is the device. */
@@ -136,6 +141,7 @@ export function MapContainer({
     isWholeSearchOnPage ? null : pinsQuery,
   );
   const userCoords = useAtomValue(userCoordinatesAtom);
+  const onAddLocation = useAddLocationAt();
   const v2 = appConfig.featureFlags.enableV2Api;
   const urlParams = useSearchParams();
   const urlCoords = urlParams?.get('coords');
@@ -301,6 +307,7 @@ export function MapContainer({
                 awaitSearchArea={awaitSearchArea}
                 framePerson={framePerson}
                 fitCentral={v2}
+                isV2={v2}
               />
             </ErrorBoundary>
           }
@@ -317,8 +324,13 @@ export function MapContainer({
             awaitSearchArea={awaitSearchArea}
             framePerson={framePerson}
             fitCentral={v2}
+            isV2={v2}
             {...(v2 && { frameKey, frameReady, framePoints })}
-            {...(v2 && phoneView && { renderPinCard })}
+            {...(v2 && {
+              renderPinCard: phoneView ? renderPinCard : renderHoverCard,
+              pinCardOnHover: !phoneView,
+            })}
+            {...(v2 && { onAddLocation })}
           />
           {((mapPoints && mapPoints.length > 0) ||
             regionArea ||
@@ -326,17 +338,11 @@ export function MapContainer({
             userLocation ||
             searchLocation) && (
             <MapLegend
-              className={
-                phoneView
-                  ? 'max-md:top-14 max-md:right-2 max-md:left-auto max-md:items-end'
-                  : undefined
-              }
+              v2={v2}
               rows={legendRows}
               locations={{
                 user: Boolean(userLocation),
                 search: Boolean(searchLocation),
-                // As on the map: dots among circles, pins among pins.
-                shape: mapPoints ? 'dot' : 'pin',
               }}
               isLoadingPins={isLoadingPins}
               searchAreaName={regionArea?.name}

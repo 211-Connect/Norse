@@ -93,6 +93,13 @@ export type TenantFixture = {
   baseUrl: Record<TenantEnv, string>;
   /** Whether AI classification search is enabled, per environment. */
   aiSearchEnabled: Record<TenantEnv, boolean>;
+  /**
+   * Whether the site runs v2 search (the `enableV2Api` flag of the site
+   * config), per environment. Specs switch on this field, so a run does not
+   * depend on a live read. `site-version.spec.ts` fails when it differs from
+   * the live site: change the field in the same PR that turns v2 on or off.
+   */
+  version2Enabled: Record<TenantEnv, boolean>;
   /** Only set for tenants/environments with AI search enabled - see `AiScenarioQueries`. */
   aiScenarioQueries?: AiScenarioQueries;
   /**
@@ -110,6 +117,11 @@ export type TenantFixture = {
    * the spec skips (not fails) for those, same convention as `hasFacets`.
    */
   directResourceId?: string;
+  /**
+   * Set where a test cannot end a sign-in from the browser, with the reason.
+   * The expired sign-in test in `favorites.spec.ts` skips with that text.
+   */
+  cannotEndSignIn?: string;
   /**
    * Whether organization search (`enableOrganizationSearch`) is enabled,
    * per environment - same shape as `aiSearchEnabled`. Defaults to `false`
@@ -134,8 +146,19 @@ export type TenantFixture = {
    * `landing-pages` project skips where it is missing.
    */
   landingPages?: Partial<
-    Record<TenantEnv, { topicSlug: string; state: string }>
+    Record<
+      TenantEnv,
+      { topicSlug: string; taxonomyCode: string; state: string }
+    >
   >;
+  /**
+   * Set only where printable guides are on (docs/guides.md), per
+   * environment, with at least one published guide. `onHome` is whether the
+   * home page shows the guides section (Guides tab → Home page placement is
+   * not "Hidden"). The `guides` project skips where it is missing; guides
+   * and areas are found on the live Guides page.
+   */
+  guides?: Partial<Record<TenantEnv, { onHome: boolean }>>;
   /** Area search picks; see `AreaSearchFixture`. */
   areaSearch: AreaSearchFixture;
   /**
@@ -170,6 +193,7 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
       prod: 'https://mn.gov/adresources',
     },
     aiSearchEnabled: { dev: false, prod: false },
+    version2Enabled: { dev: false, prod: false },
     // Prod is unenforced on the MBOA app, but mn.gov puts its own bot wall
     // (ShieldSquare) in front, which the e2e bypass does not get through.
     arcjetEnforced: { dev: false, prod: false },
@@ -217,7 +241,8 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
       prod: 'https://search.wa211.org',
     },
     cmsBaseUrl: { dev: 'https://dev-cms.c211.io' },
-    aiSearchEnabled: { dev: true, prod: false },
+    aiSearchEnabled: { dev: true, prod: true },
+    version2Enabled: { dev: true, prod: false },
     arcjetEnforced: { dev: false, prod: false },
     aiScenarioQueries: {
       direct: "I'm hungry",
@@ -225,6 +250,8 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
       clarify: 'shelter or transport or food',
     },
     hasFacets: true,
+    cannotEndSignIn:
+      'WA: the browser holds no Keycloak SSO cookie, so logout ends no server session and the refresh token stays valid',
     directResourceId: '01fc1648-60db-59d0-b5fc-ba5027767fb1',
     organizationSearchEnabled: { dev: true, prod: true },
     // No city: WA has `showOrganizationLocationBadge` off, so the badge test
@@ -234,7 +261,15 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
       name: 'Northwest Harvest',
     },
     // Every topic-card subtopic, the 39 counties and about 30 cities.
-    landingPages: { dev: { topicSlug: 'food-pantries-banks', state: 'WA' } },
+    landingPages: {
+      dev: {
+        topicSlug: 'food-pantries-banks',
+        taxonomyCode: 'BD-1800.2000',
+        state: 'WA',
+      },
+    },
+    // The starter guides (docs/guides.md), with ready-made areas.
+    guides: { dev: { onHome: true } },
     areaSearch: {
       state: {
         typed: 'Washington',
@@ -280,6 +315,7 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
       prod: 'https://search.211virginia.org',
     },
     aiSearchEnabled: { dev: true, prod: false },
+    version2Enabled: { dev: true, prod: false },
     arcjetEnforced: { dev: false, prod: true },
     aiScenarioQueries: {
       direct: "I'm hungry",
@@ -288,6 +324,8 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
     },
     hasFacets: false,
     directResourceId: 'd87e8f4e-9995-546d-b57a-f38cde595304',
+    // The flag is on for VA, but the organizations index has no VA entries
+    // (checked 2026-12-18), so there is no organization to search for yet.
     organizationSearchEnabled: { dev: false, prod: false },
     areaSearch: {
       state: {
@@ -311,7 +349,7 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
       address: {
         typed: '900 E Broad St, Richmond',
         suggestion:
-          '900 East Broad Street, Richmond, Virginia 23298, United States',
+          '900 East Broad Street, Richmond, Virginia 23219, United States',
       },
     },
   },
@@ -326,6 +364,7 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
       prod: 'https://search.pa211.org',
     },
     aiSearchEnabled: { dev: false, prod: false },
+    version2Enabled: { dev: false, prod: false },
     arcjetEnforced: { dev: false, prod: true },
     hasFacets: true,
     directResourceId: 'aa3e3bb5-b065-5996-9019-e52b75b9a8e8',
@@ -367,6 +406,7 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
       prod: 'https://search.211arizona.org',
     },
     aiSearchEnabled: { dev: false, prod: false },
+    version2Enabled: { dev: false, prod: false },
     arcjetEnforced: { dev: false, prod: true },
     hasFacets: false,
     directResourceId: '0470d494-2311-5dd5-b3d7-584371f872af',
@@ -408,6 +448,7 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
       prod: 'https://search.211santacruzcounty.org',
     },
     aiSearchEnabled: { dev: true, prod: true },
+    version2Enabled: { dev: false, prod: false },
     arcjetEnforced: { dev: false, prod: true },
     aiScenarioQueries: {
       direct: "I'm hungry",
@@ -418,9 +459,9 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
     directResourceId: '21d6b142-6dde-57dd-bbbf-e65139c6ff99',
     organizationSearchEnabled: { dev: true, prod: true },
     organization: {
-      id: 'acc5576b-b1ff-5cd6-ad7f-befff6912601',
+      id: 'a5694ea2-cfa6-5934-9040-7ab1c7f6c357',
       name: 'COMMUNITY BRIDGES',
-      city: 'Watsonville',
+      city: 'Felton',
     },
     areaSearch: {
       state: {
@@ -459,14 +500,15 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
       prod: 'https://search.211dupage.gov',
     },
     aiSearchEnabled: { dev: false, prod: false },
+    version2Enabled: { dev: true, prod: false },
     arcjetEnforced: { dev: false, prod: true },
     hasFacets: false,
     directResourceId: '041a0d9f-d907-5f9d-a7bf-76854c7afbbf',
     organizationSearchEnabled: { dev: true, prod: true },
     organization: {
-      id: 'd37a6453-e5b4-56a9-ba6f-22e7e7c7b2f6',
+      id: '88fdf92d-06d3-50bc-81c7-64c3b2218ae5',
       name: 'Interfaith Food Pantry',
-      city: 'Warrenville',
+      city: 'Carol Stream',
     },
     areaSearch: {
       state: {
@@ -554,6 +596,10 @@ export function isAiSearchEnabledForCurrentTenant(): boolean {
   return tenant.aiSearchEnabled[getCurrentTenantEnv()];
 }
 
+export function isV2SearchEnabledForCurrentTenant(): boolean {
+  return getCurrentTenant().version2Enabled[getCurrentTenantEnv()];
+}
+
 export function hasFacetsForCurrentTenant(): boolean {
   return getCurrentTenant().hasFacets;
 }
@@ -595,8 +641,14 @@ export function getRequiredOrganizationFixture(): {
 
 /** The landing-pages fixture for the current tenant and environment, if they are on there. */
 export function getLandingPagesFixtureForCurrentTenant():
-  { topicSlug: string; state: string } | undefined {
+  { topicSlug: string; taxonomyCode: string; state: string } | undefined {
   return getCurrentTenant().landingPages?.[getCurrentTenantEnv()];
+}
+
+/** The guides fixture for the current tenant and environment, if guides are on there. */
+export function getGuidesFixtureForCurrentTenant():
+  { onHome: boolean } | undefined {
+  return getCurrentTenant().guides?.[getCurrentTenantEnv()];
 }
 
 /** Whether Arcjet enforces (403) on the current tenant's host; see `arcjetEnforced`. */
@@ -642,3 +694,232 @@ export function isDevAccessGateExpected(): boolean {
     hostname.endsWith('.localhost')
   );
 }
+
+export type V2Place = {
+  label: string;
+  why: string;
+  town?: string;
+  regionId?: string;
+  zip?: string;
+  coords?: [longitude: number, latitude: number];
+};
+
+export type V2ApiSite = {
+  key: TenantKey;
+  tenantId: string;
+  towns: V2Place[];
+  zips: V2Place[];
+  typed: { query: string; regionId: string; need?: string }[];
+  misspelled: { query: string; regionId: string }[];
+  typedCountyAndStreet: { query: string; regionId: string }[];
+  notPlaces: string[];
+  areas: V2Place[];
+  points: V2Place[];
+  farPairs: [V2Place, V2Place][];
+  topics: string[];
+};
+
+const V2_TOPICS = ['BD-1800.2000', 'LV-1600', 'ND-1500'];
+
+const place = (
+  label: string,
+  why: string,
+  rest: Partial<V2Place>,
+): V2Place => ({
+  label,
+  why,
+  ...rest,
+});
+
+const SEATTLE = place('Seattle', 'biggest city, most services', {
+  town: 'Seattle',
+  regionId: 'place:5363000',
+  coords: [-122.3321, 47.6062],
+});
+const TOPPENISH = place('Toppenish', 'small town on the Yakama reservation', {
+  town: 'Toppenish',
+  regionId: 'place:5371960',
+  coords: [-120.3087, 46.3774],
+});
+const COLVILLE = place('Colville', 'rural north-east county seat', {
+  town: 'Colville',
+  regionId: 'place:5314170',
+  coords: [-117.9055, 48.5466],
+});
+
+const NAPERVILLE = place('Naperville', 'biggest city in the county', {
+  town: 'Naperville',
+  regionId: 'place:1751622',
+  coords: [-88.1535, 41.7508],
+});
+const WHEATON = place('Wheaton', 'county seat', {
+  town: 'Wheaton',
+  regionId: 'place:1781048',
+  coords: [-88.107, 41.8661],
+});
+const WEST_CHICAGO = place(
+  'West Chicago',
+  'small city at the county edge (the county has no rural town)',
+  {
+    town: 'West Chicago',
+    regionId: 'place:1780060',
+    coords: [-88.204, 41.8848],
+  },
+);
+const HINSDALE = place('Hinsdale point', 'other side of the county', {
+  coords: [-87.937, 41.8009],
+});
+
+const RICHMOND = place('Richmond', 'state capital, many services', {
+  town: 'Richmond',
+  regionId: 'place:5167000',
+  coords: [-77.436, 37.5407],
+});
+const BLACKSBURG = place('Blacksburg', 'college town in the south-west', {
+  town: 'Blacksburg',
+  regionId: 'place:5107784',
+  coords: [-80.4139, 37.2296],
+});
+const FARMVILLE = place('Farmville', 'small rural town in Southside', {
+  town: 'Farmville',
+  regionId: 'place:5127440',
+  coords: [-78.3919, 37.3021],
+});
+const MONTEREY = place('Monterey point', 'least populated county', {
+  coords: [-79.5806, 38.4118],
+});
+
+const typedPlaces = (zip: string, town: V2Place) => [
+  { query: zip, regionId: `zip:${zip}` },
+  { query: `food ${zip}`, regionId: `zip:${zip}`, need: 'food' },
+  { query: town.town!, regionId: town.regionId! },
+  { query: `food ${town.town}`, regionId: town.regionId!, need: 'food' },
+];
+
+/**
+ * Every dev site that serves v2 search. A site listed here must answer:
+ * `search-v2-api.spec.ts` fails on a 404 or an empty body, it never skips.
+ * The first place of each list must pass on dev: the alarm run uses it.
+ */
+export const V2_API_SITES: V2ApiSite[] = [
+  {
+    key: 'WA',
+    tenantId: 'bad518d2-c4f3-4e41-9692-17b48f2f384e',
+    towns: [SEATTLE, TOPPENISH, COLVILLE],
+    zips: [
+      place('98402', 'downtown Tacoma ZIP', { zip: '98402' }),
+      place('98101', 'downtown Seattle ZIP', { zip: '98101' }),
+      place('98004', 'Bellevue ZIP', { zip: '98004' }),
+      place('99201', 'downtown Spokane ZIP', { zip: '99201' }),
+    ],
+    typed: typedPlaces('98402', SEATTLE),
+    misspelled: [
+      { query: 'rent payment seattl', regionId: SEATTLE.regionId! },
+      { query: 'rent payment seatle', regionId: SEATTLE.regionId! },
+      { query: 'food spokan', regionId: 'place:5367000' },
+    ],
+    notPlaces: ['summer meals'],
+    typedCountyAndStreet: [
+      { query: 'food in Okanogan County', regionId: 'county:53047' },
+      { query: 'food 400 Broad St Seattle WA', regionId: SEATTLE.regionId! },
+    ],
+    areas: [
+      SEATTLE,
+      place('ZIP 98101', 'downtown Seattle ZIP area', {
+        regionId: 'zip:98101',
+      }),
+      place('Okanogan County', 'large rural county', {
+        regionId: 'county:53047',
+      }),
+    ],
+    points: [
+      SEATTLE,
+      COLVILLE,
+      place('600 4th Ave, Seattle', 'street address', {
+        coords: [-122.3305, 47.604],
+      }),
+    ],
+    farPairs: [[SEATTLE, COLVILLE]],
+    topics: V2_TOPICS,
+  },
+  {
+    key: 'DUPAGE',
+    tenantId: '53fe1d2f-7366-4535-be92-400f701f0ab9',
+    towns: [NAPERVILLE, WHEATON, WEST_CHICAGO],
+    zips: [
+      place('60187', 'Wheaton ZIP', { zip: '60187' }),
+      place('60540', 'Naperville ZIP', { zip: '60540' }),
+    ],
+    typed: typedPlaces('60187', WHEATON),
+    misspelled: [{ query: 'food napervile', regionId: NAPERVILLE.regionId! }],
+    notPlaces: [],
+    typedCountyAndStreet: [
+      { query: 'food in DuPage County', regionId: 'county:17043' },
+      {
+        query: 'food 421 N County Farm Rd Wheaton IL',
+        regionId: WHEATON.regionId!,
+      },
+    ],
+    areas: [
+      WHEATON,
+      place('ZIP 60187', 'Wheaton ZIP area', { regionId: 'zip:60187' }),
+      place('DuPage County', 'the whole county', { regionId: 'county:17043' }),
+    ],
+    points: [
+      WHEATON,
+      WEST_CHICAGO,
+      place('421 N County Farm Rd, Wheaton', 'street address', {
+        coords: [-88.1305, 41.872],
+      }),
+    ],
+    farPairs: [[WEST_CHICAGO, HINSDALE]],
+    topics: V2_TOPICS,
+  },
+  {
+    key: 'VA',
+    tenantId: '06f86a2b-c060-4374-8aca-3d70b280cb24',
+    towns: [RICHMOND, BLACKSBURG, FARMVILLE],
+    zips: [
+      place('23219', 'downtown Richmond ZIP', { zip: '23219' }),
+      place('24060', 'Blacksburg ZIP', { zip: '24060' }),
+    ],
+    typed: typedPlaces('23219', RICHMOND),
+    misspelled: [{ query: 'food richmnd', regionId: RICHMOND.regionId! }],
+    notPlaces: ['Roanoke School'],
+    typedCountyAndStreet: [
+      { query: 'food in Highland County', regionId: 'county:51091' },
+      {
+        query: 'food 900 E Broad St Richmond VA',
+        regionId: RICHMOND.regionId!,
+      },
+    ],
+    areas: [
+      RICHMOND,
+      place('ZIP 23219', 'downtown Richmond ZIP area', {
+        regionId: 'zip:23219',
+      }),
+      place('Highland County', 'least populated county', {
+        regionId: 'county:51091',
+      }),
+    ],
+    points: [
+      RICHMOND,
+      MONTEREY,
+      place('900 E Broad St, Richmond', 'street address', {
+        coords: [-77.435, 37.54],
+      }),
+    ],
+    farPairs: [[RICHMOND, BLACKSBURG]],
+    topics: V2_TOPICS,
+  },
+];
+
+export const v2ApiSitesOn = (env: TenantEnv): V2ApiSite[] =>
+  V2_API_SITES.filter((site) => TENANT_FIXTURES[site.key].version2Enabled[env]);
+
+export const v2EnabledTenantsWithoutApiSite = (env: TenantEnv): TenantKey[] =>
+  (Object.keys(TENANT_FIXTURES) as TenantKey[]).filter(
+    (key) =>
+      TENANT_FIXTURES[key].version2Enabled[env] &&
+      !V2_API_SITES.some((site) => site.key === key),
+  );

@@ -78,5 +78,5 @@ test('the v2 sort trigger is a chip with icon and the word Sort, like the need t
   );
   assert.doesNotMatch(src, /\sw-\[180px\]/);
   assert.match(src, /rounded-full/);
-  assert.match(src, /<span>\{t\('sort\.button', 'Sort'\)\}<\/span>/);
+  assert.match(src, /<span>\{t\('sort\.button', 'Sort'\)\}:<\/span>/);
 });

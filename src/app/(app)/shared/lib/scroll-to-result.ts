@@ -1,5 +1,7 @@
 import { HEADER_ID } from '@/app/(app)/shared/lib/constants';
-import { quickScrollTo } from './quick-scroll';
+import { QUICK_SCROLL_MS, quickScrollTo } from './quick-scroll';
+
+type Scroller = Element | Window;
 
 /** Space between a result scrolled to and the header above it. */
 const RESULT_SCROLL_GAP_PX = 12;
@@ -29,6 +31,20 @@ const getStickyOverlap = (scroller: ParentNode) =>
     ),
   );
 
+/** A pinned bar is fixed, not sticky: what it covers is its bottom edge. */
+const getPinnedOverlap = (scroller: ParentNode, top: number) =>
+  Math.max(
+    0,
+    ...Array.from(
+      scroller.querySelectorAll<HTMLElement>('[data-pinned]'),
+      (bar) => bar.getBoundingClientRect().bottom - top,
+    ),
+  );
+
+/** A bar can pin, or grow to its final height, after the scroll starts: the position is read again until then. */
+const REALIGN_AFTER_MS = QUICK_SCROLL_MS + 100;
+const SETTLE_WINDOW_MS = 1200;
+
 /** Scrolls the list to a result, and tells `onPicked` when the result is on screen to pick. */
 export const scrollToResult = (
   id: string,
@@ -42,27 +58,78 @@ export const scrollToResult = (
     const isShown = result.getClientRects().length > 0;
     if (isShown) onPicked(id);
 
-    const list = result.closest('#search-container');
-    if (list && list.scrollHeight > list.clientHeight) {
-      quickScrollTo(
-        list,
-        list.scrollTop +
-          result.getBoundingClientRect().top -
-          list.getBoundingClientRect().top -
-          getStickyOverlap(list) -
-          RESULT_SCROLL_GAP_PX,
-        instantBeyondPx,
+    const aim = () => {
+      const list = result.closest('#search-container');
+      if (list && list.scrollHeight > list.clientHeight) {
+        const listTop = list.getBoundingClientRect().top;
+        const overlap = Math.max(
+          getStickyOverlap(list),
+          getPinnedOverlap(list, listTop),
+        );
+        return {
+          scroller: list as Scroller,
+          overlap,
+          top:
+            list.scrollTop +
+            result.getBoundingClientRect().top -
+            listTop -
+            overlap -
+            RESULT_SCROLL_GAP_PX,
+        };
+      }
+      const overlap = Math.max(
+        getHeaderOverlap(),
+        getStickyOverlap(document),
+        getPinnedOverlap(document, 0),
       );
-      return;
-    }
+      return {
+        scroller: window as Scroller,
+        overlap,
+        top:
+          window.scrollY +
+          result.getBoundingClientRect().top -
+          overlap -
+          RESULT_SCROLL_GAP_PX,
+      };
+    };
 
-    quickScrollTo(
-      window,
-      window.scrollY +
-        result.getBoundingClientRect().top -
-        Math.max(getHeaderOverlap(), getStickyOverlap(document)) -
-        RESULT_SCROLL_GAP_PX,
-      instantBeyondPx,
+    const first = aim();
+    quickScrollTo(first.scroller, first.top, instantBeyondPx);
+    let aimedOverlap = first.overlap;
+    const startedAt = performance.now();
+    let isTakenOver = false;
+    const takeOver = () => {
+      isTakenOver = true;
+    };
+    const takeOverEvents = [
+      'wheel',
+      'touchstart',
+      'keydown',
+      'pointerdown',
+    ] as const;
+    const stop = () =>
+      takeOverEvents.forEach((e) => window.removeEventListener(e, takeOver));
+    takeOverEvents.forEach((e) =>
+      window.addEventListener(e, takeOver, { passive: true }),
     );
+    const realignWhenBarsChange = () => {
+      if (isTakenOver || !result.isConnected) return stop();
+      const next = aim();
+      if (Math.abs(next.overlap - aimedOverlap) >= 1) {
+        aimedOverlap = next.overlap;
+        quickScrollTo(next.scroller, next.top, 0);
+      }
+      if (performance.now() - startedAt < SETTLE_WINDOW_MS)
+        requestAnimationFrame(realignWhenBarsChange);
+      else stop();
+    };
+    setTimeout(() => {
+      if (isTakenOver || !document.querySelector('[data-pinned]'))
+        return stop();
+      const late = aim();
+      aimedOverlap = late.overlap;
+      quickScrollTo(late.scroller, late.top, 0);
+      requestAnimationFrame(realignWhenBarsChange);
+    }, REALIGN_AFTER_MS);
   });
 };

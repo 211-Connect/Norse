@@ -62,6 +62,7 @@ process.on('exit', () => {
 const { findResources } =
   await import('../src/app/(app)/shared/services/search-service');
 const {
+  analyticsLocale,
   normalizeUuidV7,
   postAnalyticsEvents,
   recordSearchCacheHit,
@@ -79,10 +80,52 @@ afterEach(() => {
 
 const hit: SearchCacheHit = {
   tenantId: TENANT,
+  locale: 'es',
   searchId: '019b0a2e-7000-7000-8000-000000000001',
   resultsFromSearchId: ORIGINAL_SEARCH_ID,
   page: 1,
   limit: 25,
+  query: { query: 'food', coordinates: [-120.5059, 46.6021], distance: '10' },
+  searchEngine: 'classic',
+  results: [
+    { _id: 'r1', id: 'sal-1' },
+    { _id: 'r2', id: 'sal-2' },
+  ],
+};
+
+/** The search fields of a cache-hit event built from `hit` with these changes. */
+const searchFieldsOf = (changes: Partial<SearchCacheHit>) => {
+  const event = searchCacheHitEvent(
+    { ...hit, ...changes },
+    { surface: 'website' },
+  );
+  assert.ok(event);
+  const {
+    apiVersion,
+    engine,
+    queryType,
+    query,
+    locale,
+    results,
+    resultCount,
+    coordinates,
+    region,
+    distance,
+  } = event;
+  return Object.fromEntries(
+    Object.entries({
+      apiVersion,
+      engine,
+      queryType,
+      query,
+      locale,
+      results,
+      resultCount,
+      coordinates,
+      region,
+      distance,
+    }).filter(([, value]) => value !== undefined),
+  );
 };
 
 test('normalizeUuidV7: lower-cases a v7, rejects other versions and junk', () => {
@@ -99,7 +142,7 @@ test('normalizeUuidV7: lower-cases a v7, rejects other versions and junk', () =>
   assert.equal(normalizeUuidV7(null), undefined);
 });
 
-test('searchCacheHitEvent: the cache-hit contract fields only', () => {
+test('searchCacheHitEvent: the cache-hit input fields only, with the cached search', () => {
   const event = searchCacheHitEvent(
     {
       ...hit,
@@ -137,7 +180,145 @@ test('searchCacheHitEvent: the cache-hit contract fields only', () => {
     limit: 25,
     servedFrom: 'norse_cache',
     resultsFromSearchId: ORIGINAL_SEARCH_ID,
+    apiVersion: 'v1',
+    engine: 'classic',
+    modelVersion: null,
+    rulesVersion: null,
+    queryType: 'text',
+    query: 'food',
+    locale: 'es',
+    limitedLocale: null,
+    request: null,
+    needs: [],
+    urgency: null,
+    questions: [],
+    results: ['sal-1', 'sal-2'],
+    resultCount: 2,
+    coordinates: [-120.5059, 46.6021],
+    distance: 10,
+    filters: null,
+    weakMatch: null,
   });
+});
+
+test('searchCacheHitEvent: the visitor location as userCoordinates, only when the cookie gave one (ISS-3169)', () => {
+  const withCookie = searchCacheHitEvent(hit, {
+    surface: 'website',
+    userCoordinates: [-122.27, 37.8],
+  });
+  assert.deepEqual(withCookie?.userCoordinates, [-122.27, 37.8]);
+  // The search place stays as it was: the visitor's location is not `coordinates`.
+  assert.deepEqual(withCookie?.coordinates, [-120.5059, 46.6021]);
+
+  const withoutCookie = searchCacheHitEvent(hit, { surface: 'website' });
+  assert.equal(
+    withoutCookie !== null && 'userCoordinates' in withoutCookie,
+    false,
+  );
+});
+
+test('searchCacheHitEvent: a text search near a point, as sent to GET /search', () => {
+  assert.deepEqual(
+    searchFieldsOf({
+      locale: 'es-MX',
+      query: {
+        query: '  food pantry ',
+        coordinates: [-120.5059, 46.6021],
+        distance: '10',
+        filters: { languages: ['Spanish'] },
+      },
+      results: [
+        { _id: 'r1', id: 'sal-1' },
+        { _id: 'r2' },
+        { _id: 'r3', id: 'x'.repeat(129) },
+        { _id: 'r4', id: 'sal-4' },
+      ],
+    }),
+    {
+      apiVersion: 'v1',
+      engine: 'classic',
+      queryType: 'text',
+      query: 'food pantry',
+      locale: 'es',
+      results: ['sal-1', 'sal-4'],
+      resultCount: 4,
+      coordinates: [-120.5059, 46.6021],
+      distance: 10,
+    },
+  );
+});
+
+test('searchCacheHitEvent: a taxonomy search in a region, with the area distance', () => {
+  const search = searchFieldsOf({
+    locale: 'en',
+    query: { queryType: 'taxonomy', query: 'BD-1800', region: 'region-1' },
+    searchEngine: 'hybrid',
+    results: [],
+  });
+  assert.equal(search.queryType, 'taxonomy');
+  assert.equal(search.region, 'region-1');
+  assert.equal('coordinates' in search, false);
+  assert.deepEqual(search.results, []);
+  assert.equal(search.resultCount, 0);
+});
+
+test('searchCacheHitEvent: an area search sends the whole miles past its outline, as GET /search got them', () => {
+  const search = searchFieldsOf({
+    query: {
+      queryType: 'taxonomy',
+      query: 'BD-1800',
+      region: 'region-1',
+      distance: '12.7',
+    },
+    results: [],
+  });
+  assert.equal(search.region, 'region-1');
+  assert.equal(search.distance, 12);
+});
+
+test('searchCacheHitEvent: a region with coordinates sends both, and no distance when none was set', () => {
+  const search = searchFieldsOf({
+    query: {
+      queryType: 'taxonomy',
+      query: 'BD-1800',
+      region: 'region-1',
+      coordinates: [-120.5059, 46.6021],
+    },
+    results: [],
+  });
+  assert.equal(search.region, 'region-1');
+  assert.deepEqual(search.coordinates, [-120.5059, 46.6021]);
+  assert.equal('distance' in search, false);
+});
+
+test('searchCacheHitEvent: no place input without coordinates or a region; hybrid engine gives query_type hybrid', () => {
+  const search = searchFieldsOf({
+    query: { query: 'rent' },
+    searchEngine: 'hybrid',
+    results: [],
+  });
+  assert.equal(search.queryType, 'hybrid');
+  assert.equal(search.engine, 'hybrid');
+  assert.equal(search.query, 'rent');
+  assert.equal('coordinates' in search, false);
+  assert.equal('region' in search, false);
+  assert.equal('distance' in search, false);
+});
+
+test('analyticsLocale: reduces a locale as Norse-API reduces accept-language', () => {
+  assert.equal(analyticsLocale('es-MX'), 'es');
+  assert.equal(analyticsLocale('es-MX,es;q=0.9'), 'es');
+  assert.equal(analyticsLocale('zh-Hant-TW'), 'zh-hant');
+  assert.equal(analyticsLocale('EN'), 'en');
+  assert.equal(analyticsLocale(''), 'en');
+});
+
+test('searchCacheHitEvent: a blank query is null', () => {
+  const event = searchCacheHitEvent(
+    { ...hit, query: { query: '   ', queryType: 'text' } },
+    { surface: 'website' },
+  );
+  assert.equal(event?.query, null);
 });
 
 test('searchCacheHitEvent: widgetId on the widget surface; a non-v7 parent, a too-long session and a non-UUID websiteId are left out', () => {
@@ -225,7 +406,7 @@ test('searchCacheHitEvent: none outside a request, for a known bot, or without t
 
 test('recordSearchCacheHit: a cache hit posts exactly one event pointing to the original search', async () => {
   const scheduled: (() => Promise<void>)[] = [];
-  const recorded = await recordSearchCacheHit(hit, 'en', {
+  const recorded = await recordSearchCacheHit(hit, {
     readContext: async () => ({ surface: 'website', sessionId: 'session-1' }),
     schedule: (task) => scheduled.push(task),
   });
@@ -247,20 +428,23 @@ test('recordSearchCacheHit: nothing scheduled for a bot or an entry without a se
   const scheduled: (() => Promise<void>)[] = [];
   const schedule = (task: () => Promise<void>) => scheduled.push(task);
   assert.equal(
-    await recordSearchCacheHit(hit, 'en', {
+    await recordSearchCacheHit(hit, {
       readContext: async () => ({ surface: 'website', botVerdict: 'bot' }),
       schedule,
     }),
     false,
   );
   let contextRead = false;
-  await recordSearchCacheHit({ ...hit, resultsFromSearchId: undefined }, 'en', {
-    readContext: async () => {
-      contextRead = true;
-      return { surface: 'website' };
+  await recordSearchCacheHit(
+    { ...hit, resultsFromSearchId: undefined },
+    {
+      readContext: async () => {
+        contextRead = true;
+        return { surface: 'website' };
+      },
+      schedule,
     },
-    schedule,
-  });
+  );
   assert.equal(scheduled.length, 0);
   assert.equal(contextRead, false, 'no context read when no event can follow');
 });

@@ -11,7 +11,6 @@ import { DEFAULT_V2_LOCALE } from './v2-host-tenant';
 import { addGrouping, type GroupingSource } from './v2-grouping';
 import { V2_FORWARD, validV2Value } from './v2-request';
 import { v2CallString } from './v2-seed';
-import { addTown, type TownSource } from './v2-typed-town';
 
 import type { V2Response } from './v2-contract';
 import type { SearchPin } from '../utils/map-pins';
@@ -22,7 +21,6 @@ const PAGING_KEYS: readonly string[] = [
   'limit',
   'include_pins',
   'tabs',
-  'need_tab',
 ];
 
 const PINS_ONLY_KEYS = [
@@ -62,7 +60,10 @@ export function pinsCallString(
 function dropInvalid(params: URLSearchParams) {
   for (const key of V2_FORWARD) {
     const raw = params.get(key);
-    if (raw && !validV2Value(key, raw, null)) params.delete(key);
+    if (!raw) continue;
+    const value = validV2Value(key, raw, null);
+    if (value) params.set(key, value);
+    else params.delete(key);
   }
 }
 
@@ -70,7 +71,7 @@ export function buildPinsUrl(
   apiUrl: string,
   incoming: Pick<URLSearchParams, 'entries' | 'get'>,
   tenantId: string,
-  areaSettings?: (AreaSettingsSource & GroupingSource & TownSource) | null,
+  areaSettings?: (AreaSettingsSource & GroupingSource) | null,
 ): string {
   const outgoing = new URLSearchParams(pinsCallString(incoming));
   dropInvalid(outgoing);
@@ -78,7 +79,6 @@ export function buildPinsUrl(
   addDefaultDistance(outgoing, areaSettings);
   addAreaSettings(outgoing, areaSettings);
   addGrouping(outgoing, areaSettings);
-  addTown(outgoing, areaSettings);
   outgoing.set('tenant_id', tenantId);
   outgoing.set('locale', incoming.get('locale') || DEFAULT_V2_LOCALE);
   return `${apiUrl}/v2/search/pins?${outgoing}`;
@@ -161,14 +161,18 @@ export function v2PinsPageQuery(
     query,
     tenantId,
     locale,
+    tab,
   }: {
     query: string;
     tenantId: string | undefined;
     locale: string;
+    tab?: string;
   },
 ): string | null {
   if (!pinsCallEnabled({ query, tenantId })) return null;
-  const call = pinsCallString(new URLSearchParams(v2CallString(params)));
+  const call = pinsCallString(
+    new URLSearchParams(v2CallString(params, undefined, { tab })),
+  );
   return `v2=1&${call}&locale=${encodeURIComponent(locale)}`;
 }
 

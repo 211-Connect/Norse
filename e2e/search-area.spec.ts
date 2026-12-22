@@ -5,8 +5,10 @@ import { type AreaPick, getCurrentTenant } from './fixtures/tenants';
 import {
   chooseLocationFromSearchPage,
   expect,
+  expectKnownProductFault,
   expectPageUrl,
   getResultTotalNumber,
+  isV2SearchEnabled,
   LOCALE,
   submitSearchDialog,
   test,
@@ -71,7 +73,13 @@ async function expectAreaSearch(page: Page, area: AreaPick) {
     timeout: UI_SHELL_TIMEOUT_MS,
   });
   await expect(page.getByTestId('map-legend-reach')).toHaveCount(0);
-  await expect(page.getByTestId('radius-explainer')).toHaveCount(0);
+  if (isV2SearchEnabled()) {
+    await expect(page.getByTestId('radius-explainer')).toHaveCount(0);
+  } else {
+    await expect(page.getByTestId('radius-explainer')).toContainText(
+      'in this area or serving it',
+    );
+  }
 
   await expect(page.getByTestId('map-legend-area')).toContainText(
     area.legendName,
@@ -119,7 +127,25 @@ async function expectPointSearch(page: Page) {
 
 const AREA_KINDS = ['state', 'county', 'zip', 'city'] as const;
 
+const V2_AREA_STEPS_NOT_WRITTEN =
+  'Known failure (test): these steps drive the v1 search dialog and the v1 radius text. The v2 steps are not written: Lucas has not said what each pick shows. v2 picks are checked in search-v2-location-box.spec.ts.';
+
+test('area search on a v2 site: the v1 steps do not run, so they are pinned', async ({
+  page,
+}) => {
+  test.skip(!isV2SearchEnabled(), 'v1 sites run the area steps below');
+  await openBroadSearch(page);
+  await chooseLocationFromSearchPage(page, areas.city ?? areas.state);
+  await expectKnownProductFault(
+    () => submitSearchDialog(page),
+    V2_AREA_STEPS_NOT_WRITTEN,
+    /search-dialog/,
+  );
+});
+
 test.describe('Area search', () => {
+  test.skip(isV2SearchEnabled(), V2_AREA_STEPS_NOT_WRITTEN);
+
   for (const kind of AREA_KINDS) {
     test(`picking a ${kind} searches its Region, "Area only", and outlines it`, async ({
       page,
@@ -323,6 +349,8 @@ test.describe('Area search', () => {
  * are the same place.
  */
 test.describe('Search map location points', () => {
+  test.skip(isV2SearchEnabled(), V2_AREA_STEPS_NOT_WRITTEN);
+
   async function searchAnAddress(page: Page) {
     await openBroadSearch(page);
     await pickLocation(page, areas.address);

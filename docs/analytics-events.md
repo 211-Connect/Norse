@@ -62,15 +62,47 @@ x-api-key: <tenant key>
   "tenantId": "…", "sessionId": "…", "surface": "website",
   "page": 1, "limit": 25,
   "parentRequestId": "…", "refinementType": "next_page",
-  "websiteId": "…", "utmSource": "…", "referrerHost": "…", "botVerdict": "allow"
+  "websiteId": "…", "utmSource": "…", "referrerHost": "…", "botVerdict": "allow",
+  "apiVersion": "v1", "engine": "classic", "queryType": "text",
+  "query": "food pantry", "locale": "es",
+  "results": ["sal-1", "sal-2"], "resultCount": 2,
+  "modelVersion": null, "rulesVersion": null, "limitedLocale": null,
+  "request": null, "needs": [], "urgency": null, "questions": [],
+  "weakMatch": null, "filters": null,
+  "coordinates": [-120.51, 46.60], "distance": 10,
+  "userCoordinates": [-122.27, 37.8]
 } ] }
 ```
 
-- Fields follow Norse-API's `SearchFromCacheEventDto`
-  (`docs/analytics-event-contract.md` in Norse-API). The query, locale,
-  needs, place and results are not sent: the contract rejects them, they
-  come from the search `resultsFromSearchId` points to. `ts` and
-  `consumerId` are set by Norse-API.
+- Fields follow Norse-API's `SearchCacheHitInputDto`
+  (`docs/analytics-event-contract.md` in Norse-API). Norse-API stores the
+  row with the same search fields as the search `resultsFromSearchId`
+  points to, so reports need no join (ISS-3068). `ts` and `consumerId` are
+  set by Norse-API.
+- The search fields (built in `searchCacheHitEvent`) are what Norse sent to `GET /search`
+  for these results, from the same `toSearchParams`, filled in by the rules
+  Norse-API uses for its own `norse_api` row, so both rows carry the same
+  search fields: `queryType` (`query_type`), `query` (trimmed, `null` when
+  empty), `locale` (reduced as Norse-API reduces `accept-language`,
+  `analyticsLocale`: `es-MX` → `es`), `engine` (`hybrid` for `query_type`
+  `hybrid`, else `classic`), `results` (serviceAtLocationIds of the cached
+  page, in order) and `resultCount` (the cached page's length, as Norse-API
+  counts hits). `apiVersion` is `v1`: Norse calls only `GET /search`, so the
+  v2 fields are empty (`modelVersion`, `rulesVersion`, `limitedLocale`,
+  `request`, `urgency`, `weakMatch` `null`, `needs` and `questions` `[]`).
+  `filters` is `null`, as on Norse-API's own rows.
+- Instead of `place`, Norse sends the raw place input `coordinates`
+  (`[longitude, latitude]`), `region` and `distance` (miles), only when set:
+  Norse never gets the resolved place back, so Norse-API resolves it at
+  ingest with the code it used for the original search and stores the place,
+  never the raw values (`distance` left out is `0`, as `GET /search` reads it).
+- Instead of `userPlace`, Norse sends `userCoordinates` (`[longitude,
+  latitude]`): the `user-coords` cookie that `x-user-coords` is made of on a
+  search (`docs/analytics-context-headers.md`), read by
+  `analyticsVisitorContext` with the same format check, left out when there
+  is none. Norse-API rounds it, resolves `userPlace` as for its own row and
+  never stores the point (ISS-3169). Norse-API must accept the field before
+  Norse sends it: the ingest refuses unknown fields with a 400.
 - `parentRequestId`/`refinementType` come from the `nav-from` cookie; a
   parent id that is not a UUIDv7 is left out. `widgetId` is sent only when
   the surface is `widget`. `websiteId` (a free-text CMS field) is sent only

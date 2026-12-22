@@ -23,6 +23,7 @@ import {
 
 import { useTranslation } from 'react-i18next';
 
+import { historyFromOverlay } from '@/app/(app)/shared/lib/overlay-history';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 
 import {
@@ -56,6 +57,7 @@ import {
   answerChanges,
   answeredNeedQuestionOf,
   crisisAnswerOf,
+  crisisOnlyOf,
   nextV2Params,
   answersOf,
   backParams,
@@ -244,12 +246,19 @@ export function useV2Search() {
       locale,
       callString,
       limit: search.resultsLimit,
-      enabled: Boolean(query && tenantId) && !placeBlocked,
+      enabled: Boolean(query && tenantId),
     }),
     placeholderData: keepPreviousData,
   });
+  const answer = seededResult(result, seeded, typeof window === 'undefined');
+  const data = useMemo(
+    () => (placeBlocked ? crisisOnlyOf(answer.data) : answer.data),
+    [placeBlocked, answer.data],
+  );
   return {
-    ...seededResult(result, seeded, typeof window === 'undefined'),
+    ...answer,
+    data,
+    isFetching: answer.isFetching && !placeBlocked,
     query,
     placeBlocked,
   };
@@ -482,7 +491,7 @@ export function useV2Navigate(defaultHistory: 'push' | 'replace' = 'push') {
       const next = nextV2Params(params, changes);
       rememberAnswer(changes, next);
       startTransition(() => {
-        router[history](
+        router[historyFromOverlay(history)](
           resultsUrlFor(next.toString(), appConfig.search.searchEngine),
           { scroll: true },
         );

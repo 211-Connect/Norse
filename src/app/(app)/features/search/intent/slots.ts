@@ -9,6 +9,7 @@ import {
   type SortOption,
 } from '@/app/(app)/shared/utils/getSortOption';
 import { parseBoolean, parseNumberOrNull } from '@/utils';
+import { isCoordinatePairOnGlobe } from '@/utils/isValidCoordinate';
 import { normalizeIndexedCollection } from '@/utils/normalizeIndexedCollection';
 
 import {
@@ -48,12 +49,11 @@ const coords: SlotDeclaration<number[]> = {
   keys: ['coords'],
   decode: ({ parsed }) => {
     const value = firstValue(parsed.coords);
-    return value
-      ? value
-          .split(',')
-          .map(Number)
-          .filter((n) => !isNaN(n))
-      : undefined;
+    if (!value) return undefined;
+    const numbers = value
+      .split(',')
+      .map((part) => (part.trim() === '' ? NaN : Number(part)));
+    return isCoordinatePairOnGlobe(numbers) ? numbers : [];
   },
   // `coords=abc` reads as no numbers, which is stated (it suppresses the geocode redirect). An empty
   // value would read as unstated and `,` as [0, 0], so the empty list is written as a non-number.
@@ -226,7 +226,7 @@ export const SEARCH_SLOTS = defineSlots({
   aiOptions,
   location: stringParam('location'),
   coords,
-  // The area searched (`state:WA`, `county:53033`, `place:5363000`, `zip:98101`), see
+  // The area searched (`state:WA`, `county:53033`, `place:5363000`, `place:gnis:01522828`, `zip:98101`), see
   // docs/area-search.md. With it the location is an area, not a point: no radius.
   region: stringParam('region'),
   distance: stringParam('distance'),

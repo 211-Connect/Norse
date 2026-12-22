@@ -31,6 +31,7 @@ export function quickScrollTo(
   instantBeyondPx?: number,
 ) {
   const from = topOf(scroller);
+  if (top === from) return;
   const duration = scrollDurationMs(
     top - from,
     prefersReducedMotion(),

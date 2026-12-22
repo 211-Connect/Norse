@@ -7,9 +7,13 @@ import { useTranslation } from 'react-i18next';
 
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import { MapService } from '@/app/(app)/shared/services/map-service';
+import { geocodeProximity } from '@/app/(app)/shared/lib/geocode-proximity';
+import { retryLookup } from '@/app/(app)/shared/lib/refused-lookup';
 import { GeocodeResult } from '@/types/resource';
 
 import { useGeocodingAdapter } from '../use-geocoding-adapter';
+
+const NO_PLACES: GeocodeResult[] = [];
 
 export function everywhereFirst(
   typed: string,
@@ -34,9 +38,11 @@ export function useLocations(
   const appConfig = useAppConfig();
   const { t, i18n } = useTranslation('common');
 
-  const { data = [], isFetching } = useQuery({
+  const proximity = geocodeProximity(appConfig?.search?.map?.center);
+
+  const { data: places = NO_PLACES, isFetching } = useQuery({
     placeholderData: (prev) => prev,
-    queryKey: ['locations', i18n.language, searchTerm],
+    queryKey: ['locations', i18n.language, searchTerm, proximity],
     enabled: !!adapter && searchTerm.length > 0,
     queryFn: async () => {
       if (!i18n.language || searchTerm.length === 0 || !adapter) return [];
@@ -44,11 +50,17 @@ export function useLocations(
         adapter,
         locale: i18n.language,
         tenantId: appConfig.tenantId,
+        proximity,
       });
     },
+    retry: retryLookup,
     staleTime: 5 * 60 * 1000, // 5 minutes
     gcTime: 10 * 60 * 1000, // 10 minutes
   });
+
+  // `placeholderData` keeps the last answer; an emptied field has no places to
+  // offer, or leaving it would pick the previous first suggestion.
+  const data = searchTerm.length > 0 ? places : NO_PLACES;
 
   const additionalLocations = useMemo<GeocodeResult[]>(
     () => [
@@ -70,8 +82,9 @@ export function useLocations(
 
   const everywhereLabel = t('search.everywhere', 'Everywhere');
   const everywhereIsFirst =
-    !rankEverywhere ||
-    everywhereFirst(searchTerm, data.length, everywhereLabel);
+    !excludeEverywhere &&
+    (!rankEverywhere ||
+      everywhereFirst(searchTerm, data.length, everywhereLabel));
 
   const options = useMemo(() => {
     const everywhere = excludeEverywhere

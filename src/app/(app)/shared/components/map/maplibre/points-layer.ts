@@ -21,10 +21,8 @@ type Tone = 'subtle' | 'list' | 'active';
 
 /** Each source's layers, bottom to top. */
 const layerIds = (tone: Tone) => ({
-  /** The circle behind a shared address, until its count shows. */
-  stacks: `result-points-${tone}-stacks`,
   circles: `result-points-${tone}-circles`,
-  /** Shared addresses with their count, from city level. */
+  /** Shared addresses with their count. */
   counts: `result-points-${tone}-counts`,
 });
 
@@ -35,8 +33,8 @@ const SOURCES: Record<Tone, string> = {
 };
 const TONES: Tone[] = ['subtle', 'list', 'active'];
 
-/** Fit level of a county-wide search: from here a shared address shows its number of resources. */
-const COUNTS_MIN_ZOOM = 8;
+/** Fit level of a county-wide search: from here a single dot is as large as a count's circle. */
+const DOTS_MATCH_COUNTS_ZOOM = 8;
 /** Counts above this read `99+`. */
 const MAX_COUNT = 99;
 
@@ -48,9 +46,6 @@ const MAX_COUNT_RADIUS_PX = 11;
 const HOVER_SCALE = 1.5;
 const HOVER_MIN_RADIUS_PX = 7;
 const SELECTED_GROWTH_PX = 3;
-
-/** How far the circle behind a shared address sits, until its count shows. */
-const STACK_OFFSET_PX = 1.5;
 
 /** Extra reach around the cursor, because a circle is smaller than a fingertip. */
 const HIT_TOLERANCE_PX = 8;
@@ -86,7 +81,7 @@ const SOLID_OPACITY: [number, number][] = [[5, 1]];
  * zoom level.
  */
 const ZOOM_STOPS = [
-  ...new Set([5, 8, 9, 10, COUNTS_MIN_ZOOM - 0.01, COUNTS_MIN_ZOOM, 11, 14]),
+  ...new Set([5, DOTS_MATCH_COUNTS_ZOOM - 0.01, 8, 9, 10, 11, 14]),
 ].sort((a, b) => a - b);
 
 /** A piecewise-linear value at `zoom`, held flat past the ends. */
@@ -118,15 +113,17 @@ const COUNT_IMAGE_RADIUS: ExpressionSpecification = [
   COUNT_RADIUS_PX,
 ];
 
-/** A circle's radius at `zoom`: large enough for its count, once shown. */
-const radiusAt = (zoom: number): ExpressionSpecification | number =>
-  zoom >= COUNTS_MIN_ZOOM
-    ? [
-        'max',
-        valueAt(BASE_RADIUS, zoom),
-        ['case', IS_SHARED, COUNT_IMAGE_RADIUS, 0],
-      ]
-    : valueAt(BASE_RADIUS, zoom);
+/** A circle's radius at `zoom`: a shared address is always large enough for its count. */
+export const radiusAt = (zoom: number): ExpressionSpecification => [
+  'max',
+  valueAt(BASE_RADIUS, zoom),
+  [
+    'case',
+    IS_SHARED,
+    COUNT_IMAGE_RADIUS,
+    zoom >= DOTS_MATCH_COUNTS_ZOOM ? COUNT_RADIUS_PX : 0,
+  ],
+];
 
 /**
  * The active source's circles grow: 1.5 times on hover (never under a minimum,
@@ -143,19 +140,15 @@ const toRadius = (tone: Tone) =>
   byZoom((zoom) => (tone === 'active' ? activeRadiusAt(zoom) : radiusAt(zoom)));
 
 /**
- * A count's image is drawn at its circle's radius at city level and scaled
- * only slightly from there (by at most 10/9), so its edge and digits stay sharp.
+ * A count's image is drawn at its circle's smallest radius and scaled only
+ * slightly from there (by at most 10/9), so its edge and digits stay sharp.
  */
 const toCountIconSize = (tone: Tone) =>
-  byZoom((zoom) =>
-    zoom >= COUNTS_MIN_ZOOM
-      ? [
-          '/',
-          tone === 'active' ? activeRadiusAt(zoom) : radiusAt(zoom),
-          COUNT_IMAGE_RADIUS,
-        ]
-      : 1,
-  );
+  byZoom((zoom) => [
+    '/',
+    tone === 'active' ? activeRadiusAt(zoom) : radiusAt(zoom),
+    COUNT_IMAGE_RADIUS,
+  ]);
 
 const toCountIconImage = (tone: Tone): ExpressionSpecification => [
   'image',
@@ -197,30 +190,6 @@ export const toFeatureCollection = (
 export const toSubtleColor = (color: string) =>
   Color(color).mix(Color('#ffffff'), 0.5).hex();
 
-/** The least a count on a light circle may contrast with it. */
-const MIN_COUNT_CONTRAST = 3;
-const COUNT_DARKEN_STEP = 0.05;
-const MAX_COUNT_DARKEN = 0.6;
-
-/**
- * A count's colour on a light circle: the primary, darkened only
- * as far as it takes to read 3:1 against the circle, for a light primary.
- */
-export const toCountOnSubtleColor = (color: string) => {
-  const primary = Color(color);
-  const circle = Color(toSubtleColor(color));
-  let darken = 0;
-  let text = primary;
-  while (
-    text.contrast(circle) < MIN_COUNT_CONTRAST &&
-    darken < MAX_COUNT_DARKEN
-  ) {
-    darken += COUNT_DARKEN_STEP;
-    text = primary.mix(Color('#000000'), darken);
-  }
-  return text.hex();
-};
-
 /** A theme colour, in the comma form MapLibre's parser reads. */
 const getThemeColor = (variable: string, fallback: string) => {
   const [hue, saturation, lightness] = getComputedStyle(
@@ -256,7 +225,6 @@ const getPalette = (): Palette => {
   const pin: ToneStyle = {
     ...linked,
     fill: toSubtleColor(primary),
-    text: toCountOnSubtleColor(primary),
     textWeight: 700,
   };
 
@@ -358,26 +326,12 @@ const addCircleLayers = (map: MapLibreMap, tone: Tone) => {
     'circle-radius': toRadius(tone),
   };
 
-  map.addLayer({
-    id: ids.stacks,
-    type: 'circle',
-    source,
-    filter: IS_SHARED,
-    maxzoom: COUNTS_MIN_ZOOM,
-    layout: { 'circle-sort-key': STACK },
-    paint: {
-      ...circlePaint,
-      'circle-translate': [STACK_OFFSET_PX, STACK_OFFSET_PX],
-      'circle-opacity': byZoom((zoom) => valueAt(opacity, zoom)),
-      'circle-stroke-opacity': byZoom((zoom) => valueAt(opacity, zoom)),
-    },
-  });
-
-  const circleOpacity = byZoom((zoom) =>
-    zoom >= COUNTS_MIN_ZOOM
-      ? ['case', IS_SHARED, 0, valueAt(opacity, zoom)]
-      : valueAt(opacity, zoom),
-  );
+  const circleOpacity = byZoom((zoom) => [
+    'case',
+    IS_SHARED,
+    0,
+    valueAt(opacity, zoom),
+  ]);
   map.addLayer({
     id: ids.circles,
     type: 'circle',
@@ -397,7 +351,6 @@ const addCircleLayers = (map: MapLibreMap, tone: Tone) => {
     type: 'symbol',
     source,
     filter: IS_SHARED,
-    minzoom: COUNTS_MIN_ZOOM,
     layout: {
       // Higher keys draw later, so on top.
       'symbol-sort-key': STACK,
@@ -476,12 +429,12 @@ export const setPointsData = (map: MapLibreMap, points: MarkerDef[]) => {
 
 /** The lowest result layer on the map, to draw an area under every circle; undefined before any. */
 export const getLowestPointsLayerId = (map: MapLibreMap) =>
-  TONES.map((tone) => layerIds(tone).stacks).find((id) => map.getLayer(id));
+  TONES.map((tone) => layerIds(tone).circles).find((id) => map.getLayer(id));
 
 export const removePointsLayer = (map: MapLibreMap) => {
   [...TONES].reverse().forEach((tone) => {
     const ids = layerIds(tone);
-    [ids.counts, ids.circles, ids.stacks].forEach((layer) => {
+    [ids.counts, ids.circles].forEach((layer) => {
       if (map.getLayer(layer)) map.removeLayer(layer);
     });
     if (map.getSource(SOURCES[tone])) map.removeSource(SOURCES[tone]);
@@ -514,7 +467,7 @@ export const describeShownPoints = (map: MapLibreMap) => {
   // address's circle is still there, transparent, under a count that failed.
   return {
     places: places(HIT_LAYERS),
-    counts: map.getZoom() >= COUNTS_MIN_ZOOM ? places(COUNT_LAYERS) : 0,
+    counts: places(COUNT_LAYERS),
   };
 };
 
@@ -602,7 +555,7 @@ export const setLinkedPlace = (map: MapLibreMap, placeKey: string | null) => {
 };
 
 /** The topmost circle under a point: the list's, where it covers another. */
-const pointAt = (
+export const pointAt = (
   map: MapLibreMap,
   { x, y }: { x: number; y: number },
 ): MapGeoJSONFeature | undefined => {

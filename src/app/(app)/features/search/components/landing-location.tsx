@@ -11,6 +11,8 @@ import {
   restoreLocationCookies,
   snapshotLocationCookies,
 } from '@/app/(app)/shared/lib/location-cookies';
+import { useFlag } from '@/app/(app)/shared/hooks/use-flag';
+import { CHANGE_PLACE_INPUT_ID } from '@/app/(app)/shared/lib/constants';
 import { isEverywhereLocation } from '@/app/(app)/shared/lib/search-utils';
 import { cn } from '@/app/(app)/shared/lib/utils';
 import {
@@ -20,7 +22,6 @@ import {
 } from '@/app/(app)/shared/store/search';
 
 import {
-  CLEAR_LOCATION_CHANGES,
   isPickedPlace,
   landingLocationLabel,
   locationChanges,
@@ -29,15 +30,21 @@ import {
 } from '../v2/landing';
 import { useV2Navigate } from '../v2/use-v2-search';
 
-const INPUT_ID = 'landing-location-input';
 const BUTTON =
   'text-primary flex min-h-11 min-w-11 cursor-pointer items-center justify-center px-2 text-sm font-semibold';
 
-export function LandingLocation() {
+export function LandingLocation({
+  onEverywhere,
+  onReplacing,
+}: {
+  onEverywhere: () => void;
+  onReplacing: (place: PlaceBeforeChange | null) => void;
+}) {
   const searchLocation = useAtomValue(searchLocationAtom);
   const searchCoordinates = useAtomValue(searchCoordinatesAtom);
   const searchRegion = useAtomValue(searchRegionAtom);
   const { write } = useV2Navigate();
+  const requireLocation = useFlag('requireUserLocation');
   const [changing, setChanging] = useState(false);
   const label = landingLocationLabel(searchLocation);
   const lastLocation = useRef(searchLocation);
@@ -68,8 +75,8 @@ export function LandingLocation() {
     lastLocation.current = searchLocation;
     if (!changing) return;
     if (isEverywhereLocation(searchLocation)) {
-      write(CLEAR_LOCATION_CHANGES);
       setChanging(false);
+      onEverywhere();
     } else if (isPickedPlace(searchCoordinates, searchRegion)) {
       write(locationChanges(searchLocation, searchCoordinates, searchRegion));
       setChanging(false);
@@ -78,7 +85,7 @@ export function LandingLocation() {
 
   useEffect(() => {
     if (changing) {
-      document.getElementById(INPUT_ID)?.focus();
+      document.getElementById(CHANGE_PLACE_INPUT_ID)?.focus();
       return;
     }
     const saved = restoreAfterClose.current;
@@ -86,6 +93,10 @@ export function LandingLocation() {
     if (!saved) return;
     restoreLocationCookies(saved.cookies);
     setSearch?.((prev) => restorePlace(prev, saved));
+  }, [changing]);
+
+  useEffect(() => {
+    onReplacing(changing ? before.current : null);
   }, [changing]);
 
   if (!label && !changing) return null;
@@ -98,13 +109,14 @@ export function LandingLocation() {
       >
         <div className="min-w-0 flex-1">
           <LocationSearchBar
-            inputId={INPUT_ID}
+            inputId={CHANGE_PLACE_INPUT_ID}
             className="w-full"
             listClassName="z-30 rounded-md border border-gray-300 shadow-lg"
             myLocationInline
             anchorList="input"
             commitAfterLoad
             rankEverywhere
+            excludeEverywhere={requireLocation}
           />
         </div>
         <button

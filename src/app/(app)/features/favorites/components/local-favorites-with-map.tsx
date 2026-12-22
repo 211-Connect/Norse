@@ -17,10 +17,11 @@ export function LocalFavoritesWithMap({
   locale,
   tenantId,
 }: LocalFavoritesWithMapProps) {
-  const { resources, loading, setResources } = useLocalFavoriteResources({
-    locale,
-    tenantId,
-  });
+  const { resources, loading, failed, setResources } =
+    useLocalFavoriteResources({
+      locale,
+      tenantId,
+    });
 
   return (
     <div className="flex flex-1">
@@ -28,6 +29,7 @@ export function LocalFavoritesWithMap({
         cardLayout={cardLayout}
         resources={resources}
         loading={loading}
+        failed={failed}
         setResources={setResources}
       />
       <LocalFavoriteMapContainer resources={resources} />

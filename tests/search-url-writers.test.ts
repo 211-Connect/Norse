@@ -27,6 +27,10 @@ const ALLOWED: Record<string, { count: number; why: string }> = {
     count: 1,
     why: 'the request URL for bot protection, not a link',
   },
+  'app/(app)/shared/serverActions/search/classifySearch.ts': {
+    count: 1,
+    why: 'the request path for bot protection of the actions, not a link',
+  },
   'app/(app)/shared/serverActions/search/getPrintableDirectoryData.ts': {
     count: 1,
     why: 'the request path for bot protection of the print action, not a link',
@@ -104,6 +108,10 @@ const ALLOWED_EDITS: Record<string, { count: number; why: string }> = {
     count: 2,
     why: 'a typeahead topic of type link opens its CMS href verbatim (BUILDERS 3)',
   },
+  'app/(app)/shared/lib/overlay-history.ts': {
+    count: 1,
+    why: 'the search popup adds a history entry for the same URL, so Back closes the popup; no URL edit',
+  },
   'app/(app)/shared/components/language-switcher.tsx': {
     count: 2,
     why: 'swaps the locale prefix on the current URL (BUILDERS 10): a client push, or a page load of the prefixed URL when the locale cookie could not be saved (docs/locale-routing.md)',
@@ -140,6 +148,10 @@ const ALLOWED_EDITS: Record<string, { count: number; why: string }> = {
   'app/(app)/shared/components/directory-print/directory-download-dialog.tsx': {
     count: 1,
     why: 'removes its own parameters from the current URL',
+  },
+  'app/(app)/features/guides/components/guides-provider.tsx': {
+    count: 2,
+    why: 'closing the guide dialog removes its share-link parameters (guide, area) from the current URL (docs/guides.md); never a search URL',
   },
   'app/(app)/features/favorites/components/favorite-lists-section.tsx': {
     count: 1,
@@ -200,7 +212,11 @@ const ALLOWED_EDITS: Record<string, { count: number; why: string }> = {
   },
   'app/(app)/shared/components/directory-print/openPdfDocument.ts': {
     count: 1,
-    why: 'opens the PDF',
+    why: "reads the print tab's address, to see when the PDF is showing",
+  },
+  'app/(app)/shared/components/directory-print/openPrintWindow.ts': {
+    count: 1,
+    why: 'opens the tab the PDF is shown in',
   },
   'app/(app)/features/landing-pages/components/landing-low-results-notice.tsx':
     {

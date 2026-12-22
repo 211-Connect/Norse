@@ -6,6 +6,5 @@ export interface SearchCardComponentProps {
   result: ResultType;
   distance?: string;
   rank?: number;
-  showsAddress?: boolean;
   customAttribute?: SearchCardCustomAttributeConfig | null;
 }

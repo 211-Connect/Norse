@@ -42,6 +42,7 @@ export const baseURL = resolveBaseURL();
  */
 export default defineConfig({
   testDir: './e2e',
+  globalSetup: './e2e/global-setup.ts',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   workers: process.env.CI ? 1 : undefined,
@@ -84,6 +85,11 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      name: 'site-version',
+      testMatch: ['**/site-version.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       name: 'translations',
       testMatch: ['**/translations.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },
@@ -99,6 +105,16 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      name: 'v2-empty-submit',
+      testMatch: ['**/search-v2-empty-submit.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-suggestions',
+      testMatch: ['**/search-v2-suggestions.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       name: 'v2-location-box',
       testMatch: ['**/search-v2-location-box.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },
@@ -109,8 +125,23 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      name: 'v2-card-text-size',
+      testMatch: ['**/search-v2-card-text-size.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-card-title-favorite-gap',
+      testMatch: ['**/search-v2-card-title-favorite-gap.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       name: 'v2-map-card-link',
       testMatch: ['**/search-v2-map-card-link.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-matches-calm-map',
+      testMatch: ['**/search-v2-matches-calm-map.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
@@ -129,8 +160,18 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      name: 'v2-location-bubble',
+      testMatch: ['**/search-v2-location-bubble.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       name: 'v2-answered-question',
       testMatch: ['**/search-v2-answered-question.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-card-show-more',
+      testMatch: ['**/search-v2-card-show-more.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
@@ -217,6 +258,15 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      name: 'v2-api',
+      testMatch: ['**/search-v2-api.spec.ts'],
+    },
+    {
+      name: 'v2-api-alarm',
+      testMatch: ['**/search-v2-api-alarm.spec.ts'],
+      workers: 1,
+    },
+    {
       name: 'search-dialog-location',
       testMatch: ['**/search-dialog-location.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },
@@ -257,6 +307,41 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      name: 'v2-results-toolbar',
+      testMatch: ['**/search-v2-results-toolbar.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-place-line',
+      testMatch: ['**/search-v2-place-line.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-hotlines',
+      testMatch: ['**/search-v2-hotlines.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-no-blocking-question',
+      testMatch: ['**/search-v2-no-blocking-question.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-no-results',
+      testMatch: ['**/search-v2-no-results.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-pin-hover',
+      testMatch: ['**/search-v2-pin-hover.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-result-card',
+      testMatch: ['**/search-v2-result-card.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       // Every result on the search map, on every tenant.
       name: 'map-pins',
       testMatch: ['**/search-map-pins.spec.ts'],
@@ -270,6 +355,20 @@ export default defineConfig({
       testMatch: ['**/landing-pages.spec.ts'],
       testIgnore: ['**/cms/**'],
       use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      // Titles and canonicals of `/search` pages, on every tenant.
+      name: 'search-page-seo',
+      testMatch: ['**/search-page-seo.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      // Printable guides (docs/guides.md): making and downloading, share
+      // links, home section, ready-made guides. Skips for tenants without a
+      // `guides` fixture.
+      name: 'guides',
+      testMatch: ['**/guides.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL, acceptDownloads: true },
     },
     {
       // Payload CMS admin, per role. Dev CMS only, never production: the

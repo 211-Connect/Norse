@@ -29,7 +29,9 @@ const TTL_MS = 30 * 1000;
 
 type CacheEntry<T> = { promise: Promise<T>; timestamp: number };
 
-type TimeWindow = ReturnType<typeof timeWindow>;
+type DashboardWindow = ReturnType<typeof timeWindow>;
+/** Start and end of a query, in epoch ms. */
+export type TimeWindow = Pick<DashboardWindow, 'startAt' | 'endAt'>;
 
 function isFresh<T>(entry: CacheEntry<T>): boolean {
   return Date.now() - entry.timestamp < TTL_MS;
@@ -66,7 +68,7 @@ function setCache<T>(
   map.set(key, { promise, timestamp: Date.now() });
 }
 
-function timeWindow(range: DateRange) {
+export function timeWindow(range: DateRange) {
   let endAt: number;
   let startAt: number;
   let rangeDays: number;
@@ -90,7 +92,7 @@ function timeWindow(range: DateRange) {
 function makeCachedFetch<T>(
   cache: Map<string, CacheEntry<T>>,
   load: (
-    window: TimeWindow,
+    window: DashboardWindow,
     tenantId: string | undefined,
     websiteIds: string[] | undefined,
   ) => Promise<T>,
@@ -118,7 +120,7 @@ function makeCachedFetchWithArgs<T, A extends Record<string, string>>(
   cache: Map<string, CacheEntry<T>>,
   argsToKey: (args: A) => string,
   load: (
-    window: TimeWindow,
+    window: DashboardWindow,
     tenantId: string | undefined,
     websiteIds: string[] | undefined,
     args: A,
@@ -457,23 +459,52 @@ export const fetchAnalyticsEventValues = makeCachedFetchWithArgs<
 export type CrawlerTrafficGranularity = 'hour' | 'day';
 export type CrawlerTrafficData = CrawlerTrafficResponse;
 
+async function loadCrawlerTraffic(
+  { startAt, endAt }: TimeWindow,
+  tenantId: string | undefined,
+  granularity: CrawlerTrafficGranularity,
+): Promise<CrawlerTrafficData> {
+  const data = await fetchWrapper<CrawlerTrafficData>(
+    buildAnalyticsQuery(
+      '/analytics/crawler-traffic',
+      startAt,
+      endAt,
+      tenantId,
+      {
+        granularity,
+      },
+    ),
+  );
+  if (!data) throw new Error('No crawler traffic data returned');
+  return data;
+}
+
 export const fetchAnalyticsCrawlerTraffic = makeCachedFetchWithArgs<
   CrawlerTrafficData,
   { granularity: CrawlerTrafficGranularity }
 >(
   new Map<string, CacheEntry<CrawlerTrafficData>>(),
   ({ granularity }) => granularity,
-  async ({ startAt, endAt }, tenantId, _websiteIds, { granularity }) => {
-    const data = await fetchWrapper<CrawlerTrafficData>(
-      buildAnalyticsQuery(
-        '/analytics/crawler-traffic',
-        startAt,
-        endAt,
-        tenantId,
-        { granularity },
-      ),
-    );
-    if (!data) throw new Error('No crawler traffic data returned');
-    return data;
-  },
+  (window, tenantId, _websiteIds, { granularity }) =>
+    loadCrawlerTraffic(window, tenantId, granularity),
 );
+
+/** Counts of an exact time window, e.g. the hours picked on the chart. */
+export const fetchCrawlerTrafficWindow = (() => {
+  const cache = new Map<string, CacheEntry<CrawlerTrafficData>>();
+
+  return function (
+    window: TimeWindow,
+    tenantId: string,
+    force?: boolean,
+  ): Promise<CrawlerTrafficData> {
+    const key = `${window.startAt}:${window.endAt}:${tenantId}`;
+    const cached = force ? undefined : getCache(cache, key);
+    if (cached) return cached;
+    // Only the totals and crawlers are read; `day` keeps the series short
+    // and has no 31-day limit.
+    const promise = loadCrawlerTraffic(window, tenantId, 'day');
+    setCache(cache, key, promise);
+    return promise;
+  };
+})();

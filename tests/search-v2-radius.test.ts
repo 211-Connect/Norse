@@ -17,6 +17,7 @@ import { I18nextProvider, initReactI18next } from 'react-i18next';
 import { SearchResultsProvider } from '../src/app/(app)/features/search/context/search-results-context';
 import { areaHref } from '../src/app/(app)/features/search/utils/radius';
 import { appConfigContext } from '../src/app/(app)/shared/context/app-config-context';
+import { radiusLead } from '../src/app/(app)/shared/lib/radius-phrase';
 import { DISTANCE_SELECT_TRIGGER_ID } from '../src/app/(app)/shared/lib/aria-constants';
 import { searchAtom } from '../src/app/(app)/shared/store/search';
 
@@ -164,4 +165,18 @@ test('wiring: the filter panel has no radius control of its own', () => {
 test('v1 tenant: the radius control stays in the filter panel only', async () => {
   const out = await render({ v2: false });
   assert.equal(out.panel, 1);
+});
+
+test('the map sentence names a radius only when one is set', () => {
+  for (const region of [
+    'place:5363000',
+    'county:53033',
+    'zip:98101',
+    'state:WA',
+  ]) {
+    assert.equal(radiusLead(region, 0), null);
+    assert.equal(radiusLead(region, 10)?.fallback, 'and places');
+  }
+  assert.equal(radiusLead(null, 10)?.fallback, ',');
+  assert.equal(radiusLead(null, 0), null);
 });

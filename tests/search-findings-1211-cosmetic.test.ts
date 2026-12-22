@@ -13,10 +13,11 @@ const read = (path: string) => readFileSync(`${APP}${path}`, 'utf8');
 
 test('F5: map moves ease for at least 600 ms', () => {
   const map = read('shared/components/map/maplibre/map.tsx');
-  const ease = Number(/const HOVER_EASE_MS = (\d+);/.exec(map)?.[1]);
+  const ease = Number(/const CARD_EASE_MS = (\d+);/.exec(map)?.[1]);
   assert.ok(ease >= 600);
   assert.doesNotMatch(map, /duration: 300\b/);
-  assert.equal(map.match(/duration: HOVER_EASE_MS/g)?.length, 4);
+  assert.match(map, /!isV2 \|\| !map \|\| !center\) return CARD_EASE_MS/);
+  assert.equal(map.match(/duration: moveDuration\(/g)?.length, 3);
 });
 
 test('F9: card distance link shows rounded miles', () => {
@@ -54,7 +55,10 @@ test('F9: a caller label (resource page) still names the button and the dialog l
 
 test('F12: the tab header bar has a bottom border and a soft shadow', () => {
   const bar = read('features/search/components/results-toolbar-v2.tsx');
-  const head = bar.slice(0, bar.indexOf('data-testid="results-bar"'));
+  const head = bar.slice(
+    bar.indexOf('ref={barRef}'),
+    bar.lastIndexOf('data-testid="results-bar"'),
+  );
   assert.match(head, /border-b/);
   assert.match(head, /shadow-sm/);
 });
@@ -71,7 +75,7 @@ test('F13: None of these sits on the action row from the none_of_these flag, not
   assert.doesNotMatch(refine, /isNoneOption|noneAnswer/);
   assert.match(
     refine,
-    /justify-between[\s\S]*?Skip[\s\S]*?\{canSayNone && \([\s\S]*?data-testid="refine-none"/,
+    /\{!closedForm && showMore\}[\s\S]*?canSayNone && \([\s\S]*?data-testid="refine-none"/,
   );
   assert.equal(refine.match(/data-testid="refine-none"/g)?.length, 1);
 });
@@ -112,14 +116,19 @@ test('F18: page scroll counts from the focus position, as before', () => {
 
 test('F18: the box listens to scroll from any scroller, not only the window', () => {
   const box = read('shared/components/search/search-inline-box.tsx');
-  assert.match(
-    box,
-    /document\.addEventListener\('scroll', collapse, SCROLL_CAPTURE\)/,
+  const hook = read(
+    'shared/components/search/use-collapse-on-outside-interaction.ts',
   );
-  assert.doesNotMatch(box, /window\.addEventListener\('scroll'/);
+  assert.match(box, /useCollapseOnOutsideInteraction\(/);
+  assert.match(
+    hook,
+    /document\.addEventListener\('scroll', onScroll, CAPTURE\)/,
+  );
+  assert.match(hook, /const CAPTURE = \{ capture: true/);
+  assert.doesNotMatch(hook, /window\.addEventListener\('scroll'/);
 });
 
-test('F19: the crisis question band is orange', () => {
+test('F19: the crisis question has a soft red outline, not slate or orange', () => {
   const html = renderToStaticMarkup(
     createElement(EmergencyBox, {
       prompt: {
@@ -128,8 +137,8 @@ test('F19: the crisis question band is orange', () => {
       },
     }),
   );
-  assert.match(html, /border-orange-600 bg-orange-50/);
-  assert.doesNotMatch(html, /\bslate-/);
+  assert.match(html, /border-\[#d98c8c\] bg-white/);
+  assert.doesNotMatch(html, /\bslate-|orange/);
 });
 
 test('F12: the sticky results bar covers the results section padding above it', () => {

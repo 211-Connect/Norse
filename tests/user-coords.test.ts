@@ -2,7 +2,10 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, test } from 'node:test';
 
-import { userCoordsFromCookie } from '../src/lib/analytics-context/user-coords';
+import {
+  userCoordinatesFromCookie,
+  userCoordsFromCookie,
+} from '../src/lib/analytics-context/user-coords';
 import {
   requestUserCoords,
   syncUserCoordsCookie,
@@ -28,6 +31,22 @@ describe('userCoordsFromCookie', () => {
       '-120.5_46.6\r\nx-evil: 1',
     ]) {
       assert.equal(userCoordsFromCookie(value), undefined, String(value));
+    }
+  });
+});
+
+describe('userCoordinatesFromCookie', () => {
+  test('turns the cookie into [longitude, latitude] for the cache-hit event', () => {
+    assert.deepEqual(
+      userCoordinatesFromCookie('-120.51_46.6'),
+      [-120.51, 46.6],
+    );
+    assert.deepEqual(userCoordinatesFromCookie('180_-90'), [180, -90]);
+  });
+
+  test('undefined for anything userCoordsFromCookie rejects', () => {
+    for (const value of [undefined, '', '-120.51', '1e2_3', '-120.51,46.6']) {
+      assert.equal(userCoordinatesFromCookie(value), undefined, String(value));
     }
   });
 });

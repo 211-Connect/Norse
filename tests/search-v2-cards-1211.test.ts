@@ -17,16 +17,16 @@ test('compact See more uses the same highlight outline as Call, Website and Dire
   assert.match(s, /variant: compact \? 'highlight' : viewDetailsButtonVariant/);
 });
 
-test('a virtual compact card shows a dashed Virtual item instead of Directions', () => {
+test('a virtual compact card has no Directions and no Virtual button', () => {
   const s = read('search-card-components/action-buttons.tsx');
-  assert.match(s, /compact && result\.virtual \?/);
-  assert.match(s, /border-dashed/);
+  assert.match(s, /!\(compact && result\.virtual\)/);
+  assert.doesNotMatch(s, /border-dashed|virtual-service/);
 });
 
 test('the Directions label carries no miles; miles live only in the tooltip', () => {
   const s = read('search-card-components/action-buttons.tsx');
   assert.doesNotMatch(s, /get_directions'\)\} · \$\{distance\}/);
-  assert.doesNotMatch(s, /text=\{\s*compact/);
+  assert.doesNotMatch(s, /<GetDirectionsButton(?:(?!\/>)[\s\S])*text=/);
   assert.match(s, /directions_tooltip/);
 });
 
@@ -39,4 +39,18 @@ test('the fold toggle is plain text, not an outlined button', () => {
 test('v1 cards keep their buttons: tooltips only wrap in the compact card', () => {
   const s = read('search-card-components/action-buttons.tsx');
   assert.match(s, /compact \?\s*\(\s*<ActionTooltip/);
+});
+
+test('only the result card address row is virtual-only; fold-locations and the detail page keep the full address', () => {
+  const a = readFileSync(
+    'src/app/(app)/features/resource/components/resource-components/address.tsx',
+    'utf8',
+  );
+  assert.match(a, /virtualLabelOnly = false/);
+  assert.match(a, /isVirtual && virtualLabelOnly && featureFlags\.enableV2Api/);
+  assert.match(
+    read('search-card-components/address.tsx'),
+    /virtualLabelOnly = true/,
+  );
+  assert.match(read('fold-locations.tsx'), /virtualLabelOnly=\{false\}/);
 });

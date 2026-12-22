@@ -1,11 +1,15 @@
 import { cache } from 'react';
 
+import { cacheService } from '@/cacheService';
 import {
   getLandingPagesVersion,
+  getLandingSearchMap as loadLandingSearchMap,
   listLandingSitemap,
   listLandingTopicSlugs,
   resolveLandingPage,
 } from '@/lib/cms/landing-pages';
+import { createLogger } from '@/lib/logger';
+import { createLastKnown } from '@/utilities/lastKnown';
 import {
   ONE_DAY,
   ONE_MINUTE,
@@ -13,12 +17,32 @@ import {
   withCache,
 } from '@/utilities/withCache';
 
+import type { LandingSearchMap } from '../lib/searchMap';
 import { SLUG_PATTERN } from '../lib/slugs';
 import type {
   LandingResolution,
   LandingSitemap,
   LandingTopicSlugs,
 } from '../lib/types';
+
+const log = createLogger('landing-data');
+
+/**
+ * The last version the CMS answered. When the CMS is down, pages already in
+ * Redis (their keys carry the version) keep working with it. Kept as long as
+ * those entries.
+ */
+const withLastKnownVersion = createLastKnown({
+  store: {
+    get: (key) => cacheService.get(key),
+    set: (key, value) => cacheService.set(key, value, ONE_DAY),
+  },
+  onFallback: (key, error) =>
+    log.warn(
+      { err: error, key },
+      'Landing pages version lookup failed; using the last known version',
+    ),
+});
 
 /**
  * Landing-page data for the public app, cached (docs/landing-pages.md,
@@ -31,7 +55,12 @@ export const getLandingVersion = cache(
   async (tenantId: string): Promise<string> =>
     (await withCache(
       `landing_version:${tenantId}`,
-      () => getLandingPagesVersion(tenantId),
+      // A fallback is kept for the same minute, so a CMS that is down is
+      // asked once a minute per instance, not on every request.
+      () =>
+        withLastKnownVersion(`landing_version_last:${tenantId}`, () =>
+          getLandingPagesVersion(tenantId),
+        ),
       { redis: false, memory: true, ttl: ONE_MINUTE },
     )) ?? 'unknown',
 );
@@ -94,5 +123,20 @@ export const getLandingSitemap = cache(
       { redis: true, memory: true, ttl: ONE_DAY },
     );
     return sitemap ?? { topics: {}, entries: [] };
+  },
+);
+
+/** Topics by codes and places by region id, for `/search` pages. */
+export const getLandingSearchMap = cache(
+  async (
+    tenantId: string,
+    locale: string,
+  ): Promise<LandingSearchMap | null> => {
+    const version = await getLandingVersion(tenantId);
+    return withCache(
+      `landing_search_map:${tenantId}:${locale}:${stableHash({ version })}`,
+      () => loadLandingSearchMap(tenantId, locale),
+      { redis: true, memory: true, ttl: ONE_DAY },
+    );
   },
 );

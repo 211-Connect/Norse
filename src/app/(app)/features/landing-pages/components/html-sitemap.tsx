@@ -77,10 +77,7 @@ export function SitemapTopicTree({
   );
 }
 
-/**
- * Every topic in a collapsible section. Collapsed sections stay in the
- * HTML, so crawlers see every link.
- */
+/** Every topic with all its links visible, laid out like a topic's page. */
 export function HtmlSitemap({
   topics,
   href,
@@ -89,20 +86,16 @@ export function HtmlSitemap({
   href: Href;
 }) {
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-8">
       {topics.map((topic) => (
-        <details
+        <section
           key={topic.id}
           id={topic.slug}
-          className="bg-background rounded-lg border p-4"
+          className="flex scroll-mt-24 flex-col gap-3"
         >
-          <summary className="cursor-pointer text-lg font-semibold">
-            <h2 className="inline">{topic.name}</h2>
-          </summary>
-          <div className="mt-4">
-            <SitemapTopicTree topic={topic} href={href} />
-          </div>
-        </details>
+          <h2 className="text-xl font-semibold">{topic.name}</h2>
+          <SitemapTopicTree topic={topic} href={href} />
+        </section>
       ))}
     </div>
   );

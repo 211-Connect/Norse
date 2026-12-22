@@ -1,4 +1,5 @@
 import { isSortOption } from '../../../shared/utils/getSortOption';
+import { SEARCH_SLOTS } from '../intent/slots';
 import {
   addAreaSettings,
   addDefaultDistance,
@@ -9,7 +10,6 @@ import { lastWindowPage } from './loaded-pages';
 import { isV2Body, v2FilterPairs } from './v2-contract';
 import { DEFAULT_V2_LOCALE } from './v2-host-tenant';
 import { addGrouping, type GroupingSource } from './v2-grouping';
-import { addTown, type TownSource } from './v2-typed-town';
 
 export const V2_FORWARD = [
   'query',
@@ -96,12 +96,35 @@ function validCoords(raw: string): string | null {
   return Math.abs(lon) <= 180 && Math.abs(lat) <= 90 ? raw : null;
 }
 
+const NEED_CODE_SLOTS = {
+  needs: SEARCH_SLOTS.needs,
+  not_needed: SEARCH_SLOTS.notNeeded,
+  passed_needs: SEARCH_SLOTS.passedNeeds,
+  unanswered: SEARCH_SLOTS.unanswered,
+};
+
+function validNeedCodes(
+  key: keyof typeof NEED_CODE_SLOTS,
+  value: string,
+): string | null {
+  const codes = NEED_CODE_SLOTS[key].decode({
+    raw: { [key]: value },
+    parsed: {},
+  });
+  return codes ? codes.join(',') : null;
+}
+
 export function validV2Value(
   key: (typeof V2_FORWARD)[number],
   raw: string,
   limit: number | null,
 ): string | null {
   switch (key) {
+    case 'needs':
+    case 'not_needed':
+    case 'passed_needs':
+    case 'unanswered':
+      return validNeedCodes(key, raw);
     case 'urgency':
       return oneOf(URGENCY, raw);
     case 'crisis':
@@ -151,7 +174,7 @@ export function buildV2Url(
     Partial<Pick<URLSearchParams, 'entries'>>,
   tenantId: string,
 
-  areaSettings?: (AreaSettingsSource & GroupingSource & TownSource) | null,
+  areaSettings?: (AreaSettingsSource & GroupingSource) | null,
 ): string {
   const outgoing = new URLSearchParams();
   const limit = validLimit(v2ParamValue(incoming, 'limit'));
@@ -172,7 +195,6 @@ export function buildV2Url(
   addDefaultDistance(outgoing, areaSettings);
   addAreaSettings(outgoing, areaSettings);
   addGrouping(outgoing, areaSettings);
-  addTown(outgoing, areaSettings);
   outgoing.set('tenant_id', tenantId);
   outgoing.set('locale', incoming.get('locale') || DEFAULT_V2_LOCALE);
   return `${apiUrl}/v2/search?${outgoing}`;

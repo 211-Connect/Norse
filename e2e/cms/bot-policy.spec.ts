@@ -6,6 +6,10 @@
  * `Disallow: /`, so `/robots.txt` itself can't show it here; its rules are
  * unit-tested in tests/bot-policy.test.ts.)
  *
+ * Where SEO settings are hidden (dev builds, PR #1399) the test asserts the
+ * "production only" note and that the editor is absent; elsewhere it runs
+ * the editor checks.
+ *
  * Dev CMS only (never production), with the accounts in `./users.ts`.
  * Read-only: the editor is changed but never saved.
  */
@@ -44,7 +48,16 @@ test('denying a bot updates its verdict and the robots.txt preview', async ({
   await gotoCms(page, `${CMS_ADMIN_PATH}/collections/tenants/${tenantId}`);
 
   const editor = page.getByTestId('bot-policy');
-  await expect(editor).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
+  const unavailableNote = page.getByText(
+    'SEO settings are available in production only',
+  );
+  await expect(editor.or(unavailableNote)).toBeVisible({
+    timeout: UI_SHELL_TIMEOUT_MS,
+  });
+  if (await unavailableNote.isVisible()) {
+    await expect(editor).toHaveCount(0);
+    return;
+  }
 
   await editor.getByRole('button', { name: /robots\.txt preview/ }).click();
   const preview = editor.getByTestId('bot-policy-robots-preview');

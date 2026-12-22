@@ -6,6 +6,7 @@
  * locale; place slugs are not (place names are proper nouns).
  */
 
+import { withOptionalTrailingSlash } from '@/app/(app)/shared/lib/utils';
 import { locales } from '@/payload/i18n/locales';
 
 /** A topic slug equal to a locale code would read as a locale prefix. */
@@ -33,6 +34,7 @@ export const RESERVED_TOPIC_SLUGS: ReadonlySet<string> = new Set([
   'directories',
   'favorites',
   'find',
+  'guides',
   'legal',
   'search',
   'share',
@@ -193,6 +195,10 @@ export function placeSlug(region: PlaceRegion): string {
   return `${slugify(bareRegionName(region.name))}-${st}`;
 }
 
+/** A region id's own part for a slug: `5370000`, `gnis01522828`. */
+export const regionIdSlug = (id: string): string =>
+  id.split(':').slice(1).join('');
+
 /**
  * Place slugs for a state's regions, unique within the state: on a clash
  * (two places with one name), the later ones (by id) get their county's
@@ -213,7 +219,7 @@ export function uniquePlaceSlugs(
         `-${county}-${region.state.toLowerCase()}`,
       );
     }
-    if (taken.has(slug)) slug = `${slug}-${region.id.split(':')[1]}`;
+    if (taken.has(slug)) slug = `${slug}-${regionIdSlug(region.id)}`;
     taken.add(slug);
     result.set(region.id, slug);
   }
@@ -224,11 +230,16 @@ export function landingPath(topicSlug: string, placeSlugValue: string): string {
   return `${topicSlug}/${placeSlugValue}`;
 }
 
-/** The URL path for a locale: no prefix on the tenant's default locale. */
+/**
+ * The URL path for a locale: no prefix on the tenant's default locale, and a
+ * trailing slash on a deployment that serves its pages with one (MBOA).
+ */
 export function localizedLandingHref(
   path: string,
   locale: string,
   defaultLocale: string,
 ): string {
-  return locale === defaultLocale ? `/${path}` : `/${locale}/${path}`;
+  return withOptionalTrailingSlash(
+    locale === defaultLocale ? `/${path}` : `/${locale}/${path}`,
+  );
 }

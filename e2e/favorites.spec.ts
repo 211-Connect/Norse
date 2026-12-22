@@ -31,6 +31,7 @@ import {
   removeFromListViaDialog,
   resourceIdFromHref,
   resetLocalFavoritesStorage,
+  getResourceName,
   searchAndGetFirstResult,
   test,
   waitForFavoriteListPage,
@@ -38,6 +39,7 @@ import {
   waitForFavoriteToBeAbsentOnListPage,
 } from './helpers';
 import { AUTH_STORAGE_STATE_PATH, hasTestCredentials } from './env';
+import { getCurrentTenant } from './fixtures/tenants';
 import {
   ACCESS_TOKEN_EXPIRY_MARGIN_MS,
   ASYNC_UI_TIMEOUT_MS,
@@ -272,7 +274,7 @@ test.describe('Favorites Feature (Authenticated)', () => {
       query_label: 'shelter',
       query_type: 'text',
     });
-    const resourceName = (await firstResourceLink.textContent()) || '';
+    const resourceName = await getResourceName(firstResourceLink);
     await firstResourceLink.click();
 
     // Wait for resource page to load
@@ -508,7 +510,8 @@ test.describe('Favorites Feature (Authenticated)', () => {
     });
 
     // A resource on the list, so there is a card whose heart a visitor
-    // must not get.
+    // must not get. The favorites page has no search box on v1.
+    await goHome(page);
     const { name } = await searchAndGetFirstResult(page, {
       query: 'food',
       query_label: 'food',
@@ -557,6 +560,8 @@ test.describe('Favorites Feature (Authenticated)', () => {
   test('should open a public favorite list with an expired sign-in', async ({
     browser,
   }) => {
+    const { cannotEndSignIn } = getCurrentTenant();
+    test.skip(!!cannotEndSignIn, cannotEndSignIn);
     expect(
       publicListUrl,
       'the public list test above must pass first',

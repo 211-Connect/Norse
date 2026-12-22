@@ -50,7 +50,7 @@ test.describe('v2 results: walk notes 12-09', () => {
     await page.goto(searchUrl());
     await waitForSearchResultsSettled(page);
     const ranks = page.getByTestId('result-rank');
-    await expect(ranks.first()).toHaveText(/^1\./);
+    await expect(ranks.first()).toHaveText(/^1$/);
     const onFirstPage = await ranks.count();
 
     await page.goto(searchUrl(2));
@@ -178,11 +178,16 @@ test.describe('v2 results: walk notes 12-09', () => {
     });
   }
 
-  test('desktop filter groups sit behind a chevron', async ({ page }) => {
+  test('12-16 no left column: desktop filters sit behind Filter', async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(searchUrl());
     await waitForSearchResultsSettled(page);
-    const toggle = page.getByTestId('filter-group-toggle').first();
-    await expect(toggle).toHaveAttribute('aria-expanded', /true|false/);
+    await expect(page.getByTestId('filter-group-toggle')).toHaveCount(0);
+    await page.getByRole('button', { name: /^filter$/i }).click();
+    await expect(
+      page.locator('button[role=checkbox]:visible').first(),
+    ).toBeAttached();
   });
 });

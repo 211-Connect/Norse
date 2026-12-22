@@ -8,6 +8,7 @@ import { Favorite } from './generated/Favorite';
 import { Geocoding } from './generated/Geocoding';
 import { PrintableDirectories } from './generated/PrintableDirectories';
 import { PrintableDirectoriesPublic } from './generated/PrintableDirectoriesPublic';
+import { PrintableGuidesPublic } from './generated/PrintableGuidesPublic';
 import { PrintableDirectoryDeliveries } from './generated/PrintableDirectoryDeliveries';
 import { PrintableDirectoryDeliveriesInternal } from './generated/PrintableDirectoryDeliveriesInternal';
 import { Region } from './generated/Region';
@@ -16,6 +17,7 @@ import { ResourceIdsInternal } from './generated/ResourceIdsInternal';
 import { Search } from './generated/Search';
 import { ShortUrl } from './generated/ShortUrl';
 import { Suggestion } from './generated/Suggestion';
+import { Taxonomy } from './generated/Taxonomy';
 import { TaxonomyScorecard } from './generated/TaxonomyScorecard';
 
 const baseArgs = {
@@ -52,6 +54,11 @@ export const printableDirectoriesApiClient = new PrintableDirectories(
 export const printableDirectoriesPublicApiClient =
   new PrintableDirectoriesPublic(clientArgs('printable-directories-public'));
 
+/** Printable guides (docs/guides.md): resolves a guide template for an area. */
+export const printableGuidesPublicApiClient = new PrintableGuidesPublic(
+  clientArgs('printable-guides-public'),
+);
+
 export const printableDirectoryDeliveriesApiClient =
   new PrintableDirectoryDeliveries(
     clientArgs('printable-directory-deliveries'),
@@ -81,3 +88,5 @@ export const resourceIdsInternalApiClient = new ResourceIdsInternal(
 );
 
 export const suggestionApiClient = new Suggestion(clientArgs('suggestion'));
+
+export const taxonomyApiClient = new Taxonomy(clientArgs('taxonomy'));

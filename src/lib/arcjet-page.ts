@@ -162,7 +162,7 @@ const prepare = cache(
  * decisions nor shows up in the crawler analytics. Marked on the request's
  * span so a bypassed render can still be found in traces.
  */
-const isE2eBypassed = cache(async (): Promise<boolean> => {
+export const isE2eBypassed = cache(async (): Promise<boolean> => {
   const bypassed = isE2eBypassValue((await headers()).get(E2E_BYPASS_HEADER));
   if (bypassed) trace.getActiveSpan()?.setAttribute('arcjet.bypass', 'e2e');
   return bypassed;
@@ -353,7 +353,13 @@ async function decideAndCount(
   if (!afterResponse) setRequestBotVerdict(botVerdictOf(result));
   if (isArcjetDeniedResult(result) || result.allowedBots?.length) {
     const host = prepared.built.context.host;
-    const count = () => recordArcjetTraffic(host, result, log);
+    const count = () =>
+      recordArcjetTraffic(
+        host,
+        result,
+        log,
+        prepared.built.request.headers.get('user-agent'),
+      );
     if (afterResponse) await count();
     else after(count);
   }
@@ -366,8 +372,8 @@ async function decideAndCount(
  * its `generateMetadata` share the decision: one Decide call, one record,
  * one crawler-traffic count.
  */
-const decide = cache(async (pathName: string) =>
-  decideAndCount(await prepare(pathName, routeOfPath(pathName), 'GET'), false),
+const decide = cache(async (pathName: string, method: string) =>
+  decideAndCount(await prepare(pathName, routeOfPath(pathName), method), false),
 );
 
 /**
@@ -377,8 +383,8 @@ const decide = cache(async (pathName: string) =>
  * `arcjet.protect` stays a child of the request's render span there too
  * (`after()` keeps the active context); don't change how it is propagated.
  */
-const observe = cache(async (pathName: string) => {
-  const prepared = await prepare(pathName, routeOfPath(pathName), 'GET');
+const observe = cache(async (pathName: string, method: string) => {
+  const prepared = await prepare(pathName, routeOfPath(pathName), method);
   after(() => decideAndCount(prepared, true));
 });
 
@@ -409,22 +415,25 @@ export async function protectPage(pathName: string): Promise<void> {
  *
  * @param pathName  Path only, e.g. `/api/search-pins`. Never the query string.
  */
-export async function isRouteDenied(pathName: string): Promise<boolean> {
-  return isDenied(pathName);
+export async function isRouteDenied(
+  pathName: string,
+  method: 'GET' | 'POST' = 'GET',
+): Promise<boolean> {
+  return isDenied(pathName, method);
 }
 
-async function isDenied(pathName: string): Promise<boolean> {
+async function isDenied(pathName: string, method = 'GET'): Promise<boolean> {
   if (await isE2eBypassed()) return false;
-  const { built } = await prepare(pathName, routeOfPath(pathName), 'GET');
+  const { built } = await prepare(pathName, routeOfPath(pathName), method);
   if (!isEnforcedHost(built.request)) {
-    await observe(pathName);
+    await observe(pathName, method);
     return false;
   }
-  return (await decide(pathName)).denied;
+  return (await decide(pathName, method)).denied;
 }
 
 export interface ProtectActionInput {
-  route: Extract<ArcjetRoute, 'print'>;
+  route: Extract<ArcjetRoute, 'print' | 'resource' | 'ai'>;
   /** Path only, e.g. `/en/search` (the page the action is posted to). */
   path: string;
   idsRequested?: number;

@@ -5,6 +5,9 @@ import { API_URL } from '@/app/(app)/shared/lib/constants';
 import { FetchError } from '@/app/(app)/shared/lib/fetchError';
 import { fetchWrapper } from '@/app/(app)/shared/lib/fetchWrapper';
 import type { RefinementNavFrom } from '@/app/(app)/shared/lib/nav-from/nav-from';
+import { toSearchParams } from '@/app/(app)/shared/lib/search-params';
+import type { FindResourcesQuery } from '@/app/(app)/shared/services/search-service';
+import type { SearchEngine } from '@/types/appConfig';
 import {
   type AnalyticsVisitorContext,
   analyticsVisitorContext,
@@ -14,13 +17,13 @@ import { createLogger } from '@/lib/logger';
 
 const log = createLogger('analytics-events');
 
-/** Longest `sessionId` and `widgetId` the contract accepts. */
+/** Longest `sessionId`, `widgetId` and result id (serviceAtLocationId) the contract accepts. */
 const ID_MAX_LENGTH = 128;
 
 /**
- * Norse-API's `SearchFromCacheEventDto` (docs/analytics-events.md). Only these fields: the contract rejects
- * unknown ones, and the query, results and place come from the search `resultsFromSearchId` points to.
- * `ts` and `consumerId` are set by Norse-API.
+ * Norse-API's `SearchCacheHitInputDto` (docs/analytics-events.md). Only these fields: the contract rejects
+ * unknown ones. Norse-API turns it into the stored row, with the same search fields as the search
+ * `resultsFromSearchId` points to. `ts` and `consumerId` are set by Norse-API.
  */
 export type SearchCacheHitEvent = {
   event: 'search';
@@ -41,10 +44,50 @@ export type SearchCacheHitEvent = {
   limit: number;
   servedFrom: 'norse_cache';
   resultsFromSearchId: string;
+  // The cached search, as Norse sent it to `GET /search` (`toSearchParams`), filled in by the rules
+  // Norse-API uses for its own `norse_api` row, so both rows carry the same search fields. Instead of
+  // `place`, Norse sends the raw `coordinates`, `region` and `distance`: Norse-API resolves the place with
+  // the same code as for the original search and never stores the raw values.
+  /** The API version of the cached search; Norse calls only v1 today. */
+  apiVersion: 'v1';
+  /** `hybrid` for `queryType: "hybrid"`, else `classic`, as Norse-API records a v1 search. */
+  engine: 'hybrid' | 'classic';
+  queryType: string;
+  /** Trimmed; null when empty. */
+  query: string | null;
+  /** The index language, as Norse-API reduces `accept-language` (`analyticsLocale`). */
+  locale: string;
+  /** serviceAtLocationId of every cached result, in order. */
+  results: string[];
+  /** Results the cached page holds, with or without an id (as Norse-API counts hits). */
+  resultCount: number;
+  /** `[longitude, latitude]`, as sent in `coords`. */
+  coordinates?: [number, number];
+  /** The Region id sent as `region`. */
+  region?: string;
+  /** Miles, as sent in `distance`. */
+  distance?: number;
+  /**
+   * The visitor's `[longitude, latitude]` (the `user-coords` cookie, as `x-user-coords` on a search): Norse-API
+   * resolves `userPlace` from it and never stores it (ISS-3169). Left out when the visitor shared no location.
+   */
+  userCoordinates?: [number, number];
+  // The v2 fields: empty on a v1 search. Sent from the cached response once Norse calls v2.
+  modelVersion: null;
+  rulesVersion: null;
+  limitedLocale: null;
+  request: null;
+  needs: [];
+  urgency: null;
+  questions: [];
+  weakMatch: null;
+  /** Not recorded, as on Norse-API's own rows. */
+  filters: null;
 };
 
 export type SearchCacheHit = {
   tenantId: string;
+  locale: string;
   /** The new searchId Norse made for this showing of the results. */
   searchId: string;
   /** The searchId stored with the cached results; absent in an entry cached before it was stored. */
@@ -55,6 +98,10 @@ export type SearchCacheHit = {
   navFrom?: RefinementNavFrom;
   /** The page URL's `widgetId`; sent only when the surface is `widget`. */
   widgetId?: string;
+  /** The search as `findResources` got it, and the cached page of results. */
+  query: FindResourcesQuery;
+  searchEngine: SearchEngine;
+  results: Record<string, unknown>[];
 };
 
 /**
@@ -69,6 +116,20 @@ export function normalizeUuidV7(value: unknown): string | undefined {
 
 const withinIdLength = (value: string | undefined) =>
   value && value.length <= ID_MAX_LENGTH ? value : undefined;
+
+/**
+ * The event's `locale`, as Norse-API reduces the `accept-language` of a search (`searchLocale` in
+ * Norse-API's search-event.service.ts; change both together): the first language, the region dropped and
+ * a script kept, so a cached showing groups with the search it came from.
+ *
+ *   `es-MX` → `es`    `zh-Hant-TW` → `zh-hant`    none → `en`
+ */
+export function analyticsLocale(locale: string): string {
+  const first = locale.split(',')[0].split(';')[0].trim();
+  const [base, second] = first.toLowerCase().split(/[-_]/);
+  if (!base) return 'en';
+  return second?.length === 4 ? `${base}-${second}` : base;
+}
 
 /** How long the post may take before it is abandoned (and logged). */
 const POST_TIMEOUT_MS = 5_000;
@@ -98,6 +159,19 @@ export function searchCacheHitEvent(
     context.surface === 'widget'
       ? withinIdLength(hit.widgetId?.trim())
       : undefined;
+  // The cached search as Norse-API got it: the same `toSearchParams` as the original GET /search.
+  const params = toSearchParams({
+    query: hit.query,
+    locale: hit.locale,
+    searchEngine: hit.searchEngine,
+  });
+  const [lng, lat] = hit.query.coordinates ?? [];
+  const coordinates: [number, number] | undefined =
+    params.coords && Number.isFinite(lng) && Number.isFinite(lat)
+      ? [lng, lat]
+      : undefined;
+  const distance =
+    params.distance === undefined ? undefined : Number(params.distance);
 
   return {
     event: 'search',
@@ -120,6 +194,35 @@ export function searchCacheHitEvent(
     limit: hit.limit,
     servedFrom: 'norse_cache',
     resultsFromSearchId: hit.resultsFromSearchId,
+    apiVersion: 'v1',
+    engine: params.query_type === 'hybrid' ? 'hybrid' : 'classic',
+    modelVersion: null,
+    rulesVersion: null,
+    queryType: params.query_type,
+    query: params.query || null,
+    locale: analyticsLocale(hit.locale),
+    limitedLocale: null,
+    request: null,
+    needs: [],
+    urgency: null,
+    questions: [],
+    results: hit.results
+      .map((item) => item.id)
+      .filter(
+        (id): id is string =>
+          typeof id === 'string' && id.length > 0 && id.length <= ID_MAX_LENGTH,
+      ),
+    resultCount: hit.results.length,
+    ...(coordinates && { coordinates }),
+    ...(params.region && { region: params.region }),
+    ...(distance !== undefined &&
+      Number.isFinite(distance) &&
+      distance >= 0 && { distance }),
+    ...(context.userCoordinates && {
+      userCoordinates: context.userCoordinates,
+    }),
+    filters: null,
+    weakMatch: null,
   };
 }
 
@@ -136,14 +239,13 @@ type RecordDeps = {
  */
 export async function recordSearchCacheHit(
   hit: SearchCacheHit,
-  locale: string,
   { readContext = analyticsVisitorContext, schedule = after }: RecordDeps = {},
 ): Promise<boolean> {
   try {
     if (!hit.resultsFromSearchId) return false;
     const event = searchCacheHitEvent(
       hit,
-      await readContext(hit.tenantId, locale),
+      await readContext(hit.tenantId, hit.locale),
     );
     if (!event) return false;
     schedule(() => postAnalyticsEvents(hit.tenantId, [event]));

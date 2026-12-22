@@ -26,8 +26,9 @@ sitemaps so search engines find it.
 | Feature doc and e2e tests | ISS-2866 |
 
 Out of scope: organization pages (ISS-2675), results chosen by SUNE need code
-(ISS-2668), pages made from any search intent (ISS-2686), the canonical tag on
-matching `/search` URLs (ISS-2671). Resource pages in the sitemap (ISS-2679)
+(ISS-2668), pages made from any search intent (ISS-2686). Matching `/search`
+URLs name the landing page as their canonical (ISS-2671):
+[seo.md](seo.md). Resource pages in the sitemap (ISS-2679)
 are their own feature: [resource-sitemap.md](resource-sitemap.md).
 
 ## Where it is configured
@@ -62,9 +63,11 @@ Each tenant has its own Resource Directory.
 - Regions (`RegionPickerField` on the `landingPages.regions` JSON field): a
   state › county › city tree.
 - Topics: the `landing-page-topics` records.
-- Languages for search engines (`landingPages.indexedLocales`, a multiselect
-  of every locale; super-admins and support edit it): the locales search
-  engines are pointed to. Default English; empty means the tenant's default
+- Languages for search engines (`IndexedLocalesField` on
+  `landingPages.indexedLocales`, a multiselect of the tenant's enabled
+  locales; super-admins and support edit it): the locales search engines are
+  pointed to. A selected locale the tenant later turns off stays selected
+  until it is removed. Default English; empty means the tenant's default
   locale (`indexedLandingLocales`, exposed as
   `appConfig.landingPages.indexedLocales`). See Languages for search engines.
 - Coverage (a collapsible section): the two coverage minimums (super-admins
@@ -105,6 +108,13 @@ until it does.
 - A selected state always gets its state pages. The state itself can't be
   unticked.
 - ZIP codes are not offered.
+- Some places are rural communities, not Census places, e.g. Mazama, WA
+  (`place:gnis:<8-digit GNIS id>`, `place_type: community`). The picker marks
+  them "(community)"; otherwise they are cities like any other. Their outline
+  is not a legal limit, and many have few results, so tick the ones that have
+  some rather than "Select all cities". `isPageRegionId`
+  (`src/types/areaSearch.ts`) decides which ids can be saved here and on
+  guides.
 - The selection is saved as an **explicit list** of region ids, with name,
   type, state and `countyId` copied in. "Select all" ticks what the index holds
   now. A city added to the index later shows up as "N new cities available"
@@ -117,7 +127,9 @@ until it does.
   `tests/landing-pages-region-selection.test.ts`. A ticked region the index
   later drops stays selected, and its pages stay live: the picker lists it
   apart, under "No longer in the regions index", ticked, so it can be
-  unticked (`missingRegions`).
+  unticked (`missingRegions`). A list saved outside the picker with
+  counties or cities but no entry for their state still shows that state
+  (`selectedStates`); the next edit of the state adds the entry.
 
 The tab's admin calls are custom endpoints on the `landing-pages` collection
 (`src/payload/endpoints/landingPages.ts`). Each takes `tenantId` and allows
@@ -229,6 +241,11 @@ from that list.
 - Locale handling is the usual `next-i18n-router` behaviour
   ([locale-routing.md](locale-routing.md)).
 
+On a deployment that serves its pages with a trailing slash
+(`NEXT_PUBLIC_WITH_TRAILING_SLASHES`, MBOA), every landing address has one:
+links, redirects, canonical, hreflang, breadcrumbs and sitemaps
+(`localizedLandingHref`). The `.xml` files never do.
+
 ## Data model (Payload, Postgres)
 
 Every collection is scoped to one Resource Directory.
@@ -237,7 +254,7 @@ Every collection is scoped to one Resource Directory.
   `deletedAt`): localized `name` and `slug`; localized overrides for SEO
   title, meta description, H1 and intro; the copied search; `source`.
 - **`landing-pages`** (table `lp_pages`): one row per region × topic. Topic
-  relation; `regionId` (`state:WA`, `county:53053`, `place:5370000`) with the
+  relation; `regionId` (`state:WA`, `county:53053`, `place:5370000`, `place:gnis:01522828`) with the
   region's name, type, state and `countyId` copied in; the untranslated
   `placeSlug` (the region slug, read-only); `status` (`live`, `off`,
   `retired`); `redirect` (a target page, or a site path such as a `/search`
@@ -271,7 +288,7 @@ The public app (`NORSE_ROLE=app`) has no Postgres. It reads through
 
 The CMS side is `src/payload/services/landingPages.ts`, the bridge
 `src/lib/cms/landing-pages.ts`, the routes
-`/api/internal/landing-pages/{resolve,sitemap,topic-slugs,version}`. Path resolution
+`/api/internal/landing-pages/{resolve,sitemap,search-map,topic-slugs,version}`. Path resolution
 itself (`features/landing-pages/lib/resolve.ts`) is pure and tested against
 a fake store in `tests/landing-pages-resolve.test.ts`.
 
@@ -338,7 +355,8 @@ run while `featureFlags.enableLandingPages` is off.
 Rules the plan follows:
 
 - A region keeps the region slug its pages already have; a new region whose
-  slug is taken gets its county's name added, then its number.
+  slug is taken gets its county's name added, then its id
+  (`fairview-wa-5300003`, `ford-wa-gnis01504949`).
 - A page set to `off` stays off, whatever the selection says.
 - A page retired now gets the nearest live parent for the same topic (county,
   then state), else the equivalent `/search` URL. A target an admin already
@@ -640,6 +658,9 @@ builders in `features/landing-pages/lib/xmlSitemap.ts`).
   ([resource-sitemap.md](resource-sitemap.md)), after the landing files. Those
   do not need the landing-pages flag, so a host with resource files and no
   landing pages still serves `/sitemap.xml`, listing only them.
+- Between them, `/sitemaps/guides-{n}.xml`: the ready-made guide pages
+  ([guides.md](guides.md#guide-pages)), in the same languages for search
+  engines. They need the guides flag, not the landing-pages one.
 - `robots.txt` adds a `Sitemap:` line when the host serves an index.
 - Built per request from the cached page list (`landing_sitemap`, see
   Caching), with `Cache-Control: public, max-age=21600` (six hours: they
@@ -650,14 +671,15 @@ builders in `features/landing-pages/lib/xmlSitemap.ts`).
 tree in `lib/htmlSitemap.ts`). This page is how crawlers and people find the
 landing pages, and links between the landing pages lead to the rest.
 
-- **Footer link** on every page while the flag is on and the Tenant is not
-  `noindex`. Its label is `footer.sitemap` in `common.json`, not the CMS
+- **Footer link** on every page while the flag (or printable guides,
+  whose pages close the sitemap: [guides.md](guides.md#guide-pages)) is on
+  and the Tenant is not `noindex`. Its label is `footer.sitemap` in `common.json`, not the CMS
   footer menu.
-- **Layout:** one collapsible section (`<details>`) per topic, A–Z. Each
-  section lists its states, then counties A–Z with their cities indented
-  under them. Collapsed sections stay in the HTML, so crawlers see every
-  link. A state without a page is a heading without a link. Cities whose
-  county has no page come last.
+- **Layout:** each topic, A–Z, as a heading over its places, every link
+  visible (no collapsed sections): its states, then counties A–Z with their
+  cities indented under them, as on a topic's own sitemap page. A state
+  without a page is a heading without a link. Cities whose county has no
+  page come last.
 - **Size:** past 2,000 links in a locale (`HTML_SITEMAP_LINK_LIMIT`),
   `/sitemap` lists the topics only, and each topic gets
   `/sitemap/{topic-slug}`. Those pages always exist, but they are only
@@ -693,6 +715,7 @@ sitemap lists all that topic's pages: about 12,000 links in the test.
 | Resolved page | Redis + memory | `landing_page:<tenant>:<locale>:<hash of version and path>` | 1 day; a new version is a new key |
 | Live pages per locale (hub, sitemaps) | Redis + memory | `landing_sitemap:<tenant>:<hash of version>` | 1 day; a new version is a new key |
 | Topic slugs ever used, per locale, with their topic (unknown-path check, old hub slugs) | Redis + memory | `landing_topic_slugs:<tenant>:<hash of version>` | 1 day; a new version is a new key |
+| Topics by taxonomy codes and places by region id, for `/search` titles and canonicals ([seo.md](seo.md)) | Redis + memory | `landing_search_map:<tenant>:<locale>:<hash of version>` | 1 day; a new version is a new key |
 | A topic's live pages in a state, with their paths in a locale (the "other regions" links, read by the CMS when it resolves a page) | Redis + memory, in the CMS | `landing_nearby:<tenant>:<locale>:<hash of version, topic, state>` | 1 day; a new version is a new key |
 | Landing-page search results | Redis | `search_results:…` (shared builder) | 24 h, written by the page (the count job reads them but never writes) |
 | Landing-page map pins | not written (read only, like other pins) | `search_pins:…` | |
@@ -702,6 +725,16 @@ sitemap lists all that topic's pages: about 12,000 links in the test.
 The HTML of a page is not cached by a CDN, because a page served from the CDN
 would skip the Arcjet check. New memory caches need a `MEMORY_CACHE_LIMITS`
 entry ([caching.md](caching.md)).
+
+**When the CMS fails.** The version is asked from the CMS once a minute per
+instance. If that fails, the last known one is used (`withLastKnownVersion`,
+`server/landing-data.ts`; kept in memory and in Redis as
+`landing_version_last:<tenant>` for a day), so every page, sitemap and topic
+list already in Redis keeps working, and the CMS is asked again a minute
+later. A page not in Redis yet still needs the CMS and answers a 500, which
+crawlers retry. This covers an outage of up to about an hour: the app config
+and tenant every page needs are cached for an hour, and once they expire all
+pages fail until the CMS is back.
 
 ## Count job
 

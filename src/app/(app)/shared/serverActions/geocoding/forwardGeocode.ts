@@ -1,56 +1,54 @@
 'use server';
 
-import { geocodingApiClient, getApiHeaders } from '@/lib/api';
-import { GeocodingControllerForwardGeocodeParams } from '@/lib/api/generated/data-contracts';
+import { consumeEndpointLimit, guardAction } from '@/lib/public-endpoint';
+import { withUncachedLimit } from '@/lib/public-endpoint/uncached';
+import { isValidLocale } from '@/payload/i18n/locales';
 import { GeocodeResult } from '@/types/resource';
-import { ONE_DAY, stableHash, withCache } from '@/utilities/withCache';
 
-const GEOCODE_CACHE_TTL = 7 * ONE_DAY;
+import {
+  type ForwardGeocodeOptions,
+  lookUpAddress,
+} from '../../services/geocoding-service';
 
-type GeocodingProvider = 'mapbox' | 'opencage';
+const MAX_ADDRESS_LENGTH = 300;
 
-async function forwardGeocodeOrigin(
-  address: string,
-  options: { locale: string; tenantId: string; provider?: GeocodingProvider },
-): Promise<GeocodeResult[]> {
-  const { locale, tenantId, provider } = options;
-
-  const query: GeocodingControllerForwardGeocodeParams = {
-    address,
-    limit: 5,
-    ...(provider ? { provider } : {}),
-  };
-
-  const response = await geocodingApiClient.geocodingControllerForwardGeocode(
-    query,
-    {
-      headers: await getApiHeaders(tenantId, locale),
-      cache: 'no-store',
-    },
-  );
-
-  return response.data || [];
-}
-
+/**
+ * Place suggestions for the location field. A public endpoint in front of a
+ * paid geocoder (docs/public-endpoint-protection.md). Not sent to Arcjet: it
+ * runs as a person types, so it would use up their per-IP limit. Null when
+ * refused.
+ */
 export async function forwardGeocode(
   address: string,
-  options: { locale: string; tenantId: string; provider?: GeocodingProvider },
-): Promise<GeocodeResult[]> {
-  const { locale, tenantId, provider } = options;
-  const normalizedAddress = address.trim().toLowerCase();
+  options: ForwardGeocodeOptions,
+): Promise<GeocodeResult[] | null> {
+  const { locale, provider, proximity } = options ?? {};
+  if (typeof address !== 'string' || address.length > MAX_ADDRESS_LENGTH) {
+    return [];
+  }
+  if (!address.trim() || !isValidLocale(locale)) return [];
 
-  return (
-    (await withCache(
-      `forward_geocode:${stableHash({
-        // v2: hits carry `region_id` (docs/area-search.md).
-        v: 2,
-        address: normalizedAddress,
-        locale,
-        provider,
-        tenantId,
-      })}`,
-      () => forwardGeocodeOrigin(address, options),
-      { redis: true, memory: false, ttl: GEOCODE_CACHE_TTL },
-    )) ?? []
+  const guard = await guardAction({
+    endpoint: 'geocode',
+    access: 'any-public-page',
+    clientTenantId: options.tenantId,
+  });
+  if (!guard.ok) return null;
+  const { tenantId } = guard;
+
+  return withUncachedLimit<GeocodeResult[] | null>(
+    () => consumeEndpointLimit('geocode', tenantId),
+    (beforeFetch) =>
+      lookUpAddress(
+        address,
+        {
+          locale,
+          tenantId,
+          provider: provider === 'opencage' ? 'opencage' : undefined,
+          proximity: typeof proximity === 'string' ? proximity : undefined,
+        },
+        beforeFetch,
+      ),
+    null,
   );
 }

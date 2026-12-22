@@ -60,14 +60,14 @@ export const LanguageSwitcherPrimitive = ({
       <SelectTrigger
         id={triggerId}
         className={cn(
-          'flex border-input h-full w-auto min-w-36 cursor-pointer items-center gap-1',
+          'border-input h-8 w-auto min-w-36 text-xs font-medium',
           triggerClassName,
         )}
       >
         <div className="flex items-center gap-1 overflow-hidden">
           {showIcon && <LanguagesIcon className="size-4" aria-hidden="true" />}
           <SelectValue placeholder={accessibleLabel}>
-            <span className="text-xs leading-5 font-medium capitalize">
+            <span className="leading-5 capitalize">
               {getLanguageName(value)}
             </span>
           </SelectValue>
@@ -79,9 +79,7 @@ export const LanguageSwitcherPrimitive = ({
 
           return (
             <SelectItem key={locale} value={locale}>
-              <span className="text-xs font-medium capitalize">
-                {languageName}
-              </span>
+              <span className="capitalize">{languageName}</span>
               {` (${locale})`}
             </SelectItem>
           );

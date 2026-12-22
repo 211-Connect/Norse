@@ -147,31 +147,79 @@ const quantile = (sorted: number[], share: number) => {
   return sorted[low] + (sorted[high] - sorted[low]) * (position - low);
 };
 
-export function getPersonExtent(
-  person: [number, number],
-  coordinates: [number, number][],
-): [[number, number], [number, number]] | null {
-  if (coordinates.length === 0) return null;
+type Extent = [[number, number], [number, number]];
 
-  const ranked = coordinates
-    .map((coordinate) => ({
-      coordinate,
-      distance: distanceBetweenCoordsInKm(person, coordinate),
-    }))
-    .sort((a, b) => a.distance - b.distance);
-  const distances = ranked.map(({ distance }) => distance);
+const centreOf = ([[west, south], [east, north]]: Extent): [number, number] => [
+  (west + east) / 2,
+  (south + north) / 2,
+];
+
+const medianOf = (coordinates: [number, number][]): [number, number] => {
+  const median = (axis: 0 | 1) =>
+    quantile(
+      coordinates.map((coordinate) => coordinate[axis]).sort((a, b) => a - b),
+      0.5,
+    );
+
+  return [median(0), median(1)];
+};
+
+const AREA_STRAY_MEDIANS = 3;
+
+const spreadFence = (distances: number[]) => {
   const upper = quantile(distances, 0.75);
-  const fence =
-    upper + OUTLIER_FENCE_IQRS * (upper - quantile(distances, 0.25));
-  const kept = ranked.filter(({ distance }) => distance <= fence);
-  const points = [person, ...kept.map(({ coordinate }) => coordinate)];
-  const lngs = points.map(([lng]) => lng);
-  const lats = points.map(([, lat]) => lat);
+  return upper + OUTLIER_FENCE_IQRS * (upper - quantile(distances, 0.25));
+};
 
-  return [
-    [Math.min(...lngs), Math.min(...lats)],
-    [Math.max(...lngs), Math.max(...lats)],
-  ];
+/** A searched area sets the scale: several far results must not stretch it. */
+const areaFence = (area: Extent) => (distances: number[]) =>
+  Math.max(
+    distanceBetweenCoordsInKm(centreOf(area), area[1]),
+    AREA_STRAY_MEDIANS * quantile(distances, 0.5),
+  );
+
+const withoutStrays = (
+  from: [number, number],
+  coordinates: [number, number][],
+  fenceOf: (distances: number[]) => number,
+) => {
+  const ranked = coordinates.map((coordinate) => ({
+    coordinate,
+    distance: distanceBetweenCoordsInKm(from, coordinate),
+  }));
+  const distances = ranked
+    .map(({ distance }) => distance)
+    .sort((a, b) => a - b);
+  const fence = fenceOf(distances);
+
+  return ranked
+    .filter(({ distance }) => distance <= fence)
+    .map(({ coordinate }) => coordinate);
+};
+
+/**
+ * The box around the top results without far strays, the person when there is
+ * one, and the searched area when there is one. Strays are measured from the
+ * person, else the area's centre, else the middle of the results.
+ */
+export function getPersonExtent(
+  person: [number, number] | null,
+  coordinates: [number, number][],
+  area: Extent | null = null,
+): Extent | null {
+  if (coordinates.length === 0) return area;
+
+  const from = person ?? (area ? centreOf(area) : medianOf(coordinates));
+
+  return bboxOf([
+    ...(person ? [person] : []),
+    ...withoutStrays(
+      from,
+      coordinates,
+      area && !person ? areaFence(area) : spreadFence,
+    ),
+    ...(area ?? []),
+  ]);
 }
 
 export function normalizeServiceArea(
@@ -276,6 +324,7 @@ export const SEARCH_REACH_DASH = [2, 2];
  * subtle like a Region's reach: a dashed, see-through outline, a faint fill.
  */
 export const SEARCH_RADIUS_COLOR = '#eab308';
+export const searchRadiusColor = (_v2: boolean) => SEARCH_RADIUS_COLOR;
 export const SEARCH_RADIUS_FILL_OPACITY = 0.04;
 export const SEARCH_RADIUS_LINE_OPACITY = 0.6;
 

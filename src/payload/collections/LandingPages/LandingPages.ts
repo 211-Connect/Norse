@@ -1,13 +1,13 @@
 import type { CollectionConfig } from 'payload';
 
+import { isPageRegionId } from '@/types/areaSearch';
+
 import {
   superAdminOrSupportAccess,
   superAdminOrSupportOrTenantAccess,
 } from '../Users/access/roles';
 
 import { landingPagesEndpoints } from '../../endpoints/landingPages';
-
-const REGION_ID = /^(state:[A-Z]{2}|county:\d{5}|place:\d{7})$/;
 
 const COMPONENTS = '@/payload/collections/LandingPages/components';
 
@@ -122,7 +122,7 @@ export const LandingPages: CollectionConfig = {
           required: true,
           index: true,
           validate: (value: string | null | undefined) =>
-            (value && REGION_ID.test(value)) ||
+            isPageRegionId(value) ||
             'A state, county or city region id, e.g. county:53053.',
           admin: { readOnly: true },
         },

@@ -63,7 +63,7 @@ export function SortSelect({ isV2 = false }: { isV2?: boolean }) {
         a11yLabel={
           <Label
             htmlFor={SORT_SELECT_TRIGGER_ID}
-            className={cn('text-sm font-medium', isV2 && 'sr-only')}
+            className={cn('shrink-0 text-sm font-medium', isV2 && 'sr-only')}
           >
             {t('sort.label', 'Sort by')}:
           </Label>
@@ -75,7 +75,7 @@ export function SortSelect({ isV2 = false }: { isV2?: boolean }) {
         <SelectTrigger
           id={SORT_SELECT_TRIGGER_ID}
           className={cn(
-            'h-8 bg-white',
+            'h-8 min-w-0',
             isV2
               ? 'border-primary text-primary h-7 w-auto min-w-0 justify-center gap-1 rounded-full bg-white px-2.5 text-xs font-medium [&>svg:last-child]:hidden'
               : 'w-[180px]',
@@ -85,13 +85,13 @@ export function SortSelect({ isV2 = false }: { isV2?: boolean }) {
           {isV2 && (
             <>
               <ArrowUpDown className="size-4" aria-hidden="true" />
-              <span>{t('sort.button', 'Sort')}</span>
+              <span>{t('sort.button', 'Sort')}:</span>
             </>
           )}
           {/* Explicit children: Radix only fills SelectValue from the selected
               item after mount, which leaves the SSR trigger empty. */}
           <SelectValue>
-            <span className={cn(isV2 && 'sr-only')}>
+            <span>
               {t(`${labelKey}.${currentSort}`, sortLabel(currentSort, isV2))}
             </span>
           </SelectValue>

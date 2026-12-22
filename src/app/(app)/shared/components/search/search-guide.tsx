@@ -1,8 +1,10 @@
 'use client';
 
+import { CARD_SURFACE } from '@/app/(app)/shared/components/ui/card';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { ArrowLeft, Loader2, X } from 'lucide-react';
 import {
+  useCallback,
   FormEvent,
   CSSProperties,
   ReactNode,
@@ -12,6 +14,8 @@ import {
   useTransition,
 } from 'react';
 import { useTranslation } from 'react-i18next';
+
+import { focusFirstVisible } from '@/app/(app)/shared/lib/focus-control';
 
 import { BackButton } from '@/app/(app)/features/search/components/answer-back';
 import {
@@ -26,12 +30,13 @@ import {
 import { isV2QueryTooLong } from '@/app/(app)/features/search/v2/query-length';
 import {
   flaggedAtom,
+  AnswersInfo,
   OptionCard,
   NothingFitsCard,
   OtherBox,
-  PICKED,
   PickMark,
   QUESTION_STYLES,
+  QUESTION_TINT,
   resultCount,
   toCardQuestion,
   useAnswerPicks,
@@ -40,6 +45,7 @@ import {
 } from '@/app/(app)/features/search/components/search-follow-up';
 import { useNavigateAiSearch } from '@/app/(app)/features/search/hooks';
 import {
+  canonicalType,
   guideQuestionOf,
   totalOf,
   useAnswerBack,
@@ -58,6 +64,10 @@ import {
   DialogPortal,
   DialogTitle,
 } from '@/app/(app)/shared/components/ui/dialog';
+import {
+  dropOverlayEntry,
+  useCloseOnBack,
+} from '@/app/(app)/shared/lib/overlay-history';
 import { buildSearchLocationPayload } from '@/app/(app)/shared/lib/search-location-meta';
 import {
   QUICK_EXIT_CLASSNAME,
@@ -79,6 +89,7 @@ import {
 import {
   CLEAR_LOCATION_CHANGES,
   isPickedPlace,
+  type PlaceBeforeChange,
 } from '@/app/(app)/features/search/v2/landing';
 import { isEverywhereLocation } from '@/app/(app)/shared/lib/search-utils';
 import {
@@ -91,6 +102,7 @@ import {
 import { useAppConfig } from '../../hooks/use-app-config';
 import { useFlag } from '../../hooks/use-flag';
 import {
+  CHANGE_PLACE_INPUT_ID,
   LOCATION_INPUT_ID,
   SEARCH_DIALOG_ID,
   SEARCH_INPUT_ID,
@@ -109,6 +121,9 @@ import { SearchNeedInput } from './search-need-form';
 const CARD_SCROLL_CLASS = 'overflow-y-auto overscroll-contain scroll-pb-24';
 const CARD_INNER_SCROLL_CLASS = 'overflow-hidden';
 
+const GUIDE_RETURN_FOCUS_SELECTOR =
+  '[data-testid="search-trigger"], [data-testid="results-search-submit"]';
+
 export function GuideShell({
   children,
   dataStep,
@@ -124,6 +139,7 @@ export function GuideShell({
   onEscape?: () => boolean;
   innerScroll?: boolean;
 }) {
+  const { t } = useTranslation('common');
   const [top, setTop] = useState(0);
   useLockPageScroll();
   const setGuideOpen = useSetAtom(searchGuideOpenAtom);
@@ -169,7 +185,15 @@ export function GuideShell({
           (target ?? guide).focus();
           releaseFocusProxy();
         }}
-        onCloseAutoFocus={(event) => event.preventDefault()}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          requestAnimationFrame(() => {
+            const idle =
+              !document.activeElement ||
+              document.activeElement === document.body;
+            if (idle) focusFirstVisible(GUIDE_RETURN_FOCUS_SELECTOR);
+          });
+        }}
         onInteractOutside={(event) => {
           if (keepsGuideOpen(event.target)) event.preventDefault();
         }}
@@ -192,8 +216,10 @@ export function GuideShell({
         >
           <X className="size-5 max-sm:hidden" aria-hidden="true" />
           <ArrowLeft className="size-5 sm:hidden" aria-hidden="true" />
-          <span className="sr-only max-sm:hidden">Close</span>
-          <span className="sm:hidden">Back</span>
+          <span className="sr-only max-sm:hidden">
+            {t('v2_close', 'Close')}
+          </span>
+          <span className="sm:hidden">{t('v2_back', 'Back')}</span>
         </DialogClose>
         <SafeExitLink
           testId="guide-quick-exit"
@@ -246,7 +272,7 @@ function GuideRegion({
   );
 }
 
-export function GuideSkeleton() {
+export function GuideSkeleton({ grid = false }: { grid?: boolean }) {
   const bar = 'rounded-lg bg-gray-200 motion-safe:animate-pulse';
   return (
     <div
@@ -255,10 +281,10 @@ export function GuideSkeleton() {
       data-testid="guide-skeleton"
     >
       <div className={cn(bar, 'h-8 w-3/4')} />
-      <div className="flex flex-col gap-2">
-        <div className={cn(bar, 'h-12 w-full')} />
-        <div className={cn(bar, 'h-12 w-full')} />
-        <div className={cn(bar, 'h-12 w-full')} />
+      <div className={grid ? 'grid grid-cols-2 gap-2' : 'flex flex-col gap-2'}>
+        {Array.from({ length: grid ? 4 : 3 }, (_, i) => (
+          <div key={i} className={cn(bar, 'h-12 w-full')} />
+        ))}
       </div>
     </div>
   );
@@ -282,6 +308,8 @@ export function SearchGuide({
     startTransition,
   });
   const [needError, setNeedError] = useState(false);
+  const closeGuide = useCallback(() => setOpen(false), [setOpen]);
+  useCloseOnBack(true, closeGuide);
 
   useEffect(
     () => () => restoreFocusElement?.focus({ preventScroll: true }),
@@ -308,7 +336,10 @@ export function SearchGuide({
       focusId={
         focusByDefault === 'location' ? LOCATION_INPUT_ID : SEARCH_INPUT_ID
       }
-      onClose={() => setOpen(false)}
+      onClose={() => {
+        setOpen(false);
+        dropOverlayEntry();
+      }}
     >
       <form
         onSubmit={submitNeed}
@@ -332,8 +363,10 @@ export function SearchGuide({
 
 export function SearchGuideFromUrl({
   placement = 'dialog',
+  replacedPlace,
 }: {
   placement?: 'dialog' | 'page';
+  replacedPlace?: PlaceBeforeChange | null;
 } = {}) {
   const onPage = placement === 'page';
   const { t } = useTranslation('common');
@@ -350,7 +383,6 @@ export function SearchGuideFromUrl({
   } = useV2Url();
   const {
     answer: answerWrite,
-    answerToResults: answerToResultsWrite,
     toResults,
     write,
     isPending: isWriting,
@@ -359,10 +391,6 @@ export function SearchGuideFromUrl({
   const writeAnswer: typeof answerWrite = (q, picked, extra, how) => {
     trackQuestionAnswered(q, picked);
     answerWrite(q, picked, extra, how);
-  };
-  const answerToResults: typeof answerToResultsWrite = (q, picked) => {
-    trackQuestionAnswered(q, picked);
-    answerToResultsWrite(q, picked);
   };
   const searchLocation = useAtomValue(searchLocationAtom);
   const searchCoordinates = useAtomValue(searchCoordinatesAtom);
@@ -387,16 +415,23 @@ export function SearchGuideFromUrl({
   const answered = useAnswerCount();
   const { canGoBack, back } = useAnswerBack('guide');
   const v2 = guideQuestionOf(data, answered);
-  const hasLocation = hasSavedLocation({
+  const place = {
+    requireLocation,
     urlLocation: params.get('location'),
     urlCoords: params.get('coords'),
     searchLocation,
     searchCoordinates,
     searchRegion,
-  });
-  const locationDone = hasLocation || asked.includes(LOCATION_STEP);
+  };
+  const hasLocation = hasSavedLocation(place);
+  const locationDone =
+    hasSavedLocation({ ...place, replacedPlace }) ||
+    asked.includes(LOCATION_STEP);
+  const awaitsNewPlace =
+    Boolean(replacedPlace) &&
+    blocksResultsWithoutLocation({ requireLocation, hasLocation });
   const used = answered;
-  const hasQuestions = (data?.clarification.questions.length ?? 0) > 0;
+  const hasGuideQuestion = v2 !== undefined;
   const showLocation =
     placeSaving ||
     (!emergencyQ &&
@@ -405,10 +440,11 @@ export function SearchGuideFromUrl({
         isEmergency: false,
         used,
         onPage,
-        hasQuestions,
+        hasGuideQuestion,
         requireLocation,
       }));
-  const question = v2 && !showLocation ? v2 : undefined;
+  const question =
+    v2 && !showLocation && canonicalType(v2.type) !== 'need' ? v2 : undefined;
   const card = question ? toCardQuestion(question) : undefined;
   const style = card ? QUESTION_STYLES[card.type ?? 'subtle'] : undefined;
   const isPending = isFetching || isWriting;
@@ -436,11 +472,28 @@ export function SearchGuideFromUrl({
     Boolean(question) &&
     question!.none_of_these &&
     question!.options.some((o) => o.parameter === 'needs');
-  const showBar = canSkip || onPage || picks.length > 0;
+  const showBar = picks.length > 0 || (onPage && canSkip);
+  const showMore = question && (hiddenCount > 0 || foldsOther) && (
+    <Button
+      variant="link"
+      type="button"
+      className="h-auto min-h-11 shrink-0 justify-self-start self-start px-1 text-base font-semibold underline max-sm:text-sm"
+      data-testid="show-more-options"
+      onClick={() => setShowAll(true)}
+    >
+      {hiddenCount > 0
+        ? t('v2_show_more_count', {
+            count: hiddenCount,
+            defaultValue: `Show more (${hiddenCount})`,
+          })
+        : t('v2_show_more', 'Show more')}
+    </Button>
+  );
   const nothingFits = nothingFitsOf(v2, needs, notNeeded);
   const finished =
     Boolean(data) &&
     !isPending &&
+    !awaitsNewPlace &&
     (view !== 'none' || (!nothingFits && !showLocation && !question));
   const waiting = (!data && !error) || finished;
 
@@ -459,7 +512,7 @@ export function SearchGuideFromUrl({
 
   const stepKey = showLocation ? LOCATION_STEP : (question?.id ?? 'none');
   useEffect(() => {
-    headingRef.current?.focus({ preventScroll: true });
+    if (!replacedPlace) headingRef.current?.focus({ preventScroll: true });
   }, [stepKey]);
 
   const lastLocation = useRef(searchLocation);
@@ -492,7 +545,8 @@ export function SearchGuideFromUrl({
           currentParams: currentParams.current,
         })
       ) {
-        write(changes);
+        if (everywhere) toResults(changes);
+        else write(changes);
       }
       setPlaceSaving(false);
     }, MIN_PLACE_LOADING_MS);
@@ -522,31 +576,15 @@ export function SearchGuideFromUrl({
     );
   };
   const seeResults = () => {
+    if (awaitsNewPlace) {
+      return document.getElementById(CHANGE_PLACE_INPUT_ID)?.focus();
+    }
     if (blocksResultsWithoutLocation({ requireLocation, hasLocation })) {
       return setLocationError(true);
     }
     if (showLocation) return toResults(skipLocationChanges(asked));
-    if (question && !picks.length && onPage) {
-      setSkipped({ query, id: question.id });
-    }
-    if (onPage) {
-      if (question && picks.length) {
-        return answerToResults(
-          question,
-          picks.map((l) => valueOfLabel(question, l)),
-        );
-      }
-      return toResults();
-    }
-    if (question) {
-      setSkipped(undefined);
-      return writeAnswer(
-        question,
-        picks.map((l) => valueOfLabel(question, l)),
-        { refine: null },
-      );
-    }
-    closeGuide();
+    if (question) setSkipped({ query, id: question.id });
+    return toResults();
   };
   const backToSearch = () => {
     write({
@@ -562,6 +600,7 @@ export function SearchGuideFromUrl({
     setTimeout(() => document.getElementById(SEARCH_INPUT_ID)?.focus(), 0);
   };
   const submitOther = (text: string) => {
+    clear();
     setFlagged((prev) => [...prev, text]);
     const picked = question ? picks.map((l) => valueOfLabel(question, l)) : [];
     const changes = otherChanges(question, params.get('query'), text, {
@@ -653,7 +692,7 @@ export function SearchGuideFromUrl({
           <div className="relative" data-testid="guide-step-body">
             {data && busy && (
               <div className="absolute inset-0 z-10 bg-white">
-                <GuideSkeleton />
+                <GuideSkeleton grid={onPage} />
               </div>
             )}
             <div
@@ -661,7 +700,13 @@ export function SearchGuideFromUrl({
               inert={data && busy ? true : undefined}
             >
               {showLocation && (
-                <div className="flex flex-col gap-3">
+                <div
+                  className={cn(
+                    CARD_SURFACE,
+                    'flex flex-col gap-3 p-3',
+                    QUESTION_TINT,
+                  )}
+                >
                   <div className="flex items-start gap-2">
                     {backButton}
                     <div className="min-w-0 flex-1">
@@ -672,17 +717,6 @@ export function SearchGuideFromUrl({
                       >
                         Where should we look?
                       </h2>
-                      {onPage && (
-                        <p
-                          className="text-muted-foreground text-sm"
-                          data-testid="find-payoff"
-                        >
-                          {t(
-                            'v2_answer_payoff',
-                            'Answering helps us find the best results for you',
-                          )}
-                        </p>
-                      )}
                     </div>
                   </div>
                   {requireLocation && (
@@ -695,6 +729,8 @@ export function SearchGuideFromUrl({
                     anchorList="input"
                     commitAfterLoad
                     rankEverywhere
+                    large={onPage}
+                    excludeEverywhere={requireLocation}
                     className="w-full"
                   />
                   {locationError && (
@@ -710,7 +746,15 @@ export function SearchGuideFromUrl({
               )}
 
               {card && style && question && (
-                <div className="flex flex-col gap-3" aria-busy={isPending}>
+                <div
+                  className={cn(
+                    CARD_SURFACE,
+                    'flex flex-col gap-3 p-3',
+                    QUESTION_TINT,
+                  )}
+                  aria-busy={isPending}
+                  data-testid="guide-question-box"
+                >
                   <div className="flex items-start gap-2">
                     {backButton}
                     <div className="flex min-w-0 flex-1 flex-wrap items-start justify-between gap-x-2">
@@ -723,39 +767,29 @@ export function SearchGuideFromUrl({
                         >
                           {card.text}
                         </h2>
-                        {onPage && (
-                          <p
-                            className="text-muted-foreground text-sm"
-                            data-testid="find-payoff"
-                          >
-                            {t(
-                              'v2_answer_payoff',
-                              'Answering helps us find the best results for you',
-                            )}
-                          </p>
-                        )}
                       </div>
+                      <AnswersInfo key={question.id} answers={card.answers} />
                     </div>
                   </div>
                   <div
                     role="group"
                     aria-labelledby="guide-question"
-                    className="flex flex-col gap-2"
+                    className={
+                      onPage
+                        ? 'grid grid-cols-2 gap-2 [&>:not([data-testid=option-card])]:col-span-2'
+                        : 'flex flex-col gap-2'
+                    }
                   >
                     {shownAnswers.map((option) => {
                       const on = picks.includes(option.label);
                       return (
-                        <OptionCard
-                          key={option.label}
-                          description={option.description}
-                          className={cn(style.button, on && PICKED)}
-                        >
+                        <OptionCard key={option.label} className={style.button}>
                           <button
                             type="button"
                             disabled={isPending}
                             aria-pressed={card.multi ? on : undefined}
                             className={cn(
-                              'group flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-lg bg-transparent py-2 pr-12 pl-4 text-left font-medium disabled:opacity-60',
+                              'group flex min-h-12 w-full grow cursor-pointer items-start gap-3 rounded-lg bg-transparent px-3 py-3 text-left font-medium disabled:opacity-60',
                             )}
                             onClick={() =>
                               card.multi
@@ -771,19 +805,7 @@ export function SearchGuideFromUrl({
                         </OptionCard>
                       );
                     })}
-                    {(hiddenCount > 0 || foldsOther) && (
-                      <Button
-                        variant="link"
-                        type="button"
-                        className="h-auto min-h-11 self-start px-1 text-base font-semibold underline"
-                        data-testid="show-more-options"
-                        onClick={() => setShowAll(true)}
-                      >
-                        {hiddenCount > 0
-                          ? `Show more (${hiddenCount})`
-                          : 'Show more'}
-                      </Button>
-                    )}
+                    {showMore}
                     {question.allow_other && !foldsOther && (
                       <OtherBox
                         key={question.id}
@@ -821,7 +843,7 @@ export function SearchGuideFromUrl({
           className={cn(
             'flex min-h-11 flex-wrap items-center justify-between gap-3',
             onPage
-              ? 'shrink-0 -mx-5 border-t bg-white px-5 pt-3 max-sm:flex-nowrap max-sm:gap-2'
+              ? 'shrink-0 -mx-5 border-t bg-white px-5 pt-3 max-sm:gap-2'
               : 'sticky -bottom-5 z-10 -mx-5 -mb-5 border-t bg-white px-5 py-3 max-sm:flex-nowrap max-sm:gap-2 max-sm:-bottom-[calc(1.25rem+var(--exit-room))] max-sm:-mb-[calc(1.25rem+var(--exit-room))] max-sm:pb-[calc(0.75rem+var(--exit-room))]',
           )}
         >
@@ -829,14 +851,14 @@ export function SearchGuideFromUrl({
             <Button
               type="button"
               disabled={isPending}
-              className="h-auto min-h-11 w-full rounded-lg px-5 text-base font-semibold"
+              className="h-auto min-h-11 flex-1 rounded-lg px-5 text-base font-semibold"
               data-testid="guide-continue"
               onClick={() => answerQuestion(picks)}
             >
               {confirmsPreticks ? t('v2_looks_good', 'Looks good') : 'Continue'}
             </Button>
           )}
-          {(canSkip || onPage) && picks.length === 0 && (
+          {onPage && canSkip && picks.length === 0 && (
             <div className="flex flex-1 items-center gap-2 max-sm:gap-1.5">
               {canSayNone && (
                 <Button
@@ -847,7 +869,7 @@ export function SearchGuideFromUrl({
                   data-testid="guide-none-of-these"
                   onClick={noneOfThese}
                 >
-                  None of these
+                  {t('v2_none_of_these', 'None of these')}
                 </Button>
               )}
               <Button
@@ -857,9 +879,7 @@ export function SearchGuideFromUrl({
                 data-testid="guide-see-results"
                 onClick={seeResults}
               >
-                {!onPage && data
-                  ? `${skipToResults} (${totalOf(data)})`
-                  : skipToResults}
+                {skipToResults}
               </Button>
             </div>
           )}

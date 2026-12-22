@@ -11,13 +11,21 @@ import { lazy } from '@/lib/telemetry/meter';
 /**
  * `concurrency`: in flight per tenant per instance (in memory) → `busy`.
  * `minute`: the tenant's per-minute bucket (Redis) → `rate_limited`.
+ * `landing_minute`: the tenant's per-minute bucket for landing pages asked for
+ * without a session cookie (Redis) → `rate_limited`.
+ * `bot_concurrency`: a bot lane's in flight per instance (in memory) → `busy`.
  * `bot_minute`: a named bot's per-minute bucket (Redis) → `rate_limited`.
  */
-export type LoadShedLimit = 'concurrency' | 'minute' | 'bot_minute';
+export type LoadShedLimit =
+  | 'concurrency'
+  | 'minute'
+  | 'landing_minute'
+  | 'bot_concurrency'
+  | 'bot_minute';
 
 const instruments = lazy((meter) => ({
   shed: meter.createCounter('norse.load_shed', {
-    description: 'Requests answered 429 by a per-tenant load limit',
+    description: 'Requests answered 429 by a load limit',
   }),
 }));
 
@@ -62,7 +70,10 @@ export function reportLoadShed(
           recordCrawlerTraffic({
             tenantId: tenantId ?? UNKNOWN_TENANT_ID,
             crawler: crawler ?? '',
-            outcome: limit === 'concurrency' ? 'busy' : 'rate_limited',
+            outcome:
+              limit === 'concurrency' || limit === 'bot_concurrency'
+                ? 'busy'
+                : 'rate_limited',
             classification: classificationOfCrawler(crawler),
           });
           if (logNow) {

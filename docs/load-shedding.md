@@ -1,4 +1,4 @@
-# Load shedding: per-tenant load limits
+# Load shedding: load limits for people and bots
 
 Bot bursts hit one tenant's site at a time: 150–630 requests a minute for
 2–3 minutes, from a residential proxy that changes IP every few seconds and
@@ -8,25 +8,67 @@ protection can't recognise these clients, and a per-IP limit can't stop
 them, but a limit **per tenant** stops a burst whoever sends it, and other
 tenants keep working normally.
 
-Three limits, all enforced from the moment they are deployed (no observe
-mode). Above either one, the request gets a **429** and a small branded
+Crawlers that say who they are get limits of their own instead, on every
+page and across all tenants (since the VA211 landing pages, which gave
+crawlers 10,880 more pages to fetch).
+
+All limits are enforced from the moment they are deployed (no observe
+mode). Above any of them, the request gets a **429** and a small branded
 "busy" page instead of a render.
 
-| Limit | Default | Where | Counted |
+| Who | In flight, per instance (memory) | Per calendar minute, all instances (Redis) | Pages |
 | --- | --- | --- | --- |
-| Requests in flight per tenant | 20 per instance | HTTP-level hook (`src/lib/load-shed/http-hook.ts`) | in memory, per instance |
-| Requests per tenant per minute | 600 across all instances | proxy (`src/lib/load-shed/minute-limit.ts`) | Redis, fixed calendar minute |
-| Requests per bot per tenant per minute | 600 per bot, 1,200 for all bots together | proxy (same file) | Redis, fixed calendar minute |
+| People and unnamed clients | 20 per tenant | 600 per tenant | directory pages (below) |
+| Clients that send no session cookie and name no bot | none | 60 per tenant | landing pages (below) |
+| Google, Bing and link previews (Facebook, WhatsApp, Slack, …) | 4 for the lane, all tenants | 300 per crawler, all tenants | every page |
+| Every other named bot | 4 for the lane, all tenants | 60 per bot, all tenants | every page |
+
+In flight is counted by an HTTP-level hook (`src/lib/load-shed/http-hook.ts`),
+the minute by the proxy (`src/lib/load-shed/minute-limit.ts`).
+
+### Landing pages
+
+On 21 December 2026 one scraper crawled the landing pages of three tenants in
+turn, 300–760 requests a minute, right after they went live. It looked like
+Chrome on a Mac, changed IP all the time (mostly hosting networks) and never
+sent a cookie back. CPU was at 100% on every instance for two hours. Nothing
+limited it: landing pages had no limit for clients that name no bot, and
+Arcjet timed out under the load and let requests through.
+
+So each tenant has a bucket of its own for landing pages
+(`loadshed:landing:<tenantId>:<minute>`), counting only clients that sent **no
+`session-id` cookie** and name no bot:
+
+- **Pages:** topic hubs (`/{topic}`), landing pages (`/{topic}/{place}`) and
+  the HTML sitemap (`/sitemap`, `/sitemap/{topic}`), with or without a locale
+  prefix (`isLandingPath`). By shape, so an unknown path counts too.
+- **People count once.** Their first answer sets the cookie, and so does this
+  limit's busy page: **Refresh** gets them through, even while the crawl goes
+  on. Other busy pages set no cookie.
+- **Named bots never count here**, even with their lane turned off.
+- It runs in the proxy, before Arcjet and the render, so it holds when Arcjet
+  does not answer.
+
+### Bot lanes
 
 A request whose User-Agent names a bot in the bot catalog
-([bot-policy.md](/docs/bot-policy.md), `botOfUserAgent`) is counted in that
-bot's own bucket for the tenant and in the tenant's all-bots bucket (twice
-the per-bot limit, `LOAD_SHED_BOTS_TOTAL_FACTOR`), **not** in the tenant
-bucket people use. A busy crawler then gets its own 429s without using up
-the minute budget of the people on that site. Bursts that look like Chrome
-are not named and still count in the tenant bucket. The concurrency limit
-is shared by everyone; there the User-Agent only names the bot in the Busy
-counts.
+([bot-policy.md](/docs/bot-policy.md), `botOfUserAgent`) goes to a lane
+(`botLaneOf`, `src/lib/load-shed/bot-lane.ts`) and takes nothing from the
+tenant's limits, so a busy crawler gets its own 429s and can't use up what
+people need. The two lanes are separate so that bots cannot crowd out Google
+and Bing.
+
+- **Denied bots use the shared lane too**: the limits run before bot
+  protection, so they also cap what the 403s cost.
+- **Across tenants:** a crawler gets one budget for the whole deployment,
+  not one per site.
+- **Link previews and AI assistants** fetching a page for a person (Slack,
+  ChatGPT-User, …) are named bots, 60 a minute each. Raise
+  `LOAD_SHED_BOT_MAX_PER_MINUTE` if `rate_limited` shows them often.
+- **Google** reads a 429 as "slow down", but may drop URLs that answer it for
+  more than a day or two. Watch `limit="bot_minute"` and
+  `limit="bot_concurrency"` for `GOOGLE_CRAWLER` in the Crawler traffic widget.
+- Bursts that look like Chrome are not named and count as people.
 
 During the November bursts the concurrency limit absorbs the typical burst
 (150–420 a minute); the per-minute limit only triggers for the largest
@@ -42,7 +84,14 @@ tenant's content):
 | --- | --- | --- |
 | `LOAD_SHED_MAX_CONCURRENT_PER_TENANT` | `20` | turns the concurrency limit off |
 | `LOAD_SHED_MAX_PER_MINUTE_PER_TENANT` | `600` | turns the per-minute limit off |
-| `LOAD_SHED_MAX_PER_MINUTE_PER_BOT` | `600` | named bots count in the tenant bucket again |
+| `LOAD_SHED_LANDING_MAX_PER_MINUTE` | `60` | turns the landing-page limit off |
+| `LOAD_SHED_SEARCH_ENGINE_MAX_CONCURRENT` | `4` | Google and Bing use the tenants' slots |
+| `LOAD_SHED_SEARCH_ENGINE_MAX_PER_MINUTE` | `300` | Google and Bing count in the tenants' buckets |
+| `LOAD_SHED_BOT_MAX_CONCURRENT` | `4` | other named bots use the tenants' slots |
+| `LOAD_SHED_BOT_MAX_PER_MINUTE` | `60` | other named bots count in the tenants' buckets |
+
+`LOAD_SHED_MAX_PER_MINUTE_PER_BOT` (600 per bot per tenant) is gone; a value
+still set is ignored.
 
 Setting a variable to `0` in the DigitalOcean dashboard is the emergency
 off switch; it takes effect on the next deploy/restart. An invalid value
@@ -50,7 +99,7 @@ falls back to the default.
 
 ## Which requests are limited
 
-`GET`/`HEAD` of the pages that build a full directory render, with or
+**People:** `GET`/`HEAD` of the pages that build a full directory render, with or
 without a locale prefix, and the custom base path stripped:
 
 - `/search`, `/search/[id]`, `/details/original/[id]`
@@ -63,26 +112,38 @@ All limited paths share one concurrency bucket per tenant: a slow v2 search
 holds a slot that map pins and `/search` renders also draw from. A shed v2
 search shows the error card with its retry button and hotline.
 
-Everything else (home, topics, static assets, other API routes, server
-actions) is not limited. Matching: `loadShedRouteOf` in
+Landing pages have their own per-minute limit for clients without a session
+cookie ([above](#landing-pages)) and no concurrency limit for people.
+
+Everything else (home, topics, guides, static assets, other API routes, server
+actions) is not limited for people. Matching: `loadShedRouteOf` in
 `src/lib/load-shed/config.ts`.
+
+**Named bots:** `GET`/`HEAD` of every page (landing pages, hubs, guides, home,
+`/sitemap`, …) and the two APIs above. Never `robots.txt`, the XML sitemaps,
+`/_next`, images, fonts, any other path ending in a file name, `/admin` or
+other API routes (`/api/health`): a 429 on `robots.txt` makes Google stop
+crawling the whole site. Matching: `botRouteOf`.
 
 ## Architecture
 
 ```
 request ──▶ http.Server 'request' event
             │  installLoadShedHook (from register(), app/all roles only)
-            │  key = tenant id from the registry, else "host:<host>"
-            │  in flight ≥ 20? ──yes──▶ 429 busy page (Next.js never sees it)
+            │  named bot (User-Agent)? key = its lane, ≥ 4 in flight
+            │  else: key = tenant id from the registry, else "host:<host>", ≥ 20
+            │  over? ──yes──▶ 429 busy page (Next.js never sees it)
             │  take a slot, release on res 'close'
             ▼
           Next.js ──▶ proxy.ts
             │  tenant basic config (CMS) → tenantId, name
             │  rememberTenant(host, …)
-            │  limited page? named bot (User-Agent)?
-            │    no:  INCR loadshed:<tenantId>:<minute>            > 600   ──▶ 429
-            │    yes: INCR loadshed:<tenantId>:bot:<label>:<minute> > 600  ──▶ 429
-            │         INCR loadshed:<tenantId>:bots:<minute>        > 1200 ──▶ 429
+            │  named bot, any page:
+            │         INCR loadshed:bot:<label>:<minute>     > 300 or 60 ──▶ 429
+            │  else, landing page and no session cookie:
+            │         INCR loadshed:landing:<tenantId>:<minute>  > 60        ──▶ 429
+            │  else, limited page:
+            │         INCR loadshed:<tenantId>:<minute>      > 600       ──▶ 429
             ▼
           page render (Arcjet, data, …)
 ```
@@ -112,15 +173,13 @@ after a restart, the hook keys it by host and the busy page is generic.
 ### Redis counter
 
 - Keys `loadshed:<tenantId>:<epochMinute>` (people and unnamed clients),
-  `loadshed:<tenantId>:bot:<label>:<epochMinute>` and
-  `loadshed:<tenantId>:bots:<epochMinute>`; `INCR` and `EXPIRE 70` in one
-  `MULTI` each (`cacheService.incrementInWindow`). A named bot costs two
-  Redis calls, one after the other (`createMinuteLimitDecider`): its own
-  bucket first, and the all-bots bucket only while it is under its own
-  limit, so one bot over its limit can't use up the others' share.
+  `loadshed:landing:<tenantId>:<epochMinute>` (landing pages) and
+  `loadshed:bot:<label>:<epochMinute>` (a named bot, all tenants); `INCR` and
+  `EXPIRE 70` in one `MULTI` (`cacheService.incrementInWindow`), one call per
+  request.
 - **Fails open**: no Redis, an error or an answer slower than 50 ms
   (`LOAD_SHED_REDIS_TIMEOUT_MS`) lets the request through.
-- Once a tenant is over its limit, the instance remembers it until the
+- Once a tenant or bot is over its limit, the instance remembers it until the
   minute ends and stops asking Redis, so a burst costs one Redis call per
   instance per minute after the limit.
 
@@ -139,8 +198,13 @@ after a restart, the hook keys it by host and the busy page is generic.
 
 - Metrics (see [observability.md](/docs/observability.md)):
   `norse_load_shed_total{limit, tenant}` (`limit` is `concurrency`,
-  `minute` or `bot_minute`) and the gauge
-  `norse_load_shed_in_flight{tenant}`.
+  `minute`, `landing_minute`, `bot_concurrency` or `bot_minute`) and the gauges
+  `norse_load_shed_in_flight{tenant}` and
+  `norse_load_shed_bots_in_flight{lane}` (`search_engine` or `bot`).
+- Which bot was refused, when and on which tenant:
+  `norse_requests_total{crawler, tenant, host, outcome}`, with `outcome`
+  `busy` or `rate_limited`
+  ([observability.md](/docs/observability.md#who-requests-what)).
 - Logs: one `load_shed` warn per tenant per limit per minute, with
   `shedSinceLastLog` and the last `crawler` (not one line per request).
 - Analytics ([blocked-traffic-analytics.md](/docs/blocked-traffic-analytics.md)):
@@ -153,10 +217,15 @@ after a restart, the hook keys it by host and the busy page is generic.
 - No "people first" lane yet: during a burst, people on the same tenant get
   the busy page too, for the minute or seconds the burst lasts. Planned as a
   follow-up (signed visitor cookie with reserved slots).
-- No exemption for search engines: neither the hook nor the proxy can verify
-  Googlebot without Arcjet, and a client can claim a bot's User-Agent to
-  move into that bot's bucket (it is then limited at 600 a minute there). A verified crawler hitting a busy page sees a
-  429 with `Retry-After`, which search engines treat as temporary.
+- Guides are not limited for people or for clients that look like a browser.
+- The landing-page limit only asks whether a `session-id` cookie was sent, not
+  whether we issued it: a scraper that keeps cookies or makes one up is not
+  limited there. Planned with the signed visitor cookie.
+- The lanes trust the User-Agent: neither the hook nor the proxy can verify
+  Googlebot without Arcjet. A client claiming to be Googlebot can use up
+  Google's lane, but never more than that lane.
+- One bot can hold all the shared lane's slots on an instance for a moment;
+  its minute limit ends that.
 - The busy page is in English only.
 
 ## Tests
@@ -165,5 +234,5 @@ after a restart, the hook keys it by host and the busy page is generic.
 (including fail-open on a slow or failing Redis), the registry, the busy
 page (escaping, unsafe logo URLs and colours) and the HTTP handler
 (slot release on `close`, plain-text 429 for RSC and the pins API, the bot
-named for Busy counts). `tests/bot-policy.test.ts`: the per-bot and all-bots
-buckets (`createMinuteLimitDecider`).
+lanes, the bot named for Busy counts). `tests/bot-policy.test.ts`: the per-bot
+and landing-page minute buckets (`createMinuteLimitDecider`).

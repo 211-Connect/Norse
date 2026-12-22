@@ -1,6 +1,4 @@
 export const API_URL = process.env.API_URL;
-export const MAPBOX_API_KEY = process.env.NEXT_PUBLIC_MAPBOX_API_KEY;
-export const MAPBOX_STYLE_URL = process.env.NEXT_PUBLIC_MAPBOX_STYLE_URL;
 export const MAPLIBRE_STYLE_URL = process.env.NEXT_PUBLIC_MAPLIBRE_STYLE_URL;
 
 export const FAVORITES_LIST_ENDPOINT = 'favorite-list';
@@ -31,14 +29,17 @@ export const USER_PREF_FONT_SIZE = 'user-pref-font-size';
 // Accessibility IDs
 export const HEADER_ID = 'app-header';
 export const SEARCH_STUCK_ATTRIBUTE = 'data-search-stuck';
-export const PHONE_COMPACT_HEADER_PX = 39;
-export const SEARCH_STICKY_BAR_PX = 48;
+export const QUESTION_PINNED_ATTRIBUTE = 'data-question-pinned';
+export const PHONE_LOGO_BAR_STAYS = false;
+export const MAP_TAP_THROUGH_EVENT = 'map-tap-through';
 export const HEADER_DESKTOP_ID = 'app-header-desktop';
 export const HEADER_MOBILE_ID = 'app-header-mobile';
 export const MAIN_CONTENT_ID = 'main-content';
 export const SEARCH_DIALOG_ID = 'search-dialog';
 export const SEARCH_INPUT_ID = 'search-input';
+export const CHANGE_PLACE_INPUT_ID = 'landing-location-input';
 export const LOCATION_INPUT_ID = 'location-input';
+export const RESULTS_PLACE_INPUT_ID = 'results-place-input';
 
 export const NEW_TAB_WARNING = ' (opens in a new tab)';
 

@@ -6,7 +6,10 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import { EmergencyPhone } from '../src/app/(app)/features/search/components/emergency-phone';
 import { preselectedLabels } from '../src/app/(app)/features/search/v2/question-types';
-import { isUrgentQuestion } from '../src/app/(app)/features/search/v2/v2-contract';
+import {
+  isUrgentQuestion,
+  questionSlotOf,
+} from '../src/app/(app)/features/search/v2/v2-contract';
 import { appConfigContext } from '../src/app/(app)/shared/context/app-config-context';
 
 const read = (path: string) => readFileSync(path, 'utf8');
@@ -38,26 +41,17 @@ test('B1: the results panel shows one phone icon; the 911/988 chips show only wh
   const phone = read(`${APP}features/search/components/emergency-phone.tsx`);
   assert.match(phone, /group-has-\[textarea:focus\]\/bar:hidden/);
   const box = read(`${APP}shared/components/search/search-inline-box.tsx`);
-  assert.match(box, /group-has-\[textarea:focus\]\/bar:visible/);
+  assert.match(box, /group-has-\[textarea:focus\]\/bar:block/);
 });
 
-test('B3: orange only marks the crisis question (Lucas 12-11, F19)', () => {
+test('B3: the soft crisis question has a soft red outline and no orange (Lucas 12-16, C2)', () => {
   for (const file of [
     'features/search/components/search-follow-up.tsx',
     'shared/components/search/search-guide.tsx',
+    'features/search/components/emergency-box.tsx',
   ]) {
     assert.doesNotMatch(read(`${APP}${file}`), /orange/, file);
   }
-  const box = read(`${APP}features/search/components/emergency-box.tsx`);
-  const crisisPrompt = box.slice(
-    box.indexOf('data-testid="crisis-prompt"') - 300,
-    box.indexOf('data-testid="crisis-prompt"'),
-  );
-  assert.match(crisisPrompt, /border-orange-600 bg-orange-50/);
-  assert.doesNotMatch(
-    box.slice(box.indexOf('data-testid="search-emergency"') - 400),
-    /orange/,
-  );
 });
 
 test('B4/B5: only emergency and urgency questions are urgent; need questions stay beside', () => {
@@ -68,14 +62,23 @@ test('B4/B5: only emergency and urgency questions are urgent; need questions sta
   assert.equal(isUrgentQuestion({ type: undefined as never }), false);
 });
 
-test('B4: the results column renders the urgent slot; the side panel the rest', () => {
+test('B4: a computer renders every question in the results column, a phone in the panel', () => {
   const results = read(
     `${APP}features/search/components/render-results-v2.tsx`,
   );
   assert.match(results, /<SearchRefineQuestion slot="above" \/>/);
   const card = read(`${APP}features/search/components/search-follow-up.tsx`);
   assert.match(card, /const blocking = [^;]*goesAboveResults\(v2,/);
-  assert.match(card, /const current = questionSlotOf\(\{/);
+  assert.match(card, /questionSlotOf\(wide, view === 'high'\)/);
+});
+
+test('F2: a question sits in the results column on a computer, in the panel on a phone, and under the crisis card on both', () => {
+  assert.equal(questionSlotOf(true, false), 'above');
+  assert.equal(questionSlotOf(false, false), 'side');
+  assert.equal(questionSlotOf(undefined, false), undefined);
+  assert.equal(questionSlotOf(true, true), 'above');
+  assert.equal(questionSlotOf(false, true), 'above');
+  assert.equal(questionSlotOf(undefined, true), 'above');
 });
 
 test('B6: /find has no Skip question and keeps no skipped list in memory', () => {
@@ -91,7 +94,7 @@ test('B7/B8: no pick-all hint, chevron, back arrow, counts or add-more line', ()
     const src = read(`${APP}${file}`);
     assert.doesNotMatch(
       src,
-      /Pick all that fit|ChevronDown|ChevronLeft|<OptionCount|refine-back|guide-back"|Add more about your situation/,
+      /Pick all that fit|ChevronLeft|<OptionCount|refine-back|guide-back"|Add more about your situation/,
       file,
     );
   }

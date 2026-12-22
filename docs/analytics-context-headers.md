@@ -23,7 +23,8 @@ ignored.
 A header with no value is left out; Norse-API stores `null`.
 
 They go on `GET /search` (v1) and `GET /resource/:id` (and by original id),
-next to the `nav-from` headers (docs/nav-from.md). Not on batch resource
+next to the `nav-from` headers (docs/nav-from.md: `x-search-id`, `x-rank`, and
+on a resource page view `x-entry`). Not on batch resource
 calls (favourites, printable directories), which are not resource opens.
 
 ## Encoding of `x-utm-source`
@@ -113,6 +114,10 @@ point.
   through only when it is two numbers (it is user-controlled; Norse-API
   checks the range and rounds again) and sends it only on `GET /search`,
   never on resource calls and never in the cache key.
+- **Cache hits.** A search served from Norse's cache makes no Norse-API search
+  call, so the cookie goes in the cache-hit `search` event as
+  `userCoordinates` instead (`analyticsVisitorContext`, same format check;
+  `docs/analytics-events.md`, ISS-3169).
 
 ## Tests
 

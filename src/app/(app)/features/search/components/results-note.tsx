@@ -28,7 +28,7 @@ export function ResultsNoteView({
         line={note.line}
         savedPlace={savedPlace}
         onChange={onChange}
-        className={RESULTS_NOTE_BOX}
+        className={note.line.kind === 'offer' ? RESULTS_NOTE_BOX : undefined}
       />
     );
   }

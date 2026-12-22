@@ -1,3 +1,9 @@
+import {
+  RESERVED_TOPIC_SLUGS,
+  SLUG_PATTERN,
+} from '../../app/(app)/features/landing-pages/lib/slugs';
+import { localeSet } from '../../payload/i18n/locales';
+
 /**
  * Per-tenant load limits (docs/load-shedding.md). Pure: no Node or Next
  * imports, so the proxy, the HTTP hook and tests can all load it.
@@ -5,13 +11,11 @@
 
 export const LOAD_SHED_DEFAULT_MAX_CONCURRENT_PER_TENANT = 20;
 export const LOAD_SHED_DEFAULT_MAX_PER_MINUTE_PER_TENANT = 600;
-export const LOAD_SHED_DEFAULT_MAX_PER_MINUTE_PER_BOT = 600;
-/**
- * All bot buckets of one tenant together may take this many times the
- * per-bot limit: the bot is read from the User-Agent, which can be faked,
- * so a scraper rotating bot names can't multiply its budget.
- */
-export const LOAD_SHED_BOTS_TOTAL_FACTOR = 2;
+export const LOAD_SHED_DEFAULT_LANDING_MAX_PER_MINUTE = 60;
+export const LOAD_SHED_DEFAULT_SEARCH_ENGINE_MAX_CONCURRENT = 4;
+export const LOAD_SHED_DEFAULT_SEARCH_ENGINE_MAX_PER_MINUTE = 300;
+export const LOAD_SHED_DEFAULT_BOT_MAX_CONCURRENT = 4;
+export const LOAD_SHED_DEFAULT_BOT_MAX_PER_MINUTE = 60;
 /** Sent as `Retry-After` with every 429. */
 export const LOAD_SHED_RETRY_AFTER_SECONDS = 30;
 /** A Redis answer slower than this is treated as no answer (fail open). */
@@ -30,17 +34,32 @@ export function parseLimit(
   return Number.isInteger(limit) && limit >= 0 ? limit : fallback;
 }
 
+/**
+ * Named bots never use the tenants' limits, they have lanes of their own:
+ * Google, Bing and link previews in one, every other named bot in the other, so neither can
+ * use up the other's slots.
+ */
+export type BotLane = 'search_engine' | 'bot';
+
+export interface BotLaneLimits {
+  /** Requests in flight for the whole lane per instance, all tenants; 0 = off. */
+  maxConcurrent: number;
+  /** Requests per bot per calendar minute, all tenants and instances; 0 = off. */
+  maxPerMinute: number;
+}
+
 export interface LoadShedLimits {
   /** Requests in flight per tenant per instance; 0 = off. */
   maxConcurrentPerTenant: number;
   /** Requests per tenant per calendar minute, across instances; 0 = off. */
   maxPerMinutePerTenant: number;
   /**
-   * Requests per named bot per tenant per minute, across instances. A bot's
-   * requests count here instead of in the tenant's bucket. 0 = no bot
-   * buckets: bots count in the tenant's bucket like everyone else.
+   * Landing-page requests per tenant per calendar minute, across instances,
+   * from clients that sent no session cookie and name no bot; 0 = off.
    */
-  maxPerMinutePerBot: number;
+  landingMaxPerMinute: number;
+  /** With a lane limit off, its bots count in the tenant's like everyone. */
+  botLanes: Record<BotLane, BotLaneLimits>;
 }
 
 export function readLoadShedLimits(
@@ -55,10 +74,32 @@ export function readLoadShedLimits(
       env.LOAD_SHED_MAX_PER_MINUTE_PER_TENANT,
       LOAD_SHED_DEFAULT_MAX_PER_MINUTE_PER_TENANT,
     ),
-    maxPerMinutePerBot: parseLimit(
-      env.LOAD_SHED_MAX_PER_MINUTE_PER_BOT,
-      LOAD_SHED_DEFAULT_MAX_PER_MINUTE_PER_BOT,
+    landingMaxPerMinute: parseLimit(
+      env.LOAD_SHED_LANDING_MAX_PER_MINUTE,
+      LOAD_SHED_DEFAULT_LANDING_MAX_PER_MINUTE,
     ),
+    botLanes: {
+      search_engine: {
+        maxConcurrent: parseLimit(
+          env.LOAD_SHED_SEARCH_ENGINE_MAX_CONCURRENT,
+          LOAD_SHED_DEFAULT_SEARCH_ENGINE_MAX_CONCURRENT,
+        ),
+        maxPerMinute: parseLimit(
+          env.LOAD_SHED_SEARCH_ENGINE_MAX_PER_MINUTE,
+          LOAD_SHED_DEFAULT_SEARCH_ENGINE_MAX_PER_MINUTE,
+        ),
+      },
+      bot: {
+        maxConcurrent: parseLimit(
+          env.LOAD_SHED_BOT_MAX_CONCURRENT,
+          LOAD_SHED_DEFAULT_BOT_MAX_CONCURRENT,
+        ),
+        maxPerMinute: parseLimit(
+          env.LOAD_SHED_BOT_MAX_PER_MINUTE,
+          LOAD_SHED_DEFAULT_BOT_MAX_PER_MINUTE,
+        ),
+      },
+    },
   };
 }
 
@@ -76,7 +117,7 @@ const LIMITED_PAGE = new RegExp(
 
 export const LOAD_SHED_API_PATHS = ['/api/search-pins', '/api/v2-search'];
 
-function stripBasePath(pathname: string, basePath: string): string {
+export function stripBasePath(pathname: string, basePath: string): string {
   if (!basePath) return pathname;
   if (pathname === basePath) return '/';
   return pathname.startsWith(`${basePath}/`)
@@ -105,6 +146,55 @@ export function loadShedRouteOf(
   // `/api/search` would otherwise read as locale `api` + `/search`.
   if (path.startsWith('/api/') || path.startsWith('/_next/')) return null;
   return LIMITED_PAGE.test(path) ? 'page' : null;
+}
+
+/**
+ * A page a landing-page crawl fetches, with or without a locale prefix: a
+ * topic hub (`/{topic}`), a landing page (`/{topic}/{place}`), or the HTML
+ * sitemap (`/sitemap`, `/sitemap/{topic}`). Shape only: an unknown path of
+ * that shape counts too, though it is a 404.
+ */
+export function isLandingPath(
+  pathname: string,
+  basePath: string = normalizedBasePath(),
+): boolean {
+  const segments = stripBasePath(pathname, basePath).split('/').filter(Boolean);
+  if (localeSet.has(segments[0])) segments.shift();
+  if (segments.length < 1 || segments.length > 2) return false;
+  if (segments[0] !== 'sitemap' && RESERVED_TOPIC_SLUGS.has(segments[0])) {
+    return false;
+  }
+  return segments.every((segment) => SLUG_PATTERN.test(segment));
+}
+
+/**
+ * Never limited for bots: the CMS and API routes (health checks, sign-in),
+ * build assets a crawler needs to render a page, and robots.txt and the
+ * sitemaps (a 429 on robots.txt makes Google stop crawling the site).
+ */
+const BOT_EXEMPT = /^\/(?:admin|api|_next|images|fonts|sitemaps)(?:\/|$)/;
+
+/**
+ * The last segment has a dot (`/robots.txt`). Not a regex: it runs on every
+ * request, and one for this takes quadratic time on a long run of dots.
+ */
+function isFilePath(path: string): boolean {
+  return path.lastIndexOf('.') > path.lastIndexOf('/');
+}
+
+/**
+ * Which route a named bot's request is limited as, or null when it is not:
+ * every page, not only the ones limited for people (`loadShedRouteOf`), so
+ * new page types are covered without being listed here.
+ */
+export function botRouteOf(
+  pathname: string,
+  basePath: string = normalizedBasePath(),
+): LoadShedRoute | null {
+  const limited = loadShedRouteOf(pathname, basePath);
+  if (limited) return limited;
+  const path = stripBasePath(pathname, basePath);
+  return BOT_EXEMPT.test(path) || isFilePath(path) ? null : 'page';
 }
 
 /** Only reads are limited; a POST (server action) is left alone. */

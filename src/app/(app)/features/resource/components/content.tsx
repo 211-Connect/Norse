@@ -3,7 +3,7 @@
 import { useCallback } from 'react';
 
 import { cn } from '@/app/(app)/shared/lib/utils';
-import { getResource } from '@/app/(app)/shared/services/resource-service';
+import { loadResourceForPrint } from '@/app/(app)/shared/serverActions/resources/loadResources';
 import { fontSans } from '@/app/(app)/shared/styles/fonts';
 import { resourcesToPrintableDirectory } from '@/app/(app)/shared/utils/printable-directory-transformers';
 import { AppConfig } from '@/types/appConfig';
@@ -32,7 +32,7 @@ export const ResourcePageContent = ({
 
   const loadPrintableDirectoryData = useCallback(
     async (printLocale: string) => {
-      const freshResource = await getResource(
+      const freshResource = await loadResourceForPrint(
         resource.id,
         printLocale,
         tenantId,

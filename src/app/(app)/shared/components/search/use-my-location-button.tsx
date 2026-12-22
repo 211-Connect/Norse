@@ -11,7 +11,7 @@ import { createLogger } from '@/lib/logger';
 import { useAppConfig } from '../../hooks/use-app-config';
 import { useGeocodingAdapter } from '../../hooks/use-geocoding-adapter';
 import { setLocationCookies } from '../../lib/location-cookies';
-import { startingDistance } from '../../lib/search-distance-preference';
+import { pointSearchState } from '../../lib/point-search-state';
 import { MapService } from '../../services/map-service';
 import { deviceAtom } from '../../store/device';
 import { searchAtom } from '../../store/search';
@@ -36,7 +36,6 @@ export function UseMyLocationButton({ className }: { className?: string }) {
       const lng = position.coords.longitude;
 
       if (!adapter) return;
-
       const promise = MapService.reverseGeocode(`${lng},${lat}`, {
         locale: i18n.language,
         adapter,
@@ -50,24 +49,9 @@ export function UseMyLocationButton({ className }: { className?: string }) {
           if (location) {
             setLocationCookies(location.address, location);
 
-            setSearch((prev) => ({
-              ...prev,
-              searchLocationGeocode: location,
-              searchLocation: location.address,
-              searchCoordinates: location.coordinates,
-              // Seed prevSearchLocation so useLocations fetches the address
-              // and the Autocomplete block UX can activate on the result.
-              prevSearchLocation: location.address,
-              searchLocationValidationError: '',
-              // A reverse-geocoded address is a point: radius search.
-              searchRegion: '',
-              ...(prev.searchRegion && {
-                searchDistance: startingDistance(
-                  '',
-                  appConfig.search.defaultRadius,
-                ),
-              }),
-            }));
+            setSearch((prev) =>
+              pointSearchState(prev, location, appConfig.search.defaultRadius),
+            );
 
             return 'Successfully fetched your location';
           } else {
@@ -108,6 +92,7 @@ export function UseMyLocationButton({ className }: { className?: string }) {
   return (
     <Button
       onClick={getUserLocation}
+      disabled={!adapter}
       onMouseDown={(event) => event.preventDefault()}
       data-dismiss-keep
       className={cn(
