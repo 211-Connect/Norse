@@ -28,7 +28,7 @@ export function NeedBox({
 }: {
   inputId: string;
   value: string;
-  onChange: (value: string) => void;
+  onChange: (value: string, pickedOrganizationId?: string) => void;
   rows?: number;
   placeholder: string;
   autoFocus?: boolean;

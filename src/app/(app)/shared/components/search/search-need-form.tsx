@@ -28,13 +28,13 @@ export function SearchNeedInput({
   const loading = busy || isPending;
   const track = useTrackV2Search();
 
-  const onChange = (value: string) => {
+  const onChange = (value: string, pickedId?: string) => {
     notifyChange?.();
     setSearch((prev) => ({
       ...prev,
       query: value,
       queryType: 'text',
-      organizationId: organizationIdAfterText(prev, value),
+      organizationId: organizationIdAfterText(prev, value, pickedId),
       href: '',
       target: '',
       searchTerm: value,

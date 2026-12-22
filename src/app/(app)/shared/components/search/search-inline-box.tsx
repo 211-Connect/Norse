@@ -283,14 +283,14 @@ export function SearchInlineBox({
   const setCleared = useSetAtom(searchClearedAtom);
   const cardHost = useAtomValue(locationCardHostAtom);
 
-  const onChange = (value: string) => {
+  const onChange = (value: string, pickedId?: string) => {
     if (!value.trim()) setCleared(true);
     setSearchOpened(true);
     setSearch((prev) => ({
       ...prev,
       query: value,
       queryType: 'text',
-      organizationId: organizationIdAfterText(prev, value),
+      organizationId: organizationIdAfterText(prev, value, pickedId),
       href: '',
       target: '',
       searchTerm: value,

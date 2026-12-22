@@ -50,3 +50,16 @@ test('the agency goes only when the search text changes', () => {
   assert.equal(organizationIdAfterText(picked, 'food'), '');
   assert.equal(organizationIdAfterText(picked, ''), '');
 });
+
+test('a picked suggestion sets its own agency, whatever the text was', () => {
+  assert.equal(
+    organizationIdAfterText(DEFAULT_SEARCH_STATE, 'Harvest', 'agency-id'),
+    'agency-id',
+  );
+  const picked = {
+    ...DEFAULT_SEARCH_STATE,
+    searchTerm: 'Harvest',
+    organizationId: 'agency-id',
+  };
+  assert.equal(organizationIdAfterText(picked, 'Harvest', ''), '');
+});

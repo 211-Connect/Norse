@@ -41,8 +41,12 @@ export const userCoordinatesAtom = atom([] as number[]);
 // Currently searched term (This is the visible value in the input)
 export const searchTermAtom = atom((get) => get(searchAtom).searchTerm);
 
-export function organizationIdAfterText(search: SearchState, text: string) {
-  return text === search.searchTerm ? search.organizationId : '';
+export function organizationIdAfterText(
+  search: SearchState,
+  text: string,
+  pickedId?: string,
+) {
+  return pickedId ?? (text === search.searchTerm ? search.organizationId : '');
 }
 
 // The below values are used specifically for the query parameters and are separate from the search term
