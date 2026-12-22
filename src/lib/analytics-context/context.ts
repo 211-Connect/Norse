@@ -131,9 +131,10 @@ export function readAnalyticsRequestContext(
   return {
     surface:
       headers.get(SURFACE_REQUEST_HEADER) === 'widget' ? 'widget' : 'website',
-    utmSource: decodeHeaderValue(
-      headers.get(UTM_SOURCE_REQUEST_HEADER),
-    )?.slice(0, UTM_SOURCE_MAX_LENGTH),
+    utmSource: decodeHeaderValue(headers.get(UTM_SOURCE_REQUEST_HEADER))?.slice(
+      0,
+      UTM_SOURCE_MAX_LENGTH,
+    ),
     referrerHost: referrer
       ? referrerHostOf(`https://${referrer}`, '')
       : undefined,

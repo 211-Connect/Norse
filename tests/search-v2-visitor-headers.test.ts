@@ -141,8 +141,7 @@ test('a search id replayed by a shared cache is dropped', async () => {
 });
 
 test('the refinement type follows what changed', () => {
-  const of = (after: string) =>
-    v2RefinementOf('query=food&distance=5', after);
+  const of = (after: string) => v2RefinementOf('query=food&distance=5', after);
   assert.equal(of('query=food&distance=5&page=2'), 'next_page');
   assert.equal(of('query=food&distance=25'), 'widened_distance');
   assert.equal(of('query=food&distance=5&sort=name'), 'refine');
