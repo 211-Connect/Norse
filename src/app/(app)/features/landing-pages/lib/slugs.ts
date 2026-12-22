@@ -6,6 +6,7 @@
  * locale; place slugs are not (place names are proper nouns).
  */
 
+import { withOptionalTrailingSlash } from '@/app/(app)/shared/lib/utils';
 import { locales } from '@/payload/i18n/locales';
 
 /** A topic slug equal to a locale code would read as a locale prefix. */
@@ -225,11 +226,16 @@ export function landingPath(topicSlug: string, placeSlugValue: string): string {
   return `${topicSlug}/${placeSlugValue}`;
 }
 
-/** The URL path for a locale: no prefix on the tenant's default locale. */
+/**
+ * The URL path for a locale: no prefix on the tenant's default locale, and a
+ * trailing slash on a deployment that serves its pages with one (MBOA).
+ */
 export function localizedLandingHref(
   path: string,
   locale: string,
   defaultLocale: string,
 ): string {
-  return locale === defaultLocale ? `/${path}` : `/${locale}/${path}`;
+  return withOptionalTrailingSlash(
+    locale === defaultLocale ? `/${path}` : `/${locale}/${path}`,
+  );
 }

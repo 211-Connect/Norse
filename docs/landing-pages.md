@@ -234,6 +234,11 @@ from that list.
 - Locale handling is the usual `next-i18n-router` behaviour
   ([locale-routing.md](locale-routing.md)).
 
+On a deployment that serves its pages with a trailing slash
+(`NEXT_PUBLIC_WITH_TRAILING_SLASHES`, MBOA), every landing address has one:
+links, redirects, canonical, hreflang, breadcrumbs and sitemaps
+(`localizedLandingHref`). The `.xml` files never do.
+
 ## Data model (Payload, Postgres)
 
 Every collection is scoped to one Resource Directory.
