@@ -136,6 +136,58 @@ for (const { name, oldKind, before, after } of pairs) {
   });
 }
 
+const DANGER = 0;
+const SOFT_DANGER = 1;
+const URGENCY = 2;
+const START_FIRST = 4;
+const AREA_FIRST = 10;
+const AREA_LATER = 11;
+const BROADEN = 12;
+
+const readOne = (index: number, over: Record<string, unknown> = {}) =>
+  v2BodyOf({
+    ...answer,
+    notices: [],
+    questions: [{ ...answer.questions[index], ...over }],
+  })!;
+
+const placeOf = (index: number, inCrisis = false) =>
+  goesAboveResults(readOne(index).clarification.questions[0], inCrisis)
+    ? 'before the results'
+    : 'beside the results';
+
+const crisisOf = (index: number) =>
+  crisisViewOf(emergencyQuestionOf(readOne(index)), null, null);
+
+test('emergency level 1 is the red card, level 2 the Yes/No line', () => {
+  assert.equal(crisisOf(DANGER), 'high');
+  assert.equal(crisisOf(SOFT_DANGER), 'medium');
+});
+
+test('narrow level 2 goes before the results', () => {
+  assert.equal(placeOf(START_FIRST), 'before the results');
+  assert.equal(placeOf(AREA_FIRST), 'before the results');
+});
+
+test('narrow level 3, urgency and broaden go beside the results', () => {
+  for (const index of [AREA_LATER, URGENCY, BROADEN]) {
+    assert.equal(placeOf(index), 'beside the results');
+  }
+});
+
+test('during a danger sign no other question goes before the results', () => {
+  for (const index of [START_FIRST, AREA_FIRST, AREA_LATER, URGENCY, BROADEN]) {
+    assert.equal(placeOf(index, true), 'beside the results');
+  }
+});
+
+test('the reader ignores a type and a placement in the new answer', () => {
+  assert.deepEqual(
+    readOne(AREA_LATER, { type: 'emergency', placement: 'popup' }),
+    readOne(AREA_LATER),
+  );
+});
+
 test('urgency never waits before the results, at any level', () => {
   for (const level of [1, 2, 3]) {
     const [question] = v2BodyOf({
