@@ -11,6 +11,7 @@ import {
   waitForSearchResultsSettled,
 } from './helpers';
 import { UI_SHELL_TIMEOUT_MS } from './timeouts';
+import { cutList, listedIds } from './v2-api/list-answer';
 
 /**
  * A pin click on a result the list has not loaded yet loads the list through it,
@@ -95,9 +96,7 @@ async function searchPage(page: Page, number: number) {
   url.searchParams.set('include_pins', 'true');
   url.searchParams.set('page', String(number));
   const body = await (await page.request.get(url.href)).json();
-  const hitIds: string[] = body.search.hits.hits.map(
-    (hit: { _id: string }) => hit._id,
-  );
+  const hitIds = listedIds(body);
   return { hitIds, pins: body.pins as Pin[] };
 }
 
@@ -243,12 +242,9 @@ async function serveShortFirstPage(page: Page) {
     const body = await response.json();
     served.limit = Number(url.searchParams.get('limit'));
     served.pins = body.pins;
-    served.hitIds = body.search.hits.hits.map(
-      (hit: { _id: string }) => hit._id,
-    );
+    served.hitIds = listedIds(body);
     if (!isLater) {
-      body.search.hits.hits = body.search.hits.hits.slice(0, SHORT_PAGE);
-      body.search.hits.total = { value: served.limit + served.hitIds.length };
+      cutList(body, SHORT_PAGE, served.limit + served.hitIds.length);
     }
     return route.fulfill({ response, json: body });
   });

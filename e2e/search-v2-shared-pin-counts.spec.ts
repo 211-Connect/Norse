@@ -10,6 +10,7 @@ import {
   waitForSearchResultsSettled,
 } from './helpers';
 import { ASYNC_UI_TIMEOUT_MS } from './timeouts';
+import { locatedIds } from './v2-api/list-answer';
 
 /**
  * Lucas's walk path: 'homeless' near Seattle, then the Housing question with
@@ -110,16 +111,9 @@ test.describe('the map pins are the located places of the list', () => {
     });
     const list = await request.get(`${base}api/v2-search?${search}`);
     expect(list.ok()).toBe(true);
-    const hits = (await list.json()).search.hits;
-    expect(hits.total.value).toBeLessThanOrEqual(LIST_LIMIT);
-    const listed = new Set<string>(
-      hits.hits
-        .filter(
-          (hit: { _source: { location?: { point?: unknown } } }) =>
-            hit._source.location?.point,
-        )
-        .map((hit: { _source: { id: string } }) => hit._source.id),
-    );
+    const answer = await list.json();
+    expect(answer.total_items).toBeLessThanOrEqual(LIST_LIMIT);
+    const listed = new Set<string>(locatedIds(answer));
     const pinsResponse = await request.get(
       `${base}api/search-pins?v2=1&${new URLSearchParams({ query: tenant.broadQuery, ...PINS_PARAMS })}`,
     );
