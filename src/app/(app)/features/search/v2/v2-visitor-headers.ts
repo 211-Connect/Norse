@@ -5,7 +5,10 @@ import {
   analyticsContextHeaders,
   userCoordsHeaders,
 } from '@/lib/analytics-context/context-headers';
-import { SURFACE_REQUEST_HEADER } from '@/lib/analytics-context/context';
+import {
+  type BotVerdictHeader,
+  SURFACE_REQUEST_HEADER,
+} from '@/lib/analytics-context/context';
 import { normalizeUuidV7 } from '@/lib/analytics-events/search-cache-hit';
 
 export type V2NavFrom = { searchId?: string; refinementType?: string };
@@ -17,6 +20,7 @@ export async function v2VisitorHeaders(
   tenantId: string,
   locale: string,
   navFrom: V2NavFrom | undefined,
+  botVerdict?: BotVerdictHeader,
 ): Promise<Record<string, string>> {
   try {
     if (!(await headers()).get(SURFACE_REQUEST_HEADER)) return {};
@@ -27,6 +31,7 @@ export async function v2VisitorHeaders(
     ...(await analyticsContextHeaders(tenantId, locale)),
     ...(await userCoordsHeaders()),
     ...searchNavHeaders(navFrom?.searchId, navFrom?.refinementType),
+    ...(botVerdict && { 'x-bot-verdict': botVerdict }),
   };
 }
 

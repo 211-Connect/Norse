@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createServer, type IncomingHttpHeaders } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { createRequire } from 'node:module';
+import { createRequire, registerHooks } from 'node:module';
 import test, { after, beforeEach } from 'node:test';
 
 const received: IncomingHttpHeaders[] = [];
@@ -32,8 +32,30 @@ process.env.API_URL = apiUrl;
 process.env.PAYLOAD_CMS_URL = apiUrl;
 process.env.PAYLOAD_API_ROUTE_SECRET = 'stub';
 
+process.env.ARCJET_ENFORCED_HOSTS = 'enforced.test';
+process.env.ARCJET_E2E_BYPASS_TOKEN =
+  'e2e-bypass-token-for-unit-tests-0123456789';
+
+const stubs = globalThis as unknown as {
+  arcjetDecision: { conclusion: string; allowedBots?: string[] };
+};
+const arcjetLib = new URL('../src/lib/arcjet/index.ts', import.meta.url).href;
+const fakeArcjet = `data:text/javascript,
+export * from '${arcjetLib}';
+export const arcjetProtect = async () =>
+  ({ denied: false, timing: { durationMs: 1 }, ...globalThis.arcjetDecision });`;
+registerHooks({
+  resolve: (specifier, context, next) =>
+    specifier === '@/lib/arcjet' && context.parentURL?.includes('arcjet-page')
+      ? { url: fakeArcjet, shortCircuit: true }
+      : next(specifier, context),
+});
+
+const load = createRequire(import.meta.url);
+load('next/server').after = () => {};
+
 let incoming = new Headers();
-const nextHeaders = createRequire(import.meta.url)('next/headers');
+const nextHeaders = load('next/headers');
 nextHeaders.headers = async () => incoming;
 nextHeaders.cookies = async () => ({
   get: (name: string) =>
@@ -43,6 +65,8 @@ nextHeaders.cookies = async () => ({
     })[name],
 });
 
+const { decideRoute } = await import('../src/lib/arcjet-page');
+const { E2E_BYPASS_HEADER } = await import('../src/lib/arcjet');
 const { handleV2SearchRequest } =
   await import('../src/app/(app)/features/search/v2/v2-search-handler');
 const { fetchV2 } =
@@ -78,7 +102,7 @@ const callRoute = (headers: Headers) => {
       }),
       getApiKey: async () => 'key',
       apiUrl,
-      isDenied: async () => false,
+      decide: () => decideRoute('/api/v2-search'),
     },
   );
 };
@@ -86,6 +110,7 @@ const callRoute = (headers: Headers) => {
 beforeEach(() => {
   received.length = 0;
   cacheStatus = 'MISS';
+  stubs.arcjetDecision = { conclusion: 'ALLOW' };
   rememberShownSearch('', undefined);
 });
 
@@ -104,6 +129,45 @@ test('an answer sends the parent id and answered_questions', async () => {
   assert.equal(received.at(-1)?.['x-refinement-type'], 'answered_questions');
 });
 
+const searchFrom = async (host: string, extra: Record<string, string> = {}) => {
+  const headers = v2VisitorRequestHeaders('query=food');
+  for (const [name, value] of Object.entries({ host, ...extra })) {
+    headers.set(name, value);
+  }
+  await callRoute(headers);
+  return received.at(-1)?.['x-bot-verdict'];
+};
+
+test('the route sends the verdict of an allowed visitor', async () => {
+  assert.equal(await searchFrom('enforced.test'), 'allow');
+  capture('/api/v2-search, enforced host');
+});
+
+test('the route labels an allowed crawler as a bot', async () => {
+  stubs.arcjetDecision = {
+    conclusion: 'ALLOW',
+    allowedBots: ['GOOGLE_CRAWLER'],
+  };
+  assert.equal(await searchFrom('enforced.test'), 'bot');
+});
+
+test('the route reports an Arcjet error', async () => {
+  stubs.arcjetDecision = { conclusion: 'ERROR' };
+  assert.equal(await searchFrom('enforced.test'), 'error');
+});
+
+test('no verdict on an observe-only host, the e2e bypass or no decision', async () => {
+  assert.equal(await searchFrom('observed.test'), undefined);
+  assert.equal(
+    await searchFrom('enforced.test', {
+      [E2E_BYPASS_HEADER]: process.env.ARCJET_E2E_BYPASS_TOKEN!,
+    }),
+    undefined,
+  );
+  stubs.arcjetDecision = { conclusion: 'SKIPPED' };
+  assert.equal(await searchFrom('enforced.test'), undefined);
+});
+
 test('the crisis check sends no visitor headers', async () => {
   const original = globalThis.fetch;
   let init: RequestInit | undefined;
@@ -114,8 +178,9 @@ test('the crisis check sends no visitor headers', async () => {
   await fetchV2('t', 'query=food', 1, 'en');
   globalThis.fetch = original;
   assert.equal(init?.headers, undefined);
-  await callRoute(new Headers());
+  await callRoute(new Headers({ host: 'enforced.test' }));
   assert.deepEqual(sent(), []);
+  assert.equal(received.at(-1)?.['x-bot-verdict'], undefined);
 });
 
 test('the page load sends visitor headers and keeps the search id', async () => {

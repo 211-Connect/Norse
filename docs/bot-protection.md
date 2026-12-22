@@ -346,7 +346,7 @@ Our Playwright suite runs ad hoc against production, where most hosts are
 enforced and would deny headless Chromium or rate-limit the runner's IP. A
 request whose `x-norse-e2e-bypass` header equals `ARCJET_E2E_BYPASS_TOKEN`
 skips Arcjet entirely (`src/lib/arcjet/e2e-bypass.ts`, checked first in
-`isDenied` and `protectAction` in `src/lib/arcjet-page.ts`): no Decide call,
+`decideRoute` and `protectAction` in `src/lib/arcjet-page.ts`): no Decide call,
 no `arcjet_decision` record, no crawler-traffic count, so e2e runs cost no
 decisions and stay out of the Blocked Bots and Crawler traffic widgets. The
 request's span gets `arcjet.bypass=e2e`.

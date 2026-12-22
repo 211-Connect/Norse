@@ -1,3 +1,4 @@
+import type { RouteDecision } from '@/lib/arcjet-page';
 import { createLogger } from '@/lib/logger';
 import { isValidLocale } from '@/payload/i18n/locales';
 
@@ -23,7 +24,7 @@ export type V2SearchDeps = {
   getApiKey: (tenantId: string) => Promise<string | null | undefined>;
   apiUrl: string | undefined;
   timeoutMs?: number;
-  isDenied: () => Promise<boolean>;
+  decide: () => Promise<RouteDecision>;
 };
 
 export async function handleV2SearchRequest(
@@ -33,7 +34,8 @@ export async function handleV2SearchRequest(
   },
   deps: V2SearchDeps,
 ): Promise<Response> {
-  if (await deps.isDenied()) {
+  const { denied, botVerdict } = await deps.decide();
+  if (denied) {
     return Response.json({ error: 'Forbidden' }, { status: 403 });
   }
   const incoming = request.nextUrl.searchParams;
@@ -65,6 +67,7 @@ export async function handleV2SearchRequest(
       searchId: request.headers?.get('x-parent-request-id') ?? undefined,
       refinementType: request.headers?.get('x-refinement-type') ?? undefined,
     },
+    botVerdict,
   );
   const upstream = await deps
     .fetch(buildV2Url(deps.apiUrl, incoming, host.tenantId, host.search), {
