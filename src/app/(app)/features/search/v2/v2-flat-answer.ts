@@ -1,5 +1,6 @@
 import { legacyBlocksOf, type V2NewBlocks } from './v2-answer-blocks';
-import type { V2Hit, V2Response } from './v2-contract';
+import { pageQuestionOf, type V2AnswerQuestion } from './v2-answer-questions';
+import type { V2Hit, V2Hotline, V2Question, V2Response } from './v2-contract';
 
 export type V2FlatResult = {
   id: string;
@@ -57,8 +58,8 @@ type FlatAnswer = Omit<V2Response, 'search' | 'clarification' | 'crisis_more'> &
     total_items?: number;
     results: V2FlatResult[];
     crisis_more?: V2FlatResult[];
-    clarification: Omit<V2Response['clarification'], 'rules_version'> &
-      Partial<Pick<V2Response['clarification'], 'rules_version'>>;
+    questions: V2AnswerQuestion[];
+    phone_line?: V2Hotline;
     debug?: Record<string, unknown>;
   };
 
@@ -67,12 +68,7 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
 
 export const isFlatAnswer = (body: unknown): body is FlatAnswer => {
   if (!isObject(body)) return false;
-  const clarification = body.clarification;
-  return (
-    Array.isArray(body.results) &&
-    isObject(clarification) &&
-    Array.isArray(clarification.questions)
-  );
+  return Array.isArray(body.results) && Array.isArray(body.questions);
 };
 
 const withoutEmpty = (value: Record<string, unknown>) =>
@@ -155,15 +151,21 @@ export function legacyBodyOf(answer: FlatAnswer): V2Response {
     results,
     total_items,
     debug: _debug,
-    clarification,
+    questions,
+    phone_line: _phoneLine,
     location: _location,
     notices: _notices,
     crisis_more,
     ...rest
   } = answer;
+  const blocks = legacyBlocksOf(answer);
+  const state = {
+    weakMatch: blocks.weak_match === true,
+    urgencyInUse: answer.intent?.urgency?.state === 'use',
+  };
   return {
     ...rest,
-    ...legacyBlocksOf(answer),
+    ...blocks,
     ...(crisis_more && { crisis_more: crisis_more.map(legacyHitOf) }),
     search: {
       hits: {
@@ -172,8 +174,8 @@ export function legacyBodyOf(answer: FlatAnswer): V2Response {
       },
     },
     clarification: {
-      ...clarification,
-      rules_version: clarification.rules_version ?? answer.rules_version,
+      rules_version: answer.rules_version,
+      questions: questions.map((q) => pageQuestionOf(q, state) as V2Question),
     },
   };
 }

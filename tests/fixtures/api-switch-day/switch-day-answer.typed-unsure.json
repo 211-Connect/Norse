@@ -272,9 +272,7 @@
       }
     ]
   },
-  "clarification": {
-    "questions": []
-  },
+  "questions": [],
   "need_names": {
     "N-HOU": "Housing",
     "N-FOD-02": "Food Stamps and WIC",

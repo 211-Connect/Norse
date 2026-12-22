@@ -129,12 +129,13 @@ test('a virtual address type still marks the result virtual', () => {
   assert.equal(hitToResult(view.search.hits.hits[0]).virtual, true);
 });
 
-test('API fixture default: the clarification keeps working without its own rules_version', () => {
+test('API fixture default: questions and rules_version are read from the top of the answer', () => {
   const view = v2BodyOf(fixture('default'))!;
   assert.equal(view.rules_version, 'r1');
+  assert.equal(view.clarification.rules_version, 'r1');
   assert.deepEqual(
     view.clarification.questions,
-    fixture('default').clarification.questions,
+    fixture('default').questions,
   );
 });
 
@@ -170,7 +171,7 @@ test('old answer: the reader still reads search.hits', () => {
 test('a body with neither shape is not a v2 body', () => {
   assert.equal(isV2Body({ clarification: { questions: [] } }), false);
   assert.equal(
-    isV2Body({ results: 'x', clarification: { questions: [] } }),
+    isV2Body({ results: 'x', questions: [] }),
     false,
   );
   assert.equal(v2BodyOf({ total_items: 3 }), null);
