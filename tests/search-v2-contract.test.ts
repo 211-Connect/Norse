@@ -1270,3 +1270,43 @@ test('visibleOptions: with no secondary flag the first 4 show, as before', () =>
   assert.equal(folded.shown.length, 4);
   assert.equal(folded.hidden, 1);
 });
+
+test('the 5-choice danger question shows three answers in both bands (d2612-a87c)', () => {
+  const five = ['U-0', 'U-1', 'U-2', 'U-3', 'U-4'].map((value) => ({
+    label: value,
+    parameter: 'urgency' as const,
+    value,
+    results_count: null,
+  }));
+  for (const [importance, placement] of [
+    ['critical', 'popup'],
+    ['high', 'with_results'],
+  ] as const) {
+    const q = {
+      ...question([]),
+      id: 'emergency',
+      type: 'emergency' as const,
+      importance,
+      placement,
+      options: five,
+    };
+    const response = {
+      clarification: { rules_version: 'r', questions: [q] },
+    } as unknown as V2Response;
+    const shown = [
+      withEmergencyAnswers(q),
+      refineQuestionOf(response, null, null),
+      refineQuestionOf(response, null, 'unanswered'),
+    ];
+    for (const s of shown.filter((s) => s && placement === 'with_results')) {
+      assert.deepStrictEqual(
+        s!.options.map((o) => o.value),
+        ['U-0', 'U-1', 'U-2'],
+      );
+    }
+    assert.deepStrictEqual(
+      withEmergencyAnswers(q).options.map((o) => o.value),
+      ['U-0', 'U-1', 'U-2'],
+    );
+  }
+});

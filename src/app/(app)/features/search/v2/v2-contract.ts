@@ -1003,11 +1003,13 @@ export function refineQuestionOf(
   ) {
     return withEmergencyAnswers(emergency);
   }
-  return (
+  const next =
     skippedQuestionOf(response, skippedId) ??
     unansweredHighNeedOf(response) ??
-    nextQuestionOf(response, REFINE_PLACEMENTS)
-  );
+    nextQuestionOf(response, REFINE_PLACEMENTS);
+  return next === emergency && next?.options.length
+    ? withEmergencyAnswers(next)
+    : next;
 }
 
 const skippedQuestionOf = (
