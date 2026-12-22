@@ -3,7 +3,7 @@
 import { redirect } from 'next/navigation';
 import { createLogger } from '@/lib/logger';
 import { geocodeProximity } from '@/app/(app)/shared/lib/geocode-proximity';
-import { forwardGeocode } from '@/app/(app)/shared/serverActions/geocoding/forwardGeocode';
+import { forwardGeocode } from '@/app/(app)/shared/services/geocoding-service';
 import { FindResourcesQuery } from '@/app/(app)/shared/services/search-service';
 import {
   rewriteSearchUrl,

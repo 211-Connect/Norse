@@ -27,6 +27,10 @@ const ALLOWED: Record<string, { count: number; why: string }> = {
     count: 1,
     why: 'the request URL for bot protection, not a link',
   },
+  'app/(app)/shared/serverActions/search/classifySearch.ts': {
+    count: 1,
+    why: 'the request path for bot protection of the actions, not a link',
+  },
   'app/(app)/shared/serverActions/search/getPrintableDirectoryData.ts': {
     count: 1,
     why: 'the request path for bot protection of the print action, not a link',
@@ -208,7 +212,11 @@ const ALLOWED_EDITS: Record<string, { count: number; why: string }> = {
   },
   'app/(app)/shared/components/directory-print/openPdfDocument.ts': {
     count: 1,
-    why: 'opens the PDF',
+    why: "reads the print tab's address, to see when the PDF is showing",
+  },
+  'app/(app)/shared/components/directory-print/openPrintWindow.ts': {
+    count: 1,
+    why: 'opens the tab the PDF is shown in',
   },
   'app/(app)/features/landing-pages/components/landing-low-results-notice.tsx':
     {

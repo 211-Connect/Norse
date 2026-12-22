@@ -12,11 +12,11 @@ import {
   userCoordinatesAtom,
 } from '@/app/(app)/shared/store/search';
 import { useAtomValue } from 'jotai';
-import {
+import type {
   AiClassificationScenario,
   AiPredictOption,
-  predictSearchNeeds,
 } from '@/app/(app)/shared/services/ai-classification-search-service';
+import { classifySearch } from '@/app/(app)/shared/serverActions/search/classifySearch';
 import { AiAction } from '@/app/(app)/shared/components/search/search-dialog';
 import { useNavigateClassicSearch } from './useNavigateClassicSearch';
 import { useFlag } from '@/app/(app)/shared/hooks/use-flag';
@@ -130,8 +130,8 @@ export const useOnSearchSubmit = ({
       setActiveAiAction('predict');
       setClarifyValidationError('');
 
-      const predictResponse = await predictSearchNeeds(
-        { query },
+      const predictResponse = await classifySearch(
+        query,
         i18n.language,
         appConfig.tenantId,
       );

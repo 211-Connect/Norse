@@ -1,11 +1,11 @@
-'use server';
-
 import { createLogger } from '@/lib/logger';
 import { getTenantById } from '@/lib/cms/tenants';
 
 const log = createLogger('getTenantApiKey');
 
 /**
+ * Server-only, and never a `'use server'` module: it returns a credential.
+ *
  * The tenant's Norse API key. Read from the tenant document, which
  * `getTenantById` caches (memory + Redis) and the Tenants `revalidateCache`
  * hook invalidates on save; no separate cache entry for the key.

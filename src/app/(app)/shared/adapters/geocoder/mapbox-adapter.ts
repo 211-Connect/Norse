@@ -1,5 +1,6 @@
 import { GeocodeResult } from '@/types/resource';
 
+import { acceptedLookup } from '../../lib/refused-lookup';
 import { forwardGeocode as forwardGeocodeAction } from '../../serverActions/geocoding/forwardGeocode';
 import { reverseGeocode as reverseGeocodeAction } from '../../serverActions/geocoding/reverseGeocode';
 import {
@@ -13,13 +14,13 @@ export class MapboxAdapter extends BaseGeocoderAdapter {
     address: string,
     options: ForwardGeocoderOptions,
   ): Promise<GeocodeResult[]> {
-    return await forwardGeocodeAction(address, options);
+    return acceptedLookup(await forwardGeocodeAction(address, options));
   }
 
   async reverseGeocode(
     coords: string,
     options: GeocoderOptions,
   ): Promise<GeocodeResult[]> {
-    return await reverseGeocodeAction(coords, options);
+    return acceptedLookup(await reverseGeocodeAction(coords, options));
   }
 }

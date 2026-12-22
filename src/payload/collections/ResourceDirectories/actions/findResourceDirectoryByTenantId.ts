@@ -1,5 +1,9 @@
-'use server';
-
+/**
+ * Server-only: returns the full settings document with its tenant populated,
+ * credentials included. Not a `'use server'` module on purpose: anything
+ * exported from one of those becomes a publicly callable action. Client
+ * components use `findSearchEngineByTenantId` instead.
+ */
 import { TypedLocale } from 'payload';
 
 import { getPayloadSingleton } from '@/payload/getPayloadSingleton';

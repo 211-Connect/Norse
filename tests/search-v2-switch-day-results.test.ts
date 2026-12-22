@@ -60,7 +60,7 @@ test('API fixture default: a flat result becomes the result the page reads', () 
     address: '1 Main St, Suite 1, Spokane, WA\u00a099201',
     location: { type: 'Point', coordinates: [-117.4, 47.65] },
     distanceMiles: 1.5,
-    taxonomies: fixture('default').results[0].taxonomies,
+    taxonomies: [{ code: 'BD-1800', name: 'Food' }],
     eligibility: 'Eligibility 1',
     applicationProcess: 'Call 1',
     hours: 'Weekdays 1',

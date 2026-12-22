@@ -78,29 +78,22 @@ const log = createLogger('maplibre');
 
 type LocationKind = 'user' | 'search';
 
-/**
- * The visitor's device (green) or the searched point (yellow), in the results'
- * own shape: a dot among result circles, a pin among result pins.
- */
-const createLocationMarker = (kind: LocationKind, asDot: boolean) => {
-  const testId = kind === 'user' ? 'map-user-location' : 'map-search-location';
+/** The visitor's device (green) or the searched point (yellow). */
+const createLocationMarker = (kind: LocationKind) => {
+  const element = document.createElement('div');
+  element.className = `location-dot location-dot-${kind}`;
+  element.dataset.testid =
+    kind === 'user' ? 'map-user-location' : 'map-search-location';
+  return new Marker({ element });
+};
 
-  if (asDot) {
-    const element = document.createElement('div');
-    element.className = `location-dot location-dot-${kind}`;
-    element.dataset.testid = testId;
-    element.dataset.shape = 'dot';
-    return new Marker({ element });
-  }
+/** A result on a map without canvas circles: a resource page, favorites. */
+const createResultDot = () => {
+  const element = document.createElement('div');
+  element.className = 'result-dot';
+  element.dataset.testid = 'map-result-dot';
 
-  const marker = new Marker();
-  const element = marker.getElement();
-  element.classList.add(
-    kind === 'user' ? 'users-location-marker' : 'search-location-marker',
-  );
-  element.dataset.testid = testId;
-  element.dataset.shape = 'pin';
-  return marker;
+  return element;
 };
 
 /** What a reader does to the map, as opposed to a fit or a popup moving it. */
@@ -803,9 +796,9 @@ export function Map({
     _markers.current?.forEach((m) => m.remove());
 
     _markers.current = markers.map((m) => {
-      const marker = new Marker(
-        points ? { element: createPointFocusTarget() } : undefined,
-      );
+      const marker = new Marker({
+        element: points ? createPointFocusTarget() : createResultDot(),
+      });
       const markerElement = marker.getElement();
       const markerLabel = m.label?.trim() || 'resource';
 
@@ -1013,7 +1006,6 @@ export function Map({
 
   // Their own markers, so the device's position, which arrives on its own
   // time, adds its dot without redrawing or refitting the results.
-  const hasPoints = Boolean(points);
   useEffect(() => {
     const map: maplibregl.Map | null = mapLibreMap.current;
     if (!map) return;
@@ -1026,7 +1018,7 @@ export function Map({
     const added = locations.flatMap(([kind, coordinates]) => {
       if (!isValidCoordinate(coordinates)) return [];
 
-      const marker = createLocationMarker(kind, hasPoints)
+      const marker = createLocationMarker(kind)
         .setLngLat(coordinates)
         .addTo(map);
       applyMarkerSemantics(marker.getElement(), false);
@@ -1034,7 +1026,7 @@ export function Map({
     });
 
     return () => added.forEach((marker) => marker.remove());
-  }, [searchLocation, usersLocation, hasPoints, center, zoom]);
+  }, [searchLocation, usersLocation, center, zoom]);
 
   useEffect(() => {
     pointsByPlaceRef.current = new globalThis.Map(

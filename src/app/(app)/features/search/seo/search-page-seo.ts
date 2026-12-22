@@ -20,6 +20,7 @@ import {
   taxonomySearchCodes,
 } from '@/app/(app)/features/search/utils/taxonomyCanonical';
 import { isV2Enabled } from '@/app/(app)/features/search/v2/enabled';
+import { withOptionalTrailingSlash } from '@/app/(app)/shared/lib/utils';
 import { getAppConfigWithoutHost } from '@/app/(app)/shared/utils/appConfig';
 import { createLogger } from '@/lib/logger';
 import { createBudget } from '@/utilities/withinBudget';
@@ -139,10 +140,12 @@ const loadSearchPageSeo = cache(
       ...texts,
       canonical:
         (await landingOrigin(appConfig)) +
-        serializeSearchUrl(
-          written.intent,
-          written.envelope,
-          locale === defaultLocale ? '' : `/${locale}`,
+        withOptionalTrailingSlash(
+          serializeSearchUrl(
+            written.intent,
+            written.envelope,
+            locale === defaultLocale ? '' : `/${locale}`,
+          ),
         ),
     };
   },

@@ -296,6 +296,33 @@ describe('planGeneration', () => {
     assert.deepEqual(slugs, ['fairview-king-county-wa', 'fairview-wa']);
   });
 
+  test('GNIS communities with a taken name get distinct slugs', () => {
+    const ford = (id: string): SelectedRegion => ({
+      id,
+      type: 'place',
+      name: 'Ford',
+      state: 'WA',
+      countyId: null,
+    });
+    const plan = planGeneration(
+      base({
+        regions: [
+          ford('place:5324000'),
+          ford('place:gnis:01504949'),
+          ford('place:gnis:01504950'),
+        ],
+      }),
+    );
+    assert.deepEqual(plan.conflicts, []);
+    assert.deepEqual(
+      plan.creates
+        .filter((c) => c.region.type === 'place')
+        .map((c) => c.placeSlug)
+        .sort(),
+      ['ford-wa', 'ford-wa-gnis01504949', 'ford-wa-gnis01504950'],
+    );
+  });
+
   test('two topics with one slug report a conflict instead of sharing an address', () => {
     const plan = planGeneration(
       base({

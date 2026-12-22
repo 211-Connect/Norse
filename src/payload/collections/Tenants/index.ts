@@ -430,6 +430,7 @@ export const Tenants: CollectionConfig = {
           name: 'apiKey',
           type: 'text',
           label: 'API Key',
+          access: { read: superAdminOrSupportAccess },
           admin: {
             description: 'Api key for accessing analytics data in Norse API',
           },
@@ -442,6 +443,8 @@ export const Tenants: CollectionConfig = {
       label: 'SMS Settings',
       access: {
         create: superAdminOrSupportAccess,
+        // Holds the provider's credentials.
+        read: superAdminOrSupportAccess,
         update: superAdminOrSupportAccess,
       },
       fields: [

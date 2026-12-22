@@ -2,12 +2,15 @@ import { headers } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 
 import { expandShortUrl } from '@/app/(app)/shared/serverActions/shortUrl/expandShortUrl';
+import { withOptionalCustomBasePath } from '@/app/(app)/shared/lib/utils';
 import { getAppConfigWithoutHost } from '@/app/(app)/shared/utils/appConfig';
 import { getSession } from '@/app/(app)/shared/utils/getServerSession';
 import { parseHost } from '@/app/(app)/shared/utils/parseHost';
 import { getPublicPageCategory } from '@/app/(app)/shared/utils/publicPageCategory';
 import { createLogger } from '@/lib/logger';
 import { getTenantByHost } from '@/lib/cms/tenants';
+import { requestTenantHosts } from '@/lib/public-endpoint';
+import { shareTarget } from '@/lib/public-endpoint/share-links';
 
 interface SharePageProps {
   params: Promise<{ locale: string; shortCode: string }>;
@@ -52,12 +55,25 @@ export default async function SharePage({ params }: SharePageProps) {
   // same public-page check here against the resolved destination before
   // following it.
   const headersList = await headers();
-  const host =
-    process.env.CUSTOM_AUTH_HOST ||
-    headersList.get('x-forwarded-host') ||
-    headersList.get('host') ||
-    'localhost';
+  const host = headersList.get('host') || 'localhost';
   const tenant = await getTenantByHost(parseHost(host));
+
+  // Short links are not checked where they are stored, and one shared table
+  // holds every tenant's: only ever send the visitor to this tenant's site.
+  const protocol =
+    process.env.CUSTOM_AUTH_PROTOCOL ||
+    headersList.get('x-forwarded-proto') ||
+    'https';
+  const target = shareTarget(
+    url,
+    await requestTenantHosts(tenant),
+    `${protocol}://${process.env.CUSTOM_AUTH_HOST || host}`,
+  );
+  if (!target) {
+    log.warn({ shortCode }, 'Short code does not lead to a web page');
+    notFound();
+  }
+  url = target === url ? url : withOptionalCustomBasePath(target);
 
   if (tenant?.auth?.requiresLogin) {
     const session = await getSession();

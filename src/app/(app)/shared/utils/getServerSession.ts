@@ -10,21 +10,30 @@ import { normalizeAllowedEmailDomains } from '@/utils/normalizeAllowedEmailDomai
 import { withOptionalCustomBasePath } from '../lib/utils';
 import { parseHost } from './parseHost';
 
-async function getSessionOrigin() {
+async function getSessionHost(): Promise<string> {
   const headerList = await headers();
-
-  const host =
+  return (
     process.env.CUSTOM_AUTH_HOST ||
     headerList.get('x-forwarded-host') ||
     headerList.get('host') ||
-    'localhost';
+    'localhost'
+  );
+}
+
+/** The tenant whose sign-in `getSession` reads. */
+async function getSessionTenant() {
+  return getTenantByHost(parseHost(await getSessionHost()));
+}
+
+async function getSessionOrigin() {
+  const headerList = await headers();
+  const host = await getSessionHost();
   const protocol =
     process.env.CUSTOM_AUTH_PROTOCOL ||
     headerList.get('x-forwarded-proto') ||
     'https';
 
-  const parsedHost = parseHost(host);
-  const tenant = await getTenantByHost(parsedHost);
+  const tenant = await getSessionTenant();
   const baseUrl = withOptionalCustomBasePath(`${protocol}://${host}`);
 
   const authOptions = createAuthOptions({
@@ -45,4 +54,4 @@ async function getSessionOrigin() {
 
 const getSession = cache(getSessionOrigin);
 
-export { getSession };
+export { getSession, getSessionTenant };

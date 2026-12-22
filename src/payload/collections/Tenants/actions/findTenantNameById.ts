@@ -1,8 +1,6 @@
 'use server';
 
-import { headers } from 'next/headers';
-
-import { getPayloadSingleton } from '@/payload/getPayloadSingleton';
+import { getSignedInPayload } from '@/payload/utilities/getSignedInPayload';
 
 /**
  * The tenant's name, for the admin headers. A Server Action, so callable by
@@ -12,9 +10,9 @@ import { getPayloadSingleton } from '@/payload/getPayloadSingleton';
 export async function findTenantNameById(
   tenantId: string,
 ): Promise<string | null> {
-  const payload = await getPayloadSingleton();
-  const { user } = await payload.auth({ headers: await headers() });
-  if (!user) return null;
+  const signedIn = await getSignedInPayload();
+  if (!signedIn) return null;
+  const { payload, user } = signedIn;
 
   try {
     const tenant = await payload.findByID({
