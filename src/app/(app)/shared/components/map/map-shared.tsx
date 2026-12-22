@@ -17,6 +17,8 @@ export type MarkerDef = {
   count?: number;
   /** Whether the list's current page shows this location. */
   inList?: boolean;
+  /** Whether the person saved a resource here: its pin is a heart. */
+  saved?: boolean;
   /** The list card a click scrolls to, when it is not the marker's own `id`. */
   cardId?: string;
   /** Ids of every resource at this location, for a card to find its pin. */
@@ -61,6 +63,10 @@ export const toPlacesSignature = (markers: MarkerDef[]) => {
 
   return `${markers.length}:${sum}:${xor}`;
 };
+
+/** The saved locations alone: what a heart toggle changes, which must not re-frame the map. */
+export const toSavedSignature = (markers: MarkerDef[]) =>
+  toPlacesSignature(markers.filter((marker) => marker.saved));
 
 /** Share of locations left out at each edge when framing a map on where most of them are. */
 const OUTLIER_SHARE_PER_EDGE = 0.025;

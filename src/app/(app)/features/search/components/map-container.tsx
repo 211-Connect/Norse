@@ -14,6 +14,7 @@ import {
 } from '@/app/(app)/shared/components/map/map-shared';
 import { MapRenderer } from '@/app/(app)/shared/components/map/map-renderer';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
+import { useSavedResourceIds } from '@/app/(app)/shared/hooks/use-saved-resource-ids';
 import { HEADER_ID } from '@/app/(app)/shared/lib/constants';
 import {
   Coords,
@@ -30,6 +31,7 @@ import {
   type PinSite,
   type SearchPin,
   groupPinsBySite,
+  isSavedSite,
   omitPagePins,
 } from '../utils/map-pins';
 import { useGrantedDeviceLocation } from '../hooks/useGrantedDeviceLocation';
@@ -68,7 +70,10 @@ const toPin = (result: ResultType): SearchPin => ({
 });
 
 /** A site's marker: its hover label lists each service name, one under the other. */
-const toMarker = (site: PinSite): MarkerDef => {
+const toMarker = (
+  site: PinSite,
+  savedIds: ReadonlySet<string>,
+): MarkerDef => {
   const [first] = site;
   const names = site.flatMap((pin) => (pin.name ? [pin.name] : []));
 
@@ -77,6 +82,7 @@ const toMarker = (site: PinSite): MarkerDef => {
     coordinates: first.coordinates,
     label: names.join('\n') || undefined,
     ...(site.length > 1 && { count: site.length }),
+    ...(isSavedSite(site, savedIds) && { saved: true }),
   };
 };
 
@@ -88,6 +94,7 @@ export function MapContainer({
   className?: string;
 }) {
   const appConfig = useAppConfig();
+  const savedIds = useSavedResourceIds();
   const [headerHeight, setHeaderHeight] = useState(0);
   const mapRef = useRef<HTMLDivElement>(null);
 
@@ -214,10 +221,10 @@ export function MapContainer({
   const pageMarkers = useMemo(
     () =>
       pagePins.map((pin) => ({
-        ...toMarker([pin]),
+        ...toMarker([pin], savedIds),
         ...(cardOfPin.has(pin.id) && { cardId: cardOfPin.get(pin.id) }),
       })),
-    [cardOfPin, pagePins],
+    [cardOfPin, pagePins, savedIds],
   );
 
   // With the flag on, the page's results are circles from the first render;
@@ -234,7 +241,7 @@ export function MapContainer({
     ]).map((site) => {
       const cardId = cardOfPin.get(site[0].id);
       return {
-        ...toMarker(site),
+        ...toMarker(site, savedIds),
         memberIds: site.map((pin) => cardOfPin.get(pin.id) ?? pin.id),
         labelCardIds: site
           .filter((pin) => pin.name)
@@ -243,7 +250,7 @@ export function MapContainer({
         ...(cardId && { cardId }),
       };
     });
-  }, [cardOfPin, pagePins, pins, pinsQuery]);
+  }, [cardOfPin, pagePins, pins, pinsQuery, savedIds]);
 
   // The legend explains only what the map shows.
   const legendRows = useMemo(
