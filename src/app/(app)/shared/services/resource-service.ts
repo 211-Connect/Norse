@@ -1,5 +1,5 @@
-'use server';
-
+// Server-only. Not a `'use server'` module, which would make every export a public endpoint
+// (docs/public-endpoint-protection.md). Client components call `serverActions/resources`.
 import dayjs from 'dayjs';
 import { cache } from 'react';
 

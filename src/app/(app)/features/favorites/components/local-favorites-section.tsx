@@ -20,9 +20,10 @@ import {
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import { useLocalFavorites } from '@/app/(app)/shared/hooks/use-local-favorites';
 import { cn, withOptionalTrailingSlash } from '@/app/(app)/shared/lib/utils';
-import { getResources } from '@/app/(app)/shared/services/resource-service';
+import { loadResources } from '@/app/(app)/shared/serverActions/resources/loadResources';
 import { fontSans } from '@/app/(app)/shared/styles/fonts';
 import { resourcesToPrintableDirectory } from '@/app/(app)/shared/utils/printable-directory-transformers';
+import { MAX_RESOURCE_IDS } from '@/lib/public-endpoint/ids';
 import { Resource } from '@/types/resource';
 
 import {
@@ -64,8 +65,9 @@ export function LocalFavoritesSection({
 
   const loadPrintableData = useCallback(
     async (locale: string) => {
-      const freshResources = await getResources(
-        localFavoriteIds,
+      const freshResources = await loadResources(
+        // As many as the list on screen shows (`useLocalFavoriteResources`).
+        localFavoriteIds.slice(0, MAX_RESOURCE_IDS),
         locale,
         appConfig.tenantId,
       );

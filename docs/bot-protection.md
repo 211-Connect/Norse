@@ -78,12 +78,14 @@ arcjet.protect span               src/lib/arcjet-page.ts
   latency. Awaiting it everywhere, as v2.30.0 did, put up to 500 ms on every
   observe-only page view and held renders open under load.
 - **Covered routes:** `/[locale]/search`, `/[locale]/search/[id]`,
-  `/[locale]/details/original/[original_id]`, and the route handler
-  `/api/search-pins` and `/api/v2-search` (both through `isRouteDenied`,
-  which answers a JSON `403`; `/api/v2-search` is guarded like `/api/search-pins`),
-  and the print server action `getPrintableDirectoryData` (through
-  `protectAction`, see "Print action" below). Other server actions and
-  `/api/resource-titles` are not covered yet (follow-up ticket).
+  `/[locale]/details/original/[original_id]`, `/[locale]/favorites/[id]`; the
+  route handlers `/api/search-pins`, `/api/v2-search`, `/api/resource-titles`,
+  `/api/region-area` and `POST /api/share/[tenantId]` (through
+  `isRouteDenied`; a JSON `403`); and the server actions that return directory
+  data or call the ML service (through `protectAction`). The full list, and
+  the tenant, login and limit checks that run before Arcjet, are in
+  [public-endpoint-protection.md](/docs/public-endpoint-protection.md).
+  Autocomplete and geocoding are left out on purpose, see there.
 - **The 403 is real only before streaming.** Do not move the call below a
   `<Suspense>` boundary or into a segment with `loading.tsx`: the status
   becomes `200`. `forbidden()` needs `experimental.authInterrupts` in
@@ -243,10 +245,10 @@ client from a returning one.
 `getPrintableDirectoryData` (`POST /search` with a `next-action` header) is
 callable by anyone with the action ID from the JS bundle, so:
 
-- **Tenant from the server.** `protectAction` resolves it from the request host
-  with the app-config resolution the pages use (`requestTenantId`). The
-  client's `tenantId` argument is kept for compatibility and ignored.
-- **Arcjet first:** `protectAction({ route: 'print', path: '/<locale>/search' })`,
+- **Tenant from the server.** The request host's; a call whose `tenantId`
+  argument is another tenant's is refused
+  ([public-endpoint-protection.md](/docs/public-endpoint-protection.md)).
+- **Arcjet before any data:** `protectAction({ route: 'print', path: '/<locale>/search' })`,
   method `POST`, base rules plus the print rules. On an enforced host a denial
   returns `null`, which the print dialog shows as its "could not load"
   message; the action never throws for it. On an observe-only host the
@@ -255,7 +257,8 @@ callable by anyone with the action ID from the JS bundle, so:
   `ids_unique`, tenant) and counted in `norse_print_requests_total`. The
   action's own server span carries `arcjet.route` and `arcjet.tenant_id`, so
   print and favorites `/resource/batch` calls can be told apart per tenant.
-- **No ID cap yet** (next release): choose it from `ids_requested`.
+- **ID cap:** 500 per call (`MAX_PRINT_IDS`). A longer list is refused before
+  Arcjet is asked.
 - **Per-visitor rate limit** (`DRY_RUN`): keyed on `norse_visitor`, a hash of
   the session cookie the client sent (or of the client IP without one), never
   the IP itself, since IPs rotate. On a first request the proxy has already

@@ -1,106 +1,82 @@
-import { getCookie } from 'cookies-next/server';
-import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import z from 'zod';
 
-import { SESSION_ID } from '@/app/(app)/shared/lib/constants';
 import { fetchWrapper } from '@/app/(app)/shared/lib/fetchWrapper';
+import { getAppConfigWithoutHost } from '@/app/(app)/shared/utils/appConfig';
 import { createLogger } from '@/lib/logger';
+import {
+  guardRoute,
+  isCrossSite,
+  requestTenantHosts,
+} from '@/lib/public-endpoint';
+import {
+  errorAlertEmbed,
+  MAX_ALERT_BODY_BYTES,
+} from '@/lib/public-endpoint/error-alert';
 
 const log = createLogger('webhook');
 
 const bodySchema = z.object({
-  message: z.string(),
-  brandName: z.string().optional().default('Unknown App'),
-  faviconUrl: z.string().optional().default(''),
-  url: z.string().optional().default(''),
-  openGraphUrl: z.string().optional().default(''),
-  hostname: z.string().optional().default('Unknown Host'),
+  message: z.string().optional(),
+  url: z.string().optional(),
 });
 
-export async function POST(request: Request) {
-  const sessionId = await getCookie(SESSION_ID, { cookies });
+const done = () => NextResponse.json('Done', { status: 200 });
 
-  if (process.env.WEBHOOK_ALERT_URL == null || sessionId == null) {
-    return NextResponse.json('Done', { status: 200 });
+/**
+ * Forwards a browser error to the team's Discord channel. Anyone can call it,
+ * so only the error message and the page's path are taken from the browser;
+ * the site's name, icon and host come from its config, and alerts are limited
+ * (docs/public-endpoint-protection.md).
+ */
+export async function POST(request: Request) {
+  const webhookUrl = process.env.WEBHOOK_ALERT_URL;
+  if (!webhookUrl) return done();
+  if (isCrossSite(request)) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
 
-  let body: any = {};
+  const guard = await guardRoute({
+    // The error page can appear on any page, the sign-in page included.
+    access: 'everyone',
+    limit: 'webhook',
+  });
+  if (guard instanceof Response) return guard;
+
+  const text = await request.text().catch(() => '');
+  if (text.length > MAX_ALERT_BODY_BYTES) {
+    return NextResponse.json({ error: 'Too large' }, { status: 413 });
+  }
+
   try {
-    body = await request.json();
-    log.debug({ body }, 'Webhook received');
-
-    const validated = await bodySchema.parseAsync(body);
-
-    log.debug(
-      { tenantHostname: validated.hostname },
-      'Webhook payload validated',
+    const parsed = bodySchema.safeParse(JSON.parse(text));
+    const { brand } = await getAppConfigWithoutHost(
+      guard.tenant.defaultLocale ?? 'en',
     );
 
-    await fetchWrapper(`${process.env.WEBHOOK_ALERT_URL}`, {
+    await fetchWrapper(webhookUrl, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: { 'Content-Type': 'application/json' },
       body: {
         embeds: [
-          {
-            title: 'An unhandled error has occurred',
-            description: validated.message,
-            author: {
-              name: validated.brandName,
-              icon_url: validated.faviconUrl || undefined,
-            },
-            url: validated.url || undefined,
-            image: validated.openGraphUrl
-              ? { url: validated.openGraphUrl }
-              : undefined,
-            timestamp: new Date().toISOString(),
-            footer: { text: validated.hostname },
-            color: 0xff0000,
-          },
+          errorAlertEmbed({
+            message: parsed.data?.message,
+            url: parsed.data?.url,
+            brandName: brand?.name,
+            faviconUrl: brand?.faviconUrl,
+            hostname: (request.headers.get('host') ?? '').split(':')[0],
+            hosts: await requestTenantHosts(guard.tenant),
+          }),
         ],
+        // An error message must never ping anyone.
+        allowed_mentions: { parse: [] },
       },
       telemetry: { dependency: 'webhook', operation: 'alert' },
     });
-
-    log.info({ hostname: validated.hostname }, 'Webhook forwarded to Discord');
-  } catch (error: any) {
+    log.info({ tenantId: guard.tenantId }, 'Webhook forwarded to Discord');
+  } catch (error) {
     log.error({ err: error }, 'Webhook handler error');
-
-    if (error instanceof z.ZodError) {
-      log.warn(
-        { errors: error.issues },
-        'Webhook Zod validation failed; sending fallback',
-      );
-
-      try {
-        await fetchWrapper(`${process.env.WEBHOOK_ALERT_URL}`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: {
-            embeds: [
-              {
-                title: 'Frontend Error (Incomplete Data)',
-                description: `An error occurred but some required fields were missing. Message: ${body?.message || 'No message provided'}`,
-                color: 0xffa500,
-                timestamp: new Date().toISOString(),
-                footer: { text: body?.hostname || 'Unknown Host' },
-              },
-            ],
-          },
-          telemetry: { dependency: 'webhook', operation: 'alert' },
-        });
-        log.info('Fallback webhook sent to Discord');
-      } catch (fallbackError) {
-        log.error({ err: fallbackError }, 'Failed to send fallback webhook');
-      }
-    } else {
-      log.error({ err: error }, 'Non-Zod error in webhook handler');
-    }
   }
 
-  return NextResponse.json('Done', { status: 200 });
+  return done();
 }

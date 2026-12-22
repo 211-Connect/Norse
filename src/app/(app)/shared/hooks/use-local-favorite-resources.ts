@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 
-import { getResources } from '@/app/(app)/shared/services/resource-service';
+import { loadResources } from '@/app/(app)/shared/serverActions/resources/loadResources';
+import { MAX_RESOURCE_IDS } from '@/lib/public-endpoint/ids';
 import { Resource } from '@/types/resource';
 
 import { useLocalFavorites } from './use-local-favorites';
-
-const MAX_LOCAL_FAVORITES_FETCH = 100;
 
 type UseLocalFavoriteResourcesOptions = {
   locale: string;
@@ -30,8 +29,8 @@ export function useLocalFavoriteResources({
     async function load() {
       setLoading(true);
       // Cap IDs to prevent unbounded API work
-      const cappedIds = localFavoriteIds.slice(0, MAX_LOCAL_FAVORITES_FETCH);
-      const fetched = await getResources(cappedIds, locale, tenantId);
+      const cappedIds = localFavoriteIds.slice(0, MAX_RESOURCE_IDS);
+      const fetched = await loadResources(cappedIds, locale, tenantId);
       if (!cancelled) {
         setResources(fetched);
         setLoading(false);

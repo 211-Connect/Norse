@@ -362,7 +362,7 @@ exceptions are `host` on the Arcjet, print, page and request metrics (about
 - `signal_count`: `0` \| `1` \| `2` \| `3+`
 - `signal`: the 12 names in `REQUEST_SIGNALS` (`src/lib/arcjet/signals.ts`)
 - `route` / `route_group`: `search`, `resource`, `details`, `print`, `pins`,
-  `other`; `route_group` of `norse_page_requests_total` also has `landing`
+  `v2search`, `titles`, `region`, `sms`, `ai`, `other`; `route_group` of `norse_page_requests_total` also has `landing`
   (a `/{topic}/{place}` path with or without a locale prefix, the topic not
   a reserved first segment; shape only, so an unknown two-segment path
   counts too). Topic hubs stay `other`.
@@ -600,7 +600,7 @@ the print action; don't change how its context is propagated.
 | Group | Fields |
 | --- | --- |
 | Decision | `decision_id`, `conclusion`, `enforced`, `reason_type`, `denied_bots`, `allowed_bots`, `bot_verified`, `bot_spoofed`, `bot_kind`, `bot_id`, `bot_operator`, `bot_evidence`, `bot_identity_spoofed`, `bot_delegated` (Arcjet's primary bot identity, SDK 1.16+; `bot_kind=AUTOMATION` with `bot_evidence=FINGERPRINT` is the Advanced Signals verdict, reported even while `ARCJET_SIGNALS` is allowed), `ttl`, `rule_results` (`rule:mode:outcome`, comma-joined; matched, undetermined or failed rules only), `error_type`, `error_message`, `duration_ms`, `event_loop_utilization`, `burst`, `sampled_out_since_last` |
-| Request | `host`, `tenant_id`, `route` (`search`, `resource`, `details`, `print`, `pins`), `method`, `url_path` (never the query), `locale`, `query_keys` (sorted key names only), `is_rsc`, `is_prefetch`, `is_server_action` |
+| Request | `host`, `tenant_id`, `route` (`search`, `resource`, `details`, `print`, `pins`, `v2search`, `titles`, `region`, `sms`, `ai`), `method`, `url_path` (never the query), `locale`, `query_keys` (sorted key names only), `is_rsc`, `is_prefetch`, `is_server_action` |
 | Print only | `ids_requested`, `ids_unique` |
 | Client headers (values, ≤256 chars; `accept-language` ≤64) | `h_user_agent`, `h_accept`, `h_accept_language`, `h_accept_encoding`, `h_sec_ch_ua`, `h_sec_ch_ua_mobile`, `h_sec_ch_ua_platform`, `h_sec_fetch_site`, `h_sec_fetch_mode`, `h_sec_fetch_dest`, `h_sec_fetch_user`, `h_upgrade_insecure_requests`, `h_priority`, `h_dnt`, `h_sec_gpc`, `h_cache_control`, `h_pragma`, `h_via`, `h_x_requested_with`. Quality weights are written `q:0.9` (not `q=0.9`), because the collector's backstop redacts any `q=` value. The `h_` prefix keeps them clear of the collector's deleted keys |
 | Client headers (shape) | `h_names` (sorted names of every client header), `h_count`, `h_unknown` (names not in the value list and not known/transport headers) |

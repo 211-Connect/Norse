@@ -2,6 +2,7 @@ import { Endpoint } from 'payload';
 import { addLocalAdmin } from './admin';
 import { addTenants } from './tenants';
 import { createLogger } from '@/lib/logger';
+import { secretsMatch } from '@/lib/secrets';
 
 const log = createLogger('seed');
 
@@ -9,7 +10,11 @@ export const seedEndpoint: Endpoint = {
   path: '/seed',
   method: 'get',
   handler: async ({ payload, query }) => {
-    if (query.secret !== process.env.STRAPI_TOKEN) {
+    // False when STRAPI_TOKEN is unset, so a missing secret never matches.
+    if (
+      typeof query.secret !== 'string' ||
+      !secretsMatch(query.secret, process.env.STRAPI_TOKEN)
+    ) {
       return Response.json({ status: 'unauthorized' }, { status: 401 });
     }
 

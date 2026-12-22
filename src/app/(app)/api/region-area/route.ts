@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 import { getRegionArea } from '@/app/(app)/shared/services/region-area-service';
-import { getAppConfigWithoutHost } from '@/app/(app)/shared/utils/appConfig';
+import { guardRoute } from '@/lib/public-endpoint';
 import { areaDistance, isRegionId } from '@/types/areaSearch';
 import { isValidLocale } from '@/payload/i18n/locales';
 
@@ -27,8 +27,14 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Invalid locale' }, { status: 400 });
   }
 
-  const appConfig = await getAppConfigWithoutHost(locale);
-  const area = await getRegionArea(id, appConfig.tenantId, distance);
+  const guard = await guardRoute({
+    access: ['search-results'],
+    limit: 'region',
+    arcjetPath: '/api/region-area',
+  });
+  if (guard instanceof Response) return guard;
+
+  const area = await getRegionArea(id, guard.tenantId, distance);
 
   if (!area) {
     return NextResponse.json({ error: 'Region unavailable' }, { status: 502 });

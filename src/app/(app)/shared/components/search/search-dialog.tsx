@@ -22,11 +22,11 @@ import {
   SEARCH_INPUT_ID,
 } from '../../lib/constants';
 import { cn } from '../../lib/utils';
-import {
+import type {
   AiClassificationScenario,
   AiPredictOption,
-  reRankSearchNeeds,
 } from '../../services/ai-classification-search-service';
+import { reRankSearch } from '../../serverActions/search/classifySearch';
 import { buildAiNeedWeights } from '../../../features/search/utils/buildAiNeedWeights';
 import {
   dropOverlayEntry,
@@ -134,8 +134,8 @@ export function SearchDialog({
     navigateSkipped: async () =>
       navigateAiSearch({ locationPayload: locationPayload() }),
     rerank: async (options, codes) => {
-      const reRankResponse = await reRankSearchNeeds(
-        { need_weights: buildAiNeedWeights(options, codes) },
+      const reRankResponse = await reRankSearch(
+        buildAiNeedWeights(options, codes),
         i18n.language,
         appConfig.tenantId,
       );

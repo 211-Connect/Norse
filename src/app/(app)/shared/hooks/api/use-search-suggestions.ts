@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { SuggestionCombinedResponseDto } from '@/lib/api/generated/data-contracts';
 
 import { useAppConfig } from '../use-app-config';
-import { getSearchSuggestions } from '../../services/search-suggestions-service';
+import { suggestSearch } from '../../serverActions/search/suggestSearch';
 
 const EMPTY_SUGGESTIONS: SuggestionCombinedResponseDto = {
   taxonomies: [],
@@ -42,10 +42,11 @@ export function useSearchSuggestions(searchTerm: string = '') {
         return { ...EMPTY_SUGGESTIONS, term };
       }
 
-      const suggestions = await getSearchSuggestions(query, {
-        locale: i18n.language,
-        tenantId: appConfig.tenantId,
-      });
+      const suggestions = await suggestSearch(
+        query,
+        i18n.language,
+        appConfig.tenantId,
+      );
 
       return { ...suggestions, term };
     },

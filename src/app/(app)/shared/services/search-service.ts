@@ -1,5 +1,5 @@
-'use server';
-
+// Server-only. Not a `'use server'` module, which would make every export a public endpoint
+// (docs/public-endpoint-protection.md).
 import qs from 'qs';
 import { v7 as uuidv7 } from 'uuid';
 

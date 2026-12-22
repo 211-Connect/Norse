@@ -239,12 +239,25 @@ function stripQuery(path: string): string {
 
 /** The route a path belongs to; a fixed, low-cardinality set. */
 export type ArcjetRoute =
-  'search' | 'resource' | 'details' | 'print' | 'pins' | 'v2search' | 'other';
+  | 'search'
+  | 'resource'
+  | 'details'
+  | 'print'
+  | 'pins'
+  | 'v2search'
+  | 'titles'
+  | 'region'
+  | 'sms'
+  | 'ai'
+  | 'other';
 
 /** Route of a page path (`/en/search/123` → `resource`). */
 export function routeOfPath(path: string): ArcjetRoute {
   if (/^\/api\/search-pins(\/|$)/.test(path)) return 'pins';
   if (/^\/api\/v2-search(\/|$)/.test(path)) return 'v2search';
+  if (/^\/api\/resource-titles(\/|$)/.test(path)) return 'titles';
+  if (/^\/api\/region-area(\/|$)/.test(path)) return 'region';
+  if (/^\/api\/share(\/|$)/.test(path)) return 'sms';
   if (/\/details\/original\//.test(path)) return 'details';
   if (/\/search\/[^/]+\/?$/.test(path)) return 'resource';
   if (/\/search\/?$/.test(path)) return 'search';

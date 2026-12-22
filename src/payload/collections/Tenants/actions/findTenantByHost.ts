@@ -1,5 +1,7 @@
-'use server';
-
+/**
+ * Server-only: returns the full tenant document, credentials included. Not
+ * a `'use server'` module on purpose (see `findTenantById`).
+ */
 import { getPayloadSingleton } from '@/payload/getPayloadSingleton';
 import { Tenant } from '@/payload/payload-types';
 import { ONE_HOUR, withCache } from '@/utilities/withCache';

@@ -2,43 +2,46 @@
 
 import { getResources } from '@/app/(app)/shared/services/resource-service';
 import { resourcesToPrintableDirectory } from '@/app/(app)/shared/utils/printable-directory-transformers';
-import { protectAction } from '@/lib/arcjet-page';
+import { guardAction } from '@/lib/public-endpoint';
+import { acceptedIds, MAX_PRINT_IDS } from '@/lib/public-endpoint/ids';
+import { isValidLocale } from '@/payload/i18n/locales';
 
 /**
  * Data for a printable directory of search results. Callable by anyone who
- * has the action ID (it is in the JS bundle), so it is protected like a page:
- * Arcjet first (`route=print`), and the tenant comes from the request host,
- * never from the client.
+ * has the action ID (it is in the JS bundle), so it is protected like a page
+ * (docs/public-endpoint-protection.md): the request host's tenant and login
+ * wall, at most `MAX_PRINT_IDS` results, a limit, then Arcjet
+ * (`route=print`, see docs/bot-protection.md).
  *
- * `tenantId` is kept for compatibility with existing clients and ignored.
- * No ID cap yet (next release): `ids_requested`/`ids_unique` in the
- * `arcjet_decision` record will show real sizes. See docs/bot-protection.md.
- *
- * Returns `null` when the request is denied on an enforced host; the print
- * dialog shows its friendly "could not load" message. Never throws for a
- * denial.
+ * Returns `null` when refused; the print dialog shows its friendly "could
+ * not load" message. Never throws for a refusal.
  */
 export async function getPrintableDirectoryData(
   resourceIds: string[],
   locale: string,
-  _clientTenantId: string,
+  clientTenantId: string,
   listName: string,
 ) {
-  const ids = Array.isArray(resourceIds) ? resourceIds : [];
-  const uniqueIds = [...new Set(ids.filter(Boolean))];
+  const ids = acceptedIds(resourceIds, MAX_PRINT_IDS);
+  if (!ids || !isValidLocale(locale)) return null;
 
-  const { denied, tenantId } = await protectAction({
-    route: 'print',
-    path: `/${encodeURIComponent(locale)}/search`,
-    idsRequested: ids.length,
-    idsUnique: uniqueIds.length,
+  const guard = await guardAction({
+    access: ['search-results'],
+    clientTenantId,
+    limit: 'print',
+    arcjet: {
+      route: 'print',
+      path: `/${locale}/search`,
+      idsRequested: resourceIds.length,
+      idsUnique: ids.length,
+    },
   });
-  if (denied || !tenantId) return null;
+  if (!guard.ok) return null;
 
-  if (uniqueIds.length === 0) {
+  if (ids.length === 0) {
     return { name: listName, items: [] };
   }
 
-  const resources = await getResources(uniqueIds, locale, tenantId);
+  const resources = await getResources(ids, locale, guard.tenantId);
   return resourcesToPrintableDirectory(resources, locale, listName);
 }
