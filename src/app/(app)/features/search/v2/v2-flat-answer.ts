@@ -1,3 +1,8 @@
+import {
+  legacyBlocksOf,
+  NO_INTENT,
+  type V2NewBlocks,
+} from './v2-answer-blocks';
 import type { V2Hit, V2Response } from './v2-contract';
 
 export type V2FlatResult = {
@@ -23,13 +28,15 @@ export type V2FlatResult = {
   crisis_pin?: true;
 };
 
-type FlatAnswer = Omit<V2Response, 'search' | 'clarification'> & {
-  total_items?: number;
-  results: V2FlatResult[];
-  clarification: Omit<V2Response['clarification'], 'rules_version'> &
-    Partial<Pick<V2Response['clarification'], 'rules_version'>>;
-  debug?: Record<string, unknown>;
-};
+type FlatAnswer = Omit<V2Response, 'search' | 'clarification' | 'intent'> &
+  Partial<Pick<V2Response, 'intent'>> &
+  V2NewBlocks & {
+    total_items?: number;
+    results: V2FlatResult[];
+    clarification: Omit<V2Response['clarification'], 'rules_version'> &
+      Partial<Pick<V2Response['clarification'], 'rules_version'>>;
+    debug?: Record<string, unknown>;
+  };
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   Boolean(value) && typeof value === 'object';
@@ -100,10 +107,15 @@ export function legacyBodyOf(answer: FlatAnswer): V2Response {
     total_items,
     debug: _debug,
     clarification,
+    understood: _understood,
+    location: _location,
+    notices: _notices,
     ...rest
   } = answer;
   return {
     ...rest,
+    intent: answer.intent ?? NO_INTENT,
+    ...legacyBlocksOf(answer),
     search: {
       hits: {
         total: total_items ?? results.length,
