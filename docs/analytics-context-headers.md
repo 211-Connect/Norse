@@ -114,6 +114,10 @@ point.
   through only when it is two numbers (it is user-controlled; Norse-API
   checks the range and rounds again) and sends it only on `GET /search`,
   never on resource calls and never in the cache key.
+- **Cache hits.** A search served from Norse's cache makes no Norse-API search
+  call, so the cookie goes in the cache-hit `search` event as
+  `userCoordinates` instead (`analyticsVisitorContext`, same format check;
+  `docs/analytics-events.md`, ISS-3169).
 
 ## Tests
 

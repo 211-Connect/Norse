@@ -11,22 +11,6 @@ import {
 } from '@/app/(app)/shared/components/map/map-shared';
 import { cn } from '@/app/(app)/shared/lib/utils';
 
-function LegendPin({ className }: { className: string }) {
-  return (
-    <svg
-      viewBox="0 0 27 41"
-      className={cn('h-4 w-[11px] shrink-0', className)}
-      aria-hidden="true"
-    >
-      <path
-        fill="currentColor"
-        d="M13.5 0C6 0 0 6 0 13.5 0 23.5 13.5 41 13.5 41S27 23.5 27 13.5C27 6 21 0 13.5 0Z"
-      />
-      <circle cx="13.5" cy="13.5" r="5" fill="#fff" />
-    </svg>
-  );
-}
-
 /** As on the map: a location dot, larger than a result circle, with a white ring. */
 function LegendDot({ className }: { className: string }) {
   return (
@@ -39,13 +23,12 @@ function LegendDot({ className }: { className: string }) {
   );
 }
 
-/** The location points the map shows, in the results' shape. */
+/** The location points the map shows. */
 export type MapLegendLocations = {
   /** The visitor's device, green. */
   user: boolean;
   /** The point searched from, yellow. */
   search: boolean;
-  shape: 'dot' | 'pin';
 };
 
 /** As on the map: the primary halfway to white with a white ring. */
@@ -203,11 +186,7 @@ export function MapLegend({
         {locations.search && (
           <li className={ROW} data-testid="map-legend-search-location">
             <LegendSymbol>
-              {locations.shape === 'dot' ? (
-                <LegendDot className="bg-yellow-400" />
-              ) : (
-                <LegendPin className="text-yellow-500" />
-              )}
+              <LegendDot className="bg-yellow-400" />
             </LegendSymbol>
             {t('map_legend_search_location', {
               defaultValue: 'Search location',
@@ -228,11 +207,7 @@ export function MapLegend({
         {locations.user && (
           <li className={ROW} data-testid="map-legend-user-location">
             <LegendSymbol>
-              {locations.shape === 'dot' ? (
-                <LegendDot className="bg-green-600" />
-              ) : (
-                <LegendPin className="text-green-600" />
-              )}
+              <LegendDot className="bg-green-600" />
             </LegendSymbol>
             {t('map_legend_user', { defaultValue: 'Your location' })}
           </li>

@@ -21,7 +21,9 @@ directory pointing to the record steward's own site is deferred to ISS-2676). It
   tenant with several domains has one canonical. When the tenant cannot be read, it falls back to the request's
   host;
 - the first value of `x-forwarded-proto` (a proxy chain can append more), the custom base path if set, and no
-  locale prefix for the tenant's default locale (as `next-i18n-router` serves it). The id is lower-cased.
+  locale prefix for the tenant's default locale (as `next-i18n-router` serves it). The id is lower-cased;
+- a trailing slash when the deployment serves its pages with one (`NEXT_PUBLIC_WITH_TRAILING_SLASHES`, MBOA). The
+  sitemap entries have it too, so search engines are not sent through a redirect.
 
 A 404 or a redirect has no canonical, because `generateMetadata` returns nothing without a resource. Locally and
 on staging the canonical names the tenant's first trusted domain, which may be the production one; those hosts

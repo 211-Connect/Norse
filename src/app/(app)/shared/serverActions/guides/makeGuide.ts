@@ -10,8 +10,9 @@ import {
   resolveGuide,
 } from '@/app/(app)/features/guides/server/resolve-guide';
 import type { GuidePreviewSectionResponseDto } from '@/lib/api/generated/data-contracts';
-import { protectAction } from '@/lib/arcjet-page';
 import { createLogger } from '@/lib/logger';
+import { guardAction } from '@/lib/public-endpoint';
+import { isValidLocale } from '@/payload/i18n/locales';
 
 const log = createLogger('make-guide');
 
@@ -39,12 +40,16 @@ export async function makeGuide(
   locale: string,
   sectionIds?: string[],
 ): Promise<MakeGuideResult> {
-  const { denied, tenantId } = await protectAction({
-    route: 'print',
-    path: `/${encodeURIComponent(locale)}/guides`,
+  if (!isValidLocale(locale)) return { ok: false, error: 'failed' };
+  const guard = await guardAction({
+    endpoint: 'guide',
+    // The home page has a guides section.
+    access: ['home'],
+    limit: 'print',
+    arcjet: { route: 'print', path: `/${locale}/guides` },
   });
-  if (denied) return { ok: false, error: 'denied' };
-  if (!tenantId) return { ok: false, error: 'failed' };
+  if (!guard.ok) return { ok: false, error: 'denied' };
+  const { tenantId } = guard;
 
   try {
     const [template, { areas }] = await Promise.all([

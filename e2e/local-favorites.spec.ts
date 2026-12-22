@@ -119,6 +119,26 @@ test.describe('Favorites Feature (Anonymous Local List)', () => {
     });
   });
 
+  test('should show local favorites as dots on the map', async ({ page }) => {
+    await searchAndGetFirstResult(page, {
+      query: 'food',
+      query_label: 'food',
+      query_type: 'text',
+    });
+    // Several, as one result alone may have no location.
+    for (const index of [0, 1, 2]) {
+      await addSearchResultAtIndexToLocalFavorites(page, index);
+    }
+
+    await goToLocalFavorites(page);
+
+    const map = page.locator('#map-container');
+    await expect(map.getByTestId('map-result-dot').first()).toBeVisible({
+      timeout: ASYNC_UI_TIMEOUT_MS,
+    });
+    await expect(map.locator('.maplibregl-marker svg')).toHaveCount(0);
+  });
+
   test('should add a resource from search results to local favorites', async ({
     page,
   }) => {

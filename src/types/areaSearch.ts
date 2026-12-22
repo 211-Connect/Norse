@@ -51,9 +51,16 @@ export type Unlocated = (typeof UNLOCATED_VALUES)[number];
 
 export const DEFAULT_UNLOCATED: Unlocated = 'virtual';
 
-/** `state:WA`, `county:53033`, `place:5363000` or `zip:98101`. */
+/**
+ * `state:WA`, `county:53033`, `place:5363000` (Census place),
+ * `place:gnis:01522828` (GNIS community, not a Census place) or `zip:98101`.
+ */
 export const REGION_ID_PATTERN =
-  /^(state:[A-Z]{2}|county:\d{5}|place:\d{7}|zip:\d{5})$/;
+  /^(state:[A-Z]{2}|county:\d{5}|place:(\d{7}|gnis:\d{8})|zip:\d{5})$/;
 
 export const isRegionId = (value: unknown): value is string =>
   typeof value === 'string' && REGION_ID_PATTERN.test(value);
+
+/** A region that can have its own page (landing pages, guides): no ZIP codes. */
+export const isPageRegionId = (value: unknown): value is string =>
+  isRegionId(value) && !value.startsWith('zip:');

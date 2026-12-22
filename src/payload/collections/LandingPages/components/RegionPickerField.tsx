@@ -301,6 +301,12 @@ function StatePanel({
                           onChange={() => toggle(city.id)}
                         />
                         {city.name}
+                        {city.place_type === 'community' && (
+                          <span className="region-picker__muted">
+                            {' '}
+                            (community)
+                          </span>
+                        )}
                         {fresh.has(city.id) && (
                           <span className="region-picker__new">new</span>
                         )}

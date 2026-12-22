@@ -343,8 +343,6 @@ export function MapContainer({
               locations={{
                 user: Boolean(userLocation),
                 search: Boolean(searchLocation),
-                // As on the map: dots among circles, pins among pins.
-                shape: mapPoints ? 'dot' : 'pin',
               }}
               isLoadingPins={isLoadingPins}
               searchAreaName={regionArea?.name}

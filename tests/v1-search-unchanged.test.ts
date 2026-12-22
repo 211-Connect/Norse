@@ -17,7 +17,7 @@ const legend = (v2: boolean) =>
     createElement(MapLegend, {
       v2,
       rows: { inList: true, other: false, site: false },
-      locations: { user: false, search: true, shape: 'pin' },
+      locations: { user: false, search: true },
       searchRadiusMiles: 5,
       isLoadingPins: false,
     }),

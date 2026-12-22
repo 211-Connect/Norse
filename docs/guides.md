@@ -140,8 +140,9 @@ the tab's settings and the texts in the page's locale, else English.
   use the current one without making the guide again; a share link, a
   ready-made chip and a guide page's Download use the phone book. Making a guide takes a few seconds, shown as a loading state;
   then the dialog offers Download again, Print and Copy link. Print is only
-  offered once the guide is made: a print window opened after the wait
-  would be blocked as a popup.
+  offered once the guide is made. Its tab opens on the click, with a waiting
+  message until the PDF is ready (see
+  [printable-directories.md](/docs/printable-directories.md#pdf-preview--download--print)).
 - **Share links**: `/guides?guide=<template id>&area=<region id>` (any page
   with the provider) opens the dialog with that area; closing it drops the
   params.

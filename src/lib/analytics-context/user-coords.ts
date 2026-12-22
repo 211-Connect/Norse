@@ -18,3 +18,16 @@ export function userCoordsFromCookie(
   );
   return match ? `${match[1]},${match[2]}` : undefined;
 }
+
+/**
+ * The cookie as `[longitude, latitude]` for the cache-hit `search` event's `userCoordinates` (ISS-3169), by the
+ * same format check as `userCoordsFromCookie`; `undefined` when it is not two numbers.
+ */
+export function userCoordinatesFromCookie(
+  value: string | undefined,
+): [number, number] | undefined {
+  const coords = userCoordsFromCookie(value);
+  if (!coords) return undefined;
+  const [lng, lat] = coords.split(',').map(Number);
+  return [lng, lat];
+}

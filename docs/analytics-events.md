@@ -69,7 +69,8 @@ x-api-key: <tenant key>
   "modelVersion": null, "rulesVersion": null, "limitedLocale": null,
   "request": null, "needs": [], "urgency": null, "questions": [],
   "weakMatch": null, "filters": null,
-  "coordinates": [-120.51, 46.60], "distance": 10
+  "coordinates": [-120.51, 46.60], "distance": 10,
+  "userCoordinates": [-122.27, 37.8]
 } ] }
 ```
 
@@ -95,6 +96,13 @@ x-api-key: <tenant key>
   Norse never gets the resolved place back, so Norse-API resolves it at
   ingest with the code it used for the original search and stores the place,
   never the raw values (`distance` left out is `0`, as `GET /search` reads it).
+- Instead of `userPlace`, Norse sends `userCoordinates` (`[longitude,
+  latitude]`): the `user-coords` cookie that `x-user-coords` is made of on a
+  search (`docs/analytics-context-headers.md`), read by
+  `analyticsVisitorContext` with the same format check, left out when there
+  is none. Norse-API rounds it, resolves `userPlace` as for its own row and
+  never stores the point (ISS-3169). Norse-API must accept the field before
+  Norse sends it: the ingest refuses unknown fields with a 400.
 - `parentRequestId`/`refinementType` come from the `nav-from` cookie; a
   parent id that is not a UUIDv7 is left out. `widgetId` is sent only when
   the surface is `widget`. `websiteId` (a free-text CMS field) is sent only

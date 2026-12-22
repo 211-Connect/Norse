@@ -73,6 +73,12 @@ search map                useRegionArea(region, miles) → /api/region-area → 
                           view fits the grown shape once, no location points
 ```
 
+- **Region ids.** `state:WA`, `county:53033`, `place:<7-digit Census GEOID>`,
+  `place:gnis:<8-digit GNIS id>` (a rural community that is not a Census
+  place, e.g. Mazama, WA) or `zip:98101`. `isRegionId`
+  (`src/types/areaSearch.ts`) is the one check; an id it refuses is dropped
+  from the search. The search widget has its own copy of the pattern
+  (`fetch-mapbox-locations.ts`): change both.
 - **Which hits are areas.** The API sets `region_id` on Mapbox `region`,
   `district`, `postcode` and `place` hits it can match to the regions index.
   Everything else (addresses, POIs, cities not seeded yet, OpenCage) has no
