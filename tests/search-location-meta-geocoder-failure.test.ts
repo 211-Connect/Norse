@@ -8,7 +8,7 @@ registerHooks({
     if (specifier.endsWith('/geocoding/reverseGeocode')) {
       return {
         url: `data:text/javascript,${encodeURIComponent(
-          'export const reverseGeocode = async () => { throw new Error("geocoder down"); };',
+          'export const reverseGeocode = async () => { globalThis.geocoderCalls = (globalThis.geocoderCalls ?? 0) + 1; throw new Error("geocoder down"); };',
         )}`,
         shortCircuit: true,
       };
@@ -52,4 +52,16 @@ test('a geocoder failure keeps the metadata of the selected location', async () 
   } as never);
 
   assert.deepEqual(meta, { city: 'Chicago', zipCode: '', county: '' });
+});
+
+test('a failed lookup is not kept, so the next search asks again', async () => {
+  const { getSearchLocationMeta } = await load();
+  const calls = () =>
+    (globalThis as { geocoderCalls?: number }).geocoderCalls ?? 0;
+  const before = calls();
+
+  await getSearchLocationMeta([-88.1, 42.1], 'tenant-1');
+  await getSearchLocationMeta([-88.1, 42.1], 'tenant-1');
+
+  assert.equal(calls() - before, 2);
 });
