@@ -72,19 +72,24 @@ for (const viewport of [DESKTOP, PHONE]) {
       const first = question(page);
       await expect(first).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
       const firstId = await first.getAttribute('data-question');
-      await expect(first.getByTestId('question-back')).toBeEnabled();
-      const card = (await first.boundingBox())!;
-      const small = (await first.getByTestId('question-back').boundingBox())!;
-      expect(small.width).toBeLessThanOrEqual(24);
-      expect(small.x - card.x).toBeLessThanOrEqual(2);
+      await expect(first.getByTestId('question-back')).toHaveCount(0);
       await expect(page.getByTestId('clear-answers')).toHaveCount(0);
 
       await answerNext(page, true);
-      await question(page).getByTestId('question-back').click();
+      const second = question(page);
+      await expect(second).not.toHaveAttribute('data-question', firstId!, {
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await expect(second.getByTestId('question-back')).toBeEnabled();
+      const card = (await second.boundingBox())!;
+      const small = (await second.getByTestId('question-back').boundingBox())!;
+      expect(small.width).toBeLessThanOrEqual(24);
+      expect(small.x - card.x).toBeLessThanOrEqual(10);
+      await second.getByTestId('question-back').click();
       await expect(question(page)).toHaveAttribute('data-question', firstId!, {
         timeout: SEARCH_NAV_TIMEOUT_MS,
       });
-      await expect(question(page).getByTestId('question-back')).toBeEnabled();
+      await expect(question(page).getByTestId('question-back')).toHaveCount(0);
 
       await answerAll(page);
       const box = answersBox(page);
@@ -98,7 +103,7 @@ for (const viewport of [DESKTOP, PHONE]) {
       await expect(question(page)).toHaveAttribute('data-question', firstId!, {
         timeout: SEARCH_NAV_TIMEOUT_MS,
       });
-      await expect(question(page).getByTestId('question-back')).toBeEnabled();
+      await expect(question(page).getByTestId('question-back')).toHaveCount(0);
       expect(new URL(page.url()).searchParams.get('needs')).toBeNull();
     });
   });

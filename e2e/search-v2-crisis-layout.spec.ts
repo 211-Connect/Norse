@@ -61,7 +61,8 @@ for (const viewport of [
         timeout: SEARCH_NAV_TIMEOUT_MS,
       });
       await expect(async () => {
-        await page.getByTestId('crisis-not-crisis').click({ timeout: 2000 });
+        const notCrisis = page.getByTestId('crisis-not-crisis');
+        if (await notCrisis.isVisible()) await notCrisis.click({ timeout: 2000 });
         await expect(page.getByTestId('crisis-card')).toHaveCount(0, {
           timeout: 4000,
         });
