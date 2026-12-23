@@ -28,6 +28,7 @@ import { useCompactCard } from './compact-card-context';
 import { CardOpenButton } from './card-open-button';
 import { DetailsLink } from './details-link';
 import { SearchCardComponentProps } from './types';
+import { useListingAnalytics } from '@/app/(app)/shared/context/listing-analytics-context';
 
 /** One per row until the card itself (not the screen) has room for three. */
 const FULL_ROW_COLUMNS = 'grid-cols-1 @xs:grid-cols-3';
@@ -60,6 +61,7 @@ export function ActionButtonsComponent({
   result,
   distance,
 }: SearchCardComponentProps) {
+  const { click: trackListingClick } = useListingAnalytics();
   const compact = useCompactCard();
   const { t } = useTranslation('common');
   const appConfig = useAppConfig();
@@ -131,6 +133,9 @@ export function ActionButtonsComponent({
               resourceId={result.id}
               resourceData={result}
               variant="highlight"
+              onClick={() =>
+                trackListingClick('phone_click', String(result.id))
+              }
             >
               <Link
                 href={getPhoneHref(result.phone)}
@@ -166,15 +171,16 @@ export function ActionButtonsComponent({
             }),
             <ReferralButton
               asChild
-              onClick={() =>
+              onClick={() => {
                 trackEvent(
                   AnalyticsEvent.WebsiteButtonClick,
                   AnalyticsTools.Matomo,
                   {
                     resourceId: String(result.id),
                   },
-                )
-              }
+                );
+                trackListingClick('website_button_click', String(result.id));
+              }}
               className="w-full gap-1 overflow-hidden"
               referralType="website_referral"
               size="sm"

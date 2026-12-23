@@ -11,8 +11,10 @@ import {
   trackEvent,
 } from '../../../../shared/lib/analytics';
 import { Datum } from '../datum';
+import { useListingAnalytics } from '@/app/(app)/shared/context/listing-analytics-context';
 
 export function EmailComponent({ resource }: { resource: Resource }) {
+  const { click: trackListingClick } = useListingAnalytics();
   const { t } = useTranslation('page-resource');
 
   if (!resource.email) {
@@ -26,11 +28,12 @@ export function EmailComponent({ resource }: { resource: Resource }) {
       labelAs="h3"
       description={resource.email}
       url={`mailto:${resource.email}`}
-      onClick={() =>
+      onClick={() => {
         trackEvent(AnalyticsEvent.EmailClick, AnalyticsTools.Matomo, {
           resourceId: resource.id,
-        })
-      }
+        });
+        trackListingClick('email_click', resource.id);
+      }}
       shouldParseHtml={false}
     />
   );

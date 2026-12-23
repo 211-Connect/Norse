@@ -61,13 +61,11 @@ process.on('exit', () => {
 
 const { findResources } =
   await import('../src/app/(app)/shared/services/search-service');
-const {
-  analyticsLocale,
-  normalizeUuidV7,
-  postAnalyticsEvents,
-  recordSearchCacheHit,
-  searchCacheHitEvent,
-} = await import('../src/lib/analytics-events/search-cache-hit');
+const { normalizeUuidV7, recordSearchCacheHit, searchCacheHitEvent } =
+  await import('../src/lib/analytics-events/search-cache-hit');
+const { postAnalyticsEvents } =
+  await import('../src/lib/analytics-events/post-events');
+const { analyticsLocale } = await import('../src/lib/analytics-events/locale');
 
 const originalGetBuffer = cacheService.getBuffer.bind(cacheService);
 const originalSet = cacheService.set.bind(cacheService);

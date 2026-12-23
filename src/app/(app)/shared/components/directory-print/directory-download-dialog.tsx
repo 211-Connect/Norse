@@ -30,6 +30,7 @@ import {
 } from '@/app/(app)/shared/components/ui/dialog';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import { getPrintableDirectoryPublicPreview } from '@/app/(app)/shared/serverActions/printableDirectories/getPrintableDirectoryPublicPreview';
+import type { PrintPreview } from '@/app/(app)/shared/utils/listResource';
 import { printableDirectoryPreviewToPdfData } from '@/app/(app)/shared/utils/printable-directory-transformers';
 import { PrintableDirectoryPreviewResponseDto } from '@/lib/api/generated/data-contracts';
 import { createLogger } from '@/lib/logger';
@@ -58,7 +59,7 @@ type DialogState =
   | { status: 'not_found' }
   | {
       status: 'generating' | 'done' | 'error';
-      preview: PrintableDirectoryPreviewResponseDto;
+      preview: PrintPreview<PrintableDirectoryPreviewResponseDto>;
     };
 
 type DirectoryDownloadDialogProps = {
@@ -89,7 +90,9 @@ export function DirectoryDownloadDialog({
   const [state, setState] = useState<DialogState>({ status: 'loading' });
   const startedForSlugRef = useRef<string | null>(null);
 
-  const generate = async (preview: PrintableDirectoryPreviewResponseDto) => {
+  const generate = async (
+    preview: PrintPreview<PrintableDirectoryPreviewResponseDto>,
+  ) => {
     const printVariant = requestedVariant ?? DEFAULT_PRINT_VARIANT;
     const fontSizeMode = requestedFontSizeMode ?? 'default';
 

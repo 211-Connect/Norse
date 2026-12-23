@@ -1,3 +1,7 @@
+import {
+  type PrintPreview,
+  toPrintPreview,
+} from '@/app/(app)/shared/utils/listResource';
 import type {
   GuideArea,
   GuideTemplateForPreview,
@@ -47,6 +51,9 @@ export function guidePreviewBody(
   };
 }
 
+/** A guide with only what its PDF and page show of each resource. */
+export type MadeGuidePreview = PrintPreview<GuidePreviewResponseDto>;
+
 /**
  * A guide's sections and resources from Norse-API, cached in Redis by its
  * searches, area and locale (`guide_content`) when a visitor makes it.
@@ -58,26 +65,26 @@ export async function resolveGuide(
   locale: string,
   body: GuidePreviewRequestDto,
   { ttl = GUIDE_CONTENT_TTL, refresh = false, store = true } = {},
-): Promise<GuidePreviewResponseDto | null> {
+): Promise<MadeGuidePreview | null> {
   if (!tenantId) throw new Error('resolveGuide: tenant id is required');
   return withCache(
-    `guide_content:${tenantId}:${locale}:${stableHash(body)}`,
+    `guide_content:v2:${tenantId}:${locale}:${stableHash(body)}`,
     async () => {
       const response =
         await printableGuidesPublicApiClient.printableGuidePublicControllerPreview(
-          { locale, tenant_id: tenantId },
+          { locale, tenant_id: tenantId, view: 'list' },
           body,
           {
             headers: await getApiHeaders(tenantId, locale),
             cache: 'no-store',
           },
         );
-      return response.data;
+      return toPrintPreview(response.data);
     },
     { redis: true, redisWrite: store, memory: false, ttl, refresh },
   );
 }
 
 /** Places in a made guide, over all its sections. */
-export const guidePlaces = (guide: Pick<GuidePreviewResponseDto, 'sections'>) =>
+export const guidePlaces = (guide: Pick<MadeGuidePreview, 'sections'>) =>
   guide.sections.reduce((sum, section) => sum + section.resources.length, 0);

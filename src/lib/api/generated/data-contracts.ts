@@ -301,6 +301,167 @@ export interface AiSearchReRankResponseDto {
   hsis_taxonomies: string[];
 }
 
+export interface ForwardGeocodeResponseDto {
+  /**
+   * Type of the result
+   * @example "coordinates"
+   */
+  type: "coordinates" | "invalid";
+  /**
+   * Formatted address
+   * @example "123 Main St, New York, NY 10001, United States"
+   */
+  address: string;
+  /**
+   * Coordinates [longitude, latitude]
+   * @example [-74.006,40.7128]
+   */
+  coordinates: number[];
+  /**
+   * Postcode of the location
+   * @example "10001"
+   */
+  postcode?: string;
+  /**
+   * Place/city name
+   * @example "New York"
+   */
+  place?: string;
+  /**
+   * District name
+   * @example "Manhattan"
+   */
+  district?: string;
+  /**
+   * Region/state name
+   * @example "New York"
+   */
+  region?: string;
+  /**
+   * The hit's own name, without its context (Mapbox only), e.g. `Seattle`, `King County` or `98101`.
+   * @example "Seattle"
+   */
+  name?: string;
+  /**
+   * Postal code of the US state, e.g. `WA`.
+   * @example "WA"
+   */
+  state_code?: string;
+  /**
+   * County name only, never a suburb or neighbourhood (OpenCage only), e.g. `King County`.
+   * @example "King County"
+   */
+  county?: string;
+  /**
+   * Two-digit FIPS code of the US state (OpenCage only), e.g. `53`. Missing outside the US.
+   * @example "53"
+   */
+  state_fips?: string;
+  /**
+   * Five-digit FIPS code of the county (OpenCage only), e.g. `53033`. Missing outside the US, and where OpenCage has none, e.g. San Francisco.
+   * @example "53033"
+   */
+  county_fips?: string;
+  /**
+   * Country name
+   * @example "United States"
+   */
+  country?: string;
+  /**
+   * Array of feature types
+   * @example ["address"]
+   */
+  place_type?: string[];
+  /**
+   * Bounding box [minLng, minLat, maxLng, maxLat]
+   * @example [-74.007,40.712,-74.005,40.714]
+   */
+  bbox?: number[];
+  /**
+   * Id of the Region this hit is an area of (Mapbox only): `region` → state, `district` → county, `place` → city or CDP of the same name, `postcode` → ZIP. Pass it to `GET /search` as `region`. `null` for a point (address, POI, neighborhood, locality) and for an area with no Region yet (e.g. a city not seeded, a PO-box ZIP) — search those with `coords` and `distance`. See docs/area-search.md.
+   * @example "county:53077"
+   */
+  region_id?: string | null;
+}
+
+export interface ReverseGeocodeResponseDto {
+  /**
+   * Type of the result
+   * @example "coordinates"
+   */
+  type: "coordinates" | "invalid";
+  /**
+   * Formatted address
+   * @example "123 Main St, New York, NY 10001, United States"
+   */
+  address: string;
+  /**
+   * Coordinates [longitude, latitude]
+   * @example [-74.006,40.7128]
+   */
+  coordinates: number[];
+  /**
+   * Postcode of the location
+   * @example "10001"
+   */
+  postcode?: string;
+  /**
+   * Place/city name
+   * @example "New York"
+   */
+  place?: string;
+  /**
+   * District name
+   * @example "Manhattan"
+   */
+  district?: string;
+  /**
+   * Region/state name
+   * @example "New York"
+   */
+  region?: string;
+  /**
+   * The hit's own name, without its context (Mapbox only), e.g. `Seattle`, `King County` or `98101`.
+   * @example "Seattle"
+   */
+  name?: string;
+  /**
+   * Postal code of the US state, e.g. `WA`.
+   * @example "WA"
+   */
+  state_code?: string;
+  /**
+   * County name only, never a suburb or neighbourhood (OpenCage only), e.g. `King County`.
+   * @example "King County"
+   */
+  county?: string;
+  /**
+   * Two-digit FIPS code of the US state (OpenCage only), e.g. `53`. Missing outside the US.
+   * @example "53"
+   */
+  state_fips?: string;
+  /**
+   * Five-digit FIPS code of the county (OpenCage only), e.g. `53033`. Missing outside the US, and where OpenCage has none, e.g. San Francisco.
+   * @example "53033"
+   */
+  county_fips?: string;
+  /**
+   * Country name
+   * @example "United States"
+   */
+  country?: string;
+  /**
+   * Array of feature types
+   * @example ["address"]
+   */
+  place_type?: string[];
+  /**
+   * Bounding box [minLng, minLat, maxLng, maxLat]
+   * @example [-74.007,40.712,-74.005,40.714]
+   */
+  bbox?: number[];
+}
+
 export interface ShortUrlResponseDto {
   /**
    * For `GET /short-url/:id`, the original URL the short ID resolves to. For `POST /short-url`, the fully-qualified short URL that was found or created.
@@ -695,137 +856,6 @@ export interface OrganizationDetailResponseDto {
   organizationIdentifiers?: object[];
 }
 
-export interface ForwardGeocodeResponseDto {
-  /**
-   * Type of the result
-   * @example "coordinates"
-   */
-  type: "coordinates" | "invalid";
-  /**
-   * Formatted address
-   * @example "123 Main St, New York, NY 10001, United States"
-   */
-  address: string;
-  /**
-   * Coordinates [longitude, latitude]
-   * @example [-74.006,40.7128]
-   */
-  coordinates: number[];
-  /**
-   * Postcode of the location
-   * @example "10001"
-   */
-  postcode?: string;
-  /**
-   * Place/city name
-   * @example "New York"
-   */
-  place?: string;
-  /**
-   * District name
-   * @example "Manhattan"
-   */
-  district?: string;
-  /**
-   * Region/state name
-   * @example "New York"
-   */
-  region?: string;
-  /**
-   * The hit's own name, without its context (Mapbox only), e.g. `Seattle`, `King County` or `98101`.
-   * @example "Seattle"
-   */
-  name?: string;
-  /**
-   * Postal code of the US state (Mapbox only), e.g. `WA`.
-   * @example "WA"
-   */
-  state_code?: string;
-  /**
-   * Country name
-   * @example "United States"
-   */
-  country?: string;
-  /**
-   * Array of feature types
-   * @example ["address"]
-   */
-  place_type?: string[];
-  /**
-   * Bounding box [minLng, minLat, maxLng, maxLat]
-   * @example [-74.007,40.712,-74.005,40.714]
-   */
-  bbox?: number[];
-  /**
-   * Id of the Region this hit is an area of (Mapbox only): `region` → state, `district` → county, `place` → city or CDP of the same name, `postcode` → ZIP. Pass it to `GET /search` as `region`. `null` for a point (address, POI, neighborhood, locality) and for an area with no Region yet (e.g. a city not seeded, a PO-box ZIP) — search those with `coords` and `distance`. See docs/area-search.md.
-   * @example "county:53077"
-   */
-  region_id?: string | null;
-}
-
-export interface ReverseGeocodeResponseDto {
-  /**
-   * Type of the result
-   * @example "coordinates"
-   */
-  type: "coordinates" | "invalid";
-  /**
-   * Formatted address
-   * @example "123 Main St, New York, NY 10001, United States"
-   */
-  address: string;
-  /**
-   * Coordinates [longitude, latitude]
-   * @example [-74.006,40.7128]
-   */
-  coordinates: number[];
-  /**
-   * Postcode of the location
-   * @example "10001"
-   */
-  postcode?: string;
-  /**
-   * Place/city name
-   * @example "New York"
-   */
-  place?: string;
-  /**
-   * District name
-   * @example "Manhattan"
-   */
-  district?: string;
-  /**
-   * Region/state name
-   * @example "New York"
-   */
-  region?: string;
-  /**
-   * The hit's own name, without its context (Mapbox only), e.g. `Seattle`, `King County` or `98101`.
-   * @example "Seattle"
-   */
-  name?: string;
-  /**
-   * Postal code of the US state (Mapbox only), e.g. `WA`.
-   * @example "WA"
-   */
-  state_code?: string;
-  /**
-   * Country name
-   * @example "United States"
-   */
-  country?: string;
-  /**
-   * Array of feature types
-   * @example ["address"]
-   */
-  place_type?: string[];
-  /**
-   * Bounding box [minLng, minLat, maxLng, maxLat]
-   * @example [-74.007,40.712,-74.005,40.714]
-   */
-  bbox?: number[];
-}
-
 export interface StateRegionDto {
   /** @example "place:5370000" */
   id: string;
@@ -840,7 +870,7 @@ export interface StateRegionDto {
    */
   slug?: string;
   /**
-   * Places only: Census classification; known values include city, town, cdp and unknown.
+   * Places only. Known values include city, town, cdp and unknown (derived from the Census classification) and community; more may be added. `community` is a named community from USGS GNIS with a boundaries.io polygon; the polygon is not a legal limit (closer to a postal area).
    * @example "city"
    */
   place_type?: string;
@@ -874,7 +904,7 @@ export interface RegionDetailDto {
   state: string;
   /** A representative point, e.g. to bias an address search. */
   centroid?: LatLngDto;
-  /** Counties only. */
+  /** Counties and Census Places only. */
   fips?: string;
   /** ZIPs only. */
   zip?: string;
@@ -1457,11 +1487,6 @@ export interface CrawlerTrafficCountsDto {
    */
   allowed: number;
   /**
-   * 429 from either load limit, recorded before busy and rate_limited were split.
-   * @example 0
-   */
-  shed: number;
-  /**
    * Sum of all outcomes.
    * @example 1065
    */
@@ -1499,11 +1524,6 @@ export interface CrawlerTrafficByCrawlerDto {
    * @example 900
    */
   allowed: number;
-  /**
-   * 429 from either load limit, recorded before busy and rate_limited were split.
-   * @example 0
-   */
-  shed: number;
   /**
    * Sum of all outcomes.
    * @example 1065
@@ -1549,11 +1569,6 @@ export interface CrawlerTrafficSeriesPointDto {
    * @example 900
    */
   allowed: number;
-  /**
-   * 429 from either load limit, recorded before busy and rate_limited were split.
-   * @example 0
-   */
-  shed: number;
   /**
    * Sum of all outcomes.
    * @example 1065
@@ -1694,7 +1709,7 @@ export interface CrawlerTrafficBucketDto {
    */
   crawler: string;
   /**
-   * blocked: 403 from bot protection. logged: denied on an observe-only host, served. ip_rate_limited: 403 from the per-IP rate limit. rate_limited: 429 from the per-minute limit (tenant or bot, Redis). busy: 429 from the per-instance concurrency limit. allowed: an allowed crawler, served. shed: 429 from either load limit (before the split; no longer written).
+   * blocked: 403 from bot protection. logged: denied on an observe-only host, served. ip_rate_limited: 403 from the per-IP rate limit. rate_limited: 429 from the per-minute limit (tenant or bot, Redis). busy: 429 from the per-instance concurrency limit. allowed: an allowed crawler, served.
    * @example "blocked"
    */
   outcome:
@@ -1703,8 +1718,7 @@ export interface CrawlerTrafficBucketDto {
     | "ip_rate_limited"
     | "rate_limited"
     | "busy"
-    | "allowed"
-    | "shed";
+    | "allowed";
   /**
    * Classification from Norse `classifyBlockedTraffic`.
    * @example "seo"
@@ -1889,7 +1903,7 @@ export interface SearchQueryApiDto {
    */
   coords?: string;
   /**
-   * Search an area instead of a point: one or more Region ids (comma list, up to 20), e.g. `county:53077` or `county:53077,county:53033` — `state:XX`, `county:<5-digit FIPS>`, `place:<7-digit Census GEOID>` or `zip:<5 digits>`. A resource is returned when its service_area overlaps any of them or its location is inside one; with `distance`, also when its location is within `distance` miles of one (see `radius_match`). Takes precedence over `coords`: `geo_type` is ignored, and `coords`, if sent, only sets the origin for `sort=distance`. Unknown ids are a 400. Ids come from `GET /geocoding/forward` (`region_id`). See docs/area-search.md.
+   * Search an area instead of a point: one or more Region ids (comma list, up to 20), e.g. `county:53077` or `county:53077,county:53033` — `state:XX`, `county:<5-digit FIPS>`, `place:<7-digit Census GEOID>`, `place:gnis:<8-digit GNIS feature id>` or `zip:<5 digits>`. A resource is returned when its service_area overlaps any of them or its location is inside one; with `distance`, also when its location is within `distance` miles of one (see `radius_match`). Takes precedence over `coords`: `geo_type` is ignored, and `coords`, if sent, only sets the origin for `sort=distance`. Unknown ids are a 400. Ids come from `GET /geocoding/forward` (`region_id`). See docs/area-search.md.
    * @example "county:53077"
    */
   region?: string;
@@ -2447,6 +2461,88 @@ export interface ReportPrintableDirectoryDeliveryResultDto {
   reason?: string | null;
 }
 
+export interface GuidePreviewCoordsDto {
+  /** @example 47.2529 */
+  latitude: number;
+  /** @example -122.4443 */
+  longitude: number;
+}
+
+export interface GuidePreviewSourceDto {
+  /** @example "taxonomy" */
+  queryType: "taxonomy" | "text";
+  /**
+   * Comma-separated taxonomy codes, or the text to search for
+   * @example "BH-3800.7000"
+   */
+  query: string;
+}
+
+export interface GuidePreviewSectionDto {
+  /**
+   * The template's section id, echoed in the response
+   * @example "6b1fe009b5ef9b3ccf4fa0b9"
+   */
+  id: string;
+  /**
+   * Heading in the requested locale
+   * @example "Rent help"
+   */
+  heading: string;
+  /** Description in the requested locale */
+  description?: string;
+  /**
+   * @min 1
+   * @max 100
+   */
+  maxResources: number;
+  sources: GuidePreviewSourceDto[];
+}
+
+export interface GuidePreviewRequestDto {
+  /**
+   * Area to search, as a Region id. Its shape is searched with the tenant's area-match settings, as on the search page.
+   * @example "county:53053"
+   */
+  region?: string;
+  /** A point in the area: the origin for distances. Without a region, a radius search around it. */
+  coords?: GuidePreviewCoordsDto;
+  /**
+   * Miles around coords when there is no region
+   * @min 1
+   * @max 200
+   */
+  distance?: number;
+  /**
+   * List a resource only in the first section, in order, that has it
+   * @default true
+   */
+  removeDuplicates?: boolean;
+  sections: GuidePreviewSectionDto[];
+}
+
+export interface GuidePreviewSectionResponseDto {
+  /** The request's section id */
+  id: string;
+  /** @example "Rent help" */
+  heading: string;
+  /** @example "" */
+  description: string;
+  maxResources: number;
+  /** At most maxResources, in search relevance order, sources in order; without resources an earlier section has when removeDuplicates is on */
+  resources: PrintableDirectoryPreviewSectionResourceDto[];
+}
+
+export interface GuidePreviewResponseDto {
+  /** @example "en" */
+  locale: string;
+  /** @example "county:53053" */
+  region?: string;
+  sections: GuidePreviewSectionResponseDto[];
+  /** @example "2026-12-14T10:00:00.000Z" */
+  generatedAt: string;
+}
+
 export interface OrganizationSummaryDto {
   ID: string | null;
   NAME: string | null;
@@ -2660,7 +2756,7 @@ export interface SearchControllerGetResourcesParams {
   /** Comma delimited list of longitude,latitude */
   coords?: string[];
   /**
-   * Search an area instead of a point: one or more Region ids (comma list, up to 20), e.g. `county:53077` or `county:53077,county:53033` — `state:XX`, `county:<5-digit FIPS>`, `place:<7-digit Census GEOID>` or `zip:<5 digits>`. A resource is returned when its service_area overlaps any of them or its location is inside one; with `distance`, also when its location is within `distance` miles of one (see `radius_match`). Takes precedence over `coords`: `geo_type` is ignored, and `coords`, if sent, only sets the origin for `sort=distance`. Unknown ids are a 400. Ids come from `GET /geocoding/forward` (`region_id`). See docs/area-search.md.
+   * Search an area instead of a point: one or more Region ids (comma list, up to 20), e.g. `county:53077` or `county:53077,county:53033` — `state:XX`, `county:<5-digit FIPS>`, `place:<7-digit Census GEOID>`, `place:gnis:<8-digit GNIS feature id>` or `zip:<5 digits>`. A resource is returned when its service_area overlaps any of them or its location is inside one; with `distance`, also when its location is within `distance` miles of one (see `radius_match`). Takes precedence over `coords`: `geo_type` is ignored, and `coords`, if sent, only sets the origin for `sort=distance`. Unknown ids are a 400. Ids come from `GET /geocoding/forward` (`region_id`). See docs/area-search.md.
    * @example "county:53077"
    */
   region?: string;
@@ -2734,7 +2830,7 @@ export interface SearchControllerGetResourcesPostParams {
   /** Comma delimited list of longitude,latitude */
   coords?: string[];
   /**
-   * Search an area instead of a point: one or more Region ids (comma list, up to 20), e.g. `county:53077` or `county:53077,county:53033` — `state:XX`, `county:<5-digit FIPS>`, `place:<7-digit Census GEOID>` or `zip:<5 digits>`. A resource is returned when its service_area overlaps any of them or its location is inside one; with `distance`, also when its location is within `distance` miles of one (see `radius_match`). Takes precedence over `coords`: `geo_type` is ignored, and `coords`, if sent, only sets the origin for `sort=distance`. Unknown ids are a 400. Ids come from `GET /geocoding/forward` (`region_id`). See docs/area-search.md.
+   * Search an area instead of a point: one or more Region ids (comma list, up to 20), e.g. `county:53077` or `county:53077,county:53033` — `state:XX`, `county:<5-digit FIPS>`, `place:<7-digit Census GEOID>`, `place:gnis:<8-digit GNIS feature id>` or `zip:<5 digits>`. A resource is returned when its service_area overlaps any of them or its location is inside one; with `distance`, also when its location is within `distance` miles of one (see `radius_match`). Takes precedence over `coords`: `geo_type` is ignored, and `coords`, if sent, only sets the origin for `sort=distance`. Unknown ids are a 400. Ids come from `GET /geocoding/forward` (`region_id`). See docs/area-search.md.
    * @example "county:53077"
    */
   region?: string;
@@ -2804,7 +2900,7 @@ export interface SearchControllerGetPinsParams {
   /** Comma delimited list of longitude,latitude */
   coords?: string[];
   /**
-   * Search an area instead of a point: one or more Region ids (comma list, up to 20), e.g. `county:53077` or `county:53077,county:53033` — `state:XX`, `county:<5-digit FIPS>`, `place:<7-digit Census GEOID>` or `zip:<5 digits>`. A resource is returned when its service_area overlaps any of them or its location is inside one; with `distance`, also when its location is within `distance` miles of one (see `radius_match`). Takes precedence over `coords`: `geo_type` is ignored, and `coords`, if sent, only sets the origin for `sort=distance`. Unknown ids are a 400. Ids come from `GET /geocoding/forward` (`region_id`). See docs/area-search.md.
+   * Search an area instead of a point: one or more Region ids (comma list, up to 20), e.g. `county:53077` or `county:53077,county:53033` — `state:XX`, `county:<5-digit FIPS>`, `place:<7-digit Census GEOID>`, `place:gnis:<8-digit GNIS feature id>` or `zip:<5 digits>`. A resource is returned when its service_area overlaps any of them or its location is inside one; with `distance`, also when its location is within `distance` miles of one (see `radius_match`). Takes precedence over `coords`: `geo_type` is ignored, and `coords`, if sent, only sets the origin for `sort=distance`. Unknown ids are a 400. Ids come from `GET /geocoding/forward` (`region_id`). See docs/area-search.md.
    * @example "county:53077"
    */
   region?: string;
@@ -2893,6 +2989,66 @@ export interface SearchControllerReRankNeedsClassificationParams {
 
 export type SearchControllerReRankNeedsClassificationData =
   AiSearchReRankResponseDto;
+
+export interface GeocodingControllerForwardGeocodeParams {
+  /**
+   * Address to geocode
+   * @example "123 Main St, New York, NY"
+   */
+  address: string;
+  /**
+   * Geocoding module to query
+   * @default "mapbox"
+   * @example "mapbox"
+   */
+  provider?: "mapbox" | "opencage";
+  /**
+   * Maximum number of results to return
+   * @min 1
+   * @max 10
+   * @default 5
+   * @example 5
+   */
+  limit?: number;
+  /**
+   * Feature types to return, repeated or comma-separated (e.g. "address,poi"). Mapbox only; with the OpenCage provider this is a 400.
+   * @example ["address","poi"]
+   */
+  types?: (
+    | "country"
+    | "region"
+    | "postcode"
+    | "district"
+    | "place"
+    | "locality"
+    | "neighborhood"
+    | "address"
+    | "poi"
+  )[];
+  /**
+   * Bias results toward this point, as "longitude,latitude". Mapbox only; OpenCage ignores it.
+   * @example "-78.8986,35.994"
+   */
+  proximity?: string;
+}
+
+export type GeocodingControllerForwardGeocodeData = ForwardGeocodeResponseDto[];
+
+export interface GeocodingControllerReverseGeocodeParams {
+  /**
+   * Coordinates in format "longitude,latitude"
+   * @example "-74.006,40.7128"
+   */
+  coordinates: any[];
+  /**
+   * Geocoding module to query
+   * @default "mapbox"
+   * @example "mapbox"
+   */
+  provider?: "mapbox" | "opencage";
+}
+
+export type GeocodingControllerReverseGeocodeData = ReverseGeocodeResponseDto[];
 
 export interface ShortUrlControllerGetShortUrlByIdParams {
   /**
@@ -2994,6 +3150,11 @@ export interface FavoriteListControllerSearchParams {
 export type FavoriteListControllerSearchData = FavoriteListResponseDto;
 
 export interface FavoriteListControllerFindOneParams {
+  /**
+   * How much of each resource to return. `list` leaves out `serviceArea`, the service area outline, which is most of the size of a response with many resources. `full` returns everything.
+   * @default "full"
+   */
+  view?: "full" | "list";
   /** Optional mirror of the resolved accept-language locale, used as a CDN cache-key workaround for edges that ignore Vary headers. If provided, must exactly match the resolved accept-language value or the request is rejected with 400. */
   locale?: string;
   /** Optional mirror of the x-tenant-id header, used as a CDN cache-key workaround for edges that ignore Vary headers. If provided, must exactly match x-tenant-id or the request is rejected with 400. */
@@ -3066,6 +3227,11 @@ export interface ResourceControllerGetResourceTitlesByIdsParams {
 export type ResourceControllerGetResourceTitlesByIdsData = any;
 
 export interface ResourceControllerGetResourcesBatchParams {
+  /**
+   * How much of each resource to return. `list` leaves out `serviceArea`, the service area outline, which is most of the size of a response with many resources. `full` returns everything.
+   * @default "full"
+   */
+  view?: "full" | "list";
   /** Optional mirror of the resolved accept-language locale, used as a CDN cache-key workaround for edges that ignore Vary headers. If provided, must exactly match the resolved accept-language value or the request is rejected with 400. */
   locale?: string;
   /** Optional mirror of the x-tenant-id header, used as a CDN cache-key workaround for edges that ignore Vary headers. If provided, must exactly match x-tenant-id or the request is rejected with 400. */
@@ -3162,66 +3328,6 @@ export interface OrganizationControllerGetOrganizationByIdParams {
 export type OrganizationControllerGetOrganizationByIdData =
   OrganizationDetailResponseDto;
 
-export interface GeocodingControllerForwardGeocodeParams {
-  /**
-   * Address to geocode
-   * @example "123 Main St, New York, NY"
-   */
-  address: string;
-  /**
-   * Geocoding module to query
-   * @default "mapbox"
-   * @example "mapbox"
-   */
-  provider?: "mapbox" | "opencage";
-  /**
-   * Maximum number of results to return
-   * @min 1
-   * @max 10
-   * @default 5
-   * @example 5
-   */
-  limit?: number;
-  /**
-   * Feature types to return, repeated or comma-separated (e.g. "address,poi"). Mapbox only; with the OpenCage provider this is a 400.
-   * @example ["address","poi"]
-   */
-  types?: (
-    | "country"
-    | "region"
-    | "postcode"
-    | "district"
-    | "place"
-    | "locality"
-    | "neighborhood"
-    | "address"
-    | "poi"
-  )[];
-  /**
-   * Bias results toward this point, as "longitude,latitude". Mapbox only; OpenCage ignores it.
-   * @example "-78.8986,35.994"
-   */
-  proximity?: string;
-}
-
-export type GeocodingControllerForwardGeocodeData = ForwardGeocodeResponseDto[];
-
-export interface GeocodingControllerReverseGeocodeParams {
-  /**
-   * Coordinates in format "longitude,latitude"
-   * @example "-74.006,40.7128"
-   */
-  coordinates: any[];
-  /**
-   * Geocoding module to query
-   * @default "mapbox"
-   * @example "mapbox"
-   */
-  provider?: "mapbox" | "opencage";
-}
-
-export type GeocodingControllerReverseGeocodeData = ReverseGeocodeResponseDto[];
-
 export interface RegionPublicControllerListByStateParams {
   /**
    * Uppercase state or territory postal code.
@@ -3250,7 +3356,7 @@ export interface RegionPublicControllerGetParams {
   /** Optional mirror of the x-tenant-id header, used as a CDN cache-key workaround for edges that ignore Vary headers. If provided, must exactly match x-tenant-id or the request is rejected with 400. */
   tenant_id?: string;
   /**
-   * @pattern ^(state:[A-Z]{2}|county:\d{5}|place:\d{7}|zip:\d{5})$
+   * @pattern ^(state:[A-Z]{2}|county:\d{5}|place:(\d{7}|gnis:\d{8})|zip:\d{5})$
    * @example "county:29095"
    */
   id: string;
@@ -3859,6 +3965,11 @@ export type PrintableDirectoryControllerRemoveSourceData =
   PrintableDirectoryResponseDto;
 
 export interface PrintableDirectoryControllerPreviewParams {
+  /**
+   * How much of each resource to return. `list` leaves out `serviceArea`, the service area outline, which is most of the size of a response with many resources. `full` returns everything.
+   * @default "full"
+   */
+  view?: "full" | "list";
   /** Optional mirror of the resolved accept-language locale, used as a CDN cache-key workaround for edges that ignore Vary headers. If provided, must exactly match the resolved accept-language value or the request is rejected with 400. */
   locale?: string;
   /** Optional mirror of the x-tenant-id header, used as a CDN cache-key workaround for edges that ignore Vary headers. If provided, must exactly match x-tenant-id or the request is rejected with 400. */
@@ -3870,6 +3981,11 @@ export type PrintableDirectoryControllerPreviewData =
   PrintableDirectoryPreviewResponseDto;
 
 export interface PrintableDirectoryPublicControllerPreviewParams {
+  /**
+   * How much of each resource to return. `list` leaves out `serviceArea`, the service area outline, which is most of the size of a response with many resources. `full` returns everything.
+   * @default "full"
+   */
+  view?: "full" | "list";
   /** Optional mirror of the resolved accept-language locale, used as a CDN cache-key workaround for edges that ignore Vary headers. If provided, must exactly match the resolved accept-language value or the request is rejected with 400. */
   locale?: string;
   /** Optional mirror of the x-tenant-id header, used as a CDN cache-key workaround for edges that ignore Vary headers. If provided, must exactly match x-tenant-id or the request is rejected with 400. */
@@ -3950,6 +4066,11 @@ export type PrintableDirectoryDeliveryInternalControllerReportResultData =
 
 export interface PrintableDirectoryDeliveryInternalControllerPreviewParams {
   /**
+   * How much of each resource to return. `list` leaves out `serviceArea`, the service area outline, which is most of the size of a response with many resources. `full` returns everything.
+   * @default "full"
+   */
+  view?: "full" | "list";
+  /**
    * Locale override for preview rendering (fallback: header accept-language)
    * @example "en"
    */
@@ -3962,6 +4083,20 @@ export interface PrintableDirectoryDeliveryInternalControllerPreviewParams {
 export type PrintableDirectoryDeliveryInternalControllerPreviewData =
   PrintableDirectoryPreviewResponseDto;
 
+export interface PrintableGuidePublicControllerPreviewParams {
+  /**
+   * How much of each resource to return. `list` leaves out `serviceArea`, the service area outline, which is most of the size of a response with many resources. `full` returns everything.
+   * @default "full"
+   */
+  view?: "full" | "list";
+  /** Optional mirror of the resolved accept-language locale, used as a CDN cache-key workaround for edges that ignore Vary headers. If provided, must exactly match the resolved accept-language value or the request is rejected with 400. */
+  locale?: string;
+  /** Optional mirror of the x-tenant-id header, used as a CDN cache-key workaround for edges that ignore Vary headers. If provided, must exactly match x-tenant-id or the request is rejected with 400. */
+  tenant_id?: string;
+}
+
+export type PrintableGuidePublicControllerPreviewData = GuidePreviewResponseDto;
+
 export interface ServiceControllerGetServiceByIdParams {
   /** Optional mirror of the resolved accept-language locale, used as a CDN cache-key workaround for edges that ignore Vary headers. If provided, must exactly match the resolved accept-language value or the request is rejected with 400. */
   locale?: string;
@@ -3972,94 +4107,3 @@ export interface ServiceControllerGetServiceByIdParams {
 }
 
 export type ServiceControllerGetServiceByIdData = ServiceDetailResponseDto;
-
-export interface GuidePreviewCoordsDto {
-  /** @example 47.2529 */
-  latitude: number;
-  /** @example -122.4443 */
-  longitude: number;
-}
-
-export interface GuidePreviewSourceDto {
-  /** @example "taxonomy" */
-  queryType: "taxonomy" | "text";
-  /**
-   * Comma-separated taxonomy codes, or the text to search for
-   * @example "BH-3800.7000"
-   */
-  query: string;
-}
-
-export interface GuidePreviewSectionDto {
-  /**
-   * The template's section id, echoed in the response
-   * @example "6b1fe009b5ef9b3ccf4fa0b9"
-   */
-  id: string;
-  /**
-   * Heading in the requested locale
-   * @example "Rent help"
-   */
-  heading: string;
-  /** Description in the requested locale */
-  description?: string;
-  /**
-   * @min 1
-   * @max 100
-   */
-  maxResources: number;
-  sources: GuidePreviewSourceDto[];
-}
-
-export interface GuidePreviewRequestDto {
-  /**
-   * Area to search, as a Region id. Its shape is searched with the tenant's area-match settings, as on the search page.
-   * @example "county:53053"
-   */
-  region?: string;
-  /** A point in the area: the origin for distances. Without a region, a radius search around it. */
-  coords?: GuidePreviewCoordsDto;
-  /**
-   * Miles around coords when there is no region
-   * @min 1
-   * @max 200
-   */
-  distance?: number;
-  /**
-   * List a resource only in the first section, in order, that has it
-   * @default true
-   */
-  removeDuplicates?: boolean;
-  sections: GuidePreviewSectionDto[];
-}
-
-export interface GuidePreviewSectionResponseDto {
-  /** The request's section id */
-  id: string;
-  /** @example "Rent help" */
-  heading: string;
-  /** @example "" */
-  description: string;
-  maxResources: number;
-  /** At most maxResources, in search relevance order, sources in order; without resources an earlier section has when removeDuplicates is on */
-  resources: PrintableDirectoryPreviewSectionResourceDto[];
-}
-
-export interface GuidePreviewResponseDto {
-  /** @example "en" */
-  locale: string;
-  /** @example "county:53053" */
-  region?: string;
-  sections: GuidePreviewSectionResponseDto[];
-  /** @example "2026-12-14T10:00:00.000Z" */
-  generatedAt: string;
-}
-
-export interface PrintableGuidePublicControllerPreviewParams {
-  /** Optional mirror of the resolved accept-language locale, used as a CDN cache-key workaround for edges that ignore Vary headers. If provided, must exactly match the resolved accept-language value or the request is rejected with 400. */
-  locale?: string;
-  /** Optional mirror of the x-tenant-id header, used as a CDN cache-key workaround for edges that ignore Vary headers. If provided, must exactly match x-tenant-id or the request is rejected with 400. */
-  tenant_id?: string;
-}
-
-export type PrintableGuidePublicControllerPreviewData = GuidePreviewResponseDto;

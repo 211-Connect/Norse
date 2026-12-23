@@ -61,3 +61,26 @@ export function shareTarget(
   const path = `/${url.pathname.replace(/^[/\\]+/, '')}`;
   return `${origin}${path}${url.search}${url.hash}`;
 }
+
+/**
+ * A resource page path (`/search/<uuid>`, or `/details/original/<id>`), with or without a locale or base
+ * path before it.
+ */
+const RESOURCE_PAGE_PATH =
+  /(\/search\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|\/details\/original\/[^/]+)\/?$/i;
+
+/**
+ * A share link's target, marked `entry=shared` when it is a resource page, so its `resource_viewed`
+ * event says the visit came from a share (docs/analytics-events.md). The page removes the parameter
+ * from its address once read. Other targets, and a URL that cannot be read, are returned as they are.
+ */
+export function withSharedEntry(target: string): string {
+  try {
+    const url = new URL(target);
+    if (!RESOURCE_PAGE_PATH.test(url.pathname)) return target;
+    url.searchParams.set('entry', 'shared');
+    return url.toString();
+  } catch {
+    return target;
+  }
+}

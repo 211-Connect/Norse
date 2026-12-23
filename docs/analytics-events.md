@@ -3,10 +3,10 @@
 Most AnalyticsV2 events are made by Norse-API: it sees every search and
 resource call, with the visitor context Norse sends as headers
 ([analytics-context-headers.md](analytics-context-headers.md)). Norse posts
-only the events Norse-API cannot see. In M1 that is one: a search Norse
-answered without calling Norse-API itself, from its own Redis cache
-(ISS-2927) or by joining another visitor's identical search already on its
-way to Norse-API (ISS-2955).
+only the events Norse-API cannot see: a search Norse answered without
+calling Norse-API itself, from its own Redis cache (ISS-2927) or by joining
+another visitor's identical search already on its way to Norse-API
+(ISS-2955), and, from M2, the browser events (below).
 
 ## searchId
 
@@ -126,3 +126,114 @@ Locally Norse-API accepts the post only with
 to set the `norse-web` consumer); it logs accepted events at debug level.
 
 Tests: `tests/analytics-search-cache-hit.test.ts`.
+
+## Browser events
+
+What only the page sees (M2, ISS-3172): listing views and clicks, page
+clicks, AI Classification steps. The contract is Norse-API's (ISS-3171,
+`docs/analytics-event-contract.md` in Norse-API, "Browser events"); Norse's
+types are in `src/lib/analytics-events/browser-events.ts`.
+
+Umami is not touched: `trackEvent` and its calls stay as they are. A page
+calls `trackBrowserEvent` (`src/app/(app)/shared/lib/browser-events.ts`)
+next to it, so Umami can later be unhooked by deleting the `trackEvent`
+calls. `search_step` comes with ISS-3176, `visit_link` with ISS-3178.
+
+| Event | Where |
+|---|---|
+| `resource_viewed` | resource page (`use-resource-view-tracking.ts`), once per page |
+| `phone_click`, `website_click`, `direction_click`, `email_click` | resource page (`resource-components/`), result cards (`search-card-components/`), `GetDirectionsButton` |
+| `website_button_click`, `resource_details_click` | result cards: the Website button, the details link and the title |
+| `favorite_add_to_list` | `AddToFavoritesButton`, after a list accepted it |
+| `safe_exit_click` | `SafeExitLink`, sent at once (`trackBrowserEventNow`, `sendBeacon`): the page is left |
+| `sms_click` | `SmsButton`, on the click that opens the SMS app or dialog, as for Umami |
+| `callout_click`, `alert_click`, `highlight_click` | home page: linked callouts (`calloutType`), alert and highlight buttons (`title`, cut to 200 characters) |
+| `language_switch` | `LanguageSwitcher` |
+
+The card call button sends `phone_click` in v2 only: it has no Umami event.
+Email, the Website button and the details link were Matomo only.
+
+**Listing clicks** (`useListingAnalytics`,
+`src/app/(app)/shared/context/listing-analytics-context.tsx`) take their
+`placement` and search from the nearest `ListingAnalyticsProvider`: each
+result card (`CardLayoutRenderer`: `search_card`, the results page's
+`searchId` and the card's position) and the resource page
+(`ResourcePageContent`: `resource_page`, the search of the result click that
+opened it). A shared control (directions, favourites) needs no props. Outside
+a provider nothing is recorded, and a card outside search results (the
+favourites pages) gets none: the contract has no placement for it.
+
+**`rank`** is the listing's 1-based position on the results page that
+`searchId` names, as in `nav-from`: page 2 starts at 1 again. Every results
+page is its own `search` event with `page` and `limit`, so the position in
+the whole result is `(page − 1) × limit + rank` in a query. `rank` is sent
+only with its `searchId`. v2 search has no `searchId` on its cards yet, so
+its clicks carry neither.
+
+**`resource_viewed.entry`** (`resourceViewEntry`,
+`src/app/(app)/features/resource/lib/resource-view-entry.ts`): the result
+card's `search_card` / `topic_card` from `nav-from`; `shared` when the share
+redirect (`/share/<code>`) marked the address with `entry=shared`
+(`withSharedEntry`; the page removes it from the address); `external` when
+this page was loaded from another site (`document.referrer`, only on the
+document's first resource view, at the page it was loaded at: after an
+in-app navigation the referrer still names the first load's); else `direct`. Umami keeps `deep_link` for the last three.
+
+```
+trackBrowserEvent → page queue → POST /api/analytics/interactions → after() → POST {API_URL}/analytics/v2/events
+```
+
+**In the page.** `trackBrowserEvent` stamps each event with `eventId`
+(UUIDv7), `eventVersion: 1`, `clientTs` (the browser's clock, only for the
+order of browser events within a session) and `locale` (`<html lang>`
+through `analyticsLocale()`: `zh-Hant` → `zh-hant`). The queue sends a batch
+5 s after the first waiting event, or at once at 20 events, and with
+`sendBeacon` (a keepalive `fetch` when refused) on `pagehide` or when the
+page is hidden. The queue (`BrowserEventQueue`) is made on the first event,
+with its listeners; nothing has to switch it on. While
+`ANALYTICS_V2_BROWSER_EVENTS` is off the route answers with
+`x-analytics-off: 1` and the queue stops for the rest of the page's life, so
+a page sends at most one batch. It never throws.
+
+**The route** (`src/app/(app)/api/analytics/interactions/route.ts`):
+
+- Same-origin (`403` otherwise) JSON (`415` otherwise) only. `204` and
+  nothing forwarded while `ANALYTICS_V2_BROWSER_EVENTS` is not `true` (with
+  `x-analytics-off: 1`), or
+  without a `session-id` cookie as the proxy mints it (32 hex characters):
+  Norse-API stores browser events only with a session.
+- The shared guard: the host's tenant and its login wall. No request limit
+  for now, and no Arcjet, which is billed per call
+  ([public-endpoint-protection.md](public-endpoint-protection.md)).
+- Body at most 64 KB (`413`, read with a byte counter: Next.js has no body
+  limit for route handlers, and the proxy does not run on `/api`). Its
+  outline is checked with zod: 1 to 50 objects with a known browser `event`
+  (`400` otherwise; `visit_link` waits for ISS-3178). The fields of each
+  event are not checked here: Norse-API checks them, leaves out an event
+  that breaks its contract and keeps the rest of the batch, so one bad
+  event never costs the others. `postAnalyticsEvents` logs what it left
+  out at `warn` (`Analytics events left out by Norse-API`, fields only).
+- Sets `tenantId` (the host's), `sessionId` (cookie), `websiteId` (the
+  tenant's main Umami website from the tenant document, when a UUID; left
+  out otherwise), `surface: "website"` and
+  `userCoordinates` (the `user-coords` cookie; Norse-API turns it into
+  `userPlace`), dropping any value the page sent for these, `ts`,
+  `consumerId` and `userPlace`.
+- Answers `204` and posts after the response with `postAnalyticsEvents`
+  (`src/lib/analytics-events/post-events.ts`), as for a cache hit.
+
+Every browser event is `surface: "website"`. The widget is a search box on
+the tenant's own site and runs no Norse code; it opens Norse's results page
+with `widgetId`, and only that search is `surface: "widget"`. Clicks after it
+are found through their `searchId`.
+
+**No retries**, in the page or the route: Norse-API sets `ts` when a batch
+arrives and finds a repeat by `(eventId, ts)`, so a batch sent again would be
+stored twice. A failed send is a lost event, logged by
+`postAnalyticsEvents` like a cache hit. If retries are ever needed, Norse-API
+needs a dedup on `eventId` first.
+
+Off switch: `ANALYTICS_V2_BROWSER_EVENTS=true` turns it on. On in dev; turned
+on in staging and production at the M2 rollout (ISS-3180).
+
+Tests: `tests/analytics-browser-events.test.ts`.

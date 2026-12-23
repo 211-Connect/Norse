@@ -1,7 +1,9 @@
 'use client';
 
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 
+import { ListingAnalyticsProvider } from '@/app/(app)/shared/context/listing-analytics-context';
+import type { CardEntry } from '@/app/(app)/shared/lib/nav-from/nav-from';
 import { cn } from '@/app/(app)/shared/lib/utils';
 import { loadResourceForPrint } from '@/app/(app)/shared/serverActions/resources/loadResources';
 import { fontSans } from '@/app/(app)/shared/styles/fonts';
@@ -19,6 +21,15 @@ type ResourcePageContentProps = {
   resourceId: string;
   tenantId: string;
   locale: string;
+  /**
+   * The result click that opened this page (`nav-from`, read on the server): its search, the listing's
+   * 1-based position on that results page, and the card's entry. `null` without one.
+   */
+  searchVisit?: {
+    searchId: string;
+    rank: number;
+    entry: CardEntry;
+  } | null;
 };
 
 export const ResourcePageContent = ({
@@ -26,6 +37,7 @@ export const ResourcePageContent = ({
   layout,
   resourceId,
   tenantId,
+  searchVisit = null,
 }: ResourcePageContentProps) => {
   const resourceTitle =
     resource.name?.trim() || resource.serviceName?.trim() || '';
@@ -48,25 +60,41 @@ export const ResourcePageContent = ({
     [resource, tenantId],
   );
 
-  useResourceViewTracking({ resourceId, resourceTitle, tenantId });
+  useResourceViewTracking({
+    resourceId,
+    resourceTitle,
+    tenantId,
+    searchVisit,
+  });
+
+  const listingAnalytics = useMemo(
+    () => ({
+      placement: 'resource_page' as const,
+      searchId: searchVisit?.searchId,
+      rank: searchVisit?.rank,
+    }),
+    [searchVisit?.searchId, searchVisit?.rank],
+  );
 
   const pageHeadingText = resourceTitle || 'Resource details';
 
   return (
-    <div className="container mx-auto flex flex-col gap-2 pt-2 pb-2">
-      <h1 className="sr-only">{pageHeadingText}</h1>
-      <Navigation
-        resource={resource}
-        loadPrintableDirectoryData={loadPrintableDirectoryData}
-      />
-
-      <div>
-        <LayoutRenderer
-          layout={layout}
+    <ListingAnalyticsProvider value={listingAnalytics}>
+      <div className="container mx-auto flex flex-col gap-2 pt-2 pb-2">
+        <h1 className="sr-only">{pageHeadingText}</h1>
+        <Navigation
           resource={resource}
-          className={cn(fontSans.variable)}
+          loadPrintableDirectoryData={loadPrintableDirectoryData}
         />
+
+        <div>
+          <LayoutRenderer
+            layout={layout}
+            resource={resource}
+            className={cn(fontSans.variable)}
+          />
+        </div>
       </div>
-    </div>
+    </ListingAnalyticsProvider>
   );
 };
