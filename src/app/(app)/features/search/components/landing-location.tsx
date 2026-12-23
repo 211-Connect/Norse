@@ -99,8 +99,6 @@ export function LandingLocation({
     onReplacing(changing ? before.current : null);
   }, [changing]);
 
-  if (!label && !changing) return null;
-
   if (changing) {
     return (
       <div
@@ -138,17 +136,19 @@ export function LandingLocation({
       data-testid="landing-location"
     >
       <MapPin className="text-primary size-4 shrink-0" aria-hidden="true" />
-      <span className="min-w-0 flex-1 truncate" title={label ?? undefined}>
-        Near {label}
-      </span>
+      {label && (
+        <span className="min-w-0 flex-1 truncate" title={label}>
+          Near {label}
+        </span>
+      )}
       <button
         type="button"
         className={BUTTON}
-        aria-label={`Change location: ${label}`}
+        aria-label={label ? `Change location: ${label}` : undefined}
         data-testid="landing-location-change"
         onClick={startChange}
       >
-        Change
+        {label ? 'Change' : 'Add your location'}
       </button>
     </div>
   );
