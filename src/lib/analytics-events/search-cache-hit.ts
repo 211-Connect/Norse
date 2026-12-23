@@ -1,9 +1,6 @@
 import { after } from 'next/server';
 import { validate, version } from 'uuid';
 
-import { API_URL } from '@/app/(app)/shared/lib/constants';
-import { FetchError } from '@/app/(app)/shared/lib/fetchError';
-import { fetchWrapper } from '@/app/(app)/shared/lib/fetchWrapper';
 import type { RefinementNavFrom } from '@/app/(app)/shared/lib/nav-from/nav-from';
 import { toSearchParams } from '@/app/(app)/shared/lib/search-params';
 import type { FindResourcesQuery } from '@/app/(app)/shared/services/search-service';
@@ -12,7 +9,8 @@ import {
   type AnalyticsVisitorContext,
   analyticsVisitorContext,
 } from '@/lib/analytics-context/context-headers';
-import { getApiHeaders } from '@/lib/api';
+import { analyticsLocale } from '@/lib/analytics-events/locale';
+import { postAnalyticsEvents } from '@/lib/analytics-events/post-events';
 import { createLogger } from '@/lib/logger';
 
 const log = createLogger('analytics-events');
@@ -116,26 +114,6 @@ export function normalizeUuidV7(value: unknown): string | undefined {
 
 const withinIdLength = (value: string | undefined) =>
   value && value.length <= ID_MAX_LENGTH ? value : undefined;
-
-/**
- * The event's `locale`, as Norse-API reduces the `accept-language` of a search (`searchLocale` in
- * Norse-API's search-event.service.ts; change both together): the first language, the region dropped and
- * a script kept, so a cached showing groups with the search it came from.
- *
- *   `es-MX` → `es`    `zh-Hant-TW` → `zh-hant`    none → `en`
- */
-export function analyticsLocale(locale: string): string {
-  const first = locale.split(',')[0].split(';')[0].trim();
-  const [base, second] = first.toLowerCase().split(/[-_]/);
-  if (!base) return 'en';
-  return second?.length === 4 ? `${base}-${second}` : base;
-}
-
-/** How long the post may take before it is abandoned (and logged). */
-const POST_TIMEOUT_MS = 5_000;
-
-/** Most problems of a rejected batch written to the log. */
-const LOGGED_PROBLEMS_MAX = 10;
 
 /**
  * The event for a cache hit, or null when none is sent: outside a request (no context), for a known bot
@@ -257,54 +235,4 @@ export async function recordSearchCacheHit(
     );
     return false;
   }
-}
-
-/** POST /analytics/v2/events (Norse-API ISS-2926): one try, a failure is only logged. Never throws. */
-export async function postAnalyticsEvents(
-  tenantId: string,
-  events: SearchCacheHitEvent[],
-): Promise<void> {
-  try {
-    const response = await fetchWrapper<Response>(
-      `${API_URL}/analytics/v2/events`,
-      {
-        method: 'POST',
-        headers: {
-          ...(await getApiHeaders(tenantId)),
-          'content-type': 'application/json',
-        },
-        body: { events },
-        // 202 with no body.
-        parseResponse: false,
-        telemetry: { dependency: 'norse_api', operation: 'analytics' },
-        // Runs in `after()`: a hung call must not keep the request open.
-        signal: AbortSignal.timeout(POST_TIMEOUT_MS),
-      },
-    );
-    if (!response) {
-      log.warn({ tenantId }, 'Analytics events not posted: no response');
-    }
-  } catch (error) {
-    const response = error instanceof FetchError ? error.response : undefined;
-    log.warn(
-      {
-        tenantId,
-        errName: error instanceof Error ? error.name : typeof error,
-        status: response?.status,
-        // A 400 lists the broken fields (`events[i].field: message`), never their values: a bug in Norse.
-        ...(response?.status === 400 && {
-          problems: problemsOf(response.data),
-        }),
-      },
-      'Analytics events rejected by Norse-API',
-    );
-  }
-}
-
-function problemsOf(data: unknown): string[] | undefined {
-  const message = (data as { message?: unknown } | undefined)?.message;
-  if (!Array.isArray(message)) return undefined;
-  return message
-    .filter((item): item is string => typeof item === 'string')
-    .slice(0, LOGGED_PROBLEMS_MAX);
 }
