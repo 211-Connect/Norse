@@ -13,7 +13,7 @@ const url = (qs: string) => new URLSearchParams(qs);
 test('v2FilterPairs: filters and area params only, filters sorted, repeated values kept', () => {
   const pairs = v2FilterPairs(
     url(
-      'query=food&needs=N-FOD&filters[languages]=Spanish&filters[age_group][1]=b&filters[age_group][0]=a&region=county:53073&region=county:53077&radius_match=serving&unlocated=all&age=30&foo=bar&evil[x]=1&filters[a b]=x&filters[]=x',
+      'query=food&needs=N-FOD&filters[languages]=Spanish&filters[age_group][1]=b&filters[age_group][0]=a&region=county:53073&region=county:53077&radius_match=serving&unlocated=all&age=30&foo=bar&evil[x]=1&filters[a][b]=x&filters[]=x',
     ),
   );
   assert.deepEqual(pairs, [
@@ -105,4 +105,41 @@ test('activeFiltersOf reads the three bracket forms', () => {
     ),
     { languages: ['Spanish'], age_group: ['a', 'b'] },
   );
+});
+
+const LIVE_FACET_KEYS = [
+  'accessibility',
+  'age_group',
+  'days_of_the_week',
+  'disabilities_&_health_conditions',
+  'focus_population',
+  'hours_of_service',
+  'languages',
+  'payment_options',
+  'special_programs',
+];
+
+const PUNCTUATION_KEYS = [...'!"#$%&\'()*+,-./:;<=>?@\\^_`{|}~ é'].map(
+  (c) => `a${c}b`,
+);
+
+test('every facet key the API can send reaches the API call', () => {
+  for (const key of [...LIVE_FACET_KEYS, ...PUNCTUATION_KEYS]) {
+    const [filter] = Object.entries(
+      facetsToFilters([
+        {
+          key,
+          name: { en: key, locale: key },
+          values: [{ en: 'v', locale: 'v', doc_count: 1 }],
+        },
+      ]) ?? {},
+    );
+    assert.equal(filter?.[0], key);
+    const incoming = new URLSearchParams([[`filters[${key}][0]`, 'v']]);
+    const out = new URL(
+      buildV2Url('http://api', url(incoming.toString()), 't1'),
+    );
+    assert.equal(out.searchParams.get(`filters[${key}][0]`), 'v', key);
+    assert.deepEqual(activeFiltersOf(incoming), { [key]: ['v'] }, key);
+  }
 });

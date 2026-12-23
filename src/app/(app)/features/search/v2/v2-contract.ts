@@ -1095,7 +1095,7 @@ export const V2_PASSTHROUGH_KEYS = [
   'unlocated',
 ] as const;
 
-export const FILTER_KEY = /^filters\[[A-Za-z0-9_.-]{1,64}\](\[\d{0,3}\])?$/;
+export const FILTER_KEY = /^filters\[[^[\]]{1,64}\](\[\d{0,3}\])?$/;
 const MAX_FILTER_PAIRS = 60;
 
 export function v2FilterPairs(
