@@ -85,6 +85,45 @@ for (const width of [390, 1280]) {
 }
 
 for (const width of [390, 1280]) {
+  test.describe(`an emptied box after a typed search at ${width}px`, () => {
+    test.use({ viewport: { width, height: 844 } });
+    test.setTimeout(120_000);
+
+    test('lists all services again instead of the old results', async ({
+      page,
+    }) => {
+      test.skip(!isV2SearchEnabled(), 'the site has no v2 search');
+      test.skip(!areas.city, 'needs WA-style area fixtures');
+      await openEmptyResults(page);
+      await pickPlaceInBox(page, areas.city!);
+      await expect(page.getByTestId('result-rank').first()).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      const input = page.getByTestId('search-inline-input');
+      await expect(async () => {
+        await input.fill('food');
+        await input.press('Enter');
+        expect(new URL(page.url()).searchParams.get('query')).toBe('food');
+      }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      await expect(page.getByTestId('result-rank').first()).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await input.fill('');
+      await input.press('Enter');
+      await expect
+        .poll(() => new URL(page.url()).searchParams.has('query'), {
+          timeout: SEARCH_NAV_TIMEOUT_MS,
+        })
+        .toBe(false);
+      await expect(page.getByTestId('result-rank').first()).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await expect(page.getByTestId('v2-results-loading')).toHaveCount(0);
+    });
+  });
+}
+
+for (const width of [390, 1280]) {
   test.describe(`a place picked on a topic page with a cleared box at ${width}px`, () => {
     test.use({ viewport: { width, height: 844 } });
     test.setTimeout(120_000);

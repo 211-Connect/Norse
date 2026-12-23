@@ -2,6 +2,7 @@
 
 import { useAtom } from 'jotai';
 import { ChevronLeft } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { SearchCardLayoutConfig } from '@/app/(app)/features/search/types/card-layout-config';
@@ -20,6 +21,13 @@ import { Favorite } from './favorite';
 import { FavoriteListActions } from './favorite-list-actions';
 import { NoFavoritesCard } from './no-favorites-card';
 
+/**
+ * Cards in the server's HTML; the browser adds the rest once it runs. A card is
+ * about 11 KB of HTML, so a long list would make a page of over a megabyte
+ * (see `ListFavorite`).
+ */
+const SERVER_RENDERED_CARDS = 10;
+
 type FavoritesSectionProps = {
   cardLayout: SearchCardLayoutConfig;
 };
@@ -30,6 +38,13 @@ export function FavoritesSection({ cardLayout }: FavoritesSectionProps) {
     favoriteListWithFavoritesAtom,
   );
   const { stringifiedSearchParams } = useClientSearchParams();
+  const [showAll, setShowAll] = useState(false);
+
+  useEffect(() => setShowAll(true), []);
+
+  const shownFavorites = showAll
+    ? favoriteList.favorites
+    : favoriteList.favorites?.slice(0, SERVER_RENDERED_CARDS);
 
   const handleRemoveFromList = (_listId: string, favoriteId: string) => {
     // Optimistically update the local atom by filtering out the removed favorite
@@ -99,7 +114,7 @@ export function FavoritesSection({ cardLayout }: FavoritesSectionProps) {
       <div
         className={cn('mt-2 flex flex-col gap-2 font-sans', fontSans.variable)}
       >
-        {favoriteList?.favorites?.map((list) => {
+        {shownFavorites?.map((list) => {
           return (
             <Favorite
               key={list._id}

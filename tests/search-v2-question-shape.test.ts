@@ -102,7 +102,7 @@ const marks = { needs: ['N-MON'], notNeeded: [], unanswered: ['N-LEG'] };
 
 const screenOf = (body: V2Response) => {
   const [q] = body.clarification.questions;
-  const refined = refineQuestionOf(body, null, null);
+  const refined = refineQuestionOf(body);
   return {
     type: canonicalType(q.type),
     style: styleOf(q),
