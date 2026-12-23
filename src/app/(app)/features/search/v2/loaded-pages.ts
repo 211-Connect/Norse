@@ -5,26 +5,17 @@ export type NextPageInput = {
   extraPages: number;
   limit: number;
   total: number;
-  cap?: number;
 };
-
-const RESULT_WINDOW = 10000;
-
-export const lastWindowPage = (limit: number) =>
-  Math.floor(RESULT_WINDOW / limit);
 
 export function nextPageOf({
   currentPage,
   extraPages,
   limit,
   total,
-  cap,
 }: NextPageInput): number | null {
   if (!Number.isInteger(limit) || limit <= 0 || total <= 0) return null;
   const lastLoaded = Math.max(currentPage, 1) + extraPages;
   if (lastLoaded * limit >= total) return null;
-  if (cap !== undefined && lastLoaded >= cap) return null;
-  if (lastLoaded >= lastWindowPage(limit)) return null;
   return lastLoaded + 1;
 }
 

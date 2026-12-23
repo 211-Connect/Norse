@@ -29,13 +29,9 @@ import {
   type V2Response,
 } from './v2-contract';
 import { V2_PAGE_FRESH_MS } from './loaded-pages';
-import { cappedListTotal } from './v2-server-plan';
 
-const countText = (data: V2Response | null | undefined) => {
-  if (!data) return null;
-  const { totalResults, isTotalCapped } = cappedListTotal(totalOf(data));
-  return `${totalResults.toLocaleString()}${isTotalCapped ? '+' : ''}`;
-};
+const countText = (data: V2Response | null | undefined) =>
+  data ? totalOf(data).toLocaleString() : null;
 
 export function useResultLists() {
   const { data, isPlaceholderData, placeBlocked } = useV2Search();

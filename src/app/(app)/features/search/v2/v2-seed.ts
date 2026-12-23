@@ -103,17 +103,8 @@ const CALL_KEYS = [
   'relevance_cutoff',
 ] as const;
 
-const clampPage = (page: string | null, maxPage: number | undefined) => {
-  if (page === null || maxPage === undefined) return page;
-  const requested = Number.parseInt(page, 10);
-  return Number.isFinite(requested) && requested > maxPage
-    ? String(maxPage)
-    : page;
-};
-
 export function v2CallString(
   params: Pick<URLSearchParams, 'get' | 'entries'>,
-  maxPage?: number,
   {
     includePins = false,
     tab,
@@ -123,12 +114,7 @@ export function v2CallString(
   const call = new URLSearchParams();
   for (const key of CALL_KEYS) {
     const raw = v2ParamValue(params, key);
-    const value =
-      key === 'needs'
-        ? withoutNX(raw)
-        : key === 'page'
-          ? clampPage(raw, maxPage)
-          : raw;
+    const value = key === 'needs' ? withoutNX(raw) : raw;
     if (value) call.set(key, value);
   }
 

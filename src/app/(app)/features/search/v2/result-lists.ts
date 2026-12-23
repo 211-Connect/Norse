@@ -43,7 +43,7 @@ export const listCountCall = (
   params: Pick<URLSearchParams, 'get' | 'toString'>,
   list: ResultList,
 ) =>
-  v2CallString(nextV2Params(params, listChanges(list)), undefined, {
+  v2CallString(nextV2Params(params, listChanges(list)), {
     withTabs: false,
   });
 

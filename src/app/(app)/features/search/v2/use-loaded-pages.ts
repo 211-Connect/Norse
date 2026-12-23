@@ -72,14 +72,12 @@ export function useLoadMorePages(input: {
   currentPage: number;
   limit: number | undefined;
   total: number;
-  cap?: number;
   tenantId: string | undefined;
   language: string;
   firstResults: readonly ResultType[];
   tab?: string;
 }): LoadedPages {
-  const { enabled, params, currentPage, limit, total, cap, tenantId, tab } =
-    input;
+  const { enabled, params, currentPage, limit, total, tenantId, tab } = input;
   const locale = useV2Locale();
   const queryClient = useQueryClient();
   const withoutPage = new URLSearchParams(params.toString());
@@ -107,7 +105,6 @@ export function useLoadMorePages(input: {
         extraPages: pages.length,
         limit: limit ?? 0,
         total,
-        cap,
       })
     : null;
 
@@ -130,7 +127,7 @@ export function useLoadMorePages(input: {
         first: input.firstResults,
         target,
         nextPage: (extraPages) =>
-          nextPageOf({ currentPage, extraPages, limit, total, cap }),
+          nextPageOf({ currentPage, extraPages, limit, total }),
         fetchPage: async (page) => {
           const call = new URLSearchParams(withoutPage.toString());
           call.set('page', String(page));
@@ -138,7 +135,7 @@ export function useLoadMorePages(input: {
             v2PageLoadOptions({
               tenantId,
               locale,
-              callString: v2CallString(call, cap, { tab, withTabs: false }),
+              callString: v2CallString(call, { tab, withTabs: false }),
               limit,
             }),
           );
@@ -164,7 +161,6 @@ export function useLoadMorePages(input: {
       queryClient,
       tenantId,
       locale,
-      cap,
       tab,
       key,
       state,
