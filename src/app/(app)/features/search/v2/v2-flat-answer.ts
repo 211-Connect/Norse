@@ -156,7 +156,6 @@ export function legacyBodyOf(answer: FlatAnswer): V2Response {
     questions,
     phone_line: _phoneLine,
     location: _location,
-    notices: _notices,
     crisis_more,
     ...rest
   } = answer;

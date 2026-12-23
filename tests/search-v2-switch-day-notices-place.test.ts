@@ -7,6 +7,7 @@ import {
   v2BodyOf,
 } from '../src/app/(app)/features/search/v2/v2-contract';
 import { resultsNoteOf } from '../src/app/(app)/features/search/v2/v2-results';
+import { organizationLine } from '../src/app/(app)/features/search/v2/v2-organization-line';
 import { typedTownLine } from '../src/app/(app)/features/search/v2/v2-typed-town';
 
 const fixture = (name: string) =>
@@ -143,4 +144,22 @@ test('old answer: intent, location_used and the old flags still read', () => {
 test('new answer without notices keeps the old flags beside it', () => {
   const body = v2BodyOf({ ...fixture('default'), weak_match: true })!;
   assert.equal(isWeakMatch(body), true);
+});
+
+test('switch-day answer: the notice that names an organization offers its line', () => {
+  const body = {
+    ...fixture('default'),
+    notices: [
+      {
+        code: 'organization_named',
+        text: 'The text names an organization.',
+        organization_name: 'Salvation Army',
+        words: 'salvation army',
+      },
+    ],
+  };
+  assert.deepEqual(organizationLine(v2BodyOf(body), new URLSearchParams()), {
+    kind: 'offer',
+    name: 'Salvation Army',
+  });
 });
