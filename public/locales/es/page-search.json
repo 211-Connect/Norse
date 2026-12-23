@@ -86,5 +86,8 @@
   "radius_hint_point_any": "Se muestran servicios que atienden esta ubicación, estén donde estén.",
   "radius_hint_point": "Se muestran servicios que atienden esta ubicación y están a menos de {{miles}} millas de ella.",
   "map_legend_search_location": "Ubicación de búsqueda",
-  "need_tabs_all": "Todos los resultados"
+  "need_tabs_all": "Todos los resultados",
+  "need_tabs_best": "Mejores",
+  "end_of_best": "Fin de Mejores: {{formatted}} servicios.",
+  "show_all_count": "Mostrar todos: {{formatted}}"
 }
