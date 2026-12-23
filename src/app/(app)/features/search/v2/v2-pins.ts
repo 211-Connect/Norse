@@ -30,6 +30,7 @@ const PINS_ONLY_KEYS = [
   'unlocated',
   'age',
   'organization_id',
+  'organization_name',
   'geo_type',
   'relevance_cutoff',
 ] as const;

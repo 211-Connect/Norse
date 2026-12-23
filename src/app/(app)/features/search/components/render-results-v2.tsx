@@ -44,6 +44,7 @@ import {
 } from '../v2/need-tab-state';
 import { ClearFiltersPrompt } from './clear-filters-prompt';
 import { NoResultsCard } from './no-results-card';
+import { OrganizationLineView } from './organization-line';
 import { ResultsNoteView } from './results-note';
 import { SpellingLine } from './spelling-line';
 import { ResultsPlaceStep, useAskedPlaceWrite } from './results-place-step';
@@ -60,6 +61,7 @@ import {
 } from '../v2/v2-results';
 import { isV2QueryTooLong } from '../v2/query-length';
 import { resultsNavigationsAtom, useWaitSkeleton } from '../v2/results-loading';
+import { organizationLine } from '../v2/v2-organization-line';
 import { useCrisis } from '../v2/use-crisis';
 import { useLoadedPages } from '../v2/use-loaded-pages';
 import {
@@ -342,6 +344,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     contactNumber,
     loading: failed,
   });
+  const orgLine = organizationLine(isPlaceholderData ? null : data, params);
   const tenantHotlines = appConfig?.search?.hotlines;
   const showsCrisisLines = emptyShowsCrisisLines(view, results.length, failed);
   const searchPoint = region ? null : searchPointOf(params.get('coords'));
@@ -425,6 +428,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
       {note && (
         <ResultsNoteView note={note} savedPlace={savedPlace} onChange={write} />
       )}
+      {orgLine && <OrganizationLineView line={orgLine} onChange={write} />}
       {noMatch && (
         <p
           role="status"

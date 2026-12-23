@@ -594,6 +594,7 @@ const PER_QUERY = [
   'autocorrect',
   'query_type',
   'query_label',
+  'organization_name',
 ] as const;
 
 export type V2Changes = Record<string, string | string[] | null>;
@@ -1089,6 +1090,7 @@ export function activeFiltersOf(
 export const V2_PASSTHROUGH_KEYS = [
   'age',
   'organization_id',
+  'organization_name',
   'geo_type',
   'region',
   'radius_match',
