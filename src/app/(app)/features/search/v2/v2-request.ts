@@ -6,7 +6,6 @@ import {
   type AreaSettingsSource,
 } from '../utils/area-settings';
 import { keepOneArea } from '../utils/radius';
-import { lastWindowPage } from './loaded-pages';
 import { isV2Body, v2FilterPairs } from './v2-contract';
 import { DEFAULT_V2_LOCALE } from './v2-host-tenant';
 import { addGrouping, type GroupingSource } from './v2-grouping';
@@ -32,6 +31,7 @@ export const V2_FORWARD = [
   'include_pins',
   'tabs',
   'need_tab',
+  'relevance_cutoff',
 ] as const;
 
 const NEED_TAB_KEY = /^(all_results|all_needs|N-[A-Z]{2,4})$/;
@@ -77,7 +77,7 @@ export function v2ApiPath(
 const URGENCY = ['U-0', 'U-1', 'U-2', 'U-3', 'U-4', 'U-X'];
 const CRISIS = ['yes', 'no', 'unanswered', 'declined'];
 const CLARIFY = ['auto', 'never'];
-const DEFAULT_LIMIT = 25;
+const RELEVANCE_CUTOFF = ['on', 'loose', 'off'];
 const MAX_LIMIT = 300;
 const WHOLE_NUMBER = /^\d+$/;
 
@@ -138,6 +138,8 @@ export function validV2Value(
       return raw === 'off' ? raw : null;
     case 'include_pins':
       return raw === 'true' ? raw : null;
+    case 'relevance_cutoff':
+      return oneOf(RELEVANCE_CUTOFF, raw);
     case 'tabs':
       return raw === 'need' ? raw : null;
     case 'need_tab':
@@ -148,11 +150,8 @@ export function validV2Value(
       return validCoords(raw);
     case 'limit':
       return limit === null ? null : String(limit);
-    case 'page': {
-      if (!WHOLE_NUMBER.test(raw) || Number(raw) < 1) return null;
-      const last = lastWindowPage(limit ?? DEFAULT_LIMIT);
-      return String(Math.min(Number(raw), last));
-    }
+    case 'page':
+      return WHOLE_NUMBER.test(raw) && Number(raw) >= 1 ? raw : null;
     default:
       return raw;
   }

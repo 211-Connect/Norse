@@ -72,6 +72,7 @@ export type V2Hit = {
   folded?: true;
   group_size?: number;
   group_total?: number;
+  sort?: (number | string)[] | null;
   crisis_pin?: true;
   distance_miles?: number;
 };
@@ -131,7 +132,15 @@ export type V2NeedTabResponse = {
   areas: string[];
   ids: string[];
   default: boolean;
+  facets?: V2Response['facets'];
   hits?: V2Hit[];
+};
+
+export type V2Notice = {
+  code: string;
+  text: string;
+  organization_name?: string;
+  words?: string;
 };
 
 export type V2Response = {
@@ -149,6 +158,8 @@ export type V2Response = {
   need_tabs_failed?: true;
   /** Switch-day shape: the name of every need code in the answer. */
   need_names?: Record<string, string>;
+  relevance_cutoff?: 'on' | 'loose';
+  notices?: V2Notice[];
 
   crisis_more?: V2Hit[];
   weak_match?: boolean;
@@ -513,6 +524,9 @@ function hitsByIds(
   });
 }
 
+export const facetsOfTab = (data: V2Response, tab: string | null) =>
+  data.need_tabs?.find((entry) => entry.key === tab)?.facets ?? data.facets;
+
 export function readNeedTabs(body: V2Response): V2Response {
   if (!body.need_tabs) return body;
   const byId = new Map(body.search.hits.hits.map((hit) => [hit._id, hit]));
@@ -618,6 +632,8 @@ const PER_QUERY = [
   'autocorrect',
   'query_type',
   'query_label',
+  'relevance_cutoff',
+  'organization_name',
 ] as const;
 
 export type V2Changes = Record<string, string | string[] | null>;
@@ -656,6 +672,12 @@ const ANSWER_KEYS = [
   'asked',
 ] as const;
 
+const KEPT_WITH_TEXT = [
+  ...ANSWER_KEYS,
+  'relevance_cutoff',
+  'organization_name',
+] as const;
+
 export function withKeptAnswers(
   url: string,
   current: Pick<URLSearchParams, 'get'> | null,
@@ -666,7 +688,7 @@ export function withKeptAnswers(
   const text = (params: Pick<URLSearchParams, 'get'>) =>
     (params.get('query') ?? '').trim();
   if (!text(current) || text(current) !== text(built)) return url;
-  for (const key of ANSWER_KEYS) {
+  for (const key of KEPT_WITH_TEXT) {
     const value = current.get(key);
     if (value && !built.has(key)) built.set(key, value);
   }
@@ -1080,8 +1102,8 @@ export function facetsToFilters(
   }
 
   for (const [key, values] of Object.entries(active)) {
+    if (!Object.hasOwn(out, key)) continue;
     const group = out[key];
-    if (!group) continue;
     for (const value of values) {
       if (!group.buckets.some((b) => b.key === value)) {
         group.buckets.push({ key: value, display: value, doc_count: 0 });
@@ -1094,19 +1116,21 @@ export function facetsToFilters(
 export function activeFiltersOf(
   params: Pick<URLSearchParams, 'entries'>,
 ): Record<string, string[]> {
-  const out: Record<string, string[]> = {};
+  const values = new Map<string, Set<string>>();
   for (const [key, value] of v2FilterPairs(params)) {
-    const m = /^filters\[([^\]]+)\]/.exec(key);
-    if (!m) continue;
-    const list = (out[m[1]] ??= []);
-    if (!list.includes(value)) list.push(value);
+    const name = /^filters\[([^\]]+)\]/.exec(key)?.[1];
+    if (!name) continue;
+    values.set(name, (values.get(name) ?? new Set()).add(value));
   }
-  return out;
+  return Object.fromEntries(
+    [...values].map(([name, picked]) => [name, [...picked]]),
+  );
 }
 
 export const V2_PASSTHROUGH_KEYS = [
   'age',
   'organization_id',
+  'organization_name',
   'geo_type',
   'region',
   'radius_match',
@@ -1122,7 +1146,7 @@ export function v2FilterPairs(
   const filters: [string, string][] = [];
   const other: [string, string][] = [];
   for (const [key, value] of params.entries()) {
-    if (!value) continue;
+    if (!value.trim()) continue;
     if (FILTER_KEY.test(key)) filters.push([key, value]);
     else if ((V2_PASSTHROUGH_KEYS as readonly string[]).includes(key))
       other.push([key, value]);

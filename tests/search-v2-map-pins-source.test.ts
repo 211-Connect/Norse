@@ -22,7 +22,6 @@ import {
   searchWithoutTab,
 } from '../src/app/(app)/features/search/v2/need-tab-state';
 import { V2SeedProvider } from '../src/app/(app)/features/search/v2/use-v2-search';
-import { v2PageCap } from '../src/app/(app)/features/search/v2/v2-server-plan';
 import { v2CallString } from '../src/app/(app)/features/search/v2/v2-seed';
 import { appConfigContext } from '../src/app/(app)/shared/context/app-config-context';
 
@@ -44,7 +43,7 @@ function mapPinsQuery({
   const seed = responsePins
     ? {
         tenantId: 'tenant-a',
-        callString: v2CallString(new URLSearchParams(page), v2PageCap(25), {
+        callString: v2CallString(new URLSearchParams(page), {
           includePins: true,
         }),
         fetchedAt: Date.now(),
@@ -188,9 +187,12 @@ test('v2 map pins: none before the required place', () => {
   );
 });
 
-test('a v1 tenant, and a v2 page with no search text, keep the v1 pins query', () => {
+test('a v1 tenant keeps the v1 pins query', () => {
   assert.equal(mapPinsQuery({ v2: false }), V1_PINS_QUERY);
-  assert.equal(mapPinsQuery({ page: '' }), V1_PINS_QUERY);
+});
+
+test('a v2 results page with no search text asks for v2 pins', () => {
+  assert.match(mapPinsQuery({ page: '' }) ?? '', /^v2=1&/);
 });
 
 test('one map load on v2 calls /v2/search/pins once and v1 pins zero times', async () => {

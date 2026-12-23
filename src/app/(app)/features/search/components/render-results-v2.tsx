@@ -34,6 +34,7 @@ import { NEED_TIER1_NAMES } from '../v2/need-tier1-names';
 import {
   needTabPickAtom,
   needTabsAtom,
+  needTabsLoadingAtom,
   nextNeedTabs,
   pickedNeedTab,
   NO_NEED_TABS,
@@ -44,6 +45,7 @@ import {
 } from '../v2/need-tab-state';
 import { ClearFiltersPrompt } from './clear-filters-prompt';
 import { NoResultsCard } from './no-results-card';
+import { OrganizationLineView } from './organization-line';
 import { ResultsNoteView } from './results-note';
 import { SpellingLine } from './spelling-line';
 import { ResultsPlaceStep, useAskedPlaceWrite } from './results-place-step';
@@ -60,6 +62,7 @@ import {
 } from '../v2/v2-results';
 import { isV2QueryTooLong } from '../v2/query-length';
 import { resultsNavigationsAtom, useWaitSkeleton } from '../v2/results-loading';
+import { organizationLine } from '../v2/v2-organization-line';
 import { useCrisis } from '../v2/use-crisis';
 import { useLoadedPages } from '../v2/use-loaded-pages';
 import {
@@ -87,7 +90,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     currentPage,
     region,
   } = useSearchResults();
-  const { data, placeBlocked, query, isPlaceholderData } = useV2Search();
+  const { data, placeBlocked, active, isPlaceholderData } = useV2Search();
   const { view, emergencyQ, leave } = useCrisis();
   const crisisIds = useMemo(
     () =>
@@ -177,8 +180,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
   }, [pastLastPage]);
 
   const pending = v2ResultsPending({
-    v2On: v2,
-    query,
+    active,
     data,
     failed,
     placeBlocked,
@@ -245,6 +247,11 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
   const activeTab = resolveNeedTab(tabs, pickedTab, defaultTab);
   const switching = useAtomValue(needTabSwitchingAtom);
   const setNeedTabs = useSetAtom(needTabsAtom);
+  const setNeedTabsLoading = useSetAtom(needTabsLoadingAtom);
+  useEffect(() => {
+    setNeedTabsLoading(isPlaceholderData);
+    return () => setNeedTabsLoading(false);
+  }, [isPlaceholderData, setNeedTabsLoading]);
   const setVisibleIds = useSetAtom(visibleCardIdsAtom);
   const showsTabs = tabs.length > 0;
 
@@ -342,6 +349,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     contactNumber,
     loading: failed,
   });
+  const orgLine = organizationLine(isPlaceholderData ? null : data, params);
   const tenantHotlines = appConfig?.search?.hotlines;
   const showsCrisisLines = emptyShowsCrisisLines(view, results.length, failed);
   const searchPoint = region ? null : searchPointOf(params.get('coords'));
@@ -425,6 +433,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
       {note && (
         <ResultsNoteView note={note} savedPlace={savedPlace} onChange={write} />
       )}
+      {orgLine && <OrganizationLineView line={orgLine} onChange={write} />}
       {noMatch && (
         <p
           role="status"

@@ -3,10 +3,6 @@ import { test } from 'node:test';
 
 import { QueryClient, QueryObserver } from '@tanstack/react-query';
 
-import {
-  lastPageWithinPinLimit,
-  MAP_PINS_LIMIT,
-} from '../src/app/(app)/features/search/utils/map-pins';
 import { resultsBlockedWithoutPlace } from '../src/app/(app)/features/search/v2/guide-rules';
 import {
   V2_QUERY_RETRIES,
@@ -14,7 +10,6 @@ import {
 } from '../src/app/(app)/features/search/v2/use-v2-search';
 import { v2CallString } from '../src/app/(app)/features/search/v2/v2-seed';
 import {
-  cappedListTotal,
   seedOnServer,
   serverPlaceMissing,
   serverSearch,
@@ -190,34 +185,8 @@ test('F15a: a required place blocks the results until one is set', () => {
   assert.equal(blocked({ requireLocation: false }), false);
 });
 
-test('F15c: the v2 total is capped at the pin limit and flagged', () => {
-  assert.deepEqual(cappedListTotal(MAP_PINS_LIMIT + 5), {
-    totalResults: MAP_PINS_LIMIT,
-    isTotalCapped: true,
-  });
-  assert.deepEqual(cappedListTotal(MAP_PINS_LIMIT), {
-    totalResults: MAP_PINS_LIMIT,
-    isTotalCapped: false,
-  });
-});
-
-test('F15c: the v2 call asks for no page past the pin limit page', () => {
-  const lastPage = lastPageWithinPinLimit(25);
-  const raw = { query: 'food', page: String(lastPage + 50) };
-  assert.match(
-    v2ServerCall(raw, 25).callString,
-    new RegExp(`page=${lastPage}(&|$)`),
-  );
-  assert.match(
-    v2ServerCall(raw).callString,
-    new RegExp(`page=${lastPage + 50}(&|$)`),
-  );
-  assert.match(
-    v2CallString(new URLSearchParams(raw), lastPage),
-    new RegExp(`page=${lastPage}(&|$)`),
-  );
-  assert.match(
-    v2ServerCall({ query: 'food', page: '3' }, 25).callString,
-    /page=3(&|$)/,
-  );
+test('the v2 call keeps a page past row 10,000', () => {
+  const raw = { query: 'food', page: '450' };
+  assert.match(v2ServerCall(raw, 25).callString, /page=450(&|$)/);
+  assert.match(v2CallString(new URLSearchParams(raw)), /page=450(&|$)/);
 });

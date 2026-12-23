@@ -1,5 +1,8 @@
 {
   "need_tabs_failed": "Some tabs could not load",
+  "organization_only": "Show only results for {{organization}}",
+  "organization_showing": "Showing only results from {{organization}}.",
+  "organization_all": "Show all results",
   "typed_town_searching": "We're searching in {{place}}.",
   "typed_town_searching_short": "Searching in {{place}}.",
   "typed_town_confirm": "Yes, that's right",
@@ -30,10 +33,10 @@
   "map_legend_other": "On another page",
   "map_legend_site": "Resources at one address (zoom in)",
   "map_legend_site_every_zoom": "Resources at one address",
-  "fold_more_locations_one": "Plus {{count}} more service at a different location",
-  "fold_more_locations_other": "Plus {{count}} more services at different locations",
-  "fold_more_here_one": "+{{count}} more at this place",
-  "fold_more_here_other": "+{{count}} more at this place",
+  "fold_more_locations_one": "Plus {{count}} more location",
+  "fold_more_locations_other": "Plus {{count}} more locations",
+  "fold_more_here_one": "+{{count}} more location at this place",
+  "fold_more_here_other": "+{{count}} more locations at this place",
   "fold_hide": "Hide",
   "fold_miles": "{{miles}} mi",
   "map_pins_loading": "Loading all locations…",
@@ -84,5 +87,8 @@
   "matches_label": "Matches",
   "radius_hint_point_any": "Showing services that serve this location, wherever they are based.",
   "radius_hint_point": "Showing services that serve this location and are based within {{miles}} miles of it.",
-  "need_tabs_all": "All results"
+  "need_tabs_all": "All results",
+  "need_tabs_best": "Best",
+  "end_of_best": "End of Best: {{formatted}} services.",
+  "show_all_count": "Show all {{formatted}}"
 }

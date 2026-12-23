@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/app/(app)/shared/components/ui/button';
 
 import { useLoadedPages } from '../v2/use-loaded-pages';
+import { EndOfBest } from './end-of-best';
 
 const NEAR_END_PX = 600;
 
@@ -29,7 +30,7 @@ export function LoadMoreResults() {
     return () => observer.disconnect();
   }, [hasMore, loading, failed]);
 
-  if (!hasMore) return null;
+  if (!hasMore) return <EndOfBest hasMore={hasMore} />;
   return (
     <div
       ref={endRef}

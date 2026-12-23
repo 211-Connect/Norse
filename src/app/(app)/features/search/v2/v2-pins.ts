@@ -30,8 +30,8 @@ const PINS_ONLY_KEYS = [
   'unlocated',
   'age',
   'organization_id',
+  'organization_name',
   'geo_type',
-  'relevance_cutoff',
 ] as const;
 
 export const PINS_FORWARD: readonly string[] = [
@@ -48,7 +48,7 @@ export function pinsCallString(
 ): string {
   const picked: [string, string][] = [];
   for (const [key, value] of params.entries()) {
-    if (!value) continue;
+    if (!value.trim()) continue;
     if (PINS_FORWARD.includes(key) || rootOf(key) === FILTER_ROOT) {
       picked.push([key, value]);
     }
@@ -157,32 +157,32 @@ export function searchResponsePins(
 }
 
 export function pinsCallEnabled({
-  query,
+  active,
   tenantId,
 }: {
-  query: string;
+  active: boolean;
   tenantId: string | undefined;
 }): boolean {
-  return Boolean(query && tenantId);
+  return Boolean(active && tenantId);
 }
 
 export function v2PinsPageQuery(
   params: Pick<URLSearchParams, 'get' | 'entries'>,
   {
-    query,
+    active,
     tenantId,
     locale,
     tab,
   }: {
-    query: string;
+    active: boolean;
     tenantId: string | undefined;
     locale: string;
     tab?: string;
   },
 ): string | null {
-  if (!pinsCallEnabled({ query, tenantId })) return null;
+  if (!pinsCallEnabled({ active, tenantId })) return null;
   const call = pinsCallString(
-    new URLSearchParams(v2CallString(params, undefined, { tab })),
+    new URLSearchParams(v2CallString(params, { tab })),
   );
   return `v2=1&${call}&locale=${encodeURIComponent(locale)}`;
 }

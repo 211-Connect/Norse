@@ -1,10 +1,9 @@
 import type {
   V2LocationRegion,
   V2LocationUsed,
+  V2Notice,
   V2Response,
 } from './v2-contract';
-
-export type V2AnswerNotice = { code: string; text?: string };
 
 export type V2AnswerPlace = {
   name: string;
@@ -22,7 +21,7 @@ export type V2LocationBlock = {
 
 export type V2NewBlocks = {
   location?: V2LocationBlock;
-  notices?: V2AnswerNotice[];
+  notices?: V2Notice[];
 };
 
 type LegacyBlocks = Pick<
@@ -34,7 +33,7 @@ type LegacyBlocks = Pick<
   | 'need_tabs_failed'
 >;
 
-const hasCode = (notices: V2AnswerNotice[], code: string) =>
+const hasCode = (notices: V2Notice[], code: string) =>
   notices.some((notice) => notice.code === code);
 
 const NAME_WITH_STATE = /^(.*), ([A-Z]{2})$/;

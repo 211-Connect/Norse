@@ -6,6 +6,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useTopLoader } from 'nextjs-toploader';
 import { useTranslation } from 'react-i18next';
 
+import type { SortOption } from '@/app/(app)/shared/utils/getSortOption';
 import { Label } from '@/app/(app)/shared/components/ui/label';
 import {
   Select,
@@ -19,7 +20,7 @@ import { TAP_AREA_BELOW_MD_CLASS } from '@/app/(app)/shared/lib/tap-area';
 import { cn } from '@/app/(app)/shared/lib/utils';
 
 import { useSearchResults } from '../context/search-results-context';
-import { sortLabel, sortOptionValues } from '../utils/sort-options';
+import { shownSort, sortLabel, sortOptionValues } from '../utils/sort-options';
 import { useMarkRefinement } from '../hooks/useNavFrom';
 import { sortHref } from '../utils/sortHref';
 import { useReportResultsLoading } from '../v2/results-loading';
@@ -27,7 +28,15 @@ import { useReportResultsLoading } from '../v2/results-loading';
 const SORT_SELECT_TRIGGER_ID = 'sort-select';
 const SORT_SELECT_CONTENT_ID = 'sort-select-content';
 
-export function SortSelect({ isV2 = false }: { isV2?: boolean }) {
+export function SortSelect({
+  isV2 = false,
+  textless = null,
+  asList = false,
+}: {
+  isV2?: boolean;
+  textless?: SortOption | null;
+  asList?: boolean;
+}) {
   const { t } = useTranslation('page-search');
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -36,7 +45,8 @@ export function SortSelect({ isV2 = false }: { isV2?: boolean }) {
   const searchParams = useSearchParams();
   // Both come from the server-parsed URL so the label matches the order the
   // results were actually returned in, including during SSR.
-  const { sort: currentSort, hasSearchCoordinates } = useSearchResults();
+  const { sort, hasSearchCoordinates } = useSearchResults();
+  const currentSort = shownSort(sort, textless);
   const showServiceName = useFlag('showSearchAndResourceServiceName');
   const { start } = useTopLoader();
   const markRefinement = useMarkRefinement();
@@ -55,7 +65,33 @@ export function SortSelect({ isV2 = false }: { isV2?: boolean }) {
     isV2,
     showServiceName,
     hasCoordinates: hasSearchCoordinates,
+    textless,
   }).map((value) => ({ value, label: sortLabel(value, isV2) }));
+
+  if (asList) {
+    return (
+      <fieldset className="flex flex-col gap-1 text-sm">
+        <legend className="mb-1 font-semibold">
+          {t('sort.label', 'Sort by')}
+        </legend>
+        {sortOptions.map((option) => (
+          <label
+            key={option.value}
+            className="flex cursor-pointer items-start gap-2 py-0.5"
+          >
+            <input
+              type="radio"
+              name="sort-list"
+              className="accent-primary mt-0.5 size-4 shrink-0"
+              checked={option.value === currentSort}
+              onChange={() => handleSortChange(option.value)}
+            />
+            {t(`${labelKey}.${option.value}`, option.label)}
+          </label>
+        ))}
+      </fieldset>
+    );
+  }
 
   return (
     <div className="flex items-center gap-2">
