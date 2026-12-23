@@ -6,7 +6,7 @@ import { Button } from '@/app/(app)/shared/components/ui/button';
 
 import type { V2Changes } from '../v2/v2-contract';
 import {
-  ORGANIZATION_NAME_PARAM,
+  organizationChanges,
   type OrganizationLine,
 } from '../v2/v2-organization-line';
 
@@ -40,9 +40,7 @@ export function OrganizationLineView({
         type="button"
         variant="link"
         className="h-auto min-h-11 justify-start p-0 text-left whitespace-normal underline md:min-h-9"
-        onClick={() =>
-          onChange({ [ORGANIZATION_NAME_PARAM]: on ? null : line.name })
-        }
+        onClick={() => onChange(organizationChanges(line))}
         data-testid={on ? 'organization-line-all' : 'organization-line-only'}
       >
         {on
