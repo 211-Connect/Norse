@@ -19,10 +19,11 @@ export const sortOptionValues = ({
 }): SortOption[] => {
   const relevance: SortOption[] = ['relevance'];
   const distance: SortOption[] = hasCoordinates ? ['distance'] : [];
-  const organization: SortOption[] = showServiceName ? ['organization'] : [];
+  const v2ServiceName: SortOption[] = showServiceName ? ['name'] : [];
+  const v1ProviderName: SortOption[] = showServiceName ? ['organization'] : [];
   return isV2
-    ? [...relevance, ...distance, ...organization, 'name']
-    : [...relevance, 'name', ...organization, ...distance];
+    ? [...relevance, ...distance, 'organization', ...v2ServiceName]
+    : [...relevance, 'name', ...v1ProviderName, ...distance];
 };
 
 const V1_SORT_LABEL: Record<SortOption, string> = {
@@ -35,8 +36,8 @@ const V1_SORT_LABEL: Record<SortOption, string> = {
 export const V2_SORT_LABEL = {
   relevance: 'Most Relevant',
   distance: 'Nearest First',
-  name: 'Alphabetical by provider name',
-  organization: 'Alphabetical by organization',
+  name: 'Alphabetical by service name',
+  organization: 'Alphabetical by provider name',
 } as const;
 
 export function sortLabel(value: SortOption, isV2: boolean): string {

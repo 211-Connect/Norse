@@ -36,8 +36,8 @@
     "v2_options": {
       "relevance": "Más relevantes",
       "distance": "Más cercanos primero",
-      "name": "Alfabético por nombre del proveedor",
-      "organization": "Alfabético por organización"
+      "name": "Alfabético por nombre del servicio",
+      "organization": "Alfabético por nombre del proveedor"
     }
   },
   "name_unavailable": "Nombre no disponible",
