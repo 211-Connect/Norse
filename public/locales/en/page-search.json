@@ -58,8 +58,8 @@
     "v2_options": {
       "relevance": "Most Relevant",
       "distance": "Nearest First",
-      "name": "Alphabetical by provider name",
-      "organization": "Alphabetical by organization"
+      "name": "Alphabetical by service name",
+      "organization": "Alphabetical by provider name"
     }
   },
   "ai_broadened_results_alert": "We showed broader results because your request may need more detail. You can refine using topics or suggestions.",
