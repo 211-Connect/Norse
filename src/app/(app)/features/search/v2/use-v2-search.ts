@@ -44,7 +44,6 @@ import {
 } from './urgency-marks';
 import { V2_PAGE_FRESH_MS } from './loaded-pages';
 import { v2ApiPath } from './v2-request';
-import { v2PageCap } from './v2-server-plan';
 import { seededResult } from './v2-seed-result';
 import { needLabelsOf } from './v2-results';
 import { seedMatches, v2CallString, type V2Seed } from './v2-seed';
@@ -227,13 +226,10 @@ export function useV2Search() {
   const locale = useV2Locale();
   const v2On = featureFlags.enableV2Api;
   const query = v2On ? urlQuery : '';
-  const maxPage = v2PageCap(search.resultsLimit);
+  const paged = Boolean(search.resultsLimit && search.resultsLimit > 0);
   const callString = useMemo(
-    () =>
-      v2CallString(params, maxPage, {
-        includePins: maxPage !== undefined,
-      }),
-    [params, maxPage],
+    () => v2CallString(params, { includePins: paged }),
+    [params, paged],
   );
   const placeBlocked = useResultsBlockedWithoutPlace();
   const seed = useContext(V2SeedContext);
@@ -294,10 +290,7 @@ export function useV2Prefetch() {
   const queryClient = useQueryClient();
   return useCallback(
     async (changes: V2Changes) => {
-      const callString = v2CallString(
-        nextV2Params(params, changes),
-        v2PageCap(search.resultsLimit),
-      );
+      const callString = v2CallString(nextV2Params(params, changes));
       await queryClient
         .fetchQuery(
           v2PrefetchOptions({
@@ -363,7 +356,6 @@ export function useAnsweredNeedQuestion() {
       unanswered: null,
       passed_needs: null,
     }),
-    v2PageCap(search.resultsLimit),
   );
   const { data } = useQuery(
     v2SearchQueryOptions({

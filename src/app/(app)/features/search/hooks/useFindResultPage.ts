@@ -14,7 +14,6 @@ import {
   v2CallString,
   v2PageLoadOptions,
 } from '../v2/use-v2-search';
-import { v2PageCap } from '../v2/v2-server-plan';
 
 const range = (from: number, to: number) =>
   Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => from + i);
@@ -32,7 +31,6 @@ export function useFindResultPage() {
   const queryClient = useQueryClient();
   const { pages: loadedPages, tab } = useLoadedPages();
   const limit = search.resultsLimit;
-  const cap = limit ? v2PageCap(limit) : undefined;
 
   const urlFor = useCallback(
     (page: number) => {
@@ -47,7 +45,7 @@ export function useFindResultPage() {
   const find = useCallback(
     async (pinId: string, groupKey?: string) => {
       if (!limit) return null;
-      const last = Math.min(Math.ceil(totalResults / limit), cap ?? Infinity);
+      const last = Math.ceil(totalResults / limit);
       return findResultPage({
         pinId,
         groupKey,
@@ -62,7 +60,7 @@ export function useFindResultPage() {
               v2PageLoadOptions({
                 tenantId,
                 locale,
-                callString: v2CallString(urlFor(page), cap, {
+                callString: v2CallString(urlFor(page), {
                   tab,
                   withTabs: false,
                 }),
@@ -77,7 +75,6 @@ export function useFindResultPage() {
       limit,
       tab,
       totalResults,
-      cap,
       currentPage,
       loadedPages.length,
       i18n.language,

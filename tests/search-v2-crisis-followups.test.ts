@@ -140,8 +140,8 @@ test('F4: bad URL values are dropped or clamped before Norse-API', () => {
     assert.equal(forwarded(`coords=${coords}`).get('coords'), null, coords);
   }
   assert.equal(forwarded('limit=10000').get('limit'), '300');
-  assert.equal(forwarded('page=999999').get('page'), '400');
-  assert.equal(forwarded('page=999&limit=100').get('page'), '100');
+  assert.equal(forwarded('page=999999').get('page'), '999999');
+  assert.equal(forwarded('page=999&limit=100').get('page'), '999');
 });
 
 test('F4: good URL values pass unchanged', () => {

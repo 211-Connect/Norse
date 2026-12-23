@@ -77,7 +77,7 @@ function pageState(
   };
   const client = new QueryClient();
   if (answer) {
-    const call = v2CallString(new URLSearchParams(search), 400, {
+    const call = v2CallString(new URLSearchParams(search), {
       includePins: true,
     });
     client.setQueryData(['v2-search', 'T-1', 'en', call], answer);
