@@ -24,6 +24,7 @@ export function NeedBox({
   buttonClassName,
   testId,
   submitTestId,
+  listClassName,
   onPick,
 }: {
   inputId: string;
@@ -39,6 +40,7 @@ export function NeedBox({
   buttonClassName?: string;
   testId?: string;
   submitTestId?: string;
+  listClassName?: string;
   onPick?: (option: AutocompleteOption) => void;
 }): ReactNode {
   const { comboboxProps, list } = useNeedSuggestions({
@@ -90,7 +92,7 @@ export function NeedBox({
         </button>
       </div>
       <QueryLengthNote value={value} />
-      {list}
+      <div className={listClassName}>{list}</div>
     </>
   );
 }

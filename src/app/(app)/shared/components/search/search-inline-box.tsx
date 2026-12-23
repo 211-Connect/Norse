@@ -622,15 +622,6 @@ export function SearchInlineBox({
           </div>
         </form>
         {searchAside}
-        {suggestionsMounted && (
-          <div
-            data-state={searchOpened ? 'open' : 'closed'}
-            inert={!searchOpened}
-            className="absolute inset-x-0 top-full z-30 mt-1 rounded-lg has-[[role=listbox]]:border has-[[role=listbox]]:bg-white has-[[role=listbox]]:shadow-lg data-[state=closed]:pointer-events-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:fill-mode-forwards data-[state=closed]:duration-200 motion-reduce:animate-none"
-          >
-            {suggestionList}
-          </div>
-        )}
       </div>
       {belowSearch}
       {cardHost ? (
@@ -656,6 +647,17 @@ export function SearchInlineBox({
           }
         >
           {placeControls}
+        </div>
+      )}
+      {suggestionsMounted && (
+        <div className="relative -mt-3 w-full">
+          <div
+            data-state={searchOpened ? 'open' : 'closed'}
+            inert={!searchOpened}
+            className="absolute inset-x-0 top-0 z-30 mt-1 rounded-lg has-[[role=listbox]]:border has-[[role=listbox]]:bg-white has-[[role=listbox]]:shadow-lg data-[state=closed]:pointer-events-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:fill-mode-forwards data-[state=closed]:duration-200 motion-reduce:animate-none"
+          >
+            {suggestionList}
+          </div>
         </div>
       )}
     </div>
