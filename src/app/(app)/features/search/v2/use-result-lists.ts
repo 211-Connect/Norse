@@ -29,13 +29,9 @@ import {
   totalOf,
   type V2Response,
 } from './v2-contract';
-import { cappedListTotal, v2PageCap } from './v2-server-plan';
 
-const countText = (data: V2Response | null | undefined) => {
-  if (!data) return null;
-  const { totalResults, isTotalCapped } = cappedListTotal(totalOf(data));
-  return `${totalResults.toLocaleString()}${isTotalCapped ? '+' : ''}`;
-};
+const countText = (data: V2Response | null | undefined) =>
+  data ? totalOf(data).toLocaleString() : null;
 
 export function useResultLists() {
   const { data, isPlaceholderData, placeBlocked } = useV2Search();
@@ -51,11 +47,7 @@ export function useResultLists() {
   );
   const open = placeBlocked ? null : offeredList(data, view);
   const other: ResultList = open === 'all' ? 'best' : 'all';
-  const callString = listCallString(
-    params,
-    other,
-    v2PageCap(search.resultsLimit),
-  );
+  const callString = listCallString(params, other);
   const options = v2SearchQueryOptions({
     tenantId,
     locale,

@@ -181,7 +181,7 @@ export function v2PinsPageQuery(
 ): string | null {
   if (!pinsCallEnabled({ query, tenantId })) return null;
   const call = pinsCallString(
-    new URLSearchParams(v2CallString(params, undefined, { tab })),
+    new URLSearchParams(v2CallString(params, { tab })),
   );
   return `v2=1&${call}&locale=${encodeURIComponent(locale)}`;
 }

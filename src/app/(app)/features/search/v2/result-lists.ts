@@ -50,8 +50,7 @@ export const listChanges = (list: ResultList): V2Changes => ({
 export const listCallString = (
   params: Pick<URLSearchParams, 'get' | 'toString'>,
   list: ResultList,
-  maxPage?: number,
-) => v2CallString(nextV2Params(params, listChanges(list)), maxPage);
+) => v2CallString(nextV2Params(params, listChanges(list)));
 
 const searchOfCall = (callString: string) => {
   const call = new URLSearchParams(callString);

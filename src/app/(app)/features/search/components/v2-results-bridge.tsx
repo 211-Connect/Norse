@@ -32,11 +32,9 @@ import {
   ALL_RESULTS_TAB,
 } from '../v2/v2-contract';
 import { searchResponsePins, v2PinsPageQuery } from '../v2/v2-pins';
-import { cappedListTotal } from '../v2/v2-server-plan';
 import { v2CallFailed, v2Results } from '../v2/v2-results';
 import { listWithLoaded } from '../v2/loaded-pages';
 import { LoadedPagesContext, useLoadMorePages } from '../v2/use-loaded-pages';
-import { v2PageCap } from '../v2/v2-server-plan';
 import { ResultsEvents } from './results-events';
 import { V2FailureProvider } from './v2-failure-context';
 
@@ -72,7 +70,6 @@ export function V2ResultsBridge({
     [data, base.results, i18n.language],
   );
 
-  const capped = v2 ? cappedListTotal(v2.totalResults) : null;
   const tabState = useAtomValue(needTabsAtom);
   const pick = useAtomValue(needTabPickAtom);
   const { params: v2Params } = useV2Url();
@@ -93,8 +90,7 @@ export function V2ResultsBridge({
     params: v2Params,
     currentPage: base.currentPage,
     limit: search.resultsLimit,
-    total: apiTabFirst ? (apiTabCount ?? 0) : (capped?.totalResults ?? 0),
-    cap: v2PageCap(search.resultsLimit),
+    total: apiTabFirst ? (apiTabCount ?? 0) : (v2?.totalResults ?? 0),
     tenantId,
     language: i18n.language,
     firstResults: apiTabFirst ?? v2?.results ?? [],
@@ -170,12 +166,8 @@ export function V2ResultsBridge({
                     (isPlaceholderData || (!data && !isError)),
                   region: areaFromWords(data) ?? base.region,
                   results: listedResults ?? base.results,
-                  ...(v2
-                    ? cappedListTotal(v2.totalResults)
-                    : {
-                        totalResults: base.totalResults,
-                        isTotalCapped: base.isTotalCapped,
-                      }),
+                  totalResults: v2 ? v2.totalResults : base.totalResults,
+                  isTotalCapped: v2 ? false : base.isTotalCapped,
                   filters: facets ?? base.filters,
                   pinsQuery: query ? v2PinsQuery : base.pinsQuery,
                   ...(query && {

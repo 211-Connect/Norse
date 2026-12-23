@@ -22,7 +22,6 @@ import {
   searchWithoutTab,
 } from '../src/app/(app)/features/search/v2/need-tab-state';
 import { V2SeedProvider } from '../src/app/(app)/features/search/v2/use-v2-search';
-import { v2PageCap } from '../src/app/(app)/features/search/v2/v2-server-plan';
 import { v2CallString } from '../src/app/(app)/features/search/v2/v2-seed';
 import { appConfigContext } from '../src/app/(app)/shared/context/app-config-context';
 
@@ -44,7 +43,7 @@ function mapPinsQuery({
   const seed = responsePins
     ? {
         tenantId: 'tenant-a',
-        callString: v2CallString(new URLSearchParams(page), v2PageCap(25), {
+        callString: v2CallString(new URLSearchParams(page), {
           includePins: true,
         }),
         fetchedAt: Date.now(),
