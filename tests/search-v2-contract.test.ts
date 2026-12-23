@@ -38,7 +38,6 @@ import {
   placementOf,
   canonicalType,
   ALSO_FIT_ONE,
-  nextQuestionOf,
   refineQuestionOf,
   goesAboveResults,
   guideQuestionOf,
@@ -379,19 +378,6 @@ test('isSoftEmergency: soft = placement before_results; the popup is the full re
   assert.equal(isSoftEmergency({ ...e, importance: 'critical' }), false);
   assert.equal(isSoftEmergency({ ...e, importance: 'high' }), true);
   assert.equal(isSoftEmergency(undefined), false);
-});
-
-test('nextQuestionOf routes by placement', () => {
-  const mk = (id: string, placement: V2Placement) =>
-    ({ ...question([]), id, type: 'need', placement }) as V2Question;
-  const response = {
-    clarification: {
-      rules_version: 'r',
-      questions: [mk('a', 'before_results'), mk('b', 'with_results')],
-    },
-  } as unknown as V2Response;
-  assert.equal(nextQuestionOf(response, GUIDE_PLACEMENTS)?.id, 'a');
-  assert.equal(nextQuestionOf(response, REFINE_PLACEMENTS)?.id, 'b');
 });
 
 test('cardWording: the legacy one-need stem becomes the constant', () => {
@@ -867,11 +853,6 @@ test('guideQuestionOf: legacy shape (importance, no placement)', () => {
     mkQ({ id: 'late', type: 'find_need', importance: 'low' }),
   );
   assert.equal(guideQuestionOf(legacy, 0)?.id, 'narrow:1');
-});
-
-test('nextQuestionOf never filters by an asked list (the API hides answered questions)', () => {
-  const r = respOf(mkQ({ id: 'narrow:1', type: 'narrow', importance: 'low' }));
-  assert.equal(nextQuestionOf(r, REFINE_PLACEMENTS)?.id, 'narrow:1');
 });
 
 test('isV2Body: a 200 with no hits or no question list is a failed call', () => {

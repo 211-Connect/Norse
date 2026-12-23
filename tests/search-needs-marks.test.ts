@@ -348,3 +348,13 @@ test('guide: a crisis view finishes even when nothing fits', async () => {
     /\(view !== 'none' \|\| \(!nothingFits && !showLocation && !question\)\)/,
   );
 });
+
+test('a Yes on the danger question writes crisis=yes even when the reply carries no options', () => {
+  const q: V2Question = {
+    ...needQuestion('emergency', []),
+    type: 'emergency',
+    placement: 'before_results',
+    options: [],
+  };
+  assert.deepStrictEqual(answerChanges(q, ['U-0'], none), { crisis: 'yes' });
+});

@@ -816,11 +816,11 @@ function emergencyChanges(
   picked: readonly string[],
   options: readonly V2Option[],
 ): V2Changes {
+  if (picked.includes('U-0')) return { crisis: 'yes' };
   const urgency = options.find(
     (o) => o.parameter === 'urgency' && picked.includes(o.value),
   )?.value;
   if (!urgency) return { crisis: 'unanswered' };
-  if (urgency === 'U-0') return { crisis: 'yes' };
   return EMERGENCY_URGENCY.has(urgency)
     ? { crisis: 'no', urgency }
     : { urgency };
@@ -953,14 +953,6 @@ export async function newTextIsCrisis(
     return true;
   }
 }
-
-export const nextQuestionOf = (
-  response: V2Response | undefined,
-  placements?: readonly V2Placement[],
-) =>
-  response?.clarification.questions.find(
-    (q) => !placements || placements.includes(placementOf(q)),
-  );
 
 export const REFINE_PLACEMENTS: readonly V2Placement[] = ['with_results'];
 
