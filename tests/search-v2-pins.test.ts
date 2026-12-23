@@ -42,6 +42,11 @@ test('pinsCallString: forwards every pass-through filter the v2 list sends', () 
   }
 });
 
+test('pinsCallString: drops the page-only `other` text, which the API answers with a 400', () => {
+  const call = pinsCallString(new URLSearchParams('query=food&other=diapers'));
+  assert.equal(call, 'query=food');
+});
+
 test('pinsCallString: order does not matter (stable cache key)', () => {
   const a = pinsCallString(new URLSearchParams('query=a&needs=N-FOD'));
   const b = pinsCallString(new URLSearchParams('needs=N-FOD&query=a'));

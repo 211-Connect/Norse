@@ -24,7 +24,6 @@ const PAGING_KEYS: readonly string[] = [
 ];
 
 const PINS_ONLY_KEYS = [
-  'other',
   'region',
   'radius_match',
   'unlocated',
