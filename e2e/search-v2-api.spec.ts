@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import {
-  TENANT_FIXTURES,
+  v2ApiBaseUrlOf,
   v2ApiSitesOn,
   v2EnabledTenantsWithoutApiSite,
 } from './fixtures/tenants';
@@ -38,7 +38,7 @@ for (const site of sites) {
         test(title, async () => {
           const known = KNOWN_FAILURES[title];
           test.fail(known !== undefined, known?.reason);
-          const baseUrl = TENANT_FIXTURES[site.key].baseUrl.dev;
+          const baseUrl = v2ApiBaseUrlOf(site.key);
           const run = check.run(baseUrl, site, place);
           if (!known) return run;
           return knownFailure(baseUrl, known.assertion, run);
