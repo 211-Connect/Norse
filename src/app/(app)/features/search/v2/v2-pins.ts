@@ -9,7 +9,7 @@ import { keepOneArea } from '../utils/radius';
 
 import { DEFAULT_V2_LOCALE } from './v2-host-tenant';
 import { addGrouping, type GroupingSource } from './v2-grouping';
-import { V2_FORWARD, validV2Value } from './v2-request';
+import { V2_FORWARD, toApiNames, validV2Value } from './v2-request';
 import { v2CallString } from './v2-seed';
 
 import type { V2Response } from './v2-contract';
@@ -79,6 +79,7 @@ export function buildPinsUrl(
   addDefaultDistance(outgoing, areaSettings);
   addAreaSettings(outgoing, areaSettings);
   addGrouping(outgoing, areaSettings);
+  toApiNames(outgoing);
   outgoing.set('tenant_id', tenantId);
   outgoing.set('locale', incoming.get('locale') || DEFAULT_V2_LOCALE);
   return `${apiUrl}/v2/search/pins?${outgoing}`;
