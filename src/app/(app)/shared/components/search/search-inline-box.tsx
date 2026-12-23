@@ -1,5 +1,6 @@
 'use client';
 
+import { searchDistance } from '@/types/areaSearch';
 import { primeKeyboard } from '@/app/(app)/shared/lib/prime-keyboard';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { ArrowUp, Loader2, Search } from 'lucide-react';
@@ -57,6 +58,7 @@ import {
   SEARCH_INPUT_ID,
   SEARCH_STUCK_ATTRIBUTE,
 } from '../../lib/constants';
+import { isPlaceComma, radiusLead } from '../../lib/radius-phrase';
 import { isEverywhereLocation } from '../../lib/search-utils';
 import {
   headerBottom,
@@ -66,6 +68,7 @@ import {
 import { cn } from '../../lib/utils';
 import {
   searchCoordinatesAtom,
+  searchDistanceAtom,
   searchLocationAtom,
   searchRegionAtom,
   searchTermAtom,
@@ -117,6 +120,7 @@ export function SearchInlineBox({
   const searchLocation = useAtomValue(searchLocationAtom);
   const searchCoordinates = useAtomValue(searchCoordinatesAtom);
   const searchRegion = useAtomValue(searchRegionAtom);
+  const distance = useAtomValue(searchDistanceAtom);
   const params = useSearchParams();
   const effectiveParams = useEffectiveSearchParams();
   const { data, isFetching } = useV2Search();
@@ -128,6 +132,14 @@ export function SearchInlineBox({
   const shownPlace = streetOnly(
     withoutCountry(appliedTown?.place ?? searchLocation),
   );
+  const lead =
+    locationAside && (searchCoordinates?.length === 2 || searchRegion)
+      ? radiusLead(
+          searchRegion,
+          searchDistance(distance, Boolean(searchRegion)) ?? 0,
+        )
+      : null;
+  const placeComma = lead && isPlaceComma(lead) ? lead : null;
   const requireLocation = useFlag('requireUserLocation');
   const [locationError, setLocationError] = useState(false);
   const userCoordinates = useAtomValue(userCoordinatesAtom);
@@ -406,7 +418,7 @@ export function SearchInlineBox({
           'flex w-full items-baseline gap-x-1 gap-y-1 text-sm',
           editingLocation
             ? 'flex-wrap'
-            : 'whitespace-nowrap max-md:flex-wrap [&>*]:shrink-0 [&>button]:shrink',
+            : 'whitespace-nowrap max-md:flex-wrap [&>*]:shrink-0 [&>[data-place]]:shrink',
         )}
         data-testid="search-serving-sentence"
       >
@@ -449,22 +461,29 @@ export function SearchInlineBox({
                 : t('search.from_lead', 'Results from')}
               {!shownPlace && ` ${t('search.everywhere_word', 'everywhere')}.`}
             </span>
-            <button
-              ref={locationButtonRef}
-              type="button"
-              aria-label={
-                shownPlace
-                  ? `Change location, now ${shownPlace}`
-                  : 'Add your location'
-              }
-              className="text-primary relative max-w-full min-w-0 cursor-pointer text-left font-medium underline after:absolute after:inset-x-0 after:-inset-y-3 after:content-['']"
-              title={shownPlace || undefined}
-              onClick={openLocation}
-            >
-              <span className="block truncate">
-                {shownPlace || 'Add your location'}
-              </span>
-            </button>
+            <span className="flex max-w-full min-w-0 items-baseline" data-place>
+              <button
+                ref={locationButtonRef}
+                type="button"
+                aria-label={
+                  shownPlace
+                    ? `Change location, now ${shownPlace}`
+                    : 'Add your location'
+                }
+                className="text-primary relative max-w-full min-w-0 cursor-pointer text-left font-medium underline after:absolute after:inset-x-0 after:-inset-y-3 after:content-['']"
+                title={shownPlace || undefined}
+                onClick={openLocation}
+              >
+                <span className="block truncate">
+                  {shownPlace || 'Add your location'}
+                </span>
+              </button>
+              {placeComma && (
+                <span>
+                  {t(placeComma.key, { defaultValue: placeComma.fallback })}
+                </span>
+              )}
+            </span>
           </>
         )}
         {locationAside}
