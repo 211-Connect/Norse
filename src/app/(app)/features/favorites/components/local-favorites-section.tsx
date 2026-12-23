@@ -24,7 +24,7 @@ import { loadResources } from '@/app/(app)/shared/serverActions/resources/loadRe
 import { fontSans } from '@/app/(app)/shared/styles/fonts';
 import { resourcesToPrintableDirectory } from '@/app/(app)/shared/utils/printable-directory-transformers';
 import { MAX_RESOURCE_IDS } from '@/lib/public-endpoint/ids';
-import { Resource } from '@/types/resource';
+import type { ListResource } from '@/app/(app)/shared/utils/listResource';
 
 import {
   RemoveFromListHandler,
@@ -35,11 +35,11 @@ import { TooltipIconButton } from './tooltip-icon-button';
 
 type LocalFavoritesSectionProps = {
   cardLayout: SearchCardLayoutConfig;
-  resources: Resource[];
+  resources: ListResource[];
   loading: boolean;
   /** The resources could not be loaded. */
   failed: boolean;
-  setResources: Dispatch<SetStateAction<Resource[]>>;
+  setResources: Dispatch<SetStateAction<ListResource[]>>;
 };
 
 export function LocalFavoritesSection({
