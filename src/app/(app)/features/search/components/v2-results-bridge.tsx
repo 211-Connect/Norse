@@ -66,7 +66,6 @@ export function V2ResultsBridge({
   } = useV2Search();
   const { featureFlags, search, tenantId } = useAppConfig();
   const params = useSearchParams()!;
-  const facets = useV2Facets();
   const { i18n } = useTranslation();
   const v2 = useMemo(
     () => v2Results(data, base.results, i18n.language),
@@ -81,6 +80,7 @@ export function V2ResultsBridge({
   const pickedTab = pickedNeedTab(pick, tabSearch, params.get('need_tab'));
   const apiTabKey = ownHitsTabOf(tabState, tabSearch, pickedTab);
   const apiTabCount = apiTabCountOf(tabState, tabSearch, pickedTab);
+  const facets = useV2Facets(apiTabKey);
   const apiTabFirst = useMemo(() => {
     const hits = apiTabKey ? apiTabHitsOf(data?.need_tabs, apiTabKey) : null;
     return data && hits

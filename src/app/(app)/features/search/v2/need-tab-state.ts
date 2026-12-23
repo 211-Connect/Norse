@@ -81,6 +81,13 @@ export const searchWithoutTab = (search: string) => {
   return params.toString();
 };
 
+export const withOpenNeedTab = (search: string, state: NeedTabsState) => {
+  if (state.tabs.length === 0) return search;
+  const next = new URLSearchParams(search);
+  next.set('need_tab', state.active);
+  return next.toString();
+};
+
 export function useSelectNeedTab() {
   const store = useStore();
   const setPick = useSetAtom(needTabPickAtom);

@@ -1,5 +1,6 @@
 'use client';
 
+import { useStore } from 'jotai';
 import { useRouter } from 'next/navigation';
 import { useTopLoader } from 'nextjs-toploader';
 import { useCallback, useEffect, useState } from 'react';
@@ -14,6 +15,7 @@ import {
   withFixedSearch,
 } from '@/app/(app)/features/search/context/fixed-search-context';
 import { useMarkRefinement } from '@/app/(app)/features/search/hooks/useNavFrom';
+import { needTabsAtom, withOpenNeedTab } from '../../v2/need-tab-state';
 import { refinementTypeOf } from '@/app/(app)/features/search/utils/refinementType';
 import { useClientSearchParams } from '@/app/(app)/shared/hooks/use-client-search-params';
 import { useLocalePrefix } from '@/app/(app)/shared/hooks/use-locale-prefix';
@@ -41,6 +43,7 @@ export function useSearchResultsNavigation() {
   const localePrefix = useLocalePrefix();
   const fixed = useFixedSearch();
   const markRefinement = useMarkRefinement();
+  const store = useStore();
   const [isPending, setIsPending] = useState(false);
 
   useEffect(() => {
@@ -60,8 +63,11 @@ export function useSearchResultsNavigation() {
       queueResultsFocus();
 
       let refinementType: RefinementType = 'refine';
+      const current = withFixedSearch(fixed, stringifiedSearchParams);
       const url = rewriteSearchUrl(
-        rawSearchParams(withFixedSearch(fixed, stringifiedSearchParams)),
+        rawSearchParams(
+          fixed ? current : withOpenNeedTab(current, store.get(needTabsAtom)),
+        ),
         (intent) => {
           const next = change(intent);
           refinementType = refinementTypeOf(intent, next);
@@ -83,6 +89,7 @@ export function useSearchResultsNavigation() {
       localePrefix,
       fixed,
       markRefinement,
+      store,
     ],
   );
 
