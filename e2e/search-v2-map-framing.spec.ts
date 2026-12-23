@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 
 import { paddingForControls } from '../src/app/(app)/shared/components/map/maplibre/control-padding';
+import { FIRST_FRAME_WAIT_MS } from '../src/app/(app)/shared/components/map/maplibre/first-frame-wait';
 import {
   FRAME_RESULT_COUNT,
   getBoundsFromServiceArea,
@@ -40,6 +41,12 @@ function searchUrl(params: Record<string, string>): string {
   return url.href;
 }
 
+const DOWNTOWN: [number, number] = [-122.3321, 47.6062];
+const CLOSE_RESULTS = {
+  query: 'library',
+  location: 'Downtown Seattle',
+  coords: DOWNTOWN.join(),
+};
 const LOCATED = { location: '2453 1st Ave W', coords: PERSON.join() };
 
 async function openMap(page: Page, params: Record<string, string>) {
@@ -257,8 +264,7 @@ const REGION_SEARCH = {
   sllc: '1',
 };
 const QUICK_LOAD_MS = 2000;
-const SHOW_ANYWAY_MS = 4000;
-const LOAD_SLACK_MS = 3000;
+const SHOW_ANYWAY_MS = FIRST_FRAME_WAIT_MS;
 
 for (const viewport of VIEWPORTS) {
   test.describe(`v2 map framing at ${viewport.width}px`, () => {
@@ -298,7 +304,7 @@ for (const viewport of VIEWPORTS) {
       await expect(getSearchMap(page)).toHaveClass(/maplibregl-map/);
     });
 
-    test('a map search that never returns shows the map after 4 s', async ({
+    test('a map search that never returns shows the map after the first-frame wait', async ({
       page,
     }) => {
       await page.route('**/api/region-area?*', () => {});
@@ -308,7 +314,7 @@ for (const viewport of VIEWPORTS) {
       await expect(map).toBeHidden();
 
       await expect(map).toBeVisible({
-        timeout: SHOW_ANYWAY_MS + LOAD_SLACK_MS,
+        timeout: SHOW_ANYWAY_MS + UI_SHELL_TIMEOUT_MS,
       });
       await expect(map).toHaveAttribute('data-map-bounds', /,/);
     });
@@ -355,6 +361,18 @@ for (const viewport of VIEWPORTS) {
 
       await expectInView(page, extent, 'the first frame');
       await expectTightestFit(page, extent, 'first load, located search');
+    });
+
+    test('a located search with close results frames them as tightly as it can', async ({
+      page,
+    }) => {
+      const outline = watchOutline(page);
+      await openMap(page, CLOSE_RESULTS);
+      await settledMap(page);
+      const extent = await framedExtent(page, DOWNTOWN, outline);
+
+      await expectInView(page, extent, 'the close-results frame');
+      await expectTightestFit(page, extent, 'first load, close results');
     });
 
     test('a region search frames the whole outline as tightly as it can', async ({

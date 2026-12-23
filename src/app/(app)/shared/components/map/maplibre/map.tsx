@@ -24,6 +24,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { cameraDuration } from './camera-duration';
 import { measureControlPadding, withClearBorder } from './control-padding';
+import { FIRST_FRAME_WAIT_MS } from './first-frame-wait';
 import { createPortal, flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
@@ -102,7 +103,6 @@ const CARD_EASE_MS = 700;
 const CARD_FRAME_MAX_ZOOM = 15;
 const PIN_CARD_REACH_PX = 14;
 const PIN_CARD_BRIDGE_PX = 8;
-const FIRST_FRAME_WAIT_MS = 4000;
 const ATTRIBUTION_OPEN_MS = 5000;
 
 const OFF_FRAME_ZOOM = 0.05;
