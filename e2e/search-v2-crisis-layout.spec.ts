@@ -60,9 +60,13 @@ for (const viewport of [
       await expect(page.getByTestId('crisis-card')).toBeVisible({
         timeout: SEARCH_NAV_TIMEOUT_MS,
       });
+      let clicked = false;
       await expect(async () => {
         const notCrisis = page.getByTestId('crisis-not-crisis');
-        if (await notCrisis.isVisible()) await notCrisis.click({ timeout: 2000 });
+        if (!clicked || (await notCrisis.isVisible())) {
+          await notCrisis.click({ timeout: 2000 });
+          clicked = true;
+        }
         await expect(page.getByTestId('crisis-card')).toHaveCount(0, {
           timeout: 4000,
         });

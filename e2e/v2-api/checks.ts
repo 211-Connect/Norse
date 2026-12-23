@@ -403,10 +403,13 @@ const sortSetCheck = placed(
       `nearest results that best match does not have (${place.label})`,
     ).toEqual([]);
     const point = { query: '', coords: coordsParam(site.points[0]) };
-    expect(
-      (await run(point, 'distance')).total_items,
-      'same number of results in both sorts, no words',
-    ).toBe((await run(point, 'relevance')).total_items);
+    const nearestTotal = (await run(point, 'distance')).total_items;
+    expect(nearestTotal, 'total_items, sort by distance').toEqual(
+      expect.any(Number),
+    );
+    expect(nearestTotal, 'same number of results in both sorts, no words').toBe(
+      (await run(point, 'relevance')).total_items,
+    );
   },
 );
 
@@ -727,6 +730,7 @@ const notAPlaceCheck = queried(
   (site) => site.notPlaces.map((query) => ({ query })),
   async (baseUrl, { query }) => {
     const body = await search(baseUrl, { query });
+    expect(body.location, `location block for "${query}"`).toBeDefined();
     expect(
       allPlaces(body).filter((place) => place.used),
       `area source for "${query}"`,
