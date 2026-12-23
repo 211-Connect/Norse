@@ -63,9 +63,13 @@ test('a cut named in the address reaches the search as it reaches the pins', () 
 });
 
 test('a new text goes back to Best', () => {
-  const next = nextV2Params(params('query=food&relevance_cutoff=loose'), { query: 'rent' });
+  const next = nextV2Params(params('query=food&relevance_cutoff=loose'), {
+    query: 'rent',
+  });
   assert.equal(next.get('relevance_cutoff'), null);
-  const same = nextV2Params(params('query=food&relevance_cutoff=loose'), { sort: 'name' });
+  const same = nextV2Params(params('query=food&relevance_cutoff=loose'), {
+    sort: 'name',
+  });
   assert.equal(same.get('relevance_cutoff'), 'loose');
 });
 
@@ -84,7 +88,9 @@ test('picking a list entry sets the cut, leaves the need tab and page one', () =
 test('the count of the other list is the same search with that list, on page one', () => {
   const call = params(
     listCountCall(
-      params('query=food&needs=N-FOD-PAN&page=3&need_tab=N-FOD&relevance_cutoff=loose'),
+      params(
+        'query=food&needs=N-FOD-PAN&page=3&need_tab=N-FOD&relevance_cutoff=loose',
+      ),
       'best',
     ),
   );
@@ -100,9 +106,7 @@ test('the count of the other list is the same search with that list, on page one
     assert.equal(call.get(key), null, key);
   }
   assert.equal(
-    params(listCountCall(params('query=food'), 'all')).get(
-      'relevance_cutoff',
-    ),
+    params(listCountCall(params('query=food'), 'all')).get('relevance_cutoff'),
     'loose',
   );
 });
