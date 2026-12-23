@@ -32,3 +32,22 @@ for (const [name, build] of Object.entries(builders)) {
     });
   });
 }
+
+for (const [name, build] of Object.entries(builders)) {
+  describe(`v2 ${name} request names`, () => {
+    test('old page names go to the API under the new names', () => {
+      const url = build(
+        'query=food&not_needed=N-FOD&passed_needs=N-HOU,N-FOD&crisis=declined',
+      );
+      assert.equal(url.get('not_needed'), 'N-FOD,N-HOU');
+      assert.equal(url.get('crisis'), 'no');
+      assert.equal(url.has('passed_needs'), false);
+    });
+
+    test('a URL without them gains neither', () => {
+      const url = build('query=food');
+      assert.equal(url.has('not_needed'), false);
+      assert.equal(url.has('crisis'), false);
+    });
+  });
+}

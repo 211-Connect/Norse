@@ -313,15 +313,19 @@ test('buildV2Url forwards the marks and the new crisis values; old links still p
   assert.equal(sent.get('not_needed'), 'N-FOD');
   assert.equal(sent.get('unanswered'), 'N-MON');
   assert.equal(sent.get('crisis'), 'unanswered');
-  for (const value of ['yes', 'no', 'declined']) {
+  for (const [value, forwarded] of [
+    ['yes', 'yes'],
+    ['no', 'no'],
+    ['declined', 'no'],
+  ]) {
     assert.equal(
       url(`query=x&crisis=${value}`).searchParams.get('crisis'),
-      value,
+      forwarded,
     );
   }
   assert.equal(url('query=x&crisis=bogus').searchParams.has('crisis'), false);
   assert.equal(
-    url('query=x&passed_needs=N-FOD').searchParams.get('passed_needs'),
+    url('query=x&passed_needs=N-FOD').searchParams.get('not_needed'),
     'N-FOD',
   );
   assert.equal(url('query=x&asked=location').searchParams.has('asked'), false);
