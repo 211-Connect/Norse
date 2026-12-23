@@ -9,6 +9,15 @@
 export type BrowserEntry =
   'search_card' | 'topic_card' | 'shared' | 'external' | 'direct';
 
+/** Norse-API's `TITLE_MAX_LENGTH` for an alert or highlight title. */
+export const BROWSER_TITLE_MAX_LENGTH = 200;
+
+/** A shown title as the contract takes it: cut to 200 characters, `null` when empty. */
+export function browserTitle(title: string | null | undefined): string | null {
+  const trimmed = title?.trim();
+  return trimmed ? trimmed.slice(0, BROWSER_TITLE_MAX_LENGTH) : null;
+}
+
 /** Where a listing's control was clicked. */
 export type Placement = 'search_card' | 'resource_page';
 

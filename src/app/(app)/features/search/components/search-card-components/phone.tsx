@@ -14,8 +14,10 @@ import {
 } from '../../../../shared/lib/analytics';
 import { Datum } from '../../../resource/components/datum';
 import { SearchCardComponentProps } from './types';
+import { useListingAnalytics } from '@/app/(app)/shared/context/listing-analytics-context';
 
 export function PhoneComponent({ result }: SearchCardComponentProps) {
+  const { click: trackListingClick } = useListingAnalytics();
   if (!result.phone) {
     return null;
   }
@@ -35,6 +37,7 @@ export function PhoneComponent({ result }: SearchCardComponentProps) {
         trackEvent(AnalyticsEvent.PhoneClick, AnalyticsTools.UmamiAndMatomo, {
           resourceId,
         });
+        trackListingClick('phone_click', resourceId);
       }}
     />
   );

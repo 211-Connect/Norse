@@ -195,3 +195,18 @@ export function trackBrowserEvent(event: BrowserEventInput): void {
     // Analytics must never break the page.
   }
 }
+
+/**
+ * Records a browser event and sends what waits at once with `sendBeacon`, for a control that leaves the
+ * page right away (safe exit), where waiting for `pagehide` could lose it. Never throws.
+ */
+export function trackBrowserEventNow(event: BrowserEventInput): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const queue = queueOfPage();
+    queue.track(event);
+    queue.flushOnLeave();
+  } catch {
+    // Analytics must never break the page.
+  }
+}

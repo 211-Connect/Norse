@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import { useAppConfig } from '../hooks/use-app-config';
 import { fetchWrapper } from '../lib/fetchWrapper';
 import { AnalyticsEvent, AnalyticsTools, trackEvent } from '../lib/analytics';
+import { trackBrowserEvent } from '../lib/browser-events';
 import { withOptionalCustomBasePath } from '../lib/utils';
 import { validatePhoneNumber } from '../lib/validators';
 import { deviceAtom } from '../store/device';
@@ -58,6 +59,7 @@ export function SmsButton({ shareMessage, className }: SmsButtonProps) {
 
   const handleClick = () => {
     trackEvent(AnalyticsEvent.SmsClick, AnalyticsTools.Umami);
+    trackBrowserEvent({ event: 'sms_click' });
 
     if (shouldUseNativeSmsApp) {
       openNativeSmsApp();

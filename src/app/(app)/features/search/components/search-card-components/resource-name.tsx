@@ -22,11 +22,13 @@ import { useCompactCard } from './compact-card-context';
 import { useResultNavFromClick } from '../../hooks/useNavFrom';
 import { SearchCardComponentProps } from './types';
 import { useResourceCardEntry } from './use-resource-card-entry';
+import { useListingAnalytics } from '@/app/(app)/shared/context/listing-analytics-context';
 
 export function ResourceNameComponent({
   result,
   rank,
 }: SearchCardComponentProps) {
+  const { click: trackListingClick } = useListingAnalytics();
   const { t } = useTranslation();
   const name = result.name || t('name_unavailable', { ns: 'page-search' });
   const entry = useResourceCardEntry();
@@ -67,6 +69,7 @@ export function ResourceNameComponent({
               entry,
             },
           );
+          trackListingClick('resource_details_click', String(result.id));
         }}
         data-testid="resource-link"
         className={cn(

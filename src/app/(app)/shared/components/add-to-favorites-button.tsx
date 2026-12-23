@@ -40,6 +40,7 @@ import {
 } from './ui/dialog';
 import { Separator } from './ui/separator';
 import { Skeleton } from './ui/skeleton';
+import { useListingAnalytics } from '@/app/(app)/shared/context/listing-analytics-context';
 
 type AddToFavoritesButtonProps = {
   size?: 'default' | 'icon';
@@ -52,6 +53,7 @@ export function AddToFavoritesButton({
   serviceAtLocationId,
   resourceName,
 }: AddToFavoritesButtonProps) {
+  const { favoriteAdded: trackFavoriteAdded } = useListingAnalytics();
   const appConfig = useAppConfig();
   const session = useSession();
   const setDialog = useSetAtom(dialogsAtom);
@@ -158,6 +160,7 @@ export function AddToFavoritesButton({
               resourceId: serviceAtLocationId,
               favoriteListId: listId,
             });
+            trackFavoriteAdded(serviceAtLocationId, listId);
 
             toast.success(t('favorites.added_to_list'), {
               description: t('favorites.added_to_list_message'),
