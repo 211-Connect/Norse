@@ -1,11 +1,14 @@
 'use client';
 
+import { createLogger } from '@/lib/logger';
 import { areaDistance, isRegionId } from '@/types/areaSearch';
 
 import type { SearchLocationGeocode } from '../store/search';
 
 import { RefusedLookupError } from './refused-lookup';
 import { reverseGeocode } from '../serverActions/geocoding/reverseGeocode';
+
+const log = createLogger('search-location-meta');
 
 interface LocationMeta {
   city: string;
@@ -56,16 +59,16 @@ function getLocationMeta(
     // Not kept, so the next search asks again.
     locationMetaByPoint.delete(key);
     // The search event still goes out, without the place names.
-    if (error instanceof RefusedLookupError) return EMPTY_LOCATION_META;
-    throw error;
+    if (!(error instanceof RefusedLookupError)) {
+      log.warn({ err: error }, 'reverse geocode failed; location left empty');
+    }
+    return EMPTY_LOCATION_META;
   });
   locationMetaByPoint.set(key, pending);
   if (locationMetaByPoint.size > LOCATION_META_LIMIT) {
     const oldest = locationMetaByPoint.keys().next().value;
     if (oldest !== undefined) locationMetaByPoint.delete(oldest);
   }
-  // Callers handle a failure; this only avoids an unhandled rejection.
-  pending.catch(() => undefined);
   return pending;
 }
 
