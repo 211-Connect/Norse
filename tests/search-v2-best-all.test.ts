@@ -18,6 +18,7 @@ import {
   listChanges,
   menuValue,
   offeredList,
+  openList,
   pickedList,
 } from '../src/app/(app)/features/search/v2/result-lists';
 
@@ -200,4 +201,29 @@ test('a count comes only from an answer of the list that was asked', () => {
   assert.equal(answerOfList(loose, 'best', 'none'), null);
   assert.equal(answerOfList({}, 'all', 'none'), null);
   assert.equal(answerOfList(undefined, 'all', 'none'), null);
+});
+
+test('one organization has no Best and All entries, also while its answer loads', () => {
+  const open = (at: string, placeBlocked = false) =>
+    openList({
+      data: { relevance_cutoff: 'on' },
+      crisisView: 'none',
+      params: params(at),
+      placeBlocked,
+    });
+  assert.equal(open('query=salvation+army'), 'best');
+  assert.equal(open('query=x&organization_name=%20'), 'best');
+  assert.equal(
+    open('query=salvation+army&organization_name=Salvation+Army'),
+    null,
+  );
+  assert.equal(open('query=food', true), null);
+});
+
+test('a new text drops both the list and the organization', () => {
+  const next = nextV2Params(
+    params('query=x&relevance_cutoff=loose&organization_name=Acme'),
+    { query: 'rent' },
+  );
+  assert.equal(next.toString(), 'query=rent');
 });

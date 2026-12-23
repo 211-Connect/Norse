@@ -12,7 +12,7 @@ import {
   listChanges,
   keptAnswerKey,
   listCallString,
-  offeredList,
+  openList,
   type ResultList,
 } from './result-lists';
 import {
@@ -45,7 +45,7 @@ export function useResultLists() {
     crisis,
     isPlaceholderData,
   );
-  const open = placeBlocked ? null : offeredList(data, view);
+  const open = openList({ data, crisisView: view, params, placeBlocked });
   const other: ResultList = open === 'all' ? 'best' : 'all';
   const callString = listCallString(params, other);
   const options = v2SearchQueryOptions({

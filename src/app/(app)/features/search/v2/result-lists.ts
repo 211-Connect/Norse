@@ -7,6 +7,7 @@ import {
   type V2Changes,
   type V2Response,
 } from './v2-contract';
+import { organizationFilterOf } from './v2-organization-line';
 import { v2CallString } from './v2-seed';
 
 export type ResultList = 'best' | 'all';
@@ -32,6 +33,21 @@ export const offeredList = (
   if (crisisView === 'high' || !cutoff) return null;
   return LIST_OF_CUTOFF[cutoff] ?? null;
 };
+
+export const openList = ({
+  data,
+  crisisView,
+  params,
+  placeBlocked,
+}: {
+  data: Pick<V2Response, 'relevance_cutoff'> | null | undefined;
+  crisisView: CrisisView;
+  params: Pick<URLSearchParams, 'get'>;
+  placeBlocked: boolean;
+}): ResultList | null =>
+  placeBlocked || organizationFilterOf(params) !== null
+    ? null
+    : offeredList(data, crisisView);
 
 export const answerOfList = <T extends Pick<V2Response, 'relevance_cutoff'>>(
   data: T | null | undefined,

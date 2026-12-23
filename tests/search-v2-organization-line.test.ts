@@ -4,6 +4,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { OrganizationLineView } from '../src/app/(app)/features/search/components/organization-line';
+import { textlessSort } from '../src/app/(app)/features/search/utils/sort-options';
 import { nextV2Params } from '../src/app/(app)/features/search/v2/v2-contract';
 import {
   organizationFilterOf,
@@ -166,4 +167,16 @@ test('the line is one underlined link, with the sentence when on', () => {
   assert.match(html('offer'), /Show only results for/);
   assert.doesNotMatch(html('offer'), /Showing only/);
   assert.match(html('on'), /Showing only results from.*Show all results/);
+});
+
+test('one organization pages past row 10,000 and is shown in the order the API uses', () => {
+  const call = (at: string) =>
+    new URLSearchParams(
+      v2CallString(
+        new URLSearchParams(`query=acme&organization_name=Acme&${at}`),
+      ),
+    );
+  assert.equal(call('page=900').get('page'), '900');
+  assert.equal(textlessSort(call('')), 'organization');
+  assert.equal(textlessSort(call('coords=-120,46')), 'distance');
 });
