@@ -40,6 +40,7 @@ import {
   newSearchNavigationsAtom,
   useWaitSkeleton,
 } from '../v2/results-loading';
+import { useViewMode } from '@/app/(app)/shared/context/view-mode-provider';
 import { useMeasuredBreakpoint } from '@/app/(app)/shared/hooks/use-breakpoint';
 
 import { useCrisis } from '../v2/use-crisis';
@@ -65,6 +66,7 @@ import { AnswersBox, BackButton } from './answer-back';
 import {
   cardWording,
   goesAboveResults,
+  startsClosed,
   type QuestionSlot,
   questionSlotOf,
   BLOCKING_OPTION_LIMIT,
@@ -629,7 +631,11 @@ export function SearchRefineQuestion({
           skipped && skipped.query === label ? skipped.id : undefined,
         );
   const isPending = isFetching || isWriting;
-  const blocking = v2 !== undefined && goesAboveResults(v2, view !== 'none');
+  const viewMode = useViewMode();
+  const closedAtStart =
+    v2 !== undefined && startsClosed(v2, view !== 'none', viewMode);
+  const blocking =
+    v2 !== undefined && !closedAtStart && goesAboveResults(v2, view !== 'none');
   const beside = v2 !== undefined && !blocking;
   const pin = useQuestionPin(collapsed, setCollapsed);
   const [openStripId, setOpenStripId] = useState<string>();
@@ -895,6 +901,7 @@ export function SearchRefineQuestion({
     ? orderPicksFirst(allAnswers, rowOrderPicks.current.labels)
     : shownAnswers;
   const folded = collapsed && !pin.pinned && !wide;
+  const answersHidden = folded || (closedAtStart && strip);
   const expandable = beside || pin.pinned;
   const expanded = pin.pinned ? !collapsed : !strip;
   const toggleExpanded = () => {
@@ -1022,7 +1029,7 @@ export function SearchRefineQuestion({
           <div
             className={cn(
               'flex flex-col gap-2 md:gap-3',
-              folded && 'hidden',
+              answersHidden && 'hidden',
               closedForm && 'min-w-0 flex-1',
               strip && 'max-md:basis-full',
             )}
@@ -1126,7 +1133,7 @@ export function SearchRefineQuestion({
               {noted}
             </p>
           </div>
-          {picks.length > 0 && !folded && (
+          {picks.length > 0 && !answersHidden && (
             <div
               className={cn(
                 'sticky bottom-[calc(max(1rem,env(safe-area-inset-bottom))+4.5rem)] z-20 flex items-center gap-2 -mx-2 -mb-3 rounded-b-lg border-t px-3 py-2 md:bottom-0 md:-mx-4 md:-mb-4 md:px-4',
