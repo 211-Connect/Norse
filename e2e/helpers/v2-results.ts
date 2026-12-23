@@ -25,3 +25,23 @@ export function openTextSearch(
 ) {
   return page.goto(v2Url('search', { query, query_type: 'text', ...params }));
 }
+
+const matchesTrigger = (page: Page) =>
+  page.getByTestId('matches-select').getByRole('combobox');
+
+export async function pickFromMatches(page: Page, entry: RegExp) {
+  await matchesTrigger(page).click();
+  await page.getByRole('option', { name: entry }).click();
+}
+
+export async function matchesEntries(page: Page) {
+  await matchesTrigger(page).click();
+  const entries = await page.getByRole('option').allInnerTexts();
+  await page.keyboard.press('Escape');
+  return entries.map((entry) => entry.trim());
+}
+
+export async function matchesCount(page: Page) {
+  const text = await matchesTrigger(page).innerText();
+  return Number(/·\s*([\d,]+)/.exec(text)?.[1].replace(/\D/g, '') ?? NaN);
+}
