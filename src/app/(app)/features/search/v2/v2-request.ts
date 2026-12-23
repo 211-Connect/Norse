@@ -168,6 +168,15 @@ export function withLocale(
   };
 }
 
+export function toApiPoint(outgoing: URLSearchParams) {
+  const coords = outgoing.get('coords');
+  if (!coords) return;
+  const [lng, lat] = coords.split(',');
+  outgoing.delete('coords');
+  outgoing.set('lat', lat);
+  outgoing.set('lng', lng);
+}
+
 export function buildV2Url(
   apiUrl: string,
   incoming: Pick<URLSearchParams, 'get'> &
@@ -195,6 +204,7 @@ export function buildV2Url(
   addDefaultDistance(outgoing, areaSettings);
   addAreaSettings(outgoing, areaSettings);
   addGrouping(outgoing, areaSettings);
+  toApiPoint(outgoing);
   outgoing.set('tenant_id', tenantId);
   outgoing.set('locale', incoming.get('locale') || DEFAULT_V2_LOCALE);
   return `${apiUrl}/v2/search?${outgoing}`;
