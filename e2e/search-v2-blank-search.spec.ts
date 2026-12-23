@@ -17,7 +17,12 @@ for (const width of [390, 1280]) {
       .getByTestId('search-refine-question')
       .filter({ visible: true });
 
-    for (const change of [{}, { sort: 'name' }, { page: '2' }]) {
+    const changes: Record<string, string>[] = [
+      {},
+      { sort: 'name' },
+      { page: '2' },
+    ];
+    for (const change of changes) {
       await page.goto(v2Url('search', { ...SEATTLE, ...change }));
       await expect(cards.first()).toBeVisible({
         timeout: SEARCH_NAV_TIMEOUT_MS,
