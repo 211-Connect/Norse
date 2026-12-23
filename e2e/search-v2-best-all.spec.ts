@@ -39,6 +39,8 @@ for (const width of [390, 1280]) {
       await openBest(page, width);
     });
 
+    // A partner wants the good results first and every match on request,
+    // so that nothing is hidden and no extra wait is added.
     test('a list shows its number only after it was opened, and keeps it', async ({
       page,
     }) => {
@@ -58,6 +60,7 @@ for (const width of [390, 1280]) {
       );
     });
 
+    // A partner wants a shared or reloaded All list to stay All, and Back to return to Best.
     test('All stays open after a reload, and Back returns to Best', async ({
       page,
     }) => {
@@ -75,6 +78,7 @@ for (const width of [390, 1280]) {
         .toBe(best);
     });
 
+    // A person who read every Best result wants to reach the rest.
     test('the end of Best offers All', async ({ page }) => {
       const best = await matchesCount(page);
       const end = page.getByTestId('end-of-best');

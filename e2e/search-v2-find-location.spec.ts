@@ -6,6 +6,7 @@ import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 const tenant = getCurrentTenant();
 
+// A person on the front page wants to set their place right under the search box.
 for (const width of [390, 1280]) {
   test(`at ${width} the find page without a place offers 'Add your location' under the box`, async ({
     page,

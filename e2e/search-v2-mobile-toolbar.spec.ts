@@ -43,6 +43,7 @@ const shareButton = (page: Page) =>
 test.describe('v2 results toolbar at 390px', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
+  // A phone user wants one Sort and filter button, so the bar stays small.
   test('one Sort and filter button, no Sort box, Print or Share in the bar', async ({
     page,
   }) => {
@@ -67,11 +68,16 @@ test.describe('v2 results toolbar at 390px', () => {
 test.describe('v2 results toolbar at 1280px', () => {
   test.use({ viewport: { width: 1280, height: 844 } });
 
+  // A computer user wants Sort, Filter, Print and Share one click away each.
   test('Sort, Filter, Print and Share are separate controls', async ({
     page,
   }) => {
     await openResults(page);
-    await expect(sortButton(page)).toBeVisible();
+    await expect(
+      page
+        .getByRole('combobox', { name: /sort by/i })
+        .filter({ visible: true }),
+    ).toBeVisible();
     await expect(filterButton(page)).toBeVisible();
     await expect(printButton(page)).toBeVisible();
     await expect(shareButton(page)).toBeVisible();

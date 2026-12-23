@@ -124,6 +124,7 @@ for (const width of [390, 1280]) {
   });
 }
 
+// A person wants to find the radius control easily and not hit the place link by mistake.
 for (const width of [390, 1280]) {
   test(`at ${width} 'Add a radius' is a link like the place and stands apart from it`, async ({
     page,

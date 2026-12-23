@@ -114,6 +114,7 @@ test.describe('v2 results: walk notes 12-09', () => {
     [1280, 'desktop'],
     [390, 'phone'],
   ] as const) {
+    // A person in danger wants to know what 911 and 988 are for before they call.
     test(`911 and 988 carry one plain line of help on hover and focus (${label})`, async ({
       page,
     }) => {

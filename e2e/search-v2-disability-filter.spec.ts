@@ -6,6 +6,7 @@ import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 const tenant = getCurrentTenant();
 
+// A person filtering by a disability or health condition wants only services that match.
 test('a disability filter that nothing matches leaves no result', async ({
   page,
 }) => {

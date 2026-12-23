@@ -17,6 +17,8 @@ import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 const tenant = getCurrentTenant();
 
+// A logged-in expert wants no question in the way when their site turns that on,
+// and no change when it is off.
 test('a signed-in person sees the question as the client switch sets it', async ({
   page,
 }) => {

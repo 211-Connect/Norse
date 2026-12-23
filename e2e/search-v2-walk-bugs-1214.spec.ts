@@ -38,6 +38,7 @@ async function top(locator: Locator) {
 test.describe('v2 search box focus at 390px', () => {
   test.use({ viewport: PHONE, hasTouch: true, isMobile: true });
 
+  // A phone user who leaves the search box wants the results where they were.
   test('blur puts the results back where they were before focus', async ({
     page,
   }) => {

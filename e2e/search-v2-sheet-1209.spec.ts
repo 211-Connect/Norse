@@ -65,25 +65,19 @@ for (const width of [390, 1280]) {
       expect(['start', 'left']).toContain(textAlign);
     });
 
-    test('(a2) alerts share one width on a phone and fit their text on a computer', async ({
-      page,
-    }) => {
+    // A visitor wants each alert to be as wide as its text needs.
+    test('(a2) each alert fits its own text', async ({ page }) => {
       await openHome(page);
       const first = await firstAlert(page);
-      await first.evaluate((node) => {
+      const [long, short] = await first.evaluate((node) => {
         const row = node.parentElement!;
         const copy = row.cloneNode(true) as HTMLElement;
-        copy.querySelector('p')!.textContent = 'New';
+        const clone = copy.querySelector<HTMLElement>('[role="alert"]')!;
+        clone.querySelector('p')!.textContent = 'New';
         row.parentElement!.appendChild(copy);
+        return [node, clone].map((n) => n.getBoundingClientRect().width);
       });
-      const boxes = await page
-        .getByRole('alert')
-        .evaluateAll((nodes) =>
-          nodes.map((node) => Math.round(node.getBoundingClientRect().width)),
-        );
-      expect(boxes.length).toBeGreaterThan(1);
-      if (width <= 640) expect(new Set(boxes).size).toBe(1);
-      else expect(boxes.at(-1)!).toBeLessThan(boxes[0]);
+      expect(short).toBeLessThan(long);
     });
 
     test('(a3) a short alert stays one compact block', async ({ page }) => {

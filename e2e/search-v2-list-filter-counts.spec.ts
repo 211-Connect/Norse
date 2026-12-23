@@ -20,6 +20,7 @@ const LISTS = [
   { name: 'a need list', entry: /^Food \(/ },
 ];
 
+// A person picking a filter wants as many services as its number said, in every list.
 for (const { name, entry } of LISTS) {
   test(`in ${name} a filter leaves as many results as its count`, async ({
     page,

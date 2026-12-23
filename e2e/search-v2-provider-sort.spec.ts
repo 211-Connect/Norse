@@ -11,6 +11,7 @@ const provider = (title: string) =>
     .at(-1)!
     .trim();
 
+// An expert wants to scan services A to Z by provider name.
 test('the provider name sort lists the organizations A to Z', async ({
   page,
 }) => {

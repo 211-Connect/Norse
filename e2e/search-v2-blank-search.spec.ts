@@ -15,6 +15,8 @@ import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 const tenant = getCurrentTenant();
 
+// A person browsing everything nearby wants the whole list, and still the question
+// about what they need most, to narrow it when they choose.
 for (const width of [390, 1280]) {
   test(`at ${width} a blank search keeps its question after a sort change, on page 2 and after a filter`, async ({
     page,

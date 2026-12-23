@@ -28,6 +28,7 @@ test.beforeEach(async ({ page }) => {
 test.describe('at 1280px', () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
+  // A person in danger wants the exit and crisis row on screen at all times.
   test('the page never scrolls the exit and crisis row away', async ({
     page,
   }) => {
@@ -188,6 +189,7 @@ test('card actions share one row on a phone', async ({ page }) => {
   );
 });
 
+// A person who opens a broken link wants to see no false radius.
 test('a radius that is not a distance is not shown as one', async ({
   page,
 }) => {

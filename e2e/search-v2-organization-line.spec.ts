@@ -10,6 +10,7 @@ const ITS_WORDS = ORGANIZATION.split(' ').join('[^a-z0-9]+');
 const NAMED = new RegExp(ITS_WORDS, 'i');
 const OFFER = new RegExp(`^Show only results for .*${ITS_WORDS}`, 'i');
 
+// A partner wants to see only their organization, to check that its listings are live.
 for (const width of [390, 1280]) {
   test(`at ${width} 'Show only results for' filters to the organization and back`, async ({
     page,
