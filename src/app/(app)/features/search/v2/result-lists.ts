@@ -1,3 +1,5 @@
+import type { QueryClient } from '@tanstack/react-query';
+
 import {
   ALL_RESULTS_TAB,
   nextV2Params,
@@ -45,13 +47,36 @@ export const listChanges = (list: ResultList): V2Changes => ({
   need_tab: ALL_RESULTS_TAB,
 });
 
-export const listCountCall = (
+export const listCallString = (
   params: Pick<URLSearchParams, 'get' | 'toString'>,
   list: ResultList,
-) =>
-  v2CallString(nextV2Params(params, listChanges(list)), undefined, {
-    withTabs: false,
-  });
+  maxPage?: number,
+) => v2CallString(nextV2Params(params, listChanges(list)), maxPage);
+
+const searchOfCall = (callString: string) => {
+  const call = new URLSearchParams(callString);
+  call.delete('page');
+  call.delete('include_pins');
+  return call.toString();
+};
+
+export const keptAnswerKey = (
+  client: QueryClient,
+  tenantId: string | undefined,
+  locale: string | undefined,
+  callString: string,
+) => {
+  const search = searchOfCall(callString);
+  return client
+    .getQueryCache()
+    .findAll({ queryKey: ['v2-search', tenantId, locale] })
+    .filter(
+      (entry) =>
+        entry.state.data !== undefined &&
+        searchOfCall(String(entry.queryKey[3])) === search,
+    )
+    .sort((a, b) => b.state.dataUpdatedAt - a.state.dataUpdatedAt)[0]?.queryKey;
+};
 
 export const isEndOfBest = ({
   open,
