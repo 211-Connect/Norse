@@ -224,10 +224,13 @@ the searched point leaves only the green one; an area search shows neither.
 
 ## List cap
 
-The list's count and pagination stop at 10,000 so that the list
-and map cover the same results. The count reads `1-25 of 10,000+` when more match,
-a `page` past the cap shows the last page, and results past 10,000 can't be
-reached. Analytics still receive the real total.
+A v1 list's count and pagination stop at 10,000 so that the list and map cover
+the same results. The count reads `1-25 of 10,000+` when more match, a `page`
+past the cap shows the last page, and results past 10,000 can't be reached.
+Analytics still receive the real total.
+
+A v2 list has no cap: it counts and pages to the last result, which needs
+Norse-API #541. Its map pins still stop at 10,000.
 
 ## Accessibility
 
