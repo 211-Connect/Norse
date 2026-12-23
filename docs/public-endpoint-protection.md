@@ -68,7 +68,7 @@ this is where a limit set too low shows.
 | `GET /api/region-area` | `region` | no | |
 | `GET /api/search-pins`, `/api/v2-search` | — | `pins`, `v2search` | |
 | `POST /api/webhook` | `webhook` | no | see "Error alerts" |
-| `POST /api/analytics/interactions` | `analytics` | no (billed per call) | 64 KB, 50 events; same-origin |
+| `POST /api/analytics/interactions` | none for now | no (billed per call) | 64 KB, 50 events; same-origin |
 
 **Favorites are cut down before they reach the browser**
 (`shared/utils/listResource.ts`): `loadResources`, `getFavoriteList` and the

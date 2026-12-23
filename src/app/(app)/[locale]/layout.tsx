@@ -10,9 +10,6 @@ import '@/app/(app)/shared/styles/map.css';
 import { AppConfig } from '@/types/appConfig';
 import { getContrastColor } from '@/utils';
 
-import { browserEventsEnabled } from '@/lib/analytics-events/interactions';
-
-import { BrowserEventsSetup } from '../shared/components/browser-events-setup';
 import { GoogleTagManagerNoscript } from '../shared/components/google-tag-manager-noscript';
 import { GoogleTagManagerScript } from '../shared/components/google-tag-manager-script';
 import { Providers } from '../shared/components/providers';
@@ -170,7 +167,6 @@ export default async function RootLayout({
         >
           {children}
         </Providers>
-        <BrowserEventsSetup enabled={browserEventsEnabled()} />
       </body>
     </html>
   );

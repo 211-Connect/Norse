@@ -117,8 +117,20 @@ export type QueuedBrowserEvent = BrowserEventInput & {
   locale: string;
 };
 
+/** A browser event as the route posts it to Norse-API: the queued event plus what the route sets. */
+export type ForwardedBrowserEvent = QueuedBrowserEvent & {
+  tenantId: string;
+  sessionId: string;
+  surface: 'website';
+  websiteId?: string;
+  userCoordinates?: [number, number];
+};
+
 /** `POST /api/analytics/interactions`, relative to the base path. */
 export const INTERACTIONS_PATH = '/api/analytics/interactions';
+
+/** Set to `1` on the route's answer while browser events are off: the page queue then stops. */
+export const INTERACTIONS_OFF_HEADER = 'x-analytics-off';
 
 /** Most events in one request: Norse-API's ingest takes at most 50. */
 export const INTERACTIONS_MAX_EVENTS = 50;

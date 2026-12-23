@@ -5,17 +5,17 @@ import {
   USER_COORDS_COOKIE,
   userCoordinatesFromCookie,
 } from '@/lib/analytics-context/user-coords';
-import { INTERACTIONS_MAX_BYTES } from '@/lib/analytics-events/browser-events';
+import {
+  INTERACTIONS_MAX_BYTES,
+  INTERACTIONS_OFF_HEADER,
+} from '@/lib/analytics-events/browser-events';
 import {
   browserEventsEnabled,
   interactionEvents,
   isSessionId,
 } from '@/lib/analytics-events/interactions';
-import { postAnalyticsEvents } from '@/lib/analytics-events/search-cache-hit';
-import { createLogger } from '@/lib/logger';
+import { postAnalyticsEvents } from '@/lib/analytics-events/post-events';
 import { guardRoute, isCrossSite } from '@/lib/public-endpoint';
-
-const log = createLogger('analytics-events');
 
 const noContent = () =>
   new NextResponse(null, {
@@ -51,8 +51,9 @@ async function readBody(request: NextRequest, max: number) {
  *
  * The session, tenant, website and surface are set here from the request, never taken from the body.
  * Nothing is forwarded while `ANALYTICS_V2_BROWSER_EVENTS` is off or without a well-formed session cookie:
- * Norse-API stores browser events only with a session. Same-origin JSON only, and limited per session and
- * IP by the shared guard; no Arcjet, which is billed per call (docs/public-endpoint-protection.md).
+ * Norse-API stores browser events only with a session. Same-origin JSON only. The shared guard checks the
+ * host's tenant and login wall; no request limit for now, and no Arcjet, which is billed per call
+ * (docs/public-endpoint-protection.md).
  */
 export async function POST(request: NextRequest) {
   if (isCrossSite(request)) {
@@ -62,7 +63,13 @@ export async function POST(request: NextRequest) {
   if (!request.headers.get('content-type')?.startsWith('application/json')) {
     return NextResponse.json({ error: 'JSON only' }, { status: 415 });
   }
-  if (!browserEventsEnabled()) return noContent();
+  // The page queue stops on this header, so a page sends at most one batch while it is off.
+  if (!browserEventsEnabled()) {
+    return new NextResponse(null, {
+      status: 204,
+      headers: { 'Cache-Control': 'no-store', [INTERACTIONS_OFF_HEADER]: '1' },
+    });
+  }
 
   const sessionId = request.cookies.get(SESSION_ID)?.value;
   if (!isSessionId(sessionId)) return noContent();
@@ -71,10 +78,10 @@ export async function POST(request: NextRequest) {
     return tooLarge();
   }
 
+  // The host's tenant and its login wall; no request limit for now.
   const guard = await guardRoute({
     endpoint: 'analytics',
     access: 'any-public-page',
-    limit: 'analytics',
   });
   if (guard instanceof Response) return guard;
   const { tenantId, tenant } = guard;
@@ -102,15 +109,6 @@ export async function POST(request: NextRequest) {
   if ('error' in result) {
     return NextResponse.json({ error: result.error }, { status: 400 });
   }
-  if (result.dropped.length > 0) {
-    // A bug in the page (or a forged request): the fields only, never their values.
-    log.warn(
-      { tenantId, dropped: result.dropped.slice(0, 10) },
-      'Browser events left out: Norse-API would refuse them',
-    );
-  }
-  if (result.events.length > 0) {
-    after(() => postAnalyticsEvents(tenantId, result.events));
-  }
+  after(() => postAnalyticsEvents(tenantId, result.events));
   return noContent();
 }

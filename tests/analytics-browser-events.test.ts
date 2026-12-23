@@ -6,7 +6,7 @@ import { describe, test } from 'node:test';
 import { validate, version } from 'uuid';
 
 import {
-  createBrowserEventQueue,
+  BrowserEventQueue,
   FLUSH_AT_EVENTS,
   FLUSH_INTERVAL_MS,
 } from '../src/app/(app)/shared/lib/browser-events';
@@ -17,7 +17,6 @@ import {
   isSessionId,
 } from '../src/lib/analytics-events/interactions';
 import { analyticsLocale } from '../src/lib/analytics-events/locale';
-import { ENDPOINT_LIMITS } from '../src/lib/public-endpoint/limits';
 
 const TENANT = '0b5f6c1e-3c39-4c0e-9d1f-1f4b0c0c0a11';
 const WEBSITE = 'c5a1d6f0-7d2e-4b8a-9b1f-2e3d4c5b6a70';
@@ -25,14 +24,17 @@ const SESSION = '0123456789abcdef0123456789abcdef';
 
 type Sent = Record<string, unknown>;
 
-function harness({ running = true } = {}) {
+function harness({ routeSaysOff = false } = {}) {
   const posts: string[] = [];
   const beacons: string[] = [];
   let beaconAccepts = true;
   const timers: { run: () => void; ms: number; cleared: boolean }[] = [];
-  const queue = createBrowserEventQueue({
+  const queue = new BrowserEventQueue({
     transport: {
-      post: (body) => posts.push(body),
+      post: async (body) => {
+        posts.push(body);
+        return routeSaysOff;
+      },
       beacon: (body) => {
         beacons.push(body);
         return beaconAccepts;
@@ -49,7 +51,6 @@ function harness({ running = true } = {}) {
       (timer as { cleared: boolean }).cleared = true;
     },
   });
-  if (running) queue.resume();
   const sent = (bodies: string[]) =>
     bodies.map((body) => (JSON.parse(body) as { events: Sent[] }).events);
   return {
@@ -69,7 +70,7 @@ const languageSwitch = {
   destinationLanguage: 'es',
 } as const;
 
-describe('createBrowserEventQueue', () => {
+describe('BrowserEventQueue', () => {
   test('stamps a UUIDv7 eventId, eventVersion, clientTs and locale when the event happens', () => {
     const { queue, posts, sent } = harness();
     queue.track(languageSwitch);
@@ -96,7 +97,7 @@ describe('createBrowserEventQueue', () => {
     assert.equal(posts.length, 0);
     timers[0].run();
     assert.equal(sent(posts)[0].length, 2);
-    assert.equal(queue.size(), 0);
+    assert.equal(queue.size, 0);
   });
 
   test(`sends at once at ${FLUSH_AT_EVENTS} events and clears the timer`, () => {
@@ -106,42 +107,17 @@ describe('createBrowserEventQueue', () => {
     assert.equal(timers[0].cleared, true);
   });
 
-  test('on hold (before the setup runs) events wait, the newest kept, and go on resume', () => {
-    const { queue, posts, timers, sent } = harness({ running: false });
-    for (let i = 0; i < FLUSH_AT_EVENTS + 3; i += 1) {
-      queue.track({ event: 'callout_click', calloutType: `c${i}` });
-    }
+  test('stops for good when the route says browser events are off', async () => {
+    const { queue, posts, timers } = harness({ routeSaysOff: true });
+    queue.track(languageSwitch);
+    queue.flush();
+    await new Promise((resolve) => setImmediate(resolve));
+    queue.track(languageSwitch);
     queue.flush();
     queue.flushOnLeave();
-    assert.equal(posts.length, 0);
-    assert.equal(timers.length, 0);
-    assert.equal(queue.size(), FLUSH_AT_EVENTS);
-
-    queue.resume();
-    const [batch] = sent(posts);
-    assert.equal(batch.length, FLUSH_AT_EVENTS);
-    assert.equal(batch[0].calloutType, 'c3');
-  });
-
-  test('a few held events go on the timer after resume', () => {
-    const { queue, posts, timers } = harness({ running: false });
-    queue.track(languageSwitch);
-    queue.resume();
-    assert.equal(posts.length, 0);
-    assert.equal(timers.length, 1);
-    timers[0].run();
     assert.equal(posts.length, 1);
-  });
-
-  test('discard (browser events off) drops what waited and records nothing more', () => {
-    const { queue, posts, beacons } = harness({ running: false });
-    queue.track(languageSwitch);
-    queue.discard();
-    queue.track(languageSwitch);
-    queue.flush();
-    queue.flushOnLeave();
-    assert.equal(queue.size(), 0);
-    assert.equal(posts.length + beacons.length, 0);
+    assert.equal(queue.size, 0);
+    assert.equal(timers.length, 1);
   });
 
   test('on leaving the page it uses sendBeacon, and a keepalive post when the beacon is refused', () => {
@@ -166,12 +142,10 @@ describe('createBrowserEventQueue', () => {
     assert.equal(posts.length + beacons.length, 0);
   });
 
-  test('never throws, even when sending fails', () => {
-    const queue = createBrowserEventQueue({
+  test('never throws, even when sending fails', async () => {
+    const queue = new BrowserEventQueue({
       transport: {
-        post: () => {
-          throw new Error('offline');
-        },
+        post: () => Promise.reject(new Error('offline')),
         beacon: () => {
           throw new Error('offline');
         },
@@ -179,13 +153,13 @@ describe('createBrowserEventQueue', () => {
       setTimer: () => undefined,
       clearTimer: () => undefined,
     });
-    queue.resume();
     assert.doesNotThrow(() => {
       queue.track(languageSwitch);
       queue.flush();
       queue.track(languageSwitch);
       queue.flushOnLeave();
     });
+    await new Promise((resolve) => setImmediate(resolve));
   });
 });
 
@@ -235,7 +209,6 @@ describe('interactionEvents', () => {
           userCoordinates: [-120.51, 46.6],
         },
       ],
-      dropped: [],
     });
   });
 
@@ -249,76 +222,12 @@ describe('interactionEvents', () => {
     assert.equal('userCoordinates' in result.events[0], false);
   });
 
-  test('drops only the events Norse-API would refuse over a field the page makes, naming the field', () => {
-    const result = interactionEvents(
-      {
-        events: [
-          fromPage({ eventId: '0b1c2d3e-4f5a-4b6c-8d7e-9f0a1b2c3d4e' }),
-          fromPage({ eventVersion: 2 }),
-          fromPage({ clientTs: '1969-12-31T23:59:59.000Z' }),
-          fromPage({ clientTs: '+010000-01-01T00:00:00.000Z' }),
-          fromPage({ locale: 'x-default' }),
-          fromPage({ destinationLanguage: 'zh-Hant' }),
-          fromPage({
-            event: 'callout_click',
-            destinationLanguage: undefined,
-            calloutType: 'a\u0000b',
-          }),
-          fromPage({
-            event: 'search_step',
-            destinationLanguage: undefined,
-            step: 'query_edited',
-            scenario: 'clarify_low_info',
-            flowId: '0b1c2d3e-4f5a-4b6c-8d7e-9f0a1b2c3d4e',
-          }),
-          fromPage({
-            event: 'search_step',
-            destinationLanguage: undefined,
-            step: 'query_edited',
-            scenario: 'clarify_low_info',
-          }),
-          fromPage(),
-          fromPage({
-            event: 'search_step',
-            destinationLanguage: undefined,
-            step: 'query_edited',
-            scenario: 'clarify_low_info',
-            flowId: '019b4b5c-1a2b-7c3d-8e4f-5a6b7c8d9eff',
-          }),
-        ],
-      },
-      context,
-    );
+  test('forwards the fields of the page as they are: Norse-API checks them and leaves out a bad event', () => {
+    const odd = fromPage({ clientTs: 'yesterday', locale: 'x-default' });
+    const result = interactionEvents({ events: [odd] }, context);
     assert.ok('events' in result);
-    assert.equal(result.events.length, 2);
-    assert.deepEqual(result.dropped, [
-      { index: 0, field: 'eventId' },
-      { index: 1, field: 'eventVersion' },
-      { index: 2, field: 'clientTs' },
-      { index: 3, field: 'clientTs' },
-      { index: 4, field: 'locale' },
-      { index: 5, field: 'destinationLanguage' },
-      { index: 6, field: 'a NUL character' },
-      { index: 7, field: 'flowId' },
-      { index: 8, field: 'flowId' },
-    ]);
-  });
-
-  test('cuts a title longer than the contract takes', () => {
-    const result = interactionEvents(
-      {
-        events: [
-          fromPage({
-            event: 'alert_click',
-            destinationLanguage: undefined,
-            title: 'a'.repeat(250),
-          }),
-        ],
-      },
-      context,
-    );
-    assert.ok('events' in result);
-    assert.equal((result.events[0].title as string).length, 200);
+    assert.equal(result.events[0].clientTs, 'yesterday');
+    assert.equal(result.events[0].locale, 'x-default');
   });
 
   test('refuses a body that is not 1 to 50 events', () => {
@@ -342,14 +251,16 @@ describe('interactionEvents', () => {
 
   test('refuses an unknown event and visit_link, naming its position', () => {
     for (const event of ['page_view', 'visit_link', 'search', undefined]) {
-      assert.deepEqual(
-        interactionEvents({ events: [fromPage(), { event }] }, context),
-        { error: 'events[1].event: not a browser event' },
+      const result = interactionEvents(
+        { events: [fromPage(), { event }] },
+        context,
       );
+      assert.ok('error' in result);
+      assert.match(result.error, /^events\[1\]\.event: /);
     }
-    assert.deepEqual(interactionEvents({ events: [null] }, context), {
-      error: 'events[0].event: not a browser event',
-    });
+    const result = interactionEvents({ events: [null] }, context);
+    assert.ok('error' in result);
+    assert.match(result.error, /^events\[0\]: /);
   });
 
   test('knows every browser event of the contract but visit_link', () => {
@@ -388,14 +299,6 @@ test('browserEventsEnabled: only ANALYTICS_V2_BROWSER_EVENTS=true', () => {
     if (original === undefined) delete process.env.ANALYTICS_V2_BROWSER_EVENTS;
     else process.env.ANALYTICS_V2_BROWSER_EVENTS = original;
   }
-});
-
-test('the analytics limit counts per session and per IP, never per tenant', () => {
-  assert.deepEqual(ENDPOINT_LIMITS.analytics, {
-    windowSeconds: 60,
-    visitor: 60,
-    ip: 600,
-  });
 });
 
 test('analyticsLocale keeps a script, so browser events match the search locale', () => {
