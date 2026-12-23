@@ -9,6 +9,7 @@ import {
   useState,
 } from 'react';
 
+import { useViewMode } from '@/app/(app)/shared/context/view-mode-provider';
 import { cn } from '@/app/(app)/shared/lib/utils';
 
 import type { SearchIntent } from '@/app/(app)/features/search/intent';
@@ -70,6 +71,8 @@ export function SearchPageShellV2({
   const wide = useBreakpoint(768);
   const { results } = useSearchResults();
   const hasFilterColumn = useHasFilterColumn();
+  const viewMode = useViewMode();
+  const view = hideSupplementaryContent ? 'simple' : viewMode;
   const mapChosen =
     useAtomValue(resultsViewAtom) === 'map' && results.length > 0;
 
@@ -96,10 +99,11 @@ export function SearchPageShellV2({
     <div
       ref={shellRef}
       className={cn(
-        'flex h-full w-full flex-col md:max-lg:relative md:max-lg:isolate md:max-lg:z-0 lg:h-[calc(100dvh-var(--shell-top,6.5rem)-var(--shell-bottom,0px))] lg:min-h-96 lg:overflow-hidden',
+        'group/view flex h-full w-full flex-col md:max-lg:relative md:max-lg:isolate md:max-lg:z-0 lg:h-[calc(100dvh-var(--shell-top,6.5rem)-var(--shell-bottom,0px))] lg:min-h-96 lg:overflow-hidden',
         phoneMap && 'fixed inset-0 z-40 h-dvh bg-white',
       )}
       data-testid="search-shell"
+      data-view={view}
     >
       <div
         className={
@@ -126,7 +130,7 @@ export function SearchPageShellV2({
       {!hideSupplementaryContent && (
         <div
           className={cn(
-            'max-md:contents md:relative md:flex md:min-h-0 md:flex-1 md:[--filter-col:0px]',
+            'max-md:contents md:relative md:flex md:min-h-0 md:flex-1 md:[--filter-col:0px] group-data-[view=expert]/view:md:[--filter-col:16rem]',
             hasFilterColumn && 'min-[1400px]:md:[--filter-col:16rem]',
           )}
         >

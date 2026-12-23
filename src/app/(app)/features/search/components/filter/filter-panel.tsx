@@ -26,11 +26,13 @@ import type { LegacyAiClarifyState } from '@/app/(app)/features/search/intent';
 
 import { useSearchResults } from '../../context/search-results-context';
 import { AgeFilter } from './age-filter';
-import { FilterPanelDistance } from './filter-panel-distance';
+import {
+  FilterPanelDistance,
+  useDistanceChange,
+} from './filter-panel-distance';
 import { Filters } from './filters';
 import { useFacetUiConfig } from './use-facet-ui-config';
 import { useScrollOffset } from './use-scroll-offset';
-import { useSearchResultsNavigation } from './use-search-results-navigation';
 
 const FilterPanelV2EmergencyChips = dynamic(() =>
   import('./filter-panel-v2').then((m) => m.FilterPanelV2EmergencyChips),
@@ -70,22 +72,12 @@ export function FilterPanel({
   const facetUiConfig = useFacetUiConfig(appConfig.search.facets);
 
   useScrollOffset();
-  const { isPending, updateSearch } = useSearchResultsNavigation();
-
-  const handleDistanceChange = useCallback(
-    (distance: string) => {
-      updateSearch((intent) => ({
-        ...intent,
-        distance: { stated: true, value: distance },
-      }));
-    },
-    [updateSearch],
-  );
+  const distanceChange = useDistanceChange();
 
   const distanceControl = (
     <FilterPanelDistance
-      disabled={isPending}
-      onValueChange={handleDistanceChange}
+      disabled={distanceChange.isPending}
+      onValueChange={distanceChange.onValueChange}
       className={v2 ? 'contents' : undefined}
       compact={v2}
     />
