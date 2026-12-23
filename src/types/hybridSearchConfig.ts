@@ -20,5 +20,6 @@ export type HybridSearchConfigCache = {
   unlocated_in_area_search: Unlocated;
   enable_v2_api: boolean;
   ai_classification: 'on' | 'off';
+  cutoff_window: 'on' | 'off' | 'evidence' | null;
   hotlines: { label: string; number: string }[];
 };

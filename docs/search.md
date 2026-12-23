@@ -18,6 +18,14 @@ for narrower, adjacent flows.
 gets classified (see `deriveQueryType()` below) — it has no effect on
 taxonomy or organization selections, which always bypass it.
 
+### v2 relevance cutoff
+
+`cutoffWindow` (Search tab → Search settings, "v2 results: relevance cutoff",
+no default) reaches Norse-API as `search_config.cutoff_window` in Redis. Empty
+and `on` trim weak results, `off` lists every match, `evidence` gives each text
+search the lists Best and All. v1 search does not read it. Saving the resource
+directory updates Redis.
+
 ### Pinned resources
 
 `pinnedResourcesMode` (Search tab → Search settings, default `boost`) sets how

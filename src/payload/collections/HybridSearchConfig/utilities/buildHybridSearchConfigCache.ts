@@ -62,6 +62,7 @@ export function buildHybridSearchConfigCache(
       searchSettings?.unlocatedInAreaSearch ?? DEFAULT_UNLOCATED,
     enable_v2_api: enableV2Api,
     ai_classification: aiClassification,
+    cutoff_window: searchSettings?.cutoffWindow ?? null,
     hotlines: toCacheHotlines(searchSettings?.hotlines),
   };
 }
