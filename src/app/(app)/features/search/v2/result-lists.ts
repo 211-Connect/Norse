@@ -7,7 +7,7 @@ import {
 } from './v2-contract';
 import { v2CallString } from './v2-seed';
 
-export type ResultList = NonNullable<V2Response['list']>;
+export type ResultList = 'best' | 'all';
 
 const ENTRY_PREFIX = 'list:';
 
@@ -20,16 +20,22 @@ export const pickedList = (value: string): ResultList | null =>
       ? 'all'
       : null;
 
+const LIST_OF_CUTOFF = { on: 'best', loose: 'all' } as const;
+
 export const offeredList = (
-  data: Pick<V2Response, 'list'> | null | undefined,
+  data: Pick<V2Response, 'relevance_cutoff'> | null | undefined,
   crisisView: CrisisView,
-): ResultList | null => (crisisView === 'high' ? null : (data?.list ?? null));
+): ResultList | null => {
+  const cutoff = data?.relevance_cutoff;
+  if (crisisView === 'high' || !cutoff) return null;
+  return LIST_OF_CUTOFF[cutoff] ?? null;
+};
 
 export const menuValue = (open: ResultList | null, tab: string) =>
   open && tab === ALL_RESULTS_TAB ? listEntry(open) : tab;
 
 export const listChanges = (list: ResultList): V2Changes => ({
-  list: list === 'all' ? 'all' : null,
+  relevance_cutoff: list === 'all' ? 'loose' : null,
   need_tab: ALL_RESULTS_TAB,
 });
 
