@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 
 import { loadResources } from '@/app/(app)/shared/serverActions/resources/loadResources';
 import { MAX_RESOURCE_IDS } from '@/lib/public-endpoint/ids';
-import { Resource } from '@/types/resource';
+import type { ListResource } from '@/app/(app)/shared/utils/listResource';
 
 import { useLocalFavorites } from './use-local-favorites';
 
@@ -16,7 +16,7 @@ export function useLocalFavoriteResources({
   tenantId,
 }: UseLocalFavoriteResourcesOptions) {
   const { localFavoriteIds, isLocalFavorite, hydrated } = useLocalFavorites();
-  const [resources, setResources] = useState<Resource[]>([]);
+  const [resources, setResources] = useState<ListResource[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
 

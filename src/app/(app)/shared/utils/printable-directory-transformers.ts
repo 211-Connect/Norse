@@ -1,6 +1,5 @@
 import { getPrintableDirectoryLocalizedText } from '@/app/(app)/features/printable-directories/utils/getPrintableDirectoryLocalizedText';
 import {
-  FavoriteListDetailResponseDto,
   ResourceTranslationOpenApiDto,
   type PrintableDirectoryPreviewResponseDto,
   type PrintableDirectoryPreviewSectionResourceDto,
@@ -9,7 +8,10 @@ import {
 import { formatAddressForDisplay } from '@/app/(app)/shared/lib/utils';
 import { type ResultType } from '@/app/(app)/shared/store/results';
 import { formatPhoneNumber } from '@/app/(app)/shared/utils/phone';
-import { type Resource } from '@/types/resource';
+import {
+  type ListFavorite,
+  type ListResource,
+} from '@/app/(app)/shared/utils/listResource';
 
 /**
  * Represents a single item in a printable directory
@@ -112,7 +114,7 @@ export function normalizePrintableList(items?: string[] | null): string {
     .join(', ');
 }
 
-function getAddressFromResource(resource: Resource): string {
+function getAddressFromResource(resource: ListResource): string {
   const primaryAddress = resource.addresses?.find(
     (address) => address.rank === 1 && address.type === 'physical',
   );
@@ -136,9 +138,10 @@ const getTranslationStringValue = (
 /**
  * Transforms a favorite list with its items into a printable directory format
  */
-export function favoriteListToPrintableDirectory(
-  favoriteList: FavoriteListDetailResponseDto,
-): PrintableDirectoryData {
+export function favoriteListToPrintableDirectory(favoriteList: {
+  name: string;
+  favorites: ListFavorite[];
+}): PrintableDirectoryData {
   return {
     name: favoriteList.name,
     items:
@@ -189,7 +192,7 @@ export function favoriteListToPrintableDirectory(
  * Transforms resources into a printable directory format
  */
 export function resourcesToPrintableDirectory(
-  resources: Resource[],
+  resources: ListResource[],
   locale: string,
   listName: string,
 ): PrintableDirectoryData {
