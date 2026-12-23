@@ -2,14 +2,20 @@
 // (docs/public-endpoint-protection.md). Client components call `serverActions/favorites/getFavoriteList`.
 import { createLogger } from '@/lib/logger';
 import { favoriteListApiClient, getApiHeaders } from '@/lib/api';
-import { FavoriteListControllerFindOneData } from '@/lib/api/generated/data-contracts';
+import type { FavoriteListDetailResponseDto } from '@/lib/api/generated/data-contracts';
 
+import { type ListFavorite, toListFavorite } from '../utils/listResource';
 import { getApiErrorStatus } from '../utils/printableDirectoryServerAccess';
 
 const log = createLogger('favorite-list-service');
 
+export type FavoriteListDetail = Omit<
+  FavoriteListDetailResponseDto,
+  'favorites'
+> & { favorites: ListFavorite[] };
+
 export type FetchFavoriteListResult =
-  | { ok: true; data: FavoriteListControllerFindOneData }
+  | { ok: true; data: FavoriteListDetail }
   | { ok: false; status: number | undefined };
 
 /**
@@ -17,6 +23,9 @@ export type FetchFavoriteListResult =
  * The generated API client throws the failed `Response` for any non-2xx, so
  * without this a private (401/403) or missing (404) list would surface as a
  * generic 500 "servers are busy" page.
+ *
+ * Both callers send the list to the browser, so its favorites are cut down to
+ * what a list shows (`toListFavorite`).
  */
 export async function fetchFavoriteList(
   id: string,
@@ -39,7 +48,13 @@ export async function fetchFavoriteList(
       return { ok: false, status: response.status };
     }
 
-    return { ok: true, data: response.data };
+    return {
+      ok: true,
+      data: {
+        ...response.data,
+        favorites: (response.data.favorites ?? []).map(toListFavorite),
+      },
+    };
   } catch (error) {
     const status = getApiErrorStatus(error);
     const logPayload = { id, tenantId, status };
