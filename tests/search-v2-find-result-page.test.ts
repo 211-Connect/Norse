@@ -80,10 +80,10 @@ test('serviceUrlOf: a pin with no card to scroll to opens its service page', () 
   assert.equal(serviceUrlOf('en', undefined), null);
 });
 
-test('useIsV2 tells whether the search runs on v2 (query text), before its data loads', () => {
+test('useIsV2 tells whether the search runs on v2, before its data loads', () => {
   const s = readFileSync(
     'src/app/(app)/features/search/components/v2-results-bridge.tsx',
     'utf8',
   );
-  assert.match(s, /<IsV2Context\.Provider value=\{Boolean\(query\)\}>/);
+  assert.match(s, /<IsV2Context\.Provider value=\{active\}>/);
 });

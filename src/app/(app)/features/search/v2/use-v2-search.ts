@@ -201,6 +201,13 @@ export function useV2Locale(): string | undefined {
 
 const RESULTS_PATH = /(^|\/)search$/;
 
+export const v2SearchActive = (
+  v2On: boolean | undefined,
+  query: string,
+  pathname: string | null,
+): boolean =>
+  Boolean(v2On) && (query !== '' || RESULTS_PATH.test(pathname ?? ''));
+
 function useResultsBlockedWithoutPlace(): boolean {
   const { params } = useV2Url();
   const pathname = usePathname();
@@ -226,6 +233,8 @@ export function useV2Search() {
   const locale = useV2Locale();
   const v2On = featureFlags.enableV2Api;
   const query = v2On ? urlQuery : '';
+  const pathname = usePathname();
+  const active = v2SearchActive(v2On, query, pathname);
   const paged = Boolean(search.resultsLimit && search.resultsLimit > 0);
   const callString = useMemo(
     () => v2CallString(params, { includePins: paged }),
@@ -243,9 +252,9 @@ export function useV2Search() {
       locale,
       callString,
       limit: search.resultsLimit,
-      enabled: Boolean(query && tenantId),
+      enabled: Boolean(active && tenantId),
     }),
-    placeholderData: query ? keepPreviousData : undefined,
+    placeholderData: active ? keepPreviousData : undefined,
   });
   const answer = seededResult(result, seeded, typeof window === 'undefined');
   const data = useMemo(
@@ -257,6 +266,7 @@ export function useV2Search() {
     data,
     isFetching: answer.isFetching && !placeBlocked,
     query,
+    active,
     placeBlocked,
   };
 }

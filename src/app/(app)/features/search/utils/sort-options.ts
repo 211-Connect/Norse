@@ -8,18 +8,34 @@ export const showsSort = ({
   isV2: boolean;
 }): boolean => isV2 || queryType !== 'hybrid';
 
+export const textlessSort = (
+  call: Pick<URLSearchParams, 'has'>,
+): SortOption | null => {
+  if (call.has('query') || call.has('needs')) return null;
+  const fromPoint = call.has('taxonomy') || !call.has('region');
+  return call.has('coords') && fromPoint ? 'distance' : 'organization';
+};
+
+export const shownSort = (
+  sort: SortOption,
+  textless: SortOption | null,
+): SortOption => (sort === 'relevance' && textless ? textless : sort);
+
 export const sortOptionValues = ({
   isV2,
+  textless = null,
   showServiceName,
   hasCoordinates,
 }: {
   isV2: boolean;
   showServiceName: boolean;
   hasCoordinates: boolean;
+  textless?: SortOption | null;
 }): SortOption[] => {
-  const relevance: SortOption[] = ['relevance'];
+  const relevance: SortOption[] = textless ? [] : ['relevance'];
   const distance: SortOption[] = hasCoordinates ? ['distance'] : [];
-  const organization: SortOption[] = showServiceName ? ['organization'] : [];
+  const organization: SortOption[] =
+    showServiceName || textless === 'organization' ? ['organization'] : [];
   return isV2
     ? [...relevance, ...distance, ...organization, 'name']
     : [...relevance, 'name', ...organization, ...distance];

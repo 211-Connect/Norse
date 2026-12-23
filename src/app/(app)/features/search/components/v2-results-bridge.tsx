@@ -54,7 +54,7 @@ export function V2ResultsBridge({
   const base = useSearchResults();
   const {
     data,
-    query,
+    active,
     isError,
     failureCount,
     isFetching,
@@ -62,7 +62,7 @@ export function V2ResultsBridge({
     placeBlocked,
     refetch,
   } = useV2Search();
-  const { featureFlags, search, tenantId } = useAppConfig();
+  const { search, tenantId } = useAppConfig();
   const params = useSearchParams()!;
   const { i18n } = useTranslation();
   const v2 = useMemo(
@@ -104,8 +104,7 @@ export function V2ResultsBridge({
   );
 
   const failed = v2CallFailed({
-    v2On: featureFlags.enableV2Api,
-    query,
+    active,
     data,
     isError,
     failureCount,
@@ -117,7 +116,7 @@ export function V2ResultsBridge({
       ? isPlaceholderData || placeBlocked
         ? null
         : v2
-      : query
+      : active
         ? null
         : base;
   const pinsTab =
@@ -125,7 +124,7 @@ export function V2ResultsBridge({
   const v2PinsQuery = placeBlocked
     ? null
     : v2PinsPageQuery(params, {
-        query,
+        active,
         tenantId,
         locale: i18n.language,
         tab: pinsTab,
@@ -136,7 +135,7 @@ export function V2ResultsBridge({
     retrying: isFetching,
   };
   return (
-    <IsV2Context.Provider value={Boolean(query)}>
+    <IsV2Context.Provider value={active}>
       {events && (
         <ResultsEvents
           results={events.results}
@@ -161,7 +160,7 @@ export function V2ResultsBridge({
               : {
                   ...base,
                   isLoadingResults:
-                    Boolean(query) &&
+                    active &&
                     !placeBlocked &&
                     (isPlaceholderData || (!data && !isError)),
                   region: areaFromWords(data) ?? base.region,
@@ -169,8 +168,8 @@ export function V2ResultsBridge({
                   totalResults: v2 ? v2.totalResults : base.totalResults,
                   isTotalCapped: v2 ? false : base.isTotalCapped,
                   filters: facets ?? base.filters,
-                  pinsQuery: query ? v2PinsQuery : base.pinsQuery,
-                  ...(query && {
+                  pinsQuery: active ? v2PinsQuery : base.pinsQuery,
+                  ...(active && {
                     pins:
                       isPlaceholderData || pinsTab
                         ? undefined

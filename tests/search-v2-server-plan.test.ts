@@ -11,19 +11,13 @@ import { v2CallString } from '../src/app/(app)/features/search/v2/v2-seed';
 const on = { featureFlags: { enableV2Api: true } };
 const off = { featureFlags: { enableV2Api: false } };
 
-test('serverSearchPlan: v2 off is v1, also with a query', () => {
-  assert.equal(serverSearchPlan(off, { query: 'food' }), 'v1');
+test('serverSearchPlan: v2 off is v1', () => {
+  assert.equal(serverSearchPlan(off), 'v1');
+  assert.equal(serverSearchPlan(null), 'v1');
 });
 
-test('serverSearchPlan: v2 on with a query is v2; query_label counts like the client hook', () => {
-  assert.equal(serverSearchPlan(on, { query: 'food' }), 'v2');
-  assert.equal(serverSearchPlan(on, { query_label: 'food' }), 'v2');
-});
-
-test('serverSearchPlan: v2 on with no or a blank query is v1', () => {
-  assert.equal(serverSearchPlan(on, {}), 'v1');
-  assert.equal(serverSearchPlan(on, { query: '  ' }), 'v1');
-  assert.equal(serverSearchPlan(on, { location: 'Chicago' }), 'v1');
+test('serverSearchPlan: v2 on is v2, with or without a text', () => {
+  assert.equal(serverSearchPlan(on), 'v2');
 });
 
 test('server and client build the same callString for a sample URL', () => {
