@@ -1,5 +1,8 @@
 {
   "need_tabs_failed": "No se pudieron cargar algunas pestañas",
+  "organization_only": "Mostrar solo resultados de {{organization}}",
+  "organization_showing": "Mostrando solo resultados de {{organization}}.",
+  "organization_all": "Mostrar todos los resultados",
   "typed_town_searching": "Estamos buscando en {{place}}.",
   "typed_town_searching_short": "Buscando en {{place}}.",
   "typed_town_confirm": "Sí, es correcto",
