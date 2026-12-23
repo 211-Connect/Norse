@@ -8,9 +8,19 @@ export const showsSort = ({
   isV2: boolean;
 }): boolean => isV2 || queryType !== 'hybrid';
 
+type SortedHit = { sort?: (number | string)[] | null };
+
+const sortedByName = (hits: readonly SortedHit[]): boolean =>
+  hits.some((hit) =>
+    hit.sort?.slice(0, -1).some((value) => typeof value === 'string'),
+  );
+
 export const textlessSort = (
-  call: Pick<URLSearchParams, 'has'>,
+  call: Pick<URLSearchParams, 'get' | 'has'>,
+  hits: readonly SortedHit[] = [],
 ): SortOption | null => {
+  const asked = call.get('sort') ?? 'relevance';
+  if (asked === 'relevance' && sortedByName(hits)) return 'organization';
   if (call.has('query') || call.has('needs')) return null;
   const fromPoint = call.has('taxonomy') || !call.has('region');
   return call.has('coords') && fromPoint ? 'distance' : 'organization';

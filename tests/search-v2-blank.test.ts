@@ -67,3 +67,26 @@ test('Nearest First left in the URL after the place is cleared is not sent', () 
     /sort=distance/,
   );
 });
+
+const answered = (sort: (number | string)[]) => [{ _id: 'a', sort }];
+
+test('a town-only search is shown A-Z, so the menu does not say Most Relevant', () => {
+  const call = new URLSearchParams('query=Yakima');
+  const hits = answered([1, 'Acme Food Bank', 'Pantry', 'sal-1']);
+  assert.equal(textlessSort(call, hits), 'organization');
+  assert.equal(
+    shownSort('relevance', textlessSort(call, hits)),
+    'organization',
+  );
+});
+
+test('a search with a need still shows Most Relevant', () => {
+  const call = new URLSearchParams('query=food+Yakima');
+  assert.equal(textlessSort(call, [{}]), null);
+  assert.equal(textlessSort(call, answered([12.5, 'sal-1'])), null);
+});
+
+test('a picked order is not read back as the default order', () => {
+  const call = new URLSearchParams('query=food&sort=name');
+  assert.equal(textlessSort(call, answered(['Pantry', 'sal-1'])), null);
+});

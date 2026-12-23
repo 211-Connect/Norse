@@ -10,10 +10,13 @@ import { SortSelect } from './sort-select';
 
 export function ResultsSortV2() {
   const queryType = useAtomValue(queryTypeAtom);
-  const { active: isV2 } = useV2Search();
+  const { active: isV2, data } = useV2Search();
   const { params } = useV2Url();
   const textless = isV2
-    ? textlessSort(new URLSearchParams(v2CallString(params)))
+    ? textlessSort(
+        new URLSearchParams(v2CallString(params)),
+        data?.search.hits.hits,
+      )
     : null;
   return (
     <>
