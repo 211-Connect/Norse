@@ -2,13 +2,13 @@
 
 import { useMemo } from 'react';
 
-import { Resource } from '@/types/resource';
+import type { ListResource } from '@/app/(app)/shared/utils/listResource';
 import { isValidCoordinate } from '@/utils/isValidCoordinate';
 
 import { FavoriteMapContainerBase } from './favorite-map-container-base';
 
 type LocalFavoriteMapContainerProps = {
-  resources: Resource[];
+  resources: ListResource[];
 };
 
 export function LocalFavoriteMapContainer({
