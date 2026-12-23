@@ -253,6 +253,26 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      name: 'v2-disability-filter',
+      testMatch: ['**/search-v2-disability-filter.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-find-location',
+      testMatch: ['**/search-v2-find-location.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-provider-sort',
+      testMatch: ['**/search-v2-provider-sort.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-expert-view',
+      testMatch: ['**/search-v2-expert-view.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       name: 'v2-api',
       testMatch: ['**/search-v2-api.spec.ts'],
     },

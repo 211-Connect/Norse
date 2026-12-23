@@ -192,7 +192,15 @@ for (const viewport of [DESKTOP, PHONE]) {
         expect(callBox.y + callBox.height).toBeLessThanOrEqual(inputBox.y + 1);
       }
       const listBox = await settledBox(list);
-      const gap = listBox.y - (inputBox.y + inputBox.height);
+      const above =
+        page.viewportSize()!.width < 768
+          ? await settledBox(
+              page
+                .getByTestId('search-serving-sentence')
+                .filter({ visible: true }),
+            )
+          : inputBox;
+      const gap = listBox.y - (above.y + above.height);
       expect(gap).toBeGreaterThanOrEqual(0);
       expect(gap).toBeLessThanOrEqual(12);
     });
