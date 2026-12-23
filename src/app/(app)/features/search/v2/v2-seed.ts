@@ -118,6 +118,10 @@ export function v2CallString(
     if (value) call.set(key, value);
   }
 
+  if (call.get('sort') === 'distance' && !call.has('coords')) {
+    call.delete('sort');
+  }
+
   for (const [key, value] of v2FilterPairs(params)) call.append(key, value);
   if (tab) call.set('need_tab', tab);
   else if (withTabs && call.get('needs')) {

@@ -358,6 +358,7 @@ export function useAnsweredNeedQuestion() {
   const { params, query, needs } = useV2Url();
   const { tenantId, featureFlags, search } = useAppConfig();
   const locale = useV2Locale();
+  const pathname = usePathname();
   const placeBlocked = useResultsBlockedWithoutPlace();
   const callString = v2CallString(
     nextV2Params(params, {
@@ -374,8 +375,8 @@ export function useAnsweredNeedQuestion() {
       callString,
       limit: search.resultsLimit,
       enabled:
-        featureFlags.enableV2Api &&
-        Boolean(query && tenantId && needs.length) &&
+        v2SearchActive(featureFlags.enableV2Api, query, pathname) &&
+        Boolean(tenantId && needs.length) &&
         !placeBlocked,
     }),
   );

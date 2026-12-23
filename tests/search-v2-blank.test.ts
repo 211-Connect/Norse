@@ -58,3 +58,12 @@ test('a list with no text offers no Most Relevant, and shows the used order', ()
   assert.equal(shownSort('name', 'distance'), 'name');
   assert.equal(shownSort('relevance', null), 'relevance');
 });
+
+test('Nearest First left in the URL after the place is cleared is not sent', () => {
+  assert.equal(v2CallString(new URLSearchParams('sort=distance')), '');
+  assert.equal(textless('sort=distance'), 'organization');
+  assert.match(
+    v2CallString(new URLSearchParams('sort=distance&coords=1,2')),
+    /sort=distance/,
+  );
+});
