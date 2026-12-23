@@ -3,6 +3,7 @@ import { lazy } from './meter';
 /** The public endpoints behind the guard: a fixed, low-cardinality label. */
 export type EndpointName =
   | 'ai'
+  | 'analytics'
   | 'favorite_list'
   | 'geocode'
   | 'guide'
