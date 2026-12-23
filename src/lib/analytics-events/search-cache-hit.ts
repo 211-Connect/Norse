@@ -13,6 +13,7 @@ import {
   analyticsVisitorContext,
 } from '@/lib/analytics-context/context-headers';
 import { getApiHeaders } from '@/lib/api';
+import { analyticsLocale } from '@/lib/analytics-events/locale';
 import { createLogger } from '@/lib/logger';
 
 const log = createLogger('analytics-events');
@@ -117,19 +118,7 @@ export function normalizeUuidV7(value: unknown): string | undefined {
 const withinIdLength = (value: string | undefined) =>
   value && value.length <= ID_MAX_LENGTH ? value : undefined;
 
-/**
- * The event's `locale`, as Norse-API reduces the `accept-language` of a search (`searchLocale` in
- * Norse-API's search-event.service.ts; change both together): the first language, the region dropped and
- * a script kept, so a cached showing groups with the search it came from.
- *
- *   `es-MX` → `es`    `zh-Hant-TW` → `zh-hant`    none → `en`
- */
-export function analyticsLocale(locale: string): string {
-  const first = locale.split(',')[0].split(';')[0].trim();
-  const [base, second] = first.toLowerCase().split(/[-_]/);
-  if (!base) return 'en';
-  return second?.length === 4 ? `${base}-${second}` : base;
-}
+export { analyticsLocale };
 
 /** How long the post may take before it is abandoned (and logged). */
 const POST_TIMEOUT_MS = 5_000;
@@ -259,10 +248,13 @@ export async function recordSearchCacheHit(
   }
 }
 
-/** POST /analytics/v2/events (Norse-API ISS-2926): one try, a failure is only logged. Never throws. */
+/**
+ * POST /analytics/v2/events (Norse-API ISS-2926): cache-hit searches and browser events (ISS-3172). One
+ * try, a failure is only logged: a repeat would get a new `ts` and be stored twice. Never throws.
+ */
 export async function postAnalyticsEvents(
   tenantId: string,
-  events: SearchCacheHitEvent[],
+  events: readonly object[],
 ): Promise<void> {
   try {
     const response = await fetchWrapper<Response>(

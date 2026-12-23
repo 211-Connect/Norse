@@ -3,10 +3,10 @@
 Most AnalyticsV2 events are made by Norse-API: it sees every search and
 resource call, with the visitor context Norse sends as headers
 ([analytics-context-headers.md](analytics-context-headers.md)). Norse posts
-only the events Norse-API cannot see. In M1 that is one: a search Norse
-answered without calling Norse-API itself, from its own Redis cache
-(ISS-2927) or by joining another visitor's identical search already on its
-way to Norse-API (ISS-2955).
+only the events Norse-API cannot see: a search Norse answered without
+calling Norse-API itself, from its own Redis cache (ISS-2927) or by joining
+another visitor's identical search already on its way to Norse-API
+(ISS-2955), and, from M2, the browser events (below).
 
 ## searchId
 
@@ -126,3 +126,78 @@ Locally Norse-API accepts the post only with
 to set the `norse-web` consumer); it logs accepted events at debug level.
 
 Tests: `tests/analytics-search-cache-hit.test.ts`.
+
+## Browser events
+
+What only the page sees (M2, ISS-3172): listing views and clicks, page
+clicks, AI Classification steps. The contract is Norse-API's (ISS-3171,
+`docs/analytics-event-contract.md` in Norse-API, "Browser events"); Norse's
+types are in `src/lib/analytics-events/browser-events.ts`.
+
+Umami is not touched: `trackEvent` and its calls stay as they are. A page
+calls `trackBrowserEvent` (`src/app/(app)/shared/lib/browser-events.ts`)
+next to it, so Umami can later be unhooked by deleting the `trackEvent`
+calls. Hooked up so far: `language_switch` (`language-switcher.tsx`); the
+other events come with ISS-3173–3176.
+
+```
+trackBrowserEvent → page queue → POST /api/analytics/interactions → after() → POST {API_URL}/analytics/v2/events
+```
+
+**In the page.** `trackBrowserEvent` stamps each event with `eventId`
+(UUIDv7), `eventVersion: 1`, `clientTs` (the browser's clock, only for the
+order of browser events within a session) and `locale` (`<html lang>`
+through `analyticsLocale()`: `zh-Hant` → `zh-hant`). The queue sends a batch
+5 s after the first waiting event, or at once at 20 events, and with
+`sendBeacon` (a keepalive `fetch` when refused) on `pagehide` or when the
+page is hidden. `BrowserEventsSetup` in the root layout switches it on or
+off once the page is mounted. Events tracked before that (the page's own
+mount effects run first) wait, at most 20, and go when it is switched on;
+with `ANALYTICS_V2_BROWSER_EVENTS` off they are dropped and nothing is sent.
+It never throws.
+
+**The route** (`src/app/(app)/api/analytics/interactions/route.ts`):
+
+- Same-origin (`403` otherwise) JSON (`415` otherwise) only. `204` and
+  nothing forwarded while `ANALYTICS_V2_BROWSER_EVENTS` is not `true`, or
+  without a `session-id` cookie as the proxy mints it (32 hex characters):
+  Norse-API stores browser events only with a session.
+- The shared guard with the `analytics` limit (60 a minute per session, 600
+  per IP), without Arcjet, which is billed per call
+  ([public-endpoint-protection.md](public-endpoint-protection.md)).
+- Body at most 64 KB (`413`, read with a byte counter), 1 to 50 events,
+  each with a known browser `event` (`400` otherwise; `visit_link` waits for
+  ISS-3178).
+- Norse-API refuses a whole batch for one bad event, so the fields the page
+  makes are checked here per event: `eventId` a UUIDv7 (and `flowId` on
+  `search_step`, made when a query is sent in the AI Classification dialog,
+  ISS-3176), `eventVersion: 1`,
+  `clientTs` in the years 1970-9999, `locale` and `destinationLanguage` in
+  `analyticsLocale()` form, no NUL character. An event that fails is left
+  out and logged at `warn` (`Browser events left out`, with its position and
+  field, never the value); the rest go. A `title` longer than 200 characters
+  is cut. Everything else is checked by Norse-API.
+- Sets `tenantId` (the host's), `sessionId` (cookie), `websiteId` (the
+  tenant's main Umami website from the tenant document, when a UUID; left
+  out otherwise), `surface: "website"` and
+  `userCoordinates` (the `user-coords` cookie; Norse-API turns it into
+  `userPlace`), dropping any value the page sent for these, `ts`,
+  `consumerId` and `userPlace`.
+- Answers `204` and posts after the response with `postAnalyticsEvents`, as
+  for a cache hit.
+
+Every browser event is `surface: "website"`. The widget is a search box on
+the tenant's own site and runs no Norse code; it opens Norse's results page
+with `widgetId`, and only that search is `surface: "widget"`. Clicks after it
+are found through their `searchId`.
+
+**No retries**, in the page or the route: Norse-API sets `ts` when a batch
+arrives and finds a repeat by `(eventId, ts)`, so a batch sent again would be
+stored twice. A failed send is a lost event, logged by
+`postAnalyticsEvents` like a cache hit. If retries are ever needed, Norse-API
+needs a dedup on `eventId` first.
+
+Off switch: `ANALYTICS_V2_BROWSER_EVENTS=true` turns it on. On in dev; turned
+on in staging and production at the M2 rollout (ISS-3180).
+
+Tests: `tests/analytics-browser-events.test.ts`.

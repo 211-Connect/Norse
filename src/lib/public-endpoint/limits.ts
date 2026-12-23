@@ -45,6 +45,11 @@ export const ENDPOINT_LIMITS = {
   print: { windowSeconds: MINUTE, visitor: 30, ip: 200 },
   region: { windowSeconds: MINUTE, visitor: 60, ip: 300 },
   shortUrl: { windowSeconds: MINUTE, visitor: 30, ip: 200 },
+  /**
+   * Browser events (ISS-3172): a tab sends a batch every 5 s at most, plus one when it is hidden or left.
+   * No Arcjet on this route (billed per call), so this is its only limit.
+   */
+  analytics: { windowSeconds: MINUTE, visitor: 60, ip: 600 },
   /** Browser error alerts forwarded to Discord. */
   webhook: { windowSeconds: MINUTE, visitor: 5, ip: 20, tenant: 60 },
 } as const satisfies Record<string, EndpointLimit>;
