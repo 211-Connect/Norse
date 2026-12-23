@@ -672,6 +672,12 @@ const ANSWER_KEYS = [
   'asked',
 ] as const;
 
+const KEPT_WITH_TEXT = [
+  ...ANSWER_KEYS,
+  'relevance_cutoff',
+  'organization_name',
+] as const;
+
 export function withKeptAnswers(
   url: string,
   current: Pick<URLSearchParams, 'get'> | null,
@@ -682,7 +688,7 @@ export function withKeptAnswers(
   const text = (params: Pick<URLSearchParams, 'get'>) =>
     (params.get('query') ?? '').trim();
   if (!text(current) || text(current) !== text(built)) return url;
-  for (const key of ANSWER_KEYS) {
+  for (const key of KEPT_WITH_TEXT) {
     const value = current.get(key);
     if (value && !built.has(key)) built.set(key, value);
   }
