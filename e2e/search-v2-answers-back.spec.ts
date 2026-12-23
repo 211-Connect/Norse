@@ -45,8 +45,9 @@ async function answerNext(page: Page, pickFirst: boolean) {
   if (pickFirst) {
     await box.locator('[role=group] button').first().click();
   }
-  const submit = box.getByRole('button', { name: /^(skip|continue)$/i });
+  const submit = box.getByRole('button', { name: /^(skip|continue|looks good)$/i });
   if (await submit.first().isVisible()) await submit.first().click();
+  else if (!pickFirst) await box.locator('[role=group] button').first().click();
   await expect(
     page.locator(`[data-question="${id}"]`).filter({ visible: true }),
   ).toHaveCount(0, { timeout: SEARCH_NAV_TIMEOUT_MS });
