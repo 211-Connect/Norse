@@ -51,6 +51,7 @@ import { seedMatches, v2CallString, type V2Seed } from './v2-seed';
 
 import {
   activeFiltersOf,
+  facetsOfTab,
   facetsToFilters,
   v2BodyOf,
   newTextIsCrisis,
@@ -264,12 +265,13 @@ export function useV2Search() {
   };
 }
 
-export function useV2Facets() {
+export function useV2Facets(tab: string | null) {
   const { data } = useV2Search();
   const params = useSearchParams()!;
   return useMemo(
-    () => facetsToFilters(data?.facets, activeFiltersOf(params)),
-    [data, params],
+    () =>
+      facetsToFilters(data && facetsOfTab(data, tab), activeFiltersOf(params)),
+    [data, params, tab],
   );
 }
 
