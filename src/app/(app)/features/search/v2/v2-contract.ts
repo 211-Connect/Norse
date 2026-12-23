@@ -1096,8 +1096,8 @@ export function facetsToFilters(
   }
 
   for (const [key, values] of Object.entries(active)) {
+    if (!Object.hasOwn(out, key)) continue;
     const group = out[key];
-    if (!group) continue;
     for (const value of values) {
       if (!group.buckets.some((b) => b.key === value)) {
         group.buckets.push({ key: value, display: value, doc_count: 0 });
@@ -1110,14 +1110,15 @@ export function facetsToFilters(
 export function activeFiltersOf(
   params: Pick<URLSearchParams, 'entries'>,
 ): Record<string, string[]> {
-  const out: Record<string, string[]> = {};
+  const values = new Map<string, Set<string>>();
   for (const [key, value] of v2FilterPairs(params)) {
-    const m = /^filters\[([^\]]+)\]/.exec(key);
-    if (!m) continue;
-    const list = (out[m[1]] ??= []);
-    if (!list.includes(value)) list.push(value);
+    const name = /^filters\[([^\]]+)\]/.exec(key)?.[1];
+    if (!name) continue;
+    values.set(name, (values.get(name) ?? new Set()).add(value));
   }
-  return out;
+  return Object.fromEntries(
+    [...values].map(([name, picked]) => [name, [...picked]]),
+  );
 }
 
 export const V2_PASSTHROUGH_KEYS = [
