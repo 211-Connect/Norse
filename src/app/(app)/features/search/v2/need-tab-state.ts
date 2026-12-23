@@ -26,6 +26,12 @@ export const needTabsFor = (state: NeedTabsState, search: string) =>
 
 export const needTabsAtom = atom<NeedTabsState>(NO_NEED_TABS);
 
+export const needTabsLoadingAtom = atom(false);
+
+export const openNeedTabsAtom = atom((get) =>
+  get(needTabsLoadingAtom) ? NO_NEED_TABS : get(needTabsAtom),
+);
+
 export const nextNeedTabs = (
   previous: NeedTabsState,
   next: NeedTabsState,
