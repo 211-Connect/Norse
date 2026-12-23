@@ -1,4 +1,5 @@
 import {
+  crisisAnswerOf,
   emergencyQuestionOf,
   type V2Changes,
   type V2LocationRegion,
@@ -32,7 +33,7 @@ export function organizationLine(
   const chosen = organizationFilterOf(params);
   if (chosen) return { kind: 'on', name: chosen };
   if (!data || params.get('organization_id')) return null;
-  if (params.get('crisis') || emergencyQuestionOf(data)) return null;
+  if (crisisAnswerOf(params) || emergencyQuestionOf(data)) return null;
   const name = namedOrganizationOf(data);
   if (!name) return null;
   const typedPlace = typedPlaceOf(data);

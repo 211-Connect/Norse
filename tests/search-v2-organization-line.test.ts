@@ -232,4 +232,12 @@ test('a danger text gets no offer, also after the person answered', () => {
       crisis,
     );
   }
+  assert.equal(
+    organizationLine(
+      body('x', [], [salvation]),
+      new URLSearchParams('urgency=U-0'),
+    ),
+    null,
+    'an old link that holds the danger answer as urgency',
+  );
 });
