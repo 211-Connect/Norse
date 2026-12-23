@@ -917,6 +917,10 @@ export const V2_API_SITES: V2ApiSite[] = [
 export const v2ApiSitesOn = (env: TenantEnv): V2ApiSite[] =>
   V2_API_SITES.filter((site) => TENANT_FIXTURES[site.key].version2Enabled[env]);
 
+/** The site the v2 API checks call: `E2E_BASE_URL` for a local run, else dev. */
+export const v2ApiBaseUrlOf = (key: TenantKey) =>
+  process.env.E2E_BASE_URL || TENANT_FIXTURES[key].baseUrl.dev;
+
 export const v2EnabledTenantsWithoutApiSite = (env: TenantEnv): TenantKey[] =>
   (Object.keys(TENANT_FIXTURES) as TenantKey[]).filter(
     (key) =>

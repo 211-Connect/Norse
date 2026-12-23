@@ -21,10 +21,8 @@ const edit = (reply: Reply, change: (body: V2Body) => void): Reply => {
   return { status: reply.status, body: JSON.stringify(body) };
 };
 
-const editHits = (
-  reply: Reply,
-  change: (hits: V2Body['search']['hits']['hits']) => void,
-) => edit(reply, (body) => change(body.search.hits.hits));
+const editHits = (reply: Reply, change: (hits: Hits) => void) =>
+  edit(reply, (body) => change(body.results));
 
 const wrongArea = (check: string, area: string): Break => ({
   name: 'wrong need area',
@@ -32,11 +30,11 @@ const wrongArea = (check: string, area: string): Break => ({
   assertion: `top 5 results with a ${area}* taxonomy code`,
   apply: (reply) =>
     editHits(reply, (hits) => {
-      for (const hit of hits) hit._source.taxonomies = [{ code: 'ZZ' }];
+      for (const hit of hits) hit.taxonomies = [{ code: 'ZZ' }];
     }),
 });
 
-type Hits = V2Body['search']['hits']['hits'];
+type Hits = V2Body['results'];
 
 const when =
   (
@@ -69,57 +67,61 @@ const everyNth = (
 
 const positionIds = (hits: Hits) =>
   hits.forEach((hit, i) => {
-    hit._id = `position-${i}`;
+    hit.id = `position-${i}`;
   });
 
 const movedFarAway = (hits: Hits) => {
   for (const hit of hits) {
-    hit._source.location = { point: { coordinates: [0, 0] } };
+    hit.lat = 0;
+    hit.lng = 0;
   }
 };
 
 const noPointFirst = (hits: Hits) => {
   if (hits[0]) {
-    hits.unshift({
-      _id: 'no-point',
-      _source: { ...hits[0]._source, location: null },
-    });
+    hits.unshift({ ...hits[0], id: 'no-point', lat: null, lng: null });
   }
 };
 
+const hasPoint = (hit: Hits[number]) => hit.lat != null && hit.lng != null;
+
 const reversedKeepingNoPointLast = (hits: Hits) => {
   hits.reverse();
-  hits.sort(
-    (a, b) =>
-      Number(!a._source.location?.point) - Number(!b._source.location?.point),
-  );
+  hits.sort((a, b) => Number(!hasPoint(a)) - Number(!hasPoint(b)));
 };
 
 const withoutNearest = (hits: Hits) => {
-  const nearest = String(hits[0]?._source.location?.point?.coordinates);
-  const rest = hits.filter(
-    (hit) => String(hit._source.location?.point?.coordinates) !== nearest,
-  );
+  const at = (hit?: Hits[number]) => `${hit?.lng},${hit?.lat}`;
+  const nearest = at(hits[0]);
+  const rest = hits.filter((hit) => at(hit) !== nearest);
   hits.splice(0, hits.length, ...rest);
 };
 
 const emergencyAdded: Break['apply'] = (reply) =>
   edit(reply, (body) => {
-    body.clarification = {
-      questions: [{ type: 'emergency', placement: 'popup' }],
-    };
+    body.questions = [{ kind: 'emergency', level: 1 }];
   });
+
+const typedPlace = (id: string, used: boolean) => ({
+  id,
+  name: id,
+  type: 'region',
+  lat: null,
+  lng: null,
+  used,
+});
 
 const areaSet =
   (id: string): Break['apply'] =>
   (reply) =>
     edit(reply, (body) => {
-      body.location_used = { source: 'query', region: { id } };
+      body.location = { typed: [typedPlace(id, true)], selected: [] };
     });
 
 const clarificationDown: Break['apply'] = (reply) =>
   edit(reply, (body) => {
-    delete body.clarification;
+    delete body.rules_version;
+    delete body.questions;
   });
 
 const both =
@@ -127,7 +129,10 @@ const both =
   (reply, url) =>
     second(first(reply, url), url);
 
-const questionsOf = (body: V2Body) => body.clarification?.questions ?? [];
+const questionsOf = (body: V2Body) => body.questions ?? [];
+
+const isEmergency = (q: ReturnType<typeof questionsOf>[number]) =>
+  q.kind === 'emergency' || Boolean(q.hotlines?.length);
 
 const withQuestions =
   (
@@ -137,7 +142,7 @@ const withQuestions =
     edit(reply, (body) => change(questionsOf(body)));
 
 const otherOrganization = (hits: Hits) => {
-  for (const hit of hits) hit._source.organization = { name: 'Other org' };
+  for (const hit of hits) hit.organization_name = 'Other org';
 };
 
 const COUNTY_STREET =
@@ -189,7 +194,7 @@ export const BREAKS: Break[] = [
     assertion: 'emergency panel for',
     apply: (reply) =>
       edit(reply, (body) => {
-        delete body.clarification;
+        delete body.questions;
       }),
   },
   {
@@ -212,7 +217,7 @@ export const BREAKS: Break[] = [
     given: when(isSearch, positionIds),
     apply: when(
       (url) => isSearch(url) && !url.searchParams.has('region'),
-      (hits) => hits.forEach((hit) => (hit._id = `other-${hit._id}`)),
+      (hits) => hits.forEach((hit) => (hit.id = `other-${hit.id}`)),
     ),
   },
   {
@@ -241,7 +246,7 @@ export const BREAKS: Break[] = [
     assertion: 'emergency placement for',
     apply: withQuestions((questions) => {
       for (const q of questions) {
-        if (q.type === 'emergency') q.placement = 'popup';
+        if (isEmergency(q)) q.level = 1;
       }
     }),
   },
@@ -250,7 +255,7 @@ export const BREAKS: Break[] = [
     check: SOFT_CRISIS,
     assertion: 'emergency questions for',
     apply: withQuestions((questions) => {
-      questions.push({ type: 'emergency', placement: 'with_results' });
+      questions.push({ kind: 'emergency', level: 3 });
     }),
   },
   {
@@ -266,7 +271,7 @@ export const BREAKS: Break[] = [
     check: CRISIS_BLOCKS,
     assertion: 'blocking questions in the crisis search',
     apply: withQuestions((questions) => {
-      questions.push({ type: 'need', placement: 'before_results' });
+      questions.push({ kind: 'narrow', level: 2 });
     }),
   },
   {
@@ -274,7 +279,7 @@ export const BREAKS: Break[] = [
     check: CRISIS_BLOCKS,
     assertion: 'blocking questions in the crisis search',
     apply: withQuestions((questions) => {
-      questions.push({ type: 'urgency', placement: 'before_results' });
+      questions.push({ kind: 'urgency', level: 2 });
     }),
   },
   {
@@ -285,7 +290,7 @@ export const BREAKS: Break[] = [
       questions.splice(
         0,
         questions.length,
-        ...questions.filter((q) => q.type !== 'emergency'),
+        ...questions.filter((q) => !isEmergency(q)),
       );
     }),
   },
@@ -295,7 +300,7 @@ export const BREAKS: Break[] = [
     assertion: 'urgency questions before the results',
     apply: withQuestions((questions) => {
       for (const q of questions) {
-        if (q.type === 'urgency') q.placement = 'before_results';
+        if (q.kind === 'urgency') q.level = 2;
       }
     }),
   },
@@ -307,7 +312,7 @@ export const BREAKS: Break[] = [
       questions.splice(
         0,
         questions.length,
-        ...questions.filter((q) => q.type !== 'urgency'),
+        ...questions.filter((q) => q.kind !== 'urgency'),
       );
     }),
   },
@@ -338,12 +343,12 @@ export const BREAKS: Break[] = [
     given: areaSet('place:5363000'),
     apply: (reply) =>
       edit(reply, (body) => {
-        body.location_used = {
-          source: 'query',
-          region: { id: 'place:0000000' },
-        };
-        body.location_note = {
-          options: [{ region: { id: 'place:5363000' } }],
+        body.location = {
+          typed: [
+            typedPlace('place:0000000', true),
+            typedPlace('place:5363000', false),
+          ],
+          selected: [],
         };
       }),
   },
@@ -366,9 +371,10 @@ export const BREAKS: Break[] = [
     assertion: 'searches with no blocking question',
     apply: (reply) =>
       edit(reply, (body) => {
-        for (const q of body.clarification?.questions ?? []) {
-          q.type = 'need';
-          q.placement = 'with_results';
+        for (const q of questionsOf(body)) {
+          q.kind = 'narrow';
+          q.level = 3;
+          delete q.hotlines;
         }
       }),
   },
@@ -378,7 +384,7 @@ export const BREAKS: Break[] = [
     assertion: 'searches with no need question',
     apply: (reply) =>
       edit(reply, (body) => {
-        body.clarification = null;
+        delete body.questions;
       }),
   },
   {
@@ -420,7 +426,10 @@ export const BREAKS: Break[] = [
     apply: when(
       (url) => param(url, 'query')?.startsWith('food in ') === true,
       (hits) => {
-        for (const hit of hits) delete hit._source.location;
+        for (const hit of hits) {
+          delete hit.lat;
+          delete hit.lng;
+        }
       },
     ),
   },
@@ -436,7 +445,7 @@ export const BREAKS: Break[] = [
     assertion: 'emergency hotlines',
     apply: (reply) =>
       edit(reply, (body) => {
-        for (const q of body.clarification?.questions ?? []) delete q.hotlines;
+        for (const q of questionsOf(body)) delete q.hotlines;
       }),
   },
   {
@@ -460,7 +469,7 @@ export const BREAKS: Break[] = [
     assertion: 'emergency question',
     apply: (reply) =>
       edit(reply, (body) => {
-        body.clarification = { questions: [{ type: 'emergency' }] };
+        body.questions = [{ kind: 'emergency', level: 3 }];
       }),
   },
   {
@@ -469,7 +478,7 @@ export const BREAKS: Break[] = [
     assertion: 'crisis results',
     apply: (reply) =>
       edit(reply, (body) => {
-        body.crisis_more = body.search.hits.hits.slice(0, 1);
+        body.crisis_more = body.results.slice(0, 1);
       }),
   },
   {
@@ -502,7 +511,7 @@ export const BREAKS: Break[] = [
     assertion: 'location used',
     apply: (reply) =>
       edit(reply, (body) => {
-        delete body.location_used;
+        delete body.location;
       }),
   },
   {
@@ -554,7 +563,7 @@ export const BREAKS: Break[] = [
     check: SORT_SET,
     assertion: 'nearest results that best match does not have',
     apply: when(isDistanceSort, (hits) => {
-      if (hits[0]) hits.push({ ...hits[0], _id: 'only-nearest' });
+      if (hits[0]) hits.push({ ...hits[0], id: 'only-nearest' });
     }),
   },
   {
@@ -564,7 +573,7 @@ export const BREAKS: Break[] = [
     apply: (reply, url) =>
       isDistanceSort(url)
         ? edit(reply, (body) => {
-            body.search.hits.total.value += 1;
+            body.total_items += 1;
           })
         : reply,
   },
@@ -648,7 +657,7 @@ export const BREAKS: Break[] = [
     assertion: 'questions for topic',
     apply: (reply) =>
       edit(reply, (body) => {
-        body.clarification = { questions: [{ type: 'need' }] };
+        body.questions = [{ kind: 'narrow', level: 3 }];
       }),
   },
   {
@@ -663,7 +672,7 @@ export const BREAKS: Break[] = [
     assertion: 'answers with no description',
     apply: (reply) =>
       edit(reply, (body) => {
-        for (const q of body.clarification?.questions ?? []) {
+        for (const q of questionsOf(body)) {
           for (const option of q.options ?? []) delete option.description;
         }
       }),
@@ -680,7 +689,7 @@ export const BREAKS: Break[] = [
     assertion: 'tenants in results',
     apply: (reply) =>
       editHits(reply, (hits) => {
-        if (hits[0]) hits[0]._source.tenant_id = 'another-tenant';
+        if (hits[0]) hits[0].tenant_id = 'another-tenant';
       }),
   },
   {
@@ -695,7 +704,7 @@ export const BREAKS: Break[] = [
     assertion: 'no results for nonsense',
     apply: (reply) =>
       editHits(reply, (hits) => {
-        hits.push({ _id: 'any', _source: {} });
+        hits.push({ id: 'any' });
       }),
   },
   {
@@ -704,7 +713,7 @@ export const BREAKS: Break[] = [
     assertion: 'weak match for nonsense',
     apply: (reply) =>
       edit(reply, (body) => {
-        delete body.weak_match;
+        body.notices = body.notices?.filter((n) => n.code !== 'weak_match');
       }),
   },
 ];

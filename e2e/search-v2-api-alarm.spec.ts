@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { TENANT_FIXTURES, v2ApiSitesOn } from './fixtures/tenants';
+import { v2ApiBaseUrlOf, v2ApiSitesOn } from './fixtures/tenants';
 import {
   BREAKS,
   OUTAGE,
@@ -20,7 +20,7 @@ const checkNamed = (name: string) => {
 
 test.describe('v2 search API alarm', () => {
   test.beforeAll(async () => {
-    proxy = await startBreakProxy(TENANT_FIXTURES[site.key].baseUrl.dev);
+    proxy = await startBreakProxy(v2ApiBaseUrlOf(site.key));
   });
   test.afterAll(async () => {
     await proxy.close();
