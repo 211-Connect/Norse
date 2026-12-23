@@ -31,9 +31,7 @@ test.describe('at 1280px', () => {
   test('the page never scrolls the exit and crisis row away', async ({
     page,
   }) => {
-    await expect(
-      page.getByRole('button', { name: /^sort and filter$/i }),
-    ).toBeVisible();
+    await expect(page.getByRole('button', { name: /^filter$/i })).toBeVisible();
     await expect(async () => {
       await page.evaluate(() => window.scrollTo(0, 100000));
       expect(await page.evaluate(() => window.scrollY)).toBe(0);
@@ -195,7 +193,9 @@ test('a radius that is not a distance is not shown as one', async ({
 }) => {
   for (const distance of ['-5', '99999']) {
     await page.goto(searchUrl(`query=food&distance=${distance}&${PLACE}`));
-    await expect(page.locator('#distance-select-trigger')).toHaveText('Any');
+    await expect(page.locator('#distance-select-trigger')).toHaveText(
+      '+ Add a radius',
+    );
   }
 });
 

@@ -15,6 +15,7 @@ import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 const tenant = getCurrentTenant();
 
 const LISTS = [
+  { name: 'Best', entry: null },
   { name: 'All', entry: /^All results/ },
   { name: 'a need list', entry: /^Food \(/ },
 ];
@@ -29,7 +30,7 @@ for (const { name, entry } of LISTS) {
     await expect(page.getByTestId('resource-link').first()).toBeVisible({
       timeout: SEARCH_NAV_TIMEOUT_MS,
     });
-    await pickFromMatches(page, entry);
+    if (entry) await pickFromMatches(page, entry);
     await openFilterGroups(page);
     const option = (await openFilters(page))
       .locator('[role="checkbox"]:enabled')

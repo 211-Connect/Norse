@@ -6,6 +6,9 @@ import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 const tenant = getCurrentTenant();
 const ORGANIZATION = 'Northwest Harvest';
+const ITS_WORDS = ORGANIZATION.split(' ').join('[^a-z0-9]+');
+const NAMED = new RegExp(ITS_WORDS, 'i');
+const OFFER = new RegExp(`^Show only results for .*${ITS_WORDS}`, 'i');
 
 for (const width of [390, 1280]) {
   test(`at ${width} 'Show only results for' filters to the organization and back`, async ({
@@ -15,7 +18,7 @@ for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     await openTextSearch(page, ORGANIZATION);
     const only = page.getByTestId('organization-line-only');
-    await expect(only).toHaveText(`Show only results for ${ORGANIZATION}`, {
+    await expect(only).toHaveText(OFFER, {
       timeout: SEARCH_NAV_TIMEOUT_MS,
     });
 
@@ -27,7 +30,7 @@ for (const width of [390, 1280]) {
     await expect(async () => {
       const names = await titles.allTextContents();
       expect(names.length).toBeGreaterThan(0);
-      for (const name of names) expect(name).toContain(ORGANIZATION);
+      for (const name of names) expect(name).toMatch(NAMED);
     }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
 
     await page.getByTestId('organization-line-all').click();

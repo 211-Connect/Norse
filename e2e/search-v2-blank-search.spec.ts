@@ -1,5 +1,14 @@
 import { getCurrentTenant } from './fixtures/tenants';
-import { expect, matchesCount, SEATTLE, test, v2Url } from './helpers';
+import {
+  closeFilters,
+  expect,
+  matchesCount,
+  openFilterGroups,
+  openFilters,
+  SEATTLE,
+  test,
+  v2Url,
+} from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 /** A blank search lists everything and keeps its question beside the list. */
@@ -7,7 +16,7 @@ import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 const tenant = getCurrentTenant();
 
 for (const width of [390, 1280]) {
-  test(`at ${width} a blank search keeps its question after a sort change and on page 2`, async ({
+  test(`at ${width} a blank search keeps its question after a sort change, on page 2 and after a filter`, async ({
     page,
   }) => {
     test.skip(!tenant.areaSearch, 'v2 tenants only');
@@ -19,7 +28,7 @@ for (const width of [390, 1280]) {
 
     const changes: Record<string, string>[] = [
       {},
-      { sort: 'name' },
+      { sort: 'organization' },
       { page: '2' },
     ];
     for (const change of changes) {
@@ -31,6 +40,23 @@ for (const width of [390, 1280]) {
         timeout: SEARCH_NAV_TIMEOUT_MS,
       });
     }
+
+    await page.goto(v2Url('search', SEATTLE));
+    await expect(cards.first()).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
     expect(await matchesCount(page)).toBeGreaterThan(1000);
+    await openFilterGroups(page);
+    await (
+      await openFilters(page)
+    )
+      .locator('[role="checkbox"]:enabled')
+      .first()
+      .click();
+    await expect(page).toHaveURL(/filters/, {
+      timeout: SEARCH_NAV_TIMEOUT_MS,
+    });
+    await closeFilters(page);
+    await expect(question.first()).toBeVisible({
+      timeout: SEARCH_NAV_TIMEOUT_MS,
+    });
   });
 }

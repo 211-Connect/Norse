@@ -127,8 +127,12 @@ test.describe('v2 results: walk notes 12-09', () => {
           /988: call or text if you feel unsafe or in emotional crisis\./,
         ],
       ] as const) {
-        const link = page.getByTestId(`always-on-${number}-link`);
-        const help = page.getByTestId(`always-on-${number}-help`);
+        const link = page
+          .getByTestId(`always-on-${number}-link`)
+          .filter({ visible: true });
+        const help = page
+          .getByTestId(`always-on-${number}-help`)
+          .filter({ visible: true });
         await expect(help).toBeHidden();
         if (width < 768) continue;
         await expect(async () => {
