@@ -40,6 +40,7 @@ import {
   newSearchNavigationsAtom,
   useWaitSkeleton,
 } from '../v2/results-loading';
+import { useViewMode } from '@/app/(app)/shared/context/view-mode-provider';
 import { useMeasuredBreakpoint } from '@/app/(app)/shared/hooks/use-breakpoint';
 
 import { useCrisis } from '../v2/use-crisis';
@@ -65,6 +66,7 @@ import { AnswersBox, BackButton } from './answer-back';
 import {
   cardWording,
   goesAboveResults,
+  startsClosed,
   type QuestionSlot,
   questionSlotOf,
   BLOCKING_OPTION_LIMIT,
@@ -629,7 +631,11 @@ export function SearchRefineQuestion({
     skipped && skipped.query === label ? skipped.id : undefined,
   );
   const isPending = isFetching || isWriting;
-  const blocking = v2 !== undefined && goesAboveResults(v2, view !== 'none');
+  const viewMode = useViewMode();
+  const closedAtStart =
+    v2 !== undefined && startsClosed(v2, view !== 'none', viewMode);
+  const blocking =
+    v2 !== undefined && !closedAtStart && goesAboveResults(v2, view !== 'none');
   const beside = v2 !== undefined && !blocking;
   const pin = useQuestionPin(collapsed, setCollapsed);
   const [openStripId, setOpenStripId] = useState<string>();
@@ -1024,7 +1030,7 @@ export function SearchRefineQuestion({
           <div
             className={cn(
               'flex flex-col gap-2 md:gap-3',
-              folded && 'hidden',
+              (folded || (closedAtStart && strip)) && 'hidden',
               closedForm && 'min-w-0 flex-1',
               strip && 'max-md:basis-full',
             )}
