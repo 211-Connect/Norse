@@ -39,7 +39,13 @@ test('the question card hides its answers while it starts closed', () => {
   const card = read('features/search/components/search-follow-up.tsx');
   assert.match(card, /startsClosed\(v2, view !== 'none', viewMode\)/);
   assert.match(card, /!closedAtStart &&\s+goesAboveResults\(v2,/);
-  assert.match(card, /\(closedAtStart && strip\)\) && 'hidden'/);
+  assert.match(card, /answersHidden = folded \|\| \(closedAtStart && strip\);/);
+  assert.match(card, /answersHidden && 'hidden'/);
+});
+
+test('a question with hidden answers offers no button that submits them', () => {
+  const card = read('features/search/components/search-follow-up.tsx');
+  assert.match(card, /picks\.length > 0 && !answersHidden && \(/);
 });
 
 test('one provider reads the client switch and the session', () => {
