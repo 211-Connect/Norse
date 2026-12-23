@@ -38,14 +38,12 @@ import {
   placementOf,
   canonicalType,
   ALSO_FIT_ONE,
-  nextQuestionOf,
   refineQuestionOf,
   goesAboveResults,
   guideQuestionOf,
   GUIDE_LIMIT,
   GUIDE_PLACEMENTS,
   REFINE_PLACEMENTS,
-  withEmergencyAnswers,
   type V2Placement,
   type V2Question,
   type V2Response,
@@ -258,61 +256,24 @@ test('answerChanges: a not_needed option and an urgency skip', () => {
 });
 
 test('answerChanges: the emergency popup answers write crisis and urgency (Lucas 2026-12-11)', () => {
-  const q = withEmergencyAnswers({
-    ...question([]),
+  const q: V2Question = {
+    ...question(
+      ['U-0', 'U-1', 'U-2'].map((value) => ({
+        label: value,
+        parameter: 'urgency' as const,
+        value,
+      })),
+    ),
     id: 'emergency',
     type: 'emergency',
     importance: 'critical',
-  });
+  };
   assert.equal(answerChanges(q, ['U-0'], NONE_YET).crisis, 'yes');
   for (const code of ['U-1', 'U-2']) {
     const changes = answerChanges(q, [code], NONE_YET);
     assert.equal(changes.urgency, code);
     assert.equal(changes.crisis, 'no');
   }
-});
-
-test('withEmergencyAnswers: exactly three options; the engine values win when all three match', () => {
-  const base = {
-    ...question([]),
-    id: 'emergency',
-    type: 'emergency' as const,
-    importance: 'critical' as const,
-  };
-  const mine = withEmergencyAnswers(base);
-  assert.deepStrictEqual(
-    mine.options.map((o) => [o.label, o.value, o.parameter]),
-    [
-      ['Yes, I am in danger', 'U-0', 'urgency'],
-      ['No, I am safe, I need help today', 'U-1', 'urgency'],
-      ['No, I am safe, I need help this week', 'U-2', 'urgency'],
-    ],
-  );
-  const engine = (label: string, value: string) => ({
-    label,
-    parameter: 'urgency' as const,
-    value,
-    results_count: null,
-  });
-  const theirs = withEmergencyAnswers({
-    ...base,
-    options: [
-      engine('A', 'U-2'),
-      engine('B', 'U-0'),
-      engine('C', 'U-1'),
-      engine('D', 'U-3'),
-    ],
-  });
-  assert.deepStrictEqual(
-    theirs.options.map((o) => o.label),
-    ['B', 'C', 'A'],
-  );
-
-  const old = withEmergencyAnswers({
-    ...base,
-    options: [engine('x', 'U-1'), engine('y', 'U-2')],
-  });
-  assert.equal(old.options[0].label, 'Yes, I am in danger');
 });
 
 test('emergencyQuestionOf reads the emergency only from the questions (Decision 54)', () => {
@@ -417,19 +378,6 @@ test('isSoftEmergency: soft = placement before_results; the popup is the full re
   assert.equal(isSoftEmergency({ ...e, importance: 'critical' }), false);
   assert.equal(isSoftEmergency({ ...e, importance: 'high' }), true);
   assert.equal(isSoftEmergency(undefined), false);
-});
-
-test('nextQuestionOf routes by placement', () => {
-  const mk = (id: string, placement: V2Placement) =>
-    ({ ...question([]), id, type: 'need', placement }) as V2Question;
-  const response = {
-    clarification: {
-      rules_version: 'r',
-      questions: [mk('a', 'before_results'), mk('b', 'with_results')],
-    },
-  } as unknown as V2Response;
-  assert.equal(nextQuestionOf(response, GUIDE_PLACEMENTS)?.id, 'a');
-  assert.equal(nextQuestionOf(response, REFINE_PLACEMENTS)?.id, 'b');
 });
 
 test('cardWording: the legacy one-need stem becomes the constant', () => {
@@ -808,41 +756,19 @@ const refineNeed = mkQ({
   options: [{ label: 'Rent', parameter: 'needs', value: 'N-HOU' }],
 });
 
-test('refineQuestionOf: soft emergency (new shape) shows with exactly U-0, U-1, U-2', () => {
-  const soft = mkQ({ placement: 'before_results' });
-  const q = refineQuestionOf(respOf(soft, refineNeed), null, null);
-  assert.equal(q?.id, 'emergency');
-  assert.deepStrictEqual(
-    q?.options.map((o) => [o.parameter, o.value]),
-    [
-      ['urgency', 'U-0'],
-      ['urgency', 'U-1'],
-      ['urgency', 'U-2'],
-    ],
-  );
-  assert.equal(refineQuestionOf(respOf(soft), '', null)?.id, 'emergency');
-  assert.equal(refineQuestionOf(respOf(soft), 'U-X', null)?.id, 'emergency');
-});
-
-test('refineQuestionOf: soft emergency (legacy importance high) shows too', () => {
-  const soft = mkQ({ importance: 'high' });
-  assert.equal(refineQuestionOf(respOf(soft), null, null)?.options.length, 3);
-});
-
-test('refineQuestionOf: answered or popup gives the with_results question', () => {
-  const soft = mkQ({ placement: 'before_results' });
-  const r = respOf(soft, refineNeed);
-  for (const crisis of ['yes', 'no', 'unanswered'] as const)
-    assert.equal(refineQuestionOf(r, null, crisis)?.id, 'area_hou', crisis);
-  for (const u of ['U-0', 'U-1', 'U-2', 'U-3', 'U-4'])
-    assert.equal(refineQuestionOf(r, u, null)?.id, 'area_hou', u);
-  const popup = respOf(mkQ({ placement: 'popup' }), refineNeed);
-  assert.equal(refineQuestionOf(popup, null, null)?.id, 'area_hou');
-  assert.equal(
-    refineQuestionOf(respOf(mkQ({ importance: 'critical' })), null, null),
-    undefined,
-  );
-  assert.equal(refineQuestionOf(undefined, null, null), undefined);
+test('refineQuestionOf: the danger question is never an answer card; Norse asks it as Yes / No (d2612-c6e8)', () => {
+  for (const over of [
+    { placement: 'before_results' as const },
+    { placement: 'with_results' as const },
+    { importance: 'high' as const },
+    { placement: 'popup' as const },
+  ]) {
+    const danger = mkQ(over);
+    assert.equal(refineQuestionOf(respOf(danger)), undefined);
+    assert.equal(refineQuestionOf(respOf(danger, refineNeed))?.id, 'area_hou');
+    assert.equal(refineQuestionOf(respOf(danger), 'emergency'), undefined);
+  }
+  assert.equal(refineQuestionOf(undefined), undefined);
 });
 
 test('refineQuestionOf: a before_results need (follow-up text) shows in the results card first', () => {
@@ -852,59 +778,23 @@ test('refineQuestionOf: a before_results need (follow-up text) shows in the resu
     placement: 'before_results',
     options: [{ label: 'Rides', parameter: 'needs', value: 'N-TRN' }],
   });
-  const popup = mkQ({ placement: 'popup' });
-  assert.equal(
-    refineQuestionOf(respOf(popup, refineNeed, trn), 'U-0', null)?.id,
-    'area_trn',
-  );
-  assert.equal(
-    refineQuestionOf(respOf(popup, refineNeed), 'U-0', null)?.id,
-    'area_hou',
-  );
+  assert.equal(refineQuestionOf(respOf(refineNeed, trn))?.id, 'area_trn');
+  assert.equal(refineQuestionOf(respOf(refineNeed))?.id, 'area_hou');
   const legacyHigh = {
     ...trn,
     placement: undefined,
     importance: 'high' as const,
   };
-  assert.equal(
-    refineQuestionOf(respOf(legacyHigh), null, null)?.id,
-    'area_trn',
-  );
+  assert.equal(refineQuestionOf(respOf(legacyHigh))?.id, 'area_trn');
 });
 
-test('refineQuestionOf: a before_results urgency or emergency never shows as the results-card need', () => {
+test('refineQuestionOf: a before_results urgency never shows as the results-card need', () => {
   const confirm = mkQ({
     id: 'urg',
     type: 'confirm_urgency',
     placement: 'before_results',
   });
-  assert.equal(
-    refineQuestionOf(respOf(confirm, refineNeed), null, null)?.id,
-    'area_hou',
-  );
-  const soft = mkQ({ placement: 'before_results' });
-  assert.equal(
-    refineQuestionOf(respOf(soft, refineNeed), 'U-1', null)?.id,
-    'area_hou',
-  );
-});
-
-test('refineQuestionOf: each of its answers writes crisis (and urgency for the safe ones)', () => {
-  const q = refineQuestionOf(
-    respOf(mkQ({ placement: 'before_results' })),
-    null,
-    null,
-  )!;
-  const state = { needs: [], notNeeded: [], unanswered: [] };
-  assert.deepStrictEqual(answerChanges(q, ['U-0'], state), { crisis: 'yes' });
-  assert.deepStrictEqual(answerChanges(q, ['U-1'], state), {
-    crisis: 'no',
-    urgency: 'U-1',
-  });
-  assert.deepStrictEqual(answerChanges(q, ['U-2'], state), {
-    crisis: 'no',
-    urgency: 'U-2',
-  });
+  assert.equal(refineQuestionOf(respOf(confirm, refineNeed))?.id, 'area_hou');
 });
 
 const guideNeed = (id: string, over: Partial<V2Question> = {}) =>
@@ -942,7 +832,7 @@ test("B5 'food and rent' (Norse-API reply): the /find guide asks urgency, then t
   assert.equal(guideQuestionOf(afterUrgency, 1)?.id, 'area:N-FOD');
 });
 
-test('guideQuestionOf: at the limit only emergency and no_match remain', () => {
+test('guideQuestionOf: at the limit only no_match remains', () => {
   const r = respOf(guideNeed('d'), guideNeed('no_match'));
   assert.equal(guideQuestionOf(r, 2)?.id, 'd');
   assert.equal(guideQuestionOf(r, 3)?.id, 'no_match');
@@ -952,7 +842,8 @@ test('guideQuestionOf: at the limit only emergency and no_match remain', () => {
     mkQ({ placement: 'popup' }),
     guideNeed('no_match'),
   );
-  assert.equal(guideQuestionOf(withEmergency, 3)?.id, 'emergency');
+  assert.equal(guideQuestionOf(withEmergency, 3)?.id, 'no_match');
+  assert.equal(guideQuestionOf(withEmergency, 0)?.id, 'd');
 });
 
 test('guideQuestionOf: legacy shape (importance, no placement)', () => {
@@ -961,16 +852,7 @@ test('guideQuestionOf: legacy shape (importance, no placement)', () => {
     mkQ({ id: 'narrow:1', type: 'narrow', importance: 'high' }),
     mkQ({ id: 'late', type: 'find_need', importance: 'low' }),
   );
-  assert.equal(guideQuestionOf(legacy, 0)?.id, 'emergency');
-  assert.equal(
-    guideQuestionOf(respOf(...legacy.clarification.questions.slice(1)), 0)?.id,
-    'narrow:1',
-  );
-});
-
-test('nextQuestionOf never filters by an asked list (the API hides answered questions)', () => {
-  const r = respOf(mkQ({ id: 'narrow:1', type: 'narrow', importance: 'low' }));
-  assert.equal(nextQuestionOf(r, REFINE_PLACEMENTS)?.id, 'narrow:1');
+  assert.equal(guideQuestionOf(legacy, 0)?.id, 'narrow:1');
 });
 
 test('isV2Body: a 200 with no hits or no question list is a failed call', () => {
@@ -1269,4 +1151,21 @@ test('visibleOptions: with no secondary flag the first 4 show, as before', () =>
   const folded = visibleOptions(areaQ, options, false);
   assert.equal(folded.shown.length, 4);
   assert.equal(folded.hidden, 1);
+});
+
+test('the search guide never draws the danger question (d2612-c6e8)', () => {
+  for (const values of [['U-0', 'U-1', 'U-2', 'U-3', 'U-4'], []])
+    for (const placement of ['popup', 'before_results'] as const) {
+      const danger = respOf(
+        mkQ({
+          placement,
+          options: values.map((value) => ({
+            label: value,
+            parameter: 'urgency' as const,
+            value,
+          })),
+        }),
+      );
+      assert.equal(guideQuestionOf(danger, 0), undefined);
+    }
 });
