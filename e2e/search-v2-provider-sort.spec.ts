@@ -5,7 +5,11 @@ import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 /** 'Alphabetical by provider name' orders the cards by organization. */
 
 const tenant = getCurrentTenant();
-const comparable = (title: string) => title.replace(/^\s*\d+\s+/, '').trim();
+const provider = (title: string) =>
+  title
+    .split(/ offered (?:by|at) /)
+    .at(-1)!
+    .trim();
 
 test('the provider name sort lists the organizations A to Z', async ({
   page,
@@ -24,7 +28,7 @@ test('the provider name sort lists the organizations A to Z', async ({
     timeout: SEARCH_NAV_TIMEOUT_MS,
   });
   await expect(async () => {
-    const names = (await titles.allTextContents()).map(comparable);
+    const names = (await titles.allTextContents()).map(provider);
     expect(names.length).toBeGreaterThan(1);
     expect(names).toEqual(
       [...names].sort((a, b) =>
