@@ -32,10 +32,10 @@ const open = {
 
 test('a filter click names the open need list and keeps Best or All', () => {
   const next = new URLSearchParams(
-    withOpenNeedTab('query=winter+housing&list=all', open),
+    withOpenNeedTab('query=winter+housing&relevance_cutoff=loose', open),
   );
   assert.equal(next.get('need_tab'), 'N-HOU');
-  assert.equal(next.get('list'), 'all');
+  assert.equal(next.get('relevance_cutoff'), 'loose');
   assert.equal(next.get('query'), 'winter housing');
 });
 
