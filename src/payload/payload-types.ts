@@ -989,6 +989,10 @@ export interface ResourceDirectory {
        */
       groupV2ByService?: boolean | null;
       /**
+       * v2 search only. Empty is the same as On. Best and All gives each text search two lists: the services that match well, and every relevant service.
+       */
+      cutoffWindow?: ('on' | 'off' | 'evidence') | null;
+      /**
        * Shown, in this order, only when a search looks like an emergency. Leave empty to use 988 (Crisis line) and 911 (Emergency). On the emergency question a list replaces both (the always-on line keeps 911 and 988): add 988 or 911 yourself if you want them shown.
        */
       hotlines?:
@@ -2380,6 +2384,7 @@ export interface ResourceDirectoriesSelect<T extends boolean = true> {
               areaMatchMode?: T;
               unlocatedInAreaSearch?: T;
               groupV2ByService?: T;
+              cutoffWindow?: T;
               hotlines?:
                 | T
                 | {

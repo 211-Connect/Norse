@@ -460,6 +460,25 @@ export const search: Tab = {
           },
         },
         {
+          name: 'cutoffWindow',
+          type: 'select',
+          dbName: 'cutoff_window',
+          label: 'v2 results: relevance cutoff',
+          options: [
+            { label: 'On: trim weak results', value: 'on' },
+            { label: 'Off: list every match', value: 'off' },
+            { label: 'Best and All lists', value: 'evidence' },
+          ],
+          admin: {
+            description:
+              'v2 search only. Empty is the same as On. Best and All gives each text search two lists: the services that match well, and every relevant service.',
+          },
+          access: {
+            create: superAdminOrSupportOrTenantAccess,
+            update: superAdminOrSupportOrTenantAccess,
+          },
+        },
+        {
           name: 'hotlines',
           type: 'array',
           label: 'Emergency hotlines',
