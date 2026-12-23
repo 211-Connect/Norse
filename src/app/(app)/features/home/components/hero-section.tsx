@@ -11,6 +11,7 @@ import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import { useFlag } from '@/app/(app)/shared/hooks/use-flag';
 
 import { heroImageSrc } from '../utils/hero-image';
+import { WhatsNewList } from './whats-new-list';
 
 type TourPositionPreference = 'above' | 'below';
 
@@ -26,6 +27,7 @@ export function HeroSection() {
     t('take_a_tour', {
       defaultValue: 'First time here? Take a tour!',
     }).trim() || 'First time here? Take a tour!';
+  const tourTriggerLabel = v2 ? t('see_new_changes') : takeTourLabel;
 
   const getResponsiveTourPosition = useCallback(
     (
@@ -154,7 +156,15 @@ export function HeroSection() {
   }, [getStepOnePosition, getStepTwoPosition, t]);
 
   const enableTour = () => {
-    const tourSteps = buildTourSteps();
+    const tourSteps: StepType[] = v2
+      ? [
+          {
+            selector: '[data-home-tour-trigger="true"]',
+            position: 'center',
+            content: <WhatsNewList />,
+          },
+        ]
+      : buildTourSteps();
 
     if (setSteps) {
       setSteps(tourSteps);
@@ -216,13 +226,13 @@ export function HeroSection() {
         <Button
           onClick={enableTour}
           variant="outline"
-          aria-label={takeTourLabel}
+          aria-label={tourTriggerLabel}
           aria-controls="home-page-tour-dialog"
           aria-haspopup="dialog"
           data-home-tour-trigger="true"
           className="border-foreground/40 bg-background text-foreground hover:bg-primary hover:text-primary-foreground focus-visible:border-foreground focus-visible:ring-foreground shadow-sm focus-visible:ring-2 focus-visible:ring-offset-4"
         >
-          {takeTourLabel}
+          {tourTriggerLabel}
         </Button>
       )}
     </div>

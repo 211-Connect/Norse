@@ -320,7 +320,7 @@ function patchTourPopover(
   patchCloseButton(popover);
   patchBadge(popover);
 
-  const controlsDiv = getControlsDiv(popover);
+  const controlsDiv = stepCount > 1 ? getControlsDiv(popover) : null;
   patchPopoverLayout(popover, controlsDiv);
 
   if (controlsDiv) {
@@ -358,7 +358,7 @@ function unlockBodyScroll(): void {
   window.scrollTo(0, scrollY);
 }
 
-function TourAccessibilityEnhancer() {
+function TourAccessibilityEnhancer({ titleKey }: { titleKey: string }) {
   const { t } = useTranslation('page-home');
   const { currentStep, isOpen, steps } = useTour();
   const wasOpenRef = useRef(false);
@@ -373,7 +373,7 @@ function TourAccessibilityEnhancer() {
     }
 
     const stepCount = steps?.length ?? 0;
-    const tourLabel = t('tour.dialog_title');
+    const tourLabel = t(titleKey);
 
     // Re-entrancy guard: DOM mutations from patchTourPopover would otherwise
     // re-trigger the MutationObserver in a loop.
@@ -485,7 +485,7 @@ function TourAccessibilityEnhancer() {
       viewport?.removeEventListener('resize', safePatch);
       restoreBackgroundFocus();
     };
-  }, [currentStep, isOpen, steps, t]);
+  }, [currentStep, isOpen, steps, t, titleKey]);
 
   return null;
 }
@@ -494,10 +494,15 @@ function TourAccessibilityEnhancer() {
 // while resolving the JSX element-type mismatch under React 19.
 const TypedProvider = ReactourProvider as React.ComponentType<ProviderProps>;
 
-export const TourProvider = ({ children }: PropsWithChildren) => {
+export const TourProvider = ({
+  announcement = false,
+  children,
+}: PropsWithChildren<{ announcement?: boolean }>) => {
   return (
     <TypedProvider
       steps={[]}
+      showBadge={!announcement}
+      showNavigation={!announcement}
       className="home-tour-popover"
       scrollSmooth
       afterOpen={lockBodyScroll}
@@ -527,7 +532,9 @@ export const TourProvider = ({ children }: PropsWithChildren) => {
           }) as CSSProperties,
       }}
     >
-      <TourAccessibilityEnhancer />
+      <TourAccessibilityEnhancer
+        titleKey={announcement ? 'whats_new.title' : 'tour.dialog_title'}
+      />
       {children}
     </TypedProvider>
   );

@@ -65,7 +65,7 @@ export async function HomePageBody({ locale }: { locale: string }) {
       <Suspense fallback={null}>
         <DirectoryDownloadDialog locale={locale} />
       </Suspense>
-      <TourProvider>
+      <TourProvider announcement={appConfig.featureFlags.enableV2Api}>
         {guides ? (
           <GuidesProvider data={guides} {...guidesExtras}>
             {content}

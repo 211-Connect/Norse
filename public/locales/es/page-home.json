@@ -2,6 +2,7 @@
   "meta_title": "",
   "meta_description": "",
   "take_a_tour": "¿Primera vez aquí? ¡Haz un recorrido!",
+  "see_new_changes": "Ver los cambios nuevos",
   "new": "¡Nuevo!",
   "tour": {
     "step_1": {
@@ -35,6 +36,16 @@
         "sms": "SMS"
       },
       "title": "También hay otras formas de pedir ayuda:"
+    }
+  },
+  "whats_new": {
+    "title": "Novedades",
+    "items": {
+      "best_and_all": "En Coincidencias, elija Mejores para ver lo más relevante o Todos los resultados para verlo todo.",
+      "blank_search": "Busque con el cuadro vacío para ver todos los servicios.",
+      "organization": "Al escribir el nombre de una organización, puede elegir ver solo sus resultados.",
+      "radius": "Seleccione «Añadir un radio» para limitar los resultados a una distancia de su ubicación.",
+      "location_button": "El botón de ubicación ahora permanece debajo del cuadro de búsqueda."
     }
   }
 }

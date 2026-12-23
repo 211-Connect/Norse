@@ -2,6 +2,7 @@
   "meta_title": "",
   "meta_description": "",
   "take_a_tour": "First time here? Take a tour!",
+  "see_new_changes": "See new changes",
   "new": "New!",
   "tour": {
     "dialog_title": "Site Walkthrough",
@@ -35,6 +36,16 @@
         "sms": "SMS"
       },
       "title": "There are other ways to ask for help too:"
+    }
+  },
+  "whats_new": {
+    "title": "What's new",
+    "items": {
+      "best_and_all": "In Matches, choose Best to see the closest matches, or All results to see everything.",
+      "blank_search": "Search with an empty box to see every service.",
+      "organization": "When you type the name of an organization, you can choose to see only its results.",
+      "radius": "Select “Add a radius” to keep results within a distance of your place.",
+      "location_button": "The location button now stays under the search box."
     }
   }
 }
