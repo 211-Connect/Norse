@@ -137,8 +137,47 @@ types are in `src/lib/analytics-events/browser-events.ts`.
 Umami is not touched: `trackEvent` and its calls stay as they are. A page
 calls `trackBrowserEvent` (`src/app/(app)/shared/lib/browser-events.ts`)
 next to it, so Umami can later be unhooked by deleting the `trackEvent`
-calls. Hooked up so far: `language_switch` (`language-switcher.tsx`); the
-other events come with ISS-3173–3176.
+calls. `search_step` comes with ISS-3176, `visit_link` with ISS-3178.
+
+| Event | Where |
+|---|---|
+| `resource_viewed` | resource page (`use-resource-view-tracking.ts`), once per page |
+| `phone_click`, `website_click`, `direction_click`, `email_click` | resource page (`resource-components/`), result cards (`search-card-components/`), `GetDirectionsButton` |
+| `website_button_click`, `resource_details_click` | result cards: the Website button, the details link and the title |
+| `favorite_add_to_list` | `AddToFavoritesButton`, after a list accepted it |
+| `safe_exit_click` | `SafeExitLink`, sent at once (`trackBrowserEventNow`, `sendBeacon`): the page is left |
+| `sms_click` | `SmsButton`, on the click that opens the SMS app or dialog, as for Umami |
+| `callout_click`, `alert_click`, `highlight_click` | home page: linked callouts (`calloutType`), alert and highlight buttons (`title`, cut to 200 characters) |
+| `language_switch` | `LanguageSwitcher` |
+
+The card call button sends `phone_click` in v2 only: it has no Umami event.
+Email, the Website button and the details link were Matomo only.
+
+**Listing clicks** (`useListingAnalytics`,
+`src/app/(app)/shared/context/listing-analytics-context.tsx`) take their
+`placement` and search from the nearest `ListingAnalyticsProvider`: each
+result card (`CardLayoutRenderer`: `search_card`, the results page's
+`searchId` and the card's position) and the resource page
+(`ResourcePageContent`: `resource_page`, the search of the result click that
+opened it). A shared control (directions, favourites) needs no props. Outside
+a provider nothing is recorded, and a card outside search results (the
+favourites pages) gets none: the contract has no placement for it.
+
+**`rank`** is the listing's 1-based position on the results page that
+`searchId` names, as in `nav-from`: page 2 starts at 1 again. Every results
+page is its own `search` event with `page` and `limit`, so the position in
+the whole result is `(page − 1) × limit + rank` in a query. `rank` is sent
+only with its `searchId`. v2 search has no `searchId` on its cards yet, so
+its clicks carry neither.
+
+**`resource_viewed.entry`** (`resourceViewEntry`,
+`src/app/(app)/features/resource/lib/resource-view-entry.ts`): the result
+card's `search_card` / `topic_card` from `nav-from`; `shared` when the share
+redirect (`/share/<code>`) marked the address with `entry=shared`
+(`withSharedEntry`; the page removes it from the address); `external` when
+this page was loaded from another site (`document.referrer`, only on the
+document's first resource view, at the page it was loaded at: after an
+in-app navigation the referrer still names the first load's); else `direct`. Umami keeps `deep_link` for the last three.
 
 ```
 trackBrowserEvent → page queue → POST /api/analytics/interactions → after() → POST {API_URL}/analytics/v2/events

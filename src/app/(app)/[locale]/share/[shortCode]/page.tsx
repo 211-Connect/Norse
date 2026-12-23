@@ -10,7 +10,10 @@ import { getPublicPageCategory } from '@/app/(app)/shared/utils/publicPageCatego
 import { createLogger } from '@/lib/logger';
 import { getTenantByHost } from '@/lib/cms/tenants';
 import { requestTenantHosts } from '@/lib/public-endpoint';
-import { shareTarget } from '@/lib/public-endpoint/share-links';
+import {
+  shareTarget,
+  withSharedEntry,
+} from '@/lib/public-endpoint/share-links';
 
 interface SharePageProps {
   params: Promise<{ locale: string; shortCode: string }>;
@@ -97,5 +100,5 @@ export default async function SharePage({ params }: SharePageProps) {
   }
 
   log.debug({ shortCode, url }, 'Redirecting to URL');
-  redirect(url);
+  redirect(withSharedEntry(url));
 }

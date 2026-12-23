@@ -10,8 +10,10 @@ import {
 } from '../../../../shared/lib/analytics';
 import { Datum } from '../../../resource/components/datum';
 import { SearchCardComponentProps } from './types';
+import { useListingAnalytics } from '@/app/(app)/shared/context/listing-analytics-context';
 
 export function WebsiteComponent({ result }: SearchCardComponentProps) {
+  const { click: trackListingClick } = useListingAnalytics();
   const { t } = useTranslation('page-resource');
 
   if (!result.website) {
@@ -34,6 +36,7 @@ export function WebsiteComponent({ result }: SearchCardComponentProps) {
         trackEvent(AnalyticsEvent.WebsiteClick, AnalyticsTools.UmamiAndMatomo, {
           resourceId,
         });
+        trackListingClick('website_click', resourceId);
       }}
     />
   );

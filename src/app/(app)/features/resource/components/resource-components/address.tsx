@@ -27,6 +27,7 @@ import {
   trackEvent,
 } from '../../../../shared/lib/analytics';
 import { Datum } from '../datum';
+import { useListingAnalytics } from '@/app/(app)/shared/context/listing-analytics-context';
 
 export function AddressComponent({
   resource,
@@ -39,6 +40,7 @@ export function AddressComponent({
   searchDistance?: string;
   virtualLabelOnly?: boolean;
 }) {
+  const { click: trackListingClick } = useListingAnalytics();
   const { t } = useTranslation('common');
   const coords = useAtomValue(userCoordinatesAtom);
   const { featureFlags } = useAppConfig();
@@ -87,11 +89,12 @@ export function AddressComponent({
           ? 'text-primary'
           : undefined
       }
-      onClick={() =>
+      onClick={() => {
         trackEvent(AnalyticsEvent.DirectionClick, AnalyticsTools.Umami, {
           resourceId: resource.id,
-        })
-      }
+        });
+        trackListingClick('direction_click', resource.id);
+      }}
     />
   ) : (
     <Typography variant="paragraph" size="md">

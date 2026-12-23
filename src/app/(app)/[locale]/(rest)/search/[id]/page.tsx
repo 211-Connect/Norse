@@ -192,6 +192,15 @@ export default async function ResourcePage({ params }) {
         resourceId={id}
         tenantId={appConfig.tenantId ?? ''}
         locale={locale}
+        searchVisit={
+          navFrom
+            ? {
+                searchId: navFrom.searchId,
+                rank: navFrom.rank,
+                entry: navFrom.entry,
+              }
+            : null
+        }
       />
     </PageWrapper>
   );

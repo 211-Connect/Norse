@@ -14,6 +14,7 @@ import type { ResultType } from '@/app/(app)/shared/store/results';
 
 import { useResultNavFromClick } from '../../hooks/useNavFrom';
 import { useResourceCardEntry } from './use-resource-card-entry';
+import { useListingAnalytics } from '@/app/(app)/shared/context/listing-analytics-context';
 
 /** A result's link to its resource page, as its card offers it. */
 export function DetailsLink({
@@ -27,6 +28,7 @@ export function DetailsLink({
   onNavigate?: () => void;
   text?: string;
 }) {
+  const { click: trackListingClick } = useListingAnalytics();
   const { t } = useTranslation('common');
   const appConfig = useAppConfig();
   const entry = useResourceCardEntry();
@@ -48,6 +50,7 @@ export function DetailsLink({
           resourceId: String(result.id),
           entry,
         });
+        trackListingClick('resource_details_click', String(result.id));
       }}
       aria-label={`${text}: ${result.name}`}
       prefetch={false}
