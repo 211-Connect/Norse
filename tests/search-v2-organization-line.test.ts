@@ -152,6 +152,7 @@ test('a blank organization name is no filter and is not sent', () => {
     ),
     false,
   );
+  assert.doesNotMatch(pinsCallString(params), /organization_name/);
 });
 
 test('the line is one underlined link, with the sentence when on', () => {

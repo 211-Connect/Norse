@@ -49,7 +49,7 @@ export function pinsCallString(
 ): string {
   const picked: [string, string][] = [];
   for (const [key, value] of params.entries()) {
-    if (!value) continue;
+    if (!value.trim()) continue;
     if (PINS_FORWARD.includes(key) || rootOf(key) === FILTER_ROOT) {
       picked.push([key, value]);
     }
