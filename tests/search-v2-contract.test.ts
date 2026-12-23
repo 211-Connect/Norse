@@ -1169,3 +1169,18 @@ test('the search guide never draws the danger question (d2612-c6e8)', () => {
       assert.equal(guideQuestionOf(danger, 0), undefined);
     }
 });
+
+test('withKeptAnswers: a new place for the same text keeps the open list and organization', () => {
+  const open = 'relevance_cutoff=loose&organization_name=Acme';
+  const kept = (query: string) =>
+    new URLSearchParams(
+      withKeptAnswers(
+        `/search?query=${query}&location=Tacoma`,
+        new URLSearchParams(`query=food&${open}`),
+      ).split('?')[1],
+    );
+  assert.equal(kept('food').get('relevance_cutoff'), 'loose');
+  assert.equal(kept('food').get('organization_name'), 'Acme');
+  assert.equal(kept('rent').has('relevance_cutoff'), false);
+  assert.equal(kept('rent').has('organization_name'), false);
+});

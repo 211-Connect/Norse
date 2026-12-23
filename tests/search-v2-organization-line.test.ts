@@ -7,6 +7,7 @@ import { OrganizationLineView } from '../src/app/(app)/features/search/component
 import { textlessSort } from '../src/app/(app)/features/search/utils/sort-options';
 import { nextV2Params } from '../src/app/(app)/features/search/v2/v2-contract';
 import {
+  organizationChanges,
   organizationFilterOf,
   organizationLine,
 } from '../src/app/(app)/features/search/v2/v2-organization-line';
@@ -29,6 +30,7 @@ const body = (
   ({
     model_version: 'm1',
     intent: { query, needs: [] },
+    clarification: { questions: [] },
     search: {
       hits: {
         hits: organizations.map((name, i) => ({
@@ -72,13 +74,15 @@ test('words inside organization names offer nothing without the notice', () => {
 });
 
 test('an emergency shows no offer, but keeps the way back', () => {
-  const data = body('Salvation Army', [], [salvation]);
-  assert.equal(organizationLine(data, none, true), null);
+  const data = {
+    ...(body('Salvation Army', [], [salvation]) as object),
+    clarification: { questions: [{ id: 'emergency', type: 'emergency' }] },
+  } as never;
+  assert.equal(organizationLine(data, none), null);
   assert.equal(
     organizationLine(
       data,
       new URLSearchParams('organization_name=Salvation+Army'),
-      true,
     )?.kind,
     'on',
   );
@@ -179,4 +183,61 @@ test('one organization pages past row 10,000 and is shown in the order the API u
   assert.equal(call('page=900').get('page'), '900');
   assert.equal(textlessSort(call('')), 'organization');
   assert.equal(textlessSort(call('coords=-120,46')), 'distance');
+});
+
+test('the choice keeps the place that the typed text named', () => {
+  const region = { id: 'place:5380010', name: 'Yakima', state: 'WA' };
+  const data = {
+    ...(body('salvation army yakima', [], [salvation]) as object),
+    location_used: { source: 'query', region },
+  } as never;
+  const typed = new URLSearchParams(
+    'query=salvation+army+yakima&coords=-122.3,47.6&location=Seattle',
+  );
+  const line = organizationLine(data, typed)!;
+  const sent = new URLSearchParams(
+    v2CallString(nextV2Params(typed, organizationChanges(line))),
+  );
+  assert.equal(sent.get('organization_name'), 'Salvation Army');
+  assert.equal(sent.get('region'), 'place:5380010');
+  assert.equal(sent.has('coords'), false);
+});
+
+test('the choice leaves the chosen place alone when the text names none', () => {
+  const line = organizationLine(body('x', [], [salvation]), none)!;
+  assert.deepEqual(organizationChanges(line), {
+    organization_name: 'Salvation Army',
+  });
+  assert.deepEqual(organizationChanges({ kind: 'on', name: 'X' }), {
+    organization_name: null,
+  });
+});
+
+test('a danger text gets no offer, also after the person answered', () => {
+  const data = {
+    ...(body('salvation army i want to die', [], [salvation]) as object),
+    clarification: { questions: [{ id: 'emergency', type: 'emergency' }] },
+  } as never;
+  assert.equal(
+    organizationLine(data, new URLSearchParams('urgency=U-1')),
+    null,
+  );
+  for (const crisis of ['yes', 'no', 'unanswered']) {
+    assert.equal(
+      organizationLine(
+        body('x', [], [salvation]),
+        new URLSearchParams({ crisis }),
+      ),
+      null,
+      crisis,
+    );
+  }
+  assert.equal(
+    organizationLine(
+      body('x', [], [salvation]),
+      new URLSearchParams('urgency=U-0'),
+    ),
+    null,
+    'an old link that holds the danger answer as urgency',
+  );
 });

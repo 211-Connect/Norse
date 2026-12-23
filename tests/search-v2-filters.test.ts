@@ -143,3 +143,16 @@ test('every facet key the API can send reaches the API call', () => {
     assert.deepEqual(activeFiltersOf(incoming), { [key]: ['v'] }, key);
   }
 });
+
+test('a filter named after an object property is read like any other filter', () => {
+  const facets = [
+    { key: 'x', name: { en: 'X' }, values: [{ en: 'a', doc_count: 1 }] },
+  ] as never;
+  for (const key of ['constructor', '__proto__', 'toString']) {
+    const active = activeFiltersOf(
+      new URLSearchParams([[`filters[${key}]`, 'v']]),
+    );
+    assert.deepEqual(Object.entries(active), [[key, ['v']]]);
+    assert.deepEqual(Object.keys(facetsToFilters(facets, active)!), ['x']);
+  }
+});
