@@ -15,7 +15,11 @@ import {
   DISTANCE_SELECT_CONTENT_ID,
   DISTANCE_SELECT_TRIGGER_ID,
 } from '../../lib/aria-constants';
-import { radiusLead, radiusPhrase } from '../../lib/radius-phrase';
+import {
+  isPlaceComma,
+  radiusLead,
+  radiusPhrase,
+} from '../../lib/radius-phrase';
 import { persistSearchDistancePreference } from '../../lib/search-distance-preference';
 import { cn } from '../../lib/utils';
 import {
@@ -122,10 +126,8 @@ export function DistanceSelect({
         className,
       )}
     >
-      {compact && hasLocation && lead && (
-        <span className={cn(lead.fallback === ',' && '-ml-1')}>
-          {t(lead.key, { defaultValue: lead.fallback })}
-        </span>
+      {compact && hasLocation && lead && !isPlaceComma(lead) && (
+        <span>{t(lead.key, { defaultValue: lead.fallback })}</span>
       )}
       <Select
         a11yLabel={
@@ -147,7 +149,7 @@ export function DistanceSelect({
             compact
               ? 'text-primary relative h-auto w-auto justify-start gap-0 border-0 bg-transparent p-0 hover:bg-transparent text-sm font-medium whitespace-nowrap text-left underline shadow-none after:absolute after:inset-x-0 after:-inset-y-3 [&>svg]:hidden'
               : 'h-8 w-31.25',
-            compact && !current && 'text-muted-foreground ml-3 text-xs',
+            compact && !current && 'ml-2',
             triggerClassName,
           )}
         >
