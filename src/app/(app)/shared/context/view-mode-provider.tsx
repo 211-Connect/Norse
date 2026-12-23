@@ -20,7 +20,7 @@ export function ViewModeProvider({ children }: { children: ReactNode }) {
   const { featureFlags } = useAppConfig();
   const computer = useBreakpoint(EXPERT_VIEW_MIN_WIDTH);
   const mode = resolveViewMode({
-    clientEnabled: featureFlags.enableExpertView,
+    clientEnabled: Boolean(featureFlags?.enableExpertView),
     signedIn: Boolean(session && !session.error),
     computer,
   });

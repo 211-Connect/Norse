@@ -44,7 +44,7 @@ test('the question card hides its answers while it starts closed', () => {
 
 test('one provider reads the client switch and the session', () => {
   const provider = read('shared/context/view-mode-provider.tsx');
-  assert.match(provider, /featureFlags\.enableExpertView/);
+  assert.match(provider, /featureFlags\?\.enableExpertView/);
   assert.match(provider, /session && !session\.error/);
   assert.match(read('shared/components/providers.tsx'), /<ViewModeProvider>/);
 });
