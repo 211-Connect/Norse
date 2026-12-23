@@ -166,37 +166,33 @@ export function weakNoteWithHits({
 }
 
 export function v2CallFailed({
-  v2On,
-  query,
+  active,
   data,
   isError,
   failureCount,
 }: {
-  v2On: boolean;
-  query: string;
+  active: boolean;
   data: V2Response | null | undefined;
   isError: boolean;
   failureCount: number;
 }): boolean {
-  if (!v2On || !query) return false;
+  if (!active) return false;
   if (v2Results(data, []) !== null) return false;
   return isError || failureCount > 0 || Boolean(data);
 }
 
 export function v2ResultsPending({
-  v2On,
-  query,
+  active,
   data,
   failed,
   placeBlocked,
 }: {
-  v2On: boolean;
-  query: string;
+  active: boolean;
   data: V2Response | null | undefined;
   failed: boolean;
   placeBlocked: boolean;
 }): boolean {
-  if (!v2On || !query || failed || placeBlocked) return false;
+  if (!active || failed || placeBlocked) return false;
   return v2Results(data, []) === null;
 }
 

@@ -187,9 +187,12 @@ test('v2 map pins: none before the required place', () => {
   );
 });
 
-test('a v1 tenant, and a v2 page with no search text, keep the v1 pins query', () => {
+test('a v1 tenant keeps the v1 pins query', () => {
   assert.equal(mapPinsQuery({ v2: false }), V1_PINS_QUERY);
-  assert.equal(mapPinsQuery({ page: '' }), V1_PINS_QUERY);
+});
+
+test('a v2 results page with no search text asks for v2 pins', () => {
+  assert.match(mapPinsQuery({ page: '' }) ?? '', /^v2=1&/);
 });
 
 test('one map load on v2 calls /v2/search/pins once and v1 pins zero times', async () => {

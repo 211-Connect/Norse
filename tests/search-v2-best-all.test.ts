@@ -37,7 +37,7 @@ test('All goes from the address bar to the search and the pins', () => {
   );
   assert.match(
     v2PinsPageQuery(params(at), {
-      query: 'food',
+      active: true,
       tenantId: 't1',
       locale: 'en',
     }) ?? '',
