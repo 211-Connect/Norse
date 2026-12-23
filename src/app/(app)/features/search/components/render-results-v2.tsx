@@ -344,7 +344,11 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     contactNumber,
     loading: failed,
   });
-  const orgLine = organizationLine(isPlaceholderData ? null : data, params);
+  const orgLine = organizationLine(
+    isPlaceholderData ? null : data,
+    params,
+    view !== 'none',
+  );
   const tenantHotlines = appConfig?.search?.hotlines;
   const showsCrisisLines = emptyShowsCrisisLines(view, results.length, failed);
   const searchPoint = region ? null : searchPointOf(params.get('coords'));

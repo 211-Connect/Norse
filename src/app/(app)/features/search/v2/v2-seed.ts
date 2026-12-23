@@ -1,6 +1,7 @@
 import type { V2Response } from './v2-contract';
 import { totalOf, v2FilterPairs, withoutNX } from './v2-contract';
 import { v2ParamValue } from './v2-request';
+import { organizationFilterOf } from './v2-organization-line';
 
 export const SEED_LIMIT = 25;
 
@@ -102,6 +103,20 @@ const CALL_KEYS = [
   'sort',
 ] as const;
 
+const TEXT_KEYS: readonly string[] = [
+  'query',
+  'needs',
+  'not_needed',
+  'unanswered',
+  'passed_needs',
+  'urgency',
+  'crisis',
+  'clarify',
+  'town',
+  'autocorrect',
+  'relevance_cutoff',
+];
+
 const clampPage = (page: string | null, maxPage: number | undefined) => {
   if (page === null || maxPage === undefined) return page;
   const requested = Number.parseInt(page, 10);
@@ -120,7 +135,9 @@ export function v2CallString(
   }: { includePins?: boolean; tab?: string; withTabs?: boolean } = {},
 ): string {
   const call = new URLSearchParams();
+  const oneOrganization = organizationFilterOf(params) !== null;
   for (const key of CALL_KEYS) {
+    if (oneOrganization && TEXT_KEYS.includes(key)) continue;
     const raw = v2ParamValue(params, key);
     const value =
       key === 'needs'

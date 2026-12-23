@@ -5,19 +5,29 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import { OrganizationLineView } from '../src/app/(app)/features/search/components/organization-line';
 import { nextV2Params } from '../src/app/(app)/features/search/v2/v2-contract';
-import { organizationLine } from '../src/app/(app)/features/search/v2/v2-organization-line';
+import {
+  organizationFilterOf,
+  organizationLine,
+} from '../src/app/(app)/features/search/v2/v2-organization-line';
+import { v2CallString } from '../src/app/(app)/features/search/v2/v2-seed';
 import { pinsCallString } from '../src/app/(app)/features/search/v2/v2-pins';
 import { buildV2Url } from '../src/app/(app)/features/search/v2/v2-request';
 
+const named = (organization_name: string, words: string) => ({
+  code: 'organization_named',
+  text: 'The text names an organization. Send `organization_name` to list only its services.',
+  organization_name,
+  words,
+});
+
 const body = (
-  query: string | null,
-  organizations: (string | undefined)[],
-  extra: Record<string, unknown> = {},
-  needs: { value: string; source: string }[] = [],
+  query: string,
+  organizations: string[],
+  notices?: { code: string; text: string }[],
 ) =>
   ({
     model_version: 'm1',
-    intent: { query, needs },
+    intent: { query, needs: [] },
     search: {
       hits: {
         hits: organizations.map((name, i) => ({
@@ -26,94 +36,57 @@ const body = (
         })),
       },
     },
-    ...extra,
+    ...(notices && { notices }),
   }) as never;
 
 const none = new URLSearchParams();
+const salvation = named('Salvation Army', 'salvation army');
 
-test('typed words in an organization name offer that organization', () => {
+test('the API naming an organization offers it', () => {
   assert.deepEqual(
     organizationLine(
-      body('salvation army', ['Food Bank', 'The Salvation Army - Yakima']),
+      body(
+        'Salvation Army',
+        ['The Salvation Army - Yakima'],
+        [{ code: 'weak_match', text: 'x' }, salvation],
+      ),
       none,
     ),
     { kind: 'offer', name: 'Salvation Army' },
   );
 });
 
-test('the words must be together, in order and whole', () => {
-  for (const name of [
-    'Army Salvation Fund',
-    'Salvation and Army Aid',
-    'Salvation Armyworks',
+test('words inside organization names offer nothing without the notice', () => {
+  for (const [query, organization] of [
+    ['of', 'Department of Health'],
+    ['County', 'Yakima County Veterans'],
+    ['Food', 'Northwest Food Bank'],
   ]) {
     assert.equal(
-      organizationLine(body('salvation army', [name]), none),
+      organizationLine(body(query, [organization]), none),
       null,
-      name,
+      query,
     );
   }
 });
 
-test('punctuation between the words does not matter', () => {
-  assert.deepEqual(
-    organizationLine(body('st vincent', ['St. Vincent de Paul']), none),
-    { kind: 'offer', name: 'St. Vincent' },
-  );
-});
-
-test('a topic search shows no line', () => {
+test('an emergency shows no offer, but keeps the way back', () => {
+  const data = body('Salvation Army', [], [salvation]);
+  assert.equal(organizationLine(data, none, true), null);
   assert.equal(
     organizationLine(
-      body('food', ['Five Loaves Food Pantry'], {}, [
-        { value: 'N-FOD', source: 'inferred' },
-      ]),
-      none,
-    ),
-    null,
-  );
-});
-
-test('a need the person picked keeps the line', () => {
-  assert.equal(
-    organizationLine(
-      body('goodwill', ['Goodwill Industries'], {}, [
-        { value: 'N-FOD', source: 'caller' },
-      ]),
-      none,
+      data,
+      new URLSearchParams('organization_name=Salvation+Army'),
+      true,
     )?.kind,
-    'offer',
-  );
-});
-
-test('no line when the text was not read: no model, no text, no names, no data', () => {
-  for (const data of [
-    body('goodwill', ['Goodwill'], { model_version: null }),
-    body(null, ['Goodwill']),
-    body('  ', ['Goodwill']),
-    body('goodwill', [undefined]),
-    null,
-  ]) {
-    assert.equal(organizationLine(data, none), null);
-  }
-});
-
-test('the corrected spelling is matched', () => {
-  assert.equal(
-    organizationLine(
-      body('goodwil', ['Goodwill Industries'], {
-        corrected_query: 'goodwill',
-      }),
-      none,
-    )?.name,
-    'Goodwill',
+    'on',
   );
 });
 
 test('an organization already picked from the list gets no offer', () => {
   assert.equal(
     organizationLine(
-      body('goodwill', ['Goodwill']),
+      body('goodwill', [], [named('Goodwill', 'goodwill')]),
       new URLSearchParams('organization_id=abc'),
     ),
     null,
@@ -130,20 +103,54 @@ test('the choice in the address bar shows the way back, even with no results', (
   }
 });
 
-test('the choice reaches the search and the map pins, and a new text drops it', () => {
+test('the choice sends the name and no text, and keeps place and filters', () => {
   const params = new URLSearchParams(
+    'query=salvation+army&organization_name=Salvation+Army&needs=N-FOD&crisis=no&relevance_cutoff=loose&coords=-120,46&distance=25&filters[x]=y',
+  );
+  for (const call of [
+    v2CallString(params),
+    pinsCallString(new URLSearchParams(v2CallString(params))),
+  ]) {
+    const sent = new URLSearchParams(call);
+    assert.equal(sent.get('organization_name'), 'Salvation Army');
+    for (const key of [
+      'query',
+      'needs',
+      'crisis',
+      'relevance_cutoff',
+      'tabs',
+    ]) {
+      assert.equal(sent.has(key), false, key);
+    }
+    assert.equal(sent.get('coords'), '-120,46');
+    assert.equal(sent.get('filters[x]'), 'y');
+  }
+});
+
+test('the typed text stays in the address and comes back with all results', () => {
+  const on = new URLSearchParams(
     'query=salvation+army&organization_name=Salvation+Army',
   );
+  const off = nextV2Params(on, { organization_name: null });
   assert.equal(
-    new URL(buildV2Url('http://api', params, 't')).searchParams.get(
+    new URLSearchParams(v2CallString(off)).get('query'),
+    'salvation army',
+  );
+  assert.equal(
+    nextV2Params(on, { query: 'food' }).get('organization_name'),
+    null,
+  );
+});
+
+test('a blank organization name is no filter and is not sent', () => {
+  const params = new URLSearchParams('query=food&organization_name=%20');
+  assert.equal(organizationFilterOf(params), null);
+  assert.equal(new URLSearchParams(v2CallString(params)).get('query'), 'food');
+  assert.equal(
+    new URL(buildV2Url('http://api', params, 't')).searchParams.has(
       'organization_name',
     ),
-    'Salvation Army',
-  );
-  assert.match(pinsCallString(params), /organization_name=Salvation\+Army/);
-  assert.equal(
-    nextV2Params(params, { query: 'food' }).get('organization_name'),
-    null,
+    false,
   );
 });
 
