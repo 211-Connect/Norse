@@ -34,6 +34,7 @@ import { NEED_TIER1_NAMES } from '../v2/need-tier1-names';
 import {
   needTabPickAtom,
   needTabsAtom,
+  needTabsLoadingAtom,
   nextNeedTabs,
   pickedNeedTab,
   NO_NEED_TABS,
@@ -245,6 +246,11 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
   const activeTab = resolveNeedTab(tabs, pickedTab, defaultTab);
   const switching = useAtomValue(needTabSwitchingAtom);
   const setNeedTabs = useSetAtom(needTabsAtom);
+  const setNeedTabsLoading = useSetAtom(needTabsLoadingAtom);
+  useEffect(() => {
+    setNeedTabsLoading(isPlaceholderData);
+    return () => setNeedTabsLoading(false);
+  }, [isPlaceholderData, setNeedTabsLoading]);
   const setVisibleIds = useSetAtom(visibleCardIdsAtom);
   const showsTabs = tabs.length > 0;
 

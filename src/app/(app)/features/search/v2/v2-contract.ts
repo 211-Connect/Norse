@@ -131,6 +131,7 @@ export type V2NeedTabResponse = {
   areas: string[];
   ids: string[];
   default: boolean;
+  facets?: V2Response['facets'];
   hits?: V2Hit[];
 };
 
@@ -513,6 +514,9 @@ function hitsByIds(
     return [follows ? { ...hit, folded: true as const } : hit];
   });
 }
+
+export const facetsOfTab = (data: V2Response, tab: string | null) =>
+  data.need_tabs?.find((entry) => entry.key === tab)?.facets ?? data.facets;
 
 export function readNeedTabs(body: V2Response): V2Response {
   if (!body.need_tabs) return body;
