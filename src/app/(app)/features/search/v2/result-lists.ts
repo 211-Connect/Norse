@@ -31,6 +31,12 @@ export const offeredList = (
   return LIST_OF_CUTOFF[cutoff] ?? null;
 };
 
+export const answerOfList = <T extends Pick<V2Response, 'relevance_cutoff'>>(
+  data: T | null | undefined,
+  list: ResultList,
+  crisisView: CrisisView,
+): T | null => (offeredList(data, crisisView) === list ? (data as T) : null);
+
 export const menuValue = (open: ResultList | null, tab: string) =>
   open && tab === ALL_RESULTS_TAB ? listEntry(open) : tab;
 

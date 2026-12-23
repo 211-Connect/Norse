@@ -9,6 +9,7 @@ import {
 import { buildV2Url } from '../src/app/(app)/features/search/v2/v2-request';
 import { v2CallString } from '../src/app/(app)/features/search/v2/v2-seed';
 import {
+  answerOfList,
   isEndOfBest,
   listCountCall,
   listChanges,
@@ -142,4 +143,12 @@ test('End of Best shows only after the last card of Best', () => {
   assert.equal(isEndOfBest({ ...end, tab: 'N-FOD' }), false);
   assert.equal(isEndOfBest({ ...end, hasMore: true }), false);
   assert.equal(isEndOfBest({ ...end, stale: true }), false);
+});
+
+test('a count comes only from an answer of the list that was asked', () => {
+  const loose = { relevance_cutoff: 'loose' as const };
+  assert.equal(answerOfList(loose, 'all', 'none'), loose);
+  assert.equal(answerOfList(loose, 'best', 'none'), null);
+  assert.equal(answerOfList({}, 'all', 'none'), null);
+  assert.equal(answerOfList(undefined, 'all', 'none'), null);
 });

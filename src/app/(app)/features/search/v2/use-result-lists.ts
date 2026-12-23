@@ -8,6 +8,7 @@ import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 
 import { needTabPickAtom, useSelectNeedTab } from './need-tab-state';
 import {
+  answerOfList,
   listChanges,
   listCountCall,
   offeredList,
@@ -62,7 +63,7 @@ export function useResultLists() {
 
   if (!open) return null;
   const openText = countText(data);
-  const otherText = countText(counted.data);
+  const otherText = countText(answerOfList(counted.data, other, view));
   return {
     open,
     stale: isPlaceholderData,
