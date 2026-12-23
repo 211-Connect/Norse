@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { QueryClient } from '@tanstack/react-query';
+
 import { nextV2Params } from '../src/app/(app)/features/search/v2/v2-contract';
 import {
   buildPinsUrl,
@@ -9,8 +11,10 @@ import {
 import { buildV2Url } from '../src/app/(app)/features/search/v2/v2-request';
 import { v2CallString } from '../src/app/(app)/features/search/v2/v2-seed';
 import {
+  answerOfList,
   isEndOfBest,
-  listCountCall,
+  keptAnswerKey,
+  listCallString,
   listChanges,
   menuValue,
   offeredList,
@@ -85,9 +89,9 @@ test('picking a list entry sets the cut, leaves the need tab and page one', () =
   );
 });
 
-test('the count of the other list is the same search with that list, on page one', () => {
+test('the other list is the same search with that list, on page one', () => {
   const call = params(
-    listCountCall(
+    listCallString(
       params(
         'query=food&needs=N-FOD-PAN&page=3&need_tab=N-FOD&relevance_cutoff=loose',
       ),
@@ -96,19 +100,65 @@ test('the count of the other list is the same search with that list, on page one
   );
   assert.equal(call.get('query'), 'food');
   assert.equal(call.get('needs'), 'N-FOD-PAN');
-  for (const key of [
-    'relevance_cutoff',
-    'page',
-    'need_tab',
-    'tabs',
-    'include_pins',
-  ]) {
+  assert.equal(call.get('tabs'), 'need');
+  for (const key of ['relevance_cutoff', 'page', 'need_tab']) {
     assert.equal(call.get(key), null, key);
   }
   assert.equal(
-    params(listCountCall(params('query=food'), 'all')).get('relevance_cutoff'),
+    params(listCallString(params('query=food'), 'all')).get('relevance_cutoff'),
     'loose',
   );
+});
+
+const cached = (...calls: string[]) => {
+  const client = new QueryClient();
+  calls.forEach((call, at) =>
+    client.setQueryData(['v2-search', 't1', 'en', call], {}, { updatedAt: at }),
+  );
+  return client;
+};
+const kept = (client: QueryClient, at: string, list: 'best' | 'all') =>
+  keptAnswerKey(client, 't1', 'en', listCallString(params(at), list))?.[3];
+
+test('a list that was not opened has no kept answer', () => {
+  assert.equal(kept(cached('query=food'), 'query=food', 'all'), undefined);
+});
+
+test('a list opened on any page keeps its answer for the same search', () => {
+  const client = cached(
+    'query=food&page=3&include_pins=true',
+    'query=food&relevance_cutoff=loose&include_pins=true',
+  );
+  assert.equal(
+    kept(client, 'query=food&relevance_cutoff=loose', 'best'),
+    'query=food&page=3&include_pins=true',
+  );
+  assert.equal(
+    kept(client, 'query=food&page=2', 'all'),
+    'query=food&relevance_cutoff=loose&include_pins=true',
+  );
+});
+
+test('a new text, place, radius or filter drops the kept answer', () => {
+  const client = cached('query=food&coords=1%2C2&distance=10');
+  const at = 'query=food&coords=1%2C2&distance=10&relevance_cutoff=loose';
+  assert.ok(kept(client, at, 'best'));
+  for (const other of [
+    at.replace('food', 'rent'),
+    at.replace('1%2C2', '3%2C4'),
+    at.replace('distance=10', 'distance=25'),
+    `${at}&filters[cost]=free`,
+  ]) {
+    assert.equal(kept(client, other, 'best'), undefined, other);
+  }
+});
+
+test('a need tab or an unanswered call is not the list itself', () => {
+  const client = cached('query=food&need_tab=N-FOD');
+  client
+    .getQueryCache()
+    .build(client, { queryKey: ['v2-search', 't1', 'en', 'query=food'] });
+  assert.equal(kept(client, 'query=food', 'best'), undefined);
 });
 
 test('Best and All are offered only when the answer names a cut and no crisis', () => {
@@ -142,4 +192,12 @@ test('End of Best shows only after the last card of Best', () => {
   assert.equal(isEndOfBest({ ...end, tab: 'N-FOD' }), false);
   assert.equal(isEndOfBest({ ...end, hasMore: true }), false);
   assert.equal(isEndOfBest({ ...end, stale: true }), false);
+});
+
+test('a count comes only from an answer of the list that was asked', () => {
+  const loose = { relevance_cutoff: 'loose' as const };
+  assert.equal(answerOfList(loose, 'all', 'none'), loose);
+  assert.equal(answerOfList(loose, 'best', 'none'), null);
+  assert.equal(answerOfList({}, 'all', 'none'), null);
+  assert.equal(answerOfList(undefined, 'all', 'none'), null);
 });

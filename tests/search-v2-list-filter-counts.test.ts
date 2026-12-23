@@ -1,8 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import { createStore } from 'jotai';
+
 import {
+  needTabsAtom,
+  needTabsLoadingAtom,
   NO_NEED_TABS,
+  openNeedTabsAtom,
   withOpenNeedTab,
 } from '@/app/(app)/features/search/v2/need-tab-state';
 import {
@@ -41,4 +46,13 @@ test('a filter click names the open need list and keeps Best or All', () => {
 
 test('without need lists the search is unchanged', () => {
   assert.equal(withOpenNeedTab('query=food', NO_NEED_TABS), 'query=food');
+});
+
+test('need lists of the answer before are not carried while the next one loads', () => {
+  const next = 'need_tab=all_results&query=food';
+  const store = createStore();
+  store.set(needTabsAtom, open);
+  assert.equal(store.get(openNeedTabsAtom), open);
+  store.set(needTabsLoadingAtom, true);
+  assert.equal(withOpenNeedTab(next, store.get(openNeedTabsAtom)), next);
 });
