@@ -235,30 +235,6 @@ export const isWeakMatch = (response?: V2Response) =>
 export const noMatchQuestionOf = (response?: V2Response) =>
   response?.clarification.questions.find((q) => q.id === NO_MATCH_ID);
 
-export const EMERGENCY_ANSWERS = [
-  { label: 'Yes, I am in danger', value: 'U-0' },
-  { label: 'No, I am safe, I need help today', value: 'U-1' },
-  { label: 'No, I am safe, I need help this week', value: 'U-2' },
-] as const;
-
-export function withEmergencyAnswers(q: V2Question): V2Question {
-  const mine = EMERGENCY_ANSWERS.map((a) => {
-    const engine = q.options.find(
-      (o) => o.parameter === 'urgency' && o.value === a.value,
-    );
-    return engine ? { ...engine } : undefined;
-  });
-  const options = mine.every(Boolean)
-    ? (mine as V2Question['options'])
-    : EMERGENCY_ANSWERS.map((a) => ({
-        label: a.label,
-        parameter: 'urgency' as const,
-        value: a.value,
-        results_count: null,
-      }));
-  return { ...q, options };
-}
-
 export type CrisisView = 'high' | 'medium' | 'none';
 
 export type CrisisAnswer = 'yes' | 'no' | 'unanswered';
@@ -988,36 +964,26 @@ export const nextQuestionOf = (
 
 export const REFINE_PLACEMENTS: readonly V2Placement[] = ['with_results'];
 
-export function refineQuestionOf(
+const isEmergencyQuestion = (q: Pick<V2Question, 'type'>) =>
+  canonicalType(q.type) === 'emergency';
+
+export const refineQuestionOf = (
   response: V2Response | undefined,
-  urgency: string | null | undefined,
-  crisis: CrisisAnswer | null,
   skippedId?: string,
-): V2Question | undefined {
-  const emergency = emergencyQuestionOf(response);
-  if (
-    emergency &&
-    isSoftEmergency(emergency) &&
-    !crisis &&
-    (!urgency || urgency === 'U-X')
-  ) {
-    return withEmergencyAnswers(emergency);
-  }
-  const next =
-    skippedQuestionOf(response, skippedId) ??
-    unansweredHighNeedOf(response) ??
-    nextQuestionOf(response, REFINE_PLACEMENTS);
-  return next === emergency && next?.options.length
-    ? withEmergencyAnswers(next)
-    : next;
-}
+): V2Question | undefined =>
+  skippedQuestionOf(response, skippedId) ??
+  unansweredHighNeedOf(response) ??
+  response?.clarification.questions.find(
+    (q) =>
+      !isEmergencyQuestion(q) && REFINE_PLACEMENTS.includes(placementOf(q)),
+  );
 
 const skippedQuestionOf = (
   response: V2Response | undefined,
   id: string | undefined,
 ) =>
   response?.clarification.questions.find(
-    (q) => q.id === id && canonicalType(q.type) !== 'emergency',
+    (q) => q.id === id && !isEmergencyQuestion(q),
   );
 
 const unansweredHighNeedOf = (response: V2Response | undefined) =>
@@ -1038,14 +1004,12 @@ export function guideQuestionOf(
   answered: number,
 ): V2Question | undefined {
   const full = answered >= GUIDE_LIMIT;
-  const next = response?.clarification.questions.find((q) => {
-    if (!GUIDE_PLACEMENTS.includes(placementOf(q))) return false;
-    if (canonicalType(q.type) === 'emergency') return true;
-    return !full || q.id === NO_MATCH_ID;
-  });
-  return next && canonicalType(next.type) === 'emergency' && next.options.length
-    ? withEmergencyAnswers(next)
-    : next;
+  return response?.clarification.questions.find(
+    (q) =>
+      !isEmergencyQuestion(q) &&
+      GUIDE_PLACEMENTS.includes(placementOf(q)) &&
+      (!full || q.id === NO_MATCH_ID),
+  );
 }
 
 export const nothingFitsOf = (

@@ -77,7 +77,6 @@ import {
   type AnswerHow,
   type V2Changes,
   visibleOptions,
-  withEmergencyAnswers,
   nothingFitsOf,
 } from '../v2/v2-contract';
 import { phoneStackBottom } from '@/app/(app)/shared/lib/sticky-stack';
@@ -622,12 +621,13 @@ export function SearchRefineQuestion({
   const needLabels = useNeedLabels(data);
   const wide = useMeasuredBreakpoint(CRISIS_SIDE_BREAKPOINT);
   const skipped = useAtomValue(skippedQuestionAtom);
-  const v2 = refineQuestionOf(
-    data,
-    params.get('urgency'),
-    view !== 'medium' && emergencyQ ? (crisis ?? 'unanswered') : crisis,
-    skipped && skipped.query === label ? skipped.id : undefined,
-  );
+  const v2 =
+    view === 'medium'
+      ? undefined
+      : refineQuestionOf(
+          data,
+          skipped && skipped.query === label ? skipped.id : undefined,
+        );
   const isPending = isFetching || isWriting;
   const blocking = v2 !== undefined && goesAboveResults(v2, view !== 'none');
   const beside = v2 !== undefined && !blocking;
@@ -801,8 +801,7 @@ export function SearchRefineQuestion({
   const yesNow = () => {
     if (!emergencyQ) return;
     moveFocus.current = true;
-    const emergency = withEmergencyAnswers(emergencyQ);
-    writeAnswer(emergency, ['U-0']);
+    writeAnswer(emergencyQ, ['U-0']);
   };
 
   const goBack = () => {
