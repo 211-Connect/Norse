@@ -1,3 +1,5 @@
+import type { ViewMode } from '@/app/(app)/shared/utils/view-mode';
+
 export type V2Parameter = 'needs' | 'not_needed' | 'passed_needs' | 'urgency';
 
 export type V2Option = {
@@ -197,6 +199,12 @@ export const isUrgentQuestion = (q: Pick<V2Question, 'type'>) =>
 export const goesAboveResults = (q: PlacementInput, inCrisis: boolean) =>
   canonicalType(q.type) === 'emergency' ||
   (!inCrisis && placementOf(q) === 'before_results');
+
+export const startsClosed = (
+  q: PlacementInput,
+  inCrisis: boolean,
+  view: ViewMode,
+) => view === 'expert' && !inCrisis && canonicalType(q.type) !== 'emergency';
 
 export type QuestionSlot = 'above' | 'side';
 

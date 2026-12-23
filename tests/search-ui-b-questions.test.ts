@@ -68,7 +68,7 @@ test('B4: a computer renders every question in the results column, a phone in th
   );
   assert.match(results, /<SearchRefineQuestion slot="above" \/>/);
   const card = read(`${APP}features/search/components/search-follow-up.tsx`);
-  assert.match(card, /const blocking = [^;]*goesAboveResults\(v2,/);
+  assert.match(card, /const blocking =\s+[^;]*goesAboveResults\(v2,/);
   assert.match(card, /questionSlotOf\(wide, view === 'high'\)/);
 });
 

@@ -127,6 +127,16 @@ export const featureFlags: Tab = {
       },
     },
     {
+      name: 'enableExpertView',
+      type: 'checkbox',
+      label: 'Expert view for logged-in people on computers',
+      defaultValue: false,
+      access: {
+        create: superAdminOrSupportOrTenantAccess,
+        update: superAdminOrSupportOrTenantAccess,
+      },
+    },
+    {
       name: 'enablePrintableDirectories',
       type: 'checkbox',
       label: 'Enable Printable Directories',
