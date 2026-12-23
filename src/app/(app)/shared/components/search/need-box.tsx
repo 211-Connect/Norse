@@ -92,7 +92,7 @@ export function NeedBox({
         </button>
       </div>
       <QueryLengthNote value={value} />
-      <div className={listClassName}>{list}</div>
+      {listClassName ? <div className={listClassName}>{list}</div> : list}
     </>
   );
 }
