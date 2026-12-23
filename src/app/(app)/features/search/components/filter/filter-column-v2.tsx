@@ -38,7 +38,7 @@ export function FilterColumnV2() {
   if (!hasFilterColumn && !expert) return null;
   return (
     <aside
-      className="hidden w-64 shrink-0 overflow-y-auto border-r bg-white px-3 min-[1400px]:block group-data-[view=expert]/view:block print:hidden"
+      className="hidden w-64 shrink-0 overflow-y-auto border-r bg-white px-3 min-[1400px]:block group-data-[view=expert]/view:block print:hidden!"
       data-testid="filter-column"
       aria-label={t('filters')}
     >

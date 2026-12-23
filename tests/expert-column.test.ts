@@ -65,3 +65,7 @@ test('the column radius does not reuse the ids of the place line', () => {
     /DISTANCE_SELECT_TRIGGER_ID \+ idSuffix/,
   );
 });
+
+test('the expert column does not print', () => {
+  assert.match(column(), /print:hidden!/);
+});
