@@ -1,6 +1,6 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSetAtom } from 'jotai';
 import { useCallback } from 'react';
 
@@ -10,17 +10,17 @@ import { needTabPickAtom, useSelectNeedTab } from './need-tab-state';
 import {
   answerOfList,
   listChanges,
-  listCountCall,
+  keptAnswerKey,
+  listCallString,
   offeredList,
   type ResultList,
 } from './result-lists';
 import {
-  fetchV2,
-  shouldRetryV2,
   useV2Locale,
   useV2Navigate,
   useV2Search,
   useV2Url,
+  v2SearchQueryOptions,
 } from './use-v2-search';
 import {
   ALL_RESULTS_TAB,
@@ -29,8 +29,7 @@ import {
   totalOf,
   type V2Response,
 } from './v2-contract';
-import { V2_PAGE_FRESH_MS } from './loaded-pages';
-import { cappedListTotal } from './v2-server-plan';
+import { cappedListTotal, v2PageCap } from './v2-server-plan';
 
 const countText = (data: V2Response | null | undefined) => {
   if (!data) return null;
@@ -41,7 +40,8 @@ const countText = (data: V2Response | null | undefined) => {
 export function useResultLists() {
   const { data, isPlaceholderData, placeBlocked } = useV2Search();
   const { params, crisis } = useV2Url();
-  const { tenantId } = useAppConfig();
+  const { tenantId, search } = useAppConfig();
+  const queryClient = useQueryClient();
   const locale = useV2Locale();
   const view = crisisViewOf(
     emergencyQuestionOf(data),
@@ -51,19 +51,30 @@ export function useResultLists() {
   );
   const open = placeBlocked ? null : offeredList(data, view);
   const other: ResultList = open === 'all' ? 'best' : 'all';
-  const callString = listCountCall(params, other);
-  const counted = useQuery({
-    queryKey: ['v2-list-count', tenantId, locale, callString],
-    queryFn: ({ signal }) => fetchV2(tenantId, callString, 1, locale, signal),
-    enabled: open !== null && !isPlaceholderData,
-    retry: shouldRetryV2,
-    staleTime: V2_PAGE_FRESH_MS,
-    refetchOnWindowFocus: false,
+  const callString = listCallString(
+    params,
+    other,
+    v2PageCap(search.resultsLimit),
+  );
+  const options = v2SearchQueryOptions({
+    tenantId,
+    locale,
+    callString,
+    limit: search.resultsLimit,
+    enabled: false,
+  });
+  const kept = useQuery({
+    ...options,
+    queryKey:
+      keptAnswerKey(queryClient, tenantId, locale, callString) ??
+      options.queryKey,
   });
 
   if (!open) return null;
   const openText = countText(data);
-  const otherText = countText(answerOfList(counted.data, other, view));
+  const otherText = countText(
+    answerOfList(kept.data as V2Response, other, view),
+  );
   return {
     open,
     stale: isPlaceholderData,
