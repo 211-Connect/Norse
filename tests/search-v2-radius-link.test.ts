@@ -72,10 +72,11 @@ async function placeLine({
       className: 'contents',
     }),
   });
+  const client = new QueryClient();
   const html = renderToStaticMarkup(
     wrap(
       QueryClientProvider,
-      { client: new QueryClient() },
+      { client },
       wrap(
         Provider,
         { store },
@@ -103,6 +104,7 @@ async function placeLine({
       ),
     ),
   );
+  client.clear();
   return html.slice(html.indexOf('data-testid="search-serving-sentence"'));
 }
 
