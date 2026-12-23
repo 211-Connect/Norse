@@ -132,6 +132,7 @@ export type V2Response = {
   };
   need_tabs?: V2NeedTabResponse[];
   need_tabs_failed?: true;
+  list?: 'best' | 'all';
 
   crisis_more?: V2Hit[];
   weak_match?: boolean;
@@ -594,6 +595,7 @@ const PER_QUERY = [
   'autocorrect',
   'query_type',
   'query_label',
+  'list',
 ] as const;
 
 export type V2Changes = Record<string, string | string[] | null>;

@@ -32,6 +32,7 @@ export const V2_FORWARD = [
   'include_pins',
   'tabs',
   'need_tab',
+  'list',
 ] as const;
 
 const NEED_TAB_KEY = /^(all_results|all_needs|N-[A-Z]{2,4})$/;
@@ -138,6 +139,8 @@ export function validV2Value(
       return raw === 'off' ? raw : null;
     case 'include_pins':
       return raw === 'true' ? raw : null;
+    case 'list':
+      return raw === 'all' ? raw : null;
     case 'tabs':
       return raw === 'need' ? raw : null;
     case 'need_tab':

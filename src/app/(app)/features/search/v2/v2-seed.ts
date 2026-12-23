@@ -100,6 +100,7 @@ const CALL_KEYS = [
   'autocorrect',
   'page',
   'sort',
+  'list',
 ] as const;
 
 const clampPage = (page: string | null, maxPage: number | undefined) => {
