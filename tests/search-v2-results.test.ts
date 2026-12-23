@@ -122,8 +122,7 @@ test('a hit with no facets has no facets key', () => {
 test('v2CallFailed: the table', () => {
   const ok = response(['a']);
   const base = {
-    v2On: true,
-    query: 'rent',
+    active: true,
     data: undefined as V2Response | undefined,
     isError: false,
     failureCount: 0,
@@ -138,8 +137,10 @@ test('v2CallFailed: the table', () => {
   assert.equal(failed({ data: ok, isError: true, failureCount: 3 }), false);
   assert.equal(failed({ data: ok }), false);
   assert.equal(failed({ data: response([]) }), false);
-  assert.equal(failed({ v2On: false, isError: true }), false);
-  assert.equal(failed({ query: '', isError: true, failureCount: 2 }), false);
+  assert.equal(
+    failed({ active: false, isError: true, failureCount: 2 }),
+    false,
+  );
 });
 
 test('needLabelsOf: a need code reads the label the response offers; unknown codes have none', () => {
@@ -174,8 +175,7 @@ test('needLabelsOf: a need code reads the label the response offers; unknown cod
 
 test('v2ResultsPending: no answer yet for a v2 query is pending, not zero results', () => {
   const base = {
-    v2On: true,
-    query: 'food',
+    active: true,
     data: undefined,
     failed: false,
     placeBlocked: false,
@@ -183,8 +183,7 @@ test('v2ResultsPending: no answer yet for a v2 query is pending, not zero result
   assert.equal(v2ResultsPending(base), true);
   assert.equal(v2ResultsPending({ ...base, failed: true }), false);
   assert.equal(v2ResultsPending({ ...base, placeBlocked: true }), false);
-  assert.equal(v2ResultsPending({ ...base, query: '' }), false);
-  assert.equal(v2ResultsPending({ ...base, v2On: false }), false);
+  assert.equal(v2ResultsPending({ ...base, active: false }), false);
   const empty = {
     search: { hits: { total: { value: 0 }, hits: [] } },
   } as unknown as V2Response;

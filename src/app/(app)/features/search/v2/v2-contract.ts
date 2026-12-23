@@ -72,6 +72,7 @@ export type V2Hit = {
   folded?: true;
   group_size?: number;
   group_total?: number;
+  sort?: (number | string)[] | null;
   crisis_pin?: true;
   distance_miles?: number;
 };

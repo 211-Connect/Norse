@@ -1,4 +1,3 @@
-import { v2QueryText } from '../utils/v2-query-text';
 import { resultsBlockedWithoutPlace } from './guide-rules';
 import { v2CallString } from './v2-seed';
 
@@ -17,12 +16,8 @@ export function rawToSearchParams(raw: RawParams): URLSearchParams {
 
 export function serverSearchPlan(
   appConfig: { featureFlags?: { enableV2Api?: boolean } } | null | undefined,
-  raw: RawParams,
 ): 'v1' | 'v2' {
-  return appConfig?.featureFlags?.enableV2Api === true &&
-    v2QueryText(rawToSearchParams(raw)) !== ''
-    ? 'v2'
-    : 'v1';
+  return appConfig?.featureFlags?.enableV2Api === true ? 'v2' : 'v1';
 }
 
 export function v2ServerCall(raw: RawParams, limit?: number) {

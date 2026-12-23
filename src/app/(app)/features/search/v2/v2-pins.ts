@@ -156,30 +156,30 @@ export function searchResponsePins(
 }
 
 export function pinsCallEnabled({
-  query,
+  active,
   tenantId,
 }: {
-  query: string;
+  active: boolean;
   tenantId: string | undefined;
 }): boolean {
-  return Boolean(query && tenantId);
+  return Boolean(active && tenantId);
 }
 
 export function v2PinsPageQuery(
   params: Pick<URLSearchParams, 'get' | 'entries'>,
   {
-    query,
+    active,
     tenantId,
     locale,
     tab,
   }: {
-    query: string;
+    active: boolean;
     tenantId: string | undefined;
     locale: string;
     tab?: string;
   },
 ): string | null {
-  if (!pinsCallEnabled({ query, tenantId })) return null;
+  if (!pinsCallEnabled({ active, tenantId })) return null;
   const call = pinsCallString(
     new URLSearchParams(v2CallString(params, { tab })),
   );

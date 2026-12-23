@@ -88,7 +88,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     currentPage,
     region,
   } = useSearchResults();
-  const { data, placeBlocked, query, isPlaceholderData } = useV2Search();
+  const { data, placeBlocked, active, isPlaceholderData } = useV2Search();
   const { view, emergencyQ, leave } = useCrisis();
   const crisisIds = useMemo(
     () =>
@@ -178,8 +178,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
   }, [pastLastPage]);
 
   const pending = v2ResultsPending({
-    v2On: v2,
-    query,
+    active,
     data,
     failed,
     placeBlocked,

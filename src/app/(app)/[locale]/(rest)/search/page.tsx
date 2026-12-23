@@ -118,7 +118,7 @@ const getPageData = cache(async function (
   const { searchEngine } = appConfig.search;
   const requestedPage =
     envelope.page !== undefined ? Math.max(parseInt(envelope.page) || 1, 1) : 1;
-  const plan = serverSearchPlan(appConfig, rawParams);
+  const plan = serverSearchPlan(appConfig);
   const page =
     plan === 'v2'
       ? requestedPage
