@@ -50,7 +50,7 @@ export type CacheKey =
   | `region_name:${string}`
   | `guides:${TenantId}:${Locale}`
   | `guide_template:${TenantId}:${Locale}:${number}`
-  | `guide_content:${TenantId}:${Locale}:${Hash}`
+  | `guide_content:v2:${TenantId}:${Locale}:${Hash}`
   | `guide_page:${TenantId}:${Locale}:${Hash}`
   | `guide_ready:${TenantId}`
   | `guide_area_lookup:${TenantId}`

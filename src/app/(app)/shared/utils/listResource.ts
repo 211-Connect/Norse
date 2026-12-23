@@ -1,4 +1,5 @@
 import type {
+  PrintableDirectoryPreviewSectionResourceDto,
   ResourceTranslationOpenApiDto,
   TransformedResourceOpenApiDto,
 } from '@/lib/api/generated/data-contracts';
@@ -63,6 +64,58 @@ function pick<T extends object, K extends keyof T>(
   ) as Pick<T, K>;
 }
 
+/** What a directory or guide PDF, or a guide page, reads (`previewResourceToItemData`). */
+const PRINT_FIELDS = [
+  '_id',
+  'displayName',
+  'displayPhoneNumber',
+  'email',
+  'website',
+  'addresses',
+  'languages',
+] as const satisfies (keyof TransformedResourceOpenApiDto)[];
+
+const PRINT_TRANSLATION_FIELDS = [
+  'displayName',
+  'serviceName',
+  'serviceDescription',
+  'hours',
+  'fees',
+  'languages',
+  'eligibilities',
+  'accessibility',
+  'transportation',
+  'requiredDocuments',
+] as const satisfies (keyof ResourceTranslationOpenApiDto)[];
+
+/** A resource of a printable directory or guide, as sent to the browser and kept in Redis. */
+export type PrintResource = {
+  id: string;
+  resource: Pick<
+    TransformedResourceOpenApiDto,
+    (typeof PRINT_FIELDS)[number]
+  > & {
+    translation?: Pick<
+      ResourceTranslationOpenApiDto,
+      (typeof PRINT_TRANSLATION_FIELDS)[number]
+    >;
+  };
+};
+
+type PreviewSection = {
+  resources: PrintableDirectoryPreviewSectionResourceDto[];
+};
+
+/** A directory or guide preview with its resources cut down to `PrintResource`. */
+export type PrintPreview<T extends { sections: PreviewSection[] }> = Omit<
+  T,
+  'sections'
+> & {
+  sections: (Omit<T['sections'][number], 'resources'> & {
+    resources: PrintResource[];
+  })[];
+};
+
 const RESOURCE_FIELDS = [
   'id',
   'name',
@@ -108,4 +161,30 @@ export function toListFavorite(
 
 export function toListResource(resource: Resource): ListResource {
   return pick(resource, RESOURCE_FIELDS);
+}
+
+function toPrintResource({
+  id,
+  resource,
+}: PrintableDirectoryPreviewSectionResourceDto): PrintResource {
+  const { translation } = resource;
+  return {
+    id,
+    resource: {
+      ...pick(resource, PRINT_FIELDS),
+      ...(translation && {
+        translation: pick(translation, PRINT_TRANSLATION_FIELDS),
+      }),
+    },
+  };
+}
+
+export function toPrintPreview<T extends { sections: PreviewSection[] }>(
+  preview: T,
+): PrintPreview<T> {
+  const sections = preview.sections.map((section) => ({
+    ...section,
+    resources: section.resources.map(toPrintResource),
+  }));
+  return { ...preview, sections } as PrintPreview<T>;
 }
