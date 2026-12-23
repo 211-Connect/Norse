@@ -31,12 +31,11 @@ export function FoldToggle({
           : samePlace
             ? t('fold_more_here', {
                 count,
-                defaultValue: '+{{count}} more at this place',
+                defaultValue: '+{{count}} more locations at this place',
               })
             : t('fold_more_locations', {
                 count,
-                defaultValue:
-                  'Plus {{count}} more services at different locations',
+                defaultValue: 'Plus {{count}} more locations',
               })}
       </button>
     </div>
