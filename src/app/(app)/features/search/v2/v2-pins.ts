@@ -30,6 +30,7 @@ const PINS_ONLY_KEYS = [
   'unlocated',
   'age',
   'organization_id',
+  'organization_name',
   'geo_type',
   'relevance_cutoff',
 ] as const;
@@ -48,7 +49,7 @@ export function pinsCallString(
 ): string {
   const picked: [string, string][] = [];
   for (const [key, value] of params.entries()) {
-    if (!value) continue;
+    if (!value.trim()) continue;
     if (PINS_FORWARD.includes(key) || rootOf(key) === FILTER_ROOT) {
       picked.push([key, value]);
     }

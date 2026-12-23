@@ -119,6 +119,13 @@ export type V2NeedTabResponse = {
   hits?: V2Hit[];
 };
 
+export type V2Notice = {
+  code: string;
+  text: string;
+  organization_name?: string;
+  words?: string;
+};
+
 export type V2Response = {
   pins?: V2ResponsePin[];
   location_used?: V2LocationUsed;
@@ -132,6 +139,7 @@ export type V2Response = {
   };
   need_tabs?: V2NeedTabResponse[];
   need_tabs_failed?: true;
+  notices?: V2Notice[];
 
   crisis_more?: V2Hit[];
   weak_match?: boolean;
@@ -594,6 +602,7 @@ const PER_QUERY = [
   'autocorrect',
   'query_type',
   'query_label',
+  'organization_name',
 ] as const;
 
 export type V2Changes = Record<string, string | string[] | null>;
@@ -1089,6 +1098,7 @@ export function activeFiltersOf(
 export const V2_PASSTHROUGH_KEYS = [
   'age',
   'organization_id',
+  'organization_name',
   'geo_type',
   'region',
   'radius_match',
@@ -1104,7 +1114,7 @@ export function v2FilterPairs(
   const filters: [string, string][] = [];
   const other: [string, string][] = [];
   for (const [key, value] of params.entries()) {
-    if (!value) continue;
+    if (!value.trim()) continue;
     if (FILTER_KEY.test(key)) filters.push([key, value]);
     else if ((V2_PASSTHROUGH_KEYS as readonly string[]).includes(key))
       other.push([key, value]);
