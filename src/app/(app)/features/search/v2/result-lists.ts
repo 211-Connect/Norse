@@ -1,3 +1,5 @@
+import type { QueryClient } from '@tanstack/react-query';
+
 import {
   ALL_RESULTS_TAB,
   nextV2Params,
@@ -31,6 +33,12 @@ export const offeredList = (
   return LIST_OF_CUTOFF[cutoff] ?? null;
 };
 
+export const answerOfList = <T extends Pick<V2Response, 'relevance_cutoff'>>(
+  data: T | null | undefined,
+  list: ResultList,
+  crisisView: CrisisView,
+): T | null => (offeredList(data, crisisView) === list ? (data as T) : null);
+
 export const menuValue = (open: ResultList | null, tab: string) =>
   open && tab === ALL_RESULTS_TAB ? listEntry(open) : tab;
 
@@ -39,13 +47,35 @@ export const listChanges = (list: ResultList): V2Changes => ({
   need_tab: ALL_RESULTS_TAB,
 });
 
-export const listCountCall = (
+export const listCallString = (
   params: Pick<URLSearchParams, 'get' | 'toString'>,
   list: ResultList,
-) =>
-  v2CallString(nextV2Params(params, listChanges(list)), {
-    withTabs: false,
-  });
+) => v2CallString(nextV2Params(params, listChanges(list)));
+
+const searchOfCall = (callString: string) => {
+  const call = new URLSearchParams(callString);
+  call.delete('page');
+  call.delete('include_pins');
+  return call.toString();
+};
+
+export const keptAnswerKey = (
+  client: QueryClient,
+  tenantId: string | undefined,
+  locale: string | undefined,
+  callString: string,
+) => {
+  const search = searchOfCall(callString);
+  return client
+    .getQueryCache()
+    .findAll({ queryKey: ['v2-search', tenantId, locale] })
+    .filter(
+      (entry) =>
+        entry.state.data !== undefined &&
+        searchOfCall(String(entry.queryKey[3])) === search,
+    )
+    .sort((a, b) => b.state.dataUpdatedAt - a.state.dataUpdatedAt)[0]?.queryKey;
+};
 
 export const isEndOfBest = ({
   open,

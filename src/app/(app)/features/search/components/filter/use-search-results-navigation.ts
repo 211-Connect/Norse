@@ -15,7 +15,7 @@ import {
   withFixedSearch,
 } from '@/app/(app)/features/search/context/fixed-search-context';
 import { useMarkRefinement } from '@/app/(app)/features/search/hooks/useNavFrom';
-import { needTabsAtom, withOpenNeedTab } from '../../v2/need-tab-state';
+import { openNeedTabsAtom, withOpenNeedTab } from '../../v2/need-tab-state';
 import { refinementTypeOf } from '@/app/(app)/features/search/utils/refinementType';
 import { useClientSearchParams } from '@/app/(app)/shared/hooks/use-client-search-params';
 import { useLocalePrefix } from '@/app/(app)/shared/hooks/use-locale-prefix';
@@ -66,7 +66,9 @@ export function useSearchResultsNavigation() {
       const current = withFixedSearch(fixed, stringifiedSearchParams);
       const url = rewriteSearchUrl(
         rawSearchParams(
-          fixed ? current : withOpenNeedTab(current, store.get(needTabsAtom)),
+          fixed
+            ? current
+            : withOpenNeedTab(current, store.get(openNeedTabsAtom)),
         ),
         (intent) => {
           const next = change(intent);
