@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
+import { textlessSort } from '../src/app/(app)/features/search/utils/sort-options';
 import {
   isV2Body,
   totalOf,
@@ -133,10 +134,7 @@ test('API fixture default: questions and rules_version are read from the top of 
   const view = v2BodyOf(fixture('default'))!;
   assert.equal(view.rules_version, 'r1');
   assert.equal(view.clarification.rules_version, 'r1');
-  assert.deepEqual(
-    view.clarification.questions,
-    fixture('default').questions,
-  );
+  assert.deepEqual(view.clarification.questions, fixture('default').questions);
 });
 
 test('API fixture debug-partial: the debug block and notices do not break the reader', () => {
@@ -170,10 +168,7 @@ test('old answer: the reader still reads search.hits', () => {
 
 test('a body with neither shape is not a v2 body', () => {
   assert.equal(isV2Body({ clarification: { questions: [] } }), false);
-  assert.equal(
-    isV2Body({ results: 'x', questions: [] }),
-    false,
-  );
+  assert.equal(isV2Body({ results: 'x', questions: [] }), false);
   assert.equal(v2BodyOf({ total_items: 3 }), null);
 });
 
@@ -206,5 +201,18 @@ test('new answer: flat crisis_more lines become the hits the page reads', () => 
   assert.deepEqual(
     crisisMoreResults(view).map((r) => [r._id, r.serviceName, r.phone]),
     [['crisis-1', 'Own service name 1', '555-0101']],
+  );
+});
+
+test('switch-day answer: hits keep their sort value, so a town-only list is shown A-Z', () => {
+  const body = fixture('typed-place');
+  const [first] = body.results;
+  const sort = [1, 'Acme Food Bank', 'Pantry', 'sal-1'];
+  const hits = v2BodyOf({ ...body, results: [{ ...first, sort }] })!.search.hits
+    .hits;
+  assert.deepEqual(hits[0].sort, sort);
+  assert.equal(
+    textlessSort(new URLSearchParams('query=Yakima'), hits),
+    'organization',
   );
 });

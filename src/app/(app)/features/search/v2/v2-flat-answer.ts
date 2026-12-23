@@ -45,6 +45,7 @@ export type V2FlatResult = {
   maximum_age?: number | null;
   pinned?: boolean;
   distance_miles?: number;
+  sort?: (number | string)[] | null;
   matched_needs?: string[];
   group_key?: string;
   folded?: true;
@@ -143,6 +144,7 @@ export const legacyHitOf = (result: V2FlatResult): V2Hit => ({
     group_total: result.group_total,
     crisis_pin: result.crisis_pin,
     distance_miles: result.distance_miles,
+    sort: result.sort,
   }),
 });
 
