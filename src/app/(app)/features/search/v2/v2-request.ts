@@ -32,7 +32,7 @@ export const V2_FORWARD = [
   'include_pins',
   'tabs',
   'need_tab',
-  'list',
+  'relevance_cutoff',
 ] as const;
 
 const NEED_TAB_KEY = /^(all_results|all_needs|N-[A-Z]{2,4})$/;
@@ -78,6 +78,7 @@ export function v2ApiPath(
 const URGENCY = ['U-0', 'U-1', 'U-2', 'U-3', 'U-4', 'U-X'];
 const CRISIS = ['yes', 'no', 'unanswered', 'declined'];
 const CLARIFY = ['auto', 'never'];
+const RELEVANCE_CUTOFF = ['on', 'loose', 'off'];
 const DEFAULT_LIMIT = 25;
 const MAX_LIMIT = 300;
 const WHOLE_NUMBER = /^\d+$/;
@@ -139,8 +140,8 @@ export function validV2Value(
       return raw === 'off' ? raw : null;
     case 'include_pins':
       return raw === 'true' ? raw : null;
-    case 'list':
-      return raw === 'all' ? raw : null;
+    case 'relevance_cutoff':
+      return oneOf(RELEVANCE_CUTOFF, raw);
     case 'tabs':
       return raw === 'need' ? raw : null;
     case 'need_tab':

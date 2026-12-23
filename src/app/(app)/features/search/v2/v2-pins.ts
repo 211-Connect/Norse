@@ -31,7 +31,6 @@ const PINS_ONLY_KEYS = [
   'age',
   'organization_id',
   'geo_type',
-  'relevance_cutoff',
 ] as const;
 
 export const PINS_FORWARD: readonly string[] = [
