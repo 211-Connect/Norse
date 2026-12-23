@@ -34,7 +34,7 @@ export async function fetchFavoriteList(
 ): Promise<FetchFavoriteListResult> {
   try {
     const response = await favoriteListApiClient.favoriteListControllerFindOne(
-      { id, locale, tenant_id: tenantId },
+      { id, locale, tenant_id: tenantId, view: 'list' },
       {
         headers: await getApiHeaders(tenantId, locale, true),
       },

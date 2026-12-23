@@ -21,7 +21,6 @@ import { indexedLandingLocales } from '@/app/(app)/features/landing-pages/lib/se
 import { loadLandingStrings } from '@/app/(app)/features/landing-pages/lib/strings';
 import { buildSearchUrl } from '@/app/(app)/features/search/utils/buildSearchUrl';
 import { previewResourceToItemData } from '@/app/(app)/shared/utils/printable-directory-transformers';
-import type { GuidePreviewResponseDto } from '@/lib/api/generated/data-contracts';
 import type { AppConfig } from '@/types/appConfig';
 import { stableHash, withCache } from '@/utilities/withCache';
 
@@ -35,6 +34,7 @@ import {
   GUIDE_CONTENT_TTL,
   guidePreviewBody,
   resolveGuide,
+  type MadeGuidePreview,
 } from './resolve-guide';
 
 export type GuidePage =
@@ -148,7 +148,7 @@ const GUIDE_PAGE_TTL = GUIDE_CONTENT_TTL;
 
 /** A made guide as its page shows it: sections with places, slim places. */
 export function guidePageContent(
-  guide: GuidePreviewResponseDto,
+  guide: MadeGuidePreview,
   template: Pick<GuideTemplateForPreview, 'sections'>,
 ): GuidePageContent {
   const sources = new Map(

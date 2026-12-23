@@ -8,8 +8,8 @@ import type { GuideArea } from '@/app/(app)/features/guides/lib/types';
 import {
   guidePreviewBody,
   resolveGuide,
+  type MadeGuidePreview,
 } from '@/app/(app)/features/guides/server/resolve-guide';
-import type { GuidePreviewSectionResponseDto } from '@/lib/api/generated/data-contracts';
 import { createLogger } from '@/lib/logger';
 import { guardAction } from '@/lib/public-endpoint';
 import { isValidLocale } from '@/payload/i18n/locales';
@@ -20,7 +20,7 @@ export type MadeGuide = {
   name: string;
   description: string;
   area: GuideArea;
-  sections: GuidePreviewSectionResponseDto[];
+  sections: MadeGuidePreview['sections'];
   generatedAt: string;
 };
 

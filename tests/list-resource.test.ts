@@ -7,8 +7,12 @@ import { favoriteToResult } from '../src/app/(app)/features/favorites/utils/favo
 import {
   toListFavorite,
   toListResource,
+  toPrintPreview,
 } from '../src/app/(app)/shared/utils/listResource';
-import { favoriteListToPrintableDirectory } from '../src/app/(app)/shared/utils/printable-directory-transformers';
+import {
+  favoriteListToPrintableDirectory,
+  previewResourceToItemData,
+} from '../src/app/(app)/shared/utils/printable-directory-transformers';
 import type { TransformedResourceOpenApiDto } from '../src/lib/api/generated/data-contracts';
 import type { Resource } from '../src/types/resource';
 
@@ -78,4 +82,27 @@ test('a local favorite is sent without its service area', () => {
     id: 'a',
     name: 'A',
   });
+});
+
+test('a directory or guide preview is sent with only what its PDF prints', () => {
+  const entry = { id: 'a', resource: favorite } as never;
+  const preview = {
+    name: 'Guide',
+    sections: [{ id: 's', heading: 'Food', resources: [entry] }],
+  };
+  const sent = toPrintPreview(preview);
+  const [section] = sent.sections;
+
+  assert.equal(sent.name, 'Guide');
+  assert.equal(section.heading, 'Food');
+  assert.ok(JSON.stringify(sent).length < 1_000);
+  assert.deepEqual(
+    previewResourceToItemData(section.resources[0]),
+    previewResourceToItemData(entry),
+  );
+  // Not printed yet, but the PDF has a place for it.
+  assert.equal(
+    section.resources[0].resource.translation?.eligibilities,
+    'Veterans',
+  );
 });

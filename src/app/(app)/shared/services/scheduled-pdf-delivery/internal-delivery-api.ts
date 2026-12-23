@@ -14,7 +14,7 @@ export async function loadDeliveryPreview(
 ): Promise<PrintableDirectoryPreviewResponseDto> {
   const { data } =
     await printableDirectoryDeliveriesInternalApiClient.printableDirectoryDeliveryInternalControllerPreview(
-      { deliveryId, locale, tenant_id: tenantId },
+      { deliveryId, locale, tenant_id: tenantId, view: 'list' },
       {
         headers: await getInternalHeaders(tenantId, locale),
         cache: 'no-store',

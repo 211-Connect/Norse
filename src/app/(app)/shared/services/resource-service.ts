@@ -182,7 +182,7 @@ async function fetchAndTransformResourcesBatch(
   tenantId: string,
 ): Promise<Record<string, Resource>> {
   const response = await resourceApiClient.resourceControllerGetResourcesBatch(
-    { locale, tenant_id: tenantId },
+    { locale, tenant_id: tenantId, view: 'list' },
     { ids },
     { headers: await getApiHeaders(tenantId, locale) },
   );
@@ -235,6 +235,7 @@ export async function getResourceByOriginalId(
   return fetchAndTransformResource(originalId, locale, tenantId, true);
 }
 
+/** Many resources, for lists and PDFs: without `serviceArea` (`view=list`, null here). */
 export async function getResources(
   ids: string[],
   locale: string,

@@ -69,13 +69,17 @@ this is where a limit set too low shows.
 | `GET /api/search-pins`, `/api/v2-search` | — | `pins`, `v2search` | |
 | `POST /api/webhook` | `webhook` | no | see "Error alerts" |
 
-**Favorites are cut down before they reach the browser**
+**Lists of resources are cut down before they reach the browser**
 (`shared/utils/listResource.ts`): `loadResources`, `getFavoriteList` and the
-saved list page send only the fields a card, map dot or PDF shows. A new card
-component that needs another field must add it there. Whole records carry
-service area outlines of up to 70 KB each, which made list pages of several MB
-and a 502 on mn.gov (ISS-3181). For the same reason the saved list
-page renders only its first 10 cards on the server.
+saved list page send only the fields a card, map dot or PDF shows; the
+directory previews and `makeGuide` only what their PDF prints. A new card
+component or PDF field must be added there too. Whole records carry service
+area outlines of up to 70 KB each, which made list pages of several MB and a
+502 on mn.gov (ISS-3181). For the same reason the saved list page renders only
+its first 10 cards on the server.
+
+Norse-API leaves the outline out already: every call that loads many resources
+asks for `view=list`. Only the resource page loads whole records.
 
 **Autocomplete and geocoding do not ask Arcjet.** They run while a person
 types, and Arcjet's limit of 60 requests per minute and IP is shared by all
