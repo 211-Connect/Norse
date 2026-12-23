@@ -1,7 +1,12 @@
+import type { RouteDecision } from '@/lib/arcjet-page';
 import { createLogger } from '@/lib/logger';
 import { isValidLocale } from '@/payload/i18n/locales';
 
-import { resolveV2HostTenant, type V2HostConfig } from './v2-host-tenant';
+import {
+  DEFAULT_V2_LOCALE,
+  resolveV2HostTenant,
+  type V2HostConfig,
+} from './v2-host-tenant';
 import {
   buildV2Headers,
   buildV2Url,
@@ -9,6 +14,7 @@ import {
   V2_ROUTE_TIMEOUT_MS,
 } from './v2-request';
 import { recordV2Search } from './v2-telemetry';
+import { ownSearchIdOf, v2VisitorHeaders } from './v2-visitor-headers';
 
 const log = createLogger('v2-search');
 
@@ -18,14 +24,18 @@ export type V2SearchDeps = {
   getApiKey: (tenantId: string) => Promise<string | null | undefined>;
   apiUrl: string | undefined;
   timeoutMs?: number;
-  isDenied: () => Promise<boolean>;
+  decide: () => Promise<RouteDecision>;
 };
 
 export async function handleV2SearchRequest(
-  request: { nextUrl: { searchParams: URLSearchParams } },
+  request: {
+    nextUrl: { searchParams: URLSearchParams };
+    headers?: Pick<Headers, 'get'>;
+  },
   deps: V2SearchDeps,
 ): Promise<Response> {
-  if (await deps.isDenied()) {
+  const { denied, botVerdict } = await deps.decide();
+  if (denied) {
     return Response.json({ error: 'Forbidden' }, { status: 403 });
   }
   const incoming = request.nextUrl.searchParams;
@@ -50,14 +60,30 @@ export async function handleV2SearchRequest(
     return Response.json(failed.body, { status: failed.status });
   }
 
+  const visitor = await v2VisitorHeaders(
+    host.tenantId,
+    incoming.get('locale') || DEFAULT_V2_LOCALE,
+    {
+      searchId: request.headers?.get('x-parent-request-id') ?? undefined,
+      refinementType: request.headers?.get('x-refinement-type') ?? undefined,
+    },
+    botVerdict,
+  );
   const upstream = await deps
     .fetch(buildV2Url(deps.apiUrl, incoming, host.tenantId, host.search), {
-      headers: buildV2Headers(apiKey),
+      headers: { ...buildV2Headers(apiKey), ...visitor },
       cache: 'no-store',
       signal: AbortSignal.timeout(deps.timeoutMs ?? V2_ROUTE_TIMEOUT_MS),
     })
     .catch(() => null);
   const { status, body } = await relayV2Response(upstream);
   recordV2Search(body, incoming, host.search);
-  return Response.json(body, { status });
+  const searchId = upstream ? ownSearchIdOf(upstream.headers) : undefined;
+  return Response.json(body, {
+    status,
+    headers: {
+      'Cache-Control': 'private, no-store',
+      ...(searchId && { 'x-search-id': searchId }),
+    },
+  });
 }
