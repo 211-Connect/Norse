@@ -8,7 +8,7 @@ import { showsSort, textlessSort } from '../utils/sort-options';
 import { useV2Search, useV2Url, v2CallString } from '../v2/use-v2-search';
 import { SortSelect } from './sort-select';
 
-export function ResultsSortV2() {
+export function ResultsSortV2({ asList = false }: { asList?: boolean }) {
   const queryType = useAtomValue(queryTypeAtom);
   const { active: isV2, data } = useV2Search();
   const { params } = useV2Url();
@@ -21,7 +21,7 @@ export function ResultsSortV2() {
   return (
     <>
       {showsSort({ queryType, isV2 }) && (
-        <SortSelect isV2={isV2} textless={textless} />
+        <SortSelect isV2={isV2} textless={textless} asList={asList} />
       )}
     </>
   );

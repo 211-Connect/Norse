@@ -65,7 +65,9 @@ export function ResultsToolbarV2({ tools }: { tools: ReactNode }) {
         <div className={cn('contents', NEXT_STEPS)}>
           <NeedTabsFailedNotice failed={failed === true} />
           <div className="flex min-w-0 [&>div]:flex-none">{matches}</div>
-          <ResultsSortV2 />
+          <div className="contents group-data-[view=expert]/view:hidden">
+            <ResultsSortV2 />
+          </div>
           <ToolbarFilterButton labelled filterOnly />
         </div>
         <div

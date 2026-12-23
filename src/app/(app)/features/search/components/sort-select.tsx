@@ -31,9 +31,11 @@ const SORT_SELECT_CONTENT_ID = 'sort-select-content';
 export function SortSelect({
   isV2 = false,
   textless = null,
+  asList = false,
 }: {
   isV2?: boolean;
   textless?: SortOption | null;
+  asList?: boolean;
 }) {
   const { t } = useTranslation('page-search');
   const router = useRouter();
@@ -65,6 +67,31 @@ export function SortSelect({
     hasCoordinates: hasSearchCoordinates,
     textless,
   }).map((value) => ({ value, label: sortLabel(value, isV2) }));
+
+  if (asList) {
+    return (
+      <fieldset className="flex flex-col gap-1 text-sm">
+        <legend className="mb-1 font-semibold">
+          {t('sort.label', 'Sort by')}
+        </legend>
+        {sortOptions.map((option) => (
+          <label
+            key={option.value}
+            className="flex cursor-pointer items-start gap-2 py-0.5"
+          >
+            <input
+              type="radio"
+              name="sort-list"
+              className="accent-primary mt-0.5 size-4 shrink-0"
+              checked={option.value === currentSort}
+              onChange={() => handleSortChange(option.value)}
+            />
+            {t(`${labelKey}.${option.value}`, option.label)}
+          </label>
+        ))}
+      </fieldset>
+    );
+  }
 
   return (
     <div className="flex items-center gap-2">
