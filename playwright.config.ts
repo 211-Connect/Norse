@@ -312,6 +312,11 @@ export default defineConfig({
       workers: 1,
     },
     {
+      name: 'v2-api-direct',
+      testMatch: ['**/search-v2-api-direct.spec.ts'],
+      workers: 1,
+    },
+    {
       name: 'search-dialog-location',
       testMatch: ['**/search-dialog-location.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },

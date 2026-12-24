@@ -295,7 +295,6 @@ const townCheck = placed(
     const foodBrowse = await listed({
       query: '',
       taxonomy: FOOD_CODE,
-      group_by: 'location',
     });
     const foodSearch = await listed({ query: 'food' });
     const existing = new Set(ids([...foodBrowse, ...foodSearch]));
@@ -347,7 +346,6 @@ const subsetCheck = placed(
       query: '',
       coords: coordsParam(place),
       sort: 'distance',
-      group_by: 'location',
       limit: String(FULL),
     };
     await results(baseUrl, nearby);
@@ -384,12 +382,7 @@ const nearestCheck = placed(
       'location used',
     ).toBe(true);
     const miles = milesFrom(place.coords!);
-    await expectNearestFirst(
-      baseUrl,
-      { ...params, group_by: 'location' },
-      miles,
-      place.label,
-    );
+    await expectNearestFirst(baseUrl, params, miles, place.label);
     expect(
       outOfOrder(leadersOf(body.results).map(miles)),
       `${place.label}: service leaders nearest first`,
@@ -405,7 +398,6 @@ const sortSetCheck = placed(
       search(baseUrl, {
         ...params,
         sort,
-        group_by: 'location',
         limit: String(FULL),
       });
     const area = { query: 'food', region: place.regionId! };
@@ -441,7 +433,6 @@ const areaCheck = placed(
         query: 'food',
         region: place.regionId!,
         sort: 'distance',
-        group_by: 'location',
       },
       await outlineMiles(baseUrl, place.regionId!),
       place.label,

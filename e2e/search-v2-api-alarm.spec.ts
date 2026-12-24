@@ -32,9 +32,13 @@ test.describe('v2 search API alarm', () => {
       const check = checkNamed(broken.check);
       proxy.state.active = null;
       proxy.state.given = broken.given ?? null;
-      await check.run(proxy.url, site);
+      const place = check.places?.(site).find((p) => p.label === broken.place);
+      expect(Boolean(place), 'the place of the break is one of the check').toBe(
+        Boolean(broken.place),
+      );
+      await check.run(proxy.url, site, place);
       proxy.state.active = broken;
-      const failure: unknown = await check.run(proxy.url, site).then(
+      const failure: unknown = await check.run(proxy.url, site, place).then(
         () => null,
         (error) => error,
       );
