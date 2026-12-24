@@ -114,6 +114,7 @@ test.describe('v2 results: walk notes 12-09', () => {
     [1280, 'desktop'],
     [390, 'phone'],
   ] as const) {
+    // A person in danger wants to know what 911 and 988 are for before they call.
     test(`911 and 988 carry one plain line of help on hover and focus (${label})`, async ({
       page,
     }) => {
@@ -127,8 +128,12 @@ test.describe('v2 results: walk notes 12-09', () => {
           /988: call or text if you feel unsafe or in emotional crisis\./,
         ],
       ] as const) {
-        const link = page.getByTestId(`always-on-${number}-link`);
-        const help = page.getByTestId(`always-on-${number}-help`);
+        const link = page
+          .getByTestId(`always-on-${number}-link`)
+          .filter({ visible: true });
+        const help = page
+          .getByTestId(`always-on-${number}-help`)
+          .filter({ visible: true });
         await expect(help).toBeHidden();
         if (width < 768) continue;
         await expect(async () => {

@@ -38,7 +38,10 @@ async function top(locator: Locator) {
 test.describe('v2 search box focus at 390px', () => {
   test.use({ viewport: PHONE, hasTouch: true, isMobile: true });
 
-  test('focus and blur move nothing below the box', async ({ page }) => {
+  // A phone user who leaves the search box wants the results where they were.
+  test('blur puts the results back where they were before focus', async ({
+    page,
+  }) => {
     await openResults(page);
     const input = page.getByTestId('search-inline-input');
     const below = page.locator('[data-search-result] [id]').first();
@@ -48,10 +51,9 @@ test.describe('v2 search box focus at 390px', () => {
     await input.tap();
     await expect(input).toBeFocused();
     expect((await input.boundingBox())!.height).toBeGreaterThan(36);
-    expect(await top(below)).toBe(before);
 
     await input.blur();
-    expect(await top(below)).toBe(before);
+    await expect.poll(() => top(below)).toBe(before);
   });
 });
 

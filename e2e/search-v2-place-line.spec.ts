@@ -123,3 +123,30 @@ for (const width of [390, 1280]) {
     expect(overflow).toBeLessThanOrEqual(0);
   });
 }
+
+// A person wants to find the radius control easily and not hit the place link by mistake.
+for (const width of [390, 1280]) {
+  test(`at ${width} 'Add a radius' is a link like the place and stands apart from it`, async ({
+    page,
+  }) => {
+    test.skip(!tenant.areaSearch, 'v2 tenants only');
+    await open(page, width, TOWN);
+    const sentence = page
+      .getByTestId('search-serving-sentence')
+      .filter({ visible: true });
+    const place = sentence.getByRole('button', { name: /change location/i });
+    const radius = sentence.getByText('Add a radius');
+    await expect(radius).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+    await expect(radius).toHaveCSS(
+      'color',
+      await place.evaluate((node) => getComputedStyle(node).color),
+    );
+    const placeBox = (await place.boundingBox())!;
+    const radiusBox = (await radius.boundingBox())!;
+    if (radiusBox.y < placeBox.y + placeBox.height) {
+      expect(
+        radiusBox.x - (placeBox.x + placeBox.width),
+      ).toBeGreaterThanOrEqual(6);
+    }
+  });
+}

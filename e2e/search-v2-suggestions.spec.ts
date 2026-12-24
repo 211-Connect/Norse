@@ -171,6 +171,7 @@ for (const viewport of [DESKTOP, PHONE]) {
       ).toBeLessThanOrEqual(1);
     });
 
+    // A phone user wants the suggestions below the place line, not over it.
     test('the call buttons sit above the box and the list opens directly below it', async ({
       page,
     }) => {
@@ -192,7 +193,15 @@ for (const viewport of [DESKTOP, PHONE]) {
         expect(callBox.y + callBox.height).toBeLessThanOrEqual(inputBox.y + 1);
       }
       const listBox = await settledBox(list);
-      const gap = listBox.y - (inputBox.y + inputBox.height);
+      const above =
+        page.viewportSize()!.width < 768
+          ? await settledBox(
+              page
+                .getByTestId('search-serving-sentence')
+                .filter({ visible: true }),
+            )
+          : inputBox;
+      const gap = listBox.y - (above.y + above.height);
       expect(gap).toBeGreaterThanOrEqual(0);
       expect(gap).toBeLessThanOrEqual(12);
     });
