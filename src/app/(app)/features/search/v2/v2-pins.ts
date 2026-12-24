@@ -9,6 +9,7 @@ import { keepOneArea } from '../utils/radius';
 
 import { DEFAULT_V2_LOCALE } from './v2-host-tenant';
 import { addGrouping, type GroupingSource } from './v2-grouping';
+import { v2FilterPairs } from './v2-contract';
 import { V2_FORWARD, toApiNames, validV2Value } from './v2-request';
 import { v2CallString } from './v2-seed';
 
@@ -23,35 +24,16 @@ const PAGING_KEYS: readonly string[] = [
   'tabs',
 ];
 
-const PINS_ONLY_KEYS = [
-  'other',
-  'region',
-  'radius_match',
-  'unlocated',
-  'age',
-  'organization_id',
-  'organization_name',
-  'geo_type',
-] as const;
-
-export const PINS_FORWARD: readonly string[] = [
-  ...V2_FORWARD.filter((key) => !PAGING_KEYS.includes(key)),
-  ...PINS_ONLY_KEYS,
-];
-
-const FILTER_ROOT = 'filters';
-
-const rootOf = (key: string) => key.split('[')[0];
+export const PINS_FORWARD: readonly string[] = V2_FORWARD.filter(
+  (key) => !PAGING_KEYS.includes(key),
+);
 
 export function pinsCallString(
   params: Pick<URLSearchParams, 'entries'>,
 ): string {
-  const picked: [string, string][] = [];
+  const picked = v2FilterPairs(params);
   for (const [key, value] of params.entries()) {
-    if (!value.trim()) continue;
-    if (PINS_FORWARD.includes(key) || rootOf(key) === FILTER_ROOT) {
-      picked.push([key, value]);
-    }
+    if (value.trim() && PINS_FORWARD.includes(key)) picked.push([key, value]);
   }
   picked.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
   return new URLSearchParams(picked).toString();
