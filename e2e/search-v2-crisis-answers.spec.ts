@@ -73,6 +73,8 @@ for (const width of [390, 1280]) {
     });
 
     // A person who is not in danger says No and the question goes away, with no emergency card.
+    // Seen 2026-12-24 in the demo, not covered by this text: after 'i feel hopeless' and No, the page asks what
+    // the person needs and says 'No results found matching your search'. Not compared with development.
     test('No removes the danger question and shows no crisis card', async ({
       page,
     }) => {
