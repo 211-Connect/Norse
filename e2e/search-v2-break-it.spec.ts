@@ -40,9 +40,26 @@ test.describe('at 1280px', () => {
   });
 });
 
+async function firstCardId(page: Page) {
+  const card = page.locator('[data-search-result] [id]').first();
+  await expect(card).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+  return card.getAttribute('id');
+}
+
+async function expectFirstPageAt(page: Page, pageNumber: number) {
+  const top = await firstCardId(page);
+  await page.goto(searchUrl(`query=food&page=${pageNumber}&${PLACE}`));
+  await expect
+    .poll(() => firstCardId(page), {
+      message: `page=${pageNumber} shows the top result of page 1`,
+      timeout: SEARCH_NAV_TIMEOUT_MS,
+    })
+    .toBe(top);
+}
+
+// A person who opens a link with a broken page number still gets the best results.
 test('a negative page shows the first page', async ({ page }) => {
-  await page.goto(searchUrl(`query=food&page=-1&${PLACE}`));
-  await expect(page.getByText(/\b1-\d+ of [\d,]+/).first()).toBeVisible();
+  await expectFirstPageAt(page, -1);
 });
 
 test('the crisis card asks no location when a place is set', async ({
@@ -56,11 +73,9 @@ test('the crisis card asks no location when a place is set', async ({
   await expect(page.getByTestId('crisis-add-location')).toHaveCount(0);
 });
 
+// A person who opens an old link to a page that no longer exists still sees results.
 test('a page past the end goes back to the first page', async ({ page }) => {
-  await page.goto(searchUrl(`query=food&page=999&${PLACE}`));
-  await expect(page.getByText(/\b1-\d+ of [\d,]+/).first()).toBeVisible({
-    timeout: SEARCH_NAV_TIMEOUT_MS,
-  });
+  await expectFirstPageAt(page, 999);
 });
 
 test('a second search sent during a slow first one wins', async ({ page }) => {
