@@ -1,4 +1,4 @@
-import type { Locator } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 import {
   closeFilters,
@@ -40,48 +40,55 @@ const LISTS = [
   },
 ];
 
-// A person picking a filter wants as many services as its number said, in every list.
-for (const { name, entry, opened, query, params } of LISTS) {
-  test(`in ${name} a filter leaves as many results as its count`, async ({
-    page,
-  }) => {
-    test.skip(!hasWashingtonV2Data(), 'needs the Washington v2 data');
-    await page.setViewportSize({ width: 1280, height: 900 });
-    await openTextSearch(page, query, params);
-    await expect(page.getByTestId('resource-link').first()).toBeVisible({
-      timeout: SEARCH_NAV_TIMEOUT_MS,
-    });
-    if (entry) await pickFromMatches(page, entry);
-    await expect(page.getByTestId('matches-select')).toContainText(opened, {
-      timeout: SEARCH_NAV_TIMEOUT_MS,
-    });
-    await expect
-      .poll(() => matchesCount(page), { timeout: SEARCH_NAV_TIMEOUT_MS })
-      .toBeGreaterThan(0);
-    const total = await matchesCount(page);
-    await openFilterGroups(page);
-    const options = await (
-      await openFilters(page)
-    )
-      .locator('[role="checkbox"]:enabled')
-      .all();
-    let narrowing: { option: Locator; counted: number } | undefined;
-    for (const option of options) {
-      const countId = await option.getAttribute('aria-describedby');
-      const count = page.locator(`[id="${countId}"] [aria-hidden="true"]`);
-      if (!(await count.isVisible())) continue;
-      const counted = Number((await count.innerText()).replace(/\D/g, ''));
-      if (counted > 0 && counted < total) {
-        narrowing = { option, counted };
-        break;
-      }
+async function pickNarrowingFilter(page: Page) {
+  const total = await matchesCount(page);
+  await openFilterGroups(page);
+  const options = await (
+    await openFilters(page)
+  )
+    .locator('[role="checkbox"]:enabled:not([aria-checked="true"])')
+    .all();
+  let narrowing: { option: Locator; counted: number } | undefined;
+  for (const option of options) {
+    const countId = await option.getAttribute('aria-describedby');
+    const count = page.locator(`[id="${countId}"] [aria-hidden="true"]`);
+    if (!(await count.isVisible())) continue;
+    const counted = Number((await count.innerText()).replace(/\D/g, ''));
+    if (counted > 0 && counted < total) {
+      narrowing = { option, counted };
+      break;
     }
-    expect(narrowing, 'a filter that narrows the list').toBeDefined();
-    const { option, counted } = narrowing!;
-    await option.click();
-    await closeFilters(page);
-    await expect
-      .poll(() => matchesCount(page), { timeout: SEARCH_NAV_TIMEOUT_MS })
-      .toBe(counted);
-  });
+  }
+  expect(narrowing, 'a filter that narrows the list').toBeDefined();
+  const { option, counted } = narrowing!;
+  await option.click();
+  await closeFilters(page);
+  await expect
+    .poll(() => matchesCount(page), { timeout: SEARCH_NAV_TIMEOUT_MS })
+    .toBe(counted);
+}
+
+// A person picking a filter, and then one more, wants as many services as its number said, in every list, on a phone too.
+for (const width of [390, 1280]) {
+  for (const { name, entry, opened, query, params } of LISTS) {
+    test(`at ${width} in ${name} each filter leaves as many results as its count`, async ({
+      page,
+    }) => {
+      test.skip(!hasWashingtonV2Data(), 'needs the Washington v2 data');
+      await page.setViewportSize({ width, height: 900 });
+      await openTextSearch(page, query, params);
+      await expect(page.getByTestId('resource-link').first()).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      if (entry) await pickFromMatches(page, entry);
+      await expect(page.getByTestId('matches-select')).toContainText(opened, {
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await expect
+        .poll(() => matchesCount(page), { timeout: SEARCH_NAV_TIMEOUT_MS })
+        .toBeGreaterThan(0);
+      await pickNarrowingFilter(page);
+      await pickNarrowingFilter(page);
+    });
+  }
 }

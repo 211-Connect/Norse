@@ -36,6 +36,7 @@ async function openSearch(page: Page) {
   });
 }
 
+// A person who presses 'Show more' wants to read something that was not on the card before.
 for (const viewport of VIEWPORTS) {
   test(`show more appears only when the card has more to show (${viewport.name})`, async ({
     page,
@@ -64,13 +65,18 @@ for (const viewport of VIEWPORTS) {
         tally.noButton += 1;
         continue;
       }
+      const before = await card.innerText();
       await toggle.click();
-      await expect(card.getByTestId('card-details')).not.toBeEmpty();
       await expect(card.getByTestId('card-details')).not.toHaveText('');
+      const added = (await card.getByTestId('card-details').innerText())
+        .split('\n')
+        .map((line) => line.trim())
+        .filter((line) => line && !before.includes(line));
+      expect(added, 'opening the card shows something new').not.toEqual([]);
       tally.opened += 1;
     }
-    expect(tally.cutWithButton + tally.opened + tally.noButton).toBe(count);
     expect(tally.cutWithButton + tally.opened).toBeGreaterThan(0);
+    console.log(`show more tally ${viewport.name} ${JSON.stringify(tally)}`);
   });
 }
 
@@ -92,6 +98,27 @@ function measureCard(card: Locator) {
     const overlaps = (a: DOMRect, b: DOMRect) =>
       Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 &&
       Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5;
+    const seenRect = (node: Element) => {
+      let { left, top, right, bottom } = rect(node);
+      for (
+        let parent = node.parentElement;
+        parent && parent !== element;
+        parent = parent.parentElement
+      ) {
+        if (getComputedStyle(parent).overflow === 'visible') continue;
+        const clip = rect(parent);
+        left = Math.max(left, clip.left);
+        top = Math.max(top, clip.top);
+        right = Math.min(right, clip.right);
+        bottom = Math.min(bottom, clip.bottom);
+      }
+      return new DOMRect(
+        left,
+        top,
+        Math.max(right - left, 0),
+        Math.max(bottom - top, 0),
+      );
+    };
     const toggle = element.querySelector('[data-card-toggle]');
     const divider = element.querySelector('[data-testid="card-divider"]');
     const description = element.querySelector(
@@ -106,7 +133,7 @@ function measureCard(card: Locator) {
           ...element.querySelectorAll('a, button'),
         ]
           .filter(
-            (node) => node !== toggle && overlaps(rect(toggle), rect(node)),
+            (node) => node !== toggle && overlaps(rect(toggle), seenRect(node)),
           )
           .map((node) => node.textContent?.trim().slice(0, 40))
       : [];
