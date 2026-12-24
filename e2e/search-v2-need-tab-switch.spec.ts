@@ -60,11 +60,11 @@ test.describe('v2 need tabs: click switches and default tab', () => {
     await expect(selectedTab(page)).toContainText(/Legal/);
   });
 
-  test('F15: one area with no answer inside it opens on All results', async ({
+  test('F15: one area with no answer inside it opens on the Best list', async ({
     page,
   }) => {
     await openTabs(page, 'needs=N-LEG');
-    await expect(selectedTab(page)).toContainText(/All results/);
+    await expect(selectedTab(page)).toContainText(/Best/);
   });
 
   test('F15: picks in 2+ areas open on Matches all needs when it shows', async ({
