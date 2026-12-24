@@ -154,7 +154,6 @@ test.describe('v2 crisis answers', () => {
       };
     }
 
-    // Fault, open: through the site, a crisis search with a slow read can give an error page, because the site stops waiting after 6 seconds and the search needs about as long.
     // A person in danger who scrolls on while the search is struggling still gets an answer with the hotlines, not an error page.
     test('an emergency search answers on every page, with hotlines', async ({
       request,

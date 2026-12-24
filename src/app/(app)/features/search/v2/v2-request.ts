@@ -36,7 +36,7 @@ export const V2_FORWARD = [
 
 const NEED_TAB_KEY = /^(all_results|all_needs|N-[A-Z]{2,4})$/;
 
-export const V2_ROUTE_TIMEOUT_MS = 6000;
+export const V2_ROUTE_TIMEOUT_MS = 8000;
 
 export function v2ParamValue(
   incoming: Pick<URLSearchParams, 'get'>,

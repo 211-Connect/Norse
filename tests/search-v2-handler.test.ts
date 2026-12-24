@@ -68,8 +68,10 @@ const neverResolves = (init: RequestInit | undefined) =>
     });
   });
 
-test('the route timeout is 6 seconds', () => {
-  assert.equal(V2_ROUTE_TIMEOUT_MS, 6000);
+test('the site outwaits an answer that lost one slow read', () => {
+  const API_READ_LIMIT_MS = 5000;
+  const REST_OF_THE_ANSWER_MS = 2500;
+  assert.ok(V2_ROUTE_TIMEOUT_MS >= API_READ_LIMIT_MS + REST_OF_THE_ANSWER_MS);
 });
 
 test('denied by the bot check: 403, no config read and no upstream call', async () => {

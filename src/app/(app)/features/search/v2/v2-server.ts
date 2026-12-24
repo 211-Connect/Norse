@@ -6,12 +6,15 @@ import { createLogger } from '@/lib/logger';
 import type { AreaSettingsSource } from '../utils/area-settings';
 import type { GroupingSource } from './v2-grouping';
 import { v2BodyOf, type V2Response } from './v2-contract';
-import { buildV2Headers, buildV2Url, withLocale } from './v2-request';
+import {
+  buildV2Headers,
+  buildV2Url,
+  V2_ROUTE_TIMEOUT_MS,
+  withLocale,
+} from './v2-request';
 import { recordV2Search, type V2SearchSettings } from './v2-telemetry';
 
 const log = createLogger('v2-server');
-
-const TIMEOUT_MS = 6000;
 
 export async function fetchV2Server(
   incoming: Pick<URLSearchParams, 'get' | 'entries'>,
@@ -29,7 +32,7 @@ export async function fetchV2Server(
       {
         headers: buildV2Headers(await getTenantApiKey(tenantId)),
         cache: 'no-store',
-        signal: AbortSignal.timeout(TIMEOUT_MS),
+        signal: AbortSignal.timeout(V2_ROUTE_TIMEOUT_MS),
       },
     );
     if (!res.ok) {
