@@ -702,6 +702,7 @@ export type V2Place = {
   regionId?: string;
   zip?: string;
   coords?: [longitude: number, latitude: number];
+  localCardsFirst?: number;
 };
 
 export type V2ApiSite = {
@@ -740,11 +741,13 @@ const TOPPENISH = place('Toppenish', 'small town on the Yakama reservation', {
   town: 'Toppenish',
   regionId: 'place:5371960',
   coords: [-120.3087, 46.3774],
+  localCardsFirst: 1,
 });
 const COLVILLE = place('Colville', 'rural north-east county seat', {
   town: 'Colville',
   regionId: 'place:5314170',
   coords: [-117.9055, 48.5466],
+  localCardsFirst: 3,
 });
 
 const NAPERVILLE = place('Naperville', 'biggest city in the county', {
