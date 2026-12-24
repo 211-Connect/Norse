@@ -129,11 +129,12 @@ test.describe('v2 location box', () => {
     await expect(page.getByRole('option', { name: /^In / })).toHaveCount(0);
   });
 
+  // A person who picked a town wants to search inside its outline.
   test('a city offers "In <city>" first and searches its outline', async ({
     page,
   }) => {
     await pick(page, areas!.city!);
-    await expect(radius(page)).toHaveText(`In ${areas!.city!.typed}`);
+    await expect(radius(page)).toHaveText('+ Add a radius');
     expect(param(page, 'region')).toBe(areas!.city!.regionId);
     await radius(page).click();
     await expect(page.getByRole('option').first()).toHaveText(

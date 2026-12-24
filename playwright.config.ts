@@ -258,6 +258,51 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      name: 'v2-disability-filter',
+      testMatch: ['**/search-v2-disability-filter.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-find-location',
+      testMatch: ['**/search-v2-find-location.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-provider-sort',
+      testMatch: ['**/search-v2-provider-sort.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-expert-view',
+      testMatch: ['**/search-v2-expert-view.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-best-all',
+      testMatch: ['**/search-v2-best-all.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-list-filter-counts',
+      testMatch: ['**/search-v2-list-filter-counts.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-taxonomy-last-page',
+      testMatch: ['**/search-v2-taxonomy-last-page.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-organization-line',
+      testMatch: ['**/search-v2-organization-line.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-blank-search',
+      testMatch: ['**/search-v2-blank-search.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       name: 'v2-api',
       testMatch: ['**/search-v2-api.spec.ts'],
     },
