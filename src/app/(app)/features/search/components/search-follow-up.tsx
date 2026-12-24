@@ -54,7 +54,7 @@ import {
   refineQuestionOf,
   styleOf,
   useAnswerBack,
-  useCrisisTextCheck,
+  useDangerTextCheck,
   useNeedLabels,
   useV2Navigate,
   useV2Search,
@@ -565,7 +565,7 @@ function useClippedInert() {
 }
 
 export function useFollowUpSafety() {
-  const checkCrisis = useCrisisTextCheck();
+  const asksDanger = useDangerTextCheck();
   const urlQuery = useRef<string | null>(null);
   urlQuery.current = useSearchParams()?.get('query') ?? null;
   return async (
@@ -575,9 +575,9 @@ export function useFollowUpSafety() {
     const mayKeep = followUpSafety(seen, false).crisis !== null;
     if (!mayKeep) return followUpSafety(seen, true);
     const queryAtSubmit = urlQuery.current;
-    const isCrisis = await checkCrisis(text);
+    const newTextAsksDanger = await asksDanger(text);
     if (urlQuery.current !== queryAtSubmit) return null;
-    return followUpSafety(seen, isCrisis);
+    return followUpSafety(seen, newTextAsksDanger);
   };
 }
 

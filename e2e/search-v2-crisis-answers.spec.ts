@@ -164,5 +164,36 @@ for (const width of [390, 1280]) {
         'no Best list in a crisis',
       ).not.toContainEqual(expect.stringMatching(BEST));
     });
+
+    // A person who said No and then writes something new that sounds unsafe is asked again.
+    test('after a No, a new text with a softer danger sign brings the danger question back', async ({
+      page,
+    }) => {
+      await openTextSearch(page, 'I feel unsafe');
+      await expect(firstResult(page)).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await waitForPageStabilized(page);
+      await prompt(page).getByRole('button', { name: 'No' }).click();
+      await expect(prompt(page)).toHaveCount(0, {
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await waitForPageStabilized(page);
+      const question = page
+        .getByTestId('search-refine-question')
+        .filter({ visible: true });
+      const toggle = question.getByTestId('refine-toggle');
+      await expect(toggle).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      if ((await toggle.getAttribute('aria-expanded')) === 'false')
+        await toggle.click();
+      await question.getByTestId('show-more-options').click();
+      const ownWords = question.getByTestId('other-box');
+      await ownWords.fill('I feel unsafe at home');
+      await ownWords.press('Enter');
+      await expect(prompt(page), 'the danger question is back').toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      expect(new URL(page.url()).searchParams.get('crisis')).toBeNull();
+    });
   });
 }

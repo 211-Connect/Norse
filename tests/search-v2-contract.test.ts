@@ -29,7 +29,7 @@ import {
   pinsToTop,
   otherChanges,
   followUpSafety,
-  newTextIsCrisis,
+  newTextAsksDanger,
   optionDescription,
   nextV2Params,
   withKeptAnswers,
@@ -528,7 +528,7 @@ test('follow-up text after a seen popup keeps the popup answer unless the new te
   );
 });
 
-test('newTextIsCrisis: only a popup-level emergency on the new text alone counts; a failed check counts as crisis', async () => {
+test('newTextAsksDanger: any danger question on the new text alone counts, strong or soft; a failed check counts too', async () => {
   const body = (questions: unknown[]) =>
     ({
       search: { hits: { hits: [] } },
@@ -547,20 +547,38 @@ test('newTextIsCrisis: only a popup-level emergency on the new text alone counts
   };
   const soft = { ...popup, placement: 'with_results' };
   assert.equal(
-    await newTextIsCrisis('he has a gun', answer(body([popup]))),
+    await newTextAsksDanger('he has a gun', answer(body([popup]))),
     true,
   );
   assert.equal(calls[0], 'query=he+has+a+gun');
   assert.equal(
-    await newTextIsCrisis('I also dont have a car', answer(body([]))),
+    await newTextAsksDanger('I also dont have a car', answer(body([]))),
     false,
   );
-  assert.equal(await newTextIsCrisis('help', answer(body([soft]))), false);
+  assert.equal(await newTextAsksDanger('help', answer(body([soft]))), true);
   assert.equal(
-    await newTextIsCrisis('x', async () => {
+    await newTextAsksDanger('x', async () => {
       throw new Error('503');
     }),
     true,
+  );
+});
+
+test('follow-up text with a danger sign asks again after a No, and keeps a Yes', () => {
+  assert.deepStrictEqual(
+    followUpSafety({ crisis: 'no', urgency: 'U-1' }, true),
+    { crisis: null, urgency: null },
+  );
+  assert.deepStrictEqual(
+    followUpSafety({ crisis: 'yes', urgency: null }, true),
+    { crisis: 'yes', urgency: null },
+  );
+  assert.deepStrictEqual(
+    followUpSafety(
+      { crisis: 'yes', urgency: null, foreignUrgency: true },
+      true,
+    ),
+    { crisis: null, urgency: null },
   );
 });
 
