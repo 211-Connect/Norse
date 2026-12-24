@@ -72,7 +72,6 @@ for (const width of [390, 1280]) {
       );
     });
 
-    // Fault, open: a tap on Yes or No right after the page appears, before it is ready, does nothing (seen on a development server).
     // A person who is not in danger says No and the question goes away, with no emergency card.
     test('No removes the danger question and shows no crisis card', async ({
       page,

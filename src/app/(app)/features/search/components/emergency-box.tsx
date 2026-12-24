@@ -101,7 +101,12 @@ export function HotlineNumbers({
 
 export type EmergencyPrompt = {
   title: string;
-  actions: { label: string; testId: string; onClick: () => void }[];
+  actions: {
+    label: string;
+    testId: string;
+    params: URLSearchParams;
+    onClick: () => void;
+  }[];
 };
 
 export function EmergencyBox({
@@ -161,19 +166,35 @@ export function EmergencyBox({
           className={cn(slim ? 'flex gap-2' : 'grid grid-cols-2 gap-2')}
         >
           {prompt.actions.map((action) => (
-            <Button
-              variant="outline"
+            <form
               key={action.testId}
-              type="button"
-              className={cn(
-                'h-auto min-w-0 rounded-md border-0 bg-gray-100 px-3 py-2 text-base whitespace-normal shadow-none hover:bg-gray-200',
-                slim ? 'min-h-11' : 'min-h-12',
-              )}
-              data-testid={action.testId}
-              onClick={action.onClick}
+              method="get"
+              className="contents"
+              onSubmit={(event) => {
+                event.preventDefault();
+                action.onClick();
+              }}
             >
-              {action.label}
-            </Button>
+              {[...action.params].map(([name, value], index) => (
+                <input
+                  key={`${name}-${index}`}
+                  type="hidden"
+                  name={name}
+                  value={value}
+                />
+              ))}
+              <Button
+                variant="outline"
+                type="submit"
+                className={cn(
+                  'h-auto min-w-0 rounded-md border-0 bg-gray-100 px-3 py-2 text-base whitespace-normal shadow-none hover:bg-gray-200',
+                  slim ? 'min-h-11' : 'min-h-12',
+                )}
+                data-testid={action.testId}
+              >
+                {action.label}
+              </Button>
+            </form>
           ))}
         </div>
       </section>
