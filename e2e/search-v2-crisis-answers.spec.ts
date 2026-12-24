@@ -223,6 +223,27 @@ for (const width of [390, 1280]) {
       expect(new URL(page.url()).searchParams.get('crisis')).toBeNull();
     });
 
+    test.describe('before the page script runs', () => {
+      test.use({ javaScriptEnabled: false });
+
+      // A person in trouble who taps Yes or No on a slow phone, before the page is ready, gets their answer taken.
+      for (const [name, testId, answer] of [
+        ['No', 'crisis-okay', /[?&]crisis=no(&|$)/],
+        ['Yes', 'crisis-yes-now', /[?&]crisis=yes(&|$)/],
+      ] as const) {
+        test(`an early tap on ${name} is not lost`, async ({ page }) => {
+          await openTextSearch(page, 'I feel unsafe');
+          await page
+            .getByTestId(testId)
+            .filter({ visible: true })
+            .click({ timeout: SEARCH_NAV_TIMEOUT_MS });
+          await expect(page).toHaveURL(answer, {
+            timeout: SEARCH_NAV_TIMEOUT_MS,
+          });
+        });
+      }
+    });
+
     // An old saved link from the first version of the site still opens on services and help numbers, not on an empty page.
     test('an old link with ai_scenario shows the crisis card and the results', async ({
       page,
