@@ -10,7 +10,7 @@ import {
   waitForMapPinsLoaded,
   waitForSearchResultsSettled,
 } from './helpers';
-import { UI_SHELL_TIMEOUT_MS } from './timeouts';
+import { SEARCH_NAV_TIMEOUT_MS, UI_SHELL_TIMEOUT_MS } from './timeouts';
 import { cutList, listedIds } from './v2-api/list-answer';
 
 /**
@@ -23,8 +23,9 @@ const VIEWPORTS = [
   { width: 1280, height: 900 },
   { width: 390, height: 844 },
 ];
-const PAGE_SIZE = 25;
+const PAGE_SIZE = 100;
 const TARGET_PAGE = 3;
+const BROAD_TEXT = 'health';
 const MIN_PIN_SPACING_PX = 14;
 const MAP_EDGE_PX = 60;
 const PERSON = [-122.3599, 47.6405];
@@ -36,10 +37,10 @@ type Pin = {
   lng: number;
 };
 
-function searchUrl(): string {
+function searchUrl(query = 'food'): string {
   const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
   const url = new URL(`${LOCALE}/search`, base);
-  url.searchParams.set('query', 'food');
+  url.searchParams.set('query', query);
   url.searchParams.set('query_type', 'text');
   url.searchParams.set('location', '2453 1st Ave W');
   url.searchParams.set('coords', PERSON.join());
@@ -70,9 +71,12 @@ async function showMap(page: Page) {
   await page.waitForTimeout(1500);
 }
 
-async function openResults(page: Page) {
-  await page.goto(searchUrl(), { waitUntil: 'domcontentloaded' });
+async function openResults(page: Page, href = searchUrl()) {
+  await page.goto(href, { waitUntil: 'domcontentloaded' });
   await waitForSearchResultsSettled(page);
+  await expect(cards(page).first()).toBeAttached({
+    timeout: SEARCH_NAV_TIMEOUT_MS,
+  });
   const loaded = await cardIds(page);
   await showMap(page);
   return loaded;
@@ -88,9 +92,9 @@ function trackPageRequests(page: Page) {
   return asked;
 }
 
-async function searchPage(page: Page, number: number) {
+async function searchPage(page: Page, href: string, number: number) {
   const url = new URL('/api/v2-search', baseURL);
-  url.search = new URL(searchUrl()).search;
+  url.search = new URL(href).search;
   url.searchParams.set('limit', String(PAGE_SIZE));
   url.searchParams.set('locale', 'en');
   url.searchParams.set('include_pins', 'true');
@@ -100,9 +104,9 @@ async function searchPage(page: Page, number: number) {
   return { hitIds, pins: body.pins as Pin[] };
 }
 
-async function openResultsWithTarget(page: Page) {
-  const loaded = await openResults(page);
-  return { loaded, ...(await searchPage(page, TARGET_PAGE)) };
+async function openResultsWithTarget(page: Page, href: string, number: number) {
+  const loaded = await openResults(page, href);
+  return { loaded, ...(await searchPage(page, href, number)) };
 }
 
 const mercatorY = (lat: number) =>
@@ -179,11 +183,18 @@ for (const viewport of VIEWPORTS.slice(0, 1)) {
     test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
     test.use({ viewport });
 
+    // A person who taps a pin far down the list wants its card, with every
+    // result above it still in the list.
     test('loads the list through the result and scrolls to it, without paging', async ({
       page,
     }) => {
       const asked = trackPageRequests(page);
-      const { loaded, hitIds, pins } = await openResultsWithTarget(page);
+      const { loaded, hitIds, pins } = await openResultsWithTarget(
+        page,
+        searchUrl(BROAD_TEXT),
+        TARGET_PAGE,
+      );
+      await expect(page.getByTestId('resource-link')).toHaveCount(PAGE_SIZE);
       const target = await placeOfTarget(page, hitIds, pins);
       expect(loaded).not.toContain(target.id);
 
@@ -275,7 +286,7 @@ test.describe('a tap on a phone pin at 390px', () => {
   test('opens a popup on the map, and Back from See more keeps the view', async ({
     page,
   }) => {
-    const { pins } = await openResultsWithTarget(page);
+    const { pins } = await openResultsWithTarget(page, searchUrl(), 1);
     await expect(cards(page).first()).toBeAttached();
     const loaded = await cardIds(page);
     const target = await placeOfTarget(page, loaded, pins);
