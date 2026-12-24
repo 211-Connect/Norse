@@ -209,9 +209,11 @@ for (const width of [390, 1280]) {
         .filter({ visible: true });
       const toggle = question.getByTestId('refine-toggle');
       await expect(toggle).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
-      if ((await toggle.getAttribute('aria-expanded')) === 'false')
-        await toggle.click();
-      await question.getByTestId('show-more-options').click();
+      const showMore = question.getByTestId('show-more-options');
+      await expect(async () => {
+        if (!(await showMore.isVisible())) await toggle.click();
+        await showMore.click({ timeout: 2000 });
+      }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
       const ownWords = question.getByTestId('other-box');
       await ownWords.fill('I feel unsafe at home');
       await ownWords.press('Enter');

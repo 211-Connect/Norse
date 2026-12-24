@@ -168,13 +168,24 @@ test('every phone link on the results page is a well-formed tel: link', async ({
   }
 });
 
-test('a reloaded answered search says which need each card helps with', async ({
+// A person who opens a saved answered search sees the need by its name, not by an internal code.
+test('a reloaded answered search names the answered need in Matches, never its code', async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(searchUrl(`query=food&needs=N-FOD-01&${PLACE}`));
-  await expect(page.getByTestId('matched-needs').first()).toBeVisible({
+  const matches = page.locator('[data-testid="matches-select"]:visible');
+  await expect(matches).toContainText(/Food\s*·\s*\d+/, {
     timeout: SEARCH_NAV_TIMEOUT_MS,
   });
+  await matches.getByRole('combobox').click();
+  await expect(
+    page.getByRole('option', { name: /^All results/ }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('option', { name: /^Food \(\d+\)/ }),
+  ).toBeVisible();
+  await expect(page.getByText('N-FOD-01')).toHaveCount(0);
 });
 
 test('share still gives a link when the short link service fails', async ({
@@ -193,15 +204,41 @@ test('share still gives a link when the short link service fails', async ({
   );
 });
 
-test('card actions share one row on a phone', async ({ page }) => {
+// A person on a phone can read and tap every button of a card without sideways scroll.
+test('card actions stack in at most two readable rows on a phone', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(searchUrl(`query=food&${PLACE}`));
-  const call = page.getByRole('link', { name: /^Call Food/ }).first();
-  const directions = page.getByRole('link', { name: /directions/i }).first();
+  const card = page.locator('[data-search-result]:visible').first();
+  const call = card.getByRole('link', { name: /^Call\b/ });
   await expect(call).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
-  expect((await directions.boundingBox())?.y).toBe(
-    (await call.boundingBox())?.y,
-  );
+  const actionLinks = card
+    .getByRole('link')
+    .filter({ hasText: /^\s*(Call|Website|Directions|See more)(\s|$)/ });
+  await expect(async () => {
+    expect(await actionLinks.count()).toBeGreaterThanOrEqual(3);
+  }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
+  const boxes: { x: number; y: number; width: number; height: number }[] = [];
+  for (const link of await actionLinks.all()) {
+    await expect(link).toBeVisible();
+    const box = await link.boundingBox();
+    expect(box, 'an action link has no layout box').not.toBeNull();
+    boxes.push(box!);
+  }
+  expect(
+    new Set(boxes.map((box) => Math.round(box.y))).size,
+  ).toBeLessThanOrEqual(2);
+  for (const box of boxes) {
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(390);
+    expect(box.height).toBeGreaterThanOrEqual(24);
+  }
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
 });
 
 // A person who opens a broken link wants to see no false radius.
@@ -232,7 +269,10 @@ test.describe('on a phone', () => {
       searchUrl('query=food&location=Spokane&coords=-117.426,47.6588'),
     );
     await expect(async () => {
-      await page.getByRole('button', { name: /change location/i }).click();
+      const change = page.getByRole('button', { name: /change location/i });
+      if (!(await change.isVisible()))
+        await page.getByTestId('search-inline-input').tap({ timeout: 2000 });
+      await change.click({ timeout: 2000 });
       await expect(page.getByTestId('autocomplete-option').first()).toBeVisible(
         {
           timeout: 3000,

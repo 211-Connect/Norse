@@ -49,7 +49,11 @@ const radius = (page: Page) => page.locator('#distance-select-trigger');
 async function openLocationBox(page: Page) {
   const quick = { timeout: KEYBOARD_UI_STABILITY_MS };
   await expect(async () => {
-    if (!(await field(page).isVisible())) await openButton(page).click(quick);
+    if (!(await field(page).isVisible())) {
+      if (!(await openButton(page).isVisible()))
+        await page.getByTestId('search-inline-input').click(quick);
+      await openButton(page).click(quick);
+    }
     await field(page).focus(quick);
     await expect(field(page)).toBeFocused(quick);
   }).toPass({ timeout: UI_SHELL_TIMEOUT_MS });
@@ -144,6 +148,7 @@ test.describe('v2 location box', () => {
     );
   });
 
+  // A person on a phone who picks a long street address can still use the page without sideways scroll.
   test('a long address does not widen a phone page', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await pick(page, areas!.address);
