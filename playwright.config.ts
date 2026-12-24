@@ -283,6 +283,11 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      name: 'v2-taxonomy-last-page',
+      testMatch: ['**/search-v2-taxonomy-last-page.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       name: 'v2-organization-line',
       testMatch: ['**/search-v2-organization-line.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },
