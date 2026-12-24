@@ -21,10 +21,15 @@ const prompt = (page: Page) =>
 const card = (page: Page) => page.getByTestId('crisis-card');
 const offer = (page: Page) => page.getByTestId('organization-line-only');
 const firstResult = (page: Page) => page.getByTestId('resource-link').first();
-const listsInMenu = async (page: Page) =>
-  (await page.getByTestId('matches-select').getByRole('combobox').count())
-    ? await matchesEntries(page)
+const listsInMenu = async (page: Page) => {
+  await waitForPageStabilized(page);
+  return (await page
+    .getByTestId('matches-select')
+    .getByRole('combobox')
+    .count())
+    ? matchesEntries(page)
     : [];
+};
 
 for (const width of [390, 1280]) {
   test.describe(`at ${width}px`, () => {
@@ -135,6 +140,7 @@ for (const width of [390, 1280]) {
       await expect(firstResult(page)).toBeVisible({
         timeout: SEARCH_NAV_TIMEOUT_MS,
       });
+      await waitForPageStabilized(page);
       await expect(offer(page), "no 'Show only results' offer").toHaveCount(0);
       expect(
         await listsInMenu(page),
@@ -151,6 +157,7 @@ for (const width of [390, 1280]) {
       await expect(firstResult(page)).toBeVisible({
         timeout: SEARCH_NAV_TIMEOUT_MS,
       });
+      await waitForPageStabilized(page);
       await expect(offer(page), "no 'Show only results' offer").toHaveCount(0);
       expect(
         await listsInMenu(page),
