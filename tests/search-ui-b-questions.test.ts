@@ -29,6 +29,12 @@ test('B1: the phone popup holds 911 and 988 as tel: links, one help line each', 
   assert.match(html, /aria-expanded="false"/);
   assert.match(html, /always-on-911-help/);
   assert.match(html, /always-on-988-help/);
+  for (const number of ['911', '988']) {
+    const link = html.match(new RegExp(`<a [^>]*href="tel:${number}"[^>]*>`));
+    const described = link?.[0].match(/aria-describedby="([^"]+)"/)?.[1];
+    assert.ok(described, `the ${number} button names its help text`);
+    assert.ok(html.includes(`id="${described}"`), `${number} help has that id`);
+  }
 });
 
 test('B1: the results panel shows one phone icon; the 911/988 chips show only while the search box has focus', () => {

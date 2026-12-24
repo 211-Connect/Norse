@@ -41,7 +41,7 @@ for (const width of [390, 1280]) {
 }
 
 for (const width of [390, 1280]) {
-  // A person in danger wants to know what 911 and 988 are for before they call.
+  // A person in danger wants to know what 911 and 988 are for before they call, also with a screen reader.
   test(`at ${width} 911, 988 and 211 each carry a description`, async ({
     page,
   }) => {
@@ -77,6 +77,9 @@ for (const width of [390, 1280]) {
       await expect(
         page.getByTestId(`always-on-${number}-help`).filter({ visible: true }),
       ).toHaveText(text);
+      await expect(
+        page.getByTestId(`always-on-${number}-link`).filter({ visible: true }),
+      ).toHaveAccessibleDescription(text);
     }
   });
 }
