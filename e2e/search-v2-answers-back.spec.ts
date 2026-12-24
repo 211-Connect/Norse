@@ -67,7 +67,7 @@ async function answerNext(page: Page, pickFirst: boolean) {
 async function answerAll(page: Page) {
   for (let i = 0; i < MAX_QUESTIONS; i++) {
     if (await answersBox(page).count()) return;
-    await answerNext(page, i === 0);
+    await answerNext(page, false);
   }
 }
 
