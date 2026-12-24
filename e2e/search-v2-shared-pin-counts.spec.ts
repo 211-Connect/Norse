@@ -13,7 +13,7 @@ import { ASYNC_UI_TIMEOUT_MS } from './timeouts';
 import { locatedIds } from './v2-api/list-answer';
 
 /**
- * Lucas's walk path: 'homeless' near Seattle with the need 'A Place to Sleep
+ * The path: 'homeless' near Seattle with the need 'A Place to Sleep
  * Tonight'. Services that share an address must show their count on the map,
  * not a plain circle.
  */
@@ -41,6 +41,7 @@ for (const viewport of VIEWPORTS) {
   test.describe(`shared-address pins on the walk path at ${viewport.name}`, () => {
     test.use({ viewport: { width: viewport.width, height: viewport.height } });
 
+    // A person wants to see how many services share one address.
     test('a shared address shows its count', async ({ page }) => {
       await page.goto(searchUrl());
       await waitForSearchResultsSettled(page);

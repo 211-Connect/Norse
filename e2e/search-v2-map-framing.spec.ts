@@ -282,6 +282,7 @@ for (const viewport of VIEWPORTS) {
       ['of a region', REGION_SEARCH],
     ];
     for (const [name, params] of views) {
+      // A person sees the map appear once; without a place the site asks first and shows no pins.
       test(`the first load ${name} shows one frame`, async ({ page }) => {
         await recordFrames(page);
         if (name === 'without a location' && isLocationRequired()) {
