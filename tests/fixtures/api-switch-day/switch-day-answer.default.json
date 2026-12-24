@@ -74,12 +74,8 @@
           "code": "BD-1800",
           "name": "Food",
           "description": "Food programs",
-          "old_codes": [
-            "BD-180"
-          ],
-          "use_references": [
-            "Meals"
-          ],
+          "old_codes": ["BD-180"],
+          "use_references": ["Meals"],
           "see_also_references": [
             {
               "code": "BD-5000",
@@ -94,9 +90,7 @@
         }
       },
       "facets": {
-        "county": [
-          "Spokane"
-        ]
+        "county": ["Spokane"]
       },
       "attribute_values": {
         "wheelchair": "yes 1"
@@ -108,9 +102,7 @@
       "lat": 47.65,
       "lng": -117.4,
       "distance_miles": 1.5,
-      "matched_needs": [
-        "N-HOU-02"
-      ],
+      "matched_needs": ["N-HOU-02"],
       "group_key": "g1",
       "group_size": 2
     },
@@ -159,12 +151,8 @@
           "code": "BD-1800",
           "name": "Food",
           "description": "Food programs",
-          "old_codes": [
-            "BD-180"
-          ],
-          "use_references": [
-            "Meals"
-          ],
+          "old_codes": ["BD-180"],
+          "use_references": ["Meals"],
           "see_also_references": [
             {
               "code": "BD-5000",
@@ -179,9 +167,7 @@
         }
       },
       "facets": {
-        "county": [
-          "Spokane"
-        ]
+        "county": ["Spokane"]
       },
       "attribute_values": {
         "wheelchair": "yes 2"
@@ -193,9 +179,7 @@
       "lat": 47.65,
       "lng": -117.4,
       "distance_miles": 1.5,
-      "matched_needs": [
-        "N-HOU-02"
-      ],
+      "matched_needs": ["N-HOU-02"],
       "group_key": "g1",
       "folded": true,
       "group_size": 2,
