@@ -90,6 +90,32 @@ for (const width of [390, 1280]) {
       await expect(firstResult(page)).toBeVisible();
     });
 
+    // A person in distress whose words match no service says No and still sees numbers to call, not a page that says nothing was found.
+    test('No on a text that finds no service shows the crisis lines, not "No results found"', async ({
+      page,
+    }) => {
+      await openTextSearch(page, 'i feel hopeless');
+      await expect(prompt(page)).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await waitForPageStabilized(page);
+      await prompt(page).getByRole('button', { name: 'No' }).click();
+      await expect(prompt(page)).toHaveCount(0, {
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await waitForPageStabilized(page);
+      const lines = page.getByTestId('search-hotline');
+      await expect(
+        lines.locator('a[href="tel:988"]'),
+        'the 988 line stands where the list is empty',
+      ).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      await expect(
+        page.getByTestId('no-results-card'),
+        "no 'No results found' card",
+      ).toHaveCount(0);
+      await expect(card(page)).toHaveCount(0);
+    });
+
     // A person who said it was not a crisis is believed: the site tells the search so, in words the search still understands.
     test("'Not a crisis' tells the search crisis=no", async ({ page }) => {
       await openTextSearch(page, 'i want to kill myself');

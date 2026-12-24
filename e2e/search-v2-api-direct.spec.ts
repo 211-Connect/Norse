@@ -360,6 +360,31 @@ test.describe('v2 search API, called directly', () => {
   });
 
   // A caller does not get search engine internals in an answer unless it asks for them.
+  // A person who types the full name of an organization wants its services
+  // first. The bug: a county or town inside the name was read only as the
+  // place, so other organizations came first and no filter was offered.
+  for (const { name, place } of [
+    { name: 'Thurston County Food Bank', place: 'county:53067' },
+    { name: 'Snohomish County Legal Services', place: 'county:53061' },
+  ]) {
+    test(`an organization with its place in its name comes first: ${name}`, async () => {
+      const body = await api.search({ query: name, limit: '10' });
+
+      expect(
+        body.location?.typed.filter((typed) => typed.used).map(({ id }) => id),
+        'the place that the search uses',
+      ).toEqual([place]);
+      expect(
+        body.results.slice(0, 3).map((hit) => hit.organization_name),
+        'organizations of the first three results',
+      ).toEqual([name, name, name]);
+      expect(
+        (body.notices ?? []).find((n) => n.code === 'organization_named'),
+        'the organization that the answer offers as a filter',
+      ).toMatchObject({ organization_name: name });
+    });
+  }
+
   test('the answer holds debug only with debug=true', async () => {
     const params = { query: 'food', limit: '5' };
 
