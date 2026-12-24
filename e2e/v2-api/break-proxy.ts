@@ -546,6 +546,27 @@ export const BREAKS: Break[] = [
     }),
   },
   {
+    name: 'service listed twice',
+    check: NEAREST,
+    assertion: 'services listed twice',
+    apply: when(isPage, (hits) => {
+      if (hits[0])
+        hits.splice(1, 0, { ...hits[0], id: `second-${hits[0].id}` });
+    }),
+  },
+  {
+    name: 'folded row with no service',
+    check: NEAREST,
+    assertion: 'folded rows with no listed service',
+    apply: when(isPage, (hits) => {
+      hits.push({
+        id: `orphan-${hits[0]?.id}`,
+        folded: true,
+        group_key: 'no-service',
+      });
+    }),
+  },
+  {
     name: 'nearest result missing from the pages',
     check: NEAREST,
     assertion: 'first result is the nearest in the full set',

@@ -154,6 +154,18 @@ const hasNotice = (body: V2Body, code: string) =>
 
 const leadersOf = (hits: Hit[]) => hits.filter((hit) => !hit.folded);
 
+const repeats = (values: string[]) => values.length - new Set(values).size;
+
+const groupsOf = (hits: Hit[]) =>
+  hits.flatMap((hit) => (hit.group_key ? [hit.group_key] : []));
+
+const withoutItsService = (hits: Hit[]) => {
+  const listed = new Set(groupsOf(leadersOf(hits)));
+  return ids(
+    hits.filter((hit) => hit.folded && !listed.has(hit.group_key ?? '')),
+  );
+};
+
 const organizationOf = (hit: Hit) => hit.organization_name;
 
 const pointOf = (hit: Hit): LonLat | undefined =>
@@ -235,10 +247,8 @@ async function expectNearestFirst(
   expect(outOfOrder(listed.map(miles)), `${label}: distances in order`).toEqual(
     [],
   );
-  expect(
-    paged.length - new Set(ids(paged)).size,
-    `${label}: repeated results over pages`,
-  ).toBe(0);
+  expect(repeats(ids(paged)), `${label}: repeated results over pages`).toBe(0);
+  expect(repeats(groupsOf(listed)), `${label}: services listed twice`).toBe(0);
   expect(
     miles(listed[0]),
     `${label}: first result is the nearest in the full set`,
@@ -247,6 +257,10 @@ async function expectNearestFirst(
     listed.length,
     `${label}: pages ${PAGES.join(', ')} cover the full set`,
   ).toBe(Math.min(leadersOf(full).length, pageSize * PAGES.length));
+  expect(
+    withoutItsService(paged),
+    `${label}: folded rows with no listed service`,
+  ).toEqual([]);
 }
 
 const placed = (
