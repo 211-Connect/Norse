@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/app/(app)/shared/components/ui/button';
+import { cn } from '@/app/(app)/shared/lib/utils';
 
 import { useLoadedPages } from '../v2/use-loaded-pages';
 import { EndOfBest } from './end-of-best';
@@ -36,7 +37,10 @@ export function LoadMoreResults() {
     <div
       id={LOAD_MORE_ID}
       ref={endRef}
-      className="flex flex-col items-center gap-2 py-2 print:hidden"
+      className={cn(
+        'flex flex-col items-center gap-2 py-2',
+        !failed && 'print:hidden',
+      )}
       data-testid="load-more"
     >
       {failed && (
@@ -47,6 +51,7 @@ export function LoadMoreResults() {
       <Button
         type="button"
         variant="outline"
+        className="print:hidden"
         disabled={loading}
         aria-busy={loading}
         onClick={loadMore}
