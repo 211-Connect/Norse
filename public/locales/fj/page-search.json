@@ -45,5 +45,8 @@
   "map_legend_search_location": "Vanua ni vakasaqaqara",
   "map_legend_other": "Ena dua tale na draunipepa .",
   "map_legend_site": "Na ivurevure ena dua ga na itikotiko (vakalevutaka)",
-  "map_pins_loading": "Vakavodoki tiko na veivanua kecega..."
+  "map_pins_loading": "Vakavodoki tiko na veivanua kecega...",
+  "load_more": "Vakavodoka eso tale",
+  "loading_more": "Vakavodoki tiko…",
+  "load_more_failed": "E sega ni vakavodoki na kena i tuvatuva tale eso."
 }

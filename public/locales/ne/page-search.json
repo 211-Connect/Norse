@@ -45,5 +45,8 @@
   "map_legend_search_location": "खोज स्थान",
   "map_legend_other": "अर्को पृष्ठमा",
   "map_legend_site": "एउटै ठेगानामा स्रोतहरू (जुम इन)",
-  "map_pins_loading": "सबै स्थानहरू लोड गर्दै..."
+  "map_pins_loading": "सबै स्थानहरू लोड गर्दै...",
+  "load_more": "थप लोड गर्नुहोस्",
+  "loading_more": "लोड हुँदैछ…",
+  "load_more_failed": "थप नतिजाहरू लोड भएनन्।"
 }

@@ -76,6 +76,7 @@ import {
   ALL_RESULTS_TAB,
   apiTabHitsOf,
 } from '../v2/v2-contract';
+import { isPartialAnswer } from '../v2/v2-answer-blocks';
 
 type RenderResultsV2Props = {
   cardLayout: SearchCardLayoutConfig;
@@ -420,7 +421,10 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
             )}
           />
         ) : (
-          <NoResultsCard prompt={<ClearFiltersPrompt />} />
+          <NoResultsCard
+            prompt={<ClearFiltersPrompt />}
+            listIncomplete={isPartialAnswer(data)}
+          />
         ))
       )}
       {data?.corrected_query && !isPlaceholderData && (

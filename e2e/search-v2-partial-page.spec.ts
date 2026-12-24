@@ -10,7 +10,7 @@ const PLACE = 'location=Seattle&coords=-122.3321,47.6062';
 const FAILED_LINE = 'More results did not load.';
 const NOTICE = { code: 'partial_results', text: 'Some results are missing.' };
 
-type Answer = { status?: number; partial?: boolean };
+type Answer = { status?: number; partial?: boolean; empty?: boolean };
 
 const cards = (page: Page) => page.locator('[data-search-result] [id]');
 const loadMore = (page: Page) => page.getByTestId('load-more');
@@ -57,10 +57,11 @@ async function stubSearch(
     }
     const pageNumber = Number(params.get('page') ?? '1');
     asked.push(pageNumber);
-    const { status, partial } = answerFor(pageNumber, asked);
+    const { status, partial, empty } = answerFor(pageNumber, asked);
     if (status) return route.fulfill({ status, json: {} });
     const response = await route.fetch();
     const json = await response.json();
+    if (empty) Object.assign(json, { results: [], total_items: 0 });
     if (partial) json.notices = [...(json.notices ?? []), NOTICE];
     return route.fulfill({ response, json });
   });
@@ -109,6 +110,33 @@ for (const viewport of [
         .poll(() => cards(page).count(), { timeout: SEARCH_NAV_TIMEOUT_MS })
         .toBeGreaterThan(shown);
       expect(asked.slice(0, 3)).toEqual([1, 1, 2]);
+    });
+
+    /**
+     * A person who looks for help is not told that there is no help when the
+     * list only failed to load.
+     */
+    test('an incomplete first page with no service does not say "No results"', async ({
+      page,
+    }) => {
+      let whole = false;
+      await stubSearch(page, 'housing', () => ({
+        empty: true,
+        partial: !whole,
+      }));
+      await openSearch(page);
+      await searchFor(page, 'housing');
+
+      await expect(failedLine(page)).toHaveText(FAILED_LINE, {
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await expect(page.getByTestId('no-results-card')).toHaveCount(0);
+
+      whole = true;
+      await askForMore(page);
+      await expect(page.getByTestId('no-results-card')).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
     });
 
     /**

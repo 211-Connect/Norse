@@ -45,5 +45,8 @@
   "map_legend_search_location": "Wahi huli",
   "map_legend_other": "Ma kekahi ʻaoʻao ʻē aʻe",
   "map_legend_site": "Nā kumuwaiwai ma kahi helu wahi hoʻokahi (hoʻonui)",
-  "map_pins_loading": "Ke hoʻouka nei i nā wahi āpau…"
+  "map_pins_loading": "Ke hoʻouka nei i nā wahi āpau…",
+  "load_more": "Hoʻouka hou aku",
+  "loading_more": "Ke hoʻouka nei…",
+  "load_more_failed": "ʻAʻole i hoʻouka ʻia nā hopena hou aʻe."
 }

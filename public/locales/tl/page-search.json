@@ -45,5 +45,8 @@
   "map_legend_search_location": "Lokasyon ng paghahanap",
   "map_legend_other": "Sa ibang pahina",
   "map_legend_site": "Mga mapagkukunan sa isang address (zoom in)",
-  "map_pins_loading": "Nilo-load ang lahat ng lokasyon…"
+  "map_pins_loading": "Nilo-load ang lahat ng lokasyon…",
+  "load_more": "Mag-load pa",
+  "loading_more": "Nilo-load…",
+  "load_more_failed": "Hindi na-load ang iba pang resulta."
 }

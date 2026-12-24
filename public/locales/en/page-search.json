@@ -40,6 +40,9 @@
   "fold_hide": "Hide",
   "fold_miles": "{{miles}} mi",
   "map_pins_loading": "Loading all locations…",
+  "load_more": "Load more",
+  "loading_more": "Loading…",
+  "load_more_failed": "More results did not load.",
   "no_results": {
     "try_clearing": "Try clearing filters to show more results",
     "title": "No results found matching your search",

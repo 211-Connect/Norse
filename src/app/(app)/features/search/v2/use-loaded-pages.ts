@@ -5,6 +5,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -35,6 +36,7 @@ export type LoadedPages = {
   extraResults: ResultType[];
   extraHits: V2Hit[];
   hasMore: boolean;
+  partial: boolean;
   loading: boolean;
   failed: boolean;
   loadMore: () => void;
@@ -47,6 +49,7 @@ export const NO_LOADED_PAGES: LoadedPages = {
   extraResults: [],
   extraHits: [],
   hasMore: false,
+  partial: false,
   loading: false,
   failed: false,
   loadMore: () => undefined,
@@ -117,6 +120,14 @@ export function useLoadMorePages(input: {
       })
     : null;
 
+  const drops = useRef(0);
+  useEffect(() => {
+    if (!partial) return;
+    drops.current += 1;
+    REMEMBERED.delete(key);
+    setState({ key, pages: NO_PAGES });
+  }, [partial, key]);
+
   const settle = useCallback(
     (change: Partial<LoadStatus>) =>
       setStatuses((prev) => withStatus(prev, key, change)),
@@ -126,6 +137,7 @@ export function useLoadMorePages(input: {
   const appendThrough = useCallback(
     async (target: number) => {
       if (!enabled || !limit) return false;
+      const dropsBefore = drops.current;
       const entry = REMEMBERED.get(key);
       const shown = state.key === key ? state.pages : [];
       const loaded = shown.length
@@ -156,6 +168,7 @@ export function useLoadMorePages(input: {
           return { page, results: parsed.results, hits: view.search.hits.hits };
         },
       });
+      if (drops.current !== dropsBefore) return false;
       if (answer.pages.length > loaded.length) {
         remember(key, answer.pages);
         setState({ key, pages: answer.pages });
@@ -205,8 +218,6 @@ export function useLoadMorePages(input: {
 
   const loadMore = useCallback(() => {
     if (partial) {
-      REMEMBERED.delete(key);
-      setState({ key, pages: NO_PAGES });
       settle({ failed: false });
       reload();
       return;
@@ -225,6 +236,7 @@ export function useLoadMorePages(input: {
     pages,
     extraResults,
     extraHits,
+    partial,
     ...loadStateOf({
       partial,
       reloading,
