@@ -54,7 +54,7 @@ import {
   facetsOfTab,
   facetsToFilters,
   v2BodyOf,
-  newTextIsCrisis,
+  newTextAsksDanger,
   answerChanges,
   answeredNeedQuestionOf,
   crisisAnswerOf,
@@ -149,11 +149,11 @@ export async function fetchV2(
   return body;
 }
 
-export function useCrisisTextCheck() {
+export function useDangerTextCheck() {
   const { tenantId } = useAppConfig();
   const locale = useV2Locale();
   return (text: string) =>
-    newTextIsCrisis(text, (callString) =>
+    newTextAsksDanger(text, (callString) =>
       fetchV2(tenantId, callString, 1, locale),
     );
 }

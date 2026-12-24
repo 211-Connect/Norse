@@ -164,5 +164,95 @@ for (const width of [390, 1280]) {
         'no Best list in a crisis',
       ).not.toContainEqual(expect.stringMatching(BEST));
     });
+
+    // A person who said No and then writes something new that sounds unsafe is asked again.
+    test('after a No, a new text with a softer danger sign brings the danger question back', async ({
+      page,
+    }) => {
+      await openTextSearch(page, 'I feel unsafe');
+      await expect(firstResult(page)).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await waitForPageStabilized(page);
+      await prompt(page).getByRole('button', { name: 'No' }).click();
+      await expect(prompt(page)).toHaveCount(0, {
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await waitForPageStabilized(page);
+      const question = page
+        .getByTestId('search-refine-question')
+        .filter({ visible: true });
+      const toggle = question.getByTestId('refine-toggle');
+      await expect(toggle).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      if ((await toggle.getAttribute('aria-expanded')) === 'false')
+        await toggle.click();
+      await question.getByTestId('show-more-options').click();
+      const ownWords = question.getByTestId('other-box');
+      await ownWords.fill('I feel unsafe at home');
+      await ownWords.press('Enter');
+      await expect(prompt(page), 'the danger question is back').toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      expect(new URL(page.url()).searchParams.get('crisis')).toBeNull();
+    });
+
+    // An old saved link from the first version of the site still opens on services and help numbers, not on an empty page.
+    test('an old link with ai_scenario shows the crisis card and the results', async ({
+      page,
+    }) => {
+      await openTextSearch(page, 'i want to kill myself', {
+        ...SEATTLE,
+        ai_scenario: 'clarify_low_info',
+      });
+      await expect(card(page)).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      await expect(firstResult(page)).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+    });
+
+    // A person who answers Yes on a map link sees the help numbers, and the map does not cover them.
+    test('Yes on a map link shows 911 and 988, not the map', async ({
+      page,
+    }) => {
+      await openTextSearch(page, 'I feel unsafe', { ...SEATTLE, view: 'map' });
+      await expect(prompt(page)).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await expect(firstResult(page)).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await waitForPageStabilized(page);
+      await prompt(page).getByRole('button', { name: 'Yes' }).click();
+      await expect(card(page)).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      await waitForPageStabilized(page);
+      await expect(page.getByTestId('crisis-call-911')).toBeVisible();
+      await expect(page.getByTestId('crisis-call-988')).toBeVisible();
+      await expect(page.getByTestId('map-search-bar')).toHaveCount(0);
+    });
+
+    // A person who opens a shared map link in a crisis sees the help numbers first; on a phone the map would cover them.
+    test('a map link shows the crisis card until the person says it is not a crisis', async ({
+      page,
+    }) => {
+      await openTextSearch(page, 'i want to kill myself', {
+        ...SEATTLE,
+        view: 'map',
+      });
+      await expect(card(page)).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      await expect(page.getByTestId('emergency-phone')).toBeVisible();
+      await expect(firstResult(page)).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await expect(page.getByTestId('results-view-toggle')).toBeHidden();
+      await waitForPageStabilized(page);
+      await card(page).getByTestId('crisis-not-crisis').click();
+      await expect(card(page)).toHaveCount(0, {
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await expect(page.getByTestId('map-search-bar')).toBeVisible({
+        visible: width < 768,
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+    });
   });
 }

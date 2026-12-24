@@ -962,24 +962,25 @@ export function followUpSafety(
     urgency: string | null;
     foreignUrgency?: boolean;
   },
-  newTextIsCrisis: boolean,
+  newTextAsksDanger: boolean,
 ): Pick<V2Changes, 'crisis' | 'urgency'> {
   const { crisis, urgency } = seen;
   const sawPopup =
     !seen.foreignUrgency && (Boolean(urgency) || Boolean(crisis));
-  if (newTextIsCrisis || !sawPopup) return { crisis: null, urgency: null };
+  const asksAgain = newTextAsksDanger && crisis !== 'yes';
+  if (asksAgain || !sawPopup) return { crisis: null, urgency: null };
   return { crisis, urgency };
 }
 
-export async function newTextIsCrisis(
+export async function newTextAsksDanger(
   text: string,
   search: (callString: string) => Promise<V2Response>,
 ): Promise<boolean> {
   try {
-    const q = emergencyQuestionOf(
-      await search(new URLSearchParams({ query: text }).toString()),
+    const answer = await search(
+      new URLSearchParams({ query: text }).toString(),
     );
-    return Boolean(q) && !isSoftEmergency(q);
+    return Boolean(emergencyQuestionOf(answer));
   } catch {
     return true;
   }

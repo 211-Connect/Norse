@@ -46,7 +46,7 @@ const FilterPanelV2Emergency = dynamic(() =>
 
 type FilterPanelProps = {
   legacyAiClarifyState?: LegacyAiClarifyState;
-  onLegacyAiClarifyAction: () => void;
+  onLegacyAiClarifyAction?: () => void;
   searchIntent?: SearchIntent;
   refine?: ReactNode;
   toolbar?: boolean;

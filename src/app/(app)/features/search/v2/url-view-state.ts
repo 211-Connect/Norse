@@ -14,6 +14,18 @@ export function cardFromParams(params: Reader): string | null {
   return id && CARD_ID.test(id) ? id : null;
 }
 
+export const isMapShown = ({
+  view,
+  hasResults,
+  wide,
+  crisisShown,
+}: {
+  view: 'list' | 'map';
+  hasResults: boolean;
+  wide: boolean;
+  crisisShown: boolean;
+}): boolean => view === 'map' && hasResults && (wide || !crisisShown);
+
 type ViewState = { view?: 'list' | 'map'; card?: string | null };
 
 export function urlWithViewState(search: string, state: ViewState): string {
