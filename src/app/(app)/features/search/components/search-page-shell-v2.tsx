@@ -67,12 +67,12 @@ export function SearchPageShellV2({
   const { results } = useSearchResults();
   const hasFilterColumn = useHasFilterColumn();
   const view = useViewMode();
-  const { asked: dangerAsked } = useCrisis();
+  const crisisShown = useCrisis().view !== 'none';
   const mapChosen = isMapShown({
     view: useAtomValue(resultsViewAtom),
     hasResults: results.length > 0,
     wide,
-    dangerAsked,
+    crisisShown,
   });
 
   const phoneMap = mapChosen && !wide;
@@ -153,7 +153,7 @@ export function SearchPageShellV2({
             className={mapChosen ? 'md:w-1/2' : 'max-md:hidden md:w-1/2'}
           />
         )}
-        {!dangerAsked && <ResultsViewToggle />}
+        {!crisisShown && <ResultsViewToggle />}
       </div>
     </div>
   );

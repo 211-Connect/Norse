@@ -18,13 +18,13 @@ export const isMapShown = ({
   view,
   hasResults,
   wide,
-  dangerAsked,
+  crisisShown,
 }: {
   view: 'list' | 'map';
   hasResults: boolean;
   wide: boolean;
-  dangerAsked: boolean;
-}): boolean => view === 'map' && hasResults && (wide || !dangerAsked);
+  crisisShown: boolean;
+}): boolean => view === 'map' && hasResults && (wide || !crisisShown);
 
 type ViewState = { view?: 'list' | 'map'; card?: string | null };
 

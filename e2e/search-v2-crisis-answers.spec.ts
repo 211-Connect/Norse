@@ -210,6 +210,26 @@ for (const width of [390, 1280]) {
       });
     });
 
+    // A person who answers Yes on a map link sees the help numbers, and the map does not cover them.
+    test('Yes on a map link shows 911 and 988, not the map', async ({
+      page,
+    }) => {
+      await openTextSearch(page, 'I feel unsafe', { ...SEATTLE, view: 'map' });
+      await expect(prompt(page)).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await expect(firstResult(page)).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await waitForPageStabilized(page);
+      await prompt(page).getByRole('button', { name: 'Yes' }).click();
+      await expect(card(page)).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      await waitForPageStabilized(page);
+      await expect(page.getByTestId('crisis-call-911')).toBeVisible();
+      await expect(page.getByTestId('crisis-call-988')).toBeVisible();
+      await expect(page.getByTestId('map-search-bar')).toHaveCount(0);
+    });
+
     // A person who opens a shared map link in a crisis sees the help numbers first; on a phone the map would cover them.
     test('a map link shows the crisis card until the person says it is not a crisis', async ({
       page,
