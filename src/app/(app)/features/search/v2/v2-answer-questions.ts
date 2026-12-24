@@ -15,7 +15,8 @@ const keyKindOf = (
   { kind, about }: V2AnswerQuestion,
   { weakMatch, urgencyInUse }: AnswerState,
 ): string => {
-  if (kind === 'urgency') return urgencyInUse ? 'urgency_confirm' : 'urgency_ask';
+  if (kind === 'urgency')
+    return urgencyInUse ? 'urgency_confirm' : 'urgency_ask';
   if (kind !== 'narrow') return kind;
   if (about) return 'area';
   return weakMatch ? 'no_match' : 'start';
