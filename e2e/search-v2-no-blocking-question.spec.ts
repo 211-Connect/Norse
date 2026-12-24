@@ -79,6 +79,9 @@ for (const width of [390, 1280]) {
           question.kind === 'narrow' && question.level === 2,
       );
       await page.goto(url.href);
+      if (tenant.key === 'WA') {
+        expect(needQuestion, 'the answer has the need question').toBeTruthy();
+      }
       test.skip(
         !needQuestion,
         'the API marks no need question before results for this search',

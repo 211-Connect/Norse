@@ -68,16 +68,20 @@ test.describe('v2 crisis answers', () => {
   });
 
   // A person in crisis who sorts the list by name or distance still finds the crisis services at the top, once each.
+  // Fault, open: for a crisis text, the sort by name, organization or distance swaps one of the top crisis services (a 988 chat) for another one.
   for (const [name, search] of [
     ['a crisis text', { query: 'suicide crisis' }],
     ['a danger answer with no text', { urgency: 'U-0' }],
   ] as const) {
-    test(`crisis services lead every sort order for ${name}`, async ({
-      request,
-    }) => {
-      const pinned = pinsOf(await siteSearch(request, search));
-      expect(pinned.length, 'crisis services in the answer').toBeGreaterThan(0);
-      for (const sort of ['relevance', 'name', 'organization', 'distance']) {
+    for (const sort of ['relevance', 'name', 'organization', 'distance']) {
+      test(`crisis services lead the ${sort} sort for ${name}`, async ({
+        request,
+      }) => {
+        const usual = await siteSearch(request, search);
+        const pinned = pinsOf(usual);
+        expect(pinned.length, 'crisis services in the answer').toBeGreaterThan(
+          0,
+        );
         const first = await siteSearch(request, { ...search, sort });
         const second = await siteSearch(request, {
           ...search,
@@ -89,6 +93,11 @@ test.describe('v2 crisis answers', () => {
           ids.slice(0, pinned.length),
           `crisis services lead page 1 sorted by ${sort}`,
         ).toEqual(pinned);
+        if (sort !== 'relevance') {
+          expect(ids, `the ${sort} sort changes the order`).not.toEqual(
+            usual.results.map((hit) => hit.id),
+          );
+        }
         expect(
           second.results.length,
           `page 2 sorted by ${sort}`,
@@ -97,11 +106,12 @@ test.describe('v2 crisis answers', () => {
           second.results.filter((hit) => ids.includes(hit.id)),
           `services that page 2 sorted by ${sort} repeats`,
         ).toEqual([]);
-      }
-    });
+      });
+    }
   }
 
   test.describe('when a read is too slow', () => {
+    test.describe.configure({ mode: 'default' });
     const apiUrl = process.env.E2E_API_URL;
     const slowReadFile = process.env.E2E_SLOW_READ_FILE;
     const tenantId = V2_API_SITES.find((site) => site.key === 'WA')!.tenantId;
@@ -145,6 +155,7 @@ test.describe('v2 crisis answers', () => {
       };
     }
 
+    // Fault, open: through the site, a crisis search with a slow read can give an error page, because the site stops waiting after 6 seconds and the search needs about as long.
     // A person in danger who scrolls on while the search is struggling still gets an answer with the hotlines, not an error page.
     test('an emergency search answers on every page, with hotlines', async ({
       request,
