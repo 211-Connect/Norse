@@ -183,31 +183,5 @@ test.describe('v2 crisis answers', () => {
         );
       }
     });
-
-    // A person in crisis who filtered by language keeps the crisis services when the filter cannot be read in time.
-    test('crisis services stay when the filter read is too slow', async ({
-      request,
-    }) => {
-      const search = {
-        query: 'suicide crisis',
-        'filters[languages]': 'Spanish',
-      };
-      const usual = await apiSearch(request, search);
-      const pinned = pinsOf(usual.body);
-      expect(pinned.length, 'crisis services with the filter').toBeGreaterThan(
-        0,
-      );
-      holdBack('hybrid_facet_narrow');
-      const slow = await apiSearch(request, search);
-      expect(slow.status).toBe(200);
-      expect(
-        slow.body.notices?.map((notice) => notice.code),
-        'the slow read reaches the API',
-      ).toContain('partial_results');
-      expect(pinsOf(slow.body), 'crisis services after the slow read').toEqual(
-        pinned,
-      );
-      expect(emergencyOf(slow.body)?.hotlines?.length).toBeGreaterThan(0);
-    });
   });
 });

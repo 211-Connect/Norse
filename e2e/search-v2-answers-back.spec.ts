@@ -142,6 +142,9 @@ for (const viewport of [DESKTOP, PHONE]) {
       await expect(
         page.locator(`[data-question="${firstId}"]`).filter({ visible: true }),
       ).toHaveCount(0, { timeout: SEARCH_NAV_TIMEOUT_MS });
+      await expect(page).toHaveURL(/transport/, {
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
       await page.goBack();
       await expect(question(page)).toHaveAttribute('data-question', firstId!, {
         timeout: SEARCH_NAV_TIMEOUT_MS,
