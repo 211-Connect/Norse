@@ -21,6 +21,8 @@ const WAIT = { timeout: SEARCH_NAV_TIMEOUT_MS };
 const late = (state: 'on' | 'off') =>
   execFileSync('python3', ['-I', lateSwitch!, state]);
 
+test.describe.configure({ mode: 'serial' });
+
 test.afterEach(() => {
   if (lateSwitch) late('off');
 });

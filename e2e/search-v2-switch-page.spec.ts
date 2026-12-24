@@ -107,6 +107,7 @@ for (const width of [390, 1280]) {
       asked.map((url) => url.searchParams.get('query')).filter(Boolean),
       'the later services come from a search with no text',
     ).toEqual([]);
+    expect(asked.length).toBeGreaterThan(0);
   });
 }
 
@@ -227,15 +228,14 @@ test('a new place after a refused town shows the new place', async ({
   await expect(undo).toBeHidden(WAIT);
 
   await pickPlace(page, 'Tacoma');
-  await expect(cards(page).first()).toBeVisible(WAIT);
-  await expect(
-    page.getByTestId('typed-town-line'),
-    'the refused town does not come back',
-  ).toBeHidden();
   await expect(page.locator('[data-search-result]').first()).toContainText(
     /Tacoma|Pierce|Lakewood|Fife/,
     WAIT,
   );
+  await expect(
+    page.getByTestId('typed-town-line'),
+    'the refused town does not come back',
+  ).toBeHidden();
 });
 
 // A person reading the All list who changes the place wants to stay on All.
@@ -280,6 +280,7 @@ test('a filter nothing matches also hides the named organization', async ({
 test('a disability filter picked in the panel is applied', async ({ page }) => {
   await openTextSearch(page, 'food');
   await expect(cards(page).first()).toBeVisible(WAIT);
+  const total = await matchesCount(page);
   await openFilterGroups(page);
   const panel = await openFilters(page);
   const option = panel
@@ -293,6 +294,7 @@ test('a disability filter picked in the panel is applied', async ({ page }) => {
     ).replace(/\D/g, ''),
   );
   expect(counted).toBeGreaterThan(0);
+  expect(counted).toBeLessThan(total);
   await option.click();
   await closeFilters(page);
   await expect(page).toHaveURL(/disabilities_/, WAIT);
@@ -324,6 +326,6 @@ test('tabs that failed say so and leave the list whole', async ({ page }) => {
     page.getByTestId('need-tabs-failed'),
     "the page says 'Some tabs could not load'",
   ).toContainText('Some tabs could not load', WAIT);
-  await expect(cards(page).first()).toBeVisible();
+  await expect.poll(() => cards(page).count(), WAIT).toBeGreaterThan(1);
   await expect(page.getByText('More results did not load.')).toHaveCount(0);
 });
