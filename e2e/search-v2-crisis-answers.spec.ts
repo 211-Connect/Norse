@@ -21,6 +21,17 @@ const prompt = (page: Page) =>
 const card = (page: Page) => page.getByTestId('crisis-card');
 const offer = (page: Page) => page.getByTestId('organization-line-only');
 const firstResult = (page: Page) => page.getByTestId('resource-link').first();
+
+async function openBeforeScriptsRun(page: Page, query: string) {
+  let release = () => {};
+  const released = new Promise<void>((resolve) => (release = resolve));
+  await page.route('**/_next/**/*.js*', async (route) => {
+    await released;
+    await route.continue().catch(() => {});
+  });
+  await openTextSearch(page, query, SEATTLE, { waitUntil: 'commit' });
+  return release;
+}
 const listsInMenu = async (page: Page) => {
   await waitForPageStabilized(page);
   return (await page
@@ -88,6 +99,47 @@ for (const width of [390, 1280]) {
       await waitForPageStabilized(page);
       await expect(card(page)).toHaveCount(0);
       await expect(firstResult(page)).toBeVisible();
+    });
+
+    // A person in danger on a slow phone taps Yes the moment they see it, and the tap counts.
+    test('Yes tapped before the page script runs shows 911 and 988', async ({
+      page,
+    }) => {
+      const release = await openBeforeScriptsRun(page, 'I feel unsafe');
+      const yes = prompt(page).getByRole('button', { name: 'Yes' });
+      await yes.click({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      release();
+      await expect(
+        card(page),
+        'the early Yes is followed: the crisis card opens',
+      ).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      await expect(page.getByTestId('crisis-call-911')).toHaveAttribute(
+        'href',
+        'tel:911',
+      );
+      await expect(page.getByTestId('crisis-call-988')).toHaveAttribute(
+        'href',
+        'tel:988',
+      );
+    });
+
+    // A person on a slow phone who is not in danger taps No the moment they see it, and is not asked again.
+    test('No tapped before the page script runs removes the danger question', async ({
+      page,
+    }) => {
+      const release = await openBeforeScriptsRun(page, 'I feel unsafe');
+      const no = prompt(page).getByRole('button', { name: 'No' });
+      await no.click({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      release();
+      await expect(
+        page,
+        'the early No is followed: the answer is in the address',
+      ).toHaveURL(/[?&]crisis=no/, { timeout: SEARCH_NAV_TIMEOUT_MS });
+      await expect(firstResult(page)).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await expect(prompt(page)).toHaveCount(0);
+      await expect(card(page)).toHaveCount(0);
     });
 
     // A person who said it was not a crisis is believed: the site tells the search so, in words the search still understands.

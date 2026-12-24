@@ -28,8 +28,12 @@ export function openTextSearch(
   page: Page,
   query: string,
   params: Record<string, string> = SEATTLE,
+  options?: Parameters<Page['goto']>[1],
 ) {
-  return page.goto(v2Url('search', { query, query_type: 'text', ...params }));
+  return page.goto(
+    v2Url('search', { query, query_type: 'text', ...params }),
+    options,
+  );
 }
 
 const matchesTrigger = (page: Page) =>
