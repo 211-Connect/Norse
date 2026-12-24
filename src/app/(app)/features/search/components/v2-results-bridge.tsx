@@ -31,6 +31,7 @@ import {
   type V2Response,
   ALL_RESULTS_TAB,
 } from '../v2/v2-contract';
+import { isPartialAnswer } from '../v2/v2-answer-blocks';
 import { searchResponsePins, v2PinsPageQuery } from '../v2/v2-pins';
 import { v2CallFailed, v2Results } from '../v2/v2-results';
 import { listWithLoaded } from '../v2/loaded-pages';
@@ -95,6 +96,9 @@ export function V2ResultsBridge({
     language: i18n.language,
     firstResults: apiTabFirst ?? v2?.results ?? [],
     tab: apiTabFirst ? (apiTabKey ?? undefined) : undefined,
+    partial: isPartialAnswer(data),
+    reloading: isFetching,
+    reload: () => void refetch(),
   });
 
   const listedResults = useMemo(

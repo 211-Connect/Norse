@@ -87,6 +87,21 @@ export const withStatus = (
   [key]: { ...statusFor(statuses, key), ...change },
 });
 
+export const loadStateOf = ({
+  partial,
+  reloading,
+  next,
+  status,
+}: {
+  partial: boolean;
+  reloading: boolean;
+  next: number | null;
+  status: LoadStatus;
+}): LoadStatus & { hasMore: boolean } =>
+  partial
+    ? { hasMore: true, loading: reloading, failed: !reloading }
+    : { hasMore: next !== null, ...status };
+
 const NO_REMEMBERED: never[] = [];
 
 export const V2_PAGE_FRESH_MS = 60_000;

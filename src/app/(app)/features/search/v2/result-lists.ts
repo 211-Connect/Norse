@@ -7,6 +7,7 @@ import {
   type V2Changes,
   type V2Response,
 } from './v2-contract';
+import { isPartialAnswer } from './v2-answer-blocks';
 import { organizationFilterOf } from './v2-organization-line';
 import { v2CallString } from './v2-seed';
 
@@ -49,11 +50,16 @@ export const openList = ({
     ? null
     : offeredList(data, crisisView);
 
-export const answerOfList = <T extends Pick<V2Response, 'relevance_cutoff'>>(
+export const answerOfList = <
+  T extends Pick<V2Response, 'relevance_cutoff' | 'notices'>,
+>(
   data: T | null | undefined,
   list: ResultList,
   crisisView: CrisisView,
-): T | null => (offeredList(data, crisisView) === list ? (data as T) : null);
+): T | null =>
+  !isPartialAnswer(data) && offeredList(data, crisisView) === list
+    ? (data as T)
+    : null;
 
 export const menuValue = (open: ResultList | null, tab: string) =>
   open && tab === ALL_RESULTS_TAB ? listEntry(open) : tab;

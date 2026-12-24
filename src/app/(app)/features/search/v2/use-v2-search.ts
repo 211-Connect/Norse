@@ -43,6 +43,7 @@ import {
   subscribeUrgencyMarks,
 } from './urgency-marks';
 import { V2_PAGE_FRESH_MS } from './loaded-pages';
+import { isPartialAnswer } from './v2-answer-blocks';
 import { v2ApiPath } from './v2-request';
 import { seededResult } from './v2-seed-result';
 import { needLabelsOf } from './v2-results';
@@ -159,6 +160,15 @@ export function useCrisisTextCheck() {
 
 export const V2_QUERY_RETRIES = 1;
 
+type KeptAnswer = { state: { data?: V2Response; dataUpdatedAt: number } };
+
+const freshMsOf = ({ state }: KeptAnswer) =>
+  isPartialAnswer(state.data) ? 0 : V2_PAGE_FRESH_MS;
+
+const asksOnMount = ({ state }: KeptAnswer) =>
+  !isPartialAnswer(state.data) ||
+  Date.now() - state.dataUpdatedAt >= V2_PAGE_FRESH_MS;
+
 export function v2SearchQueryOptions(input: {
   tenantId: string | undefined;
   locale: string | undefined;
@@ -171,7 +181,8 @@ export function v2SearchQueryOptions(input: {
     queryKey: ['v2-search', tenantId, locale, callString] as const,
     enabled,
     retry: shouldRetryV2,
-    staleTime: V2_PAGE_FRESH_MS,
+    staleTime: freshMsOf,
+    refetchOnMount: asksOnMount,
     refetchOnWindowFocus: false,
     queryFn: ({ signal }: { signal?: AbortSignal }) =>
       fetchV2(tenantId, callString, limit, locale, signal),
