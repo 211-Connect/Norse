@@ -18,6 +18,8 @@ async function openResults(page: Page) {
   const query = new URLSearchParams({
     query: tenant.broadQuery,
     needs: 'N-FOD-01',
+    location: 'Seattle, Washington',
+    coords: '-122.3321,47.6062',
   });
   await page.goto(new URL(`${LOCALE}/search?${query}`, base).href, {
     waitUntil: 'domcontentloaded',
