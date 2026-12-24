@@ -1,11 +1,7 @@
 type KnownFailure = { assertion: string; reason: string };
 
-const ZIP_ALONE_EMPTY =
-  'fix step post-e2e-fixes-sweep, known-failures-1218 row 34: the ZIP alone in the search bar returns no results';
 const ZIP_EMERGENCY =
   'fix step post-e2e-fixes-sweep, known-failures-1218 row 39: the ZIP digits in the search bar raise an emergency question';
-const BAR_VERSUS_BOX =
-  'fix step post-e2e-fixes-sweep, known-failures-1218 row 35: the search bar ignores the typed place, so it differs from the location box';
 const MISSPELLED =
   'fix step post-e2e-fixes-sweep, known-failures-1218 row 36: a misspelled town is neither set nor offered';
 const TOWN_TOO_FEW =
@@ -22,21 +18,9 @@ export const KNOWN_FAILURES: Record<string, KnownFailure> = {
     assertion: 'searches with no blocking question',
     reason: NEED_BESIDE,
   },
-  'WA: a ZIP code alone returns results [99201]': {
-    assertion: 'results for',
-    reason: ZIP_ALONE_EMPTY,
-  },
-  'WA: a typed ZIP asks no emergency question [98101]': {
-    assertion: 'emergency question for',
-    reason: ZIP_EMERGENCY,
-  },
   'WA: a typed ZIP asks no emergency question [food 98101]': {
     assertion: 'emergency question for',
     reason: ZIP_EMERGENCY,
-  },
-  'WA: the search bar and the location box give the same results [98402]': {
-    assertion: 'same results as the location box',
-    reason: BAR_VERSUS_BOX,
   },
   'WA: a misspelled town sets or offers the town [rent payment seattl]': {
     assertion: 'town set or offered for',
