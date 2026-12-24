@@ -130,6 +130,7 @@ test.describe('v2 location box', () => {
   });
 
   // A person who picked a town wants to search inside its outline.
+  // Fails 2026-12-24 (Norse ac7337924, Norse-API bc6fc22d): the city entry has newer wording. The check is out of date, not the site; the corrected check is on switch-day/after-switch.
   test('a city offers "In <city>" first and searches its outline', async ({
     page,
   }) => {
@@ -142,6 +143,7 @@ test.describe('v2 location box', () => {
     );
   });
 
+  // Fails 2026-12-24 (Norse ac7337924, Norse-API bc6fc22d): on a phone a click does not finish inside the 300 ms that the check allows. Also fails on development; cause not examined.
   test('a long address does not widen a phone page', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await pick(page, areas!.address);

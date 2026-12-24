@@ -28,6 +28,7 @@ test.describe('v2 search API alarm', () => {
 
   for (const broken of BREAKS) {
     const title = `${site.key}: ${broken.name} fails ${broken.check}`;
+    // Fails 2026-12-24 (Norse ac7337924, Norse-API bc6fc22d): the cases for "98402" (also on development) and for the organization "Thurston County Food Bank" (not compared) fail for the reasons noted in search-v2-api.spec.ts.
     test(title, async () => {
       const check = checkNamed(broken.check);
       proxy.state.active = null;

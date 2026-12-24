@@ -100,6 +100,7 @@ test.describe('v2 results: walk notes 12-09', () => {
     expect(hits).toEqual([true, true]);
   });
 
+  // Fails 2026-12-24 (Norse ac7337924, Norse-API bc6fc22d): the check cannot click its way back to the first page. Also fails on development; cause not examined.
   test('first page returns from a later page', async ({ page }) => {
     await page.goto(searchUrl(2));
     await waitForSearchResultsSettled(page);

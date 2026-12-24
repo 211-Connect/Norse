@@ -35,6 +35,7 @@ test.describe('Direct resource URL access', () => {
   );
 
   for (const locale of ['en', 'es'] as const) {
+    // Fails 2026-12-24 (Norse ac7337924, Norse-API bc6fc22d): (en and es) no resource page. The local database of the test run is empty, so the resource page answers 404. Also fails on development; not a fault of the site.
     test(`opening a resource URL directly renders that resource (${locale})`, async ({
       page,
     }) => {

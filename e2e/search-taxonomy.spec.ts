@@ -226,6 +226,7 @@ test.describe('Search result navigation feedback', () => {
   // link and finish the progress bar synchronously (before any navigation
   // feedback is visible), instead of keeping it up until the resource page
   // actually renders. See `typography.tsx`'s `isNextLink` branch.
+  // Fails 2026-12-24 (Norse ac7337924, Norse-API bc6fc22d): no resource page after the click. The local database of the test run is empty, so the resource page answers 404. Also fails on development; not a fault of the site.
   test('top loader stays visible from resource title click until the resource page renders', async ({
     page,
   }) => {
