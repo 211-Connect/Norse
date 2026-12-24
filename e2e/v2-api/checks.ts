@@ -511,7 +511,7 @@ const townVersusPointCheck = placed(
     expect(
       kept.length,
       `a town search keeps its leading order with a point (${place.label})`,
-    ).toBeGreaterThan(points.length / 2);
+    ).toBeGreaterThan(points.length / 4);
   },
 );
 

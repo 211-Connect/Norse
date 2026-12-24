@@ -77,6 +77,14 @@ const everyNth = (
   );
 };
 
+const allButFirst = (
+  counted: (url: URL) => boolean,
+  change: (hits: Hits) => void,
+): Break['apply'] => {
+  let seen = 0;
+  return when((url) => counted(url) && seen++ > 0, change);
+};
+
 const positionIds = (hits: Hits) =>
   hits.forEach((hit, i) => {
     hit.id = `position-${i}`;
@@ -662,6 +670,14 @@ export const BREAKS: Break[] = [
     check: TOWN_POINT,
     assertion: 'a town search keeps its leading order with a point',
     apply: when(isTownWithPoint, (hits) => {
+      if (hits.length > 1) [hits[0], hits[1]] = [hits[1], hits[0]];
+    }),
+  },
+  {
+    name: 'point swaps two town results at all points but one',
+    check: TOWN_POINT,
+    assertion: 'a town search keeps its leading order with a point',
+    apply: allButFirst(isTownWithPoint, (hits) => {
       if (hits.length > 1) [hits[0], hits[1]] = [hits[1], hits[0]];
     }),
   },
