@@ -119,8 +119,7 @@ test.describe('v2 results: walk notes 12-09', () => {
       page,
     }) => {
       await page.setViewportSize({ width, height: 800 });
-      await page.goto(searchUrl());
-      await waitForSearchResultsSettled(page);
+      await page.goto(new URL(`${LOCALE}/find`, baseURL).href);
       for (const [number, text] of [
         ['911', /911: police, fire or ambulance, now\./],
         [
@@ -134,6 +133,7 @@ test.describe('v2 results: walk notes 12-09', () => {
         const help = page
           .getByTestId(`always-on-${number}-help`)
           .filter({ visible: true });
+        await expect(link).toBeVisible();
         await expect(help).toBeHidden();
         if (width < 768) continue;
         await expect(async () => {

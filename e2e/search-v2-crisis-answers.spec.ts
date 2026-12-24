@@ -1,0 +1,168 @@
+import type { Page } from '@playwright/test';
+
+import {
+  expect,
+  hasWashingtonV2Data,
+  matchesEntries,
+  openTextSearch,
+  SEATTLE,
+  test,
+  waitForPageStabilized,
+} from './helpers';
+import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
+
+/** What a person in crisis is asked, and what the page leaves out for them. */
+
+const NAMED_ORGANIZATION = 'Northwest Harvest';
+const BEST = /^Best\b/;
+
+const prompt = (page: Page) =>
+  page.getByTestId('crisis-prompt').filter({ visible: true });
+const card = (page: Page) => page.getByTestId('crisis-card');
+const offer = (page: Page) => page.getByTestId('organization-line-only');
+const firstResult = (page: Page) => page.getByTestId('resource-link').first();
+const listsInMenu = async (page: Page) => {
+  await waitForPageStabilized(page);
+  return (await page
+    .getByTestId('matches-select')
+    .getByRole('combobox')
+    .count())
+    ? matchesEntries(page)
+    : [];
+};
+
+for (const width of [390, 1280]) {
+  test.describe(`at ${width}px`, () => {
+    test.beforeEach(async ({ page }) => {
+      test.skip(!hasWashingtonV2Data(), 'needs the Washington v2 data');
+      await page.setViewportSize({ width, height: 900 });
+    });
+
+    // A person who may be in danger gets one question with two plain answers, not a list of choices to read.
+    test('the danger question has only Yes and No, and Yes shows 911 and 988', async ({
+      page,
+    }) => {
+      await openTextSearch(page, 'I feel unsafe');
+      await expect(prompt(page)).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await expect(firstResult(page)).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await expect(
+        prompt(page).getByRole('button'),
+        'the danger question offers exactly two answers',
+      ).toHaveText(['Yes', 'No']);
+      await expect(
+        page.getByRole('button', {
+          name: /^(today|this week|later|planning ahead)$/i,
+        }),
+        'no list of how-soon choices beside the danger question',
+      ).toHaveCount(0);
+      await waitForPageStabilized(page);
+      await prompt(page).getByRole('button', { name: 'Yes' }).click();
+      await expect(card(page)).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      await expect(page.getByTestId('crisis-call-911')).toHaveAttribute(
+        'href',
+        'tel:911',
+      );
+      await expect(page.getByTestId('crisis-call-988')).toHaveAttribute(
+        'href',
+        'tel:988',
+      );
+    });
+
+    // Fault, open: a tap on Yes or No right after the page appears, before it is ready, does nothing (seen on a development server).
+    // A person who is not in danger says No and the question goes away, with no emergency card.
+    test('No removes the danger question and shows no crisis card', async ({
+      page,
+    }) => {
+      await openTextSearch(page, 'I feel unsafe');
+      await expect(firstResult(page)).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await waitForPageStabilized(page);
+      await prompt(page).getByRole('button', { name: 'No' }).click();
+      await expect(prompt(page)).toHaveCount(0, {
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await waitForPageStabilized(page);
+      await expect(card(page)).toHaveCount(0);
+      await expect(firstResult(page)).toBeVisible();
+    });
+
+    // A person who said it was not a crisis is believed: the site tells the search so, in words the search still understands.
+    test("'Not a crisis' tells the search crisis=no", async ({ page }) => {
+      await openTextSearch(page, 'i want to kill myself');
+      await expect(card(page)).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      await expect(firstResult(page)).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await expect(
+        page.getByTestId('search-refine-question').filter({ visible: true }),
+      ).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      const answered = page.waitForResponse(
+        (response) => {
+          const url = new URL(response.url());
+          return (
+            url.pathname.endsWith('/api/v2-search') &&
+            url.searchParams.has('crisis')
+          );
+        },
+        { timeout: SEARCH_NAV_TIMEOUT_MS },
+      );
+      await waitForPageStabilized(page);
+      await card(page).getByTestId('crisis-not-crisis').click();
+      const response = await answered;
+      expect(
+        new URL(response.url()).searchParams.get('crisis'),
+        "the word sent for 'Not a crisis'",
+      ).toBe('no');
+      expect(response.status()).toBe(200);
+      const body = await response.json();
+      expect(
+        (body.notices ?? []).map((notice: { code: string }) => notice.code),
+        'the search knows the word',
+      ).not.toContain('old_parameter');
+    });
+
+    // A person in an emergency who types an organization's name is not sent to sort result lists or to narrow to one organization.
+    test('an ordinary search offers Best and the organization, an emergency offers neither', async ({
+      page,
+    }) => {
+      await openTextSearch(page, NAMED_ORGANIZATION);
+      await expect(offer(page)).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      await expect
+        .poll(() => matchesEntries(page), { timeout: SEARCH_NAV_TIMEOUT_MS })
+        .toContainEqual(expect.stringMatching(BEST));
+
+      await openTextSearch(page, NAMED_ORGANIZATION, {
+        ...SEATTLE,
+        urgency: 'U-0',
+      });
+      await expect(card(page)).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      await expect(firstResult(page)).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await waitForPageStabilized(page);
+      await expect(offer(page), "no 'Show only results' offer").toHaveCount(0);
+      expect(
+        await listsInMenu(page),
+        'no Best list in an emergency',
+      ).not.toContainEqual(expect.stringMatching(BEST));
+    });
+
+    // A person whose words show a crisis gets no result lists to choose between before they answer.
+    test('a crisis text offers no Best list', async ({ page }) => {
+      await openTextSearch(page, 'i want to kill myself');
+      await expect(card(page)).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      await expect(firstResult(page)).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      expect(
+        await listsInMenu(page),
+        'no Best list in a crisis',
+      ).not.toContainEqual(expect.stringMatching(BEST));
+    });
+  });
+}

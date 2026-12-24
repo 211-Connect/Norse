@@ -41,6 +41,7 @@ for (const width of [390, 1280]) {
 }
 
 for (const width of [390, 1280]) {
+  // A person in danger wants to know what 911 and 988 are for before they call.
   test(`at ${width} 911, 988 and 211 each carry a description`, async ({
     page,
   }) => {
@@ -53,10 +54,9 @@ for (const width of [390, 1280]) {
     url.searchParams.set('coords', '-122.3321,47.6062');
     await page.setViewportSize({ width, height: 900 });
     await page.goto(url.href);
-    await page
-      .getByTestId('emergency-phone')
-      .filter({ visible: true })
-      .click({ timeout: SEARCH_NAV_TIMEOUT_MS });
+    const phone = page.getByTestId('emergency-phone').filter({ visible: true });
+    if (width < 768) await phone.click({ timeout: SEARCH_NAV_TIMEOUT_MS });
+    else await phone.hover({ timeout: SEARCH_NAV_TIMEOUT_MS });
     for (const number of ['911', '988', '211']) {
       const link = page
         .getByTestId(`always-on-${number}-link`)
@@ -69,8 +69,14 @@ for (const width of [390, 1280]) {
       const helpBox = (await help.boundingBox())!;
       expect(helpBox.y).toBeGreaterThanOrEqual(linkBox.y + linkBox.height - 1);
     }
-    await expect(
-      page.getByTestId('always-on-211-help').filter({ visible: true }),
-    ).toHaveText(/call center/i);
+    for (const [number, text] of [
+      ['911', /police, fire or ambulance, now\./],
+      ['988', /call or text if you feel unsafe or in emotional crisis\./],
+      ['211', /call center/i],
+    ] as const) {
+      await expect(
+        page.getByTestId(`always-on-${number}-help`).filter({ visible: true }),
+      ).toHaveText(text);
+    }
   });
 }

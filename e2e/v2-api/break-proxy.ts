@@ -12,6 +12,7 @@ export type Break = {
   name: string;
   check: string;
   assertion: string;
+  place?: string;
   given?: (reply: Reply, url: URL) => Reply;
   apply: (reply: Reply, url: URL) => Reply;
 };
@@ -105,8 +106,6 @@ const withoutLastLeader = (hits: Hits) => {
   const last = hits.map((hit) => Boolean(hit.folded)).lastIndexOf(false);
   if (last >= 0) hits.splice(last, 1);
 };
-
-const firstMovedFarAway = (hits: Hits) => movedFarAway(hits.slice(0, 1));
 
 const emergencyAdded: Break['apply'] = (reply) =>
   edit(reply, (body) => {
@@ -431,6 +430,18 @@ export const BREAKS: Break[] = [
   wrongArea('"legal help" returns N-LEG results', 'F'),
   wrongArea('a Spanish query returns food results', 'BD'),
   {
+    name: 'town card in another city',
+    check: TOWN,
+    assertion: 'town results in the top 3 cards',
+    place: 'Colville',
+    apply: when(
+      (url) => param(url, 'query') === 'food in Colville',
+      (hits) => {
+        for (const hit of hits) delete hit.address;
+      },
+    ),
+  },
+  {
     name: 'town ignored',
     check: TOWN,
     assertion: 'town results in the top 10',
@@ -586,7 +597,8 @@ export const BREAKS: Break[] = [
     check: NEAREST,
     assertion: 'service leaders nearest first',
     apply: when(
-      (url) => isDistanceSort(url) && param(url, 'group_by') === null,
+      (url) =>
+        isDistanceSort(url) && !param(url, 'page') && !param(url, 'limit'),
       (hits) => hits.reverse(),
     ),
   },
@@ -613,7 +625,8 @@ export const BREAKS: Break[] = [
     name: 'outline order ignored',
     check: AREA,
     assertion: 'distances in order',
-    apply: when(isPage, firstMovedFarAway),
+    place: 'ZIP 98101',
+    apply: when(isPage, reversedKeepingNoPointLast),
   },
   {
     name: 'town search answers like a point search',

@@ -274,16 +274,42 @@ const placed = (
     run(baseUrl, (place ?? places(site)[0]) as V2Place, site),
 });
 
+// A person who types a town with their need sees local services first, also in a small town with few of them.
+// In small towns a local service can stand below pantries 18 to 39 miles away of about the same relevance, because the
+// guard for very relevant results holds it (seen for the WIC office in 'food in Omak'). New with the switch, kept on purpose.
+// In Toppenish the Yakama Nation food bank in town stands below the Zillah pantry 2 miles away, though the search rates
+// them about equally relevant. Seen on the switch.
 const townCheck = placed(
   'a town in the query returns results in that town',
   (site) => site.towns,
   async (baseUrl, place) => {
     const miles = await outlineMiles(baseUrl, place.regionId!);
     const inTown = (hit: Hit) => miles(hit) === 0;
-    const typed = await hitsFor(baseUrl, {
-      query: `food in ${place.town}`,
-      limit: String(FULL),
-    });
+    const cards = leadersOf(
+      await hitsFor(baseUrl, {
+        query: `food in ${place.town}`,
+        limit: String(FULL),
+      }),
+    );
+    const expectTownCards = (
+      top: number,
+      wanted: number,
+      isLocal: (hit: Hit) => boolean,
+      detail: string,
+    ) =>
+      expect(
+        cards.slice(0, top).filter(isLocal).length,
+        `town results in the top ${top} cards (${detail})`,
+      ).toBeGreaterThanOrEqual(wanted);
+    if (place.localCardsFirst) {
+      expectTownCards(
+        place.localCardsFirst,
+        place.localCardsFirst,
+        (hit) => hit.address?.city === place.town,
+        place.label,
+      );
+      return;
+    }
     const listed = async (params: Record<string, string>) => {
       const body = await search(baseUrl, {
         ...params,
@@ -292,21 +318,19 @@ const townCheck = placed(
       });
       return body.results.filter(inTown);
     };
-    const foodBrowse = await listed({
-      query: '',
-      taxonomy: FOOD_CODE,
-      group_by: 'location',
-    });
+    const foodBrowse = await listed({ query: '', taxonomy: FOOD_CODE });
     const foodSearch = await listed({ query: 'food' });
     const existing = new Set(ids([...foodBrowse, ...foodSearch]));
     expect(
       existing.size,
       `food services that exist in ${place.label}`,
     ).toBeGreaterThan(0);
-    expect(
-      typed.slice(0, TOWN_HITS).filter(inTown).length,
-      `town results in the top ${TOWN_HITS} (${place.label}, ${existing.size} exist)`,
-    ).toBeGreaterThanOrEqual(Math.min(TOWN_WANTED, existing.size));
+    expectTownCards(
+      TOWN_HITS,
+      Math.min(TOWN_WANTED, existing.size),
+      inTown,
+      `${place.label}, ${existing.size} exist`,
+    );
   },
 );
 
@@ -347,7 +371,6 @@ const subsetCheck = placed(
       query: '',
       coords: coordsParam(place),
       sort: 'distance',
-      group_by: 'location',
       limit: String(FULL),
     };
     await results(baseUrl, nearby);
@@ -384,12 +407,7 @@ const nearestCheck = placed(
       'location used',
     ).toBe(true);
     const miles = milesFrom(place.coords!);
-    await expectNearestFirst(
-      baseUrl,
-      { ...params, group_by: 'location' },
-      miles,
-      place.label,
-    );
+    await expectNearestFirst(baseUrl, params, miles, place.label);
     expect(
       outOfOrder(leadersOf(body.results).map(miles)),
       `${place.label}: service leaders nearest first`,
@@ -405,7 +423,6 @@ const sortSetCheck = placed(
       search(baseUrl, {
         ...params,
         sort,
-        group_by: 'location',
         limit: String(FULL),
       });
     const area = { query: 'food', region: place.regionId! };
@@ -441,7 +458,6 @@ const areaCheck = placed(
         query: 'food',
         region: place.regionId!,
         sort: 'distance',
-        group_by: 'location',
       },
       await outlineMiles(baseUrl, place.regionId!),
       place.label,
@@ -626,6 +642,8 @@ const misspelledTownCheck = queried(
   },
 );
 
+// A person who types a full street address wants services in that town.
+// Old fault: some of the first results for '400 Broad St Seattle' are outside Seattle.
 const typedCountyAndStreetCheck = queried(
   'a county or street address typed in the search bar sets that place',
   (site) => site.typedCountyAndStreet,
@@ -715,6 +733,9 @@ const urgencyBesideCheck: V2Check = {
   },
 };
 
+// A person who searches an organization by name wants its own services first.
+// Old fault: with a county in the name (Thurston County Food Bank), the county
+// is read as the place, and other organizations come first.
 const organizationFirstCheck: V2Check = {
   name: 'an organization name puts its own services first',
   run: async (baseUrl) => {
@@ -756,6 +777,8 @@ const notAPlaceCheck = queried(
   },
 );
 
+// A person who types only a ZIP code wants services near it.
+// Old fault: 98402 and 99201 typed in the search bar give no results.
 const zipCheck = placed(
   'a ZIP code alone returns results',
   (site) => site.zips,
@@ -795,6 +818,8 @@ const descriptionCheck: V2Check = {
 const blockingQuestions = (body: V2Body) =>
   questionsIn(body).filter((q) => isEmergency(q) || q.level === BEFORE_RESULTS);
 
+// A person who picks a broad need wants a question before the results.
+// Old fault: 'Phone & Internet', 'Food & Water' and 'Health' ask none before the results.
 const tier1QuestionCheck: V2Check = {
   name: 'a Tier 1 need name asks a blocking question first',
   places: () => TIER1_NEEDS.map((n) => ({ label: n.name })),
