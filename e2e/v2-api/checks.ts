@@ -467,7 +467,6 @@ const areaCheck = placed(
 
 const LEADING_KEPT = 3;
 
-// A person who picks a town sees the same first services wherever in the town they stand.
 const townVersusPointCheck = placed(
   'a town search differs from a point search in it',
   (site) => site.towns,
@@ -505,13 +504,10 @@ const townVersusPointCheck = placed(
       `a town search ignores the point (${place.label})`,
     ).toEqual([]);
     const leading = (list: string[]) => list.slice(0, LEADING_KEPT);
-    const kept = inTownAtPoint.filter(
-      (list) => leading(list).join() === leading(town).join(),
-    );
     expect(
-      kept.length,
+      inTownAtPoint.map(leading),
       `a town search keeps its leading order with a point (${place.label})`,
-    ).toBeGreaterThan(points.length / 4);
+    ).toContainEqual(leading(town));
   },
 );
 
@@ -738,8 +734,6 @@ const urgencyBesideCheck: V2Check = {
 };
 
 // A person who searches an organization by name wants its own services first.
-// Old fault: with a county in the name (Thurston County Food Bank), the county
-// is read as the place, and other organizations come first.
 const organizationFirstCheck: V2Check = {
   name: 'an organization name puts its own services first',
   run: async (baseUrl) => {

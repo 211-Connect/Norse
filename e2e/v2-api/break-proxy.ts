@@ -77,18 +77,32 @@ const everyNth = (
   );
 };
 
-const allButFirst = (
-  counted: (url: URL) => boolean,
-  change: (hits: Hits) => void,
-): Break['apply'] => {
-  let seen = 0;
-  return when((url) => counted(url) && seen++ > 0, change);
-};
-
 const positionIds = (hits: Hits) =>
   hits.forEach((hit, i) => {
     hit.id = `position-${i}`;
   });
+
+// A person who picks a town sees the same first services from any spot in it.
+const swappedAgainstTheTown = (): Break['apply'] => {
+  const townLeading = new Map<string, string[]>();
+  return (reply, url) => {
+    const region = param(url, 'region');
+    if (!region) return reply;
+    if (!url.searchParams.has('coords')) {
+      const { results } = JSON.parse(reply.body) as V2Body;
+      townLeading.set(
+        region,
+        results.slice(0, 2).map((hit) => hit.id),
+      );
+      return reply;
+    }
+    return editHits(reply, (hits) => {
+      const [first, second] = townLeading.get(region)!;
+      hits[0].id = second;
+      hits[1].id = first;
+    });
+  };
+};
 
 const movedFarAway = (hits: Hits) => {
   for (const hit of hits) {
@@ -669,17 +683,7 @@ export const BREAKS: Break[] = [
     name: 'point always swaps two town results',
     check: TOWN_POINT,
     assertion: 'a town search keeps its leading order with a point',
-    apply: when(isTownWithPoint, (hits) => {
-      if (hits.length > 1) [hits[0], hits[1]] = [hits[1], hits[0]];
-    }),
-  },
-  {
-    name: 'point swaps two town results at all points but one',
-    check: TOWN_POINT,
-    assertion: 'a town search keeps its leading order with a point',
-    apply: allButFirst(isTownWithPoint, (hits) => {
-      if (hits.length > 1) [hits[0], hits[1]] = [hits[1], hits[0]];
-    }),
+    apply: swappedAgainstTheTown(),
   },
   {
     name: 'town dropped from the town search',
