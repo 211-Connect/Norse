@@ -8,7 +8,7 @@ import {
   getPersonExtent,
   toPlaceKey,
 } from '../src/app/(app)/shared/components/map/map-shared';
-import type { SearchPin } from '../src/app/(app)/features/search/v2/v2-pins';
+import type { SearchPin } from '../src/app/(app)/features/search/utils/map-pins';
 import { baseURL } from '../playwright.config';
 import {
   expect,
