@@ -188,6 +188,18 @@ than leaving the dialog's Search button spinning. This is the precedent for "a s
 need this (it resolves synchronously from the already-fetched suggestion
 list), but it's useful context if a future queryType needs the same shape.
 
+## Incomplete v2 lists
+
+A list that could not be read whole never ends without a word. Both cases show
+"More results did not load." with "Load more" (`LoadMoreResults`):
+
+- **First page with the notice `partial_results`:** its results show, no further
+  page loads, and the click asks for that page again. The pages then go on from
+  the complete list. A partial answer is stale at once and gives no number to
+  the Matches menu.
+- **A later page that fails** (503, or a page with the same notice): the loaded
+  pages stay, and the click asks for that page again.
+
 ## Organization search
 
 ### Data flow

@@ -36,6 +36,10 @@ type LegacyBlocks = Pick<
 const hasCode = (notices: V2Notice[], code: string) =>
   notices.some((notice) => notice.code === code);
 
+export const isPartialAnswer = (
+  answer: Pick<V2Response, 'notices'> | null | undefined,
+): boolean => hasCode(answer?.notices ?? [], 'partial_results');
+
 const NAME_WITH_STATE = /^(.*), ([A-Z]{2})$/;
 
 const regionOf = ({ id, name, lat, lng }: V2AnswerPlace): V2LocationRegion => {

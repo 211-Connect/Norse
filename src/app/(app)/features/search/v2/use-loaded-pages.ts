@@ -15,6 +15,7 @@ import type { ResultType } from '@/app/(app)/shared/store/results';
 import {
   freshPages,
   loadPagesThrough,
+  loadStateOf,
   nextPageOf,
   statusFor,
   tabPageOf,
@@ -23,6 +24,7 @@ import {
   type LoadStatuses,
 } from './loaded-pages';
 import { v2CallString, v2PageLoadOptions, useV2Locale } from './use-v2-search';
+import { isPartialAnswer } from './v2-answer-blocks';
 import type { V2Hit } from './v2-contract';
 import { v2Results } from './v2-results';
 
@@ -55,6 +57,7 @@ export const LoadedPagesContext = createContext<LoadedPages>(NO_LOADED_PAGES);
 
 export const useLoadedPages = () => useContext(LoadedPagesContext);
 
+const NO_PAGES: LoadedPage[] = [];
 const REMEMBERED = new Map<string, { pages: LoadedPage[]; at: number }>();
 const REMEMBER_LIMIT = 8;
 
@@ -76,8 +79,14 @@ export function useLoadMorePages(input: {
   language: string;
   firstResults: readonly ResultType[];
   tab?: string;
+  partial: boolean;
+  reloading: boolean;
+  reload: () => void;
 }): LoadedPages {
-  const { enabled, params, currentPage, limit, total, tenantId, tab } = input;
+  const { reloading, reload } = input;
+  const partial = input.enabled && input.partial;
+  const enabled = input.enabled && !partial;
+  const { params, currentPage, limit, total, tenantId, tab } = input;
   const locale = useV2Locale();
   const queryClient = useQueryClient();
   const withoutPage = new URLSearchParams(params.toString());
@@ -87,12 +96,12 @@ export function useLoadMorePages(input: {
   const [state, setState] = useState<{ key: string; pages: LoadedPage[] }>(
     () => ({ key, pages: freshPages(REMEMBERED.get(key), Date.now()) }),
   );
-  const pages =
+  const keptPages =
     state.key === key
       ? state.pages
       : freshPages(REMEMBERED.get(key), Date.now());
+  const pages = partial ? NO_PAGES : keptPages;
   const [statuses, setStatuses] = useState<LoadStatuses>({});
-  const { loading, failed } = statusFor(statuses, key);
   const pending = useRef(new Map<string, number>());
   const queue = useRef<{ key: string; tail: Promise<unknown> }>({
     key,
@@ -139,6 +148,7 @@ export function useLoadMorePages(input: {
               limit,
             }),
           );
+          if (isPartialAnswer(data)) throw new Error('partial page');
           const view = tabPageOf(data, tab);
           if (!view) throw new Error('no tab page');
           const parsed = v2Results(view, [], input.language);
@@ -194,9 +204,16 @@ export function useLoadMorePages(input: {
   );
 
   const loadMore = useCallback(() => {
+    if (partial) {
+      REMEMBERED.delete(key);
+      setState({ key, pages: NO_PAGES });
+      settle({ failed: false });
+      reload();
+      return;
+    }
     if (next === null || pending.current.get(key)) return;
     void loadThrough(next);
-  }, [next, key, loadThrough]);
+  }, [partial, reload, settle, next, key, loadThrough]);
 
   const extraResults = useMemo(
     () => pages.flatMap((page) => page.results),
@@ -208,9 +225,12 @@ export function useLoadMorePages(input: {
     pages,
     extraResults,
     extraHits,
-    hasMore: next !== null,
-    loading,
-    failed,
+    ...loadStateOf({
+      partial,
+      reloading,
+      next,
+      status: statusFor(statuses, key),
+    }),
     loadMore,
     loadThrough,
     tab,
