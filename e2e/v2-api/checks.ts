@@ -42,7 +42,7 @@ const PAGES = ['1', '2', '3'];
 const RADIUS_MILES = 10;
 const SMALL_RADIUS = '5';
 const LARGE_RADIUS = '25';
-const TOLERANCE_MILES = 0.05;
+export const TOLERANCE_MILES = 0.05;
 const PARALLEL_SEARCHES = 5;
 const SPREAD_POINTS = 24;
 const SPREAD_DEGREES = 0.01;
@@ -152,12 +152,26 @@ const typedPlaceUsed = (body: V2Body) =>
 const hasNotice = (body: V2Body, code: string) =>
   Boolean(body.notices?.some((notice) => notice.code === code));
 
+const leadersOf = (hits: Hit[]) => hits.filter((hit) => !hit.folded);
+
+const repeats = (values: string[]) => values.length - new Set(values).size;
+
+const groupsOf = (hits: Hit[]) =>
+  hits.flatMap((hit) => (hit.group_key ? [hit.group_key] : []));
+
+const withoutItsService = (hits: Hit[]) => {
+  const listed = new Set(groupsOf(leadersOf(hits)));
+  return ids(
+    hits.filter((hit) => hit.folded && !listed.has(hit.group_key ?? '')),
+  );
+};
+
 const organizationOf = (hit: Hit) => hit.organization_name;
 
 const pointOf = (hit: Hit): LonLat | undefined =>
   hit.lat != null && hit.lng != null ? [hit.lng, hit.lat] : undefined;
 
-const milesFrom = (from: LonLat) => (hit: Hit) => {
+export const milesFrom = (from: LonLat) => (hit: Hit) => {
   const point = pointOf(hit);
   return point ? milesBetween(from, point) : Number.POSITIVE_INFINITY;
 };
@@ -221,29 +235,32 @@ async function expectNearestFirst(
   let pageSize = 0;
   for (const page of PAGES) {
     const body = await search(baseUrl, { ...params, page });
-    if (!pageSize) pageSize = body.results.length;
+    if (!pageSize) pageSize = leadersOf(body.results).length;
     paged.push(...body.results);
   }
-  expect(paged.length, `${label}: paged results`).toBeGreaterThan(0);
+  const listed = leadersOf(paged);
+  expect(listed.length, `${label}: paged results`).toBeGreaterThan(0);
   expect(
-    afterNoPoint(paged),
+    afterNoPoint(listed),
     `${label}: results with no map point are last`,
   ).toEqual([]);
-  expect(outOfOrder(paged.map(miles)), `${label}: distances in order`).toEqual(
+  expect(outOfOrder(listed.map(miles)), `${label}: distances in order`).toEqual(
     [],
   );
+  expect(repeats(ids(paged)), `${label}: repeated results over pages`).toBe(0);
+  expect(repeats(groupsOf(listed)), `${label}: services listed twice`).toBe(0);
   expect(
-    paged.length - new Set(ids(paged)).size,
-    `${label}: repeated results over pages`,
-  ).toBe(0);
-  expect(
-    miles(paged[0]),
+    miles(listed[0]),
     `${label}: first result is the nearest in the full set`,
   ).toBeLessThanOrEqual(Math.min(...full.map(miles)) + TOLERANCE_MILES);
   expect(
-    paged.length,
+    listed.length,
     `${label}: pages ${PAGES.join(', ')} cover the full set`,
-  ).toBe(Math.min(full.length, pageSize * PAGES.length));
+  ).toBe(Math.min(leadersOf(full).length, pageSize * PAGES.length));
+  expect(
+    withoutItsService(paged),
+    `${label}: folded rows with no listed service`,
+  ).toEqual([]);
 }
 
 const placed = (
@@ -350,6 +367,7 @@ const subsetCheck = placed(
   },
 );
 
+// A person who sorts by nearest wants the closest service first, page after page, with none skipped or shown twice.
 const nearestCheck = placed(
   'nearest first from a point, over three pages',
   (site) => site.points,
@@ -372,9 +390,8 @@ const nearestCheck = placed(
       miles,
       place.label,
     );
-    const leaders = body.results.filter((hit) => !hit.folded);
     expect(
-      outOfOrder(leaders.map(miles)),
+      outOfOrder(leadersOf(body.results).map(miles)),
       `${place.label}: service leaders nearest first`,
     ).toEqual([]);
   },
@@ -413,6 +430,7 @@ const sortSetCheck = placed(
   },
 );
 
+// A person who picks an area and sorts by nearest wants services in the area before services outside it.
 const areaCheck = placed(
   'nearest first in an area counts from its outline',
   (site) => site.areas,

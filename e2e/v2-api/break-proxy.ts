@@ -1,7 +1,8 @@
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
-import { siteFetch, type V2Body } from './checks';
+import { milesFrom, siteFetch, TOLERANCE_MILES, type V2Body } from './checks';
+import type { LonLat } from './geo';
 
 type Reply = { status: number; body: string };
 
@@ -49,6 +50,16 @@ const isSearch = (url: URL) => url.pathname === '/api/v2-search';
 const isPage = (url: URL) => isSearch(url) && param(url, 'limit') !== '300';
 const isDistanceSort = (url: URL) => param(url, 'sort') === 'distance';
 
+const withoutNearest: Break['apply'] = (reply, url) =>
+  editHits(reply, (hits) => {
+    if (!hits[0]) return;
+    const miles = milesFrom(
+      param(url, 'coords')!.split(',').map(Number) as LonLat,
+    );
+    const beyond = miles(hits[0]) + 2 * TOLERANCE_MILES;
+    hits.splice(0, hits.length, ...hits.filter((hit) => miles(hit) > beyond));
+  });
+
 const isTownWithPoint = (url: URL) =>
   url.searchParams.has('region') && url.searchParams.has('coords');
 
@@ -90,12 +101,12 @@ const reversedKeepingNoPointLast = (hits: Hits) => {
   hits.sort((a, b) => Number(!hasPoint(a)) - Number(!hasPoint(b)));
 };
 
-const withoutNearest = (hits: Hits) => {
-  const at = (hit?: Hits[number]) => `${hit?.lng},${hit?.lat}`;
-  const nearest = at(hits[0]);
-  const rest = hits.filter((hit) => at(hit) !== nearest);
-  hits.splice(0, hits.length, ...rest);
+const withoutLastLeader = (hits: Hits) => {
+  const last = hits.map((hit) => Boolean(hit.folded)).lastIndexOf(false);
+  if (last >= 0) hits.splice(last, 1);
 };
+
+const firstMovedFarAway = (hits: Hits) => movedFarAway(hits.slice(0, 1));
 
 const emergencyAdded: Break['apply'] = (reply) =>
   edit(reply, (body) => {
@@ -535,10 +546,31 @@ export const BREAKS: Break[] = [
     }),
   },
   {
+    name: 'service listed twice',
+    check: NEAREST,
+    assertion: 'services listed twice',
+    apply: when(isPage, (hits) => {
+      if (hits[0])
+        hits.splice(1, 0, { ...hits[0], id: `second-${hits[0].id}` });
+    }),
+  },
+  {
+    name: 'folded row with no service',
+    check: NEAREST,
+    assertion: 'folded rows with no listed service',
+    apply: when(isPage, (hits) => {
+      hits.push({
+        id: `orphan-${hits[0]?.id}`,
+        folded: true,
+        group_key: 'no-service',
+      });
+    }),
+  },
+  {
     name: 'nearest result missing from the pages',
     check: NEAREST,
     assertion: 'first result is the nearest in the full set',
-    apply: when(isPage, withoutNearest),
+    apply: (reply, url) => (isPage(url) ? withoutNearest(reply, url) : reply),
   },
   {
     name: 'page cut short',
@@ -546,7 +578,7 @@ export const BREAKS: Break[] = [
     assertion: 'cover the full set',
     apply: when(
       (url) => isPage(url) && param(url, 'page') === '2',
-      (hits) => hits.splice(-1),
+      withoutLastLeader,
     ),
   },
   {
@@ -581,7 +613,7 @@ export const BREAKS: Break[] = [
     name: 'outline order ignored',
     check: AREA,
     assertion: 'distances in order',
-    apply: when(isPage, reversedKeepingNoPointLast),
+    apply: when(isPage, firstMovedFarAway),
   },
   {
     name: 'town search answers like a point search',
