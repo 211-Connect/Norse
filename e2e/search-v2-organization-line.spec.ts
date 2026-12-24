@@ -1,5 +1,5 @@
 import { getCurrentTenant } from './fixtures/tenants';
-import { expect, openTextSearch, test } from './helpers';
+import { expect, openTextSearch, SEATTLE, test } from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 /** A text that names an organization offers only that organization. */
@@ -38,5 +38,29 @@ for (const width of [390, 1280]) {
     await expect(page).not.toHaveURL(/organization_name=/, {
       timeout: SEARCH_NAV_TIMEOUT_MS,
     });
+  });
+}
+
+// A person who shares or types an organization's name loosely still gets its services.
+for (const written of [
+  `${ORGANIZATION}'s`,
+  `${ORGANIZATION}s`,
+  `${ORGANIZATION.replace(' ', '-')}.`,
+]) {
+  test(`the organization filter reads '${written}' as the organization`, async ({
+    page,
+  }) => {
+    test.skip(!tenant.areaSearch, 'v2 tenants only');
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await openTextSearch(page, 'food', {
+      ...SEATTLE,
+      organization_name: written,
+    });
+    const titles = page.getByTestId('resource-link');
+    await expect(async () => {
+      const names = await titles.allTextContents();
+      expect(names.length).toBeGreaterThan(0);
+      for (const name of names) expect(name).toMatch(NAMED);
+    }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
   });
 }
