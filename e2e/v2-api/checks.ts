@@ -731,6 +731,9 @@ const urgencyBesideCheck: V2Check = {
   },
 };
 
+// A person who searches an organization by name wants its own services first.
+// Old fault: with a county in the name (Thurston County Food Bank), the county
+// is read as the place, and other organizations come first.
 const organizationFirstCheck: V2Check = {
   name: 'an organization name puts its own services first',
   run: async (baseUrl) => {
