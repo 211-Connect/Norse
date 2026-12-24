@@ -195,8 +195,9 @@ A list that could not be read whole never ends without a word. Both cases show
 
 - **First page with the notice `partial_results`:** its results show, no further
   page loads, and the click asks for that page again. The pages then go on from
-  the complete list. A partial answer is stale at once and gives no number to
-  the Matches menu.
+  the complete list. A partial answer is stale at once, and the Matches menu
+  keeps no number from it once the person opens the other list. Extra pages
+  loaded before it leave the list: two lists are never mixed.
 - **A later page that fails** (503, or a page with the same notice): the loaded
   pages stay, and the click asks for that page again.
 

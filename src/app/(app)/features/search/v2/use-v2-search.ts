@@ -166,6 +166,7 @@ const freshMsOf = ({ state }: KeptAnswer) =>
   isPartialAnswer(state.data) ? 0 : V2_PAGE_FRESH_MS;
 
 const asksOnMount = ({ state }: KeptAnswer) =>
+  !isPartialAnswer(state.data) ||
   Date.now() - state.dataUpdatedAt >= V2_PAGE_FRESH_MS;
 
 export function v2SearchQueryOptions(input: {
