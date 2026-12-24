@@ -63,6 +63,24 @@ test.describe('v2 results toolbar at 390px', () => {
     ).toBeVisible();
   });
 
+  // A person tapping with a thumb wants the button to take a tap a little off its middle.
+  test('the Sort and filter button takes a tap 22 px above and below its middle', async ({
+    page,
+  }) => {
+    await openResults(page);
+    await filterButton(page).scrollIntoViewIfNeeded();
+    const box = (await filterButton(page).boundingBox())!;
+    const misses = await filterButton(page).evaluate(
+      (button, { x, y }) =>
+        [-21.5, 21.5].filter(
+          (offset) =>
+            !button.contains(document.elementFromPoint(x, y + offset)),
+        ),
+      { x: box.x + box.width / 2, y: box.y + box.height / 2 },
+    );
+    expect(misses, 'the button has a 44 px tap area').toEqual([]);
+  });
+
   test('Filter opens the filter panel', async ({ page }) => {
     await openResults(page);
     await filterButton(page).click();
