@@ -38,6 +38,7 @@ const namedErrors = (body: DirectBody) =>
 const lettersOf = (name: unknown) =>
   String(name)
     .toLowerCase()
+    .replace(/\band\b/g, '')
     .replace(/[^a-z]/g, '');
 
 test.describe('v2 search API, called directly', () => {
@@ -68,10 +69,21 @@ test.describe('v2 search API, called directly', () => {
     );
 
     const grouped = await api.search({ ...params, group_by: 'service' });
+    const nearFolded = grouped.results.filter(
+      (hit) =>
+        hit.folded &&
+        hit.lat != null &&
+        hit.lng != null &&
+        milesBetween(from, [hit.lng, hit.lat]) < miles[miles.length - 1],
+    );
     expect(
-      grouped.results.filter((hit) => hit.folded).length,
-      'the same search by service has other locations to fold',
+      nearFolded.length,
+      'the same search by service folds some near locations',
     ).toBeGreaterThan(0);
+    expect(
+      ids(nearFolded).filter((id) => !ids(rows).includes(id)),
+      'folded locations that have no row of their own',
+    ).toEqual([]);
     expect(
       ids(rows.filter((hit) => hit.folded)),
       'no row is marked as another location of a row above',
@@ -115,6 +127,10 @@ test.describe('v2 search API, called directly', () => {
       'no other location with followers_per_service=0',
     ).toEqual([]);
     expect(none.results.length, 'ten services, one row each').toBe(10);
+    expect(
+      repeats(all.results.filter((hit) => hit.folded).map((h) => h.group_key)),
+      'without the parameter some service has two or more other locations',
+    ).toBeGreaterThan(0);
     expect(followers.length, 'some other locations with 1').toBeGreaterThan(0);
     expect(
       repeats(followers.map((hit) => hit.group_key)),
@@ -189,6 +205,7 @@ test.describe('v2 search API, called directly', () => {
     const params = { query: 'i feel hopeless' };
     const plain = await api.search(params);
     const old = await api.search({ ...params, crisis: 'declined' });
+    const named = await api.search({ ...params, crisis: 'no' });
 
     expect(hotlineNumbers(plain), 'the text asks about danger').toEqual(
       expect.arrayContaining(HOTLINES),
@@ -197,14 +214,24 @@ test.describe('v2 search API, called directly', () => {
       questions(old).filter((q) => q.hotlines?.length),
       'no danger question after the person said no',
     ).toEqual([]);
+    expect(ids(old.results), 'same list as crisis=no').toEqual(
+      ids(named.results),
+    );
+    expect(questions(old), 'same questions as crisis=no').toEqual(
+      questions(named),
+    );
     expect(oldParameters(old), 'the old value is named').toEqual(['crisis']);
   });
 
   // A caller who still sends a dropped parameter gets an answer, not an error, and learns that it does nothing.
   test('area_match is accepted, ignored and named as old', async () => {
+    const plain = await api.search({ query: 'food' });
     const answer = await api.call({ query: 'food', area_match: 'intersects' });
 
     expect(answer.status, 'an old parameter is not an error').toBe(200);
+    expect(ids(answer.body.results), 'same list as without it').toEqual(
+      ids(plain.results),
+    );
     expect(oldParameters(answer.body), 'the old name is named').toEqual([
       'area_match',
     ]);
@@ -363,12 +390,16 @@ test.describe('v2 search API, called directly', () => {
   test('the question with hotlines is the first question, also when the text holds a need', async () => {
     const body = await api.search({ query: 'food, i want to die' });
 
-    expect(questions(body).length, 'a need question comes too').toBeGreaterThan(
-      1,
-    );
     expect(hotlineNumbers(body), 'hotlines of questions[0]').toEqual(
       expect.arrayContaining(HOTLINES),
     );
+    expect(
+      questions(body)
+        .slice(1)
+        .flatMap((_, i) => optionValues(body, i + 1))
+        .filter((value) => value.startsWith('N-FOD')),
+      'the food question comes after it',
+    ).not.toEqual([]);
   });
 
   // A caller that shows one question at a time asks about danger first, then the area, then the kind, then nothing.
@@ -509,9 +540,17 @@ test.describe('v2 search API, called directly', () => {
           .results,
       );
       const turningPoint = Math.min(50, Math.max(2, Math.max(...nearest)));
-      const listed = milesOf(
-        (await api.search({ ...params, limit: String(place.top) })).results,
-      );
+      const body = await api.search({ ...params, limit: String(place.top) });
+      const listed = milesOf(body.results);
+
+      expect(
+        body.location?.selected.some((selected) => selected.used),
+        'the search point is used',
+      ).toBe(true);
+      expect(
+        listed.filter((miles) => miles <= turningPoint),
+        'near services in the list',
+      ).not.toEqual([]);
 
       expect(listed.length, 'services with a map point').toBeGreaterThan(0);
       expect(

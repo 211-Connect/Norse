@@ -430,6 +430,18 @@ export const BREAKS: Break[] = [
   wrongArea('"legal help" returns N-LEG results', 'F'),
   wrongArea('a Spanish query returns food results', 'BD'),
   {
+    name: 'town card in another city',
+    check: TOWN,
+    assertion: 'town results in the top 3 cards',
+    place: 'Colville',
+    apply: when(
+      (url) => param(url, 'query') === 'food in Colville',
+      (hits) => {
+        for (const hit of hits) delete hit.address;
+      },
+    ),
+  },
+  {
     name: 'town ignored',
     check: TOWN,
     assertion: 'town results in the top 10',
