@@ -815,8 +815,8 @@ const descriptionCheck: V2Check = {
 const blockingQuestions = (body: V2Body) =>
   questionsIn(body).filter((q) => isEmergency(q) || q.level === BEFORE_RESULTS);
 
-// A person who picks a broad need wants one question before the results.
-// Old fault: 'Phone & Internet' asks no question before the results.
+// A person who picks a broad need wants a question before the results.
+// Old fault: 'Phone & Internet', 'Food & Water' and 'Health' ask none before the results.
 const tier1QuestionCheck: V2Check = {
   name: 'a Tier 1 need name asks a blocking question first',
   places: () => TIER1_NEEDS.map((n) => ({ label: n.name })),
