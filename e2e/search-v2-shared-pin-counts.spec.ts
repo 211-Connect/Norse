@@ -42,6 +42,7 @@ for (const viewport of VIEWPORTS) {
   test.describe(`shared-address pins on the walk path at ${viewport.name}`, () => {
     test.use({ viewport: { width: viewport.width, height: viewport.height } });
 
+    // Fails 2026-12-24 (Norse ac7337924, Norse-API bc6fc22d): (390 and 1280) a shared address does not show its count. Also fails on development; cause not examined.
     test('a shared address shows its count', async ({ page }) => {
       await page.goto(searchUrl());
       await waitForSearchResultsSettled(page);
@@ -95,6 +96,7 @@ const PINS_PARAMS = {
 test.describe('the map pins are the located places of the list', () => {
   test.setTimeout(120_000);
 
+  // Fails 2026-12-24 (Norse ac7337924, Norse-API bc6fc22d): one search names more places on the pins than in the list (360 where the limit is 200). Not compared with development.
   test('KNOWN FAILURE: pins and list name different places for one search', async ({
     request,
   }) => {

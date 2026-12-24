@@ -40,6 +40,7 @@ test.describe('at 1280px', () => {
   });
 });
 
+// Fails 2026-12-24 (Norse ac7337924, Norse-API bc6fc22d): a negative page check. The check is out of date, not the site; the corrected check is on switch-day/after-switch.
 test('a negative page shows the first page', async ({ page }) => {
   await page.goto(searchUrl(`query=food&page=-1&${PLACE}`));
   await expect(page.getByText(/\b1-\d+ of [\d,]+/).first()).toBeVisible();
@@ -56,6 +57,7 @@ test('the crisis card asks no location when a place is set', async ({
   await expect(page.getByTestId('crisis-add-location')).toHaveCount(0);
 });
 
+// Fails 2026-12-24 (Norse ac7337924, Norse-API bc6fc22d): a past-the-end page check. The check is out of date, not the site; the corrected check is on switch-day/after-switch.
 test('a page past the end goes back to the first page', async ({ page }) => {
   await page.goto(searchUrl(`query=food&page=999&${PLACE}`));
   await expect(page.getByText(/\b1-\d+ of [\d,]+/).first()).toBeVisible({
@@ -153,6 +155,7 @@ test('every phone link on the results page is a well-formed tel: link', async ({
   }
 });
 
+// Fails 2026-12-24 (Norse ac7337924, Norse-API bc6fc22d): after a reload the cards do not show which need they help with. Also fails on development; cause not examined.
 test('a reloaded answered search says which need each card helps with', async ({
   page,
 }) => {
@@ -178,6 +181,7 @@ test('share still gives a link when the short link service fails', async ({
   );
 });
 
+// Fails 2026-12-24 (Norse ac7337924, Norse-API bc6fc22d): on a phone the card actions are on two rows, 40 px apart. Also fails on development; cause not examined.
 test('card actions share one row on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(searchUrl(`query=food&${PLACE}`));
@@ -212,6 +216,7 @@ test.describe('on a phone', () => {
     geolocation: { latitude: 47.6062, longitude: -122.3321 },
   });
 
+  // Fails 2026-12-24 (Norse ac7337924, Norse-API bc6fc22d): on a phone the check cannot tap "Use my location". Also fails on development; cause not examined.
   test('a tap on Use my location uses it', async ({ page }) => {
     await page.goto(
       searchUrl('query=food&location=Spokane&coords=-117.426,47.6588'),

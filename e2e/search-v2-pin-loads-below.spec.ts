@@ -179,6 +179,7 @@ for (const viewport of VIEWPORTS.slice(0, 1)) {
     test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
     test.use({ viewport });
 
+    // Fails 2026-12-24 (Norse ac7337924, Norse-API bc6fc22d): the check expects 25 results per page and the site gives 100. A fault of the check, not of the site.
     test('loads the list through the result and scrolls to it, without paging', async ({
       page,
     }) => {

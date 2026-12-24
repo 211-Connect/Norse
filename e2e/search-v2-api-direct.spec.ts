@@ -475,7 +475,6 @@ test.describe('v2 search API, called directly', () => {
   });
 
   // A person with a rare need still sees some services, also weak matches, and not a near-empty list.
-  // When a search model call fails, a person gets up to 100 results in another order and no notice says so.
   for (const query of ['sign language interpreter', 'notary']) {
     test(`Best keeps at least 20 services for the rare text "${query}"`, async () => {
       const body = await api.search({

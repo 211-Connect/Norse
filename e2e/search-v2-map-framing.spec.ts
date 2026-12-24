@@ -276,6 +276,7 @@ for (const viewport of VIEWPORTS) {
       ['of a region', REGION],
     ];
     for (const [name, params] of views) {
+      // Fails 2026-12-24 (Norse ac7337924, Norse-API bc6fc22d): (390 and 1280) the check sees no first map frame. Also fails on development; cause not examined.
       test(`the first load ${name} shows one frame`, async ({ page }) => {
         await recordFrames(page);
         await openMap(page, params);
@@ -287,6 +288,7 @@ for (const viewport of VIEWPORTS) {
       });
     }
 
+    // Fails 2026-12-24 (Norse ac7337924, Norse-API bc6fc22d): (390 and 1280) the check sees no final map frame after a slow area outline. Also fails on development; cause not examined.
     test('a 2 s area outline opens the map on its final frame', async ({
       page,
     }) => {
@@ -304,6 +306,7 @@ for (const viewport of VIEWPORTS) {
       await expect(getSearchMap(page)).toHaveClass(/maplibregl-map/);
     });
 
+    // Fails 2026-12-24 (Norse ac7337924, Norse-API bc6fc22d): (390) the map does not show when the map search never returns. Also fails on development; cause not examined.
     test('a map search that never returns shows the map after the first-frame wait', async ({
       page,
     }) => {
@@ -319,6 +322,7 @@ for (const viewport of VIEWPORTS) {
       await expect(map).toHaveAttribute('data-map-bounds', /,/);
     });
 
+    // Fails 2026-12-24 (Norse ac7337924, Norse-API bc6fc22d): (1280) a slow result load ends in the 300 s test limit. Also fails on development; cause not examined.
     test('a 2 s result load never shows a map without its results', async ({
       page,
     }) => {
@@ -690,6 +694,7 @@ test.describe('v2 map card links', () => {
   });
 });
 
+// Fails 2026-12-24 (Norse ac7337924, Norse-API bc6fc22d): the resource page map does not reach the expected state. Also fails on development; cause not examined.
 test('a resource page map fits once and keeps the view after that', async ({
   page,
 }) => {
@@ -710,6 +715,7 @@ test('a resource page map fits once and keeps the view after that', async ({
 });
 
 for (const viewport of VIEWPORTS) {
+  // Fails 2026-12-24 (Norse ac7337924, Norse-API bc6fc22d): (390 and 1280) a single pin does not stop at the expected zoom. Also fails on development; cause not examined.
   test(`a single pin stops at street level, zoom ${STREET_ZOOM}, at ${viewport.width}px`, async ({
     page,
   }) => {

@@ -40,6 +40,7 @@ test.describe('v2 search box focus at 390px', () => {
   test.use({ viewport: PHONE, hasTouch: true, isMobile: true });
 
   // A phone user who leaves the search box wants the results where they were.
+  // Fails 2026-12-24 (Norse ac7337924, Norse-API bc6fc22d): (390) the results position after the search box loses focus. The check is out of date, not the site; the corrected check is on switch-day/after-switch.
   test('blur puts the results back where they were before focus', async ({
     page,
   }) => {

@@ -354,6 +354,7 @@ test.describe('v2 suggestion groups at 1280px', () => {
       'Organization search is not enabled for this tenant (e2e/fixtures/tenants.ts)',
     );
 
+    // Fails 2026-12-24 (Norse ac7337924, Norse-API bc6fc22d): a typed organization name is not listed in the suggestions. Also fails on development; cause not examined.
     test('a typed organization name lists it in the last group, after the other groups', async ({
       page,
     }) => {
@@ -374,6 +375,7 @@ test.describe('v2 suggestion groups at 1280px', () => {
       await expectCappedGroups(list);
     });
 
+    // Fails 2026-12-24 (Norse ac7337924, Norse-API bc6fc22d): an organization cannot be picked from the suggestions. Also fails on development; cause not examined.
     test('picking an organization on the results page scopes the search to it', async ({
       page,
     }) => {

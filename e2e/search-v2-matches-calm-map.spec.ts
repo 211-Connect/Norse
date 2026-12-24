@@ -75,6 +75,7 @@ test.describe('v2 results: Matches count and calm map', () => {
   test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
 
   for (const size of WIDTHS) {
+    // Fails 2026-12-24 (Norse ac7337924, Norse-API bc6fc22d): (390 and 1280) the Matches count. The check is out of date, not the site; the corrected check is on switch-day/after-switch.
     test(`Matches shows the loaded and total counts at ${size.width}`, async ({
       page,
     }) => {

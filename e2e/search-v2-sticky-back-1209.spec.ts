@@ -52,6 +52,7 @@ async function openQuestion(page: Page) {
 test.describe('v2 sticky question at 390px', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
+  // Fails 2026-12-24 (Norse ac7337924, Norse-API bc6fc22d): (390) the check waits 40 s and the pinned question does not appear. Also fails on development; cause not examined.
   test('(a) the header leaves when the question pins and returns on scroll up', async ({
     page,
   }) => {
