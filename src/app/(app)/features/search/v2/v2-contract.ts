@@ -286,7 +286,12 @@ export const emptyShowsCrisisLines = (
   view: CrisisView,
   resultCount: number,
   failed: boolean,
-): boolean => view === 'medium' && resultCount === 0 && !failed;
+  crisis: CrisisAnswer | null = null,
+  weak = false,
+): boolean => {
+  const leftWithNoMatch = weak && (crisis === 'no' || crisis === 'unanswered');
+  return (view === 'medium' || leftWithNoMatch) && resultCount === 0 && !failed;
+};
 
 export const MAX_CRISIS_PINS = 3;
 
