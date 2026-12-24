@@ -52,6 +52,7 @@ async function expectFirstPageAt(page: Page, pageNumber: number) {
   await expect
     .poll(() => firstCardId(page), {
       message: `page=${pageNumber} shows the top result of page 1`,
+      timeout: SEARCH_NAV_TIMEOUT_MS,
     })
     .toBe(top);
 }
