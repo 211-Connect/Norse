@@ -282,10 +282,14 @@ for (const viewport of VIEWPORTS) {
       ['of a region', REGION_SEARCH],
     ];
     for (const [name, params] of views) {
-      // A person sees the map appear once; without a place the site asks first and shows no pins.
-      test(`the first load ${name} shows one frame`, async ({ page }) => {
+      const asksFirst = name === 'without a location' && isLocationRequired();
+      const outcome = asksFirst
+        ? 'asks for a place and frames no results'
+        : 'shows one frame';
+      // A person sees the map appear once; without a place the site asks first and the map holds no result.
+      test(`the first load ${name} ${outcome}`, async ({ page }) => {
         await recordFrames(page);
-        if (name === 'without a location' && isLocationRequired()) {
+        if (asksFirst) {
           await page.goto(searchUrl(params), { waitUntil: 'domcontentloaded' });
           await expect(
             page.getByRole('heading', { name: 'Where should we look?' }),
@@ -755,7 +759,7 @@ for (const viewport of VIEWPORTS) {
 }
 
 // A person who opens All wants every place of the list on the map, not a part of them.
-test('at 1280 the map shows every place of the All list', async ({ page }) => {
+test('at 1280 the map draws every pin of the All list', async ({ page }) => {
   test.skip(!hasWashingtonV2Data(), 'needs the Washington v2 data');
   await page.setViewportSize({ width: 1280, height: 900 });
   const params = { ...SEATTLE, relevance_cutoff: 'loose' };

@@ -45,7 +45,6 @@ for (const viewport of VIEWPORTS) {
     test('a shared address shows its count', async ({ page }) => {
       await page.goto(searchUrl());
       await waitForSearchResultsSettled(page);
-      await waitForSearchResultsSettled(page);
       if (viewport.width < PHONE_MAX_WIDTH) {
         await page
           .getByTestId('results-view-toggle')
@@ -85,43 +84,50 @@ const PINS_PARAMS = {
 test.describe('the map pins are the located places of the list', () => {
   test.setTimeout(120_000);
 
-  test('every listed place has a pin and every pin belongs to a listed service', async ({
-    request,
-  }) => {
-    const tenant = getCurrentTenant();
-    test.skip(tenant.key !== 'WA', 'needs the Washington v2 data');
-    const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
-    const search = new URLSearchParams({
-      query: tenant.broadQuery,
-      ...PINS_PARAMS,
-      limit: String(LIST_PAGE),
+  for (const [list, cutoff] of [
+    ['Best', {}],
+    ['All', { relevance_cutoff: 'loose' }],
+  ] as const) {
+    test(`every place of the ${list} list has a pin and every pin belongs to a service of it`, async ({
+      request,
+    }) => {
+      const tenant = getCurrentTenant();
+      test.skip(tenant.key !== 'WA', 'needs the Washington v2 data');
+      const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
+      const search = new URLSearchParams({
+        query: tenant.broadQuery,
+        ...PINS_PARAMS,
+        ...cutoff,
+        limit: String(LIST_PAGE),
+      });
+      const listed = new Set<string>();
+      const services = new Set<string>();
+      for (let page = 1, total = 1; (page - 1) * LIST_PAGE < total; page++) {
+        search.set('page', String(page));
+        const list = await request.get(`${base}api/v2-search?${search}`);
+        expect(list.ok()).toBe(true);
+        const answer = await list.json();
+        total = answer.total_items;
+        for (const id of locatedIds(answer)) listed.add(id);
+        for (const result of answer.results) services.add(result.group_key);
+      }
+      const pinsResponse = await request.get(
+        `${base}api/search-pins?v2=1&${new URLSearchParams({ query: tenant.broadQuery, ...PINS_PARAMS, ...cutoff })}`,
+      );
+      expect(pinsResponse.ok()).toBe(true);
+      const pins: { id: string; groupKey: string }[] = (
+        await pinsResponse.json()
+      ).pins;
+      const pinned = new Set(pins.map((pin) => pin.id));
+      expect(listed.size).toBeGreaterThan(0);
+      expect(
+        [...listed].filter((id) => !pinned.has(id)),
+        'listed places without a pin',
+      ).toEqual([]);
+      expect(
+        pins.filter((pin) => !services.has(pin.groupKey)).map((pin) => pin.id),
+        'pins of services that the list does not have',
+      ).toEqual([]);
     });
-    const listed = new Set<string>();
-    const services = new Set<string>();
-    for (let page = 1, total = 1; (page - 1) * LIST_PAGE < total; page++) {
-      search.set('page', String(page));
-      const list = await request.get(`${base}api/v2-search?${search}`);
-      expect(list.ok()).toBe(true);
-      const answer = await list.json();
-      total = answer.total_items;
-      for (const id of locatedIds(answer)) listed.add(id);
-      for (const result of answer.results) services.add(result.group_key);
-    }
-    const pinsResponse = await request.get(
-      `${base}api/search-pins?v2=1&${new URLSearchParams({ query: tenant.broadQuery, ...PINS_PARAMS })}`,
-    );
-    expect(pinsResponse.ok()).toBe(true);
-    const pins: { id: string; groupKey: string }[] = (await pinsResponse.json())
-      .pins;
-    const pinned = new Set(pins.map((pin) => pin.id));
-    expect(listed.size).toBeGreaterThan(0);
-    expect(
-      [...listed].filter((id) => !pinned.has(id)),
-      'listed places without a pin',
-    ).toEqual([]);
-    expect(
-      pins.filter((pin) => !services.has(pin.groupKey)).map((pin) => pin.id),
-      'pins of services that the list does not have',
-    ).toEqual([]);
-  });
+  }
 });
