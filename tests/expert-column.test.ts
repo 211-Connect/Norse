@@ -10,10 +10,7 @@ const shell = () => read(SEARCH + 'search-page-shell-v2.tsx');
 
 test('one data-view attribute on the shell carries the expert layout', () => {
   assert.match(shell(), /data-view=\{view\}/);
-  assert.match(
-    shell(),
-    /view = hideSupplementaryContent \? 'simple' : viewMode/,
-  );
+  assert.match(shell(), /view = useViewMode\(\)/);
   assert.match(
     shell(),
     /group-data-\[view=expert\]\/view:md:\[--filter-col:16rem\]/,

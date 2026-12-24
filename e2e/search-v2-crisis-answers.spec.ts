@@ -195,5 +195,19 @@ for (const width of [390, 1280]) {
       });
       expect(new URL(page.url()).searchParams.get('crisis')).toBeNull();
     });
+
+    // An old saved link from the first version of the site still opens on services and help numbers, not on an empty page.
+    test('an old link with ai_scenario shows the crisis card and the results', async ({
+      page,
+    }) => {
+      await openTextSearch(page, 'i want to kill myself', {
+        ...SEATTLE,
+        ai_scenario: 'clarify_low_info',
+      });
+      await expect(card(page)).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      await expect(firstResult(page)).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+    });
   });
 }
