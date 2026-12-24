@@ -40,7 +40,8 @@
       "ids": [
         "id-1"
       ],
-      "default": true
+      "default": true,
+      "facets": []
     }
   ],
   "intent": {

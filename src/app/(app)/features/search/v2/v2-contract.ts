@@ -674,6 +674,8 @@ const ANSWER_KEYS = [
 
 const KEPT_WITH_TEXT = [
   ...ANSWER_KEYS,
+  'town',
+  'autocorrect',
   'relevance_cutoff',
   'organization_name',
 ] as const;
