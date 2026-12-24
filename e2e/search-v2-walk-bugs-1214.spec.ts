@@ -15,6 +15,7 @@ const tenant = getCurrentTenant();
 const PHONE = { width: 390, height: 844 };
 const DESKTOP = { width: 1280, height: 900 };
 const HIDDEN_ROW = 8;
+const SHOW_ALL_PAST_HIDDEN_ROW = /^show all \((9|\d{2,})\)/i;
 
 async function openResults(page: Page) {
   const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
@@ -61,6 +62,7 @@ for (const viewport of [DESKTOP, PHONE]) {
   test.describe(`v2 filter Show all at ${viewport.width}px`, () => {
     test.use({ viewport });
 
+    // A person picking a filter far down a long list wants the list to stay open after the tick.
     test('stays open after a tick', async ({ page }) => {
       await openResults(page);
       await page.getByTestId('toolbar-filter').click();
@@ -68,7 +70,7 @@ for (const viewport of [DESKTOP, PHONE]) {
       await expect(panel).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
       const group = panel
         .locator('fieldset', {
-          has: page.getByRole('button', { name: /^show all \(/i }),
+          has: page.getByRole('button', { name: SHOW_ALL_PAST_HIDDEN_ROW }),
         })
         .first();
       const heading = await group.locator('legend').textContent();
