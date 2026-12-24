@@ -642,6 +642,8 @@ const misspelledTownCheck = queried(
   },
 );
 
+// A person who types a full street address wants services in that town.
+// Old fault: some of the first results for '400 Broad St Seattle' are outside Seattle.
 const typedCountyAndStreetCheck = queried(
   'a county or street address typed in the search bar sets that place',
   (site) => site.typedCountyAndStreet,
@@ -775,6 +777,8 @@ const notAPlaceCheck = queried(
   },
 );
 
+// A person who types only a ZIP code wants services near it.
+// Old fault: 98402 and 99201 typed in the search bar give no results.
 const zipCheck = placed(
   'a ZIP code alone returns results',
   (site) => site.zips,
@@ -814,6 +818,8 @@ const descriptionCheck: V2Check = {
 const blockingQuestions = (body: V2Body) =>
   questionsIn(body).filter((q) => isEmergency(q) || q.level === BEFORE_RESULTS);
 
+// A person who picks a broad need wants a question before the results.
+// Old fault: 'Phone & Internet', 'Food & Water' and 'Health' ask none before the results.
 const tier1QuestionCheck: V2Check = {
   name: 'a Tier 1 need name asks a blocking question first',
   places: () => TIER1_NEEDS.map((n) => ({ label: n.name })),
