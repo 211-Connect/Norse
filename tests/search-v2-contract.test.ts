@@ -1170,6 +1170,20 @@ test('the search guide never draws the danger question (d2612-c6e8)', () => {
     }
 });
 
+test('withKeptAnswers: a new place for the same text keeps a refused town and spelling', () => {
+  const kept = new URLSearchParams(
+    withKeptAnswers(
+      '/search?query=food+yakima&location=Tacoma&coords=-122.4,47.2',
+      new URLSearchParams(
+        'query=food yakima&location=Seattle&town=off&autocorrect=off',
+      ),
+    ).split('?')[1],
+  );
+  assert.equal(kept.get('location'), 'Tacoma');
+  assert.equal(kept.get('town'), 'off');
+  assert.equal(kept.get('autocorrect'), 'off');
+});
+
 test('withKeptAnswers: a new place for the same text keeps the open list and organization', () => {
   const open = 'relevance_cutoff=loose&organization_name=Acme';
   const kept = (query: string) =>
