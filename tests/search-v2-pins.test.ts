@@ -47,6 +47,13 @@ test('pinsCallString: drops the page-only `other` text, which the API answers wi
   assert.equal(call, 'query=food');
 });
 
+test('pinsCallString: a filter name that the v2 list drops is dropped here too', () => {
+  const call = pinsCallString(
+    new URLSearchParams('query=food&filters=abc&filters[language][0]=es'),
+  );
+  assert.equal(call, 'filters%5Blanguage%5D%5B0%5D=es&query=food');
+});
+
 test('pinsCallString: order does not matter (stable cache key)', () => {
   const a = pinsCallString(new URLSearchParams('query=a&needs=N-FOD'));
   const b = pinsCallString(new URLSearchParams('needs=N-FOD&query=a'));
