@@ -20,6 +20,8 @@ import { resultsViewAtom } from '@/app/(app)/shared/store/results';
 import { useSearchResults } from '../context/search-results-context';
 import { useUrlViewState } from '../hooks/useUrlViewState';
 import { locationCardHostAtom, toolbarHostAtom } from '../v2/desktop-slots';
+import { isMapShown } from '../v2/url-view-state';
+import { useCrisis } from '../v2/use-crisis';
 import { FilterPanel } from './filter/filter-panel';
 import { FilterColumnV2, useHasFilterColumn } from './filter/filter-column-v2';
 import { FilterPanelV2Refine } from './filter/filter-panel-v2';
@@ -65,8 +67,13 @@ export function SearchPageShellV2({
   const { results } = useSearchResults();
   const hasFilterColumn = useHasFilterColumn();
   const view = useViewMode();
-  const mapChosen =
-    useAtomValue(resultsViewAtom) === 'map' && results.length > 0;
+  const { asked: dangerAsked } = useCrisis();
+  const mapChosen = isMapShown({
+    view: useAtomValue(resultsViewAtom),
+    hasResults: results.length > 0,
+    wide,
+    dangerAsked,
+  });
 
   const phoneMap = mapChosen && !wide;
 
@@ -146,7 +153,7 @@ export function SearchPageShellV2({
             className={mapChosen ? 'md:w-1/2' : 'max-md:hidden md:w-1/2'}
           />
         )}
-        <ResultsViewToggle />
+        {!dangerAsked && <ResultsViewToggle />}
       </div>
     </div>
   );

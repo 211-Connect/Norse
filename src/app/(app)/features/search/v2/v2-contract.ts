@@ -282,6 +282,9 @@ export function crisisViewOf(
   return stale ? 'none' : 'medium';
 }
 
+export const isDangerAsked = (view: CrisisView, crisis: CrisisAnswer | null) =>
+  view !== 'none' && crisis !== 'yes';
+
 export const emptyShowsCrisisLines = (
   view: CrisisView,
   resultCount: number,

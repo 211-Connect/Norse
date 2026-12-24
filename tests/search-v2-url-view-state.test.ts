@@ -3,13 +3,56 @@ import { test } from 'node:test';
 
 import {
   cardFromParams,
+  isMapShown,
   urlWithViewState,
   viewFromParams,
 } from '../src/app/(app)/features/search/v2/url-view-state';
-import { nextV2Params } from '../src/app/(app)/features/search/v2/v2-contract';
+import {
+  isDangerAsked,
+  nextV2Params,
+} from '../src/app/(app)/features/search/v2/v2-contract';
 import { v2CallString } from '../src/app/(app)/features/search/v2/v2-seed';
 
 const params = (query: string) => new URLSearchParams(query);
+
+test('a phone shows the list, not the map, while the danger question waits', () => {
+  const chosen = { view: 'map', hasResults: true } as const;
+  assert.equal(
+    isMapShown({ ...chosen, wide: false, dangerAsked: true }),
+    false,
+  );
+  assert.equal(
+    isMapShown({ ...chosen, wide: false, dangerAsked: false }),
+    true,
+  );
+  assert.equal(isMapShown({ ...chosen, wide: true, dangerAsked: true }), true);
+  assert.equal(
+    isMapShown({
+      view: 'map',
+      hasResults: false,
+      wide: false,
+      dangerAsked: false,
+    }),
+    false,
+  );
+  assert.equal(
+    isMapShown({
+      view: 'list',
+      hasResults: true,
+      wide: true,
+      dangerAsked: false,
+    }),
+    false,
+  );
+});
+
+test('the danger question waits until it has an answer', () => {
+  assert.equal(isDangerAsked('high', null), true);
+  assert.equal(isDangerAsked('medium', null), true);
+  assert.equal(isDangerAsked('high', 'yes'), false);
+  assert.equal(isDangerAsked('none', 'no'), false);
+  assert.equal(isDangerAsked('none', null), false);
+});
 
 test('view reads map only, everything else is list', () => {
   assert.equal(viewFromParams(params('query=food&view=map')), 'map');

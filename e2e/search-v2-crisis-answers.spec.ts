@@ -209,5 +209,30 @@ for (const width of [390, 1280]) {
         timeout: SEARCH_NAV_TIMEOUT_MS,
       });
     });
+
+    // A person who opens a shared map link in a crisis sees the help numbers first; on a phone the map would cover them.
+    test('a map link shows the crisis card until the person says it is not a crisis', async ({
+      page,
+    }) => {
+      await openTextSearch(page, 'i want to kill myself', {
+        ...SEATTLE,
+        view: 'map',
+      });
+      await expect(card(page)).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      await expect(page.getByTestId('emergency-phone')).toBeVisible();
+      await expect(firstResult(page)).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await expect(page.getByTestId('results-view-toggle')).toBeHidden();
+      await waitForPageStabilized(page);
+      await card(page).getByTestId('crisis-not-crisis').click();
+      await expect(card(page)).toHaveCount(0, {
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await expect(page.getByTestId('map-search-bar')).toBeVisible({
+        visible: width < 768,
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+    });
   });
 }
