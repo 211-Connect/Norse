@@ -65,6 +65,7 @@ import {
 } from '../../lib/sticky-stack';
 import { cn } from '../../lib/utils';
 import {
+  organizationIdAfterText,
   searchCoordinatesAtom,
   searchLocationAtom,
   searchRegionAtom,
@@ -282,14 +283,14 @@ export function SearchInlineBox({
   const setCleared = useSetAtom(searchClearedAtom);
   const cardHost = useAtomValue(locationCardHostAtom);
 
-  const onChange = (value: string) => {
+  const onChange = (value: string, pickedId?: string) => {
     if (!value.trim()) setCleared(true);
     setSearchOpened(true);
     setSearch((prev) => ({
       ...prev,
       query: value,
       queryType: 'text',
-      organizationId: '',
+      organizationId: organizationIdAfterText(prev, value, pickedId),
       href: '',
       target: '',
       searchTerm: value,

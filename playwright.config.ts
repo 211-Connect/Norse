@@ -120,6 +120,11 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      name: 'v2-agency-location',
+      testMatch: ['**/search-v2-agency-location.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       name: 'v2-card-text-size',
       testMatch: ['**/search-v2-card-text-size.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },

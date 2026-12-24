@@ -32,7 +32,7 @@ export function useNeedSuggestions({
 }: {
   inputId: string;
   value: string;
-  onChange: (value: string) => void;
+  onChange: (value: string, pickedOrganizationId?: string) => void;
   onPick?: (option: AutocompleteOption) => void;
   busy?: boolean;
   mounted?: boolean;
@@ -115,7 +115,7 @@ export function useNeedSuggestions({
       return;
     }
     setActive(-1);
-    onChange(option.value);
+    onChange(option.value, option.organizationId ?? '');
     onPick?.(option);
   };
 
