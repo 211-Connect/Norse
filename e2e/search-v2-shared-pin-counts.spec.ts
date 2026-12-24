@@ -13,12 +13,10 @@ import { ASYNC_UI_TIMEOUT_MS } from './timeouts';
 import { locatedIds } from './v2-api/list-answer';
 
 /**
- * Lucas's walk path: 'homeless' near Seattle, then the Housing question with
- * 'A Place to Sleep Tonight' picked. Services that share an address must show
- * their count on the map, not a plain circle.
+ * Lucas's walk path: 'homeless' near Seattle with the need 'A Place to Sleep
+ * Tonight'. Services that share an address must show their count on the map,
+ * not a plain circle.
  */
-
-const QUESTION_SETTLE_MS = 3000;
 
 const PHONE_MAX_WIDTH = 640;
 
@@ -35,6 +33,7 @@ function searchUrl(): string {
   url.searchParams.set('location', 'Seattle');
   url.searchParams.set('coords', '-122.3321,47.6062');
   url.searchParams.set('region', 'place:5363000');
+  url.searchParams.set('needs', 'N-HOU-01');
   return url.href;
 }
 
@@ -45,18 +44,6 @@ for (const viewport of VIEWPORTS) {
     test('a shared address shows its count', async ({ page }) => {
       await page.goto(searchUrl());
       await waitForSearchResultsSettled(page);
-      const sleepTonight = page.getByText('A Place to Sleep Tonight').first();
-      const header = page.getByRole('button', {
-        name: /Need other Housing help too/,
-      });
-      await expect(header).toBeVisible({ timeout: ASYNC_UI_TIMEOUT_MS });
-      const next = page.getByText(/^Continue/).first();
-      await page.waitForTimeout(QUESTION_SETTLE_MS);
-      if (!(await sleepTonight.isVisible())) await header.click();
-      await sleepTonight.click();
-      await expect(next).toBeVisible({ timeout: ASYNC_UI_TIMEOUT_MS });
-      await next.click();
-      await expect(page).toHaveURL(/needs=/, { timeout: ASYNC_UI_TIMEOUT_MS });
       await waitForSearchResultsSettled(page);
       if (viewport.width < PHONE_MAX_WIDTH) {
         await page
@@ -84,7 +71,7 @@ for (const viewport of VIEWPORTS) {
   });
 }
 
-const LIST_LIMIT = 200;
+const LIST_PAGE = 100;
 
 const PINS_PARAMS = {
   coords: '-122.3321,47.6062',
@@ -107,13 +94,17 @@ test.describe('the map pins are the located places of the list', () => {
     const search = new URLSearchParams({
       query: tenant.broadQuery,
       ...PINS_PARAMS,
-      limit: String(LIST_LIMIT),
+      limit: String(LIST_PAGE),
     });
-    const list = await request.get(`${base}api/v2-search?${search}`);
-    expect(list.ok()).toBe(true);
-    const answer = await list.json();
-    expect(answer.total_items).toBeLessThanOrEqual(LIST_LIMIT);
-    const listed = new Set<string>(locatedIds(answer));
+    const listed = new Set<string>();
+    for (let page = 1, total = 1; (page - 1) * LIST_PAGE < total; page++) {
+      search.set('page', String(page));
+      const list = await request.get(`${base}api/v2-search?${search}`);
+      expect(list.ok()).toBe(true);
+      const answer = await list.json();
+      total = answer.total_items;
+      for (const id of locatedIds(answer)) listed.add(id);
+    }
     const pinsResponse = await request.get(
       `${base}api/search-pins?v2=1&${new URLSearchParams({ query: tenant.broadQuery, ...PINS_PARAMS })}`,
     );

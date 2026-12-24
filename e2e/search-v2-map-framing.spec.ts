@@ -6,11 +6,18 @@ import {
   FRAME_RESULT_COUNT,
   getBoundsFromServiceArea,
   getPersonExtent,
+  toPlaceKey,
 } from '../src/app/(app)/shared/components/map/map-shared';
+import { searchResponsePins } from '../src/app/(app)/features/search/v2/v2-pins';
 import { baseURL } from '../playwright.config';
 import {
   expect,
   getSearchMap,
+  getSearchMapNumber,
+  hasWashingtonV2Data,
+  isLocationRequired,
+  openTextSearch,
+  SEATTLE,
   LOCALE,
   test,
   waitForMapPinsLoaded,
@@ -256,7 +263,6 @@ async function framedExtent(
   return extent as Extent;
 }
 
-const REGION = { region: 'place:5363000' };
 const REGION_SEARCH = {
   location: 'Seattle, Washington, United States',
   coords: '-122.330286,47.603243',
@@ -273,11 +279,20 @@ for (const viewport of VIEWPORTS) {
     const views: [string, Record<string, string>][] = [
       ['with a location', LOCATED],
       ['without a location', {}],
-      ['of a region', REGION],
+      ['of a region', REGION_SEARCH],
     ];
     for (const [name, params] of views) {
       test(`the first load ${name} shows one frame`, async ({ page }) => {
         await recordFrames(page);
+        if (name === 'without a location' && isLocationRequired()) {
+          await page.goto(searchUrl(params), { waitUntil: 'domcontentloaded' });
+          await expect(
+            page.getByRole('heading', { name: 'Where should we look?' }),
+          ).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
+          await page.waitForTimeout(8000);
+          expect(await framesOf(page)).toHaveLength(0);
+          return;
+        }
         await openMap(page, params);
         await page.waitForTimeout(8000);
 
@@ -295,7 +310,7 @@ for (const viewport of VIEWPORTS) {
         await route.continue();
       });
       await recordFrames(page);
-      await openMap(page, REGION);
+      await openMap(page, REGION_SEARCH);
       await page.waitForTimeout(SHOW_ANYWAY_MS + 6000);
 
       const frames = await framesOf(page);
@@ -308,7 +323,7 @@ for (const viewport of VIEWPORTS) {
       page,
     }) => {
       await page.route('**/api/region-area?*', () => {});
-      await openMap(page, REGION);
+      await openMap(page, REGION_SEARCH);
       const map = page.getByTestId('search-map');
       await map.waitFor({ state: 'attached', timeout: UI_SHELL_TIMEOUT_MS });
       await expect(map).toBeHidden();
@@ -323,7 +338,7 @@ for (const viewport of VIEWPORTS) {
       page,
     }) => {
       test.skip(viewport.width < 768, 'the phone map opens after the list');
-      await openMap(page, REGION);
+      await openMap(page, REGION_SEARCH);
       await settledMap(page);
       await page.route('**/api/v2-search?*', async (route) => {
         await new Promise((resolve) => setTimeout(resolve, QUICK_LOAD_MS));
@@ -735,3 +750,33 @@ for (const viewport of VIEWPORTS) {
     expect(zoom).toBeLessThanOrEqual(STREET_ZOOM + 0.01);
   });
 }
+
+// A person who opens All wants every place of the list on the map, not a part of them.
+test('at 1280 the map shows every place of the All list', async ({ page }) => {
+  test.skip(!hasWashingtonV2Data(), 'needs the Washington v2 data');
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const answer = page.waitForResponse(
+    (response) =>
+      response.url().includes('/api/v2-search?') &&
+      response.url().includes('relevance_cutoff=loose') &&
+      response.url().includes('include_pins=true'),
+    { timeout: UI_SHELL_TIMEOUT_MS },
+  );
+  await openTextSearch(page, 'food', {
+    ...SEATTLE,
+    relevance_cutoff: 'loose',
+  });
+  const pins = searchResponsePins(await (await answer).json())!;
+  const places = new Set(pins.map((pin) => toPlaceKey(pin.coordinates!))).size;
+  expect(places).toBeGreaterThan(0);
+  await settledMap(page);
+
+  const zoomOut = page.getByRole('button', { name: 'Zoom out' });
+  for (let step = 0; step < 8; step++) await zoomOut.click();
+
+  await expect
+    .poll(() => getSearchMapNumber(page, 'data-shown-places'), {
+      timeout: UI_SHELL_TIMEOUT_MS,
+    })
+    .toBe(places);
+});
