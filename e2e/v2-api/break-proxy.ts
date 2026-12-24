@@ -82,6 +82,27 @@ const positionIds = (hits: Hits) =>
     hit.id = `position-${i}`;
   });
 
+const swappedAgainstTheTown = (): Break['apply'] => {
+  const townLeading = new Map<string, string[]>();
+  return (reply, url) => {
+    const region = param(url, 'region');
+    if (!region) return reply;
+    if (!url.searchParams.has('coords')) {
+      const { results } = JSON.parse(reply.body) as V2Body;
+      townLeading.set(
+        region,
+        results.slice(0, 2).map((hit) => hit.id),
+      );
+      return reply;
+    }
+    return editHits(reply, (hits) => {
+      const [first, second] = townLeading.get(region)!;
+      hits[0].id = second;
+      hits[1].id = first;
+    });
+  };
+};
+
 const movedFarAway = (hits: Hits) => {
   for (const hit of hits) {
     hit.lat = 0;
@@ -661,9 +682,7 @@ export const BREAKS: Break[] = [
     name: 'point always swaps two town results',
     check: TOWN_POINT,
     assertion: 'a town search keeps its leading order with a point',
-    apply: when(isTownWithPoint, (hits) => {
-      if (hits.length > 1) [hits[0], hits[1]] = [hits[1], hits[0]];
-    }),
+    apply: swappedAgainstTheTown(),
   },
   {
     name: 'town dropped from the town search',
