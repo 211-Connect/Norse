@@ -15,6 +15,7 @@ const tenant = getCurrentTenant();
 const PHONE = { width: 390, height: 844 };
 const DESKTOP = { width: 1280, height: 900 };
 const HIDDEN_ROW = 8;
+const PAGE_MARGIN = { x: 3, y: 700 };
 const SHOW_ALL_PAST_HIDDEN_ROW = /^show all \((9|\d{2,})\)/i;
 
 async function openResults(page: Page) {
@@ -39,8 +40,8 @@ async function top(locator: Locator) {
 test.describe('v2 search box focus at 390px', () => {
   test.use({ viewport: PHONE, hasTouch: true, isMobile: true });
 
-  // A phone user who leaves the search box wants the results where they were.
-  test('blur puts the results back where they were before focus', async ({
+  // A phone user who taps away from the search box wants the results where they were.
+  test('a tap away puts the results back where they were before focus', async ({
     page,
   }) => {
     await openResults(page);
@@ -51,10 +52,17 @@ test.describe('v2 search box focus at 390px', () => {
 
     await input.tap();
     await expect(input).toBeFocused();
-    expect((await input.boundingBox())!.height).toBeGreaterThan(36);
+    await expect
+      .poll(async () => (await input.boundingBox())!.height, {
+        message: 'the focused search box grows',
+      })
+      .toBeGreaterThan(36);
 
-    await input.blur();
-    await expect.poll(() => top(below)).toBe(before);
+    await page.touchscreen.tap(PAGE_MARGIN.x, PAGE_MARGIN.y);
+    await expect(input).not.toBeFocused();
+    await expect
+      .poll(() => top(below), { message: 'the results return to their place' })
+      .toBe(before);
   });
 });
 
