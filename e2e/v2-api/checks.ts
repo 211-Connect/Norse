@@ -277,8 +277,8 @@ const placed = (
 // A person who types a town with their need sees local services first, also in a small town with few of them.
 // In small towns a local service can stand below pantries 18 to 39 miles away of about the same relevance, because the
 // guard for very relevant results holds it (seen for the WIC office in 'food in Omak'). New with the switch, kept on purpose.
-// Red in Toppenish: the Yakama Nation food bank in town stands below pantries in Wapato, Granger and Zillah, because the
-// search rates it less relevant than them.
+// In Toppenish the Yakama Nation food bank in town stands below the Zillah pantry 2 miles away, though the search rates
+// them about equally relevant. Seen on the switch.
 const townCheck = placed(
   'a town in the query returns results in that town',
   (site) => site.towns,

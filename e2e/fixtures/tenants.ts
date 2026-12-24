@@ -741,7 +741,7 @@ const TOPPENISH = place('Toppenish', 'small town on the Yakama reservation', {
   town: 'Toppenish',
   regionId: 'place:5371960',
   coords: [-120.3087, 46.3774],
-  localCardsFirst: 2,
+  localCardsFirst: 1,
 });
 const COLVILLE = place('Colville', 'rural north-east county seat', {
   town: 'Colville',
