@@ -467,6 +467,7 @@ const areaCheck = placed(
 
 const LEADING_KEPT = 3;
 
+// A person who picks a town sees the same first services wherever in the town they stand.
 const townVersusPointCheck = placed(
   'a town search differs from a point search in it',
   (site) => site.towns,
@@ -504,10 +505,13 @@ const townVersusPointCheck = placed(
       `a town search ignores the point (${place.label})`,
     ).toEqual([]);
     const leading = (list: string[]) => list.slice(0, LEADING_KEPT);
+    const kept = inTownAtPoint.filter(
+      (list) => leading(list).join() === leading(town).join(),
+    );
     expect(
-      inTownAtPoint.map(leading),
+      kept.length,
       `a town search keeps its leading order with a point (${place.label})`,
-    ).toContainEqual(leading(town));
+    ).toBeGreaterThan(points.length / 2);
   },
 );
 
