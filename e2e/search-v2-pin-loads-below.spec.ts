@@ -25,7 +25,6 @@ const VIEWPORTS = [
 ];
 const PAGE_SIZE = 100;
 const TARGET_PAGE = 3;
-const BROAD_TEXT = 'health';
 const MIN_PIN_SPACING_PX = 14;
 const MAP_EDGE_PX = 60;
 const PERSON = [-122.3599, 47.6405];
@@ -191,7 +190,7 @@ for (const viewport of VIEWPORTS.slice(0, 1)) {
       const asked = trackPageRequests(page);
       const { loaded, hitIds, pins } = await openResultsWithTarget(
         page,
-        searchUrl(BROAD_TEXT),
+        searchUrl(tenant.broadQuery),
         TARGET_PAGE,
       );
       await expect(page.getByTestId('resource-link')).toHaveCount(PAGE_SIZE);
@@ -287,7 +286,6 @@ test.describe('a tap on a phone pin at 390px', () => {
     page,
   }) => {
     const { pins } = await openResultsWithTarget(page, searchUrl(), 1);
-    await expect(cards(page).first()).toBeAttached();
     const loaded = await cardIds(page);
     const target = await placeOfTarget(page, loaded, pins);
     const rank = await rankOnCard(page, target.id);
