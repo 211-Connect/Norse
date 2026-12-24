@@ -68,7 +68,6 @@ test.describe('v2 crisis answers', () => {
   });
 
   // A person in crisis who sorts the list by name or distance still finds the crisis services at the top, once each.
-  // Fault, open: for a crisis text, the sort by name, organization or distance swaps one of the top crisis services (a 988 chat) for another one.
   for (const [name, search] of [
     ['a crisis text', { query: 'suicide crisis' }],
     ['a danger answer with no text', { urgency: 'U-0' }],
