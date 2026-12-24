@@ -35,6 +35,7 @@ export type LoadedPages = {
   extraResults: ResultType[];
   extraHits: V2Hit[];
   hasMore: boolean;
+  partial: boolean;
   loading: boolean;
   failed: boolean;
   loadMore: () => void;
@@ -47,6 +48,7 @@ export const NO_LOADED_PAGES: LoadedPages = {
   extraResults: [],
   extraHits: [],
   hasMore: false,
+  partial: false,
   loading: false,
   failed: false,
   loadMore: () => undefined,
@@ -225,6 +227,7 @@ export function useLoadMorePages(input: {
     pages,
     extraResults,
     extraHits,
+    partial,
     ...loadStateOf({
       partial,
       reloading,

@@ -8,6 +8,7 @@ import { Button } from '@/app/(app)/shared/components/ui/button';
 import { useLoadedPages } from '../v2/use-loaded-pages';
 import { EndOfBest } from './end-of-best';
 
+export const LOAD_MORE_ID = 'load-more';
 const NEAR_END_PX = 600;
 
 export function LoadMoreResults() {
@@ -33,6 +34,7 @@ export function LoadMoreResults() {
   if (!hasMore) return <EndOfBest hasMore={hasMore} />;
   return (
     <div
+      id={LOAD_MORE_ID}
       ref={endRef}
       className="flex flex-col items-center gap-2 py-2 print:hidden"
       data-testid="load-more"

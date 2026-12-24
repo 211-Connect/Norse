@@ -10,6 +10,7 @@ import {
   pinPageRequestAtom,
 } from '@/app/(app)/shared/store/map-link';
 
+import { LOAD_MORE_ID } from '../components/load-more-results';
 import { useSearchResults } from '../context/search-results-context';
 import { useFindResultPage } from './useFindResultPage';
 import { useSearchPins } from './useSearchPins';
@@ -31,7 +32,7 @@ export function usePinPageRequest() {
   const { i18n } = useTranslation();
   const router = useRouter();
   const pathname = usePathname();
-  const { loadThrough } = useLoadedPages();
+  const { loadThrough, partial } = useLoadedPages();
   const [arrivingCardId, setArrivingCardId] = useAtom(pinArrivalAtom);
   const isV2 = useIsV2();
 
@@ -54,8 +55,11 @@ export function usePinPageRequest() {
       return;
     }
 
-    void find(requestedId, groupKey).then((found) => {
-      if (!found) return;
+    void find(requestedId, groupKey, !partial).then((found) => {
+      if (!found) {
+        if (partial) scrollToResult(LOAD_MORE_ID, () => undefined);
+        return;
+      }
       setArrivingCardId(found.cardId);
       if (found.page < currentPage) {
         router.push(`${pathname}?${urlFor(found.page).toString()}`, {
