@@ -184,6 +184,7 @@ test.describe('v2 search API, called directly', () => {
     ]);
   });
 
+  // A caller who still sends the old "declined" is not asked about danger again, and learns the new value.
   test('crisis=declined still works like crisis=no and is named as old', async () => {
     const params = { query: 'i feel hopeless' };
     const plain = await api.search(params);
@@ -199,6 +200,7 @@ test.describe('v2 search API, called directly', () => {
     expect(oldParameters(old), 'the old value is named').toEqual(['crisis']);
   });
 
+  // A caller who still sends a dropped parameter gets an answer, not an error, and learns that it does nothing.
   test('area_match is accepted, ignored and named as old', async () => {
     const answer = await api.call({ query: 'food', area_match: 'intersects' });
 

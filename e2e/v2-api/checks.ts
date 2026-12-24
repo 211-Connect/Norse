@@ -274,16 +274,42 @@ const placed = (
     run(baseUrl, (place ?? places(site)[0]) as V2Place, site),
 });
 
+// A person who types a town with their need sees local services first, also in a small town with few of them.
+// In small towns a local service can stand below pantries 18 to 39 miles away of about the same relevance, because the
+// guard for very relevant results holds it (seen for the WIC office in 'food in Omak'). New with the switch, kept on purpose.
+// Red in Toppenish: the Yakama Nation food bank in town stands below pantries in Wapato, Granger and Zillah, because the
+// search rates it less relevant than them.
 const townCheck = placed(
   'a town in the query returns results in that town',
   (site) => site.towns,
   async (baseUrl, place) => {
     const miles = await outlineMiles(baseUrl, place.regionId!);
     const inTown = (hit: Hit) => miles(hit) === 0;
-    const typed = await hitsFor(baseUrl, {
-      query: `food in ${place.town}`,
-      limit: String(FULL),
-    });
+    const cards = leadersOf(
+      await hitsFor(baseUrl, {
+        query: `food in ${place.town}`,
+        limit: String(FULL),
+      }),
+    );
+    const expectTownCards = (
+      top: number,
+      wanted: number,
+      isLocal: (hit: Hit) => boolean,
+      detail: string,
+    ) =>
+      expect(
+        cards.slice(0, top).filter(isLocal).length,
+        `town results in the top ${top} cards (${detail})`,
+      ).toBeGreaterThanOrEqual(wanted);
+    if (place.localCardsFirst) {
+      expectTownCards(
+        place.localCardsFirst,
+        place.localCardsFirst,
+        (hit) => hit.address?.city === place.town,
+        place.label,
+      );
+      return;
+    }
     const listed = async (params: Record<string, string>) => {
       const body = await search(baseUrl, {
         ...params,
@@ -292,20 +318,19 @@ const townCheck = placed(
       });
       return body.results.filter(inTown);
     };
-    const foodBrowse = await listed({
-      query: '',
-      taxonomy: FOOD_CODE,
-    });
+    const foodBrowse = await listed({ query: '', taxonomy: FOOD_CODE });
     const foodSearch = await listed({ query: 'food' });
     const existing = new Set(ids([...foodBrowse, ...foodSearch]));
     expect(
       existing.size,
       `food services that exist in ${place.label}`,
     ).toBeGreaterThan(0);
-    expect(
-      typed.slice(0, TOWN_HITS).filter(inTown).length,
-      `town results in the top ${TOWN_HITS} (${place.label}, ${existing.size} exist)`,
-    ).toBeGreaterThanOrEqual(Math.min(TOWN_WANTED, existing.size));
+    expectTownCards(
+      TOWN_HITS,
+      Math.min(TOWN_WANTED, existing.size),
+      inTown,
+      `${place.label}, ${existing.size} exist`,
+    );
   },
 );
 
