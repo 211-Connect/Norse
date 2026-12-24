@@ -112,6 +112,7 @@ for (const width of [390, 1280]) {
 }
 
 // A person browsing a whole area wants the list by provider name, with no 'Most Relevant' that means nothing.
+// Only first letters are compared: a card can show a place name while the list is sorted by the organization's name.
 test('a blank search of an area is in provider name order', async ({
   page,
 }) => {

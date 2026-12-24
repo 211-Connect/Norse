@@ -298,11 +298,6 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
-      name: 'v2-partial-real',
-      testMatch: ['**/search-v2-partial-real.spec.ts'],
-      use: { ...devices['Desktop Chrome'], baseURL },
-    },
-    {
       name: 'v2-organization-line',
       testMatch: ['**/search-v2-organization-line.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },
