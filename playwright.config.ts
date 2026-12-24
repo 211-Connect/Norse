@@ -198,6 +198,16 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      name: 'v2-crisis-api',
+      testMatch: ['**/search-v2-crisis-api.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-crisis-answers',
+      testMatch: ['**/search-v2-crisis-answers.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       name: 'v2-crisis-layout',
       testMatch: ['**/search-v2-crisis-layout.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },
