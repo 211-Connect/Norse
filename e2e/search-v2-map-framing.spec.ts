@@ -8,7 +8,7 @@ import {
   getPersonExtent,
   toPlaceKey,
 } from '../src/app/(app)/shared/components/map/map-shared';
-import { searchResponsePins } from '../src/app/(app)/features/search/v2/v2-pins';
+import type { SearchPin } from '../src/app/(app)/features/search/v2/v2-pins';
 import { baseURL } from '../playwright.config';
 import {
   expect,
@@ -290,7 +290,9 @@ for (const viewport of VIEWPORTS) {
             page.getByRole('heading', { name: 'Where should we look?' }),
           ).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
           await page.waitForTimeout(8000);
-          expect(await framesOf(page)).toHaveLength(0);
+          expect(await framesOf(page)).toEqual(
+            viewport.width < 768 ? [] : [[]],
+          );
           return;
         }
         await openMap(page, params);
@@ -755,20 +757,18 @@ for (const viewport of VIEWPORTS) {
 test('at 1280 the map shows every place of the All list', async ({ page }) => {
   test.skip(!hasWashingtonV2Data(), 'needs the Washington v2 data');
   await page.setViewportSize({ width: 1280, height: 900 });
-  const answer = page.waitForResponse(
-    (response) =>
-      response.url().includes('/api/v2-search?') &&
-      response.url().includes('relevance_cutoff=loose') &&
-      response.url().includes('include_pins=true'),
-    { timeout: UI_SHELL_TIMEOUT_MS },
+  const params = { ...SEATTLE, relevance_cutoff: 'loose' };
+  const answer = await page.request.get(
+    new URL(
+      `api/search-pins?${new URLSearchParams({ v2: '1', query: 'food', locale: LOCALE, ...params })}`,
+      baseURL.endsWith('/') ? baseURL : `${baseURL}/`,
+    ).href,
   );
-  await openTextSearch(page, 'food', {
-    ...SEATTLE,
-    relevance_cutoff: 'loose',
-  });
-  const pins = searchResponsePins(await (await answer).json())!;
+  expect(answer.ok()).toBe(true);
+  const { pins } = (await answer.json()) as { pins: SearchPin[] };
   const places = new Set(pins.map((pin) => toPlaceKey(pin.coordinates!))).size;
   expect(places).toBeGreaterThan(0);
+  await openTextSearch(page, 'food', params);
   await settledMap(page);
 
   const zoomOut = page.getByRole('button', { name: 'Zoom out' });

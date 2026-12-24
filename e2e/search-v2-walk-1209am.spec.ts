@@ -118,8 +118,7 @@ test.describe('v2 results: walk notes 12-09', () => {
         if (width < 640) {
           await page.getByRole('button', { name: 'Load more' }).click();
         } else {
-          await ranks.last().scrollIntoViewIfNeeded();
-          await page.mouse.wheel(0, 2000);
+          await page.getByTestId('load-more').scrollIntoViewIfNeeded();
         }
         expect(await ranks.count()).toBeGreaterThan(loaded);
       }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS * 2 });
