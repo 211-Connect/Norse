@@ -45,5 +45,8 @@
   "map_legend_search_location": "Nofoaga o le suʻesuʻega",
   "map_legend_other": "I se isi itulau",
   "map_legend_site": "Punaoa i le tuatusi e tasi (fa'alautele)",
-  "map_pins_loading": "O loʻo utaina nofoaga uma…"
+  "map_pins_loading": "O loʻo utaina nofoaga uma…",
+  "load_more": "Utaina isi mea",
+  "loading_more": "O loʻo utaina…",
+  "load_more_failed": "E leʻi utaina isi iʻuga."
 }

@@ -45,5 +45,8 @@
   "map_legend_search_location": "Eneo la utafutaji",
   "map_legend_other": "Kwenye ukurasa mwingine",
   "map_legend_site": "Rasilimali katika anwani moja (kuza karibu)",
-  "map_pins_loading": "Inapakia maeneo yote…"
+  "map_pins_loading": "Inapakia maeneo yote…",
+  "load_more": "Pakia zaidi",
+  "loading_more": "Inapakia…",
+  "load_more_failed": "Matokeo zaidi hayakupakiwa."
 }

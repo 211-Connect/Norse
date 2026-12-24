@@ -45,5 +45,8 @@
   "map_legend_search_location": "Qhov chaw tshawb nrhiav",
   "map_legend_other": "Nyob rau lwm nplooj ntawv",
   "map_legend_site": "Cov peev txheej ntawm ib qho chaw nyob (zoom rau hauv)",
-  "map_pins_loading": "Thauj khoom txhua qhov chaw…"
+  "map_pins_loading": "Thauj khoom txhua qhov chaw…",
+  "load_more": "Thauj ntxiv",
+  "loading_more": "Tab tom thauj…",
+  "load_more_failed": "Cov txiaj ntsig ntxiv tsis tau thauj."
 }

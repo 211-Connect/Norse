@@ -45,5 +45,8 @@
   "map_legend_search_location": "Kote rechèch la",
   "map_legend_other": "Sou yon lòt paj",
   "map_legend_site": "Resous nan yon sèl adrès (agrandi)",
-  "map_pins_loading": "Ap chaje tout kote yo..."
+  "map_pins_loading": "Ap chaje tout kote yo...",
+  "load_more": "Chaje plis",
+  "loading_more": "Ap chaje…",
+  "load_more_failed": "Plis rezilta pa t chaje."
 }
