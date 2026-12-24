@@ -7,8 +7,8 @@ import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 /**
  * v2 results toolbar. At 390 one Sort and filter button, without Print or
- * Share in the bar (d2612-e120). At 1280 Sort, Filter, Print and Share are
- * separate controls (d2612-276a). Skips for tenants without v2.
+ * Share in the bar. At 1280 Sort, Filter, Print and Share are
+ * separate controls. Skips for tenants without v2.
  */
 
 const tenant = getCurrentTenant();
@@ -48,7 +48,10 @@ test.describe('v2 results toolbar at 390px', () => {
     page,
   }) => {
     await openResults(page);
-    await expect(filterButton(page)).toContainText(/\w/);
+    await expect(filterButton(page)).toContainText('Sort and filter');
+    await expect(
+      toolbar(page).getByRole('combobox', { name: /matches/i }),
+    ).toBeVisible();
     await expect(sortButton(page)).toHaveCount(0);
     await expect(printButton(page)).toBeHidden();
     await expect(shareButton(page)).toBeHidden();

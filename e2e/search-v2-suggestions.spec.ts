@@ -171,6 +171,7 @@ for (const viewport of [DESKTOP, PHONE]) {
       ).toBeLessThanOrEqual(1);
     });
 
+    // A phone user wants the suggestions below the place line, not over it.
     test('the call buttons sit above the box and the list opens directly below it', async ({
       page,
     }) => {
@@ -187,7 +188,6 @@ for (const viewport of [DESKTOP, PHONE]) {
       await expect(calls.first()).toBeVisible();
 
       const inputBox = await settledBox(input);
-      // A phone user wants the suggestions below the place line, not over it.
       for (const call of await calls.all()) {
         const callBox = (await call.boundingBox())!;
         expect(callBox.y + callBox.height).toBeLessThanOrEqual(inputBox.y + 1);

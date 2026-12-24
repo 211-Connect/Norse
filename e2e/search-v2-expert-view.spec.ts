@@ -1,5 +1,4 @@
 import { hasTestCredentials } from './env';
-import { getCurrentTenant } from './fixtures/tenants';
 import {
   expect,
   loginViaKeycloak,
@@ -7,6 +6,7 @@ import {
   parseFeatureFlags,
   test,
   v2Url,
+  hasWashingtonV2Data,
 } from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
@@ -15,14 +15,12 @@ import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
  * computer sees the question open; with it on, the question starts closed.
  */
 
-const tenant = getCurrentTenant();
-
 // A logged-in expert wants no question in the way when their site turns that on,
 // and no change when it is off.
 test('a signed-in person sees the question as the client switch sets it', async ({
   page,
 }) => {
-  test.skip(!tenant.areaSearch, 'v2 tenants only');
+  test.skip(!hasWashingtonV2Data(), 'needs the Washington v2 data');
   test.skip(!hasTestCredentials, 'no test credentials');
   await page.setViewportSize({ width: 1280, height: 900 });
   await loginViaKeycloak(page);
@@ -36,6 +34,10 @@ test('a signed-in person sees the question as the client switch sets it', async 
     .first();
   await expect(question).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
   const option = question.getByTestId('option-card').first();
-  if (expert) await expect(option).toBeHidden();
-  else await expect(option).toBeVisible();
+  if (expert) {
+    await expect(question.getByTestId('refine-expand')).toContainText(
+      'Click to expand',
+    );
+    await expect(option).toBeHidden();
+  } else await expect(option).toBeVisible();
 });

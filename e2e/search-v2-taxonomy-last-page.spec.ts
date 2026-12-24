@@ -1,10 +1,14 @@
-import { getCurrentTenant } from './fixtures/tenants';
-import { expect, openTextSearch, SEATTLE, test } from './helpers';
+import {
+  expect,
+  openTextSearch,
+  SEATTLE,
+  test,
+  hasWashingtonV2Data,
+} from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 /** A category search lists every service of the category, to the last page. */
 
-const tenant = getCurrentTenant();
 const PAGE_SIZE = 100;
 const CATEGORY = 'BD';
 
@@ -12,7 +16,7 @@ const CATEGORY = 'BD';
 test('a category list reaches its last page with every service once', async ({
   page,
 }) => {
-  test.skip(!tenant.areaSearch, 'v2 tenants only');
+  test.skip(!hasWashingtonV2Data(), 'needs the Washington v2 data');
   await page.setViewportSize({ width: 1280, height: 900 });
   await openTextSearch(page, CATEGORY, { ...SEATTLE, query_type: 'taxonomy' });
   const cards = page.getByTestId('resource-link');

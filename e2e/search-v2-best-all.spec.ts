@@ -1,8 +1,8 @@
 import type { Page } from '@playwright/test';
 
-import { getCurrentTenant } from './fixtures/tenants';
 import {
   expect,
+  getSearchMapNumber,
   matchesCount,
   matchesEntries,
   openShareDialogAndGetShortUrl,
@@ -11,12 +11,13 @@ import {
   pickFromMatches,
   SEATTLE,
   test,
+  hasWashingtonV2Data,
+  waitForMapPinsLoaded,
 } from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 /** The lists Best and All in the Matches menu. */
 
-const tenant = getCurrentTenant();
 const PAGE_SIZE = 100;
 
 async function openBest(page: Page, width: number) {
@@ -40,19 +41,15 @@ async function expectAllOpen(page: Page, best: number) {
     .toBeGreaterThan(best);
 }
 
-async function mapResources(page: Page) {
-  const resources = await page
-    .getByTestId('map-point')
-    .evaluateAll((points) =>
-      points.map((point) => Number((point as HTMLElement).dataset.resources)),
-    );
-  return resources.reduce((sum, count) => sum + count, 0);
+async function shownPlaces(page: Page) {
+  await waitForMapPinsLoaded(page);
+  return getSearchMapNumber(page, 'data-shown-places');
 }
 
 for (const width of [390, 1280]) {
   test.describe(`at ${width}`, () => {
     test.beforeEach(async ({ page }) => {
-      test.skip(!tenant.areaSearch, 'v2 tenants only');
+      test.skip(!hasWashingtonV2Data(), 'needs the Washington v2 data');
       await openBest(page, width);
     });
 
@@ -107,9 +104,7 @@ for (const width of [390, 1280]) {
         context,
         await openShareDialogAndGetShortUrl(page),
       );
-      await expect(shared).toHaveURL(/[?&]relevance_cutoff=loose/, {
-        timeout: SEARCH_NAV_TIMEOUT_MS,
-      });
+      await expectAllOpen(shared, best);
     });
 
     // A person who read every Best result wants to reach the rest.
@@ -135,17 +130,17 @@ for (const width of [390, 1280]) {
 test('at 1280 the map holds more places for All than for Best', async ({
   page,
 }) => {
-  test.skip(!tenant.areaSearch, 'v2 tenants only');
+  test.skip(!hasWashingtonV2Data(), 'needs the Washington v2 data');
   await openBest(page, 1280);
   await expect
-    .poll(() => mapResources(page), { timeout: SEARCH_NAV_TIMEOUT_MS })
+    .poll(() => shownPlaces(page), { timeout: SEARCH_NAV_TIMEOUT_MS })
     .toBeGreaterThan(0);
-  const onBest = await mapResources(page);
+  const onBest = await shownPlaces(page);
   const best = await matchesCount(page);
 
   await pickFromMatches(page, /^All results/);
   await expectAllOpen(page, best);
   await expect
-    .poll(() => mapResources(page), { timeout: SEARCH_NAV_TIMEOUT_MS })
+    .poll(() => shownPlaces(page), { timeout: SEARCH_NAV_TIMEOUT_MS })
     .toBeGreaterThan(onBest);
 });

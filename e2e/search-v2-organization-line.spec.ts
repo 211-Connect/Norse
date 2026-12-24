@@ -1,10 +1,14 @@
-import { getCurrentTenant } from './fixtures/tenants';
-import { expect, openTextSearch, SEATTLE, test } from './helpers';
+import {
+  expect,
+  openTextSearch,
+  SEATTLE,
+  test,
+  hasWashingtonV2Data,
+} from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 /** A text that names an organization offers only that organization. */
 
-const tenant = getCurrentTenant();
 const ORGANIZATION = 'Northwest Harvest';
 const ITS_WORDS = ORGANIZATION.split(' ').join('[^a-z0-9]+');
 const NAMED = new RegExp(ITS_WORDS, 'i');
@@ -15,7 +19,7 @@ for (const width of [390, 1280]) {
   test(`at ${width} 'Show only results for' filters to the organization and back`, async ({
     page,
   }) => {
-    test.skip(!tenant.areaSearch, 'v2 tenants only');
+    test.skip(!hasWashingtonV2Data(), 'needs the Washington v2 data');
     await page.setViewportSize({ width, height: 900 });
     await openTextSearch(page, ORGANIZATION);
     const only = page.getByTestId('organization-line-only');
@@ -38,6 +42,7 @@ for (const width of [390, 1280]) {
     await expect(page).not.toHaveURL(/organization_name=/, {
       timeout: SEARCH_NAV_TIMEOUT_MS,
     });
+    await expect(only).toHaveText(OFFER, { timeout: SEARCH_NAV_TIMEOUT_MS });
   });
 }
 
@@ -50,7 +55,7 @@ for (const written of [
   test(`the organization filter reads '${written}' as the organization`, async ({
     page,
   }) => {
-    test.skip(!tenant.areaSearch, 'v2 tenants only');
+    test.skip(!hasWashingtonV2Data(), 'needs the Washington v2 data');
     await page.setViewportSize({ width: 1280, height: 900 });
     await openTextSearch(page, 'food', {
       ...SEATTLE,

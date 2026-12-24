@@ -1,6 +1,8 @@
 import type { Page } from '@playwright/test';
 
 import { baseURL } from '../../playwright.config';
+import { getCurrentTenant } from '../fixtures/tenants';
+import { isV2SearchEnabled } from './live-config';
 import { LOCALE } from './navigation';
 
 export function v2Url(path: string, params: Record<string, string> = {}) {
@@ -17,6 +19,10 @@ export const SEATTLE = {
   coords: '-122.3321,47.6062',
   region: 'place:5363000',
 };
+
+export function hasWashingtonV2Data() {
+  return isV2SearchEnabled() && getCurrentTenant().key === 'WA';
+}
 
 export function openTextSearch(
   page: Page,

@@ -1,4 +1,5 @@
-import { getCurrentTenant } from './fixtures/tenants';
+import type { Locator } from '@playwright/test';
+
 import {
   closeFilters,
   expect,
@@ -9,12 +10,11 @@ import {
   pickFromMatches,
   SEATTLE,
   test,
+  hasWashingtonV2Data,
 } from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 /** A filter count follows the open list and equals the cards after the click. */
-
-const tenant = getCurrentTenant();
 
 const TWO_NEEDS = {
   ...SEATTLE,
@@ -23,39 +23,61 @@ const TWO_NEEDS = {
 };
 
 const LISTS = [
-  { name: 'Best', entry: null, query: 'food', params: SEATTLE },
-  { name: 'All', entry: /^All results/, query: 'food', params: SEATTLE },
+  { name: 'Best', entry: null, opened: 'Best', query: 'food', params: SEATTLE },
+  {
+    name: 'All',
+    entry: /^All results/,
+    opened: 'All results',
+    query: 'food',
+    params: SEATTLE,
+  },
   {
     name: 'a need list',
     entry: /^Food \(/,
+    opened: 'Food',
     query: 'i need help',
     params: TWO_NEEDS,
   },
 ];
 
 // A person picking a filter wants as many services as its number said, in every list.
-for (const { name, entry, query, params } of LISTS) {
+for (const { name, entry, opened, query, params } of LISTS) {
   test(`in ${name} a filter leaves as many results as its count`, async ({
     page,
   }) => {
-    test.skip(!tenant.areaSearch, 'v2 tenants only');
+    test.skip(!hasWashingtonV2Data(), 'needs the Washington v2 data');
     await page.setViewportSize({ width: 1280, height: 900 });
     await openTextSearch(page, query, params);
     await expect(page.getByTestId('resource-link').first()).toBeVisible({
       timeout: SEARCH_NAV_TIMEOUT_MS,
     });
     if (entry) await pickFromMatches(page, entry);
+    await expect(page.getByTestId('matches-select')).toContainText(opened, {
+      timeout: SEARCH_NAV_TIMEOUT_MS,
+    });
     await expect
       .poll(() => matchesCount(page), { timeout: SEARCH_NAV_TIMEOUT_MS })
       .toBeGreaterThan(0);
+    const total = await matchesCount(page);
     await openFilterGroups(page);
-    const option = (await openFilters(page))
+    const options = await (
+      await openFilters(page)
+    )
       .locator('[role="checkbox"]:enabled')
-      .first();
-    const countId = await option.getAttribute('aria-describedby');
-    const count = page.locator(`[id="${countId}"] [aria-hidden="true"]`);
-    await expect(count).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
-    const counted = Number((await count.innerText()).replace(/\D/g, ''));
+      .all();
+    let narrowing: { option: Locator; counted: number } | undefined;
+    for (const option of options) {
+      const countId = await option.getAttribute('aria-describedby');
+      const count = page.locator(`[id="${countId}"] [aria-hidden="true"]`);
+      if (!(await count.isVisible())) continue;
+      const counted = Number((await count.innerText()).replace(/\D/g, ''));
+      if (counted > 0 && counted < total) {
+        narrowing = { option, counted };
+        break;
+      }
+    }
+    expect(narrowing, 'a filter that narrows the list').toBeDefined();
+    const { option, counted } = narrowing!;
     await option.click();
     await closeFilters(page);
     await expect

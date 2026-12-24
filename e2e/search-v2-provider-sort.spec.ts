@@ -1,5 +1,5 @@
 import { getCurrentTenant } from './fixtures/tenants';
-import { expect, openTextSearch, test } from './helpers';
+import { expect, openTextSearch, test, hasWashingtonV2Data } from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 /** 'Alphabetical by provider name' orders the cards by organization. */
@@ -16,7 +16,7 @@ const opening = (title: string) => provider(title).slice(0, 4);
 test('the provider name sort lists the organizations A to Z', async ({
   page,
 }) => {
-  test.skip(!tenant.areaSearch, 'v2 tenants only');
+  test.skip(!hasWashingtonV2Data(), 'needs the Washington v2 data');
   await page.setViewportSize({ width: 1280, height: 900 });
   await openTextSearch(page, tenant.broadQuery);
   const titles = page.getByTestId('resource-link');
@@ -31,7 +31,7 @@ test('the provider name sort lists the organizations A to Z', async ({
   });
   await expect(async () => {
     const names = (await titles.allTextContents()).map(opening);
-    expect(names.length).toBeGreaterThan(1);
+    expect(new Set(names).size).toBeGreaterThan(1);
     expect(names).toEqual(
       [...names].sort((a, b) =>
         a.localeCompare(b, 'en', { sensitivity: 'base' }),

@@ -1,17 +1,14 @@
-import { getCurrentTenant } from './fixtures/tenants';
-import { expect, test, v2Url } from './helpers';
+import { expect, test, v2Url, hasWashingtonV2Data } from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 /** The find page offers the location button under its search box. */
-
-const tenant = getCurrentTenant();
 
 // A person on the front page wants to set their place right under the search box.
 for (const width of [390, 1280]) {
   test(`at ${width} the find page without a place offers 'Add your location' under the box`, async ({
     page,
   }) => {
-    test.skip(!tenant.areaSearch, 'v2 tenants only');
+    test.skip(!hasWashingtonV2Data(), 'needs the Washington v2 data');
     await page.setViewportSize({ width, height: 900 });
     await page.goto(v2Url('find'));
     const input = page.getByTestId('landing-input');
