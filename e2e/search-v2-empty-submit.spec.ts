@@ -12,6 +12,7 @@ import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 /** Skips for tenants without the v2 landing page. */
 
 for (const width of [390, 1280]) {
+  // A person who sends the empty search box sees all services, not an error.
   test.describe(`empty submit at ${width}px`, () => {
     test.use({ viewport: { width, height: 844 } });
     test.setTimeout(120_000);
@@ -35,7 +36,9 @@ for (const width of [390, 1280]) {
         timeout: SEARCH_NAV_TIMEOUT_MS,
       });
       expect(new URL(page.url()).searchParams.has('query')).toBe(false);
-      await expect(page.getByRole('alert')).toHaveCount(0);
+      await expect(
+        page.locator('[role=alert]:not(#__next-route-announcer__)'),
+      ).toHaveCount(0);
     });
   });
 }

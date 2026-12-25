@@ -1,9 +1,10 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
 import { baseURL } from '../../playwright.config';
 import { getCurrentTenant } from '../fixtures/tenants';
 import { isV2SearchEnabled } from './live-config';
 import { LOCALE } from './navigation';
+import { SEARCH_NAV_TIMEOUT_MS } from '../timeouts';
 
 export function v2Url(path: string, params: Record<string, string> = {}) {
   const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
@@ -35,19 +36,28 @@ export function openTextSearch(
 const matchesTrigger = (page: Page) =>
   page.getByTestId('matches-select').getByRole('combobox');
 
+async function shownMatchesTrigger(page: Page) {
+  const trigger = matchesTrigger(page);
+  await expect(trigger, 'the result count is a menu').toBeVisible({
+    timeout: SEARCH_NAV_TIMEOUT_MS,
+  });
+  return trigger;
+}
+
 export async function pickFromMatches(page: Page, entry: RegExp) {
-  await matchesTrigger(page).click();
+  await (await shownMatchesTrigger(page)).click();
   await page.getByRole('option', { name: entry }).click();
 }
 
 export async function matchesEntries(page: Page) {
-  await matchesTrigger(page).click();
+  await (await shownMatchesTrigger(page)).click();
+  await page.getByRole('option').first().waitFor();
   const entries = await page.getByRole('option').allInnerTexts();
   await page.keyboard.press('Escape');
   return entries.map((entry) => entry.trim());
 }
 
 export async function matchesCount(page: Page) {
-  const text = await matchesTrigger(page).innerText();
+  const text = await (await shownMatchesTrigger(page)).innerText();
   return Number(/·\s*([\d,]+)/.exec(text)?.[1].replace(/\D/g, '') ?? NaN);
 }

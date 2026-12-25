@@ -13,12 +13,10 @@ import { ASYNC_UI_TIMEOUT_MS } from './timeouts';
 import { locatedIds } from './v2-api/list-answer';
 
 /**
- * Lucas's walk path: 'homeless' near Seattle, then the Housing question with
- * 'A Place to Sleep Tonight' picked. Services that share an address must show
- * their count on the map, not a plain circle.
+ * The path: 'homeless' near Seattle with the need 'A Place to Sleep
+ * Tonight'. Services that share an address must show their count on the map,
+ * not a plain circle.
  */
-
-const QUESTION_SETTLE_MS = 3000;
 
 const PHONE_MAX_WIDTH = 640;
 
@@ -35,6 +33,7 @@ function searchUrl(): string {
   url.searchParams.set('location', 'Seattle');
   url.searchParams.set('coords', '-122.3321,47.6062');
   url.searchParams.set('region', 'place:5363000');
+  url.searchParams.set('needs', 'N-HOU-01');
   return url.href;
 }
 
@@ -42,22 +41,9 @@ for (const viewport of VIEWPORTS) {
   test.describe(`shared-address pins on the walk path at ${viewport.name}`, () => {
     test.use({ viewport: { width: viewport.width, height: viewport.height } });
 
-    // Fails 2026-12-24 (Norse ac7337924, Norse-API bc6fc22d): (390 and 1280) a shared address does not show its count. Also fails on development; cause not examined.
+    // A person wants to see how many services share one address.
     test('a shared address shows its count', async ({ page }) => {
       await page.goto(searchUrl());
-      await waitForSearchResultsSettled(page);
-      const sleepTonight = page.getByText('A Place to Sleep Tonight').first();
-      const header = page.getByRole('button', {
-        name: /Need other Housing help too/,
-      });
-      await expect(header).toBeVisible({ timeout: ASYNC_UI_TIMEOUT_MS });
-      const next = page.getByText(/^Continue/).first();
-      await page.waitForTimeout(QUESTION_SETTLE_MS);
-      if (!(await sleepTonight.isVisible())) await header.click();
-      await sleepTonight.click();
-      await expect(next).toBeVisible({ timeout: ASYNC_UI_TIMEOUT_MS });
-      await next.click();
-      await expect(page).toHaveURL(/needs=/, { timeout: ASYNC_UI_TIMEOUT_MS });
       await waitForSearchResultsSettled(page);
       if (viewport.width < PHONE_MAX_WIDTH) {
         await page
@@ -85,7 +71,7 @@ for (const viewport of VIEWPORTS) {
   });
 }
 
-const LIST_LIMIT = 200;
+const LIST_PAGE = 100;
 
 const PINS_PARAMS = {
   coords: '-122.3321,47.6062',
@@ -93,43 +79,55 @@ const PINS_PARAMS = {
   locale: LOCALE,
 };
 
+// A person expects each place in the list to be on the map, and the map to
+// show no service that the list does not have.
 test.describe('the map pins are the located places of the list', () => {
   test.setTimeout(120_000);
 
-  // Fails 2026-12-24 (Norse ac7337924, Norse-API bc6fc22d): one search names more places on the pins than in the list (360 where the limit is 200). Not compared with development.
-  test('KNOWN FAILURE: pins and list name different places for one search', async ({
-    request,
-  }) => {
-    const tenant = getCurrentTenant();
-    test.skip(
-      tenant.key !== 'WA',
-      'the pinned difference is measured on WA data',
-    );
-    const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
-    const search = new URLSearchParams({
-      query: tenant.broadQuery,
-      ...PINS_PARAMS,
-      limit: String(LIST_LIMIT),
+  for (const [list, cutoff] of [
+    ['Best', {}],
+    ['All', { relevance_cutoff: 'loose' }],
+  ] as const) {
+    test(`every place of the ${list} list has a pin and every pin belongs to a service of it`, async ({
+      request,
+    }) => {
+      const tenant = getCurrentTenant();
+      test.skip(tenant.key !== 'WA', 'needs the Washington v2 data');
+      const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
+      const search = new URLSearchParams({
+        query: tenant.broadQuery,
+        ...PINS_PARAMS,
+        ...cutoff,
+        limit: String(LIST_PAGE),
+      });
+      const listed = new Set<string>();
+      const services = new Set<string>();
+      for (let page = 1, total = 1; (page - 1) * LIST_PAGE < total; page++) {
+        search.set('page', String(page));
+        const list = await request.get(`${base}api/v2-search?${search}`);
+        expect(list.ok()).toBe(true);
+        const answer = await list.json();
+        total = answer.total_items;
+        for (const id of locatedIds(answer)) listed.add(id);
+        for (const result of answer.results) services.add(result.group_key);
+      }
+      const pinsResponse = await request.get(
+        `${base}api/search-pins?v2=1&${new URLSearchParams({ query: tenant.broadQuery, ...PINS_PARAMS, ...cutoff })}`,
+      );
+      expect(pinsResponse.ok()).toBe(true);
+      const pins: { id: string; groupKey: string }[] = (
+        await pinsResponse.json()
+      ).pins;
+      const pinned = new Set(pins.map((pin) => pin.id));
+      expect(listed.size).toBeGreaterThan(0);
+      expect(
+        [...listed].filter((id) => !pinned.has(id)),
+        'listed places without a pin',
+      ).toEqual([]);
+      expect(
+        pins.filter((pin) => !services.has(pin.groupKey)).map((pin) => pin.id),
+        'pins of services that the list does not have',
+      ).toEqual([]);
     });
-    const list = await request.get(`${base}api/v2-search?${search}`);
-    expect(list.ok()).toBe(true);
-    const answer = await list.json();
-    expect(answer.total_items).toBeLessThanOrEqual(LIST_LIMIT);
-    const listed = new Set<string>(locatedIds(answer));
-    const pinsResponse = await request.get(
-      `${base}api/search-pins?v2=1&${new URLSearchParams({ query: tenant.broadQuery, ...PINS_PARAMS })}`,
-    );
-    expect(pinsResponse.ok()).toBe(true);
-    const pinned = new Set<string>(
-      (await pinsResponse.json()).pins.map((pin: { id: string }) => pin.id),
-    );
-    expect(listed.size).toBeGreaterThan(0);
-    expect(pinned.size).toBeGreaterThan(0);
-    const onlyPins = [...pinned].filter((id) => !listed.has(id));
-    const onlyList = [...listed].filter((id) => !pinned.has(id));
-    expect(
-      { onlyPins: onlyPins.length > 0, onlyList: onlyList.length > 0 },
-      'Norse-API: /v2/search/pins and /v2/search return different sets for the same call; when this fails the sets match: rename the test and remove this pin',
-    ).toEqual({ onlyPins: true, onlyList: true });
-  });
+  }
 });

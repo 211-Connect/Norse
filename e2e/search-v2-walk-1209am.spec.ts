@@ -2,8 +2,9 @@ import type { Page } from '@playwright/test';
 import { baseURL } from '../playwright.config';
 import { getCurrentTenant } from './fixtures/tenants';
 import { expect, LOCALE, test, waitForSearchResultsSettled } from './helpers';
+import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
-/** Walk notes 12-09 am: rank numbers, jump to top, filter chevrons, 911/988 help, first page. */
+/** Walk notes 12-09 am: rank numbers, jump to top, filter chevrons, 911/988 help, load more. */
 
 const tenant = getCurrentTenant();
 
@@ -100,16 +101,31 @@ test.describe('v2 results: walk notes 12-09', () => {
     expect(hits).toEqual([true, true]);
   });
 
-  // Fails 2026-12-24 (Norse ac7337924, Norse-API bc6fc22d): the check cannot click its way back to the first page. Also fails on development; cause not examined.
-  test('first page returns from a later page', async ({ page }) => {
-    await page.goto(searchUrl(2));
-    await waitForSearchResultsSettled(page);
-    await page
-      .getByRole('link', { name: /first page/i })
-      .first()
-      .click();
-    await expect(page).not.toHaveURL(/page=[2-9]/);
-  });
+  // A person who goes past the first page still finds the first services above.
+  // A link with ?page=2 has no control back to page 1 (v2 has no pager).
+  for (const width of [390, 1280]) {
+    test(`loading more keeps the first results at ${width}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto(searchUrl());
+      await waitForSearchResultsSettled(page);
+      const ranks = page.getByTestId('result-rank');
+      await expect(ranks.first()).toHaveText(/^1$/);
+      const loaded = await ranks.count();
+
+      await expect(async () => {
+        if (width < 640) {
+          await page.getByRole('button', { name: 'Load more' }).click();
+        } else {
+          await page.getByTestId('load-more').scrollIntoViewIfNeeded();
+        }
+        expect(await ranks.count()).toBeGreaterThan(loaded);
+      }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS * 2 });
+      await expect(ranks.first()).toHaveText(/^1$/);
+      await expect(page).not.toHaveURL(/page=[2-9]/);
+    });
+  }
 
   for (const [width, label] of [
     [1280, 'desktop'],

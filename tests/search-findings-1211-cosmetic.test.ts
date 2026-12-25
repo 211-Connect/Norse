@@ -133,7 +133,14 @@ test('F19: the crisis question has a soft red outline, not slate or orange', () 
     createElement(EmergencyBox, {
       prompt: {
         title: 'Is anyone in danger right now?',
-        actions: [{ label: 'No', testId: 'no', onClick: () => undefined }],
+        actions: [
+          {
+            label: 'No',
+            testId: 'no',
+            params: new URLSearchParams(),
+            onClick: () => undefined,
+          },
+        ],
       },
     }),
   );

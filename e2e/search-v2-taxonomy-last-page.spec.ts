@@ -1,5 +1,7 @@
 import {
   expect,
+  matchesCount,
+  matchesEntries,
   openTextSearch,
   SEATTLE,
   test,
@@ -20,12 +22,17 @@ test('a category list reaches its last page with every service once', async ({
   await page.setViewportSize({ width: 1280, height: 900 });
   await openTextSearch(page, CATEGORY, { ...SEATTLE, query_type: 'taxonomy' });
   const cards = page.getByTestId('resource-link');
-  const totalText = page
-    .getByText(/^All results: [\d,]+$/)
-    .filter({ visible: true })
-    .first();
-  await expect(totalText).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
-  const total = Number((await totalText.innerText()).replace(/\D/g, ''));
+  await expect
+    .poll(() => matchesCount(page), {
+      message: 'the result count is a menu with its number',
+      timeout: SEARCH_NAV_TIMEOUT_MS,
+    })
+    .toBeGreaterThan(PAGE_SIZE);
+  const total = await matchesCount(page);
+  expect(
+    await matchesEntries(page),
+    'with nothing typed the menu holds All results alone',
+  ).toEqual([expect.stringMatching(/^All results \([\d,]+\)$/)]);
   expect(total).toBeGreaterThan(PAGE_SIZE);
 
   const loadMore = page.getByTestId('load-more');

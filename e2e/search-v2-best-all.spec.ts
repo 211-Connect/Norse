@@ -126,6 +126,49 @@ for (const width of [390, 1280]) {
   });
 }
 
+for (const width of [390, 1280]) {
+  // A person whose words match little and who picked a topic can still switch lists from the count.
+  test(`at ${width} weak words with a picked need offer Best and All results`, async ({
+    page,
+  }) => {
+    test.skip(!hasWashingtonV2Data(), 'needs the Washington v2 data');
+    await page.setViewportSize({ width, height: 900 });
+    await openTextSearch(page, 'purple elephant lessons', {
+      ...SEATTLE,
+      needs: 'N-FOD',
+    });
+    await expect(page.getByTestId('resource-link').first()).toBeVisible({
+      timeout: SEARCH_NAV_TIMEOUT_MS,
+    });
+    expect(await matchesEntries(page)).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(/^Best\b/),
+        expect.stringMatching(/^All results\b/),
+      ]),
+    );
+  });
+
+  // A person looking at one organization sees one honest choice behind the count, not plain text.
+  test(`at ${width} one organization has the single entry All results`, async ({
+    page,
+  }) => {
+    test.skip(!hasWashingtonV2Data(), 'needs the Washington v2 data');
+    await page.setViewportSize({ width, height: 900 });
+    await openTextSearch(page, 'salvation army yakima', {
+      location: 'Yakima, Washington',
+      coords: '-120.5059,46.6021',
+      organization_name: 'Salvation Army',
+    });
+    await expect(page.getByTestId('resource-link').first()).toBeVisible({
+      timeout: SEARCH_NAV_TIMEOUT_MS,
+    });
+    expect(await matchesEntries(page)).toEqual([
+      expect.stringMatching(/^All results \([\d,]+\)$/),
+    ]);
+    await expect(page.getByTestId('end-of-best')).toHaveCount(0);
+  });
+}
+
 // A person using the map wants every place of the All list on it, not only those of Best.
 test('at 1280 the map holds more places for All than for Best', async ({
   page,

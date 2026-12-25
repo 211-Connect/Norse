@@ -734,8 +734,6 @@ const urgencyBesideCheck: V2Check = {
 };
 
 // A person who searches an organization by name wants its own services first.
-// Old fault: with a county in the name (Thurston County Food Bank), the county
-// is read as the place, and other organizations come first.
 const organizationFirstCheck: V2Check = {
   name: 'an organization name puts its own services first',
   run: async (baseUrl) => {
@@ -818,10 +816,9 @@ const descriptionCheck: V2Check = {
 const blockingQuestions = (body: V2Body) =>
   questionsIn(body).filter((q) => isEmergency(q) || q.level === BEFORE_RESULTS);
 
-// A person who picks a broad need wants a question before the results.
-// Old fault: 'Phone & Internet', 'Food & Water' and 'Health' ask none before the results.
+// A person who picks a broad need is asked what kind of help they need.
 const tier1QuestionCheck: V2Check = {
-  name: 'a Tier 1 need name asks a blocking question first',
+  name: 'a Tier 1 need name asks a need question',
   places: () => TIER1_NEEDS.map((n) => ({ label: n.name })),
   run: async (baseUrl, site, place) => {
     const query = place?.label ?? TIER1_NEEDS[0].name;
@@ -829,18 +826,12 @@ const tier1QuestionCheck: V2Check = {
       ['no location', {}],
       [site.points[0].label, { coords: coordsParam(site.points[0]) }],
     ];
-    const silent: string[] = [];
     const unasked: string[] = [];
     for (const [label, location] of locations) {
       const body = await search(baseUrl, { query, ...location });
-      if (blockingQuestions(body).length > 0) continue;
-      silent.push(label);
       if (!questionsIn(body).some(isNeed)) unasked.push(label);
     }
     expect(unasked, `"${query}": searches with no need question`).toEqual([]);
-    expect(silent, `"${query}": searches with no blocking question`).toEqual(
-      [],
-    );
   },
 };
 

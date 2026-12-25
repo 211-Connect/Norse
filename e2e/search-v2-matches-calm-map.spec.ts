@@ -33,13 +33,13 @@ async function openResults(page: Page) {
 
 const cards = (page: Page) => page.locator('[data-search-result] [id]:visible');
 
-async function countOf(page: Page) {
+const results = (page: Page) => page.locator('[data-search-result]');
+
+async function matchesNumber(page: Page) {
   const text = await page
     .locator('[data-testid="matches-select"]:visible')
     .innerText();
-  const found = /·\s*([\d,]+) of ([\d,]+)/.exec(text);
-  const number = (value?: string) => Number(value?.replaceAll(',', ''));
-  return { loaded: number(found?.[1]), total: number(found?.[2]) };
+  return Number(/[·:]\s*([\d,]+)/.exec(text)?.[1].replaceAll(',', ''));
 }
 
 async function watchMapMoves(page: Page) {
@@ -75,26 +75,24 @@ test.describe('v2 results: Matches count and calm map', () => {
   test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
 
   for (const size of WIDTHS) {
-    // Fails 2026-12-24 (Norse ac7337924, Norse-API bc6fc22d): (390 and 1280) the Matches count. The check is out of date, not the site; the corrected check is on switch-day/after-switch.
-    test(`Matches shows the loaded and total counts at ${size.width}`, async ({
+    // A person wants to know how many services match, not how many the page has loaded so far.
+    test(`Matches shows the total, and scrolling keeps it, at ${size.width}`, async ({
       page,
     }) => {
       await page.setViewportSize(size);
       await openResults(page);
       await expect
-        .poll(async () => (await countOf(page)).total, {
-          timeout: ASYNC_UI_TIMEOUT_MS,
-        })
+        .poll(() => matchesNumber(page), { timeout: ASYNC_UI_TIMEOUT_MS })
         .toBeGreaterThan(0);
-      const first = await countOf(page);
-      expect(first.loaded).toBeLessThan(first.total);
+      const total = await matchesNumber(page);
+      const loaded = await results(page).count();
+      expect(loaded).toBeLessThan(total);
 
       await cards(page).last().scrollIntoViewIfNeeded();
       await expect
-        .poll(async () => (await countOf(page)).loaded, {
-          timeout: ASYNC_UI_TIMEOUT_MS,
-        })
-        .toBeGreaterThan(first.loaded);
+        .poll(() => results(page).count(), { timeout: ASYNC_UI_TIMEOUT_MS })
+        .toBeGreaterThan(loaded);
+      expect(await matchesNumber(page)).toBe(total);
     });
   }
 

@@ -285,13 +285,7 @@ async function expectTotalTextInLocale(text: string, locale: 'en' | 'es') {
     return;
   }
   const word = { en: /results/i, es: /resultados/i }[locale];
-  const check = () => expect(text, `result total in ${locale}`).toMatch(word);
-  if (locale === 'en') return check();
-  await expectKnownProductFault(
-    check,
-    'v2 toolbar shows English "All results: N" on the Spanish page',
-    /Expected pattern: \/resultados\/i/,
-  );
+  expect(text, `result total in ${locale}`).toMatch(word);
 }
 
 function countLocaleSegments(url: URL, locale: string): number {

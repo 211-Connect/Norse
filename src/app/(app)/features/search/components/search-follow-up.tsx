@@ -76,6 +76,8 @@ import {
   optionDescription,
   otherChanges,
   pinsToTop,
+  answerChanges,
+  nextV2Params,
   type AnswerHow,
   type V2Changes,
   visibleOptions,
@@ -97,6 +99,8 @@ export type Question = {
   multi?: boolean;
   answers: Answer[];
 };
+const NO_DANGER: V2Changes = { crisis: 'no' };
+
 export const searchClearedAtom = atom(false);
 export const flaggedAtom = atom<string[]>([]);
 
@@ -800,9 +804,7 @@ export function SearchRefineQuestion({
     if (!emergencyQ) return;
     moveFocus.current = true;
     trackQuestionAnswered(emergencyQ, []);
-    write({ crisis: 'no' }, undefined, true, [
-      { value: '', label: noDangerLabel },
-    ]);
+    write(NO_DANGER, undefined, true, [{ value: '', label: noDangerLabel }]);
   };
   const yesNow = () => {
     if (!emergencyQ) return;
@@ -820,6 +822,9 @@ export function SearchRefineQuestion({
   };
 
   if (view === 'medium') {
+    const yesNowChanges = emergencyQ
+      ? answerChanges(emergencyQ, ['U-0'], { needs, notNeeded, unanswered })
+      : {};
     return (
       <div
         ref={pin.holderRef}
@@ -844,11 +849,13 @@ export function SearchRefineQuestion({
                 {
                   label: t('v2_crisis_yes_now', 'Yes'),
                   testId: 'crisis-yes-now',
+                  params: nextV2Params(params, yesNowChanges),
                   onClick: yesNow,
                 },
                 {
                   label: t('v2_crisis_no', 'No'),
                   testId: 'crisis-okay',
+                  params: nextV2Params(params, NO_DANGER),
                   onClick: skipEmergency,
                 },
               ],

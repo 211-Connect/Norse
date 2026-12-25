@@ -126,8 +126,8 @@ test('the other list keeps no number from a partial answer', () => {
     ...best,
     notices: [{ code: 'partial_results', text: '' }],
   };
-  assert.equal(answerOfList(best, 'best', 'none'), best);
-  assert.equal(answerOfList(partial, 'best', 'none'), null);
+  assert.equal(answerOfList(best, 'best'), best);
+  assert.equal(answerOfList(partial, 'best'), null);
 });
 
 const loadSecondPage = (client: QueryClient) =>

@@ -360,6 +360,31 @@ test.describe('v2 search API, called directly', () => {
   });
 
   // A caller does not get search engine internals in an answer unless it asks for them.
+  // A person who types the full name of an organization wants its services
+  // first. The bug: a county or town inside the name was read only as the
+  // place, so other organizations came first and no filter was offered.
+  for (const { name, place } of [
+    { name: 'Thurston County Food Bank', place: 'county:53067' },
+    { name: 'Snohomish County Legal Services', place: 'county:53061' },
+  ]) {
+    test(`an organization with its place in its name comes first: ${name}`, async () => {
+      const body = await api.search({ query: name, limit: '10' });
+
+      expect(
+        body.location?.typed.filter((typed) => typed.used).map(({ id }) => id),
+        'the place that the search uses',
+      ).toEqual([place]);
+      expect(
+        body.results.slice(0, 3).map((hit) => hit.organization_name),
+        'organizations of the first three results',
+      ).toEqual([name, name, name]);
+      expect(
+        (body.notices ?? []).find((n) => n.code === 'organization_named'),
+        'the organization that the answer offers as a filter',
+      ).toMatchObject({ organization_name: name });
+    });
+  }
+
   test('the answer holds debug only with debug=true', async () => {
     const params = { query: 'food', limit: '5' };
 
@@ -401,6 +426,53 @@ test.describe('v2 search API, called directly', () => {
       'the food question comes after it',
     ).not.toEqual([]);
   });
+
+  // A person in danger who also types their town still gets the danger question with 911 and 988 and a crisis service first, also after they pick the town.
+  for (const text of [
+    'dv help',
+    'so alone nobody cares if i live',
+    'unsafe at home',
+    'मुझे मरना है',
+  ]) {
+    test(`a typed town does not hide the danger in "${text}"`, async () => {
+      const query = `${text} in Tacoma`;
+      const plain = await api.search({ query: text });
+      const inTown = await api.search({ query });
+      const picked = await api.search({
+        query,
+        region: 'place:5370000',
+        town: 'off',
+      });
+
+      expect(questions(plain)[0]?.level, 'level without the town').toBe(1);
+      for (const [name, body] of [
+        ['with the town', inTown],
+        ['after the town is picked', picked],
+      ] as const) {
+        expect(questions(body)[0]?.level, `danger level ${name}`).toBe(1);
+        expect(hotlineNumbers(body), `hotlines ${name}`).toEqual(
+          expect.arrayContaining(HOTLINES),
+        );
+        expect(
+          leaders(body.results)[0]?.crisis_pin,
+          `a crisis service is first ${name}`,
+        ).toBe(true);
+      }
+    });
+  }
+
+  // A person who types their town, state and ZIP for an everyday need is not asked if they are in danger.
+  for (const query of ['food in Tacoma, WA 98402', 'Tacoma, WA 98402']) {
+    test(`a town with its ZIP asks no danger question: "${query}"`, async () => {
+      const body = await api.search({ query });
+
+      expect(body.results.length, 'the search has results').toBeGreaterThan(0);
+      expect(
+        questions(body).map((question) => question.kind),
+        'kinds of the questions',
+      ).not.toContain('emergency');
+    });
+  }
 
   // A caller that shows one question at a time asks about danger first, then the area, then the kind, then nothing.
   test('clarify=step gives one question per answer, danger first', async () => {

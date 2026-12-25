@@ -27,7 +27,7 @@
   },
   "pinned": "Fijado",
   "filters": "Filtros",
-  "clear_filters": "Filtros transparentes",
+  "clear_filters": "Borrar filtros",
   "sort": {
     "label": "Ordenar por",
     "options": {

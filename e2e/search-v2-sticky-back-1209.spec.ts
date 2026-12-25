@@ -5,11 +5,7 @@ import { getCurrentTenant } from './fixtures/tenants';
 import { expect, LOCALE, test } from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
-/**
- * Walk notes 12-09 (phone list view): the site header leaves the screen when
- * the question is pinned and returns on scroll up, never under the question.
- * The back control left in 12-10 B7. Skips for tenants without v2.
- */
+/** Walk notes 12-09 and 12-20 (phone list view): the site header scrolls away and stays away; the search box stays at the top and the pinned question sits under it. */
 
 const tenant = getCurrentTenant();
 
@@ -18,6 +14,8 @@ function searchUrl(): string {
   const url = new URL(`${LOCALE}/search`, base);
   url.searchParams.set('query', tenant.broadQuery);
   url.searchParams.set('query_type', 'hybrid');
+  url.searchParams.set('location', 'Seattle');
+  url.searchParams.set('coords', '-122.3321,47.6062');
   return url.href;
 }
 
@@ -52,8 +50,9 @@ async function openQuestion(page: Page) {
 test.describe('v2 sticky question at 390px', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  // Fails 2026-12-24 (Norse ac7337924, Norse-API bc6fc22d): (390) the check waits 40 s and the pinned question does not appear. Also fails on development; cause not examined.
-  test('(a) the header leaves when the question pins and returns on scroll up', async ({
+  // A phone user who scrolls back up keeps the room for results: the site
+  // header stays away, and the question never covers the search box.
+  test('(a) the header stays away and the question stays under the search box', async ({
     page,
   }) => {
     await openQuestion(page);
@@ -76,6 +75,7 @@ test.describe('v2 sticky question at 390px', () => {
         return { header, question: rect(section ?? null), pinned };
       });
 
+    const box = page.getByTestId('search-sticky-bar');
     let seenPinned = false;
     for (let step = 0; step < 12; step++) {
       await page.mouse.wheel(0, 250);
@@ -90,11 +90,10 @@ test.describe('v2 sticky question at 390px', () => {
     await page.mouse.wheel(0, -200);
     await page.waitForTimeout(700);
     const up = await readBoxes();
-    expect(up.header?.bottom ?? 0).toBeGreaterThan(0);
-    if (up.pinned) {
-      expect(up.question?.top ?? 0).toBeGreaterThanOrEqual(
-        (up.header?.bottom ?? 0) - 1,
-      );
-    }
+    expect(up.header?.bottom).toBeLessThanOrEqual(0);
+    expect(up.pinned).toBe(true);
+    const bar = (await box.boundingBox())!;
+    expect(bar.y).toBeGreaterThanOrEqual(0);
+    expect(up.question!.top).toBeGreaterThanOrEqual(bar.y + bar.height - 1);
   });
 });

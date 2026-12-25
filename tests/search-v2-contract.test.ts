@@ -1103,6 +1103,16 @@ test('F2: an empty list under the crisis prompt shows the crisis lines, not "No 
   assert.equal(emptyShowsCrisisLines('medium', 0, true), false);
 });
 
+test('after No, a text that finds nothing still shows the crisis lines, not "No results found"', () => {
+  for (const crisis of ['no', 'unanswered'] as const)
+    assert.equal(emptyShowsCrisisLines('none', 0, false, crisis, true), true);
+  assert.equal(emptyShowsCrisisLines('none', 3, false, 'no', true), false);
+  assert.equal(emptyShowsCrisisLines('none', 0, true, 'no', true), false);
+  assert.equal(emptyShowsCrisisLines('none', 0, false, 'no', false), false);
+  assert.equal(emptyShowsCrisisLines('none', 0, false, null, true), false);
+  assert.equal(emptyShowsCrisisLines('high', 0, false, 'yes', true), false);
+});
+
 const crisisReplies = JSON.parse(
   readFileSync(
     new URL('./fixtures/norse-api-crisis-placement-c3.json', import.meta.url),

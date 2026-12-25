@@ -489,7 +489,7 @@ export function SearchInlineBox({
           'flex w-full items-baseline gap-x-1 gap-y-1 text-sm',
           editingInLine
             ? 'flex-wrap'
-            : 'whitespace-nowrap max-md:flex-wrap [&>*]:shrink-0 [&>[data-place]]:shrink',
+            : 'whitespace-nowrap group-data-[view=expert]/view:flex-wrap max-md:flex-wrap [&>*]:shrink-0 [&>[data-place]]:shrink',
         )}
         data-testid="search-serving-sentence"
       >

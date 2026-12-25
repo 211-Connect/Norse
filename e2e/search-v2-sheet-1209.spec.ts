@@ -49,6 +49,7 @@ for (const width of [390, 1280]) {
       page,
     }) => {
       await openHome(page);
+      await page.waitForLoadState('networkidle');
       const alert = await firstAlert(page);
       await alert.locator('p').evaluate((node, text) => {
         node.textContent = text;

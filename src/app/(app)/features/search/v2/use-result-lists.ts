@@ -12,6 +12,8 @@ import {
   listChanges,
   keptAnswerKey,
   listCallString,
+  listEntries,
+  offeredList,
   openList,
   type ResultList,
 } from './result-lists';
@@ -22,30 +24,18 @@ import {
   useV2Url,
   v2SearchQueryOptions,
 } from './use-v2-search';
-import {
-  ALL_RESULTS_TAB,
-  crisisViewOf,
-  emergencyQuestionOf,
-  totalOf,
-  type V2Response,
-} from './v2-contract';
+import { ALL_RESULTS_TAB, totalOf, type V2Response } from './v2-contract';
 
 const countText = (data: V2Response | null | undefined) =>
   data ? totalOf(data).toLocaleString() : null;
 
 export function useResultLists() {
   const { data, isPlaceholderData, placeBlocked } = useV2Search();
-  const { params, crisis } = useV2Url();
+  const { params } = useV2Url();
   const { tenantId, search } = useAppConfig();
   const queryClient = useQueryClient();
   const locale = useV2Locale();
-  const view = crisisViewOf(
-    emergencyQuestionOf(data),
-    params.get('urgency'),
-    crisis,
-    isPlaceholderData,
-  );
-  const open = openList({ data, crisisView: view, params, placeBlocked });
+  const open = openList({ data, params, placeBlocked });
   const other: ResultList = open === 'all' ? 'best' : 'all';
   const callString = listCallString(params, other);
   const options = v2SearchQueryOptions({
@@ -64,11 +54,11 @@ export function useResultLists() {
 
   if (!open) return null;
   const openText = countText(data);
-  const otherText = countText(
-    answerOfList(kept.data as V2Response, other, view),
-  );
+  const otherText = countText(answerOfList(kept.data as V2Response, other));
   return {
     open,
+    entries: listEntries(params),
+    cut: offeredList(data) !== null,
     stale: isPlaceholderData,
     counts: (open === 'best'
       ? { best: openText, all: otherText }
