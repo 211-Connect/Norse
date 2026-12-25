@@ -17,6 +17,7 @@ import {
   listCallString,
   listChanges,
   menuValue,
+  listEntries,
   offeredList,
   openList,
   pickedList,
@@ -162,12 +163,11 @@ test('a need tab or an unanswered call is not the list itself', () => {
   assert.equal(kept(client, 'query=food', 'best'), undefined);
 });
 
-test('Best and All are offered only when the answer names a cut and no crisis', () => {
-  assert.equal(offeredList({ relevance_cutoff: 'on' }, 'none'), 'best');
-  assert.equal(offeredList({ relevance_cutoff: 'loose' }, 'medium'), 'all');
-  assert.equal(offeredList({ relevance_cutoff: 'on' }, 'high'), null);
-  assert.equal(offeredList({}, 'none'), null);
-  assert.equal(offeredList(undefined, 'none'), null);
+test('the answer names the list it cut to, also in a crisis', () => {
+  assert.equal(offeredList({ relevance_cutoff: 'on' }), 'best');
+  assert.equal(offeredList({ relevance_cutoff: 'loose' }), 'all');
+  assert.equal(offeredList({}), null);
+  assert.equal(offeredList(undefined), null);
 });
 
 test('the menu shows the open list, or the open need entry', () => {
@@ -195,29 +195,40 @@ test('End of Best shows only after the last card of Best', () => {
   assert.equal(isEndOfBest({ ...end, stale: true }), false);
 });
 
-test('a count comes only from an answer of the list that was asked', () => {
+test('a count never comes from the answer of the other list', () => {
   const loose = { relevance_cutoff: 'loose' as const };
-  assert.equal(answerOfList(loose, 'all', 'none'), loose);
-  assert.equal(answerOfList(loose, 'best', 'none'), null);
-  assert.equal(answerOfList({}, 'all', 'none'), null);
-  assert.equal(answerOfList(undefined, 'all', 'none'), null);
+  assert.equal(answerOfList(loose, 'all'), loose);
+  assert.equal(answerOfList(loose, 'best'), null);
+  assert.equal(answerOfList(undefined, 'all'), null);
 });
 
-test('one organization has no Best and All entries, also while its answer loads', () => {
-  const open = (at: string, placeBlocked = false) =>
-    openList({
-      data: { relevance_cutoff: 'on' },
-      crisisView: 'none',
-      params: params(at),
-      placeBlocked,
-    });
-  assert.equal(open('query=salvation+army'), 'best');
-  assert.equal(open('query=x&organization_name=%20'), 'best');
-  assert.equal(
-    open('query=salvation+army&organization_name=Salvation+Army'),
-    null,
-  );
-  assert.equal(open('query=food', true), null);
+test('an answer that was not cut counts for the list that was asked', () => {
+  const uncut = {};
+  assert.equal(answerOfList(uncut, 'best'), uncut);
+  assert.equal(answerOfList(uncut, 'all'), uncut);
+});
+
+const open = (at: string, data: object | null, placeBlocked = false) =>
+  openList({ data, params: params(at), placeBlocked });
+
+test('typed words always have an open list, also when the answer names none', () => {
+  assert.equal(open('query=food', { relevance_cutoff: 'on' }), 'best');
+  assert.equal(open('query=food', {}), 'best');
+  assert.equal(open('query=food&relevance_cutoff=loose', {}), 'all');
+  assert.equal(open('query=food', null), null);
+  assert.equal(open('query=food', {}, true), null);
+  assert.deepEqual(listEntries(params('query=food')), ['best', 'all']);
+});
+
+test('with nothing typed the menu holds All results alone', () => {
+  for (const at of [
+    'location=Yakima',
+    'query=BD-1800.2000&query_type=taxonomy',
+    'query=salvation+army&organization_name=Salvation+Army',
+  ]) {
+    assert.deepEqual(listEntries(params(at)), ['all'], at);
+    assert.equal(open(at, {}), 'all', at);
+  }
 });
 
 test('a new text drops both the list and the organization', () => {

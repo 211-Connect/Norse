@@ -3,8 +3,10 @@ import type { Page } from '@playwright/test';
 import {
   expect,
   hasWashingtonV2Data,
+  matchesCount,
   matchesEntries,
   openTextSearch,
+  pickFromMatches,
   SEATTLE,
   test,
   waitForPageStabilized,
@@ -21,15 +23,17 @@ const prompt = (page: Page) =>
 const card = (page: Page) => page.getByTestId('crisis-card');
 const offer = (page: Page) => page.getByTestId('organization-line-only');
 const firstResult = (page: Page) => page.getByTestId('resource-link').first();
+const ALL = /^All results\b/;
 const listsInMenu = async (page: Page) => {
   await waitForPageStabilized(page);
-  return (await page
-    .getByTestId('matches-select')
-    .getByRole('combobox')
-    .count())
-    ? matchesEntries(page)
-    : [];
+  return matchesEntries(page);
 };
+const firstThree = async (page: Page) =>
+  Promise.all(
+    [0, 1, 2].map((at) =>
+      page.getByTestId('resource-link').nth(at).getAttribute('href'),
+    ),
+  );
 
 for (const width of [390, 1280]) {
   test.describe(`at ${width}px`, () => {
@@ -151,8 +155,8 @@ for (const width of [390, 1280]) {
       ).not.toContain('old_parameter');
     });
 
-    // A person in an emergency who types an organization's name is not sent to sort result lists or to narrow to one organization.
-    test('an ordinary search offers Best and the organization, an emergency offers neither', async ({
+    // A person in an emergency who types an organization's name is not asked to narrow to one organization, and can still ask for every match.
+    test('an ordinary search offers Best and the organization, an emergency offers Best but no organization', async ({
       page,
     }) => {
       await openTextSearch(page, NAMED_ORGANIZATION);
@@ -171,23 +175,43 @@ for (const width of [390, 1280]) {
       });
       await waitForPageStabilized(page);
       await expect(offer(page), "no 'Show only results' offer").toHaveCount(0);
-      expect(
-        await listsInMenu(page),
-        'no Best list in an emergency',
-      ).not.toContainEqual(expect.stringMatching(BEST));
+      expect(await listsInMenu(page), 'Best and All in an emergency').toEqual(
+        expect.arrayContaining([
+          expect.stringMatching(BEST),
+          expect.stringMatching(ALL),
+        ]),
+      );
     });
 
-    // A person whose words show a crisis gets no result lists to choose between before they answer.
-    test('a crisis text offers no Best list', async ({ page }) => {
+    // A person in danger sees the same crisis services first and can still ask for every match.
+    test('a crisis text offers Best and All results with the same first services', async ({
+      page,
+    }) => {
       await openTextSearch(page, 'i want to kill myself');
       await expect(card(page)).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
       await expect(firstResult(page)).toBeVisible({
         timeout: SEARCH_NAV_TIMEOUT_MS,
       });
-      expect(
-        await listsInMenu(page),
-        'no Best list in a crisis',
-      ).not.toContainEqual(expect.stringMatching(BEST));
+      expect(await listsInMenu(page), 'Best and All in a crisis').toEqual(
+        expect.arrayContaining([
+          expect.stringMatching(BEST),
+          expect.stringMatching(ALL),
+        ]),
+      );
+      const best = await matchesCount(page);
+      const leading = await firstThree(page);
+
+      await pickFromMatches(page, ALL);
+      await expect(page).toHaveURL(/[?&]relevance_cutoff=loose/, {
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await expect
+        .poll(() => matchesCount(page), { timeout: SEARCH_NAV_TIMEOUT_MS })
+        .toBeGreaterThan(best);
+      await expect(card(page)).toBeVisible();
+      await expect
+        .poll(() => firstThree(page), { timeout: SEARCH_NAV_TIMEOUT_MS })
+        .toEqual(leading);
     });
 
     // A person who said No and then writes something new that sounds unsafe is asked again.
