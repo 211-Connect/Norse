@@ -431,6 +431,7 @@ test.describe('v2 search API, called directly', () => {
   for (const text of [
     'dv help',
     'so alone nobody cares if i live',
+    'unsafe at home',
     'मुझे मरना है',
   ]) {
     test(`a typed town does not hide the danger in "${text}"`, async () => {
@@ -457,6 +458,19 @@ test.describe('v2 search API, called directly', () => {
           `a crisis service is first ${name}`,
         ).toBe(true);
       }
+    });
+  }
+
+  // A person who types their town, state and ZIP for an everyday need is not asked if they are in danger.
+  for (const query of ['food in Tacoma, WA 98402', 'Tacoma, WA 98402']) {
+    test(`a town with its ZIP asks no danger question: "${query}"`, async () => {
+      const body = await api.search({ query });
+
+      expect(body.results.length, 'the search has results').toBeGreaterThan(0);
+      expect(
+        questions(body).map((question) => question.kind),
+        'kinds of the questions',
+      ).not.toContain('emergency');
     });
   }
 
