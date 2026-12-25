@@ -105,6 +105,12 @@ test('the logged-in view keeps the place name, the closed question and the Spani
       .toBe(true);
   }
 
+  await page.getByTestId('refine-expand').filter({ visible: true }).click();
+  await expect(
+    page.locator('html'),
+    'the check for an open question sees no question at all',
+  ).toHaveAttribute('data-saw-open-question', 'yes');
+
   const spanish = new URL(v2Url('search', search));
   spanish.pathname = '/es/search';
   await page.goto(spanish.href);
