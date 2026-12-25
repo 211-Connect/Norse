@@ -3,12 +3,10 @@ import type { QueryClient } from '@tanstack/react-query';
 import {
   ALL_RESULTS_TAB,
   nextV2Params,
-  type CrisisView,
   type V2Changes,
   type V2Response,
 } from './v2-contract';
 import { isPartialAnswer } from './v2-answer-blocks';
-import { organizationFilterOf } from './v2-organization-line';
 import { v2CallString } from './v2-seed';
 
 export type ResultList = 'best' | 'all';
@@ -28,37 +26,43 @@ const LIST_OF_CUTOFF = { on: 'best', loose: 'all' } as const;
 
 export const offeredList = (
   data: Pick<V2Response, 'relevance_cutoff'> | null | undefined,
-  crisisView: CrisisView,
 ): ResultList | null => {
   const cutoff = data?.relevance_cutoff;
-  if (crisisView === 'high' || !cutoff) return null;
-  return LIST_OF_CUTOFF[cutoff] ?? null;
+  return cutoff ? (LIST_OF_CUTOFF[cutoff] ?? null) : null;
 };
+
+const askedList = (params: Pick<URLSearchParams, 'get'>): ResultList =>
+  params.get('relevance_cutoff') === 'loose' ? 'all' : 'best';
+
+export const listEntries = (
+  params: Pick<URLSearchParams, 'get' | 'entries'>,
+): readonly ResultList[] =>
+  new URLSearchParams(v2CallString(params)).has('query')
+    ? ['best', 'all']
+    : ['all'];
 
 export const openList = ({
   data,
-  crisisView,
   params,
   placeBlocked,
 }: {
   data: Pick<V2Response, 'relevance_cutoff'> | null | undefined;
-  crisisView: CrisisView;
-  params: Pick<URLSearchParams, 'get'>;
+  params: Pick<URLSearchParams, 'get' | 'entries'>;
   placeBlocked: boolean;
-}): ResultList | null =>
-  placeBlocked || organizationFilterOf(params) !== null
-    ? null
-    : offeredList(data, crisisView);
+}): ResultList | null => {
+  if (placeBlocked || !data) return null;
+  if (!listEntries(params).includes('best')) return 'all';
+  return offeredList(data) ?? askedList(params);
+};
 
 export const answerOfList = <
   T extends Pick<V2Response, 'relevance_cutoff' | 'notices'>,
 >(
   data: T | null | undefined,
   list: ResultList,
-  crisisView: CrisisView,
 ): T | null =>
-  !isPartialAnswer(data) && offeredList(data, crisisView) === list
-    ? (data as T)
+  data && !isPartialAnswer(data) && (offeredList(data) ?? list) === list
+    ? data
     : null;
 
 export const menuValue = (open: ResultList | null, tab: string) =>

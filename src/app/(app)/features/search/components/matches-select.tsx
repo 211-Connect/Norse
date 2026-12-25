@@ -71,15 +71,6 @@ export function MatchesSelect({
       </span>
     </span>
   );
-  if (!lists && tabs.length < 2) {
-    return (
-      <div className="flex min-w-0 flex-1" data-testid="matches-select">
-        <p className="text-foreground min-w-0 truncate text-xs font-medium">
-          {name}: {totalText}
-        </p>
-      </div>
-    );
-  }
   return (
     <div className="flex min-w-0 flex-1" data-testid="matches-select">
       <Select
@@ -105,7 +96,7 @@ export function MatchesSelect({
         </SelectTrigger>
         <SelectContent>
           {lists &&
-            (['best', 'all'] as const).map((list) => (
+            lists.entries.map((list) => (
               <SelectItem key={list} value={listEntry(list)}>
                 {listNames[list]}
                 {lists.counts[list] !== null && ` (${lists.counts[list]})`}

@@ -1,4 +1,12 @@
-import { expect, SEATTLE, test, v2Url, hasWashingtonV2Data } from './helpers';
+import {
+  expect,
+  hasWashingtonV2Data,
+  matchesCount,
+  matchesEntries,
+  SEATTLE,
+  test,
+  v2Url,
+} from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 /** A blank search lists the services. */
@@ -28,12 +36,15 @@ for (const width of [390, 1280]) {
 
     await page.goto(v2Url('search', SEATTLE));
     await expect(cards.first()).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
-    const total = page
-      .getByText(/^All results: [\d,]+$/)
-      .filter({ visible: true });
-    await expect(total.first()).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+    await expect
+      .poll(() => matchesCount(page), {
+        message: 'the result count is a menu with its number',
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      })
+      .toBeGreaterThan(1000);
     expect(
-      Number((await total.first().innerText()).replace(/\D/g, '')),
-    ).toBeGreaterThan(1000);
+      await matchesEntries(page),
+      'with nothing typed the menu holds All results alone',
+    ).toEqual([expect.stringMatching(/^All results \([\d,]+\)$/)]);
   });
 }
