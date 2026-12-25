@@ -427,6 +427,39 @@ test.describe('v2 search API, called directly', () => {
     ).not.toEqual([]);
   });
 
+  // A person in danger who also types their town still gets the danger question with 911 and 988 and a crisis service first, also after they pick the town.
+  for (const text of [
+    'dv help',
+    'so alone nobody cares if i live',
+    'मुझे मरना है',
+  ]) {
+    test(`a typed town does not hide the danger in "${text}"`, async () => {
+      const query = `${text} in Tacoma`;
+      const plain = await api.search({ query: text });
+      const inTown = await api.search({ query });
+      const picked = await api.search({
+        query,
+        region: 'place:5370000',
+        town: 'off',
+      });
+
+      expect(questions(plain)[0]?.level, 'level without the town').toBe(1);
+      for (const [name, body] of [
+        ['with the town', inTown],
+        ['after the town is picked', picked],
+      ] as const) {
+        expect(questions(body)[0]?.level, `danger level ${name}`).toBe(1);
+        expect(hotlineNumbers(body), `hotlines ${name}`).toEqual(
+          expect.arrayContaining(HOTLINES),
+        );
+        expect(
+          leaders(body.results)[0]?.crisis_pin,
+          `a crisis service is first ${name}`,
+        ).toBe(true);
+      }
+    });
+  }
+
   // A caller that shows one question at a time asks about danger first, then the area, then the kind, then nothing.
   test('clarify=step gives one question per answer, danger first', async () => {
     const step = (params: Record<string, string>) =>
