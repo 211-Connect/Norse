@@ -35,6 +35,7 @@ for (const site of sites) {
       for (const place of check.places?.(site) ?? [undefined]) {
         const suffix = place ? ` [${place.label}]` : '';
         const title = `${site.key}: ${check.name}${suffix}`;
+        // Fails 2026-12-24 (Norse ac7337924, Norse-API bc6fc22d): "98402" alone returns nothing; "food 400 Broad St Seattle WA" has 4 of 5 results in that place; "Phone & Internet" shows results with no question first (all three also on development). "Thurston County Food Bank" has other organizations in the top 5 (not compared with development).
         test(title, async () => {
           const known = KNOWN_FAILURES[title];
           test.fail(known !== undefined, known?.reason);

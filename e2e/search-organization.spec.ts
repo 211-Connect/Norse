@@ -72,6 +72,7 @@ test.describe('Organization search (real data, no mocks)', () => {
     await goHome(page);
   });
 
+  // Fails 2026-12-24 (Norse ac7337924, Norse-API bc6fc22d): the search box does not offer the organization "Northwest Harvest". Also fails on development; cause not found.
   test('selecting an organization from the autocomplete searches by name and returns results', async ({
     page,
   }) => {
