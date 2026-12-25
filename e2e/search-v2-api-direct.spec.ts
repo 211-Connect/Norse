@@ -427,7 +427,7 @@ test.describe('v2 search API, called directly', () => {
     ).not.toEqual([]);
   });
 
-  // A person in danger who also types their town gets the same danger question and crisis services as without the town, also after they pick the town.
+  // A person in danger who also types their town still gets the danger question with 911 and 988 and a crisis service first, also after they pick the town.
   for (const text of [
     'dv help',
     'so alone nobody cares if i live',
