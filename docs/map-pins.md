@@ -146,6 +146,8 @@ shared. The rest of this page describes v1, unless it says v2.
   the header when the tenant's header is sticky, and opens its popup. Clicking
   any other circle opens its popup only. On v2 there are no popups: a list circle scrolls the list, and any other
   circle loads the list through that result's page (`usePinPageRequest`).
+  While the first page is incomplete (`partial_results`, see
+  [search.md](/docs/search.md#incomplete-v2-lists)) no further page loads.
 - **A legend** in the map's corner explains the two circles ("On this page" and
   "On another page", so a light circle reads as a result still in the search,
   just not on the list's current page), the count on a shared
@@ -235,10 +237,13 @@ the searched point leaves only the green one; an area search shows neither.
 
 ## List cap
 
-The list's count and pagination stop at 10,000 so that the list
-and map cover the same results. The count reads `1-25 of 10,000+` when more match,
-a `page` past the cap shows the last page, and results past 10,000 can't be
-reached. Analytics still receive the real total.
+A v1 list's count and pagination stop at 10,000 so that the list and map cover
+the same results. The count reads `1-25 of 10,000+` when more match, a `page`
+past the cap shows the last page, and results past 10,000 can't be reached.
+Analytics still receive the real total.
+
+A v2 list has no cap: it counts and pages to the last result, which needs
+Norse-API #541. Its map pins still stop at 10,000.
 
 ## Accessibility
 

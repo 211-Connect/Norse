@@ -1,5 +1,8 @@
 {
   "need_tabs_failed": "No se pudieron cargar algunas pestañas",
+  "organization_only": "Mostrar solo resultados de {{organization}}",
+  "organization_showing": "Mostrando solo resultados de {{organization}}.",
+  "organization_all": "Mostrar todos los resultados",
   "typed_town_searching": "Estamos buscando en {{place}}.",
   "typed_town_searching_short": "Buscando en {{place}}.",
   "typed_town_confirm": "Sí, es correcto",
@@ -24,7 +27,7 @@
   },
   "pinned": "Fijado",
   "filters": "Filtros",
-  "clear_filters": "Filtros transparentes",
+  "clear_filters": "Borrar filtros",
   "sort": {
     "label": "Ordenar por",
     "options": {
@@ -36,8 +39,8 @@
     "v2_options": {
       "relevance": "Más relevantes",
       "distance": "Más cercanos primero",
-      "name": "Alfabético por nombre del proveedor",
-      "organization": "Alfabético por organización"
+      "name": "Alfabético por nombre del servicio",
+      "organization": "Alfabético por nombre del proveedor"
     }
   },
   "name_unavailable": "Nombre no disponible",
@@ -57,15 +60,18 @@
   "map_legend_other": "En otra página",
   "map_legend_site": "Recursos en una misma dirección (acerque el mapa)",
   "map_legend_site_every_zoom": "Recursos en una misma dirección",
-  "fold_more_locations_one": "{{count}} servicio más en otra ubicación",
-  "fold_more_locations_other": "{{count}} servicios más en otras ubicaciones",
-  "fold_more_locations_many": "{{count}} servicios más en otras ubicaciones",
-  "fold_more_here_one": "+{{count}} más en este lugar",
-  "fold_more_here_other": "+{{count}} más en este lugar",
-  "fold_more_here_many": "+{{count}} más en este lugar",
+  "fold_more_locations_one": "{{count}} ubicación más",
+  "fold_more_locations_other": "{{count}} ubicaciones más",
+  "fold_more_locations_many": "{{count}} ubicaciones más",
+  "fold_more_here_one": "+{{count}} ubicación más en este lugar",
+  "fold_more_here_other": "+{{count}} ubicaciones más en este lugar",
+  "fold_more_here_many": "+{{count}} ubicaciones más en este lugar",
   "fold_hide": "Ocultar",
   "fold_miles": "{{miles}} mi",
   "map_pins_loading": "Cargando todas las ubicaciones…",
+  "load_more": "Cargar más",
+  "loading_more": "Cargando…",
+  "load_more_failed": "No se cargaron más resultados.",
   "page_of": "Página {{page}} de {{total}}",
   "pages_top": "Páginas",
   "map_legend_reach": "A una distancia de {{miles}} millas de {{name}}",
@@ -86,5 +92,8 @@
   "radius_hint_point_any": "Se muestran servicios que atienden esta ubicación, estén donde estén.",
   "radius_hint_point": "Se muestran servicios que atienden esta ubicación y están a menos de {{miles}} millas de ella.",
   "map_legend_search_location": "Ubicación de búsqueda",
-  "need_tabs_all": "Todos los resultados"
+  "need_tabs_all": "Todos los resultados",
+  "need_tabs_best": "Mejores",
+  "end_of_best": "Fin de Mejores: {{formatted}} servicios.",
+  "show_all_count": "Mostrar todos: {{formatted}}"
 }

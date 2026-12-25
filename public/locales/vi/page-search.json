@@ -45,5 +45,8 @@
   "map_legend_search_location": "Vị trí tìm kiếm",
   "map_legend_other": "Trên một trang khác",
   "map_legend_site": "Tài nguyên tại một địa chỉ (phóng to)",
-  "map_pins_loading": "Đang tải tất cả các địa điểm…"
+  "map_pins_loading": "Đang tải tất cả các địa điểm…",
+  "load_more": "Tải thêm",
+  "loading_more": "Đang tải…",
+  "load_more_failed": "Không tải được thêm kết quả."
 }

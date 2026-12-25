@@ -3,6 +3,7 @@ import { test } from 'node:test';
 
 import {
   cardFromParams,
+  isMapShown,
   urlWithViewState,
   viewFromParams,
 } from '../src/app/(app)/features/search/v2/url-view-state';
@@ -10,6 +11,37 @@ import { nextV2Params } from '../src/app/(app)/features/search/v2/v2-contract';
 import { v2CallString } from '../src/app/(app)/features/search/v2/v2-seed';
 
 const params = (query: string) => new URLSearchParams(query);
+
+test('a phone shows the list, not the map, while the danger question or the crisis card shows', () => {
+  const chosen = { view: 'map', hasResults: true } as const;
+  assert.equal(
+    isMapShown({ ...chosen, wide: false, crisisShown: true }),
+    false,
+  );
+  assert.equal(
+    isMapShown({ ...chosen, wide: false, crisisShown: false }),
+    true,
+  );
+  assert.equal(isMapShown({ ...chosen, wide: true, crisisShown: true }), true);
+  assert.equal(
+    isMapShown({
+      view: 'map',
+      hasResults: false,
+      wide: false,
+      crisisShown: false,
+    }),
+    false,
+  );
+  assert.equal(
+    isMapShown({
+      view: 'list',
+      hasResults: true,
+      wide: true,
+      crisisShown: false,
+    }),
+    false,
+  );
+});
 
 test('view reads map only, everything else is list', () => {
   assert.equal(viewFromParams(params('query=food&view=map')), 'map');

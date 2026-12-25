@@ -135,6 +135,15 @@ test('fold text has en and es keys', async () => {
     ).default;
     assert.match(file.fold_more_locations_other, /\{\{count\}\}/, locale);
     assert.match(file.fold_more_here_other, /\{\{count\}\}/, locale);
+    for (const key of ['fold_more_locations', 'fold_more_here']) {
+      for (const form of ['one', 'other']) {
+        assert.doesNotMatch(
+          (file as Record<string, string>)[`${key}_${form}`],
+          /servic/i,
+          `${locale} ${key}_${form}`,
+        );
+      }
+    }
     assert.ok(file.fold_hide, locale);
   }
 });
@@ -172,7 +181,7 @@ test('only a virtual physical address marks the card virtual', () => {
   assert.equal(out.results[1].virtual, undefined);
 });
 
-test('fold control says what is folded, then "Hide" when open', () => {
+test('fold control counts other locations, then "Hide" when open', () => {
   const render = (open: boolean, samePlace?: boolean) =>
     renderToStaticMarkup(
       createElement(FoldToggle, {
@@ -183,11 +192,8 @@ test('fold control says what is folded, then "Hide" when open', () => {
         samePlace,
       }),
     );
-  assert.match(
-    render(false),
-    />Plus \S+ more services at different locations</,
-  );
-  assert.match(render(false, true), />\+\S+ more at this place</);
+  assert.match(render(false), />Plus \S+ more locations</);
+  assert.match(render(false, true), />\+\S+ more locations at this place</);
   assert.match(render(true), />Hide</);
 });
 

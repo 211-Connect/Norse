@@ -45,5 +45,8 @@
   "map_legend_search_location": "مکان جستجو",
   "map_legend_other": "در صفحه دیگری",
   "map_legend_site": "منابع در یک آدرس (بزرگنمایی)",
-  "map_pins_loading": "در حال بارگذاری همه مکان‌ها…"
+  "map_pins_loading": "در حال بارگذاری همه مکان‌ها…",
+  "load_more": "بارگذاری بیشتر",
+  "loading_more": "در حال بارگذاری…",
+  "load_more_failed": "نتایج بیشتر بارگذاری نشد."
 }

@@ -39,9 +39,10 @@ export function ToolbarFilterButton({
       className={cn(
         'shrink-0',
         labelled
-          ? 'border-primary text-primary h-7 gap-1 rounded-full px-2.5 text-xs min-[1400px]:hidden'
+          ? 'border-primary text-primary h-7 gap-1 rounded-full px-2.5 text-xs min-[1400px]:hidden group-data-[view=expert]/view:hidden'
           : 'md:hidden',
         TAP_AREA_CLASS,
+        labelled && 'after:-inset-y-[9px]',
       )}
       onClick={() => setFiltersOpen(true)}
     >

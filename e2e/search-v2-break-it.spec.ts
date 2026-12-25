@@ -28,12 +28,11 @@ test.beforeEach(async ({ page }) => {
 test.describe('at 1280px', () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
+  // A person in danger wants the exit and crisis row on screen at all times.
   test('the page never scrolls the exit and crisis row away', async ({
     page,
   }) => {
-    await expect(
-      page.getByRole('button', { name: /^sort and filter$/i }),
-    ).toBeVisible();
+    await expect(page.getByRole('button', { name: /^filter$/i })).toBeVisible();
     await expect(async () => {
       await page.evaluate(() => window.scrollTo(0, 100000));
       expect(await page.evaluate(() => window.scrollY)).toBe(0);
@@ -41,9 +40,26 @@ test.describe('at 1280px', () => {
   });
 });
 
+async function firstCardId(page: Page) {
+  const card = page.locator('[data-search-result] [id]').first();
+  await expect(card).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+  return card.getAttribute('id');
+}
+
+async function expectFirstPageAt(page: Page, pageNumber: number) {
+  const top = await firstCardId(page);
+  await page.goto(searchUrl(`query=food&page=${pageNumber}&${PLACE}`));
+  await expect
+    .poll(() => firstCardId(page), {
+      message: `page=${pageNumber} shows the top result of page 1`,
+      timeout: SEARCH_NAV_TIMEOUT_MS,
+    })
+    .toBe(top);
+}
+
+// A person who opens a link with a broken page number still gets the best results.
 test('a negative page shows the first page', async ({ page }) => {
-  await page.goto(searchUrl(`query=food&page=-1&${PLACE}`));
-  await expect(page.getByText(/\b1-\d+ of [\d,]+/).first()).toBeVisible();
+  await expectFirstPageAt(page, -1);
 });
 
 test('the crisis card asks no location when a place is set', async ({
@@ -57,11 +73,9 @@ test('the crisis card asks no location when a place is set', async ({
   await expect(page.getByTestId('crisis-add-location')).toHaveCount(0);
 });
 
+// A person who opens an old link to a page that no longer exists still sees results.
 test('a page past the end goes back to the first page', async ({ page }) => {
-  await page.goto(searchUrl(`query=food&page=999&${PLACE}`));
-  await expect(page.getByText(/\b1-\d+ of [\d,]+/).first()).toBeVisible({
-    timeout: SEARCH_NAV_TIMEOUT_MS,
-  });
+  await expectFirstPageAt(page, 999);
 });
 
 test('a second search sent during a slow first one wins', async ({ page }) => {
@@ -154,13 +168,24 @@ test('every phone link on the results page is a well-formed tel: link', async ({
   }
 });
 
-test('a reloaded answered search says which need each card helps with', async ({
+// A person who opens a saved answered search sees the need by its name, not by an internal code.
+test('a reloaded answered search names the answered need in Matches, never its code', async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(searchUrl(`query=food&needs=N-FOD-01&${PLACE}`));
-  await expect(page.getByTestId('matched-needs').first()).toBeVisible({
+  const matches = page.locator('[data-testid="matches-select"]:visible');
+  await expect(matches).toContainText(/Food\s*·\s*\d+/, {
     timeout: SEARCH_NAV_TIMEOUT_MS,
   });
+  await matches.getByRole('combobox').click();
+  await expect(
+    page.getByRole('option', { name: /^All results/ }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('option', { name: /^Food \(\d+\)/ }),
+  ).toBeVisible();
+  await expect(page.getByText('N-FOD-01')).toHaveCount(0);
 });
 
 test('share still gives a link when the short link service fails', async ({
@@ -179,23 +204,51 @@ test('share still gives a link when the short link service fails', async ({
   );
 });
 
-test('card actions share one row on a phone', async ({ page }) => {
+// A person on a phone can read and tap every button of a card without sideways scroll.
+test('card actions stack in at most two readable rows on a phone', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(searchUrl(`query=food&${PLACE}`));
-  const call = page.getByRole('link', { name: /^Call Food/ }).first();
-  const directions = page.getByRole('link', { name: /directions/i }).first();
+  const card = page.locator('[data-search-result]:visible').first();
+  const call = card.getByRole('link', { name: /^Call\b/ });
   await expect(call).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
-  expect((await directions.boundingBox())?.y).toBe(
-    (await call.boundingBox())?.y,
-  );
+  await expect(card.getByRole('link', { name: /directions/i })).toBeVisible();
+  const actionLinks = call.locator('..').getByRole('link');
+  await expect(async () => {
+    expect(await actionLinks.count()).toBeGreaterThanOrEqual(3);
+  }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
+  const boxes: { x: number; y: number; width: number; height: number }[] = [];
+  for (const link of await actionLinks.all()) {
+    await expect(link).toBeVisible();
+    const box = await link.boundingBox();
+    expect(box, 'an action link has no layout box').not.toBeNull();
+    boxes.push(box!);
+  }
+  expect(
+    new Set(boxes.map((box) => Math.round(box.y))).size,
+  ).toBeLessThanOrEqual(2);
+  for (const box of boxes) {
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(390);
+    expect(box.height).toBeGreaterThanOrEqual(24);
+  }
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
 });
 
+// A person who opens a broken link wants to see no false radius.
 test('a radius that is not a distance is not shown as one', async ({
   page,
 }) => {
   for (const distance of ['-5', '99999']) {
     await page.goto(searchUrl(`query=food&distance=${distance}&${PLACE}`));
-    await expect(page.locator('#distance-select-trigger')).toHaveText('Any');
+    await expect(page.locator('#distance-select-trigger')).toHaveText(
+      '+ Add a radius',
+    );
   }
 });
 
@@ -210,12 +263,16 @@ test.describe('on a phone', () => {
     geolocation: { latitude: 47.6062, longitude: -122.3321 },
   });
 
+  // Fails 2026-12-24 (Norse ac7337924, Norse-API bc6fc22d): on a phone the check cannot tap "Use my location". Also fails on development; cause not examined.
   test('a tap on Use my location uses it', async ({ page }) => {
     await page.goto(
       searchUrl('query=food&location=Spokane&coords=-117.426,47.6588'),
     );
     await expect(async () => {
-      await page.getByRole('button', { name: /change location/i }).click();
+      const change = page.getByRole('button', { name: /change location/i });
+      if (!(await change.isVisible()))
+        await page.getByTestId('search-inline-input').tap({ timeout: 2000 });
+      await change.click({ timeout: 2000 });
       await expect(page.getByTestId('autocomplete-option').first()).toBeVisible(
         {
           timeout: 3000,

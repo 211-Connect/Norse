@@ -12,10 +12,12 @@ import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 /** Skips for tenants without the v2 landing page. */
 
 for (const width of [390, 1280]) {
+  // A person who sends the empty search box sees all services, not an error.
   test.describe(`empty submit at ${width}px`, () => {
     test.use({ viewport: { width, height: 844 } });
     test.setTimeout(120_000);
 
+    // Fails 2026-12-24 (Norse ac7337924, Norse-API bc6fc22d): (390 and 1280) an empty "Tell us what you need" box does not reach the results page in 40 s. Also fails on development; cause not examined.
     test('an empty "Tell us what you need" box runs the search with no error', async ({
       page,
     }) => {
@@ -34,7 +36,9 @@ for (const width of [390, 1280]) {
         timeout: SEARCH_NAV_TIMEOUT_MS,
       });
       expect(new URL(page.url()).searchParams.has('query')).toBe(false);
-      await expect(page.getByRole('alert')).toHaveCount(0);
+      await expect(
+        page.locator('[role=alert]:not(#__next-route-announcer__)'),
+      ).toHaveCount(0);
     });
   });
 }
@@ -128,6 +132,7 @@ for (const width of [390, 1280]) {
     test.use({ viewport: { width, height: 844 } });
     test.setTimeout(120_000);
 
+    // Fails 2026-12-24 (Norse ac7337924, Norse-API bc6fc22d): (390 and 1280) after a place is picked on a topic page, the expected topic page content does not show. Also fails on development; cause not examined.
     test('stays on the topic page', async ({ page }) => {
       test.skip(!isV2SearchEnabled(), 'the site has no v2 search');
       const topic = getLandingPagesFixtureForCurrentTenant();

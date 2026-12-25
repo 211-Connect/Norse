@@ -15,6 +15,8 @@ const tenant = getCurrentTenant();
 const PHONE = { width: 390, height: 844 };
 const DESKTOP = { width: 1280, height: 900 };
 const HIDDEN_ROW = 8;
+const PAGE_MARGIN = { x: 3, y: 700 };
+const SHOW_ALL_PAST_HIDDEN_ROW = /^show all \((9|\d{2,})\)/i;
 
 async function openResults(page: Page) {
   const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
@@ -38,7 +40,10 @@ async function top(locator: Locator) {
 test.describe('v2 search box focus at 390px', () => {
   test.use({ viewport: PHONE, hasTouch: true, isMobile: true });
 
-  test('focus and blur move nothing below the box', async ({ page }) => {
+  // A phone user who taps away from the search box wants the results where they were.
+  test('a tap away puts the results back where they were before focus', async ({
+    page,
+  }) => {
     await openResults(page);
     const input = page.getByTestId('search-inline-input');
     const below = page.locator('[data-search-result] [id]').first();
@@ -47,11 +52,17 @@ test.describe('v2 search box focus at 390px', () => {
 
     await input.tap();
     await expect(input).toBeFocused();
-    expect((await input.boundingBox())!.height).toBeGreaterThan(36);
-    expect(await top(below)).toBe(before);
+    await expect
+      .poll(async () => (await input.boundingBox())!.height, {
+        message: 'the focused search box grows',
+      })
+      .toBeGreaterThan(36);
 
-    await input.blur();
-    expect(await top(below)).toBe(before);
+    await page.touchscreen.tap(PAGE_MARGIN.x, PAGE_MARGIN.y);
+    await expect(input).not.toBeFocused();
+    await expect
+      .poll(() => top(below), { message: 'the results return to their place' })
+      .toBe(before);
   });
 });
 
@@ -59,6 +70,7 @@ for (const viewport of [DESKTOP, PHONE]) {
   test.describe(`v2 filter Show all at ${viewport.width}px`, () => {
     test.use({ viewport });
 
+    // A person picking a filter far down a long list wants the list to stay open after the tick.
     test('stays open after a tick', async ({ page }) => {
       await openResults(page);
       await page.getByTestId('toolbar-filter').click();
@@ -66,7 +78,7 @@ for (const viewport of [DESKTOP, PHONE]) {
       await expect(panel).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
       const group = panel
         .locator('fieldset', {
-          has: page.getByRole('button', { name: /^show all \(/i }),
+          has: page.getByRole('button', { name: SHOW_ALL_PAST_HIDDEN_ROW }),
         })
         .first();
       const heading = await group.locator('legend').textContent();

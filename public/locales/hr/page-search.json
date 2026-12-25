@@ -45,5 +45,8 @@
   "map_legend_search_location": "Lokacija pretraživanja",
   "map_legend_other": "Na drugoj stranici",
   "map_legend_site": "Resursi na jednoj adresi (uvećaj)",
-  "map_pins_loading": "Učitavanje svih lokacija…"
+  "map_pins_loading": "Učitavanje svih lokacija…",
+  "load_more": "Učitaj više",
+  "loading_more": "Učitavanje…",
+  "load_more_failed": "Dodatni rezultati nisu učitani."
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import { useAtomValue } from 'jotai';
+import { useCallback } from 'react';
 
 import { SearchLocationActions } from '@/app/(app)/shared/components/search/search-location-actions';
 import type { DistanceSelectProps } from '@/app/(app)/shared/components/search/distance-select';
@@ -11,15 +12,31 @@ import {
 } from '@/app/(app)/shared/store/search';
 
 import { RadiusExplainer } from './radius-explainer';
+import { useSearchResultsNavigation } from './use-search-results-navigation';
+
+export function useDistanceChange() {
+  const { isPending, updateSearch } = useSearchResultsNavigation();
+  const onValueChange = useCallback(
+    (distance: string) => {
+      updateSearch((intent) => ({
+        ...intent,
+        distance: { stated: true, value: distance },
+      }));
+    },
+    [updateSearch],
+  );
+  return { isPending, onValueChange };
+}
 
 export function FilterPanelDistance({
   disabled,
   onValueChange,
   className,
   compact,
+  idSuffix,
 }: Pick<
   DistanceSelectProps,
-  'className' | 'disabled' | 'onValueChange' | 'compact'
+  'className' | 'disabled' | 'onValueChange' | 'compact' | 'idSuffix'
 >) {
   const searchCoordinates = useAtomValue(searchCoordinatesAtom);
   const searchRegion = useAtomValue(searchRegionAtom);
@@ -37,6 +54,7 @@ export function FilterPanelDistance({
           disabled,
           onValueChange,
           compact,
+          idSuffix,
         }}
       />
       <RadiusExplainer className="basis-full print:hidden" />

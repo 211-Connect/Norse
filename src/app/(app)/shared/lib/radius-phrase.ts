@@ -31,3 +31,7 @@ export function radiusLead(
     ? { key: 'search.lead_and_places', fallback: 'and places' }
     : { key: 'search.lead_comma', fallback: ',' };
 }
+
+export function isPlaceComma(lead: RadiusPhrase): boolean {
+  return lead.key === 'search.lead_comma';
+}

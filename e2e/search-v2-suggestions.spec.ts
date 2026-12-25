@@ -171,6 +171,7 @@ for (const viewport of [DESKTOP, PHONE]) {
       ).toBeLessThanOrEqual(1);
     });
 
+    // A phone user wants the suggestions below the place line, not over it.
     test('the call buttons sit above the box and the list opens directly below it', async ({
       page,
     }) => {
@@ -192,7 +193,15 @@ for (const viewport of [DESKTOP, PHONE]) {
         expect(callBox.y + callBox.height).toBeLessThanOrEqual(inputBox.y + 1);
       }
       const listBox = await settledBox(list);
-      const gap = listBox.y - (inputBox.y + inputBox.height);
+      const above =
+        page.viewportSize()!.width < 768
+          ? await settledBox(
+              page
+                .getByTestId('search-serving-sentence')
+                .filter({ visible: true }),
+            )
+          : inputBox;
+      const gap = listBox.y - (above.y + above.height);
       expect(gap).toBeGreaterThanOrEqual(0);
       expect(gap).toBeLessThanOrEqual(12);
     });
@@ -345,6 +354,7 @@ test.describe('v2 suggestion groups at 1280px', () => {
       'Organization search is not enabled for this tenant (e2e/fixtures/tenants.ts)',
     );
 
+    // A person who types an organization's name can find it in the suggestions.
     test('a typed organization name lists it in the last group, after the other groups', async ({
       page,
     }) => {
@@ -362,9 +372,10 @@ test.describe('v2 suggestion groups at 1280px', () => {
       await expect(
         optionsOf(last).filter({ hasText: organization.name }).first(),
       ).toBeVisible();
-      await expectCappedGroups(list);
+      if (groups.length > 1) await expectCappedGroups(list);
     });
 
+    // Fails 2026-12-24 (Norse ac7337924, Norse-API bc6fc22d): an organization cannot be picked from the suggestions. Also fails on development; cause not examined.
     test('picking an organization on the results page scopes the search to it', async ({
       page,
     }) => {

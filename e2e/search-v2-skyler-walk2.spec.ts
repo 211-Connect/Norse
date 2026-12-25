@@ -132,7 +132,8 @@ test.describe('Skyler walk 2 at 390px', () => {
     }
   });
 
-  test('results bar order: Matches, Sort, Filter', async ({ page }) => {
+  // A phone user wants Matches first and one Sort and filter button beside it.
+  test('results bar order: Matches, then Sort and filter', async ({ page }) => {
     await page.goto(searchUrl('food and rent'), { waitUntil: 'networkidle' });
     const bar = page.getByTestId('results-bar');
     await expect(bar).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
@@ -145,13 +146,9 @@ test.describe('Skyler walk 2 at 390px', () => {
       'The search API returned no need tabs, so there is no Matches control',
     );
     await expect(matches).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
-    const x = async (locator: typeof sort) => (await locator.boundingBox())!.x;
-    const [sortX, matchesX, filterX] = [
-      await x(sort),
-      await x(matches),
-      await x(filter),
-    ];
-    expect(matchesX).toBeLessThan(sortX);
-    expect(sortX).toBeLessThan(filterX);
+    await expect(sort).toHaveCount(0);
+    const matchesBox = (await matches.boundingBox())!;
+    const filterBox = (await filter.boundingBox())!;
+    expect(matchesBox.x).toBeLessThan(filterBox.x);
   });
 });

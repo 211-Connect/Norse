@@ -45,5 +45,8 @@
   "map_legend_search_location": "Hakusijainti",
   "map_legend_other": "Toisella sivulla",
   "map_legend_site": "Resurssit yhdessä osoitteessa (suurenna)",
-  "map_pins_loading": "Ladataan kaikkia sijainteja…"
+  "map_pins_loading": "Ladataan kaikkia sijainteja…",
+  "load_more": "Lataa lisää",
+  "loading_more": "Ladataan…",
+  "load_more_failed": "Lisää tuloksia ei voitu ladata."
 }

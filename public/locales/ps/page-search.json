@@ -45,5 +45,8 @@
   "map_legend_search_location": "د لټون ځای",
   "map_legend_other": "په بله پاڼه کې",
   "map_legend_site": "سرچینې په یوه پته (زوم ان)",
-  "map_pins_loading": "ټول ځایونه بارول کیږي…"
+  "map_pins_loading": "ټول ځایونه بارول کیږي…",
+  "load_more": "نور بار کړئ",
+  "loading_more": "بارول کیږي…",
+  "load_more_failed": "نورې پایلې بار نه شوې."
 }

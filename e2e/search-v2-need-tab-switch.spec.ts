@@ -15,16 +15,21 @@ function resultsUrl(extra: string): string {
   ).href;
 }
 
-const tabRow = (page: Page) => page.getByTestId('need-tabs-row');
-const selectedTab = (page: Page) =>
-  tabRow(page).locator('[role=tab][aria-selected=true]');
+const matches = (page: Page) =>
+  page.getByTestId('matches-select').filter({ visible: true });
+const selectedTab = (page: Page) => matches(page).getByRole('combobox');
 
 async function openTabs(page: Page, extra: string) {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(resultsUrl(extra), { waitUntil: 'domcontentloaded' });
-  await expect(tabRow(page).getByRole('tab').first()).toBeVisible({
+  await expect(selectedTab(page)).toBeVisible({
     timeout: SEARCH_NAV_TIMEOUT_MS,
   });
+}
+
+async function pickTab(page: Page, name: RegExp) {
+  await selectedTab(page).click();
+  await page.getByRole('option', { name }).click();
 }
 
 test.describe('v2 need tabs: click switches and default tab', () => {
@@ -32,8 +37,8 @@ test.describe('v2 need tabs: click switches and default tab', () => {
     page,
   }) => {
     await openTabs(page, 'needs=N-LEG%2CN-LRN%2CN-ACC&urgency=soon');
-    await tabRow(page).getByRole('tab', { name: /Legal/ }).click();
-    await expect(selectedTab(page)).toHaveText(/Legal/, {
+    await pickTab(page, /Legal/);
+    await expect(selectedTab(page)).toContainText(/Legal/, {
       timeout: ASYNC_UI_TIMEOUT_MS,
     });
   });
@@ -42,21 +47,30 @@ test.describe('v2 need tabs: click switches and default tab', () => {
     page,
   }) => {
     await openTabs(page, 'needs=N-LEG%2CN-LRN%2CN-ACC');
-    await tabRow(page).getByRole('tab', { name: /Legal/ }).click();
-    await expect(selectedTab(page)).toHaveText(/Legal/, {
+    await pickTab(page, /Legal/);
+    await expect(selectedTab(page)).toContainText(/Legal/, {
       timeout: ASYNC_UI_TIMEOUT_MS,
     });
   });
 
-  test('F15: one picked area opens on that area tab', async ({ page }) => {
+  test('F15: a picked answer inside one area opens on that area tab', async ({
+    page,
+  }) => {
+    await openTabs(page, 'needs=N-LEG-04');
+    await expect(selectedTab(page)).toContainText(/Legal/);
+  });
+
+  test('F15: one area with no answer inside it opens on the Best list', async ({
+    page,
+  }) => {
     await openTabs(page, 'needs=N-LEG');
-    await expect(selectedTab(page)).toHaveText(/Legal/);
+    await expect(selectedTab(page)).toContainText(/Best/);
   });
 
   test('F15: picks in 2+ areas open on Matches all needs when it shows', async ({
     page,
   }) => {
     await openTabs(page, 'needs=N-LEG%2CN-LRN%2CN-ACC');
-    await expect(selectedTab(page)).toHaveText(/Matches all needs/);
+    await expect(selectedTab(page)).toContainText(/All needs/);
   });
 });

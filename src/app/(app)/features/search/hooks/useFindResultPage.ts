@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 
 import { useSearchResults } from '../context/search-results-context';
-import { findResultPage } from '../v2/find-result-page';
+import { findResultPage, unloadedPages } from '../v2/find-result-page';
 import { tabPageOf } from '../v2/loaded-pages';
 import { useLoadedPages } from '../v2/use-loaded-pages';
 import {
@@ -14,10 +14,6 @@ import {
   v2CallString,
   v2PageLoadOptions,
 } from '../v2/use-v2-search';
-import { v2PageCap } from '../v2/v2-server-plan';
-
-const range = (from: number, to: number) =>
-  Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => from + i);
 
 /**
  * Finds the page, among those the list has not loaded, that shows a result:
@@ -32,7 +28,6 @@ export function useFindResultPage() {
   const queryClient = useQueryClient();
   const { pages: loadedPages, tab } = useLoadedPages();
   const limit = search.resultsLimit;
-  const cap = limit ? v2PageCap(limit) : undefined;
 
   const urlFor = useCallback(
     (page: number) => {
@@ -45,16 +40,18 @@ export function useFindResultPage() {
   );
 
   const find = useCallback(
-    async (pinId: string, groupKey?: string) => {
+    async (pinId: string, groupKey?: string, laterPages = true) => {
       if (!limit) return null;
-      const last = Math.min(Math.ceil(totalResults / limit), cap ?? Infinity);
+      const last = Math.ceil(totalResults / limit);
       return findResultPage({
         pinId,
         groupKey,
-        pages: [
-          ...range(currentPage + loadedPages.length + 1, last),
-          ...range(1, currentPage - 1),
-        ],
+        pages: unloadedPages({
+          currentPage,
+          loaded: loadedPages.length,
+          last,
+          laterPages,
+        }),
         locale: i18n.language,
         load: (page) =>
           queryClient
@@ -62,7 +59,7 @@ export function useFindResultPage() {
               v2PageLoadOptions({
                 tenantId,
                 locale,
-                callString: v2CallString(urlFor(page), cap, {
+                callString: v2CallString(urlFor(page), {
                   tab,
                   withTabs: false,
                 }),
@@ -77,7 +74,6 @@ export function useFindResultPage() {
       limit,
       tab,
       totalResults,
-      cap,
       currentPage,
       loadedPages.length,
       i18n.language,

@@ -15,8 +15,7 @@ const response = {
   },
 } as unknown as V2Response;
 
-const shown = (skipped?: string) =>
-  refineQuestionOf(response, null, null, skipped)?.id;
+const shown = (skipped?: string) => refineQuestionOf(response, skipped)?.id;
 
 test('the question skipped to the results stays the sidebar question', () => {
   assert.equal(shown(), 'area:N-FOD');

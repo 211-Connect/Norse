@@ -44,10 +44,12 @@ for (const width of [390, 1280]) {
   test.describe(`v2 sheet 12-09 at ${width}px`, () => {
     test.use({ viewport: { width, height: 844 } });
 
+    // Fails 2026-12-24 (Norse ac7337924, Norse-API bc6fc22d): at 1280 only, about half of the runs: the check reads no size for the home alert. Cause not found; not run on development.
     test('(a) a long alert keeps icon and text side by side and a readable width', async ({
       page,
     }) => {
       await openHome(page);
+      await page.waitForLoadState('networkidle');
       const alert = await firstAlert(page);
       await alert.locator('p').evaluate((node, text) => {
         node.textContent = text;
@@ -65,22 +67,19 @@ for (const width of [390, 1280]) {
       expect(['start', 'left']).toContain(textAlign);
     });
 
-    test('(a2) several alerts share one width', async ({ page }) => {
+    // A visitor wants each alert to be as wide as its text needs.
+    test('(a2) each alert fits its own text', async ({ page }) => {
       await openHome(page);
       const first = await firstAlert(page);
-      await first.evaluate((node) => {
+      const [long, short] = await first.evaluate((node) => {
         const row = node.parentElement!;
         const copy = row.cloneNode(true) as HTMLElement;
-        copy.querySelector('p')!.textContent = 'Holiday Programs: new hours';
+        const clone = copy.querySelector<HTMLElement>('[role="alert"]')!;
+        clone.querySelector('p')!.textContent = 'New';
         row.parentElement!.appendChild(copy);
+        return [node, clone].map((n) => n.getBoundingClientRect().width);
       });
-      const boxes = await page
-        .getByRole('alert')
-        .evaluateAll((nodes) =>
-          nodes.map((node) => Math.round(node.getBoundingClientRect().width)),
-        );
-      expect(boxes.length).toBeGreaterThan(1);
-      expect(new Set(boxes).size).toBe(1);
+      expect(short).toBeLessThan(long);
     });
 
     test('(a3) a short alert stays one compact block', async ({ page }) => {

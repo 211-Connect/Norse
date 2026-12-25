@@ -43,17 +43,18 @@ import {
   subscribeUrgencyMarks,
 } from './urgency-marks';
 import { V2_PAGE_FRESH_MS } from './loaded-pages';
+import { isPartialAnswer } from './v2-answer-blocks';
 import { v2ApiPath } from './v2-request';
-import { v2PageCap } from './v2-server-plan';
 import { seededResult } from './v2-seed-result';
 import { needLabelsOf } from './v2-results';
 import { seedMatches, v2CallString, type V2Seed } from './v2-seed';
 
 import {
   activeFiltersOf,
+  facetsOfTab,
   facetsToFilters,
   v2BodyOf,
-  newTextIsCrisis,
+  newTextAsksDanger,
   answerChanges,
   answeredNeedQuestionOf,
   crisisAnswerOf,
@@ -148,16 +149,25 @@ export async function fetchV2(
   return body;
 }
 
-export function useCrisisTextCheck() {
+export function useDangerTextCheck() {
   const { tenantId } = useAppConfig();
   const locale = useV2Locale();
   return (text: string) =>
-    newTextIsCrisis(text, (callString) =>
+    newTextAsksDanger(text, (callString) =>
       fetchV2(tenantId, callString, 1, locale),
     );
 }
 
 export const V2_QUERY_RETRIES = 1;
+
+type KeptAnswer = { state: { data?: V2Response; dataUpdatedAt: number } };
+
+const freshMsOf = ({ state }: KeptAnswer) =>
+  isPartialAnswer(state.data) ? 0 : V2_PAGE_FRESH_MS;
+
+const asksOnMount = ({ state }: KeptAnswer) =>
+  !isPartialAnswer(state.data) ||
+  Date.now() - state.dataUpdatedAt >= V2_PAGE_FRESH_MS;
 
 export function v2SearchQueryOptions(input: {
   tenantId: string | undefined;
@@ -171,7 +181,8 @@ export function v2SearchQueryOptions(input: {
     queryKey: ['v2-search', tenantId, locale, callString] as const,
     enabled,
     retry: shouldRetryV2,
-    staleTime: V2_PAGE_FRESH_MS,
+    staleTime: freshMsOf,
+    refetchOnMount: asksOnMount,
     refetchOnWindowFocus: false,
     queryFn: ({ signal }: { signal?: AbortSignal }) =>
       fetchV2(tenantId, callString, limit, locale, signal),
@@ -201,6 +212,13 @@ export function useV2Locale(): string | undefined {
 
 const RESULTS_PATH = /(^|\/)search$/;
 
+export const v2SearchActive = (
+  v2On: boolean | undefined,
+  query: string,
+  pathname: string | null,
+): boolean =>
+  Boolean(v2On) && (query !== '' || RESULTS_PATH.test(pathname ?? ''));
+
 function useResultsBlockedWithoutPlace(): boolean {
   const { params } = useV2Url();
   const pathname = usePathname();
@@ -226,13 +244,12 @@ export function useV2Search() {
   const locale = useV2Locale();
   const v2On = featureFlags.enableV2Api;
   const query = v2On ? urlQuery : '';
-  const maxPage = v2PageCap(search.resultsLimit);
+  const pathname = usePathname();
+  const active = v2SearchActive(v2On, query, pathname);
+  const paged = Boolean(search.resultsLimit && search.resultsLimit > 0);
   const callString = useMemo(
-    () =>
-      v2CallString(params, maxPage, {
-        includePins: maxPage !== undefined,
-      }),
-    [params, maxPage],
+    () => v2CallString(params, { includePins: paged }),
+    [params, paged],
   );
   const placeBlocked = useResultsBlockedWithoutPlace();
   const seed = useContext(V2SeedContext);
@@ -246,9 +263,9 @@ export function useV2Search() {
       locale,
       callString,
       limit: search.resultsLimit,
-      enabled: Boolean(query && tenantId),
+      enabled: Boolean(active && tenantId),
     }),
-    placeholderData: query ? keepPreviousData : undefined,
+    placeholderData: active ? keepPreviousData : undefined,
   });
   const answer = seededResult(result, seeded, typeof window === 'undefined');
   const data = useMemo(
@@ -260,16 +277,18 @@ export function useV2Search() {
     data,
     isFetching: answer.isFetching && !placeBlocked,
     query,
+    active,
     placeBlocked,
   };
 }
 
-export function useV2Facets() {
+export function useV2Facets(tab: string | null) {
   const { data } = useV2Search();
   const params = useSearchParams()!;
   return useMemo(
-    () => facetsToFilters(data?.facets, activeFiltersOf(params)),
-    [data, params],
+    () =>
+      facetsToFilters(data && facetsOfTab(data, tab), activeFiltersOf(params)),
+    [data, params, tab],
   );
 }
 
@@ -292,10 +311,7 @@ export function useV2Prefetch() {
   const queryClient = useQueryClient();
   return useCallback(
     async (changes: V2Changes) => {
-      const callString = v2CallString(
-        nextV2Params(params, changes),
-        v2PageCap(search.resultsLimit),
-      );
+      const callString = v2CallString(nextV2Params(params, changes));
       await queryClient
         .fetchQuery(
           v2PrefetchOptions({
@@ -353,6 +369,7 @@ export function useAnsweredNeedQuestion() {
   const { params, query, needs } = useV2Url();
   const { tenantId, featureFlags, search } = useAppConfig();
   const locale = useV2Locale();
+  const pathname = usePathname();
   const placeBlocked = useResultsBlockedWithoutPlace();
   const callString = v2CallString(
     nextV2Params(params, {
@@ -361,7 +378,6 @@ export function useAnsweredNeedQuestion() {
       unanswered: null,
       passed_needs: null,
     }),
-    v2PageCap(search.resultsLimit),
   );
   const { data } = useQuery(
     v2SearchQueryOptions({
@@ -370,8 +386,8 @@ export function useAnsweredNeedQuestion() {
       callString,
       limit: search.resultsLimit,
       enabled:
-        featureFlags.enableV2Api &&
-        Boolean(query && tenantId && needs.length) &&
+        v2SearchActive(featureFlags.enableV2Api, query, pathname) &&
+        Boolean(tenantId && needs.length) &&
         !placeBlocked,
     }),
   );

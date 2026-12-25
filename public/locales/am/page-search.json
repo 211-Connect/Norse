@@ -45,5 +45,8 @@
   "map_legend_search_location": "የፍለጋ አካባቢ",
   "map_legend_other": "በሌላ ገጽ ላይ",
   "map_legend_site": "በአንድ አድራሻ የሚገኙ ግብዓቶች (አጉላ)",
-  "map_pins_loading": "ሁሉንም አካባቢዎች በመጫን ላይ…"
+  "map_pins_loading": "ሁሉንም አካባቢዎች በመጫን ላይ…",
+  "load_more": "ተጨማሪ ጫን",
+  "loading_more": "በመጫን ላይ…",
+  "load_more_failed": "ተጨማሪ ውጤቶች አልተጫኑም።"
 }
