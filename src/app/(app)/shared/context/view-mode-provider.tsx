@@ -1,9 +1,11 @@
 'use client';
 
+import { useAtomValue } from 'jotai';
 import { useSession } from 'next-auth/react';
 import { createContext, type ReactNode, useContext } from 'react';
 
-import { useBreakpoint } from '../hooks/use-breakpoint';
+import { useMeasuredBreakpoint } from '../hooks/use-breakpoint';
+import { deviceAtom } from '../store/device';
 import {
   EXPERT_VIEW_MIN_WIDTH,
   resolveViewMode,
@@ -18,7 +20,9 @@ export const useViewMode = () => useContext(ViewModeContext);
 export function ViewModeProvider({ children }: { children: ReactNode }) {
   const { data: session } = useSession();
   const { featureFlags } = useAppConfig();
-  const computer = useBreakpoint(EXPERT_VIEW_MIN_WIDTH);
+  const { isDesktop } = useAtomValue(deviceAtom);
+  const wide = useMeasuredBreakpoint(EXPERT_VIEW_MIN_WIDTH);
+  const computer = wide ?? isDesktop;
   const mode = resolveViewMode({
     clientEnabled: Boolean(featureFlags?.enableExpertView),
     signedIn: Boolean(session && !session.error),

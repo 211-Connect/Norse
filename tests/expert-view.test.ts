@@ -54,3 +54,19 @@ test('one provider reads the client switch and the session', () => {
   assert.match(provider, /session && !session\.error/);
   assert.match(read('shared/components/providers.tsx'), /<ViewModeProvider>/);
 });
+
+test('before the width is read, the server device type stands in for it', () => {
+  const provider = read('shared/context/view-mode-provider.tsx');
+  assert.match(provider, /useMeasuredBreakpoint\(EXPERT_VIEW_MIN_WIDTH\)/);
+  assert.match(provider, /computer = wide \?\? isDesktop/);
+});
+
+test('in the expert view the place line wraps instead of cutting the name', () => {
+  const box = read('shared/components/search/search-inline-box.tsx');
+  assert.match(box, /group-data-\[view=expert\]\/view:flex-wrap/);
+});
+
+test('the Spanish button says that it clears the filters', () => {
+  const es = readFileSync('public/locales/es/page-search.json', 'utf8');
+  assert.equal(JSON.parse(es).clear_filters, 'Borrar filtros');
+});

@@ -4,6 +4,7 @@ import {
   loginViaKeycloak,
   openTextSearch,
   parseFeatureFlags,
+  SEATTLE,
   test,
   v2Url,
   hasWashingtonV2Data,
@@ -40,4 +41,76 @@ test('a signed-in person sees the question as the client switch sets it', async 
     );
     await expect(option).toBeHidden();
   } else await expect(option).toBeVisible();
+});
+
+// A signed-in person on a computer must be able to read which place the results
+// serve. They saw the name cut to nothing, the question open and then close while
+// the page loaded, and a Spanish button that read "transparent filters".
+test('the logged-in view keeps the place name, the closed question and the Spanish wording', async ({
+  page,
+}) => {
+  test.skip(!hasWashingtonV2Data(), 'needs the Washington v2 data');
+  test.skip(!hasTestCredentials, 'no test credentials');
+  await loginViaKeycloak(page);
+  const home = await page.request.get(v2Url(''));
+  test.skip(
+    parseFeatureFlags(await home.text()).enableExpertView !== true,
+    'the logged-in view is off on this site',
+  );
+  await page.addInitScript(() => {
+    const look = () => {
+      for (const card of document.querySelectorAll(
+        '[data-testid="option-card"]',
+      ))
+        if (
+          card.getClientRects().length &&
+          getComputedStyle(card).borderTopWidth !== '0px'
+        ) {
+          seen.disconnect();
+          document.documentElement.dataset.sawOpenQuestion = 'yes';
+        }
+    };
+    const seen = new MutationObserver(look);
+    seen.observe(document, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+    });
+  });
+  const search = { query: 'food', query_type: 'text', ...SEATTLE };
+
+  for (const width of [1024, 1100, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(v2Url('search', search));
+    await expect(
+      page.getByTestId('refine-expand').filter({ visible: true }).first(),
+    ).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+    await expect(
+      page.locator('html'),
+      `the question showed open while the page loaded at ${width}`,
+    ).not.toHaveAttribute('data-saw-open-question', 'yes');
+    const name = page
+      .getByTestId('search-serving-sentence')
+      .filter({ visible: true })
+      .first()
+      .locator('[data-place] button span');
+    await expect
+      .poll(
+        () =>
+          name.evaluate(
+            (el) => el.clientWidth > 0 && el.scrollWidth <= el.clientWidth,
+          ),
+        { message: `the place name is cut at ${width}` },
+      )
+      .toBe(true);
+  }
+
+  const spanish = new URL(v2Url('search', search));
+  spanish.pathname = '/es/search';
+  await page.goto(spanish.href);
+  await expect(
+    page.getByRole('button', { name: 'Borrar filtros' }).filter({
+      visible: true,
+    }),
+  ).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
 });
