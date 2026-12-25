@@ -44,6 +44,7 @@ for (const width of [390, 1280]) {
   test.describe(`v2 sheet 12-09 at ${width}px`, () => {
     test.use({ viewport: { width, height: 844 } });
 
+    // Fails 2026-12-24 (Norse ac7337924, Norse-API bc6fc22d): at 1280 only, about half of the runs: the check reads no size for the home alert. Cause not found; not run on development.
     test('(a) a long alert keeps icon and text side by side and a readable width', async ({
       page,
     }) => {

@@ -375,6 +375,7 @@ test.describe('v2 suggestion groups at 1280px', () => {
       if (groups.length > 1) await expectCappedGroups(list);
     });
 
+    // Fails 2026-12-24 (Norse ac7337924, Norse-API bc6fc22d): an organization cannot be picked from the suggestions. Also fails on development; cause not examined.
     test('picking an organization on the results page scopes the search to it', async ({
       page,
     }) => {
