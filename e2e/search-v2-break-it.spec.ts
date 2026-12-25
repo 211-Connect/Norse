@@ -213,9 +213,8 @@ test('card actions stack in at most two readable rows on a phone', async ({
   const card = page.locator('[data-search-result]:visible').first();
   const call = card.getByRole('link', { name: /^Call\b/ });
   await expect(call).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
-  const actionLinks = card
-    .getByRole('link')
-    .filter({ hasText: /^\s*(Call|Website|Directions|See more)(\s|$)/ });
+  await expect(card.getByRole('link', { name: /directions/i })).toBeVisible();
+  const actionLinks = call.locator('..').getByRole('link');
   await expect(async () => {
     expect(await actionLinks.count()).toBeGreaterThanOrEqual(3);
   }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
