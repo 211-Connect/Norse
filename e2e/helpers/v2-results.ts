@@ -51,6 +51,7 @@ export async function pickFromMatches(page: Page, entry: RegExp) {
 
 export async function matchesEntries(page: Page) {
   await (await shownMatchesTrigger(page)).click();
+  await page.getByRole('option').first().waitFor();
   const entries = await page.getByRole('option').allInnerTexts();
   await page.keyboard.press('Escape');
   return entries.map((entry) => entry.trim());
