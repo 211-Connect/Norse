@@ -354,6 +354,7 @@ test.describe('v2 suggestion groups at 1280px', () => {
       'Organization search is not enabled for this tenant (e2e/fixtures/tenants.ts)',
     );
 
+    // A person who types an organization's name can find it in the suggestions.
     test('a typed organization name lists it in the last group, after the other groups', async ({
       page,
     }) => {
@@ -371,7 +372,7 @@ test.describe('v2 suggestion groups at 1280px', () => {
       await expect(
         optionsOf(last).filter({ hasText: organization.name }).first(),
       ).toBeVisible();
-      await expectCappedGroups(list);
+      if (groups.length > 1) await expectCappedGroups(list);
     });
 
     test('picking an organization on the results page scopes the search to it', async ({

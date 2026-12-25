@@ -209,9 +209,11 @@ for (const width of [390, 1280]) {
         .filter({ visible: true });
       const toggle = question.getByTestId('refine-toggle');
       await expect(toggle).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
-      if ((await toggle.getAttribute('aria-expanded')) === 'false')
-        await toggle.click();
-      await question.getByTestId('show-more-options').click();
+      const showMore = question.getByTestId('show-more-options');
+      await expect(async () => {
+        if (!(await showMore.isVisible())) await toggle.click();
+        await showMore.click({ timeout: 2000 });
+      }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
       const ownWords = question.getByTestId('other-box');
       await ownWords.fill('I feel unsafe at home');
       await ownWords.press('Enter');
@@ -219,6 +221,27 @@ for (const width of [390, 1280]) {
         timeout: SEARCH_NAV_TIMEOUT_MS,
       });
       expect(new URL(page.url()).searchParams.get('crisis')).toBeNull();
+    });
+
+    test.describe('before the page script runs', () => {
+      test.use({ javaScriptEnabled: false });
+
+      // A person in trouble who taps Yes or No on a slow phone, before the page is ready, gets their answer taken.
+      for (const [name, testId, answer] of [
+        ['No', 'crisis-okay', /[?&]crisis=no(&|$)/],
+        ['Yes', 'crisis-yes-now', /[?&]crisis=yes(&|$)/],
+      ] as const) {
+        test(`an early tap on ${name} is not lost`, async ({ page }) => {
+          await openTextSearch(page, 'I feel unsafe');
+          await page
+            .getByTestId(testId)
+            .filter({ visible: true })
+            .click({ timeout: SEARCH_NAV_TIMEOUT_MS });
+          await expect(page).toHaveURL(answer, {
+            timeout: SEARCH_NAV_TIMEOUT_MS,
+          });
+        });
+      }
     });
 
     // An old saved link from the first version of the site still opens on services and help numbers, not on an empty page.

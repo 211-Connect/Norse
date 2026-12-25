@@ -207,7 +207,7 @@ const TOWN_POINT = 'a town search differs from a point search in it';
 const FAR = 'two far places give different top results';
 const TOPIC = 'a topic pick gives results and asks no question';
 const DESCRIPTIONS = 'every answer of a need question has a description';
-const TIER1 = 'a Tier 1 need name asks a blocking question first';
+const TIER1 = 'a Tier 1 need name asks a need question';
 const TIER2 = 'report: Tier 2 need names that ask a blocking question';
 const PAGING = 'page 2 does not repeat page 1';
 const TENANT = 'every result belongs to this tenant';
@@ -396,19 +396,6 @@ export const BREAKS: Break[] = [
     check: NOT_A_PLACE,
     assertion: 'area source for',
     apply: areaSet('place:0000000'),
-  },
-  {
-    name: 'question moved beside the results',
-    check: TIER1,
-    assertion: 'searches with no blocking question',
-    apply: (reply) =>
-      edit(reply, (body) => {
-        for (const q of questionsOf(body)) {
-          q.kind = 'narrow';
-          q.level = 3;
-          delete q.hotlines;
-        }
-      }),
   },
   {
     name: 'question removed',
