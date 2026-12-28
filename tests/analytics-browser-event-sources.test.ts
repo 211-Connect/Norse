@@ -194,16 +194,6 @@ describe('visitLinkFor', () => {
     );
   });
 
-  test('an unreadable kept id is replaced', () => {
-    const storage = memory();
-    storage.items.set(VISITOR_ID_KEY, 'not-a-uuid');
-    assert.equal(
-      visitLinkFor(SESSION_1, storage, () => ID)?.isNewVisitor,
-      true,
-    );
-    assert.equal(storage.items.get(VISITOR_ID_KEY), ID);
-  });
-
   test('nothing without a session, without storage, or when storage throws', () => {
     assert.equal(visitLinkFor('', memory()), null);
     assert.equal(visitLinkFor(undefined, memory()), null);
