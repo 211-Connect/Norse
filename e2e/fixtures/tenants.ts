@@ -886,9 +886,12 @@ export const V2_API_SITES: V2ApiSite[] = [
       place('23219', 'downtown Richmond ZIP', { zip: '23219' }),
       place('24060', 'Blacksburg ZIP', { zip: '24060' }),
     ],
-    typed: typedPlaces('23219', RICHMOND),
+    typed: [
+      ...typedPlaces('23219', RICHMOND),
+      { query: 'Roanoke School', regionId: 'place:5168000', need: 'school' },
+    ],
     misspelled: [{ query: 'food richmnd', regionId: RICHMOND.regionId! }],
-    notPlaces: ['Roanoke School'],
+    notPlaces: [],
     typedCountyAndStreet: [
       { query: 'food in Highland County', regionId: 'county:51091' },
       {
