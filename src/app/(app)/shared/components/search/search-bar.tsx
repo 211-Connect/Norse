@@ -12,6 +12,7 @@ import { SEARCH_DEBOUNCE_DELAY } from '../../lib/constants';
 import { searchTermAtom } from '../../store/search';
 import { Autocomplete, AutocompleteOption } from '../ui/autocomplete';
 import { useMainSearchLayoutContext } from './main-search-layout/main-search-layout-context';
+import { namesContaining } from './need-suggestions';
 
 /** Per-group cap when more than one group has options. */
 const MAX_OPTIONS_PER_GROUP = 6;
@@ -68,18 +69,12 @@ export function useSearchBarOptions(
 
   const isSentence =
     maxWords !== undefined && searchTerm.trim().split(/\s+/).length > maxWords;
-  const askedTerm =
-    maxWords !== undefined &&
-    suggestionTerm.trim().split(/\s+/).length > maxWords
-      ? ''
-      : suggestionTerm;
-
   const {
     taxonomies: taxonomiesDisplay,
     organizations: organizationsDisplay,
     term: settledTerm,
     isFetching: isFetchingSuggestions,
-  } = useSearchSuggestions(askedTerm);
+  } = useSearchSuggestions(suggestionTerm);
   // Covers the debounce window too, not just the request itself.
   const isLoadingSuggestions =
     !isSentence &&
@@ -100,7 +95,6 @@ export function useSearchBarOptions(
     groupsWithMore: string[];
   } => {
     const none = { options: [], groupsWithMore: [] };
-    if (isSentence) return none;
     const suggestionHeaders = appConfig.search.texts?.suggestionHeaders;
     const suggestionsGroup =
       suggestionHeaders?.suggestions || t('search.suggestions');
@@ -201,15 +195,19 @@ export function useSearchBarOptions(
           [suggestionsGroup, suggestionList],
           [taxonomiesGroup, taxonomyList],
         ];
-    const atLeastTwo = groups.filter(([, list]) => list.length).length >= 2;
+    const shownGroups: typeof groups = isSentence
+      ? groups.map(([name, list]) => [name, namesContaining(list, searchTerm)])
+      : groups;
+    const atLeastTwo =
+      shownGroups.filter(([, list]) => list.length).length >= 2;
     const limitOf = (name: string) => maxPerNamedGroup?.(name) ?? maxPerGroup;
 
     return {
-      options: groups.flatMap(([name, list]) =>
+      options: shownGroups.flatMap(([name, list]) =>
         atLeastTwo ? list.slice(0, limitOf(name)) : list,
       ),
       groupsWithMore: atLeastTwo
-        ? groups
+        ? shownGroups
             .filter(([name, list]) => list.length > limitOf(name))
             .map(([name]) => name)
         : [],
