@@ -8,6 +8,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/app/(app)/shared/components/ui/tooltip';
+import { cn } from '@/app/(app)/shared/lib/utils';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 
 import { DialButton, hotlineTone } from './dial-button';
@@ -36,7 +37,13 @@ export const guideHotlines = (
   emergencyQ?: Pick<V2Question, 'hotlines'>,
 ): V2Hotline[] => emergencyLineHotlines(tenant, hotlinesOf(emergencyQ));
 
-export function EmergencyLine({ hotlines }: { hotlines?: V2Hotline[] }) {
+export function EmergencyLine({
+  hotlines,
+  besideBox = false,
+}: {
+  hotlines?: V2Hotline[];
+  besideBox?: boolean;
+}) {
   const tenant = useAppConfig()?.search?.hotlines;
   const { t } = useTranslation('common');
   const lines = withCommunityLine(emergencyLineHotlines(tenant, hotlines)).map(
@@ -46,7 +53,10 @@ export function EmergencyLine({ hotlines }: { hotlines?: V2Hotline[] }) {
     <TooltipProvider delayDuration={0}>
       <section
         aria-label={t('v2_emergency_region', 'Emergency')}
-        className="mb-2 flex flex-wrap items-center gap-1.5 print:hidden"
+        className={cn(
+          'mb-2 flex flex-wrap items-center gap-1.5 print:hidden',
+          besideBox && 'lg:mb-0 lg:flex-nowrap',
+        )}
         data-testid="always-on-911"
       >
         {lines.map((line) => {
@@ -69,7 +79,12 @@ export function EmergencyLine({ hotlines }: { hotlines?: V2Hotline[] }) {
               testId={`always-on-${line.number}-link`}
             >
               <Phone className="size-3 shrink-0" aria-hidden="true" />
-              {hotlineText(line)}
+              <span className={cn(besideBox && 'lg:max-xl:hidden')}>
+                {hotlineText(line)}
+              </span>
+              {besideBox && (
+                <span className="hidden lg:max-xl:inline">{line.number}</span>
+              )}
             </DialButton>
           );
           if (!help) return <Fragment key={line.number}>{button}</Fragment>;

@@ -596,16 +596,16 @@ export function SearchInlineBox({
           <label htmlFor={SEARCH_INPUT_ID} className="sr-only">
             {needBoxTexts(appConfig.search.texts).title}
           </label>
-          <div className="absolute inset-x-0 top-0 z-20 group-focus-within:static">
+          <div className="absolute inset-x-0 top-0 z-20 group-focus-within:static lg:group-has-[textarea:focus]/bar:flex lg:group-has-[textarea:focus]/bar:items-start lg:group-has-[textarea:focus]/bar:gap-2">
             {searchFocusAside && (
               <div
-                className="hidden w-full group-has-[textarea:focus]/bar:block"
+                className="hidden w-full group-has-[textarea:focus]/bar:block lg:order-last lg:w-auto lg:shrink-0 lg:pt-[1.125rem]"
                 onMouseDown={(event) => event.preventDefault()}
               >
                 {searchFocusAside}
               </div>
             )}
-            <div className="relative">
+            <div className="relative lg:group-has-[textarea:focus]/bar:w-[21.25rem] lg:group-has-[textarea:focus]/bar:shrink-0">
               <textarea
                 id={SEARCH_INPUT_ID}
                 rows={1}
@@ -679,7 +679,7 @@ export function SearchInlineBox({
       )}
       {columnHost && createPortal(columnPlace, columnHost)}
       {suggestionsMounted && (
-        <div className="relative -mt-3 w-full">
+        <div className="relative -mt-3 w-full lg:max-w-[21.25rem]">
           <div
             data-state={searchOpened ? 'open' : 'closed'}
             inert={!searchOpened}

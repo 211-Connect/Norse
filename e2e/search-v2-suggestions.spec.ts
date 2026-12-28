@@ -171,8 +171,8 @@ for (const viewport of [DESKTOP, PHONE]) {
       ).toBeLessThanOrEqual(1);
     });
 
-    // A phone user wants the suggestions below the place line, not over it.
-    test('the call buttons sit above the box and the list opens directly below it', async ({
+    // A person typing wants the call buttons at hand and the list below the box, not over the place line on a phone.
+    test('the call buttons stay clear of the box and the list opens directly below it', async ({
       page,
     }) => {
       await openResults(page);
@@ -190,7 +190,14 @@ for (const viewport of [DESKTOP, PHONE]) {
       const inputBox = await settledBox(input);
       for (const call of await calls.all()) {
         const callBox = (await call.boundingBox())!;
-        expect(callBox.y + callBox.height).toBeLessThanOrEqual(inputBox.y + 1);
+        if (page.viewportSize()!.width < 768) {
+          expect(callBox.y + callBox.height).toBeLessThanOrEqual(
+            inputBox.y + 1,
+          );
+        } else {
+          expect(callBox.x).toBeGreaterThanOrEqual(inputBox.x + inputBox.width);
+          expect(callBox.y).toBeLessThan(inputBox.y + inputBox.height);
+        }
       }
       const listBox = await settledBox(list);
       const above =
@@ -810,5 +817,77 @@ for (const viewport of SUBMIT_BOX_VIEWPORTS) {
       );
       expect(worstTop).toBeGreaterThanOrEqual(-BOX_EDGE_TOLERANCE_PX);
     });
+  });
+}
+
+// A person who picks a suggestion is done typing and wants the box out of the way of the results.
+for (const [how, viewport] of [
+  ['slow click', DESKTOP],
+  ['quick click', DESKTOP],
+  ['the keyboard', DESKTOP],
+  ['a tap', PHONE],
+] as const) {
+  test.describe(`v2 results suggestion picked by ${how}`, () => {
+    test.use({ viewport, hasTouch: viewport === PHONE });
+
+    test(`the box closes after ${how}`, async ({ page }) => {
+      await openResults(page);
+      const box = page.getByTestId('search-inline-input');
+      await box.click();
+      await box.fill('mental heal');
+      const option = suggestionList(page)
+        .getByRole('option', { name: /Mental Health Screening/ })
+        .first();
+      await expect(option).toBeVisible({ timeout: AUTOCOMPLETE_TIMEOUT_MS });
+      await settledBox(option);
+      if (how === 'the keyboard') {
+        for (let step = 0; step < 12; step += 1) {
+          if ((await option.getAttribute('aria-selected')) === 'true') break;
+          await box.press('ArrowDown');
+        }
+        await box.press('Enter');
+      } else if (how === 'a tap') await option.tap();
+      else {
+        await option.hover();
+        await page.mouse.down();
+        if (how === 'slow click') await page.waitForTimeout(500);
+        await page.mouse.up();
+      }
+      await expect(box).not.toBeFocused();
+    });
+  });
+}
+
+// A person who types in the results box wants 911 and 988 at hand without the box jumping down.
+for (const width of [1024, 1280, 1440]) {
+  test(`at ${width} the help numbers open beside the box and the box stays put`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await openResults(page);
+    const box = page.getByTestId('search-inline-input');
+    const filter = page.getByTestId('toolbar-filter').filter({ visible: true });
+    const tools = page.getByTestId('toolbar-tools');
+    await expect(tools).toBeVisible();
+    const closed = await settledBox(box);
+    await box.click();
+    const call = visibleCallLinks(page);
+    await expect(call).toBeVisible();
+    const open = await settledBox(box);
+    const help = await settledBox(call);
+    expect(open.y, 'the box keeps its top').toBe(closed.y);
+    expect(help.x, 'the numbers are right of the box').toBeGreaterThanOrEqual(
+      open.x + open.width,
+    );
+    expect(help.y, 'on the same row').toBeLessThan(open.y + open.height);
+    if ((await filter.count()) > 0)
+      await expect(filter).toBeInViewport({ ratio: 1 });
+    await expect(page.getByTestId('matches-select')).toBeInViewport({
+      ratio: 1,
+    });
+    if (width < 1440) await expect(tools).toBeHidden();
+    else await expect(tools).toBeInViewport({ ratio: 1 });
+    await page.mouse.click(width - 40, 500);
+    await expect(tools).toBeVisible();
   });
 }

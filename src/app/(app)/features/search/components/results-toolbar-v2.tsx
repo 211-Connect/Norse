@@ -59,7 +59,7 @@ export function ResultsToolbarV2({ tools }: { tools: ReactNode }) {
   if (host) {
     return createPortal(
       <div
-        className="flex min-w-0 flex-wrap items-center gap-2"
+        className="@container flex min-w-0 flex-wrap items-center gap-2"
         data-testid="results-bar"
       >
         <div className={cn('contents', NEXT_STEPS)}>
@@ -71,7 +71,7 @@ export function ResultsToolbarV2({ tools }: { tools: ReactNode }) {
           <ToolbarFilterButton labelled filterOnly />
         </div>
         <div
-          className="ml-3 flex shrink-0 items-center gap-2"
+          className="ml-3 flex shrink-0 items-center gap-2 lg:group-has-[#search-input:focus]/view:@max-[38rem]:hidden"
           data-testid="toolbar-tools"
         >
           {tools}
