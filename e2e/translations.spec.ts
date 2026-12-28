@@ -39,6 +39,8 @@ test.describe('Language Persistence And Results Button', () => {
     await goHome(page);
   });
 
+  // A person who filters results and switches language wants the same filters and count.
+  // The search must have filters: a narrow topic with two results had none.
   test('same selected filters and result count persist across EN <-> ES', async ({
     page,
   }) => {
@@ -265,17 +267,12 @@ function selectedFilterParams(page: Page): string[] {
 }
 
 async function searchWithFacets(page: Page) {
-  const { taxonomy, broadQuery } = getCurrentTenant();
-  await performSearch(
-    page,
-    isV2SearchEnabled()
-      ? { query: broadQuery, query_label: broadQuery, query_type: 'text' }
-      : {
-          query: taxonomy.code,
-          query_label: taxonomy.label,
-          query_type: 'taxonomy',
-        },
-  );
+  const { broadQuery } = getCurrentTenant();
+  await performSearch(page, {
+    query: broadQuery,
+    query_label: broadQuery,
+    query_type: 'text',
+  });
   await waitForSearchResultsSettled(page);
 }
 
