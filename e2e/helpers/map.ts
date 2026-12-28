@@ -70,41 +70,63 @@ export function getSingleListMapPoints(page: Page) {
 }
 
 /**
+ * One wheel step. MapLibre zooms at most one level per wheel event; a delta
+ * this large gets close to that (300px is only about 0.4 of a level).
+ */
+const WHEEL_STEP_PX = 2000;
+
+async function getPointInsideMap(page: Page, points: Locator) {
+  const mapBox = await getSearchMap(page).boundingBox();
+  if (!mapBox) return undefined;
+  const total = await points.count();
+  for (let i = 0; i < total; i += 1) {
+    const candidate = points.nth(i);
+    const box = await candidate.boundingBox();
+    if (
+      box &&
+      box.x >= mapBox.x &&
+      box.y >= mapBox.y &&
+      box.x + box.width <= mapBox.x + mapBox.width &&
+      box.y + box.height <= mapBox.y + mapBox.height
+    ) {
+      return candidate;
+    }
+  }
+  return undefined;
+}
+
+/** One wheel step out over the middle of the map. */
+async function zoomMapOut(page: Page) {
+  const mapBox = await getSearchMap(page).boundingBox();
+  if (!mapBox) return;
+  const zoom = await getSearchMapNumber(page, 'data-zoom');
+  await page.mouse.move(
+    mapBox.x + mapBox.width / 2,
+    mapBox.y + mapBox.height / 2,
+  );
+  await page.mouse.wheel(0, WHEEL_STEP_PX);
+  await expect
+    .poll(() => getSearchMapNumber(page, 'data-zoom'), {
+      timeout: PRESENCE_PROBE_TIMEOUT_MS,
+    })
+    .toBeLessThan(zoom);
+}
+
+/**
  * The first of `points` whose target lies inside the map's box. A v2 map
  * frames only part of the results, so a circle outside the frame has a DOM
  * target off the map, where a wheel step would hit the page, not the map.
+ * Where every one of them lies outside, the map zooms out until one is in.
  */
 export async function findPointInMapView(page: Page, points: Locator) {
-  const map = getSearchMap(page);
   let found: Locator | undefined;
-  await expect
-    .poll(
-      async () => {
-        const mapBox = await map.boundingBox();
-        if (!mapBox) return false;
-        const total = await points.count();
-        for (let i = 0; i < total; i += 1) {
-          const candidate = points.nth(i);
-          const box = await candidate.boundingBox();
-          if (
-            box &&
-            box.x >= mapBox.x &&
-            box.y >= mapBox.y &&
-            box.x + box.width <= mapBox.x + mapBox.width &&
-            box.y + box.height <= mapBox.y + mapBox.height
-          ) {
-            found = candidate;
-            return true;
-          }
-        }
-        return false;
-      },
-      {
-        message: 'No matching circle lies inside the map box',
-        timeout: UI_SHELL_TIMEOUT_MS,
-      },
-    )
-    .toBe(true);
+  await expect(async () => {
+    found = await getPointInsideMap(page, points);
+    if (found) return;
+    await zoomMapOut(page);
+    found = await getPointInsideMap(page, points);
+    expect(found, 'No matching circle lies inside the map box').toBeDefined();
+  }).toPass({ timeout: UI_SHELL_TIMEOUT_MS });
   return found!;
 }
 
@@ -120,12 +142,6 @@ async function getCenter(point: Locator) {
  * in each map's points layer: `maplibre-v1` and `maplibre`).
  */
 export const getCountsMinZoom = () => (isV2SearchEnabled() ? 8 : 10);
-
-/**
- * One wheel step. MapLibre zooms at most one level per wheel event; a delta
- * this large gets close to that (300px is only about 0.4 of a level).
- */
-const WHEEL_STEP_PX = 2000;
 
 /**
  * Zooms the map in with the mouse wheel over `point` until it reaches
@@ -153,7 +169,7 @@ async function zoomInTo(page: Page, point: Locator, minZoom: number) {
     expect(await getSearchMapNumber(page, 'data-zoom')).toBeGreaterThanOrEqual(
       minZoom,
     );
-  }).toPass({ timeout: MAP_ZOOM_TO_CITY_TIMEOUT_MS });
+  }).toPass({ timeout: MAP_ZOOM_TO_CITY_TIMEOUT_MS, intervals: [100] });
 }
 
 /**

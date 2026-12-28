@@ -117,11 +117,11 @@ test.describe('Search map: every result', () => {
   }) => {
     await searchEverythingOnTheMap(page, baseURL!);
 
-    const shared = getSharedListMapPoints(page).first();
     await expect(
-      shared,
+      getSharedListMapPoints(page).first(),
       'No address on the list page has several resources',
     ).toBeAttached({ timeout: UI_SHELL_TIMEOUT_MS });
+    const shared = await findPointInMapView(page, getSharedListMapPoints(page));
     await test.step('5. Zooming in shows counts', () =>
       zoomInUntilCountsShow(page, shared));
 
