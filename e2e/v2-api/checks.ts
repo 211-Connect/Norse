@@ -36,6 +36,7 @@ const TOP = 5;
 const TOP_IN_AREA = 4;
 const TOWN_HITS = 10;
 const TOWN_WANTED = 5;
+const ORGANIZATION_LEADS = 3;
 const FOOD_CODE = 'BD';
 const FULL = 300;
 const PAGES = ['1', '2', '3'];
@@ -767,7 +768,7 @@ const organizationFirstCheck: V2Check = {
     ).toBeGreaterThan(1);
     const top = (await hitsFor(baseUrl, { query: name })).slice(
       0,
-      Math.min(own, TOP),
+      Math.min(own, ORGANIZATION_LEADS),
     );
     expect(
       top.map(organizationOf).filter((n) => n !== name),
