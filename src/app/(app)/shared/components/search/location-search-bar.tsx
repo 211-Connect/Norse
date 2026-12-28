@@ -3,6 +3,7 @@
 import { useAtomValue } from 'jotai';
 import { Locate, MapPin } from 'lucide-react';
 import {
+  KeyboardEvent,
   MutableRefObject,
   useCallback,
   useEffect,
@@ -433,12 +434,29 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
     myLocationRow && enterIndex !== undefined ? enterIndex + 1 : enterIndex;
   const anchorToInput = !isStandalone && anchorList === 'input';
 
+  const searchAnywhereOnEmptyEnter = (event: KeyboardEvent<HTMLElement>) => {
+    const input = event.target;
+    if (
+      !clearOnlyEmpties ||
+      excludeEverywhere ||
+      event.key !== 'Enter' ||
+      !(input instanceof HTMLInputElement) ||
+      input.value.trim() ||
+      input.hasAttribute('aria-activedescendant')
+    ) {
+      return;
+    }
+    event.preventDefault();
+    handleCommit(everywhereLabel);
+  };
+
   return (
     <div
       className={cn(
         'location-box flex flex-col',
         isStandalone ? 'gap-2' : 'gap-4',
       )}
+      onKeyDownCapture={searchAnywhereOnEmptyEnter}
     >
       <Autocomplete
         className={cn(

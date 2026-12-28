@@ -29,7 +29,7 @@ export function WebsiteComponent({ result }: SearchCardComponentProps) {
       size={v2 ? 'xs' : 'sm'}
       descriptionClassName={
         v2
-          ? '[overflow-wrap:anywhere] max-md:inline-flex max-md:min-h-11 max-md:min-w-0 max-md:items-center'
+          ? '![overflow-wrap:anywhere] max-md:inline-flex max-md:min-h-11 max-md:min-w-0 max-md:items-center'
           : undefined
       }
       iconColor="text-primary"
