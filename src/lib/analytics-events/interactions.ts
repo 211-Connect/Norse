@@ -106,9 +106,11 @@ export function interactionEvents(
         sessionId: context.sessionId,
         surface: 'website',
         ...(websiteId && { websiteId }),
-        ...(context.userCoordinates && {
-          userCoordinates: context.userCoordinates,
-        }),
+        // A visit link has no place: its coordinates would only be dropped by Norse-API.
+        ...(context.userCoordinates &&
+          event.event !== 'visit_link' && {
+            userCoordinates: context.userCoordinates,
+          }),
       };
     }),
   };

@@ -5,7 +5,9 @@ import { useEffect, useMemo } from 'react';
 
 import { useAppConfig } from '../hooks/use-app-config';
 import { useClientSearchParams } from '../hooks/use-client-search-params';
+import { trackBrowserEvent } from '../lib/browser-events';
 import { createPageViewEvent } from '../lib/google-tag-manager';
+import { pageStorage, visitLinkFor } from '../lib/visit-link';
 
 export function PageView() {
   const pathName = usePathname();
@@ -23,6 +25,14 @@ export function PageView() {
   useEffect(() => {
     createPageViewEvent({ url: window.location.href }, appConfig.sessionId);
   }, [path, appConfig.sessionId]);
+
+  // AnalyticsV2 visit_link: once per session, the first page of it (docs/analytics-events.md). Only
+  // while browser events are on: otherwise the browser would keep a visitorId that is never sent.
+  useEffect(() => {
+    if (!appConfig.analyticsV2BrowserEvents) return;
+    const visitLink = visitLinkFor(appConfig.sessionId, pageStorage());
+    if (visitLink) trackBrowserEvent(visitLink);
+  }, [appConfig.sessionId, appConfig.analyticsV2BrowserEvents]);
 
   return null;
 }
