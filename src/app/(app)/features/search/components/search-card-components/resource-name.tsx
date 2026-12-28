@@ -15,6 +15,7 @@ import { cn, withOptionalTrailingSlash } from '@/app/(app)/shared/lib/utils';
 
 import { Badge } from '@/app/(app)/shared/components/ui/badge';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
+import { useSignedIn } from '@/app/(app)/shared/context/view-mode-provider';
 import { Pin } from 'lucide-react';
 
 import { isPinned } from '../card-component-registry';
@@ -35,6 +36,7 @@ export function ResourceNameComponent({
   const setNavFrom = useResultNavFromClick(result, entry);
   const appConfig = useAppConfig();
   const compact = useCompactCard();
+  const signedIn = useSignedIn();
   const showPinned = compact && isPinned(result, appConfig);
 
   const url = withOptionalTrailingSlash(`/search/${result.id}`);
@@ -76,6 +78,10 @@ export function ResourceNameComponent({
           'min-w-0 flex-1 self-center',
           appConfig.featureFlags.enableV2Api &&
             'self-start text-[1.393rem] leading-snug lg:text-[1.215rem] !no-underline hover:!underline focus-visible:!underline',
+          appConfig.featureFlags.enableV2Api &&
+            compact &&
+            !signedIn &&
+            'text-[1.5rem] lg:text-[1.35rem]',
         )}
       >
         {rank !== undefined && (
