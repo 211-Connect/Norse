@@ -97,15 +97,7 @@ test.describe('Language Persistence And Results Button', () => {
     await waitForSearchResultsSettled(page);
 
     const r2InSpanish = await getResultTotalNumber(page);
-    if (isV2SearchEnabled()) {
-      await expectKnownProductFault(
-        () => expect(r2InSpanish).toBe(r2),
-        'v2 shows another result total in Spanish than in English for the same search, place and filters (WA dev: 20 and 19, two runs)',
-        /Expected: \d+\nReceived: \d+/,
-      );
-    } else {
-      expect(r2InSpanish).toBe(r2);
-    }
+    expect(r2InSpanish).toBe(r2);
 
     const selectedInSpanish = await getSelectedFilterIds(page);
     const filtersInSpanish = selectedFilterParams(page);
