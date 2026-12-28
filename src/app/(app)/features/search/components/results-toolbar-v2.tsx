@@ -70,11 +70,17 @@ export function ResultsToolbarV2({ tools }: { tools: ReactNode }) {
           </div>
           <ToolbarFilterButton labelled filterOnly />
         </div>
-        <div
-          className="ml-3 flex shrink-0 items-center gap-2 lg:group-has-[#search-input:focus]/view:@max-[38rem]:hidden"
-          data-testid="toolbar-tools"
-        >
-          {tools}
+        <div className="contents group-has-[#search-input:focus]/view:flex group-has-[#search-input:focus]/view:h-9 group-has-[#search-input:focus]/view:min-w-0 group-has-[#search-input:focus]/view:flex-1 group-has-[#search-input:focus]/view:flex-wrap group-has-[#search-input:focus]/view:gap-y-3 group-has-[#search-input:focus]/view:overflow-clip group-has-[#search-input:focus]/view:[overflow-clip-margin:4px]">
+          <span
+            className="hidden h-9 w-px group-has-[#search-input:focus]/view:block"
+            aria-hidden="true"
+          />
+          <div
+            className="ml-3 flex shrink-0 items-center gap-2"
+            data-testid="toolbar-tools"
+          >
+            {tools}
+          </div>
         </div>
       </div>,
       host,
