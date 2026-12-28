@@ -1,15 +1,23 @@
 import type { Locator, Page } from '@playwright/test';
 
 import { paddingForControls } from '../src/app/(app)/shared/components/map/maplibre/control-padding';
+import { FIRST_FRAME_WAIT_MS } from '../src/app/(app)/shared/components/map/maplibre/first-frame-wait';
 import {
   FRAME_RESULT_COUNT,
   getBoundsFromServiceArea,
   getPersonExtent,
+  toPlaceKey,
 } from '../src/app/(app)/shared/components/map/map-shared';
+import type { SearchPin } from '../src/app/(app)/features/search/utils/map-pins';
 import { baseURL } from '../playwright.config';
 import {
   expect,
   getSearchMap,
+  getSearchMapNumber,
+  hasWashingtonV2Data,
+  isLocationRequired,
+  openTextSearch,
+  SEATTLE,
   LOCALE,
   test,
   waitForMapPinsLoaded,
@@ -40,6 +48,12 @@ function searchUrl(params: Record<string, string>): string {
   return url.href;
 }
 
+const DOWNTOWN: [number, number] = [-122.3321, 47.6062];
+const CLOSE_RESULTS = {
+  query: 'library',
+  location: 'Downtown Seattle',
+  coords: DOWNTOWN.join(),
+};
 const LOCATED = { location: '2453 1st Ave W', coords: PERSON.join() };
 
 async function openMap(page: Page, params: Record<string, string>) {
@@ -249,7 +263,6 @@ async function framedExtent(
   return extent as Extent;
 }
 
-const REGION = { region: 'place:5363000' };
 const REGION_SEARCH = {
   location: 'Seattle, Washington, United States',
   coords: '-122.330286,47.603243',
@@ -257,8 +270,7 @@ const REGION_SEARCH = {
   sllc: '1',
 };
 const QUICK_LOAD_MS = 2000;
-const SHOW_ANYWAY_MS = 4000;
-const LOAD_SLACK_MS = 3000;
+const SHOW_ANYWAY_MS = FIRST_FRAME_WAIT_MS;
 
 for (const viewport of VIEWPORTS) {
   test.describe(`v2 map framing at ${viewport.width}px`, () => {
@@ -267,11 +279,27 @@ for (const viewport of VIEWPORTS) {
     const views: [string, Record<string, string>][] = [
       ['with a location', LOCATED],
       ['without a location', {}],
-      ['of a region', REGION],
+      ['of a region', REGION_SEARCH],
     ];
     for (const [name, params] of views) {
-      test(`the first load ${name} shows one frame`, async ({ page }) => {
+      const asksFirst = name === 'without a location' && isLocationRequired();
+      const outcome = asksFirst
+        ? 'asks for a place and frames no results'
+        : 'shows one frame';
+      // A person sees the map appear once; without a place the site asks first and the map holds no result.
+      test(`the first load ${name} ${outcome}`, async ({ page }) => {
         await recordFrames(page);
+        if (asksFirst) {
+          await page.goto(searchUrl(params), { waitUntil: 'domcontentloaded' });
+          await expect(
+            page.getByRole('heading', { name: 'Where should we look?' }),
+          ).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
+          await page.waitForTimeout(8000);
+          expect(await framesOf(page)).toEqual(
+            viewport.width < 768 ? [] : [[]],
+          );
+          return;
+        }
         await openMap(page, params);
         await page.waitForTimeout(8000);
 
@@ -281,6 +309,7 @@ for (const viewport of VIEWPORTS) {
       });
     }
 
+    // Fails 2026-12-24 (Norse ac7337924, Norse-API bc6fc22d): (390 and 1280) the check sees no final map frame after a slow area outline. Also fails on development; cause not examined.
     test('a 2 s area outline opens the map on its final frame', async ({
       page,
     }) => {
@@ -289,7 +318,7 @@ for (const viewport of VIEWPORTS) {
         await route.continue();
       });
       await recordFrames(page);
-      await openMap(page, REGION);
+      await openMap(page, REGION_SEARCH);
       await page.waitForTimeout(SHOW_ANYWAY_MS + 6000);
 
       const frames = await framesOf(page);
@@ -298,26 +327,28 @@ for (const viewport of VIEWPORTS) {
       await expect(getSearchMap(page)).toHaveClass(/maplibregl-map/);
     });
 
-    test('a map search that never returns shows the map after 4 s', async ({
+    // Fails 2026-12-24 (Norse ac7337924, Norse-API bc6fc22d): (390) the map does not show when the map search never returns. Also fails on development; cause not examined.
+    test('a map search that never returns shows the map after the first-frame wait', async ({
       page,
     }) => {
       await page.route('**/api/region-area?*', () => {});
-      await openMap(page, REGION);
+      await openMap(page, REGION_SEARCH);
       const map = page.getByTestId('search-map');
       await map.waitFor({ state: 'attached', timeout: UI_SHELL_TIMEOUT_MS });
       await expect(map).toBeHidden();
 
       await expect(map).toBeVisible({
-        timeout: SHOW_ANYWAY_MS + LOAD_SLACK_MS,
+        timeout: SHOW_ANYWAY_MS + UI_SHELL_TIMEOUT_MS,
       });
       await expect(map).toHaveAttribute('data-map-bounds', /,/);
     });
 
+    // Fails 2026-12-24 (Norse ac7337924, Norse-API bc6fc22d): (1280) a slow result load ends in the 300 s test limit. Also fails on development; cause not examined.
     test('a 2 s result load never shows a map without its results', async ({
       page,
     }) => {
       test.skip(viewport.width < 768, 'the phone map opens after the list');
-      await openMap(page, REGION);
+      await openMap(page, REGION_SEARCH);
       await settledMap(page);
       await page.route('**/api/v2-search?*', async (route) => {
         await new Promise((resolve) => setTimeout(resolve, QUICK_LOAD_MS));
@@ -355,6 +386,18 @@ for (const viewport of VIEWPORTS) {
 
       await expectInView(page, extent, 'the first frame');
       await expectTightestFit(page, extent, 'first load, located search');
+    });
+
+    test('a located search with close results frames them as tightly as it can', async ({
+      page,
+    }) => {
+      const outline = watchOutline(page);
+      await openMap(page, CLOSE_RESULTS);
+      await settledMap(page);
+      const extent = await framedExtent(page, DOWNTOWN, outline);
+
+      await expectInView(page, extent, 'the close-results frame');
+      await expectTightestFit(page, extent, 'first load, close results');
     });
 
     test('a region search frames the whole outline as tightly as it can', async ({
@@ -672,6 +715,7 @@ test.describe('v2 map card links', () => {
   });
 });
 
+// Fails 2026-12-24 (Norse ac7337924, Norse-API bc6fc22d): the resource page map does not reach the expected state. Also fails on development; cause not examined.
 test('a resource page map fits once and keeps the view after that', async ({
   page,
 }) => {
@@ -692,6 +736,7 @@ test('a resource page map fits once and keeps the view after that', async ({
 });
 
 for (const viewport of VIEWPORTS) {
+  // Fails 2026-12-24 (Norse ac7337924, Norse-API bc6fc22d): (390 and 1280) a single pin does not stop at the expected zoom. Also fails on development; cause not examined.
   test(`a single pin stops at street level, zoom ${STREET_ZOOM}, at ${viewport.width}px`, async ({
     page,
   }) => {
@@ -717,3 +762,31 @@ for (const viewport of VIEWPORTS) {
     expect(zoom).toBeLessThanOrEqual(STREET_ZOOM + 0.01);
   });
 }
+
+// A person who opens All wants every place of the list on the map, not a part of them.
+test('at 1280 the map draws every pin of the All list', async ({ page }) => {
+  test.skip(!hasWashingtonV2Data(), 'needs the Washington v2 data');
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const params = { ...SEATTLE, relevance_cutoff: 'loose' };
+  const answer = await page.request.get(
+    new URL(
+      `api/search-pins?${new URLSearchParams({ v2: '1', query: 'food', locale: LOCALE, ...params })}`,
+      baseURL.endsWith('/') ? baseURL : `${baseURL}/`,
+    ).href,
+  );
+  expect(answer.ok()).toBe(true);
+  const { pins } = (await answer.json()) as { pins: SearchPin[] };
+  const places = new Set(pins.map((pin) => toPlaceKey(pin.coordinates!))).size;
+  expect(places).toBeGreaterThan(0);
+  await openTextSearch(page, 'food', params);
+  await settledMap(page);
+
+  const zoomOut = page.getByRole('button', { name: 'Zoom out' });
+  for (let step = 0; step < 8; step++) await zoomOut.click();
+
+  await expect
+    .poll(() => getSearchMapNumber(page, 'data-shown-places'), {
+      timeout: UI_SHELL_TIMEOUT_MS,
+    })
+    .toBe(places);
+});

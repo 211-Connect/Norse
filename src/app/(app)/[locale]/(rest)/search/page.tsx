@@ -118,7 +118,11 @@ const getPageData = cache(async function (
   const { searchEngine } = appConfig.search;
   const requestedPage =
     envelope.page !== undefined ? Math.max(parseInt(envelope.page) || 1, 1) : 1;
-  const page = Math.min(requestedPage, lastPageWithinPinLimit(limit));
+  const plan = serverSearchPlan(appConfig);
+  const page =
+    plan === 'v2'
+      ? requestedPage
+      : Math.min(requestedPage, lastPageWithinPinLimit(limit));
 
   // The map fetches its pins once the list is on screen, so they never delay it.
   // The dialog that opens over a clarify URL hides the map, so nobody would see them.
@@ -131,7 +135,6 @@ const getPageData = cache(async function (
   let filters: FiltersMap = {};
   let searchId: string | undefined;
 
-  const plan = serverSearchPlan(appConfig, rawParams);
   const { callString, incoming } = v2ServerCall(rawParams, limit);
   const outcome = await serverSearch({
     plan,

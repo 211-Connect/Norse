@@ -31,12 +31,11 @@ import {
   type V2Response,
   ALL_RESULTS_TAB,
 } from '../v2/v2-contract';
+import { isPartialAnswer } from '../v2/v2-answer-blocks';
 import { searchResponsePins, v2PinsPageQuery } from '../v2/v2-pins';
-import { cappedListTotal } from '../v2/v2-server-plan';
 import { v2CallFailed, v2Results } from '../v2/v2-results';
 import { listWithLoaded } from '../v2/loaded-pages';
 import { LoadedPagesContext, useLoadMorePages } from '../v2/use-loaded-pages';
-import { v2PageCap } from '../v2/v2-server-plan';
 import { ResultsEvents } from './results-events';
 import { V2FailureProvider } from './v2-failure-context';
 
@@ -56,7 +55,7 @@ export function V2ResultsBridge({
   const base = useSearchResults();
   const {
     data,
-    query,
+    active,
     isError,
     failureCount,
     isFetching,
@@ -64,16 +63,14 @@ export function V2ResultsBridge({
     placeBlocked,
     refetch,
   } = useV2Search();
-  const { featureFlags, search, tenantId } = useAppConfig();
+  const { search, tenantId } = useAppConfig();
   const params = useSearchParams()!;
-  const facets = useV2Facets();
   const { i18n } = useTranslation();
   const v2 = useMemo(
     () => v2Results(data, base.results, i18n.language),
     [data, base.results, i18n.language],
   );
 
-  const capped = v2 ? cappedListTotal(v2.totalResults) : null;
   const tabState = useAtomValue(needTabsAtom);
   const pick = useAtomValue(needTabPickAtom);
   const { params: v2Params } = useV2Url();
@@ -81,6 +78,7 @@ export function V2ResultsBridge({
   const pickedTab = pickedNeedTab(pick, tabSearch, params.get('need_tab'));
   const apiTabKey = ownHitsTabOf(tabState, tabSearch, pickedTab);
   const apiTabCount = apiTabCountOf(tabState, tabSearch, pickedTab);
+  const facets = useV2Facets(apiTabKey);
   const apiTabFirst = useMemo(() => {
     const hits = apiTabKey ? apiTabHitsOf(data?.need_tabs, apiTabKey) : null;
     return data && hits
@@ -93,12 +91,14 @@ export function V2ResultsBridge({
     params: v2Params,
     currentPage: base.currentPage,
     limit: search.resultsLimit,
-    total: apiTabFirst ? (apiTabCount ?? 0) : (capped?.totalResults ?? 0),
-    cap: v2PageCap(search.resultsLimit),
+    total: apiTabFirst ? (apiTabCount ?? 0) : (v2?.totalResults ?? 0),
     tenantId,
     language: i18n.language,
     firstResults: apiTabFirst ?? v2?.results ?? [],
     tab: apiTabFirst ? (apiTabKey ?? undefined) : undefined,
+    partial: isPartialAnswer(data),
+    reloading: isFetching,
+    reload: () => void refetch(),
   });
 
   const listedResults = useMemo(
@@ -108,8 +108,7 @@ export function V2ResultsBridge({
   );
 
   const failed = v2CallFailed({
-    v2On: featureFlags.enableV2Api,
-    query,
+    active,
     data,
     isError,
     failureCount,
@@ -121,7 +120,7 @@ export function V2ResultsBridge({
       ? isPlaceholderData || placeBlocked
         ? null
         : v2
-      : query
+      : active
         ? null
         : base;
   const pinsTab =
@@ -129,7 +128,7 @@ export function V2ResultsBridge({
   const v2PinsQuery = placeBlocked
     ? null
     : v2PinsPageQuery(params, {
-        query,
+        active,
         tenantId,
         locale: i18n.language,
         tab: pinsTab,
@@ -140,7 +139,7 @@ export function V2ResultsBridge({
     retrying: isFetching,
   };
   return (
-    <IsV2Context.Provider value={Boolean(query)}>
+    <IsV2Context.Provider value={active}>
       {events && (
         <ResultsEvents
           results={events.results}
@@ -165,20 +164,16 @@ export function V2ResultsBridge({
               : {
                   ...base,
                   isLoadingResults:
-                    Boolean(query) &&
+                    active &&
                     !placeBlocked &&
                     (isPlaceholderData || (!data && !isError)),
                   region: areaFromWords(data) ?? base.region,
                   results: listedResults ?? base.results,
-                  ...(v2
-                    ? cappedListTotal(v2.totalResults)
-                    : {
-                        totalResults: base.totalResults,
-                        isTotalCapped: base.isTotalCapped,
-                      }),
+                  totalResults: v2 ? v2.totalResults : base.totalResults,
+                  isTotalCapped: v2 ? false : base.isTotalCapped,
                   filters: facets ?? base.filters,
-                  pinsQuery: query ? v2PinsQuery : base.pinsQuery,
-                  ...(query && {
+                  pinsQuery: active ? v2PinsQuery : base.pinsQuery,
+                  ...(active && {
                     pins:
                       isPlaceholderData || pinsTab
                         ? undefined

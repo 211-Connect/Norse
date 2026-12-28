@@ -77,6 +77,7 @@ export type AppConfig = {
     enableV2Api: boolean;
     requireUserLocation: boolean;
     showAgeFilter: boolean;
+    enableExpertView: boolean;
     showFeedbackButtonGlobal: boolean;
     showFeedbackButtonOnResourcePages: boolean;
     showHomePageTour: boolean;

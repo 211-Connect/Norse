@@ -9,7 +9,8 @@ import { keepOneArea } from '../utils/radius';
 
 import { DEFAULT_V2_LOCALE } from './v2-host-tenant';
 import { addGrouping, type GroupingSource } from './v2-grouping';
-import { V2_FORWARD, validV2Value } from './v2-request';
+import { v2FilterPairs } from './v2-contract';
+import { V2_FORWARD, toApiNames, validV2Value } from './v2-request';
 import { v2CallString } from './v2-seed';
 
 import type { V2Response } from './v2-contract';
@@ -23,35 +24,16 @@ const PAGING_KEYS: readonly string[] = [
   'tabs',
 ];
 
-const PINS_ONLY_KEYS = [
-  'other',
-  'region',
-  'radius_match',
-  'unlocated',
-  'age',
-  'organization_id',
-  'geo_type',
-  'relevance_cutoff',
-] as const;
-
-export const PINS_FORWARD: readonly string[] = [
-  ...V2_FORWARD.filter((key) => !PAGING_KEYS.includes(key)),
-  ...PINS_ONLY_KEYS,
-];
-
-const FILTER_ROOT = 'filters';
-
-const rootOf = (key: string) => key.split('[')[0];
+export const PINS_FORWARD: readonly string[] = V2_FORWARD.filter(
+  (key) => !PAGING_KEYS.includes(key),
+);
 
 export function pinsCallString(
   params: Pick<URLSearchParams, 'entries'>,
 ): string {
-  const picked: [string, string][] = [];
+  const picked = v2FilterPairs(params);
   for (const [key, value] of params.entries()) {
-    if (!value) continue;
-    if (PINS_FORWARD.includes(key) || rootOf(key) === FILTER_ROOT) {
-      picked.push([key, value]);
-    }
+    if (value.trim() && PINS_FORWARD.includes(key)) picked.push([key, value]);
   }
   picked.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
   return new URLSearchParams(picked).toString();
@@ -79,6 +61,7 @@ export function buildPinsUrl(
   addDefaultDistance(outgoing, areaSettings);
   addAreaSettings(outgoing, areaSettings);
   addGrouping(outgoing, areaSettings);
+  toApiNames(outgoing);
   outgoing.set('tenant_id', tenantId);
   outgoing.set('locale', incoming.get('locale') || DEFAULT_V2_LOCALE);
   return `${apiUrl}/v2/search/pins?${outgoing}`;
@@ -89,7 +72,11 @@ export type V2Pin = {
   service_at_location_id: string | null;
   name: string | null;
   physical_address: Record<string, string | null | undefined> | null;
-  coordinates: [number, number];
+  /** New shape (api change 14): the same `lat`/`lng` as a pin in the answer. */
+  lat?: number;
+  lng?: number;
+  /** Old shape: `[lng, lat]`. Read only when `lat`/`lng` are absent. */
+  coordinates?: [number, number];
   group_key?: string;
 };
 
@@ -104,12 +91,18 @@ const isCoordinate = (c: unknown): c is [number, number] =>
   c.length === 2 &&
   c.every((n) => typeof n === 'number' && Number.isFinite(n));
 
+const pinCoordinates = (pin: V2Pin): [number, number] | null => {
+  const fresh: unknown = [pin.lng, pin.lat];
+  if (isCoordinate(fresh)) return fresh;
+  return isCoordinate(pin.coordinates) ? pin.coordinates : null;
+};
+
 export function usablePins(
   response: Partial<V2PinsResponse> | null | undefined,
 ): V2Pin[] {
   const pins = Array.isArray(response?.pins) ? response.pins : [];
   return pins.filter(
-    (p) => p && typeof p.id === 'string' && isCoordinate(p.coordinates),
+    (p) => p && typeof p.id === 'string' && pinCoordinates(p) !== null,
   );
 }
 
@@ -121,7 +114,7 @@ export function toSearchPins(
     resourceId: pin.service_at_location_id ?? pin.id,
     name: pin.name,
     address: formatAddressForDisplay(pin.physical_address),
-    coordinates: pin.coordinates,
+    coordinates: pinCoordinates(pin) as [number, number],
     ...(pin.group_key && { groupKey: pin.group_key }),
   }));
 }
@@ -146,32 +139,32 @@ export function searchResponsePins(
 }
 
 export function pinsCallEnabled({
-  query,
+  active,
   tenantId,
 }: {
-  query: string;
+  active: boolean;
   tenantId: string | undefined;
 }): boolean {
-  return Boolean(query && tenantId);
+  return Boolean(active && tenantId);
 }
 
 export function v2PinsPageQuery(
   params: Pick<URLSearchParams, 'get' | 'entries'>,
   {
-    query,
+    active,
     tenantId,
     locale,
     tab,
   }: {
-    query: string;
+    active: boolean;
     tenantId: string | undefined;
     locale: string;
     tab?: string;
   },
 ): string | null {
-  if (!pinsCallEnabled({ query, tenantId })) return null;
+  if (!pinsCallEnabled({ active, tenantId })) return null;
   const call = pinsCallString(
-    new URLSearchParams(v2CallString(params, undefined, { tab })),
+    new URLSearchParams(v2CallString(params, { tab })),
   );
   return `v2=1&${call}&locale=${encodeURIComponent(locale)}`;
 }

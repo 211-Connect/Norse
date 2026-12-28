@@ -1,11 +1,13 @@
 'use client';
 
+import { searchDistance } from '@/types/areaSearch';
 import { primeKeyboard } from '@/app/(app)/shared/lib/prime-keyboard';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { ArrowUp, Loader2, Search } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import {
   ReactNode,
+  RefObject,
   useCallback,
   useEffect,
   useRef,
@@ -18,7 +20,10 @@ import { useTranslation } from 'react-i18next';
 import { searchClearedAtom } from '@/app/(app)/features/search/components/search-follow-up';
 import { useEffectiveSearchParams } from '@/app/(app)/features/search/context/fixed-search-context';
 import { useNavigateAiSearch } from '@/app/(app)/features/search/hooks';
-import { locationCardHostAtom } from '@/app/(app)/features/search/v2/desktop-slots';
+import {
+  columnPlaceHostAtom,
+  locationCardHostAtom,
+} from '@/app/(app)/features/search/v2/desktop-slots';
 import {
   blocksResultsWithoutLocation,
   canSubmitSearch,
@@ -57,6 +62,7 @@ import {
   SEARCH_INPUT_ID,
   SEARCH_STUCK_ATTRIBUTE,
 } from '../../lib/constants';
+import { isPlaceComma, radiusLead } from '../../lib/radius-phrase';
 import { isEverywhereLocation } from '../../lib/search-utils';
 import {
   headerBottom,
@@ -66,6 +72,7 @@ import {
 import { cn } from '../../lib/utils';
 import {
   searchCoordinatesAtom,
+  searchDistanceAtom,
   searchLocationAtom,
   searchRegionAtom,
   searchTermAtom,
@@ -117,6 +124,7 @@ export function SearchInlineBox({
   const searchLocation = useAtomValue(searchLocationAtom);
   const searchCoordinates = useAtomValue(searchCoordinatesAtom);
   const searchRegion = useAtomValue(searchRegionAtom);
+  const distance = useAtomValue(searchDistanceAtom);
   const params = useSearchParams();
   const effectiveParams = useEffectiveSearchParams();
   const { data, isFetching } = useV2Search();
@@ -128,6 +136,14 @@ export function SearchInlineBox({
   const shownPlace = streetOnly(
     withoutCountry(appliedTown?.place ?? searchLocation),
   );
+  const lead =
+    locationAside && (searchCoordinates?.length === 2 || searchRegion)
+      ? radiusLead(
+          searchRegion,
+          searchDistance(distance, Boolean(searchRegion)) ?? 0,
+        )
+      : null;
+  const placeComma = lead && isPlaceComma(lead) ? lead : null;
   const requireLocation = useFlag('requireUserLocation');
   const [locationError, setLocationError] = useState(false);
   const userCoordinates = useAtomValue(userCoordinatesAtom);
@@ -144,6 +160,12 @@ export function SearchInlineBox({
   const [isBusy, setIsBusy] = useState(false);
   const [editingLocation, setEditingLocation] = useState(false);
   const locationButtonRef = useRef<HTMLButtonElement>(null);
+  const columnButtonRef = useRef<HTMLButtonElement>(null);
+  const columnHost = useAtomValue(columnPlaceHostAtom);
+  const [openedFromColumn, setOpenedFromColumn] = useState(false);
+  const editingInColumn =
+    editingLocation && openedFromColumn && columnHost !== null;
+  const editingInLine = editingLocation && !editingInColumn;
   const navigate = useNavigateAiSearch({ startTransition });
   const locationRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -248,9 +270,11 @@ export function SearchInlineBox({
   const closeLocation = () => {
     awaitingPlace.current = false;
     setEditingLocation(false);
-    requestAnimationFrame(() => locationButtonRef.current?.focus());
+    const opener = editingInColumn ? columnButtonRef : locationButtonRef;
+    requestAnimationFrame(() => opener.current?.focus());
   };
-  const openLocation = () => {
+  const openLocation = (fromColumn = false) => {
+    setOpenedFromColumn(fromColumn);
     setEditingLocation(true);
     requestAnimationFrame(() =>
       document.getElementById(LOCATION_INPUT_ID)?.focus(),
@@ -388,6 +412,65 @@ export function SearchInlineBox({
     void submit();
   }, [placeRetry]);
 
+  const placeEditor = (
+    <div
+      className="w-full"
+      ref={locationRef}
+      onInput={(event) => {
+        uncommittedPlace.current = Boolean(
+          (event.target as HTMLInputElement).value.trim(),
+        );
+      }}
+      onKeyDownCapture={(event) => {
+        if (event.key === 'Enter') return enterOnPlaceBox(event);
+        if (event.key !== 'Escape') return;
+        event.stopPropagation();
+        dropClearedLocation();
+        closeLocation();
+      }}
+    >
+      <LocationSearchBar
+        inputId={LOCATION_INPUT_ID}
+        className="w-full"
+        anchorList="input"
+        commitAfterLoad
+        rankEverywhere
+        commitRef={commitRef}
+        onCommitted={placeCommitted}
+        onUncommitted={(typed) => {
+          lastLocation.current = typed;
+          uncommittedPlace.current = Boolean(typed.trim());
+        }}
+      />
+    </div>
+  );
+
+  const placeButton = (
+    ref: RefObject<HTMLButtonElement | null>,
+    fromColumn: boolean,
+  ) => (
+    <button
+      ref={ref}
+      type="button"
+      aria-label={
+        shownPlace ? `Change location, now ${shownPlace}` : 'Add your location'
+      }
+      className="text-primary relative max-w-full min-w-0 cursor-pointer text-left font-medium underline after:absolute after:inset-x-0 after:-inset-y-3 after:content-['']"
+      title={shownPlace || undefined}
+      onClick={() => openLocation(fromColumn)}
+    >
+      <span className="block truncate">
+        {shownPlace || 'Add your location'}
+      </span>
+    </button>
+  );
+
+  const columnPlace = (
+    <div className="rounded-lg border px-3 py-2 text-sm">
+      {editingInColumn ? placeEditor : placeButton(columnButtonRef, true)}
+    </div>
+  );
+
   const placeControls = (
     <>
       {locationError && (
@@ -404,43 +487,14 @@ export function SearchInlineBox({
       <div
         className={cn(
           'flex w-full items-baseline gap-x-1 gap-y-1 text-sm',
-          editingLocation
+          editingInLine
             ? 'flex-wrap'
-            : 'whitespace-nowrap max-md:flex-wrap [&>*]:shrink-0 [&>button]:shrink',
+            : 'whitespace-nowrap group-data-[view=expert]/view:flex-wrap max-md:flex-wrap [&>*]:shrink-0 [&>[data-place]]:shrink',
         )}
         data-testid="search-serving-sentence"
       >
-        {editingLocation ? (
-          <div
-            className="w-full"
-            ref={locationRef}
-            onInput={(event) => {
-              uncommittedPlace.current = Boolean(
-                (event.target as HTMLInputElement).value.trim(),
-              );
-            }}
-            onKeyDownCapture={(event) => {
-              if (event.key === 'Enter') return enterOnPlaceBox(event);
-              if (event.key !== 'Escape') return;
-              event.stopPropagation();
-              dropClearedLocation();
-              closeLocation();
-            }}
-          >
-            <LocationSearchBar
-              inputId={LOCATION_INPUT_ID}
-              className="w-full"
-              anchorList="input"
-              commitAfterLoad
-              rankEverywhere
-              commitRef={commitRef}
-              onCommitted={placeCommitted}
-              onUncommitted={(typed) => {
-                lastLocation.current = typed;
-                uncommittedPlace.current = Boolean(typed.trim());
-              }}
-            />
-          </div>
+        {editingInLine ? (
+          placeEditor
         ) : (
           <>
             <span>
@@ -449,22 +503,14 @@ export function SearchInlineBox({
                 : t('search.from_lead', 'Results from')}
               {!shownPlace && ` ${t('search.everywhere_word', 'everywhere')}.`}
             </span>
-            <button
-              ref={locationButtonRef}
-              type="button"
-              aria-label={
-                shownPlace
-                  ? `Change location, now ${shownPlace}`
-                  : 'Add your location'
-              }
-              className="text-primary relative max-w-full min-w-0 cursor-pointer text-left font-medium underline after:absolute after:inset-x-0 after:-inset-y-3 after:content-['']"
-              title={shownPlace || undefined}
-              onClick={openLocation}
-            >
-              <span className="block truncate">
-                {shownPlace || 'Add your location'}
-              </span>
-            </button>
+            <span className="flex max-w-full min-w-0 items-baseline" data-place>
+              {placeButton(locationButtonRef, false)}
+              {placeComma && (
+                <span>
+                  {t(placeComma.key, { defaultValue: placeComma.fallback })}
+                </span>
+              )}
+            </span>
           </>
         )}
         {locationAside}
@@ -603,15 +649,6 @@ export function SearchInlineBox({
           </div>
         </form>
         {searchAside}
-        {suggestionsMounted && (
-          <div
-            data-state={searchOpened ? 'open' : 'closed'}
-            inert={!searchOpened}
-            className="absolute inset-x-0 top-full z-30 mt-1 rounded-lg has-[[role=listbox]]:border has-[[role=listbox]]:bg-white has-[[role=listbox]]:shadow-lg data-[state=closed]:pointer-events-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:fill-mode-forwards data-[state=closed]:duration-200 motion-reduce:animate-none"
-          >
-            {suggestionList}
-          </div>
-        )}
       </div>
       {belowSearch}
       {cardHost ? (
@@ -637,6 +674,18 @@ export function SearchInlineBox({
           }
         >
           {placeControls}
+        </div>
+      )}
+      {columnHost && createPortal(columnPlace, columnHost)}
+      {suggestionsMounted && (
+        <div className="relative -mt-3 w-full">
+          <div
+            data-state={searchOpened ? 'open' : 'closed'}
+            inert={!searchOpened}
+            className="absolute inset-x-0 top-0 z-30 mt-1 rounded-lg has-[[role=listbox]]:border has-[[role=listbox]]:bg-white has-[[role=listbox]]:shadow-lg data-[state=closed]:pointer-events-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:fill-mode-forwards data-[state=closed]:duration-200 motion-reduce:animate-none"
+          >
+            {suggestionList}
+          </div>
         </div>
       )}
     </div>

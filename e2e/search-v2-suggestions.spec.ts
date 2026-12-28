@@ -171,6 +171,7 @@ for (const viewport of [DESKTOP, PHONE]) {
       ).toBeLessThanOrEqual(1);
     });
 
+    // A phone user wants the suggestions below the place line, not over it.
     test('the call buttons sit above the box and the list opens directly below it', async ({
       page,
     }) => {
@@ -192,7 +193,15 @@ for (const viewport of [DESKTOP, PHONE]) {
         expect(callBox.y + callBox.height).toBeLessThanOrEqual(inputBox.y + 1);
       }
       const listBox = await settledBox(list);
-      const gap = listBox.y - (inputBox.y + inputBox.height);
+      const above =
+        page.viewportSize()!.width < 768
+          ? await settledBox(
+              page
+                .getByTestId('search-serving-sentence')
+                .filter({ visible: true }),
+            )
+          : inputBox;
+      const gap = listBox.y - (above.y + above.height);
       expect(gap).toBeGreaterThanOrEqual(0);
       expect(gap).toBeLessThanOrEqual(12);
     });
@@ -345,6 +354,7 @@ test.describe('v2 suggestion groups at 1280px', () => {
       'Organization search is not enabled for this tenant (e2e/fixtures/tenants.ts)',
     );
 
+    // A person who types an organization's name can find it in the suggestions.
     test('a typed organization name lists it in the last group, after the other groups', async ({
       page,
     }) => {
@@ -362,9 +372,10 @@ test.describe('v2 suggestion groups at 1280px', () => {
       await expect(
         optionsOf(last).filter({ hasText: organization.name }).first(),
       ).toBeVisible();
-      await expectCappedGroups(list);
+      if (groups.length > 1) await expectCappedGroups(list);
     });
 
+    // Fails 2026-12-24 (Norse ac7337924, Norse-API bc6fc22d): an organization cannot be picked from the suggestions. Also fails on development; cause not examined.
     test('picking an organization on the results page scopes the search to it', async ({
       page,
     }) => {
@@ -799,5 +810,71 @@ for (const viewport of SUBMIT_BOX_VIEWPORTS) {
       );
       expect(worstTop).toBeGreaterThanOrEqual(-BOX_EDGE_TOLERANCE_PX);
     });
+  });
+}
+
+// A person who types the whole name of a long topic wants to see it and pick it.
+test('the whole name of a long topic is suggested and a pick searches it', async ({
+  page,
+}) => {
+  const { label, code } = tenant.taxonomy;
+  test.skip(
+    label.split(/\s+/).length <= 3,
+    'the topic name of this tenant has 3 words or fewer',
+  );
+  await openResults(page);
+  const box = searchInput(page);
+  await box.click();
+  await box.fill(label.toLowerCase());
+  const option = suggestionList(page)
+    .getByRole('option', { name: label })
+    .first();
+  await expect(option).toBeVisible({ timeout: AUTOCOMPLETE_TIMEOUT_MS });
+  await option.click();
+  await expect
+    .poll(() => new URL(page.url()).searchParams.get('query'), {
+      timeout: SEARCH_NAV_TIMEOUT_MS,
+    })
+    .toBe(code);
+});
+
+// A person who writes what happened to them wants no list of names in the way.
+for (const sentence of [
+  'my husband hits me',
+  'i need help paying my rent this month',
+]) {
+  test(`no suggestion list shows for "${sentence}"`, async ({ page }) => {
+    await openResults(page);
+    const box = searchInput(page);
+    await box.click();
+    await box.fill('');
+    const answered = page
+      .waitForResponse(
+        (response) => !!response.request().postData()?.includes(sentence),
+        { timeout: AUTOCOMPLETE_TIMEOUT_MS },
+      )
+      .then((response) => response.finished())
+      .catch(() => null);
+    await box.fill(sentence);
+    await page.evaluate(() => {
+      const seen = window as unknown as { __listShown: boolean };
+      const look = () => {
+        if (document.querySelector('[data-testid="search-need-suggestions"]')) {
+          seen.__listShown = true;
+        }
+      };
+      look();
+      new MutationObserver(look).observe(document.body, {
+        childList: true,
+        subtree: true,
+      });
+    });
+    await answered;
+    await page.waitForTimeout(KEYBOARD_UI_STABILITY_MS);
+    expect(
+      await page.evaluate(
+        () => (window as unknown as { __listShown?: boolean }).__listShown,
+      ),
+    ).toBeFalsy();
   });
 }

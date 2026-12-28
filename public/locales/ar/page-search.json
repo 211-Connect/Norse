@@ -45,5 +45,8 @@
   "map_legend_search_location": "موقع البحث",
   "map_legend_other": "في صفحة أخرى",
   "map_legend_site": "الموارد في عنوان واحد (تكبير)",
-  "map_pins_loading": "جارٍ تحميل جميع المواقع..."
+  "map_pins_loading": "جارٍ تحميل جميع المواقع...",
+  "load_more": "تحميل المزيد",
+  "loading_more": "جارٍ التحميل…",
+  "load_more_failed": "لم يتم تحميل المزيد من النتائج."
 }

@@ -1,3 +1,6 @@
+import type { ViewMode } from '@/app/(app)/shared/utils/view-mode';
+import { isFlatAnswer, legacyBodyOf } from './v2-flat-answer';
+
 export type V2Parameter = 'needs' | 'not_needed' | 'passed_needs' | 'urgency';
 
 export type V2Option = {
@@ -26,8 +29,20 @@ export type V2Placement = 'popup' | 'before_results' | 'with_results';
 
 export type V2Style = 'standard' | 'subtle';
 
+export type V2QuestionKind =
+  | 'emergency'
+  | 'urgency_ask'
+  | 'urgency_confirm'
+  | 'start'
+  | 'spread'
+  | 'no_match'
+  | 'area'
+  | 'broaden';
+
 export type V2Question = {
   id: string;
+  kind?: V2QuestionKind;
+  about?: string | null;
   type: V2QuestionType | V2LegacyQuestionType;
 
   placement?: V2Placement;
@@ -57,6 +72,7 @@ export type V2Hit = {
   folded?: true;
   group_size?: number;
   group_total?: number;
+  sort?: (number | string)[] | null;
   crisis_pin?: true;
   distance_miles?: number;
 };
@@ -96,8 +112,8 @@ export type V2LocationUsed = {
 
 export type V2LocationNote = {
   type: 'offer';
-  reason: 'weak_match' | 'several_places';
-  options: { region: V2LocationRegion; matched_text: string }[];
+  reason?: 'weak_match' | 'several_places';
+  options: { region: V2LocationRegion; matched_text?: string }[];
 };
 
 export type V2ResponsePin = {
@@ -116,7 +132,15 @@ export type V2NeedTabResponse = {
   areas: string[];
   ids: string[];
   default: boolean;
+  facets?: V2Response['facets'];
   hits?: V2Hit[];
+};
+
+export type V2Notice = {
+  code: string;
+  text: string;
+  organization_name?: string;
+  words?: string;
 };
 
 export type V2Response = {
@@ -132,6 +156,10 @@ export type V2Response = {
   };
   need_tabs?: V2NeedTabResponse[];
   need_tabs_failed?: true;
+  /** Switch-day shape: the name of every need code in the answer. */
+  need_names?: Record<string, string>;
+  relevance_cutoff?: 'on' | 'loose';
+  notices?: V2Notice[];
 
   crisis_more?: V2Hit[];
   weak_match?: boolean;
@@ -198,6 +226,12 @@ export const goesAboveResults = (q: PlacementInput, inCrisis: boolean) =>
   canonicalType(q.type) === 'emergency' ||
   (!inCrisis && placementOf(q) === 'before_results');
 
+export const startsClosed = (
+  q: PlacementInput,
+  inCrisis: boolean,
+  view: ViewMode,
+) => view === 'expert' && !inCrisis && canonicalType(q.type) !== 'emergency';
+
 export type QuestionSlot = 'above' | 'side';
 
 export const questionSlotOf = (
@@ -218,30 +252,6 @@ export const isWeakMatch = (response?: V2Response) =>
 
 export const noMatchQuestionOf = (response?: V2Response) =>
   response?.clarification.questions.find((q) => q.id === NO_MATCH_ID);
-
-export const EMERGENCY_ANSWERS = [
-  { label: 'Yes, I am in danger', value: 'U-0' },
-  { label: 'No, I am safe, I need help today', value: 'U-1' },
-  { label: 'No, I am safe, I need help this week', value: 'U-2' },
-] as const;
-
-export function withEmergencyAnswers(q: V2Question): V2Question {
-  const mine = EMERGENCY_ANSWERS.map((a) => {
-    const engine = q.options.find(
-      (o) => o.parameter === 'urgency' && o.value === a.value,
-    );
-    return engine ? { ...engine } : undefined;
-  });
-  const options = mine.every(Boolean)
-    ? (mine as V2Question['options'])
-    : EMERGENCY_ANSWERS.map((a) => ({
-        label: a.label,
-        parameter: 'urgency' as const,
-        value: a.value,
-        results_count: null,
-      }));
-  return { ...q, options };
-}
 
 export type CrisisView = 'high' | 'medium' | 'none';
 
@@ -276,7 +286,12 @@ export const emptyShowsCrisisLines = (
   view: CrisisView,
   resultCount: number,
   failed: boolean,
-): boolean => view === 'medium' && resultCount === 0 && !failed;
+  crisis: CrisisAnswer | null = null,
+  weak = false,
+): boolean => {
+  const leftWithNoMatch = weak && (crisis === 'no' || crisis === 'unanswered');
+  return (view === 'medium' || leftWithNoMatch) && resultCount === 0 && !failed;
+};
 
 export const MAX_CRISIS_PINS = 3;
 
@@ -316,13 +331,38 @@ const FOLLOW_UP_JOIN = '. ';
 export const isV2Body = (body: unknown): body is V2Response => {
   const b = body as Partial<V2Response> | null | undefined;
   return (
-    Array.isArray(b?.search?.hits?.hits) &&
-    Array.isArray(b?.clarification?.questions)
+    isFlatAnswer(body) ||
+    (Array.isArray(b?.search?.hits?.hits) &&
+      Array.isArray(b?.clarification?.questions))
   );
 };
 
+export const v2ViewOf = (body: V2Response): V2Response =>
+  isFlatAnswer(body) ? legacyBodyOf(body) : body;
+
+export const questionKey = (q: {
+  kind: string;
+  about?: string | null;
+}): string => (q.about ? `${q.kind}:${q.about}` : q.kind);
+
+const withQuestionKeys = (body: V2Response): V2Response => {
+  const questions = body.clarification.questions;
+  if (!questions.some((q) => q.kind)) return body;
+  return {
+    ...body,
+    clarification: {
+      ...body.clarification,
+      questions: questions.map((q) =>
+        q.kind
+          ? { ...q, id: questionKey({ kind: q.kind, about: q.about }) }
+          : q,
+      ),
+    },
+  };
+};
+
 export const v2BodyOf = (body: unknown): V2Response | null =>
-  isV2Body(body) ? readNeedTabs(body) : null;
+  isV2Body(body) ? withQuestionKeys(readNeedTabs(v2ViewOf(body))) : null;
 
 export const emergencyQuestionOf = (response?: V2Response) =>
   response?.clarification.questions.find(
@@ -489,6 +529,9 @@ function hitsByIds(
   });
 }
 
+export const facetsOfTab = (data: V2Response, tab: string | null) =>
+  data.need_tabs?.find((entry) => entry.key === tab)?.facets ?? data.facets;
+
 export function readNeedTabs(body: V2Response): V2Response {
   if (!body.need_tabs) return body;
   const byId = new Map(body.search.hits.hits.map((hit) => [hit._id, hit]));
@@ -594,6 +637,8 @@ const PER_QUERY = [
   'autocorrect',
   'query_type',
   'query_label',
+  'relevance_cutoff',
+  'organization_name',
 ] as const;
 
 export type V2Changes = Record<string, string | string[] | null>;
@@ -632,6 +677,14 @@ const ANSWER_KEYS = [
   'asked',
 ] as const;
 
+const KEPT_WITH_TEXT = [
+  ...ANSWER_KEYS,
+  'town',
+  'autocorrect',
+  'relevance_cutoff',
+  'organization_name',
+] as const;
+
 export function withKeptAnswers(
   url: string,
   current: Pick<URLSearchParams, 'get'> | null,
@@ -642,7 +695,7 @@ export function withKeptAnswers(
   const text = (params: Pick<URLSearchParams, 'get'>) =>
     (params.get('query') ?? '').trim();
   if (!text(current) || text(current) !== text(built)) return url;
-  for (const key of ANSWER_KEYS) {
+  for (const key of KEPT_WITH_TEXT) {
     const value = current.get(key);
     if (value && !built.has(key)) built.set(key, value);
   }
@@ -768,6 +821,15 @@ export const isTier1ListQuestion = (q: Pick<V2Question, 'id'>) =>
 
 const GUESSED_AREA_ID = /^area:(N-[A-Z]{3})$/;
 
+export const guessedAreaOf = (
+  q: Pick<V2Question, 'id' | 'kind' | 'about'>,
+): string | undefined =>
+  q.kind
+    ? q.kind === 'area'
+      ? (q.about ?? undefined)
+      : undefined
+    : GUESSED_AREA_ID.exec(q.id)?.[1];
+
 const sameCodes = (a: readonly string[], b: readonly string[]) =>
   a.length === b.length && a.every((code, i) => code === b[i]);
 
@@ -790,11 +852,11 @@ function emergencyChanges(
   picked: readonly string[],
   options: readonly V2Option[],
 ): V2Changes {
+  if (picked.includes('U-0')) return { crisis: 'yes' };
   const urgency = options.find(
     (o) => o.parameter === 'urgency' && picked.includes(o.value),
   )?.value;
   if (!urgency) return { crisis: 'unanswered' };
-  if (urgency === 'U-0') return { crisis: 'yes' };
   return EMERGENCY_URGENCY.has(urgency)
     ? { crisis: 'no', urgency }
     : { urgency };
@@ -843,7 +905,7 @@ export function answerChanges(
       move(unanswered, option.value);
     }
   }
-  const area = GUESSED_AREA_ID.exec(question.id)?.[1];
+  const area = guessedAreaOf(question);
   if (declineAll && area && !needs.has(area)) move(notNeeded, area);
 
   const hasUrgency = question.options.some((o) => o.parameter === 'urgency');
@@ -905,67 +967,52 @@ export function followUpSafety(
     urgency: string | null;
     foreignUrgency?: boolean;
   },
-  newTextIsCrisis: boolean,
+  newTextAsksDanger: boolean,
 ): Pick<V2Changes, 'crisis' | 'urgency'> {
   const { crisis, urgency } = seen;
   const sawPopup =
     !seen.foreignUrgency && (Boolean(urgency) || Boolean(crisis));
-  if (newTextIsCrisis || !sawPopup) return { crisis: null, urgency: null };
+  const asksAgain = newTextAsksDanger && crisis !== 'yes';
+  if (asksAgain || !sawPopup) return { crisis: null, urgency: null };
   return { crisis, urgency };
 }
 
-export async function newTextIsCrisis(
+export async function newTextAsksDanger(
   text: string,
   search: (callString: string) => Promise<V2Response>,
 ): Promise<boolean> {
   try {
-    const q = emergencyQuestionOf(
-      await search(new URLSearchParams({ query: text }).toString()),
+    const answer = await search(
+      new URLSearchParams({ query: text }).toString(),
     );
-    return Boolean(q) && !isSoftEmergency(q);
+    return Boolean(emergencyQuestionOf(answer));
   } catch {
     return true;
   }
 }
 
-export const nextQuestionOf = (
-  response: V2Response | undefined,
-  placements?: readonly V2Placement[],
-) =>
-  response?.clarification.questions.find(
-    (q) => !placements || placements.includes(placementOf(q)),
-  );
-
 export const REFINE_PLACEMENTS: readonly V2Placement[] = ['with_results'];
 
-export function refineQuestionOf(
+const isEmergencyQuestion = (q: Pick<V2Question, 'type'>) =>
+  canonicalType(q.type) === 'emergency';
+
+export const refineQuestionOf = (
   response: V2Response | undefined,
-  urgency: string | null | undefined,
-  crisis: CrisisAnswer | null,
   skippedId?: string,
-): V2Question | undefined {
-  const emergency = emergencyQuestionOf(response);
-  if (
-    emergency &&
-    isSoftEmergency(emergency) &&
-    !crisis &&
-    (!urgency || urgency === 'U-X')
-  ) {
-    return withEmergencyAnswers(emergency);
-  }
-  return (
-    skippedQuestionOf(response, skippedId) ??
-    unansweredHighNeedOf(response) ??
-    nextQuestionOf(response, REFINE_PLACEMENTS)
+): V2Question | undefined =>
+  skippedQuestionOf(response, skippedId) ??
+  unansweredHighNeedOf(response) ??
+  response?.clarification.questions.find(
+    (q) =>
+      !isEmergencyQuestion(q) && REFINE_PLACEMENTS.includes(placementOf(q)),
   );
-}
 
 const skippedQuestionOf = (
   response: V2Response | undefined,
   id: string | undefined,
 ) =>
   response?.clarification.questions.find(
-    (q) => q.id === id && canonicalType(q.type) !== 'emergency',
+    (q) => q.id === id && !isEmergencyQuestion(q),
   );
 
 const unansweredHighNeedOf = (response: V2Response | undefined) =>
@@ -986,11 +1033,12 @@ export function guideQuestionOf(
   answered: number,
 ): V2Question | undefined {
   const full = answered >= GUIDE_LIMIT;
-  return response?.clarification.questions.find((q) => {
-    if (!GUIDE_PLACEMENTS.includes(placementOf(q))) return false;
-    if (canonicalType(q.type) === 'emergency') return true;
-    return !full || q.id === NO_MATCH_ID;
-  });
+  return response?.clarification.questions.find(
+    (q) =>
+      !isEmergencyQuestion(q) &&
+      GUIDE_PLACEMENTS.includes(placementOf(q)) &&
+      (!full || q.id === NO_MATCH_ID),
+  );
 }
 
 export const nothingFitsOf = (
@@ -1062,8 +1110,8 @@ export function facetsToFilters(
   }
 
   for (const [key, values] of Object.entries(active)) {
+    if (!Object.hasOwn(out, key)) continue;
     const group = out[key];
-    if (!group) continue;
     for (const value of values) {
       if (!group.buckets.some((b) => b.key === value)) {
         group.buckets.push({ key: value, display: value, doc_count: 0 });
@@ -1076,26 +1124,28 @@ export function facetsToFilters(
 export function activeFiltersOf(
   params: Pick<URLSearchParams, 'entries'>,
 ): Record<string, string[]> {
-  const out: Record<string, string[]> = {};
+  const values = new Map<string, Set<string>>();
   for (const [key, value] of v2FilterPairs(params)) {
-    const m = /^filters\[([^\]]+)\]/.exec(key);
-    if (!m) continue;
-    const list = (out[m[1]] ??= []);
-    if (!list.includes(value)) list.push(value);
+    const name = /^filters\[([^\]]+)\]/.exec(key)?.[1];
+    if (!name) continue;
+    values.set(name, (values.get(name) ?? new Set()).add(value));
   }
-  return out;
+  return Object.fromEntries(
+    [...values].map(([name, picked]) => [name, [...picked]]),
+  );
 }
 
 export const V2_PASSTHROUGH_KEYS = [
   'age',
   'organization_id',
+  'organization_name',
   'geo_type',
   'region',
   'radius_match',
   'unlocated',
 ] as const;
 
-export const FILTER_KEY = /^filters\[[A-Za-z0-9_.-]{1,64}\](\[\d{0,3}\])?$/;
+export const FILTER_KEY = /^filters\[[^[\]]{1,64}\](\[\d{0,3}\])?$/;
 const MAX_FILTER_PAIRS = 60;
 
 export function v2FilterPairs(
@@ -1104,7 +1154,7 @@ export function v2FilterPairs(
   const filters: [string, string][] = [];
   const other: [string, string][] = [];
   for (const [key, value] of params.entries()) {
-    if (!value) continue;
+    if (!value.trim()) continue;
     if (FILTER_KEY.test(key)) filters.push([key, value]);
     else if ((V2_PASSTHROUGH_KEYS as readonly string[]).includes(key))
       other.push([key, value]);

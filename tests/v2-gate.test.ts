@@ -28,7 +28,7 @@ test('/search wraps the page in the v2 bridge only when the flag is on', () => {
   assert.match(page, /isV2Enabled\(appConfig\)/);
   assert.match(page, /if \(!v2\) return page;/);
   assert.match(page, /<V2ResultsBridge widgetId=\{widgetId\}>/);
-  assert.match(page, /serverSearchPlan\(appConfig, rawParams\)/);
+  assert.match(page, /serverSearchPlan\(appConfig\)/);
   assert.match(page, /serverSearch\(\{/);
 });
 

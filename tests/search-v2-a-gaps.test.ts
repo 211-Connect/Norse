@@ -44,17 +44,17 @@ const API_PINS = [
 test('call string: a map search asks for pins, a page-only search does not', () => {
   const params = new URLSearchParams('query=food&page=2');
   assert.match(
-    v2CallString(params, 400, { includePins: true }),
+    v2CallString(params, { includePins: true }),
     /include_pins=true/,
   );
   assert.doesNotMatch(v2CallString(params), /include_pins/);
 });
 
-test('call string: a page clamp alone (prefetch, load more, page probe) asks for no pins', () => {
+test('call string: a page call alone (prefetch, load more, page probe) asks for no pins', () => {
   const params = new URLSearchParams('query=food&page=9');
-  const call = v2CallString(params, 3);
+  const call = v2CallString(params);
   assert.doesNotMatch(call, /include_pins/);
-  assert.match(call, /page=3/);
+  assert.match(call, /page=9/);
 });
 
 test('route: include_pins is forwarded only as true', () => {
@@ -144,7 +144,7 @@ function pinsSeenByMap(data: unknown, search: string) {
       'v2-search',
       'T-1',
       'en',
-      v2CallString(new URLSearchParams(search), 400, { includePins: true }),
+      v2CallString(new URLSearchParams(search), { includePins: true }),
     ],
     data,
   );

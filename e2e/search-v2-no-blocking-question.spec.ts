@@ -50,6 +50,7 @@ for (const width of [390, 1280]) {
       });
     });
 
+    // A person who searches a broad need sees results at once, with the question that narrows them on top.
     test('a before-results question sits on top of the results, which show at once', async ({
       page,
     }) => {
@@ -70,18 +71,26 @@ for (const width of [390, 1280]) {
       expect(api.ok()).toBe(true);
       const body = await api.json();
       await page.goto(url.href);
-      const needQuestion = (body.clarification?.questions ?? []).find(
-        (q: { type: string }) => q.type === 'need',
+      expect(Array.isArray(body.questions), 'the answer has questions').toBe(
+        true,
       );
+      const needQuestion = body.questions.find(
+        (question: { kind: string; level: number }) =>
+          question.kind === 'narrow' && question.level === 2,
+      );
+      await page.goto(url.href);
+      if (tenant.key === 'WA') {
+        expect(needQuestion, 'the answer has the need question').toBeTruthy();
+      }
       test.skip(
-        needQuestion?.placement !== 'before_results',
+        !needQuestion,
         'the API marks no need question before results for this search',
       );
-      expect(needQuestion.stem).toBeTruthy();
+      expect(needQuestion?.stem).toBeTruthy();
       const firstResult = page.getByTestId('resource-link').first();
       await expect(firstResult).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
       const question = page.getByRole('heading', {
-        name: needQuestion.stem,
+        name: needQuestion!.stem,
         exact: false,
       });
       await expect(question.first()).toBeVisible({

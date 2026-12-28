@@ -42,6 +42,18 @@ test('pinsCallString: forwards every pass-through filter the v2 list sends', () 
   }
 });
 
+test('pinsCallString: drops the page-only `other` text, which the API answers with a 400', () => {
+  const call = pinsCallString(new URLSearchParams('query=food&other=diapers'));
+  assert.equal(call, 'query=food');
+});
+
+test('pinsCallString: a filter name that the v2 list drops is dropped here too', () => {
+  const call = pinsCallString(
+    new URLSearchParams('query=food&filters=abc&filters[language][0]=es'),
+  );
+  assert.equal(call, 'filters%5Blanguage%5D%5B0%5D=es&query=food');
+});
+
 test('pinsCallString: order does not matter (stable cache key)', () => {
   const a = pinsCallString(new URLSearchParams('query=a&needs=N-FOD'));
   const b = pinsCallString(new URLSearchParams('needs=N-FOD&query=a'));
@@ -148,7 +160,7 @@ test('buildPinsUrl: sends every param the list request sends, except paging', as
   const { buildV2Url, V2_FORWARD } =
     await import('../src/app/(app)/features/search/v2/v2-request');
   const incoming = new URLSearchParams(
-    'query=homless&needs=N-HOU&not_needed=N-FOD&unanswered=N-MON&passed_needs=N-FOD&urgency=U-2&crisis=declined&clarify=never&location=Seattle&coords=-122.3,47.6&distance=10&town=off&autocorrect=off&taxonomy=BD-1800&page=2&sort=distance&limit=50&include_pins=true&tabs=need&need_tab=N-HOU&filters[language][0]=es&locale=en',
+    'query=homless&needs=N-HOU&not_needed=N-FOD&unanswered=N-MON&passed_needs=N-FOD&urgency=U-2&crisis=declined&clarify=never&location=Seattle&coords=-122.3,47.6&distance=10&town=off&autocorrect=off&taxonomy=BD-1800&page=2&sort=distance&limit=50&include_pins=true&tabs=need&need_tab=N-HOU&relevance_cutoff=loose&filters[language][0]=es&locale=en',
   );
   for (const key of V2_FORWARD) assert.ok(incoming.has(key), `fixture ${key}`);
   const list = new URL(buildV2Url('http://api', incoming, 'T-1')).searchParams;
@@ -174,5 +186,51 @@ test('buildPinsUrl: drops a value the list request drops, so a bad link still ge
   assert.equal(pins.has('clarify'), false);
   assert.equal(pins.get('distance'), '0');
   assert.equal(pins.get('query'), 'food');
-  assert.equal(pins.get('coords'), '-76.1,43.0');
+  assert.equal(pins.get('lat'), '43.0');
+  assert.equal(pins.get('lng'), '-76.1');
+});
+
+test('mirror (api change 14): pins with lat/lng, taken from the API switch-day fixture, are read; the old coordinates shape still is', async () => {
+  const { readFileSync } = await import('node:fs');
+  const fixture = JSON.parse(
+    readFileSync(
+      'tests/fixtures/api-switch-day/switch-day-answer.default.json',
+      'utf8',
+    ),
+  ) as { results: { id: string; lat: number; lng: number }[] };
+  const body = {
+    total: fixture.results.length,
+    truncated: false,
+    pins: fixture.results.map(({ id, lat, lng }) => ({
+      id,
+      service_at_location_id: null,
+      name: null,
+      physical_address: null,
+      lat,
+      lng,
+    })),
+  };
+  const pins = toSearchPins(body);
+  assert.equal(pins.length, fixture.results.length);
+  assert.ok(pins.length > 0);
+  assert.deepEqual(pins[0].coordinates, [
+    fixture.results[0].lng,
+    fixture.results[0].lat,
+  ]);
+
+  const old = toSearchPins({
+    total: 1,
+    truncated: false,
+    pins: [
+      {
+        id: 'a',
+        service_at_location_id: null,
+        name: null,
+        physical_address: null,
+        coordinates: [-88.1, 41.8],
+      },
+    ],
+  });
+  assert.deepEqual(old[0].coordinates, [-88.1, 41.8]);
+  assert.equal(usablePins({ pins: [{ id: 'x', lat: 1 } as never] }).length, 0);
 });

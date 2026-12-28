@@ -45,3 +45,4 @@ const test = playwrightTest.extend({
 });
 
 export { test, expect };
+export * from './v2-results';

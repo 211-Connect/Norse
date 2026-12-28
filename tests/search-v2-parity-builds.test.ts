@@ -62,9 +62,9 @@ test('need box tenant text wins over the v2 default, field by field', () => {
 });
 
 test('pins call runs only with a query and a tenant', () => {
-  assert.equal(pinsCallEnabled({ query: 'food', tenantId: 't1' }), true);
-  assert.equal(pinsCallEnabled({ query: '', tenantId: 't1' }), false);
-  assert.equal(pinsCallEnabled({ query: 'food', tenantId: undefined }), false);
+  assert.equal(pinsCallEnabled({ active: true, tenantId: 't1' }), true);
+  assert.equal(pinsCallEnabled({ active: false, tenantId: 't1' }), false);
+  assert.equal(pinsCallEnabled({ active: true, tenantId: undefined }), false);
 });
 
 const step = {

@@ -2,8 +2,9 @@ import type { Page } from '@playwright/test';
 import { baseURL } from '../playwright.config';
 import { getCurrentTenant } from './fixtures/tenants';
 import { expect, LOCALE, test, waitForSearchResultsSettled } from './helpers';
+import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
-/** Walk notes 12-09 am: rank numbers, jump to top, filter chevrons, 911/988 help, first page. */
+/** Walk notes 12-09 am: rank numbers, jump to top, filter chevrons, 911/988 help, load more. */
 
 const tenant = getCurrentTenant();
 
@@ -100,26 +101,42 @@ test.describe('v2 results: walk notes 12-09', () => {
     expect(hits).toEqual([true, true]);
   });
 
-  test('first page returns from a later page', async ({ page }) => {
-    await page.goto(searchUrl(2));
-    await waitForSearchResultsSettled(page);
-    await page
-      .getByRole('link', { name: /first page/i })
-      .first()
-      .click();
-    await expect(page).not.toHaveURL(/page=[2-9]/);
-  });
+  // A person who goes past the first page still finds the first services above.
+  // A link with ?page=2 has no control back to page 1 (v2 has no pager).
+  for (const width of [390, 1280]) {
+    test(`loading more keeps the first results at ${width}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto(searchUrl());
+      await waitForSearchResultsSettled(page);
+      const ranks = page.getByTestId('result-rank');
+      await expect(ranks.first()).toHaveText(/^1$/);
+      const loaded = await ranks.count();
+
+      await expect(async () => {
+        if (width < 640) {
+          await page.getByRole('button', { name: 'Load more' }).click();
+        } else {
+          await page.getByTestId('load-more').scrollIntoViewIfNeeded();
+        }
+        expect(await ranks.count()).toBeGreaterThan(loaded);
+      }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS * 2 });
+      await expect(ranks.first()).toHaveText(/^1$/);
+      await expect(page).not.toHaveURL(/page=[2-9]/);
+    });
+  }
 
   for (const [width, label] of [
     [1280, 'desktop'],
     [390, 'phone'],
   ] as const) {
+    // A person in danger wants to know what 911 and 988 are for before they call.
     test(`911 and 988 carry one plain line of help on hover and focus (${label})`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: 800 });
-      await page.goto(searchUrl());
-      await waitForSearchResultsSettled(page);
+      await page.goto(new URL(`${LOCALE}/find`, baseURL).href);
       for (const [number, text] of [
         ['911', /911: police, fire or ambulance, now\./],
         [
@@ -127,8 +144,13 @@ test.describe('v2 results: walk notes 12-09', () => {
           /988: call or text if you feel unsafe or in emotional crisis\./,
         ],
       ] as const) {
-        const link = page.getByTestId(`always-on-${number}-link`);
-        const help = page.getByTestId(`always-on-${number}-help`);
+        const link = page
+          .getByTestId(`always-on-${number}-link`)
+          .filter({ visible: true });
+        const help = page
+          .getByTestId(`always-on-${number}-help`)
+          .filter({ visible: true });
+        await expect(link).toBeVisible();
         await expect(help).toBeHidden();
         if (width < 768) continue;
         await expect(async () => {
@@ -184,7 +206,9 @@ test.describe('v2 results: walk notes 12-09', () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(searchUrl());
     await waitForSearchResultsSettled(page);
-    await expect(page.getByTestId('filter-group-toggle')).toHaveCount(0);
+    await expect(
+      page.getByTestId('filter-group-toggle').filter({ visible: true }),
+    ).toHaveCount(0);
     await page.getByRole('button', { name: /^filter$/i }).click();
     await expect(
       page.locator('button[role=checkbox]:visible').first(),

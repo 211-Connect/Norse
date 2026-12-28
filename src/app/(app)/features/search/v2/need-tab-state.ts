@@ -26,6 +26,12 @@ export const needTabsFor = (state: NeedTabsState, search: string) =>
 
 export const needTabsAtom = atom<NeedTabsState>(NO_NEED_TABS);
 
+export const needTabsLoadingAtom = atom(false);
+
+export const openNeedTabsAtom = atom((get) =>
+  get(needTabsLoadingAtom) ? NO_NEED_TABS : get(needTabsAtom),
+);
+
 export const nextNeedTabs = (
   previous: NeedTabsState,
   next: NeedTabsState,
@@ -79,6 +85,13 @@ export const searchWithoutTab = (search: string) => {
   const params = new URLSearchParams(search);
   params.delete('need_tab');
   return params.toString();
+};
+
+export const withOpenNeedTab = (search: string, state: NeedTabsState) => {
+  if (state.tabs.length === 0) return search;
+  const next = new URLSearchParams(search);
+  next.set('need_tab', state.active);
+  return next.toString();
 };
 
 export function useSelectNeedTab() {

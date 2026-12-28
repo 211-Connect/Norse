@@ -85,6 +85,7 @@ export function EmergencyPhone({
       >
         {lines.map((line) => {
           const help = hotlineHelp(line);
+          const helpId = help && `${panelId}-${line.number}`;
           return (
             <div key={line.number} className="flex flex-col gap-0.5">
               <DialButton
@@ -101,6 +102,7 @@ export function EmergencyPhone({
                 }
                 track="line"
                 testId={`always-on-${line.number}-link`}
+                describedBy={helpId}
                 className={`inline-flex min-h-11 items-center gap-2 rounded-md border px-3 text-sm font-semibold no-underline focus-visible:ring-2 focus-visible:outline-none ${hotlineTone(line.number)}`}
               >
                 <Phone className="size-4 shrink-0" aria-hidden="true" />
@@ -108,6 +110,7 @@ export function EmergencyPhone({
               </DialButton>
               {help && (
                 <p
+                  id={helpId}
                   data-testid={`always-on-${line.number}-help`}
                   className="text-muted-foreground px-1 text-xs"
                 >

@@ -45,5 +45,8 @@
   "map_legend_search_location": "Goobta raadinta",
   "map_legend_other": "Bog kale",
   "map_legend_site": "Kheyraadka hal cinwaan (ku soo dhawoow)",
-  "map_pins_loading": "Soo raraya dhammaan goobaha…"
+  "map_pins_loading": "Soo raraya dhammaan goobaha…",
+  "load_more": "Soo rar wax dheeraad ah",
+  "loading_more": "Waa la soo rarayaa…",
+  "load_more_failed": "Natiijooyin dheeraad ah lama soo rarin."
 }

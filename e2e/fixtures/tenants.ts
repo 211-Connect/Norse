@@ -702,6 +702,7 @@ export type V2Place = {
   regionId?: string;
   zip?: string;
   coords?: [longitude: number, latitude: number];
+  localCardsFirst?: number;
 };
 
 export type V2ApiSite = {
@@ -740,11 +741,13 @@ const TOPPENISH = place('Toppenish', 'small town on the Yakama reservation', {
   town: 'Toppenish',
   regionId: 'place:5371960',
   coords: [-120.3087, 46.3774],
+  localCardsFirst: 1,
 });
 const COLVILLE = place('Colville', 'rural north-east county seat', {
   town: 'Colville',
   regionId: 'place:5314170',
   coords: [-117.9055, 48.5466],
+  localCardsFirst: 3,
 });
 
 const NAPERVILLE = place('Naperville', 'biggest city in the county', {
@@ -883,9 +886,12 @@ export const V2_API_SITES: V2ApiSite[] = [
       place('23219', 'downtown Richmond ZIP', { zip: '23219' }),
       place('24060', 'Blacksburg ZIP', { zip: '24060' }),
     ],
-    typed: typedPlaces('23219', RICHMOND),
+    typed: [
+      ...typedPlaces('23219', RICHMOND),
+      { query: 'Roanoke School', regionId: 'place:5168000', need: 'school' },
+    ],
     misspelled: [{ query: 'food richmnd', regionId: RICHMOND.regionId! }],
-    notPlaces: ['Roanoke School'],
+    notPlaces: [],
     typedCountyAndStreet: [
       { query: 'food in Highland County', regionId: 'county:51091' },
       {
@@ -916,6 +922,10 @@ export const V2_API_SITES: V2ApiSite[] = [
 
 export const v2ApiSitesOn = (env: TenantEnv): V2ApiSite[] =>
   V2_API_SITES.filter((site) => TENANT_FIXTURES[site.key].version2Enabled[env]);
+
+/** The site the v2 API checks call: `E2E_BASE_URL` for a local run, else dev. */
+export const v2ApiBaseUrlOf = (key: TenantKey) =>
+  process.env.E2E_BASE_URL || TENANT_FIXTURES[key].baseUrl.dev;
 
 export const v2EnabledTenantsWithoutApiSite = (env: TenantEnv): TenantKey[] =>
   (Object.keys(TENANT_FIXTURES) as TenantKey[]).filter(

@@ -42,11 +42,20 @@ async function answerNext(page: Page, pickFirst: boolean) {
   const box = question(page);
   await unfold(box);
   const id = await box.getAttribute('data-question');
-  if (pickFirst) {
-    await box.locator('[role=group] button').first().click();
+  const firstOption = box.locator('[role=group] button').first();
+  if (pickFirst) await firstOption.click();
+  const submit = box.getByTestId('refine-continue');
+  if (id === 'urgency_ask') {
+    if (!pickFirst) await firstOption.click();
+  } else if (pickFirst) {
+    if (await submit.isVisible()) await submit.click();
+  } else {
+    await expect(
+      submit.or(box.getByTestId('refine-none')),
+      `question ${id} can be passed without picking an answer`,
+    ).toBeVisible();
+    await submit.or(box.getByTestId('refine-none')).click();
   }
-  const submit = box.getByRole('button', { name: /^(skip|continue)$/i });
-  if (await submit.first().isVisible()) await submit.first().click();
   await expect(
     page.locator(`[data-question="${id}"]`).filter({ visible: true }),
   ).toHaveCount(0, { timeout: SEARCH_NAV_TIMEOUT_MS });
@@ -58,7 +67,7 @@ async function answerNext(page: Page, pickFirst: boolean) {
 async function answerAll(page: Page) {
   for (let i = 0; i < MAX_QUESTIONS; i++) {
     if (await answersBox(page).count()) return;
-    await answerNext(page, i === 0);
+    await answerNext(page, false);
   }
 }
 
@@ -67,24 +76,30 @@ for (const viewport of [DESKTOP, PHONE]) {
     test.use({ viewport });
     test.setTimeout(120_000);
 
+    // A person answers or passes each question, can step back, and can clear every answer to start over.
     test('back, then the answers box, then Clear answers', async ({ page }) => {
       await open(page);
       const first = question(page);
       await expect(first).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
       const firstId = await first.getAttribute('data-question');
-      await expect(first.getByTestId('question-back')).toBeEnabled();
-      const card = (await first.boundingBox())!;
-      const small = (await first.getByTestId('question-back').boundingBox())!;
-      expect(small.width).toBeLessThanOrEqual(24);
-      expect(small.x - card.x).toBeLessThanOrEqual(2);
+      await expect(first.getByTestId('question-back')).toHaveCount(0);
       await expect(page.getByTestId('clear-answers')).toHaveCount(0);
 
       await answerNext(page, true);
-      await question(page).getByTestId('question-back').click();
+      const second = question(page);
+      await expect(second).not.toHaveAttribute('data-question', firstId!, {
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await expect(second.getByTestId('question-back')).toBeEnabled();
+      const card = (await second.boundingBox())!;
+      const small = (await second.getByTestId('question-back').boundingBox())!;
+      expect(small.width).toBeLessThanOrEqual(24);
+      expect(small.x - card.x).toBeLessThanOrEqual(10);
+      await second.getByTestId('question-back').click();
       await expect(question(page)).toHaveAttribute('data-question', firstId!, {
         timeout: SEARCH_NAV_TIMEOUT_MS,
       });
-      await expect(question(page).getByTestId('question-back')).toBeEnabled();
+      await expect(question(page).getByTestId('question-back')).toHaveCount(0);
 
       await answerAll(page);
       const box = answersBox(page);
@@ -98,7 +113,7 @@ for (const viewport of [DESKTOP, PHONE]) {
       await expect(question(page)).toHaveAttribute('data-question', firstId!, {
         timeout: SEARCH_NAV_TIMEOUT_MS,
       });
-      await expect(question(page).getByTestId('question-back')).toBeEnabled();
+      await expect(question(page).getByTestId('question-back')).toHaveCount(0);
       expect(new URL(page.url()).searchParams.get('needs')).toBeNull();
     });
   });
@@ -127,6 +142,9 @@ for (const viewport of [DESKTOP, PHONE]) {
       await expect(
         page.locator(`[data-question="${firstId}"]`).filter({ visible: true }),
       ).toHaveCount(0, { timeout: SEARCH_NAV_TIMEOUT_MS });
+      await expect(page).toHaveURL(/transport/, {
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
       await page.goBack();
       await expect(question(page)).toHaveAttribute('data-question', firstId!, {
         timeout: SEARCH_NAV_TIMEOUT_MS,

@@ -16,18 +16,16 @@ for (const viewport of [
   test.describe(`at ${viewport.width}px`, () => {
     test.use({ viewport });
 
+    // A person in danger uses only the keyboard and wants to leave from inside the question.
+    // Old fault, rare, cause not found: on a first cold load at 1280 the keyboard focus can stay
+    // outside the question, and the person does not reach this button with Tab.
     test('the keyboard reaches the quick exit inside the question', async ({
       page,
     }) => {
-      await page.goto(url(`search?query=housing&refine=1&${PLACE}`));
+      test.skip(!isV2SearchEnabled(), 'v2 search is off on this site');
+      await page.goto(url('search?query=housing&refine=1'));
       const guide = page.getByTestId('search-dialog');
-      test.skip(
-        !(await guide
-          .waitFor({ timeout: SEARCH_NAV_TIMEOUT_MS })
-          .then(() => true)
-          .catch(() => false)),
-        'tenant has no v2 search',
-      );
+      await expect(guide).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
       await expect
         .poll(() => guide.evaluate((el) => el.contains(document.activeElement)))
         .toBe(true);

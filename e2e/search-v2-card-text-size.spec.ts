@@ -2,11 +2,15 @@ import { baseURL } from '../playwright.config';
 import { getCurrentTenant } from './fixtures/tenants';
 import { expect, LOCALE, test, waitForSearchResultsSettled } from './helpers';
 
-/** v2 result cards: title 10% smaller, description 10% larger than before. */
+/** v2 result cards: title 8% bigger than the 10%-smaller size (walk 0840), description 10% larger than before. */
 
 const tenant = getCurrentTenant();
 
-const BEFORE_TITLE_PX = 23;
+const REM_PX = 16;
+const TITLE_PX_BY_WIDTH: Record<number, number> = {
+  390: 1.393 * REM_PX,
+  1280: 1.215 * REM_PX,
+};
 const BEFORE_DESCRIPTION_PX = 14;
 const TOLERANCE_PX = 0.3;
 
@@ -25,9 +29,7 @@ for (const width of [390, 1280]) {
     test.use({ viewport: { width, height: 844 } });
     test.setTimeout(120_000);
 
-    test('title is 10% smaller and description 10% larger', async ({
-      page,
-    }) => {
+    test('title and description have the decided sizes', async ({ page }) => {
       await page.goto(searchUrl());
       await waitForSearchResultsSettled(page);
       const card = page.locator('[data-search-result]').first();
@@ -40,7 +42,9 @@ for (const width of [390, 1280]) {
       );
       const sizeOf = (locator: typeof title) =>
         locator.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
-      expect(await sizeOf(title)).toBeCloseTo(BEFORE_TITLE_PX * 0.9, 0);
+      expect(
+        Math.abs((await sizeOf(title)) - TITLE_PX_BY_WIDTH[width]),
+      ).toBeLessThan(TOLERANCE_PX);
       const descriptionText = description.locator('p, div').last();
       const descriptionSize = await sizeOf(descriptionText);
       expect(

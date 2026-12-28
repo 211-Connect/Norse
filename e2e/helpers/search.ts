@@ -289,6 +289,15 @@ export async function getResultTitles(
  * which leaves the tenant under test and drops the locale prefix.
  */
 const topicSearchLinkSel = 'a[href^="/"][href*="/search"][href*="query="]';
+export async function getTopicSearchPaths(page: Page): Promise<string[]> {
+  const links = page.locator(topicSearchLinkSel);
+  await expect(links.first()).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
+  const paths = await links.evaluateAll((found) =>
+    found.map((link) => link.getAttribute('href')!),
+  );
+  return [...new Set(paths)];
+}
+
 export async function openTopicSearch(page: Page) {
   const directTopicLinks = page.locator(topicSearchLinkSel);
   if ((await directTopicLinks.count()) === 0) {

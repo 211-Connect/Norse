@@ -9,6 +9,7 @@ import { GetDirectionsButton } from '@/app/(app)/shared/components/get-direction
 import { Link } from '@/app/(app)/shared/components/link';
 import { ReferralButton } from '@/app/(app)/shared/components/referral-button';
 import { buttonVariants } from '@/app/(app)/shared/components/ui/button';
+import { Separator } from '@/app/(app)/shared/components/ui/separator';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import {
   AnalyticsEvent,
@@ -110,8 +111,16 @@ export function ActionButtonsComponent({
   );
 
   return (
-    <div className="@container relative flex flex-col gap-2 print:hidden">
-      {compact && <CardOpenButton cardId={result._id} name={result.name} />}
+    <div className="@container flex flex-col gap-2 print:hidden">
+      {compact && (
+        <div
+          className="relative flex min-h-6 items-center justify-center"
+          data-testid="card-divider"
+        >
+          <Separator className="absolute inset-x-0 top-1/2" />
+          <CardOpenButton cardId={result._id} name={result.name} />
+        </div>
+      )}
       <div
         className={cn(
           'grid w-full gap-2',

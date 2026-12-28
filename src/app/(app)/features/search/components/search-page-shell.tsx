@@ -51,9 +51,6 @@ export function SearchPageShell({
       <SearchPageShellV2
         aiSearchAlert={aiSearchAlert}
         cardLayout={cardLayout}
-        hideSupplementaryContent={hideSupplementaryContent}
-        legacyAiClarifyState={legacyAiClarifyState}
-        onLegacyAiClarifyAction={handleLegacyDialogClose}
         searchIntent={searchIntent}
         resultsHeader={resultsHeader}
         resultsFooter={resultsFooter}

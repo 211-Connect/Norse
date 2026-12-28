@@ -165,6 +165,11 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      name: 'v2-partial-page',
+      testMatch: ['**/search-v2-partial-page.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       name: 'v2-card-show-more',
       testMatch: ['**/search-v2-card-show-more.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },
@@ -190,6 +195,16 @@ export default defineConfig({
     {
       name: 'v2-question-scroll',
       testMatch: ['**/search-v2-question-scroll.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-crisis-api',
+      testMatch: ['**/search-v2-crisis-api.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-crisis-answers',
+      testMatch: ['**/search-v2-crisis-answers.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
@@ -253,12 +268,67 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      name: 'v2-disability-filter',
+      testMatch: ['**/search-v2-disability-filter.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-find-location',
+      testMatch: ['**/search-v2-find-location.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-provider-sort',
+      testMatch: ['**/search-v2-provider-sort.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-expert-view',
+      testMatch: ['**/search-v2-expert-view.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-best-all',
+      testMatch: ['**/search-v2-best-all.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-list-filter-counts',
+      testMatch: ['**/search-v2-list-filter-counts.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-taxonomy-last-page',
+      testMatch: ['**/search-v2-taxonomy-last-page.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-switch-page',
+      testMatch: ['**/search-v2-switch-page.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-organization-line',
+      testMatch: ['**/search-v2-organization-line.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-blank-search',
+      testMatch: ['**/search-v2-blank-search.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       name: 'v2-api',
       testMatch: ['**/search-v2-api.spec.ts'],
     },
     {
       name: 'v2-api-alarm',
       testMatch: ['**/search-v2-api-alarm.spec.ts'],
+      workers: 1,
+    },
+    {
+      name: 'v2-api-direct',
+      testMatch: ['**/search-v2-api-direct.spec.ts'],
       workers: 1,
     },
     {

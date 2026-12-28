@@ -30,14 +30,14 @@ test('v2 sort order: relevance, nearest, provider, resource', () => {
   );
 });
 
-test('v2 leaves out Nearest First without coordinates and Provider Name without the flag', () => {
+test('v2 offers the provider sort to every tenant and the service sort only with the flag', () => {
   assert.deepEqual(
     sortOptionValues({
       isV2: true,
       showServiceName: false,
       hasCoordinates: false,
     }),
-    ['relevance', 'name'],
+    ['relevance', 'organization'],
   );
 });
 
@@ -62,12 +62,27 @@ test('the sort reaches the /v2/search call and its cache key', () => {
 });
 
 test('v2 sort labels say what they sort by; v1 labels are unchanged', () => {
-  assert.equal(sortLabel('name', true), 'Alphabetical by provider name');
-  assert.equal(sortLabel('organization', true), 'Alphabetical by organization');
+  assert.equal(sortLabel('name', true), 'Alphabetical by service name');
+  assert.equal(
+    sortLabel('organization', true),
+    'Alphabetical by provider name',
+  );
   assert.equal(sortLabel('relevance', true), 'Most Relevant');
   assert.equal(sortLabel('distance', true), 'Nearest First');
   assert.equal(sortLabel('name', false), 'Resource Name');
   assert.equal(sortLabel('organization', false), 'Provider Name');
+});
+
+test('each translated v2 sort label matches its sort key', async () => {
+  const { readFileSync } = await import('node:fs');
+  const labels = (locale: string) =>
+    JSON.parse(
+      readFileSync(`public/locales/${locale}/page-search.json`, 'utf8'),
+    ).sort.v2_options;
+  assert.equal(labels('en').organization, sortLabel('organization', true));
+  assert.equal(labels('en').name, sortLabel('name', true));
+  assert.match(labels('es').organization, /proveedor/);
+  assert.match(labels('es').name, /servicio/);
 });
 
 test('the v2 sort trigger is a chip with icon and the word Sort, like the need tabs (A9)', async () => {

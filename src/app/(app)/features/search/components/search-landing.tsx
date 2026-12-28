@@ -188,39 +188,42 @@ export function SearchLanding() {
                 </span>
               </button>
             )}
-            <form
-              className="flex flex-col gap-2"
-              hidden={compact}
-              onSubmit={submit}
-              aria-busy={isPending}
-              data-testid="landing-form"
-            >
-              <label
-                htmlFor={SEARCH_INPUT_ID}
-                className="text-2xl font-semibold"
+            <div className="flex flex-col">
+              <form
+                className="contents"
+                hidden={compact}
+                onSubmit={submit}
+                aria-busy={isPending}
+                data-testid="landing-form"
               >
-                {needTexts.title}
-              </label>
-              <NeedBox
-                inputId={SEARCH_INPUT_ID}
-                value={text}
-                rows={3}
-                autoFocus={!query}
-                disabled={isPending}
-                busy={isPending}
-                placeholder={needTexts.placeholder}
-                onChange={(value) => {
-                  setText(value);
-                }}
-                onPick={pick}
-                testId="landing-input"
-                submitTestId="landing-submit"
+                <label
+                  htmlFor={SEARCH_INPUT_ID}
+                  className="mb-2 text-2xl font-semibold"
+                >
+                  {needTexts.title}
+                </label>
+                <NeedBox
+                  inputId={SEARCH_INPUT_ID}
+                  value={text}
+                  rows={3}
+                  autoFocus={!query}
+                  disabled={isPending}
+                  busy={isPending}
+                  placeholder={needTexts.placeholder}
+                  onChange={(value) => {
+                    setText(value);
+                  }}
+                  onPick={pick}
+                  testId="landing-input"
+                  listClassName="order-last"
+                  submitTestId="landing-submit"
+                />
+              </form>
+              <LandingLocation
+                onEverywhere={searchEverywhere}
+                onReplacing={setReplacedPlace}
               />
-            </form>
-            <LandingLocation
-              onEverywhere={searchEverywhere}
-              onReplacing={setReplacedPlace}
-            />
+            </div>
           </div>
           {query && !editing ? (
             <SearchGuideFromUrl

@@ -45,6 +45,7 @@ import { ResultsPagination } from './results-pagination';
 import { ResultsToolbarV2 } from './results-toolbar-v2';
 import { SortSelect } from './sort-select';
 import { SaveQueryToDirectoryButton } from './save-query-to-directory-button';
+import { organizationFilterOf } from '../v2/v2-organization-line';
 import { useV2Failure } from './v2-failure-context';
 
 const SEARCH_RESULTS_HEADING_ID = 'search-results-heading';
@@ -237,6 +238,8 @@ export function ResultsSection({
     window.scrollTo(0, 0);
   }, [currentPage, resultsCount, totalResults]);
 
+  const oneOrganization =
+    v2 && organizationFilterOf(searchParams ?? new URLSearchParams()) !== null;
   const toolVariant = v2 ? 'icon-below-md' : undefined;
   const variant = wide ? toolVariant : undefined;
 
@@ -251,7 +254,7 @@ export function ResultsSection({
       )}
       {/* When editing a source, allow saving a query that matches
         nothing yet — the user may be narrowing it on purpose. */}
-      {(resultsCount > 0 || directoryContext?.source) && (
+      {(resultsCount > 0 || directoryContext?.source) && !oneOrganization && (
         <SaveQueryToDirectoryButton
           queryTitle={shareTitle}
           queryParams={serializedQueryParams}
