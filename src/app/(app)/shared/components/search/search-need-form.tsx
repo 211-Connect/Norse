@@ -5,8 +5,17 @@ import { useAtomValue } from 'jotai';
 import { EmergencyLine } from '../../../features/search/components/emergency-line';
 import { useTrackV2Search } from '../../../features/search/v2/use-track-v2-search';
 import { useV2Navigate } from '../../../features/search/v2/use-v2-search';
-import { suggestionPickChanges } from '../../../features/search/v2/landing';
-import { searchTermAtom } from '../../store/search';
+import {
+  isPickedPlace,
+  locationChanges,
+  suggestionPickChanges,
+} from '../../../features/search/v2/landing';
+import {
+  searchCoordinatesAtom,
+  searchLocationAtom,
+  searchRegionAtom,
+  searchTermAtom,
+} from '../../store/search';
 import { useAppConfig } from '../../hooks/use-app-config';
 import { NeedBox } from './need-box';
 import { needBoxTexts } from './need-texts';
@@ -22,6 +31,9 @@ export function SearchNeedInput({
   onChange?: () => void;
 }) {
   const searchTerm = useAtomValue(searchTermAtom);
+  const searchLocation = useAtomValue(searchLocationAtom);
+  const searchCoordinates = useAtomValue(searchCoordinatesAtom);
+  const searchRegion = useAtomValue(searchRegionAtom);
   const needTexts = needBoxTexts(useAppConfig().search.texts);
   const { setSearch } = useMainSearchLayoutContext();
   const { toResults, isPending } = useV2Navigate();
@@ -43,9 +55,9 @@ export function SearchNeedInput({
   };
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="contents">
       <EmergencyLine />
-      <label htmlFor={inputId} className="text-2xl font-semibold">
+      <label htmlFor={inputId} className="mb-2 text-2xl font-semibold">
         {needTexts.title}
       </label>
       <NeedBox
@@ -59,9 +71,14 @@ export function SearchNeedInput({
         placeholder={needTexts.placeholder}
         onPick={(option) => {
           void track({ query: option.value, queryType: option.queryType });
-          toResults(suggestionPickChanges(option));
+          toResults({
+            ...(isPickedPlace(searchCoordinates, searchRegion) &&
+              locationChanges(searchLocation, searchCoordinates, searchRegion)),
+            ...suggestionPickChanges(option),
+          });
         }}
         testId="search-need-input"
+        listClassName="order-last"
       />
     </div>
   );

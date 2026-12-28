@@ -36,9 +36,11 @@ const BUTTON =
 export function LandingLocation({
   onEverywhere,
   onReplacing,
+  keepInUrl = true,
 }: {
-  onEverywhere: () => void;
-  onReplacing: (place: PlaceBeforeChange | null) => void;
+  onEverywhere?: () => void;
+  onReplacing?: (place: PlaceBeforeChange | null) => void;
+  keepInUrl?: boolean;
 }) {
   const searchLocation = useAtomValue(searchLocationAtom);
   const searchCoordinates = useAtomValue(searchCoordinatesAtom);
@@ -76,9 +78,11 @@ export function LandingLocation({
     if (!changing) return;
     if (isEverywhereLocation(searchLocation)) {
       setChanging(false);
-      onEverywhere();
+      onEverywhere?.();
     } else if (isPickedPlace(searchCoordinates, searchRegion)) {
-      write(locationChanges(searchLocation, searchCoordinates, searchRegion));
+      if (keepInUrl) {
+        write(locationChanges(searchLocation, searchCoordinates, searchRegion));
+      }
       setChanging(false);
     }
   }, [searchLocation]);
@@ -96,7 +100,7 @@ export function LandingLocation({
   }, [changing]);
 
   useEffect(() => {
-    onReplacing(changing ? before.current : null);
+    onReplacing?.(changing ? before.current : null);
   }, [changing]);
 
   if (changing) {

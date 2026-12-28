@@ -117,6 +117,7 @@ import {
 } from '../../store/search';
 import { LocationSearchBar } from './location-search-bar';
 import { SearchNeedInput } from './search-need-form';
+import { LandingLocation } from '../../../features/search/components/landing-location';
 
 const CARD_SCROLL_CLASS = 'overflow-y-auto overscroll-contain scroll-pb-24';
 const CARD_INNER_SCROLL_CLASS = 'overflow-hidden';
@@ -341,22 +342,21 @@ export function SearchGuide({
         dropOverlayEntry();
       }}
     >
-      <form
-        onSubmit={submitNeed}
-        className="flex flex-col gap-2"
-        aria-busy={isPending}
-      >
-        <SearchNeedInput
-          inputId={SEARCH_INPUT_ID}
-          busy={isPending}
-          onChange={() => setNeedError(false)}
-        />
+      <div className="flex flex-col">
+        <form onSubmit={submitNeed} className="contents" aria-busy={isPending}>
+          <SearchNeedInput
+            inputId={SEARCH_INPUT_ID}
+            busy={isPending}
+            onChange={() => setNeedError(false)}
+          />
+        </form>
+        <LandingLocation keepInUrl={false} />
         {needError && (
-          <p role="alert" className="text-red-700 font-semibold">
+          <p role="alert" className="text-red-700 pt-2 font-semibold">
             Tell us what you need help with first.
           </p>
         )}
-      </form>
+      </div>
     </GuideShell>
   );
 }
