@@ -55,6 +55,16 @@ export function LandingLocation({
     (PlaceBeforeChange & { cookies: LocationCookieSnapshot }) | null
   >(null);
 
+  useEffect(
+    () => () => {
+      const saved = before.current;
+      if (keepInUrl || !saved) return;
+      restoreLocationCookies(saved.cookies);
+      setSearch?.((prev) => restorePlace(prev, saved));
+    },
+    [],
+  );
+
   const startChange = () => {
     before.current = {
       location: searchLocation,
@@ -77,12 +87,14 @@ export function LandingLocation({
     lastLocation.current = searchLocation;
     if (!changing) return;
     if (isEverywhereLocation(searchLocation)) {
+      before.current = null;
       setChanging(false);
       onEverywhere?.();
     } else if (isPickedPlace(searchCoordinates, searchRegion)) {
       if (keepInUrl) {
         write(locationChanges(searchLocation, searchCoordinates, searchRegion));
       }
+      before.current = null;
       setChanging(false);
     }
   }, [searchLocation]);
