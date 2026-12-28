@@ -69,12 +69,6 @@ export function getSingleListMapPoints(page: Page) {
   );
 }
 
-/**
- * One wheel step. MapLibre zooms at most one level per wheel event; a delta
- * this large gets close to that (300px is only about 0.4 of a level).
- */
-const WHEEL_STEP_PX = 2000;
-
 async function getPointInsideMap(page: Page, points: Locator) {
   const mapBox = await getSearchMap(page).boundingBox();
   if (!mapBox) return undefined;
@@ -95,16 +89,10 @@ async function getPointInsideMap(page: Page, points: Locator) {
   return undefined;
 }
 
-/** One wheel step out over the middle of the map. */
+/** One level out with the map's own minus key, which needs no pointer position. */
 async function zoomMapOut(page: Page) {
-  const mapBox = await getSearchMap(page).boundingBox();
-  if (!mapBox) return;
   const zoom = await getSearchMapNumber(page, 'data-zoom');
-  await page.mouse.move(
-    mapBox.x + mapBox.width / 2,
-    mapBox.y + mapBox.height / 2,
-  );
-  await page.mouse.wheel(0, WHEEL_STEP_PX);
+  await getSearchMap(page).locator('canvas').first().press('-');
   await expect
     .poll(() => getSearchMapNumber(page, 'data-zoom'), {
       timeout: PRESENCE_PROBE_TIMEOUT_MS,
@@ -142,6 +130,12 @@ async function getCenter(point: Locator) {
  * in each map's points layer: `maplibre-v1` and `maplibre`).
  */
 export const getCountsMinZoom = () => (isV2SearchEnabled() ? 8 : 10);
+
+/**
+ * One wheel step. MapLibre zooms at most one level per wheel event; a delta
+ * this large gets close to that (300px is only about 0.4 of a level).
+ */
+const WHEEL_STEP_PX = 2000;
 
 /**
  * Zooms the map in with the mouse wheel over `point` until it reaches
