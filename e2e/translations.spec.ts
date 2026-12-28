@@ -58,7 +58,7 @@ test.describe('Language Persistence And Results Button', () => {
     // Wait for page to fully stabilize after location application
     await waitForSearchResultsSettled(page);
 
-    if (!isV2SearchEnabled()) await openTopicWithFiltersIfNone(page);
+    if (!isV2SearchEnabled()) await openTopicThatKeepsTwoFilters(page);
 
     const availableFilters = await countFilterCheckboxes(page);
     test.skip(
@@ -284,10 +284,10 @@ async function searchWithFacets(page: Page) {
   await waitForSearchResultsSettled(page);
 }
 
-const TOPICS_TO_TRY = 5;
+const TOPICS_TO_TRY = 8;
 
-async function offersTwoFilters(page: Page): Promise<boolean> {
-  return page
+async function keepsTwoFilters(page: Page): Promise<boolean> {
+  const offered = await page
     .locator('#filter-panel [role="checkbox"]')
     .nth(1)
     .waitFor({ state: 'visible', timeout: UI_SHELL_TIMEOUT_MS })
@@ -295,17 +295,25 @@ async function offersTwoFilters(page: Page): Promise<boolean> {
       () => true,
       () => false,
     );
+  if (!offered) return false;
+  const unfiltered = page.url();
+  await markFirstNEnabledFilters(page, 3);
+  await waitForSearchResultsSettled(page);
+  const kept = (await getSelectedFilterIds(page)).length >= 2;
+  await page.goto(unfiltered);
+  await waitForSearchResultsSettled(page);
+  return kept;
 }
 
-async function openTopicWithFiltersIfNone(page: Page) {
-  if (await offersTwoFilters(page)) return;
+async function openTopicThatKeepsTwoFilters(page: Page) {
+  if (await keepsTwoFilters(page)) return;
   await goHome(page);
   const home = page.url();
   const paths = await getTopicSearchPaths(page);
   for (const path of paths.slice(0, TOPICS_TO_TRY)) {
     await page.goto(new URL(path, home).toString());
     await waitForSearchResultsSettled(page);
-    if (await offersTwoFilters(page)) return;
+    if (await keepsTwoFilters(page)) return;
   }
 }
 
