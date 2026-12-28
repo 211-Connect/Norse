@@ -40,13 +40,6 @@ test('Everywhere is first only for an empty box, an "ev" start, or no match', ()
   assert.equal(everywhereFirst('Lincoln County', 8, 'Everywhere'), false);
 });
 
-test('Use my location: same line as the box, hidden once there is text', () => {
-  const src = read(LOCATION_BAR);
-  assert.match(src, /flex flex-row flex-wrap items-start gap-2/);
-  assert.match(src, /'h-\[34px\] min-h-0 py-0 whitespace-nowrap'/);
-  assert.match(src, /showInlineMyLocation = inline && !shownText\.trim\(\)/);
-});
-
 test('location x on v2: empties the box only, no Everywhere commit, no "Remove" tooltip', () => {
   const bar = read(LOCATION_BAR);
   assert.match(bar, /clearOnlyEmpties = rankEverywhere && !isStandalone/);

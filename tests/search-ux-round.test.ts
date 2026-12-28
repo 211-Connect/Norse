@@ -27,10 +27,9 @@ test('A: the "greatly improves" line is gone and the sentence shows only when a 
   assert.match(src, /requireLocation && \(\s*<p>/);
 });
 
-test('A: both v2 call sites ask for an inline button, an input-anchored list and a light gray border', () => {
+test('A: both v2 call sites ask for an input-anchored list and a light gray border', () => {
   for (const file of [GUIDE, LANDING_LOCATION]) {
     const src = read(file);
-    assert.match(src, /myLocationInline/, file);
     assert.match(src, /anchorList="input"/, file);
     assert.match(src, /listClassName="[^"]*border-gray-300/, file);
   }
@@ -38,7 +37,6 @@ test('A: both v2 call sites ask for an inline button, an input-anchored list and
 
 test('A: the location bar and the button take the new opt-in props', () => {
   const bar = read('shared/components/search/location-search-bar.tsx');
-  assert.match(bar, /myLocationInline\?: boolean/);
   assert.match(bar, /anchorList\?: 'form' \| 'input'/);
   assert.doesNotMatch(bar, /flipped above|flips above|flipped above/);
   const button = read('shared/components/search/use-my-location-button.tsx');

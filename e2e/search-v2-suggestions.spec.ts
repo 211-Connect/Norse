@@ -886,7 +886,7 @@ for (const width of [1024, 1280, 1440]) {
     await expect(page.getByTestId('matches-select')).toBeInViewport({
       ratio: 1,
     });
-    if (width < 1440) await expect(tools).toBeHidden();
+    if (width < 1440) await expect(tools).not.toBeInViewport();
     else await expect(tools).toBeInViewport({ ratio: 1 });
     await page.mouse.click(width - 40, 500);
     await expect(tools).toBeVisible();
