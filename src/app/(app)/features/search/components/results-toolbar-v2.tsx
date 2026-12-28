@@ -69,12 +69,17 @@ export function ResultsToolbarV2({ tools }: { tools: ReactNode }) {
   if (host) {
     return createPortal(
       <div
-        className="@container flex min-w-0 flex-wrap items-center gap-2"
+        className="flex min-w-0 flex-wrap items-center gap-2 group-has-[#search-input:focus]/view:flex-nowrap group-has-[#search-input:focus]/view:items-start"
         data-testid="results-bar"
         onMouseDown={keepBoxFocusUntilClick}
         data-collapse-on-click
       >
-        <div className={cn('contents', NEXT_STEPS)}>
+        <div
+          className={cn(
+            'contents group-has-[#search-input:focus]/view:flex group-has-[#search-input:focus]/view:min-w-0 group-has-[#search-input:focus]/view:flex-wrap group-has-[#search-input:focus]/view:items-center group-has-[#search-input:focus]/view:gap-2',
+            NEXT_STEPS,
+          )}
+        >
           <NeedTabsFailedNotice failed={failed === true} />
           <div className="flex min-w-0 [&>div]:flex-none">{matches}</div>
           <div className="contents group-data-[view=expert]/view:hidden">

@@ -997,3 +997,32 @@ test('at 1280 a long query leaves the tools on one row', async ({ page }) => {
   const after = await settledBox(bar);
   expect(after.height).toBeLessThanOrEqual(before.height + 1);
 });
+
+// A person who reads Spanish, with longer labels, also never gets Print and Share on a row of their own.
+for (const width of [768, 1024, 1366]) {
+  test(`at ${width} in Spanish Print and Share never drop below Matches`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const url = new URL(`es/search`, baseURL);
+    url.searchParams.set('query', tenant.broadQuery);
+    url.searchParams.set('coords', '-122.33,47.60');
+    url.searchParams.set('distance', '10');
+    await page.goto(url.href, { waitUntil: 'networkidle' });
+    const tools = page.getByTestId('toolbar-tools');
+    const matches = page
+      .getByTestId('matches-select')
+      .filter({ visible: true });
+    await expect(tools).toBeVisible();
+    await page.getByTestId('search-inline-input').click();
+    await expect(visibleCallLinks(page).first()).toBeVisible();
+    const row = middle(await settledBox(matches));
+    const clipped = await tools.evaluate(
+      (node) =>
+        node.getBoundingClientRect().top >=
+        node.parentElement!.getBoundingClientRect().bottom,
+    );
+    const box = await settledBox(tools);
+    expect(clipped || Math.abs(middle(box) - row) < 3).toBe(true);
+  });
+}
