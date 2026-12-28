@@ -167,3 +167,51 @@ for (const width of [390, 1280]) {
       expect(card.phoneHeight, 'tap area').toBeGreaterThanOrEqual(44);
   });
 }
+
+// A person scanning cards on a phone sees each long name set tight, every website inside its card, and whole code names.
+for (const width of [320, 390]) {
+  test(`at ${width} long names, websites and codes stay whole inside the card`, async ({
+    page,
+  }) => {
+    test.skip(!hasWashingtonV2Data(), 'needs the Washington v2 data');
+    await page.setViewportSize({ width, height: 900 });
+    await openTextSearch(page, 'food', SEATTLE);
+    const title = page.getByTestId('resource-link').first();
+    await expect(title).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+    const ratio = await title.evaluate(
+      (node) =>
+        parseFloat(getComputedStyle(node).lineHeight) /
+        parseFloat(getComputedStyle(node).fontSize),
+    );
+    expect(ratio, 'title line height').toBeCloseTo(1.375, 2);
+
+    const website = page
+      .locator('[data-search-result] a[aria-label^="Website"]')
+      .first();
+    const spill = await website.evaluate((link) => {
+      const walker = document.createTreeWalker(link, NodeFilter.SHOW_TEXT);
+      const text = walker.nextNode()!;
+      text.textContent = `https://www.${'averylongwebsitename'.repeat(4)}.org`;
+      const card = link.closest('[data-search-result]')!;
+      return (
+        link.getBoundingClientRect().right - card.getBoundingClientRect().right
+      );
+    });
+    expect(spill, 'website inside the card').toBeLessThanOrEqual(0);
+
+    const cut = await page.evaluate(
+      () =>
+        [
+          ...document.querySelectorAll('[data-testid="categories-see-more"]'),
+        ].flatMap((more) => {
+          const row = more.previousElementSibling as HTMLElement;
+          const limit = row.getBoundingClientRect().bottom;
+          return [...row.children].filter((chip) => {
+            const box = chip.getBoundingClientRect();
+            return box.top < limit - 1 && box.bottom > limit + 1;
+          });
+        }).length,
+    );
+    expect(cut, 'codes cut in half').toBe(0);
+  });
+}

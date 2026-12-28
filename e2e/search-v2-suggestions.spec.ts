@@ -891,3 +891,108 @@ for (const width of [1024, 1280, 1440]) {
     await expect(tools).toBeVisible();
   });
 }
+
+const middle = (box: { y: number; height: number }) => box.y + box.height / 2;
+
+// A person with the results box open finds Matches, Sort and Filter in place, and Print and Share either beside them or gone, never on a row of their own.
+for (const width of [768, 834, 1280, 1440]) {
+  test(`at ${width} Print and Share never take a second row while the box is open`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await openResults(page);
+    const tools = page.getByTestId('toolbar-tools');
+    const matches = page
+      .getByTestId('matches-select')
+      .filter({ visible: true });
+    await expect(tools).toBeVisible();
+    await page.getByTestId('search-inline-input').click();
+    await expect(visibleCallLinks(page).first()).toBeVisible();
+    const row = middle(await settledBox(matches));
+    if (await tools.isVisible()) {
+      const box = await settledBox(tools);
+      const clipped = await tools.evaluate(
+        (node) =>
+          node.getBoundingClientRect().top >=
+          node.parentElement!.getBoundingClientRect().bottom,
+      );
+      expect(
+        clipped || Math.abs(middle(box) - row) < 3,
+        'beside Matches or gone',
+      ).toBe(true);
+    }
+    await page.mouse.click(width - 40, 500);
+    await expect(tools).toBeInViewport();
+  });
+}
+
+// A person sees what 211 is before they call it.
+for (const width of [390, 1280]) {
+  test(`at ${width} the 211 chip says what it is before the number`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await openResults(page);
+    await page.getByTestId('search-inline-input').click();
+    await expect(
+      page.getByTestId('always-on-211-link').filter({ visible: true }).first(),
+    ).toHaveText('Call center: 211');
+  });
+}
+
+// A person reads the help numbers and the tools as one row.
+for (const width of [1024, 1280, 1440]) {
+  test(`at ${width} the help numbers stand on the middle line of the tools`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await openResults(page);
+    await page.getByTestId('search-inline-input').click();
+    const matches = await settledBox(
+      page.getByTestId('matches-select').filter({ visible: true }),
+    );
+    for (const number of ['911', '988', '211']) {
+      const chip = page
+        .getByTestId(`always-on-${number}-link`)
+        .filter({ visible: true })
+        .first();
+      const box = await settledBox(chip);
+      expect(Math.abs(middle(box) - middle(matches)), number).toBeLessThan(3);
+    }
+  });
+}
+
+// A person who goes from the box to Filter gets the filters on the first click.
+for (const width of [1024, 1280]) {
+  test(`at ${width} the first click on Filter works with the box focused`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await openResults(page);
+    await page.getByTestId('search-inline-input').click();
+    await expect(visibleCallLinks(page).first()).toBeVisible();
+    const filter = page.getByTestId('toolbar-filter').filter({ visible: true });
+    await settledBox(filter);
+    await filter.click();
+    await expect(filter).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByTestId('search-inline-input')).not.toBeFocused();
+  });
+}
+
+// A person who types a very long need keeps the tools on one row.
+test('at 1280 a long query leaves the tools on one row', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openResults(page);
+  const bar = page.getByTestId('results-bar').filter({ visible: true });
+  await page.getByTestId('search-inline-input').click();
+  const before = await settledBox(bar);
+  await page.getByTestId('search-inline-input').fill('food '.repeat(100));
+  await expect(
+    page
+      .getByRole('status')
+      .filter({ hasText: /characters|long/i })
+      .first(),
+  ).toBeVisible();
+  const after = await settledBox(bar);
+  expect(after.height).toBeLessThanOrEqual(before.height + 1);
+});

@@ -90,6 +90,7 @@ export function CategoriesComponent({
         ref={chipsRef}
         className={cn(
           'flex flex-wrap gap-1',
+          oneRow && '*:block *:max-w-full *:truncate',
           clipped && 'overflow-hidden',
           clipped && (oneRow ? 'max-h-6' : 'max-h-14'),
         )}
