@@ -81,7 +81,7 @@ export function ResourceNameComponent({
           appConfig.featureFlags.enableV2Api &&
             compact &&
             !signedIn &&
-            'text-[1.5rem] lg:text-[1.35rem]',
+            'text-[1.5rem] leading-snug lg:text-[1.35rem]',
         )}
       >
         {rank !== undefined && (
