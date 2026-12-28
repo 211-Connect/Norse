@@ -1,7 +1,7 @@
 'use client';
 
 import { useAtomValue } from 'jotai';
-import { type ReactNode, useEffect, useRef } from 'react';
+import { type MouseEvent, type ReactNode, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 
 import {
@@ -11,6 +11,7 @@ import {
   useSelectNeedTab,
 } from '../v2/need-tab-state';
 import { cn } from '@/app/(app)/shared/lib/utils';
+import { SEARCH_INPUT_ID } from '@/app/(app)/shared/lib/constants';
 import { menuToolsHostAtom } from '@/app/(app)/shared/store/dialogs';
 import { toolbarHostAtom } from '../v2/desktop-slots';
 import { useV2Url } from '../v2/use-v2-search';
@@ -24,6 +25,19 @@ import { ToolbarFilterButton } from './toolbar-filter-button';
 const BAR_RAISE_PX = 10;
 const NEXT_STEPS =
   '[&_button]:!h-9 [&_button]:!rounded-full [&_button]:!border [&_button]:!border-primary [&_button]:!px-3 [&_button]:!text-sm [&_button]:!text-primary';
+
+const boxHoldsFocus = (event: MouseEvent<HTMLElement>) =>
+  document.activeElement?.id === SEARCH_INPUT_ID &&
+  event.currentTarget.contains(event.target as Node);
+
+const KEEP_BOX_UNTIL_CLICK = {
+  onMouseDown: (event: MouseEvent<HTMLElement>) => {
+    if (boxHoldsFocus(event)) event.preventDefault();
+  },
+  onClick: (event: MouseEvent<HTMLElement>) => {
+    if (boxHoldsFocus(event)) (document.activeElement as HTMLElement).blur();
+  },
+};
 
 export function ResultsToolbarV2({ tools }: { tools: ReactNode }) {
   const { params } = useV2Url();
@@ -61,6 +75,7 @@ export function ResultsToolbarV2({ tools }: { tools: ReactNode }) {
       <div
         className="@container flex min-w-0 flex-wrap items-center gap-2"
         data-testid="results-bar"
+        {...KEEP_BOX_UNTIL_CLICK}
       >
         <div className={cn('contents', NEXT_STEPS)}>
           <NeedTabsFailedNotice failed={failed === true} />
