@@ -8,7 +8,10 @@ import { cache } from 'react';
 import { SESSION_ID } from '@/app/(app)/shared/lib/constants';
 import { getAppConfigWithoutHost } from '@/app/(app)/shared/utils/appConfig';
 import { setRequestBotVerdict } from '@/lib/analytics-context/bot-verdict';
-import { botVerdictOf } from '@/lib/analytics-context/context';
+import {
+  type BotVerdictHeader,
+  botVerdictOf,
+} from '@/lib/analytics-context/context';
 import {
   ARCJET_SIGNALS_COOKIE,
   E2E_BYPASS_HEADER,
@@ -405,7 +408,7 @@ const observe = cache(async (pathName: string, method: string) => {
  * @param pathName  Path only, e.g. `/en/search`. Never the query string.
  */
 export async function protectPage(pathName: string): Promise<void> {
-  if (await isDenied(pathName)) forbidden();
+  if (await isRouteDenied(pathName)) forbidden();
 }
 
 /**
@@ -419,17 +422,32 @@ export async function isRouteDenied(
   pathName: string,
   method: 'GET' | 'POST' = 'GET',
 ): Promise<boolean> {
-  return isDenied(pathName, method);
+  return (await decideRoute(pathName, method)).denied;
 }
 
-async function isDenied(pathName: string, method = 'GET'): Promise<boolean> {
-  if (await isE2eBypassed()) return false;
+export interface RouteDecision {
+  denied: boolean;
+  /** Set only for a decision that was awaited (an enforced host). */
+  botVerdict?: BotVerdictHeader;
+}
+
+/**
+ * `isRouteDenied` with the verdict, for a route handler that sends it on:
+ * React `cache` does not hold outside a render, so `requestBotVerdict` is
+ * empty there.
+ */
+export async function decideRoute(
+  pathName: string,
+  method: 'GET' | 'POST' = 'GET',
+): Promise<RouteDecision> {
+  if (await isE2eBypassed()) return { denied: false };
   const { built } = await prepare(pathName, routeOfPath(pathName), method);
   if (!isEnforcedHost(built.request)) {
     await observe(pathName, method);
-    return false;
+    return { denied: false };
   }
-  return (await decide(pathName, method)).denied;
+  const result = await decide(pathName, method);
+  return { denied: result.denied, botVerdict: botVerdictOf(result) };
 }
 
 export interface ProtectActionInput {

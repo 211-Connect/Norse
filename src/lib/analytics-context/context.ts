@@ -127,11 +127,17 @@ export function decodeHeaderValue(
 export function readAnalyticsRequestContext(
   headers: Pick<Headers, 'get'>,
 ): AnalyticsRequestContext {
+  const referrer = headers.get(REFERRER_HOST_REQUEST_HEADER);
   return {
     surface:
       headers.get(SURFACE_REQUEST_HEADER) === 'widget' ? 'widget' : 'website',
-    utmSource: decodeHeaderValue(headers.get(UTM_SOURCE_REQUEST_HEADER)),
-    referrerHost: headers.get(REFERRER_HOST_REQUEST_HEADER) || undefined,
+    utmSource: decodeHeaderValue(headers.get(UTM_SOURCE_REQUEST_HEADER))?.slice(
+      0,
+      UTM_SOURCE_MAX_LENGTH,
+    ),
+    referrerHost: referrer
+      ? referrerHostOf(`https://${referrer}`, '')
+      : undefined,
   };
 }
 

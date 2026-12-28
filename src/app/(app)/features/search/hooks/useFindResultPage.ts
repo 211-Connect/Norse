@@ -67,6 +67,7 @@ export function useFindResultPage() {
                   withTabs: false,
                 }),
                 limit,
+                counted: false,
               }),
             )
             .then((data) => tabPageOf(data, tab) ?? undefined)

@@ -181,3 +181,17 @@ test('landing prefetch: a failing v2 answer makes exactly 1 fetch', async () => 
     globalThis.fetch = original;
   }
 });
+
+test('one landing submit is one request: prefetch and results share the page call string', async () => {
+  const { v2PageCallString } =
+    await import('../src/app/(app)/features/search/v2/use-v2-search');
+  const params = new URLSearchParams('query=food&refine=1');
+  assert.ok(v2PageCallString(params, 25).includes('include_pins=true'));
+  assert.equal(
+    v2PageCallString(params, undefined).includes('include_pins'),
+    false,
+  );
+  const source = read('features/search/v2/use-v2-search.ts');
+  assert.match(source, /=> v2PageCallString\(params, search\.resultsLimit\)/);
+  assert.match(source, /= v2PageCallString\(next, search\.resultsLimit\)/);
+});

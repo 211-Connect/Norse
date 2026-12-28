@@ -120,6 +120,7 @@ export type V2NeedTabResponse = {
 };
 
 export type V2Response = {
+  search_id?: string;
   pins?: V2ResponsePin[];
   location_used?: V2LocationUsed;
   location_note?: V2LocationNote;

@@ -138,7 +138,13 @@ const getPageData = cache(async function (
     isClientNavigation: isClientNavigationRequest(await headers()),
     placeMissing: serverPlaceMissing(appConfig, rawParams),
     runV2: () =>
-      fetchV2Server(incoming, appConfig.tenantId, locale, appConfig.search),
+      fetchV2Server(
+        incoming,
+        appConfig.tenantId,
+        locale,
+        appConfig.search,
+        navFrom,
+      ),
     runV1: () =>
       findResources(
         searchQuery,

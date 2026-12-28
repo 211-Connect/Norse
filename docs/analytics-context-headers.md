@@ -81,6 +81,9 @@ verdict for the request (`src/lib/analytics-context/bot-verdict.ts`, React
 search has already been sent, so there is no verdict and the header is left
 out (`botVerdict: null`).
 
+React `cache` does not hold in a route handler, so `/api/v2-search` takes the
+verdict from `decideRoute` and passes it to `v2VisitorHeaders`.
+
 | Value       | Arcjet conclusion                                                                                     |
 | ----------- | ----------------------------------------------------------------------------------------------------- |
 | `allow`     | `ALLOW` with no allowed crawler (`ARCJET_SIGNALS`, a browser that passed the checks, is not a crawler) |
