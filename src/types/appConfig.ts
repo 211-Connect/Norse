@@ -227,6 +227,8 @@ export type AppConfig = {
     cardLayout?: NonNullable<ResourceDirectory['search']['cardLayout']>;
   };
   sessionId: string;
+  /** `ANALYTICS_V2_BROWSER_EVENTS` is on: the page may keep a visitorId for visit_link (ISS-3178). */
+  analyticsV2BrowserEvents?: boolean;
   badges: ResourceDirectoryBadgeListItem[];
   suggestions: {
     value: string;
