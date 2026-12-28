@@ -186,13 +186,13 @@ for (const width of [320, 390]) {
     expect(ratio, 'title line height').toBeCloseTo(1.375, 2);
 
     const website = page
-      .locator('[data-search-result] a[aria-label^="Website"]')
+      .locator('[data-search-result] a[aria-label^="Website:"]')
       .first();
     const spill = await website.evaluate((link) => {
       const walker = document.createTreeWalker(link, NodeFilter.SHOW_TEXT);
       const text = walker.nextNode()!;
       text.textContent = `https://www.${'averylongwebsitename'.repeat(4)}.org`;
-      const card = link.closest('[data-search-result]')!;
+      const card = link.closest('.bg-card')!;
       return (
         link.getBoundingClientRect().right - card.getBoundingClientRect().right
       );

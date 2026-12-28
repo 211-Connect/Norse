@@ -8,6 +8,7 @@ import {
 import {
   expect,
   getSearchMap,
+  getFilterContainer,
   isLocationRequired,
   LOCALE,
   test,
@@ -936,7 +937,7 @@ for (const width of [390, 1280]) {
     await page.getByTestId('search-inline-input').click();
     await expect(
       page.getByTestId('always-on-211-link').filter({ visible: true }).first(),
-    ).toHaveText('Call center: 211');
+    ).toHaveText('Call center: 211', { useInnerText: true });
   });
 }
 
@@ -974,7 +975,7 @@ for (const width of [1024, 1280]) {
     const filter = page.getByTestId('toolbar-filter').filter({ visible: true });
     await settledBox(filter);
     await filter.click();
-    await expect(filter).toHaveAttribute('aria-expanded', 'true');
+    await expect(getFilterContainer(page)).toBeVisible();
     await expect(page.getByTestId('search-inline-input')).not.toBeFocused();
   });
 }

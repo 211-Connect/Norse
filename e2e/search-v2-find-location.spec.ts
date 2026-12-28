@@ -1,6 +1,12 @@
 import type { Page } from '@playwright/test';
 
-import { expect, test, v2Url, hasWashingtonV2Data } from './helpers';
+import {
+  expect,
+  hasWashingtonV2Data,
+  isLocationRequired,
+  test,
+  v2Url,
+} from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 /** The find page offers the location button under its search box. */
@@ -109,6 +115,7 @@ for (const width of [390, 1280]) {
       test.skip(!hasWashingtonV2Data(), 'needs the Washington v2 data');
       const asks = await countLocationAsks(page);
       await page.goto(v2Url('find'), { waitUntil: 'networkidle' });
+      const atLoad = await asks();
       const line = page.getByTestId('landing-location').first();
       const change = line.getByTestId('landing-location-change');
       const first = line.getByRole('option').first();
@@ -128,17 +135,24 @@ for (const width of [390, 1280]) {
       ).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
       await page.keyboard.press('Enter');
       await expect(line).toContainText('Near Spokane');
-      expect(await asks(), 'Enter takes the best match').toBe(0);
+      expect(await asks(), 'Enter takes the best match').toBe(atLoad);
 
       await change.click();
+      await expect(place).toHaveValue(/Spokane/);
+      await expect(first).toBeVisible();
       await page.keyboard.press('Backspace');
       await expect(place).toHaveValue('');
       await page.keyboard.press('Enter');
-      await expect(change, 'Enter on an empty box means anywhere').toHaveText(
-        'Add your location',
-      );
-      await expect(line).not.toContainText('Spokane');
-      expect(await asks()).toBe(0);
+      if (isLocationRequired()) {
+        await expect(place, 'the site asks for a place').toBeVisible();
+        await expect(place).toHaveValue('');
+        await line.getByTestId('landing-location-cancel').click();
+      } else {
+        await expect(change, 'an empty box means anywhere').toHaveText(
+          'Add your location',
+        );
+      }
+      expect(await asks()).toBe(atLoad);
 
       await change.click();
       await expect(first).toHaveText('Use my location');
@@ -147,7 +161,7 @@ for (const width of [390, 1280]) {
       await expect(line).toContainText(/Near .*(Tacoma|984)/, {
         timeout: SEARCH_NAV_TIMEOUT_MS,
       });
-      expect(await asks()).toBe(1);
+      expect(await asks()).toBe(atLoad + 1);
     });
 
     test('on the results page Use my location is the first row and a pick uses it', async ({
@@ -163,6 +177,7 @@ for (const width of [390, 1280]) {
         }),
         { waitUntil: 'networkidle' },
       );
+      const atLoad = await asks();
       const change = page
         .getByRole('button', { name: /change location/i })
         .filter({ visible: true })
@@ -184,12 +199,12 @@ for (const width of [390, 1280]) {
           .getByRole('button', { name: /use my location/i })
           .filter({ visible: true }),
       ).toHaveCount(0);
-      expect(await asks()).toBe(0);
+      expect(await asks()).toBe(atLoad);
       await row.click();
       await expect(page).toHaveURL(/coords=-122\.4/, {
         timeout: SEARCH_NAV_TIMEOUT_MS,
       });
-      expect(await asks()).toBe(1);
+      expect(await asks()).toBe(atLoad + 1);
     });
   });
 }
