@@ -566,3 +566,47 @@ for (const viewport of PIN_VIEWPORTS) {
     });
   });
 }
+
+// A person who reads the small row of answers wants to read each answer whole, so that they know what they pick.
+for (const width of [390, 1280]) {
+  test(`at ${width} no answer in the small question row is cut off at the right`, async ({
+    page,
+  }) => {
+    test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(searchUrl('i feel hopeless'), {
+      waitUntil: 'domcontentloaded',
+    });
+    await page
+      .getByRole('button', { name: 'Yes', exact: true })
+      .first()
+      .click({ timeout: SEARCH_NAV_TIMEOUT_MS });
+    const question = page
+      .getByTestId('search-refine-question')
+      .filter({ visible: true });
+    await expect(question).toHaveAttribute('data-question', /^area:/, {
+      timeout: SEARCH_NAV_TIMEOUT_MS,
+    });
+    await expect(question.getByTestId('refine-toggle')).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+    await expect
+      .poll(
+        () =>
+          question.getByRole('group').evaluate((row) => {
+            const edge = row.getBoundingClientRect().right;
+            return [
+              ...row.querySelectorAll<HTMLElement>(
+                '[data-testid="option-card"]',
+              ),
+            ]
+              .filter((card) => !card.inert)
+              .filter((card) => card.getBoundingClientRect().right > edge + 1)
+              .map((card) => card.innerText);
+          }),
+        { message: 'answers cut off at the right' },
+      )
+      .toEqual([]);
+  });
+}
