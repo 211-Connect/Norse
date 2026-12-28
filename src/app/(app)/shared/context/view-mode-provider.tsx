@@ -17,15 +17,20 @@ export const ViewModeContext = createContext<ViewMode>('simple');
 
 export const useViewMode = () => useContext(ViewModeContext);
 
-export function ViewModeProvider({ children }: { children: ReactNode }) {
+export function useSignedIn() {
   const { data: session } = useSession();
+  return Boolean(session && !session.error);
+}
+
+export function ViewModeProvider({ children }: { children: ReactNode }) {
+  const signedIn = useSignedIn();
   const { featureFlags } = useAppConfig();
   const { isDesktop } = useAtomValue(deviceAtom);
   const wide = useMeasuredBreakpoint(EXPERT_VIEW_MIN_WIDTH);
   const computer = wide ?? isDesktop;
   const mode = resolveViewMode({
     clientEnabled: Boolean(featureFlags?.enableExpertView),
-    signedIn: Boolean(session && !session.error),
+    signedIn,
     computer,
   });
   return (

@@ -24,10 +24,12 @@ export function CategoriesComponent({
   resource,
   grouped = false,
   clampRows = false,
+  oneRow = false,
 }: {
   resource: Pick<Resource, 'categories'>;
   grouped?: boolean;
   clampRows?: boolean;
+  oneRow?: boolean;
 }) {
   const { t } = useTranslation('page-resource');
   const appConfig = useAppConfig();
@@ -88,7 +90,8 @@ export function CategoriesComponent({
         ref={chipsRef}
         className={cn(
           'flex flex-wrap gap-1',
-          clipped && 'max-h-14 overflow-hidden',
+          clipped && 'overflow-hidden',
+          clipped && (oneRow ? 'max-h-6' : 'max-h-14'),
         )}
       >
         {list.shown.map((el: Taxonomy) => {
