@@ -1,7 +1,6 @@
 import { v7 as uuidv7 } from 'uuid';
 
 import type { BrowserEventInput } from '@/lib/analytics-events/browser-events';
-import { isSessionId } from '@/lib/analytics-events/session-id';
 
 /** The browser's id for `visit_link` (ISS-3178), kept across sessions. */
 export const VISITOR_ID_KEY = 'analytics-visitor-id';
@@ -14,7 +13,7 @@ const UUID =
 type KeyValueStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
 /**
- * The `visit_link` to send for this session, or `null` when it was sent already, the session is unknown,
+ * The `visit_link` to send for this session, or `null` when it was sent already, there is no session,
  * or storage is unavailable (a blocked or full `localStorage`: then no id could be kept, and a new one
  * each time would count one browser many times). Makes the `visitorId` (UUIDv7) when the browser has none
  * or an unreadable one, and marks the session as linked. Never throws.
@@ -24,7 +23,7 @@ export function visitLinkFor(
   storage: KeyValueStorage | null,
   makeId: () => string = uuidv7,
 ): Extract<BrowserEventInput, { event: 'visit_link' }> | null {
-  if (!storage || !isSessionId(sessionId)) return null;
+  if (!storage || !sessionId) return null;
   try {
     if (storage.getItem(LINKED_SESSION_KEY) === sessionId) return null;
     const kept = storage.getItem(VISITOR_ID_KEY);
