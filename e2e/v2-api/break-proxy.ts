@@ -443,6 +443,13 @@ export const BREAKS: Break[] = [
     check: TOWN,
     assertion: 'town results in the top 3 cards',
     place: 'Colville',
+    given: when(
+      (url) => param(url, 'query') === 'food in Colville',
+      (hits) => {
+        for (const hit of hits)
+          hit.address = { ...hit.address, city: 'Colville' };
+      },
+    ),
     apply: when(
       (url) => param(url, 'query') === 'food in Colville',
       (hits) => {
