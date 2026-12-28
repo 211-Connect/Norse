@@ -5,6 +5,7 @@ import { getCurrentTenant } from './fixtures/tenants';
 import {
   expect,
   getCanonicalHref,
+  isSiteNoindex,
   isV2SearchEnabled,
   publicSiteUrl,
   test,
@@ -115,6 +116,8 @@ test.describe('Search page titles and canonicals', () => {
   });
 
   // A ZIP: no landing page is for one, so the search names itself.
+  // The site owner wants search engines to list one clean address per topic and
+  // ZIP, or nothing at all when the site is set to stay out of search engines.
   for (const locale of ['en', 'es'] as const) {
     test(`the canonical keeps only the codes and the region (${locale})`, async ({
       page,
@@ -128,6 +131,15 @@ test.describe('Search page titles and canonicals', () => {
         gclid: 'e2e',
       };
       const link = page.locator('link[rel="canonical"]');
+      if (isSiteNoindex()) {
+        await openSearch(page, search, locale);
+        await expectSafeTexts(page);
+        await expect(
+          page.locator('meta[name="robots"]').first(),
+        ).toHaveAttribute('content', /noindex/);
+        await expect(link).toHaveCount(0);
+        return;
+      }
       // v1 has no canonical while the ZIP's name is missing.
       await onceNamesAreCached(async () => {
         await openSearch(page, search, locale);
