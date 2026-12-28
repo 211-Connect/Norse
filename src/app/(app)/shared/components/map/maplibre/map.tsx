@@ -474,6 +474,7 @@ export function Map({
   const [fittedArea, setFittedArea] = useState<ServiceAreaGeoJSON | null>(null);
   const isAreaVeilShown =
     awaitSearchArea || Boolean(searchArea && fittedArea !== searchArea);
+  const isVeilShown = isAreaVeilShown || isHidden || isRefreshing;
 
   const locationBubble = useLocationBubble(
     mapLibreMap,
@@ -1500,11 +1501,13 @@ export function Map({
               fades in late, so an outline from the cache never flashes it. */}
           <div
             data-testid="map-area-loading"
-            data-shown={isAreaVeilShown}
-            aria-hidden={!isAreaVeilShown}
+            data-shown={isVeilShown}
+            aria-hidden={!isVeilShown}
             className={cn(
-              'pointer-events-none absolute inset-0 flex items-center justify-center rounded-[inherit] bg-black/45 transition-opacity duration-200',
-              isAreaVeilShown ? 'opacity-100 delay-150' : 'opacity-0',
+              'pointer-events-none absolute inset-0 flex items-center justify-center rounded-[inherit] bg-black/45 transition-opacity duration-200 print:hidden',
+              isVeilShown
+                ? 'opacity-100 delay-150 starting:opacity-0'
+                : 'opacity-0',
             )}
           >
             <span
@@ -1512,23 +1515,12 @@ export function Map({
               className="flex flex-col items-center gap-3 text-lg font-medium text-white drop-shadow"
             >
               <Loader2 aria-hidden className="size-10 animate-spin" />
-              {isAreaVeilShown &&
-                t('map.loading_area', { defaultValue: 'Loading area…' })}
-            </span>
-          </div>
-          <div
-            data-testid="map-results-loading"
-            data-shown={isRefreshing}
-            aria-hidden={!isRefreshing}
-            className={cn(
-              'bg-card/95 text-card-foreground pointer-events-none absolute top-2 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full border px-3 py-1 text-sm font-medium shadow-sm transition-opacity duration-200 print:hidden',
-              isRefreshing ? 'opacity-100 delay-150' : 'opacity-0',
-            )}
-          >
-            <Loader2 aria-hidden className="size-4 animate-spin" />
-            <span role="status">
-              {isRefreshing &&
-                t('map.loading_results', { defaultValue: 'Updating map…' })}
+              {isVeilShown &&
+                (isAreaVeilShown
+                  ? t('map.loading_area', { defaultValue: 'Loading area…' })
+                  : t('map.loading_results', {
+                      defaultValue: 'Updating map…',
+                    }))}
             </span>
           </div>
           <div
