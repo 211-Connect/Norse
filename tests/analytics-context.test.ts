@@ -11,6 +11,8 @@ import {
   SURFACE_REQUEST_HEADER,
   UTM_SOURCE_REQUEST_HEADER,
   UTM_SOURCE_MAX_LENGTH,
+  WIDGET_ID_MAX_LENGTH,
+  WIDGET_ID_REQUEST_HEADER,
   analyticsRequestContextOf,
   botVerdictOf,
   decodeHeaderValue,
@@ -20,10 +22,22 @@ import {
   setAnalyticsContextRequestHeaders,
   surfaceOf,
   utmSourceOf,
+  widgetIdOf,
 } from '../src/lib/analytics-context/context';
 import type { ArcjetProtectResult } from '../src/lib/arcjet';
 
 const params = (search: string) => new URLSearchParams(search);
+
+describe('widgetIdOf', () => {
+  test('trimmed; nothing when missing, empty or too long', () => {
+    const longest = 'w'.repeat(WIDGET_ID_MAX_LENGTH);
+    assert.equal(widgetIdOf(params('?widgetId=%20w-1%20')), 'w-1');
+    assert.equal(widgetIdOf(params(`?widgetId=${longest}`)), longest);
+    assert.equal(widgetIdOf(params(`?widgetId=${longest}w`)), undefined);
+    assert.equal(widgetIdOf(params('?widgetId=%20')), undefined);
+    assert.equal(widgetIdOf(params('?query=food')), undefined);
+  });
+});
 
 describe('surfaceOf', () => {
   test('widget only with a non-empty widgetId', () => {
@@ -120,6 +134,7 @@ describe('proxy headers', () => {
       { referer: 'https://tenant-site.example/help' },
     );
     assert.equal(forwarded(SURFACE_REQUEST_HEADER), 'widget');
+    assert.equal(forwarded(WIDGET_ID_REQUEST_HEADER), 'w1');
     assert.equal(forwarded(UTM_SOURCE_REQUEST_HEADER), 'yakima-health');
     assert.equal(
       forwarded(REFERRER_HOST_REQUEST_HEADER),
@@ -130,11 +145,13 @@ describe('proxy headers', () => {
   test('client-sent values are replaced or removed', () => {
     const { forwarded } = forward('/search?query=food', {
       [SURFACE_REQUEST_HEADER]: 'widget',
+      [WIDGET_ID_REQUEST_HEADER]: 'forged',
       [UTM_SOURCE_REQUEST_HEADER]: 'forged',
       [REFERRER_HOST_REQUEST_HEADER]: 'forged.example',
       referer: 'https://wa211.org/',
     });
     assert.equal(forwarded(SURFACE_REQUEST_HEADER), 'website');
+    assert.equal(forwarded(WIDGET_ID_REQUEST_HEADER), null);
     assert.equal(forwarded(UTM_SOURCE_REQUEST_HEADER), null);
     assert.equal(forwarded(REFERRER_HOST_REQUEST_HEADER), null);
   });
@@ -157,6 +174,18 @@ describe('proxy headers', () => {
     }
   });
 
+  test('widgetId is forwarded percent-encoded and read back as the original', () => {
+    const { request } = forward('/search?widgetId=caf%C3%A9%201');
+    assert.equal(
+      request.headers.get(WIDGET_ID_REQUEST_HEADER),
+      'caf%C3%A9%201',
+    );
+    assert.equal(
+      readAnalyticsRequestContext(request.headers).widgetId,
+      'café 1',
+    );
+  });
+
   test('an invalid encoding reads back as no utm_source', () => {
     assert.equal(decodeHeaderValue('50%off'), undefined);
     assert.equal(decodeHeaderValue(''), undefined);
@@ -170,6 +199,7 @@ describe('proxy headers', () => {
     });
     assert.deepEqual(readAnalyticsRequestContext(request.headers), {
       surface: 'website',
+      widgetId: undefined,
       utmSource: 'sms',
       referrerHost: 't.co',
     });
