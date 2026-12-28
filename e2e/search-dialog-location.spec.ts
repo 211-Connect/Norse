@@ -436,6 +436,8 @@ test.describe('Search dialog location: navigation params + Enter-while-pending',
   });
 });
 
+// A person who opened the search popup presses Back to leave the popup, and
+// wants to stay on the page without extra Back steps afterwards.
 for (const viewport of [
   { width: 1280, height: 900 },
   { width: 390, height: 844 },
@@ -463,7 +465,7 @@ for (const viewport of [
       await openDialogFromSearchTrigger(page);
       await page.locator('#search-input').fill('food pantry');
       await page.locator('#search-input').press('Enter');
-      await page.waitForURL(/\/(search|find)\?/, {
+      await page.waitForURL(/\/(search|find)\/?\?/, {
         timeout: SEARCH_NAV_TIMEOUT_MS,
       });
       await page.goBack();
