@@ -32,6 +32,11 @@ export function emergencyLineHotlines(
   return out;
 }
 
+export const withCommunityLine = (lines: Hotline[]): Hotline[] =>
+  lines.some((line) => dialDigits(line.number) === '211')
+    ? lines
+    : [...lines, { label: '211', number: '211' }];
+
 export const labelNamesNumber = ({ label, number }: Hotline): boolean =>
   label.includes(number);
 
@@ -57,6 +62,12 @@ const HELP: Record<string, HelpText> = {
     text: '988: call or text if you feel unsafe or in emotional crisis.',
     shortKey: 'v2_hotline_short_988',
     short: 'Emotional crisis',
+  },
+  '211': {
+    key: 'v2_hotline_help_211',
+    text: '211: call center for local help and services.',
+    shortKey: 'v2_hotline_short_211',
+    short: 'Call center',
   },
 };
 

@@ -10,7 +10,11 @@ import {
   encodeHeaderValue,
   readAnalyticsRequestContext,
 } from './context';
-import { USER_COORDS_COOKIE, userCoordsFromCookie } from './user-coords';
+import {
+  USER_COORDS_COOKIE,
+  userCoordinatesFromCookie,
+  userCoordsFromCookie,
+} from './user-coords';
 
 /** Norse-API headers this module sets (docs/analytics-context-headers.md). */
 export type AnalyticsContextHeaders = Partial<
@@ -33,6 +37,8 @@ export type AnalyticsVisitorContext = {
   utmSource?: string;
   referrerHost?: string;
   botVerdict?: BotVerdictHeader;
+  /** The `user-coords` cookie as `[longitude, latitude]`, for the cache-hit event only (never a header here). */
+  userCoordinates?: [number, number];
 };
 
 /**
@@ -55,6 +61,9 @@ export async function analyticsVisitorContext(
 
   const context = readAnalyticsRequestContext(requestHeaders);
   const sessionId = cookieList.get(SESSION_ID)?.value;
+  const userCoordinates = userCoordinatesFromCookie(
+    cookieList.get(USER_COORDS_COOKIE)?.value,
+  );
   const botVerdict = requestBotVerdict();
   const websiteId = await umamiWebsiteIdFor(tenantId, locale);
 
@@ -65,6 +74,7 @@ export async function analyticsVisitorContext(
     ...(context.utmSource && { utmSource: context.utmSource }),
     ...(context.referrerHost && { referrerHost: context.referrerHost }),
     ...(botVerdict && { botVerdict }),
+    ...(userCoordinates && { userCoordinates }),
   };
 }
 

@@ -12,6 +12,8 @@ import {
   AnalyticsTools,
   trackEvent,
 } from '@/app/(app)/shared/lib/analytics';
+import { trackBrowserEvent } from '@/app/(app)/shared/lib/browser-events';
+import { browserTitle } from '@/lib/analytics-events/browser-events';
 
 type Direction = 'col' | 'row';
 
@@ -78,15 +80,19 @@ export default function Alert({ itemsDirection }: AlertProps) {
                     className={cn(buttonVariants({ variant }))}
                     href={alert.url}
                     target={alert.target}
-                    onClick={() =>
+                    onClick={() => {
                       trackEvent(
                         AnalyticsEvent.AlertClick,
                         AnalyticsTools.Umami,
                         {
                           alertTitle: alert.text ?? '',
                         },
-                      )
-                    }
+                      );
+                      trackBrowserEvent({
+                        event: 'alert_click',
+                        title: browserTitle(alert.text),
+                      });
+                    }}
                   >
                     {alert.buttonText}
                   </LocalizedLink>

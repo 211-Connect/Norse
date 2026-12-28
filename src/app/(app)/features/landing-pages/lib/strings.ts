@@ -45,10 +45,19 @@ const PAGE_FALLBACK: LandingPageStrings = {
   dismiss: 'Close',
 };
 
+/** Titles and descriptions of `/search` pages (docs/seo.md, "Search pages"). */
+const SEARCH_FALLBACK = {
+  topicDescription:
+    'Find {topic}: addresses, hours and how to get help, from {name}.',
+  results: 'Search results',
+  resultsInPlace: 'Search results in {location}',
+};
+
 type LandingStrings = {
   region?: Partial<RegionStrings>;
   defaults?: CopyTexts;
   page?: Partial<LandingPageStrings>;
+  search?: Partial<typeof SEARCH_FALLBACK>;
 };
 
 async function readStrings(locale: string): Promise<LandingStrings> {
@@ -89,5 +98,17 @@ export async function loadLandingStrings(locale: string) {
       if (value) page[key as keyof LandingPageStrings] = value;
     }
   }
-  return { region, defaults, page };
+  const search = {
+    topicInPlace: defaults.title || '{topic} in {location}',
+    topicInPlaceDescription:
+      defaults.description || SEARCH_FALLBACK.topicDescription,
+    ...SEARCH_FALLBACK,
+  };
+  for (const source of [fallback.search, own.search]) {
+    for (const [key, value] of Object.entries(source ?? {})) {
+      if (value)
+        search[key as keyof typeof SEARCH_FALLBACK] = fromI18nTags(value);
+    }
+  }
+  return { region, defaults, page, search };
 }

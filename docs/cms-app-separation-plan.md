@@ -70,7 +70,7 @@ image. The `app` and `cms` targets build with `NORSE_BUILD` set, which
 | Target | Deleted before `next build`                                                              |
 | ------ | ---------------------------------------------------------------------------------------- |
 | `app`  | `src/app/(payload)` (admin, Payload REST, CMS internal API), `src/pages` (PDF render)    |
-| `cms`  | `src/app/(app)/[locale]` (public pages), the app's own `/api/auth`, `cms-admin-redirect`, `share`, `resource-titles`, `search-config`, `webhook` |
+| `cms`  | `src/app/(app)/[locale]` (public pages), the app's own `/api/auth`, `cms-admin-redirect`, `share`, `region-area`, `resource-titles`, `search-config`, `webhook` |
 
 Every in-process Payload path in the bridge (and in `/api/healthz`) is a
 dynamic `import()` inside `if (process.env.NORSE_BUILD !== 'app')`, so the

@@ -17,8 +17,10 @@ import {
 import { Resource } from '@/types/resource';
 
 import { Datum } from '../datum';
+import { useListingAnalytics } from '@/app/(app)/shared/context/listing-analytics-context';
 
 export function ContactsComponent({ resource }: { resource: Resource }) {
+  const { click: trackListingClick } = useListingAnalytics();
   const { t } = useTranslation('page-resource');
 
   const sortedContacts = useMemo(() => {
@@ -59,11 +61,12 @@ export function ContactsComponent({ resource }: { resource: Resource }) {
                 icon={Send}
                 description={contact.email}
                 url={`mailto:${contact.email}`}
-                onClick={() =>
+                onClick={() => {
                   trackEvent(AnalyticsEvent.EmailClick, AnalyticsTools.Matomo, {
                     resourceId: resource.id,
-                  })
-                }
+                  });
+                  trackListingClick('email_click', resource.id);
+                }}
                 shouldParseHtml={false}
                 withPadding={false}
                 size="sm"
@@ -88,6 +91,7 @@ export function ContactsComponent({ resource }: { resource: Resource }) {
                         AnalyticsTools.UmamiAndMatomo,
                         { resourceId },
                       );
+                      trackListingClick('phone_click', resourceId);
                     }}
                     urlTarget="_self"
                     shouldParseHtml={false}

@@ -17,6 +17,7 @@ import { ResourceIdsInternal } from './generated/ResourceIdsInternal';
 import { Search } from './generated/Search';
 import { ShortUrl } from './generated/ShortUrl';
 import { Suggestion } from './generated/Suggestion';
+import { Taxonomy } from './generated/Taxonomy';
 import { TaxonomyScorecard } from './generated/TaxonomyScorecard';
 
 const baseArgs = {
@@ -87,3 +88,5 @@ export const resourceIdsInternalApiClient = new ResourceIdsInternal(
 );
 
 export const suggestionApiClient = new Suggestion(clientArgs('suggestion'));
+
+export const taxonomyApiClient = new Taxonomy(clientArgs('taxonomy'));

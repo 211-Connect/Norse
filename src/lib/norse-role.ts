@@ -60,6 +60,7 @@ const APP_API_PREFIXES = [
   '/api/dev-access',
   '/api/locale',
   '/api/share',
+  '/api/region-area',
   '/api/resource-titles',
   '/api/search-config',
   '/api/search-pins',

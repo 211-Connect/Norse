@@ -28,6 +28,7 @@ export interface DatumProps {
   shouldParseHtml?: boolean;
   withPadding?: boolean;
   className?: string;
+  descriptionClassName?: string;
   onClick?: (e: React.MouseEvent<HTMLElement, MouseEvent>) => void;
 }
 
@@ -50,6 +51,7 @@ export function Datum({
   shouldParseHtml = true,
   withPadding = true,
   className,
+  descriptionClassName,
   onClick,
 }: DatumProps) {
   const generatedId = id ?? title?.replace(/\s+/g, '-').toLowerCase();
@@ -101,7 +103,7 @@ export function Datum({
             urlTarget={urlTarget}
             as={descriptionAs}
             aria-label={urlAriaLabel ?? undefined}
-            className="whitespace-pre-line"
+            className={cn('whitespace-pre-line', descriptionClassName)}
           >
             {parsedDescription}
           </Typography>
@@ -149,7 +151,7 @@ export function Datum({
             urlTarget={urlTarget}
             as={descriptionAs}
             aria-label={urlAriaLabel ?? undefined}
-            className="whitespace-pre-line"
+            className={cn('whitespace-pre-line', descriptionClassName)}
           >
             {parsedDescription}
           </Typography>

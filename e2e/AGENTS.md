@@ -44,7 +44,7 @@ Scope: `e2e/**`. Read this before adding or editing Playwright specs or helpers.
 
 The full suite (`search-taxonomy`, `translations`, `search-geocode`, `area-search`,
 `favorites`, `accessibility`, `ai-classification`, `resource-direct-link`,
-`organization`, `mboa-qa-checklist`, `map-pins`, `landing-pages`, `guides`, `dev-access-gate`, `cms`, then `arcjet-protection`) runs against the 7 tenants' dev hosts in CI — see
+`organization`, `mboa-qa-checklist`, `map-pins`, `landing-pages`, `search-page-seo`, `guides`, `dev-access-gate`, `cms`, then `arcjet-protection`) runs against the 7 tenants' dev hosts in CI — see
 `.github/workflows/e2e-tests.yaml` for the matrix (tenant + environment only).
 Pushes to `main` run dev only. Production runs are ad hoc: start the workflow
 by hand (Actions → Run E2E Test → `environment: prod`, optionally one
@@ -182,6 +182,13 @@ host. Keep it in step with `ARCJET_ENFORCED_HOSTS` on the DO apps.
   `map-site-popup` (with `map-site-popup-resource` links) and `map-popup` (with
   its `map-popup-resource` button).
 
+- `search-page-seo.spec.ts` (project `search-page-seo`) covers what a
+  `/search` page tells search engines ([docs/seo.md](/docs/seo.md), "Search
+  pages") on every tenant: spam in `query_label`, `location` or the query text
+  reaches no title, description or H1, and the canonical keeps only the codes
+  and the region (a ZIP, which no landing page is for). Searches that equal a
+  landing page are in `landing-pages.spec.ts`, which runs only where
+  `tenant.landingPages[env]` is set.
 - `guides.spec.ts` (project `guides`) covers printable guides
   ([docs/guides.md](/docs/guides.md)): a guide made and downloaded as a PDF
   for the dialog's first area, a share link opening on its area and closing
@@ -304,7 +311,8 @@ once the access token expires, so the test waits out the realm's access
 token lifespan (`SESSION_EXPIRY_*` and `ACCESS_TOKEN_EXPIRY_MARGIN_MS` in
 `timeouts.ts`; it skips past `SESSION_EXPIRY_MAX_WAIT_MS`). It then opens
 the list's address and its share link and expects the list, not the
-sign-in page. The third test deletes the list.
+sign-in page. It skips where the tenant fixture sets `cannotEndSignIn` (WA:
+the browser holds no Keycloak SSO cookie). The third test deletes the list.
 
 ## MBOA QA checklist (`mboa-qa-checklist*.spec.ts`)
 
@@ -417,3 +425,49 @@ only, never production**, so customers never see test-account activity.
   fixture.
 - All `E2E_*_TIMEOUT_MS` env vars in `timeouts.ts` are overridable per-run —
   use them to debug flakiness on a slow environment before assuming a bug.
+
+## v2 search API tests
+
+`search-v2-api.spec.ts` (project `v2-api`) calls `/api/v2-search` on the dev
+sites whose `version2Enabled.dev` is on (`v2ApiSitesOn` in `fixtures/tenants.ts`). No browser. It runs
+in the `Run E2E Test` workflow: each cell checks only its own site
+(`E2E_TENANT_KEY`), and v1 sites and prod cells have no v2 API tests. Without
+`E2E_TENANT_KEY` it checks every listed site. A listed site that answers 404 or
+an empty body fails; nothing skips.
+Every request carries the bypass header (`siteFetch`, see "Arcjet bot
+protection"), so a local run against dev needs `ARCJET_E2E_BYPASS_TOKEN` or
+`E2E_DEV_ACCESS_GATE=0`.
+Each site lists its places (towns, ZIPs, areas, points, far pairs); a check runs
+once per place, and a site runs its checks one at a time (a check may send a few
+searches at once). The first place of each
+list must pass on dev, because the alarm run uses it. Distances come from each
+result's own map point, and town and area outlines from `/api/region-area`.
+
+Each site also lists `typed` places (a ZIP and a town, alone and with a need),
+`misspelled` towns and `notPlaces` (words that must not set an area). A break
+may set `given`: the reply a fixed product would send, so that a check that is
+a known failure today still shows that it can pass and fail.
+
+A test that is red because of the product is listed with its reason in
+`v2-api/known-failures.ts` with the assertion it breaks, and marked `test.fail`.
+It turns red when the product is fixed (then remove the entry) and when it fails
+any other way, such as a 404. A known failure counts only when a control
+search (`food`, no place) still returns results, so an outage turns it red.
+Never loosen or skip a check.
+
+Two dev index copies can order equal results differently, and a new pair of
+coordinates can move a search to the other copy. So a check that compares two
+searches uses many points and allows 2 of the top 10 to differ
+(`SAME_RESULTS`). A point that changes 2 results or fewer in only some town
+searches is inside that noise: the town-versus-point check cannot see it.
+
+`search-v2-api-alarm.spec.ts` (project `v2-api-alarm`) runs the same checks
+through a local proxy that breaks one thing at a time, and proves that a check
+fails at the intended assertion. No workflow runs it; run it by hand
+after you change a check. Every check needs a break in `v2-api/break-proxy.ts`:
+the test `every v2 check has a break` in the `v2-api` project fails otherwise.
+
+```bash
+E2E_TENANT_KEY=WA npx playwright test --project=v2-api
+npx playwright test --project=v2-api-alarm
+```

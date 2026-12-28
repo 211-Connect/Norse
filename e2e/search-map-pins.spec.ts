@@ -71,10 +71,10 @@ test.describe('Search map: every result', () => {
         .toBeGreaterThan(listed);
     });
 
-    await test.step('4. No counts on the whole-directory view', async () => {
+    await test.step('4. No v1 counts on the whole-directory view', async () => {
       // A one-county directory (SCC) fits at city level, where counts belong.
       const zoom = await getSearchMapNumber(page, 'data-zoom');
-      if (zoom >= getCountsMinZoom()) return;
+      if (isV2SearchEnabled() || zoom >= getCountsMinZoom()) return;
       await expect(getSearchMap(page)).toHaveAttribute(
         'data-shown-counts',
         '0',

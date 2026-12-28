@@ -1,17 +1,29 @@
 'use server';
 
-import { getPayloadSingleton } from '@/payload/getPayloadSingleton';
+import { getSignedInPayload } from '@/payload/utilities/getSignedInPayload';
 
+/**
+ * English topic and suggestion names by row id, shown next to the translated
+ * fields. A Server Action, so callable by any client: empty without a
+ * signed-in Payload user, and read with that user's access rules.
+ */
 export async function getEnglishData(
   resourceDirectoryId: string,
 ): Promise<Record<string, string>> {
-  const payload = await getPayloadSingleton();
+  const signedIn = await getSignedInPayload();
+  if (!signedIn) return {};
+  const { payload, user } = signedIn;
 
   const resourceDirectory = await payload.findByID({
     collection: 'resource-directories',
     id: resourceDirectoryId,
     locale: 'en',
-    depth: 2,
+    depth: 0,
+    select: { topics: true, suggestions: true },
+    overrideAccess: false,
+    // `null` instead of an error for a document this user may not read.
+    disableErrors: true,
+    user,
   });
 
   if (!resourceDirectory) {

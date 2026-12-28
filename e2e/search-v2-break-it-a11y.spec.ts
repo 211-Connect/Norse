@@ -1,5 +1,5 @@
 import { baseURL } from '../playwright.config';
-import { expect, LOCALE, test } from './helpers';
+import { expect, isV2SearchEnabled, LOCALE, test } from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 const PLACE = 'location=Seattle&coords=-122.3321,47.6062';
@@ -38,6 +38,110 @@ for (const viewport of [
       }
       await expect(exit).toBeFocused();
       await expect(exit).toBeInViewport({ ratio: 1 });
+    });
+
+    test('results without a place: the place inputs have distinct ids and a label each', async ({
+      page,
+    }) => {
+      test.skip(!isV2SearchEnabled(), 'v2 search is off on this site');
+      await page.goto(url('search?query=housing'));
+      await expect(page.getByTestId('results-place-step')).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      if (page.viewportSize()!.width >= 768) {
+        await page
+          .getByRole('button', { name: /Add your location|Change location/ })
+          .first()
+          .click();
+        await expect(page.getByTestId('search-serving-sentence')).toBeVisible();
+      }
+      const fields = () =>
+        page.evaluate(() => {
+          const inputs = [
+            ...document.querySelectorAll<HTMLInputElement>(
+              'input[type="text"], input:not([type])',
+            ),
+          ].filter((el) => el.id && el.getBoundingClientRect().width > 0);
+          const ids = inputs.map((el) => el.id);
+          return {
+            count: inputs.length,
+            duplicates: ids.filter((id, i) => ids.indexOf(id) !== i),
+            unlabelled: inputs
+              .filter((el) => !el.labels?.length && !el.ariaLabel)
+              .map((el) => el.id),
+          };
+        });
+      await expect.poll(async () => (await fields()).count).toBeGreaterThan(0);
+      expect(await fields()).toMatchObject({ duplicates: [], unlabelled: [] });
+    });
+
+    test('home: the alert banner text and button pass text contrast', async ({
+      page,
+    }) => {
+      await page.goto(url(''));
+      const banner = page.getByRole('alert').first();
+      test.skip(
+        !(await banner
+          .waitFor({ timeout: SEARCH_NAV_TIMEOUT_MS })
+          .then(() => true)
+          .catch(() => false)),
+        'this site shows no alert banner on its home page',
+      );
+      const ratios = await page.evaluate(() => {
+        const pixel = document.createElement('canvas').getContext('2d', {
+          willReadFrequently: true,
+        })!;
+        const channels = (css: string) => {
+          pixel.clearRect(0, 0, 1, 1);
+          pixel.fillStyle = css;
+          pixel.fillRect(0, 0, 1, 1);
+          const [r, g, b, a] = pixel.getImageData(0, 0, 1, 1).data;
+          return { r, g, b, a: a / 255 };
+        };
+        const luminance = ({
+          r,
+          g,
+          b,
+        }: {
+          r: number;
+          g: number;
+          b: number;
+        }) => {
+          const [lr, lg, lb] = [r, g, b].map((value) => {
+            const unit = value / 255;
+            return unit <= 0.03928
+              ? unit / 12.92
+              : ((unit + 0.055) / 1.055) ** 2.4;
+          });
+          return 0.2126 * lr + 0.7152 * lg + 0.0722 * lb;
+        };
+        const backgroundOf = (element: Element) => {
+          for (
+            let node: Element | null = element;
+            node;
+            node = node.parentElement
+          ) {
+            const colour = channels(getComputedStyle(node).backgroundColor);
+            if (colour.a > 0.95) return colour;
+          }
+          return channels('#ffffff');
+        };
+        const alert = document.querySelector('[role="alert"]')!;
+        const texts = [...alert.querySelectorAll('p, a')].filter((element) =>
+          element.textContent?.trim(),
+        );
+        return texts.map((element) => {
+          const front = luminance(channels(getComputedStyle(element).color));
+          const back = luminance(backgroundOf(element));
+          const ratio =
+            (Math.max(front, back) + 0.05) / (Math.min(front, back) + 0.05);
+          return { text: element.textContent!.trim(), ratio };
+        });
+      });
+      expect(ratios.length, 'banner texts found').toBeGreaterThan(0);
+      for (const { text, ratio } of ratios) {
+        expect(ratio, `contrast of "${text}"`).toBeGreaterThanOrEqual(4.5);
+      }
     });
 
     test('topic links are at least 24px high', async ({ page }) => {

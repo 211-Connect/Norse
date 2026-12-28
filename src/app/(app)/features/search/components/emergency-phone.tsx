@@ -12,10 +12,11 @@ import {
   hotlineText,
   labelNamesNumber,
   translatedHotline,
+  withCommunityLine,
 } from '@/utils/emergency-hotlines';
 
 import { hotlinesOf, type V2Question } from '../v2/v2-contract';
-import { DialButton } from './dial-button';
+import { DialButton, hotlineTone } from './dial-button';
 
 export function EmergencyPhone({
   emergencyQ,
@@ -28,9 +29,9 @@ export function EmergencyPhone({
   const [hovered, setHovered] = useState(false);
   const panelId = useId();
   const root = useRef<HTMLDivElement>(null);
-  const lines = emergencyLineHotlines(tenant, hotlinesOf(emergencyQ)).map(
-    (line) => translatedHotline(line, t),
-  );
+  const lines = withCommunityLine(
+    emergencyLineHotlines(tenant, hotlinesOf(emergencyQ)),
+  ).map((line) => translatedHotline(line, t));
 
   useEffect(() => {
     if (!open) return;
@@ -82,7 +83,7 @@ export function EmergencyPhone({
         data-testid="always-on-911"
         className="bg-card absolute top-full right-0 z-40 mt-1 flex w-72 max-w-[calc(100vw-1.5rem)] flex-col gap-2 rounded-md border border-red-700 p-2 shadow-md"
       >
-        {lines.map((line, i) => {
+        {lines.map((line) => {
           const help = hotlineHelp(line);
           return (
             <div key={line.number} className="flex flex-col gap-0.5">
@@ -100,11 +101,7 @@ export function EmergencyPhone({
                 }
                 track="line"
                 testId={`always-on-${line.number}-link`}
-                className={`inline-flex min-h-11 items-center gap-2 rounded-md border px-3 text-sm font-semibold no-underline focus-visible:ring-2 focus-visible:outline-none ${
-                  i === 0
-                    ? 'border-red-700 bg-red-50 text-red-700 focus-visible:ring-red-700'
-                    : 'border-control-border text-foreground focus-visible:ring-primary bg-white'
-                }`}
+                className={`inline-flex min-h-11 items-center gap-2 rounded-md border px-3 text-sm font-semibold no-underline focus-visible:ring-2 focus-visible:outline-none ${hotlineTone(line.number)}`}
               >
                 <Phone className="size-4 shrink-0" aria-hidden="true" />
                 {hotlineText(line)}

@@ -22,5 +22,10 @@
     "states": "Matanitu",
     "lowResults": "Keitou sega ni kunea rawa na {{topic}} ena {{place}}, o koya gona keitou sa vakaraitaka tiko na kena isau me baleta na {{area}}.",
     "dismiss": "Sogo"
+  },
+  "search": {
+    "topicDescription": "Vaqara na {{topic}}: itikotiko, auwa kei na sala mo rawata kina na veivuke, mai na {{name}}.",
+    "results": "Na macala ni vakasaqaqara",
+    "resultsInPlace": "Na macala ni vakasaqaqara ena {{location}}"
   }
 }

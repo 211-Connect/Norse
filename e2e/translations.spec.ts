@@ -23,6 +23,7 @@ import {
   openTopicSearch,
   performSearch,
   switchLanguage,
+  waitForFilterPanelInteractive,
   test,
   waitForSearchResultsSettled,
 } from './helpers';
@@ -47,6 +48,8 @@ test.describe('Language Persistence And Results Button', () => {
     );
 
     await searchWithFacets(page);
+    await waitForFilterPanelInteractive(page);
+    await closeFilters(page);
     await applyTestLocationOnSearchPage(page, getCurrentTenant().testLocation);
 
     // Wait for page to fully stabilize after location application
@@ -172,11 +175,7 @@ test.describe('Language Persistence And Results Button', () => {
     await waitForSearchResultsSettled(page);
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 
-    const availableFilters = await countFilterCheckboxes(page);
-    test.skip(
-      availableFilters === 0,
-      'No facet checkboxes on this topic search in this environment.',
-    );
+    await waitForFilterPanelInteractive(page);
 
     const searchBeforeFilter = new URL(page.url()).search;
     await markFirstNEnabledFilters(page, 1);

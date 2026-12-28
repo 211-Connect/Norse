@@ -123,7 +123,9 @@ export function DistanceSelect({
       )}
     >
       {compact && hasLocation && lead && (
-        <span>{t(lead.key, { defaultValue: lead.fallback })}</span>
+        <span className={cn(lead.fallback === ',' && '-ml-1')}>
+          {t(lead.key, { defaultValue: lead.fallback })}
+        </span>
       )}
       <Select
         a11yLabel={
@@ -145,6 +147,7 @@ export function DistanceSelect({
             compact
               ? 'text-primary relative h-auto w-auto justify-start gap-0 border-0 bg-transparent p-0 hover:bg-transparent text-sm font-medium whitespace-nowrap text-left underline shadow-none after:absolute after:inset-x-0 after:-inset-y-3 [&>svg]:hidden'
               : 'h-8 w-31.25',
+            compact && !current && 'text-muted-foreground ml-3 text-xs',
             triggerClassName,
           )}
         >

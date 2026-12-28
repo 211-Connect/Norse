@@ -567,3 +567,18 @@ test('the page groups cards itself only when the API sent no need_tabs', async (
     /: v2 && \(highlighted \|\| !data\?\.need_tabs\)\s*\? needTabsOf\(/,
   );
 });
+
+test('defaultNeedTabOf: the API keeping All results open wins over a single answered area', () => {
+  const tab = (key: string, isDefault: boolean) => ({
+    key,
+    count: 1,
+    areas: [],
+    ids: [],
+    default: isDefault,
+  });
+  const hits = [{ matched_needs: ['N-FOD-01'] }];
+  const open = [tab('all_results', true), tab('N-FOD', false)];
+  const decided = [tab('all_results', false), tab('N-FOD', true)];
+  assert.equal(defaultNeedTabOf(hits, ['N-FOD-01'], open), 'all_results');
+  assert.equal(defaultNeedTabOf(hits, ['N-FOD-01'], decided), 'N-FOD');
+});

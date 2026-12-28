@@ -12,8 +12,6 @@ declare global {
       NEXT_PUBLIC_CUSTOM_BASE_PATH?: string;
 
       // Map environment variables
-      NEXT_PUBLIC_MAPBOX_API_KEY?: string;
-      NEXT_PUBLIC_MAPBOX_STYLE_URL?: string;
       NEXT_PUBLIC_MAPLIBRE_STYLE_URL?: string;
 
       // Keycloak

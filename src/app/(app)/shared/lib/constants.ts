@@ -1,6 +1,4 @@
 export const API_URL = process.env.API_URL;
-export const MAPBOX_API_KEY = process.env.NEXT_PUBLIC_MAPBOX_API_KEY;
-export const MAPBOX_STYLE_URL = process.env.NEXT_PUBLIC_MAPBOX_STYLE_URL;
 export const MAPLIBRE_STYLE_URL = process.env.NEXT_PUBLIC_MAPLIBRE_STYLE_URL;
 
 export const FAVORITES_LIST_ENDPOINT = 'favorite-list';
@@ -39,7 +37,9 @@ export const HEADER_MOBILE_ID = 'app-header-mobile';
 export const MAIN_CONTENT_ID = 'main-content';
 export const SEARCH_DIALOG_ID = 'search-dialog';
 export const SEARCH_INPUT_ID = 'search-input';
+export const CHANGE_PLACE_INPUT_ID = 'landing-location-input';
 export const LOCATION_INPUT_ID = 'location-input';
+export const RESULTS_PLACE_INPUT_ID = 'results-place-input';
 
 export const NEW_TAB_WARNING = ' (opens in a new tab)';
 

@@ -64,6 +64,11 @@ function readLoadedConfig(name: string): string {
   return value;
 }
 
+export function isLocationRequired(): boolean {
+  const flags: FeatureFlags = JSON.parse(readLoadedConfig(FEATURE_FLAGS_ENV));
+  return flags.requireUserLocation === true;
+}
+
 export function siteQueryPlaceholder(): string {
   return readLoadedConfig(QUERY_PLACEHOLDER_ENV);
 }

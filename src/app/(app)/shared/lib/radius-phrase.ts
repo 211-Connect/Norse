@@ -2,46 +2,32 @@ import { isRegionId } from '@/types/areaSearch';
 
 export type RadiusPhrase = { key: string; fallback: string; count?: number };
 
-const REGION_PHRASES = {
-  place: ['within_city', 'within city limits'],
-  county: ['within_county', 'within county lines'],
-  zip: ['within_zip', 'within this ZIP code'],
-  state: ['within_state', 'within the state'],
-} as const;
-
 export function radiusPhrase(
   region: string | null | undefined,
   miles: number,
 ): RadiusPhrase {
-  if (isRegionId(region)) {
-    if (miles > 0) {
-      return {
-        key: 'search.radius_around',
-        fallback: 'within {{count}} miles',
-        count: miles,
-      };
-    }
-    const kind = region!.split(':')[0] as keyof typeof REGION_PHRASES;
-    const [key, fallback] = REGION_PHRASES[kind];
-    return { key: `search.${key}`, fallback };
+  if (miles <= 0) {
+    return { key: 'search.add_radius', fallback: '+ Add a radius' };
   }
-  return miles > 0
+  return isRegionId(region)
     ? {
-        key: 'search.radius_based_within',
-        fallback: 'based within {{count}} miles of it',
+        key: 'search.radius_around',
+        fallback: 'located within {{count}} miles',
         count: miles,
       }
-    : { key: 'search.radius_any_distance', fallback: 'from any distance' };
+    : {
+        key: 'search.radius_based_within',
+        fallback: 'located within {{count}} miles',
+        count: miles,
+      };
 }
 
 export function radiusLead(
   region: string | null | undefined,
   miles: number,
 ): RadiusPhrase | null {
-  if (isRegionId(region) && miles > 0) {
-    return { key: 'search.lead_and_places', fallback: 'and places' };
-  }
-  return isRegionId(region) || miles > 0
-    ? { key: 'search.lead_and', fallback: 'and' }
-    : null;
+  if (miles <= 0) return null;
+  return isRegionId(region)
+    ? { key: 'search.lead_and_places', fallback: 'and places' }
+    : { key: 'search.lead_comma', fallback: ',' };
 }

@@ -1,4 +1,6 @@
 import { baseURL } from '../playwright.config';
+import type { Page } from '@playwright/test';
+
 import { expect, LOCALE, openFilterGroups, test } from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
@@ -336,6 +338,44 @@ for (const viewport of [
         'data-state',
         'unchecked',
       );
+    });
+  });
+}
+
+for (const viewport of [
+  { width: 1280, height: 800 },
+  { width: 390, height: 844 },
+]) {
+  test.describe(`a failing search at ${viewport.width}px`, () => {
+    test.use({ viewport });
+
+    const errorCard = (page: Page) => page.getByTestId('v2-search-error');
+
+    test('the suggestion list closes on Enter so Try again can be clicked', async ({
+      page,
+    }) => {
+      let down = true;
+      await page.route('**/api/v2-search?**', async (route) => {
+        if (down) await route.fulfill({ status: 500, body: '{}' });
+        else await route.continue();
+      });
+      const input = page.getByTestId('search-inline-input');
+      await input.fill('dentist');
+      await expect(page.getByTestId('search-need-suggestions')).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await input.press('Enter');
+      await expect(errorCard(page)).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await expect(page.getByTestId('search-need-suggestions')).toHaveCount(0);
+
+      down = false;
+      await errorCard(page).getByTestId('v2-search-retry').click();
+      await expect(
+        page.getByTestId('resource-link').filter({ visible: true }).first(),
+      ).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      await expect(errorCard(page)).toHaveCount(0);
     });
   });
 }

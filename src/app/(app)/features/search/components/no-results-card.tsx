@@ -2,6 +2,7 @@
 
 import { Phone } from 'lucide-react';
 import Image from 'next/image';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { buttonVariants } from '@/app/(app)/shared/components/ui/button';
@@ -21,7 +22,10 @@ import { useEffectiveSearchParams } from '../context/fixed-search-context';
 import { v2QueryText } from '../utils/v2-query-text';
 import { NoResultsCall } from './no-results-call';
 
-export function NoResultsCard({ text: textOverride }: { text?: string } = {}) {
+export function NoResultsCard({
+  text: textOverride,
+  prompt,
+}: { text?: string; prompt?: ReactNode } = {}) {
   const { t } = useTranslation('page-search');
   const appConfig = useAppConfig();
   const searchParams = useEffectiveSearchParams();
@@ -35,6 +39,7 @@ export function NoResultsCard({ text: textOverride }: { text?: string } = {}) {
 
   return (
     <Card data-testid="no-results-card">
+      {prompt}
       <CardHeader className="text-center">
         <CardTitle>
           {appConfig.search.texts?.noResultsTitle || t('no_results.title')}

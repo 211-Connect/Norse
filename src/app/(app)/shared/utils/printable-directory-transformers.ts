@@ -1,15 +1,18 @@
 import { getPrintableDirectoryLocalizedText } from '@/app/(app)/features/printable-directories/utils/getPrintableDirectoryLocalizedText';
 import {
-  FavoriteListDetailResponseDto,
   ResourceTranslationOpenApiDto,
   type PrintableDirectoryPreviewResponseDto,
-  type PrintableDirectoryPreviewSectionResourceDto,
 } from '@/lib/api/generated/data-contracts';
 
 import { formatAddressForDisplay } from '@/app/(app)/shared/lib/utils';
 import { type ResultType } from '@/app/(app)/shared/store/results';
 import { formatPhoneNumber } from '@/app/(app)/shared/utils/phone';
-import { type Resource } from '@/types/resource';
+import {
+  type ListFavorite,
+  type ListResource,
+  type PrintPreview,
+  type PrintResource,
+} from '@/app/(app)/shared/utils/listResource';
 
 /**
  * Represents a single item in a printable directory
@@ -112,7 +115,7 @@ export function normalizePrintableList(items?: string[] | null): string {
     .join(', ');
 }
 
-function getAddressFromResource(resource: Resource): string {
+function getAddressFromResource(resource: ListResource): string {
   const primaryAddress = resource.addresses?.find(
     (address) => address.rank === 1 && address.type === 'physical',
   );
@@ -136,9 +139,10 @@ const getTranslationStringValue = (
 /**
  * Transforms a favorite list with its items into a printable directory format
  */
-export function favoriteListToPrintableDirectory(
-  favoriteList: FavoriteListDetailResponseDto,
-): PrintableDirectoryData {
+export function favoriteListToPrintableDirectory(favoriteList: {
+  name: string;
+  favorites: ListFavorite[];
+}): PrintableDirectoryData {
   return {
     name: favoriteList.name,
     items:
@@ -189,7 +193,7 @@ export function favoriteListToPrintableDirectory(
  * Transforms resources into a printable directory format
  */
 export function resourcesToPrintableDirectory(
-  resources: Resource[],
+  resources: ListResource[],
   locale: string,
   listName: string,
 ): PrintableDirectoryData {
@@ -263,7 +267,7 @@ export function resultsToPrintableDirectory(
 // not currently expose `transportation`, `accessibility`, `eligibilities` or
 // `requiredDocuments` - these render as empty strings until the API adds them.
 export function previewResourceToItemData(
-  entry: PrintableDirectoryPreviewSectionResourceDto,
+  entry: PrintResource,
 ): PrintableDirectoryItemData {
   const { resource } = entry;
   const translation = resource.translation;
@@ -295,7 +299,7 @@ export function previewResourceToItemData(
  * consumed by `PDFPrintableDirectory` (cover, header/footer, sections).
  */
 export function printableDirectoryPreviewToPdfData(
-  preview: PrintableDirectoryPreviewResponseDto,
+  preview: PrintPreview<PrintableDirectoryPreviewResponseDto>,
   locale: string,
 ): PrintableDirectoryPdfData {
   return {

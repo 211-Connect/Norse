@@ -233,6 +233,11 @@ that put the search page into directory context
 - Resolve fresh resources server-side from API at preview time.
 - Transform to existing printable directory PDF view model in Norse.
 - Use existing React-PDF rendering path for preview/download/print.
+- Print opens its tab on the click (`openPrintWindow`), with a waiting message,
+  then shows the PDF there (`openPdfDocument`). Browsers allow a popup only for
+  about 5 seconds after a click, and a long list takes longer to load and
+  render. This holds for every print button: favorites, search results, a
+  resource, printable directories and guides.
 - Template, font size and booklet layout are chosen in the print/share
   dialog. Booklet layout is offered only where the caller supplies
   `postProcessBlob` (printable directories), not in the search, favorites

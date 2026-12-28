@@ -14,6 +14,8 @@ export type CatalogRegion = {
   name: string;
   state: string;
   county_id?: string | null;
+  /** Places only: `city`, `town`, `cdp`, `community`, …; an open list. */
+  place_type?: string;
 };
 
 /** A selected state also remembers the ids the picker showed it, to spot new ones. */

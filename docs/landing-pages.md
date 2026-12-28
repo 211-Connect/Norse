@@ -26,8 +26,9 @@ sitemaps so search engines find it.
 | Feature doc and e2e tests | ISS-2866 |
 
 Out of scope: organization pages (ISS-2675), results chosen by SUNE need code
-(ISS-2668), pages made from any search intent (ISS-2686), the canonical tag on
-matching `/search` URLs (ISS-2671). Resource pages in the sitemap (ISS-2679)
+(ISS-2668), pages made from any search intent (ISS-2686). Matching `/search`
+URLs name the landing page as their canonical (ISS-2671):
+[seo.md](seo.md). Resource pages in the sitemap (ISS-2679)
 are their own feature: [resource-sitemap.md](resource-sitemap.md).
 
 ## Where it is configured
@@ -107,6 +108,13 @@ until it does.
 - A selected state always gets its state pages. The state itself can't be
   unticked.
 - ZIP codes are not offered.
+- Some places are rural communities, not Census places, e.g. Mazama, WA
+  (`place:gnis:<8-digit GNIS id>`, `place_type: community`). The picker marks
+  them "(community)"; otherwise they are cities like any other. Their outline
+  is not a legal limit, and many have few results, so tick the ones that have
+  some rather than "Select all cities". `isPageRegionId`
+  (`src/types/areaSearch.ts`) decides which ids can be saved here and on
+  guides.
 - The selection is saved as an **explicit list** of region ids, with name,
   type, state and `countyId` copied in. "Select all" ticks what the index holds
   now. A city added to the index later shows up as "N new cities available"
@@ -233,6 +241,11 @@ from that list.
 - Locale handling is the usual `next-i18n-router` behaviour
   ([locale-routing.md](locale-routing.md)).
 
+On a deployment that serves its pages with a trailing slash
+(`NEXT_PUBLIC_WITH_TRAILING_SLASHES`, MBOA), every landing address has one:
+links, redirects, canonical, hreflang, breadcrumbs and sitemaps
+(`localizedLandingHref`). The `.xml` files never do.
+
 ## Data model (Payload, Postgres)
 
 Every collection is scoped to one Resource Directory.
@@ -241,7 +254,7 @@ Every collection is scoped to one Resource Directory.
   `deletedAt`): localized `name` and `slug`; localized overrides for SEO
   title, meta description, H1 and intro; the copied search; `source`.
 - **`landing-pages`** (table `lp_pages`): one row per region × topic. Topic
-  relation; `regionId` (`state:WA`, `county:53053`, `place:5370000`) with the
+  relation; `regionId` (`state:WA`, `county:53053`, `place:5370000`, `place:gnis:01522828`) with the
   region's name, type, state and `countyId` copied in; the untranslated
   `placeSlug` (the region slug, read-only); `status` (`live`, `off`,
   `retired`); `redirect` (a target page, or a site path such as a `/search`
@@ -275,7 +288,7 @@ The public app (`NORSE_ROLE=app`) has no Postgres. It reads through
 
 The CMS side is `src/payload/services/landingPages.ts`, the bridge
 `src/lib/cms/landing-pages.ts`, the routes
-`/api/internal/landing-pages/{resolve,sitemap,topic-slugs,version}`. Path resolution
+`/api/internal/landing-pages/{resolve,sitemap,search-map,topic-slugs,version}`. Path resolution
 itself (`features/landing-pages/lib/resolve.ts`) is pure and tested against
 a fake store in `tests/landing-pages-resolve.test.ts`.
 
@@ -342,7 +355,8 @@ run while `featureFlags.enableLandingPages` is off.
 Rules the plan follows:
 
 - A region keeps the region slug its pages already have; a new region whose
-  slug is taken gets its county's name added, then its number.
+  slug is taken gets its county's name added, then its id
+  (`fairview-wa-5300003`, `ford-wa-gnis01504949`).
 - A page set to `off` stays off, whatever the selection says.
 - A page retired now gets the nearest live parent for the same topic (county,
   then state), else the equivalent `/search` URL. A target an admin already
@@ -701,6 +715,7 @@ sitemap lists all that topic's pages: about 12,000 links in the test.
 | Resolved page | Redis + memory | `landing_page:<tenant>:<locale>:<hash of version and path>` | 1 day; a new version is a new key |
 | Live pages per locale (hub, sitemaps) | Redis + memory | `landing_sitemap:<tenant>:<hash of version>` | 1 day; a new version is a new key |
 | Topic slugs ever used, per locale, with their topic (unknown-path check, old hub slugs) | Redis + memory | `landing_topic_slugs:<tenant>:<hash of version>` | 1 day; a new version is a new key |
+| Topics by taxonomy codes and places by region id, for `/search` titles and canonicals ([seo.md](seo.md)) | Redis + memory | `landing_search_map:<tenant>:<locale>:<hash of version>` | 1 day; a new version is a new key |
 | A topic's live pages in a state, with their paths in a locale (the "other regions" links, read by the CMS when it resolves a page) | Redis + memory, in the CMS | `landing_nearby:<tenant>:<locale>:<hash of version, topic, state>` | 1 day; a new version is a new key |
 | Landing-page search results | Redis | `search_results:…` (shared builder) | 24 h, written by the page (the count job reads them but never writes) |
 | Landing-page map pins | not written (read only, like other pins) | `search_pins:…` | |

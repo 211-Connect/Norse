@@ -91,7 +91,8 @@ export function useSelectNeedTab() {
 
   return useCallback(
     (key: string) => {
-      tabScrollMemory.leave?.(store.get(needTabsAtom).active);
+      const { active } = store.get(needTabsAtom);
+      if (key !== active) tabScrollMemory.leave?.(active);
       const next = new URLSearchParams(window.location.search);
       setPick({ key, search: searchWithoutTab(params.toString()) });
       next.set('need_tab', key);

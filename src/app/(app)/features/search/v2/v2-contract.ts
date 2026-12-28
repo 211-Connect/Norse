@@ -200,6 +200,14 @@ export const goesAboveResults = (q: PlacementInput, inCrisis: boolean) =>
 
 export type QuestionSlot = 'above' | 'side';
 
+export const questionSlotOf = (
+  wide: boolean | undefined,
+  crisisCard: boolean,
+): QuestionSlot | undefined => {
+  if (crisisCard || wide) return 'above';
+  return wide === false ? 'side' : undefined;
+};
+
 export const isSoftEmergency = (q?: PlacementInput) =>
   Boolean(q) && placementOf(q!) !== 'popup';
 
@@ -551,7 +559,11 @@ const ALL_NEEDS_TOP_RANK = 5;
 export function defaultNeedTabOf(
   hits: readonly MatchedHit[],
   confirmed: readonly string[],
+  apiTabs?: readonly V2NeedTabResponse[],
 ): string {
+  if (apiTabs?.some((t) => t.default && t.key === ALL_RESULTS_TAB)) {
+    return ALL_RESULTS_TAB;
+  }
   const areas = [...new Set(confirmed.map(topNeedOf))];
   if (areas.length === 1) {
     return confirmed.some((code) => code.split('-').length > 2)

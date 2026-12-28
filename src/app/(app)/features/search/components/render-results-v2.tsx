@@ -42,6 +42,7 @@ import {
   searchWithoutTab,
   visibleCardIdsAtom,
 } from '../v2/need-tab-state';
+import { ClearFiltersPrompt } from './clear-filters-prompt';
 import { NoResultsCard } from './no-results-card';
 import { ResultsNoteView } from './results-note';
 import { SpellingLine } from './spelling-line';
@@ -133,6 +134,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     return defaultNeedTabOf(
       firstPage.filter((hit) => !crisisIds.includes(hit._id)),
       needs,
+      data?.need_tabs,
     );
   }, [data, crisisIds, needs]);
   const apiActiveTab = resolveNeedTab(apiTabs, pickedTab, defaultTab);
@@ -410,7 +412,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
             )}
           />
         ) : (
-          <NoResultsCard />
+          <NoResultsCard prompt={<ClearFiltersPrompt />} />
         ))
       )}
       {data?.corrected_query && !isPlaceholderData && (

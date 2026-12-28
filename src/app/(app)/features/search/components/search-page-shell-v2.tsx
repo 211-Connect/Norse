@@ -21,6 +21,7 @@ import { useSearchResults } from '../context/search-results-context';
 import { useUrlViewState } from '../hooks/useUrlViewState';
 import { locationCardHostAtom, toolbarHostAtom } from '../v2/desktop-slots';
 import { FilterPanel } from './filter/filter-panel';
+import { FilterColumnV2, useHasFilterColumn } from './filter/filter-column-v2';
 import { FilterPanelV2Refine } from './filter/filter-panel-v2';
 import { MapContainer } from './map-container';
 import { PhoneMapBar } from './phone-map-bar';
@@ -68,6 +69,7 @@ export function SearchPageShellV2({
   useUrlViewState();
   const wide = useBreakpoint(768);
   const { results } = useSearchResults();
+  const hasFilterColumn = useHasFilterColumn();
   const mapChosen =
     useAtomValue(resultsViewAtom) === 'map' && results.length > 0;
 
@@ -122,21 +124,27 @@ export function SearchPageShellV2({
       </div>
       {phoneMap && <PhoneMapBar />}
       {!hideSupplementaryContent && (
-        <div className="max-md:contents md:relative md:flex md:min-h-0 md:flex-1">
+        <div
+          className={cn(
+            'max-md:contents md:relative md:flex md:min-h-0 md:flex-1 md:[--filter-col:0px]',
+            hasFilterColumn && 'min-[1400px]:md:[--filter-col:16rem]',
+          )}
+        >
           {wide && (
             <div
               ref={setLocationCardHost}
-              className="map-location-card absolute top-4 right-4 z-20 w-[calc(50%-2rem)] print:hidden"
+              className="map-location-card absolute top-4 left-[calc(var(--filter-col)+50%+1rem)] z-20 w-fit max-w-[calc(50%-2rem)] lg:left-[calc(var(--filter-col)+min(50%,560px)+1rem)] lg:max-w-[calc(100%-var(--filter-col)-min(50%,560px)-2rem)] print:hidden"
               data-testid="map-location-card"
             />
           )}
+          {wide && <FilterColumnV2 />}
           <ResultsSection
             cardLayout={cardLayout}
             aiSearchAlert={aiSearchAlert}
             header={resultsHeader}
             footer={resultsFooter}
             className={cn(
-              'md:w-1/2 md:max-w-none lg:max-w-none xl:max-w-none print:w-full',
+              'md:w-1/2 md:max-w-none lg:w-[min(50%,560px)] lg:max-w-none lg:shrink-0 xl:max-w-none print:w-full',
               mapChosen && 'max-md:hidden',
             )}
           />

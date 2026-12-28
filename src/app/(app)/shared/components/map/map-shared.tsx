@@ -164,9 +164,24 @@ const medianOf = (coordinates: [number, number][]): [number, number] => {
   return [median(0), median(1)];
 };
 
+const AREA_STRAY_MEDIANS = 3;
+
+const spreadFence = (distances: number[]) => {
+  const upper = quantile(distances, 0.75);
+  return upper + OUTLIER_FENCE_IQRS * (upper - quantile(distances, 0.25));
+};
+
+/** A searched area sets the scale: several far results must not stretch it. */
+const areaFence = (area: Extent) => (distances: number[]) =>
+  Math.max(
+    distanceBetweenCoordsInKm(centreOf(area), area[1]),
+    AREA_STRAY_MEDIANS * quantile(distances, 0.5),
+  );
+
 const withoutStrays = (
   from: [number, number],
   coordinates: [number, number][],
+  fenceOf: (distances: number[]) => number,
 ) => {
   const ranked = coordinates.map((coordinate) => ({
     coordinate,
@@ -175,9 +190,7 @@ const withoutStrays = (
   const distances = ranked
     .map(({ distance }) => distance)
     .sort((a, b) => a - b);
-  const upper = quantile(distances, 0.75);
-  const fence =
-    upper + OUTLIER_FENCE_IQRS * (upper - quantile(distances, 0.25));
+  const fence = fenceOf(distances);
 
   return ranked
     .filter(({ distance }) => distance <= fence)
@@ -200,7 +213,11 @@ export function getPersonExtent(
 
   return bboxOf([
     ...(person ? [person] : []),
-    ...withoutStrays(from, coordinates),
+    ...withoutStrays(
+      from,
+      coordinates,
+      area && !person ? areaFence(area) : spreadFence,
+    ),
     ...(area ?? []),
   ]);
 }
@@ -307,8 +324,7 @@ export const SEARCH_REACH_DASH = [2, 2];
  * subtle like a Region's reach: a dashed, see-through outline, a faint fill.
  */
 export const SEARCH_RADIUS_COLOR = '#eab308';
-export const searchRadiusColor = (v2: boolean) =>
-  v2 ? SEARCH_REACH_COLOR : SEARCH_RADIUS_COLOR;
+export const searchRadiusColor = (_v2: boolean) => SEARCH_RADIUS_COLOR;
 export const SEARCH_RADIUS_FILL_OPACITY = 0.04;
 export const SEARCH_RADIUS_LINE_OPACITY = 0.6;
 

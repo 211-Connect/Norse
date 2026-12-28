@@ -3,7 +3,8 @@ import type { Page } from '@playwright/test';
 import { baseURL } from '../playwright.config';
 import { getCurrentTenant } from './fixtures/tenants';
 import { expect, LOCALE, test } from './helpers';
-import { SEARCH_NAV_TIMEOUT_MS, UI_SHELL_TIMEOUT_MS } from './timeouts';
+import { answerResultsQuestion } from './helpers/question';
+import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 /**
  * After the clarifying question is answered, it leaves the v2 results page
@@ -12,44 +13,21 @@ import { SEARCH_NAV_TIMEOUT_MS, UI_SHELL_TIMEOUT_MS } from './timeouts';
 
 const tenant = getCurrentTenant();
 
-function findUrl(): string {
+function searchUrl(): string {
   const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
-  return new URL(`${LOCALE}/find`, base).href;
+  const url = new URL(`${LOCALE}/search`, base);
+  url.searchParams.set('query', tenant.broadQuery);
+  url.searchParams.set('query_type', 'text');
+  url.searchParams.set('location', 'Seattle');
+  url.searchParams.set('coords', '-122.3321,47.6062');
+  return url.href;
 }
 
 const popup = (page: Page) => page.getByTestId('landing-guide');
 
 async function answerTheQuestion(page: Page) {
-  await page.goto(`${findUrl()}?asked=location`, {
-    waitUntil: 'domcontentloaded',
-  });
-  const input = page.getByTestId('landing-input');
-  test.skip(
-    !(await input
-      .waitFor({ timeout: UI_SHELL_TIMEOUT_MS })
-      .then(() => true)
-      .catch(() => false)),
-    'tenant has no v2 search',
-  );
-  await expect(async () => {
-    await input.fill(tenant.broadQuery);
-    await page.getByTestId('landing-submit').click();
-    await expect(popup(page)).toBeVisible();
-  }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
-
-  const group = popup(page).getByRole('group');
-  await expect(group).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
-  await group.getByRole('button').first().click();
-  const proceed = page.getByTestId('guide-continue');
-  if (await proceed.isVisible()) await proceed.click();
-  const seeResults = page.getByTestId('guide-see-results');
-  await expect(async () => {
-    if (await seeResults.isVisible()) await seeResults.click();
-    await expect(page).toHaveURL(/\/search\?/, { timeout: 2000 });
-  }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
-  await expect(page).toHaveURL(/\/search\?.*needs=/, {
-    timeout: SEARCH_NAV_TIMEOUT_MS,
-  });
+  await page.goto(searchUrl(), { waitUntil: 'domcontentloaded' });
+  test.skip(!(await answerResultsQuestion(page)), 'no refine question');
 }
 
 for (const width of [390, 1280]) {

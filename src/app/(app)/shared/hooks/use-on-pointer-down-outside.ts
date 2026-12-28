@@ -30,6 +30,7 @@ export function useOnPointerDownOutside(
     const listener = (event: PointerEvent) => {
       const el = ref?.current;
       if (!el || el.contains(event.target as Node)) return;
+      if (!(event.target as Node).isConnected) return;
       if (keepSelector && (event.target as Element).closest?.(keepSelector)) {
         return;
       }

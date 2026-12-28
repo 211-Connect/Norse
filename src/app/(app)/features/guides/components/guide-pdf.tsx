@@ -19,17 +19,14 @@ import { createPrintI18nInstance } from '@/app/(app)/shared/components/directory
 import { withCustomBasePathAppendedToDomain } from '@/app/(app)/shared/lib/utils';
 import type { MadeGuide } from '@/app/(app)/shared/serverActions/guides/makeGuide';
 
-export type GuidePdfOutput = 'download' | 'print';
-
-/** `ok`, or why not: `popup_blocked` only for print. */
-export type GuidePdfResult =
-  { ok: true } | { ok: false; reason: 'popup_blocked' | 'failed' };
+/** Download the PDF, or show it in a window from `openPrintWindow` to print. */
+export type GuidePdfOutput = 'download' | { printWindow: Window };
 
 /**
  * Renders a made guide as a PDF in the browser and downloads it or opens it
- * to print. Loaded on demand by the guide dialog, so `@react-pdf/renderer`
- * stays out of the pages' first load. The PDF's own words follow the
- * guide's language, not the page's.
+ * to print; false when that failed. Loaded on demand by the guide dialog, so
+ * `@react-pdf/renderer` stays out of the pages' first load. The PDF's own words
+ * follow the guide's language, not the page's.
  */
 export async function outputGuidePdf(
   made: MadeGuide,
@@ -41,7 +38,7 @@ export async function outputGuidePdf(
     /** The print template; default the phone book (`line-listing`). */
     layout?: PrintVariant;
   },
-): Promise<GuidePdfResult> {
+): Promise<boolean> {
   const { language, defaultLocale, logoUrl, layout = 'line-listing' } = options;
   const printI18n = await createPrintI18nInstance(language, defaultLocale, [
     'page-list',
@@ -71,14 +68,10 @@ export async function outputGuidePdf(
       </I18nextProvider>
     </PdfFontProvider>
   );
-  if (output === 'print') {
-    const result = await openPdfDocument(element);
-    if (result.ok) return { ok: true };
-    return {
-      ok: false,
-      reason: result.reason === 'popup_blocked' ? 'popup_blocked' : 'failed',
-    };
+  if (output !== 'download') {
+    const result = await openPdfDocument(element, output.printWindow);
+    return result.ok || result.reason === 'closed';
   }
   const result = await downloadPdfDocument(element, guideFileName(made));
-  return result.ok ? { ok: true } : { ok: false, reason: 'failed' };
+  return result.ok;
 }

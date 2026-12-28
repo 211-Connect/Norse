@@ -6,6 +6,8 @@
  */
 import { createHash } from 'crypto';
 
+import { withOptionalTrailingSlash } from '@/app/(app)/shared/lib/utils';
+
 /** URLs per file, like the landing files (the protocol allows 50,000). */
 export const RESOURCE_SITEMAP_FILE_SIZE = 10_000;
 
@@ -148,7 +150,7 @@ export function resourceUrlsetXml(
   ];
   for (const [id, lastmod] of entries) {
     parts.push(
-      `  <url>\n    <loc>${escapeXml(`${origin}/search/${encodeURIComponent(id)}`)}</loc>\n`,
+      `  <url>\n    <loc>${escapeXml(origin + withOptionalTrailingSlash(`/search/${encodeURIComponent(id)}`))}</loc>\n`,
       lastmod ? `    <lastmod>${lastmod}</lastmod>\n  </url>\n` : '  </url>\n',
     );
   }

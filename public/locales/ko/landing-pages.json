@@ -22,5 +22,10 @@
     "states": "주",
     "lowResults": "{{topic}}에서 {{place}}을(를) 찾을 수 없어 {{area}}의 결과를 표시합니다.",
     "dismiss": "닫기"
+  },
+  "search": {
+    "topicDescription": "{{topic}}의 주소, 영업 시간 및 도움을 받는 방법을 {{name}}에서 찾아보세요.",
+    "results": "검색 결과",
+    "resultsInPlace": "{{location}}의 검색 결과"
   }
 }

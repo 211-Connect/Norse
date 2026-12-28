@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import { useAppConfig } from '../hooks/use-app-config';
 import { fetchWrapper } from '../lib/fetchWrapper';
 import { AnalyticsEvent, AnalyticsTools, trackEvent } from '../lib/analytics';
+import { trackBrowserEvent } from '../lib/browser-events';
 import { withOptionalCustomBasePath } from '../lib/utils';
 import { validatePhoneNumber } from '../lib/validators';
 import { deviceAtom } from '../store/device';
@@ -58,6 +59,7 @@ export function SmsButton({ shareMessage, className }: SmsButtonProps) {
 
   const handleClick = () => {
     trackEvent(AnalyticsEvent.SmsClick, AnalyticsTools.Umami);
+    trackBrowserEvent({ event: 'sms_click' });
 
     if (shouldUseNativeSmsApp) {
       openNativeSmsApp();
@@ -85,10 +87,9 @@ export function SmsButton({ shareMessage, className }: SmsButtonProps) {
         phoneNumber: phoneNumber,
         message: shareMessage,
       },
-    }).catch((error) => {
-      // fetchWrapper returns null for non-FetchError errors
-      // Re-throw for toast to handle
-      throw error || new Error(t('modal.share.sms_send_failed_body'));
+    }).then((response) => {
+      // fetchWrapper returns null when the request itself failed (offline).
+      if (!response) throw new Error('SMS request failed');
     });
 
     toast.promise(promise, {
@@ -99,11 +100,7 @@ export function SmsButton({ shareMessage, className }: SmsButtonProps) {
         setErrorMessage('');
         return t('modal.share.sms_send_success_body');
       },
-      error: (err) => {
-        return err instanceof Error
-          ? err.message
-          : t('modal.share.sms_send_failed_body');
-      },
+      error: t('modal.share.sms_send_failed_body'),
     });
   };
 

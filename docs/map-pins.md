@@ -150,7 +150,7 @@ shared. The rest of this page describes v1, unless it says v2.
   "On another page", so a light circle reads as a result still in the search,
   just not on the list's current page), the count on a shared
   address and the two location points, each row only when the map shows it.
-  With classic pins (no pins request, e.g. under the clarify dialog) it shows
+  With HTML dots (no pins request, e.g. under the clarify dialog) it shows
   only the location rows. Below
   `lg`, where the map is 320px high, it stays folded behind a "Map legend"
   button, which shows a spinner while the rest of the circles load.
@@ -166,8 +166,8 @@ shared. The rest of this page describes v1, unless it says v2.
   leave it out: the page's results come from `GET /search` and go in first, and
   pins with the same id are dropped. Results without coordinates have no circle.
 - **Pins that are loading or fail** leave the page's circles on their own.
-  Where no pins request is made (`pinsQuery` null) the map keeps its classic
-  pins.
+  Where no pins request is made (`pinsQuery` null) the page's results are HTML
+  dots (see "Maps without circles").
 - **A map that crashes** never replaces the page. It retries with the current
   page's pins only, then shows a message beside the list, and tries again on the
   next results. Each crash is still reported through the error webhook.
@@ -180,8 +180,7 @@ shared. The rest of this page describes v1, unless it says v2.
   (`useGrantedDeviceLocation`). It is never part of a fit, as the device can
   be far from the searched place, and arrives on its own time without moving
   the map. Within about 100 m of the searched point (after "Use my location")
-  only the green one shows. Both take the results' shape: a white-ringed dot
-  with a halo among circles, a pin among classic pins (`data-shape`). An area
+  only the green one shows. Both are white-ringed dots with a halo. An area
   search shows neither (docs/area-search.md).
 - **Radius outline.** A point search with a radius (`distance` 1+, not "Any")
   outlines the circle it covers around the searched point, in yellow like the
@@ -199,6 +198,18 @@ shared. The rest of this page describes v1, unless it says v2.
 - **Pins arriving after the reader has used the map** (a drag, wheel, tap or key
   on it) add their circles without refitting, so the map doesn't move under
   them. Otherwise the map fits the whole search once the pins arrive.
+
+## Maps without circles
+
+A map that gets no `points` draws each of its `markers` as an HTML dot
+(`.result-dot`, `map-result-dot`), 20px at every zoom: the primary colour with
+a white ring, like a list circle zoomed in. These are the resource page, the
+favorites lists, and the search map without a pins request or after a crash.
+No map draws teardrop pins.
+
+A favorites dot scrolls the list to its card when clicked, so its id is the
+card's `_id`, not the resource id (`favoriteToMarker`). Favorites at one
+address aren't grouped: their dots overlap.
 
 ## Testing
 

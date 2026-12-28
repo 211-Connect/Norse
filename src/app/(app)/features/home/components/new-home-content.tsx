@@ -19,6 +19,7 @@ import {
   AnalyticsTools,
   trackEvent,
 } from '@/app/(app)/shared/lib/analytics';
+import { trackBrowserEvent } from '@/app/(app)/shared/lib/browser-events';
 
 import Alert from './alert';
 
@@ -143,13 +144,20 @@ export function NewHomeContent() {
                         target={urlTarget}
                         className="flex flex-col items-center gap-[10px] px-4 py-[10px] [&>p]:hover:underline"
                         key={`${type}-${index}`}
-                        onClick={() =>
+                        onClick={() => {
                           trackEvent(
                             AnalyticsEvent.CalloutClick,
                             AnalyticsTools.Umami,
                             { type },
-                          )
-                        }
+                          );
+                          if (type) {
+                            trackBrowserEvent({
+                              event: 'callout_click',
+                              // Norse-API's CALLOUT_TYPE_MAX_LENGTH.
+                              calloutType: type.slice(0, 64),
+                            });
+                          }
+                        }}
                         prefetch={false}
                       >
                         {icon}

@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 
-import { getResources } from '@/app/(app)/shared/services/resource-service';
-import { Resource } from '@/types/resource';
+import { loadResources } from '@/app/(app)/shared/serverActions/resources/loadResources';
+import { MAX_RESOURCE_IDS } from '@/lib/public-endpoint/ids';
+import type { ListResource } from '@/app/(app)/shared/utils/listResource';
 
 import { useLocalFavorites } from './use-local-favorites';
-
-const MAX_LOCAL_FAVORITES_FETCH = 100;
 
 type UseLocalFavoriteResourcesOptions = {
   locale: string;
@@ -17,8 +16,9 @@ export function useLocalFavoriteResources({
   tenantId,
 }: UseLocalFavoriteResourcesOptions) {
   const { localFavoriteIds, isLocalFavorite, hydrated } = useLocalFavorites();
-  const [resources, setResources] = useState<Resource[]>([]);
+  const [resources, setResources] = useState<ListResource[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
 
   // Fetch resources whenever the stored IDs change
   useEffect(() => {
@@ -30,10 +30,15 @@ export function useLocalFavoriteResources({
     async function load() {
       setLoading(true);
       // Cap IDs to prevent unbounded API work
-      const cappedIds = localFavoriteIds.slice(0, MAX_LOCAL_FAVORITES_FETCH);
-      const fetched = await getResources(cappedIds, locale, tenantId);
+      const cappedIds = localFavoriteIds.slice(0, MAX_RESOURCE_IDS);
+      // Null when refused, e.g. over the request limit.
+      const fetched = await loadResources(cappedIds, locale, tenantId).catch(
+        () => null,
+      );
       if (!cancelled) {
-        setResources(fetched);
+        // Keep what is on screen: a failed reload must not look like an empty list.
+        if (fetched) setResources(fetched);
+        setFailed(!fetched);
         setLoading(false);
       }
     }
@@ -55,6 +60,7 @@ export function useLocalFavoriteResources({
     resources: localFavoriteResources,
     allResources: resources,
     loading,
+    failed,
     setResources,
   };
 }

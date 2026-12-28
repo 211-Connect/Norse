@@ -4,6 +4,7 @@ import { CARD_SURFACE } from '@/app/(app)/shared/components/ui/card';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { ArrowLeft, Loader2, X } from 'lucide-react';
 import {
+  useCallback,
   FormEvent,
   CSSProperties,
   ReactNode,
@@ -13,6 +14,8 @@ import {
   useTransition,
 } from 'react';
 import { useTranslation } from 'react-i18next';
+
+import { focusFirstVisible } from '@/app/(app)/shared/lib/focus-control';
 
 import { BackButton } from '@/app/(app)/features/search/components/answer-back';
 import {
@@ -42,6 +45,7 @@ import {
 } from '@/app/(app)/features/search/components/search-follow-up';
 import { useNavigateAiSearch } from '@/app/(app)/features/search/hooks';
 import {
+  canonicalType,
   guideQuestionOf,
   totalOf,
   useAnswerBack,
@@ -60,6 +64,10 @@ import {
   DialogPortal,
   DialogTitle,
 } from '@/app/(app)/shared/components/ui/dialog';
+import {
+  dropOverlayEntry,
+  useCloseOnBack,
+} from '@/app/(app)/shared/lib/overlay-history';
 import { buildSearchLocationPayload } from '@/app/(app)/shared/lib/search-location-meta';
 import {
   QUICK_EXIT_CLASSNAME,
@@ -81,6 +89,7 @@ import {
 import {
   CLEAR_LOCATION_CHANGES,
   isPickedPlace,
+  type PlaceBeforeChange,
 } from '@/app/(app)/features/search/v2/landing';
 import { isEverywhereLocation } from '@/app/(app)/shared/lib/search-utils';
 import {
@@ -93,6 +102,7 @@ import {
 import { useAppConfig } from '../../hooks/use-app-config';
 import { useFlag } from '../../hooks/use-flag';
 import {
+  CHANGE_PLACE_INPUT_ID,
   LOCATION_INPUT_ID,
   SEARCH_DIALOG_ID,
   SEARCH_INPUT_ID,
@@ -111,6 +121,9 @@ import { SearchNeedInput } from './search-need-form';
 const CARD_SCROLL_CLASS = 'overflow-y-auto overscroll-contain scroll-pb-24';
 const CARD_INNER_SCROLL_CLASS = 'overflow-hidden';
 
+const GUIDE_RETURN_FOCUS_SELECTOR =
+  '[data-testid="search-trigger"], [data-testid="results-search-submit"]';
+
 export function GuideShell({
   children,
   dataStep,
@@ -126,6 +139,7 @@ export function GuideShell({
   onEscape?: () => boolean;
   innerScroll?: boolean;
 }) {
+  const { t } = useTranslation('common');
   const [top, setTop] = useState(0);
   useLockPageScroll();
   const setGuideOpen = useSetAtom(searchGuideOpenAtom);
@@ -171,7 +185,15 @@ export function GuideShell({
           (target ?? guide).focus();
           releaseFocusProxy();
         }}
-        onCloseAutoFocus={(event) => event.preventDefault()}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          requestAnimationFrame(() => {
+            const idle =
+              !document.activeElement ||
+              document.activeElement === document.body;
+            if (idle) focusFirstVisible(GUIDE_RETURN_FOCUS_SELECTOR);
+          });
+        }}
         onInteractOutside={(event) => {
           if (keepsGuideOpen(event.target)) event.preventDefault();
         }}
@@ -194,8 +216,10 @@ export function GuideShell({
         >
           <X className="size-5 max-sm:hidden" aria-hidden="true" />
           <ArrowLeft className="size-5 sm:hidden" aria-hidden="true" />
-          <span className="sr-only max-sm:hidden">Close</span>
-          <span className="sm:hidden">Back</span>
+          <span className="sr-only max-sm:hidden">
+            {t('v2_close', 'Close')}
+          </span>
+          <span className="sm:hidden">{t('v2_back', 'Back')}</span>
         </DialogClose>
         <SafeExitLink
           testId="guide-quick-exit"
@@ -284,6 +308,8 @@ export function SearchGuide({
     startTransition,
   });
   const [needError, setNeedError] = useState(false);
+  const closeGuide = useCallback(() => setOpen(false), [setOpen]);
+  useCloseOnBack(true, closeGuide);
 
   useEffect(
     () => () => restoreFocusElement?.focus({ preventScroll: true }),
@@ -310,7 +336,10 @@ export function SearchGuide({
       focusId={
         focusByDefault === 'location' ? LOCATION_INPUT_ID : SEARCH_INPUT_ID
       }
-      onClose={() => setOpen(false)}
+      onClose={() => {
+        setOpen(false);
+        dropOverlayEntry();
+      }}
     >
       <form
         onSubmit={submitNeed}
@@ -334,8 +363,10 @@ export function SearchGuide({
 
 export function SearchGuideFromUrl({
   placement = 'dialog',
+  replacedPlace,
 }: {
   placement?: 'dialog' | 'page';
+  replacedPlace?: PlaceBeforeChange | null;
 } = {}) {
   const onPage = placement === 'page';
   const { t } = useTranslation('common');
@@ -384,17 +415,23 @@ export function SearchGuideFromUrl({
   const answered = useAnswerCount();
   const { canGoBack, back } = useAnswerBack('guide');
   const v2 = guideQuestionOf(data, answered);
-  const hasLocation = hasSavedLocation({
+  const place = {
     requireLocation,
     urlLocation: params.get('location'),
     urlCoords: params.get('coords'),
     searchLocation,
     searchCoordinates,
     searchRegion,
-  });
-  const locationDone = hasLocation || asked.includes(LOCATION_STEP);
+  };
+  const hasLocation = hasSavedLocation(place);
+  const locationDone =
+    hasSavedLocation({ ...place, replacedPlace }) ||
+    asked.includes(LOCATION_STEP);
+  const awaitsNewPlace =
+    Boolean(replacedPlace) &&
+    blocksResultsWithoutLocation({ requireLocation, hasLocation });
   const used = answered;
-  const hasQuestions = (data?.clarification.questions.length ?? 0) > 0;
+  const hasGuideQuestion = v2 !== undefined;
   const showLocation =
     placeSaving ||
     (!emergencyQ &&
@@ -403,10 +440,11 @@ export function SearchGuideFromUrl({
         isEmergency: false,
         used,
         onPage,
-        hasQuestions,
+        hasGuideQuestion,
         requireLocation,
       }));
-  const question = v2 && !showLocation ? v2 : undefined;
+  const question =
+    v2 && !showLocation && canonicalType(v2.type) !== 'need' ? v2 : undefined;
   const card = question ? toCardQuestion(question) : undefined;
   const style = card ? QUESTION_STYLES[card.type ?? 'subtle'] : undefined;
   const isPending = isFetching || isWriting;
@@ -443,13 +481,19 @@ export function SearchGuideFromUrl({
       data-testid="show-more-options"
       onClick={() => setShowAll(true)}
     >
-      {hiddenCount > 0 ? `Show more (${hiddenCount})` : 'Show more'}
+      {hiddenCount > 0
+        ? t('v2_show_more_count', {
+            count: hiddenCount,
+            defaultValue: `Show more (${hiddenCount})`,
+          })
+        : t('v2_show_more', 'Show more')}
     </Button>
   );
   const nothingFits = nothingFitsOf(v2, needs, notNeeded);
   const finished =
     Boolean(data) &&
     !isPending &&
+    !awaitsNewPlace &&
     (view !== 'none' || (!nothingFits && !showLocation && !question));
   const waiting = (!data && !error) || finished;
 
@@ -468,7 +512,7 @@ export function SearchGuideFromUrl({
 
   const stepKey = showLocation ? LOCATION_STEP : (question?.id ?? 'none');
   useEffect(() => {
-    headingRef.current?.focus({ preventScroll: true });
+    if (!replacedPlace) headingRef.current?.focus({ preventScroll: true });
   }, [stepKey]);
 
   const lastLocation = useRef(searchLocation);
@@ -532,6 +576,9 @@ export function SearchGuideFromUrl({
     );
   };
   const seeResults = () => {
+    if (awaitsNewPlace) {
+      return document.getElementById(CHANGE_PLACE_INPUT_ID)?.focus();
+    }
     if (blocksResultsWithoutLocation({ requireLocation, hasLocation })) {
       return setLocationError(true);
     }
@@ -553,6 +600,7 @@ export function SearchGuideFromUrl({
     setTimeout(() => document.getElementById(SEARCH_INPUT_ID)?.focus(), 0);
   };
   const submitOther = (text: string) => {
+    clear();
     setFlagged((prev) => [...prev, text]);
     const picked = question ? picks.map((l) => valueOfLabel(question, l)) : [];
     const changes = otherChanges(question, params.get('query'), text, {
@@ -821,7 +869,7 @@ export function SearchGuideFromUrl({
                   data-testid="guide-none-of-these"
                   onClick={noneOfThese}
                 >
-                  None of these
+                  {t('v2_none_of_these', 'None of these')}
                 </Button>
               )}
               <Button

@@ -116,11 +116,16 @@ test('F18: page scroll counts from the focus position, as before', () => {
 
 test('F18: the box listens to scroll from any scroller, not only the window', () => {
   const box = read('shared/components/search/search-inline-box.tsx');
-  assert.match(
-    box,
-    /document\.addEventListener\('scroll', collapse, SCROLL_CAPTURE\)/,
+  const hook = read(
+    'shared/components/search/use-collapse-on-outside-interaction.ts',
   );
-  assert.doesNotMatch(box, /window\.addEventListener\('scroll'/);
+  assert.match(box, /useCollapseOnOutsideInteraction\(/);
+  assert.match(
+    hook,
+    /document\.addEventListener\('scroll', onScroll, CAPTURE\)/,
+  );
+  assert.match(hook, /const CAPTURE = \{ capture: true/);
+  assert.doesNotMatch(hook, /window\.addEventListener\('scroll'/);
 });
 
 test('F19: the crisis question has a soft red outline, not slate or orange', () => {

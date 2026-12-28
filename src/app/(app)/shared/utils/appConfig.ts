@@ -13,6 +13,7 @@ import { SESSION_ID } from '../lib/constants';
 import type { CachedAppConfig } from './buildAppConfig';
 import { getHost } from './getHost';
 import { parseHost } from './parseHost';
+import { browserEventsEnabled } from '@/lib/analytics-events/interactions';
 
 export type { CachedAppConfig };
 
@@ -52,6 +53,7 @@ export const getAppConfig = cache(async function (
     ...cachedAppConfig,
     baseUrl: `${protocol}://${domain}`,
     sessionId: cookieList.get(SESSION_ID)?.value || '',
+    analyticsV2BrowserEvents: browserEventsEnabled(),
   };
 });
 

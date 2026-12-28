@@ -19,6 +19,7 @@ import { withCustomBasePathAppendedToDomain } from '@/app/(app)/shared/lib/utils
 import { createLogger } from '@/lib/logger';
 
 import { openPdfDocument } from './openPdfDocument';
+import { openPrintWindow } from './openPrintWindow';
 import { PdfFontProvider } from './pdf-fonts';
 import { PrintFormatOptions } from './print-format-options';
 import { createPrintI18nInstance } from './print-i18n';
@@ -84,6 +85,14 @@ export function PrintDirectoryDialog<TData>({
 
     log.debug({ selectedLocale, selectedVariant }, 'Print requested');
 
+    // Before any await, or the browser blocks it as a popup on a long list.
+    const printWindow = openPrintWindow(t('print_dialog.generating'));
+    if (!printWindow) {
+      log.warn('Browser blocked the print window');
+      toast.error(t('print_dialog.popup_blocked'));
+      return;
+    }
+
     setIsGenerating(true);
 
     try {
@@ -94,6 +103,7 @@ export function PrintDirectoryDialog<TData>({
           { selectedLocale, loadMs: Math.round(performance.now() - startedAt) },
           'loadData returned no data',
         );
+        printWindow.close();
         toast.error(t('print_dialog.load_error'));
         return;
       }
@@ -126,21 +136,21 @@ export function PrintDirectoryDialog<TData>({
         </PdfFontProvider>
       );
 
-      const result = await openPdfDocument(localizedDocumentElement, {
-        postProcessBlob: postProcessBlob
-          ? (blob) => postProcessBlob(blob, resolvedData, isBookletLayout)
-          : undefined,
-      });
+      const result = await openPdfDocument(
+        localizedDocumentElement,
+        printWindow,
+        {
+          postProcessBlob: postProcessBlob
+            ? (blob) => postProcessBlob(blob, resolvedData, isBookletLayout)
+            : undefined,
+        },
+      );
 
       const totalMs = Math.round(performance.now() - startedAt);
 
       if (!result.ok) {
         log.warn({ reason: result.reason, totalMs }, 'openPdfDocument failed');
-        toast.error(
-          result.reason === 'popup_blocked'
-            ? t('print_dialog.popup_blocked')
-            : t('print_dialog.error'),
-        );
+        if (result.reason !== 'closed') toast.error(t('print_dialog.error'));
         return;
       }
 
@@ -155,6 +165,7 @@ export function PrintDirectoryDialog<TData>({
         { err: error, totalMs: Math.round(performance.now() - startedAt) },
         'Error generating PDF',
       );
+      printWindow.close();
       toast.error(t('print_dialog.error'));
     } finally {
       setIsGenerating(false);

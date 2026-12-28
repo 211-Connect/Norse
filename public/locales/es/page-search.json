@@ -16,6 +16,7 @@
   "results_for": "Resultados encontrados para la consulta",
   "of": "de",
   "no_results": {
+    "try_clearing": "Prueba quitar los filtros para ver más resultados",
     "title": "No se han encontrado resultados que coincidan con su búsqueda",
     "subtitle": "A continuación, proporcionamos algunos resultados similares",
     "alt_subtitle": "Pruebe con una búsqueda o filtro diferente",
@@ -55,6 +56,7 @@
   "map_legend_user": "Su ubicación",
   "map_legend_other": "En otra página",
   "map_legend_site": "Recursos en una misma dirección (acerque el mapa)",
+  "map_legend_site_every_zoom": "Recursos en una misma dirección",
   "fold_more_locations_one": "{{count}} servicio más en otra ubicación",
   "fold_more_locations_other": "{{count}} servicios más en otras ubicaciones",
   "fold_more_locations_many": "{{count}} servicios más en otras ubicaciones",
@@ -64,7 +66,6 @@
   "fold_hide": "Ocultar",
   "fold_miles": "{{miles}} mi",
   "map_pins_loading": "Cargando todas las ubicaciones…",
-  "v2_results_heading": "Ver resultados de búsqueda",
   "page_of": "Página {{page}} de {{total}}",
   "pages_top": "Páginas",
   "map_legend_reach": "A una distancia de {{miles}} millas de {{name}}",
@@ -84,5 +85,6 @@
   "matches_label": "Coincidencias",
   "radius_hint_point_any": "Se muestran servicios que atienden esta ubicación, estén donde estén.",
   "radius_hint_point": "Se muestran servicios que atienden esta ubicación y están a menos de {{miles}} millas de ella.",
-  "map_legend_search_location": "Ubicación de búsqueda"
+  "map_legend_search_location": "Ubicación de búsqueda",
+  "need_tabs_all": "Todos los resultados"
 }

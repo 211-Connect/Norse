@@ -1,7 +1,9 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
+import { paddingForControls } from '../src/app/(app)/shared/components/map/maplibre/control-padding';
 import {
   FRAME_RESULT_COUNT,
+  getBoundsFromServiceArea,
   getPersonExtent,
 } from '../src/app/(app)/shared/components/map/map-shared';
 import { baseURL } from '../playwright.config';
@@ -126,7 +128,134 @@ async function recordFrames(page: Page) {
 const framesOf = (page: Page) =>
   page.evaluate(() => (window as any).__frames as number[][]);
 
+const STREET_ZOOM = 15;
+
+type Place = [number, number];
+type Extent = [Place, Place];
+
+const mercatorY = (lat: number) =>
+  Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
+
+function pixelIn(
+  bounds: number[],
+  size: { width: number; height: number },
+  [lng, lat]: Place,
+) {
+  const [west, south, east, north] = bounds;
+  return {
+    x: ((lng - west) / (east - west)) * size.width,
+    y:
+      ((mercatorY(north) - mercatorY(lat)) /
+        (mercatorY(north) - mercatorY(south))) *
+      size.height,
+  };
+}
+
+async function overlaysOver(page: Page) {
+  return getSearchMap(page).evaluate((map) => {
+    const box = map.getBoundingClientRect();
+    const rect = (element: Element) => {
+      const { top, bottom, left, right } = element.getBoundingClientRect();
+      return { top, bottom, left, right };
+    };
+    return {
+      map: {
+        top: box.top,
+        bottom: box.bottom,
+        left: box.left,
+        right: box.right,
+      },
+      controls: [
+        ...map.querySelectorAll('[data-map-control], .maplibregl-ctrl-attrib'),
+      ].map(rect),
+    };
+  });
+}
+
+/** What one zoom step in, around the map centre, does to a framed extent. */
+async function oneStepIn(page: Page, extent: Extent) {
+  const bounds = await boundsOf(page);
+  const zoom = Number(await getSearchMap(page).getAttribute('data-map-zoom'));
+  const { map, controls } = await overlaysOver(page);
+  const size = { width: map.right - map.left, height: map.bottom - map.top };
+  const clear = paddingForControls(map, controls, 0);
+  const free = {
+    left: clear.left ?? 0,
+    right: size.width - (clear.right ?? 0),
+    top: clear.top ?? 0,
+    bottom: size.height - (clear.bottom ?? 0),
+  };
+  const [[west, south], [east, north]] = extent;
+  const corners: Place[] = [
+    [west, south],
+    [west, north],
+    [east, south],
+    [east, north],
+  ];
+  const outside = corners.filter((corner) => {
+    const at = pixelIn(bounds, size, corner);
+    const x = size.width / 2 + (at.x - size.width / 2) * 2;
+    const y = size.height / 2 + (at.y - size.height / 2) * 2;
+    return x < free.left || x > free.right || y < free.top || y > free.bottom;
+  });
+  return { zoom, isCut: outside.length > 0 };
+}
+
+async function expectInView(page: Page, extent: Extent, what: string) {
+  const [west, south, east, north] = await boundsOf(page);
+  const [[minLng, minLat], [maxLng, maxLat]] = extent;
+  expect(minLng, `${what}: west edge in view`).toBeGreaterThanOrEqual(west);
+  expect(maxLng, `${what}: east edge in view`).toBeLessThanOrEqual(east);
+  expect(minLat, `${what}: south edge in view`).toBeGreaterThanOrEqual(south);
+  expect(maxLat, `${what}: north edge in view`).toBeLessThanOrEqual(north);
+}
+
+/** The frame is as tight as it can be: street level, or one step in cuts something off. */
+async function expectTightestFit(page: Page, extent: Extent, what: string) {
+  const { zoom, isCut } = await oneStepIn(page, extent);
+  if (zoom >= STREET_ZOOM - 0.01) return;
+  expect(
+    isCut,
+    `${what}: at zoom ${zoom.toFixed(2)} one step in still holds all the framed content`,
+  ).toBe(true);
+}
+
+function watchOutline(page: Page) {
+  const seen: { extent: Extent | null } = { extent: null };
+  page.on('response', async (response) => {
+    if (!response.url().includes('/api/region-area?')) return;
+    const area = await response.json().catch(() => null);
+    seen.extent = area?.geometry
+      ? getBoundsFromServiceArea(area.geometry)
+      : null;
+  });
+  return seen;
+}
+
+async function framedExtent(
+  page: Page,
+  person: Place | null,
+  outline: { extent: Extent | null },
+): Promise<Extent> {
+  const isPhone = page.viewportSize()!.width < 768;
+  const toggle = page.getByTestId('results-view-toggle');
+  if (isPhone) await toggle.getByRole('button', { name: 'List' }).click();
+  const places = await topResultPlaces(page);
+  if (isPhone) await toggle.getByRole('button', { name: 'Map' }).click();
+  await page.waitForTimeout(1500);
+  expect(places.length, 'results with a pin').toBeGreaterThan(0);
+  const extent = getPersonExtent(person, places, outline.extent);
+  expect(extent, 'something is framed').not.toBeNull();
+  return extent as Extent;
+}
+
 const REGION = { region: 'place:5363000' };
+const REGION_SEARCH = {
+  location: 'Seattle, Washington, United States',
+  coords: '-122.330286,47.603243',
+  region: 'place:5363000',
+  sllc: '1',
+};
 const QUICK_LOAD_MS = 2000;
 const SHOW_ANYWAY_MS = 4000;
 const LOAD_SLACK_MS = 3000;
@@ -216,40 +345,257 @@ for (const viewport of VIEWPORTS) {
       expect(frames[frames.length - 1]).toBeGreaterThan(0);
     });
 
-    test('a located search frames the person and the near results', async ({
+    test('a located search frames the person and the near results as tightly as it can', async ({
       page,
     }) => {
+      const outline = watchOutline(page);
       await openMap(page, LOCATED);
       await settledMap(page);
-      const [west, south, east, north] = await boundsOf(page);
+      const extent = await framedExtent(page, PERSON, outline);
 
-      expect(PERSON[0]).toBeGreaterThan(west);
-      expect(PERSON[0]).toBeLessThan(east);
-      expect(PERSON[1]).toBeGreaterThan(south);
-      expect(PERSON[1]).toBeLessThan(north);
+      await expectInView(page, extent, 'the first frame');
+      await expectTightestFit(page, extent, 'first load, located search');
     });
 
-    test('Recenter shows after a drag and returns to the frame', async ({
+    test('a region search frames the whole outline as tightly as it can', async ({
       page,
     }) => {
-      await openMap(page, LOCATED);
+      const outline = watchOutline(page);
+      await openMap(page, REGION_SEARCH);
+      await settledMap(page);
+      expect(outline.extent, 'the region outline loaded').not.toBeNull();
+      const extent = await framedExtent(page, null, outline);
+
+      await expectInView(page, extent, 'the region frame');
+      await expectTightestFit(page, extent, 'first load, region search');
+    });
+
+    const recenterCases: [string, Record<string, string>, Place | null][] = [
+      ['a located search', LOCATED, PERSON],
+      ['a region search', REGION_SEARCH, null],
+    ];
+    for (const [name, params, person] of recenterCases) {
+      test(`Recenter after a drag on ${name} returns to the frame, as tight as the first one`, async ({
+        page,
+      }) => {
+        const outline = watchOutline(page);
+        await openMap(page, params);
+        await settledMap(page);
+        const extent = await framedExtent(page, person, outline);
+        const frame = await boundsOf(page);
+        const recenter = page.getByTestId('map-recenter');
+        await expect(recenter).toBeHidden();
+
+        const box = (await getSearchMap(page).boundingBox())!;
+        const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.mouse.move(x + 100, y + 60, { steps: 8 });
+        await page.mouse.up();
+        await expect(recenter).toBeVisible();
+
+        await recenter.click();
+        await expect(recenter).toBeHidden();
+        await page.waitForTimeout(1500);
+        expectSameBounds(await boundsOf(page), frame);
+        await expectInView(page, extent, 'the recentered frame');
+        await expectTightestFit(page, extent, `Recenter, ${name}`);
+      });
+    }
+  });
+}
+
+const WALK_PERSON: [number, number] = [-122.297067, 47.677752];
+const WALK_SEARCH = {
+  query_type: 'hybrid',
+  location:
+    '2800 Northeast 68th Street, Seattle, Washington 98115, United States',
+  coords: WALK_PERSON.join(),
+  sllc: '1',
+  distance: '2',
+};
+const BIG_MOVE_SHARE = 0.08;
+const RECENTER_WAIT_MS = 1800;
+const LOADING_DELAY_MS = 2500;
+const LOADING_SHOWN_MS = 1500;
+
+const centerOf = (bounds: number[]) => [
+  (bounds[0] + bounds[2]) / 2,
+  (bounds[1] + bounds[3]) / 2,
+];
+
+async function farthestCard(page: Page, frame: number[]) {
+  const cards = page.locator('[data-search-result] [id]:visible');
+  const [frameLng, frameLat] = centerOf(frame);
+  let best = { index: 0, distance: -1 };
+  for (let index = 0; index < FRAME_RESULT_COUNT; index++) {
+    await cards.nth(index).hover();
+    await page.waitForTimeout(150);
+    const place = await getSearchMap(page).getAttribute('data-linked-place');
+    if (!place) continue;
+    const [lng, lat] = place.split(',').map(Number);
+    const distance = Math.hypot(lng - frameLng, lat - frameLat);
+    if (distance > best.distance) best = { index, distance };
+  }
+  return cards.nth(best.index);
+}
+
+async function openCardOf(card: Locator) {
+  await card.scrollIntoViewIfNeeded();
+  const box = (await card.boundingBox())!;
+  await card.click({ position: { x: box.width - 6, y: box.height / 2 } });
+}
+
+const EDMONDS_PERSON: [number, number] = [-122.352506, 47.783456];
+const EDMONDS_SEARCH = {
+  query_type: 'hybrid',
+  location: '23710 Edmonds Way, Edmonds, Washington 98026, United States',
+  coords: EDMONDS_PERSON.join(),
+  distance: '25',
+  sort: 'distance',
+  sllc: '1',
+};
+const RESULTS_SCANNED = 25;
+const CARD_FRAME_CASES = [
+  ['near', 'nearest'],
+  ['far', 'farthest'],
+] as const;
+
+async function frameAfterClickingCard(page: Page, which: 'near' | 'far') {
+  const cards = page.locator('[data-search-result] [id]:visible');
+  const count = Math.min(await cards.count(), RESULTS_SCANNED);
+  let chosen: {
+    index: number;
+    pin: [number, number];
+    distance: number;
+  } | null = null;
+  for (let index = 0; index < count; index++) {
+    await cards.nth(index).scrollIntoViewIfNeeded();
+    await cards.nth(index).hover();
+    await page.waitForTimeout(150);
+    const place = await getSearchMap(page).getAttribute('data-linked-place');
+    if (!place) continue;
+    const pin = place.split(',').map(Number) as [number, number];
+    const distance = Math.hypot(
+      pin[0] - EDMONDS_PERSON[0],
+      pin[1] - EDMONDS_PERSON[1],
+    );
+    const isBetter =
+      !chosen ||
+      (which === 'near'
+        ? distance < chosen.distance
+        : distance > chosen.distance);
+    if (isBetter) chosen = { index, pin, distance };
+  }
+  expect(chosen, 'a result with a pin').not.toBeNull();
+  const card = cards.nth(chosen!.index);
+  await card.scrollIntoViewIfNeeded();
+  await openCardOf(card);
+  await page.waitForTimeout(RECENTER_WAIT_MS);
+  return { pin: chosen!.pin, bounds: await boundsOf(page) };
+}
+
+for (const viewport of VIEWPORTS) {
+  test.describe(`v2 map follows the results at ${viewport.width}px`, () => {
+    test.use({ viewport });
+
+    test('a card click keeps the searched place in view and Recenter returns to the start view (a phone shows the start view again)', async ({
+      page,
+    }) => {
+      await openMap(page, WALK_SEARCH);
       await settledMap(page);
       const frame = await boundsOf(page);
       const recenter = page.getByTestId('map-recenter');
       await expect(recenter).toBeHidden();
 
-      const box = (await getSearchMap(page).boundingBox())!;
-      const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
-      await page.mouse.move(x, y);
-      await page.mouse.down();
-      await page.mouse.move(x + 100, y + 60, { steps: 8 });
-      await page.mouse.up();
-      await expect(recenter).toBeVisible();
+      if (viewport.width < 768) {
+        await page
+          .getByTestId('results-view-toggle')
+          .getByRole('button', { name: 'List' })
+          .click();
+      }
+      const card = await farthestCard(page, frame);
+      await openCardOf(card);
+      if (viewport.width < 768) {
+        await page
+          .getByTestId('results-view-toggle')
+          .getByRole('button', { name: 'Map' })
+          .click();
+      }
+      await page.waitForTimeout(RECENTER_WAIT_MS);
 
+      const moved = await boundsOf(page);
+      expect(WALK_PERSON[0]).toBeGreaterThan(moved[0]);
+      expect(WALK_PERSON[0]).toBeLessThan(moved[2]);
+      expect(WALK_PERSON[1]).toBeGreaterThan(moved[1]);
+      expect(WALK_PERSON[1]).toBeLessThan(moved[3]);
+
+      if (viewport.width < 768) {
+        await expect(recenter).toBeHidden();
+        return;
+      }
+      const [fromLng, fromLat] = centerOf(frame);
+      const [toLng, toLat] = centerOf(moved);
+      const isBigMove =
+        Math.abs(toLng - fromLng) > (frame[2] - frame[0]) * BIG_MOVE_SHARE ||
+        Math.abs(toLat - fromLat) > (frame[3] - frame[1]) * BIG_MOVE_SHARE;
+      expect(isBigMove, 'the farthest card moves the map').toBe(true);
+      await expect(recenter).toBeVisible();
       await recenter.click();
       await expect(recenter).toBeHidden();
-      await page.waitForTimeout(1500);
+      await page.waitForTimeout(RECENTER_WAIT_MS);
       expectSameBounds(await boundsOf(page), frame);
+    });
+
+    for (const [which, label] of CARD_FRAME_CASES) {
+      test(`a card click on the ${label} of the first ${RESULTS_SCANNED} results frames the person and its pin as tightly as it can`, async ({
+        page,
+      }) => {
+        test.skip(
+          viewport.width < 768,
+          'a phone card click happens on the List; switching to Map closes the card and shows the start view',
+        );
+        await openMap(page, EDMONDS_SEARCH);
+        await settledMap(page);
+        const { pin } = await frameAfterClickingCard(page, which);
+        const framed: Extent = [
+          [
+            Math.min(EDMONDS_PERSON[0], pin[0]),
+            Math.min(EDMONDS_PERSON[1], pin[1]),
+          ],
+          [
+            Math.max(EDMONDS_PERSON[0], pin[0]),
+            Math.max(EDMONDS_PERSON[1], pin[1]),
+          ],
+        ];
+        await expectInView(page, framed, 'the person and the clicked pin');
+        await expectTightestFit(page, framed, `card click (${which} pin)`);
+      });
+    }
+
+    test('the map says it is updating while new results load', async ({
+      page,
+    }) => {
+      await openMap(page, WALK_SEARCH);
+      await settledMap(page);
+      const loading = page.getByTestId('map-results-loading');
+      await expect(loading).toHaveAttribute('data-shown', 'false');
+
+      await page.route('**/api/v2-search?*', async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, LOADING_DELAY_MS));
+        await route.continue();
+      });
+      await page.evaluate(() => {
+        const next = new URL(window.location.href);
+        next.searchParams.set('query', 'shelter');
+        window.history.pushState(null, '', next.href);
+      });
+      await expect(loading).toHaveAttribute('data-shown', 'true', {
+        timeout: LOADING_SHOWN_MS,
+      });
+      await expect(loading).toHaveAttribute('data-shown', 'false', {
+        timeout: UI_SHELL_TIMEOUT_MS,
+      });
     });
   });
 }
@@ -344,3 +690,30 @@ test('a resource page map fits once and keeps the view after that', async ({
   await page.waitForTimeout(5000);
   await expect(map).toHaveAttribute('data-fit-count', fits!);
 });
+
+for (const viewport of VIEWPORTS) {
+  test(`a single pin stops at street level, zoom ${STREET_ZOOM}, at ${viewport.width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await page.goto(searchUrl(LOCATED), { waitUntil: 'domcontentloaded' });
+    await waitForSearchResultsSettled(page);
+    const href = await page
+      .locator('[data-search-result] a[href*="/search/"]')
+      .first()
+      .getAttribute('href');
+    await page.goto(new URL(href!, baseURL).href);
+    const map = page.getByTestId('search-map');
+    await expect(map).toHaveAttribute('data-fit-count', /\d/, {
+      timeout: UI_SHELL_TIMEOUT_MS,
+    });
+    await page.waitForTimeout(2500);
+
+    expect(await map.locator('.custom-marker').count()).toBe(1);
+    const zoom = Number(await map.getAttribute('data-map-zoom'));
+    expect(zoom, `zoom of the single-pin frame`).toBeGreaterThanOrEqual(
+      STREET_ZOOM - 0.01,
+    );
+    expect(zoom).toBeLessThanOrEqual(STREET_ZOOM + 0.01);
+  });
+}

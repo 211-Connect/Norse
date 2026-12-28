@@ -439,11 +439,12 @@ describe('applyBotPolicy with Arcjet’s own bot detection', () => {
 });
 
 describe('createMinuteLimitDecider', () => {
-  function setup({ searchEngine = 3, bot = 2, tenant = 3 } = {}) {
+  function setup({ searchEngine = 3, bot = 2, tenant = 3, landing = 2 } = {}) {
     const counts = new Map<string, number>();
     const decider = createMinuteLimitDecider({
       limits: {
         maxPerMinutePerTenant: tenant,
+        landingMaxPerMinute: landing,
         botLanes: {
           search_engine: { maxConcurrent: 1, maxPerMinute: searchEngine },
           bot: { maxConcurrent: 1, maxPerMinute: bot },
@@ -461,9 +462,16 @@ describe('createMinuteLimitDecider', () => {
       key: string,
       name: string | undefined,
       limitedForPeople = true,
-    ) => decider({ key, bot: name, limitedForPeople });
+    ) => decider({ key, bot: name, limitedForPeople, newOnLandingPage: false });
+    const decideLanding = (key: string, name?: string) =>
+      decider({
+        key,
+        bot: name,
+        limitedForPeople: false,
+        newOnLandingPage: true,
+      });
     const keys = () => [...counts.keys()].map((k) => k.replace(/:\d+$/, ''));
-    return { decide, keys };
+    return { decide, decideLanding, keys };
   }
   const overBot = { allowed: false, limit: 'bot_minute' };
 
@@ -507,6 +515,48 @@ describe('createMinuteLimitDecider', () => {
     const { decide } = setup({ bot: 1 });
     await decide('t1', 'TIKTOK_CRAWLER', false);
     assert.deepEqual(await decide('t1', 'TIKTOK_CRAWLER', false), overBot);
+  });
+
+  test('landing pages: new clients share a bucket per tenant', async () => {
+    const { decide, decideLanding, keys } = setup();
+    assert.deepEqual(await decideLanding('t1'), { allowed: true });
+    assert.deepEqual(await decideLanding('t1'), { allowed: true });
+    assert.deepEqual(await decideLanding('t1'), {
+      allowed: false,
+      limit: 'landing_minute',
+    });
+    assert.deepEqual(await decideLanding('t2'), { allowed: true });
+    // Search and returning visitors keep their own budget.
+    assert.deepEqual(await decide('t1', undefined), { allowed: true });
+    assert.deepEqual(await decide('t1', undefined, false), { allowed: true });
+    assert.deepEqual(keys(), [
+      'loadshed:landing:t1',
+      'loadshed:landing:t2',
+      'loadshed:t1',
+    ]);
+  });
+
+  test('landing pages: a named bot never uses that bucket', async () => {
+    const on = setup({ landing: 1 });
+    for (let i = 0; i < 3; i += 1) {
+      assert.deepEqual(await on.decideLanding('t1', 'GOOGLE_CRAWLER'), {
+        allowed: true,
+      });
+    }
+    const laneOff = setup({ landing: 1, searchEngine: 0 });
+    for (let i = 0; i < 5; i += 1) {
+      assert.deepEqual(await laneOff.decideLanding('t1', 'GOOGLE_CRAWLER'), {
+        allowed: true,
+      });
+    }
+  });
+
+  test('landing pages: 0 turns the limit off', async () => {
+    const { decideLanding, keys } = setup({ landing: 0 });
+    for (let i = 0; i < 5; i += 1) {
+      assert.deepEqual(await decideLanding('t1'), { allowed: true });
+    }
+    assert.deepEqual(keys(), []);
   });
 
   test('a lane limit of 0 counts its bots in the tenant bucket', async () => {

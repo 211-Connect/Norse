@@ -70,8 +70,6 @@ jobs:
           # a clear error) instead of falling through to the other app's id.
           app-id: ${{ matrix.deployment == 'multitenant' && secrets.MULTITENANT_APP_ID || matrix.deployment == 'mboa' && secrets.MBOA_APP_ID || '' }}
           do-token: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
-          mapbox-api-key: ${{ vars.NEXT_PUBLIC_MAPBOX_API_KEY }}
-          mapbox-style-url: ${{ vars.NEXT_PUBLIC_MAPBOX_STYLE_URL }}
           maplibre-style-url: ${{ vars.NEXT_PUBLIC_MAPLIBRE_STYLE_URL }}
           # MBOA only tracks Umami in production.
           umami-script-url: ${{ (matrix.deployment == 'multitenant' || inputs.environment == 'production') && inputs.umami_script_url || '' }}
@@ -107,8 +105,6 @@ jobs:
           # a clear error) instead of falling through to the other app's id.
           app-id: ${{ matrix.deployment == 'multitenant' && secrets.MULTITENANT_APP_ID || matrix.deployment == 'mboa' && secrets.MBOA_APP_ID || '' }}
           do-token: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
-          mapbox-api-key: ${{ vars.NEXT_PUBLIC_MAPBOX_API_KEY }}
-          mapbox-style-url: ${{ vars.NEXT_PUBLIC_MAPBOX_STYLE_URL }}
           maplibre-style-url: ${{ vars.NEXT_PUBLIC_MAPLIBRE_STYLE_URL }}
           # MBOA only tracks Umami in production.
           umami-script-url: ${{ (matrix.deployment == 'multitenant' || inputs.environment == 'production') && inputs.umami_script_url || '' }}

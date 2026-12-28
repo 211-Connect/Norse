@@ -4,6 +4,7 @@ import { LogOut } from 'lucide-react';
 
 import { useAppConfig } from '../hooks/use-app-config';
 import { AnalyticsEvent, AnalyticsTools, trackEvent } from '../lib/analytics';
+import { trackBrowserEventNow } from '../lib/browser-events';
 import { NEW_TAB_WARNING } from '../lib/constants';
 import { Link } from './link';
 
@@ -27,6 +28,8 @@ export function SafeExitLink({
       href={safeExit.url ?? '#'}
       onClick={() => {
         trackEvent(AnalyticsEvent.SafeExitClick, AnalyticsTools.Umami);
+        // The page is left at once: sent now with sendBeacon, not after the queue's wait.
+        trackBrowserEventNow({ event: 'safe_exit_click' });
       }}
       aria-label={newTab ? `${safeExit.text}${NEW_TAB_WARNING}` : safeExit.text}
       className={className}

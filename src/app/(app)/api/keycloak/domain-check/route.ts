@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { createLogger } from '@/lib/logger';
+import { secretsMatch } from '@/lib/secrets';
 import { getTenantByRealmId } from '@/lib/cms/tenants';
 
 export const dynamic = 'force-dynamic';
@@ -31,7 +32,10 @@ export async function POST(req: Request): Promise<NextResponse> {
   const authHeader = req.headers.get('authorization');
   const expectedSecret = process.env.KEYCLOAK_INTERNAL_SECRET;
 
-  if (!expectedSecret || authHeader !== `Bearer ${expectedSecret}`) {
+  if (
+    !expectedSecret ||
+    !secretsMatch(authHeader, `Bearer ${expectedSecret}`)
+  ) {
     return new NextResponse(null, { status: 401 });
   }
 

@@ -29,6 +29,7 @@ import {
   apiTabHitsOf,
   emergencyQuestionOf,
   type V2Response,
+  ALL_RESULTS_TAB,
 } from '../v2/v2-contract';
 import { searchResponsePins, v2PinsPageQuery } from '../v2/v2-pins';
 import { cappedListTotal } from '../v2/v2-server-plan';
@@ -123,12 +124,15 @@ export function V2ResultsBridge({
       : query
         ? null
         : base;
+  const pinsTab =
+    apiTabKey && apiTabKey !== ALL_RESULTS_TAB ? apiTabKey : undefined;
   const v2PinsQuery = placeBlocked
     ? null
     : v2PinsPageQuery(params, {
         query,
         tenantId,
         locale: i18n.language,
+        tab: pinsTab,
       });
   const failure = {
     failed,
@@ -175,9 +179,10 @@ export function V2ResultsBridge({
                   filters: facets ?? base.filters,
                   pinsQuery: query ? v2PinsQuery : base.pinsQuery,
                   ...(query && {
-                    pins: isPlaceholderData
-                      ? undefined
-                      : searchResponsePins(data),
+                    pins:
+                      isPlaceholderData || pinsTab
+                        ? undefined
+                        : searchResponsePins(data),
                   }),
                 }
           }

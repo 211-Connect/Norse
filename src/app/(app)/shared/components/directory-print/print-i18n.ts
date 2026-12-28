@@ -37,6 +37,7 @@ export async function createPrintI18nInstance(
     fallbackNS: namespaces[0],
     ns: namespaces,
     preload: [locale, defaultLocale],
+    returnEmptyString: true,
   });
 
   return instance;

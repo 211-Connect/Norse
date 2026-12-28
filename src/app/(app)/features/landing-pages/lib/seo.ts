@@ -2,6 +2,8 @@
  * Canonical and hreflang URLs of a landing page, and where its redirects go
  * (docs/landing-pages.md, "The page"). Pure.
  */
+import { withOptionalTrailingSlash } from '@/app/(app)/shared/lib/utils';
+
 import { localizedLandingHref } from './slugs';
 
 /**
@@ -20,9 +22,9 @@ export function redirectHref(
 ): string {
   const href = !target.startsWith('/')
     ? localizedLandingHref(target, locale, defaultLocale)
-    : locale === defaultLocale
-      ? target
-      : `/${locale}${target}`;
+    : withOptionalTrailingSlash(
+        locale === defaultLocale ? target : `/${locale}${target}`,
+      );
   if (!refinements) return href;
   const at = href.indexOf('?');
   const params = new URLSearchParams(at < 0 ? '' : href.slice(at + 1));
