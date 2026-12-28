@@ -139,7 +139,10 @@ function AutocompleteListboxOption({
 }: AutocompleteListboxOptionProps) {
   const appConfig = useAppConfig();
   const { Icon } = option;
-  const parts = parse(option.value, match(option.value, highlightText));
+  const parts = parse(
+    option.value,
+    match(option.value, option.onPick ? '' : highlightText),
+  );
   const showMore = option.showMore;
 
   return (
@@ -147,7 +150,11 @@ function AutocompleteListboxOption({
       id={id}
       role="option"
       data-testid={
-        showMore ? 'search-need-suggestions-more' : 'autocomplete-option'
+        showMore
+          ? 'search-need-suggestions-more'
+          : option.onPick
+            ? 'use-my-location-row'
+            : 'autocomplete-option'
       }
       data-more-row={showMore ? '' : undefined}
       aria-label={

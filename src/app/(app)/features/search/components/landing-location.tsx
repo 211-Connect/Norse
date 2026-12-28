@@ -114,7 +114,6 @@ export function LandingLocation({
             inputId={CHANGE_PLACE_INPUT_ID}
             className="w-full"
             listClassName="z-30 rounded-md border border-gray-300 shadow-lg"
-            myLocationInline
             anchorList="input"
             commitAfterLoad
             rankEverywhere

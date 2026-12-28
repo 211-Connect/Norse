@@ -725,7 +725,6 @@ export function SearchGuideFromUrl({
                   <LocationSearchBar
                     inputId={LOCATION_INPUT_ID}
                     listClassName="z-30 rounded-md border border-gray-300 shadow-lg"
-                    myLocationInline
                     anchorList="input"
                     commitAfterLoad
                     rankEverywhere

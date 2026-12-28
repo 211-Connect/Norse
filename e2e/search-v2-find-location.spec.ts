@@ -1,3 +1,5 @@
+import type { Page } from '@playwright/test';
+
 import { expect, test, v2Url, hasWashingtonV2Data } from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
@@ -71,5 +73,167 @@ for (const width of [390, 1280]) {
     await expect(page).toHaveURL(/\/search\?.*location=Tacoma/, {
       timeout: SEARCH_NAV_TIMEOUT_MS,
     });
+  });
+}
+
+const TACOMA = { latitude: 47.2529, longitude: -122.4443 };
+
+async function countLocationAsks(page: Page) {
+  await page.addInitScript(() => {
+    const geo = navigator.geolocation;
+    const real = geo.getCurrentPosition.bind(geo);
+    geo.getCurrentPosition = (...args) => {
+      const seen = window as unknown as { locationAsks?: number };
+      seen.locationAsks = (seen.locationAsks ?? 0) + 1;
+      real(...args);
+    };
+  });
+  return () =>
+    page.evaluate(
+      () => (window as unknown as { locationAsks?: number }).locationAsks ?? 0,
+    );
+}
+
+// A person who wants results near them finds 'Use my location' at the top of the place list, and is never located without picking it.
+for (const width of [390, 1280]) {
+  test.describe(`place list at ${width}`, () => {
+    test.use({
+      viewport: { width, height: 900 },
+      geolocation: TACOMA,
+      permissions: ['geolocation'],
+    });
+
+    test('on the find page Use my location is the first row and runs only when picked', async ({
+      page,
+    }) => {
+      test.skip(!hasWashingtonV2Data(), 'needs the Washington v2 data');
+      const asks = await countLocationAsks(page);
+      await page.goto(v2Url('find'), { waitUntil: 'networkidle' });
+      const line = page.getByTestId('landing-location').first();
+      const change = line.getByTestId('landing-location-change');
+      const first = line.getByRole('option').first();
+      const place = line.getByRole('combobox');
+
+      await change.click();
+      await expect(first, 'empty box').toHaveText('Use my location', {
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await expect(
+        line.getByRole('button', { name: /use my location/i }),
+      ).toHaveCount(0);
+      await page.keyboard.type('Spokane');
+      await expect(first, 'typed text').toHaveText('Use my location');
+      await expect(
+        line.getByRole('option', { name: /Spokane/ }).first(),
+      ).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      await page.keyboard.press('Enter');
+      await expect(line).toContainText('Near Spokane');
+      expect(await asks(), 'Enter takes the best match').toBe(0);
+
+      await change.click();
+      await page.keyboard.press('Backspace');
+      await expect(place).toHaveValue('');
+      await page.keyboard.press('Enter');
+      await expect(change, 'Enter on an empty box means anywhere').toHaveText(
+        'Add your location',
+      );
+      await expect(line).not.toContainText('Spokane');
+      expect(await asks()).toBe(0);
+
+      await change.click();
+      await expect(first).toHaveText('Use my location');
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('Enter');
+      await expect(line).toContainText(/Near .*(Tacoma|984)/, {
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      expect(await asks()).toBe(1);
+    });
+
+    test('on the results page Use my location is the first row and a pick uses it', async ({
+      page,
+    }) => {
+      test.skip(!hasWashingtonV2Data(), 'needs the Washington v2 data');
+      const asks = await countLocationAsks(page);
+      await page.goto(
+        v2Url('search', {
+          query: 'food',
+          location: 'Spokane',
+          coords: '-117.426,47.6588',
+        }),
+        { waitUntil: 'networkidle' },
+      );
+      const change = page
+        .getByRole('button', { name: /change location/i })
+        .filter({ visible: true })
+        .first();
+      await expect(async () => {
+        if (!(await change.isVisible()))
+          await page
+            .getByTestId('search-inline-input')
+            .click({ timeout: 2000 });
+        await change.click({ timeout: 2000 });
+      }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      const row = page.getByTestId('use-my-location-row');
+      await expect(row).toHaveText('Use my location');
+      await expect(
+        page.getByRole('option').filter({ visible: true }).first(),
+      ).toHaveText('Use my location');
+      await expect(
+        page
+          .getByRole('button', { name: /use my location/i })
+          .filter({ visible: true }),
+      ).toHaveCount(0);
+      expect(await asks()).toBe(0);
+      await row.click();
+      await expect(page).toHaveURL(/coords=-122\.4/, {
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      expect(await asks()).toBe(1);
+    });
+  });
+}
+
+// A person who opens Change in the home box and backs out keeps the place they saved.
+for (const how of ['Escape', 'the close button']) {
+  test(`backing out of a place change with ${how} keeps the saved place`, async ({
+    page,
+  }) => {
+    test.skip(!hasWashingtonV2Data(), 'needs the Washington v2 data');
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(v2Url(''));
+    const dialog = page.getByTestId('search-dialog');
+    const line = dialog.getByTestId('landing-location');
+    const change = line.getByTestId('landing-location-change');
+    const open = () =>
+      expect(async () => {
+        await page.getByTestId('search-trigger').first().click();
+        await expect(change).toBeVisible({ timeout: 3000 });
+      }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
+
+    await open();
+    await change.click();
+    await page.keyboard.type('Tacoma');
+    await line
+      .getByRole('option', { name: /Tacoma/ })
+      .first()
+      .click({ timeout: SEARCH_NAV_TIMEOUT_MS });
+    await expect(line).toContainText('Near Tacoma');
+
+    await change.click();
+    await page.keyboard.type('x');
+    await expect(
+      line.getByRole('option', { name: /Xenia|^x/i }).first(),
+    ).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+    if (how === 'Escape') {
+      await page.keyboard.press('Escape');
+      if (await dialog.isVisible()) await page.keyboard.press('Escape');
+    } else {
+      await dialog.getByRole('button', { name: /close/i }).click();
+    }
+    await expect(dialog).toBeHidden();
+    await page.reload();
+    await open();
+    await expect(line).toContainText('Near Tacoma');
   });
 }
