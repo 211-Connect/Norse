@@ -270,6 +270,8 @@ test.describe('Keyword Search', () => {
     expect(total).toBeGreaterThan(0);
   });
 
+  // A person who types nonsense wants to be told that nothing was found.
+  // A person saw no fault: the old test looked before the answer was on screen.
   test('no results page is shown for gibberish query', async ({ page }) => {
     test.skip(
       isAiSearchEnabledForCurrentTenant(),
@@ -286,8 +288,11 @@ test.describe('Keyword Search', () => {
     const noResultsCard = page.getByTestId('no-results-card');
     const resultTotal = getResultTotalLocator(page);
 
-    const hasNoResults = await noResultsCard.isVisible().catch(() => false);
-    if (!hasNoResults) {
+    await expect(noResultsCard.or(resultTotal).first()).toBeVisible({
+      timeout: UI_SHELL_TIMEOUT_MS,
+    });
+
+    if (!(await noResultsCard.isVisible())) {
       const totalText = await resultTotal.textContent();
       const total = parseTotalFromResultText(totalText ?? '');
       expect(total).toBe(0);
