@@ -352,6 +352,7 @@ export function SearchInlineBox({
       closeSearch();
       void track({ query: option.value, queryType: option.queryType });
       if (askForRequiredLocation()) return;
+      collapseSearch();
       toResults(suggestionPickChanges(option));
     },
   });
