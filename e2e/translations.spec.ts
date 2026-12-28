@@ -12,6 +12,7 @@ import {
   closeFilters,
   countFilterCheckboxes,
   getSelectedFilterIds,
+  getTopicSearchPaths,
   goHome,
   hasSecondResultsPage,
   requireSecondResultsPage,
@@ -39,6 +40,8 @@ test.describe('Language Persistence And Results Button', () => {
     await goHome(page);
   });
 
+  // A person who filters results and switches language wants the same filters
+  // and the same count.
   test('same selected filters and result count persist across EN <-> ES', async ({
     page,
   }) => {
@@ -54,6 +57,8 @@ test.describe('Language Persistence And Results Button', () => {
 
     // Wait for page to fully stabilize after location application
     await waitForSearchResultsSettled(page);
+
+    if (!isV2SearchEnabled()) await openTopicWithFiltersIfNone(page);
 
     const availableFilters = await countFilterCheckboxes(page);
     test.skip(
@@ -277,6 +282,31 @@ async function searchWithFacets(page: Page) {
         },
   );
   await waitForSearchResultsSettled(page);
+}
+
+const TOPICS_TO_TRY = 5;
+
+async function offersTwoFilters(page: Page): Promise<boolean> {
+  return page
+    .locator('#filter-panel [role="checkbox"]')
+    .nth(1)
+    .waitFor({ state: 'visible', timeout: UI_SHELL_TIMEOUT_MS })
+    .then(
+      () => true,
+      () => false,
+    );
+}
+
+async function openTopicWithFiltersIfNone(page: Page) {
+  if (await offersTwoFilters(page)) return;
+  await goHome(page);
+  const home = page.url();
+  const paths = await getTopicSearchPaths(page);
+  for (const path of paths.slice(0, TOPICS_TO_TRY)) {
+    await page.goto(new URL(path, home).toString());
+    await waitForSearchResultsSettled(page);
+    if (await offersTwoFilters(page)) return;
+  }
 }
 
 async function expectTotalTextInLocale(text: string, locale: 'en' | 'es') {
