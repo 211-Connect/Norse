@@ -235,3 +235,43 @@ for (const { width, touch } of DIVIDER_VIEWPORTS) {
     });
   });
 }
+
+function countedOpens(page: Page) {
+  return page.evaluate(() =>
+    ((window.dataLayer ?? []) as { event?: string; resourceId?: string }[])
+      .filter((entry) => entry.event === 'resource_details_click')
+      .map((entry) => entry.resourceId),
+  );
+}
+
+// The statistics count a person who reads a result, on the card or on its own page.
+for (const viewport of VIEWPORTS) {
+  test(`an opened card is counted once per opening, a closed one is not (${viewport.name})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await openSearch(page);
+
+    const card = page
+      .locator('[data-card-toggle]')
+      .first()
+      .locator('xpath=ancestor::*[@id][1]');
+    const href = await card.getByTestId('resource-link').getAttribute('href');
+    const resourceId = href?.split('/').filter(Boolean).pop();
+    const toggle = card.locator('[data-card-toggle]');
+    expect(await countedOpens(page)).toEqual([]);
+
+    await toggle.click();
+    await expect(card.getByTestId('card-details')).toBeVisible();
+    await expect.poll(() => countedOpens(page)).toEqual([resourceId]);
+
+    await toggle.click();
+    await expect(card.getByTestId('card-details')).toHaveCount(0);
+    expect(await countedOpens(page)).toEqual([resourceId]);
+
+    await toggle.click();
+    await expect
+      .poll(() => countedOpens(page))
+      .toEqual([resourceId, resourceId]);
+  });
+}
