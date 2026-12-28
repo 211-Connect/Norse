@@ -8,9 +8,6 @@ import {
   INTERACTIONS_MAX_EVENTS,
 } from './browser-events';
 
-/** The `session-id` cookie as the proxy mints it (docs/session-id.md); anything else is not a visitor. */
-const SESSION_ID_PATTERN = /^[0-9a-f]{32}$/;
-
 /**
  * Fields only Norse (here) or Norse-API set. Whatever the page sent for them is dropped, so a page cannot
  * name another session, tenant or place; Norse-API refuses `userPlace` and sets `ts` and `consumerId`.
@@ -50,8 +47,7 @@ export function browserEventsEnabled(): boolean {
   return process.env.ANALYTICS_V2_BROWSER_EVENTS === 'true';
 }
 
-export const isSessionId = (value: string | undefined): value is string =>
-  value !== undefined && SESSION_ID_PATTERN.test(value);
+export { isSessionId } from './session-id';
 
 /** What the route knows about the visitor, from the request. */
 export type InteractionsContext = {
@@ -106,9 +102,11 @@ export function interactionEvents(
         sessionId: context.sessionId,
         surface: 'website',
         ...(websiteId && { websiteId }),
-        ...(context.userCoordinates && {
-          userCoordinates: context.userCoordinates,
-        }),
+        // A visit link has no place: its coordinates would only be dropped by Norse-API.
+        ...(context.userCoordinates &&
+          event.event !== 'visit_link' && {
+            userCoordinates: context.userCoordinates,
+          }),
       };
     }),
   };

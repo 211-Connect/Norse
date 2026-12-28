@@ -7,6 +7,11 @@ import { fromSearch } from '../src/app/(app)/shared/context/listing-analytics-co
 import { resourceViewEntry } from '../src/app/(app)/features/resource/lib/resource-view-entry';
 import { browserTitle } from '../src/lib/analytics-events/browser-events';
 import { withSharedEntry } from '../src/lib/public-endpoint/share-links';
+import {
+  LINKED_SESSION_KEY,
+  VISITOR_ID_KEY,
+  visitLinkFor,
+} from '../src/app/(app)/shared/lib/visit-link';
 
 const RESOURCE =
   'https://tenant.example/en/search/0195c2c4-7f1a-7c8e-9a5b-1d2e3f4a5b6c';
@@ -143,4 +148,96 @@ test('browserTitle: trimmed, cut to 200 characters, null when empty', () => {
   assert.equal(browserTitle('x'.repeat(250))?.length, 200);
   assert.equal(browserTitle('   '), null);
   assert.equal(browserTitle(undefined), null);
+});
+
+describe('visitLinkFor', () => {
+  const SESSION_1 = 'a'.repeat(32);
+  const SESSION_2 = 'b'.repeat(32);
+  const ID = '019b4b5c-1a2b-7c3d-8e4f-5a6b7c8d9e10';
+  const memory = () => {
+    const items = new Map<string, string>();
+    return {
+      items,
+      getItem: (key: string) => items.get(key) ?? null,
+      setItem: (key: string, value: string) => void items.set(key, value),
+    };
+  };
+
+  test('a new browser gets a visitorId, once for its session', () => {
+    const storage = memory();
+    assert.deepEqual(
+      visitLinkFor(SESSION_1, storage, () => ID),
+      {
+        event: 'visit_link',
+        visitorId: ID,
+        isNewVisitor: true,
+      },
+    );
+    assert.equal(storage.items.get(VISITOR_ID_KEY), ID);
+    assert.equal(storage.items.get(LINKED_SESSION_KEY), SESSION_1);
+    assert.equal(
+      visitLinkFor(SESSION_1, storage, () => 'x'),
+      null,
+    );
+  });
+
+  test('the next session keeps the visitorId and is not new', () => {
+    const storage = memory();
+    visitLinkFor(SESSION_1, storage, () => ID);
+    assert.deepEqual(
+      visitLinkFor(SESSION_2, storage, () => 'other'),
+      {
+        event: 'visit_link',
+        visitorId: ID,
+        isNewVisitor: false,
+      },
+    );
+  });
+
+  test('an unreadable kept id is replaced', () => {
+    const storage = memory();
+    storage.items.set(VISITOR_ID_KEY, 'not-a-uuid');
+    assert.equal(
+      visitLinkFor(SESSION_1, storage, () => ID)?.isNewVisitor,
+      true,
+    );
+    assert.equal(storage.items.get(VISITOR_ID_KEY), ID);
+  });
+
+  test('nothing without a session, without storage, or when storage throws', () => {
+    assert.equal(visitLinkFor('', memory()), null);
+    assert.equal(visitLinkFor(undefined, memory()), null);
+    assert.equal(visitLinkFor(SESSION_1, null), null);
+    const throwing = {
+      getItem: () => {
+        throw new Error('blocked');
+      },
+      setItem: () => undefined,
+    };
+    assert.equal(visitLinkFor(SESSION_1, throwing), null);
+  });
+
+  test('a failed write never leaves an id the server did not see as known', () => {
+    const storage = memory();
+    let calls = 0;
+    const failingIdWrite = {
+      getItem: storage.getItem,
+      setItem: (key: string, value: string) => {
+        calls += 1;
+        if (key === VISITOR_ID_KEY) throw new Error('quota');
+        storage.setItem(key, value);
+      },
+    };
+    assert.equal(
+      visitLinkFor(SESSION_1, failingIdWrite, () => ID),
+      null,
+    );
+    assert.equal(storage.items.has(VISITOR_ID_KEY), false);
+    assert.equal(calls, 2);
+    // The next session starts over as a new visitor.
+    assert.equal(
+      visitLinkFor(SESSION_2, storage, () => ID)?.isNewVisitor,
+      true,
+    );
+  });
 });
