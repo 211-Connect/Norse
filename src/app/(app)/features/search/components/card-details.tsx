@@ -5,6 +5,7 @@ import type { AppConfig } from '@/types/appConfig';
 import type { ResultType } from '@/app/(app)/shared/store/results';
 
 import { useCloseOnClickAway } from '../hooks/useCloseOnClickAway';
+import { useCountCardOpen } from '../hooks/useCountCardOpen';
 import { detailsIdOf, useReportCardMore } from '../hooks/useCardOpen';
 import { SearchCardComponentId } from '../types/card-component-ids';
 import {
@@ -41,6 +42,7 @@ export function CardDetails({
 }) {
   const appConfig = useAppConfig();
   const { isOpen, details } = useCloseOnClickAway(result._id);
+  useCountCardOpen(result, isOpen);
 
   const hidden = hiddenDetailIds(result, shownIds, appConfig);
   useReportCardMore(result._id, 'details', hidden.length > 0);
