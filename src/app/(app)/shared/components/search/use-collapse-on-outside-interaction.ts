@@ -6,6 +6,9 @@ const GESTURE_EVENTS = ['wheel', 'pointerdown', 'click', 'touchmove'] as const;
 const GESTURE_SCROLL_WINDOW_MS = 1200;
 const isTouch = (event: Event) =>
   (event as PointerEvent).pointerType === 'touch';
+const collapsesOnClick = (target: EventTarget | null) =>
+  target instanceof Element &&
+  Boolean(target.closest('[data-collapse-on-click]'));
 const CAPTURE = { capture: true, passive: true } as const;
 
 type Options = {
@@ -37,6 +40,8 @@ export function useCollapseOnOutsideInteraction({
 
     const onGesture = (event: Event) => {
       if (event.type === 'pointerdown' && isTouch(event)) return;
+      if (event.type === 'pointerdown' && collapsesOnClick(event.target))
+        return;
       const inside = isInside(event.target);
       if (inside) insideGestureAt = event.timeStamp;
       else if (latest.current.isExpanded()) latest.current.onCollapse();

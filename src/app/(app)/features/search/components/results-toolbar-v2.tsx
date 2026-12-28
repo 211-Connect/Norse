@@ -26,17 +26,13 @@ const BAR_RAISE_PX = 10;
 const NEXT_STEPS =
   '[&_button]:!h-9 [&_button]:!rounded-full [&_button]:!border [&_button]:!border-primary [&_button]:!px-3 [&_button]:!text-sm [&_button]:!text-primary';
 
-const boxHoldsFocus = (event: MouseEvent<HTMLElement>) =>
-  document.activeElement?.id === SEARCH_INPUT_ID &&
-  event.currentTarget.contains(event.target as Node);
-
-const KEEP_BOX_UNTIL_CLICK = {
-  onMouseDown: (event: MouseEvent<HTMLElement>) => {
-    if (boxHoldsFocus(event)) event.preventDefault();
-  },
-  onClick: (event: MouseEvent<HTMLElement>) => {
-    if (boxHoldsFocus(event)) (document.activeElement as HTMLElement).blur();
-  },
+const keepBoxFocusUntilClick = (event: MouseEvent<HTMLElement>) => {
+  if (
+    document.activeElement?.id === SEARCH_INPUT_ID &&
+    event.currentTarget.contains(event.target as Node)
+  ) {
+    event.preventDefault();
+  }
 };
 
 export function ResultsToolbarV2({ tools }: { tools: ReactNode }) {
@@ -75,7 +71,8 @@ export function ResultsToolbarV2({ tools }: { tools: ReactNode }) {
       <div
         className="@container flex min-w-0 flex-wrap items-center gap-2"
         data-testid="results-bar"
-        {...KEEP_BOX_UNTIL_CLICK}
+        onMouseDown={keepBoxFocusUntilClick}
+        data-collapse-on-click
       >
         <div className={cn('contents', NEXT_STEPS)}>
           <NeedTabsFailedNotice failed={failed === true} />
@@ -85,7 +82,7 @@ export function ResultsToolbarV2({ tools }: { tools: ReactNode }) {
           </div>
           <ToolbarFilterButton labelled filterOnly />
         </div>
-        <div className="contents group-has-[#search-input:focus]/view:flex group-has-[#search-input:focus]/view:h-9 group-has-[#search-input:focus]/view:min-w-0 group-has-[#search-input:focus]/view:flex-1 group-has-[#search-input:focus]/view:flex-wrap group-has-[#search-input:focus]/view:gap-y-3 group-has-[#search-input:focus]/view:overflow-clip group-has-[#search-input:focus]/view:[overflow-clip-margin:4px]">
+        <div className="contents group-has-[#search-input:focus]/view:-ml-2 group-has-[#search-input:focus]/view:flex group-has-[#search-input:focus]/view:h-9 group-has-[#search-input:focus]/view:min-w-0 group-has-[#search-input:focus]/view:flex-1 group-has-[#search-input:focus]/view:flex-wrap group-has-[#search-input:focus]/view:gap-y-3 group-has-[#search-input:focus]/view:overflow-clip group-has-[#search-input:focus]/view:[overflow-clip-margin:4px]">
           <span
             className="hidden h-9 w-px group-has-[#search-input:focus]/view:block"
             aria-hidden="true"
