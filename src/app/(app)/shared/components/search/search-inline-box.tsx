@@ -599,7 +599,7 @@ export function SearchInlineBox({
           <div className="absolute inset-x-0 top-0 z-20 group-focus-within:static lg:group-has-[textarea:focus]/bar:flex lg:group-has-[textarea:focus]/bar:items-start lg:group-has-[textarea:focus]/bar:gap-2">
             {searchFocusAside && (
               <div
-                className="hidden w-full group-has-[textarea:focus]/bar:block lg:order-last lg:w-auto lg:shrink-0 lg:pt-[1.125rem]"
+                className="hidden w-full group-has-[textarea:focus]/bar:block lg:order-last lg:w-auto lg:shrink-0 lg:pt-1"
                 onMouseDown={(event) => event.preventDefault()}
               >
                 {searchFocusAside}
