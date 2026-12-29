@@ -139,17 +139,13 @@ function Badge({
 
   if (!tooltip) return badge;
 
+  const openAfterTriggerCloses = () =>
+    queueMicrotask(() => setTooltipOpen(true));
+
   return (
     <TooltipProvider delayDuration={0}>
       <Tooltip open={tooltipOpen} onOpenChange={setTooltipOpen}>
-        <TooltipTrigger
-          asChild
-          tabIndex={0}
-          onClick={(event) => {
-            event.preventDefault();
-            setTooltipOpen(true);
-          }}
-        >
+        <TooltipTrigger asChild tabIndex={0} onClick={openAfterTriggerCloses}>
           {badge}
         </TooltipTrigger>
         <TooltipContent

@@ -258,6 +258,11 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      name: 'search-badges',
+      testMatch: ['**/search-badge-tooltip.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       name: 'v2-load-jump',
       testMatch: ['**/search-v2-load-jump.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },
