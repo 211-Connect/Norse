@@ -41,15 +41,17 @@ const CONTACT_LINK =
 
 function ContactRow({
   icon: Icon,
+  id,
   label,
   children,
 }: {
+  id: 'address' | 'phone' | 'website' | 'email';
   icon: typeof Phone;
   label: string;
   children: ReactNode;
 }) {
   return (
-    <div className="flex min-w-0 items-start gap-2">
+    <div data-component-id={id} className="flex min-w-0 items-start gap-2">
       <Icon
         className="text-primary mt-1.5 size-4 shrink-0 max-md:mt-3.5"
         aria-hidden="true"
@@ -60,12 +62,49 @@ function ContactRow({
   );
 }
 
+function PhoneRow({ result }: { result: ResultType }) {
+  const { t } = useTranslation('common');
+  const { click: trackListingClick } = useListingAnalytics();
+  const resourceId = String(result.id);
+
+  if (!result.phone) return null;
+
+  return (
+    <ContactRow
+      id="phone"
+      icon={Phone}
+      label={t('call_to_action.phone', { defaultValue: 'Phone' })}
+    >
+      <ReferralButton
+        asChild
+        variant="link"
+        className={CONTACT_LINK}
+        referralType="call_referral"
+        resourceId={result.id}
+        resourceData={result}
+        onClick={() => {
+          trackEvent(AnalyticsEvent.PhoneClick, AnalyticsTools.UmamiAndMatomo, {
+            resourceId,
+          });
+          trackListingClick('phone_click', resourceId);
+        }}
+      >
+        <Link href={getPhoneHref(result.phone)} prefetch={false}>
+          {formatPhoneNumber(result.phone)}
+        </Link>
+      </ReferralButton>
+    </ContactRow>
+  );
+}
+
 function ContactRows({
   result,
   distance,
+  phoneShown,
 }: {
   result: ResultType;
   distance?: string;
+  phoneShown: boolean;
 }) {
   const { t } = useTranslation('common');
   const { click: trackListingClick } = useListingAnalytics();
@@ -77,6 +116,7 @@ function ContactRows({
     <>
       {result.address && !result.virtual ? (
         <ContactRow
+          id="address"
           icon={MapPin}
           label={t('call_to_action.address', { defaultValue: 'Address' })}
         >
@@ -95,35 +135,13 @@ function ContactRows({
       ) : (
         <AddressComponent result={result} distance={distance} />
       )}
-      {result.phone && (
-        <ContactRow
-          icon={Phone}
-          label={t('call_to_action.phone', { defaultValue: 'Phone' })}
-        >
-          <ReferralButton
-            asChild
-            variant="link"
-            className={CONTACT_LINK}
-            referralType="call_referral"
-            resourceId={result.id}
-            resourceData={result}
-            onClick={() => {
-              trackEvent(
-                AnalyticsEvent.PhoneClick,
-                AnalyticsTools.UmamiAndMatomo,
-                { resourceId },
-              );
-              trackListingClick('phone_click', resourceId);
-            }}
-          >
-            <Link href={getPhoneHref(result.phone)} prefetch={false}>
-              {formatPhoneNumber(result.phone)}
-            </Link>
-          </ReferralButton>
-        </ContactRow>
-      )}
+      {!phoneShown && <PhoneRow result={result} />}
       {result.website && (
-        <ContactRow icon={Globe} label={t('call_to_action.view_website')}>
+        <ContactRow
+          id="website"
+          icon={Globe}
+          label={t('call_to_action.view_website')}
+        >
           <ReferralButton
             asChild
             variant="link"
@@ -148,6 +166,7 @@ function ContactRows({
       )}
       {result.email && (
         <ContactRow
+          id="email"
           icon={Mail}
           label={t('call_to_action.email', { defaultValue: 'Email' })}
         >
@@ -163,9 +182,11 @@ function ContactRows({
 export function CardDetails({
   result,
   distance,
+  phoneShown = false,
 }: {
   result: ResultType;
   distance?: string;
+  phoneShown?: boolean;
 }) {
   const { t } = useTranslation('common');
   const appConfig = useAppConfig();
@@ -174,6 +195,7 @@ export function CardDetails({
 
   return (
     <>
+      {phoneShown && <PhoneRow result={result} />}
       <div
         data-component-id="actionButtons"
         className="flex flex-col gap-2 print:hidden"
@@ -214,9 +236,15 @@ export function CardDetails({
         data-testid={isOpen ? 'card-details' : undefined}
         className={cn('flex-col gap-2', isOpen ? 'flex' : 'hidden print:flex')}
       >
-        <ContactRows result={result} distance={distance} />
+        <ContactRows
+          result={result}
+          distance={distance}
+          phoneShown={phoneShown}
+        />
         {isOpen && <ApplicationProcessComponent result={result} />}
-        <CategoriesComponent result={result} />
+        <div data-component-id="categories">
+          <CategoriesComponent result={result} />
+        </div>
       </div>
     </>
   );

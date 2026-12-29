@@ -34,7 +34,7 @@ test('a v2 card shows its distance with the address in More info', () => {
   const renderer = read('search/components/card-layout-renderer.tsx');
   assert.match(
     renderer,
-    /<CardDetails result=\{result\} distance=\{distance\}/,
+    /<CardDetails\s+result=\{result\}\s+distance=\{distance\}/,
   );
   const card = read('search/components/search-card-components/address.tsx');
   assert.match(card, /searchDistance=\{distance\}/);

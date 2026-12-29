@@ -191,7 +191,13 @@ export function CardLayoutRenderer({
                 {distance}
               </p>
             )}
-            {compact && <CardDetails result={result} distance={distance} />}
+            {compact && (
+              <CardDetails
+                result={result}
+                distance={distance}
+                phoneShown={Boolean(highlight)}
+              />
+            )}
             {footer}
           </CardContent>
         </Card>
