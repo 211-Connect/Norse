@@ -27,7 +27,7 @@ test('refine Continue sits above the phone bottom bar', () => {
     classes,
     /bottom-\[calc\(max\(1rem,env\(safe-area-inset-bottom\)\)\+4\.5rem\)\]/,
   );
-  assert.match(classes, /md:bottom-0/);
+  assert.match(classes, /lg:bottom-0/);
 });
 
 test('a v2 card with its own distance line hides the address distance', () => {
