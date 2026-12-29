@@ -175,7 +175,9 @@ host. Keep it in step with `ARCJET_ENFORCED_HOSTS` on the DO apps.
   after zooming in on a shared address (from zoom 10 on v1, 8 on v2), then,
   at street level where circles no longer overlap, a click on a list circle
   (a shared address in one test, a single resource in the other) opens its
-  popup on v1 and none on v2. The canvas has no
+  popup on v1 and none on v2. The single-resource test loads further list
+  pages until one shows. Each wheel step first leaves the map, so that a hover
+  card under the pointer does not take the wheel. The canvas has no
   DOM, so the map writes `data-zoom`, `data-shown-places` and
   `data-shown-counts` on `search-map` each time it settles, and each list
   circle's focus target (`map-point`) carries `data-resources`. Popups are

@@ -10,6 +10,7 @@ import {
   getSharedListMapPoints,
   getSingleListMapPoints,
   isV2SearchEnabled,
+  loadNextResults,
   parseTrailingInteger,
   test,
   waitForMapPinsLoaded,
@@ -17,10 +18,16 @@ import {
   zoomInToStreet,
   zoomInUntilCountsShow,
 } from './helpers';
-import { ASYNC_UI_TIMEOUT_MS, UI_SHELL_TIMEOUT_MS } from './timeouts';
+import {
+  ASYNC_UI_TIMEOUT_MS,
+  PRESENCE_PROBE_TIMEOUT_MS,
+  UI_SHELL_TIMEOUT_MS,
+} from './timeouts';
 
 /** `MAP_PINS_LIMIT` in src/app/(app)/features/search/utils/map-pins.ts. */
 const MAP_PINS_LIMIT = 10_000;
+
+const MAX_LIST_PAGES = 8;
 
 /**
  * Every result on the search map (docs/map-pins.md), on every tenant:
@@ -29,6 +36,21 @@ const MAP_PINS_LIMIT = 10_000;
  * its popup on v1 and none on v2, which has its own map.
  */
 test.describe('Search map: every result', () => {
+  /** A page of an alphabetical list may hold large shared addresses only. */
+  async function loadUntilSingleResource(page: Page) {
+    for (let loaded = 1; loaded < MAX_LIST_PAGES; loaded += 1) {
+      const isShown = await getSingleListMapPoints(page)
+        .first()
+        .waitFor({ state: 'attached', timeout: PRESENCE_PROBE_TIMEOUT_MS })
+        .then(
+          () => true,
+          () => false,
+        );
+      if (isShown) return;
+      await loadNextResults(page);
+    }
+  }
+
   /** Steps 1-4, shared by both scenarios. */
   async function searchEverythingOnTheMap(page: Page, baseURL: string) {
     await test.step('1-2. Empty search', async () => {
@@ -143,9 +165,10 @@ test.describe('Search map: every result', () => {
     await searchEverythingOnTheMap(page, baseURL!);
 
     // No counts step: a remote address may have no shared one near it.
+    await loadUntilSingleResource(page);
     await expect(
       getSingleListMapPoints(page).first(),
-      'No address on the list page has a single resource',
+      `No address on ${MAX_LIST_PAGES} list pages has a single resource`,
     ).toBeAttached({ timeout: UI_SHELL_TIMEOUT_MS });
     const single = await findPointInMapView(page, getSingleListMapPoints(page));
 
