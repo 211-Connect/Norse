@@ -194,7 +194,7 @@ test('searchCacheHitEvent: the cache-hit input fields only, with the cached sear
     resultCount: 2,
     coordinates: [-120.5059, 46.6021],
     distance: 10,
-    filters: null,
+    filters: [],
     weakMatch: null,
   });
 });
@@ -301,6 +301,55 @@ test('searchCacheHitEvent: no place input without coordinates or a region; hybri
   assert.equal('coordinates' in search, false);
   assert.equal('region' in search, false);
   assert.equal('distance' in search, false);
+});
+
+// The cases of Norse-API's `facetFilters` tests: both must give the same list for the same search.
+test('searchCacheHitEvent: the filters as key:value, by the rules of Norse-API (ISS-3335)', () => {
+  const filtersOf = (filters?: Record<string, string[]>) =>
+    searchCacheHitEvent(
+      { ...hit, query: { query: 'food', filters } },
+      { surface: 'website' },
+    )?.filters;
+
+  assert.deepEqual(filtersOf(undefined), [], 'no filters');
+  assert.deepEqual(filtersOf({}), []);
+  assert.deepEqual(filtersOf({ languages: [] }), []);
+  assert.deepEqual(
+    filtersOf({
+      ' languages ': [' Spanish', 'English', 'Spanish'],
+      age_group: ['Seniors'],
+    }),
+    ['age_group:Seniors', 'languages:English', 'languages:Spanish'],
+    'trimmed, sorted, no repeats',
+  );
+  assert.deepEqual(filtersOf({ d: ['', '  ', 'ok'], ' ': ['x'] }), ['d:ok']);
+  assert.deepEqual(filtersOf({ region: ['state:WA'] }), ['region:state:WA']);
+  // `filters[languages]=Spanish` in the page URL gives a string, not a list.
+  const fromUrl = { languages: 'Spanish' } as unknown as Record<
+    string,
+    string[]
+  >;
+  assert.deepEqual(filtersOf(fromUrl), ['languages:Spanish']);
+});
+
+test('searchCacheHitEvent: long filters are cut, so the contract never refuses the event', () => {
+  const many = Object.fromEntries(
+    Array.from({ length: 60 }, (_, i) => [
+      `k${String(i).padStart(2, '0')}`,
+      ['v'],
+    ]),
+  );
+  const filters = searchCacheHitEvent(
+    {
+      ...hit,
+      query: { query: 'food', filters: { ...many, a: ['x'.repeat(500)] } },
+    },
+    { surface: 'website' },
+  )?.filters;
+
+  assert.equal(filters?.length, 50);
+  assert.equal(filters?.[0].length, 200);
+  assert.equal(filters?.at(-1), 'k48:v', 'sorted first, then cut');
 });
 
 test('analyticsLocale: reduces a locale as Norse-API reduces accept-language', () => {

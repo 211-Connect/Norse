@@ -68,7 +68,7 @@ x-api-key: <tenant key>
   "results": ["sal-1", "sal-2"], "resultCount": 2,
   "modelVersion": null, "rulesVersion": null, "limitedLocale": null,
   "request": null, "needs": [], "urgency": null, "questions": [],
-  "weakMatch": null, "filters": null,
+  "weakMatch": null, "filters": [],
   "coordinates": [-120.51, 46.60], "distance": 10,
   "userCoordinates": [-122.27, 37.8]
 } ] }
@@ -90,7 +90,10 @@ x-api-key: <tenant key>
   counts hits). `apiVersion` is `v1`: Norse calls only `GET /search`, so the
   v2 fields are empty (`modelVersion`, `rulesVersion`, `limitedLocale`,
   `request`, `urgency`, `weakMatch` `null`, `needs` and `questions` `[]`).
-  `filters` is `null`, as on Norse-API's own rows.
+  `filters` holds the result-panel filters as `key:value`, by the rules of
+  Norse-API's `facetFilters` (one entry per value, trimmed, sorted, no
+  repeats), and is `[]` when the search had none. Norse caches no search with
+  filters, but one that joined an identical search in flight has them.
 - Instead of `place`, Norse sends the raw place input `coordinates`
   (`[longitude, latitude]`), `region` and `distance` (miles), only when set:
   Norse never gets the resolved place back, so Norse-API resolves it at
