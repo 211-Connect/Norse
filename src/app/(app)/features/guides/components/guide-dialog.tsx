@@ -34,6 +34,7 @@ import {
   SelectValue,
 } from '@/app/(app)/shared/components/ui/select';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
+import { useLatestRequest } from '@/app/(app)/shared/hooks/use-latest-request';
 import { useLocalePrefix } from '@/app/(app)/shared/hooks/use-locale-prefix';
 import { getLanguageName } from '@/app/(app)/shared/lib/language-names';
 import {
@@ -112,9 +113,11 @@ export function GuideDialog({
   const [formId, setFormId] = useState(0);
   /** The form a guide opened with `start` made, until it starts. */
   const startPending = useRef<number | null>(null);
+  const making = useLatestRequest();
 
   // A fresh form whenever another guide opens.
   useEffect(() => {
+    making.cancel();
     if (!guide) return;
     const known = (id: string | null | undefined) =>
       id && areas.some((area) => area.id === id) ? id : null;
@@ -141,7 +144,7 @@ export function GuideDialog({
   useEffect(() => {
     if (!guide || startPending.current !== formId) return;
     startPending.current = null;
-    void make();
+    make();
   });
 
   if (!guide) return null;
@@ -153,6 +156,7 @@ export function GuideDialog({
   const renderPdf = async (
     made: MadeGuide,
     output: GuidePdfOutput,
+    stillWanted?: () => boolean,
   ): Promise<boolean> => {
     const { outputGuidePdf } = await loadGuidePdf();
     return outputGuidePdf(made, output, {
@@ -160,6 +164,7 @@ export function GuideDialog({
       defaultLocale: appConfig.i18n.defaultLocale,
       logoUrl: appConfig.brand.logoUrl ?? undefined,
       layout,
+      stillWanted,
     });
   };
 
@@ -180,7 +185,7 @@ export function GuideDialog({
   };
 
   /** Makes the guide and downloads it; Print is offered once it's made. */
-  const make = async () => {
+  const make = () => {
     if (!area) {
       setStep({ name: 'error', message: t('dialog.choose_area_first') });
       return;
@@ -193,36 +198,35 @@ export function GuideDialog({
     setStep({ name: 'making' });
     void loadGuidePdf();
 
-    const result = await makeGuide(
-      guide.id,
-      area.id,
-      language,
-      allSections ? undefined : sectionIds,
-    );
-    if (!result.ok) {
-      const key =
-        result.error === 'not_found' || result.error === 'invalid_area'
-          ? result.error
-          : 'error';
-      setStep({ name: 'error', message: t(`dialog.${key}`) });
-      return;
-    }
-    const places = result.guide.sections.reduce(
-      (sum, section) => sum + section.resources.length,
-      0,
-    );
-    if (places === 0) {
-      setStep({
-        name: 'error',
-        message: t('dialog.empty', { area: area.name }),
-      });
-      return;
-    }
-    const ok = await renderPdf(result.guide, 'download');
-    setStep(
-      ok
-        ? { name: 'done', guide: result.guide, places }
-        : { name: 'error', message: t('dialog.error') },
+    const fail = (message: string): Step => ({ name: 'error', message });
+    void making.run(
+      async (isCurrent): Promise<Step> => {
+        const result = await makeGuide(
+          guide.id,
+          area.id,
+          language,
+          allSections ? undefined : sectionIds,
+        );
+        if (!result.ok) {
+          const key =
+            result.error === 'not_found' || result.error === 'invalid_area'
+              ? result.error
+              : 'error';
+          return fail(t(`dialog.${key}`));
+        }
+        const places = result.guide.sections.reduce(
+          (sum, section) => sum + section.resources.length,
+          0,
+        );
+        if (places === 0) {
+          return fail(t('dialog.empty', { area: area.name }));
+        }
+        const ok = await renderPdf(result.guide, 'download', isCurrent);
+        return ok
+          ? { name: 'done', guide: result.guide, places }
+          : fail(t('dialog.error'));
+      },
+      { done: setStep, failed: () => setStep(fail(t('dialog.error'))) },
     );
   };
 
