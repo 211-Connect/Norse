@@ -134,7 +134,9 @@ export function SearchPageShellV2({
       data-testid="search-shell"
       data-view={view}
     >
-      {compact && <div style={{ height: fullRowHeight }} aria-hidden="true" />}
+      {compact && !phoneMap && (
+        <div style={{ height: fullRowHeight }} aria-hidden="true" />
+      )}
       <div
         ref={rowRef}
         className={
