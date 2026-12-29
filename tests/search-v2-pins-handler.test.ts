@@ -6,7 +6,6 @@ import {
   handlePinsRequest,
   type PinsHandlerDeps,
 } from '../src/app/(app)/features/search/v2/v2-pins-handler';
-import { V2_ROUTE_TIMEOUT_MS } from '../src/app/(app)/features/search/v2/v2-request';
 
 const HOST_TENANT = 'host-tenant';
 
@@ -206,7 +205,7 @@ test('fetchV2Pins: waits for a whole directory longer than a list search does', 
   await fetchV2Pins(new URLSearchParams(), { tenantId: HOST_TENANT }, deps);
 
   const [waited] = timeout.mock.calls[0].arguments;
-  assert.ok(waited >= 3 * V2_ROUTE_TIMEOUT_MS, `waited only ${waited} ms`);
+  assert.ok(waited >= 15_000, `waited only ${waited} ms`);
 });
 
 test('fetchV2Pins: no API_URL logs once and makes no call', async () => {
