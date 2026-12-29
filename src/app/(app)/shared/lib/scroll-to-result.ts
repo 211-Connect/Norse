@@ -41,6 +41,49 @@ const getPinnedOverlap = (scroller: ParentNode, top: number) =>
     ),
   );
 
+const aimAt = (result: Element) => {
+  const list = result.closest('#search-container');
+  if (list && list.scrollHeight > list.clientHeight) {
+    const listTop = list.getBoundingClientRect().top;
+    const overlap = Math.max(
+      getStickyOverlap(list),
+      getPinnedOverlap(list, listTop),
+    );
+    return {
+      scroller: list as Scroller,
+      overlap,
+      coveredTo: listTop + overlap,
+      top:
+        list.scrollTop +
+        result.getBoundingClientRect().top -
+        listTop -
+        overlap -
+        RESULT_SCROLL_GAP_PX,
+    };
+  }
+  const overlap = Math.max(
+    getHeaderOverlap(),
+    getStickyOverlap(document),
+    getPinnedOverlap(document, 0),
+  );
+  return {
+    scroller: window as Scroller,
+    overlap,
+    coveredTo: overlap,
+    top:
+      window.scrollY +
+      result.getBoundingClientRect().top -
+      overlap -
+      RESULT_SCROLL_GAP_PX,
+  };
+};
+
+export const uncoverResult = (result: Element) => {
+  const { scroller, coveredTo, top } = aimAt(result);
+  if (result.getBoundingClientRect().top < coveredTo)
+    quickScrollTo(scroller, top, 0);
+};
+
 /** A bar can pin, or grow to its final height, after the scroll starts: the position is read again until then. */
 const REALIGN_AFTER_MS = QUICK_SCROLL_MS + 100;
 const SETTLE_WINDOW_MS = 1200;
@@ -58,42 +101,7 @@ export const scrollToResult = (
     const isShown = result.getClientRects().length > 0;
     if (isShown) onPicked(id);
 
-    const aim = () => {
-      const list = result.closest('#search-container');
-      if (list && list.scrollHeight > list.clientHeight) {
-        const listTop = list.getBoundingClientRect().top;
-        const overlap = Math.max(
-          getStickyOverlap(list),
-          getPinnedOverlap(list, listTop),
-        );
-        return {
-          scroller: list as Scroller,
-          overlap,
-          top:
-            list.scrollTop +
-            result.getBoundingClientRect().top -
-            listTop -
-            overlap -
-            RESULT_SCROLL_GAP_PX,
-        };
-      }
-      const overlap = Math.max(
-        getHeaderOverlap(),
-        getStickyOverlap(document),
-        getPinnedOverlap(document, 0),
-      );
-      return {
-        scroller: window as Scroller,
-        overlap,
-        top:
-          window.scrollY +
-          result.getBoundingClientRect().top -
-          overlap -
-          RESULT_SCROLL_GAP_PX,
-      };
-    };
-
-    const first = aim();
+    const first = aimAt(result);
     quickScrollTo(first.scroller, first.top, instantBeyondPx);
     let aimedOverlap = first.overlap;
     const startedAt = performance.now();
@@ -114,7 +122,7 @@ export const scrollToResult = (
     );
     const realignWhenBarsChange = () => {
       if (isTakenOver || !result.isConnected) return stop();
-      const next = aim();
+      const next = aimAt(result);
       if (Math.abs(next.overlap - aimedOverlap) >= 1) {
         aimedOverlap = next.overlap;
         quickScrollTo(next.scroller, next.top, 0);
@@ -126,7 +134,7 @@ export const scrollToResult = (
     setTimeout(() => {
       if (isTakenOver || !document.querySelector('[data-pinned]'))
         return stop();
-      const late = aim();
+      const late = aimAt(result);
       aimedOverlap = late.overlap;
       quickScrollTo(late.scroller, late.top, 0);
       requestAnimationFrame(realignWhenBarsChange);

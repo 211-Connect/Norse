@@ -234,6 +234,72 @@ for (const locale of [LOCALE, 'es']) {
   });
 }
 
+const WITH_BAR_WIDTHS = [768, 834, 1024, 1180];
+
+const coveredPartOfTitle = (card: Locator) =>
+  card
+    .getByTestId('resource-link')
+    .first()
+    .evaluate((title) => {
+      const { left, top, bottom } = title.getClientRects()[0];
+      return [top + 1, bottom - 1].filter((y) => {
+        const seen = document.elementFromPoint(left + 4, y);
+        return !seen || !title.contains(seen);
+      }).length;
+    });
+
+const mostCutCard = (page: Page) =>
+  page.locator('[data-search-result]').evaluateAll((cards) => {
+    const cut = cards.map((card) =>
+      [...card.querySelectorAll('.card-clamp')].reduce(
+        (sum, text) => sum + text.scrollHeight - text.clientHeight,
+        0,
+      ),
+    );
+    return cut.indexOf(Math.max(...cut));
+  });
+
+const scrollUntilTitleIsAtTheTop = (card: Locator) =>
+  card
+    .getByTestId('resource-link')
+    .first()
+    .evaluate((element) => {
+      const list = element.closest('#search-container');
+      const inner = list && list.scrollHeight > list.clientHeight ? list : null;
+      const listTop = inner ? inner.getBoundingClientRect().top : 0;
+      const barBottom = Math.max(
+        listTop,
+        ...[
+          ...document.querySelectorAll('[data-sticky-top], [data-pinned]'),
+        ].map((bar) => bar.getBoundingClientRect().bottom),
+      );
+      const by = element.getBoundingClientRect().top - barBottom - 4;
+      if (inner) inner.scrollTop += by;
+      else window.scrollBy(0, by);
+    });
+
+for (const width of WITH_BAR_WIDTHS) {
+  for (const locale of ['en', 'es']) {
+    // A person who opens a card under the question bar still sees which service
+    // they opened. The bar used to cover the title after More info.
+    test(`at ${width} ${locale} the title stays in view after More info`, async ({
+      page,
+    }) => {
+      await openSearch(page, width, locale);
+      const card = cardAt(page, await mostCutCard(page));
+      await moreInfo(card).scrollIntoViewIfNeeded();
+      await scrollUntilTitleIsAtTheTop(card);
+      await page.waitForTimeout(800);
+      await scrollUntilTitleIsAtTheTop(card);
+      await expect.poll(() => coveredPartOfTitle(card)).toBe(0);
+      await moreInfo(card).click();
+      await expect(moreInfo(card)).toHaveAttribute('aria-expanded', 'true');
+      await page.waitForTimeout(1500);
+      expect(await coveredPartOfTitle(card)).toBe(0);
+    });
+  }
+}
+
 // A person who wants to send a service to someone wants a link to that service,
 // not to their whole list of results.
 test('Share copies the link of that service on a computer', async ({

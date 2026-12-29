@@ -4,6 +4,7 @@ import { ChevronDown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { buttonVariants } from '@/app/(app)/shared/components/ui/button';
+import { uncoverResult } from '@/app/(app)/shared/lib/scroll-to-result';
 import { cn } from '@/app/(app)/shared/lib/utils';
 
 import { detailsIdOf, useCardOpen } from '../../hooks/useCardOpen';
@@ -35,6 +36,8 @@ export function CardOpenButton({
           () => button.getBoundingClientRect().top,
           () => setOpenCardId(isOpen ? null : cardId),
         );
+        const card = document.getElementById(cardId);
+        if (!isOpen && card?.contains(button)) uncoverResult(card);
       }}
     >
       {isOpen
