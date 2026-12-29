@@ -23,7 +23,6 @@ import {
   shouldSearchCardComponentRender,
 } from './card-component-registry';
 import { useCardClickToggle } from '../hooks/useCardClickToggle';
-import { useCardHasMore, useCardOpen } from '../hooks/useCardOpen';
 import { CardDetails } from './card-details';
 import { CompactCardContext } from './search-card-components/compact-card-context';
 
@@ -61,15 +60,29 @@ interface CardLayoutRendererProps {
   compact?: boolean;
 }
 
-const withoutSeparatorsBeforeActions = (items: SearchCardLayoutConfig) =>
-  items.filter(
-    (item, index) =>
-      item.componentId !== SearchCardComponentId.SEPARATOR ||
-      items
-        .slice(index + 1)
-        .find((next) => next.componentId !== SearchCardComponentId.SEPARATOR)
-        ?.componentId !== SearchCardComponentId.ACTION_BUTTONS,
-  );
+const OWN_PLACE_ON_COMPACT_CARD: string[] = [
+  SearchCardComponentId.ADDRESS,
+  SearchCardComponentId.PHONE,
+  SearchCardComponentId.WEBSITE,
+  SearchCardComponentId.DESCRIPTION,
+  SearchCardComponentId.CATEGORIES,
+  SearchCardComponentId.ELIGIBILITY,
+  SearchCardComponentId.HOURS,
+  SearchCardComponentId.APPLICATION_PROCESS,
+  SearchCardComponentId.ACTION_BUTTONS,
+  SearchCardComponentId.SEPARATOR,
+];
+
+const compactLayoutOf = (
+  layout: SearchCardLayoutConfig,
+): SearchCardLayoutConfig => [
+  ...layout.filter(
+    (item) => !OWN_PLACE_ON_COMPACT_CARD.includes(item.componentId),
+  ),
+  { componentId: SearchCardComponentId.DESCRIPTION },
+  { componentId: SearchCardComponentId.ELIGIBILITY },
+  { componentId: SearchCardComponentId.HOURS },
+];
 
 export function CardLayoutRenderer({
   layout,
@@ -83,32 +96,22 @@ export function CardLayoutRenderer({
   const appConfig = useAppConfig();
   const mapLink = useMapCardLink(result._id);
   const openOnClick = useCardClickToggle(result._id);
-  const hasMore = useCardHasMore(result._id);
-  const [isOpen] = useCardOpen(result._id);
   const listingAnalytics = useCardListingAnalytics(result._id);
 
   if (!layout || layout.length === 0) {
     return null;
   }
 
-  const visibleItems = layout.filter((item) =>
-    shouldSearchCardComponentRender(item.componentId, result, appConfig, {
-      compact,
-    }),
+  const itemsToRender = (compact ? compactLayoutOf(layout) : layout).filter(
+    (item) =>
+      shouldSearchCardComponentRender(item.componentId, result, appConfig, {
+        compact,
+      }),
   );
-  const itemsToRender = compact
-    ? withoutSeparatorsBeforeActions(visibleItems)
-    : visibleItems;
 
   const showsAddress = itemsToRender.some(
     (item) => item.componentId === SearchCardComponentId.ADDRESS,
   );
-  const distanceFor = (componentId: string) =>
-    compact &&
-    showsAddress &&
-    componentId === SearchCardComponentId.ACTION_BUTTONS
-      ? undefined
-      : distance;
 
   const allRenderedComponents = itemsToRender.map((item, itemIndex) => {
     const Component = getSearchCardComponentById(item.componentId);
@@ -131,7 +134,7 @@ export function CardLayoutRenderer({
           <Component
             result={result}
             customAttribute={item.customAttribute}
-            distance={distanceFor(item.componentId)}
+            distance={distance}
             rank={rank}
           />
         </div>
@@ -164,8 +167,7 @@ export function CardLayoutRenderer({
           }}
           // The map scrolls a result here below a sticky header (see scrollToResult).
           className={cn(
-            compact && 'group',
-            compact && (hasMore || isOpen) && 'cursor-pointer',
+            compact && 'cursor-pointer',
             'flex scroll-mt-[var(--result-scroll-margin,0px)] flex-col overflow-hidden transition-[box-shadow,border-color] duration-200 ease-out hover:border-primary/30 hover:shadow-md sm:p-4 print:border-none print:shadow-none',
             highlight && 'border-2 border-red-700 hover:border-red-700',
           )}
@@ -189,12 +191,7 @@ export function CardLayoutRenderer({
                 {distance}
               </p>
             )}
-            {compact && (
-              <CardDetails
-                result={result}
-                shownIds={itemsToRender.map((item) => item.componentId)}
-              />
-            )}
+            {compact && <CardDetails result={result} distance={distance} />}
             {footer}
           </CardContent>
         </Card>

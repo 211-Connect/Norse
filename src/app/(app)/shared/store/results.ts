@@ -21,6 +21,7 @@ export type ResultType = {
   priority: number;
   serviceName: string;
   website: string | null;
+  email?: string | null;
   taxonomies: Taxonomy[] | null;
   facets: FacetWithTranslation[] | null | undefined;
   attributeValues: Record<string, string>;

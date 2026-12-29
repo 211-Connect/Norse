@@ -98,6 +98,14 @@
     "query_at_limit": "You reached the limit of 500 characters."
   },
   "call_to_action": {
+    "more_info": "More info",
+    "less_info": "Less info",
+    "link_copied": "Link copied",
+    "of_description": "of the description",
+    "of_eligibility": "of the eligibility",
+    "address": "Address",
+    "phone": "Phone",
+    "email": "Email",
     "click_for_more": "Click to show more",
     "tap_for_more": "Tap to show more",
     "click_to_collapse": "Click to collapse",

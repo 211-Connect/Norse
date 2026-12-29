@@ -1,63 +1,223 @@
 'use client';
 
+import { Globe, Mail, MapPin, Phone } from 'lucide-react';
+import { useAtomValue } from 'jotai';
+import { type ReactNode, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { GetDirectionsButton } from '@/app/(app)/shared/components/get-directions-button';
+import { Link } from '@/app/(app)/shared/components/link';
+import { ReferralButton } from '@/app/(app)/shared/components/referral-button';
+import { buttonVariants } from '@/app/(app)/shared/components/ui/button';
+import { Separator } from '@/app/(app)/shared/components/ui/separator';
+import { useListingAnalytics } from '@/app/(app)/shared/context/listing-analytics-context';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
-import type { AppConfig } from '@/types/appConfig';
-import type { ResultType } from '@/app/(app)/shared/store/results';
-
-import { useCloseOnClickAway } from '../hooks/useCloseOnClickAway';
-import { detailsIdOf, useReportCardMore } from '../hooks/useCardOpen';
-import { SearchCardComponentId } from '../types/card-component-ids';
 import {
-  getSearchCardComponentById,
-  shouldSearchCardComponentRender,
-} from './card-component-registry';
+  AnalyticsEvent,
+  AnalyticsTools,
+  trackEvent,
+} from '@/app/(app)/shared/lib/analytics';
+import { cn } from '@/app/(app)/shared/lib/utils';
+import type { ResultType } from '@/app/(app)/shared/store/results';
+import { searchCoordinatesAtom } from '@/app/(app)/shared/store/search';
+import {
+  formatPhoneNumber,
+  getPhoneHref,
+} from '@/app/(app)/shared/utils/phone';
 
-const DETAIL_IDS = [
-  SearchCardComponentId.DESCRIPTION,
-  SearchCardComponentId.CATEGORIES,
-  SearchCardComponentId.ELIGIBILITY,
-  SearchCardComponentId.HOURS,
-  SearchCardComponentId.APPLICATION_PROCESS,
-];
+import { detailsIdOf } from '../hooks/useCardOpen';
+import { useCloseOnClickAway } from '../hooks/useCloseOnClickAway';
+import { AddressComponent } from './search-card-components/address';
+import { ApplicationProcessComponent } from './search-card-components/application-process';
+import { CardOpenButton } from './search-card-components/card-open-button';
+import { CardShareButton } from './search-card-components/card-share-button';
+import { CategoriesComponent } from './search-card-components/categories';
+import { DetailsLink } from './search-card-components/details-link';
 
-export function hiddenDetailIds(
-  result: ResultType,
-  shownIds: string[],
-  appConfig: AppConfig,
-) {
-  return DETAIL_IDS.filter(
-    (id) =>
-      !shownIds.includes(id) &&
-      shouldSearchCardComponentRender(id, result, appConfig),
+const ROW_BUTTON =
+  'h-auto min-h-9 w-full gap-1 px-1 py-2 whitespace-normal max-md:min-h-11';
+const CONTACT_LINK =
+  'h-auto min-h-7 min-w-0 justify-start p-0 text-left text-sm font-normal whitespace-normal underline underline-offset-2 [overflow-wrap:anywhere] max-md:min-h-11';
+
+function ContactRow({
+  icon: Icon,
+  label,
+  children,
+}: {
+  icon: typeof Phone;
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex min-w-0 items-start gap-2">
+      <Icon
+        className="text-primary mt-1.5 size-4 shrink-0 max-md:mt-3.5"
+        aria-hidden="true"
+      />
+      <span className="sr-only">{label}: </span>
+      {children}
+    </div>
+  );
+}
+
+function ContactRows({
+  result,
+  distance,
+}: {
+  result: ResultType;
+  distance?: string;
+}) {
+  const { t } = useTranslation('common');
+  const { click: trackListingClick } = useListingAnalytics();
+  const searchCoords = useAtomValue(searchCoordinatesAtom);
+  const resourceId = String(result.id);
+  const contactLink = cn(buttonVariants({ variant: 'link' }), CONTACT_LINK);
+
+  return (
+    <>
+      {result.address && !result.virtual ? (
+        <ContactRow
+          icon={MapPin}
+          label={t('call_to_action.address', { defaultValue: 'Address' })}
+        >
+          <GetDirectionsButton
+            className={cn(
+              CONTACT_LINK,
+              'flex-none border-0 shadow-none print:inline-flex',
+            )}
+            variant="link"
+            icon={null}
+            data={result}
+            coords={searchCoords}
+            text={[result.address, distance].filter(Boolean).join(' · ')}
+          />
+        </ContactRow>
+      ) : (
+        <AddressComponent result={result} distance={distance} />
+      )}
+      {result.phone && (
+        <ContactRow
+          icon={Phone}
+          label={t('call_to_action.phone', { defaultValue: 'Phone' })}
+        >
+          <ReferralButton
+            asChild
+            variant="link"
+            className={CONTACT_LINK}
+            referralType="call_referral"
+            resourceId={result.id}
+            resourceData={result}
+            onClick={() => {
+              trackEvent(
+                AnalyticsEvent.PhoneClick,
+                AnalyticsTools.UmamiAndMatomo,
+                { resourceId },
+              );
+              trackListingClick('phone_click', resourceId);
+            }}
+          >
+            <Link href={getPhoneHref(result.phone)} prefetch={false}>
+              {formatPhoneNumber(result.phone)}
+            </Link>
+          </ReferralButton>
+        </ContactRow>
+      )}
+      {result.website && (
+        <ContactRow icon={Globe} label={t('call_to_action.view_website')}>
+          <ReferralButton
+            asChild
+            variant="link"
+            className={CONTACT_LINK}
+            referralType="website_referral"
+            resourceId={result.id}
+            resourceData={result}
+            onClick={() => {
+              trackEvent(
+                AnalyticsEvent.WebsiteClick,
+                AnalyticsTools.UmamiAndMatomo,
+                { resourceId },
+              );
+              trackListingClick('website_click', resourceId);
+            }}
+          >
+            <a href={result.website} target="_blank" rel="noopener noreferrer">
+              {result.website}
+            </a>
+          </ReferralButton>
+        </ContactRow>
+      )}
+      {result.email && (
+        <ContactRow
+          icon={Mail}
+          label={t('call_to_action.email', { defaultValue: 'Email' })}
+        >
+          <a href={`mailto:${result.email}`} className={contactLink}>
+            {result.email}
+          </a>
+        </ContactRow>
+      )}
+    </>
   );
 }
 
 export function CardDetails({
   result,
-  shownIds,
+  distance,
 }: {
   result: ResultType;
-  shownIds: string[];
+  distance?: string;
 }) {
+  const { t } = useTranslation('common');
   const appConfig = useAppConfig();
   const { isOpen, details } = useCloseOnClickAway(result._id);
-
-  const hidden = hiddenDetailIds(result, shownIds, appConfig);
-  useReportCardMore(result._id, 'details', hidden.length > 0);
-
-  if (!isOpen) return null;
+  const linkRef = useRef<HTMLDivElement>(null);
 
   return (
-    <div
-      ref={details}
-      id={detailsIdOf(result._id)}
-      data-testid="card-details"
-      className="flex flex-col gap-3 print:hidden"
-    >
-      {hidden.map((id) => {
-        const Component = getSearchCardComponentById(id);
-        return Component ? <Component key={id} result={result} /> : null;
-      })}
-    </div>
+    <>
+      <div
+        data-component-id="actionButtons"
+        className="flex flex-col gap-2 print:hidden"
+      >
+        <Separator data-testid="card-divider" />
+        <div className="grid grid-cols-3 gap-2" data-testid="card-actions">
+          <CardOpenButton
+            cardId={result._id}
+            name={result.name}
+            className={ROW_BUTTON}
+          />
+          <div ref={linkRef} className="flex">
+            <DetailsLink
+              result={result}
+              className={cn(
+                buttonVariants({ variant: 'highlight' }),
+                ROW_BUTTON,
+                'text-primary text-center',
+              )}
+              text={
+                appConfig.search.texts?.viewDetailsText ||
+                t('call_to_action.visit_page', {
+                  defaultValue: 'Details Page',
+                })
+              }
+            />
+          </div>
+          <CardShareButton
+            linkRef={linkRef}
+            name={result.name}
+            className={ROW_BUTTON}
+          />
+        </div>
+      </div>
+      <div
+        ref={details}
+        id={isOpen ? detailsIdOf(result._id) : undefined}
+        data-testid={isOpen ? 'card-details' : undefined}
+        className={cn('flex-col gap-2', isOpen ? 'flex' : 'hidden print:flex')}
+      >
+        <ContactRows result={result} distance={distance} />
+        {isOpen && <ApplicationProcessComponent result={result} />}
+        <CategoriesComponent result={result} />
+      </div>
+    </>
   );
 }

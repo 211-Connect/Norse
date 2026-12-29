@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { cn } from '@/app/(app)/shared/lib/utils';
 
@@ -8,7 +8,7 @@ import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import { useSignedIn } from '@/app/(app)/shared/context/view-mode-provider';
 
 import { Datum } from '../../../resource/components/datum';
-import { useCardOpen, useReportCardMore } from '../../hooks/useCardOpen';
+import { ClampedText } from './clamped-text';
 import { useCompactCard } from './compact-card-context';
 import { SearchCardComponentProps } from './types';
 
@@ -17,33 +17,11 @@ export function DescriptionComponent({ result }: SearchCardComponentProps) {
   const compact = useCompactCard();
   const appConfig = useAppConfig();
   const signedIn = useSignedIn();
-  const [isCardOpen] = useCardOpen(result._id);
+  const { t } = useTranslation('common');
   const v2 = appConfig.featureFlags.enableV2Api;
-  const brief = v2 && compact && !signedIn;
   const textSize = v2
-    ? cn(
-        'text-[0.9625rem]',
-        brief && 'text-sm',
-        brief && !isCardOpen && 'line-clamp-2',
-      )
+    ? cn('text-[0.9625rem]', compact && !signedIn && 'text-sm')
     : undefined;
-  const textRef = useRef<HTMLDivElement>(null);
-  const [cutOff, setCutOff] = useState(false);
-
-  useEffect(() => {
-    const text = textRef.current;
-    if (!compact || !text || isCardOpen) return;
-    const clamped = text.querySelector<HTMLElement>('.line-clamp-2') ?? text;
-    const measure = () =>
-      setCutOff(clamped.scrollHeight > clamped.clientHeight + 1);
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(text);
-    if (text.firstElementChild) observer.observe(text.firstElementChild);
-    return () => observer.disconnect();
-  }, [compact, isCardOpen, description, brief]);
-
-  useReportCardMore(result._id, 'description', cutOff);
 
   if (!description) {
     return null;
@@ -53,16 +31,21 @@ export function DescriptionComponent({ result }: SearchCardComponentProps) {
     return <Datum description={description} descriptionClassName={textSize} />;
 
   return (
-    <div
-      ref={textRef}
-      data-testid="card-description"
-      className={cn(!isCardOpen && !brief && 'line-clamp-2')}
+    <ClampedText
+      lines={4}
+      text={description}
+      testId="card-description"
+      subject={t('call_to_action.of_description', {
+        defaultValue: 'of the description',
+      })}
     >
-      <Datum
-        description={description}
-        className="py-0"
-        descriptionClassName={textSize}
-      />
-    </div>
+      {(clamp) => (
+        <Datum
+          description={description}
+          className="py-0"
+          descriptionClassName={cn(textSize, clamp)}
+        />
+      )}
+    </ClampedText>
   );
 }
