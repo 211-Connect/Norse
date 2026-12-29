@@ -64,9 +64,7 @@ function useShellTop(ref: RefObject<HTMLDivElement | null>) {
 const COMPACT_ROW = cn(
   'md:max-lg:fixed md:max-lg:inset-x-0 md:max-lg:top-0 md:max-lg:flex-row md:max-lg:items-start md:max-lg:shadow-md',
   'md:max-lg:animate-in md:max-lg:slide-in-from-top-4 md:max-lg:fade-in md:max-lg:[animation-duration:200ms] md:max-lg:motion-reduce:animate-none',
-  'md:max-lg:[&>#filter-panel]:w-auto md:max-lg:[&>#filter-panel]:min-w-48 md:max-lg:[&>#filter-panel]:flex-1 md:max-lg:[&>#filter-panel]:shrink',
-  'md:max-lg:[&>div:last-child]:flex-none md:max-lg:[&_[data-testid=results-bar]]:flex-nowrap',
-  'md:max-lg:[&_[data-testid=toolbar-tools]]:hidden md:max-lg:[&_[data-slot=place-controls]:not([data-open])]:hidden',
+  'md:max-lg:[&_[data-slot=place-controls]:not([data-open])]:hidden',
 );
 
 type SearchPageShellV2Props = {
@@ -145,12 +143,14 @@ export function SearchPageShellV2({
             : cn(
                 'max-md:contents md:z-30 md:flex md:items-start md:gap-2 md:border-b md:bg-white md:px-2.5 md:py-2 md:max-lg:sticky md:max-lg:top-[var(--stuck-header,0px)] md:max-lg:flex-col md:max-lg:items-stretch lg:relative print:hidden',
                 'max-md:[&_[data-slot=place-controls]:not([data-open])]:hidden lg:[&_[data-slot=place-controls]]:hidden',
+                'group/toolbar',
                 compact && COMPACT_ROW,
               )
         }
         data-testid="search-toolbar-row"
         data-sticky-top
         data-sticky-search={compact || undefined}
+        data-compact={compact || undefined}
       >
         <FilterPanel
           searchIntent={searchIntent}
@@ -160,7 +160,7 @@ export function SearchPageShellV2({
         {wide && (
           <div
             ref={setToolbarHost}
-            className="min-w-0 flex-1 lg:max-xl:flex-none"
+            className="min-w-0 flex-1 md:max-lg:group-data-compact/toolbar:flex-none lg:max-xl:flex-none"
           />
         )}
       </div>
