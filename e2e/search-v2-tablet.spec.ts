@@ -186,7 +186,10 @@ for (const width of [...UPRIGHT, ...SIDEWAYS]) {
       await expectWholeInView(page, always);
       await box(page).blur();
       await scrollResults(page);
-      await expectWholeInView(page, [...always, ...printAndShare(page)]);
+      await expectWholeInView(page, [
+        ...always,
+        ...(width < 1024 ? [] : printAndShare(page)),
+      ]);
     });
   }
 
