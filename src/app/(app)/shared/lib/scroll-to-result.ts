@@ -78,10 +78,17 @@ const aimAt = (result: Element) => {
   };
 };
 
-export const uncoverResult = (result: Element) => {
-  const { scroller, coveredTo, top } = aimAt(result);
-  if (result.getBoundingClientRect().top < coveredTo)
+const isCovered = (title: Element) =>
+  title.getBoundingClientRect().top < aimAt(title).coveredTo;
+
+export const keepTitleShown = (result: Element, change: () => void) => {
+  const title = result.querySelector('[data-testid="resource-link"]') ?? result;
+  const wasShown = !isCovered(title);
+  change();
+  if (wasShown && isCovered(title)) {
+    const { scroller, top } = aimAt(result);
     quickScrollTo(scroller, top, 0);
+  }
 };
 
 /** A bar can pin, or grow to its final height, after the scroll starts: the position is read again until then. */

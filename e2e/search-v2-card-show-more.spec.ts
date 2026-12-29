@@ -263,19 +263,23 @@ const scrollUntilTitleIsAtTheTop = (card: Locator) =>
   card
     .getByTestId('resource-link')
     .first()
-    .evaluate((element) => {
-      const list = element.closest('#search-container');
+    .evaluate((title) => {
+      const list = title.closest('#search-container');
       const inner = list && list.scrollHeight > list.clientHeight ? list : null;
-      const listTop = inner ? inner.getBoundingClientRect().top : 0;
-      const barBottom = Math.max(
-        listTop,
-        ...[
-          ...document.querySelectorAll('[data-sticky-top], [data-pinned]'),
-        ].map((bar) => bar.getBoundingClientRect().bottom),
+      const move = (by: number) => {
+        if (inner) inner.scrollTop += by;
+        else window.scrollBy(0, by);
+      };
+      const covered = () => {
+        const { left, top } = title.getClientRects()[0];
+        const seen = document.elementFromPoint(left + 4, top + 1);
+        return !seen || !title.contains(seen);
+      };
+      move(
+        title.getBoundingClientRect().top -
+          (inner ? inner.getBoundingClientRect().top : 0),
       );
-      const by = element.getBoundingClientRect().top - barBottom - 4;
-      if (inner) inner.scrollTop += by;
-      else window.scrollBy(0, by);
+      for (let step = 0; step < 100 && covered(); step += 1) move(-4);
     });
 
 for (const width of WITH_BAR_WIDTHS) {
