@@ -30,7 +30,7 @@ export function Footer() {
           (appConfig.header.position === 'sticky'
             ? 'max-md:pb-20'
             : 'max-xl:pb-20'),
-        v2 && onResults && 'md:max-lg:pb-20',
+        v2 && onResults && 'md:max-lg:pb-36',
         v2 && 'md:max-xl:text-[11px] md:max-xl:[&_a]:h-7 md:max-xl:[&_a]:px-1',
       )}
     >

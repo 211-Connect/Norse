@@ -175,8 +175,11 @@ export function SearchInlineBox({
   const [openedFromColumn, setOpenedFromColumn] = useState(false);
   const editingInColumn =
     editingLocation && openedFromColumn && columnHost !== null;
-  const editingInBar = editingLocation && !editingInColumn && tablet;
-  const editingInLine = editingLocation && !editingInColumn && !editingInBar;
+  const editingInBar =
+    editingLocation && !editingInColumn && tablet && !upright;
+  const editingBelowBar = editingLocation && !editingInColumn && upright;
+  const editingInLine =
+    editingLocation && !editingInColumn && !editingInBar && !editingBelowBar;
   const navigate = useNavigateAiSearch({ startTransition });
   const locationRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -675,6 +678,7 @@ export function SearchInlineBox({
         </form>
         {!editingInBar && searchAside}
       </div>
+      {editingBelowBar && placeEditor}
       {belowSearch}
       {cardHost ? (
         createPortal(

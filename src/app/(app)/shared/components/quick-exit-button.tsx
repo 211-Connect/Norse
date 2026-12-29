@@ -20,7 +20,9 @@ export function QuickExitButton() {
       className={cn(
         'pointer-events-auto fixed bottom-[max(0.5rem,env(safe-area-inset-bottom))] left-4 z-[60] flex h-11 min-h-11 items-center gap-1 rounded-lg px-4 text-sm font-semibold shadow-lg max-md:shadow-none md:bottom-[max(1rem,env(safe-area-inset-bottom))] print:hidden',
         QUICK_EXIT_CLASSNAME,
-        inHeaderOnTablet ? 'md:hidden' : 'xl:hidden',
+        inHeaderOnTablet
+          ? 'md:hidden md:[html[data-phone-map]_&]:flex'
+          : 'xl:hidden',
         guideOpen &&
           'max-sm:top-2 max-sm:right-2 max-sm:bottom-auto max-sm:left-auto max-sm:min-w-11 max-sm:justify-center',
       )}
