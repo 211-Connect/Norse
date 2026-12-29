@@ -37,7 +37,9 @@ function useShellTop(ref: RefObject<HTMLDivElement | null>) {
       const shell = ref.current;
       if (!shell) return;
       const box = shell.getBoundingClientRect();
-      const below = document.body.getBoundingClientRect().bottom - box.bottom;
+      const below =
+        document.body.getBoundingClientRect().bottom -
+        shell.parentElement!.getBoundingClientRect().bottom;
       shell.style.setProperty('--shell-top', `${box.top + window.scrollY}px`);
       shell.style.setProperty('--shell-bottom', `${Math.max(below, 0)}px`);
       const header = document.getElementById(HEADER_ID);
@@ -122,7 +124,7 @@ export function SearchPageShellV2({
             ? 'hidden'
             : cn(
                 'max-md:contents md:z-30 md:flex md:items-start md:gap-2 md:border-b md:bg-white md:px-2.5 md:py-2 md:max-lg:sticky md:max-lg:top-[var(--stuck-header,0px)] md:max-lg:flex-col md:max-lg:items-stretch lg:relative print:hidden',
-                'max-lg:[&_[data-slot=place-controls]:not([data-open])]:hidden lg:[&_[data-slot=place-controls]]:hidden',
+                'max-md:[&_[data-slot=place-controls]:not([data-open])]:hidden lg:[&_[data-slot=place-controls]]:hidden',
               )
         }
         data-testid="search-toolbar-row"

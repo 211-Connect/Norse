@@ -23,15 +23,19 @@ const LANGUAGES = [LOCALE, 'es'];
 
 test.use({ hasTouch: true });
 
-async function openResults(page: Page, width: number, locale = LOCALE) {
+async function openResults(
+  page: Page,
+  width: number,
+  locale = LOCALE,
+  place: string | null = 'Seattle, Washington',
+) {
   test.skip(!tenant.areaSearch, 'v2 tenants only');
   await page.setViewportSize({ width, height: 900 });
   const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
   const query = new URLSearchParams({
     query: tenant.broadQuery,
     query_type: 'text',
-    location: 'Seattle, Washington',
-    coords: '-122.3321,47.6062',
+    ...(place && { location: place, coords: '-122.3321,47.6062' }),
   });
   await page.goto(new URL(`${locale}/search?${query}`, base).href, {
     waitUntil: 'domcontentloaded',
@@ -197,52 +201,24 @@ for (const width of [...UPRIGHT, ...SIDEWAYS]) {
 }
 
 for (const width of SIDEWAYS) {
-  // A person changing their town on a sideways tablet wants the whole bar for the
-  // town, and their typed words back after they pick or cancel.
-  test(`sideways ${width}: the bar becomes the location field and keeps the typed words`, async ({
-    page,
-  }) => {
-    await openResults(page, width);
-    const field = page.getByTestId('location-field').getByRole('combobox');
-    await box(page).fill('rent help');
-    await box(page).blur();
-
-    await placeButton(page).tap();
-    await expect(field).toBeFocused();
-    await expect(box(page)).toBeHidden();
-    await field.press('Escape');
-    await expect(box(page)).toBeVisible();
-    await expect(box(page)).toHaveValue('rent help');
-
-    await placeButton(page).tap();
-    await pickTacoma(page);
-    await expect(box(page)).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
-    await expect(box(page)).toHaveValue('rent help');
-  });
-}
-
-for (const width of UPRIGHT) {
   for (const locale of LANGUAGES) {
-    // A person changing their town on an upright tablet wants the town field
-    // under the search box, with the box and their typed words still in sight.
-    test(`upright ${width} ${locale}: the location field opens beneath the search box`, async ({
+    // A person changing their town on a sideways tablet taps the town on the map
+    // and types it right there, with the search box and their words left alone.
+    test(`sideways ${width} ${locale}: the location field opens in the map`, async ({
       page,
     }) => {
       await openResults(page, width, locale);
       const field = page.getByTestId('location-field').getByRole('combobox');
+      const fieldOnMap = locationCard(page).getByTestId('location-field');
       await box(page).fill('rent help');
       await box(page).blur();
       const before = (await box(page).boundingBox())!;
 
       await placeButton(page).tap();
       await expect(field).toBeFocused();
-      await expect(box(page)).toBeVisible();
+      await expect(fieldOnMap).toBeVisible();
       await expect(box(page)).toHaveValue('rent help');
-      const open = (await box(page).boundingBox())!;
-      expect(open.y).toBe(before.y);
-      expect((await field.boundingBox())!.y).toBeGreaterThan(
-        open.y + open.height,
-      );
+      expect(await box(page).boundingBox()).toEqual(before);
       await field.press('Escape');
       await expect(field).toBeHidden();
 
@@ -250,6 +226,96 @@ for (const width of UPRIGHT) {
       await pickTacoma(page);
       await expect(field).toBeHidden({ timeout: SEARCH_NAV_TIMEOUT_MS });
       await expect(box(page)).toHaveValue('rent help');
+    });
+  }
+}
+
+for (const width of UPRIGHT) {
+  for (const locale of LANGUAGES) {
+    for (const place of ['Seattle, Washington', null]) {
+      // A person on an upright tablet finds the town in one place, under the
+      // search box, and changes it there without the page moving under them.
+      test(`upright ${width} ${locale} ${place ? 'with' : 'without'} a town: the town stands only under the search box`, async ({
+        page,
+      }) => {
+        await openResults(page, width, locale, place);
+        const field = page.getByTestId('location-field').getByRole('combobox');
+        await expect(placeButton(page)).toHaveCount(1);
+        await expect(placeButton(page)).toBeInViewport();
+        const search = (await box(page).boundingBox())!;
+        expect((await placeButton(page).boundingBox())!.y).toBeGreaterThan(
+          search.y + search.height,
+        );
+        const bar = visible(page, 'matches-select');
+        const resting = (await bar.boundingBox())!;
+
+        await placeButton(page).tap();
+        await expect(field).toBeFocused();
+        await field.pressSequentially('Taco');
+        await expect(
+          page.getByRole('option', { name: /^Tacoma/ }).first(),
+        ).toBeVisible();
+        expect(await box(page).boundingBox()).toEqual(search);
+        expect(await bar.boundingBox()).toEqual(resting);
+        await field.press('Escape');
+        await expect(field).toBeHidden();
+
+        await placeButton(page).tap();
+        await pickTacoma(page);
+        await expect(field).toBeHidden({ timeout: SEARCH_NAV_TIMEOUT_MS });
+        await expect(placeButton(page)).toContainText('Tacoma');
+      });
+    }
+
+    // A person who is looking at the map on an upright tablet changes the town
+    // there and sees the field they are typing in.
+    test(`upright ${width} ${locale}: the town can be changed in the Map view`, async ({
+      page,
+    }) => {
+      await openResults(page, width, locale);
+      await viewButton(page, /map/i).tap();
+      await placeButton(page).tap();
+      await expect(
+        locationCard(page).getByTestId('location-field').getByRole('combobox'),
+      ).toBeFocused();
+    });
+  }
+}
+
+const spaceUnderResults = (page: Page) =>
+  page.getByTestId('search-shell').evaluate((shell) => {
+    const after = shell.parentElement!.getBoundingClientRect().bottom;
+    return Math.round(after - shell.getBoundingClientRect().bottom);
+  });
+const layoutOf = async (page: Page) => ({
+  list: (await results(page).boundingBox())!,
+  map: (await getSearchMap(page).boundingBox())!,
+  under: await spaceUnderResults(page),
+});
+const widths = (from: number, to: number) =>
+  Array.from({ length: Math.abs(to - from) / 32 + 1 }, (_, i) =>
+    from < to ? from + i * 32 : from - i * 32,
+  );
+
+for (const view of ['list', 'map'] as const) {
+  for (const scrolled of [false, true]) {
+    // A person who makes the window wider, or turns the tablet, gets the same
+    // page as after a new load, with no empty space under the results.
+    test(`resize in the ${view} view${scrolled ? ', scrolled' : ''}: no empty space under the results`, async ({
+      page,
+    }) => {
+      await openResults(page, 1184);
+      const fresh = await layoutOf(page);
+      await openResults(page, 768);
+      if (view === 'map') await viewButton(page, /map/i).tap();
+      if (scrolled) await scrollResults(page);
+      for (const width of [...widths(768, 1440), ...widths(1408, 1184)]) {
+        await page.setViewportSize({ width, height: 900 });
+        if (width >= 1024) {
+          await expect.poll(() => spaceUnderResults(page)).toBeLessThan(2);
+        }
+      }
+      await expect.poll(() => layoutOf(page)).toEqual(fresh);
     });
   }
 }

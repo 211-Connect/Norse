@@ -22,12 +22,11 @@ import { DetailsLink } from './search-card-components/details-link';
 
 const UPRIGHT_TABLET_QUERY = '(48rem <= width < 64rem)';
 
-const textOnCard = (cardId: string, testId: string) =>
-  document.getElementById(cardId)?.querySelector(`[data-testid="${testId}"]`)
-    ?.textContent;
-
 const rankOnCard = (cardId: string) =>
-  textOnCard(cardId, 'result-rank')?.replace(/\D/g, '');
+  document
+    .getElementById(cardId)
+    ?.querySelector('[data-testid="result-rank"]')
+    ?.textContent?.replace(/\D/g, '');
 
 /**
  * What a phone map shows for a tapped pin: the result's number, name and
@@ -86,7 +85,8 @@ export function PinCard({
       : null);
 
   if (isUprightTablet && !keepsList && result) {
-    const crisisLabel = card && textOnCard(card._id, 'crisis-service-label');
+    const crisisLabel =
+      card && document.getElementById(card._id)?.dataset.crisisLabel;
     return (
       <div
         data-testid="pin-card"
