@@ -150,7 +150,10 @@ export async function unstableKnownFailure(
     () => true,
   );
   if (!isKnown) throw error;
-  console.warn(`known unstable failure: ${error.message.split('\n')[0]}`);
+  test.info().annotations.push({
+    type: 'known unstable failure',
+    description: error.message.split('\n')[0],
+  });
 }
 
 const isEmergency = (q: Question) =>

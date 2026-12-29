@@ -73,12 +73,15 @@ test.describe('v2 search API alarm', () => {
 
   // Whoever reads a red run needs red to mean something new: a fault that
   // comes and goes stays green, and any other failure still shows.
-  const unstableZipCheck = (broken: typeof OUTAGE | null) => {
+  const unstableZipCheck = (
+    broken: typeof OUTAGE | null,
+    assertion = ZIP_ONLY_EMPTY.assertion,
+  ) => {
     proxy.state.active = broken;
     proxy.state.given = null;
     return unstableKnownFailure(
       proxy.url,
-      ZIP_ONLY_EMPTY.assertion,
+      assertion,
       checkNamed(ZIP_ONLY_EMPTY.check).run(proxy.url, site),
     );
   };
@@ -93,5 +96,8 @@ test.describe('v2 search API alarm', () => {
 
   test('an unstable known failure is red on any other failure', async () => {
     await expect(unstableZipCheck(OUTAGE)).rejects.toThrow();
+    await expect(
+      unstableZipCheck(ZIP_ONLY_EMPTY, 'another fault'),
+    ).rejects.toThrow();
   });
 });
