@@ -82,7 +82,7 @@ const reachesAbove = (title: Element, edge: 'top' | 'bottom') =>
   title.getBoundingClientRect()[edge] < aimAt(title).coveredTo;
 
 export const keepTitleShown = (result: Element, change: () => void) => {
-  const title = result.querySelector('[data-testid="resource-link"]') ?? result;
+  const title = result.querySelector('[data-card-title]') ?? result;
   const wasGone = reachesAbove(title, 'bottom');
   change();
   if (!wasGone && reachesAbove(title, 'top')) {

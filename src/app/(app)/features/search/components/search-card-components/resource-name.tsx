@@ -75,6 +75,7 @@ export function ResourceNameComponent({
           trackListingClick('resource_details_click', String(result.id));
         }}
         data-testid="resource-link"
+        data-card-title
         className={cn(
           'min-w-0 flex-1 self-center',
           appConfig.featureFlags.enableV2Api &&
