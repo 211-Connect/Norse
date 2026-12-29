@@ -19,22 +19,13 @@ import { typedTownLine, type TypedTownLine } from './v2-typed-town';
 const obj = (value: unknown): Record<string, any> =>
   value && typeof value === 'object' ? (value as Record<string, any>) : {};
 
-export function hitToResult(
-  hit: V2Hit,
-  facetDefinitions: Record<string, Record<string, string>> = {},
-  locale = 'en',
-): ResultType {
+/** The card facts of a hit of the old shape. Delete with that shape. */
+function oldShapeFacts(hit: V2Hit) {
   const source = obj(hit._source);
   const service = obj(source.service);
   const location = obj(source.location);
   const organization = obj(source.organization);
-  const facets = transformFacetsToArray(
-    source.facets,
-    facetDefinitions,
-    locale,
-  );
-  const result = {
-    _id: hit._id,
+  return {
     id: source.service_at_location_id ?? null,
     alert: service.alert ?? null,
     alertStartDate: service.alert_start_date ?? null,
@@ -50,14 +41,57 @@ export function hitToResult(
     website: ensureUrlProtocol(source.url as string | undefined),
     address: formatAddressForDisplay(location.physical_address),
     location: location.point ?? null,
-    distanceMiles: hit.distance_miles ?? null,
     virtual: obj(location.physical_address).type === 'virtual' || null,
     taxonomies: toResultTaxonomies(source.taxonomies),
     eligibility: service.eligibility ?? null,
     applicationProcess: service.application_process ?? null,
     hours: source.schedule ?? null,
     attributeValues: source.attribute_values ?? null,
+    facets: source.facets,
+  };
+}
 
+function cardFacts(hit: V2Hit) {
+  const hasPoint = typeof hit.lat === 'number' && typeof hit.lng === 'number';
+  return {
+    id: hit.service_at_location_id,
+    alert: hit.service_alert,
+    alertStartDate: hit.service_alert_start_date,
+    priority: hit.priority,
+    serviceName: hit.service_own_name,
+    attribution: hit.attribution,
+    name: hit.service_name,
+    locationName: hit.location_name,
+    organizationAlternateName: hit.organization_alternate_name,
+    summary: hit.service_summary,
+    description: hit.service_description,
+    phone: hit.phone,
+    website: ensureUrlProtocol(hit.url),
+    address: formatAddressForDisplay(hit.address),
+    location: hasPoint
+      ? { type: 'Point', coordinates: [hit.lng, hit.lat] }
+      : null,
+    virtual: hit.address?.type === 'virtual' || null,
+    taxonomies: toResultTaxonomies(hit.taxonomies),
+    eligibility: hit.eligibility,
+    applicationProcess: hit.application_process,
+    hours: hit.schedule,
+    attributeValues: hit.attribute_values,
+    facets: hit.facets,
+  };
+}
+
+export function hitToResult(
+  hit: V2Hit,
+  facetDefinitions: Record<string, Record<string, string>> = {},
+  locale = 'en',
+): ResultType {
+  const facts = hit._source ? oldShapeFacts(hit) : cardFacts(hit);
+  const facets = transformFacetsToArray(facts.facets, facetDefinitions, locale);
+  const result = {
+    ...facts,
+    _id: hit._id,
+    distanceMiles: hit.distance_miles ?? null,
     facets: facets.length > 0 ? facets : null,
   };
   return Object.fromEntries(

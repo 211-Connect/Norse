@@ -1,5 +1,9 @@
 import type { ViewMode } from '@/app/(app)/shared/utils/view-mode';
-import { isFlatAnswer, legacyBodyOf } from './v2-flat-answer';
+import {
+  isFlatAnswer,
+  legacyBodyOf,
+  type V2FlatResult,
+} from './v2-flat-answer';
 
 export type V2Parameter = 'needs' | 'not_needed' | 'passed_needs' | 'urgency';
 
@@ -63,18 +67,10 @@ export type V2Question = {
   hotlines?: V2Hotline[];
 };
 
-export type V2Hit = {
+export type V2Hit = Partial<Omit<V2FlatResult, 'id'>> & {
   _id: string;
+  /** Only on an answer of the old shape; a new one has the fields on the hit. */
   _source?: Record<string, unknown>;
-
-  matched_needs?: string[];
-  group_key?: string;
-  folded?: true;
-  group_size?: number;
-  group_total?: number;
-  sort?: (number | string)[] | null;
-  crisis_pin?: true;
-  distance_miles?: number;
 };
 
 export type V2Facet = {

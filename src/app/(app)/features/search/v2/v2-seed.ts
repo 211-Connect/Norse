@@ -1,4 +1,4 @@
-import type { V2Response } from './v2-contract';
+import type { V2Hit, V2Response } from './v2-contract';
 import { totalOf, v2FilterPairs, withoutNX } from './v2-contract';
 import { v2ParamValue } from './v2-request';
 import { organizationFilterOf } from './v2-organization-line';
@@ -40,6 +40,33 @@ export function shortText(text: string, max = SHORT_TEXT_MAX): string {
 
 export const hitHref = (id: string) => `/search/${encodeURIComponent(id)}`;
 
+/** The texts of a hit of the old shape. Delete with that shape. */
+function oldShapeTexts(hit: V2Hit) {
+  const source = obj(hit._source);
+  const service = obj(source.service);
+  const organization = obj(source.organization);
+  return {
+    name: str(service.name) ?? str(source.name),
+    organization:
+      str(organization.name) ??
+      str(organization.alternate_name) ??
+      str(source.name),
+    text:
+      str(service.summary) ??
+      str(service.short_description) ??
+      str(service.description),
+  };
+}
+
+const seedTexts = (hit: V2Hit) => ({
+  name: str(hit.service_own_name) ?? str(hit.service_name),
+  organization:
+    str(hit.organization_name) ??
+    str(hit.organization_alternate_name) ??
+    str(hit.service_name),
+  text: str(hit.service_summary) ?? str(hit.service_description),
+});
+
 export function seedHits(
   response: V2Response | null | undefined,
   limit = SEED_LIMIT,
@@ -47,19 +74,12 @@ export function seedHits(
   const hits = response?.search?.hits?.hits ?? [];
   const out: SeedHit[] = [];
   for (const hit of hits) {
-    const source = obj(hit._source);
-    const service = obj(source.service);
-    const organization = obj(source.organization);
-    const name = str(service.name) ?? str(source.name);
+    const {
+      name,
+      organization: org,
+      text,
+    } = hit._source ? oldShapeTexts(hit) : seedTexts(hit);
     if (!hit._id || !name) continue;
-    const org =
-      str(organization.name) ??
-      str(organization.alternate_name) ??
-      str(source.name);
-    const text =
-      str(service.summary) ??
-      str(service.short_description) ??
-      str(service.description);
     out.push({
       id: String(hit._id),
       name,
