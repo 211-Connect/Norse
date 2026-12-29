@@ -237,3 +237,52 @@ test('390 and 1280 keep their own layout', async ({ page }) => {
   await expect(visible(page, 'emergency-phone')).toHaveCount(0);
   for (const button of printAndShare(page)) await expect(button).toBeVisible();
 });
+
+for (const width of [834, 1024]) {
+  // A person who must leave fast on a tablet finds Safe Exit in the header, and
+  // it never lies over a card or a button.
+  test(`${width}: Safe Exit stands in the header, not over the page`, async ({
+    page,
+  }) => {
+    await openResults(page, width);
+    const exit = page.locator('[data-quick-exit]').filter({ visible: true });
+    test.skip((await exit.count()) === 0, 'Safe Exit is off on this site');
+    await expect(exit).toHaveCount(1);
+    await expect(
+      page
+        .getByRole('banner')
+        .locator('[data-quick-exit]')
+        .filter({ visible: true }),
+    ).toHaveCount(1);
+    await scrollResults(page);
+    await expect(exit).toBeInViewport({ ratio: 1 });
+  });
+}
+
+// A person on a sideways tablet wants the room for results, so the footer is one
+// line.
+test('sideways 1024: the footer is one line', async ({ page }) => {
+  await openResults(page, 1024);
+  const footer = page.getByRole('contentinfo');
+  const copyright = (await footer.locator('p').boundingBox())!;
+  const links = (await footer.getByRole('navigation').boundingBox())!;
+  expect(links.y).toBeLessThan(copyright.y + copyright.height);
+});
+
+for (const width of [834, 1024]) {
+  // A person typing with the keyboard up wants every suggestion within reach.
+  test(`${width}: the suggestions end above the keyboard`, async ({ page }) => {
+    await openResults(page, width);
+    await box(page).tap();
+    await box(page).fill('foo');
+    await page.setViewportSize({ width, height: 400 });
+    const list = page.getByRole('listbox').filter({ visible: true });
+    await expect(list).toBeVisible();
+    await expect
+      .poll(async () => {
+        const rect = (await list.boundingBox())!;
+        return rect.y + rect.height;
+      })
+      .toBeLessThanOrEqual(400);
+  });
+}

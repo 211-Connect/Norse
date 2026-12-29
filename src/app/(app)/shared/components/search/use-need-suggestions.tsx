@@ -168,7 +168,7 @@ export function useNeedSuggestions({
             optionId={optionId}
             loading={isLoading}
             loadingLabel={t('autocomplete.loading')}
-            className="mt-1 max-h-72"
+            className="mt-1 max-h-72 md:max-xl:max-h-[min(18rem,calc(var(--vh,100dvh)-13rem))]"
             onListPointerDown={() => undefined}
             onListMouseLeave={() => setActive(-1)}
             onOptionMouseDown={(event, option) => {
