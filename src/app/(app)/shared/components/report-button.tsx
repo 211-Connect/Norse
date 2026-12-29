@@ -1,14 +1,23 @@
 'use client';
 
 import { TriangleAlert } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import type { MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useAppConfig } from '../hooks/use-app-config';
 import { NEW_TAB_WARNING } from '../lib/constants';
 import { cn } from '../lib/utils';
-import { Link } from './link';
 import { buttonVariants } from './ui/button';
+
+function reportUrl(feedbackUrl: string, pageUrl: string): string {
+  const currentUrl = new URL(feedbackUrl);
+  const baseUrl = currentUrl.toString().split('?')[0];
+  const urlParams = new URLSearchParams(currentUrl.searchParams);
+
+  urlParams.set('referring_url', pageUrl);
+
+  return `${baseUrl}?${urlParams.toString()}`;
+}
 
 export function ReportButton({
   className,
@@ -22,33 +31,25 @@ export function ReportButton({
   const feedbackUrlValue = appConfig?.header?.feedbackUrl;
   const linkText = customText || t('report');
 
-  const [href, setHref] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!feedbackUrlValue) {
-      setHref(null);
-      return;
-    }
-
-    const currentUrl = new URL(feedbackUrlValue);
-    const baseUrl = currentUrl.toString().split('?')[0];
-    const urlParams = new URLSearchParams(currentUrl.searchParams);
-
-    urlParams.set('referring_url', window.location.href);
-
-    setHref(`${baseUrl}?${urlParams.toString()}`);
-  }, [feedbackUrlValue]);
-
   if (!feedbackUrlValue) {
     return null;
   }
 
-  const finalHref = href ?? feedbackUrlValue;
+  const sendCurrentPage = (event: MouseEvent<HTMLAnchorElement>) => {
+    event.currentTarget.href = reportUrl(
+      feedbackUrlValue,
+      window.location.href,
+    );
+  };
 
   return (
-    <Link
-      href={finalHref}
+    <a
+      href={feedbackUrlValue}
+      onClick={sendCurrentPage}
+      onAuxClick={sendCurrentPage}
+      onContextMenu={sendCurrentPage}
       target="_blank"
+      rel="noopener noreferrer"
       aria-label={`${linkText}${NEW_TAB_WARNING}`}
       className={cn(
         buttonVariants({ variant: 'outline' }),
@@ -58,6 +59,6 @@ export function ReportButton({
     >
       <TriangleAlert className="size-4" aria-hidden="true" />
       {linkText}
-    </Link>
+    </a>
   );
 }
