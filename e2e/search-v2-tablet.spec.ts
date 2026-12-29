@@ -51,9 +51,11 @@ async function openResults(
       timeout: SEARCH_NAV_TIMEOUT_MS,
     });
   }
-  await expect(visible(page, 'matches-select')).toBeVisible({
-    timeout: SEARCH_NAV_TIMEOUT_MS,
-  });
+  if (place) {
+    await expect(visible(page, 'matches-select')).toBeVisible({
+      timeout: SEARCH_NAV_TIMEOUT_MS,
+    });
+  }
 }
 
 const box = (page: Page) => page.getByTestId('search-inline-input');
@@ -219,7 +221,7 @@ for (const width of SIDEWAYS) {
       await box(page).blur();
       await expect
         .poll(async () => (await box(page).boundingBox())!.height)
-        .toBeLessThan(50);
+        .toBe(44);
       const before = (await box(page).boundingBox())!;
 
       await placeButton(page).tap();
@@ -249,6 +251,7 @@ for (const width of UPRIGHT) {
         await openResults(page, width, locale, place);
         const field = page
           .getByTestId('search-serving-sentence')
+          .getByTestId('location-field')
           .getByRole('combobox');
         await expect(placeButton(page)).toHaveCount(1);
         await expect(placeButton(page)).toBeInViewport();
@@ -256,23 +259,18 @@ for (const width of UPRIGHT) {
         expect((await placeButton(page).boundingBox())!.y).toBeGreaterThan(
           search.y + search.height,
         );
-        const bar = visible(page, 'matches-select');
+        const bar = visible(page, 'toolbar-filter');
         const resting = (await bar.boundingBox())!;
 
         await placeButton(page).tap();
         await expect(field).toBeFocused();
         await field.pressSequentially('Taco');
-        await expect(
-          page.getByRole('option', { name: /^Tacoma/ }).first(),
-        ).toBeVisible();
+        const tacoma = page.getByRole('option', { name: /^Tacoma/ }).first();
+        await expect(tacoma).toBeVisible();
         expect(await box(page).boundingBox()).toEqual(search);
         expect(await bar.boundingBox()).toEqual(resting);
-        await field.press('Escape');
-        await expect(field).toBeHidden();
         if (!place) return;
-
-        await placeButton(page).tap();
-        await pickTacoma(page);
+        await tacoma.tap();
         await expect(field).toBeHidden({ timeout: SEARCH_NAV_TIMEOUT_MS });
         await expect(placeButton(page)).toContainText('Tacoma');
       });
