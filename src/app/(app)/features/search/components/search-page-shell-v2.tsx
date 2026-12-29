@@ -10,6 +10,7 @@ import {
 } from 'react';
 
 import { useViewMode } from '@/app/(app)/shared/context/view-mode-provider';
+import { HEADER_ID } from '@/app/(app)/shared/lib/constants';
 import { cn } from '@/app/(app)/shared/lib/utils';
 
 import type { SearchIntent } from '@/app/(app)/features/search/intent';
@@ -39,6 +40,12 @@ function useShellTop(ref: RefObject<HTMLDivElement | null>) {
       const below = document.body.getBoundingClientRect().bottom - box.bottom;
       shell.style.setProperty('--shell-top', `${box.top + window.scrollY}px`);
       shell.style.setProperty('--shell-bottom', `${Math.max(below, 0)}px`);
+      const header = document.getElementById(HEADER_ID);
+      const stuck =
+        header && getComputedStyle(header).position === 'sticky'
+          ? header.offsetHeight
+          : 0;
+      shell.style.setProperty('--stuck-header', `${stuck}px`);
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -64,6 +71,7 @@ export function SearchPageShellV2({
 }: SearchPageShellV2Props) {
   useUrlViewState();
   const wide = useBreakpoint(768);
+  const split = useBreakpoint(1024);
   const { results } = useSearchResults();
   const hasFilterColumn = useHasFilterColumn();
   const view = useViewMode();
@@ -71,11 +79,11 @@ export function SearchPageShellV2({
   const mapChosen = isMapShown({
     view: useAtomValue(resultsViewAtom),
     hasResults: results.length > 0,
-    wide,
+    wide: split,
     crisisShown,
   });
 
-  const phoneMap = mapChosen && !wide;
+  const phoneMap = mapChosen && !split;
 
   const [mapOpened, setMapOpened] = useState(false);
   if (mapChosen && !mapOpened) setMapOpened(true);
@@ -98,8 +106,10 @@ export function SearchPageShellV2({
     <div
       ref={shellRef}
       className={cn(
-        'group/view flex h-full w-full flex-col md:max-lg:relative md:max-lg:isolate md:max-lg:z-0 lg:h-[calc(100dvh-var(--shell-top,6.5rem)-var(--shell-bottom,0px))] lg:min-h-96 lg:overflow-hidden',
-        phoneMap && 'fixed inset-0 z-40 h-dvh bg-white',
+        'group/view flex h-full w-full flex-col lg:h-[calc(100dvh-var(--shell-top,6.5rem)-var(--shell-bottom,0px))] lg:min-h-96 lg:overflow-hidden',
+        phoneMap
+          ? 'fixed inset-0 z-40 h-dvh bg-white'
+          : 'md:max-lg:relative md:max-lg:isolate md:max-lg:z-0',
       )}
       data-testid="search-shell"
       data-view={view}
@@ -109,8 +119,8 @@ export function SearchPageShellV2({
           phoneMap
             ? 'hidden'
             : cn(
-                'max-md:contents md:relative md:z-30 md:flex md:items-start md:gap-2 md:border-b md:bg-white md:px-2.5 md:py-2 print:hidden',
-                'max-md:[&_[data-slot=place-controls]:not([data-open])]:hidden md:[&_[data-slot=place-controls]]:hidden',
+                'max-md:contents md:z-30 md:flex md:items-start md:gap-2 md:border-b md:bg-white md:px-2.5 md:py-2 md:max-lg:sticky md:max-lg:top-[var(--stuck-header,0px)] md:max-lg:flex-col md:max-lg:items-stretch lg:relative print:hidden',
+                'max-lg:[&_[data-slot=place-controls]:not([data-open])]:hidden lg:[&_[data-slot=place-controls]]:hidden',
               )
         }
         data-testid="search-toolbar-row"
@@ -120,7 +130,12 @@ export function SearchPageShellV2({
           refine={<FilterPanelV2Refine />}
           toolbar
         />
-        {wide && <div ref={setToolbarHost} className="min-w-0 flex-1" />}
+        {wide && (
+          <div
+            ref={setToolbarHost}
+            className="min-w-0 flex-1 lg:max-xl:flex-none"
+          />
+        )}
       </div>
       {phoneMap && <PhoneMapBar />}
       <div
@@ -129,7 +144,7 @@ export function SearchPageShellV2({
           hasFilterColumn && 'min-[1400px]:md:[--filter-col:16rem]',
         )}
       >
-        {wide && (
+        {split && (
           <div
             ref={setLocationCardHost}
             className="map-location-card absolute top-4 left-[calc(var(--filter-col)+50%+1rem)] z-20 w-fit max-w-[calc(50%-2rem)] lg:left-[calc(var(--filter-col)+min(50%,560px)+1rem)] lg:max-w-[calc(100%-var(--filter-col)-min(50%,560px)-2rem)] print:hidden"
@@ -143,14 +158,14 @@ export function SearchPageShellV2({
           header={resultsHeader}
           footer={resultsFooter}
           className={cn(
-            'md:w-1/2 md:max-w-none lg:w-[min(50%,560px)] lg:max-w-none lg:shrink-0 xl:max-w-none print:w-full',
-            mapChosen && 'max-md:hidden',
+            'md:max-w-none lg:w-[min(50%,560px)] lg:max-w-none lg:shrink-0 xl:max-w-none print:w-full',
+            mapChosen && 'max-lg:hidden',
           )}
         />
-        {(wide || mapOpened || mapChosen) && (
+        {(split || mapOpened || mapChosen) && (
           <MapContainer
-            phoneView={!wide}
-            className={mapChosen ? 'md:w-1/2' : 'max-md:hidden md:w-1/2'}
+            phoneView={!split}
+            className={mapChosen ? 'lg:w-1/2' : 'max-lg:hidden lg:w-1/2'}
           />
         )}
         {!crisisShown && <ResultsViewToggle />}

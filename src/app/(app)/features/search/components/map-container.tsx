@@ -269,7 +269,7 @@ export function MapContainer({
       className={cn(
         'order-last h-[320px] w-full p-[10px] lg:sticky lg:top-[105px] lg:h-[var(--search-map-height)] lg:flex-1',
         appConfig.newLayout?.enabled && 'xl:top-[144px]',
-        phoneView && 'max-md:h-full max-md:p-0',
+        phoneView && 'max-lg:h-full max-lg:p-0',
         v2 && 'lg:static lg:h-full',
         className,
       )}
