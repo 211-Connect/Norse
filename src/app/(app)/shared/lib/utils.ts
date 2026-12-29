@@ -168,8 +168,8 @@ const withHardSpaces = (value: string) =>
 
 export function formatAddressForDisplay(
   address: Partial<Address> | undefined | null,
-): string {
-  if (!address) return '';
+): string | null {
+  if (!address) return null;
 
   const city = isValidPart(address.city) ? withHardSpaces(address.city) : '';
   const state = 'state' in address ? address.state : address.stateProvince;
@@ -180,7 +180,9 @@ export function formatAddressForDisplay(
     .map((part) => withHardSpaces(part))
     .join('\u00A0');
 
-  return [address.address_1, address.address_2, city, statePostal]
-    .filter(isValidPart)
-    .join(', ');
+  return (
+    [address.address_1, address.address_2, city, statePostal]
+      .filter(isValidPart)
+      .join(', ') || null
+  );
 }
