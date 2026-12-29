@@ -491,7 +491,7 @@ export function SearchInlineBox({
           !cardHost && 'md:max-lg:relative md:max-lg:z-30 md:max-lg:h-11',
           !cardHost &&
             (editingInLine
-              ? 'md:max-lg:content-start md:max-lg:pt-1'
+              ? 'md:max-lg:flex-nowrap md:max-lg:content-start md:max-lg:pt-1 md:max-lg:[&_[role=listbox]]:rounded-lg md:max-lg:[&_[role=listbox]]:border md:max-lg:[&_[role=listbox]]:shadow-lg'
               : 'md:max-lg:items-center'),
           editingInLine
             ? 'flex-wrap'

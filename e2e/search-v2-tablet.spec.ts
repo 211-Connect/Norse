@@ -264,6 +264,15 @@ for (const width of UPRIGHT) {
 
         await placeButton(page).tap();
         await expect(field).toBeFocused();
+        if (place) {
+          const radius = page
+            .getByTestId('search-serving-sentence')
+            .getByText(/^\+ .*radi/i);
+          const typing = (await field.boundingBox())!;
+          expect((await radius.boundingBox())!.y).toBeLessThan(
+            typing.y + typing.height,
+          );
+        }
         await field.pressSequentially('Taco');
         const tacoma = page.getByRole('option', { name: /^Tacoma/ }).first();
         await expect(tacoma).toBeVisible();
