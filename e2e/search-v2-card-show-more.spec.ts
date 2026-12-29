@@ -145,9 +145,12 @@ for (const width of WIDTHS) {
       await moreInfo(first).click();
       await expect(first.getByTestId('card-details')).toBeVisible();
 
-      await moreInfo(second).evaluate((button) =>
-        button.scrollIntoView({ block: 'center', behavior: 'instant' }),
-      );
+      await second
+        .getByTestId('resource-link')
+        .first()
+        .evaluate((title) =>
+          title.scrollIntoView({ block: 'center', behavior: 'instant' }),
+        );
       await moreInfo(second).evaluate((button) =>
         button.addEventListener(
           'pointerdown',
