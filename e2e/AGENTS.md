@@ -455,6 +455,9 @@ A test that is red because of the product is listed with its reason in
 It turns red when the product is fixed (then remove the entry) and when it fails
 any other way, such as a 404. A known failure counts only when a control
 search (`food`, no place) still returns results, so an outage turns it red.
+An entry with `unstable: true` is for a fault that comes and goes: a pass and
+its listed failure are both green, and any other failure is red. Use it only
+after the same code both passed and failed the check.
 Never loosen or skip a check.
 
 Two dev index copies can order equal results differently, and a new pair of

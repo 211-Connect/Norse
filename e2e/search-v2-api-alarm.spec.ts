@@ -7,7 +7,7 @@ import {
   startBreakProxy,
   ZIP_ONLY_EMPTY,
 } from './v2-api/break-proxy';
-import { knownFailure, V2_CHECKS } from './v2-api/checks';
+import { knownFailure, unstableKnownFailure, V2_CHECKS } from './v2-api/checks';
 
 const site = v2ApiSitesOn('dev')[0];
 let proxy: Awaited<ReturnType<typeof startBreakProxy>>;
@@ -69,5 +69,29 @@ test.describe('v2 search API alarm', () => {
 
   test('an outage is not taken for a known failure', async () => {
     expect(await knownZipFailure(OUTAGE)).toBe('passed');
+  });
+
+  // Whoever reads a red run needs red to mean something new: a fault that
+  // comes and goes stays green, and any other failure still shows.
+  const unstableZipCheck = (broken: typeof OUTAGE | null) => {
+    proxy.state.active = broken;
+    proxy.state.given = null;
+    return unstableKnownFailure(
+      proxy.url,
+      ZIP_ONLY_EMPTY.assertion,
+      checkNamed(ZIP_ONLY_EMPTY.check).run(proxy.url, site),
+    );
+  };
+
+  test('an unstable known failure is green when it passes', async () => {
+    await unstableZipCheck(null);
+  });
+
+  test('an unstable known failure is green when it fails', async () => {
+    await unstableZipCheck(ZIP_ONLY_EMPTY);
+  });
+
+  test('an unstable known failure is red on any other failure', async () => {
+    await expect(unstableZipCheck(OUTAGE)).rejects.toThrow();
   });
 });

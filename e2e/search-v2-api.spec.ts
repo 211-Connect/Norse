@@ -6,7 +6,7 @@ import {
   v2EnabledTenantsWithoutApiSite,
 } from './fixtures/tenants';
 import { BREAKS } from './v2-api/break-proxy';
-import { knownFailure, V2_CHECKS } from './v2-api/checks';
+import { knownFailure, unstableKnownFailure, V2_CHECKS } from './v2-api/checks';
 import { KNOWN_FAILURES } from './v2-api/known-failures';
 
 const tenantKey = process.env.E2E_TENANT_KEY?.toUpperCase();
@@ -38,11 +38,12 @@ for (const site of sites) {
         // Fails 2026-12-24 (Norse ac7337924, Norse-API bc6fc22d): "98402" alone returns nothing; "food 400 Broad St Seattle WA" has 4 of 5 results in that place; "Phone & Internet" shows results with no question first (all three also on development). "Thurston County Food Bank" has other organizations in the top 5 (not compared with development).
         test(title, async () => {
           const known = KNOWN_FAILURES[title];
-          test.fail(known !== undefined, known?.reason);
+          test.fail(known !== undefined && !known.unstable, known?.reason);
           const baseUrl = v2ApiBaseUrlOf(site.key);
           const run = check.run(baseUrl, site, place);
           if (!known) return run;
-          return knownFailure(baseUrl, known.assertion, run);
+          const judge = known.unstable ? unstableKnownFailure : knownFailure;
+          return judge(baseUrl, known.assertion, run);
         });
       }
     }
