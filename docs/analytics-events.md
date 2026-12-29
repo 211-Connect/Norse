@@ -239,8 +239,9 @@ a page sends at most one batch. It never throws.
 
 Every browser event is `surface: "website"`. The widget is a search box on
 the tenant's own site and runs no Norse code; it opens Norse's results page
-with `widgetId`, and only that search is `surface: "widget"`. Clicks after it
-are found through their `searchId`.
+with `widgetId`, and only searches with it in the URL are `surface: "widget"`
+([analytics-context-headers.md](analytics-context-headers.md)). Clicks after
+them are found through their `searchId`.
 
 **No retries**, in the page or the route: Norse-API sets `ts` when a batch
 arrives and finds a repeat by `(eventId, ts)`, so a batch sent again would be

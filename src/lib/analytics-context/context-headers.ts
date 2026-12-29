@@ -21,6 +21,7 @@ export type AnalyticsContextHeaders = Partial<
   Record<
     | 'x-session-id'
     | 'x-surface'
+    | 'x-widget-id'
     | 'x-website-id'
     | 'x-utm-source'
     | 'x-referrer-host'
@@ -29,10 +30,11 @@ export type AnalyticsContextHeaders = Partial<
   >
 >;
 
-/** The visitor context behind `AnalyticsContextHeaders`, as plain values (`utmSource` not encoded). */
+/** The visitor context behind `AnalyticsContextHeaders`, as plain values (`widgetId` and `utmSource` not encoded). */
 export type AnalyticsVisitorContext = {
   sessionId?: string;
   surface: NorseSurface;
+  widgetId?: string;
   websiteId?: string;
   utmSource?: string;
   referrerHost?: string;
@@ -70,6 +72,7 @@ export async function analyticsVisitorContext(
   return {
     ...(sessionId && { sessionId }),
     surface: context.surface,
+    ...(context.widgetId && { widgetId: context.widgetId }),
     ...(websiteId && { websiteId }),
     ...(context.utmSource && { utmSource: context.utmSource }),
     ...(context.referrerHost && { referrerHost: context.referrerHost }),
@@ -95,6 +98,10 @@ export async function analyticsContextHeaders(
   return {
     ...(context.sessionId && { 'x-session-id': context.sessionId }),
     'x-surface': context.surface,
+    // Always percent-encoded, like x-utm-source; Norse-API decodes both.
+    ...(context.widgetId && {
+      'x-widget-id': encodeHeaderValue(context.widgetId),
+    }),
     ...(context.websiteId && { 'x-website-id': context.websiteId }),
     // Always percent-encoded; Norse-API decodes it (docs/analytics-context-headers.md).
     ...(context.utmSource && {
