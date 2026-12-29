@@ -78,14 +78,14 @@ const aimAt = (result: Element) => {
   };
 };
 
-const isCovered = (title: Element) =>
-  title.getBoundingClientRect().top < aimAt(title).coveredTo;
+const reachesAbove = (title: Element, edge: 'top' | 'bottom') =>
+  title.getBoundingClientRect()[edge] < aimAt(title).coveredTo;
 
 export const keepTitleShown = (result: Element, change: () => void) => {
   const title = result.querySelector('[data-testid="resource-link"]') ?? result;
-  const wasShown = !isCovered(title);
+  const wasGone = reachesAbove(title, 'bottom');
   change();
-  if (wasShown && isCovered(title)) {
+  if (!wasGone && reachesAbove(title, 'top')) {
     const { scroller, top } = aimAt(result);
     quickScrollTo(scroller, top, 0);
   }

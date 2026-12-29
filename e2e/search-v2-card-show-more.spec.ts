@@ -285,6 +285,17 @@ const scrollUntilTitleIsAtTheTop = (card: Locator) =>
       for (let step = 0; step < 100 && covered(); step += 1) move(-4);
     });
 
+const scrollUntilHalfTheTitleIsCovered = (card: Locator) =>
+  card
+    .getByTestId('resource-link')
+    .first()
+    .evaluate((title) => {
+      const list = title.closest('#search-container');
+      const by = title.getBoundingClientRect().height / 2;
+      if (list && list.scrollHeight > list.clientHeight) list.scrollTop += by;
+      else window.scrollBy(0, by);
+    });
+
 for (const width of WITH_BAR_WIDTHS) {
   for (const locale of ['en', 'es']) {
     // A person who opens a card under the question bar still sees which service
@@ -301,6 +312,16 @@ for (const width of WITH_BAR_WIDTHS) {
       await expect.poll(() => coveredPartOfTitle(card)).toBe(0);
       await moreInfo(card).click();
       await expect(moreInfo(card)).toHaveAttribute('aria-expanded', 'true');
+      await page.waitForTimeout(1500);
+      expect(await coveredPartOfTitle(card)).toBe(0);
+
+      await moreInfo(card).click();
+      await scrollUntilTitleIsAtTheTop(card);
+      await page.waitForTimeout(800);
+      await scrollUntilTitleIsAtTheTop(card);
+      await scrollUntilHalfTheTitleIsCovered(card);
+      await page.waitForTimeout(800);
+      await moreInfo(card).click();
       await page.waitForTimeout(1500);
       expect(await coveredPartOfTitle(card)).toBe(0);
     });
