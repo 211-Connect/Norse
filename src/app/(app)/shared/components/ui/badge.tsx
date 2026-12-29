@@ -1,9 +1,16 @@
 'use client';
 
+import * as TooltipPrimitive from '@radix-ui/react-tooltip';
 import { type VariantProps, cva } from 'class-variance-authority';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 
 import { useIconComponent } from '@/app/(app)/shared/hooks/useIconComponent';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/app/(app)/shared/components/ui/tooltip';
 import { cn } from '@/app/(app)/shared/lib/utils';
 import {
   ensureTextContrastOnWhite,
@@ -54,24 +61,8 @@ function Badge({
   children,
   ...props
 }: BadgeProps) {
-  const [showTooltip, setShowTooltip] = useState(false);
-  const [tooltipPosition, setTooltipPosition] = useState<{
-    top: number;
-    left: number;
-  } | null>(null);
-  const badgeRef = useRef<HTMLSpanElement>(null);
+  const [tooltipOpen, setTooltipOpen] = useState(false);
   const IconComponent = useIconComponent(icon);
-
-  const handleMouseEnter = () => {
-    if (tooltip && badgeRef.current) {
-      const rect = badgeRef.current.getBoundingClientRect();
-      setTooltipPosition({
-        top: rect.top + window.scrollY,
-        left: rect.left + rect.width / 2 + window.scrollX,
-      });
-      setShowTooltip(true);
-    }
-  };
 
   // If variant is provided, use CVA-based rendering (static badges)
   if (variant) {
@@ -133,51 +124,50 @@ function Badge({
     };
   };
 
+  const badge = (
+    <span
+      style={getDynamicStyles()}
+      className={cn('max-w-full min-w-0', className)}
+      {...props}
+    >
+      <span className="min-w-0 truncate">{label || children}</span>
+      {IconComponent && (
+        <IconComponent size={14} aria-hidden="true" className="shrink-0" />
+      )}
+    </span>
+  );
+
+  if (!tooltip) return badge;
+
   return (
-    <>
-      <span
-        ref={badgeRef}
-        style={getDynamicStyles()}
-        onMouseEnter={handleMouseEnter}
-        onMouseLeave={() => setShowTooltip(false)}
-        className={cn('max-w-full min-w-0', className)}
-        {...props}
-      >
-        <span className="min-w-0 truncate">{label || children}</span>
-        {IconComponent && (
-          <IconComponent size={14} aria-hidden="true" className="shrink-0" />
-        )}
-      </span>
-      {tooltip && showTooltip && tooltipPosition && (
-        <span
-          className="pointer-events-none fixed z-[9999] whitespace-nowrap"
+    <TooltipProvider delayDuration={0}>
+      <Tooltip open={tooltipOpen} onOpenChange={setTooltipOpen}>
+        <TooltipTrigger
+          asChild
+          tabIndex={0}
+          onClick={(event) => {
+            event.preventDefault();
+            setTooltipOpen(true);
+          }}
+        >
+          {badge}
+        </TooltipTrigger>
+        <TooltipContent
+          side="top"
           style={{
-            top: `${tooltipPosition.top - 8}px`,
-            left: `${tooltipPosition.left}px`,
-            transform: 'translate(-50%, -100%)',
             backgroundColor: 'rgba(0, 0, 0, 0.9)',
             color: 'white',
             padding: '6px 10px',
             borderRadius: '4px',
             fontSize: '12px',
-            fontWeight: 400,
-            lineHeight: 'normal',
             boxShadow: '0 2px 8px rgba(0, 0, 0, 0.15)',
           }}
         >
           {tooltip}
-          <span
-            className="absolute top-full left-1/2 -translate-x-1/2"
-            style={{
-              borderWidth: '4px',
-              borderStyle: 'solid',
-              borderColor:
-                'rgba(0, 0, 0, 0.9) transparent transparent transparent',
-            }}
-          />
-        </span>
-      )}
-    </>
+          <TooltipPrimitive.Arrow fill="rgba(0, 0, 0, 0.9)" />
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
   );
 }
 
