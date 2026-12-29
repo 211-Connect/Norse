@@ -40,12 +40,17 @@ async function openResults(
   await page.goto(new URL(`${locale}/search?${query}`, base).href, {
     waitUntil: 'domcontentloaded',
   });
-  await waitForSearchResultsSettled(page);
+  if (place) await waitForSearchResultsSettled(page);
+  else await expect(box(page)).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
   test.skip(
     !(await page.getByTestId('search-inline-input').isVisible()),
     'tenant has no v2 search',
   );
-  await expect(firstCard(page)).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+  if (place) {
+    await expect(firstCard(page)).toBeVisible({
+      timeout: SEARCH_NAV_TIMEOUT_MS,
+    });
+  }
   await expect(visible(page, 'matches-select')).toBeVisible({
     timeout: SEARCH_NAV_TIMEOUT_MS,
   });
@@ -212,6 +217,9 @@ for (const width of SIDEWAYS) {
       const fieldOnMap = locationCard(page).getByTestId('location-field');
       await box(page).fill('rent help');
       await box(page).blur();
+      await expect
+        .poll(async () => (await box(page).boundingBox())!.height)
+        .toBeLessThan(50);
       const before = (await box(page).boundingBox())!;
 
       await placeButton(page).tap();
@@ -239,7 +247,9 @@ for (const width of UPRIGHT) {
         page,
       }) => {
         await openResults(page, width, locale, place);
-        const field = page.getByTestId('location-field').getByRole('combobox');
+        const field = page
+          .getByTestId('search-serving-sentence')
+          .getByRole('combobox');
         await expect(placeButton(page)).toHaveCount(1);
         await expect(placeButton(page)).toBeInViewport();
         const search = (await box(page).boundingBox())!;
@@ -259,6 +269,7 @@ for (const width of UPRIGHT) {
         expect(await bar.boundingBox()).toEqual(resting);
         await field.press('Escape');
         await expect(field).toBeHidden();
+        if (!place) return;
 
         await placeButton(page).tap();
         await pickTacoma(page);

@@ -487,7 +487,12 @@ export function SearchInlineBox({
       )}
       <div
         className={cn(
-          'flex w-full items-baseline gap-x-1 gap-y-1 text-sm md:max-lg:min-h-11 md:max-lg:content-center md:max-lg:items-center',
+          'flex w-full items-baseline gap-x-1 gap-y-1 text-sm',
+          !cardHost && 'md:max-lg:relative md:max-lg:z-30 md:max-lg:h-11',
+          !cardHost &&
+            (editingInLine
+              ? 'md:max-lg:content-start md:max-lg:pt-1'
+              : 'md:max-lg:items-center'),
           editingInLine
             ? 'flex-wrap'
             : 'whitespace-nowrap group-data-[view=expert]/view:flex-wrap max-md:flex-wrap [&>*]:shrink-0 [&>[data-place]]:shrink',
