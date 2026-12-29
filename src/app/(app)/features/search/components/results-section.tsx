@@ -10,6 +10,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
 import { ArrowUp } from 'lucide-react';
@@ -43,10 +44,20 @@ import { ResultTotal } from './result-total';
 import { LoadMoreResults } from './load-more-results';
 import { ResultsPagination } from './results-pagination';
 import { ResultsToolbarV2 } from './results-toolbar-v2';
+import { viewToggleSlotAtom } from '../v2/desktop-slots';
 import { SortSelect } from './sort-select';
 import { SaveQueryToDirectoryButton } from './save-query-to-directory-button';
 import { organizationFilterOf } from '../v2/v2-organization-line';
 import { useV2Failure } from './v2-failure-context';
+import { SEARCH_CONTAINER_ID } from '@/app/(app)/shared/lib/constants';
+
+const SIDEWAYS_LIST =
+  'lg:max-xl:pt-[calc(0.625rem+var(--header-shrink,0px))] lg:max-xl:[overflow-anchor:none] lg:max-xl:has-[[data-testid=jump-to-top]]:[--jump-strip:2.9375rem]';
+const SIDEWAYS_JUMP_STRIP =
+  'contents lg:max-xl:sticky lg:max-xl:-bottom-2.5 lg:max-xl:z-30 lg:max-xl:-mx-2.5 lg:max-xl:-mb-2.5 lg:max-xl:flex lg:max-xl:shrink-0 lg:max-xl:justify-center lg:max-xl:border-t lg:max-xl:bg-white lg:max-xl:py-1.5 print:hidden';
+const FLOATING_JUMP =
+  'fixed right-4 bottom-[calc(max(1rem,env(safe-area-inset-bottom))+4.5rem)] z-30 rounded-full px-6 shadow-md hover:shadow-md lg:sticky lg:right-auto lg:-bottom-1.5 lg:self-center lg:max-xl:static print:hidden';
+const SLOT_JUMP = 'rounded-lg px-3 text-base font-semibold';
 
 const SEARCH_RESULTS_HEADING_ID = 'search-results-heading';
 const PENDING_FOCUS_TARGET_STORAGE_KEY = 'pending-search-focus-target';
@@ -114,6 +125,11 @@ export function ResultsSection({
   const appConfig = useAppConfig();
   const v2 = appConfig.featureFlags.enableV2Api;
   const wide = useBreakpoint(768);
+  const split = useBreakpoint(1024);
+  const desktop = useBreakpoint(1280);
+  const tablet = wide && !desktop;
+  const viewToggleSlot = useAtomValue(viewToggleSlotAtom);
+  const jumpSlot = tablet && !split ? viewToggleSlot : null;
   // On a landing page, the page's own search is not in the query string.
   const searchParams = useEffectiveSearchParams();
   const resultsHeadingRef = useRef<HTMLHeadingElement>(null);
@@ -185,7 +201,7 @@ export function ResultsSection({
       const inner = section.scrollHeight > section.clientHeight;
       const scrolled = inner ? section.scrollTop : window.scrollY;
       const screen = inner ? section.clientHeight : window.innerHeight;
-      setScrolledPastScreen(scrolled > screen);
+      setScrolledPastScreen(scrolled > (tablet ? 0 : screen));
     };
 
     update();
@@ -195,7 +211,7 @@ export function ResultsSection({
       window.removeEventListener('scroll', update);
       section.removeEventListener('scroll', update);
     };
-  }, [v2, results]);
+  }, [v2, results, tablet]);
 
   const jumpToTop = useCallback(() => {
     const section = sectionRef.current;
@@ -206,6 +222,19 @@ export function ResultsSection({
     }
     resultsHeadingRef.current?.focus({ preventScroll: true });
   }, []);
+
+  const jumpButton = (className: string) => (
+    <Button
+      type="button"
+      className={cn('h-11 shrink-0 gap-2', className)}
+      onClick={jumpToTop}
+      data-testid="jump-to-top"
+      aria-label={t('jump_to_top', 'Jump to top')}
+    >
+      <ArrowUp className="size-5" aria-hidden="true" />
+      {t('jump_to_top', 'Jump to top')}
+    </Button>
+  );
 
   const loadPrintableData = useCallback(
     (locale: string) => {
@@ -270,10 +299,11 @@ export function ResultsSection({
   return (
     <section
       ref={sectionRef}
-      id="search-container"
+      id={SEARCH_CONTAINER_ID}
       aria-labelledby={SEARCH_RESULTS_HEADING_ID}
       className={cn(
         'bg-muted/40 relative flex w-full flex-col gap-3 overflow-y-auto p-2.5 lg:max-w-100 xl:max-w-137.5 print:bg-transparent',
+        v2 && SIDEWAYS_LIST,
         v2 &&
           'md:max-lg:overflow-visible lg:scroll-visible lg:h-full lg:min-h-0 lg:overscroll-contain',
         className,
@@ -317,18 +347,15 @@ export function ResultsSection({
         {!failed && <ResultsPagination />}
         {v2 && !failed && <LoadMoreResults />}
       </div>
-      {v2 && !failed && resultsCount > 0 && scrolledPastScreen && (
-        <Button
-          type="button"
-          className="fixed right-4 bottom-[calc(max(1rem,env(safe-area-inset-bottom))+4.5rem)] z-30 h-11 shrink-0 gap-2 rounded-full px-6 shadow-md hover:shadow-md lg:sticky lg:right-auto lg:-bottom-1.5 lg:self-center print:hidden"
-          onClick={jumpToTop}
-          data-testid="jump-to-top"
-          aria-label={t('jump_to_top', 'Jump to top')}
-        >
-          <ArrowUp className="size-5" aria-hidden="true" />
-          {t('jump_to_top', 'Jump to top')}
-        </Button>
-      )}
+      {v2 &&
+        !failed &&
+        resultsCount > 0 &&
+        scrolledPastScreen &&
+        (jumpSlot ? (
+          createPortal(jumpButton(SLOT_JUMP), jumpSlot)
+        ) : (
+          <div className={SIDEWAYS_JUMP_STRIP}>{jumpButton(FLOATING_JUMP)}</div>
+        ))}
       {footer}
     </section>
   );

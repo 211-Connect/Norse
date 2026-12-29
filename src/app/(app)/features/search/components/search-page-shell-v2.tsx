@@ -11,6 +11,7 @@ import {
 
 import { useViewMode } from '@/app/(app)/shared/context/view-mode-provider';
 import { HEADER_ID } from '@/app/(app)/shared/lib/constants';
+import { headerShrink } from '@/app/(app)/shared/lib/tablet-header';
 import { cn } from '@/app/(app)/shared/lib/utils';
 
 import type { SearchIntent } from '@/app/(app)/features/search/intent';
@@ -18,6 +19,7 @@ import { SearchCardLayoutConfig } from '@/app/(app)/features/search/types/card-l
 import { useBreakpoint } from '@/app/(app)/shared/hooks/use-breakpoint';
 import { resultsViewAtom } from '@/app/(app)/shared/store/results';
 
+import { useCompactToolbar } from '../hooks/use-compact-toolbar';
 import { useSearchResults } from '../context/search-results-context';
 import { useUrlViewState } from '../hooks/useUrlViewState';
 import { locationCardHostAtom, toolbarHostAtom } from '../v2/desktop-slots';
@@ -40,7 +42,10 @@ function useShellTop(ref: RefObject<HTMLDivElement | null>) {
       const below =
         document.body.getBoundingClientRect().bottom -
         shell.parentElement!.getBoundingClientRect().bottom;
-      shell.style.setProperty('--shell-top', `${box.top + window.scrollY}px`);
+      shell.style.setProperty(
+        '--shell-top',
+        `${box.top + window.scrollY + headerShrink()}px`,
+      );
       shell.style.setProperty('--shell-bottom', `${Math.max(below, 0)}px`);
       const header = document.getElementById(HEADER_ID);
       const stuck =
@@ -55,6 +60,14 @@ function useShellTop(ref: RefObject<HTMLDivElement | null>) {
     return () => observer.disconnect();
   }, [ref]);
 }
+
+const COMPACT_ROW = cn(
+  'md:max-lg:fixed md:max-lg:inset-x-0 md:max-lg:top-0 md:max-lg:flex-row md:max-lg:items-start md:max-lg:shadow-md',
+  'md:max-lg:animate-in md:max-lg:slide-in-from-top-4 md:max-lg:fade-in md:max-lg:[animation-duration:200ms] md:max-lg:motion-reduce:animate-none',
+  'md:max-lg:[&>#filter-panel]:w-auto md:max-lg:[&>#filter-panel]:min-w-48 md:max-lg:[&>#filter-panel]:flex-1 md:max-lg:[&>#filter-panel]:shrink',
+  'md:max-lg:[&>div:last-child]:flex-none md:max-lg:[&_[data-testid=results-bar]]:flex-nowrap',
+  'md:max-lg:[&_[data-testid=toolbar-tools]]:hidden md:max-lg:[&_[data-slot=place-controls]:not([data-open])]:hidden',
+);
 
 type SearchPageShellV2Props = {
   aiSearchAlert?: string;
@@ -92,6 +105,9 @@ export function SearchPageShellV2({
 
   const shellRef = useRef<HTMLDivElement>(null);
   useShellTop(shellRef);
+  const rowRef = useRef<HTMLDivElement>(null);
+  const fullRowHeight = useCompactToolbar(shellRef, rowRef);
+  const compact = fullRowHeight !== undefined;
   const setToolbarHost = useSetAtom(toolbarHostAtom);
   const setLocationCardHost = useSetAtom(locationCardHostAtom);
 
@@ -110,7 +126,7 @@ export function SearchPageShellV2({
     <div
       ref={shellRef}
       className={cn(
-        'group/view flex h-full w-full flex-col lg:h-[calc(100dvh-var(--shell-top,6.5rem)-var(--shell-bottom,0px))] lg:min-h-96 lg:overflow-hidden',
+        'group/view flex h-full w-full flex-col lg:h-[calc(100dvh-var(--shell-top,6.5rem)-var(--shell-bottom,0px)+var(--header-shrink,0px))] lg:min-h-96 lg:overflow-hidden',
         phoneMap
           ? 'fixed inset-0 z-40 h-dvh bg-white'
           : 'md:max-lg:relative md:max-lg:isolate md:max-lg:z-0',
@@ -118,17 +134,21 @@ export function SearchPageShellV2({
       data-testid="search-shell"
       data-view={view}
     >
+      {compact && <div style={{ height: fullRowHeight }} aria-hidden="true" />}
       <div
+        ref={rowRef}
         className={
           phoneMap
             ? 'hidden'
             : cn(
                 'max-md:contents md:z-30 md:flex md:items-start md:gap-2 md:border-b md:bg-white md:px-2.5 md:py-2 md:max-lg:sticky md:max-lg:top-[var(--stuck-header,0px)] md:max-lg:flex-col md:max-lg:items-stretch lg:relative print:hidden',
                 'max-md:[&_[data-slot=place-controls]:not([data-open])]:hidden lg:[&_[data-slot=place-controls]]:hidden',
+                compact && COMPACT_ROW,
               )
         }
         data-testid="search-toolbar-row"
         data-sticky-top
+        data-sticky-search={compact || undefined}
       >
         <FilterPanel
           searchIntent={searchIntent}
