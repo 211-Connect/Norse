@@ -3,9 +3,11 @@ import type { Locator, Page } from '@playwright/test';
 import {
   expect,
   hasWashingtonV2Data,
+  LOCALE,
   openTextSearch,
   SEATTLE,
   test,
+  v2Url,
   waitForSearchResultsSettled,
 } from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
@@ -17,9 +19,17 @@ import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 const WIDTHS = [390, 834, 1024, 1280];
 
-async function openSearch(page: Page, width: number) {
+const openIn = (page: Page, locale: string, query: string) =>
+  page.goto(
+    v2Url('search', { query, query_type: 'text', ...SEATTLE }).replace(
+      `/${LOCALE}/`,
+      `/${locale}/`,
+    ),
+  );
+
+async function openSearch(page: Page, width: number, locale = LOCALE) {
   await page.setViewportSize({ width, height: 900 });
-  await openTextSearch(page, 'food', SEATTLE);
+  await openIn(page, locale, 'food');
   await waitForSearchResultsSettled(page);
   await expect(page.getByTestId('card-description').first()).toBeVisible({
     timeout: SEARCH_NAV_TIMEOUT_MS,
@@ -33,6 +43,28 @@ const cardAt = (page: Page, index: number) =>
     .locator('xpath=ancestor::*[@data-search-result][1]');
 
 const moreInfo = (card: Locator) => card.locator('[data-card-toggle]');
+
+const hiddenText = (card: Locator) =>
+  card
+    .locator('.card-clamp')
+    .evaluateAll((texts) =>
+      texts.reduce(
+        (sum, text) =>
+          sum + Math.max(0, text.scrollHeight - text.clientHeight - 1),
+        0,
+      ),
+    );
+
+const firstCutCard = (page: Page) =>
+  page
+    .locator('[data-search-result]')
+    .evaluateAll((cards) =>
+      cards.findIndex((card) =>
+        [...card.querySelectorAll('.card-clamp')].some(
+          (text) => text.scrollHeight > text.clientHeight + 1,
+        ),
+      ),
+    );
 
 const topOf = async (locator: Locator) => (await locator.boundingBox())!.y;
 
@@ -133,32 +165,56 @@ for (const width of WIDTHS) {
   });
 }
 
-// A person who reads a text that is cut off wants the rest of that text, and
-// does not want the whole card to open.
-for (const width of [390, 1280]) {
-  test(`at ${width} Show more opens only the cut text`, async ({ page }) => {
-    await openSearch(page, width);
-    const cutTexts =
-      width < 768
-        ? ['card-description', 'card-eligibility']
-        : ['card-eligibility'];
-    for (const testId of cutTexts) {
-      const toggle = page.getByTestId(`${testId}-toggle`).first();
-      await expect(toggle).toContainText('Show more');
-      const card = toggle.locator('xpath=ancestor::*[@data-search-result][1]');
-      const text = card.getByTestId(testId).locator('.card-clamp');
-      const height = () => text.evaluate((node) => node.clientHeight);
-      const cut = await height();
-      await toggle.click();
-      await expect.poll(height).toBeGreaterThan(cut);
-      await expect(toggle).toContainText('Show less');
-      await expect(card.getByTestId('card-details')).toHaveCount(0);
-      await toggle.click();
-      await expect.poll(height).toBe(cut);
-      await text.click();
-      await expect.poll(height).toBeGreaterThan(cut);
-      await expect(card.getByTestId('card-details')).toHaveCount(0);
-    }
+// A person who presses More info wants the whole description and eligibility at
+// once, without hunting for a second Show more.
+for (const width of [390, 768, 834, 1024, 1180, 1280]) {
+  for (const locale of [LOCALE, 'es']) {
+    test(`at ${width} ${locale} More info shows the whole text and Less info cuts it again`, async ({
+      page,
+    }) => {
+      await openSearch(page, width, locale);
+      await expect(
+        page.locator(
+          '[data-testid="card-description-toggle"], [data-testid="card-eligibility-toggle"]',
+        ),
+      ).toHaveCount(0);
+      const card = page
+        .locator('[data-search-result]')
+        .nth(await firstCutCard(page));
+      await expect(card).toBeVisible();
+      const hidden = () => hiddenText(card);
+      expect(await hidden()).toBeGreaterThan(0);
+      await moreInfo(card).click();
+      await expect.poll(hidden).toBe(0);
+      await moreInfo(card).click();
+      await expect.poll(hidden).toBeGreaterThan(0);
+    });
+  }
+}
+
+// A person in a crisis on a phone reads the whole name of the line at a glance.
+for (const locale of [LOCALE, 'es']) {
+  test(`at 390 ${locale} a crisis card title takes two lines at most`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    await openIn(page, locale, 'suicide crisis line');
+    const title = page
+      .locator('[data-search-result]', {
+        has: page.getByTestId('crisis-service-label'),
+      })
+      .first()
+      .getByTestId('resource-link');
+    await expect(title).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+    const lines = await title.evaluate((node) => ({
+      lines: Math.round(
+        node.getBoundingClientRect().height /
+          parseFloat(getComputedStyle(node).lineHeight),
+      ),
+      cut: node.scrollHeight > node.clientHeight + 1,
+    }));
+    expect(lines.lines).toBeLessThanOrEqual(2);
+    expect(lines.cut).toBe(false);
   });
 }
 
