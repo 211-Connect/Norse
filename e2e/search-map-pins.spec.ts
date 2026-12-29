@@ -111,17 +111,20 @@ test.describe('Search map: every result', () => {
     });
   }
 
+  // A person who searches with no words wants to see every result on the map,
+  // zoom in on an address with several services, and click it: the classic map
+  // lists them, the new one opens no box over the map.
   test('an empty search shows every result; clicking a shared address', async ({
     page,
     baseURL,
   }) => {
     await searchEverythingOnTheMap(page, baseURL!);
 
-    const shared = getSharedListMapPoints(page).first();
     await expect(
-      shared,
+      getSharedListMapPoints(page).first(),
       'No address on the list page has several resources',
     ).toBeAttached({ timeout: UI_SHELL_TIMEOUT_MS });
+    const shared = await findPointInMapView(page, getSharedListMapPoints(page));
     await test.step('5. Zooming in shows counts', () =>
       zoomInUntilCountsShow(page, shared));
 
@@ -131,6 +134,8 @@ test.describe('Search map: every result', () => {
     });
   });
 
+  // The same person wants to click the circle of one service: the classic map
+  // shows it in a box, the new one opens no box over the map.
   test('an empty search shows every result; clicking a single resource', async ({
     page,
     baseURL,

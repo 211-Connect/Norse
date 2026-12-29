@@ -403,11 +403,13 @@ export function SearchGuideFromUrl({
   const [placeSaving, setPlaceSaving] = useState(false);
   const placeTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(placeTimer.current), []);
+  const placeUnwritten = useRef(false);
   const paramsKey = params.toString();
   const currentParams = useRef(paramsKey);
   currentParams.current = paramsKey;
   useEffect(() => {
     clearTimeout(placeTimer.current);
+    placeUnwritten.current = false;
     setPlaceSaving(false);
   }, [paramsKey]);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -498,12 +500,6 @@ export function SearchGuideFromUrl({
     (view !== 'none' || (!nothingFits && !showLocation && !question));
   const waiting = (!data && !error) || finished;
 
-  useEffect(() => {
-    if (!finished) return;
-    if (onPage) toResults({}, 'replace');
-    else write({ refine: null }, 'replace');
-  }, [finished]);
-
   const shownIds = useRef(new Set<string>());
   useEffect(() => {
     if (!question || shownIds.current.has(question.id)) return;
@@ -539,6 +535,7 @@ export function SearchGuideFromUrl({
     setPlaceSaving(true);
     clearTimeout(placeTimer.current);
     const scheduledParams = currentParams.current;
+    placeUnwritten.current = true;
     placeTimer.current = setTimeout(() => {
       if (
         placeWriteStillValid({
@@ -546,6 +543,7 @@ export function SearchGuideFromUrl({
           currentParams: currentParams.current,
         })
       ) {
+        placeUnwritten.current = false;
         if (everywhere) toResults(changes);
         else write(changes);
       }
@@ -553,12 +551,19 @@ export function SearchGuideFromUrl({
     }, MIN_PLACE_LOADING_MS);
     return () => {
       clearTimeout(placeTimer.current);
+      placeUnwritten.current = false;
       setPlaceSaving(false);
     };
   }, [searchLocation]);
   useEffect(() => {
     wasShowingLocation.current = showLocation;
   });
+
+  useEffect(() => {
+    if (!finished || placeUnwritten.current) return;
+    if (onPage) toResults({}, 'replace');
+    else write({ refine: null }, 'replace');
+  }, [finished]);
 
   if (!query || finished) return null;
 

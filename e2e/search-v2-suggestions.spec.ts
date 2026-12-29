@@ -1026,3 +1026,69 @@ for (const width of [768, 1024, 1366]) {
     expect(clipped || Math.abs(middle(box) - row) < 3).toBe(true);
   });
 }
+
+// A person who types the whole name of a long topic wants to see it and pick it.
+test('the whole name of a long topic is suggested and a pick searches it', async ({
+  page,
+}) => {
+  const { label, code } = tenant.taxonomy;
+  test.skip(
+    label.split(/\s+/).length <= 3,
+    'the topic name of this tenant has 3 words or fewer',
+  );
+  await openResults(page);
+  const box = searchInput(page);
+  await box.click();
+  await box.fill(label.toLowerCase());
+  const option = suggestionList(page)
+    .getByRole('option', { name: label })
+    .first();
+  await expect(option).toBeVisible({ timeout: AUTOCOMPLETE_TIMEOUT_MS });
+  await option.click();
+  await expect
+    .poll(() => new URL(page.url()).searchParams.get('query'), {
+      timeout: SEARCH_NAV_TIMEOUT_MS,
+    })
+    .toBe(code);
+});
+
+// A person who writes what happened to them wants no list of names in the way.
+for (const sentence of [
+  'my husband hits me',
+  'i need help paying my rent this month',
+]) {
+  test(`no suggestion list shows for "${sentence}"`, async ({ page }) => {
+    await openResults(page);
+    const box = searchInput(page);
+    await box.click();
+    await box.fill('');
+    const answered = page
+      .waitForResponse(
+        (response) => !!response.request().postData()?.includes(sentence),
+        { timeout: AUTOCOMPLETE_TIMEOUT_MS },
+      )
+      .then((response) => response.finished())
+      .catch(() => null);
+    await box.fill(sentence);
+    await page.evaluate(() => {
+      const seen = window as unknown as { __listShown: boolean };
+      const look = () => {
+        if (document.querySelector('[data-testid="search-need-suggestions"]')) {
+          seen.__listShown = true;
+        }
+      };
+      look();
+      new MutationObserver(look).observe(document.body, {
+        childList: true,
+        subtree: true,
+      });
+    });
+    await answered;
+    await page.waitForTimeout(KEYBOARD_UI_STABILITY_MS);
+    expect(
+      await page.evaluate(
+        () => (window as unknown as { __listShown?: boolean }).__listShown,
+      ),
+    ).toBeFalsy();
+  });
+}

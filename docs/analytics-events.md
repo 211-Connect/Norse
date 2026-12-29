@@ -137,7 +137,7 @@ types are in `src/lib/analytics-events/browser-events.ts`.
 Umami is not touched: `trackEvent` and its calls stay as they are. A page
 calls `trackBrowserEvent` (`src/app/(app)/shared/lib/browser-events.ts`)
 next to it, so Umami can later be unhooked by deleting the `trackEvent`
-calls. `search_step` comes with ISS-3176, `visit_link` with ISS-3178.
+calls. `search_step` comes with ISS-3176.
 
 | Event | Where |
 |---|---|
@@ -149,6 +149,7 @@ calls. `search_step` comes with ISS-3176, `visit_link` with ISS-3178.
 | `sms_click` | `SmsButton`, on the click that opens the SMS app or dialog, as for Umami |
 | `callout_click`, `alert_click`, `highlight_click` | home page: linked callouts (`calloutType`), alert and highlight buttons (`title`, cut to 200 characters) |
 | `language_switch` | `LanguageSwitcher` |
+| `visit_link` | `PageView`, once per session (`visitLinkFor`, `src/app/(app)/shared/lib/visit-link.ts`) |
 
 The card call button sends `phone_click` in v2 only: it has no Umami event.
 Email, the Website button and the details link were Matomo only.
@@ -169,6 +170,20 @@ page is its own `search` event with `page` and `limit`, so the position in
 the whole result is `(page − 1) × limit + rank` in a query. `rank` is sent
 only with its `searchId`. v2 search has no `searchId` on its cards yet, so
 its clicks carry neither.
+
+**`visit_link`** (ISS-3178) links the sessions of one browser. The page
+keeps a `visitorId` (UUIDv7) in `localStorage` (`analytics-visitor-id`) and,
+on the first page of each session, sends it with `isNewVisitor` (true when
+it was made just now). `analytics-visit-linked-session` holds the session it
+was sent for, so it goes about once per session across tabs (two tabs
+opened at the same moment may both send it). Only while
+`ANALYTICS_V2_BROWSER_EVENTS` is on (`appConfig.analyticsV2BrowserEvents`):
+otherwise no id is kept. Without a session id
+or a usable `localStorage` (blocked by privacy settings) nothing is sent: a
+new id every time would count one browser many times. Norse-API stores only
+an HMAC of the id (its `docs/analytics-event-contract.md`, "Browser
+events"); the route forwards it without `userCoordinates`. Counts browsers,
+not people; Safari clears `localStorage` after 7 days without a visit.
 
 **`resource_viewed.entry`** (`resourceViewEntry`,
 `src/app/(app)/features/resource/lib/resource-view-entry.ts`): the result
@@ -208,7 +223,7 @@ a page sends at most one batch. It never throws.
 - Body at most 64 KB (`413`, read with a byte counter: Next.js has no body
   limit for route handlers, and the proxy does not run on `/api`). Its
   outline is checked with zod: 1 to 50 objects with a known browser `event`
-  (`400` otherwise; `visit_link` waits for ISS-3178). The fields of each
+  (`400` otherwise). The fields of each
   event are not checked here: Norse-API checks them, leaves out an event
   that breaks its contract and keeps the rest of the batch, so one bad
   event never costs the others. `postAnalyticsEvents` logs what it left

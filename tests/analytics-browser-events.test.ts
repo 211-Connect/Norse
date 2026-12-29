@@ -249,8 +249,8 @@ describe('interactionEvents', () => {
     );
   });
 
-  test('refuses an unknown event and visit_link, naming its position', () => {
-    for (const event of ['page_view', 'visit_link', 'search', undefined]) {
+  test('refuses an unknown event, naming its position', () => {
+    for (const event of ['page_view', 'search', undefined]) {
       const result = interactionEvents(
         { events: [fromPage(), { event }] },
         context,
@@ -263,9 +263,30 @@ describe('interactionEvents', () => {
     assert.match(result.error, /^events\[0\]: /);
   });
 
-  test('knows every browser event of the contract but visit_link', () => {
-    assert.equal(BROWSER_EVENT_NAMES.size, 15);
-    assert.equal(BROWSER_EVENT_NAMES.has('visit_link'), false);
+  test('knows every browser event of the contract', () => {
+    assert.equal(BROWSER_EVENT_NAMES.size, 16);
+    assert.equal(BROWSER_EVENT_NAMES.has('visit_link'), true);
+  });
+
+  test('forwards visit_link without the visitor’s coordinates: it has no place', () => {
+    const result = interactionEvents(
+      {
+        events: [
+          fromPage({
+            event: 'visit_link',
+            destinationLanguage: undefined,
+            visitorId: '019b4b5c-1a2b-7c3d-8e4f-5a6b7c8d9e10',
+            isNewVisitor: true,
+          }),
+        ],
+      },
+      context,
+    );
+    assert.ok('events' in result);
+    const [event] = result.events as Sent[];
+    assert.equal(event.visitorId, '019b4b5c-1a2b-7c3d-8e4f-5a6b7c8d9e10');
+    assert.equal(event.sessionId, SESSION);
+    assert.equal('userCoordinates' in event, false);
   });
 });
 

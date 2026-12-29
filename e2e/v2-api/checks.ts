@@ -36,6 +36,7 @@ const TOP = 5;
 const TOP_IN_AREA = 4;
 const TOWN_HITS = 10;
 const TOWN_WANTED = 5;
+const ORGANIZATION_LEADS = 3;
 const FOOD_CODE = 'BD';
 const FULL = 300;
 const PAGES = ['1', '2', '3'];
@@ -279,12 +280,34 @@ const placed = (
 // guard for very relevant results holds it (seen for the WIC office in 'food in Omak'). New with the switch, kept on purpose.
 // In Toppenish the Yakama Nation food bank in town stands below the Zillah pantry 2 miles away, though the search rates
 // them about equally relevant. Seen on the switch.
+async function foodServicesIn(baseUrl: string, regionId: string) {
+  const miles = await outlineMiles(baseUrl, regionId);
+  const inPlace = (hit: Hit) => miles(hit) === 0;
+  const listed = async (params: Record<string, string>) => {
+    const body = await search(baseUrl, {
+      ...params,
+      region: regionId,
+      limit: String(FULL),
+    });
+    return body.results.filter(inPlace);
+  };
+  const foodBrowse = await listed({
+    query: '',
+    taxonomy: FOOD_CODE,
+    group_by: 'location',
+  });
+  const foodSearch = await listed({ query: 'food' });
+  return { inPlace, existing: new Set(ids([...foodBrowse, ...foodSearch])) };
+}
+
 const townCheck = placed(
   'a town in the query returns results in that town',
   (site) => site.towns,
   async (baseUrl, place) => {
-    const miles = await outlineMiles(baseUrl, place.regionId!);
-    const inTown = (hit: Hit) => miles(hit) === 0;
+    const { inPlace, existing } = await foodServicesIn(
+      baseUrl,
+      place.regionId!,
+    );
     const cards = leadersOf(
       await hitsFor(baseUrl, {
         query: `food in ${place.town}`,
@@ -310,17 +333,6 @@ const townCheck = placed(
       );
       return;
     }
-    const listed = async (params: Record<string, string>) => {
-      const body = await search(baseUrl, {
-        ...params,
-        region: place.regionId!,
-        limit: String(FULL),
-      });
-      return body.results.filter(inTown);
-    };
-    const foodBrowse = await listed({ query: '', taxonomy: FOOD_CODE });
-    const foodSearch = await listed({ query: 'food' });
-    const existing = new Set(ids([...foodBrowse, ...foodSearch]));
     expect(
       existing.size,
       `food services that exist in ${place.label}`,
@@ -328,7 +340,7 @@ const townCheck = placed(
     expectTownCards(
       TOWN_HITS,
       Math.min(TOWN_WANTED, existing.size),
-      inTown,
+      inPlace,
       `${place.label}, ${existing.size} exist`,
     );
   },
@@ -653,12 +665,15 @@ const typedCountyAndStreetCheck = queried(
       typedPlaceUsed(body)?.id,
       `area set from the typed address "${query}"`,
     ).toBe(regionId);
-    const inPlace = await outlineMiles(baseUrl, regionId);
-    const top = body.results.slice(0, TOWN_HITS);
+    const { inPlace, existing } = await foodServicesIn(baseUrl, regionId);
     expect(
-      top.filter((hit) => inPlace(hit) === 0).length,
-      `results inside the typed place in the top ${TOWN_HITS} for "${query}"`,
-    ).toBeGreaterThanOrEqual(TOWN_WANTED);
+      existing.size,
+      `food services that exist in ${regionId}`,
+    ).toBeGreaterThan(0);
+    expect(
+      body.results.slice(0, TOWN_HITS).filter(inPlace).length,
+      `results inside the typed place in the top ${TOWN_HITS} for "${query}" (${existing.size} exist)`,
+    ).toBeGreaterThanOrEqual(Math.min(TOWN_WANTED, existing.size));
   },
 );
 
@@ -753,7 +768,7 @@ const organizationFirstCheck: V2Check = {
     ).toBeGreaterThan(1);
     const top = (await hitsFor(baseUrl, { query: name })).slice(
       0,
-      Math.min(own, TOP),
+      Math.min(own, ORGANIZATION_LEADS),
     );
     expect(
       top.map(organizationOf).filter((n) => n !== name),

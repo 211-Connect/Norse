@@ -25,6 +25,7 @@ import {
   MBOA_ST_PAUL_ADDRESS,
 } from './fixtures/mboa-qa-checklist';
 import {
+  cardLayoutShows,
   checkFilterByLabel,
   chooseLocationFromSearchPage,
   clickHeaderHome,
@@ -843,6 +844,8 @@ test.describe('MBOA QA checklist', () => {
       });
     });
 
+    // A person looking for tax help wants each result card to show everything
+    // the site is set to show, so that they can act without opening it.
     test('Search Results Page', async ({ page }) => {
       await test.step('1. Fresh home page', () => openFreshHomePage(page));
 
@@ -859,7 +862,7 @@ test.describe('MBOA QA checklist', () => {
           'serviceName',
           'address',
           'phone',
-          'website',
+          ...(cardLayoutShows('website') ? ['website'] : []),
           'description',
           'categories',
           'actionButtons',

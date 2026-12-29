@@ -86,16 +86,21 @@ export type BrowserEventInput =
         }
       | { step: 'query_edited'; scenario: ClarifyScenario }
       | { step: 'prediction_failed'; failureReason: 'timeout' | 'error' }
-    ));
+    ))
+  | {
+      /** Once per session (ISS-3178): Norse-API stores only an HMAC of `visitorId`. */
+      event: 'visit_link';
+      /** UUIDv7 kept in `localStorage`. */
+      visitorId: string;
+      /** The id was made just now: the browser had none. */
+      isNewVisitor: boolean;
+    };
 
 export type ClarifyScenario = 'clarify_low_info' | 'clarify_multiple_labels';
 
 export type BrowserEventName = BrowserEventInput['event'];
 
-/**
- * Every name the route forwards. `visit_link` is not here: Norse-API refuses it until it makes the
- * visitor hash (ISS-3178).
- */
+/** Every name the route forwards. */
 export const BROWSER_EVENT_NAMES: ReadonlySet<string> =
   new Set<BrowserEventName>([
     'resource_viewed',
@@ -113,6 +118,7 @@ export const BROWSER_EVENT_NAMES: ReadonlySet<string> =
     'alert_click',
     'highlight_click',
     'search_step',
+    'visit_link',
   ]);
 
 /** Fields the page queue adds to every event. */
