@@ -82,6 +82,6 @@ test('floating Quick exit: focus or a press on it keeps the guide open, so it ca
 test('wiring: a v2 footer leaves room under the floating button', () => {
   assert.match(
     read('footer.tsx'),
-    /enableV2Api &&\s+appConfig\.header\.safeExit\?\.enabled &&\s+'max-xl:pb-20'/,
+    /v2 &&\s+appConfig\.header\.safeExit\?\.enabled &&[^,]+'max-md:pb-20'\s+: 'max-xl:pb-20'/,
   );
 });
