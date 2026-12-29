@@ -34,6 +34,22 @@ async function openSearch(page: Page, width: number, locale = LOCALE) {
   await expect(page.getByTestId('card-description').first()).toBeVisible({
     timeout: SEARCH_NAV_TIMEOUT_MS,
   });
+  await waitForCardsToStopMoving(page);
+}
+
+async function waitForCardsToStopMoving(page: Page) {
+  let last: number | undefined;
+  await expect
+    .poll(
+      async () => {
+        const before = last;
+        last = (await page.locator('[data-card-toggle]').nth(1).boundingBox())
+          ?.y;
+        return last !== undefined && last === before;
+      },
+      { intervals: [500], timeout: SEARCH_NAV_TIMEOUT_MS },
+    )
+    .toBe(true);
 }
 
 const cardAt = (page: Page, index: number) =>
