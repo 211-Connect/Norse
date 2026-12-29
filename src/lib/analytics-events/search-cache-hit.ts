@@ -17,6 +17,9 @@ const log = createLogger('analytics-events');
 
 /** Longest `sessionId`, `widgetId` and result id (serviceAtLocationId) the contract accepts. */
 const ID_MAX_LENGTH = 128;
+/** Most entries in `filters`, and the longest one, that the contract accepts. */
+const FILTERS_MAX = 50;
+const FILTER_MAX_LENGTH = 200;
 
 /**
  * Norse-API's `SearchCacheHitInputDto` (docs/analytics-events.md). Only these fields: the contract rejects
@@ -79,8 +82,8 @@ export type SearchCacheHitEvent = {
   urgency: null;
   questions: [];
   weakMatch: null;
-  /** Not recorded, as on Norse-API's own rows. */
-  filters: null;
+  /** The result-panel filters as `key:value` (`facetFilters`); empty when the search had none. */
+  filters: string[];
 };
 
 export type SearchCacheHit = {
@@ -114,6 +117,24 @@ export function normalizeUuidV7(value: unknown): string | undefined {
 
 const withinIdLength = (value: string | undefined) =>
   value && value.length <= ID_MAX_LENGTH ? value : undefined;
+
+/**
+ * The result-panel filters as sorted `key:value` entries, one per value: the same rules as Norse-API's
+ * `facetFilters` (`src/analytics/v2/events/search-event.service.ts`), so a cache-hit row carries the same
+ * list as the row of the search its results came from. Empty keys and values are skipped.
+ * A value from the page URL (`filters[key]=value`) may be a plain string, whatever the type says.
+ */
+function facetFilters(filters: FindResourcesQuery['filters']): string[] {
+  const entries = new Set<string>();
+  for (const [key, given] of Object.entries(filters ?? {})) {
+    const values: unknown[] = Array.isArray(given) ? given : [given];
+    for (const value of values) {
+      if (typeof value !== 'string' || !key.trim() || !value.trim()) continue;
+      entries.add(`${key.trim()}:${value.trim()}`.slice(0, FILTER_MAX_LENGTH));
+    }
+  }
+  return [...entries].sort().slice(0, FILTERS_MAX);
+}
 
 /**
  * The event for a cache hit, or null when none is sent: outside a request (no context), for a known bot
@@ -199,7 +220,7 @@ export function searchCacheHitEvent(
     ...(context.userCoordinates && {
       userCoordinates: context.userCoordinates,
     }),
-    filters: null,
+    filters: facetFilters(params.filters),
     weakMatch: null,
   };
 }
