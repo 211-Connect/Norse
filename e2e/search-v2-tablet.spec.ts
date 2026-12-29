@@ -315,6 +315,21 @@ for (const locale of LANGUAGES) {
     });
   }
 
+  // A person on a phone taps a pin and still sees most of the map.
+  test(`map 390 ${locale}: a tapped pin keeps the small card`, async ({
+    page,
+  }) => {
+    await openResults(page, 390, locale);
+    await viewButton(page, /map/i).tap();
+    await getSearchMap(page)
+      .locator('.custom-marker')
+      .first()
+      .dispatchEvent('click');
+    const card = page.getByTestId('pin-card');
+    await expect(card).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+    await expect(card.locator('[data-card-toggle]')).toHaveCount(0);
+  });
+
   for (const width of UPRIGHT) {
     // A person tapping a pin on an upright tablet reads about that place at the
     // bottom of the map, where it does not hide the pins around it.
@@ -336,6 +351,12 @@ for (const locale of LANGUAGES) {
       expect(rect.width).toBeGreaterThan(width - 40);
       expect(rect.y + rect.height).toBeLessThanOrEqual(bar.y);
       expect(bar.y - (rect.y + rect.height)).toBeLessThan(32);
+      // The whole result card, so a person can decide without going back to the list.
+      await expect(card.getByTestId('card-description')).toBeVisible();
+      await expect(card.getByTestId('resource-link').first()).toBeInViewport();
+      const more = card.locator('[data-card-toggle]');
+      await more.tap();
+      await expect(more).toHaveAttribute('aria-expanded', 'true');
     });
 
     // A person at the end of the list can still reach every footer link.
