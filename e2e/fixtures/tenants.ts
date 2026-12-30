@@ -712,6 +712,7 @@ export type V2ApiSite = {
   zips: V2Place[];
   typed: { query: string; regionId: string; need?: string }[];
   misspelled: { query: string; regionId: string }[];
+  ordinary: string[];
   typedCountyAndStreet: { query: string; regionId: string }[];
   notPlaces: string[];
   areas: V2Place[];
@@ -819,7 +820,36 @@ export const V2_API_SITES: V2ApiSite[] = [
     misspelled: [
       { query: 'rent payment seattl', regionId: SEATTLE.regionId! },
       { query: 'rent payment seatle', regionId: SEATTLE.regionId! },
+      { query: 'rent payment seattel', regionId: SEATTLE.regionId! },
       { query: 'food spokan', regionId: 'place:5367000' },
+      { query: 'food spokne', regionId: 'place:5367000' },
+      { query: 'food tacma', regionId: 'place:5370000' },
+      { query: 'food yakma', regionId: 'place:5380010' },
+      { query: 'food bellingam', regionId: 'place:5305280' },
+      { query: 'food vancover', regionId: 'place:5374060' },
+      { query: 'food evrett', regionId: 'place:5322640' },
+    ],
+    ordinary: [
+      'grants for single parents',
+      'summer camp for kids',
+      'rent assistance',
+      'food bank',
+      'utility bill help',
+      'dental care for seniors',
+      'bus passes',
+      'mental health counseling',
+      'child care',
+      'diapers',
+      'legal aid for eviction',
+      'job training',
+      'domestic violence shelter',
+      'free clothing',
+      'veterans housing',
+      'wheelchair ramp',
+      'drug treatment',
+      'tax preparation',
+      'senior center',
+      'summer meals',
     ],
     notPlaces: ['summer meals'],
     typedCountyAndStreet: [
@@ -855,6 +885,7 @@ export const V2_API_SITES: V2ApiSite[] = [
     ],
     typed: typedPlaces('60187', WHEATON),
     misspelled: [{ query: 'food napervile', regionId: NAPERVILLE.regionId! }],
+    ordinary: [],
     notPlaces: [],
     typedCountyAndStreet: [
       { query: 'food in DuPage County', regionId: 'county:17043' },
@@ -891,6 +922,7 @@ export const V2_API_SITES: V2ApiSite[] = [
       { query: 'Roanoke School', regionId: 'place:5168000', need: 'school' },
     ],
     misspelled: [{ query: 'food richmnd', regionId: RICHMOND.regionId! }],
+    ordinary: [],
     notPlaces: [],
     typedCountyAndStreet: [
       { query: 'food in Highland County', regionId: 'county:51091' },
