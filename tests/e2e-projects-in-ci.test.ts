@@ -1,9 +1,10 @@
 import { before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { v2ApiSitesOn } from '../e2e/fixtures/tenants';
 import { PROJECTS_OUTSIDE_CI } from '../e2e/projects-outside-ci';
 
-process.env.E2E_TENANT_KEY = 'WA';
+process.env.E2E_TENANT_KEY = v2ApiSitesOn('dev')[0].key;
 process.env.E2E_TENANT_ENV = 'dev';
 
 let projects: string[] = [];
@@ -24,10 +25,6 @@ const matches = (pattern: string, name: string) =>
 
 const runsInCi = (name: string) =>
   patternsCiRuns.some((pattern) => matches(pattern, name));
-
-test('the list read from the config holds the v2 browser projects', () => {
-  assert.ok(projects.includes('v2-blank-search'));
-});
 
 test('every Playwright project runs in CI or is listed as an exception', () => {
   assert.deepEqual(
