@@ -6,6 +6,7 @@ import {
   parseHomeAlert,
   parseSafeExit,
   parseQueryPlaceholder,
+  parseResultsLimit,
 } from '../e2e/helpers/live-config';
 
 const page = (flags: string) =>
@@ -74,6 +75,12 @@ describe('site settings the browser tests skip on', () => {
   test('a site has an alert only with one in its settings', () => {
     assert.equal(parseHomeAlert(sitePage({ alerts: [{ text: 'a' }] })), true);
     assert.equal(parseHomeAlert(sitePage({ alerts: [] })), false);
+  });
+
+  test('reads how many results a site shows per page', () => {
+    const search = { search: { resultsLimit: 25 } };
+    assert.equal(parseResultsLimit(sitePage(search)), 25);
+    assert.throws(() => parseResultsLimit(sitePage({})), /results limit/);
   });
 
   test('a page without the site config fails instead of skipping', () => {

@@ -1,16 +1,14 @@
 import type { Page } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
-import { expect, LOCALE, test } from './helpers';
+import { expect, LOCALE, siteTown, test } from './helpers';
 import { ASYNC_UI_TIMEOUT_MS, SEARCH_NAV_TIMEOUT_MS } from './timeouts';
-
-const SEATTLE =
-  'location=Seattle%2C+Washington%2C+United+States&coords=-122.330286%2C47.603243&region=place%3A5363000&sllc=1';
 
 function resultsUrl(extra: string): string {
   const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
+  const place = new URLSearchParams(siteTown()).toString();
   return new URL(
-    `${LOCALE}/search?query=i+need+help&query_type=hybrid&${SEATTLE}&${extra}`,
+    `${LOCALE}/search?query=i+need+help&query_type=hybrid&${place}&sllc=1&${extra}`,
     base,
   ).href;
 }

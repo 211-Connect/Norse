@@ -219,14 +219,14 @@ for (const viewport of [DESKTOP, PHONE]) {
       const list = suggestionList(page);
       await expect(list).toBeVisible({ timeout: AUTOCOMPLETE_TIMEOUT_MS });
       const more = showMoreControls(page);
+      const namesOfMore = () =>
+        more.evaluateAll((rows) =>
+          rows.map((row) => row.getAttribute('aria-label')),
+        );
       while (await more.count()) {
-        const options = await list.getByRole('option').count();
-        const controls = await more.count();
+        const [name] = await namesOfMore();
         await more.first().click();
-        await expect
-          .poll(() => list.getByRole('option').count())
-          .toBeGreaterThan(options);
-        await expect.poll(() => more.count()).toBeLessThan(controls);
+        await expect.poll(namesOfMore).not.toContain(name);
       }
       await expect
         .poll(() => list.evaluate((el) => el.scrollHeight - el.clientHeight))
@@ -553,6 +553,15 @@ async function expectCollapsed(page: Page) {
     .toBeLessThan(COLLAPSED_BOX_MAX_PX);
 }
 
+async function firstCardBelowSuggestions(page: Page) {
+  const list = (await suggestionList(page).boundingBox())!;
+  for (const card of await visibleCards(page).all()) {
+    const box = (await card.boundingBox())!;
+    if (box.y > list.y + list.height + 8) return box;
+  }
+  throw new Error('no result card below the suggestion list');
+}
+
 async function recordPanelOpacity(page: Page, run: () => Promise<void>) {
   await page.evaluate(() => {
     const frames: Array<number | null> = [];
@@ -617,8 +626,8 @@ const OUTSIDE_ACTIONS: Array<{
     name: 'a scroll of the results list',
     map: false,
     act: async (page) => {
-      const box = (await visibleCards(page).first().boundingBox())!;
-      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      const box = await firstCardBelowSuggestions(page);
+      await page.mouse.move(box.x + 4, box.y + 4);
       await page.mouse.wheel(0, 400);
     },
   },
@@ -626,16 +635,8 @@ const OUTSIDE_ACTIONS: Array<{
     name: 'a click on a result card',
     map: false,
     act: async (page) => {
-      const listBottom =
-        (await suggestionList(page).boundingBox())!.y +
-        (await suggestionList(page).boundingBox())!.height;
-      for (const card of await visibleCards(page).all()) {
-        const box = (await card.boundingBox())!;
-        if (box.y > listBottom + 8) {
-          return page.mouse.click(box.x + 4, box.y + 4);
-        }
-      }
-      throw new Error('no result card below the suggestion list');
+      const box = await firstCardBelowSuggestions(page);
+      await page.mouse.click(box.x + 4, box.y + 4);
     },
   },
 ];

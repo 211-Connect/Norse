@@ -1,6 +1,9 @@
 import type { Page } from '@playwright/test';
 import { baseURL } from '../playwright.config';
-import { getCurrentTenant } from './fixtures/tenants';
+import {
+  getCurrentTenant,
+  hasFacetsForCurrentTenant,
+} from './fixtures/tenants';
 import {
   expect,
   LOCALE,
@@ -217,6 +220,10 @@ test.describe('v2 results: walk notes 12-09', () => {
     await expect(
       page.getByTestId('filter-group-toggle').filter({ visible: true }),
     ).toHaveCount(0);
+    test.skip(
+      !hasFacetsForCurrentTenant(),
+      'No filters configured for this tenant',
+    );
     await page.getByRole('button', { name: /^filter$/i }).click();
     await expect(
       page.locator('button[role=checkbox]:visible').first(),

@@ -1,12 +1,13 @@
 import { baseURL } from '../playwright.config';
 import type { Page } from '@playwright/test';
 
-import { expect, LOCALE, openFilterGroups, test } from './helpers';
+import { hasFacetsForCurrentTenant } from './fixtures/tenants';
+import { expect, LOCALE, openFilterGroups, siteTown, test } from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 /** Bugs found by the v2 break-it sweep. Skips for tenants without v2. */
 
-const PLACE = 'location=Seattle&coords=-122.3321,47.6062';
+const PLACE = new URLSearchParams(siteTown()).toString();
 
 function searchUrl(params: string): string {
   const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
@@ -188,6 +189,9 @@ test('share still gives a link when the short link service fails', async ({
   page,
 }) => {
   await page.goto(searchUrl(`query=food&${PLACE}`));
+  await page.route('**/*', (route) =>
+    route.request().headers()['next-action'] ? route.abort() : route.fallback(),
+  );
   await expect(async () => {
     await page.getByTestId('share-btn').click();
     await expect(page.getByTestId('share-dialog')).toBeVisible({
@@ -206,7 +210,11 @@ test('card actions stack in at most two readable rows on a phone', async ({
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(searchUrl(`query=food&${PLACE}`));
-  const card = page.locator('[data-search-result]:visible').first();
+  const card = page
+    .locator('[data-search-result]:visible')
+    .filter({ has: page.getByRole('link', { name: /directions/i }) })
+    .filter({ has: page.getByRole('link', { name: /^Call\b/ }) })
+    .first();
   const call = card.getByRole('link', { name: /^Call\b/ });
   await expect(call).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
   await expect(card.getByRole('link', { name: /directions/i })).toBeVisible();
@@ -292,6 +300,10 @@ for (const viewport of [
     test('a second filter click while the first loads keeps both', async ({
       page,
     }) => {
+      test.skip(
+        !hasFacetsForCurrentTenant(),
+        'No filters configured for this tenant',
+      );
       await page.route(/^(tel|sms):/, (route) => route.abort());
       await page.route('**/*', async (route) => {
         if (
@@ -302,15 +314,11 @@ for (const viewport of [
         }
         await route.fallback();
       });
-      const openFilters = page.getByRole('button', {
-        name: /^(sort and )?filter$/i,
-      });
       const options = page.locator('button[role=checkbox]:visible');
-      await expect(async () => {
-        if (await openFilters.isVisible()) await openFilters.click();
-        await openFilterGroups(page);
-        await expect(options.nth(1)).toBeVisible({ timeout: 3000 });
-      }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      await openFilterGroups(page);
+      await expect(options.nth(1)).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
 
       const labelOf = (index: number) =>
         options.nth(index).locator('xpath=ancestor::div[1]/label').innerText();
@@ -346,18 +354,15 @@ for (const viewport of [
     test('Back after a second filter click unticks only the second', async ({
       page,
     }) => {
-      const openFilters = page.getByRole('button', {
-        name: /^(sort and )?filter$/i,
-      });
+      test.skip(
+        !hasFacetsForCurrentTenant(),
+        'No filters configured for this tenant',
+      );
       const options = page.locator('button[role=checkbox]:visible');
-      const groupToggle = page
-        .locator('[data-testid="filter-group-toggle"]:visible')
-        .first();
-      await expect(async () => {
-        if (await openFilters.isVisible()) await openFilters.click();
-        else if (!(await options.count())) await groupToggle.click();
-        await expect(options.nth(1)).toBeVisible({ timeout: 3000 });
-      }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      await openFilterGroups(page);
+      await expect(options.nth(1)).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
 
       const labelOf = (index: number) =>
         options.nth(index).locator('xpath=ancestor::div[1]/label').innerText();

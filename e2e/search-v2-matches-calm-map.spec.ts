@@ -19,6 +19,7 @@ const WIDTHS = [
   { width: 1280, height: 800 },
 ];
 const SCROLLED_CARDS = 20;
+const PICKED_CARD = 10;
 const LONGER_THAN_REST_MS = 1500;
 
 async function openResults(page: Page) {
@@ -35,6 +36,11 @@ async function openResults(page: Page) {
 }
 
 const cards = (page: Page) => page.locator('[data-search-result] [id]:visible');
+
+const cardAddresses = (page: Page) =>
+  cards(page)
+    .locator('[data-component-id="address"]')
+    .filter({ hasText: /\d\s*mi\b/ });
 
 const results = (page: Page) => page.locator('[data-search-result]');
 
@@ -115,14 +121,14 @@ test.describe('v2 results: Matches count and calm map', () => {
     page,
   }) => {
     await openMappedResults(page);
-    const card = cards(page).nth(SCROLLED_CARDS);
-    await card.evaluate((element) =>
+    const address = cardAddresses(page).nth(PICKED_CARD);
+    await address.evaluate((element) =>
       element.scrollIntoView({ block: 'center' }),
     );
-    await card.hover();
+    await address.hover();
     await page.waitForTimeout(LONGER_THAN_REST_MS);
     expect(await moves(page)).toBe(0);
-    await card.click({ position: { x: 4, y: 4 } });
+    await address.click();
     await expect.poll(() => moves(page)).toBeGreaterThan(0);
   });
 });
