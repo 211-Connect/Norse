@@ -126,6 +126,23 @@ test.describe('v2 location box', () => {
     }
   }
 
+  test('Escape after an unknown place keeps the last picked one', async ({
+    page,
+  }) => {
+    await openLocationBox(page);
+    const picked = await field(page).inputValue();
+    await field(page).pressSequentially('Xqzvbk');
+    await expect(page.getByRole('option')).toHaveCount(0);
+    await field(page).press('Enter');
+    await expect(page.getByText('could not find', { exact: false })).toBeVisible({
+      timeout: UI_SHELL_TIMEOUT_MS,
+    });
+    await field(page).press('Escape');
+    await expect(field(page)).toBeHidden();
+    await openLocationBox(page);
+    await expect(field(page)).toHaveValue(picked);
+  });
+
   test('typing after a clear keeps the typed text and focus', async ({
     page,
   }) => {
