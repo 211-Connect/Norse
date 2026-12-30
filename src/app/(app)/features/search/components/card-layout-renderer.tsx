@@ -196,7 +196,7 @@ export function CardLayoutRenderer({
               <CardDetails
                 result={result}
                 distance={distance}
-                phoneShown={Boolean(highlight)}
+                isCrisisCard={Boolean(highlight)}
               />
             )}
             {footer}
