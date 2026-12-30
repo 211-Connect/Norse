@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/app/(app)/shared/components/ui/button';
 import { cn } from '@/app/(app)/shared/lib/utils';
 import {
-  DEFAULT_HOTLINES,
+  ROLE_HOTLINES,
   hotlineHelp,
   translatedHotline,
 } from '@/utils/emergency-hotlines';
@@ -292,7 +292,7 @@ export function CrisisCard({
     shownIds.current.add(questionId);
     trackEmergencyShown('card', false);
   }, [questionId]);
-  const [emergency, crisis] = DEFAULT_HOTLINES;
+  const { emergency, crisis } = ROLE_HOTLINES;
   return (
     <section
       aria-label={t('v2_emergency_help', 'Emergency help')}
@@ -326,7 +326,7 @@ export function CrisisCard({
           <ShortLabel line={crisis} />
         </DialButton>
         <a
-          href="sms:988"
+          href={`sms:${crisis.number}`}
           data-testid="crisis-text-988"
           className={cn(
             CRISIS_BUTTON,
