@@ -422,6 +422,17 @@ only, never production**, so customers never see test-account activity.
   indirection with no real duplication removed. Leave it as an explicit
   one-liner.
 
+## Secrets in reports
+
+The reports that CI uploads are public. Playwright writes typed passwords into
+step titles, error text and traces, and request headers and bodies into traces
+and API errors. `scripts/scrub-report-secrets.py` masks them in both report
+folders before the upload, and nothing is uploaded unless it passed. It reads
+every environment variable whose name ends in `PASSWORD`, `TOKEN` or `SECRET`,
+so give a new secret such a name. A new upload of test output needs the same
+step. It does not read pictures or video (a password field shows dots there),
+and it does not know session tokens that a sign-in creates.
+
 ## Running tests
 
 - `npm run test:e2e` — full suite (all projects, Desktop Chrome only).
