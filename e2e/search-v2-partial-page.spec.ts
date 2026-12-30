@@ -2,12 +2,16 @@ import type { Page } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
 import { getCurrentTenant } from './fixtures/tenants';
-import { expect, LOCALE, test, waitForSearchResultsSettled } from './helpers';
+import {
+  siteTown,
+  expect,
+  LOCALE,
+  test,
+  waitForSearchResultsSettled,
+} from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS, UI_SHELL_TIMEOUT_MS } from './timeouts';
 
 const tenant = getCurrentTenant();
-const PLACE =
-  'location=Seattle&coords=-122.3321,47.6062&relevance_cutoff=loose';
 const FAILED_LINE = 'More results did not load.';
 const NOTICE = { code: 'partial_results', text: 'Some results are missing.' };
 
@@ -29,10 +33,20 @@ const emergencyCard = (page: Page) =>
 const askForMore = (page: Page) =>
   loadMore(page).getByRole('button').press('Enter');
 
-async function openSearch(page: Page) {
+async function openSearch(page: Page, query = 'food') {
   const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
-  await page.goto(new URL(`${LOCALE}/search?query=food&${PLACE}`, base).href);
+  const { location, coords } = siteTown();
+  const params = new URLSearchParams({ query, location, coords });
+  await page.goto(new URL(`${LOCALE}/search?${params}`, base).href);
   await waitForSearchResultsSettled(page);
+}
+
+async function skipWhereBestIsOnePage(page: Page) {
+  await openSearch(page, 'housing');
+  test.skip(
+    await page.getByTestId('end-of-best').isVisible(),
+    'the Best list of this site holds one page, so no second page exists',
+  );
 }
 
 /** Runs a new search in the open page: the browser, not the server, asks. */
@@ -84,6 +98,7 @@ for (const viewport of [
     test('an incomplete first page says so, and Load more brings the whole list', async ({
       page,
     }) => {
+      await skipWhereBestIsOnePage(page);
       let whole = false;
       const asked = await stubSearch(page, 'housing', () => ({
         partial: !whole,
@@ -147,6 +162,7 @@ for (const viewport of [
     test('a later page that fails says so, and Load more adds its services', async ({
       page,
     }) => {
+      await skipWhereBestIsOnePage(page);
       let down = true;
       await stubSearch(page, 'housing', (pageNumber) => ({
         status: down && pageNumber > 1 ? 503 : undefined,

@@ -115,12 +115,14 @@ test.describe('v2 results: Matches count and calm map', () => {
     page,
   }) => {
     await openMappedResults(page);
-    await cards(page).nth(SCROLLED_CARDS).hover();
+    const card = cards(page).nth(SCROLLED_CARDS);
+    await card.evaluate((element) =>
+      element.scrollIntoView({ block: 'center' }),
+    );
+    await card.hover();
     await page.waitForTimeout(LONGER_THAN_REST_MS);
     expect(await moves(page)).toBe(0);
-    await cards(page)
-      .nth(SCROLLED_CARDS)
-      .click({ position: { x: 4, y: 4 } });
+    await card.click({ position: { x: 4, y: 4 } });
     await expect.poll(() => moves(page)).toBeGreaterThan(0);
   });
 });

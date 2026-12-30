@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
 import { getCurrentTenant } from './fixtures/tenants';
-import { expect, LOCALE, test } from './helpers';
+import { siteTown, expect, LOCALE, test } from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 /**
@@ -15,11 +15,12 @@ const tenant = getCurrentTenant();
 
 async function openResults(page: Page) {
   const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
+  const { location, coords } = siteTown();
   const query = new URLSearchParams({
     query: tenant.broadQuery,
     needs: 'N-FOD-01',
-    location: 'Seattle, Washington',
-    coords: '-122.3321,47.6062',
+    location,
+    coords,
   });
   await page.goto(new URL(`${LOCALE}/search?${query}`, base).href, {
     waitUntil: 'domcontentloaded',
