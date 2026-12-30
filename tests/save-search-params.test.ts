@@ -11,6 +11,7 @@ import {
   SAVED_PARAM_KEYS,
   searchParamsToSave,
   toQuerySourceParams,
+  updatedSourceTitle,
 } from '../src/app/(app)/shared/utils/printableDirectoryQueryParams';
 
 const atoms = { query: 'atom words', queryType: 'text' };
@@ -105,4 +106,16 @@ test('a need search is titled with the need names', () => {
   const labels = new Map([['N-HOU-02', 'Rent help']]);
   assert.equal(pickedNeedNames('N-HOU-02,N-ZZZ,N-X', labels), 'Rent help');
   assert.equal(pickedNeedNames(null, labels), '');
+});
+
+test('a saved source gets a new title when its need changes', () => {
+  const source = {
+    query: { title: 'Keeping home', params: { needs: 'N-HOU-02' } },
+  };
+  const next = (needs?: string) =>
+    updatedSourceTitle(source, { title: 'Food pantry', params: { needs } });
+
+  assert.equal(next('N-HOU-02'), 'Keeping home');
+  assert.equal(next('N-FOD-01'), 'Food pantry');
+  assert.equal(next(undefined), 'Food pantry');
 });

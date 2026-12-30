@@ -117,6 +117,27 @@ export function toQuerySourceParams(
   return params;
 }
 
+/**
+ * The source keeps its own title while what it searches for (its query,
+ * organization or needs) is unchanged, e.g. only filters or location changed,
+ * so a title the search page couldn't reproduce isn't replaced by the raw
+ * query, such as a taxonomy code.
+ */
+export function updatedSourceTitle(
+  source: { query?: { title?: string | null; params?: object } | null },
+  nextQuery: { title?: string; params: object },
+): string | undefined {
+  const previousParams = (source.query?.params ?? {}) as QuerySourceParams;
+  const nextParams = nextQuery.params as QuerySourceParams;
+  const keepsTitle =
+    Boolean(source.query?.title) &&
+    previousParams.query === nextParams.query &&
+    previousParams.organization_id === nextParams.organization_id &&
+    previousParams.needs === nextParams.needs;
+
+  return keepsTitle ? (source.query?.title ?? undefined) : nextQuery.title;
+}
+
 function first(value: unknown): unknown {
   return Array.isArray(value) ? value[0] : value;
 }

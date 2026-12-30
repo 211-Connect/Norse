@@ -34,6 +34,7 @@ import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import {
   QuerySourceParams,
   toQuerySourceParams,
+  updatedSourceTitle,
 } from '@/app/(app)/shared/utils/printableDirectoryQueryParams';
 import { cn } from '@/app/(app)/shared/lib/utils';
 import { TAP_AREA_BELOW_MD_CLASS } from '@/app/(app)/shared/lib/tap-area';
@@ -76,29 +77,6 @@ type SaveSourceToDirectoryButtonProps = {
 };
 
 type SaveSourceKind = 'query' | 'favorites_list';
-
-/**
- * The source keeps its own title while what it searches for (its query or
- * organization) is unchanged, e.g. only filters or location changed, so a
- * title the search page couldn't reproduce isn't replaced by the raw query,
- * such as a taxonomy code.
- */
-function getUpdatedSourceTitle(
-  source: PrintableDirectorySourceResponseDto,
-  nextQuery: { title?: string; params: object },
-): string | undefined {
-  const previousParams = (source.query?.params ?? {}) as Record<
-    string,
-    unknown
-  >;
-  const nextParams = nextQuery.params as Record<string, unknown>;
-  const keepsTitle =
-    Boolean(source.query?.title) &&
-    previousParams.query === nextParams.query &&
-    previousParams.organization_id === nextParams.organization_id;
-
-  return keepsTitle ? (source.query?.title ?? undefined) : nextQuery.title;
-}
 
 export function SaveSourceToDirectoryButton({
   kind,
@@ -402,10 +380,7 @@ export function SaveSourceToDirectoryButton({
               directoryId: selectedDirectory.id,
               sectionId,
               sourceId: editedSource.id,
-              title: getUpdatedSourceTitle(
-                editedSource,
-                effectivePayload.query,
-              ),
+              title: updatedSourceTitle(editedSource, effectivePayload.query),
               queryParams: effectivePayload.query.params as Record<
                 string,
                 unknown
