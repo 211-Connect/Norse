@@ -83,6 +83,7 @@ import {
   visibleOptions,
   nothingFitsOf,
 } from '../v2/v2-contract';
+import { getStickyOverlap } from '@/app/(app)/shared/lib/scroll-to-result';
 import { phoneStackBottom } from '@/app/(app)/shared/lib/sticky-stack';
 
 import {
@@ -406,7 +407,10 @@ function scrollerOf(element: HTMLElement) {
 }
 
 function pinLineOf(element: HTMLElement) {
-  return scrollerOf(element)?.getBoundingClientRect().top ?? 0;
+  return (
+    scrollerOf(element)?.getBoundingClientRect().top ??
+    getStickyOverlap(document)
+  );
 }
 
 const WHEEL_LINE_PX = 16;
@@ -1144,7 +1148,7 @@ export function SearchRefineQuestion({
           {picks.length > 0 && !answersHidden && (
             <div
               className={cn(
-                'sticky bottom-[calc(max(1rem,env(safe-area-inset-bottom))+4.5rem)] z-20 flex items-center gap-2 -mx-2 -mb-3 rounded-b-lg border-t px-3 py-2 md:bottom-0 md:-mx-4 md:-mb-4 md:px-4',
+                'sticky bottom-[calc(max(1rem,env(safe-area-inset-bottom))+4.5rem)] z-20 flex items-center gap-2 -mx-2 -mb-3 rounded-b-lg border-t px-3 py-2 md:-mx-4 lg:bottom-0 md:-mb-4 md:px-4',
                 QUESTION_TINT,
                 pin.pinned && 'bottom-0',
                 closedForm &&
