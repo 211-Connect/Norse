@@ -201,6 +201,12 @@ function setCachedTenantData(
   });
 }
 
+function hasLocales(
+  config: TenantBasicConfigResponse | null | undefined,
+): config is TenantBasicConfigResponse {
+  return Boolean(config?.enabledLocales.length && config.defaultLocale);
+}
+
 export const config = {
   matcher: [
     /*
@@ -462,11 +468,7 @@ export async function proxy(request: NextRequest) {
 
   if (cached !== undefined) {
     // Cache hit (null after a recent failed lookup with nothing stale)
-    if (cached && cached.enabledLocales.length && cached.defaultLocale) {
-      locales = cached.enabledLocales;
-      defaultLocale = cached.defaultLocale;
-      tenantConfig = cached;
-    }
+    tenantConfig = cached;
   } else {
     let timeoutId: NodeJS.Timeout | undefined;
 
@@ -508,14 +510,7 @@ export async function proxy(request: NextRequest) {
       setCachedTenantData(host, tenantBasicConfig);
       tenantConfig = tenantBasicConfig;
 
-      if (
-        tenantBasicConfig &&
-        tenantBasicConfig.enabledLocales.length &&
-        tenantBasicConfig.defaultLocale
-      ) {
-        locales = tenantBasicConfig.enabledLocales;
-        defaultLocale = tenantBasicConfig.defaultLocale;
-      } else {
+      if (!hasLocales(tenantBasicConfig)) {
         edgeLog('warn', 'tenant_basic_config_not_configured', {
           tenantBasicConfig,
           url: request.url,
@@ -531,11 +526,7 @@ export async function proxy(request: NextRequest) {
       // Serve the last good config (if any) and retry after a short pause
       const stale = getStaleTenantData(host);
       setCachedTenantData(host, stale, TENANT_DATA_FAILURE_RETRY_MS);
-      if (stale && stale.enabledLocales.length && stale.defaultLocale) {
-        locales = stale.enabledLocales;
-        defaultLocale = stale.defaultLocale;
-        tenantConfig = stale;
-      }
+      tenantConfig = stale;
       edgeLog('error', 'tenant_basic_config_fetch_failed', {
         ...(error instanceof TenantConfigFetchError
           ? { error: error.message, ...error.details }
@@ -556,6 +547,11 @@ export async function proxy(request: NextRequest) {
         clearTimeout(timeoutId);
       }
     }
+  }
+
+  if (hasLocales(tenantConfig)) {
+    locales = tenantConfig.enabledLocales;
+    defaultLocale = tenantConfig.defaultLocale;
   }
 
   if (!locales.includes(defaultLocale)) {
