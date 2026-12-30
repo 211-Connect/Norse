@@ -5,8 +5,8 @@ usage: scrub-report-secrets.py <report folder>...
 
 The secrets are the values of the environment variables whose names end in PASSWORD, TOKEN or SECRET.
 Each file is searched and masked, also inside zip files (traces) and the base64 zip inside the HTML
-report. A second pass then reads the result again. When a value is still there, the folders are deleted
-and the script fails, so nothing is published.
+report. A second pass then reads the result again. When a value is still there, or an HTML report holds
+no zip that the script can open, the folders are deleted and the script fails, so nothing is published.
 """
 import base64
 import html
@@ -89,9 +89,14 @@ def holds_secret(path, forms):
     return bool(found)
 
 
+def is_closed_page(path):
+    return path.is_file() and not BASE64_ZIP.search(path.read_bytes())
+
+
 def scrub(folders, forms):
     masked = sum(mask(path, forms) for path in report_files(folders))
     left = [path for path in report_files(folders) if holds_secret(path, forms)]
+    left += [folder / 'index.html' for folder in folders if is_closed_page(folder / 'index.html')]
     return masked, left
 
 

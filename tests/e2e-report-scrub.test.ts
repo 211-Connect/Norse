@@ -1,6 +1,12 @@
 import { strict as assert } from 'node:assert';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdtempSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, test } from 'node:test';
@@ -103,6 +109,22 @@ describe('e2e reports are published without secrets', () => {
     ].filter((secret) => published.includes(secret));
     assert.deepEqual(left, [], 'secrets are still in the published report');
     assert.match(published, /\*\*\*/);
+  });
+
+  test('a report that the mask step cannot open is not published', () => {
+    const folder = mkdtempSync(path.join(tmpdir(), 'report-'));
+    const report = path.join(folder, 'playwright-report');
+    mkdirSync(report);
+    writeFileSync(path.join(report, 'index.html'), '<html>other form</html>');
+
+    assert.throws(() =>
+      execFileSync(
+        'python3',
+        [`${root}/scripts/scrub-report-secrets.py`, report],
+        { env: { ...process.env, ...FAKE_SECRETS }, stdio: 'pipe' },
+      ),
+    );
+    assert.equal(existsSync(report), false);
   });
 
   test('the upload runs only after the mask step passed', () => {
