@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
-import { siteTown, expect, LOCALE, test } from './helpers';
+import { cardLayoutShows, siteTown, expect, LOCALE, test } from './helpers';
 
 /** Skips for tenants without v2. */
 
@@ -38,18 +38,25 @@ for (const viewport of [DESKTOP, PHONE]) {
     }) => {
       await open(page, 'search', results());
       await skipUnlessV2(page);
-      const card = page
+      const fields = ['resourceName', 'address', 'phone', 'website'].filter(
+        cardLayoutShows,
+      );
+      const located = page
         .locator('[data-component-id="address"]')
         .filter({ visible: true, hasText: /\d\s*mi\b/ })
-        .locator('xpath=ancestor::*[@id][1]')
-        .filter({ has: page.locator('[data-component-id="website"]') })
-        .first();
+        .locator('xpath=ancestor::*[@id][1]');
+      const card = (
+        fields.includes('website')
+          ? located.filter({
+              has: page.locator('[data-component-id="website"]'),
+            })
+          : located
+      ).first();
       const ids = await card
         .locator('[data-component-id]')
         .evaluateAll((items) =>
           items.map((item) => item.getAttribute('data-component-id')),
         );
-      const fields = ['resourceName', 'address', 'phone', 'website'];
       expect(ids.filter((id) => fields.includes(id ?? ''))).toEqual(fields);
       await expect(card.locator('[data-component-id="address"]')).toContainText(
         /mi/,
