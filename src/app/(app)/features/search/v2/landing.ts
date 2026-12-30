@@ -7,6 +7,7 @@ import {
   serializeSearchUrl,
   UNSTATED,
 } from '../intent';
+import { newSearchChanges } from './search-params-table';
 import type { V2Changes } from './v2-contract';
 import { taxonomyLinkCode } from './v2-request';
 
@@ -134,27 +135,22 @@ export function restorePlace<T extends object>(
   };
 }
 
-export function suggestionPickChanges(option: {
-  value: string;
-  query?: string;
-  queryType?: string;
-  organizationId?: string;
-}): V2Changes {
+export function suggestionPickChanges(
+  option: {
+    value: string;
+    query?: string;
+    queryType?: string;
+    organizationId?: string;
+  },
+  current: Pick<URLSearchParams, 'keys'>,
+): V2Changes {
   const code = option.queryType === 'taxonomy' ? option.query : undefined;
-  return {
+  return newSearchChanges(current, {
     query: code || option.value,
     query_type: code ? 'taxonomy' : null,
     query_label: code ? option.value : null,
-    asked: null,
-    refine: null,
-    needs: null,
-    not_needed: null,
-    unanswered: null,
-    passed_needs: null,
-    crisis: null,
-    urgency: null,
     organization_id: option.organizationId || null,
-  };
+  });
 }
 
 export function emptyPlaceEnter({

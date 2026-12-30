@@ -8,31 +8,10 @@ import {
 import { keepOneArea } from '../utils/radius';
 import { isV2Body, v2FilterPairs } from './v2-contract';
 import { DEFAULT_V2_LOCALE } from './v2-host-tenant';
+import { V2_FORWARD } from './search-params-table';
 import { addGrouping, type GroupingSource } from './v2-grouping';
 
-export const V2_FORWARD = [
-  'query',
-  'needs',
-  'not_needed',
-  'unanswered',
-  'passed_needs',
-  'urgency',
-  'crisis',
-  'clarify',
-  'location',
-  'coords',
-  'distance',
-  'town',
-  'autocorrect',
-  'taxonomy',
-  'page',
-  'sort',
-  'limit',
-  'include_pins',
-  'tabs',
-  'need_tab',
-  'relevance_cutoff',
-] as const;
+export { V2_FORWARD };
 
 const NEED_TAB_KEY = /^(all_results|all_needs|N-[A-Z]{2,4})$/;
 

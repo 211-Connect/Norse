@@ -35,6 +35,7 @@ import {
   suggestionPickChanges,
   type PlaceBeforeChange,
 } from '../v2/landing';
+import { newSearchChanges } from '../v2/search-params-table';
 import { useTrackV2Search } from '../v2/use-track-v2-search';
 import { useV2Navigate, useV2Prefetch, useV2Url } from '../v2/use-v2-search';
 import { EmergencyLine } from './emergency-line';
@@ -79,7 +80,7 @@ export function SearchLanding() {
 
   const typedQueryChanges = (next: string) => {
     void track({ query: next });
-    return { query: next, query_label: null, asked: null };
+    return newSearchChanges(params, { query: next });
   };
 
   const submit = async (event: FormEvent) => {
@@ -119,7 +120,7 @@ export function SearchLanding() {
 
   const pick = (option: AutocompleteOption) => {
     void track({ query: option.value, queryType: option.queryType });
-    const changes = suggestionPickChanges(option);
+    const changes = suggestionPickChanges(option, params);
     const hasLocation = hasSavedLocation({
       requireLocation,
       urlLocation: params.get('location'),

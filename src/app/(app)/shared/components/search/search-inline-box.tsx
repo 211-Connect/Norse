@@ -368,7 +368,7 @@ export function SearchInlineBox({
       closeSearch();
       void track({ query: option.value, queryType: option.queryType });
       if (askForRequiredLocation()) return;
-      toResults(suggestionPickChanges(option));
+      toResults(suggestionPickChanges(option, params ?? new URLSearchParams()));
     },
   });
 
