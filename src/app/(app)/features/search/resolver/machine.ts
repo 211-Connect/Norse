@@ -321,6 +321,7 @@ export const searchResolverMachine = setup({
         ],
         // The dialog's actor hears that classifying ended; what follows comes as its own events.
         PREDICTION_SETTLED: { target: 'idle' },
+        DIALOG_CLOSED: { target: 'idle' },
       },
     },
     /** The search runs as the URL says; only clarify state carried by the URL is left to show. */

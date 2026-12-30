@@ -107,7 +107,7 @@ export function SearchDialog({
     startTransition,
   });
 
-  const reranking = useLatestRequest();
+  const mlRequest = useLatestRequest();
 
   const effects = useRef<DialogEffects | null>(null);
   effects.current = {
@@ -146,7 +146,7 @@ export function SearchDialog({
           });
         },
         requestRerank: ({ context, self }) => {
-          void reranking.run(
+          void mlRequest.run(
             async () =>
               (await effects.current?.rerank(
                 context.clarifyOptions ?? [],
@@ -229,6 +229,7 @@ export function SearchDialog({
       [send],
     ),
     startTransition,
+    mlRequest,
   });
 
   const handleToggleClarifyCode = useCallback(
@@ -248,9 +249,9 @@ export function SearchDialog({
 
   useEffect(() => {
     if (open) return;
-    reranking.cancel();
+    mlRequest.cancel();
     send({ type: 'DIALOG_CLOSED' });
-  }, [open, reranking, send]);
+  }, [open, mlRequest, send]);
 
   useEffect(() => {
     if (isPending) {
