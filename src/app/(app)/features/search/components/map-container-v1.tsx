@@ -235,11 +235,9 @@ export function MapContainerV1() {
         {/* A map that fails never costs the reader the list. It first drops
             what the flag added, then falls back to a message. */}
         <ErrorBoundary
-          appConfig={appConfig}
           resetKey={results}
           fallback={
             <ErrorBoundary
-              appConfig={appConfig}
               resetKey={results}
               fallback={<MapErrorFallback error="Failed to load map" />}
             >
