@@ -310,7 +310,20 @@
       "include_search_location_label": "Fa'aofi le nofoaga o lo'o sailia nei i lenei fesili",
       "preview_label": "O le auala lea e faasaoina ai",
       "location_conflict_warning": "E ese lenei nofoaga mai le nofoaga masani o le fa'asinomaga ma o le a suia ai.",
-      "add_to_section_description": "O lenei sailiga o le a faaopoopo i le vaega “{{section}}” o le “{{directory}}”."
+      "add_to_section_description": "O lenei sailiga o le a faaopoopo i le vaega “{{section}}” o le “{{directory}}”.",
+      "params": {
+        "query": "Upu suʻesuʻe",
+        "query_type": "Ituaiga suʻesuʻega",
+        "taxonomy": "Numera o vaega",
+        "organization_id": "Faalapotopotoga",
+        "age": "Tausaga",
+        "filters": "Faamama",
+        "coords": "Faʻamaopoopoga",
+        "region": "Eria",
+        "distance": "Mamao (maila)",
+        "location": "Nofoaga",
+        "town": "Faʻafetaui taulaga"
+      }
     },
     "save_list": {
       "open": "Seivi le lisi i le fa'asinomaga e mafai ona lolomiina",

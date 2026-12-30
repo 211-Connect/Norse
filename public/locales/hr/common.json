@@ -313,7 +313,20 @@
       "include_search_location_label": "Uključi trenutnu lokaciju pretraživanja u ovaj upit",
       "preview_label": "Ovako će se spasiti",
       "location_conflict_warning": "Ova lokacija se razlikuje od zadane lokacije direktorija i nadjačat će je",
-      "add_to_section_description": "Ova pretraga bit će dodana u odjeljak „{{section}}” u „{{directory}}”."
+      "add_to_section_description": "Ova pretraga bit će dodana u odjeljak „{{section}}” u „{{directory}}”.",
+      "params": {
+        "query": "Riječi pretraživanja",
+        "query_type": "Vrsta pretraživanja",
+        "taxonomy": "Šifre kategorija",
+        "organization_id": "Organizacija",
+        "age": "Dob",
+        "filters": "Filtri",
+        "coords": "Koordinate",
+        "region": "Područje",
+        "distance": "Udaljenost (milje)",
+        "location": "Lokacija",
+        "town": "Podudaranje grada"
+      }
     },
     "save_list": {
       "open": "Spremi popis u direktorij za ispis",

@@ -310,7 +310,20 @@
       "include_search_location_label": "ଏହି କ୍ୱେରୀରେ ବର୍ତ୍ତମାନର ସନ୍ଧାନ ସ୍ଥାନ ଅନ୍ତର୍ଭୁକ୍ତ କରନ୍ତୁ",
       "preview_label": "ଏହାକୁ ଏହିପରି ସେଭ୍ କରାଯିବ।",
       "location_conflict_warning": "ଏହି ସ୍ଥାନଟି ଡିରେକ୍ଟୋରୀର ଡିଫଲ୍ଟ ସ୍ଥାନଠାରୁ ଭିନ୍ନ ଏବଂ ଏହାକୁ ଓଭରରାଇଡ କରିବ।",
-      "add_to_section_description": "ଏହି ସନ୍ଧାନକୁ “{{section}}” ର “{{directory}}” ବିଭାଗରେ ଯୋଡାଯିବ।"
+      "add_to_section_description": "ଏହି ସନ୍ଧାନକୁ “{{section}}” ର “{{directory}}” ବିଭାଗରେ ଯୋଡାଯିବ।",
+      "params": {
+        "query": "ସନ୍ଧାନ ଶବ୍ଦ",
+        "query_type": "ସନ୍ଧାନ ପ୍ରକାର",
+        "taxonomy": "ଶ୍ରେଣୀ କୋଡ୍",
+        "organization_id": "ସଂସ୍ଥା",
+        "age": "ବୟସ",
+        "filters": "ଫିଲ୍ଟର",
+        "coords": "ସ୍ଥାନାଙ୍କ",
+        "region": "ଅଞ୍ଚଳ",
+        "distance": "ଦୂରତା (ମାଇଲ୍)",
+        "location": "ଅବସ୍ଥାନ",
+        "town": "ସହର ମେଳ"
+      }
     },
     "save_list": {
       "open": "ପ୍ରିଣ୍ଟଯୋଗ୍ୟ ଡିରେକ୍ଟୋରୀରେ ତାଲିକାକୁ ସେଭ୍ କରନ୍ତୁ",

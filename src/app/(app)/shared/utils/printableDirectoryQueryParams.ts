@@ -1,3 +1,5 @@
+import qs from 'qs';
+
 import { SearchQueryApiDto } from '@/lib/api/generated/data-contracts';
 import { areaDistance, isRegionId } from '@/types/areaSearch';
 
@@ -16,6 +18,20 @@ export type QuerySourceParams = SearchQueryApiDto &
     town?: 'off';
   };
 
+export const SAVED_PARAM_KEYS = [
+  'query',
+  'query_type',
+  'taxonomy',
+  'organization_id',
+  'age',
+  'filters',
+  'coords',
+  'region',
+  'distance',
+  'location',
+  'town',
+] as const;
+
 /**
  * The search params a query source stores: only the search keys, with
  * empty values dropped. Shared by creating and updating a
@@ -25,57 +41,92 @@ export type QuerySourceParams = SearchQueryApiDto &
 export function toQuerySourceParams(
   rawParams: Record<string, unknown>,
 ): QuerySourceParams {
-  const params: QuerySourceParams = {};
+  const params: Pick<QuerySourceParams, (typeof SAVED_PARAM_KEYS)[number]> = {};
+  const {
+    age,
+    coords,
+    region,
+    distance,
+    location,
+    town,
+    filters,
+    query,
+    organization_id,
+    query_type,
+    taxonomy,
+  } = rawParams;
 
-  if (rawParams.age) {
-    params.age = Number(rawParams.age);
+  const savedAge = wholeNumber(age);
+  if (savedAge !== undefined) {
+    params.age = savedAge;
   }
 
-  if (rawParams.coords) {
-    params.coords = String(rawParams.coords);
+  if (coords) {
+    params.coords = String(first(coords));
   }
 
   // With an area the radius is miles past its outline, capped; "Area
   // only" is stored as 0 so the source overrides the directory's default
   // radius like it overrides its location (docs/area-search.md).
-  if (isRegionId(rawParams.region)) {
-    params.region = rawParams.region;
-    params.distance = areaDistance(rawParams.distance as string | number) ?? 0;
-  } else if (rawParams.coords && rawParams.distance) {
-    params.distance = Number(rawParams.distance);
+  const area = first(region);
+  if (isRegionId(area)) {
+    params.region = area;
+    params.distance = areaDistance(first(distance) as string | number) ?? 0;
+  } else if (params.coords && wholeNumber(distance)) {
+    params.distance = wholeNumber(distance);
   }
 
-  if ((params.coords || params.region) && rawParams.location) {
-    params.location = String(rawParams.location);
+  if ((params.coords || params.region) && location) {
+    params.location = String(first(location));
   }
 
-  if (rawParams.town === 'off') {
+  if (first(town) === 'off') {
     params.town = 'off';
   }
 
-  if (rawParams.filters && typeof rawParams.filters === 'object') {
-    params.filters = rawParams.filters as SearchQueryApiDto['filters'];
+  if (filters && typeof filters === 'object' && !Array.isArray(filters)) {
+    params.filters = filters as SearchQueryApiDto['filters'];
   }
 
-  if (rawParams.query) {
-    params.query = String(rawParams.query);
+  if (query) {
+    params.query = String(first(query));
   }
 
-  if (rawParams.organization_id) {
-    params.organization_id = String(rawParams.organization_id);
+  if (organization_id) {
+    params.organization_id = String(first(organization_id));
   }
 
-  if (rawParams.query_type) {
-    params.query_type = rawParams.query_type as QueryType;
+  if (query_type) {
+    params.query_type = first(query_type) as QueryType;
   }
 
-  if (
-    rawParams.taxonomy &&
-    (typeof rawParams.taxonomy === 'string' ||
-      Array.isArray(rawParams.taxonomy))
-  ) {
-    params.taxonomy = rawParams.taxonomy as string | string[];
+  if (taxonomy && (typeof taxonomy === 'string' || Array.isArray(taxonomy))) {
+    params.taxonomy = taxonomy as string | string[];
   }
 
   return params;
+}
+
+function first(value: unknown): unknown {
+  return Array.isArray(value) ? value[0] : value;
+}
+
+function wholeNumber(value: unknown): number | undefined {
+  const text = first(value) ?? '';
+  const parsed = Number(text);
+  return text !== '' && Number.isInteger(parsed) && parsed >= 0
+    ? parsed
+    : undefined;
+}
+
+export function searchParamsToSave(
+  search: string,
+  current: { query: string; queryType: string },
+): Record<string, unknown> {
+  const url = qs.parse(search);
+  return {
+    ...url,
+    query: url.query || current.query,
+    query_type: url.query_type || current.queryType,
+  };
 }

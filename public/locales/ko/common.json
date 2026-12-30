@@ -310,7 +310,20 @@
       "include_search_location_label": "이 쿼리에 현재 검색 위치를 포함하세요.",
       "preview_label": "이렇게 저장됩니다.",
       "location_conflict_warning": "이 위치는 디렉터리의 기본 위치와 다르므로 기본 위치를 덮어씁니다.",
-      "add_to_section_description": "이 검색은 \"{{section}}\" 섹션의 \"{{directory}}\" 부분에 추가됩니다."
+      "add_to_section_description": "이 검색은 \"{{section}}\" 섹션의 \"{{directory}}\" 부분에 추가됩니다.",
+      "params": {
+        "query": "검색어",
+        "query_type": "검색 유형",
+        "taxonomy": "분류 코드",
+        "organization_id": "기관",
+        "age": "나이",
+        "filters": "필터",
+        "coords": "좌표",
+        "region": "지역",
+        "distance": "거리(마일)",
+        "location": "위치",
+        "town": "도시 일치"
+      }
     },
     "save_list": {
       "open": "인쇄 가능한 디렉토리에 목록을 저장하세요",

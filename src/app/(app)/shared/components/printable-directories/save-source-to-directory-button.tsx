@@ -625,7 +625,12 @@ export function SaveSourceToDirectoryButton({
                       {queryPreviewEntries.length > 0 ? (
                         queryPreviewEntries.map(([key, value]) => (
                           <p key={key} className="break-all text-sm">
-                            <span className="font-medium">{key}</span>
+                            <span className="font-medium">
+                              {t(
+                                `printable_directories.save_source.params.${key}`,
+                                { ns: 'common' },
+                              )}
+                            </span>
                             {LOCATION_QUERY_PARAM_KEYS.has(key) &&
                             locationConflict ? (
                               <TooltipProvider delayDuration={150}>

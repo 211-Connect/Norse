@@ -310,7 +310,20 @@
       "include_search_location_label": "E hoʻokomo i ka wahi huli o kēia manawa i loko o kēia nīnau",
       "preview_label": "Penei e mālama ʻia ai",
       "location_conflict_warning": "He ʻokoʻa kēia wahi mai ka wahi paʻamau o ka papa kuhikuhi a e hoʻololi ia mea",
-      "add_to_section_description": "E hoʻohui ʻia kēia hulina i ka ʻāpana “{{section}}” o “{{directory}}”."
+      "add_to_section_description": "E hoʻohui ʻia kēia hulina i ka ʻāpana “{{section}}” o “{{directory}}”.",
+      "params": {
+        "query": "Nā huaʻōlelo huli",
+        "query_type": "ʻAno huli",
+        "taxonomy": "Nā code māhele",
+        "organization_id": "Hui",
+        "age": "Makahiki",
+        "filters": "Nā kānana",
+        "coords": "Nā kuhikuhina",
+        "region": "Wahi ākea",
+        "distance": "Mamao (mile)",
+        "location": "Wahi",
+        "town": "Hoʻohālike kūlanakauhale"
+      }
     },
     "save_list": {
       "open": "E mālama i ka papa inoa i ka papa kuhikuhi hiki ke paʻi ʻia",

@@ -310,7 +310,20 @@
       "include_search_location_label": "Isama ang kasalukuyang lokasyon ng paghahanap sa query na ito",
       "preview_label": "Ganito ito maliligtas",
       "location_conflict_warning": "Iba ang lokasyong ito sa default na lokasyon ng direktoryo at i-o-override ito.",
-      "add_to_section_description": "Idadagdag ang paghahanap na ito sa seksyong “{{section}}” ng “{{directory}}”."
+      "add_to_section_description": "Idadagdag ang paghahanap na ito sa seksyong “{{section}}” ng “{{directory}}”.",
+      "params": {
+        "query": "Mga salita sa paghahanap",
+        "query_type": "Uri ng paghahanap",
+        "taxonomy": "Mga code ng kategorya",
+        "organization_id": "Organisasyon",
+        "age": "Edad",
+        "filters": "Mga filter",
+        "coords": "Mga coordinate",
+        "region": "Lugar",
+        "distance": "Distansya (milya)",
+        "location": "Lokasyon",
+        "town": "Pagtutugma ng bayan"
+      }
     },
     "save_list": {
       "open": "I-save ang listahan sa direktoryong maaaring i-print",
