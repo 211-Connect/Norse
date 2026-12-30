@@ -91,7 +91,7 @@ export function PinCard({
       <div
         data-testid="pin-card"
         aria-busy={isFetching}
-        className="max-h-[55dvh] w-full overflow-y-auto text-left"
+        className="[&_[data-component-id=resourceName]]:bg-card max-h-[55dvh] w-full overflow-y-auto text-left [&_[data-component-id=resourceName]]:sticky [&_[data-component-id=resourceName]]:top-0 [&_[data-component-id=resourceName]]:z-10 [&_[data-component-id=resourceName]]:py-1"
         onClickCapture={(event) => {
           if ((event.target as Element).closest('a[href]')) onLeave();
         }}

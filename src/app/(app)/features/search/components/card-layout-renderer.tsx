@@ -171,6 +171,7 @@ export function CardLayoutRenderer({
             compact && (hasMore || isOpen) && 'cursor-pointer',
             'flex scroll-mt-[var(--result-scroll-margin,0px)] flex-col overflow-hidden transition-[box-shadow,border-color] duration-200 ease-out hover:border-primary/30 hover:shadow-md sm:p-4 print:border-none print:shadow-none',
             highlight && 'border-2 border-red-700 hover:border-red-700',
+            inOverlay && 'overflow-visible',
           )}
         >
           <CardContent className="flex min-w-0 flex-col gap-2">

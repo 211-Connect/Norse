@@ -72,6 +72,7 @@ import {
   removePointsLayer,
   setPointsData,
   setLinkedPlace,
+  setSelectedPlace,
   pointAt,
 } from './points-layer';
 
@@ -134,6 +135,8 @@ const ZOOM_BUTTON =
   'hover:bg-accent focus-visible:ring-ring flex size-8 max-md:size-11 items-center justify-center transition-colors focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset';
 
 /** The point a result card stands for: its own pin, or the shared address it is at. */
+const PIN_CLEARANCE_PX = 16;
+
 const findLinkedPoint = (points: MarkerDef[], cardId: string) =>
   points.find((point) => (point.cardId ?? point.id) === cardId) ??
   points.find((point) => point.memberIds?.includes(cardId)) ??
@@ -246,6 +249,7 @@ export function Map({
     cardIds: string[];
     index: number;
     element: HTMLDivElement;
+    coordinates: [number, number];
   } | null>(null);
   const setPickedCardId = useSetAtom(pickedCardIdAtom);
   const setOpenCardId = useSetAtom(openCardIdAtom);
@@ -378,6 +382,28 @@ export function Map({
     });
   };
 
+  const panAboveCard = (coordinates: [number, number], card: HTMLElement) => {
+    const map: maplibregl.Map | null = mapLibreMap.current;
+    const container = mapContainer.current;
+    if (!map || !container) return;
+    const box = container.getBoundingClientRect();
+    const padding = measureControlPadding(container, 0);
+    const top = padding.top ?? 0;
+    const bottom = card.getBoundingClientRect().top - box.top;
+    const { x, y } = map.project(coordinates);
+    const clear =
+      x >= PIN_CLEARANCE_PX &&
+      x <= box.width - PIN_CLEARANCE_PX &&
+      y >= top + PIN_CLEARANCE_PX &&
+      y <= bottom - PIN_CLEARANCE_PX;
+    if (clear) return;
+    map.easeTo({
+      center: coordinates,
+      offset: [0, (top + bottom) / 2 - box.height / 2],
+      duration: moveDuration(coordinates, map.getZoom()),
+    });
+  };
+
   const openPinCard = (
     cardId: string,
     coordinates: [number, number],
@@ -403,7 +429,12 @@ export function Map({
       .setLngLat(coordinates)
       .setDOMContent(element);
     // The card draws after the popup opens: place it again once it has a size.
-    const resized = new ResizeObserver(() => popup.setLngLat(coordinates));
+    const resized = new ResizeObserver(() => {
+      popup.setLngLat(coordinates);
+      if (!hoverCardRef.current && element.childElementCount > 0) {
+        panAboveCard(coordinates, popup.getElement());
+      }
+    });
     resized.observe(element);
     popup.on('close', () => {
       resized.disconnect();
@@ -428,6 +459,7 @@ export function Map({
       cardIds: cardIds ?? [cardId],
       index: Math.max(0, cardIds?.indexOf(cardId) ?? 0),
       element,
+      coordinates,
     });
   };
 
@@ -1085,6 +1117,39 @@ export function Map({
     };
   }, [hoveredCardId, points, isMapLoaded, isFramed]);
 
+  const openCardPoint = openCardId
+    ? findLinkedPoint(points ?? [], openCardId)
+    : undefined;
+  const selectedPlace = pinCard?.coordinates ?? openCardPoint?.coordinates;
+  const selectedPlaceKey =
+    isV2 && selectedPlace && isValidCoordinate(selectedPlace)
+      ? toPlaceKey(selectedPlace)
+      : null;
+
+  useEffect(() => {
+    const map: maplibregl.Map | null = mapLibreMap.current;
+    const container = mapContainer.current;
+    if (!map || !isMapLoaded || !points || !selectedPlaceKey) return;
+    if (isGated && !isFramed) return;
+
+    setSelectedPlace(map, selectedPlaceKey);
+    const publishPixel = () => {
+      const { x, y } = map.project(selectedPlace as [number, number]);
+      container?.setAttribute(
+        'data-selected-pixel',
+        `${Math.round(x)},${Math.round(y)}`,
+      );
+    };
+    publishPixel();
+    map.on('move', publishPixel);
+
+    return () => {
+      map.off('move', publishPixel);
+      container?.removeAttribute('data-selected-pixel');
+      setSelectedPlace(map, null);
+    };
+  }, [selectedPlaceKey, points, isMapLoaded, isFramed]);
+
   useEffect(() => {
     const map: maplibregl.Map | null = mapLibreMap.current;
     if (!isV2 || !map || !isMapLoaded || (isGated && !isFramed)) return;
@@ -1093,6 +1158,7 @@ export function Map({
       : undefined;
 
     if (point && isValidCoordinate(point.coordinates)) {
+      if (hasPinCardRef.current && pinCardRef.current?.isOpen()) return;
       if (shownCardIdRef.current === openCardId) return;
       shownCardIdRef.current = openCardId;
       restoringOriginRef.current = null;
