@@ -15,7 +15,11 @@ import {
 import { getScrollbarWidth } from '@/app/(app)/shared/lib/utils';
 
 import { ACCESSIBLE_TOUR_ACCENT } from '../theme/theme-config';
-import { TourPopoverContent, tourPartStyles } from './tour-popover-content';
+import {
+  TourPopoverContent,
+  scrollingPopover,
+  tourPartStyles,
+} from './tour-popover-content';
 
 const TOUR_TRIGGER_SELECTOR = '[data-home-tour-trigger="true"]';
 
@@ -88,7 +92,7 @@ export const TourProvider = ({ children }: PropsWithChildren) => {
         ...tourPartStyles,
         popover: (baseStyles) =>
           ({
-            ...baseStyles,
+            ...scrollingPopover(baseStyles),
             '--reactour-accent': ACCESSIBLE_TOUR_ACCENT,
             width: 'min(36rem, calc(100vw - 2rem))',
             maxWidth: 'calc(100vw - 2rem)',

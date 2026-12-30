@@ -4,7 +4,10 @@ import test from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { TourPopoverContent } from '../src/app/(app)/shared/context/tour-popover-content';
+import {
+  TourPopoverContent,
+  scrollingPopover,
+} from '../src/app/(app)/shared/context/tour-popover-content';
 
 function render(currentStep: number): string {
   return renderToStaticMarkup(
@@ -49,4 +52,10 @@ test('the last step disables next and enables previous', () => {
   assert.match(markup, /Second step text/);
   assert.match(button(markup, 'Go to next step'), / disabled=""/);
   assert.doesNotMatch(button(markup, 'Go to prev step'), / disabled=""/);
+});
+
+test('the popover scrolls when the screen is shorter than its content', () => {
+  const style = scrollingPopover({});
+  assert.equal(style.overflow, 'auto');
+  assert.equal(style.overscrollBehavior, 'contain');
 });

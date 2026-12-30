@@ -26,6 +26,12 @@ const focusableSelector = [
 
 const accent = `var(--reactour-accent, ${ACCESSIBLE_TOUR_ACCENT})`;
 
+export const scrollingPopover = <Style,>(base: Style) => ({
+  ...base,
+  overflow: 'auto' as const,
+  overscrollBehavior: 'contain' as const,
+});
+
 export const tourPartStyles = {
   badge: (base) => ({
     ...base,
