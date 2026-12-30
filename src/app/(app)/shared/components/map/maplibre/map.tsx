@@ -134,9 +134,9 @@ const createPointFocusTarget = () => {
 const ZOOM_BUTTON =
   'hover:bg-accent focus-visible:ring-ring flex size-8 max-md:size-11 items-center justify-center transition-colors focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset';
 
-/** The point a result card stands for: its own pin, or the shared address it is at. */
 const PIN_CLEARANCE_PX = 16;
 
+/** The point a result card stands for: its own pin, or the shared address it is at. */
 const findLinkedPoint = (points: MarkerDef[], cardId: string) =>
   points.find((point) => (point.cardId ?? point.id) === cardId) ??
   points.find((point) => point.memberIds?.includes(cardId)) ??

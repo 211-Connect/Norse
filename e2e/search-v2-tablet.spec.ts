@@ -792,7 +792,7 @@ const selectedPin = async (page: Page) => {
 
 const tapLowestPin = async (page: Page) => {
   const map = getSearchMap(page);
-  await expect(map.locator('[data-map-ready="true"]')).toBeVisible({
+  await expect(map).toHaveAttribute('data-map-ready', 'true', {
     timeout: SEARCH_NAV_TIMEOUT_MS,
   });
   const markers = map.locator('.custom-marker');
