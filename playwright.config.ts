@@ -193,6 +193,11 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      name: 'v2-early-enter',
+      testMatch: ['**/search-v2-early-enter.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       name: 'v2-question-scroll',
       testMatch: ['**/search-v2-question-scroll.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },
