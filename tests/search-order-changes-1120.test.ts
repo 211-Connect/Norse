@@ -10,6 +10,12 @@ const read = (path: string) => readFileSync(new URL(path, SRC), 'utf8');
 
 const FIND_PAGE = '[locale]/(home)/find/page.tsx';
 const LOCATION_BAR = 'shared/components/search/location-search-bar.tsx';
+const V2_PLACE_BOXES = [
+  'features/search/components/landing-location.tsx',
+  'features/search/components/results-place-step.tsx',
+  'shared/components/search/search-guide.tsx',
+  'shared/components/search/search-inline-box.tsx',
+];
 const AUTOCOMPLETE = 'shared/components/ui/autocomplete/autocomplete.tsx';
 const GUIDE = 'shared/components/search/search-guide.tsx';
 
@@ -40,17 +46,44 @@ test('Everywhere is first only for an empty box, an "ev" start, or no match', ()
   assert.equal(everywhereFirst('Lincoln County', 8, 'Everywhere'), false);
 });
 
-test('location x on v2: empties the box only, no Everywhere commit, no "Remove" tooltip', () => {
+test('clearTo="empty": the X only empties the box and has no "Remove" tooltip', () => {
   const bar = read(LOCATION_BAR);
-  assert.match(bar, /clearOnlyEmpties = rankEverywhere && !isStandalone/);
+  assert.match(bar, /keepsEmptyBox = clearTo === 'empty'/);
   assert.match(
     bar,
-    /if \(clearOnlyEmpties\) \{\s*handleDecommit\(''\);\s*return;/,
+    /if \(keepsEmptyBox\) \{\s*handleDecommit\(''\);\s*return;/,
   );
-  assert.match(bar, /clearButtonTooltip=\{!clearOnlyEmpties\}/);
+  assert.match(bar, /clearButtonTooltip=\{!keepsEmptyBox\}/);
+  for (const caller of V2_PLACE_BOXES) {
+    assert.match(read(caller), /clearTo="empty"\s+myLocationInList/, caller);
+  }
   const auto = read(AUTOCOMPLETE);
   assert.match(auto, /hasText && !clearButtonTooltip && \(/);
   assert.match(auto, /hasText && clearButtonTooltip && \(/);
+});
+
+test('clearTo="everywhere" is the default: the X sets Everywhere', () => {
+  const bar = read(LOCATION_BAR);
+  assert.match(bar, /clearTo = 'everywhere',/);
+  assert.match(bar, /handleCommit\(everywhereLabel\);\s*if \(isStandalone\)/);
+  assert.doesNotMatch(
+    read('shared/components/search/search-dialog.tsx'),
+    /clearTo=/,
+  );
+});
+
+test('the ranking flag only ranks', () => {
+  const ranking = read(LOCATION_BAR)
+    .split('\n')
+    .filter((line) => /\brankEverywhere\b/.test(line))
+    .map((line) => line.trim());
+  assert.deepEqual(ranking, [
+    'rankEverywhere?: boolean;',
+    'rankEverywhere = false,',
+    '{ rankEverywhere: rankEverywhere && !isStandalone },',
+    ': rankEverywhere && isTyping',
+    ': rankEverywhere',
+  ]);
 });
 
 const fakeTarget = (matches: string[]) => ({

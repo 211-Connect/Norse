@@ -24,16 +24,18 @@ export function showBottomBar({
   return !waiting && showBar && !isPending && !placeSaving;
 }
 
+export type ClearTo = 'empty' | 'everywhere';
+
 export function excludesEverywhere({
   isStandalone,
-  rankEverywhere,
+  clearTo,
   requireLocation,
 }: {
   isStandalone: boolean;
-  rankEverywhere: boolean;
+  clearTo: ClearTo;
   requireLocation: boolean;
 }): boolean {
-  return isStandalone || (rankEverywhere && requireLocation);
+  return isStandalone || (clearTo === 'empty' && requireLocation);
 }
 
 export function hasSavedLocation({

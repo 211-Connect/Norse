@@ -31,14 +31,14 @@ test('a site that requires a location does not count Everywhere as one', () => {
   assert.equal(hasSavedLocation(everywhere), true);
 });
 
-test('only a v2 bar on a site that requires a location, or a standalone bar, hides Everywhere', () => {
-  const bar = { isStandalone: false, rankEverywhere: true };
+test('only a box that clears to empty on a site that requires a location, or a standalone bar, hides Everywhere', () => {
+  const bar = { isStandalone: false, clearTo: 'empty' as const };
   assert.equal(excludesEverywhere({ ...bar, requireLocation: true }), true);
   assert.equal(excludesEverywhere({ ...bar, requireLocation: false }), false);
   assert.equal(
     excludesEverywhere({
       ...bar,
-      rankEverywhere: false,
+      clearTo: 'everywhere',
       requireLocation: true,
     }),
     false,
