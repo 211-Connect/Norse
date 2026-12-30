@@ -23,6 +23,16 @@ for (const width of [390, 1280]) {
     );
     await page.goto(url.href);
     await answered;
+    if (width < 768) {
+      await expect(page.getByRole('combobox', { name: 'Matches' })).toBeVisible(
+        {
+          timeout: SEARCH_NAV_TIMEOUT_MS,
+        },
+      );
+      await page
+        .getByRole('button', { name: 'Toggle navigation menu' })
+        .click();
+    }
 
     const share = page
       .getByRole('button', { name: /^Share / })
