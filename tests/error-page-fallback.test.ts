@@ -28,7 +28,7 @@ registerHooks({
       : next(specifier, context),
 });
 
-test('the error page draws its text before any translation has loaded', async () => {
+async function renderErrorPage() {
   const { default: InternalServerError } = await import(errorPage);
   const { appConfigContext } =
     await import('../src/app/(app)/shared/context/app-config-context');
@@ -45,9 +45,36 @@ test('the error page draws its text before any translation has loaded', async ()
     ),
   );
 
+  return html;
+}
+
+test('the error page draws its text before any translation has loaded', async () => {
+  const html = await renderErrorPage();
+
   assert.ok(html.includes(en.title), html);
   assert.ok(html.includes(en.description), html);
   assert.ok(html.includes(en.back_to_home), html);
   assert.ok(html.includes('href="/"'), html);
   assert.ok(!/911|988/.test(html), html);
+});
+
+test("the error page does not borrow an earlier page's words", async () => {
+  const { createInstance } = await import('i18next');
+  const { initReactI18next } = await import('react-i18next');
+  await createInstance()
+    .use(initReactI18next)
+    .init({
+      lng: 'en',
+      ns: ['page-resource'],
+      defaultNS: 'page-resource',
+      fallbackNS: 'page-resource',
+      resources: {
+        en: { 'page-resource': { description: 'Description', title: 'Name' } },
+      },
+    });
+
+  const html = await renderErrorPage();
+
+  assert.ok(html.includes(en.title), html);
+  assert.ok(html.includes(en.description), html);
 });

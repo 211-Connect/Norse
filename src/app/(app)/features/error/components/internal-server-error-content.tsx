@@ -9,7 +9,9 @@ import { getImageUrl } from '@/app/(app)/shared/utils/getImageUrl';
 import fallbackText from '../../../../../../public/locales/en/page-500.json';
 
 export function InternalServerErrorContent() {
-  const { t } = useTranslation('page-500');
+  const { i18n } = useTranslation('page-500');
+  const text = (key: keyof typeof fallbackText): string =>
+    i18n?.getResource?.(i18n.language, 'page-500', key) ?? fallbackText[key];
 
   return (
     <div className="flex flex-1">
@@ -22,16 +24,12 @@ export function InternalServerErrorContent() {
         />
 
         <div className="flex flex-1 flex-col items-center justify-center gap-4 bg-black/60 text-white">
-          <h1 className="text-4xl font-bold">
-            {t('title', fallbackText.title)}
-          </h1>
+          <h1 className="text-4xl font-bold">{text('title')}</h1>
 
-          <p className="text-lg font-semibold">
-            {t('description', fallbackText.description)}
-          </p>
+          <p className="text-lg font-semibold">{text('description')}</p>
 
           <Link className={buttonVariants({ variant: 'default' })} href="/">
-            {t('back_to_home', fallbackText.back_to_home)}
+            {text('back_to_home')}
           </Link>
         </div>
       </div>
