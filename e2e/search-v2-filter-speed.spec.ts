@@ -6,6 +6,7 @@ import {
   isV2SearchEnabled,
   LOCALE,
   openFilterGroups,
+  openFilters,
   test,
 } from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
@@ -66,12 +67,12 @@ for (const viewport of [
           .catch(() => false)),
         'tenant has no v2 search',
       );
-      const openFilters = page.getByRole('button', {
+      const filterButton = page.getByRole('button', {
         name: /^(sort and )?filter$/i,
       });
       const options = page.locator('button[role=checkbox]:visible');
       await expect(async () => {
-        if (await openFilters.isVisible()) await openFilters.click();
+        if (await filterButton.isVisible()) await filterButton.click();
         await openFilterGroups(page);
         await expect(options.nth(0)).toBeVisible({ timeout: 3000 });
       }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
@@ -125,14 +126,11 @@ for (const viewport of [
     test.skip(!isV2SearchEnabled(), 'tenant has no v2 search');
 
     const options = page.locator('button[role=checkbox]:visible');
-    const openFilters = page.getByRole('button', {
-      name: /^(sort and )?filter$/i,
+    await openFilters(page);
+    await openFilterGroups(page);
+    await expect(options.nth(0)).toBeVisible({
+      timeout: SEARCH_NAV_TIMEOUT_MS,
     });
-    await expect(async () => {
-      if (await openFilters.isVisible()) await openFilters.click();
-      await openFilterGroups(page);
-      await expect(options.nth(0)).toBeVisible({ timeout: 3000 });
-    }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
     await page.waitForLoadState('networkidle').catch(() => undefined);
 
     const list = page.locator('[aria-busy]').filter({ has: options });
