@@ -4,14 +4,13 @@ import { atom, useSetAtom, useStore } from 'jotai';
 import { useCallback, useEffect, useRef } from 'react';
 
 import { useV2Url } from './use-v2-search';
-import { ALL_RESULTS_TAB, resolveNeedTab, type NeedTab } from './v2-contract';
+import { ALL_RESULTS_TAB, type NeedTab } from './v2-contract';
 
 export const TAB_SWITCH_MS = 250;
 
 export type NeedTabsState = {
   tabs: NeedTab[];
   active: string;
-  holdsOwnHits?: boolean;
   failed?: boolean;
   search?: string;
 };
@@ -37,27 +36,6 @@ export const nextNeedTabs = (
   next: NeedTabsState,
   isPlaceholderData: boolean,
 ) => (isPlaceholderData ? previous : next);
-
-export const ownHitsTabOf = (
-  state: NeedTabsState,
-  search: string,
-  picked: string | null,
-) => {
-  const { tabs, active, holdsOwnHits } = needTabsFor(state, search);
-  return holdsOwnHits === true ? resolveNeedTab(tabs, picked, active) : null;
-};
-
-export const apiTabCountOf = (
-  state: NeedTabsState,
-  search: string,
-  picked: string | null,
-) => {
-  const { tabs, active: held } = needTabsFor(state, search);
-  const active = resolveNeedTab(tabs, picked, held);
-  return active === ALL_RESULTS_TAB
-    ? null
-    : (tabs.find((tab) => tab.key === active)?.count ?? null);
-};
 
 export const pickedNeedTab = (
   pick: { key: string; search: string } | null,

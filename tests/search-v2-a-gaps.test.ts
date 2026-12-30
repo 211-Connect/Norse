@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createInstance } from 'i18next';
+import { AppRouterContext } from 'next/dist/shared/lib/app-router-context.shared-runtime';
 import {
   PathnameContext,
   SearchParamsContext,
@@ -162,24 +163,28 @@ function pinsSeenByMap(data: unknown, search: string) {
   };
   renderToStaticMarkup(
     createElement(
-      I18nextProvider,
-      { i18n },
+      AppRouterContext.Provider,
+      { value: {} as never },
       createElement(
-        QueryClientProvider,
-        { client },
+        I18nextProvider,
+        { i18n },
         createElement(
-          appConfigContext.Provider,
-          { value: config as never },
+          QueryClientProvider,
+          { client },
           createElement(
-            PathnameContext.Provider,
-            { value: '/search' },
+            appConfigContext.Provider,
+            { value: config as never },
             createElement(
-              SearchParamsContext.Provider,
-              { value: new URLSearchParams(search) as never },
+              PathnameContext.Provider,
+              { value: '/search' },
               createElement(
-                SearchResultsProvider,
-                { value: base as never },
-                createElement(V2ResultsBridge, null, createElement(Probe)),
+                SearchParamsContext.Provider,
+                { value: new URLSearchParams(search) as never },
+                createElement(
+                  SearchResultsProvider,
+                  { value: base as never },
+                  createElement(V2ResultsBridge, null, createElement(Probe)),
+                ),
               ),
             ),
           ),
