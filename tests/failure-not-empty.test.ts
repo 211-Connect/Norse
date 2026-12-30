@@ -40,7 +40,7 @@ let apiCalls = 0;
 const realFetch = globalThis.fetch;
 globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
   const url = input instanceof Request ? input.url : String(input);
-  if (!url.startsWith('https://services.test.invalid')) {
+  if (new URL(url).host !== 'services.test.invalid') {
     return realFetch(input, init);
   }
   apiCalls += 1;
