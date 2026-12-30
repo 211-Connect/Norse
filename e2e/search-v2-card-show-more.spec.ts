@@ -345,8 +345,9 @@ test('Share copies the link of that service on a computer', async ({
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(href);
 });
 
-// A person in a crisis must see the number to call without opening anything.
-test('a crisis result card shows its phone number while closed', async ({
+// A person who scans crisis results wants every card to read the same way, with
+// the red label on it and the number one press away.
+test('a crisis result card shows its contact under More info only', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 900 });
@@ -357,8 +358,17 @@ test('a crisis result card shows its phone number while closed', async ({
     })
     .first();
   await expect(card).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
-  await expect(card.locator('a[href^="tel:"]').first()).toBeVisible();
-  await expect(card.getByTestId('card-details')).toHaveCount(0);
+  await expect(moreInfo(card)).toBeVisible();
+  await expect(card.locator('a[href^="tel:"]:visible')).toHaveCount(0);
+  await expect(
+    card.locator(
+      '[data-component-id="phone"]:visible, [data-component-id="website"]:visible',
+    ),
+  ).toHaveCount(0);
+  await moreInfo(card).click();
+  await expect(
+    card.getByTestId('card-details').locator('a[href^="tel:"]'),
+  ).toBeVisible();
 });
 
 const LAYOUT_SETTING: { componentId: string }[] | null = JSON.parse(

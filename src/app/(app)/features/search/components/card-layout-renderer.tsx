@@ -183,7 +183,6 @@ export function CardLayoutRenderer({
                     appConfig,
                   ),
                 )}
-                isCrisisCard={Boolean(highlight)}
               />
             )}
             {footer}

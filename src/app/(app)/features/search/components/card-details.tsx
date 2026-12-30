@@ -28,7 +28,6 @@ import {
 import { detailsIdOf } from '../hooks/useCardOpen';
 import { useCloseOnClickAway } from '../hooks/useCloseOnClickAway';
 import { SearchCardComponentId } from '../types/card-component-ids';
-import { closedContactOf } from '../utils/closed-contact';
 import { AddressComponent } from './search-card-components/address';
 import { ApplicationProcessComponent } from './search-card-components/application-process';
 import { CardOpenButton } from './search-card-components/card-open-button';
@@ -206,17 +205,13 @@ function OpenedPart({
   id,
   result,
   distance,
-  closedContact,
   isOpen,
 }: {
   id: string;
   result: ResultType;
   distance?: string;
-  closedContact: ReturnType<typeof closedContactOf>;
   isOpen: boolean;
 }) {
-  if (id === closedContact) return null;
-
   switch (id) {
     case SearchCardComponentId.ADDRESS:
       return <AddressRow result={result} distance={distance} />;
@@ -245,18 +240,15 @@ export function CardDetails({
   parts,
   result,
   distance,
-  isCrisisCard = false,
 }: {
   parts: string[];
   result: ResultType;
   distance?: string;
-  isCrisisCard?: boolean;
 }) {
   const { t } = useTranslation('common');
   const appConfig = useAppConfig();
   const { isOpen, details } = useCloseOnClickAway(result._id);
   const linkRef = useRef<HTMLDivElement>(null);
-  const closedContact = closedContactOf(result, isCrisisCard);
   const afterContacts =
     parts.findLastIndex((id) => CONTACT_PARTS.includes(id)) + 1;
   const openedPart = (id: string) => (
@@ -265,15 +257,12 @@ export function CardDetails({
       id={id}
       result={result}
       distance={distance}
-      closedContact={closedContact}
       isOpen={isOpen}
     />
   );
 
   return (
     <>
-      {closedContact === 'phone' && <PhoneRow result={result} />}
-      {closedContact === 'website' && <WebsiteRow result={result} />}
       <div
         data-component-id="actionButtons"
         className="flex flex-col gap-2 print:hidden"
