@@ -11,15 +11,8 @@ import { createLogger } from '@/lib/logger';
 
 const log = createLogger('error-boundary');
 
-// Create a wrapper component that has access to router
-function ErrorBoundaryWithRouter(props: Props) {
-  return <ErrorBoundary {...props} />;
-}
-
 type Props = {
   children: ReactNode;
-  appConfig?: any;
-  basePath?: string;
   /** Shown in place of children on error, instead of the full-page error. */
   fallback?: ReactNode;
   /** Try children again when this changes. */
@@ -30,7 +23,7 @@ type State = {
   hasError: boolean;
 };
 
-class ErrorBoundary extends Component<Props, State> {
+export class ErrorBoundary extends Component<Props, State> {
   constructor(props: Props) {
     super(props);
 
@@ -110,6 +103,3 @@ class ErrorBoundary extends Component<Props, State> {
     return this.props.children;
   }
 }
-
-// Export the wrapper component
-export { ErrorBoundaryWithRouter as ErrorBoundary };

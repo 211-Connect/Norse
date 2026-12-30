@@ -1,23 +1,18 @@
 'use client';
 
-import Head from 'next/head';
 import Image from 'next/image';
 import { useTranslation } from 'react-i18next';
 
 import { Link } from '@/app/(app)/shared/components/link';
 import { buttonVariants } from '@/app/(app)/shared/components/ui/button';
 import { getImageUrl } from '@/app/(app)/shared/utils/getImageUrl';
+import fallbackText from '../../../../../../public/locales/en/page-500.json';
 
 export function InternalServerErrorContent() {
   const { t } = useTranslation('page-500');
 
   return (
     <div className="flex flex-1">
-      <Head>
-        <title>{t('meta_title')}</title>
-        <meta name="description" content={t('meta_description')} />
-      </Head>
-
       <div className="relative flex min-h-[calc(100vh-196px)] flex-1 flex-col">
         <Image
           fill
@@ -27,12 +22,16 @@ export function InternalServerErrorContent() {
         />
 
         <div className="flex flex-1 flex-col items-center justify-center gap-4 bg-black/60 text-white">
-          <h1 className="text-4xl font-bold">{t('title')}</h1>
+          <h1 className="text-4xl font-bold">
+            {t('title', fallbackText.title)}
+          </h1>
 
-          <p className="text-lg font-semibold">{t('description')}</p>
+          <p className="text-lg font-semibold">
+            {t('description', fallbackText.description)}
+          </p>
 
           <Link className={buttonVariants({ variant: 'default' })} href="/">
-            {t('back_to_home')}
+            {t('back_to_home', fallbackText.back_to_home)}
           </Link>
         </div>
       </div>

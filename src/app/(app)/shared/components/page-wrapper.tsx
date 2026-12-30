@@ -8,7 +8,6 @@ import { ErrorBoundary } from '@/app/(app)/features/error/components/error-bound
 import { useAppConfig } from '../hooks/use-app-config';
 import TranslationsProvider from '../i18n/TranslationsProvider';
 import { MAIN_CONTENT_ID } from '../lib/constants';
-import { DynamicHeightListener } from './dynamic-height-listener';
 import { Footer } from './footer';
 import { GlobalDialogs } from './global-dialogs/global-dialogs';
 import { Header } from './header';
@@ -78,7 +77,6 @@ export const PageWrapper = ({
           scriptUrl={process.env.NEXT_PUBLIC_ARCJET_SCRIPT_URL}
           nonce={nonce}
         />
-        <DynamicHeightListener />
       </ErrorBoundary>
     </TranslationsProvider>
   );
