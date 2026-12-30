@@ -7,6 +7,8 @@
 export const RADIUS_MATCH_VALUES = ['located', 'serving'] as const;
 export type RadiusMatch = (typeof RADIUS_MATCH_VALUES)[number];
 
+export const DEFAULT_RADIUS = 10;
+
 export const DEFAULT_RADIUS_MATCH: RadiusMatch = 'located';
 
 export const isRadiusMatch = (value: unknown): value is RadiusMatch =>
