@@ -153,8 +153,14 @@ async function zoomInTo(page: Page, point: Locator, minZoom: number) {
     // Aimed again at every step: each level doubles a sub-pixel miss, which
     // would carry the point out of the map by street level.
     const { x, y } = await getCenter(point);
-    await page.mouse.move(x, y);
-    await page.mouse.wheel(0, -WHEEL_STEP_PX);
+    await getSearchMap(page)
+      .locator('canvas')
+      .first()
+      .dispatchEvent('wheel', {
+        deltaY: -WHEEL_STEP_PX,
+        clientX: x,
+        clientY: y,
+      });
     await expect
       .poll(() => getSearchMapNumber(page, 'data-zoom'), {
         timeout: PRESENCE_PROBE_TIMEOUT_MS,
