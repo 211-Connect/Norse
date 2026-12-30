@@ -310,7 +310,21 @@
       "include_search_location_label": "Sisällytä nykyinen hakusijainti tähän kyselyyn",
       "preview_label": "Näin se pelastuu",
       "location_conflict_warning": "Tämä sijainti eroaa hakemiston oletussijainnista ja korvaa sen.",
-      "add_to_section_description": "Tämä haku lisätään “{{section}}”-osioon “{{directory}}”."
+      "add_to_section_description": "Tämä haku lisätään “{{section}}”-osioon “{{directory}}”.",
+      "params": {
+        "query": "Hakusanat",
+        "query_type": "Haun tyyppi",
+        "taxonomy": "Luokkakoodit",
+        "organization_id": "Organisaatio",
+        "age": "Ikä",
+        "filters": "Suodattimet",
+        "coords": "Koordinaatit",
+        "region": "Alue",
+        "distance": "Etäisyys (mailia)",
+        "location": "Sijainti",
+        "town": "Kaupunkihaku",
+        "topic": "Aihe"
+      }
     },
     "save_list": {
       "open": "Tallenna lista tulostettavaan hakemistoon",

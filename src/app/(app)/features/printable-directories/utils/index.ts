@@ -1,6 +1,5 @@
 export * from './constants';
 export * from './dialog-types';
-export * from './formatQueryParamValue';
 export * from './getAccessPolicyDescription';
 export * from './getAccessPolicyLabel';
 export * from './getLocationConflict';

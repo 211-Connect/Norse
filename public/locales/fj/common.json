@@ -310,7 +310,21 @@
       "include_search_location_label": "Vakacuruma na vanua ni vakasaqaqara ena gauna oqo ena taro oqo",
       "preview_label": "Oqo na sala ena vakabulai kina .",
       "location_conflict_warning": "Na vanua oqo e duidui mai na vanua ni dairekita ni default ka na vakasuka sobu .",
-      "add_to_section_description": "Na vakasaqaqara oqo ena vakacurumi ki na “{{section}}” iwasewase ni “{{directory}}”."
+      "add_to_section_description": "Na vakasaqaqara oqo ena vakacurumi ki na “{{section}}” iwasewase ni “{{directory}}”.",
+      "params": {
+        "query": "Vosa ni vakasaqara",
+        "query_type": "Mataqali vakasaqara",
+        "taxonomy": "Koti ni wasewase",
+        "organization_id": "Isoqosoqo",
+        "age": "Yabaki",
+        "filters": "Ivakadidike",
+        "coords": "Ivakarau ni vanua",
+        "region": "Tikina",
+        "distance": "Vanua yawa (maile)",
+        "location": "Vanua",
+        "town": "Ivakasalasala ni koro",
+        "topic": "Ulutaga"
+      }
     },
     "save_list": {
       "open": "Maroroya na lisi ki na dairekita ni tabaki",
