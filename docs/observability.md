@@ -65,13 +65,15 @@ On exported spans the query string and fragment are removed in three layers
    processor, only the OTLP `BatchLogRecordProcessor`).
 
    **Logs are scrubbed by different code.** In process, the scrubber is pino's
-   URL serialiser — `stripUrlQueries` in `src/lib/logger.ts`, wired as the
+   URL serialiser — `stripUrlQueries` in `src/lib/url-privacy.ts`, wired as the
    `err`/`error` serialisers — which rewrites the error `message`, `stack`,
    `url` and `response.url` fields; `onRequestError` additionally runs its
    `errMessage` field through it. The other log barrier is the collector's
    redaction transform in layer 2. Neither one strips a bare `#fragment` from
    a non-error log field: a `#…` in `msg` or in any other field the error
-   serialiser does not touch reaches Loki as written.
+   serialiser does not touch reaches Loki as written. The proxy's `edgeLog` is
+   separate: it scrubs every string field with the same helpers and masks client
+   addresses with `maskIpList`.
 2. **Production collector, as a backstop.** Alloy's `privacy` transform
    (`otelcol.processor.transform` in the charts repo's `alloy-otlp`) repeats
    the span-name/URL-attribute work for anything that bypasses layer 1
