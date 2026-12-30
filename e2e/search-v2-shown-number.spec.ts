@@ -19,12 +19,8 @@ const SEARCHES: {
 }[] = [
   {
     name: 'one organization',
-    query: 'salvation army yakima',
-    params: {
-      location: 'Yakima, Washington',
-      coords: '-120.5059,46.6021',
-      organization_name: 'Salvation Army',
-    },
+    query: 'salvation army',
+    params: { ...SEATTLE, organization_name: 'Salvation Army' },
   },
   { name: 'words', query: 'diapers', params: SEATTLE },
   {
