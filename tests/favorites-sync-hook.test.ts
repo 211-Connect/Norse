@@ -48,6 +48,14 @@ const { useSyncLocalFavoritesOnAuth } = load(
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
 
+async function untilSynced() {
+  const deadline = Date.now() + 5000;
+  while (sends === 0 && Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+  await settle();
+}
+
 async function signInWithSavedFavorite() {
   const win = new Window({ url: 'https://tenant.test/' });
   Object.assign(globalThis, {
@@ -68,7 +76,7 @@ async function signInWithSavedFavorite() {
     win.document.createElement('div') as unknown as Element,
   );
   root.render(createElement(Effect));
-  await settle();
+  await untilSynced();
   const kept = win.localStorage.getItem('local-favorites');
   root.unmount();
   return kept;
