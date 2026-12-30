@@ -34,6 +34,10 @@ import {
   type ArcjetTiming,
   FINGERPRINT_HEADER_LOG_MAX_PER_MINUTE,
   MBOA_PROXY_IP,
+  NORSE_CLIENT_HEADERS_HEADER,
+  NORSE_CLIENT_RETURNING_HEADER,
+  NORSE_QUERY_KEYS_HEADER,
+  NORSE_REQ_METHOD_HEADER,
   createArcjetProtect,
   createMinuteSampler,
   internalIpSrc,
@@ -472,6 +476,31 @@ describe('enforced hosts (ISS-1728, ISS-1737)', () => {
   test('default enforcement is the env-derived constant (by reference)', () => {
     const protect = createArcjetProtect(denyingClient());
     assert.equal(protect.enforcement, ARCJET_ENFORCEMENT);
+  });
+
+  test('an /api request is read from its own headers, not the proxy records', async () => {
+    const { request, context } = buildArcjetRequest({
+      headers: makeRequest({
+        [NORSE_REQ_METHOD_HEADER]: 'DELETE',
+        [NORSE_CLIENT_HEADERS_HEADER]: '',
+        [NORSE_CLIENT_RETURNING_HEADER]: '1',
+        [NORSE_QUERY_KEYS_HEADER]: 'other',
+      }).headers,
+      path: '/api/v2-search',
+      defaultMethod: 'GET',
+      hasSessionCookie: false,
+    });
+    const protect = createProtect(denyingClient());
+
+    const result = await protect(request, context.path, captureLog().log);
+
+    assert.equal(result.denied, true);
+    assert.equal(context.host, 'example.org');
+    assert.equal(context.method, 'GET');
+    assert.equal(context.clientReturning, false);
+    assert.equal(context.clientHeaderNamesFromProxy, false);
+    assert.deepEqual(context.clientHeaderNames, ['host', 'x-forwarded-for']);
+    assert.deepEqual(context.queryKeys, []);
   });
 
   test('parseHostList: comma list, lower-cased, ports stripped, blanks dropped', () => {
