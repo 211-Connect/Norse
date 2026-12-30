@@ -331,7 +331,9 @@ test('tabs that failed say so and leave the list whole', async ({ page }) => {
   await expect(page.getByText('More results did not load.')).toHaveCount(0);
 });
 
-// A person who misspells a town is offered it, and the place changes only after one press.
+// A person who misspells a town is offered it on one line, and after one press
+// sees the town spelled right in the search box. A person saw two offer lines
+// and the misspelled word left in the box.
 for (const [screen, viewport] of [
   ['phone', { width: 390, height: 844 }],
   ['desktop', { width: 1280, height: 900 }],
@@ -353,8 +355,11 @@ for (const [screen, viewport] of [
       'Seattle',
     );
 
+    await expect(page.getByTestId('spelling-line')).toHaveCount(0);
+
     await offer.click();
     await expect.poll(() => param(page, 'location'), WAIT).toContain('Yakima');
+    await expect.poll(() => param(page, 'query'), WAIT).toBe('food yakima');
     await expect(page.getByTestId('typed-town-pick')).toBeHidden(WAIT);
   });
 }
