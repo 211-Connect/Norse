@@ -34,7 +34,6 @@ import { v2QueryText } from '@/app/(app)/features/search/utils/v2-query-text';
 import {
   CLEAR_LOCATION_CHANGES,
   emptyPlaceEnter,
-  locationChanges,
 } from '@/app/(app)/features/search/v2/landing';
 import { TypedTownLineView } from '@/app/(app)/features/search/components/typed-town-line';
 import {
@@ -50,7 +49,6 @@ import { V2_MAX_QUERY_LENGTH } from '@/app/(app)/features/search/v2/query-length
 import { suggestionPickChanges } from '@/app/(app)/features/search/v2/landing';
 import { useTrackV2Search } from '@/app/(app)/features/search/v2/use-track-v2-search';
 import { buildSearchLocationPayload } from '@/app/(app)/shared/lib/search-location-meta';
-import type { V2Changes } from '@/app/(app)/features/search/v2/v2-contract';
 
 import { useAppConfig } from '../../hooks/use-app-config';
 import { useFlag } from '../../hooks/use-flag';
@@ -308,10 +306,7 @@ export function SearchInlineBox({
   const setCleared = useSetAtom(searchClearedAtom);
   const cardHost = useAtomValue(locationCardHostAtom);
 
-  const pickAwaitingPlace = useRef<V2Changes | null>(null);
-
   const onChange = (value: string) => {
-    pickAwaitingPlace.current = null;
     if (!value.trim()) setCleared(true);
     setSearchOpened(true);
     setSearch((prev) => ({
@@ -356,12 +351,8 @@ export function SearchInlineBox({
     onPick: (option) => {
       closeSearch();
       void track({ query: option.value, queryType: option.queryType });
-      const pick = suggestionPickChanges(option);
-      if (askForRequiredLocation()) {
-        pickAwaitingPlace.current = pick;
-        return;
-      }
-      toResults(pick);
+      if (askForRequiredLocation()) return;
+      toResults(suggestionPickChanges(option));
     },
   });
 
@@ -386,17 +377,6 @@ export function SearchInlineBox({
     setLocationError(false);
     setUnknownPlaceError(unknownPlace);
     if (unknownPlace) return openLocation();
-    const pick = pickAwaitingPlace.current;
-    if (pick) {
-      pickAwaitingPlace.current = null;
-      void track({ query, eventType: 'hybrid' });
-      toResults({
-        ...pick,
-        ...locationChanges(searchLocation, searchCoordinates, searchRegion),
-        ...(!searchRegion && Number(distance) > 0 && { distance }),
-      });
-      return;
-    }
     submitted.current = search;
     setIsBusy(true);
     setCleared(false);
