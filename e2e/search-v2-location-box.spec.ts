@@ -370,6 +370,10 @@ for (const viewport of [
 
 test.describe('v2 guide place step', () => {
   test.skip(!areas?.county, 'needs area fixtures');
+  test.skip(
+    !isLocationRequired(),
+    'the guide holds its place step only where a place is required',
+  );
 
   test('a county picked in the guide drops the radius of an address', async ({
     page,
