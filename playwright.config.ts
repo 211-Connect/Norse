@@ -303,6 +303,11 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      name: 'v2-shown-number',
+      testMatch: ['**/search-v2-shown-number.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       name: 'v2-taxonomy-last-page',
       testMatch: ['**/search-v2-taxonomy-last-page.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },
