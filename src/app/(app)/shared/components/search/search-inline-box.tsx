@@ -91,6 +91,7 @@ import { LocationSearchBar } from './location-search-bar';
 import { needBoxTexts } from './need-texts';
 import { QueryLengthNote } from './query-length-note';
 import { useCollapseOnOutsideInteraction } from './use-collapse-on-outside-interaction';
+import { useEarlySearch } from './use-early-search';
 import { useExitTransition } from './use-exit-transition';
 import { useMainSearchLayoutContext } from './main-search-layout/main-search-layout-context';
 import { useNeedSuggestions } from './use-need-suggestions';
@@ -394,6 +395,15 @@ export function SearchInlineBox({
       collapseSearch();
       toResults(suggestionPickChanges(option, params ?? new URLSearchParams()));
     },
+  });
+
+  useEarlySearch({
+    value: searchTerm,
+    restore: (typed) => {
+      onChange(typed);
+      if (document.activeElement?.id !== SEARCH_INPUT_ID) closeSearch();
+    },
+    submit: () => formRef.current?.requestSubmit(),
   });
 
   const submitted = useRef<string | null>(null);
