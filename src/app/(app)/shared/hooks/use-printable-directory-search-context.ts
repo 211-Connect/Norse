@@ -59,11 +59,11 @@ export function usePrintableDirectorySearchContext() {
 
     let active = true;
 
-    void getPrintableDirectoryById(directoryId, appConfig.tenantId).then(
-      (directory) => {
+    void getPrintableDirectoryById(directoryId, appConfig.tenantId)
+      .catch(() => null)
+      .then((directory) => {
         if (active) setLoaded({ id: directoryId, directory });
-      },
-    );
+      });
 
     return () => {
       active = false;

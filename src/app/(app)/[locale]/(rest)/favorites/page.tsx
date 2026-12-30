@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { Metadata } from 'next/types';
 
 import { FavoriteListsSection } from '@/app/(app)/features/favorites/components/favorite-lists-section';
+import { PageLoadError } from '@/app/(app)/features/error/components/page-load-error';
 import { FavoriteListsStateSync } from '@/app/(app)/features/favorites/components/favorites-state-sync';
 import { MapContainer } from '@/app/(app)/features/favorites/components/map-container';
 import { PageWrapper } from '@/app/(app)/shared/components/page-wrapper';
@@ -12,11 +13,15 @@ import { getFavoriteLists } from '@/app/(app)/shared/serverActions/favorites/get
 import { getAppConfigWithoutHost } from '@/app/(app)/shared/utils/appConfig';
 import { getSession } from '@/app/(app)/shared/utils/getServerSession';
 import { createLogger } from '@/lib/logger';
-import { FavoriteListResponseDto } from '@/lib/api/generated/data-contracts';
 
 const log = createLogger('favorites-page');
 
-const i18nNamespaces = ['page-favorites', 'page-resource', 'common'];
+const i18nNamespaces = [
+  'page-favorites',
+  'page-resource',
+  'page-search',
+  'common',
+];
 
 export const generateMetadata = async ({ params }): Promise<Metadata> => {
   const { locale } = await params;
@@ -82,16 +87,31 @@ export default async function FavoritesPage({
   const limitParam = Array.isArray(limit) ? limit[0] : limit;
   const searchParam = Array.isArray(search) ? search[0] : search;
 
-  const { items: favoriteLists, total: favoriteListsTotal } =
-    await getFavoriteLists(
-      appConfig.tenantId,
-      Number(pageParam) || 1,
-      Number(limitParam) || 10,
-      searchParam || '',
-    ).catch((err): FavoriteListResponseDto => {
-      log.error({ err }, 'Error fetching favorite lists');
-      return { items: [], page: 1, total: 0 };
-    });
+  const lists = await getFavoriteLists(
+    appConfig.tenantId,
+    Number(pageParam) || 1,
+    Number(limitParam) || 10,
+    searchParam || '',
+  ).catch((err): null => {
+    log.error({ err }, 'Error fetching favorite lists');
+    return null;
+  });
+
+  if (!lists) {
+    return (
+      <PageWrapper
+        cookies={cookieList}
+        translationData={{ i18nNamespaces, locale, resources }}
+        nonce={nonce}
+      >
+        <div className="w-full p-4">
+          <PageLoadError />
+        </div>
+      </PageWrapper>
+    );
+  }
+
+  const { items: favoriteLists, total: favoriteListsTotal } = lists;
 
   const currentPage = Number(pageParam) || 1;
   const limits = Number(limitParam) || 10;

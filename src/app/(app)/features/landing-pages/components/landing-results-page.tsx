@@ -84,6 +84,7 @@ export function LandingResultsPage({
         <SearchResultsProvider
           value={{
             results: results.results,
+            failed: results.failed,
             totalResults: results.listTotal,
             isTotalCapped: results.listTotal < results.totalResults,
             pinsQuery: results.pinsQuery,

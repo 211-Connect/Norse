@@ -1,5 +1,6 @@
 'use client';
 
+import { V2ErrorCard } from '@/app/(app)/features/search/components/v2-error-card';
 import { useSetAtom } from 'jotai';
 import { Heart, HeartOff, Loader2, PlusIcon } from 'lucide-react';
 import { useSession } from 'next-auth/react';
@@ -72,7 +73,7 @@ export function AddToFavoritesButton({
   const [searchValue, setSearchValue] = useState('');
   const [favoritesState, setFavoritesState] = useState<{
     data: FavoriteListItemDto[];
-    status: 'idle' | 'refreshing' | 'loading' | 'success';
+    status: 'idle' | 'refreshing' | 'loading' | 'success' | 'failed';
     page: number;
     limit: number;
     totalCount: number;
@@ -103,14 +104,16 @@ export function AddToFavoritesButton({
       serviceAtLocationId,
     );
 
-    if (response) {
-      setFavoritesState((prev) => ({
-        ...prev,
-        data: response.items,
-        status: 'success',
-        totalCount: response.total,
-      }));
-    }
+    setFavoritesState((prev) =>
+      response
+        ? {
+            ...prev,
+            data: response.items,
+            status: 'success',
+            totalCount: response.total,
+          }
+        : { ...prev, status: 'failed' },
+    );
   }, [
     session.status,
     appConfig.tenantId,
@@ -307,6 +310,12 @@ export function AddToFavoritesButton({
                   <Skeleton className="col-span-2 h-6" />
                   <Skeleton className="h-6" />
                 </>
+              )}
+
+              {favoritesState.status === 'failed' && (
+                <div className="col-span-5">
+                  <V2ErrorCard busy={false} onRetry={refreshFavoritesList} />
+                </div>
               )}
 
               {(favoritesState.status === 'success' ||

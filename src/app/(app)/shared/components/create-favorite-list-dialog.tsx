@@ -66,6 +66,10 @@ export function CreateFavoriteListDialog({
         });
         handleClose();
         await onSuccess?.(created);
+      } else {
+        toast.error(t('message.error'), {
+          description: t('favorites.unable_to_create_list_message'),
+        });
       }
     } catch {
       toast.error(t('message.error'), {

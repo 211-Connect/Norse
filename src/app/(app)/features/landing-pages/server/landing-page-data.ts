@@ -427,7 +427,11 @@ export async function getLandingResults(
   const listTotal = Math.min(totalResults, MAP_PINS_LIMIT);
   // A page past the last one has no results to index or show: 404, so a
   // crawler does not keep `?page=9999` as an empty page of the site.
-  if (result && wanted > Math.max(1, Math.ceil(listTotal / limit))) {
+  if (
+    result &&
+    !result.failed &&
+    wanted > Math.max(1, Math.ceil(listTotal / limit))
+  ) {
     notFound();
   }
 
@@ -436,6 +440,7 @@ export async function getLandingResults(
     intent,
     searchQuery,
     results,
+    failed: result?.failed,
     totalResults,
     listTotal,
     filters,
