@@ -1,6 +1,6 @@
 import type { ResultType } from '@/app/(app)/shared/store/results';
 
-import { crisisPinsOf, type V2Response } from './v2-contract';
+import type { V2Response } from './v2-contract';
 import { v2Results } from './v2-results';
 
 export const PAGES_PER_BATCH = 3;
@@ -27,7 +27,6 @@ export type FoundResult = {
   /** The card's place on its page. */
   index: number;
   result: ResultType;
-  isCrisis: boolean;
 };
 
 export async function findResultPage({
@@ -51,11 +50,7 @@ export async function findResultPage({
       const cardId = cardShowing(results, pinId, groupKey);
       if (!cardId) continue;
       const at = results.findIndex((result) => result._id === cardId);
-      const page = batch[index];
-      const isCrisis =
-        page === 1 &&
-        crisisPinsOf(data?.search.hits.hits ?? []).includes(cardId);
-      return { page, cardId, index: at, result: results[at], isCrisis };
+      return { page: batch[index], cardId, index: at, result: results[at] };
     }
   }
   return null;

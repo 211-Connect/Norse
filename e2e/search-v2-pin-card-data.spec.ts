@@ -6,36 +6,58 @@ import { expect, getSearchMap, LOCALE, test } from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 /**
- * A tapped pin's card takes its number and crisis label from the search answer, not from the list card.
+ * A pin's card takes its number from the search answer, not from the list card in the page.
  */
 
 const tenant = getCurrentTenant();
+const PIN = { id: 'pantry', name: 'Food pantry', lat: 47.612, lng: -122.325 };
+const WIDTHS = [390, 768, 1280];
 
-test.use({ hasTouch: true });
+const answer = () => ({
+  total_items: 1,
+  results: [
+    {
+      id: PIN.id,
+      service_name: PIN.name,
+      description: 'Food for one week.',
+      lat: PIN.lat,
+      lng: PIN.lng,
+    },
+  ],
+  pins: [{ ...PIN, needs: [] }],
+  questions: [],
+  intent: {
+    query: tenant.broadQuery,
+    needs: [],
+    urgency: { value: 'U-X', source: 'inferred', state: 'ask' },
+  },
+  rules_version: '1',
+  model_version: null,
+});
 
-async function serveOneCrisisPin(page: Page) {
-  await page.route(/\/api\/v2-search/, async (route) => {
-    const url = new URL(route.request().url());
-    const isFirstPage = (url.searchParams.get('page') ?? '1') === '1';
-    const response = await route.fetch();
-    const body = await response.json();
-    url.searchParams.delete('page');
-    url.searchParams.set('include_pins', 'true');
-    const first = isFirstPage
-      ? body
-      : await (await route.fetch({ url: url.href })).json();
-    const top = first.search.hits.hits[0]._id;
-    if (isFirstPage) body.search.hits.hits[0].crisis_pin = true;
-    if (body.pins) {
-      body.pins = first.pins.filter((pin: { id: string }) => pin.id === top);
-    }
-    await route.fulfill({ response, json: body });
-  });
+async function serveAnswer(page: Page) {
+  await page.route(/\/api\/v2-search/, (route) =>
+    route.fulfill({ json: answer() }),
+  );
+  await page.route(/\/api\/search-pins/, (route) =>
+    route.fulfill({
+      json: {
+        pins: [
+          {
+            id: PIN.id,
+            resourceId: null,
+            name: PIN.name,
+            address: '',
+            coordinates: [PIN.lng, PIN.lat],
+          },
+        ],
+      },
+    }),
+  );
 }
 
-async function tapThePin(page: Page, width: number, resultsPage: number) {
-  test.skip(!tenant.areaSearch, 'v2 tenants only');
-  await serveOneCrisisPin(page);
+async function openPinCard(page: Page, width: number) {
+  await serveAnswer(page);
   await page.setViewportSize({ width, height: 900 });
   const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
   const query = new URLSearchParams({
@@ -43,38 +65,41 @@ async function tapThePin(page: Page, width: number, resultsPage: number) {
     query_type: 'text',
     location: 'Seattle, Washington',
     coords: '-122.3321,47.6062',
-    crisis: 'yes',
-    view: 'map',
-    ...(resultsPage > 1 && { page: String(resultsPage) }),
   });
   await page.goto(new URL(`${LOCALE}/search?${query}`, base).href);
-  const marker = getSearchMap(page).locator('.custom-marker');
-  await expect(marker).toHaveCount(1, { timeout: SEARCH_NAV_TIMEOUT_MS });
-  await marker.dispatchEvent('click');
+  const listCard = page.locator(`[data-search-result] [id="${PIN.id}"]`);
+  await expect(listCard).toBeAttached({ timeout: SEARCH_NAV_TIMEOUT_MS });
+  if (width < 1024) {
+    await page
+      .getByTestId('results-view-toggle')
+      .getByRole('button', { name: /map/i })
+      .click();
+  }
+  const point = getSearchMap(page).getByTestId('map-point');
+  await expect(point).toHaveCount(1, { timeout: SEARCH_NAV_TIMEOUT_MS });
+  await listCard.evaluate((card) => card.removeAttribute('id'));
+  await expect(async () => {
+    const at = (await point.boundingBox())!;
+    const x = at.x + at.width / 2;
+    const y = at.y + at.height / 2;
+    if (width < 1024) await page.touchscreen.tap(x, y);
+    else await page.mouse.move(x, y);
+    await expect(page.getByTestId('pin-card')).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
   return page.getByTestId('pin-card');
 }
 
-// A person on an upright tablet sees that a pin is a crisis service, on the page that lists it and on a later page.
-for (const resultsPage of [1, 2]) {
-  test(`768: the pin card of the first result has its number and crisis label on page ${resultsPage}`, async ({
-    page,
-  }) => {
-    const card = await tapThePin(page, 768, resultsPage);
-    await expect(card.getByTestId('result-rank')).toHaveText(/^#?1\D*$/, {
-      timeout: SEARCH_NAV_TIMEOUT_MS,
-    });
-    await expect(card.getByTestId('crisis-service-label')).toBeVisible();
-  });
-}
+test.use({ hasTouch: true });
 
-// A person on a phone or a wide screen reads the same number on the pin as in the list.
-for (const resultsPage of [1, 2]) {
-  test(`390: the pin card of the first result has its number on page ${resultsPage}`, async ({
+// A person who opens a pin reads the result's number, also when the list shows no card to copy it from.
+for (const width of WIDTHS) {
+  test(`${width}: the pin card has its number without a list card in the page`, async ({
     page,
   }) => {
-    const card = await tapThePin(page, 390, resultsPage);
-    await expect(card.getByTestId('pin-card-rank')).toHaveText('#1', {
-      timeout: SEARCH_NAV_TIMEOUT_MS,
-    });
+    test.skip(!tenant.areaSearch, 'v2 tenants only');
+    const card = await openPinCard(page, width);
+    await expect(
+      card.getByTestId(width === 768 ? 'result-rank' : 'pin-card-rank'),
+    ).toHaveText(/^#?1\D*$/);
   });
 }

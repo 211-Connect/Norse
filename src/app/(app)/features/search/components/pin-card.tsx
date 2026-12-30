@@ -14,10 +14,9 @@ import { useSearchResults } from '../context/search-results-context';
 import { useDistanceOf } from '../hooks/useDistanceOf';
 import { useFindResultPage } from '../hooks/useFindResultPage';
 import { useSearchPins } from '../hooks/useSearchPins';
-import { cardMarksAtom, useCrisisHighlight } from '../v2/card-marks';
+import { cardMarksAtom } from '../v2/card-marks';
 import { cardShowing } from '../v2/find-result-page';
 import { resultRank } from '../utils/result-rank';
-import { useCrisis } from '../v2/use-crisis';
 import { useLoadedPages } from '../v2/use-loaded-pages';
 import { DEFAULT_SEARCH_CARD_LAYOUT } from '../types/card-layout-config';
 import { CardLayoutRenderer } from './card-layout-renderer';
@@ -55,8 +54,6 @@ export function PinCard({
   });
 
   const mark = useAtomValue(cardMarksAtom).get(listedId ?? '');
-  const { view } = useCrisis();
-  const crisisHighlight = useCrisisHighlight();
   const card = results.find((result) => result._id === listedId);
   const result =
     card?.followers?.find((follower) => follower._id === cardId) ??
@@ -95,10 +92,7 @@ export function PinCard({
           layout={appConfig.search.cardLayout ?? DEFAULT_SEARCH_CARD_LAYOUT}
           distance={distanceOf(result)}
           rank={rank}
-          highlight={
-            mark?.highlight ??
-            (view === 'high' && found?.isCrisis ? crisisHighlight : undefined)
-          }
+          highlight={mark?.highlight}
           compact
           inOverlay
         />
