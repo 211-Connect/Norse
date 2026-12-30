@@ -6,7 +6,8 @@ import { expect, LOCALE, test, waitForSearchResultsSettled } from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS, UI_SHELL_TIMEOUT_MS } from './timeouts';
 
 const tenant = getCurrentTenant();
-const PLACE = 'location=Seattle&coords=-122.3321,47.6062';
+const PLACE =
+  'location=Seattle&coords=-122.3321,47.6062&relevance_cutoff=loose';
 const FAILED_LINE = 'More results did not load.';
 const NOTICE = { code: 'partial_results', text: 'Some results are missing.' };
 
@@ -53,7 +54,7 @@ async function stubSearch(
   await page.route('**/api/v2-search?**', async (route) => {
     const params = new URL(route.request().url()).searchParams;
     if (params.get('query') !== text || params.get('limit') === '1') {
-      return route.continue();
+      return route.fallback();
     }
     const pageNumber = Number(params.get('page') ?? '1');
     asked.push(pageNumber);

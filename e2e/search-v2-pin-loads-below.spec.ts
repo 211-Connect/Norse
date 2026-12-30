@@ -9,6 +9,7 @@ import {
   test,
   waitForMapPinsLoaded,
   waitForSearchResultsSettled,
+  sitePerson,
 } from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS, UI_SHELL_TIMEOUT_MS } from './timeouts';
 import { cutList, listedIds } from './v2-api/list-answer';
@@ -27,7 +28,6 @@ const PAGE_SIZE = 100;
 const TARGET_PAGE = 3;
 const MIN_PIN_SPACING_PX = 14;
 const MAP_EDGE_PX = 60;
-const PERSON = [-122.3599, 47.6405];
 
 type Pin = {
   id: string;
@@ -41,8 +41,9 @@ function searchUrl(query = 'food'): string {
   const url = new URL(`${LOCALE}/search`, base);
   url.searchParams.set('query', query);
   url.searchParams.set('query_type', 'text');
-  url.searchParams.set('location', '2453 1st Ave W');
-  url.searchParams.set('coords', PERSON.join());
+  for (const [key, value] of Object.entries(sitePerson())) {
+    url.searchParams.set(key, value);
+  }
   return url.href;
 }
 

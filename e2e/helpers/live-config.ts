@@ -11,6 +11,8 @@ const FEATURE_FLAGS_ENV = 'E2E_SITE_FEATURE_FLAGS';
 const QUERY_PLACEHOLDER_ENV = 'E2E_SITE_QUERY_PLACEHOLDER';
 const NOINDEX_ENV = 'E2E_SITE_NOINDEX';
 const CARD_COMPONENTS_ENV = 'E2E_SITE_CARD_COMPONENTS';
+const SAFE_EXIT_ENV = 'E2E_SITE_SAFE_EXIT';
+const HOME_ALERT_ENV = 'E2E_SITE_HOME_ALERT';
 
 export type FeatureFlags = Record<string, unknown>;
 
@@ -41,6 +43,20 @@ export function parseCardComponents(html: string): string[] | null {
     rest.slice(0, end.index + end[0].length),
   );
   return items.map((item) => item.componentId);
+}
+
+function readSiteFlight(html: string): string {
+  const flight = readFlight(html);
+  if (!/"texts":\{/.test(flight)) throw new Error('No site config in the page');
+  return flight;
+}
+
+export function parseSafeExit(html: string): boolean {
+  return /"safeExit":\{"enabled":true/.test(readSiteFlight(html));
+}
+
+export function parseHomeAlert(html: string): boolean {
+  return /"alerts":\[\{/.test(readSiteFlight(html));
 }
 
 export function parseQueryPlaceholder(html: string): string {
@@ -77,6 +93,8 @@ export async function loadSiteConfig(): Promise<void> {
   const html = await fetchHomePage();
   process.env[FEATURE_FLAGS_ENV] = JSON.stringify(parseFeatureFlags(html));
   process.env[QUERY_PLACEHOLDER_ENV] = parseQueryPlaceholder(html);
+  process.env[SAFE_EXIT_ENV] = JSON.stringify(parseSafeExit(html));
+  process.env[HOME_ALERT_ENV] = JSON.stringify(parseHomeAlert(html));
   process.env[NOINDEX_ENV] = JSON.stringify(parseNoindex(html));
   process.env[CARD_COMPONENTS_ENV] = JSON.stringify(parseCardComponents(html));
 }
@@ -90,6 +108,14 @@ function readLoadedConfig(name: string): string {
 export function isLocationRequired(): boolean {
   const flags: FeatureFlags = JSON.parse(readLoadedConfig(FEATURE_FLAGS_ENV));
   return flags.requireUserLocation === true;
+}
+
+export function isSafeExitOn(): boolean {
+  return JSON.parse(readLoadedConfig(SAFE_EXIT_ENV)) === true;
+}
+
+export function hasSiteAlert(): boolean {
+  return JSON.parse(readLoadedConfig(HOME_ALERT_ENV)) === true;
 }
 
 export function siteQueryPlaceholder(): string {

@@ -41,8 +41,9 @@ for (const viewport of [DESKTOP, PHONE]) {
       const card = page
         .locator('[data-component-id="address"]')
         .filter({ visible: true, hasText: /\d\s*mi\b/ })
-        .first()
-        .locator('xpath=ancestor::*[@id][1]');
+        .locator('xpath=ancestor::*[@id][1]')
+        .filter({ has: page.locator('[data-component-id="website"]') })
+        .first();
       const ids = await card
         .locator('[data-component-id]')
         .evaluateAll((items) =>

@@ -18,6 +18,10 @@ import {
   isLocationRequired,
   openTextSearch,
   SEATTLE,
+  sitePerson,
+  sitePersonPoint,
+  siteTown,
+  siteTownPoint,
   LOCALE,
   test,
   waitForMapPinsLoaded,
@@ -31,7 +35,6 @@ import { UI_SHELL_TIMEOUT_MS } from './timeouts';
  * the sticky bar.
  */
 
-const PERSON: [number, number] = [-122.3598, 47.6395];
 const VIEWPORTS = [
   { width: 1280, height: 900 },
   { width: 390, height: 844 },
@@ -48,13 +51,10 @@ function searchUrl(params: Record<string, string>): string {
   return url.href;
 }
 
-const DOWNTOWN: [number, number] = [-122.3321, 47.6062];
-const CLOSE_RESULTS = {
-  query: 'library',
-  location: 'Downtown Seattle',
-  coords: DOWNTOWN.join(),
+const closeResults = () => {
+  const { location, coords } = siteTown();
+  return { query: 'library', location, coords };
 };
-const LOCATED = { location: '2453 1st Ave W', coords: PERSON.join() };
 
 async function openMap(page: Page, params: Record<string, string>) {
   await page.goto(searchUrl(params), { waitUntil: 'domcontentloaded' });
@@ -263,12 +263,8 @@ async function framedExtent(
   return extent as Extent;
 }
 
-const REGION_SEARCH = {
-  location: 'Seattle, Washington, United States',
-  coords: '-122.330286,47.603243',
-  region: 'place:5363000',
-  sllc: '1',
-};
+const regionSearch = () => ({ ...siteTown(), sllc: '1' });
+
 const QUICK_LOAD_MS = 2000;
 const SHOW_ANYWAY_MS = FIRST_FRAME_WAIT_MS;
 
@@ -277,9 +273,9 @@ for (const viewport of VIEWPORTS) {
     test.use({ viewport });
 
     const views: [string, Record<string, string>][] = [
-      ['with a location', LOCATED],
+      ['with a location', sitePerson()],
       ['without a location', {}],
-      ['of a region', REGION_SEARCH],
+      ['of a region', regionSearch()],
     ];
     for (const [name, params] of views) {
       const asksFirst = name === 'without a location' && isLocationRequired();
@@ -315,10 +311,10 @@ for (const viewport of VIEWPORTS) {
     }) => {
       await page.route('**/api/region-area?*', async (route) => {
         await new Promise((resolve) => setTimeout(resolve, QUICK_LOAD_MS));
-        await route.continue();
+        await route.fallback();
       });
       await recordFrames(page);
-      await openMap(page, REGION_SEARCH);
+      await openMap(page, regionSearch());
       await page.waitForTimeout(SHOW_ANYWAY_MS + 6000);
 
       const frames = await framesOf(page);
@@ -332,7 +328,7 @@ for (const viewport of VIEWPORTS) {
       page,
     }) => {
       await page.route('**/api/region-area?*', () => {});
-      await openMap(page, REGION_SEARCH);
+      await openMap(page, regionSearch());
       const map = page.getByTestId('search-map');
       await map.waitFor({ state: 'attached', timeout: UI_SHELL_TIMEOUT_MS });
       await expect(map).toBeHidden();
@@ -348,11 +344,11 @@ for (const viewport of VIEWPORTS) {
       page,
     }) => {
       test.skip(viewport.width < 768, 'the phone map opens after the list');
-      await openMap(page, REGION_SEARCH);
+      await openMap(page, regionSearch());
       await settledMap(page);
       await page.route('**/api/v2-search?*', async (route) => {
         await new Promise((resolve) => setTimeout(resolve, QUICK_LOAD_MS));
-        await route.continue();
+        await route.fallback();
       });
       const box = page.getByTestId('search-inline-input');
       await box.fill('shelter in tacoma');
@@ -380,9 +376,9 @@ for (const viewport of VIEWPORTS) {
       page,
     }) => {
       const outline = watchOutline(page);
-      await openMap(page, LOCATED);
+      await openMap(page, sitePerson());
       await settledMap(page);
-      const extent = await framedExtent(page, PERSON, outline);
+      const extent = await framedExtent(page, sitePersonPoint(), outline);
 
       await expectInView(page, extent, 'the first frame');
       await expectTightestFit(page, extent, 'first load, located search');
@@ -392,9 +388,9 @@ for (const viewport of VIEWPORTS) {
       page,
     }) => {
       const outline = watchOutline(page);
-      await openMap(page, CLOSE_RESULTS);
+      await openMap(page, closeResults());
       await settledMap(page);
-      const extent = await framedExtent(page, DOWNTOWN, outline);
+      const extent = await framedExtent(page, siteTownPoint(), outline);
 
       await expectInView(page, extent, 'the close-results frame');
       await expectTightestFit(page, extent, 'first load, close results');
@@ -404,7 +400,7 @@ for (const viewport of VIEWPORTS) {
       page,
     }) => {
       const outline = watchOutline(page);
-      await openMap(page, REGION_SEARCH);
+      await openMap(page, regionSearch());
       await settledMap(page);
       expect(outline.extent, 'the region outline loaded').not.toBeNull();
       const extent = await framedExtent(page, null, outline);
@@ -414,8 +410,8 @@ for (const viewport of VIEWPORTS) {
     });
 
     const recenterCases: [string, Record<string, string>, Place | null][] = [
-      ['a located search', LOCATED, PERSON],
-      ['a region search', REGION_SEARCH, null],
+      ['a located search', sitePerson(), sitePersonPoint()],
+      ['a region search', regionSearch(), null],
     ];
     for (const [name, params, person] of recenterCases) {
       test(`Recenter after a drag on ${name} returns to the frame, as tight as the first one`, async ({
@@ -448,15 +444,12 @@ for (const viewport of VIEWPORTS) {
   });
 }
 
-const WALK_PERSON: [number, number] = [-122.297067, 47.677752];
-const WALK_SEARCH = {
+const walkSearch = () => ({
   query_type: 'hybrid',
-  location:
-    '2800 Northeast 68th Street, Seattle, Washington 98115, United States',
-  coords: WALK_PERSON.join(),
+  ...sitePerson(),
   sllc: '1',
   distance: '2',
-};
+});
 const BIG_MOVE_SHARE = 0.08;
 const RECENTER_WAIT_MS = 1800;
 const LOADING_DELAY_MS = 2500;
@@ -489,15 +482,13 @@ async function openCardOf(card: Locator) {
   await card.click({ position: { x: box.width - 6, y: box.height / 2 } });
 }
 
-const EDMONDS_PERSON: [number, number] = [-122.352506, 47.783456];
-const EDMONDS_SEARCH = {
+const farSearch = () => ({
   query_type: 'hybrid',
-  location: '23710 Edmonds Way, Edmonds, Washington 98026, United States',
-  coords: EDMONDS_PERSON.join(),
+  ...sitePerson(),
   distance: '25',
   sort: 'distance',
   sllc: '1',
-};
+});
 const RESULTS_SCANNED = 25;
 const CARD_FRAME_CASES = [
   ['near', 'nearest'],
@@ -520,8 +511,8 @@ async function frameAfterClickingCard(page: Page, which: 'near' | 'far') {
     if (!place) continue;
     const pin = place.split(',').map(Number) as [number, number];
     const distance = Math.hypot(
-      pin[0] - EDMONDS_PERSON[0],
-      pin[1] - EDMONDS_PERSON[1],
+      pin[0] - sitePersonPoint()[0],
+      pin[1] - sitePersonPoint()[1],
     );
     const isBetter =
       !chosen ||
@@ -545,7 +536,7 @@ for (const viewport of VIEWPORTS) {
     test('a card click keeps the searched place in view and Recenter returns to the start view (a phone shows the start view again)', async ({
       page,
     }) => {
-      await openMap(page, WALK_SEARCH);
+      await openMap(page, walkSearch());
       await settledMap(page);
       const frame = await boundsOf(page);
       const recenter = page.getByTestId('map-recenter');
@@ -568,10 +559,10 @@ for (const viewport of VIEWPORTS) {
       await page.waitForTimeout(RECENTER_WAIT_MS);
 
       const moved = await boundsOf(page);
-      expect(WALK_PERSON[0]).toBeGreaterThan(moved[0]);
-      expect(WALK_PERSON[0]).toBeLessThan(moved[2]);
-      expect(WALK_PERSON[1]).toBeGreaterThan(moved[1]);
-      expect(WALK_PERSON[1]).toBeLessThan(moved[3]);
+      expect(sitePersonPoint()[0]).toBeGreaterThan(moved[0]);
+      expect(sitePersonPoint()[0]).toBeLessThan(moved[2]);
+      expect(sitePersonPoint()[1]).toBeGreaterThan(moved[1]);
+      expect(sitePersonPoint()[1]).toBeLessThan(moved[3]);
 
       if (viewport.width < 768) {
         await expect(recenter).toBeHidden();
@@ -598,17 +589,17 @@ for (const viewport of VIEWPORTS) {
           viewport.width < 768,
           'a phone card click happens on the List; switching to Map closes the card and shows the start view',
         );
-        await openMap(page, EDMONDS_SEARCH);
+        await openMap(page, farSearch());
         await settledMap(page);
         const { pin } = await frameAfterClickingCard(page, which);
         const framed: Extent = [
           [
-            Math.min(EDMONDS_PERSON[0], pin[0]),
-            Math.min(EDMONDS_PERSON[1], pin[1]),
+            Math.min(sitePersonPoint()[0], pin[0]),
+            Math.min(sitePersonPoint()[1], pin[1]),
           ],
           [
-            Math.max(EDMONDS_PERSON[0], pin[0]),
-            Math.max(EDMONDS_PERSON[1], pin[1]),
+            Math.max(sitePersonPoint()[0], pin[0]),
+            Math.max(sitePersonPoint()[1], pin[1]),
           ],
         ];
         await expectInView(page, framed, 'the person and the clicked pin');
@@ -619,14 +610,14 @@ for (const viewport of VIEWPORTS) {
     test('the map says it is updating while new results load', async ({
       page,
     }) => {
-      await openMap(page, WALK_SEARCH);
+      await openMap(page, walkSearch());
       await settledMap(page);
       const loading = page.getByTestId('map-results-loading');
       await expect(loading).toHaveAttribute('data-shown', 'false');
 
       await page.route('**/api/v2-search?*', async (route) => {
         await new Promise((resolve) => setTimeout(resolve, LOADING_DELAY_MS));
-        await route.continue();
+        await route.fallback();
       });
       await page.evaluate(() => {
         const next = new URL(window.location.href);
@@ -649,13 +640,13 @@ test.describe('v2 map card links', () => {
   test('the frame holds the top results that are not outliers', async ({
     page,
   }) => {
-    await openMap(page, LOCATED);
+    await openMap(page, sitePerson());
     await settledMap(page);
     const [west, south, east, north] = await boundsOf(page);
     const places = await topResultPlaces(page);
     expect(places.length).toBeGreaterThan(5);
     const [[minLng, minLat], [maxLng, maxLat]] = getPersonExtent(
-      PERSON,
+      sitePersonPoint(),
       places,
     )!;
 
@@ -671,7 +662,7 @@ test.describe('v2 map card links', () => {
   });
 
   test('hovering cards never offers Recenter', async ({ page }) => {
-    await openMap(page, LOCATED);
+    await openMap(page, sitePerson());
     await settledMap(page);
     const cards = page.locator('[data-search-result] [id]:visible');
 
@@ -683,7 +674,7 @@ test.describe('v2 map card links', () => {
   });
 
   test('a pin click lands its card below the sticky bar', async ({ page }) => {
-    await openMap(page, LOCATED);
+    await openMap(page, sitePerson());
     await settledMap(page);
     const markers = getSearchMap(page).getByTestId('map-point');
     const total = await markers.count();
@@ -719,7 +710,7 @@ test.describe('v2 map card links', () => {
 test('a resource page map fits once and keeps the view after that', async ({
   page,
 }) => {
-  await page.goto(searchUrl(LOCATED), { waitUntil: 'domcontentloaded' });
+  await page.goto(searchUrl(sitePerson()), { waitUntil: 'domcontentloaded' });
   await waitForSearchResultsSettled(page);
   const href = await page
     .locator('[data-search-result] a[href*="/search/"]')
@@ -741,7 +732,7 @@ for (const viewport of VIEWPORTS) {
     page,
   }) => {
     await page.setViewportSize(viewport);
-    await page.goto(searchUrl(LOCATED), { waitUntil: 'domcontentloaded' });
+    await page.goto(searchUrl(sitePerson()), { waitUntil: 'domcontentloaded' });
     await waitForSearchResultsSettled(page);
     const href = await page
       .locator('[data-search-result] a[href*="/search/"]')

@@ -7,6 +7,7 @@ import {
   expect,
   getSearchMap,
   LOCALE,
+  siteTown,
   test,
   waitForMapPinsLoaded,
   waitForSearchResultsSettled,
@@ -25,8 +26,9 @@ function searchUrl(): string {
   const url = new URL(`${LOCALE}/search`, base);
   url.searchParams.set('query', tenant.broadQuery);
   url.searchParams.set('query_type', 'text');
-  url.searchParams.set('location', 'Seattle');
-  url.searchParams.set('coords', '-122.3321,47.6062');
+  const { location, coords } = siteTown();
+  url.searchParams.set('location', location);
+  url.searchParams.set('coords', coords);
   return url.href;
 }
 

@@ -6,6 +6,7 @@ import {
   expect,
   getSearchMap,
   LOCALE,
+  siteTown,
   test,
   waitForMapPinsLoaded,
   waitForSearchResultsSettled,
@@ -25,8 +26,10 @@ async function openResults(page: Page) {
   const url = new URL(`${LOCALE}/search`, base);
   url.searchParams.set('query', tenant.broadQuery);
   url.searchParams.set('query_type', 'text');
-  url.searchParams.set('location', 'Seattle');
-  url.searchParams.set('coords', '-122.3321,47.6062');
+  const { location, coords } = siteTown();
+  url.searchParams.set('location', location);
+  url.searchParams.set('coords', coords);
+  url.searchParams.set('relevance_cutoff', 'loose');
   await page.goto(url.href);
   await waitForSearchResultsSettled(page);
 }
