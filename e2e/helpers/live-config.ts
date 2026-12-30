@@ -8,10 +8,10 @@ import { publicSiteUrl } from './dev-access';
 import { e2eBypassToken, E2E_BYPASS_HEADER } from './e2e-bypass';
 
 const FEATURE_FLAGS_ENV = 'E2E_SITE_FEATURE_FLAGS';
+const DEFAULT_RADIUS_ENV = 'E2E_SITE_DEFAULT_RADIUS';
 const QUERY_PLACEHOLDER_ENV = 'E2E_SITE_QUERY_PLACEHOLDER';
 const NOINDEX_ENV = 'E2E_SITE_NOINDEX';
 const CARD_COMPONENTS_ENV = 'E2E_SITE_CARD_COMPONENTS';
-const DEFAULT_RADIUS_ENV = 'E2E_SITE_DEFAULT_RADIUS';
 
 export type FeatureFlags = Record<string, unknown>;
 
