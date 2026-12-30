@@ -779,3 +779,96 @@ test('834: a visit to the map does not leave the toolbar over the list', async (
   await page.waitForTimeout(500);
   await expect(row).not.toHaveAttribute('data-compact');
 });
+
+const selectedPin = async (page: Page) => {
+  const map = page.locator('[data-selected-pixel]');
+  await expect(map).toHaveCount(1);
+  const [x, y] = (await map.getAttribute('data-selected-pixel'))!
+    .split(',')
+    .map(Number);
+  const box = (await map.boundingBox())!;
+  return { x: box.x + x, y: box.y + y };
+};
+
+const tapLowestPin = async (page: Page) => {
+  const map = getSearchMap(page);
+  await expect(map.locator('[data-map-ready="true"]')).toBeVisible({
+    timeout: SEARCH_NAV_TIMEOUT_MS,
+  });
+  const markers = map.locator('.custom-marker');
+  const tops = await markers.evaluateAll((all) =>
+    all.map((marker) => marker.getBoundingClientRect().top),
+  );
+  const inView = tops.map((top) =>
+    top < page.viewportSize()!.height ? top : 0,
+  );
+  await markers.nth(inView.indexOf(Math.max(...inView))).dispatchEvent('click');
+  await expect(page.getByTestId('pin-card')).toBeVisible({
+    timeout: SEARCH_NAV_TIMEOUT_MS,
+  });
+};
+
+const expectPinAboveCard = async (page: Page) => {
+  await expect
+    .poll(async () => {
+      const card = (await page.getByTestId('pin-card').boundingBox())!;
+      return card.y - (await selectedPin(page)).y;
+    })
+    .toBeGreaterThan(0);
+};
+
+for (const width of [390, ...UPRIGHT]) {
+  // A person who taps a pin reads about it and still sees where it is.
+  test(`map ${width}: the tapped pin stays marked above its card`, async ({
+    page,
+  }) => {
+    await openResults(page, width);
+    await viewButton(page, /map/i).tap();
+    await tapLowestPin(page);
+    await page.mouse.move(0, 0);
+    await expectPinAboveCard(page);
+  });
+}
+
+for (const width of UPRIGHT) {
+  // A person who opens the card larger still sees their pin, and keeps the
+  // name in sight while reading the rest.
+  test(`map ${width}: a larger pin card keeps its pin and title in sight`, async ({
+    page,
+  }) => {
+    await openResults(page, width);
+    await viewButton(page, /map/i).tap();
+    await tapLowestPin(page);
+    const card = page.getByTestId('pin-card');
+    await card.locator('[data-card-toggle]').tap();
+    await expect(card.locator('[data-card-toggle]')).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+    await expectPinAboveCard(page);
+    const title = card.locator('[data-component-id="resourceName"]');
+    await card.evaluate((element) => element.scrollTo(0, element.scrollHeight));
+    await expect
+      .poll(async () => {
+        const top = (await card.boundingBox())!.y;
+        return Math.round((await title.boundingBox())!.y - top);
+      })
+      .toBeLessThan(24);
+    await expect(title).toBeInViewport();
+  });
+}
+
+for (const width of SIDEWAYS) {
+  // A person beside the list taps a pin and can tell which one they are reading.
+  test(`${width}: the tapped pin stays marked while its card is open`, async ({
+    page,
+  }) => {
+    await openResults(page, width);
+    await tapLowestPin(page);
+    await page.mouse.move(0, 0);
+    await expect(results(page).locator('[aria-expanded="true"]')).toHaveCount(
+      1,
+    );
+    await selectedPin(page);
+  });
+}
