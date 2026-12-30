@@ -49,7 +49,7 @@ import { useV2Failure } from './v2-failure-context';
 import { SEARCH_CONTAINER_ID } from '@/app/(app)/shared/lib/constants';
 
 const SIDEWAYS_LIST =
-  'lg:max-xl:pt-[calc(0.625rem+var(--header-shrink,0px))] lg:max-xl:[overflow-anchor:none] lg:max-xl:has-[[data-testid=jump-to-top]]:[--jump-strip:2.9375rem]';
+  'lg:max-xl:pt-[calc(0.625rem+var(--header-shrink,0px))] lg:max-xl:[overflow-anchor:none]';
 
 const SEARCH_RESULTS_HEADING_ID = 'search-results-heading';
 const PENDING_FOCUS_TARGET_STORAGE_KEY = 'pending-search-focus-target';
