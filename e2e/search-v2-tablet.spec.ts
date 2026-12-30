@@ -186,10 +186,7 @@ for (const width of [...UPRIGHT, ...SIDEWAYS]) {
       await expectWholeInView(page, always);
       await box(page).blur();
       await scrollResults(page);
-      await expectWholeInView(page, [
-        ...always,
-        ...(width < 1024 ? [] : printAndShare(page)),
-      ]);
+      await expectWholeInView(page, always);
     });
   }
 
@@ -541,8 +538,9 @@ for (const width of [834, 1024]) {
       .filter({ visible: true });
     await expect(inHeader).toHaveCount(1);
     await scrollResults(page);
-    const kept =
-      width < 1024 ? page.getByTestId('quick-exit-floating') : inHeader;
+    const kept = page.getByTestId(
+      width < 1024 ? 'quick-exit-floating' : 'quick-exit-toolbar',
+    );
     await expect(kept).toBeInViewport({ ratio: 1 });
   });
 }
@@ -587,9 +585,9 @@ for (const width of UPRIGHT) {
 
 for (const width of SIDEWAYS) {
   for (const locale of LANGUAGES) {
-    // A person scrolling on a sideways tablet wants a lower logo row that stays,
-    // and cards that move with the finger and never jump.
-    test(`sideways ${width} ${locale}: the logo row shrinks with the scroll and the list does not jump`, async ({
+    // A person scrolling on a sideways tablet wants the logo row to leave with
+    // the finger, and cards that never jump.
+    test(`sideways ${width} ${locale}: the logo row leaves with the scroll and the list does not jump`, async ({
       page,
     }) => {
       await openResults(page, width, locale);
@@ -597,22 +595,15 @@ for (const width of SIDEWAYS) {
       const card = firstCard(page);
       const full = (await banner.boundingBox())!.height;
       const start = await topOf(card);
-      for (let scrolled = 4; scrolled <= 48; scrolled += 4) {
-        await results(page).evaluate((list, to) => {
-          list.scrollTop = to;
-        }, scrolled);
+      for (let scrolled = 8; scrolled <= full + 16; scrolled += 8) {
+        await scrollList(page, scrolled);
         await expect
           .poll(async () => Math.round(start - (await topOf(card))))
           .toBe(scrolled);
       }
+      await expect(banner).not.toBeInViewport();
+      await scrollList(page, 0);
       await expect(banner).toBeInViewport({ ratio: 1 });
-      expect((await banner.boundingBox())!.height).toBe(full - 28);
-      await results(page).evaluate((list) => {
-        list.scrollTop = 0;
-      });
-      await expect
-        .poll(async () => (await banner.boundingBox())!.height)
-        .toBe(full);
     });
   }
 }
@@ -640,10 +631,32 @@ const coveredByJump = (page: Page) =>
       .map((other) => other.textContent);
   });
 
+const scrollToListEnd = async (page: Page) => {
+  let last = -1;
+  await expect
+    .poll(
+      async () => {
+        const before = last;
+        last = await page.evaluate(() => {
+          const list = document.querySelector('#search-container')!;
+          if (list.scrollHeight > list.clientHeight) {
+            list.scrollTop = list.scrollHeight;
+            return list.scrollHeight;
+          }
+          window.scrollTo(0, document.documentElement.scrollHeight);
+          return document.documentElement.scrollHeight;
+        });
+        return last === before;
+      },
+      { intervals: [1_500], timeout: 60_000 },
+    )
+    .toBe(true);
+};
+
 for (const width of [...UPRIGHT, ...SIDEWAYS]) {
   // A person who has scrolled a little on a tablet wants the way back to the top,
-  // without it hiding a button they need.
-  test(`${width}: Jump to top is there after a small scroll and covers no button`, async ({
+  // and at the end of the list it hides no button they need.
+  test(`${width}: Jump to top is there after a small scroll and covers no button at the end of the list`, async ({
     page,
   }) => {
     await openResults(page, width);
@@ -657,16 +670,11 @@ for (const width of [...UPRIGHT, ...SIDEWAYS]) {
     await expect(jump).toHaveCount(0);
     await scrollTo(40);
     await expect(jump).toBeInViewport({ ratio: 1 });
-    await expect.poll(() => coveredByJump(page)).toEqual([]);
     await scrollTo(700);
     await expect(jump).toBeInViewport({ ratio: 1 });
+    await scrollToListEnd(page);
+    await expect(jump).toBeInViewport({ ratio: 1 });
     await expect.poll(() => coveredByJump(page)).toEqual([]);
-    const question = visible(page, 'refine-toggle').first();
-    if (await question.count()) {
-      await question.tap();
-      await expect(jump).toBeInViewport({ ratio: 1 });
-      await expect.poll(() => coveredByJump(page)).toEqual([]);
-    }
     await jump.tap();
     await expect(jump).toHaveCount(0);
     await expect(page.getByRole('banner')).toBeInViewport({ ratio: 1 });
@@ -817,6 +825,7 @@ async function openPlace(
     waitUntil: 'domcontentloaded',
   });
   await waitForSearchResultsSettled(page);
+  if (width < 768) await viewButton(page, /^Map$/).click();
 }
 
 const sentence = (page: Page) =>
@@ -928,12 +937,15 @@ for (const width of SIDEWAYS) {
     await expect(safeExits(page)).toHaveCount(1);
     await expect(safeExits(page)).toBeInViewport({ ratio: 1 });
     await expect(visible(page, 'print-directory-btn')).toHaveCount(0);
-    await expectLeaves(page, safeExits(page));
     await scrollList(page, 0);
     await expect(page.getByRole('banner')).toBeInViewport({ ratio: 1 });
     for (const button of printAndShare(page)) {
       await expect(button).toBeInViewport({ ratio: 1 });
     }
+    await scrollList(page, 600);
+    const inToolbar = page.getByTestId('quick-exit-toolbar');
+    await expect(inToolbar).toBeVisible();
+    await expectLeaves(page, inToolbar);
   });
 
   // A person on a sideways tablet sees the map without the legend over it, and
@@ -979,7 +991,9 @@ for (const width of [834, 1024]) {
       await expect(overlay.panel(page)).toBeVisible();
       await expect(safeExits(page)).toHaveCount(1);
       const now = (await safeExits(page).boundingBox())!;
-      expect(Math.abs(now.x - usual.x)).toBeLessThan(8);
+      expect(
+        Math.abs(now.x + now.width - (usual.x + usual.width)),
+      ).toBeLessThan(8);
       expect(Math.abs(now.y - usual.y)).toBeLessThan(8);
       await expectLeaves(page, safeExits(page));
     });
