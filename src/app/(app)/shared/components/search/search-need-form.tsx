@@ -6,9 +6,8 @@ import { EmergencyLine } from '../../../features/search/components/emergency-lin
 import { useTrackV2Search } from '../../../features/search/v2/use-track-v2-search';
 import { useV2Navigate } from '../../../features/search/v2/use-v2-search';
 import {
-  isPickedPlace,
-  locationChanges,
   suggestionPickChanges,
+  placeChanges,
 } from '../../../features/search/v2/landing';
 import {
   searchCoordinatesAtom,
@@ -72,8 +71,7 @@ export function SearchNeedInput({
         onPick={(option) => {
           void track({ query: option.value, queryType: option.queryType });
           toResults({
-            ...(isPickedPlace(searchCoordinates, searchRegion) &&
-              locationChanges(searchLocation, searchCoordinates, searchRegion)),
+            ...placeChanges(searchLocation, searchCoordinates, searchRegion),
             ...suggestionPickChanges(option),
           });
         }}

@@ -25,10 +25,7 @@ import {
 } from '@/app/(app)/shared/store/search';
 import type { AutocompleteOption } from '@/app/(app)/shared/components/ui/autocomplete/types';
 
-import {
-  blocksResultsWithoutLocation,
-  hasSavedLocation,
-} from '../v2/guide-rules';
+import { resultsBlockedWithoutPlace } from '../v2/guide-rules';
 import {
   CLEAR_LOCATION_CHANGES,
   EMPTY_QUERY_CHANGES,
@@ -86,7 +83,7 @@ export function SearchLanding() {
     event.preventDefault();
     const next = text.trim();
     if (!next) {
-      const hasLocation = hasSavedLocation({
+      const placeNeeded = resultsBlockedWithoutPlace({
         requireLocation,
         urlLocation: params.get('location'),
         urlCoords: params.get('coords'),
@@ -94,7 +91,7 @@ export function SearchLanding() {
         searchCoordinates,
         searchRegion,
       });
-      if (blocksResultsWithoutLocation({ requireLocation, hasLocation })) {
+      if (placeNeeded) {
         return write({ ...EMPTY_QUERY_CHANGES, refine: '1' });
       }
       return toResults(EMPTY_QUERY_CHANGES);
@@ -120,7 +117,7 @@ export function SearchLanding() {
   const pick = (option: AutocompleteOption) => {
     void track({ query: option.value, queryType: option.queryType });
     const changes = suggestionPickChanges(option);
-    const hasLocation = hasSavedLocation({
+    const placeNeeded = resultsBlockedWithoutPlace({
       requireLocation,
       urlLocation: params.get('location'),
       urlCoords: params.get('coords'),
@@ -128,7 +125,7 @@ export function SearchLanding() {
       searchCoordinates,
       searchRegion,
     });
-    if (blocksResultsWithoutLocation({ requireLocation, hasLocation })) {
+    if (placeNeeded) {
       return write({ ...changes, refine: '1' });
     }
     toResults(changes);

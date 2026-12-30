@@ -79,17 +79,16 @@ import {
   hasSavedLocation,
   keepsGuideOpen,
   asksLocationStep,
-  blocksResultsWithoutLocation,
   LOCATION_STEP,
   MIN_PLACE_LOADING_MS,
   placeWriteStillValid,
   showBottomBar,
   skipLocationChanges,
+  resultsBlockedWithoutPlace,
 } from '@/app/(app)/features/search/v2/guide-rules';
 import {
-  CLEAR_LOCATION_CHANGES,
-  isPickedPlace,
   type PlaceBeforeChange,
+  placeChanges,
 } from '@/app/(app)/features/search/v2/landing';
 import { isEverywhereLocation } from '@/app/(app)/shared/lib/search-utils';
 import {
@@ -426,13 +425,11 @@ export function SearchGuideFromUrl({
     searchCoordinates,
     searchRegion,
   };
-  const hasLocation = hasSavedLocation(place);
+  const placeNeeded = resultsBlockedWithoutPlace(place);
   const locationDone =
     hasSavedLocation({ ...place, replacedPlace }) ||
     asked.includes(LOCATION_STEP);
-  const awaitsNewPlace =
-    Boolean(replacedPlace) &&
-    blocksResultsWithoutLocation({ requireLocation, hasLocation });
+  const awaitsNewPlace = Boolean(replacedPlace) && placeNeeded;
   const used = answered;
   const hasGuideQuestion = v2 !== undefined;
   const showLocation =
@@ -518,20 +515,18 @@ export function SearchGuideFromUrl({
     if (lastLocation.current === searchLocation) return;
     lastLocation.current = searchLocation;
     if (!wasShowingLocation.current || !searchLocation) return;
+    const written = placeChanges(
+      searchLocation,
+      searchCoordinates,
+      searchRegion,
+    );
+    if (!written) return;
     const everywhere = isEverywhereLocation(searchLocation);
-    if (!everywhere && !isPickedPlace(searchCoordinates, searchRegion)) return;
     setLocationError(false);
-    const coords = Array.isArray(searchCoordinates)
-      ? searchCoordinates.join(',')
-      : String(searchCoordinates ?? '');
-    const changes: V2Changes = everywhere
-      ? { ...CLEAR_LOCATION_CHANGES, asked: [...asked, LOCATION_STEP] }
-      : {
-          location: searchLocation,
-          coords: coords || null,
-          region: searchRegion || null,
-          asked: [...asked, LOCATION_STEP],
-        };
+    const changes: V2Changes = {
+      ...written,
+      asked: [...asked, LOCATION_STEP],
+    };
     setPlaceSaving(true);
     clearTimeout(placeTimer.current);
     const scheduledParams = currentParams.current;
@@ -585,9 +580,7 @@ export function SearchGuideFromUrl({
     if (awaitsNewPlace) {
       return document.getElementById(CHANGE_PLACE_INPUT_ID)?.focus();
     }
-    if (blocksResultsWithoutLocation({ requireLocation, hasLocation })) {
-      return setLocationError(true);
-    }
+    if (placeNeeded) return setLocationError(true);
     if (showLocation) return toResults(skipLocationChanges(asked));
     if (question) setSkipped({ query, id: question.id });
     return toResults();
