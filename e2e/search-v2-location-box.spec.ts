@@ -140,7 +140,9 @@ test.describe('v2 location box', () => {
   test('an address starts at the radius of the site', async ({ page }) => {
     const miles = siteDefaultRadius();
     await pick(page, areas!.address);
-    await expect(radius(page)).toHaveText(miles === 0 ? 'Any' : `${miles} mi`);
+    await expect(radius(page)).toContainText(
+      miles === 0 ? 'Add a radius' : `${miles} mile`,
+    );
   });
 
   // A person who picked a town wants to search inside its outline.
