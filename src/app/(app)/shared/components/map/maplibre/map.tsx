@@ -134,7 +134,7 @@ const createPointFocusTarget = () => {
 const ZOOM_BUTTON =
   'hover:bg-accent focus-visible:ring-ring flex size-8 max-md:size-11 items-center justify-center transition-colors focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset';
 
-const PIN_CLEARANCE_PX = 16;
+const PIN_CLEARANCE_PX = 12;
 
 /** The point a result card stands for: its own pin, or the shared address it is at. */
 const findLinkedPoint = (points: MarkerDef[], cardId: string) =>
@@ -382,21 +382,27 @@ export function Map({
     });
   };
 
-  const panAboveCard = (coordinates: [number, number], card: HTMLElement) => {
+  const panClearOfCard = (coordinates: [number, number], card: HTMLElement) => {
     const map: maplibregl.Map | null = mapLibreMap.current;
     const container = mapContainer.current;
     if (!map || !container) return;
     const box = container.getBoundingClientRect();
     const padding = measureControlPadding(container, 0);
     const top = padding.top ?? 0;
-    const bottom = card.getBoundingClientRect().top - box.top;
+    const cardBox = card.getBoundingClientRect();
     const { x, y } = map.project(coordinates);
-    const clear =
+    const isInView =
       x >= PIN_CLEARANCE_PX &&
       x <= box.width - PIN_CLEARANCE_PX &&
       y >= top + PIN_CLEARANCE_PX &&
-      y <= bottom - PIN_CLEARANCE_PX;
-    if (clear) return;
+      y <= box.height - PIN_CLEARANCE_PX;
+    const isCovered =
+      box.left + x > cardBox.left - PIN_CLEARANCE_PX &&
+      box.left + x < cardBox.right + PIN_CLEARANCE_PX &&
+      box.top + y > cardBox.top - PIN_CLEARANCE_PX &&
+      box.top + y < cardBox.bottom + PIN_CLEARANCE_PX;
+    if (isInView && !isCovered) return;
+    const bottom = cardBox.top - box.top;
     map.easeTo({
       center: coordinates,
       offset: [0, (top + bottom) / 2 - box.height / 2],
@@ -432,7 +438,7 @@ export function Map({
     const resized = new ResizeObserver(() => {
       popup.setLngLat(coordinates);
       if (!hoverCardRef.current && element.childElementCount > 0) {
-        panAboveCard(coordinates, popup.getElement());
+        panClearOfCard(coordinates, popup.getElement());
       }
     });
     resized.observe(element);

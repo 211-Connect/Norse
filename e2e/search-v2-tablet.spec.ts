@@ -802,28 +802,45 @@ const tapLowestPin = async (page: Page) => {
   const inView = tops.map((top) =>
     top < page.viewportSize()!.height ? top : 0,
   );
-  await markers.nth(inView.indexOf(Math.max(...inView))).dispatchEvent('click');
+  const lowest = markers.nth(inView.indexOf(Math.max(...inView)));
+  const before = (await lowest.boundingBox())!;
+  await lowest.dispatchEvent('click');
+  return { x: before.x + before.width / 2, y: before.y + before.height / 2 };
 };
 
-const expectPinAboveCard = async (page: Page) => {
+const expectPinClearOfCard = async (page: Page) => {
   await expect
     .poll(async () => {
       const card = (await page.getByTestId('pin-card').boundingBox())!;
-      return card.y - (await selectedPin(page)).y;
+      const pin = await selectedPin(page);
+      const isCovered =
+        pin.x >= card.x &&
+        pin.x <= card.x + card.width &&
+        pin.y >= card.y &&
+        pin.y <= card.y + card.height;
+      const { width, height } = page.viewportSize()!;
+      const isOnScreen =
+        pin.x > 0 && pin.x < width && pin.y > 0 && pin.y < height;
+      return isOnScreen && !isCovered;
     })
-    .toBeGreaterThan(0);
+    .toBe(true);
 };
 
 for (const width of [390, ...UPRIGHT]) {
   // A person who taps a pin reads about it and still sees where it is.
-  test(`map ${width}: the tapped pin stays marked above its card`, async ({
+  test(`map ${width}: the tapped pin stays marked and clear of its card`, async ({
     page,
   }) => {
     await openResults(page, width);
     await viewButton(page, /map/i).tap();
-    await tapLowestPin(page);
+    const tapped = await tapLowestPin(page);
     await page.mouse.move(0, 0);
-    await expectPinAboveCard(page);
+    await expectPinClearOfCard(page);
+    if (width < UPRIGHT[0]) {
+      await page.waitForTimeout(1000);
+      const pin = await selectedPin(page);
+      expect(Math.hypot(pin.x - tapped.x, pin.y - tapped.y)).toBeLessThan(8);
+    }
   });
 }
 
@@ -842,7 +859,7 @@ for (const width of UPRIGHT) {
       'aria-expanded',
       'true',
     );
-    await expectPinAboveCard(page);
+    await expectPinClearOfCard(page);
     const title = card.locator('[data-component-id="resourceName"]');
     await card.evaluate((element) => element.scrollTo(0, element.scrollHeight));
     await expect
