@@ -9,6 +9,25 @@ import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 const tenant = getCurrentTenant();
 
+const KNOWN_DESCRIPTION = 'A description the summary does not hide.';
+
+async function serveAnEmptySummary(page: Page) {
+  await page.setExtraHTTPHeaders({ 'next-url': '/search' });
+  await page.route(/\/api\/v2-search/, async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    const source = body.search.hits.hits[0]?._source;
+    if (source) {
+      source.service = {
+        ...source.service,
+        summary: '',
+        description: KNOWN_DESCRIPTION,
+      };
+    }
+    return route.fulfill({ response, json: body });
+  });
+}
+
 async function openResults(page: Page, width: number) {
   const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
   const url = new URL(`${LOCALE}/search`, base);
@@ -24,6 +43,16 @@ async function openResults(page: Page, width: number) {
 }
 
 for (const width of [390, 1280]) {
+  // A person reading a result wants its description even when the short summary is blank.
+  test(`at ${width} an empty summary shows the description`, async ({
+    page,
+  }) => {
+    test.skip(!tenant.areaSearch, 'v2 tenants only');
+    await serveAnEmptySummary(page);
+    await openResults(page, width);
+    await expect(page.getByText(KNOWN_DESCRIPTION).first()).toBeVisible();
+  });
+
   test.describe(`at ${width}`, () => {
     test.beforeEach(async ({ page }) => {
       test.skip(!tenant.areaSearch, 'v2 tenants only');
