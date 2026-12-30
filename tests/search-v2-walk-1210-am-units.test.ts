@@ -45,3 +45,13 @@ test('isInsidePadding: a pin under a control or at the edge is outside, one in t
   assert.equal(isInsidePadding({ x: 390, y: 200 }, size, padding), false);
   assert.equal(isInsidePadding({ x: 200, y: 380 }, size, padding), false);
 });
+
+test('paddingForControls: a narrow control low in a corner keeps results off its side, not off the whole top', () => {
+  const wide = { top: 0, bottom: 700, left: 0, right: 700 };
+  const chip = box(8, 45, 6, 496);
+  const zoomButtons = box(76, 142, 658, 691);
+  const padding = paddingForControls(wide, [chip, zoomButtons]);
+  assert.equal(padding.top, 45 + 12);
+  assert.equal(padding.right, 700 - 658 + 12);
+  assert.equal(padding.left, 40);
+});
