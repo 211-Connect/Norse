@@ -134,10 +134,10 @@ test('question box: a large title in the page, smaller once pinned', () => {
   );
 });
 
-test('map legend: open on a desktop map, behind its button below lg', () => {
+test('map legend: open on a desktop map, behind its button on narrower screens', () => {
   const legend = read(`${APP}features/search/components/map-legend.tsx`);
-  assert.match(legend, /focus-visible:outline-none lg:hidden/);
-  assert.match(legend, /isOpen \? 'flex' : 'hidden lg:flex'/);
+  assert.match(legend, /v2 \? 'xl:hidden' : 'lg:hidden'/);
+  assert.match(legend, /cn\('hidden', v2 \? 'xl:flex' : 'lg:flex'\)/);
 });
 
 test('compact bar: one button with an accessible name, whole bar clickable', () => {
