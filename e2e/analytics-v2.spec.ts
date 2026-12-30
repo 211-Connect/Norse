@@ -1,4 +1,4 @@
-import type { Page, TestInfo } from '@playwright/test';
+import type { Browser, Page, TestInfo } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
 import {
@@ -39,9 +39,12 @@ import {
   keepNextClickOnPage,
   loginViaKeycloak,
   markFirstNEnabledFilters,
+  newBypassContext,
   openFavoritesDialogForList,
+  openSearchDialog,
   openShareDialogAndGetShortUrl,
   performSearch,
+  submitSearchDialog,
   switchLanguage,
   test,
   waitForPageStabilized,
@@ -64,7 +67,7 @@ import {
  *
  * Server events (search, resource_fetch) are recorded by Norse-API, out of the
  * browser's sight, so the tests read them from the analytics DB by
- * `sessionId`: the `search` rows in S01-S05, S10-S14 and S16-S23, and the
+ * `sessionId`: the `search` rows in S01-S05, S10-S14 and S16-S23, S33, and the
  * `resource_fetch` rows in S07, S08, S09, S12 and S15. To look into a failure,
  * every test also writes what it did (steps, times, result ids on screen, the
  * clicked card and its rank, the `session-id` cookie) to
@@ -109,6 +112,14 @@ function isLocalUrl(url: string): boolean {
   return ['localhost', '127.0.0.1'].includes(new URL(url).hostname);
 }
 
+/**
+ * The search of S33. No other flow may use it: a third visitor's search in
+ * flight would be joined instead of the other visitor's.
+ */
+const TWO_VISITORS_QUERY = 'diapers';
+/** How often S33 tries again when the two searches did not overlap. */
+const TWO_VISITORS_ATTEMPTS = 3;
+
 test.describe('Analytics V2 events', () => {
   test.skip(
     process.env.E2E_ANALYTICS !== '1',
@@ -132,12 +143,12 @@ test.describe('Analytics V2 events', () => {
    * Runs `body` with a recorder for `scenario` and always saves its record.
    * Every flow has DB checks, so with the DB off a flow ends as skipped.
    */
-  async function recorded(
+  async function recorded<T>(
     page: Page,
     testInfo: TestInfo,
     scenario: string,
-    body: (rec: AnalyticsRecorder) => Promise<void>,
-  ) {
+    body: (rec: AnalyticsRecorder) => Promise<T>,
+  ): Promise<T> {
     const rec = new AnalyticsRecorder(
       page,
       testInfo,
@@ -146,8 +157,9 @@ test.describe('Analytics V2 events', () => {
     );
     try {
       await rec.start();
-      await body(rec);
+      const value = await body(rec);
       skipDbChecksWhenOff();
+      return value;
     } finally {
       await rec.save();
     }
@@ -724,6 +736,106 @@ test.describe('Analytics V2 events', () => {
       const { first, again } = await taxonomySearchTwice(page, rec, true);
       expectServedFromCache(first, again);
     });
+  });
+
+  /**
+   * Two visitors (two contexts, so two sessions) submit the same text search
+   * at the same moment. Returns the stored `search` row of each, already
+   * checked against the cards on that visitor's screen.
+   */
+  async function sameSearchByTwoVisitors(
+    browser: Browser,
+    testInfo: TestInfo,
+    attempt: number,
+  ): Promise<[StoredSearchRow, StoredSearchRow]> {
+    const contexts = [
+      await newBypassContext(browser),
+      await newBypassContext(browser),
+    ];
+    try {
+      const [a, b] = await Promise.all(contexts.map((c) => c.newPage()));
+      const scenario = `S33-two-visitors-${attempt}`;
+      return await recorded(a, testInfo, `${scenario}a`, (recA) =>
+        recorded(b, testInfo, `${scenario}b`, async (recB) => {
+          const visitors = [
+            { page: a, rec: recA },
+            { page: b, rec: recB },
+          ];
+          // Everything up to the submit comes first, so that only the two
+          // clicks have to happen together.
+          for (const { page } of visitors) {
+            await goHome(page);
+            const input = await openSearchDialog(page);
+            await input.fill(TWO_VISITORS_QUERY);
+          }
+          await Promise.all(
+            visitors.map(({ page, rec }) =>
+              rec.step(
+                'search',
+                'search: one event per visitor, own sessionId and searchId; one is norse_api, the one that joined it norse_cache with resultsFromSearchId = the other',
+                () => submitSearchDialog(page),
+                { results: true },
+              ),
+            ),
+          );
+          const [sessionA, sessionB] = [await sessionOf(a), await sessionOf(b)];
+          expect(sessionA, 'Both visitors have one session').not.toBe(sessionB);
+          for (const { rec } of visitors) {
+            expect(
+              rec.shownResults()[0].length,
+              `"${TWO_VISITORS_QUERY}" found nothing: no cards to compare`,
+            ).toBeGreaterThan(0);
+          }
+          const [rowA] = await expectSearchesStored(
+            sessionA,
+            recA.shownResults(),
+          );
+          const [rowB] = await expectSearchesStored(
+            sessionB,
+            recB.shownResults(),
+          );
+          return [rowA, rowB];
+        }),
+      );
+    } finally {
+      await Promise.all(contexts.map((c) => c.close()));
+    }
+  }
+
+  test('S33 two visitors run the same search at the same time (ISS-2955)', async ({
+    browser,
+  }, testInfo) => {
+    test.setTimeout(TWO_VISITORS_ATTEMPTS * testInfo.timeout);
+    for (let attempt = 1; attempt <= TWO_VISITORS_ATTEMPTS; attempt++) {
+      const rows = await sameSearchByTwoVisitors(browser, testInfo, attempt);
+      for (const row of rows) {
+        expect(row).toMatchObject({
+          query: TWO_VISITORS_QUERY,
+          query_type: 'text',
+        });
+      }
+      expect(rows[0].search_id).not.toBe(rows[1].search_id);
+
+      // The search page never writes a text search to Redis
+      // (`isCacheableSearch`), so `norse_cache` means that it joined a search
+      // in flight.
+      const joined = rows.filter((row) => row.served_from === 'norse_cache');
+      if (joined.length === 0) continue;
+      expect(
+        joined,
+        `Norse answered both searches: is another "${TWO_VISITORS_QUERY}" search running, or is one in Redis?`,
+      ).toHaveLength(1);
+      const source = rows.find((row) => row !== joined[0]);
+      expect(joined[0].results_from_search_id).toBe(source?.search_id);
+      testInfo.annotations.push({
+        type: 'searches overlapped',
+        description: `attempt ${attempt} of ${TWO_VISITORS_ATTEMPTS}`,
+      });
+      return;
+    }
+    throw new Error(
+      `The two searches did not overlap in ${TWO_VISITORS_ATTEMPTS} attempts, so the join was not tested: each went to Norse-API on its own`,
+    );
   });
 
   test('S12 search, open a result, back, next page', async ({
