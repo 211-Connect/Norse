@@ -1,8 +1,9 @@
 'use client';
 
+import { locationState } from '../../lib/location-draft';
 import { searchDistance } from '@/types/areaSearch';
 import { primeKeyboard } from '@/app/(app)/shared/lib/prime-keyboard';
-import { useAtomValue, useSetAtom } from 'jotai';
+import { useAtomValue, useSetAtom, useStore } from 'jotai';
 import { ArrowUp, Loader2, Search } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import {
@@ -75,6 +76,7 @@ import {
   searchDistanceAtom,
   searchLocationAtom,
   searchRegionAtom,
+  searchAtom,
   searchTermAtom,
   userCoordinatesAtom,
 } from '../../store/search';
@@ -169,6 +171,8 @@ export function SearchInlineBox({
   const navigate = useNavigateAiSearch({ startTransition });
   const locationRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
+  const store = useStore();
+  const searchBeforeEdit = useRef(store.get(searchAtom));
   useHeldHeight(formRef);
   const [scrolledPast, setScrolledPast] = useState(false);
   const [barTop, setBarTop] = useState(0);
@@ -263,8 +267,20 @@ export function SearchInlineBox({
       write(CLEAR_LOCATION_CHANGES, 'replace');
     }
   };
+  const restorePickedPlace = () => {
+    if (!unknownPlace) return;
+    const before = searchBeforeEdit.current;
+    lastLocation.current = before.searchLocation;
+    uncommittedPlace.current = false;
+    setSearch((prev) => ({
+      ...prev,
+      ...locationState(before),
+      prevSearchLocation: before.prevSearchLocation,
+    }));
+  };
   const leaveLocation = () => {
     dropClearedLocation();
+    restorePickedPlace();
     setEditingLocation(false);
   };
   const closeLocation = () => {
@@ -274,6 +290,7 @@ export function SearchInlineBox({
     requestAnimationFrame(() => opener.current?.focus());
   };
   const openLocation = (fromColumn = false) => {
+    if (!unknownPlace) searchBeforeEdit.current = store.get(searchAtom);
     setOpenedFromColumn(fromColumn);
     setEditingLocation(true);
     requestAnimationFrame(() =>
@@ -426,6 +443,7 @@ export function SearchInlineBox({
         if (event.key !== 'Escape') return;
         event.stopPropagation();
         dropClearedLocation();
+        restorePickedPlace();
         closeLocation();
       }}
     >
