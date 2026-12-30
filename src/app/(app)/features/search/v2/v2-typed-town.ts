@@ -1,3 +1,4 @@
+import { locationChanges } from './landing';
 import type { V2Changes, V2LocationRegion, V2Response } from './v2-contract';
 
 export type TypedTownLine =
@@ -34,8 +35,6 @@ export function typedTownLine(
 export const undoTownChanges = (): V2Changes => ({ town: 'off' });
 
 export const pickTownChanges = (place: V2LocationRegion): V2Changes => ({
-  location: place.name,
-  coords: null,
-  region: place.id,
+  ...locationChanges(place.name, null, place.id),
   town: 'off',
 });

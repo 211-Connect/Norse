@@ -96,6 +96,16 @@ export function locationChanges(
   };
 }
 
+export function placeChanges(
+  location: string,
+  coords: number[] | string | null | undefined,
+  region: string | null | undefined,
+): V2Changes | null {
+  if (isEverywhereLocation(location)) return CLEAR_LOCATION_CHANGES;
+  if (!isPickedPlace(coords, region)) return null;
+  return locationChanges(location, coords, region);
+}
+
 export function toLandingUrl(resultsUrl: string): string {
   const at = resultsUrl.indexOf('?');
   if (at === -1) return LANDING_PATH;
