@@ -316,8 +316,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
                   ? tabScope.rankOf.get(result._id)
                   : undefined) ?? resultRank(currentPage, pageSize, i))
               : undefined,
-            highlight:
-              highlighted && i < crisisIds.length ? crisisHighlight : undefined,
+            highlight: isCrisisAt(i) ? crisisHighlight : undefined,
           },
         ]),
       ),
