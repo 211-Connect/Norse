@@ -1,8 +1,8 @@
 'use client';
 
 import { useSession } from 'next-auth/react';
-import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useRef } from 'react';
+import { useRouter } from 'next/navigation';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
@@ -10,50 +10,38 @@ import { createLogger } from '@/lib/logger';
 
 import { syncLocalFavoriteList } from '../serverActions/favorites/syncLocalFavoriteList';
 import { useAppConfig } from './use-app-config';
-import { useLocalFavorites } from './use-local-favorites';
+import { readLocalFavoriteIds, useLocalFavorites } from './use-local-favorites';
 
 const log = createLogger('useSyncLocalFavoritesOnAuth');
+const SYNC_LOCK = 'local-favorites-sync';
 
 function normalizeLocalFavoriteIds(ids: string[]): string[] {
   return Array.from(new Set(ids.map((id) => id.trim()).filter(Boolean)));
 }
 
-function isFavoritesPagePath(pathname: string | null): boolean {
-  if (!pathname) return false;
+function isFavoritesPagePath(pathname: string): boolean {
   return /\/favorites\/?$/.test(pathname);
 }
 
 export function useSyncLocalFavoritesOnAuth() {
   const router = useRouter();
-  const pathname = usePathname();
   const session = useSession();
   const appConfig = useAppConfig();
   const { t } = useTranslation('common');
-  const { localFavoriteIds, clearLocalFavorites } = useLocalFavorites();
-  const syncInProgressRef = useRef(false);
-  const lastSyncedSignatureRef = useRef<string | null>(null);
+  const { localFavoriteIds, removeLocalFavorite } = useLocalFavorites();
 
   useEffect(() => {
-    if (session.status !== 'authenticated') {
+    if (session.status !== 'authenticated' || localFavoriteIds.length === 0) {
       return;
     }
 
-    const ids = normalizeLocalFavoriteIds(localFavoriteIds);
-    if (ids.length === 0) {
-      return;
-    }
+    void navigator.locks.request(SYNC_LOCK, async () => {
+      const stored = readLocalFavoriteIds();
+      const ids = normalizeLocalFavoriteIds(stored);
+      if (ids.length === 0) {
+        return;
+      }
 
-    const signature = [...ids].sort().join('|');
-    if (
-      syncInProgressRef.current ||
-      lastSyncedSignatureRef.current === signature
-    ) {
-      return;
-    }
-
-    syncInProgressRef.current = true;
-
-    void (async () => {
       try {
         const result = await syncLocalFavoriteList(ids, appConfig.tenantId);
 
@@ -67,10 +55,9 @@ export function useSyncLocalFavoritesOnAuth() {
           });
         }
 
-        clearLocalFavorites();
-        lastSyncedSignatureRef.current = signature;
+        stored.forEach(removeLocalFavorite);
 
-        if (isFavoritesPagePath(pathname)) {
+        if (isFavoritesPagePath(window.location.pathname)) {
           router.refresh();
         }
       } catch (error) {
@@ -79,15 +66,12 @@ export function useSyncLocalFavoritesOnAuth() {
           'Failed to sync local favorites on authentication',
         );
         // keep local favorites for a future retry
-      } finally {
-        syncInProgressRef.current = false;
       }
-    })();
+    });
   }, [
     appConfig.tenantId,
-    clearLocalFavorites,
     localFavoriteIds,
-    pathname,
+    removeLocalFavorite,
     router,
     session.status,
     t,
