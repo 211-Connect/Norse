@@ -204,7 +204,7 @@ test.describe('Analytics V2 events', () => {
   function expectFollows(
     next: StoredSearchRow,
     parent: StoredSearchRow,
-    refinementType: 'next_page' | 'refine' | 'widened_distance',
+    refinementType: 'next_page' | 'filter_changed' | 'widened_distance',
   ) {
     expect(next).toMatchObject({
       parent_request_id: parent.search_id,
@@ -410,7 +410,7 @@ test.describe('Analytics V2 events', () => {
       );
       await rec.step(
         'filter',
-        'search: parentRequestId = add_location search, refinementType refine, filters set',
+        'search: parentRequestId = add_location search, refinementType filter_changed, filters set',
         async () => {
           await markFirstNEnabledFilters(page, 1);
           await waitForSearchResultsSettled(page);
@@ -421,7 +421,7 @@ test.describe('Analytics V2 events', () => {
         await sessionOf(page),
         rec.shownResults(),
       );
-      expectFollows(filtered, located, 'refine');
+      expectFollows(filtered, located, 'filter_changed');
       expect(filtered.filters).toEqual(filtersInUrl(page.url()));
       expect(filtered.filters).not.toEqual([]);
     });

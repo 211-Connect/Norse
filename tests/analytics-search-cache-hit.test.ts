@@ -195,6 +195,7 @@ test('searchCacheHitEvent: the cache-hit input fields only, with the cached sear
     coordinates: [-120.5059, 46.6021],
     distance: 10,
     filters: [],
+    sort: 'relevance',
     weakMatch: null,
   });
 });
@@ -358,6 +359,17 @@ test('analyticsLocale: reduces a locale as Norse-API reduces accept-language', (
   assert.equal(analyticsLocale('zh-Hant-TW'), 'zh-hant');
   assert.equal(analyticsLocale('EN'), 'en');
   assert.equal(analyticsLocale(''), 'en');
+});
+
+test('searchCacheHitEvent: the sort as sent, relevance when none was', () => {
+  const sortOf = (sort?: unknown) =>
+    searchCacheHitEvent(
+      { ...hit, query: { ...hit.query, sort: sort as never } },
+      { surface: 'website' },
+    )?.sort;
+  assert.equal(sortOf('distance'), 'distance');
+  assert.equal(sortOf(), 'relevance');
+  assert.equal(sortOf('newest'), 'relevance', 'one bad field fails the event');
 });
 
 test('searchCacheHitEvent: a blank query is null', () => {

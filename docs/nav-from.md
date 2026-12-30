@@ -14,7 +14,12 @@ Design: the search event model ("The nav-from cookie", "Headers from Norse to No
 | --------------------------------------- | -------------------------------- | -------------------- | --------------------------------------------------- |
 | Result card → resource page             | `<searchId>.result.<rank>.<entry>` | `/search/<id>`     | `x-search-id: <searchId>`, `x-rank: <rank>`, `x-entry: <entry>` |
 | Results page change                     | `<searchId>.next_page`           | `/search`            | `x-parent-request-id`, `x-refinement-type: next_page` |
-| Filter, age, sort or distance change    | `<searchId>.refine`              | `/search`            | `x-parent-request-id`, `x-refinement-type: refine`  |
+| Filter added, removed or cleared    | `<searchId>.filter_changed`      | `/search`            | `… x-refinement-type: filter_changed`               |
+| Sort change                         | `<searchId>.sort_changed`        | `/search`            | `… x-refinement-type: sort_changed`                 |
+| Age change                          | `<searchId>.age_changed`         | `/search`            | `… x-refinement-type: age_changed`                  |
+| Distance change to a smaller reach (below) | `<searchId>.narrowed_distance` | `/search`       | `… x-refinement-type: narrowed_distance`            |
+| Another place                       | `<searchId>.area_changed`        | `/search`            | `… x-refinement-type: area_changed`                 |
+| Any other change | `<searchId>.refine`         | `/search`            | `… x-refinement-type: refine`                       |
 | Distance change to a wider reach (below) | `<searchId>.widened_distance`    | `/search`            | `… x-refinement-type: widened_distance`             |
 | (not wired yet) answered AI questions   | `<searchId>.answered_questions`  | `/search`            | `… x-refinement-type: answered_questions`           |
 
@@ -32,8 +37,14 @@ Design: the search event model ("The nav-from cookie", "Headers from Norse to No
   "any distance" (`0`). An area search (`region`, docs/area-search.md): a radius that adds more miles past the
   area's outline, from "Area only" (no `distance`) or from a smaller radius, read like the request
   (`areaDistance`, whole miles capped at 100). An area has no "any distance": `0` is "Area only".
-- Everything else is `refine`: a smaller radius, back to "Area only" (the area alone is always inside the area
-  plus a radius), and any change of area or between an area and a point, which searches a different place.
+- `narrowed_distance` is the same place searched less far: a smaller radius, or back to "Area only" (the area
+  alone is always inside the area plus a radius). A point search without a distance is "any distance", as in
+  the request.
+- `area_changed` is another area or location, or a change between an area and a point, whatever the distance. No
+  control on the results page does this today: a new place comes from the search dialog, a new search.
+- `refine` is a change of several of these at once, or of none of them.
+- v1 and v2 pages share these controls and types. Today v2 results have no searchId, so on v2 nothing is
+  sent; that starts with ISS-3146.
 
 Attributes: `Path=<target path>; Max-Age=10; SameSite=Lax`, plus `Secure` on https. Not HttpOnly: the page
 sets it on click.
@@ -62,7 +73,7 @@ actions a client can call with any arguments.
      `useResourceCardEntry`);
    - pagination: `ResultsPagination` → `CustomPagination`'s `onNavigate`;
    - filters, age, distance: `useSearchResultsNavigation().updateSearch`, typed by `refinementTypeOf`;
-   - sort: `SortSelect`.
+   - sort: `SortSelect` (`sort_changed`).
 
    All of them take the searchId from `SearchResultsData.searchId` (`useSearchResults`). The cookie is set only
    when the target is the page that consumes that kind (a landing page target, for example, gets none).
