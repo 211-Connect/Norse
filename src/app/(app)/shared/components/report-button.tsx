@@ -1,7 +1,7 @@
 'use client';
 
 import { TriangleAlert } from 'lucide-react';
-import type { MouseEvent } from 'react';
+import type { SyntheticEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useAppConfig } from '../hooks/use-app-config';
@@ -35,7 +35,7 @@ export function ReportButton({
     return null;
   }
 
-  const sendCurrentPage = (event: MouseEvent<HTMLAnchorElement>) => {
+  const sendCurrentPage = (event: SyntheticEvent<HTMLAnchorElement>) => {
     event.currentTarget.href = reportUrl(
       feedbackUrlValue,
       window.location.href,
@@ -45,6 +45,8 @@ export function ReportButton({
   return (
     <a
       href={feedbackUrlValue}
+      onPointerDown={sendCurrentPage}
+      onFocus={sendCurrentPage}
       onClick={sendCurrentPage}
       onAuxClick={sendCurrentPage}
       onContextMenu={sendCurrentPage}
