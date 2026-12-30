@@ -474,7 +474,8 @@ export function Map({
   const [fittedArea, setFittedArea] = useState<ServiceAreaGeoJSON | null>(null);
   const isAreaVeilShown =
     awaitSearchArea || Boolean(searchArea && fittedArea !== searchArea);
-  const isVeilShown = isAreaVeilShown || isHidden || isRefreshing;
+  const isVeilShown =
+    isAreaVeilShown || isHidden || isRefreshing || !isMapLoaded;
 
   const locationBubble = useLocationBubble(
     mapLibreMap,
