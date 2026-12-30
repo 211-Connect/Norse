@@ -45,6 +45,7 @@ import { useMeasuredBreakpoint } from '@/app/(app)/shared/hooks/use-breakpoint';
 
 import { useCrisis } from '../v2/use-crisis';
 import {
+  answerName,
   shortOptionName,
   shortTitleOf,
   withShortAreaName,
@@ -228,7 +229,7 @@ export function AnswersInfo({
   answers: readonly Pick<Answer, 'label' | 'description'>[];
   className?: string;
 }) {
-  const { t } = useTranslation('common');
+  const { t, i18n } = useTranslation('common');
   const title = t('v2_about_answers', 'About these answers');
   if (!answers.some((a) => a.description)) return null;
   return (
@@ -260,7 +261,9 @@ export function AnswersInfo({
         <dl className="text-sm">
           {answers.map((answer) => (
             <div key={answer.label} className="py-1.5">
-              <dt className="font-semibold">{answer.label}</dt>
+              <dt className="font-semibold">
+                {answerName(answer, i18n.language)}
+              </dt>
               {answer.description && (
                 <dd className="text-muted-foreground">{answer.description}</dd>
               )}
@@ -1084,7 +1087,7 @@ export function SearchRefineQuestion({
                         <span className="flex min-w-0 flex-1 flex-col">
                           {line
                             ? shortOptionName(option, i18n.language)
-                            : option.label}
+                            : answerName(option, i18n.language)}
                         </span>
                       </button>
                     </OptionCard>

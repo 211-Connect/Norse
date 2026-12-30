@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
+  answerName,
   shortOptionName,
   NEED_TIER2_SHORT_NAMES,
 } from '../src/app/(app)/features/search/v2/need-tier1-names';
@@ -54,4 +55,14 @@ test('the radius wording is one pattern for every kind of place', () => {
     assert.equal(say(region, 0), '+ Add a radius');
     assert.equal(say(region, 2), 'located within {{count}} miles');
   }
+});
+
+test('the question card and the closed header read one food money name', () => {
+  const food = { value: 'N-FOD-01', label: 'Money for Food' };
+  const other = { value: 'N-FOD-02', label: 'SNAP and Food Benefits' };
+  for (const language of ['en', 'es']) {
+    assert.equal(answerName(food, language), shortOptionName(food, language));
+  }
+  assert.equal(answerName(food, 'vi'), food.label);
+  assert.equal(answerName(other, 'en'), other.label);
 });
