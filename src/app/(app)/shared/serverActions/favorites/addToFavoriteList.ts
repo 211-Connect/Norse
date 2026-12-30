@@ -3,6 +3,8 @@
 import { createLogger } from '@/lib/logger';
 import { favoriteApiClient, getApiHeaders } from '@/lib/api';
 
+import { getApiErrorStatus } from '../../utils/printableDirectoryServerAccess';
+
 const log = createLogger('addToFavoriteList');
 
 export const addToFavoriteList = async (
@@ -41,12 +43,10 @@ export const addToFavoriteList = async (
     // Only the plain JSON payload is serializable across the server
     // action boundary — the raw fetch `Response` object is not.
     return response.data;
-  } catch (error: any) {
-    log.error(
-      { err: error, status: error.response?.status, tenantId },
-      'addToFavoriteList failed',
-    );
-    if (error.response?.status === 409) {
+  } catch (error) {
+    const status = getApiErrorStatus(error);
+    log.error({ err: error, status, tenantId }, 'addToFavoriteList failed');
+    if (status === 409) {
       return null;
     }
     throw error;

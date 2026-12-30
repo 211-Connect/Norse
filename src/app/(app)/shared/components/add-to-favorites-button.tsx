@@ -183,11 +183,24 @@ export function AddToFavoritesButton({
     };
   };
 
+  const searchLists = (value: string) => {
+    setSearchValue(value);
+    setFavoritesState((prev) => ({ ...prev, page: 1 }));
+  };
+
   const handleCreateListSuccess = async (
     _createdList?: FavoriteListItemDto,
   ) => {
     await refreshFavoritesList();
   };
+
+  const togglesLocalFavorite =
+    session.status === 'unauthenticated' && !requireAuthenticationForFavorites;
+  const isSaved =
+    togglesLocalFavorite && isLocalFavorite(serviceAtLocationId);
+  const actionLabel = isSaved
+    ? t('call_to_action.remove_from_list')
+    : t('call_to_action.add_to_list');
 
   const handleClick = (event: MouseEvent<HTMLButtonElement>) => {
     if (session.status === 'authenticated') {
@@ -224,10 +237,9 @@ export function AddToFavoritesButton({
         size={size}
         variant={size === 'icon' ? 'ghost' : 'outline'}
         aria-label={
-          resourceName
-            ? `${t('call_to_action.add_to_list')} ${resourceName}`
-            : t('call_to_action.add_to_list')
+          resourceName ? `${actionLabel} ${resourceName}` : actionLabel
         }
+        aria-pressed={togglesLocalFavorite ? isSaved : undefined}
         aria-haspopup={
           session.status === 'authenticated' ? 'dialog' : undefined
         }
@@ -242,14 +254,11 @@ export function AddToFavoritesButton({
         <Heart
           className={cn(
             size === 'icon' ? 'size-6' : 'size-4',
-            !requireAuthenticationForFavorites &&
-              session.status === 'unauthenticated' &&
-              isLocalFavorite(serviceAtLocationId) &&
-              'fill-current',
+            isSaved && 'fill-current',
           )}
           aria-hidden="true"
         />
-        {size !== 'icon' && t('call_to_action.add_to_list')}
+        {size !== 'icon' && actionLabel}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
@@ -269,7 +278,7 @@ export function AddToFavoritesButton({
                 className="flex-1"
                 placeholder={t('modal.add_to_list.search_list')}
                 initialValue={searchValue}
-                onChange={setSearchValue}
+                onChange={searchLists}
                 debounceDelay={FAVORITES_SEARCH_DEBOUNCE_DELAY}
                 inputId="favorites-search-input"
                 testId="favorites-search-input"
