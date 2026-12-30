@@ -24,6 +24,11 @@ import {
   useV2Url,
 } from '../v2/use-v2-search';
 import { useDistanceOf } from '../hooks/useDistanceOf';
+import {
+  cardMarksAtom,
+  useCrisisHighlight,
+  type CardMark,
+} from '../v2/card-marks';
 import { searchPointOf } from '../utils/fold-miles';
 import { resultRank } from '../utils/result-rank';
 import { CardLayoutRenderer } from './card-layout-renderer';
@@ -298,6 +303,39 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
         ? (tabs.find((t) => t.key === activeTab)?.count ?? tabScope.count)
         : tabScope.count
       : null;
+  const crisisHighlight = useCrisisHighlight();
+  const setCardMarks = useSetAtom(cardMarksAtom);
+  const cardMarks = useMemo(
+    () =>
+      new Map<string, CardMark>(
+        results.map((result, i) => [
+          result._id,
+          {
+            rank: v2
+              ? ((scopedTotal !== null
+                  ? tabScope.rankOf.get(result._id)
+                  : undefined) ?? resultRank(currentPage, pageSize, i))
+              : undefined,
+            highlight:
+              highlighted && i < crisisIds.length ? crisisHighlight : undefined,
+          },
+        ]),
+      ),
+    [
+      results,
+      v2,
+      scopedTotal,
+      tabScope,
+      currentPage,
+      pageSize,
+      highlighted,
+      crisisIds,
+      crisisHighlight.label,
+    ],
+  );
+  useEffect(() => {
+    setCardMarks(cardMarks);
+  }, [cardMarks, setCardMarks]);
   useEffect(() => {
     setTabTotal(scopedTotal);
     return () => setTabTotal(null);
@@ -332,8 +370,9 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     () => () => {
       setNeedTabs(NO_NEED_TABS);
       setVisibleIds(null);
+      setCardMarks(new Map());
     },
-    [setNeedTabs, setVisibleIds],
+    [setNeedTabs, setVisibleIds, setCardMarks],
   );
 
   const weak = isWeakMatch(data) && needs.length === 0;
@@ -501,21 +540,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
                   layout={cardLayout}
                   distance={distanceOf(result)}
                   compact={v2}
-                  rank={
-                    v2
-                      ? scopedTotal !== null
-                        ? (tabScope.rankOf.get(result._id) ??
-                          resultRank(currentPage, pageSize, i))
-                        : resultRank(currentPage, pageSize, i)
-                      : undefined
-                  }
-                  highlight={
-                    isCrisis
-                      ? {
-                          label: t('v2_crisis_support_label', 'Crisis support'),
-                        }
-                      : undefined
-                  }
+                  {...cardMarks.get(result._id)}
                   footer={
                     <>
                       {foldToggle}
@@ -565,9 +590,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
                     result={line}
                     layout={cardLayout}
                     distance={distanceOf(line)}
-                    highlight={{
-                      label: t('v2_crisis_support_label', 'Crisis support'),
-                    }}
+                    highlight={crisisHighlight}
                   />
                 ))}
               {moreOpen && crisisMoreToggle}

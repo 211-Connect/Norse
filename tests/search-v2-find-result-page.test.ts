@@ -87,3 +87,16 @@ test('useIsV2 tells whether the search runs on v2, before its data loads', () =>
   );
   assert.match(s, /<IsV2Context\.Provider value=\{active\}>/);
 });
+
+test('findResultPage marks a crisis pin of the first page only', async () => {
+  const pinned = { ...hit('x'), crisis_pin: true };
+  const find = (n: number) =>
+    findResultPage({
+      pinId: 'x',
+      pages: [n],
+      load: async () => page(pinned),
+      locale: 'en',
+    });
+  assert.equal((await find(1))?.isCrisis, true);
+  assert.equal((await find(2))?.isCrisis, false);
+});
