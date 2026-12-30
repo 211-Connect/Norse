@@ -35,7 +35,7 @@ export function useSyncLocalFavoritesOnAuth() {
       return;
     }
 
-    void navigator.locks.request(SYNC_LOCK, async () => {
+    const sendStored = async () => {
       const stored = readLocalFavoriteIds();
       const ids = normalizeLocalFavoriteIds(stored);
       if (ids.length === 0) {
@@ -67,7 +67,13 @@ export function useSyncLocalFavoritesOnAuth() {
         );
         // keep local favorites for a future retry
       }
-    });
+    };
+
+    if (navigator.locks) {
+      void navigator.locks.request(SYNC_LOCK, sendStored);
+    } else {
+      void sendStored();
+    }
   }, [
     appConfig.tenantId,
     localFavoriteIds,
