@@ -1,7 +1,12 @@
 import type { Page } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
-import { getCurrentTenant, type PointPick } from './fixtures/tenants';
+import {
+  getCurrentTenant,
+  getRequiredOrganizationFixture,
+  isOrganizationSearchEnabledForCurrentTenant,
+  type PointPick,
+} from './fixtures/tenants';
 import {
   expect,
   getSearchMap,
@@ -11,6 +16,7 @@ import {
   waitForSearchResultsSettled,
 } from './helpers';
 import {
+  AUTOCOMPLETE_TIMEOUT_MS,
   KEYBOARD_UI_STABILITY_MS,
   SEARCH_NAV_TIMEOUT_MS,
   UI_SHELL_TIMEOUT_MS,
@@ -367,3 +373,133 @@ for (const viewport of [
     });
   });
 }
+
+// A person who narrowed the results expects a new place to change the place only (ISS-3372).
+test.describe('v2 a new place keeps the picked choices', () => {
+  test.skip(!areas?.city, 'needs WA-style area fixtures');
+
+  const CHOICES = {
+    sort: 'name',
+    'filters[disabilities_&_health_conditions][0]': 'no such condition',
+  };
+  const PHONE_USER_AGENT =
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
+
+  function choicesUrl(extra: Record<string, string> = {}): string {
+    const url = new URL(searchUrl());
+    for (const [key, value] of Object.entries({ ...CHOICES, ...extra })) {
+      url.searchParams.set(key, value);
+    }
+    return url.href;
+  }
+
+  const expectChoicesKept = (page: Page) => {
+    for (const [key, value] of Object.entries(CHOICES)) {
+      expect(param(page, key), key).toBe(value);
+    }
+  };
+
+  async function open(page: Page, url: string) {
+    await page.goto(url, { waitUntil: 'domcontentloaded' });
+    await waitForSearchResultsSettled(page);
+    test.skip(
+      !(await page.getByTestId('search-inline-input').isVisible()),
+      'tenant has no v2 search',
+    );
+  }
+
+  test('a new place in the box keeps the organization, filters and sort', async ({
+    page,
+  }) => {
+    test.skip(
+      !isOrganizationSearchEnabledForCurrentTenant(),
+      'tenant has no organization search',
+    );
+    const organization = getRequiredOrganizationFixture();
+    await open(
+      page,
+      choicesUrl({
+        query: organization.name,
+        organization_id: organization.id,
+      }),
+    );
+
+    await pick(page, areas!.city!);
+    expect(param(page, 'organization_id')).toBe(organization.id);
+    expect(param(page, 'query')).toBe(organization.name);
+    expectChoicesKept(page);
+  });
+
+  test('new words with a new place start a new search', async ({ page }) => {
+    await open(page, choicesUrl());
+    await openLocationBox(page);
+    await page.getByTestId('search-inline-input').fill('housing');
+    await pick(page, areas!.city!);
+    await expect
+      .poll(() => param(page, 'query'), { timeout: SEARCH_NAV_TIMEOUT_MS })
+      .toBe('housing');
+    expect(param(page, 'sort')).toBeNull();
+  });
+
+  test('an organization picked before the place is still picked after it', async ({
+    page,
+  }) => {
+    test.skip(!isLocationRequired(), 'tenant does not require a location');
+    test.skip(
+      !isOrganizationSearchEnabledForCurrentTenant(),
+      'tenant has no organization search',
+    );
+    const organization = getRequiredOrganizationFixture();
+    const url = new URL(searchUrl());
+    url.search = new URLSearchParams({ query: tenant.broadQuery }).toString();
+    await page.goto(url.href, { waitUntil: 'domcontentloaded' });
+    const input = page.getByTestId('search-inline-input');
+    await expect(input).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
+    await page.waitForTimeout(KEYBOARD_UI_STABILITY_MS);
+    await input.click();
+    await input.fill(organization.name);
+    await page
+      .getByTestId('search-need-suggestions')
+      .getByRole('option', { name: organization.name })
+      .first()
+      .click({ timeout: AUTOCOMPLETE_TIMEOUT_MS });
+
+    const { typed, suggestion } = areas!.city!;
+    await expect(field(page)).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
+    await field(page).pressSequentially(typed, { delay: 100 });
+    await page.getByRole('option', { name: suggestion, exact: true }).click();
+    await expect
+      .poll(() => param(page, 'organization_id'), {
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      })
+      .toBe(organization.id);
+    expect(param(page, 'location')).toBe(suggestion);
+  });
+
+  test.describe('on the phone map', () => {
+    test.use({
+      viewport: { width: 390, height: 844 },
+      userAgent: PHONE_USER_AGENT,
+      isMobile: true,
+      hasTouch: true,
+      permissions: ['geolocation'],
+      geolocation: { latitude: 47.0379, longitude: -122.9007 },
+    });
+
+    test('Use my location keeps the filters and sort', async ({ page }) => {
+      await open(page, choicesUrl());
+      const toggle = page.getByTestId('results-view-toggle');
+      await expect(async () => {
+        await toggle.getByRole('button', { name: 'Map' }).click();
+        await expect(page.getByTestId('map-search-bar')).toBeVisible({
+          timeout: KEYBOARD_UI_STABILITY_MS,
+        });
+      }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      await page.getByRole('button', { name: /use my location/i }).tap();
+      await expect
+        .poll(() => param(page, 'coords'), { timeout: SEARCH_NAV_TIMEOUT_MS })
+        .not.toBe(START.coords);
+      expectChoicesKept(page);
+    });
+  });
+});
