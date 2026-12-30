@@ -51,6 +51,9 @@ import { SEARCH_CONTAINER_ID } from '@/app/(app)/shared/lib/constants';
 const SIDEWAYS_LIST =
   'lg:max-xl:pt-[calc(0.625rem+var(--header-shrink,0px))] lg:max-xl:[overflow-anchor:none]';
 
+const ROOM_FOR_JUMP_TO_TOP =
+  'md:has-[[data-testid=jump-to-top]]:[--jump-to-top-room:3.5rem]';
+
 const SEARCH_RESULTS_HEADING_ID = 'search-results-heading';
 const PENDING_FOCUS_TARGET_STORAGE_KEY = 'pending-search-focus-target';
 
@@ -279,7 +282,7 @@ export function ResultsSection({
       aria-labelledby={SEARCH_RESULTS_HEADING_ID}
       className={cn(
         'bg-muted/40 relative flex w-full flex-col gap-3 overflow-y-auto p-2.5 lg:max-w-100 xl:max-w-137.5 print:bg-transparent',
-        v2 && SIDEWAYS_LIST,
+        v2 && cn(SIDEWAYS_LIST, ROOM_FOR_JUMP_TO_TOP),
         v2 &&
           'md:max-lg:overflow-visible lg:scroll-visible lg:h-full lg:min-h-0 lg:overscroll-contain',
         className,
