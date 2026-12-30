@@ -8,6 +8,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import en from '../public/locales/en/page-500.json';
 
+const errorPage: string = '../src/app/(app)/[locale]/error';
+
 const stubs: Record<string, string> = {
   'next/font/google': 'export const Open_Sans=()=>({className:""})',
   'next/image': 'export default ()=>null',
@@ -27,8 +29,7 @@ registerHooks({
 });
 
 test('the error page draws its text before any translation has loaded', async () => {
-  const { default: InternalServerError } =
-    await import('../src/app/(app)/[locale]/error');
+  const { default: InternalServerError } = await import(errorPage);
   const { appConfigContext } =
     await import('../src/app/(app)/shared/context/app-config-context');
   const appConfig = { i18n: { defaultLocale: 'en' } } as never;
