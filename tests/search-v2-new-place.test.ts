@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { isSearchOf } from '@/app/(app)/features/search/utils/v2-query-text';
 import { withNewPlace } from '@/app/(app)/features/search/v2/landing';
 
 const current = new URLSearchParams(
@@ -32,4 +33,15 @@ test('a new place drops the parts of the old place that it lacks', () => {
   for (const key of ['coords', 'distance', 'region', 'radius_match']) {
     assert.equal(next.has(key), false, key);
   }
+});
+
+test('a topic page is the search of its code and of its name', () => {
+  const topic = new URLSearchParams(
+    'query=BD-1800&query_type=taxonomy&query_label=Food',
+  );
+
+  assert.equal(isSearchOf(topic, 'BD-1800'), true);
+  assert.equal(isSearchOf(topic, 'Food'), true);
+  assert.equal(isSearchOf(topic, 'Housing'), false);
+  assert.equal(isSearchOf(new URLSearchParams('taxonomy=BD-1800'), ''), true);
 });

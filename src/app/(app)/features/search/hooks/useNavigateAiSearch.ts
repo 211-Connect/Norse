@@ -10,7 +10,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback } from 'react';
 import { withPrintableDirectoryContext } from '@/app/(app)/shared/utils/printableDirectorySearchContext';
 import { isResultsPath, toLandingUrl, withNewPlace } from '../v2/landing';
-import { v2QueryText } from '../utils/v2-query-text';
+import { isSearchOf } from '../utils/v2-query-text';
 import { withKeptAnswers } from '../v2/v2-contract';
 import { useTrackV2Search } from '../v2/use-track-v2-search';
 import { buildSearchUrl } from '../utils/buildSearchUrl';
@@ -63,9 +63,7 @@ export const useNavigateAiSearch = ({
       const query = (search.query || search.searchTerm || '').trim();
       const pageParams = searchParams ?? new URLSearchParams();
       const samePageSearch =
-        placeOnly &&
-        isResultsPath(pathname) &&
-        query === v2QueryText(pageParams);
+        placeOnly && isResultsPath(pathname) && isSearchOf(pageParams, query);
       if (!query && !allowEmpty && !samePageSearch) {
         return false;
       }

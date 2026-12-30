@@ -426,6 +426,23 @@ test.describe('v2 a new place keeps the picked choices', () => {
     expectChoicesKept(page);
   });
 
+  test('a new place on a topic page keeps the topic, filters and sort', async ({
+    page,
+  }) => {
+    const topic = {
+      query: 'BD-1800.2000',
+      query_type: 'taxonomy',
+      query_label: 'Food Pantries',
+    };
+    await open(page, choicesUrl(topic));
+
+    await pick(page, areas!.city!);
+    for (const [key, value] of Object.entries(topic)) {
+      expect(param(page, key), key).toBe(value);
+    }
+    expectChoicesKept(page);
+  });
+
   test.describe('on the phone map', () => {
     test.use({
       viewport: { width: 390, height: 844 },
