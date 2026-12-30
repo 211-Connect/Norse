@@ -554,7 +554,7 @@ async function expectCollapsed(page: Page) {
 }
 
 async function resultsPointBelowSuggestions(page: Page) {
-  const list = (await suggestionList(page).boundingBox())!;
+  const list = await settledBox(suggestionList(page));
   const listBottom = list.y + list.height + 8;
   for (const card of await visibleCards(page).all()) {
     const box = (await card.boundingBox())!;
@@ -565,38 +565,35 @@ async function resultsPointBelowSuggestions(page: Page) {
   throw new Error('no result card reaches below the suggestion list');
 }
 
-async function recordPanelOpacity(page: Page, run: () => Promise<void>) {
+type Fade = { from: number; to: number };
+
+async function recordPanelFades(page: Page) {
   await page.evaluate(() => {
-    const frames: Array<number | null> = [];
-    (window as any).__panelFrames = frames;
-    (window as any).__panelRecording = true;
-    const effectiveOpacity = () => {
-      let node = document.querySelector(
+    const fades: Fade[] = [];
+    (window as any).__panelFades = fades;
+    const record = () => {
+      const list = document.querySelector(
         '[data-testid="search-need-suggestions"] [role="listbox"]',
       );
-      if (!node) return null;
-      let opacity = 1;
-      for (; node; node = node.parentElement) {
-        opacity *= Number(getComputedStyle(node).opacity);
+      for (let node = list; node; node = node.parentElement) {
+        for (const { effect } of node.getAnimations()) {
+          const frames = (effect as KeyframeEffect).getKeyframes();
+          const opacities = frames.map((frame) => Number(frame.opacity));
+          const lasts = Number(effect!.getComputedTiming().duration) > 0;
+          if (lasts && !opacities.some(Number.isNaN)) {
+            fades.push({ from: opacities[0], to: opacities.at(-1)! });
+          }
+        }
       }
-      return opacity;
     };
-    const tick = () => {
-      frames.push(effectiveOpacity());
-      if ((window as any).__panelRecording) requestAnimationFrame(tick);
-    };
-    tick();
+    new MutationObserver(record).observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributeFilter: ['data-state'],
+    });
   });
-  await run();
-  await page.waitForTimeout(ANIMATION_WINDOW_MS);
-  return page.evaluate(() => {
-    (window as any).__panelRecording = false;
-    return (window as any).__panelFrames as Array<number | null>;
-  });
+  return () => page.evaluate(() => (window as any).__panelFades as Fade[]);
 }
-
-const inBetween = (frames: Array<number | null>) =>
-  frames.filter((value) => value !== null && value > 0.02 && value < 0.98);
 
 const OUTSIDE_ACTIONS: Array<{
   name: string;
@@ -701,12 +698,13 @@ for (const viewport of [DESKTOP, PHONE]) {
 
     test('the suggestion list fades in when it opens', async ({ page }) => {
       await openResults(page);
+      const fades = await recordPanelFades(page);
       await searchInput(page).click();
-      const frames = await recordPanelOpacity(page, () =>
-        searchInput(page).fill(tenant.broadQuery.slice(0, 2)),
-      );
-      expect(inBetween(frames).length).toBeGreaterThan(0);
-      expect(frames.at(-1)).toBeGreaterThan(0.98);
+      await searchInput(page).fill(tenant.broadQuery.slice(0, 2));
+      await expect(suggestionList(page)).toBeVisible({
+        timeout: AUTOCOMPLETE_TIMEOUT_MS,
+      });
+      await expect.poll(fades).toContainEqual({ from: 0, to: 1 });
     });
 
     test('the suggestion list fades out when it closes', async ({ page }) => {
@@ -715,11 +713,10 @@ for (const viewport of [DESKTOP, PHONE]) {
       const scrollResults = OUTSIDE_ACTIONS.find((action) =>
         action.name.includes('results list'),
       )!;
-      const frames = await recordPanelOpacity(page, () =>
-        scrollResults.act(page),
-      );
-      expect(inBetween(frames).length).toBeGreaterThan(0);
-      expect(frames.at(-1)).toBeNull();
+      const fades = await recordPanelFades(page);
+      await scrollResults.act(page);
+      await expect.poll(fades).toContainEqual({ from: 1, to: 0 });
+      await expect(suggestionList(page)).toHaveCount(0);
     });
   });
 }
