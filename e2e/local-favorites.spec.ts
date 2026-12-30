@@ -312,3 +312,29 @@ test.describe('Favorites Feature (Anonymous Local List)', () => {
     }
   });
 });
+
+for (const width of [390, 1280]) {
+  test.describe(`Saved heart at ${width}px`, () => {
+    test.use({ viewport: { width, height: 900 } });
+
+    test('says that the resource is saved', async ({ page }) => {
+      await goHome(page);
+      await resetLocalFavoritesStorage(page);
+      await searchAndGetFirstResult(page, {
+        query: 'food',
+        query_label: 'food',
+        query_type: 'text',
+      });
+      const heart = page.getByTestId('favorite-btn').first();
+      await expect(heart).toHaveAccessibleName(/^Favorite /);
+      await expect(heart).not.toHaveAttribute('aria-pressed');
+
+      await heart.click();
+      await expect(heart).toHaveAccessibleName(/^Remove from list /);
+      await expect(heart).not.toHaveAttribute('aria-pressed');
+
+      await heart.click();
+      await expect(heart).toHaveAccessibleName(/^Favorite /);
+    });
+  });
+}
