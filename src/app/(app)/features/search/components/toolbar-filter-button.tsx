@@ -5,12 +5,11 @@ import { Filter } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/app/(app)/shared/components/ui/button';
-import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import { TAP_AREA_CLASS } from '@/app/(app)/shared/lib/tap-area';
 import { cn } from '@/app/(app)/shared/lib/utils';
 import { filtersOpenAtom } from '@/app/(app)/shared/store/results';
 
-import { useSearchResults } from '../context/search-results-context';
+import { useHasFilterColumn } from './filter/filter-column-v2';
 import { useFilterActions } from './filter/use-filter-actions';
 
 export function ToolbarFilterButton({
@@ -22,13 +21,11 @@ export function ToolbarFilterButton({
 }) {
   const { t } = useTranslation();
   const { t: tSearch } = useTranslation('page-search');
-  const appConfig = useAppConfig();
-  const { filters } = useSearchResults();
   const { activeFilters } = useFilterActions();
   const [, setFiltersOpen] = useAtom(filtersOpenAtom);
-  const hasFilterControls =
-    Object.keys(filters).length > 0 || appConfig.featureFlags.showAgeFilter;
-  if (!hasFilterControls && !labelled) return null;
+  const hasFilterControls = useHasFilterColumn();
+  const sheetHoldsSort = labelled && !filterOnly;
+  if (!hasFilterControls && !sheetHoldsSort) return null;
   const activeCount = Object.values(activeFilters).flat().length;
   return (
     <Button
