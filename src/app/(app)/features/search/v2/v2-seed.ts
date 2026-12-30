@@ -1,3 +1,4 @@
+import { CALL_KEYS, TEXT_KEYS } from './search-params-table';
 import type { V2Response } from './v2-contract';
 import { totalOf, v2FilterPairs, withoutNX } from './v2-contract';
 import { v2ParamValue } from './v2-request';
@@ -83,40 +84,6 @@ export const seedMatches = (
   Boolean(seed) &&
   seed!.tenantId === tenantId &&
   seed!.callString === callString;
-
-const CALL_KEYS = [
-  'query',
-  'needs',
-  'not_needed',
-  'unanswered',
-  'passed_needs',
-  'urgency',
-  'crisis',
-  'clarify',
-  'taxonomy',
-  'location',
-  'coords',
-  'distance',
-  'town',
-  'autocorrect',
-  'page',
-  'sort',
-  'relevance_cutoff',
-] as const;
-
-const TEXT_KEYS: readonly string[] = [
-  'query',
-  'needs',
-  'not_needed',
-  'unanswered',
-  'passed_needs',
-  'urgency',
-  'crisis',
-  'clarify',
-  'town',
-  'autocorrect',
-  'relevance_cutoff',
-];
 
 export function v2CallString(
   params: Pick<URLSearchParams, 'get' | 'entries'>,
