@@ -68,6 +68,13 @@ test('a press on the arrow is held and does not send the form', () => {
   assert.deepEqual(page.take(), { typed: 'rent help', submit: true });
 });
 
+test('a press on the arrow leaves the focus in the box', () => {
+  const page = load();
+  const arrow = { matches: () => false, closest: () => ({}) };
+  assert.equal(page.fire('mousedown', { target: arrow }), true);
+  assert.equal(page.fire('mousedown', {}), false);
+});
+
 test('another box keeps its Enter', () => {
   const page = load();
   const other = { value: 'x', matches: () => false, closest: () => null };
