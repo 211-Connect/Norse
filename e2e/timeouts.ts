@@ -215,6 +215,85 @@ export const SESSION_EXPIRY_MAX_WAIT_MS = parseEnvMs(
 );
 
 /**
+ * Longest wait for an Analytics V2 browser event to leave the page: the page
+ * queue sends a batch 5 s after its first event (`FLUSH_INTERVAL_MS` in
+ * browser-events.ts), plus the request.
+ *
+ * @see E2E_BROWSER_EVENT_TIMEOUT_MS
+ */
+export const BROWSER_EVENT_TIMEOUT_MS = parseEnvMs(
+  process.env.E2E_BROWSER_EVENT_TIMEOUT_MS,
+  15_000,
+);
+
+/**
+ * Longest wait for an event that skips the page queue and leaves at once
+ * (`sendBeacon` on safe exit). Must stay under the queue's 5 s, or the check
+ * could not tell the two apart.
+ *
+ * @see E2E_BROWSER_EVENT_AT_ONCE_TIMEOUT_MS
+ */
+export const BROWSER_EVENT_AT_ONCE_TIMEOUT_MS = parseEnvMs(
+  process.env.E2E_BROWSER_EVENT_AT_ONCE_TIMEOUT_MS,
+  3_000,
+);
+
+/**
+ * Not a failure cap: how long to watch, after the expected browser event was
+ * sent, that the same action does not send it again.
+ *
+ * @see E2E_BROWSER_EVENT_REPEAT_WAIT_MS
+ */
+export const BROWSER_EVENT_REPEAT_WAIT_MS = parseEnvMs(
+  process.env.E2E_BROWSER_EVENT_REPEAT_WAIT_MS,
+  500,
+);
+
+/**
+ * Not a failure cap: how long to watch that a page sends no browser event at
+ * all. Must be longer than the page queue's 5 s.
+ *
+ * @see E2E_NO_BROWSER_EVENT_WAIT_MS
+ */
+export const NO_BROWSER_EVENT_WAIT_MS = parseEnvMs(
+  process.env.E2E_NO_BROWSER_EVENT_WAIT_MS,
+  7_000,
+);
+
+/**
+ * Longest wait for the analytics writer to store a queued event in the
+ * analytics DB.
+ *
+ * @see E2E_STORED_EVENT_TIMEOUT_MS
+ */
+export const STORED_EVENT_TIMEOUT_MS = parseEnvMs(
+  process.env.E2E_STORED_EVENT_TIMEOUT_MS,
+  30_000,
+);
+
+/**
+ * Not a failure cap: how long to watch, after the expected rows are stored,
+ * that the same action is not stored again.
+ *
+ * @see E2E_STORED_EVENT_REPEAT_WAIT_MS
+ */
+export const STORED_EVENT_REPEAT_WAIT_MS = parseEnvMs(
+  process.env.E2E_STORED_EVENT_REPEAT_WAIT_MS,
+  3_000,
+);
+
+/**
+ * How long an optional, config- or CMS-driven control may take to render
+ * after the page shell before a test treats it as absent.
+ *
+ * @see E2E_OPTIONAL_CONTROL_TIMEOUT_MS
+ */
+export const OPTIONAL_CONTROL_TIMEOUT_MS = parseEnvMs(
+  process.env.E2E_OPTIONAL_CONTROL_TIMEOUT_MS,
+  5_000,
+);
+
+/**
  * Playwright per-test ceiling only: must exceed (number of steps × per-action
  * timeouts) in the longest test. Per-step waits use SEARCH_NAV / PAGE_LOAD /
  * UI_SHELL, not this value.

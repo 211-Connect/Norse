@@ -144,6 +144,7 @@ export function NewHomeContent() {
                         target={urlTarget}
                         className="flex flex-col items-center gap-[10px] px-4 py-[10px] [&>p]:hover:underline"
                         key={`${type}-${index}`}
+                        data-testid={type ? 'home-callout-link' : undefined}
                         onClick={() => {
                           trackEvent(
                             AnalyticsEvent.CalloutClick,
