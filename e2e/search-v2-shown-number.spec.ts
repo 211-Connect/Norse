@@ -60,6 +60,7 @@ for (const width of [390, 1280]) {
       const total = await matchesCount(page);
       await loadEveryCard(page);
       await expectOneCardPerCountedService(page, total);
+      expect(await matchesCount(page), 'the number stays').toBe(total);
     });
   }
 }
