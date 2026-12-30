@@ -1,15 +1,16 @@
 import { ResourceDirectory } from '@/payload/payload-types';
-import { DEFAULT_RADIUS_MATCH, DEFAULT_UNLOCATED } from '@/types/areaSearch';
+import {
+  DEFAULT_RADIUS,
+  DEFAULT_RADIUS_MATCH,
+  DEFAULT_UNLOCATED,
+} from '@/types/areaSearch';
 
-export function searchSettingsFrom<
-  Unset extends number | undefined = undefined,
->(
+export function searchSettingsFrom(
   settings: ResourceDirectory['search']['searchSettings'] | undefined,
-  { unsetRadius }: { unsetRadius?: Unset } = {},
 ) {
   return {
     radiusOptions: settings?.radiusSelectValues ?? [],
-    defaultRadius: settings?.defaultRadius ?? (unsetRadius as Unset),
+    defaultRadius: settings?.defaultRadius ?? DEFAULT_RADIUS,
     searchEngine: settings?.searchEngine ?? 'classic',
     resultsLimit: settings?.resultsLimit ?? 25,
     pinnedResourcesMode: settings?.pinnedResourcesMode ?? 'boost',

@@ -8,6 +8,7 @@ import { publicSiteUrl } from './dev-access';
 import { e2eBypassToken, E2E_BYPASS_HEADER } from './e2e-bypass';
 
 const FEATURE_FLAGS_ENV = 'E2E_SITE_FEATURE_FLAGS';
+const DEFAULT_RADIUS_ENV = 'E2E_SITE_DEFAULT_RADIUS';
 const QUERY_PLACEHOLDER_ENV = 'E2E_SITE_QUERY_PLACEHOLDER';
 const NOINDEX_ENV = 'E2E_SITE_NOINDEX';
 const CARD_COMPONENTS_ENV = 'E2E_SITE_CARD_COMPONENTS';
@@ -44,6 +45,11 @@ export function parseCardComponents(html: string): string[] | null {
     rest.slice(0, end.index + end[0].length),
   );
   return items.map((item) => item.componentId);
+}
+
+export function parseDefaultRadius(html: string): number {
+  const configured = /"defaultRadius":(\d+)/.exec(readFlight(html))?.[1];
+  return configured === undefined ? 10 : Number(configured);
 }
 
 export function parseQueryPlaceholder(html: string): string {
@@ -87,6 +93,7 @@ export async function loadSiteConfig(): Promise<void> {
   const html = await fetchHomePage();
   process.env[FEATURE_FLAGS_ENV] = JSON.stringify(parseFeatureFlags(html));
   process.env[QUERY_PLACEHOLDER_ENV] = parseQueryPlaceholder(html);
+  process.env[DEFAULT_RADIUS_ENV] = String(parseDefaultRadius(html));
   process.env[NOINDEX_ENV] = JSON.stringify(parseNoindex(html));
   process.env[CARD_COMPONENTS_ENV] = JSON.stringify(parseCardComponents(html));
   process.env[TOOLTIP_BADGE_ENV] = JSON.stringify(parseTooltipBadge(html));
@@ -101,6 +108,10 @@ function readLoadedConfig(name: string): string {
 export function isLocationRequired(): boolean {
   const flags: FeatureFlags = JSON.parse(readLoadedConfig(FEATURE_FLAGS_ENV));
   return flags.requireUserLocation === true;
+}
+
+export function siteDefaultRadius(): number {
+  return Number(readLoadedConfig(DEFAULT_RADIUS_ENV));
 }
 
 export function siteQueryPlaceholder(): string {

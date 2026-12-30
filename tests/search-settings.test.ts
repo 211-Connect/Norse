@@ -107,16 +107,25 @@ describe('search settings of the site and the widget', () => {
     assert.equal(widget.resultsLimit, site.resultsLimit);
   });
 
-  test('differ only in the unset radius', async () => {
+  test('both start at 10 miles when the directory sets no radius', async () => {
     searchSettings = {};
     const widget = await widgetConfig();
     const site = await siteSearch();
 
     assert.equal(widget.defaultRadius, 10);
-    assert.equal(site.defaultRadius, undefined);
+    assert.equal(site.defaultRadius, 10);
     assert.deepEqual(widget.radiusSelectValues, []);
     assert.equal(widget.searchEngine, site.searchEngine);
     assert.equal(widget.resultsLimit, site.resultsLimit);
+  });
+
+  test('both keep any distance when the directory sets 0', async () => {
+    searchSettings = { defaultRadius: 0 };
+    const widget = await widgetConfig();
+    const site = await siteSearch();
+
+    assert.equal(widget.defaultRadius, 0);
+    assert.equal(site.defaultRadius, 0);
   });
 });
 
