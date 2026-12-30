@@ -9,7 +9,8 @@ import { persistSearchDistancePreference } from '@/app/(app)/shared/lib/search-d
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback } from 'react';
 import { withPrintableDirectoryContext } from '@/app/(app)/shared/utils/printableDirectorySearchContext';
-import { isResultsPath, toLandingUrl } from '../v2/landing';
+import { isResultsPath, toLandingUrl, withNewPlace } from '../v2/landing';
+import { v2QueryText } from '../utils/v2-query-text';
 import { withKeptAnswers } from '../v2/v2-contract';
 import { useTrackV2Search } from '../v2/use-track-v2-search';
 import { buildSearchUrl } from '../utils/buildSearchUrl';
@@ -48,6 +49,7 @@ export const useNavigateAiSearch = ({
       extraParams,
       landing,
       allowEmpty,
+      placeOnly,
       locationPayload,
     }: {
       scenario?: AiClassificationScenario;
@@ -55,10 +57,16 @@ export const useNavigateAiSearch = ({
       extraParams?: Record<string, string>;
       landing?: boolean;
       allowEmpty?: boolean;
+      placeOnly?: boolean;
       locationPayload: Promise<SearchLocationPayload>;
     }) => {
       const query = (search.query || search.searchTerm || '').trim();
-      if (!query && !allowEmpty) {
+      const pageParams = searchParams ?? new URLSearchParams();
+      const samePageSearch =
+        placeOnly &&
+        isResultsPath(pathname) &&
+        query === v2QueryText(pageParams);
+      if (!query && !allowEmpty && !samePageSearch) {
         return false;
       }
 
@@ -86,10 +94,12 @@ export const useNavigateAiSearch = ({
       const withExtra = extra
         ? `${built}${built.includes('?') ? '&' : '?'}${extra}`
         : built;
-      const url =
-        landing && !isResultsPath(pathname)
-          ? toLandingUrl(withExtra)
-          : withExtra;
+      let url = withExtra;
+      if (samePageSearch) {
+        url = `${pathname}?${withNewPlace(pageParams, built)}`;
+      } else if (landing && !isResultsPath(pathname)) {
+        url = toLandingUrl(withExtra);
+      }
 
       if (!search.searchRegion) persistSearchDistancePreference(distance);
       startTransition(() => {
