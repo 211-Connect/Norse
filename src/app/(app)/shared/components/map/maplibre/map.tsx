@@ -397,7 +397,7 @@ export function Map({
       maxWidth: 'none',
       className: hoverCardRef.current
         ? 'pin-card-popup pin-card-popup-hover'
-        : 'pin-card-popup',
+        : 'pin-card-popup pin-card-popup-result',
       padding: measureControlPadding(mapContainer.current),
     })
       .setLngLat(coordinates)
@@ -474,7 +474,8 @@ export function Map({
   const [fittedArea, setFittedArea] = useState<ServiceAreaGeoJSON | null>(null);
   const isAreaVeilShown =
     awaitSearchArea || Boolean(searchArea && fittedArea !== searchArea);
-  const isVeilShown = isAreaVeilShown || isHidden || isRefreshing;
+  const isVeilShown =
+    isAreaVeilShown || isHidden || isRefreshing || !isMapLoaded;
 
   const locationBubble = useLocationBubble(
     mapLibreMap,

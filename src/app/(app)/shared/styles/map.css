@@ -64,7 +64,7 @@
 }
 
 @media (48rem <= width < 64rem) {
-  .phone-map .maplibregl-popup.pin-card-popup {
+  .phone-map .maplibregl-popup.pin-card-popup-result {
     top: auto;
     bottom: calc(max(0.5rem, env(safe-area-inset-bottom)) + 3.25rem);
     right: 0;
@@ -72,11 +72,11 @@
     transform: none !important;
   }
 
-  .phone-map .pin-card-popup .maplibregl-popup-content {
+  .phone-map .pin-card-popup-result .maplibregl-popup-content {
     flex: 1;
   }
 
-  .phone-map .pin-card-popup .maplibregl-popup-content > div > div {
+  .phone-map .pin-card-popup-result .maplibregl-popup-content > div > div {
     width: 100%;
   }
 }
