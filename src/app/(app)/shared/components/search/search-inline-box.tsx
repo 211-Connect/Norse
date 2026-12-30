@@ -389,6 +389,7 @@ export function SearchInlineBox({
     const pick = pickAwaitingPlace.current;
     if (pick) {
       pickAwaitingPlace.current = null;
+      void track({ query, eventType: 'hybrid' });
       toResults({
         ...pick,
         ...locationChanges(searchLocation, searchCoordinates, searchRegion),
