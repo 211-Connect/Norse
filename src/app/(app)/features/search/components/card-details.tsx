@@ -27,6 +27,7 @@ import {
 
 import { detailsIdOf } from '../hooks/useCardOpen';
 import { useCloseOnClickAway } from '../hooks/useCloseOnClickAway';
+import { closedContactOf } from '../utils/closed-contact';
 import { AddressComponent } from './search-card-components/address';
 import { ApplicationProcessComponent } from './search-card-components/application-process';
 import { CardOpenButton } from './search-card-components/card-open-button';
@@ -97,14 +98,51 @@ function PhoneRow({ result }: { result: ResultType }) {
   );
 }
 
+function WebsiteRow({ result }: { result: ResultType }) {
+  const { t } = useTranslation('common');
+  const { click: trackListingClick } = useListingAnalytics();
+  const resourceId = String(result.id);
+
+  if (!result.website) return null;
+
+  return (
+    <ContactRow
+      id="website"
+      icon={Globe}
+      label={t('call_to_action.view_website')}
+    >
+      <ReferralButton
+        asChild
+        variant="link"
+        className={CONTACT_LINK}
+        referralType="website_referral"
+        resourceId={result.id}
+        resourceData={result}
+        onClick={() => {
+          trackEvent(
+            AnalyticsEvent.WebsiteClick,
+            AnalyticsTools.UmamiAndMatomo,
+            { resourceId },
+          );
+          trackListingClick('website_click', resourceId);
+        }}
+      >
+        <a href={result.website} target="_blank" rel="noopener noreferrer">
+          {result.website}
+        </a>
+      </ReferralButton>
+    </ContactRow>
+  );
+}
+
 function ContactRows({
   result,
   distance,
-  phoneShown,
+  closedContact,
 }: {
   result: ResultType;
   distance?: string;
-  phoneShown: boolean;
+  closedContact: ReturnType<typeof closedContactOf>;
 }) {
   const { t } = useTranslation('common');
   const { click: trackListingClick } = useListingAnalytics();
@@ -135,35 +173,8 @@ function ContactRows({
       ) : (
         <AddressComponent result={result} distance={distance} />
       )}
-      {!phoneShown && <PhoneRow result={result} />}
-      {result.website && (
-        <ContactRow
-          id="website"
-          icon={Globe}
-          label={t('call_to_action.view_website')}
-        >
-          <ReferralButton
-            asChild
-            variant="link"
-            className={CONTACT_LINK}
-            referralType="website_referral"
-            resourceId={result.id}
-            resourceData={result}
-            onClick={() => {
-              trackEvent(
-                AnalyticsEvent.WebsiteClick,
-                AnalyticsTools.UmamiAndMatomo,
-                { resourceId },
-              );
-              trackListingClick('website_click', resourceId);
-            }}
-          >
-            <a href={result.website} target="_blank" rel="noopener noreferrer">
-              {result.website}
-            </a>
-          </ReferralButton>
-        </ContactRow>
-      )}
+      {closedContact !== 'phone' && <PhoneRow result={result} />}
+      {closedContact !== 'website' && <WebsiteRow result={result} />}
       {result.email && (
         <ContactRow
           id="email"
@@ -182,20 +193,22 @@ function ContactRows({
 export function CardDetails({
   result,
   distance,
-  phoneShown = false,
+  isCrisisCard = false,
 }: {
   result: ResultType;
   distance?: string;
-  phoneShown?: boolean;
+  isCrisisCard?: boolean;
 }) {
   const { t } = useTranslation('common');
   const appConfig = useAppConfig();
   const { isOpen, details } = useCloseOnClickAway(result._id);
   const linkRef = useRef<HTMLDivElement>(null);
+  const closedContact = closedContactOf(result, isCrisisCard);
 
   return (
     <>
-      {phoneShown && <PhoneRow result={result} />}
+      {closedContact === 'phone' && <PhoneRow result={result} />}
+      {closedContact === 'website' && <WebsiteRow result={result} />}
       <div
         data-component-id="actionButtons"
         className="flex flex-col gap-2 print:hidden"
@@ -239,7 +252,7 @@ export function CardDetails({
         <ContactRows
           result={result}
           distance={distance}
-          phoneShown={phoneShown}
+          closedContact={closedContact}
         />
         {isOpen && <ApplicationProcessComponent result={result} />}
         <div data-component-id="categories">
