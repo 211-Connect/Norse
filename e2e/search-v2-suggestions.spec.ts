@@ -580,13 +580,16 @@ async function expectCollapsed(page: Page) {
     .toBeLessThan(COLLAPSED_BOX_MAX_PX);
 }
 
-async function firstCardBelowSuggestions(page: Page) {
+async function resultsPointBelowSuggestions(page: Page) {
   const list = (await suggestionList(page).boundingBox())!;
+  const listBottom = list.y + list.height + 8;
   for (const card of await visibleCards(page).all()) {
     const box = (await card.boundingBox())!;
-    if (box.y > list.y + list.height + 8) return box;
+    if (box.y + box.height > listBottom + 8) {
+      return { x: box.x + 4, y: Math.max(box.y, listBottom) + 4 };
+    }
   }
-  throw new Error('no result card below the suggestion list');
+  throw new Error('no result card reaches below the suggestion list');
 }
 
 async function recordPanelOpacity(page: Page, run: () => Promise<void>) {
@@ -653,8 +656,8 @@ const OUTSIDE_ACTIONS: Array<{
     name: 'a scroll of the results list',
     map: false,
     act: async (page) => {
-      const box = await firstCardBelowSuggestions(page);
-      await page.mouse.move(box.x + 4, box.y + 4);
+      const { x, y } = await resultsPointBelowSuggestions(page);
+      await page.mouse.move(x, y);
       await page.mouse.wheel(0, 400);
     },
   },
@@ -662,8 +665,8 @@ const OUTSIDE_ACTIONS: Array<{
     name: 'a click on a result card',
     map: false,
     act: async (page) => {
-      const box = await firstCardBelowSuggestions(page);
-      await page.mouse.click(box.x + 4, box.y + 4);
+      const { x, y } = await resultsPointBelowSuggestions(page);
+      await page.mouse.click(x, y);
     },
   },
 ];

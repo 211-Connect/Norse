@@ -222,13 +222,13 @@ test('card actions stack in at most two readable rows on a phone', async ({
   await expect(async () => {
     expect(await actionLinks.count()).toBeGreaterThanOrEqual(3);
   }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
-  const boxes: { x: number; y: number; width: number; height: number }[] = [];
-  for (const link of await actionLinks.all()) {
-    await expect(link).toBeVisible();
-    const box = await link.boundingBox();
-    expect(box, 'an action link has no layout box').not.toBeNull();
-    boxes.push(box!);
-  }
+  for (const link of await actionLinks.all()) await expect(link).toBeVisible();
+  const boxes = await actionLinks.evaluateAll((links) =>
+    links.map((link) => {
+      const { x, y, width, height } = link.getBoundingClientRect();
+      return { x, y, width, height };
+    }),
+  );
   expect(
     new Set(boxes.map((box) => Math.round(box.y))).size,
   ).toBeLessThanOrEqual(2);
