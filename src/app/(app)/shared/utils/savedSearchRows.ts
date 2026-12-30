@@ -1,4 +1,5 @@
 import type { AppConfig } from '@/types/appConfig';
+import { normalizeIndexedCollection } from '@/utils/normalizeIndexedCollection';
 
 export type SavedSearchLabel =
   | 'topic'
@@ -19,7 +20,9 @@ export type SavedSearchRow = {
 };
 
 const joined = (value: unknown) =>
-  (Array.isArray(value) ? value : [value]).map(String).join(', ');
+  (typeof value === 'object' ? normalizeIndexedCollection(value) : [value])
+    .map(String)
+    .join(', ');
 
 /**
  * What a person reads for a stored search: names where the search holds one,
@@ -32,8 +35,8 @@ export function savedSearchRows(
 ): SavedSearchRow[] {
   const rows: SavedSearchRow[] = [];
   const add = (key: string, label: SavedSearchRow['label'], value: unknown) => {
-    if (value === undefined || value === null || value === '') return;
-    rows.push({ key, label, value: joined(value) });
+    const text = joined(value ?? '');
+    if (text) rows.push({ key, label, value: text });
   };
 
   const codes = params.query_type === 'taxonomy' ? params.query : undefined;
@@ -45,7 +48,8 @@ export function savedSearchRows(
     add('taxonomy', 'taxonomy', params.taxonomy);
   }
   if (params.organization_id) {
-    add('organization_id', 'organization_id', title || params.organization_id);
+    const name = !params.query || title === params.query ? title : undefined;
+    add('organization_id', 'organization_id', name ?? params.organization_id);
   }
   Object.entries((params.filters ?? {}) as Record<string, unknown>).forEach(
     ([facet, value]) => {

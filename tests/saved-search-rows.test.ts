@@ -46,6 +46,37 @@ test('a code or a point shows only when no name stands for it', () => {
   ]);
 });
 
+test('the title names the organization only when it names no other topic', () => {
+  const organization_id = 'org-1';
+  assert.deepEqual(
+    shown({ query: 'Food Bank', organization_id }, 'Food Bank'),
+    [
+      ['query', 'Food Bank'],
+      ['organization_id', 'Food Bank'],
+    ],
+  );
+  assert.deepEqual(
+    shown(
+      { query: 'BD-1800', query_type: 'taxonomy', organization_id },
+      'Food',
+    ),
+    [
+      ['topic', 'Food'],
+      ['organization_id', 'org-1'],
+    ],
+  );
+  assert.deepEqual(shown({ organization_id }, 'Food Bank'), [
+    ['organization_id', 'Food Bank'],
+  ]);
+});
+
+test('a filter shows every value, however long its list is', () => {
+  assert.deepEqual(
+    shown({ filters: { language: { 0: 'Spanish', 1: 'Thai' }, fees: [] } }),
+    [['Language', 'Spanish, Thai']],
+  );
+});
+
 test('showing a saved search leaves what is stored as it was', () => {
   const stored = toQuerySourceParams({
     query: 'rent',
