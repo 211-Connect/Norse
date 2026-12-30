@@ -55,9 +55,10 @@ export function SortSelect({
   const handleSortChange = (value: string) => {
     const href = sortHref(pathname, searchParams, value);
     markRefinement('refine', href);
+    const history = historyFromOverlay();
     start();
     startTransition(() => {
-      router[historyFromOverlay()](href);
+      router[history](href);
     });
   };
 

@@ -82,8 +82,9 @@ export function useSearchResultsNavigation() {
 
       markRefinement(refinementType, href);
       setIsPending(true);
+      const history = historyFromOverlay();
       start();
-      router[historyFromOverlay()](href);
+      router[history](href);
     },
     [
       router,

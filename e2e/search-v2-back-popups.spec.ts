@@ -82,6 +82,31 @@ for (const viewport of [
       await expect(page).toHaveURL(home, { timeout: SEARCH_NAV_TIMEOUT_MS });
     });
 
+    // A person who picks in the sheet on a slow line sees that the results are loading.
+    test('the loading bar runs while a pick from the sheet loads', async ({
+      page,
+    }) => {
+      test.skip(viewport.width >= 768, 'the sheet has Sort below 768px only');
+      await openResultsAfterHome(page);
+      const sheet = await openSheet(page);
+      let release = () => {};
+      const held = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await page.route(
+        (url) => url.searchParams.has('sort'),
+        async (route) => {
+          await held;
+          await route.continue();
+        },
+      );
+      await sheet.getByRole('combobox', { name: /sort by/i }).click();
+      await page.getByRole('option', { name: /nearest/i }).click();
+      await page.waitForTimeout(1500);
+      await expect(page.locator('#nprogress')).toBeAttached();
+      release();
+    });
+
     for (const leave of ['Back', 'its close key'] as const) {
       test(`a picked sort stays when the sheet closes with ${leave}`, async ({
         page,
