@@ -37,6 +37,7 @@ export async function revalidateCache({
         // Read only by app builds before the key moved into `tenant:<id>`;
         // remove once no such build runs.
         await cacheService.del(`tenant_api_key:${doc.id}`);
+        await cacheService.delPattern(`search_config:${doc.id}:*`);
       }
     } catch (error) {
       log.error({ err: error }, 'Error invalidating tenant cache');
