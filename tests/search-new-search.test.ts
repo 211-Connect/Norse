@@ -73,3 +73,9 @@ test('typed words on the search page drop the old topic and organization', () =>
   assert.equal(next.get('organization_id'), null);
   assert.equal(next.get('location'), 'Seattle, WA');
 });
+
+test('a new search starts a new answer trail, also with no answer in the address', () => {
+  const fresh = new URLSearchParams();
+  assert.equal(newSearchChanges(fresh, { query: 'rent' }).asked, null);
+  assert.equal(suggestionPickChanges({ value: 'rent' }, fresh).asked, null);
+});

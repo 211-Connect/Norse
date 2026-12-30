@@ -116,7 +116,7 @@ export function newSearchChanges<Changes extends Record<string, unknown>>(
   current: Pick<URLSearchParams, 'keys'>,
   changes: Changes,
 ) {
-  const dropped: Record<string, null> = {};
+  const dropped: Record<string, null> & { asked: null } = { asked: null };
   for (const key of current.keys()) {
     const rules: ParamRules | undefined = SEARCH_PARAMS[rootKey(key) as Key];
     if (rules && rules.lasts !== 'betweenSearches') dropped[key] = null;
