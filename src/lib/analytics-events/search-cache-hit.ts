@@ -4,6 +4,10 @@ import { validate, version } from 'uuid';
 import type { RefinementNavFrom } from '@/app/(app)/shared/lib/nav-from/nav-from';
 import { toSearchParams } from '@/app/(app)/shared/lib/search-params';
 import type { FindResourcesQuery } from '@/app/(app)/shared/services/search-service';
+import {
+  isSortOption,
+  type SortOption,
+} from '@/app/(app)/shared/utils/getSortOption';
 import type { SearchEngine } from '@/types/appConfig';
 import {
   type AnalyticsVisitorContext,
@@ -84,6 +88,8 @@ export type SearchCacheHitEvent = {
   weakMatch: null;
   /** The result-panel filters as `key:value` (`facetFilters`); empty when the search had none. */
   filters: string[];
+  /** As sent in `sort`; `relevance` when none was, the default of `GET /search`. */
+  sort: SortOption;
 };
 
 export type SearchCacheHit = {
@@ -221,6 +227,7 @@ export function searchCacheHitEvent(
       userCoordinates: context.userCoordinates,
     }),
     filters: facetFilters(params.filters),
+    sort: isSortOption(hit.query.sort) ? hit.query.sort : 'relevance',
     weakMatch: null,
   };
 }
