@@ -157,7 +157,7 @@ describe('text in code', () => {
       visit(file, (node) => {
         if (!ts.isCallExpression(node)) return;
         const name = node.expression.getText();
-        if (/^(i18n\.)?t$/.test(name)) calls.push(node);
+        if (/^(i18n\.)?t([A-Z]\w*)?$/.test(name)) calls.push(node);
         if (name === 'useTranslation' || name === 'initTranslations') {
           loaded.push(...node.arguments.flatMap(namespaceNames));
         }

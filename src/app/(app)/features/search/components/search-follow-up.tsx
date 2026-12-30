@@ -771,7 +771,7 @@ export function SearchRefineQuestion({
   const style = QUESTION_STYLES[type];
 
   const submitOther = (text: string) => {
-    setNoted('Thank you. We added that to your search.');
+    setNoted(t('ui.guide.added_to_search'));
     clear();
     setFlagged((prev) => [...prev, text]);
     moveFocus.current = true;

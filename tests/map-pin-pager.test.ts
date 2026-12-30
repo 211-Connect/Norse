@@ -15,10 +15,13 @@ test('a pin with several services pages through its cards, starting at the tappe
   assert.deepEqual(pagerCardIds(point), ['a', 'b', 'c']);
 });
 
+test('a pin with one service has no pager', () => {
+  assert.equal(pagerCardIds({ id: 'a', memberIds: ['a'] }), null);
+  assert.equal(pagerCardIds({ id: 'a' }), null);
+});
+
 test('the arrows wrap at both ends', () => {
   assert.equal(stepPager(0, 2, 1), 1);
   assert.equal(stepPager(1, 2, 1), 0);
   assert.equal(stepPager(0, 2, -1), 1);
 });
-
-test('the label counts from 1', () => {});

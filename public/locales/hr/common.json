@@ -491,7 +491,9 @@
       "need_location": "Trebamo vašu lokaciju kako bismo prikazali usluge koje možete koristiti.",
       "add_location": "Dodajte svoju lokaciju za nastavak. Možemo prikazati samo usluge tamo gdje se nalazite.",
       "your_search": "Vaša pretraga:",
-      "found_so_far": "Dosad pronađeno: {{results}}."
+      "found_so_far": "Dosad pronađeno: {{results}}.",
+      "added_to_search": "Hvala. Dodali smo to vašem pretraživanju.",
+      "address_required": "Adresa je obavezna."
     },
     "search": "Pretraži",
     "change_location_now": "Promijeni lokaciju, sada {{place}}",

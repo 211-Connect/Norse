@@ -98,5 +98,6 @@
   "show_all_count": "બધાં {{formatted}} બતાવો",
   "results_heading": "શોધ પરિણામો",
   "page_label_current": "પેજ {{page}}, હાલનું પેજ",
-  "page_go": "પેજ {{page}} પર જાઓ"
+  "page_go": "પેજ {{page}} પર જાઓ",
+  "need_tabs_every_empty": "કોઈ સેવા તમારી બધી જરૂરિયાતો સાથે મેળ ખાતી નથી. બીજી ટૅબ જુઓ."
 }

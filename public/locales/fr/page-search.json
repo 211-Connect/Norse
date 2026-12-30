@@ -98,5 +98,6 @@
   "show_all_count": "Tout afficher ({{formatted}})",
   "results_heading": "Résultats de recherche",
   "page_label_current": "Page {{page}}, page actuelle",
-  "page_go": "Aller à la page {{page}}"
+  "page_go": "Aller à la page {{page}}",
+  "need_tabs_every_empty": "Aucun service ne répond à tous vos besoins. Consultez les autres onglets."
 }

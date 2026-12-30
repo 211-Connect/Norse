@@ -101,5 +101,6 @@
   "show_all_count": "Prikaži sve ({{formatted}})",
   "results_heading": "Rezultati pretrage",
   "page_label_current": "Stranica {{page}}, trenutačna stranica",
-  "page_go": "Idi na stranicu {{page}}"
+  "page_go": "Idi na stranicu {{page}}",
+  "need_tabs_every_empty": "Nijedna usluga ne odgovara svim vašim potrebama. Pogledajte ostale kartice."
 }

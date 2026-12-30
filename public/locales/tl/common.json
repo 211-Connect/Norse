@@ -484,7 +484,9 @@
       "need_location": "Kailangan namin ang iyong lokasyon para ipakita ang mga serbisyong magagamit mo.",
       "add_location": "Ilagay ang iyong lokasyon para magpatuloy. Mga serbisyo lang kung nasaan ka ang maipapakita namin.",
       "your_search": "Ang iyong paghahanap:",
-      "found_so_far": "{{results}} ang nahanap sa ngayon."
+      "found_so_far": "{{results}} ang nahanap sa ngayon.",
+      "added_to_search": "Salamat. Idinagdag namin iyon sa iyong paghahanap.",
+      "address_required": "Kailangan ang address."
     },
     "search": "Maghanap",
     "change_location_now": "Palitan ang lokasyon, ngayon ay {{place}}",

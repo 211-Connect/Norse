@@ -104,5 +104,6 @@
   "show_all_count": "Pokaż wszystkie: {{formatted}}",
   "results_heading": "Wyniki wyszukiwania",
   "page_label_current": "Strona {{page}}, bieżąca",
-  "page_go": "Przejdź do strony {{page}}"
+  "page_go": "Przejdź do strony {{page}}",
+  "need_tabs_every_empty": "Żadna usługa nie odpowiada wszystkim Twoim potrzebom. Zobacz pozostałe karty."
 }

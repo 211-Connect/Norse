@@ -484,7 +484,9 @@
       "need_location": "Pono mākou i kou wahi e hōʻike ai i nā lawelawe hiki iā ʻoe ke hoʻohana.",
       "add_location": "E hoʻohui i kou wahi e hoʻomau ai. Hiki iā mākou ke hōʻike wale i nā lawelawe ma kou wahi.",
       "your_search": "Kāu huli:",
-      "found_so_far": "{{results}} i loaʻa a hiki i kēia manawa."
+      "found_so_far": "{{results}} i loaʻa a hiki i kēia manawa.",
+      "added_to_search": "Mahalo. Ua hoʻohui mākou i kēlā i kāu huli ʻana.",
+      "address_required": "Pono ka helu wahi."
     },
     "search": "Huli",
     "change_location_now": "Hoʻololi i ka wahi, ʻo {{place}} i kēia manawa",

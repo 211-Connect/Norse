@@ -98,5 +98,6 @@
   "show_all_count": "نمایش همه {{formatted}}",
   "results_heading": "نتایج جستجو",
   "page_label_current": "صفحه {{page}}، صفحه فعلی",
-  "page_go": "رفتن به صفحه {{page}}"
+  "page_go": "رفتن به صفحه {{page}}",
+  "need_tabs_every_empty": "هیچ خدمتی با تمام نیازهای شما مطابقت ندارد. برگه‌های دیگر را ببینید."
 }

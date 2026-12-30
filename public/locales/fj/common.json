@@ -484,7 +484,9 @@
       "need_location": "Keitou gadreva na vanua o tiko kina me vakaraitaki na veiqaravi o rawa ni vakayagataka.",
       "add_location": "Kuria na vanua o tiko kina mo tomana. Keitou rawa ni vakaraitaka ga na veiqaravi ena vanua o tiko kina.",
       "your_search": "Nomu vakasaqara:",
-      "found_so_far": "{{results}} sa kunei me yacova mai oqo."
+      "found_so_far": "{{results}} sa kunei me yacova mai oqo.",
+      "added_to_search": "Vinaka. Keitou sa kuria oqori ina nomu vakasasaqara.",
+      "address_required": "E gadrevi na itikotiko."
     },
     "search": "Vakasaqara",
     "change_location_now": "Veisautaka na vanua, oqo {{place}}",

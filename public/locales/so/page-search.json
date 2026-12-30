@@ -98,5 +98,6 @@
   "show_all_count": "Muuji dhammaan {{formatted}}",
   "results_heading": "Natiijooyinka Raadinta",
   "page_label_current": "Bogga {{page}}, bogga hadda",
-  "page_go": "Aad bogga {{page}}"
+  "page_go": "Aad bogga {{page}}",
+  "need_tabs_every_empty": "Adeeg la jaanqaadaya dhammaan baahiyahaaga ma jiro. Fiiri tabyada kale."
 }

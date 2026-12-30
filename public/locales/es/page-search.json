@@ -100,5 +100,6 @@
   "show_all_count": "Mostrar todos: {{formatted}}",
   "results_heading": "Resultados de la búsqueda",
   "page_label_current": "Página {{page}}, página actual",
-  "page_go": "Ir a la página {{page}}"
+  "page_go": "Ir a la página {{page}}",
+  "need_tabs_every_empty": "Ningún servicio cubre todas sus necesidades. Vea las otras pestañas."
 }

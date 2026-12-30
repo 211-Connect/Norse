@@ -480,7 +480,9 @@
       "need_location": "我哋需要你嘅位置，先可以顯示你用得到嘅服務。",
       "add_location": "加你嘅位置先可以繼續。我哋只可以顯示你所在地嘅服務。",
       "your_search": "你嘅搜尋：",
-      "found_so_far": "暫時搵到 {{results}}。"
+      "found_so_far": "暫時搵到 {{results}}。",
+      "added_to_search": "多謝。我哋已經將佢加入你嘅搜尋。",
+      "address_required": "必須填寫地址。"
     },
     "search": "搜尋",
     "change_location_now": "更改位置，而家係{{place}}",

@@ -95,5 +95,6 @@
   "show_all_count": "顯示全部 {{formatted}} 個",
   "results_heading": "搜尋結果",
   "page_label_current": "第 {{page}} 頁，目前頁面",
-  "page_go": "去第 {{page}} 頁"
+  "page_go": "去第 {{page}} 頁",
+  "need_tabs_every_empty": "冇服務符合你所有需要。請睇其他分頁。"
 }

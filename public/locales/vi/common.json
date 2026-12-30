@@ -480,7 +480,9 @@
       "need_location": "Chúng tôi cần vị trí của bạn để hiển thị các dịch vụ bạn có thể dùng.",
       "add_location": "Thêm vị trí của bạn để tiếp tục. Chúng tôi chỉ có thể hiển thị dịch vụ ở nơi bạn đang ở.",
       "your_search": "Nội dung tìm kiếm:",
-      "found_so_far": "Đến nay tìm thấy {{results}}."
+      "found_so_far": "Đến nay tìm thấy {{results}}.",
+      "added_to_search": "Cảm ơn bạn. Chúng tôi đã thêm nội dung đó vào tìm kiếm của bạn.",
+      "address_required": "Cần nhập địa chỉ."
     },
     "search": "Tìm kiếm",
     "change_location_now": "Đổi vị trí, hiện là {{place}}",

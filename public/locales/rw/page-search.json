@@ -98,5 +98,6 @@
   "show_all_count": "Erekana byose {{formatted}}",
   "results_heading": "Ibisubizo by'ishakisha",
   "page_label_current": "Ipaji {{page}}, ipaji uriho",
-  "page_go": "Jya ku ipaji {{page}}"
+  "page_go": "Jya ku ipaji {{page}}",
+  "need_tabs_every_empty": "Nta serivisi ihuza n'ibyo ukeneye byose. Reba izindi tabu."
 }

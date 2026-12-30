@@ -484,7 +484,9 @@
       "need_location": "ሊጠቀሙባቸው የሚችሏቸውን አገልግሎቶች ለማሳየት ቦታዎ ያስፈልገናል።",
       "add_location": "ለመቀጠል ቦታዎን ያስገቡ። ማሳየት የምንችለው ባሉበት ቦታ ያሉ አገልግሎቶችን ብቻ ነው።",
       "your_search": "ፍለጋዎ፦",
-      "found_so_far": "እስካሁን {{results}} ተገኝተዋል።"
+      "found_so_far": "እስካሁን {{results}} ተገኝተዋል።",
+      "added_to_search": "እናመሰግናለን። ያንን ወደ ፍለጋዎ አክለናል።",
+      "address_required": "አድራሻ ያስፈልጋል።"
     },
     "search": "ፈልግ",
     "change_location_now": "ቦታ ቀይር፣ አሁን {{place}}",

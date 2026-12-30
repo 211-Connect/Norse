@@ -98,5 +98,6 @@
   "show_all_count": "Hunda {{formatted}} agarsiisi",
   "results_heading": "Bu'aawwan barbaachaa",
   "page_label_current": "Fuula {{page}}, fuula ammaa",
-  "page_go": "Gara fuula {{page}} deemi"
+  "page_go": "Gara fuula {{page}} deemi",
+  "need_tabs_every_empty": "Tajaajilli fedhii keessan hunda guutu hin jiru. Taabii biroo ilaalaa."
 }

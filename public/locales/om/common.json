@@ -484,7 +484,9 @@
       "need_location": "Tajaajiloota fayyadamuu dandeessu agarsiisuuf iddoo jirtu beekuu qabna.",
       "add_location": "Itti fufuuf iddoo jirtu dabali. Tajaajiloota bakka jirtu qofa agarsiisuu dandeenya.",
       "your_search": "Barbaacha kee:",
-      "found_so_far": "Hanga ammaatti {{results}} argameera."
+      "found_so_far": "Hanga ammaatti {{results}} argameera.",
+      "added_to_search": "Galatoomaa. Sana barbaacha keessan irratti daballeerra.",
+      "address_required": "Teessoon barbaachisaa dha."
     },
     "search": "Barbaadi",
     "change_location_now": "Iddoo jijjiiri, amma {{place}}",

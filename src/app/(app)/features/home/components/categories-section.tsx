@@ -80,7 +80,7 @@ const Category = ({
                     target={el.target}
                     aria-label={
                       opensInNewTab
-                        ? `${el.name}${t('ui.new_tab', '(opens in a new tab)')}`
+                        ? `${el.name} ${t('ui.new_tab', '(opens in a new tab)')}`
                         : undefined
                     }
                   >

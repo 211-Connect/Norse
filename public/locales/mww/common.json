@@ -484,7 +484,9 @@
       "need_location": "Peb xav tau koj qhov chaw nyob thiaj qhia tau cov kev pab cuam uas koj siv tau.",
       "add_location": "Ntxiv koj qhov chaw nyob kom txuas ntxiv. Peb qhia tau tsuas yog cov kev pab cuam nyob qhov chaw koj nyob.",
       "your_search": "Koj qhov kev nrhiav:",
-      "found_so_far": "Pom {{results}} lawm txog tam sim no."
+      "found_so_far": "Pom {{results}} lawm txog tam sim no.",
+      "added_to_search": "Ua tsaug. Peb tau ntxiv qhov ntawd rau koj qhov kev nrhiav.",
+      "address_required": "Yuav tsum muaj chaw nyob."
     },
     "search": "Nrhiav",
     "change_location_now": "Hloov qhov chaw, tam sim no {{place}}",

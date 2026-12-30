@@ -1,6 +1,5 @@
 'use client';
 
-import { useTranslation } from 'react-i18next';
 import { TmpCookiesObj } from 'cookies-next';
 import { PropsWithChildren } from 'react';
 
@@ -13,6 +12,7 @@ import { DynamicHeightListener } from './dynamic-height-listener';
 import { Footer } from './footer';
 import { GlobalDialogs } from './global-dialogs/global-dialogs';
 import { Header } from './header';
+import { SkipToContent } from './skip-to-content';
 import { MatomoTagManagerScript } from './matomo-tag-manager-script';
 import { QuickExitButton } from './quick-exit-button';
 import { PageSearchState, SearchStateSync } from './search-state-sync';
@@ -40,7 +40,6 @@ export const PageWrapper = ({
   translationData,
   nonce,
 }: PropsWithChildren<PageWrapperProps>) => {
-  const { t } = useTranslation('common');
   const appConfig = useAppConfig();
 
   return (
@@ -53,12 +52,7 @@ export const PageWrapper = ({
       {/* Before <Header>: on the first render it seeds the atom the header reads. */}
       <SearchStateSync cookies={cookies} search={search} />
       <ErrorBoundary>
-        <a
-          href={`#${MAIN_CONTENT_ID}`}
-          className="bg-background text-foreground focus:ring-ring sr-only z-50 m-3 inline-flex rounded-md px-4 py-2 text-sm font-medium focus:not-sr-only focus:absolute focus:top-0 focus:left-0 focus:ring-2"
-        >
-          {t('ui.skip_to_content', 'Skip to content')}
-        </a>
+        <SkipToContent />
         <Header />
         {appConfig.featureFlags.enableV2Api && <QuickExitButton />}
         <main id={MAIN_CONTENT_ID} className="flex flex-1 flex-col">

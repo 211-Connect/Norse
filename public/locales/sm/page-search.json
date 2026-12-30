@@ -98,5 +98,6 @@
   "show_all_count": "Fa'aali uma {{formatted}}",
   "results_heading": "Fa'ai'uga o le Su'esu'ega",
   "page_label_current": "Itulau {{page}}, itulau o lo'o i ai",
-  "page_go": "Alu i le itulau {{page}}"
+  "page_go": "Alu i le itulau {{page}}",
+  "need_tabs_every_empty": "E leai se auaunaga e fetaui ma ou manaʻoga uma. Vaʻai i isi tapu."
 }

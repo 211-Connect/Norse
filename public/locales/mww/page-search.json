@@ -98,5 +98,6 @@
   "show_all_count": "Qhia tag nrho {{formatted}}",
   "results_heading": "Cov txiaj ntsig ntawm kev nrhiav",
   "page_label_current": "Nplooj {{page}}, nplooj tam sim no",
-  "page_go": "Mus rau nplooj {{page}}"
+  "page_go": "Mus rau nplooj {{page}}",
+  "need_tabs_every_empty": "Tsis muaj kev pabcuam uas phim tag nrho koj cov kev xav tau. Saib lwm lub tab."
 }

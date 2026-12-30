@@ -98,5 +98,6 @@
   "show_all_count": "Alle {{formatted}} anzeigen",
   "results_heading": "Suchergebnisse",
   "page_label_current": "Seite {{page}}, aktuelle Seite",
-  "page_go": "Zu Seite {{page}}"
+  "page_go": "Zu Seite {{page}}",
+  "need_tabs_every_empty": "Kein Angebot erfüllt alle Ihre Bedürfnisse. Sehen Sie sich die anderen Tabs an."
 }

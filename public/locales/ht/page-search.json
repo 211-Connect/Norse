@@ -98,5 +98,6 @@
   "show_all_count": "Montre tout {{formatted}}",
   "results_heading": "Rezilta rechèch",
   "page_label_current": "Paj {{page}}, paj ou ye a",
-  "page_go": "Ale nan paj {{page}}"
+  "page_go": "Ale nan paj {{page}}",
+  "need_tabs_every_empty": "Pa gen okenn sèvis ki reponn tout bezwen ou yo. Gade lòt onglè yo."
 }

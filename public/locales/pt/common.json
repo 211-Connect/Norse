@@ -484,7 +484,9 @@
       "need_location": "Precisamos da sua localização para mostrar serviços que você pode usar.",
       "add_location": "Adicione sua localização para continuar. Só podemos mostrar serviços onde você está.",
       "your_search": "Sua pesquisa:",
-      "found_so_far": "{{results}} encontrados até agora."
+      "found_so_far": "{{results}} encontrados até agora.",
+      "added_to_search": "Obrigado. Adicionamos isso à sua busca.",
+      "address_required": "O endereço é obrigatório."
     },
     "search": "Pesquisar",
     "change_location_now": "Mudar localização, agora {{place}}",

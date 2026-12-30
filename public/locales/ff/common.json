@@ -484,7 +484,9 @@
       "need_location": "Miɗen haaji nokku maa ngam hollude ballitte ɗe mbaawɗaa huutoraade.",
       "add_location": "Ɓeydu nokku maa ngam jokkude. Ko ballitte wonɗe to ngonɗaa tan mbaawɗen hollude.",
       "your_search": "Njiilaw maa:",
-      "found_so_far": "{{results}} heɓaama haa jooni."
+      "found_so_far": "{{results}} heɓaama haa jooni.",
+      "added_to_search": "A jaaraama. Min ɓeydii ɗum e njiilaw maa.",
+      "address_required": "Ñiiɓirde ena haani."
     },
     "search": "Yiylo",
     "change_location_now": "Waylu nokku, jooni {{place}}",

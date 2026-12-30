@@ -98,5 +98,6 @@
   "show_all_count": "Hollu {{formatted}} fof",
   "results_heading": "Njaltudi njiilaw",
   "page_label_current": "Hello {{page}}, hello gonngo jooni",
-  "page_go": "Yah to hello {{page}}"
+  "page_go": "Yah to hello {{page}}",
+  "need_tabs_every_empty": "Alaa ballal potɗungal e haajuuji maa fof. Ƴeew tabbe goɗɗe ɗee."
 }

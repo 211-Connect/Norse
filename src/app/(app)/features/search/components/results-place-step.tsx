@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslation } from 'react-i18next';
 import { useAtomValue } from 'jotai';
 import { useEffect, useRef } from 'react';
 
@@ -19,10 +20,6 @@ import {
   locationChanges,
 } from '../v2/landing';
 import { useV2Navigate } from '../v2/use-v2-search';
-
-const DEFAULT_HEADING = 'Where should we look?';
-const DEFAULT_DESCRIPTION =
-  'We need your location to show services you can use.';
 
 function usePlaceWriter() {
   const searchLocation = useAtomValue(searchLocationAtom);
@@ -75,13 +72,14 @@ export function useAskedPlaceWrite(asking: boolean) {
 
 export function ResultsPlaceStep({
   onUse,
-  heading = DEFAULT_HEADING,
-  description = DEFAULT_DESCRIPTION,
+  heading,
+  description,
 }: {
   onUse: () => void;
   heading?: string;
   description?: string | null;
 }) {
+  const { t } = useTranslation('common');
   const writePlace = usePlaceWriter();
   const requireLocation = useFlag('requireUserLocation');
 
@@ -95,9 +93,11 @@ export function ResultsPlaceStep({
       onFocusCapture={onUse}
     >
       <h2 tabIndex={-1} className="text-2xl font-semibold outline-none">
-        {heading}
+        {heading ?? t('ui.guide.where')}
       </h2>
-      {description && <p>{description}</p>}
+      {description !== null && (
+        <p>{description ?? t('ui.guide.need_location')}</p>
+      )}
       <LocationSearchBar
         inputId={RESULTS_PLACE_INPUT_ID}
         listClassName="z-30 rounded-md border border-gray-300 shadow-lg"

@@ -484,7 +484,9 @@
       "need_location": "Wir brauchen Ihren Standort, um Angebote zu zeigen, die Sie nutzen können.",
       "add_location": "Geben Sie Ihren Standort an, um fortzufahren. Wir können nur Angebote an Ihrem Ort zeigen.",
       "your_search": "Ihre Suche:",
-      "found_so_far": "Bisher gefunden: {{results}}."
+      "found_so_far": "Bisher gefunden: {{results}}.",
+      "added_to_search": "Danke. Wir haben das zu Ihrer Suche hinzugefügt.",
+      "address_required": "Eine Adresse ist erforderlich."
     },
     "search": "Suchen",
     "change_location_now": "Standort ändern, aktuell {{place}}",

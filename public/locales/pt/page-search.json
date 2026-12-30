@@ -98,5 +98,6 @@
   "show_all_count": "Mostrar todos os {{formatted}}",
   "results_heading": "Resultados da pesquisa",
   "page_label_current": "Página {{page}}, página atual",
-  "page_go": "Ir para a página {{page}}"
+  "page_go": "Ir para a página {{page}}",
+  "need_tabs_every_empty": "Nenhum serviço atende a todas as suas necessidades. Veja as outras guias."
 }

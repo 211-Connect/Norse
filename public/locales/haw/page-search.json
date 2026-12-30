@@ -98,5 +98,6 @@
   "show_all_count": "Hōʻike i nā {{formatted}} a pau",
   "results_heading": "Nā hualoaʻa huli",
   "page_label_current": "ʻAoʻao {{page}}, ka ʻaoʻao o kēia manawa",
-  "page_go": "Hele i ka ʻaoʻao {{page}}"
+  "page_go": "Hele i ka ʻaoʻao {{page}}",
+  "need_tabs_every_empty": "ʻAʻohe lawelawe i kūpono i kāu mau pono a pau. E nānā i nā pā ʻē aʻe."
 }

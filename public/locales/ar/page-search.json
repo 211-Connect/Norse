@@ -110,5 +110,6 @@
   "show_all_count": "عرض الكل ({{formatted}})",
   "results_heading": "نتائج البحث",
   "page_label_current": "الصفحة {{page}}، الصفحة الحالية",
-  "page_go": "الذهاب إلى الصفحة {{page}}"
+  "page_go": "الذهاب إلى الصفحة {{page}}",
+  "need_tabs_every_empty": "لا توجد خدمة تلبي جميع احتياجاتك. اطّلع على علامات التبويب الأخرى."
 }

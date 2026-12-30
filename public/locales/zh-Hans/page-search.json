@@ -95,5 +95,6 @@
   "show_all_count": "显示全部 {{formatted}} 项",
   "results_heading": "搜索结果",
   "page_label_current": "第 {{page}} 页，当前页",
-  "page_go": "前往第 {{page}} 页"
+  "page_go": "前往第 {{page}} 页",
+  "need_tabs_every_empty": "没有服务能满足您的所有需求。请查看其他标签页。"
 }

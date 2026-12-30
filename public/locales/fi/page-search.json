@@ -98,5 +98,6 @@
   "show_all_count": "Näytä kaikki {{formatted}}",
   "results_heading": "Hakutulokset",
   "page_label_current": "Sivu {{page}}, nykyinen sivu",
-  "page_go": "Siirry sivulle {{page}}"
+  "page_go": "Siirry sivulle {{page}}",
+  "need_tabs_every_empty": "Mikään palvelu ei vastaa kaikkia tarpeitasi. Katso muut välilehdet."
 }

@@ -480,7 +480,9 @@
       "need_location": "利用できるサービスを表示するには、現在地が必要です。",
       "add_location": "続けるには現在地を追加してください。お住まいの場所のサービスのみ表示できます。",
       "your_search": "検索内容:",
-      "found_so_far": "現在{{results}}が見つかりました。"
+      "found_so_far": "現在{{results}}が見つかりました。",
+      "added_to_search": "ありがとうございます。検索に追加しました。",
+      "address_required": "住所が必要です。"
     },
     "search": "検索",
     "change_location_now": "場所を変更、現在は{{place}}",

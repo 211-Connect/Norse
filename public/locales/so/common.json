@@ -484,7 +484,9 @@
       "need_location": "Waxaan u baahannahay goobtaada si aan u tusno adeegyada aad isticmaali karto.",
       "add_location": "Ku dar goobtaada si aad u sii waddo. Waxaan muujin karnaa oo keliya adeegyada meesha aad joogto.",
       "your_search": "Raadintaada:",
-      "found_so_far": "Ilaa hadda {{results}} ayaa la helay."
+      "found_so_far": "Ilaa hadda {{results}} ayaa la helay.",
+      "added_to_search": "Mahadsanid. Taas waxaan ku darnay raadintaada.",
+      "address_required": "Cinwaanka waa loo baahan yahay."
     },
     "search": "Raadi",
     "change_location_now": "Beddel goobta, hadda waa {{place}}",

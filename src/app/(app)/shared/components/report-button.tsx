@@ -48,7 +48,7 @@ export function ReportButton({
     <Link
       href={finalHref}
       target="_blank"
-      aria-label={`${linkText}${t('common:ui.new_tab', '(opens in a new tab)')}`}
+      aria-label={`${linkText} ${t('common:ui.new_tab', '(opens in a new tab)')}`}
       className={cn(
         buttonVariants({ variant: 'outline' }),
         'flex gap-1',

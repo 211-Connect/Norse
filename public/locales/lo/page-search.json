@@ -95,5 +95,6 @@
   "show_all_count": "ສະແດງທັງໝົດ {{formatted}}",
   "results_heading": "ຜົນການຄົ້ນຫາ",
   "page_label_current": "ໜ້າ {{page}}, ໜ້າປັດຈຸບັນ",
-  "page_go": "ໄປໜ້າ {{page}}"
+  "page_go": "ໄປໜ້າ {{page}}",
+  "need_tabs_every_empty": "ບໍ່ມີບໍລິການໃດກົງກັບຄວາມຕ້ອງການທັງໝົດຂອງທ່ານ. ເບິ່ງແຖບອື່ນ."
 }

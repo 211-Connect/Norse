@@ -95,5 +95,6 @@
   "show_all_count": "{{formatted}}개 모두 보기",
   "results_heading": "검색 결과",
   "page_label_current": "{{page}}페이지, 현재 페이지",
-  "page_go": "{{page}}페이지로 이동"
+  "page_go": "{{page}}페이지로 이동",
+  "need_tabs_every_empty": "모든 필요에 맞는 서비스가 없습니다. 다른 탭을 확인하세요."
 }

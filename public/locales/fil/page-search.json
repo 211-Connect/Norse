@@ -98,5 +98,6 @@
   "show_all_count": "Ipakita ang lahat ng {{formatted}}",
   "results_heading": "Mga Resulta ng Paghahanap",
   "page_label_current": "Pahina {{page}}, kasalukuyang pahina",
-  "page_go": "Pumunta sa pahina {{page}}"
+  "page_go": "Pumunta sa pahina {{page}}",
+  "need_tabs_every_empty": "Walang serbisyong tumutugma sa lahat ng iyong pangangailangan. Tingnan ang ibang mga tab."
 }

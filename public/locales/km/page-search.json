@@ -95,5 +95,6 @@
   "show_all_count": "បង្ហាញទាំង {{formatted}}",
   "results_heading": "លទ្ធផលស្វែងរក",
   "page_label_current": "ទំព័រ {{page}} ទំព័របច្ចុប្បន្ន",
-  "page_go": "ទៅទំព័រ {{page}}"
+  "page_go": "ទៅទំព័រ {{page}}",
+  "need_tabs_every_empty": "គ្មានសេវាណាត្រូវនឹងតម្រូវការទាំងអស់របស់អ្នកទេ។ សូមមើលផ្ទាំងផ្សេងទៀត។"
 }

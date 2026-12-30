@@ -98,5 +98,6 @@
   "show_all_count": "ټول {{formatted}} وښیئ",
   "results_heading": "د لټون پایلې",
   "page_label_current": "پاڼه {{page}}، اوسنۍ پاڼه",
-  "page_go": "{{page}} پاڼې ته ورشئ"
+  "page_go": "{{page}} پاڼې ته ورشئ",
+  "need_tabs_every_empty": "هېڅ خدمت ستاسو ټولو اړتیاوو سره سمون نه خوري. نور ټبونه وګورئ."
 }

@@ -484,7 +484,9 @@
       "need_location": "Nou bezwen konnen kote ou ye pou montre sèvis ou ka itilize.",
       "add_location": "Ajoute kote ou ye a pou kontinye. Nou ka montre sèlman sèvis kote ou ye a.",
       "your_search": "Rechèch ou:",
-      "found_so_far": "{{results}} jwenn jiskaprezan."
+      "found_so_far": "{{results}} jwenn jiskaprezan.",
+      "added_to_search": "Mèsi. Nou ajoute sa nan rechèch ou a.",
+      "address_required": "Ou dwe mete yon adrès."
     },
     "search": "Chèche",
     "change_location_now": "Chanje kote a, kounye a se {{place}}",

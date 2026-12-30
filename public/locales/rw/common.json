@@ -484,7 +484,9 @@
       "need_location": "Dukeneye kumenya aho uherereye kugira ngo tukwereke serivisi ushobora gukoresha.",
       "add_location": "Shyiramo aho uherereye kugira ngo ukomeze. Dushobora kwerekana gusa serivisi z'aho uri.",
       "your_search": "Ibyo ushakisha:",
-      "found_so_far": "{{results}} bimaze kuboneka."
+      "found_so_far": "{{results}} bimaze kuboneka.",
+      "added_to_search": "Murakoze. Twabyongeye mu byo ushakisha.",
+      "address_required": "Aderesi irakenewe."
     },
     "search": "Shakisha",
     "change_location_now": "Hindura aho uherereye, ubu ni {{place}}",

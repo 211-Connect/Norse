@@ -95,5 +95,6 @@
   "show_all_count": "{{formatted}}件すべて表示",
   "results_heading": "検索結果",
   "page_label_current": "{{page}}ページ、現在のページ",
-  "page_go": "{{page}}ページへ移動"
+  "page_go": "{{page}}ページへ移動",
+  "need_tabs_every_empty": "すべてのニーズに合うサービスはありません。ほかのタブをご覧ください。"
 }

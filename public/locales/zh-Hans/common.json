@@ -480,7 +480,9 @@
       "need_location": "我们需要您的位置，才能显示您可以使用的服务。",
       "add_location": "添加您的位置以继续。我们只能显示您所在地的服务。",
       "your_search": "您的搜索：",
-      "found_so_far": "目前找到 {{results}}。"
+      "found_so_far": "目前找到 {{results}}。",
+      "added_to_search": "谢谢。我们已将其添加到您的搜索中。",
+      "address_required": "需要填写地址。"
     },
     "search": "搜索",
     "change_location_now": "更改位置，当前为{{place}}",

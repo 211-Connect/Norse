@@ -98,5 +98,6 @@
   "show_all_count": "Onyesha yote {{formatted}}",
   "results_heading": "Matokeo ya Utafutaji",
   "page_label_current": "Ukurasa {{page}}, ukurasa wa sasa",
-  "page_go": "Nenda kwenye ukurasa {{page}}"
+  "page_go": "Nenda kwenye ukurasa {{page}}",
+  "need_tabs_every_empty": "Hakuna huduma inayolingana na mahitaji yako yote. Tazama vichupo vingine."
 }

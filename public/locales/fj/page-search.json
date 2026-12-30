@@ -98,5 +98,6 @@
   "show_all_count": "Vakaraitaka kece na {{formatted}}",
   "results_heading": "Veika e Kunei mai na Vakasaqara",
   "page_label_current": "Tabana {{page}}, tabana o tiko kina",
-  "page_go": "Lako ki na tabana {{page}}"
+  "page_go": "Lako ki na tabana {{page}}",
+  "need_tabs_every_empty": "E sega na veiqaravi e sotava na nomu gagadre kecega. Raica na veitebe tale eso."
 }

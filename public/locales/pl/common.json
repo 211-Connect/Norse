@@ -498,7 +498,9 @@
       "need_location": "Potrzebujemy Twojej lokalizacji, aby pokazać usługi, z których możesz skorzystać.",
       "add_location": "Dodaj lokalizację, aby kontynuować. Możemy pokazać tylko usługi tam, gdzie jesteś.",
       "your_search": "Twoje wyszukiwanie:",
-      "found_so_far": "Dotąd znaleziono: {{results}}."
+      "found_so_far": "Dotąd znaleziono: {{results}}.",
+      "added_to_search": "Dziękujemy. Dodaliśmy to do wyszukiwania.",
+      "address_required": "Adres jest wymagany."
     },
     "search": "Szukaj",
     "change_location_now": "Zmień lokalizację, obecnie {{place}}",

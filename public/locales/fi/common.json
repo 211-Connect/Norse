@@ -484,7 +484,9 @@
       "need_location": "Tarvitsemme sijaintisi, jotta voimme näyttää palvelut, joita voit käyttää.",
       "add_location": "Jatka lisäämällä sijaintisi. Voimme näyttää vain palvelut siellä, missä olet.",
       "your_search": "Hakusi:",
-      "found_so_far": "Tähän mennessä löytynyt: {{results}}."
+      "found_so_far": "Tähän mennessä löytynyt: {{results}}.",
+      "added_to_search": "Kiitos. Lisäsimme sen hakuusi.",
+      "address_required": "Osoite vaaditaan."
     },
     "search": "Hae",
     "change_location_now": "Vaihda sijaintia, nyt {{place}}",

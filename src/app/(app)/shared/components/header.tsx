@@ -228,7 +228,7 @@ export function Header() {
                 target={item.openInNewTab ? '_blank' : undefined}
                 aria-label={
                   item.openInNewTab
-                    ? `${item.name}${t('ui.new_tab', '(opens in a new tab)')}`
+                    ? `${item.name} ${t('ui.new_tab', '(opens in a new tab)')}`
                     : item.name
                 }
                 aria-current={getAriaCurrent(item.href)}

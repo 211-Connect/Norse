@@ -125,7 +125,7 @@ export function Footer() {
                     )}
                     target={el.openInNewTab ? '_blank' : undefined}
                     {...(el.openInNewTab && {
-                      'aria-label': `${el.name}${t('ui.new_tab', '(opens in a new tab)')}`,
+                      'aria-label': `${el.name} ${t('ui.new_tab', '(opens in a new tab)')}`,
                     })}
                     {...(el.href != null ? { href: el.href } : { href: '' })}
                   >

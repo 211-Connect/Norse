@@ -98,5 +98,6 @@
   "show_all_count": "Show all {{formatted}}",
   "results_heading": "Search Results",
   "page_label_current": "Page {{page}}, current page",
-  "page_go": "Go to page {{page}}"
+  "page_go": "Go to page {{page}}",
+  "need_tabs_every_empty": "No service matches all your needs. See the other tabs."
 }

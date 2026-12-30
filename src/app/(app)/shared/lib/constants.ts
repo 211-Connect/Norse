@@ -41,8 +41,6 @@ export const CHANGE_PLACE_INPUT_ID = 'landing-location-input';
 export const LOCATION_INPUT_ID = 'location-input';
 export const RESULTS_PLACE_INPUT_ID = 'results-place-input';
 
-export const NEW_TAB_WARNING = ' (opens in a new tab)';
-
 export const LOCATION_SEARCH_DEBOUNCE_DELAY = 500;
 export const SEARCH_DEBOUNCE_DELAY = 500;
 export const FAVORITES_SEARCH_DEBOUNCE_DELAY = 500;

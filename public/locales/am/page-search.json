@@ -98,5 +98,6 @@
   "show_all_count": "ሁሉንም {{formatted}} አሳይ",
   "results_heading": "የፍለጋ ውጤቶች",
   "page_label_current": "ገጽ {{page}}፣ የአሁኑ ገጽ",
-  "page_go": "ወደ ገጽ {{page}} ሂድ"
+  "page_go": "ወደ ገጽ {{page}} ሂድ",
+  "need_tabs_every_empty": "ሁሉንም ፍላጎቶችዎን የሚያሟላ አገልግሎት የለም። ሌሎቹን ትሮች ይመልከቱ።"
 }

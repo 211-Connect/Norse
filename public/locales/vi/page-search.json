@@ -95,5 +95,6 @@
   "show_all_count": "Hiện tất cả {{formatted}}",
   "results_heading": "Kết quả tìm kiếm",
   "page_label_current": "Trang {{page}}, trang hiện tại",
-  "page_go": "Đến trang {{page}}"
+  "page_go": "Đến trang {{page}}",
+  "need_tabs_every_empty": "Không có dịch vụ nào đáp ứng tất cả nhu cầu của bạn. Hãy xem các thẻ khác."
 }

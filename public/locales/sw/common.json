@@ -484,7 +484,9 @@
       "need_location": "Tunahitaji eneo lako ili kukuonyesha huduma unazoweza kutumia.",
       "add_location": "Weka eneo lako ili uendelee. Tunaweza kuonyesha tu huduma za mahali ulipo.",
       "your_search": "Utafutaji wako:",
-      "found_so_far": "{{results}} yamepatikana kufikia sasa."
+      "found_so_far": "{{results}} yamepatikana kufikia sasa.",
+      "added_to_search": "Asante. Tumeongeza hilo kwenye utafutaji wako.",
+      "address_required": "Anwani inahitajika."
     },
     "search": "Tafuta",
     "change_location_now": "Badilisha eneo, sasa ni {{place}}",

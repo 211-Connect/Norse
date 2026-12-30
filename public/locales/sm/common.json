@@ -484,7 +484,9 @@
       "need_location": "Matou te mana'omia le mea o lo'o e iai e fa'aali atu ai auaunaga e mafai ona e fa'aaogaina.",
       "add_location": "Tu'u le mea o lo'o e iai e fa'aauau ai. E na'o auaunaga i le mea o lo'o e iai e mafai ona matou fa'aalia.",
       "your_search": "Lau su'esu'ega:",
-      "found_so_far": "{{results}} ua maua i le taimi nei."
+      "found_so_far": "{{results}} ua maua i le taimi nei.",
+      "added_to_search": "Faafetai. Ua matou faaopoopoina lena i lau suʻesuʻega.",
+      "address_required": "E manaʻomia le tuatusi."
     },
     "search": "Su'e",
     "change_location_now": "Sui le nofoaga, o lenei o {{place}}",
