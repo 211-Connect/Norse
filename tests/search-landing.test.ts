@@ -240,7 +240,7 @@ test('isPickedPlace: only a place with a point or an area is a pick', () => {
 
 test('the /find location row writes only a picked place', () => {
   const src = read('features/search/components/landing-location.tsx');
-  assert.match(src, /isPickedPlace\(searchCoordinates, searchRegion\)/);
+  assert.match(src, /if \(!changes\) return;/);
   assert.doesNotMatch(src, /else if \(searchLocation\.trim\(\)\)/);
 });
 
