@@ -18,6 +18,10 @@ test('a printed resource with no rank-1 physical address keeps its plain address
   );
 });
 
+test('a plain address that only says null prints as empty', () => {
+  assert.equal(printedAddress({ address: 'null', addresses: null }), '');
+});
+
 test('a printed resource with no address at all prints an empty one', () => {
   assert.equal(printedAddress({ address: null, addresses: null }), '');
 });

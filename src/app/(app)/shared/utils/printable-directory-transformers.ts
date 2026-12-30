@@ -4,7 +4,10 @@ import {
   type PrintableDirectoryPreviewResponseDto,
 } from '@/lib/api/generated/data-contracts';
 
-import { formatAddressForDisplay } from '@/app/(app)/shared/lib/utils';
+import {
+  formatAddressForDisplay,
+  isValidPart,
+} from '@/app/(app)/shared/lib/utils';
 import { type ResultType } from '@/app/(app)/shared/store/results';
 import { formatPhoneNumber } from '@/app/(app)/shared/utils/phone';
 import {
@@ -120,7 +123,9 @@ function getAddressFromResource(resource: ListResource): string {
     (address) => address.rank === 1 && address.type === 'physical',
   );
 
-  return formatAddressForDisplay(primaryAddress) ?? resource.address ?? '';
+  const plainAddress = isValidPart(resource.address) ? resource.address : '';
+
+  return formatAddressForDisplay(primaryAddress) ?? plainAddress;
 }
 
 const getTranslationStringValue = (

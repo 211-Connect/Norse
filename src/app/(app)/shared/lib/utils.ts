@@ -159,7 +159,9 @@ export function getScrollbarWidth(): number {
   return scrollbarWidth;
 }
 
-const isValidPart = (part: string | undefined | null): part is string => {
+export const isValidPart = (
+  part: string | undefined | null,
+): part is string => {
   return Boolean(part && part !== 'null' && part.trim() !== '');
 };
 
