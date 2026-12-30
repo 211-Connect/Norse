@@ -1,4 +1,3 @@
-import { DEFAULT_RADIUS_MATCH, DEFAULT_UNLOCATED } from '@/types/areaSearch';
 import { tenantCanonicalHost } from '@/utils/canonicalHost';
 import { TypedLocale } from 'payload';
 
@@ -18,6 +17,7 @@ import { DEFAULT_SEARCH_CARD_LAYOUT } from '../../features/search/types/card-lay
 import { DEFAULT_BADGE_COLOR } from '../theme/theme-config';
 import { applyTemplateTags } from './applyTemplateTags';
 import { withMenuNameFallback } from './customMenu';
+import { searchSettingsFrom } from './searchSettingsFrom';
 
 /**
  * Builds a tenant's app config from its Payload documents. Reads the
@@ -341,13 +341,7 @@ export async function buildAppConfig(
       search: {
         facets: [],
         map,
-        radiusOptions: [],
-        searchEngine: 'classic',
-        resultsLimit: 25,
-        pinnedResourcesMode: 'boost',
-        radiusMatch: DEFAULT_RADIUS_MATCH,
-        unlocatedInAreaSearch: DEFAULT_UNLOCATED,
-        groupV2ByService: true,
+        ...searchSettingsFrom(undefined),
       },
       badges: [],
       suggestions: [],
@@ -616,27 +610,11 @@ export async function buildAppConfig(
           }),
         ),
       map,
-      radiusOptions:
-        resourceDirectory.search.searchSettings.radiusSelectValues ?? [],
-      defaultRadius:
-        resourceDirectory.search.searchSettings.defaultRadius ?? undefined,
-      searchEngine:
-        resourceDirectory.search.searchSettings.searchEngine ?? 'classic',
+      ...searchSettingsFrom(resourceDirectory.search.searchSettings),
       ...searchHotlinesFor(
         resourceDirectory.featureFlags?.enableV2Api,
         resourceDirectory.search.searchSettings.hotlines,
       ),
-      resultsLimit: resourceDirectory.search.searchSettings.resultsLimit ?? 25,
-      pinnedResourcesMode:
-        resourceDirectory.search.searchSettings.pinnedResourcesMode ?? 'boost',
-      radiusMatch:
-        resourceDirectory.search.searchSettings.radiusMatch ??
-        DEFAULT_RADIUS_MATCH,
-      unlocatedInAreaSearch:
-        resourceDirectory.search.searchSettings.unlocatedInAreaSearch ??
-        DEFAULT_UNLOCATED,
-      groupV2ByService:
-        resourceDirectory.search.searchSettings.groupV2ByService ?? true,
       texts: {
         locationInputPlaceholder:
           resourceDirectory.search.texts?.locationInputPlaceholder ?? undefined,

@@ -51,6 +51,7 @@ export async function revalidateCache({
           await cacheService.delPattern(key);
         }
       }
+      await cacheService.delPattern(`search_config:${tenantId}:*`);
       // The guides' areas and on/off flag live on the Resource Directory.
       await clearGuidesCache(tenantId);
       // Guides turned on, or their areas changed: check the ready-made ones.
