@@ -87,7 +87,6 @@ import {
   resultsBlockedWithoutPlace,
 } from '@/app/(app)/features/search/v2/guide-rules';
 import {
-  CLEAR_LOCATION_CHANGES,
   type PlaceBeforeChange,
   placeChanges,
 } from '@/app/(app)/features/search/v2/landing';

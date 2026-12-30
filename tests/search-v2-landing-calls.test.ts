@@ -130,10 +130,7 @@ test('F15a (landing): a required missing location blocks results from the landin
     true,
   );
   const landing = read('features/search/components/search-landing.tsx');
-  assert.match(
-    landing,
-    /blocksResultsWithoutLocation\(\{ requireLocation, hasLocation \}\)/,
-  );
+  assert.match(landing, /resultsBlockedWithoutPlace\(/);
   assert.match(landing, /return write\(\{ \.\.\.changes, refine: '1' \}\)/);
 });
 
