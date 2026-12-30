@@ -6,8 +6,6 @@ import { findResourceDirectoryByTenantId } from '@/payload/collections/ResourceD
 import { Tenant } from '@/payload/payload-types';
 import { SearchConfig } from '@/types/search-config';
 
-const WIDGET_UNSET_RADIUS = 10;
-
 /**
  * The public search settings the widget reads (`/api/search-config`), built
  * from the tenant's resource directory. Reads the database, so it runs in
@@ -47,9 +45,7 @@ export async function buildSearchConfig(
     ) ?? [];
 
   const { radiusOptions, defaultRadius, searchEngine, resultsLimit } =
-    searchSettingsFrom(resourceDirectory.search.searchSettings, {
-      unsetRadius: WIDGET_UNSET_RADIUS,
-    });
+    searchSettingsFrom(resourceDirectory.search.searchSettings);
 
   const config: SearchConfig = {
     primaryColor: resourceDirectory.brand.theme.primaryColor,

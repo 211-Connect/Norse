@@ -6,6 +6,7 @@ import {
   expect,
   getSearchMap,
   isLocationRequired,
+  siteDefaultRadius,
   LOCALE,
   test,
   waitForSearchResultsSettled,
@@ -132,6 +133,15 @@ test.describe('v2 location box', () => {
     await expect(options.nth(1)).toHaveText(/^\d+ mi$/);
     await expect(page.getByRole('option', { name: / borders$/ })).toHaveCount(
       0,
+    );
+  });
+
+  // A person who picks a street address wants to see how far the search reaches.
+  test('an address starts at the radius of the site', async ({ page }) => {
+    const miles = siteDefaultRadius();
+    await pick(page, areas!.address);
+    await expect(radius(page)).toContainText(
+      miles === 0 ? 'Add a radius' : `${miles} mile`,
     );
   });
 
