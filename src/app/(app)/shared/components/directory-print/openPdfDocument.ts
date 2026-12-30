@@ -116,7 +116,10 @@ export type DownloadPdfDocumentResult =
 export async function downloadPdfDocument(
   documentElement: PdfDocumentElement,
   fileName: string,
-  options?: { postProcessBlob?: (blob: Blob) => Promise<Blob> },
+  options?: {
+    postProcessBlob?: (blob: Blob) => Promise<Blob>;
+    stillWanted?: () => boolean;
+  },
 ): Promise<DownloadPdfDocumentResult> {
   try {
     let blob = await pdf(documentElement).toBlob();
@@ -124,6 +127,8 @@ export async function downloadPdfDocument(
     if (options?.postProcessBlob) {
       blob = await options.postProcessBlob(blob);
     }
+
+    if (options?.stillWanted && !options.stillWanted()) return { ok: true };
 
     const url = window.URL.createObjectURL(blob);
     const link = document.createElement('a');

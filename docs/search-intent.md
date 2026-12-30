@@ -169,6 +169,7 @@ stateDiagram-v2
   skipping --> idle: NAVIGATION_REFUSED
   skipping --> idle: NAVIGATION_SETTLED
   note right of skipping: page:redirect
+  confirming --> idle: DIALOG_CLOSED
   confirming --> idle: RERANK_RESOLVED [rerankFailed]
   confirming --> confirmed: RERANK_RESOLVED
   note right of confirming: page:render-gate

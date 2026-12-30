@@ -16,6 +16,7 @@ import { toast } from 'sonner';
 
 import { useAppConfig } from '../../hooks/use-app-config';
 import { useFlag } from '../../hooks/use-flag';
+import { useLatestRequest } from '../../hooks/use-latest-request';
 import {
   LOCATION_INPUT_ID,
   SEARCH_DIALOG_ID,
@@ -128,6 +129,8 @@ export function SearchDialog({
       searchDistance,
     );
 
+  const reranking = useLatestRequest();
+
   const effects = useRef<DialogEffects | null>(null);
   effects.current = {
     clarifyActed: () => onLegacyAiClarifyAction?.(),
@@ -165,11 +168,19 @@ export function SearchDialog({
           });
         },
         requestRerank: ({ context, self }) => {
-          void effects.current
-            ?.rerank(context.clarifyOptions ?? [], context.selectedCodes)
-            .then((taxonomies) =>
-              self.send({ type: 'RERANK_RESOLVED', taxonomies }),
-            );
+          void reranking.run(
+            async () =>
+              (await effects.current?.rerank(
+                context.clarifyOptions ?? [],
+                context.selectedCodes,
+              )) ?? null,
+            {
+              done: (taxonomies) =>
+                self.send({ type: 'RERANK_RESOLVED', taxonomies }),
+              failed: () =>
+                self.send({ type: 'RERANK_RESOLVED', taxonomies: null }),
+            },
+          );
         },
         navigateConfirmed: (_, { taxonomies }) => {
           void effects.current?.navigateConfirmed(taxonomies);
@@ -256,6 +267,12 @@ export function SearchDialog({
     () => send({ type: 'CONFIRMED', pending: isPending }),
     [isPending, send],
   );
+
+  useEffect(() => {
+    if (open) return;
+    reranking.cancel();
+    send({ type: 'DIALOG_CLOSED' });
+  }, [open, reranking, send]);
 
   useEffect(() => {
     if (isPending) {
