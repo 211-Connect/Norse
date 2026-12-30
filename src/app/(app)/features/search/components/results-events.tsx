@@ -82,8 +82,6 @@ export const ResultsEvents = ({
       const locationContext: SearchLocationContext = {
         place: locationPayload?.searchCity || null,
         postcode: locationPayload?.searchZipCode || null,
-        regionId: locationPayload?.searchRegionId || null,
-        radius: locationPayload ? Number(locationPayload.searchRadius) : null,
       };
 
       if (crisis) {
