@@ -157,6 +157,7 @@ export function CardLayoutRenderer({
       <CompactCardContext.Provider value={Boolean(compact)}>
         <Card
           id={result._id}
+          data-testid="result-card"
           {...mapLink}
           onClick={(event) => {
             mapLink.onClick?.();

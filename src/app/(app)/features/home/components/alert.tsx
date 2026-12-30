@@ -80,6 +80,7 @@ export default function Alert({ itemsDirection }: AlertProps) {
                     className={cn(buttonVariants({ variant }))}
                     href={alert.url}
                     target={alert.target}
+                    data-testid="home-alert-link"
                     onClick={() => {
                       trackEvent(
                         AnalyticsEvent.AlertClick,

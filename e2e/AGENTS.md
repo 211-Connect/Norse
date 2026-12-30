@@ -7,7 +7,9 @@ Scope: `e2e/**`. Read this before adding or editing Playwright specs or helpers.
 1. **Prefer web-first assertions and `expect.poll` over sleeps.** Never add a
    raw `page.waitForTimeout(ms)`. The one accepted exception is asserting
    "nothing changed after a keyboard action," using the named constant
-   `KEYBOARD_UI_STABILITY_MS` from `timeouts.ts` — not a bare number.
+   `KEYBOARD_UI_STABILITY_MS` from `timeouts.ts` — not a bare number. The
+   Analytics V2 flows need the same to show that an event is not sent or
+   stored twice (`*_REPEAT_WAIT_MS`, `NO_BROWSER_EVENT_WAIT_MS`).
 2. **Always use the named constants in `timeouts.ts`, never a raw ms
    literal.** If nothing fits, add a new named constant with a doc comment
    explaining what it budgets for — don't inline a number.
@@ -198,6 +200,16 @@ host. Keep it in step with `ARCJET_ENFORCED_HOSTS` on the DO apps.
   areas from the live Guides page; the ready-made tests skip until the
   nightly check has listed some. Downloads are asserted on the `download`
   event and the file's `%PDF-` header, within `GUIDE_MAKE_TIMEOUT_MS`.
+- `analytics-v2.spec.ts` (project and script `analytics-v2`) checks the
+  Analytics V2 events
+  ([docs/analytics-events.md](/docs/analytics-events.md)) of v1 search flows:
+  browser events as the page posts them, and stored rows read with `psql` in
+  the analytics DB's container. On demand only, never in CI: it skips without
+  `E2E_ANALYTICS=1` and needs Norse (`ANALYTICS_V2_BROWSER_EVENTS=true`),
+  Norse-API, the analytics writer and its DB running locally. Always set
+  `E2E_BASE_URL`: the fixture's own URL is the deployed site. The header of
+  the spec has the full command. `E2E_ANALYTICS_DB=off` skips the DB checks;
+  `E2E_ANALYTICS_DB_CONTAINER`, `_USER` and `_PASSWORD` point at another DB.
 
 ## Helper module map (`e2e/helpers/`)
 
@@ -216,6 +228,7 @@ Barrel `index.ts` re-exports everything plus the customized `test`/`expect`
 | `guides.ts`     | Guides page, guide dialog (open, first area), making a guide and checking its PDF download                                                                |
 | `map.ts`        | Search map: its `data-*` readings, `waitForMapPinsLoaded`, shared list circles, wheel zoom and canvas clicks                                              |
 | `cms.ts`        | Payload CMS admin: `loginToCms` (REST login), `gotoCms` (waits for the hydrated sidebar), `clickCmsNavLink`, `getCmsNavLinks`, Settings-view assertions   |
+| `analytics.ts`  | Analytics V2: `AnalyticsRecorder` (a flow's steps), browser events the page posts, stored rows in the analytics DB                                        |
 | `internal.ts`   | Non-exported-from-barrel internals (e.g. `isVisible` for branching logic)                                                                                 |
 
 New helpers go in the module matching their domain, not back into a flat

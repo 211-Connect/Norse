@@ -3,6 +3,7 @@ import { test as playwrightTest, expect } from '@playwright/test';
 import { getPublicBaseUrl } from '../fixtures/tenants';
 import { applyE2eBypass, e2eBypassHeaders } from './e2e-bypass';
 
+export * from './analytics';
 export * from './auth';
 export * from './cms';
 export * from './dev-access';
