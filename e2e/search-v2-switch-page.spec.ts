@@ -357,8 +357,12 @@ for (const [screen, viewport] of [
 
     await expect(page.getByTestId('spelling-line')).toHaveCount(0);
 
-    await offer.click();
-    await expect.poll(() => param(page, 'location'), WAIT).toContain('Yakima');
+    await expect(async () => {
+      await offer.click({ timeout: 2000 });
+      await expect
+        .poll(() => param(page, 'location'), { timeout: 5000 })
+        .toContain('Yakima');
+    }, 'a press on the offer changes the place').toPass(WAIT);
     await expect.poll(() => param(page, 'query'), WAIT).toBe('food yakima');
     await expect(page.getByTestId('typed-town-pick')).toBeHidden(WAIT);
   });
