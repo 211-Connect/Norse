@@ -477,6 +477,14 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      // Analytics V2 flows, on demand only: skips unless E2E_ANALYTICS=1
+      // (needs local Norse, Norse-API, the analytics writer and its DB). Each test writes
+      // test-results/analytics-v2/<scenario>.json for the event check.
+      name: 'analytics-v2',
+      testMatch: ['**/analytics-v2.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       name: 'organization',
       testMatch: [
         '**/search-organization.spec.ts',

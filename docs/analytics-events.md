@@ -68,7 +68,7 @@ x-api-key: <tenant key>
   "results": ["sal-1", "sal-2"], "resultCount": 2,
   "modelVersion": null, "rulesVersion": null, "limitedLocale": null,
   "request": null, "needs": [], "urgency": null, "questions": [],
-  "weakMatch": null, "filters": [],
+  "weakMatch": null, "filters": [], "sort": "distance",
   "coordinates": [-120.51, 46.60], "distance": 10,
   "userCoordinates": [-122.27, 37.8]
 } ] }
@@ -94,6 +94,11 @@ x-api-key: <tenant key>
   Norse-API's `facetFilters` (one entry per value, trimmed, sorted, no
   repeats), and is `[]` when the search had none. Norse caches no search with
   filters, but one that joined an identical search in flight has them.
+- `sort` is the order Norse sent in `sort`: the visitor's choice or the default of
+  `getSortOption` (nearest first for a located text or taxonomy search), `relevance`
+  when none was sent (ISS-3462). Deploy the analytics database migration first, then
+  Norse-API and its writer, then Norse: the ingest refuses an event with a field or a
+  `refinementType` it does not know.
 - Instead of `place`, Norse sends the raw place input `coordinates`
   (`[longitude, latitude]`), `region` and `distance` (miles), only when set:
   Norse never gets the resolved place back, so Norse-API resolves it at

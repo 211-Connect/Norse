@@ -25,12 +25,20 @@ export const NAV_FROM_MAX_AGE = 10;
  */
 export const NAV_FROM_REQUEST_HEADER = 'x-norse-nav-from';
 
-/** How a search follows the one on screen; sent as `x-refinement-type`. */
+/**
+ * How a search follows the one on screen; sent as `x-refinement-type`. The same list as Norse-API's
+ * `REFINEMENT_TYPES`: a new value goes there (and to the analytics database) first.
+ */
 export const REFINEMENT_TYPES = [
   'next_page',
   'refine',
   'answered_questions',
   'widened_distance',
+  'filter_changed',
+  'sort_changed',
+  'age_changed',
+  'narrowed_distance',
+  'area_changed',
 ] as const;
 export type RefinementType = (typeof REFINEMENT_TYPES)[number];
 
