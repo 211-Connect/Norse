@@ -47,8 +47,9 @@ export function ShareButton({
   const copyStatusId = useId();
 
   const [open, setOpen] = useState(false);
-  const [shortUrl, setShortUrl] = useState('');
-  const [isShortUrlLoading, setIsShortUrlLoading] = useState(false);
+  const [pageUrl, setPageUrl] = useState('');
+  const [link, setLink] = useState<{ pageUrl: string; shortUrl: string }>();
+  const shortUrl = link?.pageUrl === pageUrl ? link.shortUrl : '';
   const metadataTitle =
     typeof document !== 'undefined' ? document.title.trim() : '';
   const metadataDescription =
@@ -78,17 +79,14 @@ export function ShareButton({
     let isCancelled = false;
 
     async function getShortUrl() {
-      setIsShortUrlLoading(true);
-      const id = await shortenUrl(
-        window.location.href,
-        appConfig.tenantId,
-      ).catch(() => null);
+      const id = await shortenUrl(pageUrl, appConfig.tenantId).catch(
+        () => null,
+      );
       if (isCancelled) return;
       const url = id
         ? withOptionalCustomBasePath(`${window.location.origin}/share/${id}`)
-        : window.location.href;
-      setShortUrl(url);
-      setIsShortUrlLoading(false);
+        : pageUrl;
+      setLink({ pageUrl, shortUrl: url });
     }
 
     getShortUrl();
@@ -96,7 +94,7 @@ export function ShareButton({
     return () => {
       isCancelled = true;
     };
-  }, [open, shortUrl, appConfig.tenantId]);
+  }, [open, pageUrl, shortUrl, appConfig.tenantId]);
 
   return (
     <>
@@ -109,7 +107,10 @@ export function ShareButton({
             cn('max-md:size-9 max-md:px-0', TAP_AREA_BELOW_MD_CLASS),
         )}
         variant="outline"
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          setPageUrl(window.location.href);
+          setOpen(true);
+        }}
         data-testid={testId}
         aria-controls={dialogId}
         aria-haspopup="dialog"
@@ -245,7 +246,7 @@ export function ShareButton({
                 className="flex w-full min-w-0 items-center justify-between gap-1 focus-visible:ring-offset-0 focus-visible:ring-inset"
                 aria-label={t('modal.share.copy_link')}
                 aria-describedby={copyStatusId}
-                aria-busy={isShortUrlLoading}
+                aria-busy={!shortUrl}
                 disabled={!shortUrl}
                 data-testid="copy-short-url-btn"
               >
