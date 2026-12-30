@@ -196,8 +196,7 @@ export function AddToFavoritesButton({
 
   const togglesLocalFavorite =
     session.status === 'unauthenticated' && !requireAuthenticationForFavorites;
-  const isSaved =
-    togglesLocalFavorite && isLocalFavorite(serviceAtLocationId);
+  const isSaved = togglesLocalFavorite && isLocalFavorite(serviceAtLocationId);
   const actionLabel = isSaved
     ? t('call_to_action.remove_from_list')
     : t('call_to_action.add_to_list');
