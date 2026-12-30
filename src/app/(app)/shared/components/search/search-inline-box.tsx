@@ -1,5 +1,6 @@
 'use client';
 
+import { locationState } from '../../lib/location-draft';
 import { searchDistance } from '@/types/areaSearch';
 import { primeKeyboard } from '@/app/(app)/shared/lib/prime-keyboard';
 import { useAtomValue, useSetAtom, useStore } from 'jotai';
@@ -273,13 +274,8 @@ export function SearchInlineBox({
     uncommittedPlace.current = false;
     setSearch((prev) => ({
       ...prev,
-      searchLocation: before.searchLocation,
+      ...locationState(before),
       prevSearchLocation: before.prevSearchLocation,
-      searchCoordinates: before.searchCoordinates,
-      searchLocationGeocode: before.searchLocationGeocode,
-      searchRegion: before.searchRegion,
-      searchDistance: before.searchDistance,
-      searchRegionDistance: before.searchRegionDistance,
     }));
   };
   const leaveLocation = () => {
@@ -294,7 +290,7 @@ export function SearchInlineBox({
     requestAnimationFrame(() => opener.current?.focus());
   };
   const openLocation = (fromColumn = false) => {
-    searchBeforeEdit.current = store.get(searchAtom);
+    if (!unknownPlace) searchBeforeEdit.current = store.get(searchAtom);
     setOpenedFromColumn(fromColumn);
     setEditingLocation(true);
     requestAnimationFrame(() =>
