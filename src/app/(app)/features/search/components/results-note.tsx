@@ -16,10 +16,12 @@ const TEST_ID: Record<Exclude<ResultsNote['kind'], 'town' | 'weak'>, string> = {
 export function ResultsNoteView({
   note,
   savedPlace,
+  correction,
   onChange,
 }: {
   note: ResultsNote;
   savedPlace?: string | null;
+  correction?: string;
   onChange: (changes: V2Changes) => void;
 }) {
   if (note.kind === 'town') {
@@ -27,6 +29,7 @@ export function ResultsNoteView({
       <TypedTownLineView
         line={note.line}
         savedPlace={savedPlace}
+        correction={correction}
         onChange={onChange}
         className={note.line.kind === 'offer' ? RESULTS_NOTE_BOX : undefined}
       />

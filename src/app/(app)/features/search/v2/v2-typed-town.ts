@@ -31,11 +31,33 @@ export function typedTownLine(
   return null;
 }
 
+const wordsOf = (text: string) =>
+  ` ${text
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .join(' ')} `;
+
+/** The corrected search text, when it spells out a town the line offers. */
+export function townCorrectionOf(
+  line: TypedTownLine,
+  corrected: string | undefined,
+): string | undefined {
+  if (line.kind !== 'offer' || !corrected) return undefined;
+  const words = wordsOf(corrected);
+  return line.places.some((place) => words.includes(wordsOf(place.name)))
+    ? corrected
+    : undefined;
+}
+
 export const undoTownChanges = (): V2Changes => ({ town: 'off' });
 
-export const pickTownChanges = (place: V2LocationRegion): V2Changes => ({
+export const pickTownChanges = (
+  place: V2LocationRegion,
+  correction?: string,
+): V2Changes => ({
   location: place.name,
   coords: null,
   region: place.id,
+  ...(correction && { query: correction, query_label: correction }),
   town: 'off',
 });

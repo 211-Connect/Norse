@@ -7,6 +7,7 @@ import { buildV2Url } from '../src/app/(app)/features/search/v2/v2-request';
 import { v2CallString } from '../src/app/(app)/features/search/v2/v2-seed';
 import {
   pickTownChanges,
+  townCorrectionOf,
   typedTownLine,
   undoTownChanges,
 } from '../src/app/(app)/features/search/v2/v2-typed-town';
@@ -94,4 +95,14 @@ test('pick sends the place id as region, drops the old point, and sets town=off'
   assert.equal(next.get('coords'), null);
   assert.equal(next.get('town'), 'off');
   assert.equal(get(buildV2Url('http://api', next, 't'), 'region'), 'place:9');
+});
+
+test('a town offer that the corrected words name carries them to the box', () => {
+  const yakima = { id: 'place:5380010', name: 'Yakima', state: 'WA' };
+  const line = { kind: 'offer' as const, places: [yakima] };
+  assert.equal(townCorrectionOf(line, 'food yakima'), 'food yakima');
+  assert.equal(townCorrectionOf(line, 'food pantry'), undefined);
+  assert.equal(townCorrectionOf(line, undefined), undefined);
+  assert.equal(pickTownChanges(yakima, 'food yakima').query, 'food yakima');
+  assert.equal('query' in pickTownChanges(yakima), false);
 });

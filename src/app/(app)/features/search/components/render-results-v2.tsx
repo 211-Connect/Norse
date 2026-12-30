@@ -47,6 +47,7 @@ import { ClearFiltersPrompt } from './clear-filters-prompt';
 import { NoResultsCard } from './no-results-card';
 import { OrganizationLineView } from './organization-line';
 import { ResultsNoteView } from './results-note';
+import { townCorrectionOf } from '../v2/v2-typed-town';
 import { SpellingLine } from './spelling-line';
 import { ResultsPlaceStep, useAskedPlaceWrite } from './results-place-step';
 import { ResultsSkeleton } from './results-skeleton';
@@ -350,6 +351,9 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     contactNumber,
     loading: failed,
   });
+  const corrected = isPlaceholderData ? undefined : data?.corrected_query;
+  const townCorrection =
+    note?.kind === 'town' ? townCorrectionOf(note.line, corrected) : undefined;
   const orgLine = organizationLine(isPlaceholderData ? null : data, params);
   const tenantHotlines = appConfig?.search?.hotlines;
   const showsCrisisLines = emptyShowsCrisisLines(
@@ -433,15 +437,20 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
           />
         ))
       )}
-      {data?.corrected_query && !isPlaceholderData && (
+      {corrected && !townCorrection && (
         <SpellingLine
-          corrected={data.corrected_query}
+          corrected={corrected}
           typed={params.get('query') ?? ''}
           onChange={write}
         />
       )}
       {note && (
-        <ResultsNoteView note={note} savedPlace={savedPlace} onChange={write} />
+        <ResultsNoteView
+          note={note}
+          savedPlace={savedPlace}
+          correction={townCorrection}
+          onChange={write}
+        />
       )}
       {orgLine && <OrganizationLineView line={orgLine} onChange={write} />}
       {noMatch && (
