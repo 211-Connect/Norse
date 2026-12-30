@@ -69,7 +69,7 @@ export const NEED_TIER2_SHORT_NAMES: ReadonlyMap<
   ['N-HOU-03', { en: 'Home repairs', es: 'Reparaciones' }],
   ['N-HOU-04', { en: 'Finding housing', es: 'Buscar vivienda' }],
   ['N-HOU-05', { en: 'Utility bills', es: 'Luz y calefacción' }],
-  ['N-FOD-01', { en: 'Money for food', es: 'Dinero para comida' }],
+  ['N-FOD-01', { en: "Can't afford food", es: 'No puedo pagar comida' }],
   ['N-FOD-02', { en: 'Food stamps', es: 'Cupones' }],
   ['N-FOD-03', { en: 'Special food', es: 'Comida especial' }],
   ['N-FOD-04', { en: 'Getting meals', es: 'Recibir comidas' }],

@@ -36,6 +36,13 @@ test('the pinned question names an answer in one or two words', () => {
   assert.equal(shortOptionName({ value: 'x', label: 'Own' }, 'en'), 'Own');
 });
 
+test("the food money answer reads Can't afford food", () => {
+  const food = { value: 'N-FOD-01', label: 'Money for Food' };
+  assert.equal(shortOptionName(food, 'en'), "Can't afford food");
+  assert.equal(shortOptionName(food, 'es'), 'No puedo pagar comida');
+  assert.equal(shortOptionName(food, 'vi'), food.label);
+});
+
 test('every Tier 2 need has a short name', () => {
   assert.equal(NEED_TIER2_SHORT_NAMES.size, 74);
 });
