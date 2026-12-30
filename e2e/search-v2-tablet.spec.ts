@@ -913,6 +913,57 @@ for (const width of [390, ...UPRIGHT, ...SIDEWAYS, 1280]) {
   });
 }
 
+for (const width of [...UPRIGHT, ...SIDEWAYS, 1280]) {
+  // A person who answers a question or opens a result after a scroll must not
+  // have Jump to top, or the empty room beside it, take the tap.
+  test(`${width}: Jump to top takes no tap meant for Continue or a card`, async ({
+    page,
+  }) => {
+    await openResults(page, width);
+    await page.setViewportSize({ width, height: 500 });
+    const question = visible(page, 'search-refine-question').first();
+    await expect(question).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+    const option = question
+      .getByTestId('option-card')
+      .locator('button[aria-pressed="false"]')
+      .first();
+    if (!(await option.isVisible())) {
+      await question.getByTestId('refine-toggle').tap();
+    }
+    await option.tap();
+    const proceed = visible(page, 'refine-continue');
+    const jump = page.getByTestId('jump-to-top');
+    await page.evaluate(() => {
+      const list = document.querySelector('#search-container')!;
+      const scroller = list.scrollHeight > list.clientHeight ? list : window;
+      scroller.scrollTo(0, 60);
+    });
+    if (width < 1280) await expect(jump).toBeInViewport({ ratio: 1 });
+    if ((await jump.count()) && (await proceed.count())) {
+      const button = (await jump.boundingBox())!;
+      const answer = (await proceed.boundingBox())!;
+      expect(
+        answer.y + answer.height <= button.y ||
+          answer.y >= button.y + button.height,
+      ).toBe(true);
+    }
+
+    await page.evaluate(() => {
+      const list = document.querySelector('#search-container')!;
+      const scroller = list.scrollHeight > list.clientHeight ? list : window;
+      scroller.scrollTo(0, 1200);
+    });
+    await expect(jump).toBeInViewport({ ratio: 1 });
+    expect(
+      await jump.evaluate((node) => {
+        const { x, y, height } = node.getBoundingClientRect();
+        const beside = document.elementFromPoint(x - 40, y + height / 2);
+        return beside === node.parentElement;
+      }),
+    ).toBe(false);
+  });
+}
+
 const safeExits = (page: Page) =>
   page.locator('[data-quick-exit]').filter({ visible: true });
 
