@@ -4,7 +4,7 @@ import { useCardOpen } from './useCardOpen';
 
 const DRAG_PX = 5;
 const KEEPS_CARD_OPEN =
-  '[role="dialog"], [role="menu"], [role="tooltip"], .maplibregl-control-container, [data-testid="map-zoom-controls"]';
+  '[role="dialog"], [role="menu"], [role="tooltip"], .maplibregl-popup, .maplibregl-control-container, [data-testid="map-zoom-controls"]';
 
 export function useCloseOnClickAway(cardId: string) {
   const [isOpen, setOpenCardId] = useCardOpen(cardId);

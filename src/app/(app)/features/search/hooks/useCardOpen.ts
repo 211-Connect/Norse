@@ -1,5 +1,5 @@
 import { atom, useAtomValue, useSetAtom } from 'jotai';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useId, useMemo } from 'react';
 
 import { openCardIdAtom } from '@/app/(app)/shared/store/map-link';
 
@@ -21,18 +21,19 @@ export function useReportCardMore(
   hasMore: boolean,
 ) {
   const setCardMore = useSetAtom(cardMoreAtom);
+  const report = `${source}:${useId()}`;
   useEffect(() => {
     setCardMore((all) =>
-      all[cardId]?.[source] === hasMore
+      all[cardId]?.[report] === hasMore
         ? all
-        : { ...all, [cardId]: { ...all[cardId], [source]: hasMore } },
+        : { ...all, [cardId]: { ...all[cardId], [report]: hasMore } },
     );
     return () =>
       setCardMore((all) => {
-        const { [source]: _removed, ...rest } = all[cardId] ?? {};
+        const { [report]: _removed, ...rest } = all[cardId] ?? {};
         return { ...all, [cardId]: rest };
       });
-  }, [cardId, source, hasMore, setCardMore]);
+  }, [cardId, report, hasMore, setCardMore]);
 }
 
 export function useCardHasMore(cardId: string) {
