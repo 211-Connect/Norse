@@ -55,7 +55,7 @@ export const SEARCH_PARAMS = {
     inCallAsText: true,
     keptWithSameText: true,
   },
-  taxonomy: { lasts: 'untilNewText', forwarded: true, inCall: true },
+  taxonomy: { lasts: 'untilNewSearch', forwarded: true, inCall: true },
   page: { lasts: 'untilNewSearch', forwarded: true, inCall: true },
   sort: { lasts: 'untilNewSearch', forwarded: true, inCall: true },
   limit: { lasts: 'betweenSearches', forwarded: true },
@@ -75,7 +75,7 @@ export const SEARCH_PARAMS = {
   refine: { lasts: 'untilNewSearch' },
   filters: { lasts: 'untilNewSearch' },
   age: { lasts: 'untilNewSearch', passedThrough: true },
-  organization_id: { lasts: 'untilNewText', passedThrough: true },
+  organization_id: { lasts: 'untilNewSearch', passedThrough: true },
   organization_name: {
     lasts: 'untilNewText',
     passedThrough: true,

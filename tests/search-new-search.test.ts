@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { suggestionPickChanges } from '../src/app/(app)/features/search/v2/landing';
+import { newSearchChanges } from '../src/app/(app)/features/search/v2/search-params-table';
 import { v2CallString } from '../src/app/(app)/features/search/v2/v2-seed';
 import { nextV2Params } from '../src/app/(app)/features/search/v2/v2-contract';
 
@@ -63,8 +64,11 @@ test('a taxonomy pick keeps only its own topic', () => {
   assert.equal(next.get('location'), 'Seattle, WA');
 });
 
-test('new words drop the old topic and organization', () => {
-  const next = nextV2Params(current, { query: 'rent' });
+test('typed words on the search page drop the old topic and organization', () => {
+  const next = nextV2Params(
+    current,
+    newSearchChanges(current, { query: 'rent' }),
+  );
   assert.equal(next.get('taxonomy'), null);
   assert.equal(next.get('organization_id'), null);
   assert.equal(next.get('location'), 'Seattle, WA');
