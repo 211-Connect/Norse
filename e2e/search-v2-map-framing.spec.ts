@@ -53,7 +53,7 @@ function searchUrl(params: Record<string, string>): string {
 
 const closeResults = () => {
   const { location, coords } = siteTown();
-  return { query: 'library', location, coords };
+  return { query: 'library', location: `Downtown ${location}`, coords };
 };
 
 async function openMap(page: Page, params: Record<string, string>) {
