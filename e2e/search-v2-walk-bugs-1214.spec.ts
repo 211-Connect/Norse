@@ -1,7 +1,10 @@
 import type { Locator, Page } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
-import { getCurrentTenant } from './fixtures/tenants';
+import {
+  getCurrentTenant,
+  hasFacetsForCurrentTenant,
+} from './fixtures/tenants';
 import { expect, LOCALE, test } from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS, UI_SHELL_TIMEOUT_MS } from './timeouts';
 
@@ -72,6 +75,10 @@ for (const viewport of [DESKTOP, PHONE]) {
 
     // A person picking a filter far down a long list wants the list to stay open after the tick.
     test('stays open after a tick', async ({ page }) => {
+      test.skip(
+        !hasFacetsForCurrentTenant(),
+        'No filters configured for this tenant',
+      );
       await openResults(page);
       await page.getByTestId('toolbar-filter').click();
       const panel = page.getByRole('dialog', { name: /filters/i });
@@ -88,11 +95,14 @@ for (const viewport of [DESKTOP, PHONE]) {
       await under.getByRole('button', { name: /^show all \(/i }).click();
       const row = under.getByRole('checkbox').nth(HIDDEN_ROW);
       const before = page.url();
+      const filtered = page.waitForResponse(/\/api\/v2-search\?/, {
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
       await row.click();
       await expect(page).not.toHaveURL(before, {
         timeout: SEARCH_NAV_TIMEOUT_MS,
       });
-      await page.waitForLoadState('networkidle');
+      await (await filtered).finished();
 
       await expect(
         under.getByRole('button', { name: /^show less/i }),

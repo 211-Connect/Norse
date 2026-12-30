@@ -14,7 +14,7 @@ import {
 } from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
-/** A filter count follows the open list and equals the cards after the click. */
+/** A filter count follows the open list and equals the cards after the click. A second pick in the same group adds services, so each pick is in a new group. */
 
 const TWO_NEEDS = {
   ...SEATTLE,
@@ -48,7 +48,9 @@ async function pickNarrowingFilter(page: Page) {
   const options = await (
     await openFilters(page)
   )
-    .locator('[role="checkbox"]:enabled:not([aria-checked="true"])')
+    .locator('fieldset')
+    .filter({ hasNot: page.getByRole('checkbox', { checked: true }) })
+    .locator('[role="checkbox"]:enabled')
     .all();
   let narrowing: { option: Locator; counted: number } | undefined;
   for (const option of options) {
