@@ -83,6 +83,7 @@ import {
   visibleOptions,
   nothingFitsOf,
 } from '../v2/v2-contract';
+import { getStickyOverlap } from '@/app/(app)/shared/lib/scroll-to-result';
 import { phoneStackBottom } from '@/app/(app)/shared/lib/sticky-stack';
 import { PAGE_SCROLLS_QUERY } from '@/app/(app)/shared/lib/tablet-header';
 
@@ -406,7 +407,10 @@ function scrollerOf(element: HTMLElement) {
 }
 
 function pinLineOf(element: HTMLElement) {
-  return scrollerOf(element)?.getBoundingClientRect().top ?? 0;
+  return (
+    scrollerOf(element)?.getBoundingClientRect().top ??
+    getStickyOverlap(document)
+  );
 }
 
 const WHEEL_LINE_PX = 16;

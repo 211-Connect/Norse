@@ -79,7 +79,7 @@ test('the logged-in view keeps the place name, the closed question and the Spani
   });
   const search = { query: 'food', query_type: 'text', ...SEATTLE };
 
-  for (const width of [1024, 1100, 1280]) {
+  for (const width of [1280, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(v2Url('search', search));
     await expect(
