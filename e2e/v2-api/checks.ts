@@ -131,6 +131,31 @@ export async function knownFailure(
   );
 }
 
+export async function unstableKnownFailure(
+  baseUrl: string,
+  assertion: string,
+  run: Promise<void>,
+) {
+  const error = await run.then(
+    () => undefined,
+    (thrown: Error) => thrown,
+  );
+  if (!error) return;
+  const isKnown = await knownFailure(
+    baseUrl,
+    assertion,
+    Promise.reject(error),
+  ).then(
+    () => false,
+    () => true,
+  );
+  if (!isKnown) throw error;
+  test.info().annotations.push({
+    type: 'known unstable failure',
+    description: error.message.split('\n')[0],
+  });
+}
+
 const isEmergency = (q: Question) =>
   q.kind === 'emergency' || Boolean(q.hotlines?.length);
 
