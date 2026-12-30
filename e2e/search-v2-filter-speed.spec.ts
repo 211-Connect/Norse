@@ -133,11 +133,14 @@ for (const viewport of [
     });
     await page.waitForLoadState('networkidle').catch(() => undefined);
 
-    const list = page.locator('[aria-busy]').filter({ has: options });
-    const loadingNames = list.locator('[data-loading]');
+    const loadingNames = page.locator('[data-loading]:visible');
     const status = page.getByText('Loading filters…');
+    const places = () =>
+      options.evaluateAll((boxes) =>
+        boxes.map((box) => JSON.stringify(box.getBoundingClientRect())),
+      );
     await expect(loadingNames).toHaveCount(0);
-    const before = await list.boundingBox();
+    const before = await places();
 
     await page.route('**/api/v2-search**', async (route) => {
       await new Promise((resolve) => setTimeout(resolve, SLOW_ANSWER_MS));
@@ -149,13 +152,13 @@ for (const viewport of [
 
     await expect(picked).toBeChecked();
     await expect(status, 'a screen reader hears it').toHaveRole('status');
-    await expect(list).toHaveAttribute('aria-busy', 'true');
+    await expect(page.locator('[aria-busy=true]:visible')).toHaveCount(1);
     await expect(loadingNames.first()).toBeVisible();
     await expect(
       page.locator(`label[for="${id}"]:visible [data-loading]`),
       'the picked choice stays readable',
     ).toHaveCount(0);
-    expect(await list.boundingBox(), 'the list does not jump').toEqual(before);
+    expect(await places(), 'the list does not jump').toEqual(before);
 
     await expect(status).toHaveCount(0, {
       timeout: SLOW_ANSWER_MS + SEARCH_NAV_TIMEOUT_MS,
