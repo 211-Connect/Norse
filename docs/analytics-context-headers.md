@@ -14,6 +14,7 @@ ignored.
 | ----------------- | ------------------------------------------------------------------------------------------------------- | -------------- |
 | `x-session-id`    | The `session-id` cookie (docs/session-id.md), without the user's token                                  | `sessionId`    |
 | `x-surface`       | `widget` when the page URL has a `widgetId`, else `website`                                             | `surface`      |
+| `x-widget-id`     | `widgetId` of the page URL, trimmed, left out over 128 characters; always percent-encoded (below) | `widgetId`     |
 | `x-website-id`    | The tenant's main Umami website (`tenants.analytics.umamiWebsiteId`), the one Norse pages report to     | `websiteId`    |
 | `x-utm-source`    | `utm_source` of the page URL, trimmed, at most 100 characters; always percent-encoded (below)   | `utmSource`    |
 | `x-referrer-host` | Host of the page request's `Referer` when it is another site; never a path                              | `referrerHost` |
@@ -23,10 +24,11 @@ ignored.
 A header with no value is left out; Norse-API stores `null`.
 
 They go on `GET /search` (v1) and `GET /resource/:id` (and by original id),
-next to the `nav-from` headers (docs/nav-from.md). Not on batch resource
+next to the `nav-from` headers (docs/nav-from.md: `x-search-id`, `x-rank`, and
+on a resource page view `x-entry`). Not on batch resource
 calls (favourites, printable directories), which are not resource opens.
 
-## Encoding of `x-utm-source`
+## Encoding of `x-utm-source` and `x-widget-id`
 
 `utm_source` is free text anyone can type into a URL: non-ASCII letters,
 `%`, even `\r\n`. It is always sent percent-encoded (`encodeURIComponent`),
@@ -35,7 +37,8 @@ Norse-API (`x-utm-source`), so any value is safe in a header and the receiver
 never has to guess whether a value was encoded. **Norse-API must decode it**
 (`decodeURIComponent`) before storing it, and treat a value that fails to
 decode as `null`. `sms` stays `sms`; `café` is sent as `caf%C3%A9`; `50%off` as
-`50%25off`.
+`50%25off`. `widgetId` is typed into the URL the same way and is sent and
+decoded the same way (`x-norse-widget-id`, `x-widget-id`, ISS-3184).
 
 ## Search cache
 
@@ -48,8 +51,9 @@ Norse-API; Norse posts its `search` event itself, with the same values
 ## Where the values come from
 
 `src/proxy.ts`, through `src/lib/analytics-context/context.ts`, reads the
-request before `i18nRouter` and forwards three request headers to the render:
-`x-norse-surface`, `x-norse-utm-source` and `x-norse-referrer-host`. It always
+request before `i18nRouter` and forwards four request headers to the render:
+`x-norse-surface`, `x-norse-widget-id`, `x-norse-utm-source` and
+`x-norse-referrer-host`. It always
 removes client-sent ones first, so the render can trust them. The proxy sees
 the real URL and `Referer` of every page request, client-side navigations
 included.
@@ -60,8 +64,11 @@ included.
   (`strict-origin-when-cross-origin`), which is all we keep.
 - **utm_source.** Norse carries `utm_source` into later search URLs
   (`useNavigateClassicSearch`), so later searches in the visit keep it.
-- **Surface.** Only the request whose URL has `widgetId` (the arrival from a
-  widget) is `widget`; later pages are `website`.
+- **Surface.** Every search whose URL has `widgetId` is `widget`, with that id:
+  the arrival from a widget, and its later pages, filters and radius, which keep
+  the parameter. A new search from the search dialog drops it and is `website`.
+  To count arrivals, take `widget` searches with no `parentRequestId`. A widget
+  set up without an id opens the page without `widgetId`, so it is `website`.
 
 `analyticsContextHeaders(tenantId, locale)` in
 `src/lib/analytics-context/context-headers.ts` builds the headers in the
@@ -113,10 +120,14 @@ point.
   through only when it is two numbers (it is user-controlled; Norse-API
   checks the range and rounds again) and sends it only on `GET /search`,
   never on resource calls and never in the cache key.
+- **Cache hits.** A search served from Norse's cache makes no Norse-API search
+  call, so the cookie goes in the cache-hit `search` event as
+  `userCoordinates` instead (`analyticsVisitorContext`, same format check;
+  `docs/analytics-events.md`, ISS-3169).
 
 ## Tests
 
-`tests/analytics-context.test.ts`: surface, `utm_source`, referrer, what the
+`tests/analytics-context.test.ts`: surface, `widgetId`, `utm_source`, referrer, what the
 proxy forwards and removes, and the verdict mapping.
 `tests/user-coords.test.ts`: the cookie, the header value and the permission
 check.

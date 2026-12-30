@@ -13,7 +13,6 @@ import {
   otherChanges,
   refineQuestionOf,
   withKeptAnswers,
-  withEmergencyAnswers,
   type V2Question,
   type V2Response,
 } from '../src/app/(app)/features/search/v2/v2-contract';
@@ -127,11 +126,16 @@ test('an urgency skip stays U-X and writes no mark', () => {
 });
 
 test('the emergency card answers write crisis (and urgency for safe)', () => {
-  const q = withEmergencyAnswers({
+  const q: V2Question = {
     ...needQuestion('emergency', []),
     type: 'emergency',
     placement: 'popup',
-  });
+    options: ['U-0', 'U-1', 'U-2'].map((value) => ({
+      label: value,
+      parameter: 'urgency' as const,
+      value,
+    })),
+  };
   assert.deepStrictEqual(answerChanges(q, ['U-0'], none), { crisis: 'yes' });
   assert.deepStrictEqual(answerChanges(q, ['U-1'], none), {
     crisis: 'no',
@@ -215,24 +219,17 @@ test('guideQuestionOf: the API hides answered questions; Norse only counts answe
     type: 'emergency' as const,
     placement: 'popup' as const,
   };
-  assert.equal(guideQuestionOf(responseOf(emergency), 9)?.id, 'emergency');
+  assert.equal(guideQuestionOf(responseOf(emergency), 9), undefined);
 });
 
-test('refineQuestionOf: no asked list; the soft emergency shows without a crisis answer', () => {
+test('refineQuestionOf: no asked list; the soft emergency is not an answer card', () => {
   const soft = {
     ...needQuestion('emergency', []),
     type: 'emergency' as const,
     placement: 'before_results' as const,
   };
-  assert.equal(refineQuestionOf(responseOf(soft), null, null)?.id, 'emergency');
-  assert.notEqual(
-    refineQuestionOf(responseOf(soft), null, 'no')?.id,
-    'emergency',
-  );
-  assert.equal(
-    refineQuestionOf(responseOf(foodKinds), null, null)?.id,
-    'area:N-FOD',
-  );
+  assert.equal(refineQuestionOf(responseOf(soft)), undefined);
+  assert.equal(refineQuestionOf(responseOf(foodKinds))?.id, 'area:N-FOD');
 });
 
 test('otherChanges: the text joins the query; marks stay; Other leaves its options unanswered', () => {
@@ -316,15 +313,19 @@ test('buildV2Url forwards the marks and the new crisis values; old links still p
   assert.equal(sent.get('not_needed'), 'N-FOD');
   assert.equal(sent.get('unanswered'), 'N-MON');
   assert.equal(sent.get('crisis'), 'unanswered');
-  for (const value of ['yes', 'no', 'declined']) {
+  for (const [value, forwarded] of [
+    ['yes', 'yes'],
+    ['no', 'no'],
+    ['declined', 'no'],
+  ]) {
     assert.equal(
       url(`query=x&crisis=${value}`).searchParams.get('crisis'),
-      value,
+      forwarded,
     );
   }
   assert.equal(url('query=x&crisis=bogus').searchParams.has('crisis'), false);
   assert.equal(
-    url('query=x&passed_needs=N-FOD').searchParams.get('passed_needs'),
+    url('query=x&passed_needs=N-FOD').searchParams.get('not_needed'),
     'N-FOD',
   );
   assert.equal(url('query=x&asked=location').searchParams.has('asked'), false);
@@ -350,4 +351,14 @@ test('guide: a crisis view finishes even when nothing fits', async () => {
     src,
     /\(view !== 'none' \|\| \(!nothingFits && !showLocation && !question\)\)/,
   );
+});
+
+test('a Yes on the danger question writes crisis=yes even when the reply carries no options', () => {
+  const q: V2Question = {
+    ...needQuestion('emergency', []),
+    type: 'emergency',
+    placement: 'before_results',
+    options: [],
+  };
+  assert.deepStrictEqual(answerChanges(q, ['U-0'], none), { crisis: 'yes' });
 });

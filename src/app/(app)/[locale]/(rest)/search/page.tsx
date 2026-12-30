@@ -39,13 +39,11 @@ import { createLogger } from '@/lib/logger';
 import { type FiltersMap } from '@/types/search';
 
 import {
-  serializeSearchUrl,
   toFindResourcesQuery,
   type RawSearchParams,
 } from '@/app/(app)/features/search/intent';
-import { landingOrigin } from '@/app/(app)/features/landing-pages/server/landing-page-data';
 import { handleLegacyDeepLinks } from '@/app/(app)/features/search/utils/handleLegacyDeepLinks';
-import { taxonomyCanonicalSearch } from '@/app/(app)/features/search/utils/taxonomyCanonical';
+import { getSearchPageSeo } from '@/app/(app)/features/search/seo/search-page-seo';
 import { liftSearchRequest } from '@/app/(app)/features/search/utils/liftSearchRequest';
 import {
   navigateToPlaceRegion,
@@ -120,7 +118,11 @@ const getPageData = cache(async function (
   const { searchEngine } = appConfig.search;
   const requestedPage =
     envelope.page !== undefined ? Math.max(parseInt(envelope.page) || 1, 1) : 1;
-  const page = Math.min(requestedPage, lastPageWithinPinLimit(limit));
+  const plan = serverSearchPlan(appConfig);
+  const page =
+    plan === 'v2'
+      ? requestedPage
+      : Math.min(requestedPage, lastPageWithinPinLimit(limit));
 
   // The map fetches its pins once the list is on screen, so they never delay it.
   // The dialog that opens over a clarify URL hides the map, so nobody would see them.
@@ -133,7 +135,6 @@ const getPageData = cache(async function (
   let filters: FiltersMap = {};
   let searchId: string | undefined;
 
-  const plan = serverSearchPlan(appConfig, rawParams);
   const { callString, incoming } = v2ServerCall(rawParams, limit);
   const outcome = await serverSearch({
     plan,
@@ -179,7 +180,7 @@ const getPageData = cache(async function (
     }
   }
 
-  const { resources, t } = await initTranslations(
+  const { resources } = await initTranslations(
     locale,
     i18nNamespaces,
     appConfig.i18n.locales,
@@ -197,7 +198,6 @@ const getPageData = cache(async function (
     pinsQuery,
     page,
     resources,
-    t,
     searchQuery,
     widgetId,
     envelope,
@@ -216,42 +216,12 @@ export const generateMetadata = async ({
   searchParams: Promise<RawSearchParams>;
 }): Promise<Metadata> => {
   const [{ locale }, rawParams] = await Promise.all([params, searchParams]);
-  const appConfig = await getAppConfigWithoutHost(locale);
-  const { intent, envelope } = liftSearchRequest(rawParams);
-  const searchQuery = withAppLabel(
-    toFindResourcesQuery(intent, {
-      v2: appConfig.featureFlags.enableV2Api,
-    }),
-    appConfig.featureFlags.enableV2Api === true,
-  );
-
-  const baseTitle = appConfig.meta.title || appConfig.brand.name || '';
-  const parts = [
-    searchQuery.queryLabel || searchQuery.query,
-    searchQuery.location,
-  ].filter(
-    (value): value is string =>
-      typeof value === 'string' && value.trim() !== '',
-  );
-
-  const description = appConfig.meta.description;
-  const title =
-    parts.length > 0 ? `${parts.join(' - ')} | ${baseTitle}` : baseTitle;
-
-  const written = taxonomyCanonicalSearch(
-    intent,
-    envelope,
-    appConfig.search.searchEngine,
-  );
-  const canonical =
-    written && isV2Enabled(appConfig) && !appConfig.noindex
-      ? (await landingOrigin(appConfig)) +
-        serializeSearchUrl(
-          written.intent,
-          written.envelope,
-          locale === appConfig.i18n.defaultLocale ? '' : `/${locale}`,
-        )
-      : undefined;
+  const [appConfig, seo] = await Promise.all([
+    getAppConfigWithoutHost(locale),
+    getSearchPageSeo(locale, rawParams),
+  ]);
+  const { title, canonical } = seo;
+  const description = seo.description ?? appConfig.meta.description;
 
   return {
     ...(canonical && { alternates: { canonical } }),
@@ -293,29 +263,34 @@ export default async function SearchPage({
   const headersList = await headers();
   const nonce = headersList.get('x-nonce') ?? '';
 
-  const {
-    filters,
-    results,
-    totalResults,
-    searchId,
-    resources,
-    searchQuery,
-    widgetId,
-    envelope,
-    clarify: legacyAiClarifyState,
-    intent,
-    cardLayout,
-    pinsQuery,
-    page: currentPage,
-    appConfig,
-    v2Seed,
-    t,
-  } = await getPageData(
-    locale,
-    searchParamsResult,
-    // The page change or refinement that led here, consumed by the proxy (docs/nav-from.md).
-    await readRefinementNavFrom(),
-  );
+  const [
+    {
+      filters,
+      results,
+      totalResults,
+      searchId,
+      resources,
+      searchQuery,
+      widgetId,
+      envelope,
+      clarify: legacyAiClarifyState,
+      intent,
+      cardLayout,
+      pinsQuery,
+      page: currentPage,
+      appConfig,
+      v2Seed,
+    },
+    seo,
+  ] = await Promise.all([
+    getPageData(
+      locale,
+      searchParamsResult,
+      // The page change or refinement that led here, consumed by the proxy (docs/nav-from.md).
+      await readRefinementNavFrom(),
+    ),
+    getSearchPageSeo(locale, searchParamsResult),
+  ]);
   const aiSearchAlert = envelope.a;
   const shell = (v2: boolean) => {
     const page = (
@@ -350,11 +325,7 @@ export default async function SearchPage({
       }}
       nonce={nonce}
     >
-      <h1 className="sr-only">
-        {isV2Enabled(appConfig)
-          ? t('page-search:v2_results_heading', 'View Search Results')
-          : 'View Search Results'}
-      </h1>
+      <h1 className="sr-only">{seo.heading}</h1>
       {!isV2Enabled(appConfig) && (
         <ResultsEvents
           results={results}

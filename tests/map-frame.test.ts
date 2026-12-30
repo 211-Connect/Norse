@@ -92,3 +92,33 @@ test('an area with no results frames the area', () => {
   assert.deepEqual(getPersonExtent(null, [], AREA), AREA);
   assert.equal(getPersonExtent(null, []), null);
 });
+
+test('a small area with three far results among ten does not stretch to them', () => {
+  const zip: typeof AREA = [
+    [-96.02, 41.23],
+    [-95.98, 41.27],
+  ];
+  const omaha = [
+    [-96.0, 41.25],
+    [-96.01, 41.26],
+    [-95.99, 41.24],
+    [-95.93, 41.26],
+    [-96.05, 41.28],
+    [-95.86, 41.26],
+    [-95.94, 41.24],
+  ] as [number, number][];
+  const desMoinesAndLincoln = [
+    [-93.62, 41.59],
+    [-93.6, 41.58],
+    [-96.68, 40.81],
+  ] as [number, number][];
+  const [[west], [east, north]] = getPersonExtent(
+    null,
+    [...omaha, ...desMoinesAndLincoln],
+    zip,
+  )!;
+
+  assert.equal(west, -96.05);
+  assert.equal(east, -95.86);
+  assert.equal(north, 41.28);
+});

@@ -3,10 +3,11 @@ import { atom } from 'jotai';
 import {
   FavoriteListDetailResponseDto,
   FavoriteListItemDto,
-  TransformedResourceOpenApiDto,
 } from '@/lib/api/generated/data-contracts';
 
-export type Favorite = TransformedResourceOpenApiDto;
+import type { ListFavorite } from '../utils/listResource';
+
+export type Favorite = ListFavorite;
 
 /**
  * The id a favorite is linked, stored and removed by: its serviceAtLocationId,

@@ -68,6 +68,12 @@ export function landingLocationLabel(
   return text;
 }
 
+export const EMPTY_QUERY_CHANGES: V2Changes = {
+  query: '',
+  query_label: null,
+  asked: null,
+};
+
 export const CLEAR_LOCATION_CHANGES: V2Changes = {
   location: null,
   coords: null,
@@ -101,7 +107,7 @@ export function toLandingUrl(resultsUrl: string): string {
 }
 
 export function isPickedPlace(
-  coords: number[] | string | null | undefined,
+  coords: unknown[] | string | null | undefined,
   region: string | null | undefined,
 ): boolean {
   const point = Array.isArray(coords) ? coords.length > 0 : Boolean(coords);
@@ -149,4 +155,17 @@ export function suggestionPickChanges(option: {
     urgency: null,
     organization_id: option.organizationId || null,
   };
+}
+
+export function emptyPlaceEnter({
+  typed,
+  highlighted,
+  requireLocation,
+}: {
+  typed: string;
+  highlighted: boolean;
+  requireLocation: boolean;
+}): 'ignore' | 'ask' | 'anywhere' {
+  if (typed.trim() || highlighted) return 'ignore';
+  return requireLocation ? 'ask' : 'anywhere';
 }

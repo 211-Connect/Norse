@@ -1,3 +1,4 @@
+import { historyFromOverlay } from '@/app/(app)/shared/lib/overlay-history';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import { useSearchSurface } from '@/app/(app)/shared/hooks/use-search-surface';
 import {
@@ -46,16 +47,18 @@ export const useNavigateAiSearch = ({
       taxonomies,
       extraParams,
       landing,
+      allowEmpty,
       locationPayload,
     }: {
       scenario?: AiClassificationScenario;
       taxonomies?: string[];
       extraParams?: Record<string, string>;
       landing?: boolean;
+      allowEmpty?: boolean;
       locationPayload: Promise<SearchLocationPayload>;
     }) => {
       const query = (search.query || search.searchTerm || '').trim();
-      if (!query) {
+      if (!query && !allowEmpty) {
         return false;
       }
 
@@ -92,6 +95,10 @@ export const useNavigateAiSearch = ({
       startTransition(() => {
         setDialogOpen?.(false);
         setSearchEntry(ResourceEntry.SearchCard);
+        if (!query) {
+          router.push(url);
+          return;
+        }
         if (appConfig.featureFlags.enableV2Api) {
           void trackV2({
             query,
@@ -122,7 +129,7 @@ export const useNavigateAiSearch = ({
             },
           );
         }
-        router.push(url);
+        router[historyFromOverlay()](url);
       });
 
       return true;

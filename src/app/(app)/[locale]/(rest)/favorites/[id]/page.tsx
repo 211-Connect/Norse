@@ -9,10 +9,11 @@ import { FavoriteListStateSync } from '@/app/(app)/features/favorites/components
 import { DEFAULT_SEARCH_CARD_LAYOUT } from '@/app/(app)/features/search/types/card-layout-config';
 import { PageWrapper } from '@/app/(app)/shared/components/page-wrapper';
 import initTranslations from '@/app/(app)/shared/i18n/i18n';
-import { fetchFavoriteList } from '@/app/(app)/shared/serverActions/favorites/getFavoriteList';
+import { fetchFavoriteList } from '@/app/(app)/shared/services/favorite-list-service';
 import { getAppConfigWithoutHost } from '@/app/(app)/shared/utils/appConfig';
 import { getSession } from '@/app/(app)/shared/utils/getServerSession';
 import { parseHost } from '@/app/(app)/shared/utils/parseHost';
+import { protectPage } from '@/lib/arcjet-page';
 import { getTenantByHost } from '@/lib/cms/tenants';
 
 const i18nNamespaces = [
@@ -56,6 +57,8 @@ export const generateMetadata = async ({ params }): Promise<Metadata> => {
 
 export default async function FavoritesDetailsPage({ params }) {
   const { id, locale } = await params;
+  // A shared list holds full resources, like the resource pages.
+  await protectPage(`/${locale}/favorites/${id}`);
   const cookieList = await getCookies({ cookies });
   const headersList = await headers();
   const nonce = headersList.get('x-nonce') ?? '';

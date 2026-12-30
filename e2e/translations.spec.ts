@@ -1,18 +1,30 @@
+import type { Page } from '@playwright/test';
+
 import {
   applyTestLocationOnSearchPage,
   expect,
+  expectKnownProductFault,
+  expectNextResultsOffered,
   expectPageUrl,
   getResultTitles,
   getResultTotalNumber,
   getResultTotalText,
+  closeFilters,
+  countFilterCheckboxes,
   getSelectedFilterIds,
+  getTopicSearchPaths,
   goHome,
+  hasSecondResultsPage,
+  requireSecondResultsPage,
+  isV2SearchEnabled,
+  loadNextResults,
   isSearchResourceDetailUrl,
   isSearchResultsListUrl,
   markFirstNEnabledFilters,
   openTopicSearch,
   performSearch,
   switchLanguage,
+  waitForFilterPanelInteractive,
   test,
   waitForSearchResultsSettled,
 } from './helpers';
@@ -28,6 +40,8 @@ test.describe('Language Persistence And Results Button', () => {
     await goHome(page);
   });
 
+  // A person who filters results and switches language wants the same filters
+  // and the same count.
   test('same selected filters and result count persist across EN <-> ES', async ({
     page,
   }) => {
@@ -36,20 +50,17 @@ test.describe('Language Persistence And Results Button', () => {
       'This tenant/environment has no search facets/filters (see e2e/fixtures/tenants.ts)',
     );
 
-    const { taxonomy } = getCurrentTenant();
-    await performSearch(page, {
-      query: taxonomy.code,
-      query_label: taxonomy.label,
-      query_type: 'taxonomy',
-    });
+    await searchWithFacets(page);
+    await waitForFilterPanelInteractive(page);
+    await closeFilters(page);
     await applyTestLocationOnSearchPage(page, getCurrentTenant().testLocation);
 
     // Wait for page to fully stabilize after location application
     await waitForSearchResultsSettled(page);
 
-    const availableFilters = await page
-      .locator('#filter-panel [role="checkbox"]')
-      .count();
+    if (!isV2SearchEnabled()) await openTopicThatKeepsTwoFilters(page);
+
+    const availableFilters = await countFilterCheckboxes(page);
     test.skip(
       availableFilters < 2,
       'No sufficient topic facet checkboxes available on this environment.',
@@ -70,12 +81,20 @@ test.describe('Language Persistence And Results Button', () => {
     expect(r2TitlesEnglish.length).toBeGreaterThan(0);
 
     const selectedInEnglish = await getSelectedFilterIds(page);
+    const filtersInEnglish = selectedFilterParams(page);
+    if (isV2SearchEnabled()) {
+      expect(
+        filtersInEnglish.length,
+        'the URL carries the selected filters',
+      ).toBeGreaterThan(0);
+    }
     test.skip(
       selectedInEnglish.length < 2,
       'Need at least two selected filters for persistence checks in this environment.',
     );
+    await closeFilters(page);
     const resultTotalTextEn = await getResultTotalText(page);
-    expect(resultTotalTextEn.toLowerCase()).toContain('of');
+    await expectTotalTextInLocale(resultTotalTextEn, 'en');
 
     await switchLanguage(page, 'es');
 
@@ -86,10 +105,16 @@ test.describe('Language Persistence And Results Button', () => {
     expect(r2InSpanish).toBe(r2);
 
     const selectedInSpanish = await getSelectedFilterIds(page);
-    expect(selectedInSpanish).toEqual(selectedInEnglish);
+    const filtersInSpanish = selectedFilterParams(page);
+    await closeFilters(page);
+    if (isV2SearchEnabled()) {
+      expect(filtersInSpanish).toEqual(filtersInEnglish);
+    } else {
+      expect(selectedInSpanish).toEqual(selectedInEnglish);
+    }
 
     const resultTotalTextEs = await getResultTotalText(page);
-    expect(resultTotalTextEs.toLowerCase()).toContain('de');
+    await expectTotalTextInLocale(resultTotalTextEs, 'es');
 
     const r2TitlesSpanish = await getResultTitles(page);
     expect(r2TitlesSpanish.length).toBeGreaterThan(0);
@@ -103,10 +128,16 @@ test.describe('Language Persistence And Results Button', () => {
     expect(r2BackInEnglish).toBe(r2);
 
     const selectedBackInEnglish = await getSelectedFilterIds(page);
-    expect(selectedBackInEnglish).toEqual(selectedInEnglish);
+    const filtersBackInEnglish = selectedFilterParams(page);
+    await closeFilters(page);
+    if (isV2SearchEnabled()) {
+      expect(filtersBackInEnglish).toEqual(filtersInEnglish);
+    } else {
+      expect(selectedBackInEnglish).toEqual(selectedInEnglish);
+    }
 
     const resultTotalTextEnAgain = await getResultTotalText(page);
-    expect(resultTotalTextEnAgain.toLowerCase()).toContain('of');
+    await expectTotalTextInLocale(resultTotalTextEnAgain, 'en');
 
     const r2TitlesEnglishAgain = await getResultTitles(page);
     expect(r2TitlesEnglishAgain.length).toBeGreaterThan(0);
@@ -130,13 +161,7 @@ test.describe('Language Persistence And Results Button', () => {
     // Search on the host under test. (Home-page topic links can be absolute
     // CMS hrefs to another host, e.g. production, so they are not followed.)
     const origin = new URL(page.url()).origin;
-    const { taxonomy } = getCurrentTenant();
-    await performSearch(page, {
-      query: taxonomy.code,
-      query_label: taxonomy.label,
-      query_type: 'taxonomy',
-    });
-    await waitForSearchResultsSettled(page);
+    await searchWithFacets(page);
     expect(new URL(page.url()).origin).toBe(origin);
 
     await switchLanguage(page, 'es');
@@ -147,13 +172,7 @@ test.describe('Language Persistence And Results Button', () => {
     await waitForSearchResultsSettled(page);
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 
-    const availableFilters = await page
-      .locator('#filter-panel [role="checkbox"]')
-      .count();
-    test.skip(
-      availableFilters === 0,
-      'No facet checkboxes on this topic search in this environment.',
-    );
+    await waitForFilterPanelInteractive(page);
 
     const searchBeforeFilter = new URL(page.url()).search;
     await markFirstNEnabledFilters(page, 1);
@@ -167,7 +186,7 @@ test.describe('Language Persistence And Results Button', () => {
 
     expect(countLocaleSegments(new URL(page.url()), 'es')).toBe(0);
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-    expect((await getResultTotalText(page)).toLowerCase()).toContain('of');
+    await expectTotalTextInLocale(await getResultTotalText(page), 'en');
 
     const localeCookie = (await context.cookies()).find(
       (cookie) => cookie.name === 'NEXT_LOCALE',
@@ -235,6 +254,70 @@ test.describe('Language Persistence And Results Button', () => {
 });
 
 /** Number of path segments equal to `locale` (base-path agnostic). */
+function selectedFilterParams(page: Page): string[] {
+  return [...new URL(page.url()).searchParams.entries()]
+    .filter(([key]) => key.startsWith('filters['))
+    .map(([key, value]) => `${key}=${value}`)
+    .sort();
+}
+
+async function searchWithFacets(page: Page) {
+  const { taxonomy, broadQuery } = getCurrentTenant();
+  await performSearch(
+    page,
+    isV2SearchEnabled()
+      ? { query: broadQuery, query_label: broadQuery, query_type: 'text' }
+      : {
+          query: taxonomy.code,
+          query_label: taxonomy.label,
+          query_type: 'taxonomy',
+        },
+  );
+  await waitForSearchResultsSettled(page);
+}
+
+const TOPICS_TO_TRY = 8;
+
+async function keepsTwoFilters(page: Page): Promise<boolean> {
+  const offered = await page
+    .locator('#filter-panel [role="checkbox"]')
+    .nth(1)
+    .waitFor({ state: 'visible', timeout: UI_SHELL_TIMEOUT_MS })
+    .then(
+      () => true,
+      () => false,
+    );
+  if (!offered) return false;
+  const unfiltered = page.url();
+  await markFirstNEnabledFilters(page, 3);
+  await waitForSearchResultsSettled(page);
+  const kept = (await getSelectedFilterIds(page)).length >= 2;
+  await page.goto(unfiltered);
+  await waitForSearchResultsSettled(page);
+  return kept;
+}
+
+async function openTopicThatKeepsTwoFilters(page: Page) {
+  if (await keepsTwoFilters(page)) return;
+  await goHome(page);
+  const home = page.url();
+  const paths = await getTopicSearchPaths(page);
+  for (const path of paths.slice(0, TOPICS_TO_TRY)) {
+    await page.goto(new URL(path, home).toString());
+    await waitForSearchResultsSettled(page);
+    if (await keepsTwoFilters(page)) return;
+  }
+}
+
+async function expectTotalTextInLocale(text: string, locale: 'en' | 'es') {
+  if (!isV2SearchEnabled()) {
+    expect(text.toLowerCase()).toContain({ en: 'of', es: 'de' }[locale]);
+    return;
+  }
+  const word = { en: /results/i, es: /resultados/i }[locale];
+  expect(text, `result total in ${locale}`).toMatch(word);
+}
+
 function countLocaleSegments(url: URL, locale: string): number {
   return url.pathname.split('/').filter((segment) => segment === locale).length;
 }
@@ -261,35 +344,29 @@ test.describe('Localized Search Pagination', () => {
     await waitForSearchResultsSettled(page);
 
     const total = await getResultTotalNumber(page);
-    test.skip(total <= 10, `Expected >10 results for pagination, got ${total}`);
+    requireSecondResultsPage(await hasSecondResultsPage(page, total), total);
 
     expect(countLocaleSegments(new URL(page.url()), 'es')).toBe(1);
+    await expectNextResultsOffered(page);
 
-    const pagination = page.getByTestId('pagination');
-    await expect(pagination).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
-
-    const hrefs = await pagination
-      .locator('a[href]')
-      .evaluateAll((links) =>
-        links.map((link) => (link as HTMLAnchorElement).href),
-      );
-    expect(hrefs.length).toBeGreaterThan(0);
-    for (const href of hrefs) {
-      const url = new URL(href);
-      expect(isSearchResultsListUrl(url), href).toBe(true);
-      expect(countLocaleSegments(url, 'es'), href).toBe(1);
+    if (!isV2SearchEnabled()) {
+      const hrefs = await page
+        .getByTestId('pagination')
+        .locator('a[href]')
+        .evaluateAll((links) =>
+          links.map((link) => (link as HTMLAnchorElement).href),
+        );
+      expect(hrefs.length).toBeGreaterThan(0);
+      for (const href of hrefs) {
+        const url = new URL(href);
+        expect(isSearchResultsListUrl(url), href).toBe(true);
+        expect(countLocaleSegments(url, 'es'), href).toBe(1);
+      }
     }
 
-    await Promise.all([
-      expectPageUrl(
-        page,
-        (url) =>
-          url.searchParams.get('page') === '2' &&
-          isSearchResultsListUrl(url) &&
-          countLocaleSegments(url, 'es') === 1,
-      ),
-      page.getByTestId('pagination-next').click(),
-    ]);
+    await loadNextResults(page);
+    expect(isSearchResultsListUrl(new URL(page.url())), page.url()).toBe(true);
+    expect(countLocaleSegments(new URL(page.url()), 'es'), page.url()).toBe(1);
     await waitForSearchResultsSettled(page);
 
     expect(await getResultTotalNumber(page)).toBe(total);

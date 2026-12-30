@@ -45,5 +45,8 @@
   "map_legend_search_location": "खोज स्थान",
   "map_legend_other": "दूसरे पृष्ठ पर",
   "map_legend_site": "एक ही पते पर संसाधन (ज़ूम इन करें)",
-  "map_pins_loading": "सभी स्थानों को लोड किया जा रहा है…"
+  "map_pins_loading": "सभी स्थानों को लोड किया जा रहा है…",
+  "load_more": "और लोड करें",
+  "loading_more": "लोड हो रहा है…",
+  "load_more_failed": "और परिणाम लोड नहीं हुए।"
 }

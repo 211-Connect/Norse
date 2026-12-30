@@ -1,6 +1,12 @@
 import { baseURL } from '../playwright.config';
 import { getCurrentTenant } from './fixtures/tenants';
-import { expect, LOCALE, test, waitForSearchResultsSettled } from './helpers';
+import {
+  expect,
+  LOCALE,
+  test,
+  waitForPageStabilized,
+  waitForSearchResultsSettled,
+} from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 /** Crisis layout: 911 and 988, the Not a crisis button under them, and the refine questions at once. */
@@ -53,6 +59,7 @@ for (const viewport of [
       await expect(card).toBeVisible();
     });
 
+    // A person who is not in crisis taps once and is back at ordinary results.
     test('Not a crisis leaves the crisis card and keeps the questions', async ({
       page,
     }) => {
@@ -60,12 +67,15 @@ for (const viewport of [
       await expect(page.getByTestId('crisis-card')).toBeVisible({
         timeout: SEARCH_NAV_TIMEOUT_MS,
       });
-      await expect(async () => {
-        await page.getByTestId('crisis-not-crisis').click({ timeout: 2000 });
-        await expect(page.getByTestId('crisis-card')).toHaveCount(0, {
-          timeout: 4000,
-        });
-      }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      await expect(
+        page.getByTestId('search-refine-question').filter({ visible: true }),
+      ).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      await waitForPageStabilized(page);
+      await page.getByTestId('crisis-not-crisis').click();
+      await expect(
+        page.getByTestId('crisis-card'),
+        "one click on 'Not a crisis' leaves the crisis card",
+      ).toHaveCount(0, { timeout: SEARCH_NAV_TIMEOUT_MS });
       await expect(
         page.getByTestId('search-refine-question').filter({ visible: true }),
       ).toBeVisible();

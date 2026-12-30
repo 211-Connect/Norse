@@ -1134,6 +1134,7 @@ export interface ResourceDirectory {
     showFeedbackButtonOnResourcePages?: boolean | null;
     requireAuthenticationForFavorites?: boolean | null;
     showAgeFilter?: boolean | null;
+    enableExpertView?: boolean | null;
     enablePrintableDirectories?: boolean | null;
     enableV2Api?: boolean | null;
     enableV2Ai?: boolean | null;
@@ -2498,6 +2499,7 @@ export interface ResourceDirectoriesSelect<T extends boolean = true> {
         showFeedbackButtonOnResourcePages?: T;
         requireAuthenticationForFavorites?: T;
         showAgeFilter?: T;
+        enableExpertView?: T;
         enablePrintableDirectories?: T;
         enableV2Api?: T;
         enableV2Ai?: T;

@@ -45,5 +45,8 @@
   "map_legend_search_location": "Lieu de recherche",
   "map_legend_other": "Sur une autre page",
   "map_legend_site": "Ressources à une seule adresse (zoom avant)",
-  "map_pins_loading": "Chargement de tous les emplacements…"
+  "map_pins_loading": "Chargement de tous les emplacements…",
+  "load_more": "Charger plus",
+  "loading_more": "Chargement…",
+  "load_more_failed": "Les autres résultats n’ont pas été chargés."
 }

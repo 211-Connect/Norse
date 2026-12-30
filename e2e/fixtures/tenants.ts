@@ -118,6 +118,11 @@ export type TenantFixture = {
    */
   directResourceId?: string;
   /**
+   * Set where a test cannot end a sign-in from the browser, with the reason.
+   * The expired sign-in test in `favorites.spec.ts` skips with that text.
+   */
+  cannotEndSignIn?: string;
+  /**
    * Whether organization search (`enableOrganizationSearch`) is enabled,
    * per environment - same shape as `aiSearchEnabled`. Defaults to `false`
    * for every tenant/environment until a tenant actually opts in.
@@ -141,7 +146,10 @@ export type TenantFixture = {
    * `landing-pages` project skips where it is missing.
    */
   landingPages?: Partial<
-    Record<TenantEnv, { topicSlug: string; state: string }>
+    Record<
+      TenantEnv,
+      { topicSlug: string; taxonomyCode: string; state: string }
+    >
   >;
   /**
    * Set only where printable guides are on (docs/guides.md), per
@@ -242,6 +250,8 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
       clarify: 'shelter or transport or food',
     },
     hasFacets: true,
+    cannotEndSignIn:
+      'WA: the browser holds no Keycloak SSO cookie, so logout ends no server session and the refresh token stays valid',
     directResourceId: '01fc1648-60db-59d0-b5fc-ba5027767fb1',
     organizationSearchEnabled: { dev: true, prod: true },
     // No city: WA has `showOrganizationLocationBadge` off, so the badge test
@@ -251,7 +261,13 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
       name: 'Northwest Harvest',
     },
     // Every topic-card subtopic, the 39 counties and about 30 cities.
-    landingPages: { dev: { topicSlug: 'food-pantries-banks', state: 'WA' } },
+    landingPages: {
+      dev: {
+        topicSlug: 'food-pantries-banks',
+        taxonomyCode: 'BD-1800.2000',
+        state: 'WA',
+      },
+    },
     // The starter guides (docs/guides.md), with ready-made areas.
     guides: { dev: { onHome: true } },
     areaSearch: {
@@ -625,7 +641,7 @@ export function getRequiredOrganizationFixture(): {
 
 /** The landing-pages fixture for the current tenant and environment, if they are on there. */
 export function getLandingPagesFixtureForCurrentTenant():
-  { topicSlug: string; state: string } | undefined {
+  { topicSlug: string; taxonomyCode: string; state: string } | undefined {
   return getCurrentTenant().landingPages?.[getCurrentTenantEnv()];
 }
 
@@ -686,6 +702,7 @@ export type V2Place = {
   regionId?: string;
   zip?: string;
   coords?: [longitude: number, latitude: number];
+  localCardsFirst?: number;
 };
 
 export type V2ApiSite = {
@@ -724,11 +741,13 @@ const TOPPENISH = place('Toppenish', 'small town on the Yakama reservation', {
   town: 'Toppenish',
   regionId: 'place:5371960',
   coords: [-120.3087, 46.3774],
+  localCardsFirst: 1,
 });
 const COLVILLE = place('Colville', 'rural north-east county seat', {
   town: 'Colville',
   regionId: 'place:5314170',
   coords: [-117.9055, 48.5466],
+  localCardsFirst: 3,
 });
 
 const NAPERVILLE = place('Naperville', 'biggest city in the county', {
@@ -867,9 +886,12 @@ export const V2_API_SITES: V2ApiSite[] = [
       place('23219', 'downtown Richmond ZIP', { zip: '23219' }),
       place('24060', 'Blacksburg ZIP', { zip: '24060' }),
     ],
-    typed: typedPlaces('23219', RICHMOND),
+    typed: [
+      ...typedPlaces('23219', RICHMOND),
+      { query: 'Roanoke School', regionId: 'place:5168000', need: 'school' },
+    ],
     misspelled: [{ query: 'food richmnd', regionId: RICHMOND.regionId! }],
-    notPlaces: ['Roanoke School'],
+    notPlaces: [],
     typedCountyAndStreet: [
       { query: 'food in Highland County', regionId: 'county:51091' },
       {
@@ -900,6 +922,10 @@ export const V2_API_SITES: V2ApiSite[] = [
 
 export const v2ApiSitesOn = (env: TenantEnv): V2ApiSite[] =>
   V2_API_SITES.filter((site) => TENANT_FIXTURES[site.key].version2Enabled[env]);
+
+/** The site the v2 API checks call: `E2E_BASE_URL` for a local run, else dev. */
+export const v2ApiBaseUrlOf = (key: TenantKey) =>
+  process.env.E2E_BASE_URL || TENANT_FIXTURES[key].baseUrl.dev;
 
 export const v2EnabledTenantsWithoutApiSite = (env: TenantEnv): TenantKey[] =>
   (Object.keys(TENANT_FIXTURES) as TenantKey[]).filter(

@@ -1,5 +1,4 @@
-'use server';
-
+// Server-only, called by the share page. Not a `'use server'` module, which would make it a public endpoint.
 import { getApiHeaders } from '@/lib/api';
 import { shortUrlApiClient } from '@/lib/api/clients';
 

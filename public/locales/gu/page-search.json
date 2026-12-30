@@ -45,5 +45,8 @@
   "map_legend_search_location": "શોધ સ્થાન",
   "map_legend_other": "બીજા પૃષ્ઠ પર",
   "map_legend_site": "એક સરનામાં પર સંસાધનો (ઝૂમ ઇન)",
-  "map_pins_loading": "બધા સ્થાનો લોડ કરી રહ્યું છે…"
+  "map_pins_loading": "બધા સ્થાનો લોડ કરી રહ્યું છે…",
+  "load_more": "વધુ લોડ કરો",
+  "loading_more": "લોડ થઈ રહ્યું છે…",
+  "load_more_failed": "વધુ પરિણામો લોડ થયા નથી."
 }

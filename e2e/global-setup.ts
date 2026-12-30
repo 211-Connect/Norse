@@ -1,3 +1,3 @@
-import { loadSiteFeatureFlags } from './helpers/live-config';
+import { loadSiteConfig } from './helpers/live-config';
 
-export default loadSiteFeatureFlags;
+export default loadSiteConfig;

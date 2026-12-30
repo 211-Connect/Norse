@@ -6,9 +6,9 @@ import {
   getFavoriteResourceId,
 } from '@/app/(app)/shared/store/favorites';
 import { ResultType } from '@/app/(app)/shared/store/results';
-import { transformFacetsToArray } from '@/app/(app)/shared/utils/toFacetsWithTranslation';
 import { ResourceTranslationOpenApiDto } from '@/lib/api/generated/data-contracts';
-import { Resource } from '@/types/resource';
+import type { ListResource } from '@/app/(app)/shared/utils/listResource';
+import { isValidCoordinate } from '@/utils/isValidCoordinate';
 
 export type RemoveFromListHandler = (
   listId: string,
@@ -27,7 +27,6 @@ export function favoriteToResult(
     'translations' in favorite && Array.isArray(favorite.translations)
       ? favorite.translations
       : [];
-  const facetsEn = 'facetsEn' in favorite ? favorite.facetsEn : undefined;
   const displayName =
     'displayName' in favorite && typeof favorite.displayName === 'string'
       ? favorite.displayName
@@ -48,8 +47,6 @@ export function favoriteToResult(
     (el) => el.rank === 1 && el.type === 'physical',
   );
   const displayAddress = formatAddressForDisplay(address);
-
-  const transformedFacets = transformFacetsToArray(facetsEn, {}, locale);
 
   return {
     _id: favorite._id ?? '',
@@ -72,7 +69,7 @@ export function favoriteToResult(
     serviceName: translation?.serviceName ?? '',
     website: favorite.website ?? '',
     taxonomies: translation?.taxonomies ?? [],
-    facets: transformedFacets.length > 0 ? transformedFacets : null,
+    facets: null,
     attributeValues: translation?.attributeValues ?? {},
     applicationProcess: translation?.applicationProcess ?? null,
     eligibility: translation?.eligibilities ?? null,
@@ -82,8 +79,24 @@ export function favoriteToResult(
   };
 }
 
+/**
+ * A favorite's dot on the list's map. Its id is its card's (`_id` in
+ * `favoriteToResult`), which a click scrolls to: on some tenants the resource
+ * id differs from it (see `getFavoriteResourceId`) and would find no card.
+ */
+export function favoriteToMarker(favorite: FavoriteType) {
+  const coordinates = favorite.location?.coordinates;
+
+  return {
+    id: favorite._id ?? '',
+    coordinates: isValidCoordinate(coordinates)
+      ? (coordinates as [number, number])
+      : undefined,
+  };
+}
+
 export function resourceToLocalFavoriteResult(
-  resource: Resource,
+  resource: ListResource,
   onRemoveFromList: RemoveFromListHandler,
 ): ResultType {
   return {

@@ -2,7 +2,13 @@ import { NextResponse } from 'next/server';
 import { Twilio } from 'twilio';
 
 import { createLogger } from '@/lib/logger';
-import { getTenantById } from '@/lib/cms/tenants';
+import {
+  consumeEndpointLimit,
+  guardRoute,
+  isCrossSite,
+  requestTenantHosts,
+} from '@/lib/public-endpoint';
+import { shareSmsText, toUsCaPhone } from '@/lib/public-endpoint/share-sms';
 import { trackDependency } from '@/lib/telemetry/dependency';
 
 const log = createLogger('share');
@@ -15,6 +21,17 @@ if (!emsUrl) {
 interface SendSmsBody {
   phoneNumber: string;
   message: string;
+}
+
+/** A failed send. Never carries the provider's text: it can quote the phone. */
+class ProviderError extends Error {
+  constructor(
+    message: string,
+    readonly code?: number | string | null,
+  ) {
+    super(message);
+    this.name = 'ProviderError';
+  }
 }
 
 async function sendViaTwilio(
@@ -36,11 +53,11 @@ async function sendViaTwilio(
     to: data.phoneNumber,
   });
 
-  if (result.errorMessage) {
-    throw new Error(result.errorMessage);
+  if (result.errorCode || result.errorMessage) {
+    throw new ProviderError('Twilio refused the message', result.errorCode);
   }
 
-  log.debug({ data }, 'Message sent via Twilio');
+  log.debug('Message sent via Twilio');
 
   return { success: true };
 }
@@ -76,18 +93,13 @@ async function sendViaEMS(
   );
 
   if (!response.ok) {
-    const errorText = await response.text();
-    log.error(
-      { status: response.status, body: errorText },
-      'EMS API request failed',
-    );
-    throw new Error('Unable to send message via EMS');
+    throw new ProviderError('EMS API request failed', response.status);
   }
 
   const result = await response.json();
 
   if (result.fail && result.fail.length > 0) {
-    throw new Error(`Failed to send to: ${result.fail.join(', ')}`);
+    throw new ProviderError('EMS could not send to the number');
   }
 
   if (
@@ -95,108 +107,116 @@ async function sendViaEMS(
     Array.isArray(result.success) &&
     result.success.length === 1
   ) {
-    log.debug({ data }, 'Message sent via EMS');
+    log.debug('Message sent via EMS');
 
     return { success: true };
   }
 
-  log.error({ result }, 'Unexpected EMS API response format');
-
-  throw new Error('Unknown EMS API response format');
+  throw new ProviderError('Unexpected EMS API response format');
 }
 
+const refuse = (error: string, status: number) =>
+  NextResponse.json({ error }, { status });
+
+/**
+ * Texts a link to a page of this site, from the Share dialog. Anyone can call
+ * it, and each text costs the tenant money, so (see
+ * docs/public-endpoint-protection.md) the tenant is the host's, the text is
+ * rebuilt from a title and a link to the tenant's own site, numbers outside
+ * the US and Canada are refused, and every sender, number and tenant has an
+ * hourly limit.
+ */
 export async function POST(
   request: Request,
   { params }: { params: Promise<{ tenantId?: string }> },
 ) {
-  const { tenantId } = await params;
-  if (!tenantId) {
-    return NextResponse.json(
-      { error: 'Tenant ID is required in the URL' },
-      { status: 400 },
-    );
-  }
+  if (isCrossSite(request)) return refuse('Forbidden', 403);
 
-  const tenant = await getTenantById(tenantId);
-  if (!tenant) {
-    return NextResponse.json({ error: 'Tenant not found' }, { status: 404 });
-  }
+  const { tenantId: clientTenantId } = await params;
+  const guard = await guardRoute({
+    endpoint: 'sms',
+    access: 'any-public-page',
+    clientTenantId: clientTenantId ?? '',
+    arcjetPath: '/api/share',
+    method: 'POST',
+  });
+  if (guard instanceof Response) return guard;
+  const { tenantId, tenant } = guard;
+
+  const body: unknown = await request.json().catch(() => null);
+  const { phoneNumber, message } = (body ?? {}) as Record<string, unknown>;
+
+  const phone = toUsCaPhone(phoneNumber);
+  if (!phone) return refuse('Invalid phone number', 400);
+
+  const text = shareSmsText(message, await requestTenantHosts(tenant));
+  if (!text) return refuse('Invalid message', 400);
 
   const provider = tenant.sms?.smsProvider;
+  const twilio = tenant.sms?.twilio;
+  const ems = tenant.sms?.ems;
+  let send: () => Promise<unknown>;
+
+  if (
+    provider === 'Twilio' &&
+    twilio?.accountSid &&
+    twilio.apiKey &&
+    twilio.apiKeySid &&
+    twilio.phoneNumber
+  ) {
+    const config = {
+      accountSid: twilio.accountSid,
+      apiKey: twilio.apiKey,
+      apiKeySid: twilio.apiKeySid,
+      phoneNumber: twilio.phoneNumber,
+    };
+    send = () => sendViaTwilio({ phoneNumber: phone, message: text }, config);
+  } else if (
+    provider === 'EMS' &&
+    ems?.apiKey &&
+    ems.shortCode &&
+    ems.keyword
+  ) {
+    const config = {
+      apiKey: ems.apiKey,
+      shortCode: ems.shortCode,
+      keyword: ems.keyword,
+    };
+    // EMS gets the number as typed, as it always has.
+    const typed = String(phoneNumber).trim();
+    send = () => sendViaEMS({ phoneNumber: typed, message: text }, config);
+  } else {
+    log.error({ tenantId, provider }, 'SMS is not configured for tenant');
+    return refuse('SMS is not configured', 500);
+  }
+
+  if (!(await consumeEndpointLimit('sms', tenantId, phone))) {
+    log.warn({ tenantId }, 'SMS limit reached');
+    return refuse('Too many requests', 429);
+  }
 
   try {
-    const body: SendSmsBody = await request.json();
-
-    if (!body.phoneNumber || typeof body.phoneNumber !== 'string') {
-      return NextResponse.json(
-        { error: 'phoneNumber is required and must be a string' },
-        { status: 400 },
-      );
-    }
-
-    if (!body.message || typeof body.message !== 'string') {
-      return NextResponse.json(
-        { error: 'message is required and must be a string' },
-        { status: 400 },
-      );
-    }
-
-    if (provider === 'Twilio') {
-      const { accountSid, apiKey, apiKeySid, phoneNumber } =
-        tenant?.sms?.twilio ?? {};
-
-      if (!accountSid || !apiKey || !apiKeySid || !phoneNumber) {
-        log.error(
-          { tenantId },
-          'Twilio configuration is missing for tenant. Cannot send message.',
-        );
-        return NextResponse.json(
-          { error: 'Twilio is not configured for this tenant' },
-          { status: 500 },
-        );
-      }
-
-      await sendViaTwilio(body, {
-        accountSid,
-        apiKey,
-        apiKeySid,
-        phoneNumber,
-      });
-    } else if (provider === 'EMS') {
-      const { apiKey, shortCode, keyword } = tenant?.sms?.ems ?? {};
-
-      if (!apiKey || !shortCode || !keyword) {
-        log.error(
-          { tenantId },
-          'EMS configuration is missing for tenant. Cannot send message.',
-        );
-        return NextResponse.json(
-          { error: 'EMS is not configured for this tenant' },
-          { status: 500 },
-        );
-      }
-
-      await sendViaEMS(body, {
-        apiKey,
-        shortCode,
-        keyword,
-      });
-    } else {
-      return NextResponse.json(
-        { error: 'Invalid provider. Must be "Twilio" or "EMS"' },
-        { status: 400 },
-      );
-    }
-
+    await send();
     return NextResponse.json({ message: 'Message sent!' }, { status: 200 });
   } catch (error) {
-    log.error({ err: error, provider, tenantId }, 'Error in share route');
-    return NextResponse.json(
+    // Name and code only: a provider's error message can quote the number.
+    const { name, code, status } = error as {
+      name?: string;
+      code?: unknown;
+      status?: unknown;
+    };
+    log.error(
       {
-        error: error instanceof Error ? error.message : 'Internal server error',
+        provider,
+        tenantId,
+        error: name,
+        code,
+        status,
+        ...(error instanceof ProviderError && { reason: error.message }),
       },
-      { status: 500 },
+      'Sending an SMS failed',
     );
+    return refuse('Message could not be sent', 502);
   }
 }
 

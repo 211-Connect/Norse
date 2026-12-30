@@ -45,5 +45,8 @@
   "map_legend_search_location": "Место поиска",
   "map_legend_other": "На другой странице",
   "map_legend_site": "Ресурсы по одному адресу (увеличьте масштаб)",
-  "map_pins_loading": "Загрузка всех местоположений…"
+  "map_pins_loading": "Загрузка всех местоположений…",
+  "load_more": "Загрузить ещё",
+  "loading_more": "Загрузка…",
+  "load_more_failed": "Не удалось загрузить другие результаты."
 }

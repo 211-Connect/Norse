@@ -122,8 +122,28 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      name: 'v2-empty-submit',
+      testMatch: ['**/search-v2-empty-submit.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-suggestions',
+      testMatch: ['**/search-v2-suggestions.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       name: 'v2-location-box',
       testMatch: ['**/search-v2-location-box.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-card-text-size',
+      testMatch: ['**/search-v2-card-text-size.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-card-title-favorite-gap',
+      testMatch: ['**/search-v2-card-title-favorite-gap.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
@@ -152,8 +172,23 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      name: 'v2-location-bubble',
+      testMatch: ['**/search-v2-location-bubble.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       name: 'v2-answered-question',
       testMatch: ['**/search-v2-answered-question.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-partial-page',
+      testMatch: ['**/search-v2-partial-page.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-card-show-more',
+      testMatch: ['**/search-v2-card-show-more.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
@@ -177,6 +212,16 @@ export default defineConfig({
     {
       name: 'v2-question-scroll',
       testMatch: ['**/search-v2-question-scroll.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-crisis-api',
+      testMatch: ['**/search-v2-crisis-api.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-crisis-answers',
+      testMatch: ['**/search-v2-crisis-answers.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
@@ -240,12 +285,67 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      name: 'v2-disability-filter',
+      testMatch: ['**/search-v2-disability-filter.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-find-location',
+      testMatch: ['**/search-v2-find-location.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-provider-sort',
+      testMatch: ['**/search-v2-provider-sort.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-expert-view',
+      testMatch: ['**/search-v2-expert-view.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-best-all',
+      testMatch: ['**/search-v2-best-all.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-list-filter-counts',
+      testMatch: ['**/search-v2-list-filter-counts.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-taxonomy-last-page',
+      testMatch: ['**/search-v2-taxonomy-last-page.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-switch-page',
+      testMatch: ['**/search-v2-switch-page.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-organization-line',
+      testMatch: ['**/search-v2-organization-line.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-blank-search',
+      testMatch: ['**/search-v2-blank-search.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       name: 'v2-api',
       testMatch: ['**/search-v2-api.spec.ts'],
     },
     {
       name: 'alarm-v2-api',
       testMatch: ['**/search-v2-api-alarm.spec.ts'],
+      workers: 1,
+    },
+    {
+      name: 'v2-api-direct',
+      testMatch: ['**/search-v2-api-direct.spec.ts'],
       workers: 1,
     },
     {
@@ -294,6 +394,41 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      name: 'v2-results-toolbar',
+      testMatch: ['**/search-v2-results-toolbar.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-place-line',
+      testMatch: ['**/search-v2-place-line.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-hotlines',
+      testMatch: ['**/search-v2-hotlines.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-no-blocking-question',
+      testMatch: ['**/search-v2-no-blocking-question.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-no-results',
+      testMatch: ['**/search-v2-no-results.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-pin-hover',
+      testMatch: ['**/search-v2-pin-hover.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-result-card',
+      testMatch: ['**/search-v2-result-card.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       // Every result on the search map, on every tenant.
       name: 'map-pins',
       testMatch: ['**/search-map-pins.spec.ts'],
@@ -306,6 +441,12 @@ export default defineConfig({
       name: 'landing-pages',
       testMatch: ['**/landing-pages.spec.ts'],
       testIgnore: ['**/cms/**'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      // Titles and canonicals of `/search` pages, on every tenant.
+      name: 'search-page-seo',
+      testMatch: ['**/search-page-seo.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {

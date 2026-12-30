@@ -22,5 +22,10 @@
     "states": "各州",
     "lowResults": "我們在{{topic}}找不到{{place}}，因此為您顯示{{area}}的結果。",
     "dismiss": "關閉"
+  },
+  "search": {
+    "topicDescription": "尋找{{topic}}：地址、營業時間和獲得協助的方式，由 {{name}} 提供。",
+    "results": "搜尋結果",
+    "resultsInPlace": "{{location}}的搜尋結果"
   }
 }

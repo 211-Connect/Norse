@@ -53,4 +53,17 @@ export const pushAnalyticsConfigToCache = async (
 
 export const pushAnalyticsConfigToCacheAfterChangeHook: CollectionAfterChangeHook<
   Tenant
-> = ({ doc }) => pushAnalyticsConfigToCache(doc);
+> = async ({ doc, req }) => {
+  // `doc` has the fields the saving user may read, and not everyone may read
+  // `analytics.apiKey`: take the stored value, or their save would empty it.
+  const stored = await req.payload.findByID({
+    collection: 'tenants',
+    id: doc.id,
+    depth: 0,
+    overrideAccess: true,
+    select: { analytics: true },
+    req,
+  });
+  await pushAnalyticsConfigToCache({ ...doc, analytics: stored.analytics });
+  return doc;
+};

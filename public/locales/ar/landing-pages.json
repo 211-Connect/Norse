@@ -22,5 +22,10 @@
     "states": "الولايات",
     "lowResults": "لم نتمكن من العثور على {{topic}} في {{place}}، لذلك نعرض نتائج لـ {{area}}.",
     "dismiss": "إغلاق"
+  },
+  "search": {
+    "topicDescription": "ابحث عن {{topic}}: العناوين، ساعات العمل، وكيفية الحصول على المساعدة، من {{name}}.",
+    "results": "نتائج البحث",
+    "resultsInPlace": "نتائج البحث في {{location}}"
   }
 }

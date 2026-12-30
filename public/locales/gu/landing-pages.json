@@ -22,5 +22,10 @@
     "states": "રાજ્યો",
     "lowResults": "અમને {{topic}} માં {{place}} મળ્યું નથી, તેથી અમે {{area}} માટે પરિણામો બતાવી રહ્યા છીએ.",
     "dismiss": "બંધ"
+  },
+  "search": {
+    "topicDescription": "{{topic}} શોધો: સરનામાં, કામકાજના કલાકો અને મદદ કેવી રીતે મેળવવી, {{name}} પરથી.",
+    "results": "શોધ પરિણામો",
+    "resultsInPlace": "{{location}} માં શોધ પરિણામો"
   }
 }

@@ -20,10 +20,11 @@ import {
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import { useLocalFavorites } from '@/app/(app)/shared/hooks/use-local-favorites';
 import { cn, withOptionalTrailingSlash } from '@/app/(app)/shared/lib/utils';
-import { getResources } from '@/app/(app)/shared/services/resource-service';
+import { loadResources } from '@/app/(app)/shared/serverActions/resources/loadResources';
 import { fontSans } from '@/app/(app)/shared/styles/fonts';
 import { resourcesToPrintableDirectory } from '@/app/(app)/shared/utils/printable-directory-transformers';
-import { Resource } from '@/types/resource';
+import { MAX_RESOURCE_IDS } from '@/lib/public-endpoint/ids';
+import type { ListResource } from '@/app/(app)/shared/utils/listResource';
 
 import {
   RemoveFromListHandler,
@@ -34,15 +35,18 @@ import { TooltipIconButton } from './tooltip-icon-button';
 
 type LocalFavoritesSectionProps = {
   cardLayout: SearchCardLayoutConfig;
-  resources: Resource[];
+  resources: ListResource[];
   loading: boolean;
-  setResources: Dispatch<SetStateAction<Resource[]>>;
+  /** The resources could not be loaded. */
+  failed: boolean;
+  setResources: Dispatch<SetStateAction<ListResource[]>>;
 };
 
 export function LocalFavoritesSection({
   cardLayout,
   resources,
   loading,
+  failed,
   setResources,
 }: LocalFavoritesSectionProps) {
   const { t } = useTranslation('page-list');
@@ -64,11 +68,15 @@ export function LocalFavoritesSection({
 
   const loadPrintableData = useCallback(
     async (locale: string) => {
-      const freshResources = await getResources(
-        localFavoriteIds,
+      const freshResources = await loadResources(
+        // As many as the list on screen shows (`useLocalFavoriteResources`).
+        localFavoriteIds.slice(0, MAX_RESOURCE_IDS),
         locale,
         appConfig.tenantId,
       );
+
+      // The print dialog then says it could not load, instead of printing an empty list.
+      if (!freshResources) return null;
 
       return resourcesToPrintableDirectory(
         freshResources,
@@ -131,7 +139,13 @@ export function LocalFavoritesSection({
         </div>
       )}
 
-      {!loading && results.length === 0 && (
+      {!loading && failed && (
+        <p role="alert" className="text-destructive mt-4 text-sm">
+          {t('print_dialog.load_error')}
+        </p>
+      )}
+
+      {!loading && !failed && results.length === 0 && (
         <Card className="mt-4">
           <CardContent className="flex flex-col items-center gap-2 py-8 text-center">
             <p className="font-semibold">{t('local_list.empty_title')}</p>

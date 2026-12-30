@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createInstance } from 'i18next';
+import { createStore, Provider } from 'jotai';
 import {
   PathnameContext,
   SearchParamsContext,
@@ -16,6 +17,11 @@ import {
   useSearchResults,
 } from '../src/app/(app)/features/search/context/search-results-context';
 import { handlePinsRequest } from '../src/app/(app)/features/search/v2/v2-pins-handler';
+import {
+  needTabsAtom,
+  searchWithoutTab,
+} from '../src/app/(app)/features/search/v2/need-tab-state';
+import { V2SeedProvider } from '../src/app/(app)/features/search/v2/use-v2-search';
 import { v2CallString } from '../src/app/(app)/features/search/v2/v2-seed';
 import { appConfigContext } from '../src/app/(app)/shared/context/app-config-context';
 
@@ -30,10 +36,37 @@ function mapPinsQuery({
   page = PAGE,
   v2 = true,
   requireUserLocation = false,
+  tab = '',
+  responsePins = false,
+  read = 'query' as 'query' | 'pins',
 } = {}) {
-  let seen: string | null | undefined;
+  const seed = responsePins
+    ? {
+        tenantId: 'tenant-a',
+        callString: v2CallString(new URLSearchParams(page), {
+          includePins: true,
+        }),
+        fetchedAt: Date.now(),
+        data: {
+          search: { hits: { total: { value: 1 }, hits: [] } },
+          pins: [{ id: 'a', lat: 43, lng: -76, name: 'n' }],
+          clarification: { questions: [] },
+        } as never,
+      }
+    : undefined;
+  const store = createStore();
+  if (tab) {
+    store.set(needTabsAtom, {
+      tabs: [{ key: tab, label: tab, count: 1 }],
+      active: tab,
+      holdsOwnHits: true,
+      search: searchWithoutTab(new URLSearchParams(page).toString()),
+    });
+  }
+  let seen: unknown;
   const Probe = () => {
-    seen = useSearchResults().pinsQuery;
+    const results = useSearchResults();
+    seen = read === 'pins' ? results.pins : results.pinsQuery;
     return null;
   };
   const config = {
@@ -54,24 +87,35 @@ function mapPinsQuery({
   };
   renderToStaticMarkup(
     createElement(
-      QueryClientProvider,
-      { client: new QueryClient() },
+      Provider,
+      { store },
       createElement(
-        I18nextProvider,
-        { i18n },
+        QueryClientProvider,
+        { client: new QueryClient() },
         createElement(
-          appConfigContext.Provider,
-          { value: config as never },
+          I18nextProvider,
+          { i18n },
           createElement(
-            PathnameContext.Provider,
-            { value: '/en/search' },
+            appConfigContext.Provider,
+            { value: config as never },
             createElement(
-              SearchParamsContext.Provider,
-              { value: new URLSearchParams(page) },
+              PathnameContext.Provider,
+              { value: '/en/search' },
               createElement(
-                SearchResultsProvider,
-                { value: base as never },
-                createElement(V2ResultsBridge, null, createElement(Probe)),
+                SearchParamsContext.Provider,
+                { value: new URLSearchParams(page) },
+                createElement(
+                  SearchResultsProvider,
+                  { value: base as never },
+                  createElement(V2SeedProvider, {
+                    seed,
+                    children: createElement(
+                      V2ResultsBridge,
+                      null,
+                      createElement(Probe),
+                    ),
+                  }),
+                ),
               ),
             ),
           ),
@@ -79,7 +123,7 @@ function mapPinsQuery({
       ),
     ),
   );
-  return seen;
+  return seen as string | null | undefined;
 }
 
 test('v2 map pins ask the v2 route with the same search as the v2 list', () => {
@@ -105,6 +149,27 @@ test('v2 map pins ask the v2 route with the same search as the v2 list', () => {
   }
 });
 
+test('v2 map pins carry the open need tab, so they are the places of the list', () => {
+  const pins = new URLSearchParams(mapPinsQuery({ tab: 'N-FOD' }) ?? '');
+  assert.equal(pins.get('need_tab'), 'N-FOD');
+  assert.equal(pins.get('needs'), 'N-FOD-01');
+  assert.equal(pins.has('tabs'), false);
+});
+
+test('v2 map pins carry no tab on All results', () => {
+  for (const tab of ['', 'all_results']) {
+    const pins = new URLSearchParams(mapPinsQuery({ tab }) ?? '');
+    assert.equal(pins.has('need_tab'), false, tab);
+  }
+});
+
+test('v2 map pins come with the list answer only on All results', () => {
+  const pinsOf = (tab: string) =>
+    mapPinsQuery({ tab, responsePins: true, read: 'pins' }) as unknown;
+  assert.equal((pinsOf('') as unknown[]).length, 1);
+  assert.equal(pinsOf('N-FOD'), undefined);
+});
+
 test('v2 map pins: a taxonomy link sends the code the list sends, not the text', () => {
   const pins = new URLSearchParams(
     mapPinsQuery({
@@ -122,9 +187,12 @@ test('v2 map pins: none before the required place', () => {
   );
 });
 
-test('a v1 tenant, and a v2 page with no search text, keep the v1 pins query', () => {
+test('a v1 tenant keeps the v1 pins query', () => {
   assert.equal(mapPinsQuery({ v2: false }), V1_PINS_QUERY);
-  assert.equal(mapPinsQuery({ page: '' }), V1_PINS_QUERY);
+});
+
+test('a v2 results page with no search text asks for v2 pins', () => {
+  assert.match(mapPinsQuery({ page: '' }) ?? '', /^v2=1&/);
 });
 
 test('one map load on v2 calls /v2/search/pins once and v1 pins zero times', async () => {

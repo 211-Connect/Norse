@@ -35,6 +35,7 @@ import {
   filterFavoriteListsByName,
   filterFavoritesDialogLists,
   getFavoritesDialogListActionButton,
+  getResourceName,
   goHome,
   goToFavorites,
   goToLocalFavorites,
@@ -440,7 +441,7 @@ function manageFavoritesDialog(page: Page) {
 async function resultNameAt(page: Page, index: number) {
   const link = page.getByTestId('resource-link').nth(index);
   await expect(link).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
-  return ((await link.textContent()) ?? '').trim();
+  return getResourceName(link);
 }
 
 /** Fills the open create-list dialog (`#name`/`#description`) and submits. */

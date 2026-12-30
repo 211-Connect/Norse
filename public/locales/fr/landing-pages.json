@@ -22,5 +22,10 @@
     "states": "États",
     "lowResults": "Nous n'avons pas pu trouver {{topic}} dans {{place}}, nous affichons donc les résultats pour {{area}}.",
     "dismiss": "Fermer"
+  },
+  "search": {
+    "topicDescription": "Trouvez {{topic}} : adresses, horaires et comment obtenir de l’aide, auprès de {{name}}.",
+    "results": "Résultats de la recherche",
+    "resultsInPlace": "Résultats de la recherche dans {{location}}"
   }
 }

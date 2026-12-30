@@ -82,7 +82,7 @@ describe('crawler traffic counter', () => {
     counter.record({
       tenantId: TENANT_A,
       crawler: '',
-      outcome: 'shed',
+      outcome: 'busy',
       classification: 'unknown',
     });
     counter.record(blockedAhrefs(TENANT_B));
@@ -103,15 +103,15 @@ describe('crawler traffic counter', () => {
       },
       {
         hour: '2026-10-22T14:00:00.000Z',
-        crawler: 'GOOGLE_CRAWLER',
-        outcome: 'allowed',
+        crawler: '',
+        outcome: 'busy',
         classification: 'unknown',
         count: 1,
       },
       {
         hour: '2026-10-22T14:00:00.000Z',
-        crawler: '',
-        outcome: 'shed',
+        crawler: 'GOOGLE_CRAWLER',
+        outcome: 'allowed',
         classification: 'unknown',
         count: 1,
       },

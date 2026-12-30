@@ -1,6 +1,7 @@
 import type { V2Response } from './v2-contract';
 import { totalOf, v2FilterPairs, withoutNX } from './v2-contract';
 import { v2ParamValue } from './v2-request';
+import { organizationFilterOf } from './v2-organization-line';
 
 export const SEED_LIMIT = 25;
 
@@ -100,19 +101,25 @@ const CALL_KEYS = [
   'autocorrect',
   'page',
   'sort',
+  'relevance_cutoff',
 ] as const;
 
-const clampPage = (page: string | null, maxPage: number | undefined) => {
-  if (page === null || maxPage === undefined) return page;
-  const requested = Number.parseInt(page, 10);
-  return Number.isFinite(requested) && requested > maxPage
-    ? String(maxPage)
-    : page;
-};
+const TEXT_KEYS: readonly string[] = [
+  'query',
+  'needs',
+  'not_needed',
+  'unanswered',
+  'passed_needs',
+  'urgency',
+  'crisis',
+  'clarify',
+  'town',
+  'autocorrect',
+  'relevance_cutoff',
+];
 
 export function v2CallString(
   params: Pick<URLSearchParams, 'get' | 'entries'>,
-  maxPage?: number,
   {
     includePins = false,
     tab,
@@ -120,15 +127,16 @@ export function v2CallString(
   }: { includePins?: boolean; tab?: string; withTabs?: boolean } = {},
 ): string {
   const call = new URLSearchParams();
+  const oneOrganization = organizationFilterOf(params) !== null;
   for (const key of CALL_KEYS) {
+    if (oneOrganization && TEXT_KEYS.includes(key)) continue;
     const raw = v2ParamValue(params, key);
-    const value =
-      key === 'needs'
-        ? withoutNX(raw)
-        : key === 'page'
-          ? clampPage(raw, maxPage)
-          : raw;
+    const value = key === 'needs' ? withoutNX(raw) : raw;
     if (value) call.set(key, value);
+  }
+
+  if (call.get('sort') === 'distance' && !call.has('coords')) {
+    call.delete('sort');
   }
 
   for (const [key, value] of v2FilterPairs(params)) call.append(key, value);

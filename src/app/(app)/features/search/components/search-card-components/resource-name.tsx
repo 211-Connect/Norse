@@ -22,15 +22,17 @@ import { useCompactCard } from './compact-card-context';
 import { useResultNavFromClick } from '../../hooks/useNavFrom';
 import { SearchCardComponentProps } from './types';
 import { useResourceCardEntry } from './use-resource-card-entry';
+import { useListingAnalytics } from '@/app/(app)/shared/context/listing-analytics-context';
 
 export function ResourceNameComponent({
   result,
   rank,
 }: SearchCardComponentProps) {
+  const { click: trackListingClick } = useListingAnalytics();
   const { t } = useTranslation();
   const name = result.name || t('name_unavailable', { ns: 'page-search' });
   const entry = useResourceCardEntry();
-  const setNavFrom = useResultNavFromClick(result);
+  const setNavFrom = useResultNavFromClick(result, entry);
   const appConfig = useAppConfig();
   const compact = useCompactCard();
   const showPinned = compact && isPinned(result, appConfig);
@@ -45,7 +47,12 @@ export function ResourceNameComponent({
     isInFavoriteList && Boolean(result.onRemoveFromList);
 
   return (
-    <div className="flex flex-row justify-between gap-2">
+    <div
+      className={cn(
+        'flex flex-row justify-between gap-2',
+        appConfig.featureFlags.enableV2Api && 'gap-2.5',
+      )}
+    >
       <Typography
         variant="heading"
         size="md"
@@ -62,14 +69,25 @@ export function ResourceNameComponent({
               entry,
             },
           );
+          trackListingClick('resource_details_click', String(result.id));
         }}
         data-testid="resource-link"
         className={cn(
           'min-w-0 flex-1 self-center',
-          appConfig.featureFlags.enableV2Api && 'text-[1.4375rem] leading-snug',
+          appConfig.featureFlags.enableV2Api &&
+            'self-start text-[1.393rem] leading-snug lg:text-[1.215rem] !no-underline hover:!underline focus-visible:!underline',
         )}
       >
-        {rank !== undefined && <span data-testid="result-rank">{rank}. </span>}
+        {rank !== undefined && (
+          <>
+            <span
+              data-testid="result-rank"
+              className="bg-primary/15 text-primary mr-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded px-1 align-text-bottom text-xs font-semibold"
+            >
+              {rank}
+            </span>{' '}
+          </>
+        )}
         {name}
       </Typography>
       {showPinned && (
@@ -82,7 +100,12 @@ export function ResourceNameComponent({
           <Pin className="size-3" aria-hidden="true" />
         </Badge>
       )}
-      <div className="flex flex-shrink-0 items-center print:hidden">
+      <div
+        className={cn(
+          'flex flex-shrink-0 items-center print:hidden',
+          appConfig.featureFlags.enableV2Api && 'items-start',
+        )}
+      >
         {canRemoveFromList ? (
           <RemoveFromFavoriteListButton
             serviceAtLocationId={result.id}

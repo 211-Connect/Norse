@@ -16,8 +16,10 @@ import {
   trackEvent,
 } from '../../../../shared/lib/analytics';
 import { Datum } from '../datum';
+import { useListingAnalytics } from '@/app/(app)/shared/context/listing-analytics-context';
 
 export function PhoneNumbersComponent({ resource }: { resource: Resource }) {
+  const { click: trackListingClick } = useListingAnalytics();
   const { t } = useTranslation('page-resource');
 
   const mappedPhoneNumbers = useMemo(() => {
@@ -68,6 +70,7 @@ export function PhoneNumbersComponent({ resource }: { resource: Resource }) {
               AnalyticsTools.UmamiAndMatomo,
               { resourceId },
             );
+            trackListingClick('phone_click', resourceId);
           }}
           urlTarget="_self"
           titleBelow

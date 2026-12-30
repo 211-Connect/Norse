@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { TENANT_FIXTURES, v2ApiSitesOn } from './fixtures/tenants';
+import { v2ApiBaseUrlOf, v2ApiSitesOn } from './fixtures/tenants';
 import {
   BREAKS,
   OUTAGE,
@@ -20,7 +20,7 @@ const checkNamed = (name: string) => {
 
 test.describe('v2 search API alarm', () => {
   test.beforeAll(async () => {
-    proxy = await startBreakProxy(TENANT_FIXTURES[site.key].baseUrl.dev);
+    proxy = await startBreakProxy(v2ApiBaseUrlOf(site.key));
   });
   test.afterAll(async () => {
     await proxy.close();
@@ -28,13 +28,18 @@ test.describe('v2 search API alarm', () => {
 
   for (const broken of BREAKS) {
     const title = `${site.key}: ${broken.name} fails ${broken.check}`;
+    // Fails 2026-12-24 (Norse ac7337924, Norse-API bc6fc22d): the cases for "98402" (also on development) and for the organization "Thurston County Food Bank" (not compared) fail for the reasons noted in search-v2-api.spec.ts.
     test(title, async () => {
       const check = checkNamed(broken.check);
       proxy.state.active = null;
       proxy.state.given = broken.given ?? null;
-      await check.run(proxy.url, site);
+      const place = check.places?.(site).find((p) => p.label === broken.place);
+      expect(Boolean(place), 'the place of the break is one of the check').toBe(
+        Boolean(broken.place),
+      );
+      await check.run(proxy.url, site, place);
       proxy.state.active = broken;
-      const failure: unknown = await check.run(proxy.url, site).then(
+      const failure: unknown = await check.run(proxy.url, site, place).then(
         () => null,
         (error) => error,
       );

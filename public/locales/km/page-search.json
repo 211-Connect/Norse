@@ -45,5 +45,8 @@
   "map_legend_search_location": "ទីតាំងស្វែងរក",
   "map_legend_other": "នៅលើទំព័រមួយទៀត",
   "map_legend_site": "ធនធាននៅអាសយដ្ឋានមួយ (ពង្រីក)",
-  "map_pins_loading": "កំពុងផ្ទុកទីតាំងទាំងអស់..."
+  "map_pins_loading": "កំពុងផ្ទុកទីតាំងទាំងអស់...",
+  "load_more": "ផ្ទុកបន្ថែម",
+  "loading_more": "កំពុងផ្ទុក…",
+  "load_more_failed": "លទ្ធផលបន្ថែមមិនបានផ្ទុកទេ។"
 }

@@ -22,12 +22,16 @@ import {
   SEARCH_INPUT_ID,
 } from '../../lib/constants';
 import { cn } from '../../lib/utils';
-import {
+import type {
   AiClassificationScenario,
   AiPredictOption,
-  reRankSearchNeeds,
 } from '../../services/ai-classification-search-service';
+import { reRankSearch } from '../../serverActions/search/classifySearch';
 import { buildAiNeedWeights } from '../../../features/search/utils/buildAiNeedWeights';
+import {
+  dropOverlayEntry,
+  useCloseOnBack,
+} from '@/app/(app)/shared/lib/overlay-history';
 import { buildSearchLocationPayload } from '@/app/(app)/shared/lib/search-location-meta';
 import { useAtomValue, useStore } from 'jotai';
 import {
@@ -130,8 +134,8 @@ export function SearchDialog({
     navigateSkipped: async () =>
       navigateAiSearch({ locationPayload: locationPayload() }),
     rerank: async (options, codes) => {
-      const reRankResponse = await reRankSearchNeeds(
-        { need_weights: buildAiNeedWeights(options, codes) },
+      const reRankResponse = await reRankSearch(
+        buildAiNeedWeights(options, codes),
         i18n.language,
         appConfig.tenantId,
       );
@@ -350,7 +354,10 @@ export function SearchDialog({
     onLegacyAiClarifyAction?.();
     dismissed.current = true;
     setOpen?.(false);
+    dropOverlayEntry();
   }, [onLegacyAiClarifyAction, setOpen]);
+
+  useCloseOnBack(open, closeDialog);
 
   const handleOpenChange = useCallback(
     (nextOpen: boolean) => {

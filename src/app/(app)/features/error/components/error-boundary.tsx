@@ -50,47 +50,9 @@ class ErrorBoundary extends Component<Props, State> {
     }
   }
 
-  private checkWebGLSupport(): boolean {
-    try {
-      const canvas = document.createElement('canvas');
-      const gl =
-        canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
-      return !!gl;
-    } catch {
-      return false;
-    }
-  }
-
-  private checkHardwareAcceleration(): string {
-    try {
-      const canvas = document.createElement('canvas');
-      const gl = canvas.getContext('webgl');
-      if (gl) {
-        const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
-        if (debugInfo) {
-          return gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL);
-        }
-      }
-      return 'unknown';
-    } catch {
-      return 'unavailable';
-    }
-  }
-
   async componentDidCatch(error: any, errorInfo: any) {
     // You can use your own error logging service here
     log.error({ err: error, errorInfo }, 'Unhandled render error');
-
-    // Capture additional debugging info for coordinate errors
-    const debugInfo = {
-      userAgent: navigator.userAgent,
-      url: window.location.href,
-      geolocationSupported: 'geolocation' in navigator,
-      webglSupported: this.checkWebGLSupport(),
-      hardwareAcceleration: this.checkHardwareAcceleration(),
-      platform: navigator?.platform || 'unknown',
-      memory: (navigator as any).deviceMemory || 'unknown',
-    };
 
     try {
       await fetchWrapper('/api/webhook', {
@@ -100,12 +62,7 @@ class ErrorBoundary extends Component<Props, State> {
         },
         body: {
           message: error?.message,
-          brandName: this.props?.appConfig?.brand?.name,
-          faviconUrl: this.props?.appConfig?.brand?.faviconUrl,
-          url: window?.location?.href,
-          openGraphUrl: this.props?.appConfig?.brand?.openGraphUrl,
-          hostname: window?.location?.hostname,
-          debugInfo: JSON.stringify(debugInfo),
+          url: `${window.location.origin}${window.location.pathname}`,
         },
       });
     } catch (err) {

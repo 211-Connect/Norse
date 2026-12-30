@@ -270,3 +270,27 @@ test('Cancel on the place row never triggers the blur auto-pick', () => {
     /autoSelectOnBlurIndex != null &&\s+!leavingToSkipPick &&/,
   );
 });
+
+test('the saved place still counts while a new one is being typed', () => {
+  const halfTyped = {
+    urlLocation: null,
+    urlCoords: null,
+    searchLocation: '6',
+    searchCoordinates: [],
+    searchRegion: '',
+    requireLocation: true,
+  };
+
+  assert.equal(hasSavedLocation(halfTyped), false);
+  assert.equal(
+    hasSavedLocation({
+      ...halfTyped,
+      replacedPlace: {
+        location: 'Omaha, Nebraska 68102, United States',
+        coordinates: [-95.93, 41.26],
+        region: '',
+      },
+    }),
+    true,
+  );
+});
