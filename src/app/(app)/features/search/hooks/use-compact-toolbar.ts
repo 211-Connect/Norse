@@ -18,8 +18,8 @@ export function useCompactToolbar(
       if (!shell || !row) return;
       const top = shell.getBoundingClientRect().top;
       setFullHeight((known) => {
-        const full = known ?? row.offsetHeight;
-        const passed = top <= COMPACT_ROW_PX - full;
+        const full = known || row.offsetHeight;
+        const passed = full > 0 && top <= COMPACT_ROW_PX - full;
         return upright.matches && passed ? full : undefined;
       });
     };

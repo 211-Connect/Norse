@@ -397,7 +397,7 @@ export function Map({
       maxWidth: 'none',
       className: hoverCardRef.current
         ? 'pin-card-popup pin-card-popup-hover'
-        : 'pin-card-popup',
+        : 'pin-card-popup pin-card-popup-result',
       padding: measureControlPadding(mapContainer.current),
     })
       .setLngLat(coordinates)
