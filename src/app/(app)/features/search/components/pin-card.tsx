@@ -11,6 +11,7 @@ import { useSearchResults } from '../context/search-results-context';
 import { useFindResultPage } from '../hooks/useFindResultPage';
 import { useSearchPins } from '../hooks/useSearchPins';
 import { cardShowing } from '../v2/find-result-page';
+import { cardDescription } from '../utils/card-description';
 import { resultRank } from '../utils/result-rank';
 import { useLoadedPages } from '../v2/use-loaded-pages';
 import { DetailsLink } from './search-card-components/details-link';
@@ -67,7 +68,7 @@ export function PinCard({
       ? resultRank(found.page, limit, found.index)
       : listRank;
   const name = result?.name ?? pin?.name;
-  const description = result?.summary ?? result?.description;
+  const description = cardDescription(result);
   const target =
     result ??
     (pin?.resourceId

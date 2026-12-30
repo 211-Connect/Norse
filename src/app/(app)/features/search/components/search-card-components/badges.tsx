@@ -7,16 +7,14 @@ import { Badge } from '@/app/(app)/shared/components/ui/badge';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 
 import { BadgesComponent as ResourceBadgesComponent } from '../../../resource/components/resource-components';
+import { isPinned } from '../../utils/is-pinned';
 import { SearchCardComponentProps } from './types';
 
 const PriorityBadge = ({ result }: SearchCardComponentProps) => {
   const { t } = useTranslation('common');
   const appConfig = useAppConfig();
 
-  if (
-    appConfig.search.pinnedResourcesMode === 'ignore' ||
-    result.priority !== 1
-  ) {
+  if (!isPinned(result, appConfig)) {
     return null;
   }
 

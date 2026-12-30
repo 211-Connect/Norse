@@ -47,9 +47,10 @@ import { SortSelect } from './sort-select';
 import { SaveQueryToDirectoryButton } from './save-query-to-directory-button';
 import { organizationFilterOf } from '../v2/v2-organization-line';
 import { useV2Failure } from './v2-failure-context';
-
-const SEARCH_RESULTS_HEADING_ID = 'search-results-heading';
-const PENDING_FOCUS_TARGET_STORAGE_KEY = 'pending-search-focus-target';
+import {
+  PENDING_FOCUS_TARGET_STORAGE_KEY,
+  SEARCH_RESULTS_HEADING_ID,
+} from './filter/constants';
 
 export type AiAlertType = 'low_info' | 'low_confidence' | 'general';
 
