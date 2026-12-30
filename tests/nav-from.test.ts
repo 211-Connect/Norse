@@ -22,7 +22,12 @@ import {
   searchNavHeaders,
 } from '../src/app/(app)/shared/lib/nav-from/nav-from';
 import { ResourceEntry } from '../src/app/(app)/shared/lib/analytics';
-import { UNSTATED } from '../src/app/(app)/features/search/intent';
+import {
+  rawSearchParams,
+  rewriteSearchUrl,
+  UNSTATED,
+  type SearchIntent,
+} from '../src/app/(app)/features/search/intent';
 import {
   finishNavFrom,
   takeNavFrom,
@@ -52,6 +57,11 @@ describe('nav-from value', () => {
       'refine',
       'answered_questions',
       'widened_distance',
+      'filter_changed',
+      'sort_changed',
+      'age_changed',
+      'narrowed_distance',
+      'area_changed',
     ] as const) {
       assert.equal(
         encodeNavFrom({
@@ -471,13 +481,16 @@ describe('proxy consumes the cookie of its navigation', () => {
 });
 
 describe('refinement type of a results-page change', () => {
+  const unchanged = { filters: UNSTATED, age: UNSTATED };
   const at = (value: string) => ({
+    ...unchanged,
     distance: { stated: true, value } as const,
     region: UNSTATED,
     location: { stated: true, value: '1200 3rd Ave, Seattle' } as const,
   });
   /** An area search (docs/area-search.md); no miles is "Area only". */
   const area = (region: string, miles?: string) => ({
+    ...unchanged,
     distance:
       miles === undefined
         ? UNSTATED
@@ -493,16 +506,120 @@ describe('refinement type of a results-page change', () => {
     assert.equal(refinementTypeOf(at('10'), at('0')), 'widened_distance');
   });
 
-  test('anything else is a refinement', () => {
-    assert.equal(refinementTypeOf(at('25'), at('10')), 'refine');
-    assert.equal(refinementTypeOf(at('0'), at('25')), 'refine');
-    assert.equal(refinementTypeOf(at('10'), at('10')), 'refine');
+  test('a smaller radius narrows the distance; not stated is "any", as in the request', () => {
+    assert.equal(refinementTypeOf(at('25'), at('10')), 'narrowed_distance');
+    assert.equal(refinementTypeOf(at('0'), at('25')), 'narrowed_distance');
+    const unstated = { ...at('0'), distance: UNSTATED };
+    assert.equal(refinementTypeOf(unstated, at('25')), 'narrowed_distance');
+    assert.equal(refinementTypeOf(unstated, at('0')), 'refine');
+  });
+
+  test('a filter added, removed or cleared is filter_changed', () => {
+    const none = at('10');
+    const with_ = (filters: Record<string, string[]>) => ({
+      ...none,
+      filters: { stated: true, value: filters } as const,
+    });
+    const food = with_({ service_type: ['Food'] });
+    assert.equal(refinementTypeOf(none, food), 'filter_changed');
+    assert.equal(
+      refinementTypeOf(food, with_({ service_type: [] })),
+      'filter_changed',
+    );
+    assert.equal(refinementTypeOf(food, none), 'filter_changed');
+    assert.equal(
+      refinementTypeOf(none, with_({ service_type: [] })),
+      'refine',
+      'an empty filter is no filter',
+    );
     assert.equal(
       refinementTypeOf(
-        { distance: UNSTATED, region: UNSTATED, location: UNSTATED },
-        at('25'),
+        with_({ a: ['1', '2'], b: ['3'] }),
+        with_({ b: ['3'], a: ['2', '1'] }),
       ),
       'refine',
+      'the order is not a change',
+    );
+  });
+
+  test('an age set, changed or removed is age_changed', () => {
+    const aged = (age: number) => ({
+      ...at('10'),
+      age: { stated: true, value: age } as const,
+    });
+    assert.equal(refinementTypeOf(at('10'), aged(65)), 'age_changed');
+    assert.equal(refinementTypeOf(aged(65), aged(30)), 'age_changed');
+    assert.equal(refinementTypeOf(aged(65), at('10')), 'age_changed');
+    assert.equal(refinementTypeOf(at('10'), aged(0)), 'refine', '0 is no age');
+  });
+
+  test('no change, or several at once, is refine', () => {
+    assert.equal(refinementTypeOf(at('10'), at('10')), 'refine');
+    assert.equal(
+      refinementTypeOf(at('10'), {
+        ...at('25'),
+        age: { stated: true, value: 65 },
+      }),
+      'refine',
+    );
+  });
+
+  test('another place of a point search is area_changed, whatever its distance', () => {
+    const moved = {
+      ...at('25'),
+      location: { stated: true, value: 'Yakima' } as const,
+    };
+    assert.equal(refinementTypeOf(at('10'), moved), 'area_changed');
+  });
+
+  test('the changes the filter panel makes to a results page URL', () => {
+    const typeOf = (
+      search: string,
+      change: (intent: SearchIntent) => SearchIntent,
+    ) => {
+      let type: string | undefined;
+      rewriteSearchUrl(
+        rawSearchParams(search),
+        (intent) => {
+          const next = change(intent);
+          type = refinementTypeOf(intent, next);
+          return next;
+        },
+        { newSearch: true },
+      );
+      return type;
+    };
+    const url =
+      'query=food&query_type=text&location=Seattle&coords=-122.33,47.6&distance=10&age=65&sort=name&filters[service_type][0]=Food';
+    const stated = <T>(value: T) => ({ stated: true, value }) as const;
+
+    assert.equal(
+      typeOf(url, (i) => ({ ...i })),
+      'refine',
+      'nothing changed',
+    );
+    assert.equal(
+      typeOf(url, (i) => ({
+        ...i,
+        filters: stated({ service_type: ['Food', 'Housing'] }),
+      })),
+      'filter_changed',
+    );
+    assert.equal(
+      typeOf(url, (i) => ({ ...i, filters: UNSTATED })),
+      'filter_changed',
+    );
+    assert.equal(
+      typeOf(url, (i) => ({ ...i, age: stated(30) })),
+      'age_changed',
+    );
+    assert.equal(
+      typeOf(url, (i) => ({ ...i, distance: stated('5') })),
+      'narrowed_distance',
+    );
+    assert.equal(
+      typeOf(url, (i) => ({ ...i, distance: stated('0') })),
+      'widened_distance',
     );
   });
 
@@ -521,18 +638,18 @@ describe('refinement type of a results-page change', () => {
     );
   });
 
-  test('"Area only" or a smaller radius past the same area is a refinement', () => {
+  test('"Area only" or a smaller radius past the same area narrows the distance', () => {
     assert.equal(
       refinementTypeOf(area(SEATTLE, '50'), area(SEATTLE)),
-      'refine',
+      'narrowed_distance',
     );
     assert.equal(
       refinementTypeOf(area(SEATTLE, '50'), area(SEATTLE, '0')),
-      'refine',
+      'narrowed_distance',
     );
     assert.equal(
       refinementTypeOf(area(SEATTLE, '25'), area(SEATTLE, '10')),
-      'refine',
+      'narrowed_distance',
     );
     assert.equal(refinementTypeOf(area(SEATTLE), area(SEATTLE)), 'refine');
   });
@@ -548,13 +665,16 @@ describe('refinement type of a results-page change', () => {
     );
   });
 
-  test('another area, or a change between an area and a point, is a refinement', () => {
+  test('another area, or a change between an area and a point, is area_changed', () => {
     assert.equal(
       refinementTypeOf(area(SEATTLE), area(KING_COUNTY, '50')),
-      'refine',
+      'area_changed',
     );
-    assert.equal(refinementTypeOf(at('10'), area(SEATTLE, '50')), 'refine');
-    assert.equal(refinementTypeOf(area(SEATTLE), at('0')), 'refine');
+    assert.equal(
+      refinementTypeOf(at('10'), area(SEATTLE, '50')),
+      'area_changed',
+    );
+    assert.equal(refinementTypeOf(area(SEATTLE), at('0')), 'area_changed');
   });
 
   test('"Area only" written as 0 or left out is the same reach', () => {
