@@ -322,7 +322,21 @@
       "include_search_location_label": "قم بتضمين موقع البحث الحالي في هذا الاستعلام",
       "preview_label": "هكذا سيتم حفظها",
       "location_conflict_warning": "يختلف هذا الموقع عن الموقع الافتراضي للدليل، وسيتم استبداله به.",
-      "add_to_section_description": "سيتم إضافة هذا البحث إلى قسم \"{{section}}\" من \"{{directory}}\"."
+      "add_to_section_description": "سيتم إضافة هذا البحث إلى قسم \"{{section}}\" من \"{{directory}}\".",
+      "params": {
+        "query": "كلمات البحث",
+        "query_type": "نوع البحث",
+        "taxonomy": "رموز الفئات",
+        "organization_id": "المنظمة",
+        "age": "العمر",
+        "filters": "عوامل التصفية",
+        "coords": "الإحداثيات",
+        "region": "المنطقة",
+        "distance": "المسافة (أميال)",
+        "location": "الموقع",
+        "town": "مطابقة المدينة",
+        "topic": "الموضوع"
+      }
     },
     "save_list": {
       "open": "احفظ القائمة في مجلد قابل للطباعة",

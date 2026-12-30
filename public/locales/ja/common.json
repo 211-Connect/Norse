@@ -310,7 +310,21 @@
       "include_search_location_label": "このクエリに現在の検索場所を含める",
       "preview_label": "こうして保存されます",
       "location_conflict_warning": "この場所はディレクトリのデフォルトの場所とは異なり、それを上書きします。",
-      "add_to_section_description": "この検索は「{{section}}」の「{{directory}}」セクションに追加されます。"
+      "add_to_section_description": "この検索は「{{section}}」の「{{directory}}」セクションに追加されます。",
+      "params": {
+        "query": "検索語",
+        "query_type": "検索の種類",
+        "taxonomy": "カテゴリコード",
+        "organization_id": "団体",
+        "age": "年齢",
+        "filters": "フィルター",
+        "coords": "座標",
+        "region": "地域",
+        "distance": "距離（マイル）",
+        "location": "場所",
+        "town": "町名の照合",
+        "topic": "トピック"
+      }
     },
     "save_list": {
       "open": "リストを印刷可能なディレクトリに保存する",

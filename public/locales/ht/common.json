@@ -310,7 +310,21 @@
       "include_search_location_label": "Mete ladan l kote rechèch aktyèl la nan rechèch sa a",
       "preview_label": "Men kijan l ap sove",
       "location_conflict_warning": "Kote sa a diferan de kote pa defo anyè a epi li pral ranplase li.",
-      "add_to_section_description": "Rechèch sa a pral ajoute nan seksyon \"{{section}}\" nan \"{{directory}}\"."
+      "add_to_section_description": "Rechèch sa a pral ajoute nan seksyon \"{{section}}\" nan \"{{directory}}\".",
+      "params": {
+        "query": "Mo rechèch",
+        "query_type": "Kalite rechèch",
+        "taxonomy": "Kòd kategori",
+        "organization_id": "Òganizasyon",
+        "age": "Laj",
+        "filters": "Filt",
+        "coords": "Kowòdone",
+        "region": "Zòn",
+        "distance": "Distans (mil)",
+        "location": "Kote",
+        "town": "Korespondans vil",
+        "topic": "Sijè"
+      }
     },
     "save_list": {
       "open": "Sove lis la nan yon anyè enprimab",
