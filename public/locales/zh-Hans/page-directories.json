@@ -268,5 +268,13 @@
   "scheduled_delivery_test_rate_limited": "您每小时最多可以发送 {{max}} 次测试。请稍后再试。",
   "scheduled_delivery_test_empty": "该目录目前没有任何资源，所以没有什么可以发送的。",
   "image_unsupported_type": "请选择 PNG、JPEG 或 SVG 格式的图像。",
-  "edit_named": "编辑 {{name}}"
+  "edit_named": "编辑 {{name}}",
+  "saving": "正在保存...",
+  "sections_reordered": "版块顺序已调整",
+  "unable_to_reorder_sources": "无法调整来源顺序",
+  "sources_reordered": "来源顺序已调整",
+  "unable_to_delete_source": "无法删除来源",
+  "source_deleted": "来源已删除",
+  "auto_translate_paused_tenant_cap": "自动翻译已暂停。您的机构已达到上限。",
+  "auto_translate_paused_user_quota": "自动翻译已暂停。您已达到上限。"
 }

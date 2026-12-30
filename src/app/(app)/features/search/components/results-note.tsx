@@ -1,3 +1,6 @@
+'use client';
+
+import { useTranslation } from 'react-i18next';
 import { Phone } from 'lucide-react';
 
 import { cn } from '@/app/(app)/shared/lib/utils';
@@ -22,6 +25,7 @@ export function ResultsNoteView({
   savedPlace?: string | null;
   onChange: (changes: V2Changes) => void;
 }) {
+  const { t } = useTranslation('common');
   if (note.kind === 'town') {
     return (
       <TypedTownLineView
@@ -48,9 +52,12 @@ export function ResultsNoteView({
             testId="weak-note-call"
             className="font-semibold underline"
           >
-            Call {note.number}
+            {t('v2_call_number', {
+              defaultValue: 'Call {{number}}',
+              number: note.number,
+            })}
           </DialButton>{' '}
-          for more help.
+          {t('ui.for_more_help', 'for more help.')}
         </span>
       </div>
     );

@@ -313,7 +313,7 @@ export function AddToFavoritesButton({
                 favoritesState.status === 'refreshing') && (
                 <>
                   <div data-testid="favorites-list-loaded" className="sr-only">
-                    Favorites loaded
+                    {t('ui.favorites_loaded', 'Favorites loaded')}
                   </div>
 
                   {favoritesState.data.length === 0 &&

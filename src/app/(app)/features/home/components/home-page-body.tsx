@@ -17,11 +17,18 @@ import Alert from './alert';
 import { CategoriesSection } from './categories-section';
 import { HeroSection } from './hero-section';
 import { HighlightsSection } from './highlights-section';
+import initTranslations from '@/app/(app)/shared/i18n/i18n';
 import { NewHomeContent } from './new-home-content';
 
 /** The home page's content, shared by `/` and `/find`. Pages using it load the `guides` namespace. */
 export async function HomePageBody({ locale }: { locale: string }) {
   const appConfig = await getAppConfigWithoutHost(locale);
+  const { t } = await initTranslations(
+    locale,
+    ['common'],
+    appConfig.i18n.locales,
+    appConfig.i18n.defaultLocale,
+  );
 
   const guidesPlacement = appConfig.guides.enabled
     ? appConfig.guides.homePlacement
@@ -61,7 +68,9 @@ export async function HomePageBody({ locale }: { locale: string }) {
 
   return (
     <>
-      <h1 className="sr-only">Search by Keyword or Topic</h1>
+      <h1 className="sr-only">
+        {t('ui.home_heading', 'Search by Keyword or Topic')}
+      </h1>
       <Suspense fallback={null}>
         <DirectoryDownloadDialog locale={locale} />
       </Suspense>

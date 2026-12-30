@@ -22,7 +22,7 @@ export function InternalServerErrorContent() {
         <Image
           fill
           src={getImageUrl('undraw_500.svg')}
-          alt="Illustration of an internal server error"
+          alt={t('image_alt', 'Illustration of an internal server error')}
           style={{ objectFit: 'contain', zIndex: -1, objectPosition: 'center' }}
         />
 

@@ -268,5 +268,13 @@
   "scheduled_delivery_test_rate_limited": "Ou ka voye jiska {{max}} tès pa èdtan. Tanpri eseye ankò pita.",
   "scheduled_delivery_test_empty": "Anyè sa a poko gen resous, kidonk pa gen anyen pou voye.",
   "image_unsupported_type": "Tanpri chwazi yon imaj PNG, JPEG oswa SVG",
-  "edit_named": "Modifye {{name}}"
+  "edit_named": "Modifye {{name}}",
+  "saving": "N ap anrejistre...",
+  "sections_reordered": "Seksyon yo chanje lòd",
+  "unable_to_reorder_sources": "Nou pa ka chanje lòd sous yo",
+  "sources_reordered": "Sous yo chanje lòd",
+  "unable_to_delete_source": "Nou pa ka efase sous la",
+  "source_deleted": "Sous la efase",
+  "auto_translate_paused_tenant_cap": "Tradiksyon otomatik la sispann pou kounye a. Òganizasyon ou rive nan limit li.",
+  "auto_translate_paused_user_quota": "Tradiksyon otomatik la sispann pou kounye a. Ou rive nan limit ou."
 }

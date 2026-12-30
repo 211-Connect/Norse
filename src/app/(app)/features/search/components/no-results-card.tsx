@@ -68,7 +68,10 @@ export function NoResultsCard({
           src={getImageUrl('undraw_searching.svg')}
           width={0}
           height={150}
-          alt="Illustration of a person searching"
+          alt={t(
+            'no_results.illustration',
+            'Illustration of a person searching',
+          )}
           style={{ height: '150px', width: 'auto' }}
         />
       </CardContent>

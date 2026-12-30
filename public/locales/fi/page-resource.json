@@ -34,5 +34,8 @@
   "contacts": "Lisätietoja yhteystiedoista",
   "quality_others": "Muut",
   "organization_alternate_name": "Organisaation vaihtoehtoinen nimi",
-  "textphone": "Tekstipuhelin"
+  "textphone": "Tekstipuhelin",
+  "categories_for": "Kenelle:",
+  "categories_show_more": "Näytä lisää",
+  "categories_show_less": "Näytä vähemmän"
 }

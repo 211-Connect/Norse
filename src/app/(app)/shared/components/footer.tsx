@@ -4,7 +4,6 @@ import { usePathname } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 
 import { useAppConfig } from '../hooks/use-app-config';
-import { NEW_TAB_WARNING } from '../lib/constants';
 import { parseHtml } from '../lib/parse-html';
 import { isSearchPathname } from '../lib/paths';
 import { cn } from '../lib/utils';
@@ -53,7 +52,7 @@ export function Footer() {
         </p>
 
         <div className="flex flex-wrap items-center justify-center gap-3 print:hidden">
-          <nav aria-label="Footer">
+          <nav aria-label={t('ui.footer', 'Footer')}>
             <ul
               className={cn(
                 'flex flex-wrap items-center justify-center gap-3',
@@ -126,13 +125,15 @@ export function Footer() {
                     )}
                     target={el.openInNewTab ? '_blank' : undefined}
                     {...(el.openInNewTab && {
-                      'aria-label': `${el.name}${NEW_TAB_WARNING}`,
+                      'aria-label': `${el.name}${t('ui.new_tab', '(opens in a new tab)')}`,
                     })}
                     {...(el.href != null ? { href: el.href } : { href: '' })}
                   >
                     {el.name}
                     {el.openInNewTab && (
-                      <span className="sr-only">{NEW_TAB_WARNING}</span>
+                      <span className="sr-only">
+                        {t('ui.new_tab', '(opens in a new tab)')}
+                      </span>
                     )}
                   </Link>
                 </li>

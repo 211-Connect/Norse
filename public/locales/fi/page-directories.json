@@ -268,5 +268,13 @@
   "scheduled_delivery_test_rate_limited": "Voit lähettää enintään {{max}} testiä tunnissa. Yritä myöhemmin uudelleen.",
   "scheduled_delivery_test_empty": "Tässä hakemistossa ei ole vielä resursseja, joten ei ole mitään lähetettävää.",
   "image_unsupported_type": "Valitse PNG-, JPEG- tai SVG-kuva",
-  "edit_named": "Muokkaa {{name}}"
+  "edit_named": "Muokkaa {{name}}",
+  "saving": "Tallennetaan...",
+  "sections_reordered": "Osiot järjestetty uudelleen",
+  "unable_to_reorder_sources": "Lähteitä ei voitu järjestää uudelleen",
+  "sources_reordered": "Lähteet järjestetty uudelleen",
+  "unable_to_delete_source": "Lähdettä ei voitu poistaa",
+  "source_deleted": "Lähde poistettu",
+  "auto_translate_paused_tenant_cap": "Automaattinen käännös on keskeytetty. Organisaatiosi on saavuttanut rajansa.",
+  "auto_translate_paused_user_quota": "Automaattinen käännös on keskeytetty. Olet saavuttanut rajasi."
 }

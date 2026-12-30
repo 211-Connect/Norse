@@ -43,7 +43,7 @@ export function UseMyLocationButton({ className }: { className?: string }) {
       });
 
       toast.promise(promise, {
-        loading: 'Fetching your location...',
+        loading: t('ui.fetching_location', 'Fetching your location...'),
         success: (data) => {
           const location = data?.[0];
           if (location) {
@@ -53,7 +53,10 @@ export function UseMyLocationButton({ className }: { className?: string }) {
               pointSearchState(prev, location, appConfig.search.defaultRadius),
             );
 
-            return 'Successfully fetched your location';
+            return t(
+              'ui.fetched_location',
+              'Successfully fetched your location',
+            );
           } else {
             throw new Error();
           }

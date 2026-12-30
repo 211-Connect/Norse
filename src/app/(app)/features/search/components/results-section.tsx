@@ -285,7 +285,7 @@ export function ResultsSection({
         className="sr-only"
         tabIndex={-1}
       >
-        Search Results
+        {t('results_heading', 'Search Results')}
       </h2>
       {header}
       <div className="contents print:hidden">

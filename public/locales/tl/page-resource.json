@@ -34,5 +34,8 @@
   "contacts": "Karagdagang Impormasyon sa Pakikipag-ugnayan",
   "quality_others": "Iba pa",
   "organization_alternate_name": "Alternatibong Pangalan ng Organisasyon",
-  "textphone": "Textphone"
+  "textphone": "Textphone",
+  "categories_for": "Para sa:",
+  "categories_show_more": "Magpakita pa",
+  "categories_show_less": "Magpakita ng mas kaunti"
 }

@@ -268,5 +268,13 @@
   "scheduled_delivery_test_rate_limited": "您每小時最多可以發送 {{max}} 次測試。請稍後再試。",
   "scheduled_delivery_test_empty": "該目錄目前沒有任何資源，所以沒有什麼可以發送的。",
   "image_unsupported_type": "請選擇 PNG、JPEG 或 SVG 格式的圖片。",
-  "edit_named": "編輯 {{name}}"
+  "edit_named": "編輯 {{name}}",
+  "saving": "正在儲存...",
+  "sections_reordered": "區段順序已調整",
+  "unable_to_reorder_sources": "無法調整來源順序",
+  "sources_reordered": "來源順序已調整",
+  "unable_to_delete_source": "無法刪除來源",
+  "source_deleted": "來源已刪除",
+  "auto_translate_paused_tenant_cap": "自動翻譯已暫停。您的機構已達到上限。",
+  "auto_translate_paused_user_quota": "自動翻譯已暫停。您已達到上限。"
 }

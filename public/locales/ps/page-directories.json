@@ -268,5 +268,13 @@
   "scheduled_delivery_test_rate_limited": "تاسو کولی شئ په یو ساعت کې تر {{max}} پورې ازموینې واستوئ. مهرباني وکړئ وروسته بیا هڅه وکړئ.",
   "scheduled_delivery_test_empty": "دا ډایرکټرۍ لا تر اوسه سرچینې نلري، نو د لیږلو لپاره هیڅ شی نشته.",
   "image_unsupported_type": "مهرباني وکړئ د PNG، JPEG یا SVG انځور غوره کړئ.",
-  "edit_named": "{{name}} سمول"
+  "edit_named": "{{name}} سمول",
+  "saving": "خوندي کېږي...",
+  "sections_reordered": "د برخو ترتیب بدل شو",
+  "unable_to_reorder_sources": "د سرچینو ترتیب بدل نه شو",
+  "sources_reordered": "د سرچینو ترتیب بدل شو",
+  "unable_to_delete_source": "سرچینه ړنګه نه شوه",
+  "source_deleted": "سرچینه ړنګه شوه",
+  "auto_translate_paused_tenant_cap": "اتومات ژباړه درول شوې ده. ستاسو سازمان خپل حد ته رسېدلی دی.",
+  "auto_translate_paused_user_quota": "اتومات ژباړه درول شوې ده. تاسو خپل حد ته رسېدلي یاست."
 }

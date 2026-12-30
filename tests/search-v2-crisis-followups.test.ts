@@ -223,7 +223,7 @@ test('crisis chips: the API default hotline labels are Spanish on es and unchang
     );
   assert.deepEqual(chips('es'), ['Línea de crisis: 988', 'Emergencia: 911']);
   assert.deepEqual(chips('en'), ['Crisis line: 988', 'Emergency: 911']);
-  assert.deepEqual(chips('fr'), ['Crisis line: 988', 'Emergency: 911']);
+  assert.deepEqual(chips('fr'), ['Ligne de crise: 988', 'Urgence: 911']);
 });
 
 test('guide: a failed call offers Try again', () => {

@@ -34,5 +34,8 @@
   "contacts": "Dodatkowe informacje kontaktowe",
   "quality_others": "Inni",
   "organization_alternate_name": "Nazwa alternatywna organizacji",
-  "textphone": "Telefon tekstowy"
+  "textphone": "Telefon tekstowy",
+  "categories_for": "Dla:",
+  "categories_show_more": "Pokaż więcej",
+  "categories_show_less": "Pokaż mniej"
 }

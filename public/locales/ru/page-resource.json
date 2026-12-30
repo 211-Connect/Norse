@@ -34,5 +34,8 @@
   "contacts": "Дополнительная контактная информация",
   "quality_others": "Другие",
   "organization_alternate_name": "Альтернативное название организации",
-  "textphone": "Текстофон"
+  "textphone": "Текстофон",
+  "categories_for": "Для:",
+  "categories_show_more": "Показать больше",
+  "categories_show_less": "Показать меньше"
 }

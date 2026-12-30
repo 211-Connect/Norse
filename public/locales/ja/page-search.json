@@ -11,7 +11,9 @@
     "title": "検索条件に一致する結果は見つかりませんでした。",
     "subtitle": "以下に類似の結果をいくつか示します。",
     "alt_subtitle": "別の検索条件またはフィルターを試してください",
-    "need_help": "お困りですか？スタッフが待機しております。"
+    "need_help": "お困りですか？スタッフが待機しております。",
+    "try_clearing": "絞り込みを解除すると、ほかの結果が表示されます",
+    "illustration": "検索している人のイラスト"
   },
   "pinned": "ピン留め",
   "sort": {
@@ -21,7 +23,14 @@
       "distance": "最も近い先",
       "name": "リソース名",
       "organization": "プロバイダー名"
-    }
+    },
+    "v2_options": {
+      "relevance": "関連度が高い順",
+      "distance": "近い順",
+      "name": "サービス名順",
+      "organization": "提供団体名順"
+    },
+    "button": "並べ替え"
   },
   "name_unavailable": "名前は不明です",
   "share_body": "「{{count}}」の検索結果を{{title}}件ご覧ください。",
@@ -48,5 +57,43 @@
   "map_pins_loading": "すべての場所を読み込んでいます…",
   "load_more": "さらに読み込む",
   "loading_more": "読み込み中…",
-  "load_more_failed": "追加の結果を読み込めませんでした。"
+  "load_more_failed": "追加の結果を読み込めませんでした。",
+  "need_tabs_failed": "一部のタブを読み込めませんでした",
+  "organization_only": "{{organization}}の結果のみ表示",
+  "organization_showing": "{{organization}}の結果のみ表示しています。",
+  "organization_all": "すべての結果を表示",
+  "typed_town_searching": "{{place}}で検索しています。",
+  "typed_town_searching_short": "{{place}}で検索中。",
+  "typed_town_confirm": "はい、合っています",
+  "typed_town_yes_short": "はい",
+  "typed_town_use": "{{place}}を使う",
+  "typed_town_undo": "この場所を使わない",
+  "typed_town_offer": "もしかして",
+  "spelling_corrected": "{{query}}の検索結果を表示しています",
+  "spelling_search_typed": "代わりに{{query}}で検索",
+  "map_legend_site_every_zoom": "同じ住所のサービス",
+  "fold_more_locations_other": "ほかに{{count}}か所",
+  "fold_more_here_other": "この場所にほか{{count}}か所",
+  "fold_hide": "隠す",
+  "fold_miles": "{{miles}}マイル",
+  "v2_error_title": "検索結果を読み込めませんでした。",
+  "v2_error_retry": "もう一度試す",
+  "page_of": "{{total}}ページ中{{page}}ページ",
+  "pages_top": "ページ",
+  "v2_error_too_long": "検索は500文字以内にしてください。",
+  "jump_to_top": "一番上へ",
+  "first_page": "最初のページへ",
+  "first_page_short": "最初のページ",
+  "map_legend_pin": "検索結果",
+  "need_tabs_every": "すべてのニーズ",
+  "sort_and_filter": "並べ替えと絞り込み",
+  "matches_count_other": "{{formatted}}件の結果",
+  "matches_label": "一致",
+  "need_tabs_all": "すべての結果",
+  "need_tabs_best": "おすすめ",
+  "end_of_best": "おすすめはここまで: {{formatted}}件のサービス。",
+  "show_all_count": "{{formatted}}件すべて表示",
+  "results_heading": "検索結果",
+  "page_label_current": "{{page}}ページ、現在のページ",
+  "page_go": "{{page}}ページへ移動"
 }

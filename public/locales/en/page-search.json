@@ -48,7 +48,8 @@
     "title": "No results found matching your search",
     "subtitle": "We've provided some similar results below",
     "alt_subtitle": "Try a different search or filter",
-    "need_help": "Need help? We have people standing by."
+    "need_help": "Need help? We have people standing by.",
+    "illustration": "Illustration of a person searching"
   },
   "name_unavailable": "Name unavailable",
   "pinned": "Pinned",
@@ -66,7 +67,8 @@
       "distance": "Nearest First",
       "name": "Alphabetical by service name",
       "organization": "Alphabetical by provider name"
-    }
+    },
+    "button": "Sort"
   },
   "ai_broadened_results_alert": "We showed broader results because your request may need more detail. You can refine using topics or suggestions.",
   "ai_broadened_results_alert_low_info": "We showed broader results because your search may need more detail. You can refine using topics or suggestions.",
@@ -93,5 +95,8 @@
   "need_tabs_all": "All results",
   "need_tabs_best": "Best",
   "end_of_best": "End of Best: {{formatted}} services.",
-  "show_all_count": "Show all {{formatted}}"
+  "show_all_count": "Show all {{formatted}}",
+  "results_heading": "Search Results",
+  "page_label_current": "Page {{page}}, current page",
+  "page_go": "Go to page {{page}}"
 }

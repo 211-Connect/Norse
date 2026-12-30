@@ -13,6 +13,10 @@ import {
   getPrintableDirectoryServerAccess,
   getTranslationUsageContext,
 } from '../../utils/printableDirectoryServerAccess';
+import {
+  savedSectionHeading,
+  type SavedSectionKind,
+} from './savedSectionHeading';
 
 type CreatePrintableDirectorySectionInput = {
   headingLocalized: PrintableDirectoryLocalizedValuesDto;
@@ -27,7 +31,10 @@ type CreatePrintableDirectorySectionInput = {
  */
 export async function createPrintableDirectorySection(
   directoryId: string,
-  input: string | CreatePrintableDirectorySectionInput,
+  input:
+    | string
+    | { savedKind: SavedSectionKind }
+    | CreatePrintableDirectorySectionInput,
   tenantId: string,
 ): Promise<PrintableDirectoryResponseDto | null> {
   const access = await getPrintableDirectoryServerAccess(tenantId);
@@ -38,14 +45,19 @@ export async function createPrintableDirectorySection(
 
   let payload: CreatePrintableDirectorySectionInput;
 
-  if (typeof input === 'string') {
+  if (typeof input === 'string' || 'savedKind' in input) {
     const directory = await fetchPrintableDirectory(directoryId, tenantId);
     if (!directory) {
       return null;
     }
 
+    const heading =
+      typeof input === 'string'
+        ? input
+        : await savedSectionHeading(input.savedKind, directory.primaryLanguage);
+
     payload = {
-      headingLocalized: { values: { [directory.primaryLanguage]: input } },
+      headingLocalized: { values: { [directory.primaryLanguage]: heading } },
       descriptionLocalized: { values: {} },
     };
   } else {

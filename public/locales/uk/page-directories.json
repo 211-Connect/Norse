@@ -274,5 +274,13 @@
   "scheduled_delivery_test_rate_limited": "Ви можете надсилати до {{max}} тестів на годину. Будь ласка, спробуйте пізніше.",
   "scheduled_delivery_test_empty": "У цьому каталозі ще немає ресурсів, тому нічого надсилати.",
   "image_unsupported_type": "Будь ласка, виберіть зображення PNG, JPEG або SVG",
-  "edit_named": "Редагувати {{name}}"
+  "edit_named": "Редагувати {{name}}",
+  "saving": "Збереження...",
+  "sections_reordered": "Порядок розділів змінено",
+  "unable_to_reorder_sources": "Не вдалося змінити порядок джерел",
+  "sources_reordered": "Порядок джерел змінено",
+  "unable_to_delete_source": "Не вдалося видалити джерело",
+  "source_deleted": "Джерело видалено",
+  "auto_translate_paused_tenant_cap": "Автоматичний переклад призупинено. Ваша організація досягла свого ліміту.",
+  "auto_translate_paused_user_quota": "Автоматичний переклад призупинено. Ви досягли свого ліміту."
 }

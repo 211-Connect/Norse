@@ -268,5 +268,13 @@
   "scheduled_delivery_skipped_intro": "The scheduled delivery of {{title}} for {{date}} wasn't sent.",
   "scheduled_delivery_reason_empty": "The directory has no resources, so there was nothing to send. Add sections or adjust their queries.",
   "scheduled_delivery_test_rate_limited": "You can send up to {{max}} tests an hour. Please try again later.",
-  "scheduled_delivery_test_empty": "This directory has no resources yet, so there's nothing to send."
+  "scheduled_delivery_test_empty": "This directory has no resources yet, so there's nothing to send.",
+  "saving": "Saving...",
+  "sections_reordered": "Sections reordered",
+  "unable_to_reorder_sources": "Unable to reorder sources",
+  "sources_reordered": "Sources reordered",
+  "unable_to_delete_source": "Unable to delete source",
+  "source_deleted": "Source deleted",
+  "auto_translate_paused_tenant_cap": "Automatic translation is paused. Your organization reached its limit.",
+  "auto_translate_paused_user_quota": "Automatic translation is paused. You reached your limit."
 }

@@ -268,5 +268,13 @@
   "scheduled_delivery_test_rate_limited": "ທ່ານສາມາດສົ່ງການທົດສອບໄດ້ເຖິງ {{max}} ຕໍ່ຊົ່ວໂມງ. ກະລຸນາລອງໃໝ່ໃນພາຍຫຼັງ.",
   "scheduled_delivery_test_empty": "ໄດເລກະທໍລີນີ້ຍັງບໍ່ມີຊັບພະຍາກອນເທື່ອ, ສະນັ້ນຈຶ່ງບໍ່ມີຫຍັງທີ່ຈະສົ່ງ.",
   "image_unsupported_type": "ກະລຸນາເລືອກຮູບພາບ PNG, JPEG ຫຼື SVG",
-  "edit_named": "ແກ້ໄຂ {{name}}"
+  "edit_named": "ແກ້ໄຂ {{name}}",
+  "saving": "ກຳລັງບັນທຶກ...",
+  "sections_reordered": "ຈັດລຳດັບພາກສ່ວນໃໝ່ແລ້ວ",
+  "unable_to_reorder_sources": "ບໍ່ສາມາດຈັດລຳດັບແຫຼ່ງຂໍ້ມູນໃໝ່ໄດ້",
+  "sources_reordered": "ຈັດລຳດັບແຫຼ່ງຂໍ້ມູນໃໝ່ແລ້ວ",
+  "unable_to_delete_source": "ບໍ່ສາມາດລຶບແຫຼ່ງຂໍ້ມູນໄດ້",
+  "source_deleted": "ລຶບແຫຼ່ງຂໍ້ມູນແລ້ວ",
+  "auto_translate_paused_tenant_cap": "ການແປອັດຕະໂນມັດຖືກຢຸດຊົ່ວຄາວ. ອົງກອນຂອງທ່ານຮອດຂີດຈຳກັດແລ້ວ.",
+  "auto_translate_paused_user_quota": "ການແປອັດຕະໂນມັດຖືກຢຸດຊົ່ວຄາວ. ທ່ານຮອດຂີດຈຳກັດແລ້ວ."
 }

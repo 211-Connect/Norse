@@ -5,7 +5,6 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useAppConfig } from '../hooks/use-app-config';
-import { NEW_TAB_WARNING } from '../lib/constants';
 import { cn } from '../lib/utils';
 import { Link } from './link';
 import { buttonVariants } from './ui/button';
@@ -49,7 +48,7 @@ export function ReportButton({
     <Link
       href={finalHref}
       target="_blank"
-      aria-label={`${linkText}${NEW_TAB_WARNING}`}
+      aria-label={`${linkText}${t('common:ui.new_tab', '(opens in a new tab)')}`}
       className={cn(
         buttonVariants({ variant: 'outline' }),
         'flex gap-1',

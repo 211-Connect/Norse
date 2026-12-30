@@ -268,5 +268,13 @@
   "scheduled_delivery_test_rate_limited": "Unaweza kutuma hadi majaribio ya @@__PH_0__@ kwa saa moja. Tafadhali jaribu tena baadaye. {{max}}",
   "scheduled_delivery_test_empty": "Saraka hii haina rasilimali bado, kwa hivyo hakuna cha kutuma.",
   "image_unsupported_type": "Tafadhali chagua picha ya PNG, JPEG au SVG",
-  "edit_named": "Hariri {{name}}"
+  "edit_named": "Hariri {{name}}",
+  "saving": "Inahifadhi...",
+  "sections_reordered": "Sehemu zimepangwa upya",
+  "unable_to_reorder_sources": "Imeshindwa kupanga vyanzo upya",
+  "sources_reordered": "Vyanzo vimepangwa upya",
+  "unable_to_delete_source": "Imeshindwa kufuta chanzo",
+  "source_deleted": "Chanzo kimefutwa",
+  "auto_translate_paused_tenant_cap": "Tafsiri ya kiotomatiki imesitishwa. Shirika lako limefikia kikomo chake.",
+  "auto_translate_paused_user_quota": "Tafsiri ya kiotomatiki imesitishwa. Umefikia kikomo chako."
 }

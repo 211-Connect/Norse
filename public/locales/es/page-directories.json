@@ -268,5 +268,13 @@
   "scheduled_delivery_test_rate_limited": "Puedes enviar hasta {{max}} pruebas por hora. Vuelve a intentarlo más tarde.",
   "scheduled_delivery_test_empty": "Este directorio aún no tiene recursos, por lo que no hay nada que enviar.",
   "image_unsupported_type": "Por favor, elija una imagen PNG, JPEG o SVG.",
-  "edit_named": "Editar {{name}}"
+  "edit_named": "Editar {{name}}",
+  "saving": "Guardando...",
+  "sections_reordered": "Secciones reordenadas",
+  "unable_to_reorder_sources": "No se pudieron reordenar las fuentes",
+  "sources_reordered": "Fuentes reordenadas",
+  "unable_to_delete_source": "No se pudo eliminar la fuente",
+  "source_deleted": "Fuente eliminada",
+  "auto_translate_paused_tenant_cap": "La traducción automática está en pausa. Su organización alcanzó su límite.",
+  "auto_translate_paused_user_quota": "La traducción automática está en pausa. Usted alcanzó su límite."
 }

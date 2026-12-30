@@ -34,5 +34,8 @@
   "contacts": "その他の連絡先情報",
   "quality_others": "その他",
   "organization_alternate_name": "組織の別名",
-  "textphone": "テキスト電話"
+  "textphone": "テキスト電話",
+  "categories_for": "対象:",
+  "categories_show_more": "もっと見る",
+  "categories_show_less": "表示を減らす"
 }

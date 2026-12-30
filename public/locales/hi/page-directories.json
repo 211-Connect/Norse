@@ -268,5 +268,13 @@
   "scheduled_delivery_test_rate_limited": "आप प्रति घंटे अधिकतम {{max}} परीक्षण भेज सकते हैं। कृपया बाद में पुनः प्रयास करें।",
   "scheduled_delivery_test_empty": "इस डायरेक्टरी में अभी तक कोई संसाधन नहीं है, इसलिए भेजने के लिए कुछ भी नहीं है।",
   "image_unsupported_type": "कृपया एक PNG, JPEG या SVG छवि चुनें।",
-  "edit_named": "{{name}} संपादित करें"
+  "edit_named": "{{name}} संपादित करें",
+  "saving": "सहेजा जा रहा है...",
+  "sections_reordered": "अनुभागों का क्रम बदला गया",
+  "unable_to_reorder_sources": "स्रोतों का क्रम नहीं बदला जा सका",
+  "sources_reordered": "स्रोतों का क्रम बदला गया",
+  "unable_to_delete_source": "स्रोत हटाया नहीं जा सका",
+  "source_deleted": "स्रोत हटा दिया गया",
+  "auto_translate_paused_tenant_cap": "स्वचालित अनुवाद रुका हुआ है। आपका संगठन अपनी सीमा तक पहुँच गया है।",
+  "auto_translate_paused_user_quota": "स्वचालित अनुवाद रुका हुआ है। आप अपनी सीमा तक पहुँच गए हैं।"
 }

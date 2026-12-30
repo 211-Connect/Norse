@@ -34,5 +34,8 @@
   "contacts": "추가 연락처 정보",
   "quality_others": "기타",
   "organization_alternate_name": "조직 대체 명칭",
-  "textphone": "문자 전화"
+  "textphone": "문자 전화",
+  "categories_for": "대상:",
+  "categories_show_more": "더 보기",
+  "categories_show_less": "간략히 보기"
 }

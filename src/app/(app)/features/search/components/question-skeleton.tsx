@@ -19,7 +19,9 @@ export function QuestionSkeleton({
       role="status"
       aria-live="polite"
       aria-busy="true"
-      aria-label={improving ? undefined : 'Loading questions'}
+      aria-label={
+        improving ? undefined : t('ui.loading_questions', 'Loading questions')
+      }
       className={cn(
         CARD_SURFACE,
         'mt-3 flex flex-col gap-2 p-3 max-md:py-2.5 md:gap-3 md:p-4 lg:mt-0 print:hidden',

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslation } from 'react-i18next';
 import { MagnifyingGlassIcon } from '@radix-ui/react-icons';
 import { useEffect, useRef, useState } from 'react';
 
@@ -30,6 +31,7 @@ export function ListSearchBar({
   inputId = 'list-search-input',
   testId = 'list-search-input',
 }: ListSearchBarProps) {
+  const { t } = useTranslation('common');
   const [inputValue, setInputValue] = useState(initialValue);
   const debouncedValue = useDebounce(inputValue, debounceDelay);
   const prevDebouncedValue = useRef(initialValue);
@@ -50,7 +52,7 @@ export function ListSearchBar({
   return (
     <div className={cn('relative', className)}>
       <label htmlFor={inputId} className="sr-only">
-        {placeholder ?? 'Search'}
+        {placeholder ?? t('ui.search', 'Search')}
       </label>
       <MagnifyingGlassIcon className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
       <Input

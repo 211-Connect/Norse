@@ -268,5 +268,13 @@
   "scheduled_delivery_test_rate_limited": "អ្នកអាចផ្ញើការធ្វើតេស្តរហូតដល់ {{max}} ក្នុងមួយម៉ោង។ សូមព្យាយាមម្តងទៀតនៅពេលក្រោយ។",
   "scheduled_delivery_test_empty": "ថតឯកសារនេះមិនទាន់មានធនធាននៅឡើយទេ ដូច្នេះគ្មានអ្វីត្រូវផ្ញើទេ។",
   "image_unsupported_type": "សូមជ្រើសរើសរូបភាព PNG, JPEG ឬ SVG",
-  "edit_named": "កែសម្រួល {{name}}"
+  "edit_named": "កែសម្រួល {{name}}",
+  "saving": "កំពុងរក្សាទុក...",
+  "sections_reordered": "បានរៀបលំដាប់ផ្នែកឡើងវិញ",
+  "unable_to_reorder_sources": "មិនអាចរៀបលំដាប់ប្រភពឡើងវិញបានទេ",
+  "sources_reordered": "បានរៀបលំដាប់ប្រភពឡើងវិញ",
+  "unable_to_delete_source": "មិនអាចលុបប្រភពបានទេ",
+  "source_deleted": "បានលុបប្រភព",
+  "auto_translate_paused_tenant_cap": "ការបកប្រែស្វ័យប្រវត្តិត្រូវបានផ្អាក។ អង្គការរបស់អ្នកបានដល់ដែនកំណត់ហើយ។",
+  "auto_translate_paused_user_quota": "ការបកប្រែស្វ័យប្រវត្តិត្រូវបានផ្អាក។ អ្នកបានដល់ដែនកំណត់ហើយ។"
 }

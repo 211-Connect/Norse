@@ -268,5 +268,13 @@
   "scheduled_delivery_test_rate_limited": "Hiki iā ʻoe ke hoʻouna aku i nā hoʻokolohua a hiki i ka {{max}} i hoʻokahi hola. E ʻoluʻolu e hoʻāʻo hou ma hope.",
   "scheduled_delivery_test_empty": "ʻAʻohe kumuwaiwai o kēia papa kuhikuhi, no laila ʻaʻohe mea e hoʻouna aku ai.",
   "image_unsupported_type": "E koho i kahi kiʻi PNG, JPEG a i ʻole SVG",
-  "edit_named": "Hoʻoponopono {{name}}"
+  "edit_named": "Hoʻoponopono {{name}}",
+  "saving": "Ke mālama nei...",
+  "sections_reordered": "Ua hoʻonohonoho hou ʻia nā māhele",
+  "unable_to_reorder_sources": "ʻAʻole hiki ke hoʻonohonoho hou i nā kumu",
+  "sources_reordered": "Ua hoʻonohonoho hou ʻia nā kumu",
+  "unable_to_delete_source": "ʻAʻole hiki ke holoi i ke kumu",
+  "source_deleted": "Ua holoi ʻia ke kumu",
+  "auto_translate_paused_tenant_cap": "Ua hoʻomaha ʻia ka unuhi ʻakomi. Ua hiki kāu hui i kona palena.",
+  "auto_translate_paused_user_quota": "Ua hoʻomaha ʻia ka unuhi ʻakomi. Ua hiki ʻoe i kou palena."
 }

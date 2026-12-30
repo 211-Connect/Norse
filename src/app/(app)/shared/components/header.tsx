@@ -25,7 +25,6 @@ import {
   PHONE_LOGO_BAR_STAYS,
   HEADER_MOBILE_ID,
   MAIN_CONTENT_ID,
-  NEW_TAB_WARNING,
 } from '../lib/constants';
 import { cn, withOptionalTrailingSlash } from '../lib/utils';
 import { QUICK_EXIT_CLASSNAME, SafeExitLink } from './safe-exit-link';
@@ -229,7 +228,7 @@ export function Header() {
                 target={item.openInNewTab ? '_blank' : undefined}
                 aria-label={
                   item.openInNewTab
-                    ? `${item.name}${NEW_TAB_WARNING}`
+                    ? `${item.name}${t('ui.new_tab', '(opens in a new tab)')}`
                     : item.name
                 }
                 aria-current={getAriaCurrent(item.href)}
@@ -241,7 +240,9 @@ export function Header() {
               >
                 {item.name}
                 {item.openInNewTab && (
-                  <span className="sr-only">{NEW_TAB_WARNING}</span>
+                  <span className="sr-only">
+                    {t('ui.new_tab', '(opens in a new tab)')}
+                  </span>
                 )}
               </Link>
             </li>
@@ -427,7 +428,7 @@ export function Header() {
 
         <nav
           id={HEADER_DESKTOP_ID}
-          aria-label="Primary"
+          aria-label={t('ui.nav_primary', 'Primary')}
           className="z-[1] ml-auto hidden w-fit justify-end xl:flex"
         >
           <ul className="flex items-center gap-3 overflow-x-auto px-1 py-2 sm:px-2 [&_a[aria-current=page]]:border-primary [&_a[aria-current=page]]:bg-primary/5">
@@ -441,7 +442,7 @@ export function Header() {
         >
           <Sheet open={opened} onOpenChange={setOpened}>
             <SheetTrigger
-              aria-label="Toggle navigation menu"
+              aria-label={t('ui.toggle_menu', 'Toggle navigation menu')}
               className="focus-visible:ring-ring rounded-md transition-opacity hover:opacity-70 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
             >
               <AlignJustifyIcon
@@ -469,12 +470,12 @@ export function Header() {
                 </SheetTitle>
                 <SheetDescription />
               </SheetHeader>
-              <nav aria-label="Mobile primary">
+              <nav aria-label={t('ui.nav_mobile', 'Mobile primary')}>
                 <a
                   href={`#${MAIN_CONTENT_ID}`}
                   className="focus:ring-ring sr-only rounded-md px-3 py-2 text-sm font-medium focus:not-sr-only focus:inline-flex focus:ring-2"
                 >
-                  Skip to content
+                  {t('ui.skip_to_content', 'Skip to content')}
                 </a>
                 <ul className="flex flex-col items-stretch gap-2 pt-4 [&>li>a]:h-11 [&>li>a]:w-full [&>li>a]:justify-start [&>li>a]:px-4 [&>li>a]:text-sm [&>li>a[aria-current=page]]:border-primary [&>li>a[aria-current=page]]:bg-primary/5 [&>li>button]:h-11 [&>li>button]:w-full [&>li>button]:justify-start [&>li>button[role=combobox]]:justify-between [&>li>button]:px-4 [&>li>button]:text-sm">
                   {mobileSitemap}

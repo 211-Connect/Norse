@@ -3,5 +3,6 @@
   "meta_description": "Auf dem Server ist ein interner Fehler aufgetreten, und Ihre Anfrage konnte nicht bearbeitet werden.",
   "title": "Alle unsere Server sind momentan ausgelastet.",
   "description": "Wir können Ihre Anfrage momentan nicht bearbeiten. Bitte warten Sie ein paar Minuten und aktualisieren Sie die Seite.",
-  "back_to_home": "Bring mich zurück zur Startseite"
+  "back_to_home": "Bring mich zurück zur Startseite",
+  "image_alt": "Illustration eines internen Serverfehlers"
 }

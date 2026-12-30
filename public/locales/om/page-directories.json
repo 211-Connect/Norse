@@ -268,5 +268,13 @@
   "scheduled_delivery_test_rate_limited": "Sa'aatii tokkotti hanga qormaata {{max}} erguu dandeessu. Mee booda irra deebi'ii yaalaa.",
   "scheduled_delivery_test_empty": "Galmeen kun hanga ammaatti qabeenya hin qabu, kanaaf wanti ergamu hin jiru.",
   "image_unsupported_type": "Maaloo fakkii PNG, JPEG ykn SVG filadhu",
-  "edit_named": "Gulaali {{name}}"
+  "edit_named": "Gulaali {{name}}",
+  "saving": "Olkaa'aa jirra...",
+  "sections_reordered": "Tartiibni kutaalee jijjiirameera",
+  "unable_to_reorder_sources": "Tartiiba maddeenii jijjiiruu hin dandeenye",
+  "sources_reordered": "Tartiibni maddeenii jijjiirameera",
+  "unable_to_delete_source": "Madda haquu hin dandeenye",
+  "source_deleted": "Maddi haqameera",
+  "auto_translate_paused_tenant_cap": "Hiikni ofumaa dhaabbateera. Dhaabbanni kee daangaa isaa ga'eera.",
+  "auto_translate_paused_user_quota": "Hiikni ofumaa dhaabbateera. Daangaa kee geesseetta."
 }

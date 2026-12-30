@@ -42,7 +42,7 @@ import { resultsViewAtom } from '@/app/(app)/shared/store/results';
 import { createLogger } from '@/lib/logger';
 import { isValidCoordinate } from '@/utils/isValidCoordinate';
 
-import { pagerCardIds, pagerLabel, stepPager } from './pin-pager';
+import { pagerCardIds, stepPager } from './pin-pager';
 import { useLocationBubble } from './use-location-bubble';
 import { forgetCamera, keepCamera, keptCamera } from './kept-camera';
 import { MapErrorFallback } from '../map-error-fallback';
@@ -1593,7 +1593,12 @@ export function Map({
                       <ChevronLeft aria-hidden className="size-4" />
                     </button>
                     <span data-testid="pin-pager-label" className="text-center">
-                      {pagerLabel(pinCard.index, pinCard.cardIds.length)}
+                      {t('map.pager_label', {
+                        defaultValue:
+                          'Service {{index}} of {{total}} at this address',
+                        index: pinCard.index + 1,
+                        total: pinCard.cardIds.length,
+                      })}
                     </span>
                     <button
                       type="button"

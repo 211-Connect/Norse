@@ -34,5 +34,8 @@
   "contacts": "Weitere Kontaktinformationen",
   "quality_others": "Andere",
   "organization_alternate_name": "Alternativer Name der Organisation",
-  "textphone": "Texttelefon"
+  "textphone": "Texttelefon",
+  "categories_for": "Für:",
+  "categories_show_more": "Mehr anzeigen",
+  "categories_show_less": "Weniger anzeigen"
 }

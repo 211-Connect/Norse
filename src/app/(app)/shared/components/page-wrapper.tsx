@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslation } from 'react-i18next';
 import { TmpCookiesObj } from 'cookies-next';
 import { PropsWithChildren } from 'react';
 
@@ -39,6 +40,7 @@ export const PageWrapper = ({
   translationData,
   nonce,
 }: PropsWithChildren<PageWrapperProps>) => {
+  const { t } = useTranslation('common');
   const appConfig = useAppConfig();
 
   return (
@@ -55,7 +57,7 @@ export const PageWrapper = ({
           href={`#${MAIN_CONTENT_ID}`}
           className="bg-background text-foreground focus:ring-ring sr-only z-50 m-3 inline-flex rounded-md px-4 py-2 text-sm font-medium focus:not-sr-only focus:absolute focus:top-0 focus:left-0 focus:ring-2"
         >
-          Skip to content
+          {t('ui.skip_to_content', 'Skip to content')}
         </a>
         <Header />
         {appConfig.featureFlags.enableV2Api && <QuickExitButton />}

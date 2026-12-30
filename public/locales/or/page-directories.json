@@ -268,5 +268,13 @@
   "scheduled_delivery_test_rate_limited": "ଆପଣ ପ୍ରତି ଘଣ୍ଟାରେ {{max}} ପର୍ଯ୍ୟନ୍ତ ପରୀକ୍ଷା ପଠାଇ ପାରିବେ। ଦୟାକରି ପରେ ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।",
   "scheduled_delivery_test_empty": "ଏହି ଡାଇରେକ୍ଟୋରୀରେ ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ସମ୍ବଳ ନାହିଁ, ତେଣୁ ପଠାଇବାକୁ କିଛି ନାହିଁ।",
   "image_unsupported_type": "ଦୟାକରି ଏକ PNG, JPEG କିମ୍ବା SVG ଛବି ବାଛନ୍ତୁ।",
-  "edit_named": "{{name}} କୁ ସମ୍ପାଦନ କରନ୍ତୁ"
+  "edit_named": "{{name}} କୁ ସମ୍ପାଦନ କରନ୍ତୁ",
+  "saving": "ସଞ୍ଚୟ ହେଉଛି...",
+  "sections_reordered": "ବିଭାଗଗୁଡ଼ିକର କ୍ରମ ବଦଳିଲା",
+  "unable_to_reorder_sources": "ଉତ୍ସଗୁଡ଼ିକର କ୍ରମ ବଦଳାଇ ହେଲା ନାହିଁ",
+  "sources_reordered": "ଉତ୍ସଗୁଡ଼ିକର କ୍ରମ ବଦଳିଲା",
+  "unable_to_delete_source": "ଉତ୍ସ ବିଲୋପ କରିହେଲା ନାହିଁ",
+  "source_deleted": "ଉତ୍ସ ବିଲୋପ ହେଲା",
+  "auto_translate_paused_tenant_cap": "ସ୍ୱୟଂଚାଳିତ ଅନୁବାଦ ସ୍ଥଗିତ ଅଛି। ଆପଣଙ୍କ ସଂସ୍ଥା ତାହାର ସୀମାରେ ପହଞ୍ଚିଛି।",
+  "auto_translate_paused_user_quota": "ସ୍ୱୟଂଚାଳିତ ଅନୁବାଦ ସ୍ଥଗିତ ଅଛି। ଆପଣ ନିଜ ସୀମାରେ ପହଞ୍ଚିଛନ୍ତି।"
 }

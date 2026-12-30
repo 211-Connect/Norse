@@ -3,5 +3,6 @@
   "meta_description": "Le serveur a rencontré une erreur interne et n’a pas été en mesure de traiter votre demande.",
   "title": "Tous nos serveurs sont occupés en ce moment",
   "description": "Nous ne pouvons pas traiter votre demande pour le moment, veuillez patienter quelques minutes et actualiser la page.",
-  "back_to_home": "Me ramener à la page d’accueil"
+  "back_to_home": "Me ramener à la page d’accueil",
+  "image_alt": "Illustration d’une erreur interne du serveur"
 }

@@ -268,5 +268,13 @@
   "scheduled_delivery_test_rate_limited": "በሰዓት እስከ {{max}} የሚደርሱ ሙከራዎችን መላክ ይችላሉ። እባክዎ ቆይተው እንደገና ይሞክሩ።",
   "scheduled_delivery_test_empty": "ይህ ማውጫ እስካሁን ምንም ግብዓቶች የሉትም፣ ስለዚህ የሚላክ ምንም ነገር የለም።",
   "image_unsupported_type": "እባክዎ የPNG፣ JPEG ወይም SVG ምስል ይምረጡ",
-  "edit_named": "አርትዕ {{name}}"
+  "edit_named": "አርትዕ {{name}}",
+  "saving": "በማስቀመጥ ላይ...",
+  "sections_reordered": "ክፍሎች እንደገና ተደርድረዋል",
+  "unable_to_reorder_sources": "ምንጮችን እንደገና መደርደር አልተቻለም",
+  "sources_reordered": "ምንጮች እንደገና ተደርድረዋል",
+  "unable_to_delete_source": "ምንጩን መሰረዝ አልተቻለም",
+  "source_deleted": "ምንጩ ተሰርዟል",
+  "auto_translate_paused_tenant_cap": "ራስ-ሰር ትርጉም ቆሟል። ድርጅትዎ ገደቡ ላይ ደርሷል።",
+  "auto_translate_paused_user_quota": "ራስ-ሰር ትርጉም ቆሟል። ገደብዎ ላይ ደርሰዋል።"
 }

@@ -182,7 +182,7 @@ export function FilterPanel({
           onClick={() => setFiltersOpen(true)}
         >
           <Filter className="size-4" />
-          {t('search.filter', 'Filter')}
+          {t('common:search.filter', 'Filter')}
         </Button>
       </div>
       <div className="contents" data-testid="filter-scroll">

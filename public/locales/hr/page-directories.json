@@ -271,5 +271,13 @@
   "scheduled_delivery_test_rate_limited": "Možete poslati do {{max}} testova na sat. Pokušajte ponovno kasnije.",
   "scheduled_delivery_test_empty": "Ovaj direktorij još nema resursa, tako da nema što poslati.",
   "image_unsupported_type": "Molimo odaberite PNG, JPEG ili SVG sliku",
-  "edit_named": "Uredi {{name}}"
+  "edit_named": "Uredi {{name}}",
+  "saving": "Spremanje...",
+  "sections_reordered": "Redoslijed odjeljaka je promijenjen",
+  "unable_to_reorder_sources": "Nije moguće promijeniti redoslijed izvora",
+  "sources_reordered": "Redoslijed izvora je promijenjen",
+  "unable_to_delete_source": "Nije moguće izbrisati izvor",
+  "source_deleted": "Izvor je izbrisan",
+  "auto_translate_paused_tenant_cap": "Automatsko prevođenje je pauzirano. Vaša je organizacija dosegnula ograničenje.",
+  "auto_translate_paused_user_quota": "Automatsko prevođenje je pauzirano. Dosegnuli ste svoje ograničenje."
 }

@@ -268,5 +268,13 @@
   "scheduled_delivery_test_rate_limited": "Bạn có thể gửi tối đa {{max}} bài kiểm tra mỗi giờ. Vui lòng thử lại sau.",
   "scheduled_delivery_test_empty": "Thư mục này chưa có tài nguyên nào, vì vậy không có gì để gửi cả.",
   "image_unsupported_type": "Vui lòng chọn định dạng ảnh PNG, JPEG hoặc SVG.",
-  "edit_named": "Chỉnh sửa {{name}}"
+  "edit_named": "Chỉnh sửa {{name}}",
+  "saving": "Đang lưu...",
+  "sections_reordered": "Đã sắp xếp lại các mục",
+  "unable_to_reorder_sources": "Không thể sắp xếp lại nguồn",
+  "sources_reordered": "Đã sắp xếp lại nguồn",
+  "unable_to_delete_source": "Không thể xóa nguồn",
+  "source_deleted": "Đã xóa nguồn",
+  "auto_translate_paused_tenant_cap": "Dịch tự động đang tạm dừng. Tổ chức của bạn đã đạt giới hạn.",
+  "auto_translate_paused_user_quota": "Dịch tự động đang tạm dừng. Bạn đã đạt giới hạn."
 }

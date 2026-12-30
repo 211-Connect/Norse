@@ -34,5 +34,8 @@
   "contacts": "معلومات اتصال إضافية",
   "quality_others": "آحرون",
   "organization_alternate_name": "الاسم البديل للمنظمة",
-  "textphone": "هاتف نصي"
+  "textphone": "هاتف نصي",
+  "categories_for": "لـ:",
+  "categories_show_more": "عرض المزيد",
+  "categories_show_less": "عرض أقل"
 }
