@@ -452,6 +452,8 @@ export function SearchInlineBox({
         anchorList="input"
         commitAfterLoad
         rankEverywhere
+        clearTo="empty"
+        myLocationInList
         commitRef={commitRef}
         onCommitted={placeCommitted}
         onUncommitted={(typed) => {

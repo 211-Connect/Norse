@@ -13,7 +13,10 @@ import {
 import { useTranslation } from 'react-i18next';
 
 import { firstPlaceIndex, useLocations } from '../../hooks/api/use-locations';
-import { excludesEverywhere } from '@/app/(app)/features/search/v2/guide-rules';
+import {
+  type ClearTo,
+  excludesEverywhere,
+} from '@/app/(app)/features/search/v2/guide-rules';
 import { useAppConfig } from '../../hooks/use-app-config';
 import { useDebounce } from '../../hooks/use-debounce';
 import { useSearchResources } from '../../hooks/use-search-resources';
@@ -60,6 +63,8 @@ type BaseProps = {
 // Integrated mode - uses global atoms and context
 type IntegratedModeProps = BaseProps & {
   mode?: 'integrated';
+  clearTo?: ClearTo;
+  myLocationInList?: boolean;
 };
 
 // Standalone mode - uses local state and callbacks
@@ -72,6 +77,8 @@ type StandaloneModeProps = BaseProps & {
     regionId: string | null,
   ) => void;
   initialValue?: string;
+  clearTo?: never;
+  myLocationInList?: never;
 };
 
 type LocationSearchBarProps = IntegratedModeProps | StandaloneModeProps;
@@ -88,6 +95,8 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
     commitAfterLoad = false,
     rankEverywhere = false,
     excludeEverywhere = false,
+    clearTo = 'everywhere',
+    myLocationInList = false,
     onUncommitted,
     onCommitted,
     commitRef,
@@ -95,7 +104,7 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
   } = props;
   const mode = props.mode || 'integrated';
   const isStandalone = mode === 'standalone';
-  const clearOnlyEmpties = rankEverywhere && !isStandalone;
+  const keepsEmptyBox = clearTo === 'empty';
 
   const appConfig = useAppConfig();
   const { t } = useTranslation('common');
@@ -162,7 +171,7 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
     excludeEverywhere ||
       excludesEverywhere({
         isStandalone,
-        rankEverywhere,
+        clearTo,
         requireLocation: appConfig?.featureFlags?.requireUserLocation === true,
       }),
     { rankEverywhere: rankEverywhere && !isStandalone },
@@ -378,7 +387,7 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
   );
 
   const handleClear = useCallback(() => {
-    if (clearOnlyEmpties) {
+    if (keepsEmptyBox) {
       handleDecommit('');
       return;
     }
@@ -393,7 +402,7 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
     setSearch,
     handleCommit,
     everywhereLabel,
-    clearOnlyEmpties,
+    keepsEmptyBox,
     handleDecommit,
   ]);
 
@@ -405,7 +414,7 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
   if (uncommittedRef) {
     uncommittedRef.current = isTyping && shownText.trim().length > 0;
   }
-  const myLocationRow = clearOnlyEmpties && myLocation.available;
+  const myLocationRow = myLocationInList && myLocation.available;
   const rowOptions = useMemo(
     () =>
       myLocationRow
@@ -427,7 +436,7 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
     isEverywhere(option.value),
   );
   const enterIndex =
-    clearOnlyEmpties && !shownText.trim() && everywhereIndex >= 0
+    keepsEmptyBox && !shownText.trim() && everywhereIndex >= 0
       ? everywhereIndex
       : placeIndex;
   const autoSelectIndex =
@@ -437,7 +446,7 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
   const searchAnywhereOnEmptyEnter = (event: KeyboardEvent<HTMLElement>) => {
     const input = event.target;
     if (
-      !clearOnlyEmpties ||
+      !keepsEmptyBox ||
       excludeEverywhere ||
       event.key !== 'Enter' ||
       !(input instanceof HTMLInputElement) ||
@@ -499,10 +508,10 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
             : searchLocation
         }
         clearButtonLabel={t('call_to_action.remove')}
-        clearButtonTooltip={!clearOnlyEmpties}
+        clearButtonTooltip={!keepsEmptyBox}
         autoSelectIndex={autoSelectIndex}
         autoSelectOnBlurIndex={autoSelectIndex}
-        skipBlurPickWhenEmpty={clearOnlyEmpties}
+        skipBlurPickWhenEmpty={keepsEmptyBox}
         loading={isPendingResults}
         // Standalone fields live in dialogs, where the list floats over the
         // dialog's other content.
@@ -526,7 +535,7 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
       {validationError && (
         <p className="min-h-4 px-3 text-xs text-red-500">{validationError}</p>
       )}
-      {!isStandalone && !clearOnlyEmpties && (
+      {!isStandalone && !myLocationInList && (
         <div>
           <UseMyLocationButton />
         </div>
