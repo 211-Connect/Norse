@@ -16,6 +16,7 @@ import {
   SelectValue,
 } from '@/app/(app)/shared/components/ui/select';
 import { useFlag } from '@/app/(app)/shared/hooks/use-flag';
+import { historyFromOverlay } from '@/app/(app)/shared/lib/overlay-history';
 import { TAP_AREA_BELOW_MD_CLASS } from '@/app/(app)/shared/lib/tap-area';
 import { cn } from '@/app/(app)/shared/lib/utils';
 
@@ -56,7 +57,7 @@ export function SortSelect({
     markRefinement('refine', href);
     start();
     startTransition(() => {
-      router.push(href);
+      router[historyFromOverlay()](href);
     });
   };
 

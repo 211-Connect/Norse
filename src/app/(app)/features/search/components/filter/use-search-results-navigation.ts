@@ -19,6 +19,7 @@ import { openNeedTabsAtom, withOpenNeedTab } from '../../v2/need-tab-state';
 import { refinementTypeOf } from '@/app/(app)/features/search/utils/refinementType';
 import { useClientSearchParams } from '@/app/(app)/shared/hooks/use-client-search-params';
 import { useLocalePrefix } from '@/app/(app)/shared/hooks/use-locale-prefix';
+import { historyFromOverlay } from '@/app/(app)/shared/lib/overlay-history';
 import type { RefinementType } from '@/app/(app)/shared/lib/nav-from/nav-from';
 
 import {
@@ -82,7 +83,7 @@ export function useSearchResultsNavigation() {
       markRefinement(refinementType, href);
       setIsPending(true);
       start();
-      router.push(href);
+      router[historyFromOverlay()](href);
     },
     [
       router,

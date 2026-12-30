@@ -3,6 +3,7 @@
 import { useAtom } from 'jotai';
 import { Filter } from 'lucide-react';
 import dynamic from 'next/dynamic';
+import { useSearchParams } from 'next/navigation';
 import { useCallback, useMemo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -19,6 +20,10 @@ import {
   SheetTitle,
 } from '@/app/(app)/shared/components/ui/sheet';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
+import {
+  dropOverlayEntry,
+  useCloseOnBack,
+} from '@/app/(app)/shared/lib/overlay-history';
 import { cn } from '@/app/(app)/shared/lib/utils';
 import { filtersOpenAtom } from '@/app/(app)/shared/store/results';
 import type { SearchIntent } from '@/app/(app)/features/search/intent';
@@ -65,6 +70,11 @@ export function FilterPanel({
   const showAgeFilter = appConfig.featureFlags.showAgeFilter;
   const { filters } = useSearchResults();
   const [filtersOpen, setFiltersOpen] = useAtom(filtersOpenAtom);
+  const closeFilters = useCallback(() => {
+    setFiltersOpen(false);
+    dropOverlayEntry();
+  }, [setFiltersOpen]);
+  useCloseOnBack(filtersOpen, closeFilters, useSearchParams()?.toString());
 
   const filterKeys = useMemo(() => Object.keys(filters), [filters]);
   const hasFilterControls = filterKeys.length > 0 || showAgeFilter;
@@ -111,7 +121,10 @@ export function FilterPanel({
   );
 
   const sheet = (content: ReactNode) => (
-    <Sheet onOpenChange={setFiltersOpen} open={filtersOpen}>
+    <Sheet
+      onOpenChange={(open) => (open ? setFiltersOpen(true) : closeFilters())}
+      open={filtersOpen}
+    >
       <SheetContent
         side="left"
         className="max-h-screen overflow-y-scroll"
