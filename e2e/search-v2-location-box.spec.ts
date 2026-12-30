@@ -132,9 +132,13 @@ test.describe('v2 location box', () => {
     await openLocationBox(page);
     const picked = await field(page).inputValue();
     await field(page).pressSequentially('Xqzvbk');
-    await expect(page.getByRole('option')).toHaveCount(0);
+    await expect(
+      page.getByRole('option', { name: 'Everywhere' }),
+    ).toBeVisible();
     await field(page).press('Enter');
-    await expect(page.getByText('could not find', { exact: false })).toBeVisible({
+    await expect(
+      page.getByText('could not find', { exact: false }),
+    ).toBeVisible({
       timeout: UI_SHELL_TIMEOUT_MS,
     });
     await field(page).press('Escape');
