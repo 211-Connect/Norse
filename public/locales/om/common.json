@@ -322,7 +322,8 @@
         "region": "Naannoo",
         "distance": "Fageenya (maayilii)",
         "location": "Bakka",
-        "town": "Walsimsiisa magaalaa"
+        "town": "Walsimsiisa magaalaa",
+        "needs": "Fedhii"
       }
     },
     "save_list": {

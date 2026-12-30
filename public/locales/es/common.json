@@ -359,7 +359,8 @@
         "region": "Área",
         "distance": "Distancia (millas)",
         "location": "Ubicación",
-        "town": "Coincidencia de ciudad"
+        "town": "Coincidencia de ciudad",
+        "needs": "Necesidades"
       }
     },
     "save_list": {

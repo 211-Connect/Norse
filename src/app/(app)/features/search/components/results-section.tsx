@@ -30,6 +30,7 @@ import {
   queryAtom,
   queryLabelAtom,
   queryTypeAtom,
+  needLabelMemoryAtom,
 } from '@/app/(app)/shared/store/search';
 
 import { useEffectiveSearchParams } from '../context/fixed-search-context';
@@ -45,7 +46,9 @@ import { ResultsToolbarV2 } from './results-toolbar-v2';
 import { SortSelect } from './sort-select';
 import { searchParamsToSave } from '@/app/(app)/shared/utils/printableDirectoryQueryParams';
 import { SaveQueryToDirectoryButton } from './save-query-to-directory-button';
+import { NEED_TIER1_NAMES } from '../v2/need-tier1-names';
 import { organizationFilterOf } from '../v2/v2-organization-line';
+import { pickedNeedNames } from '../v2/v2-contract';
 import { useV2Failure } from './v2-failure-context';
 
 const SEARCH_RESULTS_HEADING_ID = 'search-results-heading';
@@ -103,7 +106,12 @@ export function ResultsSection({
   const query = useAtomValue(queryAtom);
   const queryLabel = useAtomValue(queryLabelAtom);
   const queryType = useAtomValue(queryTypeAtom);
-  const shareTitle = queryLabel || query || t('no_query');
+  const needLabels = useAtomValue(needLabelMemoryAtom);
+  const needTitle = pickedNeedNames(
+    searchParams?.get('needs') ?? null,
+    new Map([...Object.entries(needLabels), ...NEED_TIER1_NAMES]),
+  );
+  const shareTitle = queryLabel || query || needTitle || t('no_query');
   const shareBody = t('share_body', { count: totalResults, title: shareTitle });
   const printableListName = shareTitle;
   const aiAlertMessageKey = getAiAlertMessageKey(aiSearchAlert);

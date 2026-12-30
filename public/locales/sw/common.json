@@ -322,7 +322,8 @@
         "region": "Eneo",
         "distance": "Umbali (maili)",
         "location": "Mahali",
-        "town": "Ulinganishaji wa mji"
+        "town": "Ulinganishaji wa mji",
+        "needs": "Mahitaji"
       }
     },
     "save_list": {

@@ -322,7 +322,8 @@
         "region": "Eria",
         "distance": "Mamao (maila)",
         "location": "Nofoaga",
-        "town": "Faʻafetaui taulaga"
+        "town": "Faʻafetaui taulaga",
+        "needs": "Manaoga"
       }
     },
     "save_list": {

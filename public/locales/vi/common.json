@@ -322,7 +322,8 @@
         "region": "Khu vực",
         "distance": "Khoảng cách (dặm)",
         "location": "Vị trí",
-        "town": "Khớp thị trấn"
+        "town": "Khớp thị trấn",
+        "needs": "Nhu cầu"
       }
     },
     "save_list": {

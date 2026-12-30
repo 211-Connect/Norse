@@ -325,7 +325,8 @@
         "region": "Područje",
         "distance": "Udaljenost (milje)",
         "location": "Lokacija",
-        "town": "Podudaranje grada"
+        "town": "Podudaranje grada",
+        "needs": "Potrebe"
       }
     },
     "save_list": {

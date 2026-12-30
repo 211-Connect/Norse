@@ -322,7 +322,8 @@
         "region": "Gebiet",
         "distance": "Entfernung (Meilen)",
         "location": "Standort",
-        "town": "Ortsabgleich"
+        "town": "Ortsabgleich",
+        "needs": "Bedarf"
       }
     },
     "save_list": {

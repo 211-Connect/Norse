@@ -322,7 +322,8 @@
         "region": "Tikina",
         "distance": "Vanua yawa (maile)",
         "location": "Vanua",
-        "town": "Ivakasalasala ni koro"
+        "town": "Ivakasalasala ni koro",
+        "needs": "Gagadre"
       }
     },
     "save_list": {

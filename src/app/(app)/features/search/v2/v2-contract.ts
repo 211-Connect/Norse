@@ -712,6 +712,14 @@ export function pickedNeedChips(
   });
 }
 
+export const pickedNeedNames = (
+  needs: string | null,
+  labels: ReadonlyMap<string, string>,
+): string =>
+  pickedNeedChips(withoutNX(needs)?.split(',') ?? [], labels)
+    .map((chip) => chip.label)
+    .join(', ');
+
 export const needsNoMatchText = (
   needs: readonly string[],
   labels: ReadonlyMap<string, string>,

@@ -322,7 +322,8 @@
         "region": "Aagga",
         "distance": "Masaafada (mayl)",
         "location": "Goobta",
-        "town": "Isu-eegga magaalada"
+        "town": "Isu-eegga magaalada",
+        "needs": "Baahiyaha"
       }
     },
     "save_list": {
