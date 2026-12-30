@@ -52,11 +52,13 @@ describe('the security policy the proxy sends', () => {
     ) as Promise<Response>;
 
   const directive = (policy: string, name: string) =>
-    policy
-      .split(';')
-      .map((part) => part.trim().split(/\s+/))
-      .find(([key]) => key === name)
-      ?.slice(1) ?? [];
+    new Set(
+      policy
+        .split(';')
+        .map((part) => part.trim().split(/\s+/))
+        .find(([key]) => key === name)
+        ?.slice(1),
+    );
 
   test('any tenant host gets the policy as report-only, with a nonce', async () => {
     const { headers } = await visit('plain.example');
@@ -65,8 +67,10 @@ describe('the security policy the proxy sends', () => {
 
     assert.equal(headers.get(ENFORCED), null);
     assert.ok(nonce);
-    assert.ok(directive(policy, 'script-src').includes(`'nonce-${nonce}'`));
-    assert.ok(!directive(policy, 'frame-src').some((s) => /google/.test(s)));
+    assert.ok(directive(policy, 'script-src').has(`'nonce-${nonce}'`));
+    assert.ok(
+      ![...directive(policy, 'frame-src')].some((s) => /google/.test(s)),
+    );
     assert.ok(!policy.includes('stats.example'));
   });
 
@@ -84,15 +88,10 @@ describe('the security policy the proxy sends', () => {
       (await visit('tagged.example')).headers.get(REPORT_ONLY) ?? '';
 
     assert.ok(
-      directive(policy, 'frame-src').includes(
-        'https://www.googletagmanager.com',
-      ),
+      directive(policy, 'frame-src').has('https://www.googletagmanager.com'),
     );
     for (const name of ['script-src', 'connect-src', 'img-src']) {
-      assert.ok(
-        directive(policy, name).includes('https://stats.example'),
-        name,
-      );
+      assert.ok(directive(policy, name).has('https://stats.example'), name);
     }
   });
 });
