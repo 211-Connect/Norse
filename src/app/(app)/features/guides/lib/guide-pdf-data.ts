@@ -3,6 +3,7 @@ import {
   type PrintableDirectoryPdfData,
   previewResourceToItemData,
 } from '@/app/(app)/shared/utils/printable-directory-transformers';
+import { foldText } from '@/app/(app)/shared/lib/fold-text';
 
 /** The PDF's own words, in the guide's language (`guides` namespace). */
 export type GuidePdfTranslate = (
@@ -57,10 +58,7 @@ export function guideToPdfData(
 
 /** `Food Help` in `Pierce County, WA` → `food-help-pierce-county-wa.pdf`. */
 export function guideFileName(guide: MadeGuide): string {
-  const slug = `${guide.name} ${guide.area.name}`
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
+  const slug = foldText(`${guide.name} ${guide.area.name}`)
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
   return `${slug || 'guide'}.pdf`;

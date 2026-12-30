@@ -11,6 +11,7 @@ import type {
   ReadyMadeArea,
   SavedLocation,
 } from './types';
+import { foldText } from '@/app/(app)/shared/lib/fold-text';
 
 /**
  * Ready-made guides and the visitor's area (docs/guides.md, "Ready-made
@@ -23,11 +24,7 @@ export function areaNameKey(
   type: 'county' | 'place',
   name: string,
 ): string {
-  const bare = bareRegionName(name)
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .trim();
+  const bare = foldText(bareRegionName(name));
   return `${state.toUpperCase()}|${type}|${bare}`;
 }
 

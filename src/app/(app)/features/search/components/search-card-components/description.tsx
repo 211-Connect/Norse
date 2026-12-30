@@ -10,9 +10,10 @@ import { Datum } from '../../../resource/components/datum';
 import { useCardOpen, useReportCardMore } from '../../hooks/useCardOpen';
 import { useCompactCard } from './compact-card-context';
 import { SearchCardComponentProps } from './types';
+import { cardDescription } from '@/app/(app)/features/search/utils/card-description';
 
 export function DescriptionComponent({ result }: SearchCardComponentProps) {
-  const description = result?.summary ?? result.description;
+  const description = cardDescription(result);
   const compact = useCompactCard();
   const appConfig = useAppConfig();
   const textSize = appConfig.featureFlags.enableV2Api
