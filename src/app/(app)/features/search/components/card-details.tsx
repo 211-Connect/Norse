@@ -27,6 +27,7 @@ import {
 
 import { detailsIdOf } from '../hooks/useCardOpen';
 import { useCloseOnClickAway } from '../hooks/useCloseOnClickAway';
+import { SearchCardComponentId } from '../types/card-component-ids';
 import { closedContactOf } from '../utils/closed-contact';
 import { AddressComponent } from './search-card-components/address';
 import { ApplicationProcessComponent } from './search-card-components/application-process';
@@ -135,66 +136,118 @@ function WebsiteRow({ result }: { result: ResultType }) {
   );
 }
 
-function ContactRows({
+function AddressRow({
   result,
   distance,
-  closedContact,
 }: {
   result: ResultType;
   distance?: string;
-  closedContact: ReturnType<typeof closedContactOf>;
 }) {
   const { t } = useTranslation('common');
-  const { click: trackListingClick } = useListingAnalytics();
   const searchCoords = useAtomValue(searchCoordinatesAtom);
-  const resourceId = String(result.id);
-  const contactLink = cn(buttonVariants({ variant: 'link' }), CONTACT_LINK);
+
+  if (!result.address || result.virtual) {
+    return (
+      <div data-component-id="address">
+        <AddressComponent result={result} distance={distance} />
+      </div>
+    );
+  }
 
   return (
-    <>
-      {result.address && !result.virtual ? (
-        <ContactRow
-          id="address"
-          icon={MapPin}
-          label={t('call_to_action.address', { defaultValue: 'Address' })}
-        >
-          <GetDirectionsButton
-            className={cn(
-              CONTACT_LINK,
-              'flex-none border-0 shadow-none print:inline-flex',
-            )}
-            variant="link"
-            icon={null}
-            data={result}
-            coords={searchCoords}
-            text={[result.address, distance].filter(Boolean).join(' · ')}
-          />
-        </ContactRow>
-      ) : (
-        <AddressComponent result={result} distance={distance} />
-      )}
-      {closedContact !== 'phone' && <PhoneRow result={result} />}
-      {closedContact !== 'website' && <WebsiteRow result={result} />}
-      {result.email && (
-        <ContactRow
-          id="email"
-          icon={Mail}
-          label={t('call_to_action.email', { defaultValue: 'Email' })}
-        >
-          <a href={`mailto:${result.email}`} className={contactLink}>
-            {result.email}
-          </a>
-        </ContactRow>
-      )}
-    </>
+    <ContactRow
+      id="address"
+      icon={MapPin}
+      label={t('call_to_action.address', { defaultValue: 'Address' })}
+    >
+      <GetDirectionsButton
+        className={cn(
+          CONTACT_LINK,
+          'flex-none border-0 shadow-none print:inline-flex',
+        )}
+        variant="link"
+        icon={null}
+        data={result}
+        coords={searchCoords}
+        text={[result.address, distance].filter(Boolean).join(' · ')}
+      />
+    </ContactRow>
   );
 }
 
+function EmailRow({ result }: { result: ResultType }) {
+  const { t } = useTranslation('common');
+
+  if (!result.email) return null;
+
+  return (
+    <ContactRow
+      id="email"
+      icon={Mail}
+      label={t('call_to_action.email', { defaultValue: 'Email' })}
+    >
+      <a
+        href={`mailto:${result.email}`}
+        className={cn(buttonVariants({ variant: 'link' }), CONTACT_LINK)}
+      >
+        {result.email}
+      </a>
+    </ContactRow>
+  );
+}
+
+const CONTACT_PARTS: string[] = [
+  SearchCardComponentId.ADDRESS,
+  SearchCardComponentId.PHONE,
+  SearchCardComponentId.WEBSITE,
+];
+
+function OpenedPart({
+  id,
+  result,
+  distance,
+  closedContact,
+  isOpen,
+}: {
+  id: string;
+  result: ResultType;
+  distance?: string;
+  closedContact: ReturnType<typeof closedContactOf>;
+  isOpen: boolean;
+}) {
+  if (id === closedContact) return null;
+
+  switch (id) {
+    case SearchCardComponentId.ADDRESS:
+      return <AddressRow result={result} distance={distance} />;
+    case SearchCardComponentId.PHONE:
+      return <PhoneRow result={result} />;
+    case SearchCardComponentId.WEBSITE:
+      return <WebsiteRow result={result} />;
+    case SearchCardComponentId.APPLICATION_PROCESS:
+      return isOpen ? (
+        <div data-component-id={id}>
+          <ApplicationProcessComponent result={result} />
+        </div>
+      ) : null;
+    case SearchCardComponentId.CATEGORIES:
+      return (
+        <div data-component-id={id}>
+          <CategoriesComponent result={result} />
+        </div>
+      );
+    default:
+      return null;
+  }
+}
+
 export function CardDetails({
+  parts,
   result,
   distance,
   isCrisisCard = false,
 }: {
+  parts: string[];
   result: ResultType;
   distance?: string;
   isCrisisCard?: boolean;
@@ -204,6 +257,18 @@ export function CardDetails({
   const { isOpen, details } = useCloseOnClickAway(result._id);
   const linkRef = useRef<HTMLDivElement>(null);
   const closedContact = closedContactOf(result, isCrisisCard);
+  const afterContacts =
+    parts.findLastIndex((id) => CONTACT_PARTS.includes(id)) + 1;
+  const openedPart = (id: string) => (
+    <OpenedPart
+      key={id}
+      id={id}
+      result={result}
+      distance={distance}
+      closedContact={closedContact}
+      isOpen={isOpen}
+    />
+  );
 
   return (
     <>
@@ -249,15 +314,9 @@ export function CardDetails({
         data-testid={isOpen ? 'card-details' : undefined}
         className={cn('flex-col gap-2', isOpen ? 'flex' : 'hidden print:flex')}
       >
-        <ContactRows
-          result={result}
-          distance={distance}
-          closedContact={closedContact}
-        />
-        {isOpen && <ApplicationProcessComponent result={result} />}
-        <div data-component-id="categories">
-          <CategoriesComponent result={result} />
-        </div>
+        {parts.slice(0, afterContacts).map(openedPart)}
+        <EmailRow result={result} />
+        {parts.slice(afterContacts).map(openedPart)}
       </div>
     </>
   );

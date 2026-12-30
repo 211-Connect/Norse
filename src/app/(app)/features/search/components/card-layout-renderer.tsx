@@ -23,6 +23,7 @@ import {
   shouldSearchCardComponentRender,
 } from './card-component-registry';
 import { useCardClickToggle } from '../hooks/useCardClickToggle';
+import { compactCardParts } from '../utils/compact-card-parts';
 import { CardDetails } from './card-details';
 import { CompactCardContext } from './search-card-components/compact-card-context';
 
@@ -60,30 +61,6 @@ interface CardLayoutRendererProps {
   compact?: boolean;
 }
 
-const OWN_PLACE_ON_COMPACT_CARD: string[] = [
-  SearchCardComponentId.ADDRESS,
-  SearchCardComponentId.PHONE,
-  SearchCardComponentId.WEBSITE,
-  SearchCardComponentId.DESCRIPTION,
-  SearchCardComponentId.CATEGORIES,
-  SearchCardComponentId.ELIGIBILITY,
-  SearchCardComponentId.HOURS,
-  SearchCardComponentId.APPLICATION_PROCESS,
-  SearchCardComponentId.ACTION_BUTTONS,
-  SearchCardComponentId.SEPARATOR,
-];
-
-const compactLayoutOf = (
-  layout: SearchCardLayoutConfig,
-): SearchCardLayoutConfig => [
-  ...layout.filter(
-    (item) => !OWN_PLACE_ON_COMPACT_CARD.includes(item.componentId),
-  ),
-  { componentId: SearchCardComponentId.DESCRIPTION },
-  { componentId: SearchCardComponentId.ELIGIBILITY },
-  { componentId: SearchCardComponentId.HOURS },
-];
-
 export function CardLayoutRenderer({
   layout,
   result,
@@ -102,16 +79,19 @@ export function CardLayoutRenderer({
     return null;
   }
 
-  const itemsToRender = (compact ? compactLayoutOf(layout) : layout).filter(
-    (item) =>
-      shouldSearchCardComponentRender(item.componentId, result, appConfig, {
-        compact,
-      }),
+  const compactParts = compact
+    ? compactCardParts(appConfig.search.cardLayout)
+    : undefined;
+
+  const itemsToRender = (compactParts?.closed ?? layout).filter((item) =>
+    shouldSearchCardComponentRender(item.componentId, result, appConfig, {
+      compact,
+    }),
   );
 
-  const showsAddress = itemsToRender.some(
-    (item) => item.componentId === SearchCardComponentId.ADDRESS,
-  );
+  const showsAddress = (
+    compactParts?.opened ?? itemsToRender.map((item) => item.componentId)
+  ).includes(SearchCardComponentId.ADDRESS);
 
   const allRenderedComponents = itemsToRender.map((item, itemIndex) => {
     const Component = getSearchCardComponentById(item.componentId);
@@ -184,7 +164,7 @@ export function CardLayoutRenderer({
               </Badge>
             )}
             {renderedComponents}
-            {distance && !compact && !showsAddress && (
+            {distance && !showsAddress && (
               <p
                 className="text-muted-foreground text-sm"
                 data-testid="card-distance"
@@ -192,10 +172,17 @@ export function CardLayoutRenderer({
                 {distance}
               </p>
             )}
-            {compact && (
+            {compactParts && (
               <CardDetails
                 result={result}
                 distance={distance}
+                parts={compactParts.opened.filter((componentId) =>
+                  shouldSearchCardComponentRender(
+                    componentId,
+                    result,
+                    appConfig,
+                  ),
+                )}
                 isCrisisCard={Boolean(highlight)}
               />
             )}

@@ -360,3 +360,89 @@ test('a crisis result card shows its phone number while closed', async ({
   await expect(card.locator('a[href^="tel:"]').first()).toBeVisible();
   await expect(card.getByTestId('card-details')).toHaveCount(0);
 });
+
+const LAYOUT_SETTING: { componentId: string }[] | null = JSON.parse(
+  process.env.E2E_CARD_LAYOUT ?? 'null',
+);
+const NO_SETTING_PARTS = [
+  'description',
+  'eligibility',
+  'hours',
+  'address',
+  'phone',
+  'website',
+  'applicationProcess',
+  'categories',
+];
+const CLOSED_PARTS = ['description', 'eligibility', 'hours'];
+const OPENED_PARTS = [
+  'address',
+  'phone',
+  'website',
+  'applicationProcess',
+  'categories',
+];
+
+const partsShown = (scope: Locator, parts: string[]) =>
+  scope.evaluate(
+    (root, ids) =>
+      [...root.querySelectorAll<HTMLElement>('[data-component-id]')]
+        .filter((part) => ids.includes(part.dataset.componentId!))
+        .filter((part) => part.getBoundingClientRect().height > 0)
+        .sort(
+          (a, b) =>
+            a.getBoundingClientRect().top - b.getBoundingClientRect().top,
+        )
+        .map((part) => part.dataset.componentId!),
+    parts,
+  );
+
+// An organization that set the order and the parts of its card wants the person
+// to see that card, with contact details still behind More info.
+for (const width of [390, 1280]) {
+  test(`at ${width} the card shows the parts of the layout setting in its order`, async ({
+    page,
+  }) => {
+    test.skip(
+      process.env.E2E_CARD_LAYOUT === undefined,
+      'needs E2E_CARD_LAYOUT, the layout setting of the site under test',
+    );
+    const set =
+      LAYOUT_SETTING?.map((item) => item.componentId) ?? NO_SETTING_PARTS;
+    const closed = set.filter((id) => CLOSED_PARTS.includes(id));
+    const opened = set.filter((id) => OPENED_PARTS.includes(id));
+    await openSearch(page, width);
+    const cards = [0, 1, 2].map((index) => cardAt(page, index));
+
+    const seenClosed = new Set<string>();
+    for (const card of cards) {
+      const shown = await partsShown(card, [...CLOSED_PARTS, ...OPENED_PARTS]);
+      expect(shown, 'closed card').toEqual(
+        closed.filter((id) => shown.includes(id)),
+      );
+      await expect(card.locator('a[href^="tel:"]:visible')).toHaveCount(0);
+      shown.forEach((id) => seenClosed.add(id));
+    }
+    expect([...seenClosed].sort(), 'parts on closed cards').toEqual(
+      [...closed].sort(),
+    );
+
+    const seenOpened = new Set<string>();
+    for (const card of cards) {
+      await moreInfo(card).click();
+      const details = card.getByTestId('card-details');
+      await expect(details).toBeVisible();
+      const shown = await partsShown(details, [
+        ...CLOSED_PARTS,
+        ...OPENED_PARTS,
+      ]);
+      expect(shown, 'below the button row').toEqual(
+        opened.filter((id) => shown.includes(id)),
+      );
+      shown.forEach((id) => seenOpened.add(id));
+    }
+    expect([...seenOpened].sort(), 'parts below the button row').toEqual(
+      [...opened].sort(),
+    );
+  });
+}
