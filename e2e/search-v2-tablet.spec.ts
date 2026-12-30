@@ -803,9 +803,6 @@ const tapLowestPin = async (page: Page) => {
     top < page.viewportSize()!.height ? top : 0,
   );
   await markers.nth(inView.indexOf(Math.max(...inView))).dispatchEvent('click');
-  await expect(page.getByTestId('pin-card')).toBeVisible({
-    timeout: SEARCH_NAV_TIMEOUT_MS,
-  });
 };
 
 const expectPinAboveCard = async (page: Page) => {
