@@ -700,3 +700,82 @@ for (const width of [834, 1024]) {
       .toBeLessThanOrEqual(400);
   });
 }
+
+for (const width of [834, 1024]) {
+  // A person who must leave fast while the menu is open still has Safe Exit.
+  test(`${width}: Safe Exit works with the menu open`, async ({ page }) => {
+    await openResults(page, width);
+    const exit = page.locator('[data-quick-exit]').filter({ visible: true });
+    test.skip((await exit.count()) === 0, 'Safe Exit is off on this site');
+    await page.getByRole('button', { name: 'Toggle navigation menu' }).tap();
+    await expect(page.getByTestId('menu-tools')).toBeVisible();
+    const floating = page.getByTestId('quick-exit-floating');
+    await expect(floating).toBeVisible();
+    await expectLeaves(page, floating);
+  });
+}
+
+for (const width of UPRIGHT) {
+  // A person who closes a pin card and returns to the list finds the list card
+  // as it was, with its way to open the rest.
+  test(`${width}: a closed pin card leaves the list card as it was`, async ({
+    page,
+  }) => {
+    await openResults(page, width);
+    const toggles = results(page).locator('[data-card-toggle]');
+    await expect(toggles.first()).toBeVisible();
+    const before = await toggles.count();
+    await viewButton(page, /map/i).tap();
+    const markers = getSearchMap(page).locator('.custom-marker');
+    const card = page.getByTestId('pin-card');
+    await expect(markers.first()).toBeVisible();
+    for (let at = 0; at < Math.min(await markers.count(), 20); at++) {
+      await markers.nth(at).dispatchEvent('click');
+      await expect(card).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      await expect(card.getByTestId('pin-card-description')).toHaveCount(0);
+      await getSearchMap(page).click({ position: { x: width / 2, y: 220 } });
+      await expect(card).toBeHidden();
+    }
+    await viewButton(page, /list/i).tap();
+    await expect(toggles).toHaveCount(before);
+  });
+}
+
+// A person who scrolls a little on an upright tablet sees no gap with list text
+// showing above the toolbar.
+test('834: the toolbar follows a header that has scrolled away', async ({
+  page,
+}) => {
+  await openResults(page, 834);
+  await page.evaluate(() => window.scrollTo(0, 100));
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const header = document.getElementById('app-header')!;
+        const row = document.querySelector(
+          '[data-testid="search-toolbar-row"]',
+        )!;
+        return (
+          row.getBoundingClientRect().top -
+          Math.max(header.getBoundingClientRect().bottom, 0)
+        );
+      }),
+    )
+    .toBeLessThan(2);
+});
+
+// A person who looks at the map and comes back finds the toolbar as they left
+// it, not laid over the first card.
+test('834: a visit to the map does not leave the toolbar over the list', async ({
+  page,
+}) => {
+  await openResults(page, 834);
+  await page.evaluate(() => window.scrollTo(0, 40));
+  const row = page.getByTestId('search-toolbar-row');
+  await expect(row).not.toHaveAttribute('data-compact');
+  await viewButton(page, /map/i).tap();
+  await viewButton(page, /list/i).tap();
+  await expect(results(page)).toBeVisible();
+  await page.waitForTimeout(500);
+  await expect(row).not.toHaveAttribute('data-compact');
+});
