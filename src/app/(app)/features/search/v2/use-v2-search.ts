@@ -31,6 +31,7 @@ import {
   searchDistanceAtom,
   searchLocationAtom,
   searchRegionAtom,
+  needLabelMemoryAtom,
 } from '@/app/(app)/shared/store/search';
 
 import { addChosenDistance } from '../utils/area-settings';
@@ -342,8 +343,6 @@ export const answerTrailAtom = atomWithStorage<TrailEntry[]>(
   [],
   createJSONStorage<TrailEntry[]>(() => sessionStorage),
 );
-
-export const needLabelMemoryAtom = atom<Record<string, string>>({});
 
 export function useNeedLabels(
   data: V2Response | null | undefined,

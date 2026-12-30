@@ -322,7 +322,8 @@
         "region": "Zone",
         "distance": "Distance (miles)",
         "location": "Lieu",
-        "town": "Correspondance de ville"
+        "town": "Correspondance de ville",
+        "needs": "Besoins"
       }
     },
     "save_list": {

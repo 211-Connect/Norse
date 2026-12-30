@@ -322,7 +322,8 @@
         "region": "지역",
         "distance": "거리(마일)",
         "location": "위치",
-        "town": "도시 일치"
+        "town": "도시 일치",
+        "needs": "필요한 도움"
       }
     },
     "save_list": {

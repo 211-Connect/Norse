@@ -322,7 +322,8 @@
         "region": "Lugar",
         "distance": "Distansya (milya)",
         "location": "Lokasyon",
-        "town": "Pagtutugma ng bayan"
+        "town": "Pagtutugma ng bayan",
+        "needs": "Mga pangangailangan"
       }
     },
     "save_list": {

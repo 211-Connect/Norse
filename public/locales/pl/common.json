@@ -328,7 +328,8 @@
         "region": "Obszar",
         "distance": "Odległość (mile)",
         "location": "Lokalizacja",
-        "town": "Dopasowanie miejscowości"
+        "town": "Dopasowanie miejscowości",
+        "needs": "Potrzeby"
       }
     },
     "save_list": {

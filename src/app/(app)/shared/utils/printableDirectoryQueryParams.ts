@@ -3,6 +3,8 @@ import qs from 'qs';
 import { SearchQueryApiDto } from '@/lib/api/generated/data-contracts';
 import { areaDistance, isRegionId } from '@/types/areaSearch';
 
+import { withoutNX } from '../../features/search/v2/v2-contract';
+
 import type { QueryType } from '../lib/search-utils';
 import type { FindResourcesQuery } from '../services/search-service';
 
@@ -16,6 +18,7 @@ export type QuerySourceParams = SearchQueryApiDto &
   Pick<FindResourcesQuery, 'location'> & {
     organization_id?: string;
     town?: 'off';
+    needs?: string;
   };
 
 export const SAVED_PARAM_KEYS = [
@@ -30,6 +33,7 @@ export const SAVED_PARAM_KEYS = [
   'distance',
   'location',
   'town',
+  'needs',
 ] as const;
 
 /**
@@ -54,6 +58,7 @@ export function toQuerySourceParams(
     organization_id,
     query_type,
     taxonomy,
+    needs,
   } = rawParams;
 
   const savedAge = wholeNumber(age);
@@ -102,6 +107,11 @@ export function toQuerySourceParams(
 
   if (taxonomy && (typeof taxonomy === 'string' || Array.isArray(taxonomy))) {
     params.taxonomy = taxonomy as string | string[];
+  }
+
+  const pickedNeeds = withoutNX(String(first(needs) ?? ''));
+  if (pickedNeeds) {
+    params.needs = pickedNeeds;
   }
 
   return params;

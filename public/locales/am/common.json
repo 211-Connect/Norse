@@ -322,7 +322,8 @@
         "region": "አካባቢ",
         "distance": "ርቀት (ማይል)",
         "location": "ቦታ",
-        "town": "የከተማ ማዛመድ"
+        "town": "የከተማ ማዛመድ",
+        "needs": "ፍላጎቶች"
       }
     },
     "save_list": {

@@ -322,7 +322,8 @@
         "region": "Alue",
         "distance": "Etäisyys (mailia)",
         "location": "Sijainti",
-        "town": "Kaupunkihaku"
+        "town": "Kaupunkihaku",
+        "needs": "Tarpeet"
       }
     },
     "save_list": {

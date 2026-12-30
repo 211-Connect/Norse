@@ -322,7 +322,8 @@
         "region": "区域",
         "distance": "距离（英里）",
         "location": "位置",
-        "town": "城镇匹配"
+        "town": "城镇匹配",
+        "needs": "需求"
       }
     },
     "save_list": {

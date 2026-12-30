@@ -322,7 +322,8 @@
         "region": "Akarere",
         "distance": "Intera (mayilo)",
         "location": "Aho biherereye",
-        "town": "Guhuza umujyi"
+        "town": "Guhuza umujyi",
+        "needs": "Ibikenewe"
       }
     },
     "save_list": {

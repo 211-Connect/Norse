@@ -322,7 +322,8 @@
         "region": "Zòn",
         "distance": "Distans (mil)",
         "location": "Kote",
-        "town": "Korespondans vil"
+        "town": "Korespondans vil",
+        "needs": "Bezwen"
       }
     },
     "save_list": {
