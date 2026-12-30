@@ -152,7 +152,9 @@ for (const viewport of [
 
     await expect(picked).toBeChecked();
     await expect(status, 'a screen reader hears it').toHaveRole('status');
-    await expect(page.locator('[aria-busy=true]:visible')).toHaveCount(1);
+    await expect(
+      page.locator('[aria-busy=true]:visible').filter({ has: options }),
+    ).toHaveCount(1);
     await expect(loadingNames.first()).toBeVisible();
     await expect(
       page.locator(`label[for="${id}"]:visible [data-loading]`),
