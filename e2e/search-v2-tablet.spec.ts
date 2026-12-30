@@ -796,13 +796,25 @@ const tapLowestPin = async (page: Page) => {
     timeout: SEARCH_NAV_TIMEOUT_MS,
   });
   const markers = map.locator('.custom-marker');
-  const tops = await markers.evaluateAll((all) =>
-    all.map((marker) => marker.getBoundingClientRect().top),
-  );
-  const inView = tops.map((top) =>
-    top < page.viewportSize()!.height ? top : 0,
-  );
-  const lowest = markers.nth(inView.indexOf(Math.max(...inView)));
+  const lowestInMap = await map.evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    const bottom = Math.min(box.bottom, window.innerHeight);
+    const tops = [...element.querySelectorAll('.custom-marker')].map(
+      (marker) => {
+        const {
+          top,
+          left,
+          right,
+          bottom: end,
+        } = marker.getBoundingClientRect();
+        const isInside =
+          left > box.left && right < box.right && top > box.top && end < bottom;
+        return isInside ? top : 0;
+      },
+    );
+    return tops.indexOf(Math.max(...tops));
+  });
+  const lowest = markers.nth(lowestInMap);
   const before = (await lowest.boundingBox())!;
   await lowest.dispatchEvent('click');
   return { x: before.x + before.width / 2, y: before.y + before.height / 2 };
