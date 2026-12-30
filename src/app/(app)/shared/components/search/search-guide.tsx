@@ -68,7 +68,7 @@ import {
   dropOverlayEntry,
   useCloseOnBack,
 } from '@/app/(app)/shared/lib/overlay-history';
-import { buildSearchLocationPayload } from '@/app/(app)/shared/lib/search-location-meta';
+import { useSearchLocationPayload } from '@/app/(app)/shared/hooks/use-search-location-payload';
 import {
   QUICK_EXIT_CLASSNAME,
   SafeExitLink,
@@ -99,7 +99,6 @@ import {
   visibleOptions,
 } from '@/app/(app)/features/search/v2/v2-contract';
 
-import { useAppConfig } from '../../hooks/use-app-config';
 import { useFlag } from '../../hooks/use-flag';
 import {
   CHANGE_PLACE_INPUT_ID,
@@ -113,7 +112,6 @@ import {
   searchCoordinatesAtom,
   searchLocationAtom,
   searchRegionAtom,
-  userCoordinatesAtom,
 } from '../../store/search';
 import { LocationSearchBar } from './location-search-bar';
 import { SearchNeedInput } from './search-need-form';
@@ -299,9 +297,7 @@ export function SearchGuide({
   restoreFocusElement?: HTMLElement | null;
   setOpen: (open: boolean) => void;
 }) {
-  const appConfig = useAppConfig();
-  const searchCoordinates = useAtomValue(searchCoordinatesAtom);
-  const userCoordinates = useAtomValue(userCoordinatesAtom);
+  const locationPayload = useSearchLocationPayload();
   const [isPending, startTransition] = useTransition();
   const navigate = useNavigateAiSearch({
     setDialogOpen: setOpen,
@@ -321,11 +317,7 @@ export function SearchGuide({
     event.preventDefault();
     const sent = navigate({
       landing: true,
-      locationPayload: buildSearchLocationPayload(
-        searchCoordinates,
-        userCoordinates,
-        appConfig.tenantId,
-      ),
+      locationPayload: locationPayload(),
     });
     setNeedError(!sent);
   };

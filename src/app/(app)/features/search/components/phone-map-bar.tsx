@@ -7,24 +7,21 @@ import { flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
 import { UseMyLocationButton } from '@/app/(app)/shared/components/search/use-my-location-button';
-import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import { SEARCH_INPUT_ID } from '@/app/(app)/shared/lib/constants';
-import { buildSearchLocationPayload } from '@/app/(app)/shared/lib/search-location-meta';
+import { useSearchLocationPayload } from '@/app/(app)/shared/hooks/use-search-location-payload';
 import { mobileMenuOpenAtom } from '@/app/(app)/shared/store/dialogs';
 import { resultsViewAtom } from '@/app/(app)/shared/store/results';
 import {
   searchCoordinatesAtom,
   searchTermAtom,
-  userCoordinatesAtom,
 } from '@/app/(app)/shared/store/search';
 
 import { useNavigateAiSearch } from '../hooks';
 import { locationCardHostAtom } from '../v2/desktop-slots';
 
 function UseMyLocationOnMap() {
-  const appConfig = useAppConfig();
   const searchCoordinates = useAtomValue(searchCoordinatesAtom);
-  const userCoordinates = useAtomValue(userCoordinatesAtom);
+  const locationPayload = useSearchLocationPayload();
   const [, startTransition] = useTransition();
   const navigate = useNavigateAiSearch({ startTransition });
   const coordinatesAtTap = useRef<string | null>(null);
@@ -34,13 +31,9 @@ function UseMyLocationOnMap() {
     if (coordinatesAtTap.current === searchCoordinates.join(',')) return;
     coordinatesAtTap.current = null;
     navigate({
-      locationPayload: buildSearchLocationPayload(
-        searchCoordinates,
-        userCoordinates,
-        appConfig.tenantId,
-      ),
+      locationPayload: locationPayload(),
     });
-  }, [appConfig.tenantId, navigate, searchCoordinates, userCoordinates]);
+  }, [locationPayload, navigate, searchCoordinates]);
 
   return (
     <div
