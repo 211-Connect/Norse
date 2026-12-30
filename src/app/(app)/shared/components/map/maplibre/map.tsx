@@ -434,16 +434,25 @@ export function Map({
     })
       .setLngLat(coordinates)
       .setDOMContent(element);
+    let personMovedMap = false;
+    const keepPersonsView = () => {
+      personMovedMap = true;
+    };
+    map.on('dragstart', keepPersonsView);
+    map.on('wheel', keepPersonsView);
     // The card draws after the popup opens: place it again once it has a size.
     const resized = new ResizeObserver(() => {
       popup.setLngLat(coordinates);
-      if (!hoverCardRef.current && element.childElementCount > 0) {
+      if (hoverCardRef.current || personMovedMap) return;
+      if (element.childElementCount > 0) {
         panClearOfCard(coordinates, popup.getElement());
       }
     });
     resized.observe(element);
     popup.on('close', () => {
       resized.disconnect();
+      map.off('dragstart', keepPersonsView);
+      map.off('wheel', keepPersonsView);
       if (pinCardRef.current === popup) pointerOnPinCardRef.current = false;
       setPinCard((current) => (current?.element === element ? null : current));
     });
@@ -1126,7 +1135,8 @@ export function Map({
   const openCardPoint = openCardId
     ? findLinkedPoint(points ?? [], openCardId)
     : undefined;
-  const selectedPlace = pinCard?.coordinates ?? openCardPoint?.coordinates;
+  const tappedPlace = pinCardOnHover ? undefined : pinCard?.coordinates;
+  const selectedPlace = tappedPlace ?? openCardPoint?.coordinates;
   const selectedPlaceKey =
     isV2 && selectedPlace && isValidCoordinate(selectedPlace)
       ? toPlaceKey(selectedPlace)
