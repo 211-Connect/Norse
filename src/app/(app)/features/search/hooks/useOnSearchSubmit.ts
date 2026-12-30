@@ -6,7 +6,6 @@ import {
   searchPolicy,
   searchResolverMachine,
 } from '@/app/(app)/features/search/resolver';
-import {} from '@/app/(app)/shared/store/search';
 import type {
   AiClassificationScenario,
   AiPredictOption,
