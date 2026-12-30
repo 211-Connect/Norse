@@ -326,15 +326,14 @@ for (const width of [390, 1280]) {
         query_type: 'text',
       });
       const heart = page.getByTestId('favorite-btn').first();
-      await expect(heart).toHaveAttribute('aria-pressed', 'false');
       await expect(heart).toHaveAccessibleName(/^Favorite /);
+      await expect(heart).not.toHaveAttribute('aria-pressed');
 
       await heart.click();
-      await expect(heart).toHaveAttribute('aria-pressed', 'true');
       await expect(heart).toHaveAccessibleName(/^Remove from list /);
+      await expect(heart).not.toHaveAttribute('aria-pressed');
 
       await heart.click();
-      await expect(heart).toHaveAttribute('aria-pressed', 'false');
       await expect(heart).toHaveAccessibleName(/^Favorite /);
     });
   });

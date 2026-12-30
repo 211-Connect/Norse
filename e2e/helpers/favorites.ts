@@ -256,7 +256,11 @@ export async function createFavoriteList(
   await page.locator('#name').fill(listName);
   await page.locator('#description').fill(listName);
   await page.getByTestId('create-list-submit-btn').click();
-  await expect(page.getByText(listName, { exact: true })).toBeVisible({
+  await expect(page.locator('#name')).toBeHidden({
+    timeout: ASYNC_UI_TIMEOUT_MS,
+  });
+  await filterFavoriteListsByName(page, listName);
+  await expect(favoriteListCardByExactName(page, listName)).toBeVisible({
     timeout: ASYNC_UI_TIMEOUT_MS,
   });
 }

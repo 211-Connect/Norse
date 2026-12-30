@@ -724,36 +724,38 @@ test.describe('Favorites Feature (Authenticated)', () => {
         { length: 6 },
         (_, index) => `E2E Page List ${width} ${index} ${runId}`,
       );
-      await goToFavorites(page);
-      for (const name of pageListNames) {
-        await createFavoriteList(page, name);
-      }
+      try {
+        await goToFavorites(page);
+        for (const name of pageListNames) {
+          await createFavoriteList(page, name);
+        }
 
-      await page.setViewportSize({ width, height: 900 });
-      await goHome(page);
-      await searchAndGetFirstResult(page, {
-        query: 'food',
-        query_label: 'food',
-        query_type: 'text',
-      });
-      await page.getByTestId('favorite-btn').first().click();
-      await waitForFavoritesDialogReady(page);
-      const dialog = page.getByRole('dialog', { name: /manage favorites/i });
-      await dialog
-        .getByRole('navigation')
-        .getByText('2', { exact: true })
-        .click();
-      await waitForFavoritesDialogReady(page);
+        await page.setViewportSize({ width, height: 900 });
+        await goHome(page);
+        await searchAndGetFirstResult(page, {
+          query: 'food',
+          query_label: 'food',
+          query_type: 'text',
+        });
+        await page.getByTestId('favorite-btn').first().click();
+        await waitForFavoritesDialogReady(page);
+        const dialog = page.getByRole('dialog', { name: /manage favorites/i });
+        await dialog
+          .getByRole('navigation')
+          .getByText('2', { exact: true })
+          .click();
+        await waitForFavoritesDialogReady(page);
 
-      await filterFavoritesDialogLists(page, pageListNames[0]);
-      await closeFavoritesDialog(page);
-
-      await page.setViewportSize({ width: 1280, height: 900 });
-      await goHome(page);
-      await goToFavorites(page);
-      for (const name of pageListNames) {
-        await deleteFavoriteList(page, name);
-        await expect(favoriteListCardByExactName(page, name)).toHaveCount(0);
+        await filterFavoritesDialogLists(page, pageListNames[0]);
+        await closeFavoritesDialog(page);
+      } finally {
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await goHome(page);
+        await goToFavorites(page);
+        for (const name of pageListNames) {
+          await deleteFavoriteList(page, name);
+          await expect(favoriteListCardByExactName(page, name)).toHaveCount(0);
+        }
       }
     });
   }
