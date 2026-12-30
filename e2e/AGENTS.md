@@ -418,6 +418,13 @@ only, never production**, so customers never see test-account activity.
   indirection with no real duplication removed. Leave it as an explicit
   one-liner.
 
+## Every project runs in CI
+
+The Run E2E Test workflow runs each project of `playwright.config.ts`, or
+`projects-outside-ci.ts` lists it with the reason. `tests/e2e-projects-in-ci.test.ts`
+(`npm run test:unit`, part of the pull request check) fails when a project is in
+neither. A new `v2-*` project needs no edit; any other new project needs one.
+
 ## Running tests
 
 - `npm run test:e2e` — full suite (all projects, Desktop Chrome only).
@@ -470,7 +477,7 @@ searches uses many points and allows 2 of the top 10 to differ
 (`SAME_RESULTS`). A point that changes 2 results or fewer in only some town
 searches is inside that noise: the town-versus-point check cannot see it.
 
-`search-alarm-v2-api.spec.ts` (project `alarm-v2-api`) runs the same checks
+`search-v2-api-alarm.spec.ts` (project `alarm-v2-api`) runs the same checks
 through a local proxy that breaks one thing at a time, and proves that a check
 fails at the intended assertion. No workflow runs it; run it by hand
 after you change a check. Every check needs a break in `v2-api/break-proxy.ts`:

@@ -164,6 +164,7 @@ jobs:
             --project=accessibility \
             --project=resource-direct-link \
             --project=organization \
+            --project=share-link \
             --project=map-pins \
             --project=landing-pages \
             --project=search-page-seo \

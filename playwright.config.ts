@@ -344,7 +344,7 @@ export default defineConfig({
       workers: 1,
     },
     {
-      name: 'v2-api-direct',
+      name: 'direct-v2-api',
       testMatch: ['**/search-v2-api-direct.spec.ts'],
       workers: 1,
     },
