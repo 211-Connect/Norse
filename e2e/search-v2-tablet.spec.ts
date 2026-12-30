@@ -5,7 +5,9 @@ import { getCurrentTenant } from './fixtures/tenants';
 import {
   expect,
   getSearchMap,
+  hasWashingtonV2Data,
   LOCALE,
+  openTextSearch,
   test,
   waitForSearchResultsSettled,
 } from './helpers';
@@ -178,6 +180,7 @@ for (const width of [...UPRIGHT, ...SIDEWAYS]) {
     await placeButton(page).tap();
     await expect(field).toBeFocused();
     await expect(box(page)).toBeHidden();
+    await expect(visible(page, 'emergency-phone')).toBeVisible();
     await field.press('Escape');
     await expect(box(page)).toBeVisible();
     await expect(box(page)).toHaveValue('rent help');
@@ -194,6 +197,27 @@ for (const width of [...UPRIGHT, ...SIDEWAYS]) {
       .tap();
     await expect(box(page)).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
     await expect(box(page)).toHaveValue('rent help');
+  });
+}
+
+for (const width of UPRIGHT) {
+  // A person who may be in danger scrolls on and can still answer the question
+  // that stays with them; the toolbar does not cover it.
+  test(`${width}: the pinned danger question stays answerable`, async ({
+    page,
+  }) => {
+    test.skip(!hasWashingtonV2Data(), 'needs the Washington v2 data');
+    await page.setViewportSize({ width, height: 900 });
+    await openTextSearch(page, 'I feel unsafe');
+    await expect(visible(page, 'crisis-prompt')).toBeVisible({
+      timeout: SEARCH_NAV_TIMEOUT_MS,
+    });
+    await waitForSearchResultsSettled(page);
+    await page.evaluate(() => window.scrollTo(0, 900));
+    const pinned = page.locator('[data-pinned]');
+    await expect(pinned).toBeVisible();
+    await pinned.getByRole('button', { name: 'Yes' }).click({ timeout: 5_000 });
+    await expect(page.getByTestId('crisis-card')).toBeVisible();
   });
 }
 

@@ -124,6 +124,7 @@ export function SearchPageShellV2({
               )
         }
         data-testid="search-toolbar-row"
+        data-sticky-top
       >
         <FilterPanel
           searchIntent={searchIntent}

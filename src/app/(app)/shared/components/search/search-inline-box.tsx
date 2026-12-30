@@ -673,7 +673,7 @@ export function SearchInlineBox({
             </div>
           </div>
         </form>
-        {!editingInBar && searchAside}
+        {searchAside}
       </div>
       {belowSearch}
       {cardHost ? (
