@@ -4,7 +4,7 @@ export function newestSection<T extends { order: number }>(
 ): T | undefined {
   return sections.reduce<T | undefined>(
     (newest, section) =>
-      !newest || section.order > newest.order ? section : newest,
+      !newest || section.order >= newest.order ? section : newest,
     undefined,
   );
 }

@@ -48,3 +48,11 @@ test('the newest section has the highest order, wherever it stands', () => {
   assert.equal(newestSection([{ order: 2 }, { order: 0 }])?.order, 2);
   assert.equal(newestSection([]), undefined);
 });
+
+test('of two sections with the same number, the later one is newest', () => {
+  const sections = [
+    { id: 'first', order: 1 },
+    { id: 'second', order: 1 },
+  ];
+  assert.equal(newestSection(sections)?.id, 'second');
+});
