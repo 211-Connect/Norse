@@ -1,3 +1,4 @@
+import { registerHooks } from 'node:module';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -20,6 +21,24 @@ import { useLoadedPages } from '../src/app/(app)/features/search/v2/use-loaded-p
 import { useTabbedResults } from '../src/app/(app)/features/search/v2/use-tabbed-results';
 import { v2CallString } from '../src/app/(app)/features/search/v2/v2-seed';
 import { appConfigContext } from '../src/app/(app)/shared/context/app-config-context';
+
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (specifier === 'next/font/google') {
+      return {
+        url: 'data:text/javascript,export const Open_Sans = () => ({ className: "", variable: "" })',
+        shortCircuit: true,
+      };
+    }
+    if (specifier === 'next/image') {
+      return {
+        url: 'data:text/javascript,export default () => null',
+        shortCircuit: true,
+      };
+    }
+    return nextResolve(specifier, context);
+  },
+});
 
 const i18n = createInstance();
 i18n.use(initReactI18next).init({ lng: 'en', resources: {}, initAsync: false });
@@ -52,7 +71,7 @@ const ANSWER = {
   rules_version: 'r',
 };
 
-function pageState(search: string) {
+function pageState(search: string, bridge = true, list?: ReactNode) {
   const seen = {} as {
     tabs: ReturnType<typeof useTabbedResults>;
     list: ReturnType<typeof useSearchResults>;
@@ -68,6 +87,7 @@ function pageState(search: string) {
     tenantId: 'T-1',
     featureFlags: { enableV2Api: true },
     search: { resultsLimit: 2 },
+    i18n: { defaultLocale: 'en', locales: ['en'] },
   };
   const client = new QueryClient();
   const call = v2CallString(new URLSearchParams(search), { includePins: true });
@@ -92,12 +112,12 @@ function pageState(search: string) {
     [PathnameContext.Provider, { value: '/search' }],
     [SearchParamsContext.Provider, { value: new URLSearchParams(search) }],
     [SearchResultsProvider, { value: base }],
-    [V2ResultsBridge, {}],
+    ...(bridge ? [[V2ResultsBridge, {}]] : []),
   ] as [FunctionComponent<object>, object][];
   renderToStaticMarkup(
     providers.reduceRight<ReactNode>(
       (children, [type, props]) => createElement(type, props, children),
-      createElement(Probe),
+      bridge ? createElement(Probe) : list!,
     ),
   );
   return seen;
@@ -121,4 +141,11 @@ test('All results keeps the whole list and no tab pages', () => {
   assert.deepEqual(ids(list.results), ['home-1', 'food-1']);
   assert.equal(tabs.scopedTotal, null);
   assert.equal(pages.tab, undefined);
+});
+
+test('a landing page draws its list with no search bridge above it', async () => {
+  const { RenderResultsV2 } =
+    await import('@/app/(app)/features/search/components/render-results-v2');
+  const list = createElement(RenderResultsV2, { cardLayout: {} as never });
+  assert.doesNotThrow(() => pageState('query=food', false, list));
 });

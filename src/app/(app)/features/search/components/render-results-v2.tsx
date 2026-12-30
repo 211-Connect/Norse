@@ -1,7 +1,14 @@
 'use client';
 
 import { useAtomValue } from 'jotai';
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import {
+  Fragment,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { LabeledLine } from '@/app/(app)/features/resource/components/resource-components/labeled-line';
@@ -25,7 +32,11 @@ import { emergencyLineHotlines } from '@/utils/emergency-hotlines';
 import { SearchRefineQuestion } from './search-follow-up';
 import { FoldLocations } from './fold-locations';
 import { needTabSwitchingAtom } from '../v2/need-tab-state';
-import { useTabbedResults } from '../v2/use-tabbed-results';
+import {
+  TabbedResultsContext,
+  useTabbedResults,
+  useTabbedResultsOf,
+} from '../v2/use-tabbed-results';
 import { ClearFiltersPrompt } from './clear-filters-prompt';
 import { NoResultsCard } from './no-results-card';
 import { OrganizationLineView } from './organization-line';
@@ -59,7 +70,30 @@ type RenderResultsV2Props = {
   cardLayout: SearchCardLayoutConfig;
 };
 
-export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
+export function RenderResultsV2(props: RenderResultsV2Props) {
+  return useContext(TabbedResultsContext) ? (
+    <ResultsList {...props} />
+  ) : (
+    <OwnTabbedResults>
+      <ResultsList {...props} />
+    </OwnTabbedResults>
+  );
+}
+
+function OwnTabbedResults({ children }: { children: ReactNode }) {
+  const tabbed = useTabbedResultsOf({
+    base: useSearchResults(),
+    v2: null,
+    failed: false,
+  });
+  return (
+    <TabbedResultsContext.Provider value={tabbed}>
+      {children}
+    </TabbedResultsContext.Provider>
+  );
+}
+
+function ResultsList({ cardLayout }: RenderResultsV2Props) {
   const { t, i18n } = useTranslation('common');
   const { t: tSearch } = useTranslation('page-search');
   const distanceOf = useDistanceOf();
