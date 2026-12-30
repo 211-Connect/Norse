@@ -46,7 +46,6 @@ function mapPinsQuery({
         callString: v2CallString(new URLSearchParams(page), {
           includePins: true,
         }),
-        fetchedAt: Date.now(),
         data: {
           search: { hits: { total: { value: 1 }, hits: [] } },
           pins: [{ id: 'a', lat: 43, lng: -76, name: 'n' }],

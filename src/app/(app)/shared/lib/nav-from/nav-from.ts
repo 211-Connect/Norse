@@ -100,7 +100,8 @@ const searchIdSchema = z.pipe(
   z.transform((value) => value.toLowerCase()),
 );
 
-function normalizeSearchId(value: unknown): string | undefined {
+/** A searchId as a lower-cased UUID, or undefined when it is not one. */
+export function normalizeSearchId(value: unknown): string | undefined {
   const parsed = searchIdSchema.safeParse(value);
   return parsed.success ? parsed.data : undefined;
 }

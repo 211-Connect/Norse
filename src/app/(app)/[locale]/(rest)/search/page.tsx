@@ -16,6 +16,7 @@ import { withAppLabel } from '@/app/(app)/features/search/utils/v2-query-text';
 import {
   serverPlaceMissing,
   serverSearch,
+  serverRecordsSearch,
   serverSearchPlan,
   v2ServerCall,
 } from '@/app/(app)/features/search/v2/v2-server-plan';
@@ -135,13 +136,24 @@ const getPageData = cache(async function (
   let filters: FiltersMap = {};
   let searchId: string | undefined;
 
-  const { callString, incoming } = v2ServerCall(rawParams, limit);
+  const { callString, incoming } = v2ServerCall(
+    rawParams,
+    limit,
+    appConfig.search.defaultRadius,
+  );
   const outcome = await serverSearch({
     plan,
     isClientNavigation: isClientNavigationRequest(await headers()),
     placeMissing: serverPlaceMissing(appConfig, rawParams),
     runV2: () =>
-      fetchV2Server(incoming, appConfig.tenantId, locale, appConfig.search),
+      fetchV2Server(
+        incoming,
+        appConfig.tenantId,
+        locale,
+        appConfig.search,
+        navFrom,
+        serverRecordsSearch(rawParams),
+      ),
     runV1: () =>
       findResources(
         searchQuery,
@@ -155,6 +167,9 @@ const getPageData = cache(async function (
   });
 
   let v2Seed: V2Seed | undefined;
+  // A v2 page change or refinement made in the browser: the browser runs the search, so it sends the
+  // parent the proxy took from the nav-from cookie (docs/nav-from.md).
+  const v2Nav = !outcome.v2 || outcome.v2.background ? navFrom : undefined;
   const v2 = outcome.v2 ? v2Results(outcome.v2, [], locale) : null;
   if (outcome.v2 && v2) {
     results = v2.results;
@@ -163,8 +178,8 @@ const getPageData = cache(async function (
       tenantId: appConfig.tenantId,
       callString,
       data: outcome.v2,
-      fetchedAt: Date.now(),
     };
+    searchId = outcome.v2.searchId;
   } else if (outcome.engine === 'v1') {
     const searchResult = outcome.v1;
     if (!searchResult) {
@@ -205,6 +220,7 @@ const getPageData = cache(async function (
     intent,
     cardLayout,
     v2Seed,
+    v2Nav,
   };
 });
 
@@ -280,6 +296,7 @@ export default async function SearchPage({
       page: currentPage,
       appConfig,
       v2Seed,
+      v2Nav,
     },
     seo,
   ] = await Promise.all([
@@ -303,7 +320,7 @@ export default async function SearchPage({
     );
     if (!v2) return page;
     return (
-      <V2SeedProvider seed={v2Seed}>
+      <V2SeedProvider seed={v2Seed} nav={v2Nav}>
         <V2ResultsBridge widgetId={widgetId}>{page}</V2ResultsBridge>
       </V2SeedProvider>
     );

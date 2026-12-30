@@ -67,7 +67,7 @@ async function pagesAfterIncompleteReload(answersBeforeReload: boolean) {
   await show(false);
   let loading!: Promise<boolean>;
   await act(async () => {
-    loading = loaded.loadThrough(2);
+    loading = loaded.loadThroughForPin(2);
     if (answersBeforeReload) await loading;
   });
   assert.equal(loaded.pages.length, answersBeforeReload ? 1 : 0);

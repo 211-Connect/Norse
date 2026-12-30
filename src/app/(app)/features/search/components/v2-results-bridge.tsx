@@ -34,7 +34,7 @@ import {
 import { isPartialAnswer } from '../v2/v2-answer-blocks';
 import { searchResponsePins, v2PinsPageQuery } from '../v2/v2-pins';
 import { v2CallFailed, v2Results } from '../v2/v2-results';
-import { listWithLoaded } from '../v2/loaded-pages';
+import { listWithLoaded, resultNavMap } from '../v2/loaded-pages';
 import { LoadedPagesContext, useLoadMorePages } from '../v2/use-loaded-pages';
 import { ResultsEvents } from './results-events';
 import { V2FailureProvider } from './v2-failure-context';
@@ -79,13 +79,17 @@ export function V2ResultsBridge({
   const apiTabKey = ownHitsTabOf(tabState, tabSearch, pickedTab);
   const apiTabCount = apiTabCountOf(tabState, tabSearch, pickedTab);
   const facets = useV2Facets(apiTabKey);
+  const apiTabHits = useMemo(
+    () => (apiTabKey ? apiTabHitsOf(data?.need_tabs, apiTabKey) : null),
+    [apiTabKey, data],
+  );
   const apiTabFirst = useMemo(() => {
-    const hits = apiTabKey ? apiTabHitsOf(data?.need_tabs, apiTabKey) : null;
+    const hits = apiTabHits;
     return data && hits
       ? (v2Results({ ...data, search: { hits: { hits } } }, [], i18n.language)
           ?.results ?? [])
       : null;
-  }, [apiTabKey, data, i18n.language]);
+  }, [apiTabHits, data, i18n.language]);
   const loaded = useLoadMorePages({
     enabled: Boolean(v2) && !isPlaceholderData,
     params: v2Params,
@@ -95,6 +99,7 @@ export function V2ResultsBridge({
     tenantId,
     language: i18n.language,
     firstResults: apiTabFirst ?? v2?.results ?? [],
+    firstSearchId: data?.searchId,
     tab: apiTabFirst ? (apiTabKey ?? undefined) : undefined,
     partial: isPartialAnswer(data),
     reloading: isFetching,
@@ -105,6 +110,25 @@ export function V2ResultsBridge({
     () =>
       v2 ? listWithLoaded(v2.results, apiTabFirst, loaded.extraResults) : null,
     [v2, apiTabFirst, loaded.extraResults],
+  );
+  // Each loaded page is its own search: a click names the page's search and its rank there (docs/nav-from.md),
+  // counted in hits, as in the event's `results`: a card can hold several (folded locations).
+  const rankedHits = apiTabHits ?? data?.search?.hits.hits;
+  const resultNav = useMemo(
+    () =>
+      v2 && rankedHits
+        ? resultNavMap([
+            {
+              searchId: data?.searchId,
+              ids: rankedHits.map((hit) => hit._id),
+            },
+            ...loaded.pages.map((page) => ({
+              searchId: page.searchId,
+              ids: page.rankedIds,
+            })),
+          ])
+        : undefined,
+    [v2, data?.searchId, rankedHits, loaded.pages],
   );
 
   const failed = v2CallFailed({
@@ -171,6 +195,7 @@ export function V2ResultsBridge({
                   results: listedResults ?? base.results,
                   totalResults: v2 ? v2.totalResults : base.totalResults,
                   isTotalCapped: v2 ? false : base.isTotalCapped,
+                  ...(v2 && { searchId: data?.searchId, resultNav }),
                   filters: facets ?? base.filters,
                   pinsQuery: active ? v2PinsQuery : base.pinsQuery,
                   ...(active && {

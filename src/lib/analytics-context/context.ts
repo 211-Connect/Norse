@@ -95,6 +95,33 @@ export function analyticsRequestContextOf(input: {
 }
 
 /**
+ * The context of a browser call to one of Norse's own routes (`/api/v2-search`), which the proxy does not
+ * run on: surface, widget id and `utm_source` from the page that made the call, its `Referer` (a same-origin fetch
+ * sends the full page URL). A `Referer` from another host, or none, gives `website` and nothing else. No
+ * referring site: the page's own arrival is not known here, as on any navigation inside the site.
+ */
+export function pageCallContextOf(
+  referer: string | null,
+  host: string,
+): AnalyticsRequestContext {
+  let url: URL;
+  try {
+    url = new URL(referer ?? '');
+  } catch {
+    return { surface: 'website' };
+  }
+  if (withoutWww(hostnameOf(url.hostname)) !== withoutWww(hostnameOf(host))) {
+    return { surface: 'website' };
+  }
+  const params = url.searchParams;
+  return {
+    surface: surfaceOf(params),
+    widgetId: widgetIdOf(params),
+    utmSource: utmSourceOf(params),
+  };
+}
+
+/**
  * Proxy, before `i18nRouter` (which copies the request headers for the render): removes any client-sent
  * `x-norse-surface`, `x-norse-widget-id`, `x-norse-utm-source` and `x-norse-referrer-host`, then sets
  * them from the request.

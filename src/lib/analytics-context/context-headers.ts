@@ -5,6 +5,7 @@ import { getAppConfigWithoutHost } from '@/app/(app)/shared/utils/appConfig';
 
 import { requestBotVerdict } from './bot-verdict';
 import {
+  type AnalyticsRequestContext,
   type BotVerdictHeader,
   type NorseSurface,
   encodeHeaderValue,
@@ -47,10 +48,14 @@ export type AnalyticsVisitorContext = {
  * Context only Norse knows, for the analytics events: the visitor's session, surface, the tenant's Umami
  * website, `utm_source`, the referring site and the Arcjet verdict. Read it while the request is live (not in
  * `after()`). Never throws: null outside a request (warm-up jobs, scripts).
+ *
+ * `requestContext` replaces what the proxy forwarded (surface, `utm_source`, referring site), for a route
+ * the proxy does not run on (`/api/v2-search`, docs/analytics-context-headers.md).
  */
 export async function analyticsVisitorContext(
   tenantId: string,
   locale: string,
+  requestContext?: AnalyticsRequestContext,
 ): Promise<AnalyticsVisitorContext | null> {
   let requestHeaders: Awaited<ReturnType<typeof headers>>;
   let cookieList: Awaited<ReturnType<typeof cookies>>;
@@ -61,7 +66,7 @@ export async function analyticsVisitorContext(
     return null;
   }
 
-  const context = readAnalyticsRequestContext(requestHeaders);
+  const context = requestContext ?? readAnalyticsRequestContext(requestHeaders);
   const sessionId = cookieList.get(SESSION_ID)?.value;
   const userCoordinates = userCoordinatesFromCookie(
     cookieList.get(USER_COORDS_COOKIE)?.value,
@@ -91,8 +96,13 @@ export async function analyticsVisitorContext(
 export async function analyticsContextHeaders(
   tenantId: string,
   locale: string,
+  requestContext?: AnalyticsRequestContext,
 ): Promise<AnalyticsContextHeaders> {
-  const context = await analyticsVisitorContext(tenantId, locale);
+  const context = await analyticsVisitorContext(
+    tenantId,
+    locale,
+    requestContext,
+  );
   if (!context) return {};
 
   return {

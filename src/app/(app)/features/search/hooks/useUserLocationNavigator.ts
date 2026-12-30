@@ -1,8 +1,5 @@
 import { userCoordinatesAtom } from '@/app/(app)/shared/store/search';
-import {
-  requestUserCoords,
-  syncUserCoordsCookie,
-} from '@/lib/analytics-context/user-coords-client';
+import { requestUserCoords } from '@/lib/analytics-context/user-coords-client';
 import { useSetAtom } from 'jotai';
 import { useEffect } from 'react';
 
@@ -13,9 +10,7 @@ type Args = {
 export const useUserLocationNavigator = ({ isDialogOpen }: Args) => {
   const setUserCoordinates = useSetAtom(userCoordinatesAtom);
 
-  // On page load: renew or clear the `user-coords` cookie for Norse-API (ISS-2945).
-  useEffect(() => syncUserCoordsCookie(), []);
-
+  // The cookie is renewed or cleared on every page load by `UserCoordsSync` (ISS-3146).
   useEffect(() => {
     if (!isDialogOpen) return;
 

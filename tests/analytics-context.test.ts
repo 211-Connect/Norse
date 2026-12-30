@@ -18,6 +18,7 @@ import {
   decodeHeaderValue,
   encodeHeaderValue,
   readAnalyticsRequestContext,
+  pageCallContextOf,
   referrerHostOf,
   setAnalyticsContextRequestHeaders,
   surfaceOf,
@@ -57,6 +58,38 @@ describe('utmSourceOf', () => {
     assert.equal(
       utmSourceOf(params(`?utm_source=${'a'.repeat(300)}`))?.length,
       UTM_SOURCE_MAX_LENGTH,
+    );
+  });
+});
+
+describe('pageCallContextOf (ISS-3146)', () => {
+  test('surface, widget id and utm_source from the calling page on the same host', () => {
+    assert.deepEqual(
+      pageCallContextOf(
+        'https://www.wa211.org/search?query=food&widgetId=w1&utm_source=news',
+        'wa211.org',
+      ),
+      { surface: 'widget', widgetId: 'w1', utmSource: 'news' },
+    );
+    assert.deepEqual(
+      pageCallContextOf('http://localhost:3000/search?q=x', 'localhost:3000'),
+      { surface: 'website', widgetId: undefined, utmSource: undefined },
+    );
+  });
+
+  test('no, malformed or foreign Referer: website only, never a referring site', () => {
+    assert.deepEqual(pageCallContextOf(null, 'wa211.org'), {
+      surface: 'website',
+    });
+    assert.deepEqual(pageCallContextOf('not a url', 'wa211.org'), {
+      surface: 'website',
+    });
+    assert.deepEqual(
+      pageCallContextOf(
+        'https://evil.example/search?widgetId=w1&utm_source=x',
+        'wa211.org',
+      ),
+      { surface: 'website' },
     );
   });
 });

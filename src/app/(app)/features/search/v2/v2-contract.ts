@@ -1,5 +1,6 @@
 import type { ViewMode } from '@/app/(app)/shared/utils/view-mode';
 import { isFlatAnswer, legacyBodyOf } from './v2-flat-answer';
+import { normalizeSearchId } from '@/app/(app)/shared/lib/nav-from/nav-from';
 
 export type V2Parameter = 'needs' | 'not_needed' | 'passed_needs' | 'urgency';
 
@@ -181,7 +182,26 @@ export type V2Response = {
   };
   model_version: string | null;
   rules_version: string;
+  /**
+   * Not in Norse-API's body: its `x-search-id` header, added by Norse when it reads the answer
+   * (`withSearchId`). Result clicks, page changes and refinements name this search (docs/nav-from.md).
+   */
+  searchId?: string;
+  /**
+   * Set by Norse on an answer fetched for nobody (a prefetch, a lookup): no `search` event stands behind
+   * it, so a visitor who then sees it makes the search again as their own (`v2SearchQueryOptions`).
+   */
+  background?: true;
 };
+
+/** `body` with the searchId from Norse-API's `x-search-id` header, when it is a valid one. */
+export function withSearchId(
+  body: V2Response,
+  header: string | null | undefined,
+): V2Response {
+  const searchId = normalizeSearchId(header);
+  return searchId ? { ...body, searchId } : body;
+}
 
 export const totalOf = (response: V2Response) => {
   const total = response.search.hits.total;

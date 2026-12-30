@@ -16,6 +16,7 @@ import { cleanSeparators } from '@/app/(app)/shared/utils/layout-utils';
 
 import { useOptionalSearchResults } from '../context/search-results-context';
 import { useMapCardLink } from '../hooks/useMapCardLink';
+import { resultNavOf } from '../hooks/useNavFrom';
 import { SearchCardComponentId } from '../types/card-component-ids';
 import { SearchCardLayoutConfig } from '../types/card-layout-config';
 import {
@@ -28,27 +29,26 @@ import { CardDetails } from './card-details';
 import { CompactCardContext } from './search-card-components/compact-card-context';
 
 /**
- * The card's search and position for its AnalyticsV2 clicks: the results page's `searchId` and the
- * card's 1-based position on that page, as in `nav-from` (useResultNavFromClick). Without a searchId
- * (v2 search, for now) the clicks carry neither. `null` outside search results (a favourites card): the
- * contract has no placement for it, so it records nothing.
+ * The search and 1-based position the card came from, for its AnalyticsV2 clicks: the same pair as in
+ * `nav-from` (resultNavOf), so on v2 a card of a loaded page names that page's own search. A card with
+ * no known search carries neither. `null` outside search results (a favourites card): the contract has
+ * no placement for it, so it records nothing.
  */
 function useCardListingAnalytics(resultKey: string): ListingAnalytics | null {
   const searchResults = useOptionalSearchResults();
   const searchId = searchResults?.searchId;
   const results = searchResults?.results;
+  const resultNav = searchResults?.resultNav;
   const onResults = searchResults !== null;
   return useMemo(() => {
     if (!onResults) return null;
-    const index = searchId
-      ? (results?.findIndex((item) => item._id === resultKey) ?? -1)
-      : -1;
+    const origin = resultNavOf(resultKey, { searchId, results, resultNav });
     return {
       placement: 'search_card',
-      searchId,
-      rank: index >= 0 ? index + 1 : null,
+      searchId: origin?.searchId,
+      rank: origin?.rank ?? null,
     };
-  }, [onResults, searchId, results, resultKey]);
+  }, [onResults, searchId, results, resultNav, resultKey]);
 }
 
 interface CardLayoutRendererProps {

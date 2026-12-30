@@ -38,6 +38,15 @@ const NEED_TAB_KEY = /^(all_results|all_needs|N-[A-Z]{2,4})$/;
 
 export const V2_ROUTE_TIMEOUT_MS = 6000;
 
+/**
+ * Set by the page on a `/api/v2-search` call whose results the visitor sees (`visitor`); the route then
+ * sends the visitor's context so Norse-API records a `search` event. Calls without it record none.
+ */
+export const V2_VISITOR_SEARCH_HEADER = 'x-norse-search';
+
+/** Norse-API's id of the search (`x-search-id`), relayed by `/api/v2-search` to the page. */
+export const V2_SEARCH_ID_HEADER = 'x-search-id';
+
 export function v2ParamValue(
   incoming: Pick<URLSearchParams, 'get'>,
   key: string,

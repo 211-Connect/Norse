@@ -20,9 +20,19 @@ export type V2Seed = {
 
   callString: string;
   data: V2Response;
-
-  fetchedAt: number;
 };
+
+const seenAt = new WeakMap<V2Seed, number>();
+
+/**
+ * When this browser first saw the seed, by its own clock. The server's time would make a fresh answer look
+ * stale on a device whose clock runs ahead, or when hydration comes late: a second, recorded search.
+ */
+export function seedSeenAt(seed: V2Seed, now = Date.now()): number {
+  const seen = seenAt.get(seed) ?? now;
+  seenAt.set(seed, seen);
+  return seen;
+}
 
 const str = (value: unknown): string | null =>
   typeof value === 'string' && value.trim() ? value.trim() : null;
@@ -128,7 +138,13 @@ export function v2CallString(
 ): string {
   const call = new URLSearchParams();
   const oneOrganization = organizationFilterOf(params) !== null;
+  // `searchLinkCorrectionMiddleware` adds the saved radius to `/search` even without a place. It means
+  // nothing there, and would make the guide's search on `/find` another one, recorded again.
+  const hasPlace = Boolean(
+    v2ParamValue(params, 'coords') || v2ParamValue(params, 'region'),
+  );
   for (const key of CALL_KEYS) {
+    if (key === 'distance' && !hasPlace) continue;
     if (oneOrganization && TEXT_KEYS.includes(key)) continue;
     const raw = v2ParamValue(params, key);
     const value = key === 'needs' ? withoutNX(raw) : raw;

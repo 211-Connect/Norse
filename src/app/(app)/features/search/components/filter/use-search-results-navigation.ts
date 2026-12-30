@@ -16,6 +16,7 @@ import {
 } from '@/app/(app)/features/search/context/fixed-search-context';
 import { useMarkRefinement } from '@/app/(app)/features/search/hooks/useNavFrom';
 import { openNeedTabsAtom, withOpenNeedTab } from '../../v2/need-tab-state';
+import { useMarkNextV2Call } from '../../v2/use-v2-search';
 import { refinementTypeOf } from '@/app/(app)/features/search/utils/refinementType';
 import { useClientSearchParams } from '@/app/(app)/shared/hooks/use-client-search-params';
 import { useLocalePrefix } from '@/app/(app)/shared/hooks/use-locale-prefix';
@@ -44,6 +45,7 @@ export function useSearchResultsNavigation() {
   const fixed = useFixedSearch();
   const markRefinement = useMarkRefinement();
   const store = useStore();
+  const markNextV2Call = useMarkNextV2Call();
   const [isPending, setIsPending] = useState(false);
 
   useEffect(() => {
@@ -80,6 +82,10 @@ export function useSearchResultsNavigation() {
       const href = fixed ? fixed.toHref(url) : url;
 
       markRefinement(refinementType, href);
+      markNextV2Call(
+        new URLSearchParams(url.split('?')[1] ?? ''),
+        refinementType,
+      );
       setIsPending(true);
       start();
       router.push(href);
@@ -92,6 +98,7 @@ export function useSearchResultsNavigation() {
       fixed,
       markRefinement,
       store,
+      markNextV2Call,
     ],
   );
 

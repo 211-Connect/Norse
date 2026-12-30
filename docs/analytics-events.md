@@ -30,6 +30,32 @@ changes and refinements carry it in the `nav-from` cookie
 `findResources` call, so the context always holds the searchId of the
 results on screen.
 
+v2 (ISS-3146): the searchId comes with the answer of every recorded v2 search,
+from the server render (`fetchV2Server`) and from Norse's `/api/v2-search` route, which
+relays Norse-API's `x-search-id` to the browser. `withSearchId` keeps it on
+the answer as `searchId`. Each page loaded with "load more" is its own
+search with its own searchId; the results bridge
+(`v2-results-bridge.tsx`) gives `SearchResultsProvider` the searchId of the
+first page and a `resultNav` map with the search and rank of every listed
+result, which result clicks use.
+
+Only a recorded search has a searchId: an answer fetched for nobody (a
+lookup, some server renders) has none. When the visitor then sees it, it is
+fetched again as the visitor's search, which records the event and gives the
+searchId. A search with "need tabs" ranks a click in the tab's list, while
+the event's `results` hold the main hits.
+
+Not recorded, on purpose (ISS-3165): results shown again from the react-query
+cache within a minute (back to a recent answer, a page loaded earlier) call
+nothing and send no event; clicks on them name the search that gave them.
+
+The search guide (`/find`) records its searches too: each answered question
+there is a search of its own, with the one before it as its parent. Going on to
+the results with nothing changed reuses the answer and records nothing more, however long the visitor stayed.
+
+Known limit: when Norse gives up on a slow call (a timeout) and asks again,
+Norse-API may have recorded the first one too.
+
 ## Cache-hit `search` event
 
 `findResources(..., { cacheHitEvent: { widgetId } })`, set only by the search
@@ -100,7 +126,7 @@ x-api-key: <tenant key>
   ingest with the code it used for the original search and stores the place,
   never the raw values (`distance` left out is `0`, as `GET /search` reads it).
 - Instead of `userPlace`, Norse sends `userCoordinates` (`[longitude,
-  latitude]`): the `user-coords` cookie that `x-user-coords` is made of on a
+latitude]`): the `user-coords` cookie that `x-user-coords` is made of on a
   search (`docs/analytics-context-headers.md`), read by
   `analyticsVisitorContext` with the same format check, left out when there
   is none. Norse-API rounds it, resolves `userPlace` as for its own row and
@@ -118,7 +144,7 @@ x-api-key: <tenant key>
 - One try, abandoned after 5 s. A failure is logged at `warn` and never
   affects the page: `Analytics events rejected by Norse-API` with the
   status (and up to 10 broken fields on a `400`), or `Analytics events not
-  posted: no response` on a network error or timeout.
+posted: no response` on a network error or timeout.
 
 The endpoint is not in Norse-API's OpenAPI document (`@ApiExcludeController`),
 so there is no generated SDK client for it: the post goes through
@@ -160,8 +186,8 @@ Email, the Website button and the details link were Matomo only.
 **Listing clicks** (`useListingAnalytics`,
 `src/app/(app)/shared/context/listing-analytics-context.tsx`) take their
 `placement` and search from the nearest `ListingAnalyticsProvider`: each
-result card (`CardLayoutRenderer`: `search_card`, the results page's
-`searchId` and the card's position) and the resource page
+result card (`CardLayoutRenderer`: `search_card`, the `searchId` of the search
+that gave the card and its position there) and the resource page
 (`ResourcePageContent`: `resource_page`, the search of the result click that
 opened it). A shared control (directions, favourites) needs no props. Outside
 a provider nothing is recorded, and a card outside search results (the
@@ -171,8 +197,15 @@ favourites pages) gets none: the contract has no placement for it.
 `searchId` names, as in `nav-from`: page 2 starts at 1 again. Every results
 page is its own `search` event with `page` and `limit`, so the position in
 the whole result is `(page − 1) × limit + rank` in a query. `rank` is sent
-only with its `searchId`. v2 search has no `searchId` on its cards yet, so
-its clicks carry neither.
+only with its `searchId`. On v2 each loaded page is its own search, so a card
+of a later page carries that page's `searchId` and its position there
+(`resultNavOf`, the same pair as in `nav-from`). `rank` counts hits, not
+cards, so it points into that search's `results`: v2 folds a service's
+locations into one card, and the second card can have rank 7. Two lists have
+no such place in `results`: a need tab with its own hits (rank in the tab) and
+a page loaded for a map pin (rank goes on after the search above it). The
+extra crisis cards (`crisis_more`) are no hits of the search: their clicks
+carry no `searchId`.
 
 **`visit_link`** (ISS-3178) links the sessions of one browser. The page
 keeps a `visitorId` (UUIDv7) in `localStorage` (`analytics-visitor-id`) and,

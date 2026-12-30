@@ -8,7 +8,10 @@ import { cache } from 'react';
 import { SESSION_ID } from '@/app/(app)/shared/lib/constants';
 import { getAppConfigWithoutHost } from '@/app/(app)/shared/utils/appConfig';
 import { setRequestBotVerdict } from '@/lib/analytics-context/bot-verdict';
-import { botVerdictOf } from '@/lib/analytics-context/context';
+import {
+  botVerdictOf,
+  type BotVerdictHeader,
+} from '@/lib/analytics-context/context';
 import {
   ARCJET_SIGNALS_COOKIE,
   E2E_BYPASS_HEADER,
@@ -422,14 +425,33 @@ export async function isRouteDenied(
   return isDenied(pathName, method);
 }
 
+/**
+ * `isRouteDenied` with the verdict for `x-bot-verdict`, undefined where `requestBotVerdict` is. A route
+ * handler must pass the verdict on itself: React `cache`, behind `requestBotVerdict`, keeps nothing there.
+ */
+export async function routeBotDecision(
+  pathName: string,
+  method: 'GET' | 'POST' = 'GET',
+): Promise<{ denied: boolean; verdict?: BotVerdictHeader }> {
+  const result = await awaitedDecision(pathName, method);
+  return result
+    ? { denied: result.denied, verdict: botVerdictOf(result) }
+    : { denied: false };
+}
+
 async function isDenied(pathName: string, method = 'GET'): Promise<boolean> {
-  if (await isE2eBypassed()) return false;
+  return (await awaitedDecision(pathName, method))?.denied ?? false;
+}
+
+/** The decision on an enforced host; null where none is waited for. */
+async function awaitedDecision(pathName: string, method: string) {
+  if (await isE2eBypassed()) return null;
   const { built } = await prepare(pathName, routeOfPath(pathName), method);
   if (!isEnforcedHost(built.request)) {
     await observe(pathName, method);
-    return false;
+    return null;
   }
-  return (await decide(pathName, method)).denied;
+  return decide(pathName, method);
 }
 
 export interface ProtectActionInput {

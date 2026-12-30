@@ -42,7 +42,7 @@ export function addAreaSettings(
     outgoing.set('unlocated', unlocated);
 }
 
-const isPointSearchWithoutDistance = (outgoing: URLSearchParams) =>
+export const isPointSearchWithoutDistance = (outgoing: URLSearchParams) =>
   outgoing.has('coords') &&
   !outgoing.get('region') &&
   !outgoing.has('distance');

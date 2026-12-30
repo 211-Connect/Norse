@@ -208,3 +208,112 @@ for (const [name, getApiKey] of [
     assert.equal(warnings[0].level, 'warn');
   });
 }
+
+const SEARCH_ID = '01990000-0000-7000-8000-000000000001';
+const PARENT_ID = '01990000-0000-7000-8000-000000000002';
+
+const visitorRequest = (query: string, headers: Record<string, string>) => ({
+  ...request(query),
+  headers: new Headers(headers),
+});
+
+const withSearchId = async () =>
+  Response.json(v2Body, { headers: { 'x-search-id': SEARCH_ID } });
+
+test('a search the visitor sees: context and nav headers go upstream (ISS-3146)', async () => {
+  const { calls, deps } = makeDeps(true, withSearchId);
+  const asked: [string, string][] = [];
+  deps.analyticsHeaders = async (tenantId, locale) => {
+    asked.push([tenantId, locale]);
+    return { 'x-surface': 'website', 'x-session-id': 's1' };
+  };
+  await handleV2SearchRequest(
+    visitorRequest('query=food&locale=en', {
+      'x-norse-search': 'visitor',
+      'x-parent-request-id': PARENT_ID,
+      'x-refinement-type': 'answered_questions',
+    }),
+    deps,
+  );
+  assert.deepEqual(asked, [[HOST_TENANT, 'en']]);
+  assert.deepEqual(calls[0].init?.headers, {
+    'x-api-key': 'key',
+    'x-surface': 'website',
+    'x-session-id': 's1',
+    'x-parent-request-id': PARENT_ID,
+    'x-refinement-type': 'answered_questions',
+  });
+});
+
+test('a call nobody sees: no context, so Norse-API records no event', async () => {
+  const { calls, deps } = makeDeps(true, withSearchId);
+  let asked = 0;
+  deps.analyticsHeaders = async () => {
+    asked += 1;
+    return { 'x-surface': 'website' };
+  };
+  await handleV2SearchRequest(
+    visitorRequest('query=food', {
+      'x-parent-request-id': PARENT_ID,
+      'x-refinement-type': 'refine',
+    }),
+    deps,
+  );
+  assert.equal(asked, 0);
+  assert.deepEqual(calls[0].init?.headers, { 'x-api-key': 'key' });
+});
+
+test('invalid nav headers are dropped; a failing context lookup still searches', async () => {
+  const { calls, deps } = makeDeps(true, withSearchId);
+  deps.analyticsHeaders = async () => {
+    throw new Error('no request');
+  };
+  const res = await handleV2SearchRequest(
+    visitorRequest('query=food', {
+      'x-norse-search': 'visitor',
+      'x-parent-request-id': 'not-a-uuid',
+      'x-refinement-type': 'refine',
+    }),
+    deps,
+  );
+  assert.equal(res.status, 200);
+  assert.deepEqual(calls[0].init?.headers, { 'x-api-key': 'key' });
+});
+
+test('relays x-search-id for a search the visitor sees, not for other calls or a failure', async () => {
+  const visitor = { 'x-norse-search': 'visitor' };
+  const context = async () => ({ 'x-surface': 'website' });
+  const ok = makeDeps(true, withSearchId);
+  ok.deps.analyticsHeaders = context;
+  const good = await handleV2SearchRequest(
+    visitorRequest('query=food', visitor),
+    ok.deps,
+  );
+  assert.equal(good.headers.get('x-search-id'), SEARCH_ID);
+
+  const quiet = await handleV2SearchRequest(request('query=food'), ok.deps);
+  assert.equal(quiet.headers.get('x-search-id'), null);
+
+  const noContext = makeDeps(true, withSearchId);
+  noContext.deps.analyticsHeaders = async () => ({});
+  const unrecorded = await handleV2SearchRequest(
+    visitorRequest('query=food', visitor),
+    noContext.deps,
+  );
+  assert.equal(unrecorded.headers.get('x-search-id'), null);
+
+  const bad = makeDeps(
+    true,
+    async () =>
+      new Response('boom', {
+        status: 500,
+        headers: { 'x-search-id': SEARCH_ID },
+      }),
+  );
+  bad.deps.analyticsHeaders = context;
+  const failed = await handleV2SearchRequest(
+    visitorRequest('query=food', visitor),
+    bad.deps,
+  );
+  assert.equal(failed.headers.get('x-search-id'), null);
+});

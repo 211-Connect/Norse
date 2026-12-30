@@ -35,6 +35,42 @@ export function listWithLoaded<T>(
   return [...(tabFirstPage ?? firstPage), ...loaded];
 }
 
+/**
+ * Search and rank of every listed result: `searches` in list order, each with its result ids in its own
+ * order. A result shown by an earlier search keeps that one. A page without a searchId (loaded for a map
+ * pin, not recorded) belongs to the search above it, and its ranks go on from there.
+ */
+export function resultNavMap(
+  searches: readonly { searchId?: string; ids: readonly string[] }[],
+): Map<string, { searchId: string; rank: number }> {
+  const map = new Map<string, { searchId: string; rank: number }>();
+  let current: string | undefined;
+  let above = 0;
+  for (const { searchId, ids } of searches) {
+    if (searchId) {
+      current = searchId;
+      above = 0;
+    }
+    const search = current;
+    if (!search) continue;
+    ids.forEach((id, index) => {
+      if (!map.has(id)) {
+        map.set(id, { searchId: search, rank: above + index + 1 });
+      }
+    });
+    above += ids.length;
+  }
+  return map;
+}
+
+/** The search the next page follows: the last recorded one in the list. */
+export function lastSearchId(
+  first: string | undefined,
+  pages: readonly { searchId?: string }[],
+): string | undefined {
+  return pages.reduce((last, page) => page.searchId ?? last, first);
+}
+
 export function tabPageOf(
   data: V2Response,
   tab: string | undefined,
@@ -57,13 +93,14 @@ export async function loadPagesThrough<
   first: readonly { _id: string }[];
   target: number;
   nextPage: (extraPages: number) => number | null;
-  fetchPage: (page: number) => Promise<Page>;
+  /** `earlier`: the pages already in the list, in order (the last is the one this page follows). */
+  fetchPage: (page: number, earlier: readonly Page[]) => Promise<Page>;
 }): Promise<{ pages: Page[]; failed: boolean }> {
   const pages = [...loaded];
   for (;;) {
     const page = nextPage(pages.length);
     if (page === null || page > target) return { pages, failed: false };
-    const answer = await fetchPage(page).catch(() => null);
+    const answer = await fetchPage(page, pages).catch(() => null);
     if (!answer) return { pages, failed: true };
     const earlier = [...first, ...pages.flatMap((entry) => entry.results)];
     pages.push({ ...answer, results: appendNew(earlier, answer.results) });

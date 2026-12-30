@@ -15,6 +15,7 @@ import type { ResultType } from '@/app/(app)/shared/store/results';
 
 import {
   freshPages,
+  lastSearchId,
   loadPagesThrough,
   loadStateOf,
   nextPageOf,
@@ -29,7 +30,18 @@ import { isPartialAnswer } from './v2-answer-blocks';
 import type { V2Hit } from './v2-contract';
 import { v2Results } from './v2-results';
 
-export type LoadedPage = { page: number; results: ResultType[]; hits: V2Hit[] };
+export type LoadedPage = {
+  page: number;
+  results: ResultType[];
+  hits: V2Hit[];
+  /** The page's own search (Norse-API's `x-search-id`): every page is its own search (docs/nav-from.md). */
+  searchId?: string;
+  /**
+   * The page's hit ids in Norse-API's order, as in its `search` event's `results`: rank 1 is first. All of
+   * them, also locations folded into another card and repeats of earlier pages.
+   */
+  rankedIds: string[];
+};
 
 export type LoadedPages = {
   pages: LoadedPage[];
@@ -40,7 +52,8 @@ export type LoadedPages = {
   loading: boolean;
   failed: boolean;
   loadMore: () => void;
-  loadThrough: (page: number) => Promise<boolean>;
+  /** Loads the list to `page` to show a map pin's result: the visitor asked for no page, so none is recorded. */
+  loadThroughForPin: (page: number) => Promise<boolean>;
   tab?: string;
 };
 
@@ -53,7 +66,7 @@ export const NO_LOADED_PAGES: LoadedPages = {
   loading: false,
   failed: false,
   loadMore: () => undefined,
-  loadThrough: () => Promise.resolve(false),
+  loadThroughForPin: () => Promise.resolve(false),
 };
 
 export const LoadedPagesContext = createContext<LoadedPages>(NO_LOADED_PAGES);
@@ -81,6 +94,8 @@ export function useLoadMorePages(input: {
   tenantId: string | undefined;
   language: string;
   firstResults: readonly ResultType[];
+  /** The searchId of the results above the loaded pages: the parent of the first `next_page`. */
+  firstSearchId?: string;
   tab?: string;
   partial: boolean;
   reloading: boolean;
@@ -135,7 +150,7 @@ export function useLoadMorePages(input: {
   );
 
   const appendThrough = useCallback(
-    async (target: number) => {
+    async (target: number, visitor: boolean) => {
       if (!enabled || !limit) return false;
       const dropsBefore = drops.current;
       const entry = REMEMBERED.get(key);
@@ -149,23 +164,38 @@ export function useLoadMorePages(input: {
         target,
         nextPage: (extraPages) =>
           nextPageOf({ currentPage, extraPages, limit, total }),
-        fetchPage: async (page) => {
+        fetchPage: async (page, earlier) => {
           const call = new URLSearchParams(withoutPage.toString());
           call.set('page', String(page));
-          const data = await queryClient.fetchQuery(
-            v2PageLoadOptions({
-              tenantId,
-              locale,
-              callString: v2CallString(call, { tab, withTabs: false }),
-              limit,
-            }),
-          );
+          const parent = lastSearchId(input.firstSearchId, earlier);
+          const options = v2PageLoadOptions({
+            tenantId,
+            locale,
+            callString: v2CallString(call, { tab, withTabs: false }),
+            limit,
+            // "Load more": a search of the visitor's, the next page of the one above it.
+            visitor,
+            nav: parent
+              ? { searchId: parent, refinementType: 'next_page' }
+              : undefined,
+          });
+          let data = await queryClient.fetchQuery(options);
+          // It joined a pin lookup's call for the same page, made for nobody: make the visitor's own.
+          if (visitor && data.background) {
+            data = await queryClient.fetchQuery(options);
+          }
           if (isPartialAnswer(data)) throw new Error('partial page');
           const view = tabPageOf(data, tab);
           if (!view) throw new Error('no tab page');
           const parsed = v2Results(view, [], input.language);
           if (!parsed) throw new Error('no page');
-          return { page, results: parsed.results, hits: view.search.hits.hits };
+          return {
+            page,
+            results: parsed.results,
+            hits: view.search.hits.hits,
+            searchId: data.searchId,
+            rankedIds: view.search.hits.hits.map((hit) => hit._id),
+          };
         },
       });
       if (drops.current !== dropsBefore) return false;
@@ -190,17 +220,18 @@ export function useLoadMorePages(input: {
       settle,
       input.language,
       input.firstResults,
+      input.firstSearchId,
     ],
   );
 
   const loadThrough = useCallback(
-    (target: number) => {
+    (target: number, visitor: boolean) => {
       pending.current.set(key, (pending.current.get(key) ?? 0) + 1);
       settle({ loading: true, failed: false });
       const before =
         queue.current.key === key ? queue.current.tail : Promise.resolve();
       const run = before
-        .then(() => appendThrough(target))
+        .then(() => appendThrough(target, visitor))
         .catch(() => {
           settle({ failed: true });
           return false;
@@ -223,8 +254,13 @@ export function useLoadMorePages(input: {
       return;
     }
     if (next === null || pending.current.get(key)) return;
-    void loadThrough(next);
+    void loadThrough(next, true);
   }, [partial, reload, settle, next, key, loadThrough]);
+
+  const loadThroughForPin = useCallback(
+    (target: number) => loadThrough(target, false),
+    [loadThrough],
+  );
 
   const extraResults = useMemo(
     () => pages.flatMap((page) => page.results),
@@ -244,7 +280,7 @@ export function useLoadMorePages(input: {
       status: statusFor(statuses, key),
     }),
     loadMore,
-    loadThrough,
+    loadThroughForPin,
     tab,
   };
 }

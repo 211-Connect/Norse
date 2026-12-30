@@ -11,6 +11,12 @@ function writeCookie(value: string, maxAge: number): void {
   document.cookie = `${USER_COORDS_COOKIE}=${value}; Path=/; Max-Age=${maxAge}; SameSite=Lax${secure}`;
 }
 
+/** Stores a position the browser gave, rounded, in the cookie (also used where Norse asked the browser itself). */
+export function storeUserCoords(longitude: number, latitude: number): void {
+  if (!Number.isFinite(longitude) || !Number.isFinite(latitude)) return;
+  writeCookie(`${round2(longitude)}_${round2(latitude)}`, MAX_AGE);
+}
+
 /**
  * Asks the browser for the visitor's position and stores it, rounded, in the cookie. Used by the search
  * dialog (may prompt) and by `syncUserCoordsCookie` (only while allowed, so no prompt). Denied clears the
@@ -25,7 +31,7 @@ export function requestUserCoords({
 } = {}): void {
   navigator.geolocation?.getCurrentPosition(
     ({ coords: { longitude, latitude } }) => {
-      writeCookie(`${round2(longitude)}_${round2(latitude)}`, MAX_AGE);
+      storeUserCoords(longitude, latitude);
       onPosition?.(longitude, latitude);
     },
     (error) => {
@@ -37,7 +43,7 @@ export function requestUserCoords({
 }
 
 /**
- * On page load (`useUserLocationNavigator`): location allowed → renew the position; otherwise → clear
+ * On page load (`UserCoordsSync`, on every page): location allowed → renew the position; otherwise → clear
  * the cookie. Location turned off on an open page is noticed on the next load. Returns a cancel function.
  */
 export function syncUserCoordsCookie(): () => void {

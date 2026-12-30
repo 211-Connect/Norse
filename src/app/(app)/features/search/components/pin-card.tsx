@@ -36,7 +36,7 @@ export function PinCard({
   keepsList?: boolean;
 }) {
   const { results, currentPage, pinsQuery } = useSearchResults();
-  const { loadThrough } = useLoadedPages();
+  const { loadThroughForPin } = useLoadedPages();
   const { pins } = useSearchPins(pinsQuery);
   const { find, urlFor, limit } = useFindResultPage();
   const pin = pins?.find((p) => p.id === cardId);
@@ -60,7 +60,8 @@ export function PinCard({
   const isAboveList = Boolean(found && found.page < currentPage);
   const staysUnlisted = isAboveList || Boolean(keepsList && !listedId);
   useEffect(() => {
-    if (found && !listedId && !staysUnlisted) void loadThrough(found.page);
+    if (found && !listedId && !staysUnlisted)
+      void loadThroughForPin(found.page);
   }, [found, listedId, staysUnlisted]);
   const rank =
     staysUnlisted && found && limit

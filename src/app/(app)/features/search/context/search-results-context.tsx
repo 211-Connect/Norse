@@ -50,11 +50,19 @@ export type SearchResultsData = {
    * (docs/nav-from.md). Undefined when unknown: then no cookie is set.
    */
   searchId?: string;
+  /**
+   * v2 (ISS-3146): the search and rank of each listed result by `_id`, when the list holds more than one
+   * search (loaded pages are each their own search). A click uses it instead of `searchId` and the index.
+   */
+  resultNav?: ReadonlyMap<string, ResultNav>;
   /** Miles past `region`'s outline the server searched; 0 for "Area only". */
   regionMiles: number;
   /** A point search's radius in miles, drawn around `coordinates`; 0 for "Any" and area searches. */
   pointMiles?: number;
 };
+
+/** Where a listed result came from: its search and its 1-based rank in that search. */
+export type ResultNav = { searchId: string; rank: number };
 
 export type SearchResultsContextValue = SearchResultsData & {
   hasSearchCoordinates: boolean;

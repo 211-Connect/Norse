@@ -12,6 +12,7 @@ import { withOptionalCustomBasePath } from '../lib/utils';
 import { GlobalAtomsHydration } from './global-atoms-hydration';
 import { PageView } from './page-view';
 import { getQueryClient } from './query-client';
+import { UserCoordsSync } from './user-coords-sync';
 
 export function Providers({ appConfig, children, device, fontSize, session }) {
   const queryClient = getQueryClient();
@@ -36,6 +37,7 @@ export function Providers({ appConfig, children, device, fontSize, session }) {
                     template='<div class="bar" role="bar" aria-hidden="true" data-testid="toploader-bar"><div class="peg"></div></div>'
                   />
                   <PageView />
+                  <UserCoordsSync />
                   {children}
                 </PrevUrlProvider>
               </ViewModeProvider>

@@ -32,7 +32,7 @@ export function usePinPageRequest() {
   const { i18n } = useTranslation();
   const router = useRouter();
   const pathname = usePathname();
-  const { loadThrough, partial } = useLoadedPages();
+  const { loadThroughForPin, partial } = useLoadedPages();
   const [arrivingCardId, setArrivingCardId] = useAtom(pinArrivalAtom);
   const isV2 = useIsV2();
 
@@ -67,7 +67,7 @@ export function usePinPageRequest() {
         });
         return;
       }
-      void loadThrough(found.page).then((isLoaded) => {
+      void loadThroughForPin(found.page).then((isLoaded) => {
         if (!isLoaded) setArrivingCardId(null);
       });
     });

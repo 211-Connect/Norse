@@ -5,6 +5,7 @@ import { Locate } from 'lucide-react';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { storeUserCoords } from '@/lib/analytics-context/user-coords-client';
 
 import { createLogger } from '@/lib/logger';
 
@@ -34,6 +35,8 @@ export function UseMyLocationButton({ className }: { className?: string }) {
     async (position: GeolocationPosition) => {
       const lat = position.coords.latitude;
       const lng = position.coords.longitude;
+      // The visitor shared their location: Norse-API's `user_*` place (ISS-2945, ISS-3146).
+      storeUserCoords(lng, lat);
 
       if (!adapter) return;
       const promise = MapService.reverseGeocode(`${lng},${lat}`, {

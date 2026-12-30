@@ -23,7 +23,8 @@ ignored.
 
 A header with no value is left out; Norse-API stores `null`.
 
-They go on `GET /search` (v1) and `GET /resource/:id` (and by original id),
+They go on `GET /search` (v1), `GET /v2/search` (below) and `GET /resource/:id`
+(and by original id),
 next to the `nav-from` headers (docs/nav-from.md: `x-search-id`, `x-rank`, and
 on a resource page view `x-entry`). Not on batch resource
 calls (favourites, printable directories), which are not resource opens.
@@ -77,6 +78,55 @@ website (only when the page's tenant is the one being called for) and the
 verdict. Outside a request (warm-up jobs) it returns nothing, and it never
 throws.
 
+### v2 searches (ISS-3146)
+
+A v2 search page asks Norse-API from two places:
+
+- **Server render** (a full page load, `fetchV2Server` in
+  `src/app/(app)/features/search/v2/v2-server.ts`): the same headers as v1,
+  plus `x-user-coords` and the nav-from headers.
+- **Browser** (every change after the first load: an answered question, a
+  need tab, a filter, "load more"), through Norse's `/api/v2-search` route
+  (`v2-search-handler.ts`). The proxy does not run on `/api` routes, so the
+  route builds the context itself: the session and `user-coords` cookies,
+  and surface, widget id and `utm_source` from the calling page's URL, which a
+  same-origin `fetch` sends as `Referer` (`pageCallContextOf`). There is no
+  referring site, as on any navigation inside the site. On an enforced host
+  the route passes on the verdict of its own Arcjet decision
+  (`routeBotDecision`): React `cache` keeps nothing in a route handler.
+
+The browser calls the route for more than the results on screen: a prefetch
+on the search landing, the crisis check of typed text, the needs-free search
+behind the need labels, finding the page of a map pin. Only a call the page
+marks with `x-norse-search: visitor` (`fetchV2(…, { visitor: true })`: the
+results list and its loaded pages) gets the context. The others go without
+`x-surface`, so Norse-API treats them as Norse's own jobs and records no
+event.
+
+Every marked call records a search, so the page makes one only for a search the
+visitor made (`v2SearchQueryOptions`, `v2-showing.ts`):
+
+- react-query does not call the search on screen again by itself, however old
+  its answer (it would when another component mounts). Opened again later, after
+  a minute (`V2_PAGE_FRESH_MS`), it is a new search.
+- A marked call is not cancelled when its component unmounts: Norse-API records
+  it anyway, and a remounted component takes its answer.
+- The server render records nothing with an answered `urgency` in the URL
+  (`serverRecordsSearch`): on a shared link the browser drops it and searches
+  again. The browser makes the recorded call.
+- The browser waits one render before a search whose parameters may still change
+  (`useSearchSettled`).
+- The age of the server's answer counts from when the browser first saw it
+  (`seedSeenAt`), not from the server's clock.
+- Pages loaded to show a map pin's result in the list are not marked: the
+  visitor asked for no page (`loadThroughForPin`).
+- An answer fetched for nobody (`background`) is shown at once and fetched again
+  as the visitor's search.
+
+Results held back until a place is given (`requireUserLocation`) are
+not marked. The route relays `x-search-id` only for a marked call that
+carried the context: any other answer has no recorded search behind it.
+
 ## Bot verdict
 
 `x-bot-verdict` is set only on hosts in `ARCJET_ENFORCED_HOSTS`. There the
@@ -108,18 +158,21 @@ point.
 - **Cookie.** The browser stores the position, rounded to 2 decimals (about
   1 km), in the `user-coords` cookie as `longitude_latitude` (a comma is not
   allowed in a cookie): `Path=/`, `SameSite=Lax`, one year. It is set when the
-  search dialog gets a position (the visitor's consent) and cleared when the
-  browser denies it; a timeout keeps the last one
-  (`src/lib/analytics-context/user-coords-client.ts`).
-- **Page load.** The search dialog (`useUserLocationNavigator`) checks the
+  search dialog or the "Use my location" button gets a position (the
+  visitor's consent) and cleared when the browser denies it; a timeout keeps
+  the last one (`src/lib/analytics-context/user-coords-client.ts`).
+- **Page load.** `UserCoordsSync`, in the app providers so it runs on every
+  page (v2 search pages have no search dialog, ISS-3146), checks the
   geolocation permission: allowed renews the position without a prompt,
   anything else clears the cookie. Location turned off on an open page is
   noticed on the next load; browsers without the Permissions API are not
   checked.
 - **Header.** `userCoordsHeaders()` in `context-headers.ts` lets the cookie
   through only when it is two numbers (it is user-controlled; Norse-API
-  checks the range and rounds again) and sends it only on `GET /search`,
-  never on resource calls and never in the cache key.
+  checks the range and rounds again) and sends it only on searches
+  (`GET /search`, and `GET /v2/search` for a search the visitor sees), never
+  on resource calls and never in the cache key. The first search of a first
+  visit has none: the cookie is written in the browser, after that render.
 - **Cache hits.** A search served from Norse's cache makes no Norse-API search
   call, so the cookie goes in the cache-hit `search` event as
   `userCoordinates` instead (`analyticsVisitorContext`, same format check;
