@@ -45,6 +45,7 @@ export function HighlightsSection() {
           <Button
             variant="default"
             className="w-full gap-2"
+            data-testid="home-highlight-button"
             onClick={() => {
               trackEvent(AnalyticsEvent.HighlightClick, AnalyticsTools.Umami, {
                 highlightTitle: highlight.title,
