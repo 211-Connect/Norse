@@ -20,4 +20,8 @@ export type TenantBasicConfigResponse = {
   seo: {
     noindex: boolean;
   };
+  tags?: {
+    gtmContainerId: string | null;
+    matomoContainerUrl: string | null;
+  };
 };

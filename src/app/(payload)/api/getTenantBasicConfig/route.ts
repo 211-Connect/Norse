@@ -35,6 +35,10 @@ export const GET = cmsOnly(async (request: Request) => {
         seo: {
           noindex: tenant?.seo?.noindex ?? false,
         },
+        tags: {
+          gtmContainerId: tenant?.common?.gtmContainerId ?? null,
+          matomoContainerUrl: tenant?.common?.matomoContainerUrl ?? null,
+        },
       };
     },
     { redis: true, memory: true, ttl: ONE_HOUR },

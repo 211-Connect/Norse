@@ -187,12 +187,15 @@ arcjet.protect span               src/lib/arcjet-page.ts
   the Dockerfile bakes it into the Next.js bundle. Changing the variable alone
   does not trigger a build; dispatch the development workflow or wait for the
   next deployment. The CSP (`ARCJET_SIGNALS_CSP` in `src/lib/arcjet/request.ts`, used by
-  `src/proxy.ts`) allows
+  `src/lib/security/content-security-policy.ts`) allows
   `https://signals-cdn.arcjet.com` and `'wasm-unsafe-eval'` in `script-src`,
   `https://signals-cdn.arcjet.com` and `https://signals.arcjet.com` in
   `connect-src`, and `https://signals-cdn.arcjet.com` in `frame-src`.
   `detectBot` reads the `aj_signals` cookie and denies with `ARCJET_SIGNALS`
   when the signals look automated (a missing cookie alone is not a denial).
+  `localhost` and `therc.vdh.virginia.gov` enforce that CSP. Every other host
+  gets it as `Content-Security-Policy-Report-Only`, with no report collector:
+  violations show only in the browser console.
   `ARCJET_SIGNALS` is allowed by every preset for now (`OBSERVED_BOTS`
   in `src/lib/bot-policy/catalog-data.ts`), so such requests show in
   `allowed_bots` without being blocked; change that once the data shows few
