@@ -52,7 +52,7 @@ async function waitForMapToRest(page: Page) {
 
 async function openMap(page: Page) {
   await page.goto(searchUrl(), { waitUntil: 'domcontentloaded' });
-  if (page.viewportSize()!.width < 768) {
+  if (page.viewportSize()!.width < 1024) {
     const button = page
       .getByTestId('results-view-toggle')
       .getByRole('button', { name: 'Map' });
@@ -296,3 +296,23 @@ for (const viewport of VIEWPORTS) {
     });
   });
 }
+
+test.describe('location bubble on an upright tablet', () => {
+  test.use({ viewport: { width: 834, height: 1112 } });
+
+  // A person who taps the bare map gets the location offer beside the dot, not
+  // a bar across the bottom.
+  test('the location offer stays beside its dot', async ({ page }) => {
+    await openMap(page);
+    const first = await bareSpot(page);
+    await page.mouse.click(first.x, first.y);
+    const offer = page.locator('.maplibregl-popup', {
+      has: page.getByTestId('location-bubble'),
+    });
+    await expect(offer).toBeVisible();
+    const dot = (await page.getByTestId('location-dot').boundingBox())!;
+    const bubble = (await offer.boundingBox())!;
+    expect(bubble.width).toBeLessThan(834 / 2);
+    expect(Math.abs(bubble.y + bubble.height - dot.y)).toBeLessThan(80);
+  });
+});

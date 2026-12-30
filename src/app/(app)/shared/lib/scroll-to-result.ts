@@ -17,14 +17,14 @@ const getHeaderOverlap = () => {
     : 0;
 };
 
-const getStickyOverlap = (scroller: ParentNode) =>
+export const getStickyOverlap = (scroller: ParentNode) =>
   Math.max(
     0,
     ...Array.from(
       scroller.querySelectorAll<HTMLElement>('[data-sticky-top]'),
       (bar) => {
         const { position, top } = getComputedStyle(bar);
-        return position === 'sticky'
+        return position === 'sticky' || position === 'fixed'
           ? bar.getBoundingClientRect().height + (parseFloat(top) || 0)
           : 0;
       },

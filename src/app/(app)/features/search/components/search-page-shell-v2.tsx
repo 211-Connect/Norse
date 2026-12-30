@@ -57,7 +57,14 @@ function useShellTop(ref: RefObject<HTMLDivElement | null>) {
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(document.body);
-    return () => observer.disconnect();
+    const headerModes = new MutationObserver(measure);
+    headerModes.observe(document.documentElement, {
+      attributeFilter: ['data-search-stuck'],
+    });
+    return () => {
+      observer.disconnect();
+      headerModes.disconnect();
+    };
   }, [ref]);
 }
 
