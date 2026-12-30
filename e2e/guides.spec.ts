@@ -130,11 +130,15 @@ test.describe('Printable guides', () => {
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
     await openGuideFromCard(page, cards.nth(1));
-    const lateDownload = page.waitForEvent('download', {
-      timeout: PRESENCE_PROBE_TIMEOUT_MS,
+    let lateDownloads = 0;
+    page.on('download', () => {
+      lateDownloads += 1;
     });
+    const action = held[0].request();
     await held[0].continue();
-    await expect(lateDownload).rejects.toThrow();
+    await (await action.response())?.finished();
+    await page.waitForTimeout(PRESENCE_PROBE_TIMEOUT_MS);
+    expect(lateDownloads).toBe(0);
 
     await expect(dialog.getByTestId('guide-download')).toBeVisible();
     await expect(dialog.getByTestId('guide-ready')).toBeHidden();
