@@ -461,7 +461,7 @@ const BIG_MOVE_SHARE = 0.08;
 const RECENTER_WAIT_MS = 1800;
 const LOADING_DELAY_MS = 2500;
 const LOADING_SHOWN_MS = 1500;
-const FIRST_LOAD_DELAY_MS = 6000;
+const MAP_DATA_HELD_MS = 6000;
 
 const centerOf = (bounds: number[]) => [
   (bounds[0] + bounds[2]) / 2,
@@ -647,17 +647,26 @@ for (const viewport of VIEWPORTS) {
 // A person who opens the results wants to see that the map loads, so that an empty map is not read as no services.
 test('the map greys out while it first loads', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS[0]);
-  await page.route('**/api/v2-search?*', async (route) => {
-    await new Promise((resolve) => setTimeout(resolve, FIRST_LOAD_DELAY_MS));
-    await route.continue();
-  });
-  const opened = openMap(page, LOCATED);
+  const site = new URL(baseURL).origin;
+  let releaseMapData = () => {};
+  const isReleased = new Promise<void>((resolve) => (releaseMapData = resolve));
+  await page.route(
+    (url) => url.origin !== site,
+    async (route) => {
+      await isReleased;
+      await route.continue();
+    },
+  );
+  await openMap(page, LOCATED);
   const loading = page.getByTestId('map-area-loading');
-  await expect(loading).toHaveAttribute('data-shown', 'true', {
+  await expect(page.locator('.maplibregl-canvas')).toBeVisible({
     timeout: SEARCH_NAV_TIMEOUT_MS,
   });
+  await expect(loading).toHaveAttribute('data-shown', 'true');
   await expect(loading).toHaveCSS('opacity', '1');
-  await opened;
+  await page.waitForTimeout(MAP_DATA_HELD_MS);
+  await expect(loading).toHaveAttribute('data-shown', 'true');
+  releaseMapData();
   await expect(loading).toHaveAttribute('data-shown', 'false', {
     timeout: UI_SHELL_TIMEOUT_MS,
   });
