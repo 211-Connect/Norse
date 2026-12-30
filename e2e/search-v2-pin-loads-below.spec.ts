@@ -9,6 +9,8 @@ import {
   test,
   waitForMapPinsLoaded,
   waitForSearchResultsSettled,
+  sitePerson,
+  siteResultsLimit,
 } from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS, UI_SHELL_TIMEOUT_MS } from './timeouts';
 import { cutList, listedIds } from './v2-api/list-answer';
@@ -23,11 +25,9 @@ const VIEWPORTS = [
   { width: 1280, height: 900 },
   { width: 390, height: 844 },
 ];
-const PAGE_SIZE = 100;
 const TARGET_PAGE = 3;
 const MIN_PIN_SPACING_PX = 14;
 const MAP_EDGE_PX = 60;
-const PERSON = [-122.3599, 47.6405];
 const RADIUS_MILES = 10;
 
 type Pin = {
@@ -42,8 +42,9 @@ function searchUrl(query = 'food'): string {
   const url = new URL(`${LOCALE}/search`, base);
   url.searchParams.set('query', query);
   url.searchParams.set('query_type', 'text');
-  url.searchParams.set('location', '2453 1st Ave W');
-  url.searchParams.set('coords', PERSON.join());
+  for (const [key, value] of Object.entries(sitePerson())) {
+    url.searchParams.set(key, value);
+  }
   url.searchParams.set('distance', String(RADIUS_MILES));
   return url.href;
 }
@@ -96,7 +97,7 @@ function trackPageRequests(page: Page) {
 async function searchPage(page: Page, href: string, number: number) {
   const url = new URL('/api/v2-search', baseURL);
   url.search = new URL(href).search;
-  url.searchParams.set('limit', String(PAGE_SIZE));
+  url.searchParams.set('limit', String(siteResultsLimit()));
   url.searchParams.set('locale', 'en');
   url.searchParams.set('include_pins', 'true');
   url.searchParams.set('page', String(number));
@@ -195,7 +196,9 @@ for (const viewport of VIEWPORTS.slice(0, 1)) {
         searchUrl(tenant.broadQuery),
         TARGET_PAGE,
       );
-      await expect(page.getByTestId('resource-link')).toHaveCount(PAGE_SIZE);
+      await expect(page.getByTestId('resource-link')).toHaveCount(
+        siteResultsLimit(),
+      );
       const target = await placeOfTarget(page, hitIds, pins);
       expect(loaded).not.toContain(target.id);
 

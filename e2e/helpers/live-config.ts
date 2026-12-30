@@ -10,8 +10,11 @@ import { e2eBypassToken, E2E_BYPASS_HEADER } from './e2e-bypass';
 const FEATURE_FLAGS_ENV = 'E2E_SITE_FEATURE_FLAGS';
 const DEFAULT_RADIUS_ENV = 'E2E_SITE_DEFAULT_RADIUS';
 const QUERY_PLACEHOLDER_ENV = 'E2E_SITE_QUERY_PLACEHOLDER';
+const RESULTS_LIMIT_ENV = 'E2E_SITE_RESULTS_LIMIT';
 const NOINDEX_ENV = 'E2E_SITE_NOINDEX';
 const CARD_COMPONENTS_ENV = 'E2E_SITE_CARD_COMPONENTS';
+const SAFE_EXIT_ENV = 'E2E_SITE_SAFE_EXIT';
+const HOME_ALERT_ENV = 'E2E_SITE_HOME_ALERT';
 const TOOLTIP_BADGE_ENV = 'E2E_SITE_TOOLTIP_BADGE';
 
 export type TooltipBadge = { label: string; tooltip: string };
@@ -47,9 +50,29 @@ export function parseCardComponents(html: string): string[] | null {
   return items.map((item) => item.componentId);
 }
 
+function readSiteFlight(html: string): string {
+  const flight = readFlight(html);
+  if (!/"texts":\{/.test(flight)) throw new Error('No site config in the page');
+  return flight;
+}
+
+export function parseSafeExit(html: string): boolean {
+  return /"safeExit":\{"enabled":true/.test(readSiteFlight(html));
+}
+
+export function parseHomeAlert(html: string): boolean {
+  return /"alerts":\[\{/.test(readSiteFlight(html));
+}
+
 export function parseDefaultRadius(html: string): number {
   const configured = /"defaultRadius":(\d+)/.exec(readFlight(html))?.[1];
   return configured === undefined ? 10 : Number(configured);
+}
+
+export function parseResultsLimit(html: string): number {
+  const configured = /"resultsLimit":(\d+)/.exec(readSiteFlight(html))?.[1];
+  if (!configured) throw new Error('No results limit in the page');
+  return Number(configured);
 }
 
 export function parseQueryPlaceholder(html: string): string {
@@ -93,7 +116,10 @@ export async function loadSiteConfig(): Promise<void> {
   const html = await fetchHomePage();
   process.env[FEATURE_FLAGS_ENV] = JSON.stringify(parseFeatureFlags(html));
   process.env[QUERY_PLACEHOLDER_ENV] = parseQueryPlaceholder(html);
+  process.env[SAFE_EXIT_ENV] = JSON.stringify(parseSafeExit(html));
+  process.env[HOME_ALERT_ENV] = JSON.stringify(parseHomeAlert(html));
   process.env[DEFAULT_RADIUS_ENV] = String(parseDefaultRadius(html));
+  process.env[RESULTS_LIMIT_ENV] = String(parseResultsLimit(html));
   process.env[NOINDEX_ENV] = JSON.stringify(parseNoindex(html));
   process.env[CARD_COMPONENTS_ENV] = JSON.stringify(parseCardComponents(html));
   process.env[TOOLTIP_BADGE_ENV] = JSON.stringify(parseTooltipBadge(html));
@@ -110,8 +136,20 @@ export function isLocationRequired(): boolean {
   return flags.requireUserLocation === true;
 }
 
+export function isSafeExitOn(): boolean {
+  return JSON.parse(readLoadedConfig(SAFE_EXIT_ENV)) === true;
+}
+
+export function hasSiteAlert(): boolean {
+  return JSON.parse(readLoadedConfig(HOME_ALERT_ENV)) === true;
+}
+
 export function siteDefaultRadius(): number {
   return Number(readLoadedConfig(DEFAULT_RADIUS_ENV));
+}
+
+export function siteResultsLimit(): number {
+  return Number(readLoadedConfig(RESULTS_LIMIT_ENV));
 }
 
 export function siteQueryPlaceholder(): string {

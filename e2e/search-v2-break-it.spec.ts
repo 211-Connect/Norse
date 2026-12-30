@@ -15,14 +15,10 @@ function searchUrl(params: string): string {
 
 test.beforeEach(async ({ page }) => {
   await page.goto(searchUrl(`query=food&${PLACE}`));
-  test.skip(
-    !(await page
-      .getByTestId('search-inline-input')
-      .waitFor({ timeout: SEARCH_NAV_TIMEOUT_MS })
-      .then(() => true)
-      .catch(() => false)),
-    'tenant has no v2 search',
-  );
+  await expect(
+    page.getByTestId('search-inline-input'),
+    'v2 search is on for this site, but this control is missing',
+  ).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
 });
 
 test.describe('at 1280px', () => {
@@ -82,7 +78,7 @@ test('a second search sent during a slow first one wins', async ({ page }) => {
   await page.waitForLoadState('networkidle');
   await page.route(/\/search\?|api\/v2-search/, async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 3000));
-    await route.continue();
+    await route.fallback();
   });
   const input = page.getByTestId('search-inline-input');
   await input.fill('rent help');
@@ -414,7 +410,7 @@ for (const viewport of [
       let down = true;
       await page.route('**/api/v2-search?**', async (route) => {
         if (down) await route.fulfill({ status: 500, body: '{}' });
-        else await route.continue();
+        else await route.fallback();
       });
       const input = page.getByTestId('search-inline-input');
       await input.fill('dentist');

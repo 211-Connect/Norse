@@ -717,6 +717,7 @@ export type V2ApiSite = {
   notPlaces: string[];
   areas: V2Place[];
   points: V2Place[];
+  person: V2Place;
   farPairs: [V2Place, V2Place][];
   topics: string[];
 };
@@ -808,6 +809,13 @@ const typedPlaces = (zip: string, town: V2Place) => [
 export const V2_API_SITES: V2ApiSite[] = [
   {
     key: 'WA',
+    person: place(
+      '2453 1st Ave W, Seattle',
+      'where the map tests search from',
+      {
+        coords: [-122.3598, 47.6395],
+      },
+    ),
     tenantId: 'bad518d2-c4f3-4e41-9692-17b48f2f384e',
     towns: [SEATTLE, TOPPENISH, COLVILLE],
     zips: [
@@ -877,6 +885,13 @@ export const V2_API_SITES: V2ApiSite[] = [
   },
   {
     key: 'DUPAGE',
+    person: place(
+      '421 N County Farm Rd, Wheaton',
+      'where the map tests search from',
+      {
+        coords: [-88.1305, 41.872],
+      },
+    ),
     tenantId: '53fe1d2f-7366-4535-be92-400f701f0ab9',
     towns: [NAPERVILLE, WHEATON, WEST_CHICAGO],
     zips: [
@@ -911,6 +926,13 @@ export const V2_API_SITES: V2ApiSite[] = [
   },
   {
     key: 'VA',
+    person: place(
+      '900 E Broad St, Richmond',
+      'where the map tests search from',
+      {
+        coords: [-77.435, 37.54],
+      },
+    ),
     tenantId: '06f86a2b-c060-4374-8aca-3d70b280cb24',
     towns: [RICHMOND, BLACKSBURG, FARMVILLE],
     zips: [
