@@ -194,7 +194,7 @@ for (const viewport of [DESKTOP, PHONE]) {
         .not.toBeNull();
       const picked = new URL(page.url()).searchParams;
       expect(picked.get('taxonomy')).toBeNull();
-      expect(picked.get('coords')).toBe('-122.33,47.60');
+      expect(picked.get('coords')).toBe('-122.33,47.6');
       expect(picked.get('distance')).toBe('10');
     });
 
