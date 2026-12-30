@@ -238,7 +238,6 @@ export function AddToFavoritesButton({
         aria-label={
           resourceName ? `${actionLabel} ${resourceName}` : actionLabel
         }
-        aria-pressed={togglesLocalFavorite ? isSaved : undefined}
         aria-haspopup={
           session.status === 'authenticated' ? 'dialog' : undefined
         }
