@@ -60,8 +60,9 @@ mock.method(cacheService, 'delPattern', async (pattern: string) => {
   return keys.length;
 });
 
-const { GET } =
-  await import('../src/app/(app)/api/search-config/[tenantId]/[locale]/route');
+const APP_ONLY_WIDGET_ROUTE: string =
+  '../src/app/(app)/api/search-config/[tenantId]/[locale]/route';
+const { GET } = await import(APP_ONLY_WIDGET_ROUTE);
 const { buildAppConfig } =
   await import('../src/app/(app)/shared/utils/buildAppConfig');
 const { clearMemoryCache } = await import('../src/utilities/withCache');
