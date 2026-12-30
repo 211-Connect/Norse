@@ -28,6 +28,7 @@ const PAGE_SIZE = 100;
 const TARGET_PAGE = 3;
 const MIN_PIN_SPACING_PX = 14;
 const MAP_EDGE_PX = 60;
+const RADIUS_MILES = 10;
 
 type Pin = {
   id: string;
@@ -44,6 +45,7 @@ function searchUrl(query = 'food'): string {
   for (const [key, value] of Object.entries(sitePerson())) {
     url.searchParams.set(key, value);
   }
+  url.searchParams.set('distance', String(RADIUS_MILES));
   return url.href;
 }
 
@@ -234,7 +236,11 @@ async function mapBounds(page: Page) {
 
 const SHORT_PAGE = 5;
 
+const askForFirstPageFromBrowser = (page: Page) =>
+  page.setExtraHTTPHeaders({ 'next-url': `/${LOCALE}` });
+
 async function serveShortFirstPage(page: Page) {
+  await askForFirstPageFromBrowser(page);
   const served = {
     hitIds: [] as string[],
     pins: [] as Pin[],
