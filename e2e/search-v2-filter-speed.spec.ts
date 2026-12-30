@@ -1,7 +1,13 @@
 import type { Page, Request } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
-import { expect, LOCALE, openFilterGroups, test } from './helpers';
+import {
+  expect,
+  isV2SearchEnabled,
+  LOCALE,
+  openFilterGroups,
+  test,
+} from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 /**
@@ -100,5 +106,62 @@ for (const viewport of [
         'reverse geocode runs at most once',
       ).toBeLessThanOrEqual(1);
     });
+  });
+}
+
+const SLOW_ANSWER_MS = 4000;
+
+// A person who picks a filter on a slow line wants to see that the counts are
+// still on their way, with the list staying where it is under their finger.
+for (const viewport of [
+  { width: 1280, height: 800 },
+  { width: 390, height: 844 },
+]) {
+  test(`at ${viewport.width}px the filter list shows that it loads after a click`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await page.goto(searchUrl(`query=food&${PLACE}`));
+    test.skip(!isV2SearchEnabled(), 'tenant has no v2 search');
+
+    const options = page.locator('button[role=checkbox]:visible');
+    const openFilters = page.getByRole('button', {
+      name: /^(sort and )?filter$/i,
+    });
+    await expect(async () => {
+      if (await openFilters.isVisible()) await openFilters.click();
+      await openFilterGroups(page);
+      await expect(options.nth(0)).toBeVisible({ timeout: 3000 });
+    }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
+    await page.waitForLoadState('networkidle').catch(() => undefined);
+
+    const list = page.locator('[aria-busy]').filter({ has: options });
+    const loadingNames = list.locator('[data-loading]');
+    const status = page.getByText('Loading filters…');
+    await expect(loadingNames).toHaveCount(0);
+    const before = await list.boundingBox();
+
+    await page.route('**/api/v2-search**', async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, SLOW_ANSWER_MS));
+      await route.continue();
+    });
+    const picked = options.nth(0);
+    const id = await picked.getAttribute('id');
+    await picked.click();
+
+    await expect(picked).toBeChecked();
+    await expect(status, 'a screen reader hears it').toHaveRole('status');
+    await expect(list).toHaveAttribute('aria-busy', 'true');
+    await expect(loadingNames.first()).toBeVisible();
+    await expect(
+      page.locator(`label[for="${id}"]:visible [data-loading]`),
+      'the picked choice stays readable',
+    ).toHaveCount(0);
+    expect(await list.boundingBox(), 'the list does not jump').toEqual(before);
+
+    await expect(status).toHaveCount(0, {
+      timeout: SLOW_ANSWER_MS + SEARCH_NAV_TIMEOUT_MS,
+    });
+    await expect(loadingNames).toHaveCount(0);
   });
 }

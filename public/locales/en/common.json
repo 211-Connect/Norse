@@ -80,6 +80,7 @@
     "geocoding_unsupported": "Geolocation is not supported by your browser",
     "geocoding_unable_to_retrieve": "Unable to retrieve your location. Please check your browser's location settings and try again.",
     "categories": "Topics",
+    "loading_filters": "Loading filters…",
     "show_all": "Show all ({{count}})",
     "show_less": "Show less",
     "everywhere": "Everywhere",

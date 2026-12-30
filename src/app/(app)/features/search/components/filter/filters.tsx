@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useFlag } from '@/app/(app)/shared/hooks/use-flag';
@@ -7,6 +8,9 @@ import { cn } from '@/app/(app)/shared/lib/utils';
 
 import { Button } from '@/app/(app)/shared/components/ui/button';
 import { Separator } from '@/app/(app)/shared/components/ui/separator';
+
+import { useSearchResults } from '../../context/search-results-context';
+import { useWaitSkeleton } from '../../v2/results-loading';
 
 import { FilterGroup } from './filter-group';
 import { FiltersProps } from './types';
@@ -23,11 +27,17 @@ export function Filters({
   const v2 = useFlag('enableV2Api');
   const {
     isPending,
+    isRequestPending,
     activeFilters,
     optionsLocked,
     applyFilters,
     toggleFilter,
   } = useFilterActions();
+  const { isLoadingResults } = useSearchResults();
+  const awaitingCounts = Boolean(v2 && (isRequestPending || isLoadingResults));
+  const loading = useWaitSkeleton(awaitingCounts);
+  const [clicked, setClicked] = useState<{ key: string; value: string }>();
+  if (clicked && !awaitingCounts) setClicked(undefined);
 
   if (filterKeys.length === 0) return null;
 
@@ -60,7 +70,16 @@ export function Filters({
 
       <Separator className={v2 ? 'mb-4' : 'mt-1 mb-3'} />
 
+      <span role="status" className="sr-only">
+        {loading &&
+          t('search.loading_filters', {
+            ns: 'common',
+            defaultValue: 'Loading filters…',
+          })}
+      </span>
+
       <div
+        aria-busy={loading}
         className={cn(
           'flex flex-col gap-4',
           !v2 && 'gap-3 divide-y [&>*:not(:last-child)]:pb-3',
@@ -76,7 +95,12 @@ export function Filters({
             excludedForKey={facetUiConfig.excludedValues.get(key)}
             currentFilters={activeFilters}
             disabled={optionsLocked}
-            onToggle={toggleFilter}
+            onToggle={(facetKey, value, checked) => {
+              setClicked({ key: facetKey, value });
+              toggleFilter(facetKey, value, checked);
+            }}
+            loading={loading}
+            readableValue={clicked?.key === key ? clicked.value : undefined}
             sortMode={facetUiConfig.sortModes.get(key) ?? 'count'}
             customValueOrder={facetUiConfig.customValueOrders.get(key)}
             collapsible={collapsible}

@@ -64,6 +64,7 @@ export function useFilterActions() {
 
   return {
     isPending,
+    isRequestPending: open !== null && JSON.stringify(open.filters) !== urlKey,
     activeFilters,
     optionsLocked,
     applyFilters,
