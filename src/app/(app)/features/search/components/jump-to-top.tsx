@@ -18,7 +18,7 @@ const FLOATING =
 const IN_VIEW_BAR = 'rounded-lg px-3 text-base font-semibold';
 
 export function JumpToTop({ onClick }: { onClick: () => void }) {
-  const { t } = useTranslation('common');
+  const { t } = useTranslation('page-search');
   const wide = useBreakpoint(768);
   const split = useBreakpoint(1024);
   const viewBarSlot = useAtomValue(viewToggleSlotAtom);
