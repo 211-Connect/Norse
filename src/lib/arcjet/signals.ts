@@ -6,6 +6,8 @@
  * docs/observability.md ("Request signals").
  */
 
+import { crawlersOf } from '@/lib/bot-policy/crawlers';
+
 /** Every signal, a fixed list: it is a metric label. */
 export const REQUEST_SIGNALS = [
   // computeHeaderChecks (features.ts)
@@ -109,8 +111,6 @@ export function clientClassOf(result: {
     return 'unknown';
   }
   if (result.deniedBots?.length) return 'denied_bot';
-  if (result.allowedBots?.some((bot) => bot !== 'ARCJET_SIGNALS')) {
-    return 'allowed_bot';
-  }
+  if (crawlersOf(result.allowedBots).length) return 'allowed_bot';
   return 'unidentified';
 }
