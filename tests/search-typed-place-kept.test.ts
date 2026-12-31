@@ -71,22 +71,39 @@ const { LocationSearchBar } = load(
   `${SHARED}/components/search/location-search-bar`,
 ) as typeof import('../src/app/(app)/shared/components/search/location-search-bar');
 
-test('a place being typed is still looked up after the page writes the search of a new address', async () => {
+const mountBar = async () => {
   const store = createStore();
-  const box = win.document.createElement('div');
-  const root = createRoot(box as unknown as HTMLElement);
+  const root = createRoot(
+    win.document.createElement('div') as unknown as HTMLElement,
+  );
   await act(async () =>
     root.render(
       createElement(Provider, { store }, createElement(LocationSearchBar, {})),
     ),
   );
-
   await act(async () => type('400 Broad'));
   assert.equal(lookedUp, '400 Broad');
+  return { store, root };
+};
 
+test('a place being typed is still looked up after the page writes the search of a new address', async () => {
+  const { store, root } = await mountBar();
   await act(async () =>
     store.set(searchAtom, { ...DEFAULT_SEARCH_STATE, query: 'LV-1600' }),
   );
   assert.equal(lookedUp, '400 Broad');
+  act(() => root.unmount());
+});
+
+test('a place set from elsewhere, such as "Use my location", replaces the place being typed', async () => {
+  const { store, root } = await mountBar();
+  await act(async () =>
+    store.set(searchAtom, {
+      ...DEFAULT_SEARCH_STATE,
+      searchLocation: 'Olympia, Washington',
+      prevSearchLocation: 'Olympia, Washington',
+    }),
+  );
+  assert.equal(lookedUp, 'Olympia, Washington');
   act(() => root.unmount());
 });
