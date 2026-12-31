@@ -218,7 +218,7 @@ const rowIds = (page: Page) =>
 async function scrollThroughBest(page: Page) {
   const end = page.getByTestId('end-of-best');
   await expect(async () => {
-    await page.getByTestId('resource-link').last().scrollIntoViewIfNeeded();
+    await page.getByTestId('load-more').or(end).scrollIntoViewIfNeeded();
     await expect(end).toBeVisible({ timeout: 2000 });
   }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS * 3 });
   await end.getByRole('button').scrollIntoViewIfNeeded();

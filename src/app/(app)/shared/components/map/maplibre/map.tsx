@@ -557,8 +557,10 @@ export function Map({
       closePinOpenedCard();
     };
     map.on('movestart', closeForPerson);
+    map.on('wheel', closeForPerson);
     return () => {
       map.off('movestart', closeForPerson);
+      map.off('wheel', closeForPerson);
     };
   }, [map, isV2]);
 
