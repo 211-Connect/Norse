@@ -19,7 +19,6 @@ const WIDTHS = [
   { width: 1280, height: 800 },
 ];
 const SCROLLED_CARDS = 20;
-const PICKED_CARD = 10;
 const LONGER_THAN_REST_MS = 1500;
 
 async function openResults(page: Page) {
@@ -121,7 +120,8 @@ test.describe('v2 results: Matches count and calm map', () => {
     page,
   }) => {
     await openMappedResults(page);
-    const address = cardAddresses(page).nth(PICKED_CARD);
+    const located = await cardAddresses(page).count();
+    const address = cardAddresses(page).nth(Math.floor(located / 2));
     await address.evaluate((element) =>
       element.scrollIntoView({ block: 'center' }),
     );

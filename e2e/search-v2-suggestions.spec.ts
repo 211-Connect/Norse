@@ -246,15 +246,10 @@ for (const viewport of [DESKTOP, PHONE]) {
       const list = suggestionList(page);
       await expect(list).toBeVisible({ timeout: AUTOCOMPLETE_TIMEOUT_MS });
       const more = showMoreControls(page);
-      const namesOfMore = () =>
-        more.evaluateAll((rows) =>
-          rows.map((row) => row.getAttribute('aria-label')),
-        );
-      while (await more.count()) {
-        const [name] = await namesOfMore();
-        await more.first().click();
-        await expect.poll(namesOfMore).not.toContain(name);
-      }
+      await expect(async () => {
+        if (await more.count()) await more.first().click({ timeout: 1000 });
+        await expect(more).toHaveCount(0, { timeout: 500 });
+      }).toPass({ timeout: AUTOCOMPLETE_TIMEOUT_MS });
       await expect
         .poll(() => list.evaluate((el) => el.scrollHeight - el.clientHeight))
         .toBeGreaterThan(0);

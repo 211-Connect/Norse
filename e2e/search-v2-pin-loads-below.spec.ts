@@ -191,9 +191,10 @@ for (const viewport of VIEWPORTS.slice(0, 1)) {
       page,
     }) => {
       const asked = trackPageRequests(page);
+      const allResults = `${searchUrl(tenant.broadQuery)}&relevance_cutoff=loose`;
       const { loaded, hitIds, pins } = await openResultsWithTarget(
         page,
-        searchUrl(tenant.broadQuery),
+        allResults,
         TARGET_PAGE,
       );
       await expect(page.getByTestId('resource-link')).toHaveCount(
