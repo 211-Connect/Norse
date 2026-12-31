@@ -248,6 +248,23 @@ export async function deleteFavoriteList(
   await deleteListConfirmBtn.click();
 }
 
+export async function createFavoriteList(
+  page: Page,
+  listName: string,
+): Promise<void> {
+  await page.getByTestId('create-list-btn').click();
+  await page.locator('#name').fill(listName);
+  await page.locator('#description').fill(listName);
+  await page.getByTestId('create-list-submit-btn').click();
+  await expect(page.locator('#name')).toBeHidden({
+    timeout: ASYNC_UI_TIMEOUT_MS,
+  });
+  await filterFavoriteListsByName(page, listName);
+  await expect(favoriteListCardByExactName(page, listName)).toBeVisible({
+    timeout: ASYNC_UI_TIMEOUT_MS,
+  });
+}
+
 export async function editFavoriteList(
   page: Page,
   currentListName: string,
