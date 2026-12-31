@@ -10,6 +10,7 @@ import {
   goHome,
   isV2SearchEnabled,
   test,
+  isServerAction,
 } from './helpers';
 import {
   ASYNC_UI_TIMEOUT_MS,
@@ -291,6 +292,23 @@ test.describe('AI classification search flow (real data, no mocks)', () => {
       await expect(page.getByTestId('ai-classification-options')).toBeVisible({
         timeout: ASYNC_UI_TIMEOUT_MS,
       });
+    });
+
+    test('a failed network ends the confirm loading state', async ({
+      page,
+    }) => {
+      await page.route('**/*', (route) =>
+        isServerAction(route.request())
+          ? route.abort('internetdisconnected')
+          : route.fallback(),
+      );
+      const confirm = page.getByRole('button', { name: /^confirm/i });
+      await confirm.click();
+
+      await expect(page.locator('[data-sonner-toast]')).toBeVisible({
+        timeout: ASYNC_UI_TIMEOUT_MS,
+      });
+      await expect(confirm).toBeEnabled();
     });
 
     test('accepting the pre-selected options and confirming navigates to the canonical hybrid+taxonomy URL', async ({

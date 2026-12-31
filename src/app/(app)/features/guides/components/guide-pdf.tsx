@@ -37,6 +37,7 @@ export async function outputGuidePdf(
     logoUrl?: string;
     /** The print template; default the phone book (`line-listing`). */
     layout?: PrintVariant;
+    stillWanted?: () => boolean;
   },
 ): Promise<boolean> {
   const { language, defaultLocale, logoUrl, layout = 'line-listing' } = options;
@@ -72,6 +73,8 @@ export async function outputGuidePdf(
     const result = await openPdfDocument(element, output.printWindow);
     return result.ok || result.reason === 'closed';
   }
-  const result = await downloadPdfDocument(element, guideFileName(made));
+  const result = await downloadPdfDocument(element, guideFileName(made), {
+    stillWanted: options.stillWanted,
+  });
   return result.ok;
 }
