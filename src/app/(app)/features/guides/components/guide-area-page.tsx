@@ -9,6 +9,7 @@ import type {
 import { Link } from '@/app/(app)/shared/components/link';
 import { buttonVariants } from '@/app/(app)/shared/components/ui/button';
 import { cn } from '@/app/(app)/shared/lib/utils';
+import { getPhoneHref } from '@/app/(app)/shared/utils/phone';
 
 import { GuidePageActions } from './guide-page-actions';
 
@@ -57,10 +58,6 @@ function PlaceIcon({
     </svg>
   );
 }
-
-/** `tel:` digits of a displayed phone number, extension dropped. */
-const telHref = (phone: string) =>
-  `tel:${phone.split(/ext/i)[0].replace(/[^\d+]/g, '')}`;
 
 /**
  * A ready-made guide as a web page (docs/guides.md, "Guide pages"): the
@@ -184,7 +181,7 @@ export function GuideAreaPage({
                   {item.phone && (
                     <p className="flex items-center gap-1.5 text-sm">
                       <PlaceIcon name="phone" className="size-4 shrink-0" />
-                      <a href={telHref(item.phone)} className="underline">
+                      <a href={getPhoneHref(item.phone)} className="underline">
                         {item.phone}
                       </a>
                     </p>

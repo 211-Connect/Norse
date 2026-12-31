@@ -1,6 +1,7 @@
 import { ReactNode } from 'react';
 
 import { LocalizedLink } from '@/app/(app)/shared/components/LocalizedLink';
+import { getPhoneHref } from '@/app/(app)/shared/utils/phone';
 
 import { DialButton } from './dial-button';
 
@@ -17,7 +18,7 @@ export function NoResultsCall({
 }) {
   if (!v2) {
     return (
-      <LocalizedLink href={`tel:${number}`} className={className}>
+      <LocalizedLink href={getPhoneHref(number)} className={className}>
         {children}
       </LocalizedLink>
     );
