@@ -118,7 +118,7 @@ test('with no radius, Add a radius is a link in the text size of the place', asy
   assert.match(trigger, /underline/);
   assert.match(trigger, /text-sm/);
   assert.doesNotMatch(trigger, /class="[^"]*(?<!:)text-muted-foreground/);
-  assert.doesNotMatch(trigger, /class="[^"]*\btext-xs\b/);
+  assert.doesNotMatch(trigger, /class="[^"]*(?<!:)\btext-xs\b/);
 });
 
 test('the comma stays with the place, so no line starts with it', async () => {

@@ -39,6 +39,8 @@ import {
   SelectValue,
 } from '../ui/select';
 
+const SMALL_TABLET_TEXT = 'md:max-lg:text-xs';
+
 export interface DistanceSelectProps {
   className?: string;
   triggerClassName?: string;
@@ -129,8 +131,17 @@ export function DistanceSelect({
         className,
       )}
     >
-      {compact && hasLocation && lead && !isPlaceComma(lead) && (
-        <span>{t(lead.key, { defaultValue: lead.fallback })}</span>
+      {compact && hasLocation && lead && (
+        <>
+          {!isPlaceComma(lead) && (
+            <span className={SMALL_TABLET_TEXT}>
+              {t(lead.key, { defaultValue: lead.fallback })}
+            </span>
+          )}
+          <span className={SMALL_TABLET_TEXT}>
+            {t('search.located', 'located')}
+          </span>
+        </>
       )}
       <Select
         a11yLabel={
@@ -152,6 +163,7 @@ export function DistanceSelect({
             compact
               ? 'text-primary relative h-auto w-auto justify-start gap-0 border-0 bg-transparent p-0 hover:bg-transparent text-sm font-medium whitespace-nowrap text-left underline shadow-none after:absolute after:inset-x-0 after:-inset-y-3 [&>svg]:hidden'
               : 'h-8 w-31.25',
+            compact && SMALL_TABLET_TEXT,
             compact && !current && 'ml-2',
             triggerClassName,
           )}

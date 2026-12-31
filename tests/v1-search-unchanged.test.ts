@@ -30,11 +30,17 @@ const boxClasses = (html: string) =>
 const listClasses = (html: string) =>
   classesOf(html, /<ul[^>]*class="([^"]*)"/);
 
-test('the desktop legend is open and needs no button', () => {
-  for (const v2 of [false, true]) {
-    assert.ok(listClasses(legend(v2)).includes('lg:flex'));
+test('the desktop legend is open and needs no button, on v2 from xl', () => {
+  for (const [v2, from] of [
+    [false, 'lg'],
+    [true, 'xl'],
+  ] as const) {
+    assert.ok(listClasses(legend(v2)).includes(`${from}:flex`));
     assert.ok(listClasses(legend(v2)).includes('hidden'));
-    assert.match(legend(v2), /<button[^>]*class="[^"]*\blg:hidden\b/);
+    assert.match(
+      legend(v2),
+      new RegExp(`<button[^>]*class="[^"]*\\b${from}:hidden\\b`),
+    );
   }
 });
 
