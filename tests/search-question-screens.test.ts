@@ -285,6 +285,7 @@ test('a question beside the results starts as a closed row and opens on a tap', 
   assert.equal(toggle.getAttribute('aria-expanded'), 'false');
   assert.equal(page.all('[role=group] [data-testid="option-card"]').length, 2);
   assert.equal(named('shown').length, 1);
+  assert.equal(page.one('question-back'), undefined);
 
   await page.press(toggle);
   assert.equal(toggle.getAttribute('aria-expanded'), 'true');
