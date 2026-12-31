@@ -9,7 +9,7 @@
   "typed_town_yes_short": "Yes",
   "typed_town_use": "Use {{place}}",
   "typed_town_undo": "Do not use this place",
-  "typed_town_offer": "Did you mean",
+  "typed_town_offer": "Did you mean <towns/>?",
   "spelling_corrected": "Showing results for {{query}}",
   "spelling_search_typed": "Search instead for {{query}}",
   "learn_more": "Learn More",

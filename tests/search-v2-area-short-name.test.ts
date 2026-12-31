@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { withShortAreaName } from '@/app/(app)/features/search/v2/need-tier1-names';
+import {
+  tabNamesOf,
+  withShortAreaName,
+} from '@/app/(app)/features/search/v2/need-tier1-names';
 
 const label = (code: string) =>
   ({ 'N-MHS': 'Mental Health & Addiction', 'N-HOU': 'Housing' })[code];
@@ -14,6 +17,7 @@ test('an area question uses the short tier-1 name', () => {
         text: 'What kind of help with Mental Health & Addiction?',
       },
       label,
+      'en',
     ),
     'What kind of help with Mental Health?',
   );
@@ -21,16 +25,40 @@ test('an area question uses the short tier-1 name', () => {
 
 test('other questions and unknown names stay as they are', () => {
   const text = 'Is anyone in danger right now?';
-  assert.equal(withShortAreaName({ id: 'emergency', text }, label), text);
+  assert.equal(withShortAreaName({ id: 'emergency', text }, label, 'en'), text);
   assert.equal(
-    withShortAreaName({ id: 'area:N-MHS', text: 'Anything else?' }, label),
+    withShortAreaName(
+      { id: 'area:N-MHS', text: 'Anything else?' },
+      label,
+      'en',
+    ),
     'Anything else?',
   );
   assert.equal(
     withShortAreaName(
       { id: 'area:N-MHS', text: 'Help with X?' },
       () => undefined,
+      'en',
     ),
     'Help with X?',
   );
+});
+
+test('a Spanish question keeps the Spanish area name', () => {
+  const text = '¿Qué tipo de ayuda con Comida y agua?';
+  assert.equal(
+    withShortAreaName({ id: 'area:N-FOD', text }, () => 'Comida y agua', 'es'),
+    text,
+  );
+});
+
+test('a tab takes the short English name, or the name of the API in another language', () => {
+  const fullNames = new Map([['N-FOD', 'Food & Water']]);
+  assert.equal(tabNamesOf(fullNames, {}, 'en').get('N-FOD'), 'Food');
+  const apiNames = { 'N-FOD': 'Comida y agua' };
+  assert.equal(
+    tabNamesOf(new Map(), apiNames, 'es').get('N-FOD'),
+    'Comida y agua',
+  );
+  assert.equal(tabNamesOf(new Map(), undefined, 'es').get('N-FOD'), 'Food');
 });

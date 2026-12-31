@@ -931,8 +931,10 @@ export function SearchRefineQuestion({
     : undefined;
   const title = short
     ? t(short.key, short.fallback, { area: short.area })
-    : withShortAreaName({ ...question, ...keyed }, (code) =>
-        needLabels.get(code),
+    : withShortAreaName(
+        { ...question, ...keyed },
+        (code) => needLabels.get(code),
+        i18n.language,
       );
   const titleId = `refine-question-${slot}`;
   const closed = expandable && !expanded;
@@ -1092,7 +1094,7 @@ export function SearchRefineQuestion({
                         {(on || (question.multi && !closedForm)) && (
                           <PickMark on={on} />
                         )}
-                        <span className="flex min-w-0 flex-1 flex-col">
+                        <span className="flex min-w-0 flex-1 flex-col justify-center">
                           {line
                             ? shortOptionName(option, i18n.language)
                             : answerName(option, i18n.language)}

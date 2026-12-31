@@ -98,6 +98,7 @@ test('short names read about, a Tier 1 code', () => {
     withShortAreaName(
       { ...area, text: 'Which Food & Nutrition help?' },
       () => 'Food & Nutrition',
+      'en',
     ),
     'Which Food help?',
   );
