@@ -268,5 +268,13 @@
   "scheduled_delivery_test_rate_limited": "شما می‌توانید تا سقف {{max}} در ساعت تست ارسال کنید. لطفاً بعداً دوباره امتحان کنید.",
   "scheduled_delivery_test_empty": "این دایرکتوری هنوز هیچ منبعی ندارد، بنابراین چیزی برای ارسال وجود ندارد.",
   "image_unsupported_type": "لطفا یک تصویر PNG، JPEG یا SVG انتخاب کنید",
-  "edit_named": "ویرایش {{name}}"
+  "edit_named": "ویرایش {{name}}",
+  "saving": "در حال ذخیره...",
+  "sections_reordered": "ترتیب بخش‌ها تغییر کرد",
+  "unable_to_reorder_sources": "تغییر ترتیب منابع ممکن نشد",
+  "sources_reordered": "ترتیب منابع تغییر کرد",
+  "unable_to_delete_source": "حذف منبع ممکن نشد",
+  "source_deleted": "منبع حذف شد",
+  "auto_translate_paused_tenant_cap": "ترجمهٔ خودکار متوقف شده است. سازمان شما به حد مجاز رسیده است.",
+  "auto_translate_paused_user_quota": "ترجمهٔ خودکار متوقف شده است. شما به حد مجاز رسیده‌اید."
 }

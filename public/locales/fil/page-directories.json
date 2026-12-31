@@ -268,5 +268,13 @@
   "scheduled_delivery_test_rate_limited": "Maaari kang magpadala ng hanggang {{max}} na mga pagsusulit kada oras. Pakisubukang muli mamaya.",
   "scheduled_delivery_test_empty": "Wala pang mga mapagkukunan ang direktoryong ito, kaya wala pang maipapadala.",
   "image_unsupported_type": "Pumili ng larawang PNG, JPEG o SVG",
-  "edit_named": "I-edit {{name}}"
+  "edit_named": "I-edit {{name}}",
+  "saving": "Sine-save...",
+  "sections_reordered": "Naiayos ulit ang mga seksyon",
+  "unable_to_reorder_sources": "Hindi maiayos ulit ang mga source",
+  "sources_reordered": "Naiayos ulit ang mga source",
+  "unable_to_delete_source": "Hindi mabura ang source",
+  "source_deleted": "Nabura ang source",
+  "auto_translate_paused_tenant_cap": "Naka-pause ang awtomatikong pagsasalin. Naabot na ng iyong organisasyon ang limitasyon nito.",
+  "auto_translate_paused_user_quota": "Naka-pause ang awtomatikong pagsasalin. Naabot mo na ang iyong limitasyon."
 }

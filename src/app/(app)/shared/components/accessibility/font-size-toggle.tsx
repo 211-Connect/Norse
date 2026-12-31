@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslation } from 'react-i18next';
 import { ToggleGroup, ToggleGroupItem } from '@radix-ui/react-toggle-group';
 import { deleteCookie, setCookie } from 'cookies-next';
 import { useAtomValue, useSetAtom } from 'jotai';
@@ -11,6 +12,7 @@ import { cn } from '../../lib/utils';
 import { accessibilityAtom } from '../../store/accessibility';
 
 export const FontSizeToggle = ({ className }: { className?: string }) => {
+  const { t } = useTranslation('common');
   const accessibility = useAtomValue(accessibilityAtom);
   const setAccessibility = useSetAtom(accessibilityAtom);
 
@@ -45,7 +47,7 @@ export const FontSizeToggle = ({ className }: { className?: string }) => {
   return (
     <ToggleGroup
       type="single"
-      aria-label="Font size toggle"
+      aria-label={t('ui.font_size', 'Font size toggle')}
       className={cn(
         'text-foreground [&>*[data-state=on]]:bg-background-highlight flex flex-shrink-0 gap-1 rounded bg-white p-0.5 font-medium [&>*]:cursor-pointer [&>*]:rounded [&>*]:p-[7px]',
         className,
@@ -58,14 +60,14 @@ export const FontSizeToggle = ({ className }: { className?: string }) => {
       <ToggleGroupItem
         className={cn('text-xs', toggleItemClass)}
         value={appConfig.accessibility.fontSize.allowedValues[0]}
-        aria-label="Normal font size"
+        aria-label={t('ui.font_normal', 'Normal font size')}
       >
         A
       </ToggleGroupItem>
       <ToggleGroupItem
         className={cn('text-lg leading-4', toggleItemClass)}
         value={appConfig.accessibility.fontSize.allowedValues[1]}
-        aria-label="Larger font size"
+        aria-label={t('ui.font_larger', 'Larger font size')}
       >
         A
       </ToggleGroupItem>

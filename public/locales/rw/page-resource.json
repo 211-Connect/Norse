@@ -34,5 +34,8 @@
   "contacts": "Amakuru y'inyongera yo guhamagara",
   "quality_others": "Ibindi",
   "organization_alternate_name": "Izina rindi ry'ikigo",
-  "textphone": "Terefone yo mu bwoko bwa SMS"
+  "textphone": "Terefone yo mu bwoko bwa SMS",
+  "categories_for": "Bigenewe:",
+  "categories_show_more": "Erekana ibindi",
+  "categories_show_less": "Erekana bike"
 }

@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import i18next from 'i18next';
+import { initReactI18next } from 'react-i18next';
 import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import { test } from 'node:test';
@@ -27,9 +29,19 @@ registerHooks({
   },
 });
 
+const ENGLISH_COMMON = 'public/locales/en/common.json';
+
 const read = (file: string) => readFileSync(`src/app/(app)/${file}`, 'utf8');
 
 async function locationRow(searchLocation: string) {
+  await i18next.use(initReactI18next).init({
+    lng: 'en',
+    defaultNS: 'common',
+    interpolation: { escapeValue: false },
+    resources: {
+      en: { common: JSON.parse(readFileSync(ENGLISH_COMMON, 'utf8')) },
+    },
+  });
   const { LandingLocation } =
     await import('../src/app/(app)/features/search/components/landing-location');
   const store = createStore();

@@ -280,5 +280,13 @@
   "scheduled_delivery_test_rate_limited": "يمكنك إرسال ما يصل إلى {{max}} اختبارًا في الساعة. يرجى المحاولة مرة أخرى لاحقًا.",
   "scheduled_delivery_test_empty": "لا يحتوي هذا المجلد على أي موارد حتى الآن، لذلك لا يوجد شيء لإرساله.",
   "image_unsupported_type": "الرجاء اختيار صورة بصيغة PNG أو JPEG أو SVG",
-  "edit_named": "تعديل {{name}}"
+  "edit_named": "تعديل {{name}}",
+  "saving": "جارٍ الحفظ...",
+  "sections_reordered": "تمت إعادة ترتيب الأقسام",
+  "unable_to_reorder_sources": "تعذّرت إعادة ترتيب المصادر",
+  "sources_reordered": "تمت إعادة ترتيب المصادر",
+  "unable_to_delete_source": "تعذّر حذف المصدر",
+  "source_deleted": "تم حذف المصدر",
+  "auto_translate_paused_tenant_cap": "الترجمة التلقائية متوقفة مؤقتًا. وصلت مؤسستك إلى الحد المسموح.",
+  "auto_translate_paused_user_quota": "الترجمة التلقائية متوقفة مؤقتًا. وصلت إلى الحد المسموح لك."
 }

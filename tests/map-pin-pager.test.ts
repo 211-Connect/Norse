@@ -3,7 +3,6 @@ import test from 'node:test';
 
 import {
   pagerCardIds,
-  pagerLabel,
   stepPager,
 } from '../src/app/(app)/shared/components/map/maplibre/pin-pager';
 
@@ -25,9 +24,4 @@ test('the arrows wrap at both ends', () => {
   assert.equal(stepPager(0, 2, 1), 1);
   assert.equal(stepPager(1, 2, 1), 0);
   assert.equal(stepPager(0, 2, -1), 1);
-});
-
-test('the label counts from 1', () => {
-  assert.equal(pagerLabel(0, 2), 'Service 1 of 2 at this address');
-  assert.equal(pagerLabel(1, 2), 'Service 2 of 2 at this address');
 });

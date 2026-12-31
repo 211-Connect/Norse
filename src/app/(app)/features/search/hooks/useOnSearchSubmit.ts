@@ -46,7 +46,7 @@ export const useOnSearchSubmit = ({
   startTransition,
 }: Args) => {
   const appConfig = useAppConfig();
-  const { i18n } = useTranslation('common');
+  const { t, i18n } = useTranslation('common');
   const { search, setSearch } = useMainSearchLayoutContext();
   const requireUserLocation = useFlag('requireUserLocation');
   const navigateClassicSearch = useNavigateClassicSearch({
@@ -109,7 +109,7 @@ export const useOnSearchSubmit = ({
       if (routed.value === 'location_required') {
         setSearch((prev) => ({
           ...prev,
-          searchLocationValidationError: 'Address is required.',
+          searchLocationValidationError: t('ui.guide.address_required'),
         }));
         return;
       }

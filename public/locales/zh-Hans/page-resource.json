@@ -34,5 +34,8 @@
   "contacts": "其他联系方式",
   "quality_others": "其他的",
   "organization_alternate_name": "组织别名",
-  "textphone": "文字电话"
+  "textphone": "文字电话",
+  "categories_for": "适用于：",
+  "categories_show_more": "显示更多",
+  "categories_show_less": "收起"
 }

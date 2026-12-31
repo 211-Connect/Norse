@@ -7,7 +7,7 @@ import type { V2Question } from '../src/app/(app)/features/search/v2/v2-contract
 import {
   answeredNeedQuestionOf,
   dropNeedFromTrail,
-  needsNoMatchText,
+  noMatchedNeeds,
 } from '../src/app/(app)/features/search/v2/v2-contract';
 import { needLabelsOf } from '../src/app/(app)/features/search/v2/v2-results';
 
@@ -89,7 +89,7 @@ test('need labels also come from the question the person already answered', () =
 
 test('the no-match line names only needs with a label, never a raw code', () => {
   const labels = new Map([['N-FOD-01', 'Food']]);
-  assert.equal(needsNoMatchText(['N-FOD-01'], labels), 'for Food');
-  assert.equal(needsNoMatchText(['N-FOD-01', 'N-XX-99'], labels), 'for Food');
-  assert.equal(needsNoMatchText(['N-XX-99'], labels), 'for your answers');
+  assert.equal(noMatchedNeeds(['N-FOD-01'], labels, 'en'), 'Food');
+  assert.equal(noMatchedNeeds(['N-FOD-01', 'N-XX-99'], labels, 'en'), 'Food');
+  assert.equal(noMatchedNeeds(['N-XX-99'], labels, 'en'), '');
 });

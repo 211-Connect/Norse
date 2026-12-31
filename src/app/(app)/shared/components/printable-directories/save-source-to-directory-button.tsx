@@ -184,9 +184,6 @@ export function SaveSourceToDirectoryButton({
       ? 'printable_directories.save_query'
       : 'printable_directories.save_list';
 
-  const defaultSectionHeading =
-    kind === 'query' ? 'Saved searches' : 'Saved lists';
-
   const editedSource = directoryContext?.source ?? null;
   const contextSectionName = directoryContext
     ? getPrintableDirectoryLocalizedText(
@@ -235,7 +232,9 @@ export function SaveSourceToDirectoryButton({
     `${kindTranslationNamespace}.create_section_option`,
     {
       ns: 'common',
-      heading: defaultSectionHeading,
+      heading: t(`${kindTranslationNamespace}.default_heading`, {
+        ns: 'common',
+      }),
     },
   );
 
@@ -363,7 +362,7 @@ export function SaveSourceToDirectoryButton({
       if (!sectionId) {
         const createdSection = await createPrintableDirectorySection(
           selectedDirectory.id,
-          defaultSectionHeading,
+          { savedKind: kind === 'query' ? 'query' : 'list' },
           appConfig.tenantId,
         );
 

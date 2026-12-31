@@ -154,7 +154,11 @@ export function useNeedSuggestions({
     <>
       <p className="sr-only" role="status">
         {listOpen
-          ? `${flatOptions.filter((option) => !option.showMore).length} suggestions below the search box.`
+          ? t('ui.suggestion_count', {
+              count: flatOptions.filter((option) => !option.showMore).length,
+              defaultValue_one: '{{count}} suggestion below the search box.',
+              defaultValue_other: '{{count}} suggestions below the search box.',
+            })
           : ''}
       </p>
       {showsList && (

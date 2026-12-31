@@ -712,13 +712,14 @@ export function pickedNeedChips(
   });
 }
 
-export const needsNoMatchText = (
+export const noMatchedNeeds = (
   needs: readonly string[],
   labels: ReadonlyMap<string, string>,
-): string => {
-  const names = pickedNeedChips(needs, labels).map((chip) => chip.label);
-  return names.length > 0 ? `for ${names.join(' or ')}` : 'for your answers';
-};
+  language: string,
+): string =>
+  new Intl.ListFormat(language, { type: 'disjunction' }).format(
+    pickedNeedChips(needs, labels).map((chip) => chip.label),
+  );
 
 export const withoutNeed = (
   needs: readonly string[],

@@ -34,7 +34,7 @@ export function ToolbarFilterButton({
     <Button
       variant="outline"
       size={labelled ? 'sm' : 'icon'}
-      aria-label={labelled ? undefined : t('search.filter', 'Filter')}
+      aria-label={labelled ? undefined : t('common:search.filter', 'Filter')}
       data-testid="toolbar-filter"
       className={cn(
         'shrink-0',
@@ -50,7 +50,7 @@ export function ToolbarFilterButton({
       {labelled && (
         <span>
           {filterOnly
-            ? t('search.filter', 'Filter')
+            ? t('common:search.filter', 'Filter')
             : tSearch('sort_and_filter', 'Sort and filter')}
           {activeCount > 0 && ` (${activeCount})`}
         </span>

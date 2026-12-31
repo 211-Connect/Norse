@@ -12,7 +12,6 @@ import { Card, CardContent } from '@/app/(app)/shared/components/ui/card';
 import { Separator } from '@/app/(app)/shared/components/ui/separator';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import { useTopics } from '@/app/(app)/shared/hooks/use-topics';
-import { NEW_TAB_WARNING } from '@/app/(app)/shared/lib/constants';
 import { cn } from '@/app/(app)/shared/lib/utils';
 import { searchEntryAtom } from '@/app/(app)/shared/store/search';
 import { Topic } from '@/types/topics';
@@ -30,6 +29,7 @@ const Category = ({
   imageBorderRadius,
   topic: { name, image, subtopics, href, target },
 }: Props) => {
+  const { t } = useTranslation('common');
   const sizeOfIcon = iconSize === 'small' ? 40 : 64;
   const setSearchEntry = useSetAtom(searchEntryAtom);
 
@@ -79,7 +79,9 @@ const Category = ({
                     prefetch={false}
                     target={el.target}
                     aria-label={
-                      opensInNewTab ? `${el.name}${NEW_TAB_WARNING}` : undefined
+                      opensInNewTab
+                        ? `${el.name} ${t('ui.new_tab', '(opens in a new tab)')}`
+                        : undefined
                     }
                   >
                     <span className="min-w-0 break-words">{el.name}</span>
@@ -89,7 +91,9 @@ const Category = ({
                           className="size-4 shrink-0"
                           aria-hidden="true"
                         />
-                        <span className="sr-only">({NEW_TAB_WARNING})</span>
+                        <span className="sr-only">
+                          ({t('ui.new_tab', '(opens in a new tab)')})
+                        </span>
                       </>
                     ) : null}
                   </Link>

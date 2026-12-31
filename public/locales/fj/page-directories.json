@@ -268,5 +268,13 @@
   "scheduled_delivery_test_rate_limited": "E rawa ni o vakauta cake ki na {{max}} veivakatovolei ena dua na auwa. Yalovinaka tovolea tale e muri.",
   "scheduled_delivery_test_empty": "Na dairekita oqo e se bera ni dua na ivurevure, sa sega kina ni dua na ka me vakau.",
   "image_unsupported_type": "Yalovinaka digitaka e dua na iyaloyalo PNG, JPEG se SVG",
-  "edit_named": "Vakadodonutaka @@__PH_0_@@ {{name}}"
+  "edit_named": "Vakadodonutaka @@__PH_0_@@ {{name}}",
+  "saving": "Maroroi tiko...",
+  "sections_reordered": "Sa vakatubalaketaki tale na iwasewase",
+  "unable_to_reorder_sources": "Sega ni rawa ni vakarautaki tale na ivurevure",
+  "sources_reordered": "Sa vakarautaki tale na ivurevure",
+  "unable_to_delete_source": "Sega ni rawa ni bokoci na ivurevure",
+  "source_deleted": "Sa bokoci na ivurevure",
+  "auto_translate_paused_tenant_cap": "Sa kasura vakalailai na vakadewa vakataki koya. Sa yacova na nomudou isoqosoqo na kena iyalayala.",
+  "auto_translate_paused_user_quota": "Sa kasura vakalailai na vakadewa vakataki koya. O sa yacova na nomu iyalayala."
 }

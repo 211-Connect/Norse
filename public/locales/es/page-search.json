@@ -23,7 +23,8 @@
     "title": "No se han encontrado resultados que coincidan con su búsqueda",
     "subtitle": "A continuación, proporcionamos algunos resultados similares",
     "alt_subtitle": "Pruebe con una búsqueda o filtro diferente",
-    "need_help": "¿Necesitas ayuda? Tenemos gente a la espera."
+    "need_help": "¿Necesitas ayuda? Tenemos gente a la espera.",
+    "illustration": "Ilustración de una persona buscando"
   },
   "pinned": "Fijado",
   "filters": "Filtros",
@@ -41,7 +42,8 @@
       "distance": "Más cercanos primero",
       "name": "Alfabético por nombre del servicio",
       "organization": "Alfabético por nombre del proveedor"
-    }
+    },
+    "button": "Ordenar"
   },
   "name_unavailable": "Nombre no disponible",
   "share_body": "Ver {{count}} resultados de búsqueda para \"{{title}}\"",
@@ -95,5 +97,9 @@
   "need_tabs_all": "Todos los resultados",
   "need_tabs_best": "Mejores",
   "end_of_best": "Fin de Mejores: {{formatted}} servicios.",
-  "show_all_count": "Mostrar todos: {{formatted}}"
+  "show_all_count": "Mostrar todos: {{formatted}}",
+  "results_heading": "Resultados de la búsqueda",
+  "page_label_current": "Página {{page}}, página actual",
+  "page_go": "Ir a la página {{page}}",
+  "need_tabs_every_empty": "Ningún servicio cubre todas sus necesidades. Vea las otras pestañas."
 }

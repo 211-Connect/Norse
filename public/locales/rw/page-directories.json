@@ -268,5 +268,13 @@
   "scheduled_delivery_test_rate_limited": "Ushobora kohereza ibizamini bigera kuri {{max}} mu isaha imwe. Nyamuneka ongera ugerageze nyuma.",
   "scheduled_delivery_test_empty": "Iyi directory nta bikoresho irahari kugeza ubu, bityo nta kintu cyo kohereza.",
   "image_unsupported_type": "Hitamo ishusho ya PNG, JPEG cyangwa SVG",
-  "edit_named": "Hindura {{name}}"
+  "edit_named": "Hindura {{name}}",
+  "saving": "Turimo kubika...",
+  "sections_reordered": "Ibice byongeye gutondekwa",
+  "unable_to_reorder_sources": "Ntibishobotse kongera gutondeka inkomoko",
+  "sources_reordered": "Inkomoko zongeye gutondekwa",
+  "unable_to_delete_source": "Ntibishobotse gusiba inkomoko",
+  "source_deleted": "Inkomoko yasibwe",
+  "auto_translate_paused_tenant_cap": "Ubuhinduzi bwikora bwahagaze. Ikigo cyawe cyageze ku mupaka wacyo.",
+  "auto_translate_paused_user_quota": "Ubuhinduzi bwikora bwahagaze. Wageze ku mupaka wawe."
 }

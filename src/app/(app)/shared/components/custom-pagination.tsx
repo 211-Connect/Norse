@@ -73,9 +73,17 @@ function PageStepper({
           t('first_page', { defaultValue: 'Go to first page' }),
           DoubleArrowLeftIcon,
         )}
-      {arrow(activePage - 1, 'Go to previous page', ChevronLeftIcon)}
+      {arrow(
+        activePage - 1,
+        t('common:ui.previous_page', 'Go to previous page'),
+        ChevronLeftIcon,
+      )}
       {rangeLabel}
-      {arrow(activePage + 1, 'Go to next page', ChevronRightIcon)}
+      {arrow(
+        activePage + 1,
+        t('common:ui.next_page', 'Go to next page'),
+        ChevronRightIcon,
+      )}
     </nav>
   );
 }
@@ -251,8 +259,14 @@ export function CustomPagination({
                   prefetch={false}
                   aria-label={
                     val === activePage
-                      ? `Page ${val}, current page`
-                      : `Go to page ${val}`
+                      ? t('page_label_current', {
+                          defaultValue: 'Page {{page}}, current page',
+                          page: val,
+                        })
+                      : t('page_go', {
+                          defaultValue: 'Go to page {{page}}',
+                          page: val,
+                        })
                   }
                   onClick={onPageClick(Number(val))}
                   isActive={val === activePage}

@@ -18,6 +18,7 @@ import {
   useState,
 } from 'react';
 import { useSearchParams } from 'next/navigation';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 
 import { CARD_SURFACE } from '@/app/(app)/shared/components/ui/card';
@@ -149,6 +150,7 @@ export function OtherBox({
   onSubmit: (text: string) => void;
   placeholder: string;
 }) {
+  const { t } = useTranslation('common');
   const [text, setText] = useState('');
   const send = () => {
     if (!text.trim()) return;
@@ -176,7 +178,7 @@ export function OtherBox({
       <Button
         size="icon"
         type="button"
-        aria-label="Send your answer"
+        aria-label={t('ui.send_answer', 'Send your answer')}
         className="absolute top-2 right-2 size-8 rounded-lg after:absolute after:-inset-1.5 after:content-['']"
         onClick={send}
       >
@@ -353,15 +355,26 @@ export function PicksStatus({
   count: number;
   total: number;
 }) {
+  const { t } = useTranslation('common');
   return (
     <p className="sr-only" role="status">
-      {count > 0 ? `${count} picked, ${resultCount(total)}.` : ''}
+      {count > 0
+        ? t('ui.picked_summary', {
+            defaultValue: '{{picked}} picked, {{results}}.',
+            picked: count,
+            results: resultCount(t, total),
+          })
+        : ''}
     </p>
   );
 }
 
-export const resultCount = (count: number) =>
-  `${count} ${count === 1 ? 'result' : 'results'}`;
+export const resultCount = (t: TFunction, count: number) =>
+  t('ui.result_count', {
+    count,
+    defaultValue_one: '{{count}} result',
+    defaultValue_other: '{{count}} results',
+  });
 
 export function toCardQuestion(q: V2Question): Question & { values: string[] } {
   return {
@@ -758,7 +771,7 @@ export function SearchRefineQuestion({
   const style = QUESTION_STYLES[type];
 
   const submitOther = (text: string) => {
-    setNoted('Thank you. We added that to your search.');
+    setNoted(t('ui.guide.added_to_search'));
     clear();
     setFlagged((prev) => [...prev, text]);
     moveFocus.current = true;
@@ -940,7 +953,7 @@ export function SearchRefineQuestion({
         data-pinned={pin.pinned || undefined}
       >
         <section
-          aria-label="Refine your search"
+          aria-label={t('ui.refine_search', 'Refine your search')}
           aria-busy={isPending}
           className={cn(
             CARD_SURFACE,
@@ -1163,7 +1176,7 @@ export function SearchRefineQuestion({
               >
                 {sameLabels(picks, preselectedLabels(question))
                   ? t('v2_looks_good', 'Looks good')
-                  : 'Continue'}
+                  : t('ui.continue', 'Continue')}
               </Button>
             </div>
           )}

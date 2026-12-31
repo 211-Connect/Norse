@@ -97,7 +97,8 @@
     "v2_option_services_count_other": "{{count}} servicios ofrecen esto",
     "virtual": "Virtual",
     "query_too_long": "Su búsqueda es demasiado larga. Use 500 caracteres o menos.",
-    "query_at_limit": "Llegó al límite de 500 caracteres."
+    "query_at_limit": "Llegó al límite de 500 caracteres.",
+    "filter": "Filtrar"
   },
   "call_to_action": {
     "click_for_more": "Haga clic para ver más",
@@ -127,7 +128,12 @@
     "print": "Imprimir",
     "close": "Cerrar",
     "edit": "Editar",
-    "save": "Ahorrar"
+    "save": "Ahorrar",
+    "view_details_tooltip": "Ver todos los detalles de {{name}}",
+    "call_tooltip": "Llamar al {{number}}",
+    "website_tooltip": "Abrir {{site}}",
+    "directions_tooltip": "Cómo llegar a {{address}}",
+    "copy": "Copiar"
   },
   "list": {
     "private": "Privado",
@@ -357,14 +363,16 @@
       "choose_directory_section": "Elija un directorio y una sección para “{{favoriteListName}}”.",
       "create_section_option": "Crear sección “{{heading}}”",
       "success": "Lista guardada en el directorio imprimible",
-      "error": "No se pudo guardar la lista en el directorio."
+      "error": "No se pudo guardar la lista en el directorio.",
+      "default_heading": "Listas guardadas"
     },
     "save_query": {
       "dialog_title": "Guardar consulta en el directorio imprimible",
       "dialog_description": "Seleccione un directorio y una sección para esta consulta guardada.",
       "create_section_option": "Crear sección “{{heading}}”",
       "success": "Consulta guardada en el directorio imprimible",
-      "error": "No se pudo guardar la consulta en el directorio."
+      "error": "No se pudo guardar la consulta en el directorio.",
+      "default_heading": "Búsquedas guardadas"
     },
     "edit_source": {
       "trigger": "Actualizar búsqueda",
@@ -429,7 +437,12 @@
     "zoom_in": "Acercar",
     "zoom_out": "Alejar",
     "recenter": "Centrar mapa",
-    "loading_area": "Cargando el área…"
+    "loading_area": "Cargando el área…",
+    "pager_label": "Servicio {{index}} de {{total}} en esta dirección",
+    "loading_results": "Actualizando el mapa…",
+    "previousService": "Servicio anterior en esta dirección",
+    "nextService": "Siguiente servicio en esta dirección",
+    "close_details": "Cerrar los detalles de {{name}}"
   },
   "v2_hotline_help_911": "911: policía, bomberos o ambulancia, de inmediato.",
   "v2_hotline_help_988": "988: llame o envíe un texto si no se siente seguro o está en una crisis emocional.",
@@ -446,5 +459,75 @@
   "v2_more_answers": "+{{count}} respuestas más",
   "v2_view_list": "Lista",
   "v2_view_map": "Mapa",
-  "v2_show_results_as": "Mostrar resultados como"
+  "v2_show_results_as": "Mostrar resultados como",
+  "ui": {
+    "cancel": "Cancelar",
+    "near_place": "Cerca de {{place}}",
+    "change_location_from": "Cambiar ubicación: {{place}}",
+    "change": "Cambiar",
+    "add_location": "Agregue su ubicación",
+    "toggle_menu": "Abrir o cerrar el menú de navegación",
+    "for_more_help": "para obtener más ayuda.",
+    "loading_results": "Cargando resultados…",
+    "send_answer": "Enviar su respuesta",
+    "refine_search": "Precise su búsqueda",
+    "result_count_other": "{{count}} resultados",
+    "result_count_one": "{{count}} resultado",
+    "picked_summary": "Selección: {{picked}}, {{results}}.",
+    "guide": {
+      "region": "Preguntas sobre su búsqueda",
+      "title": "Buscar ayuda",
+      "intro": "Una pregunta a la vez. Puede ver sus resultados en cualquier paso.",
+      "need_first": "Primero, díganos con qué necesita ayuda.",
+      "back": "Volver a la búsqueda",
+      "where": "¿Dónde debemos buscar?",
+      "need_location": "Necesitamos su ubicación para mostrar los servicios que puede usar.",
+      "add_location": "Agregue su ubicación para continuar. Solo podemos mostrar servicios donde usted está.",
+      "your_search": "Su búsqueda:",
+      "found_so_far": "{{results}} hasta ahora.",
+      "added_to_search": "Gracias. Lo agregamos a su búsqueda.",
+      "address_required": "La dirección es obligatoria."
+    },
+    "search": "Buscar",
+    "change_location_now": "Cambiar ubicación, ahora {{place}}",
+    "font_size": "Cambiar el tamaño de la letra",
+    "font_normal": "Tamaño de letra normal",
+    "font_larger": "Tamaño de letra más grande",
+    "favorites_loaded": "Favoritos cargados",
+    "footer": "Pie de página",
+    "nav_primary": "Principal",
+    "nav_mobile": "Principal para móvil",
+    "skip_to_content": "Saltar al contenido",
+    "pagination": "Paginación",
+    "previous_page": "Ir a la página anterior",
+    "next_page": "Ir a la página siguiente",
+    "previous": "Anterior",
+    "next": "Siguiente",
+    "more_pages": "Más páginas",
+    "map_error": {
+      "title": "Mapa interactivo no disponible",
+      "webgl": "Su dispositivo o navegador no es compatible con la tecnología necesaria para mostrar mapas interactivos (WebGL).",
+      "because": "Esto puede deberse a que:",
+      "low_power": "Su dispositivo está en modo de bajo consumo",
+      "acceleration": "La aceleración por hardware está desactivada",
+      "webgl_off": "Su navegador tiene WebGL desactivado",
+      "trouble": "Tenemos problemas para cargar el mapa interactivo en este momento.",
+      "dont_worry": "¡No se preocupe!",
+      "list_below": "Todos los lugares y direcciones siguen visibles en la lista de resultados de abajo. Puede ver la dirección de cada recurso al hacer clic en él."
+    },
+    "fetching_location": "Obteniendo su ubicación...",
+    "fetched_location": "Obtuvimos su ubicación",
+    "new_tab": "(se abre en una pestaña nueva)",
+    "no_match_answers": "No se encontraron servicios para sus respuestas. Estos servicios coinciden con las palabras de su búsqueda.",
+    "no_match_needs": "No se encontraron servicios para {{needs}}. Estos servicios coinciden con las palabras de su búsqueda.",
+    "loading_questions": "Cargando preguntas",
+    "continue": "Continuar",
+    "home_heading": "Buscar por palabra clave o tema",
+    "hero_image": "Imagen principal",
+    "suggestion_count_other": "{{count}} sugerencias debajo del cuadro de búsqueda.",
+    "suggestion_count_one": "{{count}} sugerencia debajo del cuadro de búsqueda."
+  },
+  "v2_nothing_fits": "Díganos qué está buscando",
+  "v2_or_call": "O llame al",
+  "address": "Dirección"
 }

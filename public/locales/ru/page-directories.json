@@ -274,5 +274,13 @@
   "scheduled_delivery_test_rate_limited": "Вы можете отправлять до {{max}} тестов в час. Пожалуйста, попробуйте позже.",
   "scheduled_delivery_test_empty": "В этой директории пока нет ресурсов, поэтому отправлять нечего.",
   "image_unsupported_type": "Пожалуйста, выберите изображение в формате PNG, JPEG или SVG.",
-  "edit_named": "Редактировать {{name}}"
+  "edit_named": "Редактировать {{name}}",
+  "saving": "Сохраняем...",
+  "sections_reordered": "Порядок разделов изменён",
+  "unable_to_reorder_sources": "Не удалось изменить порядок источников",
+  "sources_reordered": "Порядок источников изменён",
+  "unable_to_delete_source": "Не удалось удалить источник",
+  "source_deleted": "Источник удалён",
+  "auto_translate_paused_tenant_cap": "Автоматический перевод приостановлен. Ваша организация достигла лимита.",
+  "auto_translate_paused_user_quota": "Автоматический перевод приостановлен. Вы достигли лимита."
 }

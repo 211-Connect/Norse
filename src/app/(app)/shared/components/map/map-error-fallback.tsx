@@ -11,6 +11,7 @@ export function MapErrorFallback({
   onRetry,
   retryLabel,
 }: MapErrorFallbackProps) {
+  const { t } = useTranslation('common');
   const isWebGLError = error.toLowerCase().includes('webgl');
 
   return (
@@ -34,38 +35,58 @@ export function MapErrorFallback({
         </div>
 
         <h3 className="mb-3 text-xl font-semibold text-gray-900">
-          Interactive Map Unavailable
+          {t('ui.map_error.title', 'Interactive Map Unavailable')}
         </h3>
 
         {isWebGLError ? (
           <>
             <p className="mb-4 text-sm leading-relaxed text-gray-600">
-              Your device or browser doesn&apos;t support the technology needed
-              to display interactive maps (WebGL).
+              {t(
+                'ui.map_error.webgl',
+                "Your device or browser doesn't support the technology needed to display interactive maps (WebGL).",
+              )}
             </p>
             <div className="mb-4 rounded-md bg-blue-50 p-4 text-left">
               <p className="mb-2 text-xs font-medium text-blue-900">
-                This might be because:
+                {t('ui.map_error.because', 'This might be because:')}
               </p>
               <ul className="space-y-1 text-xs text-blue-800">
                 <li className="flex items-start">
                   <span className="mr-2">•</span>
-                  <span>Your device is in Low Power Mode</span>
+                  <span>
+                    {t(
+                      'ui.map_error.low_power',
+                      'Your device is in Low Power Mode',
+                    )}
+                  </span>
                 </li>
                 <li className="flex items-start">
                   <span className="mr-2">•</span>
-                  <span>Hardware acceleration is disabled</span>
+                  <span>
+                    {t(
+                      'ui.map_error.acceleration',
+                      'Hardware acceleration is disabled',
+                    )}
+                  </span>
                 </li>
                 <li className="flex items-start">
                   <span className="mr-2">•</span>
-                  <span>Your browser has WebGL turned off</span>
+                  <span>
+                    {t(
+                      'ui.map_error.webgl_off',
+                      'Your browser has WebGL turned off',
+                    )}
+                  </span>
                 </li>
               </ul>
             </div>
           </>
         ) : (
           <p className="mb-4 text-sm leading-relaxed text-gray-600">
-            We&apos;re having trouble loading the interactive map right now.
+            {t(
+              'ui.map_error.trouble',
+              "We're having trouble loading the interactive map right now.",
+            )}
           </p>
         )}
 
@@ -96,12 +117,13 @@ export function MapErrorFallback({
             </svg>
             <div className="ml-3 text-left">
               <p className="text-sm font-medium text-green-900">
-                Don&apos;t worry!
+                {t('ui.map_error.dont_worry', "Don't worry!")}
               </p>
               <p className="mt-1 text-xs text-green-700">
-                All locations and addresses are still visible in the results
-                list below. You can view each resource&apos;s address details by
-                clicking on them.
+                {t(
+                  'ui.map_error.list_below',
+                  "All locations and addresses are still visible in the results list below. You can view each resource's address details by clicking on them.",
+                )}
               </p>
             </div>
           </div>
@@ -110,3 +132,4 @@ export function MapErrorFallback({
     </div>
   );
 }
+import { useTranslation } from 'react-i18next';

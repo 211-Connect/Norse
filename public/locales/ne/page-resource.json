@@ -34,5 +34,8 @@
   "contacts": "थप सम्पर्क जानकारी",
   "quality_others": "अन्य",
   "organization_alternate_name": "संस्थाको वैकल्पिक नाम",
-  "textphone": "टेक्स्टफोन"
+  "textphone": "टेक्स्टफोन",
+  "categories_for": "यसका लागि:",
+  "categories_show_more": "थप देखाउनुहोस्",
+  "categories_show_less": "कम देखाउनुहोस्"
 }

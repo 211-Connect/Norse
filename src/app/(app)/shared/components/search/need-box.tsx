@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslation } from 'react-i18next';
 import { ArrowUp, Loader2 } from 'lucide-react';
 import { ReactNode } from 'react';
 
@@ -43,6 +44,7 @@ export function NeedBox({
   listClassName?: string;
   onPick?: (option: AutocompleteOption) => void;
 }): ReactNode {
+  const { t } = useTranslation('common');
   const { comboboxProps, list } = useNeedSuggestions({
     inputId,
     value,
@@ -72,7 +74,7 @@ export function NeedBox({
         />
         <button
           type="submit"
-          aria-label="Search"
+          aria-label={t('ui.search', 'Search')}
           disabled={disabled}
           className={cn(
             "bg-primary text-primary-foreground absolute right-3 bottom-3 flex size-9 cursor-pointer items-center justify-center rounded-lg after:absolute after:-inset-1 after:content-[''] disabled:opacity-60",

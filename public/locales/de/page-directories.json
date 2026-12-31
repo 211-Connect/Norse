@@ -268,5 +268,13 @@
   "scheduled_delivery_test_rate_limited": "Sie können bis zu {{max}} Tests pro Stunde senden. Bitte versuchen Sie es später erneut.",
   "scheduled_delivery_test_empty": "Dieses Verzeichnis enthält noch keine Ressourcen, daher gibt es nichts zu senden.",
   "image_unsupported_type": "Bitte wählen Sie ein PNG-, JPEG- oder SVG-Bild.",
-  "edit_named": "Bearbeiten {{name}}"
+  "edit_named": "Bearbeiten {{name}}",
+  "saving": "Wird gespeichert...",
+  "sections_reordered": "Abschnitte neu angeordnet",
+  "unable_to_reorder_sources": "Quellen konnten nicht neu angeordnet werden",
+  "sources_reordered": "Quellen neu angeordnet",
+  "unable_to_delete_source": "Quelle konnte nicht gelöscht werden",
+  "source_deleted": "Quelle gelöscht",
+  "auto_translate_paused_tenant_cap": "Die automatische Übersetzung ist pausiert. Ihre Organisation hat ihr Limit erreicht.",
+  "auto_translate_paused_user_quota": "Die automatische Übersetzung ist pausiert. Sie haben Ihr Limit erreicht."
 }

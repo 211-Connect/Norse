@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslation } from 'react-i18next';
 import { useAtomValue } from 'jotai';
 import { MapPin } from 'lucide-react';
 import { useContext, useEffect, useRef, useState } from 'react';
@@ -40,6 +41,7 @@ export function LandingLocation({
   onEverywhere: () => void;
   onReplacing: (place: PlaceBeforeChange | null) => void;
 }) {
+  const { t } = useTranslation('common');
   const searchLocation = useAtomValue(searchLocationAtom);
   const searchCoordinates = useAtomValue(searchCoordinatesAtom);
   const searchRegion = useAtomValue(searchRegionAtom);
@@ -124,7 +126,7 @@ export function LandingLocation({
           data-skip-blur-pick
           onClick={cancelChange}
         >
-          Cancel
+          {t('ui.cancel', 'Cancel')}
         </button>
       </div>
     );
@@ -138,17 +140,26 @@ export function LandingLocation({
       <MapPin className="text-primary size-4 shrink-0" aria-hidden="true" />
       {label && (
         <span className="min-w-0 flex-1 truncate" title={label}>
-          Near {label}
+          {t('ui.near_place', { defaultValue: 'Near {{place}}', place: label })}
         </span>
       )}
       <button
         type="button"
         className={BUTTON}
-        aria-label={label ? `Change location: ${label}` : undefined}
+        aria-label={
+          label
+            ? t('ui.change_location_from', {
+                defaultValue: 'Change location: {{place}}',
+                place: label,
+              })
+            : undefined
+        }
         data-testid="landing-location-change"
         onClick={startChange}
       >
-        {label ? 'Change' : 'Add your location'}
+        {label
+          ? t('ui.change', 'Change')
+          : t('ui.add_location', 'Add your location')}
       </button>
     </div>
   );

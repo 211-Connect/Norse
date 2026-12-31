@@ -68,7 +68,7 @@ export function FavoriteListActions({
       )}
 
       {favoriteList.privacy === 'PUBLIC' && (
-        <TooltipIconButton label={t('call_to_action.share')}>
+        <TooltipIconButton label={t('common:call_to_action.share')}>
           <ShareButton
             variant="icon"
             title={favoriteList.name}

@@ -91,7 +91,7 @@ export function PhoneMapBar() {
         </button>
         <button
           type="button"
-          aria-label="Toggle navigation menu"
+          aria-label={t('ui.toggle_menu', 'Toggle navigation menu')}
           className="flex size-12 shrink-0 cursor-pointer items-center justify-center"
           data-testid="map-menu-button"
           onClick={() => openMenu(true)}

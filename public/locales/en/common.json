@@ -95,7 +95,8 @@
     "v2_option_services_count_other": "{{count}} services offer this",
     "virtual": "Virtual",
     "query_too_long": "Please shorten your search to 500 characters.",
-    "query_at_limit": "You reached the limit of 500 characters."
+    "query_at_limit": "You reached the limit of 500 characters.",
+    "filter": "Filter"
   },
   "call_to_action": {
     "click_for_more": "Click to show more",
@@ -125,7 +126,12 @@
     "print": "Print",
     "close": "Close",
     "edit": "Edit",
-    "save": "Save"
+    "save": "Save",
+    "view_details_tooltip": "See the full details of {{name}}",
+    "call_tooltip": "Call {{number}}",
+    "website_tooltip": "Open {{site}}",
+    "directions_tooltip": "Directions to {{address}}",
+    "copy": "Copy"
   },
   "list": {
     "private": "Private",
@@ -157,14 +163,16 @@
       "choose_directory_section": "Choose a directory and section for “{{favoriteListName}}”.",
       "create_section_option": "Create “{{heading}}” section",
       "success": "List saved to printable directory",
-      "error": "Unable to save list to directory"
+      "error": "Unable to save list to directory",
+      "default_heading": "Saved lists"
     },
     "save_query": {
       "dialog_title": "Save query to printable directory",
       "dialog_description": "Choose a directory and section for this saved query.",
       "create_section_option": "Create “{{heading}}” section",
       "success": "Query saved to printable directory",
-      "error": "Unable to save query to directory"
+      "error": "Unable to save query to directory",
+      "default_heading": "Saved searches"
     },
     "edit_source": {
       "trigger": "Update search",
@@ -383,7 +391,12 @@
     "zoom_in": "Zoom in",
     "zoom_out": "Zoom out",
     "recenter": "Recenter map",
-    "loading_area": "Loading area…"
+    "loading_area": "Loading area…",
+    "pager_label": "Service {{index}} of {{total}} at this address",
+    "loading_results": "Updating map…",
+    "previousService": "Previous service at this address",
+    "nextService": "Next service at this address",
+    "close_details": "Close details for {{name}}"
   },
   "v2_crisis_card_title": "Help is available right now",
   "v2_text_988": "Text 988",
@@ -443,5 +456,75 @@
   "v2_more_answers": "+{{count}} more answers",
   "v2_view_list": "List",
   "v2_view_map": "Map",
-  "v2_show_results_as": "Show results as"
+  "v2_show_results_as": "Show results as",
+  "ui": {
+    "cancel": "Cancel",
+    "near_place": "Near {{place}}",
+    "change_location_from": "Change location: {{place}}",
+    "change": "Change",
+    "add_location": "Add your location",
+    "toggle_menu": "Toggle navigation menu",
+    "for_more_help": "for more help.",
+    "loading_results": "Loading results…",
+    "send_answer": "Send your answer",
+    "refine_search": "Refine your search",
+    "result_count_one": "{{count}} result",
+    "result_count_other": "{{count}} results",
+    "picked_summary": "{{picked}} picked, {{results}}.",
+    "guide": {
+      "region": "Questions about your search",
+      "title": "Find help",
+      "intro": "One question at a time. You can see your results at any step.",
+      "need_first": "Tell us what you need help with first.",
+      "back": "Back to search",
+      "where": "Where should we look?",
+      "need_location": "We need your location to show services you can use.",
+      "add_location": "Add your location to continue. We can only show services where you are.",
+      "your_search": "Your search:",
+      "found_so_far": "{{results}} found so far.",
+      "added_to_search": "Thank you. We added that to your search.",
+      "address_required": "Address is required."
+    },
+    "search": "Search",
+    "change_location_now": "Change location, now {{place}}",
+    "font_size": "Font size toggle",
+    "font_normal": "Normal font size",
+    "font_larger": "Larger font size",
+    "favorites_loaded": "Favorites loaded",
+    "footer": "Footer",
+    "nav_primary": "Primary",
+    "nav_mobile": "Mobile primary",
+    "skip_to_content": "Skip to content",
+    "pagination": "Pagination",
+    "previous_page": "Go to previous page",
+    "next_page": "Go to next page",
+    "previous": "Previous",
+    "next": "Next",
+    "more_pages": "More pages",
+    "map_error": {
+      "title": "Interactive Map Unavailable",
+      "webgl": "Your device or browser doesn't support the technology needed to display interactive maps (WebGL).",
+      "because": "This might be because:",
+      "low_power": "Your device is in Low Power Mode",
+      "acceleration": "Hardware acceleration is disabled",
+      "webgl_off": "Your browser has WebGL turned off",
+      "trouble": "We're having trouble loading the interactive map right now.",
+      "dont_worry": "Don't worry!",
+      "list_below": "All locations and addresses are still visible in the results list below. You can view each resource's address details by clicking on them."
+    },
+    "fetching_location": "Fetching your location...",
+    "fetched_location": "Successfully fetched your location",
+    "new_tab": "(opens in a new tab)",
+    "no_match_answers": "No services found for your answers. These services match your search words.",
+    "no_match_needs": "No services found for {{needs}}. These services match your search words.",
+    "loading_questions": "Loading questions",
+    "continue": "Continue",
+    "home_heading": "Search by Keyword or Topic",
+    "hero_image": "Hero image",
+    "suggestion_count_one": "{{count}} suggestion below the search box.",
+    "suggestion_count_other": "{{count}} suggestions below the search box."
+  },
+  "v2_nothing_fits": "Tell us what you are looking for",
+  "v2_or_call": "Or call",
+  "address": "Address"
 }

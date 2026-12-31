@@ -147,7 +147,7 @@
   "share_dialog_description": "受信者に表示される形式を選択し、リンクをコピーしてください。",
   "copy_link_button": "リンクをコピー",
   "wizard_title": "新しい印刷可能なディレクトリ",
-  "wizard_step_label": "{{current}} の {{total}} のステップ {{current}}",
+  "wizard_step_label": "ステップ {{current}} / {{total}}",
   "wizard_step1_title": "一般情報",
   "wizard_step2_title": "データ",
   "wizard_step2_description": "最初のセクションに表示する項目を検索し、ディレクトリが対象とする地域を選択してください。後からセクションを追加したり、地域を変更したりすることも可能です。",
@@ -268,5 +268,13 @@
   "scheduled_delivery_test_rate_limited": "1時間に最大{{max}}件のテストを送信できます。しばらくしてからもう一度お試しください。",
   "scheduled_delivery_test_empty": "このディレクトリにはまだリソースがないので、送信するものはありません。",
   "image_unsupported_type": "PNG、JPEG、またはSVG画像を選択してください。",
-  "edit_named": "{{name}} を編集"
+  "edit_named": "{{name}} を編集",
+  "saving": "保存中...",
+  "sections_reordered": "セクションを並べ替えました",
+  "unable_to_reorder_sources": "情報源を並べ替えできません",
+  "sources_reordered": "情報源を並べ替えました",
+  "unable_to_delete_source": "情報源を削除できません",
+  "source_deleted": "情報源を削除しました",
+  "auto_translate_paused_tenant_cap": "自動翻訳は一時停止中です。所属団体が上限に達しました。",
+  "auto_translate_paused_user_quota": "自動翻訳は一時停止中です。上限に達しました。"
 }

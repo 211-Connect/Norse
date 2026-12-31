@@ -1,11 +1,11 @@
 'use client';
 
+import { useTranslation } from 'react-i18next';
 import { LogOut } from 'lucide-react';
 
 import { useAppConfig } from '../hooks/use-app-config';
 import { AnalyticsEvent, AnalyticsTools, trackEvent } from '../lib/analytics';
 import { trackBrowserEventNow } from '../lib/browser-events';
-import { NEW_TAB_WARNING } from '../lib/constants';
 import { Link } from './link';
 
 export const QUICK_EXIT_CLASSNAME =
@@ -18,6 +18,7 @@ export function SafeExitLink({
   className?: string;
   testId?: string;
 }) {
+  const { t } = useTranslation('common');
   const safeExit = useAppConfig().header.safeExit;
   if (!safeExit?.enabled) return null;
   const newTab = safeExit.target === '_blank';
@@ -31,14 +32,22 @@ export function SafeExitLink({
         // The page is left at once: sent now with sendBeacon, not after the queue's wait.
         trackBrowserEventNow({ event: 'safe_exit_click' });
       }}
-      aria-label={newTab ? `${safeExit.text}${NEW_TAB_WARNING}` : safeExit.text}
+      aria-label={
+        newTab
+          ? `${safeExit.text} ${t('ui.new_tab', '(opens in a new tab)')}`
+          : safeExit.text
+      }
       className={className}
       data-testid={testId}
       {...{ 'data-quick-exit': '' }}
     >
       {safeExit.text}
       <LogOut className="size-4" aria-hidden="true" />
-      {newTab && <span className="sr-only">{NEW_TAB_WARNING}</span>}
+      {newTab && (
+        <span className="sr-only">
+          {t('ui.new_tab', '(opens in a new tab)')}
+        </span>
+      )}
     </Link>
   );
 }

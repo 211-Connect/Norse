@@ -70,7 +70,7 @@ import {
   EMERGENCY_QUESTION_ID,
   emptyShowsCrisisLines,
   hotlinesOf,
-  needsNoMatchText,
+  noMatchedNeeds,
   orderCrisisResults,
   ALL_NEEDS_TAB,
   ALL_RESULTS_TAB,
@@ -450,8 +450,16 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
           className="bg-muted rounded-lg border p-3 text-sm"
           data-testid="needs-no-match"
         >
-          No services found {needsNoMatchText(needs, needLabels)}. These
-          services match your search words.
+          {noMatchedNeeds(needs, needLabels, i18n.language)
+            ? t('ui.no_match_needs', {
+                defaultValue:
+                  'No services found for {{needs}}. These services match your search words.',
+                needs: noMatchedNeeds(needs, needLabels, i18n.language),
+              })
+            : t(
+                'ui.no_match_answers',
+                'No services found for your answers. These services match your search words.',
+              )}
         </p>
       )}
       {showsTabs &&

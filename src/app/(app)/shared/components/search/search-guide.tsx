@@ -201,9 +201,14 @@ export function GuideShell({
           if (onEscape?.()) event.preventDefault();
         }}
       >
-        <DialogTitle className="sr-only">Find help</DialogTitle>
+        <DialogTitle className="sr-only">
+          {t('ui.guide.title', 'Find help')}
+        </DialogTitle>
         <DialogDescription className="sr-only">
-          One question at a time. You can see your results at any step.
+          {t(
+            'ui.guide.intro',
+            'One question at a time. You can see your results at any step.',
+          )}
         </DialogDescription>
         <div
           aria-hidden="true"
@@ -242,9 +247,10 @@ function PageShell({
   dataStep: string;
   onClose?: () => void;
 }) {
+  const { t } = useTranslation('common');
   return (
     <section
-      aria-label="Questions about your search"
+      aria-label={t('ui.guide.region', 'Questions about your search')}
       data-testid="landing-guide"
       data-step={dataStep}
       className="flex min-h-0 flex-1 flex-col gap-4"
@@ -299,6 +305,7 @@ export function SearchGuide({
   restoreFocusElement?: HTMLElement | null;
   setOpen: (open: boolean) => void;
 }) {
+  const { t } = useTranslation('common');
   const appConfig = useAppConfig();
   const searchCoordinates = useAtomValue(searchCoordinatesAtom);
   const userCoordinates = useAtomValue(userCoordinatesAtom);
@@ -353,7 +360,7 @@ export function SearchGuide({
         />
         {needError && (
           <p role="alert" className="text-red-700 font-semibold">
-            Tell us what you need help with first.
+            {t('ui.guide.need_first', 'Tell us what you need help with first.')}
           </p>
         )}
       </form>
@@ -644,10 +651,10 @@ export function SearchGuideFromUrl({
                 onClick={backToSearch}
               >
                 <ArrowLeft className="size-4" aria-hidden="true" />
-                Back to search
+                {t('ui.guide.back', 'Back to search')}
               </Button>
               <p className="text-muted-foreground text-sm">
-                Your search:{' '}
+                {t('ui.guide.your_search', 'Your search:')}{' '}
                 <span className="text-foreground font-medium">
                   &ldquo;{query}&rdquo;
                 </span>
@@ -720,12 +727,17 @@ export function SearchGuideFromUrl({
                         tabIndex={-1}
                         className="text-2xl font-semibold outline-none"
                       >
-                        Where should we look?
+                        {t('ui.guide.where', 'Where should we look?')}
                       </h2>
                     </div>
                   </div>
                   {requireLocation && (
-                    <p>We need your location to show services you can use.</p>
+                    <p>
+                      {t(
+                        'ui.guide.need_location',
+                        'We need your location to show services you can use.',
+                      )}
+                    </p>
                   )}
                   <LocationSearchBar
                     inputId={LOCATION_INPUT_ID}
@@ -743,8 +755,10 @@ export function SearchGuideFromUrl({
                       role="alert"
                       className="border-red-700 text-red-700 rounded-lg border bg-red-50 p-3 font-semibold"
                     >
-                      Add your location to continue. We can only show services
-                      where you are.
+                      {t(
+                        'ui.guide.add_location',
+                        'Add your location to continue. We can only show services where you are.',
+                      )}
                     </p>
                   )}
                 </div>
@@ -838,7 +852,10 @@ export function SearchGuideFromUrl({
             role="status"
             data-testid="guide-results-count"
           >
-            {resultCount(totalOf(data))} found so far.
+            {t('ui.guide.found_so_far', {
+              defaultValue: '{{results}} found so far.',
+              results: resultCount(t, totalOf(data)),
+            })}
           </p>
         )}
       </GuideRegion>
@@ -860,7 +877,9 @@ export function SearchGuideFromUrl({
               data-testid="guide-continue"
               onClick={() => answerQuestion(picks)}
             >
-              {confirmsPreticks ? t('v2_looks_good', 'Looks good') : 'Continue'}
+              {confirmsPreticks
+                ? t('v2_looks_good', 'Looks good')
+                : t('ui.continue', 'Continue')}
             </Button>
           )}
           {onPage && canSkip && picks.length === 0 && (

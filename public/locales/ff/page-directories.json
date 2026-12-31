@@ -268,5 +268,13 @@
   "scheduled_delivery_test_rate_limited": "Aɗa waawi neldude haa {{max}} jarribooji e waktu gooto. Tiiɗno, ƴeewto kadi caggal.",
   "scheduled_delivery_test_empty": "Ooɗoo regginorde alaa tawo kaɓirɗe, ɗum noon alaa ko neldata.",
   "image_unsupported_type": "Suɓo natal PNG, JPEG walla SVG",
-  "edit_named": "Waylu @@__PH_0_@@ {{name}}"
+  "edit_named": "Waylu @@__PH_0_@@ {{name}}",
+  "saving": "Nana danndee...",
+  "sections_reordered": "Geɗe yuɓɓintinaama",
+  "unable_to_reorder_sources": "Waawaaka yuɓɓintinde iwdiiji",
+  "sources_reordered": "Iwdiiji yuɓɓintinaama",
+  "unable_to_delete_source": "Waawaaka momtude iwdi",
+  "source_deleted": "Iwdi momtaama",
+  "auto_translate_paused_tenant_cap": "Firo jaajol ina dartinaa. Fedde maa yottiima keerol mum.",
+  "auto_translate_paused_user_quota": "Firo jaajol ina dartinaa. A yottiima keerol maa."
 }

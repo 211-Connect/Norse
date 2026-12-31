@@ -268,5 +268,13 @@
   "scheduled_delivery_test_rate_limited": "Waxaad saacaddii diri kartaa ilaa imtixaano {{max}}. Fadlan isku day mar kale.",
   "scheduled_delivery_test_empty": "Buuggan wali ma haysto agab, sidaa darteed ma jiraan wax la diro.",
   "image_unsupported_type": "Fadlan dooro sawir PNG, JPEG ama SVG ah",
-  "edit_named": "Wax ka beddel {{name}}"
+  "edit_named": "Wax ka beddel {{name}}",
+  "saving": "Waa la keydinayaa...",
+  "sections_reordered": "Qaybaha dib ayaa loo habeeyay",
+  "unable_to_reorder_sources": "Ilaha dib looma habayn karin",
+  "sources_reordered": "Ilaha dib ayaa loo habeeyay",
+  "unable_to_delete_source": "Isha lama tirtiri karin",
+  "source_deleted": "Isha waa la tirtiray",
+  "auto_translate_paused_tenant_cap": "Turjumaadda tooska ah waa la hakiyay. Ururkaagu wuxuu gaaray xadkiisii.",
+  "auto_translate_paused_user_quota": "Turjumaadda tooska ah waa la hakiyay. Waxaad gaartay xadkaagii."
 }

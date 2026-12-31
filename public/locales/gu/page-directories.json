@@ -268,5 +268,13 @@
   "scheduled_delivery_test_rate_limited": "તમે એક કલાકમાં {{max}} સુધીના પરીક્ષણો મોકલી શકો છો. કૃપા કરીને પછીથી ફરી પ્રયાસ કરો.",
   "scheduled_delivery_test_empty": "આ ડિરેક્ટરીમાં હજુ સુધી કોઈ સંસાધનો નથી, તેથી મોકલવા માટે કંઈ નથી.",
   "image_unsupported_type": "કૃપા કરીને PNG, JPEG અથવા SVG છબી પસંદ કરો.",
-  "edit_named": "{{name}} સંપાદિત કરો"
+  "edit_named": "{{name}} સંપાદિત કરો",
+  "saving": "સાચવી રહ્યાં છીએ...",
+  "sections_reordered": "વિભાગોનો ક્રમ બદલાયો",
+  "unable_to_reorder_sources": "સ્રોતોનો ક્રમ બદલી શકાયો નહીં",
+  "sources_reordered": "સ્રોતોનો ક્રમ બદલાયો",
+  "unable_to_delete_source": "સ્રોત કાઢી શકાયો નહીં",
+  "source_deleted": "સ્રોત કાઢી નાખ્યો",
+  "auto_translate_paused_tenant_cap": "સ્વચાલિત અનુવાદ અટકાવેલો છે. તમારી સંસ્થા તેની મર્યાદા પર પહોંચી ગઈ છે.",
+  "auto_translate_paused_user_quota": "સ્વચાલિત અનુવાદ અટકાવેલો છે. તમે તમારી મર્યાદા પર પહોંચી ગયા છો."
 }

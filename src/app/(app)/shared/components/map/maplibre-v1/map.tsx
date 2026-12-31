@@ -990,7 +990,10 @@ export function Map({
                 <div className="relative">
                   <button
                     type="button"
-                    aria-label={`Close details for ${activePopup.label}`}
+                    aria-label={t('map.close_details', {
+                      defaultValue: 'Close details for {{name}}',
+                      name: activePopup.label,
+                    })}
                     className="text-muted-foreground ring-offset-background hover:bg-accent hover:text-accent-foreground focus-visible:ring-ring absolute top-1.5 right-1.5 z-10 flex size-7 items-center justify-center rounded-md transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                     onClick={activePopup.closePopup}
                   >

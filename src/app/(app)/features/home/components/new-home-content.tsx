@@ -198,7 +198,7 @@ export function NewHomeContent() {
               className="h-full w-full object-cover"
               fill
               src={appConfig.newLayout.heroUrl}
-              alt="Hero image"
+              alt={t('common:ui.hero_image', 'Hero image')}
             />
           </div>
         )}

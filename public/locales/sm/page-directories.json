@@ -268,5 +268,13 @@
   "scheduled_delivery_test_rate_limited": "E mafai ona e auina atu ni suega e oo atu i le {{max}} i le itula. Faamolemole toe taumafai mulimuli ane.",
   "scheduled_delivery_test_empty": "E leai ni punaoa o lenei fa'asinomaga, o lea e leai se mea e lafo.",
   "image_unsupported_type": "Fa'amolemole filifili se ata PNG, JPEG po'o le SVG",
-  "edit_named": "Fa'asa'o {{name}}"
+  "edit_named": "Fa'asa'o {{name}}",
+  "saving": "O lo'o fa'asaoina...",
+  "sections_reordered": "Ua toe fa'asologa vaega",
+  "unable_to_reorder_sources": "E le mafai ona toe fa'asologa puna'oa",
+  "sources_reordered": "Ua toe fa'asologa puna'oa",
+  "unable_to_delete_source": "E le mafai ona tape le puna'oa",
+  "source_deleted": "Ua tape le puna'oa",
+  "auto_translate_paused_tenant_cap": "Ua taofia mo sina taimi le fa'aliliuga otometi. Ua o'o lau fa'alapotopotoga i lona tapula'a.",
+  "auto_translate_paused_user_quota": "Ua taofia mo sina taimi le fa'aliliuga otometi. Ua e o'o i lou tapula'a."
 }

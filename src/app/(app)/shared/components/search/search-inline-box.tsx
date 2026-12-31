@@ -453,14 +453,19 @@ export function SearchInlineBox({
       ref={ref}
       type="button"
       aria-label={
-        shownPlace ? `Change location, now ${shownPlace}` : 'Add your location'
+        shownPlace
+          ? t('ui.change_location_now', {
+              defaultValue: 'Change location, now {{place}}',
+              place: shownPlace,
+            })
+          : t('ui.add_location', 'Add your location')
       }
       className="text-primary relative max-w-full min-w-0 cursor-pointer text-left font-medium underline after:absolute after:inset-x-0 after:-inset-y-3 after:content-['']"
       title={shownPlace || undefined}
       onClick={() => openLocation(fromColumn)}
     >
       <span className="block truncate">
-        {shownPlace || 'Add your location'}
+        {shownPlace || t('ui.add_location', 'Add your location')}
       </span>
     </button>
   );
@@ -475,8 +480,10 @@ export function SearchInlineBox({
     <>
       {locationError && (
         <p role="alert" className="text-red-700 text-sm font-semibold">
-          Add your location to continue. We can only show services where you
-          are.
+          {t(
+            'ui.guide.add_location',
+            'Add your location to continue. We can only show services where you are.',
+          )}
         </p>
       )}
       {unknownPlaceError && unknownPlace && (
@@ -618,7 +625,7 @@ export function SearchInlineBox({
               />
               <button
                 type="submit"
-                aria-label="Search"
+                aria-label={t('ui.search', 'Search')}
                 data-testid="results-search-submit"
                 disabled={isBusy || isPending}
                 data-dismiss-keep
