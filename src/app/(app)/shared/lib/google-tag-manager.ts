@@ -9,66 +9,39 @@ import {
   USER_PREF_COUNTRY,
   USER_PREF_DISTRICT,
   USER_PREF_PLACE,
-  USER_PREF_POSTCODE,
   USER_PREF_REGION,
 } from './constants';
 
-export interface ReferralEventProps {
-  event: string;
-}
+const TAG_MANAGER_FIELDS = [
+  'query',
+  'query_label',
+  'query_type',
+  'results',
+  'taxonomy',
+  'title',
+  'id',
+  'page',
+  'country',
+  'district',
+  'place',
+  'region',
+  'city',
+  'zip',
+  'session_id',
+  'query_value',
+  'results_count',
+  'timestamp',
+] as const;
 
-export interface SearchEvent {
-  event: string;
-  query?: string | string[] | null;
-  query_label?: string | string[] | null;
-  query_language?: string | null;
-  location?: string | null;
-  results?: number | null;
-  country?: string | null;
-  district?: string | null;
-  place?: string | null;
-  postcode?: string | null;
-  region?: string | null;
-  /** Area search region id, e.g. `county:53033`. `region` is the cookie's state name. */
-  region_id?: string | null;
-  /** Miles searched: around the point, or past the area (0: "Area only"/"Any"). */
-  search_radius?: number | null;
-}
+type TagManagerEvent = { event: string } & Partial<
+  Record<(typeof TAG_MANAGER_FIELDS)[number], unknown>
+>;
+
+const SENT_KEYS = new Set<string>(['event', ...TAG_MANAGER_FIELDS]);
 
 export interface SearchLocationContext {
   place?: string | null;
   postcode?: string | null;
-  /** Area search region id; null for a radius search. */
-  regionId?: string | null;
-  /** Miles searched: around the point, or past the area (0: "Area only"/"Any"). */
-  radius?: number | null;
-}
-
-interface NorseSearchEvent {
-  event: 'norse_search';
-  session_id: string | null;
-  query_label: string | null;
-  query_value: string | null;
-  query_type: string | null;
-  results_count: number | null;
-  zip: string | null;
-  city: string | null;
-  region_id: string | null;
-  search_radius: number | null;
-  timestamp: string;
-}
-
-export interface PageViewEvent {
-  event: string;
-  page: string;
-}
-
-export interface NoResultEvent {
-  event: string;
-  query: string;
-  query_label: string;
-  query_language: string;
-  location: string;
 }
 
 const isDevelopment = process.env.NODE_ENV === 'development';
@@ -92,7 +65,7 @@ const buildNorseSearchEvent = (
   total: number | undefined,
   sessionId: string,
   locationContext?: SearchLocationContext | null,
-): NorseSearchEvent => {
+): TagManagerEvent => {
   const queryValue = normalizeStringValue(query?.query);
   const queryLabel = normalizeStringValue(query?.query_label) ?? queryValue;
   const queryType = normalizeStringValue(query?.query_type);
@@ -106,8 +79,6 @@ const buildNorseSearchEvent = (
     results_count: typeof total === 'number' ? total : null,
     zip: normalizeStringValue(locationContext?.postcode),
     city: normalizeStringValue(locationContext?.place),
-    region_id: normalizeStringValue(locationContext?.regionId),
-    search_radius: locationContext?.radius ?? null,
     timestamp: new Date().toISOString(),
   };
 };
@@ -144,7 +115,7 @@ export const createPageViewEvent = (e: any, sessionId: string) => {
       page: e.url,
     };
 
-    createEvent<PageViewEvent>(newEvent);
+    createEvent(newEvent);
     setSessionStorage(`pageview-${e.url}`, newEvent, sessionId);
   }
 };
@@ -176,7 +147,7 @@ export const createReferralEvent = (
       title: resource.name,
     };
 
-    createEvent<ReferralEventProps>(newEvent);
+    createEvent(newEvent);
     setSessionStorage(`referral.${resourceId}`, newEvent, sessionId);
   }
 
@@ -199,7 +170,7 @@ export const createReferralEvent = (
       title: resource.name,
     };
 
-    createEvent<ReferralEventProps>(newEvent);
+    createEvent(newEvent);
     setSessionStorage(`${referralType}.${resourceId}`, newEvent, sessionId);
   }
 };
@@ -225,10 +196,7 @@ export const createResultsEvent = (
         country: cookies[USER_PREF_COUNTRY] ?? null,
         district: cookies[USER_PREF_DISTRICT] ?? null,
         place: cookies[USER_PREF_PLACE] ?? null,
-        postcode: cookies[USER_PREF_POSTCODE] ?? null,
         region: cookies[USER_PREF_REGION] ?? null,
-        region_id: locationContext?.regionId ?? null,
-        search_radius: locationContext?.radius ?? null,
       };
       const searchEvent = buildNorseSearchEvent(
         query,
@@ -236,8 +204,8 @@ export const createResultsEvent = (
         sessionId,
         locationContext,
       );
-      createEvent<SearchEvent>(newEvent);
-      createEvent<NorseSearchEvent>(searchEvent);
+      createEvent(newEvent);
+      createEvent(searchEvent);
       setSessionStorage(`search.${query.query}`, newEvent, sessionId);
 
       const taxonomies = (query?.query as string)?.split(',') ?? [];
@@ -255,7 +223,7 @@ export const createResultsEvent = (
             results: e.total,
           };
 
-          createEvent<SearchEvent>(newEvent);
+          createEvent(newEvent);
           setSessionStorage(`taxonomy.${taxonomy}`, newEvent, sessionId);
         }
       }
@@ -276,10 +244,7 @@ export const createResultsEvent = (
         country: cookies[USER_PREF_COUNTRY] ?? null,
         district: cookies[USER_PREF_DISTRICT] ?? null,
         place: cookies[USER_PREF_PLACE] ?? null,
-        postcode: cookies[USER_PREF_POSTCODE] ?? null,
         region: cookies[USER_PREF_REGION] ?? null,
-        region_id: locationContext?.regionId ?? null,
-        search_radius: locationContext?.radius ?? null,
       };
       const searchEvent = buildNorseSearchEvent(
         query,
@@ -287,8 +252,8 @@ export const createResultsEvent = (
         sessionId,
         locationContext,
       );
-      createEvent<SearchEvent>(newEvent);
-      createEvent<NorseSearchEvent>(searchEvent);
+      createEvent(newEvent);
+      createEvent(searchEvent);
 
       setSessionStorage(`search.${query.query}`, newEvent, sessionId);
     }
@@ -304,23 +269,22 @@ export const createCrisisResultsEvent = (query: string, total: number) => {
     event: 'search',
     query,
     results: total,
-    emergency: 'true',
     session_id: null,
     country: null,
     district: null,
     place: null,
-    postcode: null,
     region: null,
-    region_id: null,
     zip: null,
     city: null,
-    location: null,
-    coords: null,
   });
 };
 
-export function createEvent<T>(event: T) {
+export function createEvent(event: TagManagerEvent) {
   if (typeof window !== 'undefined' && window.dataLayer) {
-    window.dataLayer.push(event);
+    window.dataLayer.push(
+      Object.fromEntries(
+        Object.entries(event).filter(([key]) => SENT_KEYS.has(key)),
+      ),
+    );
   }
 }

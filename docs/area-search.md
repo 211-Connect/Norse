@@ -202,10 +202,11 @@ geocoding. This keeps a state search from being counted in the "Searches by
 county" and "Searches by zip code" widgets under whichever county holds its
 centre.
 
-GTM (`google-tag-manager.ts`): `search` and `norse_search` carry `region_id`
-and `search_radius` (a number, as `searchRadius`).
-`search` also keeps `region`, which is the `user-pref-region` cookie (Mapbox
-state name), not the region id.
+GTM (`google-tag-manager.ts`): only the fields in `TAG_MANAGER_FIELDS` reach the
+data layer. `region_id` and `search_radius` are not in that list. `search` keeps
+`region`, which is the `user-pref-region` cookie (Mapbox state name), not the
+region id. The click events that `analytics.ts` pushes for Matomo are not
+filtered.
 
 Norse-API CSV export reverse-geocodes historical rows when city/ZIP/county
 metadata is missing. It does not apply the area scoping described above, so
