@@ -382,6 +382,7 @@ export function SearchInlineBox({
     setCleared(false);
     navigate({
       allowEmpty: !query,
+      placeOnly: !typed,
       locationPayload: buildSearchLocationPayload(
         searchCoordinates,
         userCoordinates,
