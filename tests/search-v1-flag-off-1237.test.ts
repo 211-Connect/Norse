@@ -8,14 +8,14 @@ import { LocalizedLink } from '../src/app/(app)/shared/components/LocalizedLink'
 
 type El = { type: unknown; props: Record<string, unknown> };
 
-test('no-results call link, v2 off: LocalizedLink with the raw number', () => {
+test('no-results call link, v2 off: LocalizedLink with a dialable number', () => {
   const el = NoResultsCall({
     number: '(206) 555-0100 x5',
     v2: false,
     children: 'x',
   }) as unknown as El;
   assert.equal(el.type, LocalizedLink);
-  assert.equal(el.props.href, 'tel:(206) 555-0100 x5');
+  assert.equal(el.props.href, 'tel:+12065550100,5');
 });
 
 test('no-results call link, v2 on: the dial link', () => {
