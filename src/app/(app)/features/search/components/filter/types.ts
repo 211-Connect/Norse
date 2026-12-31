@@ -25,6 +25,7 @@ export type FilterOptionRowProps = {
   /** v1: the whole row is the click target, with a hover and a checked tint. */
   fullRow?: boolean;
   onToggle: (checked: boolean) => void;
+  loading?: boolean;
   checkboxRef?: (element: HTMLButtonElement | null) => void;
 };
 
@@ -41,4 +42,6 @@ export type FilterGroupProps = {
   customValueOrder?: string[];
   collapsible?: boolean;
   fullRows?: boolean;
+  loading?: boolean;
+  readableValue?: string;
 };

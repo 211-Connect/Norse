@@ -7,6 +7,7 @@ import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 
 import {
   filterView,
+  isRequestPending,
   type RequestedFilters,
   requestStillOpen,
 } from './filter-request';
@@ -64,6 +65,7 @@ export function useFilterActions() {
 
   return {
     isPending,
+    isRequestPending: isRequestPending(open, urlFilters),
     activeFilters,
     optionsLocked,
     applyFilters,

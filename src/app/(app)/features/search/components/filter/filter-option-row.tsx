@@ -16,6 +16,7 @@ export function FilterOptionRow({
   disabled,
   fullRow = false,
   onToggle,
+  loading = false,
   checkboxRef,
 }: FilterOptionRowProps) {
   const { t } = useTranslation();
@@ -31,6 +32,10 @@ export function FilterOptionRow({
       </span>
     </span>
   );
+
+  const placeholder =
+    loading &&
+    'bg-primary/10 animate-pulse rounded-md text-transparent motion-reduce:animate-none';
 
   if (fullRow) {
     return (
@@ -70,9 +75,14 @@ export function FilterOptionRow({
           checked={checked}
           onCheckedChange={(nextChecked) => onToggle(!!nextChecked)}
         />
-        {bucket.display}
+        <span className={cn(placeholder)} data-loading={loading || undefined}>
+          {bucket.display}
+        </span>
       </label>
-      <Badge className="bg-[rgba(0,0,0,0.03)]" variant="outline">
+      <Badge
+        className={cn('bg-[rgba(0,0,0,0.03)]', placeholder)}
+        variant="outline"
+      >
         {count}
       </Badge>
     </div>

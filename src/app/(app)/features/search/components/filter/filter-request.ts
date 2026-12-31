@@ -7,6 +7,16 @@ export const requestStillOpen = (
   urlKey: string,
 ): RequestedFilters | null => (requested?.onUrl === urlKey ? requested : null);
 
+const ticked = (filters: ActiveFilters) =>
+  JSON.stringify(
+    Object.entries(filters).filter(([, values]) => values?.length > 0),
+  );
+
+export const isRequestPending = (
+  open: RequestedFilters | null,
+  urlFilters: ActiveFilters,
+) => open !== null && ticked(open.filters) !== ticked(urlFilters);
+
 /** v2 shows a click before the URL has it; v1 waits and locks the options. */
 export const filterView = ({
   v2,
