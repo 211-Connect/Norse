@@ -553,12 +553,22 @@ function useQuestionPin(
   return { holderRef, pinned, height, style, toggle, onWheel };
 }
 
-function keepFirstAnswerWhole(group: HTMLElement, first?: HTMLElement) {
+const SCROLL_WIDTH_ROUNDING_PX = 1;
+
+const widthOf = (node: HTMLElement) => node.getBoundingClientRect().width;
+
+function naturalWidth(answer: HTMLElement) {
+  const name = answer.querySelector<HTMLElement>('[data-answer-name]');
+  const hidden = name ? name.scrollWidth - name.clientWidth : 0;
+  return widthOf(answer) + hidden + SCROLL_WIDTH_ROUNDING_PX;
+}
+
+function makeRoomForFirstAnswer(group: HTMLElement, first?: HTMLElement) {
   const row = group.parentElement!;
-  const besideAnswers = row.offsetWidth - group.offsetWidth;
-  row.parentElement!.style.minWidth =
+  const besideAnswers = widthOf(row) - widthOf(group);
+  row.parentElement!.style.flexBasis =
     group.dataset.line && first
-      ? `min(${first.offsetWidth + besideAnswers}px, 75%)`
+      ? `${Math.ceil(naturalWidth(first) + besideAnswers)}px`
       : '';
 }
 
@@ -578,7 +588,7 @@ function useClippedInert() {
         if (item.inert && item.dataset.testid === 'option-card') clipped += 1;
       }
       setClippedCount(clipped);
-      keepFirstAnswerWhole(group, items[0]);
+      makeRoomForFirstAnswer(group, items[0]);
     };
     mark();
     const observer = new ResizeObserver(mark);
@@ -988,7 +998,7 @@ export function SearchRefineQuestion({
               'flex items-start gap-1',
               !closed && 'relative',
               strip && 'mr-auto max-md:w-full',
-              line && 'items-center',
+              line && 'shrink-[9999] items-center',
             )}
           >
             {canGoBack && (
@@ -1020,7 +1030,12 @@ export function SearchRefineQuestion({
                 data-testid="refine-toggle"
                 onClick={expandable ? toggleExpanded : pin.toggle}
               >
-                <span className="flex min-w-0 flex-col items-start">
+                <span
+                  className={cn(
+                    'flex min-w-0 flex-col items-start',
+                    line && 'min-w-[6.5rem]',
+                  )}
+                >
                   <span
                     className={cn(
                       'font-semibold',
@@ -1037,7 +1052,7 @@ export function SearchRefineQuestion({
                       aria-hidden="true"
                       className={cn(
                         'text-muted-foreground text-[0.6875rem] font-normal',
-                        line && 'leading-[0.875rem]',
+                        line && 'leading-[0.875rem] whitespace-nowrap',
                       )}
                       data-testid="refine-expand"
                     >
@@ -1084,7 +1099,10 @@ export function SearchRefineQuestion({
                 {rowAnswers.map((option) => {
                   const on = picks.includes(option.label);
                   return (
-                    <OptionCard key={option.label} className={style.button}>
+                    <OptionCard
+                      key={option.label}
+                      className={cn(style.button, line && 'max-w-full')}
+                    >
                       <button
                         type="button"
                         disabled={isPending}
@@ -1105,10 +1123,14 @@ export function SearchRefineQuestion({
                         {(on || (question.multi && !closedForm)) && (
                           <PickMark on={on} />
                         )}
-                        <span className="flex min-w-0 flex-1 flex-col justify-center">
-                          {line
-                            ? shortOptionName(option, i18n.language)
-                            : answerName(option, i18n.language)}
+                        <span className="flex max-w-full min-w-0 flex-1 flex-col justify-center">
+                          {line ? (
+                            <span className="truncate" data-answer-name>
+                              {shortOptionName(option, i18n.language)}
+                            </span>
+                          ) : (
+                            answerName(option, i18n.language)
+                          )}
                         </span>
                       </button>
                     </OptionCard>
