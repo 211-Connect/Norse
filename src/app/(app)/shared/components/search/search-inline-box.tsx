@@ -87,10 +87,12 @@ import {
   PAGE_SCROLLS_QUERY,
   SIDEWAYS_TABLET_QUERY,
 } from '../../lib/tablet-header';
+import { EARLY_SEARCH_ATTRIBUTE } from '../../lib/early-search';
 import { LocationSearchBar } from './location-search-bar';
 import { needBoxTexts } from './need-texts';
 import { QueryLengthNote } from './query-length-note';
 import { useCollapseOnOutsideInteraction } from './use-collapse-on-outside-interaction';
+import { useEarlySearch } from './use-early-search';
 import { useExitTransition } from './use-exit-transition';
 import { useMainSearchLayoutContext } from './main-search-layout/main-search-layout-context';
 import { useNeedSuggestions } from './use-need-suggestions';
@@ -396,6 +398,15 @@ export function SearchInlineBox({
     },
   });
 
+  useEarlySearch({
+    value: searchTerm,
+    restore: (typed) => {
+      onChange(typed);
+      if (document.activeElement?.id !== SEARCH_INPUT_ID) closeSearch();
+    },
+    submit: () => formRef.current?.requestSubmit(),
+  });
+
   const submitted = useRef<string | null>(null);
   const urlSearch = params?.toString() ?? '';
   useEffect(() => {
@@ -666,6 +677,7 @@ export function SearchInlineBox({
                   style={{ fieldSizing: 'content' } as React.CSSProperties}
                   className="border-control-border focus-visible:ring-primary focus:border-primary block max-h-9 min-h-9 w-full resize-none transition-[min-height,max-height] duration-300 ease-out motion-reduce:transition-none overflow-hidden rounded-lg border bg-white py-1 pr-9 pl-3 text-base leading-6 text-ellipsis whitespace-nowrap shadow-sm outline-none focus:max-h-40 focus:min-h-14 focus:overflow-y-auto focus:text-clip focus:whitespace-pre-wrap focus:py-3 focus:pr-14 focus:pl-4 focus:outline-none focus-visible:ring-2 focus-visible:outline-none md:focus:min-h-16 md:max-xl:max-h-11 md:max-xl:min-h-11 md:max-xl:py-2.5 md:max-xl:focus:max-h-40 md:max-xl:focus:min-h-16 md:max-xl:focus:py-3"
                   data-testid="search-inline-input"
+                  {...{ [EARLY_SEARCH_ATTRIBUTE]: true }}
                 />
                 <button
                   type="submit"

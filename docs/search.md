@@ -127,6 +127,12 @@ option only populates the search bar — the user must still click the
 selection *and* auto-submits the form (see `Autocomplete`'s keyboard
 handling) — this asymmetry is intentional, not a bug.
 
+**Typing before the page is ready** (v2 only): a script in `<head>`
+(`shared/lib/early-search.ts`) holds Enter and a press on the submit button of
+a box marked `data-early-search`. The box takes them over with
+`useEarlySearch` and sends its own form. A box that no person changed keeps
+its search as it is.
+
 ## `QueryType` and `deriveQueryType()`
 
 `src/app/(app)/shared/lib/search-utils.ts` defines the authoritative
