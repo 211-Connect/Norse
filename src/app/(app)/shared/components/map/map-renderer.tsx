@@ -6,9 +6,13 @@ import dynamic from 'next/dynamic';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import { userCoordinatesAtom } from '@/app/(app)/shared/store/search';
 
+import { MapVeil } from './map-veil';
+
 /** v1 and v2 search each have their own map, so a change to one can't reach the other. */
 const renderers = {
-  maplibre: dynamic(() => import('./maplibre/map').then((mod) => mod.Map)),
+  maplibre: dynamic(() => import('./maplibre/map').then((mod) => mod.Map), {
+    loading: () => <MapVeil />,
+  }),
   maplibreV1: dynamic(() => import('./maplibre-v1/map').then((mod) => mod.Map)),
 };
 

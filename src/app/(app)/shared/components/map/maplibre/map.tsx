@@ -4,7 +4,6 @@ import { MAP_TAP_THROUGH_EVENT } from '@/app/(app)/shared/lib/constants';
 import {
   ChevronLeft,
   ChevronRight,
-  Loader2,
   LocateFixed,
   Minus,
   Plus,
@@ -46,6 +45,7 @@ import { pagerCardIds, pagerLabel, stepPager } from './pin-pager';
 import { useLocationBubble } from './use-location-bubble';
 import { forgetCamera, keepCamera, keptCamera } from './kept-camera';
 import { MapErrorFallback } from '../map-error-fallback';
+import { MapVeil } from '../map-veil';
 import {
   MarkerDef,
   SEARCH_AREA_COLOR,
@@ -1500,30 +1500,7 @@ export function Map({
           ></div>
           {/* Hides the one move to a searched area, so it isn't a surprise. It
               fades in late, so an outline from the cache never flashes it. */}
-          <div
-            data-testid="map-area-loading"
-            data-shown={isVeilShown}
-            aria-hidden={!isVeilShown}
-            className={cn(
-              'pointer-events-none absolute inset-0 flex items-center justify-center rounded-[inherit] bg-black/45 transition-opacity duration-200 print:hidden',
-              isVeilShown
-                ? 'opacity-100 delay-150 starting:opacity-0'
-                : 'opacity-0',
-            )}
-          >
-            <span
-              role="status"
-              className="flex flex-col items-center gap-3 text-lg font-medium text-white drop-shadow"
-            >
-              <Loader2 aria-hidden className="size-10 animate-spin" />
-              {isVeilShown &&
-                (isAreaVeilShown
-                  ? t('map.loading_area', { defaultValue: 'Loading area…' })
-                  : t('map.loading_results', {
-                      defaultValue: 'Updating map…',
-                    }))}
-            </span>
-          </div>
+          <MapVeil shown={isVeilShown} loadingArea={isAreaVeilShown} />
           <div
             role="group"
             aria-label={t('map.controls_label', { defaultValue: 'Map zoom' })}
