@@ -347,7 +347,9 @@ for (const viewport of [
       );
     });
 
-    test('Back after a second filter click unticks only the second', async ({
+    // A person who has picked two filters and presses Back wants the results they
+    // picked, not the page before: Back closes the list and keeps both.
+    test('Back after two filter clicks closes the list and keeps both', async ({
       page,
     }) => {
       const openFilters = page.getByRole('button', {
@@ -385,16 +387,18 @@ for (const viewport of [
       await expect(() => expect(filterKeys()).toHaveLength(2)).toPass({
         timeout: SEARCH_NAV_TIMEOUT_MS,
       });
-
-      await page.goBack();
-      await expect(() => expect(filterKeys()).toHaveLength(1)).toPass({
-        timeout: SEARCH_NAV_TIMEOUT_MS,
-      });
       await expect(option(firstLabel)).toHaveAttribute('data-state', 'checked');
       await expect(option(secondLabel)).toHaveAttribute(
         'data-state',
-        'unchecked',
+        'checked',
       );
+
+      await page.goBack();
+      await expect(options).toHaveCount(0, { timeout: SEARCH_NAV_TIMEOUT_MS });
+      expect(filterKeys()).toHaveLength(2);
+      await expect(
+        page.getByRole('button', { name: /^(sort and )?filter \(2\)$/i }),
+      ).toBeVisible();
     });
   });
 }
