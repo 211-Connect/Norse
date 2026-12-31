@@ -1,7 +1,7 @@
 'use client';
 
 import { useAtomValue } from 'jotai';
-import type { ReactNode } from 'react';
+import { cloneElement, type ReactElement, type ReactNode } from 'react';
 import { LinkIcon, Phone } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
@@ -59,6 +59,69 @@ const toColumns = (
       ]
     : FULL_ROW_COLUMNS;
 
+type CardTooltipProps = {
+  text: string;
+  copyValue?: string;
+  children: ReactNode;
+};
+
+function CardTooltip({ text, copyValue, children }: CardTooltipProps) {
+  const compact = useCompactCard();
+
+  return compact ? (
+    <ActionTooltip text={text} copyValue={copyValue}>
+      {children}
+    </ActionTooltip>
+  ) : (
+    children
+  );
+}
+
+type ContactActionProps = {
+  result: SearchCardComponentProps['result'];
+  referralType: 'call_referral' | 'website_referral';
+  label: ReactNode;
+  action?: {
+    link: ReactElement;
+    tooltip: string;
+    copyValue: string;
+    onClick: () => void;
+  };
+};
+
+function ContactAction({
+  result,
+  referralType,
+  label,
+  action,
+}: ContactActionProps) {
+  const compact = useCompactCard();
+  const shared = {
+    className: 'w-full gap-1 overflow-hidden',
+    size: 'sm',
+    variant: 'highlight',
+    referralType,
+    resourceId: result.id,
+    resourceData: result,
+  } as const;
+
+  if (!action) {
+    return compact ? null : (
+      <ReferralButton {...shared} disabled>
+        {label}
+      </ReferralButton>
+    );
+  }
+
+  return (
+    <CardTooltip text={action.tooltip} copyValue={action.copyValue}>
+      <ReferralButton {...shared} asChild onClick={action.onClick}>
+        {cloneElement(action.link, undefined, label)}
+      </ReferralButton>
+    </CardTooltip>
+  );
+}
+
 export function ActionButtonsComponent({
   result,
   distance,
@@ -96,21 +159,15 @@ export function ActionButtonsComponent({
     />
   );
 
-  const withTooltip = (text: string, node: ReactNode, copyValue?: string) =>
-    compact ? (
-      <ActionTooltip text={text} copyValue={copyValue}>
-        {node}
-      </ActionTooltip>
-    ) : (
-      node
-    );
-
-  const seeMore = withTooltip(
-    t('call_to_action.view_details_tooltip', {
-      name: result.name,
-      defaultValue: 'See the full details of {{name}}',
-    }),
-    detailsLink,
+  const seeMore = (
+    <CardTooltip
+      text={t('call_to_action.view_details_tooltip', {
+        name: result.name,
+        defaultValue: 'See the full details of {{name}}',
+      })}
+    >
+      {detailsLink}
+    </CardTooltip>
   );
 
   return (
@@ -131,103 +188,79 @@ export function ActionButtonsComponent({
           compact && STACK_ON_NARROW_CARD,
         )}
       >
-        {compact && !result.phone ? null : result.phone ? (
-          withTooltip(
-            t('call_to_action.call_tooltip', {
-              number: formatPhoneNumber(result.phone),
-              defaultValue: 'Call {{number}}',
-            }),
-            <ReferralButton
-              asChild
-              className="w-full gap-1 overflow-hidden"
-              size="sm"
-              referralType="call_referral"
-              resourceId={result.id}
-              resourceData={result}
-              variant="highlight"
-              onClick={() =>
-                trackListingClick('phone_click', String(result.id))
-              }
-            >
-              <Link
-                href={getPhoneHref(result.phone)}
-                aria-label={`${t('call_to_action.call')} ${result.name}`}
-                prefetch={false}
-              >
-                <Phone className="size-4" />{' '}
-                <span className="truncate"> {t('call_to_action.call')} </span>
-              </Link>
-            </ReferralButton>,
-            formatPhoneNumber(result.phone),
-          )
-        ) : (
-          <ReferralButton
-            className="w-full gap-1 overflow-hidden"
-            size="sm"
-            disabled
-            referralType="call_referral"
-            resourceId={result.id}
-            resourceData={result}
-            variant="highlight"
-          >
-            <Phone className="size-4" />{' '}
-            <span className="truncate"> {t('call_to_action.call')} </span>
-          </ReferralButton>
-        )}
+        <ContactAction
+          result={result}
+          referralType="call_referral"
+          label={
+            <>
+              <Phone className="size-4" />{' '}
+              <span className="truncate"> {t('call_to_action.call')} </span>
+            </>
+          }
+          action={
+            result.phone
+              ? {
+                  link: (
+                    <Link
+                      href={getPhoneHref(result.phone)}
+                      aria-label={`${t('call_to_action.call')} ${result.name}`}
+                      prefetch={false}
+                    />
+                  ),
+                  tooltip: t('call_to_action.call_tooltip', {
+                    number: formatPhoneNumber(result.phone),
+                    defaultValue: 'Call {{number}}',
+                  }),
+                  copyValue: formatPhoneNumber(result.phone),
+                  onClick: () =>
+                    trackListingClick('phone_click', String(result.id)),
+                }
+              : undefined
+          }
+        />
 
-        {compact && !result.website ? null : result.website ? (
-          withTooltip(
-            t('call_to_action.website_tooltip', {
-              site: websiteHost(result.website),
-              defaultValue: 'Open {{site}}',
-            }),
-            <ReferralButton
-              asChild
-              onClick={() => {
-                trackEvent(
-                  AnalyticsEvent.WebsiteButtonClick,
-                  AnalyticsTools.Matomo,
-                  {
-                    resourceId: String(result.id),
+        <ContactAction
+          result={result}
+          referralType="website_referral"
+          label={
+            <>
+              <LinkIcon className="size-4" />{' '}
+              <span className="truncate">
+                {t('call_to_action.view_website')}
+              </span>
+            </>
+          }
+          action={
+            result.website
+              ? {
+                  link: (
+                    <a
+                      href={result.website}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`${t('call_to_action.view_website')} ${result.name} ${t('modal.share.opens_in_new_tab')}`}
+                    />
+                  ),
+                  tooltip: t('call_to_action.website_tooltip', {
+                    site: websiteHost(result.website),
+                    defaultValue: 'Open {{site}}',
+                  }),
+                  copyValue: result.website,
+                  onClick: () => {
+                    trackEvent(
+                      AnalyticsEvent.WebsiteButtonClick,
+                      AnalyticsTools.Matomo,
+                      { resourceId: String(result.id) },
+                    );
+                    trackListingClick(
+                      'website_button_click',
+                      String(result.id),
+                    );
                   },
-                );
-                trackListingClick('website_button_click', String(result.id));
-              }}
-              className="w-full gap-1 overflow-hidden"
-              referralType="website_referral"
-              size="sm"
-              resourceId={result.id}
-              resourceData={result}
-              variant="highlight"
-            >
-              <a
-                href={result.website}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`${t('call_to_action.view_website')} ${result.name} ${t('modal.share.opens_in_new_tab')}`}
-              >
-                <LinkIcon className="size-4" />{' '}
-                <span className="truncate">
-                  {t('call_to_action.view_website')}
-                </span>
-              </a>
-            </ReferralButton>,
-            result.website,
-          )
-        ) : (
-          <ReferralButton
-            className="w-full gap-1 overflow-hidden"
-            referralType="website_referral"
-            size="sm"
-            resourceId={result.id}
-            resourceData={result}
-            disabled
-            variant="highlight"
-          >
-            <LinkIcon className="size-4" />{' '}
-            <span className="truncate">{t('call_to_action.view_website')}</span>
-          </ReferralButton>
-        )}
+                }
+              : undefined
+          }
+        />
 
         {showsDirections && (
           <GetDirectionsButton
