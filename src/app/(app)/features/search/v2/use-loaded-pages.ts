@@ -1,6 +1,6 @@
 'use client';
 
-import { useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, useQueryClient } from '@tanstack/react-query';
 import {
   createContext,
   useCallback,
@@ -24,9 +24,14 @@ import {
   type LoadStatus,
   type LoadStatuses,
 } from './loaded-pages';
-import { v2CallString, v2PageLoadOptions, useV2Locale } from './use-v2-search';
+import {
+  firstPageCallString,
+  v2CallString,
+  v2PageLoadOptions,
+  useV2Locale,
+} from './use-v2-search';
 import { isPartialAnswer } from './v2-answer-blocks';
-import type { V2Hit } from './v2-contract';
+import type { V2Hit, V2Response } from './v2-contract';
 import { v2Results } from './v2-results';
 
 export type LoadedPage = { page: number; results: ResultType[]; hits: V2Hit[] };
@@ -72,6 +77,82 @@ const remember = (key: string, pages: LoadedPage[]) => {
   }
 };
 
+type ListSource = {
+  queryClient: QueryClient;
+  tenantId: string | undefined;
+  locale: string | undefined;
+  language: string;
+  limit: number | undefined;
+  params: URLSearchParams;
+  tab?: string;
+};
+
+const withoutPage = (params: URLSearchParams) => {
+  const rest = new URLSearchParams(params.toString());
+  rest.delete('page');
+  return rest;
+};
+
+const listKeyOf = (
+  { tenantId, locale, params, tab }: Omit<ListSource, 'queryClient'>,
+  currentPage: number,
+) =>
+  `${tenantId}|${locale}|${v2CallString(withoutPage(params))}|${currentPage}|${tab ?? ''}`;
+
+const resultsOfPage = (data: V2Response, { tab, language }: ListSource) => {
+  if (isPartialAnswer(data)) throw new Error('partial page');
+  const view = tabPageOf(data, tab);
+  if (!view) throw new Error('no tab page');
+  const parsed = v2Results(view, [], language);
+  if (!parsed) throw new Error('no page');
+  return { results: parsed.results, hits: view.search.hits.hits };
+};
+
+const fetchListPage = async (
+  source: ListSource,
+  page: number,
+): Promise<LoadedPage> => {
+  const { queryClient, tenantId, locale, limit, params, tab } = source;
+  const call = withoutPage(params);
+  call.set('page', String(page));
+  const data = await queryClient.fetchQuery(
+    v2PageLoadOptions({
+      tenantId,
+      locale,
+      callString: v2CallString(call, { tab, withTabs: false }),
+      limit,
+    }),
+  );
+  return { page, ...resultsOfPage(data, source) };
+};
+
+/** Loads a list that is not open yet, so that it opens with these pages on it. */
+export async function loadListAhead(
+  source: ListSource,
+  currentPage: number,
+  lastPage: number,
+): Promise<boolean> {
+  const { queryClient, tenantId, locale, limit, params } = source;
+  const data = await queryClient.fetchQuery(
+    v2PageLoadOptions({
+      tenantId,
+      locale,
+      callString: firstPageCallString(params, limit),
+      limit,
+    }),
+  );
+  if (lastPage <= currentPage) return true;
+  const { pages, failed } = await loadPagesThrough<LoadedPage>({
+    loaded: [],
+    first: resultsOfPage(data, source).results,
+    target: lastPage,
+    nextPage: (extraPages) => currentPage + extraPages + 1,
+    fetchPage: (page) => fetchListPage(source, page),
+  });
+  if (!failed) remember(listKeyOf(source, currentPage), pages);
+  return !failed;
+}
+
 export function useLoadMorePages(input: {
   enabled: boolean;
   params: URLSearchParams;
@@ -92,9 +173,16 @@ export function useLoadMorePages(input: {
   const { params, currentPage, limit, total, tenantId, tab } = input;
   const locale = useV2Locale();
   const queryClient = useQueryClient();
-  const withoutPage = new URLSearchParams(params.toString());
-  withoutPage.delete('page');
-  const key = `${tenantId}|${locale}|${v2CallString(withoutPage)}|${currentPage}|${tab ?? ''}`;
+  const source: ListSource = {
+    queryClient,
+    tenantId,
+    locale,
+    language: input.language,
+    limit,
+    params,
+    tab,
+  };
+  const key = listKeyOf(source, currentPage);
 
   const [state, setState] = useState<{ key: string; pages: LoadedPage[] }>(
     () => ({ key, pages: freshPages(REMEMBERED.get(key), Date.now()) }),
@@ -149,24 +237,7 @@ export function useLoadMorePages(input: {
         target,
         nextPage: (extraPages) =>
           nextPageOf({ currentPage, extraPages, limit, total }),
-        fetchPage: async (page) => {
-          const call = new URLSearchParams(withoutPage.toString());
-          call.set('page', String(page));
-          const data = await queryClient.fetchQuery(
-            v2PageLoadOptions({
-              tenantId,
-              locale,
-              callString: v2CallString(call, { tab, withTabs: false }),
-              limit,
-            }),
-          );
-          if (isPartialAnswer(data)) throw new Error('partial page');
-          const view = tabPageOf(data, tab);
-          if (!view) throw new Error('no tab page');
-          const parsed = v2Results(view, [], input.language);
-          if (!parsed) throw new Error('no page');
-          return { page, results: parsed.results, hits: view.search.hits.hits };
-        },
+        fetchPage: (page) => fetchListPage(source, page),
       });
       if (drops.current !== dropsBefore) return false;
       if (answer.pages.length > loaded.length) {

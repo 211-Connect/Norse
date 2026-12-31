@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 
-import { useCardOpen } from './useCardOpen';
+import { useCardOpen, useOpeningPin } from './useCardOpen';
 
 const DRAG_PX = 5;
 const KEEPS_CARD_OPEN =
@@ -8,6 +8,7 @@ const KEEPS_CARD_OPEN =
 
 export function useCloseOnClickAway(cardId: string) {
   const [isOpen, setOpenCardId] = useCardOpen(cardId);
+  const openingPin = useOpeningPin(cardId);
   const details = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -51,7 +52,7 @@ export function useCloseOnClickAway(cardId: string) {
       document.removeEventListener('click', clickAway);
       document.removeEventListener('keydown', escape);
     };
-  }, [isOpen, cardId]);
+  }, [isOpen, cardId, openingPin]);
 
   return { isOpen, details };
 }

@@ -38,16 +38,17 @@ export function MatchesSelect({
   const selected = tabs.find((tab) => tab.key === active);
   const { total, totalText, allResultsText } = useResultRange();
   const lists = useResultLists();
-  const selectList = useSelectList(lists?.open ?? null);
+  const { selectList, loading } = useSelectList(lists?.open ?? null);
   if (total <= 0) return null;
   const listNames = {
     best: t('need_tabs_best', { defaultValue: 'Best' }),
     all: t('need_tabs_all', { defaultValue: 'All results' }),
   };
-  const name =
+  const openName =
     lists && active === ALL_RESULTS_TAB
       ? listNames[lists.open]
       : (selected?.label ?? listNames.all);
+  const name = loading ? t('loading_more', 'Loading…') : openName;
   const needTabs = lists
     ? tabs.filter((tab) => tab.key !== ALL_RESULTS_TAB)
     : tabs;
@@ -59,16 +60,20 @@ export function MatchesSelect({
   const summary = (
     <span className="flex min-w-0 items-center gap-1 whitespace-nowrap">
       <span className="truncate">{name}</span>
-      <span className="shrink-0" aria-hidden="true">
-        · {totalText}
-      </span>
-      <span className="sr-only">
-        {t('matches_count', {
-          count: total,
-          formatted: totalText,
-          defaultValue: '{{formatted}} results',
-        })}
-      </span>
+      {!loading && (
+        <>
+          <span className="shrink-0" aria-hidden="true">
+            · {totalText}
+          </span>
+          <span className="sr-only">
+            {t('matches_count', {
+              count: total,
+              formatted: totalText,
+              defaultValue: '{{formatted}} results',
+            })}
+          </span>
+        </>
+      )}
     </span>
   );
   return (

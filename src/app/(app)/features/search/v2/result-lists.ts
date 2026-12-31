@@ -73,6 +73,16 @@ export const listChanges = (list: ResultList): V2Changes => ({
   need_tab: ALL_RESULTS_TAB,
 });
 
+/** The URL of All that starts at the page the open list starts at. */
+export const grownListParams = (
+  params: Pick<URLSearchParams, 'get' | 'toString'>,
+) => {
+  const next = nextV2Params(params, listChanges('all'));
+  const page = params.get('page');
+  if (page) next.set('page', page);
+  return next;
+};
+
 export const listCallString = (
   params: Pick<URLSearchParams, 'get' | 'toString'>,
   list: ResultList,

@@ -1,7 +1,10 @@
 import { atom, useAtomValue, useSetAtom } from 'jotai';
 import { useEffect, useId, useMemo } from 'react';
 
-import { openCardIdAtom } from '@/app/(app)/shared/store/map-link';
+import {
+  openCardIdAtom,
+  openPinPlaceAtom,
+} from '@/app/(app)/shared/store/map-link';
 
 export const detailsIdOf = (cardId: string) => `${cardId}-details`;
 
@@ -11,6 +14,18 @@ export function useCardOpen(cardId: string) {
     [cardId],
   );
   return [useAtomValue(isOpenAtom), useSetAtom(openCardIdAtom)] as const;
+}
+
+/** The pin that opened the card: another address of its service is another pin. */
+export function useOpeningPin(cardId: string) {
+  const openingPinAtom = useMemo(
+    () =>
+      atom((get) =>
+        get(openCardIdAtom) === cardId ? get(openPinPlaceAtom)?.join() : null,
+      ),
+    [cardId],
+  );
+  return useAtomValue(openingPinAtom);
 }
 
 export const cardMoreAtom = atom<Record<string, Record<string, boolean>>>({});
