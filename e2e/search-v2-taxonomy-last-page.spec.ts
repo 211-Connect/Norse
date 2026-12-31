@@ -1,5 +1,7 @@
 import {
   expect,
+  expectOneCardPerCountedService,
+  loadEveryCard,
   matchesCount,
   matchesEntries,
   openTextSearch,
@@ -21,7 +23,6 @@ test('a category list reaches its last page with every service once', async ({
   test.skip(!hasWashingtonV2Data(), 'needs the Washington v2 data');
   await page.setViewportSize({ width: 1280, height: 900 });
   await openTextSearch(page, CATEGORY, { ...SEATTLE, query_type: 'taxonomy' });
-  const cards = page.getByTestId('resource-link');
   await expect
     .poll(() => matchesCount(page), {
       message: 'the result count is a menu with its number',
@@ -35,16 +36,6 @@ test('a category list reaches its last page with every service once', async ({
   ).toEqual([expect.stringMatching(/^All results \([\d,]+\)$/)]);
   expect(total).toBeGreaterThan(PAGE_SIZE);
 
-  const loadMore = page.getByTestId('load-more');
-  await expect(async () => {
-    for (const end of await loadMore.all()) {
-      await end.scrollIntoViewIfNeeded({ timeout: 2000 });
-    }
-    await expect(loadMore).toHaveCount(0, { timeout: 2000 });
-  }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS * 3 });
-  await expect(cards).toHaveCount(total, { timeout: SEARCH_NAV_TIMEOUT_MS });
-  const hrefs = await cards.evaluateAll((links) =>
-    links.map((link) => link.getAttribute('href')),
-  );
-  expect(new Set(hrefs).size).toBe(total);
+  await loadEveryCard(page);
+  await expectOneCardPerCountedService(page, total);
 });
