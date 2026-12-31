@@ -24,7 +24,7 @@ import {
   useV2Url,
 } from '../v2/use-v2-search';
 import { useDistanceOf } from '../hooks/useDistanceOf';
-import { searchPointOf } from '../utils/fold-miles';
+import { useSearchPoint } from '../hooks/useSearchPoint';
 import { resultRank } from '../utils/result-rank';
 import { CardLayoutRenderer } from './card-layout-renderer';
 import { CrisisCard, HotlineNumbers } from './emergency-box';
@@ -365,7 +365,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     crisis,
     weak,
   );
-  const searchPoint = region ? null : searchPointOf(params.get('coords'));
+  const searchPoint = useSearchPoint();
 
   const crisisCard = (
     <>

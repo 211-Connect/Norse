@@ -104,6 +104,7 @@ export type V2ResolvedLocation = {
 
 export type V2LocationRegion = {
   id: string;
+  type?: string;
   name: string;
   state?: string;
   centroid?: { lat: number; lng: number };
