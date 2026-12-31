@@ -18,7 +18,6 @@ import mapLibreGl, {
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { Protocol } from 'pmtiles';
 import { useAtomValue, useSetAtom } from 'jotai';
-import { createLogger } from '@/lib/logger';
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import { cameraDuration } from './camera-duration';
@@ -55,14 +54,6 @@ import { MapErrorFallback } from '../map-error-fallback';
 import { MapVeil } from '../map-veil';
 import {
   MarkerDef,
-  SEARCH_AREA_COLOR,
-  SEARCH_AREA_FILL_OPACITY,
-  SEARCH_RADIUS_COLOR,
-  SEARCH_RADIUS_FILL_OPACITY,
-  SEARCH_RADIUS_LINE_OPACITY,
-  SEARCH_REACH_COLOR,
-  SEARCH_REACH_DASH,
-  SEARCH_REACH_FILL_OPACITY,
   ServiceAreaGeoJSON,
   getBoundsFromServiceArea,
   getCentralExtent,
@@ -73,13 +64,18 @@ import {
   normalizeServiceArea,
 } from '../map-shared';
 import {
-  getLowestPointsLayerId,
   removePointsLayer,
   setPointsData,
   setLinkedPlace,
   setSelectedPlace,
   pointAt,
 } from './points-layer';
+import {
+  drawSearchOutlines,
+  drawServiceArea,
+  removeSearchOutlines,
+  removeServiceArea,
+} from './search-outlines';
 
 type LocationKind = 'user' | 'search';
 
@@ -180,17 +176,8 @@ type MapProps = {
   onAddLocation?: (coordinates: [number, number]) => void;
 };
 
-const SEARCH_AREA_SOURCE_ID = 'search-area';
-const SEARCH_AREA_FILL_ID = 'search-area-fill';
-const SEARCH_AREA_OUTLINE_ID = 'search-area-outline';
-const SEARCH_REACH_SOURCE_ID = 'search-reach';
-const SEARCH_REACH_FILL_ID = 'search-reach-fill';
-const SEARCH_REACH_OUTLINE_ID = 'search-reach-outline';
-
 // Allows maplibre to load pmtiles from a single hosted file
 // https://docs.protomaps.com/pmtiles/maplibre
-
-const log = createLogger('maplibre');
 
 const protocol = new Protocol();
 mapLibreGl.addProtocol('pmtiles', protocol.tile);
@@ -1177,129 +1164,15 @@ export function Map({
     const map: maplibregl.Map | null = mapLibreMap.current;
     if (!map || !isMapLoaded) return;
 
-    const cleanup = () => {
-      mapContainer.current?.removeAttribute('data-search-area');
-      mapContainer.current?.removeAttribute('data-search-radius');
-      mapContainer.current?.removeAttribute('data-search-reach');
-      try {
-        for (const layer of [
-          SEARCH_AREA_FILL_ID,
-          SEARCH_AREA_OUTLINE_ID,
-          SEARCH_REACH_FILL_ID,
-          SEARCH_REACH_OUTLINE_ID,
-        ]) {
-          if (map.getLayer(layer)) map.removeLayer(layer);
-        }
-        for (const source of [SEARCH_AREA_SOURCE_ID, SEARCH_REACH_SOURCE_ID]) {
-          if (map.getSource(source)) map.removeSource(source);
-        }
-      } catch {
-        // The map may already be gone.
-      }
-    };
-
-    cleanup();
+    const container = mapContainer.current;
+    removeSearchOutlines(map, container);
     if (!searchArea) return;
 
-    const normalized = normalizeServiceArea(structuredClone(searchArea));
-    if (!normalized) {
-      setFittedArea(searchArea);
-      return;
-    }
-    const reach = searchReach
-      ? normalizeServiceArea(structuredClone(searchReach))
-      : null;
-    const isRadius = searchAreaKind === 'radius';
-    const areaColor = isRadius ? SEARCH_RADIUS_COLOR : SEARCH_AREA_COLOR;
-    const areaFillOpacity = isRadius
-      ? SEARCH_RADIUS_FILL_OPACITY
-      : SEARCH_AREA_FILL_OPACITY;
-
-    try {
-      // Under the result circles, so the area never hides a result.
-      const beforeId = getLowestPointsLayerId(map);
-      // The radius first, so the area's own outline sits on top of it.
-      if (reach) {
-        map.addSource(SEARCH_REACH_SOURCE_ID, {
-          type: 'geojson',
-          data: { type: 'Feature', geometry: reach as any, properties: {} },
-        });
-        map.addLayer(
-          {
-            id: SEARCH_REACH_FILL_ID,
-            type: 'fill',
-            source: SEARCH_REACH_SOURCE_ID,
-            paint: {
-              'fill-color': SEARCH_REACH_COLOR,
-              'fill-opacity': SEARCH_REACH_FILL_OPACITY,
-            },
-          },
-          beforeId,
-        );
-        map.addLayer(
-          {
-            id: SEARCH_REACH_OUTLINE_ID,
-            type: 'line',
-            source: SEARCH_REACH_SOURCE_ID,
-            paint: {
-              'line-color': SEARCH_REACH_COLOR,
-              'line-width': 2,
-              'line-dasharray': SEARCH_REACH_DASH,
-            },
-          },
-          beforeId,
-        );
-      }
-      map.addSource(SEARCH_AREA_SOURCE_ID, {
-        type: 'geojson',
-        data: {
-          type: 'Feature',
-          geometry: normalized as any,
-          properties: {},
-        },
-      });
-      map.addLayer(
-        {
-          id: SEARCH_AREA_FILL_ID,
-          type: 'fill',
-          source: SEARCH_AREA_SOURCE_ID,
-          paint: {
-            'fill-color': areaColor,
-            'fill-opacity': areaFillOpacity,
-          },
-        },
-        beforeId,
-      );
-      map.addLayer(
-        {
-          id: SEARCH_AREA_OUTLINE_ID,
-          type: 'line',
-          source: SEARCH_AREA_SOURCE_ID,
-          paint: {
-            'line-color': areaColor,
-            'line-width': 2,
-            'line-opacity': isRadius ? SEARCH_RADIUS_LINE_OPACITY : 0.8,
-            ...(isRadius && { 'line-dasharray': SEARCH_REACH_DASH }),
-          },
-        },
-        beforeId,
-      );
-
-      // The canvas has no DOM: tests read that the outlines are drawn here.
-      mapContainer.current?.setAttribute(
-        isRadius ? 'data-search-radius' : 'data-search-area',
-        'shown',
-      );
-      if (reach) {
-        mapContainer.current?.setAttribute('data-search-reach', 'shown');
-      }
-    } catch (err) {
-      log.warn({ err }, 'Failed to draw the search area');
-    }
+    drawSearchOutlines(map, container, searchArea, searchReach, searchAreaKind);
     // Drawn or not, the view won't move for it again: the veil can go.
     setFittedArea(searchArea);
 
-    return cleanup;
+    return () => removeSearchOutlines(map, container);
   }, [searchArea, searchReach, searchAreaKind, isMapLoaded]);
 
   // The map component displays a service area polygon when there are no valid markers.
@@ -1316,19 +1189,8 @@ export function Map({
       markers.some((m) => isValidCoordinate(m.coordinates));
     let cancelled = false;
 
-    // Cleanup helper with guards (map may be removed before style load)
-    const cleanup = () => {
-      try {
-        if (map.getLayer('service-area-fill'))
-          map.removeLayer('service-area-fill');
-        if (map.getLayer('service-area-outline'))
-          map.removeLayer('service-area-outline');
-        if (map.getSource('service-area')) map.removeSource('service-area');
-      } catch {}
-    };
-
     if (hasMarkers || !serviceArea) {
-      cleanup();
+      removeServiceArea(map);
       return; // Nothing to do if we have markers or no polygon
     }
 
@@ -1337,43 +1199,14 @@ export function Map({
     );
     if (!normalized) return;
 
-    const sourceData = {
-      type: 'FeatureCollection',
-      features: [
-        {
-          type: 'Feature',
-          geometry: normalized,
-          properties: {},
-        },
-      ],
-    } as any;
-
     const addLayer = () => {
       if (cancelled) return;
       if (!map || !map.style) return;
 
-      cleanup(); // Ensure clean slate
+      removeServiceArea(map); // Ensure clean slate
 
       try {
-        map.addSource('service-area', { type: 'geojson', data: sourceData });
-        map.addLayer({
-          id: 'service-area-fill',
-          type: 'fill',
-          source: 'service-area',
-          paint: {
-            'fill-color': '#2563eb',
-            'fill-opacity': 0.25,
-          },
-        });
-        map.addLayer({
-          id: 'service-area-outline',
-          type: 'line',
-          source: 'service-area',
-          paint: {
-            'line-color': '#2563eb',
-            'line-width': 2,
-          },
-        });
+        drawServiceArea(map, normalized);
         const b = getBoundsFromServiceArea(normalized);
         if (b && !cancelled) {
           fitFrame(new LngLatBounds(b[0], b[1]), {
@@ -1398,7 +1231,7 @@ export function Map({
       try {
         map.off && map.off('load', handleLoad);
       } catch {}
-      cleanup();
+      removeServiceArea(map);
     };
   }, [map, serviceArea, markers]);
 
