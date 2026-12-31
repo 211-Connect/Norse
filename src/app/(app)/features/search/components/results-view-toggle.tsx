@@ -1,6 +1,6 @@
 'use client';
 
-import { useAtom } from 'jotai';
+import { useAtom, useSetAtom } from 'jotai';
 import { List, Map as MapIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -9,6 +9,7 @@ import { cn } from '@/app/(app)/shared/lib/utils';
 import { resultsViewAtom } from '@/app/(app)/shared/store/results';
 
 import { useSearchResults } from '../context/search-results-context';
+import { viewToggleSlotAtom } from '../v2/desktop-slots';
 
 const EXIT_GAP_PX = 8;
 
@@ -22,6 +23,7 @@ export function ResultsViewToggle() {
   const [view, setView] = useAtom(resultsViewAtom);
   const { results } = useSearchResults();
   const listScroll = useRef(0);
+  const setSlot = useSetAtom(viewToggleSlotAtom);
 
   const shown = results.length > 0;
   const [exitRight, setExitRight] = useState(0);
@@ -81,6 +83,7 @@ export function ResultsViewToggle() {
             {t(labelKey, label)}
           </button>
         ))}
+        {view === 'list' && <div ref={setSlot} className="contents" />}
       </div>
     </>
   );

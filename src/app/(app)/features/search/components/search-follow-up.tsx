@@ -85,6 +85,7 @@ import {
 } from '../v2/v2-contract';
 import { getStickyOverlap } from '@/app/(app)/shared/lib/scroll-to-result';
 import { phoneStackBottom } from '@/app/(app)/shared/lib/sticky-stack';
+import { PAGE_SCROLLS_QUERY } from '@/app/(app)/shared/lib/tablet-header';
 
 import {
   preselectedLabels,
@@ -389,7 +390,6 @@ const PINNED =
   'fixed inset-x-0 z-[29] flex flex-col rounded-b-lg [@media(max-height:560px)]:max-h-[calc(100dvh-8rem)] [@media(max-height:560px)]:overflow-y-auto border border-t-0 bg-white shadow-md animate-in slide-in-from-top-4 fade-in [animation-duration:200ms] motion-reduce:animate-none print:hidden';
 
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
-const PHONE_QUERY = '(max-width: 767.98px)';
 
 type PinBox = { top: number; left: number; width: number };
 
@@ -463,7 +463,7 @@ function useQuestionPin(
   const [phoneLine, setPhoneLine] = useState(0);
 
   useEffect(() => {
-    const phone = window.matchMedia(PHONE_QUERY);
+    const phone = window.matchMedia(PAGE_SCROLLS_QUERY);
     const read = () => {
       const holder = holderRef.current;
       if (!holder?.getClientRects().length) return;
@@ -1148,7 +1148,7 @@ export function SearchRefineQuestion({
           {picks.length > 0 && !answersHidden && (
             <div
               className={cn(
-                'sticky bottom-[calc(max(1rem,env(safe-area-inset-bottom))+4.5rem)] z-20 flex items-center gap-2 -mx-2 -mb-3 rounded-b-lg border-t px-3 py-2 md:-mx-4 lg:bottom-0 md:-mb-4 md:px-4',
+                'sticky bottom-[calc(max(1rem,env(safe-area-inset-bottom))+4.5rem)] z-20 flex items-center gap-2 -mx-2 -mb-3 rounded-b-lg border-t px-3 py-2 md:-mx-4 lg:bottom-0 lg:max-xl:bottom-[var(--jump-strip,0px)] md:-mb-4 md:px-4',
                 QUESTION_TINT,
                 pin.pinned && 'bottom-0',
                 closedForm &&
