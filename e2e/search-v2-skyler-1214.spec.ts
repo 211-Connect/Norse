@@ -194,6 +194,9 @@ for (const viewport of [DESKTOP, PHONE]) {
       await open(page, 'search', RESULTS);
       await skipUnlessV2(page);
       const input = page.getByTestId('search-inline-input');
+      const restingHeight = await input.evaluate(
+        (el) => el.closest('form')!.getBoundingClientRect().height,
+      );
       await input.click();
       await input.fill(
         'food and rent and housing and more words to wrap the box',
@@ -211,7 +214,8 @@ for (const viewport of [DESKTOP, PHONE]) {
         }
         return { open, seen };
       });
-      expect(Math.min(...heights.seen)).toBeGreaterThan(heights.open / 4);
+      expect(restingHeight).toBeGreaterThan(0);
+      expect(Math.min(...heights.seen)).toBeGreaterThanOrEqual(restingHeight);
       expect(heights.seen[0]).toBeGreaterThan(heights.open * 0.9);
     });
   });

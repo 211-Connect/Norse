@@ -114,6 +114,7 @@ export function SearchPageShellV2({
               )
         }
         data-testid="search-toolbar-row"
+        data-held-with-search
       >
         <FilterPanel
           searchIntent={searchIntent}

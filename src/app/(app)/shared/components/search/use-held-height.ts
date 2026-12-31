@@ -1,26 +1,37 @@
 import { type RefObject, useEffect } from 'react';
 
+const ROW_SELECTOR = '[data-held-with-search]';
+
 export function useHeldHeight(ref: RefObject<HTMLElement | null>) {
   useEffect(() => {
     const form = ref.current;
     if (!form) return;
     let frame = 0;
     let pressed = false;
-    let focusedHeight = 0;
+    const row = form.closest<HTMLElement>(ROW_SELECTOR);
+    const held = row ? [form, row] : [form];
+    const focusedHeights = new Map<HTMLElement, number>();
     const hasFocus = () => form.contains(document.activeElement);
     const observer = new ResizeObserver(() => {
-      if (hasFocus()) focusedHeight = form.getBoundingClientRect().height;
+      if (!hasFocus()) return;
+      for (const element of held) {
+        focusedHeights.set(element, element.getBoundingClientRect().height);
+      }
     });
-    observer.observe(form);
+    for (const element of held) observer.observe(element);
     const pin = () => {
       cancelAnimationFrame(frame);
-      form.style.transition = 'none';
-      form.style.height = `${focusedHeight || form.offsetHeight}px`;
+      for (const element of held) {
+        element.style.transition = 'none';
+        element.style.height = `${focusedHeights.get(element) || element.offsetHeight}px`;
+      }
       void form.offsetHeight;
     };
     const release = () => {
-      form.style.removeProperty('transition');
-      form.style.removeProperty('height');
+      for (const element of held) {
+        element.style.removeProperty('transition');
+        element.style.removeProperty('height');
+      }
     };
     const releaseNextFrames = () => {
       cancelAnimationFrame(frame);
