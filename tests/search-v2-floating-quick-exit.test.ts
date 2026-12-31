@@ -39,12 +39,12 @@ function render({ enabled = true, guide = false } = {}, store = createStore()) {
   );
 }
 
-test('floating Quick exit: one red link below xl, above every dialog', () => {
+test('floating Quick exit: one red link, above every dialog, hidden at xl only with no panel', () => {
   const html = render();
   assert.match(html, /data-testid="quick-exit-floating"/);
   assert.match(html, /href="https:\/\/www\.google\.com/);
   assert.match(html, /bg-red-700/);
-  assert.match(html, /xl:hidden/);
+  assert.match(html, /xl:\[body:not\(\[data-scroll-locked\]\)_&amp;\]:hidden/);
   assert.match(html, /fixed [^"]*z-\[60\]/);
   assert.match(html, /min-h-11/);
   assert.doesNotMatch(html, /max-sm:top-2/);

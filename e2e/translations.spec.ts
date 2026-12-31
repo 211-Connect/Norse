@@ -416,3 +416,48 @@ test.describe('Repeated Locale Redirect', () => {
     );
   });
 });
+
+test.describe('Safe Exit', () => {
+  const reachableExit = (page: Page) =>
+    page.locator('[data-quick-exit]').filter({ visible: true }).first();
+  const widths = [390, 834, 1280];
+  const results = '/search?query=food&query_type=text';
+
+  test.beforeEach(async ({ page }) => {
+    await goHome(page);
+    test.skip(
+      (await page.locator('[data-quick-exit]').count()) === 0,
+      'This tenant has no Safe Exit',
+    );
+  });
+
+  // A person who reads Spanish needs the way out as much as one who reads English.
+  for (const width of widths) {
+    test(`the Spanish page keeps Safe Exit at ${width}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto(`${baseURL}/es${results}`);
+      await waitForSearchResultsSettled(page);
+
+      await reachableExit(page).click({ trial: true });
+    });
+  }
+
+  // The open filter list must not cover the way out.
+  for (const width of widths) {
+    test(`Safe Exit stays usable above the open filters at ${width}`, async ({
+      page,
+    }) => {
+      test.skip(!isV2SearchEnabled(), 'The floating button is a v2 control');
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto(`${baseURL}${results}`);
+      await waitForSearchResultsSettled(page);
+      await page
+        .getByTestId('toolbar-filter')
+        .filter({ visible: true })
+        .click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+
+      await reachableExit(page).click({ trial: true });
+    });
+  }
+});

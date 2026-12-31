@@ -130,6 +130,22 @@ function getTenantI18n(resourceDirectory: ResourceDirectory): {
   };
 }
 
+type SafeExitSetting = NonNullable<ResourceDirectory['header']>['safeExit'];
+
+function buildSafeExit(
+  own: SafeExitSetting,
+  byDefault: SafeExitSetting,
+): AppConfig['header']['safeExit'] {
+  if (!own && !byDefault) return undefined;
+  const address = own?.url ? own : byDefault;
+  return {
+    enabled: Boolean(own?.enabled || byDefault?.enabled),
+    text: own?.text || byDefault?.text || undefined,
+    url: address?.url ?? undefined,
+    target: address?.openInNewTab ? '_blank' : undefined,
+  };
+}
+
 type CustomAttributeItem = {
   componentId: string;
   id?: string | null;
@@ -361,6 +377,14 @@ export async function buildAppConfig(
     englishResourceDirectory = await findResourceDirectoryByHost(host, 'en');
   }
 
+  const defaultLanguageDirectory =
+    locale === i18n.defaultLocale
+      ? resourceDirectory
+      : await findResourceDirectoryByHost(
+          host,
+          i18n.defaultLocale as TypedLocale,
+        );
+
   try {
     const parsedCenter = JSON.parse(resourceDirectory.search.map.center);
 
@@ -524,16 +548,10 @@ export async function buildAppConfig(
       feedbackButtonLabel:
         resourceDirectory.header?.feedbackButtonLabel ?? undefined,
       feedbackUrl: resourceDirectory.header?.feedbackUrl ?? undefined,
-      safeExit: resourceDirectory.header?.safeExit
-        ? {
-            enabled: resourceDirectory.header.safeExit.enabled ?? false,
-            text: resourceDirectory.header.safeExit.text ?? undefined,
-            url: resourceDirectory.header.safeExit.url ?? undefined,
-            target: resourceDirectory.header.safeExit.openInNewTab
-              ? '_blank'
-              : undefined,
-          }
-        : undefined,
+      safeExit: buildSafeExit(
+        resourceDirectory.header?.safeExit,
+        defaultLanguageDirectory?.header?.safeExit,
+      ),
       searchUrl: resourceDirectory.header?.searchUrl ?? undefined,
       position: resourceDirectory.header?.position ?? 'sticky',
     },
