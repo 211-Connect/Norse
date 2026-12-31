@@ -48,9 +48,9 @@ test.describe('Search guide close button', () => {
 });
 
 const URGENCY_QUESTION = {
-  id: 'e2e-urgency',
-  type: 'urgency',
-  placement: 'before_results',
+  kind: 'urgency',
+  about: null,
+  level: 2,
   stem: 'How soon do you need help?',
   options: [{ label: 'This week', value: 'U-1', parameter: 'urgency' }],
   multi_select: false,
@@ -62,8 +62,7 @@ async function answerWithQuestions(page: Page, questions: unknown[]) {
   await page.route('**/api/v2-search?**', async (route) => {
     const response = await route.fetch();
     const json = await response.json();
-    json.clarification = { ...json.clarification, questions };
-    await route.fulfill({ response, json });
+    await route.fulfill({ response, json: { ...json, questions } });
   });
 }
 
