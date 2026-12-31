@@ -9,11 +9,15 @@ import { useSearchResults } from '../context/search-results-context';
 import { tabTotalAtom } from '../v2/need-tab-state';
 import { useLoadedPages } from '../v2/use-loaded-pages';
 
-const formatTotal = (total: number, capped: boolean | undefined) =>
-  `${total.toLocaleString()}${capped ? '+' : ''}`;
+const formatTotal = (
+  total: number,
+  capped: boolean | undefined,
+  language: string,
+) => `${total.toLocaleString(language)}${capped ? '+' : ''}`;
 
 export function useResultRange() {
   const appConfig = useAppConfig();
+  const { language } = useTranslation().i18n;
   const {
     totalResults: serverTotal,
     isTotalCapped: serverCapped,
@@ -43,8 +47,8 @@ export function useResultRange() {
     start: counterStart,
     end: counterEnd,
     total: resultTotal,
-    totalText: formatTotal(resultTotal, isTotalCapped),
-    allResultsText: formatTotal(serverTotal, serverCapped),
+    totalText: formatTotal(resultTotal, isTotalCapped, language),
+    allResultsText: formatTotal(serverTotal, serverCapped, language),
   };
 }
 

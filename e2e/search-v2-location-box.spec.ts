@@ -523,3 +523,35 @@ test.describe('v2 a new place keeps the picked choices', () => {
     });
   });
 });
+
+// A person who reads Spanish on a phone wants an example in the place field that
+// does not stop in the middle of a word.
+test('a place example that does not fit ends in dots on a phone', async ({
+  page,
+}) => {
+  test.skip(!areas, 'tenant has no v2 search');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(new URL('es/find?query=food&refine=1', `${baseURL}/`).href);
+  const example = page
+    .getByTestId('guide-step-body')
+    .getByTestId('location-field')
+    .getByRole('combobox');
+  await expect(example).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+  const shown = await example.evaluate((input: HTMLInputElement) => {
+    const style = getComputedStyle(input);
+    const pen = document.createElement('canvas').getContext('2d')!;
+    pen.font = style.font;
+    const room =
+      input.clientWidth -
+      parseFloat(style.paddingLeft) -
+      parseFloat(style.paddingRight);
+    return {
+      fits: pen.measureText(input.placeholder).width <= room,
+      end: style.textOverflow,
+    };
+  });
+  expect(
+    shown.fits || shown.end === 'ellipsis',
+    'the example fits or ends in dots',
+  ).toBe(true);
+});

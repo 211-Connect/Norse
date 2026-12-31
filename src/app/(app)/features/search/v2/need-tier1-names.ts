@@ -18,6 +18,21 @@ export const NEED_TIER1_NAMES: ReadonlyMap<string, string> = new Map([
   ['N-DIS', 'Disaster'],
 ]);
 
+const shortAreaNamesIn = (language: string): ReadonlyMap<string, string> =>
+  language.startsWith('en') ? NEED_TIER1_NAMES : new Map();
+
+export const tabNamesOf = (
+  needLabels: ReadonlyMap<string, string>,
+  apiNames: Readonly<Record<string, string>> | undefined,
+  language: string,
+): ReadonlyMap<string, string> =>
+  new Map([
+    ...NEED_TIER1_NAMES,
+    ...Object.entries(apiNames ?? {}),
+    ...needLabels,
+    ...shortAreaNamesIn(language),
+  ]);
+
 const AREA_QUESTION_ID = /^(?:area|broaden):(N-[A-Z]{3})/;
 
 type KeyedQuestion = { id: string; kind?: string; about?: string | null };
@@ -31,9 +46,10 @@ const areaCodeOf = (q: KeyedQuestion): string | undefined => {
 export function withShortAreaName(
   question: KeyedQuestion & { text: string },
   displayName: (code: string) => string | undefined,
+  language: string,
 ): string {
   const code = areaCodeOf(question);
-  const short = code ? NEED_TIER1_NAMES.get(code) : undefined;
+  const short = code ? shortAreaNamesIn(language).get(code) : undefined;
   const full = code ? displayName(code) : undefined;
   if (!short || !full || !question.text.includes(full)) return question.text;
   return question.text.replace(full, () => short);
@@ -51,8 +67,8 @@ export function shortTitleOf(
     return { key: 'v2_strip_anything_else', fallback: 'Anything else?' };
   }
   const code = areaCodeOf(question);
-  const name = code ? NEED_TIER1_NAMES.get(code) : undefined;
-  if (!name || !language.startsWith('en')) return undefined;
+  const name = code ? shortAreaNamesIn(language).get(code) : undefined;
+  if (!name) return undefined;
   return {
     key: 'v2_strip_which_help',
     fallback: 'Which {{area}} help?',

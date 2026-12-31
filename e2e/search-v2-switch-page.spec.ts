@@ -367,3 +367,25 @@ for (const [screen, viewport] of [
     await expect(page.getByTestId('typed-town-pick')).toBeHidden(WAIT);
   });
 }
+
+// A person who misspells a town wants to read one whole question. The question
+// had no question mark, and in Spanish only the opening one.
+for (const [locale, question] of [
+  ['en', /^Did you mean\s+Yakima, WA\?$/],
+  ['es', /^¿Quiso decir\s+Yakima, WA\?$/],
+] as const) {
+  test(`the offer of a misspelled town is a whole question in ${locale}`, async ({
+    page,
+  }) => {
+    await page.goto(
+      v2Url('search', {
+        query: 'food yakma',
+        query_type: 'text',
+        ...SEATTLE,
+      }).replace(/\/en\/search/, `/${locale}/search`),
+    );
+    await expect(
+      page.getByTestId('typed-town-line').filter({ visible: true }),
+    ).toHaveText(question, WAIT);
+  });
+}

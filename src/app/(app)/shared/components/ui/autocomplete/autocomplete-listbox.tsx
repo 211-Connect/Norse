@@ -200,12 +200,12 @@ function AutocompleteListboxOption({
         <Badge
           variant="outline"
           className={cn(
-            'w-[100px] shrink-0 text-xs',
+            'min-w-[100px] shrink-0 text-xs',
             isActive &&
               'border-primary-foreground/30 bg-primary-foreground/10 text-primary-foreground',
           )}
         >
-          <p className="mx-auto truncate">{option.badge}</p>
+          <p className="mx-auto whitespace-nowrap">{option.badge}</p>
         </Badge>
       )}
     </div>
