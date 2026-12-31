@@ -72,6 +72,7 @@ import {
   removePointsLayer,
   setPointsData,
   setLinkedPlace,
+  setSelectedPlace,
   pointAt,
 } from './points-layer';
 
@@ -132,6 +133,8 @@ const createPointFocusTarget = () => {
 
 const ZOOM_BUTTON =
   'hover:bg-accent focus-visible:ring-ring flex size-8 max-md:size-11 items-center justify-center transition-colors focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset';
+
+const PIN_CLEARANCE_PX = 12;
 
 /** The point a result card stands for: its own pin, or the shared address it is at. */
 const findLinkedPoint = (points: MarkerDef[], cardId: string) =>
@@ -246,6 +249,7 @@ export function Map({
     cardIds: string[];
     index: number;
     element: HTMLDivElement;
+    coordinates: [number, number];
   } | null>(null);
   const setPickedCardId = useSetAtom(pickedCardIdAtom);
   const setOpenCardId = useSetAtom(openCardIdAtom);
@@ -378,6 +382,34 @@ export function Map({
     });
   };
 
+  const panClearOfCard = (coordinates: [number, number], card: HTMLElement) => {
+    const map: maplibregl.Map | null = mapLibreMap.current;
+    const container = mapContainer.current;
+    if (!map || !container) return;
+    const box = container.getBoundingClientRect();
+    const padding = measureControlPadding(container, 0);
+    const top = padding.top ?? 0;
+    const cardBox = card.getBoundingClientRect();
+    const { x, y } = map.project(coordinates);
+    const isInView =
+      x >= PIN_CLEARANCE_PX &&
+      x <= box.width - PIN_CLEARANCE_PX &&
+      y >= top + PIN_CLEARANCE_PX &&
+      y <= box.height - PIN_CLEARANCE_PX;
+    const isCovered =
+      box.left + x > cardBox.left - PIN_CLEARANCE_PX &&
+      box.left + x < cardBox.right + PIN_CLEARANCE_PX &&
+      box.top + y > cardBox.top - PIN_CLEARANCE_PX &&
+      box.top + y < cardBox.bottom + PIN_CLEARANCE_PX;
+    if (isInView && !isCovered) return;
+    const bottom = cardBox.top - box.top;
+    map.easeTo({
+      center: coordinates,
+      offset: [0, (top + bottom) / 2 - box.height / 2],
+      duration: moveDuration(coordinates, map.getZoom()),
+    });
+  };
+
   const openPinCard = (
     cardId: string,
     coordinates: [number, number],
@@ -402,11 +434,27 @@ export function Map({
     })
       .setLngLat(coordinates)
       .setDOMContent(element);
+    let personMovedMap = false;
+    const keepPersonsView = ({
+      originalEvent,
+    }: {
+      originalEvent?: unknown;
+    }) => {
+      personMovedMap ||= Boolean(originalEvent);
+    };
+    map.on('movestart', keepPersonsView);
     // The card draws after the popup opens: place it again once it has a size.
-    const resized = new ResizeObserver(() => popup.setLngLat(coordinates));
+    const resized = new ResizeObserver(() => {
+      popup.setLngLat(coordinates);
+      if (hoverCardRef.current || personMovedMap) return;
+      if (element.childElementCount > 0) {
+        panClearOfCard(coordinates, popup.getElement());
+      }
+    });
     resized.observe(element);
     popup.on('close', () => {
       resized.disconnect();
+      map.off('movestart', keepPersonsView);
       if (pinCardRef.current === popup) pointerOnPinCardRef.current = false;
       setPinCard((current) => (current?.element === element ? null : current));
     });
@@ -428,6 +476,7 @@ export function Map({
       cardIds: cardIds ?? [cardId],
       index: Math.max(0, cardIds?.indexOf(cardId) ?? 0),
       element,
+      coordinates,
     });
   };
 
@@ -935,8 +984,8 @@ export function Map({
       return;
     }
 
-    if (fittedCount > 0 && fittedCount <= 2) {
-      // Zoom level for single or two markers
+    const mayFrameStreet = isV2 || fittedCount <= 2;
+    if (fittedCount > 0 && mayFrameStreet) {
       fitFrame(target, { padding: framePadding(), maxZoom: 15 });
     } else if (fittedCount > 0 || areaExtent) {
       // Add maximum zoom constraint for multiple locations
@@ -1085,6 +1134,40 @@ export function Map({
     };
   }, [hoveredCardId, points, isMapLoaded, isFramed]);
 
+  const openCardPoint = openCardId
+    ? findLinkedPoint(points ?? [], openCardId)
+    : undefined;
+  const tappedPlace = pinCardOnHover ? undefined : pinCard?.coordinates;
+  const selectedPlace = tappedPlace ?? openCardPoint?.coordinates;
+  const selectedPlaceKey =
+    isV2 && selectedPlace && isValidCoordinate(selectedPlace)
+      ? toPlaceKey(selectedPlace)
+      : null;
+
+  useEffect(() => {
+    const map: maplibregl.Map | null = mapLibreMap.current;
+    const container = mapContainer.current;
+    if (!map || !isMapLoaded || !points || !selectedPlaceKey) return;
+    if (isGated && !isFramed) return;
+
+    setSelectedPlace(map, selectedPlaceKey);
+    const publishPixel = () => {
+      const { x, y } = map.project(selectedPlace as [number, number]);
+      container?.setAttribute(
+        'data-selected-pixel',
+        `${Math.round(x)},${Math.round(y)}`,
+      );
+    };
+    publishPixel();
+    map.on('move', publishPixel);
+
+    return () => {
+      map.off('move', publishPixel);
+      container?.removeAttribute('data-selected-pixel');
+      setSelectedPlace(map, null);
+    };
+  }, [selectedPlaceKey, points, isMapLoaded, isFramed]);
+
   useEffect(() => {
     const map: maplibregl.Map | null = mapLibreMap.current;
     if (!isV2 || !map || !isMapLoaded || (isGated && !isFramed)) return;
@@ -1093,6 +1176,7 @@ export function Map({
       : undefined;
 
     if (point && isValidCoordinate(point.coordinates)) {
+      if (hasPinCardRef.current && pinCardRef.current?.isOpen()) return;
       if (shownCardIdRef.current === openCardId) return;
       shownCardIdRef.current = openCardId;
       restoringOriginRef.current = null;
@@ -1470,13 +1554,13 @@ export function Map({
 
   // For readers without a scroll wheel or pinch: the buttons zoom around the
   // map's centre, and count as using the map so a later fit keeps their view.
-  const zoomBy = (direction: 1 | -1) => {
+  const zoomBy = (direction: 1 | -1, originalEvent: React.MouseEvent) => {
     const map = mapLibreMap.current;
     if (!map) return;
 
     userInteractedRef.current = true;
-    if (direction > 0) map.zoomIn();
-    else map.zoomOut();
+    if (direction > 0) map.zoomIn({}, { originalEvent });
+    else map.zoomOut({}, { originalEvent });
   };
 
   return (
@@ -1533,7 +1617,7 @@ export function Map({
           >
             <button
               type="button"
-              onClick={() => zoomBy(1)}
+              onClick={(event) => zoomBy(1, event)}
               aria-label={t('map.zoom_in', { defaultValue: 'Zoom in' })}
               title={t('map.zoom_in', { defaultValue: 'Zoom in' })}
               className={ZOOM_BUTTON}
@@ -1542,7 +1626,7 @@ export function Map({
             </button>
             <button
               type="button"
-              onClick={() => zoomBy(-1)}
+              onClick={(event) => zoomBy(-1, event)}
               aria-label={t('map.zoom_out', { defaultValue: 'Zoom out' })}
               title={t('map.zoom_out', { defaultValue: 'Zoom out' })}
               className={cn(ZOOM_BUTTON, 'border-t')}

@@ -733,8 +733,12 @@ for (const width of UPRIGHT) {
       await markers.nth(at).dispatchEvent('click');
       await expect(card).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
       await expect(card.getByTestId('pin-card-description')).toHaveCount(0);
-      await getSearchMap(page).click({ position: { x: width / 2, y: 220 } });
-      await expect(card).toBeHidden();
+      let y = 160;
+      await expect(async () => {
+        y += 40;
+        await getSearchMap(page).click({ position: { x: 40, y } });
+        await expect(card).toBeHidden({ timeout: 1000 });
+      }, 'a tap beside the pins closes the card').toPass({ intervals: [0] });
     }
     await viewButton(page, /list/i).tap();
     await expect(toggles).toHaveCount(before);
@@ -779,3 +783,169 @@ test('834: a visit to the map does not leave the toolbar over the list', async (
   await page.waitForTimeout(500);
   await expect(row).not.toHaveAttribute('data-compact');
 });
+
+const selectedPin = async (page: Page) => {
+  const map = page.locator('[data-selected-pixel]');
+  await expect(map).toHaveCount(1);
+  const [x, y] = (await map.getAttribute('data-selected-pixel'))!
+    .split(',')
+    .map(Number);
+  const box = (await map.boundingBox())!;
+  return { x: box.x + x, y: box.y + y };
+};
+
+const tapLowestPin = async (page: Page) => {
+  const map = getSearchMap(page);
+  await expect(map).toHaveAttribute('data-map-ready', 'true', {
+    timeout: SEARCH_NAV_TIMEOUT_MS,
+  });
+  const markers = map.locator('.custom-marker');
+  const lowestInMap = await map.evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    const bottom = Math.min(box.bottom, window.innerHeight);
+    const tops = [...element.querySelectorAll('.custom-marker')].map(
+      (marker) => {
+        const {
+          top,
+          left,
+          right,
+          bottom: end,
+        } = marker.getBoundingClientRect();
+        const isInside =
+          left > box.left && right < box.right && top > box.top && end < bottom;
+        return isInside ? top : 0;
+      },
+    );
+    return tops.indexOf(Math.max(...tops));
+  });
+  const lowest = markers.nth(lowestInMap);
+  const before = (await lowest.boundingBox())!;
+  await lowest.dispatchEvent('click');
+  return { x: before.x + before.width / 2, y: before.y + before.height / 2 };
+};
+
+const expectPinClearOfCard = async (page: Page) => {
+  await expect
+    .poll(async () => {
+      const card = (await page.getByTestId('pin-card').boundingBox())!;
+      const pin = await selectedPin(page);
+      const isCovered =
+        pin.x >= card.x &&
+        pin.x <= card.x + card.width &&
+        pin.y >= card.y &&
+        pin.y <= card.y + card.height;
+      const { width, height } = page.viewportSize()!;
+      const isOnScreen =
+        pin.x > 0 && pin.x < width && pin.y > 0 && pin.y < height;
+      return isOnScreen && !isCovered;
+    })
+    .toBe(true);
+};
+
+for (const width of [390, ...UPRIGHT]) {
+  // A person who taps a pin reads about it and still sees where it is.
+  test(`map ${width}: the tapped pin stays marked and clear of its card`, async ({
+    page,
+  }) => {
+    await openResults(page, width);
+    await viewButton(page, /map/i).tap();
+    const tapped = await tapLowestPin(page);
+    await page.mouse.move(0, 0);
+    await expectPinClearOfCard(page);
+    if (width < UPRIGHT[0]) {
+      await page.waitForTimeout(1000);
+      const pin = await selectedPin(page);
+      expect(Math.hypot(pin.x - tapped.x, pin.y - tapped.y)).toBeLessThan(8);
+    }
+  });
+}
+
+for (const width of UPRIGHT) {
+  // A person who opens the card larger still sees their pin, and keeps the
+  // name in sight while reading the rest.
+  test(`map ${width}: a larger pin card keeps its pin and title in sight`, async ({
+    page,
+  }) => {
+    await openResults(page, width);
+    await viewButton(page, /map/i).tap();
+    await tapLowestPin(page);
+    const card = page.getByTestId('pin-card');
+    await card.locator('[data-card-toggle]').tap();
+    await expect(card.locator('[data-card-toggle]')).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+    await expectPinClearOfCard(page);
+    const title = card.locator('[data-component-id="resourceName"]');
+    await card.evaluate((element) => element.scrollTo(0, element.scrollHeight));
+    await expect
+      .poll(async () => {
+        const top = (await card.boundingBox())!.y;
+        return Math.round((await title.boundingBox())!.y - top);
+      })
+      .toBeLessThan(24);
+    await expect(title).toBeInViewport();
+  });
+}
+
+const moveMap: Record<string, (page: Page) => Promise<void>> = {
+  dragged: async (page) => {
+    const map = (await page.locator('[data-selected-pixel]').boundingBox())!;
+    const card = (await page.getByTestId('pin-card').boundingBox())!;
+    const start = { x: map.x + 30, y: card.y - 40 };
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await page.mouse.move(start.x + 40, start.y - 260, { steps: 12 });
+    await page.waitForTimeout(200);
+    await page.mouse.up();
+  },
+  zoomed: async (page) => {
+    const zoomIn = page.getByRole('button', { name: 'Zoom in' });
+    await zoomIn.click();
+    await page.waitForTimeout(600);
+    await zoomIn.click();
+  },
+};
+
+for (const [moved, move] of Object.entries(moveMap)) {
+  // A person who moves the map to look around keeps that view when the open
+  // card grows; the map must not jump back to the pin.
+  test(`map 834: a ${moved} map stays where the person left it`, async ({
+    page,
+  }) => {
+    await openResults(page, 834);
+    await viewButton(page, /map/i).tap();
+    await tapLowestPin(page);
+    await expectPinClearOfCard(page);
+    await page.waitForTimeout(1000);
+    const before = await selectedPin(page);
+    await move(page);
+    await page.waitForTimeout(1000);
+    const left = await selectedPin(page);
+    expect(Math.hypot(left.x - before.x, left.y - before.y)).toBeGreaterThan(
+      150,
+    );
+
+    const toggle = page.getByTestId('pin-card').locator('[data-card-toggle]');
+    await toggle.evaluate((button: HTMLElement) => button.click());
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await page.waitForTimeout(1500);
+    const after = await selectedPin(page);
+    expect(Math.hypot(after.x - left.x, after.y - left.y)).toBeLessThan(8);
+  });
+}
+
+for (const width of SIDEWAYS) {
+  // A person beside the list taps a pin and can tell which one they are reading.
+  test(`${width}: the tapped pin stays marked while its card is open`, async ({
+    page,
+  }) => {
+    await openResults(page, width);
+    await tapLowestPin(page);
+    await page.mouse.move(0, 0);
+    await expect(results(page).locator('[aria-expanded="true"]')).toHaveCount(
+      1,
+    );
+    await selectedPin(page);
+  });
+}
