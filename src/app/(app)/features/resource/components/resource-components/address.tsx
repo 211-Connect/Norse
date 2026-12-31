@@ -62,33 +62,32 @@ export function AddressComponent({
   }, [coords, resource.location?.coordinates]);
 
   const isVirtual = 'virtual' in resource && resource.virtual === true;
-  const virtualV2 = isVirtual && virtualLabelOnly && featureFlags.enableV2Api;
+  const shows =
+    isVirtual && (!address || (virtualLabelOnly && featureFlags.enableV2Api))
+      ? 'virtual'
+      : address
+        ? 'address'
+        : 'none';
+  const highlightVirtual = shows === 'virtual' && featureFlags.enableV2Api;
 
   const addressDisplay =
     typeof address === 'string' ? address : formatAddressForDisplay(address);
 
-  const missingLabel = isVirtual
-    ? t('search.virtual', { defaultValue: 'Virtual' })
-    : t('search.address_unavailable');
+  const label = {
+    address: addressDisplay,
+    virtual: t('search.virtual', { defaultValue: 'Virtual' }),
+    none: t('search.address_unavailable'),
+  }[shows];
 
   const AddressElement = withIcon ? (
     <Datum
-      icon={virtualV2 ? Globe : MapPin}
-      description={[
-        address && !virtualV2 ? addressDisplay : missingLabel,
-        searchDistance,
-      ]
-        .filter(Boolean)
-        .join(' · ')}
+      icon={highlightVirtual && virtualLabelOnly ? Globe : MapPin}
+      description={[label, searchDistance].filter(Boolean).join(' · ')}
       size="sm"
       iconColor="text-primary"
       singleLine={!searchDistance}
       withPadding={false}
-      descriptionClassName={
-        (!address && isVirtual && featureFlags.enableV2Api) || virtualV2
-          ? 'text-primary'
-          : undefined
-      }
+      descriptionClassName={highlightVirtual ? 'text-primary' : undefined}
       onClick={() => {
         trackEvent(AnalyticsEvent.DirectionClick, AnalyticsTools.Umami, {
           resourceId: resource.id,
@@ -102,7 +101,7 @@ export function AddressComponent({
     </Typography>
   );
 
-  if (!address && !isVirtual) {
+  if (shows === 'none') {
     return (
       <TooltipProvider>
         <Tooltip>

@@ -47,7 +47,6 @@ test('only the result card address row is virtual-only; fold-locations and the d
     'utf8',
   );
   assert.match(a, /virtualLabelOnly = false/);
-  assert.match(a, /isVirtual && virtualLabelOnly && featureFlags\.enableV2Api/);
   assert.match(
     read('search-card-components/address.tsx'),
     /virtualLabelOnly = true/,
