@@ -4,7 +4,6 @@ import {
   expect,
   hasWashingtonV2Data,
   openTextSearch,
-  SEATTLE,
   test,
   waitForSearchResultsSettled,
 } from './helpers';
@@ -33,6 +32,13 @@ const cards = (page: Page) => page.locator('[data-search-result]');
 const param = (page: Page, key: string) =>
   new URL(page.url()).searchParams.get(key);
 
+// The phone list never says the place: its Map tab does (Lucas, 2026-12-17).
+async function showPlaceLine(page: Page) {
+  await expect(cards(page).first()).toBeVisible(WAIT);
+  if (page.viewportSize()!.width >= 768) return;
+  await page.getByRole('button', { name: 'Map', exact: true }).click();
+}
+
 async function cardMiles(page: Page) {
   const texts = await cards(page).allInnerTexts();
   return texts.flatMap((text) => {
@@ -49,11 +55,7 @@ for (const [screen, viewport] of SCREENS) {
 
     // A person who types a whole address wants what is near that address. The page searched all of Yakima.
     test('a typed address is the place of the search', async ({ page }) => {
-      await openTextSearch(page, 'food 402 S 4th Ave Yakima', {});
-      await expect(line(page), 'the page names the address').toContainText(
-        /near 402 (S|South) 4th Ave/,
-        WAIT,
-      );
+      await openTextSearch(page, 'food 402 S 4th Ave Yakima');
       await waitForSearchResultsSettled(page);
       await expect(cards(page).first()).toBeVisible(WAIT);
       const miles = await cardMiles(page);
@@ -62,6 +64,11 @@ for (const [screen, viewport] of SCREENS) {
         'the cards tell their distance from the address',
       ).toBeGreaterThan(0);
       expect(Math.max(...miles)).toBeLessThanOrEqual(STARTING_MILES);
+      await showPlaceLine(page);
+      await expect(line(page), 'the page names the address').toContainText(
+        /near 402 (S|South) 4th Ave/,
+        WAIT,
+      );
     });
 
     // A person with a town already chosen names only a street of it. The page ignored the street.
@@ -69,6 +76,7 @@ for (const [screen, viewport] of SCREENS) {
       page,
     }) => {
       await openTextSearch(page, 'food S 4th Ave', YAKIMA);
+      await showPlaceLine(page);
       await expect(line(page), 'the page names the street').toContainText(
         /near (S|South) 4th Ave/,
         WAIT,
@@ -77,7 +85,8 @@ for (const [screen, viewport] of SCREENS) {
 
     // A person who did not mean the address refuses it with one press.
     test('a refused address does not come back', async ({ page }) => {
-      await openTextSearch(page, 'food 402 S 4th Ave Yakima', SEATTLE);
+      await openTextSearch(page, 'food 402 S 4th Ave Yakima');
+      await showPlaceLine(page);
       await expect(line(page)).toContainText('4th Ave', WAIT);
       await undo(page).click();
       await expect(line(page)).toBeHidden(WAIT);
@@ -89,8 +98,13 @@ for (const [screen, viewport] of SCREENS) {
     // A service with a number or a street word in its name is no address.
     test('a service named after a street sets no address', async ({ page }) => {
       await openTextSearch(page, '4th street clinic');
-      await waitForSearchResultsSettled(page);
-      await expect(cards(page).first()).toBeVisible(WAIT);
+      await showPlaceLine(page);
+      await expect(
+        page
+          .getByTestId('search-serving-sentence')
+          .filter({ visible: true })
+          .first(),
+      ).toContainText('Seattle', WAIT);
       await expect(line(page)).toBeHidden();
     });
   });
@@ -100,7 +114,7 @@ for (const [screen, viewport] of SCREENS) {
 test('an address the map does not know keeps the town and offers the street', async ({
   page,
 }) => {
-  await openTextSearch(page, 'food 9999 S 4th Ave Yakima', {});
+  await openTextSearch(page, 'food 9999 S 4th Ave Yakima');
   await expect(line(page).first()).toContainText('Yakima', WAIT);
   await expect(line(page).first()).not.toContainText('near 9999');
   await expect(
@@ -111,7 +125,7 @@ test('an address the map does not know keeps the town and offers the street', as
 
 // A person who picks another distance after a typed address keeps the address.
 test('another distance keeps the typed address', async ({ page }) => {
-  await openTextSearch(page, 'food 402 S 4th Ave Yakima', {});
+  await openTextSearch(page, 'food 402 S 4th Ave Yakima');
   await expect(line(page)).toContainText('4th Ave', WAIT);
   const distance = page
     .getByRole('combobox', { name: /distance/i })
