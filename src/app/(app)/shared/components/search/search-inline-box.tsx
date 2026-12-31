@@ -88,6 +88,7 @@ import {
   SIDEWAYS_TABLET_QUERY,
 } from '../../lib/tablet-header';
 import { EARLY_SEARCH_ATTRIBUTE } from '../../lib/early-search';
+import { shownPlaceOf } from '../../lib/shown-place';
 import { LocationSearchBar } from './location-search-bar';
 import { needBoxTexts } from './need-texts';
 import { QueryLengthNote } from './query-length-note';
@@ -104,16 +105,6 @@ const SUGGESTIONS_EXIT_MS = 200;
 const KEEP_EXPANDED_SELECTOR = `#${HEADER_ID}, [data-dismiss-keep], [role="listbox"]`;
 
 const PHONE_BAR_PADDING_PX = 6;
-
-const COUNTRY_SUFFIX = /,\s*(United States( of America)?|USA|Estados Unidos)$/i;
-
-const withoutCountry = <T extends string | null | undefined>(place: T) =>
-  place?.replace(COUNTRY_SUFFIX, '') as T;
-
-const STREET_ADDRESS = /^\d+\S*\s+\p{L}/u;
-
-const streetOnly = <T extends string | null | undefined>(place: T) =>
-  (place && STREET_ADDRESS.test(place) ? place.split(',')[0] : place) as T;
 
 export function SearchInlineBox({
   belowSearch,
@@ -144,9 +135,9 @@ export function SearchInlineBox({
   const track = useTrackV2Search();
   const town = typedTownLine(data);
   const appliedTown = town?.kind === 'applied' ? town : null;
-  const shownPlace = streetOnly(
-    withoutCountry(appliedTown?.place ?? searchLocation),
-  );
+  const shownPlace = shownPlaceOf(appliedTown?.place ?? searchLocation, {
+    isArea: Boolean(appliedTown || searchRegion),
+  });
   const lead =
     locationAside && (searchCoordinates?.length === 2 || searchRegion)
       ? radiusLead(

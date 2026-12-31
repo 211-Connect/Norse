@@ -56,14 +56,14 @@ test('a question shows at most 3 options, also when the API marks some secondary
     value: label,
     secondary: i >= 4 ? true : undefined,
   }));
-  const { shown, hidden } = visibleOptions({ id: 'q' }, options, false, 3);
+  const { shown, hidden } = visibleOptions({}, options, false, 3);
   assert.deepEqual(
     shown.map((o) => o.label),
     ['a', 'b', 'c'],
   );
   assert.equal(hidden, 2);
-  assert.equal(visibleOptions({ id: 'q' }, options, false).shown.length, 4);
-  assert.equal(visibleOptions({ id: 'q' }, options, true, 3).shown.length, 5);
+  assert.equal(visibleOptions({}, options, false).shown.length, 4);
+  assert.equal(visibleOptions({}, options, true, 3).shown.length, 5);
 });
 
 test('crisis results: Show fewer sits after the extra lines', () => {
