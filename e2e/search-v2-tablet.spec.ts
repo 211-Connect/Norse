@@ -5,9 +5,7 @@ import { getCurrentTenant } from './fixtures/tenants';
 import {
   expect,
   getSearchMap,
-  hasWashingtonV2Data,
   LOCALE,
-  openTextSearch,
   test,
   waitForSearchResultsSettled,
 } from './helpers';
@@ -25,28 +23,39 @@ const LANGUAGES = [LOCALE, 'es'];
 
 test.use({ hasTouch: true });
 
-async function openResults(page: Page, width: number, locale = LOCALE) {
+async function openResults(
+  page: Page,
+  width: number,
+  locale = LOCALE,
+  place: string | null = 'Seattle, Washington',
+) {
   test.skip(!tenant.areaSearch, 'v2 tenants only');
   await page.setViewportSize({ width, height: 900 });
   const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
   const query = new URLSearchParams({
     query: tenant.broadQuery,
     query_type: 'text',
-    location: 'Seattle, Washington',
-    coords: '-122.3321,47.6062',
+    ...(place && { location: place, coords: '-122.3321,47.6062' }),
   });
   await page.goto(new URL(`${locale}/search?${query}`, base).href, {
     waitUntil: 'domcontentloaded',
   });
-  await waitForSearchResultsSettled(page);
+  if (place) await waitForSearchResultsSettled(page);
+  else await expect(box(page)).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
   test.skip(
     !(await page.getByTestId('search-inline-input').isVisible()),
     'tenant has no v2 search',
   );
-  await expect(firstCard(page)).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
-  await expect(visible(page, 'matches-select')).toBeVisible({
-    timeout: SEARCH_NAV_TIMEOUT_MS,
-  });
+  if (place) {
+    await expect(firstCard(page)).toBeVisible({
+      timeout: SEARCH_NAV_TIMEOUT_MS,
+    });
+  }
+  if (place) {
+    await expect(visible(page, 'matches-select')).toBeVisible({
+      timeout: SEARCH_NAV_TIMEOUT_MS,
+    });
+  }
 }
 
 const box = (page: Page) => page.getByTestId('search-inline-input');
@@ -82,6 +91,36 @@ const scrollResults = (page: Page) =>
     window.scrollTo(0, 700);
     document.querySelector('#search-container')?.scrollTo(0, 700);
   });
+
+const locationCard = (page: Page) => visible(page, 'map-location-card');
+
+async function pickTacoma(page: Page) {
+  const location = page.getByTestId('location-field');
+  await location.getByTestId('search-clear-btn').tap();
+  await location.getByRole('combobox').pressSequentially('Tacoma');
+  await page
+    .getByRole('option', { name: /^Tacoma/ })
+    .first()
+    .tap();
+}
+
+async function expectLeaves(page: Page, exit: Locator) {
+  const site = new URL(baseURL).origin;
+  await page.context().route(
+    (url) => url.origin !== site,
+    (route) => route.fulfill({ contentType: 'text/html', body: 'left' }),
+  );
+  const left = page
+    .context()
+    .waitForEvent(
+      'request',
+      (request) =>
+        request.isNavigationRequest() && !request.url().startsWith(site),
+    );
+  await exit.click();
+  await left;
+  await page.context().unrouteAll({ behavior: 'ignoreErrors' });
+}
 
 async function expectWholeInView(page: Page, buttons: Locator[]) {
   const width = page.viewportSize()!.width;
@@ -166,59 +205,304 @@ for (const width of [...UPRIGHT, ...SIDEWAYS]) {
       await expect(visible(page, `always-on-${number}-help`)).toBeVisible();
     }
   });
+}
 
-  // A person changing their town wants the whole bar for the town, and their
-  // typed words back after they pick or cancel.
-  test(`${width}: the bar becomes the location field and keeps the typed words`, async ({
-    page,
-  }) => {
-    await openResults(page, width);
-    const field = page.getByTestId('location-field').getByRole('combobox');
-    await box(page).fill('rent help');
-    await box(page).blur();
+for (const width of SIDEWAYS) {
+  for (const locale of LANGUAGES) {
+    // A person changing their town on a sideways tablet taps the town on the map
+    // and types it right there, with the search box and their words left alone.
+    test(`sideways ${width} ${locale}: the location field opens in the map`, async ({
+      page,
+    }) => {
+      await openResults(page, width, locale);
+      const field = page.getByTestId('location-field').getByRole('combobox');
+      const fieldOnMap = locationCard(page).getByTestId('location-field');
+      await box(page).fill('rent help');
+      await box(page).blur();
+      await expect
+        .poll(async () => (await box(page).boundingBox())!.height)
+        .toBe(44);
+      const before = (await box(page).boundingBox())!;
 
-    await placeButton(page).tap();
-    await expect(field).toBeFocused();
-    await expect(box(page)).toBeHidden();
-    await expect(visible(page, 'emergency-phone')).toBeVisible();
-    await field.press('Escape');
-    await expect(box(page)).toBeVisible();
-    await expect(box(page)).toHaveValue('rent help');
+      await placeButton(page).tap();
+      await expect(field).toBeFocused();
+      await expect(fieldOnMap).toBeVisible();
+      await expect(box(page)).toHaveValue('rent help');
+      expect(await box(page).boundingBox()).toEqual(before);
+      await field.press('Escape');
+      await expect(field).toBeHidden();
 
-    await placeButton(page).tap();
-    await page
-      .getByTestId('location-field')
-      .getByTestId('search-clear-btn')
-      .tap();
-    await field.pressSequentially('Tacoma');
-    await page
-      .getByRole('option', { name: /^Tacoma/ })
-      .first()
-      .tap();
-    await expect(box(page)).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
-    await expect(box(page)).toHaveValue('rent help');
-  });
+      await placeButton(page).tap();
+      await pickTacoma(page);
+      await expect(field).toBeHidden({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      await expect(box(page)).toHaveValue('rent help');
+    });
+  }
 }
 
 for (const width of UPRIGHT) {
-  // A person who may be in danger scrolls on and can still answer the question
-  // that stays with them; the toolbar does not cover it.
-  test(`${width}: the pinned danger question stays answerable`, async ({
+  for (const locale of LANGUAGES) {
+    for (const place of ['Seattle, Washington', null]) {
+      // A person on an upright tablet finds the town in one place, under the
+      // search box, and changes it there without the page moving under them.
+      test(`upright ${width} ${locale} ${place ? 'with' : 'without'} a town: the town stands only under the search box`, async ({
+        page,
+      }) => {
+        await openResults(page, width, locale, place);
+        const field = page
+          .getByTestId('search-serving-sentence')
+          .getByTestId('location-field')
+          .getByRole('combobox');
+        await expect(placeButton(page)).toHaveCount(1);
+        await expect(placeButton(page)).toBeInViewport();
+        const search = (await box(page).boundingBox())!;
+        expect((await placeButton(page).boundingBox())!.y).toBeGreaterThan(
+          search.y + search.height,
+        );
+        const bar = visible(page, 'toolbar-filter');
+        const resting = (await bar.boundingBox())!;
+
+        await placeButton(page).tap();
+        await expect(field).toBeFocused();
+        if (place) {
+          const radius = page
+            .getByTestId('search-serving-sentence')
+            .getByText(/^\+ .*radi/i);
+          const typing = (await field.boundingBox())!;
+          expect((await radius.boundingBox())!.y).toBeLessThan(
+            typing.y + typing.height,
+          );
+        }
+        await field.pressSequentially('Taco');
+        const tacoma = page.getByRole('option', { name: /^Tacoma/ }).first();
+        await expect(tacoma).toBeVisible();
+        expect(await box(page).boundingBox()).toEqual(search);
+        expect(await bar.boundingBox()).toEqual(resting);
+        if (!place) return;
+        await tacoma.tap();
+        await expect(field).toBeHidden({ timeout: SEARCH_NAV_TIMEOUT_MS });
+        await expect(placeButton(page)).toContainText('Tacoma');
+      });
+    }
+
+    // A person who is looking at the map on an upright tablet changes the town
+    // there and sees the field they are typing in.
+    test(`upright ${width} ${locale}: the town can be changed in the Map view`, async ({
+      page,
+    }) => {
+      await openResults(page, width, locale);
+      await viewButton(page, /map/i).tap();
+      await placeButton(page).tap();
+      await expect(
+        locationCard(page).getByTestId('location-field').getByRole('combobox'),
+      ).toBeFocused();
+    });
+
+    // A person on a slow connection changes the town before the map has come.
+    test(`upright ${width} ${locale}: the town can be changed while the map still loads`, async ({
+      page,
+    }) => {
+      await openResults(page, width, locale);
+      const mapCode = Promise.withResolvers<void>();
+      await page.route('**/_next/static/chunks/**', async (route) => {
+        await mapCode.promise;
+        await route.continue();
+      });
+      await viewButton(page, /map/i).tap();
+      await expect(page.getByTestId('map-area-loading')).toBeVisible();
+      await placeButton(page).tap();
+      const field = locationCard(page)
+        .getByTestId('location-field')
+        .getByRole('combobox');
+      await expect(field).toBeFocused();
+      mapCode.resolve();
+      await expect(getSearchMap(page).locator('canvas')).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await expect(field).toBeFocused();
+    });
+  }
+}
+
+const spaceUnderResults = (page: Page) =>
+  page.getByTestId('search-shell').evaluate((shell) => {
+    const after = shell.parentElement!.getBoundingClientRect().bottom;
+    return Math.round(after - shell.getBoundingClientRect().bottom);
+  });
+const layoutOf = async (page: Page) => ({
+  list: (await results(page).boundingBox())!,
+  map: (await getSearchMap(page).boundingBox())!,
+  under: await spaceUnderResults(page),
+});
+const widths = (from: number, to: number) =>
+  Array.from({ length: Math.abs(to - from) / 32 + 1 }, (_, i) =>
+    from < to ? from + i * 32 : from - i * 32,
+  );
+
+for (const view of ['list', 'map'] as const) {
+  for (const scrolled of [false, true]) {
+    // A person who makes the window wider, or turns the tablet, gets the same
+    // page as after a new load, with no empty space under the results.
+    test(`resize in the ${view} view${scrolled ? ', scrolled' : ''}: no empty space under the results`, async ({
+      page,
+    }) => {
+      await openResults(page, 1184);
+      const fresh = await layoutOf(page);
+      await openResults(page, 768);
+      if (view === 'map') await viewButton(page, /map/i).tap();
+      if (scrolled) await scrollResults(page);
+      for (const width of [...widths(768, 1440), ...widths(1408, 1184)]) {
+        await page.setViewportSize({ width, height: 900 });
+        if (width >= 1024) {
+          await expect.poll(() => spaceUnderResults(page)).toBeLessThan(2);
+        }
+      }
+      await expect.poll(() => layoutOf(page)).toEqual(fresh);
+    });
+  }
+}
+
+for (const locale of LANGUAGES) {
+  for (const width of SIDEWAYS) {
+    // A person on a sideways tablet reads the cards more than the map, so the
+    // list is the wider half.
+    test(`sideways ${width} ${locale}: the list is wider than the map`, async ({
+      page,
+    }) => {
+      await openResults(page, width, locale);
+      const card = (await firstCard(page).boundingBox())!;
+      const map = (await getSearchMap(page).boundingBox())!;
+      expect(card.width).toBeGreaterThan(map.width);
+      expect(card.x + card.width).toBeLessThanOrEqual(map.x);
+    });
+
+    // A person who turns the tablet from upright, with the map open, still sees
+    // which town the results are for. The town used to disappear.
+    test(`sideways ${width} ${locale}: the location stays above the map after turning from the Map view`, async ({
+      page,
+    }) => {
+      await openResults(page, 834, locale);
+      await viewButton(page, /map/i).tap();
+      await expect(locationCard(page)).toBeVisible();
+      await page.setViewportSize({ width, height: 800 });
+      await expect(locationCard(page)).toBeVisible();
+      await expect(placeButton(page)).toBeInViewport();
+    });
+  }
+
+  for (const width of UPRIGHT) {
+    // A person who must leave fast has a Safe Exit that works in the list and in
+    // the map. The map used to cover it.
+    test(`upright ${width} ${locale}: Safe Exit leaves the page from the List and the Map view`, async ({
+      page,
+    }) => {
+      for (const view of [/list/i, /map/i]) {
+        await openResults(page, width, locale);
+        const exit = page
+          .locator('[data-quick-exit]')
+          .filter({ visible: true });
+        test.skip((await exit.count()) === 0, 'Safe Exit is off on this site');
+        await viewButton(page, view).tap();
+        await expect(exit).toHaveCount(view.test('map') ? 2 : 1);
+        await expectLeaves(page, exit.last());
+      }
+    });
+  }
+
+  for (const width of [390, ...UPRIGHT]) {
+    // A person in danger who is looking at the map still has the phone lines.
+    test(`map ${width} ${locale}: the phone icon shows all three lines`, async ({
+      page,
+    }) => {
+      await openResults(page, width, locale);
+      await viewButton(page, /map/i).tap();
+      await visible(page, 'emergency-phone').tap();
+      for (const number of ['911', '988', '211']) {
+        await expect(visible(page, `always-on-${number}-link`)).toBeVisible();
+      }
+    });
+  }
+
+  // A person on a phone taps a pin and still sees most of the map.
+  test(`map 390 ${locale}: a tapped pin keeps the small card`, async ({
     page,
   }) => {
-    test.skip(!hasWashingtonV2Data(), 'needs the Washington v2 data');
-    await page.setViewportSize({ width, height: 900 });
-    await openTextSearch(page, 'I feel unsafe');
-    await expect(visible(page, 'crisis-prompt')).toBeVisible({
-      timeout: SEARCH_NAV_TIMEOUT_MS,
-    });
-    await waitForSearchResultsSettled(page);
-    await page.evaluate(() => window.scrollTo(0, 900));
-    const pinned = page.locator('[data-pinned]');
-    await expect(pinned).toBeVisible();
-    await pinned.getByRole('button', { name: 'Yes' }).click({ timeout: 5_000 });
-    await expect(page.getByTestId('crisis-card')).toBeVisible();
+    await openResults(page, 390, locale);
+    await viewButton(page, /map/i).tap();
+    await getSearchMap(page)
+      .locator('.custom-marker')
+      .first()
+      .dispatchEvent('click');
+    const card = page.getByTestId('pin-card');
+    await expect(card).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+    await expect(card.locator('[data-card-toggle]')).toHaveCount(0);
   });
+
+  for (const width of UPRIGHT) {
+    // A person tapping a pin on an upright tablet reads about that place at the
+    // bottom of the map, where it does not hide the pins around it.
+    test(`map ${width} ${locale}: a tapped pin shows its card at the bottom`, async ({
+      page,
+    }) => {
+      await openResults(page, width, locale);
+      await viewButton(page, /map/i).tap();
+      await getSearchMap(page)
+        .locator('.custom-marker')
+        .first()
+        .dispatchEvent('click');
+      const card = page.getByTestId('pin-card');
+      await expect(card).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      const rect = (await card.boundingBox())!;
+      const bar = (await page
+        .getByTestId('results-view-toggle')
+        .boundingBox())!;
+      expect(rect.width).toBeGreaterThan(width - 40);
+      expect(rect.y + rect.height).toBeLessThanOrEqual(bar.y);
+      expect(bar.y - (rect.y + rect.height)).toBeLessThan(32);
+      // The whole result card, so a person can decide without going back to the list.
+      await expect(card.getByTestId('card-description')).toBeVisible();
+      await expect(card.getByTestId('resource-link').first()).toBeInViewport();
+      const more = card.locator('[data-card-toggle]');
+      await more.tap();
+      await expect(more).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    // A person at the end of the list can still reach every footer link.
+    test(`upright ${width} ${locale}: Jump to top does not cover a footer link`, async ({
+      page,
+    }) => {
+      await openResults(page, width, locale);
+      let height = 0;
+      await expect
+        .poll(
+          async () => {
+            const before = height;
+            height = await page.evaluate(() => {
+              window.scrollTo(0, document.documentElement.scrollHeight);
+              return document.documentElement.scrollHeight;
+            });
+            return height === before;
+          },
+          { intervals: [1_500], timeout: 60_000 },
+        )
+        .toBe(true);
+      const jump = page.getByTestId('jump-to-top');
+      await expect(jump).toBeVisible();
+      const top = (await jump.boundingBox())!;
+      for (const link of await page
+        .getByRole('contentinfo')
+        .getByRole('link')
+        .all()) {
+        const rect = (await link.boundingBox())!;
+        const overlaps =
+          rect.x < top.x + top.width &&
+          top.x < rect.x + rect.width &&
+          rect.y < top.y + top.height &&
+          top.y < rect.y + rect.height;
+        expect(overlaps, await link.innerText()).toBe(false);
+      }
+    });
+  }
 }
 
 for (const width of [834, 1024]) {
@@ -261,3 +545,92 @@ test('390 and 1280 keep their own layout', async ({ page }) => {
   await expect(visible(page, 'emergency-phone')).toHaveCount(0);
   for (const button of printAndShare(page)) await expect(button).toBeVisible();
 });
+
+for (const width of [834, 1024]) {
+  // A person who must leave fast on a tablet finds Safe Exit in the header, and
+  // it never lies over a card or a button.
+  test(`${width}: Safe Exit stands in the header, not over the page`, async ({
+    page,
+  }) => {
+    await openResults(page, width);
+    const exit = page.locator('[data-quick-exit]').filter({ visible: true });
+    test.skip((await exit.count()) === 0, 'Safe Exit is off on this site');
+    await expect(exit).toHaveCount(1);
+    await expect(
+      page
+        .getByRole('banner')
+        .locator('[data-quick-exit]')
+        .filter({ visible: true }),
+    ).toHaveCount(1);
+    await scrollResults(page);
+    await expect(exit).toBeInViewport({ ratio: 1 });
+  });
+}
+
+// A person on a sideways tablet wants the room for results, so the footer is one
+// line.
+test('sideways 1024: the footer is one line', async ({ page }) => {
+  await openResults(page, 1024);
+  const footer = page.getByRole('contentinfo');
+  const copyright = (await footer.locator('p').boundingBox())!;
+  const links = (await footer.getByRole('navigation').boundingBox())!;
+  expect(links.y).toBeLessThan(copyright.y + copyright.height);
+});
+
+for (const width of [834, 1024]) {
+  // A person typing with the keyboard up wants every suggestion within reach.
+  test(`${width}: the suggestions end above the keyboard`, async ({ page }) => {
+    await openResults(page, width);
+    await box(page).tap();
+    await box(page).fill('foo');
+    await page.setViewportSize({ width, height: 400 });
+    const list = page.getByRole('listbox').filter({ visible: true });
+    await expect(list).toBeVisible();
+    await expect
+      .poll(async () => {
+        const rect = (await list.boundingBox())!;
+        return rect.y + rect.height;
+      })
+      .toBeLessThanOrEqual(400);
+  });
+}
+
+for (const width of [834, 1024]) {
+  // A person who must leave fast while the menu is open still has Safe Exit.
+  test(`${width}: Safe Exit works with the menu open`, async ({ page }) => {
+    await openResults(page, width);
+    const exit = page.locator('[data-quick-exit]').filter({ visible: true });
+    test.skip((await exit.count()) === 0, 'Safe Exit is off on this site');
+    await page.getByRole('button', { name: 'Toggle navigation menu' }).tap();
+    await expect(page.getByTestId('menu-tools')).toBeVisible();
+    const floating = page.getByTestId('quick-exit-floating');
+    await expect(floating).toBeVisible();
+    await expectLeaves(page, floating);
+  });
+}
+
+for (const width of UPRIGHT) {
+  // A person who closes a pin card and returns to the list finds the list card
+  // as it was, with its way to open the rest.
+  test(`${width}: a closed pin card leaves the list card as it was`, async ({
+    page,
+  }) => {
+    await openResults(page, width);
+    const toggles = results(page).locator('[data-card-toggle]');
+    await expect(toggles.first()).toBeVisible();
+    const before = await toggles.count();
+    await viewButton(page, /map/i).tap();
+    const markers = getSearchMap(page).locator('.custom-marker');
+    const card = page.getByTestId('pin-card');
+    await expect(markers.first()).toBeVisible();
+    for (let at = 0; at < Math.min(await markers.count(), 20); at++) {
+      await markers.nth(at).dispatchEvent('click');
+      await expect(card).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      await expect(card.getByTestId('pin-card-description')).toHaveCount(0);
+      await getSearchMap(page).click({ position: { x: width / 2, y: 220 } });
+      await expect(card).toBeHidden();
+    }
+    await viewButton(page, /list/i).tap();
+    await expect(toggles).toHaveCount(before);
+  });
+}

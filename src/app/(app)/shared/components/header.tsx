@@ -437,8 +437,18 @@ export function Header() {
 
         <div
           id={HEADER_MOBILE_ID}
-          className="flex w-full flex-1 justify-end xl:hidden"
+          className="flex w-full flex-1 items-center justify-end gap-3 xl:hidden"
         >
+          {v2 && appConfig.header?.position === 'sticky' && (
+            <SafeExitLink
+              className={cn(
+                buttonVariants({ variant: 'outline' }),
+                'hidden h-11 items-center gap-1 md:flex',
+                QUICK_EXIT_CLASSNAME,
+              )}
+              testId="quick-exit-header"
+            />
+          )}
           <Sheet open={opened} onOpenChange={setOpened}>
             <SheetTrigger
               aria-label="Toggle navigation menu"

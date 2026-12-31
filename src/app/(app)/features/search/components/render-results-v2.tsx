@@ -23,7 +23,8 @@ import {
   useV2Search,
   useV2Url,
 } from '../v2/use-v2-search';
-import { milesFrom, searchPointOf } from '../utils/fold-miles';
+import { useDistanceOf } from '../hooks/useDistanceOf';
+import { searchPointOf } from '../utils/fold-miles';
 import { resultRank } from '../utils/result-rank';
 import { CardLayoutRenderer } from './card-layout-renderer';
 import { CrisisCard, HotlineNumbers } from './emergency-box';
@@ -85,6 +86,7 @@ type RenderResultsV2Props = {
 export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
   const { t, i18n } = useTranslation('common');
   const { t: tSearch } = useTranslation('page-search');
+  const distanceOf = useDistanceOf();
   const {
     results: fetched,
     totalResults,
@@ -397,16 +399,6 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
   }
 
   const firstOther = highlighted ? crisisIds.length : -1;
-  const distanceOf = (result: (typeof results)[number]) => {
-    const miles = milesFrom(searchPoint, result);
-    return miles === undefined
-      ? undefined
-      : tSearch('fold_miles', {
-          miles: miles.toFixed(1),
-          defaultValue: '{{miles}} mi',
-        });
-  };
-
   return (
     <>
       {crisisCard}
