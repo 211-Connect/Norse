@@ -10,6 +10,7 @@ import {
 } from 'react';
 
 import { useViewMode } from '@/app/(app)/shared/context/view-mode-provider';
+import { MapControlsAreaContext } from '@/app/(app)/shared/components/map/maplibre/control-padding';
 import { cn } from '@/app/(app)/shared/lib/utils';
 
 import type { SearchIntent } from '@/app/(app)/features/search/intent';
@@ -95,66 +96,68 @@ export function SearchPageShellV2({
   }, [phoneMap]);
 
   return (
-    <div
-      ref={shellRef}
-      className={cn(
-        'group/view flex h-full w-full flex-col md:max-lg:relative md:max-lg:isolate md:max-lg:z-0 lg:h-[calc(100dvh-var(--shell-top,6.5rem)-var(--shell-bottom,0px))] lg:min-h-96 lg:overflow-hidden',
-        phoneMap && 'fixed inset-0 z-40 h-dvh bg-white',
-      )}
-      data-testid="search-shell"
-      data-view={view}
-    >
+    <MapControlsAreaContext value={shellRef}>
       <div
-        className={
-          phoneMap
-            ? 'hidden'
-            : cn(
-                'max-md:contents md:relative md:z-30 md:flex md:items-start md:gap-2 md:border-b md:bg-white md:px-2.5 md:py-2 print:hidden',
-                'max-md:[&_[data-slot=place-controls]:not([data-open])]:hidden md:[&_[data-slot=place-controls]]:hidden',
-              )
-        }
-        data-testid="search-toolbar-row"
-      >
-        <FilterPanel
-          searchIntent={searchIntent}
-          refine={<FilterPanelV2Refine />}
-          toolbar
-        />
-        {wide && <div ref={setToolbarHost} className="min-w-0 flex-1" />}
-      </div>
-      {phoneMap && <PhoneMapBar />}
-      <div
+        ref={shellRef}
         className={cn(
-          'max-md:contents md:relative md:flex md:min-h-0 md:flex-1 md:[--filter-col:0px] group-data-[view=expert]/view:md:[--filter-col:16rem]',
-          hasFilterColumn && 'min-[1400px]:md:[--filter-col:16rem]',
+          'group/view flex h-full w-full flex-col md:max-lg:relative md:max-lg:isolate md:max-lg:z-0 lg:h-[calc(100dvh-var(--shell-top,6.5rem)-var(--shell-bottom,0px))] lg:min-h-96 lg:overflow-hidden',
+          phoneMap && 'fixed inset-0 z-40 h-dvh bg-white',
         )}
+        data-testid="search-shell"
+        data-view={view}
       >
-        {wide && (
-          <div
-            ref={setLocationCardHost}
-            className="map-location-card absolute top-4 left-[calc(var(--filter-col)+50%+1rem)] z-20 w-fit max-w-[calc(50%-2rem)] lg:left-[calc(var(--filter-col)+min(50%,560px)+1rem)] lg:max-w-[calc(100%-var(--filter-col)-min(50%,560px)-2rem)] print:hidden"
-            data-testid="map-location-card"
+        <div
+          className={
+            phoneMap
+              ? 'hidden'
+              : cn(
+                  'max-md:contents md:relative md:z-30 md:flex md:items-start md:gap-2 md:border-b md:bg-white md:px-2.5 md:py-2 print:hidden',
+                  'max-md:[&_[data-slot=place-controls]:not([data-open])]:hidden md:[&_[data-slot=place-controls]]:hidden',
+                )
+          }
+          data-testid="search-toolbar-row"
+        >
+          <FilterPanel
+            searchIntent={searchIntent}
+            refine={<FilterPanelV2Refine />}
+            toolbar
           />
-        )}
-        {wide && <FilterColumnV2 />}
-        <ResultsSection
-          cardLayout={cardLayout}
-          aiSearchAlert={aiSearchAlert}
-          header={resultsHeader}
-          footer={resultsFooter}
+          {wide && <div ref={setToolbarHost} className="min-w-0 flex-1" />}
+        </div>
+        {phoneMap && <PhoneMapBar />}
+        <div
           className={cn(
-            'md:w-1/2 md:max-w-none lg:w-[min(50%,560px)] lg:max-w-none lg:shrink-0 xl:max-w-none print:w-full',
-            mapChosen && 'max-md:hidden',
+            'max-md:contents md:relative md:flex md:min-h-0 md:flex-1 md:[--filter-col:0px] group-data-[view=expert]/view:md:[--filter-col:16rem]',
+            hasFilterColumn && 'min-[1400px]:md:[--filter-col:16rem]',
           )}
-        />
-        {(wide || mapOpened || mapChosen) && (
-          <MapContainer
-            phoneView={!wide}
-            className={mapChosen ? 'md:w-1/2' : 'max-md:hidden md:w-1/2'}
+        >
+          {wide && (
+            <div
+              ref={setLocationCardHost}
+              className="map-location-card absolute top-4 left-[calc(var(--filter-col)+50%+1rem)] z-20 w-fit max-w-[calc(50%-2rem)] lg:left-[calc(var(--filter-col)+min(50%,560px)+1rem)] lg:max-w-[calc(100%-var(--filter-col)-min(50%,560px)-2rem)] print:hidden"
+              data-testid="map-location-card"
+            />
+          )}
+          {wide && <FilterColumnV2 />}
+          <ResultsSection
+            cardLayout={cardLayout}
+            aiSearchAlert={aiSearchAlert}
+            header={resultsHeader}
+            footer={resultsFooter}
+            className={cn(
+              'md:w-1/2 md:max-w-none lg:w-[min(50%,560px)] lg:max-w-none lg:shrink-0 xl:max-w-none print:w-full',
+              mapChosen && 'max-md:hidden',
+            )}
           />
-        )}
-        {!crisisShown && <ResultsViewToggle />}
+          {(wide || mapOpened || mapChosen) && (
+            <MapContainer
+              phoneView={!wide}
+              className={mapChosen ? 'md:w-1/2' : 'max-md:hidden md:w-1/2'}
+            />
+          )}
+          {!crisisShown && <ResultsViewToggle />}
+        </div>
       </div>
-    </div>
+    </MapControlsAreaContext>
   );
 }

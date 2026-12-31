@@ -1,4 +1,8 @@
 import type { PaddingOptions } from 'maplibre-gl';
+import { createContext, type RefObject } from 'react';
+
+export const MapControlsAreaContext =
+  createContext<RefObject<HTMLElement | null> | null>(null);
 
 export const MAP_CONTROL_ATTRIBUTE = 'data-map-control';
 
@@ -55,6 +59,7 @@ export function withClearBorder(
 export function measureControlPadding(
   mapElement: HTMLElement | null,
   base = BASE_PADDING,
+  controlsArea?: HTMLElement | null,
 ): PaddingOptions {
   if (!mapElement) {
     return {
@@ -65,9 +70,7 @@ export function measureControlPadding(
     };
   }
   const scope =
-    mapElement.closest('[data-testid="search-shell"]') ??
-    mapElement.parentElement?.parentElement ??
-    mapElement;
+    controlsArea ?? mapElement.parentElement?.parentElement ?? mapElement;
   const boxes = [...scope.querySelectorAll(CONTROL_SELECTOR)].map((element) =>
     element.getBoundingClientRect(),
   );
