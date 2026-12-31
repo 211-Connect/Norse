@@ -2,9 +2,8 @@
 
 import { locationState } from '../../lib/location-draft';
 import { searchDistance } from '@/types/areaSearch';
-import { primeKeyboard } from '@/app/(app)/shared/lib/prime-keyboard';
 import { useAtomValue, useSetAtom, useStore } from 'jotai';
-import { ArrowUp, Loader2, Search } from 'lucide-react';
+import { ArrowUp, Loader2 } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import {
   ReactNode,
@@ -64,16 +63,9 @@ import {
   HEADER_ID,
   LOCATION_INPUT_ID,
   SEARCH_INPUT_ID,
-  SEARCH_CONTAINER_ID,
-  SEARCH_STUCK_ATTRIBUTE,
 } from '../../lib/constants';
 import { isPlaceComma, radiusLead } from '../../lib/radius-phrase';
 import { isEverywhereLocation } from '../../lib/search-utils';
-import {
-  headerBottom,
-  phoneStackBottom,
-  searchBarSticks,
-} from '../../lib/sticky-stack';
 import { cn } from '../../lib/utils';
 import {
   searchCoordinatesAtom,
@@ -83,31 +75,24 @@ import {
   searchAtom,
   searchTermAtom,
 } from '../../store/search';
-import {
-  HEADER_LEAVING_ATTRIBUTE,
-  HEADER_SHRINK_VAR,
-  headerShrinkFor,
-  PAGE_SCROLLS_QUERY,
-  SIDEWAYS_TABLET_QUERY,
-} from '../../lib/tablet-header';
 import { EARLY_SEARCH_ATTRIBUTE } from '../../lib/early-search';
 import { shownPlaceOf } from '../../lib/shown-place';
 import { LocationSearchBar } from './location-search-bar';
 import { needBoxTexts } from './need-texts';
 import { QueryLengthNote } from './query-length-note';
+import { StuckSearchBar } from './stuck-search-bar';
 import { useCollapseOnOutsideInteraction } from './use-collapse-on-outside-interaction';
 import { useEarlySearch } from './use-early-search';
 import { useExitTransition } from './use-exit-transition';
 import { useMainSearchLayoutContext } from './main-search-layout/main-search-layout-context';
 import { useNeedSuggestions } from './use-need-suggestions';
 import { useHeldHeight } from './use-held-height';
+import { useStuckHeader } from './use-stuck-header';
 
 const COLLAPSE_SCROLL_PX = 40;
 const SETTLED_ICON_PX = 12;
 const SUGGESTIONS_EXIT_MS = 200;
 const KEEP_EXPANDED_SELECTOR = `#${HEADER_ID}, [data-dismiss-keep], [role="listbox"]`;
-
-const PHONE_BAR_PADDING_PX = 6;
 
 export function SearchInlineBox({
   belowSearch,
@@ -182,8 +167,6 @@ export function SearchInlineBox({
   const store = useStore();
   const searchBeforeEdit = useRef(store.get(searchAtom));
   useHeldHeight(formRef);
-  const [scrolledPast, setScrolledPast] = useState(false);
-  const [barTop, setBarTop] = useState(0);
   const [searchOpened, setSearchOpened] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const closeSearch = useCallback(() => setSearchOpened(false), []);
@@ -208,66 +191,7 @@ export function SearchInlineBox({
     onCollapse: collapseSearch,
     scrollLimitPx: COLLAPSE_SCROLL_PX,
   });
-  useEffect(() => {
-    const phone = window.matchMedia('(max-width: 767.98px)');
-    const root = document.documentElement;
-    const pageScrolls = window.matchMedia(PAGE_SCROLLS_QUERY);
-    const sideways = window.matchMedia(SIDEWAYS_TABLET_QUERY);
-    const lessMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const read = () => {
-      root.toggleAttribute(
-        SEARCH_STUCK_ATTRIBUTE,
-        pageScrolls.matches && window.scrollY > 0,
-      );
-      const list = document.getElementById(SEARCH_CONTAINER_ID);
-      const shrink = sideways.matches
-        ? headerShrinkFor(
-            list?.scrollTop ?? 0,
-            document.getElementById(HEADER_ID)?.offsetHeight ?? 0,
-            lessMotion.matches,
-          )
-        : 0;
-      root.style.setProperty(HEADER_SHRINK_VAR, `${shrink}px`);
-      root.toggleAttribute(HEADER_LEAVING_ATTRIBUTE, shrink > 0);
-      const form = formRef.current;
-      if (!form?.getClientRects().length) return setScrolledPast(false);
-      const top = headerBottom();
-      setBarTop(top);
-      const lead = phone.matches ? PHONE_BAR_PADDING_PX : 0;
-      setScrolledPast(
-        searchBarSticks(form.getBoundingClientRect().top, top + lead),
-      );
-    };
-    read();
-    const options = { passive: true, capture: true };
-    document.addEventListener('scroll', read, options);
-    window.addEventListener('resize', read);
-    phone.addEventListener('change', read);
-    const observer = new ResizeObserver(read);
-    const header = document.getElementById(HEADER_ID);
-    if (header) observer.observe(header);
-    observer.observe(document.body);
-    return () => {
-      document.removeEventListener('scroll', read, options);
-      window.removeEventListener('resize', read);
-      phone.removeEventListener('change', read);
-      observer.disconnect();
-      root.removeAttribute(SEARCH_STUCK_ATTRIBUTE);
-      root.style.removeProperty(HEADER_SHRINK_VAR);
-      root.removeAttribute(HEADER_LEAVING_ATTRIBUTE);
-    };
-  }, []);
-  useEffect(() => {
-    const { style } = document.documentElement;
-    style.scrollPaddingTop = scrolledPast
-      ? `calc(${phoneStackBottom()}px + 1.5rem)`
-      : '';
-    style.scrollPaddingBottom = '5rem';
-    return () => {
-      style.scrollPaddingTop = '';
-      style.scrollPaddingBottom = '';
-    };
-  }, [scrolledPast]);
+  const { scrolledPast, barTop } = useStuckHeader(formRef);
   const uncommittedPlace = useRef(false);
   const awaitingPlace = useRef(false);
   const lastLocation = useRef(searchLocation);
@@ -594,47 +518,11 @@ export function SearchInlineBox({
       }}
     >
       {scrolledPast && (
-        <div
-          className="fixed inset-x-0 z-30 flex items-start gap-2 bg-white px-2.5 py-1.5 shadow-md [html[data-question-pinned]_&]:shadow-none md:p-0 md:shadow-none print:hidden"
-          data-testid="search-sticky-bar"
-          data-sticky-search
-          style={{ top: barTop }}
-        >
-          <button
-            type="button"
-            aria-label={
-              searchTerm
-                ? t('search.edit_your_search', 'Edit your search: {{term}}', {
-                    term: searchTerm,
-                    interpolation: { escapeValue: false },
-                  })
-                : t('search.search_again', 'Search again')
-            }
-            className="border-control-border md:border-control-border relative flex h-9 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg border bg-white pr-9 pl-3 text-left text-base shadow-sm md:h-auto md:min-h-12 md:rounded-none md:border-0 md:border-b md:px-4 md:text-sm"
-            onClick={() => {
-              primeKeyboard();
-              window.scrollTo({ top: 0 });
-              document
-                .getElementById(SEARCH_INPUT_ID)
-                ?.focus({ preventScroll: true });
-            }}
-          >
-            <Search
-              className="text-primary size-4 shrink-0 max-md:hidden"
-              aria-hidden="true"
-            />
-            <span className="truncate">
-              {searchTerm || t('search.search_again', 'Search again')}
-            </span>
-            <span
-              className="bg-primary text-primary-foreground absolute right-1.5 bottom-[7px] flex size-5 items-center justify-center rounded-full md:hidden"
-              aria-hidden="true"
-            >
-              <ArrowUp size={SETTLED_ICON_PX} className="size-3" />
-            </span>
-          </button>
-          {searchAside && <div className="md:hidden">{searchAside}</div>}
-        </div>
+        <StuckSearchBar
+          top={barTop}
+          searchTerm={searchTerm}
+          aside={searchAside}
+        />
       )}
       <div className="relative flex w-full min-w-0 items-start gap-2">
         <form
