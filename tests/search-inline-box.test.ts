@@ -203,8 +203,9 @@ async function mount(place: Partial<typeof DEFAULT_SEARCH_STATE> = {}) {
     > | null;
   const placeButton = () =>
     page.querySelector('[data-testid="search-serving-sentence"] button');
+  const isOpen = () => field() !== null;
   return {
-    field,
+    isOpen,
     placeButton,
     outside,
     text: () => page.textContent ?? '',
@@ -213,7 +214,7 @@ async function mount(place: Partial<typeof DEFAULT_SEARCH_STATE> = {}) {
     open: async () => {
       await act(async () => (placeButton() as unknown as HTMLElement).click());
       await settle();
-      assert.ok(field(), 'the place field is open');
+      assert.equal(isOpen(), true, 'the place field is open');
     },
     key: async (key: string) => {
       await act(async () => {
@@ -265,7 +266,7 @@ test('Escape on a half typed town puts the old place back and closes the field',
   await box.key('Escape');
   await settle();
 
-  assert.equal(box.field(), null);
+  assert.equal(box.isOpen(), false);
   assert.equal(box.place(), SPRINGFIELD.address);
   assert.deepEqual(box.coordinates(), SPRINGFIELD.coordinates);
   assert.match(box.placeButton()!.textContent!, /Springfield/);
@@ -284,7 +285,7 @@ test('a press elsewhere on the page puts the old place back and closes the field
   });
   await settle();
 
-  assert.equal(box.field(), null);
+  assert.equal(box.isOpen(), false);
   assert.equal(box.place(), SPRINGFIELD.address);
   assert.deepEqual(box.coordinates(), SPRINGFIELD.coordinates);
   assert.equal(searches.length, 0);
@@ -301,12 +302,12 @@ test('an unknown town asks for a place from the list, and Escape puts the old pl
 
   assert.equal(searches.length, 0);
   assert.match(box.text(), /search\.place_not_found/);
-  assert.ok(box.field());
+  assert.equal(box.isOpen(), true);
 
   await box.key('Escape');
   await settle();
 
-  assert.equal(box.field(), null);
+  assert.equal(box.isOpen(), false);
   assert.equal(box.place(), SPRINGFIELD.address);
   assert.doesNotMatch(box.text(), /search\.place_not_found/);
 });
@@ -320,7 +321,7 @@ test('a picked town closes the field and starts one search', async () => {
   await box.key('Enter');
   await settle();
 
-  assert.equal(box.field(), null);
+  assert.equal(box.isOpen(), false);
   assert.equal(box.place(), JOLIET.address);
   assert.equal(searches.length, 1);
 });
@@ -334,7 +335,7 @@ test('Enter on an empty place takes the place out of the address and closes the 
   await box.key('Enter');
   await settle();
 
-  assert.equal(box.field(), null);
+  assert.equal(box.isOpen(), false);
   assert.equal(written.length, 1);
   assert.equal(written[0].location, null);
 });
@@ -349,7 +350,7 @@ test('Enter on an empty place asks for one on a site that requires a place', asy
   await box.key('Enter');
   await settle();
 
-  assert.ok(box.field());
+  assert.equal(box.isOpen(), true);
   assert.match(box.text(), /Add your location to continue/);
   assert.equal(written.length, 0);
   assert.equal(searches.length, 0);
@@ -363,7 +364,7 @@ test('the same town picked again closes the field and starts a search', async ()
   await box.pressSearch();
   await settle();
 
-  assert.equal(box.field(), null);
+  assert.equal(box.isOpen(), false);
   assert.equal(box.place(), SPRINGFIELD.address);
   assert.equal(searches.length, 1);
 });
@@ -377,7 +378,7 @@ test('the search button pressed on a half typed town takes the first town and se
   assert.equal(searches.length, 0);
   await settle();
 
-  assert.equal(box.field(), null);
+  assert.equal(box.isOpen(), false);
   assert.equal(box.place(), JOLIET.address);
   assert.equal(searches.length, 1);
 });
@@ -388,7 +389,7 @@ test('a search with no place opens the place field on a site that requires one',
   await box.pressSearch();
   await settle();
 
-  assert.ok(box.field());
+  assert.equal(box.isOpen(), true);
   assert.equal(win.document.activeElement?.id, LOCATION_INPUT_ID);
   assert.match(box.text(), /Add your location to continue/);
   assert.equal(searches.length, 0);
@@ -399,7 +400,7 @@ test('a search with no place starts at once on a site that requires none', async
   await box.pressSearch();
   await settle();
 
-  assert.equal(box.field(), null);
+  assert.equal(box.isOpen(), false);
   assert.equal(searches.length, 1);
   assert.ok(win.document.getElementById(SEARCH_INPUT_ID));
 });
@@ -410,6 +411,7 @@ const stickyBar = () =>
   win.document.querySelector<InstanceType<typeof win.HTMLElement>>(
     '[data-testid="search-sticky-bar"]',
   );
+const hasStickyBar = () => stickyBar() !== null;
 
 async function mountUnderHeader(width: number) {
   win.happyDOM.setViewport({ width, height: 800 });
@@ -453,7 +455,7 @@ async function mountUnderHeader(width: number) {
 test('the small bar stands under the header while the box is scrolled past', async () => {
   const box = await mountUnderHeader(390);
   await box.scrollFormTo(200);
-  assert.equal(stickyBar(), null);
+  assert.equal(hasStickyBar(), false);
   assert.equal(html.style.scrollPaddingTop, '');
 
   await box.scrollFormTo(-10);
@@ -462,21 +464,21 @@ test('the small bar stands under the header while the box is scrolled past', asy
   assert.match(html.style.scrollPaddingTop, /60px \+ 1\.5rem/);
 
   await box.scrollFormTo(200);
-  assert.equal(stickyBar(), null);
+  assert.equal(hasStickyBar(), false);
   assert.equal(html.style.scrollPaddingTop, '');
 });
 
 test('the small bar comes 6 px earlier on a phone than on a tablet', async () => {
   const phone = await mountUnderHeader(390);
   await phone.scrollFormTo(HEADER_PX + 3);
-  assert.ok(stickyBar());
+  assert.equal(hasStickyBar(), true);
   unmount();
 
   const tablet = await mountUnderHeader(834);
   await tablet.scrollFormTo(HEADER_PX + 3);
-  assert.equal(stickyBar(), null);
+  assert.equal(hasStickyBar(), false);
   await tablet.scrollFormTo(HEADER_PX - 1);
-  assert.ok(stickyBar());
+  assert.equal(hasStickyBar(), true);
 });
 
 test('a press on the small bar goes back to the top and into the search field', async () => {
