@@ -22,17 +22,29 @@ export function paddingForControls(
   const height = map.bottom - map.top;
   const width = map.right - map.left;
   const padding = { top: base, bottom: base, left: base, right: base };
+  const clearances = (box: Box) => {
+    const isUpper = (box.top + box.bottom) / 2 - map.top < height / 2;
+    const isLeftward = (box.left + box.right) / 2 - map.left < width / 2;
+    return {
+      vertical: {
+        side: isUpper ? ('top' as const) : ('bottom' as const),
+        size:
+          (isUpper ? box.bottom - map.top : map.bottom - box.top) + CLEARANCE,
+      },
+      horizontal: {
+        side: isLeftward ? ('left' as const) : ('right' as const),
+        size:
+          (isLeftward ? box.right - map.left : map.right - box.left) +
+          CLEARANCE,
+      },
+    };
+  };
   for (const box of controls) {
     if (box.right - box.left <= 0 || box.bottom - box.top <= 0) continue;
-    const middle = (box.top + box.bottom) / 2 - map.top;
-    if (middle < height / 2) {
-      padding.top = Math.max(padding.top, box.bottom - map.top + CLEARANCE);
-    } else {
-      padding.bottom = Math.max(
-        padding.bottom,
-        map.bottom - box.top + CLEARANCE,
-      );
-    }
+    const { vertical, horizontal } = clearances(box);
+    const { side, size } =
+      vertical.size / height <= horizontal.size / width ? vertical : horizontal;
+    padding[side] = Math.max(padding[side], size);
   }
   const room = (size: number, a: number, b: number) =>
     a + b <= size * MAX_SHARE_PER_AXIS ? [a, b] : [base, base];

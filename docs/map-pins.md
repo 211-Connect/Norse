@@ -161,6 +161,12 @@ shared. The rest of this page describes v1, unless it says v2.
   (search, resource, favorites), for readers without a scroll wheel or pinch.
   Using them counts as using the map, so the rest of the circles arriving later
   doesn't refit the view.
+- **The open card's pin** stays dark blue on v2 while its card is open. A card
+  over the map moves the map only when it covers that pin or the pin is out of
+  view.
+- **Margins around a v2 frame** come from the controls on the map. Each control
+  pads only the edge where it takes the least share of the map
+  (`control-padding.ts`), so a corner control does not reserve a whole side.
 - **First load and new searches** fit the central 95% of locations
   (`getCoreExtent`), so a few distant results don't zoom out to the continent.
 - **Turning the list's page** recolours the circles and leaves the map where it

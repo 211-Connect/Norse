@@ -15,9 +15,12 @@ test('F5: map moves ease for at least 600 ms', () => {
   const map = read('shared/components/map/maplibre/map.tsx');
   const ease = Number(/const CARD_EASE_MS = (\d+);/.exec(map)?.[1]);
   assert.ok(ease >= 600);
-  assert.doesNotMatch(map, /duration: 300\b/);
   assert.match(map, /!isV2 \|\| !map \|\| !center\) return CARD_EASE_MS/);
-  assert.equal(map.match(/duration: moveDuration\(/g)?.length, 3);
+  const durations = map.match(/\bduration: .+/g) ?? [];
+  assert.ok(durations.length > 0);
+  for (const duration of durations) {
+    assert.match(duration, /^duration: moveDuration\(/);
+  }
 });
 
 test('F9: card distance link shows rounded miles', () => {
