@@ -310,7 +310,21 @@
       "include_search_location_label": "የአሁኑን የፍለጋ ቦታ በዚህ መጠይቅ ውስጥ ያካትቱ",
       "preview_label": "የሚድነው በዚህ መንገድ ነው",
       "location_conflict_warning": "ይህ ቦታ ከማውጫው ነባሪ ቦታ የተለየ ሲሆን ይሽረውታል",
-      "add_to_section_description": "ይህ ፍለጋ ወደ \"{{section}}\" የ\"{{directory}}\" ክፍል ይታከላል።"
+      "add_to_section_description": "ይህ ፍለጋ ወደ \"{{section}}\" የ\"{{directory}}\" ክፍል ይታከላል።",
+      "params": {
+        "query": "የፍለጋ ቃላት",
+        "query_type": "የፍለጋ ዓይነት",
+        "taxonomy": "የምድብ ኮዶች",
+        "organization_id": "ድርጅት",
+        "age": "ዕድሜ",
+        "filters": "ማጣሪያዎች",
+        "coords": "መጋጠሚያዎች",
+        "region": "አካባቢ",
+        "distance": "ርቀት (ማይል)",
+        "location": "ቦታ",
+        "town": "የከተማ ማዛመድ",
+        "topic": "ርዕስ"
+      }
     },
     "save_list": {
       "open": "ዝርዝሩን ወደ ሊታተም ወደሚችል ማውጫ ያስቀምጡ",

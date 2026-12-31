@@ -310,7 +310,21 @@
       "include_search_location_label": "Hawtin nokku njiylawu jooni oo e ndee naamndal",
       "preview_label": "Ko nii ɗum hisnirtee",
       "location_conflict_warning": "Oo nokku ina seerti e nokku gonɗo e regginorde ndee, maa ɗum ustoy ɗum",
-      "add_to_section_description": "Ngal njiylawu maa ɓeyde e hello “{{section}}” to hello “{{directory}}”."
+      "add_to_section_description": "Ngal njiylawu maa ɓeyde e hello “{{section}}” to hello “{{directory}}”.",
+      "params": {
+        "query": "Konngi njiylaw",
+        "query_type": "Sifaa njiylaw",
+        "taxonomy": "Koodiiji pecce",
+        "organization_id": "Pelle",
+        "age": "Duuɓi",
+        "filters": "Cimirɗe",
+        "coords": "Koordineeji",
+        "region": "Diiwaan",
+        "distance": "Woɗɗitagol (mayilji)",
+        "location": "Nokku",
+        "town": "Hawrugol wuro",
+        "topic": "Toɓɓere"
+      }
     },
     "save_list": {
       "open": "Hisnu doggol ngol e regginorde tappirde",
