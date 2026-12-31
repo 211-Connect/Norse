@@ -36,9 +36,11 @@ const BUTTON =
 export function LandingLocation({
   onEverywhere,
   onReplacing,
+  keepInUrl = true,
 }: {
-  onEverywhere: () => void;
-  onReplacing: (place: PlaceBeforeChange | null) => void;
+  onEverywhere?: () => void;
+  onReplacing?: (place: PlaceBeforeChange | null) => void;
+  keepInUrl?: boolean;
 }) {
   const searchLocation = useAtomValue(searchLocationAtom);
   const searchCoordinates = useAtomValue(searchCoordinatesAtom);
@@ -52,6 +54,16 @@ export function LandingLocation({
   const before = useRef<
     (PlaceBeforeChange & { cookies: LocationCookieSnapshot }) | null
   >(null);
+
+  useEffect(
+    () => () => {
+      const saved = before.current;
+      if (keepInUrl || !saved) return;
+      restoreLocationCookies(saved.cookies);
+      setSearch?.((prev) => restorePlace(prev, saved));
+    },
+    [],
+  );
 
   const startChange = () => {
     before.current = {
@@ -75,10 +87,14 @@ export function LandingLocation({
     lastLocation.current = searchLocation;
     if (!changing) return;
     if (isEverywhereLocation(searchLocation)) {
+      before.current = null;
       setChanging(false);
-      onEverywhere();
+      onEverywhere?.();
     } else if (isPickedPlace(searchCoordinates, searchRegion)) {
-      write(locationChanges(searchLocation, searchCoordinates, searchRegion));
+      if (keepInUrl) {
+        write(locationChanges(searchLocation, searchCoordinates, searchRegion));
+      }
+      before.current = null;
       setChanging(false);
     }
   }, [searchLocation]);
@@ -96,7 +112,7 @@ export function LandingLocation({
   }, [changing]);
 
   useEffect(() => {
-    onReplacing(changing ? before.current : null);
+    onReplacing?.(changing ? before.current : null);
   }, [changing]);
 
   if (changing) {
@@ -110,7 +126,6 @@ export function LandingLocation({
             inputId={CHANGE_PLACE_INPUT_ID}
             className="w-full"
             listClassName="z-30 rounded-md border border-gray-300 shadow-lg"
-            myLocationInline
             anchorList="input"
             commitAfterLoad
             rankEverywhere

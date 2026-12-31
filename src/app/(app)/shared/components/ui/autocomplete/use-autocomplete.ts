@@ -101,6 +101,7 @@ export function useAutocomplete({
   const skipBlurPickRef = useRef(false);
   /** Focus is being restored programmatically (after clearing): don't open. */
   const skipNextFocusOpenRef = useRef(false);
+  const highlightedByKeyRef = useRef(false);
   const openOnFocusTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
   const pendingCommitRef = useRef<{ form: HTMLFormElement | null } | null>(
     null,
@@ -141,8 +142,10 @@ export function useAutocomplete({
 
   /** Highlights an option (or `NONE`) and previews it in the input. */
   const highlight = (index: number, { scroll = true } = {}) => {
-    const text = flatOptions[index]?.value ?? typedText;
+    const option = flatOptions[index];
+    const text = option && !option.onPick ? option.value : typedText;
 
+    highlightedByKeyRef.current = scroll;
     setActiveIndex(index);
     setInputText(text);
     moveCaretToEnd(text);
@@ -168,14 +171,24 @@ export function useAutocomplete({
 
   const select = (option: AutocompleteOption) => {
     closeList();
+    if (option.onPick) {
+      setInputText(value ?? '');
+      setTypedText(value ?? '');
+      option.onPick();
+      return;
+    }
     commit(option.value, option);
   };
+
+  const keyboardActionRow = () =>
+    highlightedByKeyRef.current ? flatOptions[activeIndex]?.onPick : undefined;
 
   /** Enter/Tab: the highlighted option, else `autoSelectIndex`, else the
    *  text as typed — so a typed value is never silently discarded. */
   const commitFromKeyboard = () => {
+    const highlighted = flatOptions[activeIndex];
     const option =
-      flatOptions[activeIndex] ??
+      (highlighted?.onPick ? undefined : highlighted) ??
       (autoSelectIndex != null ? flatOptions[autoSelectIndex] : undefined);
     commit(option?.value ?? inputText, option);
   };
@@ -294,7 +307,7 @@ export function useAutocomplete({
         }
         const option = flatOptions[activeIndex];
         closeList();
-        if (option) {
+        if (option && !option.onPick) {
           commit(option.value, option);
         } else {
           onEscape?.();
@@ -319,6 +332,10 @@ export function useAutocomplete({
           return; // The browser submits the form natively.
         }
         event.preventDefault();
+        if (keyboardActionRow()) {
+          select(flatOptions[activeIndex]);
+          return;
+        }
         if (mustWait()) {
           pendingCommitRef.current = {
             form: event.currentTarget.closest('form'),

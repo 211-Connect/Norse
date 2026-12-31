@@ -263,7 +263,6 @@ test.describe('on a phone', () => {
     geolocation: { latitude: 47.6062, longitude: -122.3321 },
   });
 
-  // Fails 2026-12-24 (Norse ac7337924, Norse-API bc6fc22d): on a phone the check cannot tap "Use my location". Also fails on development; cause not examined.
   test('a tap on Use my location uses it', async ({ page }) => {
     await page.goto(
       searchUrl('query=food&location=Spokane&coords=-117.426,47.6588'),
@@ -279,7 +278,7 @@ test.describe('on a phone', () => {
         },
       );
     }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS * 2 });
-    await page.getByRole('button', { name: /use my location/i }).tap();
+    await page.getByTestId('use-my-location-row').tap();
     await expect(page).toHaveURL(/coords=-122\.33/, {
       timeout: SEARCH_NAV_TIMEOUT_MS,
     });

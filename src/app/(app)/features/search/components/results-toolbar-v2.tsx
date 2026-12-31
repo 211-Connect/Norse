@@ -1,7 +1,7 @@
 'use client';
 
 import { useAtomValue } from 'jotai';
-import { type ReactNode, useEffect, useRef } from 'react';
+import { type MouseEvent, type ReactNode, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 
 import {
@@ -11,6 +11,7 @@ import {
   useSelectNeedTab,
 } from '../v2/need-tab-state';
 import { cn } from '@/app/(app)/shared/lib/utils';
+import { SEARCH_INPUT_ID } from '@/app/(app)/shared/lib/constants';
 import { menuToolsHostAtom } from '@/app/(app)/shared/store/dialogs';
 import { toolbarHostAtom } from '../v2/desktop-slots';
 import { useV2Url } from '../v2/use-v2-search';
@@ -24,6 +25,15 @@ import { ToolbarFilterButton } from './toolbar-filter-button';
 const BAR_RAISE_PX = 10;
 const NEXT_STEPS =
   '[&_button]:!h-9 [&_button]:!rounded-full [&_button]:!border [&_button]:!border-primary [&_button]:!px-3 [&_button]:!text-sm [&_button]:!text-primary';
+
+const keepBoxFocusUntilClick = (event: MouseEvent<HTMLElement>) => {
+  if (
+    document.activeElement?.id === SEARCH_INPUT_ID &&
+    event.currentTarget.contains(event.target as Node)
+  ) {
+    event.preventDefault();
+  }
+};
 
 export function ResultsToolbarV2({ tools }: { tools: ReactNode }) {
   const { params } = useV2Url();
@@ -59,10 +69,17 @@ export function ResultsToolbarV2({ tools }: { tools: ReactNode }) {
   if (host) {
     return createPortal(
       <div
-        className="flex min-w-0 flex-wrap items-center gap-2"
+        className="flex min-w-0 flex-wrap items-center gap-2 group-has-[#search-input:focus]/view:flex-nowrap group-has-[#search-input:focus]/view:items-start"
         data-testid="results-bar"
+        onMouseDown={keepBoxFocusUntilClick}
+        data-collapse-on-click
       >
-        <div className={cn('contents', NEXT_STEPS)}>
+        <div
+          className={cn(
+            'contents group-has-[#search-input:focus]/view:flex group-has-[#search-input:focus]/view:min-w-0 group-has-[#search-input:focus]/view:flex-wrap group-has-[#search-input:focus]/view:items-center group-has-[#search-input:focus]/view:gap-2',
+            NEXT_STEPS,
+          )}
+        >
           <NeedTabsFailedNotice failed={failed === true} />
           <div className="flex min-w-0 [&>div]:flex-none">{matches}</div>
           <div className="contents group-data-[view=expert]/view:hidden">
@@ -70,11 +87,17 @@ export function ResultsToolbarV2({ tools }: { tools: ReactNode }) {
           </div>
           <ToolbarFilterButton labelled filterOnly />
         </div>
-        <div
-          className="ml-3 flex shrink-0 items-center gap-2"
-          data-testid="toolbar-tools"
-        >
-          {tools}
+        <div className="contents group-has-[#search-input:focus]/view:-ml-2 group-has-[#search-input:focus]/view:flex group-has-[#search-input:focus]/view:h-9 group-has-[#search-input:focus]/view:min-w-0 group-has-[#search-input:focus]/view:flex-1 group-has-[#search-input:focus]/view:flex-wrap group-has-[#search-input:focus]/view:gap-y-3 group-has-[#search-input:focus]/view:overflow-clip group-has-[#search-input:focus]/view:[overflow-clip-margin:4px]">
+          <span
+            className="hidden h-9 w-px group-has-[#search-input:focus]/view:block"
+            aria-hidden="true"
+          />
+          <div
+            className="ml-3 flex shrink-0 items-center gap-2"
+            data-testid="toolbar-tools"
+          >
+            {tools}
+          </div>
         </div>
       </div>,
       host,

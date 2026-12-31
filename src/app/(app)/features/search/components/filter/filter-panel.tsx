@@ -134,7 +134,7 @@ export function FilterPanel({
   if (v2) {
     return (
       <div
-        className="w-full self-start p-2.5 md:w-72 md:shrink-0 md:p-0 lg:w-96"
+        className="w-full self-start p-2.5 md:w-72 md:shrink-0 md:p-0 lg:w-96 lg:transition-[width] lg:duration-200 lg:[interpolate-size:allow-keywords] lg:has-[#search-input:focus]:w-auto motion-reduce:transition-none"
         id="filter-panel"
       >
         <div className="print:hidden">{search}</div>

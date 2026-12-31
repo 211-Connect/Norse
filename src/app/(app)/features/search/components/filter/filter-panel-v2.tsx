@@ -15,7 +15,9 @@ export function FilterPanelV2Emergency() {
 
 export function FilterPanelV2EmergencyChips() {
   const { data } = useV2Search();
-  return <EmergencyLine hotlines={hotlinesOf(emergencyQuestionOf(data))} />;
+  return (
+    <EmergencyLine hotlines={hotlinesOf(emergencyQuestionOf(data))} besideBox />
+  );
 }
 
 export function FilterPanelV2Refine() {

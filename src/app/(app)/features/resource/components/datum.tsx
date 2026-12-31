@@ -22,7 +22,7 @@ export interface DatumProps {
   urlAriaLabel?: string | null;
   titleBelow?: boolean | null;
   singleLine?: boolean;
-  size?: 'sm' | 'md' | null;
+  size?: 'xs' | 'sm' | 'md' | null;
   labelAs?: TypographyProps['as'];
   labelSrOnly?: boolean;
   shouldParseHtml?: boolean;

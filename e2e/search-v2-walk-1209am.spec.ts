@@ -75,6 +75,27 @@ test.describe('v2 results: walk notes 12-09', () => {
     await expect.poll(() => resultsScrollTop(page)).toBe(0);
   });
 
+  // A person on a computer wants the button low, so that it covers less of the results.
+  test('Jump to top stands 12 px above the footer on a computer', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(searchUrl());
+    await waitForSearchResultsSettled(page);
+    const jump = page.getByTestId('jump-to-top');
+    await expect(async () => {
+      await scrollResultsTo(page, 1500);
+      await expect(jump).toBeVisible({ timeout: 1000 });
+    }).toPass();
+    await expect
+      .poll(async () => {
+        const button = (await jump.boundingBox())!;
+        const footer = (await page.locator('footer').last().boundingBox())!;
+        return Math.round(footer.y - (button.y + button.height));
+      })
+      .toBe(12);
+  });
+
   test('Jump to top stays tappable above the List/Map toggle on a phone', async ({
     page,
   }) => {

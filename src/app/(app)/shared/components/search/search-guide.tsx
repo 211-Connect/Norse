@@ -117,6 +117,7 @@ import {
 } from '../../store/search';
 import { LocationSearchBar } from './location-search-bar';
 import { SearchNeedInput } from './search-need-form';
+import { LandingLocation } from '../../../features/search/components/landing-location';
 
 const CARD_SCROLL_CLASS = 'overflow-y-auto overscroll-contain scroll-pb-24';
 const CARD_INNER_SCROLL_CLASS = 'overflow-hidden';
@@ -211,6 +212,7 @@ export function GuideShell({
           className="fixed inset-x-0 top-0 z-[55] h-[3.25rem] border-b border-gray-200 bg-white sm:hidden"
         />
         <DialogClose
+          data-skip-blur-pick
           data-testid="guide-close"
           className="absolute top-4 right-4 z-30 flex size-9 cursor-pointer items-center justify-center rounded-lg after:absolute after:-inset-1 after:content-[''] max-sm:fixed max-sm:top-2 max-sm:right-auto max-sm:left-2 max-sm:z-[56] max-sm:h-11 max-sm:w-auto max-sm:min-w-11 max-sm:gap-1 max-sm:px-3 max-sm:text-sm max-sm:font-semibold"
         >
@@ -341,22 +343,21 @@ export function SearchGuide({
         dropOverlayEntry();
       }}
     >
-      <form
-        onSubmit={submitNeed}
-        className="flex flex-col gap-2"
-        aria-busy={isPending}
-      >
-        <SearchNeedInput
-          inputId={SEARCH_INPUT_ID}
-          busy={isPending}
-          onChange={() => setNeedError(false)}
-        />
+      <div className="flex flex-col">
+        <form onSubmit={submitNeed} className="contents" aria-busy={isPending}>
+          <SearchNeedInput
+            inputId={SEARCH_INPUT_ID}
+            busy={isPending}
+            onChange={() => setNeedError(false)}
+          />
+        </form>
+        <LandingLocation keepInUrl={false} />
         {needError && (
-          <p role="alert" className="text-red-700 font-semibold">
+          <p role="alert" className="text-red-700 pt-2 font-semibold">
             Tell us what you need help with first.
           </p>
         )}
-      </form>
+      </div>
     </GuideShell>
   );
 }
@@ -730,7 +731,6 @@ export function SearchGuideFromUrl({
                   <LocationSearchBar
                     inputId={LOCATION_INPUT_ID}
                     listClassName="z-30 rounded-md border border-gray-300 shadow-lg"
-                    myLocationInline
                     anchorList="input"
                     commitAfterLoad
                     rankEverywhere
