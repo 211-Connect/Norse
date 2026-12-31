@@ -3,7 +3,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { handlePinsRequest } from '@/app/(app)/features/search/v2/v2-pins-handler';
 import { API_URL } from '@/app/(app)/shared/lib/constants';
 import { parsePinsQuery } from '@/app/(app)/shared/lib/search-params';
-import { findResourcePins } from '@/app/(app)/shared/services/search-pins-service';
+import {
+  cachePins,
+  findResourcePins,
+} from '@/app/(app)/shared/services/search-pins-service';
 import { getAppConfigWithoutHost } from '@/app/(app)/shared/utils/appConfig';
 import { getTenantApiKey } from '@/lib/api/getTenantApiKey';
 import { createLogger } from '@/lib/logger';
@@ -33,6 +36,7 @@ export async function GET(request: NextRequest) {
     log,
     getConfig: getAppConfigWithoutHost,
     findV1Pins: findResourcePins,
+    cachePins,
     parseQuery: parsePinsQuery,
   });
 

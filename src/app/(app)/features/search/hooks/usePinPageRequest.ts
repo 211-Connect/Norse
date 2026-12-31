@@ -15,7 +15,11 @@ import { useSearchResults } from '../context/search-results-context';
 import { useFindResultPage } from './useFindResultPage';
 import { useSearchPins } from './useSearchPins';
 import { useIsV2 } from '../components/v2-results-bridge';
-import { cardShowing, serviceUrlOf } from '../v2/find-result-page';
+import {
+  cardShowing,
+  serviceUrlOf,
+  type WantedPin,
+} from '../v2/find-result-page';
 import { useLoadedPages } from '../v2/use-loaded-pages';
 
 /**
@@ -41,21 +45,22 @@ export function usePinPageRequest() {
     setRequestedId(null);
     if (!limit) return;
 
-    const pin = pins?.find((p) => p.id === requestedId);
-    const groupKey = pin?.groupKey;
-    const onThisPage = cardShowing(results, requestedId, groupKey);
+    const pin: WantedPin = pins?.find((p) => p.id === requestedId) ?? {
+      id: requestedId,
+    };
+    const onThisPage = cardShowing(results, pin);
     if (onThisPage) {
       setPicked(onThisPage);
       scrollToResult(onThisPage, setPicked);
       return;
     }
     if (!isV2) {
-      const url = serviceUrlOf(i18n.language, pin?.resourceId);
+      const url = serviceUrlOf(i18n.language, pin.resourceId);
       if (url) router.push(url);
       return;
     }
 
-    void find(requestedId, groupKey, !partial).then((found) => {
+    void find(pin, !partial).then((found) => {
       if (!found) {
         if (partial) scrollToResult(LOAD_MORE_ID, () => undefined);
         return;

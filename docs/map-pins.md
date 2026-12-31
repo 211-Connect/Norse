@@ -58,11 +58,15 @@ MapContainer
   visitor, and 4–10 s to build uncached); other searches' pins, landing
   pages' included, were almost never read again
   ([caching.md](caching.md#which-searches-are-written-to-redis)).
+  A v2 search uses the same cache (`cachePins`), only for a request that
+  names nothing (`isWholeDirectoryCall`). Its key is the Norse-API URL, so a
+  tenant setting that Norse sends in it (the grouping) makes a new entry. An answer that Norse-API marks
+  `no-store` is not saved.
   Values over 8 KB are gzipped. The browser and React Query keep pins up to
   an hour, so after a data import the map can lag the list by that long. An import can also give a
   resource a new `_id`, so the list's own results are dropped from the pins by
   `_id` or resource id (`omitPagePins`); otherwise each would count twice at
-  its address. Turning the list's page sends no pins
+  its address. A click on a v2 pin finds its card the same way (`showsPin`). Turning the list's page sends no pins
   request at all, and neither does a search whose results all fit on its first
   page: the map then draws its circles from the page alone. `coords` are rounded to two decimals (about 1 km) so neighbours share
   one too. They cannot be dropped: they filter by service area even at

@@ -5,7 +5,11 @@ import { useTranslation } from 'react-i18next';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 
 import { useSearchResults } from '../context/search-results-context';
-import { findResultPage, unloadedPages } from '../v2/find-result-page';
+import {
+  findResultPage,
+  unloadedPages,
+  type WantedPin,
+} from '../v2/find-result-page';
 import { tabPageOf } from '../v2/loaded-pages';
 import { useLoadedPages } from '../v2/use-loaded-pages';
 import {
@@ -40,12 +44,11 @@ export function useFindResultPage() {
   );
 
   const find = useCallback(
-    async (pinId: string, groupKey?: string, laterPages = true) => {
+    async (pin: WantedPin, laterPages = true) => {
       if (!limit) return null;
       const last = Math.ceil(totalResults / limit);
       return findResultPage({
-        pinId,
-        groupKey,
+        pin,
         pages: unloadedPages({
           currentPage,
           loaded: loadedPages.length,

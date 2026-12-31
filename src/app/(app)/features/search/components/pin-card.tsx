@@ -13,7 +13,7 @@ import { useSearchResults } from '../context/search-results-context';
 import { useDistanceOf } from '../hooks/useDistanceOf';
 import { useFindResultPage } from '../hooks/useFindResultPage';
 import { useSearchPins } from '../hooks/useSearchPins';
-import { cardShowing } from '../v2/find-result-page';
+import { cardShowing, showsPin } from '../v2/find-result-page';
 import { cardDescription } from '../utils/card-description';
 import { resultRank } from '../utils/result-rank';
 import { useLoadedPages } from '../v2/use-loaded-pages';
@@ -51,16 +51,17 @@ export function PinCard({
   const isUprightTablet = useBreakpoint(UPRIGHT_TABLET_QUERY);
   const { find, urlFor, limit } = useFindResultPage();
   const pin = pins?.find((p) => p.id === cardId);
-  const listedId = cardShowing(results, cardId, pin?.groupKey);
+  const wantedPin = pin ?? { id: cardId };
+  const listedId = cardShowing(results, wantedPin);
   const { data: found, isFetching } = useQuery({
     queryKey: ['pin-card', cardId, urlFor(1).toString()],
-    queryFn: () => find(cardId, pin?.groupKey),
+    queryFn: () => find(wantedPin),
     enabled: !listedId,
   });
 
   const card = results.find((result) => result._id === listedId);
   const result =
-    card?.followers?.find((follower) => follower._id === cardId) ??
+    card?.followers?.find((follower) => showsPin(follower, wantedPin)) ??
     card ??
     found?.result;
 

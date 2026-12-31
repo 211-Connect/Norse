@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import test, { type TestContext } from 'node:test';
 
 import {
   fetchV2Pins,
   handlePinsRequest,
   type PinsHandlerDeps,
 } from '../src/app/(app)/features/search/v2/v2-pins-handler';
+import { cachePins } from '../src/app/(app)/shared/services/search-pins-service';
+import { cacheService } from '../src/cacheService';
 
 const HOST_TENANT = 'host-tenant';
 
@@ -60,6 +62,7 @@ const makeDeps = (
       v1Calls.push(args);
       return [{ id: 'v1' }];
     },
+    cachePins,
     parseQuery: (search) => Object.fromEntries(new URLSearchParams(search)),
   };
   return { calls, logs, v1Calls, deps };
@@ -328,3 +331,101 @@ test('response headers: 400, 404 and 502 carry none', async () => {
   assert.equal(v2.status, 502);
   assert.equal(v2.headers, undefined);
 });
+
+const fakeRedis = (t: TestContext) => {
+  const store = new Map<string, Buffer>();
+  const lifetimes: number[] = [];
+  t.mock.method(cacheService, 'getBuffer', async (key: string) =>
+    store.get(key),
+  );
+  t.mock.method(
+    cacheService,
+    'set',
+    async (key: string, value: string | Buffer, ttl: number) => {
+      store.set(key, Buffer.from(value));
+      lifetimes.push(ttl);
+    },
+  );
+  return { store, lifetimes };
+};
+
+const WHOLE_DIRECTORY = 'v2=1&&locale=en';
+
+test('whole directory: the second call reads Redis and makes no API call', async (t) => {
+  const { store, lifetimes } = fakeRedis(t);
+  const { calls, deps } = makeDeps(true, ok);
+  const first = await handlePinsRequest(request(WHOLE_DIRECTORY), deps);
+  const second = await handlePinsRequest(request(WHOLE_DIRECTORY), deps);
+  assert.equal(calls.length, 1);
+  assert.equal(second.status, 200);
+  assert.deepEqual(second, first);
+  assert.match([...store.keys()][0], /^search_pins:host-tenant:en:/);
+  assert.deepEqual(lifetimes, [6 * 60 * 60]);
+});
+
+test('whole directory: another tenant, language or grouping never reads the saved pins', async (t) => {
+  const { store } = fakeRedis(t);
+  const { calls, deps } = makeDeps(true, ok);
+  const site = {
+    tenantId: HOST_TENANT,
+    featureFlags: { enableV2Api: true },
+    i18n: { locales: ['en', 'es'] },
+    search: {},
+  };
+  const sites: [string, object][] = [
+    ['en', {}],
+    ['es', {}],
+    ['en', { tenantId: 'other-tenant' }],
+    ['en', { search: { groupV2ByService: false } }],
+  ];
+  for (const [locale, change] of sites) {
+    deps.getConfig = async () => ({ ...site, ...change });
+    await handlePinsRequest(request(`v2=1&locale=${locale}`), deps);
+  }
+  assert.equal(calls.length, sites.length);
+  assert.equal(store.size, sites.length);
+});
+
+test('a search that names anything is not saved and never reads the whole directory', async (t) => {
+  const { store } = fakeRedis(t);
+  const { calls, deps } = makeDeps(true, ok);
+  await handlePinsRequest(request(WHOLE_DIRECTORY), deps);
+  const searches = [
+    'query=food',
+    'needs=N-FOD-01',
+    'filters[languages][0]=es',
+    'region=state:VA',
+    'coords=-77.4,37.5',
+    'organization_id=o',
+    'age=4',
+  ];
+  for (const search of searches) {
+    await handlePinsRequest(request(`${WHOLE_DIRECTORY}&${search}`), deps);
+  }
+  assert.equal(calls.length, 1 + searches.length);
+  assert.equal(store.size, 1);
+});
+
+const unsaved: [string, () => Promise<Response>][] = [
+  ['a failed answer', async () => new Response('boom', { status: 503 })],
+  [
+    'an answer the API marks no-store',
+    async () =>
+      Response.json(goodBody, {
+        headers: {
+          'Cache-Control': 'no-store, no-cache, must-revalidate, private',
+        },
+      }),
+  ],
+];
+
+for (const [kind, respond] of unsaved) {
+  test(`whole directory: ${kind} is not saved`, async (t) => {
+    const { store } = fakeRedis(t);
+    const { calls, deps } = makeDeps(true, respond);
+    await handlePinsRequest(request(WHOLE_DIRECTORY), deps);
+    await handlePinsRequest(request(WHOLE_DIRECTORY), deps);
+    assert.equal(calls.length, 2);
+    assert.equal(store.size, 0);
+  });
+}

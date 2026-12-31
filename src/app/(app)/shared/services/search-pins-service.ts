@@ -5,6 +5,7 @@ import { getApiHeaders } from '@/lib/api';
 import { SearchPinsResponseDto } from '@/lib/api/generated/data-contracts';
 import { createLogger } from '@/lib/logger';
 import {
+  type CacheConfig,
   ONE_HOUR,
   type Seconds,
   stableHash,
@@ -55,6 +56,22 @@ async function findResourcePinsOrigin(
  */
 const SEARCH_PINS_CACHE_TTL = 6 * ONE_HOUR;
 
+export function cachePins(
+  request: unknown,
+  locale: string,
+  tenantId: string,
+  load: () => Promise<SearchPin[] | null>,
+  options: Pick<CacheConfig, 'ttl' | 'refresh' | 'redisWrite'> = {},
+  shouldCache?: (pins: SearchPin[] | null) => boolean,
+): Promise<SearchPin[] | null> {
+  return withCache(
+    `search_pins:${tenantId}:${locale}:${stableHash(request)}`,
+    load,
+    { ttl: SEARCH_PINS_CACHE_TTL, ...options, redis: true, memory: false },
+    shouldCache,
+  );
+}
+
 /**
  * Pins for every result of a search, or null when the Norse API fails. Not a
  * Server Action: only `/api/search-pins` calls it, with the tenant of the host.
@@ -72,23 +89,17 @@ export async function findResourcePins(
   options: { ttl?: Seconds; refresh?: boolean } = {},
 ): Promise<SearchPin[] | null> {
   const request = { ...params, locale, tenant_id: tenantId };
-  const { ttl = SEARCH_PINS_CACHE_TTL, refresh = false } = options;
 
-  return withCache(
-    `search_pins:${tenantId}:${locale}:${stableHash(request)}`,
+  return cachePins(
+    request,
+    locale,
+    tenantId,
     () => findResourcePinsOrigin(request, locale, tenantId),
     // An empty list is cached too: a search with no located results stays one.
-    // A failure is null, which is never cached. Every request reads Redis,
-    // but only the whole directory's pins are written: 98%
-    // of other searches' pins were never read again, even for searches whose
-    // results are cached.
-    {
-      redis: true,
-      redisWrite: isWholeDirectoryPins(params),
-      memory: false,
-      ttl,
-      refresh,
-    },
+    // Every request reads Redis, but only the whole directory's pins are
+    // written: 98% of other searches' pins were never read again, even for
+    // searches whose results are cached.
+    { ...options, redisWrite: isWholeDirectoryPins(params) },
   ).catch((err) => {
     log.error({ err, tenantId, locale }, 'Search pins cache error');
     return null;
