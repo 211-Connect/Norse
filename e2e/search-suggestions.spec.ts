@@ -115,4 +115,28 @@ test.describe('Search suggestions', () => {
         changedFromTyped: true,
       });
   });
+
+  // A person who highlights a suggestion and then types on wants the words they typed.
+  test('typing on after an arrow key searches the typed words', async ({
+    page,
+  }) => {
+    test.skip(!isV2SearchEnabled(), 'the v1 box shows the option in the field');
+    const searchInput = await openSearchDialog(page);
+    const highlighted = page
+      .getByTestId('autocomplete-listbox')
+      .locator('[role=option][aria-selected=true]');
+
+    await searchInput.fill('food');
+    await expect(page.getByTestId('autocomplete-option').first()).toBeVisible({
+      timeout: AUTOCOMPLETE_TIMEOUT_MS,
+    });
+    await searchInput.press('ArrowDown');
+    await expect(highlighted).toHaveCount(1);
+
+    await searchInput.press('End');
+    await searchInput.pressSequentially(' bank');
+    await expect(highlighted).toHaveCount(0);
+    await searchInput.press('Enter');
+    await expect(page).toHaveURL(/[?&]query=food(\+|%20)bank(&|$)/);
+  });
 });
