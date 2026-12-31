@@ -158,6 +158,7 @@ for (const width of [390, 1280]) {
     test('the end of Best offers All', async ({ page }) => {
       const best = await matchesCount(page);
       const end = await openEndOfBest(page, best);
+      await expect(end.locator('p')).toContainText(String(best));
       await end.getByRole('button').click();
       await expectAllOpen(page, best);
     });
@@ -204,6 +205,33 @@ for (const width of [390, 1280]) {
       expect.stringMatching(/^All results \([\d,]+\)$/),
     ]);
     await expect(page.getByTestId('end-of-best')).toHaveCount(0);
+  });
+}
+
+for (const width of [390, 834, 1024, 1280]) {
+  // A person whose filter matches nothing in Best reads once that nothing was
+  // found, and can still open All results, where a match may be.
+  test(`at ${width} an empty Best says so once and still offers All`, async ({
+    page,
+  }) => {
+    test.skip(!hasWashingtonV2Data(), 'needs the Washington v2 data');
+    await page.setViewportSize({ width, height: 900 });
+    await openTextSearch(page, 'food', {
+      location: 'Yakima, Washington',
+      coords: '-120.5059,46.6021',
+      'filters[languages]': 'No such language',
+    });
+    await expect(page.getByTestId('no-results-card')).toBeVisible({
+      timeout: SEARCH_NAV_TIMEOUT_MS,
+    });
+    const end = page.getByTestId('end-of-best');
+    const showAll = end.getByRole('button');
+    await expect(showAll).toBeVisible();
+    await expect(end).toHaveText((await showAll.textContent())!);
+    await showAll.click();
+    await expect(page).toHaveURL(/[?&]relevance_cutoff=loose/, {
+      timeout: SEARCH_NAV_TIMEOUT_MS,
+    });
   });
 }
 
