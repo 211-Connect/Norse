@@ -553,6 +553,15 @@ function useQuestionPin(
   return { holderRef, pinned, height, style, toggle, onWheel };
 }
 
+function keepFirstAnswerWhole(group: HTMLElement, first?: HTMLElement) {
+  const row = group.parentElement!;
+  const besideAnswers = row.offsetWidth - group.offsetWidth;
+  row.parentElement!.style.minWidth =
+    group.dataset.line && first
+      ? `min(${first.offsetWidth + besideAnswers}px, 75%)`
+      : '';
+}
+
 function useClippedInert() {
   const ref = useRef<HTMLDivElement>(null);
   const [clippedCount, setClippedCount] = useState(0);
@@ -569,6 +578,7 @@ function useClippedInert() {
         if (item.inert && item.dataset.testid === 'option-card') clipped += 1;
       }
       setClippedCount(clipped);
+      keepFirstAnswerWhole(group, items[0]);
     };
     mark();
     const observer = new ResizeObserver(mark);
@@ -978,7 +988,7 @@ export function SearchRefineQuestion({
               'flex items-start gap-1',
               !closed && 'relative',
               strip && 'mr-auto max-md:w-full',
-              line && 'shrink-0 items-center',
+              line && 'items-center',
             )}
           >
             {canGoBack && (
@@ -1059,6 +1069,7 @@ export function SearchRefineQuestion({
                 ref={optionsRef}
                 role="group"
                 aria-labelledby={titleId}
+                data-line={line || undefined}
                 className={cn(
                   'flex flex-col gap-2',
                   closedForm &&

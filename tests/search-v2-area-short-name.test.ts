@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
+  shortOptionName,
+  shortTitleOf,
   tabNamesOf,
   withShortAreaName,
 } from '@/app/(app)/features/search/v2/need-tier1-names';
@@ -44,21 +46,29 @@ test('other questions and unknown names stay as they are', () => {
   );
 });
 
-test('a Spanish question keeps the Spanish area name', () => {
+test('a Spanish question uses the short Spanish area name', () => {
   const text = '¿Qué tipo de ayuda con Comida y agua?';
   assert.equal(
     withShortAreaName({ id: 'area:N-FOD', text }, () => 'Comida y agua', 'es'),
-    text,
+    '¿Qué tipo de ayuda con Comida?',
   );
 });
 
-test('a tab takes the short English name, or the name of the API in another language', () => {
+test('an area answer and the short title take the Spanish name', () => {
+  const answer = { value: 'N-FOD', label: 'Comida y agua' };
+  assert.equal(shortOptionName(answer, 'es'), 'Comida');
+  assert.equal(shortOptionName(answer, 'vi'), answer.label);
+  assert.equal(shortTitleOf({ id: 'area:N-FOD' }, false, 'es')?.area, 'comida');
+});
+
+test('a tab takes the short English or Spanish name, or the name of the API in another language', () => {
   const fullNames = new Map([['N-FOD', 'Food & Water']]);
   assert.equal(tabNamesOf(fullNames, {}, 'en').get('N-FOD'), 'Food');
   const apiNames = { 'N-FOD': 'Comida y agua' };
+  assert.equal(tabNamesOf(new Map(), apiNames, 'es').get('N-FOD'), 'Comida');
   assert.equal(
-    tabNamesOf(new Map(), apiNames, 'es').get('N-FOD'),
+    tabNamesOf(new Map(), apiNames, 'vi').get('N-FOD'),
     'Comida y agua',
   );
-  assert.equal(tabNamesOf(new Map(), undefined, 'es').get('N-FOD'), 'Food');
+  assert.equal(tabNamesOf(new Map(), undefined, 'vi').get('N-FOD'), 'Food');
 });

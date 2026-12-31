@@ -15,6 +15,6 @@ test('a beside-results question has short wording', () => {
   assert.equal(shortTitleOf({ id: 'area:N-FOD' }, false, 'en')?.area, 'food');
 });
 
-test('an area question keeps its full stem outside English', () => {
-  assert.equal(shortTitleOf({ id: 'area:N-FOD' }, false, 'es'), undefined);
+test('an area question keeps its full stem in a language without short names', () => {
+  assert.equal(shortTitleOf({ id: 'area:N-FOD' }, false, 'vi'), undefined);
 });

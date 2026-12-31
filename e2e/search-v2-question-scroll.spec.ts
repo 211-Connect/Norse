@@ -700,3 +700,34 @@ for (const viewport of PIN_VIEWPORTS) {
     ).toBeLessThanOrEqual(WORDS_CENTRE_TOLERANCE_PX);
   });
 }
+
+// A person who reads Spanish on a phone wants each answer in the bar above the
+// list to be a whole button. The long question left a thin slice of the first
+// answer beside the +N button.
+test('a pinned question in Spanish on a phone shows no slice of an answer', async ({
+  page,
+}) => {
+  test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(searchUrl('food', 'es'));
+  await expect(page.getByTestId('resource-link').first()).toBeVisible({
+    timeout: SEARCH_NAV_TIMEOUT_MS,
+  });
+  await expect(async () => {
+    const pinned = await scrollUntilPinned(page);
+    await expect(pinned.getByTestId('refine-more-count')).toBeVisible();
+    const cut = await pinned
+      .getByTestId('option-card')
+      .filter({ visible: true })
+      .evaluateAll((cards) =>
+        cards
+          .filter((card) => {
+            const row = card.parentElement!.getBoundingClientRect();
+            const box = card.getBoundingClientRect();
+            return box.top < row.bottom && box.right > row.right + 1;
+          })
+          .map((card) => card.textContent),
+      );
+    expect(cut, 'answers that run past the end of the row').toEqual([]);
+  }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
+});
