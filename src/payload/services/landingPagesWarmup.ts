@@ -172,7 +172,7 @@ export async function warmTenantLandingPages(
         searchEngine,
         cache,
       );
-      if (!result) throw new Error('Search returned no result');
+      if (!result || result.failed) throw new Error('Search failed');
       // Straight to the table: a Payload update would bump `updatedAt`,
       // which moves the sitemap's `lastmod` and the cache version.
       await db(payload).execute(sql`

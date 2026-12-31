@@ -69,7 +69,7 @@ export async function getSearchSuggestions(
             );
 
           if (!response.data) {
-            return EMPTY_SUGGESTIONS;
+            return null;
           }
 
           return {
@@ -85,7 +85,7 @@ export async function getSearchSuggestions(
             { err: error, tenantId, locale },
             'Search suggestions request failed',
           );
-          return EMPTY_SUGGESTIONS;
+          return null;
         }
       },
       { redis: true, memory: true, ttl: SUGGESTIONS_CACHE_TTL },

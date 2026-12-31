@@ -134,6 +134,7 @@ const getPageData = cache(async function (
   let totalResults = 0;
   let filters: FiltersMap = {};
   let searchId: string | undefined;
+  let failed: boolean | undefined;
 
   const { callString, incoming } = v2ServerCall(rawParams, limit);
   const outcome = await serverSearch({
@@ -177,6 +178,7 @@ const getPageData = cache(async function (
       totalResults = searchResult.totalResults;
       filters = searchResult.filters;
       searchId = searchResult.searchId;
+      failed = searchResult.failed;
     }
   }
 
@@ -195,6 +197,7 @@ const getPageData = cache(async function (
     results,
     totalResults,
     searchId,
+    failed,
     pinsQuery,
     page,
     resources,
@@ -269,6 +272,7 @@ export default async function SearchPage({
       results,
       totalResults,
       searchId,
+      failed,
       resources,
       searchQuery,
       widgetId,
@@ -336,6 +340,7 @@ export default async function SearchPage({
       <SearchResultsProvider
         value={{
           results,
+          failed,
           totalResults: listTotal,
           isTotalCapped: listTotal < totalResults,
           pinsQuery,

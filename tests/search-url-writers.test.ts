@@ -190,6 +190,10 @@ const ALLOWED_EDITS: Record<string, { count: number; why: string }> = {
     count: 1,
     why: 'Keycloak logout, a fixed path',
   },
+  'app/(app)/features/error/components/page-load-error.tsx': {
+    count: 1,
+    why: 'Try again reloads the same page, no URL built',
+  },
   'app/(app)/features/error/components/error-boundary.tsx': {
     count: 1,
     why: 'reads the current URL into an error report',

@@ -13,7 +13,7 @@ export async function getFavoriteLists(
   search: string = '',
   locale: string = 'en',
   resourceId?: string,
-): Promise<FavoriteListResponseDto> {
+): Promise<FavoriteListResponseDto | null> {
   const params: FavoriteListControllerFindAllParams = {
     tenant_id: tenantId,
     page,
@@ -34,6 +34,6 @@ export async function getFavoriteLists(
 
     return response.data;
   } catch {
-    return { items: [], page: 1, total: 0 };
+    return null;
   }
 }

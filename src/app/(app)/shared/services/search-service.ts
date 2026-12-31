@@ -81,6 +81,7 @@ type SearchResult = {
    * a Norse cache hit the new id Norse made for this showing. Absent when unknown.
    */
   searchId?: string;
+  failed?: boolean;
 };
 
 /**
@@ -163,15 +164,13 @@ function extractFilters(data: SearchApiResponse, _locale: string): FiltersMap {
   );
 }
 
-/**
- * Create empty search result
- */
-function createEmptyResult(page: number): SearchResult {
+function createFailedResult(page: number): SearchResult {
   return {
     results: [],
     totalResults: 0,
     page,
     filters: {},
+    failed: true,
   };
 }
 
@@ -247,7 +246,7 @@ async function findResourcesOrigin({
       },
       'Search API error',
     );
-    return createEmptyResult(page);
+    return createFailedResult(page);
   }
 
   if (!data || !data.search) {
@@ -255,7 +254,7 @@ async function findResourcesOrigin({
       { api: 'v1', tenantId, page, locale, limit },
       'Malformed API response from search',
     );
-    return createEmptyResult(page);
+    return createFailedResult(page);
   }
 
   const totalResults = extractTotalResults(data);

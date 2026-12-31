@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 
+import { PageLoadError } from '@/app/(app)/features/error/components/page-load-error';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 
 import { useSearchResults } from '../context/search-results-context';
@@ -27,7 +28,9 @@ export function RenderResults({ cardLayout }: RenderResultsProps) {
 }
 
 function RenderResultsV1({ cardLayout }: RenderResultsProps) {
-  const { results } = useSearchResults();
+  const { results, failed } = useSearchResults();
+
+  if (failed) return <PageLoadError />;
 
   return (
     <>
