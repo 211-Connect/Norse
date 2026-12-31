@@ -802,6 +802,16 @@ const organizationFirstCheck: V2Check = {
   },
 };
 
+const ordinarySearchCheck = queried(
+  'an ordinary search offers no town',
+  (site) => site.ordinary.map((query) => ({ query })),
+  async (baseUrl, { query }) => {
+    const body = await search(baseUrl, { query });
+    expect(body.location, `location block for "${query}"`).toBeDefined();
+    expect(allPlaces(body), `town set or offered for "${query}"`).toEqual([]);
+  },
+);
+
 const notAPlaceCheck = queried(
   'words that are not a place leave the area alone',
   (site) => site.notPlaces.map((query) => ({ query })),
@@ -927,6 +937,7 @@ export const V2_CHECKS: V2Check[] = [
   typedAreaCheck,
   searchBarVersusBoxCheck,
   misspelledTownCheck,
+  ordinarySearchCheck,
   notAPlaceCheck,
   typedCountyAndStreetCheck,
   softCrisisCheck,

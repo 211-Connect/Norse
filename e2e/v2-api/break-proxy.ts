@@ -194,6 +194,7 @@ const BAR_VERSUS_BOX =
   'the search bar and the location box give the same results';
 const MISSPELLED = 'a misspelled town sets or offers the town';
 const NOT_A_PLACE = 'words that are not a place leave the area alone';
+const ORDINARY = 'an ordinary search offers no town';
 const ZIP = 'a ZIP code alone returns results';
 const CRISIS = '"suicide crisis" gives 911 and 988';
 const CALM = 'a calm query gives no crisis pin';
@@ -390,6 +391,18 @@ export const BREAKS: Break[] = [
     assertion: 'town set or offered for',
     given: areaSet('place:5363000'),
     apply: areaSet('place:0000000'),
+  },
+  {
+    name: 'town offered on an ordinary search',
+    check: ORDINARY,
+    assertion: 'town set or offered for',
+    apply: (reply) =>
+      edit(reply, (body) => {
+        body.location = {
+          typed: [typedPlace('place:0000000', false)],
+          selected: [],
+        };
+      }),
   },
   {
     name: 'words move the area',
