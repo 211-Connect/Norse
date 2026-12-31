@@ -109,8 +109,8 @@ const ALLOWED_EDITS: Record<string, { count: number; why: string }> = {
     why: 'a typeahead topic of type link opens its CMS href verbatim (BUILDERS 3)',
   },
   'app/(app)/shared/lib/overlay-history.ts': {
-    count: 1,
-    why: 'the search popup adds a history entry for the same URL, so Back closes the popup; no URL edit',
+    count: 2,
+    why: 'a popup adds a history entry for the same URL, so Back closes the popup, and marks it when a navigation is about to replace it; no URL edit',
   },
   'app/(app)/shared/components/language-switcher.tsx': {
     count: 2,
