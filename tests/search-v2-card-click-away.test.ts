@@ -8,7 +8,12 @@ import { createRoot } from 'react-dom/client';
 import { Window } from 'happy-dom';
 
 import { useCloseOnClickAway } from '../src/app/(app)/features/search/hooks/useCloseOnClickAway';
-import { openCardIdAtom } from '../src/app/(app)/shared/store/map-link';
+import {
+  closePinOpenedCardAtom,
+  openCardFromPinAtom,
+  openCardIdAtom,
+  openPinPlaceAtom,
+} from '../src/app/(app)/shared/store/map-link';
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 10));
 
@@ -16,7 +21,7 @@ test('the pin click that opens a card does not close it, the next click does, mo
   const win = new Window();
   Object.assign(globalThis, { window: win, document: win.document });
   win.document.body.innerHTML =
-    '<div id="a"></div><div id="b"></div><div id="pin-a"></div><div id="pin-b"></div>';
+    '<div id="a"></div><div id="b"></div><div id="pin-a"></div><div id="pin-b"></div><div id="site-1"></div><div id="site-2"></div>';
   const store = createStore();
   const Card = ({ id }: { id: string }) => {
     useCloseOnClickAway(id);
@@ -40,6 +45,17 @@ test('the pin click that opens a card does not close it, the next click does, mo
       .getElementById(`pin-${id}`)!
       .addEventListener('click', () =>
         flushSync(() => store.set(openCardIdAtom, id)),
+      );
+  }
+  const sites: Record<string, [number, number]> = {
+    'site-1': [-120.5, 46.6],
+    'site-2': [-120.7, 46.5],
+  };
+  for (const [pin, place] of Object.entries(sites)) {
+    win.document
+      .getElementById(pin)!
+      .addEventListener('click', () =>
+        flushSync(() => store.set(openCardFromPinAtom, 'a', place)),
       );
   }
   const click = async (elementId: string) => {
@@ -68,5 +84,23 @@ test('the pin click that opens a card does not close it, the next click does, mo
   ).click();
   await settle();
   assert.equal(store.get(openCardIdAtom), 'b');
+  store.set(openCardIdAtom, null);
+  await settle();
+  assert.equal(await click('site-1'), 'a');
+  assert.equal(await click('site-2'), 'a', 'another address keeps the card');
+  assert.deepEqual(store.get(openPinPlaceAtom), sites['site-2']);
+  assert.equal(await click('site-2'), null, 'the same pin closes it');
   root.unmount();
+});
+
+test('a move of the map closes only a card that a pin opened', () => {
+  const store = createStore();
+  store.set(openCardFromPinAtom, 'a', [-120.5, 46.6]);
+  store.set(closePinOpenedCardAtom);
+  assert.equal(store.get(openCardIdAtom), null);
+
+  store.set(openCardIdAtom, 'a');
+  assert.equal(store.get(openPinPlaceAtom), undefined);
+  store.set(closePinOpenedCardAtom);
+  assert.equal(store.get(openCardIdAtom), 'a');
 });
