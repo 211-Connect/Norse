@@ -2,6 +2,7 @@
 
 import { Phone } from 'lucide-react';
 import Image from 'next/image';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { buttonVariants } from '@/app/(app)/shared/components/ui/button';
@@ -21,7 +22,11 @@ import { useEffectiveSearchParams } from '../context/fixed-search-context';
 import { v2QueryText } from '../utils/v2-query-text';
 import { NoResultsCall } from './no-results-call';
 
-export function NoResultsCard({ text: textOverride }: { text?: string } = {}) {
+export function NoResultsCard({
+  text: textOverride,
+  prompt,
+  listIncomplete,
+}: { text?: string; prompt?: ReactNode; listIncomplete?: boolean } = {}) {
   const { t } = useTranslation('page-search');
   const appConfig = useAppConfig();
   const searchParams = useEffectiveSearchParams();
@@ -33,8 +38,21 @@ export function NoResultsCard({ text: textOverride }: { text?: string } = {}) {
       ? t('no_results.need_help')
       : t('no_results.alt_subtitle'));
 
+  const call = appConfig?.contact?.number && (
+    <NoResultsCall
+      number={appConfig.contact.number}
+      v2={appConfig.featureFlags?.enableV2Api === true}
+      className={cn(buttonVariants({ size: 'sm' }), 'gap-1')}
+    >
+      <Phone className="size-4" /> {appConfig.contact.number}
+    </NoResultsCall>
+  );
+
+  if (listIncomplete) return <div className="flex justify-center">{call}</div>;
+
   return (
     <Card data-testid="no-results-card">
+      {prompt}
       <CardHeader className="text-center">
         <CardTitle>
           {appConfig.search.texts?.noResultsTitle || t('no_results.title')}
@@ -58,15 +76,7 @@ export function NoResultsCard({ text: textOverride }: { text?: string } = {}) {
       <CardFooter className="flex flex-col items-center justify-center gap-2 text-center">
         <p className="font-semibold">{text}</p>
 
-        {appConfig?.contact?.number && (
-          <NoResultsCall
-            number={appConfig.contact.number}
-            v2={appConfig.featureFlags?.enableV2Api === true}
-            className={cn(buttonVariants({ size: 'sm' }), 'gap-1')}
-          >
-            <Phone className="size-4" /> {appConfig.contact.number}
-          </NoResultsCall>
-        )}
+        {call}
       </CardFooter>
     </Card>
   );

@@ -45,5 +45,8 @@
   "map_legend_search_location": "Lokalizacja wyszukiwania",
   "map_legend_other": "Na innej stronie",
   "map_legend_site": "Zasoby pod jednym adresem (powiększ)",
-  "map_pins_loading": "Ładowanie wszystkich lokalizacji…"
+  "map_pins_loading": "Ładowanie wszystkich lokalizacji…",
+  "load_more": "Załaduj więcej",
+  "loading_more": "Ładowanie…",
+  "load_more_failed": "Nie udało się załadować kolejnych wyników."
 }

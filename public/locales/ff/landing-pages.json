@@ -22,5 +22,10 @@
     "states": "Dowlaaji",
     "lowResults": "En mbaawaano yiyde {{topic}} e nder {{place}}, ko ɗuum waɗi eɗen kolla njeñtudi {{area}}.",
     "dismiss": "Uddu"
+  },
+  "search": {
+    "topicDescription": "Yiytu {{topic}}: adresuuji, waktuuji e no keɓir-ɗaa ballal, gila e {{name}}.",
+    "results": "Njeñtudi njiylawu",
+    "resultsInPlace": "Njeñtudi njiylawu oo ko e {{location}}"
   }
 }

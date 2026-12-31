@@ -5,7 +5,7 @@ import { useEffect, useRef } from 'react';
 
 import { LocationSearchBar } from '@/app/(app)/shared/components/search/location-search-bar';
 import { useFlag } from '@/app/(app)/shared/hooks/use-flag';
-import { LOCATION_INPUT_ID } from '@/app/(app)/shared/lib/constants';
+import { RESULTS_PLACE_INPUT_ID } from '@/app/(app)/shared/lib/constants';
 import { isEverywhereLocation } from '@/app/(app)/shared/lib/search-utils';
 import {
   searchCoordinatesAtom,
@@ -99,7 +99,7 @@ export function ResultsPlaceStep({
       </h2>
       {description && <p>{description}</p>}
       <LocationSearchBar
-        inputId={LOCATION_INPUT_ID}
+        inputId={RESULTS_PLACE_INPUT_ID}
         listClassName="z-30 rounded-md border border-gray-300 shadow-lg"
         myLocationInline
         anchorList="input"

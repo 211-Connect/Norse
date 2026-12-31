@@ -1,11 +1,12 @@
-'use server';
-
+// Server-only. Not a `'use server'` module, which would make every export a public endpoint
+// (docs/public-endpoint-protection.md). Client components call `serverActions/search/suggestSearch`.
 import { createLogger } from '@/lib/logger';
 import { suggestionApiClient } from '@/lib/api/clients';
 import { SuggestionCombinedResponseDto } from '@/lib/api/generated/data-contracts';
 import { RequestParams } from '@/lib/api/generated/http-client';
 import { ONE_HOUR, stableHash, withCache } from '@/utilities/withCache';
 import { getApiHeaders } from '@/lib/api';
+import type { BeforeFetch } from '@/lib/public-endpoint/uncached';
 
 const log = createLogger('search-suggestions-service');
 
@@ -37,6 +38,8 @@ async function createSuggestionRequestParams(
 export async function getSearchSuggestions(
   searchTerm: string,
   { locale, tenantId }: { locale: string; tenantId?: string },
+  /** Runs only when the answer is not cached. */
+  beforeFetch?: BeforeFetch,
 ): Promise<SuggestionCombinedResponseDto> {
   const query = searchTerm?.trim();
 
@@ -57,6 +60,7 @@ export async function getSearchSuggestions(
         tenantId,
       })}`,
       async () => {
+        await beforeFetch?.();
         try {
           const response =
             await suggestionApiClient.suggestionControllerGetSuggestions(

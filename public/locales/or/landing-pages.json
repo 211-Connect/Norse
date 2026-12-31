@@ -22,5 +22,10 @@
     "states": "ରାଜ୍ୟଗୁଡ଼ିକ",
     "lowResults": "ଆମେ {{topic}} ରେ {{place}} ପାଇଲୁ ନାହିଁ, ତେଣୁ ଆମେ {{area}} ପାଇଁ ଫଳାଫଳ ଦେଖାଉଛୁ।",
     "dismiss": "ବନ୍ଦ"
+  },
+  "search": {
+    "topicDescription": "{{topic}} ଖୋଜନ୍ତୁ: ଠିକଣା, ସମୟ ଏବଂ ସାହାଯ୍ୟ କିପରି ପାଇବେ, {{name}} ରୁ।",
+    "results": "ସର୍ଚ୍ଚ ଫଳାଫଳ",
+    "resultsInPlace": "{{location}} ରେ ସନ୍ଧାନ ଫଳାଫଳଗୁଡିକ"
   }
 }

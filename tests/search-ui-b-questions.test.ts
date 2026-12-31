@@ -6,7 +6,10 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import { EmergencyPhone } from '../src/app/(app)/features/search/components/emergency-phone';
 import { preselectedLabels } from '../src/app/(app)/features/search/v2/question-types';
-import { isUrgentQuestion } from '../src/app/(app)/features/search/v2/v2-contract';
+import {
+  isUrgentQuestion,
+  questionSlotOf,
+} from '../src/app/(app)/features/search/v2/v2-contract';
 import { appConfigContext } from '../src/app/(app)/shared/context/app-config-context';
 
 const read = (path: string) => readFileSync(path, 'utf8');
@@ -26,6 +29,12 @@ test('B1: the phone popup holds 911 and 988 as tel: links, one help line each', 
   assert.match(html, /aria-expanded="false"/);
   assert.match(html, /always-on-911-help/);
   assert.match(html, /always-on-988-help/);
+  for (const number of ['911', '988']) {
+    const link = html.match(new RegExp(`<a [^>]*href="tel:${number}"[^>]*>`));
+    const described = link?.[0].match(/aria-describedby="([^"]+)"/)?.[1];
+    assert.ok(described, `the ${number} button names its help text`);
+    assert.ok(html.includes(`id="${described}"`), `${number} help has that id`);
+  }
 });
 
 test('B1: the results panel shows one phone icon; the 911/988 chips show only while the search box has focus', () => {
@@ -38,7 +47,7 @@ test('B1: the results panel shows one phone icon; the 911/988 chips show only wh
   const phone = read(`${APP}features/search/components/emergency-phone.tsx`);
   assert.match(phone, /group-has-\[textarea:focus\]\/bar:hidden/);
   const box = read(`${APP}shared/components/search/search-inline-box.tsx`);
-  assert.match(box, /group-has-\[textarea:focus\]\/bar:visible/);
+  assert.match(box, /group-has-\[textarea:focus\]\/bar:block/);
 });
 
 test('B3: the soft crisis question has a soft red outline and no orange (Lucas 12-16, C2)', () => {
@@ -65,8 +74,17 @@ test('B4: a computer renders every question in the results column, a phone in th
   );
   assert.match(results, /<SearchRefineQuestion slot="above" \/>/);
   const card = read(`${APP}features/search/components/search-follow-up.tsx`);
-  assert.match(card, /const blocking = [^;]*goesAboveResults\(v2,/);
-  assert.match(card, /slot === 'above' \? wide === true : wide !== true/);
+  assert.match(card, /const blocking =\s+[^;]*goesAboveResults\(v2,/);
+  assert.match(card, /questionSlotOf\(wide, view === 'high'\)/);
+});
+
+test('F2: a question sits in the results column on a computer, in the panel on a phone, and under the crisis card on both', () => {
+  assert.equal(questionSlotOf(true, false), 'above');
+  assert.equal(questionSlotOf(false, false), 'side');
+  assert.equal(questionSlotOf(undefined, false), undefined);
+  assert.equal(questionSlotOf(true, true), 'above');
+  assert.equal(questionSlotOf(false, true), 'above');
+  assert.equal(questionSlotOf(undefined, true), 'above');
 });
 
 test('B6: /find has no Skip question and keeps no skipped list in memory', () => {

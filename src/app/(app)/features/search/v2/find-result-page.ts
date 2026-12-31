@@ -56,6 +56,25 @@ export async function findResultPage({
   return null;
 }
 
+const range = (from: number, to: number) =>
+  Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => from + i);
+
+/** Pages the list has not loaded that can show a pin: later ones first, then the ones above. */
+export const unloadedPages = ({
+  currentPage,
+  loaded,
+  last,
+  laterPages,
+}: {
+  currentPage: number;
+  loaded: number;
+  last: number;
+  laterPages: boolean;
+}) => [
+  ...(laterPages ? range(currentPage + loaded + 1, last) : []),
+  ...range(1, currentPage - 1),
+];
+
 export const serviceUrlOf = (
   locale: string,
   resourceId: string | null | undefined,

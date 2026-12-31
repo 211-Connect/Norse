@@ -3,8 +3,6 @@
 import { Link } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
-import { getDisplayHost } from '@/utils/getDisplayHost';
-
 import {
   AnalyticsEvent,
   AnalyticsTools,
@@ -12,15 +10,15 @@ import {
 } from '../../../../shared/lib/analytics';
 import { Datum } from '../../../resource/components/datum';
 import { SearchCardComponentProps } from './types';
+import { useListingAnalytics } from '@/app/(app)/shared/context/listing-analytics-context';
 
 export function WebsiteComponent({ result }: SearchCardComponentProps) {
+  const { click: trackListingClick } = useListingAnalytics();
   const { t } = useTranslation('page-resource');
 
   if (!result.website) {
     return null;
   }
-
-  const host = getDisplayHost(result.website);
 
   return (
     <Datum
@@ -29,8 +27,8 @@ export function WebsiteComponent({ result }: SearchCardComponentProps) {
       iconColor="text-primary"
       description={result.website}
       url={result.website}
-      urlTarget="_blank"
-      urlAriaLabel={`${t('website')}: ${host}`}
+      urlTarget="_self"
+      urlAriaLabel={`${t('website')}: ${result.website}`}
       shouldParseHtml={false}
       withPadding={false}
       onClick={() => {
@@ -38,6 +36,7 @@ export function WebsiteComponent({ result }: SearchCardComponentProps) {
         trackEvent(AnalyticsEvent.WebsiteClick, AnalyticsTools.UmamiAndMatomo, {
           resourceId,
         });
+        trackListingClick('website_click', resourceId);
       }}
     />
   );

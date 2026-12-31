@@ -4,6 +4,22 @@
   box-shadow: none !important;
 }
 
+.pin-card-popup-hover[class*='anchor-bottom'] .maplibregl-popup-content {
+  padding-bottom: var(--pin-card-bridge) !important;
+}
+
+.pin-card-popup-hover[class*='anchor-top'] .maplibregl-popup-content {
+  padding-top: var(--pin-card-bridge) !important;
+}
+
+.pin-card-popup-hover[class*='anchor-left'] .maplibregl-popup-content {
+  padding-left: var(--pin-card-bridge) !important;
+}
+
+.pin-card-popup-hover[class*='anchor-right'] .maplibregl-popup-content {
+  padding-right: var(--pin-card-bridge) !important;
+}
+
 .maplibregl-popup-tip {
   display: none;
 }

@@ -13,16 +13,13 @@ import { crisisDeclineChanges } from '../src/app/(app)/features/search/v2/use-cr
 import { PINS_FORWARD } from '../src/app/(app)/features/search/v2/v2-pins';
 import { v2CallString } from '../src/app/(app)/features/search/v2/v2-seed';
 
-test('the API request forwards the crisis answers and drops any other crisis value', () => {
+test('the API request forwards the crisis answers, an old declined as no, and drops any other crisis value', () => {
   const sent = buildV2Url(
     'http://api',
     new URLSearchParams('query=help&crisis=declined'),
     'tenant',
   );
-  assert.equal(
-    new URLSearchParams(sent.split('?')[1]).get('crisis'),
-    'declined',
-  );
+  assert.equal(new URLSearchParams(sent.split('?')[1]).get('crisis'), 'no');
   const other = buildV2Url(
     'http://api',
     new URLSearchParams('query=help&crisis=maybe'),

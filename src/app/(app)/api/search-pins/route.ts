@@ -6,8 +6,8 @@ import { parsePinsQuery } from '@/app/(app)/shared/lib/search-params';
 import { findResourcePins } from '@/app/(app)/shared/services/search-pins-service';
 import { getAppConfigWithoutHost } from '@/app/(app)/shared/utils/appConfig';
 import { getTenantApiKey } from '@/lib/api/getTenantApiKey';
-import { isRouteDenied } from '@/lib/arcjet-page';
 import { createLogger } from '@/lib/logger';
+import { guardRoute } from '@/lib/public-endpoint';
 import { instrumentedApiFetch } from '@/lib/telemetry/api-fetch';
 
 const log = createLogger('search-pins');
@@ -19,9 +19,12 @@ const log = createLogger('search-pins');
  */
 export async function GET(request: NextRequest) {
   // Up to 10,000 locations a request: worth a scraper's while, so bots are stopped first.
-  if (await isRouteDenied('/api/search-pins')) {
-    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-  }
+  const guard = await guardRoute({
+    endpoint: 'pins',
+    access: ['search-results'],
+    arcjetPath: '/api/search-pins',
+  });
+  if (guard instanceof Response) return guard;
 
   const { status, body, headers } = await handlePinsRequest(request, {
     fetch: instrumentedApiFetch('v2-pins'),

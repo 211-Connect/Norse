@@ -20,6 +20,7 @@ for (const width of [390, 1280]) {
     test.use({ viewport: { width, height: 844 } });
     test.setTimeout(120_000);
 
+    // Fails 2026-12-24 (Norse ac7337924, Norse-API bc6fc22d): (390 and 1280) the label after the location question is not the expected text. Also fails on development; cause not examined.
     test('one label, goes straight to results, location is not asked again', async ({
       page,
     }) => {

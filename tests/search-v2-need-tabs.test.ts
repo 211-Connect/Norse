@@ -348,9 +348,7 @@ test('resolveNeedTab: API tabs open on the given default, else All results', () 
 
 test('v2CallString: tabs=need on every page with picked needs, unless the caller is a load-more page', () => {
   const call = (q: string, withTabs?: boolean) =>
-    new URLSearchParams(
-      v2CallString(new URLSearchParams(q), undefined, { withTabs }),
-    );
+    new URLSearchParams(v2CallString(new URLSearchParams(q), { withTabs }));
   assert.equal(call('query=a&needs=N-FOD-01').get('tabs'), 'need');
   assert.equal(call('query=a&needs=N-FOD-01&page=1').get('tabs'), 'need');
   assert.equal(call('query=a&needs=N-FOD-01&page=2').get('tabs'), 'need');
@@ -380,9 +378,7 @@ test('paging inside an API tab: the call names the tab, asks no tabs, keeps the 
   const params = new URLSearchParams(
     'query=rent&needs=N-HOU-01&page=2&need_tab=N-HOU',
   );
-  const call = new URLSearchParams(
-    v2CallString(params, undefined, { tab: 'N-HOU' }),
-  );
+  const call = new URLSearchParams(v2CallString(params, { tab: 'N-HOU' }));
   assert.equal(call.get('need_tab'), 'N-HOU');
   assert.equal(call.get('tabs'), null);
   assert.equal(call.get('page'), '2');
@@ -566,4 +562,19 @@ test('the page groups cards itself only when the API sent no need_tabs', async (
     source,
     /: v2 && \(highlighted \|\| !data\?\.need_tabs\)\s*\? needTabsOf\(/,
   );
+});
+
+test('defaultNeedTabOf: the API keeping All results open wins over a single answered area', () => {
+  const tab = (key: string, isDefault: boolean) => ({
+    key,
+    count: 1,
+    areas: [],
+    ids: [],
+    default: isDefault,
+  });
+  const hits = [{ matched_needs: ['N-FOD-01'] }];
+  const open = [tab('all_results', true), tab('N-FOD', false)];
+  const decided = [tab('all_results', false), tab('N-FOD', true)];
+  assert.equal(defaultNeedTabOf(hits, ['N-FOD-01'], open), 'all_results');
+  assert.equal(defaultNeedTabOf(hits, ['N-FOD-01'], decided), 'N-FOD');
 });

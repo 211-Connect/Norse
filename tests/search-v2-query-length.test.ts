@@ -22,7 +22,7 @@ registerHooks({
     }
     if (specifier === './search-bar') {
       return {
-        url: 'data:text/javascript,export const useSearchBarOptions = () => ({ options: [], isLoading: false })',
+        url: 'data:text/javascript,export const useSearchBarOptions = () => ({ options: [], isLoading: false, groupsWithMore: [] })',
         shortCircuit: true,
       };
     }

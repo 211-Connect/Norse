@@ -22,5 +22,10 @@
     "states": "राज्य",
     "lowResults": "हमें {{topic}} में {{place}} नहीं मिला, इसलिए हम {{area}} के परिणाम दिखा रहे हैं।",
     "dismiss": "बंद"
+  },
+  "search": {
+    "topicDescription": "{{topic}} पर पता, खुलने का समय और सहायता कैसे प्राप्त करें, इसके लिए {{name}} से संपर्क करें।",
+    "results": "खोज के परिणाम",
+    "resultsInPlace": "खोज परिणाम {{location}} में"
   }
 }

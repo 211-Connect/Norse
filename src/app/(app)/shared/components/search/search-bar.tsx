@@ -12,6 +12,7 @@ import { SEARCH_DEBOUNCE_DELAY } from '../../lib/constants';
 import { searchTermAtom } from '../../store/search';
 import { Autocomplete, AutocompleteOption } from '../ui/autocomplete';
 import { useMainSearchLayoutContext } from './main-search-layout/main-search-layout-context';
+import { namesContaining } from './need-suggestions';
 
 /** Per-group cap when more than one group has options. */
 const MAX_OPTIONS_PER_GROUP = 6;
@@ -28,8 +29,21 @@ export function useSearchBarOptions(
   {
     maxWords,
     pickedLabel = null,
-  }: { maxWords?: number; pickedLabel?: string | null } = {},
-): { options: AutocompleteOption[]; isLoading: boolean } {
+    maxPerGroup = MAX_OPTIONS_PER_GROUP,
+    maxPerNamedGroup,
+    organizationsLast = false,
+  }: {
+    maxWords?: number;
+    pickedLabel?: string | null;
+    maxPerGroup?: number;
+    maxPerNamedGroup?: (group: string) => number;
+    organizationsLast?: boolean;
+  } = {},
+): {
+  options: AutocompleteOption[];
+  isLoading: boolean;
+  groupsWithMore: string[];
+} {
   const appConfig = useAppConfig();
   const { t } = useTranslation('common');
   // Picking writes the option's label into the input, but it is not something
@@ -55,18 +69,12 @@ export function useSearchBarOptions(
 
   const isSentence =
     maxWords !== undefined && searchTerm.trim().split(/\s+/).length > maxWords;
-  const askedTerm =
-    maxWords !== undefined &&
-    suggestionTerm.trim().split(/\s+/).length > maxWords
-      ? ''
-      : suggestionTerm;
-
   const {
     taxonomies: taxonomiesDisplay,
     organizations: organizationsDisplay,
     term: settledTerm,
     isFetching: isFetchingSuggestions,
-  } = useSearchSuggestions(askedTerm);
+  } = useSearchSuggestions(suggestionTerm);
   // Covers the debounce window too, not just the request itself.
   const isLoadingSuggestions =
     !isSentence &&
@@ -82,8 +90,11 @@ export function useSearchBarOptions(
   const suggestions = appConfig.suggestions;
   const topics = appConfig.topics;
 
-  const options = useMemo((): AutocompleteOption[] => {
-    if (isSentence) return [];
+  const { options, groupsWithMore } = useMemo((): {
+    options: AutocompleteOption[];
+    groupsWithMore: string[];
+  } => {
+    const none = { options: [], groupsWithMore: [] };
     const suggestionHeaders = appConfig.search.texts?.suggestionHeaders;
     const suggestionsGroup =
       suggestionHeaders?.suggestions || t('search.suggestions');
@@ -95,20 +106,23 @@ export function useSearchBarOptions(
       suggestionHeaders?.organizations || t('search.organizations');
 
     if (!searchTerm.trim()) {
-      return suggestions.map((option) => ({
-        Icon: SearchIcon,
-        value: option.value,
-        query: option.taxonomies,
-        group: suggestionsGroup,
-        queryType: 'taxonomy',
-      }));
+      return {
+        options: suggestions.map((option) => ({
+          Icon: SearchIcon,
+          value: option.value,
+          query: option.taxonomies,
+          group: suggestionsGroup,
+          queryType: 'taxonomy',
+        })),
+        groupsWithMore: [],
+      };
     }
 
     // Every group is built for the term the API results belong to, so the
     // in-memory groups don't run ahead of the fetched ones and the list
     // changes once per term instead of shifting when the fetch lands.
     if (!settledTerm) {
-      return [];
+      return none;
     }
     const normalizedSearchTerm = settledTerm;
 
@@ -166,14 +180,42 @@ export function useSearchBarOptions(
       : [];
 
     // Organizations first: a name is the most specific match, and as the
-    // last group they ended up below the fold (ISS-2935).
-    const groups = [organizationList, topicList, suggestionList, taxonomyList];
-    const atLeastTwo = groups.filter((list) => list.length).length >= 2;
+    // last group they ended up below the fold (ISS-2935). The v2 box puts
+    // them last and keeps every group header in view instead.
+    const groups: [string, AutocompleteOption[]][] = organizationsLast
+      ? [
+          [categoriesGroup, topicList],
+          [suggestionsGroup, suggestionList],
+          [taxonomiesGroup, taxonomyList],
+          [organizationsGroup, organizationList],
+        ]
+      : [
+          [organizationsGroup, organizationList],
+          [categoriesGroup, topicList],
+          [suggestionsGroup, suggestionList],
+          [taxonomiesGroup, taxonomyList],
+        ];
+    const shownGroups: typeof groups = isSentence
+      ? groups.map(([name, list]) => [name, namesContaining(list, searchTerm)])
+      : groups;
+    const atLeastTwo =
+      shownGroups.filter(([, list]) => list.length).length >= 2;
+    const limitOf = (name: string) => maxPerNamedGroup?.(name) ?? maxPerGroup;
 
-    return groups.flatMap((list) =>
-      atLeastTwo ? list.slice(0, MAX_OPTIONS_PER_GROUP) : list,
-    );
+    return {
+      options: shownGroups.flatMap(([name, list]) =>
+        atLeastTwo ? list.slice(0, limitOf(name)) : list,
+      ),
+      groupsWithMore: atLeastTwo
+        ? shownGroups
+            .filter(([name, list]) => list.length > limitOf(name))
+            .map(([name]) => name)
+        : [],
+    };
   }, [
+    maxPerGroup,
+    maxPerNamedGroup,
+    organizationsLast,
     suggestions,
     topics,
     taxonomiesDisplay,
@@ -188,7 +230,11 @@ export function useSearchBarOptions(
     isSentence,
   ]);
 
-  return { options, isLoading: isLoadingSuggestions };
+  return {
+    options,
+    isLoading: isLoadingSuggestions,
+    groupsWithMore,
+  };
 }
 
 export function SearchBar({

@@ -7,6 +7,10 @@ import {
   type PageRow,
   resolveLandingPath,
 } from '@/app/(app)/features/landing-pages/lib/resolve';
+import {
+  type LandingSearchMap,
+  buildLandingSearchMap,
+} from '@/app/(app)/features/landing-pages/lib/searchMap';
 import type {
   LandingCopy,
   LandingLink,
@@ -461,6 +465,71 @@ export async function listLandingTopicSlugs(
     );
   }
   return slugs;
+}
+
+/**
+ * What a `/search` page needs to find its landing page and topic name
+ * (`lib/searchMap.ts`): two queries, narrow columns.
+ */
+export async function getLandingSearchMap(
+  tenantId: string,
+  locale: string,
+): Promise<LandingSearchMap> {
+  const payload = await getPayloadSingleton();
+  const [{ docs: topics }, { rows }] = await Promise.all([
+    payload.find({
+      collection: 'landing-page-topics',
+      where: { tenant: { equals: tenantId } },
+      sort: 'id',
+      depth: 0,
+      locale: 'all',
+      pagination: false,
+      select: { name: true, search: true },
+    }),
+    landingDb(payload).execute(sql`
+      SELECT
+        p.topic_id,
+        p.region_id,
+        p.region_type,
+        p.region_name,
+        p.region_state,
+        p.place_slug,
+        p.visibility = 'listed' AS listed,
+        s.path
+      FROM
+        lp_pages p
+        LEFT JOIN lp_slugs s ON s.page_id = p.id
+        AND s.locale = ${locale}
+        AND s.current
+      WHERE
+        p.tenant_id = ${tenantId}
+        AND p.status = 'live'
+      ORDER BY
+        p.id
+    `),
+  ]);
+  return buildLandingSearchMap(
+    topics.map((topic) => ({
+      id: String(topic.id),
+      name:
+        pick(topic.name as Localized<string>, locale) ??
+        pick(topic.name as Localized<string>, defaultLocale) ??
+        '',
+      search: topic.search,
+    })),
+    rows.map((row) => ({
+      topicId: String(row.topic_id),
+      region: {
+        id: String(row.region_id),
+        type: row.region_type as LandingRegion['type'],
+        name: String(row.region_name),
+        state: String(row.region_state),
+      },
+      placeSlug: String(row.place_slug),
+      listed: row.listed === true,
+      path: row.path === null ? null : String(row.path),
+    })),
+  );
 }
 
 /**

@@ -10,13 +10,18 @@ import {
   encodeHeaderValue,
   readAnalyticsRequestContext,
 } from './context';
-import { USER_COORDS_COOKIE, userCoordsFromCookie } from './user-coords';
+import {
+  USER_COORDS_COOKIE,
+  userCoordinatesFromCookie,
+  userCoordsFromCookie,
+} from './user-coords';
 
 /** Norse-API headers this module sets (docs/analytics-context-headers.md). */
 export type AnalyticsContextHeaders = Partial<
   Record<
     | 'x-session-id'
     | 'x-surface'
+    | 'x-widget-id'
     | 'x-website-id'
     | 'x-utm-source'
     | 'x-referrer-host'
@@ -25,14 +30,17 @@ export type AnalyticsContextHeaders = Partial<
   >
 >;
 
-/** The visitor context behind `AnalyticsContextHeaders`, as plain values (`utmSource` not encoded). */
+/** The visitor context behind `AnalyticsContextHeaders`, as plain values (`widgetId` and `utmSource` not encoded). */
 export type AnalyticsVisitorContext = {
   sessionId?: string;
   surface: NorseSurface;
+  widgetId?: string;
   websiteId?: string;
   utmSource?: string;
   referrerHost?: string;
   botVerdict?: BotVerdictHeader;
+  /** The `user-coords` cookie as `[longitude, latitude]`, for the cache-hit event only (never a header here). */
+  userCoordinates?: [number, number];
 };
 
 /**
@@ -55,16 +63,21 @@ export async function analyticsVisitorContext(
 
   const context = readAnalyticsRequestContext(requestHeaders);
   const sessionId = cookieList.get(SESSION_ID)?.value;
+  const userCoordinates = userCoordinatesFromCookie(
+    cookieList.get(USER_COORDS_COOKIE)?.value,
+  );
   const botVerdict = requestBotVerdict();
   const websiteId = await umamiWebsiteIdFor(tenantId, locale);
 
   return {
     ...(sessionId && { sessionId }),
     surface: context.surface,
+    ...(context.widgetId && { widgetId: context.widgetId }),
     ...(websiteId && { websiteId }),
     ...(context.utmSource && { utmSource: context.utmSource }),
     ...(context.referrerHost && { referrerHost: context.referrerHost }),
     ...(botVerdict && { botVerdict }),
+    ...(userCoordinates && { userCoordinates }),
   };
 }
 
@@ -85,6 +98,10 @@ export async function analyticsContextHeaders(
   return {
     ...(context.sessionId && { 'x-session-id': context.sessionId }),
     'x-surface': context.surface,
+    // Always percent-encoded, like x-utm-source; Norse-API decodes both.
+    ...(context.widgetId && {
+      'x-widget-id': encodeHeaderValue(context.widgetId),
+    }),
     ...(context.websiteId && { 'x-website-id': context.websiteId }),
     // Always percent-encoded; Norse-API decodes it (docs/analytics-context-headers.md).
     ...(context.utmSource && {

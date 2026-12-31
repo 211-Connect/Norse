@@ -12,6 +12,7 @@ import {
   closeFilters,
   countFilterCheckboxes,
   getSelectedFilterIds,
+  getTopicSearchPaths,
   goHome,
   hasSecondResultsPage,
   requireSecondResultsPage,
@@ -23,6 +24,7 @@ import {
   openTopicSearch,
   performSearch,
   switchLanguage,
+  waitForFilterPanelInteractive,
   test,
   waitForSearchResultsSettled,
 } from './helpers';
@@ -38,6 +40,8 @@ test.describe('Language Persistence And Results Button', () => {
     await goHome(page);
   });
 
+  // A person who filters results and switches language wants the same filters
+  // and the same count.
   test('same selected filters and result count persist across EN <-> ES', async ({
     page,
   }) => {
@@ -47,10 +51,14 @@ test.describe('Language Persistence And Results Button', () => {
     );
 
     await searchWithFacets(page);
+    await waitForFilterPanelInteractive(page);
+    await closeFilters(page);
     await applyTestLocationOnSearchPage(page, getCurrentTenant().testLocation);
 
     // Wait for page to fully stabilize after location application
     await waitForSearchResultsSettled(page);
+
+    if (!isV2SearchEnabled()) await openTopicThatKeepsTwoFilters(page);
 
     const availableFilters = await countFilterCheckboxes(page);
     test.skip(
@@ -94,15 +102,7 @@ test.describe('Language Persistence And Results Button', () => {
     await waitForSearchResultsSettled(page);
 
     const r2InSpanish = await getResultTotalNumber(page);
-    if (isV2SearchEnabled()) {
-      await expectKnownProductFault(
-        () => expect(r2InSpanish).toBe(r2),
-        'v2 shows another result total in Spanish than in English for the same search, place and filters (WA dev: 20 and 19, two runs)',
-        /Expected: \d+\nReceived: \d+/,
-      );
-    } else {
-      expect(r2InSpanish).toBe(r2);
-    }
+    expect(r2InSpanish).toBe(r2);
 
     const selectedInSpanish = await getSelectedFilterIds(page);
     const filtersInSpanish = selectedFilterParams(page);
@@ -172,11 +172,7 @@ test.describe('Language Persistence And Results Button', () => {
     await waitForSearchResultsSettled(page);
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 
-    const availableFilters = await countFilterCheckboxes(page);
-    test.skip(
-      availableFilters === 0,
-      'No facet checkboxes on this topic search in this environment.',
-    );
+    await waitForFilterPanelInteractive(page);
 
     const searchBeforeFilter = new URL(page.url()).search;
     await markFirstNEnabledFilters(page, 1);
@@ -280,19 +276,46 @@ async function searchWithFacets(page: Page) {
   await waitForSearchResultsSettled(page);
 }
 
+const TOPICS_TO_TRY = 8;
+
+async function keepsTwoFilters(page: Page): Promise<boolean> {
+  const offered = await page
+    .locator('#filter-panel [role="checkbox"]')
+    .nth(1)
+    .waitFor({ state: 'visible', timeout: UI_SHELL_TIMEOUT_MS })
+    .then(
+      () => true,
+      () => false,
+    );
+  if (!offered) return false;
+  const unfiltered = page.url();
+  await markFirstNEnabledFilters(page, 3);
+  await waitForSearchResultsSettled(page);
+  const kept = (await getSelectedFilterIds(page)).length >= 2;
+  await page.goto(unfiltered);
+  await waitForSearchResultsSettled(page);
+  return kept;
+}
+
+async function openTopicThatKeepsTwoFilters(page: Page) {
+  if (await keepsTwoFilters(page)) return;
+  await goHome(page);
+  const home = page.url();
+  const paths = await getTopicSearchPaths(page);
+  for (const path of paths.slice(0, TOPICS_TO_TRY)) {
+    await page.goto(new URL(path, home).toString());
+    await waitForSearchResultsSettled(page);
+    if (await keepsTwoFilters(page)) return;
+  }
+}
+
 async function expectTotalTextInLocale(text: string, locale: 'en' | 'es') {
   if (!isV2SearchEnabled()) {
     expect(text.toLowerCase()).toContain({ en: 'of', es: 'de' }[locale]);
     return;
   }
   const word = { en: /results/i, es: /resultados/i }[locale];
-  const check = () => expect(text, `result total in ${locale}`).toMatch(word);
-  if (locale === 'en') return check();
-  await expectKnownProductFault(
-    check,
-    'v2 toolbar shows English "All results: N" on the Spanish page',
-    /Expected pattern: \/resultados\/i/,
-  );
+  expect(text, `result total in ${locale}`).toMatch(word);
 }
 
 function countLocaleSegments(url: URL, locale: string): number {

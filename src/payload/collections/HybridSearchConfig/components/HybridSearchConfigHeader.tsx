@@ -3,7 +3,7 @@
 import { useDocumentInfo } from '@payloadcms/ui';
 import { useEffect, useState } from 'react';
 
-import { findResourceDirectoryByTenantId } from '@/payload/collections/ResourceDirectories/actions/findResourceDirectoryByTenantId';
+import { findSearchEngineByTenantId } from '@/payload/collections/ResourceDirectories/actions/findSearchEngineByTenantId';
 import { findTenantNameById } from '@/payload/collections/Tenants/actions/findTenantNameById';
 
 const HYBRID_SEARCH_ENGINES = ['hybrid', 'ai_classification'];
@@ -26,12 +26,8 @@ const HybridSearchConfigHeader = () => {
         setTenantName(String(id));
       });
 
-    findResourceDirectoryByTenantId(String(id))
-      .then((resourceDirectory) => {
-        setSearchEngine(
-          resourceDirectory?.search?.searchSettings?.searchEngine ?? null,
-        );
-      })
+    findSearchEngineByTenantId(String(id))
+      .then(setSearchEngine)
       .catch(() => {
         setSearchEngine(null);
       });

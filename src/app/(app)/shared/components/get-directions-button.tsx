@@ -21,6 +21,7 @@ import { Address, Resource } from '@/types/resource';
 
 import { AnalyticsEvent, AnalyticsTools, trackEvent } from '../lib/analytics';
 import { cn } from '../lib/utils';
+import { useListingAnalytics } from '@/app/(app)/shared/context/listing-analytics-context';
 
 interface GetDirectionsButtonProps {
   className?: string;
@@ -72,6 +73,7 @@ export function GetDirectionsButton({
   tooltipCopy,
   distance,
 }: GetDirectionsButtonProps) {
+  const { click: trackListingClick } = useListingAnalytics();
   const { t } = useTranslation('common');
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
@@ -97,6 +99,7 @@ export function GetDirectionsButton({
     trackEvent(AnalyticsEvent.DirectionClick, AnalyticsTools.Umami, {
       resourceId: String(data.id),
     });
+    trackListingClick('direction_click', String(data.id));
   }
 
   // When rendered as <button> — open dialog if no origin, otherwise navigate programmatically

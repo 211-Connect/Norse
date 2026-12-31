@@ -22,5 +22,10 @@
     "states": "Majimbo",
     "lowResults": "Hatukuweza kupata {{topic}} katika {{place}}, kwa hivyo tunaonyesha matokeo ya {{area}}.",
     "dismiss": "Funga"
+  },
+  "search": {
+    "topicDescription": "Tafuta {{topic}}: anwani, saa na jinsi ya kupata usaidizi, kutoka kwa {{name}}.",
+    "results": "Matokeo ya utafutaji",
+    "resultsInPlace": "Matokeo ya utafutaji katika {{location}}"
   }
 }

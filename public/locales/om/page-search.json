@@ -45,5 +45,8 @@
   "map_legend_search_location": "Bakka barbaacha",
   "map_legend_other": "Fuula biraa irratti",
   "map_legend_site": "Qabeenya teessoo tokko irratti (guddisuu) .",
-  "map_pins_loading": "Bakkeewwan hunda fe'aa jira..."
+  "map_pins_loading": "Bakkeewwan hunda fe'aa jira...",
+  "load_more": "Dabalata fe'i",
+  "loading_more": "Fe'aa jira…",
+  "load_more_failed": "Bu'aawwan dabalataa hin fe'amne."
 }

@@ -271,6 +271,7 @@ export async function buildAppConfig(
         requireAuthenticationForFavorites: false,
         requireUserLocation: false,
         showAgeFilter: false,
+        enableExpertView: false,
         showFeedbackButtonGlobal: false,
         showFeedbackButtonOnResourcePages: false,
         showHomePageTour: false,
@@ -473,6 +474,8 @@ export async function buildAppConfig(
         resourceDirectory.featureFlags?.turnResourceCardTaxonomiesIntoLinks ??
         true,
       showAgeFilter: resourceDirectory.featureFlags?.showAgeFilter ?? false,
+      enableExpertView:
+        resourceDirectory.featureFlags?.enableExpertView ?? false,
       enableLandingPages:
         resourceDirectory.featureFlags?.enableLandingPages ?? false,
     },

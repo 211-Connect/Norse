@@ -1,11 +1,11 @@
 import { isSortOption } from '../../../shared/utils/getSortOption';
+import { SEARCH_SLOTS } from '../intent/slots';
 import {
   addAreaSettings,
   addDefaultDistance,
   type AreaSettingsSource,
 } from '../utils/area-settings';
 import { keepOneArea } from '../utils/radius';
-import { lastWindowPage } from './loaded-pages';
 import { isV2Body, v2FilterPairs } from './v2-contract';
 import { DEFAULT_V2_LOCALE } from './v2-host-tenant';
 import { addGrouping, type GroupingSource } from './v2-grouping';
@@ -31,6 +31,7 @@ export const V2_FORWARD = [
   'include_pins',
   'tabs',
   'need_tab',
+  'relevance_cutoff',
 ] as const;
 
 const NEED_TAB_KEY = /^(all_results|all_needs|N-[A-Z]{2,4})$/;
@@ -76,7 +77,7 @@ export function v2ApiPath(
 const URGENCY = ['U-0', 'U-1', 'U-2', 'U-3', 'U-4', 'U-X'];
 const CRISIS = ['yes', 'no', 'unanswered', 'declined'];
 const CLARIFY = ['auto', 'never'];
-const DEFAULT_LIMIT = 25;
+const RELEVANCE_CUTOFF = ['on', 'loose', 'off'];
 const MAX_LIMIT = 300;
 const WHOLE_NUMBER = /^\d+$/;
 
@@ -95,12 +96,35 @@ function validCoords(raw: string): string | null {
   return Math.abs(lon) <= 180 && Math.abs(lat) <= 90 ? raw : null;
 }
 
+const NEED_CODE_SLOTS = {
+  needs: SEARCH_SLOTS.needs,
+  not_needed: SEARCH_SLOTS.notNeeded,
+  passed_needs: SEARCH_SLOTS.passedNeeds,
+  unanswered: SEARCH_SLOTS.unanswered,
+};
+
+function validNeedCodes(
+  key: keyof typeof NEED_CODE_SLOTS,
+  value: string,
+): string | null {
+  const codes = NEED_CODE_SLOTS[key].decode({
+    raw: { [key]: value },
+    parsed: {},
+  });
+  return codes ? codes.join(',') : null;
+}
+
 export function validV2Value(
   key: (typeof V2_FORWARD)[number],
   raw: string,
   limit: number | null,
 ): string | null {
   switch (key) {
+    case 'needs':
+    case 'not_needed':
+    case 'passed_needs':
+    case 'unanswered':
+      return validNeedCodes(key, raw);
     case 'urgency':
       return oneOf(URGENCY, raw);
     case 'crisis':
@@ -114,6 +138,8 @@ export function validV2Value(
       return raw === 'off' ? raw : null;
     case 'include_pins':
       return raw === 'true' ? raw : null;
+    case 'relevance_cutoff':
+      return oneOf(RELEVANCE_CUTOFF, raw);
     case 'tabs':
       return raw === 'need' ? raw : null;
     case 'need_tab':
@@ -124,11 +150,8 @@ export function validV2Value(
       return validCoords(raw);
     case 'limit':
       return limit === null ? null : String(limit);
-    case 'page': {
-      if (!WHOLE_NUMBER.test(raw) || Number(raw) < 1) return null;
-      const last = lastWindowPage(limit ?? DEFAULT_LIMIT);
-      return String(Math.min(Number(raw), last));
-    }
+    case 'page':
+      return WHOLE_NUMBER.test(raw) && Number(raw) >= 1 ? raw : null;
     default:
       return raw;
   }
@@ -142,6 +165,32 @@ export function withLocale(
     get: (key) => (key === 'locale' && locale ? locale : incoming.get(key)),
     entries: () => incoming.entries(),
   };
+}
+
+function toApiPoint(outgoing: URLSearchParams) {
+  const coords = outgoing.get('coords');
+  if (!coords) return;
+  const [lng, lat] = coords.split(',');
+  outgoing.delete('coords');
+  outgoing.set('lat', lat);
+  outgoing.set('lng', lng);
+}
+
+function toApiNotNeeded(outgoing: URLSearchParams) {
+  const passed = outgoing.get('passed_needs');
+  if (!passed) return;
+  const codes = [outgoing.get('not_needed'), passed]
+    .filter(Boolean)
+    .join(',')
+    .split(',');
+  outgoing.delete('passed_needs');
+  outgoing.set('not_needed', [...new Set(codes)].join(','));
+}
+
+export function toApiNames(outgoing: URLSearchParams) {
+  toApiPoint(outgoing);
+  toApiNotNeeded(outgoing);
+  if (outgoing.get('crisis') === 'declined') outgoing.set('crisis', 'no');
 }
 
 export function buildV2Url(
@@ -171,6 +220,7 @@ export function buildV2Url(
   addDefaultDistance(outgoing, areaSettings);
   addAreaSettings(outgoing, areaSettings);
   addGrouping(outgoing, areaSettings);
+  toApiNames(outgoing);
   outgoing.set('tenant_id', tenantId);
   outgoing.set('locale', incoming.get('locale') || DEFAULT_V2_LOCALE);
   return `${apiUrl}/v2/search?${outgoing}`;

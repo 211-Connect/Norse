@@ -6,6 +6,8 @@ import dynamic from 'next/dynamic';
 import { useCallback, useMemo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { focusFirstVisible } from '@/app/(app)/shared/lib/focus-control';
+
 import { MainSearchLayout } from '@/app/(app)/shared/components/search/main-search-layout/main-search-layout';
 import { Button } from '@/app/(app)/shared/components/ui/button';
 import { CARD_SURFACE } from '@/app/(app)/shared/components/ui/card';
@@ -24,11 +26,13 @@ import type { LegacyAiClarifyState } from '@/app/(app)/features/search/intent';
 
 import { useSearchResults } from '../../context/search-results-context';
 import { AgeFilter } from './age-filter';
-import { FilterPanelDistance } from './filter-panel-distance';
+import {
+  FilterPanelDistance,
+  useDistanceChange,
+} from './filter-panel-distance';
 import { Filters } from './filters';
 import { useFacetUiConfig } from './use-facet-ui-config';
 import { useScrollOffset } from './use-scroll-offset';
-import { useSearchResultsNavigation } from './use-search-results-navigation';
 
 const FilterPanelV2EmergencyChips = dynamic(() =>
   import('./filter-panel-v2').then((m) => m.FilterPanelV2EmergencyChips),
@@ -42,7 +46,7 @@ const FilterPanelV2Emergency = dynamic(() =>
 
 type FilterPanelProps = {
   legacyAiClarifyState?: LegacyAiClarifyState;
-  onLegacyAiClarifyAction: () => void;
+  onLegacyAiClarifyAction?: () => void;
   searchIntent?: SearchIntent;
   refine?: ReactNode;
   toolbar?: boolean;
@@ -68,22 +72,12 @@ export function FilterPanel({
   const facetUiConfig = useFacetUiConfig(appConfig.search.facets);
 
   useScrollOffset();
-  const { isPending, updateSearch } = useSearchResultsNavigation();
-
-  const handleDistanceChange = useCallback(
-    (distance: string) => {
-      updateSearch((intent) => ({
-        ...intent,
-        distance: { stated: true, value: distance },
-      }));
-    },
-    [updateSearch],
-  );
+  const distanceChange = useDistanceChange();
 
   const distanceControl = (
     <FilterPanelDistance
-      disabled={isPending}
-      onValueChange={handleDistanceChange}
+      disabled={distanceChange.isPending}
+      onValueChange={distanceChange.onValueChange}
       className={v2 ? 'contents' : undefined}
       compact={v2}
     />
@@ -118,7 +112,15 @@ export function FilterPanel({
 
   const sheet = (content: ReactNode) => (
     <Sheet onOpenChange={setFiltersOpen} open={filtersOpen}>
-      <SheetContent side="left" className="max-h-screen overflow-y-scroll">
+      <SheetContent
+        side="left"
+        className="max-h-screen overflow-y-scroll"
+        onCloseAutoFocus={(event) => {
+          if (focusFirstVisible('[data-testid="toolbar-filter"]')) {
+            event.preventDefault();
+          }
+        }}
+      >
         <SheetHeader>
           <SheetTitle className="sr-only">{t('filters', 'Filters')}</SheetTitle>
         </SheetHeader>

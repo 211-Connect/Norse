@@ -1,6 +1,7 @@
 import { formatAddressForDisplay } from '@/app/(app)/shared/lib/utils';
 import type { ResultType } from '@/app/(app)/shared/store/results';
 import { transformFacetsToArray } from '@/app/(app)/shared/utils/toFacetsWithTranslation';
+import { toResultTaxonomies } from '@/app/(app)/shared/utils/toResultTaxonomies';
 import { ensureUrlProtocol } from '@/utils';
 
 import {
@@ -12,6 +13,7 @@ import {
   type V2Response,
   topNeedOf,
 } from './v2-contract';
+import { NEED_TIER1_NAMES } from './need-tier1-names';
 import { typedTownLine, type TypedTownLine } from './v2-typed-town';
 
 const obj = (value: unknown): Record<string, any> =>
@@ -50,7 +52,7 @@ export function hitToResult(
     location: location.point ?? null,
     distanceMiles: hit.distance_miles ?? null,
     virtual: obj(location.physical_address).type === 'virtual' || null,
-    taxonomies: source.taxonomies ?? null,
+    taxonomies: toResultTaxonomies(source.taxonomies),
     eligibility: service.eligibility ?? null,
     applicationProcess: service.application_process ?? null,
     hours: source.schedule ?? null,
@@ -135,7 +137,11 @@ export function needLabelsOf(
   data: V2Response | null | undefined,
   answered?: V2Question,
 ): Map<string, string> {
-  const labels = new Map<string, string>();
+  const labels = new Map<string, string>(
+    Object.entries(data?.need_names ?? {}).filter(
+      ([code]) => !NEED_TIER1_NAMES.has(code),
+    ),
+  );
   const questions = data?.clarification?.questions ?? [];
   for (const question of answered ? [answered, ...questions] : questions) {
     for (const option of question.options ?? []) {
@@ -166,37 +172,33 @@ export function weakNoteWithHits({
 }
 
 export function v2CallFailed({
-  v2On,
-  query,
+  active,
   data,
   isError,
   failureCount,
 }: {
-  v2On: boolean;
-  query: string;
+  active: boolean;
   data: V2Response | null | undefined;
   isError: boolean;
   failureCount: number;
 }): boolean {
-  if (!v2On || !query) return false;
+  if (!active) return false;
   if (v2Results(data, []) !== null) return false;
   return isError || failureCount > 0 || Boolean(data);
 }
 
 export function v2ResultsPending({
-  v2On,
-  query,
+  active,
   data,
   failed,
   placeBlocked,
 }: {
-  v2On: boolean;
-  query: string;
+  active: boolean;
   data: V2Response | null | undefined;
   failed: boolean;
   placeBlocked: boolean;
 }): boolean {
-  if (!v2On || !query || failed || placeBlocked) return false;
+  if (!active || failed || placeBlocked) return false;
   return v2Results(data, []) === null;
 }
 

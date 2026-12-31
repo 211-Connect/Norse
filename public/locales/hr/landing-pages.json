@@ -22,5 +22,10 @@
     "states": "Države",
     "lowResults": "Nismo mogli pronaći {{topic}} u {{place}}, pa prikazujemo rezultate za {{area}}.",
     "dismiss": "Zatvori"
+  },
+  "search": {
+    "topicDescription": "Pronađite {{topic}}: adrese, radno vrijeme i kako dobiti pomoć od {{name}}.",
+    "results": "Rezultati pretraživanja",
+    "resultsInPlace": "Rezultati pretraživanja u {{location}}"
   }
 }

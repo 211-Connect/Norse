@@ -12,6 +12,7 @@ import {
   bareRegionName,
   landingPath,
   placeSlug,
+  regionIdSlug,
   slugify,
   topicSlugFor,
   topicSlugProblem,
@@ -180,7 +181,7 @@ function assignPlaceSlugs(
       const county = slugify(bareRegionName(countyName));
       slug = slug.replace(new RegExp(`-${st}$`), `-${county}-${st}`);
     }
-    if (taken.has(slug)) slug = `${slug}-${region.id.split(':')[1]}`;
+    if (taken.has(slug)) slug = `${slug}-${regionIdSlug(region.id)}`;
     taken.add(slug);
     result.set(region.id, slug);
   }

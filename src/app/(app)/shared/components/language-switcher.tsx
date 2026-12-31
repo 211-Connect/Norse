@@ -5,6 +5,8 @@ import { useTopLoader } from 'nextjs-toploader';
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { analyticsLocale } from '@/lib/analytics-events/locale';
+
 import { useAppConfig } from '../hooks/use-app-config';
 import { useBreakpoint } from '../hooks/use-breakpoint';
 import { useClientSearchParams } from '../hooks/use-client-search-params';
@@ -13,6 +15,7 @@ import {
   LANGUAGE_SWITCHER_TRIGGER_ID,
 } from '../lib/aria-constants';
 import { AnalyticsEvent, AnalyticsTools, trackEvent } from '../lib/analytics';
+import { trackBrowserEvent } from '../lib/browser-events';
 import { localeSwitchHrefs } from '../lib/locale-switch';
 import { cn, withOptionalCustomBasePath } from '../lib/utils';
 import { LanguageSwitcherPrimitive } from './language-switcher-primitive';
@@ -39,6 +42,10 @@ export const LanguageSwitcher = () => {
       if (language === currentLanguage) return;
       trackEvent(AnalyticsEvent.LanguageSwitch, AnalyticsTools.Umami, {
         destinationLanguage: language,
+      });
+      trackBrowserEvent({
+        event: 'language_switch',
+        destinationLanguage: analyticsLocale(language),
       });
 
       start();

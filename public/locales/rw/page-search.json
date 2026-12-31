@@ -45,5 +45,8 @@
   "map_legend_search_location": "Aho ushakisha",
   "map_legend_other": "Ku rundi rupapuro",
   "map_legend_site": "Ibikoresho kuri aderesi imwe (reba hafi)",
-  "map_pins_loading": "Irimo gupakira ahantu hose…"
+  "map_pins_loading": "Irimo gupakira ahantu hose…",
+  "load_more": "Pakira ibindi",
+  "loading_more": "Irimo gupakira…",
+  "load_more_failed": "Ibisubizo byinshi ntibyapakiwe."
 }

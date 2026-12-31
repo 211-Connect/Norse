@@ -6,7 +6,7 @@
 export type LandingRegionType = 'state' | 'county' | 'place';
 
 export type LandingRegion = {
-  /** `state:WA`, `county:53053`, `place:5370000`. */
+  /** `state:WA`, `county:53053`, `place:5370000`, `place:gnis:01522828`. */
   id: string;
   type: LandingRegionType;
   /** As the regions index stores it: `Pierce County, WA`, `Tacoma`. */

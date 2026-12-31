@@ -16,7 +16,12 @@ import type {
   Answer,
   Question,
 } from '../src/app/(app)/features/search/v2/question-types';
-import { EMERGENCY_ANSWERS } from '../src/app/(app)/features/search/v2/v2-contract';
+
+const SAMPLE_ANSWERS = [
+  { label: 'Yes, I am in danger', value: 'U-0' },
+  { label: 'No, I am safe, I need help today', value: 'U-1' },
+  { label: 'No, I am safe, I need help this week', value: 'U-2' },
+];
 
 const answer = (value?: string): Answer => ({
   label: 'x',
@@ -36,9 +41,9 @@ test('an answer with no value, or an unknown one, is danger', () => {
   assert.equal(emergencyAnswerTone(answer('N-1')), 'danger');
 });
 
-test('the shipped emergency answers map to danger, safe, safe', () => {
+test('a U-0, U-1, U-2 list maps to danger, safe, safe', () => {
   assert.deepEqual(
-    EMERGENCY_ANSWERS.map((a) => emergencyAnswerTone(answer(a.value))),
+    SAMPLE_ANSWERS.map((a) => emergencyAnswerTone(answer(a.value))),
     ['danger', 'safe', 'safe'],
   );
 });
@@ -86,7 +91,7 @@ test('hotline Call buttons keep their strong color', () => {
 const question: Question = {
   id: 'emergency',
   text: 'Are you in danger?',
-  answers: EMERGENCY_ANSWERS.map((a) => ({
+  answers: SAMPLE_ANSWERS.map((a) => ({
     label: a.label,
     add: [],
     value: a.value,
@@ -245,11 +250,13 @@ test('EmergencyBox prompt: two buttons, no hotlines, status role, tracked as pro
           {
             label: 'Yes, now',
             testId: 'crisis-yes-now',
+            params: new URLSearchParams('query=unsafe&crisis=yes'),
             onClick: () => picked.push('yes'),
           },
           {
             label: "I'm okay",
             testId: 'crisis-okay',
+            params: new URLSearchParams('query=unsafe&crisis=no'),
             onClick: () => picked.push('okay'),
           },
         ],
@@ -275,4 +282,39 @@ test('EmergencyBox prompt: two buttons, no hotlines, status role, tracked as pro
   assert.deepEqual(picked, ['yes', 'okay']);
   const shown = calls.filter(([e]) => e === 'v2_emergency_shown');
   assert.deepEqual(shown[0][1], { mode: 'prompt', soft: 'true' });
+});
+
+test('EmergencyBox prompt: Yes and No work before the page script runs', async () => {
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const search = 'query=I feel unsafe&coords=-122.3,47.6';
+  const page = document.createElement('div');
+  page.innerHTML = renderToStaticMarkup(
+    createElement(EmergencyBox, {
+      soft: true,
+      prompt: {
+        title: 'Are you in danger?',
+        actions: ['yes', 'no'].map((value) => ({
+          label: value,
+          testId: value,
+          params: new URLSearchParams(`${search}&crisis=${value}`),
+          onClick: () => {},
+        })),
+      },
+    }),
+  );
+  for (const value of ['yes', 'no']) {
+    const button = page.querySelector<HTMLButtonElement>(
+      `[data-testid="${value}"]`,
+    )!;
+    assert.equal(button.type, 'submit');
+    assert.equal(button.form?.method, 'get');
+    const sent = [...button.form!.querySelectorAll('input')].map(
+      (input) => [input.name, input.value] as const,
+    );
+    assert.deepEqual(sent, [
+      ['query', 'I feel unsafe'],
+      ['coords', '-122.3,47.6'],
+      ['crisis', value],
+    ]);
+  }
 });

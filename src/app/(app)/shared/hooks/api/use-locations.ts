@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import { MapService } from '@/app/(app)/shared/services/map-service';
 import { geocodeProximity } from '@/app/(app)/shared/lib/geocode-proximity';
+import { retryLookup } from '@/app/(app)/shared/lib/refused-lookup';
 import { GeocodeResult } from '@/types/resource';
 
 import { useGeocodingAdapter } from '../use-geocoding-adapter';
@@ -52,6 +53,7 @@ export function useLocations(
         proximity,
       });
     },
+    retry: retryLookup,
     staleTime: 5 * 60 * 1000, // 5 minutes
     gcTime: 10 * 60 * 1000, // 10 minutes
   });

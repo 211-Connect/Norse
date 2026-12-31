@@ -12,6 +12,7 @@ import {
   snapshotLocationCookies,
 } from '@/app/(app)/shared/lib/location-cookies';
 import { useFlag } from '@/app/(app)/shared/hooks/use-flag';
+import { CHANGE_PLACE_INPUT_ID } from '@/app/(app)/shared/lib/constants';
 import { isEverywhereLocation } from '@/app/(app)/shared/lib/search-utils';
 import { cn } from '@/app/(app)/shared/lib/utils';
 import {
@@ -29,14 +30,15 @@ import {
 } from '../v2/landing';
 import { useV2Navigate } from '../v2/use-v2-search';
 
-const INPUT_ID = 'landing-location-input';
 const BUTTON =
   'text-primary flex min-h-11 min-w-11 cursor-pointer items-center justify-center px-2 text-sm font-semibold';
 
 export function LandingLocation({
   onEverywhere,
+  onReplacing,
 }: {
   onEverywhere: () => void;
+  onReplacing: (place: PlaceBeforeChange | null) => void;
 }) {
   const searchLocation = useAtomValue(searchLocationAtom);
   const searchCoordinates = useAtomValue(searchCoordinatesAtom);
@@ -83,7 +85,7 @@ export function LandingLocation({
 
   useEffect(() => {
     if (changing) {
-      document.getElementById(INPUT_ID)?.focus();
+      document.getElementById(CHANGE_PLACE_INPUT_ID)?.focus();
       return;
     }
     const saved = restoreAfterClose.current;
@@ -93,7 +95,9 @@ export function LandingLocation({
     setSearch?.((prev) => restorePlace(prev, saved));
   }, [changing]);
 
-  if (!label && !changing) return null;
+  useEffect(() => {
+    onReplacing(changing ? before.current : null);
+  }, [changing]);
 
   if (changing) {
     return (
@@ -103,7 +107,7 @@ export function LandingLocation({
       >
         <div className="min-w-0 flex-1">
           <LocationSearchBar
-            inputId={INPUT_ID}
+            inputId={CHANGE_PLACE_INPUT_ID}
             className="w-full"
             listClassName="z-30 rounded-md border border-gray-300 shadow-lg"
             myLocationInline
@@ -132,17 +136,19 @@ export function LandingLocation({
       data-testid="landing-location"
     >
       <MapPin className="text-primary size-4 shrink-0" aria-hidden="true" />
-      <span className="min-w-0 flex-1 truncate" title={label ?? undefined}>
-        Near {label}
-      </span>
+      {label && (
+        <span className="min-w-0 flex-1 truncate" title={label}>
+          Near {label}
+        </span>
+      )}
       <button
         type="button"
         className={BUTTON}
-        aria-label={`Change location: ${label}`}
+        aria-label={label ? `Change location: ${label}` : undefined}
         data-testid="landing-location-change"
         onClick={startChange}
       >
-        Change
+        {label ? 'Change' : 'Add your location'}
       </button>
     </div>
   );

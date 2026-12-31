@@ -13,6 +13,8 @@ import {
   AnalyticsTools,
   trackEvent,
 } from '@/app/(app)/shared/lib/analytics';
+import { trackBrowserEvent } from '@/app/(app)/shared/lib/browser-events';
+import { browserTitle } from '@/lib/analytics-events/browser-events';
 
 export function HighlightsSection() {
   const appConfig = useAppConfig();
@@ -43,9 +45,14 @@ export function HighlightsSection() {
           <Button
             variant="default"
             className="w-full gap-2"
+            data-testid="home-highlight-button"
             onClick={() => {
               trackEvent(AnalyticsEvent.HighlightClick, AnalyticsTools.Umami, {
                 highlightTitle: highlight.title,
+              });
+              trackBrowserEvent({
+                event: 'highlight_click',
+                title: browserTitle(highlight.title),
               });
             }}
           >

@@ -45,5 +45,8 @@
   "map_legend_search_location": "Nokku njiilaa",
   "map_legend_other": "E hello ngoɗngo",
   "map_legend_site": "Ngalu e adrees gooto (zoom in)",
-  "map_pins_loading": "Lowde nokkuuji ɗii fof..."
+  "map_pins_loading": "Lowde nokkuuji ɗii fof...",
+  "load_more": "Lowde goɗɗe",
+  "loading_more": "Nana lowa…",
+  "load_more_failed": "Njeɓtudi goɗɗi lowaaki."
 }

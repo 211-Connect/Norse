@@ -1,10 +1,14 @@
 'use client';
 
+import { createLogger } from '@/lib/logger';
 import { areaDistance, isRegionId } from '@/types/areaSearch';
 
 import type { SearchLocationGeocode } from '../store/search';
 
+import { RefusedLookupError } from './refused-lookup';
 import { reverseGeocode } from '../serverActions/geocoding/reverseGeocode';
+
+const log = createLogger('search-location-meta');
 
 interface LocationMeta {
   city: string;
@@ -30,6 +34,8 @@ async function reverseLocationMeta(
     tenantId,
     provider: 'opencage',
   });
+  // Refused: thrown so the point is asked again, see `getLocationMeta`.
+  if (!results) throw new RefusedLookupError();
   const hit = results.find((result) => result.type === 'coordinates');
 
   return {
@@ -49,13 +55,20 @@ function getLocationMeta(
   const known = locationMetaByPoint.get(key);
   if (known) return known;
 
-  const pending = reverseLocationMeta(coordinates, tenantId);
+  const pending = reverseLocationMeta(coordinates, tenantId).catch((error) => {
+    // Not kept, so the next search asks again.
+    locationMetaByPoint.delete(key);
+    // The search event still goes out, without the place names.
+    if (!(error instanceof RefusedLookupError)) {
+      log.warn({ err: error }, 'reverse geocode failed; location left empty');
+    }
+    return EMPTY_LOCATION_META;
+  });
   locationMetaByPoint.set(key, pending);
   if (locationMetaByPoint.size > LOCATION_META_LIMIT) {
     const oldest = locationMetaByPoint.keys().next().value;
     if (oldest !== undefined) locationMetaByPoint.delete(oldest);
   }
-  pending.catch(() => locationMetaByPoint.delete(key));
   return pending;
 }
 

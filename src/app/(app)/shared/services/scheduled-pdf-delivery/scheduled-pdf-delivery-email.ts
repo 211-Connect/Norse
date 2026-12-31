@@ -47,6 +47,7 @@ async function getTranslator({
     ns: ['page-directories'],
     defaultNS: 'page-directories',
     preload: [locale, defaultLocale],
+    returnEmptyString: true,
   });
 
   return instance.getFixedT(locale, 'page-directories');

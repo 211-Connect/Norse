@@ -35,8 +35,7 @@ test('nextPageOf: nothing left once the loaded pages cover the total', () => {
   assert.equal(nextPageOf({ ...base, total: 25 }), null);
 });
 
-test('nextPageOf: the page cap and unreadable inputs stop loading', () => {
-  assert.equal(nextPageOf({ ...base, extraPages: 1, cap: 2 }), null);
+test('nextPageOf: unreadable inputs stop loading', () => {
   assert.equal(nextPageOf({ ...base, limit: 0 }), null);
   assert.equal(nextPageOf({ ...base, total: 0 }), null);
 });
@@ -112,12 +111,35 @@ test('needTabsFor: tab state from another search is empty', () => {
   assert.equal(needTabsFor(state, 'q=rent'), NO_NEED_TABS);
 });
 
-test('nextPageOf: stops at the last page inside the result window', () => {
-  const wide = { ...base, total: 50_000 };
-  assert.equal(nextPageOf({ ...wide, extraPages: 398 }), 400);
-  assert.equal(nextPageOf({ ...wide, extraPages: 399 }), null);
-  assert.equal(nextPageOf({ ...wide, limit: 30, extraPages: 331 }), 333);
-  assert.equal(nextPageOf({ ...wide, limit: 30, extraPages: 332 }), null);
+test('nextPageOf: goes on past row 10,000 to the last result', () => {
+  const statewide = { ...base, total: 15_695 };
+  assert.equal(nextPageOf({ ...statewide, extraPages: 399 }), 401);
+  assert.equal(nextPageOf({ ...statewide, extraPages: 626 }), 628);
+  assert.equal(nextPageOf({ ...statewide, extraPages: 627 }), null);
+});
+
+test('loadPagesThrough: rows past 10,000 load with no repeated card', async () => {
+  const total = 10_150;
+  const limit = 100;
+  const rows = (page: number) =>
+    Array.from(
+      { length: Math.min(limit, total - (page - 1) * limit) },
+      (_, i) => ({ _id: `r${(page - 1) * limit + i}` }),
+    );
+  const { pages, failed } = await loadPagesThrough({
+    loaded: [] as { results: { _id: string }[] }[],
+    first: rows(1),
+    target: 102,
+    nextPage: (extraPages) =>
+      nextPageOf({ currentPage: 1, extraPages, limit, total }),
+    fetchPage: async (page) => ({ results: rows(page) }),
+  });
+  const ids = [...rows(1), ...pages.flatMap((page) => page.results)].map(
+    (row) => row._id,
+  );
+  assert.equal(failed, false);
+  assert.equal(ids.length, total);
+  assert.equal(new Set(ids).size, total);
 });
 
 test('statusFor: a load state belongs to the search that started it', () => {

@@ -12,7 +12,9 @@ import { readFileSync } from 'node:fs';
 
 test('need box shows the v1 groups through the v1 option builder and list', () => {
   const dir = 'src/app/(app)/shared/components/search/';
-  const box = readFileSync(`${dir}need-box.tsx`, 'utf8');
+  const box =
+    readFileSync(`${dir}need-box.tsx`, 'utf8') +
+    readFileSync(`${dir}use-need-suggestions.tsx`, 'utf8');
   const bar = readFileSync(`${dir}search-bar.tsx`, 'utf8');
   assert.match(box, /useSearchBarOptions/);
   assert.match(box, /AutocompleteListbox/);
@@ -60,9 +62,9 @@ test('need box tenant text wins over the v2 default, field by field', () => {
 });
 
 test('pins call runs only with a query and a tenant', () => {
-  assert.equal(pinsCallEnabled({ query: 'food', tenantId: 't1' }), true);
-  assert.equal(pinsCallEnabled({ query: '', tenantId: 't1' }), false);
-  assert.equal(pinsCallEnabled({ query: 'food', tenantId: undefined }), false);
+  assert.equal(pinsCallEnabled({ active: true, tenantId: 't1' }), true);
+  assert.equal(pinsCallEnabled({ active: false, tenantId: 't1' }), false);
+  assert.equal(pinsCallEnabled({ active: true, tenantId: undefined }), false);
 });
 
 const step = {
@@ -70,7 +72,7 @@ const step = {
   isEmergency: false,
   used: 0,
   onPage: false,
-  hasQuestions: false,
+  hasGuideQuestion: false,
   requireLocation: false,
 };
 
@@ -100,7 +102,7 @@ test('a place already given and the emergency question never ask', () => {
 test('tenants without requireUserLocation keep the old rule', () => {
   assert.equal(asksLocationStep({ ...step, onPage: false }), true);
   assert.equal(
-    asksLocationStep({ ...step, onPage: true, hasQuestions: true }),
+    asksLocationStep({ ...step, onPage: true, hasGuideQuestion: true }),
     true,
   );
   assert.equal(asksLocationStep({ ...step, onPage: true, used: 1 }), true);

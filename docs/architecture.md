@@ -194,13 +194,10 @@ onto the Keycloak login theme — see
 
 ### Maps
 
-Two map adapters exist side by side under
-`src/app/(app)/shared/components/map/` (`mapbox/`, `maplibre/`), selected in
-`map-renderer.tsx`. **MapLibre is the active adapter** (hardcoded
-`adapterName = 'maplibre'`) — the Mapbox adapter and its env vars
-(`NEXT_PUBLIC_MAPBOX_API_KEY`, `NEXT_PUBLIC_MAPBOX_STYLE_URL`) still exist in
-the codebase but aren't wired up by default. `NEXT_PUBLIC_MAPLIBRE_STYLE_URL`
-points at a hosted style JSON.
+Maps are drawn with MapLibre: `maplibre-v1/` for tenants on search v1 and
+`maplibre/` for v2, under `src/app/(app)/shared/components/map/`, picked in
+`map-renderer.tsx` (see [map-pins.md](map-pins.md)).
+`NEXT_PUBLIC_MAPLIBRE_STYLE_URL` points at a hosted style JSON.
 
 ### Storage (S3)
 
@@ -232,6 +229,9 @@ Don't conflate these:
    forms English lacks (`_few`, `_many`…, `bin/plural-forms.ts`) from
    `_other`, to be corrected by hand; `tests/plural-forms.test.ts` fails when
    one is missing.
+   An empty string means "no text" (`page-home` `meta_title`). i18next 27
+   shows the key instead by default, so every `init()` sets
+   `returnEmptyString: true`.
 2. **Tenant CMS content** (localized Payload fields on `ResourceDirectories`,
    e.g. brand copy, search text) — auto-translated per tenant by the Payload
    jobs queue (`src/payload/jobs/translate.ts`) on save. See the "Payload

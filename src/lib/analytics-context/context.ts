@@ -4,11 +4,13 @@ import type { ArcjetProtectResult } from '@/lib/arcjet';
 
 /** Request headers the proxy sets for the render. Always overwritten, so a client can't forge them. */
 export const SURFACE_REQUEST_HEADER = 'x-norse-surface';
+export const WIDGET_ID_REQUEST_HEADER = 'x-norse-widget-id';
 export const UTM_SOURCE_REQUEST_HEADER = 'x-norse-utm-source';
 export const REFERRER_HOST_REQUEST_HEADER = 'x-norse-referrer-host';
 
 export const ANALYTICS_CONTEXT_REQUEST_HEADERS = [
   SURFACE_REQUEST_HEADER,
+  WIDGET_ID_REQUEST_HEADER,
   UTM_SOURCE_REQUEST_HEADER,
   REFERRER_HOST_REQUEST_HEADER,
 ] as const;
@@ -18,11 +20,15 @@ export type NorseSurface = 'website' | 'widget';
 
 /** Longest `utm_source` sent on; longer values are cut. Norse-API stores it as an open string. */
 export const UTM_SOURCE_MAX_LENGTH = 100;
+/** Longest `widgetId` the event contract accepts; a longer one is left out, not cut to another id. */
+export const WIDGET_ID_MAX_LENGTH = 128;
 /** Longest DNS name. */
 const HOST_MAX_LENGTH = 253;
 
 export type AnalyticsRequestContext = {
   surface: NorseSurface;
+  /** The `widgetId` of the page URL, when the surface is `widget`. */
+  widgetId?: string;
   utmSource?: string;
   referrerHost?: string;
 };
@@ -30,6 +36,12 @@ export type AnalyticsRequestContext = {
 /** `widget` when the page URL carries a `widgetId` (an arrival from a tenant's widget), else `website`. */
 export function surfaceOf(search: URLSearchParams): NorseSurface {
   return search.get('widgetId')?.trim() ? 'widget' : 'website';
+}
+
+/** `widgetId` of the page URL, trimmed; undefined when empty or longer than `WIDGET_ID_MAX_LENGTH`. */
+export function widgetIdOf(search: URLSearchParams): string | undefined {
+  const value = search.get('widgetId')?.trim();
+  return value && value.length <= WIDGET_ID_MAX_LENGTH ? value : undefined;
 }
 
 /** `utm_source` of the page URL, trimmed and cut to `UTM_SOURCE_MAX_LENGTH`; undefined when empty. */
@@ -76,6 +88,7 @@ export function analyticsRequestContextOf(input: {
   const params = new URLSearchParams(input.search);
   return {
     surface: surfaceOf(params),
+    widgetId: widgetIdOf(params),
     utmSource: utmSourceOf(params),
     referrerHost: referrerHostOf(input.referer, input.host),
   };
@@ -83,7 +96,8 @@ export function analyticsRequestContextOf(input: {
 
 /**
  * Proxy, before `i18nRouter` (which copies the request headers for the render): removes any client-sent
- * `x-norse-surface`, `x-norse-utm-source` and `x-norse-referrer-host`, then sets them from the request.
+ * `x-norse-surface`, `x-norse-widget-id`, `x-norse-utm-source` and `x-norse-referrer-host`, then sets
+ * them from the request.
  */
 export function setAnalyticsContextRequestHeaders(
   headers: Headers,
@@ -91,6 +105,9 @@ export function setAnalyticsContextRequestHeaders(
 ): void {
   for (const name of ANALYTICS_CONTEXT_REQUEST_HEADERS) headers.delete(name);
   headers.set(SURFACE_REQUEST_HEADER, context.surface);
+  if (context.widgetId) {
+    headers.set(WIDGET_ID_REQUEST_HEADER, encodeHeaderValue(context.widgetId));
+  }
   if (context.utmSource) {
     headers.set(
       UTM_SOURCE_REQUEST_HEADER,
@@ -103,9 +120,10 @@ export function setAnalyticsContextRequestHeaders(
 }
 
 /**
- * A free-text value (`utm_source`, typed by anyone into a URL) as a header value: always percent-encoded,
- * so any character (non-ASCII, `\r\n`) is safe in a header and the receiver always decodes, with no guess
- * whether a value was encoded. `x-norse-utm-source` and Norse-API's `x-utm-source` are both encoded.
+ * A free-text value (`utm_source` or `widgetId`, typed by anyone into a URL) as a header value: always
+ * percent-encoded, so any character (non-ASCII, `\r\n`) is safe in a header and the receiver always
+ * decodes, with no guess whether a value was encoded. `x-norse-utm-source`, `x-norse-widget-id` and
+ * Norse-API's `x-utm-source` and `x-widget-id` are all encoded.
  */
 export function encodeHeaderValue(value: string): string {
   return encodeURIComponent(value);
@@ -130,6 +148,7 @@ export function readAnalyticsRequestContext(
   return {
     surface:
       headers.get(SURFACE_REQUEST_HEADER) === 'widget' ? 'widget' : 'website',
+    widgetId: decodeHeaderValue(headers.get(WIDGET_ID_REQUEST_HEADER)),
     utmSource: decodeHeaderValue(headers.get(UTM_SOURCE_REQUEST_HEADER)),
     referrerHost: headers.get(REFERRER_HOST_REQUEST_HEADER) || undefined,
   };

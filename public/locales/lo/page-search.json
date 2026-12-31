@@ -45,5 +45,8 @@
   "map_legend_search_location": "ສະຖານທີ່ຄົ້ນຫາ",
   "map_legend_other": "ໃນໜ້າອື່ນ",
   "map_legend_site": "ຊັບພະຍາກອນຢູ່ທີ່ຢູ່ດຽວ (ຊູມເຂົ້າ)",
-  "map_pins_loading": "ກຳລັງໂຫຼດສະຖານທີ່ທັງໝົດ…"
+  "map_pins_loading": "ກຳລັງໂຫຼດສະຖານທີ່ທັງໝົດ…",
+  "load_more": "ໂຫຼດເພີ່ມເຕີມ",
+  "loading_more": "ກຳລັງໂຫຼດ…",
+  "load_more_failed": "ບໍ່ໄດ້ໂຫຼດຜົນໄດ້ຮັບເພີ່ມເຕີມ."
 }

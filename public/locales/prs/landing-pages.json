@@ -22,5 +22,10 @@
     "states": "ایالت‌ها",
     "lowResults": "ما نتوانستیم {{topic}} را در {{place}} پیدا کنیم، بنابراین نتایج {{area}} را نمایش می‌دهیم.",
     "dismiss": "بستن"
+  },
+  "search": {
+    "topicDescription": "{{topic}} را پیدا کنید: آدرس‌ها، ساعات کاری و نحوه دریافت کمک، از {{name}}.",
+    "results": "نتایج جستجو",
+    "resultsInPlace": "نتایج جستجو در {{location}}"
   }
 }

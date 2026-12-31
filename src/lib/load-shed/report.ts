@@ -11,11 +11,17 @@ import { lazy } from '@/lib/telemetry/meter';
 /**
  * `concurrency`: in flight per tenant per instance (in memory) → `busy`.
  * `minute`: the tenant's per-minute bucket (Redis) → `rate_limited`.
+ * `landing_minute`: the tenant's per-minute bucket for landing pages asked for
+ * without a session cookie (Redis) → `rate_limited`.
  * `bot_concurrency`: a bot lane's in flight per instance (in memory) → `busy`.
  * `bot_minute`: a named bot's per-minute bucket (Redis) → `rate_limited`.
  */
 export type LoadShedLimit =
-  'concurrency' | 'minute' | 'bot_concurrency' | 'bot_minute';
+  | 'concurrency'
+  | 'minute'
+  | 'landing_minute'
+  | 'bot_concurrency'
+  | 'bot_minute';
 
 const instruments = lazy((meter) => ({
   shed: meter.createCounter('norse.load_shed', {

@@ -1,6 +1,7 @@
 import { getAppConfig } from '@/app/(app)/shared/utils/appConfig';
 import { cmsOnly } from '@/lib/cms/internal-route';
 import { createLogger } from '@/lib/logger';
+import { secretsMatch } from '@/lib/secrets';
 import { findTenantById } from '@/payload/collections/Tenants/actions';
 import { defaultLocale, isValidLocale } from '@/payload/i18n/locales';
 
@@ -12,11 +13,6 @@ const CDN_CACHE_CONTROL = 'public, s-maxage=60, stale-while-revalidate=59';
  * but in the future we may want to implement more dynamic approach with API key per tenant.
  */
 function isAuthorized(request: Request): boolean {
-  const expectedApiKey = process.env.PAYLOAD_APP_CONFIG_API_KEY;
-  if (!expectedApiKey) {
-    return false;
-  }
-
   const authorizationHeader = request.headers.get('authorization');
   if (!authorizationHeader) {
     return false;
@@ -26,7 +22,7 @@ function isAuthorized(request: Request): boolean {
     ? authorizationHeader.slice('Bearer '.length)
     : authorizationHeader;
 
-  return token === expectedApiKey;
+  return secretsMatch(token, process.env.PAYLOAD_APP_CONFIG_API_KEY);
 }
 
 export const GET = cmsOnly(

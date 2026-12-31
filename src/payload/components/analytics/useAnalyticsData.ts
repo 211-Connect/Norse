@@ -45,6 +45,8 @@ import {
   fetchAnalyticsSessions,
   fetchAnalyticsStats,
   fetchAnalyticsZeroResultQueries,
+  fetchCrawlerTrafficWindow,
+  type TimeWindow,
 } from './analyticsCache';
 import { DateRange } from './types';
 
@@ -424,4 +426,53 @@ export function useAnalyticsCrawlerTraffic(
   }, [range, tenantId, granularity, load]);
 
   return { ...state, refetch: () => load(true, false) };
+}
+
+/**
+ * Per-crawler counts of an exact time window; idle while `window` is null.
+ * While another window loads, `data` is still the previous one's.
+ */
+export function useCrawlerTrafficWindow(
+  window: TimeWindow | null,
+): AsyncData<CrawlerTrafficData> {
+  const { tenantId } = useAnalyticsParams();
+  const [state, setState] = useState<
+    Omit<AsyncData<CrawlerTrafficData>, 'refetch'>
+  >({ loading: false, error: null, data: null });
+  const requestIdRef = useRef(0);
+  const startAt = window?.startAt;
+  const endAt = window?.endAt;
+
+  const load = useCallback(
+    (force: boolean) => {
+      const requestId = ++requestIdRef.current;
+      if (!tenantId || startAt === undefined || endAt === undefined) {
+        setState({ loading: false, error: null, data: null });
+        return;
+      }
+      setState((prev) => ({ loading: true, error: null, data: prev.data }));
+      fetchCrawlerTrafficWindow({ startAt, endAt }, tenantId, force)
+        .then((data) => {
+          if (requestIdRef.current === requestId) {
+            setState({ loading: false, error: null, data });
+          }
+        })
+        .catch((err) => {
+          if (requestIdRef.current === requestId) {
+            setState({
+              loading: false,
+              error: err instanceof Error ? err.message : String(err),
+              data: null,
+            });
+          }
+        });
+    },
+    [tenantId, startAt, endAt],
+  );
+
+  useEffect(() => {
+    load(false);
+  }, [load]);
+
+  return { ...state, refetch: () => load(true) };
 }

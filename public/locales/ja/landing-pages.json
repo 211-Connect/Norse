@@ -22,5 +22,10 @@
     "states": "州",
     "lowResults": "{{topic}} は {{place}} 内に見つからなかったため、{{area}} の結果を表示します。",
     "dismiss": "閉じる"
+  },
+  "search": {
+    "topicDescription": "{{topic}} の住所、営業時間、サポートの受け方については、{{name}} をご覧ください。",
+    "results": "検索結果",
+    "resultsInPlace": "{{location}} の検索結果"
   }
 }

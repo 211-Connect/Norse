@@ -34,10 +34,20 @@ export function useAddLocationAt() {
         });
         if (!location) throw new Error('No address at the tapped place');
         setLocationCookies(location.address, location);
-        setSearch((previous) =>
-          pointSearchState(previous, location, appConfig.search.defaultRadius),
-        );
-        write(locationChanges(location.address, location.coordinates, ''));
+        let distance: string | undefined;
+        setSearch((previous) => {
+          const next = pointSearchState(
+            previous,
+            location,
+            appConfig.search.defaultRadius,
+          );
+          distance = next.searchDistance;
+          return next;
+        });
+        write({
+          ...locationChanges(location.address, location.coordinates, ''),
+          ...(Number(distance) > 0 && { distance }),
+        });
       } catch (error) {
         log.warn({ err: error }, 'Could not use the tapped place');
         toast(
