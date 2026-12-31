@@ -38,6 +38,7 @@ const links: [string, string][] = [
   ['988', 'tel:988'],
   ['211', 'tel:211'],
   ['9-1-1', 'tel:911'],
+  ['112', 'tel:112'],
 ];
 
 const wordsBesideANumber: [string, string][] = [

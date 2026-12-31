@@ -24,7 +24,7 @@ const SPELLED_NUMBER = new RegExp(
     String.raw`[A-Za-z0-9](?:[-–.]?[A-Za-z0-9]){6}`,
 );
 const SHORT_NUMBER =
-  /(?<!\d[-–. ]?)(?:[2-9][-–.]?1[-–.]?1|988|[2-9]\d\d[-–. ]?\d{4}|\d{5,6})(?![-–.]?\d)/;
+  /(?<!\d[-–. ]?)(?:[2-9][-–.]?1[-–.]?1|988|[2-9]\d\d[-–. ]?\d{4}|\d{5,6})(?![-–.]?\d)|^\s*\d{3}\s*$/;
 const SPELLED_EXTENSION = /^[A-Za-z]*\s*(?:ext(?:ension)?\.?|x)\s*(\d{1,6})/i;
 const FIELD_EXTENSION =
   /^\s*(?:ext(?:ension)?[.:]?|x)?\s*#?\s*(\d{1,6})(?![\d-])/i;
