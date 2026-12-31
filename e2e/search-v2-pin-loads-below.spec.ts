@@ -300,26 +300,31 @@ test.describe('a tap on a phone pin at 390px', () => {
   }) => {
     const { pins } = await openResultsWithTarget(page, searchUrl(), 1);
     const loaded = await cardIds(page);
-    const target = await placeOfTarget(page, loaded, pins);
-    const rank = await rankOnCard(page, target.id);
+    const first = await placeOfTarget(page, loaded, pins);
 
-    await page.touchscreen.tap(target.x, target.y);
+    await page.touchscreen.tap(first.x, first.y);
 
-    await expectPinCard(page, rank);
+    await expectPinCard(page, await rankOnCard(page, first.id));
     await expect(getSearchMap(page)).toBeVisible();
     const box = (await pinCard(page).boundingBox())!;
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(VIEWPORTS[1].width);
     const framed = await mapBounds(page);
 
-    const popup = (await pinCard(page).boundingBox())!;
-    const from = popup.y > 250 ? 220 : popup.y + popup.height + 40;
+    const from = box.y > 250 ? 220 : box.y + box.height + 40;
     await page.mouse.move(200, from);
     await page.mouse.down();
     await page.mouse.move(150, from - 40, { steps: 8 });
     await page.mouse.up();
+    await expect(pinCard(page)).toHaveCount(0);
     const panned = await mapBounds(page);
     expect(panned).not.toBe(framed);
+
+    const target = await placeOfTarget(page, loaded, pins);
+    await page.touchscreen.tap(target.x, target.y);
+    await expectPinCard(page, await rankOnCard(page, target.id));
+    await page.waitForTimeout(3000);
+    const left = await mapBounds(page);
     await pinCard(page).getByRole('link', { name: 'See more' }).tap();
     await expect(page).toHaveURL(new RegExp(`/search/${target.pageId}`), {
       timeout: UI_SHELL_TIMEOUT_MS,
@@ -334,7 +339,7 @@ test.describe('a tap on a phone pin at 390px', () => {
       timeout: UI_SHELL_TIMEOUT_MS,
     });
     await page.waitForTimeout(3000);
-    expect(await mapBounds(page)).toBe(panned);
+    expect(await mapBounds(page)).toBe(left);
   });
 
   test('numbers a result the list has not loaded, and stays on the map', async ({

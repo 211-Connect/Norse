@@ -13,7 +13,7 @@ import { useResultRange } from './result-total';
 export function EndOfBest({ hasMore }: { hasMore: boolean }) {
   const { t } = useTranslation('page-search');
   const lists = useResultLists();
-  const selectList = useSelectList(lists?.open ?? null);
+  const { selectList, loading, failed } = useSelectList(lists?.open ?? null);
   const { active } = useAtomValue(needTabsAtom);
   const { total } = useResultRange();
   const ends = isEndOfBest({
@@ -24,6 +24,12 @@ export function EndOfBest({ hasMore }: { hasMore: boolean }) {
   });
   if (!ends || !lists?.cut || !lists.counts.best) return null;
   const { best, all } = lists.counts;
+  const showAll = all
+    ? t('show_all_count', {
+        formatted: all,
+        defaultValue: 'Show all {{formatted}}',
+      })
+    : t('need_tabs_all', { defaultValue: 'All results' });
   return (
     <div
       className="flex flex-col items-center gap-2 py-2 print:hidden"
@@ -37,13 +43,19 @@ export function EndOfBest({ hasMore }: { hasMore: boolean }) {
           })}
         </p>
       )}
-      <Button type="button" variant="outline" onClick={() => selectList('all')}>
-        {all
-          ? t('show_all_count', {
-              formatted: all,
-              defaultValue: 'Show all {{formatted}}',
-            })
-          : t('need_tabs_all', { defaultValue: 'All results' })}
+      {failed && (
+        <p role="status" className="text-sm">
+          {t('load_more_failed', 'More results did not load.')}
+        </p>
+      )}
+      <Button
+        type="button"
+        variant="outline"
+        disabled={loading}
+        aria-busy={loading}
+        onClick={() => selectList('all')}
+      >
+        {loading ? t('loading_more', 'Loading…') : showAll}
       </Button>
     </div>
   );

@@ -19,7 +19,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { Protocol } from 'pmtiles';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { createLogger } from '@/lib/logger';
-import { useContext, useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import { cameraDuration } from './camera-duration';
 import {
@@ -37,7 +37,10 @@ import { scrollToResult } from '@/app/(app)/shared/lib/scroll-to-result';
 import { cn } from '@/app/(app)/shared/lib/utils';
 import {
   hoveredCardIdAtom,
+  closePinOpenedCardAtom,
+  openCardFromPinAtom,
   openCardIdAtom,
+  openPinPlaceAtom,
   pickedCardIdAtom,
   pinHoveredCardIdsAtom,
   pinPageRequestAtom,
@@ -119,6 +122,13 @@ const findLinkedPoint = (points: MarkerDef[], cardId: string) =>
   points.find((point) => (point.cardId ?? point.id) === cardId) ??
   points.find((point) => point.memberIds?.includes(cardId)) ??
   points.find((point) => point.id === cardId);
+
+const findPointAt = (points: MarkerDef[], place: [number, number]) =>
+  points.find(
+    ({ coordinates }) =>
+      isValidCoordinate(coordinates) &&
+      toPlaceKey(coordinates!) === toPlaceKey(place),
+  );
 
 const getCoreBounds = (coordinates: [number, number][], central: boolean) => {
   const extent = central
@@ -227,12 +237,14 @@ export function Map({
     coordinates: [number, number];
   } | null>(null);
   const setPickedCardId = useSetAtom(pickedCardIdAtom);
-  const setOpenCardId = useSetAtom(openCardIdAtom);
+  const openCardFromPin = useSetAtom(openCardFromPinAtom);
+  const closePinOpenedCard = useSetAtom(closePinOpenedCardAtom);
   const setPinHoveredCardIds = useSetAtom(pinHoveredCardIdsAtom);
   const setPinPageRequest = useSetAtom(pinPageRequestAtom);
   const setResultsView = useSetAtom(resultsViewAtom);
   const hoveredCardId = useAtomValue(hoveredCardIdAtom);
   const openCardId = useAtomValue(openCardIdAtom);
+  const openPinPlace = useAtomValue(openPinPlaceAtom);
   const shownCardIdRef = useRef<string | null>(null);
   // A circle is known by its place: the uploaded locations outlive a page change.
   const pointsByPlaceRef = useRef(new globalThis.Map<string, MarkerDef>());
@@ -413,19 +425,10 @@ export function Map({
     })
       .setLngLat(coordinates)
       .setDOMContent(element);
-    let personMovedMap = false;
-    const keepPersonsView = ({
-      originalEvent,
-    }: {
-      originalEvent?: unknown;
-    }) => {
-      personMovedMap ||= Boolean(originalEvent);
-    };
-    map.on('movestart', keepPersonsView);
     // The card draws after the popup opens: place it again once it has a size.
     const resized = new ResizeObserver(() => {
       popup.setLngLat(coordinates);
-      if (hoverCardRef.current || personMovedMap) return;
+      if (hoverCardRef.current) return;
       if (element.childElementCount > 0) {
         panClearOfCard(coordinates, popup.getElement());
       }
@@ -433,7 +436,6 @@ export function Map({
     resized.observe(element);
     popup.on('close', () => {
       resized.disconnect();
-      map.off('movestart', keepPersonsView);
       if (pinCardRef.current === popup) pointerOnPinCardRef.current = false;
       setPinCard((current) => (current?.element === element ? null : current));
     });
@@ -545,6 +547,23 @@ export function Map({
       document.removeEventListener(MAP_TAP_THROUGH_EVENT, tapThrough);
   }, [isMapLoaded]);
 
+  useEffect(() => {
+    if (!isV2 || !map) return;
+    const closeForPerson = ({ originalEvent }: { originalEvent?: unknown }) => {
+      if (!originalEvent) return;
+      movedWhileOpenRef.current = true;
+      hidePinLabel(true);
+      pinCardRef.current?.remove();
+      closePinOpenedCard();
+    };
+    map.on('movestart', closeForPerson);
+    map.on('wheel', closeForPerson);
+    return () => {
+      map.off('movestart', closeForPerson);
+      map.off('wheel', closeForPerson);
+    };
+  }, [map, isV2]);
+
   // Declared before the markers' effect, which reads it in the same commit.
   useEffect(() => {
     hasSearchAreaRef.current = Boolean(framedArea);
@@ -590,8 +609,12 @@ export function Map({
     return names.length > 1 && point.labelCardIds?.length === names.length;
   };
 
-  const goToResult = (id: string, showList = true) => {
-    flushSync(() => setOpenCardId(id));
+  const goToResult = (
+    id: string,
+    pinPlace: [number, number] | undefined,
+    showList = true,
+  ) => {
+    flushSync(() => openCardFromPin(id, pinPlace));
     if (isGated && showList) flushSync(() => setResultsView('list'));
     if (document.getElementById(id))
       scrollToResult(id, setPickedCardId, isGated ? Infinity : undefined);
@@ -676,7 +699,7 @@ export function Map({
           hidePinLabel(true);
           const id = point.labelCardIds![index];
           if (hasPinCardRef.current) openPinCard(id, coordinates);
-          else goToResult(id);
+          else goToResult(id, point.coordinates);
         });
       }
       element.appendChild(row);
@@ -716,7 +739,7 @@ export function Map({
     const showList = !listsNames(point);
     if (showList) hidePinLabel(true);
     else if (coordinates) showPinLabel(point, coordinates);
-    goToResult(cardId, showList);
+    goToResult(cardId, point.coordinates, showList);
   };
 
   // Only a device that frames the view reruns the fit when it arrives.
@@ -982,11 +1005,15 @@ export function Map({
     };
   }, [hoveredCardId, points, isMapLoaded, isFramed]);
 
-  const openCardPoint = openCardId
-    ? findLinkedPoint(points ?? [], openCardId)
-    : undefined;
+  const openCardPlace = useMemo(() => {
+    if (!openCardId || !points) return undefined;
+    const point = openPinPlace
+      ? findPointAt(points, openPinPlace)
+      : findLinkedPoint(points, openCardId);
+    return point?.coordinates;
+  }, [openCardId, openPinPlace, points]);
   const tappedPlace = pinCardOnHover ? undefined : pinCard?.coordinates;
-  const selectedPlace = tappedPlace ?? openCardPoint?.coordinates;
+  const selectedPlace = tappedPlace ?? openCardPlace;
   const selectedPlaceKey =
     isV2 && selectedPlace && isValidCoordinate(selectedPlace)
       ? toPlaceKey(selectedPlace)
@@ -1019,11 +1046,7 @@ export function Map({
   useEffect(() => {
     const map: maplibregl.Map | null = mapLibreMap.current;
     if (!isV2 || !map || !isMapLoaded || (isGated && !isFramed)) return;
-    const point = openCardId
-      ? findLinkedPoint(points ?? [], openCardId)
-      : undefined;
-
-    if (point && isValidCoordinate(point.coordinates)) {
+    if (openCardId && isValidCoordinate(openCardPlace)) {
       if (hasPinCardRef.current && pinCardRef.current?.isOpen()) return;
       if (shownCardIdRef.current === openCardId) return;
       shownCardIdRef.current = openCardId;
@@ -1035,7 +1058,7 @@ export function Map({
           zoom: map.getZoom(),
         };
       }
-      const target = point.coordinates as [number, number];
+      const target = openCardPlace as [number, number];
       const shown = new LngLatBounds(target, target);
       for (const place of [searchLocation, usersLocation, framePerson]) {
         if (isValidCoordinate(place)) shown.extend(place as [number, number]);

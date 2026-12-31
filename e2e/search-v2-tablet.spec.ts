@@ -5,6 +5,7 @@ import { getCurrentTenant } from './fixtures/tenants';
 import {
   expect,
   getSearchMap,
+  hasWashingtonV2Data,
   LOCALE,
   scrollToListEnd,
   test,
@@ -900,51 +901,131 @@ for (const width of UPRIGHT) {
 }
 
 const moveMap: Record<string, (page: Page) => Promise<void>> = {
-  dragged: async (page) => {
-    const map = (await page.locator('[data-selected-pixel]').boundingBox())!;
-    const card = (await page.getByTestId('pin-card').boundingBox())!;
-    const start = { x: map.x + 30, y: card.y - 40 };
+  pan: async (page) => {
+    const map = (await getSearchMap(page).boundingBox())!;
+    const start = { x: map.x + 30, y: map.y + map.height / 2 };
     await page.mouse.move(start.x, start.y);
     await page.mouse.down();
-    await page.mouse.move(start.x + 40, start.y - 260, { steps: 12 });
+    await page.mouse.move(start.x + 120, start.y - 160, { steps: 12 });
     await page.waitForTimeout(200);
     await page.mouse.up();
   },
-  zoomed: async (page) => {
-    const zoomIn = page.getByRole('button', { name: 'Zoom in' });
-    await zoomIn.click();
-    await page.waitForTimeout(600);
-    await zoomIn.click();
+  wheel: async (page) => {
+    const map = (await getSearchMap(page).boundingBox())!;
+    await page.mouse.move(map.x + 30, map.y + map.height / 2);
+    await page.mouse.wheel(0, -400);
   },
+  'zoom button': (page) =>
+    page.getByRole('button', { name: 'Zoom in' }).click(),
 };
 
-for (const [moved, move] of Object.entries(moveMap)) {
-  // A person who moves the map to look around keeps that view when the open
-  // card grows; the map must not jump back to the pin.
-  test(`map 834: a ${moved} map stays where the person left it`, async ({
+const cameraOf = async (page: Page) => {
+  const map = getSearchMap(page);
+  await expect(map).toHaveAttribute('data-map-ready', 'true', {
+    timeout: SEARCH_NAV_TIMEOUT_MS,
+  });
+  return `${await map.getAttribute('data-map-center')} ${await map.getAttribute('data-map-zoom')}`;
+};
+
+const selectedPins = (page: Page) => page.locator('[data-selected-pixel]');
+const openListCards = (page: Page) =>
+  results(page).locator('[data-card-toggle][aria-expanded="true"]');
+
+for (const width of [390, 834]) {
+  for (const [way, move] of Object.entries(moveMap)) {
+    // A person who reads a pin's card and then looks around the map wants the
+    // card out of the way, and the map left where they moved it.
+    test(`map ${width}: a ${way} by a person closes the pin card`, async ({
+      page,
+    }) => {
+      await openResults(page, width);
+      await viewButton(page, /map/i).tap();
+      await tapLowestPin(page);
+      await page.mouse.move(0, 0);
+      await page.waitForTimeout(1500);
+      await expect(page.getByTestId('pin-card')).toBeVisible();
+      const before = await cameraOf(page);
+      await move(page);
+      await expect(page.getByTestId('pin-card')).toHaveCount(0);
+      await expect(selectedPins(page)).toHaveCount(0);
+      await page.waitForTimeout(1000);
+      const left = await cameraOf(page);
+      expect(left).not.toBe(before);
+      await page.waitForTimeout(1500);
+      expect(await cameraOf(page)).toBe(left);
+    });
+  }
+}
+
+for (const [way, move] of Object.entries(moveMap)) {
+  // Beside the list a tapped pin opens its card there: the same move closes it.
+  test(`1280: a ${way} by a person closes the card a pin opened`, async ({
     page,
   }) => {
-    await openResults(page, 834);
-    await viewButton(page, /map/i).tap();
+    await openResults(page, 1280);
     await tapLowestPin(page);
-    await expectPinClearOfCard(page);
-    await page.waitForTimeout(1000);
-    const before = await selectedPin(page);
-    await move(page);
-    await page.waitForTimeout(1000);
-    const left = await selectedPin(page);
-    expect(Math.hypot(left.x - before.x, left.y - before.y)).toBeGreaterThan(
-      150,
-    );
-
-    const toggle = page.getByTestId('pin-card').locator('[data-card-toggle]');
-    await toggle.evaluate((button: HTMLElement) => button.click());
-    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await page.mouse.move(0, 0);
     await page.waitForTimeout(1500);
-    const after = await selectedPin(page);
-    expect(Math.hypot(after.x - left.x, after.y - left.y)).toBeLessThan(8);
+    await expect(openListCards(page)).toHaveCount(1);
+    await move(page);
+    await expect(openListCards(page)).toHaveCount(0);
+    await expect(selectedPins(page)).toHaveCount(0);
+    await page.waitForTimeout(1000);
+    const left = await cameraOf(page);
+    await page.waitForTimeout(1500);
+    expect(await cameraOf(page)).toBe(left);
   });
 }
+
+// A person reading a card they opened in the list looks at the map around its
+// pin: the card they read stays open and its pin stays marked.
+test('1280: a pan keeps a card open that was opened in the list', async ({
+  page,
+}) => {
+  await openResults(page, 1280);
+  await firstCard(page).locator('[data-card-toggle]').click();
+  await expect(openListCards(page)).toHaveCount(1);
+  await expect(selectedPins(page)).toHaveCount(1);
+  await page.waitForTimeout(1500);
+  await moveMap.pan(page);
+  await page.waitForTimeout(500);
+  await expect(openListCards(page)).toHaveCount(1);
+  await expect(selectedPins(page)).toHaveCount(1);
+});
+
+// A person taps one pin after the other: each time the pin they tapped is the one
+// that is marked, also when its service has more addresses.
+test('1280: a tapped pin is the one that lights up', async ({ page }) => {
+  test.skip(!hasWashingtonV2Data(), 'needs the Washington v2 data');
+  test.slow();
+  await openPlace(page, 1280, {
+    location: 'Yakima, Washington',
+    coords: '-120.5059,46.6021',
+  });
+  const markers = getSearchMap(page).locator('.custom-marker');
+  await cameraOf(page);
+  const count = await markers.count();
+  expect(count).toBeGreaterThan(10);
+  const wrong: string[] = [];
+  for (let i = 0; i < count; i++) {
+    const marker = markers.nth(i);
+    await marker.dispatchEvent('click');
+    await page.waitForTimeout(300);
+    await cameraOf(page);
+    const pin = await selectedPin(page);
+    const tapped = (await marker.boundingBox())!;
+    const distance = Math.hypot(
+      pin.x - tapped.x - tapped.width / 2,
+      pin.y - tapped.y - tapped.height / 2,
+    );
+    if (distance > 4) {
+      wrong.push(
+        `${await marker.getAttribute('aria-label')}: ${Math.round(distance)} px`,
+      );
+    }
+  }
+  expect(wrong).toEqual([]);
+});
 
 for (const width of SIDEWAYS) {
   // A person beside the list taps a pin and can tell which one they are reading.

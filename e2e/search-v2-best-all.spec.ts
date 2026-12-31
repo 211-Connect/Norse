@@ -210,6 +210,80 @@ for (const width of [390, 1280]) {
   });
 }
 
+const rowIds = (page: Page) =>
+  page
+    .getByTestId('result-rank')
+    .evaluateAll((ranks) => ranks.map((rank) => rank.closest('[id]')!.id));
+
+async function scrollThroughBest(page: Page) {
+  const end = page.getByTestId('end-of-best');
+  await expect(async () => {
+    await page.getByTestId('load-more').or(end).scrollIntoViewIfNeeded();
+    await expect(end).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS * 3 });
+  await end.getByRole('button').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(500);
+  return end.getByRole('button');
+}
+
+const SLOW_ANSWER_MS = 2500;
+const ALL_CALL = /\/api\/v2-search\?.*relevance_cutoff=loose/;
+
+for (const width of [390, 834, 1280]) {
+  for (const query of ['help with rent', 'housing']) {
+    // A person at the end of Best asks for the rest and goes on reading there:
+    // the rows they read stay, also while a slow answer is on its way.
+    test(`at ${width} All results opens below the last Best row (${query})`, async ({
+      page,
+    }) => {
+      test.skip(!hasWashingtonV2Data(), 'needs the Washington v2 data');
+      await page.route(ALL_CALL, async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, SLOW_ANSWER_MS));
+        await route.continue();
+      });
+      await openBest(page, width, query);
+      const showAll = await scrollThroughBest(page);
+      const best = await rowIds(page);
+      const lastRow = page.locator(`[id="${best.at(-1)}"]`);
+      const topOf = async () => (await lastRow.boundingBox())?.y;
+      await showAll.click();
+      const place = (await topOf())!;
+      const places: (number | undefined)[] = [];
+      await expect(async () => {
+        places.push(await topOf());
+        expect((await rowIds(page)).length).toBeGreaterThan(best.length);
+      }).toPass({ intervals: [100], timeout: SEARCH_NAV_TIMEOUT_MS });
+      await page.waitForTimeout(500);
+      places.push(await topOf());
+      for (const top of places) {
+        expect(Math.abs((top ?? Infinity) - place)).toBeLessThan(5);
+      }
+      expect((await rowIds(page)).slice(0, best.length)).toEqual(best);
+      await expect(page).toHaveURL(/[?&]relevance_cutoff=loose/);
+    });
+  }
+}
+
+// A person whose All answer fails keeps the services they have, reads that the
+// rest did not load, and can press again.
+test('at 390 a failed All keeps the Best rows', async ({ page }) => {
+  test.skip(!hasWashingtonV2Data(), 'needs the Washington v2 data');
+  await page.route(ALL_CALL, (route) => route.fulfill({ status: 500 }));
+  await openBest(page, 390, 'help with rent');
+  const showAll = await scrollThroughBest(page);
+  const best = await rowIds(page);
+  await showAll.click();
+  const end = page.getByTestId('end-of-best');
+  await expect(end.getByRole('status')).toHaveText(
+    'More results did not load.',
+    { timeout: SEARCH_NAV_TIMEOUT_MS },
+  );
+  expect(await rowIds(page)).toEqual(best);
+  await page.unroute(ALL_CALL);
+  await showAll.click();
+  await expectAllOpen(page, best.length);
+});
+
 for (const width of [390, 834, 1024, 1280]) {
   // A person whose filter matches nothing in Best reads once that nothing was
   // found, and can still open All results, where a match may be.

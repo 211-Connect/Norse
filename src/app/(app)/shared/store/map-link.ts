@@ -27,4 +27,31 @@ export const pinPageRequestAtom = atom<string | null>(null);
 /** The card to scroll to and pick once the page a pin's result is on has loaded. */
 export const pinArrivalAtom = atom<string | null>(null);
 
-export const openCardIdAtom = atom<string | null>(null);
+type OpenCard = {
+  id: string;
+  /** The place of the pin that opened the card: one card can have several. */
+  pinPlace?: [number, number];
+};
+const openCard = atom<OpenCard | null>(null);
+
+export const openCardIdAtom = atom(
+  (get) => get(openCard)?.id ?? null,
+  (get, set, next: string | null | ((id: string | null) => string | null)) => {
+    const current = get(openCard)?.id ?? null;
+    const id = typeof next === 'function' ? next(current) : next;
+    if (id !== current) set(openCard, id === null ? null : { id });
+  },
+);
+
+export const openPinPlaceAtom = atom((get) => get(openCard)?.pinPlace);
+
+export const openCardFromPinAtom = atom(
+  null,
+  (_get, set, id: string, pinPlace: [number, number] | undefined) =>
+    set(openCard, { id, pinPlace }),
+);
+
+/** Closes the open card when a pin opened it; a card opened in the list stays. */
+export const closePinOpenedCardAtom = atom(null, (get, set) => {
+  if (get(openCard)?.pinPlace) set(openCard, null);
+});
