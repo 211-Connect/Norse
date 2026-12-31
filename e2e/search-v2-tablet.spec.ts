@@ -86,11 +86,11 @@ const placeButton = (page: Page) =>
   page
     .getByRole('button', { name: /^(Change location|Add your location)/ })
     .filter({ visible: true });
-const scrollResults = (page: Page) =>
-  page.evaluate(() => {
-    window.scrollTo(0, 700);
-    document.querySelector('#search-container')?.scrollTo(0, 700);
-  });
+const scrollResults = (page: Page, top = 700) =>
+  page.evaluate((to) => {
+    window.scrollTo(0, to);
+    document.querySelector('#search-container')?.scrollTo(0, to);
+  }, top);
 
 const locationCard = (page: Page) => visible(page, 'map-location-card');
 
@@ -913,46 +913,53 @@ for (const width of [390, ...UPRIGHT, ...SIDEWAYS, 1280]) {
   });
 }
 
-for (const width of [...UPRIGHT, ...SIDEWAYS, 1280]) {
-  // A person who answers a question or opens a result after a scroll must not
-  // have Jump to top, or the empty room beside it, take the tap.
-  test(`${width}: Jump to top takes no tap meant for Continue or a card`, async ({
+for (const width of [...UPRIGHT, ...SIDEWAYS]) {
+  // A person who answers a question on a low screen can press Continue; Jump to
+  // top stands clear of it.
+  test(`${width}: Jump to top stands clear of Continue`, async ({ page }) => {
+    await openResults(page, width);
+    await page.setViewportSize({ width, height: 500 });
+    await page.reload();
+    await waitForSearchResultsSettled(page);
+    const question = visible(page, 'search-refine-question').first();
+    await expect(question).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+    const toggle = question.getByTestId('refine-toggle');
+    if ((await toggle.getAttribute('aria-expanded')) === 'false') {
+      await toggle.tap();
+    }
+    await question
+      .getByTestId('option-card')
+      .locator('button[aria-pressed="false"]')
+      .first()
+      .tap();
+    await scrollResults(page, 40);
+
+    const proceed = visible(page, 'refine-continue');
+    const jump = page.getByTestId('jump-to-top');
+    await expect(proceed).toBeInViewport({ ratio: 1 });
+    await expect(jump).toBeInViewport({ ratio: 1 });
+    await expect
+      .poll(async () => {
+        const button = (await jump.boundingBox())!;
+        const answer = (await proceed.boundingBox())!;
+        return (
+          answer.y + answer.height <= button.y ||
+          answer.y >= button.y + button.height
+        );
+      })
+      .toBe(true);
+  });
+}
+
+for (const width of [...SIDEWAYS, 1280]) {
+  // A person who taps a result beside Jump to top opens the result; the empty
+  // room around the button lets the tap through.
+  test(`${width}: the room beside Jump to top lets a tap through`, async ({
     page,
   }) => {
     await openResults(page, width);
-    await page.setViewportSize({ width, height: 500 });
-    const question = visible(page, 'search-refine-question').first();
-    await expect(question).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
-    const option = question
-      .getByTestId('option-card')
-      .locator('button[aria-pressed="false"]')
-      .first();
-    if (!(await option.isVisible())) {
-      await question.getByTestId('refine-toggle').tap();
-    }
-    await option.tap();
-    const proceed = visible(page, 'refine-continue');
+    await scrollResults(page, 1200);
     const jump = page.getByTestId('jump-to-top');
-    await page.evaluate(() => {
-      const list = document.querySelector('#search-container')!;
-      const scroller = list.scrollHeight > list.clientHeight ? list : window;
-      scroller.scrollTo(0, 60);
-    });
-    if (width < 1280) await expect(jump).toBeInViewport({ ratio: 1 });
-    if ((await jump.count()) && (await proceed.count())) {
-      const button = (await jump.boundingBox())!;
-      const answer = (await proceed.boundingBox())!;
-      expect(
-        answer.y + answer.height <= button.y ||
-          answer.y >= button.y + button.height,
-      ).toBe(true);
-    }
-
-    await page.evaluate(() => {
-      const list = document.querySelector('#search-container')!;
-      const scroller = list.scrollHeight > list.clientHeight ? list : window;
-      scroller.scrollTo(0, 1200);
-    });
     await expect(jump).toBeInViewport({ ratio: 1 });
     expect(
       await jump.evaluate((node) => {

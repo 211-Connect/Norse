@@ -1153,7 +1153,7 @@ export function SearchRefineQuestion({
               className={cn(
                 'sticky bottom-[calc(max(1rem,env(safe-area-inset-bottom))+4.5rem+var(--jump-to-top-room,0px))] z-20 flex items-center gap-2 -mx-2 -mb-3 rounded-b-lg border-t px-3 py-2 md:-mx-4 lg:bottom-[var(--jump-to-top-room,0px)] md:-mb-4 md:px-4',
                 QUESTION_TINT,
-                pin.pinned && 'bottom-0',
+                pin.pinned && 'bottom-0 lg:bottom-0',
                 closedForm &&
                   'static m-0 shrink-0 border-0 bg-transparent p-0 md:static md:m-0 md:p-0',
               )}
