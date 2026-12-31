@@ -1082,6 +1082,38 @@ test('the whole name of a long topic is suggested and a pick searches it', async
     .toBe(code);
 });
 
+// A person who works with taxonomy codes wants to read the whole code beside a
+// topic. A long code ended in dots.
+for (const viewport of [PHONE, DESKTOP]) {
+  test(`no code in the suggestions is cut off at ${viewport.width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await openResults(page);
+    const box = searchInput(page);
+    await box.click();
+    await box.fill('rent help');
+    const codes = suggestionList(page).getByText(/^[A-Z]{1,2}-\d{4}/);
+    await expect(codes.first()).toBeVisible({
+      timeout: AUTOCOMPLETE_TIMEOUT_MS,
+    });
+    expect(
+      Math.max(
+        ...(await codes.allInnerTexts()).map((code) => code.trim().length),
+      ),
+      'a long code is in the list',
+    ).toBeGreaterThan(12);
+    expect(
+      await codes.evaluateAll((nodes) =>
+        nodes
+          .filter((node) => node.scrollWidth > node.clientWidth)
+          .map((node) => node.textContent),
+      ),
+      'codes that do not fit',
+    ).toEqual([]);
+  });
+}
+
 // A person who writes what happened to them wants no list of names in the way.
 for (const sentence of [
   'my husband hits me',

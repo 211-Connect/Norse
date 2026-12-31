@@ -24,10 +24,11 @@ import {
   useV2Url,
   v2SearchQueryOptions,
 } from './use-v2-search';
+import { formatCount } from './format-count';
 import { ALL_RESULTS_TAB, totalOf, type V2Response } from './v2-contract';
 
 const countText = (data: V2Response | null | undefined) =>
-  data ? totalOf(data).toLocaleString() : null;
+  data ? formatCount(totalOf(data)) : null;
 
 export function useResultLists() {
   const { data, isPlaceholderData, placeBlocked } = useV2Search();

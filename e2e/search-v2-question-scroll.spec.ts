@@ -197,6 +197,7 @@ const SCROLL_STEP_PX = 800;
 const PINNED_PROBE_MS = 1_000;
 const LIST_SCROLL_X_RATIO = 0.25;
 const ROW_CENTRE_TOLERANCE_PX = 8;
+const WORDS_CENTRE_TOLERANCE_PX = 2;
 const ONE_ROW_MAX_BUTTON_HEIGHTS = 2;
 const CHIP_HEIGHT_TOLERANCE_PX = 1;
 const CENTRE_TOLERANCE_PX = 3;
@@ -659,3 +660,43 @@ test('a tap on the +N chip opens the question with every option', async ({
     0,
   );
 });
+
+// A person who scrolls down wants the answers in the bar above the list to look
+// like whole buttons. The words sat against the top edge of each button.
+for (const viewport of PIN_VIEWPORTS) {
+  test(`the answers in the pinned bar have their words in the middle at ${viewport.width}px`, async ({
+    page,
+  }) => {
+    test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
+    await page.setViewportSize(viewport);
+    await page.goto(searchUrl('food bank') + '&needs=N-FOD-01');
+    await expect(page.getByTestId('resource-link').first()).toBeVisible({
+      timeout: SEARCH_NAV_TIMEOUT_MS,
+    });
+    let offsets: number[] = [];
+    await expect(async () => {
+      const pinned = await scrollUntilPinned(page);
+      offsets = await pinned
+        .getByTestId('option-card')
+        .getByRole('button')
+        .evaluateAll((buttons) =>
+          buttons.map((button) => {
+            const words = document.createRange();
+            words.selectNodeContents(button.querySelector('span')!);
+            const text = words.getBoundingClientRect();
+            const box = button.getBoundingClientRect();
+            return Math.abs(
+              text.top + text.height / 2 - (box.top + box.height / 2),
+            );
+          }),
+        );
+      expect(offsets.length).toBeGreaterThan(1);
+    }, 'the pinned bar shows its answers').toPass({
+      timeout: SEARCH_NAV_TIMEOUT_MS,
+    });
+    expect(
+      Math.max(...offsets),
+      'pixels between the middle of the words and the middle of the button',
+    ).toBeLessThanOrEqual(WORDS_CENTRE_TOLERANCE_PX);
+  });
+}

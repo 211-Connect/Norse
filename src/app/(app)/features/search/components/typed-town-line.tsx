@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 
 import { Button } from '@/app/(app)/shared/components/ui/button';
 
@@ -96,23 +96,51 @@ export function TypedTownLineView({
   }
   return (
     <div className={className} data-testid="typed-town-line">
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span role="status">
-          {t('typed_town_offer', { defaultValue: 'Did you mean' })}
-        </span>
-        {line.places.map((place) => (
-          <Button
-            key={place.id}
-            type="button"
-            variant="link"
-            className="h-auto p-0"
-            onClick={() => onChange(pickTownChanges(place, correction))}
-            data-testid="typed-town-pick"
-          >
-            {placeName(place)}
-          </Button>
-        ))}
-      </div>
+      <p role="status">
+        <Trans
+          t={t}
+          i18nKey="typed_town_offer"
+          defaults="Did you mean <towns/>?"
+          components={{
+            towns: (
+              <OfferedTowns
+                places={line.places}
+                onPick={(place) => onChange(pickTownChanges(place, correction))}
+              />
+            ),
+          }}
+        />
+      </p>
     </div>
+  );
+}
+
+type OfferedPlace = Extract<
+  TypedTownLine,
+  { places: unknown }
+>['places'][number];
+
+function OfferedTowns({
+  places,
+  onPick,
+}: {
+  places: readonly OfferedPlace[];
+  onPick: (place: OfferedPlace) => void;
+}) {
+  return (
+    <span className="inline-flex flex-wrap gap-x-2 gap-y-1">
+      {places.map((place) => (
+        <Button
+          key={place.id}
+          type="button"
+          variant="link"
+          className="h-auto p-0"
+          onClick={() => onPick(place)}
+          data-testid="typed-town-pick"
+        >
+          {placeName(place)}
+        </Button>
+      ))}
+    </span>
   );
 }
