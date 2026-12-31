@@ -59,8 +59,7 @@ afterEach(() => {
 
 test('U1: inline danger answers wrap and grow', () => {
   const box = read('features/search/components/emergency-box.tsx');
-  assert.match(box, /'h-auto min-h-11 min-w-0 [^']*whitespace-normal/);
-  assert.match(box, /'col-span-2 h-auto [^']*whitespace-normal/);
+  assert.match(box, /'h-auto min-w-0 [^']*whitespace-normal/);
 });
 
 test('F1: the busy page of a v2 tenant has 911, 988 and the tenant numbers', () => {

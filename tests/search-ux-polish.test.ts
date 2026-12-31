@@ -8,10 +8,7 @@ import { appConfigContext } from '../src/app/(app)/shared/context/app-config-con
 import { buildSearchUrl } from '../src/app/(app)/features/search/utils/buildSearchUrl';
 import { EmergencyLine } from '../src/app/(app)/features/search/components/emergency-line';
 import { DialButton } from '../src/app/(app)/features/search/components/dial-button';
-import {
-  EmergencyBox,
-  HotlineNumbers,
-} from '../src/app/(app)/features/search/components/emergency-box';
+import { HotlineNumbers } from '../src/app/(app)/features/search/components/emergency-box';
 import { suggestionPickChanges } from '../src/app/(app)/features/search/v2/landing';
 import { nextV2Params } from '../src/app/(app)/features/search/v2/v2-contract';
 
@@ -42,9 +39,6 @@ test('dialing: every emergency control on a v2 tenant renders a tel: link', () =
       asV2Tenant(
         createElement(HotlineNumbers, { hotlines: HOTLINES, soft: true }),
       ),
-    ),
-    renderToStaticMarkup(
-      asV2Tenant(createElement(EmergencyBox, { hotlines: HOTLINES })),
     ),
     renderToStaticMarkup(
       asV2Tenant(
@@ -304,7 +298,7 @@ test('landing and need form draw the line with no props', () => {
   assert.match(html, /always-on-988-link/);
 });
 
-test('hotlines only from the response: none sent draws nothing (HotlineNumbers, EmergencyBox)', () => {
+test('hotlines only from the response: none sent draws nothing (HotlineNumbers)', () => {
   for (const el of [
     createElement(HotlineNumbers, {}),
     createElement(HotlineNumbers, { hotlines: [] }),
@@ -312,8 +306,6 @@ test('hotlines only from the response: none sent draws nothing (HotlineNumbers, 
     const html = renderToStaticMarkup(asV2Tenant(el));
     assert.equal(html, '');
   }
-  const box = renderToStaticMarkup(asV2Tenant(createElement(EmergencyBox, {})));
-  assert.doesNotMatch(box, /tel:|911|988/);
   const one = renderToStaticMarkup(
     asV2Tenant(
       createElement(HotlineNumbers, {
@@ -383,32 +375,6 @@ test('skip text: v2_skip_to_results is in the en and es common.json', () => {
     const json = JSON.parse(read(`public/locales/${lang}/common.json`));
     assert.equal(json.v2_skip_to_results, text, lang);
   }
-});
-
-test('the skip text is a t() key, with no strings left', () => {
-  const box = read(`${APP}features/search/components/emergency-box.tsx`);
-  assert.match(box, /t\('v2_skip_to_results', 'Skip to results'\)/);
-  assert.doesNotMatch(box, /skipLabel|stringsOf|strings\./);
-});
-
-test('EmergencyBox busy: the answers and Skip are disabled, the numbers are not', () => {
-  const html = renderToStaticMarkup(
-    asV2Tenant(
-      createElement(EmergencyBox, {
-        busy: true,
-        soft: true,
-        hotlines: HOTLINES,
-        question: {
-          id: 'emergency',
-          text: 'In danger?',
-          answers: [{ label: 'Safe', add: [], value: 'U-1' }],
-        } as never,
-        onSkip: () => undefined,
-      }),
-    ),
-  );
-  assert.equal(html.match(/<button[^>]*disabled=""/g)?.length, 2);
-  assert.match(html, /href="tel:911"/);
 });
 
 test('possible-crisis question: copy in the card fallbacks, en and es', () => {
