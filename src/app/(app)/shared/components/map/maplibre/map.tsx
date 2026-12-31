@@ -54,7 +54,7 @@ import {
   MarkerDef,
   SEARCH_AREA_COLOR,
   SEARCH_AREA_FILL_OPACITY,
-  searchRadiusColor,
+  SEARCH_RADIUS_COLOR,
   SEARCH_RADIUS_FILL_OPACITY,
   SEARCH_RADIUS_LINE_OPACITY,
   SEARCH_REACH_COLOR,
@@ -1187,7 +1187,7 @@ export function Map({
       ? normalizeServiceArea(structuredClone(searchReach))
       : null;
     const isRadius = searchAreaKind === 'radius';
-    const areaColor = isRadius ? searchRadiusColor(isV2) : SEARCH_AREA_COLOR;
+    const areaColor = isRadius ? SEARCH_RADIUS_COLOR : SEARCH_AREA_COLOR;
     const areaFillOpacity = isRadius
       ? SEARCH_RADIUS_FILL_OPACITY
       : SEARCH_AREA_FILL_OPACITY;

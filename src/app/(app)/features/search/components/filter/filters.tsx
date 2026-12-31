@@ -36,8 +36,8 @@ export function Filters({
   const { isLoadingResults } = useSearchResults();
   const awaitingCounts = Boolean(v2 && (isRequestPending || isLoadingResults));
   const loading = useWaitSkeleton(awaitingCounts);
-  const [clicked, setClicked] = useState<{ key: string; value: string }>();
-  if (clicked && !awaitingCounts) setClicked(undefined);
+  const [clicked, setClicked] = useState<{ key: string; value: string }[]>([]);
+  if (clicked.length > 0 && !awaitingCounts) setClicked([]);
 
   if (filterKeys.length === 0) return null;
 
@@ -96,11 +96,13 @@ export function Filters({
             currentFilters={activeFilters}
             disabled={optionsLocked}
             onToggle={(facetKey, value, checked) => {
-              setClicked({ key: facetKey, value });
+              setClicked((before) => [...before, { key: facetKey, value }]);
               toggleFilter(facetKey, value, checked);
             }}
             loading={loading}
-            readableValue={clicked?.key === key ? clicked.value : undefined}
+            readableValues={clicked
+              .filter((click) => click.key === key)
+              .map((click) => click.value)}
             sortMode={facetUiConfig.sortModes.get(key) ?? 'count'}
             customValueOrder={facetUiConfig.customValueOrders.get(key)}
             collapsible={collapsible}

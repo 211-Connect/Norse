@@ -42,6 +42,10 @@ import { LoadMoreResults } from './load-more-results';
 import { ResultsPagination } from './results-pagination';
 import { ResultsToolbarV2 } from './results-toolbar-v2';
 import { JumpToTop } from './jump-to-top';
+import {
+  PENDING_FOCUS_TARGET_STORAGE_KEY,
+  SEARCH_RESULTS_HEADING_ID,
+} from './filter/constants';
 import { SortSelect } from './sort-select';
 import { SaveQueryToDirectoryButton } from './save-query-to-directory-button';
 import { organizationFilterOf } from '../v2/v2-organization-line';
@@ -53,9 +57,6 @@ const SIDEWAYS_LIST =
 
 const ROOM_FOR_JUMP_TO_TOP =
   'md:has-[[data-testid=jump-to-top]]:[--jump-to-top-room:3.5rem]';
-
-const SEARCH_RESULTS_HEADING_ID = 'search-results-heading';
-const PENDING_FOCUS_TARGET_STORAGE_KEY = 'pending-search-focus-target';
 
 export type AiAlertType = 'low_info' | 'low_confidence' | 'general';
 

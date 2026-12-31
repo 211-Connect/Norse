@@ -99,10 +99,10 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
 
   const appConfig = useAppConfig();
   const { t } = useTranslation('common');
-  // True while the user is actively typing an uncommitted value — drives the
-  // debounced geocode lookup. Set by Autocomplete's onInputChange (typing)
-  // and cleared by onCommit/onDecommit-to-empty (a value settled).
-  const [isTyping, setIsTyping] = useState(false);
+  // The place that stood when the user began to type an uncommitted value
+  // (the debounced geocode lookup follows the typed text); null when settled.
+  // Set by onInputChange, cleared by onCommit and by a place set elsewhere.
+  const [typingOver, setTypingOver] = useState<string | null>(null);
 
   // Local state for standalone mode
   const [localSearchLocation, setLocalSearchLocation] = useState(
@@ -129,9 +129,12 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
   const searchLocation = isStandalone
     ? localSearchLocation
     : globalSearchLocation;
-  const prevSearchLocation = isStandalone
-    ? localPrevSearchLocation
-    : globalPrevSearchLocation;
+  const isTyping =
+    typingOver !== null && (isStandalone || typingOver === searchLocation);
+  const prevSearchLocation =
+    isStandalone || isTyping
+      ? localPrevSearchLocation
+      : globalPrevSearchLocation;
   // "Everywhere" is an option of its own, not a place: never geocode it
   // (that would suggest e.g. "Everywhere Street, Houston").
   const everywhereLabel = t('search.everywhere', 'Everywhere');
@@ -253,7 +256,7 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
         clearLocationCookies();
       }
 
-      setIsTyping(false);
+      setTypingOver(null);
 
       if (isStandalone && 'onLocationChange' in props) {
         setLocalSearchLocation(value);
@@ -322,11 +325,11 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
   // the committed searchLocation/searchCoordinates; see handleCommit for that.
   const handleInputChange = useCallback(
     (value: string) => {
-      setIsTyping(true);
+      setTypingOver(searchLocation);
+      setLocalPrevSearchLocation(value);
 
       if (isStandalone) {
         setLocalSearchLocation(value);
-        setLocalPrevSearchLocation(value);
       } else {
         setSearch((prev) => ({
           ...prev,
@@ -334,7 +337,7 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
         }));
       }
     },
-    [setSearch, isStandalone],
+    [setSearch, isStandalone, searchLocation],
   );
 
   // Called by Autocomplete when the committed block is burst-cleared by a
@@ -344,12 +347,12 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
   const handleDecommit = useCallback(
     (nextValue: string) => {
       clearLocationCookies();
-      setIsTyping(nextValue.length > 0);
+      setTypingOver(nextValue || null);
+      setLocalPrevSearchLocation(nextValue);
       onUncommitted?.(nextValue);
 
       if (isStandalone && 'onLocationChange' in props) {
         setLocalSearchLocation(nextValue);
-        setLocalPrevSearchLocation(nextValue);
       } else {
         setSearch((prev) => ({
           ...prev,
@@ -414,7 +417,7 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
               value: t('search.use_my_location'),
               Icon: Locate,
               onPick: () => {
-                setIsTyping(false);
+                setTypingOver(null);
                 myLocation.getUserLocation();
               },
             },

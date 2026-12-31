@@ -5,6 +5,7 @@
  */
 export * from './categories';
 export * from './catalog';
+export * from './crawlers';
 export * from './policy';
 export * from './robots';
 export * from './user-agent';

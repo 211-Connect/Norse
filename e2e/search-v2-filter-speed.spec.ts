@@ -162,6 +162,18 @@ for (const viewport of [
     ).toHaveCount(0);
     expect(await places(), 'the list does not jump').toEqual(before);
 
+    const second = options.nth(1);
+    const secondId = await second.getAttribute('id');
+    await second.click();
+    await expect(second).toBeChecked();
+    await expect(loadingNames.first()).toBeVisible();
+    for (const clickedId of [id, secondId]) {
+      await expect(
+        page.locator(`label[for="${clickedId}"]:visible [data-loading]`),
+        'each picked choice stays readable',
+      ).toHaveCount(0);
+    }
+
     await expect(status).toHaveCount(0, {
       timeout: SLOW_ANSWER_MS + SEARCH_NAV_TIMEOUT_MS,
     });

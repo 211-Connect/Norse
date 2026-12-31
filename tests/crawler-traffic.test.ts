@@ -72,6 +72,16 @@ describe('crawlerTrafficOf', () => {
     );
   });
 
+  test('a browser that passed the checks is not a crawler', () => {
+    const allowed = (allowedBots: string[]) =>
+      crawlerTrafficOf({ denied: false, conclusion: 'ALLOW', allowedBots });
+    assert.equal(allowed(['ARCJET_SIGNALS']), null);
+    assert.equal(
+      allowed(['ARCJET_SIGNALS', 'GOOGLE_CRAWLER'])?.crawler,
+      'GOOGLE_CRAWLER',
+    );
+  });
+
   test('an allowed crawler is allowed; a plain allow is not counted', () => {
     assert.deepEqual(
       crawlerTrafficOf({
