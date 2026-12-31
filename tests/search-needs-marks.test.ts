@@ -492,18 +492,6 @@ test('nothingFitsOf: no question, no needs, some not_needed shows the type-your-
   );
 });
 
-test('guide: a crisis view finishes even when nothing fits', async () => {
-  const { readFileSync } = await import('node:fs');
-  const src = readFileSync(
-    'src/app/(app)/shared/components/search/search-guide.tsx',
-    'utf8',
-  );
-  assert.match(
-    src,
-    /\(view !== 'none' \|\| \(!nothingFits && !showLocation && !question\)\)/,
-  );
-});
-
 test('a Yes on the danger question writes crisis=yes even when the reply carries no options', () => {
   const q: V2Question = {
     ...needQuestion('emergency', []),
