@@ -210,6 +210,13 @@ test('v2 box: a hidden list has no highlight, so Enter searches the text', async
   assert.equal(submits, 1);
 });
 
+test('v2 box: ArrowDown passes two equal rows', async () => {
+  options = [PANTRIES, { ...PANTRIES }, STAMPS];
+  await render(V2Box);
+  for (let i = 0; i < 3; i += 1) await press('ArrowDown');
+  assert.equal(highlighted(), 'Food Stamps');
+});
+
 test('v2 box: "Show more" passes the highlight to the first option it shows', async () => {
   options = [PANTRIES, STAMPS, BANKS, MEALS];
   groupsWithMore = ['Topics'];

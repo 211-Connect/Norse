@@ -21,6 +21,10 @@ export function highlightedIndex(
   highlighted: IndexedAutocompleteOption | null,
 ): number {
   if (!highlighted) return -1;
+  const atSamePlace = options[highlighted.index];
+  if (atSamePlace && isSameOption(atSamePlace, highlighted)) {
+    return highlighted.index;
+  }
   const index = options.findIndex((option) =>
     isSameOption(option, highlighted),
   );
