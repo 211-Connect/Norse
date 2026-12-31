@@ -579,8 +579,8 @@ for (const viewport of PIN_VIEWPORTS) {
         window.scrollTo(0, document.documentElement.scrollHeight);
       });
       const gap = await lastRank.evaluate((rank) => {
-        const card = rank.closest('article, li') ?? rank.parentElement!;
-        let box = card.getBoundingClientRect();
+        const card = rank.closest('.bg-card')!;
+        const box = card.getBoundingClientRect();
         let node: HTMLElement | null = card.parentElement;
         while (node && !/auto|scroll/.test(getComputedStyle(node).overflowY))
           node = node.parentElement;

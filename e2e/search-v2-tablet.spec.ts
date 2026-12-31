@@ -6,6 +6,7 @@ import {
   expect,
   getSearchMap,
   LOCALE,
+  scrollToListEnd,
   test,
   waitForSearchResultsSettled,
 } from './helpers';
@@ -630,28 +631,6 @@ const coveredByJump = (page: Page) =>
       })
       .map((other) => other.textContent);
   });
-
-const scrollToListEnd = async (page: Page) => {
-  let last = -1;
-  await expect
-    .poll(
-      async () => {
-        const before = last;
-        last = await page.evaluate(() => {
-          const list = document.querySelector('#search-container')!;
-          if (list.scrollHeight > list.clientHeight) {
-            list.scrollTop = list.scrollHeight;
-            return list.scrollHeight;
-          }
-          window.scrollTo(0, document.documentElement.scrollHeight);
-          return document.documentElement.scrollHeight;
-        });
-        return last === before;
-      },
-      { intervals: [1_500], timeout: 60_000 },
-    )
-    .toBe(true);
-};
 
 for (const width of [...UPRIGHT, ...SIDEWAYS]) {
   // A person who has scrolled a little on a tablet wants the way back to the top,
