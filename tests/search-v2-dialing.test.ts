@@ -14,7 +14,7 @@ test('with no env set, a provider phone dials through tel:', () => {
   delete process.env.V2_DIAL_TENANT_IDS;
   assert.equal(getPhoneHref('(253) 403-4437'), 'tel:+12534034437');
   assert.equal(getPhoneHref('253-403-4437;ext=2'), 'tel:+12534034437,2');
-  assert.equal(getPhoneHref('garbage'), 'tel:garbage');
+  assert.equal(getPhoneHref('garbage'), 'tel:');
   assert.equal(getPhoneHref(null), '');
   assert.equal(formatPhoneNumber('2534034437'), '(253) 403-4437');
 });

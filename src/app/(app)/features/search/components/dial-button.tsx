@@ -57,7 +57,7 @@ export const DialButton = forwardRef<HTMLAnchorElement, DialButtonProps>(
       <a
         {...rest}
         ref={ref}
-        href={getPhoneHref(number) || `tel:${number}`}
+        href={getPhoneHref(number)}
         className={className}
         aria-label={ariaLabel}
         aria-describedby={describedBy ?? rest['aria-describedby']}
