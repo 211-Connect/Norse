@@ -298,6 +298,30 @@ for (const width of UPRIGHT) {
         locationCard(page).getByTestId('location-field').getByRole('combobox'),
       ).toBeFocused();
     });
+
+    // A person on a slow connection changes the town before the map has come.
+    test(`upright ${width} ${locale}: the town can be changed while the map still loads`, async ({
+      page,
+    }) => {
+      await openResults(page, width, locale);
+      const mapCode = Promise.withResolvers<void>();
+      await page.route('**/_next/static/chunks/**', async (route) => {
+        await mapCode.promise;
+        await route.continue();
+      });
+      await viewButton(page, /map/i).tap();
+      await expect(page.getByTestId('map-area-loading')).toBeVisible();
+      await placeButton(page).tap();
+      const field = locationCard(page)
+        .getByTestId('location-field')
+        .getByRole('combobox');
+      await expect(field).toBeFocused();
+      mapCode.resolve();
+      await expect(getSearchMap(page).locator('canvas')).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
+      await expect(field).toBeFocused();
+    });
   }
 }
 
