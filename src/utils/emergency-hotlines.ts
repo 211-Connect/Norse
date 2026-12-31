@@ -10,7 +10,7 @@ export function dialDigits(number: string): string {
 export const ROLE_HOTLINES = {
   emergency: { label: 'Emergency: call 911', number: '911' },
   crisis: { label: 'Crisis line', number: '988' },
-  community: { label: '211', number: '211' },
+  community: { label: 'Call center', number: '211' },
 } satisfies Record<string, Hotline>;
 
 export const DEFAULT_HOTLINES: Hotline[] = [
@@ -88,6 +88,7 @@ export const hotlineHelp = (line: Hotline): HelpText | undefined =>
 const DEFAULT_LABEL_KEYS: Record<string, string> = {
   'Emergency: call 911': 'v2_hotline_emergency',
   'Crisis line': 'v2_hotline_crisis',
+  'Call center': 'v2_hotline_short_211',
   Emergency: 'v2_emergency_region',
 };
 

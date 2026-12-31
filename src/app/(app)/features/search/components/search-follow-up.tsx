@@ -1043,7 +1043,8 @@ export function SearchRefineQuestion({
             className={cn(
               'flex flex-col gap-2 md:gap-3',
               answersHidden && 'hidden',
-              closedForm && 'min-w-0 flex-1',
+              closedForm && 'flex-1',
+              closedForm && (line ? 'min-w-0' : 'min-w-min'),
               strip && 'max-md:basis-full',
             )}
           >
@@ -1055,8 +1056,8 @@ export function SearchRefineQuestion({
                 className={cn(
                   'flex flex-col gap-2',
                   closedForm &&
-                    'relative h-[2.875rem] min-w-0 flex-1 flex-row flex-wrap items-center overflow-hidden [&_button]:whitespace-nowrap',
-                  line && 'h-[2.125rem]',
+                    'relative h-[2.875rem] min-w-min flex-1 flex-row flex-wrap items-center overflow-hidden [&_button]:whitespace-nowrap',
+                  line && 'h-[2.125rem] min-w-0',
                   line && 'max-md:[&_button]:text-sm',
                   !closedForm &&
                     'grid grid-cols-2 [&>:not([data-testid=option-card])]:col-span-2',

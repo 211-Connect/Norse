@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { SessionProvider } from 'next-auth/react';
 
 import { appConfigContext } from '../src/app/(app)/shared/context/app-config-context';
 import { newestSection } from '../src/app/(app)/features/printable-directories/utils/newest-section';
@@ -23,11 +24,14 @@ const result = {
 
 test('a card with an empty summary shows the description', () => {
   const html = renderToStaticMarkup(
-    createElement(
-      appConfigContext.Provider,
-      { value: appConfig },
-      createElement(DescriptionComponent, { result }),
-    ),
+    createElement(SessionProvider, {
+      session: null,
+      children: createElement(
+        appConfigContext.Provider,
+        { value: appConfig },
+        createElement(DescriptionComponent, { result }),
+      ),
+    }),
   );
   assert.match(html, /Free meals on weekdays/);
 });

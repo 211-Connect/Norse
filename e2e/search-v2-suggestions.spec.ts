@@ -8,6 +8,7 @@ import {
 import {
   expect,
   getSearchMap,
+  getFilterContainer,
   isLocationRequired,
   LOCALE,
   test,
@@ -198,8 +199,8 @@ for (const viewport of [DESKTOP, PHONE]) {
       expect(picked.get('distance')).toBe('10');
     });
 
-    // A phone user wants the suggestions below the place line, not over it.
-    test('the call buttons sit above the box and the list opens directly below it', async ({
+    // A person typing wants the call buttons at hand and the list below the box, not over the place line on a phone.
+    test('the call buttons stay clear of the box and the list opens directly below it', async ({
       page,
     }) => {
       await openResults(page);
@@ -217,7 +218,14 @@ for (const viewport of [DESKTOP, PHONE]) {
       const inputBox = await settledBox(input);
       for (const call of await calls.all()) {
         const callBox = (await call.boundingBox())!;
-        expect(callBox.y + callBox.height).toBeLessThanOrEqual(inputBox.y + 1);
+        if (page.viewportSize()!.width < 768) {
+          expect(callBox.y + callBox.height).toBeLessThanOrEqual(
+            inputBox.y + 1,
+          );
+        } else {
+          expect(callBox.x).toBeGreaterThanOrEqual(inputBox.x + inputBox.width);
+          expect(callBox.y).toBeLessThan(inputBox.y + inputBox.height);
+        }
       }
       const listBox = await settledBox(list);
       const above =
@@ -837,6 +845,212 @@ for (const viewport of SUBMIT_BOX_VIEWPORTS) {
       );
       expect(worstTop).toBeGreaterThanOrEqual(-BOX_EDGE_TOLERANCE_PX);
     });
+  });
+}
+
+// A person who picks a suggestion is done typing and wants the box out of the way of the results.
+for (const [how, viewport] of [
+  ['slow click', DESKTOP],
+  ['quick click', DESKTOP],
+  ['the keyboard', DESKTOP],
+  ['a tap', PHONE],
+] as const) {
+  test.describe(`v2 results suggestion picked by ${how}`, () => {
+    test.use({ viewport, hasTouch: viewport === PHONE });
+
+    test(`the box closes after ${how}`, async ({ page }) => {
+      await openResults(page);
+      const box = page.getByTestId('search-inline-input');
+      await box.click();
+      await box.fill('mental heal');
+      const option = suggestionList(page)
+        .getByRole('option', { name: /Mental Health Screening/ })
+        .first();
+      await expect(option).toBeVisible({ timeout: AUTOCOMPLETE_TIMEOUT_MS });
+      await settledBox(option);
+      if (how === 'the keyboard') {
+        for (let step = 0; step < 12; step += 1) {
+          if ((await option.getAttribute('aria-selected')) === 'true') break;
+          await box.press('ArrowDown');
+        }
+        await box.press('Enter');
+      } else if (how === 'a tap') await option.tap();
+      else {
+        await option.hover();
+        await page.mouse.down();
+        if (how === 'slow click') await page.waitForTimeout(500);
+        await page.mouse.up();
+      }
+      await expect(box).not.toBeFocused();
+    });
+  });
+}
+
+// A person who types in the results box wants 911 and 988 at hand without the box jumping down.
+for (const width of [1024, 1280, 1440]) {
+  test(`at ${width} the help numbers open beside the box and the box stays put`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await openResults(page);
+    const box = page.getByTestId('search-inline-input');
+    const filter = page.getByTestId('toolbar-filter').filter({ visible: true });
+    const tools = page.getByTestId('toolbar-tools');
+    await expect(tools).toBeVisible();
+    const closed = await settledBox(box);
+    await box.click();
+    const call = visibleCallLinks(page);
+    await expect(call).toBeVisible();
+    const open = await settledBox(box);
+    const help = await settledBox(call);
+    expect(open.y, 'the box keeps its top').toBe(closed.y);
+    expect(help.x, 'the numbers are right of the box').toBeGreaterThanOrEqual(
+      open.x + open.width,
+    );
+    expect(help.y, 'on the same row').toBeLessThan(open.y + open.height);
+    if ((await filter.count()) > 0)
+      await expect(filter).toBeInViewport({ ratio: 1 });
+    await expect(page.getByTestId('matches-select')).toBeInViewport({
+      ratio: 1,
+    });
+    if (width < 1440) await expect(tools).not.toBeInViewport();
+    else await expect(tools).toBeInViewport({ ratio: 1 });
+    await page.mouse.click(width - 40, 500);
+    await expect(tools).toBeVisible();
+  });
+}
+
+const middle = (box: { y: number; height: number }) => box.y + box.height / 2;
+
+// A person with the results box open finds Matches, Sort and Filter in place, and Print and Share either beside them or gone, never on a row of their own.
+for (const width of [768, 834, 1280, 1440]) {
+  test(`at ${width} Print and Share never take a second row while the box is open`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await openResults(page);
+    const tools = page.getByTestId('toolbar-tools');
+    const matches = page
+      .getByTestId('matches-select')
+      .filter({ visible: true });
+    await expect(tools).toBeVisible();
+    await page.getByTestId('search-inline-input').click();
+    await expect(visibleCallLinks(page).first()).toBeVisible();
+    const row = middle(await settledBox(matches));
+    if (await tools.isVisible()) {
+      const box = await settledBox(tools);
+      const clipped = await tools.evaluate(
+        (node) =>
+          node.getBoundingClientRect().top >=
+          node.parentElement!.getBoundingClientRect().bottom,
+      );
+      expect(
+        clipped || Math.abs(middle(box) - row) < 3,
+        'beside Matches or gone',
+      ).toBe(true);
+    }
+    await page.mouse.click(width - 40, 500);
+    await expect(tools).toBeInViewport();
+  });
+}
+
+// A person sees what 211 is before they call it.
+for (const width of [390, 1280]) {
+  test(`at ${width} the 211 chip says what it is before the number`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await openResults(page);
+    await page.getByTestId('search-inline-input').click();
+    await expect(
+      page.getByTestId('always-on-211-link').filter({ visible: true }).first(),
+    ).toHaveText('Call center: 211', { useInnerText: true });
+  });
+}
+
+// A person reads the help numbers and the tools as one row.
+for (const width of [1024, 1280, 1440]) {
+  test(`at ${width} the help numbers stand on the middle line of the tools`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await openResults(page);
+    await page.getByTestId('search-inline-input').click();
+    const matches = await settledBox(
+      page.getByTestId('matches-select').filter({ visible: true }),
+    );
+    for (const number of ['911', '988', '211']) {
+      const chip = page
+        .getByTestId(`always-on-${number}-link`)
+        .filter({ visible: true })
+        .first();
+      const box = await settledBox(chip);
+      expect(Math.abs(middle(box) - middle(matches)), number).toBeLessThan(3);
+    }
+  });
+}
+
+// A person who goes from the box to Filter gets the filters on the first click.
+for (const width of [1024, 1280]) {
+  test(`at ${width} the first click on Filter works with the box focused`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await openResults(page);
+    await page.getByTestId('search-inline-input').click();
+    await expect(visibleCallLinks(page).first()).toBeVisible();
+    const filter = page.getByTestId('toolbar-filter').filter({ visible: true });
+    await settledBox(filter);
+    await filter.click();
+    await expect(getFilterContainer(page)).toBeVisible();
+    await expect(page.getByTestId('search-inline-input')).not.toBeFocused();
+  });
+}
+
+// A person who types a very long need keeps the tools on one row.
+test('at 1280 a long query leaves the tools on one row', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openResults(page);
+  const bar = page.getByTestId('results-bar').filter({ visible: true });
+  await page.getByTestId('search-inline-input').click();
+  const before = await settledBox(bar);
+  await page.getByTestId('search-inline-input').fill('food '.repeat(100));
+  await expect(
+    page
+      .getByRole('status')
+      .filter({ hasText: /characters|long/i })
+      .first(),
+  ).toBeVisible();
+  const after = await settledBox(bar);
+  expect(after.height).toBeLessThanOrEqual(before.height + 1);
+});
+
+// A person who reads Spanish, with longer labels, also never gets Print and Share on a row of their own.
+for (const width of [768, 1024, 1366]) {
+  test(`at ${width} in Spanish Print and Share never drop below Matches`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const url = new URL(`es/search`, baseURL);
+    url.searchParams.set('query', tenant.broadQuery);
+    url.searchParams.set('coords', '-122.33,47.60');
+    url.searchParams.set('distance', '10');
+    await page.goto(url.href, { waitUntil: 'networkidle' });
+    const tools = page.getByTestId('toolbar-tools');
+    const matches = page
+      .getByTestId('matches-select')
+      .filter({ visible: true });
+    await expect(tools).toBeVisible();
+    await page.getByTestId('search-inline-input').click();
+    await expect(visibleCallLinks(page).first()).toBeVisible();
+    const row = middle(await settledBox(matches));
+    const clipped = await tools.evaluate(
+      (node) =>
+        node.getBoundingClientRect().top >=
+        node.parentElement!.getBoundingClientRect().bottom,
+    );
+    const box = await settledBox(tools);
+    expect(clipped || Math.abs(middle(box) - row) < 3).toBe(true);
   });
 }
 
