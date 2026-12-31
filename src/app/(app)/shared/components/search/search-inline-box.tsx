@@ -81,6 +81,7 @@ import {
   searchTermAtom,
 } from '../../store/search';
 import {
+  HEADER_LEAVING_ATTRIBUTE,
   HEADER_SHRINK_VAR,
   headerShrinkFor,
   PAGE_SCROLLS_QUERY,
@@ -219,9 +220,14 @@ export function SearchInlineBox({
       );
       const list = document.getElementById(SEARCH_CONTAINER_ID);
       const shrink = sideways.matches
-        ? headerShrinkFor(list?.scrollTop ?? 0, lessMotion.matches)
+        ? headerShrinkFor(
+            list?.scrollTop ?? 0,
+            document.getElementById(HEADER_ID)?.offsetHeight ?? 0,
+            lessMotion.matches,
+          )
         : 0;
       root.style.setProperty(HEADER_SHRINK_VAR, `${shrink}px`);
+      root.toggleAttribute(HEADER_LEAVING_ATTRIBUTE, shrink > 0);
       const form = formRef.current;
       if (!form?.getClientRects().length) return setScrolledPast(false);
       const top = headerBottom();
@@ -247,6 +253,7 @@ export function SearchInlineBox({
       observer.disconnect();
       root.removeAttribute(SEARCH_STUCK_ATTRIBUTE);
       root.style.removeProperty(HEADER_SHRINK_VAR);
+      root.removeAttribute(HEADER_LEAVING_ATTRIBUTE);
     };
   }, []);
   useEffect(() => {
@@ -533,7 +540,14 @@ export function SearchInlineBox({
           placeEditor
         ) : (
           <>
-            <span>
+            <span
+              className={cn(
+                locationAside &&
+                  shownPlace &&
+                  !isEverywhereLocation(shownPlace) &&
+                  'md:max-lg:sr-only',
+              )}
+            >
               {shownPlace && !isEverywhereLocation(shownPlace)
                 ? t('search.serving_lead', 'Results serving')
                 : t('search.from_lead', 'Results from')}

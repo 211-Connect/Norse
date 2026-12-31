@@ -10,6 +10,13 @@ import {
   searchWithoutTab,
   useSelectNeedTab,
 } from '../v2/need-tab-state';
+import { buttonVariants } from '@/app/(app)/shared/components/ui/button';
+import {
+  HIDDEN_UNDER_A_PANEL,
+  QUICK_EXIT_CLASSNAME,
+  SafeExitLink,
+} from '@/app/(app)/shared/components/safe-exit-link';
+import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import { cn } from '@/app/(app)/shared/lib/utils';
 import { SEARCH_INPUT_ID } from '@/app/(app)/shared/lib/constants';
 import { menuToolsHostAtom } from '@/app/(app)/shared/store/dialogs';
@@ -45,6 +52,8 @@ export function ResultsToolbarV2({ tools }: { tools: ReactNode }) {
   const host = useAtomValue(toolbarHostAtom);
   const menuHost = useAtomValue(menuToolsHostAtom);
   useTabScrollMemory();
+  const { safeExit, position } = useAppConfig().header;
+  const exitTakesToolsPlace = safeExit?.enabled && position === 'sticky';
   const barRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const bar = barRef.current;
@@ -93,8 +102,23 @@ export function ResultsToolbarV2({ tools }: { tools: ReactNode }) {
             className="hidden h-9 w-px xl:group-has-[#search-input:focus]/view:block"
             aria-hidden="true"
           />
+          {exitTakesToolsPlace && (
+            <SafeExitLink
+              className={cn(
+                buttonVariants({ variant: 'outline' }),
+                'ml-3 hidden h-9 shrink-0 items-center gap-1 lg:max-xl:[html[data-header-leaving]_&]:flex',
+                QUICK_EXIT_CLASSNAME,
+                HIDDEN_UNDER_A_PANEL,
+              )}
+              testId="quick-exit-toolbar"
+            />
+          )}
           <div
-            className="ml-3 flex shrink-0 items-center gap-2 md:max-lg:group-data-compact/toolbar:hidden lg:max-xl:group-has-[#search-input:focus]/view:invisible"
+            className={cn(
+              'ml-3 flex shrink-0 items-center gap-2 md:max-lg:group-data-compact/toolbar:hidden lg:max-xl:group-has-[#search-input:focus]/view:invisible',
+              exitTakesToolsPlace &&
+                'lg:max-xl:[html[data-header-leaving]_&]:hidden',
+            )}
             data-testid="toolbar-tools"
           >
             {tools}

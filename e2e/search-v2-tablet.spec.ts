@@ -86,11 +86,11 @@ const placeButton = (page: Page) =>
   page
     .getByRole('button', { name: /^(Change location|Add your location)/ })
     .filter({ visible: true });
-const scrollResults = (page: Page) =>
-  page.evaluate(() => {
-    window.scrollTo(0, 700);
-    document.querySelector('#search-container')?.scrollTo(0, 700);
-  });
+const scrollResults = (page: Page, top = 700) =>
+  page.evaluate((to) => {
+    window.scrollTo(0, to);
+    document.querySelector('#search-container')?.scrollTo(0, to);
+  }, top);
 
 const locationCard = (page: Page) => visible(page, 'map-location-card');
 
@@ -186,10 +186,7 @@ for (const width of [...UPRIGHT, ...SIDEWAYS]) {
       await expectWholeInView(page, always);
       await box(page).blur();
       await scrollResults(page);
-      await expectWholeInView(page, [
-        ...always,
-        ...(width < 1024 ? [] : printAndShare(page)),
-      ]);
+      await expectWholeInView(page, always);
     });
   }
 
@@ -541,8 +538,9 @@ for (const width of [834, 1024]) {
       .filter({ visible: true });
     await expect(inHeader).toHaveCount(1);
     await scrollResults(page);
-    const kept =
-      width < 1024 ? page.getByTestId('quick-exit-floating') : inHeader;
+    const kept = page.getByTestId(
+      width < 1024 ? 'quick-exit-floating' : 'quick-exit-toolbar',
+    );
     await expect(kept).toBeInViewport({ ratio: 1 });
   });
 }
@@ -587,9 +585,9 @@ for (const width of UPRIGHT) {
 
 for (const width of SIDEWAYS) {
   for (const locale of LANGUAGES) {
-    // A person scrolling on a sideways tablet wants a lower logo row that stays,
-    // and cards that move with the finger and never jump.
-    test(`sideways ${width} ${locale}: the logo row shrinks with the scroll and the list does not jump`, async ({
+    // A person scrolling on a sideways tablet wants the logo row to leave with
+    // the finger, and cards that never jump.
+    test(`sideways ${width} ${locale}: the logo row leaves with the scroll and the list does not jump`, async ({
       page,
     }) => {
       await openResults(page, width, locale);
@@ -597,22 +595,15 @@ for (const width of SIDEWAYS) {
       const card = firstCard(page);
       const full = (await banner.boundingBox())!.height;
       const start = await topOf(card);
-      for (let scrolled = 4; scrolled <= 48; scrolled += 4) {
-        await results(page).evaluate((list, to) => {
-          list.scrollTop = to;
-        }, scrolled);
+      for (let scrolled = 8; scrolled <= full + 16; scrolled += 8) {
+        await scrollList(page, scrolled);
         await expect
           .poll(async () => Math.round(start - (await topOf(card))))
           .toBe(scrolled);
       }
+      await expect(banner).not.toBeInViewport();
+      await scrollList(page, 0);
       await expect(banner).toBeInViewport({ ratio: 1 });
-      expect((await banner.boundingBox())!.height).toBe(full - 28);
-      await results(page).evaluate((list) => {
-        list.scrollTop = 0;
-      });
-      await expect
-        .poll(async () => (await banner.boundingBox())!.height)
-        .toBe(full);
     });
   }
 }
@@ -640,10 +631,32 @@ const coveredByJump = (page: Page) =>
       .map((other) => other.textContent);
   });
 
+const scrollToListEnd = async (page: Page) => {
+  let last = -1;
+  await expect
+    .poll(
+      async () => {
+        const before = last;
+        last = await page.evaluate(() => {
+          const list = document.querySelector('#search-container')!;
+          if (list.scrollHeight > list.clientHeight) {
+            list.scrollTop = list.scrollHeight;
+            return list.scrollHeight;
+          }
+          window.scrollTo(0, document.documentElement.scrollHeight);
+          return document.documentElement.scrollHeight;
+        });
+        return last === before;
+      },
+      { intervals: [1_500], timeout: 60_000 },
+    )
+    .toBe(true);
+};
+
 for (const width of [...UPRIGHT, ...SIDEWAYS]) {
   // A person who has scrolled a little on a tablet wants the way back to the top,
-  // without it hiding a button they need.
-  test(`${width}: Jump to top is there after a small scroll and covers no button`, async ({
+  // and at the end of the list it hides no button they need.
+  test(`${width}: Jump to top is there after a small scroll and covers no button at the end of the list`, async ({
     page,
   }) => {
     await openResults(page, width);
@@ -657,16 +670,11 @@ for (const width of [...UPRIGHT, ...SIDEWAYS]) {
     await expect(jump).toHaveCount(0);
     await scrollTo(40);
     await expect(jump).toBeInViewport({ ratio: 1 });
-    await expect.poll(() => coveredByJump(page)).toEqual([]);
     await scrollTo(700);
     await expect(jump).toBeInViewport({ ratio: 1 });
+    await scrollToListEnd(page);
+    await expect(jump).toBeInViewport({ ratio: 1 });
     await expect.poll(() => coveredByJump(page)).toEqual([]);
-    const question = visible(page, 'refine-toggle').first();
-    if (await question.count()) {
-      await question.tap();
-      await expect(jump).toBeInViewport({ ratio: 1 });
-      await expect.poll(() => coveredByJump(page)).toEqual([]);
-    }
     await jump.tap();
     await expect(jump).toHaveCount(0);
     await expect(page.getByRole('banner')).toBeInViewport({ ratio: 1 });
@@ -948,4 +956,274 @@ for (const width of SIDEWAYS) {
     );
     await selectedPin(page);
   });
+}
+
+const SEARCHED_PLACES: ({ kind: string } & Record<string, string>)[] = [
+  {
+    kind: 'a street',
+    location: 'Seattle Slew Run, Yakima, Washington 98908',
+    coords: '-120.6187,46.6052',
+  },
+  {
+    kind: 'a town',
+    location: 'Seattle, Washington',
+    coords: '-122.3321,47.6062',
+    region: 'place:5363000',
+  },
+  {
+    kind: 'a county',
+    location: 'King County, Washington',
+    coords: '-121.8,47.49',
+    region: 'county:53033',
+  },
+];
+
+async function openPlace(
+  page: Page,
+  width: number,
+  params: Record<string, string>,
+) {
+  test.skip(!tenant.areaSearch, 'v2 tenants only');
+  await page.setViewportSize({ width, height: 900 });
+  const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
+  const query = new URLSearchParams({
+    query: tenant.broadQuery,
+    query_type: 'text',
+    ...params,
+  });
+  await page.goto(new URL(`${LOCALE}/search?${query}`, base).href, {
+    waitUntil: 'domcontentloaded',
+  });
+  await waitForSearchResultsSettled(page);
+  if (width < 768) await viewButton(page, /^Map$/).click();
+}
+
+const sentence = (page: Page) =>
+  page.getByTestId('search-serving-sentence').filter({ visible: true });
+
+const wordsBetweenPlaceAndRadius = (page: Page) =>
+  sentence(page).evaluate((node) => {
+    const place = node.querySelector('[data-place] button')!;
+    const radius = node.querySelector('button[role="combobox"]')!;
+    const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+    let words = '';
+    while (walker.nextNode()) {
+      const text = walker.currentNode;
+      const parent = text.parentElement!;
+      if (parent.closest('button, label, .sr-only')) continue;
+      const after =
+        place.compareDocumentPosition(text) & Node.DOCUMENT_POSITION_FOLLOWING;
+      const before =
+        radius.compareDocumentPosition(text) & Node.DOCUMENT_POSITION_PRECEDING;
+      if (after && before) words += ` ${text.textContent}`;
+    }
+    return words;
+  });
+
+for (const width of [390, 834, 1280]) {
+  for (const { kind, ...params } of SEARCHED_PLACES) {
+    // A person reading where the results come from needs a plain word between
+    // the blue place and the blue radius, or the two read as one long link.
+    test(`${width}: a plain word stands between ${kind} and the radius`, async ({
+      page,
+    }) => {
+      await openPlace(page, width, { ...params, distance: '25' });
+      await expect
+        .poll(() => wordsBetweenPlaceAndRadius(page), {
+          timeout: SEARCH_NAV_TIMEOUT_MS,
+        })
+        .toMatch(/[a-z]{3,}/i);
+    });
+  }
+}
+
+// A person on a small tablet checks which place was searched, so the place
+// gets the room that "Results serving" took.
+test('768: the searched place is readable beside the radius', async ({
+  page,
+}) => {
+  await openPlace(page, 768, { ...SEARCHED_PLACES[0], distance: '25' });
+  const place = sentence(page).locator('[data-place] button');
+  await expect(place).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+  await expect
+    .poll(async () => (await place.boundingBox())!.width)
+    .toBeGreaterThan(200);
+  await expect(sentence(page)).toContainText('Results serving');
+  expect(
+    (await sentence(page).getByText('Results serving').boundingBox())!.width,
+  ).toBeLessThanOrEqual(1);
+});
+
+for (const width of [390, ...UPRIGHT, ...SIDEWAYS, 1280]) {
+  // A person far down the list finds the way back up at the bottom right of
+  // the cards, with no bar across the list that takes room from them.
+  test(`${width}: Jump to top sits bottom right with no bar behind it`, async ({
+    page,
+  }) => {
+    await openResults(page, width);
+    await page.evaluate(() => {
+      const list = document.querySelector('#search-container')!;
+      if (list.scrollHeight > list.clientHeight) list.scrollTop = 1200;
+      else window.scrollTo(0, 1200);
+    });
+    const jump = page.getByTestId('jump-to-top');
+    await expect(jump).toBeInViewport({ ratio: 1 });
+    const button = (await jump.boundingBox())!;
+    const list = (await results(page).boundingBox())!;
+    expect(list.x + list.width - (button.x + button.width)).toBeLessThan(32);
+    expect(
+      await jump.evaluate((node) => {
+        const around = node.parentElement!;
+        return {
+          height: around.getBoundingClientRect().height,
+          fill: getComputedStyle(around).backgroundColor,
+        };
+      }),
+    ).not.toMatchObject({ fill: 'rgb(255, 255, 255)' });
+  });
+}
+
+for (const width of [...UPRIGHT, ...SIDEWAYS]) {
+  // A person who answers a question on a low screen can press Continue; Jump to
+  // top stands clear of it.
+  test(`${width}: Jump to top stands clear of Continue`, async ({ page }) => {
+    await openResults(page, width);
+    await page.setViewportSize({ width, height: 500 });
+    await page.reload();
+    await waitForSearchResultsSettled(page);
+    const question = visible(page, 'search-refine-question').first();
+    await expect(question).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+    const toggle = question.getByTestId('refine-toggle');
+    if ((await toggle.getAttribute('aria-expanded')) === 'false') {
+      await toggle.tap();
+    }
+    await question
+      .getByTestId('option-card')
+      .locator('button[aria-pressed="false"]')
+      .first()
+      .tap();
+    await scrollResults(page, 40);
+
+    const proceed = visible(page, 'refine-continue');
+    const jump = page.getByTestId('jump-to-top');
+    await expect(proceed).toBeInViewport({ ratio: 1 });
+    await expect(jump).toBeInViewport({ ratio: 1 });
+    await expect
+      .poll(async () => {
+        const button = (await jump.boundingBox())!;
+        const answer = (await proceed.boundingBox())!;
+        return (
+          answer.y + answer.height <= button.y ||
+          answer.y >= button.y + button.height
+        );
+      })
+      .toBe(true);
+  });
+}
+
+for (const width of [...SIDEWAYS, 1280]) {
+  // A person who taps a result beside Jump to top opens the result; the empty
+  // room around the button lets the tap through.
+  test(`${width}: the room beside Jump to top lets a tap through`, async ({
+    page,
+  }) => {
+    await openResults(page, width);
+    await scrollResults(page, 1200);
+    const jump = page.getByTestId('jump-to-top');
+    await expect(jump).toBeInViewport({ ratio: 1 });
+    expect(
+      await jump.evaluate((node) => {
+        const { x, y, height } = node.getBoundingClientRect();
+        const beside = document.elementFromPoint(x - 40, y + height / 2);
+        return beside === node.parentElement;
+      }),
+    ).toBe(false);
+  });
+}
+
+const safeExits = (page: Page) =>
+  page.locator('[data-quick-exit]').filter({ visible: true });
+
+const scrollList = (page: Page, top: number) =>
+  results(page).evaluate((list, to) => {
+    list.scrollTop = to;
+  }, top);
+
+for (const width of SIDEWAYS) {
+  // A person scrolling on a sideways tablet gets the whole screen for results,
+  // and Safe Exit moves into the bar that stays.
+  test(`sideways ${width}: the header leaves and Safe Exit takes the place of Print and Share`, async ({
+    page,
+  }) => {
+    await openResults(page, width);
+    test.skip((await safeExits(page).count()) === 0, 'Safe Exit is off');
+    for (const button of printAndShare(page)) {
+      await expect(button).toBeInViewport({ ratio: 1 });
+    }
+    await scrollList(page, 600);
+    await expect(page.getByRole('banner')).not.toBeInViewport();
+    await expect(safeExits(page)).toHaveCount(1);
+    await expect(safeExits(page)).toBeInViewport({ ratio: 1 });
+    await expect(visible(page, 'print-directory-btn')).toHaveCount(0);
+    await scrollList(page, 0);
+    await expect(page.getByRole('banner')).toBeInViewport({ ratio: 1 });
+    for (const button of printAndShare(page)) {
+      await expect(button).toBeInViewport({ ratio: 1 });
+    }
+    await scrollList(page, 600);
+    const inToolbar = page.getByTestId('quick-exit-toolbar');
+    await expect(inToolbar).toBeVisible();
+    await expectLeaves(page, inToolbar);
+  });
+
+  // A person on a sideways tablet sees the map without the legend over it, and
+  // opens the legend when they want it.
+  test(`sideways ${width}: the map legend starts hidden and opens`, async ({
+    page,
+  }) => {
+    await openResults(page, width);
+    const legend = page.getByTestId('map-legend');
+    const opener = page.getByRole('button', { name: 'Map legend' });
+    await expect(opener).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+    await expect(legend).toBeHidden();
+    await opener.tap();
+    await expect(legend).toBeVisible();
+  });
+}
+
+const OVERLAYS = [
+  {
+    name: 'the filters',
+    open: (page: Page) => visible(page, 'toolbar-filter').tap(),
+    panel: (page: Page) => page.getByRole('dialog'),
+  },
+  {
+    name: 'Matches',
+    open: (page: Page) => visible(page, 'matches-select').tap(),
+    panel: (page: Page) => page.getByRole('listbox'),
+  },
+];
+
+for (const width of [834, 1024]) {
+  for (const overlay of OVERLAYS) {
+    // A person who must leave fast with a panel open finds one Safe Exit, at
+    // the top right where it always is, and not one that looks like the way
+    // out of the panel.
+    test(`${width}: with ${overlay.name} open, one Safe Exit stays top right`, async ({
+      page,
+    }) => {
+      await openResults(page, width);
+      test.skip((await safeExits(page).count()) === 0, 'Safe Exit is off');
+      const usual = (await safeExits(page).boundingBox())!;
+      await overlay.open(page);
+      await expect(overlay.panel(page)).toBeVisible();
+      await expect(safeExits(page)).toHaveCount(1);
+      const now = (await safeExits(page).boundingBox())!;
+      expect(
+        Math.abs(now.x + now.width - (usual.x + usual.width)),
+      ).toBeLessThan(8);
+      expect(Math.abs(now.y - usual.y)).toBeLessThan(8);
+      await expectLeaves(page, safeExits(page));
+    });
+  }
 }

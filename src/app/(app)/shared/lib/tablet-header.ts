@@ -5,12 +5,16 @@ export const SIDEWAYS_TABLET_QUERY =
   '(min-width: 1024px) and (max-width: 1279.98px)';
 
 export const HEADER_SHRINK_VAR = '--header-shrink';
-export const HEADER_SHRINK_PX = 28;
+export const HEADER_LEAVING_ATTRIBUTE = 'data-header-leaving';
 
-export const headerShrinkFor = (listScroll: number, inOneStep: boolean) => {
-  const scrolled = Math.min(Math.max(listScroll, 0), HEADER_SHRINK_PX);
+export const headerShrinkFor = (
+  listScroll: number,
+  headerHeight: number,
+  inOneStep: boolean,
+) => {
+  const scrolled = Math.min(Math.max(listScroll, 0), headerHeight);
   if (!inOneStep) return scrolled;
-  return scrolled === HEADER_SHRINK_PX ? HEADER_SHRINK_PX : 0;
+  return scrolled === headerHeight ? headerHeight : 0;
 };
 
 export const headerShrink = () =>

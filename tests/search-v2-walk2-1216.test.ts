@@ -53,7 +53,7 @@ test('the radius wording is one pattern for every kind of place', () => {
     radiusPhrase(region, miles).fallback;
   for (const region of ['place:5363000', 'zip:98101', 'state:WA', null]) {
     assert.equal(say(region, 0), '+ Add a radius');
-    assert.equal(say(region, 2), 'located within {{count}} miles');
+    assert.equal(say(region, 2), 'within {{count}} miles');
   }
 });
 

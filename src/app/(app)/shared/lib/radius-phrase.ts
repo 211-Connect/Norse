@@ -12,12 +12,12 @@ export function radiusPhrase(
   return isRegionId(region)
     ? {
         key: 'search.radius_around',
-        fallback: 'located within {{count}} miles',
+        fallback: 'within {{count}} miles',
         count: miles,
       }
     : {
         key: 'search.radius_based_within',
-        fallback: 'located within {{count}} miles',
+        fallback: 'within {{count}} miles',
         count: miles,
       };
 }

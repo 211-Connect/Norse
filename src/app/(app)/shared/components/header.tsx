@@ -28,7 +28,12 @@ import {
   NEW_TAB_WARNING,
 } from '../lib/constants';
 import { cn, withOptionalTrailingSlash } from '../lib/utils';
-import { QUICK_EXIT_CLASSNAME, SafeExitLink } from './safe-exit-link';
+import {
+  HIDDEN_UNDER_A_PANEL,
+  HIDDEN_WHILE_HEADER_LEAVES,
+  QUICK_EXIT_CLASSNAME,
+  SafeExitLink,
+} from './safe-exit-link';
 import {
   dialogsAtom,
   menuToolsHostAtom,
@@ -383,6 +388,8 @@ export function Header() {
       className={cn(
         'z-[3] px-3 print:hidden',
         appConfig.header?.position === 'sticky' && 'sticky top-0',
+        v2 &&
+          'lg:max-xl:top-[calc(-1*var(--header-shrink,0px))] lg:max-xl:-mt-[var(--header-shrink,0px)]',
         PHONE_LOGO_BAR_STAYS
           ? 'max-md:[html[data-search-stuck]_&]:sticky max-md:[html[data-search-stuck]_&]:top-0 max-md:[html[data-search-stuck]_&]:z-40 max-md:[html[data-search-stuck]_&]:mb-[38px] max-md:[html[data-search-stuck]_&]:h-[39px] max-md:[html[data-search-stuck]_&]:overflow-hidden'
           : 'max-lg:[html[data-search-stuck]_&]:static',
@@ -395,7 +402,7 @@ export function Header() {
         className={cn(
           v2
             ? cn(
-                'relative flex h-[calc(76px-var(--header-shrink,0px))] items-center justify-between gap-16 px-4 py-1.5 sm:gap-4 sm:px-6 sm:py-2',
+                'relative flex h-[76px] items-center justify-between gap-16 px-4 py-1.5 sm:gap-4 sm:px-6 sm:py-2',
                 PHONE_LOGO_BAR_STAYS &&
                   'max-md:[html[data-search-stuck]_&]:h-[38px] max-md:[html[data-search-stuck]_&]:py-0',
               )
@@ -445,6 +452,8 @@ export function Header() {
                 buttonVariants({ variant: 'outline' }),
                 'hidden h-11 items-center gap-1 md:flex',
                 QUICK_EXIT_CLASSNAME,
+                HIDDEN_WHILE_HEADER_LEAVES,
+                HIDDEN_UNDER_A_PANEL,
               )}
               testId="quick-exit-header"
             />

@@ -642,3 +642,20 @@ for (const width of [390, 1280]) {
       .toEqual([]);
   });
 }
+
+// A person who taps "+N" on a question wants to see all the other answers, not
+// only the usual first ones.
+test('a tap on the +N chip opens the question with every option', async ({
+  page,
+}) => {
+  test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
+  await page.setViewportSize(PIN_VIEWPORTS[0]);
+  const pinned = await pinTheQuestion(page, 'food', true);
+  const chip = pinned.getByTestId('refine-more-count');
+  test.skip((await chip.count()) === 0, 'every answer fits in the pinned row');
+  await chip.click();
+  await expect(chip).toHaveCount(0);
+  await expect(pinned.getByRole('button', { name: /^Show more/ })).toHaveCount(
+    0,
+  );
+});

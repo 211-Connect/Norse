@@ -25,9 +25,9 @@ test('refine Continue sits above the phone bottom bar', () => {
   const classes = footer.slice(0, footer.indexOf('data-testid'));
   assert.match(
     classes,
-    /bottom-\[calc\(max\(1rem,env\(safe-area-inset-bottom\)\)\+4\.5rem\)\]/,
+    /bottom-\[calc\(max\(1rem,env\(safe-area-inset-bottom\)\)\+4\.5rem\+var\(--jump-to-top-room,0px\)\)\]/,
   );
-  assert.match(classes, /lg:bottom-0/);
+  assert.match(classes, /lg:bottom-\[var\(--jump-to-top-room,0px\)\]/);
 });
 
 test('a v2 card with its own distance line hides the address distance', () => {
