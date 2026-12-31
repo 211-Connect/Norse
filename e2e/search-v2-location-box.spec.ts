@@ -104,6 +104,49 @@ test.describe('v2 location box', () => {
     expect(param(page, 'coords')).toBeNull();
   });
 
+  for (const width of [390, 1280]) {
+    for (const [how, leave] of [
+      ['Escape', (page: Page) => page.keyboard.press('Escape')],
+      ['a click elsewhere', (page: Page) => page.mouse.click(5, 600)],
+    ] as const) {
+      test(`${how} over a half typed town keeps the last picked one at ${width}`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await openLocationBox(page);
+        const picked = await field(page).inputValue();
+        await field(page).pressSequentially('Taco');
+        await expect(field(page)).toHaveValue('Taco');
+        await leave(page);
+        await expect(field(page)).toBeHidden();
+        await openLocationBox(page);
+        await expect(field(page)).toHaveValue(picked);
+        expect(param(page, 'location')).toBe(START.location);
+      });
+    }
+  }
+
+  test('Escape after an unknown place keeps the last picked one', async ({
+    page,
+  }) => {
+    await openLocationBox(page);
+    const picked = await field(page).inputValue();
+    await field(page).pressSequentially('Xqzvbk');
+    await expect(
+      page.getByRole('option', { name: 'Everywhere' }),
+    ).toBeVisible();
+    await field(page).press('Enter');
+    await expect(
+      page.getByText('could not find', { exact: false }),
+    ).toBeVisible({
+      timeout: UI_SHELL_TIMEOUT_MS,
+    });
+    await field(page).press('Escape');
+    await expect(field(page)).toBeHidden();
+    await openLocationBox(page);
+    await expect(field(page)).toHaveValue(picked);
+  });
+
   test('typing after a clear keeps the typed text and focus', async ({
     page,
   }) => {
