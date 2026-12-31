@@ -352,6 +352,28 @@ function defaultStartTimer() {
 
 const ERROR_MESSAGE_MAX = 256;
 
+/**
+ * MBOA internal traffic. On the MBOA app ~70 req/min arrive through the
+ * mn.gov proxy with only private hops in front of it (visitors on the
+ * State of Minnesota network), so the SDK finds no global client IP and
+ * cannot build a fingerprint. We pass the hop the mn.gov proxy appended
+ * as `ipSrc` (see `internalIpSrc`), so these requests get a real
+ * decision: browsers pass, bots are still detected by user agent. IP
+ * reputation, geo and verified-bot checks cannot match a private
+ * address, and everyone behind that hop shares one IP identity, so
+ * these requests skip the per-IP rate limit (`arcjetClientFor`).
+ * Scoped to that host AND that proxy: forwarding headers can be
+ * spoofed, so on any other request a missing client IP goes to Arcjet
+ * unchanged. With no usable hop at all, the request is allowed
+ * (NO_CLIENT_IP) without calling Arcjet.
+ */
+function ipSrcFor(
+  request: ArcjetRequestLike,
+): { ipSrc: string | undefined } | undefined {
+  if (!isMboaWithoutClientIp(request)) return undefined;
+  return { ipSrc: internalIpSrc(request.headers.get('x-forwarded-for')) };
+}
+
 export function createArcjetProtect(
   client: ArcjetClientLike | undefined,
   options: ArcjetProtectOptions = {},
@@ -416,24 +438,9 @@ export function createArcjetProtect(
   ): Promise<ArcjetProtectResult> {
     if (!client) return { denied: false, conclusion: 'SKIPPED' };
 
-    /**
-     * MBOA internal traffic. On the MBOA app ~70 req/min arrive through the
-     * mn.gov proxy with only private hops in front of it (visitors on the
-     * State of Minnesota network), so the SDK finds no global client IP and
-     * cannot build a fingerprint. We pass the hop the mn.gov proxy appended
-     * as `ipSrc` (see `internalIpSrc`), so these requests get a real
-     * decision: browsers pass, bots are still detected by user agent. IP
-     * reputation, geo and verified-bot checks cannot match a private
-     * address, and everyone behind that hop shares one IP identity, so
-     * these requests skip the per-IP rate limit (`arcjetClientFor`).
-     * Scoped to that host AND that proxy: forwarding headers can be
-     * spoofed, so on any other request a missing client IP goes to Arcjet
-     * unchanged. With no usable hop at all, the request is allowed
-     * (NO_CLIENT_IP) without calling Arcjet.
-     */
-    let ipSrc: string | undefined;
-    if (isMboaWithoutClientIp(request)) {
-      ipSrc = internalIpSrc(request.headers.get('x-forwarded-for'));
+    const override = ipSrcFor(request);
+    const ipSrc = override?.ipSrc;
+    if (override) {
       logNoClientIp(request, pathName, log, ipSrc);
       if (!ipSrc) {
         return {
