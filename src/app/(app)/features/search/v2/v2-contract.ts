@@ -1,3 +1,9 @@
+import {
+  ANSWER_KEYS,
+  KEPT_WITH_TEXT,
+  PER_QUERY,
+  V2_PASSTHROUGH_KEYS,
+} from './search-params-table';
 import type { ViewMode } from '@/app/(app)/shared/utils/view-mode';
 import { isFlatAnswer, legacyBodyOf } from './v2-flat-answer';
 
@@ -624,23 +630,6 @@ export function defaultNeedTabOf(
     : ALL_RESULTS_TAB;
 }
 
-const PER_QUERY = [
-  'need_tab',
-  'urgency',
-  'crisis',
-  'needs',
-  'not_needed',
-  'unanswered',
-  'passed_needs',
-  'asked',
-  'town',
-  'autocorrect',
-  'query_type',
-  'query_label',
-  'relevance_cutoff',
-  'organization_name',
-] as const;
-
 export type V2Changes = Record<string, string | string[] | null>;
 
 export function nextV2Params(
@@ -666,24 +655,6 @@ export function nextV2Params(
   next.delete('card');
   return next;
 }
-
-const ANSWER_KEYS = [
-  'urgency',
-  'crisis',
-  'needs',
-  'not_needed',
-  'unanswered',
-  'passed_needs',
-  'asked',
-] as const;
-
-const KEPT_WITH_TEXT = [
-  ...ANSWER_KEYS,
-  'town',
-  'autocorrect',
-  'relevance_cutoff',
-  'organization_name',
-] as const;
 
 export function withKeptAnswers(
   url: string,
@@ -1135,15 +1106,7 @@ export function activeFiltersOf(
   );
 }
 
-export const V2_PASSTHROUGH_KEYS = [
-  'age',
-  'organization_id',
-  'organization_name',
-  'geo_type',
-  'region',
-  'radius_match',
-  'unlocated',
-] as const;
+export { V2_PASSTHROUGH_KEYS };
 
 export const FILTER_KEY = /^filters\[[^[\]]{1,64}\](\[\d{0,3}\])?$/;
 const MAX_FILTER_PAIRS = 60;
