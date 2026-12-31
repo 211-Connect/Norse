@@ -13,12 +13,13 @@ import {
   otherChanges,
   refineQuestionOf,
   withKeptAnswers,
+  type NeedMarks,
   type V2Question,
   type V2Response,
 } from '../src/app/(app)/features/search/v2/v2-contract';
 import { buildV2Url } from '../src/app/(app)/features/search/v2/v2-request';
 
-const none = { needs: [], notNeeded: [], unanswered: [] };
+const none: NeedMarks = { needs: [], notNeeded: [], unanswered: [] };
 
 const needQuestion = (
   id: string,
@@ -27,6 +28,8 @@ const needQuestion = (
   placement: V2Question['placement'] = 'before_results',
 ): V2Question => ({
   id,
+  kind: id.split(':')[0] as V2Question['kind'],
+  about: id.split(':')[1] ?? '',
   type: 'need',
   placement,
   stem: 'Which fits?',
@@ -111,6 +114,154 @@ test('the weak-match question marks nothing for unpicked options on a pick', () 
     needs: ['N-HOU'],
   });
 });
+
+test('the kind of a question sets its answer rules, whatever its id says', () => {
+  const renamed = { ...needQuestion('no_match', AREAS), id: 'q1' };
+  assert.deepStrictEqual(answerChanges(renamed, ['N-HOU'], none), {
+    needs: ['N-HOU'],
+  });
+  assert.deepStrictEqual(
+    otherChanges(renamed, 'zzqx', 'rent', none).unanswered,
+    [],
+  );
+  assert.equal(guideQuestionOf(responseOf(start, renamed), 3)?.id, 'q1');
+  assert.equal(isTier1ListQuestion(renamed), true);
+
+  const unnamed = { ...foodKinds, id: 'area:N-FOD', kind: undefined };
+  assert.deepStrictEqual(answerChanges(unnamed, [], none, 'none').not_needed, [
+    'N-FOD-01',
+    'N-FOD-02',
+  ]);
+});
+
+const URGENCY_OPTIONS = ['U-1', 'U-3'].map((value) => ({
+  label: value,
+  parameter: 'urgency' as const,
+  value,
+}));
+const mixed: V2Question = {
+  ...foodKinds,
+  options: [
+    { ...foodKinds.options[0], urgency: 'U-1' },
+    foodKinds.options[1],
+    ...URGENCY_OPTIONS,
+  ],
+};
+const marked = {
+  needs: ['N-FOD-01', 'N-MON'],
+  notNeeded: ['N-FOD-02'],
+  unanswered: ['N-LEG'],
+};
+
+const ADDRESSES: [
+  string,
+  V2Question,
+  string[],
+  'skip' | 'none',
+  typeof none,
+  string,
+][] = [
+  [
+    'pick',
+    start,
+    ['N-FOD'],
+    'skip',
+    none,
+    'needs=N-FOD&not_needed=N-HOU,N-MON',
+  ],
+  [
+    'two picks',
+    start,
+    ['N-MON', 'N-HOU'],
+    'skip',
+    none,
+    'needs=N-HOU,N-MON&not_needed=N-FOD',
+  ],
+  ['skip', start, [], 'skip', none, 'unanswered=N-HOU,N-FOD,N-MON'],
+  ['none', start, [], 'none', none, 'not_needed=N-HOU,N-FOD,N-MON'],
+  [
+    'none of an area',
+    foodKinds,
+    [],
+    'none',
+    none,
+    'not_needed=N-FOD-01,N-FOD-02,N-FOD',
+  ],
+  [
+    'weak match pick',
+    needQuestion('no_match', AREAS),
+    ['N-HOU'],
+    'skip',
+    none,
+    'needs=N-HOU',
+  ],
+  [
+    'weak match skip',
+    needQuestion('no_match', AREAS),
+    [],
+    'skip',
+    none,
+    'unanswered=N-HOU,N-FOD,N-MON',
+  ],
+  [
+    'weak match none',
+    needQuestion('no_match', AREAS),
+    [],
+    'none',
+    none,
+    'not_needed=N-HOU,N-FOD,N-MON',
+  ],
+  [
+    'need with its own urgency',
+    mixed,
+    ['N-FOD-01'],
+    'skip',
+    none,
+    'needs=N-FOD-01&not_needed=N-FOD-02&urgency=U-1',
+  ],
+  [
+    'need and time',
+    mixed,
+    ['N-FOD-01', 'U-3'],
+    'skip',
+    none,
+    'needs=N-FOD-01&not_needed=N-FOD-02&urgency=U-3',
+  ],
+  [
+    'time only',
+    mixed,
+    ['U-3'],
+    'skip',
+    none,
+    'unanswered=N-FOD-01,N-FOD-02&urgency=U-3',
+  ],
+  [
+    'skip of a mixed question',
+    mixed,
+    [],
+    'skip',
+    none,
+    'unanswered=N-FOD-01,N-FOD-02&urgency=U-X',
+  ],
+  ['skip after marks', foodKinds, [], 'skip', marked, ''],
+  [
+    'pick after marks',
+    foodKinds,
+    ['N-FOD-02'],
+    'skip',
+    marked,
+    'needs=N-MON,N-FOD-02&not_needed=N-FOD-01',
+  ],
+];
+
+for (const [name, question, picked, how, marks, address] of ADDRESSES) {
+  test(`the address after an answer: ${name}`, () => {
+    const changes = answerChanges(question, picked, marks, how);
+    const written = nextV2Params(new URLSearchParams(), changes);
+    written.sort();
+    assert.equal(decodeURIComponent(written.toString()), address);
+  });
+}
 
 test('an urgency skip stays U-X and writes no mark', () => {
   const q: V2Question = {

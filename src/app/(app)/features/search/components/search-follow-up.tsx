@@ -692,13 +692,13 @@ export function SearchRefineQuestion({
   const showAll = shownAllId === question.id;
   const foldsOther = Boolean(v2?.allow_other) && !showAll;
   const { shown: shownAnswers, hidden: hiddenCount } = visibleOptions(
-    { id: v2?.id, placement: v2?.placement },
+    { kind: v2?.kind, placement: v2?.placement },
     question.answers.map((a) => ({ ...a, value: a.value ?? a.label })),
     showAll,
     BLOCKING_OPTION_LIMIT,
   );
   const allAnswers = visibleOptions(
-    { id: v2?.id, placement: v2?.placement },
+    { kind: v2?.kind, placement: v2?.placement },
     question.answers.map((a) => ({ ...a, value: a.value ?? a.label })),
     true,
   ).shown;

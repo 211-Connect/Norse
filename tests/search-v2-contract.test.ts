@@ -25,7 +25,6 @@ import {
   isNoneOption,
   OPTION_LIMIT,
   visibleOptions,
-  NO_MATCH_ID,
   pinsToTop,
   otherChanges,
   followUpSafety,
@@ -433,6 +432,7 @@ test('cardWording: a one-need question is one tap, not "Pick all that fit"', () 
 
 const noMatch: V2Question = {
   id: 'no_match',
+  kind: 'no_match',
   type: 'find_need',
   importance: 'high',
   reason: 'weak_match',
@@ -665,7 +665,7 @@ test('Other text in the guide order: the extra comes last and wins', () => {
 });
 
 test('Other text on another question marks its open options unanswered', () => {
-  const rent: V2Question = { ...noMatch, id: 'area_hou' };
+  const rent: V2Question = { ...noMatch, id: 'area_hou', kind: 'area' };
   const changes = otherChanges(rent, 'rent', 'x', {
     needs: [],
     notNeeded: [],
@@ -729,7 +729,7 @@ test('visibleOptions: the no-match question shows 3 need areas, the rest behind 
     label: `Need ${i}`,
     value: `N-${i}`,
   }));
-  const q = { id: NO_MATCH_ID, placement: 'before_results' as const };
+  const q = { kind: 'no_match', placement: 'before_results' } as const;
   const first = visibleOptions(q, areas, false);
   assert.deepEqual(first.shown, areas.slice(0, 3));
   assert.equal(first.hidden, 8);
@@ -851,14 +851,14 @@ test("B5 'food and rent' (Norse-API reply): the /find guide asks urgency, then t
 });
 
 test('guideQuestionOf: at the limit only no_match remains', () => {
-  const r = respOf(guideNeed('d'), guideNeed('no_match'));
+  const r = respOf(guideNeed('d'), guideNeed('no_match', { kind: 'no_match' }));
   assert.equal(guideQuestionOf(r, 2)?.id, 'd');
   assert.equal(guideQuestionOf(r, 3)?.id, 'no_match');
   assert.equal(guideQuestionOf(respOf(guideNeed('d')), 3), undefined);
   const withEmergency = respOf(
     guideNeed('d'),
     mkQ({ placement: 'popup' }),
-    guideNeed('no_match'),
+    guideNeed('no_match', { kind: 'no_match' }),
   );
   assert.equal(guideQuestionOf(withEmergency, 3)?.id, 'no_match');
   assert.equal(guideQuestionOf(withEmergency, 0)?.id, 'd');
@@ -1151,7 +1151,7 @@ const optionsNamed = (...specs: [string, boolean?, boolean?][]) =>
     secondary,
     preselected,
   }));
-const areaQ = { id: 'area:N-REL', placement: 'with_results' } as const;
+const areaQ = { kind: 'area', placement: 'with_results' } as const;
 
 test('visibleOptions: secondary options hide behind Show more and are counted', () => {
   const options = optionsNamed(['a'], ['b'], ['c', true], ['d', true]);

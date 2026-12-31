@@ -455,7 +455,7 @@ export function SearchGuideFromUrl({
   useEffect(() => setShowAll(false), [question?.id]);
   const confirmsPreticks = sameLabels(picks, preselectedLabels(card));
   const { shown: shownAnswers, hidden: hiddenCount } = visibleOptions(
-    { id: question?.id, placement: question?.placement },
+    { kind: question?.kind, placement: question?.placement },
     (card?.answers ?? []).map((a) => ({ ...a, value: a.value ?? a.label })),
     showAll,
   );
