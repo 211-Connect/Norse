@@ -18,11 +18,13 @@ import {
 export function TypedTownLineView({
   line,
   savedPlace,
+  correction,
   onChange,
   className,
 }: {
   line: TypedTownLine;
   savedPlace?: string | null;
+  correction?: string;
   onChange: (changes: V2Changes) => void;
   className?: string;
 }) {
@@ -104,7 +106,7 @@ export function TypedTownLineView({
             type="button"
             variant="link"
             className="h-auto p-0"
-            onClick={() => onChange(pickTownChanges(place))}
+            onClick={() => onChange(pickTownChanges(place, correction))}
             data-testid="typed-town-pick"
           >
             {placeName(place)}
