@@ -1,23 +1,16 @@
 'use client';
 
 import { MAP_TAP_THROUGH_EVENT } from '@/app/(app)/shared/lib/constants';
-import {
-  ChevronLeft,
-  ChevronRight,
-  LocateFixed,
-  Minus,
-  Plus,
-} from 'lucide-react';
+import { LocateFixed, Minus, Plus } from 'lucide-react';
 import mapLibreGl, {
   LngLatBounds,
   Marker,
   PaddingOptions,
   Point,
-  Popup,
 } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { Protocol } from 'pmtiles';
-import { useAtomValue, useSetAtom } from 'jotai';
+import { useAtomValue } from 'jotai';
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import { cameraDuration } from './camera-duration';
@@ -29,26 +22,18 @@ import {
 import { useMapInstance } from './use-map-instance';
 import { useResultMarkers } from './use-result-markers';
 import { FIRST_FRAME_WAIT_MS } from './first-frame-wait';
-import { createPortal, flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
-import { scrollToResult } from '@/app/(app)/shared/lib/scroll-to-result';
 import { cn } from '@/app/(app)/shared/lib/utils';
 import {
   hoveredCardIdAtom,
-  closePinOpenedCardAtom,
-  openCardFromPinAtom,
   openCardIdAtom,
   openPinPlaceAtom,
-  pickedCardIdAtom,
-  pinHoveredCardIdsAtom,
-  pinPageRequestAtom,
 } from '@/app/(app)/shared/store/map-link';
-import { resultsViewAtom } from '@/app/(app)/shared/store/results';
 import { isValidCoordinate } from '@/utils/isValidCoordinate';
 
-import { pagerCardIds, pagerLabel, stepPager } from './pin-pager';
 import { useLocationBubble } from './use-location-bubble';
+import { usePinCard } from './use-pin-card';
 import { forgetCamera, keepCamera, keptCamera } from './kept-camera';
 import { MapErrorFallback } from '../map-error-fallback';
 import { MapVeil } from '../map-veil';
@@ -92,8 +77,6 @@ const createLocationMarker = (kind: LocationKind) => {
 /** Waits out the gap between two cards so the map does not bounce back and forth. */
 const CARD_EASE_MS = 700;
 const CARD_FRAME_MAX_ZOOM = 15;
-const PIN_CARD_REACH_PX = 14;
-const PIN_CARD_BRIDGE_PX = 8;
 const ATTRIBUTION_OPEN_MS = 5000;
 
 const OFF_FRAME_ZOOM = 0.05;
@@ -208,27 +191,6 @@ export function Map({
   const { t } = useTranslation('common');
   const mapContainer = useRef<HTMLDivElement>(null);
   const mapLibreMap = useRef<any>(null);
-  const pinLabelRef = useRef<maplibregl.Popup | null>(null);
-  const pinLabelInteractiveRef = useRef(false);
-  const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const hideFrameRef = useRef<number | null>(null);
-  const pointerOnPinCardRef = useRef(false);
-  const hasPinCardRef = useRef(Boolean(renderPinCard) && !pinCardOnHover);
-  const hoverCardRef = useRef(Boolean(renderPinCard) && pinCardOnHover);
-  const pinCardRef = useRef<maplibregl.Popup | null>(null);
-  const openedPinIdRef = useRef<string | null>(null);
-  const [pinCard, setPinCard] = useState<{
-    cardIds: string[];
-    index: number;
-    element: HTMLDivElement;
-    coordinates: [number, number];
-  } | null>(null);
-  const setPickedCardId = useSetAtom(pickedCardIdAtom);
-  const openCardFromPin = useSetAtom(openCardFromPinAtom);
-  const closePinOpenedCard = useSetAtom(closePinOpenedCardAtom);
-  const setPinHoveredCardIds = useSetAtom(pinHoveredCardIdsAtom);
-  const setPinPageRequest = useSetAtom(pinPageRequestAtom);
-  const setResultsView = useSetAtom(resultsViewAtom);
   const hoveredCardId = useAtomValue(hoveredCardIdAtom);
   const openCardId = useAtomValue(openCardIdAtom);
   const openPinPlace = useAtomValue(openPinPlaceAtom);
@@ -268,12 +230,6 @@ export function Map({
   useEffect(() => {
     frameKeyRef.current = frameKey;
   }, [frameKey]);
-
-  useEffect(() => {
-    hasPinCardRef.current = Boolean(renderPinCard) && !pinCardOnHover;
-    hoverCardRef.current = Boolean(renderPinCard) && pinCardOnHover;
-    if (!renderPinCard) pinCardRef.current?.remove();
-  }, [renderPinCard, pinCardOnHover]);
 
   useEffect(() => {
     if (frameReady) setBeenReady(true);
@@ -388,76 +344,6 @@ export function Map({
     });
   };
 
-  const openPinCard = (
-    cardId: string,
-    coordinates: [number, number],
-    cardIds: string[] | null = null,
-  ) => {
-    const map = mapLibreMap.current;
-    if (!map) return;
-
-    pinCardRef.current?.remove();
-    const element = document.createElement('div');
-    const popup = new Popup({
-      closeButton: false,
-      focusAfterOpen: false,
-      offset: hoverCardRef.current
-        ? PIN_CARD_REACH_PX - PIN_CARD_BRIDGE_PX
-        : PIN_CARD_REACH_PX,
-      maxWidth: 'none',
-      className: hoverCardRef.current
-        ? 'pin-card-popup pin-card-popup-hover'
-        : 'pin-card-popup pin-card-popup-result',
-      padding: controlPadding(),
-    })
-      .setLngLat(coordinates)
-      .setDOMContent(element);
-    // The card draws after the popup opens: place it again once it has a size.
-    const resized = new ResizeObserver(() => {
-      popup.setLngLat(coordinates);
-      if (hoverCardRef.current) return;
-      if (element.childElementCount > 0) {
-        panClearOfCard(coordinates, popup.getElement());
-      }
-    });
-    resized.observe(element);
-    popup.on('close', () => {
-      resized.disconnect();
-      if (pinCardRef.current === popup) pointerOnPinCardRef.current = false;
-      setPinCard((current) => (current?.element === element ? null : current));
-    });
-    popup.addTo(map);
-    pinCardRef.current = popup;
-    if (hoverCardRef.current) {
-      popup
-        .getElement()
-        .style.setProperty('--pin-card-bridge', `${PIN_CARD_BRIDGE_PX}px`);
-      popup.getElement().addEventListener('mouseenter', () => {
-        pointerOnPinCardRef.current = true;
-      });
-      popup.getElement().addEventListener('mouseleave', () => {
-        pointerOnPinCardRef.current = false;
-        hidePinLabel();
-      });
-    }
-    setPinCard({
-      cardIds: cardIds ?? [cardId],
-      index: Math.max(0, cardIds?.indexOf(cardId) ?? 0),
-      element,
-      coordinates,
-    });
-  };
-
-  const stepPinCard = (delta: 1 | -1) =>
-    setPinCard((current) =>
-      current
-        ? {
-            ...current,
-            index: stepPager(current.index, current.cardIds.length, delta),
-          }
-        : current,
-    );
-
   const recenter = () => {
     const frame = lastFrameRef.current;
     if (!frame) return;
@@ -468,9 +354,6 @@ export function Map({
     fitFrame(frame.bounds, frame.options, true);
   };
 
-  const openPinRef = useRef<
-    (point: MarkerDef, coordinates?: [number, number]) => void
-  >(() => {});
   const { map, isMapLoaded, mapError, retryMap } = useMapInstance({
     containerRef: mapContainer,
     mapRef: mapLibreMap,
@@ -483,15 +366,13 @@ export function Map({
     },
     onPinClick: (placeKey, coordinates) => {
       const point = pointsByPlaceRef.current.get(placeKey);
-      if (point) openPinRef.current(point, coordinates);
+      if (point) pins.openPin(point, coordinates);
     },
     onPinHover: (placeKey, coordinates) => {
-      if (hasPinCardRef.current) return;
       const point = placeKey
         ? pointsByPlaceRef.current.get(placeKey)
         : undefined;
-      if (point && coordinates) showPinLabel(point, coordinates);
-      else hidePinLabel();
+      pins.hoverPin(point, coordinates);
     },
   });
   useEffect(
@@ -511,10 +392,25 @@ export function Map({
   const isVeilShown =
     isAreaVeilShown || isHidden || isRefreshing || !isMapLoaded;
 
+  const pins = usePinCard({
+    map,
+    mapRef: mapLibreMap,
+    renderPinCard,
+    pinCardOnHover,
+    isV2,
+    showsList: isGated,
+    popupPadding: controlPadding,
+    onCardSized: panClearOfCard,
+    onLeave: leaveMap,
+    onPersonMove: () => {
+      movedWhileOpenRef.current = true;
+    },
+  });
+
   const locationBubble = useLocationBubble(
     mapLibreMap,
     isMapLoaded,
-    pinCardRef,
+    pins.popupRef,
     onAddLocation,
   );
 
@@ -533,23 +429,6 @@ export function Map({
     return () =>
       document.removeEventListener(MAP_TAP_THROUGH_EVENT, tapThrough);
   }, [isMapLoaded]);
-
-  useEffect(() => {
-    if (!isV2 || !map) return;
-    const closeForPerson = ({ originalEvent }: { originalEvent?: unknown }) => {
-      if (!originalEvent) return;
-      movedWhileOpenRef.current = true;
-      hidePinLabel(true);
-      pinCardRef.current?.remove();
-      closePinOpenedCard();
-    };
-    map.on('movestart', closeForPerson);
-    map.on('wheel', closeForPerson);
-    return () => {
-      map.off('movestart', closeForPerson);
-      map.off('wheel', closeForPerson);
-    };
-  }, [map, isV2]);
 
   // Declared before the markers' effect, which reads it in the same commit.
   useEffect(() => {
@@ -591,160 +470,16 @@ export function Map({
     markerElement.removeAttribute('aria-hidden');
   };
 
-  const listsNames = (point: MarkerDef) => {
-    const names = point.label?.trim().split('\n') ?? [];
-    return names.length > 1 && point.labelCardIds?.length === names.length;
-  };
-
-  const goToResult = (
-    id: string,
-    pinPlace: [number, number] | undefined,
-    showList = true,
-  ) => {
-    flushSync(() => openCardFromPin(id, pinPlace));
-    if (isGated && showList) flushSync(() => setResultsView('list'));
-    if (document.getElementById(id))
-      scrollToResult(id, setPickedCardId, isGated ? Infinity : undefined);
-    else setPinPageRequest(id);
-  };
-
-  useEffect(
-    () => () => {
-      if (hideFrameRef.current !== null)
-        cancelAnimationFrame(hideFrameRef.current);
-    },
-    [],
-  );
-
-  const hidePinLabel = (immediate = false) => {
-    if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
-    hideTimerRef.current = null;
-    if (hideFrameRef.current !== null)
-      cancelAnimationFrame(hideFrameRef.current);
-    hideFrameRef.current = null;
-    if (!immediate && hoverCardRef.current) {
-      hideFrameRef.current = requestAnimationFrame(() => {
-        hideFrameRef.current = null;
-        if (!pointerOnPinCardRef.current) hidePinLabel(true);
-      });
-      return;
-    }
-    if (!immediate && pinLabelInteractiveRef.current) {
-      hideTimerRef.current = setTimeout(() => hidePinLabel(true), 250);
-      return;
-    }
-    if (hoverCardRef.current) {
-      pointerOnPinCardRef.current = false;
-      pinCardRef.current?.remove();
-    }
-    pinLabelRef.current?.remove();
-    pinLabelRef.current = null;
-    setPinHoveredCardIds((current) => (current.length ? [] : current));
-  };
-
-  const isPinCardShownAt = ([lng, lat]: [number, number]) => {
-    const popup = pinCardRef.current;
-    if (!popup?.isOpen()) return false;
-    const shown = popup.getLngLat();
-    return shown.lng === lng && shown.lat === lat;
-  };
-
-  const showPinLabel = (point: MarkerDef, coordinates: [number, number]) => {
-    const map = mapLibreMap.current;
-    if (!map) return;
-
-    if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
-    hideTimerRef.current = null;
-    if (hideFrameRef.current !== null)
-      cancelAnimationFrame(hideFrameRef.current);
-    hideFrameRef.current = null;
-    setPinHoveredCardIds(point.memberIds ?? [point.cardId ?? point.id]);
-    if (hoverCardRef.current) {
-      if (isPinCardShownAt(coordinates)) return;
-      pinLabelRef.current?.remove();
-      const cardId = point.cardId ?? point.memberIds?.[0] ?? point.id;
-      openPinCard(cardId, coordinates, pagerCardIds(point));
-      return;
-    }
-    pinLabelRef.current?.remove();
-    const text = point.label?.trim();
-    if (!text) return;
-
-    const names = text.split('\n');
-    const interactive = listsNames(point);
-    pinLabelInteractiveRef.current = interactive;
-    const element = document.createElement('div');
-    element.className =
-      'bg-card text-card-foreground max-w-[14rem] overflow-hidden rounded-md border text-xs font-medium shadow-sm';
-    names.forEach((name, index) => {
-      const row = document.createElement(interactive ? 'button' : 'div');
-      row.className = `block w-full truncate px-2 py-1 text-left${index > 0 ? ' border-t' : ''}${interactive ? ' hover:bg-accent focus-visible:bg-accent cursor-pointer underline-offset-2 hover:underline' : ''}`;
-      row.textContent = name;
-      if (interactive) {
-        row.setAttribute('type', 'button');
-        row.addEventListener('click', () => {
-          hidePinLabel(true);
-          const id = point.labelCardIds![index];
-          if (hasPinCardRef.current) openPinCard(id, coordinates);
-          else goToResult(id, point.coordinates);
-        });
-      }
-      element.appendChild(row);
-    });
-    if (interactive) {
-      element.addEventListener('mouseenter', () => {
-        if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
-        hideTimerRef.current = null;
-      });
-      element.addEventListener('mouseleave', () => hidePinLabel());
-    }
-    pinLabelRef.current = new Popup({
-      closeButton: false,
-      closeOnClick: false,
-      focusAfterOpen: false,
-      offset: 14,
-      maxWidth: 'none',
-    })
-      .setLngLat(coordinates)
-      .setDOMContent(element)
-      .addTo(map);
-    pinLabelRef.current.getElement().style.pointerEvents = interactive
-      ? 'auto'
-      : 'none';
-  };
-
-  const openPin = (point: MarkerDef, coordinates?: [number, number]) => {
-    const cardId = point.cardId ?? point.memberIds?.[0] ?? point.id;
-    if (hasPinCardRef.current && coordinates) {
-      const isSecondTap =
-        pinCardRef.current?.isOpen() && openedPinIdRef.current === point.id;
-      pinCardRef.current?.remove();
-      openedPinIdRef.current = point.id;
-      if (!isSecondTap) openPinCard(cardId, coordinates, pagerCardIds(point));
-      return;
-    }
-    const showList = !listsNames(point);
-    if (showList) hidePinLabel(true);
-    else if (coordinates) showPinLabel(point, coordinates);
-    goToResult(cardId, point.coordinates, showList);
-  };
-
   // Only a device that frames the view reruns the fit when it arrives.
   const fittedUsersLocation = disableUserLocation ? null : usersLocation;
 
-  openPinRef.current = openPin;
   useResultMarkers(map, markers, Boolean(points), {
-    onEnter: (marker) => {
-      if (marker.coordinates && !hasPinCardRef.current)
-        showPinLabel(marker, marker.coordinates);
-    },
-    onLeave: () => {
-      if (!hasPinCardRef.current) hidePinLabel();
-    },
+    onEnter: (marker) => pins.hoverPin(marker, marker.coordinates),
+    onLeave: () => pins.hoverPin(),
     onClick: (marker, event) => {
       // The map's own click would close the card this opens.
-      if (hasPinCardRef.current) event.stopPropagation();
-      openPinRef.current(marker, marker.coordinates);
+      if (pins.opensOnTap()) event.stopPropagation();
+      pins.openPin(marker, marker.coordinates);
     },
   });
 
@@ -999,8 +734,7 @@ export function Map({
       : findLinkedPoint(points, openCardId);
     return point?.coordinates;
   }, [openCardId, openPinPlace, points]);
-  const tappedPlace = pinCardOnHover ? undefined : pinCard?.coordinates;
-  const selectedPlace = tappedPlace ?? openCardPlace;
+  const selectedPlace = pins.tappedPlace ?? openCardPlace;
   const selectedPlaceKey =
     isV2 && selectedPlace && isValidCoordinate(selectedPlace)
       ? toPlaceKey(selectedPlace)
@@ -1034,7 +768,7 @@ export function Map({
     const map: maplibregl.Map | null = mapLibreMap.current;
     if (!isV2 || !map || !isMapLoaded || (isGated && !isFramed)) return;
     if (openCardId && isValidCoordinate(openCardPlace)) {
-      if (hasPinCardRef.current && pinCardRef.current?.isOpen()) return;
+      if (pins.isTapCardOpen()) return;
       if (shownCardIdRef.current === openCardId) return;
       shownCardIdRef.current = openCardId;
       restoringOriginRef.current = null;
@@ -1309,46 +1043,7 @@ export function Map({
             )}
           </div>
           {locationBubble}
-          {pinCard &&
-            renderPinCard &&
-            createPortal(
-              <>
-                {pinCard.cardIds.length > 1 && (
-                  <div
-                    data-testid="pin-pager"
-                    className="bg-card text-card-foreground mb-1 flex w-[min(14rem,55vw)] items-center justify-between rounded-md border px-1 text-xs font-medium shadow-md"
-                  >
-                    <button
-                      type="button"
-                      data-testid="pin-pager-prev"
-                      aria-label={t('map.previousService', {
-                        defaultValue: 'Previous service at this address',
-                      })}
-                      className="flex size-11 items-center justify-center"
-                      onClick={() => stepPinCard(-1)}
-                    >
-                      <ChevronLeft aria-hidden className="size-4" />
-                    </button>
-                    <span data-testid="pin-pager-label" className="text-center">
-                      {pagerLabel(pinCard.index, pinCard.cardIds.length)}
-                    </span>
-                    <button
-                      type="button"
-                      data-testid="pin-pager-next"
-                      aria-label={t('map.nextService', {
-                        defaultValue: 'Next service at this address',
-                      })}
-                      className="flex size-11 items-center justify-center"
-                      onClick={() => stepPinCard(1)}
-                    >
-                      <ChevronRight aria-hidden className="size-4" />
-                    </button>
-                  </div>
-                )}
-                {renderPinCard(pinCard.cardIds[pinCard.index], leaveMap)}
-              </>,
-              pinCard.element,
-            )}
+          {pins.card}
         </>
       )}
     </div>
