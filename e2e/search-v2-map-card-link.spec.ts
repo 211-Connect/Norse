@@ -259,3 +259,26 @@ test.describe('v2 results: map pin and result card', () => {
     }
   });
 });
+
+const MAP_STYLE_URL = '**/styles/default.json*';
+
+test.describe('v2 results: map after a retry', () => {
+  test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
+
+  test('a click on a pin still picks its card', async ({ page }) => {
+    await page.route(MAP_STYLE_URL, (route) => route.abort());
+    await page.goto(searchUrl());
+    const retry = page.getByTestId('map-retry').filter({ visible: true });
+    await expect(retry).toBeVisible({ timeout: ASYNC_UI_TIMEOUT_MS });
+
+    await page.unroute(MAP_STYLE_URL);
+    await retry.click();
+    await waitForSearchResultsSettled(page);
+    await waitForMapPinsLoaded(page);
+    await clickPin(page, await pinOnScreen(page, pins(page), 6));
+
+    await expect(page.locator('[data-map-link="picked"]')).toHaveCount(1, {
+      timeout: ASYNC_UI_TIMEOUT_MS,
+    });
+  });
+});
