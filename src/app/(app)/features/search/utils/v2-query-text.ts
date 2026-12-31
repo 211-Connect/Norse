@@ -9,6 +9,9 @@ export const appQueryLabel = (params: Params): string | null => {
 export const v2QueryText = (params: Params): string =>
   (appQueryLabel(params) ?? params.get('query') ?? '').trim();
 
+export const isSearchOf = (params: Params, query: string): boolean =>
+  [params.get('query')?.trim(), v2QueryText(params)].includes(query);
+
 export function withAppLabel<
   T extends { query?: unknown; queryType?: string; queryLabel?: string },
 >(search: T, v2: boolean): T {

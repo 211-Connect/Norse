@@ -31,6 +31,7 @@ function UseMyLocationOnMap() {
     if (coordinatesAtTap.current === searchCoordinates.join(',')) return;
     coordinatesAtTap.current = null;
     navigate({
+      placeOnly: true,
       locationPayload: locationPayload(),
     });
   }, [locationPayload, navigate, searchCoordinates]);

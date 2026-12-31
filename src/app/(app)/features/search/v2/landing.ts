@@ -8,7 +8,7 @@ import {
   UNSTATED,
 } from '../intent';
 import { newSearchChanges } from './search-params-table';
-import type { V2Changes } from './v2-contract';
+import { nextV2Params, type V2Changes } from './v2-contract';
 import { taxonomyLinkCode } from './v2-request';
 
 export const LANDING_PATH = '/find';
@@ -95,6 +95,17 @@ export function locationChanges(
     region: region || null,
     ...(region ? { distance: null } : {}),
   };
+}
+
+export function withNewPlace(
+  current: Pick<URLSearchParams, 'get' | 'toString'>,
+  newSearchUrl: string,
+): string {
+  const written = new URLSearchParams(newSearchUrl.split('?')[1]);
+  const place = Object.fromEntries(
+    Object.keys(CLEAR_LOCATION_CHANGES).map((key) => [key, written.get(key)]),
+  );
+  return nextV2Params(current, place).toString();
 }
 
 export function toLandingUrl(resultsUrl: string): string {
