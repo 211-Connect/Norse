@@ -22,7 +22,7 @@ function searchUrl(query: string): string {
   return url.href;
 }
 
-async function typeBeforeReady(page: Page) {
+async function openBeforeReady(page: Page) {
   let release = () => {};
   const gate = new Promise<void>((resolve) => (release = resolve));
   await page.route('**/_next/static/**/*.js', async (route) => {
@@ -32,8 +32,13 @@ async function typeBeforeReady(page: Page) {
   await page.goto(searchUrl('food'), { waitUntil: 'commit' });
   const box = page.getByTestId('search-inline-input');
   await box.selectText();
-  await page.keyboard.type(TYPED);
   return { box, release };
+}
+
+async function typeBeforeReady(page: Page) {
+  const opened = await openBeforeReady(page);
+  await page.keyboard.type(TYPED);
+  return opened;
 }
 
 const ready = (page: Page) =>
@@ -87,6 +92,17 @@ for (const viewport of [
       await page.waitForTimeout(KEYBOARD_UI_STABILITY_MS);
       await expect(box).toHaveValue(TYPED);
       expect(new URL(page.url()).searchParams.get('query')).toBe('food');
+    });
+
+    test('a box cleared before the page is ready stays empty', async ({
+      page,
+    }) => {
+      const { box, release } = await openBeforeReady(page);
+      await page.keyboard.press('Backspace');
+      release();
+      await ready(page);
+      await page.waitForTimeout(KEYBOARD_UI_STABILITY_MS);
+      await expect(box).toHaveValue('');
     });
   });
 }
