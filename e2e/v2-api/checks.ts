@@ -685,7 +685,10 @@ const typedCountyCheck = queried(
   (site) => site.typedCounties,
   async (baseUrl, { query, regionId }) => {
     const body = await search(baseUrl, { query });
-    expect(typedPlaceUsed(body)?.id, `area set from "${query}"`).toBe(regionId);
+    expect(
+      typedPlaceUsed(body)?.id,
+      `area set from the typed county "${query}"`,
+    ).toBe(regionId);
     const { inPlace, existing } = await foodServicesIn(baseUrl, regionId);
     expect(
       existing.size,
@@ -714,12 +717,13 @@ const typedAddressCheck = queried(
       milesBetween(coords, [used!.lng!, used!.lat!]),
       `miles between the point used and the real address of "${query}"`,
     ).toBeLessThan(ADDRESS_MILES);
-    const far = body.results
-      .filter((hit) => pointOf(hit))
-      .filter((hit) => milesFrom(coords)(hit) > RADIUS_MILES + ADDRESS_MILES);
-    expect(ids(far), `results too far from the address in "${query}"`).toEqual(
-      [],
-    );
+    const near = body.results
+      .slice(0, TOWN_HITS)
+      .filter((hit) => milesFrom(coords)(hit) <= RADIUS_MILES);
+    expect(
+      near.length,
+      `results near the address in the top ${TOWN_HITS} for "${query}"`,
+    ).toBeGreaterThanOrEqual(TOWN_WANTED);
   },
 );
 

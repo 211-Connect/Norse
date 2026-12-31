@@ -1,6 +1,7 @@
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
+import { v2ApiSitesOn } from '../fixtures/tenants';
 import { milesFrom, siteFetch, TOLERANCE_MILES, type V2Body } from './checks';
 import type { LonLat } from './geo';
 
@@ -150,6 +151,31 @@ const areaSet =
       body.location = { typed: [typedPlace(id, true)], selected: [] };
     });
 
+const typedAddressOf = (url: URL) =>
+  v2ApiSitesOn('dev')
+    .flatMap((site) => site.typedAddresses)
+    .find(({ query }) => query === param(url, 'query'));
+
+const addressSet: Break['apply'] = (reply, url) =>
+  edit(reply, (body) => {
+    const { town, coords } = typedAddressOf(url)!;
+    const [lng, lat] = coords;
+    const place = { ...typedPlace(town, true), type: 'address', lat, lng };
+    body.location = { typed: [place], selected: [] };
+    for (const hit of body.results) Object.assign(hit, { lat, lng });
+  });
+
+const noPlaceSet: Break['apply'] = (reply) =>
+  edit(reply, (body) => {
+    body.location = { typed: [], selected: [] };
+  });
+
+const addressInServiceWords: Break['apply'] = (reply) =>
+  edit(reply, (body) => {
+    const place = { ...typedPlace('4th Street', false), type: 'address' };
+    body.location = { typed: [place], selected: [] };
+  });
+
 const clarificationDown: Break['apply'] = (reply) =>
   edit(reply, (body) => {
     delete body.rules_version;
@@ -177,8 +203,11 @@ const otherOrganization = (hits: Hits) => {
   for (const hit of hits) hit.organization_name = 'Other org';
 };
 
-const COUNTY_STREET =
-  'a county or street address typed in the search bar sets that place';
+const COUNTY = 'a county typed in the search bar sets that county';
+const ADDRESS =
+  'a street address typed in the search bar is searched as a point';
+const SERVICE_TEXT =
+  'service words with a number or a street word set no address';
 const SOFT_CRISIS =
   'a soft crisis text asks one emergency question beside the results';
 const CRISIS_BLOCKS =
@@ -255,14 +284,14 @@ export const BREAKS: Break[] = [
   },
   {
     name: 'wrong place from a typed county',
-    check: COUNTY_STREET,
-    assertion: 'area set from the typed address',
+    check: COUNTY,
+    assertion: 'area set from the typed county',
     given: both(areaSet('county:53047'), when(isSearch, positionIds)),
     apply: both(areaSet('county:00000'), when(isSearch, positionIds)),
   },
   {
-    name: 'typed address gives results outside the place',
-    check: COUNTY_STREET,
+    name: 'typed county gives results outside the place',
+    check: COUNTY,
     assertion: 'results inside the typed place',
     given: both(areaSet('county:53047'), when(isSearch, positionIds)),
     apply: both(
@@ -272,6 +301,27 @@ export const BREAKS: Break[] = [
         movedFarAway,
       ),
     ),
+  },
+  {
+    name: 'typed address searched as a town',
+    check: ADDRESS,
+    assertion: 'the address is the place of',
+    given: addressSet,
+    apply: areaSet('place:5363000'),
+  },
+  {
+    name: 'typed address gives results far away',
+    check: ADDRESS,
+    assertion: 'results near the address',
+    given: addressSet,
+    apply: both(addressSet, (reply) => editHits(reply, movedFarAway)),
+  },
+  {
+    name: 'address found in service words',
+    check: SERVICE_TEXT,
+    assertion: 'addresses found in',
+    given: noPlaceSet,
+    apply: addressInServiceWords,
   },
   {
     name: 'soft crisis becomes a popup',
