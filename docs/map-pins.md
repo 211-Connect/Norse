@@ -60,7 +60,7 @@ MapContainer
   ([caching.md](caching.md#which-searches-are-written-to-redis)).
   A v2 search uses the same cache (`cachePins`), only for a request that
   names nothing (`isWholeDirectoryCall`). Its key is the Norse-API URL, so a
-  changed tenant setting makes a new entry. An answer that Norse-API marks
+  tenant setting that Norse sends in it (the grouping) makes a new entry. An answer that Norse-API marks
   `no-store` is not saved.
   Values over 8 KB are gzipped. The browser and React Query keep pins up to
   an hour, so after a data import the map can lag the list by that long. An import can also give a

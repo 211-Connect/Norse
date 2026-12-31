@@ -412,7 +412,9 @@ const unsaved: [string, () => Promise<Response>][] = [
     'an answer the API marks no-store',
     async () =>
       Response.json(goodBody, {
-        headers: { 'Cache-Control': 'no-store, private' },
+        headers: {
+          'Cache-Control': 'no-store, no-cache, must-revalidate, private',
+        },
       }),
   ],
 ];
