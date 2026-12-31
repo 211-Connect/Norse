@@ -19,7 +19,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { Protocol } from 'pmtiles';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { createLogger } from '@/lib/logger';
-import { useContext, useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import { cameraDuration } from './camera-duration';
 import {
@@ -122,6 +122,13 @@ const findLinkedPoint = (points: MarkerDef[], cardId: string) =>
   points.find((point) => (point.cardId ?? point.id) === cardId) ??
   points.find((point) => point.memberIds?.includes(cardId)) ??
   points.find((point) => point.id === cardId);
+
+const findPointAt = (points: MarkerDef[], place: [number, number]) =>
+  points.find(
+    ({ coordinates }) =>
+      isValidCoordinate(coordinates) &&
+      toPlaceKey(coordinates!) === toPlaceKey(place),
+  );
 
 const getCoreBounds = (coordinates: [number, number][], central: boolean) => {
   const extent = central
@@ -996,11 +1003,13 @@ export function Map({
     };
   }, [hoveredCardId, points, isMapLoaded, isFramed]);
 
-  const openCardPlace =
-    openPinPlace ??
-    (openCardId
-      ? findLinkedPoint(points ?? [], openCardId)?.coordinates
-      : undefined);
+  const openCardPlace = useMemo(() => {
+    if (!openCardId || !points) return undefined;
+    const point = openPinPlace
+      ? findPointAt(points, openPinPlace)
+      : findLinkedPoint(points, openCardId);
+    return point?.coordinates;
+  }, [openCardId, openPinPlace, points]);
   const tappedPlace = pinCardOnHover ? undefined : pinCard?.coordinates;
   const selectedPlace = tappedPlace ?? openCardPlace;
   const selectedPlaceKey =
