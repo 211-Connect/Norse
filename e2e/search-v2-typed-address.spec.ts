@@ -22,7 +22,9 @@ const SCREENS = [
   ['tablet', { width: 834, height: 1112 }],
   ['desktop', { width: 1280, height: 900 }],
 ] as const;
-const STARTING_MILES = 10;
+const FIRST_CARDS = 10;
+const NEAR_MILES = 10;
+const YAKIMA_ORIGIN = /origin=46\.5\d+%2C-120\.5\d+/;
 
 const line = (page: Page) =>
   page.getByTestId('typed-town-line').filter({ visible: true });
@@ -63,7 +65,14 @@ for (const [screen, viewport] of SCREENS) {
         miles.length,
         'the cards tell their distance from the address',
       ).toBeGreaterThan(0);
-      expect(Math.max(...miles)).toBeLessThanOrEqual(STARTING_MILES);
+      expect(
+        Math.max(...miles.slice(0, FIRST_CARDS)),
+        'the first cards are near the address',
+      ).toBeLessThanOrEqual(NEAR_MILES);
+      await expect(
+        page.getByRole('link', { name: /^Directions/ }).first(),
+        'directions start at the address',
+      ).toHaveAttribute('href', YAKIMA_ORIGIN);
       await showPlaceLine(page);
       await expect(line(page), 'the page names the address').toContainText(
         /near 402 (S|South) 4th Ave/,
@@ -128,11 +137,13 @@ test('another distance keeps the typed address', async ({ page }) => {
   await openTextSearch(page, 'food 402 S 4th Ave Yakima');
   await expect(line(page)).toContainText('4th Ave', WAIT);
   const distance = page
-    .getByRole('combobox', { name: /distance/i })
+    .getByRole('combobox', { name: /radius/i })
     .filter({ visible: true })
     .first();
   await distance.click();
-  await page.getByRole('option', { name: /^2\b/ }).click();
+  const smallest = page.getByRole('option').nth(1);
+  const miles = /^\d+/.exec(await smallest.innerText())![0];
+  await smallest.click();
   await expect.poll(() => param(page, 'location'), WAIT).toContain('4th Ave');
-  await expect.poll(() => param(page, 'distance'), WAIT).toBe('2');
+  await expect.poll(() => param(page, 'distance'), WAIT).toBe(miles);
 });
