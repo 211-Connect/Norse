@@ -12,7 +12,7 @@ export const QUICK_EXIT_CLASSNAME =
   'border-red-700 bg-red-700 text-white hover:bg-red-800 hover:text-white';
 
 export const HIDDEN_UNDER_A_PANEL =
-  'md:[html:not([data-search-stuck])_body[data-scroll-locked]_&]:invisible';
+  'md:max-xl:[html:not([data-search-stuck])_body[data-scroll-locked]_&]:invisible';
 export const HIDDEN_WHILE_HEADER_LEAVES =
   'lg:max-xl:[html[data-header-leaving]_&]:invisible';
 

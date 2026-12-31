@@ -21,8 +21,8 @@ export function QuickExitButton() {
         'pointer-events-auto fixed bottom-[max(0.5rem,env(safe-area-inset-bottom))] left-4 z-[60] flex h-11 min-h-11 items-center gap-1 rounded-lg px-4 text-sm font-semibold shadow-lg max-md:shadow-none md:bottom-[max(1rem,env(safe-area-inset-bottom))] print:hidden',
         QUICK_EXIT_CLASSNAME,
         inHeaderOnTablet
-          ? 'md:hidden md:[html[data-phone-map]_&]:flex md:max-lg:[html[data-search-stuck]_&]:flex md:max-lg:bottom-[max(0.5rem,env(safe-area-inset-bottom))] md:[body[data-scroll-locked]_&]:flex md:[html:not([data-search-stuck])_body[data-scroll-locked]_&]:top-4 md:[html:not([data-search-stuck])_body[data-scroll-locked]_&]:right-20 md:[html:not([data-search-stuck])_body[data-scroll-locked]_&]:bottom-auto md:[html:not([data-search-stuck])_body[data-scroll-locked]_&]:left-auto'
-          : 'xl:[body:not([data-scroll-locked])_&]:hidden',
+          ? 'md:hidden md:[html[data-phone-map]_&]:flex md:max-lg:[html[data-search-stuck]_&]:flex md:max-lg:bottom-[max(0.5rem,env(safe-area-inset-bottom))] md:max-xl:[body[data-scroll-locked]_&]:flex md:max-xl:[html:not([data-search-stuck])_body[data-scroll-locked]_&]:top-4 md:max-xl:[html:not([data-search-stuck])_body[data-scroll-locked]_&]:right-20 md:max-xl:[html:not([data-search-stuck])_body[data-scroll-locked]_&]:bottom-auto md:max-xl:[html:not([data-search-stuck])_body[data-scroll-locked]_&]:left-auto'
+          : 'xl:hidden',
         guideOpen &&
           'max-sm:top-2 max-sm:right-2 max-sm:bottom-auto max-sm:left-auto max-sm:min-w-11 max-sm:justify-center',
       )}
