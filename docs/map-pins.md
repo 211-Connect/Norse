@@ -67,8 +67,9 @@ MapContainer
   page: the map then draws its circles from the page alone. `coords` are rounded to two decimals (about 1 km) so neighbours share
   one too. They cannot be dropped: they filter by service area even at
   `distance=0`.
-- **No timeout.** Pins never hold up the page, so there is no wait to cut
-  short. Until they arrive, and if they fail (after one retry), the map shows
+- **No short timeout.** Pins never hold up the page, so there is no wait to
+  cut short. The v2 route gives Norse-API 20 s, only to end a hung call: the
+  whole directory can take more than the 6 s a list search gets. Until they arrive, and if they fail (after one retry), the map shows
   the current page's results as circles, with the legend. A new search drops the
   previous search's pins straight away rather than colouring them for the new
   list.

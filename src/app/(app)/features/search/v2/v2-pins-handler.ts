@@ -5,9 +5,10 @@ import type { GroupingSource } from './v2-grouping';
 
 import { resolveV2HostTenant, type V2HostConfig } from './v2-host-tenant';
 import { buildPinsUrl, isPinsBody, toSearchPins } from './v2-pins';
-import { buildV2Headers, V2_ROUTE_TIMEOUT_MS } from './v2-request';
+import { buildV2Headers } from './v2-request';
 
 const BROWSER_CACHE_SECONDS = 60 * 60;
+const PINS_TIMEOUT_MS = 20_000;
 
 export type V2PinsLog = {
   warn: (
@@ -45,7 +46,7 @@ export async function fetchV2Pins(
       {
         headers: buildV2Headers(await deps.getApiKey(tenant.tenantId)),
         cache: 'no-store',
-        signal: AbortSignal.timeout(deps.timeoutMs ?? V2_ROUTE_TIMEOUT_MS),
+        signal: AbortSignal.timeout(deps.timeoutMs ?? PINS_TIMEOUT_MS),
       },
     );
   } catch (error) {
