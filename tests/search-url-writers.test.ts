@@ -104,6 +104,10 @@ const ALLOWED_EDITS: Record<string, { count: number; why: string }> = {
     count: 2,
     why: 'v2 guide: writes its answers into the current URL, and opens results through resultsUrlFor (the serializer); two hooks each take the router',
   },
+  'app/(app)/features/search/v2/use-result-lists.ts': {
+    count: 1,
+    why: 'All opens below the Best rows: the v2 guide URL (nextV2Params) with the open page kept, once its pages are loaded',
+  },
   'app/(app)/features/search/hooks/useOnSearchSubmit.ts': {
     count: 2,
     why: 'a typeahead topic of type link opens its CMS href verbatim (BUILDERS 3)',
