@@ -157,6 +157,7 @@ export function SearchPageShellV2({
                 )
           }
           data-testid="search-toolbar-row"
+          data-held-with-search
           data-sticky-top
           data-sticky-search={compact || undefined}
           data-compact={compact || undefined}
