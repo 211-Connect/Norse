@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import {
   SEARCH_AREA_COLOR,
   SEARCH_AREA_FILL_OPACITY,
-  searchRadiusColor,
+  SEARCH_RADIUS_COLOR,
   SEARCH_REACH_COLOR,
 } from '@/app/(app)/shared/components/map/map-shared';
 import { cn } from '@/app/(app)/shared/lib/utils';
@@ -199,7 +199,7 @@ export function MapLegend({
         {searchRadiusMiles ? (
           <li className={ROW} data-testid="map-legend-radius">
             <LegendSymbol>
-              <LegendRadius color={searchRadiusColor(v2)} />
+              <LegendRadius color={SEARCH_RADIUS_COLOR} />
             </LegendSymbol>
             {t('map_legend_radius', {
               miles: searchRadiusMiles,
