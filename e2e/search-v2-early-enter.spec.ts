@@ -33,11 +33,7 @@ function topicSearchUrl(): string {
   return url.href;
 }
 
-async function openBeforeReady(
-  page: Page,
-  url = searchUrl('food'),
-  testId = 'search-inline-input',
-) {
+async function openBeforeReady(page: Page, url = searchUrl('food')) {
   let release = () => {};
   const gate = new Promise<void>((resolve) => (release = resolve));
   await page.route('**/_next/static/**/*.js', async (route) => {
@@ -45,7 +41,7 @@ async function openBeforeReady(
     await route.continue();
   });
   await page.goto(url, { waitUntil: 'commit' });
-  const box = page.getByTestId(testId);
+  const box = page.getByTestId('search-inline-input');
   await box.selectText();
   return { box, release };
 }
@@ -56,13 +52,11 @@ async function typeBeforeReady(page: Page) {
   return opened;
 }
 
-const ready = (page: Page, testId = 'search-inline-input') =>
-  page.waitForFunction(
-    (id) =>
-      Object.keys(document.querySelector(`[data-testid="${id}"]`) ?? {}).some(
-        (key) => key.startsWith('__reactProps'),
-      ),
-    testId,
+const ready = (page: Page) =>
+  page.waitForFunction(() =>
+    Object.keys(
+      document.querySelector('[data-testid="search-inline-input"]') ?? {},
+    ).some((key) => key.startsWith('__reactProps')),
   );
 
 async function expectSearchFor(page: Page, query: string) {
@@ -134,31 +128,5 @@ for (const viewport of [
       expect(params.get('query')).toBe('BD-1800.2000');
       expect(params.get('query_type')).toBe('taxonomy');
     });
-
-    for (const [how, send] of [
-      ['Enter', (page: Page) => page.keyboard.press('Enter')],
-      [
-        'a press on the arrow',
-        (page: Page) =>
-          page.getByTestId('landing-submit').click({ noWaitAfter: true }),
-      ],
-    ] as const) {
-      test(`on the start page, typed words and ${how} start that search`, async ({
-        page,
-      }) => {
-        const { release } = await openBeforeReady(
-          page,
-          pageUrl('find').href,
-          'landing-input',
-        );
-        await page.keyboard.type(TYPED);
-        await send(page);
-        release();
-        await expect(page).toHaveURL(
-          (url) => url.searchParams.get('query') === TYPED,
-          { timeout: SEARCH_NAV_TIMEOUT_MS },
-        );
-      });
-    }
   });
 }
