@@ -316,7 +316,21 @@
       "include_search_location_label": "Uwzględnij bieżącą lokalizację wyszukiwania w tym zapytaniu",
       "preview_label": "Tak zostanie zapisane",
       "location_conflict_warning": "Ta lokalizacja różni się od domyślnej lokalizacji katalogu i ją zastąpi",
-      "add_to_section_description": "To wyszukiwanie zostanie dodane do sekcji „{{section}}” w „{{directory}}”."
+      "add_to_section_description": "To wyszukiwanie zostanie dodane do sekcji „{{section}}” w „{{directory}}”.",
+      "params": {
+        "query": "Wyszukiwane słowa",
+        "query_type": "Typ wyszukiwania",
+        "taxonomy": "Kody kategorii",
+        "organization_id": "Organizacja",
+        "age": "Wiek",
+        "filters": "Filtry",
+        "coords": "Współrzędne",
+        "region": "Obszar",
+        "distance": "Odległość (mile)",
+        "location": "Lokalizacja",
+        "town": "Dopasowanie miejscowości",
+        "topic": "Temat"
+      }
     },
     "save_list": {
       "open": "Zapisz listę w katalogu do druku",

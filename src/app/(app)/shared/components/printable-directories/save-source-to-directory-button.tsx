@@ -4,6 +4,7 @@ import { BookPlus, LoaderCircle, TriangleAlert } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { SavedSearchSummary } from './saved-search-summary';
 import { toast } from 'sonner';
 
 import {
@@ -52,7 +53,6 @@ import {
 } from '@/lib/api/generated/data-contracts';
 
 import {
-  formatQueryParamValue,
   getLocationConflict,
   getPrintableDirectoryLocalizedText,
   LOCATION_QUERY_PARAM_KEYS,
@@ -173,11 +173,6 @@ export function SaveSourceToDirectoryButton({
       effectiveQueryParams,
     );
   }, [includeSearchLocation, effectiveQueryParams, selectedDirectory]);
-
-  const queryPreviewEntries = useMemo(
-    () => (effectiveQueryParams ? Object.entries(effectiveQueryParams) : []),
-    [effectiveQueryParams],
-  );
 
   const kindTranslationNamespace =
     kind === 'query'
@@ -621,49 +616,36 @@ export function SaveSourceToDirectoryButton({
                         ns: 'common',
                       })}
                     </Typography>
-                    <div className="space-y-1">
-                      {queryPreviewEntries.length > 0 ? (
-                        queryPreviewEntries.map(([key, value]) => (
-                          <p key={key} className="break-all text-sm">
-                            <span className="font-medium">{key}</span>
-                            {LOCATION_QUERY_PARAM_KEYS.has(key) &&
-                            locationConflict ? (
-                              <TooltipProvider delayDuration={150}>
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    <span className="ml-1 inline-flex align-text-bottom">
-                                      <TriangleAlert
-                                        className="size-4 text-amber-500"
-                                        aria-label={t(
-                                          'printable_directories.save_source.location_conflict_warning',
-                                          { ns: 'common' },
-                                        )}
-                                      />
-                                    </span>
-                                  </TooltipTrigger>
-                                  <TooltipContent>
-                                    {t(
+                    <SavedSearchSummary
+                      params={effectiveQueryParams ?? {}}
+                      title={sourcePayload.query.title}
+                      mark={(key) =>
+                        LOCATION_QUERY_PARAM_KEYS.has(key) &&
+                        locationConflict ? (
+                          <TooltipProvider delayDuration={150}>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <span className="ml-1 inline-flex align-text-bottom">
+                                  <TriangleAlert
+                                    className="size-4 text-amber-500"
+                                    aria-label={t(
                                       'printable_directories.save_source.location_conflict_warning',
                                       { ns: 'common' },
                                     )}
-                                  </TooltipContent>
-                                </Tooltip>
-                              </TooltipProvider>
-                            ) : null}
-                            {': '}
-                            {formatQueryParamValue(value)}
-                          </p>
-                        ))
-                      ) : (
-                        <Typography
-                          variant="paragraph"
-                          size="sm"
-                          textColor="secondary"
-                        >
-                          -
-                        </Typography>
-                      )}
-                    </div>
+                                  />
+                                </span>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                {t(
+                                  'printable_directories.save_source.location_conflict_warning',
+                                  { ns: 'common' },
+                                )}
+                              </TooltipContent>
+                            </Tooltip>
+                          </TooltipProvider>
+                        ) : null
+                      }
+                    />
                   </div>
                 </div>
               ) : null}

@@ -310,7 +310,21 @@
       "include_search_location_label": "Gaaffii kana keessatti bakka barbaacha ammaa dabali",
       "preview_label": "Akkasitti ni fayya",
       "location_conflict_warning": "Bakki kun bakka durtii galmee irraa adda waan ta'eef ni irra darba",
-      "add_to_section_description": "Barbaacha kun kutaa “{{section}}” “{{directory}}” irratti dabalama."
+      "add_to_section_description": "Barbaacha kun kutaa “{{section}}” “{{directory}}” irratti dabalama.",
+      "params": {
+        "query": "Jechoota barbaachaa",
+        "query_type": "Gosa barbaachaa",
+        "taxonomy": "Koodii ramaddii",
+        "organization_id": "Dhaabbata",
+        "age": "Umurii",
+        "filters": "Calaltuu",
+        "coords": "Koordineetii",
+        "region": "Naannoo",
+        "distance": "Fageenya (maayilii)",
+        "location": "Bakka",
+        "town": "Walsimsiisa magaalaa",
+        "topic": "Mata duree"
+      }
     },
     "save_list": {
       "open": "Tarree gara galmee maxxanfamuu danda'utti saagi",

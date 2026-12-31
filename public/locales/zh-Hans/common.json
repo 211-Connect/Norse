@@ -310,7 +310,21 @@
       "include_search_location_label": "在此查询中包含当前搜索位置",
       "preview_label": "这样就能保存它了。",
       "location_conflict_warning": "此位置与目录的默认位置不同，将会覆盖默认位置。",
-      "add_to_section_description": "此搜索将添加到“{{section}}”的“{{directory}}”部分。"
+      "add_to_section_description": "此搜索将添加到“{{section}}”的“{{directory}}”部分。",
+      "params": {
+        "query": "搜索词",
+        "query_type": "搜索类型",
+        "taxonomy": "类别代码",
+        "organization_id": "机构",
+        "age": "年龄",
+        "filters": "筛选条件",
+        "coords": "坐标",
+        "region": "区域",
+        "distance": "距离（英里）",
+        "location": "位置",
+        "town": "城镇匹配",
+        "topic": "主题"
+      }
     },
     "save_list": {
       "open": "将列表保存到可打印目录",
