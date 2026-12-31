@@ -238,7 +238,13 @@ const SHORT_PAGE = 5;
 const askForFirstPageFromBrowser = (page: Page) =>
   page.setExtraHTTPHeaders({ 'next-url': `/${LOCALE}` });
 
-async function serveShortFirstPage(page: Page) {
+const savedBeforePublish = (pins: (Pin & { group_key?: string })[]) =>
+  pins.map(({ group_key: _dropped, ...pin }) => ({
+    ...pin,
+    id: `saved-${pin.id}`,
+  }));
+
+async function serveShortFirstPage(page: Page, { savedPins = false } = {}) {
   await askForFirstPageFromBrowser(page);
   const served = {
     hitIds: [] as string[],
@@ -259,6 +265,7 @@ async function serveShortFirstPage(page: Page) {
     served.limit = Number(url.searchParams.get('limit'));
     served.pins = body.pins;
     served.hitIds = listedIds(body);
+    if (savedPins && body.pins) body.pins = savedBeforePublish(body.pins);
     if (!isLater) {
       cutList(body, SHORT_PAGE, served.limit + served.hitIds.length);
     }
@@ -449,6 +456,29 @@ test.describe('a pin click past a short first page at 1280px', () => {
       timeout: UI_SHELL_TIMEOUT_MS,
     });
     await expect(pinCard(page)).toHaveCount(0);
+  });
+
+  // A person who clicks a pin wants its card, also when the map was saved before
+  // the last data update. The update gives every result a new id, so the click
+  // on such a pin did nothing.
+  test('finds the card of a pin that was saved before a data update', async ({
+    page,
+  }) => {
+    const served = await serveShortFirstPage(page, { savedPins: true });
+    await openResults(page);
+    const loaded = await cardIds(page);
+    const target = await placeOfTarget(
+      page,
+      served.hitIds.filter((id) => !loaded.includes(id)),
+      served.pins,
+    );
+    served.releaseLaterPages();
+
+    await page.mouse.click(target.x, target.y);
+
+    await expect(picked(page)).toHaveAttribute('id', target.id, {
+      timeout: UI_SHELL_TIMEOUT_MS,
+    });
   });
 
   test('stays on the results when a later page fails to load', async ({

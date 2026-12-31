@@ -39,6 +39,10 @@ export function pinsCallString(
   return new URLSearchParams(picked).toString();
 }
 
+export const isWholeDirectoryCall = (
+  incoming: Pick<URLSearchParams, 'entries'>,
+): boolean => pinsCallString(incoming) === '';
+
 function dropInvalid(params: URLSearchParams) {
   for (const key of V2_FORWARD) {
     const raw = params.get(key);

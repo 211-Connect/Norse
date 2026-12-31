@@ -23,6 +23,7 @@ import {
 } from '../src/app/(app)/features/search/v2/need-tab-state';
 import { V2SeedProvider } from '../src/app/(app)/features/search/v2/use-v2-search';
 import { v2CallString } from '../src/app/(app)/features/search/v2/v2-seed';
+import { cachePins } from '../src/app/(app)/shared/services/search-pins-service';
 import { appConfigContext } from '../src/app/(app)/shared/context/app-config-context';
 
 const V1_PINS_QUERY = 'query=food&query_type=text&locale=en';
@@ -220,6 +221,7 @@ test('one map load on v2 calls /v2/search/pins once and v1 pins zero times', asy
         v1Calls += 1;
         return [];
       },
+      cachePins,
       parseQuery: (text) => Object.fromEntries(new URLSearchParams(text)),
     },
   );
