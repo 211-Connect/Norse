@@ -6,7 +6,8 @@ import type { ArcjetRequestLike } from './types';
  * cookie. See docs/bot-protection.md ("What Arcjet receives").
  *
  * The proxy (`src/proxy.ts`) records what the client sent in `x-norse-*`
- * request headers, always overwriting them so a client cannot forge them.
+ * request headers, always overwriting them. It does not run on `/api`, so
+ * those headers are not read there.
  * A server component reads the request as rewritten by the proxy, which also
  * carries our response headers (`set-cookie`, `x-middleware-set-cookie`,
  * `x-frame-options`, ...), so the client-header list is what tells them
@@ -188,10 +189,12 @@ export function buildArcjetRequest({
   hasSessionCookie,
 }: BuildArcjetRequestInput): BuiltArcjetRequest {
   const pathOnly = stripQuery(path);
+  const proxyRecord = (name: string) =>
+    runsThroughProxy(pathOnly) ? headers.get(name) : null;
   const method = (
-    headers.get(NORSE_REQ_METHOD_HEADER) || defaultMethod
+    proxyRecord(NORSE_REQ_METHOD_HEADER) || defaultMethod
   ).toUpperCase();
-  const proxyNames = parseNameList(headers.get(NORSE_CLIENT_HEADERS_HEADER));
+  const proxyNames = parseNameList(proxyRecord(NORSE_CLIENT_HEADERS_HEADER));
   const allowed = proxyNames ? new Set(proxyNames) : undefined;
 
   const out = new Headers();
@@ -202,14 +205,14 @@ export function buildArcjetRequest({
     out.set(name, value);
   });
 
-  const returningRaw = headers.get(NORSE_CLIENT_RETURNING_HEADER);
+  const returningRaw = proxyRecord(NORSE_CLIENT_RETURNING_HEADER);
   const clientReturning =
     returningRaw === '1'
       ? true
       : returningRaw === '0'
         ? false
         : hasSessionCookie;
-  const queryKeys = parseNameList(headers.get(NORSE_QUERY_KEYS_HEADER)) ?? [];
+  const queryKeys = parseNameList(proxyRecord(NORSE_QUERY_KEYS_HEADER)) ?? [];
 
   const cookies: Partial<Record<string, string>> = {};
   if (ajSignals) cookies[ARCJET_SIGNALS_COOKIE] = ajSignals;
@@ -229,6 +232,10 @@ export function buildArcjetRequest({
       ajSignalsPresent: Boolean(ajSignals),
     },
   };
+}
+
+function runsThroughProxy(path: string): boolean {
+  return !path.startsWith('/api/');
 }
 
 function stripQuery(path: string): string {

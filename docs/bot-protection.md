@@ -235,8 +235,9 @@ arcjet.protect span               src/lib/arcjet-page.ts
 | `correlationId` | the active `trace_id`: our trace ID is on Arcjet's record, their decision ID on ours |
 | `metadata` | `{ tenant_id, route, deployment, client_signature }`; never a user agent, IP or anything personal (Arcjet stores it unredacted) |
 
-The proxy always overwrites the `x-norse-*` headers, so a client can't forge
-them. `x-norse-client-returning` is decided there because the proxy sets the
+The proxy always overwrites the `x-norse-*` headers on the requests it runs on.
+It does not run on `/api`, so an `/api` route never reads them: it uses the
+request's own headers. `x-norse-client-returning` is decided there because the proxy sets the
 `session-id` cookie on the response: a server component can't tell a new
 client from a returning one.
 
