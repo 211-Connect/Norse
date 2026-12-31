@@ -64,7 +64,7 @@ x-api-key: <tenant key>
   "parentRequestId": "…", "refinementType": "next_page",
   "websiteId": "…", "utmSource": "…", "referrerHost": "…", "botVerdict": "allow",
   "apiVersion": "v1", "engine": "classic", "queryType": "text",
-  "query": "food pantry", "locale": "es",
+  "query": "food pantry", "queryLabel": null, "locale": "es",
   "results": ["sal-1", "sal-2"], "resultCount": 2,
   "modelVersion": null, "rulesVersion": null, "limitedLocale": null,
   "request": null, "needs": [], "urgency": null, "questions": [],
@@ -94,6 +94,9 @@ x-api-key: <tenant key>
   Norse-API's `facetFilters` (one entry per value, trimmed, sorted, no
   repeats), and is `[]` when the search had none. Norse caches no search with
   filters, but one that joined an identical search in flight has them.
+- `queryLabel` is the category name the visitor saw, sent to `GET /search` as `query_label`
+  (ISS-3466), when `queryType` is `taxonomy`: `query` holds only the code then. Trimmed, cut to
+  200 characters, `null` on every other search. Same deploy order as `sort`, below.
 - `sort` is the order Norse sent in `sort`: the visitor's choice or the default of
   `getSortOption` (nearest first for a located text or taxonomy search), `relevance`
   when none was sent (ISS-3462). Deploy the analytics database migration first, then

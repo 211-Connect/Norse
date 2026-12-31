@@ -184,6 +184,7 @@ test('searchCacheHitEvent: the cache-hit input fields only, with the cached sear
     rulesVersion: null,
     queryType: 'text',
     query: 'food',
+    queryLabel: null,
     locale: 'es',
     limitedLocale: null,
     request: null,
@@ -370,6 +371,29 @@ test('searchCacheHitEvent: the sort as sent, relevance when none was', () => {
   assert.equal(sortOf('distance'), 'distance');
   assert.equal(sortOf(), 'relevance');
   assert.equal(sortOf('newest'), 'relevance', 'one bad field fails the event');
+});
+
+test('searchCacheHitEvent: the category name of a taxonomy search only', () => {
+  const labelOf = (
+    queryLabel?: unknown,
+    queryType = 'taxonomy',
+    query = 'BD-1800',
+  ) =>
+    searchCacheHitEvent(
+      {
+        ...hit,
+        query: { query, queryType, queryLabel: queryLabel as never },
+      },
+      { surface: 'website' },
+    )?.queryLabel;
+  assert.equal(labelOf(' Food Pantries '), 'Food Pantries');
+  assert.equal(labelOf('Food\u0000 Pantries'), 'Food Pantries');
+  assert.equal(labelOf('a'.repeat(300)), 'a'.repeat(200));
+  assert.equal(labelOf(`${'a'.repeat(199)}🍎`), 'a'.repeat(199));
+  assert.equal(labelOf('  '), null);
+  assert.equal(labelOf(), null);
+  assert.equal(labelOf(['a', 'b']), null, 'one bad field fails the event');
+  assert.equal(labelOf('food', 'text', 'food'), null);
 });
 
 test('searchCacheHitEvent: a blank query is null', () => {
