@@ -75,7 +75,10 @@ test('suggestions: the need box reuses the v1 options and list, with no list of 
 });
 
 test('suggestion pick: any row opens the results with no questions; an organization row scopes it', () => {
-  assert.deepEqual(suggestionPickChanges({ value: 'Food Banks' }), {
+  const answered = new URLSearchParams(
+    'query=food&refine=1&asked=q1&needs=N-FOD&not_needed=N-HOU&unanswered=N-TRN&passed_needs=N-MNY&crisis=no&urgency=U-3',
+  );
+  assert.deepEqual(suggestionPickChanges({ value: 'Food Banks' }, answered), {
     query: 'Food Banks',
     query_type: null,
     query_label: null,
@@ -90,13 +93,18 @@ test('suggestion pick: any row opens the results with no questions; an organizat
     organization_id: null,
   });
   assert.equal(
-    suggestionPickChanges({ value: 'Mercy House', organizationId: 'org-1' })
-      .organization_id,
+    suggestionPickChanges(
+      { value: 'Mercy House', organizationId: 'org-1' },
+      answered,
+    ).organization_id,
     'org-1',
   );
+  const scoped = new URLSearchParams(
+    'query=food&refine=1&asked=q1&organization_id=old',
+  );
   const nextParams = nextV2Params(
-    new URLSearchParams('query=food&refine=1&asked=q1&organization_id=old'),
-    suggestionPickChanges({ value: 'Rent Help' }),
+    scoped,
+    suggestionPickChanges({ value: 'Rent Help' }, scoped),
   );
   assert.equal(nextParams.get('query'), 'Rent Help');
   assert.equal(nextParams.get('refine'), null);
@@ -433,13 +441,17 @@ test('possible-crisis question: copy in the card fallbacks, en and es', () => {
 });
 
 test('taxonomy suggestion pick writes the v1 taxonomy URL, and a typed query drops it', () => {
+  const hybrid = new URLSearchParams('query=food&query_type=hybrid&refine=1');
   const picked = nextV2Params(
-    new URLSearchParams('query=food&query_type=hybrid&refine=1'),
-    suggestionPickChanges({
-      value: 'Food Pantries',
-      query: 'BD-1800.2000',
-      queryType: 'taxonomy',
-    }),
+    hybrid,
+    suggestionPickChanges(
+      {
+        value: 'Food Pantries',
+        query: 'BD-1800.2000',
+        queryType: 'taxonomy',
+      },
+      hybrid,
+    ),
   );
   assert.equal(picked.get('query'), 'BD-1800.2000');
   assert.equal(picked.get('query_type'), 'taxonomy');

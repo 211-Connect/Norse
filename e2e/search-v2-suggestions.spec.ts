@@ -30,10 +30,15 @@ const PHONE = { width: 390, height: 844 };
 const DESKTOP = { width: 1280, height: 900 };
 const OPTIONS_PER_GROUP = 3;
 
-async function openResults(page: Page) {
+async function openResults(
+  page: Page,
+  topic: Record<string, string> = { query: tenant.broadQuery },
+) {
   const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
   const url = new URL(`${LOCALE}/search`, base);
-  url.searchParams.set('query', tenant.broadQuery);
+  for (const [key, value] of Object.entries(topic)) {
+    url.searchParams.set(key, value);
+  }
   url.searchParams.set('coords', '-122.33,47.60');
   url.searchParams.set('distance', '10');
   await page.goto(url.href, { waitUntil: 'networkidle' });
@@ -169,6 +174,28 @@ for (const viewport of [DESKTOP, PHONE]) {
       expect(
         Math.abs((await result.boundingBox())!.y - before),
       ).toBeLessThanOrEqual(1);
+    });
+
+    test('a pick on a topic link drops the old topic and keeps the place', async ({
+      page,
+    }) => {
+      await openResults(page, { taxonomy: 'BD-1800.2000' });
+      const input = page.getByTestId('search-inline-input');
+      await input.click();
+      await input.fill(tenant.broadQuery.slice(0, 4));
+      const option = suggestionList(page).getByRole('option').first();
+      await expect(option).toBeVisible({ timeout: AUTOCOMPLETE_TIMEOUT_MS });
+      await option.click();
+
+      await expect
+        .poll(() => new URL(page.url()).searchParams.get('query'), {
+          timeout: SEARCH_NAV_TIMEOUT_MS,
+        })
+        .not.toBeNull();
+      const picked = new URL(page.url()).searchParams;
+      expect(picked.get('taxonomy')).toBeNull();
+      expect(picked.get('coords')).toBe('-122.33,47.6');
+      expect(picked.get('distance')).toBe('10');
     });
 
     // A phone user wants the suggestions below the place line, not over it.
