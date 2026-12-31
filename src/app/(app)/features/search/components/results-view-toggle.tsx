@@ -54,13 +54,13 @@ export function ResultsViewToggle() {
     <>
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-x-0 bottom-0 z-20 h-[calc(max(0.5rem,env(safe-area-inset-bottom))+3.75rem)] border-t bg-white md:hidden print:hidden"
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-20 h-[calc(max(0.5rem,env(safe-area-inset-bottom))+3.75rem)] border-t bg-white lg:hidden print:hidden"
         data-testid="phone-bottom-bar"
       />
       <div
         role="group"
         aria-label={t('v2_show_results_as', 'Show results as')}
-        className="fixed right-4 bottom-[max(0.5rem,env(safe-area-inset-bottom))] left-4 z-30 flex gap-2 md:hidden print:hidden"
+        className="fixed right-4 bottom-[max(0.5rem,env(safe-area-inset-bottom))] left-4 z-30 flex gap-2 lg:hidden print:hidden"
         style={{ left: exitRight || undefined }}
         data-testid="results-view-toggle"
       >

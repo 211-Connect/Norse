@@ -17,7 +17,7 @@ const getHeaderOverlap = () => {
     : 0;
 };
 
-const getStickyOverlap = (scroller: ParentNode) =>
+export const getStickyOverlap = (scroller: ParentNode) =>
   Math.max(
     0,
     ...Array.from(

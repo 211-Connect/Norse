@@ -333,6 +333,11 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      name: 'v2-tablet',
+      testMatch: ['**/search-v2-tablet.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       name: 'v2-api',
       testMatch: ['**/search-v2-api.spec.ts'],
     },

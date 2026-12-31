@@ -52,6 +52,7 @@ import { useTrackV2Search } from '@/app/(app)/features/search/v2/use-track-v2-se
 import { useSearchLocationPayload } from '@/app/(app)/shared/hooks/use-search-location-payload';
 
 import { useAppConfig } from '../../hooks/use-app-config';
+import { useBreakpoint } from '../../hooks/use-breakpoint';
 import { useFlag } from '../../hooks/use-flag';
 import {
   POINTER_OR_SCROLL_EVENTS,
@@ -89,6 +90,9 @@ import { useNeedSuggestions } from './use-need-suggestions';
 import { useHeldHeight } from './use-held-height';
 
 const COLLAPSE_SCROLL_PX = 40;
+const TABLET_FROM_PX = 768;
+const SPLIT_FROM_PX = 1024;
+const DESKTOP_FROM_PX = 1280;
 const SETTLED_ICON_PX = 12;
 const SUGGESTIONS_EXIT_MS = 200;
 const KEEP_EXPANDED_SELECTOR = `#${HEADER_ID}, [data-dismiss-keep], [role="listbox"]`;
@@ -161,12 +165,19 @@ export function SearchInlineBox({
   const [isBusy, setIsBusy] = useState(false);
   const [editingLocation, setEditingLocation] = useState(false);
   const locationButtonRef = useRef<HTMLButtonElement>(null);
+  const boxButtonRef = useRef<HTMLButtonElement>(null);
+  const fromTablet = useBreakpoint(TABLET_FROM_PX);
+  const fromSplit = useBreakpoint(SPLIT_FROM_PX);
+  const fromDesktop = useBreakpoint(DESKTOP_FROM_PX);
+  const tablet = fromTablet && !fromDesktop;
+  const upright = fromTablet && !fromSplit;
   const columnButtonRef = useRef<HTMLButtonElement>(null);
   const columnHost = useAtomValue(columnPlaceHostAtom);
   const [openedFromColumn, setOpenedFromColumn] = useState(false);
   const editingInColumn =
     editingLocation && openedFromColumn && columnHost !== null;
-  const editingInLine = editingLocation && !editingInColumn;
+  const editingInBar = editingLocation && !editingInColumn && tablet;
+  const editingInLine = editingLocation && !editingInColumn && !editingInBar;
   const navigate = useNavigateAiSearch({ startTransition });
   const locationRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -285,7 +296,11 @@ export function SearchInlineBox({
   const closeLocation = () => {
     awaitingPlace.current = false;
     setEditingLocation(false);
-    const opener = editingInColumn ? columnButtonRef : locationButtonRef;
+    const opener = editingInColumn
+      ? columnButtonRef
+      : upright
+        ? boxButtonRef
+        : locationButtonRef;
     requestAnimationFrame(() => opener.current?.focus());
   };
   const openLocation = (fromColumn = false) => {
@@ -593,11 +608,13 @@ export function SearchInlineBox({
         </div>
       )}
       <div className="relative flex w-full min-w-0 items-start gap-2">
+        {editingInBar && placeEditor}
         <form
           ref={formRef}
           data-dismiss-keep
           className={cn(
-            'group relative h-9 w-full min-w-0 flex-1 overflow-clip [overflow-clip-margin:4px] transition-[height] duration-300 ease-out focus-within:h-auto motion-reduce:transition-none',
+            'group relative h-9 w-full min-w-0 flex-1 overflow-clip [overflow-clip-margin:4px] transition-[height] duration-300 ease-out focus-within:h-auto motion-reduce:transition-none md:max-xl:h-11 md:max-xl:focus-within:h-auto',
+            editingInBar && 'hidden',
             className,
           )}
           onSubmit={(event) => {
@@ -610,16 +627,16 @@ export function SearchInlineBox({
           <label htmlFor={SEARCH_INPUT_ID} className="sr-only">
             {needBoxTexts(appConfig.search.texts).title}
           </label>
-          <div className="absolute inset-x-0 top-0 z-20 group-focus-within:static lg:group-has-[textarea:focus]/bar:flex lg:group-has-[textarea:focus]/bar:items-start lg:group-has-[textarea:focus]/bar:gap-2">
+          <div className="absolute inset-x-0 top-0 z-20 group-focus-within:static xl:group-has-[textarea:focus]/bar:flex xl:group-has-[textarea:focus]/bar:items-start xl:group-has-[textarea:focus]/bar:gap-2">
             {searchFocusAside && (
               <div
-                className="hidden w-full group-has-[textarea:focus]/bar:block lg:order-last lg:w-auto lg:shrink-0 lg:pt-1"
+                className="hidden w-full max-md:group-has-[textarea:focus]/bar:block xl:order-last xl:w-auto xl:shrink-0 xl:pt-1 xl:group-has-[textarea:focus]/bar:block"
                 onMouseDown={(event) => event.preventDefault()}
               >
                 {searchFocusAside}
               </div>
             )}
-            <div className="lg:group-has-[textarea:focus]/bar:w-[21.25rem] lg:group-has-[textarea:focus]/bar:shrink-0">
+            <div className="xl:group-has-[textarea:focus]/bar:w-[21.25rem] xl:group-has-[textarea:focus]/bar:shrink-0">
               <div className="relative">
                 <textarea
                   id={SEARCH_INPUT_ID}
@@ -629,9 +646,14 @@ export function SearchInlineBox({
                   onChange={(event) => onChange(event.target.value)}
                   {...comboboxProps}
                   style={{ fieldSizing: 'content' } as React.CSSProperties}
-                  className="border-control-border focus-visible:ring-primary focus:border-primary block max-h-9 min-h-9 w-full resize-none transition-[min-height,max-height] duration-300 ease-out motion-reduce:transition-none overflow-hidden rounded-lg border bg-white py-1 pr-9 pl-3 text-base leading-6 text-ellipsis whitespace-nowrap shadow-sm outline-none focus:max-h-40 focus:min-h-14 focus:overflow-y-auto focus:text-clip focus:whitespace-pre-wrap focus:py-3 focus:pr-14 focus:pl-4 focus:outline-none focus-visible:ring-2 focus-visible:outline-none md:focus:min-h-16"
+                  className="border-control-border focus-visible:ring-primary focus:border-primary block max-h-9 min-h-9 w-full resize-none transition-[min-height,max-height] duration-300 ease-out motion-reduce:transition-none overflow-hidden rounded-lg border bg-white py-1 pr-9 pl-3 text-base leading-6 text-ellipsis whitespace-nowrap shadow-sm outline-none focus:max-h-40 focus:min-h-14 focus:overflow-y-auto focus:text-clip focus:whitespace-pre-wrap focus:py-3 focus:pr-14 focus:pl-4 focus:outline-none focus-visible:ring-2 focus-visible:outline-none md:focus:min-h-16 md:max-xl:max-h-11 md:max-xl:min-h-11 md:max-xl:py-2.5 md:max-xl:focus:max-h-40 md:max-xl:focus:min-h-16 md:max-xl:focus:py-3 md:max-lg:pr-[45%] md:max-lg:focus:pr-14"
                   data-testid="search-inline-input"
                 />
+                {upright && !searchOpened && (
+                  <div className="absolute inset-y-0 right-10 flex max-w-[40%] items-center text-sm">
+                    {placeButton(boxButtonRef, false)}
+                  </div>
+                )}
                 <button
                   type="submit"
                   aria-label="Search"
@@ -684,7 +706,8 @@ export function SearchInlineBox({
           data-slot="place-controls"
           data-open={
             searchOpened ||
-            editingLocation ||
+            editingInLine ||
+            editingInColumn ||
             locationError ||
             unknownPlaceError ||
             undefined
@@ -695,7 +718,7 @@ export function SearchInlineBox({
       )}
       {columnHost && createPortal(columnPlace, columnHost)}
       {suggestionsMounted && (
-        <div className="relative -mt-3 w-full lg:max-w-[21.25rem]">
+        <div className="relative -mt-3 w-full xl:max-w-[21.25rem]">
           <div
             data-state={searchOpened ? 'open' : 'closed'}
             inert={!searchOpened}

@@ -79,12 +79,7 @@ export function EmergencyLine({
               testId={`always-on-${line.number}-link`}
             >
               <Phone className="size-3 shrink-0" aria-hidden="true" />
-              <span className={cn(besideBox && 'lg:max-xl:hidden')}>
-                {hotlineText(line)}
-              </span>
-              {besideBox && (
-                <span className="hidden lg:max-xl:inline">{line.number}</span>
-              )}
+              <span>{hotlineText(line)}</span>
             </DialButton>
           );
           if (!help) return <Fragment key={line.number}>{button}</Fragment>;

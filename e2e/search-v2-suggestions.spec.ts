@@ -887,7 +887,7 @@ for (const [how, viewport] of [
 }
 
 // A person who types in the results box wants 911 and 988 at hand without the box jumping down.
-for (const width of [1024, 1280, 1440]) {
+for (const width of [1280, 1440]) {
   test(`at ${width} the help numbers open beside the box and the box stays put`, async ({
     page,
   }) => {
@@ -935,7 +935,8 @@ for (const width of [768, 834, 1280, 1440]) {
       .filter({ visible: true });
     await expect(tools).toBeVisible();
     await page.getByTestId('search-inline-input').click();
-    await expect(visibleCallLinks(page).first()).toBeVisible();
+    if (width >= 1280)
+      await expect(visibleCallLinks(page).first()).toBeVisible();
     const row = middle(await settledBox(matches));
     if (await tools.isVisible()) {
       const box = await settledBox(tools);
@@ -969,7 +970,7 @@ for (const width of [390, 1280]) {
 }
 
 // A person reads the help numbers and the tools as one row.
-for (const width of [1024, 1280, 1440]) {
+for (const width of [1280, 1440]) {
   test(`at ${width} the help numbers stand on the middle line of the tools`, async ({
     page,
   }) => {
@@ -998,7 +999,8 @@ for (const width of [1024, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     await openResults(page);
     await page.getByTestId('search-inline-input').click();
-    await expect(visibleCallLinks(page).first()).toBeVisible();
+    if (width >= 1280)
+      await expect(visibleCallLinks(page).first()).toBeVisible();
     const filter = page.getByTestId('toolbar-filter').filter({ visible: true });
     await settledBox(filter);
     await filter.click();
@@ -1042,7 +1044,8 @@ for (const width of [768, 1024, 1366]) {
       .filter({ visible: true });
     await expect(tools).toBeVisible();
     await page.getByTestId('search-inline-input').click();
-    await expect(visibleCallLinks(page).first()).toBeVisible();
+    if (width >= 1280)
+      await expect(visibleCallLinks(page).first()).toBeVisible();
     const row = middle(await settledBox(matches));
     const clipped = await tools.evaluate(
       (node) =>

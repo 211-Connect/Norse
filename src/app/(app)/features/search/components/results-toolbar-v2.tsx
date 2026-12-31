@@ -66,17 +66,18 @@ export function ResultsToolbarV2({ tools }: { tools: ReactNode }) {
   const matches = (
     <MatchesSelect tabs={tabs} active={active} onSelect={selectTab} />
   );
+  const menuTools = menuHost && createPortal(tools, menuHost);
   if (host) {
-    return createPortal(
+    const bar = createPortal(
       <div
-        className="flex min-w-0 flex-wrap items-center gap-2 group-has-[#search-input:focus]/view:flex-nowrap group-has-[#search-input:focus]/view:items-start"
+        className="flex min-w-0 flex-wrap items-center gap-2 xl:group-has-[#search-input:focus]/view:flex-nowrap xl:group-has-[#search-input:focus]/view:items-start"
         data-testid="results-bar"
         onMouseDown={keepBoxFocusUntilClick}
         data-collapse-on-click
       >
         <div
           className={cn(
-            'contents group-has-[#search-input:focus]/view:flex group-has-[#search-input:focus]/view:min-w-0 group-has-[#search-input:focus]/view:flex-wrap group-has-[#search-input:focus]/view:items-center group-has-[#search-input:focus]/view:gap-2',
+            'contents xl:group-has-[#search-input:focus]/view:flex xl:group-has-[#search-input:focus]/view:min-w-0 xl:group-has-[#search-input:focus]/view:flex-wrap xl:group-has-[#search-input:focus]/view:items-center xl:group-has-[#search-input:focus]/view:gap-2',
             NEXT_STEPS,
           )}
         >
@@ -87,13 +88,13 @@ export function ResultsToolbarV2({ tools }: { tools: ReactNode }) {
           </div>
           <ToolbarFilterButton labelled filterOnly />
         </div>
-        <div className="contents group-has-[#search-input:focus]/view:-ml-2 group-has-[#search-input:focus]/view:flex group-has-[#search-input:focus]/view:h-9 group-has-[#search-input:focus]/view:min-w-0 group-has-[#search-input:focus]/view:flex-1 group-has-[#search-input:focus]/view:flex-wrap group-has-[#search-input:focus]/view:gap-y-3 group-has-[#search-input:focus]/view:overflow-clip group-has-[#search-input:focus]/view:[overflow-clip-margin:4px]">
+        <div className="contents xl:group-has-[#search-input:focus]/view:-ml-2 xl:group-has-[#search-input:focus]/view:flex xl:group-has-[#search-input:focus]/view:h-9 xl:group-has-[#search-input:focus]/view:min-w-0 xl:group-has-[#search-input:focus]/view:flex-1 xl:group-has-[#search-input:focus]/view:flex-wrap xl:group-has-[#search-input:focus]/view:gap-y-3 xl:group-has-[#search-input:focus]/view:overflow-clip xl:group-has-[#search-input:focus]/view:[overflow-clip-margin:4px]">
           <span
-            className="hidden h-9 w-px group-has-[#search-input:focus]/view:block"
+            className="hidden h-9 w-px xl:group-has-[#search-input:focus]/view:block"
             aria-hidden="true"
           />
           <div
-            className="ml-3 flex shrink-0 items-center gap-2"
+            className="ml-3 flex shrink-0 items-center gap-2 lg:max-xl:group-has-[#search-input:focus]/view:invisible"
             data-testid="toolbar-tools"
           >
             {tools}
@@ -101,6 +102,12 @@ export function ResultsToolbarV2({ tools }: { tools: ReactNode }) {
         </div>
       </div>,
       host,
+    );
+    return (
+      <>
+        {bar}
+        {menuTools}
+      </>
     );
   }
   return (
@@ -115,7 +122,7 @@ export function ResultsToolbarV2({ tools }: { tools: ReactNode }) {
         <div className="flex min-w-0 flex-1">{matches}</div>
         <ToolbarFilterButton labelled />
       </div>
-      {menuHost && createPortal(tools, menuHost)}
+      {menuTools}
     </div>
   );
 }
