@@ -129,9 +129,10 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
   const searchLocation = isStandalone
     ? localSearchLocation
     : globalSearchLocation;
-  const prevSearchLocation = isStandalone
-    ? localPrevSearchLocation
-    : globalPrevSearchLocation;
+  const prevSearchLocation =
+    isStandalone || isTyping
+      ? localPrevSearchLocation
+      : globalPrevSearchLocation;
   // "Everywhere" is an option of its own, not a place: never geocode it
   // (that would suggest e.g. "Everywhere Street, Houston").
   const everywhereLabel = t('search.everywhere', 'Everywhere');
@@ -323,10 +324,10 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
   const handleInputChange = useCallback(
     (value: string) => {
       setIsTyping(true);
+      setLocalPrevSearchLocation(value);
 
       if (isStandalone) {
         setLocalSearchLocation(value);
-        setLocalPrevSearchLocation(value);
       } else {
         setSearch((prev) => ({
           ...prev,
@@ -345,11 +346,11 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
     (nextValue: string) => {
       clearLocationCookies();
       setIsTyping(nextValue.length > 0);
+      setLocalPrevSearchLocation(nextValue);
       onUncommitted?.(nextValue);
 
       if (isStandalone && 'onLocationChange' in props) {
         setLocalSearchLocation(nextValue);
-        setLocalPrevSearchLocation(nextValue);
       } else {
         setSearch((prev) => ({
           ...prev,
