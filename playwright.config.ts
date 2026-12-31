@@ -323,6 +323,11 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      name: 'v2-typed-address',
+      testMatch: ['**/search-v2-typed-address.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       name: 'v2-switch-page',
       testMatch: ['**/search-v2-switch-page.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },

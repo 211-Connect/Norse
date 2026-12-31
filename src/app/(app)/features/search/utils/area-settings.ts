@@ -47,16 +47,28 @@ const isPointSearchWithoutDistance = (outgoing: URLSearchParams) =>
   !outgoing.get('region') &&
   !outgoing.has('distance');
 
+function defaultMiles(search: AreaSettingsSource | null | undefined): string {
+  const miles = searchDistance(
+    String(search?.defaultRadius ?? '').trim(),
+    false,
+  );
+  return miles ? String(miles) : NO_RADIUS;
+}
+
 export function addDefaultDistance(
   outgoing: URLSearchParams,
   search: AreaSettingsSource | null | undefined,
 ): void {
   if (!isPointSearchWithoutDistance(outgoing)) return;
-  const miles = searchDistance(
-    String(search?.defaultRadius ?? '').trim(),
-    false,
-  );
-  outgoing.set('distance', miles ? String(miles) : NO_RADIUS);
+  outgoing.set('distance', defaultMiles(search));
+}
+
+export function addAddressDistance(
+  outgoing: URLSearchParams,
+  search: AreaSettingsSource | null | undefined,
+): void {
+  if (!outgoing.get('query') || outgoing.get('town') === 'off') return;
+  outgoing.set('address_distance', defaultMiles(search));
 }
 
 export function addChosenDistance(

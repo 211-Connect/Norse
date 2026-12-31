@@ -1,6 +1,7 @@
 import { isSortOption } from '../../../shared/utils/getSortOption';
 import { SEARCH_SLOTS } from '../intent/slots';
 import {
+  addAddressDistance,
   addAreaSettings,
   addDefaultDistance,
   type AreaSettingsSource,
@@ -197,6 +198,7 @@ export function buildV2Url(
   }
   keepOneArea(outgoing);
   addDefaultDistance(outgoing, areaSettings);
+  addAddressDistance(outgoing, areaSettings);
   addAreaSettings(outgoing, areaSettings);
   addGrouping(outgoing, areaSettings);
   toApiNames(outgoing);

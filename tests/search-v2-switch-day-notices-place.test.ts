@@ -41,6 +41,7 @@ test('API fixture typed-place: a used typed place is the applied place', () => {
   assert.equal(body.location_used?.source, 'query');
   assert.deepEqual(body.location_used?.region, {
     id: 'place:5363000',
+    type: 'place',
     name: 'Seattle',
     state: 'WA',
     centroid: { lat: 47.6, lng: -122.33 },

@@ -713,7 +713,8 @@ export type V2ApiSite = {
   typed: { query: string; regionId: string; need?: string }[];
   misspelled: { query: string; regionId: string }[];
   ordinary: string[];
-  typedCountyAndStreet: { query: string; regionId: string }[];
+  typedCounties: { query: string; regionId: string }[];
+  typedAddresses: { query: string; town: string; coords: [number, number] }[];
   notPlaces: string[];
   areas: V2Place[];
   points: V2Place[];
@@ -852,9 +853,20 @@ export const V2_API_SITES: V2ApiSite[] = [
       'summer meals',
     ],
     notPlaces: ['summer meals'],
-    typedCountyAndStreet: [
+    typedCounties: [
       { query: 'food in Okanogan County', regionId: 'county:53047' },
-      { query: 'food 400 Broad St Seattle WA', regionId: SEATTLE.regionId! },
+    ],
+    typedAddresses: [
+      {
+        query: 'food 400 Broad St Seattle WA',
+        town: 'Seattle',
+        coords: [-122.3493, 47.6205],
+      },
+      {
+        query: 'food 402 S 4th Ave Yakima',
+        town: 'Yakima',
+        coords: [-120.5124, 46.5948],
+      },
     ],
     areas: [
       SEATTLE,
@@ -887,11 +899,14 @@ export const V2_API_SITES: V2ApiSite[] = [
     misspelled: [{ query: 'food napervile', regionId: NAPERVILLE.regionId! }],
     ordinary: [],
     notPlaces: [],
-    typedCountyAndStreet: [
+    typedCounties: [
       { query: 'food in DuPage County', regionId: 'county:17043' },
+    ],
+    typedAddresses: [
       {
         query: 'food 421 N County Farm Rd Wheaton IL',
-        regionId: WHEATON.regionId!,
+        town: 'Wheaton',
+        coords: [-88.1305, 41.872],
       },
     ],
     areas: [
@@ -924,11 +939,14 @@ export const V2_API_SITES: V2ApiSite[] = [
     misspelled: [{ query: 'food richmnd', regionId: RICHMOND.regionId! }],
     ordinary: [],
     notPlaces: [],
-    typedCountyAndStreet: [
+    typedCounties: [
       { query: 'food in Highland County', regionId: 'county:51091' },
+    ],
+    typedAddresses: [
       {
         query: 'food 900 E Broad St Richmond VA',
-        regionId: RICHMOND.regionId!,
+        town: 'Richmond',
+        coords: [-77.4335, 37.5407],
       },
     ],
     areas: [

@@ -13,6 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 
 import {
+  type SearchResultsData,
   SearchResultsProvider,
   useSearchResults,
 } from '../context/search-results-context';
@@ -34,6 +35,7 @@ import {
 import { isPartialAnswer } from '../v2/v2-answer-blocks';
 import { searchResponsePins, v2PinsPageQuery } from '../v2/v2-pins';
 import { v2CallFailed, v2Results } from '../v2/v2-results';
+import { typedAddressOf } from '../v2/v2-typed-town';
 import { listWithLoaded } from '../v2/loaded-pages';
 import { LoadedPagesContext, useLoadMorePages } from '../v2/use-loaded-pages';
 import { ResultsEvents } from './results-events';
@@ -43,6 +45,22 @@ const areaFromWords = (data: V2Response | null | undefined) =>
   data?.location_used?.source === 'query'
     ? data.location_used.region?.id
     : undefined;
+
+const placeFromWords = (
+  data: V2Response | null | undefined,
+  base: Pick<SearchResultsData, 'region'>,
+  defaultRadius: unknown,
+): Partial<SearchResultsData> => {
+  const typedAddress = typedAddressOf(data, defaultRadius);
+  return typedAddress
+    ? {
+        typedAddress,
+        region: null,
+        coordinates: typedAddress.point,
+        pointMiles: typedAddress.miles,
+      }
+    : { region: areaFromWords(data) ?? base.region };
+};
 
 const IsV2Context = createContext(false);
 
@@ -167,7 +185,7 @@ export function V2ResultsBridge({
                     active &&
                     !placeBlocked &&
                     (isPlaceholderData || (!data && !isError)),
-                  region: areaFromWords(data) ?? base.region,
+                  ...placeFromWords(data, base, search.defaultRadius),
                   results: listedResults ?? base.results,
                   totalResults: v2 ? v2.totalResults : base.totalResults,
                   isTotalCapped: v2 ? false : base.isTotalCapped,

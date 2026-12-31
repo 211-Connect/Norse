@@ -1,6 +1,7 @@
 import { formatAddressForDisplay } from '@/app/(app)/shared/lib/utils';
 
 import {
+  addAddressDistance,
   addAreaSettings,
   addDefaultDistance,
   type AreaSettingsSource,
@@ -63,6 +64,7 @@ export function buildPinsUrl(
   dropInvalid(outgoing);
   keepOneArea(outgoing);
   addDefaultDistance(outgoing, areaSettings);
+  addAddressDistance(outgoing, areaSettings);
   addAreaSettings(outgoing, areaSettings);
   addGrouping(outgoing, areaSettings);
   toApiNames(outgoing);

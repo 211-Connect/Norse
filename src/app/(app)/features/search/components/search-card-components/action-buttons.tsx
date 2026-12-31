@@ -23,6 +23,7 @@ import {
 } from '@/app/(app)/shared/utils/phone';
 import { searchCoordinatesAtom } from '@/app/(app)/shared/store/search';
 
+import { useOptionalSearchResults } from '../../context/search-results-context';
 import { roundedMilesText } from '../../utils/fold-miles';
 import { ActionTooltip, websiteHost } from './action-tooltip';
 import { useCompactCard } from './compact-card-context';
@@ -66,7 +67,9 @@ export function ActionButtonsComponent({
   const compact = useCompactCard();
   const { t } = useTranslation('common');
   const appConfig = useAppConfig();
-  const searchCoords = useAtomValue(searchCoordinatesAtom);
+  const pickedCoords = useAtomValue(searchCoordinatesAtom);
+  const typedAddress = useOptionalSearchResults()?.typedAddress;
+  const searchCoords = typedAddress?.point ?? pickedCoords;
   const viewDetailsButtonVariant =
     appConfig.search.texts?.viewDetailsButtonVariant ?? 'ghost';
 

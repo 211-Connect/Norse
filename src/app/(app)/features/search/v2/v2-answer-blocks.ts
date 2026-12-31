@@ -42,10 +42,17 @@ export const isPartialAnswer = (
 
 const NAME_WITH_STATE = /^(.*), ([A-Z]{2})$/;
 
-const regionOf = ({ id, name, lat, lng }: V2AnswerPlace): V2LocationRegion => {
+const regionOf = ({
+  id,
+  type,
+  name,
+  lat,
+  lng,
+}: V2AnswerPlace): V2LocationRegion => {
   const [, town, state] = NAME_WITH_STATE.exec(name) ?? [];
   return {
     id,
+    ...(type && { type }),
     name: town ?? name,
     ...(state && { state }),
     ...(lat !== null && lng !== null && { centroid: { lat, lng } }),
@@ -57,7 +64,7 @@ const placeBlocksOf = (
   townLookupFailed: boolean,
 ): Pick<LegacyBlocks, 'location_used' | 'location_note'> => {
   const applied = typed.find((place) => place.used);
-  const offered = applied ? [] : typed;
+  const offered = typed.filter((place) => !place.used);
   const source: V2LocationUsed['source'] = applied
     ? 'query'
     : selected.length

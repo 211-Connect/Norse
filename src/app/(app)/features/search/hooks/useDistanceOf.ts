@@ -1,20 +1,15 @@
 'use client';
 
-import { useSearchParams } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 
 import type { ResultType } from '@/app/(app)/shared/store/results';
 
-import { useSearchResults } from '../context/search-results-context';
-import { milesFrom, searchPointOf } from '../utils/fold-miles';
+import { milesFrom } from '../utils/fold-miles';
+import { useSearchPoint } from './useSearchPoint';
 
 export function useDistanceOf() {
   const { t } = useTranslation('page-search');
-  const { region } = useSearchResults();
-  const params = useSearchParams();
-  const searchPoint = region
-    ? null
-    : searchPointOf(params?.get('coords') ?? null);
+  const searchPoint = useSearchPoint();
 
   return (result: ResultType) => {
     const miles = milesFrom(searchPoint, result);
