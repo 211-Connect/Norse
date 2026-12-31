@@ -144,15 +144,3 @@ export function resultsBlockedWithoutPlace({
     hasLocation: hasSavedLocation({ ...place, requireLocation }),
   });
 }
-
-export function activeSuggestionIndex({
-  listOpen,
-  active,
-  count,
-}: {
-  listOpen: boolean;
-  active: number;
-  count: number;
-}): number {
-  return listOpen && active < count ? active : -1;
-}

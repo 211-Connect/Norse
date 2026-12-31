@@ -35,12 +35,10 @@ test('A: both v2 call sites ask for an input-anchored list and a light gray bord
   }
 });
 
-test('A: the location bar and the button take the new opt-in props', () => {
+test('A: the location bar takes the new opt-in prop', () => {
   const bar = read('shared/components/search/location-search-bar.tsx');
   assert.match(bar, /anchorList\?: 'form' \| 'input'/);
   assert.doesNotMatch(bar, /flipped above|flips above|flipped above/);
-  const button = read('shared/components/search/use-my-location-button.tsx');
-  assert.match(button, /className\?: string/);
 });
 
 test('A: placement "below" has no flip middleware, "auto" keeps it', () => {

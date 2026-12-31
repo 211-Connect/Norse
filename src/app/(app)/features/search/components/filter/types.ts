@@ -43,5 +43,5 @@ export type FilterGroupProps = {
   collapsible?: boolean;
   fullRows?: boolean;
   loading?: boolean;
-  readableValue?: string;
+  readableValues?: string[];
 };

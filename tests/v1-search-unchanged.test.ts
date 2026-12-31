@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { FilterGroup } from '../src/app/(app)/features/search/components/filter/filter-group';
 import { filterView } from '../src/app/(app)/features/search/components/filter/filter-request';
 import { MapLegend } from '../src/app/(app)/features/search/components/map-legend';
-import { searchRadiusColor } from '../src/app/(app)/shared/components/map/map-shared';
+import { SEARCH_RADIUS_COLOR } from '../src/app/(app)/shared/components/map/map-shared';
 
 const MAP = 'src/app/(app)/shared/components/map/';
 const read = (path: string) => readFileSync(path, 'utf8');
@@ -57,13 +57,12 @@ test('v2: the legend sits at the bottom left', () => {
 });
 
 test('the radius circle is yellow on v1 and v2', () => {
-  assert.equal(searchRadiusColor(false), '#eab308');
-  assert.equal(searchRadiusColor(true), '#eab308');
+  assert.equal(SEARCH_RADIUS_COLOR, '#eab308');
   assert.match(legend(false), /border-color:#eab308/);
   assert.match(legend(true), /border-color:#eab308/);
   assert.match(
     read(`${MAP}maplibre/map.tsx`),
-    /isRadius \? searchRadiusColor\(isV2\) : SEARCH_AREA_COLOR/,
+    /isRadius \? SEARCH_RADIUS_COLOR : SEARCH_AREA_COLOR/,
   );
 });
 

@@ -208,19 +208,6 @@ export class BurstDetector {
     return t < s.burstUntil;
   }
 
-  isBurst(host: string): boolean {
-    const s = this.hosts.get(host);
-    return s !== undefined && this.now() < s.burstUntil;
-  }
-
-  /** Hosts currently in burst mode (for the `burst_active` gauge). */
-  activeHosts(): string[] {
-    const t = this.now();
-    return [...this.hosts.entries()]
-      .filter(([, s]) => t < s.burstUntil)
-      .map(([host]) => host);
-  }
-
   /** Every host seen, with its state (gauge reports 0 after a burst). */
   knownHosts(): { host: string; active: boolean }[] {
     const t = this.now();

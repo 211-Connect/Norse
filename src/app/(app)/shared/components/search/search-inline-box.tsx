@@ -392,8 +392,7 @@ export function SearchInlineBox({
     onPick: (option) => {
       closeSearch();
       void track({ query: option.value, queryType: option.queryType });
-      if (askForRequiredLocation()) return;
-      collapseSearch();
+      if (!askForRequiredLocation()) collapseSearch();
       toResults(suggestionPickChanges(option, params ?? new URLSearchParams()));
     },
   });

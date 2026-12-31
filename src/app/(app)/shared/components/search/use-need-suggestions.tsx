@@ -1,6 +1,5 @@
 'use client';
 
-import { activeSuggestionIndex } from '@/app/(app)/features/search/v2/guide-rules';
 import {
   CSSProperties,
   ReactNode,
@@ -16,7 +15,9 @@ import { useBreakpoint } from '../../hooks/use-breakpoint';
 import { AutocompleteOption } from '../ui/autocomplete';
 import { AutocompleteListbox } from '../ui/autocomplete/autocomplete-listbox';
 import { groupAutocompleteOptions } from '../ui/autocomplete/group-options';
+import { highlightedIndex } from '../ui/autocomplete/highlighted-index';
 import { belowListMaxHeight } from '../ui/autocomplete/placement';
+import { IndexedAutocompleteOption } from '../ui/autocomplete/types';
 import { SUGGESTION_MAX_WORDS, suggestionsForTyped } from './need-suggestions';
 import { useSearchBarOptions } from './search-bar';
 
@@ -95,13 +96,19 @@ export function useNeedSuggestions({
   const [dismissedFor, setDismissedFor] = useState<string | null>(null);
   const dismissed = dismissedFor === value;
   if (dismissedFor !== null && !dismissed) setDismissedFor(null);
-  const [active, setActive] = useState(-1);
+  const [highlight, setHighlight] = useState<{
+    value: string;
+    option: IndexedAutocompleteOption;
+  } | null>(null);
   const listOpen = mounted && flatOptions.length > 0 && !dismissed;
-  const activeIndex = activeSuggestionIndex({
-    listOpen,
-    active,
-    count: flatOptions.length,
-  });
+  const activeIndex =
+    listOpen && highlight?.value === value
+      ? highlightedIndex(flatOptions, highlight.option)
+      : -1;
+  const setActive = (index: number) =>
+    setHighlight(
+      flatOptions[index] ? { value, option: flatOptions[index] } : null,
+    );
   const listId = `${inputId}-suggestions`;
   const optionId = (index: number) => `${listId}-option-${index}`;
   const pick = (option: AutocompleteOption) => {
