@@ -5,9 +5,13 @@ import { nextV2Params } from '../src/app/(app)/features/search/v2/v2-contract';
 import { buildPinsUrl } from '../src/app/(app)/features/search/v2/v2-pins';
 import { buildV2Url } from '../src/app/(app)/features/search/v2/v2-request';
 import { v2CallString } from '../src/app/(app)/features/search/v2/v2-seed';
+import { legacyBlocksOf } from '../src/app/(app)/features/search/v2/v2-answer-blocks';
 import {
+  addressDistanceChanges,
+  appliedPlaceLine,
   pickTownChanges,
   townCorrectionOf,
+  typedAddressOf,
   typedTownLine,
   undoTownChanges,
 } from '../src/app/(app)/features/search/v2/v2-typed-town';
@@ -105,4 +109,93 @@ test('a town offer that the corrected words name carries them to the box', () =>
   assert.equal(townCorrectionOf(line, undefined), undefined);
   assert.equal(pickTownChanges(yakima, 'food yakima').query, 'food yakima');
   assert.equal('query' in pickTownChanges(yakima), false);
+});
+
+const address = {
+  id: '',
+  type: 'address',
+  name: '402 South 4th Avenue, Yakima',
+  state: 'WA',
+  centroid: { lat: 46.59, lng: -120.51 },
+};
+const addressAnswer = {
+  location_used: { source: 'query' as const, region: address },
+};
+
+test('a typed address in the answer: its point, its state and the town it stands beside', () => {
+  const place = (over: object) => ({
+    name: 'Yakima, WA',
+    id: 'place:5380010',
+    type: 'place',
+    lat: 46.6,
+    lng: -120.5,
+    used: true,
+    ...over,
+  });
+  const typed = {
+    name: '402 South 4th Avenue, Yakima, WA',
+    id: '',
+    type: 'address',
+    lat: 46.59,
+    lng: -120.51,
+  };
+  const sure = legacyBlocksOf({
+    location: { typed: [{ ...typed, used: true }], selected: [] },
+  });
+  assert.deepEqual(sure.location_used?.region, address);
+  const unsure = legacyBlocksOf({
+    location: { typed: [place({}), { ...typed, used: false }], selected: [] },
+  });
+  assert.equal(unsure.location_used?.region?.name, 'Yakima');
+  assert.deepEqual(typedTownLine(unsure), { kind: 'offer', places: [address] });
+  assert.deepEqual(appliedPlaceLine(unsure), {
+    kind: 'applied',
+    place: 'Yakima',
+    state: 'WA',
+  });
+});
+
+test('a typed address is searched around its point, at the starting distance', () => {
+  assert.deepEqual(typedAddressOf(addressAnswer, 25), {
+    place: address,
+    point: [-120.51, 46.59],
+    miles: 25,
+  });
+  assert.equal(typedAddressOf(addressAnswer, 0)?.miles, 0);
+  assert.equal(
+    typedAddressOf({ location_used: { source: 'query', region: spokane } }, 10),
+    null,
+  );
+  assert.equal(typedAddressOf(undefined, 10), null);
+});
+
+test('the list and the pins send the starting distance of a typed address', () => {
+  const page = new URLSearchParams('query=food&region=place:1&distance=5');
+  for (const build of [buildV2Url, buildPinsUrl]) {
+    const url = build('http://api', page, 't', { defaultRadius: 25 });
+    assert.equal(get(url, 'address_distance'), '25');
+    assert.equal(get(url, 'distance'), '5');
+    const picked = new URLSearchParams('query=food&town=off');
+    assert.equal(
+      get(build('http://api', picked, 't'), 'address_distance'),
+      null,
+    );
+  }
+});
+
+test('picking an address, or another distance around it, makes it the picked place', () => {
+  const url = new URLSearchParams(
+    'query=food+402+S+4th+Ave&location=Yakima&region=place:5380010&distance=5',
+  );
+  const picked = nextV2Params(url, pickTownChanges(address));
+  assert.equal(picked.get('location'), '402 South 4th Avenue, Yakima, WA');
+  assert.equal(picked.get('coords'), '-120.51,46.59');
+  assert.equal(picked.get('region'), null);
+  assert.equal(picked.get('distance'), null);
+  assert.equal(picked.get('town'), 'off');
+  const typed = typedAddressOf(addressAnswer, 10);
+  assert.ok(typed);
+  const wider = nextV2Params(url, addressDistanceChanges(typed, '25'));
+  assert.equal(wider.get('distance'), '25');
+  assert.equal(wider.get('coords'), '-120.51,46.59');
 });

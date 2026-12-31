@@ -48,6 +48,7 @@ export interface DistanceSelectProps {
   onValueChange?: (value: string) => void;
   compact?: boolean;
   idSuffix?: string;
+  typedAddressMiles?: number;
 }
 
 export function DistanceSelect({
@@ -57,14 +58,18 @@ export function DistanceSelect({
   onValueChange,
   compact = false,
   idSuffix = '',
+  typedAddressMiles,
 }: DistanceSelectProps) {
   const { t } = useTranslation('common');
 
   const appConfig = useAppConfig();
   const setSearch = useSetAtom(searchAtom);
   const coords = useAtomValue(searchCoordinatesAtom);
-  const distance = useAtomValue(searchDistanceAtom);
-  const region = useAtomValue(searchRegionAtom);
+  const pickedDistance = useAtomValue(searchDistanceAtom);
+  const pickedRegion = useAtomValue(searchRegionAtom);
+  const hasTypedAddress = typedAddressMiles !== undefined;
+  const distance = hasTypedAddress ? typedAddressMiles : pickedDistance;
+  const region = hasTypedAddress ? '' : pickedRegion;
   const location = useAtomValue(searchLocationAtom);
   const triggerId = DISTANCE_SELECT_TRIGGER_ID + idSuffix;
   const radiusOptions = useMemo(() => {
@@ -88,7 +93,7 @@ export function DistanceSelect({
       : options;
   }, [appConfig?.search?.radiusOptions, distance, region]);
 
-  const hasLocation = coords?.length == 2 || Boolean(region);
+  const hasLocation = hasTypedAddress || coords?.length == 2 || Boolean(region);
   const current = searchDistance(distance, Boolean(region));
   const selected = current ? String(current) : '0';
 

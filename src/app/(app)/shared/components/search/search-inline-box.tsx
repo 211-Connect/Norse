@@ -45,7 +45,10 @@ import {
   resultsNavigationsAtom,
   useReportResultsLoading,
 } from '@/app/(app)/features/search/v2/results-loading';
-import { typedTownLine } from '@/app/(app)/features/search/v2/v2-typed-town';
+import {
+  appliedPlaceLine,
+  typedAddressOf,
+} from '@/app/(app)/features/search/v2/v2-typed-town';
 import { V2_MAX_QUERY_LENGTH } from '@/app/(app)/features/search/v2/query-length';
 import { suggestionPickChanges } from '@/app/(app)/features/search/v2/landing';
 import { useTrackV2Search } from '@/app/(app)/features/search/v2/use-track-v2-search';
@@ -133,16 +136,21 @@ export function SearchInlineBox({
   const navigating = useAtomValue(resultsNavigationsAtom) > 0;
   const { write, toResults } = useV2Navigate();
   const track = useTrackV2Search();
-  const town = typedTownLine(data);
-  const appliedTown = town?.kind === 'applied' ? town : null;
+  const appliedTown = appliedPlaceLine(data);
+  const typedAddress = typedAddressOf(data, appConfig?.search?.defaultRadius);
+  const placeRegion = typedAddress ? '' : searchRegion;
   const shownPlace = shownPlaceOf(appliedTown?.place ?? searchLocation, {
-    isArea: Boolean(appliedTown || searchRegion),
+    isArea: typedAddress ? false : Boolean(appliedTown || searchRegion),
   });
   const lead =
-    locationAside && (searchCoordinates?.length === 2 || searchRegion)
+    locationAside &&
+    (typedAddress || searchCoordinates?.length === 2 || searchRegion)
       ? radiusLead(
-          searchRegion,
-          searchDistance(distance, Boolean(searchRegion)) ?? 0,
+          placeRegion,
+          searchDistance(
+            typedAddress?.miles ?? distance,
+            Boolean(placeRegion),
+          ) ?? 0,
         )
       : null;
   const placeComma = lead && isPlaceComma(lead) ? lead : null;

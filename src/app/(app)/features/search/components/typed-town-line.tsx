@@ -33,7 +33,9 @@ export function TypedTownLineView({
   const values = { interpolation: { escapeValue: false } };
   if (line.kind === 'applied') {
     if (confirmed === line.place) return null;
-    const short = placeName({ id: '', name: line.place, state: line.state });
+    const short = line.isAddress
+      ? line.place.split(',')[0]
+      : placeName({ id: '', name: line.place, state: line.state });
     const full = placeName({
       id: '',
       name: line.place,
@@ -53,18 +55,30 @@ export function TypedTownLineView({
       >
         <p role="status" className="shrink-0 whitespace-nowrap">
           <span className="md:hidden">
-            {t('typed_town_searching_short', {
-              ...values,
-              place: short,
-              defaultValue: 'Searching in {{place}}.',
-            })}
+            {line.isAddress
+              ? t('typed_address_searching_short', {
+                  ...values,
+                  place: short,
+                  defaultValue: 'Searching near {{place}}.',
+                })
+              : t('typed_town_searching_short', {
+                  ...values,
+                  place: short,
+                  defaultValue: 'Searching in {{place}}.',
+                })}
           </span>
           <span className="hidden md:inline">
-            {t('typed_town_searching', {
-              ...values,
-              place: full,
-              defaultValue: "We're searching in {{place}}.",
-            })}
+            {line.isAddress
+              ? t('typed_address_searching', {
+                  ...values,
+                  place: full,
+                  defaultValue: "We're searching near {{place}}.",
+                })
+              : t('typed_town_searching', {
+                  ...values,
+                  place: full,
+                  defaultValue: "We're searching in {{place}}.",
+                })}
           </span>
         </p>
         <Button
@@ -131,7 +145,7 @@ function OfferedTowns({
     <span className="inline-flex flex-wrap gap-x-2 gap-y-1">
       {places.map((place) => (
         <Button
-          key={place.id}
+          key={place.id || place.name}
           type="button"
           variant="link"
           className="h-auto p-0"
