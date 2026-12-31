@@ -11,6 +11,9 @@ const FEATURE_FLAGS_ENV = 'E2E_SITE_FEATURE_FLAGS';
 const QUERY_PLACEHOLDER_ENV = 'E2E_SITE_QUERY_PLACEHOLDER';
 const NOINDEX_ENV = 'E2E_SITE_NOINDEX';
 const CARD_COMPONENTS_ENV = 'E2E_SITE_CARD_COMPONENTS';
+const TOOLTIP_BADGE_ENV = 'E2E_SITE_TOOLTIP_BADGE';
+
+export type TooltipBadge = { label: string; tooltip: string };
 
 export type FeatureFlags = Record<string, unknown>;
 
@@ -55,6 +58,13 @@ export function parseQueryPlaceholder(html: string): string {
     : en.search.query_placeholder;
 }
 
+export function parseTooltipBadge(html: string): TooltipBadge | null {
+  const match = /"badgeLabel":"([^"\\{]+)","tooltip":"([^"\\{]+)"/.exec(
+    readFlight(html),
+  );
+  return match ? { label: match[1], tooltip: match[2] } : null;
+}
+
 async function fetchHomePage(): Promise<string> {
   const url = publicSiteUrl('en');
   const token = e2eBypassToken();
@@ -79,6 +89,7 @@ export async function loadSiteConfig(): Promise<void> {
   process.env[QUERY_PLACEHOLDER_ENV] = parseQueryPlaceholder(html);
   process.env[NOINDEX_ENV] = JSON.stringify(parseNoindex(html));
   process.env[CARD_COMPONENTS_ENV] = JSON.stringify(parseCardComponents(html));
+  process.env[TOOLTIP_BADGE_ENV] = JSON.stringify(parseTooltipBadge(html));
 }
 
 function readLoadedConfig(name: string): string {
@@ -105,6 +116,10 @@ export function cardLayoutShows(componentId: string): boolean {
     readLoadedConfig(CARD_COMPONENTS_ENV),
   );
   return configured === null || configured.includes(componentId);
+}
+
+export function siteTooltipBadge(): TooltipBadge | null {
+  return JSON.parse(readLoadedConfig(TOOLTIP_BADGE_ENV));
 }
 
 export function isV2SearchLive(): boolean {
