@@ -5,7 +5,7 @@ import {
   getCurrentTenant,
   hasFacetsForCurrentTenant,
 } from './fixtures/tenants';
-import { expect, LOCALE, test } from './helpers';
+import { expect, LOCALE, openFilters, test } from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS, UI_SHELL_TIMEOUT_MS } from './timeouts';
 
 /**
@@ -80,9 +80,7 @@ for (const viewport of [DESKTOP, PHONE]) {
         'No filters configured for this tenant',
       );
       await openResults(page);
-      await page.getByTestId('toolbar-filter').click();
-      const panel = page.getByRole('dialog', { name: /filters/i });
-      await expect(panel).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
+      const panel = await openFilters(page);
       const group = panel
         .locator('fieldset', {
           has: page.getByRole('button', { name: SHOW_ALL_PAST_HIDDEN_ROW }),
