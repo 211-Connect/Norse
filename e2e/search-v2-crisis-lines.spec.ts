@@ -35,7 +35,9 @@ async function openResults(page: Page, search: Record<string, string>) {
 const cards = (page: Page) => page.getByTestId('result-card');
 
 const shownCount = async (page: Page) => {
-  const text = await page.getByTestId('matches-select').innerText();
+  const menu = page.getByTestId('matches-select');
+  await expect(menu).toBeVisible();
+  const text = await menu.innerText();
   return Number(/· ([\d,]+)/.exec(text)?.[1].replace(',', ''));
 };
 
