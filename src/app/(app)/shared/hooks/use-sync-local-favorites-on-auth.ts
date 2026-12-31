@@ -57,6 +57,10 @@ export function useSyncLocalFavoritesOnAuth() {
       try {
         const result = await syncLocalFavoriteList(ids, appConfig.tenantId);
 
+        if (result === 'failed') {
+          return;
+        }
+
         if (result === 'created') {
           toast.success(t('favorites.list_created'), {
             description: t('favorites.list_created_message'),
