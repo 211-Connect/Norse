@@ -7,11 +7,8 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { GuideArea } from '@/app/(app)/features/guides/lib/types';
+import { foldText } from '@/app/(app)/shared/lib/fold-text';
 import { cn } from '@/app/(app)/shared/lib/utils';
-
-/** Lower case without accents, so "Wenatchee" matches "wenat" and "é" "e". */
-export const foldText = (text: string) =>
-  text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 
 const GROUPS = [
   { type: 'state', label: 'dialog.area_states' },

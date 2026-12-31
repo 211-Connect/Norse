@@ -16,7 +16,7 @@ import { Input } from '@/app/(app)/shared/components/ui/input';
 import { Label } from '@/app/(app)/shared/components/ui/label';
 import { cn } from '@/app/(app)/shared/lib/utils';
 
-import { foldText } from './area-picker';
+import { foldText } from '@/app/(app)/shared/lib/fold-text';
 import { useGuides } from './guides-provider';
 
 /** The anchor "Browse guides by area" links to. */
