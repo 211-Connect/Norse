@@ -158,7 +158,9 @@ for (const width of [390, 1280]) {
     test('the end of Best offers All', async ({ page }) => {
       const best = await matchesCount(page);
       const end = await openEndOfBest(page, best);
-      await expect(end.locator('p')).toContainText(String(best));
+      await expect(end.locator('p')).toContainText(
+        best.toLocaleString('en-US'),
+      );
       await end.getByRole('button').click();
       await expectAllOpen(page, best);
     });
