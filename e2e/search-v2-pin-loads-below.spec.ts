@@ -28,6 +28,7 @@ const TARGET_PAGE = 3;
 const MIN_PIN_SPACING_PX = 14;
 const MAP_EDGE_PX = 60;
 const PERSON = [-122.3599, 47.6405];
+const RADIUS_MILES = 10;
 
 type Pin = {
   id: string;
@@ -43,6 +44,7 @@ function searchUrl(query = 'food'): string {
   url.searchParams.set('query_type', 'text');
   url.searchParams.set('location', '2453 1st Ave W');
   url.searchParams.set('coords', PERSON.join());
+  url.searchParams.set('distance', String(RADIUS_MILES));
   return url.href;
 }
 
@@ -233,7 +235,11 @@ async function mapBounds(page: Page) {
 
 const SHORT_PAGE = 5;
 
+const askForFirstPageFromBrowser = (page: Page) =>
+  page.setExtraHTTPHeaders({ 'next-url': `/${LOCALE}` });
+
 async function serveShortFirstPage(page: Page) {
+  await askForFirstPageFromBrowser(page);
   const served = {
     hitIds: [] as string[],
     pins: [] as Pin[],
