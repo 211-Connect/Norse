@@ -60,6 +60,24 @@ export function shortTitleOf(
   };
 }
 
+type OwnWords = { en: string; es: string };
+
+/** Answers whose own wording replaces the API's name everywhere they show. */
+const NEED_ANSWER_NAMES: ReadonlyMap<string, OwnWords> = new Map([
+  ['N-FOD-01', { en: "Can't afford food", es: 'No puedo pagar comida' }],
+]);
+
+export function answerName(
+  option: { value?: string; label: string },
+  language: string,
+): string {
+  const own = NEED_ANSWER_NAMES.get(option.value ?? '');
+  const locale = language.slice(0, 2);
+  return locale === 'en' || locale === 'es'
+    ? (own?.[locale] ?? option.label)
+    : option.label;
+}
+
 export const NEED_TIER2_SHORT_NAMES: ReadonlyMap<
   string,
   { en: string; es: string }
@@ -69,7 +87,7 @@ export const NEED_TIER2_SHORT_NAMES: ReadonlyMap<
   ['N-HOU-03', { en: 'Home repairs', es: 'Reparaciones' }],
   ['N-HOU-04', { en: 'Finding housing', es: 'Buscar vivienda' }],
   ['N-HOU-05', { en: 'Utility bills', es: 'Luz y calefacción' }],
-  ['N-FOD-01', { en: 'Money for food', es: 'Dinero para comida' }],
+  ['N-FOD-01', NEED_ANSWER_NAMES.get('N-FOD-01')!],
   ['N-FOD-02', { en: 'Food stamps', es: 'Cupones' }],
   ['N-FOD-03', { en: 'Special food', es: 'Comida especial' }],
   ['N-FOD-04', { en: 'Getting meals', es: 'Recibir comidas' }],
