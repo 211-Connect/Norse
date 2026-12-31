@@ -1,0 +1,642 @@
+{
+  "missingSite": {
+    "accessibility": {
+      "fontSize": {
+        "allowedValues": ["1rem"]
+      }
+    },
+    "brand": {
+      "name": "",
+      "theme": {}
+    },
+    "contact": {},
+    "sms": null,
+    "featureFlags": {
+      "enablePrintableDirectories": false,
+      "enableOrganizationSearch": false,
+      "enableV2Api": false,
+      "requireAuthenticationForFavorites": false,
+      "requireUserLocation": false,
+      "showAgeFilter": false,
+      "enableExpertView": false,
+      "showFeedbackButtonGlobal": false,
+      "showFeedbackButtonOnResourcePages": false,
+      "showHomePageTour": false,
+      "showPrintButton": false,
+      "showSearchAndResourceServiceName": false,
+      "showSuggestionListTaxonomyBadge": false,
+      "showOrganizationLocationBadge": false,
+      "showUseMyLocationButtonOnDesktop": false,
+      "turnResourceCardTaxonomiesIntoLinks": true,
+      "enableLandingPages": false
+    },
+    "landingPages": {
+      "indexMinResults": -1,
+      "redirectMinResults": -1,
+      "indexedLocales": ["en"],
+      "templates": {}
+    },
+    "guides": {
+      "enabled": false,
+      "homePlacement": "hidden",
+      "homeLayout": "carousel",
+      "homeLimit": 4,
+      "showInHeaderMenu": false,
+      "showOrganizationLink": false,
+      "texts": {
+        "heading": null,
+        "intro": null,
+        "organizationLink": null
+      }
+    },
+    "printableDirectories": {
+      "accessMode": "allowlist",
+      "allowedEmails": [],
+      "allowedDomains": [],
+      "userGroups": []
+    },
+    "footer": {
+      "customMenu": []
+    },
+    "header": {
+      "customMenu": [],
+      "position": "sticky"
+    },
+    "i18n": {
+      "defaultLocale": "en",
+      "locales": ["en"]
+    },
+    "meta": {
+      "description": "",
+      "title": ""
+    },
+    "pages": {
+      "accessibilityPage": {
+        "enabled": false
+      },
+      "privacyPolicyPage": {
+        "enabled": false
+      },
+      "termsOfUsePage": {
+        "enabled": false
+      }
+    },
+    "resource": {
+      "layout": {
+        "leftColumn": [],
+        "rightColumn": []
+      }
+    },
+    "search": {
+      "facets": [],
+      "map": {
+        "center": [39.8283459, -98.5794797],
+        "zoom": 7
+      },
+      "radiusOptions": [],
+      "defaultRadius": 10,
+      "searchEngine": "classic",
+      "resultsLimit": 25,
+      "pinnedResourcesMode": "boost",
+      "radiusMatch": "located",
+      "unlocatedInAreaSearch": "virtual",
+      "groupV2ByService": true
+    },
+    "badges": [],
+    "suggestions": [],
+    "topics": {
+      "iconSize": "small",
+      "list": []
+    },
+    "tenantId": "unknown"
+  },
+  "siteWithoutFlags": {
+    "accessibility": {
+      "fontSize": {
+        "allowedValues": ["1rem"]
+      }
+    },
+    "brand": {
+      "name": "A",
+      "theme": {}
+    },
+    "contact": {},
+    "sms": null,
+    "featureFlags": {
+      "enablePrintableDirectories": false,
+      "enableOrganizationSearch": false,
+      "enableV2Api": false,
+      "requireAuthenticationForFavorites": false,
+      "requireUserLocation": false,
+      "showFeedbackButtonGlobal": false,
+      "showFeedbackButtonOnResourcePages": false,
+      "showHomePageTour": false,
+      "showPrintButton": false,
+      "showSearchAndResourceServiceName": false,
+      "showSuggestionListTaxonomyBadge": false,
+      "showOrganizationLocationBadge": false,
+      "showUseMyLocationButtonOnDesktop": false,
+      "turnResourceCardTaxonomiesIntoLinks": true,
+      "showAgeFilter": false,
+      "enableExpertView": false,
+      "enableLandingPages": false
+    },
+    "landingPages": {
+      "indexMinResults": 0,
+      "redirectMinResults": 0,
+      "indexedLocales": ["en"],
+      "templates": {}
+    },
+    "guides": {
+      "enabled": false,
+      "homePlacement": "below_topics",
+      "homeLayout": "carousel",
+      "homeLimit": 4,
+      "showInHeaderMenu": true,
+      "showOrganizationLink": false,
+      "texts": {
+        "heading": null,
+        "intro": null,
+        "organizationLink": null
+      }
+    },
+    "printableDirectories": {
+      "accessMode": "allowlist",
+      "allowedEmails": [],
+      "allowedDomains": [],
+      "userGroups": []
+    },
+    "footer": {
+      "customMenu": []
+    },
+    "header": {
+      "customMenu": [],
+      "position": "sticky"
+    },
+    "i18n": {
+      "defaultLocale": "en",
+      "locales": ["en"]
+    },
+    "meta": {
+      "description": "",
+      "title": ""
+    },
+    "pages": {
+      "accessibilityPage": {
+        "enabled": true,
+        "title": "Accessibility"
+      },
+      "privacyPolicyPage": {
+        "enabled": true
+      },
+      "termsOfUsePage": {
+        "enabled": false
+      }
+    },
+    "resource": {
+      "layout": {
+        "leftColumn": [
+          {
+            "items": [
+              {
+                "componentId": "badges"
+              },
+              {
+                "componentId": "resourceName"
+              },
+              {
+                "componentId": "serviceName"
+              },
+              {
+                "componentId": "address"
+              },
+              {
+                "componentId": "transportation"
+              },
+              {
+                "componentId": "accessibility"
+              },
+              {
+                "componentId": "eligibility"
+              },
+              {
+                "componentId": "requiredDocuments"
+              },
+              {
+                "componentId": "hours"
+              },
+              {
+                "componentId": "separator"
+              },
+              {
+                "componentId": "phoneNumbers"
+              },
+              {
+                "componentId": "website"
+              },
+              {
+                "componentId": "organizationUrl"
+              },
+              {
+                "componentId": "email"
+              },
+              {
+                "componentId": "separator"
+              },
+              {
+                "componentId": "languages"
+              },
+              {
+                "componentId": "interpretationServices"
+              },
+              {
+                "componentId": "applicationProcess"
+              },
+              {
+                "componentId": "fees"
+              },
+              {
+                "componentId": "serviceArea"
+              }
+            ],
+            "isCard": true
+          },
+          {
+            "items": [
+              {
+                "componentId": "facets"
+              }
+            ],
+            "isCard": true
+          }
+        ],
+        "rightColumn": [
+          {
+            "items": [
+              {
+                "componentId": "description"
+              },
+              {
+                "componentId": "lastAssured"
+              },
+              {
+                "componentId": "categories"
+              }
+            ],
+            "isCard": true
+          },
+          {
+            "items": [
+              {
+                "componentId": "map"
+              }
+            ],
+            "isCard": false
+          },
+          {
+            "items": [
+              {
+                "componentId": "getDirections"
+              }
+            ],
+            "isCard": false
+          },
+          {
+            "items": [
+              {
+                "componentId": "organization"
+              }
+            ],
+            "isCard": true
+          }
+        ]
+      }
+    },
+    "search": {
+      "facets": [],
+      "map": {
+        "center": [0, 0],
+        "zoom": 7
+      },
+      "radiusOptions": [],
+      "defaultRadius": 10,
+      "searchEngine": "classic",
+      "resultsLimit": 25,
+      "pinnedResourcesMode": "boost",
+      "radiusMatch": "located",
+      "unlocatedInAreaSearch": "virtual",
+      "groupV2ByService": true,
+      "texts": {
+        "suggestionHeaders": {}
+      },
+      "cardLayout": [
+        {
+          "componentId": "badges"
+        },
+        {
+          "componentId": "resourceName"
+        },
+        {
+          "componentId": "serviceName"
+        },
+        {
+          "componentId": "address"
+        },
+        {
+          "componentId": "phone"
+        },
+        {
+          "componentId": "website"
+        },
+        {
+          "componentId": "description"
+        },
+        {
+          "componentId": "categories"
+        },
+        {
+          "componentId": "separator"
+        },
+        {
+          "componentId": "actionButtons"
+        }
+      ]
+    },
+    "noindex": false,
+    "canonicalHost": "a.example.org",
+    "badges": [],
+    "suggestions": [],
+    "tenantId": "tenant-a",
+    "topics": {
+      "iconSize": "small",
+      "imageBorderRadius": 0,
+      "list": []
+    },
+    "alerts": []
+  },
+  "siteWithEveryFlagFlipped": {
+    "accessibility": {
+      "fontSize": {
+        "allowedValues": ["1rem"]
+      }
+    },
+    "brand": {
+      "name": "A",
+      "theme": {}
+    },
+    "contact": {},
+    "sms": null,
+    "featureFlags": {
+      "enablePrintableDirectories": true,
+      "enableOrganizationSearch": true,
+      "enableV2Api": true,
+      "requireAuthenticationForFavorites": true,
+      "requireUserLocation": true,
+      "showFeedbackButtonGlobal": true,
+      "showFeedbackButtonOnResourcePages": true,
+      "showHomePageTour": true,
+      "showPrintButton": true,
+      "showSearchAndResourceServiceName": true,
+      "showSuggestionListTaxonomyBadge": true,
+      "showOrganizationLocationBadge": true,
+      "showUseMyLocationButtonOnDesktop": true,
+      "turnResourceCardTaxonomiesIntoLinks": false,
+      "showAgeFilter": true,
+      "enableExpertView": true,
+      "enableLandingPages": true
+    },
+    "landingPages": {
+      "indexMinResults": 0,
+      "redirectMinResults": 0,
+      "indexedLocales": ["en"],
+      "templates": {}
+    },
+    "guides": {
+      "enabled": false,
+      "homePlacement": "below_topics",
+      "homeLayout": "carousel",
+      "homeLimit": 4,
+      "showInHeaderMenu": true,
+      "showOrganizationLink": false,
+      "texts": {
+        "heading": null,
+        "intro": null,
+        "organizationLink": null
+      }
+    },
+    "printableDirectories": {
+      "accessMode": "allowlist",
+      "allowedEmails": [],
+      "allowedDomains": [],
+      "userGroups": []
+    },
+    "footer": {
+      "customMenu": []
+    },
+    "header": {
+      "customMenu": [],
+      "position": "sticky"
+    },
+    "i18n": {
+      "defaultLocale": "en",
+      "locales": ["en"]
+    },
+    "meta": {
+      "description": "",
+      "title": ""
+    },
+    "pages": {
+      "accessibilityPage": {
+        "enabled": true,
+        "title": "Accessibility"
+      },
+      "privacyPolicyPage": {
+        "enabled": true
+      },
+      "termsOfUsePage": {
+        "enabled": false
+      }
+    },
+    "resource": {
+      "layout": {
+        "leftColumn": [
+          {
+            "items": [
+              {
+                "componentId": "badges"
+              },
+              {
+                "componentId": "resourceName"
+              },
+              {
+                "componentId": "serviceName"
+              },
+              {
+                "componentId": "address"
+              },
+              {
+                "componentId": "transportation"
+              },
+              {
+                "componentId": "accessibility"
+              },
+              {
+                "componentId": "eligibility"
+              },
+              {
+                "componentId": "requiredDocuments"
+              },
+              {
+                "componentId": "hours"
+              },
+              {
+                "componentId": "separator"
+              },
+              {
+                "componentId": "phoneNumbers"
+              },
+              {
+                "componentId": "website"
+              },
+              {
+                "componentId": "organizationUrl"
+              },
+              {
+                "componentId": "email"
+              },
+              {
+                "componentId": "separator"
+              },
+              {
+                "componentId": "languages"
+              },
+              {
+                "componentId": "interpretationServices"
+              },
+              {
+                "componentId": "applicationProcess"
+              },
+              {
+                "componentId": "fees"
+              },
+              {
+                "componentId": "serviceArea"
+              }
+            ],
+            "isCard": true
+          },
+          {
+            "items": [
+              {
+                "componentId": "facets"
+              }
+            ],
+            "isCard": true
+          }
+        ],
+        "rightColumn": [
+          {
+            "items": [
+              {
+                "componentId": "description"
+              },
+              {
+                "componentId": "lastAssured"
+              },
+              {
+                "componentId": "categories"
+              }
+            ],
+            "isCard": true
+          },
+          {
+            "items": [
+              {
+                "componentId": "map"
+              }
+            ],
+            "isCard": false
+          },
+          {
+            "items": [
+              {
+                "componentId": "getDirections"
+              }
+            ],
+            "isCard": false
+          },
+          {
+            "items": [
+              {
+                "componentId": "organization"
+              }
+            ],
+            "isCard": true
+          }
+        ]
+      }
+    },
+    "search": {
+      "facets": [],
+      "map": {
+        "center": [0, 0],
+        "zoom": 7
+      },
+      "radiusOptions": [],
+      "defaultRadius": 10,
+      "searchEngine": "classic",
+      "resultsLimit": 25,
+      "pinnedResourcesMode": "boost",
+      "radiusMatch": "located",
+      "unlocatedInAreaSearch": "virtual",
+      "groupV2ByService": true,
+      "hotlines": [],
+      "texts": {
+        "suggestionHeaders": {}
+      },
+      "cardLayout": [
+        {
+          "componentId": "badges"
+        },
+        {
+          "componentId": "resourceName"
+        },
+        {
+          "componentId": "serviceName"
+        },
+        {
+          "componentId": "address"
+        },
+        {
+          "componentId": "phone"
+        },
+        {
+          "componentId": "website"
+        },
+        {
+          "componentId": "description"
+        },
+        {
+          "componentId": "categories"
+        },
+        {
+          "componentId": "separator"
+        },
+        {
+          "componentId": "actionButtons"
+        }
+      ]
+    },
+    "noindex": false,
+    "canonicalHost": "a.example.org",
+    "badges": [],
+    "suggestions": [],
+    "tenantId": "tenant-a",
+    "topics": {
+      "iconSize": "small",
+      "imageBorderRadius": 0,
+      "list": []
+    },
+    "alerts": []
+  }
+}

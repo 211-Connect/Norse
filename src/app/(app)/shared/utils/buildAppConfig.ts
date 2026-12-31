@@ -87,6 +87,37 @@ function getSmsConfig(resourceDirectory: ResourceDirectory): AppConfig['sms'] {
   return hasEmsConfig ? { provider: sms.smsProvider } : null;
 }
 
+function featureFlagsFrom(
+  flags: ResourceDirectory['featureFlags'] | undefined,
+): AppConfig['featureFlags'] {
+  return {
+    enablePrintableDirectories: flags?.enablePrintableDirectories ?? false,
+    enableOrganizationSearch: flags?.enableOrganizationSearch ?? false,
+    enableV2Api: flags?.enableV2Api ?? false,
+    requireAuthenticationForFavorites:
+      flags?.requireAuthenticationForFavorites ?? false,
+    requireUserLocation: flags?.requireUserLocation ?? false,
+    showFeedbackButtonGlobal: flags?.showFeedbackButtonGlobal ?? false,
+    showFeedbackButtonOnResourcePages:
+      flags?.showFeedbackButtonOnResourcePages ?? false,
+    showHomePageTour: flags?.showHomePageTour ?? false,
+    showPrintButton: flags?.showPrintButton ?? false,
+    showSearchAndResourceServiceName:
+      flags?.showSearchAndResourceServiceName ?? false,
+    showSuggestionListTaxonomyBadge:
+      flags?.showSuggestionListTaxonomyBadge ?? false,
+    showOrganizationLocationBadge:
+      flags?.showOrganizationLocationBadge ?? false,
+    showUseMyLocationButtonOnDesktop:
+      flags?.showUseMyLocationButtonOnDesktop ?? false,
+    turnResourceCardTaxonomiesIntoLinks:
+      flags?.turnResourceCardTaxonomiesIntoLinks ?? true,
+    showAgeFilter: flags?.showAgeFilter ?? false,
+    enableExpertView: flags?.enableExpertView ?? false,
+    enableLandingPages: flags?.enableLandingPages ?? false,
+  };
+}
+
 /** Printable guides settings (docs/guides.md); texts fall back to English. */
 function buildGuidesConfig(
   resourceDirectory: ResourceDirectory,
@@ -264,25 +295,7 @@ export async function buildAppConfig(
       },
       contact: {},
       sms: null,
-      featureFlags: {
-        enablePrintableDirectories: false,
-        enableOrganizationSearch: false,
-        enableV2Api: false,
-        requireAuthenticationForFavorites: false,
-        requireUserLocation: false,
-        showAgeFilter: false,
-        enableExpertView: false,
-        showFeedbackButtonGlobal: false,
-        showFeedbackButtonOnResourcePages: false,
-        showHomePageTour: false,
-        showPrintButton: false,
-        showSearchAndResourceServiceName: false,
-        showSuggestionListTaxonomyBadge: false,
-        showOrganizationLocationBadge: false,
-        showUseMyLocationButtonOnDesktop: false,
-        turnResourceCardTaxonomiesIntoLinks: true,
-        enableLandingPages: false,
-      },
+      featureFlags: featureFlagsFrom(undefined),
       landingPages: {
         indexMinResults: -1,
         redirectMinResults: -1,
@@ -434,45 +447,7 @@ export async function buildAppConfig(
       email: resourceDirectory.brand.email ?? undefined,
     },
     sms: getSmsConfig(resourceDirectory),
-    featureFlags: {
-      enablePrintableDirectories:
-        resourceDirectory.featureFlags?.enablePrintableDirectories ?? false,
-      enableOrganizationSearch:
-        resourceDirectory.featureFlags?.enableOrganizationSearch ?? false,
-      enableV2Api: resourceDirectory.featureFlags?.enableV2Api ?? false,
-      requireAuthenticationForFavorites:
-        resourceDirectory.featureFlags?.requireAuthenticationForFavorites ??
-        false,
-      requireUserLocation:
-        resourceDirectory.featureFlags?.requireUserLocation ?? false,
-      showFeedbackButtonGlobal:
-        resourceDirectory.featureFlags?.showFeedbackButtonGlobal ?? false,
-      showFeedbackButtonOnResourcePages:
-        resourceDirectory.featureFlags?.showFeedbackButtonOnResourcePages ??
-        false,
-      showHomePageTour:
-        resourceDirectory.featureFlags?.showHomePageTour ?? false,
-      showPrintButton: resourceDirectory.featureFlags?.showPrintButton ?? false,
-      showSearchAndResourceServiceName:
-        resourceDirectory.featureFlags?.showSearchAndResourceServiceName ??
-        false,
-      showSuggestionListTaxonomyBadge:
-        resourceDirectory.featureFlags?.showSuggestionListTaxonomyBadge ??
-        false,
-      showOrganizationLocationBadge:
-        resourceDirectory.featureFlags?.showOrganizationLocationBadge ?? false,
-      showUseMyLocationButtonOnDesktop:
-        resourceDirectory.featureFlags?.showUseMyLocationButtonOnDesktop ??
-        false,
-      turnResourceCardTaxonomiesIntoLinks:
-        resourceDirectory.featureFlags?.turnResourceCardTaxonomiesIntoLinks ??
-        true,
-      showAgeFilter: resourceDirectory.featureFlags?.showAgeFilter ?? false,
-      enableExpertView:
-        resourceDirectory.featureFlags?.enableExpertView ?? false,
-      enableLandingPages:
-        resourceDirectory.featureFlags?.enableLandingPages ?? false,
-    },
+    featureFlags: featureFlagsFrom(resourceDirectory.featureFlags),
     landingPages: {
       indexMinResults: resourceDirectory.landingPages?.indexMinResults ?? 0,
       redirectMinResults:
