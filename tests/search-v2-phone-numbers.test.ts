@@ -42,7 +42,7 @@ async function renderNothingFits(number?: string): Promise<string> {
 test('the nothing-fits card dials the tenant contact number', async () => {
   const html = await renderNothingFits('555-0199');
 
-  assert.match(html, /href="tel:555-0199"[^>]*>555-0199</);
+  assert.match(html, /href="tel:5550199"[^>]*>555-0199</);
   assert.doesNotMatch(html, /tel:211|>211</);
 });
 
