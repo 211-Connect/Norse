@@ -35,7 +35,7 @@ export const NORSE_REQUEST_HEADERS = [
 /**
  * Arcjet Advanced Signals CSP sources (docs: Next.js "advanced signals"): the
  * script and its WASM load from the CDN, results post to
- * `signals.arcjet.com`, and the CDN serves an iframe. Used by `src/proxy.ts`.
+ * `signals.arcjet.com`, and the CDN serves an iframe. Used by `lib/security/content-security-policy.ts`.
  */
 export const ARCJET_SIGNALS_CSP = {
   scriptSrc: ['https://signals-cdn.arcjet.com', "'wasm-unsafe-eval'"],
@@ -74,6 +74,7 @@ const DENIED_HEADERS = new Set([
   'x-xss-protection',
   'referrer-policy',
   'content-security-policy',
+  'content-security-policy-report-only',
   'x-nonce',
   'x-robots-tag',
   'x-next-i18n-router-locale',

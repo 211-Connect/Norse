@@ -41,12 +41,13 @@ import { recordPageRequest } from './lib/telemetry/arcjet';
 import { pageRouteGroup } from './lib/telemetry/page-route';
 import { devAccessGateResponse } from './lib/dev-access/gate';
 import {
-  ARCJET_SIGNALS_CSP,
   clientHeaderNamesOf,
   setClientRequestHeaders,
 } from './lib/arcjet/request';
+import { contentSecurityPolicyOf } from './lib/security/content-security-policy';
+import { getOriginFromUrl } from './utils/getOriginFromUrl';
 
-const DOMAINS_WITH_CSP = ['localhost', 'therc.vdh.virginia.gov'];
+const HOSTS_WITH_ENFORCED_CSP = ['localhost', 'therc.vdh.virginia.gov'];
 
 /**
  * Minimal structured-JSON logger for Edge Runtime where pino cannot be used.
@@ -151,16 +152,6 @@ type TenantDataCacheEntry = {
 };
 
 const tenantDataCache = new Map<string, TenantDataCacheEntry>();
-
-function getOriginFromUrl(url?: string): string | undefined {
-  if (!url) return undefined;
-
-  try {
-    return new URL(url).origin;
-  } catch {
-    return undefined;
-  }
-}
 
 /** The cached config while fresh; `undefined` when missing or expired. */
 function getCachedTenantData(
@@ -688,38 +679,18 @@ export async function proxy(request: NextRequest) {
     setSessionIdCookie(response, sessionId);
   }
 
-  const isProduction = process.env.NODE_ENV === 'production';
-
-  const umamiScriptOrigin = getOriginFromUrl(
-    process.env.NEXT_PUBLIC_UMAMI_SCRIPT_URL,
+  const policy = contentSecurityPolicyOf({
+    nonce,
+    isProduction: process.env.NODE_ENV === 'production',
+    tags: tenantConfig?.tags,
+  });
+  response.headers.set(
+    HOSTS_WITH_ENFORCED_CSP.includes(host)
+      ? 'Content-Security-Policy'
+      : 'Content-Security-Policy-Report-Only',
+    policy,
   );
-
-  const arcjetScriptOrigin = getOriginFromUrl(
-    process.env.NEXT_PUBLIC_ARCJET_SCRIPT_URL,
-  );
-
-  const cspHeader = `
-    default-src 'self';
-    script-src 'self' 'nonce-${nonce}' https://www.googletagmanager.com ${arcjetScriptOrigin ?? ''} ${ARCJET_SIGNALS_CSP.scriptSrc.join(' ')} ${umamiScriptOrigin ?? ''} ${isProduction ? "'strict-dynamic'" : "'unsafe-eval' 'unsafe-inline'"};
-    style-src 'self' 'unsafe-inline' https://api.mapbox.com https://fonts.googleapis.com;
-    img-src 'self' blob: data: https://api.mapbox.com https://*.tiles.mapbox.com https://events.mapbox.com https://cdn.c211.io *.digitaloceanspaces.com *.feathr.co www.googletagmanager.com;
-    font-src 'self' data: https://fonts.gstatic.com;
-    connect-src 'self' data: https://api.mapbox.com https://*.tiles.mapbox.com https://events.mapbox.com *.digitaloceanspaces.com *.feathr.co https://*.google-analytics.com https://cdn.matomo.cloud https://api.c211.io https://maps.c211.io www.googletagmanager.com www.google.com ${arcjetScriptOrigin ?? ''} ${ARCJET_SIGNALS_CSP.connectSrc.join(' ')} ${umamiScriptOrigin ?? ''} ${isProduction ? '' : 'http://localhost:* ws://localhost:*'};
-    worker-src 'self' blob:;
-    child-src 'self' blob:;
-    frame-src 'self' blob: ${arcjetScriptOrigin ?? ''} ${ARCJET_SIGNALS_CSP.frameSrc.join(' ')};
-    object-src 'none';
-    base-uri 'self';
-    form-action 'self';
-    frame-ancestors 'self';
-  `
-    .replace(/\s{2,}/g, ' ')
-    .trim();
-
-  if (DOMAINS_WITH_CSP.includes(host)) {
-    response.headers.set('Content-Security-Policy', cspHeader);
-    response.headers.set('x-nonce', nonce);
-  }
+  response.headers.set('x-nonce', nonce);
   response.headers.set('X-Content-Type-Options', 'nosniff');
   response.headers.set('X-Frame-Options', 'DENY');
   response.headers.set('X-XSS-Protection', '1; mode=block');
