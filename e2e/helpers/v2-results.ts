@@ -61,3 +61,25 @@ export async function matchesCount(page: Page) {
   const text = await (await shownMatchesTrigger(page)).innerText();
   return Number(/·\s*([\d,]+)/.exec(text)?.[1].replace(/\D/g, '') ?? NaN);
 }
+
+export async function loadEveryCard(page: Page) {
+  const loadMore = page.getByTestId('load-more');
+  await expect(async () => {
+    for (const end of await loadMore.all()) {
+      await end.scrollIntoViewIfNeeded({ timeout: 2000 });
+    }
+    await expect(loadMore).toHaveCount(0, { timeout: 2000 });
+  }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS * 3 });
+}
+
+export async function expectOneCardPerCountedService(
+  page: Page,
+  total: number,
+) {
+  const cards = page.getByTestId('resource-link');
+  await expect(cards).toHaveCount(total, { timeout: SEARCH_NAV_TIMEOUT_MS });
+  const hrefs = await cards.evaluateAll((links) =>
+    links.map((link) => link.getAttribute('href')),
+  );
+  expect(new Set(hrefs).size, 'each counted service has one card').toBe(total);
+}
