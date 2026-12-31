@@ -83,3 +83,58 @@ export async function expectOneCardPerCountedService(
   );
   expect(new Set(hrefs).size, 'each counted service has one card').toBe(total);
 }
+
+export const scrollToListEnd = async (page: Page) => {
+  let last = -1;
+  await expect
+    .poll(
+      async () => {
+        const before = last;
+        last = await page.evaluate(() => {
+          const list = document.querySelector('#search-container')!;
+          if (list.scrollHeight > list.clientHeight) {
+            list.scrollTop = list.scrollHeight;
+            return list.scrollHeight;
+          }
+          window.scrollTo(0, document.documentElement.scrollHeight);
+          return document.documentElement.scrollHeight;
+        });
+        return last === before;
+      },
+      { intervals: [1_500], timeout: 60_000 },
+    )
+    .toBe(true);
+};
+
+export const textCoveredByJump = (page: Page) =>
+  page.evaluate(() => {
+    const jump = document.querySelector<HTMLElement>(
+      '[data-testid="jump-to-top"]',
+    )!;
+    const over = jump.getBoundingClientRect();
+    const texts = document.createTreeWalker(
+      document.body,
+      NodeFilter.SHOW_TEXT,
+    );
+    const covered: string[] = [];
+    while (texts.nextNode()) {
+      const text = texts.currentNode;
+      const parent = text.parentElement!;
+      if (!text.textContent?.trim() || jump.contains(parent)) continue;
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      const underJump = [...range.getClientRects()].some((rect) => {
+        const x = Math.max(over.left, rect.left);
+        const y = Math.max(over.top, rect.top);
+        const width = Math.min(over.right, rect.right) - x;
+        const height = Math.min(over.bottom, rect.bottom) - y;
+        if (width <= 1 || height <= 1) return false;
+        jump.style.visibility = 'hidden';
+        const hit = document.elementFromPoint(x + width / 2, y + height / 2);
+        jump.style.visibility = '';
+        return parent.contains(hit);
+      });
+      if (underJump) covered.push(text.textContent);
+    }
+    return covered;
+  });

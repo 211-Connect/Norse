@@ -9,8 +9,10 @@ import {
   openShortUrlInNewPage,
   openTextSearch,
   pickFromMatches,
+  scrollToListEnd,
   SEATTLE,
   test,
+  textCoveredByJump,
   hasWashingtonV2Data,
   waitForMapPinsLoaded,
 } from './helpers';
@@ -20,9 +22,14 @@ import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 const PAGE_SIZE = 100;
 
-async function openBest(page: Page, width: number) {
+async function openBest(
+  page: Page,
+  width: number,
+  query = 'food',
+  params: Record<string, string> = SEATTLE,
+) {
   await page.setViewportSize({ width, height: 900 });
-  await openTextSearch(page, 'food');
+  await openTextSearch(page, query, params);
   await expect(page.getByTestId('resource-link').first()).toBeVisible({
     timeout: SEARCH_NAV_TIMEOUT_MS,
   });
@@ -44,6 +51,46 @@ async function expectAllOpen(page: Page, best: number) {
 async function shownPlaces(page: Page) {
   await waitForMapPinsLoaded(page);
   return getSearchMapNumber(page, 'data-shown-places');
+}
+
+async function openEndOfBest(
+  page: Page,
+  best: number,
+  query = 'food',
+  params: Record<string, string> = SEATTLE,
+) {
+  await openTextSearch(page, query, {
+    ...params,
+    page: String(Math.ceil(best / PAGE_SIZE)),
+  });
+  const end = page.getByTestId('end-of-best');
+  await expect(async () => {
+    await page.getByTestId('resource-link').last().scrollIntoViewIfNeeded();
+    await page.mouse.wheel(0, 2000);
+    await expect(end).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS * 3 });
+  return end;
+}
+
+for (const width of [390, 834, 1280]) {
+  // A person at the end of Best reads the end line and presses All results, with
+  // Jump to top still there and over no words.
+  test(`at ${width} Jump to top covers nothing at the end of Best`, async ({
+    page,
+  }) => {
+    test.skip(!hasWashingtonV2Data(), 'needs the Washington v2 data');
+    // A Best list on one page, long enough that Jump to top shows at its end.
+    const near = {
+      location: SEATTLE.location,
+      coords: SEATTLE.coords,
+      distance: '10',
+    };
+    await openBest(page, width, 'diapers', near);
+    await openEndOfBest(page, await matchesCount(page), 'diapers', near);
+    await scrollToListEnd(page);
+    await expect(page.getByTestId('jump-to-top')).toBeInViewport({ ratio: 1 });
+    await expect.poll(() => textCoveredByJump(page)).toEqual([]);
+  });
 }
 
 for (const width of [390, 1280]) {
@@ -110,16 +157,7 @@ for (const width of [390, 1280]) {
     // A person who read every Best result wants to reach the rest.
     test('the end of Best offers All', async ({ page }) => {
       const best = await matchesCount(page);
-      await openTextSearch(page, 'food', {
-        ...SEATTLE,
-        page: String(Math.ceil(best / PAGE_SIZE)),
-      });
-      const end = page.getByTestId('end-of-best');
-      await expect(async () => {
-        await page.getByTestId('resource-link').last().scrollIntoViewIfNeeded();
-        await page.mouse.wheel(0, 2000);
-        await expect(end).toBeVisible({ timeout: 2000 });
-      }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS * 3 });
+      const end = await openEndOfBest(page, best);
       await end.getByRole('button').click();
       await expectAllOpen(page, best);
     });
