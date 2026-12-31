@@ -217,9 +217,6 @@ export function styleOfQuestion(q: PlacementInput): V2Style {
   return placementOf(q) === 'with_results' ? 'subtle' : 'standard';
 }
 
-export const isLegacyQuestion = (q: Pick<V2Question, 'placement'>) =>
-  q.placement === undefined;
-
 export type QuestionStyle = 'emergency' | V2Style;
 
 export const styleOf = (q: PlacementInput): QuestionStyle =>
@@ -1062,9 +1059,6 @@ export const withoutNX = (needs: string | null) => {
   return kept.length ? kept.join(',') : null;
 };
 
-const LEGACY_ALSO_FIT_STEM = 'Do any of these also fit?';
-export const ALSO_FIT_ONE = 'Does this also fit?';
-
 export function cardWording(
   q: Pick<V2Question, 'stem' | 'multi_select' | 'options'>,
 ): {
@@ -1072,11 +1066,7 @@ export function cardWording(
   multi: boolean;
 } {
   const single = q.options.filter((o) => o.parameter === 'needs').length === 1;
-  if (!single) return { text: q.stem, multi: q.multi_select };
-  return {
-    text: q.stem === LEGACY_ALSO_FIT_STEM ? ALSO_FIT_ONE : q.stem,
-    multi: false,
-  };
+  return { text: q.stem, multi: q.multi_select && !single };
 }
 
 export function facetsToFilters(
@@ -1175,10 +1165,6 @@ export const OPTION_LIMIT = 4;
 export const NO_MATCH_OPTION_LIMIT = 3;
 export const BLOCKING_OPTION_LIMIT = 3;
 
-export const isNoneOption = (o: Pick<V2Option, 'label' | 'value'>) =>
-  /^none( of (these|the above))?$/i.test(o.label.trim()) ||
-  /^(none|none_of_these|no_match)$/i.test(o.value);
-
 type FoldableOption = Pick<V2Option, 'label' | 'value'> &
   Partial<Pick<V2Option, 'secondary' | 'preselected'>>;
 
@@ -1188,7 +1174,7 @@ const isFolded = (o: FoldableOption) =>
   Boolean(o.secondary) || o.value === FOLDED_URGENCY_VALUE;
 
 export function visibleOptions<T extends FoldableOption>(
-  q: Partial<Pick<V2Question, 'kind' | 'placement'>>,
+  q: Partial<Pick<V2Question, 'kind'>>,
   options: T[],
   showAll: boolean,
   explicitLimit?: number,
@@ -1196,19 +1182,16 @@ export function visibleOptions<T extends FoldableOption>(
   const limit =
     explicitLimit ??
     (isNoMatchQuestion(q) ? NO_MATCH_OPTION_LIMIT : OPTION_LIMIT);
-  const real = isLegacyQuestion(q)
-    ? options.filter((o) => !isNoneOption(o))
-    : options;
-  if (showAll) return { shown: real, hidden: 0 };
-  const confident = real.some(isFolded)
-    ? real.filter((o) => !isFolded(o) || o.preselected)
+  if (showAll) return { shown: options, hidden: 0 };
+  const confident = options.some(isFolded)
+    ? options.filter((o) => !isFolded(o) || o.preselected)
     : null;
   const shown = confident
     ? explicitLimit === undefined
       ? confident
       : confident.filter((o, i) => i < limit || o.preselected)
-    : real.slice(0, limit);
-  return { shown, hidden: real.length - shown.length };
+    : options.slice(0, limit);
+  return { shown, hidden: options.length - shown.length };
 }
 
 export const countTone = (

@@ -22,7 +22,6 @@ import {
   isV2Body,
   noMatchQuestionOf,
   countTone,
-  isNoneOption,
   OPTION_LIMIT,
   visibleOptions,
   pinsToTop,
@@ -36,7 +35,6 @@ import {
   styleOfQuestion,
   placementOf,
   canonicalType,
-  ALSO_FIT_ONE,
   refineQuestionOf,
   goesAboveResults,
   guideQuestionOf,
@@ -379,19 +377,7 @@ test('isSoftEmergency: soft = placement before_results; the popup is the full re
   assert.equal(isSoftEmergency(undefined), false);
 });
 
-test('cardWording: the legacy one-need stem becomes the constant', () => {
-  const q = {
-    stem: 'Do any of these also fit?',
-    multi_select: true,
-    options: [{ label: 'a', parameter: 'needs' as const, value: 'a' }],
-  };
-  assert.equal(cardWording(q).text, ALSO_FIT_ONE);
-  assert.equal(ALSO_FIT_ONE, 'Does this also fit?');
-
-  assert.equal(cardWording({ ...q, stem: 'Fits too?' }).text, 'Fits too?');
-});
-
-test('cardWording: a one-need question is one tap, not "Pick all that fit"', () => {
+test('cardWording: the card shows the stem of the API; a one-need question is one tap, not "Pick all that fit"', () => {
   const opt = (value: string) => ({
     label: value,
     parameter: 'needs',
@@ -410,7 +396,7 @@ test('cardWording: a one-need question is one tap, not "Pick all that fit"', () 
       multi_select: true,
       options: [opt('N-SAF-04')],
     } as never),
-    { text: 'Does this also fit?', multi: false },
+    { text: 'Do any of these also fit?', multi: false },
   );
   assert.deepEqual(
     cardWording({
@@ -702,26 +688,17 @@ test('countTone: null and absent draw nothing, 0 is red', () => {
   assert.equal(countTone(12), 'some');
 });
 
-test('visibleOptions: None of these comes only from the flag; a legacy question still drops a fake one', () => {
+test('visibleOptions: no option is dropped for its words', () => {
   const opt = (n: number) => ({ label: `Need ${n}`, value: `N-${n}` });
   const many = Array.from({ length: 9 }, (_, i) => opt(i));
-  const fake = { label: 'None of these', value: 'none' };
-  const withNone = [...many, fake];
+  const named = [...many, { label: 'None', value: 'none' }];
 
-  const legacy = visibleOptions({}, withNone, true);
-  assert.equal(legacy.shown.length, 9);
-
-  const fresh = visibleOptions({ placement: 'before_results' }, withNone, true);
-  assert.equal(fresh.shown.length, 10);
-  const first = visibleOptions({ placement: 'with_results' }, withNone, false);
+  assert.equal(visibleOptions({}, named, true).shown.length, 10);
+  const first = visibleOptions({}, named, false);
   assert.equal(first.shown.length, OPTION_LIMIT);
   assert.equal(first.hidden, 10 - OPTION_LIMIT);
-  assert.equal(
-    visibleOptions({ placement: 'popup' }, many.slice(0, 3), false).hidden,
-    0,
-  );
+  assert.equal(visibleOptions({}, many.slice(0, 3), false).hidden, 0);
   assert.equal(OPTION_LIMIT, 4);
-  assert.ok(!isNoneOption({ label: 'Housing', value: 'N-HOU' }));
 });
 
 test('visibleOptions: the no-match question shows 3 need areas, the rest behind Show more', () => {
@@ -729,7 +706,7 @@ test('visibleOptions: the no-match question shows 3 need areas, the rest behind 
     label: `Need ${i}`,
     value: `N-${i}`,
   }));
-  const q = { kind: 'no_match', placement: 'before_results' } as const;
+  const q = { kind: 'no_match' as const };
   const first = visibleOptions(q, areas, false);
   assert.deepEqual(first.shown, areas.slice(0, 3));
   assert.equal(first.hidden, 8);
@@ -1151,7 +1128,7 @@ const optionsNamed = (...specs: [string, boolean?, boolean?][]) =>
     secondary,
     preselected,
   }));
-const areaQ = { kind: 'area', placement: 'with_results' } as const;
+const areaQ = { kind: 'area' } as const;
 
 test('visibleOptions: secondary options hide behind Show more and are counted', () => {
   const options = optionsNamed(['a'], ['b'], ['c', true], ['d', true]);
