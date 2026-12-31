@@ -113,7 +113,7 @@ export function toSearchPins(
     id: pin.id,
     resourceId: pin.service_at_location_id ?? pin.id,
     name: pin.name,
-    address: formatAddressForDisplay(pin.physical_address),
+    address: formatAddressForDisplay(pin.physical_address) ?? '',
     coordinates: pinCoordinates(pin) as [number, number],
     ...(pin.group_key && { groupKey: pin.group_key }),
   }));
