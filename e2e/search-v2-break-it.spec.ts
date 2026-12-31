@@ -129,7 +129,9 @@ test('a place that matches nothing keeps the results and says so', async ({
   await expect(page.getByText('We could not find that place.')).toBeVisible({
     timeout: SEARCH_NAV_TIMEOUT_MS,
   });
-  expect(page.url()).toContain('location=Seattle');
+  expect(page.url()).toContain(
+    new URLSearchParams({ location: siteTown().location }).toString(),
+  );
 });
 
 test('Search after an unknown typed place shows the alert every time', async ({
@@ -150,7 +152,9 @@ test('Search after an unknown typed place shows the alert every time', async ({
     await expect(field).toBeFocused();
     await page.getByTestId('search-inline-input').focus();
   }
-  expect(page.url()).toContain('location=Seattle');
+  expect(page.url()).toContain(
+    new URLSearchParams({ location: siteTown().location }).toString(),
+  );
 });
 
 test('every phone link on the results page is a well-formed tel: link', async ({

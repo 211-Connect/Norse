@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
 import { getCurrentTenant } from './fixtures/tenants';
-import { siteTown, expect, LOCALE, test } from './helpers';
+import { siteTown, expect, LOCALE, openFilters, test } from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 /**
@@ -54,9 +54,9 @@ test.describe('v2 results toolbar at 390px', () => {
     await expect(sortButton(page)).toHaveCount(0);
     await expect(printButton(page)).toBeHidden();
     await expect(shareButton(page)).toBeHidden();
-    await filterButton(page).click();
+    const sheet = await openFilters(page);
     await expect(
-      page.getByRole('dialog').getByRole('combobox', { name: /sort by/i }),
+      sheet.getByRole('combobox', { name: /sort by/i }),
     ).toBeVisible();
   });
 
