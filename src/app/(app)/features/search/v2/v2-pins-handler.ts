@@ -1,10 +1,17 @@
 import { isValidLocale } from '@/payload/i18n/locales';
 
+import type { cachePins } from '../../../shared/services/search-pins-service';
 import type { AreaSettingsSource } from '../utils/area-settings';
+import type { SearchPin } from '../utils/map-pins';
 import type { GroupingSource } from './v2-grouping';
 
 import { resolveV2HostTenant, type V2HostConfig } from './v2-host-tenant';
-import { buildPinsUrl, isPinsBody, toSearchPins } from './v2-pins';
+import {
+  buildPinsUrl,
+  isPinsBody,
+  isWholeDirectoryCall,
+  toSearchPins,
+} from './v2-pins';
 import { buildV2Headers } from './v2-request';
 
 const BROWSER_CACHE_SECONDS = 60 * 60;
@@ -25,14 +32,21 @@ export type V2PinsUpstreamDeps = {
   log: V2PinsLog;
 };
 
-export async function fetchV2Pins(
+type V2PinsTenant = {
+  tenantId: string;
+  search?: (AreaSettingsSource & GroupingSource) | null;
+};
+
+type V2PinsAnswer = { pins: SearchPin[]; storable: boolean };
+
+const isStorable = (response: Response) =>
+  !response.headers.get('cache-control')?.includes('no-store');
+
+async function readV2Pins(
   incoming: URLSearchParams,
-  tenant: {
-    tenantId: string;
-    search?: (AreaSettingsSource & GroupingSource) | null;
-  },
+  tenant: V2PinsTenant,
   deps: V2PinsUpstreamDeps,
-) {
+): Promise<V2PinsAnswer | null> {
   const fail = (reason: string, status: number) => {
     deps.log.warn({ reason, status }, 'v2 pins call failed');
     return null;
@@ -69,7 +83,36 @@ export async function fetchV2Pins(
       'v2 pins dropped unusable pins',
     );
   }
-  return sent > 0 && pins.length === 0 ? null : pins;
+  if (sent > 0 && pins.length === 0) return null;
+  return { pins, storable: isStorable(upstream) };
+}
+
+export async function fetchV2Pins(
+  incoming: URLSearchParams,
+  tenant: V2PinsTenant,
+  deps: V2PinsUpstreamDeps,
+): Promise<SearchPin[] | null> {
+  return (await readV2Pins(incoming, tenant, deps))?.pins ?? null;
+}
+
+function wholeDirectoryPins(
+  incoming: URLSearchParams,
+  locale: string,
+  tenant: V2PinsTenant,
+  deps: PinsHandlerDeps,
+): Promise<SearchPin[] | null> {
+  let answer: V2PinsAnswer | null = null;
+  return deps.cachePins(
+    buildPinsUrl('', incoming, tenant.tenantId, tenant.search),
+    locale,
+    tenant.tenantId,
+    async () => {
+      answer = await readV2Pins(incoming, tenant, deps);
+      return answer?.pins ?? null;
+    },
+    {},
+    () => answer?.storable === true,
+  );
 }
 
 export type PinsHandlerDeps = V2PinsUpstreamDeps & {
@@ -79,6 +122,7 @@ export type PinsHandlerDeps = V2PinsUpstreamDeps & {
     locale: string,
     tenantId: string,
   ) => Promise<unknown>;
+  cachePins: typeof cachePins;
   parseQuery: (search: string) => Record<string, unknown>;
 };
 
@@ -114,8 +158,15 @@ export async function handlePinsRequest(
     return { status: 404, body: { error: 'Not found' } };
   }
 
+  const findV2Pins = () => {
+    const incoming = request.nextUrl.searchParams;
+    return isWholeDirectoryCall(incoming)
+      ? wholeDirectoryPins(incoming, locale, appConfig, deps)
+      : fetchV2Pins(incoming, appConfig, deps);
+  };
+
   const pins = isV2
-    ? await fetchV2Pins(request.nextUrl.searchParams, appConfig, deps)
+    ? await findV2Pins()
     : await deps.findV1Pins(params, locale, appConfig.tenantId);
 
   if (!pins) {

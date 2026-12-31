@@ -102,6 +102,7 @@ within their 6 h. The empty search's pins (no query, category,
 organization, area, coordinates, filters or age; `isWholeDirectoryPins` in
 `src/app/(app)/shared/lib/search-params.ts`) are the same for every visitor,
 so they make one key per tenant and locale, and are the slowest to build.
+A v2 search follows the same rule (`isWholeDirectoryCall`).
 
 A result keeps only the `code` and `name` of its categories
 (`toResultTaxonomies`): their descriptions, never shown, were up to three
