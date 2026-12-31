@@ -2,7 +2,14 @@ import { baseURL } from '../playwright.config';
 import type { Page } from '@playwright/test';
 
 import { hasFacetsForCurrentTenant } from './fixtures/tenants';
-import { expect, LOCALE, openFilterGroups, siteTown, test } from './helpers';
+import {
+  closeFilters,
+  expect,
+  LOCALE,
+  openFilterGroups,
+  siteTown,
+  test,
+} from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 /** Bugs found by the v2 break-it sweep. Skips for tenants without v2. */
@@ -387,10 +394,12 @@ for (const viewport of [
         timeout: SEARCH_NAV_TIMEOUT_MS,
       });
 
+      await closeFilters(page);
       await page.goBack();
       await expect(() => expect(filterKeys()).toHaveLength(1)).toPass({
         timeout: SEARCH_NAV_TIMEOUT_MS,
       });
+      await openFilterGroups(page);
       await expect(option(firstLabel)).toHaveAttribute('data-state', 'checked');
       await expect(option(secondLabel)).toHaveAttribute(
         'data-state',
