@@ -92,6 +92,11 @@ export function isLocationRequired(): boolean {
   return flags.requireUserLocation === true;
 }
 
+export function isAgeFilterShown(): boolean {
+  const flags: FeatureFlags = JSON.parse(readLoadedConfig(FEATURE_FLAGS_ENV));
+  return flags.showAgeFilter === true;
+}
+
 export function siteQueryPlaceholder(): string {
   return readLoadedConfig(QUERY_PLACEHOLDER_ENV);
 }
