@@ -347,7 +347,20 @@
       "include_search_location_label": "Incluir la ubicación de búsqueda actual en esta consulta.",
       "preview_label": "Así es como se guardará",
       "location_conflict_warning": "Esta ubicación es diferente de la ubicación predeterminada del directorio y la sobrescribirá.",
-      "add_to_section_description": "Esta búsqueda se agregará a la sección “{{section}}” de “{{directory}}”."
+      "add_to_section_description": "Esta búsqueda se agregará a la sección “{{section}}” de “{{directory}}”.",
+      "params": {
+        "query": "Palabras de búsqueda",
+        "query_type": "Tipo de búsqueda",
+        "taxonomy": "Códigos de categoría",
+        "organization_id": "Organización",
+        "age": "Edad",
+        "filters": "Filtros",
+        "coords": "Coordenadas",
+        "region": "Área",
+        "distance": "Distancia (millas)",
+        "location": "Ubicación",
+        "town": "Coincidencia de ciudad"
+      }
     },
     "save_list": {
       "open": "Guardar la lista en el directorio imprimible",

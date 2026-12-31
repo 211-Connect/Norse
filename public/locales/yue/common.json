@@ -310,7 +310,20 @@
       "include_search_location_label": "喺呢個查詢入面加入目前嘅搜尋位置",
       "preview_label": "呢個係點樣儲存嘅",
       "location_conflict_warning": "呢個位置同目錄嘅預設位置唔同，會覆寫佢",
-      "add_to_section_description": "呢個搜尋將會加入到「 @@__PH_1__ @@ 」嘅「 {{section}} 」部分。 {{directory}}"
+      "add_to_section_description": "呢個搜尋將會加入到「 @@__PH_1__ @@ 」嘅「 {{section}} 」部分。 {{directory}}",
+      "params": {
+        "query": "搜尋字詞",
+        "query_type": "搜尋類型",
+        "taxonomy": "類別代碼",
+        "organization_id": "機構",
+        "age": "年齡",
+        "filters": "篩選條件",
+        "coords": "座標",
+        "region": "地區",
+        "distance": "距離（英里）",
+        "location": "位置",
+        "town": "城鎮配對"
+      }
     },
     "save_list": {
       "open": "將清單儲存去可列印嘅目錄",

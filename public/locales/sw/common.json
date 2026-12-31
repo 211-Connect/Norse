@@ -310,7 +310,20 @@
       "include_search_location_label": "Jumuisha eneo la utafutaji la sasa katika hoja hii",
       "preview_label": "Hivi ndivyo itakavyookolewa",
       "location_conflict_warning": "Eneo hili ni tofauti na eneo chaguo-msingi la saraka na litaibadilisha",
-      "add_to_section_description": "Utafutaji huu utaongezwa kwenye sehemu ya “{{section}}” ya “{{directory}}”."
+      "add_to_section_description": "Utafutaji huu utaongezwa kwenye sehemu ya “{{section}}” ya “{{directory}}”.",
+      "params": {
+        "query": "Maneno ya utafutaji",
+        "query_type": "Aina ya utafutaji",
+        "taxonomy": "Misimbo ya kategoria",
+        "organization_id": "Shirika",
+        "age": "Umri",
+        "filters": "Vichujio",
+        "coords": "Viwianishi",
+        "region": "Eneo",
+        "distance": "Umbali (maili)",
+        "location": "Mahali",
+        "town": "Ulinganishaji wa mji"
+      }
     },
     "save_list": {
       "open": "Hifadhi orodha kwenye saraka inayoweza kuchapishwa",

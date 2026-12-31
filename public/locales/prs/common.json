@@ -310,7 +310,20 @@
       "include_search_location_label": "مکان جستجوی فعلی را در این پرس و جو وارد کنید",
       "preview_label": "اینجوری ذخیره میشه",
       "location_conflict_warning": "این مکان با مکان پیش‌فرض دایرکتوری متفاوت است و آن را لغو خواهد کرد",
-      "add_to_section_description": "این جستجو به بخش «{{section}}» از «{{directory}}» اضافه خواهد شد."
+      "add_to_section_description": "این جستجو به بخش «{{section}}» از «{{directory}}» اضافه خواهد شد.",
+      "params": {
+        "query": "کلمات جستجو",
+        "query_type": "نوع جستجو",
+        "taxonomy": "کودهای دسته‌بندی",
+        "organization_id": "سازمان",
+        "age": "سن",
+        "filters": "فلترها",
+        "coords": "مختصات",
+        "region": "ساحه",
+        "distance": "فاصله (مایل)",
+        "location": "موقعیت",
+        "town": "تطبیق شهر"
+      }
     },
     "save_list": {
       "open": "ذخیره لیست در دایرکتوری قابل چاپ",

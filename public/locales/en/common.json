@@ -147,7 +147,20 @@
       "include_search_location_label": "Include current search location in this query",
       "preview_label": "This is how it will be saved",
       "location_conflict_warning": "This location is different from the directory's default location and will override it",
-      "add_to_section_description": "This search will be added to the “{{section}}” section of “{{directory}}”."
+      "add_to_section_description": "This search will be added to the “{{section}}” section of “{{directory}}”.",
+      "params": {
+        "query": "Search words",
+        "query_type": "Search type",
+        "taxonomy": "Category codes",
+        "organization_id": "Organization",
+        "age": "Age",
+        "filters": "Filters",
+        "coords": "Coordinates",
+        "region": "Area",
+        "distance": "Distance (miles)",
+        "location": "Location",
+        "town": "Town matching"
+      }
     },
     "save_list": {
       "open": "Save list to printable directory",

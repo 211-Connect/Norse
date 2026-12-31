@@ -310,7 +310,20 @@
       "include_search_location_label": "Schließen Sie den aktuellen Suchort in diese Abfrage ein.",
       "preview_label": "So wird es gespeichert",
       "location_conflict_warning": "Dieser Speicherort weicht vom Standardspeicherort des Verzeichnisses ab und überschreibt diesen.",
-      "add_to_section_description": "Diese Suche wird dem Abschnitt „{{section}}“ von „{{directory}}“ hinzugefügt."
+      "add_to_section_description": "Diese Suche wird dem Abschnitt „{{section}}“ von „{{directory}}“ hinzugefügt.",
+      "params": {
+        "query": "Suchbegriffe",
+        "query_type": "Suchart",
+        "taxonomy": "Kategoriecodes",
+        "organization_id": "Organisation",
+        "age": "Alter",
+        "filters": "Filter",
+        "coords": "Koordinaten",
+        "region": "Gebiet",
+        "distance": "Entfernung (Meilen)",
+        "location": "Standort",
+        "town": "Ortsabgleich"
+      }
     },
     "save_list": {
       "open": "Liste in druckbares Verzeichnis speichern",
