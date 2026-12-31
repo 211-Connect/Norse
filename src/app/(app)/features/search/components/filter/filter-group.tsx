@@ -32,7 +32,7 @@ export function FilterGroup({
   disabled,
   onToggle,
   loading = false,
-  readableValue,
+  readableValues = [],
   sortMode,
   customValueOrder,
   collapsible = false,
@@ -152,7 +152,7 @@ export function FilterGroup({
             checked={currentFilters[facetKey]?.includes(bucket.key) ?? false}
             disabled={disabled}
             fullRow={fullRows}
-            loading={loading && bucket.key !== readableValue}
+            loading={loading && !readableValues.includes(bucket.key)}
             onToggle={(checked) => onToggle(facetKey, bucket.key, checked)}
           />
         ))}
@@ -173,7 +173,7 @@ export function FilterGroup({
                   }
                   disabled={disabled}
                   fullRow={fullRows}
-                  loading={loading && bucket.key !== readableValue}
+                  loading={loading && !readableValues.includes(bucket.key)}
                   onToggle={(checked) =>
                     onToggle(facetKey, bucket.key, checked)
                   }
