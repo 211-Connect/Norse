@@ -416,3 +416,27 @@ test.describe('Repeated Locale Redirect', () => {
     );
   });
 });
+
+test.describe('Words of the result list in Spanish', () => {
+  // A person who reads Spanish gets Spanish controls above the list.
+  for (const width of [390, 834, 1280]) {
+    test(`sort, filter and results title are Spanish at ${width}`, async ({
+      page,
+    }) => {
+      test.skip(!isV2SearchEnabled(), 'These controls are v2 controls');
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto(`${baseURL}/es/search?query=food&query_type=text`);
+      await waitForSearchResultsSettled(page);
+
+      await expect(
+        page.getByRole('heading', {
+          name: 'Resultados de búsqueda',
+          exact: true,
+        }),
+      ).toHaveCount(1);
+      await expect(page.locator('main')).not.toContainText(
+        /\bSort:|\bFilter\b/,
+      );
+    });
+  }
+});

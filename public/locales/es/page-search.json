@@ -41,7 +41,8 @@
       "distance": "Más cercanos primero",
       "name": "Alfabético por nombre del servicio",
       "organization": "Alfabético por nombre del proveedor"
-    }
+    },
+    "button": "Ordenar"
   },
   "name_unavailable": "Nombre no disponible",
   "share_body": "Ver {{count}} resultados de búsqueda para \"{{title}}\"",
@@ -95,5 +96,6 @@
   "need_tabs_all": "Todos los resultados",
   "need_tabs_best": "Mejores",
   "end_of_best": "Fin de Mejores: {{formatted}} servicios.",
-  "show_all_count": "Mostrar todos: {{formatted}}"
+  "show_all_count": "Mostrar todos: {{formatted}}",
+  "results_heading": "Resultados de búsqueda"
 }

@@ -97,7 +97,8 @@
     "v2_option_services_count_other": "{{count}} services offer this",
     "virtual": "Virtual",
     "query_too_long": "Please shorten your search to 500 characters.",
-    "query_at_limit": "You reached the limit of 500 characters."
+    "query_at_limit": "You reached the limit of 500 characters.",
+    "filter": "Filter"
   },
   "call_to_action": {
     "click_for_more": "Click to show more",
