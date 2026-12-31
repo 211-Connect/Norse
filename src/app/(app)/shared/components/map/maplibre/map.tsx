@@ -984,8 +984,8 @@ export function Map({
       return;
     }
 
-    if (fittedCount > 0 && fittedCount <= 2) {
-      // Zoom level for single or two markers
+    const mayFrameStreet = isV2 || fittedCount <= 2;
+    if (fittedCount > 0 && mayFrameStreet) {
       fitFrame(target, { padding: framePadding(), maxZoom: 15 });
     } else if (fittedCount > 0 || areaExtent) {
       // Add maximum zoom constraint for multiple locations
